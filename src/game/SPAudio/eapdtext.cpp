@@ -443,10 +443,11 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
         if (argc > 2) {
             EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
         } else {
+            t_text* __restrict pText = x;
             t_symbol tmp;
             at.a_type = A_SYMBOL;
             at.a_w.a_symbol = *gensym(&tmp, "comment");
-            EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &at);
+            EA::Audio::Eapd::binbuf_addtext(pText->te_binbuf, 1, &at);
         }
         glist_add(gl, x);
     } else {

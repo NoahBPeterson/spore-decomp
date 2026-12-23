@@ -7290,7 +7290,7 @@ void* hkAabbPhantom::scalarDeletingDestructor(unsigned int flags)
 }
 
 // @ 0x0108e2c0
-void overlapRemoveNulls(hkArray_s0108_e080<void*>& listeners)
+static __declspec(noinline) void overlapRemoveNulls(hkArray_s0108_e080<void*>& listeners)
 {
     for (int i = listeners.m_size - 1; i >= 0; --i) {
         if (listeners.m_data[i] == 0) {
@@ -8720,11 +8720,21 @@ class hkCriticalSection_d0b0 { public:
     static void hkLeaveCriticalSection_d0b0(void* cs); };
 extern void hkLeaveCriticalSection_d0b0(void* cs);
 class hkWorld_d0b0 { public:
-    uint8_t m_pad0[0x78]; void* m_collisionInput; uint8_t m_pad1[4];
+    uint8_t m_pad0[8]; class hkSimulation_d0b0* m_simulation; uint8_t m_pad0c[0x64 - 0x0c];
+    class hkBroadPhase_d0b0* m_broadPhase; class hkTypedBroadPhaseDispatcher_d0b0* m_broadPhaseDispatcher;
+    uint8_t m_pad6c[0x78 - 0x6c]; void* m_collisionInput; class hkCollisionFilter_d0b0* m_collisionFilter;
     void* m_collisionDispatcher; uint8_t m_pad2[4];
-    int32_t m_pendingOperationsCount; int32_t m_criticalOperationsLockCount; uint8_t m_pad3[4];
+    int32_t m_pendingOperationsCount; int32_t m_criticalOperationsLockCount; int32_t m_phantomLockCount;
     uint8_t m_pendingOperationsInProgress; uint8_t m_pad4[0xac - 0x95];
-    hkCriticalSection_d0b0* m_criticalSection;
+    hkCriticalSection_d0b0* m_criticalSection; uint8_t m_padb0[0x2e8 - 0xb0];
+    int32_t m_broadPhaseUpdateSize;         // +0x2e8
+    __forceinline bool areCriticalOperationsLockedForPhantoms() const { return m_phantomLockCount + m_criticalOperationsLockCount != 0; }
+    __forceinline void lockCriticalOperations() { m_criticalOperationsLockCount++; }
+    __forceinline void unlockAndAttemptToExecutePendingOperations()
+    {
+        if (--m_criticalOperationsLockCount == 0 && m_pendingOperationsCount != 0 && m_pendingOperationsInProgress == 0)
+            attemptToExecutePendingOperations();
+    }
     void queueOperation(const struct hkWorldOperationQueued_d0b0& op);
     void attemptToExecutePendingOperations(); };
 struct hkContactPointAddedEvent_d0b0 {
@@ -9071,7 +9081,7 @@ extern void __cdecl hkWorldCallbackUtil_firePhantomShapeSet_d0b0(hkWorld_d0b0*, 
 class hkPhantom_d0b0 : public hkReferencedObject_d0b0 { public:
     hkWorld_d0b0* m_world; uint32_t m_pad0c[4]; hkShape_d0b0* m_shape; uint32_t m_pad20;
     hkMotionState_d0b0* m_motionState; uint32_t m_pad28[1]; int32_t m_ownerOffset;
-    uint8_t m_pad30[0x58 - 0x30];
+    uint32_t m_broadPhaseHandle; uint8_t m_pad34[0x58 - 0x34];   // +0x30
     hkArray_d0b0<void*> m_overlapListeners; hkArray_d0b0<void*> m_phantomListeners;
     hkPhantom_d0b0(hkShape_d0b0* shape, int kind);  // 0x01082800
     hkPhantom_d0b0(int finishLoaded);
@@ -9331,63 +9341,105 @@ hkPhantomE550::~hkPhantomE550()
     ((hkWorldObject_s0108_8960*)this)->hkWorldObject_s0108_8960::~hkWorldObject_s0108_8960();
 }
 
-struct HK_BroadPhaseMsg { unsigned char m_kind; void* m_self; const void* m_aabb; };
-extern bool hkWorld_broadPhaseBusy(hkWorld_d0b0*);
-extern void hkBroadPhaseNotify(HK_BroadPhaseMsg*);
-extern void hkWorld_enterBroadPhase(hkWorld_d0b0*);
-extern unsigned hkWorld_numCollidables(hkWorld_d0b0*);
-extern void hkStackArrayAlloc(hkArray_s0108_e080<void*>*, int, int);
-extern void hkWorld_lockBroadPhase(hkWorld_d0b0*);
-extern void hkCollisionDispatcher_updateAabbs(hkCollisionDispatcher*, const hkAabb_d0b0*, int, void*, void*);
-extern hkCollisionDispatcher* hkWorld_dispatcher(hkWorld_d0b0*);
-extern void hkWorld_mergeCollidables(hkWorld_d0b0*, void*, void*);
-extern void hkWorld_unlockBroadPhase(hkWorld_d0b0*);
-extern bool hkWorld_leaveBroadPhase(hkWorld_d0b0*);
-extern void hkWorld_broadPhaseFinished(hkWorld_d0b0*);
-extern void hkStackArrayFree(hkArray_s0108_e080<void*>*);
+// ---- broad-phase update (the simulation, the broad phase and its pair arrays on the thread's stack memory) ----
+class hkSimulation_d0b0 { public:
+    virtual void vslot0(); virtual void vslot1(); virtual void vslot2(); virtual void vslot3(); virtual void vslot4();
+    virtual void vslot5(); virtual void vslot6(); virtual void vslot7(); virtual void vslot8(); virtual void vslot9();
+    virtual void vslot10(); virtual void vslot11(); virtual void vslot12(); virtual void vslot13();
+    virtual void lockForPhantomUpdate();                         // +0x38
+    virtual void unlockForPhantomUpdate(); };                    // +0x3c
+struct hkBroadPhaseHandlePair_d0b0 { uint32_t* m_a; uint32_t* m_b; };
+class hkCollidableCollidableFilter_d0b0 { public: virtual void vslot0(); };
+class hkFilterBase_d0b0 { public: virtual void vslot0(); uint32_t m_memSizeAndRefCount; };
+class hkCollisionFilter_d0b0 : public hkFilterBase_d0b0, public hkCollidableCollidableFilter_d0b0 {};   // filter at +0x08
+class hkThreadStack_d0b0 { public:
+    virtual void vslot0(); virtual void vslot1(); virtual void vslot2();
+    virtual void* onStackOverflow(int numBytes);                 // +0x0c
+    virtual void onStackUnderflow(void* p);                      // +0x10
+    uint32_t m_pad04[7]; char* m_stackCurrent; char* m_stackPrev; char* m_stackBase; char* m_stackEnd;
+    static __forceinline hkThreadStack_d0b0& getInstance() { return *(hkThreadStack_d0b0*)TlsGetValue(g_hkThreadMemoryTls_s0108_e080); }
+};
+template <typename T> __forceinline T* hkAllocateStack_d0b0(int n)
+{
+    hkThreadStack_d0b0& stack = hkThreadStack_d0b0::getInstance();
+    int numBytes = (n * (int)sizeof(T) + 0x10) & ~0xf;
+    char* current = stack.m_stackCurrent;
+    char* next = current + numBytes;
+    if ((uint32_t)next <= (uint32_t)stack.m_stackEnd) {
+        stack.m_stackCurrent = next;
+        return (T*)current;
+    }
+    return (T*)stack.onStackOverflow(numBytes);
+}
+template <typename T> __forceinline void hkDeallocateStack_d0b0(T* p)
+{
+    hkThreadStack_d0b0& stack = hkThreadStack_d0b0::getInstance();
+    stack.m_stackCurrent = (char*)p;
+    if ((char*)p == stack.m_stackBase)
+        stack.onStackUnderflow(p);
+}
+template <typename T> class hkOwnedArray_d0b0 : public hkArray_d0b0<T> { public:
+    enum { DONT_DEALLOCATE_FLAG = (int)0x80000000 };
+    __forceinline hkOwnedArray_d0b0() { this->m_data = 0; this->m_size = 0; this->m_capacityAndFlags = (int32_t)0x80000000; }
+    __forceinline ~hkOwnedArray_d0b0()
+    {
+        if ((this->m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
+            ThreadMemory_0108e080()->deallocateChunk(this->m_data, (this->m_capacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
+    }
+};
+template <typename T> class hkLocalArray_d0b0 : public hkOwnedArray_d0b0<T> { public:
+    T* m_localMemory;
+    __forceinline hkLocalArray_d0b0(int capacity)
+    {
+        this->m_data = hkAllocateStack_d0b0<T>(capacity);
+        this->m_capacityAndFlags = capacity | (int32_t)0x80000000;
+        m_localMemory = this->m_data;
+    }
+    __forceinline ~hkLocalArray_d0b0() { hkDeallocateStack_d0b0(m_localMemory); }
+};
+typedef hkArray_d0b0<hkBroadPhaseHandlePair_d0b0> hkPairArray_d0b0;
+class hkBroadPhase_d0b0 { public:
+    virtual void vslot0(); virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
+    virtual void vslot4(); virtual void vslot5(); virtual void vslot6();
+    virtual void updateAabbs(uint32_t** handles, const hkAabb_d0b0* aabbs, int numHandles,
+                             hkPairArray_d0b0& newPairs, hkPairArray_d0b0& lostPairs); };   // +0x1c
+class hkTypedBroadPhaseDispatcher_d0b0 { public:
+    void addPairs(hkBroadPhaseHandlePair_d0b0* pairs, int numPairs, const hkCollidableCollidableFilter_d0b0* filter) const;   // 0x010cc410
+    void removePairs(hkBroadPhaseHandlePair_d0b0* pairs, int numPairs) const;                                          // 0x010cc480
+    static void removeDuplicates(hkPairArray_d0b0& newPairs, hkPairArray_d0b0& lostPairs); };                          // 0x010cc560
 
 // @ 0x0108e680
 void hkPhantom_d0b0::updateBroadPhase(const hkAabb_d0b0& aabb)
 {
-    hkWorld_d0b0* world = m_world;
-    if (world == 0)
+    if (m_world == 0)
         return;
 
-    if (hkWorld_broadPhaseBusy(world)) {
-        HK_BroadPhaseMsg msg;
-        msg.m_kind = 0x11;
-        msg.m_self = this;
-        msg.m_aabb = &aabb;
-        hkBroadPhaseNotify(&msg);
+    if (m_world->areCriticalOperationsLockedForPhantoms()) {
+        hkWorldOperationQueued_d0b0 op;
+        op.m_type = 0x11;
+        op.m_object = this;
+        op.m_arg = (void*)&aabb;
+        m_world->queueOperation(op);
         return;
     }
 
-    hkWorld_enterBroadPhase(world);
+    m_world->lockCriticalOperations();
 
-    unsigned n = hkWorld_numCollidables(world);
-    hkArray_s0108_e080<void*> scratchA, scratchB;
-    hkStackArrayAlloc(&scratchA, n, 8);
-    hkStackArrayAlloc(&scratchB, n, 8);
+    hkLocalArray_d0b0<hkBroadPhaseHandlePair_d0b0> newPairs(m_world->m_broadPhaseUpdateSize);
+    hkLocalArray_d0b0<hkBroadPhaseHandlePair_d0b0> lostPairs(m_world->m_broadPhaseUpdateSize);
 
-    void* query = (char*)this + 0x30;
-    hkWorld_lockBroadPhase(world);
-    hkCollisionDispatcher_updateAabbs(hkWorld_dispatcher(world), &aabb, 1,
-                                      &scratchA, &scratchB);
-
-    if (scratchB.m_data != 0 || scratchA.m_data != 0) {
-        hkWorld_mergeCollidables(world, &scratchA, &scratchB);
+    uint32_t* handle = &m_broadPhaseHandle;
+    m_world->m_simulation->lockForPhantomUpdate();
+    m_world->m_broadPhase->updateAabbs(&handle, &aabb, 1, newPairs, lostPairs);
+    if (newPairs.m_size != 0 || lostPairs.m_size != 0) {
+        hkTypedBroadPhaseDispatcher_d0b0::removeDuplicates(newPairs, lostPairs);
+        m_world->m_broadPhaseDispatcher->removePairs(lostPairs.m_data, lostPairs.m_size);
+        m_world->m_broadPhaseDispatcher->addPairs(newPairs.m_data, newPairs.m_size, m_world->m_collisionFilter);
         overlapRemoveNulls((hkArray_s0108_e080<void*>&)m_overlapListeners);
     }
+    m_world->m_simulation->unlockForPhantomUpdate();
 
-    hkWorld_unlockBroadPhase(world);
-
-    world = m_world;
-    if (hkWorld_leaveBroadPhase(world))
-        hkWorld_broadPhaseFinished(world);
-
-    hkStackArrayFree(&scratchA);
-    hkStackArrayFree(&scratchB);
-    (void)query;
+    m_world->unlockAndAttemptToExecutePendingOperations();
 }
 
 struct hkBoolE970 { unsigned char m_bool; };

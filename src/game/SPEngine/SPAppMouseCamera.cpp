@@ -99,24 +99,34 @@ struct cMouseCameraController {           // size 0x124
     bool Begin(int unused, float anchorX, float anchorY, int unused2); // 0x007d9bd0
     cMouseCameraController(cPropertyList* config);          // 0x007d9fb0
 };
-static bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
-    if (cfg == 0)
-        return false;
-    if (!((bool(__thiscall*)(void*, unsigned))(*(void***)cfg)[0x1c / 4])(cfg, id))
-        return false;
-    unsigned* rec = (unsigned*)((unsigned(__thiscall*)(void*, unsigned))(*(void***)cfg)[0x28 / 4])(cfg, id);
-    unsigned short t = *(unsigned short*)((char*)rec + 0x12);
-    float* p;
-    if (t == 0xd || t == 0x10) {
-        if ((*(unsigned char*)((char*)rec + 0x10) & 0x30) == 0)
-            p = (float*)(-(unsigned)(t != 0) & (unsigned)(size_t)rec);
-        else
-            p = (float*)(size_t)(*rec);
-    } else {
-        p = (float*)0x015d1168;
-    }
-    *out = *p;
-    return true;
+extern "C" const float kDefaultFloatValue;   // 0x015d1168: the value of a property that holds no float
+static const float kDegToRad = 0.017453292f;
+
+// Where the variant keeps its value: behind a pointer for arrays and raw pointers, else in place (null when undefined).
+static inline const void* VariantStorage(const EA::Variant& value)
+{
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return value.mPointer.mpData;
+    return value.mTypeId ? &value : 0;
+}
+static inline const float& VariantAsFloat(const EA::Variant& value)
+{
+    if (value.mTypeId == EA::Variant::kTypeFloat || value.mTypeId == EA::Variant::kTypeVoid)
+        return *(const float*)VariantStorage(value);
+    return kDefaultFloatValue;
+}
+// Store the property in `out` when the list has it with the right type.
+static inline void ReadFloat(const cPropertyList* config, unsigned int id, float& out)
+{
+    const EA::Variant* value;
+    if (config && config->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeFloat)
+        out = *value->GetFloat();
+}
+static inline void ReadBool(const cPropertyList* config, unsigned int id, bool& out)
+{
+    const EA::Variant* value;
+    if (config && config->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeBool)
+        out = *value->GetBool();
 }
 // ---- items of slice s007d9460 end
 
@@ -276,65 +286,44 @@ MouseCamBaseView::~MouseCamBaseView()
 // @ 0x007d9460
 void cMouseCameraController::ConfigUpdated()
 {
-    float f;
-    if (ConfigGetFloat(mConfig, 0xc7c4f8, &f)) mZoomScale = f;
-    if (ConfigGetFloat(mConfig, 0x15e688f, &f)) mWheelZoomScale = f;
-    else mWheelZoomScale = mZoomScale;
-    if (ConfigGetFloat(mConfig, 0xc7c4fa, &f)) mTranslateScale = f;
-    if (ConfigGetFloat(mConfig, 0xc7c4f9, &f)) mRotateScale = f;
-    if (ConfigGetFloat(mConfig, 0xc7c4fb, &f)) {
-        mCamOffset.mCurrent.z = f;
-        mCamOffset.mTarget.z = f;
-    }
-    if (ConfigGetFloat(mConfig, 0xc7c4fc, &f)) {
-        mCameraPhi.mCurrent = f * 0.017453292f;
-        mCameraPhi.mTarget = f * 0.017453292f;
-    }
-    if (ConfigGetFloat(mConfig, 0xc7c4fd, &f)) {
-        mCameraTheta.mCurrent = f * 0.017453292f;
-        mCameraTheta.mTarget = f * 0.017453292f;
-    }
-    if (ConfigGetFloat(mConfig, 0x6fda2e1c, &f)) {
-        mCamOffset.mCurrent.x = f;
-        mCamOffset.mTarget.x = f;
-    }
-    if (ConfigGetFloat(mConfig, 0x8fda2e23, &f)) {
-        mCamOffset.mCurrent.y = f;
+    if (mConfig->HasProperty(0xc7c4f8))
+        mZoomScale = VariantAsFloat(mConfig->GetProperty(0xc7c4f8));
+    if (mConfig->HasProperty(0x15e688f))
+        mWheelZoomScale = VariantAsFloat(mConfig->GetProperty(0x15e688f));
+    else
+        mWheelZoomScale = mZoomScale;
+    if (mConfig->HasProperty(0xc7c4fa))
+        mTranslateScale = VariantAsFloat(mConfig->GetProperty(0xc7c4fa));
+    if (mConfig->HasProperty(0xc7c4f9))
+        mRotateScale = VariantAsFloat(mConfig->GetProperty(0xc7c4f9));
+    if (mConfig->HasProperty(0xc7c4fb))
+        mCamOffset.mTarget.z = mCamOffset.mCurrent.z = VariantAsFloat(mConfig->GetProperty(0xc7c4fb));
+    if (mConfig->HasProperty(0xc7c4fc))
+        mCameraPhi.mTarget = mCameraPhi.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fc)) * kDegToRad;
+    if (mConfig->HasProperty(0xc7c4fd))
+        mCameraTheta.mTarget = mCameraTheta.mCurrent = VariantAsFloat(mConfig->GetProperty(0xc7c4fd)) * kDegToRad;
+    if (mConfig->HasProperty(0x6fda2e1c))
+        mCamOffset.mTarget.x = mCamOffset.mCurrent.x = VariantAsFloat(mConfig->GetProperty(0x6fda2e1c));
+    if (mConfig->HasProperty(0x8fda2e23)) {
+        mCamOffset.mCurrent.y = VariantAsFloat(mConfig->GetProperty(0x8fda2e23));
         mCamOffset.mTarget.y = mCamOffset.mCurrent.x;
     }
-    if (ConfigGetFloat(mConfig, 0xfe243b, &f)) mCameraMinPitch = f * 0.017453292f;
-    if (ConfigGetFloat(mConfig, 0xfe243f, &f)) mCameraMaxPitch = f * 0.017453292f;
+    if (mConfig->HasProperty(0xfe243b))
+        mCameraMinPitch = VariantAsFloat(mConfig->GetProperty(0xfe243b)) * kDegToRad;
+    if (mConfig->HasProperty(0xfe243f))
+        mCameraMaxPitch = VariantAsFloat(mConfig->GetProperty(0xfe243f)) * kDegToRad;
 
-    // Property-list query form (vtable[0x24] returns a record).
-    if (mConfig != 0) {
-        void* rec = 0;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b20, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mNearClip = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b2f, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mFarClip = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe23b2, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMinZoomDistance = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe2437, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMaxZoomDistance = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e0f54, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mExponential = *((const EA::Variant*)rec)->GetBool() != 0;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e6baa, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mExponentialPanScale = *((const EA::Variant*)rec)->GetFloat();
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e84cd, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mPanSubjectPos = *((const EA::Variant*)rec)->GetBool() != 0;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xdfb41e3f, &rec)
-            && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mIsMayaStyle = *((const EA::Variant*)rec)->GetBool() != 0;
-    }
-    if (ConfigGetFloat(mConfig, 0x44c6220, &f))
-        mFieldOfView.mCurrent = f;
+    ReadFloat(mConfig, 0x1102b20, mNearClip);
+    ReadFloat(mConfig, 0x1102b2f, mFarClip);
+    ReadFloat(mConfig, 0xfe23b2, mCameraMinZoomDistance);
+    ReadFloat(mConfig, 0xfe2437, mCameraMaxZoomDistance);
+    ReadBool(mConfig, 0x15e0f54, mExponential);
+    ReadFloat(mConfig, 0x15e6baa, mExponentialPanScale);
+    ReadBool(mConfig, 0x15e84cd, mPanSubjectPos);
+    ReadBool(mConfig, 0xdfb41e3f, mIsMayaStyle);
+
+    if (mConfig->HasProperty(0x44c6220))
+        mFieldOfView.mCurrent = VariantAsFloat(mConfig->GetProperty(0x44c6220));
 }
 
 // @ 0x007d9a50

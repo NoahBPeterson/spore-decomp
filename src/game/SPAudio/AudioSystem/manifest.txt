@@ -227,3 +227,6 @@
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?SendToGroup@System@port_00a2c450@@QAE_NIPAX@Z$0  012189f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?AddGroup@System@port_00a2c590@@QAE_NI@Z$0  01218a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?InitPool_26990@AudioSystem_s00a2_5c40@@QAEPAXXZ  00a26990  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?PickNearest@Mgr@@QAE_NHH_NPAPAUSnd@@1@Z  00a232a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DoFreeNodes@HashTable_a2add0@@QAEXPAPAUHashNode_a2add0@@I@Z  00a2add0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a32320@@YAXAAUSwapVector_a32320@@0@Z  00a32320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

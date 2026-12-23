@@ -476,7 +476,7 @@ struct ElemVec {
     void Grow();                            // 0x0079fe20
 };
 
-struct IObjRelease { virtual void v0(); virtual void Release(); };
+struct IObjRelease { virtual void AddRef(); virtual void Release(); };
 
 struct RangeInfo {
     int count; unsigned short* ptr; unsigned short w1, w2; IObjRelease* r;
@@ -1561,29 +1561,47 @@ struct RecVecBase_79b020 {
 struct RecVec_79b020 : RecVecBase_79b020 {
     RecVec_79b020(const RecVec_79b020& x);
 };
-struct UShortVecRecView {
+struct IndexAlloc {
+    int mExtra0;
+    int mExtra1;
+    IndexAlloc() {}
+    void* allocate(size_t n, int flags = 0) { return operator new[](n, "Graphics", flags, 0, EASTL_ALLOC_FILE, 0xd1); }
+    void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0);
+};
+static inline void* AllocateIndexMemory(IndexAlloc& a, size_t n, size_t alignment, size_t alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+// eastl::vector<uint16_t, sp_vector_allocator>, copied without its destructor
+struct UShortVecRecBase {
     uint16_t* mpBegin;
     uint16_t* mpEnd;
     uint16_t* mpCapacity;
-    int       mExtra0;
-    int       mExtra1;
+    IndexAlloc mAllocator;
 
-    __forceinline UShortVecRecView(const UShortVecRecView& x)
+    UShortVecRecBase(unsigned n)
     {
-        int n = (int)(x.mpEnd - x.mpBegin);
-        uint16_t* p = n ? (uint16_t*)DoAlloc(n * 2) : 0;
-        mpBegin = p;
-        mpEnd = p;
-        mpCapacity = p + n;
-        int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-        mpEnd = (uint16_t*)memcpy(p, x.mpBegin, bytes) + (bytes >> 1);
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    uint16_t* DoAllocate(unsigned n) { return n ? (uint16_t*)AllocateIndexMemory(mAllocator, n * sizeof(uint16_t), 2, 0) : 0; }
+};
+struct UShortVecRecView : UShortVecRecBase {
+    UShortVecRecView(const UShortVecRecView& x) : UShortVecRecBase(x.size()) { mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    static uint16_t* Copy(const uint16_t* first, const uint16_t* last, uint16_t* result)
+    {
+        return (uint16_t*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
     }
 };
 struct UShortVecRecIter {
     UShortVecRecView* p;
     UShortVecRecIter(UShortVecRecView* q) : p(q) {}
-    UShortVecRecIter(const UShortVecRecIter& o) : p(o.p) {}
     UShortVecRecView& operator*() const { return *p; }
+    UShortVecRecView* operator->() const { return p; }
     UShortVecRecIter& operator++() { ++p; return *this; }
     bool operator!=(const UShortVecRecIter& o) const { return p != o.p; }
 };
@@ -3749,28 +3767,39 @@ extern "C" void FUN_0079fd20(VecBase* v, VecBase* src) throw(...)
     }
 }
 
+template<typename T> struct SplitAutoRef {
+    T* mpObject;
+    SplitAutoRef(T* pObject = 0) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    ~SplitAutoRef() { if (mpObject) mpObject->Release(); }
+};
+struct SplitIndexHandle {
+    uint32_t mCount;                          // +0x00
+    uint16_t* mpIndices;                      // +0x04
+    uint16_t mWidth, mHeight;                 // +0x08
+    SplitAutoRef<IObjRelease> mpOwner;                     // +0x0c
+    SplitIndexHandle() : mCount(0), mpIndices(0), mWidth(0), mHeight(0), mpOwner(0) {}
+};
+struct SplitSection {
+    uint32_t mFirst, mCount, mBase;           // +0x00
+    uint32_t mPrimitiveType;                  // +0x0c
+    SplitIndexHandle mIndices;                // +0x10
+    SplitSection() : mFirst(0), mCount(0), mBase(0), mPrimitiveType(0xe) {}
+};
+struct SplitSectionVector {
+    SplitSection* mpBegin;
+    SplitSection* mpEnd;
+    SplitSection* mpCapacity;
+    void DoInsertValue(SplitSection* pos, const SplitSection& value);   // 0x00424cf0
+    void push_back();
+};
+
 // @ 0x0079fe20
-void __fastcall FUN_0079fe20(void* self)
+void SplitSectionVector::push_back()
 {
-    VecBase* v = (VecBase*)self;
-    Elem20* end = (Elem20*)v->mpEnd;
-    if (end < (Elem20*)v->mpCapacity) {
-        v->mpEnd = end + 1;
-        if (end != 0) {
-            end->m00 = 0;
-            end->m04 = 0;
-            end->m08 = 0;
-            end->m0c = 0xe;
-            end->m10 = 0;
-            end->m14 = 0;
-            end->m18 = 0;
-            end->m1a = 0;
-            end->m1c = 0;
-        }
-    } else {
-        Elem20 tmp;
-        ((Tc*)self)->m_00424cf0((int)v->mpEnd, (int)&tmp);
-    }
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) SplitSection();
+    else
+        DoInsertValue(mpEnd, SplitSection());
 }
 
 // @ 0x0079fef0

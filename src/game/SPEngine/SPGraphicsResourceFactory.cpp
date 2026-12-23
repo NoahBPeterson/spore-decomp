@@ -899,12 +899,6 @@ RasterResourceImpl::~RasterResourceImpl() {
     }
 }
 
-struct VBig {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCap;
-    void _insert(char* position, uint32_t n, char* value);
-};
 struct PngInner {
     uint8_t mHead[0x1c];
     int c1c;
@@ -2937,42 +2931,94 @@ ResE_s00766250::~ResE_s00766250()
     }
 }
 
-// @ 0x007662d0
-void VBig::_insert(char* position, uint32_t n, char* value)
+// eastl's helpers for the vector of 0xa0-byte, 16-byte aligned elements (ObjState_s00763e50).
+void* __cdecl operator new[](unsigned int size, unsigned int alignment, unsigned int offset, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473d0
+struct CopyTag_007662d0 { CopyTag_007662d0() {} };
+struct ObjStateIterator {
+    ObjState_s00763e50* mpCurrent;
+    ObjStateIterator(const ObjStateIterator& x) : mpCurrent(x.mpCurrent) {}
+};
+ObjStateIterator FUN_00764720(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest, CopyTag_007662d0 tag);  // 0x00764720 uninitialized copy
+ObjState_s00763e50* FUN_00763f90(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* destEnd);              // 0x00763f90 copy backward
+void FUN_007651d0(ObjState_s00763e50* first, ObjState_s00763e50* last, const ObjState_s00763e50& value);                         // 0x007651d0 fill
+void FUN_00765200(ObjState_s00763e50* first, uint32_t n, const ObjState_s00763e50& value);                                      // 0x00765200 uninitialized fill
+ObjState_s00763e50* FUN_00763f10(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest);                 // 0x00763f10 uninitialized copy
+
+static __forceinline ObjState_s00763e50* UninitializedCopy(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest)
 {
-    uint32_t size = (uint32_t)((mpEnd - mpBegin) / 0xa0);
-    if (size < n) {
-        uint32_t cap = size * 2;
-        if (size == 0)
-            cap = 1;
-        uint32_t need = size + n;
-        if (need < cap)
-            need = cap;
-        char* nb = need ? (char*)EA_Alloc8(need * 0xa0, 0x10, 0, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xe5) : 0;
-        char* p = BigMove(nb, mpBegin, position);
-        BigUninitFill(p, n, value);
-        char* ne = BigMove(position, mpEnd, p + n * 0xa0);
-        if (mpBegin && mpBegin != *(char**)((char*)this + 0x10))
-            operator delete[](mpBegin);
-        mpBegin = nb;
-        mpEnd = ne;
-        mpCap = nb + need * 0xa0;
-    } else if (n) {
-        char* end = mpEnd;
-        uint32_t right = (uint32_t)((end - position) / 0xa0);
-        if (n < right) {
-            char* edge = end - n * 0xa0;
-            BigMoveBack(edge, end, position, end);
-            mpEnd = end + n * 0xa0;
-            BigMoveBack(position + n * 0xa0, edge, end, position);
-            BigUninitFill(position, n, value);
-        } else {
-            BigUninitFill(end, n - right, value);
-            mpEnd = end + (n - right) * 0xa0;
-            BigMove(position, end, mpEnd);
-            mpEnd += right * 0xa0;
-            BigUninitFill(position, right, value);
+    CopyTag_007662d0 tag;
+    const ObjStateIterator result(FUN_00764720(first, last, dest, tag));
+    return result.mpCurrent;
+}
+static __forceinline ObjState_s00763e50* CopyBackward(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* destEnd)
+{
+    return FUN_00763f90(first, last, destEnd);
+}
+static __forceinline void Fill(ObjState_s00763e50* first, ObjState_s00763e50* last, const ObjState_s00763e50& value)
+{
+    FUN_007651d0(first, last, value);
+}
+static __forceinline void UninitializedFill(ObjState_s00763e50* first, uint32_t n, const ObjState_s00763e50& value)
+{
+    FUN_00765200(first, n, value);
+}
+static __forceinline ObjState_s00763e50* UninitializedMove(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest)
+{
+    return FUN_00763f10(first, last, dest);
+}
+
+struct ObjStateVector {
+    ObjState_s00763e50* mpBegin;                      // +0x00
+    ObjState_s00763e50* mpEnd;                        // +0x04
+    ObjState_s00763e50* mpCapacity;                   // +0x08
+    int mAllocatorFlags;                              // +0x0c
+    ObjState_s00763e50* mpPoolBegin;                  // +0x10  storage inside the fixed vector, never freed
+    ObjState_s00763e50* DoAllocate(uint32_t n)
+    {
+        return n ? (ObjState_s00763e50*)operator new[](n * sizeof(ObjState_s00763e50), 0x10, 0, "Graphics", 0, 0, g_allocFile, 0xe5) : 0;
+    }
+    void DoFree(ObjState_s00763e50* p)
+    {
+        if (p && p != mpPoolBegin)
+            operator delete[](p);
+    }
+    void DoInsertValues(ObjState_s00763e50* position, uint32_t n, const ObjState_s00763e50& value);
+};
+
+// @ 0x007662d0
+void ObjStateVector::DoInsertValues(ObjState_s00763e50* position, uint32_t n, const ObjState_s00763e50& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            ObjState_s00763e50 temp;
+            temp.Assign(value);
+            const uint32_t tail = (uint32_t)(mpEnd - position);
+            ObjState_s00763e50* const oldEnd = mpEnd;
+            if (n < tail) {
+                UninitializedCopy(oldEnd - n, oldEnd, oldEnd);
+                mpEnd += n;
+                CopyBackward(position, oldEnd - n, oldEnd);
+                Fill(position, position + n, temp);
+            } else {
+                UninitializedFill(oldEnd, n - tail, temp);
+                mpEnd += n - tail;
+                UninitializedCopy(position, oldEnd, mpEnd);
+                mpEnd += tail;
+                Fill(position, oldEnd, temp);
+            }
         }
+    } else {
+        const uint32_t oldSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t grown = (oldSize > 0) ? (2 * oldSize) : 1;
+        const uint32_t newCapacity = (grown > oldSize + n) ? grown : (oldSize + n);
+        ObjState_s00763e50* const newData = DoAllocate(newCapacity);
+        ObjState_s00763e50* newEnd = UninitializedMove(mpBegin, position, newData);
+        UninitializedFill(newEnd, n, value);
+        newEnd = UninitializedMove(position, mpEnd, newEnd + n);
+        DoFree(mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newCapacity;
     }
 }
 

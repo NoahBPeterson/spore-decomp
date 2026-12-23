@@ -1634,8 +1634,11 @@ bool cFilterChain::Init() {
 // @ 0x006f6c30
 void cFilterChain::W6f6c30(FilterTables* t, FilterOp* op, int p3, int p4, int p5, int p6, int p7) {
     const unsigned char* ix = op->s;
-    float c0x = 1.0f, c0y = 1.0f, c0z = 1.0f, c0w = 0.5f;
-    float c1x = 0.0f, c1y = 1.0f, c1z = 1.0f, c1w = 0.0f;
+    float c1x = 0.0f;
+    float c0w = 0.5f;
+    float c0x = 1.0f, c0y = 1.0f, c0z = 1.0f;
+    float c1y = 1.0f, c1z = 1.0f;
+    float c1w = 0.0f;
     float c3x = 0.0f, c3y = 0.0f;
     u64 flags = 0x28;
     if (ix[0]) flags = 0x2a;
@@ -1653,9 +1656,10 @@ void cFilterChain::W6f6c30(FilterTables* t, FilterOp* op, int p3, int p4, int p5
     mCustomSD.SetCustomParam(0, c0x, c0y, c0z, c0w);
     mCustomSD.SetCustomParam(1, c1x, c1y, c1z, c1w);
     mCustomSD.SetCustomParam(3, c3x, c3y, 0.0f, 0.0f);
-    FixedVecPair vec;
-    u = op->s[6]; if (u != 0xff) vec.push_back(((PairInt*)t->keys)[u]);
-    Submit(flags, p3, p4, p5, vec.mpBegin, vec.size(), p6, p7);
+    FixedVec64 v;
+    u = op->s[6];
+    if (u != 0xff) v.push_back(t->keys[u]);
+    Submit(flags, p3, p4, p5, v.mpBegin, (int)(v.mpEnd - v.mpBegin), p6, p7);
 }
 
 // @ 0x006f6f40
@@ -1694,10 +1698,10 @@ void cFilterChain::W6f71f0(FilterTables* t, FilterOp* op, int p3, int p4, int p5
     unsigned short u;
     u = ix[1]; if (u != 0xff) c0w = t->floats[u];
     u = ix[0]; if (u != 0xff) { Vec3 v(t->vec3s[u]); c0x = v.x; c0y = v.y; c0z = v.z; }
-    FixedVecPair vec;
+    FixedVec64 v;
     u = ix[2];
     if (u != 0xff) {
-        vec.push_back(((PairInt*)t->keys)[u]);
+        v.push_back(t->keys[u]);
         flags = 0x47;
         f2 = GetTimeOfDayNormalized();
         if (mf170 == 1.0f) mf170 = 1.1f;
@@ -1707,7 +1711,7 @@ void cFilterChain::W6f71f0(FilterTables* t, FilterOp* op, int p3, int p4, int p5
     mCustomSD.SetCustomParam(0, c0x, c0y, c0z, c0w);
     mCustomSD.SetCustomParam(1, f2, mf170, 0.0f, 0.0f);
     mCustomSD.SetCustomParam(3, m188, m18c, m190, 0.0f);
-    Submit(flags, p3, p4, p5, vec.mpBegin, vec.size(), p6, p7);
+    Submit(flags, p3, p4, p5, v.mpBegin, (int)(v.mpEnd - v.mpBegin), p6, p7);
 }
 
 // @ 0x006f7430

@@ -81,3 +81,4 @@
 
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FillSections@@YAXPAUSectionRecord@@0ABU1@@Z  0071f300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DoInsertValues@ClusterVec@@QAEXPAUcClusterInfo@SP@@IPBU23@@Z  007269b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?insertL@Vec@s00735350@@QAEPAHPAH0@Z  00735350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

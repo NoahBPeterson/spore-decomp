@@ -185,9 +185,9 @@ namespace SP { void* __cdecl GetJobManager(); }      // 0x0068f4d0 cJobManager g
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
 extern "C" int   __cdecl FUN_00695cf0(void* p) throw(...);   // 0x00695cf0
 unsigned int __cdecl FUN_006b4390(ObjSec6** p);  // 0x006b4390
-void  __cdecl FUN_006b4710();      // 0x006b4710
-void  __cdecl FUN_006b4720();      // 0x006b4720
-void  __cdecl FUN_006b4b50();      // 0x006b4b50
+bool  __cdecl FUN_006b4710(SP::cJob& job, void* pData);      // 0x006b4710
+bool  __cdecl FUN_006b4720(SP::cJob& job, void* pData);      // 0x006b4720
+bool  __cdecl FUN_006b4b50(SP::cJob& job, void* pData);      // 0x006b4b50
 struct IRefC_s006b_47a0 {                 // refcounted interface (slot 0 = AddRef, slot 1 = Release)
     virtual void v0();         // +0x00
     virtual void v1();         // +0x04
@@ -333,7 +333,6 @@ virtual void b8();
     JobBaseB0() { volatile long* pCount = (volatile long*)&m8; _InterlockedExchange(pCount, 0); }
 };
 struct JobBaseB : JobBaseB0 {
-    virtual bool Complete();
     ~JobBaseB();               // 0x006abf10
 };
 struct RefHold6 {              // target held through slot 0 / slot 1 of the interface
@@ -359,6 +358,7 @@ struct AsyncSave : JobBaseA, JobBaseB {
     uint16_t   m54;        // +0x54
     AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey);
     bool     Finish(cJob* c);
+    virtual bool Complete();   // 0x006b4ce0, overrides JobBaseB's slot 9
 };
 struct AutoRef {
     cJob* mpObject;
@@ -603,64 +603,60 @@ extern "C" char __cdecl WriteTextureAsyncFallback(void* pArg0, void* pArg1, IRes
     return result;
 }
 
-// @ 0x006b4ce0
-bool JobBaseB::Complete()
+inline void SP::cJob::SetCallback(bool (__cdecl* pCallback)(SP::cJob&, void*), void* pData)
 {
-    AsyncSave* self = (AsyncSave*)((char*)this - 4);
-    if (self->m44 == 0)
+    mpCallback = (void (__cdecl*)())pCallback;
+    mpCallbackData = pData;
+}
+struct JobRef6 {               // counted reference to a job
+    SP::cJob* mpObject;
+    JobRef6() : mpObject(0) {}
+    ~JobRef6() { if (mpObject) mpObject->Release(); }
+    SP::cJob* operator->() const { return mpObject; }
+};
+struct JobManagerLock {
+    JobMgr* mpManager;
+    JobManagerLock(JobMgr* pManager) : mpManager(pManager) { mpManager->Lock(); }
+    ~JobManagerLock() { mpManager->Unlock(); }
+};
+
+// @ 0x006b4ce0
+bool AsyncSave::Complete()
+{
+    if (m44 == 0)
         return false;
-    if (--self->m44 != 0)
-        return true;
-    JobMgr* mgr = (JobMgr*)SP::GetJobManager();
-    mgr->Lock();
-    SP::cJob* job1 = 0;
-    if (!mgr->BeginJob(&job1)) {
-        if (job1)
-            job1->Release();
-        mgr->Unlock();
-        return false;
-    }
-    uint32_t kind = self->m1c.p->GetKind();
-    bool pair;
-    if (kind == 0x2a43bd44 || kind == 0x6492c68)
-        pair = true;
-    else if (kind == 0x498d9c1)
-        pair = (FUN_00695cf0(&self->m1c) != 0 || FUN_006b4390((ObjSec6**)&self->m1c) != 0);
-    else
-        pair = false;
-    if (pair) {
-        SP::cJob* job2 = 0;
-        if (!mgr->BeginJob(&job2)) {
-            if (job2)
-                job2->Release();
-            if (job1)
-                job1->Release();
-            mgr->Unlock();
+    if (--m44 == 0) {
+        JobMgr* mgr = (JobMgr*)SP::GetJobManager();
+        JobManagerLock lock(mgr);
+        JobRef6 finishJob;
+        if (!mgr->BeginJob(&finishJob.mpObject))
             return false;
+        uint32_t kind = m1c.p->GetKind();
+        bool needsPrepare = false;
+        if (kind == 0x2a43bd44 || kind == 0x6492c68)
+            needsPrepare = true;
+        else if (kind == 0x498d9c1)
+            needsPrepare = FUN_00695cf0(&m1c) != 0 || FUN_006b4390((ObjSec6**)&m1c) != 0;
+        if (needsPrepare) {
+            JobRef6 prepareJob;
+            if (!mgr->BeginJob(&prepareJob.mpObject))
+                return false;
+            prepareJob->mThreadAffinity = 0x80000000;
+            prepareJob->SetCallback(&FUN_006b4710, this);
+            ((cJob*)prepareJob.mpObject)->SetResult(this);
+            finishJob->AddDependency(prepareJob.mpObject);
+            finishJob->mThreadAffinity = 4;
+            finishJob->SetCallback(&FUN_006b4720, this);
+            ((cJob*)finishJob.mpObject)->SetResult(this);
+            prepareJob->Resume();
+        } else {
+            finishJob->mThreadAffinity = 4;
+            finishJob->SetCallback(&FUN_006b4b50, this);
+            ((cJob*)finishJob.mpObject)->SetResult(this);
         }
-        job2->mThreadAffinity = 0x80000000;
-        job2->mpCallback = &FUN_006b4710;
-        job2->mpCallbackData = self;
-        ((cJob*)job2)->SetResult(self);
-        job1->AddDependency(job2);
-        job1->mThreadAffinity = 4;
-        job1->mpCallback = &FUN_006b4720;
-        job1->mpCallbackData = self;
-        ((cJob*)job1)->SetResult(self);
-        job2->Resume();
-        if (job2)
-            job2->Release();
-    } else {
-        job1->mThreadAffinity = 4;
-        job1->mpCallback = &FUN_006b4b50;
-        job1->mpCallbackData = self;
-        ((cJob*)job1)->SetResult(self);
+        FUN_006b47a0((cJob*)finishJob.mpObject);
+        finishJob->Resume();
     }
-    FUN_006b47a0((cJob*)job1);
-    job1->Resume();
-    if (job1)
-        job1->Release();
-    mgr->Unlock();
     return true;
 }
 

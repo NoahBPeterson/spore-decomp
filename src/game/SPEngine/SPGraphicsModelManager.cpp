@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cModelWorld.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/cMWModelInternal.h"
 #include "SP/cModelInstance.h"
 #include "SP/cHierGrid.h"
@@ -214,6 +215,7 @@ struct cModelWorld : IModelWorld {
     int   GetBoneTransforms(Model*, void*);
     int   GetBoneIDs(Model*, void*);
     int   GetBoneParents(Model*, void*);
+    int   GetRuntimeModel(Model*, SP::cGameModelResource**, const EA::ResourceMan::Key&);
     bool  IsVecEmpty(int);
     bool  CallOnLoad(Model*, void*, void*);
 };
@@ -2692,7 +2694,7 @@ struct NodeRunThunk {
 // ---- hand-kept items of s00753270 end
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_007760a0(int a, int b, int c, int d, int e, void* f) throw(...);        // 0x007760a0
+extern "C" int FUN_007760a0(void* instance, SP::cGameModelResource** resource, EA::ResourceMan::Key key, const Xf_s0074_9370& transform) throw(...);   // 0x007760a0
 struct AutoRefSlot {
     void* p;
     void* Release();   // 0x007454f0
@@ -4919,16 +4921,14 @@ void CModelWorldStub::GetHullBoundingBox(void* handle, cSPBoundingBox_s0074_5ac0
 }
 
 // @ 0x00746610
-int cModelWorld_GetRuntimeModel(void* self, void* handle, int* params)
+int cModelWorld::GetRuntimeModel(Model* model, SP::cGameModelResource** resource, const EA::ResourceMan::Key& key)
 {
-    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
-    ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    unsigned char* q = (unsigned char*)p;
-    if (*(void**)(q + 0x9c) != 0) {
-        float rot[9];
-        Matrix3_Assign(rot, &g_m162ec4c);
-        FUN_007760a0(*(int*)(q + 0x9c), (int)handle, params[0], params[1], params[2], rot);
-        return 0;
+    StallUntilLoaded(model);
+    cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
+    if (m->mpField9c) {
+        Xf_s0074_9370 transform;
+        void* instance = m->mpField9c;
+        return FUN_007760a0(instance, resource, key, transform);
     }
     return 3;
 }
@@ -5288,10 +5288,11 @@ void* Stub00747190::F(int* src)
 }
 
 // cLoadingModel as its constructor builds it. The member destructors are the ones the unwind funclets call.
-struct LoadingHead_007471f0 {               // +0x00
-  int m00, m04, m08, m0c, m10, m14, m18;
-  bool m1c;
-  LoadingHead_007471f0() : m00(0), m04(0), m08(0), m0c(0), m10(0), m14(0), m18(0), m1c(false) {}
+struct HeadTail_007471f0 { int m08, m0c, m10, m14, m18; bool m1c; HeadTail_007471f0() : m08(0), m0c(0), m10(0), m14(0), m18(0), m1c(false) {} };
+struct LoadingHead_007471f0 {
+  int m00, m04;
+  HeadTail_007471f0 mTail;
+  LoadingHead_007471f0() : m00(0), m04(0) {}
   ~LoadingHead_007471f0();                  // 0x007455d0
 };
 struct LoadingRef_007471f0 {

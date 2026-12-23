@@ -193,7 +193,15 @@ inline void ModeInfoDestroy(SP::cAppModeInfo* e) {
 struct RefInit {
     IAppMode* p;
     RefInit(IAppMode* q) : p(q) { if (p) p->AddRef(); }
+    RefInit(const RefInit& r) : p(r.p) { if (p) p->AddRef(); }
+    ~RefInit() { if (p) p->Release(); }
 };
+
+static __forceinline char* CopyText(const char* first, const char* last, char* destination)
+{
+    StaticMemmove(destination, first, last - first);
+    return destination + (last - first);
+}
 
 struct StrD {
     char* mpBegin;
@@ -201,6 +209,17 @@ struct StrD {
     char* mpCapacity;
     int   mAlloc;
     StrD() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    StrD(const StrD& s) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(s.mpBegin, s.mpEnd);
+    }
+    void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned n = (unsigned)(last - first);
+        RangeInitialize(n + 1);
+        mpEnd = CopyText(first, last, mpBegin);
+        *mpEnd = 0;
+    }
     ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
     void RangeInitialize(unsigned n);   // @ 0x00475ab0 (thiscall)
 };
@@ -565,16 +584,8 @@ void SP::cApp::ApplyAppMode(int index)
 
 // @ 0x007d8740
 cAppModeInfoC::cAppModeInfoC(const cAppModeInfoC& src)
-: mpMode(src.mpMode.p), mID(src.mID) {
-    StrD* t = &mName;
-    const char* sb = src.mName.mpBegin;
-    const char* se = src.mName.mpEnd;
-    unsigned n = se - sb;
-    t->RangeInitialize(n + 1);
-    char* d = t->mpBegin;
-    StaticMemmove(d, sb, n);
-    t->mpEnd = d + (se - sb);
-    *t->mpEnd = 0;
+: mpMode(src.mpMode), mID(src.mID), mName(src.mName)
+{
 }
 
 // @ 0x007d87e0

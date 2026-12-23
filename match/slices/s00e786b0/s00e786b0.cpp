@@ -26,7 +26,6 @@ struct CatalogScratch {                         // 4-byte scratch object built o
 // ---------------------------------------------------------------- globals
 extern char* g_cellGame;        // 0x016b3c04  _gspCellGame
 extern char* g_16b3c0c;         // 0x016b3c0c
-extern float g_1457e0c;         // 0x1457e0c  plant radius factor (1/15)
 extern float g_1485378;         // 0x1485378  _HK_REAL_ZERO
 extern float g_1485720;         // 0x1485720  _HK_REAL_ONE
 extern float g_1483c20;         // 0x1483c20  eater scale (cube root of ten)
@@ -156,64 +155,69 @@ int  __cdecl SP_sCreatePlant_Type3(int, int, float, int);    // 0x00e786b0 SP::s
 
 // ---------------------------------------------------------------- 0x00e78830
 // @ 0x00e78830
-void __cdecl SP_sGenPlants(int param_1, int param_2, SpawnBox* param_3, float param_4, float param_5,
-                           float param_6, int param_7, int, char param_9)
+void __cdecl SP_sGenPlants(int plantType, int cellId, SpawnBox* area, float minScale, float topScale,
+                           float count, int level, int /*unused*/, char ignoreCell)
 {
-    CellGame* game = (CellGame*)g_cellGame;
-    const float spanX = param_3->mMaxX - param_3->mMinX;
-    const float spanY = param_3->mMaxY - param_3->mMinY;
-    Vec3 pos = g_16b3c28;
+    float range;
+    float maxScale;   // topScale, or minScale when none is given
+    Vec3 pos;
+    float spanY;
+    float spanX;
+    float scale;
+    int cellIds[512];
 
-    const int layerId = FUN_00e4cce0(10);
-    CatalogScratch scratch;
-    scratch.VecClear();
-    const EaterInfo* entry = (const EaterInfo*)FUN_00e4cc40(layerId, &scratch);
-    float range = entry->mSpawnRange;
-    scratch.FUN_00e82130();
-    range = (g_1483bd0[param_7] / game->mLevelSize) * range * g_1457e0c;
+    spanX = area->mMaxX - area->mMinX;
+    spanY = area->mMaxY - area->mMinY;
+    pos.x = g_16b3c28.x;
+    pos.y = g_16b3c28.y;
+    pos.z = g_16b3c28.z;
+    {
+        const int layerId = FUN_00e4cce0(10);
+        CatalogScratch scratch;
+        scratch.VecClear();
+        const EaterInfo* entry = (const EaterInfo*)FUN_00e4cc40(layerId, &scratch);
+        range = entry->mSpawnRange;
+        scratch.FUN_00e82130();
+    }
+    range = (g_1483bd0[level] / ((CellGame*)g_cellGame)->mLevelSize) * range * 0.06666667f;
 
-    float remaining = param_6;
+    float remaining = count;
     while (remaining > 0.0f) {
-        if (g_1601760.RandomDouble() <= (double)remaining) {
-            float maxScale = param_5;
-            if (param_5 == 0.0f)
-                maxScale = param_4;
-            double scale = g_1601760.RandomDouble() * ((double)maxScale - (double)param_4)
-                           + (double)param_4;
-            if (scale > (double)maxScale)
-                scale = (double)maxScale;
-            if (scale < (double)param_4)
-                scale = (double)param_4;
-            const float finalScale = (float)scale;
-
-            int cellIds[512];
+        const double roll = g_1601760.RandomDouble();
+        if (!(roll > remaining)) {
             int tries = 0;
-            int found = 1;
-            while (found > 0) {
+            int found = tries + 1;
+            maxScale = (topScale == 0.0f) ? minScale : topScale;
+            const double low = minScale;
+            const double high = maxScale;
+            const double t = g_1601760.RandomDouble();
+            const double h = t * (high - low) + low;
+            const double c = (h >= high) ? high : ((h < low) ? low : h);
+            scale = (float)c;
+
+            do {
                 if (tries >= 10)
                     break;
                 ++tries;
-                pos.x = (float)(g_1601760.RandomDouble() * (double)spanX
-                                + (double)param_3->mMinX);
-                pos.y = (float)(g_1601760.RandomDouble() * (double)spanY
-                                + (double)param_3->mMinY);
-                if (!FUN_00e5d410(param_2, &pos, range) || param_9 != 0) {
-                    if (param_2 != game->mAvatarCell)
+                pos.x = (float)(g_1601760.RandomDouble() * spanX + area->mMinX);
+                pos.y = (float)(g_1601760.RandomDouble() * spanY + area->mMinY);
+                if (!FUN_00e5d410(cellId, &pos, range) || ignoreCell != 0) {
+                    if (cellId != ((CellGame*)g_cellGame)->mAvatarCell)
                         break;
-                    found = FUN_00e87260(param_2, (int)&pos, range, cellIds, 0x200, 0);
+                    found = FUN_00e87260(cellId, (int)&pos, range, cellIds, 0x200, 0);
                 }
-            }
+            } while (found > 0);
             if (tries < 10) {
-                switch (param_1) {
-                case 0: FUN_00e78230(param_2, &pos, finalScale, param_7); break;
-                case 1: FUN_00e783d0(param_2, &pos, finalScale, param_7); break;
-                case 2: SP_sCreatePlant_Type3(param_2, (int)&pos, finalScale, param_7); break;
-                case 3: FUN_00e78570(param_2, &pos, finalScale, param_7); break;
+                switch (plantType) {
+                case 0: FUN_00e78230(cellId, &pos, scale, level); break;
+                case 1: FUN_00e783d0(cellId, &pos, scale, level); break;
+                case 2: SP_sCreatePlant_Type3(cellId, (int)&pos, scale, level); break;
+                case 3: FUN_00e78570(cellId, &pos, scale, level); break;
                 }
-                FUN_00e86f70(param_2);
+                FUN_00e86f70(cellId);
             }
         }
-        remaining -= 1.0f;
+        remaining = remaining - 1.0f;
     }
 }
 
@@ -234,16 +238,22 @@ void __cdecl FUN_00e78b20(int param_1, int param_2, float param_3, int param_4)
 }
 
 // ---------------------------------------------------------------- 0x00e78b80
-// @ 0x00e78b80  (the exclusion id arrives in EDI, i.e. it is a caller register)
+struct CellPool_78b80 { int* At(unsigned int id); };             // 0x00b72210
+struct CellGame_78b80 {
+    char           mPad00[0x1c];
+    CellPool_78b80 mCells;                                       // +0x1c
+};
+// @ 0x00e78b80
 static void __cdecl FUN_00e78b80(int param_1, int param_2, float param_3, int param_4)
 {
     int local_800[512];
-    const int excl = param_4;
     const int n = FUN_00e87260(param_2, param_1, param_3, local_800, 0x200, 0);
     for (int i = 0; i < n; ++i) {
-        int* p = (int*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(local_800[i]);
+        const int id = local_800[i];
+        CellPool_78b80* cells = &((CellGame_78b80*)g_cellGame)->mCells;
+        int* p = cells->At(id);
         const int cid = *p;
-        if (cid != excl && p[0x3f] != 0)         // +0xfc
+        if (cid != param_4 && p[0x3f] != 0)         // +0xfc
             FUN_00e780a0(cid, 0, 0.0f, 0);
     }
 }
@@ -584,16 +594,61 @@ done:
 
 // ---------------------------------------------------------------- 0x00e79460
 
-// @ 0x00e79460  (the exclusion id arrives in EBP-adjacent stack slot, i.e. a plain stack arg)
-void __cdecl FUN_00e79460(int param_1, int param_2, float param_3, int param_4)
+struct CellPoint { float x, y, z; };
+struct CellBounds;
+struct CellBody {                                               // one cell of the cell game's pool
+    int       mId;                                              // +0x000
+    char      mPad004[0x48];
+    CellPoint mPosition;                                        // +0x04c
+    float     mRadius;                                          // +0x058
+    char      mPad05c[0x24];
+    float     mDepth;                                           // +0x080
+    char      mPad084[0x78];
+    int       mActive;                                          // +0x0fc
+    char      mPad100[0x25c];
+    int       mLayer;                                           // +0x35c
+};
+struct CellBodyPool { CellBody* At(unsigned int id); };          // 0x00b72210
+struct CellBodyGame {                                           // 0x016b3c04
+    char         mPad0000[0x1c];
+    CellBodyPool mCells;                                        // +0x001c
+    char         mPad0020[0x40dc];
+    int          mLayer;                                        // +0x40fc
+    char         mPad4100[0x1c];
+    int          mHidden;                                       // +0x411c
+    char         mPad4120[0x10b4];
+    int          mPlayer;                                       // +0x51d4
+};
+struct CellClipper { unsigned char TestSphere(const CellPoint& center, float radius); };   // 0x006ffbd0
+extern const float g_13f94f4;                                   // 1.7
+extern CellBounds  g_16b3c88;
+extern CellClipper g_16b3cb8;
+bool __cdecl FUN_00743fb0(const CellPoint*, float, const CellBounds*);   // 0x00743fb0
+
+// 0x00e5cde0  is the cell on screen? (matched in s00e5c250)
+static __declspec(noinline) unsigned char FUN_00e5cde0(CellBody* body)
+{
+    if (((CellBodyGame*)g_cellGame)->mPlayer == body->mId) return false;
+    if (body->mId == ((CellBodyGame*)g_cellGame)->mHidden) return false;
+    CellPoint center = body->mPosition;
+    const float radius = body->mRadius * g_13f94f4;
+    if (body->mLayer == ((CellBodyGame*)g_cellGame)->mLayer)
+        return !FUN_00743fb0(&center, radius, &g_16b3c88);
+    center.z = body->mDepth;
+    return (g_16b3cb8.TestSphere(center, radius) & 0x40) != 0;
+}
+
+// @ 0x00e79460
+static void __cdecl FUN_00e79460(int param_1, int param_2, float param_3, int param_4)
 {
     int local_800[512];
-    const int excl = param_4;
     const int n = FUN_00e87260(param_2, param_1, param_3, local_800, 0x200, 0);
     for (int i = 0; i < n; ++i) {
-        int* p = (int*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(local_800[i]);
-        if (*p != excl && p[0x3f] != 0 && FUN_00e5cde0((int)p))   // +0xfc
-            FUN_00e780a0(*p, 0, 0.0f, 0);
+        const int id = local_800[i];
+        CellBodyPool* cells = &((CellBodyGame*)g_cellGame)->mCells;
+        CellBody* cell = cells->At(id);
+        if (cell->mId != param_4 && cell->mActive != 0 && FUN_00e5cde0(cell))
+            FUN_00e780a0(cell->mId, 0, 0.0f, 0);
     }
 }
 

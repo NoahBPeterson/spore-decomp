@@ -1224,7 +1224,7 @@ struct ChangedFlag { unsigned char value; };
 void __cdecl FUN_00777ae0(int code, void* obj, ChangedFlag changed);
 struct GfxConst {
     void FUN_0077c970(float a, float b, float c, float d);
-    void FUN_0077ca20(unsigned idx, float a, float b, float c, float d);
+    void FUN_0077ca20(unsigned short idx, float a, float b, float c, float d);
     int  FUN_0077cad0(short id);
     int  InsertResource(unsigned a, unsigned b);
 };
@@ -3259,41 +3259,28 @@ void __cdecl FUN_0077c8b0(unsigned reg, unsigned p2, int isVS)
 
 struct Quad_0077c970 {
     float x, y, z, w;
+    bool operator!=(const Quad_0077c970& o) const { return x != o.x || y != o.y || z != o.z || w != o.w; }
+    Quad_0077c970(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
 };
 // @ 0x0077c970
 void GfxConst::FUN_0077c970(float a, float b, float c, float d)
 {
-    float* p = (float*)this;
-    ChangedFlag cf;
-    cf.value = 0;
-    if (p[0] != a || p[1] != b || p[2] != c || p[3] != d)
-        cf.value = 1;
-    Quad_0077c970 v;
-    *(volatile float*)&v.x = a;
-    ((int*)p)[0] = *(int*)&v.x;
-    *(volatile float*)&v.y = b;
-    ((int*)p)[1] = *(int*)&v.y;
-    *(volatile float*)&v.z = c;
-    ((int*)p)[2] = *(int*)&v.z;
-    *(volatile float*)&v.w = d;
-    *(int*)&((float*)this)[3] = *(int*)&v.w;
-    FUN_00777ae0(0x20c, this, cf);
+    Quad_0077c970& value = *(Quad_0077c970*)this;
+    bool changed = false;
+    if (value.x != a || value.y != b || value.z != c || value.w != d)
+        changed = true;
+    value = Quad_0077c970(a, b, c, d);
+    FUN_00777ae0((unsigned short)0x20c, this, changed);
 }
 
 // @ 0x0077ca20
-void GfxConst::FUN_0077ca20(unsigned idx, float a, float b, float c, float d)
+void GfxConst::FUN_0077ca20(unsigned short idx, float a, float b, float c, float d)
 {
-    float* q = (float*)((char*)this + (idx & 0xffff) * 0x10);
-    bool changed = false;
-    if (q[0] != a || q[1] != b || q[2] != c || q[3] != d)
-        changed = true;
-    q[0] = a;
-    q[1] = b;
-    q[2] = c;
-    q[3] = d;
-    ChangedFlag cf;
-    cf.value = changed ? 1 : 0;
-    FUN_00777ae0(0x206, this, cf);
+    Quad_0077c970* const data = (Quad_0077c970*)this;
+    const Quad_0077c970 v(a, b, c, d);
+    const bool changed = data[idx] != v;
+    data[idx] = v;
+    FUN_00777ae0((unsigned short)0x206, this, changed);
 }
 
 // @ 0x0077cad0

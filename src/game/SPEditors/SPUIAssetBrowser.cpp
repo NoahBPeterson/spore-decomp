@@ -317,7 +317,9 @@ struct ListDataV {
 void* AuthManager();                                      // SP::Pollen::AuthManager (0x607a60)
 struct WebBrowser { void SetActive(bool a); void Navigate(uint32_t a, uint32_t b); };
 struct SubA { void Set(uint32_t a); void Fn_e720(); void Fn_ef30(uint32_t a, uint32_t b); };
-struct Browser {
+struct IBrowserHandler { void* mpVtbl; };
+struct IBrowserModalCallback { void* mpVtbl; };
+struct Browser : IBrowserHandler, IBrowserModalCallback {
     void SetWebBrowserVisibility(char vis, uint32_t x);
     void PreloadTextures();
     void Fn_160();
@@ -2308,11 +2310,10 @@ void Browser::Fn_260()
     Obj6p* o = AT(Obj6p*, 0x228);
     if (o && ((Obj6c*)o)->Check()) {
         StatusDisplay()->Get()->Do13(AT(Obj6p*, 0x228)->f28, 0);
-        ErrDlg(&AT(char, 4), &g1525894);
+        ErrDlg(static_cast<IBrowserModalCallback*>(this), &g1525894);
     } else {
-        ErrDlg(&AT(char, 4), &g15258a0);
+        ErrDlg(static_cast<IBrowserModalCallback*>(this), &g15258a0);
     }
-    _ReadWriteBarrier();
     AT(uint32_t, 0x230) = 5;
 }
 

@@ -289,6 +289,13 @@ static unsigned int* ShrinkUIntEnd(unsigned int* base, unsigned int* end) {
 }
 
 // VariantMap (kept for 0x006a2cb0 in equivalent.txt and 0x006a28f0 in manifest.txt)
+// The map's value type with eastl::pair's converting constructor, which the shared pair header leaves out
+struct VariantMapValue {
+  unsigned int first;
+  EA::Variant second;
+  VariantMapValue(const unsigned int& key, const EA::Variant& value) : first(key), second(value) {}
+};
+
 namespace SP {
 struct VariantMap {
   PropPair* mpBegin;
@@ -301,7 +308,8 @@ struct VariantMap {
   unsigned int erase(const unsigned int& key);                                // 0x006a2cb0
   PropPair* insert(PropPair* out, const PropPair& value);                     // 0x006a2c50
   PropPair* insert_pos(PropPair* position, const PropPair& value);
-  PropPair* InsertOrGet(const unsigned int& key, const EA::Variant& value);   // 0x006a2d30
+  EA::Variant& operator[](const unsigned int& key);                           // 0x006a2d30
+  PropPair* insertHint(PropPair* hint, const VariantMapValue& value);         // 0x006a29f0
   void ClearMapOnly();                                                        // 0x006a28f0
   void DestructRange(PropPair* first, PropPair* last);                        // 0x00685a30
 };
@@ -2853,20 +2861,15 @@ unsigned int SP::VariantMap::erase(const unsigned int& key)
   return 1;
 }
 
-// @ 0x006a2d30
-PropPair* SP::VariantMap::InsertOrGet(const unsigned int& key, const EA::Variant& value)
+// @ 0x006a2d30 ??AVariantMap@SP@@QAEAAUVariant@EA@@ABI@Z
+EA::Variant& SP::VariantMap::operator[](const unsigned int& key)
 {
-  PropPair* end = mpEnd;
-  PropPair* it = eastl::lower_bound(mpBegin, end, &key, mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) return it;
-  PropPair v;
-  v.first = key;
-  v.second = value;
-  return insert_pos(it, v);
+  const PropPair* const itBegin = mpBegin;
+  const PropPair* const itEnd = mpEnd;
+  const PropPair* it = LowerBound(itBegin, itEnd, key, (const eastl::MapCompare&)mCompare);
+  if (it == itEnd || key < it->first)
+    it = insertHint((PropPair*)it, VariantMapValue(key, EA::Variant()));
+  return ((PropPair*)it)->second;
 }
 
 // @ 0x006a2e20

@@ -1302,7 +1302,7 @@ extern const char hkMonitorTimerListEndTag[];         // "lt" at 0x0143CD94
 		hkMonitorCommand* c_ = (hkMonitorCommand*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
 		c_[0].m_commandAndMonitor = "LtBvTree"; \
 		c_[1].m_commandAndMonitor = "QueryTree"; \
-		c_[0].m_time0 = HK_RDTSC32(); \
+		{ volatile uint32_t ticks = HK_READ_TICKS(); c_[0].m_time0 = ticks; } \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, (char*)c_ + 0x10); } } while (0)
 
 // List timer: a 0x10-byte command with the name of the first split.
@@ -1315,7 +1315,8 @@ static __forceinline void migTimerBeginList(const char* name, const char* firstS
 		hkMonitorListCommand* c = (hkMonitorListCommand*)hkTlsGet(g_hkMonitorStreamCurrentTls);
 		c->m_commandAndMonitor = name;
 		c->m_nameOfFirstSplit = firstSplit;
-		c->m_time0 = HK_RDTSC32();
+		volatile uint32_t ticks = HK_READ_TICKS();
+		c->m_time0 = ticks;
 		hkTlsSet(g_hkMonitorStreamCurrentTls, c + 1);
 	}
 }
@@ -2728,8 +2729,8 @@ class hkSimpleClosestContactCollector : public hkCdPointCollector_s010e0000
 public:
 	hkSimpleClosestContactCollector() : m_hitPointSet(false)
 	{
-		m_earlyOutDistance = hkRealMax();
-		m_contact.m_separatingNormal.w = hkRealMax();
+		m_contact.m_separatingNormal.w = hkRealMaxLiteral();
+		m_earlyOutDistance = hkRealMaxLiteral();
 	}
 	virtual void addCdPoint(const hkCdPoint& point);
 	hkBool_s010e0000 m_hitPointSet;
@@ -2928,23 +2929,28 @@ void hkBvAgent::updateShapeCollectionFilter(const hkCdBody_s010e0000& bodyA, con
 	}
 }
 
+// The body of a child shape: it takes the motion of its parent and names the child by shape and key.
+class hkChildCdBody_s010e7750 : public hkCdBody_s010e0000
+{
+public:
+	hkChildCdBody_s010e7750(const hkCdBody_s010e0000* parent) { m_parent = parent; m_motion = parent->m_motion; }
+	const hkCdBody_s010e0000* getParent() const { return m_parent; }
+	void setShape(const hkShape_s010e0000* shape, uint32_t key) { m_shapeKey = key; m_shape = shape; }
+};
+
 // @ 0x010e6d90
 void hkBvAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkProcessCollisionInput_s010e0000& input, hkProcessCollisionOutput& output)
 {
 	HK_TIMER_BEGIN_LIST("LthkBvAgent", "checkBvShape");
 	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
-	hkCdBody_s010e0000 bvBody;
-	bvBody.m_parent = &bodyA;
-	bvBody.m_motion = bodyA.m_motion;
-	bvBody.m_shapeKey = bodyA.m_shapeKey;
-	bvBody.m_shape = bvShape->m_boundingVolumeShape;
+	hkChildCdBody_s010e7750 bvBody(&bodyA);
+	bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
 	hkAnyCdBodyPairCollector collector;
 	m_boundingVolumeAgent->getPenetrations(bvBody, bodyB, input, collector);
 	if (collector.m_earlyOut)
 	{
 		HK_TIMER_SPLIT_LIST("Stchild");
-		bvBody.m_shapeKey = bodyA.m_shapeKey;
-		bvBody.m_shape = bvShape->m_childShape;
+		bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
 		if (m_childAgent == 0)
 			m_childAgent = hkCreateAgent(input, bvBody, bodyB, m_contactMgr);
 		m_childAgent->processCollision(bvBody, bodyB, input, output);
@@ -2963,18 +2969,14 @@ void hkBvAgent::linearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e
 {
 	HK_TIMER_BEGIN_LIST("LthkBvAgent", "checkBvShape");
 	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
-	hkCdBody_s010e0000 bvBody;
-	bvBody.m_parent = &bodyA;
-	bvBody.m_motion = bodyA.m_motion;
-	bvBody.m_shapeKey = bodyA.m_shapeKey;
-	bvBody.m_shape = bvShape->m_boundingVolumeShape;
+	hkChildCdBody_s010e7750 bvBody(&bodyA);
+	bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
 	hkSimpleClosestContactCollector collector;
 	m_boundingVolumeAgent->linearCast(bvBody, bodyB, input, collector, &collector);
 	if (collector.m_hitPointSet)
 	{
 		HK_TIMER_SPLIT_LIST("Stchild");
-		bvBody.m_shapeKey = bodyA.m_shapeKey;
-		bvBody.m_shape = bvShape->m_childShape;
+		bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
 		if (m_childAgent == 0)
 			m_childAgent = hkCreateAgent(input, bvBody, bodyB, m_contactMgr);
 		m_childAgent->linearCast(bvBody, bodyB, input, castCollector, startCollector);
@@ -2993,23 +2995,21 @@ void hkBvAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody
 {
 	HK_TIMER_BEGIN_LIST("LthkBvAgent", "checkBvShape");
 	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
-	hkCdBody_s010e0000 bvBody;
-	bvBody.m_parent = &bodyA;
-	bvBody.m_motion = bodyA.m_motion;
-	bvBody.m_shapeKey = bodyA.m_shapeKey;
-	bvBody.m_shape = bvShape->m_boundingVolumeShape;
-	hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+	hkChildCdBody_s010e7750 bvBody(&bodyA);
+	bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
 	int typeA = bvBody.m_shape->getType();
 	int typeB = bodyB.m_shape->getType();
+	hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+	const hkAgentLinearCastFunc linearCast = dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_linearCastFunc;
 	hkSimpleClosestContactCollector collector;
-	dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_linearCastFunc(bvBody, bodyB, input, collector, &collector);
+	linearCast(bvBody, bodyB, input, collector, &collector);
 	if (collector.m_hitPointSet)
 	{
 		HK_TIMER_SPLIT_LIST("Stchild");
-		bvBody.m_shape = bvShape->m_childShape;
-		bvBody.m_shapeKey = bodyA.m_shapeKey;
+		bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
 		int childType = bvBody.m_shape->getType();
-		dispatcher->m_agent2Func[dispatcher->m_agent2Types[childType][typeB]].m_linearCastFunc(bvBody, bodyB, input, castCollector, startCollector);
+		hkCollisionDispatcher_s010e0000* childDispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+		childDispatcher->m_agent2Func[childDispatcher->m_agent2Types[childType][typeB]].m_linearCastFunc(bvBody, bodyB, input, castCollector, startCollector);
 	}
 	HK_TIMER_END_LIST();
 }
@@ -3018,27 +3018,25 @@ void hkBvAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody
 void hkBvAgent::getClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input, hkCdPointCollector_s010e0000& collector)
 {
 	HK_TIMER_BEGIN_LIST("LthkBvAgent", "checkBvShape");
-	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
-	hkCdBody_s010e0000 bvBody;
-	bvBody.m_parent = &bodyA;
-	bvBody.m_motion = bodyA.m_motion;
-	bvBody.m_shapeKey = bodyA.m_shapeKey;
-	bvBody.m_shape = bvShape->m_boundingVolumeShape;
-	hkAnyCdBodyPairCollector overlap;
-	m_boundingVolumeAgent->getPenetrations(bvBody, bodyB, input, overlap);
-	if (overlap.m_earlyOut)
 	{
-		HK_TIMER_SPLIT_LIST("Stchild");
-		bvBody.m_shapeKey = bodyA.m_shapeKey;
-		bvBody.m_shape = bvShape->m_childShape;
-		if (m_childAgent == 0)
-			m_childAgent = hkCreateAgent(input, bvBody, bodyB, m_contactMgr);
-		m_childAgent->getClosestPoints(bvBody, bodyB, input, collector);
-	}
-	else if (m_childAgent)
-	{
-		m_childAgent->cleanup();
-		m_childAgent = 0;
+		const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
+		hkChildCdBody_s010e7750 bvBody(&bodyA);
+		bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
+		hkAnyCdBodyPairCollector overlap;
+		m_boundingVolumeAgent->getPenetrations(bvBody, bodyB, input, overlap);
+		if (overlap.m_earlyOut)
+		{
+			HK_TIMER_SPLIT_LIST("Stchild");
+			bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
+			if (m_childAgent == 0)
+				m_childAgent = hkCreateAgent(input, bvBody, bodyB, m_contactMgr);
+			m_childAgent->getClosestPoints(bvBody, bodyB, input, collector);
+		}
+		else if (m_childAgent)
+		{
+			m_childAgent->cleanup();
+			m_childAgent = 0;
+		}
 	}
 	HK_TIMER_END_LIST();
 }
@@ -3056,15 +3054,6 @@ static inline void hkCdBody_set_010e7590(hkCdBody_s010e0000& b, const hkShape_s0
 	b.m_motion = motion;
 	b.m_parent = parent;
 }
-
-// The body of a child shape: it takes the motion of its parent and names the child by shape and key.
-class hkChildCdBody_s010e7750 : public hkCdBody_s010e0000
-{
-public:
-	hkChildCdBody_s010e7750(const hkCdBody_s010e0000* parent) { m_parent = parent; m_motion = parent->m_motion; }
-	const hkCdBody_s010e0000* getParent() const { return m_parent; }
-	void setShape(const hkShape_s010e0000* shape, uint32_t key) { m_shapeKey = key; m_shape = shape; }
-};
 
 class hkFlagCdBodyPairCollector_s010e7590 : public hkCdBodyPairCollector_s010e0000
 {
@@ -3162,21 +3151,24 @@ struct hkSampledHeightFieldShape_s010e86c0 : hkShape_s010e0000
 void hkBvAgentStatic_s010e7590::staticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input, hkCdPointCollector_s010e0000& collector)
 {
 	HK_TIMER_BEGIN_LIST("LthkBvAgent", "checkBvShape");
-	const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
-	hkCdBody_s010e0000 newBodyA;
-	hkCdBody_set_010e7590(newBodyA, bvShape->m_boundingVolumeShape, bodyA.m_shapeKey, bodyA.m_motion, &bodyA);
-	int typeA = newBodyA.m_shape->getType();
-	int typeB = bodyB.m_shape->getType();
-	const hkCollisionDispatcher_s010e0000* d = (const hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
-	hkFlagCdBodyPairCollector_s010e7590 flagCollector;
-	d->m_agent2Func[d->m_agent2Types[typeA][typeB]].m_getPenetrationsFunc(newBodyA, bodyB, input, flagCollector);
-	if (flagCollector.m_earlyOut)
 	{
-		HK_TIMER_SPLIT_LIST("Stchild");
-		hkCdBody_s010e0000 childBodyA;
-		hkCdBody_set_010e7590(childBodyA, bvShape->m_childShape, bodyA.m_shapeKey, newBodyA.m_motion, newBodyA.m_parent);
-		int childType = childBodyA.m_shape->getType();
-		d->m_agent2Func[d->m_agent2Types[childType][typeB]].m_getClosestPointFunc(childBodyA, bodyB, input, collector);
+		const hkBvShapeView* bvShape = (const hkBvShapeView*)bodyA.m_shape;
+		hkChildCdBody_s010e7750 bvBody(&bodyA);
+		bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
+		int typeA = bvBody.m_shape->getType();
+		int typeB = bodyB.m_shape->getType();
+		hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+		const hkAgentGetPenetrationsFunc getPenetrations = dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_getPenetrationsFunc;
+		hkFlagCdBodyPairCollector_s010e7590 flagCollector;
+		getPenetrations(bvBody, bodyB, input, flagCollector);
+		if (flagCollector.m_earlyOut)
+		{
+			HK_TIMER_SPLIT_LIST("Stchild");
+			bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
+			int childType = bvBody.m_shape->getType();
+			hkCollisionDispatcher_s010e0000* childDispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+			childDispatcher->m_agent2Func[childDispatcher->m_agent2Types[childType][typeB]].m_getClosestPointFunc(bvBody, bodyB, input, collector);
+		}
 	}
 	HK_TIMER_END_LIST();
 }
@@ -3349,10 +3341,9 @@ hkShapeCollectionMig::hkShapeCollectionMig()
 hkBool_s010e0000 hkShapeCollectionMig::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const
 {
 	HK_TIMER_BEGIN("TtrcShpCollect");
-	bool hit = false;
+	hkBool_s010e0000 hit = false;
 	hkShapeBufferMig buffer;
-	const hkRayShapeCollectionFilter_s010e0000* filter = (const hkRayShapeCollectionFilter_s010e0000*)input.m_rayShapeCollectionFilter;
-	if (filter == 0)
+	if (input.m_rayShapeCollectionFilter == 0)
 	{
 		for (hkShapeKey key = getFirstKey(); key != HK_INVALID_SHAPE_KEY; key = getNextKey(key))
 		{
@@ -3368,7 +3359,7 @@ hkBool_s010e0000 hkShapeCollectionMig::castRay(const hkShapeRayCastInput& input,
 	{
 		for (hkShapeKey key = getFirstKey(); key != HK_INVALID_SHAPE_KEY; key = getNextKey(key))
 		{
-			if (filter->isCollisionEnabled(input, *this, key))
+			if (((const hkRayShapeCollectionFilter_s010e0000*)input.m_rayShapeCollectionFilter)->isCollisionEnabled(input, *this, key))
 			{
 				const hkShape_s010e0000* child = getChildShape(key, &buffer);
 				if (child->castRay(input, output))
@@ -3380,7 +3371,7 @@ hkBool_s010e0000 hkShapeCollectionMig::castRay(const hkShapeRayCastInput& input,
 		}
 	}
 	HK_TIMER_END();
-	return hkBool_s010e0000(hit);
+	return hit;
 }
 
 // @ 0x010e8190
