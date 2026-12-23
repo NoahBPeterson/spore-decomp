@@ -1,6 +1,7 @@
 // Slice s00e5aa20: build a 0x14-byte placement record from a source position and two probes.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
+#include "cSPVector3.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -18,12 +19,6 @@ void sLevelGetTextureCoord(int level, float* pos, u32x* out0, u32x* out1);
 struct PlacementSource {
     int mLevel;                                 // +0x00
     u32x mField04;                              // +0x04
-};
-
-struct PlacementVector3
-{
-    float x, y, z;
-    PlacementVector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
 };
 
 // @ 0x00e5aa20
@@ -44,7 +39,7 @@ void __cdecl FUN_00e5aa20(u32x* pOut, const float* pPosition, const PlacementSou
     y -= pPosition[1];
     z -= pPosition[2];
     _ReadWriteBarrier();
-    PlacementVector3 delta(x, y, z);
+    cSPVector3 delta(x, y, z);
     SP::sLevelGetTextureCoord(pSource->mLevel, &delta.x, &nOffset0, &nOffset1);
 
     pOut[2] = pOut[1] + nOffset0;
