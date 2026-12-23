@@ -3280,11 +3280,13 @@ extern "C" void RefPair_Swap(RefPair* a, RefPair* b) throw(...)
 {
     RefHandle* pa = a->ptr;
     if (pa) ++pa->refCount;
-    float tmp = a->value;
+    RefPair tmp;
+    tmp.ptr = pa;
+    tmp.value = a->value;
     ((SmartPtrSlot*)&a->ptr)->Assign(b->ptr);
     a->value = b->value;
-    ((SmartPtrSlot*)&b->ptr)->Assign(pa);
-    b->value = tmp;
+    ((SmartPtrSlot*)&b->ptr)->Assign(tmp.ptr);
+    b->value = tmp.value;
     if (pa) pa->Decrement();
 }
 
