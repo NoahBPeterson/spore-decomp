@@ -14260,3 +14260,6 @@ extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90
 
 // @ 0x012186c0 __unwindfunclet$?Init@System_s00a2_4e10@@QAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a252b0)
+
+// @ 0x01218870 __unwindfunclet$?GetTexture@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a29450)

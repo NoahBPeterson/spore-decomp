@@ -1158,8 +1158,7 @@ void __cdecl FUN_01218390() {}
 // @ 0x012186c0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218810
 void __cdecl FUN_01218810() {}
-// @ 0x01218870
-void __cdecl FUN_01218870() {}
+// @ 0x01218870 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x012188a0 (source in src/game/SPAudio/AudioSystem.cpp)
 // @ 0x01218950
 void __cdecl FUN_01218950() {}
