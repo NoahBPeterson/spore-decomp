@@ -8239,8 +8239,10 @@ void __cdecl PairCleanup(void* key, void* value)
     if (!value)
         return;
     if (key) {
+        __declspec(align(16)) hkVector4 bounds[2];
         Aabb box;
-        __declspec(align(16)) hkVector4 lo, hi;
+        hkVector4& lo = bounds[0];
+        hkVector4& hi = bounds[1];
         ((Loco_s00b4_ed50*)key)->GetAabb(&box);
         const float margin = kAabbMargin;
         box.v[0] = box.v[0] - margin;
