@@ -1786,3 +1786,6 @@ void CommandManager::AddCommand(const char* pName, Command* pCommand, bool bHidd
 
 // @ 0x0120c9e0 __unwindfunclet$?NewPairA@@YGPAVPairA@@ABUArc01@EA@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0067e610)
+
+// @ 0x0120c0f8 __ehhandler$?NukeSub@StrTree@@QAEXPAUNode@@@Z
+// (the unwind funclet the compiler emits for the function at 0x0067f670)
