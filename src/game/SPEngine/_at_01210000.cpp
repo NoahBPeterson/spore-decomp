@@ -384,13 +384,7 @@ void* __cdecl s012126f0_cleanup(Frame fp)
     return RET_NOT_REACHED_V(0);
 }
 
-// @ 0x01212740
-void* __cdecl s01212740_cleanup(Frame fp)
-{
-    ((T_4a9b10*)((char*)fp + 0x1c))->d();
-    cleanup_delete(((void**)((char*)fp - 0x18))[0], g_tagUI13eb8a4);
-    return 0;
-}
+// @ 0x01212740 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
 // ---- s01212800: a global flag word -------------------------------------------------------------------------
 extern volatile uint32_t g_1633b78;   // 0x01633b78 (retail address)

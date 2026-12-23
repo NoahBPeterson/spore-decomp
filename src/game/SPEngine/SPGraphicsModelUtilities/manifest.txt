@@ -95,3 +95,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?BuildAndRegisterGameModel@@YADHIIPAXHH@Z$0  012124d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z$0  012126a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z$0  01212660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z$0  01212740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
