@@ -767,11 +767,28 @@ struct PathPos {
     PathPos(const PathPos& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct CmpObj64 { void Fn(); };
+struct Point_s00c64460 {
+    float x, y, z;
+    Point_s00c64460(const Point_s00c64460& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct cPathNode_s00c64460 : KObj {
+    char pad04[0x30];
+    VObj mSpatial;                   // +0x34
+    char pad38[0xe0];
+    Point_s00c64460 mPrevPosition;   // +0x118
+    VObj* Spatial() { return &mSpatial; }
+};
+struct cPathNodes_s00c64460 {
+    cPathNode_s00c64460** mpBegin;
+    cPathNode_s00c64460** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cPathNode_s00c64460*& operator[](int i) { return mpBegin[i]; }
+    cPathNode_s00c64460*& back() { return mpBegin[mpEnd - mpBegin - 1]; }
+};
 struct PathObj {
     uint8_t   mFlag;    // +0x00
     char      pad01[3];
-    void**    mpBegin;  // +0x04
-    void**    mpEnd;    // +0x08
+    cPathNodes_s00c64460 mNodes;   // +0x04
     char      pad0c[0x0c];
     float     f18;      // +0x18
     float     f1c;      // +0x1c
@@ -1212,6 +1229,19 @@ struct PtrVec {
     void** mpBegin;      // +0x00
     void** mpEnd;        // +0x04
     void** mpCapacity;   // +0x08
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void*& operator[](int i) { return mpBegin[i]; }
+    bool IndexOf(void* item, int& index)
+    {
+        for (int i = 0; i < size(); ++i) {
+            if (mpBegin[i] == item) {
+                index = i;
+                return true;
+            }
+        }
+        index = 0;
+        return false;
+    }
 };
 struct Noun {
     virtual void v00();          // +0x00
@@ -1241,9 +1271,8 @@ void RemoveFromVec(PtrVec* vec, void* noun);
 struct PathObj_s00c6_7560__g7 {
     uint8_t mFlag;           // +0x00
     char    pad01[3];
-    void**  mpBegin;         // +0x04
-    void**  mpEnd;           // +0x08
-    char    pad0c[0x0c];
+    PtrVec  mNouns;          // +0x04
+    char    pad10[8];
     V3      mV;              // +0x18 (anchor triple)
 
     void Fn64460(void* h);   // 0x00c64460
@@ -2493,15 +2522,8 @@ void Kin::Fn642e0()
     *(TVec*)(self + 0x170) = *(TVec*)(self + 0x18c);
     TVec4 local;
     PlanetModel()->BuildSurfaceOrientation_2(&local, self + 0x18c, self + 0x198);
-    *(int*)(self + 0x128) = 0;
-    *(int*)(self + 0x12c) = 0;
-    *(int*)(self + 0x130) = 0;
-    *(int*)(self + 0x134) = 0;
-    int* lv = (int*)&local;
-    *(int*)(self + 0x15c) = lv[0];
-    *(int*)(self + 0x160) = lv[1];
-    *(int*)(self + 0x164) = lv[2];
-    *(int*)(self + 0x168) = lv[3];
+    memset(self + 0x128, 0, 16);
+    *(TVec4*)(self + 0x15c) = local;
     *(uint8_t*)(self + 0x120) = 0;
 }
 
@@ -2534,15 +2556,15 @@ char FUN_c64400(void* a, void* b)
 // @ 0x00c64460
 void PathObj::Fn64460(void* h)
 {
-    int count = (int)(((char*)mpEnd - (char*)mpBegin) >> 2);
-    if ((unsigned)count > 1 && mpBegin[count - 1] == h) {
-        void* first = mpBegin[0];
-        float* p = (float*)((VObj*)((char*)h + 0x34))->v2c();
-        float dx = p[0] - *(float*)((char*)first + 0x118);
-        float dy = p[1] - *(float*)((char*)first + 0x11c);
-        float dz = p[2] - *(float*)((char*)first + 0x120);
+    if ((unsigned)mNodes.size() > 1 && mNodes[mNodes.size() - 1] == h) {
+        cPathNode_s00c64460* first = mNodes[0];
+        VObj* spatial = ((cPathNode_s00c64460*)h)->Spatial();
+        Point_s00c64460* p = (Point_s00c64460*)spatial->v2c();
+        float dx = p->x - first->mPrevPosition.x;
+        float dy = p->y - first->mPrevPosition.y;
+        float dz = p->z - first->mPrevPosition.z;
         if ((float)sqrt((double)(dz * dz + dy * dy + dx * dx)) < 2.5f) {
-            ((VObj*)((char*)this + 0x34))->v38((char*)first + 0x118);
+            spatial->v38(&mNodes[0]->mPrevPosition);
             mFlag = 1;
         } else {
             mFlag = 0;
@@ -2550,15 +2572,12 @@ void PathObj::Fn64460(void* h)
     } else {
         mFlag = 0;
     }
-    TVec cur;
-    cur.x = *(float*)((char*)mpBegin[0] + 0x118);
-    cur.y = *(float*)((char*)mpBegin[0] + 0x11c);
-    cur.z = *(float*)((char*)mpBegin[0] + 0x120);
-    for (int i = 0; i < (int)(((char*)mpEnd - (char*)mpBegin) >> 2); ++i) {
-        char* e = (char*)mpBegin[i];
-        *(TVec*)(e + 0x118) = cur;
-        cur = *(TVec*)((VObj*)(e + 0x34))->v2c();
-        ((KObj*)e)->k68();
+    Point_s00c64460 position(mNodes[0]->mPrevPosition);
+    for (int i = 0; i < mNodes.size(); ++i) {
+        cPathNode_s00c64460* node = mNodes[i];
+        node->mPrevPosition = position;
+        position = *(Point_s00c64460*)node->mSpatial.v2c();
+        node->k68();
     }
 }
 
@@ -3903,49 +3922,29 @@ void RemoveFromVec(PtrVec* vec, void* noun)
 void PathObj_s00c6_7560__g7::Fn68190(void* h)
 {
     mV = g1693d74;
-    PtrVec* vec = (PtrVec*)&mpBegin;
-
     for (;;) {
-        void** p = vec->mpBegin;
-        int count = (int)((char*)vec->mpEnd - (char*)p) >> 2;
-        int i = 0;
-        bool found = false;
-        if (count > 0) {
-            do {
-                if (*p == h) {
-                    found = true;
-                    break;
-                }
-                ++i;
-                ++p;
-            } while (i < count);
-        }
-        if (!found)
-            i = 0;
-
-        if (found && i > 0) {
-            void* prev = vec->mpBegin[i - 1];
-            if (Fc64400(prev, h)) {
-                RemoveFromVec(vec, prev);
+        int index;
+        if (mNouns.IndexOf(h, index) && index > 0) {
+            void* previous = mNouns[index - 1];
+            if (Fc64400(previous, h)) {
+                RemoveFromVec(&mNouns, previous);
                 continue;
             }
         }
-
-        if (((int)((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2) - 1 <= i)
+        if (!(index < mNouns.size() - 1))
             break;
-        void* next = vec->mpBegin[i + 1];
+        void* next = mNouns[index + 1];
         if (!Fc64400(next, h))
             break;
-        RemoveFromVec(vec, next);
+        RemoveFromVec(&mNouns, next);
     }
-
-    return Fn64460(0);
+    Fn64460(0);
 }
 
 // @ 0x00c68250
 bool PathObj_s00c6_7560__g7::Fn68250(void* h)
 {
-    PtrVec* vec = (PtrVec*)&mpBegin;
+    PtrVec* vec = &mNouns;
     if (vec->mpEnd - vec->mpBegin == 1)
         return false;
     RemoveFromVec(vec, h);
@@ -4965,6 +4964,25 @@ void __fastcall FUN_00c6f5e0(void* self, void* /*edx*/, void* obj)
   *(u32*)(p + 0x10) = 1;
 }
 
+struct cRefObj_s00c6f660 {
+  virtual int AddRef();
+  virtual int Release();
+};
+struct cRefPtr_s00c6f660 {
+  cRefObj_s00c6f660* mpObject;
+  cRefPtr_s00c6f660& operator=(cRefObj_s00c6f660* pObject) {
+    cRefObj_s00c6f660* const pTemp = mpObject;
+    if (pObject) pObject->AddRef();
+    mpObject = pObject;
+    if (pTemp) pTemp->Release();
+    return *this;
+  }
+  void Reset() {
+    cRefObj_s00c6f660* const pTemp = mpObject;
+    mpObject = 0;
+    if (pTemp) pTemp->Release();
+  }
+};
 // @ 0x00c6f660
 void* __fastcall FUN_00c6f660(void* self, void* /*edx*/)
 {
@@ -4987,12 +5005,8 @@ void* __fastcall FUN_00c6f660(void* self, void* /*edx*/)
         }
       }
     }
-    result = *(void**)(p + 0x7c);
-    void* old = *(void**)(p + 0x7c);
-    *(u32*)(p + 0x7c) = 0;
-    if (old != 0) {
-      ((void(__thiscall*)(void*))(*(void***)old)[4 / 4])(old);
-    }
+    result = (*(cRefPtr_s00c6f660*)(p + 0x7c)).mpObject;
+    (*(cRefPtr_s00c6f660*)(p + 0x7c)).Reset();
     *(u32*)(p + 0x10) = 0;
   }
   return result;
