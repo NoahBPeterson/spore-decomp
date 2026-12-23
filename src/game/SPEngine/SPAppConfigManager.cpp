@@ -4027,3 +4027,6 @@ template cOptionRetail* eastl::uninitialized_copy_ptr<cOptionRetail>(cOptionReta
 
 // @ 0x007cc6b0
 template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOption*, SP::cOption*, SP::cOption*);
+
+// @ 0x01215530 __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c8530)

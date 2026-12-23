@@ -81,3 +81,4 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionCheatCmd@@QAEXPAVcArguments@ArgScript@EA@@@Z  007c9120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ  007cce50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?LoadOptionSetup@cConfigManager@@QAEXXZ  007cd340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0  01215530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

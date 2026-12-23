@@ -855,20 +855,7 @@ void Unwind_01215450(Frame fp)
     Del(fp, 0x08, "ArgScript/OptionProperties");
 }
 
-// @ 0x01215530
-void Unwind_01215530(Frame fp)
-{
-    Del(fp, -0x10, "ArgScript/OptionBlock");
-    Del(fp, 0x04, "ArgScript/Vendor");
-    Del(fp, 0x04, "ArgScript/SetVariables");
-    Del(fp, 0x04, "ArgScript/SetOption");
-    Del(fp, 0x04, "ArgScript/Alert");
-    Del(fp, 0x04, "ArgScript/SetResolution");
-    Del(fp, 0x04, "ArgScript/BoolProperty");
-    Del(fp, 0x04, "ArgScript/IntProperty");
-    Del(fp, 0x04, "ArgScript/FloatProperty");
-    Del(fp, 0x04, "ArgScript/KeyProperty");
-}
+// @ 0x01215530 (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
 // @ 0x01215680
 void Unwind_01215680(Frame fp)
