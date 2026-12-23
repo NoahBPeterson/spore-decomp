@@ -5398,11 +5398,7 @@ void Unwind_0120be90(Frame fp)
     Clean<T_472540>(fp, -0x18);
 }
 
-// @ 0x0120bf00  (FuncInfo 0x014f9410)
-void Unwind_0120bf00(Frame fp)
-{
-    Del(fp, -0x14, g_tag13f1fdc);
-}
+// @ 0x0120bf00 (source in src/game/SPBake/_at_00530000.cpp)
 
 // @ 0x0120bfc0  (FuncInfo 0x014f9514 and 0x014f9540)
 void Unwind_0120bfc0(Frame fp)
