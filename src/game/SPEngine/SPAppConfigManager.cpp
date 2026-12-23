@@ -4036,3 +4036,6 @@ template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOptio
 
 // @ 0x01215950 __unwindfunclet$?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x007cce50)
+
+// @ 0x01215450 __unwindfunclet$?OnRegister@cOptionBlockCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c8270)
