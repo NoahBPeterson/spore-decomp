@@ -69,8 +69,7 @@ void __cdecl FUN_01210190() {}
 void __cdecl FUN_01210230() {}
 // @ 0x01210270 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210270() {}
-// @ 0x01210380
-void __cdecl FUN_01210380() {}
+// @ 0x01210380 (source in src/game/SPEngine/SPGraphicsMeshBuilder.cpp)
 // @ 0x01210580
 void __cdecl FUN_01210580() {}
 // @ 0x01210630
