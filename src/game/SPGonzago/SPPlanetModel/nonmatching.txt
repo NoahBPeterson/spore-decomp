@@ -43,7 +43,6 @@
 00b88f60  1140  complete: cell-normal accumulation; /O2 /MD /Gy /TP /arch:SSE /fp:fast; cl15 spills `this` to [esp+0x4c] and keeps several locals in x87 vs retail's edi/esi frame (1277 vs 1329 bytes)
 00b83af0  0  other: restored from match/slices/s00b832d0/s00b832d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b85500  0  other: restored from match/slices/s00b85380/s00b85380.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00b7f5c0  101  uninitialized_copy<S18>. Round-trip memberwise copy through an output iterator; S18 has 2 implicit padding bytes at +0x12 that the original does NOT copy, so the copy is written memberwise. Original keeps first/last in esi/edi and uses an interior (biased) destination/source pair; ours uses first/last in ecx/edx. | difftest: UNSUPPORTED - 0/400 inputs valid (harness: fault(pool-limit)); flags: /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 00b7f780  0  other: restored from match/slices/s00b7ea80/s00b7ea80.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00b85710  0  other: restored from match/slices/s00b85380/s00b85380.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b860d0  0  other: restored from match/slices/s00b85380/s00b85380.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
