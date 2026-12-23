@@ -2326,7 +2326,7 @@ u8   __cdecl EA_IO_WriteUint32(void* stream, u32* val, s32 count, s32 a4); // 0x
 u8   __cdecl EA_StreamWrite(void* stream, s32 val, s32 a3); // 0x93a9a0
 void* __cdecl FUN_00c15e50_impl(void* a1, void* a2);        // 0xc15e50
 u8   __cdecl FUN_00c16100_impl(void* a1);                   // 0xc16100
-extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...); // 0xc161f0
+extern "C" float __cdecl FUN_00c161f0_impl(float amount, cSPCreatureBase_s00c1_5310* creature) throw(...); // 0xc161f0
 u8   __cdecl FUN_00c11f50(cSPCreatureBase_s00c1_5310*, u32, u32, u32, u32); // 0xc11f50
 struct tEntry {
   u32   mId_00;                                    // 0x00
@@ -6210,58 +6210,28 @@ void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
     FUN_00c06160(base, first, key);
 }
 
-// @ 0x00c066a0
-void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
-{
-    struct Slot { int payload[3]; int head, tail; };
-    int slotAddr = *(int*)(c + 0x18);
-    if (slotAddr + 0x14 != *(int*)(c + 0x20)) {
-        *(int*)(c + 0x18) = slotAddr + 0x14;
-        if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
-    } else {
-        Slot tmp;
-        tmp.head = 0;
-        tmp.tail = 0;
-        ((NodePool*)c)->AllocChunk(&tmp);
-    }
-    slotAddr = *(int*)(c + 0x18);
-    struct Position { int current, first, limit; int* block; };
-    Position end;
-    end.current = slotAddr;
-    end.first = *(int*)(c + 0x1c);
-    end.block = *(int**)(c + 0x24);
-    if (end.current == end.first) {
-        --end.block;
-        end.first = *end.block;
-        end.current = end.first + 0xa0;
-    }
-    slotAddr = end.current;
-    void* old = *(void**)(slotAddr - 8);
-    char* r = (char*)(slotAddr - 0x14);
-    if (value != old) {
-        if (value) ((VObj*)value)->v0();
-        *(void**)(r + 0xc) = value;
-        if (old) ((VObj*)old)->v1();
-    }
-    *(float*)r = f;
-    r[4] = b1;
-    r[5] = b2;
-    return r;
-}
-
 struct SightEntry {
     float    mDistance;     // +0x00
     uint8_t  mFlag4;        // +0x04
     uint8_t  mFlag5;        // +0x05
     P        mKey;          // +0x08
-    int      mFieldC;       // +0x0c
+    VObj*    mpTarget;      // +0x0c
     VObj*    mpObject;      // +0x10
-    SightEntry() : mFieldC(0), mpObject(0) {}
+    SightEntry() : mpTarget(0), mpObject(0) {}
     void SetObject(VObj* p)
     {
         VObj* const* slot = &mpObject; VObj* old = *slot; if (p != old) {
             if (p) p->v0();
             mpObject = p;
+            if (old) old->v1();
+        }
+    }
+    void SetTarget(VObj* p)
+    {
+        VObj* old = mpTarget;
+        if (p != old) {
+            if (p) p->v0();
+            mpTarget = p;
             if (old) old->v1();
         }
     }
@@ -6293,6 +6263,19 @@ struct SightDeque {
     }
     SightEntry& back() { return *SightIter(mItEnd, SightIter::Decrement()); }
 };
+// @ 0x00c066a0
+void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
+{
+    SightDeque* list = (SightDeque*)c;
+    list->push_back();
+    SightEntry& r = list->back();
+    r.SetTarget((VObj*)value);
+    r.mDistance = f;
+    r.mFlag4 = b1;
+    r.mFlag5 = b2;
+    return &r;
+}
+
 // @ 0x00c06750
 void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
 {
@@ -8043,17 +8026,19 @@ void* __cdecl FUN_00c0c440(uint32_t* first, uint32_t* last, uint32_t* dst)
   return dst;
 }
 
+struct Q4 { float x, y, z, w; };
 // @ 0x00c0c4b0
 C_s00c0_bd70* __thiscall C_s00c0_bd70::QuatHalf(float a)
 {
-  float* q = (float*)this;
-  float x=q[0], y=q[1], z=q[2], w=q[3];
   float c = cosf(a * 0.5f);
   float s = sinf(a * 0.5f);
-  q[0] = x*c + w*0.0f - z*s + y*0.0f;
-  q[1] = y*c + w*s + z*0.0f - x*0.0f;
-  q[2] = z*c - y*0.0f + x*s + w*0.0f;
-  q[3] = w*c - x*0.0f - y*s - z*0.0f;
+  Q4* q = (Q4*)this;
+  Q4 r;
+  r.x = q->x * c + q->w * 0.0f - q->z * s + q->y * 0.0f;
+  r.y = q->y * c + q->w * s + q->z * 0.0f - q->x * 0.0f;
+  r.z = q->z * c - q->y * 0.0f + q->x * s + q->w * 0.0f;
+  r.w = q->w * c - q->x * 0.0f - q->y * s - q->z * 0.0f;
+  q->x = r.x; q->y = r.y; q->z = r.z; q->w = r.w;
   return this;
 }
 
@@ -12472,38 +12457,23 @@ u8 __cdecl FUN_00c16100_impl(void* a1)
 }
 
 // @ 0x00c161f0
-extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...)
+extern "C" float __cdecl FUN_00c161f0_impl(float amount, cSPCreatureBase_s00c1_5310* creature) throw(...)
 {
-  SP::eGameMode gm = SP::GetCurrentGameMode();
-  void* mgr = SP::GameModeManager();
-  PropsMgrVtbl* pm = (PropsMgrVtbl*)((M*)mgr)->FUN_00b1daf0(gm, 1);
-
-  float f1 = 0.5f;   // local to [esp+4]
-  float f2 = 0.5f;   // local to [esp+8]
-  float f3 = 0.5f;   // third prop
-
-  if (pm != 0) {
-    EA::Variant* prop = 0;
-    if (pm->GetProperty(0x7422b3b, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-      f1 = *prop->GetFloat();
-    EA::Variant* prop2 = 0;
-    if (pm->GetProperty(0x7422b41, &prop2) && prop2->mTypeId == EA::Variant::kTypeFloat)
-      f2 = *prop2->GetFloat();
-    EA::Variant* prop3 = 0;
-    if (pm->GetProperty(0x7422b47, &prop3) && prop3->mTypeId == EA::Variant::kTypeFloat)
-      f3 = *prop3->GetFloat();
-  }
-
-  float unusedDefault = 100.0f;
-  float v = f3 * a2;                    // xmm0
-  float prod = v * f2 * f1;             // xmm4
-  if (prod > self->mWaveF_e58)
-    f1 = ((1.0f / f1) / f2) * self->mWaveF_e58;
-  float clamp = f1;                     // xmm0 holds the clamp here
-  float waveArg = clamp * f2 * f1;
-  (void)unusedDefault;
-  self->ApplyWave(waveArg);
-  return a2 - f1;
+    cPropList_s00c0_db80* list =
+        ((cGameModeMgr_s00c0_db80*)SP::GameModeManager())->GetPropertyList(SP::GetCurrentGameMode(), 1);
+    float factorA = _Tolerance;
+    float factorB = 0.5f;
+    float factorC = 0.5f;
+    if (list != 0) {
+        GetFloatProp_s00c0_db80(list, 0x7422b3b, &factorA);
+        GetFloatProp_s00c0_db80(list, 0x7422b41, &factorB);
+        GetFloatProp_s00c0_db80(list, 0x7422b47, &factorC);
+    }
+    float used = factorC * amount;
+    if (used * factorB * factorA > creature->mWaveF_e58)
+        used = 1.0f / factorA / factorB * creature->mWaveF_e58;
+    creature->ApplyWave(used * factorB * factorA);
+    return amount - used;
 }
 
 // @ 0x00c16340

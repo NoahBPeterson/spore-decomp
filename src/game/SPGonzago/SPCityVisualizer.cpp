@@ -4344,46 +4344,87 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
     }
 }
 
+// ---- types of the tribe-list loader (0x00ad0710)
+extern "C" SP::cDataSerializerGeneric g_15660f0[];      // 0x015660f0 (s_TribeAttributes)
+struct CountedObject_ad0710 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct ObjectRef_ad0710 {
+    CountedObject_ad0710* mpObject;
+    ObjectRef_ad0710() : mpObject(0) {}
+    ~ObjectRef_ad0710() { if (mpObject) mpObject->Release(); }
+};
+struct ObjectRefVector_ad0710 {
+    ObjectRef_ad0710* mpBegin;
+    ObjectRef_ad0710* mpEnd;
+    ObjectRef_ad0710* mpCapacity;
+    int mnAllocator[2];
+    ObjectRefVector_ad0710() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~ObjectRefVector_ad0710()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    static void DestroyRange(ObjectRef_ad0710* first, ObjectRef_ad0710* last)
+    {
+        for (; first < last; ++first)
+            first->~ObjectRef_ad0710();
+    }
+};
+struct TribeRecord_ad0710 {                 // 0x18 bytes
+    ObjectRef_ad0710       mTribe;          // +0x00
+    ObjectRefVector_ad0710 mMembers;        // +0x04
+    TribeRecord_ad0710() {}
+    TribeRecord_ad0710(const TribeRecord_ad0710& x);                        // 0x00aca970
+};
+struct TribeRecordVector_ad0710 {
+    TribeRecord_ad0710* mpBegin;
+    TribeRecord_ad0710* mpEnd;
+    TribeRecord_ad0710* mpCapacity;
+    void DestroyRange(TribeRecord_ad0710* first, TribeRecord_ad0710* last); // 0x00aca820
+    void SetCapacity(unsigned n);                                           // 0x00acccb0
+    void InsertValue(TribeRecord_ad0710* position, const TribeRecord_ad0710& value);   // 0x00acf0b0
+    void Erase(TribeRecord_ad0710* first, TribeRecord_ad0710* last)
+    {
+        TribeRecord_ad0710* const position = (TribeRecord_ad0710*)FUN_00acc2d0(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void Clear() { Erase(mpBegin, mpEnd); }
+    void PushBack(const TribeRecord_ad0710& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) TribeRecord_ad0710(value);
+        else
+            InsertValue(mpEnd, value);
+    }
+};
+struct TribeStream_ad0710 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14();
+    virtual void* GetStream();                          // +0x18
+    virtual void Finish();                              // +0x1c
+    virtual TribeStream_ad0710* GetChild();             // +0x20
+};
 // @ 0x00ad0710
 void __cdecl FUN_00ad0710(void* stream, TribeVec* vec)
 {
-    TribeEntry* b = vec->begin;
-    TribeEntry* e = vec->end;
-    void* cleared = FUN_00acc2d0(e, e, b);
-    FUN_00aca820_s00ad_0510(vec, 0, cleared, vec->end);
-    vec->end = vec->begin;
-
-    int count = 0;
-    void* obj = VTC(stream, 0x20, TC_p0)(stream);
-    void* io  = VTC(obj, 0x18, TC_p0)(obj);
-    ReadInt32_s00ad_0510(io, &count, 1, 0);
-    FUN_00acccb0(vec, 0, count);
-
-    for (int i = 0; i < count; ++i) {
-        TribeEntry tmp;
-        tmp.primary.p   = 0;
-        tmp.refs.begin  = 0;
-        tmp.refs.end    = 0;
-        tmp.refs.cap    = 0;
-        tmp.refs.alloc0 = 0;
-        tmp.refs.alloc1 = 0;
-
-        CVarListSerializer ser;
-        ser.ctor(&tmp, (void*)0x015660f0, 0x1a80d26);
-        ser.Read(stream);
-
-        if (vec->end < vec->cap) {
-            TribeEntry* slot = vec->end;
-            vec->end = slot + 1;
-            if (slot)
-                FUN_00aca970(slot, 0, &tmp);
-        } else {
-            FUN_00acf0b0(vec, 0, vec->end, &tmp);
-        }
-        destroyTribeEntry(&tmp);
+    TribeRecordVector_ad0710& tribes = *(TribeRecordVector_ad0710*)vec;
+    TribeStream_ad0710* reader = (TribeStream_ad0710*)stream;
+    tribes.Clear();
+    unsigned count = 0;
+    void* const input = reader->GetChild()->GetStream();
+    ReadInt32_s00ad_0510(input, (int*)&count, 1, 0);
+    tribes.SetCapacity(count);
+    for (unsigned i = 0; i < count; ++i) {
+        TribeRecord_ad0710 tribe;
+        SP::cVarListSerializer serializer(&tribe, g_15660f0, SP::cVarListSerializer::kSignature);
+        serializer.Serialize(*(SP::cIObjectDatabaseIStream*)reader);
+        tribes.PushBack(tribe);
     }
-
-    VTC(stream, 0x1c, TC_v0)(stream);
+    reader->Finish();
 }
 
 // @ 0x00ad08f0

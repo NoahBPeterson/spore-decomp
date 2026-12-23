@@ -531,13 +531,76 @@ struct ClsKV {
     ~ClsKV() { if (val) val->Release(); }
 };
 struct ClsNode : RBNode_s00b2_1e60 { int key; IRefCount* val; };
-struct ClsInsRes { ClsNode* node; bool inserted; };
+RBNode_s00b2_1e60* RBTreeDecrement_009215c0(const RBNode_s00b2_1e60* node);  // 0x009215c0
+extern void __cdecl RBTreeInsert(RBNode_s00b2_1e60* node, RBNode_s00b2_1e60* parent, RBNode_s00b2_1e60* anchor, int bLeft);
+struct ClassMapValue {                 // pair<const int, AutoRefCount<T>>
+    int first;
+    EA::AutoRefCount<IRefCount> second;
+    ClassMapValue(const int& key, const EA::AutoRefCount<IRefCount>& object) : first(key), second(object) {}
+};
+struct ClassMapNode : RBNode_s00b2_1e60 {
+    ClassMapValue mValue;                                // +0x10
+};
+struct ClassMapIterator {
+    ClassMapNode* mpNode;
+    explicit ClassMapIterator(ClassMapNode* node) : mpNode(node) {}
+    ClassMapIterator(const ClassMapIterator& other) : mpNode(other.mpNode) {}
+    ClassMapValue* operator->() const { return &mpNode->mValue; }
+};
+struct ClassMapInsertResult {              // pair<iterator, bool>
+    ClassMapIterator first;
+    bool second;
+    ClassMapInsertResult(const ClassMapIterator& position, bool inserted) : first(position), second(inserted) {}
+};
+struct ClassMapUniqueKeys {};              // eastl::true_type
+inline void* operator new(size_t, ClassMapValue* place) { return place; }
 struct ClsMap {
-    int pad0;
-    RBNode_s00b2_1e60 anchor;
-    uint size;
-    void __thiscall DoNuke(RBNode_s00b2_1e60* root);   // 0x00d0c930
-    void __thiscall Insert(ClsInsRes* out, ClsKV* kv, bool bUnique);   // 0x00dd6740
+    char mCompare;                                    // +0x00
+    RBNode_s00b2_1e60 anchor;                         // +0x04
+    uint size;                                        // +0x14
+    void DoNuke(RBNode_s00b2_1e60* root);             // 0x00d0c930
+    __declspec(noinline) ClassMapIterator DoInsertValueImpl(RBNode_s00b2_1e60* nodeParent, const ClassMapValue& value, bool forceToLeft)  // 0x00d4b4f0
+    {
+        int side = 1;
+        if (forceToLeft || nodeParent == &anchor || value.first < static_cast<ClassMapNode*>(nodeParent)->mValue.first)
+            side = 0;
+        ClassMapNode* const node = static_cast<ClassMapNode*>(operator new[](sizeof(ClassMapNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+        ::new (&node->mValue) ClassMapValue(value);
+        RBTreeInsert(node, nodeParent, &anchor, side);
+        ++size;
+        return ClassMapIterator(node);
+    }
+    __declspec(noinline) ClassMapInsertResult DoInsertValue(const ClassMapValue& value, ClassMapUniqueKeys)  // 0x00dd6740
+    {
+        ClassMapNode* current = static_cast<ClassMapNode*>(anchor.parent);
+        RBNode_s00b2_1e60* lowerBound = &anchor;
+        bool valueLessThanNode = true;
+        while (current) {
+            valueLessThanNode = value.first < current->mValue.first;
+            lowerBound = current;
+            current = static_cast<ClassMapNode*>(valueLessThanNode ? current->left : current->right);
+        }
+        RBNode_s00b2_1e60* const nodeParent = lowerBound;
+        if (valueLessThanNode) {
+            if (lowerBound == anchor.left)
+                return ClassMapInsertResult(DoInsertValueImpl(lowerBound, value, false), true);
+            lowerBound = RBTreeDecrement_009215c0(lowerBound);
+        }
+        if (static_cast<ClassMapNode*>(lowerBound)->mValue.first < value.first)
+            return ClassMapInsertResult(DoInsertValueImpl(nodeParent, value, false), true);
+        return ClassMapInsertResult(ClassMapIterator(static_cast<ClassMapNode*>(lowerBound)), false);
+    }
+    ClassMapInsertResult insert(const ClassMapValue& value) { return DoInsertValue(value, ClassMapUniqueKeys()); }
+    void clear()
+    {
+        DoNuke(anchor.parent);
+        anchor.right = &anchor;
+        anchor.left = &anchor;
+        anchor.parent = 0;
+        anchor.color = 0;
+        size = 0;
+    }
 };
 struct ClsKVCopy { int key; IRefCount* val; ClsKVCopy(const ClsKV& o); };
 struct ClsIter { void* node; ClsIter(void* n) : node(n) {} };
@@ -3726,42 +3789,23 @@ void ListSeg::FUN_00b21da0(ListSeg* other)
 }
 
 // @ 0x00b21e60
-void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* pArg)
+void __cdecl ReadClassMap(ISerializer_s00b2_1e60* ser, ClsMap* map)
 {
-    ClsMap* m = pArg;
-    m->DoNuke(m->anchor.parent);
-    m->anchor.right = &m->anchor;
-    m->anchor.left = &m->anchor;
-    m->anchor.parent = 0;
-    m->anchor.color = 0;
-    m->size = 0;
-
+    map->clear();
     int count = 0;
-    IFile* f0 = ser->GetStream()->GetFile();
-    EA::IO::ReadInt32(f0, &count, 1, 0);
+    IFile* const countFile = ser->GetStream()->GetFile();
+    EA::IO::ReadInt32(countFile, &count, 1, 0);
     for (uint i = 0; i < count; i++) {
-        IRefCount* obj = 0;
-        int key = 0;
-        IFile* f1 = ser->GetStream()->GetFile();
-        EA::IO::ReadInt32(f1, &key, 1, 0);
+        EA::AutoRefCount<IRefCount> object;
+        int key;
+        IFile* const keyFile = ser->GetStream()->GetFile();
+        EA::IO::ReadInt32(keyFile, &key, 1, 0);
         ser->Pop();
-        if (obj) { IRefCount* t = obj; obj = 0; t->Release(); }
-        ser->ReadObject(0x17f243b, &obj, 0);
+        ser->ReadObject(0x17f243b, object.AsPPTypeParam(), 0);
         ser->Pop();
-        ClsInsRes res;
-        {
-            ClsKV kv(key, obj);
-            m->Insert(&res, &kv, false);
-        }
-        if (!res.inserted) {
-            IRefCount* old = res.node->val;
-            if (obj != old) {
-                if (obj) obj->AddRef();
-                res.node->val = obj;
-                if (old) old->Release();
-            }
-        }
-        if (obj) obj->Release();
+        const ClassMapInsertResult result = map->insert(ClassMapValue(key, object));
+        if (!result.second)
+            result.first->second = object;
     }
     ser->Pop();
 }
@@ -3937,16 +3981,24 @@ void __thiscall cGameNounManager::Dummy225b0()
     mapA.Fn(&mapB);
 }
 
+// vector<AutoRefCount<cGameData>> with its push_back
+struct cNounRefVector_s00b2_25d0 : tNounRefVector {
+    __declspec(noalias) void DoInsertValue(EA::AutoRefCount<SP::cGameData>* pPos, const EA::AutoRefCount<SP::cGameData>& value);   // 0x00aea5d0
+    void push_back(const EA::AutoRefCount<SP::cGameData>& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) EA::AutoRefCount<SP::cGameData>(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
 // @ 0x00b225d0
 void SP::cGameNounManager::RemoveNoun(SP::cGameData* n)
 {
     n->mRetailBool20 = true;
-    EA::AutoRefCount<SP::cGameData> a(n);
-    if (mTempNouns.mpEnd < mTempNouns.mpCapacity) {
-        EA::AutoRefCount<SP::cGameData>* p = mTempNouns.mpEnd++;
-        if (p) { p->mpObject = a.mpObject; if (a.mpObject) a.mpObject->AddRef(); }
-    } else {
-        DoInsertValue_00aea5d0(&mTempNouns, 0, mTempNouns.mpEnd, &a);
+    {
+        EA::AutoRefCount<SP::cGameData> a(n);
+        ((cNounRefVector_s00b2_25d0&)mTempNouns).push_back(a);
     }
     RemoveFromNounList(n);
     DirtyGameDataVectorMap(n);

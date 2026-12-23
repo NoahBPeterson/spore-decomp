@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPBuildings.cpp  ?bcc650@cToolExtra@@QAEXH@Z  00bcc650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1291,48 +1291,70 @@ Rule* RuleVector::erase(Rule* first, Rule* last)
     return first;
 }
 
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace RuleInsert {
+struct ElementIterator {
+    Rule* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Rule* first, const Rule* last, Rule* dest, NotTrivial);  // 0x00fe8db0
+Rule* MoveBackward(Rule* first, Rule* last, Rule* destEnd);  // 0x00fe8f20
+void Fill(Rule* first, Rule* last, const Rule* value);  // 0x00fe8d80
+void UninitializedFillN(Rule* dest, unsigned n, const Rule* value);  // 0x00fe8df0
+static __forceinline Rule* UninitializedCopy(Rule* first, Rule* last, Rule* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+Rule* RelocateImpl(Rule* first, Rule* last, Rule* dest);  // 0x00b3d890
+static __forceinline Rule* Relocate(Rule* first, Rule* last, Rule* dest)
+{
+    return RelocateImpl(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Simulator", 0, 0, kAllocFile, 0xd1) : 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace RuleInsert
+
 // @ 0x00fea2a0
 void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) < n) {
-        int count = (int)(mpEnd - mpBegin);
-        uint32_t newCap = (uint32_t)count * 2;
-        if (count == 0)
-            newCap = 1;
-        uint32_t need = (uint32_t)count + n;
-        if (need > newCap)
-            newCap = need;
-        Rule* buf = 0;
-        if (newCap)
-            buf = (Rule*)operator new[](newCap * 0x2c, "Simulator", 0, 0, kAllocFile, 0xd1);
-        Rule* mid = CopyRange(mpBegin, pos, buf);
-        FillConstruct(mid, n, value);
-        Rule* end = CopyRange(pos, mpEnd, (Rule*)((char*)mid + n * 0x2c));
-        Rule* old = mpBegin;
-        if (old != 0 && old != mpBuffer)
-            operator delete[](old);
-        mpBegin = buf;
-        mpEnd = end;
-        mpCapacity = (Rule*)((char*)buf + newCap * 0x2c);
-    } else if (n != 0) {
-        Rule tmp = *value;
-        Rule* oldEnd = mpEnd;
-        uint32_t after = (uint32_t)(oldEnd - pos);
-        if (after <= n) {
-            uint32_t extra = n - after;
-            FillConstruct(oldEnd, extra, &tmp);
-            mpEnd = (Rule*)((char*)mpEnd + extra * 0x2c);
-            UninitCopy(pos, pos, oldEnd, mpEnd, pos);
-            mpEnd = (Rule*)((char*)mpEnd + after * 0x2c);
-            FUN_00fe8d80(pos, oldEnd, &tmp);
-        } else {
-            Rule* split = (Rule*)((char*)oldEnd - n * 0x2c);
-            UninitCopy(split, split, oldEnd, oldEnd, pos);
-            mpEnd = (Rule*)((char*)mpEnd + n * 0x2c);
-            CopyBackward(pos, split, oldEnd);
-            FUN_00fe8d80(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
-        }
-    }
+    RuleInsert::DoInsertValues(this, pos, n, *value);
 }
 
 // @ 0x00fea460

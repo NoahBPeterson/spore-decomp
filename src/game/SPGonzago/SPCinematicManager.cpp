@@ -2109,7 +2109,7 @@ struct cTransform_s005a2600 {
     uint16_t mModificationCount;
     float mOffset[3];
     float mScale;
-    float mRotation[9];
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
     void PreRotateX(float angle);   // 0x005a2d90
     void PreRotateY(float angle);   // 0x004099b0
 };
@@ -2315,29 +2315,25 @@ void cTerrainUI_s005a2600::Command(int cmd, float x, float y)
     }
 }
 
+// A cSPVector3 by value, with the operators the original inlines into the row rotations.
+struct RowVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    RowVector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    RowVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline RowVector3 operator*(const float& s, const RowVector3& v) { return RowVector3(s * v.x, s * v.y, s * v.z); }
+inline RowVector3 operator+(const RowVector3& a, const RowVector3& b) { return RowVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x005a2d90
 void EA::Swarm::cTransform_s005a2600::PreRotateX(float angle)
 {
-    float a1 = mRotation[4];
-    float a2 = mRotation[5];
-    float a0 = mRotation[3];
-    float b0 = mRotation[6];
-    float b1 = mRotation[7];
-    float b2 = mRotation[8];
-    float s = (float)sinf(angle);
-    float c = (float)cosf(angle);
-    mRotation[3] = a0 * c + b0 * s;
-    mRotation[4] = a1 * c + b1 * s;
-    mRotation[5] = a2 * c + b2 * s;
-    s = -s;
+    const float s = sinf(angle);
+    const float c = cosf(angle);
+    const RowVector3 yAxis = mRotation.yAxis;
+    const RowVector3 zAxis = mRotation.zAxis;
+    mRotation.yAxis = c * yAxis + s * zAxis;
+    mRotation.zAxis = -s * yAxis + c * zAxis;
     mFlags |= 2;
     mModificationCount++;
-    mRotation[6] = a0 * s + b0 * c;
-    union FI { float f; int i; } u1, u2;
-    u1.f = a1 * s + b1 * c;
-    u2.f = a2 * s + b2 * c;
-    *(int*)((char*)this + 0x30) = u1.i;
-    *(int*)((char*)this + 0x34) = u2.i;
 }
 
 // @ 0x005a2600
@@ -2433,7 +2429,7 @@ void cTerrainUI_s005a2600::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
     ax *= s;
     ay *= s;
     az *= s;
-    float* m = tr->mRotation;
+    float* m = &tr->mRotation.xAxis.x;
     tr->mOffset[0] += m[6] * az + m[3] * ay + m[0] * ax;
     tr->mOffset[1] += m[7] * az + m[4] * ay + m[1] * ax;
     tr->mOffset[2] += m[8] * az + m[5] * ay + m[2] * ax;

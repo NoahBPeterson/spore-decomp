@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "SP/cCombatant.h"
 #include "SP/cInteraction.h"
@@ -1179,6 +1180,23 @@ SP::WeaponData::WeaponData(const SP::WeaponData& src)
     mValues[6] = src.mValues[6];
 }
 
+static __forceinline void TurretPropGetInt(SP::PropertySet* ps, uint32_t id, int& out)
+{
+    if (ps) {
+        EA::Variant* p;
+        if (ps->GetProperty(id, &p) && p->mTypeId == 9)
+            out = *p->GetInt();
+    }
+}
+static __forceinline void TurretPropGetFloat(SP::PropertySet* ps, uint32_t id, float& out)
+{
+    if (ps) {
+        EA::Variant* p;
+        if (ps->GetProperty(id, &p) && p->mTypeId == 0xd)
+            out = *p->GetFloat();
+    }
+}
+
 // @ 0x00d547e0
 void SP::cBehaviorSpaceTurret_s00d5_3b50::UpdateWeaponData()
 {
@@ -1186,14 +1204,10 @@ void SP::cBehaviorSpaceTurret_s00d5_3b50::UpdateWeaponData()
     SP::PropertyManager* pMgr = SP::GetPropertyManager();
     pSet.reset();
     if (pMgr->FindPropertySet(0xa4c2f6bd, &pSet.mpObject)) {
-        EA::Variant* pProp;
         float f;
-        if (pSet.mpObject && pSet.mpObject->GetProperty(0x244ea3d, &pProp) && pProp->mTypeId == 9)
-            mSdrBeamLifetime = *pProp->GetInt();
-        if (pSet.mpObject && pSet.mpObject->GetProperty(0x24a0740, &pProp) && pProp->mTypeId == 0xd)
-            f = *pProp->GetFloat();
-        float ms = f * 1000.0f;
-        mWeaponTimerMS = (int64)ms;
+        TurretPropGetInt(pSet.mpObject, 0x244ea3d, mSdrBeamLifetime);
+        TurretPropGetFloat(pSet.mpObject, 0x24a0740, f);
+        mWeaponTimerMS = X87RoundToInt64(f * 1000.0f);
     }
 }
 

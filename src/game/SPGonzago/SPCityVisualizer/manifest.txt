@@ -72,3 +72,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetUpCitizenBodyScaleRanges@SP@@YAXPBUcSpeciesProfile@1@AAM11@Z  00d588a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?PlaceCitizen@@YAXPAUCCitizen@@PAUCTribe@@HHHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMM@Z  00d57800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ??0cCityVisualizer@SP@@QAE@XZ  00d5e730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad0710@@YAXPAXPAUTribeVec@@@Z  00ad0710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

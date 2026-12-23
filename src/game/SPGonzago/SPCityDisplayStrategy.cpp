@@ -673,14 +673,13 @@ class cEastlAllocator {
 public:
     uint32_t mnTag;                             // +0x00
     uint32_t mnPad004;                          // +0x04
-    uint32_t mnPad008;                          // +0x08
 };
 class cNounPtrVector {
 public:
     void**          mpBegin;                    // +0x00
     void**          mpEnd;                      // +0x04
     void**          mpEndAlloc;                 // +0x08
-    cEastlAllocator mAllocator;                 // +0x0c .. +0x17
+    cEastlAllocator mAllocator;                 // +0x0c .. +0x13
 
     // 0x00b93c60: only allocates nCount slots and leaves mpBegin == mpEnd == the allocation
     void   Resize(int32_t nCount, cEastlAllocator* pAllocator);
@@ -3120,27 +3119,31 @@ void cCityDisplayStrategy::RefreshMinimapVehicles()
     cGameNounManager_s00ce_c6d0* pManager = NounManager();
     cGameDataVector* pVehicles = pManager->GetGameDataVector(&g_funCD7D10, &g_funD3D420,
                                                              &g_funAE5EA0, &g_funB1E500,
-                                                             &g_classKey403df5c);
+                                                             (const void*)0x403df5c);
     cNounPtrVector* pVector = &pVehicles->mVector;
     cNounPtrVector local;
     local.Resize((int32_t)(pVector->mpEnd - pVector->mpBegin), &pVector->mAllocator);
+    struct GDIter { void** mp; };
+    typedef void (__cdecl *UninitCopyVoidFn)(void*, GDIter, GDIter, void**, void*);
+    void** outEnd;
+    GDIter srcEnd = { pVector->mpEnd };
+    GDIter srcBegin = { pVector->mpBegin };
+    void** begin = local.mpBegin;
+    ((UninitCopyVoidFn)&_Construct)(&outEnd, srcBegin, srcEnd, begin, outEnd);
+    void** end = outEnd;
 
-    void** ppCopiedEnd = local.mpBegin;
-    _Construct(&ppCopiedEnd, pVector->mpBegin, pVector->mpEnd, local.mpBegin, ppCopiedEnd);
-
-    for (void** pp = local.mpBegin; pp != ppCopiedEnd; ++pp)
+    for (void** pp = begin; pp != end; ++pp)
         FUN_00ce8f70(*pp, mpMiniMapWin);
 
-    for (void** pp = local.mpBegin; pp < ppCopiedEnd; ++pp)
+    for (void** pp = begin; pp < end; ++pp)
     {
         cRefObject* pObject = (cRefObject*)*pp;
         if (pObject != 0)
             pObject->Release();
     }
 
-    // the allocator counts its live blocks in the word in front of the buffer
-    if (local.mpBegin != 0 && ((uint32_t*)local.mpBegin)[-1] != 0)
-        operator delete[](local.mpBegin);
+    if (begin != 0 && ((int*)begin)[-1] != 0)
+        operator delete[](begin);
 }
 }  // namespace Simulator
 

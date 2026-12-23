@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c0c4b0   201 quaternion half-angle rotation: complete; x87/SSE schedule
 00c0ce30   61  relation index: complete; call/global load order
 00c0bf10   197 creature-stimuli update: complete (11-arg ClearAll/Play/Set sequence); gate PASS 232/400 valid
 00c0c630   840 SP::cCreatureLocomotion::Execute: complete state machine; gate UNSUPPORTED (difftest site_arity miscounts the 0x28 frame as args, shifting esp; all 400 inputs fault(write))

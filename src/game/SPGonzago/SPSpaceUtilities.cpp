@@ -20,6 +20,8 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/cSPEditorEconomy.h"
 #include <xmmintrin.h>
 #include "SP/cCity.h"
+#include "SP/cEmpire.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cPropertyManager.h"
 #include "cRefObject.h"
 #include "SP/Accessor.h"
@@ -376,7 +378,7 @@ struct MinimapSource {
 };
 void* __cdecl GetUFOSimulator_s0104_14c0();                                                      // 0x00ffbe50
 void* __cdecl SpaceGameGet_s0104_14c0();                                                          // 0x01002bd0
-void* __stdcall FUN_01021300(void* out);                                               // 0x01021300
+namespace SP { cEmpire* GetPlayerEmpire(); }                                           // 0x01021300
 void* __stdcall StarManagerArg(int id);                                                // 0x00b3d2a0 (callee pops)
 uint32_t __cdecl ColorRGBAToU32(const Color4f* c);                                     // 0x004580c0
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
@@ -426,32 +428,15 @@ static void AssignIconRef(MinimapIconData& data, void* src)
 // @ 0x004580c0
 unsigned int ColorRGBAToU32(const float* c)
 {
-    // The retail tail keeps everything in xmm0: xorps/maxss with the sample as the memory
-    // operand, then mulss/minss against the 255 constant.  Building max(r, 0) the other way
-    // round needs a second vector register and the original never writes one.
-    __m128 v;
-    unsigned char r, g, b, a;
-    v = _mm_load_ss(&c[0]);
-    v = _mm_max_ss(_mm_setzero_ps(), v);
-    v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-    v = _mm_min_ss(v, _mm_set_ss(255.0f));
-    r = (unsigned char)_mm_cvtss_si32(v);
-    v = _mm_load_ss(&c[1]);
-    v = _mm_max_ss(_mm_setzero_ps(), v);
-    v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-    v = _mm_min_ss(v, _mm_set_ss(255.0f));
-    g = (unsigned char)_mm_cvtss_si32(v);
-    v = _mm_load_ss(&c[2]);
-    v = _mm_max_ss(_mm_setzero_ps(), v);
-    v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-    v = _mm_min_ss(v, _mm_set_ss(255.0f));
-    b = (unsigned char)_mm_cvtss_si32(v);
-    v = _mm_load_ss(&c[3]);
-    v = _mm_max_ss(_mm_setzero_ps(), v);
-    v = _mm_mul_ss(v, _mm_set_ss(255.0f));
-    v = _mm_min_ss(v, _mm_set_ss(255.0f));
-    a = (unsigned char)_mm_cvtss_si32(v);
-    return ((unsigned int)r << 0x10) | ((unsigned int)g << 8) | (unsigned int)b | ((unsigned int)a << 0x18);
+    const int kRedShift = 16;
+    const int kGreenShift = 8;
+    const int kBlueShift = 0;
+    const int kAlphaShift = 24;
+    unsigned char r = SseSaturate255ToByteInPlace(c[0]);
+    unsigned char g = SseSaturate255ToByteInPlace(c[1]);
+    unsigned char b = SseSaturate255ToByteInPlace(c[2]);
+    unsigned char a = SseSaturate255ToByteInPlace(c[3]);
+    return (r << kRedShift) | (g << kGreenShift) | (b << kBlueShift) | (a << kAlphaShift);
 }
 
 // @ 0x01042080
@@ -490,37 +475,46 @@ extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) t
         RefRelease(data.mpRef);
 }
 
+struct MinimapRef_10421c0 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct MinimapIcon_10421c0 {
+    uint32_t                              mColor;       // +0x00
+    cSPVector3                            mPos;         // +0x04
+    uint32_t                              mType;        // +0x10
+    EA::AutoRefCount<MinimapRef_10421c0>  mpRef;        // +0x14
+    float                                 mF18;         // +0x18
+    uint32_t                              mField1C;     // +0x1c
+    uint32_t                              mField20;     // +0x20
+
+    MinimapIcon_10421c0() : mColor(0), mPos(0.0f, 0.0f, g_minusOne), mF18(0.0f), mField1C(0), mField20(0) {}
+};
+struct ColorRGBA_10421c0 : Color4f {
+    ColorRGBA_10421c0() {}
+    ColorRGBA_10421c0(const cSPColorRGB& rgb, float alpha) { r = rgb.x; g = rgb.y; b = rgb.z; a = alpha; }
+    ColorRGBA_10421c0& operator=(const cSPColorRGB& rgb) { r = rgb.x; g = rgb.y; b = rgb.z; return *this; }
+};
+inline void SetRGB_10421c0(Color4f& c, const cSPColorRGB& rgb) { c.r = rgb.x; c.g = rgb.y; c.b = rgb.z; }
 // @ 0x010421c0
 void __cdecl FUN_010421c0(MinimapSource* src, MinimapWin* win)
 {
     if (src == 0 || win == 0)
         return;
 
-    MinimapIconData data;
-    data.mColor = 0;
-    data.mPos.x = 0.0f;
-    data.mPos.y = 0.0f;
-    data.mPos.z = g_minusOne;
-    data.mpRef = 0;
-    data.mF18 = 0.0f;
-    data.mField1C = 0;
-    data.mField20 = 0;
+    MinimapIcon_10421c0 data;
     data.mType = 0x40000;
 
-    data.mPos = *GetSpatialPosition(&src->mSpatial34);
+    data.mPos = ((SP::cSpatialObject*)&src->mSpatial34)->GetPosition();
 
-    Color4f buffer;
-    Empire* empire = (Empire*)FUN_01021300(&buffer);
-    Color4f color;
-    color = empire->GetColor();
+    ColorRGBA_10421c0 color;
+    color = SP::GetPlayerEmpire()->GetColor();
     color.a = DAT_01485720;
     data.mColor = ColorRGBAToU32(&color);
 
-    AssignIconRef(data, src);
+    data.mpRef = (MinimapRef_10421c0*)src;
     win->RemoveIcon(src, 1, 0);
     win->AddIcon(src, &data, 0, 0);
-    if (data.mpRef != 0)
-        RefRelease(data.mpRef);
 }
 
 // @ 0x010423d0
@@ -1121,24 +1115,23 @@ extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
     uint32_t uReticle = 0;
     if (!bForce && pTarget->IsSelected()) {
         bool bHostile = pTarget->IsHostile();
-        cPlayerInventory* pInventory = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-        const Vector3* pPlayerPos = pInventory->mPlayerShip.GetPosition();
+        const Vector3* pPlayerPos = ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->mPlayerShip.GetPosition();
         const Vector3* pTargetPos = pTarget->GetPosition();
-        float fDx = pTargetPos->x - pPlayerPos->x;
-        float fDy = pTargetPos->y - pPlayerPos->y;
-        float fDz = pTargetPos->z - pPlayerPos->z;
-        float fDist = (float)sqrt((long double)fDz * fDz + (long double)fDy * fDy +
-                                  (long double)fDx * fDx);
+        long double fDx = pTargetPos->x - pPlayerPos->x;
+        long double fDy = pTargetPos->y - pPlayerPos->y;
+        long double fDz = pTargetPos->z - pPlayerPos->z;
+        volatile float fDist = (float)sqrt(fDz * fDz + fDy * fDy + fDx * fDx);
         float fRange = GetSpaceCombatTuning()->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()));
-        uint32_t uWeapon = pTarget->GetProperty(0x017f243b);
-        bool bArmed = FUN_0102af80(pShip, uWeapon);
+        void* pShip = ((void* (__thiscall*)(cPlayerInventory*))FUN_00ff3f00)(((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()));
+        bool bArmed = FUN_0102af80(pShip, pTarget->GetProperty(0x017f243b));
         if (!bHostile && bInRange && !((cHud_s00a9_8020*)GetHud())->IsActive() &&
             (bArmed || !GetUniverseContext())) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_targetInAir_SPGPlanet");
             uint32_t uAttack = SPIDFromName("UI_common_reticle_attackInAir_SPGPlanet");
-            uReticle = bArmed ? uAttack : uTarget;
+            uReticle = uTarget;
+            if (bArmed)
+                uReticle = uAttack;
             bShow = true;
         }
     }
@@ -1146,17 +1139,17 @@ extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
         if (pEffect->mpObject) {
             if (pEffect->mpObject->GetKey() != uReticle) {
                 pEffect->mpObject->Stop(0);
-                pEffect->Clear();
+                if (pEffect->mpObject) { IEffect* pOld = pEffect->mpObject; pEffect->mpObject = 0; pOld->Release(); }
             }
         }
         if (!pEffect->mpObject) {
-            if (((cEffectsManager*)SP::EffectsManager())->CreateEffect(uReticle, 0, &pEffect->mpObject))
+            if (((cEffectsManager*)SP::EffectsManager())->CreateEffect(uReticle, 0, pEffect->AsPPTypeParam()))
                 pEffect->mpObject->Start(0);
         }
     } else {
         if (pEffect->mpObject && pEffect->mpObject->IsPlaying()) {
             pEffect->mpObject->Stop(0);
-            pEffect->Clear();
+            if (pEffect->mpObject) { IEffect* pOld = pEffect->mpObject; pEffect->mpObject = 0; pOld->Release(); }
         }
     }
     if (pEffect->mpObject)

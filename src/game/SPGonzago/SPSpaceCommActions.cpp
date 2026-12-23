@@ -7,6 +7,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 
 #include "game/types.h"
 #include <intrin.h>
+#include <new>
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cStarManager.h"
@@ -26,6 +27,14 @@ struct WStr {                                              // eastl::basic_strin
     const wchar_t* mpEnd;
     uint32_t mCap;
     WStr& Assign(const wchar_t* begin, const wchar_t* end);   // 0x00423650
+    static int Length(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return (int)(end - text);
+    }
+    WStr& operator=(const wchar_t* text) { WStr* const self = this; return self->Assign(text, text + Length(text)); }
 };
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -473,9 +482,19 @@ struct FeedbackTree {                                  // eastl::rbtree<unsigned
     uint32_t pad_000;
     FeedbackNode** Find(FeedbackNode** out, const int* key);   // 0x00e5c780
 };
+struct CommText {
+    uint32_t pad_000[2];
+    FeedbackTree mTexts;                               // +0x08
+    const wchar_t* Find(const int& key)
+    {
+        CommText* const self = this;
+        FeedbackNode* node;
+        return (*self->mTexts.Find(&node, &key))->mpText;
+    }
+};
 struct PlayerObj {
-    uint32_t pad_000[0x14 / 4];
-    FeedbackTree mFeedback14;                          // +0x14
+    uint32_t pad_000[0x0c / 4];
+    CommText mCommText;                                // +0x0c
     uint32_t pad_018[(0x84 - 0x18) / 4];
     int      empire_id;                                // +0x84
 };
@@ -493,30 +512,59 @@ struct U32Vec {
 struct SpaceGame {
     uint32_t pad_000[6];
     Obj_s0102_cd90*     trading;                                  // +0x18
+    Obj_s0102_cd90*& GetTrading() { return trading; }
 };
 
+struct LaunchKey { uint32_t mInstance, mType, mGroup; };
+struct LaunchDataOwner {
+    virtual int AddRef();
+    virtual int Release();
+};
+template <typename T>
+struct OwnerPtr {                                      // EA::AutoRefCount without its constructor and destructor
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    void Clear()
+    {
+        T* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
 struct LaunchData {
-    void*    vptr;                                     // +0x00
+    virtual ~LaunchData();                             // +0x00
+    virtual int AddRef();                              // +0x04
+    virtual int Release();                             // +0x08
     uint32_t pad_004[2];
-    uint32_t f00c;                                     // +0x0c
-    uint32_t f010, f014, f018;                         // +0x10
+    uint32_t mConfig;                                  // +0x0c
+    LaunchKey mModelKey;                               // +0x10
     uint32_t pad_01c[2];
-    uint32_t f024, f028, f02c, f030;                   // +0x24
-    unsigned char f034, f035, f036, f037, f038, f039;  // +0x34
-    unsigned char pad_03a[2];
-    unsigned char f03c, f03d;                          // +0x3c
+    uint32_t mValidationLevel[4];                      // +0x24
+    bool     mCanSwitchEditor;                         // +0x34
+    bool     mUseAlternateName;                        // +0x35
+    bool     mShowLoadButton;                          // +0x36
+    bool     mShowSaveButton;                          // +0x37
+    bool     mShowNewButton;                           // +0x38
+    bool     mConfirmOnExit;                           // +0x39
+    bool     mPublishOnExit;                           // +0x3a
+    bool     mb3b;                                     // +0x3b
+    bool     mb3c;                                     // +0x3c
+    bool     mb3d;                                     // +0x3d
     unsigned char pad_03e[2];
-    WStr     str;                                      // +0x40
+    WStr     mAlternateName;                           // +0x40
     unsigned char pad_04c[0x64 - 0x4c];
-    unsigned char f064;                                // +0x64
+    bool     mb64;                                     // +0x64
     unsigned char pad_065[0x6d - 0x65];
-    unsigned char f06d;                                // +0x6d
+    bool     mb6d;                                     // +0x6d
     unsigned char pad_06e[2];
-    U32Vec   vec;                                      // +0x70
+    U32Vec   mList;                                    // +0x70
     unsigned char pad_07c[0x90 - 0x7c];
-    uint32_t f090;                                     // +0x90
-    Obj_s0102_cd90*     p094;                                     // +0x94
-    void m_5a9080();                                   // cEditorLaunchData::cEditorLaunchData
+    uint32_t mCallerID;                                // +0x90
+    OwnerPtr<LaunchDataOwner> mCallerData;                   // +0x94
+    uint32_t pad_098;
+    LaunchData();                                      // 0x005a9080
 };
 struct RelTuning {
 };
@@ -1100,66 +1148,48 @@ void ClearAttackRequest(void)
 // @ 0x0102d820
 void Shutdown(void)
 {
-    SpaceGame* sg = (SpaceGame*)SpaceGameGet_s0102_cd90();
-    if (sg->trading->m_1075500())
-        ((cSPUISpaceTrading*)((SpaceGame*)SpaceGameGet_s0102_cd90())->trading)->Deactivate();
+    Obj_s0102_cd90** trading = &((SpaceGame*)SpaceGameGet_s0102_cd90())->trading;
+    if ((*trading)->m_1075500()) {
+        trading = &((SpaceGame*)SpaceGameGet_s0102_cd90())->trading;
+        ((cSPUISpaceTrading*)*trading)->Deactivate();
+    }
     Fn_00b3d4a0_s0102_cd90()->m_aea210();
-    if (!IsWorldLayoutFlagSet(2))
-        return;
+    if (IsWorldLayoutFlagSet(2)) {
+        void* const memory = operator new[](sizeof(LaunchData), "App", 0, 0, 0, 0);
+        LaunchData* const launch = memory ? new (memory) LaunchData : 0;
+        if (launch)
+            launch->AddRef();
+        launch->mModelKey = *(const LaunchKey*)((S_004df400*)Fn_00401090())->f();
+        launch->mConfig = 0xa56567f7;
+        launch->mCallerData.Clear();
+        launch->mValidationLevel[0] = g_15da7c4;
+        launch->mValidationLevel[1] = g_15da7c8;
+        launch->mValidationLevel[2] = g_15da7cc;
+        launch->mValidationLevel[3] = g_015da7d0;
+        launch->mUseAlternateName = true;
+        launch->mCanSwitchEditor = false;
+        launch->mShowLoadButton = false;
+        launch->mShowNewButton = false;
+        launch->mShowSaveButton = false;
+        launch->mConfirmOnExit = false;
+        launch->mb3c = true;
+        launch->mb6d = true;
 
-    LaunchData* obj = (LaunchData*)operator new[](0x9c, "App", 0, 0, 0, 0);
-    if (obj) {
-        obj->m_5a9080();
-        if (obj) vc0<void>(obj, 4);
+        const TerrainPlayer* const planet = (TerrainPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        if (planet) {
+            launch->mList.push_back(planet->t10fc);
+            launch->mList.push_back(planet->t1100);
+            launch->mList.push_back(planet->t1104);
+            launch->mList.push_back(planet->t1108);
+            launch->mList.push_back(planet->t110c);
+        }
+        launch->mCallerID = 0x66787bc;
+        launch->mAlternateName = ((PlayerObj*)playerEmpire())->mCommText.Find(0x11);
+        launch->mb3d = true;
+        launch->mb64 = true;
+        Fn_00b3d320()->m_b1dee0((Obj_s0102_cd90*)launch);
+        launch->Release();
     }
-    Obj_s0102_cd90* a = Fn_00401090();
-    cSPVector3* p = ((cSPVector3*)((S_004df400*)a)->f());
-    obj->f010 = *(uint32_t*)&p->x;
-    obj->f014 = *(uint32_t*)&p->y;
-    obj->f018 = *(uint32_t*)&p->z;
-    obj->f00c = 0xa56567f7;
-    if (obj->p094) {
-        obj->p094 = 0;
-        vc0<void>(obj->p094, 4);
-    }
-    obj->f024 = g_15da7c4;
-    obj->f028 = g_15da7c8;
-    obj->f02c = g_15da7cc;
-    obj->f030 = g_015da7d0;
-    obj->f035 = 1;
-    obj->f034 = 0;
-    obj->f036 = 0;
-    obj->f038 = 0;
-    obj->f037 = 0;
-    obj->f039 = 0;
-    obj->f03c = 1;
-    obj->f06d = 1;
-
-    TerrainPlayer* tp = ((TerrainPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
-    if (tp) {
-        obj->vec.push_back(tp->t10fc);
-        obj->vec.push_back(tp->t1100);
-        obj->vec.push_back(tp->t1104);
-        obj->vec.push_back(tp->t1108);
-        obj->vec.push_back(tp->t110c);
-    }
-    obj->f090 = 0x66787bc;
-
-    Obj_s0102_cd90* player = playerEmpire();
-    PlayerObj* pj = (PlayerObj*)player;
-    int key = 0x11;
-    // (rbtree lookup of the player's feedback string, then basic_string<wchar_t>::assign)
-    FeedbackNode* node;
-    const wchar_t* text = (*pj->mFeedback14.Find(&node, &key))->mpText;
-    const wchar_t* textEnd = text;
-    while (*textEnd)
-        ++textEnd;
-    obj->str.Assign(text, textEnd);
-
-    obj->f03d = 1;
-    obj->f064 = 1;
-    Fn_00b3d320()->m_b1dee0((Obj_s0102_cd90*)obj);
-    vc0<void>(obj, 8);
 }
 
 // @ 0x0102daa0

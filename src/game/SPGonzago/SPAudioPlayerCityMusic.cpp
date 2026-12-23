@@ -68,9 +68,6 @@ struct SoundVector {
 namespace eastl { template<typename T> T* uninitialized_copy_ptr(T*, T*, T*); }
 
 // The slice calls these helpers through out-of-line declarations; keep the calls out of line here too.
-extern "C" void  FUN_00eae010(void* first, void* last, void* dst); // 0x00eae010
-extern "C" void  FUN_00eae040(void* first, void* last, void* dst); // 0x00eae040
-extern "C" void *FUN_00eadb10(void* pOut, unsigned int n);       // 0x00eadb10
 
 // ---- items of slice s00eac530 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void v##n();
@@ -372,7 +369,7 @@ struct cQuery840 {
 // 0x00a206f0 uses the C-linkage EA::Audio::GetSystemAT declared above
 typedef unsigned short u16;
 typedef int i32s;
-long _InterlockedExchange(volatile long *p, long v);
+extern "C" long __cdecl _InterlockedExchange(volatile long *p, long v);
 struct Vec4f {
     void *mpBegin;   // +0x00
     void *mpEnd;     // +0x04
@@ -415,26 +412,75 @@ static inline void CopyVecRaw(Vec4f *pDst, const Vec4f *pSrc)
     pDst->mpEnd   = pSrc->mpEnd;
     pDst->mpCap   = pSrc->mpCap;
 }
-static void CopyVec(Vec4f *pDst, const Vec4f *pSrc)
+extern char g_13ebcdc[];         // 0x013ebcdc  EA::ResourceMan::cResourceBase vtable
+extern char g_14884a0[];         // 0x014884a0  cResourceCityMusic vtable
+static __forceinline int *CopyValues(const int *first, const int *last, int *dest)
 {
-    int n = (int)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin) >> 2;
-    ((V_00b93c60*)pDst)->init(n, (int)((char *)pSrc + 0xc));
-    u32 bytes = (u32)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin);
-    char *p = (char *)memcpy(pDst->mpBegin, pSrc->mpBegin, bytes);
-    pDst->mpEnd = p + bytes;
+    return (int *)memcpy(dest, first, (u32)((char *)last - (char *)first)) + (last - first);
+}
+static __forceinline void CopyVec(Vec4f *pDst, const Vec4f *pSrc)
+{
+    const int count = (int *)pSrc->mpEnd - (int *)pSrc->mpBegin;
+    pDst->FUN_00b93c60(count, (void *)&pSrc->mpAlloc);
+    int *const end = CopyValues((const int *)pSrc->mpBegin, (const int *)pSrc->mpEnd, (int *)pDst->mpBegin);
+    pDst->mpEnd = end;
 }
 struct ListNode {
     ListNode *mpNext;   // +0x00
-    u32       mPad04;   // +0x04
-    u32       mValue;   // +0x08
+    ListNode *mpPrev;   // +0x04
+    int       mValue;   // +0x08
 };
+// eastl::list<int>::const_iterator
+struct ListConstIterator {
+    ListNode *mpNode;
+    ListConstIterator(ListNode *pNode) : mpNode(pNode) {}
+    ListConstIterator(const ListConstIterator &x) : mpNode(x.mpNode) {}
+    const int &operator*() const { return mpNode->mValue; }
+    ListConstIterator &operator++() { mpNode = mpNode->mpNext; return *this; }
+    bool operator==(const ListConstIterator &x) const { return mpNode == x.mpNode; }
+    bool operator!=(const ListConstIterator &x) const { return mpNode != x.mpNode; }
+};
+struct ForwardIteratorTag {};
+void __cdecl FUN_00eadb10(ListConstIterator *pIt, int n);                                      // 0x00eadb10  eastl::advance
+int *__cdecl FUN_00eae010(ListConstIterator first, ListConstIterator last, int *dest);         // 0x00eae010  eastl::copy
+int *__cdecl FUN_00eae040(ListConstIterator first, ListConstIterator last, int *destEnd);      // 0x00eae040  eastl::copy_backward
+static inline u32 Distance(ListConstIterator first, ListConstIterator last)
+{
+    u32 n = 0;
+    while (first != last) {
+        ++first;
+        ++n;
+    }
+    return n;
+}
+static inline int *UninitializedCopy(const int *first, const int *last, int *dest)
+{
+    return (int *)memcpy(dest, first, (u32)((const char *)last - (const char *)first)) + (last - first);
+}
+static inline int *CopyNewItems(ListConstIterator first, ListConstIterator last, int *dest)
+{
+    for (; first != last; ++first, ++dest)
+        *dest = *first;
+    return dest;
+}
+static inline ListConstIterator Next(ListConstIterator it, u32 n)
+{
+    FUN_00eadb10(&it, n);
+    return it;
+}
+static inline int *CopyBackward(const int *first, const int *last, int *destEnd)
+{
+    return (int *)memmove_imp(destEnd - (last - first), first, (u32)((const char *)last - (const char *)first));
+}
+// eastl::vector<int>
 struct VecP {
-    void *mpBegin;   // +0x00
-    void *mpEnd;     // +0x04
-    void *mpCap;     // +0x08
-    u32   Count() const { return (u32)((char *)mpEnd - (char *)mpBegin) >> 2; }
-    u32   Capacity() const { return (u32)((char *)mpCap - (char *)mpBegin) >> 2; }
-    void InsertRange(void *pos, ListNode *first, ListNode *last);  // 0x00eaefa0
+    int *mpBegin;   // +0x00
+    int *mpEnd;     // +0x04
+    int *mpCap;     // +0x08
+    static int *DoAllocate(u32 n) { return n ? (int *)operator new[](n * sizeof(int), "Simulator", 0, 0, "allocator.h", 0xd1) : 0; }
+    static void DoFree(int *p) { if (p) operator delete[](p); }
+    static u32 GetNewCapacity(u32 n) { return n > 0 ? 2 * n : 1; }
+    void InsertRange(int *position, ListConstIterator first, ListConstIterator last, ForwardIteratorTag);  // 0x00eaefa0
 };
 struct VecU {                     // 12-byte u32/float vector (begin/end/cap)
     float *mpBegin;               // +0x00
@@ -469,7 +515,6 @@ extern uint16_t gEmptyString16[];                               // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 #define nullptr 0
 float GetCyclesToUnitsCoefficient(int32_t nUnits);              // 0x0093a420
-void __cdecl FUN_00eaed40(int* v, int* pos, unsigned n, float* val);  // 0x00eaed40
 class cMessageServer {
 public:
 virtual void m00();
@@ -2191,58 +2236,77 @@ void V::ins(unsigned* posU, unsigned n, const unsigned& valueRef)
     while (k--) *w2++ = value;
 }
 
+// eastl::fixed_vector<float, 3, false>: its allocator hands out no memory beyond the fixed buffer.
+struct FixedPitchVector_00eaed40 {
+    float* mpBegin;                  // +0x00
+    float* mpEnd;                    // +0x04
+    float* mpCapacity;               // +0x08
+
+    static float* Allocate(unsigned) { return 0; }
+    static void Deallocate(float*) {}
+    static __forceinline float* Copy(const float* first, const float* last, float* dest)
+    {
+        return (float*)memcpy_(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+    }
+    static __forceinline float* UninitializedCopy(const float* first, const float* last, float* dest)
+    {
+        float* const result = Copy(first, last, dest);
+        return result;
+    }
+    static __forceinline float* CopyBackward(const float* first, const float* last, float* destEnd)
+    {
+        return (float*)memmove_imp(destEnd - (last - first), first, (unsigned)((const char*)last - (const char*)first));
+    }
+    static __forceinline void Fill(float* first, float* last, const float& value)
+    {
+        for (; first != last; ++first)
+            *first = value;
+    }
+    static __forceinline void FillN(float* first, unsigned n, const float& value)
+    {
+        const float temp = value;
+        for (; n > 0; --n, ++first)
+            *first = temp;
+    }
+
+    void InsertValues(float* position, unsigned n, const float& value);   // 0x00eaed40
+};
+
 // @ 0x00eaed40
-void FUN_00eaed40(int* v, int* pos, unsigned n, float* val)
+void FixedPitchVector_00eaed40::InsertValues(float* position, unsigned n, const float& value)
 {
-    int* end = (int*)v[1];
-    unsigned have = (unsigned)(v[2] - (int)end) >> 2;
-    if (have < n) {
-        int* begin = (int*)v[0];
-        unsigned oldLen = (unsigned)(end - begin) >> 2;
-        unsigned newCap = oldLen * 2;
-        if (oldLen == 0)
-            newCap = 1;
-        if (newCap <= oldLen + n)
-            newCap = oldLen + n;
-        float* dst = newCap ? new float[newCap] : 0;
-        unsigned before = (unsigned)(pos - begin) >> 2;
-        float* out = dst;
-        float* p = (float*)begin;
-        for (unsigned i = 0; i < before; ++i) *out++ = *p++;
-        float value = *val;
-        for (unsigned i = 0; i < n; ++i) *out++ = value;
-        while (p != (float*)end) *out++ = *p++;
-        if (v[0]) delete[] (float*)v[0];
-        v[0] = (int)dst;
-        v[1] = (int)out;
-        v[2] = (int)(dst + newCap);
-        return;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const float temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            float* const pEnd = mpEnd;
+            if (n < nExtra) {
+                Copy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, temp);
+            } else {
+                FillN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                Copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                Fill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        float* const pNewData = Allocate(nNewSize);
+        float* __restrict pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+        FillN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+        Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    if (n == 0)
-        return;
-    float value = *val;
-    unsigned tail = (unsigned)(end - pos);
-    if (n < tail) {
-        int* d = end;
-        int* s = end - n;
-        while (s != end) *--d = *--s;
-        v[1] = v[1] + n * 4;
-        float* w = (float*)pos;
-        unsigned k = n;
-        while (k--) *w++ = value;
-        return;
-    }
-    unsigned extra = n - tail;
-    float* w = (float*)end;
-    for (unsigned i = 0; i < extra; ++i) *w++ = value;
-    v[1] += extra * 4;
-    float* s = (float*)pos;
-    float* d = (float*)end;
-    while (s != (float*)end) *d++ = *s++;
-    v[1] += tail * 4;
-    float* w2 = (float*)pos;
-    unsigned k = n;
-    while (k--) *w2++ = value;
 }
 
 // byte-exact source lifted from match/slices/s00eaeef0/s00eaeef0.cpp
@@ -2338,79 +2402,53 @@ int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
 }
 
 // @ 0x00eaefa0
-void VecP::InsertRange(void *pos, ListNode *first, ListNode *last)
+void VecP::InsertRange(int *position, ListConstIterator first, ListConstIterator last, ForwardIteratorTag)
 {
-    if (first == last)
-        return;
-
-    u32 n = 0;
-    for (ListNode *it = first; it != last; it = it->mpNext)
-        ++n;
-
-    u32 cap = Capacity();
-    if (n <= cap) {
-        u32 elemsEnd = (u32)((char *)mpEnd - (char *)mpBegin) >> 2;
-        u32 elemsBefore = (elemsEnd - ((u32)((char *)pos - (char *)mpBegin) >> 2));
-
-        if (n < elemsBefore) {
-            // shift the tail right by n and splice the source in
-            void *pTail = (char *)mpEnd - n * 4;
-            FUN_00eae010(mpEnd, pTail, mpEnd);
-            mpEnd = (char *)mpEnd + n * 4;
-            memmove((char *)mpEnd - (elemsBefore * 4), pos, elemsBefore * 4);
-            FUN_00eae010(first, last, pos);
-            return;
+    if (first != last) {
+        const u32 n = Distance(first, last);
+        if (n <= (u32)(mpCap - mpEnd)) {
+            const u32 nExtra = (u32)(mpEnd - position);
+            int *const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                FUN_00eae010(first, last, position);
+            }
+            else {
+                const ListConstIterator middle = Next(first, nExtra);
+                FUN_00eae010(middle, last, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FUN_00eae040(first, middle, position + nExtra);
+            }
         }
-
-        // append then move the tail
-        void *pInsert = pos;
-        ListNode *mid = first;
-        FUN_00eadb10((void*)&pInsert, elemsBefore);
-        FUN_00eae010(mid, last, mpEnd);
-        mpEnd = (char *)mpEnd + (n - elemsBefore) * 4;
-        FUN_00eae040(mpEnd, pos, (char *)mpEnd + elemsBefore * 4);
-        mpEnd = (char *)mpEnd + elemsBefore * 4;
-        FUN_00eae040(first, mid, (char *)pos + elemsBefore * 4);
-        return;
+        else {
+            const u32 nOldSize = (u32)(mpEnd - mpBegin);
+            const u32 nGrowSize = GetNewCapacity(nOldSize);
+            const u32 nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            int *const pNewData = DoAllocate(nNewSize);
+            int *pNewEnd = UninitializedCopy(mpBegin, position, pNewData);
+            pNewEnd = CopyNewItems(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCap = pNewData + nNewSize;
+        }
     }
-
-    // grow: new capacity = max(2*size, 1) rounded up to at least n+size
-    u32 size = Count();
-    u32 newCap = size * 2;
-    if (size == 0)
-        newCap = 1;
-    u32 need = size + n;
-    if (need >= newCap)
-        newCap = need;
-
-    void *pNew = 0;
-    if (newCap != 0)
-        pNew = ::operator new[](newCap * 4, "Simulator", 0, 0u, "allocator.h", 0xd1);
-
-    char *pMid = (char *)memcpy(pNew, mpBegin, (u32)((char *)pos - (char *)mpBegin));
-    for (ListNode *it = first; it != last; it = it->mpNext) {
-        *(u32 *)pMid = it->mValue;
-        pMid += 4;
-    }
-    u32 tailBytes = (u32)((char *)mpEnd - (char *)pos);
-    char *pEndNew = (char *)memcpy(pMid, pos, tailBytes) + tailBytes;
-
-    if (mpBegin != 0)
-        operator delete[](mpBegin);
-    mpBegin = pNew;
-    mpEnd = pEndNew;
-    mpCap = (char *)pNew + newCap * 4;
 }
 
 // @ 0x00eaf190
 ResMusic::ResMusic(const ResMusic &src)
 {
-    mpVtbl = (void *)0x013ebcdc;
+    mpVtbl = (void *)g_13ebcdc;
     _InterlockedExchange((volatile long *)&mpPad04, 0);
     mField08 = src.mField08;
     mField0c = src.mField0c;
     mField10 = src.mField10;
-    mpVtbl = (void *)0x014884a0;
+    mpVtbl = (void *)g_14884a0;
     mField14 = src.mField14;
     mField18 = src.mField18;
     CopyVec(&mVec1c, &src.mVec1c);
@@ -3386,7 +3424,7 @@ cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
     mpNotePitchesCap = mfNotePitchesBuffer + 3;
 
     float fOne = 1.0f;
-    FUN_00eaed40((int*)&mpNotePitchesBegin, (int*)mpNotePitchesEnd, 3, &fOne);
+    reinterpret_cast<FixedPitchVector_00eaed40*>(&mpNotePitchesBegin)->InsertValues(mpNotePitchesEnd, 3, fOne);
 
     mpList1B8Next = &mpList1B8Next;
     mpList1B8Prev = &mpList1B8Next;
