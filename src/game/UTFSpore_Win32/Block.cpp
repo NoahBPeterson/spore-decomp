@@ -545,6 +545,7 @@ class RectT_s008e_6340 { public:
     T mLeft, mTop, mRight, mBottom;
     RectT_s008e_6340() {}
     RectT_s008e_6340(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+    void Offset(T x, T y) { mLeft += x; mTop += y; mRight += x; mBottom += y; }
     RectT_s008e_6340(const RectT_s008e_6340& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
     RectT_s008e_6340& operator=(const RectT_s008e_6340& x)
     {
@@ -909,8 +910,8 @@ bool Block_s008e_6340::PickContent(PickingContext& pc, void* pArg)
 namespace EA { namespace XHTML { namespace Layout {
 void Block_s008e_6340::PlaceControls(Point2DT<float>& pos)
 {
-    RectT_s008e_6340<float> rect(pos.mX + mContentRect.mLeft, mContentRect.mTop + pos.mY,
-                      pos.mX + mContentRect.mRight, mContentRect.mBottom + pos.mY);
+    RectT_s008e_6340<float> rect(mContentRect);
+    rect.Offset(pos.mX, pos.mY);
     if (mpElement != 0) {
         if (mpElement->v18()) {
             RectT_s008e_6340<float> elementRect = rect;

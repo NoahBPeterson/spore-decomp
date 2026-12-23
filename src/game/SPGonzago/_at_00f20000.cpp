@@ -820,6 +820,17 @@ enum : uint_s00f2_4b30 {
   kType7998CE71 = 0x7998ce71,
   kTypeE137FF08 = 0xe137ff08,
 };
+extern "C" const char g_15aed38[];
+struct VarKey3 {
+  uint_s00f2_4b30 a, b, c;
+  VarKey3() : a(0), b(0), c(0) {}
+  VarKey3(uint_s00f2_4b30 a_, uint_s00f2_4b30 b_, uint_s00f2_4b30 c_) : a(a_), b(b_), c(c_) {}
+};
+struct VarKey2 {
+  uint_s00f2_4b30 a, b;
+  VarKey2() : a(0xffffffffu), b(0xffffffffu) {}
+  VarKey2(uint_s00f2_4b30 a_, uint_s00f2_4b30 b_) : a(a_), b(b_) {}
+};
 struct Obj {
   uint_s00f2_4b30 f00, f04, f08, f0c, f10, f14, f18;
   unsigned char b1c; unsigned char _p1[3];
@@ -1661,7 +1672,7 @@ void __cdecl FUN_00f20ef0(V4* self)
 
     void* prop = s->mProp;
     float dist = sub_getprop_f(prop, g_016c8404, 0.0f);
-    int fxId = (int)sub_ac8fa0(s->mProp, g_016c8408, 0);
+    int fxId = IntOf_s00f2_2930((Lookup_s00f2_2930*)s->mProp, g_016c8408);
     EffectObj_00f20ef0* obj = s->GetObj();
     Mgr* mgr = (Mgr*)SP::NounManager();
     char* av = (char*)((SP::cGameNounManager*)mgr)->GetAvatar();
@@ -1718,25 +1729,59 @@ void __cdecl FUN_00f21080(V0c* self, void** vec, void* arg3, float r, float scal
     } while (i < n);
 }
 
+extern "C" unsigned int DAT_016c83c8;      // 0x016c83c8
+void __cdecl FUN_00f20940(UIEntry*);      // 0x00f20940
+struct MarkerOwner_00f211f0;
+struct MarkerCtx_00f211f0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsBusy();                                  // +0x2c
+};
+struct MarkerDefault_00f211f0 {
+    int x, y, z;
+    MarkerDefault_00f211f0() : x(0), y(0), z(0) {}
+    operator const PropertyVector3&() const { return *(const PropertyVector3*)this; }
+};
+typedef void (__cdecl* MarkerReadVec_00f211f0)(PropertyVector3*, V24*, unsigned int, MarkerDefault_00f211f0);
+struct MarkerState_00f211f0 {
+    char pad[0x24];
+    int mState;                                             // +0x24
+};
+struct MarkerObj_00f211f0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36();
+    virtual void SetPosition(const PropertyVector3& pos);   // +0x94
+};
+struct MarkerEvent_00f211f0 {
+    virtual void v00();
+    virtual MarkerCtx_00f211f0* GetCtx();                   // +0x04
+    virtual MarkerObj_00f211f0* GetObj();                   // +0x08
+    int pad04;
+    PropertyVector3 mPosition;                              // +0x08
+    char pad14[4];
+    V24* mProp;                                             // +0x18
+};
 // @ 0x00f211f0
 void __cdecl FUN_00f211f0(int* self)
 {
-    V2cC* r = (V2cC*)((V4*)self)->q();
-    if (r->q() != 0) return;
-    Ctx*   c = (Ctx*)((V4*)self)->q();
-    Node48* n = (Node48*)((SP::cGameData_s00b1_81d0*)c)->GetDefinition();
-    if (n->v48 == 0) {
-        int tmp[3];
-        call_f20be0(tmp, (V24*)self[6], 0x016c83c8, 0, 0, 0);
-        self[2] = tmp[0];
-        self[3] = tmp[1];
-        self[4] = tmp[2];
+    MarkerEvent_00f211f0* e = (MarkerEvent_00f211f0*)self;
+    if (!e->GetCtx()->IsBusy()) {
+        if (((MarkerState_00f211f0*)((SP::cGameData_s00b1_81d0*)e->GetCtx())->GetDefinition())->mState == 0)
+        {
+            PropertyVector3 pos;
+            ((MarkerReadVec_00f211f0)&FUN_00f20be0)(&pos, e->mProp, DAT_016c83c8, MarkerDefault_00f211f0());
+            e->mPosition = pos;
+        }
+        e->GetObj()->SetPosition(e->mPosition);
+        V24* prop = e->mProp;
+        float interval = sub_getprop_f(prop, DAT_016c83c0, 0.0f);
+        FUN_00f20350((IVObj*)e->GetCtx(), interval, FUN_00f20940);
     }
-    V8* sv = (V8*)((V4*)self)->q();
-    (void)sv;
-    float f = sub_getprop_f((void*)self[6], 0x016c83c0, 0.0f);
-    void* res = ((V4F*)self)->q(f, (void*)0x00f20940);
-    sub_f20350(res);
 }
 
 // @ 0x00f212c0
@@ -1752,25 +1797,30 @@ extern "C" int __cdecl FUN_00f212c0(float* a, float r, float* b) throw(...)
     return 0;
 }
 
+struct OrbitVec3_00f21310 {
+    float x, y, z;
+    OrbitVec3_00f21310() {}
+    OrbitVec3_00f21310(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+inline OrbitVec3_00f21310 operator-(const OrbitVec3_00f21310& a, const OrbitVec3_00f21310& b) { return OrbitVec3_00f21310(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct OrbitInfo_00f21310 { int a, b, c, d; };
+struct OrbitSrc_00f21310 { int a, b, c; };
 // @ 0x00f21310
 char __cdecl FUN_00f21310(int* self, float* out, float* info)
 {
     float tmp[3];
     float* p = (float*)FUN_00f20de0(tmp, (V4*)self);
-    out[0] = p[0]; out[1] = p[1]; out[2] = p[2];
+    *(OrbitSrc_00f21310*)out = *(OrbitSrc_00f21310*)p;
     void* a = ((V8*)self)->q();
     void* b = ((V8*)self)->q();
     float f = ((V34F*)a)->q();
-    float* q = (float*)((V2cP*)b)->q();
-    if (sqrtf((q[1]-out[1])*(q[1]-out[1]) + (q[2]-out[2])*(q[2]-out[2]) + (q[0]-out[0])*(q[0]-out[0]))
-        <= (f + 1.0f) * 3.0f)
+    const OrbitVec3_00f21310& pos = *(const OrbitVec3_00f21310*)((V2cP*)b)->q();
+    if (!((pos - *(const OrbitVec3_00f21310*)out).Length() > (f + 1.0f) * 3.0f))
         return 0;
     Ctx* c = (Ctx*)((V4*)self)->q();
     World* w = (World*)((SP::cCivData*)c)->GetColorID();
-    info[0] = w->x1e8;
-    info[1] = w->y1ec;
-    info[2] = w->z1f0;
-    info[3] = w->k204;
+    *(OrbitInfo_00f21310*)info = *(OrbitInfo_00f21310*)w->q1f4;
     return 1;
 }
 
@@ -3693,11 +3743,13 @@ char Obj::fn257f0(void* serializer)
 {
   // Constructs a cVarListSerializer over this and serializes through it, then
   // (if the serializer version is < 15) collapses the pending key fields.
-  VarListSerializer ser(this, (const char*)0x15aed38, 0x1a80d26);
+  VarListSerializer ser(this, g_15aed38, 0x1a80d26);
   char r = ser.Serialize(serializer);
   if ((uint_s00f2_4b30)((VarReader*)serializer)->GetVersion() < 0xf) {
-    f00 = f24; f04 = f28; f08 = f2c; f10 = f30; f14 = f34;
-    f24 = 0; f28 = 0; f2c = 0; f30 = 0xffffffffu; f34 = 0xffffffffu;
+    *(VarKey3*)&f00 = *(VarKey3*)&f24;
+    *(VarKey2*)&f10 = *(VarKey2*)&f30;
+    *(VarKey3*)&f24 = VarKey3();
+    f34 = f30 = 0xffffffffu;
   }
   return r;
 }
@@ -6086,59 +6138,58 @@ char __fastcall FUN_00f2d090(char* p, int edx, VObj_s2c470* obj)
     return ret;
 }
 
+struct ScenarioBuffer_00f2d260 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mOverflow;
+    int mPoolFlags;
+    int mPool;
+    char mData[0x2700];
+    ScenarioBuffer_00f2d260() : mPool(0) { mpBegin = mData; mpEnd = mData; mpCapacity = mpBegin + 0x2700; }
+};
+struct ScenarioText_00f2d260 : public CS_s2c470 {
+    ScenarioText_00f2d260()
+    {
+        Ctor();
+        mTableId = &g_01667bac_s2c470;
+        mInstanceId = &g_01667bac_s2c470;
+        _ReadWriteBarrier();
+        mPtr1c = &g_01667bae_s2c470;
+        mStr24 = 0;
+        mStr28 = 0;
+        mPtr2c = &g_01667bac_s2c470;
+        mPtr30 = &g_01667bac_s2c470;
+        mPtr34 = &g_01667bae_s2c470;
+    }
+};
 struct BigObj_s2c470 {
     int f000, f004, f008, f00c, f010, f014, f018;
-    char f01c; char _p1[3];
-    char f020; char _p2[3];
+    bool f01c; char _p1[3];
+    bool f020; char _p2[3];
     int f024, f028, f02c, f030, f034, f038, f03c, f040;
-    char f044; char _p3[3];
+    bool f044; char _p3[3];
     int f048; int _pad4c;
     int f050, f054, f058, f05c, f060, f064, f068;
-    char f06c; char _p4[3];
-    void* f070; void* f074; void* f078;
-    int f07c, f080, f084;
-    char buf[0x2700];
-    CS_s2c470 cs;
+    bool f06c; char _p4[3];
+    ScenarioBuffer_00f2d260 mBuffer;
+    ScenarioText_00f2d260 cs;
     int f27c4, f27c8, f27cc;
     int f27d0, f27d4, f27d8, f27dc;
+    BigObj_s2c470();
 };
 
 // @ 0x00f2d260
-BigObj_s2c470* __fastcall FUN_00f2d260(BigObj_s2c470* p)
+BigObj_s2c470::BigObj_s2c470()
+    : f000(0), f004(0), f008(0), f00c(0), f010(-1), f014(-1), f018(-1), f01c(false), f020(true),
+      f024(0), f028(0), f02c(0), f030(0), f034(0), f038(-1), f03c(-1), f040(-1), f044(false), f048(0),
+      f050(0), f054(0), f058(0), f05c(0), f060(-1), f064(-1), f068(-1), f06c(false),
+      f27c4(0), f27c8(0), f27cc(0)
 {
-    p->f000 = 0; p->f004 = 0; p->f008 = 0; p->f00c = 0;
-    p->f010 = -1; p->f014 = -1; p->f018 = -1;
-    p->f01c = 0;
-    p->f020 = 1;
-    p->f024 = 0; p->f028 = 0; p->f02c = 0; p->f030 = 0; p->f034 = 0;
-    p->f038 = -1; p->f03c = -1; p->f040 = -1;
-    p->f044 = 0;
-    p->f048 = 0;
-    p->f050 = 0; p->f054 = 0; p->f058 = 0; p->f05c = 0;
-    p->f060 = -1; p->f064 = -1; p->f068 = -1;
-    p->f06c = 0;
-    char* pBuf = p->buf;
-    p->f070 = pBuf;
-    p->f074 = pBuf;
-    p->f078 = pBuf + 0x2700;
-    p->f084 = 0;
-    CS_s2c470* c = &p->cs;
-    c->Ctor();
-    c->mTableId = &g_01667bac_s2c470;
-    c->mInstanceId = &g_01667bac_s2c470;
-    c->mPtr1c = &g_01667bae_s2c470;
-    c->mStr24 = 0;
-    c->mStr28 = 0;
-    c->mPtr2c = &g_01667bac_s2c470;
-    c->mPtr30 = &g_01667bac_s2c470;
-    c->mPtr34 = &g_01667bae_s2c470;
-    p->f27c4 = 0;
-    p->f27c8 = 0;
-    p->f27cc = 0;
-    p->f27d0 = -1;
-    p->f27d8 = -1;
-    p->f27dc = -1;
-    return p;
+    _ReadWriteBarrier();
+    f27d0 = -1;
+    f27d8 = -1;
+    f27dc = -1;
 }
 
 struct SmallObj_s2c470 {
