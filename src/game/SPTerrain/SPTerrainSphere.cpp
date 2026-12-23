@@ -493,7 +493,7 @@ struct Rec20Vector {
     Rec20* end;                                 // +0x04
     Rec20* cap;                                 // +0x08
     uint32_t mPad0C;                            // +0x0c
-    Rec20 mInline;                              // +0x10
+    Rec20* mpPoolBegin;                         // +0x10
     void insert(Rec20* pos, unsigned count, Rec20* value);
 };
 struct SortRec16 {
@@ -2260,10 +2260,14 @@ struct IPropListC {
 };
 struct vtbl_GmeRefCount { int f; };
 extern vtbl_GmeRefCount vtbl_GmeRefCount0;    // 0x013ef094
+struct DecalSphere_s00f9_abc0;
 struct cTerrainSphere141 {
-    uint8_t  pad0[0x2c];
+    uint32_t mDecalId;              // +0x00 (layer << 24 | index)
+    uint8_t  pad04[0x2c - 4];
     cPlanetData2* mpPlanet;         // +0x2c
-    uint8_t  pad30[0x2f4 - 0x30];
+    uint8_t  pad30[0x1d0 - 0x30];
+    DecalSphere_s00f9_abc0* mpDecalSphere;   // +0x1d0
+    uint8_t  pad1d4[0x2f4 - 0x1d4];
     uint8_t* mpArr2f4;              // +0x2f4
     uint8_t* mpArr2f8;              // +0x2f8
     uint8_t  pad2fc[0x308 - 0x2fc];
@@ -3590,6 +3594,19 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t  mPad[2];                  // +0xc
     void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
     void AppendValueI(uint32_t* pos, const uint32_t& v);    // 0x004558a0
+    uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
+    bool empty() const { return mBegin == mEnd; }
+    uint32_t& back() { return *(mEnd - 1); }
+    void pop_back() { --mEnd; }
+    void push_back(const uint32_t& value)
+    {
+        if (mEnd < mCapacity) {
+            uint32_t* slot = mEnd++;
+            if (slot)
+                *slot = value;
+        } else
+            AppendKey4(mEnd, value);
+    }
 };
 struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refcount is read here
     virtual void Destroy(int flags);    // slot 0
@@ -7382,46 +7399,32 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
     viewer->Reset();
 }
 
+struct DecalLayer_s00f9_abc0 {               // vector of decals, 0x14-byte stride
+    cTerrainSphereDecal_s00f9_a610** mpBegin;    // +0x00
+    cTerrainSphereDecal_s00f9_a610** mpEnd;      // +0x04
+    cTerrainSphereDecal_s00f9_a610** mpCapacity; // +0x08
+    uint32_t mPad0c[2];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct DecalSphere_s00f9_abc0 {              // the sphere's decal layers
+    uint8_t               pad000[0x218];
+    DecalLayer_s00f9_abc0 mLayers[4];        // +0x218
+    cTerrainSphereDecal_s00f9_a610* GetDecal(uint32_t id)
+    {
+        uint32_t layer = id >> 24;
+        id &= 0xffffff;
+        if (id < mLayers[layer].size())
+            return mLayers[layer].mpBegin[id];
+        return 0;
+    }
+};
 // @ 0x00f9abc0
 bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 {
-    float x = dir[0];
-    float y = dir[1];
-    float z = dir[2];
-    float ax = fabsf(x);
-    float ay = fabsf(y);
-    float az = fabsf(z);
-    float u, v;
-    uint32_t face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            u = (y / x + kOne) * 0.5f;
-            v = (z / ax + kOne) * 0.5f;
-            face = 2;
-            if (x < 0.0f)
-                face = 3;
-        } else {
-            u = (z / y + kOne) * 0.5f;
-            v = (x / ay + kOne) * 0.5f;
-            face = (y < 0.0f) ? 5 : 4;
-        }
-    } else {
-        u = (x / z + kOne) * 0.5f;
-        v = (y / az + kOne) * 0.5f;
-        face = (z < 0.0f) ? 1 : 0;
-    }
-    uint32_t* self = (uint32_t*)this;
-    int* list = (int*)(self[0x74] + 0x218 + (*self >> 0x18) * 0x14);
-    uint32_t idx = *self & 0xffffff;
-    cTerrainSphereDecal_s00f9_a610* dec;
-    if (idx < (uint32_t)((list[1] - *list) >> 2))
-        dec = *(cTerrainSphereDecal_s00f9_a610**)(*list + idx * 4);
-    else
-        dec = 0;
-    float bb[4];
-    if (!dec->GetBBoxForFace(face, bb))
-        return false;
-    if (bb[0] < u && u < bb[2] && bb[1] < v && v < bb[3])
+    cCubeMapCoord_s00fa_b2b0 coord = SP::ToCubeMapCoord(*(const cSPVector3*)dir);
+    cTerrainSphereDecal_s00f9_a610* decal = mpDecalSphere->GetDecal(mDecalId);
+    float box[4];                            // left, top, right, bottom
+    if (decal->GetBBoxForFace(coord.face, box) && coord.uv.x > box[0] && coord.uv.x < box[2] && coord.uv.y > box[1] && coord.uv.y < box[3])
         return true;
     return false;
 }
@@ -9405,46 +9408,75 @@ bool cTerrainSphere::Initialize(bool createWeather)
     return true;
 }
 
-// @ 0x00fa1840
-void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace Rec20Insert {
+struct ElementIterator {
+    Rec20* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Rec20* first, const Rec20* last, Rec20* dest, NotTrivial);  // 0x00f9f8f0
+Rec20* MoveBackward(Rec20* first, Rec20* last, Rec20* destEnd);  // 0x00c50ad0
+void Fill(Rec20* first, Rec20* last, const Rec20* value);  // 0x00f96e70
+void UninitializedFillNImpl(Rec20* dest, unsigned n, const Rec20* value, NotTrivial);  // 0x00f9aee0
+static __forceinline void UninitializedFillN(Rec20* dest, unsigned n, const Rec20* value)
 {
-    if (count <= (unsigned)(cap - end)) {
-        if (count > 0) {
-            const Rec20 temp(*value);
-            const unsigned after = (unsigned)(end - pos);
-            Rec20* const oldEnd = end;
-            if (count < after) {
-                CopyUninitialized20(value, oldEnd - count, oldEnd, oldEnd, pos);
-                end += count;
-                CopyBackward20(pos, oldEnd - count, oldEnd);
-                FillRange20(pos, pos + count, &temp);
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Rec20* UninitializedCopy(Rec20* first, Rec20* last, Rec20* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+Rec20* RelocateImpl(Rec20* first, Rec20* last, Rec20* dest);  // 0x00f9b050
+static __forceinline Rec20* Relocate(Rec20* first, Rec20* last, Rec20* dest)
+{
+    return RelocateImpl(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->cap - self->end)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->end - position);
+            T* const pEnd = self->end;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->end += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
             } else {
-                FillCount20(oldEnd, count - after, &temp);
-                end += count - after;
-                CopyUninitialized20(pos, pos, oldEnd, end, pos);
-                end += after;
-                FillRange20(pos, oldEnd, &temp);
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->end += n - nExtra;
+                UninitializedCopy(position, pEnd, self->end);
+                self->end += nExtra;
+                Fill(position, pEnd, &temp);
             }
         }
     } else {
-        const unsigned oldSize = (unsigned)(end - begin);
-        const unsigned grow = oldSize > 0 ? 2 * oldSize : 1;
-        const unsigned newCap = grow > oldSize + count ? grow : oldSize + count;
-
-        Rec20* const newBegin = newCap != 0
-            ? (Rec20*)operator new(newCap * sizeof(Rec20), kAllocTagSimulator,
-                                   0, 0, kEastlAllocFile, 0xd1)
-            : 0;
-        Rec20* newEnd = Copy20(begin, pos, newBegin);
-        FillCount20(newEnd, count, value);
-        newEnd = Copy20(pos, end, newEnd + count);
-
-        if (begin != 0 && begin != &mInline)
-            operator delete[](begin);
-        begin = newBegin;
-        end = newEnd;
-        cap = newBegin + newCap;
+        const unsigned nPreviousSize = (unsigned)(self->end - self->begin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)::operator new(nNewSize * sizeof(T), kAllocTagSimulator, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = Relocate(self->begin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->end, pNewEnd + n);
+        if (self->begin && self->begin != self->mpPoolBegin)
+            operator delete[](self->begin);
+        self->begin = pNewData;
+        self->end = pNewEnd;
+        self->cap = pNewData + nNewSize;
     }
+}
+}  // namespace Rec20Insert
+
+// @ 0x00fa1840
+void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
+{
+    Rec20Insert::DoInsertValues(this, pos, count, *value);
 }
 
 // @ 0x00fa1a30
@@ -9829,23 +9861,15 @@ void Rec20Vector_s00fa_1bc0::assign(const Rec20_s00fa_1bc0* first, const Rec20_s
 // @ 0x00fa27d0
 uint32_t cTerrainSphere_s00fa_1bc0::AllocDecalIndex(uint32_t layer)
 {
-    LayerVec& dec = mDecalLayer[layer];
-    LayerVec& fr = mFreeLayer[layer];
-    if (fr.mBegin == fr.mEnd) {
-        uint32_t n = (uint32_t)(dec.mEnd - dec.mBegin);
-        uint32_t zero = 0;
-        uint32_t* p = dec.mEnd;
-        if (p < dec.mCapacity) {
-            dec.mEnd = p + 1;
-            if (p)
-                *p = zero;
-        } else
-            dec.AppendKey4(p, zero);
-        return n;
+    uint32_t index;
+    if (mFreeLayer[layer].empty()) {
+        index = mDecalLayer[layer].size();
+        mDecalLayer[layer].push_back(0);
+    } else {
+        index = mFreeLayer[layer].back();
+        mFreeLayer[layer].pop_back();
     }
-    uint32_t idx = fr.mEnd[-1];
-    --fr.mEnd;
-    return idx;
+    return index;
 }
 
 // @ 0x00fa2850
@@ -11014,17 +11038,26 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
   mbModelsReady = 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00fa5580
 bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
 {
+  int i = 0;
   int count = (int)(mRelevels[2].mpEnd - mRelevels[2].mpBegin);
-  for (int i = 0; i < count; ++i) {
-    if (mRelevels[2].mpBegin[i].mExtra == key) {
-      cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
-      if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
-      mRelevels[2].mpEnd--;
-      return true;
-    }
+  if (count > 0) {
+    _ReadWriteBarrier();
+    cRelevel_s00fa_47b0* p = mRelevels[2].mpBegin;
+    do {
+      if (p->mExtra == key) {
+        cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
+        if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
+        mRelevels[2].mpEnd--;
+        return true;
+      }
+      ++i;
+      ++p;
+    } while (i < count);
   }
   return false;
 }
@@ -12757,20 +12790,11 @@ bool cTerrainBackgroundMapJob::Update(int a)
 {
     (void)a;
     mpSphere->FinishBackgroundMap();
-    SlotMessage* m = (SlotMessage*)operator new(0x40, "Terrain/Sphere/kMessageEndBackgroundMapGeneration", 0, 0, 0, 0);
-    if (m != 0) {
-        m->mMessageId = 0;
-        m->mpVftable = &g_vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)&m->mRefCount, 0);
-        m->mpVftable = &g_vtbl_SlotMessage;
-        m->mData38 = 0;
-        (*(void(__thiscall**)(SlotMessage*))(*(uint32_t volatile*)m + 4))(m);
-    }
-    m->mMessageId = 0x87d5f9bf;
-    m->mData08 = (uint32_t)mpSphere;
-    m->mData10 = mF10;
-    MessageServer_s00fa_9300()->Post4(0x87d5f9bf, m, 0, 0);
-    MsgRelease(m);
+    MessagePtr_00fa0560 message(new ("Terrain/Sphere/kMessageEndBackgroundMapGeneration", 0, 0, 0, 0) SlotMessage_00fa0560());
+    message->mData[10] = 0x87d5f9bf;
+    message->mData[0] = (uint32_t)mpSphere;
+    message->mData[2] = mF10;
+    MessageServer_s00fa_9300()->Post4(0x87d5f9bf, message.p, 0, 0);
     return true;
 }
 

@@ -1280,47 +1280,51 @@ void SP::cPropertyUI::PopulatePropsGrid(unsigned int x)
   if (vec.b && ((int*)vec.b)[-1]) Dealloc81(vec.b);
 }
 
+static inline PropertyVariant MakeBoolPtrVariant(bool* value)
+{
+  PropertyVariant v(EA::Variant::kTypeBool);
+  v.mFlags = EA::Variant::kfInvariant | EA::Variant::kfRawPointer;
+  v.mPointer.mpData = value;
+  v.mPointer.mElementSize = 1;
+  v.mPointer.mElementCount = 1;
+  return v;
+}
+
 // @ 0x0081ed10
 void SP::cPropertyUI::ModifyBool(EA::UTFWin::IWindow* window, bool bArray)
 {
-  IW81* w = (IW81*)window;
-  ARC81 btn;
-  ARC81 prop;
-  ARC81 cur;
-  PropMgr81* pm = (PropMgr81*)GetPropMgr81();
-  pm->GetPropList(mCurrentInstanceID, mCurrentGroupID, (void**)prop.Out());
-  if (!bArray) {
-    btn = w ? w->QI(0x8ed27e7a) : 0;
-    bool bv = (btn.p->GetFlags() & 4) != 0;
-    Variant81 v;
-    v.Assign(&bv);
-    ((PL81*)prop.p)->SetValue(w->GetID(), &v);
-  } else {
-    Variant81* iv = (Variant81*)((PL81*)prop.p)->GetItem(w->GetID());
-    bool* base = (iv->flags & 0x30) ? *(bool**)iv : (iv->typeId ? (bool*)iv : 0);
-    bool* out = base;
-    void* t1;
-    void* t2;
-    char* n = *w->Begin(&t1);
-    if (n != *w->End(&t2)) {
-      do {
-        IW81* c = (IW81*)NODE_ELEM81(n);
-        if (c->GetID()) {
-          cur = (IW81*)NODE_ELEM81(n);
-          btn = cur.p ? cur.p->QI(0x8ed27e7a) : 0;
-          *out++ = (btn.p->GetFlags() & 4) == 4;
+  static const unsigned int kButtonStateToggled = 4;
+  ScopedRef<EA::UTFWin::IWindow> childWindow;
+  bool value = false;
+  ScopedRef<EA::UTFWinControls::IWinButton> button;
+  ScopedRef<SP::cPropertyList> propList;
+  SP::PropertyManager()->GetPropertyList(mCurrentInstanceID, mCurrentGroupID, propList.AsPPTypeParam());
+  UTFWinWindow* win = AsWindow(window);
+  do {
+    if (!bArray) {
+      button = QueryWinInterface<EA::UTFWinControls::IWinButton>(window, kIIDWinButton);
+      if (button->GetButtonState() & kButtonStateToggled) {
+        value = true;
+        propList->SetProperty(win->GetId(), MakeInlineVariant(EA::Variant::kTypeBool, value));
+        break;
+      }
+      value = false;
+      propList->SetProperty(win->GetId(), MakeInlineVariant(EA::Variant::kTypeBool, value));
+    } else {
+      bool* pValue = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetDataPointer<bool>();
+      int i = 0;
+      for (eastl::intrusive_list_node* __restrict it = win->ChildBegin().mpNode; it != win->ChildEnd().mpNode; it = it->mpNext) {
+        if (NodeToWindow(it)->GetId()) {
+          childWindow = NodeToWindow(it);
+          button = QueryWinInterface<EA::UTFWinControls::IWinButton>(childWindow, kIIDWinButton);
+          pValue[i++] = (button->GetButtonState() & kButtonStateToggled) == kButtonStateToggled;
         }
-        n = *(char**)n;
-      } while (n != *w->End(&t2));
+      }
+      propList->SetProperty(win->GetId(), MakeBoolPtrVariant(pValue));
+      childWindow = 0;
     }
-    Variant81 v;
-    v.f0 = (uint32_t)base;
-    v.f4 = 1;
-    v.f8 = 1;
-    v.flags = 0x22;
-    v.typeId = 1;
-    ((PL81*)prop.p)->SetValue(w->GetID(), &v);
-  }
+  } while (0);
+  button = 0;
   ReloadPropResource();
 }
 
@@ -2714,6 +2718,7 @@ static __forceinline void VecPushBack(eastl::vector<T, eastl::sp_vector_allocato
 // Slice s00824c20: cPropertyUI control-building helpers.
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl memmove_nd_011e0744(void* dst, const void* src, unsigned n);
+extern const char g_015a4361[];                  // text edit style string 0x015a4361
 extern const char g_015a5d0e[];                  // label command string 0x015a5d0e
 extern const float g_013f1cac;                   // label height 0x013f1cac
 extern const float g_01419dd4;                   // row advance 0x01419dd4 (kRowAdvance)
@@ -3022,7 +3027,7 @@ unsigned int SP::cPropertyUI::AddKey(unsigned int id, const wchar_t* text, EA::U
   te->SetColor(EA::UTFWinControls::IWinTextEdit::kColorBackgroundSelected, 0xff43a2ff);
   te->SetColor(EA::UTFWinControls::IWinTextEdit::kColorTextCaret, 0xff000000);
   te->SetColor(EA::UTFWinControls::IWinTextEdit::kColorBackgroundCaret, 0xff000000);
-  te->SetTextStyle(0x015a4361u);
+  te->SetTextStyle(static_cast<unsigned int>(reinterpret_cast<uintptr_t>(g_015a4361)));
   te->SetCaretPeriod(kQuarter);
   te->SetCursorAndAnchor(0, 0);
   AsWindow(te->AsIWindow())->SetText(text);
@@ -3034,12 +3039,14 @@ unsigned int SP::cPropertyUI::AddKey(unsigned int id, const wchar_t* text, EA::U
   VecPushBack(mTextEdit, te.mpObject);
   if (parent == mHolderWindow.mpObject) {
     AsWindow(te->AsIWindow())->SetPosition(mCurrentX, mCurrentY);
+    AsWindow(te->AsIWindow())->SetCommandId(id);
+    HashMapPut(mPropToTextEditMap, id, te.mpObject);
   } else {
     AsWindow(te->AsIWindow())->SetPosition(mCurrentX, 0.0f);
     id = static_cast<UTFWinWindow*>(parent)->GetId();
+    AsWindow(te->AsIWindow())->SetCommandId(id);
+    HashMapPut(mPropToTextEditMap, id, te.mpObject);
   }
-  AsWindow(te->AsIWindow())->SetCommandId(id);
-  HashMapPut(mPropToTextEditMap, id, te.mpObject);
   mCurrentX += kRowAdvance;
   static_cast<UTFWinWindow*>(parent)->ChildAdd(mTextEdit[idx]->AsIWindow());
   return idx;

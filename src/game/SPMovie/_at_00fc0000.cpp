@@ -1226,30 +1226,30 @@ int DecodeBit(BitState* s, int prob)
 // @ 0x00fcef80
 extern "C" int DecodeBitProb(BitState* s) throw(...)
 {
-    u32 range = s->range;
     u32 value = s->value;
-    int bits = s->bits;
-    u32 half = (range + 1) >> 1;
-    int high;
-    if (value >= (half << 24)) {
-        value -= half << 24;
-        range -= half;
-        high = 1;
+    int count = s->bits;
+    u32 range = s->range;
+    u32 split = (range + 1) >> 1;
+    u32 bigsplit = split << 24;
+    int bit;
+    if (value >= bigsplit) {
+        range = (range - split) << 1;
+        value = (value - bigsplit) << 1;
+        bit = 1;
     } else {
-        range = half;
-        high = 0;
+        range = split << 1;
+        value = value << 1;
+        bit = 0;
     }
-    range += range;
-    value += value;
-    if (--bits == 0) {
+    if (--count == 0) {
+        count = 8;
         value |= s->buf[s->pos];
         s->pos++;
-        bits = 8;
     }
     s->range = range;
-    s->bits = bits;
+    s->bits = count;
     s->value = value;
-    return high;
+    return bit;
 }
 
 // @ 0x00fcf080

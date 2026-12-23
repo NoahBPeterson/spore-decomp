@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
+extern "C" char g_1494390[];
 extern "C" char g_14943c0[];
 extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
@@ -12,6 +13,7 @@ char gBrushVarListTable[0xec];
 
 #include "sse_helpers.h"
 #include "game/types.h"
+#include "eastl/map.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cPropertyList.h"
@@ -205,18 +207,22 @@ struct Vec {                    // eastl vector header
     void*    mCapacity;         // +0x08
     uint32_t mPad0c;            // +0x0c
     uint32_t mPad10;            // +0x10
+    Vec() : mBegin(0), mEnd(0), mCapacity(0) {}
 };
 struct Rbtree {                 // eastl set header
-    uint32_t mField00;          // +0x00
-    void*    mNode;             // +0x04  (self-referential anchor)
-    void*    mNode2;            // +0x08
-    void*    mRoot;             // +0x0c
-    union {
-        uint32_t mSize;         // +0x10
-        uint8_t  mSizeByte;     // +0x10
-    };
-    uint32_t mField14;          // +0x14
-    uint32_t mField18;          // +0x18
+    int  mCompare;                      // +0x00
+    eastl::rbtree_node_base mAnchor;    // +0x04
+    uint32_t mnSize;                    // +0x14
+    uint32_t mAllocator;                // +0x18
+    Rbtree() : mAnchor() { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
 };
 struct cCachedEventData {
     void*    mpVtbl;            // +0x00
@@ -776,76 +782,18 @@ bool FUN_00fe3b90(tBadgeVec* pBadges)
 
 // @ 0x00fe68a0
 cCachedEventData::cCachedEventData()
+    : mpVtbl((void*)g_1494390)
+    , mHandler(0)
+    , mArg08(0)
+    , mArg0c(0)
+    , mArg10(0)
+    , mArg14(0)
+    , mBioProtectedPlanetCount(0)
+    , mLoyaltyBoostedPlanetCount(0)
 {
-    mpVtbl  = (void*)0x1494390;
-    mHandler = 0;
-    mArg08 = 0;
-    mArg0c = 0;
-    mArg10 = 0;
-    mArg14 = 0;
-
-    mPlayerAllyColonyPlanets.mBegin = 0;
-    mPlayerAllyColonyPlanets.mEnd = 0;
-    mPlayerAllyColonyPlanets.mCapacity = 0;
-
-    mColonizedPlanetList.mBegin = 0;
-    mColonizedPlanetList.mEnd = 0;
-    mColonizedPlanetList.mCapacity = 0;
-
-    mGrobPlanetList.mBegin = 0;
-    mGrobPlanetList.mEnd = 0;
-    mGrobPlanetList.mCapacity = 0;
-
-    mHomeworldStarsList.mBegin = 0;
-    mHomeworldStarsList.mEnd = 0;
-    mHomeworldStarsList.mCapacity = 0;
-
-    mNearbyEmpireStars.mBegin = 0;
-    mNearbyEmpireStars.mEnd = 0;
-    mNearbyEmpireStars.mCapacity = 0;
-
-    mNearbyKnownEmpireStars.mBegin = 0;
-    mNearbyKnownEmpireStars.mEnd = 0;
-    mNearbyKnownEmpireStars.mCapacity = 0;
-
-    mNearbyEmpires.mNode2 = 0;
-    mNearbyEmpires.mRoot = 0;
-    mNearbyEmpires.mSize = 0;
-    mNearbyEmpires.mRoot = 0;
-    mNearbyEmpires.mSizeByte = 0;
-    mNearbyEmpires.mField14 = 0;
-    mNearbyEmpires.mNode = &mNearbyEmpires.mNode;
-    mNearbyEmpires.mNode2 = &mNearbyEmpires.mNode;
-
-    mLocalEmpires.mNode2 = 0;
-    mLocalEmpires.mRoot = 0;
-    mLocalEmpires.mSize = 0;
-    mLocalEmpires.mRoot = 0;
-    mLocalEmpires.mSizeByte = 0;
-    mLocalEmpires.mField14 = 0;
-    mLocalEmpires.mNode = &mLocalEmpires.mNode;
-    mLocalEmpires.mNode2 = &mLocalEmpires.mNode;
-
-    mActiveEmpires.mRoot = 0;
-    mActiveEmpires.mSize = 0;
-    mActiveEmpires.mNode = &mActiveEmpires.mNode;
-    mActiveEmpires.mNode2 = &mActiveEmpires.mNode;
-    mActiveEmpires.mRoot = 0;
-    mActiveEmpires.mSizeByte = 0;
-    mActiveEmpires.mField14 = 0;
-
-    mInactivePlayers.mNode2 = 0;
-    mInactivePlayers.mSize = 0;
-    mInactivePlayers.mField14 = 0;
-    mInactivePlayers.mNode = &mInactivePlayers.mNode;
-    mInactivePlayers.mNode2 = &mInactivePlayers.mNode;
-    mInactivePlayers.mSize = 0;
-    mInactivePlayers.mSizeByte = 0;
-    mInactivePlayers.mField18 = 0;
-
-    ((MC*)this)->f_00d01790(0xa);
-    ((MC*)&mPlayerAllyColonyPlanets)->f_00d01790(0x14);
-    ((MC*)&mHomeworldStarsList)->f_00d01790(0x352);
+    ((MC*)&mColonizedPlanetList)->f_00d01790(10);
+    ((MC*)&mPlayerAllyColonyPlanets)->f_00d01790(20);
+    ((MC*)&mHomeworldStarsList)->f_00d01790(850);
 }
 
 struct MsgSrv_7210 {

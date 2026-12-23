@@ -781,12 +781,22 @@ inline int64* CopyRange64(const int64* first, const int64* last, int64* dst)
     return dst + (last - first);
 }
 struct ListIteratorTag { ListIteratorTag() {} };            // empty EASTL iterator category, passed by value
+void* __cdecl operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct Int64ListVector {
     int64* mpBegin;                                         // +0x00
     int64* mpEnd;                                           // +0x04
     int64* mpCapacity;                                      // +0x08
+    int       mAllocator;                                   // +0x0c
+    int64*    mpPoolBegin;                                  // +0x10
+    static int64* DoAllocate(uint32_t n)
+    {
+        return n ? (int64*)operator new[](n * sizeof(int64), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    void DoFree(int64* p) { if (p && p != mpPoolBegin) operator delete[](p); }
+    static uint32_t GetNewCapacity(uint32_t n) { return n > 0 ? 2 * n : 1; }
 
-    void InsertList(int64* pos, ListNode* first, ListNode* last, ListIteratorTag tag); // 0x00f143c0 (retail pops four arguments)
+    void InsertList(int64* pos, ListIterator first, ListIterator last, ListIteratorTag tag); // 0x00f143c0 (retail pops four arguments)
     void AssignFromList(ListIterator first, ListIterator last, int tag);   // 0x00f16280
 };
 struct Element {
@@ -2526,7 +2536,7 @@ struct Vec44                                        // inline-buffer vector at g
         f50 = 0;
         b = buf;
         e = buf;
-        c = buf + 0x154;
+        c = (char*)b + 0x154;
         assignFrom(x);
     }
     void  destroy()                                 // element teardown + heap-buffer release
@@ -5325,7 +5335,7 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
 }
 
 // @ 0x00f14060
-extern "C" uint32_t* __cdecl FUN_00f14060(uint32_t* node, uint32_t* end, uint32_t* out)
+extern "C" __declspec(noinline) uint32_t* __cdecl FUN_00f14060(uint32_t* node, uint32_t* end, uint32_t* out)
 {
     int t1000 = (int)node;
     int t1001 = (int)end;
@@ -5345,7 +5355,7 @@ extern "C" uint32_t* __cdecl FUN_00f14060(uint32_t* node, uint32_t* end, uint32_
 }
 
 // @ 0x00f14090
-extern "C" uint32_t* __cdecl FUN_00f14090(uint32_t start, uint32_t* end, uint32_t* out)
+extern "C" __declspec(noinline) uint32_t* __cdecl FUN_00f14090(uint32_t start, uint32_t* end, uint32_t* out)
 {
     int t1000 = (int)end;
     int t1001 = (int)start;
@@ -5426,65 +5436,76 @@ void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& valu
 }
 }  // namespace eastl
 
-// @ 0x00f143c0
-void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_, ListIteratorTag)
+// The pieces of eastl::vector<int64>::DoInsertFromIterator for list iterators.
+extern "C" __declspec(dllimport) void* __cdecl MoveMemoryImport(void* pDest, const void* pSource, uint32_t n);   // memmove
+static inline int64* CopyBackward64(const int64* first, const int64* last, int64* destEnd)
 {
-    char* self = (char*)this;
-    uint32_t* pos = (uint32_t*)pos_;
-    uint32_t* first = (uint32_t*)first_;
-    uint32_t* last = (uint32_t*)last_;
-    if (first == last)
-        return;
-    unsigned n = 0;
-    for (uint32_t* p = first; p != last; p = (uint32_t*)p[0])
+    return (int64*)MoveMemoryImport(destEnd - (last - first), first, (uint32_t)((const char*)last - (const char*)first));
+}
+static inline int64* UninitializedCopy64(const int64* first, const int64* last, int64* dest)
+{
+    return (int64*)DoInsertValue(dest, (void*)first, (uint32_t)((const char*)last - (const char*)first)) + (last - first);
+}
+static inline int64* CopyListItems(ListIterator first, ListIterator last, int64* dest)       // 0x00f14060
+{
+    return (int64*)FUN_00f14060((uint32_t*)first.mpNode, (uint32_t*)last.mpNode, (uint32_t*)dest);
+}
+static inline int64* CopyListItemsBackward(ListIterator first, ListIterator last, int64* destEnd)   // 0x00f14090
+{
+    return (int64*)FUN_00f14090((uint32_t)first.mpNode, (uint32_t*)last.mpNode, (uint32_t*)destEnd);
+}
+static inline int64* CopyNewListItems(ListIterator first, ListIterator last, int64* dest)
+{
+    for (; !(first == last); ++first, ++dest)
+        *dest = *first;
+    return dest;
+}
+static inline uint32_t ListDistance(ListIterator first, ListIterator last)
+{
+    uint32_t n = 0;
+    while (!(first == last)) {
+        ++first;
         ++n;
-    uint32_t* end = *(uint32_t**)(self + 4);
-    unsigned room = (unsigned)((char*)*(uint32_t**)(self + 8) - (char*)end) >> 3;
-    if (n > room) {
-        unsigned used = (unsigned)((char*)end - *(char**)self) >> 3;
-        unsigned grow = used * 2;
-        if (used == 0)
-            grow = 1;
-        unsigned want = n + used;
-        if (want > grow)
-            grow = want;
-        char* dst = grow ? (char*)operator_new(grow * 8, "Simulator", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        uint32_t n1 = (uint32_t)((char*)pos - *(char**)self);
-        char* mid = (char*)DoInsertValue(dst, *(void**)self, n1);
-        uint32_t* at = (uint32_t*)(mid + (n1 >> 3) * 8);
-        for (uint32_t* p = first; p != last; p = (uint32_t*)p[0]) {
-            at[0] = p[2];
-            at[1] = p[3];
-            at += 2;
-        }
-        uint32_t n2 = (uint32_t)(*(char**)(self + 4) - (char*)pos);
-        char* r = (char*)DoInsertValue(at, pos, n2);
-        uint32_t* old = *(uint32_t**)self;
-        if (old != 0 && old != *(uint32_t**)(self + 0x10))
-            operator delete[](old);
-        *(char**)(self + 4) = r + (n2 >> 3) * 8;
-        *(char**)self = dst;
-        *(char**)(self + 8) = dst + grow * 8;
-        return;
     }
+    return n;
+}
 
-    unsigned tail = (unsigned)((char*)end - (char*)pos) >> 3;
-    if (n < tail) {
-        uint32_t* src = end - n * 2;
-        DoInsertValue((void*)end, src, (uint32_t)((char*)end - (char*)src));
-        *(char**)(self + 4) += n * 8;
-        memmove((void*)((char*)(end - n * 2) - ((char*)src - (char*)pos)), pos, (uint32_t)((char*)src - (char*)pos));
-        FUN_00f14060(first, last, pos);
-        return;
+// @ 0x00f143c0
+void Int64ListVector::InsertList(int64* position, ListIterator first, ListIterator last, ListIteratorTag)
+{
+    if (!(first == last)) {
+        const uint32_t n = ListDistance(first, last);
+        if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            int64* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy64(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward64(position, pEnd - n, pEnd);
+                CopyListItems(first, last, position);
+            } else {
+                ListIterator middle = first;
+                FUN_00eadb10((void**)&middle.mpNode, (int)nExtra);      // eastl::advance
+                CopyListItems(middle, last, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy64(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyListItemsBackward(first, middle, position + nExtra);
+            }
+        } else {
+            const uint32_t nOldSize = (uint32_t)(mpEnd - mpBegin);
+            const uint32_t nGrowSize = GetNewCapacity(nOldSize);
+            const uint32_t nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            int64* const pNewData = DoAllocate(nNewSize);
+            int64* pNewEnd = UninitializedCopy64(mpBegin, position, pNewData);
+            pNewEnd = CopyNewListItems(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy64(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
     }
-    uint32_t* mid = first;
-    FUN_00eadb10((void**)&mid, (int)tail);
-    FUN_00f14060(mid, last, end);
-    *(char**)(self + 4) += (n - tail) * 8;
-    DoInsertValue(*(void**)(self + 4), pos, (uint32_t)(*(char**)(self + 4) - (char*)pos));
-    *(char**)(self + 4) += tail * 8;
-    FUN_00f14090((uint32_t)first, mid, (uint32_t*)((char*)pos + tail * 8));
 }
 
 // @ 0x00f145a0
@@ -5978,7 +5999,7 @@ void Int64ListVector::AssignFromList(ListIterator first, ListIterator last, int 
         CopyRange64(lastPos, mpEnd, p);
         mpEnd -= lastPos - p;
     } else {
-        InsertList(mpEnd, first.mpNode, last.mpNode, ListIteratorTag());
+        InsertList(mpEnd, first, last, ListIteratorTag());
     }
 }
 
@@ -10536,18 +10557,20 @@ Goal* MoveRangeUninit(Goal* first, Goal* last, Goal* out)
     if (first != last) {
         do {
             if (out) {
+                const ActStep& sa = first->act;
+                ActStep& da = out->act;
                 out->b0 = first->b0;
                 out->b1 = first->b1;
                 out->i4 = first->i4;
                 out->map.Construct(first->map);
-                out->act.f0 = first->act.f0;
-                out->act.f4 = first->act.f4;
-                out->act.f8 = first->act.f8;
-                out->act.fc = first->act.fc;
-                out->act.f10 = first->act.f10;
-                out->act.f14 = first->act.f14;
-                out->act.vec.Construct(first->act.vec);
-                out->act.f184 = first->act.f184;
+                da.f0 = sa.f0;
+                da.f4 = sa.f4;
+                da.f8 = sa.f8;
+                da.fc = sa.fc;
+                da.f10 = sa.f10;
+                da.f14 = sa.f14;
+                da.vec.Construct(sa.vec);
+                da.f184 = sa.f184;
             }
             first += 1;
             out += 1;

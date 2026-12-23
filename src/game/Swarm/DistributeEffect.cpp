@@ -2113,6 +2113,122 @@ void Stream_Quad_V4F_N4F_C4B_T4B(cDistributeEffect* effect, cITextureParticleRen
 }
 }}  // namespace EA::Swarm
 
+static __forceinline void AdvanceTangentVertex(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pTan, uint8_t*& pCol, uint8_t*& pTex, int stride)
+{
+    pPos += stride;
+    pNrm += stride;
+    pTan += stride;
+    pCol += stride;
+    pTex += stride;
+}
+
+static __forceinline void WriteTangentVertex(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pTan, uint8_t*& pCol, uint8_t*& pTex,
+                                             const int& stride, const OutRow& pos, const OutRow& nrm, const Vec3f& tangent,
+                                             uint32_t color, uint32_t uv)
+{
+    *static_cast<Vec3f*>(static_cast<void*>(pPos)) = pos.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&pos.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrm.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrm.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pTan)) = tangent;
+
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+
+    *static_cast<uint32_t*>(static_cast<void*>(pTex)) = uv;
+
+    AdvanceTangentVertex(pPos, pNrm, pTan, pCol, pTex, stride);
+}
+
+static __forceinline void WriteTangentVertexPx(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pTan, uint8_t*& pCol, uint8_t*& pTex,
+                                               const int& stride, uint32_t px, const OutRow& pos, const OutRow& nrm, const Vec3f& tangent,
+                                               uint32_t color, uint32_t uv)
+{
+    *static_cast<uint32_t*>(static_cast<void*>(pPos)) = px;
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 4)) = *reinterpret_cast<const uint32_t*>(&pos.v.y);
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 8)) = *reinterpret_cast<const uint32_t*>(&pos.v.z);
+    *static_cast<uint32_t*>(static_cast<void*>(pPos + 12)) = *reinterpret_cast<const uint32_t*>(&pos.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pNrm)) = nrm.v;
+    *static_cast<uint32_t*>(static_cast<void*>(pNrm + 12)) = *reinterpret_cast<const uint32_t*>(&nrm.w);
+
+    *static_cast<Vec3f*>(static_cast<void*>(pTan)) = tangent;
+
+    *static_cast<uint32_t*>(static_cast<void*>(pCol)) = color;
+
+    *static_cast<uint32_t*>(static_cast<void*>(pTex)) = uv;
+
+    AdvanceTangentVertex(pPos, pNrm, pTan, pCol, pTex, stride);
+}
+
+// @ 0x00a8b940
+namespace EA { namespace Swarm {
+void Stream_Quad_V4F_N4F_G3F_C4B_T4B(cDistributeEffect* effect, cITextureParticleRenderer* stream, uint8_t* offsets)
+{
+    int remaining = static_cast<int>(effect->mRenderSamples.size());
+    int sampleIndex = 0;
+    float inv = 1.0f / static_cast<float>(effect->mTargetSampleCount);
+
+    if (remaining > 0) {
+        do {
+            uint8_t* buffer;
+            int stride;
+            int n = stream->GetBuffer(remaining, &buffer, &stride);
+
+            uint8_t* pPos = buffer + offsets[0];
+            uint8_t* pNrm = buffer + offsets[1];
+            uint8_t* pTan = buffer + offsets[2];
+            uint8_t* pCol = buffer + offsets[3];
+            uint8_t* pTex = buffer + offsets[4];
+
+            if (n > 0) {
+                for (int k = 0; k < n; ++k) {
+                    cDistributeSample* sample = &effect->mRenderSamples.mpBegin[sampleIndex];
+                    XfCopy xfRaw;
+                    CopyXf(xfRaw, sample->mTransform);
+                    cTransform& xf = reinterpret_cast<cTransform&>(xfRaw);
+                    xf.PostTransformBy(effect->mRigidTransform);
+
+                    int32_t num = sample->mNumber;
+                    int32_t frame = num * 0x41c64e6d + 0x3039;
+                    int32_t f16 = frame >> 16;
+                    uint32_t corner = static_cast<uint32_t>((f16 >> 8) & 0xff) | (static_cast<uint32_t>(f16) << 24);
+
+                    Vec4f c = sample->mColorAlpha;
+                    uint32_t px = *reinterpret_cast<const volatile uint32_t*>(&xf.mTranslation.x);
+                    OutRow posRow;
+                    posRow.v = xf.mTranslation;
+                    posRow.w = (static_cast<float>(num) + 0.5f) * inv;
+                    OutRow nrmRow;
+                    nrmRow.v = xf.mRotation.zAxis;
+                    nrmRow.w = xf.mScale;
+                    Vec3f tangent;
+                    tangent.x = xf.mRotation.xAxis.x;
+                    tangent.y = xf.mRotation.xAxis.y;
+                    tangent.z = xf.mRotation.xAxis.z;
+                    ++sampleIndex;
+
+                    uint8_t r = SseSaturate255ToByte(c.x);
+                    uint8_t g = SseSaturate255ToByte(c.y);
+                    uint8_t b = SseSaturate255ToByte(c.z);
+                    uint8_t a = SseSaturate255ToByte(c.w);
+                    uint32_t color = ((((static_cast<uint32_t>(a) << 8 | r) << 8) | g) << 8) | b;
+
+                    WriteTangentVertexPx(pPos, pNrm, pTan, pCol, pTex, stride, px, posRow, nrmRow, tangent, color, corner);
+                    WriteTangentVertex(pPos, pNrm, pTan, pCol, pTex, stride, posRow, nrmRow, tangent, color, corner | 0xff0000);
+                    WriteTangentVertex(pPos, pNrm, pTan, pCol, pTex, stride, posRow, nrmRow, tangent, color, corner | 0xffff00);
+                    WriteTangentVertex(pPos, pNrm, pTan, pCol, pTex, stride, posRow, nrmRow, tangent, color, corner | 0xff00);
+                }
+            }
+
+            stream->ReleaseAndDrawBuffer();
+            remaining -= n;
+        } while (remaining > 0);
+    }
+}
+}}  // namespace EA::Swarm
+
 // @ 0x00a8bf60
 namespace EA { namespace Swarm {
 void cSurfaceRecVector::reserve(unsigned n)
@@ -5461,76 +5577,6 @@ class cDistributeEffect_s00a8b940 { public:
   uint8_t pad_b0[0xd4 - 0xb0]; int mDivisor; uint8_t pad_d8[0xf9 - 0xd8];
   uint8_t mOffA; uint8_t mOffB; uint8_t pad_fb[0x16c - 0xfb]; float mAlphaScale;
 };
-struct V4F_s00a8b940 { float x, y, z, w; };
-struct G3F_s00a8b940 { float x, y, z; };
-static __forceinline uint8_t ColorToByte_s00a8b940(float v)
-{
-  __m128 x = _mm_max_ss(_mm_set_ss(0.0f), _mm_set_ss(v));
-  x = _mm_mul_ss(x, _mm_set_ss(255.0f));
-  x = _mm_min_ss(x, _mm_set_ss(255.0f));
-  return (uint8_t)_mm_cvt_ss2si(x);
-}
-static __forceinline void WriteVertex_s00a8b940(uint8_t*& pPos, uint8_t*& pNrm, uint8_t*& pTan,
-                                                uint8_t*& pCol, uint8_t*& pTex, int stride,
-                                                const cTransform_s00a8b940& xf, float t,
-                                                uint32_t color, uint32_t uv)
-{
-  V4F_s00a8b940& v = *(V4F_s00a8b940*)pPos;
-  v.x = xf.mOffset.x; v.y = xf.mOffset.y; v.z = xf.mOffset.z; v.w = t;
-  pPos += stride;
-  V4F_s00a8b940& nm = *(V4F_s00a8b940*)pNrm;
-  nm.x = xf.mRotation.row[2].x; nm.y = xf.mRotation.row[2].y; nm.z = xf.mRotation.row[2].z; nm.w = xf.mScale;
-  pNrm += stride;
-  G3F_s00a8b940& tn = *(G3F_s00a8b940*)pTan;
-  tn.x = xf.mRotation.row[0].x; tn.y = xf.mRotation.row[0].y; tn.z = xf.mRotation.row[0].z;
-  pTan += stride;
-  *(uint32_t*)pCol = color; pCol += stride;
-  *(uint32_t*)pTex = uv; pTex += stride;
-}
-void FUN_00a8a8b0();
-void Stream_Quad_V4F_N4F_C4B_T2F(cDistributeEffect_s00a8b940*, IVertexStream_s00a8b940*, uint8_t*);
-void Stream_Quad_V4F_N4F_C4B_T4B(cDistributeEffect_s00a8b940*, IVertexStream_s00a8b940*, uint8_t*);
-
-// @ 0x00a8b940
-void Stream_Quad_V4F_N4F_G3F_C4B_T4B(cDistributeEffect_s00a8b940* effect, IVertexStream_s00a8b940* stream, uint8_t* offsets)
-{
-  int remaining = (int)(effect->mSamplesEnd - effect->mSamplesBegin);
-  float inv = 1.0f / (float)effect->mDivisor;
-  int sampleIndex = 0;
-  while (remaining > 0) {
-    uint8_t* buffer; int stride;
-    int n = stream->Acquire(remaining, &buffer, &stride);
-    uint8_t* pPos = buffer + offsets[0];
-    uint8_t* pNrm = buffer + offsets[1];
-    uint8_t* pTan = buffer + offsets[2];
-    uint8_t* pCol = buffer + offsets[3];
-    uint8_t* pTex = buffer + offsets[4];
-    if (n > 0) {
-      cDistributeSample_s00a8b940* sample = effect->mSamplesBegin + sampleIndex;
-      sampleIndex += n;
-      for (int k = 0; k < n; ++k) {
-        cTransform_s00a8b940 xf(sample->mTransform);
-        xf.PostTransformBy(effect->mTransform);
-        float t = ((float)sample->mIndex + 0.5f) * inv;
-        uint8_t r = ColorToByte_s00a8b940(sample->mColor[0]);
-        uint8_t g = ColorToByte_s00a8b940(sample->mColor[1]);
-        uint8_t b = ColorToByte_s00a8b940(sample->mColor[2]);
-        uint8_t a = ColorToByte_s00a8b940(sample->mColor[3]);
-        uint32_t color = ((((uint32_t)a << 8 | r) << 8 | g) << 8) | b;
-        int32_t seed = (int32_t)((uint32_t)sample->mIndex * 0x41c64e6d + 0x3039);
-        int32_t rnd = seed >> 16;
-        uint32_t corner = (uint32_t)(rnd << 24) | ((uint32_t)(rnd >> 8) & 0xff);
-        WriteVertex_s00a8b940(pPos, pNrm, pTan, pCol, pTex, stride, xf, t, color, corner);
-        WriteVertex_s00a8b940(pPos, pNrm, pTan, pCol, pTex, stride, xf, t, color, corner | 0xff0000);
-        WriteVertex_s00a8b940(pPos, pNrm, pTan, pCol, pTex, stride, xf, t, color, corner | 0xffff00);
-        WriteVertex_s00a8b940(pPos, pNrm, pTan, pCol, pTex, stride, xf, t, color, corner | 0xff00);
-        ++sample;
-      }
-    }
-    stream->Commit();
-    remaining -= n;
-  }
-}
 }  // namespace migrated_00a8b940
 
 namespace EA { namespace Swarm {
@@ -5544,7 +5590,7 @@ void RegisterMeshStreamers(bool install)
     gMeshStreamers[0] = (void*)&FUN_00a8a8b0;
     gMeshStreamers[2] = (void*)&Stream_Quad_V4F_N4F_C4B_T2F;
     gMeshStreamers[3] = (void*)&Stream_Quad_V4F_N4F_C4B_T4B;
-    gMeshStreamers[4] = (void*)&migrated_00a8b940::Stream_Quad_V4F_N4F_G3F_C4B_T4B;
+    gMeshStreamers[4] = (void*)&Stream_Quad_V4F_N4F_G3F_C4B_T4B;
   }
 }
 }}

@@ -30,3 +30,6 @@
 ../src/game/UTFSpore_Win32/Document.cpp  ?LoadResource@DocumentExt@@QAEXHHPAX_NH@Z  008e3100  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ??0Element_008e4940@@QAE@PAXPBG@Z  008e4940  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?CreateElement@DocumentExt@@QAEPAXPB_WPBUAttrSrc@@I_N@Z  008e2c10  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ?CreateNodeA@DocumentExt@@QAEPAXPB_WH_N@Z  008e26e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ?CreateDer4f@DocumentExt@@QAEPAUDer4f@@PB_WH_N@Z  008e2770  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ?CreateDer43@DocumentExt@@QAEPAUDer43@@PB_W0_N@Z  008e2650  /O2 /MD /Gy /TP /Isrc/game/include

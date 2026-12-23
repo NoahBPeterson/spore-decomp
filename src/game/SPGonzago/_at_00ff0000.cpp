@@ -534,33 +534,46 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
     ser.Serialize(stream);
 }
 
-// @ 0x00ff3090
-extern "C" void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec) throw(...)
+static __forceinline void Destruct_ff3090(u32* first, u32* last) { typedef u32 T; for (; first != last; ++first) first->~T(); }
+struct SerHostV_ff3090
 {
-    u32* it = (u32*)vec->mBegin;
-    u32* end = (u32*)vec->mEnd;
-    u32* d = it;
-    while (it != end) {
-        *d++ = *it++;
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void Close();
+    virtual EA::ResourceMan::Record* Stream();
+};
+struct IdPair_ff3090 { u16 lo; u16 hi; IdPair_ff3090() : lo(0), hi(0) {} };
+extern "C" char g_15b5458[];
+// @ 0x00ff3090
+extern "C" void __cdecl FUN_00ff3090(SerHostV_ff3090* host, VecU32* vec) throw(...)
+{
+    u32* first = (u32*)vec->mBegin;
+    u32* last = (u32*)vec->mEnd;
+    u32* d = first;
+    u32* s2 = last;
+    u32* e2 = (u32*)vec->mEnd;
+    while (s2 != e2) {
+        *d++ = *s2++;
     }
-    vec->mEnd = (char*)vec->mEnd + -(((int)((char*)end - (char*)vec->mBegin) >> 2) * 4);
+    Destruct_ff3090(d, (u32*)vec->mEnd);
+    vec->mEnd = (char*)vec->mEnd + -(((int)((char*)last - (char*)first) >> 2) * 4);
 
+    u32 count = 0;
     EA::ResourceMan::Record* s = host->Stream();
     EA::IO::IStream* str = s->GetStream();
-    int32_t count = 0;
-    EA::IO::ReadInt32(str, &count, 1, 0);
+    EA::IO::ReadInt32(str, (int32_t*)&count, 1, 0);
     ((HandleVec*)vec)->reserve(count);
 
-    for (int32_t i = 0; i < count; ++i) {
-        u32 val = 0;
+    for (u32 i = 0; i < count; ++i) {
+        IdPair_ff3090 val;
         cVarListSerializer ser;
-        ser.Ctor((void*)0x015b5458, &val, 0x1a80d26);
+        ser.Ctor(&val, g_15b5458, 0x1a80d26);
         ser.Serialize(host);
         u32* pos = (u32*)vec->mEnd;
         if ((char*)pos < (char*)vec->mCap) {
             vec->mEnd = (char*)pos + 4;
             if (pos != 0) {
-                *pos = val;
+                *pos = *(u32*)&val;
             }
         } else {
             vec->InsertSlow(pos, &val);
@@ -764,36 +777,46 @@ void __fastcall FUN_00ff35e0(CitySummary* ecx_this, void* edx, int n)
     ecx_this->mTallyB += n;
 }
 
+struct Vec3_ff35f0 { float x, y, z; };
+static __forceinline void DirToCube_ff35f0(const float* dir, CubeSample* r)
+{
+    Vec3_ff35f0 v;
+    v.x = dir[0];
+    v.y = dir[1];
+    v.z = dir[2];
+    float x = v.x;
+    float y = v.y;
+    float z = v.z;
+    float ax = fabsf(x);
+    float ay = fabsf(y);
+    float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        r->u = (x / z + 1.0f) * 0.5f;
+        r->v = (y / az + 1.0f) * 0.5f;
+        r->face = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r->u = (z / y + 1.0f) * 0.5f;
+        r->v = (x / ay + 1.0f) * 0.5f;
+        r->face = (y >= 0.0f) ? 4 : 5;
+    } else {
+        r->u = (y / x + 1.0f) * 0.5f;
+        r->v = (z / ax + 1.0f) * 0.5f;
+        r->face = (x >= 0.0f) ? 2 : 3;
+    }
+}
 // @ 0x00ff35f0
 float __fastcall FUN_00ff35f0(ImageModifier* ecx_this, void* edx, const float* p)
 {
-    float x = p[0];
-    float y = p[1];
-    float z = p[2];
-    float ax = (float)fabs(x);
-    float ay = (float)fabs(y);
-    float az = (float)fabs(z);
-
     CubeSample c;
-    if (az >= ax && az >= ay) {
-        c.u = (x / z + 1.0f) * 0.5f;
-        c.v = (y / az + 1.0f) * 0.5f;
-        c.face = (z < 0.0f) ? 1 : 0;
-    } else if (ay >= ax) {
-        c.u = (z / y + 1.0f) * 0.5f;
-        c.v = (x / ay + 1.0f) * 0.5f;
-        c.face = (y < 0.0f) ? 5 : 4;
-    } else {
-        c.u = (y / x + 1.0f) * 0.5f;
-        c.v = (z / ax + 1.0f) * 0.5f;
-        c.face = (x < 0.0f) ? 3 : 2;
-    }
-
+    DirToCube_ff35f0(p, &c);
     float s = ecx_this->mpImage->SampleBilinear(&c);
-    if (s * ecx_this->mScale + ecx_this->mAdd >= ecx_this->mThreshold) {
-        return 1.0f;
-    }
-    return 0.0f;
+    float v = s * ecx_this->mScale + ecx_this->mAdd;
+    float res;
+    if (ecx_this->mThreshold > v)
+        res = 0.0f;
+    else
+        res = 1.0f;
+    return res;
 }
 
 // @ 0x00ff3810
@@ -842,40 +865,40 @@ void __fastcall FUN_00ff38a0(ImageModifier* ecx_this)
     ecx_this->mpVtbl1 = (void*)g_13ef094;
 }
 
+#include "sse_helpers.h"
+struct CubeUV_00ff38e0 { int x, y, face; };
+struct Vec3_00ff38e0 { float x, y, z; };
 // @ 0x00ff38e0
 float __fastcall FUN_00ff38e0(ImageModifier* ecx_this, void* edx, const float* p)
 {
-    float x = p[0];
-    float y = p[1];
-    float z = p[2];
-    cCubeImage* pImg = ecx_this->mpImage;
-    int n = pImg->mSize;
-    float half = (float)n * 0.5f;
-    float ax = (float)fabs(x);
-    float ay = (float)fabs(y);
-    float az = (float)fabs(z);
-
-    int i;
-    int j;
-    int face;
+    Vec3_00ff38e0 v;
+    v.x = p[0];
+    v.y = p[1];
+    v.z = p[2];
+    cCubeImage* map = ecx_this->mpImage;
+    float ax = fabsf(v.x);
+    float ay = fabsf(v.y);
+    float az = fabsf(v.z);
+    int size = map->mSize;
+    float half = (float)size * 0.5f;
+    CubeUV_00ff38e0 r;
     if (az >= ax && az >= ay) {
-        i = (int)((x / z + 1.0f) * half);
-        j = (int)((y / az + 1.0f) * half);
-        face = (z < 0.0f) ? 1 : 0;
+        r.x = SseTruncToInt((v.x / v.z + 1.0f) * half);
+        r.y = SseTruncToInt((v.y / az + 1.0f) * half);
+        r.face = (v.z >= 0.0f) ? 0 : 1;
     } else if (ay >= ax) {
-        i = (int)((z / y + 1.0f) * half);
-        j = (int)((x / ay + 1.0f) * half);
-        face = (y < 0.0f) ? 5 : 4;
+        r.x = SseTruncToInt((v.z / v.y + 1.0f) * half);
+        r.y = SseTruncToInt((v.x / ay + 1.0f) * half);
+        r.face = (v.y >= 0.0f) ? 4 : 5;
     } else {
-        i = (int)((y / x + 1.0f) * half);
-        j = (int)((z / ax + 1.0f) * half);
-        face = (x < 0.0f) ? 3 : 2;
+        r.x = SseTruncToInt((v.y / v.x + 1.0f) * half);
+        r.y = SseTruncToInt((v.z / ax + 1.0f) * half);
+        r.face = (v.x >= 0.0f) ? 2 : 3;
     }
-    if (i == n) --i;
-    if (j == n) --j;
-
-    n = pImg->mSize;
-    u8 b = pImg->mpData[(n * face + j) * n + i];
+    if (r.x == size) r.x--;
+    if (r.y == size) r.y--;
+    cCubeImage* m2 = ecx_this->mpImage;
+    u8 b = m2->mpData[(m2->mSize * r.face + r.y) * m2->mSize + r.x];
     return ((float)b * ecx_this->mScale) * 0.003921569f + ecx_this->mAdd;
 }
 

@@ -1,6 +1,5 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, no /EHsc)
 00c7d240  870  UpdateTarget: control flow reconstructed around the model distance/visibility queries, but the call argument staging and the target-cache branch order differ, so the body is not instruction-identical; equiv UNSUPPORTED (0/400 valid)
-00c7d700  84  cTargetList ctor: same stores and subobject constructions, but the compiler hoists the side-table stores (m7c/m294) and places the xorps zero-init at a different point, so the store schedule differs; equiv PASS (400 valid, 100.0% cov)
 00c7d7a0  178  FindTarget: instruction-identical; the loop is kept in ecx/esi in the original while the reconstruction uses eax/edi, a pure callee-saved register-assignment swap; equiv PASS (201 valid, 80.4% cov)
 00c7da70  71  regalloc: 2026-12-19: 41 differing lines left with the vector_set equal_range and find templates; retail keeps the key in edi. Earlier: HasKey: instruction-identical; the per-entry key load and compare are assigned to different callee-saved registers; equiv PASS (301 valid, 100.0% cov)
 00c7dcb0  644  Update: per-entry update/expiry loop reconstructed against opaque target predicates; branch order and call staging differ throughout the body, so it is not instruction-identical; equiv WEAK (213 valid, 35.3% cov)

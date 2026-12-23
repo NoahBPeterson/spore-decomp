@@ -610,25 +610,33 @@ void* SP::ShiftTerrainRecords(void* srcBegin, void* srcEnd, void* dstEnd)
     return dstEnd;
 }
 
+namespace SP {
+struct QuadPoint_faf140 {
+    float x;
+    float y;
+    __forceinline QuadPoint_faf140() {}
+    __forceinline QuadPoint_faf140(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint_faf140 operator+(const QuadPoint_faf140& a, const QuadPoint_faf140& b) { return QuadPoint_faf140(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint_faf140 operator*(const QuadPoint_faf140& a, float s) { return QuadPoint_faf140(a.x * s, a.y * s); }
+}
 // @ 0x00faf140
 void SP::cTerrainSphereQuad_s00fa_e800::MarkVerticesDirty(int face, const float* box)
 {
     if (face != mFace)
         return;
 
-    float cx = (mFaceMin.x + mFaceMax.x) * 0.5f;
-    float cy = (mFaceMin.y + mFaceMax.y) * 0.5f;
-
-    if (cx > box[0]) {
-        if (cy > box[1] && mChildren[0])
+    const QuadPoint_faf140 c = (*(const QuadPoint_faf140*)&mFaceMin + *(const QuadPoint_faf140*)&mFaceMax) * 0.5f;
+    if (c.x > box[0]) {
+        if (c.y > box[1] && mChildren[0])
             mChildren[0]->MarkVerticesDirty(face, box);
-        if (box[3] >= cy && mChildren[2])
+        if (box[3] >= c.y && mChildren[2])
             mChildren[2]->MarkVerticesDirty(face, box);
     }
-    if (box[2] >= cx) {
-        if (cy > box[1] && mChildren[1])
+    if (box[2] >= c.x) {
+        if (c.y > box[1] && mChildren[1])
             mChildren[1]->MarkVerticesDirty(face, box);
-        if (box[3] >= cy && mChildren[3])
+        if (box[3] >= c.y && mChildren[3])
             mChildren[3]->MarkVerticesDirty(face, box);
     }
     mDirtyVertices = true;
@@ -687,6 +695,16 @@ bool SP::cTerrainSphereQuad_s00fa_e800::BuildAtmosphereVertices()
     return true;
 }
 
+namespace SP {
+struct QuadPoint_faf400 {
+    float x;
+    float y;
+    __forceinline QuadPoint_faf400() {}
+    __forceinline QuadPoint_faf400(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint_faf400 operator+(const QuadPoint_faf400& a, const QuadPoint_faf400& b) { return QuadPoint_faf400(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint_faf400 operator*(const QuadPoint_faf400& a, float s) { return QuadPoint_faf400(a.x * s, a.y * s); }
+}
 // @ 0x00faf400
 void SP::cTerrainSphereQuad_s00fa_e800::MarkIndicesDirty(int face, const float* box)
 {
@@ -695,19 +713,18 @@ void SP::cTerrainSphereQuad_s00fa_e800::MarkIndicesDirty(int face, const float* 
     if (mAtmoSkip != 0)
         return;
 
-    float cx = (mFaceMin.x + mFaceMax.x) * 0.5f;
-    float cy = (mFaceMin.y + mFaceMax.y) * 0.5f;
+    const QuadPoint_faf400 c = (*(const QuadPoint_faf400*)&mFaceMin + *(const QuadPoint_faf400*)&mFaceMax) * 0.5f;
 
-    if (cx > box[0]) {
-        if (cy > box[1] && mChildren[0])
+    if (c.x > box[0]) {
+        if (c.y > box[1] && mChildren[0])
             mChildren[0]->MarkIndicesDirty(face, box);
-        if (box[3] >= cy && mChildren[2])
+        if (box[3] >= c.y && mChildren[2])
             mChildren[2]->MarkIndicesDirty(face, box);
     }
-    if (box[2] >= cx) {
-        if (cy > box[1] && mChildren[1])
+    if (box[2] >= c.x) {
+        if (c.y > box[1] && mChildren[1])
             mChildren[1]->MarkIndicesDirty(face, box);
-        if (box[3] >= cy && mChildren[3])
+        if (box[3] >= c.y && mChildren[3])
             mChildren[3]->MarkIndicesDirty(face, box);
     }
     mDirtyIndices = true;

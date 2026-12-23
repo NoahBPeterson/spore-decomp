@@ -1153,39 +1153,63 @@ done:
 }
 }  // namespace SP
 
+namespace SP {
+const int kVehicleClassId_d90950 = 0x18c6de8;            // the class id RegisterNounType gives cVehicle
+// A filtering iterator over the neighbour list of a citizen: the current and end positions plus the
+// predicate that skips entries.
+struct cNeighbourFilter_d90950 { bool IsValid(IterEntry* pEntry); };        // 0x00c03520 (thiscall, ret 4)
+struct cNeighbourIterator_d90950 {
+    IterEntry** mpCur;
+    IterEntry** mpEnd;
+    cNeighbourFilter_d90950 mFilter;                    // +8
+    void Next();                                        // 0x00b3d870 (advance to the next valid entry)
+};
+struct cGameObjectVector_d90950 {
+    cGameObject** mpBegin;
+    cGameObject** mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+// cGameNounManager::GetGameDataVector's result: the nouns of one class.
+struct cVehicleList_d90950 {
+    uint32_t mField00;
+    cGameObjectVector_d90950 mVehicles;                   // +4
+};
+// The vehicle with its stimulus-target part (+0x508) as a base class.
+struct cVehicleHead_d90950 { uint8_t mPad00[0x508]; };
+struct cVehicleStimulusPart_d90950 { uint8_t mStimulus508; };
+struct cVehicleParts_d90950 : cVehicleHead_d90950, cVehicleStimulusPart_d90950 {};
+
+}  // namespace SP
+
 // @ 0x00d90950
 namespace SP {
 float FUN_00d90950(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* pStimuli, char* pOut)
 {
-    int* pVec = NounManager()->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ae72d0,
-                                                 FUN_00b1e500, (void*)0x018c6de8);
-    if (pVec[1] == pVec[2])
+    cGameNounManager_s00d9_0640* const pNouns = NounManager();
+    cGameObjectVector_d90950& vehicles = ((cVehicleList_d90950*)pNouns->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00ae72d0, FUN_00b1e500, (void*)kVehicleClassId_d90950))->mVehicles;
+    if (vehicles.empty())
         return 0.0f;
 
-    int id = p->GetIdentity();
-    void** it = (void**)p->mp140C;
-    void** itEnd = (void**)p->mp1410;
-    if (it != itEnd) {
-        if (!FUN_00c03520(*it))
-            FUN_00b3d870(&it);
-        while (it != itEnd) {
-            void* pObj = ((IterEntry*)*it)->mpObject;
-            if (pObj != 0) {
-                cGameObject* pGO = (cGameObject*)pObj;
-                if (pGO->GetType20() == (int)0x018c6de8 && pGO->GetIdentity4c() != id) {
-                    if (pStimuli != 0)
-                        ((nSPBehaviorTree::behavior_stimuli_s00d9_0640*)pStimuli)->GetAny();
-                    *pOut = 1;
-                    ((StimulusSlot*)pStimuli)->mpTarget = &pGO->mStimulus508;
-                    return 1.0f;
-                }
-            }
-            do {
-                ++it;
-                if (it == itEnd)
-                    return 0.0f;
-            } while (!FUN_00c03520(*it));
+    const int id = p->GetIdentity();
+    cNeighbourIterator_d90950 it;
+    it.mpCur = (IterEntry**)p->mp140C;
+    it.mpEnd = (IterEntry**)p->mp1410;
+    if (it.mpCur != it.mpEnd && !it.mFilter.IsValid(*it.mpCur))
+        it.Next();
+    while (it.mpCur != it.mpEnd) {
+        cGameObject* pVehicle = (cGameObject*)(*it.mpCur)->mpObject;
+        if (pVehicle != 0 && pVehicle->GetType20() == kVehicleClassId_d90950 && pVehicle->GetIdentity4c() != id) {
+            if (pStimuli != 0)
+                ((nSPBehaviorTree::behavior_stimuli_s00d9_0640*)pStimuli)->GetAny();
+            *pOut = 1;
+            ((StimulusSlot*)pStimuli)->mpTarget = static_cast<cVehicleStimulusPart_d90950*>((cVehicleParts_d90950*)pVehicle);
+            return 1.0f;
         }
+        do {
+            ++it.mpCur;
+            if (it.mpCur == it.mpEnd)
+                return 0.0f;
+        } while (!it.mFilter.IsValid(*it.mpCur));
     }
     return 0.0f;
 }

@@ -351,7 +351,8 @@ void WinEvent::SerUpdateWin() {
   unsigned u = mMessageType;
   IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
   if (s && mbMessageTargetRegistered) {
-    s->UnregisterTarget(&mDispatcher, u, -9999);
+    void* __restrict target = &mDispatcher;
+    s->UnregisterTarget(target, u, -9999);
     mbMessageTargetRegistered = false;
   }
   u = mMessageType;
@@ -361,7 +362,8 @@ void WinEvent::SerUpdateWin() {
     if (w) {
       unsigned winId = w->GetId();
       if (!IsWinState(winId)) {
-        s->RegisterTarget(&mDispatcher, u);
+        void* __restrict target = &mDispatcher;
+        s->RegisterTarget(target, u);
         mbMessageTargetRegistered = true;
       }
     }
@@ -375,7 +377,8 @@ void WinEvent::SetWinMessageType(unsigned t) {
   if (t == old) return;
   IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
   if (s && mbMessageTargetRegistered) {
-    s->UnregisterTarget(&mDispatcher, old, -9999);
+    void* __restrict target = &mDispatcher;
+    s->UnregisterTarget(target, old, -9999);
     mbMessageTargetRegistered = false;
   }
   mMessageType = t;
@@ -384,7 +387,8 @@ void WinEvent::SetWinMessageType(unsigned t) {
     if (mpWindow) {
       unsigned winId = mpWindow->GetId();
       if (!IsWinState(winId)) {
-        s->RegisterTarget(&mDispatcher, t);
+        void* __restrict target = &mDispatcher;
+        s->RegisterTarget(target, t);
         mbMessageTargetRegistered = true;
       }
     }
@@ -397,7 +401,8 @@ void WinEvent::SetMessageWinId(unsigned id) {
   unsigned t = mMessageType;
   IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
   if (s && mbMessageTargetRegistered) {
-    s->UnregisterTarget(&mDispatcher, t, -9999);
+    void* __restrict target = &mDispatcher;
+    s->UnregisterTarget(target, t, -9999);
     mbMessageTargetRegistered = false;
   }
   mMessageWinId = id;
@@ -407,7 +412,8 @@ void WinEvent::SetMessageWinId(unsigned id) {
     if (mpWindow) {
       unsigned winId = mpWindow->GetId();
       if (!IsWinState(winId)) {
-        s->RegisterTarget(&mDispatcher, t);
+        void* __restrict target = &mDispatcher;
+        s->RegisterTarget(target, t);
         mbMessageTargetRegistered = true;
       }
     }

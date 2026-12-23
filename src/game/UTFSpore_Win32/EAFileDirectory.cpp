@@ -44,6 +44,7 @@ extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of e
 extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
 extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
+static inline wchar_t* CharStringUninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest);
 struct WString {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
@@ -59,12 +60,11 @@ struct WString {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        const wchar_t* src = o.mpBegin;
-        int n = (int)(o.mpEnd - src);
-        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
-        wchar_t* dst = mpBegin;
-        memcpy(dst, src, n * 2);
-        mpEnd = dst + n;
+        RangeInitialize(o.mpBegin, o.mpEnd);
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
+        ((WStr_s0042_92a0*)this)->AllocateSelf((int)(pEnd - pBegin) + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     void DeallocateSelf() {

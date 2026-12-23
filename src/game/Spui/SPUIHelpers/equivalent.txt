@@ -1,7 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/Spui/SPUIHelpers.cpp  ?FreeCoreBlock@@YAXPAX@Z  00805400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?FUN_00807600@@YAPAXPAX00@Z  00807600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  _RemoveWindowCallback  00807590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?SetTooltipText@@YAXPAUUIWindowInterface@@PB_WPAXD@Z  00806de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ComputeWindowScreenRect@@YAPAUWindowAreaVec4@@PAU1@PAUUIWindowInterface@@@Z  00805fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Update@cScrollFrame@port_0082a500@@QAEX_N@Z  0082a500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

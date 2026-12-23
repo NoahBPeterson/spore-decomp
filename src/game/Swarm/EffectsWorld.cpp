@@ -1090,32 +1090,26 @@ bool cEffectsWorld::CreateEffectForDescription(int type, int name, cVisualEffect
 // @ 0x00a71410
 cVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params)
 {
-    int resolved;
     if ((name & 0xff000000) == 0x7f000000) {
         NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
-        resolved = mManager->ResolveName(pairs[name & 0xffffff].mFirst,
-                                         pairs[name & 0xffffff].mSecond);
-        if (resolved < 0)
+        const NamePair np = pairs[name & 0xffffff];
+        name = mManager->ResolveName(np.mFirst, np.mSecond);
+        if ((int)name < 0)
             return 0;
     } else {
-        resolved = static_cast<int>(name | (static_cast<unsigned int>(page) << 24));
+        name |= (unsigned int)page << 24;
     }
-
     cVisualEffect* const effect = NewVisualEffect();
     effect->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
     effect->mFlags |= 0x40;
     if (params != 0) {
         void* const mem = ::operator new(sizeof(cEffectParams), "Swarm/EffectParams", 0, 0, 0, 0);
-        cEffectParams* copy = 0;
-        if (mem != 0)
-            copy = static_cast<cEffectParamsOps*>(mem)->Clone(params);
+        cEffectParams* const copy = mem ? static_cast<cEffectParamsOps*>(mem)->Clone(params) : 0;
         effect->mParams = copy;
     }
-    effect->mDescID = resolved;
-    if (resolved >= 0) {
-        int idx = resolved;
-        EffectDescTable* desc = mManager->mpTables[idx >> 24];
-        effect->SetDescription(&desc->mpRecords[idx & 0xffffff]);
+    effect->mDescID = (int)name;
+    if ((int)name >= 0) {
+        effect->SetDescription(&mManager->mpTables[(int)name >> 24]->mpRecords[(int)name & 0xffffff]);
     }
     return effect;
 }

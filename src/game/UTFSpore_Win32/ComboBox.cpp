@@ -1146,6 +1146,24 @@ unsigned WinComboBox::FindValue(const wchar_t* s)
     return 0xffffffffu;
 }
 
+static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
+{
+    shadow.mSize = 0;
+    shadow.mStrength = 2;
+    shadow.mQuality = 3;
+    shadow.mSizeX = 0.0f;
+    shadow.mSizeY = 0.0f;
+    shadow.mOffsetX = 0.0f;
+    shadow.mOffsetY = 0.0f;
+    shadow.mColor = 0;
+    reinterpret_cast<DropShadowDesc*>(&shadow)->SetMode(2);
+}
+static inline void InitValueList(WStringVectorLayout& values)
+{
+    values.mpBegin = 0;
+    values.mpEnd = 0;
+    values.mpCapacity = 0;
+}
 // @ 0x00969450
 WinComboBox::WinComboBox()
 {
@@ -1166,31 +1184,19 @@ WinComboBox::WinComboBox()
     this->mReserved238 = -1;
     this->mComboFlags = 1;
     this->mAlignment = 1;
-    this->mValueList.mpBegin = 0;
-    this->mValueList.mpEnd = 0;
-    this->mValueList.mpCapacity = 0;
+    InitValueList(this->mValueList);
     this->mpDropdownList = 0;
 
-    EA::UTFWin::cDropShadowDescriptor* d = &this->mDropShadow;
-    d->mSize = 0;
-    d->mStrength = 2;
-    d->mQuality = 3;
-    d->mSizeX = 0.0f;
-    d->mSizeY = 0.0f;
-    d->mOffsetX = 0.0f;
-    d->mOffsetY = 0.0f;
-    d->mColor = 0;
-
-    reinterpret_cast<DropShadowDesc*>(d)->SetMode(2);
+    InitDropShadow(this->mDropShadow);
 
     this->OnPropValue(1);
     memset(this->mrComponentArea, 0, sizeof(this->mrComponentArea));
 
+    this->mnColor[0] = 0xff000000;
     this->mnColor[1] = 0xffece9d8;
     this->mnColor[2] = 0xffece9d8;
-    this->mnColor[4] = 0xffffffff;
-    this->mnColor[0] = 0xff000000;
     this->mnColor[3] = 0xff737163;
+    this->mnColor[4] = 0xffffffff;
     this->mnColor[5] = 0xff000000;
 }
 
