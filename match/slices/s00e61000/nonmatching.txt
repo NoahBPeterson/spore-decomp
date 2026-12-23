@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-00e611b0 250  nanites update; random-range and Handle temp layout guessed; equiv UNSUPPORTED: unresolved reference Pool::Find (stub, undefined)
+00e611b0 47 schedule: typed float teleportRange, same-slot retained handle, bound pool/RNG/setter calls; closeness 73.1% -> 94.3%, 387 vs 356 bytes; vector-copy temporaries, x87 scheduling and registers still differ; no equivalence proof
 00e61370 32   matrix->vector math operand order/scheduling differs; equiv FAIL: 1 ulp float difference in output
 00e61630 117  ctor wrapper: temp Handle slot and case schedule differ; equiv UNSUPPORTED: 0/1200 valid inputs (_mktime64 import, write faults)
