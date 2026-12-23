@@ -33,6 +33,7 @@ extern "C" char g_16b1020[];
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
 #include "SP/Accessor.h"
+#include "SP/cFieldDef.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -90,24 +91,10 @@ extern int  g_ctPopulation;  // 0x016b0a80  _DT_CELL_POPULATION_SP__3VcTypeDef_1
 extern int  g_type1;         // 0x01482b28  PTR_s_type1_01482b28
 char g_strSize[] = "size";     // 0x013f293c  "size"
 typedef unsigned int u32;
-namespace SP {
-struct cFieldDef {
-    u32         hash;         // +0x00
-    int         offset;       // +0x04
-    int         auxOffset;    // +0x08
-    int         type;         // +0x0c
-    int         typeDesc;     // +0x10
-    int         argIndex;     // +0x14
-    int         defaultValue; // +0x18
-    int         flags;        // +0x1c
-    int         enumTable;    // +0x20
-    const char* name;         // +0x24
-};  // namespace SP
-}
 using SP::cFieldDef;
-extern cFieldDef g_16b1584[11];  // 0x016b1584
-cFieldDef gEncounterScaleFieldDefs[9];   // 0x016b277c
-extern cFieldDef g_16b119c[11];  // 0x016b119c
+extern cFieldDef gPlantMarkerFields[11];  // 0x016b1580
+cFieldDef gEncounterMarkerFields[9];   // 0x016b2778
+extern cFieldDef gDistributeMarkerFields[11];  // 0x016b1198
 // ---- items of slice s01376850 end
 
 // ---- items of slice s013774e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -120,12 +107,12 @@ extern "C" int g_dtEncounter;   // 0x016b0ca4  DT_CELL_ENCOUNTER
 extern "C" int g_dtLevelEntry;  // 0x016b10a4  DT_LEVEL_ENTRY
 extern "C" int g_dtAdvectEntry; // 0x016b0f3c  DT_ADVECT_ENTRY
 extern int g_kTilings;      // 0x01482a78  _kTilings_SP__3QBUcEnumParseInfo_ArgScript_EA__B
-cFieldDef gPartsFieldDefs[13];  // 0x016b222c
-cFieldDef gPopulationFieldDefs[7];   // 0x015a77cc
-cFieldDef gStartTileFieldDefs[4];   // 0x016b2e0c
-cFieldDef gStrengthPeriodFieldDefs[7];   // 0x016b209c
-cFieldDef gLevelFieldDefs[3];   // 0x015a7754
-extern cFieldDef g_16b1bc4[3];   // 0x016b1bc4
+cFieldDef gClusterMarkerFields[13];  // 0x016b2228
+cFieldDef gPopulateFields[7] = { { "scale" } };   // 0x015a77c8
+cFieldDef gWorldLevelEntryFields[4];   // 0x016b2e08
+cFieldDef gWorldAdvectEntryFields[7];   // 0x016b2098
+cFieldDef gWorldFields[3] = { { "populate" } };   // 0x015a7750
+extern cFieldDef g_16b1bc0[3];   // 0x016b1bc0
 // ---- items of slice s013774e0 end
 
 // ---- items of slice s013792c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -330,7 +317,7 @@ void FUN_00e4cde0()
     do {
         *(void**)(p + 8) = FUN_00e82420(*(void**)p, *(void**)(p + 4));
         p += 0x10;
-    } while ((int)p < (int)&gLevelFieldDefs);
+    } while ((int)p < (int)&gWorldFields[0].name_hash);
 }
 
 // @ 0x00e4ce20
@@ -1777,401 +1764,401 @@ cFieldDef_s01375ae0 FIELDS_DT_CELL[] = {
 // @ 0x01376850
 void InitPropTable_16b1584(void)
 {
-    g_16b1584[0].hash = SP::sHash(0);          g_16b1584[0].offset = 0x14;  g_16b1584[0].auxOffset = 0;
-    g_16b1584[0].type = SP::PropValF(1);              g_16b1584[0].typeDesc = SP::PropValF(0);
-    g_16b1584[0].argIndex = 0;                g_16b1584[0].defaultValue = SP::PropValF(0);
-    g_16b1584[0].flags = 8;                   g_16b1584[0].enumTable = 0;  g_16b1584[0].name = 0;
+    gPlantMarkerFields[0].name_hash = SP::sHash(0);          gPlantMarkerFields[0].variable_offset = 0x14;  gPlantMarkerFields[0].variable_aux_offset = 0;
+    gPlantMarkerFields[0].type = SP::PropValF(1);              gPlantMarkerFields[0].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[0].argument_index = 0;                gPlantMarkerFields[0].default_value = SP::PropValF(0);
+    gPlantMarkerFields[0].field_flags = 8;                   gPlantMarkerFields[0].enum_table = 0;  gPlantMarkerFields[1].name = 0;
 
-    g_16b1584[1].hash = SP::sHash(0);          g_16b1584[1].offset = 0x28;  g_16b1584[1].auxOffset = 0;
-    g_16b1584[1].type = SP::PropValF(1);              g_16b1584[1].typeDesc = SP::PropValF(0);
-    g_16b1584[1].argIndex = 0;                g_16b1584[1].defaultValue = SP::PropValF(2);
-    g_16b1584[1].flags = 8;                   g_16b1584[1].enumTable = 0;  g_16b1584[1].name = 0;
+    gPlantMarkerFields[1].name_hash = SP::sHash(0);          gPlantMarkerFields[1].variable_offset = 0x28;  gPlantMarkerFields[1].variable_aux_offset = 0;
+    gPlantMarkerFields[1].type = SP::PropValF(1);              gPlantMarkerFields[1].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[1].argument_index = 0;                gPlantMarkerFields[1].default_value = SP::PropValF(2);
+    gPlantMarkerFields[1].field_flags = 8;                   gPlantMarkerFields[1].enum_table = 0;  gPlantMarkerFields[2].name = 0;
 
-    g_16b1584[2].hash = SP::sHash(0);          g_16b1584[2].offset = 0x24;  g_16b1584[2].auxOffset = 0;
-    g_16b1584[2].type = SP::PropValF(5);              g_16b1584[2].typeDesc = SP::PropValF(0);
-    g_16b1584[2].argIndex = 0;                g_16b1584[2].defaultValue = SP::PropValF(0);
-    g_16b1584[2].flags = 0;                   g_16b1584[2].enumTable = (int)&g_type1;
-    g_16b1584[2].name = "count";
+    gPlantMarkerFields[2].name_hash = SP::sHash(0);          gPlantMarkerFields[2].variable_offset = 0x24;  gPlantMarkerFields[2].variable_aux_offset = 0;
+    gPlantMarkerFields[2].type = SP::PropValF(5);              gPlantMarkerFields[2].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[2].argument_index = 0;                gPlantMarkerFields[2].default_value = SP::PropValF(0);
+    gPlantMarkerFields[2].field_flags = 0;                   gPlantMarkerFields[2].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_type1);
+    gPlantMarkerFields[3].name = "count";
 
-    g_16b1584[3].hash = SP::sHash("count");    g_16b1584[3].offset = 0x2c;  g_16b1584[3].auxOffset = 0;
-    g_16b1584[3].type = SP::PropValF(2);              g_16b1584[3].typeDesc = SP::PropValF(0);
-    g_16b1584[3].argIndex = 0;                g_16b1584[3].defaultValue = SP::PropValF(-1.0f);
-    g_16b1584[3].flags = 2;                   g_16b1584[3].enumTable = 0;
-    g_16b1584[3].name = "count_med";
+    gPlantMarkerFields[3].name_hash = SP::sHash("count");    gPlantMarkerFields[3].variable_offset = 0x2c;  gPlantMarkerFields[3].variable_aux_offset = 0;
+    gPlantMarkerFields[3].type = SP::PropValF(2);              gPlantMarkerFields[3].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[3].argument_index = 0;                gPlantMarkerFields[3].default_value = SP::PropValF(-1.0f);
+    gPlantMarkerFields[3].field_flags = 2;                   gPlantMarkerFields[3].enum_table = 0;
+    gPlantMarkerFields[4].name = "count_med";
 
-    g_16b1584[4].hash = SP::sHash("count_med"); g_16b1584[4].offset = 0x34; g_16b1584[4].auxOffset = 0;
-    g_16b1584[4].type = SP::PropValF(2);              g_16b1584[4].typeDesc = SP::PropValF(0);
-    g_16b1584[4].argIndex = 0;                g_16b1584[4].defaultValue = SP::PropValF(-1.0f);
-    g_16b1584[4].flags = 2;                   g_16b1584[4].enumTable = 0;
-    g_16b1584[4].name = "count_easy";
+    gPlantMarkerFields[4].name_hash = SP::sHash("count_med"); gPlantMarkerFields[4].variable_offset = 0x34; gPlantMarkerFields[4].variable_aux_offset = 0;
+    gPlantMarkerFields[4].type = SP::PropValF(2);              gPlantMarkerFields[4].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[4].argument_index = 0;                gPlantMarkerFields[4].default_value = SP::PropValF(-1.0f);
+    gPlantMarkerFields[4].field_flags = 2;                   gPlantMarkerFields[4].enum_table = 0;
+    gPlantMarkerFields[5].name = "count_easy";
 
-    g_16b1584[5].hash = SP::sHash("count_easy"); g_16b1584[5].offset = 0x30; g_16b1584[5].auxOffset = 0;
-    g_16b1584[5].type = SP::PropValF(2);              g_16b1584[5].typeDesc = SP::PropValF(0);
-    g_16b1584[5].argIndex = 0;                g_16b1584[5].defaultValue = SP::PropValF(-1.0f);
-    g_16b1584[5].flags = 2;                   g_16b1584[5].enumTable = 0;
-    g_16b1584[5].name = "count_hard";
+    gPlantMarkerFields[5].name_hash = SP::sHash("count_easy"); gPlantMarkerFields[5].variable_offset = 0x30; gPlantMarkerFields[5].variable_aux_offset = 0;
+    gPlantMarkerFields[5].type = SP::PropValF(2);              gPlantMarkerFields[5].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[5].argument_index = 0;                gPlantMarkerFields[5].default_value = SP::PropValF(-1.0f);
+    gPlantMarkerFields[5].field_flags = 2;                   gPlantMarkerFields[5].enum_table = 0;
+    gPlantMarkerFields[6].name = "count_hard";
 
-    g_16b1584[6].hash = SP::sHash("count_hard"); g_16b1584[6].offset = 0x38; g_16b1584[6].auxOffset = 0;
-    g_16b1584[6].type = SP::PropValF(2);              g_16b1584[6].typeDesc = SP::PropValF(0);
-    g_16b1584[6].argIndex = 0;                g_16b1584[6].defaultValue = SP::PropValF(-1.0f);
-    g_16b1584[6].flags = 2;                   g_16b1584[6].enumTable = 0;
-    g_16b1584[6].name = g_strSize;
+    gPlantMarkerFields[6].name_hash = SP::sHash("count_hard"); gPlantMarkerFields[6].variable_offset = 0x38; gPlantMarkerFields[6].variable_aux_offset = 0;
+    gPlantMarkerFields[6].type = SP::PropValF(2);              gPlantMarkerFields[6].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[6].argument_index = 0;                gPlantMarkerFields[6].default_value = SP::PropValF(-1.0f);
+    gPlantMarkerFields[6].field_flags = 2;                   gPlantMarkerFields[6].enum_table = 0;
+    gPlantMarkerFields[7].name = g_strSize;
 
-    g_16b1584[7].hash = SP::sHash(g_strSize);  g_16b1584[7].offset = 0x3c;  g_16b1584[7].auxOffset = 0;
-    g_16b1584[7].type = SP::PropValF(5);              g_16b1584[7].typeDesc = SP::PropValF(0);
-    g_16b1584[7].argIndex = 0;                g_16b1584[7].defaultValue = SP::PropValF(1);
-    g_16b1584[7].flags = 2;                   g_16b1584[7].enumTable = (int)&g_kTilings;
-    g_16b1584[7].name = "zOffset";
+    gPlantMarkerFields[7].name_hash = SP::sHash(g_strSize);  gPlantMarkerFields[7].variable_offset = 0x3c;  gPlantMarkerFields[7].variable_aux_offset = 0;
+    gPlantMarkerFields[7].type = SP::PropValF(5);              gPlantMarkerFields[7].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[7].argument_index = 0;                gPlantMarkerFields[7].default_value = SP::PropValF(1);
+    gPlantMarkerFields[7].field_flags = 2;                   gPlantMarkerFields[7].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gPlantMarkerFields[8].name = "zOffset";
 
-    g_16b1584[8].hash = SP::sHash("zOffset");  g_16b1584[8].offset = 0xc;   g_16b1584[8].auxOffset = 0;
-    g_16b1584[8].type = SP::PropValF(2);              g_16b1584[8].typeDesc = SP::PropValF(0);
-    g_16b1584[8].argIndex = 0;                g_16b1584[8].defaultValue = SP::PropValF(0.0f);
-    g_16b1584[8].flags = 2;                   g_16b1584[8].enumTable = 0;
-    g_16b1584[8].name = "zOffsetMax";
+    gPlantMarkerFields[8].name_hash = SP::sHash("zOffset");  gPlantMarkerFields[8].variable_offset = 0xc;   gPlantMarkerFields[8].variable_aux_offset = 0;
+    gPlantMarkerFields[8].type = SP::PropValF(2);              gPlantMarkerFields[8].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[8].argument_index = 0;                gPlantMarkerFields[8].default_value = SP::PropValF(0.0f);
+    gPlantMarkerFields[8].field_flags = 2;                   gPlantMarkerFields[8].enum_table = 0;
+    gPlantMarkerFields[9].name = "zOffsetMax";
 
-    g_16b1584[9].hash = SP::sHash("zOffsetMax"); g_16b1584[9].offset = 0x10; g_16b1584[9].auxOffset = 0;
-    g_16b1584[9].type = SP::PropValF(2);              g_16b1584[9].typeDesc = SP::PropValF(0);
-    g_16b1584[9].argIndex = 0;                g_16b1584[9].defaultValue = SP::PropValF(0.0f);
-    g_16b1584[9].flags = 2;                   g_16b1584[9].enumTable = 0;  g_16b1584[9].name = 0;
+    gPlantMarkerFields[9].name_hash = SP::sHash("zOffsetMax"); gPlantMarkerFields[9].variable_offset = 0x10; gPlantMarkerFields[9].variable_aux_offset = 0;
+    gPlantMarkerFields[9].type = SP::PropValF(2);              gPlantMarkerFields[9].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[9].argument_index = 0;                gPlantMarkerFields[9].default_value = SP::PropValF(0.0f);
+    gPlantMarkerFields[9].field_flags = 2;                   gPlantMarkerFields[9].enum_table = 0;  gPlantMarkerFields[10].name = 0;
 
-    g_16b1584[10].hash = SP::sHash(0);         g_16b1584[10].offset = -1;   g_16b1584[10].auxOffset = 0;
-    g_16b1584[10].type = SP::PropValF(0);             g_16b1584[10].typeDesc = SP::PropValF(0);
-    g_16b1584[10].argIndex = 0;               g_16b1584[10].defaultValue = SP::PropValF(0);
-    g_16b1584[10].flags = 0;                  g_16b1584[10].enumTable = 0;
+    gPlantMarkerFields[10].name_hash = SP::sHash(0);         gPlantMarkerFields[10].variable_offset = -1;   gPlantMarkerFields[10].variable_aux_offset = 0;
+    gPlantMarkerFields[10].type = SP::PropValF(0);             gPlantMarkerFields[10].type_aux = SP::PropValF(0);
+    gPlantMarkerFields[10].argument_index = 0;               gPlantMarkerFields[10].default_value = SP::PropValF(0);
+    gPlantMarkerFields[10].field_flags = 0;                  gPlantMarkerFields[10].enum_table = 0;
 }
 
 // @ 0x01376cc0
 void InitPropTable_16b277c(void)
 {
-    gEncounterScaleFieldDefs[0].hash = SP::sHash(0);          gEncounterScaleFieldDefs[0].offset = 0x14;  gEncounterScaleFieldDefs[0].auxOffset = 0;
-    gEncounterScaleFieldDefs[0].type = SP::PropValF(1);              gEncounterScaleFieldDefs[0].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[0].argIndex = 0;                gEncounterScaleFieldDefs[0].defaultValue = SP::PropValF(0);
-    gEncounterScaleFieldDefs[0].flags = 8;                   gEncounterScaleFieldDefs[0].enumTable = 0;  gEncounterScaleFieldDefs[0].name = 0;
+    gEncounterMarkerFields[0].name_hash = SP::sHash(0);          gEncounterMarkerFields[0].variable_offset = 0x14;  gEncounterMarkerFields[0].variable_aux_offset = 0;
+    gEncounterMarkerFields[0].type = SP::PropValF(1);              gEncounterMarkerFields[0].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[0].argument_index = 0;                gEncounterMarkerFields[0].default_value = SP::PropValF(0);
+    gEncounterMarkerFields[0].field_flags = 8;                   gEncounterMarkerFields[0].enum_table = 0;  gEncounterMarkerFields[1].name = 0;
 
-    gEncounterScaleFieldDefs[1].hash = SP::sHash(0);          gEncounterScaleFieldDefs[1].offset = 0x28;  gEncounterScaleFieldDefs[1].auxOffset = 0;
-    gEncounterScaleFieldDefs[1].type = SP::PropValF(1);              gEncounterScaleFieldDefs[1].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[1].argIndex = 0;                gEncounterScaleFieldDefs[1].defaultValue = SP::PropValF(3);
-    gEncounterScaleFieldDefs[1].flags = 8;                   gEncounterScaleFieldDefs[1].enumTable = 0;  gEncounterScaleFieldDefs[1].name = 0;
+    gEncounterMarkerFields[1].name_hash = SP::sHash(0);          gEncounterMarkerFields[1].variable_offset = 0x28;  gEncounterMarkerFields[1].variable_aux_offset = 0;
+    gEncounterMarkerFields[1].type = SP::PropValF(1);              gEncounterMarkerFields[1].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[1].argument_index = 0;                gEncounterMarkerFields[1].default_value = SP::PropValF(3);
+    gEncounterMarkerFields[1].field_flags = 8;                   gEncounterMarkerFields[1].enum_table = 0;  gEncounterMarkerFields[2].name = 0;
 
-    gEncounterScaleFieldDefs[2].hash = SP::sHash(0);          gEncounterScaleFieldDefs[2].offset = 0x20;  gEncounterScaleFieldDefs[2].auxOffset = 0;
-    gEncounterScaleFieldDefs[2].type = SP::PropValF(3);              gEncounterScaleFieldDefs[2].typeDesc = SP::PropValF((int)&g_ctPopulation);
-    gEncounterScaleFieldDefs[2].argIndex = 0;                gEncounterScaleFieldDefs[2].defaultValue = SP::PropValF(0);
-    gEncounterScaleFieldDefs[2].flags = 0;                   gEncounterScaleFieldDefs[2].enumTable = 0;
-    gEncounterScaleFieldDefs[2].name = "encounterScale";
+    gEncounterMarkerFields[2].name_hash = SP::sHash(0);          gEncounterMarkerFields[2].variable_offset = 0x20;  gEncounterMarkerFields[2].variable_aux_offset = 0;
+    gEncounterMarkerFields[2].type = SP::PropValF(3);              gEncounterMarkerFields[2].type_aux = SP::PropValF((int)&g_ctPopulation);
+    gEncounterMarkerFields[2].argument_index = 0;                gEncounterMarkerFields[2].default_value = SP::PropValF(0);
+    gEncounterMarkerFields[2].field_flags = 0;                   gEncounterMarkerFields[2].enum_table = 0;
+    gEncounterMarkerFields[3].name = "encounterScale";
 
-    gEncounterScaleFieldDefs[3].hash = SP::sHash("encounterScale"); gEncounterScaleFieldDefs[3].offset = 0x48; gEncounterScaleFieldDefs[3].auxOffset = 0;
-    gEncounterScaleFieldDefs[3].type = SP::PropValF(2);              gEncounterScaleFieldDefs[3].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[3].argIndex = 0;                gEncounterScaleFieldDefs[3].defaultValue = SP::PropValF(0.5f);
-    gEncounterScaleFieldDefs[3].flags = 2;                   gEncounterScaleFieldDefs[3].enumTable = 0;
-    gEncounterScaleFieldDefs[3].name = "count";
+    gEncounterMarkerFields[3].name_hash = SP::sHash("encounterScale"); gEncounterMarkerFields[3].variable_offset = 0x48; gEncounterMarkerFields[3].variable_aux_offset = 0;
+    gEncounterMarkerFields[3].type = SP::PropValF(2);              gEncounterMarkerFields[3].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[3].argument_index = 0;                gEncounterMarkerFields[3].default_value = SP::PropValF(0.5f);
+    gEncounterMarkerFields[3].field_flags = 2;                   gEncounterMarkerFields[3].enum_table = 0;
+    gEncounterMarkerFields[4].name = "count";
 
-    gEncounterScaleFieldDefs[4].hash = SP::sHash("count");    gEncounterScaleFieldDefs[4].offset = 0x2c;  gEncounterScaleFieldDefs[4].auxOffset = 0;
-    gEncounterScaleFieldDefs[4].type = SP::PropValF(2);              gEncounterScaleFieldDefs[4].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[4].argIndex = 0;                gEncounterScaleFieldDefs[4].defaultValue = SP::PropValF(-1.0f);
-    gEncounterScaleFieldDefs[4].flags = 2;                   gEncounterScaleFieldDefs[4].enumTable = 0;
-    gEncounterScaleFieldDefs[4].name = "count_med";
+    gEncounterMarkerFields[4].name_hash = SP::sHash("count");    gEncounterMarkerFields[4].variable_offset = 0x2c;  gEncounterMarkerFields[4].variable_aux_offset = 0;
+    gEncounterMarkerFields[4].type = SP::PropValF(2);              gEncounterMarkerFields[4].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[4].argument_index = 0;                gEncounterMarkerFields[4].default_value = SP::PropValF(-1.0f);
+    gEncounterMarkerFields[4].field_flags = 2;                   gEncounterMarkerFields[4].enum_table = 0;
+    gEncounterMarkerFields[5].name = "count_med";
 
-    gEncounterScaleFieldDefs[5].hash = SP::sHash("count_med"); gEncounterScaleFieldDefs[5].offset = 0x34; gEncounterScaleFieldDefs[5].auxOffset = 0;
-    gEncounterScaleFieldDefs[5].type = SP::PropValF(2);              gEncounterScaleFieldDefs[5].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[5].argIndex = 0;                gEncounterScaleFieldDefs[5].defaultValue = SP::PropValF(-1.0f);
-    gEncounterScaleFieldDefs[5].flags = 2;                   gEncounterScaleFieldDefs[5].enumTable = 0;
-    gEncounterScaleFieldDefs[5].name = "count_easy";
+    gEncounterMarkerFields[5].name_hash = SP::sHash("count_med"); gEncounterMarkerFields[5].variable_offset = 0x34; gEncounterMarkerFields[5].variable_aux_offset = 0;
+    gEncounterMarkerFields[5].type = SP::PropValF(2);              gEncounterMarkerFields[5].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[5].argument_index = 0;                gEncounterMarkerFields[5].default_value = SP::PropValF(-1.0f);
+    gEncounterMarkerFields[5].field_flags = 2;                   gEncounterMarkerFields[5].enum_table = 0;
+    gEncounterMarkerFields[6].name = "count_easy";
 
-    gEncounterScaleFieldDefs[6].hash = SP::sHash("count_easy"); gEncounterScaleFieldDefs[6].offset = 0x30; gEncounterScaleFieldDefs[6].auxOffset = 0;
-    gEncounterScaleFieldDefs[6].type = SP::PropValF(2);              gEncounterScaleFieldDefs[6].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[6].argIndex = 0;                gEncounterScaleFieldDefs[6].defaultValue = SP::PropValF(-1.0f);
-    gEncounterScaleFieldDefs[6].flags = 2;                   gEncounterScaleFieldDefs[6].enumTable = 0;
-    gEncounterScaleFieldDefs[6].name = "count_hard";
+    gEncounterMarkerFields[6].name_hash = SP::sHash("count_easy"); gEncounterMarkerFields[6].variable_offset = 0x30; gEncounterMarkerFields[6].variable_aux_offset = 0;
+    gEncounterMarkerFields[6].type = SP::PropValF(2);              gEncounterMarkerFields[6].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[6].argument_index = 0;                gEncounterMarkerFields[6].default_value = SP::PropValF(-1.0f);
+    gEncounterMarkerFields[6].field_flags = 2;                   gEncounterMarkerFields[6].enum_table = 0;
+    gEncounterMarkerFields[7].name = "count_hard";
 
-    gEncounterScaleFieldDefs[7].hash = SP::sHash("count_hard"); gEncounterScaleFieldDefs[7].offset = 0x38; gEncounterScaleFieldDefs[7].auxOffset = 0;
-    gEncounterScaleFieldDefs[7].type = SP::PropValF(2);              gEncounterScaleFieldDefs[7].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[7].argIndex = 0;                gEncounterScaleFieldDefs[7].defaultValue = SP::PropValF(-1.0f);
-    gEncounterScaleFieldDefs[7].flags = 2;                   gEncounterScaleFieldDefs[7].enumTable = 0;  gEncounterScaleFieldDefs[7].name = 0;
+    gEncounterMarkerFields[7].name_hash = SP::sHash("count_hard"); gEncounterMarkerFields[7].variable_offset = 0x38; gEncounterMarkerFields[7].variable_aux_offset = 0;
+    gEncounterMarkerFields[7].type = SP::PropValF(2);              gEncounterMarkerFields[7].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[7].argument_index = 0;                gEncounterMarkerFields[7].default_value = SP::PropValF(-1.0f);
+    gEncounterMarkerFields[7].field_flags = 2;                   gEncounterMarkerFields[7].enum_table = 0;  gEncounterMarkerFields[8].name = 0;
 
-    gEncounterScaleFieldDefs[8].hash = SP::sHash(0);          gEncounterScaleFieldDefs[8].offset = -1;    gEncounterScaleFieldDefs[8].auxOffset = 0;
-    gEncounterScaleFieldDefs[8].type = SP::PropValF(0);              gEncounterScaleFieldDefs[8].typeDesc = SP::PropValF(0);
-    gEncounterScaleFieldDefs[8].argIndex = 0;                gEncounterScaleFieldDefs[8].defaultValue = SP::PropValF(0);
-    gEncounterScaleFieldDefs[8].flags = 0;                   gEncounterScaleFieldDefs[8].enumTable = 0;
+    gEncounterMarkerFields[8].name_hash = SP::sHash(0);          gEncounterMarkerFields[8].variable_offset = -1;    gEncounterMarkerFields[8].variable_aux_offset = 0;
+    gEncounterMarkerFields[8].type = SP::PropValF(0);              gEncounterMarkerFields[8].type_aux = SP::PropValF(0);
+    gEncounterMarkerFields[8].argument_index = 0;                gEncounterMarkerFields[8].default_value = SP::PropValF(0);
+    gEncounterMarkerFields[8].field_flags = 0;                   gEncounterMarkerFields[8].enum_table = 0;
 }
 
 // @ 0x01377070
 void InitPropTable_16b119c(void)
 {
-    g_16b119c[0].hash = SP::sHash(0);          g_16b119c[0].offset = 0x14;  g_16b119c[0].auxOffset = 0;
-    g_16b119c[0].type = SP::PropValF(1);              g_16b119c[0].typeDesc = SP::PropValF(0);
-    g_16b119c[0].argIndex = 0;                g_16b119c[0].defaultValue = SP::PropValF(0);
-    g_16b119c[0].flags = 8;                   g_16b119c[0].enumTable = 0;  g_16b119c[0].name = 0;
+    gDistributeMarkerFields[0].name_hash = SP::sHash(0);          gDistributeMarkerFields[0].variable_offset = 0x14;  gDistributeMarkerFields[0].variable_aux_offset = 0;
+    gDistributeMarkerFields[0].type = SP::PropValF(1);              gDistributeMarkerFields[0].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[0].argument_index = 0;                gDistributeMarkerFields[0].default_value = SP::PropValF(0);
+    gDistributeMarkerFields[0].field_flags = 8;                   gDistributeMarkerFields[0].enum_table = 0;  gDistributeMarkerFields[1].name = 0;
 
-    g_16b119c[1].hash = SP::sHash(0);          g_16b119c[1].offset = 0x28;  g_16b119c[1].auxOffset = 0;
-    g_16b119c[1].type = SP::PropValF(1);              g_16b119c[1].typeDesc = SP::PropValF(0);
-    g_16b119c[1].argIndex = 0;                g_16b119c[1].defaultValue = SP::PropValF(0);
-    g_16b119c[1].flags = 8;                   g_16b119c[1].enumTable = 0;  g_16b119c[1].name = 0;
+    gDistributeMarkerFields[1].name_hash = SP::sHash(0);          gDistributeMarkerFields[1].variable_offset = 0x28;  gDistributeMarkerFields[1].variable_aux_offset = 0;
+    gDistributeMarkerFields[1].type = SP::PropValF(1);              gDistributeMarkerFields[1].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[1].argument_index = 0;                gDistributeMarkerFields[1].default_value = SP::PropValF(0);
+    gDistributeMarkerFields[1].field_flags = 8;                   gDistributeMarkerFields[1].enum_table = 0;  gDistributeMarkerFields[2].name = 0;
 
-    g_16b119c[2].hash = SP::sHash(0);          g_16b119c[2].offset = 0x18;  g_16b119c[2].auxOffset = 0;
-    g_16b119c[2].type = SP::PropValF(3);              g_16b119c[2].typeDesc = SP::PropValF((int)&g_dtCell);
-    g_16b119c[2].argIndex = 0;                g_16b119c[2].defaultValue = SP::PropValF(0);
-    g_16b119c[2].flags = 0;                   g_16b119c[2].enumTable = 0;
-    g_16b119c[2].name = "count";
+    gDistributeMarkerFields[2].name_hash = SP::sHash(0);          gDistributeMarkerFields[2].variable_offset = 0x18;  gDistributeMarkerFields[2].variable_aux_offset = 0;
+    gDistributeMarkerFields[2].type = SP::PropValF(3);              gDistributeMarkerFields[2].type_aux = SP::PropValF((int)&g_dtCell);
+    gDistributeMarkerFields[2].argument_index = 0;                gDistributeMarkerFields[2].default_value = SP::PropValF(0);
+    gDistributeMarkerFields[2].field_flags = 0;                   gDistributeMarkerFields[2].enum_table = 0;
+    gDistributeMarkerFields[3].name = "count";
 
-    g_16b119c[3].hash = SP::sHash("count");    g_16b119c[3].offset = 0x2c;  g_16b119c[3].auxOffset = 0;
-    g_16b119c[3].type = SP::PropValF(2);              g_16b119c[3].typeDesc = SP::PropValF(0);
-    g_16b119c[3].argIndex = 0;                g_16b119c[3].defaultValue = SP::PropValF(-1.0f);
-    g_16b119c[3].flags = 2;                   g_16b119c[3].enumTable = 0;
-    g_16b119c[3].name = "count_med";
+    gDistributeMarkerFields[3].name_hash = SP::sHash("count");    gDistributeMarkerFields[3].variable_offset = 0x2c;  gDistributeMarkerFields[3].variable_aux_offset = 0;
+    gDistributeMarkerFields[3].type = SP::PropValF(2);              gDistributeMarkerFields[3].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[3].argument_index = 0;                gDistributeMarkerFields[3].default_value = SP::PropValF(-1.0f);
+    gDistributeMarkerFields[3].field_flags = 2;                   gDistributeMarkerFields[3].enum_table = 0;
+    gDistributeMarkerFields[4].name = "count_med";
 
-    g_16b119c[4].hash = SP::sHash("count_med"); g_16b119c[4].offset = 0x34; g_16b119c[4].auxOffset = 0;
-    g_16b119c[4].type = SP::PropValF(2);              g_16b119c[4].typeDesc = SP::PropValF(0);
-    g_16b119c[4].argIndex = 0;                g_16b119c[4].defaultValue = SP::PropValF(-1.0f);
-    g_16b119c[4].flags = 2;                   g_16b119c[4].enumTable = 0;
-    g_16b119c[4].name = "count_easy";
+    gDistributeMarkerFields[4].name_hash = SP::sHash("count_med"); gDistributeMarkerFields[4].variable_offset = 0x34; gDistributeMarkerFields[4].variable_aux_offset = 0;
+    gDistributeMarkerFields[4].type = SP::PropValF(2);              gDistributeMarkerFields[4].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[4].argument_index = 0;                gDistributeMarkerFields[4].default_value = SP::PropValF(-1.0f);
+    gDistributeMarkerFields[4].field_flags = 2;                   gDistributeMarkerFields[4].enum_table = 0;
+    gDistributeMarkerFields[5].name = "count_easy";
 
-    g_16b119c[5].hash = SP::sHash("count_easy"); g_16b119c[5].offset = 0x30; g_16b119c[5].auxOffset = 0;
-    g_16b119c[5].type = SP::PropValF(2);              g_16b119c[5].typeDesc = SP::PropValF(0);
-    g_16b119c[5].argIndex = 0;                g_16b119c[5].defaultValue = SP::PropValF(-1.0f);
-    g_16b119c[5].flags = 2;                   g_16b119c[5].enumTable = 0;
-    g_16b119c[5].name = "count_hard";
+    gDistributeMarkerFields[5].name_hash = SP::sHash("count_easy"); gDistributeMarkerFields[5].variable_offset = 0x30; gDistributeMarkerFields[5].variable_aux_offset = 0;
+    gDistributeMarkerFields[5].type = SP::PropValF(2);              gDistributeMarkerFields[5].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[5].argument_index = 0;                gDistributeMarkerFields[5].default_value = SP::PropValF(-1.0f);
+    gDistributeMarkerFields[5].field_flags = 2;                   gDistributeMarkerFields[5].enum_table = 0;
+    gDistributeMarkerFields[6].name = "count_hard";
 
-    g_16b119c[6].hash = SP::sHash("count_hard"); g_16b119c[6].offset = 0x38; g_16b119c[6].auxOffset = 0;
-    g_16b119c[6].type = SP::PropValF(2);              g_16b119c[6].typeDesc = SP::PropValF(0);
-    g_16b119c[6].argIndex = 0;                g_16b119c[6].defaultValue = SP::PropValF(-1.0f);
-    g_16b119c[6].flags = 2;                   g_16b119c[6].enumTable = 0;
-    g_16b119c[6].name = g_strSize;
+    gDistributeMarkerFields[6].name_hash = SP::sHash("count_hard"); gDistributeMarkerFields[6].variable_offset = 0x38; gDistributeMarkerFields[6].variable_aux_offset = 0;
+    gDistributeMarkerFields[6].type = SP::PropValF(2);              gDistributeMarkerFields[6].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[6].argument_index = 0;                gDistributeMarkerFields[6].default_value = SP::PropValF(-1.0f);
+    gDistributeMarkerFields[6].field_flags = 2;                   gDistributeMarkerFields[6].enum_table = 0;
+    gDistributeMarkerFields[7].name = g_strSize;
 
-    g_16b119c[7].hash = SP::sHash(g_strSize);  g_16b119c[7].offset = 0x3c;  g_16b119c[7].auxOffset = 0;
-    g_16b119c[7].type = SP::PropValF(5);              g_16b119c[7].typeDesc = SP::PropValF(0);
-    g_16b119c[7].argIndex = 0;                g_16b119c[7].defaultValue = SP::PropValF(1);
-    g_16b119c[7].flags = 2;                   g_16b119c[7].enumTable = (int)&g_kTilings;
-    g_16b119c[7].name = "zOffset";
+    gDistributeMarkerFields[7].name_hash = SP::sHash(g_strSize);  gDistributeMarkerFields[7].variable_offset = 0x3c;  gDistributeMarkerFields[7].variable_aux_offset = 0;
+    gDistributeMarkerFields[7].type = SP::PropValF(5);              gDistributeMarkerFields[7].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[7].argument_index = 0;                gDistributeMarkerFields[7].default_value = SP::PropValF(1);
+    gDistributeMarkerFields[7].field_flags = 2;                   gDistributeMarkerFields[7].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gDistributeMarkerFields[8].name = "zOffset";
 
-    g_16b119c[8].hash = SP::sHash("zOffset");  g_16b119c[8].offset = 0xc;   g_16b119c[8].auxOffset = 0;
-    g_16b119c[8].type = SP::PropValF(2);              g_16b119c[8].typeDesc = SP::PropValF(0);
-    g_16b119c[8].argIndex = 0;                g_16b119c[8].defaultValue = SP::PropValF(0.0f);
-    g_16b119c[8].flags = 2;                   g_16b119c[8].enumTable = 0;
-    g_16b119c[8].name = "zOffsetMax";
+    gDistributeMarkerFields[8].name_hash = SP::sHash("zOffset");  gDistributeMarkerFields[8].variable_offset = 0xc;   gDistributeMarkerFields[8].variable_aux_offset = 0;
+    gDistributeMarkerFields[8].type = SP::PropValF(2);              gDistributeMarkerFields[8].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[8].argument_index = 0;                gDistributeMarkerFields[8].default_value = SP::PropValF(0.0f);
+    gDistributeMarkerFields[8].field_flags = 2;                   gDistributeMarkerFields[8].enum_table = 0;
+    gDistributeMarkerFields[9].name = "zOffsetMax";
 
-    g_16b119c[9].hash = SP::sHash("zOffsetMax"); g_16b119c[9].offset = 0x10; g_16b119c[9].auxOffset = 0;
-    g_16b119c[9].type = SP::PropValF(2);              g_16b119c[9].typeDesc = SP::PropValF(0);
-    g_16b119c[9].argIndex = 0;                g_16b119c[9].defaultValue = SP::PropValF(0.0f);
-    g_16b119c[9].flags = 2;                   g_16b119c[9].enumTable = 0;  g_16b119c[9].name = 0;
+    gDistributeMarkerFields[9].name_hash = SP::sHash("zOffsetMax"); gDistributeMarkerFields[9].variable_offset = 0x10; gDistributeMarkerFields[9].variable_aux_offset = 0;
+    gDistributeMarkerFields[9].type = SP::PropValF(2);              gDistributeMarkerFields[9].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[9].argument_index = 0;                gDistributeMarkerFields[9].default_value = SP::PropValF(0.0f);
+    gDistributeMarkerFields[9].field_flags = 2;                   gDistributeMarkerFields[9].enum_table = 0;  gDistributeMarkerFields[10].name = 0;
 
-    g_16b119c[10].hash = SP::sHash(0);         g_16b119c[10].offset = -1;   g_16b119c[10].auxOffset = 0;
-    g_16b119c[10].type = SP::PropValF(0);             g_16b119c[10].typeDesc = SP::PropValF(0);
-    g_16b119c[10].argIndex = 0;               g_16b119c[10].defaultValue = SP::PropValF(0);
-    g_16b119c[10].flags = 0;                  g_16b119c[10].enumTable = 0;
+    gDistributeMarkerFields[10].name_hash = SP::sHash(0);         gDistributeMarkerFields[10].variable_offset = -1;   gDistributeMarkerFields[10].variable_aux_offset = 0;
+    gDistributeMarkerFields[10].type = SP::PropValF(0);             gDistributeMarkerFields[10].type_aux = SP::PropValF(0);
+    gDistributeMarkerFields[10].argument_index = 0;               gDistributeMarkerFields[10].default_value = SP::PropValF(0);
+    gDistributeMarkerFields[10].field_flags = 0;                  gDistributeMarkerFields[10].enum_table = 0;
 }
 
 // @ 0x013774e0
 void InitPropTable_16b222c(void)
 {
-    gPartsFieldDefs[0].hash = SP::sHash(0);          gPartsFieldDefs[0].offset = 0x14;  gPartsFieldDefs[0].auxOffset = 0;
-    gPartsFieldDefs[0].type = SP::PropValF(1);              gPartsFieldDefs[0].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[0].argIndex = 0;                gPartsFieldDefs[0].defaultValue = SP::PropValF(0);
-    gPartsFieldDefs[0].flags = 8;                   gPartsFieldDefs[0].enumTable = 0;   gPartsFieldDefs[0].name = 0;
+    gClusterMarkerFields[0].name_hash = SP::sHash(0);          gClusterMarkerFields[0].variable_offset = 0x14;  gClusterMarkerFields[0].variable_aux_offset = 0;
+    gClusterMarkerFields[0].type = SP::PropValF(1);              gClusterMarkerFields[0].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[0].argument_index = 0;                gClusterMarkerFields[0].default_value = SP::PropValF(0);
+    gClusterMarkerFields[0].field_flags = 8;                   gClusterMarkerFields[0].enum_table = 0;   gClusterMarkerFields[1].name = 0;
 
-    gPartsFieldDefs[1].hash = SP::sHash(0);          gPartsFieldDefs[1].offset = 0x28;  gPartsFieldDefs[1].auxOffset = 0;
-    gPartsFieldDefs[1].type = SP::PropValF(1);              gPartsFieldDefs[1].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[1].argIndex = 0;                gPartsFieldDefs[1].defaultValue = SP::PropValF(1);
-    gPartsFieldDefs[1].flags = 8;                   gPartsFieldDefs[1].enumTable = 0;   gPartsFieldDefs[1].name = 0;
+    gClusterMarkerFields[1].name_hash = SP::sHash(0);          gClusterMarkerFields[1].variable_offset = 0x28;  gClusterMarkerFields[1].variable_aux_offset = 0;
+    gClusterMarkerFields[1].type = SP::PropValF(1);              gClusterMarkerFields[1].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[1].argument_index = 0;                gClusterMarkerFields[1].default_value = SP::PropValF(1);
+    gClusterMarkerFields[1].field_flags = 8;                   gClusterMarkerFields[1].enum_table = 0;   gClusterMarkerFields[2].name = 0;
 
-    gPartsFieldDefs[2].hash = SP::sHash(0);          gPartsFieldDefs[2].offset = 0x1c;  gPartsFieldDefs[2].auxOffset = 0;
-    gPartsFieldDefs[2].type = SP::PropValF(3);              gPartsFieldDefs[2].typeDesc = SP::PropValF((int)&g_dtCell);
-    gPartsFieldDefs[2].argIndex = 0;                gPartsFieldDefs[2].defaultValue = SP::PropValF(0);
-    gPartsFieldDefs[2].flags = 0;                   gPartsFieldDefs[2].enumTable = 0;   gPartsFieldDefs[2].name = "parts";
+    gClusterMarkerFields[2].name_hash = SP::sHash(0);          gClusterMarkerFields[2].variable_offset = 0x1c;  gClusterMarkerFields[2].variable_aux_offset = 0;
+    gClusterMarkerFields[2].type = SP::PropValF(3);              gClusterMarkerFields[2].type_aux = SP::PropValF((int)&g_dtCell);
+    gClusterMarkerFields[2].argument_index = 0;                gClusterMarkerFields[2].default_value = SP::PropValF(0);
+    gClusterMarkerFields[2].field_flags = 0;                   gClusterMarkerFields[2].enum_table = 0;   gClusterMarkerFields[3].name = "parts";
 
-    gPartsFieldDefs[3].hash = SP::sHash("parts");    gPartsFieldDefs[3].offset = 0x40;  gPartsFieldDefs[3].auxOffset = 0;
-    gPartsFieldDefs[3].type = SP::PropValF(1);              gPartsFieldDefs[3].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[3].argIndex = 0;                gPartsFieldDefs[3].defaultValue = SP::PropValF(5);
-    gPartsFieldDefs[3].flags = 2;                   gPartsFieldDefs[3].enumTable = 0;   gPartsFieldDefs[3].name = "count";
+    gClusterMarkerFields[3].name_hash = SP::sHash("parts");    gClusterMarkerFields[3].variable_offset = 0x40;  gClusterMarkerFields[3].variable_aux_offset = 0;
+    gClusterMarkerFields[3].type = SP::PropValF(1);              gClusterMarkerFields[3].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[3].argument_index = 0;                gClusterMarkerFields[3].default_value = SP::PropValF(5);
+    gClusterMarkerFields[3].field_flags = 2;                   gClusterMarkerFields[3].enum_table = 0;   gClusterMarkerFields[4].name = "count";
 
-    gPartsFieldDefs[4].hash = SP::sHash("count");    gPartsFieldDefs[4].offset = 0x2c;  gPartsFieldDefs[4].auxOffset = 0;
-    gPartsFieldDefs[4].type = SP::PropValF(2);              gPartsFieldDefs[4].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[4].argIndex = 0;                gPartsFieldDefs[4].defaultValue = SP::PropValF(-1.0f);
-    gPartsFieldDefs[4].flags = 2;                   gPartsFieldDefs[4].enumTable = 0;   gPartsFieldDefs[4].name = "count_med";
+    gClusterMarkerFields[4].name_hash = SP::sHash("count");    gClusterMarkerFields[4].variable_offset = 0x2c;  gClusterMarkerFields[4].variable_aux_offset = 0;
+    gClusterMarkerFields[4].type = SP::PropValF(2);              gClusterMarkerFields[4].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[4].argument_index = 0;                gClusterMarkerFields[4].default_value = SP::PropValF(-1.0f);
+    gClusterMarkerFields[4].field_flags = 2;                   gClusterMarkerFields[4].enum_table = 0;   gClusterMarkerFields[5].name = "count_med";
 
-    gPartsFieldDefs[5].hash = SP::sHash("count_med"); gPartsFieldDefs[5].offset = 0x34; gPartsFieldDefs[5].auxOffset = 0;
-    gPartsFieldDefs[5].type = SP::PropValF(2);              gPartsFieldDefs[5].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[5].argIndex = 0;                gPartsFieldDefs[5].defaultValue = SP::PropValF(-1.0f);
-    gPartsFieldDefs[5].flags = 2;                   gPartsFieldDefs[5].enumTable = 0;   gPartsFieldDefs[5].name = "count_easy";
+    gClusterMarkerFields[5].name_hash = SP::sHash("count_med"); gClusterMarkerFields[5].variable_offset = 0x34; gClusterMarkerFields[5].variable_aux_offset = 0;
+    gClusterMarkerFields[5].type = SP::PropValF(2);              gClusterMarkerFields[5].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[5].argument_index = 0;                gClusterMarkerFields[5].default_value = SP::PropValF(-1.0f);
+    gClusterMarkerFields[5].field_flags = 2;                   gClusterMarkerFields[5].enum_table = 0;   gClusterMarkerFields[6].name = "count_easy";
 
-    gPartsFieldDefs[6].hash = SP::sHash("count_easy"); gPartsFieldDefs[6].offset = 0x30; gPartsFieldDefs[6].auxOffset = 0;
-    gPartsFieldDefs[6].type = SP::PropValF(2);              gPartsFieldDefs[6].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[6].argIndex = 0;                gPartsFieldDefs[6].defaultValue = SP::PropValF(-1.0f);
-    gPartsFieldDefs[6].flags = 2;                   gPartsFieldDefs[6].enumTable = 0;   gPartsFieldDefs[6].name = "count_hard";
+    gClusterMarkerFields[6].name_hash = SP::sHash("count_easy"); gClusterMarkerFields[6].variable_offset = 0x30; gClusterMarkerFields[6].variable_aux_offset = 0;
+    gClusterMarkerFields[6].type = SP::PropValF(2);              gClusterMarkerFields[6].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[6].argument_index = 0;                gClusterMarkerFields[6].default_value = SP::PropValF(-1.0f);
+    gClusterMarkerFields[6].field_flags = 2;                   gClusterMarkerFields[6].enum_table = 0;   gClusterMarkerFields[7].name = "count_hard";
 
-    gPartsFieldDefs[7].hash = SP::sHash("count_hard"); gPartsFieldDefs[7].offset = 0x38; gPartsFieldDefs[7].auxOffset = 0;
-    gPartsFieldDefs[7].type = SP::PropValF(2);              gPartsFieldDefs[7].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[7].argIndex = 0;                gPartsFieldDefs[7].defaultValue = SP::PropValF(-1.0f);
-    gPartsFieldDefs[7].flags = 2;                   gPartsFieldDefs[7].enumTable = 0;   gPartsFieldDefs[7].name = "size";
+    gClusterMarkerFields[7].name_hash = SP::sHash("count_hard"); gClusterMarkerFields[7].variable_offset = 0x38; gClusterMarkerFields[7].variable_aux_offset = 0;
+    gClusterMarkerFields[7].type = SP::PropValF(2);              gClusterMarkerFields[7].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[7].argument_index = 0;                gClusterMarkerFields[7].default_value = SP::PropValF(-1.0f);
+    gClusterMarkerFields[7].field_flags = 2;                   gClusterMarkerFields[7].enum_table = 0;   gClusterMarkerFields[8].name = "size";
 
-    gPartsFieldDefs[8].hash = SP::sHash("size");     gPartsFieldDefs[8].offset = 0x3c;  gPartsFieldDefs[8].auxOffset = 0;
-    gPartsFieldDefs[8].type = SP::PropValF(5);              gPartsFieldDefs[8].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[8].argIndex = 0;                gPartsFieldDefs[8].defaultValue = SP::PropValF(1);
-    gPartsFieldDefs[8].flags = 2;                   gPartsFieldDefs[8].enumTable = (int)&g_kTilings;
-    gPartsFieldDefs[8].name = "zOffset";
+    gClusterMarkerFields[8].name_hash = SP::sHash("size");     gClusterMarkerFields[8].variable_offset = 0x3c;  gClusterMarkerFields[8].variable_aux_offset = 0;
+    gClusterMarkerFields[8].type = SP::PropValF(5);              gClusterMarkerFields[8].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[8].argument_index = 0;                gClusterMarkerFields[8].default_value = SP::PropValF(1);
+    gClusterMarkerFields[8].field_flags = 2;                   gClusterMarkerFields[8].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gClusterMarkerFields[9].name = "zOffset";
 
-    gPartsFieldDefs[9].hash = SP::sHash("zOffset");  gPartsFieldDefs[9].offset = 0xc;   gPartsFieldDefs[9].auxOffset = 0;
-    gPartsFieldDefs[9].type = SP::PropValF(2);              gPartsFieldDefs[9].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[9].argIndex = 0;                gPartsFieldDefs[9].defaultValue = SP::PropValF(0.0f);
-    gPartsFieldDefs[9].flags = 2;                   gPartsFieldDefs[9].enumTable = 0;   gPartsFieldDefs[9].name = "zOffsetMax";
+    gClusterMarkerFields[9].name_hash = SP::sHash("zOffset");  gClusterMarkerFields[9].variable_offset = 0xc;   gClusterMarkerFields[9].variable_aux_offset = 0;
+    gClusterMarkerFields[9].type = SP::PropValF(2);              gClusterMarkerFields[9].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[9].argument_index = 0;                gClusterMarkerFields[9].default_value = SP::PropValF(0.0f);
+    gClusterMarkerFields[9].field_flags = 2;                   gClusterMarkerFields[9].enum_table = 0;   gClusterMarkerFields[10].name = "zOffsetMax";
 
-    gPartsFieldDefs[10].hash = SP::sHash("zOffsetMax"); gPartsFieldDefs[10].offset = 0x10; gPartsFieldDefs[10].auxOffset = 0;
-    gPartsFieldDefs[10].type = SP::PropValF(2);             gPartsFieldDefs[10].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[10].argIndex = 0;               gPartsFieldDefs[10].defaultValue = SP::PropValF(0.0f);
-    gPartsFieldDefs[10].flags = 2;                  gPartsFieldDefs[10].enumTable = 0;  gPartsFieldDefs[10].name = "linear";
+    gClusterMarkerFields[10].name_hash = SP::sHash("zOffsetMax"); gClusterMarkerFields[10].variable_offset = 0x10; gClusterMarkerFields[10].variable_aux_offset = 0;
+    gClusterMarkerFields[10].type = SP::PropValF(2);             gClusterMarkerFields[10].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[10].argument_index = 0;               gClusterMarkerFields[10].default_value = SP::PropValF(0.0f);
+    gClusterMarkerFields[10].field_flags = 2;                  gClusterMarkerFields[10].enum_table = 0;  gClusterMarkerFields[11].name = "linear";
 
-    gPartsFieldDefs[11].hash = SP::sHash("linear");  gPartsFieldDefs[11].offset = 0x44; gPartsFieldDefs[11].auxOffset = 0;
-    gPartsFieldDefs[11].type = SP::PropValF(6);             gPartsFieldDefs[11].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[11].argIndex = 0;               gPartsFieldDefs[11].defaultValue = SP::PropValF(0);
-    gPartsFieldDefs[11].flags = 2;                  gPartsFieldDefs[11].enumTable = 0;  gPartsFieldDefs[11].name = 0;
+    gClusterMarkerFields[11].name_hash = SP::sHash("linear");  gClusterMarkerFields[11].variable_offset = 0x44; gClusterMarkerFields[11].variable_aux_offset = 0;
+    gClusterMarkerFields[11].type = SP::PropValF(6);             gClusterMarkerFields[11].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[11].argument_index = 0;               gClusterMarkerFields[11].default_value = SP::PropValF(0);
+    gClusterMarkerFields[11].field_flags = 2;                  gClusterMarkerFields[11].enum_table = 0;  gClusterMarkerFields[12].name = 0;
 
-    gPartsFieldDefs[12].hash = SP::sHash(0);         gPartsFieldDefs[12].offset = -1;   gPartsFieldDefs[12].auxOffset = 0;
-    gPartsFieldDefs[12].type = SP::PropValF(0);             gPartsFieldDefs[12].typeDesc = SP::PropValF(0);
-    gPartsFieldDefs[12].argIndex = 0;               gPartsFieldDefs[12].defaultValue = SP::PropValF(0);
-    gPartsFieldDefs[12].flags = 0;                  gPartsFieldDefs[12].enumTable = 0;
+    gClusterMarkerFields[12].name_hash = SP::sHash(0);         gClusterMarkerFields[12].variable_offset = -1;   gClusterMarkerFields[12].variable_aux_offset = 0;
+    gClusterMarkerFields[12].type = SP::PropValF(0);             gClusterMarkerFields[12].type_aux = SP::PropValF(0);
+    gClusterMarkerFields[12].argument_index = 0;               gClusterMarkerFields[12].default_value = SP::PropValF(0);
+    gClusterMarkerFields[12].field_flags = 0;                  gClusterMarkerFields[12].enum_table = 0;
 }
 
 // @ 0x01377a10
 void InitPropTable_15a77cc(void)
 {
-    gPopulationFieldDefs[0].hash = SP::sHash("scale");    gPopulationFieldDefs[0].offset = 0;     gPopulationFieldDefs[0].auxOffset = 0;
-    gPopulationFieldDefs[0].type = SP::PropValF(5);              gPopulationFieldDefs[0].typeDesc = SP::PropValF(0);
-    gPopulationFieldDefs[0].argIndex = 0;                gPopulationFieldDefs[0].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[0].flags = 4;                   gPopulationFieldDefs[0].enumTable = (int)&g_kTilings;
-    gPopulationFieldDefs[0].name = "maskTexture";
+    gPopulateFields[0].name_hash = SP::sHash("scale");    gPopulateFields[0].variable_offset = 0;     gPopulateFields[0].variable_aux_offset = 0;
+    gPopulateFields[0].type = SP::PropValF(5);              gPopulateFields[0].type_aux = SP::PropValF(0);
+    gPopulateFields[0].argument_index = 0;                gPopulateFields[0].default_value = SP::PropValF(0);
+    gPopulateFields[0].field_flags = 4;                   gPopulateFields[0].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gPopulateFields[1].name = "maskTexture";
 
-    gPopulationFieldDefs[1].hash = SP::sHash("maskTexture"); gPopulationFieldDefs[1].offset = 4;  gPopulationFieldDefs[1].auxOffset = 4;
-    gPopulationFieldDefs[1].type = SP::PropValF(7);              gPopulationFieldDefs[1].typeDesc = SP::PropValF(0);
-    gPopulationFieldDefs[1].argIndex = 0;                gPopulationFieldDefs[1].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[1].flags = 6;                   gPopulationFieldDefs[1].enumTable = 0;   gPopulationFieldDefs[1].name = "distribute";
+    gPopulateFields[1].name_hash = SP::sHash("maskTexture"); gPopulateFields[1].variable_offset = 4;  gPopulateFields[1].variable_aux_offset = 4;
+    gPopulateFields[1].type = SP::PropValF(7);              gPopulateFields[1].type_aux = SP::PropValF(0);
+    gPopulateFields[1].argument_index = 0;                gPopulateFields[1].default_value = SP::PropValF(0);
+    gPopulateFields[1].field_flags = 6;                   gPopulateFields[1].enum_table = 0;   gPopulateFields[2].name = "distribute";
 
-    gPopulationFieldDefs[2].hash = SP::sHash("distribute"); gPopulationFieldDefs[2].offset = 0xc; gPopulationFieldDefs[2].auxOffset = 8;
-    gPopulationFieldDefs[2].type = SP::PropValF((int)&g_dtDistribute); gPopulationFieldDefs[2].typeDesc = SP::PropValF(4);
-    gPopulationFieldDefs[2].argIndex = 0;                gPopulationFieldDefs[2].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[2].flags = 4;                   gPopulationFieldDefs[2].enumTable = 0;   gPopulationFieldDefs[2].name = "cluster";
+    gPopulateFields[2].name_hash = SP::sHash("distribute"); gPopulateFields[2].variable_offset = 0xc; gPopulateFields[2].variable_aux_offset = 8;
+    gPopulateFields[2].type = SP::PropValF((int)&g_dtDistribute); gPopulateFields[2].type_aux = SP::PropValF(4);
+    gPopulateFields[2].argument_index = 0;                gPopulateFields[2].default_value = SP::PropValF(0);
+    gPopulateFields[2].field_flags = 4;                   gPopulateFields[2].enum_table = 0;   gPopulateFields[3].name = "cluster";
 
-    gPopulationFieldDefs[3].hash = SP::sHash("cluster");  gPopulationFieldDefs[3].offset = 0xc;   gPopulationFieldDefs[3].auxOffset = 8;
-    gPopulationFieldDefs[3].type = SP::PropValF((int)&g_dtCluster); gPopulationFieldDefs[3].typeDesc = SP::PropValF(4);
-    gPopulationFieldDefs[3].argIndex = 0;                gPopulationFieldDefs[3].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[3].flags = 4;                   gPopulationFieldDefs[3].enumTable = 0;   gPopulationFieldDefs[3].name = "plant";
+    gPopulateFields[3].name_hash = SP::sHash("cluster");  gPopulateFields[3].variable_offset = 0xc;   gPopulateFields[3].variable_aux_offset = 8;
+    gPopulateFields[3].type = SP::PropValF((int)&g_dtCluster); gPopulateFields[3].type_aux = SP::PropValF(4);
+    gPopulateFields[3].argument_index = 0;                gPopulateFields[3].default_value = SP::PropValF(0);
+    gPopulateFields[3].field_flags = 4;                   gPopulateFields[3].enum_table = 0;   gPopulateFields[4].name = "plant";
 
-    gPopulationFieldDefs[4].hash = SP::sHash("plant");    gPopulationFieldDefs[4].offset = 0xc;   gPopulationFieldDefs[4].auxOffset = 8;
-    gPopulationFieldDefs[4].type = SP::PropValF((int)&g_dtPlant); gPopulationFieldDefs[4].typeDesc = SP::PropValF(4);
-    gPopulationFieldDefs[4].argIndex = 0;                gPopulationFieldDefs[4].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[4].flags = 4;                   gPopulationFieldDefs[4].enumTable = 0;   gPopulationFieldDefs[4].name = "encounter";
+    gPopulateFields[4].name_hash = SP::sHash("plant");    gPopulateFields[4].variable_offset = 0xc;   gPopulateFields[4].variable_aux_offset = 8;
+    gPopulateFields[4].type = SP::PropValF((int)&g_dtPlant); gPopulateFields[4].type_aux = SP::PropValF(4);
+    gPopulateFields[4].argument_index = 0;                gPopulateFields[4].default_value = SP::PropValF(0);
+    gPopulateFields[4].field_flags = 4;                   gPopulateFields[4].enum_table = 0;   gPopulateFields[5].name = "encounter";
 
-    gPopulationFieldDefs[5].hash = SP::sHash("encounter"); gPopulationFieldDefs[5].offset = 0xc;  gPopulationFieldDefs[5].auxOffset = 8;
-    gPopulationFieldDefs[5].type = SP::PropValF((int)&g_dtEncounter); gPopulationFieldDefs[5].typeDesc = SP::PropValF(4);
-    gPopulationFieldDefs[5].argIndex = 0;                gPopulationFieldDefs[5].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[5].flags = 4;                   gPopulationFieldDefs[5].enumTable = 0;   gPopulationFieldDefs[5].name = 0;
+    gPopulateFields[5].name_hash = SP::sHash("encounter"); gPopulateFields[5].variable_offset = 0xc;  gPopulateFields[5].variable_aux_offset = 8;
+    gPopulateFields[5].type = SP::PropValF((int)&g_dtEncounter); gPopulateFields[5].type_aux = SP::PropValF(4);
+    gPopulateFields[5].argument_index = 0;                gPopulateFields[5].default_value = SP::PropValF(0);
+    gPopulateFields[5].field_flags = 4;                   gPopulateFields[5].enum_table = 0;   gPopulateFields[6].name = 0;
 
-    gPopulationFieldDefs[6].hash = SP::sHash(0);          gPopulationFieldDefs[6].offset = -1;    gPopulationFieldDefs[6].auxOffset = 0;
-    gPopulationFieldDefs[6].type = SP::PropValF(0);              gPopulationFieldDefs[6].typeDesc = SP::PropValF(0);
-    gPopulationFieldDefs[6].argIndex = 0;                gPopulationFieldDefs[6].defaultValue = SP::PropValF(0);
-    gPopulationFieldDefs[6].flags = 0;                   gPopulationFieldDefs[6].enumTable = 0;
+    gPopulateFields[6].name_hash = SP::sHash(0);          gPopulateFields[6].variable_offset = -1;    gPopulateFields[6].variable_aux_offset = 0;
+    gPopulateFields[6].type = SP::PropValF(0);              gPopulateFields[6].type_aux = SP::PropValF(0);
+    gPopulateFields[6].argument_index = 0;                gPopulateFields[6].default_value = SP::PropValF(0);
+    gPopulateFields[6].field_flags = 0;                   gPopulateFields[6].enum_table = 0;
 }
 
 // @ 0x01377cf0
 void InitPropTable_16b2e0c(void)
 {
-    gStartTileFieldDefs[0].hash = SP::sHash(0);          gStartTileFieldDefs[0].offset = 0;     gStartTileFieldDefs[0].auxOffset = 0;
-    gStartTileFieldDefs[0].type = SP::PropValF(3);              gStartTileFieldDefs[0].typeDesc = SP::PropValF((int)&g_dtPopulation);
-    gStartTileFieldDefs[0].argIndex = 0;                gStartTileFieldDefs[0].defaultValue = SP::PropValF(0);
-    gStartTileFieldDefs[0].flags = 0;                   gStartTileFieldDefs[0].enumTable = 0;   gStartTileFieldDefs[0].name = "startTile";
+    gWorldLevelEntryFields[0].name_hash = SP::sHash(0);          gWorldLevelEntryFields[0].variable_offset = 0;     gWorldLevelEntryFields[0].variable_aux_offset = 0;
+    gWorldLevelEntryFields[0].type = SP::PropValF(3);              gWorldLevelEntryFields[0].type_aux = SP::PropValF((int)&g_dtPopulation);
+    gWorldLevelEntryFields[0].argument_index = 0;                gWorldLevelEntryFields[0].default_value = SP::PropValF(0);
+    gWorldLevelEntryFields[0].field_flags = 0;                   gWorldLevelEntryFields[0].enum_table = 0;   gWorldLevelEntryFields[1].name = "startTile";
 
-    gStartTileFieldDefs[1].hash = SP::sHash("startTile"); gStartTileFieldDefs[1].offset = 4;    gStartTileFieldDefs[1].auxOffset = 0;
-    gStartTileFieldDefs[1].type = SP::PropValF(6);              gStartTileFieldDefs[1].typeDesc = SP::PropValF(0);
-    gStartTileFieldDefs[1].argIndex = 0;                gStartTileFieldDefs[1].defaultValue = SP::PropValF(0);
-    gStartTileFieldDefs[1].flags = 2;                   gStartTileFieldDefs[1].enumTable = 0;   gStartTileFieldDefs[1].name = "playerSize";
+    gWorldLevelEntryFields[1].name_hash = SP::sHash("startTile"); gWorldLevelEntryFields[1].variable_offset = 4;    gWorldLevelEntryFields[1].variable_aux_offset = 0;
+    gWorldLevelEntryFields[1].type = SP::PropValF(6);              gWorldLevelEntryFields[1].type_aux = SP::PropValF(0);
+    gWorldLevelEntryFields[1].argument_index = 0;                gWorldLevelEntryFields[1].default_value = SP::PropValF(0);
+    gWorldLevelEntryFields[1].field_flags = 2;                   gWorldLevelEntryFields[1].enum_table = 0;   gWorldLevelEntryFields[2].name = "playerSize";
 
-    gStartTileFieldDefs[2].hash = SP::sHash("playerSize"); gStartTileFieldDefs[2].offset = 8;   gStartTileFieldDefs[2].auxOffset = 0;
-    gStartTileFieldDefs[2].type = SP::PropValF(5);              gStartTileFieldDefs[2].typeDesc = SP::PropValF(0);
-    gStartTileFieldDefs[2].argIndex = 0;                gStartTileFieldDefs[2].defaultValue = SP::PropValF(-1);
-    gStartTileFieldDefs[2].flags = 2;                   gStartTileFieldDefs[2].enumTable = (int)&g_kTilings;
-    gStartTileFieldDefs[2].name = 0;
+    gWorldLevelEntryFields[2].name_hash = SP::sHash("playerSize"); gWorldLevelEntryFields[2].variable_offset = 8;   gWorldLevelEntryFields[2].variable_aux_offset = 0;
+    gWorldLevelEntryFields[2].type = SP::PropValF(5);              gWorldLevelEntryFields[2].type_aux = SP::PropValF(0);
+    gWorldLevelEntryFields[2].argument_index = 0;                gWorldLevelEntryFields[2].default_value = SP::PropValF(-1);
+    gWorldLevelEntryFields[2].field_flags = 2;                   gWorldLevelEntryFields[2].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gWorldLevelEntryFields[3].name = 0;
 
-    gStartTileFieldDefs[3].hash = SP::sHash(0);          gStartTileFieldDefs[3].offset = -1;    gStartTileFieldDefs[3].auxOffset = 0;
-    gStartTileFieldDefs[3].type = SP::PropValF(0);              gStartTileFieldDefs[3].typeDesc = SP::PropValF(0);
-    gStartTileFieldDefs[3].argIndex = 0;                gStartTileFieldDefs[3].defaultValue = SP::PropValF(0);
-    gStartTileFieldDefs[3].flags = 0;                   gStartTileFieldDefs[3].enumTable = 0;
+    gWorldLevelEntryFields[3].name_hash = SP::sHash(0);          gWorldLevelEntryFields[3].variable_offset = -1;    gWorldLevelEntryFields[3].variable_aux_offset = 0;
+    gWorldLevelEntryFields[3].type = SP::PropValF(0);              gWorldLevelEntryFields[3].type_aux = SP::PropValF(0);
+    gWorldLevelEntryFields[3].argument_index = 0;                gWorldLevelEntryFields[3].default_value = SP::PropValF(0);
+    gWorldLevelEntryFields[3].field_flags = 0;                   gWorldLevelEntryFields[3].enum_table = 0;
 }
 
 // @ 0x01377ec0
 void InitPropTable_16b209c(void)
 {
-    gStrengthPeriodFieldDefs[0].hash = SP::sHash(0);          gStrengthPeriodFieldDefs[0].offset = 0;     gStrengthPeriodFieldDefs[0].auxOffset = 0;
-    gStrengthPeriodFieldDefs[0].type = SP::PropValF(5);              gStrengthPeriodFieldDefs[0].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[0].argIndex = 0;                gStrengthPeriodFieldDefs[0].defaultValue = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[0].flags = 0;                   gStrengthPeriodFieldDefs[0].enumTable = (int)&g_kTilings;
-    gStrengthPeriodFieldDefs[0].name = 0;
+    gWorldAdvectEntryFields[0].name_hash = SP::sHash(0);          gWorldAdvectEntryFields[0].variable_offset = 0;     gWorldAdvectEntryFields[0].variable_aux_offset = 0;
+    gWorldAdvectEntryFields[0].type = SP::PropValF(5);              gWorldAdvectEntryFields[0].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[0].argument_index = 0;                gWorldAdvectEntryFields[0].default_value = SP::PropValF(0);
+    gWorldAdvectEntryFields[0].field_flags = 0;                   gWorldAdvectEntryFields[0].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gWorldAdvectEntryFields[1].name = 0;
 
-    gStrengthPeriodFieldDefs[1].hash = SP::sHash(0);          gStrengthPeriodFieldDefs[1].offset = 0x14;  gStrengthPeriodFieldDefs[1].auxOffset = 0x14;
-    gStrengthPeriodFieldDefs[1].type = SP::PropValF(7);              gStrengthPeriodFieldDefs[1].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[1].argIndex = 1;                gStrengthPeriodFieldDefs[1].defaultValue = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[1].flags = 0;                   gStrengthPeriodFieldDefs[1].enumTable = 0;   gStrengthPeriodFieldDefs[1].name = "playerSize";
+    gWorldAdvectEntryFields[1].name_hash = SP::sHash(0);          gWorldAdvectEntryFields[1].variable_offset = 0x14;  gWorldAdvectEntryFields[1].variable_aux_offset = 0x14;
+    gWorldAdvectEntryFields[1].type = SP::PropValF(7);              gWorldAdvectEntryFields[1].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[1].argument_index = 1;                gWorldAdvectEntryFields[1].default_value = SP::PropValF(0);
+    gWorldAdvectEntryFields[1].field_flags = 0;                   gWorldAdvectEntryFields[1].enum_table = 0;   gWorldAdvectEntryFields[2].name = "playerSize";
 
-    gStrengthPeriodFieldDefs[2].hash = SP::sHash("playerSize"); gStrengthPeriodFieldDefs[2].offset = 4;   gStrengthPeriodFieldDefs[2].auxOffset = 0;
-    gStrengthPeriodFieldDefs[2].type = SP::PropValF(5);              gStrengthPeriodFieldDefs[2].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[2].argIndex = 0;                gStrengthPeriodFieldDefs[2].defaultValue = SP::PropValF(-1);
-    gStrengthPeriodFieldDefs[2].flags = 2;                   gStrengthPeriodFieldDefs[2].enumTable = (int)&g_kTilings;
-    gStrengthPeriodFieldDefs[2].name = "strength";
+    gWorldAdvectEntryFields[2].name_hash = SP::sHash("playerSize"); gWorldAdvectEntryFields[2].variable_offset = 4;   gWorldAdvectEntryFields[2].variable_aux_offset = 0;
+    gWorldAdvectEntryFields[2].type = SP::PropValF(5);              gWorldAdvectEntryFields[2].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[2].argument_index = 0;                gWorldAdvectEntryFields[2].default_value = SP::PropValF(-1);
+    gWorldAdvectEntryFields[2].field_flags = 2;                   gWorldAdvectEntryFields[2].enum_table = reinterpret_cast<EA::ArgScript::cEnumParseInfo*>(&g_kTilings);
+    gWorldAdvectEntryFields[3].name = "strength";
 
-    gStrengthPeriodFieldDefs[3].hash = SP::sHash("strength"); gStrengthPeriodFieldDefs[3].offset = 8;    gStrengthPeriodFieldDefs[3].auxOffset = 0;
-    gStrengthPeriodFieldDefs[3].type = SP::PropValF(2);              gStrengthPeriodFieldDefs[3].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[3].argIndex = 0;                gStrengthPeriodFieldDefs[3].defaultValue = SP::PropValF(3.5f);
-    gStrengthPeriodFieldDefs[3].flags = 2;                   gStrengthPeriodFieldDefs[3].enumTable = 0;   gStrengthPeriodFieldDefs[3].name = "variance";
+    gWorldAdvectEntryFields[3].name_hash = SP::sHash("strength"); gWorldAdvectEntryFields[3].variable_offset = 8;    gWorldAdvectEntryFields[3].variable_aux_offset = 0;
+    gWorldAdvectEntryFields[3].type = SP::PropValF(2);              gWorldAdvectEntryFields[3].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[3].argument_index = 0;                gWorldAdvectEntryFields[3].default_value = SP::PropValF(3.5f);
+    gWorldAdvectEntryFields[3].field_flags = 2;                   gWorldAdvectEntryFields[3].enum_table = 0;   gWorldAdvectEntryFields[4].name = "variance";
 
-    gStrengthPeriodFieldDefs[4].hash = SP::sHash("variance"); gStrengthPeriodFieldDefs[4].offset = 0xc;  gStrengthPeriodFieldDefs[4].auxOffset = 0;
-    gStrengthPeriodFieldDefs[4].type = SP::PropValF(2);              gStrengthPeriodFieldDefs[4].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[4].argIndex = 0;                gStrengthPeriodFieldDefs[4].defaultValue = SP::PropValF(0.0f);
-    gStrengthPeriodFieldDefs[4].flags = 2;                   gStrengthPeriodFieldDefs[4].enumTable = 0;   gStrengthPeriodFieldDefs[4].name = "period";
+    gWorldAdvectEntryFields[4].name_hash = SP::sHash("variance"); gWorldAdvectEntryFields[4].variable_offset = 0xc;  gWorldAdvectEntryFields[4].variable_aux_offset = 0;
+    gWorldAdvectEntryFields[4].type = SP::PropValF(2);              gWorldAdvectEntryFields[4].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[4].argument_index = 0;                gWorldAdvectEntryFields[4].default_value = SP::PropValF(0.0f);
+    gWorldAdvectEntryFields[4].field_flags = 2;                   gWorldAdvectEntryFields[4].enum_table = 0;   gWorldAdvectEntryFields[5].name = "period";
 
-    gStrengthPeriodFieldDefs[5].hash = SP::sHash("period");   gStrengthPeriodFieldDefs[5].offset = 0x10;  gStrengthPeriodFieldDefs[5].auxOffset = 0;
-    gStrengthPeriodFieldDefs[5].type = SP::PropValF(2);              gStrengthPeriodFieldDefs[5].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[5].argIndex = 0;                gStrengthPeriodFieldDefs[5].defaultValue = SP::PropValF(1.0f);
-    gStrengthPeriodFieldDefs[5].flags = 2;                   gStrengthPeriodFieldDefs[5].enumTable = 0;   gStrengthPeriodFieldDefs[5].name = 0;
+    gWorldAdvectEntryFields[5].name_hash = SP::sHash("period");   gWorldAdvectEntryFields[5].variable_offset = 0x10;  gWorldAdvectEntryFields[5].variable_aux_offset = 0;
+    gWorldAdvectEntryFields[5].type = SP::PropValF(2);              gWorldAdvectEntryFields[5].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[5].argument_index = 0;                gWorldAdvectEntryFields[5].default_value = SP::PropValF(1.0f);
+    gWorldAdvectEntryFields[5].field_flags = 2;                   gWorldAdvectEntryFields[5].enum_table = 0;   gWorldAdvectEntryFields[6].name = 0;
 
-    gStrengthPeriodFieldDefs[6].hash = SP::sHash(0);          gStrengthPeriodFieldDefs[6].offset = -1;    gStrengthPeriodFieldDefs[6].auxOffset = 0;
-    gStrengthPeriodFieldDefs[6].type = SP::PropValF(0);              gStrengthPeriodFieldDefs[6].typeDesc = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[6].argIndex = 0;                gStrengthPeriodFieldDefs[6].defaultValue = SP::PropValF(0);
-    gStrengthPeriodFieldDefs[6].flags = 0;                   gStrengthPeriodFieldDefs[6].enumTable = 0;
+    gWorldAdvectEntryFields[6].name_hash = SP::sHash(0);          gWorldAdvectEntryFields[6].variable_offset = -1;    gWorldAdvectEntryFields[6].variable_aux_offset = 0;
+    gWorldAdvectEntryFields[6].type = SP::PropValF(0);              gWorldAdvectEntryFields[6].type_aux = SP::PropValF(0);
+    gWorldAdvectEntryFields[6].argument_index = 0;                gWorldAdvectEntryFields[6].default_value = SP::PropValF(0);
+    gWorldAdvectEntryFields[6].field_flags = 0;                   gWorldAdvectEntryFields[6].enum_table = 0;
 }
 
 // @ 0x013781a0
 void InitPropTable_15a7754(void)
 {
-    gLevelFieldDefs[0].hash = SP::sHash("populate"); gLevelFieldDefs[0].offset = 4;    gLevelFieldDefs[0].auxOffset = 0;
-    gLevelFieldDefs[0].type = SP::PropValF((int)&g_dtLevelEntry); gLevelFieldDefs[0].typeDesc = SP::PropValF(4);
-    gLevelFieldDefs[0].argIndex = 0;                gLevelFieldDefs[0].defaultValue = SP::PropValF(0);
-    gLevelFieldDefs[0].flags = 4;                   gLevelFieldDefs[0].enumTable = 0;   gLevelFieldDefs[0].name = "advect";
+    gWorldFields[0].name_hash = SP::sHash("populate"); gWorldFields[0].variable_offset = 4;    gWorldFields[0].variable_aux_offset = 0;
+    gWorldFields[0].type = SP::PropValF((int)&g_dtLevelEntry); gWorldFields[0].type_aux = SP::PropValF(4);
+    gWorldFields[0].argument_index = 0;                gWorldFields[0].default_value = SP::PropValF(0);
+    gWorldFields[0].field_flags = 4;                   gWorldFields[0].enum_table = 0;   gWorldFields[1].name = "advect";
 
-    gLevelFieldDefs[1].hash = SP::sHash("advect");   gLevelFieldDefs[1].offset = 0xc;   gLevelFieldDefs[1].auxOffset = 8;
-    gLevelFieldDefs[1].type = SP::PropValF((int)&g_dtAdvectEntry); gLevelFieldDefs[1].typeDesc = SP::PropValF(4);
-    gLevelFieldDefs[1].argIndex = 0;                gLevelFieldDefs[1].defaultValue = SP::PropValF(0);
-    gLevelFieldDefs[1].flags = 4;                   gLevelFieldDefs[1].enumTable = 0;   gLevelFieldDefs[1].name = 0;
+    gWorldFields[1].name_hash = SP::sHash("advect");   gWorldFields[1].variable_offset = 0xc;   gWorldFields[1].variable_aux_offset = 8;
+    gWorldFields[1].type = SP::PropValF((int)&g_dtAdvectEntry); gWorldFields[1].type_aux = SP::PropValF(4);
+    gWorldFields[1].argument_index = 0;                gWorldFields[1].default_value = SP::PropValF(0);
+    gWorldFields[1].field_flags = 4;                   gWorldFields[1].enum_table = 0;   gWorldFields[2].name = 0;
 
-    gLevelFieldDefs[2].hash = SP::sHash(0);          gLevelFieldDefs[2].offset = -1;    gLevelFieldDefs[2].auxOffset = 0;
-    gLevelFieldDefs[2].type = SP::PropValF(0);              gLevelFieldDefs[2].typeDesc = SP::PropValF(0);
-    gLevelFieldDefs[2].argIndex = 0;                gLevelFieldDefs[2].defaultValue = SP::PropValF(0);
-    gLevelFieldDefs[2].flags = 0;                   gLevelFieldDefs[2].enumTable = 0;
+    gWorldFields[2].name_hash = SP::sHash(0);          gWorldFields[2].variable_offset = -1;    gWorldFields[2].variable_aux_offset = 0;
+    gWorldFields[2].type = SP::PropValF(0);              gWorldFields[2].type_aux = SP::PropValF(0);
+    gWorldFields[2].argument_index = 0;                gWorldFields[2].default_value = SP::PropValF(0);
+    gWorldFields[2].field_flags = 0;                   gWorldFields[2].enum_table = 0;
 }
 
 // @ 0x01378300
 void InitPropTable_16b1bc4(void)
 {
-    g_16b1bc4[0].hash = SP::sHash(0);          g_16b1bc4[0].offset = 0;     g_16b1bc4[0].auxOffset = 0;
-    g_16b1bc4[0].type = SP::PropValF(1);              g_16b1bc4[0].typeDesc = SP::PropValF(0);
-    g_16b1bc4[0].argIndex = 0;                g_16b1bc4[0].defaultValue = SP::PropValF(0);
-    g_16b1bc4[0].flags = 8;                   g_16b1bc4[0].enumTable = 0;   g_16b1bc4[0].name = 0;
+    g_16b1bc0[0].name_hash = SP::sHash(0);          g_16b1bc0[0].variable_offset = 0;     g_16b1bc0[0].variable_aux_offset = 0;
+    g_16b1bc0[0].type = SP::PropValF(1);              g_16b1bc0[0].type_aux = SP::PropValF(0);
+    g_16b1bc0[0].argument_index = 0;                g_16b1bc0[0].default_value = SP::PropValF(0);
+    g_16b1bc0[0].field_flags = 8;                   g_16b1bc0[0].enum_table = 0;   g_16b1bc0[1].name = 0;
 
-    g_16b1bc4[1].hash = SP::sHash(0);          g_16b1bc4[1].offset = 4;     g_16b1bc4[1].auxOffset = 0;
-    g_16b1bc4[1].type = SP::PropValF(2);              g_16b1bc4[1].typeDesc = SP::PropValF(0);
-    g_16b1bc4[1].argIndex = 0;                g_16b1bc4[1].defaultValue = SP::PropValF(0);
-    g_16b1bc4[1].flags = 0;                   g_16b1bc4[1].enumTable = 0;   g_16b1bc4[1].name = 0;
+    g_16b1bc0[1].name_hash = SP::sHash(0);          g_16b1bc0[1].variable_offset = 4;     g_16b1bc0[1].variable_aux_offset = 0;
+    g_16b1bc0[1].type = SP::PropValF(2);              g_16b1bc0[1].type_aux = SP::PropValF(0);
+    g_16b1bc0[1].argument_index = 0;                g_16b1bc0[1].default_value = SP::PropValF(0);
+    g_16b1bc0[1].field_flags = 0;                   g_16b1bc0[1].enum_table = 0;   g_16b1bc0[2].name = 0;
 
-    g_16b1bc4[2].hash = SP::sHash(0);          g_16b1bc4[2].offset = -1;    g_16b1bc4[2].auxOffset = 0;
-    g_16b1bc4[2].type = SP::PropValF(0);              g_16b1bc4[2].typeDesc = SP::PropValF(0);
-    g_16b1bc4[2].argIndex = 0;                g_16b1bc4[2].defaultValue = SP::PropValF(0);
-    g_16b1bc4[2].flags = 0;                   g_16b1bc4[2].enumTable = 0;
+    g_16b1bc0[2].name_hash = SP::sHash(0);          g_16b1bc0[2].variable_offset = -1;    g_16b1bc0[2].variable_aux_offset = 0;
+    g_16b1bc0[2].type = SP::PropValF(0);              g_16b1bc0[2].type_aux = SP::PropValF(0);
+    g_16b1bc0[2].argument_index = 0;                g_16b1bc0[2].default_value = SP::PropValF(0);
+    g_16b1bc0[2].field_flags = 0;                   g_16b1bc0[2].enum_table = 0;
 }
 
 // @ 0x013792c0
@@ -3318,9 +3305,9 @@ extern "C" { char DT_RANDOM_CREATURE_ENTRY_POLLINATED[48]; }  // 0x016b0fb8
 extern "C" { char DT_LOOK_ALGORITHM_ENTRY_NPC[56]; }  // 0x016b0fe8
 extern "C" { char g_16b1020[132]; }  // 0x016b1020
 extern "C" { char DT_LOOK_ALGORITHM_ENTRY_PLAYER[204]; }  // 0x016b10d0
-cFieldDef g_16b119c[11];  // 0x016b119c
-cFieldDef g_16b1584[11];  // 0x016b1584
-cFieldDef g_16b1bc4[3];  // 0x016b1bc4
+cFieldDef gDistributeMarkerFields[11];  // 0x016b1198
+cFieldDef gPlantMarkerFields[11];  // 0x016b1580
+cFieldDef g_16b1bc0[3];  // 0x016b1bc0
 int G[512];  // 0x016b312c
 extern "C" int g_dtPopulation = 0;  // 0x016b0a80
 extern "C" int g_dtLevelEntry = 0;  // 0x016b10a4
