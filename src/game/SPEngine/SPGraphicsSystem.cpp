@@ -1922,7 +1922,8 @@ bool cTextRenderer_s007a7d50::AllocDevice(void* obj)
     EA::Thread::AutoFutex_s007a8700 lock(this->mCriticalSection);
     if (*(int*)((char*)obj + 0x38) == 0) {
         void** data = (void**)((char*)obj + 8);
-        if (((ObjDevice_s007a7d50*)*(void**)((char*)obj + 0x34))->acquire_011ef750(2, 0, data)) {
+        void* dev = *(void**)((char*)obj + 0x34);
+        if (((ObjDevice_s007a7d50*)dev)->acquire_011ef750(2, 0, data)) {
             *(void**)((char*)obj + 0x38) = data[0];
             *(void**)((char*)obj + 0x3c) = data[3];
             EnterCriticalSection(this->mCriticalSection);

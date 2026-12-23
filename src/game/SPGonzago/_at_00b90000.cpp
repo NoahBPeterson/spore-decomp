@@ -7673,34 +7673,25 @@ void __cdecl FUN_00b9bed0(void* arg)
 // @ 0x00b9c180
 int StarTable::Find(const int* src)
 {
-    Key8 key;
-    MakeKey(&key, src);                                               // 0xb95f70
+    struct Key12 : Key8 { int m8; };
+    Key12 key;
+    MakeKey(&key, src);
     if (key.m0 == mSlots04[mIndex08]) {
-        // Two empty vectors with 8-pointer inline buffers.  The dword just
-        // below each buffer is the allocator's "heap block" tag; the retail
-        // destructor only frees the buffer when it is non-zero, so it must be
-        // zero here (the original zeroes both slots explicitly).
-        struct InlineBuf8 { int mHead; void* mVec[8]; };
-        InlineBuf8 sb;
-        InlineBuf8 sa;
-        sb.mHead = 0;
-        sa.mHead = 0;
-        void* bufB = sb.mVec;
-        void* bufA = sa.mVec;
-        VecTemp vb;
-        VecTemp va;
-        vb.mpBegin = bufB; vb.mpEnd = bufB; vb.mpCapacity = sb.mVec + 8;
-        vb.mAllocName = 0; vb.mAllocPad = 0;
-        va.mpBegin = bufA; va.mpEnd = bufA; va.mpCapacity = sa.mVec + 8;
-        va.mAllocName = 0; va.mAllocPad = 0;
-        vb.Assign(va);                                                // 0x1011cc0
+        struct FixedVec8 { VecTemp v; int mHead; void* mBuf[8]; };
+        FixedVec8 fb;
+        FixedVec8 fa;
         Pair8 pair;
+        fa.mHead = 0;
+        fb.mHead = 0;
+        fa.v.mpBegin = fa.mBuf; fa.v.mpEnd = fa.mBuf; fa.v.mpCapacity = fa.mBuf + 8;
         pair.m0 = src[0];
         pair.m4 = src[1];
-        key.m0 &= 0xffffff00;
-        FindRecord(&key, &pair, key.m0);                              // 0xb98dd0
-        vb.Destroy();                                                 // 0xae6970
-        va.Destroy();
+        fb.v.mpBegin = fb.mBuf; fb.v.mpEnd = fb.mBuf; fb.v.mpCapacity = fb.mBuf + 8;
+        fb.v.Assign(fa.v);
+        *(unsigned char*)&key.m0 = 0;
+        FindRecord(&key, &pair, key.m0);
+        fb.v.Destroy();
+        fa.v.Destroy();
     }
     return key.m0 + 8;
 }

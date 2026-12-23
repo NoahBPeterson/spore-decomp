@@ -1044,38 +1044,93 @@ int FUN_00ad3b70(EditorAction* action, bool enabled)
     return 0;
 }
 
-struct ContentValidationSummarizer {
-    void* volatile mpVtable0;  // +0x00
-    void* volatile mpVtable4;  // +0x04
-    uint32_t mField08;         // +0x08
+extern "C" char g_145a6c0[];
+extern "C" char g_149bad8[];
+extern "C" char g_13eb90c[];
+extern "C" char g_13eb844[];
+
+// The reference-counting interface of the action data, at +0x08 of it.
+struct RefCountedPart {
+    virtual void AddRef();
+    virtual void Release();
 };
 
-struct BehaviorMessage {
-    void* volatile mpVtable0;  // +0x00
-    void* volatile mpVtable4;  // +0x04
-    void*    mpField08;        // +0x08
-    uint32_t mField0c;         // +0x0c
-    uint32_t mField10;         // +0x10
-    uint32_t mField14;         // +0x14
-    uint32_t mField18;         // +0x18
-    uint32_t mField1c;         // +0x1c
-    uint32_t mField20;         // +0x20
-    uint32_t mField24;         // +0x24
-    uint32_t mField28;         // +0x28
-    uint32_t mField2c;         // +0x2c
-    uint32_t mField30;         // +0x30
-    uint32_t mField34;         // +0x34
-    uint32_t mField38;         // +0x38
-    uint32_t mField3c;         // +0x3c
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(T* p)
+    {
+        T* const pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
 };
 
-struct EditorRes {
-    uint32_t mPad00[2];        // +0x00
-    void*    mpField08;        // +0x08 (sub-object whose first virtual slot is called)
-    void*    mpField0c;        // +0x0c
-    void*    mpHandler;        // +0x10
-    EditorRes* Init();         // 0x00AD7C30
+// What the message handler gets; no arguments beyond its reference count (0x0c bytes).
+struct __declspec(novtable) ActionInfo {
+    virtual void AddRef();
+    virtual void Release();
+    const char* volatile mpRefCountVtable;     // +0x04
+    int                  mnRefCount;           // +0x08
+    ActionInfo()
+    {
+        mpRefCountVtable = g_13ec458;
+        mnRefCount = 0;
+        *(const char**)this = g_145a6c0;
+        mpRefCountVtable = g_149bad8;
+    }
 };
+
+struct ActionData {                            // 0x14 bytes
+    void*                    mpVtable;         // +0x00
+    void*                    mField04;         // +0x04
+    RefCountedPart           mRefCounted;      // +0x08
+    AutoRefCount<ActionInfo> mpInfo;           // +0x0c
+    int (*mpHandler)(EditorAction* action, bool enabled);   // +0x10
+    ActionData* Init();                        // 0x00AD7C30
+    void AddRef() { mRefCounted.AddRef(); }
+    void Release() { mRefCounted.Release(); }
+};
+
+struct __declspec(novtable) ActionMessage {    // 0x40 bytes
+    virtual void v0();
+    virtual void AddRef();
+    virtual void Release();
+    volatile long mnRefCount;                  // +0x04
+    RefCountedPart* mpData;                    // +0x08
+    uint32_t      mPad0c[9];                   // +0x0c
+    uint32_t      mID;                         // +0x30
+    uint32_t      mPad34;                      // +0x34
+    uint32_t      mRefMask;                    // +0x38  which arguments hold a reference
+    uint32_t      mPad3c;                      // +0x3c
+    ActionMessage()
+    {
+        mID = 0;
+        *(const char* volatile*)this = g_13eb90c;
+        _InterlockedExchange(&mnRefCount, 0);
+        *(const char**)this = g_13eb844;
+        mRefMask = 0;
+    }
+    void SetData(RefCountedPart* p)
+    {
+        if ((mRefMask & 1) && mpData) mpData->Release();
+        mpData = p;
+        if (p) p->AddRef();
+        mRefMask |= 1;
+    }
+};
+
+static __forceinline ActionData* NewActionData()
+{
+    ActionData* const data = (ActionData*)operator new(sizeof(ActionData), "Simulator", 0, 0, 0, 0);
+    return data ? data->Init() : 0;
+}
 
 struct AppState {
     void AddMessage(void* arg, void* message, int mode);              // 0x007E4190 (thiscall, ret 0xc)
@@ -1090,79 +1145,14 @@ struct BehaviorOwner {
 // @ 0x00ad3c30
 void BehaviorOwner::FUN_00ad3c30(void* arg)
 {
-    ContentValidationSummarizer* summarizer =
-        (ContentValidationSummarizer*)operator new(0xc, "Simulator", 0, 0, 0, 0);
-    if (summarizer != 0) {
-        summarizer->mpVtable4 = (void*)0x13ec458;
-        summarizer->mField08 = 0;
-        summarizer->mpVtable0 = (void*)0x145a6c0;
-        summarizer->mpVtable4 = (void*)0x149bad8;
-        ((void (__thiscall*)(void*))((void**)summarizer->mpVtable0)[0])(summarizer);
-    }
-
-    BehaviorMessage* message = (BehaviorMessage*)operator new(0x40, "Simulator", 0, 0, 0, 0);
-    if (message != 0) {
-        message->mField30 = 0;
-        message->mpVtable0 = (void*)0x13eb90c;
-        message->mpVtable4 = 0;
-        message->mpVtable0 = (void*)0x13eb844;
-        message->mField38 = 0;
-        ((void (__thiscall*)(void*))((void**)message->mpVtable0)[1])(message);
-    }
-    message->mField30 = 0x4470a41;
-
-    EditorRes* resource = (EditorRes*)operator new(0x14, "Simulator", 0, 0, 0, 0);
-    if (resource != 0) {
-        resource = resource->Init();
-        if (resource != 0) {
-            void* sub = &resource->mpField08;
-            void* subVtbl = *(void**)sub;
-            ((void (__thiscall*)(void*))((void**)subVtbl)[0])(sub);
-        }
-    }
-
-    void* sub = &resource->mpField08;
-    void* previous = resource->mpField0c;
-    if (summarizer != previous) {
-        if (summarizer != 0) {
-            void* sv = summarizer->mpVtable0;
-            ((void (__thiscall*)(void*))((void**)sv)[0])(summarizer);
-        }
-        resource->mpField0c = summarizer;
-        if (previous != 0) {
-            void* pv = *(void**)previous;
-            ((void (__thiscall*)(void*))((void**)pv)[1])(previous);
-        }
-    }
-    resource->mpHandler = (void*)&FUN_00ad3b70;
-
-    if ((message->mField38 & 1) != 0 && message->mpField08 != 0) {
-        void* old = message->mpField08;
-        void* ov = *(void**)old;
-        ((void (__thiscall*)(void*))((void**)ov)[1])(old);
-    }
-    message->mpField08 = sub;
-    if (sub != 0) {
-        void* sv = *(void**)sub;
-        ((void (__thiscall*)(void*))((void**)sv)[0])(sub);
-    }
-    message->mField38 |= 1;
-
-    mpAppState->AddMessage(arg, message, 0);
-
-    {
-        void* sv = *(void**)sub;
-        ((void (__thiscall*)(void*))((void**)sv)[1])(sub);
-    }
-    {
-        void* mv = message->mpVtable0;
-        ((void (__thiscall*)(void*))((void**)mv)[2])(message);
-    }
-
-    if (summarizer != 0) {
-        void* sv = summarizer->mpVtable0;
-        ((void (__thiscall*)(void*))((void**)sv)[1])(summarizer);
-    }
+    AutoRefCount<ActionInfo> info(new ("Simulator", 0, 0, 0, 0) ActionInfo);
+    AutoRefCount<ActionMessage> message(new ("Simulator", 0, 0, 0, 0) ActionMessage);
+    message->mID = 0x4470a41;
+    AutoRefCount<ActionData> data(NewActionData());
+    data->mpInfo = info.mpObject;
+    data->mpHandler = &FUN_00ad3b70;
+    message->SetData(&data->mRefCounted);
+    mpAppState->AddMessage(arg, message.mpObject, 0);
 }
 
 namespace Simulator {
@@ -2002,11 +1992,8 @@ struct CmdBase {
 };
 struct ArgumentSpec {
     byte  pad[0x70];
-    unsigned mPosUsed       : 1;
-    unsigned mArchetypeUsed : 1;
-    unsigned mHighLODUsed   : 1;
-    unsigned mTribeUsed     : 1;
-    unsigned mRest          : 28;
+    unsigned mUsedOptions;             // +0x70 (one bit per option the parser met)
+    bool  IsUsed(int option) const { return (mUsedOptions >> option) & 1; }
     byte  pad74[0xc8 - 0x74];
     void Init(int respectHelp);
     void ParseThrowing(void* args, void* parser);
@@ -2095,37 +2082,42 @@ CmdAddActor::CmdAddActor()
         0);
 }
 
+enum AddActorOption { kOptionPosition, kOptionArchetype, kOptionHighLOD, kOptionTribe };
+
 // @ 0x00ad5670
 void CmdAddActor::Execute(void* pArgs)
 {
-    mActorName = 0; mArchetype = 0; mActorType = 0;
+    mActorName = 0;
+    mArchetype = 0;
+    mActorType = 0;
     mSpec.ParseThrowing(pArgs, mParser);
-    SimCommand* pCmd = (SimCommand*)EAAllocate(sizeof(SimCommand), "Simulator", 0, 0, 0, 0);
-    if (pCmd) { new (pCmd) SimCommand(); VCALL0(pCmd, 0x00); }
-    pCmd->mNameHash = (int)FNV1_String8(mActorName, 0x811c9dc5, 1);
+
+    void* commandMemory = EAAllocate(sizeof(SimCommand), "Simulator", 0, 0, 0, 0);
+    SimCommand* pCmd = commandMemory ? new (commandMemory) SimCommand() : 0;
+    if (pCmd) VCALL0(pCmd, 0x00);
+    const char* const name = mActorName;
+    pCmd->mNameHash = FNV1_String8(name, 0x811c9dc5, 1);
     pCmd->mActorType = (int)mActorType;
-    if (mSpec.mArchetypeUsed) {
-        if (mArchetype)
-            pCmd->mArchetypeHash = (int)FNV1_String8(mArchetype, 0x811c9dc5, 1);
-    }
-    if (mSpec.mTribeUsed) {
-        if (mTribe)
-            pCmd->mTribeHash = (int)FNV1_String8(mTribe, 0x811c9dc5, 1);
-    }
-    if (mSpec.mHighLODUsed) pCmd->mHighLOD = 1;
-    if (mSpec.mPosUsed) {
+    if (mSpec.IsUsed(kOptionArchetype) && mArchetype)
+        pCmd->mArchetypeHash = (int)FNV1_String8(mArchetype, 0x811c9dc5, 1);
+    if (mSpec.IsUsed(kOptionTribe) && mTribe)
+        pCmd->mTribeHash = (int)FNV1_String8(mTribe, 0x811c9dc5, 1);
+    if (mSpec.IsUsed(kOptionHighLOD))
+        pCmd->mHighLOD = 1;
+    if (mSpec.IsUsed(kOptionPosition)) {
         pCmd->mPosition = mInitialPos;
         pCmd->mPosType = (int)mPosType;
         pCmd->mPosNameHash = (int)FNV1_String8(mPosName, 0x811c9dc5, 1);
     }
-    BehaviorMessage* pMsg = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (pMsg) { new (pMsg) BehaviorMessage(); VCALL0(pMsg, 0x04); }
+
+    void* messageMemory = EAAllocate(sizeof(BehaviorMessage), "Simulator", 0, 0, 0, 0);
+    BehaviorMessage* pMsg = messageMemory ? new (messageMemory) BehaviorMessage() : 0;
+    if (pMsg) VCALL0(pMsg, 0x04);
     pMsg->mKind30 = 0x4470a41;
-    EditorResource* pRes = (EditorResource*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (pRes) {
-        pRes = (EditorResource*)EditorResourceCtor(pRes);
-        if (pRes) VCALL0(&pRes->mHandle, 0x00);
-    }
+
+    void* resourceMemory = EAAllocate(sizeof(EditorResource), "Simulator", 0, 0, 0, 0);
+    EditorResource* pRes = resourceMemory ? (EditorResource*)EditorResourceCtor(resourceMemory) : 0;
+    if (pRes) VCALL0(&pRes->mHandle, 0x00);
     void* pOld = pRes->mHandle.mpObject;
     if (pCmd != pOld) {
         VCALL0(pCmd, 0x00);
@@ -2134,10 +2126,7 @@ void CmdAddActor::Execute(void* pArgs)
     }
     pRes->mCallback = (void*)&FUN_00ad4b60;
     RefHandle* pHandle = &pRes->mHandle;
-    if (pMsg->mFlags & 1) {
-        void* pPrev = pMsg->mRefSlot;
-        if (pPrev) VCALL0(pPrev, 0x04);
-    }
+    if ((pMsg->mFlags & 1) && pMsg->mRefSlot) VCALL0(pMsg->mRefSlot, 0x04);
     pMsg->mRefSlot = pHandle;
     if (pHandle) VCALL0(pHandle, 0x00);
     pMsg->mFlags |= 1;
@@ -3714,15 +3703,15 @@ struct CamInfo {                       // 0x30 bytes: pos(3f) + quat(4f) + 4f + 
 // emit replacement tables; native table slots retain the destruction contract.
 struct EditorResDispatchHeader { void* vt0; int f4; void* vt8; };
 struct __declspec(novtable) EditorResCountPrefix {
-    virtual ~EditorResCountPrefix();
+    virtual void Destroy();        // slot 0, the deleting destructor
     int f4;
     EditorResCountPrefix() { f4 = 0; }
 };
 struct EditorResUnknownDispatch { void* vt; };
 struct __declspec(novtable) EditorResUnknownPrefix {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-    virtual ~EditorResUnknownPrefix();
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Destroy();
     EditorResUnknownPrefix() { ((EditorResUnknownDispatch*)this)->vt = &VT_13eb938; }
 };
 
@@ -3733,7 +3722,7 @@ struct __declspec(novtable) EditorRes : EditorResCountPrefix, EditorResUnknownPr
     int   f30;                         // +0x30
     EditorRes* ctor();                 // 0x00ad7c30
     EditorRes(const EditorRes& src); // 0x00ad7ca0
-    virtual ~EditorRes();           // native cleanup through VT_145b2f8 slot 0
+    ~EditorRes() { if (fC) VFN(fC, 4, TC_v0)(fC); }
 };
 
 struct PtrField {
@@ -5809,46 +5798,33 @@ void __fastcall FUN_00adb8d0(void* self, int, cArguments_s00adaad0* args)
     m->Release();
 }
 
+struct MsgRef {                    // EA::AutoRefCount<Msg>
+    Msg* mpObject;
+    MsgRef(Msg* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~MsgRef() { if (mpObject) mpObject->Release(); }
+    Msg* operator->() const { return mpObject; }
+};
+
 // @ 0x00adbaa0
 void __fastcall FUN_00adbaa0(void* self, int, cArguments_s00adaad0* args)
 {
-    Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
-    if (m) m->AddRef();
+    MsgRef m(new ("Simulator", 0, 0, 0, 0) Msg());
     m->tag = 0x067a195b;
-    int n = 0;
-    const char** av = args->MainArguments(&n, 1, 2);
-    Str8 t;
-    t.b = 0; t.e = 0; t.c = 0;
-    const char* src = av[0];
-    unsigned int len = strlen(src);
-    char* p;
-    char* cap;
-    if (len + 1 > 1) {
-        p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
-        cap = p + len + 1;
-    } else {
-        p = g_1667bac;
-        cap = g_1667bac + 1;
-    }
-    t.b = p; t.e = p; t.c = cap;
-    FUN_011e0744(p, src, len);
-    t.e = p + len;
-    *t.e = 0;
-    Str16 w;
-    FUN_0093c6d0(&w, &t);
-    ResKey key;
-    key.f0 = -1; key.f4 = -1; key.f8 = -1;
-    if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
-    float duration = 2.0f;
-    const char** d = args->OptionArguments("duration", 1);
-    if (d) duration = PARSER(self)->ParseF(d[0]);
-    m->f08 = key.f8;
-    m->f10 = key.f0;
-    *(float*)&m->f18 = duration;
-    STATE(self)->AddMessage(args, m, 0);
-    if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
-    if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
-    m->Release();
+        int n = 0;
+        const char** av = args->MainArguments(&n, 1, 2);
+        EStr8 t(av[0]);
+        EStr16 w;
+        FUN_0093c6d0(&w, &t);
+        ResKey key;
+        key.f0 = -1; key.f4 = -1; key.f8 = -1;
+        if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
+        float duration = 2.0f;
+        const char** durationArgs = args->OptionArguments("duration", 1);
+        if (durationArgs) duration = PARSER(self)->ParseF(durationArgs[0]);
+        m->f08 = key.f8;
+        m->f10 = key.f0;
+        *(volatile float*)&m->f18 = duration;
+        STATE(self)->AddMessage(args, m.mpObject, 0);
 }
 } // namespace s00adaad0
 
@@ -7288,47 +7264,70 @@ extern "C" void __fastcall FUN_00addb50(char* self, int edx_unused)
 // ================================================================================
 // 0x00addc60 -- erase every element for which the predicate is true
 // ================================================================================
-// @ 0x00addc60
-void __fastcall FUN_00addc60(void* self, int /*edx*/)
-{
-    char* s = (char*)self;
-    HTbl* h = (HTbl*)(s + 0xd0);
-    unsigned int* bucket = *(unsigned int**)(s + 0xd4);
-    unsigned int node = *bucket;
-    if (node == 0) {
-        bucket = bucket + 1;
-        node = *bucket;
-        while (node == 0) {
-            bucket = bucket + 1;
-            node = *bucket;
-        }
+struct ResourceRef_s00addc60 {                             // counted resource an editor effect holds
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Reserved2();
+    virtual void Reserved3();
+    virtual bool IsRunning();                              // vtable +0x10
+};
+struct EffectNode_s00addc60 {                              // 0x3c bytes
+    unsigned int          mKey;                            // +0x00
+    s00ad79d0::EditorRes  mValue;                          // +0x04
+    EffectNode_s00addc60* mpNext;                          // +0x38
+};
+// eastl::hashtable iterator
+struct EffectIter_s00addc60 {
+    EffectNode_s00addc60*  mpNode;
+    EffectNode_s00addc60** mpBucket;
+    EffectIter_s00addc60(EffectNode_s00addc60* node, EffectNode_s00addc60** bucket) : mpNode(node), mpBucket(bucket) {}
+    EffectIter_s00addc60(EffectNode_s00addc60** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
     }
-    if (node == h->arr[h->count])
-        return;
-    do {
-        EditorRes ed;
-        ed.copyCtor((EditorRes*)(node + 4));
-        void* rc = ed.fC;
-        if (rc != 0 && VFN(rc, 0x10, TC_c0)(rc)) {
-            // still valid: keep it and move on
-            node = *(unsigned int*)(node + 0x38);
-            while (node == 0) {
-                unsigned int* np = bucket + 1;
-                bucket = bucket + 1;
-                node = *np;
-            }
-        } else {
-            Iter pos;
-            pos.node = (void*)node;
-            pos.bucket = bucket;
-            Iter out;
-            h->eraseA(&out, pos);
-            node = (unsigned int)out.node;
-            bucket = (unsigned int*)out.bucket;
-        }
-        if (rc != 0)
-            VFN(rc, 4, TC_v0)(rc);
-    } while (node != h->arr[h->count]);
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    EffectIter_s00addc60(const EffectIter_s00addc60& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+};
+struct EffectMap_s00addc60 {
+    char                   mAllocator;                     // +0x00
+    EffectNode_s00addc60** mpBucketArray;                  // +0x04
+    unsigned int           mnBucketCount;                  // +0x08
+    unsigned int           mnElementCount;                 // +0x0c
+    EffectIter_s00addc60 begin()
+    {
+        EffectIter_s00addc60 it(mpBucketArray);
+        if (!it.mpNode)
+            it.IncrementBucket();
+        return it;
+    }
+    EffectIter_s00addc60 end() { return EffectIter_s00addc60(mpBucketArray + mnBucketCount); }
+    EffectIter_s00addc60 FUN_00adc9f0(EffectIter_s00addc60 position);   // 0x00adc9f0 erase
+};
+inline bool operator!=(const EffectIter_s00addc60& a, const EffectIter_s00addc60& b) { return a.mpNode != b.mpNode; }
+struct EffectOwner_s00addc60 {
+    char                pad00[0xd0];
+    EffectMap_s00addc60 mEffects;                          // +0xd0
+};
+
+// @ 0x00addc60  ?FUN_00addc60@s00addb50@@YIXPAUEffectOwner_s00addc60@1@H@Z
+void __fastcall FUN_00addc60(EffectOwner_s00addc60* self, int /*edx*/)
+{
+    for (EffectIter_s00addc60 it = self->mEffects.begin(); it != self->mEffects.end();) {
+        s00ad79d0::EditorRes effect(it.mpNode->mValue);
+        if (effect.fC && ((ResourceRef_s00addc60*)effect.fC)->IsRunning())
+            it.Increment();
+        else
+            it = self->mEffects.FUN_00adc9f0(it);
+    }
 }
 
 // ================================================================================

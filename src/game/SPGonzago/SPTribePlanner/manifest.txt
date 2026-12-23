@@ -49,3 +49,6 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  _FUN_00ce34d0  00ce34d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce10c0@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce10c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?uninitialized_copy_impl_00ce29c0@@YA?AU?$generic_iterator_00ce29c0@UcTribePlanData_s00ce_2330@@@@U?$generic_iterator_00ce29c0@$$CBUcTribePlanData_s00ce_2330@@@@0U1@@Z  00ce29c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5c40@PlannerGroupVector@@QAEXPAUPlannerGroup_s00ce_4e10@@I0@Z  00ce5c40  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_STEAL_CONGREGATE_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUCongState@@@Z  00ce1390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ??APlannerGroupMap@@QAEAAUPlannerStepVector@@ABI@Z  00ce6170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -9,8 +9,11 @@
 #include "write_typed_value.h"
 #include "vector_copy.h"
 #include "var_list_serializer.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "hkThreadMemory.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cTransform.h"
 struct hkCollisionListener;
 struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
     void removeCollisionListener(hkCollisionListener*);  // 0x01088a70
@@ -2128,6 +2131,40 @@ void Sim::TerraformPass()
 }
 
 // ---- slice s00ae3ed0: gameplay marker helpers (nonmatching + byte-exact in slice) ----
+extern const float kDefaultOrigin_167a680[3];
+extern const rw::math::fpu::Matrix33Template<float, 0> kIdentity33_167a65c;
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>& Matrix3FromQuaternion(
+    rw::math::fpu::Matrix33Template<float, 0>& matrix, const rw::math::fpu::QuaternionTemplate<float, 0>& quaternion);  // 0x0059c190
+rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(
+    rw::math::fpu::Matrix33Template<float, 0>& matrix, const rw::math::fpu::QuaternionTemplate<float, 0>& quaternion);  // 0x004a9b40
+}
+
+// EA::Swarm::cTransform's inline members, as the game's code expands them.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kDefaultOrigin_167a680[0];
+    mTranslation.y = kDefaultOrigin_167a680[1];
+    mTranslation.z = kDefaultOrigin_167a680[2];
+    mScale = 1.0f;
+    mRotation.Assign(kIdentity33_167a65c);
+}
+
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+
 namespace Ns00ae3ed0 {
 
 struct tMarker_s00ae3ed0 {
@@ -2159,7 +2196,8 @@ struct cGameplayMarkerView_s00ae3ed0 {
     unsigned char mPad2[0x7c]; int mCount;
     bool HasMarker(unsigned int id);
     void RemoveMarker();
-    void UpdateMarkerTransform(unsigned int id, float* position, float* quaternion);
+    void UpdateMarkerTransform(unsigned int id, const rw::math::fpu::Vector3Template<float, 0>& position,
+                               const rw::math::fpu::QuaternionTemplate<float, 0>& orientation);
     tMarker_s00ae3ed0* AddMarker(int a1, unsigned int id, float* position, int kind, void* key,
                                 void* pStyle, float* pQuat, bool bSilent);
     tMarker_s00ae3ed0* AddMarkerSimple(int a0, unsigned int id, float* position, int q0,
@@ -2175,8 +2213,8 @@ struct XformMsg_s00ae3ed0 {
 };
 struct IEffect_s00ae3ed0 {
     virtual void f0(); virtual void Release(); virtual void SetFlag0(int); virtual void fc();
-    virtual void f10(); virtual void f14(); virtual void SetTransform(XformMsg_s00ae3ed0*);
-    virtual void f1c(); virtual void SetPosition(XformMsg_s00ae3ed0*);
+    virtual void f10(); virtual void f14(); virtual void SetTransform(const void* transform);
+    virtual void f1c(); virtual void SetPosition(void* transform);
     virtual void f24(); virtual void f28(); virtual void f2c(); virtual void f30();
     virtual void f34(); virtual void f38(); virtual void f3c(); virtual void f40();
     virtual void SetParam(int, float*, int);    // +0x44
@@ -2204,7 +2242,6 @@ IImageSource_s00ae3ed0* GetImageSrc();   // 0x0067dd60
 PlanetModel* PlanetModel();    // 0x00b3d350
 void* BlendImages(unsigned int imageId);  // 0x00bef920
 void* CombineImages(void* a, void* b);    // 0x00bebc90
-float* Matrix3FromQuaternion_s00ae3ed0(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q);  // 0x0059c190
 float* QuaternionToMatrixSP(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q);    // 0x004a9b40
 // The style object a marker keeps at +0x30: a flag at +0x40, a colour id at +0x44.
 struct tMarkerStyle_s00ae3ed0 {
@@ -2231,9 +2268,7 @@ float* GetSurfacePosition(unsigned int id);   // 0x00b6f0c0
 int GetRecorderState();   // 0x00435e90
 void Start3dSoundByName(unsigned int name, int state, float x, float y, float z);  // 0x00571f80
 extern unsigned int* sTestSystem;  // 0x015fd928
-extern float g_ZeroVector_s00ae3ed0[3];
 extern float g_One_s00ae3ed0;
-extern Matrix33T_s00ae3ed0 g_IdentityMatrix_s00ae3ed0;
 extern float g_NodeConsts_s00ae3ed0[4];
 extern float g_IdQ0_s00ae3ed0, g_IdQ1_s00ae3ed0, g_IdQ2_s00ae3ed0;
 
@@ -2359,50 +2394,39 @@ void cGameplayMarkerView_s00ae3ed0::RemoveMarker() {
 }
 
 // @ 0x00ae46f0
-void cGameplayMarkerView_s00ae3ed0::UpdateMarkerTransform(unsigned int id, float* position, float* quaternion) {
-    tMarkerList_s00ae3ed0* end = &mListHead;
-    tMarkerList_s00ae3ed0* node = end->mpNext;
+void cGameplayMarkerView_s00ae3ed0::UpdateMarkerTransform(unsigned int id, const rw::math::fpu::Vector3Template<float, 0>& position,
+                                                          const rw::math::fpu::QuaternionTemplate<float, 0>& orientation)
+{
     bool done = false;
-    if (node == end) return;
-    do {
-        if (done) return;
-        if (*(unsigned int*)((char*)node + 8) == id) {
-            void* object = *(void**)((char*)node + 0x18);
-            if (object != 0) {
-                XformMsg_s00ae3ed0 msg;
-                for (int i = 0; i < 3; i++) msg.mPosition[i] = g_ZeroVector_s00ae3ed0[i];
-                msg.mStatus = 0; msg.mField2 = 0; msg.mField10 = g_One_s00ae3ed0;
-                msg.mMatrix.Assign(&g_IdentityMatrix_s00ae3ed0);
-                ((IEffect_s00ae3ed0*)object)->SetPosition(&msg);
-                for (int i = 0; i < 3; i++) msg.mPosition[i] = position[i];
-                msg.mStatus |= 4; msg.mField2++;
-                Matrix3FromQuaternion_s00ae3ed0(&msg.mMatrix, (Quaternion_s00ae3ed0*)quaternion);
-                msg.mStatus |= 2; msg.mField2++;
-                ((IEffect_s00ae3ed0*)object)->SetTransform(&msg);
+    for (tMarkerList_s00ae3ed0* node = mListHead.mpNext; node != &mListHead && !done; node = node->mpNext) {
+        tMarkerNode_s00ae3ed0& marker = *reinterpret_cast<tMarkerNode_s00ae3ed0*>(node + 1);
+        if (marker.mId == (int)id) {
+            if (marker.mUnk10 != 0) {
+                EA::Swarm::cTransform transform;
+                reinterpret_cast<IEffect_s00ae3ed0*>(marker.mUnk10)->SetPosition(&transform);
+                transform.SetTranslation(position);
+                rw::math::fpu::Matrix33Template<float, 0> rotation;
+                transform.SetRotation(::SP::Matrix3FromQuaternion(rotation, orientation));
+                reinterpret_cast<IEffect_s00ae3ed0*>(marker.mUnk10)->SetTransform(&transform);
             }
             done = true;
         }
-        node = node->mpNext;
-    } while (node != end);
+    }
 }
 
 // @ 0x00ae4810
-void __stdcall StartEffect_s00ae3ed0(float* position, float* quaternion) {
-    IManager_s00ae3ed0* mgr = EffectsManager();
-    void* effect = 0;
-    if (mgr->GetEntry(0x8e31aec8, 0, &effect)) {
-        XformMsg_s00ae3ed0 msg;
-        for (int i = 0; i < 3; i++) msg.mPosition[i] = g_ZeroVector_s00ae3ed0[i];
-        msg.mStatus = 0; msg.mField2 = 0; msg.mField10 = g_One_s00ae3ed0;
-        msg.mMatrix.Assign(&g_IdentityMatrix_s00ae3ed0);
-        for (int i = 0; i < 3; i++) msg.mPosition[i] = position[i];
-        msg.mStatus |= 4; msg.mField2++;
-        QuaternionToMatrixSP(&msg.mMatrix, (Quaternion_s00ae3ed0*)quaternion);
-        msg.mStatus |= 2; msg.mField2++;
-        ((IEffect_s00ae3ed0*)effect)->SetTransform(&msg);
-        ((IEffect_s00ae3ed0*)effect)->SetFlag0(0);
+void __stdcall StartEffect_s00ae3ed0(const rw::math::fpu::Vector3Template<float, 0>& position,
+                                     const rw::math::fpu::QuaternionTemplate<float, 0>& orientation)
+{
+    EA::AutoRefCount<IEffect_s00ae3ed0> effect;
+    if (EffectsManager()->GetEntry(0x8e31aec8, 0, effect.AsPPTypeParam())) {
+        EA::Swarm::cTransform transform;
+        transform.SetTranslation(position);
+        rw::math::fpu::Matrix33Template<float, 0> rotation;
+        transform.SetRotation(::SP::QuaternionToMatrix(rotation, orientation));
+        effect->SetTransform(&transform);
+        effect->SetFlag0(0);
     }
-    if (effect != 0) ((IEffect_s00ae3ed0*)effect)->Release();
 }
 
 // @ 0x00ae4930
@@ -3076,77 +3100,114 @@ void SimSingleton_s00ae4fd0::ResetAll()
     }
 }
 
-// @ 0x00ae6060
-void __cdecl FUN_00ae6060_s00ae4fd0(void* param_1, PtrVec_s00ae4fd0* v)
-{
-    char* b = v->b;
-    char* e = v->e;
-    char* p = (char*)FUN_00ae4590_s00ae4fd0(e, e, b);
-    v->DestroyRange(p, v->e);
-    v->e += (int)(e - b) / 0x64 * 0x64;
-
-    unsigned count = 0;
-    void* s = ((PFn0p_s00ae4fd0)VSlot_s00ae4fd0(param_1, 0x20))(param_1);
-    void* r = ((PFn0p_s00ae4fd0)VSlot_s00ae4fd0(s, 0x18))(s);
-    EA_ReadInt32_s00ae4fd0(r, &count, 1, 0);
-    v->AE5B70(count);
-    for (unsigned i = 0; i < count; ++i) {
-        char buf[0x98];
-        *(int*)(buf + 0x00) = -1;
-        *(float*)(buf + 0x04) = g_fCombatRange_s00ae4fd0;
-        *(float*)(buf + 0x08) = g_f167a614_s00ae4fd0;
-        *(float*)(buf + 0x0c) = g_f167a618_s00ae4fd0;
-        *(int*)(buf + 0x20) = -1;
-        *(unsigned char*)(buf + 0x24) = 0;
-        *(unsigned char*)(buf + 0x25) = 1;
-        *(unsigned char*)(buf + 0x26) = 0;
-        *(int*)(buf + 0x28) = -1;
-        *(int*)(buf + 0x2c) = -1;
-        *(unsigned char*)(buf + 0x30) = 0;
-        *(unsigned char*)(buf + 0x31) = 0;
-        *(int*)(buf + 0x34) = 0;
-        *(int*)(buf + 0x38) = 0;
-        *(int*)(buf + 0x3c) = 0;
-        *(unsigned char*)(buf + 0x40) = 0;
-        *(int*)(buf + 0x44) = 0;
-        *(int*)(buf + 0x48) = 0;
-        *(int*)(buf + 0x4c) = 0;
-        *(int*)(buf + 0x50) = 0;
-        *(int*)(buf + 0x54) = 0;
-        *(int*)(buf + 0x58) = 0;
-        *(int*)(buf + 0x5c) = 0;
-        *(int*)(buf + 0x60) = 0;
-        ((Cvls_s00ae4fd0*)(buf + 0x64))->Construct(buf, (void*)0x015665f0, 0x1a80d26u);
-        ((CvlsStream_s00ae4fd0*)(buf + 0x58))->Serialize(param_1);
-        if (v->e < v->cap) {
-            char* pos = v->e;
-            v->e = pos + 0x64;
-            if (pos != 0)
-                ((Slot64_s00ae4fd0*)pos)->Ctor(buf);
-        } else {
-            v->AE5D60((unsigned)v->e, buf);
-        }
-        {
-            void* rc0 = *(void**)(buf + 0x54);
-            if (rc0 != 0) {
-                volatile long* rc = (volatile long*)((char*)rc0 + 8);
-                long old;
-                _InterlockedExchangeAdd(rc, -1);
-                old = _InterlockedExchangeAdd(rc, 0);
-                if (old < 1)
-                    _InterlockedExchangeAdd(rc, 1);
-                else
-                    _InterlockedExchangeAdd(rc, 0);
-            }
-        }
-        {
-            void** q = *(void***)(buf + 0x2c);
-            if (q != 0)
-                ((PFn0v_s00ae4fd0)VSlot_s00ae4fd0(q, 0x04))(q);
+namespace GameplayMarkers {
+// The stream a marker list is read from; the object behind it hands out the raw data stream.
+struct IMarkerStream {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual EA::IO::IStream* GetStream();                 // +0x18
+    virtual void Finish();                          // +0x1c
+    virtual IMarkerStream* GetRecord();   // +0x20
+};
+struct IRefCounted { virtual int AddRef(); virtual int Release(); };
+struct MarkerPosition {
+    float mX, mY, mZ;
+    MarkerPosition(const MarkerPosition& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
+};
+extern const MarkerPosition g_167a610;           // 0x0167a610  the position of a new marker
+extern SP::cDataSerializerGeneric g_15665f0[];             // 0x015665f0  the serialized fields of a marker
+// A weak image handle: the count sits at +8 of the image.
+struct ImageData { void* mpVtable; int mUnk04; volatile long mRefCount; };
+struct ImageHandle {
+    ImageData* mpImage;
+    ImageHandle() : mpImage(0) {}
+    ~ImageHandle()
+    {
+        if (mpImage) {
+            volatile long* const count = &mpImage->mRefCount;
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedIncrement(count);
+            else
+                _InterlockedExchangeAdd(count, 0);
         }
     }
-    ((PFn0v_s00ae4fd0)VSlot_s00ae4fd0(param_1, 0x1c))(param_1);
+};
+struct ModelHandle {
+    IRefCounted* mpModel;
+    ModelHandle() : mpModel(0) {}
+    ~ModelHandle() { if (mpModel) mpModel->Release(); }
+};
+
+// A gameplay marker (layout of SP::tMarkerNode).
+struct MarkerNode {
+    int mId;                                 // +0x00
+    MarkerPosition mPosition;      // +0x04
+    int mUnk10;
+    void* mpUnk14;
+    void* mpUnk18;
+    int mUnk1c;
+    int mUnk20;                              // +0x20
+    bool mFlag24, mFlag25, mFlag26;
+    int mUnk28;
+    int mUnk2c;
+    bool mFlag30, mFlag31;
+    int mUnk34;
+    ModelHandle mModel;            // +0x38
+    int mUnk3c;
+    bool mFlag40;
+    int mUnk44, mUnk48, mUnk4c, mUnk50, mUnk54, mUnk58, mUnk5c;
+    ImageHandle mImage;            // +0x60
+    MarkerNode()
+        : mId(-1), mPosition(g_167a610), mUnk20(-1), mFlag24(false), mFlag25(true), mFlag26(false), mUnk28(-1), mUnk2c(-1),
+          mFlag30(false), mFlag31(false), mUnk34(0), mUnk3c(0), mFlag40(false), mUnk44(0), mUnk48(0), mUnk4c(0), mUnk50(0), mUnk54(0), mUnk58(0), mUnk5c(0)
+    {
+    }
+
+    MarkerNode(const MarkerNode& other);   // 0x00ae3a10
+};
+MarkerNode* MoveMarkers(MarkerNode* first, MarkerNode* last, MarkerNode* dest);   // 0x00ae4590
+// eastl::vector<tMarkerNode>
+struct MarkerVector {
+    MarkerNode* mpBegin;
+    MarkerNode* mpEnd;
+    MarkerNode* mpCapacity;
+    void DoDestroyValues(MarkerNode* first, MarkerNode* last);           // 0x00ae4930
+    void reserve(unsigned n);                                                                // 0x00ae5b70
+    void DoInsertValue(MarkerNode* position, const MarkerNode& value);   // 0x00ae5d60
+    MarkerNode* erase(MarkerNode* first, MarkerNode* last)
+    {
+        MarkerNode* const position = MoveMarkers(last, mpEnd, first);
+        DoDestroyValues(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const MarkerNode& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) MarkerNode(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
+// @ 0x00ae6060
+void __cdecl ReadMarkers(IMarkerStream* pStream, MarkerVector* pMarkers)
+{
+    pMarkers->clear();
+    int count = 0;
+    EA::IO::IStream* const stream = pStream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(stream, &count, 1, 0);
+    pMarkers->reserve(count);
+    for (unsigned i = 0; i < (unsigned)count; ++i) {
+        MarkerNode marker;
+        SP::cVarListSerializer serializer(&marker, g_15665f0, SP::cVarListSerializer::kSignature);
+        serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream);
+        pMarkers->push_back(marker);
+    }
+    pStream->Finish();
 }
+}  // namespace GameplayMarkers
 
 }  // namespace Ns00ae4fd0
 

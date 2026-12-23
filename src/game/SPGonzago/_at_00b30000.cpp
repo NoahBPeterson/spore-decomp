@@ -1,9 +1,11 @@
+#include <new>
 // src/game/SPGonzago/_at_00b30000.cpp -- migrated from slice(s) s00b38e50, s00b3fe40, s00b3ef30, s00b3cf00, s00b3ac20, s00b3aaf0, s00b38190, s00b362c0, s00b35300 by tools/migrate/rewrite.py
 // Object file: SPGonzago/_at_00b30000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
 #include "game/types.h"
+#include "eastl/memory.h"
 #include "assign_vector_range.h"
 #include "sse_helpers.h"
 #include "EA/Text/AnalysisInfo.h"
@@ -4860,77 +4862,128 @@ static __forceinline void ReleaseHandle(RefHandle_s00b3_8190* h)
         h->mpOwner->Release(h, (bool)(((unsigned int)h->mFlags) >> 31));
 }
 
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace PairInsert {
+// The element as eastl copies it: a counted handle and a value.
+struct HandlePtr {
+    RefHandle_s00b3_8190* mpHandle;
+    HandlePtr(const HandlePtr& x) : mpHandle(x.mpHandle) { if (mpHandle) ++mpHandle->mRefCount; }
+    HandlePtr& operator=(const HandlePtr& x)
+    {
+        RefHandle_s00b3_8190* const handle = x.mpHandle;
+        RefHandle_s00b3_8190* const old = mpHandle;
+        if (handle != old) {
+            if (handle)
+                ++handle->mRefCount;
+            mpHandle = handle;
+            if (old)
+                old->Decrement();
+        }
+        return *this;
+    }
+    ~HandlePtr() { if (mpHandle) mpHandle->Decrement(); }
+};
+struct Pair {
+    HandlePtr mHandle;    // +0x00
+    float     mValue;     // +0x04
+};
+// eastl::fixed_vector<Pair>
+struct PairVector {
+    Pair* mpBegin;       // +0x00
+    Pair* mpEnd;         // +0x04
+    Pair* mpCapacity;    // +0x08
+    int   mAllocator;    // +0x0c
+    Pair* mpBuffer;      // +0x10
+};
+struct ElementIterator {
+    Pair* mpCurrent;
+    explicit ElementIterator(Pair* position) : mpCurrent(position) {}
+};
+struct NotTrivial {};
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Pair* first, const Pair* last, Pair* dest, NotTrivial)  // 0x00b36200
+{
+    ElementIterator current(dest);
+    for (; first != last; ++first, ++current.mpCurrent)
+        ::new ((void*)current.mpCurrent) Pair(*first);
+    return current;
+}
+__declspec(noinline) Pair* MoveBackward(Pair* first, Pair* last, Pair* destEnd)  // 0x00b365a0
+{
+    while (last != first)
+        *--destEnd = *--last;
+    return destEnd;
+}
+__declspec(noinline) void Fill(Pair* first, Pair* last, const Pair* value)  // 0x00b364c0
+{
+    for (; first != last; ++first)
+        *first = *value;
+}
+__declspec(noinline) void UninitializedFillNImpl(Pair* dest, unsigned n, const Pair* value, NotTrivial)  // 0x00b36250
+{
+    for (; n > 0; --n, ++dest)
+        ::new ((void*)dest) Pair(*value);
+}
+static __forceinline void UninitializedFillN(Pair* dest, unsigned n, const Pair* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Pair* UninitializedCopy(Pair* first, Pair* last, Pair* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+Pair* MoveStart(Pair* first, Pair* last, Pair* dest);  // 0x00b36280
+void MoveCommit(Pair* first, Pair* last, Pair* dest);  // 0x00b362c0
+static __forceinline Pair* Relocate(Pair* first, Pair* last, Pair* dest)
+{
+    Pair* const pResult = MoveStart(first, last, dest);
+    MoveCommit(first, last, dest);
+    return pResult;
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)EAAllocateWithFile(nNewSize * sizeof(T), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator_delete(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace PairInsert
+
 // @ 0x00b38690
 void RefPairVec::FUN_00b38690(RefPair_s00b3_8190* position, unsigned int n, const RefPair_s00b3_8190* value)
 {
-    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
-        if (n != 0) {
-            RefPair_s00b3_8190 temp;
-            temp.mpHandle = value->mpHandle;
-            if (temp.mpHandle != 0) ++temp.mpHandle->mRefCount;
-            temp.mValue = value->mValue;
-
-            RefPair_s00b3_8190* const destPosition = position;
-            const unsigned int nExtra = (unsigned int)(mpEnd - destPosition);
-            RefPair_s00b3_8190* const pEnd = mpEnd;
-
-            if (n < nExtra) {
-                const unsigned int nBytes = n * 8;
-                RefPair_s00b3_8190* const pCopyFrom = (RefPair_s00b3_8190*)((char*)mpEnd - nBytes);
-                RefPair_s00b3_8190* pCopied;
-                UninitCopyOut(&pCopied, pCopyFrom, mpEnd, mpEnd, (unsigned int)pCopyFrom);
-                mpEnd = (RefPair_s00b3_8190*)((char*)mpEnd + nBytes);
-                CopyBackward(destPosition, pCopyFrom, pEnd);
-                FillAssign(destPosition, (RefPair_s00b3_8190*)((char*)destPosition + nBytes), &temp);
-            } else {
-                const unsigned int nFill = n - nExtra;
-                const unsigned int nFillBytes = nFill * 8;
-                UninitFillN(mpEnd, nFill, &temp, nFill);
-                mpEnd = (RefPair_s00b3_8190*)((char*)mpEnd + nFillBytes);
-                RefPair_s00b3_8190* pCopied;
-                UninitCopyOut(&pCopied, destPosition, pEnd, mpEnd, nFill);
-                mpEnd = (RefPair_s00b3_8190*)((char*)mpEnd + nExtra * 8);
-                FillAssign(destPosition, pEnd, &temp);
-            }
-
-            if (temp.mpHandle != 0) ReleaseHandle(temp.mpHandle);
-        }
-    } else {
-        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
-        unsigned int nGrowSize;
-        if (nPrevSize != 0)
-            nGrowSize = nPrevSize * 2;
-        else
-            nGrowSize = 1;
-        unsigned int nNewSize;
-        if (nGrowSize > nPrevSize + n)
-            nNewSize = nGrowSize;
-        else
-            nNewSize = nPrevSize + n;
-
-        RefPair_s00b3_8190* pNewData;
-        if (nNewSize != 0) {
-            pNewData = (RefPair_s00b3_8190*)EAAllocateWithFile(
-                nNewSize * 8, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                0xd1);
-        } else {
-            pNewData = 0;
-        }
-
-        RefPair_s00b3_8190* pNewEnd = UninitCopyImpl(mpBegin, position, pNewData);
-        DestroyRange(mpBegin, position, pNewData);
-        UninitFillN(pNewEnd, n, value, (unsigned int)pNewEnd);
-        RefPair_s00b3_8190* pSuffix = pNewEnd + n;
-        pNewEnd = UninitCopyImpl(position, mpEnd, pSuffix);
-        DestroyRange(position, mpEnd, pSuffix);
-
-        if (mpBegin != 0 && mpBegin != mpBuffer) operator_delete(mpBegin);
-
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
+    PairInsert::DoInsertValues((PairInsert::PairVector*)this, (PairInsert::Pair*)position, n, *(const PairInsert::Pair*)value);
 }
 
 // @ 0x00b388a0
@@ -6654,32 +6707,32 @@ int cSpatialProxy::FUN_00b3ef30(void* obj, int count, void* vec, int idx, void* 
 }
 
 // @ 0x00b3f260
-extern "C" void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* dst) throw(...)
+eastl::generic_iterator<Elem3c> __cdecl FUN_00b3f260(eastl::generic_iterator<const Elem3c> first, eastl::generic_iterator<const Elem3c> last, eastl::generic_iterator<Elem3c> dst)
 {
-    Elem3c* d = dst;
-    *out = d;
-    for (; first != last; ++first, ++d)
-    {
-        if (d != 0)
-        {
-            d->f0 = first->f0;
-            d->f1 = first->f1;
-            d->f2 = first->f2;
-            d->f3 = first->f3;
-            d->p = first->p;
-            d->f4 = first->f4;
-            d->f5 = first->f5;
-            d->f6 = first->f6;
-            d->f7 = first->f7;
-            d->f8 = first->f8;
-            d->f9 = first->f9;
-            d->f10 = first->f10;
-            d->f11 = first->f11;
-            d->f12 = first->f12;
-            d->b = first->b;
+    eastl::generic_iterator<Elem3c> cur = dst;
+    for (; first != last; ++first, ++cur) {
+        Elem3c* p = cur.mIterator;
+        if (p) {
+            const Elem3c* q = first.mIterator;
+            p->f0 = q->f0;
+            p->f1 = q->f1;
+            p->f2 = q->f2;
+            p->f3 = q->f3;
+            p->p = q->p;
+            float* d = &p->f4;
+            d[0] = q->f4;
+            d[1] = q->f5;
+            d[2] = q->f6;
+            d[3] = q->f7;
+            d[4] = q->f8;
+            d[5] = q->f9;
+            d[6] = q->f10;
+            d[7] = q->f11;
+            d[8] = q->f12;
+            p->b = q->b;
         }
     }
-    *out = d;
+    return cur;
 }
 
 // @ 0x00b3f300

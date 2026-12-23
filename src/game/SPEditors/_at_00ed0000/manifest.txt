@@ -91,3 +91,4 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  @FUN_00edeb20@8  00edeb20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  _FUN_00edfce0  00edfce0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f_edfed0@CLS@@QAEHXZ  00edfed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd020@@YAXPAHHPAUcString_s00edcfc0@@@Z  00edd020  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

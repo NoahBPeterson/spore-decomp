@@ -1547,15 +1547,9 @@ struct HotSpotRow {
   cFishingHotSpot mSpot;      // 0x08
 };
 cFishingHotSpot* findHotSpot(u32 key);
-extern "C" void __cdecl HeapMake(RwVector3* first, RwVector3* last, float x, float y, float z);          // 0x00c938f0
-extern "C" void __cdecl HeapAdjust(RwVector3* first, int top, int heapSize, int pos,
-                                   RwVector3 value, float x, float y, float z);                    // 0x00c92e20
-extern "C" void __cdecl HeapSort(RwVector3* first, RwVector3* last, float x, float y, float z);          // 0x00c93980
 void __cdecl PartitionPositions(RwVector3* first, RwVector3* last,
                                 float px, float py, float pz,
                                 float qx, float qy, float qz);
-void __cdecl PartialSortPositions(RwVector3* first, RwVector3* mid, RwVector3* last,
-                                  float x, float y, float z);
 struct cSub34 { void** mpVtable; };                 // embedded at cTribe+0x34
 struct cSpatial120Base {
   void** mpVtable;          // 0x000
@@ -7129,30 +7123,21 @@ void __cdecl PartitionPositions(RwVector3* first, RwVector3* last, float px, flo
   }
 }
 
+void __cdecl FUN_00c938f0(V3_c92e20* first, V3_c92e20* last, DistCmp_c92e20 compare);   // 0x00c938f0 eastl::make_heap
+void __cdecl FUN_00c93980(V3_c92e20* first, V3_c92e20* last, DistCmp_c92e20 compare);   // 0x00c93980 eastl::sort_heap
 // @ 0x00c94270
-void __cdecl PartialSortPositions(RwVector3* first, RwVector3* mid, RwVector3* last, float x, float y, float z)
+void __cdecl PartialSortPositions(V3_c92e20* first, V3_c92e20* middle, V3_c92e20* last, DistCmp_c92e20 compare)
 {
-  HeapMake(first, mid, x, y, z);
-
-  for (RwVector3* p = mid; p < last; ++p) {
-    float ax = x - p->x;
-    float ay = y - p->y;
-    float az = z - p->z;
-    float da = ax * ax + ay * ay + az * az;
-
-    float bx = x - first->x;
-    float by = y - first->y;
-    float bz = z - first->z;
-    float db = bx * bx + by * by + bz * bz;
-
-    if (da < db) {
-      RwVector3 tmp = *p;
-      *p = *first;
-      HeapAdjust(first, 0, (int)(mid - first), 0, tmp, x, y, z);
+    // eastl::partial_sort
+    FUN_00c938f0(first, middle, compare);
+    for (V3_c92e20* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const V3_c92e20 temp(*i);
+            *i = *first;
+            FUN_00c92e20(first, 0, (int)(middle - first), 0, temp, compare);
+        }
     }
-  }
-
-  HeapSort(first, mid, x, y, z);
+    FUN_00c93980(first, middle, compare);
 }
 
 // @ 0x00c94430

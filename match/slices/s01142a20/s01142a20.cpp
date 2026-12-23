@@ -496,101 +496,100 @@ extern "C" void FUN_01143600(int p, int param2)
 // ===========================================================================
 //  FUN_011436e0
 // ===========================================================================
-// @ 0x011436e0
-extern "C" void FUN_011436e0(int p, int param2, uint32_t count)
+struct SampleChunk {                    // 0x14 bytes
+    uint8_t* pData;                     // +0x00
+    uint32_t pad04;
+    uint32_t pad08;
+    int32_t  size;                      // +0x0c
+    uint8_t  flag;                      // +0x10
+    uint8_t  pad11[3];
+};
+
+struct UnpackState {
+    uint8_t  pad00[0x24];
+    int32_t  mChunkOffset;              // +0x24  self-relative offset of the descriptor array
+    uint8_t  pad28[6];
+    uint8_t  mChannels;                 // +0x2e
+    uint8_t  pad2f;
+    uint8_t  mChunkIndex;               // +0x30
+    uint8_t  pad31;
+    uint8_t  mChunkCount;               // +0x32
+    uint8_t  pad33;
+    uint8_t* mData;                     // +0x34  current read pointer
+    int32_t  mRemain;                   // +0x38  bytes left in the current chunk
+};
+
+struct DstBuffer {
+    uint32_t pad00;
+    float*   mData;                     // +0x04
+    uint8_t  pad08[6];
+    uint16_t mStride;                   // +0x0e  destination elements per channel
+};
+
+// Advance to the next descriptor when the current chunk is exhausted.
+static __forceinline SampleChunk* NextChunk(UnpackState* st)
 {
-    if (*(int*)(p + 0x38) < 1) {
-        char* e = (char*)(*(int*)(p + 0x24) + (uint32_t)*(uint8_t*)(p + 0x30) * 0x14 + p);
-        if (*(int*)(e + 0xc) == 0) {
-            e = 0;
-        } else {
-            (*(uint8_t*)(p + 0x30))++;
-            if (*(uint8_t*)(p + 0x32) <= *(uint8_t*)(p + 0x30))
-                *(uint8_t*)(p + 0x30) = 0;
+    SampleChunk* const chunk = &((SampleChunk*)((uint8_t*)st + st->mChunkOffset))[st->mChunkIndex];
+    if (chunk->size == 0)
+        return 0;
+    ++*(volatile uint8_t*)&st->mChunkIndex;
+    const uint8_t index = *(volatile uint8_t*)&st->mChunkIndex;
+    if (index >= st->mChunkCount)
+        st->mChunkIndex = 0;
+    return chunk;
+}
+
+static __forceinline uint8_t* BeginChunk(UnpackState* st)
+{
+    if (st->mRemain <= 0) {
+        const SampleChunk* const chunk = NextChunk(st);
+        if (!chunk->flag) {
+            st->mData = 0;
+            st->mRemain = 0;
         }
-        if (*(int8_t*)(e + 0x10) == 0) {
-            *(int*)(p + 0x34) = 0;
-            *(int*)(p + 0x38) = 0;
-        }
-        *(int*)(p + 0x34) = *(int*)e;
-        *(int*)(p + 0x38) = *(int*)(e + 0xc);
+        st->mData = chunk->pData;
+        st->mRemain = chunk->size;
     }
-    uint32_t n = *(uint8_t*)(p + 0x2e);
-    int src = *(int*)(p + 0x34);
-    for (uint32_t c = 0; c < n; c++) {
-        int d = *(int*)(param2 + 4) + (uint32_t)*(uint16_t*)(param2 + 0xe) * c * 4;
-        uint8_t* pb = (uint8_t*)(src + c);
-        uint32_t k = 0;
-        if ((int)count > 3) {
-            uint32_t n4 = ((count - 4) >> 2) + 1;
-            float* pd = (float*)(d + 8);
-            k = n4 * 4;
-            do {
-                pd[-2] = (float)(int)(pb[0] - 0x80) * 0.0078125f;
-                pd[-1] = (float)(int)(pb[1] - 0x80) * 0.0078125f;
-                pd[0]  = (float)(int)(pb[2] - 0x80) * 0.0078125f;
-                pd[1]  = (float)(int)(pb[3] - 0x80) * 0.0078125f;
-                pb += 4;
-                pd += 4;
-                n4--;
-            } while (n4 != 0);
-        }
-        for (; k < count; k++) {
-            *(float*)(d + k * 4) = (float)(int)(*pb - 0x80) * 0.0078125f;
-            pb++;
+    return st->mData;
+}
+
+// @ 0x011436e0
+int Unpack8Unsigned(UnpackState* st, DstBuffer* buf, int n)
+{
+    const uint8_t* const data = BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    const uint8_t* src = (const uint8_t*)data;
+    for (uint32_t ch = 0; ch < channels; ch++) {
+        const uint8_t* s = src + ch;
+        float* const out = buf->mData + buf->mStride * ch;
+        for (uint32_t i = 0; i < (uint32_t)n; i++) {
+            out[i] = (float)(*s - 0x80) * 0.0078125f;
+            s++;
         }
     }
-    *(int*)(p + 0x34) += n * count;
-    *(int*)(p + 0x38) -= count;
+    st->mData += channels * n;
+    st->mRemain -= n;
+    return n;
 }
 
 // ===========================================================================
 //  FUN_01143830
 // ===========================================================================
 // @ 0x01143830
-extern "C" void FUN_01143830(int p, int param2, uint32_t count)
+int Unpack8Signed(UnpackState* st, DstBuffer* buf, int n)
 {
-    if (*(int*)(p + 0x38) < 1) {
-        char* e = (char*)(*(int*)(p + 0x24) + (uint32_t)*(uint8_t*)(p + 0x30) * 0x14 + p);
-        if (*(int*)(e + 0xc) == 0) {
-            e = 0;
-        } else {
-            (*(uint8_t*)(p + 0x30))++;
-            if (*(uint8_t*)(p + 0x32) <= *(uint8_t*)(p + 0x30))
-                *(uint8_t*)(p + 0x30) = 0;
-        }
-        if (*(int8_t*)(e + 0x10) == 0) {
-            *(int*)(p + 0x34) = 0;
-            *(int*)(p + 0x38) = 0;
-        }
-        *(int*)(p + 0x34) = *(int*)e;
-        *(int*)(p + 0x38) = *(int*)(e + 0xc);
-    }
-    uint32_t n = *(uint8_t*)(p + 0x2e);
-    int src = *(int*)(p + 0x34);
-    for (uint32_t c = 0; c < n; c++) {
-        int d = *(int*)(param2 + 4) + (uint32_t)*(uint16_t*)(param2 + 0xe) * c * 4;
-        char* pb = (char*)(src + c);
-        uint32_t k = 0;
-        if ((int)count > 3) {
-            uint32_t n4 = ((count - 4) >> 2) + 1;
-            float* pd = (float*)(d + 8);
-            k = n4 * 4;
-            do {
-                pd[-2] = (float)(int)pb[0] * 0.0078125f;
-                pd[-1] = (float)(int)pb[1] * 0.0078125f;
-                pd[0]  = (float)(int)pb[2] * 0.0078125f;
-                pd[1]  = (float)(int)pb[3] * 0.0078125f;
-                pb += 4;
-                pd += 4;
-                n4--;
-            } while (n4 != 0);
-        }
-        for (; k < count; k++) {
-            *(float*)(d + k * 4) = (float)(int)*pb * 0.0078125f;
-            pb++;
+    const uint8_t* const data = BeginChunk(st);
+    const uint32_t channels = st->mChannels;
+    const int8_t* src = (const int8_t*)data;
+    for (uint32_t ch = 0; ch < channels; ch++) {
+        const int8_t* s = src + ch;
+        float* const out = buf->mData + buf->mStride * ch;
+        for (uint32_t i = 0; i < (uint32_t)n; i++) {
+            out[i] = (float)*s * 0.0078125f;
+            s++;
         }
     }
-    *(int*)(p + 0x34) += n * count;
-    *(int*)(p + 0x38) -= count;
+    st->mData += channels * n;
+    st->mRemain -= n;
+    return n;
 }

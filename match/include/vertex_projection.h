@@ -174,18 +174,15 @@ __declspec(noinline) Vector3 Skin(Vector3* normalOut, const Vector3& position, c
 
 struct AxisX {
     static float Along(const Vector3& p) { return p.x; }
-    static float Side(const Vector3& p) { return p.y; }
-    static float Front(const Vector3& p) { return p.z; }
+    static Vector2 Cross(const Vector3& p) { return Vector2(p.y, p.z); }
 };
 struct AxisY {
     static float Along(const Vector3& p) { return p.y; }
-    static float Side(const Vector3& p) { return p.z; }
-    static float Front(const Vector3& p) { return p.x; }
+    static Vector2 Cross(const Vector3& p) { return Vector2(p.z, p.x); }
 };
 struct AxisZ {
     static float Along(const Vector3& p) { return p.z; }
-    static float Side(const Vector3& p) { return p.x; }
-    static float Front(const Vector3& p) { return p.y; }
+    static Vector2 Cross(const Vector3& p) { return Vector2(p.x, p.y); }
 };
 
 // Wraps the texture around an axis: u is the angle (4 / pi = 1.2732406 for each radian), v the height.
@@ -199,8 +196,9 @@ struct Cylinder {
     static Vector2 Map(const Vector3& point, const Cylinder& cylinder, const TextureInfo& texture)
     {
         Vector2 uv;
-        const float side = Axis::Side(point) - cylinder.mCenterSide;
-        const float front = Axis::Front(point) - cylinder.mCenterFront;
+        const Vector2& cross = Axis::Cross(point);
+        const float side = cross.x - cylinder.mCenterSide;
+        const float front = cross.y - cylinder.mCenterFront;
         uv.y = cylinder.mHeightScale * Axis::Along(point);
         float square = side * side;
         square += front * front;

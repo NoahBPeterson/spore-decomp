@@ -51,6 +51,8 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "hkThreadMemory.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cObstacleManager.h"
+#include "SP/LoadSaveHelp.h"
+#include "Simulator/cCivModeStrategy.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Variant.h"
 typedef ObstacleMultimap::InsertResult InsertResult;
@@ -8539,105 +8541,102 @@ void __stdcall UpdateWorldVisibility(int unused)
     }
 }
 
-// ---- migrated 0x00b5e0b0 declarations ----
-struct StyleHTNode_s00b5e0b0 {                  // node of eastl hashtable<u32, ...>
-    StyleHTNode_s00b5e0b0* mpNext;              // +0x00
-    void*        mpValue;             // +0x04
+// ---- serializer profile tree: the hash_map<uint32_t, ProfileNode*> of every serialized object at 0x0152d69c
+struct ProfileParentVec {
+    ProfileParent** mpBegin;
+    ProfileParent** mpEnd;
+    ProfileParent** mpCapacity;
+    // noalias: the call changes no local but the element it is given, so cl keeps the node in a register (codegen.md 20.6)
+    __declspec(noalias) void DoInsertValue(ProfileParent** position, ProfileParent* const& value);   // 0x00690b80
+    void push_back(ProfileParent* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ProfileParent*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
-struct StyleHTIter_s00b5e0b0 { StyleHTNode_s00b5e0b0* node; void* bucket; };
-struct StyleMapPair_s00b5e0b0 { void* a; void* b; };
-struct StyleMapInsert_s00b5e0b0 { StyleHTNode_s00b5e0b0* node; void* bucket; bool inserted; };
-struct true_type_t_s00b5e0b0 {};
-struct StyleMap_s00b5e0b0 {                     // eastl::hashtable<u32, pair<u32,void*>>
-    unsigned      mRehashBase;        // +0x00
-    StyleHTNode_s00b5e0b0** mpBucketArray;      // +0x04
-    unsigned      mBucketCount;       // +0x08
-    unsigned      mElementCount;      // +0x0c
-    void Find(StyleHTIter_s00b5e0b0* out, const unsigned* key);   // 0x00645ed0
-    StyleMapInsert_s00b5e0b0 DoInsertValue(const StyleMapPair_s00b5e0b0& value, true_type_t_s00b5e0b0 t);   // 0x007c3990
-    StyleHTNode_s00b5e0b0* End() { return mpBucketArray[mBucketCount]; }
+struct ProfileName : eastl::string16 {
+    ProfileName& operator+=(const wchar_t* text) { append(text, text + CharStrlen(text)); return *this; }
+    static int CharStrlen(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return (int)(end - text);
+    }
 };
-extern StyleMap_s00b5e0b0 g_StyleMap_s00b5e0b0;           // 0x0152d69c
+struct ProfileNode : ProfileParent {
+    uint32_t         mReserved10[2];                      // +0x10
+    ProfileParentVec mParents;                            // +0x18
+    uint32_t         mReserved24[2];                      // +0x24
+    ProfileName      mName;                               // +0x2c
+    uint32_t         mReserved3c[14];                     // +0x3c
+    ProfileNode(const void* object);                      // 0x00694e60
+    static void* operator new(size_t size) { return ::operator new[](size, "Simulator", 0, 0, 0, 0); }
+};
+struct ProfileMapPair {
+    uint32_t first;
+    ProfileNode* second;
+    ProfileMapPair(uint32_t key, ProfileNode* node) : first(key), second(node) {}
+};
+struct ProfileMapIterator {
+    ProfileMapPair*  mpNode;
+    ProfileMapPair** mpBucket;
+    ProfileMapIterator() {}
+    ProfileMapIterator(ProfileMapPair* node, ProfileMapPair** bucket) : mpNode(node), mpBucket(bucket) {}
+    ProfileMapPair* operator->() const { return mpNode; }
+    bool operator==(const ProfileMapIterator& x) const { return mpNode == x.mpNode; }
+};
+struct ProfileMapInsertResult { ProfileMapIterator mIterator; bool mbInserted; };
+struct ProfileUniqueKeys {};                              // eastl::true_type: the map has unique keys
+struct ProfileMap {
+    uint32_t         mReserved00;
+    ProfileMapPair** mpBucketArray;                       // +0x04
+    uint32_t         mnBucketCount;                       // +0x08
+    ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __declspec(noalias) ProfileMapIterator find(const uint32_t& key);         // 0x00645ed0
+    ProfileMapInsertResult DoInsertValue(const ProfileMapPair& value, ProfileUniqueKeys);   // 0x007c3990
+    ProfileMapInsertResult insert(const ProfileMapPair& value) { return DoInsertValue(value, ProfileUniqueKeys()); }
+};
+extern ProfileMap gProfileNodes;                          // 0x0152d69c
 
-struct PtrVec_s00b5e0b0 {                       // eastl::vector<void*>
-    void** mpBegin;                   // +0x00
-    void** mpEnd;                     // +0x04
-    void** mpCap;                     // +0x08
-    void DoInsertValue(void** pos, void* const& value);   // 0x00690b80
+struct ProfileTreeNode : ProfileParent {
+    void PushChild(ProfileNode* const& node)
+    {
+        ((ProfileParentVec&)mChildren).push_back(reinterpret_cast<ProfileParent* const&>(node));
+    }
+    // The node becomes a child of this one, and this one a parent of it.
+    __forceinline void Link(ProfileNode* const& node)
+    {
+        PushChild(node);
+        node->mParents.push_back(this);
+    }
 };
-struct ContHolder_s00b5e0b0 {                   // the vector sits at +4
-    void*  mpPad;                     // +0x00
-    PtrVec_s00b5e0b0 mVec;                      // +0x04
+
+// Holds one Gonzago subsystem and shows it in the serializer profile tree.
+struct cGonzagoSubsystemContainer {
+    Simulator::cModeSubsystem* mpSubsystem;               // +0x00
+    bool AddToProfile(ProfileParent* parent);             // 0x00b5e0b0
 };
-struct WObj_s00b5e0b0 {
-    char    mPad00[0x18];
-    PtrVec_s00b5e0b0 mList18;                  // +0x18
-    char    mPad24[0x08];
-    void*   mpStr;                    // +0x2c (eastl::wstring)
-};
-struct Big2Ops_s00b5e0b0 { void* Big2_Init(void* arg); };                         // 0x00694e60
-struct WStrOps_s00b5e0b0 { void WStr_Append(const wchar_t* a, const wchar_t* b); };   // 0x00429580
-void* __cdecl WStr_Format_s00b5e0b0(void* dst, const wchar_t* fmt, void* arg);   // 0x0041e050
 
 // @ 0x00b5e0b0
-unsigned __fastcall FUN_00b5e0b0(void** self, int dummy, ContHolder_s00b5e0b0* pVec)
+bool cGonzagoSubsystemContainer::AddToProfile(ProfileParent* parent)
 {
-    StyleHTIter_s00b5e0b0 it;
-    g_StyleMap_s00b5e0b0.Find(&it, (const unsigned*)self);
-    StyleHTNode_s00b5e0b0* iter = it.node;
-    if (iter != g_StyleMap_s00b5e0b0.End()) {
-        WObj_s00b5e0b0* obj = (WObj_s00b5e0b0*)iter->mpValue;
-        if (pVec->mVec.mpEnd < pVec->mVec.mpCap) {
-            *pVec->mVec.mpEnd = obj;
-            pVec->mVec.mpEnd += 1;
-        } else {
-            pVec->mVec.DoInsertValue(pVec->mVec.mpEnd, obj);
-        }
-        if (obj->mList18.mpEnd < obj->mList18.mpCap) {
-            *obj->mList18.mpEnd = pVec;
-            obj->mList18.mpEnd += 1;
-        } else {
-            obj->mList18.DoInsertValue(obj->mList18.mpEnd, pVec);
-        }
-        return 1;
-    }
-    WObj_s00b5e0b0* obj = (WObj_s00b5e0b0*)sim_operator_new_s00b5e0b0(0x74, "Simulator", 0, 0, 0, 0);
-    if (obj != 0)
-        obj = (WObj_s00b5e0b0*)((Big2Ops_s00b5e0b0*)obj)->Big2_Init(self);
-    else
-        obj = 0;
-    WStr_Format_s00b5e0b0(&obj->mpStr, L"cGonzagoSubsystemContainer @ 0x%08x", self);
-    if (pVec->mVec.mpEnd < pVec->mVec.mpCap) {
-        *pVec->mVec.mpEnd = obj;
-        pVec->mVec.mpEnd += 1;
+    ProfileMapIterator it = gProfileNodes.find((uint32_t)mpSubsystem);
+    if (it == gProfileNodes.end()) {
+        ProfileNode* node = new ProfileNode(this);
+        node->mName.sprintf(L"cGonzagoSubsystemContainer @ 0x%08x", this);
+        ((ProfileTreeNode*)parent)->Link(node);
+        gProfileNodes.insert(ProfileMapPair((uint32_t)this, node));
+        if (mpSubsystem)
+            mpSubsystem->AddToProfile(node);
+        else
+            node->mName += L" No subsystem!";
     } else {
-        pVec->mVec.DoInsertValue(pVec->mVec.mpEnd, obj);
+        ((ProfileTreeNode*)parent)->Link(it->second);
     }
-    if (obj->mList18.mpEnd < obj->mList18.mpCap) {
-        *obj->mList18.mpEnd = pVec;
-        obj->mList18.mpEnd += 1;
-    } else {
-        obj->mList18.DoInsertValue(obj->mList18.mpEnd, pVec);
-    }
-    {
-        StyleMapPair_s00b5e0b0 pair;
-        pair.a = self;
-        pair.b = obj;
-        g_StyleMap_s00b5e0b0.DoInsertValue(pair, true_type_t_s00b5e0b0());
-    }
-    if (*self != 0) {
-        typedef void (__fastcall *Vfn)(void*, int, void*);
-        void** vt = (void**)*self;
-        ((Vfn)vt[0x34 / 4])(*self, 0, obj);
-        return 1;
-    }
-    {
-        const wchar_t* s = L" No subsystem!";
-        const wchar_t* e = s;
-        while (*e) ++e;
-        ((WStrOps_s00b5e0b0*)&obj->mpStr)->WStr_Append(s, e);
-    }
-    return 1;
+    return true;
 }
 
 // ---- migrated 0x00b5e3f0 declarations ----
@@ -8941,7 +8940,7 @@ cSuperPowersCommand::cSuperPowersCommand() : cCommandBase_s00b5f620(), mSpec(tru
 unsigned char FUN_00b5f1b0(int a, int b)
 {
     if (b != 0)
-        ((void(__thiscall*)(void*, int))FUN_00b5e0b0)((void*)b, a);
+        ((cGonzagoSubsystemContainer*)b)->AddToProfile((ProfileParent*)a);
     return 1;
 }
 

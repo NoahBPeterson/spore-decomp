@@ -326,10 +326,11 @@ struct Elem24Vec {
 };
 struct HashNode_s0042_0c70 { uint32_t key; uint32_t value; HashNode_s0042_0c70* next; };
 struct RehashResult { uint8_t doRehash; uint32_t newBucketCount; };
-struct Iter_s0042_0c70 { HashNode_s0042_0c70* node; HashNode_s0042_0c70** bucket; Iter_s0042_0c70(HashNode_s0042_0c70* n, HashNode_s0042_0c70** b) : node(n), bucket(b) {}  };
+struct Iter_s0042_0c70 { HashNode_s0042_0c70* node; HashNode_s0042_0c70** bucket; Iter_s0042_0c70(HashNode_s0042_0c70* n, HashNode_s0042_0c70** b) : node(n), bucket(b) {}
+    Iter_s0042_0c70(const Iter_s0042_0c70& o) { HashNode_s0042_0c70** b = o.bucket; HashNode_s0042_0c70* nd = o.node; node = nd; bucket = b; } };
 struct InsertResult {
     Iter_s0042_0c70 first; uint8_t second;
-    InsertResult(Iter_s0042_0c70 i, const bool& b) : first(i), second(b) {}
+    InsertResult(const Iter_s0042_0c70& i, const bool& b) : first(i), second(b) {}
 };
 struct FieldHash { uint32_t operator()(uint32_t k) const; };
 struct FieldEq { bool operator()(uint32_t a, uint32_t b) const; };
@@ -347,11 +348,12 @@ struct FieldSetHashTable {
     HashNode_s0042_0c70* DoAllocateNode(const HashNode_s0042_0c70* v);
     void DoRehash(uint32_t n);
     uint32_t GetHash(uint32_t k) { return hash(k); }
+    uint32_t GetKey(const HashNode_s0042_0c70* n) { return n->key; }
     bool Compare(uint32_t a, uint32_t b) { return eq(a, b); }
     HashNode_s0042_0c70* DoFindNode(HashNode_s0042_0c70* p, const uint32_t& k)
     {
         for (; p; p = p->next) {
-            if (Compare(k, p->key)) return p;
+            if (Compare(k, GetKey(p))) return p;
         }
         return 0;
     }

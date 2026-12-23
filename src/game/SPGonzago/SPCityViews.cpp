@@ -609,12 +609,22 @@ struct MapIter_00e89eb0 {
     MapIter_00e89eb0(void* n, void* b) : mpNode(n), mpBucket(b) {}
     MapIter_00e89eb0(const MapIter_00e89eb0& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
+// eastl::prime_rehash_policy
+struct SoundMapRehashPolicy {
+    float mfMaxLoadFactor;    // +0x00
+    float mfGrowthFactor;     // +0x04
+    u32   mnNextResize;       // +0x08
+    SoundMapRehashPolicy() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
 struct SoundMap {
     u32     m00;              // +0x00
     void**  mpBucketArray;    // +0x04
     u32     mnBucketCount;    // +0x08
     u32     mnElementCount;   // +0x0c
+    SoundMapRehashPolicy mRehashPolicy;   // +0x10
 
+    SoundMap() { Reset(); }
+    void Reset() { mnBucketCount = 1; mpBucketArray = (void**)&g_bucketSentinel; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
     MapIter find(const u32& key);       // 0x00645ed0
     MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
     u32*    lookup(const u32& key);     // 0x00ad3da0
@@ -694,29 +704,6 @@ public:
 
     cBuildingView_s00e8_99b0();                // 0x00e87b70
     void init(u32 param);           // 0x00e88e10
-};
-}
-namespace SP {
-class cCulturalTargetView {
-public:
-    void**   mpVtbl;                // +0x00
-    u8       pad04[0x0c - 0x04];
-    void*    mpObject;              // +0x0c
-    u8       pad10[0x34 - 0x10];
-    SoundMap mSoundMap;             // +0x34
-    float    m44;                   // +0x44
-    float    m48;                   // +0x48
-    u32      m4c;                   // +0x4c
-    u8       pad50[0x54 - 0x50];
-
-    cCulturalTargetView();                          // 0x00e89d60
-    ~cCulturalTargetView();                         // 0x00e89f20
-    u32  FUN_00e89e50(u32 id, u32 key, Float3* p);  // 0x00e89e50
-    void FUN_00e89eb0(u32 key, u8 val);             // 0x00e89eb0
-    void HandleSimulationUpdate(u32 a, u32 b);      // 0x00e89f80
-    void BaseCtor();
-    void BaseDtor();
-    void BaseUpdate(u32 a, u32 b);                  // 0x00e92ca0
 };
 }
 namespace SP {
@@ -1232,6 +1219,23 @@ public:
 
     cCitySoundLoopView_s00e8_7cf0();                               // factory-inlined (no standalone symbol)
 };
+namespace SP {
+class cCulturalTargetView : public cSpatialObjectView_s00e8_7cf0 {
+public:
+    u8       pad04[0x0c - 0x04];
+    void*    mpObject;              // +0x0c
+    u8       pad10[0x34 - 0x10];
+    SoundMap mSoundMap;             // +0x34
+    u8       pad50[0x54 - 0x50];
+
+    cCulturalTargetView();                          // 0x00e89d60
+    ~cCulturalTargetView();                         // 0x00e89f20
+    u32  FUN_00e89e50(u32 id, u32 key, Float3* p);  // 0x00e89e50
+    void FUN_00e89eb0(u32 key, u8 val);             // 0x00e89eb0
+    void HandleSimulationUpdate(u32 a, u32 b);      // 0x00e89f80
+    void BaseUpdate(u32 a, u32 b);                  // 0x00e92ca0
+};
+}
 class cCityWallsView_s00e8_7cf0 : public cSpatialObjectView_s00e8_7cf0 {
 public:
     u32 pad04[2];                                       // +0x04
@@ -2669,16 +2673,6 @@ SP::cBuildingView_s00e8_99b0* __stdcall FUN_00e89d10(u32 param)
 // @ 0x00e89d60
 SP::cCulturalTargetView::cCulturalTargetView()
 {
-    BaseCtor();
-    float f44 = DAT_01485720;
-    *(void* volatile*)&mpVtbl = (void*)vtbl_cultural;
-    *(volatile float*)&m44 = f44;
-    *(volatile float*)&m48 = g_1470f1c;
-    u32 zero = 0;
-    *(volatile u32*)&mSoundMap.mnElementCount = zero;
-    *(volatile u32*)&m4c = zero;
-    *(volatile u32*)&mSoundMap.mnBucketCount = 1;
-    *(void* volatile*)&mSoundMap.mpBucketArray = (void*)&g_bucketSentinel;
 }
 
 // @ 0x00e89db0
@@ -2720,7 +2714,6 @@ void SP::cCulturalTargetView::FUN_00e89eb0(u32 key, u8 val)
 // @ 0x00e89f20
 SP::cCulturalTargetView::~cCulturalTargetView()
 {
-    mpVtbl = vtbl_cultural;
     ((Simulator::cSpatialObject*)mpObject)->DestroyAllEffects(1);
     FUN_00e89eb0(0x3f69195, 1);
     SoundMap* map = &mSoundMap;
@@ -2728,7 +2721,6 @@ SP::cCulturalTargetView::~cCulturalTargetView()
     map->mnElementCount = 0;
     if (map->mnBucketCount > 1)
         operator delete[](map->mpBucketArray);
-    BaseDtor();
 }
 
 // @ 0x00e89f80

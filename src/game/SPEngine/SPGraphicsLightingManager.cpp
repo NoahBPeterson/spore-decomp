@@ -392,7 +392,6 @@ struct Vec4 {
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     Vec4& operator=(const Vec4& x);
     Vector4* DoInsertValues(Vector4* position, Vector4* source);
-    void InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value);
 };
 struct Buf28 {
     char pad0[0x28];
@@ -845,6 +844,10 @@ struct StateSource {
     void* Create(void* state);          // 0x705af0
 };
 struct cLightingWorld_s0070_9cf0 {
+    char pad00[0xc];
+    StateSource* mpStates;               // +0x0c  configurations by state
+    void* mpConfig;                      // +0x10  configuration of the state below, or 0
+    void* mpState;                       // +0x14
     void SetLightingState(void* state);  // 0x0070a560 (cLightingWorld::SetLightingState)
     void Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
     void DestroySlotDequeEh();           // 0x70a070
@@ -1164,10 +1167,10 @@ template <class T> struct SpVector {
     }
     int size() const { return static_cast<int>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
+    void InsertValuesAt(T* position, uint32_t n, const T& value);
     void resize(uint32_t n, const T& value) {
         if (n > static_cast<uint32_t>(mpEnd - mpBegin))
-            reinterpret_cast<Vec4*>(this)->InsertValuesAt(reinterpret_cast<Vector4*>(mpEnd), n - static_cast<uint32_t>(size()),
-                                                          reinterpret_cast<const Vector4*>(&value));
+            InsertValuesAt(mpEnd, n - static_cast<uint32_t>(size()), value);
         else
             // the erase of [begin + n, end)
             reinterpret_cast<Vec4*>(this)->DoInsertValues(reinterpret_cast<Vector4*>(mpBegin + n), reinterpret_cast<Vector4*>(mpEnd));
@@ -3049,37 +3052,50 @@ Vector4* UninitCopyVec4(Vector4* first, Vector4* last, Vector4* result)
     return p;
 }
 
-// @ 0x00707b70
-void Vec4::InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value)
+SseVec4* UninitCopyVec4(SseVec4* first, SseVec4* last, SseVec4* result);        // 0x00706ab0
+SseVec4* CopyBackVec4(SseVec4* first, SseVec4* last, SseVec4* resultEnd);       // 0x007076f0
+
+// eastl::uninitialized_fill_n
+static __forceinline void UninitFillN(SseVec4* first, uint32_t n, const SseVec4& value)
 {
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+    for (; n > 0; --n, ++first)
+        new (first) SseVec4(value);
+}
+
+// @ 0x00707b70
+// eastl::vector<Vector4>::DoInsertValues(position, n, value)
+template <> void SpVector<SseVec4>::InsertValuesAt(SseVec4* position, uint32_t n, const SseVec4& value)
+{
+    if (n <= static_cast<uint32_t>(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const Vector4 temp = *value;
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            const SseVec4 temp = value;
+            const uint32_t nExtra = static_cast<uint32_t>(mpEnd - position);
+            SseVec4* const pEnd = mpEnd;
             if (n < nExtra) {
-                UninitCopyVec4(mpEnd - n, mpEnd, mpEnd);
-                CopyBackVec4(position, mpEnd - n, mpEnd);
-                FillVec4(position, position + n, &temp);
+                UninitCopyVec4(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackVec4(position, pEnd - n, pEnd);
+                fill_705e90(&position->m, &(position + n)->m, &temp.m);
             } else {
-                UninitFillVec4(mpEnd, n - nExtra, &temp);
-                UninitCopyVec4(position, mpEnd, mpEnd + (n - nExtra));
-                FillVec4(position, mpEnd, &temp);
+                fill_705ec0(&pEnd->m, n - nExtra, &temp.m);
+                mpEnd += n - nExtra;
+                UninitCopyVec4(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                fill_705e90(&position->m, &pEnd->m, &temp.m);
             }
-            mpEnd += n;
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        uint32_t nGrowSize = nPrevSize * 2;
-        if (nPrevSize == 0) nGrowSize = 1;
-        uint32_t nNewSize = nPrevSize + n;
-        if (nNewSize < nGrowSize) nNewSize = nGrowSize;
-        Vector4* pNewData = nNewSize ? (Vector4*)EastlAlloc8(nNewSize * 0x10, 0x10, 0, "Graphics", 0, 0,
-                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5)
-                              : 0;
-        Vector4* pNewEnd = UninitCopyVec4(mpBegin, position, pNewData);
-        UninitFillVec4(pNewEnd, n, value);
-        pNewEnd = UninitCopyVec4(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        const uint32_t nPrevSize = static_cast<uint32_t>(mpEnd - mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        SseVec4* const pNewData = nNewSize ? static_cast<SseVec4*>(operator new[](nNewSize * sizeof(SseVec4), 16, 0,
+                                      s_013eb8a4, 0, 0, s_013ebb38, 0xe5)) : 0;
+        SseVec4* const pOldBegin = mpBegin;
+        SseVec4* pNewEnd = UninitCopyVec4(pOldBegin, position, pNewData);
+        UninitFillN(pNewEnd, n, value);
+        SseVec4* const pOldEnd = mpEnd;
+        pNewEnd = UninitCopyVec4(position, pOldEnd, pNewEnd + n);
+        if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
             EastlFree(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -3994,18 +4010,13 @@ void cLightingWorld_s0070_9cf0::Shutdown()
 // @ 0x0070a560
 void cLightingWorld_s0070_9cf0::SetLightingState(void* state)
 {
-    if (*(void**)((char*)this + 0x14) != state) {
-        if (state) {
-            void* v = ((StateSource*)*(void**)((char*)this + 0xc))->Create(state);
-            *(void**)((char*)this + 0x10) = v;
-            _ReadWriteBarrier();
-            *(void**)((char*)this + 0x14) = state;
-            ((cLightingWorld_s0070_8f40*)this)->ApplyConfig();
-        } else {
-            *(void**)((char*)this + 0x10) = 0;
-            *(void**)((char*)this + 0x14) = state;
-            ((cLightingWorld_s0070_8f40*)this)->ApplyConfig();
-        }
+    if (mpState != state) {
+        if (state)
+            mpConfig = mpStates->Create(state);
+        else
+            mpConfig = 0;
+        mpState = state;
+        ((cLightingWorld_s0070_8f40*)this)->ApplyConfig();
     }
 }
 

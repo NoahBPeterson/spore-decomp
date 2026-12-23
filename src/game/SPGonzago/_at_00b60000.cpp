@@ -4879,6 +4879,40 @@ extern "C" void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld
     FUN_00b65660(out, &hit, out);
 }
 
+static __declspec(noinline) void MergeHits(C103* param_2, C103* g1, C103* dest, float* pt)
+{
+    if (param_2->m_status == 0) {
+        if (g1->m_status != 0) {
+            dest->m655f0(g1);
+            return;
+        }
+    } else if (g1->m_status != 0) {
+        float m0 = param_2->m_pos[0] * param_2->m_pos[0] + param_2->m_pos[1] * param_2->m_pos[1] +
+                   param_2->m_pos[2] * param_2->m_pos[2];
+        float m1 = g1->m_pos[0] * g1->m_pos[0] + g1->m_pos[1] * g1->m_pos[1] +
+                   g1->m_pos[2] * g1->m_pos[2];
+        if (m0 <= m1) {
+            dest->m655f0(g1);
+            return;
+        }
+        dest->m655f0(param_2);
+        return;
+    }
+    if (param_2->m_status != 0) {
+        float dz = param_2->m_pos[2] - pt[2];
+        float dx = param_2->m_pos[0] - pt[0];
+        float dy = param_2->m_pos[1] - pt[1];
+        float n[4];
+        FUN_00b65710_moved(n, pt);
+        float dot = (n[0] * dx + n[1] * dy) + n[2] * dz;
+        if (pt[4] >= dot && dot >= pt[5]) {
+            dest->m655f0(param_2);
+            return;
+        }
+    }
+    dest->m_status = 0;
+}
+
 // @ 0x00b66aa0
 void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
 {
@@ -4898,42 +4932,7 @@ void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
     FUN_00b665c0(ray, obj, out);
     FUN_00b66460(ray, a, b, filter, 6, &hit);
 
-    // Inlined C103::FUN_00b659f0 (the original passes its two C103 pointers and the ray in
-    // ecx/eax/edi, a register ABI C++ cannot spell): keep the closer of `out` and `hit`, and
-    // when both missed accept `out` only if it lies within the ray's [pt[5], pt[4]] range.
-    C103* src = out;
-    C103* other = &hit;
-    float* pt = (float*)ray;
-    if (src->m_status == 0) {
-        if (other->m_status != 0) {
-            out->m655f0(other);
-            return;
-        }
-    } else if (other->m_status != 0) {
-        float m0 = src->m_pos[0] * src->m_pos[0] + src->m_pos[1] * src->m_pos[1] +
-                   src->m_pos[2] * src->m_pos[2];
-        float m1 = other->m_pos[0] * other->m_pos[0] + other->m_pos[1] * other->m_pos[1] +
-                   other->m_pos[2] * other->m_pos[2];
-        if (m0 <= m1) {
-            out->m655f0(other);
-            return;
-        }
-        out->m655f0(src);
-        return;
-    }
-    if (src->m_status != 0) {
-        float dz = src->m_pos[2] - pt[2];
-        float dx = src->m_pos[0] - pt[0];
-        float dy = src->m_pos[1] - pt[1];
-        float n[4];
-        FUN_00b65710(n, pt);
-        float dot = (n[0] * dx + n[1] * dy) + n[2] * dz;
-        if (pt[4] >= dot && dot >= pt[5]) {
-            out->m655f0(src);
-            return;
-        }
-    }
-    out->m_status = 0;
+    MergeHits(out, &hit, out, (float*)ray);
 }
 
 // @ 0x00b66b20

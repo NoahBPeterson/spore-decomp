@@ -1717,16 +1717,29 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                     st->mTimer = 0.0f;
                     st->mPhase = 0;
                     float radius = target->GetRadius() + g_f_01473c70;
-                    WorkerIter it(&plan->mWorkers);
-                    for (; it.mCur != it.mEnd; it.Advance()) {
-                        if (it.mFilter.Pass(*it.mCur)) break;
+                    cCreature** pCur = plan->mWorkers.mpBegin;
+                    cCreature** pEnd = plan->mWorkers.mpEnd;
+                    WorkerIter it;
+                    it.mCur = pCur;
+                    it.mEnd = pEnd;
+                    if (pCur != pEnd) {
+                        cCreature* first = *pCur;
+                        if (!it.mFilter.Pass(first)) {
+                            it.Advance();
+                            pEnd = it.mEnd;
+                            pCur = it.mCur;
+                        }
                     }
-                    while (it.mCur != it.mEnd) {
-                        cCreature* c = *it.mCur;
-                        Variant_s00ce_1390 v;
-                        ((Variant_s0042_7fd0*)&v)->SetFloat(&radius);
-                        c->GiveOrder(4, target, &v);
+                    while (pCur != pEnd) {
+                        cCreature* worker = *pCur;
+                        {
+                            EA::Variant distance;
+                            distance = radius;
+                            worker->GiveOrder(4, target, (Variant_s00ce_1390*)&distance);
+                        }
                         it.Advance();
+                        pEnd = it.mEnd;
+                        pCur = it.mCur;
                     }
                     return true;
                 }
@@ -4099,73 +4112,149 @@ void PlannerStepVector::FUN_00ce5b30(uint32_t nCount)
         ((PlannerStepErase_s00ce5b30*)this)->erase(mpBegin + nCount, mpEnd);
 }
 
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace PlanInsert {
+// a citizen working on a plan step
+struct PlanWorker {
+    virtual void AddRef();
+    virtual void Release();
+};
+// eastl::vector of plan steps (0x58 bytes). The functions of it that the insert calls are visible, as in the original
+// template: cl then knows that they leave the rest of the inserted value alone.
+struct StepVector {
+    PlannerStepData*              mpBegin;       // +0x00
+    PlannerStepData*              mpEnd;         // +0x04
+    PlannerStepData*              mpCapacity;    // +0x08
+    PlannerStepAllocator_00ce4c40 mAllocator;    // +0x0c
+    __declspec(noinline) StepVector(const StepVector& x) : mAllocator(x.mAllocator)            // 0x00ce4c40
+    {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        mpBegin = n ? (PlannerStepData*)operator new[](n * sizeof(PlannerStepData), "Simulator", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+        mpCapacity = mpBegin + n;
+        mpEnd = eastl_00ce4c40::uninitialized_copy_ptr_00ce4c40(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    ~StepVector()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    StepVector& operator=(const StepVector& x)
+    {
+        return *(StepVector*)((PlannerGroupVector*)this)->FUN_00ce5050((const PlannerGroupVector*)&x);
+    }
+    __declspec(noinline) void DoDestroyValues(PlannerStepData* first, PlannerStepData* last)   // 0x00ce0e00
+    {
+        for (; first < last; ++first) {
+            PlanWorker** const workersEnd = (PlanWorker**)first->mWorkers.mpEnd;
+            for (PlanWorker** worker = (PlanWorker**)first->mWorkers.mpBegin; worker < workersEnd; ++worker) {
+                if (*worker)
+                    (*worker)->Release();
+            }
+            if (first->mWorkers.mpBegin && ((int*)first->mWorkers.mpBegin)[-1] != 0)
+                operator delete[](first->mWorkers.mpBegin);
+        }
+    }
+};
+struct PlanGroup {
+    uint32_t   mPlanType;    // +0x00
+    StepVector mSteps;       // +0x04
+};
+// eastl::vector<PlanGroup>
+struct PlanGroupVector {
+    PlanGroup* mpBegin;       // +0x00
+    PlanGroup* mpEnd;         // +0x04
+    PlanGroup* mpCapacity;    // +0x08
+};
+struct ElementIterator {
+    PlanGroup* mpCurrent;
+    explicit ElementIterator(PlanGroup* position) : mpCurrent(position) {}
+};
+struct NotTrivial {};
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const PlanGroup* first, const PlanGroup* last, PlanGroup* dest, NotTrivial)  // 0x00ce4ca0
+{
+    ElementIterator current(dest);
+    for (; first != last; ++first, ++current.mpCurrent)
+        ::new ((void*)current.mpCurrent) PlanGroup(*first);
+    return current;
+}
+__declspec(noinline) PlanGroup* MoveBackward(PlanGroup* first, PlanGroup* last, PlanGroup* destEnd)  // 0x00ce5a40
+{
+    while (last != first)
+        *--destEnd = *--last;
+    return destEnd;
+}
+static __forceinline void Fill(PlanGroup* first, PlanGroup* last, const PlanGroup* value)
+{
+    for (; first != last; ++first)
+        *first = *value;
+}
+__declspec(noinline) void UninitializedFillNImpl(PlanGroup* dest, unsigned n, const PlanGroup* value, NotTrivial)  // 0x00ce4d60
+{
+    for (; n > 0; --n, ++dest)
+        ::new ((void*)dest) PlanGroup(*value);
+}
+static __forceinline void UninitializedFillN(PlanGroup* dest, unsigned n, const PlanGroup* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline PlanGroup* UninitializedCopy(PlanGroup* first, PlanGroup* last, PlanGroup* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+PlanGroup* MoveStart(PlanGroup* first, PlanGroup* last, PlanGroup* dest);  // 0x00ce4e10
+void MoveCommit(PlanGroup* first, PlanGroup* last, PlanGroup* dest);  // 0x00ce2c10
+static __forceinline PlanGroup* Relocate(PlanGroup* first, PlanGroup* last, PlanGroup* dest)
+{
+    PlanGroup* const pResult = MoveStart(first, last, dest);
+    MoveCommit(first, last, dest);
+    return pResult;
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Simulator", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace PlanInsert
+
 // @ 0x00ce5c40
 void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nCount, PlannerGroup_s00ce_4e10* pValue)
 {
-    PlannerGroupVector* pVec = this;
-    if ((uint32_t)((char*)pVec->mpCapacity - (char*)pVec->mpEnd) / 0x18 >= nCount) {
-        if (nCount == 0)
-            return;
-        PlannerGroup_s00ce_4e10 value = *pValue;
-        FUN_00ce4c40(&value.mpStepsBegin);
-        PlannerGroup_s00ce_4e10* pEnd = pVec->mpEnd;
-        uint32_t nTail = (uint32_t)((char*)pVec->mpEnd - (char*)pPos) / 0x18;
-        if (nCount < nTail) {
-            FUN_00ce4ca0((char*)pEnd + nCount * -0x18, pEnd, pEnd, pEnd);
-            pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpEnd + nCount * 0x18);
-            FUN_00ce5a40(pPos, (char*)pEnd + nCount * -0x18, pEnd);
-            PlannerGroup_s00ce_4e10* pIt = (PlannerGroup_s00ce_4e10*)((char*)pPos + nCount * 0x18);
-            for (; pPos != pIt; ++pPos) {
-                pPos->mPlanType = value.mPlanType;
-                ((PlannerGroupVector*)&pPos->mpStepsBegin)->FUN_00ce5050(
-                             (const PlannerGroupVector*)&value.mpStepsBegin);
-            }
-        } else {
-            FUN_00ce4d60(pEnd, nCount - nTail, &value, pPos);
-            pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpEnd + (nCount - nTail) * 0x18);
-            FUN_00ce4ca0(pPos, pPos, pEnd, pVec->mpEnd);
-            pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pVec->mpEnd + nTail * 0x18);
-            PlannerGroup_s00ce_4e10* pIt = (PlannerGroup_s00ce_4e10*)((char*)pPos + nTail * 0x18);
-            for (; pPos != pIt; ++pPos) {
-                pPos->mPlanType = value.mPlanType;
-                ((PlannerGroupVector*)&pPos->mpStepsBegin)->FUN_00ce5050(
-                             (const PlannerGroupVector*)&value.mpStepsBegin);
-            }
-        }
-        FUN_00ce0e00((PlannerGroup_s00ce_4e10*)value.mpStepsBegin, (void*)value.mpStepsCapacity);
-        if (value.mpStepsBegin) {
-            if (((int32_t*)value.mpStepsBegin)[-1] != 0)
-                operator delete[](value.mpStepsBegin);
-        }
-        return;
-    }
-
-    uint32_t nSize = (uint32_t)((char*)pVec->mpEnd - (char*)pVec->mpBegin) / 0x18;
-    uint32_t nNewCapacity = nSize * 2;
-    if (nSize == 0)
-        nNewCapacity = 1;
-    uint32_t nRequired = nSize + nCount;
-    if (nRequired < nNewCapacity)
-        nRequired = nNewCapacity;
-    PlannerGroup_s00ce_4e10* pNew = nullptr;
-    if (nRequired != 0)
-        pNew = (PlannerGroup_s00ce_4e10*)operator new[](nRequired * 0x18, "Simulator", 0, 0,
-                                           kEastlAllocatorFile, 0xd1);
-    PlannerGroup_s00ce_4e10* pOldBegin = pVec->mpBegin;
-    PlannerGroup_s00ce_4e10* pOldEnd = pVec->mpEnd;
-    void* pMid = FUN_00ce4e10(pOldBegin, pPos, pNew);
-    FUN_00ce2c10(pOldBegin, pPos, pNew);
-    void* pResult = nullptr;
-    FUN_00ce4d60(pMid, nCount, (void*)pValue, pMid);
-    PlannerGroup_s00ce_4e10* pAfterNew = (PlannerGroup_s00ce_4e10*)((char*)pMid + nCount * 0x18);
-    void* pTail = FUN_00ce4e10(pPos, pOldEnd, pAfterNew);
-    FUN_00ce2c10(pPos, pOldEnd, pAfterNew);
-    if (pOldBegin)
-        operator delete[](pOldBegin);
-    (void)pResult;
-    pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
-    pVec->mpBegin = pNew;
-    pVec->mpCapacity = (PlannerGroup_s00ce_4e10*)((char*)pNew + nRequired * 0x18);
+    PlanInsert::DoInsertValues((PlanInsert::PlanGroupVector*)this, (PlanInsert::PlanGroup*)pPos, nCount, *(const PlanInsert::PlanGroup*)pValue);
 }
 
 // @ 0x00ce5e90
@@ -4283,10 +4372,25 @@ void PlannerGroupErase_s00ce60c0::resize(uint32_t nCount)
 
 // @ 0x00ce6170 ??APlannerGroupMap@@QAEAAUPlannerStepVector@@ABI@Z
 struct PlannerGroupLess_s00ce6170 { uint8_t mDummy; };
-PlannerGroup_s00ce_4e10* LowerBoundGroup_s00ce6170(PlannerGroup_s00ce_4e10* pFirst,
+__declspec(noinline) PlannerGroup_s00ce_4e10* LowerBoundGroup_s00ce6170(PlannerGroup_s00ce_4e10* pFirst,
                                                    PlannerGroup_s00ce_4e10* pLast,
                                                    const uint32_t& key,
-                                                   PlannerGroupLess_s00ce6170 compare);      // 0x00612db0
+                                                   PlannerGroupLess_s00ce6170 compare)      // 0x00612db0
+{
+    int d = (int)(pLast - pFirst);
+    while (d > 0) {
+        PlannerGroup_s00ce_4e10* i = pFirst;
+        const int d2 = d >> 1;
+        i += d2;
+        if (i->mPlanType < key) {
+            pFirst = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return pFirst;
+}
 struct PlannerStepVectorValue_s00ce6170 : PlannerStepOps_s00ce60c0 {
     uint32_t mAllocator[2];                         // +0x0c
 };
@@ -4294,16 +4398,16 @@ struct PlannerGroupPair_s00ce6170 {
     uint32_t                        first;
     PlannerStepVectorValue_s00ce6170 second;
 };
-struct PlannerGroupMap_s00ce6170 : PlannerGroupErase_s00ce60c0 {
+struct PlannerGroupMap : PlannerGroupErase_s00ce60c0 {
     uint32_t                 mAllocator[2];         // +0x0c
     PlannerGroupLess_s00ce6170 mCompare;            // +0x14
 
-    PlannerStepOps_s00ce60c0& operator[](const uint32_t& key);
+    PlannerStepVector& operator[](const uint32_t& key);
     inline PlannerGroup_s00ce_4e10* insert(PlannerGroup_s00ce_4e10* it,
                                            const PlannerGroupPair_s00ce6170& value);
 };
 // insert(hint, value): the hint picks the side of the sorted vector the slot is searched on
-inline PlannerGroup_s00ce_4e10* PlannerGroupMap_s00ce6170::insert(
+inline PlannerGroup_s00ce_4e10* PlannerGroupMap::insert(
     PlannerGroup_s00ce_4e10* it, const PlannerGroupPair_s00ce6170& value)
 {
     PlannerGroup_s00ce_4e10* pEnd = mpEnd;
@@ -4317,7 +4421,7 @@ inline PlannerGroup_s00ce_4e10* PlannerGroupMap_s00ce6170::insert(
     return it;
 }
 
-PlannerStepOps_s00ce60c0& PlannerGroupMap_s00ce6170::operator[](const uint32_t& key)
+PlannerStepVector& PlannerGroupMap::operator[](const uint32_t& key)
 {
     PlannerGroup_s00ce_4e10* pEnd = mpEnd;
     PlannerGroup_s00ce_4e10* it = LowerBoundGroup_s00ce6170(mpBegin, pEnd, key, mCompare);
@@ -4336,7 +4440,7 @@ PlannerStepOps_s00ce60c0& PlannerGroupMap_s00ce6170::operator[](const uint32_t& 
             operator delete[](pSteps);
         empty.DoDestroyValues(0, 0);
     }
-    return *(PlannerStepOps_s00ce60c0*)&it->mpStepsBegin;
+    return *(PlannerStepVector*)&it->mpStepsBegin;
 }
 // ---- items of slice s00ce4e10 (vector helpers) end
 

@@ -126,16 +126,6 @@ struct ThiscallStub {
     int  FUN_00d2e490();
 };
 extern "C" void __fastcall FUN_00c46500_s00c2_f830(void*);  // base ctor
-static void ReleaseRef(int* obj)
-{
-    volatile long* p = (volatile long*)((int)obj + 8);
-    (void)_InterlockedExchangeAdd(p, -1);
-    long v = _InterlockedExchangeAdd(p, 0);
-    if (v < 1)
-        _InterlockedExchangeAdd(p, 1);
-    else
-        _InterlockedExchangeAdd(p, 0);
-}
 struct PropMgr {
 virtual void v00();
 virtual void v04();
@@ -1188,23 +1178,30 @@ int* __fastcall cCreatureSpeciesMission_ctor(int* self)
     return self;
 }
 
+// Drops the mission's counted reference to its icon.
+static inline void ReleaseIconRef(cSpeciesIcon* pIcon)
+{
+    _InterlockedDecrement(&pIcon->mRefCount);
+    if (_InterlockedExchangeAdd(&pIcon->mRefCount, 0) < 1)
+        _InterlockedIncrement(&pIcon->mRefCount);
+    else
+        _InterlockedExchangeAdd(&pIcon->mRefCount, 0);
+}
+
 // @ 0x00c2f9c0
 void __fastcall FUN_00c2f9c0(int* self)
 {
     self[0] = VT_SPECIES;
     self[1] = VT_SPECIES_2;
     self[0xd] = VT_SPECIES_3;
-    int* p = (int*)self[0x32];
-    if (p != 0)
-        ReleaseRef(p);
-    if ((int*)self[0x2a] != 0) {
-        int* q = (int*)self[0x2a];
-        ((VFn0)(*(void***)q)[1])(q);
-    }
-    if ((int*)self[0x29] != 0) {
-        int* q = (int*)self[0x29];
-        ((VFn0)(*(void***)q)[1])(q);
-    }
+    _ReadWriteBarrier();
+    SP::cSPCreatureSpeciesMission* pMission = (SP::cSPCreatureSpeciesMission*)self;
+    if (pMission->mpIcon)
+        ReleaseIconRef(pMission->mpIcon);
+    if (pMission->mpCombatMissionProps)
+        pMission->mpCombatMissionProps->Release();
+    if (pMission->mpSocialMissionProps)
+        pMission->mpSocialMissionProps->Release();
     self[0] = VT_BASE;
     self[1] = VT_BASE_2;
     self[0xd] = VT_BASE_3;
