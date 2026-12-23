@@ -3836,3 +3836,6 @@ CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
 
 // @ 0x0120ddc0 __unwindfunclet$?ReadResource@cPropertyManager@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@45@PAXI@Z$2
 // (the unwind funclet the compiler emits for the function at 0x006ab120)
+
+// @ 0x0120dac0 __unwindfunclet$?GetVariantValueDescription@@YAXPAVProperty@@PAUString8Local@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006a8610)
