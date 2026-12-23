@@ -22,6 +22,11 @@ current source of the function, and what to do next.  Needs only the repo: no ga
       stand-in types, raw byte offsets and placeholder names, the counts on the site's Burndown page; least work first,
       in your own order. With FILE: its stand-in types and each function's counts (tools/contrib/phase2.py).
 
+  --slice-only [--limit N] [--max-size N] [--show-claimed]
+      functions already byte-exact in match/slices but with no source in src/game yet (the migration backlog the
+      Burndown page counts under Migration): by size band, in your own order within a band. Functions in an open
+      pull request are hidden; --show-claimed lists them, marked.
+
 Claims: https://raw.githubusercontent.com/NoahBPeterson/spore-decomp/claims/claims.txt lists every function an open
 pull request works on (refreshed when a pull request changes, and every 30 minutes). Open a draft pull request early,
 titled with the address, and your function drops out of everybody else's list. A claim with no update for 7 days is
@@ -470,6 +475,74 @@ def marked():
     return out
 
 
+def _rows_by_va(pattern):
+    """{va: (source, symbol)} from manifest.txt files matching a glob under ROOT (first row wins)"""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, pattern), recursive=True)):
+        for line in open(path, errors="replace"):
+            p = line.split("#", 1)[0].split()
+            if len(p) >= 3:
+                try:
+                    va = int(p[2], 16)
+                except ValueError:
+                    continue
+                out.setdefault(va, (p[0], p[1]))
+    return out
+
+
+def _known_failures():
+    """vas listed in tools/ci/known_failures.txt: manifest rows that do not pass the fingerprint check (yet)"""
+    out, path = set(), os.path.join(ROOT, "tools", "ci", "known_failures.txt")
+    if os.path.exists(path):
+        for l in open(path, errors="replace"):
+            p = l.split()
+            if p:
+                try:
+                    out.add(int(p[0], 16))
+                except ValueError:
+                    pass
+    return out
+
+
+def slice_only_listing(limit, seed, show_claimed, max_size=None):
+    """--slice-only: byte-exact in a match/slices manifest (known failures and oss_* rows excluded: those are
+    rebuilt from their published sources, THIRD_PARTY.md) but no src/game manifest row and no `// @ va` marker
+    in any src/game source: the function still has to be written into src/game."""
+    fps = fingerprints()
+    known = _known_failures()
+    rows = {va: v for va, v in _rows_by_va("match/slices/*/manifest.txt").items()
+            if va not in known and va in fps and not v[0].rsplit("/", 1)[-1].startswith("oss_")}
+    pat = re.compile(r"(?mi)^[ \t]*//[ \t]*@[ \t]*0x0*([0-9a-f]+)\b")
+    game = set(_rows_by_va("src/game/**/manifest.txt"))
+    for f in sources():
+        if f.startswith(os.path.join(ROOT, "src", "game") + os.sep):
+            game.update(int(m.group(1), 16) for m in pat.finditer(open(f, errors="replace").read()))
+    only = [va for va in rows if va not in game and (max_size is None or fps[va]["size"] <= max_size)]
+    cl = claims()
+    live = {va: c for va, c in (cl or {}).items() if not stale(c)}
+    hidden = sum(1 for va in only if va in live)
+    if not show_claimed:
+        only = [va for va in only if va not in live]
+    mine = lambda va: hashlib.sha1(("%s|%08x" % (seed, va)).encode()).hexdigest()
+    only.sort(key=lambda va: (size_band(fps[va]["size"]), mine(va)))
+    print("%d functions byte-exact only in match/slices (no source in src/game yet), by size band, "
+          "in your own order within a band:" % len(only))
+    if cl is None:
+        print("(claims.txt could not be read: functions in open pull requests are not hidden)")
+    elif hidden and not show_claimed:
+        print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
+    print("  %-10s %6s  %-40s  %s" % ("function", "size", "symbol", "slice source"))
+    for va in only[:limit]:
+        src, sym = rows[va]
+        where = src
+        c = live.get(va) or (cl or {}).get(va)
+        if show_claimed and c:
+            where = "in %s  %s" % (", ".join("#%d (%s)" % (x[0], x[1]) for x in c), where)
+        print("  0x%08x %6d  %-40s  %s" % (va, fps[va]["size"], sym[:40], where))
+    if len(only) > limit:
+        print("  ... and %d more (--limit %d shows all)" % (len(only) - limit, len(only)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("va", nargs="?")
@@ -483,13 +556,18 @@ def main():
     ap.add_argument("--category", choices=CATEGORIES, help="with --list: only notes that start with this word")
     ap.add_argument("--show-equivalent", action="store_true",
                     help="with --list: also list functions already proven equivalent (tools/contrib/prove.py)")
+    ap.add_argument("--slice-only", action="store_true",
+                    help="functions byte-exact in match/slices but with no source in src/game yet (migration)")
     ap.add_argument("--phase2", nargs="?", const="", metavar="FILE",
                     help="phase 2 work (readable source): files in src/game ranked by stand-in types, raw offsets and "
                          "placeholder names (tools/contrib/phase2.py); with FILE, that file's details")
     ap.add_argument("--focus", help="with --phase2: only files with this count (copies, address, partial, vcasts, "
                                     "offsets, names, locals, at)")
-    ap.add_argument("--limit", type=int, default=40, help="with --phase2: rows shown (default 40)")
+    ap.add_argument("--limit", type=int, default=40, help="with --phase2/--slice-only: rows shown (default 40)")
     a = ap.parse_args()
+    if a.slice_only:
+        slice_only_listing(a.limit, a.seed if a.seed is not None else my_seed(), a.show_claimed, a.max_size)
+        return 0
     if a.phase2 is not None:
         import phase2 as P2
         if a.phase2:
