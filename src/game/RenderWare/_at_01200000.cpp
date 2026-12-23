@@ -5916,12 +5916,7 @@ void FUN_0120dce0(Frame fp)
 
 // @ 0x0120ddc0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
-// @ 0x0120de80  (FuncInfo 0x014fb774)
-void FUN_0120de80(Frame fp)
-{
-    free_two_00c2e4e0(*(void**)((char*)fp - 0x10),
-                      (char*)*(void**)((char*)fp - 0x14) + 8);
-}
+// @ 0x0120de80 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
 // @ 0x0120df00  (FuncInfo 0x014fb824)
 void FUN_0120df00(Frame fp)
