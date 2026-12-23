@@ -1,4 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce0f70@@YIXPAUcTribePlanData@@@Z  00ce0f70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  ?TryStartPlanStep@@YANPAXHHHPAUcStimuli@SP@@PAE@Z  00ce3440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00cdfea0@@YG_NPAUcCitizen@@@Z  00cdfea0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

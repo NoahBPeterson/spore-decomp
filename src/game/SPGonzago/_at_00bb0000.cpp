@@ -1019,126 +1019,129 @@ void FUN_00bb1660(void* reader, void* map) {
   ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
 }
 
+// ---- 0x00bb1830 / 0x00bb19d0: vectors of eastl strings, read from a serializer stream
+extern "C" char g_13ebb38[];   // 0x013ebb38  eastl's allocator.h path
+extern "C" char g_13f09b4[];   // 0x013f09b4  "Simulator"
+
+struct StringSource {                         // holds the raw stream in slot +0x18
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void* GetStream();                  // +0x18
+};
+struct StringListReader {                     // SP::ISerializerReadStream
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+  virtual void EndItem();                     // +0x1c
+  virtual StringSource* BeginItem();          // +0x20
+};
+void __cdecl FUN_00693c70(void* stream, void* out);    // 0x00693c70  read an 8-bit string
+void __cdecl FUN_00693890(void* stream, void* out);    // 0x00693890  read a 16-bit string
+
+template <typename Char>
+struct SavedString {                          // eastl::basic_string<Char>
+  Char* mpBegin;       // +0x00
+  Char* mpEnd;         // +0x04
+  Char* mpCapacity;    // +0x08
+  int   mAllocator;    // +0x0c
+
+  SavedString() { AllocateSelf(); }
+  SavedString(const SavedString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  ~SavedString() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      FUN_00f47380(mpBegin);
+  }
+
+  void AllocateSelf() {
+    mpBegin = (Char*)gEmptyString16;
+    mpEnd = (Char*)gEmptyString16;
+    mpCapacity = (Char*)gEmptyString16 + 1;
+  }
+  void AllocateSelf(u32 n) {
+    if (n > 1) {
+      mpBegin = (Char*)FUN_00f473a0(n * sizeof(Char), g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      AllocateSelf();
+    }
+  }
+  static Char* CopyChars(Char* first, Char* last, Char* dest) {
+    FUN_011e0744(dest, first, (last - first) * sizeof(Char));
+    return dest + (last - first);
+  }
+  void RangeInitialize(Char* first, Char* last) {
+    AllocateSelf((u32)(last - first) + 1);
+    mpEnd = CopyChars(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+struct String8Vector {
+  SavedString<char>* mpBegin;       // +0x00
+  SavedString<char>* mpEnd;         // +0x04
+  SavedString<char>* mpCapacity;    // +0x08
+  void FUN_006a4950(void* first, void* last);                                  // 0x006a4950  destroy a range
+  void FUN_00b22de0(u32 n);                                                    // 0x00b22de0  reserve
+  void FUN_00554820(SavedString<char>* pos, const SavedString<char>& value);   // 0x00554820  DoInsertValue
+};
+struct String16Vector {
+  SavedString<wchar_t>* mpBegin;       // +0x00
+  SavedString<wchar_t>* mpEnd;         // +0x04
+  SavedString<wchar_t>* mpCapacity;    // +0x08
+  void FUN_00547e50(void* first, void* last);                                        // 0x00547e50  destroy a range
+  void FUN_00bae000(u32 n);                                                          // 0x00bae000  reserve
+  void FUN_00547e90(SavedString<wchar_t>* pos, const SavedString<wchar_t>& value);   // 0x00547e90  DoInsertValue
+};
+
 // ---------------------------------------------------------------------------
 // @ 0x00bb1830  __cdecl(void* reader, EAVec* vec)
 // Deserialize a list of eastl strings into `vec`.
 // ---------------------------------------------------------------------------
-void FUN_00bb1830(void* reader, EAVec* vec) {
-  char* b = (char*)vec->mpBegin;
-  char* e = (char*)vec->mpEnd;
-  void* tmp = FUN_007c8b70(e, e, b);
-  ((Helper*)vec)->CopyAssign(tmp, vec->mpEnd);
-  vec->mpEnd = (char*)vec->mpEnd + ((e - b) >> 4) * -0x10;
+void FUN_00bb1830(StringListReader* reader, String8Vector* strings) {
+  SavedString<char>* const oldBegin = strings->mpBegin;
+  SavedString<char>* const oldEnd = strings->mpEnd;
+  void* const pos = FUN_007c8b70(oldEnd, oldEnd, oldBegin);
+  strings->FUN_006a4950(pos, strings->mpEnd);
+  strings->mpEnd -= oldEnd - oldBegin;
 
   u32 count = 0;
-  void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-  FUN_0093a780(r, &count, 1, 0);
-  ((Helper*)vec)->ClearVec(vec);
+  void* const stream = reader->BeginItem()->GetStream();
+  FUN_0093a780(stream, &count, 1, 0);
+  strings->FUN_00b22de0(count);
 
   for (u32 i = 0; i < count; ++i) {
-    void* key[3];
-    key[0] = gEmptyString16;
-    key[1] = gEmptyString16;
-    key[2] = gEmptyString16 + 1;
-    s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-    r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693c70(r);
-
-    if ((char*)vec->mpEnd < (char*)vec->mpCap) {
-      char* slot = (char*)vec->mpEnd;
-      vec->mpEnd = slot + 0x10;
-      if (slot) {
-        *(void**)slot = 0;
-        *(void**)(slot + 4) = 0;
-        *(void**)(slot + 8) = 0;
-        int n = (int)((char*)key[1] - (char*)key[0]) + 1;
-        if (n <= 1) {
-          *(void**)slot = gEmptyString16;
-          *(void**)(slot + 4) = gEmptyString16;
-          *(void**)(slot + 8) = gEmptyString16 + 1;
-        } else {
-          void* pp = FUN_00f473a0(n, "Simulator", 0, 0,
-                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                   0xd1);
-          *(void**)slot = pp;
-          *(void**)(slot + 4) = pp;
-          *(void**)(slot + 8) = (char*)pp + n;
-        }
-        char* d = (char*)*(void**)slot;
-        int nb = (int)((char*)key[1] - (char*)key[0]);
-        FUN_011e0744(d, key[0], nb);
-        *(void**)(slot + 4) = d + nb;
-        *(d + nb) = 0;
-      }
-    } else {
-      vec->GrowPush(vec->mpEnd, key);
-    }
-
-    if ((int)((char*)key[2] - (char*)key[0]) > 1 && key[0]) FUN_00f47380(key[0]);
+    SavedString<char> text;
+    FUN_00693c70(reader->BeginItem()->GetStream(), &text);
+    if (strings->mpEnd < strings->mpCapacity)
+      ::new (strings->mpEnd++) SavedString<char>(text);
+    else
+      strings->FUN_00554820(strings->mpEnd, text);
   }
-  ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
+  reader->EndItem();
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00bb19d0  __cdecl(void* reader, EAVec* vec)
 // Deserialize a list of wstrings into `vec`.
 // ---------------------------------------------------------------------------
-void FUN_00bb19d0(void* reader, EAVec* vec) {
-  char* b = (char*)vec->mpBegin;
-  char* e = (char*)vec->mpEnd;
-  void* tmp = FUN_0084ab40(e, e, b);
-  ((Helper*)vec)->CopyAssignW(tmp, vec->mpEnd);
-  vec->mpEnd = (char*)vec->mpEnd + ((e - b) >> 4) * -0x10;
+void FUN_00bb19d0(StringListReader* reader, String16Vector* strings) {
+  SavedString<wchar_t>* const oldBegin = strings->mpBegin;
+  SavedString<wchar_t>* const oldEnd = strings->mpEnd;
+  void* const pos = FUN_0084ab40(oldEnd, oldEnd, oldBegin);
+  strings->FUN_00547e50(pos, strings->mpEnd);
+  strings->mpEnd -= oldEnd - oldBegin;
 
   u32 count = 0;
-  void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-  FUN_0093a780(r, &count, 1, 0);
-  ((Helper*)vec)->ClearVecW(vec);
+  void* const stream = reader->BeginItem()->GetStream();
+  FUN_0093a780(stream, &count, 1, 0);
+  strings->FUN_00bae000(count);
 
   for (u32 i = 0; i < count; ++i) {
-    void* key[3];
-    key[0] = gEmptyString16;
-    key[1] = gEmptyString16;
-    key[2] = gEmptyString16 + 1;
-    s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-    r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693890(r);
-
-    if ((char*)vec->mpEnd < (char*)vec->mpCap) {
-      char* slot = (char*)vec->mpEnd;
-      vec->mpEnd = slot + 0x10;
-      if (slot) {
-        *(void**)slot = 0;
-        *(void**)(slot + 4) = 0;
-        *(void**)(slot + 8) = 0;
-        int n = (int)(((char*)key[1] - (char*)key[0]) >> 1) + 1;
-        if (n <= 1) {
-          *(void**)slot = gEmptyString16;
-          *(void**)(slot + 4) = gEmptyString16;
-          *(void**)(slot + 8) = gEmptyString16 + 1;
-        } else {
-          void* pp = FUN_00f473a0(n * 2, "Simulator", 0, 0,
-                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                   0xd1);
-          *(void**)slot = pp;
-          *(void**)(slot + 4) = pp;
-          *(void**)(slot + 8) = (char*)pp + n * 2;
-        }
-        char* d = (char*)*(void**)slot;
-        int nb = (int)((char*)key[1] - (char*)key[0]);
-        FUN_011e0744(d, key[0], nb);
-        *(void**)(slot + 4) = d + nb;
-        *(short*)(d + nb) = 0;
-      }
-    } else {
-      vec->GrowPushW(vec->mpEnd, key);
-    }
-
-    if ((int)((char*)key[2] - (char*)key[0]) > 2 && key[0]) FUN_00f47380(key[0]);
+    SavedString<wchar_t> text;
+    FUN_00693890(reader->BeginItem()->GetStream(), &text);
+    if (strings->mpEnd < strings->mpCapacity)
+      ::new (strings->mpEnd++) SavedString<wchar_t>(text);
+    else
+      strings->FUN_00547e90(strings->mpEnd, text);
   }
-  ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
+  reader->EndItem();
 }
 
 }  // namespace n00bb0ca0

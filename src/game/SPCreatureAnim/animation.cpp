@@ -1331,67 +1331,61 @@ struct DeformTable {
     DeformSlot slot[9];
 };
 extern "C" const DeformTable g_1446cb8;   // 0x01446cb8
+struct DeformKey_99d2e0 { uint32_t id; uint32_t pad4[2]; uint8_t flags; uint8_t padD[3]; };
+struct DeformKeys_99d2e0 {
+    DeformKey_99d2e0* mpBegin;
+    DeformKey_99d2e0* mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline DeformKey_99d2e0& operator[](uint32_t n) const { return mpBegin[n]; }
+};
+struct DeformCentroid_99d2e0 { uint32_t tag; uint32_t id; uint32_t pad8[2]; uint32_t deform; uint32_t pad14[3]; };
+struct DeformChannel_99d2e0 {
+    char pad0[0x8c];
+    unsigned int context[(0xdc - 0x8c) / 4];
+    uint32_t numCentroids;
+    DeformCentroid_99d2e0* centroids;
+};
+static __forceinline DeformSlot* FindDeform_99d2e0(DeformSlot* table, uint32_t tag, uint32_t id)
+{
+    for (uint32_t m = 0; m < 9; ++m) {
+        if ((table[m].tag & 0xf) == (tag & 0xf) && table[m].id != 0 && (table[m].id == id || id == 0xffffffff))
+            return &table[m];
+    }
+    return 0;
+}
 void DisableUnusedDeforms(latest_version::animation_static_data * self)
 {
-    uint32_t self_v = (uint32_t)self;
     DeformTable tableCopy = g_1446cb8;
-    DeformSlot* table = tableCopy.slot;
 
-    uint32_t numAnim = F_s0099_cf50(self_v, 0x144);
-    for (uint32_t i = 0; i < numAnim; ++i) {
-        uint32_t obj = *(uint32_t*)(*(uint32_t*)(uintptr_t)(self_v + 0x148) + i * 4);
-        uint32_t* found = (uint32_t*)BehaviorLookup((unsigned int*)((uintptr_t)(obj + 0x8c)));
-
-        uint32_t nfound = (found[1] - found[0]) >> 4;
-        if (nfound != 0) {
-            uint32_t src = 0;
-            DeformSlot* dst = table + 3;
-            do {
-                dst->id = *(uint32_t*)(uintptr_t)(src + found[0]);
-                src += 0x10;
-                ++dst;
-            } while (--nfound != 0);
-        }
-
-        uint32_t ncents = F_s0099_cf50(obj, 0xdc);
+    for (uint32_t i = 0, numAnim = self->NumChannels; i < numAnim; ++i) {
+        DeformChannel_99d2e0* channel = (DeformChannel_99d2e0*)self->ChannelPointers[i].Channel;
+        DeformKeys_99d2e0& found = *(DeformKeys_99d2e0*)BehaviorLookup(channel->context);
+        const uint32_t nkeys = found.size();
+        for (uint32_t k = 0; k < nkeys; ++k)
+            tableCopy.slot[3 + k].id = found[k].id;
+        const uint32_t ncents = channel->numCentroids;
         for (uint32_t j = 0; j < ncents; ++j) {
-            uint8_t* cent = (uint8_t*)(uintptr_t)(F_s0099_cf50(obj, 0xe0) + j * 0x20);
-            uint32_t tag  = F_s0099_cf50(cent, 0);
-            uint32_t hi   = F_s0099_cf50(cent, 4);
-            uint32_t m = 0;
-            DeformSlot* q = table;
-            bool assigned = false;
-            for (;;) {
-                if ((q->tag & 0xf) == (tag & 0xf) && q->id != 0
-                    && (q->id == hi || hi == 0xffffffff)) {
-                    DeformSlot* slot = table + m;
-                    if (slot != 0) {
-                        uint32_t idx = slot - table;
-                        F_s0099_cf50(cent, 0x10) = idx;
-                        if ((tag & 0xf) == 3) {
-                            uint32_t k = (idx - 3) * 0x10;
-                            if ((*(uint8_t*)(uintptr_t)(found[0] + 0xc + k) & 2) == 0) {
-                                F_s0099_cf50(cent, 0) = tag & 0xffffffbf;
-                            } else {
-                                F_s0099_cf50(cent, 0) = tag | 0x40;
-                            }
-                            if ((*(uint8_t*)(uintptr_t)(found[0] + 0xc + k) & 1) == 0) {
-                                F_s0099_cf50(cent, 0) = F_s0099_cf50(cent, 0) & 0xffffff7f;
-                            } else {
-                                F_s0099_cf50(cent, 0) = F_s0099_cf50(cent, 0) | 0x80;
-                            }
-                        }
-                        assigned = true;
-                    }
-                    break;
+            DeformCentroid_99d2e0& cent = channel->centroids[j];
+            uint32_t tag = cent.tag;
+            uint32_t hi = cent.id;
+            DeformSlot* slot = FindDeform_99d2e0(tableCopy.slot, tag, hi);
+            if (slot) {
+                uint32_t idx = slot - tableCopy.slot;
+                cent.deform = idx;
+                if ((tag & 0xf) == 3) {
+                    uint32_t key = idx - 3;
+                    if (found[key].flags & 2)
+                        cent.tag = tag | 0x40;
+                    else
+                        cent.tag = tag & 0xffffffbf;
+                    if (found[key].flags & 1)
+                        cent.tag |= 0x80;
+                    else
+                        cent.tag &= 0xffffff7f;
                 }
-                ++m;
-                ++q;
-                if (m >= 9) break;
-            }
-            if (!assigned) {
-                F_s0099_cf50(cent, 0x10) = 0xffffffff;
-                F_s0099_cf50(cent, 0) = tag & 0xffffffef;
+            } else {
+                cent.deform = 0xffffffff;
+                cent.tag = tag & 0xffffffef;
             }
         }
     }

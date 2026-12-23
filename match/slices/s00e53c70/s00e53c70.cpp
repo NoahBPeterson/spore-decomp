@@ -149,7 +149,9 @@ struct cCellUI18 {
 
 // Manager reached through the global pointer at 0x016b3c04.
 struct cCellManager18 {
-  char  pad0[0x411c];
+  char  pad0[0x1c];
+  cCellLookup18 mCells;      // +0x1c
+  char  pad01c[0x411c - 0x1d];
   int   mMissionCellId;      // +0x411c
   char  pad1[0x51d4 - 0x4120];
   int   mMedalCellId;        // +0x51d4
@@ -179,8 +181,12 @@ bool FUN_00e53c70(float f) {
 
 // @ 0x00e53d50
 bool FUN_00e53d50(float a, float b) {
-  cCell18* x = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMedalCellId);
-  cCell18* y = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMissionCellId);
+  const int xId = ((cCellManager18*)g_16b3c04)->mMedalCellId;
+  cCellLookup18* xCells = &((cCellManager18*)g_16b3c04)->mCells;
+  cCell18* x = (cCell18*)xCells->Get(xId);
+  const int yId = ((cCellManager18*)g_16b3c04)->mMissionCellId;
+  cCellLookup18* yCells = &((cCellManager18*)g_16b3c04)->mCells;
+  cCell18* y = (cCell18*)yCells->Get(yId);
   if (!x || !y) return false;
   if (a < 8.0f) x->mbMedalShown = 1;
   if (a < 4.0f) y->mbMedalShown = 1;

@@ -105,3 +105,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?Read@cTribe_s00c9_a080@@QAE_NAAVcIObjectDatabaseIStream@SP@@@Z  00c96410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Shutdown@cTribe_s00c9_a080@@QAEXXZ  00c96a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?PartialSortPositions@@YAXPAUV3_c92e20@@00UDistCmp_c92e20@@@Z  00c94270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?PickAPeon@cTribe@@QAEPAVcCreature@@XZ  00c8f310  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

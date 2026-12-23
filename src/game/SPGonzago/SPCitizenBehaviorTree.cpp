@@ -697,6 +697,7 @@ class City_s00d9_3fd0 {                              // owning city (creature + 
     ActionCircle_s00d9_3fd0* GetActions();                        // 0x00bd7f50 (returns this + 0x450)
     ActionCircle_s00d9_3fd0* GetRoute3ec();                       // 0x00bd7f40 (returns this + 0x3ec)
     void RouteVec(Vector3* a, Vector3* b);                   // 0x00bd7f70
+    void RouteCircle_s00d94b60(Vector3* center, float* radius);   // 0x00bd7f70
 };
 }
 namespace SP {
@@ -711,7 +712,7 @@ struct Owner_s00d9_3fd0 {                            // owner record at creature
     uint8_t* mpZoneData_af0;                           // +0xaf0
 
     void         EnterZone(Citizen* c);                // 0x00d5c580 (thiscall)
-    void         SetFlag(Citizen* c, bool f);          // 0x00d5c470 (thiscall)
+    bool         SetFlag(Citizen* c, bool f);          // 0x00d5c470 (thiscall)
     StimuliZone* GetZone(Citizen* c);                  // 0x00d59170 (thiscall)
 };
 }
@@ -720,8 +721,7 @@ struct BehaviorTree {                      // behaviour-tree object at creature 
     uint8_t  pad00[0x08];
     BehaviorStimuli mStimuli_08;                       // +0x08
     uint8_t  pad0c[0x1c8 - 9];
-    uint32_t mFlags_1c8;                               // +0x1c8
-    uint32_t mField_1cc;                               // +0x1cc
+    uint64_t mFlags_1c8;                               // +0x1c8
 };
 }
 namespace SP {
@@ -3180,20 +3180,28 @@ float OutsideCity_Decide(Citizen* c)
 
 // @ 0x00d94260
 namespace SP { namespace CitizenTree {
+namespace lane_00d94260 { Vector3 FUN_00d917f0(Citizen* c); }
+inline void Normalized_00d94260(Vector3& out, const Vector3& v)
+{
+    float len2 = v.y * v.y;
+    len2 += v.z * v.z;
+    len2 += v.x * v.x;
+    float inv = 1.0f / sqrtf(len2 + 1e-8f);
+    out.x = inv * v.x; out.y = inv * v.y; out.z = inv * v.z;
+}
 bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* out)
 {
     City_s00d9_3fd0* city = c->GetCity();
-    Vector3 start = *c->mLoco.GetPosition();
+    Vector3 start; const Vector3* p = c->mLoco.GetPosition(); start.x = p->x; start.y = p->y; start.z = p->z;
     if (city->GetWalls()->PointInsideInnerWall(&start))
-        FUN_00d917f0((float*)&start, c);
+        start = lane_00d94260::FUN_00d917f0(c);
     const Vector3* cp = city->mCityLoco_120.GetPosition();
     Vector3 d;
     d.x = cp->x - start.x;
     d.y = cp->y - start.y;
     d.z = cp->z - start.z;
-    Vector3 facing;
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&facing, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
-    c->MoveToPointAndFacingAtSpeed(2, &start, &facing, kFlOne, kFlTwo);
+    Vector3 facing; Normalized_00d94260(facing, d);
+    c->MoveToPointAndFacingAtSpeed(2, &start, &facing, 1.0f, 2.0f);
     *out = 1;
     return true;
 }
@@ -3482,8 +3490,9 @@ bool WanderFlee_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* ou
         *(float*)(out + 4) = 0.0f;
     }
     City_s00d9_3fd0* city = c->GetCity();
-    Vector3 routeB, routeA;
-    city->RouteVec(&routeB, &routeA);
+    float radius;
+    Vector3 center;
+    city->RouteCircle_s00d94b60(&center, &radius);
     ActionCircle_s00d9_3fd0* circle = city->GetRoute3ec();
     const Vector3* mp = c->mLoco.GetPosition();
     ActionSlot_s00d9_3fd0* slot = circle->FindClosestFreeSlotPtr(mp);
@@ -3491,11 +3500,13 @@ bool WanderFlee_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* ou
     if (slot)
         pt = *(Vector3*)((char*)slot + 0xc);
     else
-        pt = routeA;
-    float maxD = routeB.z - c->mLoco.GetTurnRate();
-    Vector3 rnd;
-    GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&rnd, &pt, 0.0f, maxD);
-    c->MoveToPointAtSpeed(2, &rnd, kFlOne, kFlThree);
+        pt = center;
+    float maxD = radius - c->mLoco.GetTurnRate();
+    {
+        Vector3 rnd;
+        pt = *(Vector3*)GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&rnd, &pt, 0.0f, maxD);
+    }
+    c->MoveToPointAtSpeed(2, &pt, 1.0f, kFlThree);
     return true;
 }
 }}  // namespace SP::CitizenTree
@@ -3557,16 +3568,16 @@ void* FindNearestObjCitizen(void** vec, const Vector3* p, bool (*pred)(void*))
 
 // @ 0x00d94dd0
 namespace SP { namespace CitizenTree {
+
 bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
 {
     BehaviorTree* tree = c->mpBehaviorTree_0b4c;
     if (tree->mFlags_1c8 & 0x8000)
     {
-        ((BehaviorStimuli*)((char*)c->mpBehaviorTree_0b4c + 8))->ClearAll(0x8000, 0);
-        ((BehaviorStimuli*)((char*)c->mpBehaviorTree_0b4c + 8))->ClearAll(0x800, 0);
+        c->mpBehaviorTree_0b4c->mStimuli_08.ClearAll(0x8000, 0);
+        c->mpBehaviorTree_0b4c->mStimuli_08.ClearAll(0x800, 0);
         c->mpOwner_0fb8->EnterZone(c);
-        c->mpOwner_0fb8->SetFlag(c, (flags & 0x801) != 0);
-        return true;
+        return c->mpOwner_0fb8->SetFlag(c, (flags & 0x801) != 0);
     }
     if (tree->mFlags_1c8 & 0x800)
         return false;
@@ -3576,14 +3587,16 @@ bool ProfZone_Tick(Citizen* c, int a2, int a3, uint32_t flags)
         int id = -1;
         if (zone->Find(0x6d30dd42, &id, 1))
         {
-            uint8_t* zd = c->mpOwner_0fb8->mpZoneData_af0;
-            Vector3 v = *(Vector3*)(zd + 0x7d8);
+            const Vector3* p = (const Vector3*)(c->mpOwner_0fb8->mpZoneData_af0 + 0x7d8);
+            Vector3 v;
+            v.x = p->x; v.y = p->y; v.z = p->z;
             zone->SetPos(&v);
         }
         if (zone->Find(0x6d30dd41, &id, 1))
         {
-            uint8_t* zd = c->mpOwner_0fb8->mpZoneData_af0;
-            Vector3 v = *(Vector3*)(zd + 0x7e4);
+            const Vector3* p = (const Vector3*)(c->mpOwner_0fb8->mpZoneData_af0 + 0x7e4);
+            Vector3 v;
+            v.x = p->x; v.y = p->y; v.z = p->z;
             zone->SetPos(&v);
         }
     }

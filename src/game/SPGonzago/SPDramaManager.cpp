@@ -3485,6 +3485,29 @@ void __thiscall SP::cMeteorStrikeEvent_s00d4_e4a0::Clear()
         v->mpEnd -= (last - first);
     }
 }
+// what the constructor below builds: eastl::multimap's tree and the members around it
+struct DramaTreeNode_s00d4_ea90 {
+    void* mpNodeRight;            // +0x00
+    void* mpNodeLeft;             // +0x04
+    void* mpNodeParent;           // +0x08
+    char  mColor;                 // +0x0c
+};
+struct DramaTree_s00d4_ea90 {
+    int   mCompare;               // +0x00
+    DramaTreeNode_s00d4_ea90 mAnchor;   // +0x04
+    u32   mnSize;                 // +0x14
+    int   mAllocator;             // +0x18
+    void construct() { mAnchor = DramaTreeNode_s00d4_ea90(); mnSize = 0; reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+
 // @ 0x00d4ea90
 extern "C" void __fastcall FUN_00b5b6c0(void* self);   // 0x00b5b6c0 base constructor
 extern "C" void __fastcall FUN_00b63890(void* self);   // 0x00b63890 cGonzagoTimer constructor
@@ -3492,32 +3515,24 @@ extern "C" void __fastcall FUN_00bc30f0(void* self);   // 0x00bc30f0 timer sub-i
 void* __fastcall cDramaManagerCtor(void* this_, int unused)
 {
     (void)unused;
-    char* base = (char*)this_;
+    cSPDramaManager_s00d4_d5c0* self = (cSPDramaManager_s00d4_d5c0*)this_;
     FUN_00b5b6c0(this_);
-    *(void**)(base + 0x00) = (void*)gVtbl_cSPDramaManager0;
-    *(void**)(base + 0x08) = (void*)gVtbl_cSPDramaManager8;
-    *(u8*)(base + 0x10) = 0;
-    *(void**)(base + 0x14) = 0;
-    FUN_00b63890(base + 0x18);
-    *(void**)(base + 0x38) = 0;
-    *(float*)(base + 0x3c) = 0.0f;
-    *(void**)(base + 0x40) = 0;
-    *(void**)(base + 0x44) = 0;
-    *(float*)(base + 0x48) = 0.0f;
-    *(void**)(base + 0x4c) = 0;
-    void** tree = (void**)(base + 0x54);
-    tree[1] = 0;
-    tree[2] = 0;
-    tree[3] = 0;
-    tree[0] = tree;
-    *(void***)(base + 0x58) = tree;
-    *(void**)(base + 0x5c) = 0;
-    *(u8*)(base + 0x60) = 0;
-    *(void**)(base + 0x64) = 0;
-    *(void**)(base + 0x6c) = 0;
+    self->m_vtbl = (void**)gVtbl_cSPDramaManager0;
+    *(void**)&self->m_pad04[4] = (void*)gVtbl_cSPDramaManager8;
+    self->mbShouldHaveStalker = false;
+    void*& teacher = self->mpBabyTeacher;
+    teacher = 0;
+    FUN_00b63890(&self->mGameTimer);
+    self->mpMate = 0;
+    self->mCheckForMateTimer = 0.0f;
+    self->mCurrentMateCallIndex = 0;
+    self->mNestUpgradeLevel = 0;
+    self->mNestItemProgress = 0.0f;
+    self->mpStalkerNPC = 0;
+    ((DramaTree_s00d4_ea90*)&self->mDramaEvents)->construct();
+    self->mActiveDramaEventMask = 0;
     gspDramaManagerInstance = (u32)this_;
-    FUN_00bc30f0(base + 0x18);
-    _ReadWriteBarrier();
+    FUN_00bc30f0(&self->mGameTimer);
     return this_;
 }
 

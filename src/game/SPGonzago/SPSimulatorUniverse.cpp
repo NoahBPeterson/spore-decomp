@@ -631,8 +631,9 @@ struct FloatMap {                        // eastl::map<u32, float>
   u8       mPad_14[0x10];                // 0x14
   MapNode* Begin() { return End()->mpRight; }
   MapNode* End()   { return (MapNode*)mAnchor_04; }
-  MapNode** Find(MapNode** out, const float* key);  // 0x00e5c780
-  float*   Index(const float* key);      // 0x00c8c550
+  struct iterator { MapNode* mpNode; };
+  __declspec(noalias) iterator find(const u32& key);          // 0x00e5c780
+  __declspec(noalias) float&   operator[](const u32& key);    // 0x00c8c550
 };
 struct cGonzagoTimer_s0101_37b0 {
   void* mpTable_00;                      // 0x00 (not copied)
@@ -750,8 +751,7 @@ struct cSimulatorUniverse_s0101_37b0 {
   FloatMap  mFloatMap_17c;               // 0x17c
 
   void UpdateEmpires(u64 elapsed);                        // 0x010137b0
-  s32  FUN_010107b0(float key);                           // 0x010107b0
-  void FUN_01013a70(float key, float scale);              // 0x01013a70
+  s32  FUN_010107b0(u32 key);                             // 0x010107b0
   void AdjustAwareness(u32 empireID, float adjustmentValue);  // 0x01013a70, the signature its callers use
   void AdjustAwareness(u32 empireID, eAwarenessAdjustment adjustment);  // 0x01014a80
   void OnTick(u64 elapsedTimeMs);                         // 0x01014e30
@@ -3092,15 +3092,14 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
 }
 
 // @ 0x01013a70
-void cSimulatorUniverse_s0101_37b0::FUN_01013a70(float key, float scale)
+void cSimulatorUniverse_s0101_37b0::AdjustAwareness(u32 empireID, float adjustmentValue)
 {
-  bool isPlayer = key == (float)((C_00885c90*)SP::StarManager())->Get();
-  FUN_010107b0(key);
+  bool isPlayer = empireID == (u32)((C_00885c90*)SP::StarManager())->Get();
+  FUN_010107b0(empireID);
 
-  MapNode* found;
-  if (*mFloatMap_17c.Find(&found, &key) == mFloatMap_17c.End())
-    *mFloatMap_17c.Index(&key) = 0.0f;
-  float* slot = mFloatMap_17c.Index(&key);
+  if (mFloatMap_17c.find(empireID).mpNode == mFloatMap_17c.End())
+    mFloatMap_17c[empireID] = 0.0f;
+  float& value = mFloatMap_17c[empireID];
 
   float hi, lo, cap;
   if (isPlayer) {
@@ -3113,16 +3112,8 @@ void cSimulatorUniverse_s0101_37b0::FUN_01013a70(float key, float scale)
     cap = mClampCapB_170;
   }
 
-  float radius =
-      ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0x24446c70);
-  if (*slot < hi)
-    hi = lo;
-  float v = *slot + radius * scale;
-  if (v <= hi)
-    v = hi;
-  if (cap <= v)
-    v = cap;
-  *slot = v;
+  adjustmentValue *= ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0x24446c70);
+  value = SseClamp(value + adjustmentValue, value >= hi ? hi : lo, cap);
 }
 
 // @ 0x01013ba0
@@ -3135,10 +3126,10 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
   u32 playerEmpire = SP::GetPlayerEmpireID();
   float rate = mPlayerRate_154;
 
-  FUN_010107b0((float)id);
-  FUN_01013a70((float)id, -(dt * rate));
+  FUN_010107b0((u32)id);
+  AdjustAwareness((u32)id, -(dt * rate));
 
-  s32 state = FUN_010107b0((float)id);
+  s32 state = FUN_010107b0((u32)id);
   if (state == 2 || state == 3)
     mAwareness_158 += elapsedLo;
   else
@@ -3152,7 +3143,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
     u32 empireId = node->mKey;
     if (empireId == (u32)id || empireId == playerEmpire)
       continue;
-    FUN_01013a70((float)empireId, -(mOtherRate_178 * dt));
+    AdjustAwareness(empireId, -(mOtherRate_178 * dt));
     if (!allow)
       continue;
     cEmpire* empire = ((cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));

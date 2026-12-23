@@ -1,4 +1,0 @@
-# 0x009e59b0: c2's choices that make cl 15.00 build retail's bytes from gait_record.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?ReadGaitRecordStaticDataFromStreamWrapper@s009e_59b0@@YAPAXPAUSrc_s9e5070@1@@Z 1 24 < 23
-order ?ReadGaitRecordStaticDataFromStreamWrapper@s009e_59b0@@YAPAXPAUSrc_s9e5070@1@@Z 2 3 < 4 < 5 < 9

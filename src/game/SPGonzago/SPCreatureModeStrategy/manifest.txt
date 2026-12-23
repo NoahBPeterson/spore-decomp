@@ -96,3 +96,5 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetCreatureDisplayMode@@YAXHD@Z  00d2e4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?StopModeResources@@YAXXZ  00d3a830  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SpawnLocatingCallEffect@@YAXIABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d39f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CreatureModeCollisionCallback@@YAXPAUcCollisionEvent_s00d3a0d0@@@Z  00d3a450  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ??0cCreatureModeStrategyObject@@QAE@XZ  00d3b9b0  /O2 /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

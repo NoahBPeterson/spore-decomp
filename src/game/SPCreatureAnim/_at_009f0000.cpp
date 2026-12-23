@@ -756,12 +756,14 @@ void animLayoutResetOne(AnimLayout* owner, AnimLayout* self)
     self->m_quat[2] = gIdentityQuat[2];
     self->m_quat[3] = gIdentityQuat[3];
 
-    self->m_v158[0] = 0.0f;
-    self->m_v158[1] = 0.0f;
-    self->m_v158[2] = 0.0f;
-    self->m_v164[0] = 0.0f;
-    self->m_v164[1] = 0.0f;
-    self->m_v164[2] = 0.0f;
+    float* offset = self->m_v158;
+    offset[0] = 0.0f;
+    offset[1] = 0.0f;
+    offset[2] = 0.0f;
+    float* turn = self->m_v164;
+    turn[0] = 0.0f;
+    turn[1] = 0.0f;
+    turn[2] = 0.0f;
 
     fn_009f9e20(owner, self);
     animLayoutSyncMat(owner, self);

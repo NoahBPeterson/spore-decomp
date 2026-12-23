@@ -3087,47 +3087,62 @@ bool InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
     }
     return ret;}
 
+struct Anchor_00edaa80 {
+    Anchor_00edaa80* mpRight;
+    Anchor_00edaa80* mpLeft;
+    Anchor_00edaa80* mpParent;
+    char mColor;
+    
+};
+struct Tree_00edaa80 {
+    int mCompare;
+    Anchor_00edaa80 mAnchor;
+    int mnSize;
+    int mAllocator;
+    Tree_00edaa80() : mAnchor(), mnSize(0) { reset(); }
+    void reset() { mAnchor.mpRight = &mAnchor; mAnchor.mpLeft = &mAnchor; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0; }
+};
+struct B0_00edaa80 {
+    virtual void f0();
+    Tree_00edaa80 mInclude;
+    Tree_00edaa80 mExclude;
+};
+struct B1_00edaa80 {
+    virtual void f1();
+    B1_00edaa80();   // 0x008014a0
+    int m40;
+};
+struct B2_00edaa80 {
+    virtual void f2();
+};
+struct B3_00edaa80 {
+    virtual void f3();
+    int  mnRefCount;
+    
+    B3_00edaa80() : mnRefCount(0) {}
+};
+struct B4_00edaa80 {
+    bool mbA;
+    bool mbB;
+    B4_00edaa80() : mbA(false), mbB(false) {}
+};
+struct Handler_00edaa80 {
+    int m54, m58, m5c, m60, m64;
+    Handler_00edaa80() : m54(0), m58(0), m5c(0), m60(0), m64(0) {}
+};
+struct Strategy_00edaa80 : B0_00edaa80, B1_00edaa80, B2_00edaa80, B3_00edaa80, B4_00edaa80 {
+    Handler_00edaa80 mHandler;
+    int m68, m6c;
+    Strategy_00edaa80();
+    virtual void f0();
+    virtual void f1();
+    virtual void f2();
+    virtual void f3();
+};
+
 // @ 0x00edaa80
-InputStrategy* InputStrategy::FUN_00edaa80()
+Strategy_00edaa80::Strategy_00edaa80() : m6c(0)
 {
-    char* self = (char*)this;
-    *(void**)(self + 0x00) = (void*)0x14771e0;
-    *(uint32_t*)(self + 0x0c) = 0;
-    *(uint32_t*)(self + 0x10) = 0;
-    *(uint32_t*)(self + 0x14) = 0;
-    char* e8 = self + 8;
-    *(void**)(e8) = e8;
-    *(void**)(self + 0x0c) = e8;
-    *(uint32_t*)(self + 0x10) = 0;
-    *(uint8_t*)(self + 0x14) = 0;
-    *(uint32_t*)(self + 0x18) = 0;
-    *(uint32_t*)(self + 0x28) = 0;
-    char* e24 = self + 0x24;
-    *(void**)(e24 + 8) = 0;
-    *(void**)(e24 + 0x0c) = 0;
-    char* edi = self + 0x3c;
-    *(void**)(e24) = e24;
-    *(void**)(self + 0x28) = e24;
-    *(uint32_t*)(self + 0x2c) = 0;
-    *(uint8_t*)(self + 0x30) = 0;
-    *(uint32_t*)(self + 0x34) = 0;
-    FUN_008014a0(edi);
-    *(void**)(self + 0x44) = (void*)0x13eb384;
-    *(void**)(self + 0x4c) = 0;
-    *(void**)(self + 0x48) = (void*)0x13ec458;
-    *(uint8_t*)(self + 0x50) = 0;
-    *(uint8_t*)(self + 0x51) = 0;
-    *(void**)(self + 0x00) = (void*)0x148a40c;
-    *(void**)(edi + 0) = (void*)0x148a3f4;
-    *(void**)(self + 0x44) = (void*)0x148a3e4;
-    *(void**)(self + 0x48) = (void*)0x148a3d4;
-    *(uint32_t*)(self + 0x54) = 0;
-    *(uint32_t*)(self + 0x58) = 0;
-    *(uint32_t*)(self + 0x5c) = 0;
-    *(uint32_t*)(self + 0x60) = 0;
-    *(uint32_t*)(self + 0x64) = 0;
-    *(uint32_t*)(self + 0x6c) = 0;
-    return this;
 }
 
 // helpers for 0x00eda9a0 / 0x00edab50 / 0x00edae80 (InputStrategy)
@@ -5179,47 +5194,70 @@ extern "C" int __fastcall FUN_00edd6b0(char* self, int edx_unused)
 
 // ============================================================ 0x00edd8f0
 struct Base_s00edd8f0 { char pad[4]; int F26360(); };
+struct Icon_00edd8f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void SetImage(int image, int index);       // +0x60
+    virtual void v64();
+    virtual void SetColor(int color);                  // +0x68
+};
+struct Object_00edd8f0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(unsigned int typeID);           // +0x0c
+};
+struct ScenarioData_00edd8f0 {
+    char pad00[0x7c];
+    Base_s00edd8f0 mTrayA;                             // +0x7c
+    char pad80[0xb8 - 0x80];
+    Base_s00edd8f0 mTrayB;                             // +0xb8
+    char padBC[0xf4 - 0xbc];
+    Base_s00edd8f0 mTrayC;                             // +0xf4
+};
+inline ScenarioData_00edd8f0* ScenarioData_get_00edd8f0() { return (ScenarioData_00edd8f0*)MGRCF()->f10; }
+inline void SetIcon_00edd8f0(EA::UTFWin::IWindow* z, int val)
+{
+    if (z != 0) {
+        Icon_00edd8f0* r = (Icon_00edd8f0*)((Object_00edd8f0*)z)->Cast(0xcf428691);
+        if (r != 0) {
+            r->SetColor(0xc0);
+            r->SetImage(val, 0);
+        }
+    }
+}
 // @ 0x00edd8f0
-void __stdcall f00edd8f0(void* p)
+void __stdcall f00edd8f0(EA::UTFWin::IWindow* p)
 {
     if (p != 0)
-        VC2(p, 0x7c, 1, 1);
-    int id = VC0(p, 0x1c);
+        p->SetFlag(1, true);
+    int id = p->GetId();
     int val;
-    void* z;
+    EA::UTFWin::IWindow* z;
     // The manager is fetched inside each arm (retail re-loads 0x16c7aa4 -> +0x74 at 0xedd924,
     // 0xedd982 and 0xedd9b1); hoisting it above the compare also confuses the relocation
     // alignment, which then maps the global reference to the wrong original slot.
     switch (id) {
     case 0x71725b0:
-        val = ((Base_s00edd8f0*)((char*)MGRCF()->f10 + 0x7c))->F26360();
-        z = VCP2(p, 0xf0, 0x7172970, 1);
+        SetIcon_00edd8f0(p->GetChild(0x7172970, true), ScenarioData_get_00edd8f0()->mTrayA.F26360());
         break;
     case 0x7172600: {
-        int v0 = ((Base_s00edd8f0*)((char*)MGRCF()->f10 + 0xb8))->F26360();
-        void* q = VCP2(p, 0xf0, 0x7172950, 1);
+        int v0 = ScenarioData_get_00edd8f0()->mTrayB.F26360();
+        EA::UTFWin::IWindow* q = p->GetChild(0x7172950, true);
         if (q != 0) {
-            void* r = VCP1(q, 0xc, 0xcf428691);
+            Icon_00edd8f0* r = (Icon_00edd8f0*)((Object_00edd8f0*)q)->Cast(0xcf428691);
             if (r != 0) {
-                VC1(r, 0x68, 0xc0);
-                VC2(r, 0x60, v0, 0);
+                r->SetColor(0xc0);
+                r->SetImage(v0, 0);
             }
         }
-        val = ((Base_s00edd8f0*)((char*)MGRCF()->f10 + 0xf4))->F26360();
-        z = VCP2(p, 0xf0, 0x7172960, 1);
+        SetIcon_00edd8f0(p->GetChild(0x7172960, true), ScenarioData_get_00edd8f0()->mTrayC.F26360());
         break;
     }
     default:
         return;
     }
 
-    if (z != 0) {
-        void* r = VCP1(z, 0xc, 0xcf428691);
-        if (r != 0) {
-            VC1(r, 0x68, 0xc0);
-            VC2(r, 0x60, val, 0);
-        }
-    }
 }
 
 // 0x00edda20: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone, or with il2c_lift); byte-exact.
