@@ -1,0 +1,69 @@
+{
+  "SP::cFieldDef": {
+    "size": 40,
+    "align": 4,
+    "members": [
+      [
+        "name",
+        0,
+        4,
+        "ptr:prim:const char"
+      ],
+      [
+        "name_hash",
+        4,
+        4,
+        "prim:uint"
+      ],
+      [
+        "variable_offset",
+        8,
+        4,
+        "prim:int"
+      ],
+      [
+        "variable_aux_offset",
+        12,
+        4,
+        "prim:int"
+      ],
+      [
+        "type",
+        16,
+        4,
+        "prim:int"
+      ],
+      [
+        "type_aux",
+        20,
+        4,
+        "prim:int"
+      ],
+      [
+        "argument_index",
+        24,
+        4,
+        "prim:int"
+      ],
+      [
+        "default_value",
+        28,
+        4,
+        "prim:uint"
+      ],
+      [
+        "field_flags",
+        32,
+        4,
+        "prim:uint"
+      ],
+      [
+        "enum_table",
+        36,
+        4,
+        "ptr:struct:EA::ArgScript::cEnumParseInfo"
+      ]
+    ],
+    "evidence": "Retail field tables use 0x28-byte records. Byte-exact helpers 0x00e4a910 and 0x00e4a960 stop at variable_offset +8 == -1 and read type +0x10 / type_aux +0x14. The field initializers at 0x01374720 and 0x01375e30 store names, hashes, member and auxiliary offsets, type references, argument indices, default bits, flags and enum-table pointers in this order. default_value preserves raw 32-bit value or pointer bits."
+  }
+}

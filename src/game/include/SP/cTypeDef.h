@@ -16,7 +16,7 @@ class cTypeDef {
   cTypeDef(char const *, SP::cFieldDef *, int, int, int, int, void (__cdecl *)(void), void (__cdecl *)(void *), void (__cdecl *)(void *), void (__cdecl *)(void *)); // 0x00e4a7d0
 
  public:  // data (retail offsets)
-  char* name;                                                  // 0x000 relaid
+  const char* name;                                            // 0x000 relaid
   SP::cFieldDef* fields;                                       // 0x004 relaid
   int type_hash;                                               // 0x008 relaid
   int size;                                                    // 0x00c relaid

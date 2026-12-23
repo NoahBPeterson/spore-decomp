@@ -17,4 +17,3 @@
 00e4cad0  218  advected-map catalog loader (EASTL wstring sprintf); complete. difftest: UNSUPPORTED (0/400 valid: fault read)
 00e4ba40  0  other: restored from match/slices/s00e4ba40/s00e4ba40.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e4bda0  0  other: restored from match/slices/s00e4ba40/s00e4ba40.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-# Draft source/layout cleanup: verify Cell reflection records and preserve all existing matches.

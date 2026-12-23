@@ -21,6 +21,7 @@ extern "C" char g_148256c[];
 #include "SP/cEditorResource.h"
 #include "EA/ResourceMan/Manager.h"
 #include "SP/cTypeDef.h"
+#include "SP/cFieldDef.h"
 #include <intrin.h>
 #include "EA/ResourceMan/FactoryBinary.h"
 #include "EA/Messaging/IHandler.h"
@@ -646,38 +647,8 @@ void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  //
 // ---- items of slice s00e49a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_014824ec[];      // 0x014824ec vtable of cRefHolder
 extern void* __cdecl FUN_00926020(int size, const char* tag, int a, int b, int c, int d);   // 0x00926020 ZoneObject_new
-struct cFieldDef_s00e4_9a40 {                                      // 0x28 bytes; mf08 == -1 ends the array
-    uint32_t mf00;                                      // +0x00
-    uint32_t mf04;                                      // +0x04
-    int32_t  mf08;                                      // +0x08
-    uint32_t mf0c;                                      // +0x0c
-    int32_t  mChild;                                    // +0x10  a type reference
-    uint32_t mf14;                                      // +0x14  (4 = flag tested by FUN_00e4a960)
-    uint32_t mf18;                                      // +0x18
-    uint32_t mf1c;                                      // +0x1c
-    uint32_t mf20;                                      // +0x20
-    uint32_t mf24;                                      // +0x24
-};
 namespace SP {
-struct cTypeDef_s00e4_9a40 {
-    const char* mpName;                                 // +0x00
-    cFieldDef_s00e4_9a40*  mpFields;                               // +0x04
-    uint32_t    mTypeHash;                              // +0x08
-    uint32_t    mSize;                                  // +0x0c
-    uint32_t    mTypeFlags;                             // +0x10
-    uint32_t    mVersion;                               // +0x14
-    void*       mpVersioningFunction;                   // +0x18
-    void*       mpPostProcessFunction;                  // +0x1c
-    void*       mpPostLoadFunction;                     // +0x20
-    void*       mpPostUnloadFunction;                   // +0x24
-    cTypeDef_s00e4_9a40*   mpNext;                                 // +0x28
-    cTypeDef_s00e4_9a40(const char* name, cFieldDef_s00e4_9a40* fields, uint32_t typeHash, uint32_t size,
-             uint32_t typeFlags, uint32_t version, void* versioningFunction,
-             void* postProcessFunction, void* postLoadFunction, void* postUnloadFunction);
-};
-}
-namespace SP {
-cTypeDef_s00e4_9a40* g_pTypeList;                                  // 0x016ad064
+cTypeDef* g_pTypeList;                                  // 0x016ad064
 }
 struct cRefBase { };               // 0x008dde10 base destructor (thiscall)
 struct cCallbackTable {                                 // object pointed to by cRefHolder::mpCallbacks
@@ -793,14 +764,18 @@ IntRbIter IntRbTree::find(const int32_t* pKey)
 }
 
 // @ 0x00e4a7d0
-SP::cTypeDef_s00e4_9a40::cTypeDef_s00e4_9a40(const char* name, cFieldDef_s00e4_9a40* fields, uint32_t typeHash, uint32_t size, uint32_t typeFlags, uint32_t version, void* versioningFunction, void* postProcessFunction, void* postLoadFunction, void* postUnloadFunction)
-: mpName(name), mpFields(fields), mTypeHash(typeHash), mSize(size), mTypeFlags(typeFlags),
-      mVersion(version), mpVersioningFunction(versioningFunction),
-      mpPostProcessFunction(postProcessFunction), mpPostLoadFunction(postLoadFunction),
-      mpPostUnloadFunction(postUnloadFunction)
+SP::cTypeDef::cTypeDef(const char* typeName, SP::cFieldDef* typeFields,
+    int typeHash, int objectSize, int flags, int versionNumber,
+    void (__cdecl *versioner)(void), void (__cdecl *postProcessor)(void*),
+    void (__cdecl *postLoader)(void*), void (__cdecl *postUnloader)(void*))
+: name(typeName), fields(typeFields), type_hash(typeHash), size(objectSize),
+  type_flags(flags), version(versionNumber), versioningFunction(versioner),
+  postProcessFunction(reinterpret_cast<void (*)()>(postProcessor)),
+  postLoadFunction(reinterpret_cast<void (*)()>(postLoader)),
+  postUnloadFunction(reinterpret_cast<void (*)()>(postUnloader))
 {
-    if (mTypeFlags & 1) {
-        mpNext = SP::g_pTypeList;
+    if (type_flags & 1) {
+        next = SP::g_pTypeList;
         SP::g_pTypeList = this;
     }
 }
@@ -821,7 +796,7 @@ void* cRefHolder::FUN_00e4a860(int deleteFlag)
 int32_t FUN_00e4a8a0(int32_t type)
 {
     if (type > 0xc)
-        return ((const SP::cTypeDef_s00e4_9a40*)type)->mSize;
+        return ((const SP::cTypeDef*)type)->size;
     switch (type) {
     case 1: return 4;
     case 2: return 4;
@@ -843,18 +818,18 @@ bool FUN_00e4a910(int32_t type)
 {
     if (type <= 0xc)
         return false;
-    const cFieldDef_s00e4_9a40* field = ((const SP::cTypeDef_s00e4_9a40*)type)->mpFields;
-    if (field->mf08 != -1) {
+    const SP::cFieldDef* field = ((const SP::cTypeDef*)type)->fields;
+    if (field->variable_offset != -1) {
         int offset = 0;
         do {
-            int32_t child = field->mChild;
+            int32_t child = field->type;
             if (child == 3)
                 return true;
             if (FUN_00e4a910(child) == true)
                 return true;
-            offset += sizeof(cFieldDef_s00e4_9a40);
-            field = (const cFieldDef_s00e4_9a40*)((const char*)((const SP::cTypeDef_s00e4_9a40*)type)->mpFields + offset);
-        } while (field->mf08 != -1);
+            offset += sizeof(SP::cFieldDef);
+            field = (const SP::cFieldDef*)((const char*)((const SP::cTypeDef*)type)->fields + offset);
+        } while (field->variable_offset != -1);
     }
     return false;
 }
@@ -864,18 +839,18 @@ bool FUN_00e4a960(int32_t type)
 {
     if (type <= 0xc)
         return false;
-    const cFieldDef_s00e4_9a40* field = ((const SP::cTypeDef_s00e4_9a40*)type)->mpFields;
-    if (field->mf08 != -1) {
+    const SP::cFieldDef* field = ((const SP::cTypeDef*)type)->fields;
+    if (field->variable_offset != -1) {
         int offset = 0;
         do {
-            int32_t child = field->mChild;
-            if (child == 3 || field->mf14 == 4)
+            int32_t child = field->type;
+            if (child == 3 || field->type_aux == 4)
                 return true;
             if (FUN_00e4a960(child) == true)
                 return true;
-            offset += sizeof(cFieldDef_s00e4_9a40);
-            field = (const cFieldDef_s00e4_9a40*)((const char*)((const SP::cTypeDef_s00e4_9a40*)type)->mpFields + offset);
-        } while (field->mf08 != -1);
+            offset += sizeof(SP::cFieldDef);
+            field = (const SP::cFieldDef*)((const char*)((const SP::cTypeDef*)type)->fields + offset);
+        } while (field->variable_offset != -1);
     }
     return false;
 }
