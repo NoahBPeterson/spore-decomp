@@ -818,8 +818,8 @@ struct PackageCount_006872f0 {
 struct Package_006872f0 : PackageBase_006872f0, PackageCount_006872f0 {
     int mData[0xe0];
     Package_006872f0(const wchar_t* path, void* allocator);   // 0x008d9f80
-    static void* operator new(size_t size, const char* name) { return EA::Allocator::ZoneObject::operator new(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
+    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
+    static void operator delete(void*, const char*, int, int, int, int);       // 0x00926060
 };
 struct PackageRef_006872f0 {
     Package_006872f0* mpObject;
@@ -845,7 +845,7 @@ extern "C" bool RegisterPackagesDef(void* mgr, const wchar_t* base, PkgFilter cb
         path.append(it->mpName);
 
         if (cb == 0 || cb(path.mpBegin, ctx)) {
-            PackageRef_006872f0 package(new ("App/DatabasePackedFile") Package_006872f0(0, 0));
+            PackageRef_006872f0 package(new ("App/DatabasePackedFile", 0, 0, 0, 0) Package_006872f0(0, 0));
             package->Init();
             package->SetPath(path.mpBegin);
             if (package->Open(1, 6, 0))
@@ -970,8 +970,8 @@ struct DatabaseBase_00687610 {
 struct DirectoryFiles_00687610 : DatabaseBase_00687610, DatabaseCount_00687610 {
     int mData[0x58];
     DirectoryFiles_00687610(const wchar_t* directory, int flags);   // 0x008d7400
-    static void* operator new(size_t size, const char* name) { return EA::Allocator::ZoneObject::operator new(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
+    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
+    static void operator delete(void*, const char*, int, int, int, int);       // 0x00926060
 };
 struct ResourceManager_00687610 {
     virtual void Slot0();
@@ -1047,7 +1047,7 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
     const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
     const int directoryPriority = priority + 100;
     if (EA::IO::Directory::Exists(directory)) {
-        Ref_00687610<DirectoryFiles_00687610> files(new ("App") DirectoryFiles_00687610(directory, 0));
+        Ref_00687610<DirectoryFiles_00687610> files(new ("App", 0, 0, 0, 0) DirectoryFiles_00687610(directory, 0));
         files->Initialise();
         if (files->Open(1, 6, 0)) {
             manager->AddExtension(0xb1b104, L"prop");
@@ -1140,3 +1140,6 @@ extern "C" int SetCount(int n)
 // globals this file uses, with the values the game starts with
 extern "C" char* g_array = 0;  // 0x015fea00
 extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8
+
+// @ 0x0120c640 __unwindfunclet$_RegisterPackagesDef$0
+// (the unwind funclet the compiler emits for the function at 0x006872f0)
