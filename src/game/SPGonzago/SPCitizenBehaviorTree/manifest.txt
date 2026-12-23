@@ -94,3 +94,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?EnterNearestBuilding_Activate@@YA_NPAVcGateCitizen@@NIIPAX1@Z  00d97420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ExtinguishBuilding_Tick@@YA_NPAXNII00M@Z  00d990a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?CultureAttack_Activate@@YA_NPAXNII00@Z  00d979b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d952e0@@YA_NPAUCreature_s00d952e0@@HHHHPAUState_s00d952e0@@@Z  00d952e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

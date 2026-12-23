@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d9f530  23  social-band slot lookup (inlined): complete reconstruction - equiv PASS (400/400 valid, 0 mismatch, 65.4% coverage); 71 vs 74 B, only codegen idiom differs (cl reuses one register with add/test-imm where the original emits lea + shr/test-cl for the sign test)

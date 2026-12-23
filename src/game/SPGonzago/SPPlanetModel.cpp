@@ -561,6 +561,14 @@ struct ByteVec {
     u8 *mpBegin;   // +0x00
     u8 *mpEnd;     // +0x04
     u8 *mpCap;     // +0x08
+    u8 *begin() { return mpBegin; }
+    const u8 *begin() const { return mpBegin; }
+    u8 *end() { return mpEnd; }
+    const u8 *end() const { return mpEnd; }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    u32 capacity() const { return (u32)(mpCap - mpBegin); }
+    static void DoFree(u8 *p) { if (BlockIsOurs(p)) operator_delete_array(p); }
+    u8 *AllocAndCopy(u32 n, const u8 *pSrc, const u8 *pSrcEnd);   // 0x00b85930
     void *CopyCtor(const ByteVec *pSrc);   // 0x00b85fb0
     void *AssignFrom(const ByteVec *pSrc); // 0x00b86010
     void *InsertFill(u8 *pos, u32 n, const u8 *pVal);  // 0x00b860d0
@@ -608,7 +616,6 @@ struct cGonzagoSubsystemBase {
 // ---- items of slice s00b85380 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void * __stdcall AllocAndCopy(u32 n, const void *pSrc, const void *pSrcEnd);  // 0x00b85930 (stays in the slice: not this object's)
 
 // ---- items of slice s00b894a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
@@ -3545,11 +3552,11 @@ void Vertex3DVec::InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal)
 }
 
 // @ 0x00b85930
-void * __stdcall AllocAndCopy(u32 n, const void *pSrc, const void *pSrcEnd)
+u8 *ByteVec::AllocAndCopy(u32 n, const u8 *pSrc, const u8 *pSrcEnd)
 {
-    void *pDst;
+    u8 *pDst;
     if (n != 0)
-        pDst = operator_new(n, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        pDst = (u8 *)operator_new(n, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
     else
         pDst = 0;
     memcpy(pDst, pSrc, (u32)((const char *)pSrcEnd - (const char *)pSrc));
@@ -3782,32 +3789,39 @@ void *ByteVec::CopyCtor(const ByteVec *pSrc)
     return this;
 }
 
+// eastl::copy / uninitialized_copy_ptr for bytes: both end in one memmove.
+static inline u8 *CopyByteRange(const u8 *first, const u8 *last, u8 *dest)
+{
+    return (u8 *)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+static inline u8 *CopyByteRangeChoose(const u8 *first, const u8 *last, u8 *dest)
+{
+    u8 *const result = CopyByteRange(first, last, dest);
+    return result;
+}
+static inline u8 *CopyBytes(const u8 *first, const u8 *last, u8 *dest)
+{
+    u8 *const result = CopyByteRangeChoose(first, last, dest);
+    return result;
+}
 // @ 0x00b86010
 void *ByteVec::AssignFrom(const ByteVec *pSrc)
 {
-    if (pSrc == this)
-        return this;
-    u32 n = (u32)(pSrc->mpEnd - pSrc->mpBegin);
-    u32 cap = (u32)(mpCap - mpBegin);
-    if (n > cap) {
-        u8 *pNew = (u8 *)AllocAndCopy(n, pSrc->mpBegin, pSrc->mpEnd);
-        if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
-        mpBegin = pNew;
-        mpCap = pNew + n;
+    if (pSrc != this) {
+        const u32 n = pSrc->size();
+        if (n > capacity()) {
+            u8 *const pNewData = AllocAndCopy(n, pSrc->mpBegin, pSrc->mpEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > size()) {
+            CopyBytes(pSrc->mpBegin, pSrc->begin() + (end() - begin()), mpBegin);
+            CopyBytes(pSrc->begin() + (end() - begin()), pSrc->mpEnd, mpEnd);
+        } else {
+            CopyBytes(pSrc->mpBegin, pSrc->mpEnd, mpBegin);
+        }
         mpEnd = mpBegin + n;
-        return this;
     }
-    u32 size = (u32)(mpEnd - mpBegin);
-    if (n > size) {
-        memcpy(mpBegin, pSrc->mpBegin, size);
-        u8 *pSrc2 = pSrc->mpBegin + (mpEnd - mpBegin);
-        memcpy(mpEnd, pSrc2, (u32)(pSrc->mpEnd - pSrc2));
-        mpEnd = mpBegin + n;
-        return this;
-    }
-    memcpy(mpBegin, pSrc->mpBegin, n);
-    mpEnd = mpBegin + n;
     return this;
 }
 

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPSpaceInventoryItem.h"
@@ -472,7 +473,7 @@ extern void*  SP_GetUniverseContext(void);            // 0x1021080
 extern "C" void   FUN_00bebb10(void) throw(...);                     // 0xbebb10
 extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
-extern void*  FUN_0067cab0(int a);                    // 0x67cab0
+extern cSPUICursorManager*  FUN_0067cab0(void);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
 namespace SP { class cObstacleManager; cObstacleManager* ObstacleManager(void); }  // 0xb3d3c0
 extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
@@ -3641,28 +3642,28 @@ char __stdcall FUN_010541f0(int param_1)
     ((VfnII)world->mpVtbl->mSlots[kV18])(world, 0, 5);
 
     Obj* game = (Obj*)SP_SpaceGameGet();
-    if (!game)
-        return 0;
-    void* host = FUN_0067cab0(0);
-    ((C8017f0*)host)->Set(0);
-    ((GameObj*)game)->f50d0(0);
+    if (game) {
+        FUN_0067cab0()->SetCursorAttachment(0);
+        ((GameObj*)game)->f50d0(0);
 
-    Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
-    Obj* obj = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
-    if (!obj) {
-        obj = 0;
-    } else {
-        obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
+        Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
+        Obj* t = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
+        Obj* obj;
+        if (t) {
+            obj = (Obj*)((VfnPI)t->mpVtbl->mSlots[kVB8])(t, 0x2450023);
+        } else {
+            obj = 0;
+        }
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP::NounManager();
-            ((SP::cGameNounManager*)nounMgr)->RemoveNoun((SP::cGameData*)obj);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)obj);
         }
+        ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
+        if (obj)
+            ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
+        return 1;
     }
-    ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
-    if (obj)
-        ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
-    return 1;
+    return 0;
 }
 
 // @ 0x010542a0
@@ -3677,7 +3678,7 @@ char __stdcall FUN_010542a0(int param_1)
         return 0;
     if (SP_GetUniverseContext() != 0)
         return 0;
-    void* host = FUN_0067cab0(0);
+    void* host = FUN_0067cab0();
     ((C8017f0*)host)->Set(0);
 
     Obj* cursor = (Obj*)SP_GetGameTerrainCursor();

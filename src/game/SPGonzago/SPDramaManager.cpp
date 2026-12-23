@@ -1123,6 +1123,9 @@ struct cMeteorStrikeEvent_s00d5_0380 {
 namespace eastl {
 struct DramaEventMultiMap
 {
+    unsigned mGap0;       // +0x00
+    RBNode   mAnchor;     // +0x04 (mpNodeParent = root)
+    unsigned mCount;      // +0x18
     void equal_range(void** out, const unsigned int* key);
 };
 }
@@ -4892,30 +4895,25 @@ int RT::Task::Activate()
 // @ 0x00f21cd0
 void eastl::DramaEventMultiMap::equal_range(void** out, const unsigned int* key)
 {
-    void** root = *(void***)((char*)this + 0xc);
-    void** lower = (void**)((char*)this + 4);
-    void** upper = lower;
-    void** node = root;
-    if (node != 0)
-    {
-        do
-        {
-            void** next;
-            if (*key < (unsigned int)node[4]) { next = (void**)node[1]; upper = node; }
-            else next = (void**)*node;
-            node = next;
-        } while (node != 0);
+    RBNode* n = mAnchor.mpNodeParent;
+    RBNode* upper = &mAnchor;
+    while (n != 0) {
+        if (*key < n->mKey) {
+            upper = n;
+            n = n->mpNodeRight;
+        } else {
+            n = n->mpNodeLeft;
+        }
     }
-    node = root;
-    if (node != 0)
-    {
-        do
-        {
-            void** next;
-            if ((unsigned int)node[4] < *key) next = (void**)*node;
-            else { next = (void**)node[1]; lower = node; }
-            node = next;
-        } while (node != 0);
+    RBNode* lower = &mAnchor;
+    n = mAnchor.mpNodeParent;
+    while (n != 0) {
+        if (n->mKey >= *key) {
+            lower = n;
+            n = n->mpNodeRight;
+        } else {
+            n = n->mpNodeLeft;
+        }
     }
     out[1] = upper;
     out[0] = lower;

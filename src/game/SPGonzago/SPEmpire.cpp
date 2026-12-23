@@ -2550,52 +2550,82 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
     return 0;
 }
 
-// @ 0x00c33da0
-void EVec::Insert_33da0(void* pos_, unsigned n, void* value_)
+// eastl::vector<uint32_t>::insert(position, n, value) and the algorithms it uses
+namespace WordInsert {
+static __forceinline uint32_t* CopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
 {
-    char* pos = (char*)pos_;
-    char* end = (char*)mEnd;
-    unsigned capLeft = (unsigned)(((char*)mCapacity - end) >> 2);
-    if (n > capLeft) {
-        char* begin = (char*)mBegin;
-        unsigned size = (unsigned)((end - begin) >> 2);
-        unsigned newCap = size * 2;
-        if (size == 0) newCap = 1;
-        if (newCap <= size + n) newCap = size + n;
-        char* p = (char*)FUN_011e0744(0, begin, (unsigned)(pos - begin));
-        unsigned before = (unsigned)((pos - begin) >> 2);
-        char* dst = p + before * 4;
-        uint32_t v = *(uint32_t*)value_;
-        for (unsigned i = 0; i < n; ++i) ((uint32_t*)dst)[i] = v;
-        char* p2 = (char*)FUN_011e0744(dst + n * 4, pos, (unsigned)((char*)mEnd - pos));
-        uint32_t after = (uint32_t)((end - pos) >> 2);
-        mBegin = 0;
-        mEnd = p2 + after * 4;
-        mCapacity = (void*)(newCap * 4);
-        return;
+    return (uint32_t*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline uint32_t* UninitializedCopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline uint32_t* CopyWordsBackward(const uint32_t* first, const uint32_t* last, uint32_t* destEnd)
+{
+    return (uint32_t*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(uint32_t* first, unsigned n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+// the container's allocator has no overflow heap: it hands out nothing
+static __forceinline uint32_t* AllocateWords(unsigned) { return 0; }
+
+// eastl::vector<uint32_t> whose allocator never allocates
+struct WordVector {
+    uint32_t* mpBegin;      // +0x00
+    uint32_t* mpEnd;        // +0x04
+    uint32_t* mpCapacity;   // +0x08
+};
+
+static __forceinline void DoInsertValues(WordVector* self, uint32_t* position, unsigned n, const uint32_t& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const uint32_t temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            uint32_t* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        uint32_t* const pNewData = AllocateWords(nNewSize);
+        uint32_t* pNewEnd = UninitializedCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitializedCopyWords(position, self->mpEnd, pNewEnd);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
-    if (n == 0) return;
-    uint32_t v = *(uint32_t*)value_;
-    unsigned after = (unsigned)((end - pos) >> 2);
-    if (n < after) {
-        char* src = end - n * 4;
-        memcpy(end, src, n * 4);
-        mEnd = (char*)mEnd + n * 4;
-        unsigned bytes = (unsigned)((src - pos) >> 2) * 4;
-        char* dst = end - bytes;
-        memmove(dst, pos, (unsigned)(src - pos));
-        for (char* q = pos; q != pos + n * 4; q += 4) *(uint32_t*)q = v;
-        return;
-    }
-    unsigned extra = n - after;
-    if (extra != 0) {
-        uint32_t* q = (uint32_t*)end;
-        for (unsigned i = 0; i < extra; ++i) q[i] = v;
-    }
-    mEnd = (char*)mEnd + extra * 4;
-    memcpy(mEnd, pos, (unsigned)(end - pos));
-    mEnd = (char*)mEnd + after * 4;
-    for (char* q = pos; q != end; q += 4) *(uint32_t*)q = v;
+}
+}  // namespace WordInsert
+
+// @ 0x00c33da0
+void EVec::Insert_33da0(void* position, unsigned n, void* value)
+{
+    WordInsert::DoInsertValues((WordInsert::WordVector*)this, (uint32_t*)position, n, *(const uint32_t*)value);
 }
 
 // the object's reference counting lives in vtable slots 0x0/0x4

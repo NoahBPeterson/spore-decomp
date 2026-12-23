@@ -90,6 +90,11 @@ struct SPVector {
         memcpy(first, last, (char*)pEnd - (char*)last);
         mpEnd -= (last - first);
     }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t n) { return mpBegin[n]; }
+    const T& operator[](uint32_t n) const { return mpBegin[n]; }
+    T* data() { return mpBegin; }
+    T* begin() { return mpBegin; }
     void clear() { erase(mpBegin, mpEnd); }
 };
 }
@@ -102,13 +107,46 @@ namespace SP {
 struct IdOffset { uint32_t id; uint32_t offset; };
 }
 namespace SP {
-extern "C" IdOffset* __cdecl LowerBoundId(IdOffset* first, IdOffset* last, const uint32_t* key, uint8_t sorted) throw(...);   // 0x00d01260
+// 0x00d01260: eastl::lower_bound over the pairs of a vector_map. The body stands here because retail's callers were compiled
+// with it in sight (they keep the map's end in a register across the call).
+extern "C" __declspec(noinline) IdOffset* __cdecl LowerBoundIdOffset(IdOffset* first, IdOffset* last, const uint32_t* key, uint8_t)
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        IdOffset* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (i->id < *key) {
+            first = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return first;
+}
 }
 namespace SP {
 struct IdMap : SPVector<IdOffset> {
     uint32_t pad[2];
     uint8_t mbSorted;
     uint32_t& operator[](const uint32_t& key);   // 0x00564a10
+    // eastl::vector_map::find
+    IdOffset* find(const uint32_t& id)
+    {
+        IdOffset* first;
+        IdOffset* second;
+        IdOffset* const lower = LowerBoundIdOffset(mpBegin, mpEnd, &id, mbSorted);
+        if (lower == mpEnd || id < lower->id) {
+            first = lower;
+            second = lower;
+        } else {
+            IdOffset* upper = lower;
+            first = lower;
+            second = ++upper;
+        }
+        return first != second ? first : mpEnd;
+    }
 };
 }
 namespace SP {
@@ -702,14 +740,9 @@ template <> void SPVector<uint8_t>::insert(uint8_t* pos, uint32_t n, const uint8
 namespace SP {
 const wchar16* SP::StringTable::GetString(uint32_t id)
 {
-    IdOffset* const pEnd = mMap.mpEnd;
-    IdOffset* it = LowerBoundId(mMap.mpBegin, pEnd, &id, mMap.mbSorted);
-    if (it == pEnd || id < it->id)
-        it = pEnd;
-    else if (it == it + 1)
-        it = pEnd;
-    if (it != pEnd && it->offset < (uint32_t)(mChars.mpEnd - mChars.mpBegin))
-        return mChars.mpBegin + it->offset;
+    IdOffset* it = mMap.find(id);
+    if (it != mMap.mpEnd && it->offset < mChars.size())
+        return &mChars[it->offset];
     return gEmptyString;
 }
 }  // namespace SP

@@ -182,3 +182,6 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10250@@YAXHHIH@Z  00c10250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FindRandomEmpty@Simulator_cCreatureBase@@QAEIXZ  00c0f6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c103f0@@YAXXZ  00c103f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?QuatHalf@C_s00c0_bd70@@QAEPAU1@M@Z  00c0c4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  _FUN_00c161f0_impl  00c161f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c066a0@@YAPAXPADPAPAXMEE@Z  00c066a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

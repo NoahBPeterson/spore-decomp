@@ -3897,43 +3897,38 @@ struct State_s00d952e0 {
     int mField10;                                           // +0x10
 };
 
+struct V3s { float x, y, z; };
+struct V3c : V3s {
+    V3c() {}
+    V3c(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    V3c(const V3s& v) { x = v.x; y = v.y; z = v.z; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct V3Copied : V3s { V3Copied() {} V3Copied(const V3s& v) { x = v.x; y = v.y; z = v.z; } };
+static inline V3c V3Sub(const V3s& a, const V3s& b) { return V3c(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline V3c V3Add(const V3s& a, const V3s& b) { return V3c(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline V3c V3NormalizedSafe(V3s v)
+{
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g13ec4b8);
+    const float inv = 1.0f / length;
+    return V3c(v.x * inv, v.y * inv, v.z * inv);
+}
 // @ 0x00d952e0
 bool __cdecl FUN_00d952e0(Creature_s00d952e0* pCreature, int, int, int, int, State_s00d952e0* pState)
 {
     StimRecord_s00d952e0* pStim = pCreature->mpStim->mQueue.Play(0x4000, 0);
     if (!pStim)
         return false;
-    pState->mTarget = pStim->mPos;
+    V3c& target = *(V3c*)&pState->mTarget;
+    target.Set(pStim->mPos.x, pStim->mPos.y, pStim->mPos.z);
     pState->mField10 = pStim->mField18;
     pCreature->mpStim->mQueue.ClearAll(0x4000, 0);
-    const Vector3* pPos = ((Locomotion_s00d952e0*)&pCreature->mpLoco)->GetPosition();
-    Vector3 pos = *pPos;
-    Vector3 d;
-    d.x = pState->mTarget.x - pos.x;
-    d.y = pState->mTarget.y - pos.y;
-    d.z = pState->mTarget.z - pos.z;
-    float inv = 1.0f / (float)sqrt(d.y * d.y + d.z * d.z + d.x * d.x + g13ec4b8);
-    Vector3 dir;
-    dir.x = d.x * inv;
-    dir.y = d.y * inv;
-    dir.z = d.z * inv;
-    Vector3 step;
-    step.x = dir.x + pos.x;
-    step.y = dir.y + pos.y;
-    step.z = dir.z + pos.z;
-    Vector3 out;
-    const Vector3* pSurface = ((PlanetModel_s00d952e0*)FUN_00b3d350())->DirectionToSurfacePosition(&out, &step);
-    Vector3 surface = *pSurface;
-    Vector3 e;
-    e.x = surface.x - pos.x;
-    e.y = surface.y - pos.y;
-    e.z = surface.z - pos.z;
-    float inv2 = 1.0f / (float)sqrt(e.z * e.z + e.y * e.y + e.x * e.x + g13ec4b8);
-    Vector3 dir2;
-    dir2.x = inv2 * e.x;
-    dir2.y = e.y * inv2;
-    dir2.z = e.z * inv2;
-    pCreature->MoveToPointAndFacingAtSpeed(2, &pos, &dir2, 1.0f, SP::kFlTwo);
+    V3c pos(*(const V3s*)((Locomotion_s00d952e0*)&pCreature->mpLoco)->GetPosition());
+    V3Copied dir = V3NormalizedSafe(V3Sub(target, pos));
+    V3s surface;
+    (V3s&)dir = *(const V3s*)((PlanetModel_s00d952e0*)FUN_00b3d350())->DirectionToSurfacePosition((Vector3*)&surface, (const Vector3*)&V3Add(dir, pos));
+    dir = V3NormalizedSafe(V3Sub(dir, pos));
+    pCreature->MoveToPointAndFacingAtSpeed(2, (const Vector3*)&pos, (const Vector3*)&dir, 1.0f, SP::kFlTwo);
     pCreature->InterruptAnimation(0x2481db0, -1, 0);
     pState->mFlag = 1;
     return true;
