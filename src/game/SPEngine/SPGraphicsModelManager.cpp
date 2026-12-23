@@ -3527,6 +3527,36 @@ bool TransformTwoOffset(const Vector3* p1, const Vector3* p2, const cSPTransform
     return LineClip(&r1, &r2, (int)&a, flag);
 }
 
+// One queued load callback, and the deque iterator that walks the queue (eight entries per block).
+struct LoadCallback_007445b0 {
+    Model* mpModel;            // +0x00
+    char   pad04[0x10];
+    void*  mpCallback;         // +0x14
+    void*  mpData;             // +0x18
+};
+struct LoadCallbackIterator_007445b0 {
+    LoadCallback_007445b0*  mpCurrent;
+    LoadCallback_007445b0*  mpBegin;
+    LoadCallback_007445b0*  mpEnd;
+    LoadCallback_007445b0** mpCurrentArrayPtr;
+    LoadCallbackIterator_007445b0(const LoadCallbackIterator_007445b0& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    LoadCallbackIterator_007445b0& operator++() {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 8;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const LoadCallbackIterator_007445b0& other) const { return mpCurrent != other.mpCurrent; }
+};
+struct LoadCallbackQueue_007445b0 {
+    LoadCallbackIterator_007445b0 mItBegin;
+    LoadCallbackIterator_007445b0 mItEnd;
+    LoadCallbackIterator_007445b0 begin() { return mItBegin; }
+    LoadCallbackIterator_007445b0 end() { return mItEnd; }
+};
+
 // @ 0x007445b0
 bool cModelWorld::CallOnLoad(Model* model, void* cb, void* data)
 {
@@ -3550,20 +3580,12 @@ bool cModelWorld::CallOnLoad(Model* model, void* cb, void* data)
             return false;
         }
     }
-    char* begin = *(char**)((char*)this + 0x5a0);
-    char* segEnd = *(char**)((char*)this + 0x5a8);
-    char** segTable = *(char***)((char*)this + 0x5ac);
-    char* end = *(char**)((char*)this + 0x5b0);
-    while (begin != end) {
-        if (*(Model**)begin == model) {
-            *(void**)(begin + 0x14) = cb;
-            *(void**)(begin + 0x18) = data;
+    LoadCallbackQueue_007445b0& queue = *(LoadCallbackQueue_007445b0*)((char*)this + 0x5a0);
+    for (LoadCallbackIterator_007445b0 it = queue.begin(); it != queue.end(); ++it) {
+        if (it.mpCurrent->mpModel == model) {
+            it.mpCurrent->mpCallback = cb;
+            it.mpCurrent->mpData = data;
             return true;
-        }
-        begin += 0x1c;
-        if (begin == segEnd) {
-            begin = *++segTable;
-            segEnd = begin + 0xe0;
         }
     }
     return false;

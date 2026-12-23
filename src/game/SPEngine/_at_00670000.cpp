@@ -86,8 +86,7 @@ struct ResKey {
 };
 
 struct FeedRow {
-    uint32_t mIdLo;
-    uint32_t mIdHi;
+    union { struct { uint32_t mIdLo; uint32_t mIdHi; }; unsigned __int64 mId; };
     uint32_t mKeyLo;
     uint32_t mKeyHi;
     Str16    mText;
@@ -264,33 +263,37 @@ char __fastcall FUN_00670370(void* self, void* edx, uint32_t lo, uint32_t hi, Fe
     return ret;
 }
 
+struct CtorSprintf_006704f0 {};
+struct Pollinator_006704f0 { void FUN_00610780(void* pFeed); };   // 0x00610780
+struct Str8Sprintf_006704f0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    Str8Sprintf_006704f0(CtorSprintf_006704f0, const char* pFormat, ...);   // 0x00472f50
+    ~Str8Sprintf_006704f0() { if (mpCapacity - mpBegin > 1 && mpBegin) ((void (__cdecl*)(void*))FUN_00f47380)(mpBegin); }
+};
 // @ 0x006704f0
 void __fastcall FUN_006704f0(void* self, void* edx, unsigned int a, unsigned int b) {
     (void)edx; (void)a;
     Owner* o = (Owner*)self;
     unsigned int st = o->mRow[1].mState;
-    if (st != 1 && st != 2) return;
+    if (st != 2 && st != 1) return;
 
-    unsigned int sel   = (st == 2) ? 1u : 0u;
-    unsigned int idLo  = o->mRow[sel].mIdLo;
-    unsigned int idHi  = o->mRow[sel].mIdHi;
+    unsigned int sel = (st == 2) ? 1u : 0u;
+    const unsigned __int64 id = o->mRow[sel].mId;
 
     if (b == 0x5107b1au && ((void* (__cdecl*)())FUN_0067cb30)() != 0) {
-        for (int i = 0; i < 2; ++i) {
-            FeedRow* r = &o->mRow[i];
-            if (r->mIdLo != idLo || r->mIdHi != idHi) continue;
+        FeedRow* r = o->mRow;
+        for (int i = 0; i < 2; ++i, ++r) {
+            if (r->mId != id) continue;
             void* c3 = o->mpCard[3][i];
             if (c3) ((Fn_v2i)VS(c3, 0x7c))(c3, 1, 1);
             void* c2 = o->mpCard[2][i];
             if (c2) ((Fn_v2i)VS(c2, 0x7c))(c2, 1, 0);
-            if ((r->mIdLo & r->mIdHi) == 0xffffffffu) continue;
-            Str8 s;
-            ((void (__cdecl*)(void*, unsigned int, const char*, unsigned int, unsigned int))FUN_00472f50)
-                (&s, 0u, "tag:spore.com,2006:user/%I64u", idLo, idHi);
-            void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
-            ((PollinatorT*)pol)->FUN_00610460(s.mpBegin);
-            if (((int)(s.mpCapacity - s.mpBegin) > 1) && s.mpBegin != 0)
-                ((void (__cdecl*)(void*))FUN_00f47380)(s.mpBegin);
+            if (r->mId == 0xffffffffffffffffui64) continue;
+            Str8Sprintf_006704f0 s(CtorSprintf_006704f0(), "tag:spore.com,2006:user/%I64u", id);
+            ((Pollinator_006704f0*)((void* (__cdecl*)())FUN_0067cb30)())->FUN_00610780(s.mpBegin);
         }
     }
     o->mRow[1].mState = 0;
@@ -3170,25 +3173,23 @@ int FUN_0067fe30(float* out, float h, float s, float l)
   return (int)out;
 }
 
+inline const float& MinRef_0067ff30(const float& a, const float& b) { return b < a ? b : a; }
+inline const float& MaxRef_0067ff30(const float& a, const float& b) { return a < b ? b : a; }
+inline float Min_0067ff30(float r, float g, float b) { float c[3] = { r, g, b }; return MinRef_0067ff30(MinRef_0067ff30(c[0], c[1]), c[2]); }
+inline float Max_0067ff30(float r, float g, float b) { float c[3] = { r, g, b }; return MaxRef_0067ff30(MaxRef_0067ff30(c[0], c[1]), c[2]); }
 // @ 0x0067ff30
 void FUN_0067ff30(float r, float g, float b, float* ph, float* ps, float* pl)
 {
   if (ph == 0 || ps == 0 || pl == 0) return;
-  float c[3];
-  c[0] = r; c[1] = g; c[2] = b;
-  float* pMin = &c[0];
-  if (c[1] < *pMin) pMin = &c[1];
-  if (c[2] < *pMin) pMin = &c[2];
-  float* pMax = &c[0];
-  if (c[1] > *pMax) pMax = &c[1];
-  if (c[2] > *pMax) pMax = &c[2];
-  float maxv = *pMax;
-  float delta = maxv - *pMin;
+  float minv = Min_0067ff30(r, g, b);
+  float maxv = Max_0067ff30(r, g, b);
+  float delta = maxv - minv;
   if (delta == 0.0f) {
     *ph = 0.0f; *ps = 0.0f; *pl = maxv;
     return;
   }
   float hue = 0.0f;
+  float sat = delta / maxv;
   if (r == maxv)
     hue = ((g - b) / delta) * 60.0f;
   else if (g == maxv)
@@ -3197,6 +3198,6 @@ void FUN_0067ff30(float r, float g, float b, float* ph, float* ps, float* pl)
     hue = ((r - g) / delta) * 60.0f + 240.0f;
   if (hue < 0.0f) hue += 360.0f;
   *ph = hue;
-  *ps = delta / maxv;
+  *ps = sat;
   *pl = maxv;
 }

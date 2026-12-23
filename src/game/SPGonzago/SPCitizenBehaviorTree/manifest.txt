@@ -97,3 +97,6 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d952e0@@YA_NPAUCreature_s00d952e0@@HHHHPAUState_s00d952e0@@@Z  00d952e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93e20@@YA_NPAUCreature_s00d93e20@@HHHHPAUState_s00d93e20@@@Z  00d93e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d93670@@YAEPAUcObj@@PAX111PAUcState@@@Z  00d93670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?HostileAlien_Activate@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAE@Z  00d94260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?WanderFlee_Activate@CitizenTree@SP@@YA_NPAVCitizen@2@HHHHPAE@Z  00d94b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ProfZone_Tick@CitizenTree@SP@@YA_NPAVCitizen@2@HHI@Z  00d94dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

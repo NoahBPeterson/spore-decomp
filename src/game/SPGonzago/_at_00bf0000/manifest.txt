@@ -77,3 +77,11 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Reset@cVector3Map@@QAEXXZ  00bf4a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf34f0@@YAXPAVcIObjectDatabaseIStream@SP@@PAH@Z  00bf34f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7150@AI@@QAEHXZ  00bf7150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf04c0@CStub@@QAEXE@Z  00bf04c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf08b0@CStub@@QAEXXZ  00bf08b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf1fd0@cCivilization_s00bf_1ba0@@QAEHH@Z  00bf1fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf30b0@@YIXHHHPAUTri@@@Z  00bf30b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7230@AI@@QAEXXZ  00bf7230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?GetProgress@cCommunity_s00bf_d9f0@@QAEMXZ  00bfdff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?InitScenery@cCommunity_s00bf_d9f0@@QAEXXZ  00bfeb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff010@@YIPAUCommodityNode@@PAU1@@Z  00bff010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

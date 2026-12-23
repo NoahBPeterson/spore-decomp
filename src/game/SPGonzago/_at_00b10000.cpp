@@ -1512,12 +1512,10 @@ void cTerrainCameraController_b137d0::FUN_00b13bb0(Quat_b137d0* out, int blend)
         gScaledForwardInit |= 1;
 
     float s = current;
-    float sx = forwardDir.x * s;
-    float sy = forwardDir.y * s;
-    float sz = forwardDir.z * s;
-    gScaledForward.x = sx;
-    gScaledForward.y = sy;
-    gScaledForward.z = sz;
+    Vec3_b137d0 dir(forwardDir);
+    gScaledForward.x = dir.x * s;
+    gScaledForward.y = dir.y * s;
+    gScaledForward.z = dir.z * s;
 
     Quat_b137d0 target;
     GetTargetOrientation(&target);

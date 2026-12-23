@@ -5107,6 +5107,12 @@ cSPVector3_s00c8_ec60* __stdcall FUN_00c8f2e0(cSPVector3_s00c8_ec60* pOut, cSpat
     return pOut;
 }
 
+struct cPeonList_00c8f310 {
+    cCreature** mpBegin;
+    cCreature** mpEnd;
+    cCreature*& front() { return *mpBegin; }
+};
+
 // @ 0x00c8f310
 cCreature* cTribe::PickAPeon()
 {
@@ -5118,10 +5124,11 @@ cCreature* cTribe::PickAPeon()
         }
     }
 
-    cCreature** ppFirst = mppPeonBegin;
-    if (ppFirst == mppPeonEnd)
-        return nullptr;
-    return *ppFirst;
+    // The emptiness test reads the members, the fallback goes through the list's front().
+    cPeonList_00c8f310& peons = *(cPeonList_00c8f310*)&mppPeonBegin;
+    if (mppPeonBegin != mppPeonEnd)
+        return peons.front();
+    return nullptr;
 }
 
 // @ 0x00c8f370

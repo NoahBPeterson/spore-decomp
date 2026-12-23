@@ -858,6 +858,7 @@ struct cCityObject {
     cCityObjectVtbl* mpVtbl;                                // +0x000
     char           mPad004[0x30];                           // +0x004 .. +0x033
     cHallObject    mObject34;                               // +0x034
+    cHallObject*   GetHallObject() { return &mObject34; }
     char           mPad038[0x38];
     cSpatialObject mSpatial70;                              // +0x070
     char           mPad074[0xac];
@@ -7732,8 +7733,8 @@ bool cCity_s00bd_91e0::SetDecoration(cCityObject* pObject)
             PlanetModel()->BuildSurfaceOrientation(&orientation, &pSlot->mPosition));
         return true;
     }
-    pObject->mSpatial70.SetPosition(mpCityHall->mObject34.GetPosition());
-    pObject->mSpatial70.SetOrientation(mpCityHall->mObject34.GetOrientation());
+    pObject->mSpatial70.SetPosition(mpCityHall->GetHallObject()->GetPosition());
+    pObject->mSpatial70.SetOrientation(mpCityHall->GetHallObject()->GetOrientation());
     return false;
 }
 
@@ -9169,28 +9170,29 @@ u8 CStub::FUN_00bdb930(int spec, int arg)
     return FUN_00bdb880(arg);
 }
 
+// Reads a float property when the list has one.
+static __forceinline void ReadFloatProperty(SP::cPropertyList* list, uint32_t id, float& out)
+{
+    if (list) {
+        const EA::Variant* value;
+        if (list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeFloat)
+            out = *value->GetFloat();
+    }
+}
+
 // @ 0x00bdb960
 float CStub::FUN_00bdb960()
 {
-    float fBase = 10.0f;
-    float fPer = 30.0f;
-    PropObjStub* prop = 0;
-    void* pm = SP_PropertyManager();
-    if ((**(u8(__thiscall**)(void*, int, PropObjStub**))(vpt(pm) + 0x30))(pm, 0x6b3f727b, &prop) != 0
-        && prop != 0) {
-        int* got;
-        if ((**(u8(__thiscall**)(PropObjStub*, int, int**))(vpt(prop) + 0x24))(prop, 0x39d48e7, &got) != 0
-            && *(short*)((char*)got + 0x12) == 0xd)
-            fBase = *(float*)got;
-        if ((**(u8(__thiscall**)(PropObjStub*, int, int**))(vpt(prop) + 0x24))(prop, 0x78aeaf4b, &got) != 0
-            && *(short*)((char*)got + 0x12) == 0xd)
-            fPer = *(float*)got;
+    float base = 10.0f;
+    float perItem = 30.0f;
+    EA::AutoRefCount<SP::cPropertyList> list;
+    SP::cIPropertyManager* manager = SP::PropertyManager();
+    if (manager->GetPropertyList(0x6b3f727b, list.AsPPTypeParam())) {
+        ReadFloatProperty(list.mpObject, 0x39d48e7, base);
+        ReadFloatProperty(list.mpObject, 0x78aeaf4b, perItem);
     }
-    int n = (int)((char*)m344 - (char*)m340) >> 2;
-    float f = (float)n * fPer + fBase;
-    if (prop)
-        (**(void(__thiscall**)(PropObjStub*))(vpt(prop) + 4))(prop);
-    return f;
+    uint32_t count = (uint32_t)(m344 - m340);
+    return (float)count * perItem + base;
 }
 
 // @ 0x00bdba80

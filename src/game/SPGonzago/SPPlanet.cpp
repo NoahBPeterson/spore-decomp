@@ -6041,45 +6041,34 @@ PoolNode* PoolOwner::AllocNodeTiny(const uint32* src)
 // @ 0x00b038e0
 template cPositionedObject** eastl::get_partition<cPositionedObject*, cNearestObjectFirst>(cPositionedObject**, cPositionedObject**, cPositionedObject*, cNearestObjectFirst);
 
+// points sorted by their squared distance from a position the comparator holds by value
+struct SortPoint {
+    float x, y, z;
+    SortPoint(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    SortPoint(const SortPoint& v) : x(v.x), y(v.y), z(v.z) {}
+    SortPoint operator-(const SortPoint& v) const { return SortPoint(x - v.x, y - v.y, z - v.z); }
+    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
+};
+struct IsPointCloser {
+    SortPoint mPosition;
+    bool operator()(const SortPoint* a, const SortPoint* b) const
+        { return (mPosition - *a).SquaredLength() < (mPosition - *b).SquaredLength(); }
+};
 // @ 0x00b03b50
-void __cdecl sort_partition_c(void** lo, void** hi, const float* pivot, float px, float py, float pz)
+SortPoint** __cdecl sort_partition_c(SortPoint** first, SortPoint** last, SortPoint* pivotValue, IsPointCloser compare)
 {
-    float dx0 = px - pivot[0];
-    float dy0 = py - pivot[1];
-    float dz0 = pz - pivot[2];
-    void** left = lo;
-    for (;;) {
-        void* n;
-        do {
-            n = *left;
-            float ex = px - *(float*)((char*)n + 0);
-            float ey = py - *(float*)((char*)n + 4);
-            float ez = pz - *(float*)((char*)n + 8);
-            float dn = ez * ez + ey * ey + ex * ex;
-            float dp = dz0 * dz0 + dy0 * dy0 + dx0 * dx0;
-            if (dn <= dp)
-                break;
-            ++left;
-        } while (true);
-
-        void** right = hi;
-        for (;;) {
-            --right;
-            void* m = *right;
-            float gx = px - *(float*)((char*)m + 0);
-            float gy = py - *(float*)((char*)m + 4);
-            float gz = pz - *(float*)((char*)m + 8);
-            float dm = gz * gz + gy * gy + gx * gx;
-            float dp = dz0 * dz0 + dy0 * dy0 + dx0 * dx0;
-            if (dm > dp)
-                break;
-        }
-        if (left >= right)
-            return;
-        void* t = *left;
-        *left = *right;
-        *right = t;
-        ++left;
+    // eastl::get_partition
+    for (;; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        SortPoint* const temp(*first);
+        *first = *last;
+        *last = temp;
     }
 }
 

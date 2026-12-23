@@ -333,14 +333,19 @@ struct cCellGameView {
     u8          mInGoldyCinematic; // +0x5169
 };
 
+inline cHandlePool& UIRecords() { return ((cCellGfxView*)gspCellGfx)->mUIRecords; }
+inline cHandlePool& Cells(cCellGameView* g) { return g->mCells; }
+
+inline cCellGameView* Game() { return (cCellGameView*)gspCellGame; }
+inline cHandlePool& GameCells() { return Game()->mCells; }
 // @ 0x00e62200
 void* sFindOrCreateUI(int partID, float a)
 {
     // 0x00b72230 walks the record pool; 0x00e31100 yields the start index.
-    int it = ((cCellGfxView*)gspCellGfx)->mUIRecords.Begin();
+    int it = UIRecords().Begin();
     for (;;) {
         cPartUIRecord* found =
-            (cPartUIRecord*)((cCellGfxView*)gspCellGfx)->mUIRecords.Next(&it);
+            (cPartUIRecord*)UIRecords().Next(&it);
         if (found == 0)
             break;
         if (found->mPartID != partID)
@@ -348,11 +353,11 @@ void* sFindOrCreateUI(int partID, float a)
         return found;
     }
 
-    u32 handle = ((cCellGfxView*)gspCellGfx)->mUIRecords.Alloc();
+    u32 handle = UIRecords().Alloc();
     if (handle == 0)
         return 0;
     cPartUIRecord* rec =
-        (cPartUIRecord*)((cCellGfxView*)gspCellGfx)->mUIRecords.Get(handle);
+        (cPartUIRecord*)UIRecords().Get(handle);
     rec->mPartID  = partID;
     rec->mTargetA = a;
     rec->mTargetC = a;
@@ -370,7 +375,7 @@ void* sFindOrCreateUI(int partID, float a)
 
     cCellGameView* game = (cCellGameView*)gspCellGame;
     if (partID != (int)game->mCurrentWorld) {
-        cSPCell* cell = (cSPCell*)game->mCells.Get((u32)partID);
+        cSPCell* cell = (cSPCell*)GameCells().Get((u32)partID);
         if (sResolvePartName(cell, &((cCellGfxView*)gspCellGfx)->mPartName)) {
             void* win = rec->mpLayout->FindWindowByID(0x31e94d0, 1);
             ((TC_i1)(*(void***)win)[0x20])(

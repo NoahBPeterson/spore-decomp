@@ -128,3 +128,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077bf0@cSPUISpaceTrading@SP@@QAEXPAX@Z  01077bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077e20@cSPUISpaceTrading@SP@@QAEXXZ  01077e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?convertStarMapButtonToFilter@@YAII@Z  010659c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?OnState1@CmdDeleteCargo@@QAE_NXZ  01066480  /O2 /MD /Gy /TP /Isrc/game/include

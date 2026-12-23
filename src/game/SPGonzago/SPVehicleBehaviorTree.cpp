@@ -8322,6 +8322,17 @@ struct cTarget_s00dce8c0 {
 };
 struct cTargetRef_s00dce8c0 {
     cTarget_s00dce8c0* mpTarget;
+    void Release() {
+        cTarget_s00dce8c0* pOld = mpTarget;
+        mpTarget = 0;
+        if (pOld)
+            pOld->Release();
+    }
+    bool IsValid() {
+        if (mpTarget && mpTarget->IsInvalid())
+            Release();
+        return mpTarget != 0;
+    }
     void Assign(cTarget_s00dce8c0* p);          // 0x00b5f950
 };
 struct cPosition_s00dce8c0 {
@@ -8346,27 +8357,19 @@ cTarget_s00dce8c0* FUN_00ac9310(void*, SP::Vec3*, cFlag_s00dce8c0);  // 0x00ac93
 // @ 0x00dce8c0
 bool FUN_00dce8c0(cBehavior_s00dce8c0* pBehavior, int a2, int a3, int a4, int a5, cTargetRef_s00dce8c0* pRef)
 {
-    if (pRef->mpTarget) {
-        if (pRef->mpTarget->IsInvalid()) {
-            cTarget_s00dce8c0* pOld = pRef->mpTarget;
-            pRef->mpTarget = 0;
-            if (pOld)
-                pOld->Release();
+    if (!pRef->IsValid()) {
+        cGameNounManager_s00dc_2720* pMgr = NounManager();
+        cGameDataVector_s00dce8c0* pVec = (cGameDataVector_s00dce8c0*)pMgr->GetGameDataVector(
+            (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00acdff0,
+            (void*)&FUN_00b1e500, g_18c43e8);
+        cFlag_s00dce8c0 flag;
+        SP::Vec3* pPos = pBehavior->mPosition.GetPosition();
+        flag.mValue = false;
+        cTarget_s00dce8c0* pFound = FUN_00ac9310(pVec->mData, pPos, flag);
+        if (pFound && !pFound->IsInvalid()) {
+            pRef->Assign(pFound);
+            pBehavior->SetTarget(pFound, 2, 0);
         }
-        if (pRef->mpTarget)
-            return true;
-    }
-    cGameNounManager_s00dc_2720* pMgr = NounManager();
-    cGameDataVector_s00dce8c0* pVec = (cGameDataVector_s00dce8c0*)pMgr->GetGameDataVector(
-        (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00acdff0,
-        (void*)&FUN_00b1e500, g_18c43e8);
-    cFlag_s00dce8c0 flag;
-    SP::Vec3* pPos = pBehavior->mPosition.GetPosition();
-    flag.mValue = false;
-    cTarget_s00dce8c0* pFound = FUN_00ac9310(pVec->mData, pPos, flag);
-    if (pFound && !pFound->IsInvalid()) {
-        pRef->Assign(pFound);
-        pBehavior->SetTarget(pFound, 2, 0);
     }
     return true;
 }

@@ -8271,7 +8271,12 @@ void cSplatJob_s007c_13f0::Init(const RefVectorA& a0, void* a1, const RefVectorB
 {
     mMeshes = a0;                   // 0x0041ebe0
     mMaterials = a2;                // 0x0041ebe0
-    mParams = a3;                   // 0x004269b0 (vector) + this+0x48 (flag)
+    SplatParams& params = mParams;
+    params.mVec = a3.mVec;
+    bool flag;
+    flag = a3.mFlag;
+    const bool& source = flag;
+    params.mFlag = source;
     mElem24 = a4;                   // 0x00421290
     mViewer = a6;                   // this+0x6c
     mChain = a8;                    // this+0x60 (AddRef / Release)

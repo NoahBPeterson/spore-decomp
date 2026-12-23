@@ -328,14 +328,48 @@ struct HT {
     void  insert(HashIter* out, const HashValue* v, int flag);  // 0x00e2ff50
     void* find_or_add(void* key);                // 0x00e30b60
 };
-struct MgrA {
-    void** vt0;      // +0x00
-    void** vt1;      // +0x04
-    char   pad0[0x1c - 0x08];
-    void** vt2;      // +0x1c
-    char   pad1[0x24 - 0x20];
-    char   sub24[0x2c]; // +0x24 .. +0x50
-    void*  p50;         // +0x50
+struct SubsystemA_00e30c60 { virtual void a0(); };
+struct SubsystemB_00e30c60 { virtual void b0(); };
+struct Subsystem_00e30c60 : SubsystemA_00e30c60, SubsystemB_00e30c60 {   // cGonzagoSubsystem, 0x1c bytes
+    int mData[5];
+    Subsystem_00e30c60();   // 0x00b5b960
+};
+struct CardHandler_00e30c60 { virtual void h0(); };   // vtable 0x013eb384
+struct CardDequeIterator_00e30c60 {
+    cSPUIAssetDiscoveryCard**  mpCurrent;
+    cSPUIAssetDiscoveryCard**  mpBegin;
+    cSPUIAssetDiscoveryCard**  mpEnd;
+    cSPUIAssetDiscoveryCard*** mpCurrentArrayPtr;
+    CardDequeIterator_00e30c60() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct CardDeque_00e30c60 {                       // eastl::deque of cards, 64 per block
+    cSPUIAssetDiscoveryCard*** mpPtrArray;
+    uint32_t                   mnPtrArraySize;
+    CardDequeIterator_00e30c60 mItBegin;
+    CardDequeIterator_00e30c60 mItEnd;
+    uint32_t                   mAllocator;
+    CardDeque_00e30c60() : mpPtrArray(0), mnPtrArraySize(0) { DoInit(0); }
+    void DoInit(uint32_t n);   // 0x00ca09f0
+};
+struct MgrA : Subsystem_00e30c60, CardHandler_00e30c60 {   // the asset discovery manager
+    uint32_t                 mPad20;            // +0x20
+    CardDeque_00e30c60       mCards;            // +0x24
+    cSPUIAssetDiscoveryCard* mpCurrentCard;     // +0x50
+    int                      mnPaused;          // +0x54
+    int                      mnAnimationState;  // +0x58
+    cSPUIAnimator_s00e2_f6e0* mpAnimator;       // +0x5c
+    uint64_t                 mnElapsed;         // +0x60
+    float                    mTimeStart;        // +0x68
+    float                    mTimeScaleBack;    // +0x6c
+    float                    mTimeRotate;       // +0x70
+    float                    mTimeStop;         // +0x74
+    uint64_t                 mTimeStopMS;       // +0x78
+    uint64_t                 mTimeStartMS;      // +0x80
+    uint64_t                 mTimeScaleBackMS;  // +0x88
+    uint64_t                 mTimeRotateMS;     // +0x90
+    uint64_t                 mTimeMS;           // +0x98
+    float                    mFinalScale;       // +0xa0
+    MgrA();                                     // 0x00e30c60
     MgrA* scalar_dtor(int flag);
 };
 struct AutoRefCount {
@@ -1566,48 +1600,23 @@ void Vec1c::push_back_default()
 }
 
 // @ 0x00e30c60
-MgrA* __fastcall MgrA_ctor(MgrA* self)
+MgrA::MgrA()
+: mpCurrentCard(0),
+      mnPaused(0),
+      mnAnimationState(0),
+      mpAnimator(0),
+      mnElapsed(0),
+      mTimeStart(0.0f),
+      mTimeScaleBack(0.0f),
+      mTimeRotate(0.0f),
+      mTimeStop(0.0f),
+      mTimeStopMS(0),
+      mTimeStartMS(0),
+      mTimeScaleBackMS(0),
+      mTimeRotateMS(0),
+      mTimeMS(0),
+      mFinalScale(0.0f)
 {
-    ((TC*)self)->f_b5b960();
-    *(void* volatile*)((char*)self + 0x1c) = &g_vt_paint;
-    char* ecx = (char*)self + 0x24;
-    uint32_t z = 0;
-    *(void* volatile*)((char*)self + 0) = &g_vt_gon0;
-    *(void* volatile*)((char*)self + 4) = &g_vt_gon1;
-    *(void* volatile*)((char*)self + 0x1c) = &g_vt_gon2;
-    *(uint32_t*)(ecx + 0x00) = z;
-    *(uint32_t*)(ecx + 0x04) = z;
-    *(uint32_t*)(ecx + 0x08) = z;
-    *(uint32_t*)(ecx + 0x0c) = z;
-    *(uint32_t*)(ecx + 0x10) = z;
-    *(uint32_t*)(ecx + 0x14) = z;
-    *(uint32_t*)(ecx + 0x18) = z;
-    *(uint32_t*)(ecx + 0x1c) = z;
-    *(uint32_t*)(ecx + 0x20) = z;
-    *(uint32_t*)(ecx + 0x24) = z;
-    ((TC*)ecx)->f_ca09f0(0);
-    *(uint32_t*)((char*)self + 0x50) = z;
-    *(uint32_t*)((char*)self + 0x54) = z;
-    *(uint32_t*)((char*)self + 0x58) = z;
-    *(uint32_t*)((char*)self + 0x5c) = z;
-    *(uint32_t*)((char*)self + 0x60) = z;
-    *(uint32_t*)((char*)self + 0x64) = z;
-    *(uint32_t*)((char*)self + 0x78) = z;
-    *(uint32_t*)((char*)self + 0x7c) = z;
-    *(uint32_t*)((char*)self + 0x80) = z;
-    *(uint32_t*)((char*)self + 0x84) = z;
-    *(uint32_t*)((char*)self + 0x88) = z;
-    *(uint32_t*)((char*)self + 0x8c) = z;
-    *(uint32_t*)((char*)self + 0x90) = z;
-    *(uint32_t*)((char*)self + 0x94) = z;
-    *(uint32_t*)((char*)self + 0x98) = z;
-    *(uint32_t*)((char*)self + 0x9c) = z;
-    *(float volatile*)((char*)self + 0x68) = 0.0f;
-    *(float volatile*)((char*)self + 0x6c) = 0.0f;
-    *(float volatile*)((char*)self + 0x70) = 0.0f;
-    *(float volatile*)((char*)self + 0x74) = 0.0f;
-    *(float volatile*)((char*)self + 0xa0) = 0.0f;
-    return self;
 }
 
 // @ 0x00e30d20
