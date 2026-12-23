@@ -43,3 +43,5 @@
 ../src/game/SPBake/SPEditorValidity.cpp  ?init_15dabcc@@YAXXZ  012503b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f3b40  004f3b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorValidity.cpp  _FUN_004f2210  004f2210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?Build@RWXform@@QAEXPAURenderObj@@PAULimbTriangle@@ULimbVector@@PAU4@PAULimbMatrix@@@Z  004e9050  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorValidity.cpp  ?GetPlacement@RWXform@@QAEXAAULimbVector@@AAULimbMatrix@@@Z  004e95e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -224,14 +224,23 @@ struct QuadPlaneElement {
 struct QuadPlaneSource {
   uint32_t mFlags;                   // +0x00
   uint8_t pad04[0x40 - 0x04];
-  QuadPlaneElement* mpBegin;         // +0x40
-  QuadPlaneElement* mpEnd;           // +0x44
+  struct PlaneList {
+    QuadPlaneElement* mpBegin;
+    QuadPlaneElement* mpEnd;
+    QuadPlaneElement* begin() const { return mpBegin; }
+    QuadPlaneElement* end() const { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    const QuadPlaneElement& operator[](int i) const { return mpBegin[i]; }
+    const QuadPlaneElement& front() const { return *mpBegin; }
+  } mPlanes;                         // +0x40
 };
 
 struct QuadOutput {
   cSPTransform mTransform;           // +0x00
   Vector3 mNormal;                   // +0x38
   float mD;                          // +0x44
+
+  void SetPlane(const Vector3& normal, float d) { mNormal = normal; mD = d; }
 };
 
 struct cPlane {
@@ -245,30 +254,36 @@ extern Matrix3 g_16776f8;     // 0x016776f8
 extern float g_1485720;                  // 0x01485720
 extern float g_13f11c8;    // 0x013f11c8
 
+// a transform that starts as the identity
+struct IdentityTransform : cSPTransform {
+  IdentityTransform() {
+    mFlags = 0;
+    mModificationCount = 0;
+    mTranslation.x = g_167764c.x;
+    mTranslation.y = g_167764c.y;
+    mTranslation.z = g_167764c.z;
+    mScale = 1.0f;
+    mRotation.CopyFrom(&g_16776f8);
+  }
+};
+
 // @ 0x00a7df80
 void __stdcall BuildQuadOutput(const QuadPlaneSource* src, const cSPTransform* xf,
                                const cSPTransform* altXf, QuadOutput* out) {
-  if ((src->mFlags >> 6) & 1) {
+  if ((uint8_t)(src->mFlags >> 6) & 1) {
     out->mTransform = *xf;
     out->mTransform.Invert();
-  } else if ((src->mFlags >> 7) & 1) {
+  } else if ((uint8_t)(src->mFlags >> 7) & 1) {
     out->mTransform = *altXf;
   } else {
-    cSPTransform identity;
-    identity.mTranslation = g_167764c;
-    identity.mFlags = 0;
-    identity.mModificationCount = 0;
-    identity.mScale = g_1485720;
-    identity.mRotation.CopyFrom(&g_16776f8);
-    out->mTransform = identity;
+    out->mTransform = IdentityTransform();
   }
-  QuadPlaneElement* p = src->mpBegin;
-  if (p != src->mpEnd) {
-    out->mNormal = p->mNormal;
-    out->mD = src->mpBegin->mD;
+  if (!src->mPlanes.empty()) {
+    out->mNormal = src->mPlanes.front().mNormal;
+    out->mD = src->mPlanes.front().mD;
   } else {
     out->mNormal = g_167764c;
-    out->mD = g_1485720;
+    out->mD = 1.0f;
   }
 }
 

@@ -2165,39 +2165,68 @@ int __cdecl FUN_00aa8d30(int param_1, int param_2, uint32_t* param_3, int param_
     return iStack_4;
 }
 
-// @ 0x00aa8ed0
-struct SwarmEd0_s00aa83b0 {
-    void __thiscall FUN_00aa8ed0(int param_1, int param_2);   // 0x00aa8ed0
+struct SwarmPosition_s00aa83b0 : Vector3 {
+    SwarmPosition_s00aa83b0(float px, float py, float pz) { x = px; y = py; z = pz; }
+    SwarmPosition_s00aa83b0(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
 };
-void SwarmEd0_s00aa83b0::FUN_00aa8ed0(int param_1, int param_2)
+inline void AddTo(Vector3& v, const Vector3& d)
 {
-    char* self = (char*)this;
-    uint16_t uVar4 = *(uint16_t*)(self + 0xfa);
-    uint16_t uVar5 = *(uint16_t*)(self + 0xc2);
-    ((cSPTransformOps_s00aa83b0*)(self + 0xc0))->Assign((const void*)param_1);
-    ((cSPTransformOps_s00aa83b0*)(self + 0xf8))->Assign((const void*)param_2);
-    if ((uint32_t)uVar4 + (uint32_t)uVar5 !=
-        (uint32_t)*(uint16_t*)(self + 0xfa) + (uint32_t)*(uint16_t*)(self + 0xc2)) {
-        if (*(int*)(self + 0x1d8) != 0)
-            ((SwarmPath_s00aa83b0*)(self - 8))->FUN_00aa89d0(*(float**)(self + 0x1d8));
-        float fVar2 = *(float*)(self + 0xb4);
-        float fVar6 = *(float*)(self + 0xb8);
-        float fVar7 = *(float*)(self + 0xbc);
-        *(uint8_t*)(self + 0x1f0) = 0;
-        *(uint32_t*)(self + 0xb4) = *(uint32_t*)(self + 0xc4);
-        *(uint32_t*)(self + 0xb8) = *(uint32_t*)(self + 0xc8);
-        *(uint32_t*)(self + 0xbc) = *(uint32_t*)(self + 0xcc);
-        ((VTX_s00aa83b0*)(self + 0xf8))->FUN_007cdee0((float*)(self + 0xb4));
-        float fVar3 = *(float*)(self + 0x98);
-        fVar6 = *(float*)(self + 0xb8) - fVar6;
-        fVar7 = *(float*)(self + 0xbc) - fVar7;
-        if (fVar3 != g_01565620 && fVar3 != -g_01565620) {
-            *(float*)(self + 0x98) = fVar3 + (*(float*)(self + 0xb4) - fVar2);
-            *(float*)(self + 0x9c) = fVar6 + *(float*)(self + 0x9c);
-            *(float*)(self + 0xa0) = fVar7 + *(float*)(self + 0xa0);
-            *(float*)(self + 0xa4) = *(float*)(self + 0xa4) + (*(float*)(self + 0xb4) - fVar2);
-            *(float*)(self + 0xa8) = fVar6 + *(float*)(self + 0xa8);
-            *(float*)(self + 0xac) = fVar7 + *(float*)(self + 0xac);
+    v.x += d.x;
+    v.y += d.y;
+    v.z += d.z;
+}
+inline SwarmPosition_s00aa83b0 Difference(const Vector3& a, const Vector3& b)
+{
+    return SwarmPosition_s00aa83b0(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+struct SwarmTransform_s00aa83b0 {
+    uint16_t mFlags;                // +0x00
+    uint16_t mModificationCount;    // +0x02
+    Vector3 mTranslation;           // +0x04
+    float mScale;                   // +0x10
+    float mRotation[9];             // +0x14
+};
+struct SwarmEd0_s00aa83b0 {        // the second base of the effect, 8 bytes into it
+    char mUnknown000[0x98];
+    Vector3 mBoundsMin;             // +0x098
+    Vector3 mBoundsMax;             // +0x0a4
+    char mUnknown0b0[4];
+    Vector3 mPosition;              // +0x0b4
+    SwarmTransform_s00aa83b0 mSourceTransform;  // +0x0c0
+    SwarmTransform_s00aa83b0 mWorldTransform;   // +0x0f8
+    char mUnknown130[0x1d8 - 0x130];
+    float* mpPath;                  // +0x1d8
+    char mUnknown1dc[0x1f0 - 0x1dc];
+    bool mPathValid;                // +0x1f0
+    void SetTransforms(const SwarmTransform_s00aa83b0& source, const SwarmTransform_s00aa83b0& world);   // 0x00aa8ed0
+};
+// @ 0x00aa8ed0
+void SwarmEd0_s00aa83b0::SetTransforms(const SwarmTransform_s00aa83b0& source, const SwarmTransform_s00aa83b0& world)
+{
+    const uint16_t sourceCount = mSourceTransform.mModificationCount;
+    const uint16_t worldCount = mWorldTransform.mModificationCount;
+    ((cSPTransformOps_s00aa83b0*)&mSourceTransform)->Assign(&source);
+    ((cSPTransformOps_s00aa83b0*)&mWorldTransform)->Assign(&world);
+    if (sourceCount + worldCount != mSourceTransform.mModificationCount + mWorldTransform.mModificationCount) {
+        if (mpPath)
+            ((SwarmPath_s00aa83b0*)((char*)this - 8))->FUN_00aa89d0(mpPath);
+        mPathValid = false;
+        Vector3& position = mPosition;
+        const Vector3* __restrict translation = &mSourceTransform.mTranslation;
+        const SwarmPosition_s00aa83b0 oldPosition(position);
+        position = *translation;
+        ((VTX_s00aa83b0*)&mWorldTransform)->FUN_007cdee0(&position.x);
+        const float dx = position.x - oldPosition.x;
+        const float dy = position.y - oldPosition.y;
+        const float dz = position.z - oldPosition.z;
+        if (mBoundsMin.x != g_01565620 && mBoundsMin.x != -g_01565620) {
+            mBoundsMin.x += dx;
+            mBoundsMin.y += dy;
+            mBoundsMin.z += dz;
+            Vector3& boundsMax = mBoundsMax;
+            boundsMax.x += dx;
+            boundsMax.y += dy;
+            boundsMax.z += dz;
         }
     }
 }

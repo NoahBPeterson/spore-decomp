@@ -9,6 +9,7 @@ extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
 
+#include <math.h>
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Stopwatch.h"
@@ -16,6 +17,7 @@ extern "C" char g_147f198[];
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/Messaging/Server.h"
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
@@ -519,7 +521,7 @@ public:
     void  FUN_00e02900();
     void  FUN_00e02950();
     void  FUN_00e02a20();
-    char  FUN_00e02af0();
+    bool  FUN_00e02af0();
     void  FUN_00e02e10();
     void  FUN_00e02e80();
     char  FUN_00e02f00(int a, void* msg);
@@ -601,6 +603,12 @@ struct BanVec {
     BanEntry* __thiscall EraseLast(BanEntry* pos);                    // 0x00e03c30
     BanEntry* __thiscall Insert(BanEntry* pos, const BanEntry& val);  // 0x00e03ca0
     void      __thiscall DestroyRange(BanEntry* first, BanEntry* last); // 0x00e02c60
+    void push_back(const BanEntry& value) {
+        if (mpEnd < mpCap)
+            ::new ((void*)mpEnd++) BanEntry(value);
+        else
+            Insert(mpEnd, value);
+    }
 };
 struct BanTranslator {
     void*    mpVtbl;     // +0x00
@@ -947,10 +955,11 @@ void NetObj::FUN_00e00db0(float dt)
     }
     float delta = t - f20;
     f20 = t;
-    f1c = f1c - g_16a18d8 * delta * 0.5f;
+    float& angle = f1c;
+    angle -= g_16a18d8 * delta * 0.5f;
     SetWindowRotation((UIWindowInterface*)p30, (F4 const*)&f10);
     if (f20 > f24) {
-        if (cos(f1c) > 0.98f) {
+        if (cosf(f1c) > 0.98f) {
             mbActive = 0;
             ((VFnVV)VSLOT(p2c, 0x104))(p2c, this);
         }
@@ -1102,39 +1111,55 @@ struct StopwatchObj {
     float    mfCyclesToUnitsCoefficient;        // +0x14
 };
 
-// @ 0x00e010c0
-void* WinObj::Ctor(void* arg)
-{
-    void* self = this;
-    *(void**)((char*)self + 4) = (void*)0x13eb384;
-    *(void**)((char*)self + 8) = (void*)0x13ec458;
-    *(void**)((char*)self + 0xc) = 0;
-    *(void**)self = (void*)0x147f1c8;
-    *(void**)((char*)self + 4) = (void*)0x147f1b8;
-    *(void**)((char*)self + 8) = (void*)0x147f1a8;
-    *(void**)((char*)self + 0x10) = 0;
-    *(void**)((char*)self + 0x14) = 0;
-    *(void**)((char*)self + 0x18) = 0;
-    *(void**)((char*)self + 0x1c) = 0;
-    *(void**)((char*)self + 0x20) = 0;
-    *(void**)((char*)self + 0x24) = 0;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a560(0, 0);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a560(0, 0);
-    *(void**)((char*)self + 0x58) = 0;
-    *(void**)((char*)self + 0x5c) = arg;
-    g_15a487c = self;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a1a0(4);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a1a0(4);
-    void* ms = SP_MessageServer();
-    *(void**)((char*)self + 0x10) = ms;
-    *(void**)((char*)self + 0x14) = (char*)self + 4;
-    *(void**)((char*)self + 0x18) = (void*)0x147f1a4;
-    *(void**)((char*)self + 0x1c) = (void*)1;
-    *(void**)((char*)self + 0x20) = 0;
-    if (ms != 0) {
-        (*(void(__thiscall**)(void*, void*, uint32_t))(*(void**)((char*)ms + 0x24)))(ms, (char*)self + 4, 0x685d440);
+struct OptionsProcRoot {
+    virtual void Unknown00();
+};
+struct OptionsProcListener {
+    virtual void Unknown00();
+};
+struct OptionsProcCounted {
+    virtual void Unknown00();
+    int mRefCount;
+    OptionsProcCounted() : mRefCount(0) {}
+};
+struct OptionsProcHandler {
+    EA::Messaging::Server* mpServer;
+    EA::Messaging::IHandler* mpHandler;
+    const unsigned int* mpIdArray;
+    unsigned int mnIdArrayCount;
+    int mnPriority;
+    OptionsProcHandler() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+    void AddHandler(EA::Messaging::Server* pServer, EA::Messaging::IHandler* pHandler, const unsigned int* pIdArray, unsigned int nIdArrayCount, int nPriority = 0)
+    {
+        mpServer = pServer;
+        mpHandler = pHandler;
+        mpIdArray = pIdArray;
+        mnIdArrayCount = nIdArrayCount;
+        mnPriority = nPriority;
+        if (mpServer && mpHandler) {
+            pServer->AddHandler(pHandler, *pIdArray);
+        }
     }
-    return self;
+};
+struct OptionsProc : OptionsProcRoot, OptionsProcListener, OptionsProcCounted {
+    OptionsProcHandler mMessageHandler;
+    void* mpUnknown24;
+    EA::Stopwatch mStopwatch28;
+    EA::Stopwatch mStopwatch40;
+    void* mpUnknown58;
+    void* mpOwner;
+    OptionsProc(void* pOwner);
+};
+static const unsigned int sOptionsProcMessages[1] = { 0x685d440 };   // 0x0147f1a4
+
+// @ 0x00e010c0
+OptionsProc::OptionsProc(void* pOwner)
+    : mpUnknown24(0), mStopwatch28(0, false), mStopwatch40(0, false), mpUnknown58(0), mpOwner(pOwner)
+{
+    g_15a487c = this;
+    mStopwatch28.SetUnits(4);
+    mStopwatch40.SetUnits(4);
+    mMessageHandler.AddHandler(SP::MessageServer(), (EA::Messaging::IHandler*)(OptionsProcListener*)this, sOptionsProcMessages, 1);
 }
 
 // @ 0x00e011a0
@@ -2028,19 +2053,18 @@ void UIThing::FUN_00e02a20()
 }
 
 // @ 0x00e02af0
-char UIThing::FUN_00e02af0()
+bool UIThing::FUN_00e02af0()
 {
-    GlobalOptions* piVar4 = 0;
-    ObjB* piVar2 = 0;
-    if (m08 != 0) {
-        piVar2 = (ObjB*)((cSPUILayout*)m08)->FindWindowByID(0xffffffff, 1);
-        if (piVar2 != 0) {
+    ObjB* piVar2 = m08 != 0 ? (ObjB*)((cSPUILayout*)m08)->FindWindowByID(0xffffffff, 1) : 0;
+    if (piVar2 != 0) {
             void* pv = operator new[](0x60, gRootWinProcName, 0, 0, 0, 0);
-            void* obj = 0;
-            if (pv != 0)
-                obj = ((WinObj*)pv)->Ctor(this);
+            void* obj = pv != 0 ? new (pv) OptionsProc(this) : 0;
             ((VF1)(*(void***)piVar2)[0x104 / 4])(piVar2, (int)obj);
-            bool hasOptionsWindow = m08 != 0 && ((cSPUILayout*)m08)->FindWindowByID(0x10ed874, 1) != 0;
+            GlobalOptions* piVar4 = 0;
+            void* pExisting = 0;
+            if (m08 != 0)
+                pExisting = ((cSPUILayout*)m08)->FindWindowByID(0x10ed874, 1);
+            bool hasOptionsWindow = pExisting != 0;
             if (!hasOptionsWindow) {
                 void* g = operator new[](0x58, gGlobalOptionsName, 0, 0, 0, 0);
                 if (g != 0)
@@ -2059,19 +2083,16 @@ char UIThing::FUN_00e02af0()
                     ((VF1)(*(void***)q)[0x104 / 4])(q, (int)obj);
             }
         }
-    }
     ((cUIHints*)FUN_0067cac0())->AddCondition(&g15a4ae0);
     {
         void* r = operator new[](0x30, g_simulatorName_13f09b4, 0, 0, 0, 0);
-        void* gp;
-        if (r == 0)
-            gp = 0;
+        if (r != 0)
+            g169e3e8 = FUN_00d486f0(r);
         else
-            gp = FUN_00d486f0(r);
-        g169e3e8 = gp;
+            g169e3e8 = 0;
         void* q2 = StatusDisplay();
         void* q3 = ((VFP)(*(void***)q2)[0x20 / 4])(q2);
-        ((VF1)(*(void***)q3)[0x1c / 4])(q3, (int)gp);
+        ((VF1)(*(void***)q3)[0x1c / 4])(q3, (int)g169e3e8);
     }
     return piVar2 != 0;
 }
@@ -2697,37 +2718,35 @@ void BanContent::Dtor()
     ((S_005725a0*)&this->mTokens)->f();
 }
 
+extern bool gGlobalOptionsPaused;
 // @ 0x00e039d0
 bool cSPUIGlobalOptions_s00e0_33d0::HandleMessage(int arg, UIMessage* msg)
 {
     (void)arg;
-    if (msg->miType == 1) {
-        if (msg->miFlag == 0) {
-            if (msg->miSub == 0x1b) {
-                if (g_bPaused_s00e0_33d0 == 0) {
-                    if (FUN_00e09540() == 0 && FUN_00dd1230() == 0) {
-                        ((UIThing*)this)->FUN_00e02e80();
-                        return true;
-                    }
-                    on_ban_content_button();
+    switch (msg->miType) {
+    case 1:
+        if (msg->miFlag == 0 && msg->miSub == 0x1b) {
+            if (!gGlobalOptionsPaused) {
+                if (!FUN_00e09540() && !FUN_00dd1230()) {
+                    ((UIThing*)this)->FUN_00e02e80();
+                    return true;
                 }
-                return true;
+                on_ban_content_button();
             }
-            if (msg->miSub == 0x48 || msg->miSub == 0xbf) {
-                FUN_00e02200();
-                return true;
-            }
+            return true;
         }
-        if (msg->miFlag == 1 && msg->miSub == 0xbf) {
+        if ((msg->miFlag == 0 && (msg->miSub == 0x48 || msg->miSub == 0xbf)) || (msg->miFlag == 1 && msg->miSub == 0xbf)) {
             FUN_00e02200();
             return true;
         }
-    } else if (msg->miType == 0x287259f6) {
+        break;
+    case 0x287259f6:
         if (msg->miId == 0x10ed852 || msg->miId == 0x595e0a8) {
             ((UIThing*)this)->FUN_00e02e80();
             if (SP::GetCurrentGameMode() != SP::kCellMode)
                 return true;
         }
+        break;
     }
     return false;
 }
@@ -2930,14 +2949,7 @@ void BanContent::AddRow(int id, const wchar_t* name, const wchar_t* text)
     tmp.mText.mpBegin = 0; tmp.mText.mpEnd = 0; tmp.mText.mpCap = 0;
     ((cWString*)&tmp.mText)->RangeInitialize(text);
 
-    BanEntry* end = this->mTokens.mList.mpEnd;
-    BanVec* list = &this->mTokens.mList;
-    if (end < list->mpCap) {
-        list->mpEnd = end + 1;
-        ::new ((void*)end) BanEntry(tmp);
-    } else {
-        list->Insert(end, tmp);
-    }
+    this->mTokens.mList.push_back(tmp);
 
     if ((int)((unsigned)((char*)tmp.mText.mpCap - (char*)tmp.mText.mpBegin) & 0xfffffffe) > 2 &&
         tmp.mText.mpBegin != 0)

@@ -1128,7 +1128,7 @@ MaterialDescription::~MaterialDescription()
 }
 
 // @ 0x00a78c80
-float FastSine(float x)
+__declspec(noinline) inline float FastSine(float x)
 {
     float t = kSineScale * x + 12582912.0f;
     uint32_t bits = *(uint32_t*)&t;
@@ -1334,8 +1334,8 @@ void cRWState::AccumulateForce(Vector3* force)
     float s1, c1, s2, c2;
     EA::Swarm::sincosf_fast(mGamma, &s1, &c1);
     EA::Swarm::sincosf_fast(mTheta, &s2, &c2);
-    force->x = (s2 * c1) * mStrengthH + force->x;
-    force->y = (c2 * c1) * mStrengthH + force->y;
+    force->x = (c2 * c1) * mStrengthH + force->x;
+    force->y = (s2 * c1) * mStrengthH + force->y;
     force->z = s1 * mStrengthV + force->z;
 }
 

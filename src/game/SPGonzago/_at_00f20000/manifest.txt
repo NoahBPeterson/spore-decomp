@@ -138,3 +138,8 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ??$WriteContents@U?$List@U?$Object@U?$Record@$0CDE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$SlotTable@U?$Record@$0CDE@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$SlotTable@U?$Record@$0CDE@@ContainerWriter@@@0@@Z  00f29f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?Create@Owner_s2e7d0@@QAE_NHPAPAUScenarioResource@@HH@Z  00f2eb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?WriteAssetReference@@YA_NPAUWriter@ContainerWriter@@PBDPBUAssetReference@2@@Z  00f2a510  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20ef0@@YAXPAUV4@@@Z  00f20ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f211f0@@YAXPAH@Z  00f211f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f21310@@YADPAHPAM1@Z  00f21310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?fn257f0@Obj@@QAEDPAX@Z  00f257f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ??0BigObj_s2c470@@QAE@XZ  00f2d260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2065,8 +2065,9 @@ extern "C" char g_13f69b8[];   // 0x013f69b8
 extern "C" char g_13f69b4[];   // 0x013f69b4
 extern float g_01485720;       // 0x01485720  1.0f  (_HK_REAL_ONE)
 extern float g_015e6a6c[];     // 0x015e6a6c  fixed reference point
-extern float g_015e6c58;       // 0x015e6c58  default pitch limit
-extern float g_015e6c30;       // 0x015e6c30  default pitch limit
+extern float g_150f2c4;        // 0x0150f2c4  pi/2
+static float g_015e6c58 = -g_150f2c4;   // 0x015e6c58  lowest pitch, -pi/2
+static float g_015e6c30 = g_150f2c4;   // 0x015e6c30  highest pitch, pi/2
 extern float g_01473c70;       // 0x01473c70  10.0f  (default zoom)
 extern float g_013f69a4;       // 0x013f69a4  5.0f
 extern float g_013f69a8;       // 0x013f69a8  25.0f
@@ -2118,13 +2119,61 @@ struct TerrainViewer_s005a2600 {
     void ProjectPoint(float* out, const float* point);   // 0x007c4180
     void GetViewport(int* out);                          // 0x007c4010
 };
-struct cTerrainUI_s005a2600 {
-    void* mVtbl0;                                          // +0x00
-    void* mVtbl1;                                          // +0x04
-    void* mVtbl2;                                          // +0x08
-    void* mUnk0c;                                          // +0x0c
-    cPropertyList_s005a2600* mConfig;                      // +0x10
-    char pad14[0xe8 + 4 - 0x14];
+struct cTerrainPoint {
+    float x, y, z;
+    cTerrainPoint() {}
+    cTerrainPoint(const cTerrainPoint& p) : x(p.x), y(p.y), z(p.z) {}
+    cTerrainPoint& operator=(const cTerrainPoint& p) { x = p.x; y = p.y; z = p.z; return *this; }
+};
+extern cTerrainPoint g_15e6a6c;   // 0x015e6a6c
+struct cTerrainCameraState {
+    float mPitch, mYaw, mZoom, mPosX, mPosY;
+};
+class ITerrainInputHandler {
+public:
+    virtual ~ITerrainInputHandler() {}
+};
+class ITerrainRefCounted {
+public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+class cTerrainRefCount {
+public:
+    cTerrainRefCount() : mRefCount(0) {}
+    virtual ~cTerrainRefCount() {}
+    int mRefCount;
+};
+struct cTerrainConfigRef {
+    cPropertyList_s005a2600* mpObject;
+    cTerrainConfigRef(cPropertyList_s005a2600* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    operator cPropertyList_s005a2600*() const { return mpObject; }
+    cPropertyList_s005a2600* operator->() const { return mpObject; }
+};
+struct cTerrainUI_s005a2600 : ITerrainInputHandler, ITerrainRefCounted, cTerrainRefCount {
+    virtual int AddRef();
+    virtual int Release();
+    cTerrainConfigRef mConfig;                             // +0x10
+    float mSpeedX, mSpeedY, mSpeedZoom;                    // +0x14
+    float mDeltaX, mDeltaY;                                // +0x20
+    float mTargetZoom;                                     // +0x28
+    bool mbMoving;                                         // +0x2c
+    cTerrainCameraState mCurrent;                          // +0x30
+    cTerrainCameraState mTarget;                           // +0x44
+    float mMinZoom, mMaxZoom;                              // +0x58
+    float mMinPitch, mMaxPitch;                            // +0x60
+    float mNearClip, mFarClip;                             // +0x68
+    float mFieldOfView;                                    // +0x70
+    cTerrainPoint mEye;                                    // +0x74
+    cTerrainPoint mLookAt;                                 // +0x80
+    float mScale;                                          // +0x8c
+    bool mb90;                                             // +0x90
+    float m94, m98;                                        // +0x94
+    bool mbConfigured;                                     // +0x9c
+    char pad9d[3];
+    cLocalInputState_s005a2600 mInput;                     // +0xa0
+    char pade0[0xe8 - 0xa0 - sizeof(cLocalInputState_s005a2600)];
+    void* mViewer;                                         // +0xe8
     __declspec(noinline) void FUN_005a2b30(char flag);       // 0x005a2b30
     void ZoomBy(float factor);                              // 0x005a2200
     bool OnMouseDown(int a, float x, float y, int b);       // 0x005a2f20
@@ -2156,70 +2205,42 @@ struct cTerrainUI_s005a2600 {
 
 // @ 0x005a3220
 cTerrainUI_s005a2600::cTerrainUI_s005a2600(cPropertyList_s005a2600* config)
+    : mConfig(config)
 {
-    *(void**)((char*)this + 4) = (void*)g_13eb384;
-    *(void**)((char*)this + 8) = (void*)g_13ef094;
-    *(void**)((char*)this + 0xc) = (void*)0;
-    *(void**)((char*)this + 0) = (void*)g_13f69c8;
-    *(void**)((char*)this + 4) = (void*)g_13f69b8;
-    *(void**)((char*)this + 8) = (void*)g_13f69b4;
-    *(cPropertyList_s005a2600**)((char*)this + 0x10) = config;
-    if (config)
-        ((void(__thiscall*)(void*))(*(void***)config)[0 / 4])(config);
-    float zero = 0.0f;
-    float one = g_01485720;
-    float c;
-    c = g_01473c70;
-    *(float*)((char*)this + 0x38) = c;
-    c = g_013f69a4;
-    *(float*)((char*)this + 0x58) = c;
-    c = g_013f69a8;
-    *(float*)((char*)this + 0x5c) = c;
-    c = g_015e6c58;
-    *(float*)((char*)this + 0x60) = c;
-    c = g_015e6c30;
-    *(float*)((char*)this + 0x64) = c;
-    c = g_013eb1bc;
-    *(float*)((char*)this + 0x68) = c;
-    *(float*)((char*)this + 0x6c) = c;
-    c = one;
-    *(float*)((char*)this + 0x14) = c;
-    *(float*)((char*)this + 0x18) = c;
-    *(float*)((char*)this + 0x1c) = c;
-    c = zero;
-    *(float*)((char*)this + 0x20) = c;
-    *(float*)((char*)this + 0x24) = c;
-    c = one;
-    *(float*)((char*)this + 0x28) = c;
-    *(char*)((char*)this + 0x2c) = 0;
-    c = zero;
-    *(float*)((char*)this + 0x30) = c;
-    *(float*)((char*)this + 0x34) = c;
-    *(float*)((char*)this + 0x3c) = c;
-    *(float*)((char*)this + 0x40) = c;
-    *(float*)((char*)this + 0x44) = c;
-    *(float*)((char*)this + 0x48) = c;
-    *(float*)((char*)this + 0x4c) = c;
-    *(float*)((char*)this + 0x50) = c;
-    *(float*)((char*)this + 0x54) = c;
-    c = g_013f6964;
-    *(float*)((char*)this + 0x70) = c;
-    *(float*)((char*)this + 0x74) = g_015e6a6c[0];
-    *(float*)((char*)this + 0x78) = g_015e6a6c[1];
-    *(float*)((char*)this + 0x7c) = g_015e6a6c[2];
-    *(float*)((char*)this + 0x80) = g_015e6a6c[0];
-    *(float*)((char*)this + 0x84) = g_015e6a6c[1];
-    *(float*)((char*)this + 0x88) = g_015e6a6c[2];
-    c = one;
-    *(float*)((char*)this + 0x8c) = c;
-    *(char*)((char*)this + 0x90) = 0;
-    c = zero;
-    *(float*)((char*)this + 0x94) = c;
-    *(float*)((char*)this + 0x98) = c;
-    *(char*)((char*)this + 0x9c) = 0;
-    ((cLocalInputState_s005a2600*)((char*)this + 0xa0))->Init();
-    *(void**)((char*)this + 0xe8) = (void*)0;
-    if (*(cPropertyList_s005a2600**)((char*)this + 0x10))
+    mSpeedX = 1.0f;
+    mSpeedY = 1.0f;
+    mSpeedZoom = 1.0f;
+    mDeltaX = 0.0f;
+    mDeltaY = 0.0f;
+    mTargetZoom = 1.0f;
+    mbMoving = false;
+    mCurrent.mPitch = 0.0f;
+    mCurrent.mYaw = 0.0f;
+    mCurrent.mZoom = 10.0f;
+    mCurrent.mPosX = 0.0f;
+    mCurrent.mPosY = 0.0f;
+    mTarget.mPitch = 0.0f;
+    mTarget.mYaw = 0.0f;
+    mTarget.mZoom = 0.0f;
+    mTarget.mPosX = 0.0f;
+    mTarget.mPosY = 0.0f;
+    mMinZoom = 5.0f;
+    mMaxZoom = 25.0f;
+    mMinPitch = g_015e6c58;
+    mMaxPitch = g_015e6c30;
+    mNearClip = -1.0f;
+    mFarClip = -1.0f;
+    mFieldOfView = 57.29578f;
+    mEye = g_15e6a6c;
+    mLookAt = g_15e6a6c;
+    mScale = 1.0f;
+    mb90 = false;
+    m94 = 0.0f;
+    m98 = 0.0f;
+    mbConfigured = false;
+    mInput.Init();
+    mViewer = 0;
+    if (mConfig)
         ConfigUpdated();
 }
 
@@ -2376,13 +2397,13 @@ void cTerrainUI_s005a2600::ConfigUpdated()
 
     if (mConfig != 0) {
         void* rec;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b20, &rec)
+        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig.mpObject)[0x24 / 4])(mConfig.mpObject, 0x1102b20, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
             *(float*)((char*)this + 0x68) = *Property_GetFloat(rec);
     }
     if (mConfig != 0) {
         void* rec;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b2f, &rec)
+        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig.mpObject)[0x24 / 4])(mConfig.mpObject, 0x1102b2f, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
             *(float*)((char*)this + 0x6c) = *Property_GetFloat(rec);
     }

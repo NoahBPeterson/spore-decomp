@@ -2318,17 +2318,15 @@ void cParticleMapRepelCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
     const char* const* argv = args.MainArguments(&count, 2, 3);
-    const char* strength;
     if (count > 2) {
         mState->mDesc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
         mState->mDesc.mInterval = Parser()->ParseFloat(argv[1]);
-        strength = argv[2];
+        mState->mDesc.mStrength = Parser()->ParseFloat(argv[2]);
     } else {
         mState->mDesc.mPinToMapID = 0;
         mState->mDesc.mInterval = Parser()->ParseFloat(argv[0]);
-        strength = argv[1];
+        mState->mDesc.mStrength = Parser()->ParseFloat(argv[1]);
     }
-    mState->mDesc.mStrength = Parser()->ParseFloat(strength);
     mState->mDesc.mFlags |= 0x2000;
     mState->mDesc.mFlags |= 0x4000;
     const char* const* scout = args.OptionArguments("scout", 1);

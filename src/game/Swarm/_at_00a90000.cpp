@@ -4161,12 +4161,12 @@ int FUN_00a9ba20(Gatherer_s00a9_ba20* gather, KeySource_s00a9_ba20* src, Key_s00
     int cnt = (int)(src->mSlotsEnd - src->mSlots);
     if (cnt > 0) {
         for (int i = 0; i < cnt; i++) {
-            KeySlot_s00a9_ba20& s = src->mSlots[i];
-            if ((s.pair.lo & s.pair.hi) != -1) {
+            const KeyPair_s00a9_ba20 pair = src->mSlots[i].pair;
+            if ((pair.hi & pair.lo) != -1) {
                 n++;
                 if (cap > 0) {
-                    out->lo = s.pair.lo;
-                    out->hi = s.pair.hi;
+                    out->lo = pair.lo;
+                    out->hi = pair.hi;
                     out->kind = 7;
                     out++;
                     cap--;
@@ -4175,8 +4175,8 @@ int FUN_00a9ba20(Gatherer_s00a9_ba20* gather, KeySource_s00a9_ba20* src, Key_s00
         }
     }
     for (int i = 0; i < 3; i++) {
-        KeyPair_s00a9_ba20& p = src->mKeys[i];
-        if ((p.lo & p.hi) != -1) {
+        const KeyPair_s00a9_ba20 p = src->mKeys[i];
+        if ((p.hi & p.lo) != -1) {
             n++;
             if (cap > 0) {
                 out->lo = p.lo;

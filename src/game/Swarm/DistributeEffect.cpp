@@ -6079,7 +6079,7 @@ struct RefPtrVec_s00a91860 {
   int size() const { return (int)(mpEnd - mpBegin); }
   void** begin() { return mpBegin; }
   void** end() { return mpEnd; }
-  void erase(void** first, void** last);
+  void erase(void** first, void** last);  // 0x00a8c4e0
 };
 struct SampleVec_s00a91860 { uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity; };
 struct SurfaceRecVec_s00a91860 {
@@ -6131,7 +6131,7 @@ void ResizeArray(void* vec, int newSize, uint8_t* value);
 void* EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line);
 void EraseSurfaceRecs(void* begin, void* end);
 void ClearBitVector(void* begin, int end, void* endField);
-void RefPtrVec_s00a91860::erase(void** first, void** last) { eraseRange_RefPtr(first, last); }
+
 struct StubEffect_s00a91860 { void e3(int v); };
 struct StubDist_s00a91860 { void d350(int v); };
 struct cEffectParams_s00a91860 { uint8_t m[0x4c]; ~cEffectParams_s00a91860(); };
@@ -6433,6 +6433,7 @@ void cDistributeEffect_s00a91860::Start(int renderSet)
   }
 }
 
+struct StubChild_s00a91860 { virtual void c0(); virtual void c1(); virtual void c2(); virtual void Stop(int renderSet); };
 // @ 0x00a92360
 void cDistributeEffect_s00a91860::Stop(int renderSet)
 {
@@ -6440,20 +6441,17 @@ void cDistributeEffect_s00a91860::Stop(int renderSet)
   this->setFlags(this->flags() & ~1u);
   RefPtrVec_s00a91860* fx = &this->effects();
   int n = fx->size();
-  for (int i = 0; i < n; ++i) {
-    void* child = fx->begin()[i];
-    (*(void (**)(void*, int))((*(void***)child)[3]))(child, renderSet);
-  }
+  for (int i = 0; i < n; ++i)
+    ((StubChild_s00a91860*)fx->begin()[i])->Stop(renderSet);
   if (*(char*)(unsigned)(this->at<int>(0x14) + 0x14) == 0)
-    eraseRange_RefPtr(fx->mpBegin, fx->mpEnd);
+    fx->erase(fx->begin(), fx->end());
   this->setFlags(this->flags() & ~0x1000u);
   ((StubDist_s00a91860*)this)->d350(0);
   if (this->at<int>(0xec) >= 0) {
-    cRenderer_s00a91860* r = this->at<cRenderer_s00a91860*>(0x1c);
     if ((uint8_t)(this->at<uint32_t>(0x28) >> 0xe) & 1)
-      r->GetRenderSet()->rs12(this->at<int>(0xec));
+      this->at<cRenderer_s00a91860*>(0x1c)->GetRenderSet()->rs12(this->at<int>(0xec));
     else
-      r->GetRenderSet()->rs7(this->at<int>(0xec));
+      this->at<cRenderer_s00a91860*>(0x1c)->GetRenderSet()->rs7(this->at<int>(0xec));
     this->at<int>(0xec) = -1;
   }
   SampleVec_s00a91860& sv = this->samples();

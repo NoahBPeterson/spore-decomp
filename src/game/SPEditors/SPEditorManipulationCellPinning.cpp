@@ -143,7 +143,7 @@ public:
     Vector3* mVertsEnd;       // +0xc
     bool F50bd90(const Vector3* a, const Vector3* b, int one, float* p5, float* p4, float* p3, float* p2, float* p1);   // 0x0050bd90 thiscall ret 0x20
 };
-class cPosObj { public: char pad[0x48]; float x, y; };      // helper objects with pos
+class cPosObj { public: char pad[0x48]; Vector3 mPosition; };      // helper objects with pos
 class cPosHolder {
 public:
 };
@@ -153,7 +153,7 @@ public:
     char pad28[0x30 - 0x28];
     AutoRef<cBlock> mBlockRef;            // +0x30
     char pad34[0x38 - 0x34];
-    float mOffX, mOffY, mOffZ;            // +0x38..0x40
+    Vector3 mOff;                         // +0x38
     bool mFlag44;                         // +0x44
     char pad45[0xe0 - 0x45];
     AutoRef<cSkinMgrIface> mSkinRef;      // +0xe0
@@ -173,7 +173,7 @@ public:
     cCellPinning();
     void CalculateInflatedMesh();
     bool GetPlacement(Vector3 a, Vector3 b, Vector3* o7, Mat3* o8, Vector3* o9);
-    void Setup(const AutoRef<cBlock>& blk, float x, float y, float unused, AutoRef<cSkinMgrIface> skin, bool b1, bool b2);
+    void Setup(const AutoRef<cBlock>& blk, Vector3 offset, AutoRef<cSkinMgrIface> skin, bool b1, bool b2);
 };
 // ---- items of slice s005a9d40 end
 
@@ -931,15 +931,15 @@ void cCellPinning::CalculateInflatedMesh()
                 float f = 1.0f;
                 if (az < 0.5f)
                     f = (1.0f - az) * 0.5f + 1.0f;
-                if (sqrtf(mOffZ * mOffZ + mOffY * mOffY + mOffX * mOffX) < 0.1f)
+                if (sqrtf(mOff.z * mOff.z + mOff.y * mOff.y + mOff.x * mOff.x) < 0.1f)
                     f = f * 1.5f;
                 struct V3 {
                     float x, y, z;
                     V3 operator+(const V3& o) const { V3 t; t.x = x + o.x; t.y = y + o.y; t.z = z + o.z; return t; }
                 };
-                float a = mOffX * f;
-                float b = mOffY * f;
-                float c = mOffZ * f;
+                float a = mOff.x * f;
+                float b = mOff.y * f;
+                float c = mOff.z * f;
                 V3 r;
                 r.x = (m.m[6] * c + m.m[3] * b) + m.m[0] * a;
                 r.y = (m.m[1] * a + m.m[4] * b) + m.m[7] * c;
@@ -977,27 +977,25 @@ bool cCellPinning::GetPlacement(Vector3 a, Vector3 b, Vector3* o7, Mat3* o8, Vec
 }
 
 // @ 0x005aab00
-void cCellPinning::Setup(const AutoRef<cBlock>& blk, float x, float y, float, AutoRef<cSkinMgrIface> skin, bool b1, bool b2)
+void cCellPinning::Setup(const AutoRef<cBlock>& blk, Vector3 offset, AutoRef<cSkinMgrIface> skin, bool b1, bool b2)
 {
     float VecLength(void* obj);
-    struct V2 { float a; float b; };
     mBlockRef = blk;
-    *(unsigned*)&mOffX = *(unsigned*)&x;
-    *(unsigned*)&mOffY = *(unsigned*)&y;
-    mOffZ = 0.0f;
+    mOff = offset;
+    mOff.z = 0.0f;
     mSkinRef = skin;
     m148 = b1;
     mFlag44 = b2;
     cPosObj* p1 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)(cPosHolder*)mBlockRef.p->mInfo)->GetRootSpine());
     cPosObj* p2 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)(cPosHolder*)mBlockRef.p->mInfo)->GetUnmatchedSpine());
-    *(V2*)&mV1.x = *(V2*)&p1->x;
+    mV1 = p1->mPosition;
     mV1.x = 0.0f;
     mV1.z = 0.0f;
-    mV1.y = mV1.y - VecLength(p1);
-    *(V2*)&mV2.x = *(V2*)&p2->x;
+    mV1.y -= VecLength(p1);
+    mV2 = p2->mPosition;
     mV2.x = 0.0f;
     mV2.z = 0.0f;
-    mV2.y = VecLength(p2) + mV2.y;
+    mV2.y += VecLength(p2);
 }
 
 // @ 0x005aac30
@@ -1008,9 +1006,9 @@ cCellPinning::cCellPinning()
     m24 = 0;
     mBlockRef.p = 0;
     *(void**)&pad34 = 0;
-    mOffX = 0.0f;
-    mOffY = 0.0f;
-    mOffZ = 0.0f;
+    mOff.x = 0.0f;
+    mOff.y = 0.0f;
+    mOff.z = 0.0f;
     mFlag44 = true;
     mSkinRef.p = 0;
     mE8 = 0; mEc = 0; mF0 = 0;
