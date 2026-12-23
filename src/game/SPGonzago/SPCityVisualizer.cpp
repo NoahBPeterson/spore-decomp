@@ -6705,6 +6705,12 @@ void __fastcall FUN_00d57ef0(CityVis* self, void* /*edx*/, void* arg)
   }
 }
 
+struct CityTaskTarget {
+    void FUN_00c12310(u32, int, int);
+    void FUN_00c1c1d0(int, void*);
+};
+struct CityHallSource { void* FUN_00bd9b40(); };
+
 // @ 0x00d57f80
 void __fastcall FUN_00d57f80(void* self, void* /*edx*/, void* arg)
 {
@@ -6712,29 +6718,33 @@ void __fastcall FUN_00d57f80(void* self, void* /*edx*/, void* arg)
   char* lst = (char*)arg;
   int n = (*(int*)(lst + 0xc) - *(int*)(lst + 8)) >> 2;
   for (int i = 0; i < n; ++i) {
-    void** slot = (void**)(*(int*)(lst + 8) + i * 4);
+    int offset = i * 4;
+    void** slot = (void**)(*(int*)(lst + 8) + offset);
+    _ReadWriteBarrier();
     void* o = *slot;
     void* q = o ? (*(void* (__thiscall**)(void*, u32))(*(void***)o + 0xc / 4))(o, 0x4f176642) : 0;
-    if (q == 0) {
-      void* o2 = *(void**)(*(int*)(lst + 8) + i * 4);
+    if (q) {
+      ((Stimuli*)(*(char**)((char*)q + 0xb4c) + 8))->Add(0x800, 0, 3.402823466e38f, 0);
+    } else {
+      slot = (void**)(*(int*)(lst + 8) + offset);
+      _ReadWriteBarrier();
+      void* o2 = *slot;
       if (o2 != 0) {
         void* c = (*(void* (__thiscall**)(void*, u32))(*(void***)o2 + 0xc / 4))(o2, 0xd0036e08);
         if (c != 0) {
-          ((void(__thiscall*)(void*, u32, s32, u32))0x00c12310)(c, 0x2481db0, -1, 0);
+          ((CityTaskTarget*)c)->FUN_00c12310( 0x2481db0, -1, 0);
           void** vc = (void**)(p + 0xaf0);
           void* pi = *vc;
           if (pi != 0 &&
               (*(u8(__thiscall**)(void*))(*(void***)pi + 0x2c / 4))(pi) == 0) {
-            void* hall = (void*)((void*(__thiscall*)(void*))0x00bd9b40)(pi);
+            void* hall = ((CityHallSource*)*vc)->FUN_00bd9b40();
             float f = 2.0f;
             float g = 1.0f;
             void* pt = (*(void* (__thiscall**)(void*, float, float))(*(void***)hall + 0x8c / 4))(hall, g, f);
-            ((void(__thiscall*)(void*, int, void*, float, float))0x00c1c1d0)(c, 2, pt, g, f);
+            ((CityTaskTarget*)c)->FUN_00c1c1d0(2, pt);
           }
         }
       }
-    } else {
-      ((Stimuli*)(*(char**)((char*)q + 0xb4c) + 8))->Add(0x800, 0, 3.402823466e38f, 0);
     }
   }
 }
