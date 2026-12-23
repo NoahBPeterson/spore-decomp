@@ -1607,10 +1607,12 @@ struct Vec48_s0068_0730 : Vec48Base_s0068_0730 {
 };
 inline Vec48Base_s0068_0730::~Vec48Base_s0068_0730() { FreeOwned(mpBegin); }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 static inline void Copy48(Rec48* dst, const Rec48* src) {
   dst->a0 = src->a0; dst->a1 = src->a1; dst->a2 = src->a2; dst->a3 = src->a3;
   dst->a4 = src->a4; dst->a5 = src->a5; dst->a6 = src->a6; dst->a7 = src->a7;
-  dst->a8 = src->a8; dst->a9 = src->a9;
+  dst->a8 = src->a8; _ReadWriteBarrier(); dst->a9 = src->a9;
   dst->str.CopyAssign(src->str);
   dst->x = src->x; dst->y = src->y; dst->z = src->z;
 }
@@ -4285,47 +4287,40 @@ bool Coder::EncodeBit(u8 b)
     do {
         if (n == 0)
             return res;
-        u32 cur = f3c;
-        if (f40 <= cur) {
-            do {
-                if ((cur & 1) == 0)
-                    cur = cur / 2;
-                else
-                    cur = cur / 2 ^ f50;
-                f3c = cur;
-                if (cur == f50) {
-                    f44 = f44 << 1;
-                    f48 = f48 << 1;
-                }
-            } while (f40 <= cur);
+        while (f3c >= f40) {
+            if ((f3c & 1) != 0)
+                f3c = (f3c >> 1) ^ f50;
+            else
+                f3c = f3c >> 1;
+            if (f3c == f50) {
+                f44 <<= 1;
+                f48 <<= 1;
+            }
         }
-        f3c = cur;
         u32 h = f30 * 0x1000193;
         u8* pb = mBuf + f3c;
         f30 = h;
-        f30 = ((~f48 & f3c & 0xff) | (*pb & f48)) ^ h;
-        u8 tb;
-        if (((h >> 0xf) ^ (u32)b) & 1)
-            tb = (u8)f44;
+        f30 = (((~f48 & f3c) | (*pb & f48)) & 0xff) ^ h;
+        u32 tb;
+        if (((f30 >> 0xf) ^ (u32)b) & 1)
+            tb = f44;
         else
             tb = 0;
         b = b >> 1;
         *pb = (u8)((~(u8)f44 & *pb) | tb);
-        u32 c2 = f3c;
-        if ((c2 & 1) == 0)
-            c2 = c2 >> 1;
+        if ((f3c & 1) != 0)
+            f3c = (f3c >> 1) ^ f50;
         else
-            c2 = (c2 >> 1) ^ f50;
-        f3c = c2;
+            f3c = f3c >> 1;
         res = true;
-        if (c2 == f50) {
+        if (f3c == f50) {
             f44 = f44 << 1;
             f48 = f48 << 1;
             res = (f44 != f4c);
         }
         n -= 1;
     } while (res);
-    return false;
+    return res;
 }
 
 // @ 0x0068df00

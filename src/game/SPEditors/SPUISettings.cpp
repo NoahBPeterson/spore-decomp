@@ -1056,7 +1056,8 @@ struct SettingsRecord {
   IntrusivePtr2 m0;          // +0x00
   uint32_t f4, f8;           // +0x04, +0x08
   eastl::string16_s0060_0e80 mName;     // +0x0c
-  uint32_t f1c, f20, f24, f28, f2c, f30, f34, f38;   // +0x1c..+0x38
+  uint32_t f1c, f20, f24, f28, f2c;       // +0x1c..+0x2c
+  EA::ResourceMan::Key mKey;            // +0x30 (three words copied as one member)
   SP::cString m3c;           // +0x3c
   uint32_t f50, f54;         // +0x50, +0x54
   SettingsRecord(const SettingsRecord& o);              // 0x00601a70
@@ -2829,8 +2830,7 @@ void FUN_00601930()
 // @ 0x00601a70
 SettingsRecord::SettingsRecord(const SettingsRecord& o)
   : m0(o.m0), f4(o.f4), f8(o.f8), mName(o.mName),
-    f1c(o.f1c), f20(o.f20), f24(o.f24), f28(o.f28),
-    f2c(o.f2c), f30(o.f30), f34(o.f34), f38(o.f38),
+    f1c(o.f1c), f20(o.f20), f24(o.f24), f28(o.f28), f2c(o.f2c), mKey(o.mKey),
     m3c(o.m3c), f50(o.f50), f54(o.f54)
 {}
 
@@ -2842,7 +2842,7 @@ SettingsRecord& SettingsRecord::operator=(const SettingsRecord& o)
   f8 = o.f8;
   mName = o.mName;
   f1c = o.f1c; f20 = o.f20; f24 = o.f24; f28 = o.f28;
-  f2c = o.f2c; f30 = o.f30; f34 = o.f34; f38 = o.f38;
+  f2c = o.f2c; mKey = o.mKey;
   m3c = o.m3c;
   f50 = o.f50;
   f54 = o.f54;

@@ -475,18 +475,12 @@ void* VecInsertGroup(void* pos, void* first, unsigned bytes);           // 0x011
 namespace SP {
 extern char g_vtblDescBase[];      // 0x013ef094
 extern char g_vtblDescDerived[];   // 0x01411f04
-struct Matrix33 {
-    union {
-        float    m[9];
-        uint32_t bits[9];
-    };
-};
 struct cTransform {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
     float    mTranslation[3];     // +0x04
     float    mScale;              // +0x10
-    Matrix33 mRotation;           // +0x14
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;  // +0x14
     void RotateZ(float angle);
 };
 }
@@ -1170,27 +1164,25 @@ void cGameModelFlagsCommand::Execute(cArguments& args)
     }
 }
 
+// A cSPVector3 by value, with the operators the original inlines into the row rotations.
+struct RowVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    RowVector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    RowVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline RowVector3 operator*(const float& s, const RowVector3& v) { return RowVector3(s * v.x, s * v.y, s * v.z); }
+inline RowVector3 operator+(const RowVector3& a, const RowVector3& b) { return RowVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x007d1ac0
 void SP::cTransform::RotateZ(float angle)
 {
-    float s = sinf(angle);
-    float c = cosf(angle);
-    float m0 = mRotation.m[0], m1 = mRotation.m[1], m2 = mRotation.m[2];
-    float m3 = mRotation.m[3], m4 = mRotation.m[4], m5 = mRotation.m[5];
-    float r0 = m0 * c + m3 * s;
-    float r1 = m1 * c + m4 * s;
-    float r2 = m2 * c + m5 * s;
-    mRotation.bits[0] = *(uint32_t*)&r0;
-    mRotation.bits[1] = *(uint32_t*)&r1;
-    mRotation.bits[2] = *(uint32_t*)&r2;
+    const float s = sinf(angle);
+    const float c = cosf(angle);
+    const RowVector3 xAxis = mRotation.xAxis;
+    const RowVector3 yAxis = mRotation.yAxis;
+    mRotation.xAxis = c * xAxis + s * yAxis;
+    mRotation.yAxis = -s * xAxis + c * yAxis;
     mFlags |= 2;
     mModificationCount++;
-    float r3 = m0 * -s + m3 * c;
-    float r4 = m1 * -s + m4 * c;
-    float r5 = m2 * -s + m5 * c;
-    mRotation.bits[3] = *(uint32_t*)&r3;
-    mRotation.bits[4] = *(uint32_t*)&r4;
-    mRotation.bits[5] = *(uint32_t*)&r5;
 }
 
 // @ 0x007d1cc0

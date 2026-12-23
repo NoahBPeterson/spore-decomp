@@ -991,55 +991,57 @@ namespace oldanimation {
 // @ 0x011fe2c0
 int Interpolator_s011f_e2c0::AdvanceBack(float delta)
 {
-    float step = m_rate * delta;
+    TrackPlayer* const player = (TrackPlayer*)this;
+    const float step = player->m_speed * delta;
     if (step > 0.0f)
     {
-        float cur = m_cur;
-        Controller* c = m_ctrl;
-        float len = c->m_duration;
-        u32 n = m_tracks;
-        float f = cur - step;
-        m_done = 0;
-        if (f < 0.0f)
+        u32 tracks = player->m_tracks;
+        PlayedSet* const set = player->m_set;
+        const float length = set->m_length;
+        const float previous = player->m_time;
+        float time = previous - step;
+        player->m_18 = 0;
+        if (time < 0.0f)
         {
             do
-                f += len;
-            while (f < 0.0f);
-            float over = f - cur;
+                time += length;
+            while (time < 0.0f);
+            const float over = time - previous;
             if (over > 0.0f)
                 return Advance2(over);
         }
-        m_cur = f;
-        KeySlot* slot = (KeySlot*)m_keys;
-        if ((c->m_flags & 1) != 0)
+        player->m_time = time;
+        if (set->m_flags & 1)
         {
-            while (n != 0)
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 0xc);
-                while (m_cur < *(float*)e)
-                    e += *(u32*)(e + 8);
-                slot->m_pos = (u32)e - stride + 0xc;
-                slot->m_end = (u32)e + (*(u32*)(e + 4) - stride) + 0xc;
-                ++slot;
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                LinkedKey* key = (LinkedKey*)(cursor->m_before + size - 12);
+                while (player->m_time < key->m_time)
+                    key = (LinkedKey*)((u8*)key + key->m_toValue);
+                cursor->m_before = (u8*)key - size + 12;
+                cursor->m_after = (u8*)key + (key->m_toNext - size) + 12;
+                ++cursor;
             }
         }
-        else if (n != 0)
+        else
         {
-            do
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 4);
-                while (m_cur < *(float*)e)
-                    e -= stride;
-                slot->m_pos = (u32)e - stride + 4;
-                slot->m_end = slot->m_pos + stride;
-                ++slot;
-            } while (n != 0);
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                u8* key = cursor->m_before + size - 4;
+                while (player->m_time < *(const float*)key)
+                    key -= size;
+                cursor->m_before = key - size + 4;
+                cursor->m_after = cursor->m_before + size;
+                ++cursor;
+            }
         }
     }
     return 1;

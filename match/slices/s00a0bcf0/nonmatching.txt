@@ -13,6 +13,5 @@
 
 
 
-00a0c090 411 ConstructSubCursor; inlined 0x18-element range construct, prologue register assignment and cursor hoist diverge from schedule; equiv UNSUPPORTED only 6/400 inputs valid
 
 00a0c270 970 anim feedback dispatcher; fixed-buffer vector<Vector3,16> resize and rbtree find prologue schedule diverge; equiv WEAK 5.8% coverage

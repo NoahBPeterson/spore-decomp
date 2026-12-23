@@ -110,15 +110,19 @@ struct cMatrix3POD {
     void Assign(const cMatrix3POD& src) throw(); // 0x0041cb40
 };
 
+struct TransformVec3_s0073_e410 {
+    float x, y, z;
+    TransformVec3_s0073_e410(const TransformVec3_s0073_e410& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct cSPTransform_s0073_e410 {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    float tx, ty, tz;
+    TransformVec3_s0073_e410 mTranslation;
     float mScale;
     cMatrix3POD mRotation;
     cSPTransform_s0073_e410(const cSPTransform_s0073_e410& o)
         : mFlags(o.mFlags), mModificationCount(o.mModificationCount),
-          tx(o.tx), ty(o.ty), tz(o.tz), mScale(o.mScale), mRotation(o.mRotation) {}
+          mTranslation(o.mTranslation), mScale(o.mScale), mRotation(o.mRotation) {}
     cSPTransform_s0073_e410& operator=(const cSPTransform_s0073_e410& o); // 0x00537dc0
     void Invert();                                    // 0x0040efa0
     __declspec(noalias) void BackTransformPoint(void* p); // 0x004ff6d0
@@ -1473,28 +1477,22 @@ struct CtrlHolder {
     void SetController(CtrlObj* p);
 };
 
-struct cPartTransformBase {
+struct RCObjPtr {
+    RCObj* mpObject;
+    RCObjPtr(RCObj* p) : mpObject(p) { if (mpObject) mpObject->mnRefCount++; }
+    RCObjPtr(const RCObjPtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->mnRefCount++; }
+};
+struct PartTransformState {
     int mField0;
     union { int mField4; struct { char a, b; } mFlagBytes; };
+    PartTransformState() { mField0 = 0; mFlagBytes.a = 0; mFlagBytes.b = 0; }
+    PartTransformState(const PartTransformState& o) { mField0 = o.mField0; mField4 = o.mField4; }
+};
+struct cPartTransformBase : PartTransformState {
     int mField8;
-    RCObj* mpObject;
-    cPartTransformBase(int a1, RCObj* obj) {
-        mField8 = a1;
-        mField0 = 0;
-        mFlagBytes.a = 0;
-        mFlagBytes.b = 0;
-        mpObject = obj;
-        if (mpObject)
-            mpObject->mnRefCount++;
-    }
-    cPartTransformBase(const cPartTransformBase& o) {
-        mField0 = o.mField0;
-        mField4 = o.mField4;
-        mField8 = o.mField8;
-        mpObject = o.mpObject;
-        if (mpObject)
-            mpObject->mnRefCount++;
-    }
+    RCObjPtr mpObject;
+    cPartTransformBase(int a1, RCObj* obj) : mField8(a1), mpObject(obj) {}
+    cPartTransformBase(const cPartTransformBase& o) : PartTransformState(o), mField8(o.mField8), mpObject(o.mpObject) {}
 };
 
 struct PartTransform : cPartTransformBase {
@@ -2954,7 +2952,7 @@ bool SP::cModelInstanceRetail::RayCast(const cVec3* p0, const cVec3* p1, cSPTran
         needXform = false;
         { float a = xf->mRotation.m[6], b = xf->mRotation.m[7], c = xf->mRotation.m[8];
           mat.r2.x = a * scale; mat.r2.y = b * scale; mat.r2.z = c * scale; }
-        *(cVec3POD*)&mat.t.x = *(const cVec3POD*)&xf->tx;
+        *(cVec3POD*)&mat.t.x = *(const cVec3POD*)&xf->mTranslation;
     }
     cPickContext* cache = g_pRayCastCtx;
     if (cache == 0) {
@@ -3013,7 +3011,7 @@ bool SP::cModelInstanceRetail::RayCast(const cVec3* p0, const cVec3* p1, cSPTran
                 }
             }
             int e0=0,e1=0,e2=0,e3=0;
-            const cVec3* tr = (const cVec3*)&xf->tx;
+            const cVec3* tr = (const cVec3*)&xf->mTranslation;
             float s = xf->mScale;
             float y, z;
             if (((size_t)outPos & 0x400) != 0) {

@@ -5605,72 +5605,101 @@ void f010aa180(float* a, float* b, int* stack)
     stack[1] = (int)(o + 7);
 }
 
-// @ 0x010aa1e0
-extern "C" void f010aa1e0(float* a, int b, int* stack) throw(...)
+struct hk1dAngularBilateralConstraintInfo {
+    JacobianVector m_zeroErrorAxisAinW;         // +0x00
+    JacobianVector m_constrainedDofW;           // +0x10
+    JacobianVector m_perpZeroErrorAxisBinW;     // +0x20
+};
+struct hk1dAngularBilateralSchema { u32 m_header; };   // 0x4060e
+
+static __forceinline float AxisDot(const float* a, const float* b)
 {
-    int bodyA = *(int*)(b + 0x28);
-    float lever = *(float*)(b + 0x18);
-    int bodyB = *(int*)(b + 0x2c);
-    float* e = (float*)*stack;
-    if (*(char*)(bodyA + 0xc) == 0) {
-        float x = a[4], y = a[5], z = a[6];
-        e[0] = x * M(bodyA, 0x50) + (y * M(bodyA, 0x60) + z * M(bodyA, 0x70));
-        e[1] = x * M(bodyA, 0x54) + (y * M(bodyA, 0x64) + z * M(bodyA, 0x74));
-        e[2] = x * M(bodyA, 0x58) + (y * M(bodyA, 0x68) + z * M(bodyA, 0x78));
-        e[3] = 0.0f;
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+// @ 0x010aa1e0
+extern "C" void f010aa1e0(const hk1dAngularBilateralConstraintInfo* info, const hkConstraintCore* in, hkJacobian* out) throw(...)
+{
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+    const hkReal virtualMassFactor = in->m_f18;
+    const JacobianVector& axis = info->m_constrainedDofW;
+
+    if (bodyA->m_useInvInertia) {
+        row[0].x = axis.x;
+        row[0].y = axis.y;
+        row[0].z = axis.z;
+        row[0].w = axis.w;
     } else {
-        e[0] = a[4];
-        e[1] = a[5];
-        e[2] = a[6];
-        e[3] = a[7];
+        const JacobianVector* const columnsA = (const JacobianVector*)bodyA->m_invInertia;
+        const float x = axis.x;
+        const float y = axis.y;
+        const float z = axis.z;
+        float sum;
+        sum = z * columnsA[2].x;
+        sum += y * columnsA[1].x;
+        sum += x * columnsA[0].x;
+        row[0].x = sum;
+        sum = z * columnsA[2].y;
+        sum += y * columnsA[1].y;
+        sum += x * columnsA[0].y;
+        row[0].y = sum;
+        sum = z * columnsA[2].z;
+        sum += y * columnsA[1].z;
+        sum += x * columnsA[0].z;
+        row[0].z = sum;
+        _ReadWriteBarrier();
+        row[0].w = 0.0f;
     }
-    float nx = -a[4];
-    if (*(char*)(bodyB + 0xc) == 0) {
-        float ny = -a[5];
-        float nz = -a[6];
-        e[4] = nx * M(bodyB, 0x50) + (nz * M(bodyB, 0x70) + ny * M(bodyB, 0x60));
-        e[5] = nz * M(bodyB, 0x74) + (nx * M(bodyB, 0x54) + ny * M(bodyB, 0x64));
-        e[6] = nz * M(bodyB, 0x78) + (nx * M(bodyB, 0x58) + ny * M(bodyB, 0x68));
-        e[7] = 0.0f;
+    if (bodyB->m_useInvInertia) {
+        row[1].x = -axis.x;
+        row[1].y = -axis.y;
+        row[1].z = -axis.z;
+        row[1].w = -axis.w;
     } else {
-        e[4] = nx;
-        e[5] = -a[5];
-        e[6] = -a[6];
-        e[7] = -a[7];
+        const JacobianVector* const columnsB = (const JacobianVector*)bodyB->m_invInertia;
+        const float x = -axis.x;
+        const float y = -axis.y;
+        const float z = -axis.z;
+        float sum;
+        sum = y * columnsB[1].x;
+        sum += z * columnsB[2].x;
+        sum += x * columnsB[0].x;
+        row[1].x = sum;
+        sum = y * columnsB[1].y;
+        sum += x * columnsB[0].y;
+        sum += z * columnsB[2].y;
+        row[1].y = sum;
+        sum = y * columnsB[1].z;
+        sum += x * columnsB[0].z;
+        sum += z * columnsB[2].z;
+        row[1].z = sum;
+        _ReadWriteBarrier();
+        row[1].w = 0.0f;
     }
-    // Original x87 rounding structure (0x010aa322..0x010aa373):
-    //   q2/q4/q5/q6 are stored to 32-bit float slots and reloaded; q0/q1 are
-    //   never stored and stay in extended-precision x87 registers (so a huge e[1]
-    //   does not overflow to inf before the multiply -- `inf * 0` would be NaN).
-    //   Each product is extended (float operand, extended result) and the three
-    // Original x87 rounding structure (0x010aa2ea..0x010aa36f). Trace of the x87
-    // stack, top first:
-    //   q0 = e0^2 , q1 = e1^2   -> stay in x87 registers (never fstp'd)
-    //   q2/q4/q5/q6             -> fstp'd to 32-bit float slots and reloaded
-    //   0x010aa327 fstp [esp+0x20]  -> `q0*A30` is rounded to FLOAT on its own
-    //   0x010aa32b fmul [edx+0x34]  -> `q1*A34` stays extended
-    //   0x010aa332 fmul [edx+0x38]  -> `q2*A38` stays extended
-    //   `mem20 = q4*B30 + q0*A30` (fstp -> float), `mem24 = q5*B34 + q1*A34`
-    //   (fstp -> float), `mem18 = q6*B38` (fstp -> float). Combine order is
-    //   `((q2*A38 + mem18) + mem24) + mem20 + eps`, extended, one rounding at the
-    //   e[3] store.
-    // Separately rounding q0*A30 to float is what makes a huge e[0] turn the pair
-    // into NaN (inf*finite + -inf) instead of a finite value.
-    float q2 = e[2] * e[2], q4 = e[4] * e[4], q5 = e[5] * e[5], q6 = e[6] * e[6];
-    long double q0 = (long double)e[0] * e[0];
-    long double q1 = (long double)e[1] * e[1];
-    float m18 = (float)((long double)q6 * M(bodyB, 0x38));
-    float m24 = (float)((long double)q5 * M(bodyB, 0x34) + q1 * M(bodyA, 0x34));
-    float t20 = (float)(q0 * M(bodyA, 0x30));
-    float m20 = (float)((long double)q4 * M(bodyB, 0x30) + t20);
-    long double den = ((((long double)q2 * M(bodyA, 0x38) + m18) + m24) + m20) +
-                      g_14a23a4;
-    e[3] = (float)((long double)lever / den);
-    int* cmd = (int*)stack[1];
-    cmd[0] = 0x4060e;
-    stack[0] = (int)(e + 8);
-    stack[1] = (int)(cmd + 1);
-    e[7] = -(a[0] * a[8] + (a[1] * a[9] + a[2] * a[10])) * *(float*)(b + 0x14);
+
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[0], row[0]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[1], row[1]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diagX);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diagX);
+    AddInto(squaresA, squaresB, squaresA);
+    float diagonal = squaresA.y;
+    diagonal += squaresA.z;
+    diagonal += squaresA.x;
+    diagonal += HK_REAL_EPSILON;
+    row[0].w = virtualMassFactor / diagonal;
+
+    const float error = AxisDot(&info->m_perpZeroErrorAxisBinW.x, &info->m_zeroErrorAxisAinW.x);
+    hk1dAngularBilateralSchema* const schema = (hk1dAngularBilateralSchema*)out->m_typeCursor;
+    schema->m_header = 0x4060e;
+    out->m_cursor = row + 2;
+    _ReadWriteBarrier();
+    out->m_typeCursor = schema + 1;
+    const float negated = -error;
+    row[1].w = negated * in->m_f14;
 }
 
 // @ 0x010aa3c0
@@ -6065,49 +6094,52 @@ extern "C" void FUN_010ab0e0(const hk1dAngularLimitInfo* info, const hkConstrain
     row[1].w = rhsFactor * info->m_computedAngle;
 }
 
-// @ 0x010ab2d0
-void _hk3AxisConstraintBuildJacobian(const unsigned char* bodyA, const unsigned char* bodyB, const unsigned char* data, const unsigned char* out)
+// The row's diagonal, with the bodies' inverse masses added last.
+static __forceinline float RowDiagonalSum(const JacobianVector* row, const hkMassAndVelocity* bodyA, const hkMassAndVelocity* bodyB)
 {
-    static const hkReal kBasis[12] = {
-        1.0f, 0.0f, 0.0f, 0.0f,
-        0.0f, 1.0f, 0.0f, 0.0f,
-        0.0f, 0.0f, 1.0f, 0.0f
-    };
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[1], row[1]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[2], row[2]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diagX);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diagX);
+    AddInto(squaresA, squaresB, squaresA);
+    float angular = squaresA.z + squaresA.y;
+    angular += squaresA.x;
+    const float mass = bodyB->m_cfmScalar + bodyA->m_cfmScalar + 1.1920929e-07f;
+    return angular + mass;
+}
 
-    const unsigned char* pa = *(const unsigned char* const*)(data + 0x28);
-    const unsigned char* pb = *(const unsigned char* const*)(data + 0x2c);
+// The three axes of the identity basis.
+extern const JacobianVector g_015b9b20[3];   // 0x015b9b20
 
-    hkVector4_s010a_b2d0* o = (hkVector4_s010a_b2d0*)out;
-
-    for (int i = 0; i < 3; ++i)
-    {
-        hkVector4_s010a_b2d0 axis;
-        axis.x = kBasis[i * 4 + 0];
-        axis.y = kBasis[i * 4 + 1];
-        axis.z = kBasis[i * 4 + 2];
-        axis.w = kBasis[i * 4 + 3];
-
-        hkVector4_s010a_b2d0 pA;
-        pA.x = *(const hkReal*)(bodyA + 0) - *(const hkReal*)(pa + 0x40);
-        pA.y = *(const hkReal*)(bodyA + 4) - *(const hkReal*)(pa + 0x44);
-        pA.z = *(const hkReal*)(bodyA + 8) - *(const hkReal*)(pa + 0x48);
-        pA.w = 0.0f;
-
-        hkVector4_s010a_b2d0 pB;
-        pB.x = *(const hkReal*)(bodyB + 0) - *(const hkReal*)(pb + 0x40);
-        pB.y = *(const hkReal*)(bodyB + 4) - *(const hkReal*)(pb + 0x44);
-        pB.z = *(const hkReal*)(bodyB + 8) - *(const hkReal*)(pb + 0x48);
-        pB.w = 0.0f;
-
-        hkReal sign = (*(const unsigned char*)(data + 0x0c) != 0) ? -1.0f : 1.0f;
-
-        o[i * 3 + 0] = axis;
-        o[i * 3 + 1] = hkCross(pA, axis);
-        o[i * 3 + 2] = hkCross(pB, axis);
-        o[i * 3 + 2].x *= sign;
-        o[i * 3 + 2].y *= sign;
-        o[i * 3 + 2].z *= sign;
+// @ 0x010ab2d0
+extern "C" void hk3dLinearConstraintBuildJacobian(const JacobianVector& pivotA, const JacobianVector& pivotB, const hkConstraintCore* in, hkJacobian* out)
+{
+    JacobianVector* row = (JacobianVector*)out->m_cursor;
+    hk1dBilateralSchema* schema = (hk1dBilateralSchema*)out->m_typeCursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+    const JacobianVector* axis = g_015b9b20;
+    for (int i = 0; i < 3; ++i) {
+        const hkReal virtualMassFactor = in->m_f18;
+        const hkReal rhsFactor = in->m_f14;
+        BuildLinearRow(row, pivotA, pivotB, *axis, bodyA, bodyB);
+        const float diagonal = RowDiagonalSum(row, bodyA, bodyB);
+        row[2].w = diagonal;
+        row[1].w = virtualMassFactor / diagonal;
+        JacobianVector separation;
+        SubtractInto(separation, pivotB, pivotA);
+        float error = separation.y * axis->y + separation.z * axis->z;
+        error += separation.x * axis->x;
+        row[0].w = error * rhsFactor;
+        schema->m_header = 0x4050f;
+        ++schema;
+        row += 3;
+        ++axis;
     }
+    out->m_cursor = row;
+    out->m_typeCursor = schema;
 }
 
 // @ 0x010ab5d0
@@ -6228,52 +6260,78 @@ static void hkChainBuildBlocks(const int* accumOffsets, hkChainBlock* blocks, in
 // @ 0x010ac750
 extern "C" void hk1dAngularVelocityMotorBeginJacobian(const hkVector4_s010a_bb90& directionOfConstraint, const hkpConstraintQueryIn& in, hkp2AngJacobian& jac, hkp1dBilateralConstraintStatus& statusOut)
 {
-	const hkSolverBody* bodyA = in.m_bodyA;
-	const hkSolverBody* bodyB = in.m_bodyB;
-	hkVector4_s010a_bb90& jacA = jac.m_angular[0];
-	hkVector4_s010a_bb90& jacB = jac.m_angular[1];
+    const hkSolverBody* const bodyA = in.m_bodyA;
+    const hkSolverBody* const bodyB = in.m_bodyB;
+    JacobianVector* const row = (JacobianVector*)jac.m_angular;
+    const JacobianVector& axis = *(const JacobianVector*)&directionOfConstraint;
 
-	if (bodyA->m_hasInfiniteMass)
-	{
-		jacA = directionOfConstraint;
-	}
-	else
-	{
-		setRotatedInverseDir(jacA, bodyA->m_rotation, directionOfConstraint);
-	}
+    if (bodyA->m_hasInfiniteMass) {
+        row[0].x = axis.x;
+        row[0].y = axis.y;
+        row[0].z = axis.z;
+        row[0].w = axis.w;
+    } else {
+        const hkVector4_s010a_bb90* const columnsA = bodyA->m_rotation.m_col;
+        const float x = axis.x;
+        const float y = axis.y;
+        const float z = axis.z;
+        float sum;
+        sum = z * columnsA[2].x;
+        sum += y * columnsA[1].x;
+        sum += x * columnsA[0].x;
+        row[0].x = sum;
+        sum = z * columnsA[2].y;
+        sum += y * columnsA[1].y;
+        sum += x * columnsA[0].y;
+        row[0].y = sum;
+        sum = z * columnsA[2].z;
+        sum += y * columnsA[1].z;
+        sum += x * columnsA[0].z;
+        row[0].z = sum;
+        _ReadWriteBarrier();
+        row[0].w = 0.0f;
+    }
+    if (bodyB->m_hasInfiniteMass) {
+        row[1].x = -axis.x;
+        row[1].y = -axis.y;
+        row[1].z = -axis.z;
+        row[1].w = -axis.w;
+    } else {
+        const hkVector4_s010a_bb90* const columnsB = bodyB->m_rotation.m_col;
+        const float x = -axis.x;
+        const float y = -axis.y;
+        const float z = -axis.z;
+        float sum;
+        sum = z * columnsB[2].x;
+        sum += y * columnsB[1].x;
+        sum += x * columnsB[0].x;
+        row[1].x = sum;
+        sum = z * columnsB[2].y;
+        sum += x * columnsB[0].y;
+        sum += y * columnsB[1].y;
+        row[1].y = sum;
+        sum = z * columnsB[2].z;
+        sum += x * columnsB[0].z;
+        sum += y * columnsB[1].z;
+        row[1].z = sum;
+        _ReadWriteBarrier();
+        row[1].w = 0.0f;
+    }
 
-	if (bodyB->m_hasInfiniteMass)
-	{
-		jacB.x = -directionOfConstraint.x;
-		jacB.y = -directionOfConstraint.y;
-		jacB.z = -directionOfConstraint.z;
-		jacB.w = -directionOfConstraint.w;
-	}
-	else
-	{
-		setRotatedInverseDirNeg(jacB, bodyB->m_rotation, directionOfConstraint);
-	}
-
-	hkVector4_s010a_bb90 sqA;
-	hkVector4_s010a_bb90 sqB;
-	sqA.x = jacA.x * jacA.x;
-	sqA.y = jacA.y * jacA.y;
-	sqA.z = jacA.z * jacA.z;
-	sqB.x = jacB.x * jacB.x;
-	sqB.y = jacB.y * jacB.y;
-	sqB.z = jacB.z * jacB.z;
-
-	float invMass = (((sqB.z * bodyB->m_inertiaAndMassInv.z +
-	                  sqA.z * bodyA->m_inertiaAndMassInv.z) +
-	                 (sqB.y * bodyB->m_inertiaAndMassInv.y +
-	                  sqA.y * bodyA->m_inertiaAndMassInv.y)) +
-	                (sqB.x * bodyB->m_inertiaAndMassInv.x +
-	                 sqA.x * bodyA->m_inertiaAndMassInv.x)) +
-	                _HK_REAL_EPSILON;
-	invMass = _HK_REAL_ONE / invMass;
-
-	jacA.w = invMass;
-	statusOut.m_virtualMass = invMass;
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[0], row[0]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[1], row[1]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_inertiaAndMassInv);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_inertiaAndMassInv);
+    AddInto(squaresA, squaresB, squaresA);
+    float diagonal = squaresA.y;
+    diagonal += squaresA.z;
+    diagonal += squaresA.x;
+    diagonal += _HK_REAL_EPSILON;
+    const float virtualMass = _HK_REAL_ONE / diagonal;
+    row[0].w = virtualMass;
+    statusOut.m_virtualMass = virtualMass;
 }
 
 // @ 0x010ac8f0

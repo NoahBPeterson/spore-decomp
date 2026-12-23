@@ -6052,14 +6052,6 @@ unsigned int SP::cThumbnailManager::cFilterChainJob::AddFilter(SP::cThumbnailMan
     return ((::cFilterChainJob*)this)->AddFilter((::IRel*)filter);
 }
 
-// @ 0x007b97d0
-void partial_007b97d0(void)
-{}
-
-// @ 0x007b9990
-void partial_007b9990(void)
-{}
-
 static __forceinline void SetCustomParams(SP::cThumbnailManager::cJobPostFilter* pFilter, int index, float x, float y, float z, float w)
 {
     pFilter->mCustomParams[index * 4 + 0] = x;
@@ -6067,6 +6059,53 @@ static __forceinline void SetCustomParams(SP::cThumbnailManager::cJobPostFilter*
     pFilter->mCustomParams[index * 4 + 2] = z;
     pFilter->mCustomParams[index * 4 + 3] = w;
 }
+
+namespace SP {
+inline void cThumbnailManager::cJobPostFilter::SetMaterialId(unsigned int id) { mMaterialId = id; }
+inline void cThumbnailManager::cJobPostFilter::SetSrcRaster(const cRenderTargetRectID& id) { mSrcRectID = id; }
+inline void cThumbnailManager::cJobPostFilter::SetDestRaster(const cRenderTargetRectID& id) { mDestRectID = id; }
+}  // namespace SP
+
+// Holds one filter for the length of a draw; Release() lets go of it early, as the retail functions below do.
+struct ScopedPostFilter {
+    SP::cThumbnailManager::cJobPostFilter* mpFilter;
+    ScopedPostFilter(SP::cThumbnailManager::cJobPostFilter* pFilter) : mpFilter(pFilter) { if (pFilter) pFilter->AddRef(); }
+    ~ScopedPostFilter() { if (mpFilter) mpFilter->Release(); }
+    SP::cThumbnailManager::cJobPostFilter* operator->() const { return mpFilter; }
+    void Release() { SP::cThumbnailManager::cJobPostFilter* const pFilter = mpFilter; mpFilter = 0; pFilter->Release(); }
+};
+
+// The viewers a layer is drawn for (cILayer::DrawLayer takes them as an array).
+struct LayerViewers {
+    SP::cViewer* mpViewers[4];
+    LayerViewers(SP::cViewer* pViewer) { mpViewers[0] = pViewer; mpViewers[1] = 0; mpViewers[2] = 0; mpViewers[3] = 0; }
+};
+
+// @ 0x007b97d0
+// Slot 22 of cThumbnailManager's vtable (this is not used): draws source into dest through the 0x88549f64 post filter.
+void __stdcall DrawFilteredThumbnail(const SP::cRenderTargetRectID& source, const SP::cRenderTargetRectID& dest, SP::cRenderStats* pStats, float strength)
+{
+    ScopedPostFilter filter(SP::NewJobPostFilter());
+    filter->Init(false);
+    filter->SetMaterialId(0x88549f64);
+    filter->SetSrcRaster(source);
+    filter->SetDestRaster(dest);
+    SetCustomParams(filter.mpFilter, 0, 1.2f, 1.0f, strength, 1.0f);
+    SetCustomParams(filter.mpFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(filter.mpFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SP::cViewer viewer;
+    viewer.Init(false);
+    LayerViewers viewers(&viewer);
+    filter->DrawLayer(0, 0, viewers.mpViewers, pStats);
+    viewer.Shutdown();
+    filter->Shutdown();
+    filter.Release();
+}
+
+// @ 0x007b9990
+void partial_007b9990(void)
+{}
 
 // @ 0x007b9b00
 void SP::cThumbnailManager::TerrainBlurFilterInit()

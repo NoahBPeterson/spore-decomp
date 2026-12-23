@@ -1805,29 +1805,42 @@ void* EapdAssetManager_s00a6_3dd0::AllocFromPool(void* a1)
 namespace EA {
 namespace Audio {
 namespace Eapd {
+extern const char* g_15544b4;  // the default allocator name, "EAPd"
+// An EAPd allocator: the core allocator it forwards to and the name it allocates under.
+struct NamedPoolAllocator : StlAllocator {
+    NamedPoolAllocator(const char* name = g_15544b4) { mpVtbl = &gStlAllocatorVtbl; mFlags = 0; mpName = name; }
+};
+struct CallbackNodePool {
+    NamedPoolAllocator mInitAllocator;      // +0x00
+    NamedPoolAllocator mOverflowAllocator;  // +0x0c
+    uint32_t           mnNodeSize;          // +0x18
+    void*              mpPoolBegin;         // +0x1c
+    void*              mpPoolEnd;           // +0x20
+    void*              mpHead;              // +0x24
+    uint32_t           mnCurrentSize;       // +0x28
+    uint32_t           mnPeakSize;          // +0x2c
+
+    CallbackNodePool()
+        : mInitAllocator("EAPd/CallbackPool"), mOverflowAllocator("EAPd/CallbackPool"), mnNodeSize(0), mpPoolBegin(0),
+          mpPoolEnd(0), mpHead(0), mnCurrentSize(0), mnPeakSize(0) {}
+};
+struct CallbackPoolAllocator {
+    AllocatorVtbl*   mpVtbl;  // +0x00
+    CallbackNodePool mPool;   // +0x04
+
+    CallbackPoolAllocator() { mpVtbl = &gInstanceManagerVtbl; }
+};
+struct CallbackListHead : CallbackLink {
+    CallbackListHead() { mpPrev = this; mpNext = this; }
+};
 struct AssetSlot {
-    void*       mpVtbl00;     // +0x00
-    void*       mpField04;    // +0x04
-    void*       mpAlloc08;    // +0x08
-    void*       mpVtbl0c;     // +0x0c
-    void*       mpVtbl10;     // +0x10
-    void*       mpField14;    // +0x14
-    void*       mpVtbl18;     // +0x18
-    void*       mpVtbl1c;     // +0x1c
-    void*       mpField20;    // +0x20
-    void*       mpVtbl24;     // +0x24
-    uint32_t    mField28;     // +0x28
-    uint32_t    mCounter2c;   // +0x2c
-    uint32_t    mMax30;       // +0x30
-    void*       mpField34;    // +0x34
-    void*       mpField38;    // +0x38
-    void*       mpField3c;    // +0x3c
-    void*       mpField40;    // +0x40
-    void*       mpSent44;     // +0x44  self
-    void*       mpSent48;     // +0x48  self
-    void*       mpSent4c;     // +0x4c  self
-    void*       mpSent50;     // +0x50  self
-    AssetSlot* Ctor();        // 0x00a64470
+    NamedPoolAllocator    mAllocator;         // +0x00
+    CallbackPoolAllocator mPoolAllocator;     // +0x0c
+    void*                 mpCallbackPool;     // +0x40
+    CallbackListHead      mCurrentCallbacks;  // +0x44
+    CallbackListHead      mNextCallbacks;     // +0x4c
+
+    AssetSlot();                  // 0x00a64470
     void        Free(void* node); // 0x00a644e0
 };
 }}}
@@ -1835,38 +1848,10 @@ struct AssetSlot {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern uint32_t gTag15544b4;
-}}}
-
-namespace EA {
-namespace Audio {
-namespace Eapd {
 // @ 0x00a64470
-AssetSlot* AssetSlot::Ctor()
+AssetSlot::AssetSlot()
+    : mpCallbackPool(0)
 {
-    char* s = (char*)this;
-    *(void**)(s + 8) = (void*)gTag15544b4;
-    *(void**)(s + 0) = (void*)0x1454fac;
-    *(void**)(s + 4) = 0;
-    *(void**)(s + 0x14) = 0;
-    *(void**)(s + 0x10) = (void*)0x1454fac;
-    *(void**)(s + 0x18) = (void*)0x145562c;
-    *(void**)(s + 0x20) = 0;
-    *(void**)(s + 0x1c) = (void*)0x1454fac;
-    *(void**)(s + 0x24) = (void*)0x145562c;
-    *(void**)(s + 0x28) = 0;
-    *(void**)(s + 0x2c) = 0;
-    *(void**)(s + 0x30) = 0;
-    *(void**)(s + 0x34) = 0;
-    *(void**)(s + 0x38) = 0;
-    *(void**)(s + 0x3c) = 0;
-    *(void**)(s + 0xc) = (void*)0x14556c0;
-    *(void**)(s + 0x40) = 0;
-    *(void**)(s + 0x48) = s + 0x44;
-    *(void**)(s + 0x44) = s + 0x44;
-    *(void**)(s + 0x50) = s + 0x4c;
-    *(void**)(s + 0x4c) = s + 0x4c;
-    return this;
 }
 }}}
 

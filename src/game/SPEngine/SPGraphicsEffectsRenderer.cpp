@@ -1480,26 +1480,29 @@ struct ModelParticleSetFields {
 struct RwMatrix33 : public rw::math::fpu::Matrix33Template<float, 0> {
     void r41cb40(const void* src);
 };
-// SingleModelFields: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements), with the
-// transform members named; keep both pointer members typed alike.
-struct SingleModelFields {
+struct cModelTransform {                 // cSPTransform with this file's matrix type
+    ushort mFlags;                       // +0x00
+    ushort mModificationCount;           // +0x02
+    cSPVector3 mTranslation;             // +0x04
+    float mScale;                        // +0x10
+    RwMatrix33 mRotation;                // +0x14
+    cModelTransform();
+};
+// cEffectsRenderer::cSingleModel: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements).
+struct cSingleModel {
     uint mModel;                         // +0x00
-    float mColor[3];                     // +0x04
+    cSPVector3 mColor;                   // +0x04
     float mAlpha;                        // +0x10
     float mInitialSize;                  // +0x14
-    ushort mTransformFlags;              // +0x18
-    ushort mTransformModificationCount;  // +0x1a
-    float mTranslation[3];               // +0x1c
-    float mScale;                        // +0x28
-    RwMatrix33 mRotation;                // +0x2c
-    uchar mActive;                       // +0x50
-    uchar mInActiveList;                 // +0x51
-    char mReserved52[2];
+    cModelTransform mTransform;          // +0x18
+    bool mActive;                        // +0x50
+    bool mInActiveList;                  // +0x51
     int mMaterial;                       // +0x54
     int mMaterialInfo;                   // +0x58
     void* mCullNode;                     // +0x5c
     void* mpOverride;                    // +0x60
     int mObjID;                          // +0x64
+    cSingleModel();                      // 0x006e9cc0
 };
 struct ViewerStateFields {
     char mReserved00[0x20];
@@ -1527,7 +1530,6 @@ struct S5 {
         TextureParticleSetFields mTextureSet;
         ModelParticleSetFields mModelSet;
         Vec3 mBounds[2];                 // min at +0x00, max at +0x0c
-        SingleModelFields mSingleModel;
         ViewerStateFields mViewerState;
     };
 
@@ -1560,8 +1562,6 @@ struct S5 {
     S5* m9b00();
     // 0x6e9bf0
     S5* m9bf0();
-    // 0x6e9cc0
-    void* m9cc0();
     // 0x6e9d50
     void m9d50(void* out);
 };
@@ -4457,32 +4457,26 @@ S5* S5::m9bf0()
     return this;
 }
 
-// @ 0x006e9cc0
-void* S5::m9cc0()
+inline cModelTransform::cModelTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(*(const cSPVector3*)g1618de0), mScale(1.0f)
 {
-    SingleModelFields* p = &mSingleModel;
-    float one = 1.0f;
-    p->mModel = 0;
-    p->mColor[0] = one;
-    p->mColor[1] = one;
-    p->mColor[2] = one;
-    p->mAlpha = one;
-    p->mInitialSize = one;
-    p->mTransformModificationCount = 0;
-    p->mTransformFlags = 0;
-    p->mTranslation[0] = g1618de0[0];
-    p->mTranslation[1] = g1618de0[1];
-    p->mTranslation[2] = g1618de0[2];
-    p->mScale = one;
-    p->mRotation.r41cb40(&g1618f60);
-    p->mActive = 0;
-    p->mInActiveList = 0;
-    p->mMaterial = 0;
-    p->mMaterialInfo = 0;
-    p->mCullNode = 0;
-    p->mpOverride = 0;
-    p->mObjID = -1;
-    return this;
+    mRotation.r41cb40(&g1618f60);
+}
+
+// @ 0x006e9cc0
+cSingleModel::cSingleModel()
+    : mModel(0),
+      mColor(1.0f, 1.0f, 1.0f),
+      mAlpha(1.0f),
+      mInitialSize(1.0f),
+      mActive(false),
+      mInActiveList(false),
+      mMaterial(0),
+      mMaterialInfo(0),
+      mCullNode(0),
+      mpOverride(0),
+      mObjID(-1)
+{
 }
 
 // @ 0x006e9d50
@@ -7432,23 +7426,21 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     }
     unsigned index;
     if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
-        S5 tmp;
-        tmp.m9cc0();
+        cSingleModel tmp;
         mv->FUN_006eeae0(*(cModelParticleSet*)&tmp);
-        if (tmp.mSingleModel.mpOverride)
-            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        if (tmp.mpOverride)
+            ((VObj*)tmp.mpOverride)->v1();
         *outIndex = (int)(mv->mpEnd - mv->mpBegin) - 1;
     } else {
         index = mFreeIDs.mpEnd[-1];
         mFreeIDs.mpEnd -= 1;
-        S5 tmp;
-        tmp.m9cc0();
+        cSingleModel tmp;
         (mModelBegin + index)->m6eac80(&tmp);
-        if (tmp.mSingleModel.mpOverride)
-            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        if (tmp.mpOverride)
+            ((VObj*)tmp.mpOverride)->v1();
         *outIndex = (int)index;
     }
-    SingleModelFields* e = (SingleModelFields*)(mModelBegin + *outIndex);
+    cSingleModel* e = (cSingleModel*)(mModelBegin + *outIndex);
     RefCountedModel* old = (RefCountedModel*)e->mModel;
     if (model != old) {
         RefModelAdd(model);

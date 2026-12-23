@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 00ecad70 476  ban-mode update: x87/SSE mix, float spills and loop register assignment differ; equiv UNSUPPORTED: only 0/400 inputs valid (discards: import:GetSystemMetrics=400)
-00ecb7a0 114  other: (2026-12-19) 26 diff lines left: retail clamps through an assembler helper. Earlier: slider clamp: needs __asm Min/Max helper shape (not reproduced); equiv FAIL: 5/433 valid inputs mismatched; first: st0
-00ecb830 114  other: (2026-12-19) 26 diff lines left: retail clamps through an assembler helper. Earlier: slider clamp: needs __asm Min/Max helper shape (not reproduced); equiv FAIL: 3/1200 valid inputs mismatched; first: st0

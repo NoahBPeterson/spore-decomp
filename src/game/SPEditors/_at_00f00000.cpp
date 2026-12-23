@@ -2016,34 +2016,52 @@ void PL::f02700()
 // @ 0x00f02a10
 int PL::f02a10(int msg, int, float c)
 {
+    struct Slots {
+        virtual void s0() {}
+        virtual void s1() {}
+        virtual void s2() {}
+        virtual void s3() {}
+        virtual void s4() {}
+        virtual void s5() {}
+        virtual void s6(int) {}
+    };
     void* f4 = MGR->f4;
     switch (msg) {
     case 1:
-        if (b4 != 0 && MGR->fC == 0) {
-            if (MGR->f10 != 0) { ((UI_s00ef_ee60*)this)->f_eff280(f4); return 1; }
-            ((UI_s00ef_ee60*)this)->f_eff360(f4);
+        if (!b4)
+            return 0;
+        if (MGR->f10 != 0) {
+            if (MGR->fC != 0)
+                return 0;
+        } else {
+            if (MGR->fC != 0)
+                return 0;
+        }
+        if (MGR->f10 != 0) {
+            ((UI_s00ef_ee60*)this)->f_eff280(f4);
             return 1;
         }
-        return 0;
+        ((UI_s00ef_ee60*)this)->f_eff360(f4);
+        return 1;
     case 0:
-        if (MGR->f10 == 0) {
-            if (MGR->fC != 0) ((UI_s00ef_ee60*)this)->f_eff3b0();
-        } else {
+        if (MGR->f10 != 0) {
             ((UI*)this)->Teardown();
+        } else if (MGR->fC != 0) {
+            ((UI_s00ef_ee60*)this)->f_eff3b0();
         }
         MGR->f68 = 0;
-        ((void(__thiscall*)(PL*, int))((void**)vtable)[0x18 / 4])(this, 0);
         b6 = 0;
-        return 1;
+        ((Slots*)this)->s6(0);
+        break;
     case 6:
         ((UI*)this)->f01030(f4, c);
-        return 1;
+        break;
     case 0xb:
-        if (b4 != 0) return (int)(unsigned char)((UI*)this)->UpdatePlacement(f4);
-        return 0;
-    default:
-        return 1;
+        if (!b4)
+            return 0;
+        return (int)(unsigned char)((UI*)this)->UpdatePlacement(f4);
     }
+    return 1;
 }
 
 struct Cap_s00f0_2b00 {

@@ -652,20 +652,29 @@ void cCheatManager::AddBuiltInCheats()
   AddCheat("clear", pC, 0);
 }
 
+struct StrNameNode_0067e5c0 : public SetNode_s0067_d550 {
+  EA::Key mKey;          // +0x10
+};
+// eastl::map's comparator: C strings, case ignored.
+struct StrNameLess_0067e5c0 {
+  bool operator()(const char* a, const char* b) const { return _stricmp(a, b) < 0; }
+};
+
 // @ 0x0067e5c0
 StrNameMapIter StrNameMap::LowerBound(const EA::Key& key)
 {
-  SetNode_s0067_d550* pCandidate = (SetNode_s0067_d550*)&mAnchor;
-  SetNode_s0067_d550* pNode = mAnchor.mpNodeParent;
-  while (pNode) {
-    if (!(_stricmp(*(const char**)((char*)pNode + 0x10), key.mpBegin) < 0)) {
-      pCandidate = pNode;
-      pNode = pNode->mpNodeLeft;
+  StrNameLess_0067e5c0 compare;
+  StrNameNode_0067e5c0* pCurrent = (StrNameNode_0067e5c0*)mAnchor.mpNodeParent;
+  StrNameNode_0067e5c0* pRangeEnd = (StrNameNode_0067e5c0*)&mAnchor;
+  while (pCurrent) {
+    if (!compare(pCurrent->mKey.mpBegin, key.mpBegin)) {
+      pRangeEnd = pCurrent;
+      pCurrent = (StrNameNode_0067e5c0*)pCurrent->mpNodeLeft;
     } else {
-      pNode = pNode->mpNodeRight;
+      pCurrent = (StrNameNode_0067e5c0*)pCurrent->mpNodeRight;
     }
   }
-  return StrNameMapIter(pCandidate);
+  return StrNameMapIter(pRangeEnd);
 }
 
 // @ 0x0067e610

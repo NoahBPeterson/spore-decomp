@@ -1,3 +1,2 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
 00f02700  680  build: plane ctor + App::v58 + planet query + SSE quaternion product + slot 0x38/0x3c schedule differs (equiv UNSUPPORTED 0/400 valid: original faults on uninitialised reads)
-00f02a10  143  regalloc: message switch: case order now matches retail (case 1 first); left the msg/f4 register roles and the MGR->f10 register load (232 vs 236 bytes; equiv PASS 375/400 valid, 83.3% cov)

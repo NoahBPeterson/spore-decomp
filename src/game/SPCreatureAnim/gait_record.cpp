@@ -2001,34 +2001,65 @@ void Self::CmdTable8(cArguments* args)
     }
 }
 
+// One key of a channel record (0x10 bytes).
+struct ChannelKey {
+    u8  pad00[0x08];
+    u8  mBytes[2];           // +0x08, set by CmdTable8
+    u16 mValue;              // +0x0a, set by CmdTable16
+    u8  pad0c[0x04];
+};
+struct ChannelRecord3 { u8 pad00[0x14]; ChannelKey mKeys[3]; };
+struct ChannelRecord4 { u8 pad00[0x18]; ChannelKey mKeys[4]; };
+struct ChannelRecord1 { u8 pad00[0x0c]; ChannelKey mKey; };
+template <typename T>
+struct RecordVector {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    i32 mAllocator[2];
+    i32 size() const { return (i32)(mpEnd - mpBegin); }
+    T&  operator[](i32 i) { return mpBegin[i]; }
+};
+struct ChannelBlock {
+    u8  pad00[0xc4];
+    i32 mMode;                               // +0xc4
+    u8  padc8[0x0c];
+    RecordVector<ChannelRecord3> mRecords3;  // +0xd4
+    RecordVector<ChannelRecord4> mRecords4;  // +0xe8
+    RecordVector<ChannelRecord1> mRecords1;  // +0xfc
+};
+struct ChannelOwner {
+    u8 pad00[0x04];
+    ChannelBlock* mpBlock;                   // +0x04
+};
+
 // @ 0x009ddf80
 void Self::CmdTable16(cArguments* args)
 {
-    u8*  base = *(u8**)((u8*)mOwner + 4);
-    i32 mode = *(i32*)(base + 0xc4);
-
-    if (mode == 0) {
-        char const* const* a = args->MainArguments(3);
-        u8*  p = base + (*(i32*)(base + 0xd8) - *(i32*)(base + 0xd4)) / 0x44 * 0x44
-                    + *(i32*)(base + 0xd4) - 0x26;
-        for (i32 i = 0; i < 3; ++i) {
-            float f = mEval->Eval((i32)a[i]);
-            *(u16*)(p + i * 0x10) = (u16)(i32)f;
-        }
-    } else if (mode == 1) {
-        char const* const* a = args->MainArguments(4);
-        u8*  p = base + (*(i32*)(base + 0xec) - *(i32*)(base + 0xe8)) / 0x58 * 0x58
-                    + *(i32*)(base + 0xe8) - 0x36;
-        for (i32 i = 0; i < 4; ++i) {
-            float f = mEval->Eval((i32)a[i]);
-            *(u16*)(p + i * 0x10) = (u16)(i32)f;
-        }
-    } else if (mode == 2) {
-        char const* const* a = args->MainArguments(1);
-        u8*  p = base + (*(i32*)(base + 0x100) - *(i32*)(base + 0xfc)) / 0x1c * 0x1c
-                    + *(i32*)(base + 0xfc) - 6;
-        float f = mEval->Eval((i32)a[0]);
-        *(u16*)p = (u16)(i32)f;
+    switch (((ChannelOwner*)mOwner)->mpBlock->mMode) {
+    case 0: {
+        char const* const* values = args->MainArguments(3);
+        ChannelBlock* const block = ((ChannelOwner*)mOwner)->mpBlock;
+        ChannelRecord3& record = block->mRecords3[block->mRecords3.size() - 1];
+        for (i32 i = 0; i < 3; ++i)
+            record.mKeys[i].mValue = (u16)(i32)mEval->Eval((i32)values[i]);
+        break;
+    }
+    case 1: {
+        char const* const* values = args->MainArguments(4);
+        ChannelBlock* const block = ((ChannelOwner*)mOwner)->mpBlock;
+        ChannelRecord4& record = block->mRecords4[block->mRecords4.size() - 1];
+        for (i32 i = 0; i < 4; ++i)
+            record.mKeys[i].mValue = (u16)(i32)mEval->Eval((i32)values[i]);
+        break;
+    }
+    case 2: {
+        char const* const* values = args->MainArguments(1);
+        ChannelBlock* const block = ((ChannelOwner*)mOwner)->mpBlock;
+        ChannelRecord1& record = block->mRecords1[block->mRecords1.size() - 1];
+        record.mKey.mValue = (u16)(i32)mEval->Eval((i32)values[0]);
+        break;
+    }
     }
 }
 } // namespace

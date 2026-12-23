@@ -52,3 +52,6 @@
 ../src/game/Havok/_at_010a0000.cpp  _FUN_010aab50  010aab50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _FUN_010aae10  010aae10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _FUN_010ab0e0  010ab0e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _hk3dLinearConstraintBuildJacobian  010ab2d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _f010aa1e0  010aa1e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _hk1dAngularVelocityMotorBeginJacobian  010ac750  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

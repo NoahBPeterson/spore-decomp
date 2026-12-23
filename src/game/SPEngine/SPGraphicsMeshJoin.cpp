@@ -7832,36 +7832,23 @@ struct Vec
     void   DoAllocate(uint32_t n, int* flags); // 0x72a1a0 (thiscall; build n-element buffer)
 };
 
-// @ 0x00735350
-int* Vec::insertL(int* param_2, int* param_3)
+// eastl::less on a pair of ints: the first member decides, then the second.
+inline bool KeyPairLess(const int* a, const int* b)
 {
-    int* piVar2 = mEnd;
-    int* piVar3;
-    int* hi;
-    if (param_2 != piVar2 &&
-        ((*param_3 < *param_2) || (*param_3 <= *param_2 && param_3[1] < param_2[1])))
-    {
-        piVar3 = mBegin;
-        hi = param_2;
-    }
+    return a[0] < b[0] || (!(b[0] < a[0]) && a[1] < b[1]);
+}
+// @ 0x00735350
+int* Vec::insertL(int* position, int* key)
+{
+    int* const end = mEnd;
+    int* where;
+    if (position != end && KeyPairLess(key, position))
+        where = (int*)FUN_007330d0((int)mBegin, (int)position, key, (uint8_t)mFlag);
     else
-    {
-        piVar3 = param_2;
-        hi = piVar2;
-    }
-    int uVar1 = (uint8_t)mFlag;
-    piVar3 = (int*)FUN_007330d0((int)piVar3, (int)hi, param_3, uVar1);
-    if (piVar3 != piVar2)
-    {
-        if (*piVar3 <= *param_3)
-        {
-            if (*piVar3 < *param_3)
-                return piVar3;
-            if (piVar3[1] <= param_3[1])
-                return piVar3;
-        }
-    }
-    return FUN_00734660(piVar3, param_3);
+        where = (int*)FUN_007330d0((int)position, (int)end, key, (uint8_t)mFlag);
+    if (where == end || KeyPairLess(key, where))
+        where = FUN_00734660(where, key);
+    return where;
 }
 
 void FUN_00735960(int* param_1, EltSrc* param_2);

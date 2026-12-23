@@ -37,3 +37,4 @@
 ../src/game/SPEngine/SPCheatManager.cpp  ?AddCommand@CommandManager@port_0067fc50@@QAEXPBDPAUCommand@2@_N@Z  0067fc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  __unwindfunclet$?NewPairA@@YGPAVPairA@@ABUArc01@EA@@@Z$0  0120c9e0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  __ehhandler$?NukeSub@StrTree@@QAEXPAUNode@@@Z  0120c0f8  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  ?LowerBound@StrNameMap@@QAE?AUStrNameMapIter@@ABVKey@EA@@@Z  0067e5c0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include

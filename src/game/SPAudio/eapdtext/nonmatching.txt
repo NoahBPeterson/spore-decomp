@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00a4f1e0 15 schedule: glist_text, written as in Pure Data (g_text.c), same size and frame: only the last "comment" branch differs, where the original loads x->te_binbuf before it stores the name half of `at`'s symbol and ours stores first (15 bytes). About 330 variants (scopes and order of `at` and the gensym temporaries, by-value and pointer gensym, inline setters, restrict, flags) and c2force's derived order don't move it: the load would have to pass a store the compiler thinks may alias, and the angr layer refutes equality for that reason (x and `at` overlapping); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a50c70  0  other: restored from match/slices/s00a50150/s00a50150.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

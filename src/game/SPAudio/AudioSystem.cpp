@@ -6309,15 +6309,15 @@ bool Mgr::PickBest(int a, int b, bool onlyActive, Snd** out)
 // @ 0x00a232a0
 bool Mgr::PickNearest(int a, int b, bool onlyActive, Snd** from, Snd** out)
 {
+    float best = 0.0f;
     Snd* s = *from;
     Snd* found = 0;
-    float best = 0.0f;
     Snd* end = Snd::FromNode(&soundList);
     while (s != end) {
         if ((!onlyActive || !VCALL(SndFlagFn, s, 0x20)(s, -1, 0)) &&
             *(int*)((char*)s + 0x38) == a && *(int*)((char*)s + 0x3c) != b) {
             float d = VCALL(SndFloatFn, s, 0x84)(s);
-            if (best < d) {
+            if (!(best >= d)) {
                 best = d;
                 found = s;
             }
@@ -10040,33 +10040,70 @@ void SmallStubs::DoInsertValue(ArgElem_a2ac20* pos, const ArgElem_a2ac20* pValue
     }
 }
 
-// @ 0x00a2add0
-void SmallStubs::DestroyBuckets(int param_2, u32 param_3)
-{
-    for (u32 i = 0; i < param_3; i++) {
-        void* puVar4 = *(void**)(param_2 + i * 4);
-        while (puVar4) {
-            void* puVar1 = puVar4;
-            puVar4 = *(void**)((char*)puVar1 + 0x24);
-            RBTreeStub* stub = (RBTreeStub*)((char*)puVar1 + 8);
-            void* puVar3 = *(void**)((char*)puVar1 + 0x14);
-            while (puVar3) {
-                stub->DoNukeSubtree(*(void**)puVar3);
-                void* next = *(void**)((char*)puVar3 + 4);
-                operator delete[](puVar3);
-                puVar3 = next;
-            }
-            if (puVar1 != *(void**)((char*)this + 0x30)) {
-                if (puVar1 < *(void**)((char*)this + 0x24) ||
-                    puVar1 >= *(void**)((char*)this + 0x28)) {
-                    operator delete[](puVar1);
-                } else {
-                    *(void**)puVar1 = *(void**)((char*)this + 0x1c);
-                    *(void**)((char*)this + 0x1c) = puVar1;
-                }
-            }
+// A hash table of maps with a pool of its own: the nodes that hold them, freed bucket by bucket.
+struct TreeNode_a2add0 { TreeNode_a2add0* mpNodeRight; TreeNode_a2add0* mpNodeLeft; };
+struct Tree_a2add0 {
+    uint32_t         mCompare;
+    TreeNode_a2add0  mAnchor;
+    TreeNode_a2add0* mpNodeParent;
+    __forceinline void Nuke(TreeNode_a2add0* node)
+    {
+        while (node) {
+            ((RBTreeStub*)this)->DoNukeSubtree(node->mpNodeRight);
+            TreeNode_a2add0* const left = node->mpNodeLeft;
+            operator delete[](node);
+            node = left;
         }
-        *(void**)(param_2 + i * 4) = 0;
+    }
+    __forceinline ~Tree_a2add0() { Nuke(mpNodeParent); }
+};
+struct HashNode_a2add0 {
+    HashNode_a2add0* mpPoolNext;
+    uint32_t         mKey;
+    Tree_a2add0      mTree;              // +0x08
+    uint32_t         mTreeRest[3];
+    HashNode_a2add0* mpNext;             // +0x24
+};
+struct FixedPool_a2add0 {
+    HashNode_a2add0* mpHead;             // +0x00
+    HashNode_a2add0* mpNextFree;
+    HashNode_a2add0* mpPoolBegin;        // +0x08
+    HashNode_a2add0* mpPoolEnd;          // +0x0c
+    uint32_t         mPad10;
+    HashNode_a2add0* mpBuffer;           // +0x14
+    __forceinline void deallocate(HashNode_a2add0* p)
+    {
+        if (p != mpBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                p->mpPoolNext = mpHead;
+                mpHead = p;
+            } else
+                operator delete[](p);
+        }
+    }
+};
+struct HashTable_a2add0 {
+    uint32_t         mPad[7];
+    FixedPool_a2add0 mPool;              // +0x1c
+    __forceinline void DoFreeNode(HashNode_a2add0* node)
+    {
+        node->mTree.~Tree_a2add0();
+        mPool.deallocate(node);
+    }
+    void DoFreeNodes(HashNode_a2add0** buckets, uint32_t count);
+};
+
+// @ 0x00a2add0
+void HashTable_a2add0::DoFreeNodes(HashNode_a2add0** buckets, uint32_t count)
+{
+    for (uint32_t i = 0; i < count; ++i) {
+        HashNode_a2add0* node = buckets[i];
+        while (node) {
+            HashNode_a2add0* const freed = node;
+            node = node->mpNext;
+            DoFreeNode(freed);
+        }
+        buckets[i] = 0;
     }
 }
 // @ 0x00a2ae90
@@ -13700,18 +13737,35 @@ struct SwapTmp_00a32320 {
     SwapTmp_00a32320(uint32_t* src) : tmp(src) {}
 };
 
+// Copy assignment of the 0x400-byte fixed vector whose swap follows: empty it, then insert the other's range.
+struct RangeTag_a32320 {};
+struct SwapVector_a32320 {
+    uint32_t mpBegin;
+    uint32_t mpEnd;
+    uint32_t mStorage[0xfe];
+    SwapVector_a32320(const SwapVector_a32320& other);      // 0x00a310b0
+    ~SwapVector_a32320();                                   // 0x00a26da0
+    void erase(uint32_t first, uint32_t last);              // 0x00a2ae90
+    void assign(uint32_t first, uint32_t last, RangeTag_a32320 tag);   // 0x00a2b2e0
+    __forceinline SwapVector_a32320& operator=(const SwapVector_a32320& other)
+    {
+        if (this != &other) {
+            erase(mpBegin, mpEnd);
+            const uint32_t last = other.mpEnd;
+            const uint32_t first = other.mpBegin;
+            RangeTag_a32320 tag;
+            assign(first, last, tag);
+        }
+        return *this;
+    }
+};
+
 // @ 0x00a32320
-void FUN_00a32320(uint32_t* x, uint32_t* y)
+void FUN_00a32320(SwapVector_a32320& a, SwapVector_a32320& b)
 {
-    SwapTmp_00a32320 w(x);
-    if (x != y) {
-        ((HashDst*)x)->Clear(x[0], x[1]);
-        ((HashDst*)x)->Assign(y[0], y[1], w.pre);
-    }
-    if (y != &w.tmp.t0) {
-        ((HashDst*)y)->Clear(y[0], y[1]);
-        ((HashDst*)y)->Assign(w.tmp.t0, w.tmp.t1, w.pre);
-    }
+    const SwapVector_a32320 temp(a);
+    a = b;
+    b = temp;
 }
 
 // s00a31f20 port of eastl hash_map<uint, fixed_hash_map<uint,float,20,...>>::operator[]
@@ -14095,7 +14149,7 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
             rt::gDeferredCmds.mpGuard = &rt::gDeferredGuard;
             atexit(DeferredListInit);
         }
-        FUN_00a32320((uint32_t*)&rt::gDeferredCmds, (uint32_t*)&rb0);
+        FUN_00a32320(*(SwapVector_a32320*)&rt::gDeferredCmds, *(SwapVector_a32320*)&rb0);
 
         uint32_t* pRec = rt::gDeferredCmds.mpBegin;
         uint32_t* pEnd = rt::gDeferredCmds.mpEnd;
