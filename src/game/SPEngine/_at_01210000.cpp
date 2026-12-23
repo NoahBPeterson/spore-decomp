@@ -1356,8 +1356,7 @@ void __cdecl FUN_01217f70() {}
 void __cdecl FUN_01217fa0() {}
 // @ 0x012181a0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012181a0() {}
-// @ 0x01218200
-void __cdecl FUN_01218200() {}
+// @ 0x01218200 (source in src/game/SPAudio/AudioSound.cpp)
 // @ 0x01218290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218290() {}
 // @ 0x01218370
