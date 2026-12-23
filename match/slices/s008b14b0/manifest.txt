@@ -6,3 +6,4 @@ slices/s008b14b0/s008b14b0.cpp  ?FUN_008b1f50@@YAXPAUBitReader@@@Z  008b1f50  /O
 slices/s008b14b0/s008b14b0.cpp  ?FUN_008b1ff0@@YAXPAUNibReader@@@Z  008b1ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
 slices/s008b14b0/s008b14b0.cpp  ?SetupTCB@@YAXPAUPFRClass@@@Z  008b1cd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
 slices/s008b14b0/s008b14b0.cpp  ?FUN_008b21a0@@YAXFFFPAUPFRClass@@@Z  008b21a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s008b14b0/s008b14b0.cpp  ?New_pfrkernClass@@YAPAUPFRKern@@PAUtsiMemObject@@PAEI@Z  008b14b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

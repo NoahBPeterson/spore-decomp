@@ -1045,32 +1045,42 @@ Thunk4* Thunk4::Init(int a, int b, int c, int d) {
     return this;
 }
 
+struct HudElem_00679120 { char b[0x134]; };
+struct HudIter_00679120 {
+    HudElem_00679120* mpCurrent; HudElem_00679120* mpBegin; HudElem_00679120* mpEnd; HudElem_00679120** mpCurrentArrayPtr;
+    HudIter_00679120() {}
+    HudIter_00679120(const HudIter_00679120& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    HudIter_00679120& operator++() {
+        ++mpCurrent;
+        if (mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+};
+static inline bool operator!=(const HudIter_00679120& a, const HudIter_00679120& b) { return a.mpCurrent != b.mpCurrent; }
+struct HudDeque_00679120 {
+    HudElem_00679120** mpPtrArray; unsigned mnPtrArraySize;
+    HudIter_00679120 mItBegin; HudIter_00679120 mItEnd;
+    void DoFree(HudElem_00679120** pBegin, HudElem_00679120** pEnd) {
+        for (; pBegin < pEnd; ++pBegin) { if (*pBegin) DeleteObj(*pBegin); }
+    }
+    ~HudDeque_00679120() {
+        if (mpPtrArray) {
+            DoFree(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1);
+            if (mpPtrArray) DeleteObj(mpPtrArray);
+        }
+    }
+};
+
 // @ 0x00679120
 void __fastcall FUN_00679120(char* p) {
-    char* end = *(char**)(p + 0x10);
-    char* blockBase = *(char**)(p + 0x14);
-    char* i = *(char**)(p + 8);
-    if (i != *(char**)(p + 0x18)) {
-        do {
-            FUN_00678f70(i);
-            i += 0x134;
-            if (i == end) {
-                blockBase += 4;
-                char* nb = *(char**)(blockBase);
-                i = nb;
-                end = nb + 0x4d0;
-            }
-        } while (i != *(char**)(p + 0x18));
-    }
-    if (*(void**)p != 0) {
-        char* q = *(char**)(p + 0x24) + 4;
-        char* j = *(char**)(p + 0x14);
-        while (j < q) {
-            if (*(void**)j) DeleteObj(*(void**)j);
-            j += 4;
-        }
-        if (*(void**)p) DeleteObj(*(void**)p);
-    }
+    HudDeque_00679120* d = (HudDeque_00679120*)p;
+    for (HudIter_00679120 it(d->mItBegin); it != d->mItEnd; ++it)
+        FUN_00678f70((char*)it.mpCurrent);
+    d->~HudDeque_00679120();
 }
 
 }  // namespace mig_006783c0

@@ -18,3 +18,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?SelectVertexShader@@YA_NPAXPBD@Z  006feee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?ReleaseVertexShaders@@YAXXZ  006fefe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ??4cVertexFragmentInfo@?A0xaf7a7439@@QAEAAU01@ABU01@@Z  006ff100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?Resize@Vec130@@QAEXI@Z  006ff060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

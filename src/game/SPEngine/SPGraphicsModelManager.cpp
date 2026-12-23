@@ -2185,18 +2185,23 @@ struct RbAnchorBase {
     RbAnchorBase* mpNodeRight;
     RbAnchorBase* mpNodeLeft;
     RbAnchorBase* mpNodeParent;
-    uint32_t mColor;
-    RbAnchorBase() : mpNodeLeft(0), mpNodeParent(0), mColor(0) {}
+    char mColor;
+};
+struct RbTreeAllocator {
+    RbTreeAllocator(const char* = 0) {}
 };
 struct RbTreeHeader {
-    RbAnchorBase mAnchor;
-    uint32_t mnSize;
-    RbTreeHeader()
+    int mCompare;                 // +0x00 (empty less<>)
+    RbAnchorBase mAnchor;         // +0x04
+    uint32_t mnSize;              // +0x14
+    RbTreeAllocator mAllocator;   // +0x18
+    RbTreeHeader() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
     {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
         mAnchor.mpNodeParent = 0;
-        *(uint8_t*)&mAnchor.mColor = 0;
+        mAnchor.mColor = 0;
         mnSize = 0;
     }
 };
@@ -2209,11 +2214,8 @@ struct FeedbackBaseB {
     FeedbackBaseB() : mRefCount(0) {}
 };
 struct cFeedbackMgr : FeedbackBaseA, FeedbackBaseB {
-    uint32_t mpad0c;
-    RbTreeHeader mTreeA;          // +0x10 .. +0x20
-    uint32_t mpad24, mpad28;
-    RbTreeHeader mTreeB;          // +0x2c .. +0x3c
-    uint32_t mpad40;
+    RbTreeHeader mTreeA;          // +0x0c
+    RbTreeHeader mTreeB;          // +0x28
     uint32_t mn44, mn48, mn4c, mn50, mn54;
     cFeedbackMgr();
     int AllocSlot(uint32_t key, uint32_t unused);   // 0x0074fe10

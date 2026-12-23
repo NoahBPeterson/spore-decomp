@@ -2923,13 +2923,9 @@ namespace SP {
 void cPollinator_s0060_f910::PostGetAssetFeed(void* a, void* b)
 {
     if (mEnabled == 0) return;
-    cITransaction* t = 0;
     void* const mem = Alloc0xf0(0xf0);
-    if (mem) t = ((TxnMem*)mem)->GetAssetFeed(a, b);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_front(ref);
-    }
+    void* const transaction = mem ? ((TxnMem*)mem)->GetAssetFeed(a, b) : 0;
+    ((TransactionDeque_006105d0*)&mTransactionQueue)->Post((Transaction_006105d0*)transaction);
     ProcessTransactionQueue();
 }
 }  // namespace SP
@@ -3123,20 +3119,10 @@ namespace SP {
 void cPollinator_s0061_08a0::PostGetAssetFeedEx(void* a, void* b)
 {
     if (mEnabled == 0) return;
-    cITransaction* t = 0;
     void* const mem = Alloc0x110(0x110);
-    if (mem) t = ((TxnMem_s0061_08a0*)mem)->GetAssetFeedEx(a, b);
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        if (mTransactionQueue.mItBegin.mpCurrent == mTransactionQueue.mItBegin.mpBegin) {
-            mTransactionQueue.DoPushFrontSlow_0060db40(ref);
-        } else {
-            --mTransactionQueue.mItBegin.mpCurrent;
-            *mTransactionQueue.mItBegin.mpCurrent = ref;
-        }
-        t->Release();
-    }
-    ProcessTransactionQueueGlobal();
+    void* const transaction = mem ? (void*)((TxnMem_s0061_08a0*)mem)->GetAssetFeedEx(a, b) : 0;
+    ((TransactionDeque_006105d0*)&mTransactionQueue)->Post((Transaction_006105d0*)transaction);
+    ProcessTransactionQueue();
 }
 }  // namespace SP
 

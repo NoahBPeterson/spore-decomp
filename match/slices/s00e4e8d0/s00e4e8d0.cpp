@@ -74,7 +74,7 @@ struct EffectObj {
     cGfxObj* mpMain;                                    // 0x24
     char pad28[4];
     cGfxObj* mSlots[1];                                 // 0x2c (one per entry)
-    void FUN_00e4f100(int id, float v, int a, int b);   // 0x00e4f100
+    void FUN_00e4f100(int arg, float v, bool bReverse, int p4);   // 0x00e4f100
     float FUN_00e4f040(int r);                          // 0x00e4f040
     void FUN_00e4f330(int a, float b, float c, float d, int e);  // 0x00e4f330
 };
@@ -431,16 +431,16 @@ void FUN_00e4e8d0(int param_1)
 // =====================================================================
 // @ 0x00e4f100
 // =====================================================================
-void EffectObj::FUN_00e4f100(int arg, float v, int flag, int p4)
+void EffectObj::FUN_00e4f100(int arg, float v, bool bReverse, int p4)
 {
-    cVecTmp local;
-    local.FUN_00743b50();
-    sEntryList* r = FUN_00e4cc40(mKey, &local);
-    if (r->mCount > 0) {
-        int i = 0;
-        do {
+    cVecTmp guard;
+    guard.FUN_00743b50();
+    sEntryList* list = FUN_00e4cc40(mKey, &guard);
+    for (int i = 0; i < list->mCount; ++i) {
+        const sEntry& entry = list->mpEntries[i];
+        if (entry.kind == 3) {
             cGfxObj* o = mSlots[i];
-            if (r->mpEntries[i].kind == 3 && o != 0 && !o->FUN_00a02b40(arg)) {
+            if (o && !o->FUN_00a02b40(arg)) {
                 int h = o->vAdd(arg, 0);
                 o->vSetMode(h, 2);
                 o->vSetFloat14(h, 0.0f);
@@ -449,12 +449,14 @@ void EffectObj::FUN_00e4f100(int arg, float v, int flag, int p4)
                 o->vSetFloat28(h, 0.0f);
                 o->vSetFloat2c(h, 0.0f);
                 o->vSetFloat30(h, 0.0f);
-                o->vSetFloat24(h, (char)flag ? g_13eb1bc : 1.0f);
-                o->vSetFloat1c(h, g_13ec5b4);
+                if (bReverse)
+                    o->vSetFloat24(h, -1.0f);
+                else
+                    o->vSetFloat24(h, 1.0f);
+                o->vSetFloat1c(h, 1000.0f);
                 o->vSlot3c(h, p4);
             }
-            ++i;
-        } while (i < r->mCount);
+        }
     }
     if (mpMain && !mpMain->FUN_00a02b40(arg)) {
         int h = mpMain->vAdd(arg, 0);
@@ -465,10 +467,13 @@ void EffectObj::FUN_00e4f100(int arg, float v, int flag, int p4)
         mpMain->vSetFloat28(h, 0.0f);
         mpMain->vSetFloat2c(h, 0.0f);
         mpMain->vSetFloat30(h, 0.0f);
-        mpMain->vSetFloat24(h, (char)flag ? g_13eb1bc : 1.0f);
-        mpMain->vSetFloat1c(h, g_13ec5b4);
+        if (bReverse)
+            mpMain->vSetFloat24(h, -1.0f);
+        else
+            mpMain->vSetFloat24(h, 1.0f);
+        mpMain->vSetFloat1c(h, 1000.0f);
     }
-    local.FUN_00e82130();
+    guard.FUN_00e82130();
 }
 
 // =====================================================================

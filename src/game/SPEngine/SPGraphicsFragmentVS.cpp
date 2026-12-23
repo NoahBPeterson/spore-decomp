@@ -734,17 +734,15 @@ void __cdecl ReleaseVertexShaders()
     gFragAllocator.Reset();
 }
 
+struct Elem130_s006ff060 { char d[0x130]; };
 // @ 0x006ff060
 void Vec130::Resize(unsigned n)
 {
-    char temp[0x130];
-    char* e = end;
-    char* b = begin;
     if (n > (unsigned)Size()) {
-        ZeroFillMem(temp, 0, 0x130);
-        Insert(e, n - (e - b) / 0x130, temp);
+        Elem130_s006ff060 tmp = {};
+        Insert(end, n - Size(), &tmp);
     } else {
-        Erase(b + n * 0x130, e);
+        Erase(begin + n * 0x130, end);
     }
 }
 
