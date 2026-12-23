@@ -25,6 +25,7 @@
 //   definition+0x0ac  bool  shape matching suspended
 
 #include "game/types.h"
+#include "SP/cSPCellData.h"
 #include <string.h>
 
 struct Vec3_s00e5_a430 { float x, y, z; };
