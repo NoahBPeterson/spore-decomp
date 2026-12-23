@@ -219,10 +219,10 @@ uint32 ReadInt32(InputStream* in)
             tsi_Error(in->mem, T2K_ERR_TRANS_FAIL);
     }
     in->pos = pos + 4;
-    uint32 v = p[0];
-    v = (v << 8) | p[1];
-    v = (v << 8) | p[2];
-    v = (v << 8) | p[3];
+    uint32 v = *p++;
+    v = (v << 8) | *p++;
+    v = (v << 8) | *p++;
+    v = (v << 8) | *p;
     return v;
 }
 

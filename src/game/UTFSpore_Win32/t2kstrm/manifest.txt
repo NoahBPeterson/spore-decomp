@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _New_InputStream2  008cc330  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _Delete_InputStream  008cc5d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _PrimeT2KInputStream  008cc0b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2kstrm.cpp  _ReadInt32  008cc0f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
