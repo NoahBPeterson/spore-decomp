@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0093b140 376 complete: StreamBuffer::Read, buffer-management schedule differs; equivalence FAIL on ecx (original push/pop ecx scratch slot) flags: /O2 /MD /Gy /TP
-0093b3c0 105 complete: SetStream, refcount/field ordering differs flags: /O2 /MD /Gy /TP

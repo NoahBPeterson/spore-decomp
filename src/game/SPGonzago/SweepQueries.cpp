@@ -1467,6 +1467,7 @@ struct Vec3Init_00af4da0 {
     Vec3Init_00af4da0(f32 a, f32 b, f32 c) : x(a), y(b), z(c) {}
 };
 
+struct Box_00af4da0 { Vec3Init_00af4da0 lo, hi; __forceinline void Reset() { lo = Vec3Init_00af4da0(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f); hi = Vec3Init_00af4da0(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f); } };
 // @ 0x00af4da0
 SPShape* __thiscall SPShape::InitDefault()
 {
@@ -1475,8 +1476,7 @@ SPShape* __thiscall SPShape::InitDefault()
     self->kind   = 0;
     self->type   = 0;
     self->flag40 = 0;
-    *(Vec3Init_00af4da0*)&self->lo = Vec3Init_00af4da0(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
-    *(Vec3Init_00af4da0*)&self->hi = Vec3Init_00af4da0(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    ((Box_00af4da0*)&self->lo)->Reset();
     self->xf.flags0 = 0;
     self->xf.flags2 = 0;
     self->xf.origin.x = DAT_0167ae24;

@@ -119,7 +119,7 @@ struct FileWatcher {
     ThreadRef      m_thread;       // +0x220
     HANDLE         m_hFile;        // +0x224
     OVERLAPPED_    m_ov;           // +0x228
-    bool           m_bRunning;     // +0x23c
+    volatile bool  m_bRunning;     // +0x23c
 
     FileWatcher* Construct();                                    // 0x0092f960
     bool         SetFlags(uint32_t f);                           // 0x0092fa90
@@ -1359,17 +1359,18 @@ void FileWatcher::Worker(uint32_t bWatchSubtree)
 void FileWatcher::Watch(uint32_t mode, const unsigned short* path)
 {
     uint32_t share = m_shareMode;
+    bool once = (share >> 1) & 1;
     m_hChange = FindFirstChangeNotificationW(path, share & 1, mode);
     if (m_hChange == (HANDLE)-1) return;
-    uint32_t recurse = (share >> 1) & 1;
-    while (m_bRunning && WaitForMultipleObjects(2, &m_hChange, 0, 0xffffffff) == 0) {
+    while (m_bRunning) {
+        DWORD r = WaitForMultipleObjects(2, &m_hChange, 0, 0xffffffff);
+        if (!m_bRunning || r != 0) break;
         if (m_callback) {
             ((void(__cdecl*)(FileWatcher*, const unsigned short*, int, uint32_t, void*))m_callback)
                 (this, m_path, 0, m_flags, m_callbackData);
         }
-        if (recurse != 0) break;
+        if (once) break;
         if (!FindNextChangeNotification(m_hChange)) break;
-        if (!m_bRunning) break;
     }
     FindCloseChangeNotification(m_hChange);
 }

@@ -399,18 +399,20 @@ struct VertexPos_s005295b0 {
 };
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size);
 #pragma intrinsic(memcpy)
+// Appends one vertex field at the write cursor and steps the cursor past it.
+template <typename T> inline void WriteVertexField(uint32_t*& cursor, const T* value)
+{
+    memcpy(cursor, value, sizeof(T));
+    cursor += sizeof(T) / sizeof(uint32_t);
+}
 // @ 0x005295b0
 void cQuadWriter::EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
 {
     VertexPos_s005295b0 pos((*(QuadPos_s005295b0*)a)[0], (*(QuadPos_s005295b0*)a)[1], 0.0f);
-    *(VertexPos_s005295b0*)g_dec10 = pos;
-    g_dec10 += 3;
-    memcpy(g_dec10, b, 8);
-    g_dec10 += 2;
-    *(QuadColor_s005295b0*)g_dec10 = *(QuadColor_s005295b0*)c;
-    g_dec10 += 3;
-    *g_dec10 = d;
-    g_dec10 += 1;
+    WriteVertexField(g_dec10, &pos);
+    WriteVertexField(g_dec10, (const QuadUV_s005295b0*)b);
+    WriteVertexField(g_dec10, (const QuadColor_s005295b0*)c);
+    WriteVertexField(g_dec10, &d);
 }
 
 // @ 0x00529690

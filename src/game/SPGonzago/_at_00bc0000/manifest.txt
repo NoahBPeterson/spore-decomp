@@ -135,3 +135,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?DispatchGridNode@@YANPADIIINPAUcHierGrid_s00bc_8400@@I@Z  00bc8970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0cAgentOrder@@QAE@XZ  00bca470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?SetSelection@cVarListEditor@@QAEXPAUSelItem@@HHPAX@Z  00bcb480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  _Grid_WalkInsert  00bc85b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

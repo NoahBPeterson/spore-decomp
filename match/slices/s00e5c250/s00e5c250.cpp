@@ -531,22 +531,6 @@ int FUN_00e5cb60(float* m, int* outp, void* p, void* boxRaw, int dir,
   return 0;
 }
 
-// @ 0x00e5cd00
-bool FUN_00e5cd00(char* e) {
-  float x = *(float*)(e + 0x4c);
-  float y = *(float*)(e + 0x50);
-  float z = *(float*)(e + 0x54);
-  float r = (*(float*)(e + 0x58) * gK_13f94f4) * gK_1470f1c;
-  float d = 0.0f;
-  if (x < gBox_16b3c88) d = (x - gBox_16b3c88) * (x - gBox_16b3c88);
-  else if (x > gBox_16b3c94) d = (x - gBox_16b3c94) * (x - gBox_16b3c94);
-  if (y < gBox_16b3c8c) d += (y - gBox_16b3c8c) * (y - gBox_16b3c8c);
-  else if (y > gBox_16b3c98) d += (y - gBox_16b3c98) * (y - gBox_16b3c98);
-  if (z < gBox_16b3c90) d += (z - gBox_16b3c90) * (z - gBox_16b3c90);
-  else if (z > gBox_16b3c9c) d += (z - gBox_16b3c9c) * (z - gBox_16b3c9c);
-  return d > r * r;
-}
-
 struct CellPoint { float x, y, z; };
 struct CellBody {
     int mId; char pad04[0x48]; CellPoint mPosition; float mRadius; char pad5c[0x24]; float mDepth; char pad84[0x2d8]; int mLayer;

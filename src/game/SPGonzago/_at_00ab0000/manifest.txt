@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?create@MapDescription@Swarm@EA@@SAPAU123@PAX0@Z  00abe770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?SetTransform@TransformThing@@QAEXPAXPBUShapeTransform@@@Z  00abe800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?GetInteractionStackDebugString@cInteractionAgent@SP@@UBEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00abfbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ??0cInteractionAgent@SP@@QAE@XZ  00abfe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
