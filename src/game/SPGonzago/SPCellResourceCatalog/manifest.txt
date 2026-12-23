@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPCellResourceCatalog.cpp  ?FUN_00e824d0@@YAXXZ  00e824d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellResourceCatalog.cpp  ?SP_sCellResourceLoadFailure@@YA_NHPAH@Z  00e82140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellResourceCatalog.cpp  ?FUN_00e821d0@@YA_NIHPAH@Z  00e821d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellResourceCatalog.cpp  ?FUN_00e82340@@YGHPAH@Z  00e82340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
