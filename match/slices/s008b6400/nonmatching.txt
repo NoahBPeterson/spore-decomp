@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008b6460  205  IsOTF: complete (sfnt version or 'OTTO' header, then New_sfnt_OffsetTable + DSIG/' CFF' table lookup); block layout and the 0xf8 allocator call sequence differ; difftest WEAK (201 valid, 29.8% coverage) [equiv: WEAK]
 008b6570  296  IsTT: complete (sfnt/'OTTO' header + acol/cols/TDBE/colb lookup, then ttcf/true fallback); block layout, allocator sequence and the neg/sbb/neg bool differ; difftest WEAK (223 valid, 20.7% coverage) [equiv: WEAK]
 008b6870  59  FF_FontTypeFromStream: complete (setjmp3 wrapper around the dispatcher; on longjmp tsi_EmergencyShutDown + return *out); original caches only the out pointer in esi and reloads hdr from [ebp+8], ours caches both; needs #pragma optimize("y",off) to force the frame; difftest UNSUPPORTED (import _setjmp3) [equiv: UNSUPPORTED]
 008b6920  166  FlipContourDirection: complete (reverse each contour's x/y/flags run); original maps flags->ebp, xPts->esi, yPts->edi; movzx/cwde and loop-add shapes differ; difftest WEAK (264 valid, 22.5% coverage) [equiv: WEAK]

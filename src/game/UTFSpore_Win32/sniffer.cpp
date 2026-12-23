@@ -55,6 +55,16 @@ static int IsPFR(InputStream* s)
     return result;
 }
 
+// TrueType (version 1 or 2) or OpenType ('OTTO') header.
+static __forceinline int IsSfntTag(const char* buf)
+{
+    if (buf[0] == 0 && (buf[1] == 1 || buf[1] == 2) && buf[2] == 0 && buf[3] == 0)
+        return 1;
+    if (buf[0] == 'O' && buf[1] == 'T' && buf[2] == 'T' && buf[3] == 'O')
+        return 1;
+    return 0;
+}
+
 // @ 0x008b6460
 static int IsOTF(InputStream* s)
 {
@@ -63,21 +73,20 @@ static int IsOTF(InputStream* s)
     char buf[10];
     Seek_InputStream(s, 0);
     PeekInt16(s, buf, 10);
-    if (buf[0] == 0 ? ((buf[1] == 1 || buf[1] == 2) && buf[2] == 0 && buf[3] == 0)
-                    : (buf[0] == 'O' && buf[1] == 'T' && buf[2] == 'T' && buf[3] == 'O')) {
+    if (!(IsSfntTag(buf))) {
+        ok = 0;
+    } else {
         Seek_InputStream(s, 0);
         tsiMemObject* mem = FUN_008d11f0(&mh);
         void** table = (void**)tsi_AllocMem(mem, 0xf8);
         *table = New_sfnt_OffsetTable(mem, s);
-        if (GetTableDirEntry_sfntClass(table, 0x44534947))    // 'DSIG'
-            ok = 1;
-        else
-            ok = GetTableDirEntry_sfntClass(table, 0x43464620) != 0; // ' CFF'
+        void* entry = GetTableDirEntry_sfntClass(table, 0x44534947);  // 'DSIG'
+        if (!entry)
+            entry = GetTableDirEntry_sfntClass(table, 0x43464620);    // 'CFF '
+        ok = entry != 0;
         Delete_sfnt_OffsetTable(*table);
         tsi_DeAllocMem(mem, table);
         tsi_DeleteMemhandler((int)mem);
-    } else {
-        ok = 0;
     }
     Seek_InputStream(s, 0);
     return ok;
