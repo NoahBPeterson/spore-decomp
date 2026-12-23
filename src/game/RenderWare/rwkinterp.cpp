@@ -1345,12 +1345,13 @@ void CopyVec4Void(__m128* dst, const __m128* src)
 // Retail keeps the +0x20 relocation base in a register (`push esi; mov esi,[edx+0x20]`), which only the
 // Toolkit 2003 compiler emits.
 // @ 0x01200890
-void Unbase3(Rel3* p, Base20Ctx* ctx)
+Base20Ctx* Unbase3(Rel3* p, Base20Ctx* ctx)
 {
 	int d = (int)p - (int)ctx->mpBase;
-	p->mV2 = p->mV2 - d;
-	p->mV0 = p->mV0 - d;
-	p->mV1 = p->mV1 - d;
+	p->mV2 -= d;
+	p->mV0 -= d;
+	p->mV1 -= d;
+	return ctx;
 }
 
 // @ 0x012008b0
