@@ -78,21 +78,23 @@ int util_FixMul(int lhs, int rhs)
     if (lhs < 0) {
         lhs = -lhs;
         sign = -1;
-        if (rhs < 0)
+        if (rhs < 0) {
             sign = 1;
+            rhs = -rhs;
+        }
     } else {
         sign = 1;
-        if (rhs < 0)
+        if (rhs < 0) {
             sign = -1;
+            rhs = -rhs;
+        }
     }
-    if (rhs < 0)
-        rhs = -rhs;
     {
-        unsigned hi1 = (lhs >> 0x10) & 0xffff;
-        unsigned hi2 = (rhs >> 0x10) & 0xffff;
-        unsigned lo1 = lhs & 0xffff;
-        unsigned lo2 = rhs & 0xffff;
-        return (int)(((lo1 * lo2) >> 0x10) + lo2 * hi1 + lo1 * hi2 + hi1 * hi2 * 0x10000) * sign;
+        unsigned short hi1 = (unsigned short)(lhs >> 0x10);
+        unsigned short hi2 = (unsigned short)(rhs >> 0x10);
+        unsigned short lo1 = (unsigned short)lhs;
+        unsigned short lo2 = (unsigned short)rhs;
+        return (int)((((unsigned)hi1 * hi2) << 16) + (unsigned)lo1 * hi2 + (unsigned)lo2 * hi1 + (((unsigned)lo1 * lo2) >> 16)) * sign;
     }
 }
 
