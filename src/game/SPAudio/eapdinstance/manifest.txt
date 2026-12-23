@@ -67,3 +67,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?PauseCanvas@Eapd@Audio@EA@@YAHPAX@Z  00a64a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?MakeFloatHandler2@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEXE@Z  00a64aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?InsertIfAbsent@CursorTable@@QAEPAUCursorValue@@PBU2@@Z  00a66170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  __unwindfunclet$??1EamView_a63d20@@QAE@XZ$0  0121a310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

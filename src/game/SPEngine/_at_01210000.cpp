@@ -1447,8 +1447,7 @@ void __cdecl FUN_0121a210() {}
 void __cdecl FUN_0121a290() {}
 // @ 0x0121a2d0
 void __cdecl FUN_0121a2d0() {}
-// @ 0x0121a310
-void __cdecl FUN_0121a310() {}
+// @ 0x0121a310 (source in src/game/SPAudio/eapdinstance.cpp)
 // @ 0x0121a350 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a350() {}
 // @ 0x0121a390

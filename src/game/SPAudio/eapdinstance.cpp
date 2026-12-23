@@ -3307,3 +3307,6 @@ bool InputGroupAdder::AddEntry(InputObject* entry)
     return true;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// @ 0x0121a310 __unwindfunclet$??1EamView_a63d20@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a63d20)
