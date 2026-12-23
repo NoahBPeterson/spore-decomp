@@ -2,3 +2,7 @@
 ../src/game/UTFSpore_Win32/sniffer.cpp  ?IsCFF@@YAHPAUInputStream@@@Z  008b6780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/sniffer.cpp  ?IsT1@@YAHPAUInputStream@@@Z  008b6710  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/sniffer.cpp  _FF_FontTypeFromStream  008b6870  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/sniffer.cpp  ?IsPFR@@YAHPAUInputStream@@@Z  008b6400  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/sniffer.cpp  ?ff_FontTypeFromStream@@YAHPAUInputStream@@@Z  008b6800  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/sniffer.cpp  ?IsOTF@@YAHPAUInputStream@@@Z  008b6460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/sniffer.cpp  ?IsTT@@YAHPAUInputStream@@@Z  008b6570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

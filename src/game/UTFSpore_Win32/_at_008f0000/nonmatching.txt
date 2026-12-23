@@ -1,2 +1,1 @@
 # Slice s008f9220 (gold1 44) -- functions that are complete + equivalence-verified
-008fe380 79 Ratio::Set: 16-bit zero compare (xor edx,edx; cmp dx,ax) vs cl's test ax,ax flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
