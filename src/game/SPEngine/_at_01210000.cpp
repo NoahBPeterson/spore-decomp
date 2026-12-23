@@ -1007,14 +1007,7 @@ void Unwind_01216a90(Frame fp)
     CleanPtrAdd<T_530670>(fp, -0x10, 0x1a4);
 }
 
-// @ 0x01216c00  (four destructor thunks; the record 0x01504a30 follows them)
-void Unwind_01216c00(Frame fp)
-{
-    Clean<T_933960>(fp, -0x3c);
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_933960>(fp, -0x1c);
-    Clean<T_530670>(fp, -0x1c);
-}
+// @ 0x01216c00 (source in src/game/SPEngine/SPAppSystem.cpp)
 // the `mov eax,0x01504a30; jmp __CxxFrameHandler3` record after the four thunks
 void Unwind_01216c00_handler()
 {

@@ -41,3 +41,4 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?Update@cAppSystem@@UAEXI@Z  007e9db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?Execute@cAppControlCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ea440  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  __unwindfunclet$?Init@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z$0  01216960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  __unwindfunclet$?InitLogging@cAppSystem@@QAEXXZ$0  01216c00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
