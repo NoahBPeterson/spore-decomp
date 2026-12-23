@@ -4854,3 +4854,6 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
     }
     return 1;
 }
+
+// @ 0x01216960 __unwindfunclet$?Init@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e67a0)

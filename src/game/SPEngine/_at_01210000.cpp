@@ -1106,23 +1106,7 @@ void Unwind_01216890(Frame fp)
     Del(fp, 0x04, g_tag13ebc58);
 }
 
-// @ 0x01216960  (five tagged deletes, three destructor thunks, one more tagged
-//                delete, then three tagged deletes of the first argument; FuncInfo 0x01504840)
-void Unwind_01216960(Frame fp)
-{
-    Del(fp, -0x30, g_tag13ebc58);
-    Del(fp, -0x30, g_tag13ebc58);
-    Del(fp, -0x30, g_tag13ebc58);
-    Del(fp, -0x30, g_tag13ebc58);
-    Del(fp, -0x30, g_tag13ebc58);
-    Clean<T_69d350>(fp, -0x3c);
-    Del(fp, -0x3c, g_tag13ebc58);
-    Clean<T_4a9b10>(fp, -0x38);
-    Clean<T_571ee0>(fp, -0x20);
-    Del(fp, 0x04, g_tag13ebc58);
-    Del(fp, 0x04, g_tag13ebc58);
-    Del(fp, 0x04, g_tag13ebc58);
-}
+// @ 0x01216960 (source in src/game/SPEngine/SPAppSystem.cpp)
 
 // @ 0x01216a90  (two destructor thunks, then thirty destructor thunks off one
 //                object pointer; FuncInfo 0x01504900 and 0x01504924)
