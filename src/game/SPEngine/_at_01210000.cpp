@@ -76,8 +76,7 @@ void __cdecl FUN_01210580() {}
 void __cdecl FUN_01210630() {}
 // @ 0x01210960 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210960() {}
-// @ 0x01210980
-void __cdecl FUN_01210980() {}
+// @ 0x01210980 (source in src/game/SPEngine/SPGraphicsEffectsRenderer.cpp)
 // @ 0x01210ad0
 void __cdecl FUN_01210ad0() {}
 // @ 0x01210ba0
