@@ -46,3 +46,4 @@
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?InsertValues@FixedPitchVector_00eaed40@@QAEXPAMIABM@Z  00eaed40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ??0ResMusic@@QAE@ABU0@@Z  00eaf190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?InsertRange@VecP@@QAEXPAHUListConstIterator@@1UForwardIteratorTag@@@Z  00eaefa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?GenerateMelody@CityMusic@@QAEXXZ  00eb0120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

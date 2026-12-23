@@ -6335,21 +6335,49 @@ bool FUN_00b99070(Vec3* pOut, u8* pFlag)
     return true;
 }
 
+// eastl::vector<AutoRefCount<cCommunityPlaceholder>, sp_vector_allocator>, copied out of the noun manager's list
+struct PlaceholderAllocator { u32 mWords[2]; };
+struct PlaceholderCopyTag {};
+struct PlaceholderIterator {
+    NounData** mIterator;
+    explicit PlaceholderIterator(NounData** p) : mIterator(p) {}
+};
+PlaceholderIterator __cdecl FUN_00829110(PlaceholderIterator first, PlaceholderIterator last, PlaceholderIterator dest,
+                                         PlaceholderCopyTag tag);   // 0x00829110
+struct PlaceholderVectorBase {
+    NounData**           mpBegin;       // +0x00
+    NounData**           mpEnd;         // +0x04
+    NounData**           mpCapacity;    // +0x08
+    PlaceholderAllocator mAllocator;    // +0x0c
+    __declspec(noalias) PlaceholderVectorBase(u32 count, const PlaceholderAllocator& allocator);   // 0x00b93c60
+};
+struct PlaceholderVector : PlaceholderVectorBase {
+    PlaceholderVector(const PlaceholderVector& other)
+        : PlaceholderVectorBase((u32)(other.mpEnd - other.mpBegin), other.mAllocator)
+    {
+        PlaceholderCopyTag tag;
+        const PlaceholderIterator copied(FUN_00829110(PlaceholderIterator(other.mpBegin), PlaceholderIterator(other.mpEnd), PlaceholderIterator(mpBegin), tag));
+        mpEnd = copied.mIterator;
+    }
+    ~PlaceholderVector()
+    {
+        for (NounData** p = mpBegin; p < mpEnd; ++p) {
+            if (*p)
+                ((Ref*)*p)->Release();
+        }
+        if (mpBegin && ((SimAllocHeader*)mpBegin)[-1].mSize)
+            operator delete[](mpBegin);
+    }
+};
 // @ 0x00b992c0
 void FUN_00b992c0()
 {
     cGameNounManager_s00b99070* pMgr = GetNounManager();
     GameDataVec* pData = pMgr->GetGameDataVector(&FUN_00cd7d10, &FUN_00d3d420,
                                                  &FUN_00ace070, &FUN_00b1e500, 0x36be27e);
-    GameDataVectorCore* pVec = &pData->mVec;
-    PtrRange range;
-    range.mpBegin = 0;
-    range.mpEnd = 0;
-    range.FUN_00b93c60((int)(pVec->mpEnd - pVec->mpBegin), &pData->mpField10);
-    FUN_00829110(&range, pVec->mpBegin, pVec->mpEnd, range.mpBegin, range.mpEnd);
-
-    for (void** p = range.mpBegin; p != range.mpEnd; ++p) {
-        NounData* pObj = (NounData*)*p;
+    PlaceholderVector placeholders((const PlaceholderVector&)pData->mVec);
+    for (NounData** p = placeholders.mpBegin; p != placeholders.mpEnd; ++p) {
+        NounData* pObj = *p;
         if (pObj->mpNoun1a4)
             pMgr->RemoveNoun(pObj->mpNoun1a4);
         if (pObj->mType108 == 0x91fe517b &&
@@ -6358,11 +6386,6 @@ void FUN_00b992c0()
         else
             pMgr->RemoveNoun(pObj);
     }
-    for (void** p = range.mpBegin; p != range.mpEnd; ++p) {
-        if (*p)
-            ((Ref*)*p)->s0();
-    }
-    FreeBuffer((u32*)range.mpBegin);
 }
 
 // @ 0x00b993c0

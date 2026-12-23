@@ -2712,7 +2712,6 @@ struct cSocialData {
 class cSocialActionHost {
 public:
     bool CheckSocialTarget(cSocialTarget* pTarget);
-    bool ResolveTarget(cActionState* pState);
     void ReleaseTarget(cActionState* pState);
     int Start(cActionState* pState);
     int Update(cActionState* pState);
@@ -13748,55 +13747,59 @@ bool cSocialActionHost::CheckSocialTarget(cSocialTarget* pTarget)
     return false;
 }
 
-// @ 0x00db4050
-bool cSocialActionHost::ResolveTarget(cActionState* pState)
-{
-    if (pState != nullptr) {
-        pState->mnLoopCount = 0;
-        pState->mnEffectId = 0;
-        *(uint32_t*)((uint8_t*)pState + 0x18) = 0;
-        *(uint32_t*)((uint8_t*)pState + 0x1c) = 0;
-    }
-
-    cGameNounManager* pNouns = (cGameNounManager*)GetSocialQueryManager();
-    if (pNouns == nullptr || *(uint32_t*)pNouns != 0x16)
-        return false;
-
-    int16_t nKind = *(int16_t*)((uint8_t*)pNouns + 0x4b);
-    uint32_t* pKey;
-    if (nKind == 10 || nKind == 0x10) {
-        if ((*(uint8_t*)((uint8_t*)pNouns + 0x49) & 0x30) == 0)
-            pKey = (uint32_t*)(nKind != 0 ? ((uint8_t*)pNouns + 0x39) : 0);
-        else
-            pKey = *(uint32_t**)((uint8_t*)pNouns + 0x39);
-    } else {
-        pKey = (uint32_t*)&gEmptySocialTarget[0];
-    }
-
-    uint32_t nKey = *pKey;
-    pState->mpTarget = (void*)(intptr_t)nKey;
-    pState->mnState = 0;
-    pState->mnAnimation = 0;
-    *(uint8_t*)((uint8_t*)pState + 0x14) = 0;
-
-    void* pObject = mpTarget;
-    (void)pObject;
-    void* pFound = nullptr;
-    (void)pFound;
-    return pState->mnLoopCount != 0;
-}
-
 struct SocialTargetRef {             // refcounted target: slot 0 is the deleting destructor
     virtual void Destroy(uint32_t flags);
     int mnRefCount;                   // +0x04
 };
 
-struct cSocialTargetState {
-    uint8_t mPad00[0x0c];                       // 0x00
-    SocialTargetRef* mpTarget;                  // 0x0c
-    uint8_t mPad10[0x04];                       // 0x10
-    void* mpBlock;                              // 0x14 (array block, element count stored just before it)
+struct SocialTargetRefPtr {          // counted reference to a social target
+    SocialTargetRefPtr() : mpObject(0) {}
+    SocialTargetRefPtr& operator=(SocialTargetRef* pTarget);   // 0x00572680
+    SocialTargetRef* mpObject;
 };
+
+struct cSocialTargetState {
+    cSocialTargetState();
+    uint32_t mnTargetKey;                       // 0x00
+    int mnPhase;                                // 0x04
+    int mnAnimation;                            // 0x08
+    SocialTargetRefPtr mpTarget;                // 0x0c
+    bool mbPlaced;                              // 0x10
+    void* mpBlock;                              // 0x14 (array block, element count stored just before it)
+    void* mpBlockEnd;                           // 0x18
+    void* mpBlockCapacity;                      // 0x1c
+};
+inline cSocialTargetState::cSocialTargetState() : mpBlock(0), mpBlockEnd(0), mpBlockCapacity(0) {}
+
+// @ 0x00db4050
+bool ResolveSocialTargetState(CC* pHost, uint32_t, uint32_t, uint32_t, uint32_t, cSocialTargetState* pState)
+{
+    new (pState) cSocialTargetState;
+
+    void* pOrder = (*(OrderSource**)((char*)pHost + 0xb4c))->GetOrder();
+    if (pOrder == 0 || *(int*)pOrder != 0x16)
+        return false;
+
+    // the order's third user-data Variant (+0x39) is the key
+    const EA::Variant& userData = *(const EA::Variant*)((char*)pOrder + 0x39);
+    const uint16_t typeId = userData.mTypeId;
+    const void* pKey;
+    if (typeId == 0xa || typeId == 0x10) {
+        if (userData.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            pKey = userData.mPointer.mpData;
+        else
+            pKey = typeId ? &userData : 0;
+    } else {
+        pKey = &SP::g_15d1164;
+    }
+
+    pState->mnTargetKey = *(const uint32_t*)pKey;
+    pState->mnPhase = 0;
+    pState->mnAnimation = 0;
+    pState->mbPlaced = false;
+    pState->mpTarget = (SocialTargetRef*)pHost->base.Slot45(pState->mnTargetKey);
+    return pState->mpTarget.mpObject != 0;
+}
 
 // @ 0x00db40f0
 void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetState* pState)
@@ -13811,7 +13814,7 @@ void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetSt
             operator delete[](pBlock);
     }
 
-    SocialTargetRef* pTarget = pState->mpTarget;
+    SocialTargetRef* pTarget = pState->mpTarget.mpObject;
     if (pTarget == nullptr)
         return;
     int nRefs = pTarget->mnRefCount;

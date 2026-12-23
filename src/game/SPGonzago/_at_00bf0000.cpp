@@ -3041,17 +3041,51 @@ void __cdecl FUN_00ae2ed0(SP::cIObjectDatabaseIStream* stream, int* out);   // 0
 struct IdMapPair   { int key; int vec[3]; };
 struct IdMapResult { int* node; char inserted; };
 
+namespace IdMap_00bf34f0 {
+struct IdVec { int v[3]; };
+struct IdNode {
+    int mHeader[5];   // +0x00 tree links, color and key
+    IdVec mValue;     // +0x14
+};
+struct IdIterator {
+    IdNode* mpNode;
+    IdIterator() {}
+    IdIterator(const IdIterator& other) : mpNode(other.mpNode) {}
+};
+struct IdInsertResult {
+    IdIterator first;
+    bool second;
+    IdInsertResult(const IdIterator& position, const bool& inserted) : first(position), second(inserted) {}
+};
+struct IdPair {
+    int first;
+    IdVec second;
+    IdPair(const int& k, const IdVec& v) : first(k), second(v) {}
+};
+struct TrueTag {};
+struct IdTreeView {
+    int    mField00;       // +0x00
+    void*  mAnchorLeft;    // +0x04
+    void*  mAnchorRight;   // +0x08
+    void*  mpRoot;         // +0x0c
+    char   mColor;         // +0x10
+    char   mPad11[3];
+    unsigned int mSize;    // +0x14
+    void DoNukeSubtree(void* root);                               // 0x009a9600
+    IdInsertResult DoInsertValue(const IdPair& value, TrueTag);   // 0x00bf2710
+};
+}
 // @ 0x00bf34f0
 void __cdecl FUN_00bf34f0(SP::cIObjectDatabaseIStream* self, int* map)
 {
-	((Eng*)map)->NukeSubtree((void*)map[3]);
-
-	int* anchor = (int*)((char*)map + 4);
-	*anchor = (int)anchor;
-	map[2] = (int)anchor;
-	map[3] = 0;
-	*(char*)((char*)map + 0x10) = 0;
-	map[5] = 0;
+	using namespace IdMap_00bf34f0;
+	IdTreeView* tree = (IdTreeView*)map;
+	tree->DoNukeSubtree(tree->mpRoot);
+	tree->mAnchorLeft  = &tree->mAnchorLeft;
+	tree->mAnchorRight = &tree->mAnchorLeft;
+	tree->mpRoot       = 0;
+	tree->mColor       = 0;
+	tree->mSize        = 0;
 
 	uint count = 0;
 	EA::ResourceMan::Record* w = self->GetRecord();
@@ -3060,28 +3094,24 @@ void __cdecl FUN_00bf34f0(SP::cIObjectDatabaseIStream* self, int* map)
 
 	for (uint i = 0; i < count; i++)
 	{
-		int vec[3] = { 0, 0, 0 };
+		IdVec vec = { { 0, 0, 0 } };
 		int key;
 
 		EA::ResourceMan::Record* w2 = self->GetRecord();
 		EA::IO::IStream* s2 = w2->GetStream();
 		EA::IO::ReadInt32(s2, &key, 1, 0);
 		self->IsGood();
-		FUN_00ae2ed0(self, vec);
+		FUN_00ae2ed0(self, vec.v);
 		self->IsGood();
 
-		IdMapPair pair;
-		pair.key = key;
-		pair.vec[0] = vec[0];
-		pair.vec[1] = vec[1];
-		pair.vec[2] = vec[2];
-		IdMapResult res;
-		((Eng*)map)->Bf2710(&res, &pair, 0);
-		if (res.inserted == 0)
+		const IdPair pair(key, vec);
+		const IdInsertResult res = tree->DoInsertValue(pair, TrueTag());
+		if (!res.second)
 		{
-			res.node[5] = vec[0];
-			res.node[6] = vec[1];
-			res.node[7] = vec[2];
+			IdNode* const node = res.first.mpNode;
+			node->mValue.v[0] = vec.v[0];
+			node->mValue.v[1] = vec.v[1];
+			node->mValue.v[2] = vec.v[2];
 		}
 	}
 
@@ -4900,25 +4930,31 @@ u8 AI::FUN_00bf70b0(u32 param_2)
     return 0;
 }
 
+struct cGameNoun_00bf7150 {
+  virtual void vf00(); virtual void vf04(); virtual void vf08(); virtual void vf0c(); virtual void vf10(); virtual void vf14();
+  virtual void vf18(); virtual void vf1c(); virtual void vf20(); virtual void vf24(); virtual void vf28(); virtual void vf2c();
+  virtual void vf30(); virtual void vf34(); virtual void vf38(); virtual void vf3c(); virtual void vf40(); virtual void vf44();
+  virtual void vf48();
+  virtual int GetPoliticalID();      // +0x4c
+};
+// cGameNounManager::GetGameDataVector (0x00b21340) with the vector type its callers walk
+struct cGameDataList_00bf7150 { cGameNoun_00bf7150** mpBegin; cGameNoun_00bf7150** mpEnd; };
+struct tGameDataVector_00bf7150 { void* mReserved00; cGameDataList_00bf7150 mData; };   // mData at +0x04
+struct cNounLookup_00bf7150 {
+  tGameDataVector_00bf7150* GetGameDataVector(void (*create)(), void (*destroy)(), void (*add)(), void (*match)(), u32 type);  // 0x00b21340
+};
+extern "C" void FUN_00ae5ea0();
 // @ 0x00bf7150
 int AI::FUN_00bf7150()
 {
-  V4 gd;
-  gd.a = 0;
   int count = 0;
-  {
-    void* nm = SP::NounManager();
-    ((ThNounMgr*)nm)->GetGameDataVector(&gd, (void*)0xcd7d10, (void*)0xd3d420,
-                               (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
-  }
-  void** cur = *(void***)(&gd.b);
-  void** end = *(void***)(&gd.c);
-  while (cur != end) {
-    void* e = *cur;
-    int a = ((int(__thiscall*)(void*))(*(void***)e)[0x4c / 4])(e);
-    int b = ((int(__thiscall*)(void*))(*(void***)this)[0x4c / 4])(this);
-    if (a == b) ++count;
-    ++cur;
+  cNounLookup_00bf7150* nouns = (cNounLookup_00bf7150*)SP::NounManager();
+  tGameDataVector_00bf7150* data = nouns->GetGameDataVector(
+      FUN_00cd7d10, FUN_00d3d420, FUN_00ae5ea0, FUN_00b1e500, 0x403df5c);
+  cGameDataList_00bf7150& vehicles = data->mData;
+  for (cGameNoun_00bf7150 **it = vehicles.mpBegin, **end = vehicles.mpEnd; it != end; ++it) {
+    if ((*it)->GetPoliticalID() == ((cGameNoun_00bf7150*)this)->GetPoliticalID())
+      ++count;
   }
   return count;
 }

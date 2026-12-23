@@ -64,3 +64,5 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?UpdateEventDecay@RelBook@@QAEXI@Z  00d06a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?DecayRelationship@RelBook@@QAEXPAURelTree@@II@Z  00d06030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??AEmbassyVectorMap@@QAEAAURelationshipMap@@ABI@Z  00d055d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??AEventMap_s00d0_3c40@port_00d03c40_s00d0@@QAEAAUEventInfo@1@ABUEventKey@1@@Z  00d039a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d03b10@tRelSub@SP@@QAEXPAUtRelNode@2@@Z  00d03b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -182,36 +182,44 @@ cInteraction* cInteractionAgent::GetActiveInteraction() const
     return 0;
 }
 
+typedef EA::AutoRefCount<cInteraction> StackedInteraction;
+struct StackConstIter {                              // the interaction deque's const_iterator, 64 entries per block
+    const StackedInteraction* mpCurrent;
+    const StackedInteraction* mpBegin;
+    const StackedInteraction* mpEnd;
+    const StackedInteraction* const* mpCurrentArrayPtr;
+    StackConstIter() {}
+    template <class It> StackConstIter(const It& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    StackConstIter& operator--()
+    {
+        if (mpCurrent == mpBegin) { mpBegin = *--mpCurrentArrayPtr; mpEnd = mpBegin + 64; mpCurrent = mpEnd; }
+        --mpCurrent;
+        return *this;
+    }
+    const StackedInteraction& operator*() const { return *mpCurrent; }
+};
+struct StackRevIter {
+    StackConstIter mIt;
+    explicit StackRevIter(StackConstIter i) : mIt(i) {}
+    const StackedInteraction& operator*() const { StackConstIter tmp(mIt); return *--tmp; }
+    StackRevIter& operator++() { --mIt; return *this; }
+    bool operator!=(const StackRevIter& o) const { return mIt.mpCurrent != o.mIt.mpCurrent; }
+};
 // @ 0x00abfbe0
 void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char, eastl::allocator>* pString) const
 {
     ((BasicString*)pString)->assign(g_szStackHeader, g_szEmptyText);
-    EA::AutoRefCount<cInteraction>* pSlot = mDebugInteractionDeque.mItEnd.mpCurrent;
-    EA::AutoRefCount<cInteraction>* pBlockEnd = mDebugInteractionDeque.mItEnd.mpEnd;
-    EA::AutoRefCount<cInteraction>* pLastBlock = mDebugInteractionDeque.mItEnd.mpBegin;
-    EA::AutoRefCount<cInteraction>** ppLastSlot = mDebugInteractionDeque.mItEnd.mpCurrentArrayPtr;
-    EA::AutoRefCount<cInteraction>* pFirst = mDebugInteractionDeque.mItBegin.mpCurrent;
     uint32_t nShown = 0;
-    while (pSlot != pFirst)
+    for (StackRevIter it(mDebugInteractionDeque.mItEnd), end(mDebugInteractionDeque.mItBegin); it != end; ++it)
     {
-        EA::AutoRefCount<cInteraction>* pCur = pSlot;
-        if (pCur == pLastBlock)
-            pCur = ppLastSlot[-1] + 64;
-        const char* pszName = pCur[-1]->GetDebugDescription();
-        ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szPtrLine, pszName);
+        const cInteraction* pInteraction = (*it).mpObject;
+        ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szPtrLine, pInteraction->GetDebugDescription(), pInteraction);
         if (++nShown >= 3)
         {
             ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szDots);
-            return;
+            break;
         }
-        if (pSlot == pLastBlock)
-        {
-            pLastBlock = ppLastSlot[-1];
-            --ppLastSlot;
-            pBlockEnd = pLastBlock + 64;
-            pSlot = pBlockEnd;
-        }
-        --pSlot;
     }
 }
 

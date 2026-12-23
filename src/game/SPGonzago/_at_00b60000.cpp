@@ -7371,8 +7371,8 @@ __declspec(noinline) static void CleanupUICtx(int key)
         pCtx->mLayout = 0;
         pLayout->Release();
     }
-
-    pCtx->ClearWindows();
+    UIPtrVector& windows = pCtx->mWindows;
+    windows.erase(windows.mpBegin, windows.mpEnd);
 }
 
 // @ 0x00b6c200

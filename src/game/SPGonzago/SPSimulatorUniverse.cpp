@@ -9,6 +9,7 @@ extern "C" char g_1601760[];
 
 #include "SP/cStarManager.h"
 #include "SP/cStarRecord.h"
+#include "SP/cEmpire.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cSPLivingUniverse.h"
 #define _TM_DEFINED  // tm.h (through cStarRecord.h) declares tm; wchar.h must not do it again
@@ -145,7 +146,7 @@ extern "C" const char kSimulatorUniverseName[]; // 0x015b6b38
 #define PV8 PV4 PV4
 struct cStreamObj {
     PV4 PV2
-    virtual cStreamObj* GetStream();        // +0x18
+    virtual EA::IO::IStream* GetStream();   // +0x18
 };
 struct cOutStream {
     PV8
@@ -195,20 +196,18 @@ struct cSPSimulatorSpaceGame {
     void GalaxyTestForIntercept();              // 0x01008910
     void UpdateEmpireHud(uint32_t arg0, uint32_t arg1);  // 0x0100a160
 };
-struct cVarList;
-class cVarListSerializer {
-public:
-    cVarListSerializer(cVarList* pList, const char* pName, uint32_t id);   // 0x00692f90
-    bool SerializeRead(cOutStream* pOut);                                  // 0x00693e10
-    uint8_t mBuffer[0xa00];     // inline stream buffer (object size pinned by the frame)
-};
 struct cSimulatorUniverse_s0100_d0d0 {
     uint8_t pad00[0x40];
     uint64_t mFirstEvent;       // +0x40
+    uint8_t  pad48[0x10];
     uint64_t mSecondEvent;      // +0x58
+    uint8_t  pad60[0x10];
     uint64_t mThirdEvent;       // +0x70
+    uint8_t  pad78[0x10];
     uint64_t mFourthEvent;      // +0x88
+    uint8_t  pad90[0x10];
     uint64_t mFifthEvent;       // +0xa0
+    uint8_t  padA8[0x08];
     uint32_t mRaidFrequency;    // +0xb0
     uint32_t padB4[6];
     uint32_t mEventCount;       // +0xcc
@@ -223,7 +222,7 @@ struct cSimulatorUniverse_s0100_d0d0 {
 struct WarAttackEvent {
     uint8_t pad00[8];
     uint64_t mTimeSinceLastRaid;    // +0x08
-    float GetEventFrequency(float deltaSeconds, uint32_t deltaHi);   // 0x0100dfb0
+    float GetEventFrequency(uint64_t deltaMs);   // 0x0100dfb0
 };
 struct cGrobShockSelection {
     uint8_t pad000[0x110];
@@ -238,11 +237,6 @@ struct cCivData {
 };
 struct cGameNoun {
     cCivData* GetCivData();             // 0x00b8de30
-};
-struct cPlayerEmpire_s0100_d0d0 {
-    uint8_t pad00[0x5c];
-    void* mp5c;                 // +0x5c
-    void* mp60;                 // +0x60
 };
 struct cSimProperty {
     uint8_t pad00[0x12];
@@ -274,7 +268,7 @@ cSpaceGame_s0100_d0d0* __cdecl SpaceGameGet_s0100_d0d0();                 // 0x0
 void* __cdecl GetPlayerHomePlanet();                // 0x01021370
 int   __cdecl GetCivValue(cCivData* pCiv);          // 0x00c702f0
 void* __cdecl FUN_01021300_s0100_d0d0();                       // 0x01021300
-bool  __cdecl EA_IO_WriteUint32(cStreamObj* pStream, const uint32_t* value, int count, int flags); // 0x0093aa70
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, const uint32_t*, unsigned int, int); } }  // 0x0093aa70
 extern cSimUniverseStore* gpSimUniverse;    // 0x016dc798
 struct BioProtectorSort {
     float mPos[3];              // +0x00
@@ -929,57 +923,78 @@ float ProbabilityFromRatio(float value, float max)
     return max;
 }
 
+// The writers and readers of single values.
+static __forceinline bool WriteValue(cStreamObj* object, const uint32_t& value)
+{
+    const uint32_t copy = value;
+    EA::IO::IStream* const stream = object->GetStream();
+    return EA::IO::WriteUint32(stream, &copy, 1, 0);
+}
+static __forceinline bool WriteValue(cStreamObj* object, const uint64_t& value)
+{
+    const uint64_t copy = value;
+    EA::IO::IStream* const stream = object->GetStream();
+    return EA::IO::WriteUint64(stream, &copy, 1, 0);
+}
+static __forceinline bool WriteValue(cStreamObj* object, const float& value)
+{
+    const float copy = value;
+    EA::IO::IStream* const stream = object->GetStream();
+    return EA::IO::WriteUint32(stream, (const uint32_t*)&copy, 1, 0);
+}
+
+static __forceinline bool ReadValue(cStreamObj* object, uint32_t& value)
+{
+    EA::IO::IStream* const stream = object->GetStream();
+    return EA::IO::ReadInt32(stream, (int*)&value, 1, 0);
+}
+static __forceinline bool ReadValue(cStreamObj* object, uint64_t& value)
+{
+    EA::IO::IStream* const stream = object->GetStream();
+    return EA::IO::ReadUint64(stream, &value, 1, 0);
+}
+static __forceinline bool ReadValue(cStreamObj* object, float& value)
+{
+    EA::IO::IStream* const stream = object->GetStream();
+    return EA::IO::ReadInt32(stream, (int*)&value, 1, 0);
+}
+
 // @ 0x0100d560
 void cSimulatorUniverse_s0100_d0d0::Write(cOutStream* pOut)
 {
-    uint32_t header = 0x2a8c0c0;
-    EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), &header, 1, 0);
+    WriteValue(pOut->GetStreamObj(), 0x2a8c0c0u);
+    WriteValue(pOut->GetStreamObj(), mFirstEvent);
+    WriteValue(pOut->GetStreamObj(), mSecondEvent);
+    WriteValue(pOut->GetStreamObj(), mThirdEvent);
+    WriteValue(pOut->GetStreamObj(), mFourthEvent);
+    WriteValue(pOut->GetStreamObj(), mFifthEvent);
+    WriteValue(pOut->GetStreamObj(), mEventCount);
+    WriteValue(pOut->GetStreamObj(), mfD8);
+    WriteValue(pOut->GetStreamObj(), mRaidFrequency);
+    WriteValue(pOut->GetStreamObj(), mfE4);
 
-    uint64_t v0 = mFirstEvent;
-    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v0, 1, 0);
-    uint64_t v1 = mSecondEvent;
-    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v1, 1, 0);
-    uint64_t v2 = mThirdEvent;
-    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v2, 1, 0);
-    uint64_t v3 = mFourthEvent;
-    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v3, 1, 0);
-    uint64_t v4 = mFifthEvent;
-    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v4, 1, 0);
-
-    uint32_t count = mEventCount;
-    EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), &count, 1, 0);
-
-    float f0 = mfD8;
-    EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), (uint32_t*)&f0, 1, 0);
-
-    uint32_t freq = mRaidFrequency;
-    EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), &freq, 1, 0);
-
-    float f1 = mfE4;
-    EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), (uint32_t*)&f1, 1, 0);
-
-    cVarListSerializer serializer((cVarList*)((char*)this - 8), kSimulatorUniverseName, 0x1a80d26);
-    ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pOut)));
+    SP::cVarListSerializer serializer((char*)this - 8, (SP::cDataSerializerGeneric*)kSimulatorUniverseName, 0x1a80d26);
+    serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pOut);
 }
 
 // @ 0x0100d790
 void cSimulatorUniverse_s0100_d0d0::Read(cOutStream* pOut)
 {
     uint32_t header;
-    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)&header, 1, 0);
+    ReadValue(pOut->GetStreamObj(), header);
 
-    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mFirstEvent, 1, 0);
-    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mSecondEvent, 1, 0);
-    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mThirdEvent, 1, 0);
-    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mFourthEvent, 1, 0);
-    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mFifthEvent, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)&mEventCount, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)((uint32_t*)&mfD8), 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)&mRaidFrequency, 1, 0);
-    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)((uint32_t*)&mfE4), 1, 0);
+    ReadValue(pOut->GetStreamObj(), mFirstEvent);
+    ReadValue(pOut->GetStreamObj(), mSecondEvent);
+    ReadValue(pOut->GetStreamObj(), mThirdEvent);
+    ReadValue(pOut->GetStreamObj(), mFourthEvent);
+    ReadValue(pOut->GetStreamObj(), mFifthEvent);
+    ReadValue(pOut->GetStreamObj(), mEventCount);
+    ReadValue(pOut->GetStreamObj(), mfD8);
+    ReadValue(pOut->GetStreamObj(), mRaidFrequency);
+    ReadValue(pOut->GetStreamObj(), mfE4);
 
-    cVarListSerializer serializer((cVarList*)((char*)this - 8), kSimulatorUniverseName, 0x1a80d26);
-    serializer.SerializeRead(pOut);
+    SP::cVarListSerializer serializer((char*)this - 8, (SP::cDataSerializerGeneric*)kSimulatorUniverseName, 0x1a80d26);
+    serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pOut);
 }
 
 // @ 0x0100d960
@@ -1019,6 +1034,7 @@ struct SpaceGameData_s0100_f3e0 {
     IntVector mPlanets;                    // +0x2c
     char mPad34[0xcc];                     // +0x34
     int m100;                              // +0x100
+    int m104;                              // +0x104
 };
 struct GameFlags_s0100_f3e0 {
     uint32_t mWords[1];
@@ -1268,36 +1284,15 @@ static float Clamp01(float v)
 }
 
 // @ 0x0100dfb0
-float WarAttackEvent::GetEventFrequency(float deltaSeconds, uint32_t deltaHi)
+float WarAttackEvent::GetEventFrequency(uint64_t deltaMs)
 {
-    mTimeSinceLastRaid += ((uint64_t)deltaHi << 32) | *(uint32_t*)&deltaSeconds;
-
-    cPlayerEmpire_s0100_d0d0* pPlayerEmpire = (cPlayerEmpire_s0100_d0d0*)SP::GetPlayerEmpire();
-    if (pPlayerEmpire->mp5c == pPlayerEmpire->mp60)
-        return 0.0f;
-
-    float fFrequency = 0.0f;
-    if (gpSimUniverse->mp10) {
-        cSimProperty* pProperty = 0;
-        if (gpSimUniverse->mp10->Find(0x31e94b7, &pProperty) && pProperty->mw12 == 0xd)
-            fFrequency = *((EA::Variant*)pProperty)->GetFloat();
+    mTimeSinceLastRaid += deltaMs;
+    if (!SP::GetPlayerEmpire()->mEnemies.empty() && GetTuning_s0100_f3e0(0x31e94b7) * kfThousand < mTimeSinceLastRaid) {
+        float rate = 0.0f;
+        ReadTuning_s0100_f3e0(0x31e94b8, rate);
+        return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate * ((cTerrainEditor_s0100_f3e0*)NounManager_s0100_f3e0())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05));
     }
-
-    if (fFrequency * kfThousand <= (float)mTimeSinceLastRaid)
-        return 0.0f;
-
-    if (gpSimUniverse->mp10) {
-        cSimProperty* pProperty = 0;
-        if (gpSimUniverse->mp10->Find(0x31e94b8, &pProperty) && pProperty->mw12 == 0xd)
-            fFrequency = *((EA::Variant*)pProperty)->GetFloat();
-    }
-
-    float fRate = ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * fFrequency;
-    if (!(fRate > 0.0f))
-        return 0.0f;
-
-    double ratio = (double)(((uint64_t)deltaHi << 32) | *(uint32_t*)&deltaSeconds) / (double)fRate;
-    return 1.0f - (float)exp(ratio * kfHalfLogPerUnit);
+    return 0.0f;
 }
 
 // @ 0x0100e150
@@ -1328,41 +1323,33 @@ bool GrobWarAttackEvent::Init()
         if (pList && pList->GetProperty(0x31e94c4, &p) && p->mType == 13)
             secs = *((EA::Variant*)p)->GetFloat();
     }
-    mMinTimeBetweenAttacksMSec = (unsigned int)X87RoundToInt64(secs * 1000.0f);
+    mMinTimeBetweenAttacksMSec = (unsigned int)X87RoundToInt64(secs * kfThousand);
     return true;
 }
 
 // ---- helpers of slice s0100e150 used by GrobTeaseRaidEvent::GetEventFrequency
-struct cStarManager {
-    void* GetEmpireByID();                                    // 0x00ba9370
-    void* GetRelationshipCore();                              // 0x00885c90
+struct EmpireRelationships {
+    bool IsAtWar(unsigned empireA, unsigned empireB);           // 0x00d01b50
 };
-struct cRelationshipManager {
-    bool IsAtWar(void* core);                                 // 0x00d01b50
-};
-void* RelationshipManager(void* core);                        // 0x00b3d2c0
-cStarManager* __stdcall StarManager(void* avatar);            // 0x00b3d2a0
-extern cSimulatorUniverse* gSimUniverse;                      // 0x016dc798
-float RaidFrequencyFromTime(float seconds, int thresholdMSec); // 0x0100d500
+bool GetFloatProperty(cPropertyList* list, unsigned id, float& value);   // 0x0040cf10
+float RaidFrequencyFromTime(float seconds, float timeToHalf);  // 0x0100d500
+static __forceinline float GetTuningProperty(cPropertyList* list, unsigned id)
+{
+    float value = 0.0f;
+    GetFloatProperty(list, id, value);
+    return value;
+}
 
 // @ 0x0100e270
 float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    cPlayerEmpire* pEmpire = FUN_01021300();
-    cStarManager* stars = StarManager((void*)pEmpire->mEmpireId);
-    void* core = stars->GetRelationshipCore();
-    bool atWar = ((cRelationshipManager*)RelationshipManager(core))->IsAtWar(core);
-    float secs = 0.0f;
-    if (pEmpire->mHostileCount != pEmpire->mHostileEnd && !atWar) {
-        Property* p;
-        if (gSimUniverse->mTuning.mpObject &&
-            gSimUniverse->mTuning.mpObject->GetProperty(0x31e94c0, &p) && p->mType == 13)
-            secs = *p->GetFloat();
-        if ((double)mTimeSinceLastRaidMSec > (double)secs * 1000.0) {
-            int threshold = 0;
-            GetPropertyInt(gSimUniverse->mTuning.mpObject, 0x31e94b9, &threshold);
-            return RaidFrequencyFromTime((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
+    cPlayerEmpire* const player = FUN_01021300();
+    const bool atWar = ((EmpireRelationships*)SP::RelationshipManager())->IsAtWar(((C_00885c90*)SP::StarManager())->Get(), player->mEmpireId);
+    if (player->mHostileCount != player->mHostileEnd && !atWar) {
+        if (GetTuning_s0100_f3e0(0x31e94c0) * kfThousand < mTimeSinceLastRaidMSec) {
+            const float timeToHalf = GetTuningProperty(g_16dc798->mTuning.mpObject, 0x31e94b9);
+            return RaidFrequencyFromTime(deltaMs * 0.001f, timeToHalf);
         }
     }
     return 0.0f;
@@ -1387,40 +1374,23 @@ int PirateRaidAllyEvent::TryCreateMission(IMission* pMission, int param)
 // @ 0x0100e430
 float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
 {
-    float secs = 0.0f;
-    char* pGame = (char*)SpaceGameGet();
-    char* pData = *(char**)(pGame + 0x30);
-    int count = (*(int*)(pData + 0x30) - *(int*)(pData + 0x2c)) >> 2;
-    if (count < 1)
-        return 0.0f;
-    float fraction = (float)(count - *(int*)(pData + 0x104)) / (float)count;
-    Property* p;
-    if (g_16dc798->mTuning.mpObject &&
-        g_16dc798->mTuning.mpObject->GetProperty(0x319266b, &p) && p->mType == 13)
-        secs = *((EA::Variant*)p)->GetFloat();
-    float area = ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * secs;
-    if (0.0f < area)
-        return (float)(1.0 - exp((double)deltaMs / area * -0.000301030028)) * fraction;
-    return 0.0f * fraction;
+    float rate = 0.0f;
+    const SpaceGameData_s0100_f3e0* const data = ((SpaceGame_s0100_f3e0*)SpaceGameGet_s0100_f3e0())->mpData;
+    const int planetCount = data->mPlanets.mpEnd - data->mPlanets.mpBegin;
+    if (planetCount > 0) {
+        const float fraction = (float)(planetCount - data->m104) / (float)planetCount;
+        ReadTuning_s0100_f3e0(0x319266b, rate);
+        return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate * ((cTerrainEditor_s0100_f3e0*)NounManager_s0100_f3e0())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05)) * fraction;
+    }
+    return 0.0f;
 }
 
 // @ 0x0100e550
 float ArtifactEvent::GetEventFrequency(unsigned __int64 deltaMs)
 {
     mTimeSinceLastArtifactMSec += (unsigned)deltaMs;
-    float secs = 0.0f;
-    Property* p;
-    if (g_16dc798->mTuning.mpObject &&
-        g_16dc798->mTuning.mpObject->GetProperty(0x2e0583d, &p) && p->mType == 13)
-        secs = *((EA::Variant*)p)->GetFloat();
-    if ((double)mTimeSinceLastArtifactMSec <= (double)secs * 1000.0f)
-        return 0.0f;
-    if (g_16dc798->mTuning.mpObject &&
-        g_16dc798->mTuning.mpObject->GetProperty(0x2e057f0, &p) && p->mType == 13) {
-        float scale = *((EA::Variant*)p)->GetFloat();
-        if (0.0f < scale)
-            return (float)(1.0 - exp((double)deltaMs / scale * -0.000301030028));
-    }
+    if (GetTuning_s0100_f3e0(0x2e0583d) * kfThousand < mTimeSinceLastArtifactMSec)
+        return ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, GetTuning_s0100_f3e0(0x2e057f0));
     return 0.0f;
 }
 
@@ -1641,27 +1611,17 @@ void FUN_0100efc0(Ref_100efc0* first, int topPosition, int position, Ref_100efc0
 float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    float secs = 0.0f;
-    Property* p;
-    if (g_16dc798->mTuning.mpObject &&
-        g_16dc798->mTuning.mpObject->GetProperty(0x31e761f, &p) && p->mType == 13)
-        secs = *((EA::Variant*)p)->GetFloat();
-    if ((double)mTimeSinceLastRaidMSec <= (double)secs * 1000.0)
-        return 0.0f;
-    char* pGame = (char*)SpaceGameGet();
-    char* pData = *(char**)(pGame + 0x30);
-    float averageSeconds = (float)((*(int*)(pData + 0x30) - *(int*)(pData + 0x2c)) >> 2);
-    if (g_16dc798->mTuning.mpObject &&
-        g_16dc798->mTuning.mpObject->GetProperty(0x31e7620, &p) && p->mType == 13)
-        secs = *((EA::Variant*)p)->GetFloat();
-    SpaceGame* pSpaceGame = (SpaceGame*)SpaceGameGet();
-    if (pSpaceGame->mFlags & 0x200)
-        secs *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
-    float radius = ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * secs;
-    if (0.0f < averageSeconds) {
-        averageSeconds = radius / averageSeconds;
-        if (0.0f < averageSeconds)
-            return (float)(1.0 - exp((double)deltaMs / averageSeconds * -0.000301030028));
+    if (GetTuning_s0100_f3e0(0x31e761f) * kfThousand < mTimeSinceLastRaidMSec) {
+        const IntVector& planets = ((SpaceGame_s0100_f3e0*)SpaceGameGet_s0100_f3e0())->mpData->mPlanets;
+        const int count = planets.mpEnd - planets.mpBegin;
+        SpaceGameGet_s0100_f3e0();  // retail drops this result
+        const float planetCount = (float)count;
+        float rate = 0.0f;
+        ReadTuning_s0100_f3e0(0x31e7620, rate);
+        if (((SpaceGame_s0100_f3e0*)SpaceGameGet_s0100_f3e0())->mFlags.Test(9))
+            rate *= ((SpaceGame_s0100_f3e0*)SpaceGameGet_s0100_f3e0())->GetRaidSpeedFactor(9);
+        rate *= ((cTerrainEditor_s0100_f3e0*)NounManager_s0100_f3e0())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05);
+        return planetCount > 0.0f ? ChanceFromRatio_s0100_f3e0(deltaMs * 0.001f, rate / planetCount) : 0.0f;
     }
     return 0.0f;
 }
@@ -1735,7 +1695,7 @@ struct PropertyListPtr_s0100_f7c0 {
 float SP::PirateRaidPlunderEvent::GetEventFrequency(uint64_t deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    if (GetTuning_s0100_f3e0(0x397a073) * 1000.0f < mTimeSinceLastRaidMSec) {
+    if (GetTuning_s0100_f3e0(0x397a073) * kfThousand < mTimeSinceLastRaidMSec) {
         float rate = 0.0f;
         ReadTuning_s0100_f3e0(0x397a072, rate);
         if (((SpaceGame_s0100_f3e0*)SpaceGameGet_s0100_f3e0())->mFlags.Test(9))
@@ -1760,7 +1720,7 @@ float SP::PirateRaidPlunderEvent::GetEventFrequency(uint64_t deltaMs)
 float SP::PirateRaidAllyEvent_s0100_f3e0::GetEventFrequency(uint64_t deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    if (GetTuning_s0100_f3e0(0x39620ae) * 1000.0f < mTimeSinceLastRaidMSec) {
+    if (GetTuning_s0100_f3e0(0x39620ae) * kfThousand < mTimeSinceLastRaidMSec) {
         const IntVector& allies = ((SpaceGame_s0100_f3e0*)SpaceGameGet_s0100_f3e0())->mpData->mList18;
         if (allies.mpBegin != allies.mpEnd) {
             float rate = 0.0f;
@@ -1891,7 +1851,7 @@ double SP::HappinessDisasterEvent_s0100_f3e0::GetEventFrequency(uint64_t deltaMs
     }
     float fRate = 0.0f;
     GetPropertyInt(g_16dc798->mTuning.mpObject, 0x4f3b63e, (int*)&fRate);
-    if (mTimeSinceLastEvent <= fRate * 1000.0f) {
+    if (mTimeSinceLastEvent <= fRate * kfThousand) {
         ResetPlanet_s0100_f3e0(&pRef);
         return 0.0f;
     }
@@ -3603,6 +3563,31 @@ int BiosphereCollapse::Start(SP::cPlanetRecord*, RunningEventList& missions)
     return missions.mpEnd - missions.mpBegin;
 }
 
+struct HappinessDisaster : UniverseAction {
+    virtual int Start(SP::cPlanetRecord* pPlanetRecord, RunningEventList& missions);   // 0x01012b50
+};
+
+// @ 0x01012b50
+int HappinessDisaster::Start(SP::cPlanetRecord* pPlanetRecord, RunningEventList& missions)
+{
+    cSPMissionManager_s0101_37b0* const pMissionManager = (cSPMissionManager_s0101_37b0*)SP::GetMissionManager();
+    if (pPlanetRecord) {
+        cEmpire* const pEmpire = (cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(
+            (u32)((SP::cGameNounManager*)((cNounBase*)pPlanetRecord)->BioProtectorSort())->GetAvatar());
+        cSPMission_s0101_37b0* const mission = pMissionManager->CreateMissionFromID(0xa1396bc8, pPlanetRecord, pEmpire, 0);
+        if (mission) {
+            void* const happinessMission = mission->AsInterface(0x4f3bde8);
+            if (happinessMission) {
+                ((SP::cSPMission_s00c4_6ab0*)happinessMission)->FUN_00c47180((unsigned int)pPlanetRecord);
+                ((SP::cSPMission*)happinessMission)->Accept();
+                missions.push_back(EA::AutoRefCount<cSPMission_s0101_37b0>(mission));
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 // @ 0x01014a00
 namespace SP {
 void __thiscall cSimulatorUniverse_s0101_46c0::UpdateGrobShock(int32_t a1, int32_t a2)
@@ -4188,7 +4173,7 @@ cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
     {
         float v = 0.0f;
         LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5bc, v);
-        v *= 1000.0f;
+        v *= kfThousand;
         m11c = (unsigned)X87RoundToInt64(v);
     }
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5bd, f13c);
@@ -4201,7 +4186,7 @@ cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
     {
         float v = 0.0f;
         LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5d2, v);
-        v *= 1000.0f;
+        v *= kfThousand;
         m15c = (unsigned)X87RoundToInt64(v);
     }
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9da9, f160);

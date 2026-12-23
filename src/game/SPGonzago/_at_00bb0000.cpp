@@ -893,27 +893,36 @@ void* StarGrid::FUN_00bb1340(void* nounMgr) {
 // @ 0x00bb14a0  __cdecl(void* writer, EAVec* vec)
 // Deserialize a list of star pointers into `vec`.
 // ---------------------------------------------------------------------------
-void* FUN_00bb14a0(void* writer, EAVec* vec) {
-  void* tmp;
-  void* (__thiscall* fn)(void*) = (void* (__thiscall*)(void*))(*(int**)writer)[8];
-  u32 count = 0;
-  void* s = fn(writer);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
+struct IWrStream_bb14a0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetReader(); };
+struct IWriter_bb14a0 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+  virtual IWrStream_bb14a0* GetStream();
+  virtual void v9();
+  virtual void ReadObject(unsigned type, void** out, int flags);
+};
+struct PtrVec_bb14a0 {
+  IRef** mpBegin; IRef** mpEnd; void* mpCap;
+  void Erase(void* first, void* last);   // 0xe25bd0
+  void Grow(void* pos, int n, void* value);   // 0xbabb70
+};
+void* FUN_00bb14a0(void* pWriter, EAVec* pVec) {
+  IWriter_bb14a0* writer = (IWriter_bb14a0*)pWriter;
+  PtrVec_bb14a0* vec = (PtrVec_bb14a0*)pVec;
+  int count = 0;
+  void* r = writer->GetStream()->GetReader();
   FUN_0093a780(r, &count, 1, 0);
-
-  if (count > (u32)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2)) {
-    tmp = 0;
-    vec->Grow(vec->mpEnd,
-              count - (u32)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2), &tmp);
+  if ((unsigned)count > (unsigned)(vec->mpEnd - vec->mpBegin)) {
+    void* zero = 0;
+    vec->Grow(vec->mpEnd, count - (vec->mpEnd - vec->mpBegin), &zero);
   } else {
-    vec->Erase((char*)vec->mpBegin + count * 4, vec->mpEnd);
+    vec->Erase(vec->mpBegin + count, vec->mpEnd);
   }
-
-  for (int i = 0; i < (int)count; ++i) {
-    void** slot = (void**)((char*)vec->mpBegin + i * 4);
-    void* old = *slot;
-    if (old) { *slot = 0; ((IRef*)old)->Release(); }
-    ((void (__thiscall*)(void*, int, void**, int))(*(int**)writer)[10])(writer, 0x3e4353b, slot, 0);
+  for (int i = 0; i < count; ++i) {
+    IRef** slot = &vec->mpBegin[i];
+    IRef* old = *slot;
+    if (old) { *slot = 0; old->Release(); }
+    writer->ReadObject(0x3e4353b, (void**)slot, 0);
   }
   return writer;
 }
@@ -7084,100 +7093,84 @@ DrawObj* GetDrawObj();                                                          
 extern "C" int* GetActivePlanet2();                                             // 0x8414c0
 
 // @ 0x00bbb9d0
-void StarGridSiftList(const int* self, int slot, int index, char doCmp)
+void StarGridSiftList(const int* selfRaw, int slot, int index, char doCmp)
 {
-    const int* s = self;
-    const short* list = (const short*)s[9 + slot];
-    const short* a = (const short*)(s[5] + index * 0x14);
-
-    const short* e = list + (int)a[4 + slot] * 4;
-    const short* prev = e - 4;
-
-    while (prev >= list) {
-        const float prevm = *(const float*)(prev + 2);
-        const float em = *(const float*)(e + 2);
-        if (!(em < prevm))
+    using n00bbaa80::StarGrid3; using n00bbaa80::StarGridEdge; using n00bbaa80::StarGridHandle3; using n00bbaa80::StarGridPair;
+    StarGrid3* self = (StarGrid3*)selfRaw;
+    StarGridEdge* begin = self->mpEdges[slot];
+    StarGridHandle3* h = &self->mpHandles[index];
+    StarGridEdge* e = begin + h->mMin[slot];
+    StarGridEdge* p = e - 1;
+    for (; p >= begin; --p, --e) {
+        if (!(p->mPos > e->mPos))
             return;
-
-        if (*prev != (short)-2) {
-            const short* other = (const short*)s[5] + prev[1] * 10;
-
-            if (*prev == 1) {
-                if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other)
-                    && s[2] != s[0]) {
-                    int x = *(const int*)a;
-                    int y = *(const int*)other;
+        if (p->mTag != -2) {
+            StarGridHandle3* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 1) {
+                if (doCmp && ::StarGridSlotCmp1(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
                     int lo, hi;
-                    if (x < y) { lo = x; hi = y; } else { lo = y; hi = x; }
-                    int* dst = (int*)(s[3] + s[2] * 8);
-                    dst[0] = lo;
-                    dst[1] = hi;
-                    ((int*)s)[2] = s[2] + 1;
+                    if (h->mId < other->mId) {
+                        lo = h->mId;
+                        hi = other->mId;
+                    } else {
+                        lo = other->mId;
+                        hi = h->mId;
+                    }
+                    StarGridPair* d = &self->mpPairs[self->mnPairs];
+                    d->mLo = lo;
+                    d->mHi = hi;
+                    ++self->mnPairs;
                 }
-                *(short*)((const char*)other + 0x0e + slot * 2) += 1;
+                ++other->mMax[slot];
             } else {
-                *(short*)((const char*)other + 0x08 + slot * 2) += 1;
+                ++other->mMin[slot];
             }
         }
-
-        *(short*)((const char*)a + 0x08 + slot * 2) -= 1;
-
-        int t0 = *(const int*)e;
-        int t1 = *(const int*)(e + 2);
-        *(int*)e = *(const int*)prev;
-        *(int*)(e + 2) = *(const int*)(prev + 2);
-        *(int*)prev = t0;
-        *(int*)(prev + 2) = t1;
-
-        e -= 4;
-        prev -= 4;
+        --h->mMin[slot];
+        StarGridEdge t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 
 // @ 0x00bbbaf0
-void StarGridSiftListUp(const int* self, int slot, int index, char doCmp)
+void StarGridSiftListUp(const int* selfRaw, int slot, int index, char doCmp)
 {
-    const int* s = self;
-    const short* list = (const short*)s[9 + slot];
-    const short* end = list + s[8] * 4;
-    const short* a = (const short*)(s[5] + index * 0x14);
-
-    const short* e = list + (int)a[7 + slot] * 4;
-
-    while (e + 4 < end && *(const float*)(e + 6) < *(const float*)(e + 2)) {
-        const short* p = e + 4;
-
-        if (*p != (short)-2) {
-            const short* other = (const short*)s[5] + p[1] * 10;
-
-            if (*p == 0) {
-                if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other)
-                    && s[2] != s[0]) {
-                    int x = *(const int*)a;
-                    int y = *(const int*)other;
+    using n00bbaa80::StarGrid3; using n00bbaa80::StarGridEdge; using n00bbaa80::StarGridHandle3; using n00bbaa80::StarGridPair;
+    StarGrid3* self = (StarGrid3*)selfRaw;
+    StarGridEdge* end = self->mpEdges[slot] + self->mnEdges;
+    StarGridHandle3* h = &self->mpHandles[index];
+    StarGridEdge* e = self->mpEdges[slot] + h->mMax[slot];
+    StarGridEdge* p = e + 1;
+    for (; p < end; ++p, ++e) {
+        if (!(e->mPos > p->mPos))
+            return;
+        if (p->mTag != -2) {
+            StarGridHandle3* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 0) {
+                if (doCmp && ::StarGridSlotCmp1(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
                     int lo, hi;
-                    if (x < y) { lo = x; hi = y; } else { lo = y; hi = x; }
-                    int* dst = (int*)(s[3] + s[2] * 8);
-                    dst[0] = lo;
-                    dst[1] = hi;
-                    ((int*)s)[2] = s[2] + 1;
+                    if (h->mId < other->mId) {
+                        lo = h->mId;
+                        hi = other->mId;
+                    } else {
+                        lo = other->mId;
+                        hi = h->mId;
+                    }
+                    StarGridPair* d = &self->mpPairs[self->mnPairs];
+                    d->mLo = lo;
+                    d->mHi = hi;
+                    ++self->mnPairs;
                 }
-                *(short*)((const char*)other + 0x08 + slot * 2) -= 1;
+                --other->mMin[slot];
             } else {
-                *(short*)((const char*)other + 0x0e + slot * 2) -= 1;
+                --other->mMax[slot];
             }
         }
-
-        *(short*)((const char*)a + 0x0e + slot * 2) += 1;
-
-        int t0 = *(const int*)e;
-        int t1 = *(const int*)(e + 2);
-        *(int*)e = *(const int*)p;
-        *(int*)(e + 2) = *(const int*)(p + 2);
-        *(int*)p = t0;
-        *(int*)(p + 2) = t1;
-
-        e += 4;
+        ++h->mMax[slot];
+        StarGridEdge t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 

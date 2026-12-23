@@ -28,3 +28,5 @@
 ../src/game/SPGonzago/Interaction.cpp  ?IsInteracting@cInteractionAgent@SP@@UBE_NXZ  00abf820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?SetEngaged@cInteractionAgent@SP@@UAE_N_N@Z  00abf850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?GetPrimaryInteraction@cInteractionAgent@SP@@UBEPAVcInteraction@2@XZ  00abf890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?Insert@?$tSlotVector@UcInteractionTarget_s00ab_f0b0@@@@QAEIABQAUcInteractionTarget_s00ab_f0b0@@@Z  00abf3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?Insert@?$tSlotVector@UcInteractionAgent_s00ab_f0b0@@@@QAEIABQAUcInteractionAgent_s00ab_f0b0@@@Z  00abf500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

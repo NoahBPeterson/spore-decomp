@@ -3611,68 +3611,88 @@ ItemPtr_s0103_c3a0* ItemVec_s0103_c3a0::erase(ItemPtr_s0103_c3a0* first, ItemPtr
     return first;
 }
 
+static __forceinline NPCStorePtr_s0103_c3a0* RelocateStores(NPCStorePtr_s0103_c3a0* first, NPCStorePtr_s0103_c3a0* last, NPCStorePtr_s0103_c3a0* dest)
+{
+    return (NPCStorePtr_s0103_c3a0*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+
 // @ 0x0103c550
 void StoreVec::DoInsertValue(NPCStorePtr_s0103_c3a0* position, const NPCStorePtr_s0103_c3a0& value)
 {
     if (mpEnd != mpCapacity) {
         const NPCStorePtr_s0103_c3a0* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
+        if (pValue >= position && pValue < mpEnd)
             ++pValue;
-        ::new (mpEnd) NPCStorePtr_s0103_c3a0(*(mpEnd - 1));
+        if (mpEnd)
+            ::new (mpEnd) NPCStorePtr_s0103_c3a0(mpEnd[-1]);
         MoveItemRangeBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
-        return;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        NPCStorePtr_s0103_c3a0* const pNewData = nNewSize ? (NPCStorePtr_s0103_c3a0*)::operator new(
+            nNewSize * sizeof(NPCStorePtr_s0103_c3a0), g_simulatorName_13f09b4, 0, 0, &kEastlAllocFile, 0xd1) : 0;
+        NPCStorePtr_s0103_c3a0* pNewEnd = RelocateStores(mpBegin, position, pNewData);
+        if (pNewEnd)
+            ::new (pNewEnd) NPCStorePtr_s0103_c3a0(value);
+        ++pNewEnd;
+        pNewEnd = RelocateStores(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-    uint32_t nNewSize = nPrevSize * 2;
-    if ((int)nPrevSize <= 0)
-        nNewSize = 1;
-    NPCStorePtr_s0103_c3a0* pNewData = 0;
-    if (nNewSize)
-        pNewData = (NPCStorePtr_s0103_c3a0*)::operator new(nNewSize * sizeof(NPCStorePtr_s0103_c3a0), g_simulatorName_13f09b4,
-                                                0, 0, &kEastlAllocFile, 0xd1);
-
-    // Elements are relocatable pointers, so the old range is block-copied around the new slot.
-    memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin);
-    NPCStorePtr_s0103_c3a0* pNewEnd = (NPCStorePtr_s0103_c3a0*)((char*)pNewData + ((char*)position - (char*)mpBegin));
-    if (pNewEnd)
-        ::new (pNewEnd) NPCStorePtr_s0103_c3a0(value);
-    memcpy(pNewEnd + 1, position, (char*)mpEnd - (char*)position);
-    pNewEnd = pNewEnd + 1 + (mpEnd - position);
-
-    if (mpBegin && mpBegin != mpPoolBegin)
-        operator delete(mpBegin);
-    mpBegin = pNewData;
-    mpEnd = pNewEnd;
-    mpCapacity = pNewData + nNewSize;
 }
 
-// @ 0x0103c6b0
-RBInsertResult_s0103_c3a0* RBTree_s0103_c3a0::insert(RBInsertResult_s0103_c3a0* pResult, RBNode_s0103_c3a0* position, const ResourceKey_s0103_c3a0& value, bool bUnused)
-{
-    if (position == mpAnchorRight || position == (RBNode_s0103_c3a0*)&mpAnchorRight) {
-        // Hint is end(): append after the rightmost node when the value is larger.
-        if (mnSize != 0 && Less(mpAnchorRight->mValue, value)) {
-            DoInsertValueImpl(pResult, mpAnchorRight, value, false);
-            return pResult;
-        }
-    } else {
-        RBNode_s0103_c3a0* pNext = RBTreeIncrement(position);
-        if (Less(position->mValue, value) && Less(value, pNext->mValue)) {
-            if (position->mpNodeRight != 0)
-                DoInsertValueImpl(pResult, pNext, value, true);
-            else
-                DoInsertValueImpl(pResult, position, value, false);
-            return pResult;
-        }
+// eastl::rbtree keyed by a resource key, as far as insert(position, value) goes
+struct KeyIterator_s0103_c6b0 {
+    RBNode_s0103_c3a0* mpNode;
+    KeyIterator_s0103_c6b0() {}
+    KeyIterator_s0103_c6b0(RBNode_s0103_c3a0* pNode) : mpNode(pNode) {}
+    KeyIterator_s0103_c6b0(const KeyIterator_s0103_c6b0& x) : mpNode(x.mpNode) {}
+};
+struct InsertResult_s0103_c6b0 {
+    KeyIterator_s0103_c6b0 first;
+    bool                   second;
+    InsertResult_s0103_c6b0() {}
+    InsertResult_s0103_c6b0(const InsertResult_s0103_c6b0& x) : first(x.first), second(x.second) {}
+};
+struct UniqueTag_s0103_c6b0 {};
+struct KeyTree_s0103_c6b0 : RBTree_s0103_c3a0 {
+    static bool KeyLess(const ResourceKey_s0103_c3a0& a, const ResourceKey_s0103_c3a0& b)
+    {
+        if (a.instance != b.instance)
+            return a.instance < b.instance;
+        if (a.group != b.group)
+            return a.group < b.group;
+        return a.type < b.type;
     }
-    RBInsertResult_s0103_c3a0 result;
-    bool bInsertUnique = false;
-    DoInsertUnique(&result, value, bInsertUnique);
-    pResult->mpNode = result.mpNode;
-    return pResult;
+    KeyIterator_s0103_c6b0  DoInsertValueImpl(RBNode_s0103_c3a0* pParent, const ResourceKey_s0103_c3a0& value, bool bForceToLeft);   // 0x0103b590
+    InsertResult_s0103_c6b0 DoInsertValue(const ResourceKey_s0103_c3a0& value, UniqueTag_s0103_c6b0);                                // 0x0103bc40
+    KeyIterator_s0103_c6b0  DoInsertValue(KeyIterator_s0103_c6b0 position, const ResourceKey_s0103_c3a0& value, UniqueTag_s0103_c6b0);
+};
+
+// @ 0x0103c6b0
+KeyIterator_s0103_c6b0 KeyTree_s0103_c6b0::DoInsertValue(KeyIterator_s0103_c6b0 position, const ResourceKey_s0103_c3a0& value, UniqueTag_s0103_c6b0)
+{
+    if (position.mpNode != mpAnchorRight && position.mpNode != (RBNode_s0103_c3a0*)&mpAnchorRight) {
+        KeyIterator_s0103_c6b0 next(RBTreeIncrement(position.mpNode));
+        if (KeyLess(position.mpNode->mValue, value) && KeyLess(value, next.mpNode->mValue)) {
+            if (position.mpNode->mpNodeRight)
+                return DoInsertValueImpl(next.mpNode, value, true);
+            return DoInsertValueImpl(position.mpNode, value, false);
+        }
+        const InsertResult_s0103_c6b0 result(DoInsertValue(value, UniqueTag_s0103_c6b0()));
+        return result.first;
+    } else {
+        // The hint is end(): append after the rightmost node when the value is larger.
+        if (mnSize != 0 && KeyLess(mpAnchorRight->mValue, value))
+            return DoInsertValueImpl(mpAnchorRight, value, false);
+        const InsertResult_s0103_c6b0 result(DoInsertValue(value, UniqueTag_s0103_c6b0()));
+        return result.first;
+    }
 }
 
 // @ 0x0103c800  eastl::quick_sort_impl

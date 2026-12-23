@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00cd4720    8  complete; store/load scheduling of the vtable store and ref load is permuted; equiv PASS
 00cd4770  471  complete; size 586 vs 553 (extra/missing blocks in the mode-switch logic); equiv UNSUPPORTED (fake-arity)
 00cd49d0  215  complete; same-size reconstruction, register/scheduling differences throughout; equiv WEAK (no mismatch)
 00cd4e10  310  complete; size 341 vs 380, abridged branch bodies (vtable stores expanded); equiv WEAK (no mismatch)

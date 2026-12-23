@@ -735,7 +735,7 @@ float g_16a18d8;
 void* sWinProcInstance;
 void* g_15a4878;
 int g_15a4848, g_15a483c;
-struct OptObj { void* Ctor(); void Dtor(); void* DelDtor(unsigned int flags); void Reset(); };
+struct OptObj { void Dtor(); void* DelDtor(unsigned int flags); void Reset(); };
 struct OptLayout {
     uint8_t pad00[0x14];
     void*   mWin14;      // +0x14
@@ -967,26 +967,40 @@ char NetObj::FUN_00e00e90(uint32_t msg, void* arg)
     return 0;
 }
 
+// The global options object (sizeof 0x58): two interface bases, the window references and the two tooltip texts.
+struct OptionsHandlerBase {
+    void* mpHandlerVtable;
+    OptionsHandlerBase() { mpHandlerVtable = g_13ec458; }
+};
+struct OptionsRefCountBase {
+    int mRefCount;
+    OptionsRefCountBase() : mRefCount(0) {}
+};
+struct OptionsUnknownBase {
+    void* mpVtable;
+};
+struct OptionsBase : public OptionsUnknownBase, public OptionsHandlerBase, public OptionsRefCountBase {
+    OptionsBase() { mpVtable = g_147f17c; mpHandlerVtable = g_147f16c; }
+};
+struct OptionsWindows : public OptionsBase {
+    int mField0c;                               // +0x0c (not set here)
+    EA::AutoRefCount<RefObj2> mpLayout;         // +0x10
+    EA::AutoRefCount<RefObj1> mpWin14;          // +0x14
+    EA::AutoRefCount<RefObj1> mpWin18;          // +0x18
+    EA::AutoRefCount<RefObj1> mpWin1c;          // +0x1c
+    EA::AutoRefCount<RefObj1> mpWin20;          // +0x20
+    EA::AutoRefCount<RefObj1> mpWin24;          // +0x24
+    SP::cString mSaveOnPlanetText;              // +0x28
+    EA::AutoRefCount<RefObj1> mpWin3c;          // +0x3c
+    SP::cString mSaveInTutorialText;            // +0x40
+    EA::AutoRefCount<RefObj1> mpWin54;          // +0x54
+    OptionsWindows();
+};
 // @ 0x00e00ec0
-void* OptObj::Ctor()
+OptionsWindows::OptionsWindows()
+    : mSaveOnPlanetText(0x2db6dad3, 0x657c8d4, L"Must leave planet to save"),
+      mSaveInTutorialText(0xb7b7acea, 0x6722c20, L"Can not save during tutorial")
 {
-    void* self = this;
-    *(void**)((char*)self + 4) = (void*)g_13ec458;
-    *(void**)((char*)self + 8) = 0;
-    _ReadWriteBarrier();
-    *(void**)self = (void*)g_147f17c;
-    *(void**)((char*)self + 4) = (void*)g_147f16c;
-    *(void**)((char*)self + 0x10) = 0;
-    *(void**)((char*)self + 0x14) = 0;
-    *(void**)((char*)self + 0x18) = 0;
-    *(void**)((char*)self + 0x1c) = 0;
-    *(void**)((char*)self + 0x20) = 0;
-    *(void**)((char*)self + 0x24) = 0;
-    ((CStringObj*)((char*)self + 0x28))->FUN_006b5770(0x2db6dad3, 0x657c8d4, L"Must leave planet to save");
-    *(void**)((char*)self + 0x3c) = 0;
-    ((CStringObj*)((char*)self + 0x40))->FUN_006b5770(0xb7b7acea, 0x6722c20, L"Can not save during tutorial");
-    *(void**)((char*)self + 0x54) = 0;
-    return self;
 }
 
 // @ 0x00e00f40

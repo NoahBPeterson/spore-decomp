@@ -182,3 +182,7 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74650@PlanetCls@@QAEXXZ  00c74650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?F06810@EffectOwner@@QAE_NI@Z  00b06810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?HeapInsertPositioned@@YAXPAPAUcPositionedObject@@HHPAU1@PBUVec3@@@Z  00b014f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02a40@@YAXPAPAUPlainNode_00b02a40@@HHHPAU1@UPlainDistCmp_00b02a40@@@Z  00b02a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??$get_partition@PAUcPositionedObject@@UcNearestObjectFirst@@@eastl@@YAPAPAUcPositionedObject@@PAPAU1@0PAU1@UcNearestObjectFirst@@@Z  00b038e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b05fa0@@YAXPAUIStream_s00b05de0@@PAURefMultimap@@@Z  00b05fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?DoInsertValue@RefMultimap@@QAE?AURefMultimapIterator@@ABURefMultimapValue@@URefMultimapDuplicateKeys@@@Z  00b04f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

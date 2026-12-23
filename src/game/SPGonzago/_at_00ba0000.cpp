@@ -37,6 +37,7 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cGameNounManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
@@ -934,12 +935,14 @@ struct CursorProvider {
     struct Change { int from[3]; int to[3]; };
     void UpdateEntry(uint key, Change change);
 };
-struct CModeObj {
-    void Update(int* key);
-    void Method(int a, uint b, void* c);
-};
 struct StateBlock {
     int* Get(int* key);                   // 0x00ba39f0
+};
+struct CModeObj {
+    char mPad00[0x20];
+    StateBlock mStates;                   // +0x20
+    void Update(int* key);
+    void Method(int a, uint b, void* c);
 };
 struct GoalVec {
     char* begin;                          // +0x00
@@ -3713,34 +3716,56 @@ void __cdecl FUN_00ba46f0(void* obj, int flag)
     }
 }
 
+// eastl::vector<AutoRefCount<cGameData>, sp_vector_allocator>: a counted copy of the noun manager's list
+struct NounCopyIterator_ba47b0 { SP::cGameData** mpCurrent; NounCopyIterator_ba47b0(SP::cGameData** p) : mpCurrent(p) {} };
+struct NounCopySource_ba47b0 { SP::cGameData** mpCurrent; explicit NounCopySource_ba47b0(SP::cGameData** p) : mpCurrent(p) {} };
+struct NounCopyTag_ba47b0 { NounCopyTag_ba47b0() {} };
+NounCopyIterator_ba47b0 __cdecl FUN_00829110(NounCopySource_ba47b0 first, NounCopySource_ba47b0 last, NounCopySource_ba47b0 result, NounCopyTag_ba47b0) throw();   // 0x00829110
+struct NounCopyBase_ba47b0 {
+    SP::cGameData** mpBegin;
+    SP::cGameData** mpEnd;
+    SP::cGameData** mpCapacity;
+    uint mAllocator[2];
+    __declspec(noinline) NounCopyBase_ba47b0(int count, const void* allocator)   // 0x00b93c60
+    {
+        mpBegin = count ? (SP::cGameData**)operator new(count * 4, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+    }
+};
+struct NounCopy_ba47b0 : NounCopyBase_ba47b0 {
+    NounCopy_ba47b0(const eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& x)
+        : NounCopyBase_ba47b0((int)(x.mpEnd - x.mpBegin), &x.mAllocatorSlot)
+    {
+        const NounCopyIterator_ba47b0 last(FUN_00829110(NounCopySource_ba47b0(x.mpBegin), NounCopySource_ba47b0(x.mpEnd), NounCopySource_ba47b0(mpBegin), NounCopyTag_ba47b0()));
+        mpEnd = last.mpCurrent;
+    }
+    ~NounCopy_ba47b0()
+    {
+        for (SP::cGameData** p = mpBegin; p < mpEnd; ++p) {
+            if (*p)
+                (*p)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector*);                  // 0x00d3d420
+void __cdecl FUN_00ace0f0(SP::cGameNounManager::tGameDataVector*, SP::cGameData*);  // 0x00ace0f0
+bool __cdecl FUN_00b1e500(SP::cGameData*, uint);                                    // 0x00b1e500
 // @ 0x00ba47b0
 void CModeObj::Update(int* key)
 {
-    void* self = this;
-    StateBlock* sb = (StateBlock*)((char*)self + 0x20);
-    int* st = sb->Get(key);
-    *(int*)((char*)st + 8) = 0;
-    void* mgr = SP_NounManager();
-    Vec4i* vec = (Vec4i*)FUN_00b21340();
-    int* base = (int*)vec->a;
-    FUN_00b93c60();
-    int* out;
-    FUN_00829110();
-    int* p = (int*)vec->a;
-    int* q = base;
-    int* end = (int*)vec->b;
-    for (; q != end; q++) {
-        int* obj = (int*)*q;
-        if (obj[0x2ca] == key[0] && obj[0x2cb] == key[1] && obj[0x2cc] == key[2])
-            obj[0x2d6] &= 0xffffff7f;
+    mStates.Get(key)[2] = 0;
+    SP::cGameNounManager* nouns = (SP::cGameNounManager*)SP_NounManager();
+    NounCopy_ba47b0 creatures(nouns->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())FUN_00cd7d10, FUN_00d3d420,
+                                          FUN_00ace0f0, FUN_00b1e500, 0x18eb45e)->mObjects);
+    for (SP::cGameData** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
+        SP::cSPCreatureBase* creature = (SP::cSPCreatureBase*)*it;
+        if (creature->mSpeciesKey.mInstance == key[0] && creature->mSpeciesKey.mType == key[1] && creature->mSpeciesKey.mGroup == key[2])
+            creature->mGeneralFlags &= ~0x80;
     }
-    for (; p < end; p++) {
-        int* obj = (int*)*p;
-        if (obj)
-            ((void(__thiscall*)(void*))((void**)*obj)[1])(obj);
-    }
-    if (base && base[-1])
-        operator delete[](base);
 }
 
 struct GoalVecOwner_s00ba48b0 { int* GetSlot(int* key); };         // 0x00ba3a80

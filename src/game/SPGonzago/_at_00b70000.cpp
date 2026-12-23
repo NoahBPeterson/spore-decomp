@@ -19,6 +19,7 @@ extern "C" char g_13ebb38[];
 #include "SP/cSPPieMenu.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cGonzagoSimulator.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Messaging/IHandlerRC.h"
@@ -221,39 +222,9 @@ struct cTuning_b708d0 {
     void Init(uint32_t instanceID);
     void SerializeObject(void* object);
 };
-void __fastcall FUN_00b5b6c0(void* self);                 // SP::cGonzagoSimulator ctor
 void* __cdecl FUN_00921580(void* node);                   // RBTreeIncrement
 void __cdecl FUN_00921880(void* node, void* anchor);      // RBTreeErase
 #define VTFN(obj, slot) (*(void***)(obj))[slot]
-struct MotiveObject
-{
-    void*  m_vtable0;            // +0x00
-    int    m_pad4;
-    void*  m_vtable8;            // +0x08
-    int    m_pad0c;
-    void*  m_vtable10;           // +0x10
-    int    m_field14;            // +0x14
-    int    m_field18;            // +0x18
-    int    m_field1c;            // +0x1c
-    int    m_pad20[3];           // +0x20
-    void*  m_field2c;            // +0x2c
-    int    m_field30;            // +0x30
-    int    m_field34;            // +0x34
-    float  m_field38;            // +0x38
-    float  m_field3c;            // +0x3c
-    int    m_field40;            // +0x40
-    int    m_pad44[2];           // +0x44
-    void*  m_field4c;            // +0x4c
-    int    m_field50;            // +0x50
-    int    m_field54;            // +0x54
-    float  m_field58;            // +0x58
-    float  m_field5c;            // +0x5c
-    int    m_field60;            // +0x60
-    int    m_pad64;              // +0x64
-    int    m_field68;            // +0x68
-    int    m_field6c;            // +0x6c
-    unsigned char m_field70;     // +0x70
-};
 struct TreeNode
 {
     TreeNode* m_left;            // +0x00
@@ -2212,7 +2183,8 @@ void __cdecl PieMenuAcceptCallback(int param, int unused, char condition);  // 0
 void* __cdecl SPUIPieMenu_ctor(void* mem);
 void* __cdecl SPUIPieMenuScreenPos_ctor(void* mem, int* arg);
 int  __cdecl FUN_00b7cf50(int* begin, int* end, int dest);
-int* __cdecl FUN_00b7d000(int* src, int* end, int* dst);
+struct PieStringEntry;
+PieStringEntry* __cdecl UninitializedCopyPieEntries(const PieStringEntry* first, const PieStringEntry* last, PieStringEntry* dst);
 int* __cdecl FUN_00b7d0d0(int* begin, int* end, int* dst);
 int* __cdecl FUN_00b7d120(int* first, int* last, int* outLast);
 void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value);
@@ -2523,37 +2495,66 @@ inline void ClipEdge(HullVertex* a, HullVertex* b, eastl::vector_s00b7_8880<Vect
     }
 }
 
+// The mission manager's base (SP::cSPMissionManagerBase in the dev build, vtables 0x01464e18 / 0x01464df4 / 0x01464de4):
+// the same object as MissionMgr in SP/MissionMgr.h, declared with its base classes for the constructor.
+struct cMissionRehashPolicy {
+    cMissionRehashPolicy() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+};
+template <typename Node> struct cMissionHashTable {   // eastl::hash_map keyed by mission id
+    cMissionHashTable() : mnBucketCount(0), mnElementCount(0), mRehashPolicy() { reset(); }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (Node**)&g_154df28;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    void*                mAllocator;          // +0x00
+    Node**               mpBucketArray;       // +0x04
+    unsigned             mnBucketCount;       // +0x08
+    unsigned             mnElementCount;      // +0x0c
+    cMissionRehashPolicy mRehashPolicy;       // +0x10
+    int                  mPad1c;              // +0x1c
+};
+struct cMissionList {                         // eastl::vector of missions
+    cMissionList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    IRefLite** mpBegin;
+    IRefLite** mpEnd;
+    IRefLite** mpCapacity;
+    int        mAllocator[2];
+};
+struct cMissionRef {                          // EA::AutoRefCount<IRefLite>
+    cMissionRef() : mpObject(0) {}
+    IRefLite* mpObject;
+};
+struct cIMissionMessageHandler {               // EA::Messaging::IHandlerRC, vtable 0x013eb384 while it is constructed
+    virtual bool HandleMessage(unsigned int nMessage, void* pMessage) = 0;
+    virtual int  AddRef() = 0;
+    virtual int  Release() = 0;
+};
+class cSPMissionManagerBase : public SP::cGonzagoSimulator /* +0x00 */, public cIMissionMessageHandler /* +0x10 */ {
+public:
+    cSPMissionManagerBase();
+    virtual ~cSPMissionManagerBase();                  // 0x00b705a0
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual bool HandleMessage(unsigned int nMessage, void* pMessage);
+
+    cMissionList                     mObjects;         // +0x14
+    cMissionHashTable<NodeUIntARC>   mStrategyMap;     // +0x28
+    cMissionHashTable<NodeTripleARC> mTripleMap;       // +0x48
+    cMissionRef                      mCard68;          // +0x68
+    cMissionRef                      mCard6c;          // +0x6c
+    bool                             mFlag70;          // +0x70
+};
+
 // @ 0x00b70820
-void* __fastcall FUN_00b70820(MotiveObject* self)
+cSPMissionManagerBase::cSPMissionManagerBase()
+    : mFlag70(true)
 {
-    FUN_00b5b6c0(self);
-
-    self->m_vtable10 = (void*)0x013eb384;
-    self->m_vtable0  = (void*)0x01464e18;
-    self->m_vtable8  = (void*)0x01464df4;
-    self->m_vtable10 = (void*)0x01464de4;
-
-    self->m_field14 = 0;
-    self->m_field18 = 0;
-    self->m_field1c = 0;
-    self->m_field38 = 1.0f;
-    self->m_field3c = 2.0f;
-    self->m_field34 = 0;
-    self->m_field40 = 0;
-    self->m_field30 = 1;
-    self->m_field2c = (void*)0x0154df28;
-
-    self->m_field58 = 1.0f;
-    self->m_field5c = 2.0f;
-    self->m_field54 = 0;
-    self->m_field60 = 0;
-    self->m_field50 = 1;
-    self->m_field4c = (void*)0x0154df28;
-
-    self->m_field68 = 0;
-    self->m_field6c = 0;
-    self->m_field70 = 1;
-    return self;
 }
 
 // @ 0x00b708d0
@@ -3394,8 +3395,8 @@ void FUN_00b73200(K12* first, K12* last, Pred12 pred)
             do {
                 if (!pred((const K12*)&temp, iNext - 1))
                     break;
-                K12 v = *(K12*)(iNext - 1);
-                *iNext = v;
+                K12* prev = iNext - 1;
+                *iNext = *prev;
                 --iNext;
             } while (iNext != first);
         }
@@ -5647,24 +5648,25 @@ SwarmRecord::SwarmRecord(const SwarmRecord& src)
     mVec = src.mVec;
 }
 
+template <typename Size>
+inline Size Log2_b77940(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return (Size)(i - 1);
+}
 // @ 0x00b77940
 void SortVec3Array(Vec3* pBegin, Vec3* pEnd, bool (__cdecl* less)(const Vec3*, const Vec3*))
 {
-    if (pBegin == pEnd) return;
-    int n = (int)(pEnd - pBegin);
-    int v = n;
-    int bits = 0;
-    while (v != 0) {
-        v >>= 1;
-        ++bits;
-    }
-    FUN_00b76950(pBegin, pEnd, bits * 2 - 2, less);
-    if (n > 0x1c) {
-        Vec3* mid = pBegin + 0x1c;        // 28 elements = 0x150 bytes
-        FUN_00b73200(pBegin, mid, less);
-        FUN_00b732a0(mid, pEnd, less);
-    } else {
-        FUN_00b73200(pBegin, pEnd, less);
+    if (pBegin != pEnd) {
+        FUN_00b76950(pBegin, pEnd, 2 * Log2_b77940(pEnd - pBegin), less);
+        if ((pEnd - pBegin) > 28) {
+            FUN_00b73200(pBegin, pBegin + 28, less);
+            FUN_00b732a0(pBegin + 28, pEnd, less);
+        } else {
+            FUN_00b73200(pBegin, pEnd, less);
+        }
     }
 }
 
@@ -7828,42 +7830,64 @@ struct cPlanetRegistry_s00b7daf0 {
 };
 ListNode_s00b7daf0** __cdecl FUN_00d61ce0(ListNode_s00b7daf0**, ListNode_s00b7daf0*, ListNode_s00b7daf0*, void**); // 0x00d61ce0
 
+// eastl::basic_string<char16_t> as uninitialized_copy_ptr copy-constructs it, and the pie menu entry that holds one.
+extern wchar_t gEmptyString16[];                                // 0x01667bac
+struct PieStringAllocator { int mData; PieStringAllocator(const PieStringAllocator&) {} };
+struct PieString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    PieStringAllocator mAllocator;
+    static wchar_t* DoAllocate(unsigned n)
+    {
+        return (wchar_t*)operator new[](n * sizeof(wchar_t), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+    {
+        const unsigned n = (unsigned)(pSourceEnd - pSource);
+        DoInsertValue(pDestination, pSource, n * sizeof(wchar_t));
+        return pDestination + n;
+    }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = DoAllocate(n);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else
+            AllocateSelf();
+    }
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
+    {
+        const unsigned n = (unsigned)(pEnd - pBegin);
+        AllocateSelf(n + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+    PieString(const PieString& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+};
+struct PieStringEntry {
+    PieString mText;
+    int       mParam;   // +0x10
+    int       mValue;   // +0x14
+};
+inline void* operator new(unsigned int, PieStringEntry* p) { return p; }
+
 // @ 0x00b7d000
-int* FUN_00b7d000(int* src, int* end, int* dst)
+PieStringEntry* UninitializedCopyPieEntries(const PieStringEntry* first, const PieStringEntry* last, PieStringEntry* dst)
 {
-    if (src == end)
-        return dst;
-    do {
-        if (dst) {
-            dst[0] = 0;
-            dst[1] = 0;
-            dst[2] = 0;
-            int s = src[0];
-            int count = (src[1] - s) >> 1;
-            unsigned n = (unsigned)count + 1;
-            if (n < 2) {
-                dst[0] = (int)0x1667bac;
-                dst[1] = (int)0x1667bac;
-                dst[2] = (int)0x1667bae;
-            } else {
-                int size = (int)n * 2;
-                int m = (int)operator new[](size, "Simulator", 0, 0,
-                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                dst[0] = m;
-                dst[1] = m;
-                dst[2] = m + size;
-            }
-            int base = dst[0];
-            DoInsertValue((void*)base, (const void*)s, (unsigned)(count * 2));
-            int e = base + count * 2;
-            dst[1] = e;
-            *(unsigned short*)e = 0;
-            dst[4] = src[4];
-            dst[5] = src[5];
-        }
-        src += 6;
-        dst += 6;
-    } while (src != end);
+    for (; first != last; ++first, ++dst)
+        ::new (dst) PieStringEntry(*first);
     return dst;
 }
 
@@ -7937,11 +7961,11 @@ void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value)
     else
         n = (WStr_s00b7_cc60*)operator new[](cap * 0x18, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    WStr_s00b7_cc60* mid = (WStr_s00b7_cc60*)FUN_00b7d000((int*)v->mpBegin, pos, (int*)n);
+    WStr_s00b7_cc60* mid = (WStr_s00b7_cc60*)UninitializedCopyPieEntries((const PieStringEntry*)v->mpBegin, (const PieStringEntry*)pos, (PieStringEntry*)n);
     FUN_00b7cf50((int*)v->mpBegin, pos, (int)n);
     if (mid)
         mid->copy((WStr_s00b7_cc60*)value);
-    WStr_s00b7_cc60* newEnd = (WStr_s00b7_cc60*)FUN_00b7d000(pos, (int*)end, (int*)(mid + 1));
+    WStr_s00b7_cc60* newEnd = (WStr_s00b7_cc60*)UninitializedCopyPieEntries((const PieStringEntry*)pos, (const PieStringEntry*)end, (PieStringEntry*)(mid + 1));
     FUN_00b7cf50(pos, (int*)end, (int)(mid + 1));
     if (v->mpBegin && ((AllocHeader*)v->mpBegin)[-1].mSize != 0)
         operator_delete__((void*)v->mpBegin);

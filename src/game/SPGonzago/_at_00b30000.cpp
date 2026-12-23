@@ -1602,20 +1602,29 @@ struct AppSystemObj_s00b318d0;
 AppSystemObj_s00b318d0* __cdecl SP_AppSystem();           // 0067dd00
 struct MapNode_s00b318d0 { MapNode_s00b318d0* right; MapNode_s00b318d0* left; MapNode_s00b318d0* parent; char color; unsigned key; unsigned val; };
 struct MapIter_s00b318d0 { MapNode_s00b318d0* mpNode; MapIter_s00b318d0(const MapIter_s00b318d0& o) : mpNode(o.mpNode) {} };
+struct MapAnchor_s00b318d0 { MapNode_s00b318d0* mRight; MapNode_s00b318d0* mLeft; MapNode_s00b318d0* mParent; char mColor; };
 struct PauseMap_s00b318d0 {
     int       mpad4c;
-    MapNode_s00b318d0*  mRight;
-    MapNode_s00b318d0*  mLeft;
-    MapNode_s00b318d0*  mParent;
-    union { char mColor; int mColorDw; };
+    MapAnchor_s00b318d0 mAnchor;   // +0x04
     int       mnSize;
     int       mpad64;
-    PauseMap_s00b318d0() : mLeft(0), mParent(0), mColorDw(0) { mRight = (MapNode_s00b318d0*)&mRight; mLeft = (MapNode_s00b318d0*)&mRight; mParent = 0; mColor = 0; mnSize = 0; }
-    ~PauseMap_s00b318d0() { DoNuke(mParent); }
+    PauseMap_s00b318d0() : mAnchor()
+    {
+        reset();
+    }
+    void reset()
+    {
+        mAnchor.mRight = (MapNode_s00b318d0*)&mAnchor;
+        mAnchor.mLeft = (MapNode_s00b318d0*)&mAnchor;
+        mAnchor.mParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~PauseMap_s00b318d0() { DoNuke(mAnchor.mParent); }
     MapIter_s00b318d0   find(const unsigned& key);        // 00e5c780
     unsigned& operator[](const unsigned& key);            // 00643a40
     void      DoNuke(MapNode_s00b318d0* n);               // 009a9600
-    MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mRight; }
+    MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mAnchor; }
 };
 struct tPauseGate_s00b318d0 { int count; unsigned bits; };
 struct PauseGateVec_s00b318d0 {

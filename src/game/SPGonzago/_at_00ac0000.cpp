@@ -4091,28 +4091,69 @@ struct cPathCtx_s6b90 {
 };
 void do_assign_6da0_s6b90(cSPTransform_s6b90* first, cSPTransform_s6b90* last, cSPTransform_s6b90* dst); // 0xac6da0
 
+class cIGonzagoSubsystem_s6b90 {
+ public:
+    virtual void InitGonzagoSubsystem();
+};
+class cRefCountTemplate_s6b90 {
+ public:
+    virtual ~cRefCountTemplate_s6b90();
+    int mRefCount;                            // +0x04
+};
+class cGonzagoSubsystem_s6b90 : public cIGonzagoSubsystem_s6b90, public cRefCountTemplate_s6b90 {
+ public:
+    cGonzagoSubsystem_s6b90();                // 0x00b5b960
+    int mPreModeTransitionState;              // +0x0c
+    int mPostModeTransitionState;             // +0x10
+    int mCurrentTransition;                   // +0x14
+    int mCurrentTransitionPhase;              // +0x18
+};
+class cIDrawLayer_s6b90 {                     // vtable 0x013f1ab0
+ public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~cIDrawLayer_s6b90();
+    virtual void DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo) = 0;
+};
+template <typename T> struct Vector_s6b90 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Vector_s6b90() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Vector3_s6b90 {
+    float x, y, z;
+    Vector3_s6b90() {}
+    Vector3_s6b90(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+class cGroundLayer : public cGonzagoSubsystem_s6b90, public cIDrawLayer_s6b90 {
+ public:
+    cGroundLayer();                           // 0x00ac6b90
+    virtual ~cGroundLayer();
+    virtual void InitGonzagoSubsystem();
+    virtual int AddRef();
+    virtual int Release();
+    virtual void DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo);
+    bool mbVisible;                           // +0x20
+    void* mpModel;                            // +0x24
+    float mFadeOutEnd;                        // +0x28
+    float mFadeOutStart;                      // +0x2c
+    float mFadeInStart;                       // +0x30
+    float mFadeInEnd;                         // +0x34
+    Vector3_s6b90 mViewPosition;              // +0x38
+    Vector_s6b90<cSPTransform_s6b90> mTransforms;   // +0x44
+};
+
 // @ 0x00ac6b90
-cGroundLayer_s6b90* __fastcall cGroundLayer_ctor_s6b90(cGroundLayer_s6b90* p)
+cGroundLayer::cGroundLayer()
+    : mbVisible(true),
+      mpModel(0),
+      mFadeOutEnd(150.0f),
+      mFadeOutStart(100.0f),
+      mFadeInStart(0.0f),
+      mFadeInEnd(0.0f),
+      mViewPosition(0.0f, 0.0f, 0.0f)
 {
-    cGonzagoSubsystem_ctor_5b5b960(p);
-    float v1 = kf_14763b8;
-    p->vt1c = VT_13f1ab0;
-    p->f28 = v1;
-    p->f2c = kf_13ec4d0;
-    p->vt0 = VT_1459f50;
-    p->vt4 = VT_1459f4c;
-    p->vt1c = VT_1459f3c;
-    p->flag20 = 1;
-    p->ptr24 = 0;
-    p->f30 = 0.0f;
-    p->f34 = 0.0f;
-    p->vec.mpBegin = 0;
-    p->vec.mpEnd = 0;
-    p->vec.mpCapacity = 0;
-    p->f38 = 0.0f;
-    p->f3c = 0.0f;
-    p->f40 = 0.0f;
-    return p;
 }
 
 // @ 0x00ac7680
