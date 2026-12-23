@@ -1,26 +1,26 @@
 # source  symbol  original VA  [flags override]
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fca0@@YAHXZ  00e4fca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fcd0@@YAXPAD@Z  00e4fcd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ff10@@YADPAD@Z  00e4ff10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ffe0@@YAMXZ  00e4ffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50020@@YAXPAM0@Z  00e50020  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50060@@YAMXZ  00e50060  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e505f0@@YA_NPAHHH@Z  00e505f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50730@@YA_NXZ  00e50730  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?level@cState16@@QAEHXZ  00e4fd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50590@@YAXPAH00H@Z  00e50590  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e501f0@@YAXXZ  00e501f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?SP_sOnQuitDesktopButtonClick@@YAXXZ  00e501a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fe50@@YAXXZ  00e4fe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50400@@YAXPAXD@Z  00e50400  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4f920@@YAXHPAMMMMM@Z  00e4f920  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4f9d0@@YAMH@Z  00e4f9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50750@@YAXHPAM0@Z  00e50750  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fde0@@YAIH@Z  00e4fde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50450@@YAXPAHPAX@Z  00e50450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e503a0@@YAMH@Z  00e503a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fc20@@YAXHH@Z  00e4fc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e504b0@@YAXPAHM@Z  00e504b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fe90@@YAXHH@Z  00e4fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50680@@YAXHH@Z  00e50680  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ff50@@YAHPAD@Z  00e4ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fca0@@YAHXZ  00e4fca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fcd0@@YAXPAD@Z  00e4fcd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ff10@@YADPAD@Z  00e4ff10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ffe0@@YAMXZ  00e4ffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50020@@YAXPAM0@Z  00e50020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50060@@YAMXZ  00e50060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e505f0@@YA_NPAHHH@Z  00e505f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50730@@YA_NXZ  00e50730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?level@cState16@@QAEHXZ  00e4fd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50590@@YAXPAH00H@Z  00e50590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e501f0@@YAXXZ  00e501f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?SP_sOnQuitDesktopButtonClick@@YAXXZ  00e501a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fe50@@YAXXZ  00e4fe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50400@@YAXPAXD@Z  00e50400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4f920@@YAXHPAMMMMM@Z  00e4f920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4f9d0@@YAMH@Z  00e4f9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50750@@YAXHPAM0@Z  00e50750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fde0@@YAIH@Z  00e4fde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50450@@YAXPAHPAX@Z  00e50450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e503a0@@YAMH@Z  00e503a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fc20@@YAXHH@Z  00e4fc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e504b0@@YAXPAHM@Z  00e504b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fe90@@YAXHH@Z  00e4fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50680@@YAXHH@Z  00e50680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ff50@@YAHPAD@Z  00e4ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

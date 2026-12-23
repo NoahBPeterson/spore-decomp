@@ -53,13 +53,6 @@ struct Cell_s00e5_a430 {
     int                 mNodeIndex[64];     // 0x254
 };
 
-// The object passed as the second argument (the cell's creature definition).
-struct CellDefinition_s00e5_a430 {
-    int  mID;                            // 0x00
-    char pad_004[0xac - 0x04];
-    bool mSuspendShapeMatching;          // 0xac
-};
-
 // SP::cCellGame, only the member this function walks through.
 struct CellGame_s00e5_a430 { char pad_000[0x4108]; void* mpFluidParticles; };
 extern CellGame_s00e5_a430* gspCellGame_s00e5_a430;   // 0x016b3c04
@@ -83,7 +76,7 @@ extern int   g16b4440;
 struct ObjHolder_s00e5_a430 { void Init(); void Cleanup(); };  // 0x00743b50 / 0x00e82130
 struct ObjIter_s00e5_a430 { int mHandle; };                   // 4-byte lookup iterator
 
-void* FUN_00e823a0(int id, void* out);                         // 0x00e4cc40
+void* FUN_00e823a0(SP::cResourceHandle* handle, void* out);                         // 0x00e4cc40
 void  FUN_00e51a40(int, int, void*, int);                      // 0x00e51a40
 float FUN_006994a0(float*, float*, const void*);               // 0x006994a0
 void  FUN_00e85dc0(int n, const float* restOffsets, const float* masses,
@@ -111,10 +104,11 @@ __declspec(noinline) static void FUN_00e5a1a0(char* cell)
             char o1[4];
             char o2[4];
             ((ObjHolder_s00e5_a430*)o1)->Init();
-            char* r = (char*)FUN_00e823a0(*(int*)(cell + 0x108), o1);
+            const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e823a0(
+                *reinterpret_cast<SP::cResourceHandle**>(cell + 0x108), o1));
             ((ObjHolder_s00e5_a430*)o2)->Init();
-            FUN_00e823a0(*(int*)r, o2);
-            int state = *(int*)(r + 0xb4);
+            FUN_00e823a0(definition->keyStructure, o2);
+            int state = definition->cellType;
             if (state != 0 && state != 5) {
                 FUN_00e51a40(0x16ae800, *(int*)cell, cell + 0x250, *(int*)(cell + 0x24c));
                 *(int*)(cell + 0x24c) = lvl;
@@ -133,11 +127,11 @@ void keep_00e5a1a0(char* cell) { FUN_00e5a1a0(cell); }
 float FUN_00e5a2a0(float* a, float* b, float d);
 
 // @ 0x00e5a430
-void FUN_00e5a430(Cell_s00e5_a430* cell, CellDefinition_s00e5_a430* definition, float elapsed)
+void FUN_00e5a430(Cell_s00e5_a430* cell, SP::cSPCellData* definition, float elapsed)
 {
     FUN_00e5a1a0((char*)cell);
 
-    if (definition->mSuspendShapeMatching)
+    if (definition->fixedOrientation)
         return;
 
     const int count = cell->mNumNodes;
@@ -158,7 +152,7 @@ void FUN_00e5a430(Cell_s00e5_a430* cell, CellDefinition_s00e5_a430* definition, 
 
     ObjIter_s00e5_a430 object;
     ((ObjHolder_s00e5_a430*)&object)->Init();
-    FUN_00e823a0(definition->mID, &object);
+    FUN_00e823a0(definition->keyStructure, &object);
 
     const int level = cell->mLevel;
     Matrix33_s00e5_a430 rotation;

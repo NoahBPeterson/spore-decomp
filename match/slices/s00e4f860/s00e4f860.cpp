@@ -17,6 +17,8 @@ extern "C" char g_16b3de8[];
 extern "C" char g_16b4178[];
 
 #include "types.h"
+#include "SP/cSPCellData.h"
+#include "SP/cCellGlobals.h"
 #include <xmmintrin.h>
 #include "sse_helpers.h"
 
@@ -131,8 +133,8 @@ void FUN_00e50020(float* a, float* b) {
 // @ 0x00e4ff10
 char FUN_00e4ff10(char* p) {
   cGuard16 g;
-  char* r = (char*)FUN_00e823a0(*(int*)(p + 0x108), &g);
-  return *(char*)(r + 0x318);
+  const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e823a0(*(int*)(p + 0x108), &g));
+  return definition->triggersEscapeMission;
 }
 
 // @ 0x00e503a0
@@ -379,22 +381,22 @@ void FUN_00e50680(int handle, int idx) {
 // @ 0x00e4f9d0  select a level float by (state,b)
 static float FUN_00e4f9d0(int handle) {
   cGuard16 g;
-  char* r = (char*)FUN_00e823a0(handle, &g);
+  const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e823a0(handle, &g));
   cGuard16 g2;
-  char* o = (char*)FUN_00e4ce40(&g2);
-  switch (*(int*)(r + 0xbc)) {
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g2));
+  switch (definition->density) {
     case 0:
-      switch (*(int*)(r + 0xb4)) {
-        case 1:  return *(float*)(o + 0x58);
-        case 2: case 6: return *(float*)(o + 0x5c);
-        case 3: case 5: case 7: return *(float*)(o + 0x60);
-        case 4:  return *(float*)(o + 100);
+      switch (definition->cellType) {
+        case 1:  return globals->densityRock;
+        case 2: case 6: return globals->densitySolid;
+        case 3: case 5: case 7: return globals->densityLiquid;
+        case 4:  return globals->densityAir;
         default: return 1.0f;
       }
-    case 1: return *(float*)(o + 0x60);
-    case 2: return *(float*)(o + 100);
-    case 3: return *(float*)(o + 0x5c);
-    case 4: return *(float*)(o + 0x58);
+    case 1: return globals->densityLiquid;
+    case 2: return globals->densityAir;
+    case 3: return globals->densitySolid;
+    case 4: return globals->densityRock;
     default: return 1.0f;
   }
 }
