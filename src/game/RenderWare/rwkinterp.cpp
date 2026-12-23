@@ -1382,13 +1382,31 @@ void FixupHolder::Finish()
 	mpFn(0, this);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x01200960
 WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
 {
-	rec->mpLink = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpLink);
-	rec->mpData8 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData8);
-	rec->mpDataC = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpDataC);
-	rec->mpData10 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData10);
+	Arena* arena = ctx->mpHost->mpArena;
+	void* slot = rec->mpLink;
+	rec->mpLink = (void*)arena->ObjectToId(slot);
+
+	ArenaHost* host = ctx->mpHost;
+	slot = rec->mpData8;
+	arena = host->mpArena;
+	_ReadWriteBarrier();
+	rec->mpData8 = (void*)arena->ObjectToId(slot);
+
+	host = ctx->mpHost;
+	slot = rec->mpDataC;
+	arena = host->mpArena;
+	_ReadWriteBarrier();
+	rec->mpDataC = (void*)arena->ObjectToId(slot);
+
+	arena = ctx->mpHost->mpArena;
+	slot = rec->mpData10;
+	rec->mpData10 = (void*)arena->ObjectToId(slot);
 	return ctx;
 }
 
