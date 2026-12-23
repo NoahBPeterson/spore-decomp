@@ -1479,6 +1479,13 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
 }
 }  // namespace civroll
 
+namespace civroll {
+struct FeedbackItem { uint32_t key; FeedbackEvent event; };
+struct FeedbackResult { FeedbackNode* node; bool inserted; };
+struct FeedbackFlag { bool replace; };
+struct FeedbackInsert { void FUN_00e2c200(FeedbackResult*, const FeedbackItem*, FeedbackFlag); };
+}
+
 // @ 0x00e2c840
 namespace civroll {
 bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
@@ -1487,31 +1494,33 @@ bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
     if (!(page > 0))
         page = 1;
 
-    FeedbackNode* node;
-    mMap.Find(&node, &key);
+    FeedbackResult result;
+    mMap.Find(&result.node, &key);
+    const uint32_t id = key;
+    FeedbackNode* node = result.node;
     if ((void*)node == (void*)&mMap.mpAnchor)
     {
-        FeedbackEvent value;
-        value.mField00 = 0;
-        value.mField04 = 0;
-        value.mField08 = 0;
-        value.mField0c = 0;
-        value.mField08 = (int)key;
-        const uint32_t maskedKey = key & 0xffffff00u;
-        mMap.Insert(&node, &value, maskedKey);
-        if (key != (uint32_t)mField9c)
-            node->mValue.mField08 = ++mCounter94;
-        else
-            node->mValue.mField08 = 0;
+        FeedbackItem value;
+        value.event.mField00 = 0;
+        value.event.mField04 = 0;
+        value.event.mField08 = 0;
+        value.event.mField0c = 0;
+        FeedbackFlag& flag = *(FeedbackFlag*)&key;
+        flag.replace = false;
+        value.key = id;
+        ((FeedbackInsert*)&mMap)->FUN_00e2c200(&result, &value, flag);
+        node = result.node;
+        int index = id != (uint32_t)mField9c ? ++mCounter94 : 0;
+        node->mValue.mField08 = index;
     }
 
     node->mValue.mField04 = page;
     node->mValue.mField0c = b;
     node->mValue.mField00 = a;
 
-    if (key == (uint32_t)mField9c &&
+    if (id == (uint32_t)mField9c &&
         (node->mValue.mField08 > 0 || mField98 != b))
-        ((cSPUIRolloverCivCityHall*)this)->SetPrimaryPopulationGroupId(key);
+        ((cSPUIRolloverCivCityHall*)this)->SetPrimaryPopulationGroupId(id);
     return true;
 }
 }  // namespace civroll
