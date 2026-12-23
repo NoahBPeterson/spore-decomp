@@ -18,6 +18,7 @@
 extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  operator delete[] (MemoryMan.cpp; the C++ spelling binds ??3 here)
 #include "SP/cIApp.h"
 #include "SP/cCellGame.h"
+#include "SP/cCellGlobals.h"
 #include "SP/cCellGfx.h"
 #include "SP/cPartGfx.h"
 #include "cSPTransform.h"
@@ -3375,17 +3376,17 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
     self->val124c = SP::GetCellTableProperty(0x77540c34, (float)self->counts[11]);
 
     cGuard16 g1;
-    const char* cfg = (const char*)SP::GlobalsGet(&g1);
+    const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&g1));
     if (self->counts[10] != 0) {
         self->val1258 = SP::GetCellTableProperty(0x2c574746,
-            (float)self->counts[9] * *(const float*)(cfg + 0x78) +
-            (float)self->counts[8] * *(const float*)(cfg + 0x74) + (float)self->counts[10]);
+            (float)self->counts[9] * globals->flagellaSpeedAsJet +
+            (float)self->counts[8] * globals->ciliaSpeedAsJet + (float)self->counts[10]);
     } else if (self->counts[9] != 0) {
         self->val1258 = SP::GetCellTableProperty(0xbbab1bf5,
-            (float)self->counts[8] * *(const float*)(cfg + 0x80) + (float)self->counts[9]);
+            (float)self->counts[8] * globals->ciliaSpeedAsFlagella + (float)self->counts[9]);
     } else if (self->counts[8] != 0) {
         self->val1258 = SP::GetCellTableProperty(0x2ef68471,
-            *(const float*)(cfg + 0x7c) * g_1485378 + (float)self->counts[8]);
+            globals->flagellaSpeedAsCilia * g_1485378 + (float)self->counts[8]);
     } else {
         self->val1258 = 0.0f;
     }
@@ -3394,8 +3395,8 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
     if (self->mask1254 == 0) {
         self->mask1254 = 1;
         cGuard16 g2;
-        const char* cfg2 = (const char*)SP::GlobalsGet(&g2);
-        self->val1258 = *(const float*)(cfg2 + 0x90);
+        const SP::cCellGlobals* globals2 = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&g2));
+        self->val1258 = globals2->noPartSpeed;
     }
     self->val1260 = SP::GetCellTableProperty(0xe5015d0c, (float)self->counts[6]);
     self->val125c = SP::GetCellTableProperty(g_16b3c84, (float)self->counts[6]);
@@ -3725,7 +3726,8 @@ double FUN_00e56200(int self)
         if (!anim) {
             void* ref;
             FUN_00743b50(&ref);
-            float f = *(float*)((int)SP::GlobalsGet(&ref) + 0x108);
+            const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
+            float f = globals->nonAnimatingJetMovementFactor;
             FUN_00e82130(&ref);
             return f;
         }
@@ -3733,7 +3735,8 @@ double FUN_00e56200(int self)
         if (!SP::GetAnimationDeformData(anim, 0x98c942b4, &out)) {
             void* ref;
             FUN_00743b50(&ref);
-            float f = *(float*)((int)SP::GlobalsGet(&ref) + 0x108);
+            const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
+            float f = globals->nonAnimatingJetMovementFactor;
             FUN_00e82130(&ref);
             return f;
         }
@@ -3764,8 +3767,8 @@ double FUN_00e56300(int self)
     }
     void* ref;
     FUN_00743b50(&ref);
-    int o = (int)SP::GlobalsGet(&ref);
-    float f = *(float*)(o + 0x104);
+    const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
+    float f = globals->nonAnimatingCiliaMovementFactor;
     FUN_00e82130(&ref);
     return (double)f;
 }
@@ -6323,8 +6326,8 @@ void FUN_00e67330(int a, int b, float* pos, float radius, int soundId)
         return;
     char ref[4];
     FUN_00743b50_s00e6_6980(ref);
-    char* info = (char*)SP::GlobalsGet(ref);
-    if (radius < F(info, 0x6c)) {
+    const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref));
+    if (radius < globals->minDragCollisionSpeed) {
         FUN_00e82130_s00e6_6980(ref);
         return;
     }
@@ -6346,7 +6349,7 @@ void FUN_00e67330(int a, int b, float* pos, float radius, int soundId)
     rec[2] = soundId;
     rec[3] = soundId;
     rec[0] = a;
-    *(u8*)((char*)rec + 0x1c) = radius < F(info, 0x70) ? 1 : 0;
+    *(u8*)((char*)rec + 0x1c) = radius < globals->minImpactCollisionSpeed ? 1 : 0;
     rec[4] = I(pos, 0);
     rec[5] = I(pos, 4);
     rec[6] = I(pos, 8);
