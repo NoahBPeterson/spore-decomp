@@ -393,6 +393,22 @@ inline void HashNext(HashNode**& b, HashNode*& node)
 }
 
 #pragma pack(push, 4)
+struct CompRef {
+    IComp* mp;
+    IComp* operator->() const { return mp; }
+    operator IComp*() const { return mp; }
+    CompRef& operator=(IComp* p) {
+        IComp* old = mp;
+        if (p != old) {
+            if (p)
+                p->q00();
+            mp = p;
+            if (old)
+                old->q04();
+        }
+        return *this;
+    }
+};
 class cEffectsManager {
 public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -446,7 +462,7 @@ public:
     HashTable       mHash;                       // +0x224
     union {
         IWorld*     mWorld;                      // +0x244
-        IComp*      mWorldComp;
+        CompRef     mWorldComp;
     };
     eastl::string8  mName;                       // +0x248
 
@@ -1563,24 +1579,10 @@ void cEffectsManager::ResetState()
 // @ 0x00a6cbc0
 void cEffectsManager::SetComponent244(IComp* p)
 {
-    IComp* old;
-    if (p != 0) {
-        old = mWorldComp;
-        if (p == old)
-            return;
-        p->q00();
-    }
-    else {
-        p = (IComp*)v21(0);
-        old = mWorldComp;
-        if (p == old)
-            return;
-        if (p != 0)
-            p->q00();
-    }
-    mWorldComp = p;
-    if (old)
-        old->q04();
+    if (p != 0)
+        mWorldComp = p;
+    else
+        mWorldComp = (IComp*)v21(0);
 }
 
 // @ 0x00a6cc20

@@ -1350,16 +1350,17 @@ WindowAreaVec4* ComputeWindowArea(WindowAreaVec4* out, UIWindowInterface* w)
     WindowAreaVec4* a = w->GetRealArea();
     out->x = a->x; out->y = a->y; out->z = a->z; out->w = a->w;
     UIWindowInterface* parent = w->GetParent();
-    if (parent == 0) return out;
-    WindowAreaVec4* b = parent->GetArea();
-    WindowAreaVec4 tmp;
-    tmp.x = b->x; tmp.y = b->y; tmp.z = b->z; tmp.w = b->w;
-    for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
-        ILayoutProcView* v = static_cast<ILayoutProcView*>(it->Cast(0xcf3df10b));
+    if (parent != 0) {
+        WindowAreaVec4* b = parent->GetArea();
+        WindowAreaVec4 tmp;
+        tmp.x = b->x; tmp.y = b->y; tmp.z = b->z; tmp.w = b->w;
+        for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
+        ILayoutProcView* v = it != 0 ? static_cast<ILayoutProcView*>(it->Cast(0xcf3df10b)) : 0;
         if (v != 0) {
             v->AddRef();
             v->AdjustArea(&tmp, out);
             v->Release();
+        }
         }
     }
     return out;
@@ -3650,6 +3651,8 @@ Holder* Holder::DeleteThis(unsigned char flags)
 }
 
 struct ScaleArgs {
+    EA::UTFWin::IWindow* source;
+    EA::UTFWin::IWindow* target;
     int kind;
     float x;
     float y;
@@ -3658,30 +3661,40 @@ struct ScaleArgs {
 };
 extern float g_half_1471064;   // 0x01471064
 static inline void  vcall4(void* o, int off, void* a, void* b, void* c, void* d) { ((void (__thiscall*)(void*, void*, void*, void*, void*))(*(void***)(o))[(off) / 4])(o, a, b, c, d); }
-__declspec(noinline) void __cdecl FUN_00809ff0(void* self);
+struct AreaPoint_00809ff0 {
+    float x, y;
+    AreaPoint_00809ff0() {}
+    AreaPoint_00809ff0(float x_, float y_) : x(x_), y(y_) {}
+};
+struct AreaRect_00809ff0 {
+    float x1, y1, x2, y2;
+    AreaRect_00809ff0(const EA::RectT<float>& r) : x1(r.mLeft), y1(r.mTop), x2(r.mRight), y2(r.mBottom) {}
+    void Offset(float dx, float dy) { x1 += dx; y1 += dy; x2 += dx; y2 += dy; }
+    AreaPoint_00809ff0 Center() const { return AreaPoint_00809ff0((x2 + x1) * 0.5f, (y2 + y1) * 0.5f); }
+};
+struct IMessageTarget_00809ff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual bool SendMsg(EA::UTFWin::IWindow* source, EA::UTFWin::IWindow* dest, const ScaleArgs& msg, bool bAlwaysSend);
+};
+static inline IMessageTarget_00809ff0& GetMgr_00809ff0() { return *(IMessageTarget_00809ff0*)GetManager_00957f30(); }
+__declspec(noinline) void __cdecl FUN_00809ff0(EA::UTFWin::IWindow* self);
 
 // @ 0x00809ff0
-void __cdecl FUN_00809ff0(void* self)
+void __cdecl FUN_00809ff0(EA::UTFWin::IWindow* self)
 {
-    float* r = (float*)vp0(vp0(self, 0x10), 0x38);
-    float a = -r[0];
-    float b = -r[1];
-    float t0 = a + r[0];
-    float t1 = b + r[1];
+    AreaRect_00809ff0 area(self->GetParent()->GetPhysicalArea());
+    area.Offset(-area.x1, -area.y1);
+    AreaPoint_00809ff0 c = area.Center();
     ScaleArgs args;
-    args.x = (r[2] + a) + t0;
-    args.y = (b + r[3]) + t1;
-    args.x *= g_half_1471064;
-    args.y *= g_half_1471064;
-    args.kind = 6;
+    args.x = c.x;
+    args.y = c.y;
     args.a = 8;
     args.b = 0x3e8;
-    void* mgr = GetManager_00957f30();
-    vcall4(mgr, 0x10, 0, (UIWindowInterface*)vp0(self, 0x10), &args, 0);
-    args.kind = 7;
+    args.kind = 6;
+    GetMgr_00809ff0().SendMsg(0, self->GetParent(), args, false);
     args.a = 0;
-    mgr = GetManager_00957f30();
-    vcall4(mgr, 0x10, 0, (UIWindowInterface*)vp0(self, 0x10), &args, 0);
+    args.kind = 7;
+    GetMgr_00809ff0().SendMsg(0, self->GetParent(), args, false);
 }
 
 // @ 0x0080a0f0

@@ -63,6 +63,7 @@ float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c);
 struct Point2F {
     float x, y;
     Point2F() {}
+    Point2F(float x_, float y_) : x(x_), y(y_) {}
     Point2F(const Point2F &p) : x(p.x), y(p.y) {}
 };
 
@@ -91,6 +92,8 @@ struct ImageInfoResourceBase {
 };
 
 struct ImageInfoSerializableBase {
+    uint32_t mRefCount;                      // +0x08
+    ImageInfoSerializableBase() : mRefCount(0) {}
     virtual void Slot0();
     virtual void Slot1();
     virtual ~ImageInfoSerializableBase() {}
@@ -101,7 +104,6 @@ struct ImageInfoSerializableBase {
 
 // cSPUIStdDrawableImageInfo (no generated header in src/game/include; size 0x98).
 struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSerializableBase, public MultiHeapObject {
-    uint32_t mRefCount;                      // +0x08
     AutoRefCount<Image> mpImage;             // +0x0c
     AutoRefCount<Image> mpIcon;              // +0x10
     uint32_t mImageColor;                    // +0x14
@@ -117,7 +119,7 @@ struct StdDrawableImageInfo : public ImageInfoResourceBase, public ImageInfoSeri
     cDropShadowDescriptor mShadowHalo;       // +0x70
 
     virtual void GetSerializationInfo(SerInfo &info);
-    StdDrawableImageInfo *Construct();                                 // 0x00830810
+    StdDrawableImageInfo();                                            // 0x00830810
     void *ScalarDtor(unsigned int flags);                              // 0x00831030
     void CopyFrom(const StdDrawableImageInfo *src);                    // 0x008310a0
 };
@@ -282,42 +284,22 @@ float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c)
     return dst;
 }
 
-static __forceinline void InitDropShadow(cDropShadowDescriptor *shadow)
+inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor()
+    : mSize(0), mStrength(2), mQuality(3)
 {
-    shadow->mSize = 0;
-    shadow->mStrength = 2;
-    shadow->mQuality = 3;
-    shadow->mSizeX = 0.0f;
-    shadow->mSizeY = 0.0f;
-    shadow->mOffsetX = 0.0f;
-    shadow->mOffsetY = 0.0f;
-    shadow->mColor = 0;
-    shadow->SetStrength(2);
+    mSizeX = 0.0f;
+    mSizeY = 0.0f;
+    mOffsetX = 0.0f;
+    mOffsetY = 0.0f;
+    mColor = 0;
+    SetStrength(2);
 }
 
 // @ 0x00830810
-StdDrawableImageInfo *StdDrawableImageInfo::Construct()
+StdDrawableImageInfo::StdDrawableImageInfo()
+    : mpImage(), mpIcon(), mImageColor(0xffffffff), mIconColor(0xffffffff), mFlags1C(1), mIconAlign(1), mFlags24(1),
+      mImageScale(1.0f, 1.0f), mImageOffset(0.0f, 0.0f), mIconScale(1.0f, 1.0f), mIconOffset(0.0f, 0.0f)
 {
-    ImageInfoVptrs *vptrs = reinterpret_cast<ImageInfoVptrs *>(this);
-    *reinterpret_cast<void * volatile *>(&vptrs->vptr4) = &g_vtblContentValidation;
-    mRefCount = 0;
-    vptrs->vptr0 = &g_vtblImgInfo;
-    vptrs->vptr4 = &g_vtblImgInfoSec;
-    mpImage.mpObject = 0;
-    mpIcon.mpObject = 0;
-    mImageColor = 0xffffffff;
-    mIconColor = 0xffffffff;
-    mFlags1C = 1;
-    mIconAlign = 1;
-    mFlags24 = 1;
-    mImageScale.x = 1.0f; mImageScale.y = 1.0f;
-    mImageOffset.x = 0.0f; mImageOffset.y = 0.0f;
-    mIconScale.x = 1.0f; mIconScale.y = 1.0f;
-    mIconOffset.x = 0.0f; mIconOffset.y = 0.0f;
-
-    InitDropShadow(&mShadowStroke);
-    InitDropShadow(&mShadowHalo);
-    return this;
 }
 
 // @ 0x00830910
