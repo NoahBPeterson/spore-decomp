@@ -790,13 +790,7 @@ void Unwind_01215680(Frame fp)
     Clean<T_ae9670>(fp, -0x1c);
 }
 
-// @ 0x01215710
-void Unwind_01215710(Frame fp)
-{
-    Clean<T_4a9b10>(fp, -0x34);
-    Clean<T_ae9670>(fp, -0x1c);
-    Del(fp, -0x34, g_tag13ebc58);
-}
+// @ 0x01215710 (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
 // @ 0x01215770
 void Unwind_01215770(Frame fp)
