@@ -760,13 +760,7 @@ static inline void DelOther(Frame fp, int off, const char* tag)
     operator_delete_00926060(Slot(fp, off), tag, 0, 0, 0, 0);
 }
 
-// @ 0x01215350
-void Unwind_01215350(Frame fp)
-{
-    Del(fp, 0x04, g_tag13ebc58);
-    Clean<T_7a9610>(fp, 0x04);
-    Clean<T_933960>(fp, -0x1c);
-}
+// @ 0x01215350 (source in src/game/SPEngine/SPAppCameraManager.cpp)
 
 // @ 0x01215390 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01215390(Frame fp)

@@ -989,3 +989,6 @@ cCameraManager_007c75e0::cCameraManager_007c75e0()
 
 // globals this file uses, with the values the game starts with
 eastl::string16 gDefaultCameraString;  // 0x01636248
+
+// @ 0x01215350 __unwindfunclet$?Init@cCameraManager@SP@@UAE_NPBD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c70b0)
