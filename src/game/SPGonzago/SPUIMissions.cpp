@@ -345,7 +345,7 @@ public:
     float mCardStartY;                          // 0x60
     uint8_t mPad64[0x90];                       // 0x64
     UI::TextZoomName* mpTextZoom;               // 0xf4
-    cUIMissionCardPanel(uint32_t unused) throw();                       // 0x00e15a10
+    void Load(uint32_t mode);                                          // 0x00e15a10
     ~cUIMissionCardPanel();
 };
 }  // namespace SP
@@ -4324,8 +4324,30 @@ cUIMissionCardPanel_s00e1_5910::~cUIMissionCardPanel_s00e1_5910()
 {
 }
 
+struct PropertyRef_00e15a10 {
+    Property* mp;
+    PropertyRef_00e15a10() : mp(0) {}
+    ~PropertyRef_00e15a10() { if (mp) mp->Release(); }
+    Property** AsOutParam()
+    {
+        if (mp) {
+            Property* const old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return &mp;
+    }
+};
+static inline void ReadFloat_00e15a10(Property* list, uint32_t id, float& value)
+{
+    if (list) {
+        Property* p;
+        if (list->GetPropertyFrom(id, &p) && p->mType == 0xd)
+            value = *p->GetFloat();
+    }
+}
 // @ 0x00e15a10
-SP::cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee*/) throw()
+void SP::cUIMissionCardPanel::Load(uint32_t /*mode*/)
 {
     // the message-listener subobject lives at +0x24
     void* pListener = (this != nullptr) ? (void*)&mpMainWin : nullptr;
@@ -4340,19 +4362,12 @@ SP::cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the ca
             pServer->AddListener(pListener, g_147fdd0[i]);
     }
 
-    IPropertyContainer* pProperties = (IPropertyContainer*)SP::PropertyManager();
-    Property* pRoot = nullptr;
-    if (pProperties->GetProperty(0x5c770db7, &pRoot) && pRoot != nullptr) {
-        Property* pValue = nullptr;
-        if (pRoot->GetPropertyFrom(0xedf3b85e, &pValue) && pValue->mType == 0xd)
-            mCardSpacing = *pValue->GetFloat();
-        if (pRoot->GetPropertyFrom(0x59d87305, &pValue) && pValue->mType == 0xd)
-            mCardStartY = *pValue->GetFloat();
-        if (pRoot->GetPropertyFrom(0x296a0412, &pValue) && pValue->mType == 0xd)
-            mCardStride = *pValue->GetFloat();
+    PropertyRef_00e15a10 list;
+    if (((IPropertyContainer*)SP::PropertyManager())->GetProperty(0x5c770db7, list.AsOutParam())) {
+        ReadFloat_00e15a10(list.mp, 0xedf3b85e, mCardSpacing);
+        ReadFloat_00e15a10(list.mp, 0x59d87305, mCardStartY);
+        ReadFloat_00e15a10(list.mp, 0x296a0412, mCardStride);
     }
-    if (pRoot != nullptr)
-        pRoot->Release();
 }
 
 // @ 0x00e15b70

@@ -1782,44 +1782,45 @@ void cSPUICommScreen::FUN_00dd2a10()
 }
 }  // namespace SP
 
+struct Rect_00dd2ad0 {
+    float x1, y1, x2, y2;
+    Rect_00dd2ad0(const Rect_00dd2ad0& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    float Width() const { return x2 - x1; }
+    void SetWidth(float w) { x2 = w + x1; }
+};
 // @ 0x00dd2ad0
 namespace SP {
 void cSPUICommScreen::SetSpeakerText(void* text)
 {
-    IWin* edi = 0;
-    if (mpComm_28 != 0) edi = (IWin*)mpComm_28->pv03(0xf15f4bd);
+    IWin* c = mpComm_28;
+    IWin* edi = c ? (IWin*)c->pv03(0xf15f4bd) : 0;
 
     mpComm_28->pv32(text);
 
     {
-        float* a = (float*)mTextScroll_20->pv13();
-        float ax = a[0];
-        float az = a[2];
-        float* b = (float*)mpComm_28->pv13();
-        float v[4];
-        v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3];
-        v[2] = (az - ax) + v[0];
-        mpComm_28->pv24(v);
+        Rect_00dd2ad0 t = (*(const Rect_00dd2ad0*)mTextScroll_20->pv13());
+        Rect_00dd2ad0 r = (*(const Rect_00dd2ad0*)mpComm_28->pv13());
+        r.SetWidth(t.Width());
+        mpComm_28->pv24(&r);
     }
     mpComm_28->pv25(0.0f, 0.0f);
     edi->pv07(1);
     FUN_00807690(mpObj1c, 1);
 
     {
-        float* a = (float*)mTextScroll_20->pv13();
-        float ax = a[0];
-        float az = a[2];
-        float* b = (float*)mpComm_28->pv13();
-        float v[4];
-        v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3];
-        v[2] = (az - ax) + v[0];
-        mpComm_28->pv24(v);
+        Rect_00dd2ad0 t = (*(const Rect_00dd2ad0*)mTextScroll_20->pv13());
+        Rect_00dd2ad0 r = (*(const Rect_00dd2ad0*)mpComm_28->pv13());
+        r.SetWidth(t.Width());
+        mpComm_28->pv24(&r);
     }
     mpComm_28->pv25(0.0f, 0.0f);
     edi->pv07(1);
     FUN_00807690(mpObj1c, 1);
+
 }
-}  // namespace SP
+}
+
+  // namespace SP
 
 namespace SP {
 struct IWin_00dd2c60 {

@@ -6037,10 +6037,16 @@ struct Matrix3 {
 }
 
 namespace m00437400 {
-struct IOwner {
+// The intrusive pointer the block keeps its property list in.
+template <class T> struct ObjectPtr {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct PropertyList {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
-    virtual bool Query(const void* id);  // slot 7
+    virtual bool HasProperty(unsigned int id);  // slot 7
 };
 }
 
@@ -6063,13 +6069,9 @@ struct Anchor {
 }
 
 namespace m00437400 {
-extern const char g_QueryId[];
-}
-
-namespace m00437400 {
 struct SceneObject {
     int pad0[3];
-    IOwner* owner;                // +0x0c
+    ObjectPtr<PropertyList> mpPropList;  // +0x0c
     StateNode* node;              // +0x10
     char pad1[0x33c - 0x14];
     SceneObject* target;          // +0x33c
@@ -6081,7 +6083,6 @@ struct SceneObject {
     StateNode* Nd() { return node; }
     Bitset<32>* NodeFlags() { return &Nd()->flags; }
     SceneObject* Target() { return target; }
-    bool QueryOwner(IOwner* o) { o = owner; return o->Query(g_QueryId); }
     int GetStateA();              // @ 0x0044aa60
     int GetStateB();              // @ 0x0044aa80
     int GetId();                  // @ 0x0044e7e0
@@ -6501,10 +6502,8 @@ void SceneObject_s0043_7400::ClearNodeState()
 namespace m00437400 {
 // @ 0x00437990
 void SceneObject::SetNodeState(int s) {
-    IOwner* x;
-    if (s == 2) {
-        if (!QueryOwner(x)) s = 4;
-    }
+    if (s == 2 && !mpPropList->HasProperty(0xf9efc0))
+        s = 4;
     NodeFlags()->set(8, true);
     Nd()->state = (uint8_t)s;
 }

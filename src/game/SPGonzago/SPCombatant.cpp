@@ -627,12 +627,13 @@ double Sim::SimValue()
 {
     float saved = this->m_02c;
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        if (g_16c7aa4->mMode == 2) {
+        ModeMgr_00bfcb10* mgr = g_16c7aa4;
+        if (mgr->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
             int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
             if (g && ((Obj*)g)->fn25330() && g_16c7aa4->p74->F_f3f950(o))
                 return F_eec5c0(o);
-        } else if (g_16c7aa4->mMode == 1) {
+        } else if (mgr->mMode == 1) {
             return this->m_038;
         }
     }

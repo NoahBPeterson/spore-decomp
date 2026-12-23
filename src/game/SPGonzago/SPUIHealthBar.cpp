@@ -663,7 +663,8 @@ void cSPUIMeter::UpdateFromSource()
     if (!pSource->GetRange(m_bRangeType, afRange))
         return;
 
-    IWindow* pWindow = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
+    ::cSPUILayout* pLayout = mLayout;
+    IWindow* pWindow = (IWindow*)pLayout->FindWindowByID(m_nRootID, true);
     if (pWindow == nullptr)
         return;
 

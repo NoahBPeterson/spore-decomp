@@ -6253,52 +6253,39 @@ void __cdecl Grid_Notify(char flag, char* obj, char* rec, unsigned p4, double d5
     fn(p4, d5, *(unsigned*)(rec + 0x41), *(unsigned*)(rec + 0x4d), obj);
 }
 
+typedef void (*GridInsertFn_00bc85b0)(void*, double, void*, unsigned, char*);
+struct GridOwner_00bc85b0 { char m00[0xc]; GridInsertFn_00bc85b0 mpOnInsert; };
 // @ 0x00bc85b0
 extern "C" void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* obj) throw(...)
 {
+    GridNode* node = (GridNode*)host;
     bool done = false;
-    GridNode* hostNode = (GridNode*)host;
     do {
         GridWalkRec* rec = (GridWalkRec*)obj;
-        switch (hostNode->mKind) {
+        switch (node->mKind) {
+        case 0: {
+            GridOwner_00bc85b0* owner = (GridOwner_00bc85b0*)node->mpOwner;
+            if (owner && owner->mpOnInsert)
+                owner->mpOnInsert(a1, a2, a3, rec->mIdx != 0xffffffff ? rec->mIdx : node->mDefaultIdx, rec->mBody);
+            done = true;
+            break;
+        }
         case 1: {
-            char* owner = hostNode->mpOwner;
-            if (owner != 0) {
-                void (*fn)(void*, double, void*, unsigned, char*) =
-                    *(void (**)(void*, double, void*, unsigned, char*))(owner + 0xc);
-                if (fn != 0) {
-                    unsigned idx = rec->mIdx;
-                    if (idx == 0xffffffff)
-                        idx = hostNode->mDefaultIdx;
-                    fn(a1, a2, a3, idx, rec->mBody);
-                }
-            }
-            if (rec->mChild < hostNode->mChildCount)
-                hostNode = (GridNode*)((char*)hostNode->mpChildren + rec->mChild * 0x88);
+            GridOwner_00bc85b0* owner = (GridOwner_00bc85b0*)node->mpOwner;
+            if (owner && owner->mpOnInsert)
+                owner->mpOnInsert(a1, a2, a3, rec->mIdx != 0xffffffff ? rec->mIdx : node->mDefaultIdx, rec->mBody);
+            if (rec->mChild < node->mChildCount)
+                node = &node->mpChildren[rec->mChild];
+            else
+                done = true;
             break;
         }
         case 2:
             done = true;
             break;
-        case 0: {
-            char* owner = hostNode->mpOwner;
-            if (owner != 0) {
-                void (*fn)(void*, double, void*, unsigned, char*) =
-                    *(void (**)(void*, double, void*, unsigned, char*))(owner + 0xc);
-                if (fn != 0) {
-                    unsigned idx = rec->mIdx;
-                    if (idx == 0xffffffff)
-                        idx = hostNode->mDefaultIdx;
-                    fn(a1, a2, a3, idx, rec->mBody);
-                }
-            }
-            break;
         }
-        default:
-            break;
-        }
-        Grid_NewArray(rec, 0xff, 0x2c);
-        obj += 0xac;
+        memset(rec, 0xff, 0x2c);
+        obj += sizeof(GridWalkRec);
     } while (!done);
 }
 

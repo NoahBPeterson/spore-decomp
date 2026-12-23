@@ -1935,6 +1935,7 @@ struct wstr {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   int mAlloc;
+  wstr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(text); }
   wstr() : mpBegin(kEmptyW), mpEnd(kEmptyW), mpCapacity(kEmptyW + 1) {}
   ~wstr() {
     if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
@@ -8645,33 +8646,34 @@ void SetBaseColor(cSPColorRGB col)
   }
 }
 
+static const unsigned int kBaseColorKey = 0x53dbcf1;
+static const unsigned int kFirstColorKey = 0x53dbcf3;
 // @ 0x00b6f180
 void MarkNearestColors()
 {
-  g_used[0] = 0;
-  g_used[4] = 0;
-  g_used[8] = 0;
-  *(unsigned int*)&g_used[0] = 0;
-  *(unsigned int*)&g_used[4] = 0;
-  *(unsigned int*)&g_used[8] = 0;
-  unsigned int k0 = 0x53dbcf1;
-  const cSPColorRGB& base = g_colorMap.Index(k0);
-  for (int n = 2; n != 0; n--) {
+  memset(g_used, 0, sizeof(g_used));
+  unsigned int baseKey = kBaseColorKey;
+  const cSPColorRGB& base = g_colorMap.Index(baseKey);
+  for (int n = 0; n < 2; n++) {
     unsigned int found = 0xffffffff;
     float best = 0.25f;
-    for (unsigned int i = 0; (int)i < 0xc; i++) {
-      unsigned int k = i + 0x53dbcf3;
+    for (int i = 0; i < 12; i++) {
       if (!g_used[i]) {
-        if (i > 0xb) k = 0x53dbcf3;
-        const cSPColorRGB& c = g_colorMap.Index(k);
-        float d = (c.x - base.x) * (c.x - base.x) + (c.y - base.y) * (c.y - base.y) + (c.z - base.z) * (c.z - base.z);
+        unsigned int color = (unsigned int)i < 12 ? kFirstColorKey + i : kFirstColorKey;
+        const cSPColorRGB& c = g_colorMap.Index(color);
+        float dr = c.x - base.x;
+        float dg = c.y - base.y;
+        float db = c.z - base.z;
+        float d = dr * dr;
+        d += dg * dg;
+        d += db * db;
         if (d < best) {
-          found = i;
           best = d;
+          found = i;
         }
       }
     }
-    if (found != 0xffffffff) g_used[found] = 1;
+    if (found != 0xffffffff) g_used[found] = true;
   }
 }
 
@@ -8688,25 +8690,123 @@ unsigned int SP::cSPIdentity::GetIDColorAsPackARGB() const
   return PackARGB(g_colorMap.Index(k));
 }
 
+namespace port_00688ad0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern char gEmptyString[2];                          // 0x01667bac
+// eastl::string16
+struct WideString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    __forceinline WideString()
+    {
+        mpBegin = (wchar_t*)gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    WideString(const WideString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, x.mpBegin, n * 2);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    ~WideString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    void AllocateSelf(unsigned n);
+};
+struct Pair {
+    unsigned first;
+    WideString second;
+    Pair(const unsigned& a, const WideString& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<unsigned, WideString>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const unsigned& a, const unsigned& b) { return a < b; }
+    static const unsigned& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const unsigned& key);
+    __declspec(noalias) Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x006889e0
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    WideString& operator[](const unsigned& key);
+};
+__forceinline Iterator Map::lower_bound(const unsigned& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+
+// @ 0x00688ad0
+inline __declspec(noinline) WideString& Map::operator[](const unsigned& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, WideString()));
+    return it->second;
+}
+}  // namespace port_00688ad0
+
+static __inline int TextLength(const wchar_t* text) {
+  const wchar_t* end = text;
+  while (*end) ++end;
+  return (int)(end - text);
+}
 // @ 0x00b6f380
 void cColorSet::LoadNames(wstr* out)
 {
   cString_s00b6_e3d0 s;
   s.Load(0xcdf005ab, mKey, L"!!!Color Name");
-  wstr tmp;
-  tmp.mpBegin = 0;
-  tmp.mpEnd = 0;
-  tmp.mpCapacity = 0;
-  ((cWString*)&tmp)->RangeInitialize(s.GetText());
+  wstr tmp(s.GetText());
   if (&tmp != &g_translator->mText0) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText0)->assign(tmp.mpBegin, tmp.mpEnd);
   if (out != &g_translator->mText1) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText1)->assign(out->mpBegin, out->mpEnd);
   for (unsigned int i = 0; i < 0x12; i++) {
     s.Load(0xcdf005ab, i, L"!!!Entity Name");
-    const wchar_t* p = s.GetText();
-    wstr& dst = mNames[i];
-    const wchar_t* e = p;
-    while (*e) e++;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign(p, e);
+    const wchar_t* text = s.GetText();
+    eastl::basic_string<wchar_t, eastl::allocator>& name = (eastl::basic_string<wchar_t, eastl::allocator>&)((port_00688ad0::Map&)mNames)[i];
+    name.assign(text, text + TextLength(text));
   }
 }
 
