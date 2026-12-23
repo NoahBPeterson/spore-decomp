@@ -49,3 +49,8 @@
 ../src/game/Spui/SPUILayout.cpp  ?HandleLayoutResourceChangedMsg@@YG_NIPBULayoutMsgPayload@@@Z  00810d30  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?CreateResource@cSPUILayoutResourceFactory@@UAE_NPAVRecord@ResourceMan@EA@@PAPAVResource@34@PAXI@Z  008107d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include /GS-
 ../src/game/Spui/SPUILayout.cpp  ?SetVisibility@cSPUILayoutObjectCollection@@QAE_N_N@Z  00810310  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?AddWorld@cSPUILayoutManager@@QAEPAVIWindow@UTFWin@EA@@IH@Z  00811110  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?place_it@cSPUILayoutObjectCollection@@QAE_NXZ  00811330  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?CloseLayout@cSPUILayoutManager@@QAE_NPAVcSPUILayoutObjectCollection@@_N@Z  008117f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?Reload@cSPUILayoutObjectCollection@@UAE_NXZ  00811c20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?Execute@cSPUILayoutCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  008124a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

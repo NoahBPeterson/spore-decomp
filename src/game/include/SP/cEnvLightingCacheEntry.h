@@ -9,7 +9,7 @@
 
 namespace SP {
 
-// dev size 0x1d0 -> retail size 0x1d0 (re-laid from the PDB, unverified in retail)
+// dev size 0x1d0 -> retail size 0x1e0 (override)
 #pragma pack(push, 8)
 struct cEnvLightingCacheEntry {
  public:
@@ -19,9 +19,11 @@ struct cEnvLightingCacheEntry {
  public:  // data (retail offsets)
   SP::cShaderDataLightingInfo mShaderData;                     // 0x000 relaid
   cSPVector3 mPosition;                                        // 0x1c0 relaid
+  int mRefCount;                                               // 0x1cc retail-only
+  int mGridIndex;                                              // 0x1d0 retail-only
 };
 #pragma pack(pop)
-// sizeof(cEnvLightingCacheEntry) expected 0x1d0 (unverified)
+// sizeof(cEnvLightingCacheEntry) expected 0x1e0 (unverified)
 
 }  // namespace SP
 
