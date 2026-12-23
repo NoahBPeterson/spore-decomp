@@ -805,8 +805,6 @@ struct AudioObjectBase_00a417b0 {
 struct AudioObject_00a417b0 : AudioObjectBase_00a417b0 {
     AudioObject_00a417b0() {}
     virtual void AddRef();
-    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct AudioObjectRef_00a417b0 {
     AudioObject_00a417b0* mpObject;
@@ -827,7 +825,7 @@ char FactoryObj::Run(int key, int* out, int a, int b)
 {
     char result = 0;
     if (out) {
-        AudioObjectRef_00a417b0 object(new ("Audio") AudioObject_00a417b0());
+        AudioObjectRef_00a417b0 object(new ("Audio", 0, 0, 0, 0) AudioObject_00a417b0());
         if (object) {
             if (key)
                 result = Create(key, (int*)(AudioObject_00a417b0*)object, a, b);
@@ -1230,3 +1228,6 @@ struct t_text_s00a4f840 {
     t_glist_s00a4f840* te_glist;     // +0x30
 };
 
+
+// @ 0x01219d10 __unwindfunclet$?Run@FactoryObj@@QAEDHPAHHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a417b0)

@@ -14254,3 +14254,18 @@ G48 g_g48;  // 0x0166da48
 namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
 namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8
 extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90
+
+// @ 0x012188a0 __unwindfunclet$?GetTexture2@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX1@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a29690)
+
+// @ 0x012186c0 __unwindfunclet$?Init@System_s00a2_4e10@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a252b0)
+
+// @ 0x01218870 __unwindfunclet$?GetTexture@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a29450)
+
+// @ 0x012189f0 __unwindfunclet$?SendToGroup@System@port_00a2c450@@QAE_NIPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2c450)
+
+// @ 0x01218a20 __unwindfunclet$?AddGroup@System@port_00a2c590@@QAE_NI@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2c590)

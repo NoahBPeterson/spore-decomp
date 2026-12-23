@@ -8435,3 +8435,6 @@ template C9230* eastl::uninitialized_copy_ptr<C9230>(C9230*, C9230*, C9230*);
 
 // @ 0x006eba70
 template RenderEntity* eastl::uninitialized_copy_ptr<RenderEntity>(RenderEntity*, RenderEntity*, RenderEntity*);
+
+// @ 0x01210980 __unwindfunclet$??$uninitialized_copy_ptr@UC9230@@@eastl@@YAPAUC9230@@PAU1@00@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006e93d0)

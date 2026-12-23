@@ -1354,3 +1354,6 @@ String& Map::operator[](const unsigned& key)
     return it->second;
 }
 }  // namespace port_00a3a9a0
+
+// @ 0x01219950 __unwindfunclet$?Init@cEventModifier_s00a3_9ce0@Audio@SP@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a3a180)

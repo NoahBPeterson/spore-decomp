@@ -2643,3 +2643,6 @@ void TexPreload::PreloadTextureList(PropKey* key)
     if (mgr->GetPropertyList(key->group, id, &list))
         PreloadTextureList((void*)list.p);
 }
+
+// @ 0x01214650 __unwindfunclet$?CreateMipmapChainJob@@YA_NPAUImg@@PAPAUCJob@@D@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007b13b0)

@@ -1279,3 +1279,6 @@ cSmoothCameraController* __cdecl CreateSmoothCameraController(cPropertyList* con
 
 // globals this file uses, with the values the game starts with
 cSPVector3 g_kVec3Zero3;  // 0x016389dc
+
+// @ 0x012161c0 __unwindfunclet$?Reset@cSmoothCameraController@@UAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007de7d0)

@@ -2331,3 +2331,6 @@ ns536d40::Big50* CreateBig50(ns536d40::RefTarget* a, void* b)
     ScratchSlots<14>();
     return new ("Swarm", 0, 0, 0, 0) ns536d40::Big50(a, b);
 }
+
+// @ 0x0120bf00 __unwindfunclet$?CreateBig50@@YAPAUBig50@ns536d40@@PAURefTarget@2@PAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00537c10)

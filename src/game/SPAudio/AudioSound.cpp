@@ -133,7 +133,7 @@ struct RetailResponsePrimitive : IRetailAudioPrimitive {
     void SetCurveData(void* data, int count);             // 0x00a171c0
     void SetModSource(IRetailAudioPrimitive* src);        // 0x00a37080
     static void* operator new(size_t size);               // 0x00a171e0
-    static void  operator delete(void* ptr);
+    static void  operator delete(void* ptr, size_t size);  // 0x00a17220
     uint8_t mStorage[0x38c - 4];
 };
 
@@ -3432,3 +3432,6 @@ template SoundHashTable<20, false>::SoundHashTable(unsigned, const FixedHash::Ke
 // @ 0x00a1ce60 ??0?$SoundHashTable@$0CI@$0A@@@QAE@IABUKeyHash@FixedHash@@ABUModRangeHash@2@ABURangedHash@2@ABUKeyEqual@2@ABUExtractKey@2@ABU?$Allocator@$0CI@$0M@$03@2@@Z
 template SoundHashTable<40, false>::SoundHashTable(unsigned, const FixedHash::KeyHash&, const FixedHash::ModRangeHash&, const FixedHash::RangedHash&,
                                                    const FixedHash::KeyEqual&, const FixedHash::ExtractKey&, const FixedHash::Allocator<40, 12>&);
+
+// @ 0x01218200 __unwindfunclet$?ConfigurePrimitivesImpl@RetailAudioSound@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a1c460)

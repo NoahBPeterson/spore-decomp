@@ -2252,3 +2252,6 @@ template S1140* eastl::uninitialized_copy_ptr<S1140>(S1140*, S1140*, S1140*);
 
 // @ 0x007d11b0
 template eastl::generic_iterator<S1140> eastl::uninitialized_copy<S1140>(eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>);
+
+// @ 0x01215b60 __unwindfunclet$?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007d1f20)

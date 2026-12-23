@@ -4027,3 +4027,21 @@ template cOptionRetail* eastl::uninitialized_copy_ptr<cOptionRetail>(cOptionReta
 
 // @ 0x007cc6b0
 template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOption*, SP::cOption*, SP::cOption*);
+
+// @ 0x01215530 __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c8530)
+
+// @ 0x01215790 __unwindfunclet$?GatherInformation@cConfigScriptState@SP@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007cb590)
+
+// @ 0x01215950 __unwindfunclet$?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007cce50)
+
+// @ 0x01215450 __unwindfunclet$?OnRegister@cOptionBlockCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c8270)
+
+// @ 0x01215710 __unwindfunclet$?GetPropListSettings@@YAPAVcPropertyList@SP@@PBXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007cace0)
+
+// @ 0x0121577b __ehhandler$??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z
+// (the unwind funclet the compiler emits for the function at 0x007cb480)
