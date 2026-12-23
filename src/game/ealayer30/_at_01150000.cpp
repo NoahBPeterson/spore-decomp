@@ -1604,12 +1604,6 @@ struct MixerTimer {
 	int Init(void* owner);
 };
 
-struct System_s011549c0 {
-	u8  mPad00[0x34];
-	void* mpProfiler;
-	void* GetProfiler();
-};
-
 struct ProfilerLayout {
 	void* mpVTable;
 	u32   mPad04;
@@ -1900,15 +1894,6 @@ void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int c
     } else if (format == 1) {
         eastl_vector_insert(dst, src->mpStorage, (u32)count * 4);
     }
-}
-
-// @ 0x01155670
-NOINLINE ProfilerLayout* Profiler_Init(void* timeSource);   // 0x01155090
-void* System_s011549c0::GetProfiler()
-{
-    if (mpProfiler == 0)
-        mpProfiler = Profiler_Init(this);
-    return mpProfiler;
 }
 
 // @ 0x01155690
