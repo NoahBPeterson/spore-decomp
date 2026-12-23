@@ -5746,7 +5746,8 @@ void cMat4::SetRow(const float* src, char flag)
 
         mQ.Set(src[0] * zero, src[1] * zero, src[2] * zero, src[3] * zero);
 
-        mS = mQ;
+        cVec4* q = &mQ;
+        mS = *q;
 
         mb00 = 0;
         mb01 = 0;

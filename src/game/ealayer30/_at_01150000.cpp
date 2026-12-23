@@ -3456,10 +3456,10 @@ int HELPER_CMpegLayer3B_s0115c360::SetGranuleInfo(unsigned v)
     unsigned char r2 = (unsigned char)((v >> 2) & 3);
     m44 = (unsigned char)(v & 3);
     m3e = (unsigned char)(r0 & 1);
-    unsigned char bVar4 = (unsigned char)(r0 != 3);
-    unsigned char isZero = (unsigned char)(r0 == 0);
     m43 = (unsigned char)r2;
     m16 = 3;
+    unsigned char bVar4 = (unsigned char)(r0 != 3);
+    unsigned char isZero = (unsigned char)(r0 == 0);
     m3b = bVar4;
     m3a = isZero;
     if (isZero) {
@@ -3467,7 +3467,7 @@ int HELPER_CMpegLayer3B_s0115c360::SetGranuleInfo(unsigned v)
     } else {
         unsigned char p = (unsigned char)(bVar4 * 3);
         m41 = (unsigned char)(p + r1);
-        sfreq = (unsigned char)((unsigned char)((bVar4 - 1) & 3) + r1);
+        sfreq = (unsigned char)((bVar4 ? 0 : 3) + r1);
     }
     m18 = (unsigned char)((r2 != 3) + 1);
     u16 t = g_sfbWidths[m41];
@@ -3497,105 +3497,75 @@ int HELPER_CMpegLayer3B_s0115c360::InitFrame(void* data, int unused)
 int HELPER_CMpegLayer3B_s0115c360::DecodeFrame(int* chanOffsets)
 {
     mBase = mPtr;
-    unsigned hdr = GetBitsB(8);
-    SetGranuleInfo(hdr);
+    SetGranuleInfo(GetBitsB(8));
 
-    char small[12];
-    __declspec(align(16)) char a10[2304];
-    char a3610[4608];
-    char a2410[2304];
-    char a1b10[2304];
-    char a1210[2304];
-    char a910[2300];
-
-    char* buf[4];
-    int off[2];
-    buf[1] = a1210;
-    m150 = small;
-    buf[0] = a1b10;
-    off[0] = chanOffsets[0];
-    off[1] = chanOffsets[1];
-    buf[2] = a910;
-    int which = GetBitsB(1);
-    GetSideInfo(which);
-
+    __declspec(align(16)) float samples[3][576];
+    __declspec(align(16)) float stereoLeft[576];
+    __declspec(align(16)) float stereoRight[2][576];
+    __declspec(align(16)) float stereoRatio[576];
+    char regionState[12];
+    m150 = regionState;
+    float* bufs[3] = { samples[0], samples[1], samples[2] };
+    float* out[2] = { (float*)chanOffsets[0], (float*)chanOffsets[1] };
+    const int granule = GetBitsB(1);
+    GetSideInfo(granule);
     mGainTable = (const float*)m2ac;
-
-    unsigned ch = 0;
-    if (m18 != 0) {
-        GrInfo_s0115c360* g = &mGr[which];
-        do {
-            int endBit = (int)(mPtr - mBase) * 8 - mCount;
-            if (m3e == 1)
-                GetScaleFactors(ch, which);
-            else
-                GetScaleFactorsB(ch, which);
-            int cnt = (g->window_switching_flag == 0) + 2;
-            if (cnt != 0) {
-                const void** dst = (const void**)&mTrees[0];
-                for (int k = 0; k < cnt; k++)
-                    dst[k] = mTables[g->table_select[k] * 2];
-            }
-            g_15c0004[0].mBits = 6;
-            g_15c0004[0].mShift = 0x1a;
-            g_15c0004[1].mShift = 0x1c;
-            g_15c0004[0].mTable = g_14cbc30;
-            g_15c0004[1].mTable = g_14cbcb0;
-            g_15c0004[1].mBits = 4;
-            HuffmanDecode(ch, which, (float*)buf[ch], endBit);
-            Dequantize(ch, which, (float*)buf[ch]);
-            g = (GrInfo_s0115c360*)((char*)g + 0x30);
-            ch++;
-        } while (ch < m18);
+    for (unsigned ch = 0; ch < m18; ch++) {
+        const GrInfo_s0115c360* g = &mGr[ch * 2 + granule];
+        const int endBit = BitPos();
+        if (m3e == 1)
+            GetScaleFactors(ch, granule);
+        else
+            GetScaleFactorsB(ch, granule);
+        const int regions = g->window_switching_flag == 0 ? 3 : 2;
+        for (int k = 0; k < regions; k++)
+            mTrees[k] = (const int16_t*)mTables[g->table_select[k] * 2];
+        g_15c0004[0].mTable = g_14cbc30;
+        g_15c0004[0].mBits = 6;
+        g_15c0004[0].mShift = 0x1a;
+        g_15c0004[1].mTable = g_14cbcb0;
+        g_15c0004[1].mBits = 4;
+        g_15c0004[1].mShift = 0x1c;
+        HuffmanDecode(ch, granule, bufs[ch], endBit);
+        Dequantize(ch, granule, bufs[ch]);
     }
-
     if (m18 > 1) {
-        m2c8 = a2410;
-        m2cc = a10;
-        m2d0 = a3610;
-        Stereo(which, (float*)a1b10);
+        m2c8 = stereoRatio;
+        m2cc = stereoLeft;
+        m2d0 = stereoRight;
+        Stereo(granule, samples[0]);
     }
-
-    ch = 0;
-    if (m18 != 0) {
-        GrInfo_s0115c360* g = &mGr[which];
-        do {
-            if (g->window_switching_flag == 0 || g->block_type != 2) {
-                char* t = buf[ch];
-                buf[ch] = buf[2];
-                buf[2] = t;
-            } else {
-                Reorder(ch, which, (float*)buf[ch], (float*)buf[2]);
-            }
-            Antialias(ch, which, (float*)buf[2]);
-            FUN_01165fa0((float*)buf[2], (float*)buf[ch]);
-            m2c4 = m2c0;
-            Imdct36X4(ch, which, (float*)buf[ch]);
-            m4c = m48;
-            if (m34 != 0) {
-                FUN_01148a20();
-                m34 = 0;
-            }
-            HELPER_SignFlip((float*)buf[ch]);
-            HELPER_GatherHistories((float*)buf[ch], (float*)buf[2]);
-            int o = off[ch];
-            char* h = buf[2];
-            int cnt = 0x12;
-            do {
-                PolySynth2(ch, (float*)o, (float*)h);
-                h += 0x80;
-                o += 0x80;
-            } while (--cnt != 0);
-            g = (GrInfo_s0115c360*)((char*)g + 0x30);
-            off[ch] = o;
-            ch++;
-        } while (ch < m18);
+    for (unsigned ch = 0; ch < m18; ch++) {
+        const GrInfo_s0115c360* g = &mGr[ch * 2 + granule];
+        if (g->window_switching_flag == 0 || g->block_type != 2) {
+            float* swapped = bufs[ch];
+            bufs[ch] = bufs[2];
+            bufs[2] = swapped;
+        } else {
+            Reorder(ch, granule, bufs[ch], bufs[2]);
+        }
+        Antialias(ch, granule, bufs[2]);
+        FUN_01165fa0(bufs[2], bufs[ch]);
+        m2c4 = m2c0;
+        Imdct36X4(ch, granule, bufs[ch]);
+        m4c = m48;
+        if (m34 != 0) {
+            FUN_01148a20();
+            m34 = 0;
+        }
+        HELPER_SignFlip(bufs[ch]);
+        HELPER_GatherHistories(bufs[ch], bufs[2]);
+        float* history = bufs[2];
+        for (int i = 0; i < 0x12; i++) {
+            PolySynth2(ch, out[ch], history);
+            history += 32;
+            out[ch] += 32;
+        }
     }
-
-    unsigned rem = -mCount & 7;
-    if (rem != 0)
-        GetBitsB(8 - rem);
-    m10 = (int)(((mPtr - mBase) * 8 - mCount) >> 3);
+    const unsigned rest = -mCount & 7;
+    if (rest != 0)
+        GetBitsB(8 - rest);
+    m10 = (unsigned)BitPos() >> 3;
     return 0;
 }
 
@@ -3958,11 +3928,10 @@ int D_s0115d180::FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5
     unsigned char header[16];
     ReadSpan_s0115d180 span[2];
     FUN_0114d9f0(header, param_2, param_4);
-    unsigned n;
+    unsigned n = 1;
     span[0].mBegin = *(int*)(self + 0x28);
     span[0].mEnd = *(int*)(self + 0x10) + param_3 - 1;
     span[0].mResult = 0;
-    n = 1;
     if (*(unsigned char*)(self + 0x38) != 0) {
         span[1].mBegin = *(int*)(self + 0x2c);
         span[1].mEnd = *(int*)(self + 0x10) + ((param_3 < 0x80) ? param_3 : 0x80) - 1;

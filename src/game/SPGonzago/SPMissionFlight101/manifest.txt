@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?GetHerdSubMission@cSPMissionFlight101@@QAEPAVcSubMission@@XZ  00c55a30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?ValidateHerds@cSPMissionFlight101@@QAEXXZ  00c55ca0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFlight101.cpp  ?SetupEradicateObjects@cSPMissionFlight101@@QAEXXZ  00c55810  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFlight101.cpp  ?HandleMessage@cSPMissionFlight101@@QAEXHPAX@Z  00c560c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

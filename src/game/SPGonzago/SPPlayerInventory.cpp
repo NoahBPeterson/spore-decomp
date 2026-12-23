@@ -570,6 +570,16 @@ extern "C" void __fastcall FUN_00ff3df0(Inv* ecx_this) throw(...)
     }
 }
 
+// drops the held tool instance, clearing the slot before its Release (+0x08) runs
+inline void ReleaseTool(ToolObj*& tool)
+{
+    if (tool != 0) {
+        ToolObj* const old = tool;
+        tool = 0;
+        ((void(__thiscall*)(void*))(*(void***)old)[0x08 / 4])(old);
+    }
+}
+
 // @ 0x00ff3e80
 void __fastcall FUN_00ff3e80(Inv* ecx_this)
 {
@@ -585,11 +595,8 @@ void __fastcall FUN_00ff3e80(Inv* ecx_this)
     if (ecx_this->m8c != 0) {
         MsgServer* ms = (MsgServer*)SP::MessageServer();
         ((void(__thiscall*)(void*, u32, void*, int))(*(void***)ms)[0x14 / 4])(ms, 0x61dae65, ecx_this->m8c, 0);
-        ToolObj* q = ecx_this->m8c;
-        if (q != 0) {
-            ecx_this->m8c = 0;
-            ((void(__thiscall*)(void*))(*(void***)q)[0x08 / 4])(q);
-        }
+        ToolObj* const q = ecx_this->m8c;
+        ReleaseTool(ecx_this->m8c);
         ((ToolMgr*)SP::ToolManager())->Remove(q);
         q->mb28 = 0;
     }

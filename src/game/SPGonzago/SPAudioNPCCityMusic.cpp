@@ -687,18 +687,33 @@ void cNPCCityMusic::SetVector(const Vector3* value)
 }
 }}  // namespace SP::Audio
 
-// @ 0x00eab410
 namespace SP { namespace Audio {
-cNPCCityMusic::cNPCCityMusic(uint32_t id)
+// The object with its two base classes, as the constructor sets it up.
+struct cCityMusicListener {
+    virtual void OnUpdate();
+};
+struct cCityMusicRefCounted {
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t mnRefCount;                // +0x04
+    cCityMusicRefCounted() : mnRefCount(0) {}
+};
+struct cCityMusicChannel : cCityMusicListener, cCityMusicRefCounted {
+    uint32_t mId;                       // +0x0c
+    void*    mHandle;                   // +0x10
+    void*    mpAudioObject;             // +0x14
+    bool     mbEnabled;                 // +0x18
+
+    explicit cCityMusicChannel(uint32_t id);
+    virtual void OnUpdate();
+    virtual int AddRef();
+    virtual int Release();
+};
+
+// @ 0x00eab410 ??0cCityMusicChannel@Audio@SP@@QAE@I@Z
+cCityMusicChannel::cCityMusicChannel(uint32_t id)
+    : mId(id), mHandle(0), mpAudioObject(0), mbEnabled(false)
 {
-    mpVtable1 = (void*)0x13ec458;
-    mField08 = 0;
-    mpVtable0 = (void*)0x1488224;
-    mpVtable1 = (void*)0x1488214;
-    mId = id;
-    mHandle = 0;
-    mpAudioObject = 0;
-    mEnabled = 0;
     mHandle = FUN_00b3d500()->AcquireChannel(id);
 }
 }}  // namespace SP::Audio

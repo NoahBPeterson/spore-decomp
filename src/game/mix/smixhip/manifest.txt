@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/mix/smixhip.cpp  ?MIX_sethighpass@?A0x91ff818a@@YAXHH@Z  01156a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

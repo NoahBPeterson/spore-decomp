@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f2a0@@YAXXZ  00d1f2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f3c0@@YAXXZ  00d1f3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  _F_d1fa20  00d1fa20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1e8d0@@YA_NPAUFlagSetObj@@I@Z  00d1e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

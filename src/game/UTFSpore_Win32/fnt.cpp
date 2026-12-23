@@ -554,10 +554,10 @@ static void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* s)
 {
   int a = s->mSingleY * s->mVecY + 0x2000;
   int b = s->mSingleX * s->mVecX + 0x2000;
-  unsigned short c = static_cast<unsigned short>((a >> 14) + (b >> 14));
+  short c = static_cast<short>((a >> 14) + (b >> 14));
   if (static_cast<unsigned short>(c + 0x3ff) <= 0x7fe)
-    c = static_cast<unsigned short>(SnapProjScale(c));
-  s->mAaField = static_cast<short>(c);
+    c = c < 0 ? -0x4000 : 0x4000;
+  s->mAaField = c;
 }
 
 // @ 0x008ac800
@@ -621,8 +621,8 @@ void fnt_SFVTCA(TTExecCtx* s)
   }
   unsigned short c = static_cast<unsigned short>(s->mAaField);
   if (static_cast<unsigned short>(c + 0x3ff) <= 0x7fe)
-    s->mAaField = static_cast<short>(SnapProjScale(c));
-  s->mMoveFnAddr = 0x8ac1a0;
+    s->mAaField = static_cast<short>(static_cast<short>(c) < 0 ? -0x4000 : 0x4000);
+  s->mMoveFn = fnt_MovePoint;
 }
 
 // @ 0x008ac970

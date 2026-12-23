@@ -4,6 +4,7 @@
 // `this` = window + 0x20c (the IWindow subobject is at this-0x208).
 #include "types.h"
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 inline void* operator new(size_t, void* p) { return p; }
 
@@ -807,28 +808,18 @@ int WinSlider::ComputeValueAtCursor(float x, float y) {
     float pos, range;
     int o = orient;
     if (o == 1) {
-        float half = (rect[1][2] - rect[1][0]) * 0.5f;
-        pos = x - half;
-        range = (rect[2][2] - rect[2][0]) - (rect[1][2] - rect[1][0]);
+        pos = x - RectW(rect[1]) * 0.5f;
+        range = RectW(rect[2]) - RectW(rect[1]);
     } else {
-        float half = (rect[1][3] - rect[1][1]) * 0.5f;
-        pos = y - half;
-        range = (rect[2][3] - rect[2][1]) - (rect[1][3] - rect[1][1]);
+        pos = y - RectH(rect[1]) * 0.5f;
+        range = RectH(rect[2]) - RectH(rect[1]);
     }
     if (0.0f > pos) pos = 0.0f;
     if (pos > range) pos = range;
     float frac = pos / range;
-    int r;
-    if (o == 1) {
-        x = (float)(maxV - minV) * frac;
-        __asm { cvtss2si eax, x }
-        __asm { mov r, eax }
-        return minV + r;
-    }
-    x = (float)(maxV - minV) * frac;
-    __asm { cvtss2si eax, x }
-    __asm { mov r, eax }
-    return maxV - r;
+    if (o == 1)
+        return minV + SseRoundToInt((float)(maxV - minV) * frac);
+    return maxV - SseRoundToInt((float)(maxV - minV) * frac);
 }
 
 }}  // namespace

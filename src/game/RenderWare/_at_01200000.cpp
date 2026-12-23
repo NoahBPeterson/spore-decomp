@@ -518,14 +518,15 @@ struct MemoryDescriptor_s01201660
 {
     MemorySize_s01201660 slots[4];
     MemoryDescriptor_s01201660() {}
-    MemoryDescriptor_s01201660(unsigned int size, unsigned int alignment) { size += 0x2880; slots[0] = MemorySize_s01201660(size, alignment); }
-    MemoryDescriptor_s01201660(const MemorySize_s01201660& first) { slots[0] = first; }
+    MemoryDescriptor_s01201660(unsigned int size, unsigned int alignment) { slots[0] = MemorySize_s01201660(size, alignment); }
 };
 
 // @ 0x01201660
 MemoryDescriptor_s01201660 __cdecl FUN_01201660(int b, int c)
 {
-    return MemoryDescriptor_s01201660(c * 0x1b0 + b * 0x80 + 0x110, 0x10);
+    MemorySize_s01201660 d(c * 0x1b0 + b * 0x80 + 0x110, 0x10);
+    d.size += 0x2880;
+    return MemoryDescriptor_s01201660(d.size, d.alignment);
 }
 
 // @ 0x012016d0
@@ -1903,14 +1904,16 @@ struct MemoryDescriptor_s01204110
 {
     MemorySize_s01204110 slots[4];
     MemoryDescriptor_s01204110() {}
-    MemoryDescriptor_s01204110(unsigned int size, unsigned int alignment) { size += 0x27e0; slots[0] = MemorySize_s01204110(size, alignment); }
+    MemoryDescriptor_s01204110(unsigned int size, unsigned int alignment) { slots[0] = MemorySize_s01204110(size, alignment); }
     MemoryDescriptor_s01204110(const MemorySize_s01204110& first) { slots[0] = first; }
 };
 
 // @ 0x01204110
 MemoryDescriptor_s01204110 m01204110(int a2, int a3)
 {
-    return MemoryDescriptor_s01204110(((a2 + a3 + 2) << 7) + ((a3 * 3) << 5), 0x10);
+    MemorySize_s01204110 d(((a2 + a3 + 2) << 7) + ((a3 * 3) << 5), 0x10);
+    d.size += 0x27e0;
+    return MemoryDescriptor_s01204110(d.size, d.alignment);
 }
 
 // @ 0x01204180

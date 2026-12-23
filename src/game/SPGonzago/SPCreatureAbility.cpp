@@ -517,19 +517,20 @@ void* __cdecl FUN_00d1e830(int param_1)
     return (void*)(uintptr_t)profile->mpIds[param_1];
 }
 
+inline bool IsFlagSet(const FlagSetObj* o, uint i)
+{
+    if (i >= 0x58)
+        return false;
+    return (o->mFlags[i >> 5] & (1u << (i & 0x1f))) != 0;
+}
 // @ 0x00d1e8d0
 bool __cdecl FUN_00d1e8d0(FlagSetObj* param_1, uint param_2)
 {
-    float f = param_1->mpElems[param_2].mValue;
-    if (f == gRealOne)
+    if (param_1->mpElems[param_2].mValue == gRealOne)
         return false;
-    if (param_2 >= 0x58)
+    if (!IsFlagSet(param_1, param_2))
         return false;
-    uint mask = 1u << (param_2 & 0x1f);
-    bool b = (param_1->mFlags[param_2 >> 5] & mask) != 0;
-    if (b)
-        return true;
-    return false;
+    return true;
 }
 
 // @ 0x00d1e930

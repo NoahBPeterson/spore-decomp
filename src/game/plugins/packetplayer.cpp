@@ -139,24 +139,50 @@ bool Ctx::FUN_0113bb90(int param_2)
     }
 }
 
+struct Decoder_0113bc60 {
+    char mPad00[0x20];
+    unsigned short mnDelay;         // +0x20
+};
+struct DecoderInfo_0113bc60;
+struct DecoderRegistry_0113bc60 {
+    DecoderInfo_0113bc60* Find(void* name);                                                       // 0x01133ed0
+    Decoder_0113bc60* CreateDecoder(DecoderInfo_0113bc60* info, int channels, int blocks, void* system);    // 0x01133fc0
+};
+struct Feed_0113bc60 {
+    int mnField00;
+    unsigned char mnFormat;          // +0x04
+};
+struct PlayerDecoder_0113bc60 {
+    void* mpVtable;
+    rw::audio::core::System_s0112_ce20* mpSystem;   // +0x04
+    char mPad08[0x40];
+    Feed_0113bc60* mpFeed;           // +0x48
+    char mPad4c[0xfc];
+    Decoder_0113bc60* mpDecoder;     // +0x148
+    char mPad14c[4];
+    unsigned short mnDelay;          // +0x150
+    char mPad152;
+    unsigned char mnChannels;        // +0x153
+    void* GetSystem() const { return mpSystem; }
+};
 // @ 0x0113bc60
 bool Ctx::FUN_0113bc60()
 {
-    uint8_t* sys = (uint8_t*)P(this, 4);
-    uint8_t* feed = (uint8_t*)P(this, 0x48);
+    PlayerDecoder_0113bc60* const player = (PlayerDecoder_0113bc60*)this;
+    Ctx* const system = (Ctx*)player->mpSystem;
+    Feed_0113bc60* const feed = player->mpFeed;
     bool ok = false;
-    ((Ctx*)sys)->SysLock();
-    uint32_t reg = ((uint32_t)((rw::audio::core::System_s0112_ce20*)P(this, 4))->GetDecoderRegistry());
-    void* name = g_tbl_014bb508[B(feed, 4)];
-    void* d = (void*)FUN_01133ed0((char*)reg, 0, (int)name);
-    void* dec = ((Ctx*)reg)->DecoderFactory(d, B(this, 0x153), 0x14, P(this, 4));
-    W(this, 0x148) = (uint32_t)dec;
-    if (dec != 0) {
-        W16(this, 0x150) = W16(dec, 0x20);
-        ((Ctx*)this)->FUN_0113bb90(1);
+    system->SysLock();
+    DecoderRegistry_0113bc60* const registry = (DecoderRegistry_0113bc60*)player->mpSystem->GetDecoderRegistry();
+    void* const name = g_tbl_014bb508[feed->mnFormat];
+    DecoderInfo_0113bc60* const info = registry->Find(name);
+    player->mpDecoder = registry->CreateDecoder(info, player->mnChannels, 0x14, player->GetSystem());
+    if (player->mpDecoder) {
+        player->mnDelay = player->mpDecoder->mnDelay;
+        FUN_0113bb90(1);
         ok = true;
     }
-    ((Ctx*)sys)->SysUnlock();
+    system->SysUnlock();
     return ok;
 }
 

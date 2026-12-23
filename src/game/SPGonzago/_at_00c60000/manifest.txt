@@ -93,3 +93,4 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cSimpleRotationRing@@QAE@XZ  00c65c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn63cb0@Kin@@QAEXXZ  00c63cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?OnEvent@cMorphHandle_s00c6_5940@@QAE_NPAX@Z  00c65e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ??0SimOrnament@@QAE@XZ  00c6f7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

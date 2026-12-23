@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPCombatant.cpp  ?IsDestroyed@cGameDataX_s00bfd0d0@@QAEX_N@Z  00bfd0d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCombatant.cpp  ?PartialRepair@cCombatant@SP@@QAEXM@Z  00bfd1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCombatant.cpp  ?TrikeCheck@@YA_NPAUVtObj@@H@Z  00bfc900  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCombatant.cpp  ??0cCombatant@@QAE@XZ  00bfd4e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

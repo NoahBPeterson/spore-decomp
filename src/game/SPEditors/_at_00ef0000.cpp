@@ -11372,13 +11372,12 @@ void UI_s00ef_ee60::f_eff280(void* p)
 void UI_s00ef_ee60::f_eff360(void* p)
 {
     if (b5) {
-        void* u = ((MgrState*)g_mgr)->handle;
+        p = ((MgrState*)g_mgr)->handle;
         b5 = 0;
-        f_eff230(u);
-        return;
+    } else {
+        pGame->F33BF0();
+        pGame->F36450((int)p, 0, 0);
     }
-    pGame->F33BF0();
-    pGame->F36450((int)p, 0, 0);
     f_eff230(p);
 }
 

@@ -964,14 +964,15 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
 #pragma float_control(pop)
 
 struct ObjRefD : ObjRef { ObjRefD() { mpObject = 0; } using ObjRef::operator=; ~ObjRefD() { if (mpObject) mpObject->Release(); } };
+inline void SetTr(float* t, float a, float b, float c) {
+    t[0] = a; t[1] = b; t[2] = c;
+}
 struct XfInit {
     cSwarmTransform x;
     XfInit(unsigned pair, float f1, float f2, float f3, float f4, const Matrix33& m) {
         x.mFlags = (uint16_t)pair;
         x.mModificationCount = (uint16_t)(pair >> 16);
-        x.mTranslation[0] = f1;
-        x.mTranslation[1] = f2;
-        x.mTranslation[2] = f3;
+        SetTr(x.mTranslation, f1, f2, f3);
         x.mScale = f4;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&x.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&m)));
     }

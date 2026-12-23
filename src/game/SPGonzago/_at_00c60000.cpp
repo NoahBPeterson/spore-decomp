@@ -5054,14 +5054,16 @@ SimOrnament::SimOrnament()
     mpPropList_4c   = 0;
     mpField20_50    = 0;
     mpField1c_54    = 0;
+    SpatialBase_s00c6_f6e0* const spatial = (SpatialBase_s00c6_f6e0*)mSpatial_70;
     mbHasBeenThrown_64 = false;
     mTimeInFlight_68   = 0.0f;
+    _ReadWriteBarrier();
     mpThrowObjective_6c = 0;
-    ((SpatialBase_s00c6_f6e0*)mSpatial_70)->ctor();
+    spatial->ctor();
     mpVftbl_144 = &PTR_FUN_01466c14;
     ((CombatantBase*)mCombatant_148)->ctor();
     ((IntTargetBase*)mIntTarget_210)->ctor();
-    *(void**)mSpatial_70 = &vtbl_Simulator_cOrnament;
+    *(void**)spatial = &vtbl_Simulator_cOrnament;
     mStyle_228   = 0;
     mModelID_22c = 0;
     *(void**)this   = &PTR_AddRef_01472180;

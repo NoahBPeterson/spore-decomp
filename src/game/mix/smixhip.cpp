@@ -47,7 +47,7 @@ struct SystemRate_01156a60 {
 };
 struct HighpassParams_01156a60 {
     int mnCutoff;
-    int mnSampleRate;
+    volatile int mnSampleRate;
 };
 void MIX_sethighpass(int voice, int cutoff)
 {
@@ -64,8 +64,9 @@ void MIX_sethighpass(int voice, int cutoff)
         HighpassParams_01156a60 params;
         params.mnCutoff = cutoff << 8;
         params.mnSampleRate = SseRoundToInt(((SystemRate_01156a60*)g_system)->mfSampleRate) << 8;
-        _ReadWriteBarrier();   // the parameters are stored before the state is read
-        Snd::FUN_011685b0((Snd::Resampler*)mixVoice->mpHighpass, &params.mnCutoff);
+        // the parameters are stored before the state is read, so both are volatile
+        HighpassState_01156a60* volatile& state = (HighpassState_01156a60* volatile&)mixVoice->mpHighpass;
+        Snd::FUN_011685b0((Snd::Resampler*)state, &params.mnCutoff);
     } else if (mixVoice->mpHighpass) {
         FUN_01159710(mixVoice->mFilters, mixVoice->mpHighpass);
         g_system->Free(mixVoice->mpHighpass, 0);

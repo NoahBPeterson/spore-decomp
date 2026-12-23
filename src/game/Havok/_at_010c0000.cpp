@@ -90,7 +90,10 @@ struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN
 	{
 		hkReal m_quad[4];     // +0x00
 		struct { hkReal x, y, z, w; };
+		struct { int a, b, c, d; } m_ints; // for the word-wise copy
 	};
+	hkVector4_s010c_2890() {}
+	__forceinline hkVector4_s010c_2890(const hkVector4_s010c_2890& o) { m_ints = o.m_ints; }
 };
 struct hkShapeRayCastInput
 {
@@ -980,7 +983,7 @@ void hkConvexTranslateShape_s010c0060::getAabb(const hkTransform_s010c0060& loca
 hkBool_s010c0060 hkConvexTranslateShape_s010c0060::castRay(const hkShapeRayCastInput_s010c0060& input, hkShapeRayCastOutput_s010c0060& output) const
 {
     hkTimerCommand_s010c_3860("TtrcConvTransl");
-    hkShapeRayCastInput_s010c0060 local = input;
+    __declspec(align(16)) hkShapeRayCastInput_s010c0060 local = input;
     local.m_from.x = input.m_from.x - m_translation.x;
     local.m_from.y = input.m_from.y - m_translation.y;
     local.m_from.z = input.m_from.z - m_translation.z;
@@ -1092,12 +1095,12 @@ public:
 hkBoxShape_s010c05d0::hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius)
     : hkConvexShape_s010c05d0(radius), m_halfExtents(halfExtents)
 {
-    // w = min(x, y, z), with the compare/NaN behaviour of the fcomp sequence
     float m = (m_halfExtents.x < m_halfExtents.y) ? m_halfExtents.x : m_halfExtents.y;
-    m_halfExtents.w = m;
+    float& w = m_halfExtents.w;
+    w = m;
     if (m > m_halfExtents.z)
         m = m_halfExtents.z;
-    m_halfExtents.w = m;
+    w = m;
 }
 
 // @ 0x010c0640

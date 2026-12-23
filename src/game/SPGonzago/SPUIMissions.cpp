@@ -166,7 +166,7 @@ struct IWindow {
     virtual int GetObjectId();                                     // 0x1c
     virtual void v20();                                            // 0x20
     virtual void v24();                                            // 0x24
-    virtual void v28();                                            // 0x28
+    virtual void v28(uint32_t color);                              // 0x28
     virtual void v2c();                                            // 0x2c
     virtual void v30();                                            // 0x30
     virtual void* GetExtent();                                     // 0x34
@@ -4170,30 +4170,26 @@ void SP::cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
 // @ 0x00e15620
 void SP::cUIMissionCardPanel::UpdateScenarioWindows()
 {
-    IWindow* pMain = mpMainWin.mpObject;
-    pMain->FindWindowByID(0x7a15028, 1)->Show(1, 0);
-    pMain->FindWindowByID(0x7a15027, 1)->Show(1, 0);
-    pMain->FindWindowByID(0x7a15028, 1)->Show(1, 1);
+    mpMainWin.mpObject->FindWindowByID(0x7a15028, 1)->Show(1, 0);
+    mpMainWin.mpObject->FindWindowByID(0x7a15027, 1)->Show(1, 0);
+    mpMainWin.mpObject->FindWindowByID(0x7a15028, 1)->Show(1, 1);
 
-    ::cGameData* pGameData = (::cGameData*)FindGameData();
-    bool bShowAll = (pGameData->mModeState == 0);
+    ::cGameData* pGameData = *(::cGameData**)g_16c7aa4;
+    bool bShowAll = pGameData->mModeState == 0;
     cScenarioProgressBar* pProgress = pGameData->mpProgressBar;
-    int count = pProgress->GetCount();
-
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = pProgress->GetCount(); i < count; ++i) {
         if (pProgress->GetByte(i) == 0 && !bShowAll)
             continue;
         if (pProgress->GetKind(i) != 0)
             continue;
-        pMain->FindWindowByID(0x792dd06 + i, 1)->Show(1, 0);
-        pMain->FindWindowByID(0x7a286d0 + i, 1)->Show(1, 1);
+        mpMainWin.mpObject->FindWindowByID(0x792dd06 + i, 1)->Show(1, 0);
+        mpMainWin.mpObject->FindWindowByID(0x7a286d0 + i, 1)->Show(1, 1);
     }
 
     if (((UI::cScenarioPlayProgressBar_s00f1_8eb0*)pProgress)->GetProgressF() <= 0.0f) {
-        IWindow* pBar = pMain->FindWindowByID(0x754f66e, 1);
-        if (pBar != nullptr)
-            pBar = pBar->FindChild(0xf15f4bd);
-        pBar->v28();
+        IWindow* pBar = mpMainWin.mpObject->FindWindowByID(0x754f66e, 1);
+        IWindow* pText = pBar ? pBar->FindChild(0xf15f4bd) : 0;
+        pText->v28(0xffff0000);
     }
 }
 

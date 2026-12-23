@@ -18,3 +18,4 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?HandleRequest@cSmoothCameraController@@UAE_NI@Z  007dc340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ConstrainDistanceAlongCurve@cSmoothCameraController@@UBEMM@Z  007dc5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  __unwindfunclet$?Reset@cSmoothCameraController@@UAEXXZ$0  012161c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?SetPitchAngles@cSmoothCameraController@@UAEXABUFloatVec@@0@Z  007df230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

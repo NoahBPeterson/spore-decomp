@@ -4375,44 +4375,56 @@ void cMissionPanel::Update(float dt)
     mpAnimator->Update();
 }
 
+struct PanelPaintSystem { virtual void Paint(); };
+struct PanelSummarizer {
+    virtual void Summarize();
+    int32_t mf08;
+    PanelSummarizer() : mf08(0) {}
+};
+template <class T> struct PanelPtr { T* mp; PanelPtr() : mp(0) {} };
+struct PanelQueueIterator {
+    Key12* mpCur;
+    Key12* mpPage;
+    Key12* mpEnd;
+    Key12** mppSlot;
+    PanelQueueIterator() : mpCur(0), mpPage(0), mpEnd(0), mppSlot(0) {}
+};
+struct PanelQueue {
+    Key12** mppBase;
+    int32_t mnCapacity;
+    PanelQueueIterator mBegin;
+    PanelQueueIterator mEnd;
+    PanelQueue() : mppBase(0), mnCapacity(0) { ((cKeyQueue*)this)->FUN_00e49950(0); }
+};
+struct cUnlockPanelImpl : PanelPaintSystem, PanelSummarizer {
+    virtual void Paint();
+    virtual void Summarize();
+    bool mbNoMission;
+    PanelPtr<IRefCounted2> mLayout;
+    PanelPtr<IRefCounted2> mAbilities;
+    PanelPtr<IRefCounted> mMission;
+    PanelPtr<cRefBlock> mpImage;
+    PanelPtr<IWindowRef> mW20, mW24, mW28, mW2c, mW30, mW34;
+    PanelQueue mQueue;
+    uint32_t mf60;
+    Vec4P mPosA, mPosB;
+    float mWidth;
+    int32_t mState;
+    float mTimer;
+    cMissionCardAnimator* mpAnimator;
+    float mDuration, mDuration2, mDuration3;
+    cUnlockPanelImpl();
+};
 // @ 0x00e4a6e0
-cUnlockPanel* cUnlockPanel::FUN_00e4a6e0()
+cUnlockPanelImpl::cUnlockPanelImpl()
+    : mbNoMission(false)
 {
-    // the base-class constructor and the two derived-class stores of the real constructor
-    mpVtbl2 = g_vtbl_013ec458;
-    mf08 = 0;
-    mpVtbl = g_vtbl_01482478;
-    mpVtbl2 = g_vtbl_01482468;
-    mbNoMission = false;
-    mLayout.mp = 0;
-    mAbilities.mp = 0;
-    mMission.mp = 0;
-    mpImage = 0;
-    mW20.mp = 0;
-    mW24.mp = 0;
-    mW28.mp = 0;
-    mW2c.mp = 0;
-    mW30.mp = 0;
-    mW34.mp = 0;
-    cKeyQueue* queue = &mQueue;
-    queue->mppBase = 0;
-    queue->mnCapacity = 0;
-    queue->mpCur = 0;
-    queue->mpCurPage = 0;
-    queue->mpCurEnd = 0;
-    queue->mppCurSlot = 0;
-    queue->mpBack = 0;
-    queue->mpBackPage = 0;
-    queue->mpBackEnd = 0;
-    queue->mppBackSlot = 0;
-    queue->FUN_00e49950(0);
     mTimer = 0.0f;
     mDuration = 0.5f;
     mDuration2 = 5.0f;
     mDuration3 = 2.0f;
     mState = 0;
     mpAnimator = 0;
-    return this;
 }
 
 // @ 0x00e4a790

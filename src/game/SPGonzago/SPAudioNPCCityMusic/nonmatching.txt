@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc)
-00eab410 8 complete cNPCCityMusic::cNPCCityMusic(uint32_t id): initialises both vtables, id/handle/object/flag fields, then acquires the channel from the global music manager; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid, fault-read); not byte-exact (size 66/66; vptr/zero-store scheduling differs and harness calls are unresolved)
 
