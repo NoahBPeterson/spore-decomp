@@ -2828,9 +2828,9 @@ extern "C" void* FUN_006abeb0(int size) throw(...);             // 0x006abeb0 (c
 cSpine76* cSpine76::Construct()
 {
   char* base = (char*)this;
-  *(int*)(base + 0x04) = 0;
-  *(char**)(base + 0x08) = g_13f1ab0;
-  *(float*)(base + 0x40) = 1.0f;
+  *(volatile int*)(base + 0x04) = 0;
+  *(char* volatile*)(base + 0x08) = g_13f1ab0;
+  *(volatile float*)(base + 0x40) = 1.0f;
   *(float*)(base + 0x44) = 1.0f;
   *(float*)(base + 0xc8) = 0.0f;
   float halfWidth = g_15180d0;
@@ -2848,7 +2848,7 @@ cSpine76* cSpine76::Construct()
   *(int*)(base + 0xd8) = 0;
   *(char*)(base + 0xdc) = 0;
   *(int*)(base + 0xe0) = 0;
-  *(char**)(base + 0xd0) = base + 0xd0;
+  *(char* volatile*)(base + 0xd0) = base + 0xd0;
   *(char**)(base + 0xd4) = base + 0xd0;
   *(int*)(base + 0xe8) = 0;
   *(int*)(base + 0xec) = 0;

@@ -778,7 +778,7 @@ struct cShaderBase : cRefObjBase, cListenerBase {
     }
 };
 struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; SlotVecC() : mpBegin(0), mpEnd(0), mpCap(0) {} ~SlotVecC(); };   // dtor 0x7a41a0
-struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
+struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { _ReadWriteBarrier(); key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
 struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
 struct BGapC {
     struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(1.0f) { flagA = 0; flagB = 0; } } b;

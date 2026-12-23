@@ -278,3 +278,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?RebuildPanel@cEditorModeUI@Simulator@@QAEXXZ  00dfd8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Setup@cEditorModeUI@Simulator@@QAEXXZ  00dfd5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Setup2@cEditorModeUI@Simulator@@QAEXXZ  00dfdc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnMessageCloseZoom@cGalaxyGameEntryUIStateMachine@@QAE_NIH@Z  00debe30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

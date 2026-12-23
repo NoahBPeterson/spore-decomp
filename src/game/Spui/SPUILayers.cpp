@@ -409,6 +409,7 @@ struct RendererRefBase {
 };
 
 struct LayerEntryVecBase {
+    int size() const { return (int)(mpEnd - mpBegin); }
     LayerEntry* mpBegin;                                                    // +0x00 (at +0x0c)
     LayerEntry* mpEnd;                                                      // +0x04 (at +0x10)
     LayerEntry* mpCap;                                                      // +0x08 (at +0x14)
@@ -656,9 +657,8 @@ void CustomRenderer::RenderPass(const RectT<int>* rect, void* a2, void* a3, void
     struct RenderContextArg { cViewer* viewer; int a, b, c; } local;
     local.viewer = &mViewer;
     local.a = 0; local.b = 0; local.c = 0;
-    int i;
-    int n = mpEnd - mpBegin;
-    for (i = 0; i < n; ++i) {
+    int n = size();
+    for (int i = 0; i < n; ++i) {
         SP::cILayer* o = mpBegin[i].mpObj;
         LayerEntry* e = &mpBegin[i];
         o->DrawLayer(e->mParamB, e->mParamA, &local.viewer, FUN_0082e4a0());

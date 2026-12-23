@@ -86,7 +86,7 @@ struct EditorHashIter {
     EditorHashNode*  mpNode;    // +0x00
     EditorHashNode** mpBucket;  // +0x04
     EditorHashIter() {}
-    EditorHashIter(EditorHashNode* n, EditorHashNode** b) : mpNode(n), mpBucket(b) {}
+    EditorHashIter(EditorHashNode* n, EditorHashNode** b) { mpBucket = b; mpNode = n; }
     EditorHashIter(const EditorHashIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
@@ -1900,28 +1900,55 @@ void CallbackManager::DetachList(void* key, CallbackLink* head)
 namespace EA {
 namespace Audio {
 namespace Eapd {
+struct AssetListNode_00a64560 {
+    AssetListNode_00a64560* mpNext;
+    AssetListNode_00a64560* mpPrev;
+};
+struct AssetListIterator_00a64560 {
+    AssetListNode_00a64560* mpNode;
+    AssetListIterator_00a64560(AssetListNode_00a64560* p) : mpNode(p) {}
+    AssetListNode_00a64560& operator*() const { return *mpNode; }
+    AssetListIterator_00a64560& operator++() { mpNode = mpNode->mpNext; return *this; }
+    AssetListIterator_00a64560 operator++(int) { AssetListIterator_00a64560 it(*this); mpNode = mpNode->mpNext; return it; }
+    bool operator!=(const AssetListIterator_00a64560& o) const { return mpNode != o.mpNode; }
+};
+struct AssetList_00a64560 {
+    AssetListNode_00a64560 mAnchor;
+    AssetListIterator_00a64560 begin() { return AssetListIterator_00a64560(mAnchor.mpNext); }
+    AssetListIterator_00a64560 end() { return AssetListIterator_00a64560(&mAnchor); }
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    static void Remove(AssetListNode_00a64560& node)
+    {
+        AssetListNode_00a64560* const prev = node.mpPrev;
+        AssetListNode_00a64560* const next = node.mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        node.mpNext = 0;
+        node.mpPrev = 0;
+    }
+};
+struct AssetAllocator_00a64560 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Free(void* p);      // +0x0c
+};
+
 // @ 0x00a64560
 bool EapdAssetManager_s00a6_3dd0::FreeAll()
 {
-    char* sent = (char*)this + 0x4c;
-    char* cur = *(char**)sent;
-    char seen = 0;
-    if (cur != sent) {
-        char* alloc = (char*)this + 0xc;
-        seen = 1;
-        do {
-            char* next = *(char**)cur;
-            char* prev = *(char**)(cur + 4);
-            *(char**)prev = next;
-            *(char**)(next + 4) = prev;
-            *(void**)cur = 0;
-            *(void**)(cur + 4) = 0;
-            void** vtbl = *(void***)alloc;
-            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
-            cur = next;
-        } while (cur != sent);
+    AssetList_00a64560& list = *(AssetList_00a64560*)&mpSent4c;
+    bool freed = false;
+    AssetListIterator_00a64560 it = list.begin();
+    while (it != list.end()) {
+        AssetListIterator_00a64560 next = it;
+        ++next;
+        AssetList_00a64560::Remove(*it);
+        ((AssetAllocator_00a64560*)&mpAlloc0c)->Free(&*it);
+        freed = true;
+        it = next;
     }
-    return !seen;
+    return !freed;
 }
 }}}
 

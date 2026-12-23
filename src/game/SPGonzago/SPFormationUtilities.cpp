@@ -145,6 +145,21 @@ namespace SP {
 using SP::cSPVector3_s00af_ab70;
 using SP::cActionCircle_s00af_ab70;
 using SP::cGameData_s00af_ab70;
+// squared-distance order of slot indices: the vector, then the circle that holds the slots
+struct V3_afb6a0 {
+    float x, y, z;
+    V3_afb6a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_afb6a0(const V3_afb6a0& v) : x(v.x), y(v.y), z(v.z) {}
+    V3_afb6a0 operator-(const cSPVector3_s00af_ab70& v) const { return V3_afb6a0(x - v.mX, y - v.mY, z - v.mZ); }
+    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
+};
+struct DistCmp {
+    V3_afb6a0 mP;
+    cActionCircle_s00af_ab70* mCircle;
+    const cActionCircle_s00af_ab70::tSlot& Slot(int slot) const { return mCircle->mSlots.mpBegin[slot]; }
+    float SquaredDistance(int slot) const { return (mP - Slot(slot).mPos).SquaredLength(); }
+    bool operator()(int a, int b) const { return SquaredDistance(a) < SquaredDistance(b); }
+};
 struct DistCtx {
   cSPVector3_s00af_ab70 mP;                 // +0x0
   cActionCircle_s00af_ab70* mCircle;        // +0xc
@@ -193,13 +208,11 @@ static float SlotDist2(const cSPVector3_s00af_ab70& p, const cSPVector3_s00af_ab
   float dz = p.mZ - s.mZ;
   return (dz * dz + dy * dy) + dx * dx;
 }
-extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z,
-                          cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb230
-extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z,
-                          cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb340
+extern "C" void SortSlotsByDistanceA(int* first, int* last, DistCmp compare) throw(...);   // 0xafb230
+extern "C" void SortSlotsByDistanceB(int* first, int* last, DistCmp compare) throw(...);   // 0xafb340
 extern "C" const int& MedianOfThree_00afb430(const int& a, const int& b, const int& c, DistCmp_afc500 ctx) throw(...); // 0xafb430
 void ShuffleSlots(int* begin, int* end, void* rng);               // 0xafb8a0
-extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...); // 0xafb8f0
+extern "C" void HeapSiftDown_00afb8f0(int* first, int topPosition, int heapSize, int position, int value, DistCmp compare) throw(...); // 0xafb8f0
 struct RandomLinearCongruential_s00af_ab70 {
 };
 // ---- items of slice s00afab70 end
@@ -235,7 +248,7 @@ void    __stdcall FUN_00afb0d0(void* pOut, const void* pKey);                   
 extern "C" void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc) throw(...);               // 0x00c83c90
 extern "C" void*   __cdecl FUN_00afa3f0(void* pFirst, void* pLast, void* pOut) throw(...);            // 0x00afa3f0
 void*   __cdecl FUN_00afb540(void* pFirst, void* pLast, int32_t nPivot);        // 0x00afb540
-void    __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v); // 0x00afc2a0
+void    __cdecl FUN_00afc2a0(int32_t* pFirst, int32_t* pMiddle, int32_t* pLast, DistCmp v); // 0x00afc2a0
 extern "C" void    __cdecl FUN_00afc500(int32_t* pFirst, int32_t* pLast, int32_t nLimit, tFloat4 v) throw(...); // 0x00afc500
 void    __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v);        // 0x00afbf40
 void    __cdecl FUN_00afbfb0(int32_t* pBase, int32_t* pLast, tFloat4 v);        // 0x00afbfb0
@@ -1083,10 +1096,8 @@ SP::cActionCircle_s00af_ab70::tSlot* SP::cActionCircle_s00af_ab70::FindClosestFr
 // @ 0x00afadb0
 bool DistCtx::IsCloser(int a, int b) const
 {
-  const cActionCircle_s00af_ab70::tSlot* sa = mCircle->mSlots.mpBegin + a;
-  const cActionCircle_s00af_ab70::tSlot* sb = mCircle->mSlots.mpBegin + b;
-  float da = SlotDist2(mP, sa->mPos);
-  float db = SlotDist2(mP, sb->mPos);
+  const float da = (*(const V3_afb6a0*)&mP - mCircle->mSlots.mpBegin[a].mPos).SquaredLength();
+  const float db = (*(const V3_afb6a0*)&mP - mCircle->mSlots.mpBegin[b].mPos).SquaredLength();
   return da < db;
 }
 
@@ -1197,57 +1208,34 @@ void __stdcall CopyAllocNode(const AllocNode* src)
 }
 
 // @ 0x00afb230
-extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle) throw(...)
+extern "C" void SortSlotsByDistanceA(int* first, int* last, DistCmp compare) throw(...)
 {
-  if (begin == end) return;
-  for (int* it = begin + 1; it != end; ++it) {
-    int value = *it;
-    int* hole = it;
-    while (hole != begin) {
-      int prev = hole[-1];
-      const cSPVector3_s00af_ab70* cur = &circle->mSlots.mpBegin[value].mPos;
-      float dz = z - cur->mZ;
-      float dy = y - cur->mY;
-      float dx = x - cur->mX;
-      float dcur = (dz * dz + dy * dy) + dx * dx;
-      const cSPVector3_s00af_ab70* pv = &circle->mSlots.mpBegin[prev].mPos;
-      float py = y - pv->mY;
-      float px = x - pv->mX;
-      float pz = z - pv->mZ;
-      float dprev = (pz * pz + py * py) + px * px;
-      if (dprev <= dcur) break;
-      *hole = prev;
-      --hole;
+  // eastl::insertion_sort
+  if (first != last) {
+    int* iCurrent;
+    int* iNext;
+    int* iSorted = first;
+    for (++iSorted; iSorted != last; ++iSorted) {
+      const int temp(*iSorted);
+      iNext = iCurrent = iSorted;
+      for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+        *iNext = *iCurrent;
+      *iNext = temp;
     }
-    *hole = value;
   }
 }
 
 // @ 0x00afb340
-extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z, cActionCircle_s00af_ab70* circle) throw(...)
+extern "C" void SortSlotsByDistanceB(int* first, int* last, DistCmp compare) throw(...)
 {
-  for (; begin != end; ++begin) {
-    int value = *begin;
-    int* hole = begin;
-    int* prevp = begin;
-    while (true) {
-      --prevp;
-      int prev = *prevp;
-      const cActionCircle_s00af_ab70::tSlot* cur = &circle->mSlots.mpBegin[value];
-      float dz = z - cur->mPos.mZ;
-      float dy = y - cur->mPos.mY;
-      float dx = x - cur->mPos.mX;
-      float dcur = (dz * dz + dy * dy) + dx * dx;
-      const cActionCircle_s00af_ab70::tSlot* pv = &circle->mSlots.mpBegin[prev];
-      float py = y - pv->mPos.mY;
-      float px = x - pv->mPos.mX;
-      float pz = z - pv->mPos.mZ;
-      float dprev = (pz * pz + py * py) + px * px;
-      if (dprev <= dcur) break;
-      *hole = hole[-1];
-      --hole;
-    }
-    *hole = value;
+  // eastl::insertion_sort_simple
+  for (int* current = first; current != last; ++current) {
+    int* end = current;
+    int* prev = current;
+    const int value(*current);
+    for (--prev; compare(value, *prev); --end, --prev)
+      *end = *prev;
+    *end = value;
   }
 }
 
@@ -1268,19 +1256,6 @@ extern "C" const int& MedianOfThree_00afb430(const int& a, const int& b, const i
 
 // heap of slot indices ordered by the squared distance of each slot's position from a Vector3
 // (memberwise copy ctor) held by the comparator with the action circle
-struct V3_afb6a0 {
-    float x, y, z;
-    V3_afb6a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    V3_afb6a0(const V3_afb6a0& v) : x(v.x), y(v.y), z(v.z) {}
-    V3_afb6a0 operator-(const cSPVector3_s00af_ab70& v) const { return V3_afb6a0(x - v.mX, y - v.mY, z - v.mZ); }
-    float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
-};
-struct DistCmp {
-    V3_afb6a0 mP;
-    cActionCircle_s00af_ab70* mCircle;
-    bool operator()(int a, int b) const
-        { return (mP - mCircle->mSlots.mpBegin[a].mPos).SquaredLength() < (mP - mCircle->mSlots.mpBegin[b].mPos).SquaredLength(); }
-};
 // @ 0x00afb540
 extern "C" int* PartitionSlots(int* first, int* last, int pivotValue, DistCmp compare) throw(...)
 {
@@ -1327,34 +1302,22 @@ void ShuffleSlots(int* begin, int* end, void* rng)
 }
 
 // @ 0x00afb8f0
-extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...)
+extern "C" void HeapSiftDown_00afb8f0(int* first, int topPosition, int heapSize, int position, int value, DistCmp compare) throw(...)
 {
-  float x = ctx.mP.mX, y = ctx.mP.mY, z = ctx.mP.mZ;
-  int right;
-  while (true) {
-    right = hole * 2 + 2;
-    if (right >= size) break;
-    int rightValue = heap[right];
-    float ry = y - ctx.mCircle->mSlots.mpBegin[rightValue].mPos.mY;
-    float rx = x - ctx.mCircle->mSlots.mpBegin[rightValue].mPos.mX;
-    float rz = z - ctx.mCircle->mSlots.mpBegin[rightValue].mPos.mZ;
-    float dr = (rz * rz + ry * ry) + rx * rx;
-    int leftValue = heap[right - 1];
-    float ly = y - ctx.mCircle->mSlots.mpBegin[leftValue].mPos.mY;
-    float lx = x - ctx.mCircle->mSlots.mpBegin[leftValue].mPos.mX;
-    float lz = z - ctx.mCircle->mSlots.mpBegin[leftValue].mPos.mZ;
-    float dl = (lz * lz + ly * ly) + lx * lx;
-    int child;
-    if (dl <= dr) child = right;
-    else child = right - 1;
-    heap[hole] = heap[child];
-    hole = child;
+  // eastl::adjust_heap
+  int childPosition = (2 * position) + 2;
+  for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+    const int right = *(first + childPosition);
+    if (compare(right, *(first + (childPosition - 1))))
+      --childPosition;
+    *(first + position) = *(first + childPosition);
+    position = childPosition;
   }
-  if (right == size) {
-    heap[hole] = heap[size - 1];
-    hole = right - 1;
+  if (childPosition == heapSize) {
+    *(first + position) = *(first + (childPosition - 1));
+    position = childPosition - 1;
   }
-  FUN_00afb6a0(heap, start, hole, value, *(DistCmp*)&ctx);
+  FUN_00afb6a0(first, topPosition, position, value, compare);
 }
 
 // @ 0x00afba10
@@ -1476,7 +1439,7 @@ void __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v)
         int32_t i = ((nCount - 2) >> 1) + 1;
         do {
             i = i - 1;
-            HeapSiftDown_00afb8f0(pBase, i, nCount, i, pBase[i], *(DistCtx*)&v);
+            HeapSiftDown_00afb8f0(pBase, i, nCount, i, pBase[i], *(DistCmp*)&v);
         } while (i != 0);
     }
 }
@@ -1500,7 +1463,7 @@ inline void PopHeap(int* first, int* last, DistCmp_afbfb0 compare)
     // eastl::pop_heap
     const int tempBottom(*(last - 1));
     *(last - 1) = *first;
-    HeapSiftDown_00afb8f0(first, 0, (int)(last - first - 1), 0, tempBottom, *(DistCtx*)&compare);
+    HeapSiftDown_00afb8f0(first, 0, (int)(last - first - 1), 0, tempBottom, *(DistCmp*)&compare);
 }
 // @ 0x00afbfb0
 void FUN_00afbfb0(int* first, int* last, DistCmp_afbfb0 compare)
@@ -1602,32 +1565,19 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
 }
 
 // @ 0x00afc2a0
-void __cdecl FUN_00afc2a0(void** pFirst, void** pLast, void** pLast2, tFloat4 v)
+void __cdecl FUN_00afc2a0(int32_t* pFirst, int32_t* pMiddle, int32_t* pLast, DistCmp v)
 {
-    FUN_00afbf40((int32_t*)pFirst, (int32_t*)pLast, v);
-
-    for (void** pp = pFirst; pp < pLast; pp++) {
-        int32_t nSlot = (int32_t)*pp;
-        int32_t nCtx = *(int32_t*)((char*)v.pCtx + 0x50);
-        int32_t nSelf = *(int32_t*)pFirst;
-        float fDx = v.x - *(float*)(nCtx + 0xc + nSlot * 0x18);
-        float fDy = v.y - *(float*)(nCtx + 0x10 + nSlot * 0x18);
-        float fDz = v.z - *(float*)(nCtx + 0x14 + nSlot * 0x18);
-        float fDist = fDx * fDx + fDz * fDz + fDy * fDy;
-
-        float fSx = v.x - *(float*)(nCtx + 0xc + nSelf * 0x18);
-        float fSy = v.y - *(float*)(nCtx + 0x10 + nSelf * 0x18);
-        float fSz = v.z - *(float*)(nCtx + 0x14 + nSelf * 0x18);
-        float fSelfDist = fSx * fSx + fSz * fSz + fSy * fSy;
-
-        if (fSelfDist > fDist) {
-            *pp = (void*)nSelf;
-            HeapSiftDown_00afb8f0((int32_t*)pFirst, 0,
-                         ((int32_t)((char*)pLast - (char*)pFirst)) >> 2,
-                         0, nSlot, *(DistCtx*)&v);
+    // eastl::partial_sort
+    FUN_00afbf40(pFirst, pMiddle, *(tFloat4*)&v);
+    for (int32_t* i = pMiddle; i < pLast; ++i) {
+        const int32_t a = *i, b = *pFirst;
+        if (v(a, b)) {
+            const int32_t temp(*i);
+            *i = *pFirst;
+            HeapSiftDown_00afb8f0(pFirst, 0, (int32_t)(pMiddle - pFirst), 0, temp, v);
         }
     }
-    FUN_00afbfb0((int32_t*)pFirst, (int32_t*)pLast, *(DistCmp_afbfb0*)&v);
+    FUN_00afbfb0(pFirst, pMiddle, *(DistCmp_afbfb0*)&v);
 }
 
 // @ 0x00afc410
@@ -1717,7 +1667,7 @@ void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 com
         last = position;
     }
     if (kRecursionCount == 0)
-        FUN_00afc2a0((void**)first, (void**)last, (void**)last, *(tFloat4*)&compare);
+        FUN_00afc2a0(first, last, last, *(DistCmp*)&compare);
 }
 
 

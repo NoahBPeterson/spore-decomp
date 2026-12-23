@@ -1,2 +1,1 @@
 # VA   reason
-00f6b0e0  complete source; not byte-exact (141 B vs 462 B, 447 diff): original fully inlines a 2x0xe0-byte elementwise per-float (x87 fld/fstp) copy-ctor copy; compiler emits an out-of-line/rep-movsd element copy instead. equiv UNSUPPORTED (0/400 valid inputs, fault(pool-limit)).

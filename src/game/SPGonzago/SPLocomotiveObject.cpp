@@ -224,6 +224,8 @@ inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.
 struct PodVec3 {    // trivially copyable (integer-register copies)
     float x, y, z;
 };
+// begin, end and capacity of the fixed vector of nearby objects
+struct cNeighborVector_s00c42350 { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cRoad
 {
     void RemoveInt(int value);
@@ -254,7 +256,7 @@ struct cRoad
     float   mF26c;                  // +0x26c
     int     mF270;                  // +0x270
     char    pad274[0x278 - 0x274];
-    Vector3 mV278;                  // +0x278
+    cNeighborVector_s00c42350 mNeighbors;   // +0x278
     char    pad284[0x490 - 0x284];
     int*    mpIntBegin490;          // +0x490
     int*    mpIntEnd494;            // +0x494
@@ -409,21 +411,6 @@ virtual void v45();
     virtual IdLookupTarget* Lookup(uint32_t id);       // +0xb8
     IdLookupTarget* Find(uint32_t id) { return Lookup(id); }
 };
-struct EntityRef
-{
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-    virtual void* BuildEffect(float scale, const Vector3* pos, int a, void* fn, void* id);  // +0x2c
-};
 struct AvatarHolder2
 {
 virtual void v00();
@@ -444,7 +431,7 @@ virtual void v14();
 virtual void v15();
 virtual void v16();
 virtual void v17();
-    virtual void AddEffect(void* effect);              // +0x48
+    virtual void FindNearbyObjects(const Vector3& center, float radius, cNeighborVector_s00c42350* found, int unused, void* filter, void* self);   // +0x48
 };
 // ---- items of slice s00c41360 end
 
@@ -804,6 +791,15 @@ struct tNavigationGoalStub {
     float   noProgressTime;          // +0x6c
     int     movementFlags;           // +0x70
     tNavigationGoalStub& operator=(tNavigationGoalStub const&);  // 0x00c43de0
+    bool HasPath() const { return mpPathBegin != mpPathEnd; }
+    const tNavigationWaypointStub& LastWaypoint() const { return *((const tNavigationWaypointStub*)mpPathEnd - 1); }
+    // where the path ends
+    RwVector3 GetFinalDestination() const
+    {
+        if (mpPathBegin == mpPathEnd)
+            return nextWaypoint.position;
+        return LastWaypoint().position;
+    }
 };
 struct tForceDataStub {
     int     forceType;       // +0x00  tForceData::eForceType
@@ -1199,18 +1195,26 @@ bool Loco::Within(float a, float b)
 
 // ---- items of slice s00c41f30 begin
 struct Vec3_s00c41f30 { uint32_t x, y, z; };
-struct cMotionController_s00c41f30 {
-    void __thiscall Start(Vec3_s00c41f30* target, void* a, void* b, char flag, int zero);                          // 0x00ac6a10
-    void __thiscall StartTimed(Vec3_s00c41f30* target, float f1, float f2, void* a, void* b, char flag, int zero); // 0x00ac65d0
+struct cPathClient_s00c41f30 {                     // cAStarClient
+    virtual void* AsInterface(uint32_t id);        // +0x00
+    virtual void OnPathCompleted(bool completed);  // +0x04
+    void* mQueueEntry;                             // +0x04
 };
-cMotionController_s00c41f30* __stdcall MotionControllerFor_00b3d290(void* id, Vec3_s00c41f30* pos);   // 0x00b3d290
+struct cPathWaypoints_s00c41f30 { void* mpBegin; void* mpEnd; void* mpCapacity; };
+// the path finder (CAStar in _at_00ac0000.cpp)
+struct cPathFinder_s00c41f30 {
+    void findPathFast(void* costs, const Vec3_s00c41f30& from, const Vec3_s00c41f30& to, cPathWaypoints_s00c41f30* path,
+                      cPathClient_s00c41f30* client, char moveFlag, void* callback);                          // 0x00ac6a10
+    void addRequest(void* costs, const Vec3_s00c41f30& from, const Vec3_s00c41f30& to, float stopDistance, float range,
+                    cPathWaypoints_s00c41f30* path, cPathClient_s00c41f30* client, char moveFlag, void* callback);   // 0x00ac65d0
+};
 extern "C" char g_1565b54[];                                                                     // 0x01565b54
 
-struct cMoveActor_s00c41f30 {
+struct cMoveSpatial_s00c41f30 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
     virtual void v0a();
-    virtual Vec3_s00c41f30* GetPosition();                                      // +0x2c
+    virtual const Vec3_s00c41f30& GetPosition();                                // +0x2c
     virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual void v15();
@@ -1222,49 +1226,50 @@ struct cMoveActor_s00c41f30 {
     virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
     virtual void v30();
     virtual void SetSpeed(float speed, int flag);                               // +0xc4
-
+    char mPad004[0xd0];                                                         // +0x004
+};
+struct cMoveActor_s00c41f30 : cMoveSpatial_s00c41f30, cPathClient_s00c41f30 {
+    enum eMoveStatusFlags { kWaitingForPath = 4 };
     void StartA(Vec3_s00c41f30* target, float unused);                          // 0x00c41f30
     char StartB(Vec3_s00c41f30* target, float f1, float f2);                    // 0x00c41ff0
+
+    char                     mPad0dc[0x1a8 - 0xdc];                             // +0x0dc
+    Vec3_s00c41f30           mPrStart;                                          // +0x1a8
+    Vec3_s00c41f30           mPrEnd;                                            // +0x1b4
+    float                    mPrStopDistance;                                   // +0x1c0
+    float                    mPrRange;                                          // +0x1c4
+    char                     mPad1c8[0x270 - 0x1c8];                            // +0x1c8
+    uint32_t                 mMoveStatusFlags;                                  // +0x270
+    char                     mPad274[0x4b8 - 0x274];                            // +0x274
+    cPathWaypoints_s00c41f30 mPathInQueue;                                      // +0x4b8
 };
-#define MF41(T, off) (*(T*)((char*)this + (off)))
 
 // @ 0x00c41f30
 void cMoveActor_s00c41f30::StartA(Vec3_s00c41f30* target, float unused)
 {
-    Vec3_s00c41f30* pos = GetPosition();
-    MF41(uint32_t, 0x1a8) = pos->x;
-    MF41(uint32_t, 0x1ac) = pos->y;
-    MF41(uint32_t, 0x1b0) = pos->z;
-    MF41(uint32_t, 0x1b4) = target->x;
-    MF41(uint32_t, 0x1b8) = target->y;
-    MF41(uint32_t, 0x1bc) = target->z;
-    MF41(float, 0x1c4) = 0.0f;
-    MF41(float, 0x1c0) = 0.0f;
-    MF41(uint32_t, 0x270) = 4;
-    char flag = GetMoveFlag();
+    mPrStart = GetPosition();
+    mPrEnd = *target;
+    mPrRange = 0.0f;
+    mPrStopDistance = 0.0f;
+    mMoveStatusFlags = kWaitingForPath;
+    const char moveFlag = GetMoveFlag();
     SetSpeed(0.0f, 0);
-    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->Start(target, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    ((cPathFinder_s00c41f30*)SP::GamePathManager())->findPathFast(g_1565b54, GetPosition(), *target, &mPathInQueue, this, moveFlag, 0);
 }
 
 // @ 0x00c41ff0
 char cMoveActor_s00c41f30::StartB(Vec3_s00c41f30* target, float f1, float f2)
 {
-    Vec3_s00c41f30* pos = GetPosition();
-    MF41(uint32_t, 0x1a8) = pos->x;
-    MF41(uint32_t, 0x1ac) = pos->y;
-    MF41(uint32_t, 0x1b0) = pos->z;
-    MF41(uint32_t, 0x1b4) = target->x;
-    MF41(uint32_t, 0x1b8) = target->y;
-    MF41(uint32_t, 0x1bc) = target->z;
-    MF41(float, 0x1c0) = f1;
-    MF41(float, 0x1c4) = f2;
-    MF41(uint32_t, 0x270) = 4;
-    char flag = GetMoveFlag();
+    mPrStart = GetPosition();
+    mPrEnd = *target;
+    mPrStopDistance = f1;
+    mPrRange = f2;
+    mMoveStatusFlags = kWaitingForPath;
+    const char moveFlag = GetMoveFlag();
     SetSpeed(0.0f, 0);
-    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->StartTimed(target, f1, f2, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    ((cPathFinder_s00c41f30*)SP::GamePathManager())->addRequest(g_1565b54, GetPosition(), *target, f1, f2, &mPathInQueue, this, moveFlag, 0);
     return 1;
 }
-#undef MF41
 // ---- items of slice s00c41f30 end
 
 // @ 0x00c420f0
@@ -1312,31 +1317,22 @@ bool cSpatialObject_s00dc_a100::Fc42210(float r)
     return ((cRoadStub*)this)->IsWithinGoalRadius(r);
 }
 
-// @ 0x00c42210
-bool cRoadStub::IsWithinGoalRadius(float r)
+static __forceinline float Distance_c42210(const RwVector3& a, const RwVector3& b)
 {
-    cRoad* this_ = (cRoad*)this;
-    if (this_->mF250 == 0)
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+// @ 0x00c42210
+bool cRoadStub::IsWithinGoalRadius(float radius)
+{
+    if (mGoal.movementMode == 0)
         return true;
-    Vector3 p;
-    if (this_->mBegin1f4 == this_->mEnd1f8)
-    {
-        p.x = this_->mV208.x;
-        p.y = this_->mV208.y;
-        p.z = this_->mV208.z;
-    }
+    RwVector3 destination;
+    if (!mGoal.HasPath())
+        destination = mGoal.nextWaypoint.position;
     else
-    {
-        float* q = (float*)((uint8_t*)this_->mEnd1f8 - 0x3c);
-        p.x = q[0];
-        p.y = q[1];
-        p.z = q[2];
-    }
-    const Vector3& c = this_->GetPosition();
-    float dx = p.x - c.x;
-    float dy = p.y - c.y;
-    float dz = p.z - c.z;
-    return sqrtf(dz * dz + dx * dx + dy * dy) < r;
+        destination = mGoal.LastWaypoint().position;
+    return Distance_c42210(destination, ((cRoad*)this)->GetPosition()) < radius;
 }
 
 // @ 0x00c422c0
@@ -1375,12 +1371,11 @@ int __cdecl FUN_00c42310(IdLookupSource* param_1)
 // @ 0x00c42350
 void __fastcall FUN_00c42350(cRoad* this_)
 {
-    if (this_->mF26c == g_HkRealZero)
-        return;
-    AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
-    holder->AddEffect(((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
-                                                       0, (void*)&FUN_00d9a9c0,
-                                                       ((IdLookupSource*)this_)->Find(0x17f243b)));
+    // refresh the neighbours within the check radius
+    if (this_->mF26c != g_HkRealZero) {
+        AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
+        holder->FindNearbyObjects(this_->GetPosition(), this_->mF26c, &this_->mNeighbors, 0, (void*)&FUN_00d9a9c0, ((IdLookupSource*)this_)->Find(0x17f243b));
+    }
 }
 
 struct Agent34 { void BaseUpdate(); };  // 0x00c42350, also used in SPVehicle.cpp

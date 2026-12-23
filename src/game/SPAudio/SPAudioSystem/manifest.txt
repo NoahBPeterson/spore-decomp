@@ -47,3 +47,5 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?ShutdownSystem@cAudioSystem@Audio@SP@@QAE_NXZ  00a44440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ??1AudioSystem_00a459d0@@UAE@XZ  00a45d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /GR- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?RegisterCurve@cAudioSystem@Audio@SP@@QAEXI@Z  00a44e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?GetDistance@cAudioSystem@Audio@SP@@QAEMPAUcSPVector3@@@Z  00a42ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?DoCommandMainThread@cSystem@@QAEXPAX@Z  00a45780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

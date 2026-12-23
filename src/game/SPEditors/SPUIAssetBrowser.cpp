@@ -1105,6 +1105,13 @@ struct AssetEntry {
     char pad[0x10];
     void* mpObject;
 };
+struct AssetEntryVector {
+    AssetEntry* mpBegin;
+    AssetEntry* mpEnd;
+    AssetEntry* mpCapacity;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    AssetEntry& operator[](unsigned int n) { return mpBegin[n]; }
+};
 struct StopwatchData {
     uint32_t f00, f04, f08, f0c;
 };
@@ -1148,9 +1155,7 @@ struct cSPUIAssetBrowserLayout {
     void* mpSomethingC0;          // +0xc0
     char padC4[4];
     void* mpSomethingC8;          // +0xc8
-    AssetEntry* mpEntriesBegin;   // +0xcc
-    AssetEntry* mpEntriesEnd;     // +0xd0
-    AssetEntry* mpEntriesCap;     // +0xd4
+    AssetEntryVector mEntries;    // +0xcc
     char padD8[0xc];
     AssetKey* mpVec2Begin;        // +0xe4 (key vector)
     AssetKey* mpVec2End;          // +0xe8
@@ -2026,7 +2031,8 @@ void HubD::Fn990()
     k.a = p->a;
     k.b = p->b;
     k.c = p->c;
-    Dlg809db0(&AT(char, 4), &k);
+    void* __restrict owner = &AT(char, 4);
+    Dlg809db0(owner, &k);
     AT(uint32_t, 0x230) = 1;
 }
 
@@ -4935,9 +4941,9 @@ void __fastcall sub_64c0d0(cSPUIAssetBrowserLayout* self)
     key.mInstance = 0;
     key.mType = 0;
     key.mGroup = 0;
-    if (self->mpEntriesBegin != self->mpEntriesEnd) {
-        if (self->mpEntriesEnd - self->mpEntriesBegin == 1) {
-            void* obj = self->mpEntriesBegin[0].mpObject;
+    if (self->mEntries.mpBegin != self->mEntries.mpEnd) {
+        if (self->mEntries.mpEnd - self->mEntries.mpBegin == 1) {
+            void* obj = self->mEntries.mpBegin[0].mpObject;
             if (obj) {
                 AssetKey* src = ((VCall_Key)VTableOf(obj)[0x40 / 4])(obj);
                 key.mInstance = src->mInstance;
@@ -4991,7 +4997,7 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self)
     void* server = self->mpServer;
     if (!server && !self->mpHandler)
         return;
-    if (self->mpEntriesBegin == self->mpEntriesEnd)
+    if (self->mEntries.mpBegin == self->mEntries.mpEnd)
         return;
 
     void* handler = self->mpHandler;
@@ -4999,8 +5005,8 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self)
     keyVec.mpBegin = 0;
     keyVec.mpEnd = 0;
     keyVec.mpCap = 0;
-    for (int i = 0; i < (int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
-        void* obj = self->mpEntriesBegin[i].mpObject;
+    for (int i = 0; i < (int)(self->mEntries.mpEnd - self->mEntries.mpBegin); ++i) {
+        void* obj = self->mEntries.mpBegin[i].mpObject;
         if (!obj)
             continue;
         AssetKey* src = ((VCall_Key)VTableOf(obj)[0x40 / 4])(obj);
@@ -5123,24 +5129,15 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
 
         if (self->mExpanded) {
             bool busy = false;
-            unsigned int i = 0;
-            if ((unsigned int)(self->mpEntriesEnd - self->mpEntriesBegin) != 0) {
-                unsigned int off = 0;
-                _ReadWriteBarrier();
-                do {
-                    IEnt* p = *(IEnt**)((char*)self->mpEntriesBegin + off + 0x10);
-                    if (p) {
-                        unsigned int value = p->v40();
-                        if (!((IMgr*)FUN_00401010())->v1c(value, 1)) {
-                            if (((IMgr*)FUN_00401010())->v3c(value)) {
-                                busy = true;
-                                break;
-                            }
-                        }
+            for (unsigned int i = 0; i < self->mEntries.size(); ++i) {
+                IEnt* p = (IEnt*)self->mEntries[i].mpObject;
+                if (p) {
+                    unsigned int value = p->v40();
+                    if (!((IMgr*)FUN_00401010())->v1c(value, 1) && ((IMgr*)FUN_00401010())->v3c(value)) {
+                        busy = true;
+                        break;
                     }
-                    ++i;
-                    off += sizeof(AssetEntry);
-                } while (i < (unsigned int)(self->mpEntriesEnd - self->mpEntriesBegin));
+                }
             }
             if (!busy) {
                 ((TC_Void)FUN_00801380)(FUN_0067cab0());
@@ -5177,7 +5174,8 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
                     ((TC_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething64);
                 self->mField1f = 0;
             }
-            FUN_00809db0(&self->pad00[4], g_1525840);
+            void* __restrict owner = &self->pad00[4];
+            FUN_00809db0(owner, g_1525840);
         }
     }
 
@@ -5227,10 +5225,10 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
     if (self->mField1c7) {
         // A named pointer to the entries' begin: its low symbol key sorts the element address as
         // [offset + begin], retail's SIB base/index order.
-        AssetEntry* const* ents = &self->mpEntriesBegin;
+        AssetEntry* const* ents = &self->mEntries.mpBegin;
         SpVector* vec = (SpVector*)&self->mpVec2Begin;
         ((Vec12*)vec)->erase((T12*)vec->mpBegin, (T12*)vec->mpEnd);
-        for (unsigned i = 0; i < (unsigned)(int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
+        for (unsigned i = 0; i < (unsigned)(int)(self->mEntries.mpEnd - self->mEntries.mpBegin); ++i) {
             void* obj = (*ents)[i].mpObject;
             if (!obj)
                 continue;

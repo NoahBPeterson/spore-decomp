@@ -197,18 +197,20 @@ struct ImgDesc {
     ImgDesc(const ImgDesc& o);          // 0x00f6b000
     ImgDesc& Assign(const char* rec);    // 0x00f6b330
 };
-struct TexBlock {                // 0xe0 bytes of packed floats
-    float v[0xe0 / 4];
-    TexBlock() {}
-    TexBlock(const TexBlock& o) { for (int i = 0; i < 0xe0 / 4; ++i) v[i] = o.v[i]; }
+struct TexVec3 { float x, y, z; TexVec3() {}
+    TexVec3(const TexVec3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct TexVec2 { float x, y; TexVec2() {}
+    TexVec2(const TexVec2& o) : x(o.x), y(o.y) {} };
+struct TexVertex {               // 0x1c
+    TexVec3 mPosition; TexVec2 mUV; float mIntensity, mSize;
+    TexVertex() {}
+    TexVertex(const TexVertex& o) : mPosition(o.mPosition), mUV(o.mUV), mIntensity(o.mIntensity), mSize(o.mSize) {}
 };
 struct TexDesc {                 // 0x1c4 bytes
     uint32_t m00;
-    TexBlock b[2];               // +0x04 and +0xe4 (0xe0 each)
+    TexVertex mVertices[16];     // +0x04
     TexDesc() {}
 };
-TexDesc** CopyTexRange(TexDesc** out, TexDesc* first, TexDesc* last, TexDesc* dst,
-                       const void* owner);  // 0x00f6b0e0
 struct TexVector {
     TexDesc* mpBegin;
     TexDesc* mpCur;
@@ -1547,14 +1549,25 @@ void cTerrainBrushEffect::Initialize(void*, void*, void*)
     }
 }
 
+struct BrushVec3 { float x, y, z; BrushVec3() {}
+    BrushVec3(const BrushVec3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct BrushVec2 { float x, y; BrushVec2() {}
+    BrushVec2(const BrushVec2& o) : x(o.x), y(o.y) {} };
+struct BrushVertexValue {             // 0x1c
+    BrushVec3 mPosition; BrushVec2 mUV; float mIntensity, mSize;
+    BrushVertexValue() {}
+    BrushVertexValue(const BrushVertexValue& o) : mPosition(o.mPosition), mUV(o.mUV), mIntensity(o.mIntensity), mSize(o.mSize) {}
+};
+struct BrushPolyValue {               // 0x1c4
+    int mNumVertices;
+    BrushVertexValue mVertices[16];
+};
 // @ 0x00f4b4c0
-void CopyElemsForward(BrushHugeElem* first, BrushHugeElem* last, BrushHugeElem* dst)
+BrushPolyValue* CopyElemsForward(BrushPolyValue* first, BrushPolyValue* last, BrushPolyValue* dst)
 {
-    for (; first != last; ++first) {
-        if (dst)
-            *dst = *first;
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        ::new((void*)dst) BrushPolyValue(*first);
+    return dst;
 }
 
 // @ 0x00f4b6e0
@@ -4174,22 +4187,6 @@ ImgDesc::ImgDesc(const ImgDesc& o)
     m74 = o.m74;
 }
 
-// @ 0x00f6b0e0
-TexDesc** CopyTexRange(TexDesc** out, TexDesc* first, TexDesc* last, TexDesc* dst, const void* owner)
-{
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst != 0)
-                new (dst) TexDesc(*first);
-            first = (TexDesc*)((char*)first + sizeof(TexDesc));
-            dst   = (TexDesc*)((char*)dst   + sizeof(TexDesc));
-        } while (first != last);
-        *out = dst;
-    }
-    return out;
-}
-
 // @ 0x00f6b2d0
 void QuadSource::Release()
 {
@@ -4247,12 +4244,29 @@ struct TexGenIter_00f6b4b0 {
     T* mIterator;
     explicit TexGenIter_00f6b4b0(T* x) : mIterator(x) {}
     T* base() const { return mIterator; }
+    TexGenIter_00f6b4b0& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
 };
 TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
     TexGenIter_00f6b4b0<const TexDesc> first,
     TexGenIter_00f6b4b0<const TexDesc> last,
     TexGenIter_00f6b4b0<TexDesc> dst,
     TexFalseType_00f6b4b0 tag); // 0x00f6b0e0
+
+template <typename T>
+inline bool operator!=(const TexGenIter_00f6b4b0<T>& a, const TexGenIter_00f6b4b0<T>& b) { return a.mIterator != b.mIterator; }
+// @ 0x00f6b0e0
+TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
+    TexGenIter_00f6b4b0<const TexDesc> first,
+    TexGenIter_00f6b4b0<const TexDesc> last,
+    TexGenIter_00f6b4b0<TexDesc> dst,
+    TexFalseType_00f6b4b0 tag)
+{
+    TexGenIter_00f6b4b0<TexDesc> cur(dst);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) TexDesc(*first);
+    return cur;
+}
 
 static inline TexDesc* uninitialized_copy_ptr_00f6b4b0(const TexDesc* first, const TexDesc* last, TexDesc* result)
 {

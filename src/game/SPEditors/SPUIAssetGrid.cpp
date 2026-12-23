@@ -593,6 +593,13 @@ struct Rect {
     float l, t, r, b;
     float Width() const { return r - l; }
 };
+// A window's area taken by value: the copy goes field by field.
+struct RectCopy {
+    float l, t, r, b;
+    RectCopy(const Rect& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+    float Width() const { return r - l; }
+    float Height() const { return b - t; }
+};
 struct IWin {                                    // generic refcounted UI window
     virtual int AddRef();                        // 0x00
     virtual int Release();                       // 0x04
@@ -3609,10 +3616,8 @@ float GridSub8::ContentHeight(float width)
 {
     if (mpBegin == mpEnd)
         return 0.0f;
-    Rect* r = w24->GetArea();
-    float top = r->t;
-    float bottom = r->b;
-    w24->SetSize(width, bottom - top);
+    RectCopy area(*w24->GetArea());
+    w24->SetSize(width, area.Height());
     cSPUIAssetGrid_s0065_15a0* g = (cSPUIAssetGrid_s0065_15a0*)((char*)this - 8);
     g->ComputeCardLayoutParameters();
     int across = m1a8;
@@ -3715,8 +3720,8 @@ void cSPUIAssetGrid_s0065_15a0::UpdateScrollRegion()
         int hi = sb->GetMax();
         int lo = sb->GetMin();
         m188 = (float)(hi - lo);
-        Rect* q = w18c.mpObject->mArea->GetArea();
-        rc.r = q->Width() + q->l;
+        RectCopy area(*w18c.mpObject->mArea->GetArea());
+        rc.r = area.Width() + area.l;
         w2c.mpObject->SetArea(&rc);
     }
     UpdateScrolling(0);

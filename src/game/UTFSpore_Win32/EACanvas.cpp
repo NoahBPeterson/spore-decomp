@@ -1333,10 +1333,7 @@ void Canvas::OnInput(int, int, int)
         payload.mCode = code;
         CanvasEventData* p = v15(&tmp);
         payload.mRect = *p;
-        CanvasEvent ev;
-        ev.mpData = 0;
-        ev.mCommand = 0x1ee1003;
-        ev.mpSender = this;
+        CanvasEvent ev = { 0x1ee1003, this };
         ev.mpData = &payload;
         ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)&ev);
     }

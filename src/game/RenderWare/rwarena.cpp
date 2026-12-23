@@ -1324,9 +1324,11 @@ void* ArenaManager::Data()
 // @ 0x011e3ed0
 void ArenaOwner::FUN_011e3ed0(int param_2)
 {
-    const ArenaIdIterator it = ((ArenaIdMap*)f)->Find((const int*)(param_2 + 0x1c));
-    ArenaIdMap* const map = (ArenaIdMap*)f;
-    map->EraseAt(ArenaIdSlot(it.m_entry - map->m_base, map->m_count));
+    AtomLookupPair pair;
+    ((ArenaAtomField*)f)->Find(&pair, (const unsigned int*)(param_2 + 0x1c));
+    RwHashMap* const map = (RwHashMap*)f;
+    RwHashIterator slot = { pair.mpEntry - map->mpEntries, map->mnCount };
+    map->EraseAt(slot);
     *(int*)(param_2 + 0x94) = 0;
 }
 

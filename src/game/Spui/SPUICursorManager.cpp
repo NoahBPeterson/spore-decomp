@@ -33,9 +33,35 @@ struct TempFileStream {
   bool Open(int access, int disposition, int sharing, int usage);      // 0x009318f0 (ret 0x10)
 };
 
-struct VecBuf {  // defined in SPEngine/SPDataHelpers.cpp
-    int* Init(unsigned int, void*);  // 0x00686430
+void operator delete[](void*);  // 0x00f47380
+void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void* MemsetT(void*, int, uint32_t);  // 0x011e073e
+extern "C" char DAT_013ebc58[];                   // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];                // 0x013ebb38
+
+// eastl::vector<uint8_t>; its sized constructor is Init
+struct VecBuf {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAlloc[2];
+    int* Init(uint32_t n, void* tag);
+    ~VecBuf() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
+
+// @ 0x00686430
+__declspec(noinline) inline int* VecBuf::Init(uint32_t n, void* tag)
+{
+    (void)tag;
+    void* p = n ? operator new[](n, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    mpBegin = (int*)p;
+    mpEnd = (int*)p;
+    mpCapacity = (int*)((char*)p + n);
+    if (n > 0)
+        MemsetT(p, 0, n);
+    mpEnd = (int*)((char*)mpBegin + n);
+    return (int*)this;
+}
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -282,12 +308,6 @@ struct CursorResourceRef {
 
 struct EmptyCursorTag {};
 
-struct CursorByteBuffer {
-  int* mpBegin;
-  int* mpEnd;
-  int* mpCapacity;
-  int mAlloc[2];
-};
 
 // External callees and vtables (retail addresses in comments)
 extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
@@ -613,16 +633,13 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
       EA::IO::IStream* stream = record->GetStream();
       unsigned size = stream->GetSize();
       EmptyCursorTag tag;
-      CursorByteBuffer vec;
-      ((VecBuf*)&vec)->Init(size, &tag);
-      int* data = vec.mpBegin;
-      stream->Read(data, size);
-      realFs->EA::IO::FileStream::Write(data, size);
+      VecBuf vec;
+      vec.Init(size, &tag);
+      stream->Read(vec.mpBegin, size);
+      realFs->EA::IO::FileStream::Write(vec.mpBegin, size);
       realFs->EA::IO::FileStream::Close();
       result = LoadCursorFile(pathBuf, resource);
       EA::IO::File::Remove(pathBuf);
-      if (data && data[-1])
-        operator delete[](data);
     }
   }
   return result;

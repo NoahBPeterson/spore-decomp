@@ -19,3 +19,4 @@
 ../src/game/RenderWare/rwarena.cpp  ?RefixStart@Arena_s011e2b30@arena@core@rw@@SAIPAUArenaIterator_s011e2b30@234@P6AXPBXII@Z@Z  011e3c50  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?Data@ArenaManager@@QAEPAXXZ  011e3e70  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?rw_HashUInt@@YAIII@Z  011e4540  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwarena.cpp  ?FUN_011e3ed0@ArenaOwner@@QAEXH@Z  011e3ed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

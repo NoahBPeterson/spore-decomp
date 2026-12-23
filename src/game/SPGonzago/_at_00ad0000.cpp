@@ -6448,7 +6448,8 @@ void AutoRefVec::DoInsertValue(CountedObj** pos, CountedObj** value)
             v->mRef.AddRef();
     }
     int tail = (int)((char*)mpEnd - (char*)pos);
-    CountedObj** newEnd = (CountedObj**)memcpy(newPos + 1, pos, tail) + (tail >> 2);
+    ++newPos;
+    CountedObj** newEnd = (CountedObj**)memcpy(newPos, pos, tail) + (tail >> 2);
     if (mpBegin && ((unsigned*)mpBegin)[-1])
         operator_delete(mpBegin);
     mpEnd = newEnd;

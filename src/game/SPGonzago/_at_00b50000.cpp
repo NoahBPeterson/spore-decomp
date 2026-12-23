@@ -112,11 +112,9 @@ struct HkObj { void setTransformedPos(const void* a, HkVec* out); };  // 0x01081
 struct Obj500E0 {
     void F(const void* a, unsigned param2, HkObj* b);   // 0x00b500e0
 };
-struct Variant8 {
-    uchar flag;
-    float v;
-    Variant8() : flag(0), v(0.0f) {}
-    Variant8(const Variant8& other) : flag(other.flag), v(other.v) {}
+struct InvokeTag {
+    bool mValue;
+    InvokeTag(bool value) : mValue(value) {}
 };
 struct IVarInvoke {
 virtual void i0();
@@ -128,7 +126,7 @@ virtual void i5();
 virtual void i6();
 virtual void i7();
     virtual void i8();
-    virtual void Invoke(unsigned a, unsigned b, Variant8 t, unsigned c);  // +0x24
+    virtual void Invoke(unsigned a, unsigned b, InvokeTag tag, float amount, unsigned c);  // +0x24
 };
 struct Obj50170 {
     void F(unsigned a, unsigned b, unsigned c);   // 0x00b50170
@@ -2241,7 +2239,7 @@ void __thiscall Obj500E0::F(const void* a, unsigned param2, HkObj* b)
 // @ 0x00b50170
 void __thiscall Obj50170::F(unsigned a, unsigned b, unsigned c)
 {
-    ((IVarInvoke*)this)->Invoke(a, b, Variant8(), c);
+    ((IVarInvoke*)this)->Invoke(a, b, false, 0.0f, c);
 }
 
 // @ 0x00b501a0

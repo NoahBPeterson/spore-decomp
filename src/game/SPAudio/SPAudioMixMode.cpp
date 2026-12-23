@@ -2166,6 +2166,15 @@ AbilityB* __cdecl Ability_5440(int* vec, float* pos, int id);   // 0x00ea5440
 extern "C" void FUN_00ea7020();                 // 0x00ea7020
 extern "C" void FUN_00ea5420();                 // 0x00ea5420
 
+extern "C" const char g_18c43e8[];
+struct Vector3_00ea8af0 {
+    float x, y, z;
+    Vector3_00ea8af0() {}
+    Vector3_00ea8af0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_00ea8af0(const float* p) : x(p[0]), y(p[1]), z(p[2]) {}
+    __forceinline Vector3_00ea8af0 operator-(const Vector3_00ea8af0& o) const { return Vector3_00ea8af0(x - o.x, y - o.y, z - o.z); }
+    __forceinline float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
 // @ 0x00ea8af0
 void AudioObj::FUN_00ea8af0(float f, int a)
 {
@@ -2183,14 +2192,11 @@ void AudioObj::FUN_00ea8af0(float f, int a)
         cGameNounManager_s00ea8160* nm = GetNounMgr();
         int* vec = nm->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420,
                                          FUN_00acdff0, FUN_00b1e500,
-                                         (const void*)0x018c43e8);
+                                         g_18c43e8);
         AbilityA* ab = Ability_7040(vec + 1, pos, (int)FUN_00ea7020);
         if (ab != 0) {
             float* q = ab->mPos.GetPos();
-            Vec3f pv = { pos[0], pos[1], pos[2] };
-            Vec3f qv = { q[0], q[1], q[2] };
-            Vec3f d = SubVec(qv, pv);
-            volume = LengthVec(d);
+            volume = (Vector3_00ea8af0(q) - Vector3_00ea8af0(pos)).Length();
         }
     }
     SetVolume(volume);

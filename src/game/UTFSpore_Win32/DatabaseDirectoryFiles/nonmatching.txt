@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008d66a0 189 reconstruction (DatabaseDirectoryFiles::AddExtensionMapping); flags as above; difftest FAIL (5/5 valid inputs mismatched: execution) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d6770 139 reconstruction (DatabaseDirectoryFiles::CloseOpenRecords); flags as above; difftest UNSUPPORTED (0/400 valid inputs: import:WaitForSingleObject) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d6970 91 reconstruction (DatabaseDirectoryFiles::GetRecordCount); flags as above; difftest UNSUPPORTED (original reads ecx at entry; LTCG register ABI) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d6ed0 721 reconstruction (DatabaseDirectoryFiles::ReadExtensionToTypeMapFile); flags as above; difftest WEAK (299 valid inputs, 4.9% coverage) -- equivalent on the covered paths flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE

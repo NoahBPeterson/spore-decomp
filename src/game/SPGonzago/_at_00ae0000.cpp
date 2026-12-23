@@ -3609,19 +3609,11 @@ void SP::cHavokLocomotiveController::HandleConfirmedContact(hkCollidableConfirme
 }
 
 // @ 0x00aef690
-void SP::cHavokLocomotiveController::FUN_00aef690(char b)
+void SP::cHavokLocomotiveController::FUN_00aef690(char enabled)
 {
-    char* self = (char*)this;
-    if (b) {
-        if (*self == 0) {
-            *self = b;
-            *(int*)(self + 0x68) = 0;
-            return;
-        }
-        *self = b;
-    } else {
-        *self = b;
-    }
+    if (enabled && !m_enabled)
+        m_listener.m_arr.m_size = 0;
+    m_enabled = enabled;
 }
 
 // @ 0x00aef6b0

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, no /EHsc)
-00bcb480  11  cVarListEditor::SetSelection: instruction-identical; loop index i in eax (original ecx) and entry cursor e in ecx (original eax), a callee-saved register-assignment swap; equiv PASS (390 valid, 92.2% cov)
 00bcbc80  718  cAnimalTrap::Update: size 875 vs 906; frame 0x10c vs 0x114 (the original keeps an 8-byte gap between the hit PtrVec and the 0x84-byte stack buffer) so every [esp+N] local offset shifts, and the x87 normalize/radius temp stays in st0 where the original spills it to [esp+0x114] and multiplies in SSE; loop, effect-slot and 5-argument tool-call structure all reproduce; equiv WEAK (302 valid, no mismatch, 6.4% cov)
