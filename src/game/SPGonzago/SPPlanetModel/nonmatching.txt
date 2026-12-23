@@ -30,7 +30,6 @@
 00b7e6f0   111 union-find Union: complete; find-loop register assignment differs from the original
 00b7e790   119 union-find Flatten: complete; two-loop form and register allocation differ
 00b7e840   389 SP::cPlanetModel::GetAverageRadius: complete; equivalence FAIL is register-only -- eax and all memory match, but retail leaves ecx = this and edx = the tile index while cl reuses ecx fo
-00b7f390  0  other: moved from match/slices/s00b7ea80/s00b7ea80.cpp
 00b82470   350  cPlanetModel::ProjectRay: complete; proj-ray struct build + x87 distance scheduling differ (SSE/x87 mix)
 00b82620   753  cPlanetModel::ProjectOpt: complete; snap/tail handling and water-probe branch scheduling differ
 00b82970   404  cPlanetModel::SnapB: complete; radial-ray struct build and length expression scheduling differ
