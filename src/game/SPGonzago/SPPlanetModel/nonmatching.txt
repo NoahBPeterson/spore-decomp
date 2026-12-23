@@ -30,7 +30,6 @@
 00b82970   404  cPlanetModel::SnapB: complete; radial-ray struct build and length expression scheduling differ
 00b82b40   530  cPlanetModel::SnapA: complete; radial-ray + water clamp branch layout differ
 00b82e80   551  cPlanetModel::SurfaceDistance: behavior PASS (equiv 228 valid, 100% coverage; seeds 1-7/9/11 clean); byte diff from x87 q/p sum and inv2 instruction scheduling
-00b82fc0   197  frame: cPlanetModel::ClassifyPoint; complete (239 vs 235 bytes): the cube-face/water probes and the point classification are all there, but the frame differs - retail allocates `sub es
 00b83c40  1336  cPlanetModel::FUN_00b83c40: cube-face march + bitmap marking. The face cookie {d8,d4,d0} must be a contiguous int[3] block (non-contiguous locals faulted FUN_00685450); face index uses
 00b86790  318  cGraphEditor::RemoveEdge: complete removal of an edge from the +0xac and +0xc0 pair vectors plus the matching 0x1c-byte record in +0xd4 (last-element replacement, payload destruction/fr
 00b86a10  -  complete: constant-radius path ribbon builder (sibling of 0x00b872c0); /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast; register allocation, frame layout and scheduling differ
