@@ -1851,28 +1851,31 @@ void* __cdecl BuildStateLookupShader(u32 key)
 // @ 0x011fa050
 void __cdecl RemoveShader(u32 key)
 {
-    if (g_shaderCount == 0)
+    if (g_shaderCount <= 0)
         return;
     u32 slot = key & 0x7f;
     void* cur = g_shaderHash[slot];
     void* prev = 0;
     if (cur == 0)
         return;
-    while (*(u32*)((u8*)cur + 0x38) != key)
+    void* next;
+    do
     {
-        prev = cur;
-        cur = *(void**)((u8*)cur + 0x40);
-        if (cur == 0)
+        next = *(void**)((u8*)cur + 0x40);
+        if (*(u32*)((u8*)cur + 0x38) == key)
+        {
+            if (prev == 0)
+                g_shaderHash[slot] = next;
+            else
+                *(void**)((u8*)prev + 0x40) = next;
+            *(void**)((u8*)cur + 0x40) = 0;
+            --g_shaderCount;
+            g_shaderLast = 0;
             return;
-    }
-    void* next = *(void**)((u8*)cur + 0x40);
-    if (prev == 0)
-        g_shaderHash[slot] = next;
-    else
-        *(void**)((u8*)prev + 0x40) = next;
-    *(void**)((u8*)cur + 0x40) = 0;
-    --g_shaderCount;
-    g_shaderLast = 0;
+        }
+        prev = cur;
+        cur = next;
+    } while (next);
 }
 
 // 011fa0b0 -- release every shader in the registry.

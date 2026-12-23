@@ -7,10 +7,15 @@
 #include "SP/cEmpire.h"
 
 namespace SP {
+class cPlanetRecord;
+class cStar;
 
 #pragma pack(push, 1)
 class cSPLivingUniverse {
  public:
+  static cStar* GetActiveStar();                               // 0x01021230
+  static cPlanetRecord* GetPlayerHomePlanet();                 // 0x01021370
+
   unsigned char mUnknown_0x000_0x08[0x08];                     // 0x000
   unsigned int mActiveStarID;                                  // 0x008 exact:s01021230
   unsigned char mUnknown_0x00c_0x18[0x0c];                     // 0x00c

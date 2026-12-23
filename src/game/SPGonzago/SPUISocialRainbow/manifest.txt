@@ -13,3 +13,9 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Ratio@cSPUISocialRainbow@@QAENH@Z  00e31a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?FUN_00e32c80@cSPUISocialRainbow_s00e3_2580@@QAEXXZ  00e32c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  _FUN_00e320c0  00e320c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?get_round_bounds@cSPUISocialRainbow@@QAEXHHPAM0@Z  00e31bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?stop_bar_animation@cSPUISocialRainbow@@QAEXH@Z  00e32160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?add_bar_animation@cSPUISocialRainbow@@QAEXH_N0@Z  00e32250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?sBltTileCircular@@YAXAAVDraw2D@UTFWin@EA@@MMMIIMMPAVImage@23@M@Z  00e31d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?StartDrain@cSPUISocialRainbow@@QAEXHMM@Z  00e32460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Stop@cSPUISocialRainbow@@QAEXH@Z  00e324f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

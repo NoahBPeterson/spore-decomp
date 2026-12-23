@@ -124,7 +124,7 @@ extern cCellGame* gspCellGame;    // 0x016b3c04
 extern cCellGfx* gspCellGfx;      // 0x016b3c08
 extern CellState* gspCellState;   // 0x016b3c0c
 extern Vector3 gCellWorldCenter;  // 0x016b3c28
-extern Vector3 gDefaultTransform; // 0x015a7c4c
+extern Vector3 gDefaultCellRotation; // 0x015a7c4c
 extern float gField3dd0;          // 0x016b3dd0
 extern const float gOrientA[6];   // 0x015a7c34
 extern float gField15a7c4c[4];    // 0x015a7c4c
@@ -283,7 +283,7 @@ static __forceinline int QueueCommand(float duration, int kind, int source)
     command->m_44 = 0.0f;
     command->mFrom = (const cCellVector&)gCellWorldCenter;
     command->mTo = (const cCellVector&)gCellWorldCenter;
-    command->mRotation = (const cCellRotation&)gDefaultTransform;
+    command->mRotation = (const cCellRotation&)gDefaultCellRotation;
     command->m_70 = 0;
     command->m_74 = 0;
     command->m_78 = 0;
@@ -424,7 +424,7 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
     int uv3 = FUN_00e4cce0(0xb);
     int uv4 = FUN_00e4cce0(0xc);
     int lvl0 = GetStageLevel(gspCellGame->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultTransform, -1);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultCellRotation, -1);
     cSpawnCell* cp;
     { ObjectPool& cells = gspCellGame->mCells; cp = (cSpawnCell*)cells.Get(cell); }
     if (count < lvl0)
@@ -448,6 +448,40 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
     return cell;
 }
 
+// @ 0x00e786b0
+namespace SP {
+int sCreatePlant_Type3(int a1, int a2, int a3, int count)
+{
+    int uv2 = FUN_00e4cce0(0x10);
+    int uv3 = FUN_00e4cce0(0x11);
+    int uv4 = FUN_00e4cce0(0x12);
+    int lvl0 = GetStageLevel(gspCellGame->mpLevelInfo->mStage);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultCellRotation, -1);
+    cSpawnCell* cp;
+    { ObjectPool& cells = gspCellGame->mCells; cp = (cSpawnCell*)cells.Get(cell); }
+    if (count < lvl0)
+        return cell;
+    {
+        for (int i = 0; i < 5; i++) {
+            const int ring = i + 1;
+            Vector3 local_18;
+            FUN_00e61370(&local_18, (void*)((char*)cp + 0x48), (float)ring * 0.2f);
+            int att = sCreateCellAttachment(cp, 1, &local_18, count - 1, uv3, cell);
+            cSpawnCell* ap;
+            { ObjectPool& cells = gspCellGame->mCells; ap = (cSpawnCell*)cells.Get(att); }
+            if (count > lvl0) {
+                for (int j = 3; j < 8; j++) {
+                    Vector3 local_c;
+                    FUN_00e61370(&local_c, (void*)((char*)ap + 0x48), (float)j * 0.1f);
+                    sCreateCellAttachment(ap, 1, &local_c, count - 2, uv4, cell);
+                }
+            }
+        }
+    }
+    return cell;
+}
+}
+
 // @ 0x00e783d0
 namespace SP {
 int sCreatePlant_Type1(int a1, int a2, int a3, int count)
@@ -456,7 +490,7 @@ int sCreatePlant_Type1(int a1, int a2, int a3, int count)
     int uv3 = FUN_00e4cce0(0xe);
     int uv4 = FUN_00e4cce0(0xf);
     int lvl0 = GetStageLevel(gspCellGame->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultTransform, -1);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultCellRotation, -1);
     cSpawnCell* cp;
     { ObjectPool& cells = gspCellGame->mCells; cp = (cSpawnCell*)cells.Get(cell); }
     if (count < lvl0)
@@ -489,7 +523,7 @@ int sCreatePlant_Type2(int a1, int a2, int a3, int count)
     int n = count;
     int uv3 = FUN_00e4cce0(0xe);
     int lvl0 = GetStageLevel(gspCellGame->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv3, count, 1.0f, 0.0f, 1, &gDefaultTransform, -1);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv3, count, 1.0f, 0.0f, 1, &gDefaultCellRotation, -1);
     if (lvl0 <= count) {
         int remaining = 8;
         int cur = cell;

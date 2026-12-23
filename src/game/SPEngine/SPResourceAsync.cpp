@@ -767,3 +767,6 @@ char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* c
 // @ 0x006af260
 void FUN_006af260()
 {}
+
+// @ 0x0120e110 __unwindfunclet$?FUN_006af150@@YIDPAXHPAUAsyncKey@@PAPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006af150)

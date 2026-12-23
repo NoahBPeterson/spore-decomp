@@ -5,7 +5,6 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/AutoRefCount.h"
-#include "SP/cAnimInfo.h"
 #include "SP/cBoneRange.h"
 #include "SP/cMaterial.h"
 #include "SP/cMaterialInfo.h"
@@ -15,12 +14,12 @@
 #include "eastl/vector_map.h"
 #include "rw/graphics/Mesh.h"
 
-namespace SP { struct cAnimInfo; struct cBoneRange; struct cMaterial; struct cMaterialInfo; }
+namespace SP { struct cBoneRange; struct cMaterial; struct cMaterialInfo; }
 namespace rw { namespace graphics { class Mesh; } }
 
 namespace SP {
 
-// dev size 0x64 -> retail size 0x7c (re-laid from the PDB, unverified in retail)
+// dev size 0x64 -> retail size 0x68 (override)
 #pragma pack(push, 4)
 struct cModelResourceInfo {
  public:
@@ -33,10 +32,9 @@ struct cModelResourceInfo {
   eastl::vector<SP::cMaterial *,eastl::sp_vector_allocator> mMaterials; // 0x028 (dev 0x020) relaid
   eastl::vector<EA::AutoRefCount<SP::cMaterialInfo>,eastl::sp_vector_allocator> mMaterialInfo; // 0x03c (dev 0x030) relaid
   eastl::vector_map<int,EA::AutoRefCount<SP::cMaterialInfo>,eastl::less<int>,eastl::allocator,eastl::vector<eastl::pair<int,EA::AutoRefCount<SP::cMaterialInfo> >,eastl::allocator> > mRegionToMatInfoMap; // 0x050 (dev 0x040) relaid
-  eastl::vector<SP::cAnimInfo,eastl::sp_vector_allocator> mAnimations; // 0x068 (dev 0x054) relaid
 };
 #pragma pack(pop)
-// sizeof(cModelResourceInfo) expected 0x7c (unverified)
+// sizeof(cModelResourceInfo) expected 0x68 (retail)
 
 }  // namespace SP
 

@@ -1,0 +1,92 @@
+{
+  "SP::cSpatialObject": {
+    "decl_overrides": [
+      {
+        "decl": "virtual ~cSpatialObject()",
+        "replace": "virtual void SpatialSlot0();\n  virtual void SpatialSlot1();\n  virtual void SpatialSlot2();\n  virtual ~cSpatialObject();\n  virtual void SpatialSlot4()",
+        "evidence": "retail vtable 0x01473758, slots 0-4"
+      },
+      {
+        "decl": "virtual void SetPosition(cSPVector3 const &)",
+        "replace": "virtual void SpatialSlot7();\n  virtual void SpatialSlot8();\n  virtual bool GetIsInView() const;\n  virtual void SetIsInView(bool);\n  virtual cSPVector3 const & GetPosition() const;\n  virtual cSPQuaternion const & GetOrientation() const",
+        "evidence": "retail vtable 0x01473758, slots 7-12"
+      },
+      {
+        "decl": "virtual cSPVector3 const & GetPosition() const",
+        "replace": "virtual float GetScale() const",
+        "evidence": "retail vtable 0x01473758, slot 13"
+      },
+      {
+        "decl": "virtual void SetScale(float)",
+        "replace": "virtual void SetPosition(cSPVector3 const &)",
+        "evidence": "retail vtable 0x01473758, slot 14"
+      },
+      {
+        "decl": "virtual float GetScale() const",
+        "replace": "virtual void SetOrientation(cSPQuaternion const &)",
+        "evidence": "retail vtable 0x01473758, slot 15"
+      },
+      {
+        "decl": "virtual void SetOrientation(cSPQuaternion const &)",
+        "replace": "virtual void SetScale(float)",
+        "evidence": "retail vtable 0x01473758, slot 16"
+      },
+      {
+        "decl": "virtual cSPQuaternion const & GetOrientation() const",
+        "replace": "virtual void SpatialSlot17()",
+        "evidence": "retail vtable 0x01473758, slot 17"
+      },
+      {
+        "decl": "virtual bool GetIsInView() const",
+        "replace": "virtual void SpatialSlot18()",
+        "evidence": "retail vtable 0x01473758, slot 18"
+      },
+      {
+        "decl": "virtual void SetIsInView(bool)",
+        "replace": "virtual void SpatialSlot19()",
+        "evidence": "retail vtable 0x01473758, slot 19"
+      },
+      {
+        "decl": "virtual float GetRadius() const",
+        "replace": "virtual float GetRadius() const;\n  virtual void SpatialSlot29();\n  virtual void SpatialSlot30();\n  virtual void SpatialSlot31()",
+        "evidence": "retail vtable 0x01473758, slots 28-31"
+      },
+      {
+        "decl": "virtual EA::ResourceMan::Key & GetModelKey()",
+        "replace": "virtual EA::ResourceMan::Key & GetModelKey();\n  virtual void SpatialSlot39()",
+        "evidence": "retail vtable 0x01473758, slots 38-39"
+      },
+      {
+        "decl": "virtual SP::cMWModel * GetModel() const",
+        "replace": "virtual void SetModel(SP::cMWModel *, SP::cIModelWorld *)",
+        "evidence": "retail vtable 0x01473758, slot 42"
+      },
+      {
+        "decl": "virtual void SetModel(SP::cMWModel *, SP::cIModelWorld *)",
+        "replace": "virtual SP::cMWModel * GetModel() const",
+        "evidence": "retail vtable 0x01473758, slot 43"
+      },
+      {
+        "decl": "virtual void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *)",
+        "replace": "virtual void * AsInterface(EA::COM::InterfaceId)",
+        "evidence": "retail vtable 0x01473758, slot 46"
+      },
+      {
+        "decl": "virtual void * AsInterface(EA::COM::InterfaceId)",
+        "replace": "virtual int AddRef()",
+        "evidence": "retail vtable 0x01473758, slot 47"
+      },
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int Release()",
+        "evidence": "retail vtable 0x01473758, slot 48"
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *)",
+        "evidence": "retail vtable 0x01473758, which has no slot for AddDebugInfo"
+      }
+    ],
+    "evidence": "Slot order only; the member layout is still the dev one. The retail constructor 0x00c89630 stores vtable 0x01473758 (49 slots, the last two pure). Write (0x00c88a90), SetLocalExtents (0x00c89160), GetWorldExtents (0x00c8a4a0) and LoadModel (0x00c8a550) sit at slots 5, 25, 27 and 40; the other slots are named from what their bodies read and write (slot 11 returns this+4, the position; slot 14 compares and stores it; slot 12 returns this+0x10, the orientation). EnterCity_Activate (0x00d97720) calls GetPosition at +0x2c."
+  }
+}

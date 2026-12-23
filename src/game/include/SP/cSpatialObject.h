@@ -23,44 +23,57 @@ namespace SP {
 #pragma pack(push, 4)
 class cSpatialObject {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 37 retail slots, 37 dev slots
-  virtual ~cSpatialObject();                                             // slot 0, (no retail slot), dtor body dev only
-  virtual bool Write(SP::cIObjectDatabaseOStream &) const;               // slot 1, 0x00c88a90
-  virtual bool Read(SP::cIObjectDatabaseIStream &);                      // slot 2, (no retail slot)
-  virtual void SetPosition(cSPVector3 const &);                          // slot 3, (no retail slot)
-  virtual cSPVector3 const & GetPosition() const;                        // slot 4, (no retail slot)
-  virtual void SetScale(float);                                          // slot 5, (no retail slot)
-  virtual float GetScale() const;                                        // slot 6, (no retail slot)
-  virtual void SetOrientation(cSPQuaternion const &);                    // slot 7, (no retail slot)
-  virtual cSPQuaternion const & GetOrientation() const;                  // slot 8, (no retail slot)
-  virtual bool GetIsInView() const;                                      // slot 9, (no retail slot)
-  virtual void SetIsInView(bool);                                        // slot 10, (no retail slot)
-  virtual bool GetIsSelected() const;                                    // slot 11, (no retail slot)
-  virtual void SetIsSelected(bool);                                      // slot 12, (no retail slot)
-  virtual bool GetIsPlayerOwned() const;                                 // slot 13, (no retail slot)
-  virtual cSPVector3 GetFacing() const;                                  // slot 14, (no retail slot)
-  virtual cSPVector3 GetUpDirection() const;                             // slot 15, (no retail slot)
-  virtual void SetLocalExtents(cSPBoundingBox const &);                  // slot 16, 0x00c89160
-  virtual cSPBoundingBox const & GetLocalExtents() const;                // slot 17, (no retail slot)
-  virtual cSPBoundingBox GetWorldExtents() const;                        // slot 18, 0x00c8a4a0
-  virtual float GetRadius() const;                                       // slot 19, (no retail slot)
-  virtual void NoteTerrainChange();                                      // slot 20, (no retail slot)
-  virtual void SnapToGround();                                           // slot 21, (no retail slot)
-  virtual bool ModelChanged();                                           // slot 22, (no retail slot)
-  virtual void SetChanged(bool);                                         // slot 23, (no retail slot)
-  virtual bool HasValidModelKey();                                       // slot 24, (no retail slot)
-  virtual void SetModelKey(EA::ResourceMan::Key const &);                // slot 25, (no retail slot)
-  virtual EA::ResourceMan::Key & GetModelKey();                          // slot 26, (no retail slot)
-  virtual bool LoadModel(SP::cIModelWorld *);                            // slot 27, 0x00c8a550
-  virtual void UnloadModel();                                            // slot 28, (no retail slot)
-  virtual SP::cMWModel * GetModel() const;                               // slot 29, (no retail slot)
-  virtual void SetModel(SP::cMWModel *, SP::cIModelWorld *);             // slot 30, (no retail slot)
-  virtual SP::cIModelWorld * GetModelWorld() const;                      // slot 31, (no retail slot)
-  virtual void GetDebugToolTip(eastl::basic_string<char, eastl::allocator> *); // slot 32, (no retail slot)
-  virtual void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *); // slot 33, (no retail slot)
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 34, (no retail slot)
-  virtual int AddRef();                                                  // slot 35, (no retail slot), pure (name from SP::cGameTerrainCursor)
-  virtual int Release();                                                 // slot 36, (no retail slot), pure (name from SP::cGameTerrainCursor)
+  // vtable 0x01473758: 49 retail slots, 37 dev slots (order from overrides/SP/cSpatialObject.json)
+  virtual void SpatialSlot0();                                           // slot 0, 0x00c88470, retail-only slot
+  virtual void SpatialSlot1();                                           // slot 1, 0x00c88480, retail-only slot
+  virtual void SpatialSlot2();                                           // slot 2, 0x00c88490, retail-only slot
+  virtual ~cSpatialObject();                                             // slot 3, 0x00c8a870
+  virtual void SpatialSlot4();                                           // slot 4, 0x00c8b2e0, retail-only slot
+  virtual bool Write(SP::cIObjectDatabaseOStream &) const;               // slot 5, 0x00c88a90
+  virtual bool Read(SP::cIObjectDatabaseIStream &);                      // slot 6, 0x00c88b00
+  virtual void SpatialSlot7();                                           // slot 7, 0x00b7d400, retail-only slot
+  virtual void SpatialSlot8();                                           // slot 8, 0x00b1fbf0, retail-only slot
+  virtual bool GetIsInView() const;                                      // slot 9, 0x00ad2780
+  virtual void SetIsInView(bool);                                        // slot 10, 0x00c88790
+  virtual cSPVector3 const & GetPosition() const;                        // slot 11, 0x006e64f0
+  virtual cSPQuaternion const & GetOrientation() const;                  // slot 12, 0x0097e850
+  virtual float GetScale() const;                                        // slot 13, 0x00c370d0
+  virtual void SetPosition(cSPVector3 const &);                          // slot 14, 0x00c88670
+  virtual void SetOrientation(cSPQuaternion const &);                    // slot 15, 0x00c886d0
+  virtual void SetScale(float);                                          // slot 16, 0x00c884a0
+  virtual void SpatialSlot17();                                          // slot 17, 0x00c88740, retail-only slot
+  virtual void SpatialSlot18();                                          // slot 18, 0x00c887e0, retail-only slot
+  virtual void SpatialSlot19();                                          // slot 19, 0x00ad2790, retail-only slot
+  virtual bool GetIsSelected() const;                                    // slot 20, 0x00ad27a0
+  virtual void SetIsSelected(bool);                                      // slot 21, 0x00ad27b0
+  virtual bool GetIsPlayerOwned() const;                                 // slot 22, 0x00b1e4d0
+  virtual cSPVector3 GetFacing() const;                                  // slot 23, 0x00c89020
+  virtual cSPVector3 GetUpDirection() const;                             // slot 24, 0x00c890c0
+  virtual void SetLocalExtents(cSPBoundingBox const &);                  // slot 25, 0x00c89160
+  virtual cSPBoundingBox const & GetLocalExtents() const;                // slot 26, 0x00ad2800
+  virtual cSPBoundingBox GetWorldExtents() const;                        // slot 27, 0x00c8a4a0
+  virtual float GetRadius() const;                                       // slot 28, 0x00ad2810
+  virtual void SpatialSlot29();                                          // slot 29, 0x00c37030, retail-only slot
+  virtual void SpatialSlot30();                                          // slot 30, 0x00ffbfd0, retail-only slot
+  virtual void SpatialSlot31();                                          // slot 31, 0x00c899a0, retail-only slot
+  virtual void NoteTerrainChange();                                      // slot 32, 0x00c88510
+  virtual void SnapToGround();                                           // slot 33, 0x00c88870
+  virtual bool ModelChanged();                                           // slot 34, 0x00ad27c0
+  virtual void SetChanged(bool);                                         // slot 35, 0x00ad27d0
+  virtual bool HasValidModelKey();                                       // slot 36, 0x00ad27e0
+  virtual void SetModelKey(EA::ResourceMan::Key const &);                // slot 37, 0x00c88810
+  virtual EA::ResourceMan::Key & GetModelKey();                          // slot 38, 0x00ad27f0
+  virtual void SpatialSlot39();                                          // slot 39, 0x00c893b0, retail-only slot
+  virtual bool LoadModel(SP::cIModelWorld *);                            // slot 40, 0x00c8a550
+  virtual void UnloadModel();                                            // slot 41, 0x00c898f0
+  virtual void SetModel(SP::cMWModel *, SP::cIModelWorld *);             // slot 42, 0x00c89890
+  virtual SP::cMWModel * GetModel() const;                               // slot 43, 0x00c45ce0
+  virtual SP::cIModelWorld * GetModelWorld() const;                      // slot 44, 0x00ad2830
+  virtual void GetDebugToolTip(eastl::basic_string<char, eastl::allocator> *); // slot 45, 0x00c8a480
+  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 46, 0x00c884f0
+  virtual int AddRef();                                                  // slot 47, pure
+  virtual int Release();                                                 // slot 48, pure
+  void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *);      // no slot in the retail vtable
 
   cSpatialObject();                                                      // 0x00c89630
   void LocalToWorldTransform(cSPTransform &) const;                      // 0x00c897e0

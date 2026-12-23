@@ -24,17 +24,30 @@
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
+#include "EA/Messaging/MessageBasicRC.h"
+#include "EA/Messaging/Server.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Manager.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cOption.h"
 #include "SP/cConfigScriptState.h"
 #include "SP/cConfigManager.h"
+#include "rw/graphics/D3D9AdapterInfo.h"
 #include "rw/graphics/Device.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+
+inline EA::Messaging::IMessageRC::IMessageRC() {}
+inline EA::Messaging::MessageRC::MessageRC() {}
+inline rw::Resource::Resource(void* const& p) {
+    for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
+    m_baseResources[0] = p;
+}
 struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     UintArray* Self();  // 0x00572590
 };
@@ -324,6 +337,17 @@ struct CfgVariant {
     CfgVariant(const unsigned* v) : flags(0), type(0) { Store(v); }
     CfgVariant(unsigned* v) : flags(0), type(0) { Store(v); }
     CfgVariant(unsigned v) { data[0] = v; type = 0xa; flags = 0; }
+    // a value that fits is stored in place; a larger one goes through Set
+    template <typename T> CfgVariant(uint16_t typeId, const T& x) {
+        unsigned int itemSize = sizeof(T);
+        if (itemSize > sizeof(data)) {
+            Set(typeId, 0, &x, itemSize, 1);
+        } else {
+            *(T*)data = x;
+            type = typeId;
+            flags = 0;
+        }
+    }
     template <typename T> explicit CfgVariant(const T& x) : flags(0), type(0) { *this = x; }
     template <typename T> CfgVariant& operator=(const T& x);
     void Store(const unsigned* v);
@@ -340,6 +364,21 @@ struct IPrefs {
     virtual bool GetProperty(uint32_t id, CfgVariant*& out);    // +0x24
 };
 extern IPrefs* g_sAppPrefs;                                     // @ 0x015fd91c
+
+namespace EA { namespace Allocator {
+class GeneralAllocator {
+public:
+    void* MallocAlignedDebug(unsigned int size, unsigned int alignment, unsigned int alignmentOffset, int flags,
+                             unsigned int debugFlags, const char* name, const char* file, int line);  // 0x00928a30
+    void Free(void* p);                                         // 0x009276c0
+};
+extern GeneralAllocator* gpEAGeneralAllocator;                  // 0x016c8b44
+} }
+
+namespace SP {
+bool GetPropertyAsUint32Array(const cPropertyList* propList, unsigned int id, int* count, unsigned int** values);  // 0x006a0840
+bool GetPropertyAsKey(const cPropertyList* propList, unsigned int id, Key* key);                                // 0x006a1250
+}
 
 // Retail cPropertyList view (SP/cPropertyList.h has 19 virtuals vs retail SetProperty at +0x14 / +0x30)
 struct PropList : RC {
@@ -394,15 +433,7 @@ struct RefPtr {
     RefPtr(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~RefPtr() { if (mpObject) mpObject->Release(); }
-    RefPtr& operator=(const RefPtr& x) {
-        if (x.mpObject != mpObject) {
-            T* pOld = mpObject;
-            if (x.mpObject) x.mpObject->AddRef();
-            mpObject = x.mpObject;
-            if (pOld) pOld->Release();
-        }
-        return *this;
-    }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
     RefPtr& operator=(T* p) {
         if (p != mpObject) {
             T* pOld = mpObject;
@@ -521,6 +552,7 @@ struct EastlVector : EastlVectorBase<T, A> {
         return p;
     }
 
+    T& back() { return *(this->mpEnd - 1); }
     void DoInsertValue(T* position, const T& value);
     void push_back();
     void push_back(const T& value) {
@@ -744,9 +776,15 @@ inline PropMap* EastlUninitCopyPtr<PropMap>(const PropMap* first, const PropMap*
     return i.base();
 }
 
+template <>
+__declspec(noalias) void PropFixVec::base_type::push_back(const RefPtr<PropList>& value);  // 0x007ca860
+
 // MapFixVec frees through its fixed allocator (skip the inline pool), as retail does at 0x007cc000.
 template <>
 inline void MapFixVec::base_type::DoFree(PropMap* p, size_type n) { this->mAllocator.deallocate(p, n); }
+
+struct cOptionRetail;
+typedef EastlVector<cOptionRetail, EastlAllocator> cOptionVec;
 
 // Retail cConfigScriptState view (SP/cConfigScriptState.h has exact +0x04..+0x88 offsets, but EA::ArgScript::cState lacks vptr)
 struct ConfigStateView {
@@ -773,7 +811,9 @@ struct ConfigStateView {
     Str16* mConfigStringsEnd;                                   // +0x64
     char mStringsTail[0x74 - 0x68];
     float* mConfigNumbers;                                      // +0x74
+    char mNumbersTail[0x88 - 0x78];
 
+    cOptionVec& Options() { return reinterpret_cast<cOptionVec&>(mOptionsBegin); }
     bool SetOptionDefault(uint32_t id, uint32_t value);         // @ 0x007c7ac0
     void DumpAll(void* args);                                   // @ 0x007c7b30
 };
@@ -787,6 +827,10 @@ struct cConfigManager {
     uint32_t mPad18;                                            // +0x18
     int mPad1c;                                                 // +0x1c
     ConfigStateView mState;                                     // +0x20
+    int mShaderPathLimit;                                       // +0xa8
+    bool mSafeMode;                                             // +0xac
+    bool mShowConfigAlerts;                                     // +0xad
+    SP::cDirectPropertyList* mAppProperties;                    // +0xb0
 
     int GetOption(uint32_t id);                                 // @ 0x007c7c40
     int GetOptionDefault(uint32_t id);                          // @ 0x007c7c70
@@ -796,13 +840,17 @@ struct cConfigManager {
     bool Shutdown();                                            // @ 0x007c7be0
     void SetScriptPath(const void* a, const void* b);           // @ 0x007c8880
     void SetScriptPath(const char* path);                       // @ 0x007c9320 (virtual slot 6; thiscall, ret 4)
-    void ApplyOption(cOptionView* opt);                         // @ 0x007c8940
+    void ApplyOption(cOptionView* option) { ApplyOption(reinterpret_cast<const cOptionRetail&>(*option)); }
+    void ApplyOption(const cOptionRetail& option);                       // @ 0x007c8940
     void SetOption(int id, unsigned setting);                   // @ 0x007c94f0
     void ResetToDefaults();                                     // @ 0x007c95d0
     void ApplyAllOptions();                                     // @ 0x007c9680
     bool GetConfigString(unsigned i, Str16* out);               // @ 0x007c9760
     void GetOptionIDs(UIntVec* out);                            // @ 0x007ca150
     void Initialize(const char* path);                          // @ 0x007ca1c0
+    void PopulateFullScreenOptions();                           // @ 0x007cccc0
+    void PopulateScreenResolutionOptions();                     // @ 0x007cce50
+    void LoadOptionSetup();                                     // @ 0x007cd340
 };
 
 struct IParser : RC {
@@ -816,7 +864,8 @@ struct IParser : RC {
     virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25();
     virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
-    virtual void v34(); virtual void v35(); virtual void v36();
+    virtual void v34(); virtual void BeginBlock(void* pBlockCommand); // +0x8c
+    virtual void v36();
     virtual bool GetBool(void* p);                              // +0x94
     virtual float GetFloat(void* p);                            // +0x98
     virtual int GetInt(void* p);                                // +0x9c
@@ -949,7 +998,7 @@ struct cUnknownCmd          : CommandBase {
     void Execute(cArguments*);
 };
 struct cOptionCheatCmd      : CommandBase {
-    cConfigManager* mManager;                                   // +0x10
+    SP::cIConfigManager* mManager;                                // +0x10
     void Execute(cArguments*);                                  // @ 0x007c9120
 };
 struct cInitCommand         : CommandBase {
@@ -1621,10 +1670,41 @@ void cConfigManager::SetScriptPath(const void* a, const void* b)
     mPad1c = (int)b;
 }
 
+struct cOptionRetail {
+    unsigned int mID;
+    unsigned int mDefaultSetting;
+    unsigned int mCurrentSetting;
+    PropFixVec mPropertySettings;
+    MapFixVec mExternalSettings;
+    cOptionRetail() : mDefaultSetting(0), mCurrentSetting(0) {}  // retail leaves mID unset
+    cOptionRetail(const cOptionRetail& x);
+    cOptionRetail& operator=(const cOptionRetail& x);
+    ~cOptionRetail();
+};
+
 // @ 0x007c8940
-void SP::cConfigManager::ApplyOption(SP::cOption const & opt)
+void cConfigManager::ApplyOption(const cOptionRetail& option)
 {
-    (void)opt;
+    if (option.mCurrentSetting < option.mPropertySettings.size()) {
+        PropList* const settings = option.mPropertySettings.mpBegin[option.mCurrentSetting].mpObject;
+        if (settings)
+            mAppProperties->Add(reinterpret_cast<cPropertyList*>(settings));
+        const PropMap& extProps = option.mExternalSettings.mpBegin[option.mCurrentSetting];
+        const int n = (int)extProps.size();
+        for (int i = 0; i < n; i++) {
+            const uint64_t propListID = extProps.mpBegin[i].first;
+            PropList* const parent = extProps.mpBegin[i].second.mpObject;
+            RefPtr<PropList> propList;
+            if (GetPropertyManager()->GetPropertyList((uint32_t)propListID, (uint32_t)(propListID >> 32), propList.AsPointer())) {
+                propList.mpObject->SetParent(parent);
+                EA::AutoRefCount<SP::MessageBasicRC<5> > message(new ("App", 0, 0, 0, 0) SP::MessageBasicRC<5>(0xf62def));
+                message->SetUint32(0, 0xb1b104);
+                message->SetUint32(1, (uint32_t)(propListID >> 32));
+                message->SetUint32(2, (uint32_t)propListID);
+                SP::MessageServer()->MessagePost(0xf62ade, message.mpObject, 0, 0);
+            }
+        }
+    }
 }
 
 // @ 0x007c8b70
@@ -1779,28 +1859,46 @@ void cUnknownCmd::Execute(cArguments* args)
     }
 }
 
+// the option IDs the config manager returns: a vector on the SP heap, which keeps a header word before the block
+template <>
+inline eastl::vector<unsigned int, sp_vector_allocator>::~vector()
+{
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+}
+struct OptionIDVector : eastl::vector<unsigned int, sp_vector_allocator> {
+    OptionIDVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+};
+
 // @ 0x007c9120
 void cOptionCheatCmd::Execute(cArguments* args)
 {
-    int count = 0;
-    const char* const* mainArgs = args->MainArguments(&count, 0, 2);
+    int numArgs;
+    const char* const* va = args->MainArguments(&numArgs, 0, 2);
     if (args->HasFlag("reset"))
-        ((VFn0)VSLOT(mManager, 0x40))(mManager);
+        mManager->ResetToDefaults();
     if (args->HasFlag("save"))
-        ((VFn0)VSLOT(mManager, 0x3c))(mManager);
-    if (count >= 1) {
-        int id = GetPropID(mainArgs[0]);
-        if (count == 1) {
-            int def = ((VFnI1)VSLOT(mManager, 0x30))(mManager, (void*)id);
-            int cur = ((VFnI2)VSLOT(mManager, 0x34))(mManager, (void*)id, (void*)def);
-            Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
-        } else {
-            int v = mpParser->GetInt((void*)mainArgs[1]);
-            ((void (__thiscall*)(void*, int, int))VSLOT(mManager, 0x2c))(mManager, id, v);
+        mManager->SavePreferences();
+    if (numArgs >= 1) {
+        const unsigned int id = GetPropID(va[0]);
+        if (numArgs == 1)
+            Output_00841000(mpParser, "%s: default: %d, current: %d\n", va[0], mManager->GetOptionDefault(id), mManager->GetOption(id));
+        else {
+            SP::cIConfigManager* const manager = mManager;
+            const unsigned int optionID = id;
+            manager->SetOption(optionID, mpParser->GetInt((void*)va[1]));
         }
     }
-    if (args->NumArguments() < 2) {
-        // list all options
+    if (args->NumArguments() <= 1) {
+        OptionIDVector optionIDs;
+        mManager->GetOptionIDs(&optionIDs);
+        for (int i = 0, n = (int)optionIDs.size(); i < n; i++) {
+            const char* name = SP::PropertyManager()->GetNameFromID(optionIDs[i]);
+            if (name)
+                Output_00841000(mpParser, "%-40.40s: default: %2d, current: %2d\n", name, mManager->GetOptionDefault(optionIDs[i]), mManager->GetOption(optionIDs[i]));
+            else
+                Output_00841000(mpParser, "0x%08x   default: %2d, current: %2d\n", optionIDs[i], mManager->GetOptionDefault(optionIDs[i]), mManager->GetOption(optionIDs[i]));
+        }
     }
 }
 
@@ -2468,17 +2566,6 @@ void SomeOptionPropertiesCommand::Execute(cArguments* pArgs)
         ((PropList*)pList)->SetParent(result.mpObject);
 }
 
-struct cOptionRetail {
-    unsigned int mID;
-    unsigned int mDefaultSetting;
-    unsigned int mCurrentSetting;
-    PropFixVec mPropertySettings;
-    MapFixVec mExternalSettings;
-    cOptionRetail() : mDefaultSetting(0), mCurrentSetting(0) {}  // retail leaves mID unset
-    cOptionRetail(const cOptionRetail& x);
-    cOptionRetail& operator=(const cOptionRetail& x);
-    ~cOptionRetail();
-};
 
 // @ 0x007cb390
 cOptionRetail::~cOptionRetail()
@@ -2782,8 +2869,6 @@ struct cConfigManagerInit : ConfigManagerBases {
     RefPtr<RC> mpAppProperties;
     cConfigManagerInit();
     bool Init(EA::AppCommandLine& commandLine, bool firstRun);   // @ 0x007cd7a0 (thiscall, ret 8)
-    void AddResolutionOption();                                 // @ 0x007cccc0
-    void LoadResolutionOptions();                               // @ 0x007cce50
 };
 
 // @ 0x007cc310
@@ -2840,8 +2925,6 @@ SP::cOption& SP::cOption::operator=(const SP::cOption& x)
 cOptionRetail::cOptionRetail(const cOptionRetail& x)
 : mID(x.mID), mDefaultSetting(x.mDefaultSetting), mCurrentSetting(x.mCurrentSetting),
   mPropertySettings(x.mPropertySettings), mExternalSettings(x.mExternalSettings) {}
-
-typedef EastlVector<cOptionRetail, EastlAllocator> cOptionVec;
 
 static inline void ClearString8(eastl::string8& s)
 {
@@ -2911,25 +2994,18 @@ void cOptionVec::push_back()
     }
 }
 
-extern "C" void FUN_007cca90();   // 0x007cca90 cOptionVec::push_back(const cOptionRetail&)
+template <>
+void cOptionVec::push_back(const cOptionRetail& value);         // 0x007cca90
 
 // @ 0x007ccb10
 void cOptionBlockCommand::Execute(cArguments* args)
 {
-    const char* const* a = args->MainArguments(1);
-    mState->mCurrentOptionID = (int)(mState->mOptionsEnd - mState->mOptionsBegin);
-    {
-        // retail builds the option in place and calls the out-of-line push_back and the two member teardowns
-        char storage[sizeof(cOptionRetail)];
-        cOptionRetail* option = ::new (storage) cOptionRetail();
-        ((void(__thiscall*)(void*, const cOptionRetail*))FUN_007cca90)(&mState->mOptionsBegin, option);
-        ((MapVec*)&option->mExternalSettings)->Destroy();
-        ((AutoRefVec*)&option->mPropertySettings)->~AutoRefVec();
-    }
-    cOptionView* const pNew = mState->mOptionsEnd - 1;
-    pNew->mID = GetPropID(a[0]);
+    const char* const* mainArgs = args->MainArguments(1);
+    mState->mCurrentOptionID = (int)mState->Options().size();
+    mState->Options().push_back(cOptionRetail());
+    mState->Options().back().mID = GetPropID(mainArgs[0]);
     mState->mCurrentOptionSetting = (unsigned int)-1;
-    ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
+    mpParser->BeginBlock(this);
 }
 
 // @ 0x007ccc30
@@ -2946,17 +3022,162 @@ void SP::cConfigScriptState::ClearState()
 }
 template cOptionRetail* cOptionVec::erase(cOptionRetail*, cOptionRetail*);
 
+static inline cOptionRetail* FindOption(cOptionVec& options, unsigned int id)
+{
+    for (cOptionRetail* it = options.mpBegin; it != options.mpEnd; ++it) {
+        if (it->mID == id)
+            return it;
+    }
+    return 0;
+}
+
 // @ 0x007cccc0
-void cConfigManagerInit::AddResolutionOption()
-{}
+void cConfigManager::PopulateFullScreenOptions()
+{
+    cOptionRetail* option = FindOption(mState.Options(), 0x46170a2);
+    if (!option) {
+        mState.Options().push_back();
+        option = &mState.Options().back();
+        option->mID = 0x46170a2;
+        option->mDefaultSetting = 1;
+        option->mCurrentSetting = 1;
+    }
+    option->mPropertySettings.erase(option->mPropertySettings.mpBegin, option->mPropertySettings.mpEnd);
+    option->mExternalSettings.erase(option->mExternalSettings.mpBegin, option->mExternalSettings.mpEnd);
+    for (int i = 0; i <= 1; i++) {
+        RefPtr<PropList> props(new ("App/ConfigManager/ResolutionInfo", 0, 0, 0, 0) PropList());
+        bool optionValue = i != 0;
+        props.mpObject->SetProperty(0x38d0a09, &CfgVariant(1, optionValue));
+        option->mPropertySettings.push_back(props);
+    }
+    option->mExternalSettings.resize(option->mPropertySettings.size());
+}
 
 // @ 0x007cce50
-void cConfigManagerInit::LoadResolutionOptions()
-{}
+void cConfigManager::PopulateScreenResolutionOptions()
+{
+    using rw::graphics::D3D9AdapterInfo;
+
+    int minScreenWidth = mAppProperties->GetIntProperty(0x46c0c15);
+    int minScreenHeight = mAppProperties->GetIntProperty(0x46c0c16);
+    if (minScreenWidth == 0 || minScreenHeight == 0) {
+        minScreenWidth = 800;
+        minScreenHeight = 600;
+    }
+
+    cOptionRetail* option = FindOption(mState.Options(), 0x46170a1);
+    if (!option) {
+        mState.Options().push_back();
+        option = &mState.Options().back();
+        option->mID = 0x46170a1;
+        option->mCurrentSetting = 0;
+        option->mDefaultSetting = 0;
+    }
+    PropFixVec& propertySettings = option->mPropertySettings;
+    propertySettings.erase(propertySettings.mpBegin, propertySettings.mpEnd);
+    MapFixVec& externalSettings = option->mExternalSettings;
+    externalSettings.erase(externalSettings.mpBegin, externalSettings.mpEnd);
+
+    const unsigned int numAdapters = D3D9AdapterInfo::GetNumAdapters();
+    rw::ResourceDescriptor descriptor = D3D9AdapterInfo::GetResourceDescriptor(numAdapters);
+    rw::Resource resource(EA::Allocator::gpEAGeneralAllocator->MallocAlignedDebug(
+        descriptor.m_baseResourceDescriptors[0].m_size, descriptor.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0));
+    D3D9AdapterInfo* const adapters = D3D9AdapterInfo::Initialize(resource, numAdapters);
+    unsigned int adapterIndex = mAppProperties->GetIntProperty(0x38d0a08);
+    if (adapterIndex > numAdapters)
+        adapterIndex = 0;
+    const D3D9AdapterInfo& adapter = adapters[adapterIndex];
+    const DispMode desktopMode = D3D9GetDesktopDisplayMode();
+
+    for (unsigned int iFormat = 0; iFormat < adapter.numDisplayFormats; iFormat++) {
+        const D3D9AdapterInfo::D3D9DisplayFormat& displayFormat = adapter.displayFormat[iFormat];
+        if (displayFormat.format == D3DFMT_A8R8G8B8 || displayFormat.format == D3DFMT_X8R8G8B8 || displayFormat.format == D3DFMT_X8B8G8R8) {
+            for (unsigned int iMode = 0; iMode < displayFormat.numModes; iMode++) {
+                const int width = displayFormat.modes[iMode].Width;
+                const int height = displayFormat.modes[iMode].Height;
+                const int refresh = displayFormat.modes[iMode].RefreshRate;
+                if (width >= minScreenWidth && height >= minScreenHeight && width <= (int)desktopMode.width && height <= (int)desktopMode.height) {
+                    RefPtr<PropList> props(new ("App/ConfigManager/ResolutionInfo", 0, 0, 0, 0) PropList());
+                    props.mpObject->SetProperty(0x38d0a06, &CfgVariant(9, width));
+                    props.mpObject->SetProperty(0x38d0a07, &CfgVariant(9, height));
+                    props.mpObject->SetProperty(0xd77e98, &CfgVariant(9, refresh));
+                    propertySettings.push_back(props);
+                }
+            }
+        }
+    }
+    EA::Allocator::gpEAGeneralAllocator->Free(resource.m_baseResources[0]);
+
+    if (propertySettings.mpBegin == propertySettings.mpEnd) {
+        RefPtr<PropList> props(new ("App/ConfigManager/ResolutionInfo", 0, 0, 0, 0) PropList());
+        props.mpObject->SetProperty(0x38d0a06, &CfgVariant(9, minScreenWidth));
+        props.mpObject->SetProperty(0x38d0a07, &CfgVariant(9, minScreenHeight));
+        propertySettings.push_back(props);
+    }
+    externalSettings.resize(propertySettings.size());
+}
+
+// Group ID of an option setting's property list; mExternal counts the lists that depend on other property lists
+union OptionSettingGroup {
+    uint32_t mGroup;
+    struct {
+        uint32_t mSetting : 8;
+        uint32_t mBase : 16;
+        uint32_t mExternal : 5;
+        uint32_t mArea : 3;
+    };
+    OptionSettingGroup() : mGroup(0x40470100) {}
+};
 
 // @ 0x007cd340
-void cConfigManagerLoadOptionSetup(void*)
-{}
+void cConfigManager::LoadOptionSetup()
+{
+    const Key masterKey(0, 0xb1b104, 0x40470000);
+    EA::ResourceMan::Database* const database = SP::ResourceManager()->FindDatabase(masterKey);
+    if (!database || database->GetDatabaseType() == 0x34728492)
+        return;
+
+    IPropertyManager* const propManager = GetPropertyManager();
+    RefPtr<PropList> masterPropList;
+    int numIDs;
+    unsigned int* ids;
+    unsigned int* startSettings;
+    unsigned int* endSettings;
+    if (!propManager->GetPropertyList(masterKey.mInstance, masterKey.mGroup, masterPropList.AsPointer())
+        || !SP::GetPropertyAsUint32Array(reinterpret_cast<cPropertyList*>(masterPropList.mpObject), 0x5daafff, &numIDs, &ids)
+        || !SP::GetPropertyAsUint32Array(reinterpret_cast<cPropertyList*>(masterPropList.mpObject), 0x5dab000, &numIDs, &startSettings)
+        || !SP::GetPropertyAsUint32Array(reinterpret_cast<cPropertyList*>(masterPropList.mpObject), 0x5dab001, &numIDs, &endSettings))
+        return;
+    for (int i = 0; i < numIDs; i++) {
+        if (ids[i] == 0x46170a2 || ids[i] == 0x46170a1)
+            continue;
+        mState.Options().push_back();
+        mState.Options().back().mID = ids[i];
+        Key propKey(ids[i], 0, 0);
+        RefPtr<PropList> propList;
+        mState.Options().back().mPropertySettings.resize(endSettings[i]);
+        mState.Options().back().mExternalSettings.resize(endSettings[i]);
+        for (unsigned int setting = startSettings[i]; setting < endSettings[i]; setting++) {
+            OptionSettingGroup settingGroup;
+            settingGroup.mSetting = setting;
+            if (propManager->GetPropertyList(propKey.mInstance, settingGroup.mGroup, propList.AsPointer()))
+                mState.Options().back().mPropertySettings.mpBegin[setting] = propList;
+            for (int external = 1;; external++) {
+                OptionSettingGroup externalGroup;
+                externalGroup.mExternal = external;
+                propKey.mGroup = (externalGroup.mGroup & 0xffffff00) | (setting & 0xff);
+                if (!propManager->GetPropertyList(propKey.mInstance, propKey.mGroup, propList.AsPointer()))
+                    break;
+                Key targetKey;
+                if (SP::GetPropertyAsKey(reinterpret_cast<cPropertyList*>(propList.mpObject), 0x5daaffe, &targetKey)) {
+                    const uint64_t propListID = ((uint64_t)targetKey.mGroup << 32) | targetKey.mInstance;
+                    PropMap& externalSettings = mState.Options().back().mExternalSettings.mpBegin[setting];
+                    externalSettings[propListID] = propList;
+                }
+            }
+        }
+    }
+}
 
 // @ 0x007cd6d0
 void cConfigManagerInitialize(void*)
@@ -2993,8 +3214,8 @@ bool cConfigManagerInit::Init(EA::AppCommandLine& commandLine, bool firstRun)
     cOptionCommandObject* command = new ("App", 0, 0, 0, 0) cOptionCommandObject((cConfigManager*)this);
     void* cheats = CheatManager();
     ((void (__thiscall*)(void*, const char*, void*, int))VSLOT(cheats, 0x18))(cheats, "option", command, 0);
-    AddResolutionOption();
-    LoadResolutionOptions();
+    ((cConfigManager*)this)->PopulateFullScreenOptions();
+    ((cConfigManager*)this)->PopulateScreenResolutionOptions();
     return result;
 }
 
@@ -3806,3 +4027,21 @@ template cOptionRetail* eastl::uninitialized_copy_ptr<cOptionRetail>(cOptionReta
 
 // @ 0x007cc6b0
 template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOption*, SP::cOption*, SP::cOption*);
+
+// @ 0x01215530 __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c8530)
+
+// @ 0x01215790 __unwindfunclet$?GatherInformation@cConfigScriptState@SP@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007cb590)
+
+// @ 0x01215950 __unwindfunclet$?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007cce50)
+
+// @ 0x01215450 __unwindfunclet$?OnRegister@cOptionBlockCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007c8270)
+
+// @ 0x01215710 __unwindfunclet$?GetPropListSettings@@YAPAVcPropertyList@SP@@PBXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007cace0)
+
+// @ 0x0121577b __ehhandler$??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z
+// (the unwind funclet the compiler emits for the function at 0x007cb480)

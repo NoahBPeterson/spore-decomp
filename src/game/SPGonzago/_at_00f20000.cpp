@@ -4521,34 +4521,56 @@ bool __cdecl PopulateRec534List(ListUI_s29560* ui, const char* name, Vec2_s29560
     return ok;
 }
 
-// @ 0x00f29f80
-bool __cdecl PopulateFragmentedList(ListUI_s29560* ui, const char* name, FragmentedVec_s29560* v)
-{
-    bool ok = true;
-    if (v->mCount != 0x3fffffff)
+// @ 0x00f29f80 ??$WriteContents@U?$List@U?$Object@U?$Record@$0CDE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$SlotTable@U?$Record@$0CDE@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$SlotTable@U?$Record@$0CDE@@ContainerWriter@@@0@@Z
+namespace ContainerWriter {
+
+// A table of slots, some of them unused: the first word of each slot has its state bits, and the table knows its first used slot.
+template <class T>
+struct Slot {
+    unsigned mnIndex : 30;
+    unsigned mbLast : 1;
+    unsigned mbUnused : 1;
+    T mValue;
+
+    bool IsLast() const { return mbLast; }
+    bool IsUnused() const { return mbUnused; }
+};
+template <class T>
+struct SlotIterator {
+    const Slot<T>* mpSlot;
+
+    explicit SlotIterator(const Slot<T>* slot) : mpSlot(slot) {}
+    void Increment()
     {
-        const eastl_s29560::basic_string_s29560<wchar_t> s(name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>());
-        const wchar_t* const pBegin = s.mpBegin;
-        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
-        unsigned char* const end = v->mpEnd;
-        unsigned char* it = v->mCount < 0x3fffffff ? v->mpBegin + v->mCount * 0x238 : v->mpEnd;
-        if (it != end)
-        {
-            do
-            {
-                ok = ok && FUN_00ac8050_s29560(ui, 0, it + 4);
-                do
-                {
-                    const unsigned int flags = *(const unsigned int*)it;
-                    it += 0x238;
-                    if ((flags >> 30) & 1) break;
-                } while ((*(const unsigned int*)it >> 31) & 1);
-            } while (it != end);
-        }
-        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+        do {
+            const Slot<T>* const current = mpSlot;
+            ++mpSlot;
+            if (current->IsLast())
+                break;
+        } while (mpSlot->IsUnused());
     }
-    return ok;
-}
+    bool operator!=(const SlotIterator& other) const { return other.mpSlot != mpSlot; }
+    const T& operator*() const { return mpSlot->mValue; }
+};
+template <class T>
+struct SlotTable {
+    typedef SlotIterator<T> Iterator;
+    enum { kNoSlot = 0x3fffffff };
+
+    Slot<T>* mpBegin;       // +0x00
+    Slot<T>* mpEnd;         // +0x04
+    Slot<T>* mpCapacity;    // +0x08
+    void* mpAllocator;      // +0x0c
+    unsigned mnFirstFree;   // +0x10
+    unsigned mnFirstUsed;   // +0x14
+
+    bool Empty() const { return mnFirstUsed == kNoSlot; }
+    Iterator Begin() const { return Iterator(mnFirstUsed < kNoSlot ? mpBegin + mnFirstUsed : mpEnd); }
+    Iterator End() const { return Iterator(mpEnd); }
+};
+
+template bool WriteContents<List<Object<Record<0x234> > >, SlotTable<Record<0x234> > >(Writer*, const char*, const SlotTable<Record<0x234> >*);
+}  // namespace ContainerWriter
 
 // @ 0x00f2a100
 namespace ContainerWriter {

@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?BuildArena@cGraphicsResourceFactory_s0076_3cb0@SP@@QAE_NPAUStm7@@PAURegistry@@PBUV3u@@@Z  00764ce0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteMaterialRefs@@YG_NPAUStreamIf@@PAUMeshVec@@@Z  007656c0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Start@AsyncReqRasterChain@@QAE_NPAUJobRef@@@Z  007677c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

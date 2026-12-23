@@ -1,0 +1,12 @@
+{
+  "SP::cAudioTab": {
+    "insert": [
+      {
+        "name": "mhSound",
+        "desc": "prim:uint",
+        "size": 4
+      }
+    ],
+    "evidence": "retail has a sound handle at +0x24 before the saved settings: byte-exact cAudioTab::Init 0x005ffa30 and Shutdown 0x005ff2a0 (s005ff230) use +0x24, and the saved settings start at +0x28"
+  }
+}

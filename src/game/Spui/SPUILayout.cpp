@@ -25,12 +25,16 @@
 #include "EA/ResourceMan/Resource.h"
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerializationService.h"
 #include "EA/XML/TokenIOContext.h"
+#include "eastl/fixed_vector.h"
 #include <intrin.h>
 #include <new>
+#include <stdlib.h>
+#include <string.h>
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
 struct Node00810df0;
@@ -228,6 +232,13 @@ struct CollInsertResult {
 };
 
 struct CollMapStorage : RetailRBTree {
+    typedef eastl::pair<EA::AutoRefCount<cSPUILayoutObjectCollection>, CollInfo> value_type;
+    typedef eastl::rbtree_iterator<value_type> iterator;
+
+    iterator begin() { return iterator(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeLeft)); }
+    iterator end() { return iterator(reinterpret_cast<eastl::rbtree_node_base *>(&mAnchor)); }
+    __declspec(noalias) iterator __thiscall find(cSPUILayoutObjectCollection *const &key);  // 0x00e5c780
+    void erase(iterator position);
     CollInsertResult __thiscall InsertCollection(const CollPair &kv, CollInsertTag tag); // 0x00810c20
     ~CollMapStorage() { ((::Tree00810df0*)this)->Erase((Node00810df0*)(reinterpret_cast<eastl::rbtree_node_base *>(mAnchor.mpNodeParent))); }
 };
@@ -253,12 +264,15 @@ struct StringSlice {
 struct StringMapNode : eastl::rbtree_node_base {
     StringSlice mKey;                  // +0x10
     char *mCap;                        // +0x18
+    u32 mAllocator;                    // +0x1c
+    cSPUILayout *mpLayout;             // +0x20
 };
 
 struct RBTreeIter1 {
     StringMapNode *mpNode;
     RBTreeIter1() {}
     RBTreeIter1(StringMapNode *node) : mpNode(node) {}
+    RBTreeIter1(const RBTreeIter1 &other) : mpNode(other.mpNode) {}
 };
 
 struct RBTree1 {
@@ -341,8 +355,6 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 
 struct LayoutManagerOps : public cSPUILayoutManager {
     void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
-    IWindow *__thiscall EnsureWorld(u32 id, u32 zOrder);               // 0x00811110
-    void *__thiscall UpdateLayoutOrder(u32 a);                         // 0x00811330
     bool __thiscall InitMessaging();                                   // 0x008115a0
     void __thiscall ShutdownMessaging();                               // 0x008116e0
 };
@@ -1209,20 +1221,71 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
     return 0;
 }
 
-// @ 0x00811110
-__declspec(noinline) IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 a, u32 b)
+struct WorldValue {
+    unsigned int first;
+    cSPUILayoutManager::cWorld second;
+    WorldValue(const unsigned int &id, const cSPUILayoutManager::cWorld &world) : first(id), second(world) {}
+};
+
+inline cSPUILayoutManager::cWorld::cWorld(unsigned int id, unsigned int zOrder)
+    : mId(id), mZOrder(zOrder), mpMainWindow(0), mHiddenCount(0) {}
+
+struct WorldMap : RetailRBTree {
+    typedef eastl::rbtree_iterator<WorldValue> iterator;
+    typedef eastl::pair<iterator, bool> insert_return_type;
+    insert_return_type insert(const WorldValue &value) { return DoInsertValue(value, CollInsertTag()); }
+    insert_return_type __thiscall DoInsertValue(const WorldValue &value, CollInsertTag tag);   // 0x00810b90
+};
+
+static inline cSPUILayoutManager::cWorld *FindWorld(cSPUILayoutManager *manager, unsigned int id)
 {
-    WorldMapNode *it = 0;
-    // rbtree find(key) approximated by linear scan of the tree is not possible here;
-    // this reproduces the post-find path with the found node unset.
-    if (it == mWorlds.anchor()) {
-        cWorld tmp(a, b);
-        tmp.mpMainWindow = 0;
-        tmp.mHiddenCount = 0;
-        InsertWorldNode(&tmp, &tmp, this);
-        return 0;
-    }
-    return it->mWorld.mpMainWindow;
+    eastl::map<unsigned int, cSPUILayoutManager::cWorld, eastl::less<unsigned int>, eastl::allocator>::iterator it =
+        manager->mWorlds.find(id);
+    if (it.mpNode != manager->mWorlds.anchor())
+        return &it->second;
+    return 0;
+}
+
+// The window manager slot AddWorld needs (EA/UTFWin/IWindowMgr.h declares none).
+struct WindowMgrSlots {
+    virtual void Slot0();
+    virtual IWindow *GetMainWindow();                                  // slot 1 (+0x04)
+};
+namespace EA { namespace UTFWin { IWindowMgr *GetManager(); } }        // 0x00957f30
+namespace SPUIHelpers {
+IWindow *CreateNewWindow(IWindow *parent);                             // 0x00806370
+float GetElapsedSeconds();                                             // 0x00805080
+}
+
+// Gives the world window the size of its parent.
+static __forceinline void FitToParent(cSPUILayoutManager::cWorld &world)
+{
+    const EA::RectT<float> &heightArea = world.mpMainWindow->GetParent()->GetPhysicalArea();
+    const float height = heightArea.mBottom - heightArea.mTop;
+    const EA::RectT<float> &widthArea = world.mpMainWindow->GetParent()->GetPhysicalArea();
+    const float width = widthArea.mRight - widthArea.mLeft;
+    const EA::RectT<float> area = { 0.0f, 0.0f, width, height };
+    world.mpMainWindow->SetPhysicalArea(area);
+}
+
+// @ 0x00811110
+IWindow *cSPUILayoutManager::AddWorld(unsigned int ui_world_id, int world_z_order)
+{
+    cWorld *existing = FindWorld(this, ui_world_id);
+    if (existing)
+        return existing->mpMainWindow;
+    const WorldValue value(ui_world_id, cWorld(ui_world_id, world_z_order));
+    const WorldMap::iterator &world = reinterpret_cast<WorldMap *>(&mWorlds)->insert(value).first;
+    cWorld &created = world->second;
+    created.mpMainWindow = SPUIHelpers::CreateNewWindow(
+        reinterpret_cast<WindowMgrSlots *>(EA::UTFWin::GetManager())->GetMainWindow());
+    FitToParent(created);
+    world->second.mpMainWindow->SetId(ui_world_id);
+    world->second.mpMainWindow->SetFlag(1, true);
+    world->second.mpMainWindow->SetFlag(0x10, true);
+    world->second.mpMainWindow->SetFillColor(0);
+    world->second.mpMainWindow->SetShadeColor(0xffffffff);
+    return world->second.mpMainWindow;
 }
 
 // @ 0x00811260
@@ -1231,11 +1294,87 @@ PtrVec *__thiscall PtrVec::operator=(const PtrVec &rhs)
     return &VectorCopy::assignTrivial(*this, rhs, &PtrVec::mBegin, &PtrVec::mEnd, &PtrVec::mCap);
 }
 
-// @ 0x00811330
-void *__thiscall LayoutManagerOps::UpdateLayoutOrder(u32 a)
+// eastl::fixed_vector<IWindow *, 64>; the pool pointer is the inline buffer.
+struct WindowVector : eastl::fixed_vector<IWindow *, 64> {
+    WindowVector()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 64;
+    }
+    ~WindowVector()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void push_back(IWindow *const &window)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) (IWindow *)(window);
+        else
+            DoInsertValue(mpEnd, window);
+    }
+    void __thiscall DoInsertValue(IWindow **position, IWindow *const &window);   // 0x0082f170
+};
+
+static inline void ExpandArea(EA::RectT<float> &area, const EA::RectT<float> &other)
 {
-    (void)a;
-    return 0;
+    area.mLeft = area.mLeft < other.mLeft ? area.mLeft : other.mLeft;
+    area.mTop = area.mTop < other.mTop ? area.mTop : other.mTop;
+    area.mRight = area.mRight > other.mRight ? area.mRight : other.mRight;
+    area.mBottom = area.mBottom > other.mBottom ? area.mBottom : other.mBottom;
+}
+
+struct WindowPoint {
+    float x, y;
+    WindowPoint(float left, float top) : x(left), y(top) {}
+};
+
+// @ 0x00811330
+bool cSPUILayoutObjectCollection::place_it()
+{
+    if (!mpParent.mpObject)
+        return false;
+    IWindow *pWin = FindWindowByID(0xffffffff, true);
+    if (!pWin) {
+        WindowVector windows;
+        EA::COM::IUnknown32 **object = mObjects.mpBegin;
+        while (object != mObjects.mpEnd) {
+            IWindow *window = static_cast<IWindow *>((*object++)->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+            if (window)
+                windows.push_back(window);
+        }
+        EA::RectT<float> unionArea;
+        for (u32 i = 0; i < windows.size(); ++i) {
+            const EA::RectT<float> &area = windows.mpBegin[i]->GetPhysicalArea();
+            if (i > 0)
+                ExpandArea(unionArea, area);
+            else {
+                unionArea.mLeft = area.mLeft;
+                unionArea.mTop = area.mTop;
+                unionArea.mRight = area.mRight;
+                unionArea.mBottom = area.mBottom;
+            }
+        }
+        // retail passes the top offset first
+        for (u32 i = 0; i < windows.size(); ++i) {
+            const EA::RectT<float> &area = windows.mpBegin[i]->GetPhysicalArea();
+            const WindowPoint point(area.mLeft, area.mTop);
+            const WindowPoint origin(unionArea.mLeft, unionArea.mTop);
+            windows.mpBegin[i]->SetPosition(point.y - origin.y, point.x - origin.x);
+        }
+    } else {
+        IWindow *parent = mpParent.mpObject;
+        const EA::RectT<float> &heightArea = parent->GetPhysicalArea();
+        const float height = heightArea.mBottom - heightArea.mTop;
+        const EA::RectT<float> &widthArea = parent->GetPhysicalArea();
+        pWin->SetSize(widthArea.mRight - widthArea.mLeft, height);
+        pWin->SetPosition(0.0f, 0.0f);
+        pWin->SetFillColor(0);
+        pWin->SetFlag(0x10, true);
+    }
+    SetVisibility(mbVisible);
+    return true;
 }
 
 static inline RetailRBNodeBase *FindInTree(WorldMapStorage *t, u32 key)
@@ -1299,7 +1438,7 @@ bool __thiscall LayoutManagerOps::InitMessaging()
     for (int off = 0xe4; off > -0xc; off -= 0xc) {
         WorldInitEntry *e = reinterpret_cast<WorldInitEntry *>(
             reinterpret_cast<char *>(g_defaultWorlds) + off);
-        EnsureWorld(e->mId, e->mZOrder);
+        AddWorld(e->mId, e->mZOrder);
     }
     IWindow *win = GetWorldMainWindowInline(this, 0x614de4c);
     if (win)
@@ -1317,14 +1456,95 @@ void __thiscall LayoutManagerOps::ShutdownMessaging()
     sv->RemoveHandler(this, 0x22568e7, -10000 + 1);
 }
 
-// @ 0x008117f0
-__declspec(noinline) bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *coll, bool param)
+inline void CollMapStorage::erase(iterator position)
 {
-    // 554-byte body not reconstructed
-    _ReadWriteBarrier();
-    (void)coll;
-    (void)param;
-    return false;
+    --mnSize;
+    eastl::rbtree_node<value_type> *node = position.mpNode;
+    RBTreeIncrement(reinterpret_cast<RBNode *>(node));
+    eastl::RBTreeErase(node, reinterpret_cast<eastl::rbtree_node_base *>(&mAnchor));
+    node->mValue.first.~AutoRefCount();
+    operator delete[](node);
+}
+
+// eastl::fixed_vector<EA::AutoRefCount<cSPUILayoutObjectCollection>, 64>
+struct CollectionRefVector : eastl::fixed_vector<EA::AutoRefCount<cSPUILayoutObjectCollection>, 64> {
+    CollectionRefVector()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = GetBuffer();
+        mpCapacity = GetBuffer() + 64;
+    }
+    ~CollectionRefVector();                                            // 0x00810a50
+    bool empty() const { return mpBegin == mpEnd; }
+    T &back() { return *(mpEnd - 1); }
+    void push_back(const T &collection)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(collection);
+        else
+            DoInsertValue(mpEnd, collection);
+    }
+    void pop_back() { (--mpEnd)->~T(); }
+    void __thiscall DoInsertValue(T *position, const T &collection);   // 0x00810e30
+};
+
+struct LayoutMessageData {
+    unsigned int mData[12];
+    LayoutMessageData(unsigned int id) { mData[10] = id; }
+};
+struct LayoutMessage : LayoutMessageData, MessageInterface_00810d30 {
+    unsigned int mFlags;                                               // +0x38
+    unsigned int mField3C;                                             // +0x3c, not written here
+    LayoutMessage(unsigned int id) : LayoutMessageData(id), mFlags(0) {}
+    ~LayoutMessage();                                                  // 0x00421cf0
+    virtual void Slot0();
+};
+
+extern const float kLayoutShutdownTime;                                // 0x014181a4
+
+// @ 0x008117f0
+bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *pLayoutObjects, bool bDestroy)
+{
+    bool bResult = false;
+    const float now = SPUIHelpers::GetElapsedSeconds();
+    LayoutManagerStorage *manager = reinterpret_cast<LayoutManagerStorage *>(this);
+    cSPUILayoutObjectCollection *key = pLayoutObjects;
+    const CollMapStorage::iterator ocit = manager->mObjectCollections.find(key);
+    if (ocit != manager->mObjectCollections.end()) {
+        ocit->second.mbClosed = true;
+        ocit->second.mClosedTime = now;
+        if (bDestroy) {
+            ocit->second.mClosedTime = now - 6.0f;
+        } else {
+            EA::COM::IUnknown32 **object = pLayoutObjects->mObjects.mpBegin;
+            while (object != pLayoutObjects->mObjects.mpEnd) {
+                IWindow *window = static_cast<IWindow *>((*object++)->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+                if (window)
+                    window->SetFlag(1, false);
+            }
+            SPUIHelpers_UpdateMouseFocus(1);
+        }
+        LayoutMessage message(kLayoutEventID_Activate);
+        message.mData[0] = 0;
+        message.mData[2] = reinterpret_cast<u32>(ocit->first.mpObject);
+        EA::Messaging::GetServer()->MessageSend(kLayoutEventID_Activate, &message, 0);
+        bResult = true;
+    }
+    CollectionRefVector tempRefs;
+    for (CollMapStorage::iterator it = manager->mObjectCollections.begin(); it != manager->mObjectCollections.end();) {
+        CollMapStorage::iterator current = it;
+        it = CollMapStorage::iterator(reinterpret_cast<eastl::rbtree_node_base *>(
+            RBTreeIncrement(reinterpret_cast<RBNode *>(it.mpNode))));
+        if (current->second.mbClosed && now - current->second.mClosedTime > kLayoutShutdownTime) {
+            tempRefs.push_back(current->first);
+            manager->mObjectCollections.erase(current);
+        }
+    }
+    while (!tempRefs.empty()) {
+        tempRefs.back()->Shutdown();
+        tempRefs.pop_back();
+    }
+    return bResult;
 }
 
 struct PtrVecCtor : PtrVec {
@@ -1435,10 +1655,103 @@ void cSPUILayoutObjectCollection::OnLoad()
     }
 }
 
+extern "C" wchar_t g_1667bac[];                                        // the shared empty string
+
+struct LayoutName : eastl::basic_string<wchar_t> {
+    LayoutName() { mpBegin = g_1667bac; mpEnd = g_1667bac; mpCapacity = g_1667bac + 1; }
+    ~LayoutName();                                                     // 0x00933960
+};
+
+// The retail constructor takes a name after the allocator.
+struct LayoutMemoryStream : MemoryStream {
+    LayoutMemoryStream(void *data, u32 size, bool copy, bool freeData, EA::Allocator::ICoreAllocator *allocator, const char *name);   // 0x0093c2c0
+    ~LayoutMemoryStream();                                             // 0x0093bde0
+};
+
+// eastl::vector<IUnknown32 *, sp_vector_allocator>
+struct ObjectVector : PtrVec {
+    ObjectVector() { mBegin = 0; mEnd = 0; mCap = 0; }
+    ~ObjectVector()                                                    // 0x007a41a0
+    {
+        if (mBegin && reinterpret_cast<int *>(mBegin)[-1] != 0)
+            operator delete[](mBegin);
+    }
+};
+
+// The retail slot of GetNameFromKey (31; EA/ResourceMan/Manager.h has it at 37).
+struct ResourceManagerNames {
+    virtual void Slot0();  virtual void Slot1();  virtual void Slot2();  virtual void Slot3();
+    virtual void Slot4();  virtual void Slot5();  virtual void Slot6();  virtual void Slot7();
+    virtual void Slot8();  virtual void Slot9();  virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22(); virtual void Slot23();
+    virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27();
+    virtual void Slot28(); virtual void Slot29(); virtual void Slot30();
+    virtual void GetNameFromKey(const Key &key, eastl::basic_string<wchar_t> &name);
+};
+namespace SP { bool SetCachingType(int type, void *resource); }        // 0x006ac040
+
+static inline unsigned int ReadLayout(SerializationService *service, EA::IO::IStream *stream, const wchar_t *name,
+                                      SerCollection *collection, const unsigned int &flags)
+{
+    return service->Read(stream, name, *collection, flags);
+}
+
 // @ 0x00811c20
 bool cSPUILayoutObjectCollection::Reload()
 {
-    return false;   // 768-byte body not reconstructed
+    if (mService) {
+        ObjectVector savedObjects;
+        PtrVec &objects = reinterpret_cast<PtrVec &>(mObjects);
+        objects.swap(savedObjects);
+        EA::ResourceMan::Manager *manager = EA::ResourceMan::GetManager();
+        if (!manager)
+            mService->ReportError(kErrorNoResourceManager);
+        Key layout_res_key = mKey;
+        layout_res_key.mType = cSPUILayoutResource::kResourceType;
+        EA::AutoRefCount<Resource> layout_res;
+        if (manager->GetResource(layout_res_key, &layout_res.mpObject, 0, 0, 0, 0)) {
+            SP::SetCachingType(6, layout_res.mpObject);
+            cSPUILayoutResource *spui_layout_res = static_cast<cSPUILayoutResource *>(layout_res.mpObject);
+            if (spui_layout_res) {
+                if (spui_layout_res->mpTokenList) {
+                    char stream_buffer[64];
+                    LayoutMemoryStream memory_stream(stream_buffer, sizeof(stream_buffer), true, false, 0, "UTF/MemoryStream");
+                    memory_stream.SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
+                    memory_stream.AddRef();
+                    EA::XML::WriteTokenList(&memory_stream, reinterpret_cast<EA::XML::TokenNode *>(spui_layout_res->mpTokenList),
+                        2, spui_layout_res->mpTokenIOContext);
+                    memory_stream.SetPosition(0, EA::IO::kPositionTypeBegin);
+                    LayoutName res_name;
+                    reinterpret_cast<ResourceManagerNames *>(manager)->GetNameFromKey(mKey, res_name);
+                    if (!res_name.empty())
+                        mName.assign(res_name);
+                    if (ReadLayout(mService, &memory_stream, mName.c_str(), this, mSerFlags) == kSuccess) {
+                        objects.swap(savedObjects);
+                        Unload();
+                        objects.swap(savedObjects);
+                        OnLoad();
+                        return true;
+                    }
+                } else if (spui_layout_res->mpBinaryStream.mpObject) {
+                    LayoutName res_name;
+                    reinterpret_cast<ResourceManagerNames *>(manager)->GetNameFromKey(mKey, res_name);
+                    if (!res_name.empty())
+                        mName.assign(res_name);
+                    spui_layout_res->mpBinaryStream->SetPosition(0, EA::IO::kPositionTypeBegin);
+                    if (ReadLayout(mService, spui_layout_res->mpBinaryStream.get(), mName.c_str(), this, mSerFlags) == kSuccess) {
+                        objects.swap(savedObjects);
+                        Unload();
+                        objects.swap(savedObjects);
+                        OnLoad();
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00811f20
@@ -1714,23 +2027,192 @@ cSPUILayoutCheat_s00812990::cSPUILayoutCheat_s00812990()
     *(int *)((char *)this + 0x24) = 0;
 }
 
+extern char gEmptyString8[2];                                           // 0x01667bac
+
+static inline char *CopyCharacters(const char *begin, const char *end, char *destination)
+{
+    memcpy(destination, begin, static_cast<u32>(end - begin));
+    return destination + (end - begin);
+}
+
+// eastl::string8 with the members the cheat inlines
+struct LayoutString : eastl::string8 {
+    __forceinline LayoutString(const char *text)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(text, text + strlen(text));
+    }
+    ~LayoutString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void RangeInitialize(const char *begin, const char *end)
+    {
+        const u32 length = static_cast<u32>(end - begin);
+        AllocateSelf(length + 1);
+        mpEnd = CopyCharacters(begin, end, mpBegin);
+        *mpEnd = 0;
+    }
+    void AllocateSelf(u32 size)
+    {
+        if (size > 1) {
+            mpBegin = static_cast<char *>(operator new[](size, &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
+            mpCapacity = mpBegin + size;
+        } else {
+            mpBegin = gEmptyString8;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+};
+
+// The value type of cSPUILayoutCheat::mLayouts and the map itself.  cl needs the bodies of find and of the two
+// constructors to know that they leave their string argument alone.
+struct LayoutMapValue {
+    eastl::string8 first;
+    cSPUILayout *second;
+    // eastl::pair<const string8, cSPUILayout *>, folded with the string/int pair at 0x006a3f40
+    __declspec(noinline) LayoutMapValue(const LayoutString &name, cSPUILayout *const &layout) : second(layout)
+    {
+        const char *const begin = name.mpBegin;
+        const u32 length = static_cast<u32>(name.mpEnd - begin);
+        static_cast<LayoutString &>(first).AllocateSelf(length + 1);
+        memcpy(first.mpBegin, begin, length);
+        first.mpEnd = first.mpBegin + length;
+        *first.mpEnd = 0;
+    }
+    ~LayoutMapValue()
+    {
+        if (first.mpCapacity - first.mpBegin > 1 && first.mpBegin)
+            operator delete[](first.mpBegin);
+    }
+};
+
+struct LayoutMap : RBTree1 {
+    struct InsertResult {
+        RBTreeIter1 first;
+        bool second;
+    };
+    RBTreeIter1 begin() { return static_cast<StringMapNode *>(mAnchor.mpNodeLeft); }
+    RBTreeIter1 end() { return static_cast<StringMapNode *>(&mAnchor); }
+    // folded with the string/int map find at 0x00b20930
+    __declspec(noinline) RBTreeIter1 __thiscall find(const LayoutString &name)
+    {
+        StringSlice slice;
+        slice.begin = name.mpBegin;
+        slice.end = name.mpEnd;
+        const StringSlice *const key = &slice;
+        StringMapNode *node = static_cast<StringMapNode *>(mAnchor.mpNodeParent);
+        StringMapNode *found = end().mpNode;
+        while (node) {
+            if (CompareStringSlicesInt(&node->mKey, key) < 0) {
+                node = static_cast<StringMapNode *>(node->mpNodeRight);
+            } else {
+                found = node;
+                node = static_cast<StringMapNode *>(node->mpNodeLeft);
+            }
+        }
+        if (found != end().mpNode && !CompareStringSlices(key, &found->mKey))
+            return found;
+        return end();
+    }
+    __declspec(noalias) InsertResult __thiscall insert(const LayoutMapValue &value);       // 0x00812470
+};
+
+struct LayoutWideName : eastl::string16 {
+    ~LayoutWideName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+namespace EA { LayoutWideName ConvertToString16(const char *text, int length); }   // 0x0093c5a0
+
+// The object factory registry; slot 9 creates an object of a class id.
+struct FactoryRegistry {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8();
+    virtual EA::COM::IUnknown32 *CreateInstance(unsigned int id, int, int);
+};
+FactoryRegistry *GetFactoryRegistry();                                 // 0x00920090
+EA::UTFWin::IWinProc *WinProcFromObject(EA::COM::IUnknown32 *object);  // 0x008121f0
+
+struct WinProcRef {
+    EA::UTFWin::IWinProc *mpObject;
+    __declspec(noinline) WinProcRef(EA::UTFWin::IWinProc *object) : mpObject(object)   // folded at 0x00572660
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~WinProcRef()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+
+static inline LayoutMap &Layouts(cSPUILayoutCheat *cheat) { return reinterpret_cast<LayoutMap &>(cheat->mLayouts); }
+
 // @ 0x008124a0
 void cSPUILayoutCheat::Execute(cArguments *args)
 {
     args->MainArguments(0);
-    int n = args->NumArguments();
-    if (n < 2) {
+    int numArgs = args->NumArguments();
+    if (numArgs > 1) {
+        const char *const *va = args->OptionArguments("load", &numArgs, 1, 3);
+        if (va) {
+            RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
+            if (lit.mpNode != Layouts(this).end().mpNode) {
+                EA_ArgScript_Output(mParser, "\tUI layout '%s' has already been loaded. \n", va[0]);
+                return;
+            }
+            cSPUILayout *layout = new (operator new[](sizeof(cSPUILayout), &g_allocName_13f6b3c, 0, 0, 0, 0)) cSPUILayout;
+            if (layout->Init(EA::ConvertToString16(va[0], -1).c_str(), 0x40464100, true, 0x5b598fa)) {
+                Layouts(this).insert(LayoutMapValue(LayoutString(va[0]), layout));
+                if (numArgs > 2) {
+                    const unsigned int windowID = strtoul(va[1], 0, 16);
+                    const unsigned int procID = strtoul(va[2], 0, 16);
+                    cSPUILayoutObjectCollection *const objects = layout->mpObjectCollection.mpObject;
+                    if (objects) {
+                        IWindow *window = objects->FindWindowByID(windowID, true);
+                        if (window && GetFactoryRegistry()) {
+                            WinProcRef proc(WinProcFromObject(GetFactoryRegistry()->CreateInstance(procID, 0, 0)));
+                            if (proc.mpObject)
+                                window->AddProc(proc.mpObject);
+                        }
+                    }
+                }
+            } else {
+                EA_ArgScript_Output(mParser, "\tUI layout '%s' failed to initialize. \n", va[0]);
+                delete layout;
+            }
+        } else if ((va = args->OptionArguments("unload", 1)) != 0) {
+            RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
+            if (lit.mpNode == Layouts(this).end().mpNode) {
+                EA_ArgScript_Output(mParser, "\tUI layout '%s' not found. \n", va[0]);
+                return;
+            }
+            lit.mpNode->mpLayout->Shutdown(true);
+            delete lit.mpNode->mpLayout;
+            Layouts(this).eraseSys(lit);
+        } else if (args->HasFlag("textures")) {
+            SP::ResourceManager();
+        }
+    } else {
         EA_ArgScript_Output(mParser, "List of loaded UI layouts:\n");
-        return;
+        if (Layouts(this).count != 0) {
+            for (RBTreeIter1 it = Layouts(this).begin(); it.mpNode != Layouts(this).end().mpNode;) {
+                StringMapNode *node = it.mpNode;
+                it.mpNode = reinterpret_cast<StringMapNode *>(RBTreeIncrement(reinterpret_cast<RBNode *>(node)));
+                EA_ArgScript_Output(mParser, "\t Layout @ %p\n", node->mpLayout);
+            }
+        } else {
+            EA_ArgScript_Output(mParser, "\tNone found.\n");
+        }
     }
-    const char *const *load = args->OptionArguments("load", 0, 1, 3);
-    if (load)
-        return;
-    const char *const *unload = args->OptionArguments("unload", 1);
-    if (unload)
-        return;
-    if (args->HasFlag("textures"))
-        SP_CheatManager();
 }
 
 // @ 0x009a9600

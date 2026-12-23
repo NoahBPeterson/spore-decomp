@@ -5,4 +5,5 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?CreateEntryCopy@SimClass@@QAEHPBUSub@@PBUV3_s00bc_6360@@1@Z  00bc65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?DeactivateSlot@cAgentOrderManager@@QAEXH@Z  00bca040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0cAgentOrder@@QAE@XZ  00bca470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bc0000.cpp  ?ReleaseNode@OrderList@@QAEXPAPADUNodeRef@@@Z  00bcaa50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?DispatchGridNode@@YANPADIIINPAUcHierGrid_s00bc_8400@@I@Z  00bc8970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?CreateEntry@SimClass@@QAEHHHPBUV3_s00bc_6360@@0@Z  00bc64a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

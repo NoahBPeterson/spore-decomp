@@ -683,7 +683,6 @@ void AnimWarning(const char* fmt, ...);                                         
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  FUN_009a1c20(int, int, int) throw(...);
 int g_15504e0 = -704643072;
-#pragma inline_depth(0)
 struct S9a1b00 {
   int f(int, int);                                               // 0x9a1b00
 };
@@ -712,37 +711,43 @@ float* FUN_0099c0b0(float* out, const float* a, const float* b)
 // @ 0x0099c1a0
 cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
 {
-  float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
-  float vx = v.x, vy = v.y, vz = v.z;
-  return cSPVector3((((-(qz * qz) + -(qy * qy)) * vx + (qz * qx + qy * qw) * vz) +
-                     (qy * qx - qz * qw) * vy) * g_two + vx,
-                    (((qy * qx + qz * qw) * vx + (qz * qy - qx * qw) * vz) +
-                     (-(qz * qz) + -(qx * qx)) * vy) * g_two + vy,
-                    (((qz * qx - qy * qw) * vx + (-(qy * qy) + -(qx * qx)) * vz) +
-                     (qz * qy + qx * qw) * vy) * g_two + vz);
+  const float wx = q.w * q.x;
+  const float wy = q.w * q.y;
+  const float wz = q.w * q.z;
+  const float xx = -q.x * q.x;
+  const float xy = q.x * q.y;
+  const float xz = q.x * q.z;
+  const float yy = -q.y * q.y;
+  const float yz = q.y * q.z;
+  const float zz = -q.z * q.z;
+  return cSPVector3(g_two * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    g_two * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    g_two * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+
+namespace nSPCreatureAnim {
+// Rotates v by the inverse of the unit quaternion q.
+cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);
 }
 
 // @ 0x0099c310
-extern "C" float* FUN_0099c310(float* out, const float* q, const float* v) throw(...)
+cSPVector3 nSPCreatureAnim::QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v)
 {
-  float* __restrict o = out;
-  float qw = q[3], qx = q[0], qy = q[1], qz = q[2];
-  float nxw = -(qx * qw);
-  float nzw = -(qz * qw);
-  float nyw = -(qy * qw);
-  float nxx = -(qx * qx);
-  float yx = qy * qx;
-  float zx = qz * qx;
-  float nyy = -(qy * qy);
-  float zy = qz * qy;
-  float nzz = -(qz * qz);
-  o[0] = (((nzz + nyy) * v[0] + (zx + nyw) * v[2]) + (yx - nzw) * v[1]) * 2.0f + v[0];
-  float sy = ((yx + nzw) * v[0] + (zy - nxw) * v[2]) + (nzz + nxx) * v[1];
-  float sz = ((zx - nyw) * v[0] + (nyy + nxx) * v[2]) + (zy + nxw) * v[1];
-  o[1] = sy * 2.0f + v[1];
-  o[2] = sz * 2.0f + v[2];
-  return out;
+  const float wx = -q.w * q.x;
+  const float wy = -q.w * q.y;
+  const float wz = -q.w * q.z;
+  const float xx = -q.x * q.x;
+  const float xy = q.x * q.y;
+  const float xz = q.x * q.z;
+  const float yy = -q.y * q.y;
+  const float yz = q.y * q.z;
+  const float zz = -q.z * q.z;
+  return cSPVector3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
+
+#pragma inline_depth(0)
 
 // Declarations the functions below use (from _at_00990000.cpp).
 struct S99c470 {

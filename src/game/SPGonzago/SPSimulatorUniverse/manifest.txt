@@ -61,3 +61,18 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Add@cMissionSpawn@@QAEHHPAUcMissionList@@@Z  01012820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cGrobTeaseRaid@@QAEHHH@Z  01012640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??RBioProtectorSort@@QAE_NPAUcGameNoun@@0@Z  0100db40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@ArtifactEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01011120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@PirateRaidEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  010104c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@GrobWarAttackEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@PirateRaidPlunder@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@GrobTeaseRaidEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  010143d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@GenericDisaster@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01010650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GrobWarAttackEvent@@QAEM_K@Z  01011030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetSortedBioSpherePlanetList@@YAXAAU?$RefVector@VcPlanetRecord@SP@@@@@Z  010146c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@BiosphereCollapse@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?StartEventForCheat@cSimulatorUniverse_s0101_37b0@@QAE_NI@Z  01013d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??AUniverseEventMap@@QAEAAUtUniverseActionVector@SP@@ABQAX@Z  01015410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustAwareness@cSimulatorUniverse_s0101_37b0@@QAEXIW4eAwarenessAdjustment@@@Z  01014a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?OnTick@cSimulatorUniverse_s0101_37b0@@QAEX_K@Z  01014e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Init@GrobWarAttackEvent@@QAE_NXZ  0100e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ShockQuickSort@@YAXPAUtGrobShockData_s0101_37b0@@0HP6A_NABU1@1@Z@Z  01014090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

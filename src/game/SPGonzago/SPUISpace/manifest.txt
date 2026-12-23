@@ -122,4 +122,8 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?SetSelection@UISpace@@QAEXI@Z  0107ab20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?HandleMessage@cToolWidget@SP@@UAE_NIPAX@Z  0107ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0107abb0@cToolWidget@SP@@QAEXXZ  0107abb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010684b0@@YAPAPAUBlk28@@PAPAU1@UBlk28Iterator@@1PAU1@@Z  010684b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106e680@cSPUISpace_s0106_da70@@QAEXI@Z  0106e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?CargoSlotsUpdate@@YGXPAHPAX@Z  00bbc540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077bf0@cSPUISpaceTrading@SP@@QAEXPAX@Z  01077bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077e20@cSPUISpaceTrading@SP@@QAEXXZ  01077e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

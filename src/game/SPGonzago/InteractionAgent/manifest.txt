@@ -64,3 +64,4 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?Init@HandlerFunctor_00475650@@QAEXH@Z  00475650  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  _F4797a0  004797a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?RegisterX@CallbackRegistry_00475580@@QAEXI@Z  00475580  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?InsertionSort8F@@YAXPAM0@Z  0047b7b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

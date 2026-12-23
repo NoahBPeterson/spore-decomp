@@ -1569,29 +1569,6 @@ cDistributeSample::cDistributeSample(const cDistributeSample& src)
     mNumber = src.mNumber;
 }
 
-// @ 0x00a89e40
-namespace EA { namespace Swarm {
-cDistributeSample** UninitCopyDistributeSamples(cDistributeSample** out, const cDistributeSample* first,
-                                                const cDistributeSample* last, cDistributeSample* dst)
-{
-    cDistributeSample** result = out;
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst != 0)
-                ::new (dst) cDistributeSample(*first);
-            ++first;
-            ++dst;
-        } while (first != last);
-        *out = dst;
-    }
-    return result;
-}
-}}  // namespace EA::Swarm
-
-namespace EA { namespace Swarm {
-}}  // namespace EA::Swarm
-
 // Declarations the functions below use (from s00a89de0.cpp).
 struct Matrix3 { float m[9]; };
 
@@ -1667,6 +1644,30 @@ cSPTransform_s00a8_9f70* __cdecl CopyTransforms(const cSPTransform_s00a8_9f70* f
     for (; first != last; ++first, ++dst)
         ::new ((CopyTransform*)dst) CopyTransform(*(const CopyTransform*)first);
     return dst;
+}
+}
+
+// The iterator and tag types of the EASTL copy: both are passed by value.
+namespace port_00a89f70 {
+struct CopyTransformIter {
+    CopyTransform* mIterator;
+    explicit CopyTransformIter(CopyTransform* p) : mIterator(p) {}
+    CopyTransformIter(const CopyTransformIter& x) : mIterator(x.mIterator) {}
+    CopyTransform& operator*() const { return *mIterator; }
+    CopyTransformIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const CopyTransformIter& a, const CopyTransformIter& b) { return a.mIterator != b.mIterator; }
+struct NotTrivialTag {};
+}
+
+namespace port_00a89f70 {
+// @ 0x00a89e40
+CopyTransformIter UninitCopyDistributeSamples(CopyTransformIter first, CopyTransformIter last, CopyTransformIter dest, NotTrivialTag)
+{
+    CopyTransformIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) CopyTransform(*first);
+    return currentDest;
 }
 }
 

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-006b7320 29 StringTable::GetString complete; find() jump threading differs flags: /O2 /MD /Gy /EHsc /GS- /TP
 006b7430 830 ReadResource complete; register allocation / scheduling differs; difftest WEAK (3000 valid, 6.6% coverage: random inputs never pass the type==0x2fac0b6 check; operator new annotated 0x00f473a0) flags: /O2 /MD /Gy /EHsc /GS- /TP
 006b6f80  0  other: restored from match/slices/s006b6920/s006b6920.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 006b7180  0  other: restored from match/slices/s006b6920/s006b6920.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

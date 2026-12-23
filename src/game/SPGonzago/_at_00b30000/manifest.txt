@@ -64,3 +64,5 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?SmallSort@@YAXPAUEntry@@00PAX@Z  00b3bef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?QuickSort@@YAXPAUEntry@@0HUEmptyEntryLess@@@Z  00b3c020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetQuaternion@cSpatialProxy@@QAEPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV2345@@Z  00b3f300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b38690@RefPairVec@@QAEXPAURefPair_s00b3_8190@@IPBU2@@Z  00b38690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3f260@@YA?AU?$generic_iterator@UElem3c@@@eastl@@U?$generic_iterator@$$CBUElem3c@@@2@0U12@@Z  00b3f260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

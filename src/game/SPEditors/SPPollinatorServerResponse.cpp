@@ -772,14 +772,11 @@ StrInsertResult StrMap_s0061_4f20::DoInsertValue(const StrPair_s0061_4f20& value
         if (pLowerBound != (StrNode_s0061_4f20*)mAnchor.left)
             pLowerBound = (StrNode_s0061_4f20*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pLowerBound);
         else {
-        {
             const StrMapIter_s0061_4f20 itResult(DoInsertValueImpl(pLowerBound, value, false));
             return StrInsertResult(itResult.mpNode, true);
         }
-        }
     }
-    if (StringCompare(pLowerBound->mValue.first.mpBegin, pLowerBound->mValue.first.mpEnd,
-                      value.first.mpBegin, value.first.mpEnd) < 0) {
+    if (pLowerBound->mValue.first.compare(value.first) < 0) {
         const StrMapIter_s0061_4f20 itResult(DoInsertValueImpl(pParent, value, false));
         return StrInsertResult(itResult.mpNode, true);
     }

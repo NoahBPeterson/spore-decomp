@@ -1,1 +1,0 @@
-0070a560 37 cLightingWorld::SetLightingState: complete; zero-register materialisation and store ordering differ

@@ -123,7 +123,11 @@ class hkMemory { public:
 extern hkMemory* g_hkMemoryInstance;           // 0x016e4178 (hkMemory::s_instance)
 extern unsigned long g_hkThreadMemoryTls_s010f_3460;      // 0x016e4174
 struct hkThreadMemoryRaw {
-    void** vftable;           // +0x00
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* onStackOverflow(int size);      // vtable +0x0c
+    virtual void onStackUnderflow(char* base);    // vtable +0x10
     char pad[0x1c];           // +0x04 .. +0x1f
     char* m_stackCurrent;     // +0x20
     char* m_stackPrev;        // +0x24
@@ -138,7 +142,7 @@ static inline char* hkAllocateStackChars(int n)
     char* cur = tm->m_stackCurrent;
     char* next = cur + size;
     if ((uint32_t)next > (uint32_t)tm->m_stackEnd)
-        return (char*)((void* (__thiscall*)(hkThreadMemoryRaw*, int))((void**)tm->vftable)[3])(tm, size);
+        return (char*)tm->onStackOverflow(size);
     tm->m_stackCurrent = next;
     return cur;
 }
@@ -147,7 +151,7 @@ static inline void hkDeallocateStackChars(char* p)
     hkThreadMemoryRaw* tm = hkThreadMemoryGet();
     tm->m_stackCurrent = p;
     if (p == tm->m_stackBase)
-        ((void(__thiscall*)(hkThreadMemoryRaw*, char*))((void**)tm->vftable)[4])(tm, p);
+        tm->onStackUnderflow(p);
 }
 static inline void hkArrayDeallocate(void* data, int capacityAndFlags, int elemSize)
 {
@@ -364,11 +368,10 @@ class hkWorld_s010f_3460 { public:
             ((hkWorld_s0108_2350*)this)->executePendingOperations();
     }
 };
-struct hkQueuedReintegrateOperation {                // hkWorldOperation::ReintegrateAndRecollideEntities (0x14 bytes)
+struct hkQueuedReintegrateOperation {                // hkWorldOperation::ReintegrateAndRecollideEntities
     uint8_t m_type;                                  // +0x00 (0x16)
     hkEntity_s010f_3460** m_entities;                           // +0x04
     int16_t m_numEntities;                           // +0x08
-    char pad0a[0x14 - 0x0a];
 };
 void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState& ms);   // 0x0120A260 (cdecl)
 bool hkSolverCheckKeycode(int level);                                            // 0x010BFBE0 (cdecl)
@@ -419,8 +422,6 @@ public:
 // ---- items of slice s010fadd0 end
 
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned __int64 __rdtsc();
-#pragma intrinsic(__rdtsc)
 class __declspec(align(16)) hkVector4_s010f_d4c0 {
 public:
     hkReal x, y, z, w;
@@ -458,6 +459,18 @@ void hkContinuousSimulation::warpTime(hkWorld_s010e_f580* world, float deltaTime
     }
 }
 
+// hkStepInfo(startTime, endTime) as this function has it inline
+struct hkStepInterval : hkStepInfo_s010f_3460
+{
+    __forceinline hkStepInterval(float startTime, float endTime)
+    {
+        m_startTime = startTime;
+        m_endTime = endTime;
+        m_deltaTime = endTime - startTime;
+        m_invDeltaTime = m_deltaTime == 0.0f ? 0.0f : 1.0f / m_deltaTime;
+    }
+};
+
 // @ 0x010f3460
 void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkEntity_s010f_3460** entities, int numEntities, hkWorld_s010f_3460* world)
 {
@@ -473,7 +486,7 @@ void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkEntity
 
     hkStepInfo_s010f_3460& collisionStepInfo = world->m_collisionInput->m_stepInfo;
     const hkStepInfo_s010f_3460 oldStepInfo = collisionStepInfo;
-    const hkStepInfo_s010f_3460 stepInfo(world->m_currentTime, world->m_timeOfNextPsi);
+    const hkStepInterval stepInfo(world->m_currentTime, world->m_timeOfNextPsi);
     collisionStepInfo = stepInfo;
 
     for (int i = 0; i < numEntities; ++i) {

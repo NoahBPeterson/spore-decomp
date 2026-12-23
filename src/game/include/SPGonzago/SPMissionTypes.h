@@ -69,6 +69,11 @@ extern "C" char g_1578618[];
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
 #include "SP/cHerd.h"
+#include "eastl/bitset.h"
+#include "eastl/vector.h"
+#include "eastl/allocator.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
 #include "SP/cCityData.h"
 using EA::Random::RandomLinearCongruential;
 using SP::cGameData;
@@ -206,6 +211,16 @@ Relations* FUN_01021300();
 // ---- items of slice s00c44a20 end
 
 // ---- items of slice s00c46ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// Bit numbers of cSPMission::mFlags. The first four are the dev build names.
+enum eMissionFlag {
+    kMissionFlagEvent = 0,
+    kMissionFlagHideStarName = 1,
+    kMissionFlagHidePlanetName = 2,
+    kMissionFlagTutorial = 3,
+    kMissionFlag4 = 4,                                  // set unless property 0xfa24ee00 is true
+    kMissionFlagAdventure = 7,                          // completion is counted per empire archetype
+};
+typedef eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> MissionItemKeys;
 #pragma warning(disable : 4100)
 namespace SP {
 class cSPMissionManager;
@@ -320,6 +335,10 @@ public:
 };
 }
 namespace SP {
+struct cMissionCommEvent {                              // the communication event a mission holds open
+    virtual int AddRef();                               // +0x00
+    virtual int Release();                              // +0x04
+};
 class cSPMission_s00c4_6ab0 {
 public:
 virtual void m000();
@@ -382,9 +401,12 @@ virtual void m068();
     uint32_t     mMissionId;                            // +0x078
     uint8_t      pad07c[0x20];                          // +0x07c .. +0x09b
     ISpaceObject* mpPlanet;                             // +0x09c
-    uint8_t      pad0a0[0x60];                          // +0x0a0 .. +0x0ff
+    float        mRewardMoney;                          // +0x0a0
+    EA::ResourceMan::Key mRewardToolID;                 // +0x0a4
+    uint8_t      pad0b0[0x50];                          // +0x0b0 .. +0x0ff
     void*        mpPlanetVisual;                        // +0x100
-    uint8_t      pad104[0x2c];                          // +0x104 .. +0x12f
+    uint8_t      pad104[0x18];                          // +0x104 .. +0x11b
+    MissionItemKeys  mUnlockToolIDList;                 // +0x11c
     union {
         uint32_t     mFlags;                            // +0x130
         struct {
@@ -400,7 +422,8 @@ virtual void m068();
     void*        mpMissionKey;                          // +0x180
     uint8_t      pad184[0x8];                           // +0x184 .. +0x18b
     bool         mVisibleInStarmap;                     // +0x18c
-    uint8_t      pad18d[0x5b];                          // +0x18d .. +0x1e7
+    uint8_t      pad18d[0x57];                          // +0x18d .. +0x1e3
+    EA::AutoRefCount<cMissionCommEvent> mpCommEvent;    // +0x1e4
     ISpaceObject* mpPlanet1E8;                          // +0x1e8
     uint8_t      pad1ec[0x318];                         // +0x1ec .. +0x503
     cSpeciesData mSpecies;                              // +0x504
@@ -411,8 +434,9 @@ virtual void m068();
     float FUN_00c459c0();                               // 0x00c459c0
     void UpdateHints(uint32_t param);                   // 0x00c45f90
     void FUN_00c46ab0();
-    void FUN_00c46b80();
-    void GiveOnAcceptItems();  // 0x00c46e20 (SP::cSPMission::GiveOnAcceptItems)
+    bool HasFlag(eMissionFlag flag) const { return ((mFlags >> flag) & 1) != 0; }
+    float GetRewardRelation();                          // 0x00c45860
+    void OnComplete();                                  // 0x00c46b80 (SP::cSPMission::OnComplete)
     uint32_t GetConversationFileID();  // 0x00c47040 (SP::cSPMission::GetConversationFileID)
     bool FUN_00c470a0();
     void SetMissionID(uint32_t missionId);  // 0x00c470f0 (SP::cSPMission::SetMissionID)
@@ -587,7 +611,13 @@ struct cSPMission_s00c4_7a10 {
     void*    mField17C;                                 // +0x17c
     void*    mProps180;                                 // +0x180  mission property list
     int32_t  mField184;                                 // +0x184
-    uint8_t  mPad188[0x1e8 - 0x188];                    // +0x188
+    int32_t  mAcceptCost;                               // +0x188  what the tools cost unless they are free
+    uint8_t  mPad18C[0x190 - 0x18c];                    // +0x18c
+    int32_t  mGiveOnAcceptMoney;                        // +0x190
+    MissionItemKeys  mGiveOnAcceptToolIDs;              // +0x194
+    MissionItemKeys  mGiveOnAcceptAnimalIDs;            // +0x1a8
+    MissionItemKeys  mGiveOnAcceptPlantIDs;             // +0x1bc
+    uint8_t  mPad1D0[0x1e8 - 0x1d0];                    // +0x1d0
     void*    mField1E8;                                 // +0x1e8  export planet
 
     // ---- recovered methods ----
@@ -607,7 +637,7 @@ struct cSPMission_s00c4_7a10 {
     void   FUN_00c48940(MissionWideString* out);                  // 0x00c48940
     void*  FUN_00c452a0();                              // 0x00c452a0
     void*  GetOwnerEmpire();                            // 0x00c451e0
-    void   GiveOnAcceptItems(bool on);                  // 0x00c46e20
+    void   GiveOnAcceptItems(bool toolsAreFree);        // 0x00c46e20
     void   ExportPlanet(void* planet, uint32_t key);    // 0x00c47350
     void   ExportSpecies(void* species, uint32_t key);  // 0x00c473f0
 };
@@ -1380,7 +1410,7 @@ virtual void v180();
     virtual void OnPropertiesLoaded();                      // +0x188
 
     char           mPad004[0x12c];                          // +0x004 .. +0x12f
-    uint32_t       mFlags;                                  // +0x130
+    eastl::bitset<8> mFlags;                                // +0x130  eMissionFlag bits
     char           mPad134[0x4c];                           // +0x134 .. +0x17f
     cPropertyList_s00c4_a850* mpPropertyList;                          // +0x180
     int32_t        mField184;                               // +0x184

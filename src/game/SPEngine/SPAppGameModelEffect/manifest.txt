@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyAssignBackward@@YAPAUcSplitInstanceList@@PBU1@0PAU1@@Z  007d71f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?AssignValueRange@@YAXPAUcSplitInstanceList@@0PBU1@@Z  007d7240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?resize@ListVector@@QAEXI@Z  007d7560  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cSplitManager@@QAE@XZ  007d5d50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

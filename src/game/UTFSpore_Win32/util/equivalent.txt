@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/util.cpp  ?util_FixMul@@YAHHH@Z  008d1590  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

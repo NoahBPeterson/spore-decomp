@@ -25,7 +25,15 @@ namespace SP { class cBuilding; class cCity; class cCombatant; class cOrnament; 
 
 namespace SP {
 
-// dev size 0xb80 -> retail size 0xc90 (re-laid from the PDB, unverified in retail)
+// eastl::vector with the default constructor the retail one has: it clears the three pointers and leaves the allocator
+// slot alone. A stand-in until eastl/vector.h defines that constructor; see overrides/SP/cCityVisualizer.json.
+template <typename T>
+class cClearedVector : public eastl::vector<T, eastl::sp_vector_allocator> {
+ public:
+  cClearedVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
+};
+
+// dev size 0xb80 -> retail size 0xc88 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
 class cCityVisualizer {
  public:
@@ -57,7 +65,7 @@ class cCityVisualizer {
     bool ShouldUpdateStage() const;                                        // dev only
     void IncReservedGateCitizens();                                        // dev only
     ~tCultureStage();                                                      // dev only
-    tCultureStage();                                                       // dev only
+    tCultureStage();                                                       // 0x00d59940
     void IncActiveGateCitizens();                                          // dev only
     void DecActiveGateCitizens();                                          // dev only
 
@@ -137,7 +145,7 @@ class cCityVisualizer {
   void SetupGeneralStages();                                             // dev only, private
   void AddNearbySentient(SP::cSPCreatureCitizen *);                      // dev only
   void UpdateSimFeedbackIcons();                                         // dev only, private
-  cCityVisualizer();                                                     // dev only
+  cCityVisualizer();                                                     // 0x00d5e730
   void VignetteCheat(eastl::basic_string<char, eastl::allocator> const &); // dev only
   void OnTick(unsigned __int64);                                         // dev only
   void SetCity(SP::cCity *);                                             // dev only
@@ -151,7 +159,7 @@ class cCityVisualizer {
   SP::cActionCircle mPlazaCircle;                              // 0x070 (dev 0x068) relaid
   SP::cActionCircle mCityHallCircle;                           // 0x0d4 (dev 0x0c4) relaid
   cSPVector3 mReactionPoint;                                   // 0x138 (dev 0x120) relaid
-  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mHuddlePoints; // 0x144 (dev 0x12c) relaid
+  SP::cClearedVector<cSPVector3> mHuddlePoints;                // 0x144 (dev 0x12c) relaid
   cSPVector3 mCachedReactionPoint;                             // 0x158 (dev 0x13c) relaid
   SP::cGonzagoTimer mHateThrowTimer;                           // 0x168 (dev 0x148) relaid
   SP::cGonzagoTimer mWorshipTimer;                             // 0x188 (dev 0x168) relaid
@@ -159,77 +167,78 @@ class cCityVisualizer {
   unsigned int mCurrentMassReaction;                           // 0x1ac (dev 0x18c) relaid
   cSPVector3 mMassReactionPoint;                               // 0x1b0 (dev 0x190) relaid
   SP::cActionCircle mNewObjectCircle;                          // 0x1bc (dev 0x19c) relaid
-  eastl::vector<SP::cActionCircle,eastl::sp_vector_allocator> mSlotCircles; // 0x220 (dev 0x1f8) relaid
+  SP::cClearedVector<SP::cActionCircle> mSlotCircles;          // 0x220 (dev 0x1f8) relaid
   SP::cActionCircle mGreeterLine1;                             // 0x234 (dev 0x208) relaid
   SP::cActionCircle mGreeterLine2;                             // 0x298 (dev 0x264) relaid
   SP::cActionCircle mDanceFormation;                           // 0x2fc (dev 0x2c0) relaid
   bool mbGreetFinished;                                        // 0x360 (dev 0x31c) relaid
-  unsigned __int64 mWholeCityConversionTimer;                  // 0x368 (dev 0x320) relaid
-  bool mbWholeCityConvertFinished;                             // 0x370 (dev 0x328) relaid
-  eastl::vector<EA::AutoRefCount<SP::cBuilding>,eastl::sp_vector_allocator> mCachedBuildings; // 0x374 (dev 0x32c) relaid
-  eastl::vector<EA::AutoRefCount<SP::cOrnament>,eastl::sp_vector_allocator> mCachedCivicObjects; // 0x388 (dev 0x33c) relaid
-  EA::AutoRefCount<SP::cSpatialObject> mAdmireObject;          // 0x39c (dev 0x34c) relaid
-  SP::cCityVisualizer::tCultureStage mCultureStage[4];         // 0x3a0 (dev 0x350) relaid
-  int mCultureActorsNeeded;                                    // 0xa00 (dev 0x930) relaid
-  int mEconEventActorsNeeded;                                  // 0xa04 (dev 0x934) relaid
-  EA::Stopwatch mPlannerTimer;                                 // 0xa08 (dev 0x938) relaid
-  bool mbInPlanner;                                            // 0xa20 (dev 0x950) relaid
-  cSPVector3 mDraggedObjectPosition;                           // 0xa24 (dev 0x954) relaid
-  float mDraggedObjectSpeed;                                   // 0xa30 (dev 0x960) relaid
-  float mDraggedObjectRadius;                                  // 0xa34 (dev 0x964) relaid
-  int mSimFeedbackActors;                                      // 0xa38 (dev 0x968) relaid
-  int mSimFeedbackActorsNeeded;                                // 0xa3c (dev 0x96c) relaid
-  int mProtestActors;                                          // 0xa40 (dev 0x970) relaid
-  int mProtestActorsNeeded;                                    // 0xa44 (dev 0x974) relaid
-  bool mProtestVignetteStarted;                                // 0xa48 (dev 0x978) relaid
-  int mCurrentRubbleReactionIndex;                             // 0xa4c (dev 0x97c) relaid
-  bool mbDamagedBuildingsPresent;                              // 0xa50 (dev 0x980) relaid
-  unsigned int mCinematicBasedVignetteID;                      // 0xa54 (dev 0x984) relaid
-  bool mbSpecialVignetteInProgress;                            // 0xa58 (dev 0x988) relaid
-  bool mbArtifactMover;                                        // 0xa59 (dev 0x989) relaid
-  EA::AutoRefCount<SP::cSPPlanetaryArtifact> mArtifactToMove;  // 0xa5c (dev 0x98c) relaid
-  EA::AutoRefCount<SP::cCombatant> mPoliceTarget;              // 0xa60 (dev 0x990) relaid
-  int mPoliceActors;                                           // 0xa64 (dev 0x994) relaid
-  int mPoliceActorsNeeded;                                     // 0xa68 (dev 0x998) relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureCitizen>,eastl::sp_vector_allocator> mCitizens; // 0xa6c (dev 0x99c) relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureCitizen>,eastl::sp_vector_allocator> mGateCitizens[4]; // 0xa80 (dev 0x9ac) relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureCitizen>,eastl::sp_vector_allocator> mAliens; // 0xad0 (dev 0x9ec) relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>,eastl::sp_vector_allocator> mAnimals; // 0xae4 (dev 0x9fc) relaid
-  EA::AutoRefCount<SP::cCity> mpCity;                          // 0xaf8 (dev 0xa0c) relaid
-  bool mbSimulateInProgress;                                   // 0xafc (dev 0xa10) relaid
-  bool mbGateCitizensReserved;                                 // 0xafd (dev 0xa11) relaid
-  bool mbMassReaction;                                         // 0xafe (dev 0xa12) relaid
-  float mVisualizedRelationship;                               // 0xb00 (dev 0xa14) relaid
-  unsigned int mReactionSoundId;                               // 0xb04 (dev 0xa18) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mCrowdSoundIDs; // 0xb08 (dev 0xa1c) relaid
-  int mCurrentBackgroundNoise;                                 // 0xb1c (dev 0xa2c) relaid
-  float mHappyCityThreshold;                                   // 0xb20 (dev 0xa30) relaid
-  int mCurrentReligiousAttackGate;                             // 0xb24 (dev 0xa34) relaid
-  int mLastTimedNoise;                                         // 0xb28 (dev 0xa38) relaid
-  SP::cGonzagoTimer mEventNoiseTimer;                          // 0xb30 (dev 0xa40) relaid
-  unsigned int mTimedNoiseDuration;                            // 0xb50 (dev 0xa60) relaid
-  unsigned int mSirenId;                                       // 0xb54 (dev 0xa64) relaid
-  unsigned int mCaptureMusicId;                                // 0xb58 (dev 0xa68) relaid
-  float mfCachedHappiness;                                     // 0xb5c (dev 0xa6c) relaid
-  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityAllegianceEffect; // 0xb60 (dev 0xa70) relaid
-  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityMoneyEffect; // 0xb64 (dev 0xa74) relaid
-  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityHappyEffect; // 0xb68 (dev 0xa78) relaid
-  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityUnhappyEffect; // 0xb6c (dev 0xa7c) relaid
-  eastl::vector<cSPVector3,eastl::sp_vector_allocator> mPosturePositions; // 0xb70 (dev 0xa80) relaid
-  eastl::vector<SP::cCity::tAllegianceInfo,eastl::sp_vector_allocator> mAllegianceConversionDeltas; // 0xb84 (dev 0xa90) relaid
-  eastl::vector<SP::cCity::tAllegianceInfo,eastl::sp_vector_allocator> mAllegianceUnconversionDeltas; // 0xb98 (dev 0xaa0) relaid
-  eastl::vector<SP::cVignette,eastl::sp_vector_allocator> mVignettes; // 0xbac (dev 0xab0) relaid
-  eastl::vector<SP::cCityVisualizer::tVignetteInfo,eastl::sp_vector_allocator> mVignetteInstances; // 0xbc0 (dev 0xac0) relaid
-  int mTotalVignetteActorsNeeded;                              // 0xbd4 (dev 0xad0) relaid
-  SP::cActionCircle mVignetteCircle;                           // 0xbd8 (dev 0xad4) relaid
-  unsigned int mVignetteIdGenerator;                           // 0xc3c (dev 0xb30) relaid
-  int mVignetteCheatIndex;                                     // 0xc40 (dev 0xb34) relaid
-  SP::cGonzagoTimer mNewVignetteTimer;                         // 0xc48 (dev 0xb38) relaid
-  int mUpdateCitizenCount;                                     // 0xc68 (dev 0xb58) relaid
-  SP::cGonzagoTimer mLastArtifactCheck;                        // 0xc70 (dev 0xb60) relaid
+  SP::cClearedVector<EA::AutoRefCount<SP::cBuilding> > mCachedBuildings; // 0x364 (dev 0x32c) relaid
+  SP::cClearedVector<EA::AutoRefCount<SP::cOrnament> > mCachedCivicObjects; // 0x378 (dev 0x33c) relaid
+  EA::AutoRefCount<SP::cSpatialObject> mAdmireObject;          // 0x38c (dev 0x34c) relaid
+  SP::cCityVisualizer::tCultureStage mCultureStage[4];         // 0x390 (dev 0x350) relaid
+  int mCultureActorsNeeded;                                    // 0x9f0 (dev 0x930) relaid
+  int mEconEventActorsNeeded;                                  // 0x9f4 (dev 0x934) relaid
+  EA::Stopwatch mPlannerTimer;                                 // 0x9f8 (dev 0x938) relaid
+  bool mbInPlanner;                                            // 0xa10 (dev 0x950) relaid
+  cSPVector3 mDraggedObjectPosition;                           // 0xa14 (dev 0x954) relaid
+  float mDraggedObjectSpeed;                                   // 0xa20 (dev 0x960) relaid
+  float mDraggedObjectRadius;                                  // 0xa24 (dev 0x964) relaid
+  int mSimFeedbackActors;                                      // 0xa28 (dev 0x968) relaid
+  int mSimFeedbackActorsNeeded;                                // 0xa2c (dev 0x96c) relaid
+  int mCrowdActors;                                            // 0xa30 (retail only)
+  int mCrowdActorsNeeded;                                      // 0xa34 (retail only)
+  int mProtestActors;                                          // 0xa38 (dev 0x970) relaid
+  int mProtestActorsNeeded;                                    // 0xa3c (dev 0x974) relaid
+  bool mProtestVignetteStarted;                                // 0xa40 (dev 0x978) relaid
+  int mCurrentRubbleReactionIndex;                             // 0xa44 (dev 0x97c) relaid
+  bool mbDamagedBuildingsPresent;                              // 0xa48 (dev 0x980) relaid
+  unsigned int mCinematicBasedVignetteID;                      // 0xa4c (dev 0x984) relaid
+  bool mbSpecialVignetteInProgress;                            // 0xa50 (dev 0x988) relaid
+  bool mbArtifactMover;                                        // 0xa51 (dev 0x989) relaid
+  EA::AutoRefCount<SP::cSPPlanetaryArtifact> mArtifactToMove;  // 0xa54 (dev 0x98c) relaid
+  EA::AutoRefCount<SP::cCombatant> mPoliceTarget;              // 0xa58 (dev 0x990) relaid
+  int mPoliceActors;                                           // 0xa5c (dev 0x994) relaid
+  int mPoliceActorsNeeded;                                     // 0xa60 (dev 0x998) relaid
+  SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureCitizen> > mCitizens; // 0xa64 (dev 0x99c) relaid
+  SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureCitizen> > mGateCitizens[4]; // 0xa78 (dev 0x9ac) relaid
+  SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureCitizen> > mAliens; // 0xac8 (dev 0x9ec) relaid
+  SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureAnimal> > mAnimals; // 0xadc (dev 0x9fc) relaid
+  EA::AutoRefCount<SP::cCity> mpCity;                          // 0xaf0 (dev 0xa0c) relaid
+  bool mbSimulateInProgress;                                   // 0xaf4 (dev 0xa10) relaid
+  bool mbGateCitizensReserved;                                 // 0xaf5 (dev 0xa11) relaid
+  bool mbMassReaction;                                         // 0xaf6 (dev 0xa12) relaid
+  float mVisualizedRelationship;                               // 0xaf8 (dev 0xa14) relaid
+  unsigned int mReactionSoundId;                               // 0xafc (dev 0xa18) relaid
+  SP::cClearedVector<unsigned int> mCrowdSoundIDs;             // 0xb00 (dev 0xa1c) relaid
+  int mCurrentBackgroundNoise;                                 // 0xb14 (dev 0xa2c) relaid
+  float mHappyCityThreshold;                                   // 0xb18 (dev 0xa30) relaid
+  int mCurrentReligiousAttackGate;                             // 0xb1c (dev 0xa34) relaid
+  int mLastTimedNoise;                                         // 0xb20 (dev 0xa38) relaid
+  SP::cGonzagoTimer mEventNoiseTimer;                          // 0xb28 (dev 0xa40) relaid
+  unsigned int mTimedNoiseDuration;                            // 0xb48 (dev 0xa60) relaid
+  unsigned int mSirenId;                                       // 0xb4c (dev 0xa64) relaid
+  unsigned int mCaptureMusicId;                                // 0xb50 (dev 0xa68) relaid
+  bool mbPlannerCaptureMusic;                                  // 0xb54 (retail only)
+  float mfCachedHappiness;                                     // 0xb58 (dev 0xa6c) relaid
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityAllegianceEffect; // 0xb5c (dev 0xa70) relaid
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityMoneyEffect; // 0xb60 (dev 0xa74) relaid
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityHappyEffect; // 0xb64 (dev 0xa78) relaid
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpCityUnhappyEffect; // 0xb68 (dev 0xa7c) relaid
+  SP::cClearedVector<cSPVector3> mPosturePositions;            // 0xb6c (dev 0xa80) relaid
+  SP::cClearedVector<SP::cCity::tAllegianceInfo> mAllegianceConversionDeltas; // 0xb80 (dev 0xa90) relaid
+  SP::cClearedVector<SP::cCity::tAllegianceInfo> mAllegianceUnconversionDeltas; // 0xb94 (dev 0xaa0) relaid
+  SP::cClearedVector<SP::cVignette> mVignettes;                // 0xba8 (dev 0xab0) relaid
+  SP::cClearedVector<SP::cCityVisualizer::tVignetteInfo> mVignetteInstances; // 0xbbc (dev 0xac0) relaid
+  int mTotalVignetteActorsNeeded;                              // 0xbd0 (dev 0xad0) relaid
+  SP::cActionCircle mVignetteCircle;                           // 0xbd4 (dev 0xad4) relaid
+  unsigned int mVignetteIdGenerator;                           // 0xc38 (dev 0xb30) relaid
+  int mVignetteCheatIndex;                                     // 0xc3c (dev 0xb34) relaid
+  SP::cGonzagoTimer mNewVignetteTimer;                         // 0xc40 (dev 0xb38) relaid
+  int mUpdateCitizenCount;                                     // 0xc60 (dev 0xb58) relaid
+  SP::cGonzagoTimer mLastArtifactCheck;                        // 0xc68 (dev 0xb60) relaid
 };
 #pragma pack(pop)
-// sizeof(cCityVisualizer) expected 0xc90 (unverified)
+// sizeof(cCityVisualizer) expected 0xc88 (unverified)
 
 }  // namespace SP
 

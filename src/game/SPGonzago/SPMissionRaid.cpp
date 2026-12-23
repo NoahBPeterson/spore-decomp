@@ -2536,45 +2536,99 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
 }
 }  // namespace SP
 
-// @ 0x00c5cff0
-bool Read_00c5cff0(int unused0, ElemVec_s00c5_c860__g7* vec, int unused2, void* pStream, int unused4, int nLast)
-{
-    CopyMissionElementsForward_s00c5_c860__g7(vec->end, vec->end, vec->begin);
-    vec->end += (vec->begin - vec->end);
-
-    int count = 0;
+#include <new>
+namespace Simulator {
+// The resource record behind a read stream; GetStream is the byte stream itself.
+class cReadRecord {
+public:
+    virtual void Reserved0() = 0;
+    virtual void Reserved1() = 0;
+    virtual void Reserved2() = 0;
+    virtual void Reserved3() = 0;
+    virtual void Reserved4() = 0;
+    virtual void Reserved5() = 0;
+    virtual EA::IO::IStream* GetStream() = 0;           // +0x18
+};
+class ISerializerReadStream {
+public:
+    virtual void Reserved0() = 0;
+    virtual void Reserved1() = 0;
+    virtual void Reserved2() = 0;
+    virtual void Reserved3() = 0;
+    virtual void Reserved4() = 0;
+    virtual void Reserved5() = 0;
+    virtual void Reserved6() = 0;
+    virtual bool IsGood() = 0;                          // +0x1c
+    virtual cReadRecord* GetRecord() = 0;               // +0x20
+};
+struct cGroupPosition {
+    float x, y, z;
+    cGroupPosition() {}
+    cGroupPosition(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    cGroupPosition(const cGroupPosition& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// One background ship group of a raid mission (0x20 bytes, vtable 0x0146f688).
+class cRaidShipGroup {
+public:
+    cRaidShipGroup() : mId(-1)
     {
-        void** sv = (void**)((void*(*)(void*))((void**)pStream)[0x20 / 4])(pStream);
-        EA::IO::IStream* rd = (EA::IO::IStream*)((void*(*)(void*))sv[0x18 / 4])(sv);
-        EA::IO::ReadInt32(rd, &count, 1, 0);
+        const float fUnset = g_elemNegOne;
+        mPos.x = g_elemPosX;
+        mPos.y = g_elemPosY;
+        mPos.z = g_elemPosZ;
+        mF14 = fUnset;
+        mF18 = fUnset;
+        mTargetIndex = -1;
     }
-    FUN_00c5bef0(vec, nLast);
-    (void)unused0; (void)unused2; (void)unused4;
-
-    for (int i = 0; i < count; ++i) {
-        MissionElem_s00c5_c860__g7 elem;
-        elem.vtbl = g_MissionElemVtable;
-        elem.id   = -1;
-        elem.pos.x = g_elemPosX;
-        elem.pos.y = g_elemPosY;
-        elem.pos.z = g_elemPosZ;
-        elem.f14 = g_elemNegOne;
-        elem.f18 = g_elemNegOne;
-        elem.i1c = -1;
-        ((void(*)(MissionElem_s00c5_c860__g7*, void*))g_MissionElemVtable[1])(&elem, pStream);
-
-        MissionElem_s00c5_c860__g7* p = vec->end;
-        if (p < vec->cap) {
-            vec->end = p + 1;
-            if (p != 0)
-                *p = elem;
-        }
-        else {
-            vec->Insert(p, &elem);
-        }
+    virtual bool Write(void* pStream) const;            // 0x00c5ae30
+    virtual bool Read(ISerializerReadStream* pStream);  // 0x00c5aea0
+    int   mId;                                          // +0x04
+    cGroupPosition mPos;                           // +0x08
+    float mF14;                                         // +0x14
+    float mF18;                                         // +0x18
+    int   mTargetIndex;                                 // +0x1c
+};
+class cRaidShipGroup;
+cRaidShipGroup* CopyShipGroups(cRaidShipGroup* pFirst, cRaidShipGroup* pLast, cRaidShipGroup* pDest);   // 0x00c5b450
+struct cRaidShipGroupVector {
+    cRaidShipGroup* mpBegin;                            // +0x00
+    cRaidShipGroup* mpEnd;                              // +0x04
+    cRaidShipGroup* mpCapacity;                         // +0x08
+    void reserve(uint32_t nCount);                      // 0x00c5bef0
+    void DoInsertValue(cRaidShipGroup* pPosition, const cRaidShipGroup& value);   // 0x00c5bf80
+    void erase(cRaidShipGroup* pFirst, cRaidShipGroup* pLast)
+    {
+        CopyShipGroups(pLast, mpEnd, pFirst);
+        mpEnd -= (pLast - pFirst);
     }
-    return ((bool(*)(void*))((void**)pStream)[0x1c / 4])(pStream);
+    void push_back(const cRaidShipGroup& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cRaidShipGroup(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
+// @ 0x00c5cff0
+bool Read_00c5cff0(ISerializerReadStream* pStream, void* pData)
+{
+    cRaidShipGroupVector* const pGroups = (cRaidShipGroupVector*)pData;
+    pGroups->erase(pGroups->mpBegin, pGroups->mpEnd);
+
+    uint32_t nCount = 0;
+    EA::IO::IStream* const pInput = pStream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(pInput, (int*)&nCount, 1, 0);
+    pGroups->reserve(nCount);
+    for (uint32_t i = 0; i < nCount; ++i) {
+        cRaidShipGroup group;
+        cRaidShipGroup& item = group;
+        item.Read(pStream);
+        pGroups->push_back(group);
+    }
+    return pStream->IsGood();
 }
+}  // namespace Simulator
 
 // @ 0x00c5d140
 namespace SP {

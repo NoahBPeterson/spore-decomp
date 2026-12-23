@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00760fd0  204  layout: R49 (2026-11-17): LayerSet outer object + temp Elem3 + operator= done (256/256) but loop is jump-threaded and temps use two slots; tried for/do-while loops, swapped branches | Earlier note: setByKey: search + temp AutoRefCount assign shape
 00768650  0  other: moved from match/slices/s00767ee0/s00767ee0.cpp
 0076c660  0  other: moved from match/slices/s0076bc50/s0076bc50.cpp
 00761dc0 188 global texture-coord scale update; complete; equiv FAIL only on register ecx (untouched by the original) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

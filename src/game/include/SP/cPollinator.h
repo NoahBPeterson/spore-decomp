@@ -12,6 +12,7 @@
 #include "eastl/allocator.h"
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
+#include "eastl/set.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
@@ -25,7 +26,7 @@ namespace SP { namespace Pollen { class cAssetDirectory; class cITransaction; } 
 
 namespace SP {
 
-// dev size 0xe0 -> retail size 0xf0 (re-laid from the PDB, unverified in retail)
+// dev size 0xe0 -> retail size 0x120 (layout override; see overrides/SP/cPollinator.json)
 #pragma pack(push, 8)
 class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
  public:
@@ -92,20 +93,22 @@ class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
   SP::Pollen::cAssetDirectory* mpAsssetDirectory;              // 0x058 relaid
   unsigned __int64 mnNextAssetID;                              // 0x060 relaid
   eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mUploadQueue; // 0x068 relaid
-  eastl::vector_map<unsigned int,unsigned int,eastl::less<unsigned int>,eastl::allocator,eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::allocator> > mStatusTable; // 0x07c (dev 0x078) relaid
-  bool mbTestMode;                                             // 0x094 (dev 0x08c) relaid
-  bool mbQueueActive;                                          // 0x095 (dev 0x08d) relaid
-  eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator> mMySporecasts; // 0x098 (dev 0x090) relaid
-  eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator> mMySubscriptions; // 0x0ac (dev 0x0a0) relaid
-  bool mbShutdownInProgress;                                   // 0x0c0 (dev 0x0b0) relaid
-  bool mbPollinationEnabled;                                   // 0x0c1 (dev 0x0b1) relaid
-  bool mbIsCSA;                                                // 0x0c2 (dev 0x0b2) relaid
-  EA::AutoRefCount<EA::UTFWin::IWindow> mpNetworkWin;          // 0x0c4 (dev 0x0b4) relaid
-  eastl::vector_map<unsigned int,unsigned int,eastl::less<unsigned int>,eastl::allocator,eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::allocator> > mRefillAmounts; // 0x0c8 (dev 0x0b8) relaid
-  eastl::basic_string<char,eastl::allocator> mAcceptLanguage;  // 0x0e0 (dev 0x0cc) relaid
+  eastl::set<EA::ResourceMan::Key,eastl::less<EA::ResourceMan::Key>,eastl::allocator> mPollinateRequests; // 0x07c override
+  eastl::vector_map<unsigned int,unsigned int,eastl::less<unsigned int>,eastl::allocator,eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::allocator> > mStatusTable; // 0x098 (dev 0x078) override
+  bool mbTestMode;                                             // 0x0b0 (dev 0x08c) override
+  bool mbQueueActive;                                          // 0x0b1 (dev 0x08d) override
+  eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator> mMySporecasts; // 0x0b4 (dev 0x090) override
+  eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator> mMySubscriptions; // 0x0c8 (dev 0x0a0) override
+  eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator> mFeedListC; // 0x0dc override
+  bool mbShutdownInProgress;                                   // 0x0f0 (dev 0x0b0) override
+  bool mbPollinationEnabled;                                   // 0x0f1 (dev 0x0b1) override
+  bool mbIsCSA;                                                // 0x0f2 (dev 0x0b2) override
+  eastl::vector_map<unsigned int,unsigned int,eastl::less<unsigned int>,eastl::allocator,eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::allocator> > mRefillAmounts; // 0x0f4 (dev 0x0b8) override
+  unsigned int mRefreshInterval;                               // 0x10c override
+  eastl::basic_string<char,eastl::allocator> mAcceptLanguage;  // 0x110 (dev 0x0cc) override
 };
 #pragma pack(pop)
-// sizeof(cPollinator) expected 0xf0 (unverified)
+// sizeof(cPollinator) expected 0x120
 
 }  // namespace SP
 

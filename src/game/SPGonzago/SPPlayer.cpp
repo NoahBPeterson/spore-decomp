@@ -346,7 +346,7 @@ void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                 
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
 void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
 void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
-void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
+__declspec(noalias) void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
 void  __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);                 // 0x00bdaa40
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
@@ -5576,55 +5576,85 @@ void cBanModeVec::resize(uint32_t n)
     FUN_00c7be50((char*)mpBegin + n * 0x14, mpEnd);
 }
 
+
+// ---- 0x00c7c530 helpers
+extern "C" char g_13ebb38[];
+extern "C" char g_13f09b4[];
+#define BAN_CAT2(a, b) a##b
+#define BAN_CAT(a, b) BAN_CAT2(a, b)
+#define BAN_VP virtual void BAN_CAT(_ban, __COUNTER__)();
+#define BAN_VP4 BAN_VP BAN_VP BAN_VP BAN_VP
+#define BAN_VP16 BAN_VP4 BAN_VP4 BAN_VP4 BAN_VP4
+struct cBanRefObj {
+    BAN_VP16 BAN_VP16 BAN_VP4 BAN_VP4 BAN_VP4 BAN_VP BAN_VP BAN_VP
+    virtual void AddRef();     // +0xbc
+    virtual void Release();    // +0xc0
+};
+struct BanRef {
+    cBanRefObj* mpObject;
+    ~BanRef() { if (mpObject) mpObject->Release(); }
+};
+struct BanInner {
+    BanRef* mpBegin;
+    BanRef* mpEnd;
+    BanRef* mpCapacity;
+    uint32_t mAllocator[2];
+    BanInner() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~BanInner()
+    {
+        for (BanRef* p = mpBegin; p < mpEnd; ++p) p->~BanRef();
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+};
+struct BanRows {
+    BanInner* mpBegin;
+    BanInner* mpEnd;
+    BanInner* mpCapacity;
+    void FUN_00c77ab0(void* first, void* last);
+    void FUN_00c77a00(uint32_t n);
+    __declspec(noalias) void DoInsertValue(BanInner* position, BanInner* value);   // 0x00c7c0c0
+};
+
 // @ 0x00c7c530
 void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
 {
-    void* b = vec->mpBegin;
-    void* e = vec->mpEnd;
-    void* r = FUN_00c79ae0(e, e, b);
-    vec->FUN_00c77ab0(r, e);
-    vec->mpEnd = (char*)vec->mpEnd - ((uint32_t)(((char*)e - (char*)b) / 0x14) * 0x14);
+    BanRows* rows = (BanRows*)vec;
+    BanInner* beg = rows->mpBegin;
+    BanInner* end = rows->mpEnd;
+    void* pos = FUN_00c79ae0(end, end, beg);
+    rows->FUN_00c77ab0(pos, rows->mpEnd);
+    rows->mpEnd -= end - beg;
 
-    uint32_t count = 0;
-    StreamReadInt32(stream, &count);
-    vec->FUN_00c77a00(count);
+    int count = 0;
+    void* reader = ((cStream*)stream)->v20();
+    reader = ((cIOObj*)reader)->v18();
+    ReadInt32(reader, &count, 1, 0);
+    rows->FUN_00c77a00(count);
 
-    uint32_t i = 0;
-    if (count != 0) {
-        do {
-            cBanModeEntry_s00c7_c0c0 temp;
-            temp.mpBegin = 0; temp.mpEnd = 0; temp.mpCap = 0;
-            FUN_00c7b670(stream, &temp);
-
-            cBanModeEntry_s00c7_c0c0* pos = (cBanModeEntry_s00c7_c0c0*)vec->mpEnd;
-            if (pos < (cBanModeEntry_s00c7_c0c0*)vec->mpCap) {
-                vec->mpEnd = (char*)pos + 0x14;
-                if (pos != 0) {
-                    uint32_t n = (uint32_t)((char*)temp.mpEnd - (char*)temp.mpBegin) >> 2;
-                    uint32_t* data = 0;
-                    if (n != 0)
-                        data = (uint32_t*)operator new[](
-                            n * 4, "Simulator", 0, 0,
-                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                            0xd1);
-                    pos->mpBegin = data;
-                    pos->mpEnd   = data;
-                    pos->mpCap   = data + n;
-                    uint32_t out = 0;
-                    FUN_00bdaa40(&out, temp.mpBegin, temp.mpEnd, data, stream);
-                    pos->mpEnd = (void*)out;
-                }
-            } else {
-                vec->DoInsertValue(pos, temp);
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        BanInner tmp;
+        FUN_00c7b670(stream, &tmp);
+        BanInner* slot = rows->mpEnd;
+        if (slot < rows->mpCapacity) {
+            rows->mpEnd = slot + 1;
+            if (slot) {
+                int n2 = tmp.mpEnd - tmp.mpBegin;
+                BanRef* mem = n2 ? (BanRef*)operator new[](n2 * 4, "Simulator", 0, 0,
+                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+                slot->mpBegin = mem;
+                slot->mpEnd = mem;
+                slot->mpCapacity = mem + n2;
+                BanRef* out;
+                FUN_00bdaa40(&out, tmp.mpBegin, tmp.mpEnd, mem, stream);
+                slot->mpEnd = out;
             }
-
-            DestroyBanTemp(temp);
-            ++i;
-        } while (i < count);
+        } else {
+            rows->DoInsertValue(slot, &tmp);
+        }
     }
-
     ((cStream*)stream)->c1c();
 }
+
 
 // 0x00c7c6d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c7c6d0/s00c7c6d0.cpp
 void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)

@@ -1,0 +1,22 @@
+{
+  "SP::cSPUISettings": {
+    "remove": [
+      "mbPausedOnExit"
+    ],
+    "insert": [
+      {
+        "name": "mOptionTab",
+        "desc": "struct:SP::cOptionTab",
+        "size": 48,
+        "after": "mGameTab"
+      },
+      {
+        "name": "mpModal",
+        "desc": "struct:EA::AutoRefCount<EA::COM::IUnknown32>",
+        "size": 4,
+        "after": "mSettingsTabs"
+      }
+    ],
+    "evidence": "constructor 0x00601790: one bool at +0x18 (DoMessage 0x00604d40 sets it before BeginClose and tests it before SaveAllSettings), the tabs at +0x20 credits, +0xc0 audio, +0x10c graphics, +0x160 online, +0x1b0 game and +0x1dc a sixth tab the dev build lacks (vtable 0x013fa3a0), the tab vector at +0x20c, a reference at +0x220 that BeginClose 0x005ff700 closes, and the stopwatch at +0x228; 0x006035d0 allocates 0x248 bytes. The base at +4 is a modal callback whose own constructor stores no vtable, so the header declares it novtable as EA::UTFWin::IModalWindowCallbackBase (the generated IModalWindowCallback is empty and has no virtuals); the tab vector is a derived struct because its constructor zeroes the three pointers"
+  }
+}

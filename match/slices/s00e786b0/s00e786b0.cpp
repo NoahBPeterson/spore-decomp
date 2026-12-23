@@ -29,14 +29,8 @@ extern char* g_16b3c0c;         // 0x016b3c0c
 extern float g_1457e0c;         // 0x1457e0c  plant radius factor (1/15)
 extern float g_1485378;         // 0x1485378  _HK_REAL_ZERO
 extern float g_1485720;         // 0x1485720  _HK_REAL_ONE
-extern float g_13ec480;         // 0x13ec480  attachment ring step (0.2)
-extern float g_1488874;         // 0x1488874  attachment ring step (0.1)
 extern float g_1483c20;         // 0x1483c20  eater scale (cube root of ten)
 extern float g_1483bd0[8];      // 0x1483bd0  per-level plant radius
-extern int   g_1483e60;         // 0x1483e60  plant-count threshold, level mode 1000
-extern int   g_1483c34[];       // 0x1483c34  plant-count threshold records (stride 7 dwords)
-extern int   g_1483c14[];       // 0x1483c14  plant-count values (stride 7 dwords)
-extern const char g_15a7c4c[];  // 0x15a7c4c  cell-type name passed to CreateCell
 extern Vec3  g_16b3c28;         // 0x016b3c28  default spawn position
 extern RandomGlobal g_1601760;  // 0x01601760  cRandomGlobal
 
@@ -158,55 +152,7 @@ int  __cdecl FUN_00e78230(int, Vec3*, float, int);           // 0x00e78230 plant
 int  __cdecl FUN_00e783d0(int, Vec3*, float, int);           // 0x00e783d0 SP::sCreatePlant_Type1
 int  __cdecl FUN_00e78570(int, Vec3*, float, int);           // 0x00e78570 SP::sCreatePlant_Type2
 
-// ---------------------------------------------------------------- 0x00e786b0
-// @ 0x00e786b0
-int __cdecl SP_sCreatePlant_Type3(int param_1, int param_2, float param_3, int param_4)
-{
-    const int layerA = FUN_00e4cce0(0x10);
-    const int layerB = FUN_00e4cce0(0x11);
-    const int layerC = FUN_00e4cce0(0x12);
-
-    const int levelMode = ((CellGame*)g_cellGame)->mModeStore->mLevelMode;
-    const int* thresholdRef;
-    if (levelMode == 1000) {
-        thresholdRef = &g_1483e60;
-    } else {
-        int i = 0;
-        if (levelMode >= 0) {
-            const int* p = g_1483c34;
-            do {
-                p += 7;
-                ++i;
-            } while (levelMode >= *p);
-        }
-        thresholdRef = &g_1483c14[i * 7];
-    }
-    const int threshold = *thresholdRef;
-
-    const int cellId = FUN_00e74a20(param_1, param_2, 0.0f, layerA, param_4,
-                                    1.0f, 0.0f, 1, g_15a7c4c, -1);
-    const CellObj* cell = (const CellObj*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(cellId);
-    if (threshold <= param_4) {
-        int ring = 0;
-        do {
-            ++ring;
-            float offset[3];
-            FUN_00e61370(offset, (int)&cell->mAttachAnchor, (float)ring * g_13ec480);
-            const int childId = FUN_00e76d70((int)cell, 1, offset, param_4 - 1, layerB, cellId);
-            const CellObj* child = (const CellObj*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(childId);
-            if (threshold < param_4) {
-                int leaf = 3;
-                do {
-                    float leafOffset[3];
-                    FUN_00e61370(leafOffset, (int)&child->mAttachAnchor, (float)leaf * g_1488874);
-                    FUN_00e76d70((int)child, 1, leafOffset, param_4 - 2, layerC, cellId);
-                    ++leaf;
-                } while (leaf < 8);
-            }
-        } while (ring < 5);
-    }
-    return cellId;
-}
+int  __cdecl SP_sCreatePlant_Type3(int, int, float, int);    // 0x00e786b0 SP::sCreatePlant_Type3
 
 // ---------------------------------------------------------------- 0x00e78830
 // @ 0x00e78830

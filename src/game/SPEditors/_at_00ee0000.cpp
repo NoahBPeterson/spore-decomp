@@ -8821,19 +8821,27 @@ struct IntTriple_eec760 {
     int a, b, c;
     IntTriple_eec760(int x, int y, int z) : a(x), b(y), c(z) {}
 };
+struct EntryPosition32 { float x, y, z; };
+struct EntryRotation32 { float x, y, z, w; };
 struct Entry32 {
-    uint32_t mA;
-    float    mB, mC, mD, mE, mF, mG, mH;
+    uint32_t        mKey;                                // +0x00
+    EntryPosition32 mPosition;                           // +0x04
+    EntryRotation32 mRotation;                           // +0x10
     Entry32() {}
     __forceinline Entry32(const Entry32& x) {
-        mB = x.mB;
-        mA = x.mA;
-        mC = x.mC;
-        mD = x.mD;
-        mE = x.mE;
-        mF = x.mF;
-        mG = x.mG;
-        mH = x.mH;
+        const EntryPosition32& position = x.mPosition;
+        EntryPosition32& newPosition = mPosition;
+        const void* key = (const void*)x.mKey;           // read before the position, stored after its first float
+        newPosition.x = position.x;
+        mKey = (uint32_t)key;
+        newPosition.y = position.y;
+        newPosition.z = position.z;
+        const EntryRotation32& rotation = x.mRotation;
+        EntryRotation32& newRotation = mRotation;
+        newRotation.x = rotation.x;
+        newRotation.y = rotation.y;
+        newRotation.z = rotation.z;
+        newRotation.w = rotation.w;
     }
 };
 

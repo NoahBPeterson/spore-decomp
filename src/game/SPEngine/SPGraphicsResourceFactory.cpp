@@ -3425,60 +3425,56 @@ bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
     return true;
 }
 
+extern "C" void FUN_00767320();
+extern "C" void FUN_007646f0();
+struct FixedPtrBuf {
+    void** b; void** e; void** cap; int alloc; void** inl; int pad;
+    void* buf[16];
+    void Reset() { inl = buf; e = buf; b = buf; cap = inl + 16; }
+};
+struct AsyncReqRasterChain {
+    uint8_t mHead[0x18];
+    uint32_t id18;
+    uint8_t mReserved1c[0x30];
+    FixedPtrBuf v4c;
+    FixedPtrBuf va4;
+    uint32_t statefc;
+    bool Start(JobRef* out);
+};
 // @ 0x007677c0
-bool __fastcall ArmDecode(void* self, int, int outPtr)
+bool AsyncReqRasterChain::Start(JobRef* out)
 {
-    char* s = (char*)self;
-    if (*(int*)(s + 0x18) != 0x2f4e681c)
+    if (id18 != 0x2f4e681c)
         return false;
-    *(int*)(s + 0xfc) = 4;
-    char* e = s + 0x64;
-    *(char**)(s + 0x5c) = e;
-    *(char**)(s + 0x50) = e;
-    *(char**)(s + 0x4c) = e;
-    *(char**)(s + 0x54) = e + 0x40;
-    char* f = s + 0xbc;
-    *(char**)(s + 0xb4) = f;
-    *(char**)(s + 0xa8) = f;
-    *(char**)(s + 0xa4) = f;
-    *(char**)(s + 0xac) = f + 0x40;
-
-    void* a = Node8F4d0();
-    ((void(__thiscall*)(void*))(*(void***)a)[8])(a);
-
-    void* local = 0;
-    void* b = Node8F4d0();
-    if (!((bool(__thiscall*)(void*, void**))(*(void***)b)[4])(b, &local)) {
-        if (local) JobRelease(local, 0);
-        ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
-        return false;
+    statefc = 4;
+    v4c.Reset();
+    va4.Reset();
+    JobLockGuard lock(GetJobManager());
+    JobRef a;
+    {
+        JobMgrView* m = GetJobManager();
+        a.Reset();
+        if (!m->CreateJob(&a))
+            return false;
     }
-
-    void* local2 = 0;
-    void* c = Node8F4d0();
-    if (!((bool(__thiscall*)(void*, void**))(*(void***)c)[4])(c, &local2)) {
-        if (local2) JobRelease(local2, 0);
-        if (local) JobRelease(local, 0);
-        ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
-        return false;
+    JobRef b;
+    {
+        JobMgrView* m = GetJobManager();
+        b.Reset();
+        if (!m->CreateJob(&b))
+            return false;
     }
-
-    *(int*)local = 0x767320;
-    *(void**)((char*)local + 4) = s;
-    *(int*)((char*)local + 0x18) = 4;
-    JobInit(local, 0, s);
-    JobGetStatus(local, 0);
-
-    *(int*)local2 = 0x7646f0;
-    *(void**)((char*)local2 + 4) = s;
-    *(int*)((char*)local2 + 0x18) = 1;
-    JobInit(local2, 0, s);
-    JobAddDep(local2, 0, local);
-    JobGetStatus(local2, 0);
-    *(void**)outPtr = local2;
-
-    if (local) JobRelease(local, 0);
-    ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
+    a.p->SetCallback((void*)FUN_00767320, this);
+    a.p->mFlags = 4;
+    a.p->SetOwner(this);
+    ((SP::cJob*)a.p)->Resume();
+    b.p->SetCallback((void*)FUN_007646f0, this);
+    b.p->mFlags = 1;
+    b.p->SetOwner(this);
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
+    out->p = b.p;
+    b.p = 0;
     return true;
 }
 

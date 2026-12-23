@@ -1,0 +1,9 @@
+# 0x00f53b60: c2's choices that make cl 15.00 build retail's bytes from SPAppCloudDescription.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z local428#1 xmm0
+reg ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z local428#2 xmm0
+reg ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z local441 xmm2
+reg ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z local442 xmm1
+reg ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z local896 xmm2
+order ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z 2 9 < 8
+order ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z 6 10 < 9

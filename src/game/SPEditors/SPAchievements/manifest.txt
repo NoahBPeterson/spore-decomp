@@ -31,3 +31,4 @@
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006766E0@cAchievementsController@SP@@QAEHI@Z  006766e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676ED0@cAchievementsController@SP@@QAEXIID@Z  00676ed0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?DecrementAccumulatorValue@cAchievementsController@SP@@QAEXXZ  00676f20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?FUN_00679120@mig_006783c0@@YIXPAD@Z  00679120  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

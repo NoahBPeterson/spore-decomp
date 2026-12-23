@@ -1,0 +1,35 @@
+{
+  "SP::cIModelWorld": {
+    "vtable_insert_unlocated": true,
+    "vtable_insert": [
+      {
+        "before_dev_slot": 18,
+        "count": 2,
+        "evidence": "retail SP::cModelWorld vtable 0x0140d790 (96 slots) has 0x00749e50 (sphere) and 0x0074a070 (box) at slots 18 and 19, after PickAgainstModel (17, 0x00749bd0): both test one model against a shape with a pick info; GetModelResourceIDs follows at 20 and StallUntilLoaded is 22, which byte-exact 0x00746360 and 0x007466e0 call at [vtbl+0x58]"
+      },
+      {
+        "before_dev_slot": 66,
+        "count": 1,
+        "evidence": "retail vtable 0x0140d790 slot 68 = 0x00745010 sits between UpdatePickMesh (67, 0x007466e0) and GetPickMeshTri (69), which byte-exact 0x007467f0 calls at [vtbl+0x114]"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_18()",
+        "replace": "virtual bool SphereAgainstModel(cSPVector3 const &, float, SP::cMWModel *, SP::cMWPickInfo const &)",
+        "evidence": "retail-only slot of vtable 0x0140d790; the name is ours, the signature is read from the slot function"
+      },
+      {
+        "decl": "virtual void slot_19()",
+        "replace": "virtual bool BoxAgainstModel(cSPBoundingBox const &, SP::cMWModel *, SP::cMWPickInfo const &)",
+        "evidence": "retail-only slot of vtable 0x0140d790; the name is ours, the signature is read from the slot function"
+      },
+      {
+        "decl": "virtual void slot_68()",
+        "replace": "virtual bool UpdateHullPickMesh(SP::cMWModel *, cSPBoundingBox *)",
+        "evidence": "retail-only slot of vtable 0x0140d790; the name is ours, the signature is read from the slot function"
+      }
+    ],
+    "evidence": "the interface of SP::cModelWorld, whose retail vtable 0x0140d790 has three slots the dev one lacks; FinalRelease lands at slot 92 (+0x170, called by byte-exact 0x007505a0), Init at 93 (0x00751ff0) and UpdateHull at 95 (0x007462b0)"
+  }
+}

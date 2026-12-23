@@ -13,7 +13,6 @@
 00f03e40 45 bool spill/zero-extend idiom differs at the window toggle (equiv UNSUPPORTED: original faults on generated inputs)
 00f041a0 0 other: moved from slices/s00f04140/s00f04140.cpp
 00f04740 20 cScenarioYouTube::FUN_00f04740 (ctor): single misplaced `xorps xmm0,xmm0` — ours emits it right after `movss [esi+0x44],xmm0`, orig emits it later (after `mov byte [esi+0x51],bl`); no source shape yields both the correct xorps position and the correct `push edi` position
-00f078b0  109  float->bucket; rewritten with SSE intrinsics to match the original's rounding: _mm_cvtss_si32 (cvtss2si, round-to-nearest), _mm_cvtsi32_ss (cvtsi2ss), _mm_max_ss with 0, _mm_min_ss with 4, _mm_cvttss_si32. Remaining diff: the original spills the __m128 through its 16-byte frame ([esp+8]/[esp+0xc]/[esp+0x10]) and keeps a frame pointer, ours keeps the value in xmm registers (169 vs 142 bytes). equiv PASS on replay. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f07e10  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp
 00f07f50  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp
 00f07fd0  726  complete; 5 callee-saved regs vs 4, loop/branch layout and FindWindowByID site differ; difftest UNSUPPORTED (unresolved Layout/Animator/wcscspn references)

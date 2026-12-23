@@ -2372,25 +2372,26 @@ void QuickSortImpl(SortKey* first, SortKey* last, int depth, KeyLess pred)
     }
 }
 
-// @ 0x0047b7b0
-float* InsertionSort8F(float* first, float* last)
+struct FloatPair_47b7b0 {
+    float x, y;
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+static inline bool PairLess_47b7b0(const FloatPair_47b7b0& a, const FloatPair_47b7b0& b) { return a[0] < b[0]; }
+// @ 0x0047b7b0 ?InsertionSort8F@@YAXPAM0@Z
+void InsertionSort8F(float* first, float* last)
 {
-    if (first == last || first + 2 == last) return first;
-    float* cur = first;
-    while (cur + 2 != last) {
-        float* p = cur + 2;
-        float k0 = p[0], k1 = p[1];
-        float* w = p;
-        while (w != first && k0 < cur[0]) {
-            float t = cur[1];
-            w[0] = cur[0]; w[1] = t;
-            w -= 2;
-            cur -= 2;
+    if (first != last) {
+        FloatPair_47b7b0 *iCurrent, *iNext, *iSorted = (FloatPair_47b7b0*)first;
+        for (++iSorted; iSorted != (FloatPair_47b7b0*)last; ++iSorted) {
+            FloatPair_47b7b0 temp;
+            temp.x = iSorted->x; temp.y = iSorted->y;
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != (FloatPair_47b7b0*)first) && PairLess_47b7b0(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        w[0] = k0; w[1] = k1;
-        cur = p;
     }
-    return last;
 }
 
 struct FloatPair_47b890 {

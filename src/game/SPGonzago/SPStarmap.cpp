@@ -1414,37 +1414,69 @@ void cStarMap_s0104_4360::SyncEntryFlags(char enable)
 }
 }  // namespace SP
 
+namespace SP {
+struct FlagGridRecord {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual EA::IO::IStream* GetStream();   // +0x18
+};
+struct FlagGridWriter {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Close();                   // +0x1c
+    virtual FlagGridRecord* GetRecord();    // +0x20
+    virtual void v9(); virtual void v10();
+    virtual void WriteRef(void* value);     // +0x2c
+};
+struct FlagRowIter {
+    int*  mpCurrent;
+    int*  mpBegin;
+    int*  mpEnd;
+    int** mpCurrentArrayPtr;
+    FlagRowIter(const FlagRowIter& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    int& operator*() const { return *mpCurrent; }
+    FlagRowIter& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 0x40;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const FlagRowIter& x) const { return mpCurrent != x.mpCurrent; }
+};
+struct FlagGridDeque {
+    uint32_t pad0[2];
+    FlagRowIter mItBegin;    // +8
+    FlagRowIter mItEnd;      // +0x18
+};
+static inline bool WriteValue(EA::IO::IStream* stream, uint32_t value)
+{
+    return EA::IO::WriteUint32(stream, &value, 1, 0);
+}
+}
 // @ 0x01044e70
 namespace SP {
-void __cdecl SerializeFlagGrid(cIOStream* stream, const cFlagGrid* grid)
+bool __cdecl SerializeFlagGrid(FlagGridWriter* stream, const FlagGridDeque* d)
 {
-    int cols = ((int)grid->mpEnd - (int)grid->mpEndCap) >> 2;
-    cSink* sink = stream->GetSink();
-    EA::IO::IStream* out = sink->GetStream();
-    int rows = (((int)grid->mpLastRowEnd - (int)grid->mpRowBase) >> 2) - 1;
-    int width = ((int)grid->mpRowEnd - (int)grid->mpBegin) >> 2;
-    uint32_t index = (uint32_t)(rows * 0x40 + cols + width);
-    EA::IO::WriteUint32(out, &index, 1, 0);
+    uint32_t n = (uint32_t)((d->mItEnd.mpCurrent - d->mItEnd.mpBegin)
+               + (((d->mItEnd.mpCurrentArrayPtr - d->mItBegin.mpCurrentArrayPtr) - 1) << 6)
+               + (d->mItBegin.mpEnd - d->mItBegin.mpCurrent));
+    WriteValue(stream->GetRecord()->GetStream(), n);
 
-    int* it = grid->mpBegin;
-    int* rowEnd = grid->mpRowEnd;
-    int** rowBase = grid->mpRowBase;
-    int* end = grid->mpEnd;
-    while (it != end) {
+    FlagRowIter it = d->mItBegin;
+    FlagRowIter itEnd = d->mItEnd;
+    for (; it != itEnd; ++it)
+    {
         void* value = 0;
         if (*it)
             value = ((cFlagEntry*)*it)->GetName(&gEntryName);
         stream->WriteRef(value);
-        ++it;
-        if (it == rowEnd) {
-            it = rowBase[1];
-            ++rowBase;
-            rowEnd = it + 0x40;
-        }
     }
-    ((void (__thiscall*)(cIOStream*))((void**)stream->mpVtable)[0x1c / 4])(stream);
+    return stream->Close();
 }
 }
+
 // @ 0x01044f30
 namespace SP {
 bool __cdecl ForEachFlagEntry(void* stream, const cFlagGrid* grid)

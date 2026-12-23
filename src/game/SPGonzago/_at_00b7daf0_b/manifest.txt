@@ -5,3 +5,4 @@
 ../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?F7E430@cPlanetModel@@QAEMPAXD@Z  00b7e430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?GetScale@cPlanetModel@@QAEMXZ  00b7e490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?SetNodeFlag@cPlanetModel_s00b8_bb70@@QAEXH_N@Z  00b7ea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b7daf0_b.cpp  ?FUN_00b7e150@UF_s00b7e6f0@@QAEXGG@Z  00b7e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

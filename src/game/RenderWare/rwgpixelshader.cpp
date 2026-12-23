@@ -8,17 +8,6 @@
 typedef unsigned char  byte;
 typedef unsigned short u16;
 
-static int ByteCmp(const byte* a, const byte* b, unsigned n) {
-    for (unsigned k = 0; k < n; ++k)
-        if (a[k] != b[k]) return a[k] < b[k] ? -1 : 1;
-    return 0;
-}
-
-static int StrCmp(const byte* a, const byte* b) {
-    while (*a != 0 && *a == *b) { ++a; ++b; }
-    return (int)*a - (int)*b;
-}
-
 // ---------------------------------------------------------------------------
 // D3D9 COM device access (calls go through the active device's vtable)
 // ---------------------------------------------------------------------------
@@ -184,54 +173,48 @@ char* FUN_011f65e0(char* dest, unsigned mask)
     return dest;
 }
 
+// A cached pixel shader: the state and the stages it was generated from.
+struct PixelShaderEntry
+{
+    byte     mState[0x11];      // +0x00
+    byte     mStages[0x23];     // +0x11
+    int      mShader;           // +0x34
+    unsigned mLastUsed;         // +0x38
+    int      mInUse;            // +0x3c
+    unsigned mField40;          // +0x40
+};
+
 // ===========================================================================
 // @ 0x011f6660  rw::graphics::(anonymous)::rwg_D3D9BinaryFindPixelShader
 // ===========================================================================
 int FUN_011f6660(const byte* pName, const byte* pKey, int table, unsigned count)
 {
-    int lo = 0;
-    unsigned n = count;
-    if (n == 0)
-        return -1 - lo;
-    int hi = (int)n - 1;
-    while (n > 1) {
-        int mid = lo + (int)(n >> 1) + (int)(n & 1) - 1;
-        const byte* def   = (const byte*)(table + mid * 0x44);
-        const byte* dname = def + 0x11;
-        int c = StrCmp(pKey, dname);
-        if (c == 0 && ByteCmp(pName, def, 0x11) == 0)
-            return mid;
-        c = StrCmp(pKey, dname);
-        if (c < 0) {
-            hi = mid - 1;
-        } else if (c == 0) {
-            if (ByteCmp(pName, def, 0x11) < 0)
-                hi = mid - 1;
-            else
-                lo = mid + 1;
-        } else {
-            lo = mid + 1;
-        }
-        n = (unsigned)(hi - lo + 1);
-        if (n == 0)
-            return -1 - lo;
-    }
-    {
-        const byte* def   = (const byte*)(table + lo * 0x44);
-        const byte* dname = def + 0x11;
-        int c = StrCmp(pKey, dname);
-        if (c == 0 && ByteCmp(pName, def, 0x11) == 0)
-            return lo;
-        c = StrCmp(pKey, dname);
-        if (c >= 0) {
-            if (c == 0) {
-                if (ByteCmp(pName, def, 0x11) < 0)
-                    return -1 - lo;
+    const PixelShaderEntry* const entries = (const PixelShaderEntry*)table;
+    int low = 0;
+    if (count > 0) {
+        int high = count - 1;
+        do {
+            if (count > 1) {
+                int mid = low + (count >> 1) + (count & 1) - 1;
+                if (strcmp((const char*)pKey, (const char*)entries[mid].mStages) == 0 && memcmp(pName, entries[mid].mState, 0x11) == 0)
+                    return mid;
+                if (strcmp((const char*)pKey, (const char*)entries[mid].mStages) < 0 ||
+                    (strcmp((const char*)pKey, (const char*)entries[mid].mStages) == 0 && memcmp(pName, entries[mid].mState, 0x11) < 0))
+                    high = mid - 1;
+                else
+                    low = mid + 1;
+                count = high - low + 1;
+            } else {
+                if (strcmp((const char*)pKey, (const char*)entries[low].mStages) == 0 && memcmp(pName, entries[low].mState, 0x11) == 0)
+                    return low;
+                if (strcmp((const char*)pKey, (const char*)entries[low].mStages) < 0 ||
+                    (strcmp((const char*)pKey, (const char*)entries[low].mStages) == 0 && memcmp(pName, entries[low].mState, 0x11) < 0))
+                    return -1 - low;
+                return -2 - low;
             }
-            return -2 - lo;
-        }
-        return -1 - lo;
+        } while (count != 0);
     }
+    return -1 - low;
 }
 
 // ===========================================================================
@@ -563,15 +546,6 @@ char* FUN_011f69a0(int desc)
 #pragma pack(push, 1)
 struct PixelShaderState { unsigned mWords[4]; byte mLast; };
 #pragma pack(pop)
-struct PixelShaderEntry
-{
-    byte     mState[0x11];      // +0x00
-    byte     mStages[0x23];     // +0x11
-    int      mShader;           // +0x34
-    unsigned mLastUsed;         // +0x38
-    int      mInUse;            // +0x3c
-    unsigned mField40;          // +0x40
-};
 #define g_psEntries ((PixelShaderEntry*)g_170a898)
 #define g_psEntry (*(PixelShaderEntry**)&g_170ed58)
 

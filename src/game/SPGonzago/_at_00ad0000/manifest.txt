@@ -113,3 +113,7 @@
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?show@Screen@s00ad79d0@@QAEXD@Z  00ad87d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?dtor@Sim@s00ad79d0@@QAEPAXE@Z  00ad8960  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad8b10@Self@s00ad8b10@@QAEXDD@Z  00ad8b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00ad3c30@BehaviorOwner@s00ad33d0@@QAEXPAX@Z  00ad3c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00adbaa0@s00adaad0@@YIXPAXHPAVcArguments_s00adaad0@1@@Z  00adbaa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?Execute@CmdAddActor@s00ad4b60@@QAEXPAX@Z  00ad5670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00addc60@s00addb50@@YIXPAUEffectOwner_s00addc60@1@H@Z  00addc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

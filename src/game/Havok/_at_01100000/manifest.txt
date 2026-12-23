@@ -25,3 +25,5 @@
 ../src/game/Havok/_at_01100000.cpp  ?selectIfGT3@@YAXAAUhkVector4_s0110_8460@@ABMABU1@1@Z  011086f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?edgeEdgeContactPointFromFeaturePointCache@hkBoxBoxCollisionDetection@@QAEXAAUhkProcessCdPoint@@ABVhkFeatureContactPoint@@ABUhkFeaturePointCache@@@Z  01108c30  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?copyFrom@hkCopy32@@QAEAAU1@ABU1@@Z  01101fd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?faceAVertexBContactPointFromFeaturePointCache@hkBoxBoxCollisionDetection@@QAEXAAUhkProcessCdPoint@@ABVhkFeatureContactPoint@@ABUhkFeaturePointCache@@@Z  01108a10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?faceBVertexAContactPointFromFeaturePointCache@hkBoxBoxCollisionDetection@@QAEXAAUhkProcessCdPoint@@ABVhkFeatureContactPoint@@ABUhkFeaturePointCache@@@Z  01108b80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

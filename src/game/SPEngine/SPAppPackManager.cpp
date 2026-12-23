@@ -280,3 +280,6 @@ bool cPackManager::Init()
 
 // globals this file uses, with the values the game starts with
 int g_153ed8c = 1077952512;  // 0x0153ed8c
+
+// @ 0x01216110 __unwindfunclet$?Init@cPackManager@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007db650)

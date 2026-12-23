@@ -66,3 +66,4 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Assign@Record1d8Vector@@QAEAAU1@ABU1@@Z  004b0ef0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoAssignValues@?$vector_s004b_11f0@I@eastl@@QAEXIABI@Z  004b2030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?FillAutoRef@@YAXPAUAutoRef_s004b_11f0@@0PAPAX@Z  004b22b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoInsertValues@?$vector_s004b_11f0@US24@eastl@@@eastl@@QAEXPAUS24@2@IABU32@@Z  004b1800  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

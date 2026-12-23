@@ -22,3 +22,4 @@
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?Shutdown@cWeatherManager@SP@@QAE_NXZ  00fc7950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?Reset@cWeatherManager_s00fc_4cd0@@QAEXXZ  00fc57b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPWeatherManager.cpp  ?ResetEffects@cWeatherManager_s00fc6640@@QAEXXZ  00fc6d10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPWeatherManager.cpp  ?GetTerrainVector4@cWeatherManager_s00fc_4cd0@@QAEXAAUVector4_s00fc_4cd0@@ABUVec3_s00fc_4cd0@@@Z  00fc4cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

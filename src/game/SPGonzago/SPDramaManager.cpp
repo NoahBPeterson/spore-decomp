@@ -48,6 +48,8 @@ using SP::cVarListSerializer;
 #include "eastl/vector_map_search.h"
 using EA::AutoRefCount;
 #include "SP/cGameTimeManager.h"
+#include "SP/cIEditorBaker.h"
+#include "SP/PropertyHelpers.h"
 #include "cSPVector3.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cSPUIEventLog;
@@ -77,7 +79,6 @@ namespace SP { bool GetPropertyAsInt32Array(SP::cPropertyList const*, unsigned i
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 struct ObstaclePoint;
 bool FUN_00d9a360(ObstaclePoint*, ObstaclePoint*);  // 0x00d9a360
-void allocator_template_helper();  // 0x00d4ebe0
 namespace SP { class cIObjectDatabaseIStream; }
 extern "C" void FUN_00cdb4c0(SP::cIObjectDatabaseIStream*, void*) throw(...);  // 0x00cdb4c0
 class cSerializer;
@@ -370,7 +371,10 @@ virtual void v1c();
     virtual bool FindProperty(u32 id, Property** ppOut);  // +0x24
 };
 typedef eastl::pair<u32, void*> PairUR;                     // 8-byte vector_map entry
-struct VecMapU32 { u32* mpBegin; u32* mpEnd; u32* mpCap; }; // eastl::vector_map<u32,u32>
+struct VecMapU32 {                                           // eastl::vector_map<u32,u32>
+    u32* mpBegin; u32* mpEnd; u32* mpCap;
+    u32* Index(const u32& key);                                // 0x00564a10
+};
 struct RefMap : public eastl::vector_map<u32, void*> {
     void DestroyMembers();           // 0x00d4b4b0
 };
@@ -633,7 +637,7 @@ virtual void v14();
     virtual void  v1c();                   // +0x1c
     virtual ISerializer* v20();            // +0x20
 virtual void v24();
-virtual void v28();
+    virtual bool v28(u32 typeId, void** ppObject, int flags);  // +0x28
     virtual void v2c(void* v);             // +0x2c
 };
 struct VecMapGD { PairUR* mpBegin; PairUR* mpEnd; PairUR* mpCap; };
@@ -745,7 +749,13 @@ struct cDramaEventInstanceData_s00d4_d5c0 {
     u8     m_pad0d[3];         // +0x0d
     u32    mEventMask;         // +0x10
     u32    mType;              // +0x14
-    u32    m_pad18[7];         // +0x18
+    u32    mFrequency;         // +0x18
+    u32    mActivationType;    // +0x1c  a DramaActivationType
+    Vector2 mActivationThreshold; // +0x20
+    float  mCheckTime;         // +0x28
+    float  mDuration;          // +0x2c
+    bool   mbRequiresAvatar;   // +0x30
+    u8     m_pad31[3];         // +0x31
     u32    mPropListKey[3];    // +0x34 (EA::ResourceMan::Key)
     void*  mpPropList;         // +0x40
     RefVec mData;              // +0x44
@@ -817,15 +827,17 @@ struct cSPDramaManager_s00d4_d5c0 {
     __forceinline cDramaEventInstanceData_s00d4_d5c0* FindActiveOne(u32 nType)
     {
         RBTree_s00d4_d5c0* tree = &mDramaEvents;
-        RBNode_s00d4_d5c0* hi = &tree->mAnchor;
-        for (RBNode_s00d4_d5c0* b = tree->mAnchor.mpNodeParent; b != 0; ) {
-            if (b->mKey < nType) b = b->mpNodeLeft;
-            else { hi = b; b = b->mpNodeRight; }
-        }
+        RBNode_s00d4_d5c0* a = tree->mAnchor.mpNodeParent;
         RBNode_s00d4_d5c0* lo = &tree->mAnchor;
-        for (RBNode_s00d4_d5c0* a = tree->mAnchor.mpNodeParent; a != 0; ) {
+        while (a != 0) {
             if (nType < a->mKey) { lo = a; a = a->mpNodeRight; }
             else                a = a->mpNodeLeft;
+        }
+        RBNode_s00d4_d5c0* b = tree->mAnchor.mpNodeParent;
+        RBNode_s00d4_d5c0* hi = &tree->mAnchor;
+        while (b != 0) {
+            if (!(b->mKey < nType)) { hi = b; b = b->mpNodeRight; }
+            else                    b = b->mpNodeLeft;
         }
         for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)p)) {
             cDramaEventInstanceData_s00d4_d5c0* const v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
@@ -860,6 +872,7 @@ struct cSPDramaManager_s00d4_d5c0 {
     ~cSPDramaManager_s00d4_d5c0();                        // 0x00d4dfd0 (destructor body)
     void Init();                               // 0x00d4e070
     void Shutdown();                           // 0x00d4e350
+    void TickDramaEvents(float dt);            // 0x00d4e4a0
 };
 typedef u8*  (__thiscall *VariantGetFn)(void* self, u32 hash);                    // vtbl[0x28]
 typedef void* (__thiscall *MakeEventFn)(void* self, const char* name, u32 sig, u32 a, u32 b); // vtbl[0x20]
@@ -914,10 +927,10 @@ public:
 };
 }
 namespace SP {
-class cTribeFoodRaidEvent_s00d4_e4a0 {
+class cTribeFoodRaidEvent_s00d4_e4a0 : public cDramaEventInstanceData_s00d4_bc60 {
 public:
     void TriggerEvent();  // 0x00d4ee20 (SP::cTribeFoodRaidEvent::TriggerEvent)
-    void ShouldActivate();  // 0x00d4f0a0 (SP::cTribeFoodRaidEvent::ShouldActivate)
+    bool ShouldActivate();  // 0x00d4f0a0 (SP::cTribeFoodRaidEvent::ShouldActivate)
     void TickInactiveEvent(float dt);  // 0x00d4f260 (SP::cTribeFoodRaidEvent::TickInactiveEvent)
 };
 }
@@ -1022,7 +1035,9 @@ struct SpawnedObj {
     u8     m_pad00[0x98];
     u8     m_v98[0xc];        // +0x98  (12-byte sub-object passed to FUN_01021260)
     void*  m_CreatureA4;      // +0xa4  (owner, ecx.add 0x504)
-    u8     m_padA8[0x7c];     // +0xa8 .. +0x124
+    u8     m_padA8[0x4c];     // +0xa8 .. +0xf4
+    i32    mTargetHerdSize;   // +0xf4
+    u8     m_padF8[0x2c];     // +0xf8 .. +0x124
     i32    m_i124;            // +0x124
     u8     m_b128;            // +0x128
     u8     m_pad129[0x69];    // +0x129 .. +0x192
@@ -1123,6 +1138,9 @@ struct cMeteorStrikeEvent_s00d5_0380 {
 namespace eastl {
 struct DramaEventMultiMap
 {
+    unsigned mGap0;       // +0x00
+    RBNode   mAnchor;     // +0x04 (mpNodeParent = root)
+    unsigned mCount;      // +0x18
     void equal_range(void** out, const unsigned int* key);
 };
 }
@@ -3220,9 +3238,182 @@ void cSPDramaManager_s00d4_d5c0::Shutdown()
     if (mpBabyTeacher) { void* p = mpBabyTeacher; mpBabyTeacher = 0; RefRelease(p); }
 }
 
-// @ 0x00d4e4a0
-void __cdecl FUN_00d4e4a0()
+// The slots of cTribe that the drama events call.
+struct TribeCommunitySlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual float GetZoningRadius();                                  // +0x60
+    virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual eastl::vector<EA::AutoRefCount<SP::cSPCreatureBase> >& GetCitizens();  // +0x90
+    virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0();
+    virtual int GetPopulation();                                      // +0xa4
+    u8            pad004[0x120 - 4];
+};
+struct TribeSlots : public TribeCommunitySlots, public cAvatarAnchor {   // the spatial base is at +0x120
+    eastl::vector<cSPVector3>& GetClosestForests();                   // 0x00c97020
+};
+// The avatar as the drama manager uses it.
+struct AvatarSlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac();
+    virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+    virtual void sc0(); virtual void sc4(); virtual void sc8(); virtual void scc();
+    virtual void sd0(); virtual void sd4();
+    virtual int GetBrainLevel();                                      // +0xd8
+    u8            pad004[0xc0 - 4];
+    cAvatarAnchor mSpatial;                                           // +0xc0
+    u8            pad0c4[0xb5e - 0xc4];
+    bool          mbDead;                                             // +0xb5e
+    bool IsDead() const { return mbDead; }
+};
+// The slots of cDramaEventInstanceData that TickDramaEvents calls.
+struct DramaEventSlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30();
+    virtual void ShutdownEvent();                                     // +0x34
+    virtual bool ShouldActivate();                                    // +0x38
+    virtual bool ShouldDeactivate();                                  // +0x3c
+    virtual void TickEvent(float dt);                                 // +0x40
+    virtual void TickInactiveEvent(float dt);                         // +0x44
+};
+// What an event draws its activation threshold from.
+enum DramaActivationType {
+    kActivateOnBrainLevel      = 1,
+    kActivateOnEvolutionPoints = 2,
+    kActivateOnTimeOfDay       = 3,
+    kActivateNever             = 4
+};
+struct TimeOfDay {
+    u8    pad00[0x24];
+    float mDayLength;                                                 // +0x24
+};
+struct TuningRange;
+namespace SP { float RandomInRange(const TuningRange& range); }       // 0x004df2d0
+double GetTerrainHeight();                                            // 0x00d2e360 cSPCreatureAnimal::GetTotalEvolutionPoints
+namespace {
+// Whether the time of day (in seconds) is in a range given in hours; a range that ends before it starts wraps past midnight.
+// @ 0x00d4ac40
+bool WithinTimeOfDayRange(float timeOfDay, float start, float end)
 {
+    start *= 3600.0f;
+    end *= 3600.0f;
+    if (start > end) {
+        if (start > timeOfDay)
+            timeOfDay += start;
+        end += start;
+    }
+    return timeOfDay >= start && end >= timeOfDay;
+}
+}
+// @ 0x00d4e4a0
+void cSPDramaManager_s00d4_d5c0::TickDramaEvents(float dt)
+{
+    if (SP::GameTimeManager()->mCachedPauseState & 1)
+        return;
+
+    cSPVector3 position(*(const cSPVector3*)gVec0169e440);
+    AvatarSlots* pAvatar = (AvatarSlots*)SP::NounManager()->GetAvatar();
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kCreatureMode:
+        position = *(const cSPVector3*)pAvatar->mSpatial.GetPos();
+        break;
+    case SP::kTribeMode:
+        position = *(const cSPVector3*)((TribeSlots*)SP::NounManager()->GetPlayerTribe())->GetPos();
+        break;
+    }
+
+    cTimeOfDay* pTimeOfDay = (cTimeOfDay*)FUN_00bc30b0();
+    float timeOfDay = pTimeOfDay->FUN_00bc2b30((const Vec3*)&position);
+    const float dayLength = ((TimeOfDay*)pTimeOfDay)->mDayLength;
+    float hour = (dayLength > 0.0f ? timeOfDay / dayLength : timeOfDay * 1.1574074e-05f) * 86400.0f;
+
+    u32 eventMask = 0;
+    RBNode_s00d4_d5c0* const pEnd = &mDramaEvents.mAnchor;
+    for (RBNode_s00d4_d5c0* it = mDramaEvents.mAnchor.mpNodeRight; it != pEnd; it = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)it)) {
+        cDramaEventInstanceData_s00d4_d5c0* pEvent = (cDramaEventInstanceData_s00d4_d5c0*)it->mValue;
+        if (pEvent->mbActive)
+            eventMask |= pEvent->mEventMask;
+    }
+
+    for (RBNode_s00d4_d5c0* it = mDramaEvents.mAnchor.mpNodeRight; it != &mDramaEvents.mAnchor; it = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)it)) {
+        cDramaEventInstanceData_s00d4_d5c0* pEvent = (cDramaEventInstanceData_s00d4_d5c0*)it->mValue;
+        if (pEvent->mbActive) {
+            pEvent->mDuration -= dt;
+            bool bDeactivate = false;
+            bDeactivate |= pEvent->mbRequiresAvatar && (!pAvatar || pAvatar->IsDead());
+            if (pEvent->mActivationType == kActivateOnTimeOfDay)
+                bDeactivate |= !WithinTimeOfDayRange(hour, pEvent->mActivationThreshold.x, pEvent->mActivationThreshold.y);
+            if (bDeactivate || ((DramaEventSlots*)pEvent)->ShouldDeactivate()) {
+                pEvent->mbActive = false;
+                ((DramaEventSlots*)pEvent)->ShutdownEvent();
+                UpdateFlagOne(pEvent->mType);
+                eventMask &= ~pEvent->mEventMask;
+            } else {
+                ((DramaEventSlots*)pEvent)->TickEvent(dt);
+            }
+        } else {
+            const int cinematicState = *(int*)((u8*)SP::TribeRelationshipManager() + 0x2c);
+            if (cinematicState == 1 || cinematicState == 2)
+                continue;
+            ((DramaEventSlots*)pEvent)->TickInactiveEvent(dt);
+            if (pEvent->mFrequency == 0 || (pEvent->mEventMask & eventMask))
+                continue;
+            if (pEvent->mbRequiresAvatar && (!pAvatar || pAvatar->mbDead))
+                continue;
+            pEvent->mCheckTime -= dt;
+            if (pEvent->mCheckTime > 0.0f)
+                continue;
+
+            cPropertyList_s00d4_bc60* pPropList = (cPropertyList_s00d4_bc60*)pEvent->mpPropList;
+            Property* pProperty;
+            if (pPropList && pPropList->FindProperty(0x920a2318, &pProperty) && pProperty->m_type12 == EA::Variant::kTypeFloat)
+                pEvent->mCheckTime = *((EA::Variant*)pProperty)->GetFloat();
+
+            switch (pEvent->mActivationType) {
+            case kActivateOnBrainLevel:
+                if (!pAvatar)
+                    continue;
+                if (SP::RandomInRange((const TuningRange&)pEvent->mActivationThreshold) > pAvatar->GetBrainLevel())
+                    continue;
+                break;
+            case kActivateOnEvolutionPoints: {
+                if (!pAvatar)
+                    continue;
+                const float threshold = SP::RandomInRange((const TuningRange&)pEvent->mActivationThreshold);
+                if (threshold > (float)GetTerrainHeight())
+                    continue;
+                break;
+            }
+            case kActivateOnTimeOfDay:
+                if (!WithinTimeOfDayRange(hour, pEvent->mActivationThreshold.x, pEvent->mActivationThreshold.y))
+                    continue;
+                break;
+            case kActivateNever:
+                continue;
+            }
+            if (((DramaEventSlots*)pEvent)->ShouldActivate()) {
+                ((SP::cSPDramaManager_s00d4_bc60*)this)->TriggerEvent((SP::cDramaEventInstanceData_s00d4_bc60*)pEvent, 0);
+                eventMask |= pEvent->mEventMask;
+            }
+        }
+    }
 }
 
 // @ 0x00d4e8e0
@@ -3325,9 +3516,72 @@ __declspec(noinline) SP::cDramaRefObj** __thiscall SP::cDramaSlotHolder::FUN_00d
     return (SP::cDramaRefObj**)ppOutSlot;
 }
 
+// eastl::vector_map<unsigned int, EA::AutoRefCount<cGameData> >: the game data of an event, by key.
+typedef EA::AutoRefCount<SP::cDramaRefObj> GameDataRef;
+struct GameDataEntry {
+    u32         first;
+    GameDataRef second;
+    GameDataEntry(const u32& key, const GameDataRef& value) : first(key), second(value) {}
+    GameDataEntry(const GameDataEntry& x) : first(x.first), second(x.second) {}
+};
+struct GameDataKeyLess {
+    bool operator()(const GameDataEntry& a, const GameDataEntry& b) const { return a.first < b.first; }
+};
+struct GameDataInsertResult {
+    GameDataEntry* first;
+    bool           second;
+    GameDataInsertResult(GameDataEntry* const& f, const bool& s) : first(f), second(s) {}
+};
+struct GameDataMap {
+    typedef GameDataEntry* iterator;
+    GameDataEntry* mpBegin;
+    GameDataEntry* mpEnd;
+    GameDataEntry* mpCapacity;
+
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    iterator erase(iterator first, iterator last)
+    {
+        return (iterator)((eastl::vector_s0062_1830*)this)->erase((ControlDrawable*)first, (ControlDrawable*)last);
+    }
+    iterator insert(iterator position, const GameDataEntry& value)
+    {
+        const int n = (int)(position - mpBegin);
+        if (position != mpEnd || mpEnd == mpCapacity)
+            ((DElemVec*)this)->insert((DElem*)position, (const DElem*)&value);
+        else
+            ::new (mpEnd++) GameDataEntry(value);
+        return mpBegin + n;
+    }
+    GameDataInsertResult insert(const GameDataEntry& value)
+    {
+        const iterator itLower(eastl::lower_bound(begin(), end(), value, GameDataKeyLess()));
+        if (itLower != end() && !(value.first < itLower->first))
+            return GameDataInsertResult(itLower, false);
+        return GameDataInsertResult(insert(itLower, value), true);
+    }
+};
 // @ 0x00d4ebe0
-void __cdecl allocator_template_helper()
+void ReadSTLMapT(ISerializer* pIO, GameDataMap* pMap)
 {
+    pMap->erase(pMap->begin(), pMap->end());
+
+    int count = 0;
+    EA::IO::IStream* pStream = (EA::IO::IStream*)pIO->v20()->v18();
+    EA::IO::ReadInt32(pStream, &count, 1, 0);
+    for (u32 i = 0; i < (u32)count; ++i) {
+        GameDataRef value;
+        u32 key;
+        pStream = (EA::IO::IStream*)pIO->v20()->v18();
+        EA::IO::ReadInt32(pStream, (int*)&key, 1, 0);
+        pIO->v1c();
+        pIO->v28(0x17f243b, (void**)value.AsPPTypeParam(), 0);
+        pIO->v1c();
+        GameDataInsertResult result(pMap->insert(GameDataEntry(key, value)));
+        if (!result.second)
+            result.first->second = value;
+    }
+    pIO->v1c();
 }
 
 // @ 0x00d4edd0
@@ -3348,14 +3602,140 @@ void __thiscall SP::cDramaEventHandle::Assign(SP::cDramaRefObj** ppOut, SP::cDra
     }
 }
 
-// @ 0x00d4ee20
-void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::TriggerEvent()
+// A game object as CreateAndInitNoun returns it, and AsClass, which checks its class id.
+struct NounSlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual u32 GetClassId();                                         // +0x20
+};
+static inline NounSlots* AsClass(NounSlots* pNoun, u32 classId)
 {
+    return pNoun->GetClassId() == classId ? pNoun : 0;
+}
+struct RaidHerd : public SpawnedObj {
+    const cSPVector3& GetPosition();                                  // 0x00c6acc0
+    void SetPosition(const cSPVector3& position);                     // 0x00c6ba20
+};
+// Same layout as SP::cBakeInfo, whose constructor has no retail body.
+struct BakeRequest {
+    u32 mTag;
+    u16 mFlags;
+    u16 mPriority;
+    BakeRequest(u16 flags, u32 tag, u16 priority) : mTag(tag), mFlags(flags), mPriority(priority) {}
+};
+struct FoodRaidStimulus {
+    u8    pad00[0xc];
+    float mAmountToEat;                                               // +0x0c
+    float mData10;                                                    // +0x10
+};
+// @ 0x00d4ee20
+void SP::cTribeFoodRaidEvent_s00d4_e4a0::TriggerEvent()
+{
+    TribeSlots* pTribe = (TribeSlots*)SP::NounManager()->GetPlayerTribe();
+    if (!pTribe)
+        return;
+
+    RaidHerd* pHerd = (RaidHerd*)FUN_00d4cf10(0, 0x52aa6117);
+    if (!pHerd) {
+        cPropertyList_s00d4_bc60* const pPropList = mpPropList40;
+        u32 archetype = FUN_00ac8fa0(pPropList, 0x64aaf64e, 0xe8bae9f8);
+        const Vec3* position = pTribe->GetPos();
+        NounSlots* pNoun = (NounSlots*)((cGameNounManager_s00b2_30b0*)SP::NounManager())
+            ->FUN_00b23650((void*)0x1be418e, (void*)archetype, 0, (void*)position, 0);
+        if (!pNoun)
+            return;
+        pHerd = (RaidHerd*)AsClass(pNoun, 0x1be418e);
+        pHerd->m_i124 = -1;
+        ((SP::cIEditorBaker*)FUN_00401010())->BakeModel(
+            *(const EA::ResourceMan::Key*)((u8*)pHerd->m_CreatureA4 + 0x504),
+            (const SP::cBakeInfo&)BakeRequest(0, 0x609b763, 4));
+        ((SP::cDramaEventHandle*)this)->Assign(0, (SP::cDramaRefObj*)pHerd);
+    }
+
+    const SP::cPropertyList* pPropList = (const SP::cPropertyList*)mpPropList40;
+    float amountToEat = SP::GetPropertyFloat(pPropList, 0x5a32dbc, kF_13ec4d0);
+    pPropList = (const SP::cPropertyList*)mpPropList40;
+    float amount10 = SP::GetPropertyFloat(pPropList, 0xc976f72d, kF_13ebc4c);
+
+    cSPVector3 startPosition(pHerd->GetPosition());
+    eastl::vector<cSPVector3>& forests = pTribe->GetClosestForests();
+    if (!forests.empty())
+        startPosition = forests[((EA::Random::RandomLinearCongruential*)&gRand_s00d5_0380)
+                                    ->RandomUint32Uniform(forests.size())];
+    pHerd->SetPosition(startPosition);
+
+    if (pHerd->mTargetHerdSize > 0) {
+        void* pCastingManager = SP::CastingManager();
+        void* pProfile = pHerd->m_CreatureA4;
+        for (u32 i = 0; i < (u32)pHerd->mTargetHerdSize; ++i) {
+            u8* pAnimal = (u8*)FUN_00c099e0(&startPosition.x, pProfile, 1, pHerd, 0, 1);
+            u8* pBehavior = *(u8**)(pAnimal + 0xb4c);
+            *(u32*)(pBehavior + 0x5fc) |= 0x100;
+            ((VO*)pCastingManager)->FUN_00acd2d0(pAnimal);
+            FoodRaidStimulus* pStimulus = (FoodRaidStimulus*)((Stimuli*)(*(u8**)(pAnimal + 0xb4c) + 8))
+                ->Add(0, 0x100, mActivationType2c, (StimulusTarget*)pTribe);
+            if (pStimulus) {
+                pStimulus->mAmountToEat = amountToEat;
+                pStimulus->mData10 = amount10;
+            }
+        }
+    }
+    SP::EventLog()->PostFeedbackEvent(0xe2def8b4, 0x182cd6ce, 0, 0, 1, 0);
 }
 
-// @ 0x00d4f0a0
-void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::ShouldActivate()
+static inline const float* GetFloatElements(const Property_s00d5_0380* p)
 {
+    if (p->m_type12 != 13 && p->m_type12 != 16)
+        return &kF_15d9c6c;
+    if (p->m_flags10 & 0x30)
+        return p->mpData;
+    return p->m_type12 ? (const float*)p : 0;
+}
+static inline float GetFloatPropertyOrZero(cPropertyList_s00d4_bc60* list, u32 id)
+{
+    Property_s00d5_0380* p;
+    if (list && list->FindProperty(id, (Property**)&p))
+        return *GetFloatElements(p);
+    return 0.0f;
+}
+static inline float GetFloatData(VecMapU32& data, u32 key)
+{
+    u32 bits = *data.Index(key);
+    return *(float*)&bits;
+}
+static inline void SetFloatData(VecMapU32& data, u32 key, float value)
+{
+    *data.Index(key) = *(u32*)&value;
+}
+// @ 0x00d4f0a0
+bool SP::cTribeFoodRaidEvent_s00d4_e4a0::ShouldActivate()
+{
+    TribeSlots* pTribe = (TribeSlots*)SP::NounManager()->GetPlayerTribe();
+    if (!pTribe || pTribe->GetPopulation() <= 0)
+        return false;
+
+    const Vec3* tribePosition = pTribe->GetPos();
+    float kZoningRadius2 = pTribe->GetZoningRadius();
+    kZoningRadius2 *= kZoningRadius2;
+    eastl::vector<EA::AutoRefCount<SP::cSPCreatureBase> >& citizens = pTribe->GetCitizens();
+    EA::AutoRefCount<SP::cSPCreatureBase>* it = citizens.begin();
+    EA::AutoRefCount<SP::cSPCreatureBase>* const itEnd = citizens.end();
+    for (; it != itEnd; ++it) {
+        SP::cSPCreatureBase* pCitizen = it->mpObject;
+        if (pCitizen->IsAdult() && !pCitizen->mbDead) {
+            const Vec3* position = ((cAvatarAnchor*)((u8*)pCitizen + 0xc0))->GetPos();
+            float dx = position->x - tribePosition->x;
+            float dy = position->y - tribePosition->y;
+            float dz = position->z - tribePosition->z;
+            if (dz * dz + dy * dy + dx * dx < kZoningRadius2) {
+                SetFloatData(mData44, 0, 0.0f);
+                return false;
+            }
+        }
+    }
+
+    const float timeAwayFromHome = GetFloatData(mData44, 0);
+    return timeAwayFromHome > GetFloatPropertyOrZero(mpPropList40, 0xf95fa1d1);
 }
 
 // @ 0x00d4f260
@@ -4892,30 +5272,25 @@ int RT::Task::Activate()
 // @ 0x00f21cd0
 void eastl::DramaEventMultiMap::equal_range(void** out, const unsigned int* key)
 {
-    void** root = *(void***)((char*)this + 0xc);
-    void** lower = (void**)((char*)this + 4);
-    void** upper = lower;
-    void** node = root;
-    if (node != 0)
-    {
-        do
-        {
-            void** next;
-            if (*key < (unsigned int)node[4]) { next = (void**)node[1]; upper = node; }
-            else next = (void**)*node;
-            node = next;
-        } while (node != 0);
+    RBNode* n = mAnchor.mpNodeParent;
+    RBNode* upper = &mAnchor;
+    while (n != 0) {
+        if (*key < n->mKey) {
+            upper = n;
+            n = n->mpNodeRight;
+        } else {
+            n = n->mpNodeLeft;
+        }
     }
-    node = root;
-    if (node != 0)
-    {
-        do
-        {
-            void** next;
-            if ((unsigned int)node[4] < *key) next = (void**)*node;
-            else { next = (void**)node[1]; lower = node; }
-            node = next;
-        } while (node != 0);
+    RBNode* lower = &mAnchor;
+    n = mAnchor.mpNodeParent;
+    while (n != 0) {
+        if (n->mKey >= *key) {
+            lower = n;
+            n = n->mpNodeRight;
+        } else {
+            n = n->mpNodeLeft;
+        }
     }
     out[1] = upper;
     out[0] = lower;

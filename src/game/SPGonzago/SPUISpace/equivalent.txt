@@ -2,3 +2,6 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?Construct@cIntrusiveNode@SP@@QAEPAXPAPAX@Z  0106cbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068d30@@YGXIEPAUVec3@@EEI@Z  01068d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?convertStarMapButtonToFilter@@YAII@Z  010659c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106b860@@YAHPAX@Z  0106b860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?OnState1@CmdDeleteCargo@@QAE_NXZ  01066480  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?ShowForTutorial@cSPUISpace_s0106_6a40@SP@@QAEXH@Z  01066e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -736,55 +736,41 @@ extern "C" void FUN_006b2400(uint32_t key) throw(...)
   }
 }
 
+struct LStr_006b3430 : cWString {
+    __declspec(noalias) void FUN_00579a90(const wchar_t* s);   // 0x00579a90 cWString::RangeInitialize, declared noalias
+    LStr_006b3430(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; FUN_00579a90(p); }
+    ~LStr_006b3430() { if ((mpCapacity - mpBegin) > 1 && mpBegin) { delete[] mpBegin; } }
+};
+
 // @ 0x006b2620
-bool CreateDirectorySave(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
+bool CreateDirectorySave(uint32_t id, const wchar_t* name, SaveObj6** outFiles, uint32_t extraGroup)
 {
-  const wchar_t* dir = SP::GetDirFromID(dirId);
-  WString path(dir);
-  const wchar_t* end = name;
-  while (*end != 0) {
-    ++end;
-  }
-  ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)name, (unsigned short const*)end);
-  void* mem = EA::Allocator::ZoneObject::operator new(0x168, "App", 0, 0, (const char*)0, 0);
-  DatabaseDirectoryFiles* pFiles;
-  if (mem != 0) {
-    pFiles = new (mem) DatabaseDirectoryFiles(path.mpBegin, 0);
-  } else {
-    pFiles = 0;
-  }
-  if (pFiles != 0) {
-    pFiles->ref.AddRef();
-  }
-  if (pFiles != 0) {
-    pFiles->s04();
-    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)pFiles);
-    if (sink != 0) {
-      pFiles->SetSink(sink);
-      ReadExtensionMappingsFromPropFile((uint32_t)sink, (IExtMapSink*)pFiles);
-    }
-    if (pFiles->Configure(3, 4, 0)) {
-      ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
-      if (rm->Call50(1, pFiles, 1000)) {
-        *out = pFiles;
-        pFiles->ref.AddRef();
-        pFiles->ref.Release();
-        if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
-          operator delete[](path.mpBegin);
+    LStr_006b3430 dir(SP::GetDirFromID(id));
+    struct Guard {
+        DbDirFiles* p;
+        Guard(DbDirFiles* x) : p(x) { if (p) { p->ref.AddRef(); } }
+        ~Guard() { if (p) { p->ref.Release(); } }
+    };
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)name, (unsigned short const*)WStrEnd(name));
+    Guard files(new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0));
+    if (files.p) {
+        ((IRef6*)files.p)->Release();
+        ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)files.p);
+        if (extraGroup) {
+            files.p->SetMappingFile(extraGroup);
+            ReadExtensionMappingsFromPropFile(extraGroup, (IExtMapSink*)files.p);
         }
-        return true;
-      }
-      pFiles->Shutdown();
+        if (((DbService*)files.p)->Start(3, 4, 0)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files.p, 1000)) {
+                *outFiles = (SaveObj6*)files.p;
+                files.p->ref.AddRef();
+                return true;
+            }
+            ((DbService*)files.p)->Stop();
+        }
+        ((DbService*)files.p)->Shutdown();
     }
-    pFiles->s08();
-  }
-  if (pFiles != 0) {
-    pFiles->ref.Release();
-  }
-  if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
-    operator delete[](path.mpBegin);
-  }
-  return false;
+    return false;
 }
 
 // @ 0x006b27f0
@@ -955,11 +941,6 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
     return false;
 }
 
-struct LStr_006b3430 : cWString {
-    __declspec(noalias) void FUN_00579a90(const wchar_t* s);   // 0x00579a90 cWString::RangeInitialize, declared noalias
-    LStr_006b3430(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; FUN_00579a90(p); }
-    ~LStr_006b3430() { if ((mpCapacity - mpBegin) > 1 && mpBegin) { delete[] mpBegin; } }
-};
 
 // @ 0x006b3050
 extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)

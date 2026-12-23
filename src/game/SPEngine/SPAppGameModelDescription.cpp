@@ -10,6 +10,7 @@
 #include "SP/cGameModelDescription.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/IO/IStream.h"
@@ -74,18 +75,18 @@ extern const char* kModelSplitterTypeCommands[];         // 0x0153d7c8
 extern const char* kModelSplitterFuzzyModeCommands[];    // 0x0153d7e8
 extern const char* kSplitCommandsEnum[];                 // 0x0153d820
 extern void* g_cmdGameModel;                             // 0x0153d644
-extern void* g_cmdName;                                  // 0x0153d648
-extern void* g_cmdSize;                                  // 0x0153d64c
-extern void* g_cmdColor;                                 // 0x0153d650
-extern void* g_cmdAlpha;                                 // 0x0153d654
-extern void* g_cmdAnimate;                               // 0x0153d658
-extern void* g_cmdWorld;                                 // 0x0153d65c
-extern void* g_cmdPersist;                               // 0x0153d660
-extern void* g_cmdGroups;                                // 0x0153d664
-extern void* g_cmdOptions;                               // 0x0153d668
-extern void* g_cmdPickLevel;                             // 0x0153d66c
-extern void* g_cmdSplitter;                              // 0x0153d670
-extern void* g_cmdSplit;                                 // 0x0153d674
+extern const char* g_cmdName;                                  // 0x0153d648
+extern const char* g_cmdSize;                                  // 0x0153d64c
+extern const char* g_cmdColor;                                 // 0x0153d650
+extern const char* g_cmdAlpha;                                 // 0x0153d654
+extern const char* g_cmdAnimate;                               // 0x0153d658
+extern const char* g_cmdWorld;                                 // 0x0153d65c
+extern const char* g_cmdPersist;                               // 0x0153d660
+extern const char* g_cmdGroups;                                // 0x0153d664
+extern const char* g_cmdOptions;                               // 0x0153d668
+extern const char* g_cmdPickLevel;                             // 0x0153d66c
+extern const char* g_cmdSplitter;                              // 0x0153d670
+extern const char* g_cmdSplit;                                 // 0x0153d674
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
@@ -433,20 +434,10 @@ struct cGameModelEffectCommand : cCommandBase {
     GameModelState mGameModelState; // +0x34
     eastl::string8 mDescName;     // +0xc8
     void OnRegister(void* parser, void* childState); // 0x007d1f20
+    void BaseOnRegister(void* parser, void* childState); // 0x0083c780 (the base class's)
+    void SetUserData(void* data); // 0x00fd9450
     void OnEndBlock(char b);      // 0x007d2ee0
     void Execute(cArguments& args); // 0x007d41f0
-};
-
-// The block-command base as retail lays it out: AddCommand is vtable slot 5 (+0x18).
-// cCommandBase from the header places a different function at that slot, so a stand-in
-// is used for this call site.
-struct BlockCommandBase_s007d1f20 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void AddCommand(void* key, void* cmd);  // +0x18
-    void* mParser;             // +0x04
-    int mRefCount;             // +0x08
-    void* mChildState;         // +0x0c
-    char  mCommands[0x20];     // +0x10
 };
 
 // Sub-command types registered by OnRegister that have no other definition in this file.
@@ -560,8 +551,6 @@ struct AnimCurve {                      // size 0x2c
 void  FloatVecAssign(void* dst, void* src);
 void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
-void __fastcall EffectCommandInit(void* self, int, void* parser, void* childState);  // 0x0083c780
-void __fastcall SetUserData(void* self, int, void* state);                           // 0x00fd9450
 
 extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
@@ -1240,22 +1229,22 @@ void cGameModelWorldCommand::Execute(cArguments& args)
 // @ 0x007d1f20
 void cGameModelEffectCommand::OnRegister(void* parser, void* childState)
 {
-    mField30 = childState ? (void*)((char*)childState - 0xc) : 0;
-    EffectCommandInit(this, 0, parser, childState);
-    SetUserData(this, 0, &mGameModelState);
-    BlockCommandBase_s007d1f20* self = (BlockCommandBase_s007d1f20*)this;
-    self->AddCommand(g_cmdName,      new ("ArgScript/GameModelName",     0,0,0,0) cGameModelNameCommand());
-    self->AddCommand(g_cmdSize,      new ("ArgScript/GameModelSize",     0,0,0,0) cGameModelSizeCommand_s007d1f20());
-    self->AddCommand(g_cmdColor,     new ("ArgScript/GameModelColor",    0,0,0,0) cGameModelColorCommand_s007d1f20());
-    self->AddCommand(g_cmdAlpha,     new ("ArgScript/GameModelAlpha",    0,0,0,0) cGameModelAlphaCommand());
-    self->AddCommand(g_cmdAnimate,   new ("ArgScript/GameModelAnimate",  0,0,0,0) cGameModelAnimateCommand());
-    self->AddCommand(g_cmdWorld,     new ("ArgScript/GameModelWorld",    0,0,0,0) cGameModelWorldCommand());
-    self->AddCommand(g_cmdPersist,   new ("ArgScript/GameModelPersist",  0,0,0,0) cGameModelPersistCommand_s007d1f20());
-    self->AddCommand(g_cmdGroups,    new ("ArgScript/GameModelGroups",   0,0,0,0) cGameModelFlagsCommand());
-    self->AddCommand(g_cmdOptions,   new ("ArgScript/GameModelOptions",  0,0,0,0) cGameModelOptionsCommand_s007d1f20());
-    self->AddCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel",0,0,0,0) cGameModelPickLevelCommand_s007d1f20());
-    self->AddCommand(g_cmdSplitter,  new ("ArgScript/GameModelSplitter", 0,0,0,0) cGameModelDeformCommand());
-    self->AddCommand(g_cmdSplit,     new ("ArgScript/GameModelSplit",    0,0,0,0) cGameModelSplitterCommand());
+    mField30 = childState ? (char*)childState - 0xc : 0;
+    BaseOnRegister(parser, childState);
+    SetUserData(&mGameModelState);
+    EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
+    block->RegisterCommand(g_cmdName, new ("ArgScript/GameModelName", 0, 0, 0, 0) cGameModelNameCommand());
+    block->RegisterCommand(g_cmdSize, new ("ArgScript/GameModelSize", 0, 0, 0, 0) cGameModelSizeCommand_s007d1f20());
+    block->RegisterCommand(g_cmdColor, new ("ArgScript/GameModelColor", 0, 0, 0, 0) cGameModelColorCommand_s007d1f20());
+    block->RegisterCommand(g_cmdAlpha, new ("ArgScript/GameModelAlpha", 0, 0, 0, 0) cGameModelAlphaCommand());
+    block->RegisterCommand(g_cmdAnimate, new ("ArgScript/GameModelAnimate", 0, 0, 0, 0) cGameModelAnimateCommand());
+    block->RegisterCommand(g_cmdWorld, new ("ArgScript/GameModelWorld", 0, 0, 0, 0) cGameModelWorldCommand());
+    block->RegisterCommand(g_cmdPersist, new ("ArgScript/GameModelPersist", 0, 0, 0, 0) cGameModelPersistCommand_s007d1f20());
+    block->RegisterCommand(g_cmdGroups, new ("ArgScript/GameModelGroups", 0, 0, 0, 0) cGameModelFlagsCommand());
+    block->RegisterCommand(g_cmdOptions, new ("ArgScript/GameModelOptions", 0, 0, 0, 0) cGameModelOptionsCommand_s007d1f20());
+    block->RegisterCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel", 0, 0, 0, 0) cGameModelPickLevelCommand_s007d1f20());
+    block->RegisterCommand(g_cmdSplitter, new ("ArgScript/GameModelSplitter", 0, 0, 0, 0) cGameModelDeformCommand());
+    block->RegisterCommand(g_cmdSplit, new ("ArgScript/GameModelSplit", 0, 0, 0, 0) cGameModelSplitterCommand());
 }
 
 // @ 0x007d2330
@@ -2263,3 +2252,6 @@ template S1140* eastl::uninitialized_copy_ptr<S1140>(S1140*, S1140*, S1140*);
 
 // @ 0x007d11b0
 template eastl::generic_iterator<S1140> eastl::uninitialized_copy<S1140>(eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>);
+
+// @ 0x01215b60 __unwindfunclet$?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007d1f20)

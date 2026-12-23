@@ -385,7 +385,12 @@ struct cResourceProjectileView : cSpatialObjectView_s00cc_3220 {
 };
 int g_169aab0 = 0;                                // 0x0169aab0
 struct cSpaceDefenseMissileView_s00cc_3220 : cSpatialObjectView_s00cc_3220 {
-    static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3570
+};
+class cSpaceDefenseMissileViewFactory {
+public:
+    char  mPad00[0x18];
+    char  mModelParams[4];                           // 0x018  passed on to the view's model setup
+    void* MakeView(cSpatialObject* p);               // 0x00cc3570
 };
 extern char g_1460608[];                             // 0x01460608  cArtilleryProjectileView vtable
 struct cArtilleryProjectileView : cSpatialObjectView_s00cc_3220 {
@@ -1032,49 +1037,49 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     h->v44(4, &fr, 1);
 }
 
+struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
+struct EffectOwner { void* CreateAndStartEffect(void* effect, EffectFlags attach, void* id); };   // 0x00c8b130, the flags travel as a one-word class
 // @ 0x00cc3570
-void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
+void* cSpaceDefenseMissileViewFactory::MakeView(cSpatialObject* p)
 {
-    u8* scratch;                                     // retail passes this uninitialised local on (+0x18)
-    cSpaceDefenseMissileView_s00cc_3220* v = (cSpaceDefenseMissileView_s00cc_3220*)
+    cSpaceDefenseMissileView_s00cc_3220* mem = (cSpaceDefenseMissileView_s00cc_3220*)
         operator new[](0x3c, "Simulator/cSpaceDefenseMissileView", 0, 0, 0, 0);
-    if (v) {
-        v->ctor();
-        v->mpVtbl = g_1476804;
-        *(u32*)&v->mInGameMode = 0;
-        v->mField38 = 0;
+    cSpaceDefenseMissileView_s00cc_3220* v;
+    if (mem) {
+        mem->ctor();
+        mem->mpVtbl = g_1476804;
+        mem->mField34 = 0;
+        mem->mField38 = 0;
+        v = mem;
     } else {
         v = 0;
     }
     VT_24_1(v, p);
 
-    cSubObject* sub = 0;
-    if (p)
-        sub = (cSubObject*)VT_0C_1(p, 0x244d3c0);
+    cSubObject* sub = p ? (cSubObject*)VT_0C_1(p, 0x244d3c0) : 0;
     u32 kind = ((cProjectileQuery_s00c9_c2b0*)sub->mpField5e0)->FUN_00c9c2b0();
-    cSpatialObject* obj = (cSpatialObject*)v->mpObject;
-    ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(kind), 0, (void*)(0x56bb11a));
-    ((Simulator::cSpatialObject*)obj)->F00(0x56bb11a, 1024.0f);
+    ((EffectOwner*)v->mpObject)->CreateAndStartEffect((void*)kind, EffectFlags(), (void*)0x56bb11a);
+    ((Simulator::cSpatialObject*)v->mpObject)->F00(0x56bb11a, 1024.0f);
 
     void* owner = &sub->mOwnerObj;
-    if (VT_AC_0(owner) != 0) {
-        VT_24_1(v, p);
-        return v;
-    }
-    void* world = SP::GonzagoModelWorld();
-    cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, g_169aab0, 0);
-    if (model)
-        model->mRefCount++;
-    VT_A8_2(owner, model, world);
-    ((void (__thiscall*)(void*, void*, void*, int, u8*))*((void***)*(void**)v + 0x28 / 4))(
-        v, p, world, model->mField90 + 8, scratch + 0x18);
+    if (VT_AC_0(owner) == 0) {
+        void* world = SP::GonzagoModelWorld();
+        cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, g_169aab0, 0);
+        if (model)
+            model->mRefCount++;
+        VT_A8_2(owner, model, world);
+        ((void (__thiscall*)(void*, void*, void*, int, void*))*((void***)*(void**)v + 0x28 / 4))(
+            v, p, world, model->mField90 + 8, mModelParams);
     if (model->mRefCount > 1) {
         model->mRefCount--;
-        return v;
+    } else {
+        void* mgr = model->mpVtbl;
+        ((void (__thiscall*)(void*, void*, u8))*((void***)*(void**)mgr + 0x170 / 4))(
+            mgr, model, (u8)((model->mFlags >> 31) & 1));
     }
-    void* mgr = model->mpVtbl;
-    ((void (__thiscall*)(void*, void*, u32))*((void***)*(void**)mgr + 0x170 / 4))(
-        mgr, model, (model->mFlags >> 31) & 1);
+    } else {
+        VT_24_1(v, p);
+    }
     return v;
 }
 

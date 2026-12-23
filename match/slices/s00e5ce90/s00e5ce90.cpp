@@ -97,7 +97,7 @@ static inline void** Vt(void* p) { return *(void***)p; }
 struct CMgr19 {
   void* FUN_00b721d0(int id);
   void* FUN_00b72210(int handle);          // 0xb72210
-  char  FUN_006ffbd0(float* p, float r);   // 0x6ffbd0
+  int  FUN_006ffbd0(float* p, float r);   // 0x6ffbd0
 };
 
 // @ 0x00e5d340  point-in-extended-box predicate
@@ -118,23 +118,26 @@ bool FUN_00e5d340() {
   return r * r >= d;
 }
 
+// Squared distance from a point to the current box against a sphere's radius.
+static __forceinline int SphereTouchesBox(const float* p, float r)
+{
+    float d = 0.0f;
+    float v = p[0], b = g_16b3c88;
+    if (v < b || (b = g_16b3c94, b < v)) d = (v - b) * (v - b);
+    v = p[1]; b = g_16b3c8c;
+    if (v < b || (b = g_16b3c98, b < v)) d = (v - b) * (v - b) + d;
+    v = p[2]; b = g_16b3c90;
+    if (v < b || (b = g_16b3c9c, b < v)) d = (v - b) * (v - b) + d;
+    return r * r >= d;
+}
+extern "C" CMgr19 g_16b3cb8;   // 0x016b3cb8
+
 // @ 0x00e5d410
-bool FUN_00e5d410(int id, float* p, float r) {
-  if (id != *(int*)(g_16b3c04 + 0x40fc)) {
-    char c = ((CMgr19*)0x16b3cb8)->FUN_006ffbd0(p, r);
-    return (c & 0x40) == 0;
-  }
-  float x = p[0];
-  float d = 0.0f;
-  float b = g_16b3c88;
-  if (x < b || (b = g_16b3c94, b < x)) d = (x - b) * (x - b);
-  float y = p[1];
-  b = g_16b3c8c;
-  if (y < b || (b = g_16b3c98, b < y)) d = (y - b) * (y - b) + d;
-  float z = p[2];
-  b = g_16b3c90;
-  if (z < b || (b = g_16b3c9c, b < z)) d = (z - b) * (z - b) + d;
-  return r * r >= d;
+char FUN_00e5d410(int id, float* p, float r) {
+  if (id == *(int*)(g_16b3c04 + 0x40fc))
+    return SphereTouchesBox(p, r);
+  unsigned char flags = g_16b3cb8.FUN_006ffbd0(p, r);
+  return !(flags & 0x40);
 }
 
 // @ 0x00e5d580

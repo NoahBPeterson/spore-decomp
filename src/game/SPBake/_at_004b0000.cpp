@@ -2783,22 +2783,6 @@ extern "C" {
     void FreeRawBlock_9960(void* p);
 }
 
-// @ 0x4b9c70
-int* __fastcall FUN_004b9c70(int* p)
-{
-    ((EditorResBase_9960*)p)->FUN_004329e0_9960();
-    *p = (int)&g_vtblA_9960;
-    p[5] = 0;
-    *p = (int)&g_vtblB_9960;
-    for (int i = 3; i >= 0; i--) {
-    }
-    p[0x26] = 0;
-    p[0x27] = 0;
-    p[0x28] = 0;
-    Memset32_9960(p + 6, 0, 0x20);
-    return p;
-}
-
 struct EdAllocTag_9960 { EdAllocTag_9960() {} };
 struct EdAllocator_9960 { int a, b; EdAllocator_9960* Copy(const EdAllocTag_9960& tag); };
 struct EdVector_9960 {
@@ -2823,6 +2807,33 @@ struct EdResource_9960 : EdResourceMid_9960 {
     EdResource_9960();
     virtual void Slot0();
 };
+
+// The allocator is default-constructed from an empty tag, like the ones of the larger resource.
+struct EdDefaultAllocator_9960 {
+    int mWords[2];
+    EdDefaultAllocator_9960(const EdAllocTag_9960& tag = EdAllocTag_9960()) {}
+    EdDefaultAllocator_9960(const EdDefaultAllocator_9960&) {}   // copies nothing
+};
+struct EdAllocatorVector_9960 {
+    void *mpBegin, *mpEnd, *mpCapacity;
+    EdDefaultAllocator_9960 mAllocator;
+    EdAllocatorVector_9960(const EdDefaultAllocator_9960& allocator = EdDefaultAllocator_9960())
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+};
+// The smaller resource: the same settings and one vector.
+struct EdSettingsResource_9960 : EdResourceMid_9960 {
+    EdSettings_9960 mSettings;             // +0x18
+    char pad5c[0x98 - 0x5c];
+    EdAllocatorVector_9960 mVector;   // +0x98
+    EdSettingsResource_9960();
+    virtual void Slot0();
+};
+
+// @ 0x4b9c70
+EdSettingsResource_9960::EdSettingsResource_9960()
+{
+    Memset32_9960(mSettings.mWords, 0, 0x20);
+}
 
 // @ 0x4b9da0
 EdResource_9960::EdResource_9960()

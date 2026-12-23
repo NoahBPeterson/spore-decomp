@@ -1609,3 +1609,6 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
     }
     return text;
 }
+
+// @ 0x0120d2f0 __unwindfunclet$?InitDefaults@ServerDefaults_s697c40@Trace@EA@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00697c40)

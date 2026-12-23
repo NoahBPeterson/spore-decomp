@@ -1305,97 +1305,85 @@ struct NameWString { void Assign(const wchar_t* b, const wchar_t* e); };    // 0
 struct NameStrMap { NameWString* Index(uint32* key); };                     // 0x0068d340
 extern NameStrMap gNameStrMap;                                              // 0x0152c864
 
-// @ 0x0068d840
-bool SPKeyFromNameW(uint32* key, const wchar_t* name, uint32 type, uint32 defGroup)
+static inline const wchar_t* FindCharW(const wchar_t* p, unsigned int n, wchar_t c)
 {
-    const wchar_t* pwVar4 = name;
+    if (n != 0) {
+        do {
+            if (*p == c)
+                return p;
+            ++p;
+        } while (--n != 0);
+    }
+    return 0;
+}
+
+// @ 0x0068d840
+bool SPKeyFromNameW(EA::ResourceMan::Key* key, const wchar_t* name, uint32 type, uint32 defGroup)
+{
     if (name == 0 || *name == 0)
         return false;
-    key[1] = type;
-    const wchar_t* local_4 = 0;
-    const wchar_t* pwVar2 = wcschr(name, L'.');
-    if (pwVar2 == 0) {
-        pwVar2 = name;
-        while (*pwVar2)
-            ++pwVar2;
+    key->mType = type;
+    const wchar_t* instanceBegin = name;
+    const wchar_t* typeName = 0;
+    const wchar_t* nameEnd = wcschr(name, L'.');
+    if (nameEnd != 0)
+        typeName = nameEnd + 1;
+    else
+        nameEnd = name + wcslen(name);
+
+    // Split [name, nameEnd) at the first '!' into group (before) and instance (after).
+    const wchar_t* groupEnd;
+    const wchar_t* bang = FindCharW(name, (unsigned int)(nameEnd - name), L'!');
+    if (bang != 0) {
+        groupEnd = bang;
+        instanceBegin = bang + 1;
+        key->mGroup = 0xffffffff;
     } else {
-        local_4 = pwVar2 + 1;
+        groupEnd = name;
+        key->mGroup = defGroup;
     }
 
-    // Scan the instance part for an explicit group marker ('!').
-    const wchar_t* instStart = name;
-    const wchar_t* pwVar3 = name;
-    const wchar_t* pwVar8 = name;
-    int remaining = (int)(pwVar2 - name);
-    bool foundBang = false;
-    while (remaining > 0) {
-        if (*pwVar8 == L'!') {
-            pwVar3 = pwVar8 + 1;
-            instStart = pwVar3;
-            key[2] = 0xffffffff;
-            foundBang = true;
-            break;
-        }
-        ++pwVar8;
-        --remaining;
-    }
-    if (!foundBang) {
-        key[2] = defGroup;
-        pwVar3 = name;
-        pwVar8 = name;
-    }
-
-    // Instance name [pwVar3, pwVar2).
-    uint32* puVar9 = key + 2;
-    if (pwVar3 == pwVar2) {
-        key[0] = 0xffffffff;
+    if (instanceBegin == nameEnd) {
+        key->mInstance = 0xffffffff;
     } else {
-        const wchar_t* hex = GetExplicitIdStartW((wchar_t*)pwVar3, (wchar_t*)pwVar2, 1, 1);
-        if (hex == 0)
-            key[0] = HashName(instStart, (int)(pwVar2 - instStart));
+        const wchar_t* hex = GetExplicitIdStartW((wchar_t*)instanceBegin, (wchar_t*)nameEnd, 1, 1);
+        if (hex != 0)
+            key->mInstance = wcstoul(hex, 0, 16);
         else
-            key[0] = (uint32)wcstoul(hex, 0, 16);
+            key->mInstance = HashName(instanceBegin, (int)(nameEnd - instanceBegin));
     }
 
-    // Group name between the name start and pwVar8.
-    if (pwVar4 != pwVar8) {
-        wchar_t atChar = L'@';
-        const wchar_t* at = FindLastCharW((wchar_t*)pwVar4, (wchar_t*)pwVar8, &atChar);
-        if (at == 0) {
-            wchar_t usChar = L'_';
-            const wchar_t* us = FindLastCharW((wchar_t*)pwVar4, (wchar_t*)pwVar8, &usChar);
-            const wchar_t* s2 = pwVar4;
-            if (us != 0)
-                s2 = us + 1;
-            const wchar_t* hex = GetExplicitIdStartW((wchar_t*)s2, (wchar_t*)pwVar8, 0, 0);
-            if (hex == 0) {
-                *puVar9 = HashName(pwVar4, (int)(pwVar8 - pwVar4));
-                gNameStrMap.Index(puVar9)->Assign(pwVar4, pwVar8);
-            } else {
-                *puVar9 = (uint32)wcstoul(hex, 0, 16);
-            }
+    if (name != groupEnd) {
+        wchar_t groupMark = L'@';
+        if (FindLastCharW((wchar_t*)name, (wchar_t*)groupEnd, &groupMark) != 0) {
+            key->mGroup = 0;
         } else {
-            *puVar9 = 0;
+            groupMark = L'_';
+            const wchar_t* underscore = FindLastCharW((wchar_t*)name, (wchar_t*)groupEnd, &groupMark);
+            const wchar_t* hex = GetExplicitIdStartW((wchar_t*)(underscore != 0 ? underscore + 1 : name), (wchar_t*)groupEnd, 0, 0);
+            if (hex != 0) {
+                key->mGroup = wcstoul(hex, 0, 16);
+            } else {
+                key->mGroup = HashName(name, (int)(groupEnd - name));
+                gNameStrMap.Index(&key->mGroup)->Assign(name, groupEnd);
+            }
         }
     }
 
-    // Extension (after the dot).
-    if (local_4 != 0) {
-        key[1] = 0xffffffff;
-        if (*local_4 != 0) {
-            const wchar_t* p = local_4;
-            while (*p)
-                ++p;
-            const wchar_t* hex = GetExplicitIdStartW((wchar_t*)local_4, (wchar_t*)p, 0, 0);
+    if (typeName != 0) {
+        key->mType = 0xffffffff;
+        if (*typeName != 0) {
+            const wchar_t* typeEnd = typeName + wcslen(typeName);
+            const wchar_t* hex = GetExplicitIdStartW((wchar_t*)typeName, (wchar_t*)typeEnd, 0, 0);
             if (hex != 0) {
-                key[1] = (uint32)wcstoul(hex, 0, 16);
-                return true;
+                key->mType = wcstoul(hex, 0, 16);
+            } else {
+                void* manager = SP::ResourceManager();
+                uint32 id = ((uint32 (__thiscall*)(void*, const wchar_t*))(*(void***)manager)[0x88 / 4])(manager, typeName);
+                if (id == 0xffffffff)
+                    id = HashName(typeName, (int)(typeEnd - typeName));
+                key->mType = id;
             }
-            void* mgr = SP::ResourceManager();
-            int id = ((int(__thiscall*)(void*, const wchar_t*))(*(void***)mgr)[0x88 / 4])(mgr, local_4);
-            if (id == -1)
-                id = (int)HashName(local_4, (int)(p - local_4));
-            key[1] = (uint32)id;
         }
     }
     return true;

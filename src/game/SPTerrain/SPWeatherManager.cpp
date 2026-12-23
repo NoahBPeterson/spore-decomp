@@ -1190,26 +1190,31 @@ template <class T> struct cTerrainMap_s00fc_4cd0 : cTerrainMapBase_s00fc_4cd0 {
 };
 
 template <class T>
-static __forceinline MapUV_s00fc_4cd0 DirToMapUV_s00fc_4cd0(const Vec3_s00fc_4cd0& v,
+static __forceinline MapUV_s00fc_4cd0 DirToMapUV_s00fc_4cd0(const Vec3_s00fc_4cd0& dir,
                                                             const cTerrainMap_s00fc_4cd0<T>* map)
 {
-    float x = v.x, y = v.y, z = v.z;
-    float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
     int size = map->mFaceSize;
+    Vec3_s00fc_4cd0 v;
+    v.x = dir.x;
+    v.y = dir.y;
+    v.z = dir.z;
+    float ax = fabsf(v.x);
+    float ay = fabsf(v.y);
+    float az = fabsf(v.z);
     float half = (float)size * 0.5f;
     MapUV_s00fc_4cd0 r;
     if (az >= ax && az >= ay) {
-        r.x = SseTruncToInt((x / z + 1.0f) * half);
-        r.y = SseTruncToInt((y / az + 1.0f) * half);
-        r.face = (z >= 0.0f) ? 0 : 1;
+        r.x = SseTruncToInt((v.x / v.z + 1.0f) * half);
+        r.y = SseTruncToInt((v.y / az + 1.0f) * half);
+        r.face = (v.z >= 0.0f) ? 0 : 1;
     } else if (ay >= ax) {
-        r.x = SseTruncToInt((z / y + 1.0f) * half);
-        r.y = SseTruncToInt((x / ay + 1.0f) * half);
-        r.face = (y >= 0.0f) ? 4 : 5;
+        r.x = SseTruncToInt((v.z / v.y + 1.0f) * half);
+        r.y = SseTruncToInt((v.x / ay + 1.0f) * half);
+        r.face = (v.y >= 0.0f) ? 4 : 5;
     } else {
-        r.x = SseTruncToInt((y / x + 1.0f) * half);
-        r.y = SseTruncToInt((z / ax + 1.0f) * half);
-        r.face = (x >= 0.0f) ? 2 : 3;
+        r.x = SseTruncToInt((v.y / v.x + 1.0f) * half);
+        r.y = SseTruncToInt((v.z / ax + 1.0f) * half);
+        r.face = (v.x >= 0.0f) ? 2 : 3;
     }
     if (r.x == size) r.x--;
     if (r.y == size) r.y--;

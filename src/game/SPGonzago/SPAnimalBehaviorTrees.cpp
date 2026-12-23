@@ -7947,28 +7947,39 @@ float __cdecl FUN_00d7a850(CB* cb, int, int, uint, void* st, char* out)
   return 0.0f;
 }
 
+// The creature with its locomotion part (+0xc0) and its stimulus-target part (+0x5a8) as base classes, so a
+// pointer to a part is a derived-to-base conversion of the creature pointer.
+struct CBHeadPart { char pad0[0xc0]; };
+struct CBLocoPart { char mLoco0c0[0x5a8 - 0xc0]; };
+struct CBStimPart { char mStim5a8[0x38]; };
+struct CBParts : CBHeadPart, CBLocoPart, CBStimPart {};
+inline CBParts* PartsOf(CB* pCreature) { return reinterpret_cast<CBParts*>(pCreature); }
+
 // @ 0x00d7a920
 float __cdecl FUN_00d7a920(CB* cb, int, int, uint, void* st, char* out)
 {
-  int* p = (int*)BS(cb)->Play(0x80000, 0);
-  if (p == 0) return 0.0f;
-  bool eq1 = p[3] == 1;
-  CB* v = (CB*)FUN_00d99980(p);
-  if (v == 0 || v->mbDead != 0 || eq1 || v->mpSpecies == cb->mpSpecies)
-    return 0.0f;
-  float d = FUN_00d38a30(1, cb);
-  d = FUN_00d38a30(2, cb);
-  if (!cb->Prox(v, d, 0.0f) &&
-      !((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, v, d, 0.0f))
-    return 0.0f;
-  float dd = FUN_00d99ac0((char*)v + 0xc0, (char*)cb + 0xc0, 1);
-  float thr = FUN_00d38a30(5, cb);
-  if (thr < dd) return 0.0f;
-  if (st != 0) ((behavior_stimuli*)st)->GetAny();
-  *out = 1;
-  *(void**)((char*)st + 4) = &v->mStim5a8;
-  BS(cb)->ClearAll(0x80000, 0);
-  return 1.0f;
+  int* stimulus = (int*)BS(cb)->Play(0x80000, 0);
+  if (stimulus != 0) {
+    const bool eq1 = stimulus[3] == 1;
+    CB* target = (CB*)FUN_00d99980(stimulus);
+    if (target != 0 && target->mbDead == 0 && !eq1 && target->mpSpecies != cb->mpSpecies) {
+      const float nearRange = FUN_00d38a30(1, cb);
+      const float farRange = FUN_00d38a30(2, cb);
+      if (cb->Prox(target, nearRange, 0.0f) ||
+          ((bool (__thiscall*)(CB*, void*, float, float))(*(void***)cb)[0xc0 / 4])(cb, target, farRange, 0.0f)) {
+        const float dist = FUN_00d99ac0(static_cast<CBLocoPart*>(PartsOf(target)), static_cast<CBLocoPart*>(PartsOf(cb)), 1);
+        const float reach = FUN_00d38a30(5, cb);
+        if (dist <= reach) {
+        if (st != 0) ((behavior_stimuli*)st)->GetAny();
+        *out = 1;
+        *(void**)((char*)st + 4) = static_cast<CBStimPart*>(PartsOf(target));
+        BS(cb)->ClearAll(0x80000, 0);
+        return 1.0f;
+        }
+      }
+    }
+  }
+  return 0.0f;
 }
 
 // @ 0x00d7aa50
@@ -8044,13 +8055,6 @@ bool __cdecl FUN_00d7ac70(CB* cb)
   ((void (__thiscall*)(void*))(*(void***)((char*)cb + 0xc0))[0xec / 4])((char*)cb + 0xc0);
   return true;
 }
-
-// The creature with its stimulus-target part (+0x5a8) as a base class, so a pointer to that part is a
-// derived-to-base conversion of the creature pointer.
-struct CBHeadPart { char pad0[0x5a8]; };
-struct CBStimPart { char mStim5a8[0x38]; };
-struct CBParts : CBHeadPart, CBStimPart {};
-inline CBParts* PartsOf(CB* pCreature) { return reinterpret_cast<CBParts*>(pCreature); }
 
 // @ 0x00d7ac90
 float __cdecl FUN_00d7ac90(CB* cb, int, int, uint flags, void* st, char* out)
@@ -12903,44 +12907,45 @@ bool __cdecl AddAlphaFade(tHeldStim* pStim, float fDelta)
     return false;
 }
 
+// The first 0x20 bytes of an order slot; cAgentOrderManager::Activate copies them from its caller.
+struct tAgentOrderData {
+    float mfData[8];
+};
+// Reads a float property (type 0xd); leaves fValue alone when the holder does not have it.
+static inline void ReadFloatProperty(cPropertyHolder* pHolder, uint32_t nKey, float& fValue)
+{
+    void* pProperty;
+    if (pHolder != 0 && pHolder->GetValue(nKey, &pProperty) && ((cProperty*)pProperty)->mnType == 0xd)
+        fValue = *((cProperty*)pProperty)->GetFloat();
+}
 // @ 0x00d85540
 void __cdecl FUN_00d85540(cSPCreatureBase_s00d8_4c50* pCreature)
 {
-    float f0xc96f8475 = g_kFive;
-    float f0x59d21726 = g_kOne;
-    float f0x5c542ce7 = g_kOne;
-    float f0x34bcf3d4 = g_kFive;
+    float fFirst = g_kFive;
+    float fSecond = g_kOne;
+    float fThird = g_kOne;
+    float fFourth = g_kFive;
 
-    int32_t nIdx = pCreature->FUN_00c0c140();
-    if (nIdx != -1)
+    const int32_t nTool = pCreature->FUN_00c0c140();
+    if (nTool != -1)
     {
-        cSPCreatureBase_s00d8_4c50* pTool = (cSPCreatureBase_s00d8_4c50*)pCreature->vb4(nIdx);
+        cSPCreatureBase_s00d8_4c50* pTool = (cSPCreatureBase_s00d8_4c50*)pCreature->vb4(nTool);
         if (pTool != 0)
         {
-            cPropertyHolder* pHolder = (cPropertyHolder*)pTool->mpPropHolder130;
-            if (pHolder != 0)
-            {
-                void* h;
-                if (pHolder->GetValue(0xc96f8475, &h) && ((cProperty*)h)->mnType == 0xd)
-                    f0xc96f8475 = *((cProperty*)h)->GetFloat();
-                if (pHolder->GetValue(0x59d21726, &h) && ((cProperty*)h)->mnType == 0xd)
-                    f0x59d21726 = *((cProperty*)h)->GetFloat();
-                if (pHolder->GetValue(0x5c542ce7, &h) && ((cProperty*)h)->mnType == 0xd)
-                    f0x5c542ce7 = *((cProperty*)h)->GetFloat();
-                if (pHolder->GetValue(0x34bcf3d4, &h) && ((cProperty*)h)->mnType == 0xd)
-                    f0x34bcf3d4 = *((cProperty*)h)->GetFloat();
-            }
+            ReadFloatProperty((cPropertyHolder*)pTool->mpPropHolder130, 0xc96f8475, fFirst);
+            ReadFloatProperty((cPropertyHolder*)pTool->mpPropHolder130, 0x59d21726, fSecond);
+            ReadFloatProperty((cPropertyHolder*)pTool->mpPropHolder130, 0x5c542ce7, fThird);
+            ReadFloatProperty((cPropertyHolder*)pTool->mpPropHolder130, 0x34bcf3d4, fFourth);
         }
     }
 
-    float vec4[4];
-    vec4[0] = f0x59d21726;
-    vec4[1] = f0x5c542ce7;
-    vec4[2] = f0x34bcf3d4;
-    vec4[3] = 0.0f;
+    tAgentOrderData data;
+    data.mfData[0] = fSecond;
+    data.mfData[1] = fThird;
+    data.mfData[2] = fFourth;
+    data.mfData[3] = 0.0f;
 
-    ((cAgentOrderManager_s00d8_4c50*)pCreature->mpAgentOrderB48)->Activate(
-        0, 1, pCreature, f0xc96f8475, vec4, 0);
+    ((cAgentOrderManager_s00d8_4c50*)pCreature->mpAgentOrderB48)->Activate(0, 1, pCreature, fFirst, &data, 0);
 }
 
 // @ 0x00d856e0

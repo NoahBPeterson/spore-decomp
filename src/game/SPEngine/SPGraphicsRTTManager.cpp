@@ -250,6 +250,8 @@ struct PageVec {
     PageInfo* mBegin;
     PageInfo* mEnd;
     PageInfo* mCap;
+    int size() const { return (int)(mEnd - mBegin); }
+    PageInfo& operator[](int i) { return mBegin[i]; }
     PageInfo* erase(PageInfo* first, PageInfo* last);              // 0x0076ed90
     void AppendPage(void* rec);                                    // 0x0076efd0
 };
@@ -583,15 +585,20 @@ void* cRTTManager::GetTexture(int i, int)
     return mTexturePages.mBegin[i].mTexture;
 }
 
+struct SpriteRect { int left, top, right, bottom; SpriteRect() {} SpriteRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} SpriteRect& operator=(const SpriteRect& x) { left = x.left; top = x.top; right = x.right; bottom = x.bottom; return *this; } };
+struct SpriteSlot { SpriteRect mRect; int mPad10[4]; };   // 0x20 bytes
+
 // @ 0x0076dc00
 bool cRTTManager::GetRect(int i, int sub, int* out)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    int* src = (int*)((char*)mTexturePages.mBegin[i].mData + sub * 0x20);
-    out[0] = src[0]; out[1] = src[1]; out[2] = src[2]; out[3] = src[3];
-    return true;
+    if (i >= 0 && i < mTexturePages.size()) {
+        const PageInfo& page = mTexturePages[i];
+        if (page.mRefCount > 0) {
+            const SpriteRect& r = ((const SpriteSlot*)page.mData)[sub].mRect; SpriteRect& o = *(SpriteRect*)out; o = SpriteRect(r.left, r.top, r.right, r.bottom);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0076dc70

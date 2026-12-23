@@ -11,7 +11,7 @@ namespace EA { namespace UTFWin { class IWinProc; class IWindow; class Message; 
 
 namespace SP {
 
-// dev size 0x3c -> retail size 0x48 (0 members exact-backed, 10 conflicts, 0 retail-only, 9 unverified)
+// dev size 0x3c -> retail size 0x4c (override)
 // evidence: view s005ff230 is the evidence: 0 of 9 shared members agree with the re-laid offsets, 4 byte-exact users, shifts [4], declared size 0x4c
 // evidence: conflict: mInitialSoundQuality re-laid 0x24, view has 0x28
 // evidence: conflict: mInitialMasterVolume re-laid 0x28, view has 0x2c
@@ -36,18 +36,19 @@ class cAudioTab : public SP::cSettingsTab /* +0x0 */ {
   cAudioTab();                                                           // dev only
 
  public:  // data (retail offsets)
-  unsigned int mInitialSoundQuality;                           // 0x024 (dev 0x018) relaid!view:s005ff230 has 0x28
-  float mInitialMasterVolume;                                  // 0x028 (dev 0x01c) relaid!view:s005ff230 has 0x2c
-  float mInitialSFXVolume;                                     // 0x02c (dev 0x020) relaid!view:s005ff230 has 0x30
-  float mInitialMusicVolume;                                   // 0x030 (dev 0x024) relaid!view:s005ff230 has 0x34
-  float mInitialAmbienceVolume;                                // 0x034 (dev 0x028) relaid!view:s005ff230 has 0x38
-  float mInitialVOXVolume;                                     // 0x038 (dev 0x02c) relaid!view:s005ff230 has 0x3c
-  float mInitialUIVolume;                                      // 0x03c (dev 0x030) relaid!view:s005ff230 has 0x40
-  unsigned int mInitialSpeakerMode;                            // 0x040 (dev 0x034) relaid!view:s005ff230 has 0x44
-  bool mbInitialMuteAll;                                       // 0x044 (dev 0x038) relaid!view:s005ff230 has 0x48
+  unsigned int mhSound;                                        // 0x024 retail-only:s005ff230
+  unsigned int mInitialSoundQuality;                           // 0x028 (dev 0x018) exact:s005ff230
+  float mInitialMasterVolume;                                  // 0x02c (dev 0x01c) exact:s005ff230
+  float mInitialSFXVolume;                                     // 0x030 (dev 0x020) exact:s005ff230
+  float mInitialMusicVolume;                                   // 0x034 (dev 0x024) exact:s005ff230
+  float mInitialAmbienceVolume;                                // 0x038 (dev 0x028) exact:s005ff230
+  float mInitialVOXVolume;                                     // 0x03c (dev 0x02c) exact:s005ff230
+  float mInitialUIVolume;                                      // 0x040 (dev 0x030) exact:s005ff230
+  unsigned int mInitialSpeakerMode;                            // 0x044 (dev 0x034) exact:s005ff230
+  bool mbInitialMuteAll;                                       // 0x048 (dev 0x038) exact:s005ff230
 };
 #pragma pack(pop)
-// sizeof(cAudioTab) expected 0x48 (unverified)
+// sizeof(cAudioTab) expected 0x4c (unverified)
 
 }  // namespace SP
 

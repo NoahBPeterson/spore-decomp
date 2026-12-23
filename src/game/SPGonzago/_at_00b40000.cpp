@@ -1907,11 +1907,13 @@ struct B4B1D0 {
     void DoFreeNodes(int n);                   // 0xef7c00
 };
 struct cPairRecord {               // contact of two objects, kept in World70::mRecords
-    uint mReserved00;  // +0x00
+    uint mHandle;      // +0x00
     uint mIndexA;      // +0x04
     uint mIndexB;      // +0x08
     uint mReserved0c[6];  // +0x0c
     float mfField24;   // +0x24
+    uint mReserved28[4];  // +0x28
+    uint mTick;        // +0x38, World70::mTick when last touched
 };
 struct PairVec {
     typedef eastl::pair<int, int> Entry;
@@ -1978,27 +1980,6 @@ struct ContactObj {
     void  FUN_00b3f420(void* box); // 0xb3f420
     int   FUN_00b3f6c0(void* sph); // 0xb3f6c0
 };
-struct EventNode {
-    u32 f0;            // +0x00
-    u32 f4;            // +0x04
-    u32 f8;            // +0x08
-    char pad0c[0x2c];  // +0x0c
-    u32 f38;           // +0x38
-};
-struct EventMgr {
-    char pad00[0x1c];
-    int GetPriority() { return As<EA::UTFWin::CustomWinProc*>(this)->CustomWinProc::GetPriority(); }   // 0xe31100
-    EventNode* Find(int* key);      // 0xb72230
-    void Remove(void* node);        // 0xb72260
-};
-struct WorldB4 {
-    int field00;       // +0x00
-    char pad04[4];     // +0x04
-    EventMgr mgr;      // +0x08
-    PairVec pairs;     // +0x24
-    char pad3c[0x7c];  // +0x3c..0xb7
-    int fieldB8;       // +0xb8
-};
 extern u8    g_167ecc4;             // 0x167ecc4
 extern void* g_167eb70_s00b4_a720;             // world pointer cell
 // ---- items of slice s00b4a720 end
@@ -2061,6 +2042,8 @@ struct World70 {
     char   pada0[8];
     float  a8;                  // +0xa8
     float  ac;                  // +0xac
+    char   padb0[8];
+    int    mnSteps;             // +0xb8  pool walks per 0x00b4b4a0 call
 };
 extern uint  __cdecl  FUN_00b3d700(uint a, uint b);
 // Prefixes of the two native containers used during world-state cleanup.
@@ -3249,33 +3232,38 @@ HashTable::HashTable(const HashTable& other)
     m14 = other.m14;
     m18 = other.m18;
     if (mnElementCount != 0) {
-        unsigned size = mnBucketCount * 4;
-        HNode* buckets =
-            (HNode*)operator new[](
-                size + 4, "Simulator", 0, 0,
+        uint32_t count = mnBucketCount;
+        uint32_t byteSize = count * 4;
+        HNode** buckets = (HNode**)operator new[](
+                byteSize + 4, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
-        memset(buckets, 0, size);
-        ((uint32_t*)buckets)[size / 4] = 0xffffffff;
-        mpBucketArray = (HNode**)buckets;
-        for (uint32_t i = 0; i < other.mnBucketCount; i++) {
-            HNode** link = &mpBucketArray[i];
-            for (HNode* src = other.mpBucketArray[i]; src; src = src->mpNext) {
-                HNode* node =
-                    (HNode*)operator new[](
-                        0xc, "Simulator", 0, 0,
-                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                        0xd1);
-                if (node) {
-                    node->mKey = src->mKey;
-                    node->mpValue = src->mpValue;
-                    if (node->mpValue)
-                        ((RefObj*)node->mpValue)->AddRef();
+        memset(buckets, 0, byteSize);
+        buckets[count] = (HNode*)0xffffffff;
+        mpBucketArray = buckets;
+        uint32_t i = 0;
+        if (other.mnBucketCount > 0) {
+            do {
+                HNode* src = other.mpBucketArray[i];
+                HNode** link = &mpBucketArray[i];
+                while (src) {
+                    HNode* node = (HNode*)operator new[](
+                0xc, "Simulator", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                0xd1);
+                    if (node) {
+                        node->mKey = src->mKey;
+                        node->mpValue = src->mpValue;
+                        if (node->mpValue)
+                            ((RefObj*)node->mpValue)->AddRef();
+                    }
                     node->mpNext = 0;
+                    *link = node;
+                    src = src->mpNext;
+                    link = &node->mpNext;
                 }
-                *link = node;
-                link = &node->mpNext;
-            }
+                ++i;
+            } while (i < other.mnBucketCount);
         }
     } else {
         mnBucketCount = 1;
@@ -3284,6 +3272,7 @@ HashTable::HashTable(const HashTable& other)
         m18 = 0;
     }
 }
+
 
 // @ 0x00b41dc0
 PoolNode* Pool::NewNode(Obj** ppObj)
@@ -6195,43 +6184,43 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     FUN_00b3fe40(L.local5c, radius, &L.box, &L.sph, (int)flags, nrm);
 }
 
+struct PairKey {
+    uint16_t mLow;     // +0x00
+    uint16_t mHigh;    // +0x02
+    PairKey(uint a, uint b)
+    {
+        if (a < b) { mHigh = (uint16_t)a; mLow = (uint16_t)b; }
+        else       { mHigh = (uint16_t)b; mLow = (uint16_t)a; }
+    }
+    operator int() const { return *(const int*)this; }
+};
+
 // @ 0x00b4b4a0
+// Drops the collision records that belong to an earlier tick or no longer hold.
 void __cdecl FUN_00b4b4a0()
 {
     int one = 1;
-    int* pn = &((WorldB4*)g_167eb70_s00b4_a720)->fieldB8;
-    if (*pn <= 1)
-        pn = &one;
-    int n = *pn;
-
-    if (n > 0) {
-    int remaining = n;
-    do {
-        int key = ((WorldB4*)g_167eb70_s00b4_a720)->mgr.GetPriority();
-        EventNode* e;
-        while ((e = ((WorldB4*)g_167eb70_s00b4_a720)->mgr.Find(&key)) != 0) {
-            if (e->f38 != (u32)((WorldB4*)g_167eb70_s00b4_a720)->field00 ||
-                !FUN_00b3fc80(e)) {
-                u32 a = e->f4;
-                u32 b = e->f8;
-                ((WorldB4*)g_167eb70_s00b4_a720)->mgr.Remove((void*)e->f0);
-
-                union {
-                    u32 u;
-                    struct { u16 lo, hi; } s;
-                } pair;
-                if (a < b) {
-                    pair.s.hi = (u16)a;
-                    pair.s.lo = (u16)b;
-                } else {
-                    pair.s.hi = (u16)b;
-                    pair.s.lo = (u16)a;
+    int* pSteps = &g_167eb70_s00b4_b590->mnSteps;
+    if (*pSteps <= 1)
+        pSteps = &one;
+    int steps = *pSteps;
+    if (steps > 0) {
+        int remaining = steps;
+        do {
+            int index = As<EA::UTFWin::CustomWinProc*>(&g_167eb70_s00b4_b590->mRecords)->CustomWinProc::GetPriority();
+            for (;;) {
+                cObjectPool* pool = &g_167eb70_s00b4_b590->mRecords;
+                cPairRecord* record = (cPairRecord*)pool->Next(&index);
+                if (record == 0)
+                    break;
+                if (record->mTick != g_167eb70_s00b4_b590->mTick || !FUN_00b3fc80(record)) {
+                    uint a = record->mIndexA;
+                    uint b = record->mIndexB;
+                    g_167eb70_s00b4_b590->mRecords.Free(record->mHandle);
+                    g_167eb70_s00b4_b590->mPairs.remove(PairKey(a, b));
                 }
-                u32 pairValue = pair.u;
-                ((WorldB4*)g_167eb70_s00b4_a720)->pairs.remove((int)pairValue);
             }
-        }
-    } while (--remaining);
+        } while (--remaining);
     }
 }
 
@@ -6369,17 +6358,6 @@ void __cdecl FUN_00b4b910(uint /*mode*/)
 }
 
 // Key of an unordered pair of object indices: the smaller one in the high half.
-struct PairKey {
-    uint16_t mLow;     // +0x00
-    uint16_t mHigh;    // +0x02
-    PairKey(uint a, uint b)
-    {
-        if (a < b) { mHigh = (uint16_t)a; mLow = (uint16_t)b; }
-        else       { mHigh = (uint16_t)b; mLow = (uint16_t)a; }
-    }
-    operator int() const { return *(const int*)this; }
-};
-
 // @ 0x00b4bae0
 int __cdecl FUN_00b4bae0(uint a, uint b)
 {

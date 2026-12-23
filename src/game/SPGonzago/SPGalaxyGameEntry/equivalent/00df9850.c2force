@@ -1,0 +1,4 @@
+# 0x00df9850: c2's choices that make cl 15.00 build retail's bytes from SPGalaxyGameEntry.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00df9850@GGUI@@QAEXI@Z set edx
+scratch ?FUN_00df9850@GGUI@@QAEXI@Z t94 eax

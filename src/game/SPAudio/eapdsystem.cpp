@@ -1610,3 +1610,6 @@ extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(..
     }
     return ok;
 }
+
+// @ 0x0121a180 __unwindfunclet$??1Play@Eapd@Audio@EA@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a53b20)

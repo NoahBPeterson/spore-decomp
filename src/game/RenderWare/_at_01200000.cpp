@@ -3996,9 +3996,10 @@ void hkUnionFind::assignGroups(hkArrayInt& out)
     for (int i = 0; i < m_array->m_size; ++i) {
         int v = m_array->m_data[i];
         if (v < 0) {
+            int nv = -v;
             if (out.m_size == ((unsigned)out.m_capacityAndFlags & 0x3fffffff))
                 hkArrayUtil::_reserveMore(&out, 4);
-            out.m_data[out.m_size] = -v;
+            out.m_data[out.m_size] = nv;
             out.m_size = out.m_size + 1;
             m_array->m_data[i] = next;
             ++next;
@@ -5368,22 +5369,9 @@ template <class T> static inline void CleanPtrAdd(Frame fp, int off, int add)   
 static inline void Del(Frame fp, int off, const char* tag)              // push 0 x4; push tag; push [ebp+N]; call
 { operator_delete__(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
 
-// @ 0x0120bcb0  (FuncInfo 0x014f9194)
-void Unwind_0120bcb0(Frame fp)
-{
-    Del(fp, -0x24, g_tag13f2140);
-    Clean<T_472540>(fp, -0x10);
-}
+// @ 0x0120bcb0 (source in src/game/SPBake/SPSkinPaintClearDescription.cpp)
 
-// @ 0x0120bd30  (FuncInfo 0x014f923c)
-void Unwind_0120bd30(Frame fp)
-{
-    Del(fp, -0x14, g_tag13f243c);
-    Del(fp, -0x1c, g_tag13f23e0);
-    Del(fp, -0x24, g_tag13f2378);
-    Del(fp, -0x2c, g_tag13f2338);
-    Del(fp, -0x34, g_tag13f22f8);
-}
+// @ 0x0120bd30 (source in src/game/SPBake/SPSkinPaintDistributeDescription.cpp)
 
 // @ 0x0120be20  (FuncInfo 0x014f92f0)
 void Unwind_0120be20(Frame fp)
@@ -5391,9 +5379,7 @@ void Unwind_0120be20(Frame fp)
     Del(fp, -0x14, g_tag13f25f4);
 }
 
-// @ 0x0120be3a
-struct Thunk_0120be3a { void* f_0_0120be3a(); };     // opaque: out-of-TU callee
-void* FUN_0120be3a() { return Thunk_0120be3a().f_0_0120be3a(); }  // closest C++: still folds or grows
+// @ 0x0120be3a (source in src/game/SPBake/SPSkinPaintDistributeDescription.cpp)
 
 // @ 0x0120be90 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120be90(Frame fp)
@@ -5402,11 +5388,7 @@ void Unwind_0120be90(Frame fp)
     Clean<T_472540>(fp, -0x18);
 }
 
-// @ 0x0120bf00  (FuncInfo 0x014f9410)
-void Unwind_0120bf00(Frame fp)
-{
-    Del(fp, -0x14, g_tag13f1fdc);
-}
+// @ 0x0120bf00 (source in src/game/SPBake/_at_00530000.cpp)
 
 // @ 0x0120bfc0  (FuncInfo 0x014f9514 and 0x014f9540)
 void Unwind_0120bfc0(Frame fp)
@@ -5424,9 +5406,7 @@ void Unwind_0120c0f0(Frame fp)
     CleanPtr<T_530670>(fp, 0x04);
 }
 
-// @ 0x0120c0f8
-struct Thunk_0120c0f8 { void* f_0_0120c0f8(); };     // opaque: out-of-TU callee
-void* FUN_0120c0f8() { return Thunk_0120c0f8().f_0_0120c0f8(); }  // closest C++: still folds or grows
+// @ 0x0120c0f8 (source in src/game/SPEngine/SPCheatManager.cpp)
 
 // @ 0x0120c2a0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c2a0(Frame fp)
@@ -5510,26 +5490,9 @@ void FUN_0120c5d0(Frame fp)
     Clean<T_933960>(fp, -0x1c);
 }
 
-// @ 0x0120c640  (FuncInfo 0x014f9d2c)
-void FUN_0120c640(Frame fp)
-{
-    Clean<T_5f96c0>(fp, -0x270);
-    Clean<T_57cb80>(fp, -0x220);
-    DelTagged(fp, -0x274, g_tag_1402f4c);
-    Clean<T_615bb0>(fp, -0x274);
-}
+// @ 0x0120c640 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
-// @ 0x0120c690  (FuncInfo 0x014f9d50)
-void FUN_0120c690(Frame fp)
-{
-    Clean<T_6862f0>(fp, -0x13c);
-    Clean<T_6862f0>(fp, -0xa4);
-    Clean<T_933960>(fp, -0x15c);
-    Clean<T_933960>(fp, -0x15c);
-    Clean<T_933960>(fp, -0x15c);
-    DelTagged(fp, -0x148, g_tag_13ebc58);
-    Clean<T_615bb0>(fp, -0x148);
-}
+// @ 0x0120c690 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
 // @ 0x0120c700  (FuncInfo 0x014f9dac)
 void FUN_0120c700(Frame fp)
@@ -5550,16 +5513,7 @@ void FUN_0120c700(Frame fp)
     Clean<T_933960>(fp, -0x30);
 }
 
-// @ 0x0120c7c0  (FuncInfo 0x014f9e74)
-void FUN_0120c7c0(Frame fp)
-{
-    int flags = *(int*)((char*)fp - 0x10);
-    if ((flags & 1) != 0)
-    {
-        *(int*)((char*)fp - 0x10) = flags & ~1;
-        CleanPtr<T_933960>(fp, 4);
-    }
-}
+// @ 0x0120c7c0 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 
 // ---------------------------------------------------------------------------------------------
 // More /EHsc cleanup funclets (0x0120c7f0 .. 0x0120e9a0).
@@ -5665,12 +5619,7 @@ void FUN_0120c9c0(Frame fp)
     Clean<T_933960>(fp, -0x1c);
 }
 
-// @ 0x0120c9e0  (FuncInfo 0x014fa0f4)
-void FUN_0120c9e0(Frame fp)
-{
-    free_two_00c2e4e0(*(void**)((char*)fp - 0x10),
-                      (char*)*(void**)((char*)fp - 0x14) + 0x10);
-}
+// @ 0x0120c9e0 (source in src/game/SPEngine/SPCheatManager.cpp)
 
 // @ 0x0120cab0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cab0(Frame fp)
@@ -5763,25 +5712,9 @@ void FUN_0120d2c0(Frame fp)
     Clean<T_7a9610>(fp, 4);
 }
 
-// @ 0x0120d2f0  (FuncInfo 0x014fab70)
-void FUN_0120d2f0(Frame fp)
-{
-    Del(fp, -0x10, g_tag_14082bc);
-    Del(fp, -0x10, g_tag_1408270);
-    Clean<T_7a9610>(fp, -0x14);
-    Clean<T_7a9610>(fp, -0x10);
-}
+// @ 0x0120d2f0 (source in src/game/UTFSpore_Win32/ealog_imp.cpp)
 
-// @ 0x0120d5a0  (FuncInfo 0x014fae6c)
-void FUN_0120d5a0(Frame fp)
-{
-    CleanPtrAdd<T_a16a20>(fp, -0x14, 0);
-    CleanPtrAdd<T_69d1c0>(fp, -0x14, 4);
-    CleanPtrAdd<T_5725a0>(fp, -0x14, 0x10);
-    CleanPtrAdd<T_615bb0>(fp, -0x14, 0x18);
-    CleanPtrAdd<T_7a9610>(fp, -0x14, 0x1c);
-    Del(fp, -0x10, g_tag_13ebc58);
-}
+// @ 0x0120d5a0 (source in src/game/SPEngine/SPObjectDatabase.cpp)
 
 // @ 0x0120d620 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120d620(Frame fp)
@@ -5866,31 +5799,9 @@ void FUN_0120d860(Frame fp)
     Clean<T_571ee0>(fp, -0x528);
 }
 
-// @ 0x0120da20  (FuncInfo 0x014fb2e4)
-void FUN_0120da20(Frame fp)
-{
-    Clean<T_7c6190>(fp, -0x4038);
-    Clean<T_685980>(fp, -0x4088);
-    Clean<T_72a180>(fp, -0x4024);
-    Clean<T_540520>(fp, -0x4054);
-    Clean<T_7a9610>(fp, -0x4040);
-    Clean<T_69d350>(fp, -0x4098);
-    Clean<T_4a9b10>(fp, -0x4058);
-    Del(fp, -0x4090, g_tag_1408eb8);
-    Clean<T_4a9b10>(fp, -0x4094);
-}
+// @ 0x0120da20 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
-// @ 0x0120dac0  (FuncInfo 0x014fb37c)
-void FUN_0120dac0(Frame fp)
-{
-    Clean<T_530670>(fp, -0x88);
-    Clean<T_933960>(fp, -0xc8);
-    Clean<T_530670>(fp, -0x98);
-    Clean<T_6b5240>(fp, -0xc8);
-    Clean<T_6b5240>(fp, -0xc8);
-    Clean<T_933960>(fp, -0xc8);
-    Clean<T_530670>(fp, -0xa8);
-}
+// @ 0x0120dac0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
 // @ 0x0120db60  (FuncInfo 0x014fb424)
 void FUN_0120db60(Frame fp)
@@ -5904,19 +5815,7 @@ void FUN_0120db60(Frame fp)
     Clean<T_421cf0>(fp, -0x50);
 }
 
-// @ 0x0120dbb0  (FuncInfo 0x014fb480)
-void FUN_0120dbb0(Frame fp)
-{
-    Clean<T_4a9b10>(fp, -0x3c);
-    Del(fp, -0x3c, g_tag_1409138);
-    Del(fp, -0x3c, g_tag_1409120);
-    Del(fp, -0x3c, g_tag_1409108);
-    Del(fp, -0x3c, g_tag_14090f4);
-    Clean<T_933960>(fp, -0x1c);
-    Clean<T_530670>(fp, -0x2c);
-    Del(fp, -0x3c, g_tag_13ebc58);
-    Del(fp, -0x3c, g_tag_13ebc58);
-}
+// @ 0x0120dbb0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
 // @ 0x0120dc70 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120dc70(Frame fp)
@@ -5948,21 +5847,9 @@ void FUN_0120dce0(Frame fp)
     CleanPtrAdd<T_530670>(fp, -0x10, 0x180);
 }
 
-// @ 0x0120ddc0  (FuncInfo 0x014fb660)
-void FUN_0120ddc0(Frame fp)
-{
-    Clean<T_933960>(fp, -0x28);
-    Clean<T_530670>(fp, -0x3c);
-    Clean<T_69d350>(fp, -0x14);
-    Clean<T_93b5a0>(fp, -0x70);
-}
+// @ 0x0120ddc0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
-// @ 0x0120de80  (FuncInfo 0x014fb774)
-void FUN_0120de80(Frame fp)
-{
-    free_two_00c2e4e0(*(void**)((char*)fp - 0x10),
-                      (char*)*(void**)((char*)fp - 0x14) + 8);
-}
+// @ 0x0120de80 (source in src/game/SPEngine/SPLocaleManager.cpp)
 
 // @ 0x0120df00  (FuncInfo 0x014fb824)
 void FUN_0120df00(Frame fp)
@@ -5996,10 +5883,4 @@ void FUN_0120e0a0(Frame fp)
     Del(fp, -0x10, g_tag_1409508);
 }
 
-// @ 0x0120e110  (FuncInfo 0x014fbb08)
-void FUN_0120e110(Frame fp)
-{
-    Clean<T_697b70>(fp, -0x14);
-    Del(fp, -0x10, g_tag_1409548);
-    Clean<T_7a9610>(fp, 0xc);
-}
+// @ 0x0120e110 (source in src/game/SPEngine/SPResourceAsync.cpp)

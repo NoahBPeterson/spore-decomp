@@ -84,14 +84,13 @@ extern "C" uint32 ReadUnsignedNumber(InputStream* in);                          
 void PreLoadT2KInputStream(InputStream* in, int32 length);  // 0x008cc040 (defined below; used by a stub's inline body)
 static __inline void PrimeStreamInline(InputStream* in)
 {
-    int32 remaining = (int32)(in->streamEnd - in->pos);
-    int32 n = remaining;
+    int32 n = (int32)(in->streamEnd - in->pos);
     if (n > 8)
         n = 8;
     if ((int32)in->pendingCount > n)
         n = (int32)in->pendingCount;
-    if (n > remaining)
-        n = remaining;
+    if (n > (int32)(in->streamEnd - in->pos))
+        n = (int32)(in->streamEnd - in->pos);
     PreLoadT2KInputStream(in, n);
 }
 // ---- items of slice s008cb7f0 end
@@ -195,15 +194,7 @@ void PreLoadT2KInputStream(InputStream* in, int32 length)
 // @ 0x008cc0b0
 int32 PrimeT2KInputStream(InputStream* in)
 {
-    int32 remaining = (int32)(in->streamEnd - in->pos);
-    int32 n = remaining;
-    if (n > 8)
-        n = 8;
-    if ((int32)in->pendingCount > n)
-        n = (int32)in->pendingCount;
-    if (n > remaining)
-        n = remaining;
-    PreLoadT2KInputStream(in, n);
+    PrimeStreamInline(in);
     return 0;
 }
 
@@ -228,10 +219,10 @@ uint32 ReadInt32(InputStream* in)
             tsi_Error(in->mem, T2K_ERR_TRANS_FAIL);
     }
     in->pos = pos + 4;
-    uint32 v = p[0];
-    v = (v << 8) | p[1];
-    v = (v << 8) | p[2];
-    v = (v << 8) | p[3];
+    uint32 v = *p++;
+    v = (v << 8) | *p++;
+    v = (v << 8) | *p++;
+    v = (v << 8) | *p;
     return v;
 }
 
@@ -440,29 +431,28 @@ uint32 ReadUnsignedNumber(InputStream* in)
 {
     uint32 acc = 0;
     int32 shift = 0;
-    for (;;) {
-        uint8 b;
-        if (in->privateBase == 0) {
-            uint32 pos = in->pos;
-            in->pos = pos + 1;
-            int r = in->ReadToRamFunc(in->nonRamID, in->tmp_ch, (int32)pos, 1);
+    uint8 b;
+    do {
+        if (in->privateBase != 0) {
+            if (in->ReadToRamFunc != 0) {
+                if (in->pos - in->posZero + 1 > in->cacheCount)
+                    PrimeStreamInline(in);
+                b = in->privateBase[in->pos++ - in->posZero];
+            } else {
+                b = in->privateBase[in->pos++];
+            }
+        } else {
+            uint8* p = in->tmp_ch;
+            int r = in->ReadToRamFunc(in->nonRamID, p, in->pos++, 1);
             if (r < 0) {
                 tsi_Error(in->mem, T2K_ERR_TRANS_FAIL);
                 b = 0;
             } else {
-                b = in->tmp_ch[0];
+                b = *p;
             }
-        } else if (in->ReadToRamFunc == 0) {
-            b = in->privateBase[in->pos++];
-        } else {
-            if (in->pos - in->posZero + 1 > in->cacheCount)
-                PrimeStreamInline(in);
-            b = in->privateBase[in->pos - in->posZero];
-            in->pos++;
         }
         acc |= (uint32)(b & 0x7f) << shift;
         shift += 7;
-        if ((int8)b >= 0)
-            return acc;
-    }
+    } while (b & 0x80);
+    return acc;
 }

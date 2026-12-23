@@ -1,0 +1,20 @@
+{
+  "SP::cOnlineTab": {
+    "insert": [
+      {
+        "name": "mInitial48",
+        "desc": "prim:bool",
+        "size": 1,
+        "after": "mOriginalPass"
+      }
+    ],
+    "append": [
+      {
+        "name": "mInitial4a",
+        "type": "bool[6]",
+        "size": 6
+      }
+    ],
+    "evidence": "retail keeps eight saved bytes at +0x48..+0x4f (byte-exact InitUIState 0x00602940, RestoreSettingsFromEntry 0x005ff560); SaveOnlineSettings 0x005ff850 compares +0x49 (settings +0x1a9) with option 0x5de7b4a, the YouTube login"
+  }
+}

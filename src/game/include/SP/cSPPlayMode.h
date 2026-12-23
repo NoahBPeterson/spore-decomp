@@ -32,7 +32,7 @@ namespace SP { class cAppModeEditorBase; class cCreatureCameraBase; class cIMode
 
 namespace SP {
 
-// dev size 0x14a0 -> retail size 0x36d8 (3 members exact-backed, 3 conflicts, 0 retail-only, 57 unverified)
+// dev size 0x14a0 -> retail size 0x5790 (3 members exact-backed, 3 conflicts, 0 retail-only, 57 unverified)
 // evidence: view s00637f80 is the evidence: 2 of 3 shared members agree with the re-laid offsets, 2 byte-exact users, shifts [-4, 0], declared size 0x54
 // evidence: view s00628d50 agrees (3 shared)
 // evidence: view s00627d50 agrees (3 shared); disagrees on mBabyPhotoMode 0x4e
@@ -179,16 +179,16 @@ class cSPPlayMode : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::Mes
   EA::AutoRefCount<SP::cPropertyList> mPlayModeConfigProperties; // 0x094 (dev 0x08c) relaid
   EA::AutoRefCount<SP::cTexturePreload> mPreloadList;          // 0x098 (dev 0x090) relaid
   SP::SubModeParams_t mPlayModeParams;                         // 0x098 (dev 0x094) relaid
-  unsigned char mRetailPadA4[0xc];                             // 0x0b4 retail-only (see overrides/SP/cSPPlayMode.json)
   SP::PlayMode_Mode_t mCurrentMode;                            // 0x0b8 (dev 0x0b0) relaid
   bool mEnteringPlayMode;                                      // 0x0bc (dev 0x0b4) relaid
   SP::cSPPlayModeSubModeBase* mSubModes[4];                    // 0x0c0 (dev 0x0b8) relaid
   SP::cSPPlayModeSubModeAction mActionMode;                    // 0x0d8 (dev 0x0c8) relaid
-  unsigned char mRetailPadD8[0x10];                            // 0x1d8 retail-only (see overrides/SP/cSPPlayMode.json)
+  unsigned char mRetailPadD8[0x8];                             // 0x1d8 retail-only (see overrides/SP/cSPPlayMode.json)
   SP::cSPPlayModeSubModePhoto mPhotoMode;                      // 0x1d0 (dev 0x1c0) relaid
+  unsigned char mRetailPad1198[0x18];                          // 0x1198 retail-only (see overrides/SP/cSPPlayMode.json)
   SP::cSPPlayModeSubModeDance mDanceMode;                      // 0x1180 (dev 0xfd8) relaid
+  unsigned char mRetailPad1220[0x8];                           // 0x1220 retail-only (see overrides/SP/cSPPlayMode.json)
   SP::cSPPlayModeSubModeMovie mMovieMode;                      // 0x1208 (dev 0x1048) relaid
-  unsigned char mRetailPad3568[0x18];                          // retail-only, place not pinned (see overrides/SP/cSPPlayMode.json)
   SP::cSPPlayModeAnimation mAnimation;                         // 0x3550 (dev 0x132c) relaid
   SP::cAppModeEditorBase* mEditorBaseMode;                     // 0x35dc (dev 0x13b4) relaid
   SP::cSPPlayModeBGMgr mBackGroundMgr;                         // 0x35e0 (dev 0x13b8) relaid
@@ -211,9 +211,12 @@ class cSPPlayMode : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::Mes
   EA::Stopwatch mAnimationTrayTimer;                           // 0x36b8 (dev 0x1480) relaid
   bool mbWaitToOpenAnimationTray;                              // 0x36d0 (dev 0x1498) relaid
   bool mbCapturingGIF;                                         // 0x36d1 (dev 0x1499) relaid
+  bool mbRetail370a;                                           // 0x370a retail-only (see overrides/SP/cSPPlayMode.json)
+  eastl::basic_string<wchar_t,eastl::allocator> mStringTableA[260]; // 0x370c retail-only (see overrides/SP/cSPPlayMode.json)
+  eastl::basic_string<wchar_t,eastl::allocator> mStringTableB[260]; // 0x474c retail-only (see overrides/SP/cSPPlayMode.json)
 };
 #pragma pack(pop)
-// sizeof(cSPPlayMode) expected 0x36d8 (unverified)
+// sizeof(cSPPlayMode) expected 0x5790
 
 }  // namespace SP
 

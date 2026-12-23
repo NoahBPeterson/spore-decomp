@@ -94,12 +94,12 @@ void __thiscall SHandle::B7E1D0(uint32_t mask) {
     q[i] &= ~mask;
 }
 
-struct UF {
+struct UF_s00b7e6f0 {
   uint16_t* mParent;  // +0
   uint16_t* mEnd;     // +4
-  void __thiscall FUN_00b7e150(uint32_t a, uint16_t b);
-  uint16_t __thiscall FUN_00b7e6f0(uint32_t a, uint32_t b);
-  void __thiscall FUN_00b7e790(int limit, uint16_t seed);
+  void FUN_00b7e150(uint16_t a, uint16_t b);
+  uint16_t FUN_00b7e6f0(uint16_t a, uint16_t b);
+  int FUN_00b7e790(int limit, uint32_t seed);
 };
 
 struct cVecObj {
@@ -174,4 +174,14 @@ struct cPlanetRegistry {
 };
 
 namespace __equiv_ann {
+}
+
+// @ 0x00b7e150
+void UF_s00b7e6f0::FUN_00b7e150(uint16_t a, uint16_t b)
+{
+  while (mParent[(uint16_t)a] != b) {
+    uint16_t old = (uint16_t)a;
+    a = mParent[old];
+    mParent[old] = b;
+  }
 }

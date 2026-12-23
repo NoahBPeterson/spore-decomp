@@ -30,4 +30,3 @@
 # only scratch/register directives here (forced build 57 bytes off retail, stock 38) and cannot
 # bridge a 4-byte size gap.  The repo's own named sibling `?PopulateScriptList@@YA_NPAUListUI@@
 # PBDPAUCharVec@@@Z` (s0057e480.cpp) is bookkept nonmatching for exactly this reason.
-00f29f80  277 schedule: PopulateFragmentedList. Guarded 0x3fffffff-count walk over 0x238-byte fragments; the inline label ternary plus the fragment-run inner loop schedule differently (original 383B vs ours 373B, two duplicated returns); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid: fake-arity=197, fault(write)=99, fault(read)=91)

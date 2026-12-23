@@ -6550,3 +6550,18 @@ __declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void*
 {
     ReleaseAutoRefRange(first, last);
 }
+
+// @ 0x012122f0 __unwindfunclet$?RegisterModelResource@@YA_NPAXII@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00754310)
+
+// @ 0x012124d0 __unwindfunclet$?BuildAndRegisterGameModel@@YADHIIPAXHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00755810)
+
+// @ 0x012126a0 __unwindfunclet$?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756d80)
+
+// @ 0x01212660 __unwindfunclet$?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756650)
+
+// @ 0x01212740 __unwindfunclet$?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007573a0)

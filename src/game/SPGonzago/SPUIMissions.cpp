@@ -5480,21 +5480,41 @@ void cUIMissionCardList::ReleaseAll()
     }
 }
 
+struct CountedCard_00e18150 {
+    virtual void AddRef();     // +0x00
+    virtual void Release();    // +0x04
+};
+struct NewCard_00e18150 {
+    char mBody[0x9c];
+    NewCard_00e18150();        // 0x00e147a0
+};
+struct CardRef_00e18150 {
+    CountedCard_00e18150* mpObject;
+    CardRef_00e18150(CountedCard_00e18150* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    CardRef_00e18150(const CardRef_00e18150& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    static void* operator new(unsigned int, void* place) throw() { return place; }
+    ~CardRef_00e18150() { if (mpObject) mpObject->Release(); }
+};
+struct CardRefVector_00e18150 {
+    CardRef_00e18150* mpBegin;
+    CardRef_00e18150* mpEnd;
+    CardRef_00e18150* mpCapacity;
+    __declspec(noalias) void DoInsertValue(CardRef_00e18150* position, const CardRef_00e18150& value);   // 0x00aea5d0
+    void push_back(const CardRef_00e18150& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) CardRef_00e18150(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
 // @ 0x00e18150
 void *cUIMissionCardPanel_s00e1_7c10::AddMissionCard(u32 mission)
 {
-    void *raw = operator new[](0x9c, (char const*)0x13f6b3c, 0, 0, 0, 0);
-    void *card = 0;
-    if (raw != 0) {
-        card = ((void *(__thiscall *)(void *))FUN_00e147a0)(raw);
-    }
-    void *addref = card;
-    if (card != 0) {
-        ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
-    }
-    mCards.PushBack(addref);
-    if (addref != 0) {
-        ((void (__thiscall *)(void *))(*(void ***)addref)[1])(addref);
+    NewCard_00e18150* const card = new (g_allocName_13f6b3c, 0, 0, 0, 0) NewCard_00e18150;
+    {
+        CardRef_00e18150 ref((CountedCard_00e18150*)card);
+        ((CardRefVector_00e18150*)&mCards)->push_back(ref);
     }
     ((void (__thiscall *)(void *, u32, u32))FUN_00e168d0)(card, mission, 0);
     ((void (__thiscall *)(void *))FUN_00e14b70)(this);

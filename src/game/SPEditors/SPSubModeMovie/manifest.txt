@@ -69,3 +69,4 @@
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?LayoutYouTube@Movie@@QAEXXZ  00f05110  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?RegisterMessageHandlers@cSPPlayModeSubModeMovie_s00f0_6ce0@s00f05ee0_ns@@QAEXXZ 00f06ce0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSubModeMovie.cpp  ?ClearIndicatorTextures@cSPPlayModeSubModeMovie_s00f0_6ce0@s00f05ee0_ns@@QAEXXZ  00f06ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModeMovie.cpp  ??0cSPPlayModeSubModeMovie_s0063_ba50@@QAE@XZ  0063c200  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -77,7 +77,7 @@ struct cRTTManager {
     void* GetTextureHandle(int i, int);
     // @ 0x0076dbb0  page texture pointer.
     void* GetTexture(int i, int reserved);
-    // @ 0x0076dc00  copy a 4-dword rect for sub-page `sub` into out.
+    // 0x0076dc00  copy a 4-dword rect for sub-page `sub` into out.
     bool  GetRect(int i, int sub, int* out);
     // @ 0x0076dc70  copy the rect and its (w,h) deltas.
     bool  GetRectSizes(int i, int sub, int* a, int* b, int* c, int* d);
@@ -100,17 +100,6 @@ void* cRTTManager::GetTexture(int i, int)
     if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return 0;
     if (mTexturePages.mBegin[i].mRefCount <= 0) return 0;
     return mTexturePages.mBegin[i].mTexture;
-}
-
-// @ 0x0076dc00
-bool cRTTManager::GetRect(int i, int sub, int* out)
-{
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    int* src = (int*)((char*)mTexturePages.mBegin[i].mData + sub * 0x20);
-    out[0] = src[0]; out[1] = src[1]; out[2] = src[2]; out[3] = src[3];
-    return true;
 }
 
 // @ 0x0076dc70

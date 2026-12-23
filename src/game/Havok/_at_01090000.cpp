@@ -5105,6 +5105,7 @@ void hkWorldOperationUtil_internalActivateIsland_f870m(hkWorld_s0109_f870m* worl
     inactive.m_size = inactive.m_size - 1;
     island->m_storageIndex = (uint16_t)(world->m_activeSimulationIslands.m_size - 1);
     island->m_active = 1;
+    _ReadWriteBarrier();
     island->m_pad34 = 0;
     island->m_pad38 = 0;
     for (int i = 0; i < island->m_entitiesSize; i++)

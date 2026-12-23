@@ -1552,3 +1552,6 @@ void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexV
     sliceD -= mpCamera->mSliceSpacing;
   }
 }
+
+// @ 0x01216fe0 __unwindfunclet$?SetupCommands@Font@@QAEXPAXPAD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007eccd0)

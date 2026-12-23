@@ -1384,11 +1384,10 @@ struct VecE_00643b50 : VecBase_00643b50 {
     VecE_00643b50(const VecT<Entry>& x)
         : VecBase_00643b50((uint32_t)(x.mpEnd - x.mpBegin), (char*)&x + 0xc)
     {
+        Tag_00643b50 tag;
         Entry* last = x.mpEnd;
         Entry* first = x.mpBegin;
-        Tag_00643b50 tag;
         uint32_t tv = *(volatile uint32_t*)&tag;
-        _ReadWriteBarrier();
         mpEnd = DoUninitCopy_00643b50(first, last, mpBegin, tv);
     }
 };

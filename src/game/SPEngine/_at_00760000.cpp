@@ -21,6 +21,7 @@ extern const float kDepthBiasStep;
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/cGraphicsResourceFactory.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
@@ -1188,19 +1189,26 @@ struct ElementVector {
 // 0x760ea0 -- 0xc-byte intrusive-refcount element vector
 struct RefCountedAt8_s760ea0 { virtual void AddRef(); virtual void Release(); int mRefCount; };
 struct Elem3_s760ea0 {
-    RefCountedAt8_s760ea0* p; void* a; void* b;
-    Elem3_s760ea0() {}
-    Elem3_s760ea0(const Elem3_s760ea0& o) : p(o.p) { if (p) p->AddRef(); a = o.a; b = o.b; }
-    ~Elem3_s760ea0() { if (p) p->Release(); }
+    EA::AutoRefCount<RefCountedAt8_s760ea0> mpLayer; unsigned int mLayerNumber; unsigned int mLayerFlags;
+    Elem3_s760ea0(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags)
+        : mpLayer(layer), mLayerNumber(layerNumber), mLayerFlags(flags) {}
+    Elem3_s760ea0(const Elem3_s760ea0& o)
+        : mpLayer(o.mpLayer), mLayerNumber(o.mLayerNumber), mLayerFlags(o.mLayerFlags) {}
+    Elem3_s760ea0& operator=(const Elem3_s760ea0& o);   // 0x00760b50
 };
+__declspec(noinline) Elem3_s760ea0& Elem3_s760ea0::operator=(const Elem3_s760ea0& o)
+{
+    mpLayer = o.mpLayer;
+    mLayerNumber = o.mLayerNumber;
+    mLayerFlags = o.mLayerFlags;
+    return *this;
+}
 struct Vec3_s760ea0 {
     Elem3_s760ea0* mpBegin; Elem3_s760ea0* mpEnd; Elem3_s760ea0* mpCapacity;
     Elem3_s760ea0* insert(Elem3_s760ea0* position, const Elem3_s760ea0& value);   // 0x760ea0
     void DoInsertValue(Elem3_s760ea0* position, const Elem3_s760ea0& value);      // 0x760ca0
-    void setByKey(RefCountedAt8_s760ea0* layer, unsigned int key, void* flags);   // 0x760fd0
 };
-struct Vec12_s760f50 {
-    Elem3_s760ea0* mpBegin; Elem3_s760ea0* mpEnd;
+struct Vec12_s760f50 : Vec3_s760ea0 {
     Elem3_s760ea0* EraseRange(Elem3_s760ea0*, Elem3_s760ea0*);   // 0x7823b0
     ~Vec12_s760f50();                                            // 0x781b10
     bool empty() const { return mpBegin == mpEnd; }
@@ -1211,6 +1219,7 @@ struct LayerBase1_s760f50 { virtual void Slot0(); ~LayerBase1_s760f50() {} };   
 struct D_760f50 : LayerBase0_s760f50, LayerBase1_s760f50 {
     int mRefCount; Vec12_s760f50 mLayers;
     ~D_760f50();
+    void SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags);   // 0x00760fd0
 };
 // thunk objects
 struct D0_s7610 { void call(); };
@@ -1367,35 +1376,22 @@ D_760f50::~D_760f50()
 }
 
 // @ 0x00760fd0
-void Vec3_s760ea0::setByKey(RefCountedAt8_s760ea0* layer, unsigned int key, void* flags)
+void D_760f50::SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags)
 {
-    Elem3_s760ea0* first = mpBegin;
-    Elem3_s760ea0* last = mpEnd;
-    Elem3_s760ea0* it = first;
+    Elem3_s760ea0* it = mLayers.mpBegin;
+    Elem3_s760ea0* last = mLayers.mpEnd;
     if (it != last) {
-        while (key > *(unsigned int*)((char*)it + 4)) {
-            it = (Elem3_s760ea0*)((char*)it + 0xc);
-            if (it == last) break;
-        }
+        do {
+            if (layerNumber <= it->mLayerNumber) break;
+            ++it;
+        } while (it != last);
+        _ReadWriteBarrier();
     }
-    if (it != last && key == *(unsigned int*)((char*)it + 4)) {
-        RefCountedAt8_s760ea0* old = *(RefCountedAt8_s760ea0**)it;
-        if (layer != old) {
-            if (layer) layer->AddRef();
-            *(RefCountedAt8_s760ea0**)it = layer;
-            if (old) old->Release();
-        }
-        *(unsigned int*)((char*)it + 4) = key;
-        *(void**)((char*)it + 8) = flags;
-        return;
+    if (it != last && layerNumber == it->mLayerNumber) {
+        *it = Elem3_s760ea0(layer, layerNumber, flags);
+    } else {
+        mLayers.insert(it, Elem3_s760ea0(layer, layerNumber, flags));
     }
-    Elem3_s760ea0 val;
-    val.p = layer;
-    if (layer) layer->AddRef();
-    val.a = (void*)key;
-    val.b = flags;
-    insert(it, val);
-    if (val.p) val.p->Release();
 }
 
 // @ 0x007610f0

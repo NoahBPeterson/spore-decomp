@@ -47,3 +47,8 @@
 ../src/game/Havok/_at_010a0000.cpp  ?hkWorldAgentUtil_warpTime@@YAXPAVhkSimulationIsland_s010a_32c0@@MABUhkTransform_s010a_38c0@@1@Z  010a38c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?getRuntimeInfo@hkSimpleContactConstraintData_s010a_3e30@@UBEXVhkBool_s010a_32c0@@AAUhkConstraintRuntime_s010a_3e30@@@Z  010a3e30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?getConstraintInfo@hkMassChangerConstraintData@@UBEXAAUhkConstraintInfo@@@Z  010a3c10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _FUN_010aa5f0  010aa5f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _FUN_010aa890  010aa890  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _FUN_010aab50  010aab50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _FUN_010aae10  010aae10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _FUN_010ab0e0  010ab0e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

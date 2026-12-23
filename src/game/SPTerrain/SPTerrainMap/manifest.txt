@@ -63,3 +63,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Slope16@CubeOwner@@QAEMPBM@Z  00f70080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?GetRatio@cTerrainEffectMapNormal@@QAEMPBM@Z  00f6f7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?GetScaledColor@CCubeQuery@@QAE?AV?$Vector4Template@M$0A@@fpu@math@rw@@PBV2345@@Z  00f716b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?F7d3d0@cParticlesEffectCore@Swarm@EA@@QAEXPAUcParamFactory@23@@Z  00f7d3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

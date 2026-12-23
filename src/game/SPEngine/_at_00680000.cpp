@@ -701,7 +701,6 @@ struct Factory : GmeEditorResBase {
     char Create(int* mgr, int** out, int a, int b);
     void ReadMapA(MapA* map, IRd* r);
     void ReadMapC(MapC* map, IRd* r);               // 0x0684a90
-    void WriteMapC(MapC* map, IWrt* w);
     void ReadMapB(MapB* map, IRd* r);
 
     // out-of-slice helpers
@@ -1449,19 +1448,22 @@ struct ObjB50AssignT { void assign(const void* src); };            // 0x0681b50
 struct ObjACtorT { void ctor(const void* src); };                  // 0x0681a10 (thiscall)
 struct LoadEntriesT { };             // 0x06812c0
 struct ReadStrKeyT  { void read(void* out, IRd* r); };             // 0x0680560
+static __forceinline char* S8UninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    MemcpyT(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
 struct S8_s0068_2f40 {
     char* mpBegin; char* mpEnd; char* mpCap;
     S8_s0068_2f40() {}
     void Init(int n);                           // 0x0475ab0
     __forceinline S8_s0068_2f40(const S8_s0068_2f40& x) {
         mpBegin = 0; mpEnd = 0; mpCap = 0;
-        char* xEnd = x.mpEnd;
-        char* xBegin = x.mpBegin;
-        int n = xEnd - xBegin;
+        const char* const pEnd = x.mpEnd;
+        const char* const pBegin = x.mpBegin;
+        const unsigned n = (unsigned)(pEnd - pBegin);
         this->Init(n + 1);
-        char* p = this->mpBegin;
-        MemcpyT(p, xBegin, (uint32_t)n);
-        mpEnd = p - xBegin + xEnd;
+        mpEnd = S8UninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     ~S8_s0068_2f40() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
@@ -1529,7 +1531,7 @@ struct Elem1800 {
 };
 struct Elem1800CtorT { void ctor(); };                         // 0x0680890 (thiscall)
 struct ObjLoaderT {
-    void load1800(void* vec, IRd* r);      // 0x0683700
+    void LoadObjects(void* vec, IRd* r);      // 0x0683700
     void loadA(void* vec, IRd* r);         // 0x0683AB0
 };
 struct ListHead { ListHead* mpNext; ListHead* mpPrev; };
@@ -1926,25 +1928,79 @@ V48& V48::operator=(const V48* other)
     return VectorAssignment::assign(*this, *other, &V48::mpBegin, &V48::mpEnd, &V48::mpEndCap);
 }
 
-// @ 0x00680fc0
-void Save_00680fc0(WF80* wthis, MapV* map, IWrt14* w)
-{
-    int nSize = map->mnSize;
-    w->Write(&nSize, 4);
-    for (RNode* n = map->mAnchor.mpBegin; n != (RNode*)&map->mAnchor; n = (RNode*)RBTreeIncrement((RBNode*)n)) {
-        int key = n->mKey;
-        ObjC30 tmp(n->mVal);
-        w->Write(&key, 4);
-        int size = tmp.mStr.mpEnd - tmp.mStr.mpBegin;
-        ::WriteUint32(w, &tmp.mStr.mpBegin, size, 0);
-        if (size)
-            w->Write(tmp.mStr.mpBegin, size);
-        Thing t;
-        wthis->Make5c0(&t, w);
-        if ((int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin) > 1 && tmp.mStr.mpBegin)
-            EASTL_dealloc(tmp.mStr.mpBegin);
+namespace BlockEntryMap {
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnAllocator;
+    ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_dealloc(mpBegin);
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char mColor;
+};
+// eastl::vector of 0x48-byte blocks
+struct BlockVector {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnAllocator[2];
+    ~BlockVector();                 // 0x00680730
+};
+struct Entry {
+    String mName;
+    BlockVector mBlocks;            // +0x10
+    Entry(const Entry& other);      // 0x00680c30
+};
+struct Pair {
+    unsigned first;
+    Entry second;
+};
+struct ValueNode : Node {
+    Pair mValue;                    // +0x10
+};
+// eastl::map<unsigned, Entry>
+struct EntryMap {
+    int mnCompare;
+    Node mAnchor;                   // +0x04
+    unsigned mnSize;                // +0x14
+};
+static inline void WriteLength(IWrt* stream, unsigned length) { ::WriteUint32(stream, &length, 1, 0); }
+struct EntryWriter {
+    void WriteBlocks(const BlockVector& blocks, IWrt* stream);     // 0x006805c0
+    void WriteMap(const EntryMap& entries, IWrt* stream);
+    __forceinline void WriteEntry(const Pair& value, IWrt* stream);
+};
+__forceinline void EntryWriter::WriteEntry(const Pair& value, IWrt* stream)
+{
+    const unsigned key = value.first;
+    const Entry entry(value.second);
+    stream->Write(&key, 4);
+    const unsigned length = entry.mName.size();
+    WriteLength(stream, length);
+    if (length)
+        stream->Write(entry.mName.mpBegin, length);
+    WriteBlocks(entry.mBlocks, stream);
 }
+
+// @ 0x00680fc0
+void EntryWriter::WriteMap(const EntryMap& entries, IWrt* stream)
+{
+    const unsigned count = entries.mnSize;
+    stream->Write(&count, 4);
+    for (const Node* i = entries.mAnchor.mpNodeLeft; i != &entries.mAnchor; i = (Node*)RBTreeIncrement((RBNode*)i))
+        WriteEntry(static_cast<const ValueNode*>(i)->mValue, stream);
+}
+}  // namespace BlockEntryMap
 
 // @ 0x00681250
 void __stdcall ReadVecU32(VU32* v, IRd12* s)
@@ -2837,7 +2893,7 @@ ObjY_s0068_2f40::ObjY_s0068_2f40(const ObjY_s0068_2f40& o)
 : mStr(o.mStr), m(o.m) {}
 
 // @ 0x00683700
-void ObjLoaderT::load1800(void* vec, IRd* r)
+void ObjLoaderT::LoadObjects(void* vec, IRd* r)
 {
     void* self = this;
     int count;
@@ -3078,22 +3134,80 @@ void Factory::ReadMapA(MapA* map, IRd* r)
     }
 }
 
-// @ 0x006841a0
-void Factory::WriteMapC(MapC* map, IWrt* w)
-{
-    int n = (int)map->mnSize;
-    w->Write(&n, 4);
-    NodeC* anchor = (NodeC*)&map->mpAnchor;
-    for (NodeC* p = map->mpBegin; p != anchor; p = (NodeC*)RBTreeIncrement((RBNode*)p)) {
-        int key = p->mKey;
-        ObjY tmp(p->mVal);
-        int len = (int)(tmp.mVec.mpEnd - tmp.mVec.mpBegin);
-        w->Write(&key, 4);
-        ::WriteUint32(w, &len, 1, 0);
-        if (len) w->Write(tmp.mVec.mpBegin, len);
-        ((SerCtx*)this)->WriteMap1700((Map2*)&tmp.mMap, w);
+namespace GroupEntryMap {
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnAllocator;
+    ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_dealloc(mpBegin);
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char mColor;
+};
+// eastl::map<unsigned, Obj1700>
+struct GroupMap {
+    int mnCompare;
+    Node mAnchor;                   // +0x04
+    unsigned mnSize;                // +0x14
+    int mnAllocator;                // +0x18
+    ~GroupMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    void DoNukeSubtree(Node* node); // 0x00681480
+};
+struct Entry {
+    String mName;
+    GroupMap mGroups;               // +0x10
+    Entry(const Entry& other);      // 0x00683670
+};
+struct Pair {
+    unsigned first;
+    Entry second;
+};
+struct ValueNode : Node {
+    Pair mValue;                    // +0x10
+};
+// eastl::map<unsigned, Entry>
+struct EntryMap {
+    int mnCompare;
+    Node mAnchor;                   // +0x04
+    unsigned mnSize;                // +0x14
+};
+static inline void WriteLength(IWrt* stream, unsigned length) { ::WriteUint32(stream, &length, 1, 0); }
+struct EntryWriter {
+    void WriteGroups(const GroupMap& groups, IWrt* stream);         // 0x00681f10
+    void WriteMap(const EntryMap& entries, IWrt* stream);
+    __forceinline void WriteEntry(const Pair& value, IWrt* stream);
+};
+__forceinline void EntryWriter::WriteEntry(const Pair& value, IWrt* stream)
+{
+    const unsigned key = value.first;
+    const Entry entry(value.second);
+    stream->Write(&key, 4);
+    const unsigned length = entry.mName.size();
+    WriteLength(stream, length);
+    if (length)
+        stream->Write(entry.mName.mpBegin, length);
+    WriteGroups(entry.mGroups, stream);
 }
+
+// @ 0x006841a0
+void EntryWriter::WriteMap(const EntryMap& entries, IWrt* stream)
+{
+    const unsigned count = entries.mnSize;
+    stream->Write(&count, 4);
+    for (const Node* i = entries.mAnchor.mpNodeLeft; i != &entries.mAnchor; i = (Node*)RBTreeIncrement((RBNode*)i))
+        WriteEntry(static_cast<const ValueNode*>(i)->mValue, stream);
+}
+}  // namespace GroupEntryMap
 
 // @ 0x006842c0
 bool FactSer::ser_6842c0(int* a, int* b, int c, int d)
@@ -3101,7 +3215,7 @@ bool FactSer::ser_6842c0(int* a, int* b, int c, int d)
     (void)c; (void)d;
     int i = a ? ((FactQuery*)a)->Find(0x355d6f5) : 0;
     void* u = ((FactStream*)b)->GetWriter();
-    ((Factory*)this)->WriteMapC((MapC*)((i + 0x50)), (IWrt*)u);
+    FUN_006841a0((void*)(i + 0x50), u);
     ((SerCtx*)this)->WriteMap2A10((Map3*)((i + 0x18)), (IWrt*)u);
     FUN_00680fc0((void*)(i + 0x34), u);
     ((SerCtx*)this)->WriteVecA((VV12*)((i + 0x6c)), (IWrt*)u);
@@ -3255,7 +3369,7 @@ void Factory::ReadMapB(MapB* map, IRd* r)
         ReadInt32(r, &w[2], 1, 0);
         ReadInt32(r, &w[1], 1, 0);
         LoadEntries(&val->mM, r);
-        ((ObjLoaderT*)this)->load1800(&val->mVec, r);
+        ((ObjLoaderT*)this)->LoadObjects(&val->mVec, r);
     }
 }
 
@@ -4924,3 +5038,6 @@ extern "C" u32 gMaskTable[33] = { 0, 0, 3, 6, 12, 20, 48, 96, 184, 272, 576, 128
 extern "C" u8 gSerTag[4] = { 115, 112, 79, 114 };  // 0x0140369c
 extern "C" u8 gMagicA[8] = { 206, 199, 173, 230, 0, 0, 0, 0 };  // 0x014036a0
 extern "C" u8 gMagicB[72] = { 92, 163, 241, 230, 0, 0, 0, 0, 0, 0, 0, 0, 92, 163, 241, 230, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127, 0, 0, 127, 67, 255, 255, 127, 127 };  // 0x014036a8
+
+// @ 0x01219c70 __unwindfunclet$?DoInsertValue@ElementVector@port_006831f0@@QAEXPAUElement@2@ABU32@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006831f0)
