@@ -274,6 +274,7 @@ struct SprVec {
     SprVec() { b = 0; e = 0; c = 0; }
     ~SprVec();
     void __thiscall Resize(unsigned int n);
+    int size() const { return e - b; }
     SpriteRef* begin() { return b; }
     SpriteRef* end() { return e; }
     static __forceinline SpriteRef* CopyF(SpriteRef* f, SpriteRef* l, SpriteRef* d) {
@@ -344,6 +345,8 @@ struct ShaderState {
     SprVec tabB[16];
 
     Res* GetVS(int i) { return vs[i]; }
+    SprVec& GetTabA(int i) { return tabA[i]; }
+    SprVec& GetTabB(int i) { return tabB[i]; }
     Res* GetPS(int i) { return ps[i]; }
     ShaderState();
     ~ShaderState();
@@ -356,7 +359,7 @@ extern Dev* g_d3dDevice;
 
 struct TexBind {
     int slot;
-    int** tex;
+    int* tex;
     int mReserved[2];
 };
 struct TexBindList {
@@ -783,7 +786,15 @@ struct ResKey {
 };
 struct KeyVec {
     ResKey* mpBegin; ResKey* mpEnd; ResKey* mpCapacity;
-    void DoInsertValue(ResKey* pos, const ResKey& v);
+    void push_back(const ResKey& v) {
+        if (mpEnd < mpCapacity) {
+            ResKey* p = mpEnd++;
+            if (p) new (p) ResKey(v);
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
+    __declspec(noalias) void DoInsertValue(ResKey* pos, const ResKey& v);
 };
 struct MatIter {
     uint32_t* mpNode;
@@ -1148,10 +1159,10 @@ void ShaderDispatch(int count, SpriteRef* refs, bool flag, int softState, bool d
 int SP_DirectShaderDispatchCallback()
 {
     int idx = 0;
+    ShaderState* ss = g_activeShader;
     if (g_curShader) {
         idx = g_curShader->index;
     }
-    ShaderState* ss = g_activeShader;
     if (!ss->vs[idx] || !ss->ps[idx]) {
         idx = 0;
     }
@@ -1167,21 +1178,19 @@ int SP_DirectShaderDispatchCallback()
         g_d3dDevice->SetPixelShader(p);
         g_curPS = p;
     }
-    SprVec* ta = &ss->tabA[idx];
-    ShaderDispatch(ta->e - ta->b, ta->b, true, g_softState, vsChanged);
-    SprVec* tb2 = &ss->tabB[idx];
-    ShaderDispatch(tb2->e - tb2->b, tb2->b, false, g_softState, psChanged);
+    ShaderDispatch(ss->GetTabA(idx).size(), ss->GetTabA(idx).begin(), true, g_softState, vsChanged);
+    ShaderDispatch(ss->GetTabB(idx).size(), ss->GetTabB(idx).begin(), false, g_softState, psChanged);
     for (int k = 0; k < 64; ++k) {
         g_shaderDirty[k] = 0;
     }
     FUN_011f7850();
     FUN_011f6920();
-    TexBindList* tb = g_texBinds;
-    if (tb) {
+    if (g_texBinds) {
+        TexBindList* tb = g_texBinds;
         for (int i = 0; i < tb->count; ++i) {
             int slot = tb->items[i].slot;
             if (tb->items[i].tex) {
-                ActiveState_SetTexture(slot, **tb->items[i].tex);
+                ActiveState_SetTexture(slot, *tb->items[i].tex);
                 g_rasterDelta |= 1 << slot;
             } else {
                 ActiveState_SetTexture(slot, 0);
@@ -2810,14 +2819,11 @@ int32_t MaterialManagerBig::GetExternalReferenceKeys(int32_t n, uint32_t* ids, K
     int32_t result = GetExternalReferences(n, ids, &refs, extra);
     int32_t cnt = refs.mpEnd - refs.mpBegin;
     for (int32_t i = 0; i < cnt; ++i) {
-        ResKey k(refs.mpBegin[i].mInstance, refs.mpBegin[i].mGroup);
-        if (out->mpEnd < out->mpCapacity) {
-            ResKey* p = out->mpEnd;
-            out->mpEnd = p + 1;
-            if (p) new (p) ResKey(k);
-        } else {
-            out->DoInsertValue(out->mpEnd, k);
-        }
+        ResKey k;
+        k.mType = 0x2F4E681B;
+        k.mGroup = refs.mpBegin[i].mGroup;
+        k.mInstance = refs.mpBegin[i].mInstance;
+        out->push_back(k);
     }
     return result;
 }
@@ -3222,7 +3228,10 @@ bool MaterialManagerCore::Update2670()
     cDirectPropertyList* props = g_sAppProps;
     int a = props->GetIntProperty(0x1a34e253u);
     int b = props->GetIntProperty(0xe1408308u);
-    mCount = (b < 0 || a <= b) ? a : b;
+    if (b >= 0 && a > b)
+        mCount = b;
+    else
+        mCount = a;
 
     bool ok = false;
 
@@ -3240,17 +3249,14 @@ bool MaterialManagerCore::Update2670()
     void* mgr = GetManager67dcd0();
     void* res = ((void* (__thiscall*)(void*, void*))*(void**)(*(char**)mgr + 0x58))(mgr, &key);
     if (res != 0) {
-        bool v80 = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x80))(this, res);
-        bool v78 = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x78))(this, res);
-        ok = (v78 && v80) ? true : false;
-        bool v7c = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x7c))(this, res);
-        if (v7c && ok)
-            return true;
+        ok = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x80))(this, res);
+        ok = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x78))(this, res) && ok;
+        ok = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x7c))(this, res) && ok;
     }
 
-    ok = false;
-    FUN_006bb1c0("Could not find a needed package.\n\nThe data directory is missing or corrupt.",
-                 0x3ec, 1, 0);
+    if (!ok)
+        FUN_006bb1c0("Could not find a needed package.\n\nThe data directory is missing or corrupt.",
+                     0x3ec, 1, 0);
     return ok;
 }
 

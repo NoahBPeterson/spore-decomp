@@ -338,6 +338,14 @@ void* ImageCursorProvider::AsInterface(unsigned int id)
 // @ 0x0097dac0
 const char* __stdcall FUN_0097dac0(int) { return "ImageCursorProvider"; }
 
+namespace Cur
+{
+struct MousePoint {
+    int x, y;
+    MousePoint() : x(0), y(0) {}
+};
+}
+
 // @ 0x0097dad0
 namespace Cur
 {
@@ -363,14 +371,10 @@ struct CursorWindowCtor : Window {
     virtual void cw5();                                      // 0x961e80
     virtual void cw6();                                      // 0x950bb0
     ImageCursor* mpCursor;   // +0x20c
-    int          mMouseX;    // +0x210
-    int          mMouseY;    // +0x214
+    MousePoint   mMouse;     // +0x210
     CursorWindowCtor();
 };
-CursorWindowCtor::CursorWindowCtor() {
-    mpCursor = 0;
-    mMouseX = 0;
-    mMouseY = 0;
+CursorWindowCtor::CursorWindowCtor() : mpCursor(0) {
     SetFlag(0x40, 1);
     SetFlag(0x10, 1);
     SetFlag(0x200, 1);

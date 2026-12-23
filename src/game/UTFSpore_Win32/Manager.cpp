@@ -1087,7 +1087,81 @@ namespace RT
     }
 }
 
+struct VecNodeAlloc_s008899b0 { EA::Allocator::ICoreAllocator* mpCoreAllocator; unsigned int mFlags; };
+struct VecPolicy_s008899b0 { float mfMaxLoadFactor; float mfGrowthFactor; unsigned int mnNextResize; };
+struct VecNode_s008899b0 {
+    unsigned int mKey;                     // +0x00
+    unsigned int* mpBegin;                 // +0x04
+    unsigned int* mpEnd;                   // +0x08
+    unsigned int* mpCapacity;              // +0x0c
+    VecNodeAlloc_s008899b0 mAllocator;     // +0x10
+    VecNode_s008899b0* mpNext;             // +0x18
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    unsigned int* DoAllocate(unsigned int n)
+    {
+        return n ? static_cast<unsigned int*>(mAllocator.mpCoreAllocator->Alloc(n * 4, 0, mAllocator.mFlags)) : 0;
+    }
+};
+struct VecTable_s008899b0 {
+    unsigned int mFunctors;                // +0x00
+    VecNode_s008899b0** mpBucketArray;     // +0x04
+    unsigned int mnBucketCount;            // +0x08
+    unsigned int mnElementCount;           // +0x0c
+    VecPolicy_s008899b0 mRehashPolicy;     // +0x10
+    VecNodeAlloc_s008899b0 mAllocator;     // +0x1c
+    VecTable_s008899b0(const VecTable_s008899b0& src);
+};
+template <typename T> static __forceinline T* UninitCopyPod_s008899b0(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+
 // @ 0x008899b0
+VecTable_s008899b0::VecTable_s008899b0(const VecTable_s008899b0& src)
+{
+    mFunctors = src.mFunctors;
+    mnBucketCount = src.mnBucketCount;
+    mnElementCount = src.mnElementCount;
+    mRehashPolicy = src.mRehashPolicy;
+    mAllocator = src.mAllocator;
+    if (mnElementCount != 0) {
+        unsigned int n = mnBucketCount;
+        unsigned int byteSize = n * sizeof(VecNode_s008899b0*);
+        VecNode_s008899b0** buckets = static_cast<VecNode_s008899b0**>(
+            mAllocator.mpCoreAllocator->Alloc(byteSize + sizeof(VecNode_s008899b0*), 0, mAllocator.mFlags));
+        memset(buckets, 0, byteSize);
+        buckets[n] = reinterpret_cast<VecNode_s008899b0*>(-1);
+        mpBucketArray = buckets;
+        for (unsigned int idx = 0; idx < src.mnBucketCount; idx++) {
+            const VecNode_s008899b0* node = src.mpBucketArray[idx];
+            VecNode_s008899b0** slot = &mpBucketArray[idx];
+            for (; node != 0; node = node->mpNext) {
+                VecNode_s008899b0* copy = static_cast<VecNode_s008899b0*>(
+                    mAllocator.mpCoreAllocator->Alloc(sizeof(VecNode_s008899b0), 0, mAllocator.mFlags));
+                if (copy != 0) {
+                    copy->mKey = node->mKey;
+                    const unsigned int count = node->size();
+                    copy->mAllocator = node->mAllocator;
+                    unsigned int* const p = copy->DoAllocate(count);
+                    copy->mpBegin = p;
+                    copy->mpEnd = p;
+                    copy->mpCapacity = p + count;
+                    copy->mpEnd = UninitCopyPod_s008899b0(node->mpBegin, node->mpEnd, p);
+                }
+                copy->mpNext = 0;
+                *slot = copy;
+                slot = &copy->mpNext;
+            }
+        }
+        return;
+    }
+    mnBucketCount = 1;
+    mpBucketArray = (VecNode_s008899b0**)gEmptyBuckets;
+    mnElementCount = 0;
+    mRehashPolicy.mnNextResize = 0;
+}
+
+// @ 0x00889d90
 namespace RT
 {
     struct GlyphCacheTexture_s008899b0

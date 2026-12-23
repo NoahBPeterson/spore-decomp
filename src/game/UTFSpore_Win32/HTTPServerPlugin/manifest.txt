@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/HTTPServerPlugin.cpp  ?replace_0091ba20@EStr@@QAEPAU1@IIPBD@Z  0091ba20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPServerPlugin.cpp  ?replace_0091ba20@EStr@@QAEPAU1@PAD0PBD1@Z  0091b880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

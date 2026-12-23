@@ -162,8 +162,12 @@ typedef bool  (__thiscall *FnVb2i)(void*, int, int, void**);
 struct IRef2 { virtual void AddRef(); virtual void Release(); };
 struct B0 { virtual void f0(); virtual void f1(); };
 struct B1 { virtual void g0(); virtual void g1(); int m8; B1() : m8(0) {} };
+struct Ref_00666a60 {
+  IRef2* mp;
+  Ref_00666a60(IRef2* p) : mp(p) { if (mp) mp->AddRef(); }
+};
 struct WidA : B0, B1 {
-  int mC; IRef2* m10; bool b14; bool b15;
+  int mC; Ref_00666a60 m10; bool b14; bool b15;
   WidA(IRef2* p);
 };
 struct WidB : B0, B1 {
@@ -870,10 +874,7 @@ void CW::SetImg(void* img, int b, int c)
 
 // @ 0x00666a60
 WidA::WidA(IRef2* p)
-: mC(0), m10(p) {
-  if (p) p->AddRef();
-  b14 = false;
-  b15 = false;
+: mC(0), m10(p), b14(false), b15(false) {
 }
 
 // @ 0x00666af0

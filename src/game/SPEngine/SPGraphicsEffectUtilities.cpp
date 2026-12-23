@@ -17,35 +17,40 @@ struct IVertexSink {
     virtual int  Lock(int wanted, char** pDst, int* pStride);   // returns how many it granted
     virtual void Unlock();
 };
+struct ModelKey {
+    unsigned int mInstance;
+    unsigned int mGroup;
+    ModelKey() : mInstance(0), mGroup(0) {}
+};
 struct ModelSetVector {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     unsigned mAllocator[2];
-    ModelSetVector() {}
+    ModelSetVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ModelSetVector() {
         if (mpBegin && ((int*)mpBegin)[-1])
             EASTL_allocator_deallocate(mpBegin);
     }
+};
+struct ModelSetState {
+    int   m38, m3c;
+    unsigned char m40, m41, m42, m43;
+    unsigned short m44;
+    float m48;
+    int   m4c;
+    ModelSetState() { m38 = -1; m3c = -1; m40 = 0; m41 = 0; m42 = 0; m43 = 0; m44 = 0; m48 = 0.0f; }
 };
 class cModelInstanceSet {
 public:
     virtual void v0(IVertexSink* pSink);         // 0x6f3410
     virtual void v1();                           // 0x6f3dd0
 
-    unsigned int mModelInstance;                 // +0x4
-    unsigned int mModelGroup;                    // +0x8
+    ModelKey mModelKey;                          // +0x4
     ModelSetVector mTransforms;                 // +0x0c
     ModelSetVector mColors;                     // +0x20
     void* mRenderer;                             // +0x34
-    int   m38;                                   // +0x38
-    int   m3c;                                   // +0x3c
-    unsigned char m40;                           // +0x40
-    unsigned char m41, m42, m43;                 // +0x41..0x43
-    unsigned short m44;                          // +0x44
-    char  pad46[2];                              // +0x46
-    float m48;                                   // +0x48
-    char  pad4c[4];                              // +0x4c
+    ModelSetState mState;                        // +0x38
     int   m50;                                   // +0x50
     int   m54;                                   // +0x54
     int   mSetID;                                // +0x58
@@ -89,24 +94,9 @@ void cModelInstanceSet::Update()
 }
 
 // @ 0x006f3d00
-cModelInstanceSet::cModelInstanceSet() {
-    mModelInstance = 0;
-    mModelGroup = 0;
-    mTransforms.mpBegin = 0;
-    mTransforms.mpEnd = 0;
-    mTransforms.mpCapacity = 0;
-    mColors.mpBegin = 0;
-    mColors.mpEnd = 0;
-    mColors.mpCapacity = 0;
-    mRenderer = 0;
-    m38 = -1;
-    m3c = -1;
-    m40 = 0;
-    m41 = 0;
-    m42 = 0;
-    m43 = 0;
-    m44 = 0;
-    m48 = 0.0f;
+cModelInstanceSet::cModelInstanceSet()
+    : mRenderer(0)
+{
     m50 = -1;
     m54 = -1;
     mSetID = -1;
@@ -131,9 +121,9 @@ void cModelInstanceSet::AddToRenderer(void* pRenderer)
         }
         mSetID = -1;
     }
-    m38 = (int)mModelInstance;
-    m3c = (int)mModelGroup;
-    m40 = 9;
+    mState.m38 = (int)mModelKey.mInstance;
+    mState.m3c = (int)mModelKey.mGroup;
+    mState.m40 = 9;
     void* old = mRenderer;
     if (old != pRenderer) {
         if (pRenderer) (*(void (__thiscall**)(void*))(Vt(pRenderer) + 0))(pRenderer);
@@ -141,7 +131,7 @@ void cModelInstanceSet::AddToRenderer(void* pRenderer)
         if (old) (*(void (__thiscall**)(void*))(Vt(old) + 1))(old);
     }
     if (mRenderer) {
-        if ((*(char (__thiscall**)(void*, void*, int*, int*))(Vt(mRenderer) + 11))(mRenderer, this, &m38, &mSetID)) {
+        if ((*(char (__thiscall**)(void*, void*, int*, int*))(Vt(mRenderer) + 11))(mRenderer, this, &mState.m38, &mSetID)) {
             (*(void (__thiscall**)(void*, int, int*))(Vt(mRenderer) + 4))(mRenderer, 9, &m5c);
             (*(void (__thiscall**)(void*, int, int))(Vt(mRenderer) + 14))(mRenderer, mSetID, 1);
             Update();

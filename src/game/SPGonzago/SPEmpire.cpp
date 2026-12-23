@@ -7,6 +7,9 @@
 #include "SP/cString.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "SP/cStarManager.h"
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
@@ -147,11 +150,6 @@ struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatU
     float GetBackgroundTurretDPS(int);  // 0x01029de0
     float GetUFOHealth(int, int);  // 0x0102a630
 };
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
     bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
@@ -3251,79 +3249,78 @@ void* cEmpire_s00c3_49e0::FUN_00c352f0(void* p)
     return p;
 }
 
+// eastl::fixed_vector<int, N> as retail lays it out here: the vector header, then the elements.
+template <unsigned N>
+struct PersonalityWeights : EVec {
+    int mBuffer[N];
+
+    PersonalityWeights(unsigned n, const int& value)
+    {
+        mBegin = mEnd = mBuffer;
+        mCapacity = mBuffer + N;
+        Insert_33da0(mEnd, n, const_cast<int*>(&value));
+    }
+    int& operator[](unsigned i) { return static_cast<int*>(mBegin)[i]; }
+};
+
+static __forceinline void SetEmpireFlag(u32& flags, unsigned bit, bool on)
+{
+    if (on)
+        flags |= 1u << bit;
+    else
+        flags &= ~(1u << bit);
+}
+
+// Read one property into value; value stays as it is when the list lacks the property or it has another type.
+static __forceinline void ReadPersonalityProperty(const SP::cPropertyList* pList, uint32_t id, int& value)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeInt32)
+        value = *pProperty->GetInt();
+}
+static __forceinline void ReadPersonalityProperty(const SP::cPropertyList* pList, uint32_t id, float& value)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeFloat)
+        value = *pProperty->GetFloat();
+}
+
 // @ 0x00c35320
 void cEmpire_s00c3_49e0::PickRandomPersonality()
 {
-    if (((C_00885c90*)SP::StarManager())->Get() == (i32)this->mEmpireID) {
-        this->mArchetype = 8;
-        this->mTrait = 0;
-        this->mFlags &= ~4u;
+    if (((C_00885c90*)SP::StarManager())->Get() == (i32)mEmpireID) {
+        mArchetype = 8;
+        mTrait = 0;
+        SetEmpireFlag(mFlags, 2, false);
         return;
     }
 
-    Obj_s00c3_49e0* prop = 0;
-    Obj_s00c3_49e0* pm = (Obj_s00c3_49e0*)SP::PropertyManager();
-    if (prop != 0) {
-        RELEASE_s00c3_49e0(prop);
-        prop = 0;
+    EA::AutoRefCount<SP::cPropertyList> tuning;
+    SP::PropertyManager()->GetPropertyList(0x40020b6f, 0x2ae0c7e, tuning.AsPPTypeParam());
+    if (tuning) {
+        PersonalityWeights<9> archetypeWeights(9, 0);
+        ReadPersonalityProperty(tuning, 0x55500bf, archetypeWeights[0]);
+        ReadPersonalityProperty(tuning, 0x55500cd, archetypeWeights[1]);
+        ReadPersonalityProperty(tuning, 0x55500d5, archetypeWeights[2]);
+        ReadPersonalityProperty(tuning, 0x55500dc, archetypeWeights[3]);
+        ReadPersonalityProperty(tuning, 0x55500e2, archetypeWeights[4]);
+        ReadPersonalityProperty(tuning, 0x55500e9, archetypeWeights[5]);
+        ReadPersonalityProperty(tuning, 0x55500ee, archetypeWeights[6]);
+        ReadPersonalityProperty(tuning, 0x55500f6, archetypeWeights[7]);
+        mArchetype = FUN_00ba7320(&archetypeWeights);
+
+        PersonalityWeights<4> traitWeights(4, 0);
+        ReadPersonalityProperty(tuning, 0x2f98dae, traitWeights[0]);
+        ReadPersonalityProperty(tuning, 0x2f98db1, traitWeights[1]);
+        ReadPersonalityProperty(tuning, 0x2f98db3, traitWeights[2]);
+        ReadPersonalityProperty(tuning, 0x2f98db5, traitWeights[3]);
+        mTrait = FUN_00ba7320(&traitWeights);
+
+        float chance = 0.0f;
+        ReadPersonalityProperty(SP::StarManager()->GetEmpirePersonalityTuning((const SP::cEmpire*)this), 0x576373a, chance);
+        const bool pick = sMathRandom.RandomDoubleUniform() < chance || gDebugAlwaysPick;
+        SetEmpireFlag(mFlags, 2, pick);
     }
-    ((Fn_v_piii)VTSLOT(pm, 0x2c))(pm, 0x40020b6f, 0x2ae0c7e, (void**)&prop);
-    if (prop == 0)
-        return;
-
-    {
-        HashMap map;
-        u32 arche[9];
-        static const int kArch[8] = {
-            0x55500bf, 0x55500cd, 0x55500d5, 0x55500dc,
-            0x55500e2, 0x55500e9, 0x55500ee, 0x55500f6
-        };
-        ((EVec*)&map)->Insert_33da0(arche, 9, &prop);
-        for (int k = 0; k < 8; ++k) {
-            Obj_s00c3_49e0* out = 0;
-            if (prop != 0
-                && ((Fn_b_pi)VTSLOT(prop, 0x24))(prop, kArch[k], (void**)&out)
-                && *(u16*)((char*)out + 0x12) == 9) {
-                arche[k] = ((EA::Variant*)(u32)((Obj_s00c3_49e0*)out))->GetInt()[0];
-            }
-        }
-        this->mArchetype = FUN_00ba7320(arche);
-    }
-
-    {
-        HashMap map;
-        u32 trait[4];
-        static const int kTrait[4] = { 0x2f98dae, 0x2f98db1, 0x2f98db3, 0x2f98db5 };
-        ((EVec*)&map)->Insert_33da0(trait, 4, &prop);
-        for (int k = 0; k < 4; ++k) {
-            Obj_s00c3_49e0* out = 0;
-            if (prop != 0
-                && ((Fn_b_pi)VTSLOT(prop, 0x24))(prop, kTrait[k], (void**)&out)
-                && *(u16*)((char*)out + 0x12) == 9) {
-                trait[k] = ((EA::Variant*)(u32)((Obj_s00c3_49e0*)out))->GetInt()[0];
-            }
-        }
-        this->mTrait = FUN_00ba7320(trait);
-    }
-
-    {
-        float v = 0.0f;
-        Obj_s00c3_49e0* p2 = (Obj_s00c3_49e0*)((Obj_s00c3_49e0*)SP::StarManager())->m_baf700(this);
-        Obj_s00c3_49e0* out = 0;
-        if (p2 != 0
-            && ((Fn_b_pi)VTSLOT(p2, 0x24))(p2, 0x576373a, (void**)&out)
-            && *(u16*)((char*)out + 0x12) == 0xd)
-            v = ((EA::Variant*)out)->GetFloat()[0];
-
-        float r = ((EA::Random::RandomLinearCongruential*)0x1601760)->RandomDoubleUniform();
-        if (v > r || gDebugAlwaysPick != 0)
-            this->mFlags |= 4;
-        else
-            this->mFlags &= ~4u;
-    }
-
-    if (prop != 0)
-        RELEASE_s00c3_49e0(prop);
 }
 
 // @ 0x00c35740

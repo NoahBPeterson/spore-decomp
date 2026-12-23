@@ -1362,28 +1362,44 @@ extern char    g_bWriteTypeAttribute;
 bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
                           const wchar_t* pType);
 
+struct HNode_00675790 { uint32_t mValue; HNode_00675790* mpNext; };
+struct HIter_00675790 {
+    HNode_00675790* mpNode;
+    HNode_00675790** mpBucket;
+    explicit HIter_00675790(HNode_00675790** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    bool operator!=(const HIter_00675790& o) const { return mpNode != o.mpNode; }
+};
 // @ 0x00675790
 void __cdecl FUN_00675790(IPropWriter* pWriter, UIntHashTable* pMap)
 {
-    uint32_t nCount = pMap->mnElementCount;
-    EA_IO_WriteUint32(pWriter->GetWriter()->GetStream(), &nCount, 1, 0);
-
-    uint32_t** ppBuckets = (uint32_t**)pMap->mpBucketArray;
-    uint32_t*  pNode     = ppBuckets[0];
-    uint32_t** ppScan    = ppBuckets;
-    if (pNode == 0) {
-        do { ++ppScan; } while (*ppScan == 0);
-        pNode = (uint32_t*)*ppScan;
-    }
-    uint32_t* pEnd = (uint32_t*)ppBuckets[pMap->mnBucketCount];
-    while (pNode != pEnd) {
-        EA_IO_WriteUint32(pWriter->GetWriter()->GetStream(), pNode, 1, 0);
+    const uint32_t count = pMap->mnElementCount;
+    IPropStream* __restrict pCountWriter = pWriter->GetWriter();
+    uint32_t value = count;
+    void* const pCountStream = pCountWriter->GetStream();
+    EA_IO_WriteUint32(pCountStream, &value, 1, 0);
+    HIter_00675790 it((HNode_00675790**)pMap->mpBucketArray);
+    if (!it.mpNode)
+        it.IncrementBucket();
+    HIter_00675790 end((HNode_00675790**)pMap->mpBucketArray + pMap->mnBucketCount);
+    for (; it != end; it.Increment()) {
+        IPropStream* __restrict pKeyWriter = pWriter->GetWriter();
+        value = it.mpNode->mValue;
+        void* const pKeyStream = pKeyWriter->GetStream();
+        EA_IO_WriteUint32(pKeyStream, &value, 1, 0);
         pWriter->NextEntry();
-        pNode = (uint32_t*)pNode[1];
-        if (pNode == 0) {
-            do { ++ppScan; } while (*ppScan == 0);
-            pNode = (uint32_t*)*ppScan;
-        }
     }
     pWriter->NextEntry();
 }

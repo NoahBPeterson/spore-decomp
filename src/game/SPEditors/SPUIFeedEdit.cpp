@@ -2101,6 +2101,7 @@ struct cGlobalOptions {
     void* GetAccessFlags();                          // 0x00ff0420
     void  Enable(int a);                             // 0x00e018c0
     void  OnClick2();                                // 0x00e02e80
+    void  FUN_00e02e10();                            // 0x00e02e10
 };
 struct cInventory { void ToggleExpanded(); };        // 0x005cb380
 struct cMenu {
@@ -2121,7 +2122,7 @@ struct cSPUILayout_s00ed_6720 {
     IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
 extern "C" void* __cdecl GetManager_00957f30() throw(...);                    // 0x00957f30
-extern "C" void __cdecl RemoveWindowCallback(void* p) throw(...);   // 0x00807590
+extern "C" void __cdecl RemoveWindowCallback(void* window, void* proc) throw(...);   // 0x00807590
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
 void __cdecl FUN_00e09600();                         // 0x00e09600
 void __cdecl FUN_00e097c0();                         // 0x00e097c0
@@ -3048,43 +3049,46 @@ bool cSPUIFeedEdit_s0065_d050::TranslateToken(const wchar_t* token, void* out)
   return true;
 }
 
+static inline size_t CharStrlen_0065dd30(const wchar_t* p)
+{
+  const wchar_t* pCurrent = p;
+  while (*pCurrent)
+    ++pCurrent;
+  return (size_t)(pCurrent - p);
+}
+static inline const wchar_t* FindChar_0065dd30(const wchar_t* first, const wchar_t* last, wchar_t c)
+{
+  while (first != last && *first != c)
+    ++first;
+  return first;
+}
+struct WUrl_0065dd30 : WStr3 {
+  WUrl_0065dd30()
+  {
+    b = &g_01667bac;
+    e = b;
+    c = &g_1667bae;
+  }
+  ~WUrl_0065dd30()
+  {
+    if ((c - b) > 1 && b)
+      operator delete[](b);
+  }
+  void Add(const wchar_t* first, const wchar_t* last) { Append(first, last); }
+  void Add(const wchar_t* p) { Append(p, p + CharStrlen_0065dd30(p)); }
+};
 // @ 0x0065dd30
 void __stdcall FUN_0065dd30(const wchar_t* s)
 {
-  WStr3 url;
-  url.b = &g_01667bac;
-  url.e = &g_01667bac;
-  url.c = &g_1667bae;
+  WUrl_0065dd30 url;
   GetURL(0x55192fa, (String8*)&url);
-  const wchar_t* t = s;
-  const wchar_t* t1 = s + 1;
-  while (*t++) {
+  const unsigned int n = (unsigned int)(FindChar_0065dd30(s, s + wcslen(s), L'.') - s);
+  for (unsigned int i = 0; n - i > 3; i += 3) {
+    url.Add(s + i, s + i + 3);
+    url.Add(L"/");
   }
-  const wchar_t* end = s + (t - t1);
-  const wchar_t* dot = s;
-  while (dot != end && *dot != L'.')
-    ++dot;
-  unsigned int n = (unsigned int)(dot - s);
-  unsigned int i = 0;
-  const wchar_t* q = s;
-  unsigned int rem = n;
-  while (rem > 3) {
-    url.Append(q, q + 3);
-    const wchar_t* sep = L"/";
-    const wchar_t* se = sep;
-    while (*++se) {
-    }
-    url.Append(sep, sep + (se - sep));
-    i += 3;
-    q += 3;
-    rem = n - i;
-  }
-  url.Append(s, s + n);
-  const wchar_t* g = g_0152694c;
-  const wchar_t* ge = g;
-  while (*ge)
-    ++ge;
-  url.Append(g, g + (ge - g));
+  url.Add(s, s + n);
+  url.Add(g_0152694c);
   unsigned long long id = StrtoU6416(s, 0, 10);
   unsigned long num = wcstoul(s + n + 1, 0, 10);
   ReqObj* obj = new ("Sporepedia", 0, 0, 0, 0) ReqObj(id, num);
@@ -3093,8 +3097,6 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
   char res[4];
   (*(void(__thiscall*)(void*, void*, const wchar_t*, void*, void*, int, int))Vslot(rp, 4))(
       rp, res, url.b, (void*)&AssetRequestCallBack, obj, 0, 0);
-  if (((int)((char*)url.c - (char*)url.b) & ~1) > 2 && url.b)
-    operator delete[](url.b);
 }
 
 // @ 0x0065ded0
@@ -7151,13 +7153,74 @@ bool Panel_s00ed_6720::Activate2()
     return true;
 }
 
+struct FeedWindowMgr_00ed6b00 {
+  virtual void v0();
+  virtual void* GetMainWindow();
+};
+struct FeedList_00ed6b00 {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void v8();
+  virtual void v9();
+  virtual void v10();
+  virtual void v11();
+  virtual void v12();
+  virtual void v13();
+  virtual void v14();
+  virtual void v15();
+  virtual void v16();
+  virtual void v17();
+  virtual void v18();
+  virtual void v19();
+  virtual void v20();
+  virtual void v21();
+  virtual void v22();
+  virtual void v23();
+  virtual void v24();
+  virtual void v25();
+  virtual void v26();
+  virtual void v27();
+  virtual void v28();
+  virtual void v29();
+  virtual void v30();
+  virtual void v31();
+  virtual void v32();
+  virtual void v33();
+  virtual void v34();
+  virtual void v35();
+  virtual void v36();
+  virtual void v37();
+  virtual void v38();
+  virtual void v39();
+  virtual void v40();
+  virtual void v41();
+  virtual void v42();
+  virtual void v43();
+  virtual void v44();
+  virtual void v45();
+  virtual void v46();
+  virtual void v47();
+  virtual void SetMode(int mode);
+};
+struct FeedMenu_00ed6b00 {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void SetActive(int active);
+};
 // @ 0x00ed6b00
 void Panel_s00ed_6720::Deactivate2()
 {
-    void* mgr = GetManager_00957f30();
-    void* h = (*(void*(__thiscall**)(void*, int(*)(), int, int, int))(*(uint32_t**)mgr)[1])(
-                  mgr, FUN_00ed4970, 0, 0, 0);
-    RemoveWindowCallback(h);
+    RemoveWindowCallback(((FeedWindowMgr_00ed6b00*)GetManager_00957f30())->GetMainWindow(), (void*)&FUN_00ed4970);
 
     if (mMsgServer) {
         void* srv = mMsgServer;
@@ -7169,7 +7232,7 @@ void Panel_s00ed_6720::Deactivate2()
         ((cSPUILayout*)mLayout)->SetVisibility(false);
 
     mReady94 = 0;
-    FUN_00e02e10();
+    mOptions44->FUN_00e02e10();
 
     IWindow_s00ed_6720* w = ((IWindow_s00ed_6720*)((cSPUILayout*)mLayout)->FindWindowByID(0x7105378, true));
     if (w)
@@ -7179,10 +7242,10 @@ void Panel_s00ed_6720::Deactivate2()
     mPage34->AsInterface(0);
     mPage3c->Vis(0);
     mPage38->Vis(0);
-    (*(void(__thiscall**)(void*, int))(*(uint32_t**)mList40)[0x30])(mList40, 0);
+    ((FeedList_00ed6b00*)mList40)->SetMode(0);
     mPage14->SetActive(0);
     mPage18->SetActiveB(0);
-    (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 0);
+    ((FeedMenu_00ed6b00*)mMenu)->SetActive(0);
     PosseSetFrameCallbackA((IWindow*)mList40);
     cUIBanningContent_Shutdown();
     FUN_00e097c0();

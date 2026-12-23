@@ -1324,18 +1324,22 @@ void ShutdownSharedAllocator()
 }
 }  // namespace EA::Allocator
 
+struct PoolCtorView {                                   // SP::cSPMemPool
+    PoolCtorView(size_t size, int flags, unsigned debugFlags, const char* pName, const char* pFile, int line) throw();   // 0x00927860
+    int  mStorage[0x146];
+};
+struct SharedPoolData {                                 // the 0x530-byte block shared between modules
+    struct Link { Link* mpPrev; Link* mpNext; Link() { mpNext = 0; mpPrev = 0; } } mList;
+    int          mUnused08, mUnused0c;
+    struct Lock { int mSize; bool mbLocked; Lock() : mSize(0x2b5c), mbLocked(false) {} } mLock;
+    PoolCtorView mPool;                                 // +0x18
+    void* operator new(size_t size) throw() { return HeapAlloc(GetProcessHeap(), 0, size); }
+    SharedPoolData() : mList(), mLock(), mPool(0, 0, 1, 0, 0, 0) {}
+};
 // @ 0x00f47480
 void* f_47480()
 {
-    char* p = (char*)HeapAlloc(GetProcessHeap(), 0, 0x530);
-    if (p) {
-        *(int*)(p + 4) = 0;
-        *(int*)p = 0;
-        *(int*)(p + 0x10) = 0x2b5c;
-        *(p + 0x14) = 0;
-        ((Method6*)(p + 0x18))->M(0, 0, 1, 0, 0, 0);
-    }
-    return p;
+    return new SharedPoolData;
 }
 
 // @ 0x00f474d0

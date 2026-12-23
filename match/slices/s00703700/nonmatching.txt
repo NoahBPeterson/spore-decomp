@@ -1,6 +1,5 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /arch:SSE)
 00703b60  199  SP::cHierGrid::Update; complete behaviour, inlined-threshold scheduling differs (code size 191 vs 225)
-00703ce0  83  SP::cHierGrid constructor; complete, register selection (edx vs ecx for the zero/-1 fills) differs
 00704060  202  SP::cHierGrid::Shutdown; complete, vector erase/clear inlining differs
 00704140  217  vector<cGrid>::resize; complete, EH frame and grow path differ
 00704260  286  SP::cHierGrid::Init; the original keeps the size/1.0f constants in double precision (fld/fmul qword) and schedules the per-level loop differently; complete behaviour, loop schedule and register allocation differ (code size 249 vs 331)

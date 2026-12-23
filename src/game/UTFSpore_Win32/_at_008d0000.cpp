@@ -1580,53 +1580,53 @@ void FUN_008d4320(GlyphKey* first, GlyphKey* middle, GlyphKey* last, GlyphLess c
 }
 
 
+#include <new>
+struct Elem16_8d4400 {
+    int mWords[4];
+    Elem16_8d4400(const Elem16_8d4400& x) { mWords[0] = x.mWords[0]; mWords[1] = x.mWords[1]; mWords[2] = x.mWords[2]; mWords[3] = x.mWords[3]; }
+    Elem16_8d4400& operator=(const Elem16_8d4400& x) { mWords[0] = x.mWords[0]; mWords[1] = x.mWords[1]; mWords[2] = x.mWords[2]; mWords[3] = x.mWords[3]; return *this; }
+};
+struct Allocator_8d4400 {       // the two words at VecCore +0x0c
+    VAlloc* mpAllocator;
+    void*   mpName;
+    void* allocate(unsigned n) { return mpAllocator->allocate(n, 0, mpName); }
+    void  deallocate(void* p, unsigned n) { mpAllocator->deallocate(p, n); }
+};
+struct Vector16_8d4400 {
+    Elem16_8d4400*   mpBegin;
+    Elem16_8d4400*   mpEnd;
+    Elem16_8d4400*   mpCapacity;
+    Allocator_8d4400 mAllocator;
+    static Elem16_8d4400* Move(Elem16_8d4400* first, Elem16_8d4400* last, Elem16_8d4400* dest)
+        { return (Elem16_8d4400*)FUN_00c7ea30((int*)first, (int*)last, (int*)dest); }
+    Elem16_8d4400* DoAllocate(unsigned n) { return n ? (Elem16_8d4400*)mAllocator.allocate(n * sizeof(Elem16_8d4400)) : 0; }
+    void DoFree(Elem16_8d4400* p, unsigned n) { if (p) mAllocator.deallocate(p, n * sizeof(Elem16_8d4400)); }
+    static unsigned GetNewCapacity(unsigned n) { return (n > 0) ? (2 * n) : 1; }
+    void DoInsertValue(Elem16_8d4400* position, const Elem16_8d4400& value);
+};
 // @ 0x008d4400
-void VecCore::grow(void* p, void* value)
+void Vector16_8d4400::DoInsertValue(Elem16_8d4400* position, const Elem16_8d4400& value)
 {
-    void* e = end;
-    if (e != cap) {
-        if (p <= value && value < e)
-            value = (char*)value + 0x10;
-        if (e != 0) {
-            ((int*)e)[0] = ((int*)e)[-4];
-            ((int*)e)[1] = ((int*)e)[-3];
-            ((int*)e)[2] = ((int*)e)[-2];
-            ((int*)e)[3] = ((int*)e)[-1];
-        }
-        do_copy_00edba80(p, (char*)end - 0x10, end);
-        ((int*)p)[0] = ((int*)value)[0];
-        ((int*)p)[1] = ((int*)value)[1];
-        ((int*)p)[2] = ((int*)value)[2];
-        ((int*)p)[3] = ((int*)value)[3];
-        end = (char*)end + 0x10;
-        return;
-    }
-
-    int n = (int)((char*)e - (char*)begin) >> 4;
-    int cap2;
-    if (n == 0) {
-        n = 1;
-        cap2 = (int)alloc->allocate((unsigned)(n << 4), 0, name);
+    if (mpEnd != mpCapacity) {
+        const Elem16_8d4400* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Elem16_8d4400(*(mpEnd - 1));
+        do_copy_00edba80(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        n = n * 2;
-        if (n == 0)
-            cap2 = 0;
-        else
-            cap2 = (int)alloc->allocate((unsigned)(n << 4), 0, name);
+        const unsigned nPrevSize = unsigned(mpEnd - mpBegin);
+        const unsigned nNewSize = GetNewCapacity(nPrevSize);
+        Elem16_8d4400* const pNewData = DoAllocate(nNewSize);
+        Elem16_8d4400* pNewEnd = Move(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Elem16_8d4400(value);
+        pNewEnd = Move(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    void* dst = FUN_00c7ea30((int*)begin, (int*)p, (int*)cap2);
-    if (dst != 0) {
-        ((int*)dst)[0] = ((int*)value)[0];
-        ((int*)dst)[1] = ((int*)value)[1];
-        ((int*)dst)[2] = ((int*)value)[2];
-        ((int*)dst)[3] = ((int*)value)[3];
-    }
-    void* ne = FUN_00c7ea30((int*)p, (int*)end, (int*)((char*)dst + 0x10));
-    if (begin != 0)
-        alloc->deallocate(begin, (unsigned)((((int)cap - (int)begin) >> 4) << 4));
-    end = ne;
-    cap = (char*)cap2 + (n << 4);
-    begin = (void*)cap2;
 }
 
 struct Record_008d4520 {

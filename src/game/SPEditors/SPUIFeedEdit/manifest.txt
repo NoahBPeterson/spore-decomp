@@ -89,3 +89,5 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4730@@QAEXPAUVec_ed4730@@@Z  00ed4730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed48a0@@YADPAXPAH@Z  00ed48a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Find@RecordMap@@QAEPAURecord@@PAH@Z  00ed37c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065dd30@@YGXPB_W@Z  0065dd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Deactivate2@Panel_s00ed_6720@@QAEXXZ  00ed6b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,3 +1,5 @@
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
 // src/game/SPEditors/SPPollinator.cpp -- migrated from slice(s) s00611860, s0060d860, s00612270, s006108a0, s0060f910, s0060ea40, s0060c780 by tools/migrate/rewrite.py
 // Object file: SPEditors/SPPollinator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -327,7 +329,7 @@ class AtomicRefCounted {
  public:
   virtual ~AtomicRefCounted() {}
   volatile long mRefCount;  // +0x4
-  int AddRef() { return _InterlockedExchangeAdd(&mRefCount, 1) + 1; }
+  int AddRef() { return _InterlockedIncrement(&mRefCount); }
   int Release() {
     const int n = _InterlockedDecrement(&mRefCount);
     if (n == 0) {
@@ -800,7 +802,16 @@ struct deque_s0061_08a0 {
             DoPushBackSlow(value);
         }
     }
-    void DoPushBackSlow(const T& value) { ((void(__thiscall*)(deque_s0061_08a0*, const T*))FUN_0060dbd0)(this, &value); }  // 0x0060dbd0
+    __declspec(noinline) void DoPushBackSlow(const T& value) {  // 0x0060dbd0
+        T valueSaved(value);
+        if ((uint32_t)(mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1 >= mnPtrArraySize)
+            DoReallocPtrArray(1, 1);
+        mItEnd.mpCurrentArrayPtr[1] = (T*)mAllocator.allocate(N * sizeof(T));
+        ::new (mItEnd.mpCurrent) T(valueSaved);
+        mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr + 1);
+        mItEnd.mpCurrent = mItEnd.mpBegin;
+    }
+    void DoReallocPtrArray(uint32_t n, int side);
     iterator erase(iterator position) { return ((iterator(__thiscall*)(deque_s0061_08a0*, iterator))FUN_0060f700)(this, position); }  // 0x0060f700
     iterator erase(iterator first, iterator last) { return ((iterator(__thiscall*)(deque_s0061_08a0*, iterator, iterator))FUN_0060f4a0)(this, first, last); }  // 0x0060f4a0
     void CancelId(int id);                      // 0x00610df0
@@ -3279,6 +3290,13 @@ void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* 
 }
 }  // namespace SP
 
+// Queues a new transaction; a failed allocation is ignored.
+static inline void QueueTransaction(TransactionDeque_s0061_08a0& q, cITransaction* t) {
+    if (t) {
+        AutoRefCount<cITransaction> ref(t);
+        q.push_back(ref);
+    }
+}
 // @ 0x00611480
 namespace SP {
 void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
@@ -3286,11 +3304,7 @@ void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
     mTransactionQueue.PopFront();
     ((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->PurgePendingAssets();
     void* const mem = operator new[](0xa8, "Pollinator", 0, 0, 0, 0);
-    cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
-    if (t) {
-        AutoRefCount<cITransaction> ref(t);
-        mTransactionQueue.push_back(ref);
-    }
+    QueueTransaction(mTransactionQueue, mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0);
     ProcessTransactionQueue();
 }
 }  // namespace SP

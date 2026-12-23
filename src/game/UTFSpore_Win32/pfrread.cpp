@@ -412,7 +412,7 @@ static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* 
     *ox = p->tcb[4] + a;
     *oy = p->tcb[5] + b;
 }
-extern "C" int    BSearchCTbl(PFRClass* pfr, int16 key, int16* out);                     // 0x008b1c70
+static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, int16* out);
 extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 f);      // 0x008b20b0
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
 static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type);     // 0x008b3680
@@ -1034,29 +1034,31 @@ static int ReadKerningEntry(const uint8* p, int count, int16 key,
 struct CMapEntry_008b3400 { uint16 w0; uint16 w1; int rest; };
 
 // @ 0x008b1c70
-// Binary search over the character-map table.
-extern "C" int BSearchCTbl(PFRClass* p, int16 key16, int16* out)
+static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, int16* out)
 {
-    uint16 key = (uint16)key16;
-    int lo = 0;
-    int hi = (int)(int16)p->NumCharStrings - 1;
-    if (hi < 0)
-        return 0;
-    CMapEntry_008b3400* map = (CMapEntry_008b3400*)p->charMap;
-    for (;;) {
-        int mid = (hi + lo) / 2;
-        uint16 v = map[mid].w0;
-        if (key == v) {
-            *out = (int16)mid;
-            return 1;
-        }
-        if (key < v)
-            hi = mid - 1;
+    long lo = 0;
+    long hi = t->NumCharStrings - 1;
+    while (hi >= lo) {
+        long mid = (lo + hi) / 2;
+        uint16 sid = ((CMapEntry_008b3400*)t->charMap)[mid].w0;
+        short c;
+        if (key == sid)
+            c = 0;
+        else if (key < sid)
+            c = -1;
         else
+            c = 1;
+        if (c < 0) {
+            hi = mid - 1;
+        } else {
             lo = mid + 1;
-        if (lo > hi)
-            return 0;
+            if (c == 0) {
+                *out = mid;
+                return 1;
+            }
+        }
     }
+    return 0;
 }
 
 struct DecState_s008b1ed0 {

@@ -644,9 +644,7 @@ struct cBundleView_s00c2_3110 {                 // this = creature + 0x34
     uint8_t mPad90[0xfce - 0x90];               // 0x90
     uint8_t mbBundleHidden;                     // 0xfce
     uint8_t mPadFcf;                            // 0xfcf
-    float mfToolTargetX;                        // 0xfd0
-    float mfToolTargetY;                        // 0xfd4
-    float mfToolTargetZ;                        // 0xfd8
+    Vec3 mToolTarget;                           // 0xfd0
     Vec3* GetBundlePosition(Vec3* pOut, int nUnused);   // 0x00c23110 (ret 8)
 };
 struct cOrder_s00c2_3750 { uint32_t mType; };
@@ -2190,17 +2188,14 @@ void cSPCreatureCitizen::SetBundlePlacement(cBundle* pBundle)
     pBundle->SetRotation(&position);
 }
 
+static inline void Add_3110(Vec3& a, const Vec3& b) { float x = a.mX + b.mX, y = a.mY + b.mY, z = a.mZ + b.mZ; a.mX = x; a.mY = y; a.mZ = z; }
+
 // @ 0x00c23110
 Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
 {
     if (mbBundleHidden == 0) {
-        Vec3* pPosition = mSpatial_8c.GetPosition();
-        *pOut = *pPosition;
-        float fOffsetY = mfToolTargetY;
-        float fOffsetZ = mfToolTargetZ;
-        pOut->mX = pOut->mX + mfToolTargetX;
-        pOut->mY = fOffsetY + pOut->mY;
-        pOut->mZ = fOffsetZ + pOut->mZ;
+        *pOut = *mSpatial_8c.GetPosition();
+        Add_3110(*pOut, mToolTarget);
         return pOut;
     }
 
@@ -2908,16 +2903,17 @@ struct ISub_4430
     virtual bool v58() = 0;
 };
 
+struct cSubOwner_4430
+{
+    u8 pad_000[0x120];  // the sub-object with its own vtable follows at +0x120
+    ISub_4430* GetSub() { return (ISub_4430*)(this + 1); }
+};
+
 // @ 0x00c24430
 bool cCreatureBase_s00c2_3f80::FUN_00c24430()
 {
-    if (mpFieldf50)
-    {
-        ISub_4430* p = (ISub_4430*)((u8*)mpFieldf50 + 0x120);
-        return (p->v58() ? 1 : 0) != 0;
-    }
-    void* q = mpFieldf54;
-    return q != 0 && ((ISub_4430*)((u8*)q + 0x120))->v58();
+    return mpFieldf50 ? ((cSubOwner_4430*)mpFieldf50)->GetSub()->v58() != 0
+                      : mpFieldf54 && ((cSubOwner_4430*)mpFieldf54)->GetSub()->v58();
 }
 
 // @ 0x00c24480

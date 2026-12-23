@@ -1162,7 +1162,8 @@ extern "C" void WritePairsT() throw(...);
 extern "C" void FUN_00cd92f0();
 extern "C" u8 FUN_00d4b390(void*, RefRange*);
 extern "C" void FUN_00d4cce0();
-extern "C" void FUN_00d4d7f0(void*, RBTree_s00d4_d5c0*);
+namespace SP { class DramaEventTree; }
+extern "C" void FUN_00d4d7f0(ISerializer*, SP::DramaEventTree*);
 #pragma warning(disable: 4100)
 namespace Simulator {
 struct Attribute {
@@ -2068,16 +2069,61 @@ namespace SP {
 struct DramaEventRef {
   EA::COM::IRefCount* mpObject;
 
+  DramaEventRef() : mpObject(0) {}
   DramaEventRef(const DramaEventRef& other) : mpObject(other.mpObject) {
     if (mpObject)
       mpObject->AddRef();
   }
+  ~DramaEventRef() {
+    if (mpObject)
+      mpObject->Release();
+  }
+  // Releases the held object first, then hands out the cleared slot.
+  void** AsPPVoidParam() {
+    if (mpObject) {
+      EA::COM::IRefCount* const old = mpObject;
+      mpObject = 0;
+      old->Release();
+    }
+    return reinterpret_cast<void**>(&mpObject);
+  }
 };
+}  // namespace SP
 
+namespace eastl {
+template <>
+struct pair<const unsigned, SP::DramaEventRef> {
+  const unsigned first;
+  SP::DramaEventRef second;
+  pair(const unsigned& key, const SP::DramaEventRef& event) : first(key), second(event) {}
+};
+}  // namespace eastl
+
+namespace SP {
 class DramaEventTree : public eastl::map<unsigned, DramaEventRef> {
   node_type* DoCreateNode(const value_type& value);
 
  public:
+  void clear() {
+    reinterpret_cast<Tree00d0c930*>(this)->Erase(reinterpret_cast<Node00d0c930*>(mAnchor.mpNodeParent));
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+  }
+  iterator insert(const value_type& value) {
+    node_type* current = static_cast<node_type*>(mAnchor.mpNodeParent);
+    eastl::rbtree_node_base* parent = &mAnchor;
+    while (current) {
+      parent = current;
+      if (value.first < current->mValue.first)
+        current = static_cast<node_type*>(current->mpNodeLeft);
+      else
+        current = static_cast<node_type*>(current->mpNodeRight);
+    }
+    return DoInsertValueImpl(parent, value, false);
+  }
   iterator DoInsertValueImpl(eastl::rbtree_node_base* parent,
                              const value_type& value, bool forceLeft);
 };
@@ -2761,59 +2807,24 @@ void cSPDramaManager_s00d4_d5c0::TriggerDramaEvent(u32 eventType, u32 unused)
 }
 
 // @ 0x00d4d7f0
-extern "C" void FUN_00d4d7f0(void* stream, RBTree_s00d4_d5c0* tree)
+extern "C" void FUN_00d4d7f0(ISerializer* serializer, SP::DramaEventTree* events)
 {
-    ((Tree00d0c930*)tree)->Erase((Node00d0c930*)tree->mAnchor.mpNodeParent);
-    tree->mAnchor.mpNodeLeft = &tree->mAnchor;
-    tree->mAnchor.mpNodeRight = &tree->mAnchor;
-    tree->mAnchor.mpNodeParent = 0;
-    tree->mAnchor.mColor = 0;
-    tree->mAnchor.mKey = 0;
+    events->clear();
 
     int32_t count = 0;
-    EA::IO::ReadInt32(StreamIStream(StreamReader(stream)), &count, 1, 0);
-
-    u32 i = 0;
-    if (count != 0) {
-        do {
-            int32_t key;
-            EA::IO::ReadInt32(StreamIStream(StreamReader(stream)), &key, 1, 0);
-            StreamTick(stream);
-
-            void* value = 0;
-            if (value) { void* old = value; value = 0; RefRelease(old); }
-            StreamGetData(stream, 0x558fe09, &value, 0);
-            StreamTick(stream);
-
-            // pair{key, value} with an extra addref for the node copy
-            u32 pairKey = key;
-            void* pairVal = value;
-            if (pairVal) RefAddRef(pairVal);
-
-            RBNode_s00d4_d5c0* hint = &tree->mAnchor;
-            for (RBNode_s00d4_d5c0* a = tree->mAnchor.mpNodeParent; a != 0; ) {
-                hint = a;
-                if (key < a->mKey) a = a->mpNodeRight;
-                else               a = a->mpNodeLeft;
-            }
-            int isInsert = 0;
-            if (hint != &tree->mAnchor && !(key < hint->mKey)) isInsert = 1;
-
-            RBNode_s00d4_d5c0* node = (RBNode_s00d4_d5c0*)operator new[](0x18, RenameSimulator_013f09b4, 0, 0,
-                                                 RenameAllocator_013ebb38, 0xd1);
-            if (node) {
-                node->mKey = pairKey;
-                node->mValue = pairVal;
-                if (pairVal) RefAddRef(pairVal);
-            }
-            RBTreeInsert_009216a0(node, hint, &tree->mAnchor, isInsert);
-            tree->mAnchor.mKey++;
-            RefRelease(pairKey ? pairVal : pairVal);
-            if (value) RefRelease(value);
-            i++;
-        } while (i < count);
+    EA::IO::IStream* const countStream = static_cast<EA::IO::IStream*>(serializer->v20()->v18());
+    EA::IO::ReadInt32(countStream, &count, 1, 0);
+    for (u32 i = 0; i < static_cast<u32>(count); i++) {
+        SP::DramaEventRef event;
+        int32_t eventType;
+        EA::IO::IStream* const eventTypeStream = static_cast<EA::IO::IStream*>(serializer->v20()->v18());
+        EA::IO::ReadInt32(eventTypeStream, &eventType, 1, 0);
+        serializer->v1c();
+        serializer->v28(0x558fe09, event.AsPPVoidParam(), 0);
+        serializer->v1c();
+        events->insert(SP::DramaEventTree::value_type(eventType, event));
     }
-    StreamTick(stream);
+    serializer->v1c();
 }
 
 // @ 0x00d4d9b0

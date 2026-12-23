@@ -840,14 +840,13 @@ static void T2K_PurgeMemoryInternal(T2K* t, int level)
     if (level > 0) {
         void* p = t->baseAddr;
         if (p != 0 && t->ownsBaseAddr != 0) {
-            tsiMemObject* mem = t->mem;
-            if (p == mem->fast_base[5])
-                mem->fast_free[5] = 1;
+            if (p == t->mem->fast_base[5])
+                t->mem->fast_free[5] = 1;
             else
-                tsi_DeAllocMem(mem, p);
+                tsi_DeAllocMem(t->mem, p);
             t->baseAddr = 0;
-            if (level > 99 && mem->fast_size[5] > 0x100) {
-                tsi_DeAllocMem(mem, mem->fast_base[5]);
+            if (level > 99 && t->mem->fast_size[5] > 0x100) {
+                tsi_DeAllocMem(t->mem, t->mem->fast_base[5]);
                 t->mem->fast_base[5] = 0;
                 t->mem->fast_size[5] = 0;
                 t->mem->fast_free[5] = 1;
