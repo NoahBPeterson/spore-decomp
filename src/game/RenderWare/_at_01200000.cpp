@@ -5369,12 +5369,7 @@ template <class T> static inline void CleanPtrAdd(Frame fp, int off, int add)   
 static inline void Del(Frame fp, int off, const char* tag)              // push 0 x4; push tag; push [ebp+N]; call
 { operator_delete__(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
 
-// @ 0x0120bcb0  (FuncInfo 0x014f9194)
-void Unwind_0120bcb0(Frame fp)
-{
-    Del(fp, -0x24, g_tag13f2140);
-    Clean<T_472540>(fp, -0x10);
-}
+// @ 0x0120bcb0 (source in src/game/SPBake/SPSkinPaintClearDescription.cpp)
 
 // @ 0x0120bd30  (FuncInfo 0x014f923c)
 void Unwind_0120bd30(Frame fp)

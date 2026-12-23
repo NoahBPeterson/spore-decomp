@@ -14,7 +14,6 @@
 # object - so the functlets are complete source that produces the same cleanups on
 # the same frame offsets but not the same addressing.
 0120b310  1440  complete hkMatrix6::setInvert (1384 B); Gauss-Jordan inversion; register scheduling/stack slots differ
-0120bcb0  28  layout: complete EH cleanup funclet chain; tag 0x13f2140 ("Skinner/Clear") freed by operator_delete__ 0x00f47410, then `lea ecx,[ebp-0x10]; jmp 0x00472540`; FuncInfo 0x014f9194; compiler-generated (our 39 B vs the original 44 B, and the dtor's `this` comes from our own frame, not the owner's EBP); flags /vc71 /O2 /MD /Gy /EHsc /TP; fix1: quick check DIFFERS
 0120bd30  75  layout: complete EH cleanup funclet chain; five tagged deletes (tags 0x13f243c "ArgScript/SPSkinPaintDistributeParticle", 0x13f23e0, 0x13f2378, 0x13f2338, 0x13f22f8) through 0x00f47410; FuncInfo 0x014f923c; compiler-generated (our 123 B vs 140 B); flags /vc71 /O2 /MD /Gy /EHsc /TP; fix1: quick check DIFFERS
 0120be20  21  layout: complete EH cleanup funclet; tag 0x13f25f4 freed through 0x00f47410; FuncInfo 0x014f92f0; compiler-generated (our 30 B vs 36 B; the `push [ebp-0x14]` of the owner's frame cannot be produced: a compiled function addresses its own frame, never the caller's EBP); flags /vc71 /O2 /MD /Gy /EHsc /TP; fix1: quick check DIFFERS
 0120bf00  21  layout: complete EH cleanup funclet; tag 0x13f1fdc ("Swarm") freed through 0x00f47410; FuncInfo 0x014f9410; compiler-generated (our 30 B vs 36 B, same EBP addressing limit as 0x0120be20); flags /vc71 /O2 /MD /Gy /EHsc /TP; fix1: quick check DIFFERS
