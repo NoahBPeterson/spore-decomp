@@ -93,3 +93,4 @@
 ../src/game/RenderWare/_at_011f0000.cpp  @FUN_011fd610@8  011fd610  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  @FUN_011fd6f0@8  011fd6f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  @FUN_011fd730@8  011fd730  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?RemoveShader@@YAXI@Z  011fa050  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
