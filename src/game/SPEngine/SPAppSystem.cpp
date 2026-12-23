@@ -4860,3 +4860,6 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
 
 // @ 0x01216c00 __unwindfunclet$?InitLogging@cAppSystem@@QAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x007e7b50)
+
+// @ 0x01216cf0 __unwindfunclet$?PreInit@cAppSystem@@UAE_NPAVCommandLine@EA@@H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e8ba0)

@@ -1036,19 +1036,7 @@ void Unwind_01216c30(Frame fp)
     Clean<T_933960>(fp, -0x1464);
 }
 
-// @ 0x01216cf0  (two destructor thunks, three tagged deletes of one slot through
-//                two different deallocators, three more destructor thunks; FuncInfo 0x01504afc)
-void Unwind_01216cf0(Frame fp)
-{
-    Clean<T_933960>(fp, -0x270);
-    Clean<T_933960>(fp, -0x250);
-    Del(fp, -0x284, g_tag13ebc58);
-    DelOther(fp, -0x284, g_tag13ebc58);
-    Del(fp, -0x284, g_tag13ebc58);
-    Clean<T_933960>(fp, -0x280);
-    Clean<T_933960>(fp, -0x260);
-    Clean<T_933960>(fp, -0x21c);
-}
+// @ 0x01216cf0 (source in src/game/SPEngine/SPAppSystem.cpp)
 
 // @ 0x01216df0  (six destructor thunks, FuncInfo 0x01504be0)
 void Unwind_01216df0(Frame fp)
