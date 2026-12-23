@@ -2829,7 +2829,6 @@ void Layer::StopAudio()
 // @ 0x00b80ea0
 void Layer::DispatchEvent(void *p2, int event, void *pViewer, void *pMaterial)
 {
-    (void)p2;
     if (m_pMode == 0 || m_pMod0 == 0)
         return;
     if (SP_GetActiveTerrainSphere() == 0)
@@ -2843,22 +2842,17 @@ void Layer::DispatchEvent(void *p2, int event, void *pViewer, void *pMaterial)
     ViewerHandle *pHandle = (ViewerHandle *)pViewer;
     if (!pHandle->m_viewer->Update())
         return;
-
-    EffectsDispatch_t mat;
-    mat.m[0][0] = kOne;  mat.m[0][1] = 0.0f; mat.m[0][2] = 0.0f; mat.m[0][3] = 0.0f;
-    mat.m[1][0] = 0.0f;  mat.m[1][1] = kOne; mat.m[1][2] = 0.0f; mat.m[1][3] = 0.0f;
-    mat.m[2][0] = 0.0f;  mat.m[2][1] = 0.0f; mat.m[2][2] = kOne; mat.m[2][3] = 0.0f;
-    mat.m[3][0] = 0.0f;  mat.m[3][1] = 0.0f; mat.m[3][2] = 0.0f; mat.m[3][3] = 0.0f;
-    EffectsDispatch(&mat, 4);
-
+    __declspec(align(16)) __m128 mat[4];
+    mat[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    mat[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    mat[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    mat[3] = _mm_setzero_ps();
+    EffectsDispatch((EffectsDispatch_t *)&mat, 4);
     if (event == 9) {
         MaterialManager *mm = SP_MaterialManager();
         MaterialRef *pMat = ((FindMaterialFn)((void **)mm->m_vtbl)[0x28 / 4])(mm, 0x8c4c893e);
         m_pMode->DrawMaterial(pMat, pMaterial);
-        pHandle->m_viewer->Finish();
-        return;
-    }
-    if (event == 0x19) {
+    } else if (event == 0x19) {
         m_pMod0->SetMaterialA(pMaterial);
         m_pMod1->SetMaterialB(pMaterial);
         m_pMod2->SetMaterialC(pMaterial);

@@ -74,3 +74,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ??0Layer_80d30@@QAE@XZ  00b80630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ??1Layer_80d30@@UAE@XZ  00b80d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?ClassifyPoint@cPlanetModel_s00b82470@@QAEHPBUVec3_s00b82470@@@Z  00b82fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?DispatchEvent@Layer@@QAEXPAXH00@Z  00b80ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
