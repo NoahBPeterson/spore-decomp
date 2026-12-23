@@ -1345,12 +1345,13 @@ void CopyVec4Void(__m128* dst, const __m128* src)
 // Retail keeps the +0x20 relocation base in a register (`push esi; mov esi,[edx+0x20]`), which only the
 // Toolkit 2003 compiler emits.
 // @ 0x01200890
-void Unbase3(Rel3* p, Base20Ctx* ctx)
+Base20Ctx* Unbase3(Rel3* p, Base20Ctx* ctx)
 {
 	int d = (int)p - (int)ctx->mpBase;
-	p->mV2 = p->mV2 - d;
-	p->mV0 = p->mV0 - d;
-	p->mV1 = p->mV1 - d;
+	p->mV2 -= d;
+	p->mV0 -= d;
+	p->mV1 -= d;
+	return ctx;
 }
 
 // @ 0x012008b0
@@ -1382,13 +1383,31 @@ void FixupHolder::Finish()
 	mpFn(0, this);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x01200960
 WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
 {
-	rec->mpLink = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpLink);
-	rec->mpData8 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData8);
-	rec->mpDataC = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpDataC);
-	rec->mpData10 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData10);
+	Arena* arena = ctx->mpHost->mpArena;
+	void* slot = rec->mpLink;
+	rec->mpLink = (void*)arena->ObjectToId(slot);
+
+	ArenaHost* host = ctx->mpHost;
+	slot = rec->mpData8;
+	arena = host->mpArena;
+	_ReadWriteBarrier();
+	rec->mpData8 = (void*)arena->ObjectToId(slot);
+
+	host = ctx->mpHost;
+	slot = rec->mpDataC;
+	arena = host->mpArena;
+	_ReadWriteBarrier();
+	rec->mpDataC = (void*)arena->ObjectToId(slot);
+
+	arena = ctx->mpHost->mpArena;
+	slot = rec->mpData10;
+	rec->mpData10 = (void*)arena->ObjectToId(slot);
 	return ctx;
 }
 
