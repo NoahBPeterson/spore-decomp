@@ -1038,16 +1038,7 @@ void Unwind_01216c30(Frame fp)
 
 // @ 0x01216cf0 (source in src/game/SPEngine/SPAppSystem.cpp)
 
-// @ 0x01216df0  (six destructor thunks, FuncInfo 0x01504be0)
-void Unwind_01216df0(Frame fp)
-{
-    Clean<T_553e00>(fp, -0x34);
-    Clean<T_4e1bf0>(fp, -0x20);
-    Clean<T_4e1bf0>(fp, -0x34);
-    Clean<T_4a9b10>(fp, 0x04);
-    Clean<T_6b5240>(fp, -0x20);
-    Clean<T_933960>(fp, -0x44);
-}
+// @ 0x01216df0 (source in src/game/SPEngine/SPAppSystem.cpp)
 // the `mov eax,0x01504be0; jmp __CxxFrameHandler3` record after the six thunks
 void Unwind_01216df0_handler()
 {

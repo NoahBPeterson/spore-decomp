@@ -41,7 +41,6 @@
 01216890  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 01216a90  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 01216c30  0  other: moved from match/slices/s01215e20/s01215e20.cpp
-01216df0  34  complete EH cleanup funclet group; destructor thunks to 0x00553e00([ebp-0x34]), 0x004e1bf0([ebp-0x20], [ebp-0x34]), 0x004a9b10([ebp+0x04]), 0x006b5240([ebp-0x20]) and 0x00933960([ebp-0x44]); FuncInfo 0x01504be0; compiler-generated (our 60 B vs 58 B); flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (5 unresolved dtor references); fix1: quick check DIFFERS (tail jumps vs calls)
 01216e30  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 01216ea0  36  complete EH cleanup funclet group; destructor thunks to 0x00933960([ebp-0x248]) and 0x00931e70([ebp-0x238]), then 0x007eb7b0 off the pointer at [ebp-0x10]; FuncInfo 0x01504c90 and 0x01504cbc; compiler-generated (our 28 B vs 50 B); flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (3 unresolved dtor references); fix1: quick check DIFFERS (two funclets split at the 0x01504c90 record; ours calls instead of tail-jumps)
 01216ee0  28  complete EH cleanup funclet group; tagged delete of [ebp-0x50] through 0x00f47410 (tag 0x013ebc58) and destructor thunk to 0x00421cf0 at [ebp-0x4c]; FuncInfo 0x01504cf0; compiler-generated (our 39 B vs 44 B); flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (1 unresolved dtor reference); fix1: quick check DIFFERS (retail is the delete (ending in ret) and then a separate funclet for the thunk; ours is one function that calls the thunk)
