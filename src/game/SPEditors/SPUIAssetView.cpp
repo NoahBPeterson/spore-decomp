@@ -708,13 +708,15 @@ static inline bool CheckPos_006577a0(cSPUIAssetView* self)
     return pos.x == self->mTargetX && pos.y == self->mTargetY;
 }
 
+static inline cSPUIAnimator* CurrentAnimator()
+{ return SP_AssetBrowser() ? ((EA::AutoRefCount<cSPUIAnimator>*)((char*)SP_AssetBrowser() + 0x14))->get() : 0; }
+
 // @ 0x006577a0
 int cSPUIAssetView::IsAnimTargetDifferent()
 {
     if (CheckPos_006577a0(this)) {
-        void* anim = SP_AssetBrowser() ? *(void**)((char*)SP_AssetBrowser() + 0x14) : 0;
-        _ReadWriteBarrier();
-        if (!anim || !mWinShine || !((cSPUIAnimator*)anim)->HasAnimation((EA::COM::IRefCount*)mWinShine, 4))
+        cSPUIAnimator* anim = CurrentAnimator();
+        if (!anim || !mWinShine || !anim->HasAnimation((EA::COM::IRefCount*)mWinShine, 4))
             return 0;
     }
     return 1;
@@ -1057,9 +1059,6 @@ void cSPUIAssetView_s0065_a070::InitVerbCollection(EA::ResourceMan::Key baseVerb
         *pVerbTray = tray;
     }
 }
-
-static inline cSPUIAnimator* CurrentAnimator()
-{ return SP_AssetBrowser() ? ((EA::AutoRefCount<cSPUIAnimator>*)((char*)SP_AssetBrowser() + 0x14))->get() : 0; }
 
 static inline uint32_t GetPropertyUint32(const cPropertyList* list, uint32_t id, uint32_t value)
 {

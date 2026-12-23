@@ -25,6 +25,7 @@ public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 
+extern "C" char g_14bc0fc[];              // 0x014bc0fc
 extern "C" char g_14b3dd4[];              // 0x014b3dd4  RevObj vtable
 namespace rw { namespace audio { namespace core {
 struct PlugInHdr {
@@ -86,7 +87,6 @@ struct RevObj {
     int    F_9e0(int, float);        // 0x011399e0
     int    F_d60(float*);            // 0x01139d60 (returns 1 in eax)
     RevObj* F_e10();                 // 0x01139e10
-    void   F_eb0();                  // 0x01139eb0
     void   F_f20();                  // 0x01139f20
     int    F_fe0(void*);             // 0x01139fe0
     void   F_7a0(int);               // 0x0113a7a0
@@ -257,14 +257,32 @@ class DelayLine_s0113_99e0 { public:
 namespace rw {
 namespace audio {
 namespace core {
+// A delay line as a member: its destructor releases the sample buffer.
+struct ReverbDelayLine_01139eb0 : public DelayLine_s0113_99e0 {
+    ~ReverbDelayLine_01139eb0() { FUN_0114d770(); }
+    char mState[0x3c];
+};
+// The voice at +0x13c; its destructor is the shared empty function in retail.
+struct ReverbVoice_01139eb0 {
+    ~ReverbVoice_01139eb0();                 // 0x00c2e4e0
+    char mState[0xa0];
+};
+// The base class's destructor leaves the base's vtable behind.
+struct ReverbPlugInBase_01139eb0 {
+    void* mpVtable;                          // +0x00
+    ~ReverbPlugInBase_01139eb0() { mpVtable = g_14bc0fc; }
+};
+struct ReverbModel_01139eb0 : public ReverbPlugInBase_01139eb0 {
+    char mPad04[0x84];
+    ReverbDelayLine_01139eb0 mAllPassDelays[3];  // +0x88
+    ReverbVoice_01139eb0 mVoice;                 // +0x13c
+    char mPad1dc[0xd8];
+    ReverbDelayLine_01139eb0 mCombDelays[6];     // +0x2b4
+    ~ReverbModel_01139eb0();
+};
 // @ 0x01139eb0
-void RevObj::F_eb0()
+ReverbModel_01139eb0::~ReverbModel_01139eb0()
 {
-    void* p = this;
-    for (int i = 5; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d770();
-    NoOp();
-    for (int i = 2; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d770();
-    *(void**)p = (void*)0x14bc0fc;
 }
 }}}
 

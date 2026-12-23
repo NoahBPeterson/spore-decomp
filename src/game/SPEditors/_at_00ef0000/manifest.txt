@@ -175,3 +175,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00ef2330  00ef2330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efbf60@cScenarioTutorials_s00ef_bf60@@QAEXXZ  00efbf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?ProjectHit@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PAM@Z  00efd830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff360@UI_s00ef_ee60@@QAEXPAX@Z  00eff360  /O2 /MD /Gy /TP /Isrc/game/include

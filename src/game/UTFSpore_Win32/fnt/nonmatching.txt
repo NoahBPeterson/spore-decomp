@@ -1,11 +1,9 @@
 # va  diff-bytes  reason
 008ac4c0 173 regalloc: fnt_InterpChars interpreter loop; fixed it to always write *st = ip before the interp-flag test and to restore prev only when the flag is set (was: no store at all when the flag was 0), keeping the 8-way rounding-mode dispatch into word[st+0x3c]; loop layout differs, emulator found no mismatch. fix1: quick check EQUIVALENT
 008ac600 358 frame: fnt_Execute. Fixed the context: the jump buffer is d.mJmpBuf (retail setjmp3(d+0x5c, 0), which fnt_SuperRound_Err longjmps to; was a separate local), mZp2Ref is the original zone pointer (not zp+1 for the non-backend case), and mStack is loaded from the graphics state's stack base. Retail keeps an ebp frame (0xa0 bytes, lea ebp,[esp-0x64]); ours uses an esp frame.
-008ac7a0 11 complete; difftest UNSUPPORTED (original static register ABI: arg in eax). fnt_ComputeAndCheck_PF_Proj short-matrix projection + projection-scale snap; extra `mov ecx,edx` before the movzx.
 008ac800 36 complete; difftest PASS (400/400, 100% cov). identity vector state (0x10cca50 projection, 0x8ac2d0 point op); store ordering differs.
 008ac840 37 complete; difftest PASS (400/400, 100% cov). identity vector state (0x8ac360, 0x8ac2a0); register differences.
 008ac880 17 complete; difftest PASS (400/400, 100% cov). fnt_SPVTCA (SetProjectionVectorToCoordinateAxis); extra `mov ecx,edx` before the scale store.
-008ac900 8 complete; difftest PASS (400/400, 100% cov). fnt_SFVTCA; single extra `mov ecx,edx` before the scale store.
 008ac970 122 complete; difftest PASS (222 valid, 100% cov). fnt_SPVTL (pop two stack indices, distance*0x400, FixDiv, >>2, negate on opcode bit0); register differences.
 008acb50 115 complete; difftest PASS (239 valid, 100% cov). fnt_SFVTL.
 008adc30 259 ?fnt_IP@@YAXPAUTTExecCtx@@@Z  interpolate-point handler; structure reproduced, zone field offsets verified, large scheduling delta. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=400)

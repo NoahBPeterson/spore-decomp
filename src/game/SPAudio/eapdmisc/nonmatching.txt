@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00a5d6e0 14 /O2 /MD /Gy /TP /arch:SSE2 WEAK - complete/replay-equal on 234 of 400 inputs (38.5% coverage); the 129-byte range covers both namcanvas_free (0x40) and the unnamed serial float at 0x00a5d700, so one symbol cannot match flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 00a5d7f0 15 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; only the callee-saved register holding the object differs (ebx vs esi); replay rejects on the GetCurrentProcess import flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 00a5d840 139 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same 64-bit elapsed-time arithmetic, outlet fan-out is scheduled differently (size 197 vs 183); replay rejects on the GetCurrentProcess import flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2

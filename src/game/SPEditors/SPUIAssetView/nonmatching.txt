@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-006577a0 60 complete IsAnimTargetDifferent: pointer kept in ecx and second xmm load delayed vs original eax / both loads up front
 00658440  2  regalloc: complete cSPUIAssetView::OnRollover, one extra instruction (1419 vs 1417 bytes): retail zeroes the whole by-value null key and the two int arguments of TextZoomName::SetTargetWindow from ecx, ours zeroes the first key word through edx (xor edx, edx); everything else is identical apart from the shifted jump distances. A value-initialized key or one with a copy constructor drops the extra xor but swaps ebx/ebp between textWindow and &mP94 (block pressure 7 instead of 8 in the SetTargetWindow block, c2trace regs --why); prove.py: UNKNOWN

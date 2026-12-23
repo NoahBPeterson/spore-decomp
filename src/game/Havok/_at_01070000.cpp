@@ -1402,37 +1402,33 @@ void hkPoolMemory_s0107::alignedDeallocate(void* p)
 	}
 }
 
+#include <intrin.h>
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+#define HK_READ_TICKS() ((ReadTicksLow)__rdtsc)()
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
+extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
+struct TimerCommand_s0107f820 { const char* m_command; hkUint32_s0107 m_time0; hkUint32_s0107 m_time1; };
+#define HK_TIMER_s0107f820(name) do { \
+	void* hkEnd_ = TlsGetValue(g_hkMonitorTlsEndIndex_s0107); \
+	if (TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107) < hkEnd_) { \
+		TimerCommand_s0107f820* c_ = (TimerCommand_s0107f820*)TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107); \
+		c_->m_command = name; \
+		{ volatile hkUint32_s0107 ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
+		TlsSetValue(g_hkMonitorTlsCurrentIndex_s0107, c_ + 1); } } while (0)
 // @ 0x0107f820
 void hkCriticalSection_s0107::enter()
 {
-	// Timer record written into the thread's monitor stream: {command string, tsc low, unused}.
-	struct TimerCommand { const char* m_command; hkUint32_s0107 m_time0; hkUint32_s0107 m_time1; };
-
 	if (!TryEnterCriticalSection(m_cs))
 	{
-		if (TlsGetValue(g_hkMonitorTlsEnabledIndex_s0107) == 0)
+		if (TlsGetValue(g_hkMonitorTlsEnabledIndex_s0107))
 		{
+			HK_TIMER_s0107f820("TtCriticalLock");
 			EnterCriticalSection(m_cs);
+			HK_TIMER_s0107f820("Et");
 		}
 		else
 		{
-			// HK_TIMER_BEGIN("CriticalLock")
-			if (TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107) < TlsGetValue(g_hkMonitorTlsEndIndex_s0107))
-			{
-				TimerCommand* c = (TimerCommand*)TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107);
-				c->m_command = "TtCriticalLock";
-				c->m_time0 = (hkUint32_s0107)__rdtsc();
-				TlsSetValue(g_hkMonitorTlsCurrentIndex_s0107, c + 1);
-			}
 			EnterCriticalSection(m_cs);
-			// HK_TIMER_END()
-			if (TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107) < TlsGetValue(g_hkMonitorTlsEndIndex_s0107))
-			{
-				TimerCommand* c = (TimerCommand*)TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107);
-				c->m_command = "Et";
-				c->m_time0 = (hkUint32_s0107)__rdtsc();
-				TlsSetValue(g_hkMonitorTlsCurrentIndex_s0107, c + 1);
-			}
 		}
 	}
 	m_owner = hkGetCurrentThreadId_s0107();

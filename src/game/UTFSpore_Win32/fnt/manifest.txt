@@ -41,3 +41,5 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SCFS@@YAXPAUTTExecCtx@@@Z  008ae0b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ChangeCvt@@YAXPAUTTExecCtx@@HHH@Z  008ac460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_IUP@@YAXPAUTTExecCtx@@@Z  008ade50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ComputeAndCheck_PF_Proj@@YAXPAUTTExecCtx@@@Z  008ac7a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SFVTCA@@YAXPAUTTExecCtx@@@Z  008ac900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

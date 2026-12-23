@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/mix/smixhip.cpp  ?MIX_sethighpass@?A0x4cd95dd2@@YAXHH@Z  01156a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

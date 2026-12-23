@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 010bfbe0 0 havok-equivalent
-010c0220 0 havok-equivalent
-010c05d0 4 schedule: hkBoxShape ctor now at retail size (106) with the same instructions; four are placed differently (retail loads the halfExtents pointer before push esi and pushes edi after the vtable store; it stores w with fst before the fcom against z, ours after). Base-class init order fixed: hkShape() : m_userData(0) puts the m_userData store before the vtable store, as retail does; the halfExtents copy is a whole-hkVector4 copy. Tried for the rest: /G5 /G6 /G7 /GB /Ox /EHsc /fp:fast, six spellings of the min(x,y,z) tail (local, if/else, ternaries straight into w, a reference), the copy in the body or the initializer list. prove.py UNKNOWN (angr canceled at 240 s; DDEC has no flds). 2026-12-17: Havok-style setHalfExtents bodies are all worse than the member-initialiser form: copy in the body then w = hkMin2(x, y); w = hkMin2(w, z) (120 bytes), nested hkMin2 (117), the reversed compare (122), an inline setHalfExtents member (47, the copy folds away). prove.py UNKNOWN (angr timeout, DDEC has no x87).
 010c0910 0 havok-equivalent

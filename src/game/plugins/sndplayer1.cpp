@@ -1412,7 +1412,7 @@ namespace rw { namespace audio { namespace core {
 StreamPool_s0112_dca0* StreamPool_GetInstance(u32 guid)
 {
     for (ListDNode_s0112_dca0* node = g_pStreamPoolList; node; node = node->pnext) {
-        StreamPool_s0112_dca0* pool = (StreamPool_s0112_dca0*)((char*)node - 0x2c);
+        StreamPool_s0112_dca0* pool = node ? (StreamPool_s0112_dca0*)((char*)node - 0x2c) : 0;
         if (pool->mGuid == guid)
             return pool;
     }

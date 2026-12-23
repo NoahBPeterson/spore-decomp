@@ -1206,6 +1206,7 @@ void cSmoothCameraController::Reset()
     StopMotion();
 }
 
+static __forceinline void PushDeg(FloatVec& v, float deg) { float r = deg * kDegToRad; v.push_back(r); }
 // @ 0x007df230
 void cSmoothCameraController::SetPitchAngles(const FloatVec& minDeg, const FloatVec& maxDeg)
 {
@@ -1213,8 +1214,8 @@ void cSmoothCameraController::SetPitchAngles(const FloatVec& minDeg, const Float
     mMaxPitches.erase_all();
     int n = (int)minDeg.size();
     for (int i = 0; i < n; ++i) {
-        mMinPitches.push_back(minDeg.mpBegin[i] * kDegToRad);
-        mMaxPitches.push_back(maxDeg.mpBegin[i] * kDegToRad);
+        PushDeg(mMinPitches, minDeg.mpBegin[i]);
+        PushDeg(mMaxPitches, maxDeg.mpBegin[i]);
     }
 }
 

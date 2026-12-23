@@ -1118,19 +1118,18 @@ void FUN_011f6270(void)
             *(unsigned*)n->mFieldC = (unsigned)(size_t)n->pResource;
     }
     g_cur65 = 0;
-    IBRec* rec = &g_rec[0];
-    for (unsigned i = 0; i < 0x18; i += 0xc) {        if (FUN_011f5fa0(rec->mSize, 0x65, &rec->pResource, 0) < 0)
+    for (unsigned i = 0; i < 2; ++i) {
+        IBRec& rec = g_rec[i];
+        if (FUN_011f5fa0(rec.mSize, 0x65, &rec.pResource, 0) < 0)
             break;
-        rec->mValid = 0;
-        ++rec;
+        rec.mValid = 0;
     }
     g_cur66 = 0;
-    rec = &g_rec[2];
-    for (unsigned i = 0; i < 0x18; i += 0xc) {
-        if (FUN_011f5fa0(rec->mSize, 0x66, &rec->pResource, 0) < 0)
+    for (unsigned i = 0; i < 2; ++i) {
+        IBRec& rec = g_rec[i + 2];
+        if (FUN_011f5fa0(rec.mSize, 0x66, &rec.pResource, 0) < 0)
             break;
-        rec->mValid = 0;
-        ++rec;
+        rec.mValid = 0;
     }
 }
 

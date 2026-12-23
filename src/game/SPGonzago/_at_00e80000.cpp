@@ -726,12 +726,9 @@ void treeRemove(EffTree* t, EffRec* n, const float* pos, float radius)
         p->mpFreeList = old;
         t->mpPending = sib;
         sib->mParent = 0;
-        n->mParent = 0;
-        n->mChildA = t->mpToRemove;
-        t->mpToRemove = n;
-        return;
+    } else {
+        FUN_00e86930((SphereTree*)t, (Node*)n);
     }
-    FUN_00e86930((SphereTree*)t, (Node*)n);
     n->mParent = 0;
     n->mChildA = t->mpToRemove;
     t->mpToRemove = n;

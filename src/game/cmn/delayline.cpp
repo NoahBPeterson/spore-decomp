@@ -418,7 +418,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
             const f32* pSrc = ((DelayLineLink_0114d840*)this)->WrapCursor(&old, miCleanCursor);
             const s32 clean = miCleanCursor;
             f32* const pBody = pChannelDst + (newCapacity - miGuardSamples);
-            f32* const pBodyStart = pBody - clean;
+            f32* const pBodyStart = pBody - miCleanCursor;
 
             const s32 tail = (s32)(old.mpLoopEnd - pSrc);
             const s32 first = (clean < tail) ? clean : tail;

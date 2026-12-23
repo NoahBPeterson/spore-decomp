@@ -9402,7 +9402,7 @@ class hkPointIdSink
 {
 public:
 	virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-	virtual void addPoint(int pointId);                                         // +0x10
+	virtual void addPoint(hkUint16 pointId);                                         // +0x10
 };
 struct hkCapsuleTriangleAgent3_s010fc700
 {
@@ -9460,9 +9460,10 @@ void* __cdecl hkCapsuleTriangleAgent3_freePoints(hkAgentEntry* entry, hkUint16* 
 {
 	for (int i = 0; i < 3; i++)
 	{
+		
 		if (pointIds[i] != 0xffff)
 		{
-			sink->addPoint((hkUint32)pointIds[i]);
+			sink->addPoint(pointIds[i]);
 			pointIds[i] = 0xffff;
 		}
 	}

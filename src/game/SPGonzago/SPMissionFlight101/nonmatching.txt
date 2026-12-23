@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c560c0 97 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) regalloc: the handler sits on the mission subobject 0x34 bytes into the object, so it now reaches GetTargetPlanet/SetupEradicateObjects/CollectMissionHerds through this-0x34, calls the base HandleMessage as a thiscall and tests the signed herd count at +0x1d0; only the pParam push picks ecx where retail picks eax. fix1: quick check EQUIVALENT

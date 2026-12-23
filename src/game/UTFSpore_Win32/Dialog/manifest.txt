@@ -32,3 +32,5 @@
 ../src/game/UTFSpore_Win32/Dialog.cpp  ??0DialogDrawable@UTFWinControls@EA@@QAE@XZ  0096e000  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?OnMouseMove@WinDialog@UTFWinControls@EA@@QAE_NMMM@Z  0096bdd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Dialog.cpp  ?OnRebuild@WinDialog@UTFWinControls@EA@@QAE_NPAX@Z  0096c5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Dialog.cpp  ?DoMessage@WinDialog@UTFWinControls@EA@@QAE_NPAX@Z  0096c430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Dialog.cpp  ?HitTestComponent@WinDialog@UTFWinControls@EA@@QAEHMM@Z  0096c4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

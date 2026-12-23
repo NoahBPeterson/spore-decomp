@@ -859,6 +859,7 @@ public:
     void FUN_01165d00(int block, int sub, void* p);             // 0x01165d00
     void FUN_011673e0(int block, int sub, void* p);             // 0x011673e0
     void FUN_01163dc0();                                        // 0x01163dc0
+    void FUN_01164200(int sub, void* buf);                      // 0x01164200
 
     u32   FUN_011586f0(int dst);
     u32   FUN_01158880(int dst);
@@ -954,83 +955,61 @@ u32 CSubbandDecoder_s011586f0::FUN_011586f0(int dst)
     return 0;
 }
 
-// Declarations the functions below use (from _at_01150000.cpp).
-void FUN_01164200(int band, void* buf);
-
 // @ 0x01158880
 u32 CSubbandDecoder_s011586f0::FUN_01158880(int dst)
 {
     u8     alloc[12];
-    float  buf0[0x240];
-    float  buf1[0x240];
-    float  buf2[0x240];
-    float* slots[4];
-    int    band;
-    int    n;
-    float* pc;
-
-    slots[0] = buf0;
-    mpFlags  = alloc;
-    slots[1] = buf1;
-    slots[2] = buf2;
-    band = (int)ReadBits(1);
+    float  buffers[3][0x240];
+    mpFlags = alloc;
+    float* slots[3] = { buffers[0], buffers[1], buffers[2] };
+    int band = (int)ReadBits(1);
     FUN_01157460(band);
-
     for (u32 b = 0; b < mBands; b++) {
         int bits = BitsUsed();
         if (mInterleave == 1)
             FUN_011577d0((int)b, band);
         else
             FUN_01158000((int)b, band);
-        pc = slots[b];
-        FUN_01158160((int)b, band, pc, bits);
-        FUN_01163f50((int)b, band, pc);
+        FUN_01158160((int)b, band, slots[b], bits);
+        FUN_01163f50((int)b, band, slots[b]);
     }
-
-    FUN_01164200(band, buf0);
-
+    FUN_01164200(band, buffers[0]);
     for (u32 b = 0; b < mBands; b++) {
-        slots[3] = (float*)((char*)this + (band * 3 + 0xc) * 8);
-        u8* tile = (u8*)slots[3];
-        if (tile[-1] == 0 || tile[0] != 2) {
-            pc = slots[b];
-            slots[b] = slots[2];
-            slots[2] = pc;
-        } else {
+        const BlockEntry_s011586f0* entry = &mEntries[b * 2 + band];
+        if (entry->split != 0 && entry->kind == 2) {
             FUN_01165820((int)b, band, slots[b], slots[2]);
+        } else {
+            float* swapped = slots[b];
+            slots[b] = slots[2];
+            slots[2] = swapped;
         }
         FUN_01165d00((int)b, band, slots[2]);
-        pc = slots[b];
-        FUN_01165fa0(slots[2], pc);
-        FUN_011673e0((int)b, band, pc);
-        NegateRows(pc);
-
+        FUN_01165fa0(slots[2], slots[b]);
+        FUN_011673e0((int)b, band, slots[b]);
+        NegateRows(slots[b]);
         if (DAT_016f1734 == 0) {
-            FUN_01167cf0(pc, slots[2]);
-            n = 0x12;
-            pc = slots[2];
-            do {
-                FilterTransform((int)b, (void*)dst, pc);
+            FUN_0116ff30(slots[b], slots[2]);
+            float* row = slots[2];
+            for (int i = 0; i < 0x12; i++) {
+                ((SubbandTransform_s011586f0*)this)->FilterTransform((int)b, (void*)dst, row);
                 dst += 0x80;
-                pc = (float*)((char*)pc + 0x80);
-            } while (--n);
+                row += 0x20;
+            }
         } else {
-            FUN_01167cf0(pc, slots[2]);
-            n = 0x12;
-            pc = slots[2];
-            do {
-                PolySynth((int)b, (void*)dst, pc);
+            FUN_01167cf0(slots[b], slots[2]);
+            float* row = slots[2];
+            for (int i = 0; i < 0x12; i++) {
+                ((SubbandTransform_s011586f0*)this)->PolySynth((int)b, (void*)dst, row);
                 dst += 0x80;
-                pc = (float*)((char*)pc + 0x40);
-            } while (--n);
+                row += 0x10;
+            }
+            _mm_empty();
         }
-        slots[3] = (float*)((char*)slots[3] + 0x30);
     }
-
     u32 rem = (u32)(-mBitCount) & 7;
     if (rem != 0)
         ReadBits(8 - (int)rem);
-    mPos = BitsUsed() >> 3;
+    mPos = (u32)BitsUsed() >> 3;
     return 0;
 }
 

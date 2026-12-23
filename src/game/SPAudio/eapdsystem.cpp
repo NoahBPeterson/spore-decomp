@@ -1316,18 +1316,44 @@ void EapdSystemImpl::GetInfoB(int* out)
     mSymbolManager.FillPeakCounts(&out[3], &out[4], &out[5]);
 }
 
+struct AllocatorBase_00a68e90 {
+    virtual void Slot0();
+    virtual void* AllocateNamed(unsigned int size, const char* name);   // +0x04
+    virtual void* Allocate(unsigned int size);   // +0x08
+    virtual void Free(void* memory);   // +0x0c
+};
+struct Allocator_00a68e90 : AllocatorBase_00a68e90 {
+    void* mpParent;   // +0x04
+    const char* mpName;   // +0x08
+    ~Allocator_00a68e90() {}
+    Allocator_00a68e90(void* parent, const char* name) : mpParent(parent), mpName(name) {}
+    virtual void* AllocateNamed(unsigned int size, const char* name);
+    virtual void* Allocate(unsigned int size);
+    virtual void Free(void* memory);
+};
+struct System_00a68e90 : EapdSystemImpl {
+    System_00a68e90(Allocator_00a68e90& allocator, VoiceManager* voices);   // 0x00a68cb0
+    static __forceinline void* operator new(size_t size, AllocatorBase_00a68e90& allocator) { return allocator.Allocate(size); }
+    static void operator delete(void* memory, AllocatorBase_00a68e90& allocator);
+};
+static inline bool Failed_00a68e90(bool ok) { return !ok; }
+static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, AllocatorBase_00a68e90* allocator)
+{
+    system->Dtor(0);
+    allocator->Free(system);
+}
+
 // @ 0x00a681e0
-bool DestroyEapdSystem() // @ 0xa681e0
+bool DestroyEapdSystem()
 {
     if (spEapdSystem) {
-        AllocRef a(spEapdSystem->mAllocator.mData, spEapdSystem->mAllocator.mpName);
-        bool r = spEapdSystem->Shutdown() & 1;
-        EapdSystemImpl* s = spEapdSystem;
-        s->Dtor(0);
-        IAlloc& al = a;
-        al.Free(s);
+        void* const parent = (void*)spEapdSystem->mAllocator.mData;
+        const char* const name = spEapdSystem->mAllocator.mpName;
+        Allocator_00a68e90 allocator(parent, name);
+        bool ok = spEapdSystem->Shutdown() & 1;
+        DestroySystem_00a68e90(spEapdSystem, &allocator);
         spEapdSystem = 0;
-        return r;
+        return ok;
     }
     return false;
 }
@@ -1559,32 +1585,6 @@ void* EapdSystemFull::ScalarDtor(int flag)
     return this;
 }
 
-struct AllocatorBase_00a68e90 {
-    virtual void Slot0();
-    virtual void* AllocateNamed(unsigned int size, const char* name);   // +0x04
-    virtual void* Allocate(unsigned int size);   // +0x08
-    virtual void Free(void* memory);   // +0x0c
-};
-struct Allocator_00a68e90 : AllocatorBase_00a68e90 {
-    void* mpParent;   // +0x04
-    const char* mpName;   // +0x08
-    ~Allocator_00a68e90() {}
-    Allocator_00a68e90(void* parent, const char* name) : mpParent(parent), mpName(name) {}
-    virtual void* AllocateNamed(unsigned int size, const char* name);
-    virtual void* Allocate(unsigned int size);
-    virtual void Free(void* memory);
-};
-struct System_00a68e90 : EapdSystemImpl {
-    System_00a68e90(Allocator_00a68e90& allocator, VoiceManager* voices);   // 0x00a68cb0
-    static __forceinline void* operator new(size_t size, AllocatorBase_00a68e90& allocator) { return allocator.Allocate(size); }
-    static void operator delete(void* memory, AllocatorBase_00a68e90& allocator);
-};
-static inline bool Failed_00a68e90(bool ok) { return !ok; }
-static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, AllocatorBase_00a68e90* allocator)
-{
-    system->Dtor(0);
-    allocator->Free(system);
-}
 // @ 0x00a68e90
 extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(...)
 {
