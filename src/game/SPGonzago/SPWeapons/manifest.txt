@@ -72,7 +72,7 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?SetBallistic@GameObject@@QAEXPBI@Z  00cb7040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8760@cSpaceDefenseMissile@@QAEXPBUVector3@@PAVIVtblObject@@@Z  00cb8760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Update@cICBM@SP@@QAE_NXZ  00cbad00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cba560@@YAXPAXMMMHH00H@Z  00cba560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cba560@@YAXPAXMMMHH00_N@Z  00cba560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?f00cb5090@@YGXPIAUVector3@@@Z  00cb5090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8dd0@cCulturalProjectile_s00cb_7e50@@QAEPAXXZ  00cb8dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?Write@CDefaultToolProjectile@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00cb5330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -81,3 +81,56 @@
 ../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbb6f0@cGameData_s00cb_b020@Simulator@@QAEXXZ  00cbb6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?InitDefaultToolProjectileAttributes@Simulator@@YAXXZ  0135a630  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPWeapons.cpp  ?InitToolBaseAttributes@Simulator@@YAXXZ  01359ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?UpdateEndPoint@cPathFollowingLocomotion_s00cb_a050@Simulator@@QAEXABUVector3@@@Z  00cb4ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FirePlanetConversion@Tool_cbc7f0@@QAEXUV_cbc7f0@@0@Z  00cbc7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FirePeaceBomb@Tool_cc0700@@QAEXUV_cc0700@@0@Z  00cc0700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5fe0@cDefaultAoEArea@@QAEEXZ  00cb5fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ??0cSpaceDefenseMissile@Ctor_cb84f0@@QAE@XZ  00cb84f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Read@WeaponOwner@Weapons_cb7ce0@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00cb7ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?InitAttributes_0135b6f0@Simulator@Weapons_35b6f0@@YAXXZ  0135b6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ??0cPathFollowingLocomotion_cbaf00@Simulator@@QAE@ABUVector3Vector_s00cb_a050@@H@Z  00cbaf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ??0cBaseToolProjectile@Ctor_cbc930@@QAE@XZ  00cbc930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?RemoveOwner@cBaseToolProjectile@Tool_cbb790@@QAEXXZ  00cbb790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5d80@cDefaultAoEArea@@QAEEPAM0@Z  00cb5d80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?CatmullRom_cb7310@@YA?AUV_cb7310@@ABU1@000M@Z  00cb7310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cICBM@N_cb9650@@QAEXXZ  00cb9650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cFlakProjectile@N_cbb020@@UAE_NXZ  00cbb020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb8ba0@cDefaultBeamProjectile_s00cb_7e50@@QAEXPAUVector3@@0@Z  00cb8ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cSpaceDefenseMissile@N_cbb160@@UAE_NXZ  00cbb160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cCulturalProjectile@N_cbb2a0@@UAE_NXZ  00cbb2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?SetTarget@cToolProjectile@N_cb6dc0@@QAEXPAUcTarget@2@@Z  00cb6dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cResourceShot@N_cb91d0@@QAEXXZ  00cb91d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?CalculateFiringVelocity_cb46f0@@YA_NUV_cb46f0@@0MAAU1@0@Z  00cb46f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cProjectile_cc22c0@F_cc22c0@@QAEXHPAUcHitObject_cc22c0@2@@Z  00cc22c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?GetDirection@cPathProjectile@N_cb5140@@QAE?AUV3@2@XZ  00cb5140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cFlakProjectile@N_cb9bd0@@QAEXXZ  00cb9bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cDefenseMissile@N_cba050@@QAEXXZ  00cba050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cCulturalProjectile@N_cba690@@QAEXXZ  00cba690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Explode@cBeamProjectile@N_cb9810@@QAEXXZ  00cb9810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cDefaultAoEArea@N_cbbdc0@@QAE_NXZ  00cbbdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?DestroyProjectilesInFront@cDefenseArea@N_cbc3c0@@QAEXUV3@2@0@Z  00cbc3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?UpdateFlight@cToolProjectile@N_cbb840@@QAE_NXZ  00cbb840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ??0cDefaultBeamProjectile@Ctor_cb88e0@@QAE@XZ  00cb88e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?GetBestCityTarget@@YAPAUcCombatant_s00cc_15b0@@PAUcTribe@@PAU1@@Z  00cc15b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FireGravityWave@cDefaultToolProjectile_s00cc_15b0@@QAEXUcSPVector3_s00cc_15b0@@0@Z  00cc1890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb6a50@@YAHABUV3@N_cb6a50@@0MPAU12@@Z  00cb6a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?InitBeamProjectileAttributes_0135ae10@Simulator@Weapons_35ae10@@YAXXZ  0135ae10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb6570@@YAHPAX0M00000@Z  00cb6570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb59b0@@YAXPAX0MMHH00_N@Z  00cb59b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Execute@cPathFollowingLocomotion_cb76f0@@QAEXPAUcStepArgs_cb76f0@@@Z  00cb76f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?SetupPathFollowing@cToolProjectile@N_cc0870@@QAEXMPAUcSpatialObject@2@ABUV3@2@@Z  00cc0870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb3f80@@YAXPAUV2_cb3f80@@00PAM11@Z  00cb3f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5770@cDefaultBeamProjectile@@QAEXPAXPAM@Z  00cb5770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?BuildLinePath@N_cbcc40@@YAXUcSPVec@1@0PAUcVec@1@@Z  00cbcc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Start@cPathArcBuilder_s00cb_e640@@QAEXPAVTribe@@PAVRefObject_s00cb_e640@@PBUVec3f_s00cb_e640@@ME@Z  00cbe640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cArtilleryShot@N_cb7110@@UAE_NXZ  00cb7110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?UpdateBombPhase1@cDefaultToolProjectile_s00cc_15b0@@QAE_NXZ  00cc1c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?ConfigureProjectile@cDefaultToolProjectile_cb4d40@@QAEXPAUcToolData_cb4d40@@HHMHM@Z  00cb4d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?GetAim@cDefaultAoEArea@N_cb5e10@@QAE_NPAUV3@2@PAUQuat@2@@Z  00cb5e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?BuildEllipticOrbit_00cbd620@@YA_NPAUcPositioned_cbd620@@0AAUcPath_cbd620@@UV_cbd620@@@Z  00cbd620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cAttackTick@@QAE_NXZ  00cbea20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?BuildCruisePath_00cbcde0@@YA_NUV_cbcde0@@0AAUcPath_cbcde0@@@Z  00cbcde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@Steering@@QAEXPAUStepArgs@@@Z  00cb7e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /Imatch/include
+../src/game/SPGonzago/SPWeapons.cpp  ?Update@cBeamUpdate_s0b40@@UAE_NXZ  00cc0b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?FindProjectilePath@@YAXPAUObject_cbf120@@0PAUPath_cbf120@@UV_cbf120@@HM@Z  00cbf120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPWeapons.cpp  ?LaunchProjectile@cCulturalProjectile_cbda10@@QAEXPAUcGameData_cbda10@@0PAUcSpaceToolData_cbda10@@PAUcCombatant_cbda10@@ABUV_cbda10@@M_N4@Z  00cbda10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

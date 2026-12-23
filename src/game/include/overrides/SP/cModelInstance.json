@@ -1,0 +1,47 @@
+{
+  "SP::cModelInstance": {
+    "remove": [
+      "mNumExternalBones",
+      "mExternalBoneTable",
+      "mAnimGroups",
+      "mSkinBindings",
+      "mSkeletonBindings",
+      "mMorphBindings",
+      "mControllers",
+      "mMoveToTimes"
+    ],
+    "insert": [
+      {
+        "after": "mDynamicDraw",
+        "name": "mAnimData",
+        "desc": "struct:EA::AutoRefCount<SP::cModelAnimData>",
+        "size": 4
+      },
+      {
+        "after": "mAnimData",
+        "name": "mRetailWordF4",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "after": "mRetailWordF4",
+        "name": "mLastPoseUpdate",
+        "desc": "arr:2:4:prim:uint",
+        "size": 8
+      }
+    ],
+    "evidence": "retail cModelInstance is 0x100: byte-exact 0x007466e0 copies mBoundingBox from +0xa8 and mBoundingRadius from +0xc0, and byte-exact 0x00746360 attaches the cModelAnimData object that now holds the bones, bindings and controllers the dev class kept itself. Names of the retail-only members are ours"
+  },
+  "EA::AutoRefCount<SP::cModelAnimData>": {
+    "size": 4,
+    "members": [
+      [
+        "mpObject",
+        0,
+        4,
+        "ptr:struct:SP::cModelAnimData"
+      ]
+    ],
+    "evidence": "the dev debug data has no such type (cModelAnimData is retail-only); one pointer, as every AutoRefCount: byte-exact 0x00746360 steps over six of them, four bytes apart, at cMWModelInternal +0xb4"
+  }
+}

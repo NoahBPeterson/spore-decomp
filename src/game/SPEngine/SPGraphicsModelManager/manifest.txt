@@ -134,3 +134,11 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FinalRelease@cModelWorld_753c50@@QAEXPAPAXD@Z  00753c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Create@MwOwner_753d10@@QAEPAXIPAX0@Z  00753d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SelectMesh@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@HHD@Z  00745050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetHull@cModelWorld@SP@@UAEXPAUcMWModel@2@PAUcMWHull@2@@Z  00746360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdatePickMesh@cModelWorld@SP@@UAE_NPAUcMWModel@2@PAUcSPBoundingBox@@@Z  007466e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetPickMeshTriPositions@cModelWorld@SP@@UAE_NPAUcMWModel@2@HPAUcSPVector3@@11@Z  007467f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetWorldBounds@cModelWorld@SP@@UAEXABUcSPBoundingBox@@MM@Z  007469b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DebugPick@cModelManager@SP@@UAE_NMMPAVcViewer@2@@Z  00746cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PreloadModels@cModelWorld@SP@@UAEXPAVcPropertyList@2@H@Z  007505a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateHighlightProps@cModelWorld@SP@@QAEXXZ  00751b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Init@cModelWorld@SP@@UAE_NXZ  00751ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

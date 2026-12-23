@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00814e40  -  stub: placeholder body (ours 3 bytes, retail 1228 bytes); needs real source: an earlier, fuller draft is in match/slices/s008143a0/s008143a0.cpp (left behind by the migration); start from it. Was noted as complete: complete: cSPUIMainWin::HandleMessage - full dispatch (0x1ee1001 mouse, 0xf62def props-changed, 0x2703c9b Variant/WindowManager/MouseArg block, 0x366b9aa layout shutdown, 0x546bbb8 readme window, 0x61205e6 cursor update, jump table 0x1ee1002/3/6/7/d/10/11 -> UpdateMouseScale/ApplyToFocus). flags /O2

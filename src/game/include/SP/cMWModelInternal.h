@@ -10,11 +10,11 @@
 #include "cSPTransform.h"
 #include "eastl/list.h"
 
-namespace SP { class cIModelWorld; struct cEffectInfo; struct cLightingInfo; struct cMWLightInfo; struct cMaterialInfo; }
+namespace SP { class cIModelWorld; struct cEffectInfo; struct cLightingInfo; struct cMWLightInfo; struct cMaterialInfo; struct cModelAnimData; }
 
 namespace SP {
 
-// dev size 0x118 -> retail size 0x118 (re-laid from the PDB, unverified in retail)
+// dev size 0x118 -> retail size 0x13c (override)
 #pragma pack(push, 8)
 struct cMWModelInternal : public eastl::intrusive_list_node /* +0x0 */, public SP::cMWModel /* +0x8 */ {
  public:
@@ -22,26 +22,28 @@ struct cMWModelInternal : public eastl::intrusive_list_node /* +0x0 */, public S
   ~cMWModelInternal();                                                   // dev only
 
  public:  // data (retail offsets)
-  EA::AutoRefCount<SP::cModelInstance> mModelInstance[4];      // 0x098 relaid
-  float* mLODSplits;                                           // 0x0a8 relaid
-  EA::AutoRefCount<SP::cMaterialInfo> mMaterialInfo;           // 0x0ac relaid
-  EA::AutoRefCount<SP::cModelInstance> mHullModelInstance;     // 0x0b0 relaid
-  SP::cEffectInfo* mEffects;                                   // 0x0b4 relaid
-  SP::cMWLightInfo* mLights;                                   // 0x0b8 relaid
-  cSPTransform mInternalTransform;                             // 0x0bc relaid
-  bool mAnimated;                                              // 0x0f4 relaid
-  unsigned char mLOD;                                          // 0x0f5 relaid
-  float mTimeScale;                                            // 0x0f8 relaid
-  int mObjID;                                                  // 0x0fc relaid
-  float mEffectRange;                                          // 0x100 relaid
-  unsigned short mLastModificationCount;                       // 0x104 relaid
-  unsigned char mLastFlags[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x108 relaid
-  unsigned int mLastRenderFrame;                               // 0x10c relaid
-  SP::cLightingInfo* mLightingInfo;                            // 0x110 relaid
-  unsigned int mCreateFlags;                                   // 0x114 relaid
+  // instances by SP::cModelWorld::cLoadingModel::tNextLoad: main mesh, LODs, kHull = 4 (the dev mHullModelInstance)
+  EA::AutoRefCount<SP::cModelInstance> mModelInstance[6];      // 0x09c retail
+  EA::AutoRefCount<SP::cModelAnimData> mAnimData[6];           // 0x0b4 retail
+  char mAnimDataIndex[6];                                      // 0x0cc retail
+  float* mLODSplits;                                           // 0x0d4 retail
+  EA::AutoRefCount<SP::cMaterialInfo> mMaterialInfo;           // 0x0d8 retail
+  SP::cEffectInfo* mEffects;                                   // 0x0dc retail
+  SP::cMWLightInfo* mLights;                                   // 0x0e0 retail
+  cSPTransform mInternalTransform;                             // 0x0e4 retail
+  float mTimeScale;                                            // 0x11c retail
+  int mObjID;                                                  // 0x120 retail
+  float mEffectRange;                                          // 0x124 retail
+  bool mAnimated;                                              // 0x128 retail
+  unsigned char mLOD;                                          // 0x129 retail
+  unsigned short mLastModificationCount;                       // 0x12a retail
+  unsigned char mLastFlags[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x12c retail
+  unsigned int mLastRenderFrame;                               // 0x130 retail
+  SP::cLightingInfo* mLightingInfo;                            // 0x134 retail
+  unsigned int mCreateFlags;                                   // 0x138 retail
 };
 #pragma pack(pop)
-// sizeof(cMWModelInternal) expected 0x118 (unverified)
+// sizeof(cMWModelInternal) expected 0x13c (retail)
 
 }  // namespace SP
 
