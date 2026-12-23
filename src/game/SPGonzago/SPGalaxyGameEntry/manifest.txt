@@ -284,3 +284,11 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UpdateSummaryCreatureName@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ??0cLoadProgressDialog@@QAE@XZ  00df5940  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9850@GGUI@@QAEXI@Z  00df9850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BeginSequence@cInterfaceState@@QAEXEE@Z  00de0670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dea600@cPaintSystem@@QAEXII@Z  00dea600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?cGalaxyGameEntryImpl_PlayOpeningMovie@@YAXPAUcGalaxyGameEntryImpl_s00de_a870@@@Z  00deaad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?EnterPlanet@cGalaxyGameEntryUIStateMachine@@QAEXABUWString@@@Z  00debec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SelectNextState@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2550  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SelectPreviousState@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2660  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_e001a0@cEditorModeUI_s00df_f790@@QAEXPAH@Z  00e001a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ShowContextSporepedia@CtxObj@@QAEXPAUSporepediaRequest@@@Z  00e00760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

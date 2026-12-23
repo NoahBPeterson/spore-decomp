@@ -129,3 +129,8 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077e20@cSPUISpaceTrading@SP@@QAEXXZ  01077e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?convertStarMapButtonToFilter@@YAII@Z  010659c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?OnState1@CmdDeleteCargo@@QAE_NXZ  01066480  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Update@FadeController@@QAEXM@Z  00433b30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Start@Effect@m004341c0@@QAEXHM@Z  004342f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateToolChargeBar@cSPUISpace_s0106_78e0@@QAEXM@Z  01067aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106b860@@YAHPAX@Z  0106b860  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Stop@Effect@m004341c0@@QAEXXZ  004341c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

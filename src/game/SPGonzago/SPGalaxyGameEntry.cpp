@@ -23,10 +23,13 @@ using SP::cString;
 #include "SP/FunctionalMatch/Constraint.h"
 #include "SP/cGameInfo.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "EA/AutoRefCount.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "eastl/map.h"
+#include "eastl/vector.h"
 #include "SP/cStarManager.h"
 #include "EA/Variant.h"
 #include "SP/cSPUIAssetBrowser.h"
@@ -160,7 +163,8 @@ struct CFeedbackStore {  // defined in SPGonzago/_at_00de0000.cpp
     void FUN_00de7010();  // 0x00de7010
 };
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    void AllocateSelf(unsigned int);  // 0x00429760
+    __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
+    WStr_s0042_92a0* Append(const unsigned short*, const unsigned short*);  // 0x00429580
 };
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
@@ -1945,8 +1949,7 @@ struct IMessageServer {
     virtual void Send(uint32_t id, const void* payload, int arg);  // +0x14
     virtual void Send2(uint32_t id, const void* payload, int a, int b); // +0x18
 };
-class WString {
-public:
+struct WString {
     WString(const wchar_t* psz, bool* pOk);                 // 0x0041df50
     WString(const wchar_t* psz) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
@@ -1954,17 +1957,32 @@ public:
     }
     WString(const WString& other) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        uint32_t count = (uint32_t)(other.mpEnd - other.mpBegin);
+        RangeInitialize(other.mpBegin, other.mpEnd);
+    }
+    struct CtorDoNotInitialize {};
+    WString(CtorDoNotInitialize, uint32_t n) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);                               // 0x00429760
+        *mpEnd = 0;
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+    {
+        memcpy(dest, first, (last - first) * sizeof(wchar_t));
+        return dest + (last - first);
+    }
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        const uint32_t count = (uint32_t)(last - first);
         ((WStr_s0042_92a0*)this)->AllocateSelf(count + 1);                           // 0x00429760
-        memcpy(mpBegin, other.mpBegin, count * sizeof(wchar_t));
-        mpEnd = mpBegin + count;
+        mpEnd = UninitializedCopy(first, last, mpBegin);
         *mpEnd = 0;
     }
     ~WString() { DeallocateSelf(); }
     WString& operator=(const WString& other)
     {
-        if (this != &other)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(other.mpBegin, other.mpEnd);            // 0x00423650
+        if (&other != this)
+            Assign(other.mpBegin, other.mpEnd);
         return *this;
     }
     void DeallocateSelf()
@@ -1972,16 +1990,22 @@ public:
         if (mpCapacity - mpBegin > 1 && mpBegin)
             ::operator delete[]((char*)mpBegin);
     }
-    void AllocateSelf(uint32_t n);                          // 0x00429760
-    void RangeInitialize(const wchar_t* psz);               // 0x00579a90
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    __declspec(noalias) WString& Assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
     wchar_t* mpBegin;       // +0x00
     wchar_t* mpEnd;         // +0x04
     wchar_t* mpCapacity;    // +0x08
     uint32_t mAllocator;    // +0x0c
 };
 WString __cdecl PathJoin(const WString& name, const wchar_t* pBase);  // 0x0057cba0
-WString __cdecl PathPick(const WString& a, const WString& b);         // 0x00688f00
+// @ 0x00688f00
+__declspec(noinline) inline WString __cdecl PathPick(const WString& a, const WString& b)   // operator+
+{
+    WString result(WString::CtorDoNotInitialize(), a.size() + b.size());
+    ((WStr_s0042_92a0&)result).Append((const unsigned short*)a.mpBegin, (const unsigned short*)a.mpEnd);
+    ((WStr_s0042_92a0&)result).Append((const unsigned short*)b.mpBegin, (const unsigned short*)b.mpEnd);
+    return result;
+}
+struct CameraController_debec0 { void ResetPreset(); };   // 0x00dde9e0
 struct GGEGlobal {
     uint8_t pad000[0xef];
     bool mbEF;                  // +0xef
@@ -2011,6 +2035,8 @@ struct GGEGlobal {
     EffectPtrVector mEffects;       // +0x1d8
     uint8_t pad1e4[0x0c];
     bool mb1f0;                     // +0x1f0
+    uint8_t pad1f1[0x5c];
+    bool mb24d;                     // +0x24d
 
     void MoveTo(bool mode);                         // 0x00de53d0
     void NotifyStateChange(int mode, bool flag);    // 0x00de86d0
@@ -3249,9 +3275,7 @@ public:
 
     uint8_t mPad000[0x28];                                      // 0x000
     cSPUILayout_s00df_1e70 mLayout;                                        // 0x028
-    int32_t* mpStateListBegin;                                  // 0x05c
-    int32_t* mpStateListEnd;                                    // 0x060
-    uint8_t mPad064[0x0c];                                      // 0x064
+    eastl::vector<int32_t> mStates;                             // 0x05c
     uint8_t mbField70;                                          // 0x070
     uint8_t mPad071[0x03];                                      // 0x071
     int32_t mnCurrentState;                                     // 0x074
@@ -4177,7 +4201,7 @@ struct PropBaseA22 {
     PropBaseA22& sub_dffa30(const PropBaseA22& x);
 };
 struct EditorEntry {
-    u32 f00; u32 f04; u32 f08; u8 pad0c[0x14]; u8 f20; u8 pad21[3]; u8 pad24[0x14];  // 0x38
+    EA::ResourceMan::Key mKey; u8 pad0c[0x14]; u8 mState; u8 pad21[3]; u8 pad24[0x14];  // 0x38
 };
 struct cEditorModeUI_s00df_f790 {
     u8  pad00[0x0c];
@@ -7235,8 +7259,29 @@ typedef void  (__thiscall* VFnV)(void*);
 typedef void* (__thiscall* VFnPU)(void*, uint32_t);
 #define VSLOT_s00e0_0760(o, off) (*(void**)((char*)(*(void**)(o)) + (off)))
 struct AllocObj { void* FUN_00de0a90(void* gp, int flag); };
-struct CtxObj { void ShowContextSporepedia(void* info); uint8_t PeekObjFlag(void* p); };
-void* g_16a1344_s00e0_0760;
+// the message that opens the Sporepedia for a clicked asset
+struct SporepediaSource {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual SporepediaSource* Cast(uint32_t type);   // +0x0c
+    uint32_t mPad04[3];
+    bool     mbSummarize;                            // +0x10
+};
+struct SporepediaRequest {
+    uint32_t          mPad00[3];
+    uint32_t          mnType;                        // +0x0c
+    SporepediaSource* mpSource;                      // +0x10
+    uint32_t          mPad14;
+    uint32_t          mKey[3];                       // +0x18
+    uint32_t          mPad24[8];
+    bool              mbValidate;                    // +0x44
+};
+struct CtxObj {
+    uint32_t mPad00;
+    bool     mbHandled;                              // +0x04
+    void ShowContextSporepedia(SporepediaRequest* pRequest);   // 0x00e00760
+};
 void* g_016a15fc;
 struct StopwatchObj {
     void  FUN_0093a560(int units, int start);   // EA::Stopwatch::Stopwatch
@@ -7280,16 +7325,16 @@ struct LaunchCtx {                       // stack temp built by 0x00644b10
     uint32_t pad08;                      // +0x08
     void*    mpObj;                      // +0x0c  allocated launcher object
     uint8_t  f10;                        // +0x10
-    uint16_t pad11;                      // +0x11
+    uint8_t  pad11[2];                   // +0x11
     uint8_t  f13;                        // +0x13
     uint32_t pad14;                      // +0x14
     uint32_t f18;                        // +0x18
     uint32_t f1c;                        // +0x1c
     uint32_t f20;                        // +0x20
     uint8_t  f24;                        // +0x24
-    uint32_t pad2c;                      // +0x2c
-    void Ctor();                         // 0x00644b10
-    void Dtor();                         // 0x00644b60
+    uint32_t pad28[8];                   // +0x28
+    LaunchCtx();                         // 0x00644b10
+    ~LaunchCtx();                        // 0x00644b60
 };
 // ---- items of slice s00e00760 end
 
@@ -9322,26 +9367,68 @@ void CamCtl_PresetReset()
     gpCamCtlObserver = (void*)g_15a30b4;
 }
 
+struct InterfaceSequenceMessage {
+    void** mpVfptr;             // +0x00
+    uint32_t mnRefCount;        // +0x04
+    uint32_t mnParam;           // +0x08
+    uint32_t pad0c[9];          // +0x0c..0x2c
+    uint32_t mnMessageID;       // +0x30
+    uint32_t mu34;              // +0x34
+    uint32_t mu38;              // +0x38
+    uint32_t mu3c;              // +0x3c
+
+    InterfaceSequenceMessage()
+    {
+        mnMessageID = 0;
+        mpVfptr = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange((volatile long*)&mnRefCount, 0);
+        mpVfptr = vtbl_SlotMessage;
+        mu38 = 0;
+    }
+    ~InterfaceSequenceMessage() { ((SlotMessage*)this)->Destruct(); }
+};
+struct InterfaceBeginSequence {
+    uint32_t mUnknown00;        // +0x00
+    uint32_t mTimer;            // +0x04  milliseconds
+    float mValue;               // +0x08
+    float mBlend;               // +0x0c
+    float mAngle;               // +0x10
+    float mTargetZ;             // +0x14
+    float mFromX;               // +0x18
+    float mUnknown1c;           // +0x1c
+    float mFromZ;               // +0x20
+    float mSpeed;               // +0x24
+    uint32_t mState;            // +0x28
+};
+extern InterfaceBeginSequence gInterfaceBeginSequence;  // 0x015a315c
+extern cSPVector3 gInterfaceTargetPosition;             // 0x015a308c
+extern float gInterfaceBeginSpeed;                      // 0x015a3198
+extern float gInterfaceBeginAcceleration;               // 0x015a319c
+extern InterfaceBeginSequence* gpInterfaceBeginSequence; // 0x016a10c8
+
 // @ 0x00de0670
 void cInterfaceState::BeginSequence(uint8_t bFirst, uint8_t bSecond)
 {
-    if (bSecond != 0) {
-        gInterfaceTimer = (uint32_t)RoundToInt((gInterfaceStep + gInterfaceStep) * 1000.0f);
+    if (bSecond) {
+        const float seconds = sqrtf(1.0f / gInterfaceBeginAcceleration);
+        gInterfaceBeginSequence.mTimer = (uint32_t)((seconds + seconds) * 1000.0f);
         return;
     }
 
-    gInterfaceTargetX = gInterfaceTargetY;
-    gInterfaceTargetY = gInterfaceTargetY;
-    gInterfaceTargetZ = gInterfaceTargetY;
-    gInterfaceFrom.mfX = gInterfaceTargetX;
-    gInterfaceFrom.mfY = gInterfaceTargetX;
-    gInterfaceFrom.mfZ = (bFirst != 0) ? 1.0f : 2.0f;
-    gInterfaceValue = gInterfaceTargetZ;
-    gInterfaceTimer = 0;
-    gInterfaceSpeed = gInterfaceStep;
+    gInterfaceBeginSequence.mBlend = gInterfaceTargetPosition.x;
+    gInterfaceBeginSequence.mValue = gInterfaceTargetPosition.x;
+    gInterfaceBeginSequence.mAngle = gInterfaceTargetPosition.x;
+    gInterfaceBeginSequence.mFromX = gInterfaceTargetPosition.y;
+    gInterfaceBeginSequence.mTargetZ = gInterfaceTargetPosition.y;
+    gInterfaceBeginSequence.mFromZ = gInterfaceTargetPosition.z;
+    gInterfaceBeginSequence.mState = bFirst ? 0 : 2;
+    gInterfaceBeginSequence.mTimer = 0;
+    gInterfaceBeginSequence.mSpeed = gInterfaceBeginSpeed;
 
-    PostInterfaceMessage(0x7c3cd3d, (bFirst != 0) ? 1.0f : 2.0f);
-    gInterfaceStarted = 0;
+    InterfaceSequenceMessage msg;
+    msg.mnParam = bFirst ? 0 : 3;
+    MessageServer_s00de_b840()->Send(0x7c3cd3d, &msg, 0);
+    gpInterfaceBeginSequence = &gInterfaceBeginSequence;
 }
 
 struct InterfaceTransitionRange {
@@ -12916,32 +13003,30 @@ void cPaintSystem::FUN_00dea600(uint32_t nId, uint32_t nData)
 
     if (nId == 0x1b)
     {
-        if (((cUIObject*)AppSystem())->v54() == 0 && g_pPanelIDs->mb1f4 != 0)
+        if (!((cUIObject*)AppSystem())->v54() && g_pPanelIDs->mb1f4 != 0)
         {
-            this->FUN_00e00650(nId, nData);
+            FUN_00e00650(nId, nData);
             return;
         }
-        if (((cMovieSystem_s00de_9a00*)MovieSystem())->v24() != 0)
+        if (((cMovieSystem_s00de_9a00*)MovieSystem())->v24() && !((cMovieSystem_s00de_9a00*)MovieSystem())->v14())
         {
-            if (((cMovieSystem_s00de_9a00*)MovieSystem())->v14() == 0)
+            if (((cUIObject*)AppSystem())->v54())
             {
-                if (((cUIObject*)AppSystem())->v54() != 0)
-                {
-                    this->FUN_00dea560();
-                    g_pPanelIDs->mn1ec = 6;
-                    ((cUIObject*)MessageServer())->v18(0x66f8f25, 0, 0, 0);
-                    this->FUN_00e00650(nId, nData);
-                    return;
-                }
-                this->mb24 = 0;
-                this->mf18 = g_pPanelIDs->mSteps[0].mfSecondDelay;
-                this->mf1c = g_pPanelIDs->mSteps[0].mfFirstDelay;
-                this->mf20 = 0.0f;
+                FUN_00dea560();
+                g_pPanelIDs->mn1ec = 6;
+                ((cUIObject*)MessageServer())->v18(0x66f8f25, 0, 0, 0);
+            }
+            else
+            {
+                mb24 = 0;
+                mf18 = g_pPanelIDs->mSteps[0].mfSecondDelay;
+                mf1c = g_pPanelIDs->mSteps[0].mfFirstDelay;
+                mf20 = 0.0f;
                 g_pPanelIDs->mb1f2 = 1;
             }
         }
     }
-    this->FUN_00e00650(nId, nData);
+    FUN_00e00650(nId, nData);
 }
 
 // @ 0x00dea730
@@ -13065,46 +13150,45 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
     }
 }
 
+namespace SP {
+bool GetPropertyAsKeyArray(cPropertyList* list, uint32_t id, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
+}
+inline bool GetPropertyAsFloat(SP::cPropertyList* list, uint32_t id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == 0xd) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
+
+struct MovieInfo : MovieDesc {
+    MovieInfo() { mId = 0; mF0 = 0.0f; mF1 = 0.0f; mF2 = 0.0f; mF3 = 0.0f; mB0 = 0; mB1 = 1; }
+};
+inline EA::Random::RandomLinearCongruential::RandomLinearCongruential(unsigned int seed) { SetSeed(seed); }
+
 // @ 0x00deaad0
 void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self)
 {
     (void)self;
-    cRandomLC rng;
-    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffff);
-    cFxObj* pFx = 0;
-    cFxMan* pMgr = (cFxMan*)FUN_0067de30();
-    if (pFx != 0) {
-        cFxObj* dead = pFx;
-        pFx = 0;
-        dead->Release();
-    }
-    if (pMgr->Register(0, 0xeadc458c, (void**)&pFx)) {
-        float fVal;
-        cFxObj* pObj = pFx;
-        fVal = 0.0f;
-        if (pObj != 0) {
-            void* pProp = 0;
-            if (pObj->GetProp(0x435ba69, (void**)&pProp)) {
-                if (*(uint16_t*)((char*)pProp + 0x12) == 0xd)
-                    fVal = *(float*)FUN_0041ea70(pProp);
-            }
-        }
-        MovieDesc desc;
-        desc.mId = 0;
-        desc.mF0 = 0.0f;
-        desc.mF1 = 0.0f;
-        desc.mF2 = 0.0f;
-        desc.mF3 = 0.0f;
-        desc.mB0 = 0;
-        desc.mB1 = 1;
-        uint32_t r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomUint32Uniform(0xffffffff);
-        desc.mF0 = fVal;
-        desc.mF1 = 4.0f;
-        *(uint32_t*)((char*)pFx + r * 12 + 4) = 0x376840d7;
-        ((cMovieSystem*)FUN_0067cb10())->PlayMovie((void*)((char*)pFx + r * 12), &desc);
-    }
-    if (pFx != 0)
-        pFx->Release();
+    EA::Random::RandomLinearCongruential rng(0xffffffff);
+    int count = 0;
+    EA::AutoRefCount<SP::cPropertyList> props;
+    if (!((SP::cIPropertyManager*)FUN_0067de30())->GetPropertyList(0xeadc458c, props.AsPPTypeParam()))
+        return;
+
+        EA::ResourceMan::Key* movies;
+        float duration;
+        SP::GetPropertyAsKeyArray(props, 0x424e4df, &count, &movies);
+        GetPropertyAsFloat(props, 0x435ba69, duration);
+        MovieInfo desc;
+        const int last = count - 1;
+        const uint32_t pick = rng.RandomUint32Uniform(last);
+        desc.mF2 = duration;
+        desc.mF3 = 4.0f;
+        movies[pick].mType = 0x376840d7;
+        ((cMovieSystem*)FUN_0067cb10())->PlayMovie(&movies[pick], &desc);
 }
 
 // @ 0x00deac20
@@ -13694,7 +13778,7 @@ void cGalaxyGameEntryUIStateMachine::EnterPlanet(const WString& name)
     MessageServer_s00de_b840()->Send(0x680c633, str.mpBegin, 0);
     ((cPlanetLoader*)GetAux0())->Reset();
     ((cGameMode*)GetGameMode())->SavePath(str.mpBegin);
-    gpGGE->mp198->SetFlag(0);
+    ((CameraController_debec0*)gpGGE->mp198)->ResetPreset();
     if (!gpGGE->mbF4)
         StopZoomTransition();
 }
@@ -15802,90 +15886,59 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::DoStartNewGame(int32_t nElap
             SetCurrentState(1);
             return;
         }
-        SetCurrentState(mpStateListBegin[0]);
+        SetCurrentState(mStates[0]);
     }
 }
 
 // @ 0x00df2550
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectNextState()
 {
-    int32_t nCurrent = mnCurrentState;
     uint32_t nIndex = 0;
-
-    if (nCurrent != 1) {
-        uint32_t nCount = (uint32_t)(mpStateListEnd - mpStateListBegin);
-        while (nIndex < nCount) {
-            if (mpStateListBegin[nIndex] == nCurrent)
+    if (mnCurrentState != 1) {
+        for (; nIndex < mStates.size(); ++nIndex) {
+            if (mStates[nIndex] == mnCurrentState)
                 break;
-            ++nIndex;
         }
-        if (nIndex == nCount)
+        if (nIndex == mStates.size())
             return;
         ++nIndex;
     }
 
-    uint32_t nCount = (uint32_t)(mpStateListEnd - mpStateListBegin);
-    if (nIndex >= nCount)
-        return;
-
-    for (;;) {
-        if (nIndex >= nCount)
+    for (uint32_t nNext = nIndex; nNext < mStates.size(); ++nNext) {
+        if (FUN_00deee80(mStates[nNext])) {
+            SetCurrentState(mStates[nNext]);
+            mLayout.FindWindowByID(0x5384881, 1)->OnClick();
+            if (mLayout.FindWindowByID(0x5944089, 1) != nullptr) {
+                if (nNext == mStates.size() - 1)
+                    mLayout.FindWindowByID(0x5944089, 1)->Show(1, 0);
+                else
+                    mLayout.FindWindowByID(0x5944089, 1)->Show(1, 1);
+            }
             return;
-        if (FUN_00deee80(mpStateListBegin[nIndex]))
-            break;
-        ++nIndex;
+        }
     }
-
-    SetCurrentState(mpStateListBegin[nIndex]);
-    mLayout.FindWindowByID(0x5384881, 1)->OnClick();
-
-    cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x5944089, 1);
-    if (pWindow == nullptr)
-        return;
-
-    if (nIndex == nCount - 1)
-        mLayout.FindWindowByID(0x5944089, 1)->Show(1, 0);
-    else
-        mLayout.FindWindowByID(0x5944089, 1)->Show(1, 1);
 }
 
 // @ 0x00df2660
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::SelectPreviousState()
 {
     uint32_t nIndex = 0;
+    for (; nIndex < mStates.size(); ++nIndex) {
+        if (mStates[nIndex] == mnCurrentState)
+            break;
+    }
 
-    if ((uint32_t)(mpStateListEnd - mpStateListBegin) != 0) {
-        int32_t nCurrent = mnCurrentState;
-        int32_t* pState = mpStateListBegin;
-        do {
-            if (*pState == nCurrent)
-                break;
-            ++nIndex;
-            ++pState;
-        } while (nIndex < (uint32_t)(mpStateListEnd - mpStateListBegin));
-
-        if (nIndex != 0 && nCurrent != 2 && nCurrent != 3 &&
-            nIndex != (uint32_t)(mpStateListEnd - mpStateListBegin)) {
-            int32_t nPrevious = (int32_t)nIndex - 1;
-            if (nPrevious < 0)
-                return;
-
-            for (;;) {
-                if (FUN_00deee80(mpStateListBegin[nPrevious]))
-                    break;
-                --nPrevious;
-                if (nPrevious < 0)
+    if (nIndex != 0 && mnCurrentState != 2 && mnCurrentState != 3) {
+        if (nIndex != mStates.size()) {
+            for (int32_t nPrevious = (int32_t)nIndex - 1; nPrevious >= 0; --nPrevious) {
+                if (FUN_00deee80(mStates[nPrevious])) {
+                    SetCurrentState(mStates[nPrevious]);
+                    mLayout.FindWindowByID(0x5384881, 1)->OnClick();
+                    if (mLayout.FindWindowByID(0x5944089, 1) != nullptr)
+                        mLayout.FindWindowByID(0x5944089, 1)->Show(1, 1);
                     return;
+                }
             }
-
-            SetCurrentState(mpStateListBegin[nPrevious]);
-            mLayout.FindWindowByID(0x5384881, 1)->OnClick();
-
-            if (mLayout.FindWindowByID(0x5944089, 1) == nullptr)
-                return;
-
-            mLayout.FindWindowByID(0x5944089, 1)->Show(1, 1);
-            return;
         }
         return;
     }
@@ -21829,18 +21882,12 @@ void cEditorModeUI_s00df_f790::sub_e001a0(int* ev)
 {
     if (ev[0] != 0) {
         if (ev[1] == 0x366a930d) {
-        ((cRecordMap*)(*(int*)0x16a1344 + 0x3c))->FUN_00de9dc0(ev);
-        EditorEntry* pEntry = entries;
-        unsigned i = 0;
-        do {
-            pEntry->f00 = 0;
-            pEntry->f04 = 0;
-            pEntry->f08 = 0;
-            pEntry->f20 = 0;
+        ((cRecordMap*)&kGUI_PanelIDs_s00df_9650->mMap3C)->FUN_00de9dc0(ev);
+        for (unsigned i = 0; i < 3; ++i) {
+            entries[i].mKey = EA::ResourceMan::Key();
+            entries[i].mState = 0;
             ((GGUI*)this)->FUN_00df9dc0(i, 0);
-            i++;
-            ++pEntry;
-        } while (i < 3);
+        }
         int m = mode;
         if (m == 7) ((UI_s00df_a5c0*)this)->FUN_aca0(ev);
         else if (m == 5) ((UI_s00df_a5c0*)this)->FUN_ad50(ev);
@@ -21855,8 +21902,7 @@ void cEditorModeUI_s00df_f790::sub_e001a0(int* ev)
         }
     }
     if (mode > 0 && (mode <= 2 || mode == 4)) {
-        void* ec = *(void**)(*(int*)0x16c7aa4 + 0x1c);
-        if (!((Eco*)ec)->sub_ec4320()) {
+        if (!((Eco*)DAT_016c7AA4->m1c)->sub_ec4320()) {
             ((UI_s00df_a5c0*)this)->FUN_ab20(1);
             ((GGUI*)this)->FUN_00df9c80(p0c[f2c * 9]);
         }
@@ -22049,43 +22095,39 @@ void KeyObj::Dispatch(int param2, int param3)
 }
 
 // @ 0x00e00760
-void CtxObj::ShowContextSporepedia(void* info)
+void CtxObj::ShowContextSporepedia(SporepediaRequest* pRequest)
 {
-    ((uint8_t*)this)[4] = 0;
-    if (info == 0) return;
-    char bMatch = (*(uint32_t*)((char*)info + 0xc) == 0x13c5a95eu) ? 1 : 0;
-    void* obj = 0;
-    void* p = *(void**)((char*)info + 0x10);
-    if (p != 0) {
-        obj = ((VFnPU)VSLOT_s00e0_0760(p, 0xc))(p, 0xf5e905cdu);
-        if (obj != 0) {
-            ((VFnV)VSLOT_s00e0_0760(obj, 0))(obj);
-        }
-    }
-    if ((bMatch || ((uint8_t*)info)[0x44] == 0) && ((uint8_t*)g_16a1344_s00e0_0760)[0x24d] == 0)
+    mbHandled = false;
+    if (pRequest == 0)
+        return;
+    const bool bMatch = pRequest->mnType == 0x13c5a95e;
+    SporepediaSource* const pAsset = pRequest->mpSource;
+    EA::AutoRefCount<SporepediaSource> pSource(pAsset != 0 ? pAsset->Cast(0xf5e905cd) : 0);
+    if ((bMatch || !pRequest->mbValidate) && !gpGGE->mb24d)
     {
-        LaunchCtx launch;
-        uint8_t flag = 0;
-        if (obj != 0) flag = ((uint8_t*)obj)[0x10];
-        launch.Ctor();
-        launch.f18 = *(uint32_t*)((char*)info + 0x18);
-        launch.f1c = *(uint32_t*)((char*)info + 0x1c);
-        launch.f20 = *(uint32_t*)((char*)info + 0x20);
-        if (((uint8_t*)info)[0x44] != 0) {
+        bool bSummarize = false;
+        if (pSource != 0)
+            bSummarize = pSource->mbSummarize;
+        if (pRequest->mbValidate) {
+            LaunchCtx launch;
+            launch.f18 = pRequest->mKey[0];
+            launch.f1c = pRequest->mKey[1];
+            launch.f20 = pRequest->mKey[2];
             launch.f24 = 0;
-            void* mem = EA_Allocate(0x14, (const char*)0x13fa29c, 0, 0, 0, 0);
-            launch.mpObj = mem ? ((AllocObj*)mem)->FUN_00de0a90(g_16a1344_s00e0_0760, 0) : 0;
+            void* pMemory = EA_Allocate(0x14, k_szSporepedia, 0, 0, 0, 0);
+            launch.mpObj = pMemory != 0 ? ((cContentValidationSummarizer*)pMemory)->FUN_00de0a90(gpGGE, false) : 0;
+            ShowContextSensitiveSporepedia(&launch);
         } else {
-            launch.f13 = (uint8_t)(bMatch == 0);
+            LaunchCtx launch;
+            launch.f18 = pRequest->mKey[0];
+            launch.f1c = pRequest->mKey[1];
+            launch.f20 = pRequest->mKey[2];
             launch.f24 = 1;
-            void* mem = EA_Allocate(0x14, (const char*)0x13fa29c, 0, 0, 0, 0);
-            launch.mpObj = mem ? ((AllocObj*)mem)->FUN_00de0a90(g_16a1344_s00e0_0760, flag) : 0;
+            launch.f13 = !bSummarize;
+            void* pMemory = EA_Allocate(0x14, k_szSporepedia, 0, 0, 0, 0);
+            launch.mpObj = pMemory != 0 ? ((cContentValidationSummarizer*)pMemory)->FUN_00de0a90(gpGGE, bSummarize) : 0;
+            ShowContextSensitiveSporepedia(&launch);
         }
-        ShowContextSensitiveSporepedia(&launch);
-        launch.Dtor();
-    }
-    if (obj != 0) {
-        ((VFnV)VSLOT_s00e0_0760(obj, 4))(obj);
     }
 }
 

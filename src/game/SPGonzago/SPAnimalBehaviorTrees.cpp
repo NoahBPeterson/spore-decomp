@@ -1046,9 +1046,8 @@ float g_fCelebrateMaxScale = 1.0f;
 float g_fHeldPanicSpeed = 5.0f;
 float g_fChaseTimerStart = 30.0f;
 float g_fZero = 0.0f;
-float g_fMineAlertRadius = 20.0f;
-float g_fMineSpeedThreshold = 0.5f;
-float g_fMineNearRadius = 5.0f;
+extern float g_1582e0c;                               // 0x01582e0c  50.0
+extern float g_1582e08;                               // 0x01582e08  10.0
 float g_fMineInteractRadius = 3.0f;
 int32_t FUN_00efe5c0();                         // 0x00efe5c0
 cSpriteEffect* FUN_00d51660_s00d7_c3e0();                  // 0x00d51660
@@ -5058,10 +5057,18 @@ using nSPBehaviorTree::behavior_memory_block_s00d8_0a50;
 typedef int  (__thiscall* TCI)(void*);
 typedef unsigned char (__thiscall* TCU8)(void*);
 typedef void (__thiscall* TCV)(void*);
+struct MoveTarget_s00d8_1220 {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
+    virtual bool IsDead();                                        // +0x2c
+    char pad04[0x34 - 4];
+    Loco_s00d8_0a50 mLoco;                                        // +0x34
+    char pad38[0xa9 - 0x38];
+    bool mbValid;                                                 // +0xa9
+};
 struct MoveMem
 {
     int    state;                  // +0x00
-    void*  target;                 // +0x04
+    MoveTarget_s00d8_1220* target; // +0x04
     int    animHandle;             // +0x08
     int    animId;                 // +0x0c
     float  speed;                  // +0x10
@@ -9479,36 +9486,33 @@ bool FindForageDestination(cCreatureBase* pCreature, cSPVector3_s00d7_c3e0* pOut
 bool FUN_00d7d020(cCreatureBase* pCreature)
 {
     cCreatureBase* pAvatar = (cCreatureBase*)NounManager_s00d7_c3e0()->GetAvatar();
-    if (pAvatar == nullptr)
-        return false;
-
-    float* pMinePosition = pCreature->mLocomotive.GetPosition();
-    float* pAvatarPosition = pAvatar->mLocomotive.GetPosition();
-
-    float fDistanceSq;
-    float fDx = pAvatarPosition[0] - pMinePosition[0];
-    float fDy = pAvatarPosition[1] - pMinePosition[1];
-    float fDz = pAvatarPosition[2] - pMinePosition[2];
-    fDistanceSq = fDz * fDz + fDx * fDx + fDy * fDy;
-
-    if (!(fDistanceSq < g_fMineAlertRadius * g_fMineAlertRadius))
-        return false;
-
-    float* pVelocity = pAvatar->mLocomotive.GetVelocity();
-    float fSpeedSq = pVelocity[2] * pVelocity[2] + pVelocity[1] * pVelocity[1] +
-                     pVelocity[0] * pVelocity[0];
-
-    bool bApproaching = false;
-    if (fSpeedSq > g_fMineSpeedThreshold) {
-        float fDot = pVelocity[2] * fDz + pVelocity[0] * fDx + pVelocity[1] * fDy;
-        if (fDot > g_fZero)
-            bApproaching = true;
+    if (pAvatar != nullptr) {
+        const float* pMinePosition = pCreature->mLocomotive.GetPosition();
+        const float* pAvatarPosition = pAvatar->mLocomotive.GetPosition();
+        cSPVector3_s00d7_c3e0 vDelta;
+        vDelta.mx = pAvatarPosition[0] - pMinePosition[0];
+        vDelta.my = pAvatarPosition[1] - pMinePosition[1];
+        vDelta.mz = pAvatarPosition[2] - pMinePosition[2];
+        float fDistanceSq = vDelta.mz * vDelta.mz;
+        fDistanceSq += vDelta.mx * vDelta.mx;
+        fDistanceSq += vDelta.my * vDelta.my;
+        if (!(fDistanceSq >= g_1582e0c * g_1582e0c)) {
+            const float* pVelocity = pAvatar->mLocomotive.GetVelocity();
+            float fVx = pVelocity[0];
+            float fVy = pVelocity[1];
+            float fVz = pVelocity[2];
+            float fSpeedSq = fVz * fVz;
+            fSpeedSq += fVy * fVy;
+            fSpeedSq += fVx * fVx;
+            float fDot = fVz * vDelta.mz;
+            fDot += fVx * vDelta.mx;
+            fDot += fVy * vDelta.my;
+            bool bApproaching = fSpeedSq > 0.5f && fDot > 0.0f;
+            bool bClose = fDistanceSq < g_1582e08 * g_1582e08;
+            if (!bApproaching || bClose)
+                return true;
+        }
     }
-
-    bool bClose = (g_fMineNearRadius * g_fMineNearRadius) > fDistanceSq;
-
-    if (!bApproaching || bClose)
-        return true;
     return false;
 }
 
@@ -10964,42 +10968,32 @@ bool MOVE_WITHIN_RANGE_Tick(void* pSelf, double, uint32_t flags, uint32_t, behav
 bool FUN_00d81220(void* pSelf, int, int, int, int, MoveMem* m, int, float)
 {
     Creature_s00d8_0a50* c = (Creature_s00d8_0a50*)pSelf;
-    if (m->target == 0 || *((char*)m->target + 0xa9) == 0)
-        return false;
-    if (((TCU8)VTFN(m->target, 0x2c / 4))(m->target) != 0)
+    if (m->target == 0 || !m->target->mbValid || m->target->IsDead())
         return false;
 
-    if (m->state == 2)
-        return false;
-
-    if (m->state == 1) {
-        if (m->animHandle == 0) {
-            m->animHandle = c->PlayAnimation(m->animId, 1, -1);
-            return true;
-        }
-        if (c->AnimationFinished(m->animHandle)) {
-            m->state = 2;
-            return true;
-        }
-        return true;
-    }
-
-    if (m->state == 0) {
-        const Vec3Pod* a = (const Vec3Pod*)((TCI)VTFN((char*)m->target + 0x34, 0x2c / 4))((char*)m->target + 0x34);
+    switch (m->state) {
+    case 0: {
+        const Vec3Pod* a = m->target->mLoco.GetPosition();
         const Vec3Pod* b = c->mLoco.GetPosition();
-        Vec3Pod delta;
-        delta.x = a->x - b->x;
-        delta.y = a->y - b->y;
-        delta.z = a->z - b->z;
-
+        const SP::Vector3_s00d7_ff20 offset(a->x - b->x, a->y - b->y, a->z - b->z);
+        Vec3Pod delta = { offset.x, offset.y, offset.z };
         Vec3Pod face;
         normalized_safe(&face, &delta);
         c->MoveToPointAndFacingAtSpeed(2, a, &face, m->speed, 2.0f);
         if (c->mLoco.IsNearGoal())
             m->state = 1;
-        return true;
+        break;
     }
-
+    case 1:
+        if (m->animHandle == 0) {
+            m->animHandle = c->PlayAnimation(m->animId, 1, -1);
+        } else if (c->AnimationFinished(m->animHandle)) {
+            m->state = 2;
+        }
+        break;
+    case 2:
+        return false;
+    }
     return true;
 }
 

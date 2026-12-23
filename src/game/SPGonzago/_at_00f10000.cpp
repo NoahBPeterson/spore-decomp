@@ -7024,15 +7024,15 @@ void UI::cScenarioPlayProgressBar::Clear()
 void UI::cScenarioPlayProgressBar::Update(uint deltaMS)
 {
     float d = mTarget - mCur;
-    if (1.5258789e-05f < fabsf_(d)) {
+    if (fabsf(d) > 1.5258789e-05f) {
         float step = (float)deltaMS * 0.0005f;
-        float zero = 0.0f;
-        if (d > zero)
-            d = FMin(FMax(d, zero), step);
+        if (d > 0.0f)
+            d = SseClamp(d, 0.0f, step);
         else
-            d = FMin(FMax(d, -step), zero);
+            d = SseClamp(d, -step, 0.0f);
         mCur = mCur + d;
-        mpBar->SetSize((mRect.z - mRect.x) * mCur, mRect.w - mRect.y);
+        const Rect4& rect = mRect;
+        mpBar->SetSize((rect.z - rect.x) * mCur, rect.w - rect.y);
     }
 }
 

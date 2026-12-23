@@ -1099,7 +1099,14 @@ public:
     UIWindowInterface* m_pTargetWin1c;                        // +0x01c
     UIRectangleF m_rect20;                              // +0x020
 };
-class cUITimedTooltip : public IBase {
+// the counted base of the tooltip: its constructor clears the count at +0x04
+class cCountedBase_00e36480 : public IBase {
+public:
+    cCountedBase_00e36480() : mnRefCount(0) {}
+
+    uint32_t mnRefCount;                         // +0x004
+};
+class cUITimedTooltip : public cCountedBase_00e36480 {
 public:
     cUITimedTooltip();                                          // 0x00e36480
     ~cUITimedTooltip();                                         // 0x00e364d0
@@ -1110,8 +1117,8 @@ public:
     void* FindWindow(uint32_t nId, bool bFlag);                 // 0x00e36650
     void* DestroyDeleting(bool bDelete);                        // 0x00e36890
     void UpdateLayout();                                        // 0x00e369f0
-    bool Init(const uint32_t& nKey, uint32_t nId, uint32_t nWidth,
-              uint32_t nHeight, uint32_t a5, uint32_t a6);      // 0x00e36b30
+    bool Init(EA::ResourceMan::Key nKey, uint32_t nId, uint32_t nTimeoutA,
+              uint32_t nTimeoutB);                              // 0x00e36b30
     void ResetState();                                          // 0x00e36de0
     bool UpdateA();                                             // 0x00e36cd0
     bool UpdateB();                                             // 0x00e36d30
@@ -1120,10 +1127,9 @@ public:
     bool UpdateE();                                             // 0x00e36e80
     cTooltipSlot* GetSlot(int32_t nIndex);                      // 0x00e36fb0
 
-    uint32_t m_nPad04;                           // +0x004
     uint32_t m_nKey08;                           // +0x008
-    cSPUILayout_s00e3_6150* m_pLayout;                      // +0x00c
-    UIWindowInterface* m_pWindow;                             // +0x010
+    EA::AutoRefCount<cSPUILayout> m_pLayout;     // +0x00c
+    EA::AutoRefCount<UIWindowInterface> m_pWindow;   // +0x010
     uint8_t mPad14[0x4];                         // +0x014
     EA::Stopwatch m_swA;                         // +0x018
     EA::Stopwatch m_swB;                         // +0x030
@@ -2249,46 +2255,30 @@ void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a
 
 // @ 0x00e36480
 cUITimedTooltip::cUITimedTooltip()
-: m_nPad04(0),
-      m_nKey08(0),
-      m_pLayout(0),
-      m_pWindow(0),
+: m_nKey08(0),
       m_swA(0, false),
-      m_swB(0, false)
+      m_swB(0, false),
+      m_nTimeoutA(0),
+      m_nTimeoutB(0),
+      m_f50(0.0f),
+      m_f54(0.0f),
+      m_f58(0.0f),
+      m_f5c(0.0f)
 {
-    m_nTimeoutA = 0;
-    m_nTimeoutB = 0;
-    m_f50 = 0.0f;
-    m_f54 = 0.0f;
-    m_f58 = 0.0f;
-    m_f5c = 0.0f;
 }
 
 // @ 0x00e364d0
 cUITimedTooltip::~cUITimedTooltip()
 {
-    _ReadWriteBarrier();
-    if (m_pWindow != nullptr)
-        m_pWindow->Release();
-    if (m_pLayout != nullptr)
-        m_pLayout->Release2();
 }
 
 // @ 0x00e36500
 void cUITimedTooltip::Shutdown()
 {
     if (m_pLayout != nullptr)
-        ((cSPUILayout*)m_pLayout)->Shutdown(1);
-    if (m_pLayout != nullptr) {
-        cSPUILayout_s00e3_6150* pLayout = m_pLayout;
-        m_pLayout = nullptr;
-        pLayout->Release2();
-    }
-    if (m_pWindow != nullptr) {
-        UIWindowInterface* pWindow = m_pWindow;
-        m_pWindow = nullptr;
-        pWindow->Release();
-    }
+        m_pLayout->Shutdown(1);
+    m_pLayout.Reset();
+    m_pWindow.Reset();
 }
 
 // @ 0x00e36540
@@ -2298,7 +2288,7 @@ void cUITimedTooltip::UpdateTimeoutA()
     if (m_swA.mnStartTime == 0)
         return;
     if ((uint64_t)m_swA.GetElapsedTime() > (uint64_t)m_nTimeoutA) {
-        ((cSPUILayout*)m_pLayout)->SetVisibility(true);
+        m_pLayout->SetVisibility(true);
         EA::Stopwatch* pSw = &m_swA;
         pSw->mnStartTime = 0;
         pSw->mnTotalElapsedTime = 0;
@@ -2313,7 +2303,7 @@ void cUITimedTooltip::UpdateTimeoutB(UIWindowInterface* pWindow)
 
     if (m_swB.mnStartTime != 0) {
         if ((uint64_t)m_swB.GetElapsedTime() > (uint64_t)m_nTimeoutB) {
-            ((cSPUILayout*)m_pLayout)->SetVisibility(true);
+            m_pLayout->SetVisibility(true);
             EA::Stopwatch* pSw = &m_swB;
             pSw->mnStartTime = 0;
             pSw->mnTotalElapsedTime = 0;
@@ -2327,9 +2317,9 @@ void cUITimedTooltip::Hide()
 {
     if (m_pLayout == nullptr)
         return;
-    if (!((cSPUILayout*)m_pLayout)->IsVisible())
+    if (!m_pLayout->IsVisible())
         return;
-    ((cSPUILayout*)m_pLayout)->SetVisibility(false);
+    m_pLayout->SetVisibility(false);
     m_swB.Restart();
 }
 
@@ -2338,7 +2328,7 @@ void* cUITimedTooltip::FindWindow(uint32_t nId, bool bFlag)
 {
     void* result = nullptr;
     if (m_pLayout != nullptr)
-        result = ((cSPUILayout*)m_pLayout)->FindWindowByID(nId, bFlag);
+        result = m_pLayout->FindWindowByID(nId, bFlag);
     return result;
 }
 
@@ -2456,47 +2446,30 @@ extern "C" int __fastcall FUN_00e36890(char* self, int edx_unused, int a4)
 }
 
 // @ 0x00e368e0
-void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bDisplay)
+void __cdecl ReloadTooltip(void* pUser, cSPUILayout* pLayout, bool bDisplay)
 {
     if (!bDisplay)
         return;
 
     cUITimedTooltip* pTooltip = (cUITimedTooltip*)pUser;
-    UIWindowInterface* pFound = nullptr;
-    if (pTooltip->m_pLayout != nullptr)
-        pFound = (UIWindowInterface*)((cSPUILayout*)pTooltip->m_pLayout)->FindWindowByID(pTooltip->m_nKey08,
-                                                            true);
-
-    if (pFound != pTooltip->m_pWindow) {
-        if (pFound != nullptr)
-            pFound->AddRef();
-        UIWindowInterface* pOld = pTooltip->m_pWindow;
-        pTooltip->m_pWindow = pFound;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-
+    pTooltip->m_pWindow = (UIWindowInterface*)pTooltip->FindWindow(pTooltip->m_nKey08, true);
     if (pTooltip->m_pWindow == nullptr) {
-        if (pTooltip->m_pLayout != nullptr) {
-            cSPUILayout_s00e3_6150* pOldLayout = pTooltip->m_pLayout;
-            pTooltip->m_pLayout = nullptr;
-            pOldLayout->Release2();
-        }
+        pTooltip->m_pLayout.Reset();
         return;
     }
 
-    ((cSPUILayout*)pTooltip->m_pLayout)->SetVisibility(false);
+    pTooltip->m_pLayout->SetVisibility(false);
     pTooltip->m_pWindow->SetFlag(true, false);
-    ((cSPUILayout*)pTooltip->m_pLayout)->SetParentWin((EA::UTFWin::IWindow*)nullptr, true, 0x5b598f6);
+    pTooltip->m_pLayout->SetParentWin(nullptr, true, 0x5b598f6);
 
     Vector4 bounds;
-    AccumulateBounds(&bounds, (IWinNode*)pTooltip->m_pWindow, true, true);
+    AccumulateBounds(&bounds, (IWinNode*)pTooltip->m_pWindow.get(), true, true);
 
-    UIRectangleF* pRect = ((IWinNode*)pTooltip->m_pWindow)->S38();
+    const UIRectangleF rect = *((IWinNode*)pTooltip->m_pWindow.get())->S38();
     pTooltip->m_f50 = bounds.x;
     pTooltip->m_f54 = bounds.y;
-    pTooltip->m_f58 = (pRect->r - pRect->l) - bounds.z;
-    pTooltip->m_f5c = (pRect->b - pRect->t) - bounds.w;
+    pTooltip->m_f58 = (rect.r - rect.l) - bounds.z;
+    pTooltip->m_f5c = (rect.b - rect.t) - bounds.w;
 }
 
 // @ 0x00e369f0
@@ -2507,15 +2480,15 @@ void cUITimedTooltip::UpdateLayout()
         return;
 
     Vector4 bounds;
-    AccumulateBounds(&bounds, (IWinNode*)m_pWindow, true, true);
+    AccumulateBounds(&bounds, (IWinNode*)m_pWindow.get(), true, true);
 
     float fDX = m_f50 - bounds.x;
     float fDY = m_f54 - bounds.y;
     if (fDX != 0.0f || fDY != 0.0f) {
         uint32_t* pIter;
         uint32_t* pEnd;
-        ((IWinNode*)m_pWindow)->Scc(&pIter);
-        ((IWinNode*)m_pWindow)->Sd0(&pEnd);
+        ((IWinNode*)m_pWindow.get())->Scc(&pIter);
+        ((IWinNode*)m_pWindow.get())->Sd0(&pEnd);
         while (pIter != pEnd) {
             IWinNode* pNode = (IWinNode*)(g_listNodeOffset + (uint32_t)(uintptr_t)pIter);
             UIRectangleF* pRect = pNode->S38();
@@ -2524,42 +2497,22 @@ void cUITimedTooltip::UpdateLayout()
         }
     }
 
-    float hp = (bounds.w - bounds.y) + m_f54;
-    float wp = (bounds.z - bounds.x) + m_f50;
-    float h = m_f5c;
-    _ReadWriteBarrier();
-    h += hp;
-    float w = m_f58;
-    w += wp;
-    ((IWinNode*)m_pWindow)->S74(w, h);
+    bounds.z = m_f50 + (bounds.z - bounds.x);
+    bounds.w = m_f54 + (bounds.w - bounds.y);
+    ((IWinNode*)m_pWindow.get())->S74(bounds.z + m_f58, bounds.w + m_f5c);
 }
 
 // @ 0x00e36b30
-bool cUITimedTooltip::Init(const uint32_t& nKey, uint32_t nId, uint32_t nWidth, uint32_t nHeight, uint32_t a5, uint32_t a6)
+bool cUITimedTooltip::Init(EA::ResourceMan::Key nKey, uint32_t nId, uint32_t nTimeoutA, uint32_t nTimeoutB)
 {
-    m_nTimeoutA = nWidth;
-    m_nTimeoutB = nHeight;
+    m_nTimeoutA = nTimeoutA;
+    m_nTimeoutB = nTimeoutB;
 
-    cSPUILayout_s00e3_6150* pLayout = (cSPUILayout_s00e3_6150*)operator new[](
-        0x18, (char const*)0x13f6b3c, 0, 0, 0, 0);
-    if (pLayout != nullptr)
-        pLayout = pLayout->InitDocument();
+    void* pMemory = operator new[](0x18, g_13f6b3c, 0, 0, 0, 0);
+    m_pLayout = pMemory != nullptr ? new (pMemory) cSPUILayout() : nullptr;
 
-    if (pLayout != m_pLayout) {
-        if (pLayout != nullptr)
-            pLayout->Release1();
-        cSPUILayout_s00e3_6150* pOld = m_pLayout;
-        m_pLayout = pLayout;
-        if (pOld != nullptr)
-            pOld->Release2();
-    }
-
-    if (!m_pLayout->Init(&nKey, false, 0x5b598f6)) {
-        if (m_pLayout != nullptr) {
-            cSPUILayout_s00e3_6150* pOld = m_pLayout;
-            m_pLayout = nullptr;
-            pOld->Release2();
-        }
+    if (!m_pLayout->Init(nKey, false, 0x5b598f6)) {
+        m_pLayout.Reset();
         return m_pLayout != nullptr;
     }
 
