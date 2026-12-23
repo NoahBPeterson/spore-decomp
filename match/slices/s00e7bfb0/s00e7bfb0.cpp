@@ -6,6 +6,8 @@
 // (cCellGame+0x1c); the 0x4c-stride "marker" records handled by sMarkerActivate belong to a spawn
 // list and are modelled by cMarker.
 #include "types.h"
+#include "SP/cMarker.h"
+using SP::cMarker;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
 typedef uint8_t  uint8;
@@ -102,27 +104,6 @@ struct cSPCell {                                  // retail offsets
     uint8  pad364[0x36c - 0x364];
     int    f36c;                                  // +0x36c
     int    f370;                                  // +0x370
-};
-
-struct cMarker {                                  // 0x4c-stride spawn marker record
-    uint8 pad00[0x0c];
-    float f0c;                                    // +0x0c
-    float f10;                                    // +0x10
-    uint8 pad14[0x18 - 0x14];
-    int   f18;                                    // +0x18
-    int   f1c;                                    // +0x1c
-    uint8 pad20[0x24 - 0x20];
-    int   f24;                                    // +0x24
-    int   type;                                   // +0x28
-    float f2c;                                    // +0x2c
-    float f30;                                    // +0x30
-    float f34;                                    // +0x34
-    float f38;                                    // +0x38
-    int   group;                                  // +0x3c
-    int   f40;                                    // +0x40
-    uint8 f44;                                    // +0x44
-    uint8 pad45[3];
-    float f48;                                    // +0x48
 };
 
 struct cGridBlock {                               // pool element at cCellGame+0x38 (mGridSquares)
@@ -276,21 +257,21 @@ void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
 // Activate one spawn marker: pick the player/enemy resource handle from the marker group and dispatch
 // to the plant / cluster / distribute generators.
 // @ 0x00e7c3f0
-void sMarkerActivate(cMarker* m, int a, int b, int group, int d, int e)
+void sMarkerActivate(cMarker* marker, int a, int b, int group, int d, int e)
 {
     int handle = (group == 1) ? *(int*)(gspCellGame + 0x4100) : *(int*)(gspCellGame + 0x40fc);
-    switch (m->type) {
-    case 0:
-        sGenDistribute(handle, a, m->f0c, m->f10,
-                       FUN_00e5a9c0(m, d, group, m->f18, d, b, e));
+    switch (marker->distributeType) {
+    case SP::DIST_DISTRIBUTE:
+        sGenDistribute(handle, a, marker->zOffset, marker->zOffsetMax,
+                       FUN_00e5a9c0(marker, d, group, marker->keyCellDistribute, d, b, e));
         break;
-    case 1:
-        sGenCluster(handle, a, m->f0c, m->f10, m->f40,
-                    FUN_00e5a9c0(m, d, group, m->f1c, m->f44, d, b, e));
+    case SP::DIST_CLUSTER:
+        sGenCluster(handle, a, marker->zOffset, marker->zOffsetMax, marker->parts,
+                    FUN_00e5a9c0(marker, d, group, marker->keyCellCluster, marker->linear, d, b, e));
         break;
-    case 2:
-        sGenPlants(m->f24, handle, a, m->f0c, m->f10,
-                   FUN_00e5a9c0(m, d, group, d, b, e));
+    case SP::DIST_PLANT:
+        sGenPlants(marker->plantType, handle, a, marker->zOffset, marker->zOffsetMax,
+                   FUN_00e5a9c0(marker, d, group, d, b, e));
         break;
     }
 }
@@ -311,18 +292,18 @@ void FUN_00e7c500(float f, int a2, int a3, int a4, void* a5, void* a6, void* a7)
             float ext[6];
             FUN_00e5aa20(ext, (int)a5, key);
             for (int i = 0; list && i < list->count; i++) {
-                cMarker* m = (cMarker*)((char*)list->base + i * 0x4c);
-                int ty = m->type;
+                cMarker* marker = static_cast<cMarker*>(list->base) + i;
+                int ty = marker->distributeType;
                 if (ty < 0) continue;
-                if (ty <= 2) {
-                    if (m->group == a3)
-                        sMarkerActivate(m, (int)a5, (int)ext, a2, a3, (int)a7);
-                } else if (ty == 3 && m->group == a3) {
-                    sRandomExtents(ext, (int)a5, m->f48);
+                if (ty <= SP::DIST_PLANT) {
+                    if (marker->size == a3)
+                        sMarkerActivate(marker, (int)a5, (int)ext, a2, a3, (int)a7);
+                } else if (ty == SP::DIST_ENCOUNTER && marker->size == a3) {
+                    sRandomExtents(ext, (int)a5, marker->extentsScaleFactor);
                     for (int j = -4; j < 1; j++) {
                         float mul = sGetBoxSizeMultiplier2(a3, a2) * g_13f6a20;
-                        float r2 = FUN_00e5a910(m->f2c, m->f30, m->f34, m->f38,
-                                                a2, j + a3, a4, ext, m->f24, (int)a7);
+                        float r2 = FUN_00e5a910(marker->count, marker->count_easy, marker->count_med, marker->count_hard,
+                                                a2, j + a3, a4, ext, marker->plantType, (int)a7);
                         FUN_00e7c500(mul * mul * g_147d1a0 * r2, a2, a3, a4, a5, a6, a7);
                     }
                 }
