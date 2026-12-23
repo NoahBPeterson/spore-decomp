@@ -593,10 +593,6 @@ void**   NameStringMapFind(void* pMap, const void* pKey);
 uint32_t* NameStringMapSubscript(void* pMap, const void* pKey);
 void     FixedStringSet(void* pDest, const char* pBegin, const char* pEnd);
 const void* StyleManagerGetStyle(uint32_t pManager, uint32_t nId, void* pStyle);
-void* FixedPoolInit(void* pPool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);
-void* AllocBootstrap(uint32_t nBytes);
-void  NameStringMapBuild(void* pState, ...);
-uint32_t RehashPrime(uint32_t n);
 
 // The name->id map's key: an eastl fixed_string<char,12,1> as handed to the hashtable.
 struct NameKey_s00896800
@@ -1610,28 +1606,8 @@ bool TextStyleReader_s00896800::ReadStyles()
     return true;
 }
 
-// @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
-// Entered with the map (this) in ecx and two allocator parameters on the stack (ret 8).
-void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
-{
-    uint8_t* pThis = (uint8_t*)pMap;
-
-    FixedPoolInit(pThis + 0x78, 0x258, 0x28, 4, 0, 0);
-
-    AllocBootstrap(0x10);
-
-    NameStringMapBuild(pPoolBase, pParamB, pThis + 0x78 + 0x258, pThis + 0x34, pThis + 0x78);
-
-    *(uint32_t*)(pThis + 0x10) = 0x461c4000;
-    *(uint32_t*)(pThis + 0x14) = 0x40000000;
-    *(uint32_t*)(pThis + 0x18) = 0;
-
-    uint32_t n = RehashPrime(*(uint32_t*)(pThis + 0xc));
-    if (*(uint32_t*)(pThis + 8) < n)
-        NameStringMapDoRehash(pThis, n);
-
-    return pThis;
-}
+// EA::Text::TextStyleReader::NameStringMap constructor (byte-exact in match/slices/s00897460).
+void* FUN_00897460(void* pMap, void* pHash, void* pKeyEqual);
 
 // The image's shared empty UTF-16 string sentinel (eastl::gEmptyString16 at 0x01667bac); the reader's
 // token strings are char-typed, so the sentinel is consumed as raw bytes.
@@ -1661,7 +1637,7 @@ TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManage
     mTokenValue.mpEnd      = pEmpty;
     mTokenValue.mpCapacity = pEmpty + 1;
 
-    TextStyleReaderNameMapInit(mStyleNames, (void*)pBegin, (void*)pEnd);
+    FUN_00897460(mStyleNames, (void*)pBegin, (void*)pEnd);
 
     mpCallback        = 0;
     mpCallbackContext = 0;

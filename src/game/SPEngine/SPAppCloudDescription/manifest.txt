@@ -40,3 +40,7 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  @FUN_00f57590@12  00f57590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  @FUN_00f57ba0@12  00f57ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ReadDescription@@YAXPAUArchive@@HPAUcCloudDescription_s00f5_7590@@@Z  00f57c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudSurfaceCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  00f57a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@ForceCommand@Mig559e0@@QAEXAAUArguments@2@@Z  00f55e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Speed@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f54040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@DelayCommand@Mig569e0@@QAEXAAUArguments569e0@2@@Z  00f57300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

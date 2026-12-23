@@ -270,26 +270,30 @@ struct GroundCoverTransform {
     void TransformVectorByMatrix(float* v);   // 0x007cdee0 (thiscall, ret 4)
 };
 
+struct Vec3_007cdee0 { float x, y, z; };
 // @ 0x007cdee0
-void GroundCoverTransform::TransformVectorByMatrix(float* v)
+void GroundCoverTransform::TransformVectorByMatrix(float* p)
 {
-    volatile float t[3];
+    Vec3_007cdee0* const v = (Vec3_007cdee0*)p;
     if ((mFlags & 2) != 0) {
-        float x = v[0], y = v[1], z = v[2];
-        t[0] = (mBasis[1][0] * y + mBasis[2][0] * z) + mBasis[0][0] * x;
-        t[1] = (mBasis[0][1] * x + mBasis[1][1] * y) + mBasis[2][1] * z;
-        t[2] = (mBasis[0][2] * x + mBasis[1][2] * y) + mBasis[2][2] * z;
-        v[0] = t[0];
-        v[1] = t[1];
-        v[2] = t[2];
+        float z = v->z;
+        float y = v->y;
+        float x = v->x;
+        Vec3_007cdee0 t;
+        t.x = (mBasis[2][0] * z + mBasis[1][0] * y) + mBasis[0][0] * x;
+        t.y = (mBasis[0][1] * x + mBasis[1][1] * y) + mBasis[2][1] * z;
+        t.z = (mBasis[0][2] * x + mBasis[1][2] * y) + mBasis[2][2] * z;
+        *v = t;
     }
     float s = mScale;
-    v[1] *= s;
-    v[2] *= s;
-    v[0] *= s;
-    v[1] += mOrigin[1];
-    v[2] += mOrigin[2];
-    v[0] += mOrigin[0];
+    float y = v->y * s;
+    float z = s * v->z;
+    float x = v->x * s;
+    v->y = y;
+    v->z = z;
+    v->x = x;
+    float oy = mOrigin[1] + y, oz = mOrigin[2] + z, ox = mOrigin[0] + x;
+    v->x = ox; v->y = oy; v->z = oz;
 }
 
 // @ 0x007cdff0

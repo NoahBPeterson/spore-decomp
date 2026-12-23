@@ -58,3 +58,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?LoadExportedBoneTable@cModelInstanceRetail@SP@@QAEXPAUcSrcModel@@@Z  007403c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  __unwindfunclet$?CreateBinding@cModelInstanceRetail@SP@@QAE_NIPAPAUcIRefCount@@@Z$0  012119b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  __unwindfunclet$?UpdatePickMesh@cModelInstanceRetail@SP@@QAE_NPAM@Z$0  01211b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetOrAdd@cRefPairMap@@QAEPAUcRefPtr@@PBH@Z  00742f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

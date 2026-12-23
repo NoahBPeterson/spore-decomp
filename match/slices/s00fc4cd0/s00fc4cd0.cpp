@@ -192,22 +192,6 @@ struct cWeatherSim_s00fc_4cd0 {
     float    m13C;          // +0x13c
 };
 
-// @ 0x00fc4cd0
-void cWeatherManager_s00fc_4cd0::GetTerrainVector4(Vector4& out, const Vec3& dir)
-{
-    MapUV_s00fc_4cd0 uv = DirToMapUV_s00fc_4cd0(dir, GetTerrainMap<Vec3>());
-    const Vec3& texel = GetTerrainMap<Vec3>()->GetCubeValue(uv);
-    Vector4 t;
-    t.x = texel.x;
-    t.y = texel.y;
-    t.z = texel.z;
-    t.w = 1.0f;
-    out.x = t.x;
-    out.y = t.y;
-    out.z = t.z;
-    out.w = t.w;
-}
-
 // @ 0x00fc5480
 bool AdvanceWeatherCell_s00fc_4cd0(cWeatherCell_s00fc_4cd0* cell, float dt, uint32_t param3,
                                    cWeatherSim_s00fc_4cd0* sim)

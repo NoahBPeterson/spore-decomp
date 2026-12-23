@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 004bc6d0 359 SP::cSPEditorResourceFactory::ReadResourceFromStream: complete (static/cdecl; chkstk frame + real cEditorModelParser stack object + FBA Create on parser+4 + 0x200 read loop + destroy_shared); equiv PASS 81.7% coverage; not byte-exact flags: /Od /Ob1 /MD /Gy /TP
-004b1800 936 complete vector<S24>::DoInsertValues; original uses inline uninitialized_copy wrappers with extra temp slots and a this-ptr slot for the b-member copy ctor; difftest WEAK (5.5% coverage: random vector pointers; S24 callees mapped in symbols/slices/s004b11f0.txt, realloc tail calls uninitialized_move_start = 0x512000) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

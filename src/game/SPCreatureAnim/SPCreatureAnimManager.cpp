@@ -3093,10 +3093,25 @@ struct Job_s00a0_8b00 {                                                         
     int  Release();                                                  // 0x00690120
     void Arm();                                                      // 0x006909b0
 };
-struct WideStr {                                                     // 3-pointer string
+struct WideStr : WStr_s0042_92a0 {                                                // 3-pointer string
     uint16_t* begin;                                                 // +0x00
     uint16_t* end;                                                   // +0x04
     uint16_t* cap;                                                   // +0x08
+
+    WideStr() {}
+    WideStr(const WideStr& o) : begin(0), end(0), cap(0) { RangeInitialize(o.begin, o.end); }
+    static uint16_t* UninitializedCopy(const uint16_t* first, const uint16_t* last, uint16_t* dst)
+    {
+        WCopy(dst, first, (uint)(last - first) * sizeof(uint16_t));
+        return dst + (last - first);
+    }
+    void RangeInitialize(const uint16_t* first, const uint16_t* last)
+    {
+        const uint n = (uint)(last - first);
+        AllocateSelf(n + 1);
+        end = UninitializedCopy(first, last, begin);
+        *end = 0;
+    }
 };
 struct Rec {                                                         // 0x1c anim record
     float    f0;                                                     // +0x00
@@ -7921,21 +7936,8 @@ bool __stdcall FUN_00a09280(void* mgr)
 
 // @ 0x00a093b0
 Rec::Rec(const Rec& o)
+    : f0(o.f0), f4(o.f4), f8(o.f8), s(o.s)
 {
-    WideStr& d = s;
-    f0 = o.f0;
-    f4 = o.f4;
-    f8 = o.f8;
-    d.begin = 0;
-    d.end = 0;
-    d.cap = 0;
-    int n = (int)((char*)o.s.end - (char*)o.s.begin) >> 1;
-    uint16_t* src = o.s.begin;
-    ((WStr_s0042_92a0*)&d)->AllocateSelf(n + 1);
-    uint16_t* dst = d.begin;
-    WCopy(dst, src, (uint)n * 2);
-    d.end = dst + n;
-    *d.end = 0;
 }
 
 // @ 0x00a094d0

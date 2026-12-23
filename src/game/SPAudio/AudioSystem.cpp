@@ -3291,6 +3291,17 @@ struct fixed_pool_with_overflow : fixed_pool_base_s00a2_5c40 {
         mnNodeSize = nodeSize;
     }
 };
+
+struct fixed_node_alloc_00a2 : fixed_pool_with_overflow {
+    __forceinline fixed_node_alloc_00a2(void* mem) throw() : fixed_pool_with_overflow(mem, 0x12c0, 0xc, 4) {}
+    __forceinline fixed_node_alloc_00a2(const fixed_node_alloc_00a2& x) throw() : fixed_pool_with_overflow(x.mpHead, 0x12c0, 0xc, 4) {}
+};
+struct list_node_base_00a2 { void* mpNext; void* mpPrev; };
+struct fixed_list_base_00a2 {
+    list_node_base_00a2 mNode;
+    fixed_node_alloc_00a2 mAllocator;
+    __forceinline fixed_list_base_00a2(const fixed_node_alloc_00a2& a) throw() : mNode(), mAllocator(a) { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+};
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, uint len);   // 0x93c440
 bool  __cdecl FUN_00ef6410();                                               // 0xef6410
 void  __cdecl FUN_00a16fd0(uint* node, float f);                            // 0xa16fd0
@@ -7905,19 +7916,8 @@ void AudioSystem_s00a2_5c40::Shutdown_268b0()
 // @ 0x00a26990
 void* AudioSystem_s00a2_5c40::InitPool_26990()
 {
-    uchar* base = (uchar*)this;
-    fixed_pool_with_overflow tmp(base + 0x1c, 0x12c0, 0xc, 4);
-    void* mem = tmp.mpHead;
-    *(void**)base = 0;
-    *(void**)(base + 4) = 0;
-    fixed_pool_with_overflow* pool = (fixed_pool_with_overflow*)(base + 8);
-    pool->mpHead = 0;
-    pool->init(mem, 0x12c0, 0xc, 4, 0);
-    pool->mpPoolBegin = mem;
-    pool->mpCapacity = (uchar*)mem + 0x12c0;
-    pool->mnNodeSize = 0xc;
-    *(void**)base = base;
-    *(void**)(base + 4) = base;
+    __assume(this != 0);
+    new (this) fixed_list_base_00a2(fixed_node_alloc_00a2((uchar*)this + 0x1c));
     return this;
 }
 

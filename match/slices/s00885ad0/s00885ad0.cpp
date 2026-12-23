@@ -277,3 +277,8 @@ RBmpTexInfo::RBmpTexInfo()
 }
 
 } // namespace RT
+
+// Members of the two glyph maps, from the published EASTL headers this file includes.
+// @ 0x00886d40 ??A?$hash_map@GUGlyphMetrics@Text@EA@@U?$hash@I@eastl@@U?$equal_to@G@5@V?$CoreAllocatorAdapter@VICoreAllocator@Allocator@EA@@@Allocator@3@$0A@@eastl@@QAEAAUGlyphMetrics@Text@EA@@ABG@Z
+template EA::Text::GlyphMetrics& RT::GMap::operator[](const unsigned short&);
+// @ 0x008925c0 ?DoRehash@?$hashtable@GU?$pair@$$CBGTPolygonGlyphPtr@Text@EA@@@eastl@@V?$CoreAllocatorAdapter@VICoreAllocator@Allocator@EA@@@Allocator@EA@@U?$use_first@U?$pair@$$CBGTPolygonGlyphPtr@Text@EA@@@eastl@@@2@U?$equal_to@G@2@U?$hash@I@2@Umod_range_hashing@2@Udefault_ranged_hash@2@Uprime_rehash_policy@2@$0A@$00$00@eastl@@IAEXI@Z

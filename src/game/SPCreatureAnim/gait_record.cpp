@@ -306,11 +306,11 @@ void CopyConstructInfo(void* outEnd, AnalysisInfo* first, AnalysisInfo* last,
 AnalysisInfo* CopyInfo(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
 VectorCopy::CopyIterator<AnalysisInfo> ConstructInfoTail(VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last, VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);  // 0x00898b80
 
-void CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
+GaitPosKey* CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
 void CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270
-void CopyBndKeys(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc2b0
-void UninitCopyBackPos(void** out, GaitPosKey* first, GaitPosKey* last, GaitPosKey* dstEnd, GaitPosKey* dst);  // 0x009dd530
-void UninitCopyBackBnd(void** out, GaitBndKey* first, GaitBndKey* last, GaitBndKey* dstEnd, GaitBndKey* dst);  // 0x009dd630
+GaitBndKey* CopyBndKeys(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc2b0
+VectorCopy::CopyIterator<GaitPosKey> ConstructPosTail(VectorCopy::CopyIterator<GaitPosKey> first, VectorCopy::CopyIterator<GaitPosKey> last, VectorCopy::CopyIterator<GaitPosKey> dest, VectorCopy::Tag);  // 0x009dd530
+VectorCopy::CopyIterator<GaitBndKey> ConstructBndTail(VectorCopy::CopyIterator<GaitBndKey> first, VectorCopy::CopyIterator<GaitBndKey> last, VectorCopy::CopyIterator<GaitBndKey> dest, VectorCopy::Tag);  // 0x009dd630
 void* FillFeet(GaitFoot* first, GaitFoot* last, const GaitFoot* value);        // 0x00a177f0
 extern "C" void FillFloat3N(GaitFoot* first, unsigned int n, const GaitFoot* value) throw(...);  // 0x006e5760
 extern "C" void* FUN_00cca0e0(GaitFoot* first, uint32 n, const GaitFoot* value);  // 0x00cca0e0
@@ -2291,68 +2291,21 @@ GaitChannel::~GaitChannel()
         tail.b = 0;
 }
 
-// @ 0x009dfda0
+// @ 0x009dfda0 ??4?$GaitVec@UGaitPosKey@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<GaitPosKey>& GaitVec<GaitPosKey>::operator=(const GaitVec<GaitPosKey>& x)
 {
-    if (&x != this) {
-        uint32 n = (uint32)x.size();
-        if (n > capacity()) {
-            GaitPosKey* p = DoAllocate(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = p;
-            mpCapacity = p + n;
-        } else {
-            if (n > (uint32)size()) {
-                CopyPosKeys(x.mpBegin, x.mpBegin + size(), mpBegin);
-                GaitPosKey* volatile tmp = x.mpEnd;
-                GaitPosKey* dstEnd = mpEnd;
-                GaitPosKey* mid = x.mpBegin + (dstEnd - mpBegin);
-                UninitCopyBackPos((void**)const_cast<GaitPosKey**>(&tmp),
-                                  mid, tmp, dstEnd, tmp);
-            } else {
-                CopyPosKeys(x.mpBegin, x.mpEnd, mpBegin);
-            }
-        }
-        mpEnd = mpBegin + n;
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &GaitVec<GaitPosKey>::allocate_copy,
+                              CopyPosKeys, ConstructPosTail, FreeMemory);
 }
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x009dffe0
+// @ 0x009dffe0 ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<GaitBndKey>& GaitVec<GaitBndKey>::operator=(const GaitVec<GaitBndKey>& x)
 {
-    if (&x != this) {
-        uint32 n = (uint32)x.size();
-        if (n > capacity()) {
-            GaitBndKey* p = DoAllocate(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = p;
-            mpCapacity = p + n;
-        } else {
-            GaitBndKey* srcBegin = x.mpBegin;
-            if (n > (uint32)size()) {
-                int s = size();
-                _ReadWriteBarrier();
-                GaitBndKey* dstBegin = mpBegin;
-                CopyBndKeys(srcBegin, srcBegin + s, dstBegin);
-                GaitBndKey* volatile tmp = x.mpEnd;
-                GaitBndKey* dstEnd = mpEnd;
-                GaitBndKey* mid = x.mpBegin + (dstEnd - mpBegin);
-                UninitCopyBackBnd((void**)const_cast<GaitBndKey**>(&tmp),
-                                  mid, tmp, dstEnd, tmp);
-            } else {
-                _ReadWriteBarrier();
-                CopyBndKeys(srcBegin, x.mpEnd, mpBegin);
-            }
-        }
-        mpEnd = mpBegin + n;
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &GaitVec<GaitBndKey>::DoAllocate,
+                              CopyBndKeys, ConstructBndTail, FreeMemory);
 }
 
 namespace {
@@ -2486,8 +2439,6 @@ GaitPath* CopyBackGaitPaths(GaitPath* first, GaitPath* last, GaitPath* result)
     return result;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x009e0d90
 void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include <new>
@@ -3673,13 +3674,7 @@ int FUN_00f078b0(float* p, float scale)
         return -1;
     if (p[0] > 100.0f)
         return -1;
-    __m128 q = _mm_set_ss(v / scale);
-    q = _mm_cvtsi32_ss(q, _mm_cvtss_si32(q));
-    __m128 lo = _mm_setzero_ps();
-    __m128 hi = _mm_set_ss(4.0f);
-    q = _mm_max_ss(q, lo);
-    q = _mm_min_ss(q, hi);
-    return _mm_cvttss_si32(q);
+    return (int)SseClamp((float)SseRoundToInt(v / scale), 0.0f, 4.0f);
 }
 
 // @ 0x00f07960

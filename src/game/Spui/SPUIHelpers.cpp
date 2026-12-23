@@ -15,7 +15,11 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/IImageDrawable.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWin/IModalWindowCallback.h"
+#include "SP/Accessor.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
 #include "cSPUIMessageBox.h"
 #include "Spui/SPUIHelpers.h"
 #include <intrin.h>
@@ -93,6 +97,11 @@ struct MatContainer;
 struct ChildNode;
 struct SFV;
 
+
+namespace SPUIHelpers {
+cSPUILayoutManager* GetLayoutManager();                              // 0x00805070
+void CenterWindowInRect(EA::UTFWin::IWindow* pWin, const EA::RectT<float>& rect); // 0x00806d10
+}
 
 // ---- retail externals & globals ---------------------------------------------
 
@@ -262,7 +271,7 @@ struct WMgr {
     virtual void  s26();                                            // +0x68
     virtual void  s27();                                            // +0x6c
     virtual void  s28();                                            // +0x70
-    virtual void  s29();                                            // +0x74
+    virtual void  BeginModalWindow(EA::UTFWin::IWindow*, class cModalCallbackProxy*); // +0x74
     virtual void  EndModalWindow(EA::UTFWin::IWindow*, int);        // +0x78
     virtual void  s31();                                            // +0x7c
     virtual void  s32();                                            // +0x80
@@ -679,16 +688,23 @@ struct FixedPool0080 {
         mpCapacity = (char*)mem + 0x600;
         mnNodeSize = 0xc;
     }
+    FixedPool0080(void* mem) { Setup(mem); }
+    FixedPool0080(const FixedPool0080& x) { Setup(x.mpHead); }
 };
 
-struct FixedList008097 {
+struct ListNodeBase008097 {
     TraverseNode* mpNext;
     TraverseNode* mpPrev;
+};
+struct FixedListBase008097 : ListNodeBase008097 {
     FixedPool0080 mPool;
+    FixedListBase008097(const FixedPool0080& a) : ListNodeBase008097(), mPool(a) { mpNext = reinterpret_cast<TraverseNode*>(this); mpPrev = reinterpret_cast<TraverseNode*>(this); }
+};
+struct FixedList008097 : FixedListBase008097 {
     char mBuffer[0x600];
+    __declspec(noinline) FixedList008097();
 };
 
-extern "C" void* __fastcall FixedListCtor00809670(FixedList008097* self); // 0x00809670
 extern "C" void  __fastcall FixedListFreeNodes0080(FixedList008097* self); // 0x00a222c0
 
 static __forceinline UIWindowInterface* ChildNodeToWindow(ChildNode* node)
@@ -1829,59 +1845,67 @@ extern "C" void ResetWindowRotation(UIWindowInterface* w) throw(...)
 }
 
 // @ 0x008070d0
-void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other)
+void AnchorWindowToScreen(float* sanchor, UIWindowInterface* wrelWindow, int awflags, UIWindowInterface* wmoveWindow)
 {
-    float r0 = rect[0], r1 = rect[1], r2 = rect[2], r3 = rect[3];
-    const WindowAreaVec4* a = win->GetArea();
-    UIPoint size(a->z - a->x, a->w - a->y);
-    UIPoint t0, t1;
-    UIPoint p0 = *win->ToScreen(&t0, UIPoint(0.0f, 0.0f));
-    UIPoint p1 = *win->ToScreen(&t1, size);
-    float dx = 0.0f, dy = 0.0f;
-    if (flags & 0x800) {
-        dy = 0.0f;
-    } else if (flags & 0x200) {
-        dy = (r3 + r1) * 0.5f - (p1.y + p0.y) * 0.5f;
-    } else if (flags & 1) {
-        dy = r1 - p0.y;
-    } else if (flags & 2) {
-        dy = r1 - p1.y;
-    } else if (flags & 4) {
-        dy = r3 - p0.y;
-    } else if (flags & 8) {
-        dy = r3 - p1.y;
-    }
-    if (flags & 0x400) {
-        dx = 0.0f;
-    } else if (flags & 0x100) {
-        dx = (r2 + r0) * 0.5f - (p1.x + p0.x) * 0.5f;
-    } else if (flags & 0x10) {
-        dx = r0 - p0.x;
-    } else if (flags & 0x20) {
-        dx = r0 - p1.x;
-    } else if (flags & 0x40) {
-        dx = r2 - p0.x;
-    } else if (flags & 0x80) {
-        dx = r2 - p1.x;
-    }
-    UIWindowInterface* tgt = other ? other : win;
-    const WindowAreaVec4* ta = tgt->GetArea();
-    float out[4] = { ta->x + dx, ta->y + dy, ta->z + dx, ta->w + dy };
-    tgt->SetAreaRect(out);
+    EA::UTFWin::IWindow* wrel = reinterpret_cast<EA::UTFWin::IWindow*>(wrelWindow);
+    const UIRectangleF& anchor = *reinterpret_cast<const UIRectangleF*>(sanchor);
+    UIPoint wanchor_lt = anchor.TopLeft();
+    UIPoint wanchor_rb = anchor.BottomRight();
+    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(wrel->GetPhysicalArea());
+    EA::Point2DT<float> wrel_rb(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> wrel_lt;
+    wrel_lt = wrel->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    wrel_rb = wrel->WindowToScreen(wrel_rb);
+    UIPoint offset(0.0f, 0.0f);
+
+    if (awflags & 0x800)
+        offset.y = 0.0f;
+    else if (awflags & 0x200)
+        offset.y = (wanchor_lt.y + wanchor_rb.y) * 0.5f - (wrel_lt.y + wrel_rb.y) * 0.5f;
+    else if (awflags & 0x1)
+        offset.y = wanchor_lt.y - wrel_lt.y;
+    else if (awflags & 0x2)
+        offset.y = wanchor_lt.y - wrel_rb.y;
+    else if (awflags & 0x4)
+        offset.y = wanchor_rb.y - wrel_lt.y;
+    else if (awflags & 0x8)
+        offset.y = wanchor_rb.y - wrel_rb.y;
+
+    if (awflags & 0x400)
+        offset.x = 0.0f;
+    else if (awflags & 0x100)
+        offset.x = (wanchor_lt.x + wanchor_rb.x) * 0.5f - (wrel_lt.x + wrel_rb.x) * 0.5f;
+    else if (awflags & 0x10)
+        offset.x = wanchor_lt.x - wrel_lt.x;
+    else if (awflags & 0x20)
+        offset.x = wanchor_lt.x - wrel_rb.x;
+    else if (awflags & 0x40)
+        offset.x = wanchor_rb.x - wrel_lt.x;
+    else if (awflags & 0x80)
+        offset.x = wanchor_rb.x - wrel_rb.x;
+
+    EA::UTFWin::IWindow* wmove = reinterpret_cast<EA::UTFWin::IWindow*>(wmoveWindow);
+    if (!wmove)
+        wmove = wrel;
+    UIRectangleF wmove_area = reinterpret_cast<const UIRectangleF&>(wmove->GetPhysicalArea());
+    wmove_area.l += offset.x;
+    wmove_area.t += offset.y;
+    wmove_area.r += offset.x;
+    wmove_area.b += offset.y;
+    wmove->SetPhysicalArea(reinterpret_cast<const EA::RectT<float>&>(wmove_area));
 }
 
-
 // @ 0x00807340
-extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other) throw(...)
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* wanchorWindow, UIWindowInterface* wrel, int awflags, UIWindowInterface* wmove) throw(...)
 {
-    const WindowAreaVec4* a = w->GetArea();
-    float x = a->x, z = a->z, y = a->y, h = a->w;
-    float width = z - x, height = h - y;
-    UIPoint t;
-    UIPoint p0 = *w->ToScreen(&t, UIPoint(0.0f, 0.0f));
-    UIPoint p1 = *w->ToScreen(&t, UIPoint(width, height));
-    float rect[4] = { p0.x, p0.y, p1.x, p1.y };
-    AnchorWindowToScreen(rect, target, flags, other);
+    EA::UTFWin::IWindow* wanchor = reinterpret_cast<EA::UTFWin::IWindow*>(wanchorWindow);
+    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(wanchor->GetPhysicalArea());
+    EA::Point2DT<float> wanchor_rb(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> wanchor_lt;
+    wanchor_lt = wanchor->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    wanchor_rb = wanchor->WindowToScreen(wanchor_rb);
+    UIRectangleF sanchor(wanchor_lt.x, wanchor_lt.y, wanchor_rb.x, wanchor_rb.y);
+    AnchorWindowToScreen(&sanchor.l, wrel, awflags, wmove);
 }
 
 // @ 0x00807430
@@ -3357,7 +3381,6 @@ UIWindowInterface* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, fl
 extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, bool (__cdecl* pred)(UIWindowInterface*, void*), void* ctx) throw(...)
 {
     FixedList008097 list;
-    FixedListCtor00809670(&list);
     listPush008097(&list, root);
     while (list.mpNext != reinterpret_cast<TraverseNode*>(&list)) {
         UIWindowInterface* w = list.mpNext->mpValue;
@@ -3383,16 +3406,9 @@ extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, boo
 }
 
 // @ 0x00809670
-void* __fastcall FixedListCtor00809670(FixedList008097* self)
+FixedList008097::FixedList008097()
+    : FixedListBase008097(FixedPool0080(mBuffer))
 {
-    FixedPool0080 tmp;
-    tmp.Setup(self->mBuffer);
-    self->mpNext = 0;
-    self->mpPrev = 0;
-    self->mPool.Setup(tmp.mpHead);
-    self->mpNext = reinterpret_cast<TraverseNode*>(self);
-    self->mpPrev = reinterpret_cast<TraverseNode*>(self);
-    return self;
 }
 
 // @ 0x008098b0
@@ -3430,9 +3446,75 @@ int HasActiveModalWindow()
     return 0;
 }
 
+// Passes the begin and end of a modal window on to the user callback, then gives the focus back to the window that had it.
+class cModalCallbackProxy {
+public:
+    cModalCallbackProxy(EA::UTFWin::IModalWindowCallback* pUserCallback, UIWindowInterface* pFocusWindow)
+        : mpUserCallback(pUserCallback), mpFocusWindow(pFocusWindow) {}
+    virtual void OnBeginModal(UIWindowInterface* pWin);                 // 0x0080a390
+    virtual void OnEndModal(UIWindowInterface* pWin, void* pResult);    // 0x00809f40
+    virtual ~cModalCallbackProxy();                                     // 0x00809fa0
+
+private:
+    EA::UTFWin::IModalWindowCallback* mpUserCallback;                   // +0x04
+    EA::AutoRefCount<UIWindowInterface> mpFocusWindow;                  // +0x08
+    EA::AutoRefCount<IUnknown32> mpWinProc;                             // +0x0c
+};
+
+struct ICheatManagerView {
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void CloseConsole(bool bClose);                             // +0x40
+};
+
 // @ 0x008099a0
-void SPUIHelpers_BeginModal()
-{ /* creates the modal window/message box; not reconstructed */ }
+namespace SPUIHelpers {
+bool BeginModal(EA::UTFWin::IWindow* pWin, EA::UTFWin::IModalWindowCallback* pUserCallback, bool bAutoCenter)
+{
+    if (!pWin)
+        return false;
+
+    EA::UTFWin::IWindow* pMainWindow = GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    if (!pWin->GetParent())
+        pMainWindow->ChildAdd(pWin);
+
+    if (bAutoCenter) {
+        UIRectangleF parentRect = reinterpret_cast<const UIRectangleF&>(pWin->GetParent()->GetPhysicalArea());
+        parentRect.Offset(-parentRect.l, -parentRect.t);
+        CenterWindowInRect(pWin, reinterpret_cast<const EA::RectT<float>&>(parentRect));
+    }
+
+    if (sAppInstance->inner->mFlag != 0) {
+        if (!sMsgBoxObj.p) {
+            sMsgBoxObj = CreateDefaultWindow(0);
+            sMsgBoxObj.p->SetShadeColor(-1);
+            sMsgBoxObj.p->SetFillColor(0xbe3c4166);
+            UIRectangleF mainArea = reinterpret_cast<const UIRectangleF&>(*SP_WindowManager()->GetMainWindow()->GetArea());
+            sMsgBoxObj.p->SetSize(mainArea.r - mainArea.l, mainArea.b - mainArea.t);
+            sMsgBoxObj.p->SetFlag(1, 1);
+        }
+        UIWindowInterface* pModalWin = reinterpret_cast<UIWindowInterface*>(pWin);
+        UIWindowInterface* pRegistrationWindow = reinterpret_cast<UIWindowInterface*>(sModalWin8a0);
+        if ((!pRegistrationWindow || !sModalFlag896 || pModalWin == pRegistrationWindow) && !sModalFlag895) {
+            if (sMsgBoxObj.p->GetParent())
+                sMsgBoxObj.p->GetParent()->RemoveWindow(sMsgBoxObj.p);
+            pModalWin->GetParent()->AddWindow(sMsgBoxObj.p);
+            pModalWin->GetParent()->BringToFront(sMsgBoxObj.p);
+            sModalWin = pModalWin;
+        }
+    }
+
+    WMgr* pWindowManager = SP_WindowManager();
+    UIWindowInterface* pFocusWindow = pWindowManager->GetFocus(0);
+    pWindowManager->BeginModalWindow(pWin, new ("UI/cModalCallbackProxy", 0, 0, 0, 0) cModalCallbackProxy(pUserCallback, pFocusWindow));
+
+    if (SP::CheatManager())
+        reinterpret_cast<ICheatManagerView*>(SP::CheatManager())->CloseConsole(true);
+    return true;
+}
+}  // namespace SPUIHelpers
 
 // @ 0x00809c50
 namespace SPUIHelpers {

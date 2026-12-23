@@ -1044,15 +1044,31 @@ struct Variant_s00478300 {
 };
 void __fastcall VariantDestruct_s00478300(Variant_s00478300* v, int reserved, int n);  // 0x0093db80
 bool __fastcall VariantInit_s00478300(Variant_s00478300* v, int reserved, uint16_t a, uint16_t b, const void* c, uint d, uint e);  // 0x0093dd80
+struct Block_8300 { uint32_t a, b, c; };
+struct Small_8300 { enum { value = 0 }; };
+struct Val2_8300 { Block_8300 mRow[2]; };
+struct Property_8300 {
+    union { uint32_t mWords[4]; };
+    uint16_t mnFlags;      // +0x10
+    uint16_t mnType;       // +0x12
+    void Clear(int bDestruct);                                                              // 0x0093db80
+    bool Set(uint32_t type, uint32_t flags, const void* p, uint32_t size, uint32_t count);  // 0x0093dd80
+    Property_8300& Assign(const Val2_8300& v);
+};
 // @ 0x00478300
-Variant_s00478300* Variant_s00478300::Ctor(uint32_t arg)
+Property_8300& Property_8300::Assign(const Val2_8300& v)
 {
-    Variant_s00478300* v = this;
-    if ((v->mFlags & 4) != 0) {
-        VariantDestruct_s00478300(v, 0, 1);
+    if (mnFlags & 4)
+        Clear(1);
+    if (Small_8300::value) {
+        ((Block_8300*)this)[1] = v.mRow[1];
+        ((Block_8300*)this)[0] = v.mRow[0];
+        mnType = 0x39;
+        mnFlags &= 2;
+    } else {
+        Set(0x39, 0, &v, 0x18, 1);
     }
-    VariantInit_s00478300(v, 0, 0x39, 0, (void*)arg, 0x18, 1);
-    return v;
+    return *this;
 }
 
 // ---- s00476dd0 helpers ----

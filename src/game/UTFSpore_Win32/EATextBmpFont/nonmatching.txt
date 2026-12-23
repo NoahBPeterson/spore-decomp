@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00886000 191 RBmpFont::GetGlyphIds (retail layout): complete; rbtree find inlined with different register allocation; difftest PASS (run with --flags "/O2 /MD /GS- /GR- /TP /arch:SSE /IZ:\...\work\match\scratch_s00880170_inc": the checker does not resolve the manifest's relative /I)
 00886100 142 RBmpFont::IsCharSupported: complete; original keeps this in esi and lays the find block after the bit test; difftest PASS (run with --flags "/O2 /MD /GS- /GR- /TP /arch:SSE /IZ:\...\work\match\scratch_s00880170_inc": the checker does not resolve the manifest's relative /I)
 00886780  0  other: moved from match/slices/s00885ad0/s00885ad0.cpp
 00886b70 462 /O2 /MT /GS- /GR- /TP /arch:SSE: schedule: complete BmpFont constructor (Font base ctor, vtable, metric defaults, two hash-map headers, two rb-tree headers, fixed_vector, trailing init call 0x0084dc70); retail reloads [this+8] per member and keeps redundant anchor zero stores that our build merges, plus the xmm0/xmm1 constant loads and or/xor register stores are scheduled differently (size 470 vs 462 with _ReadWriteBarrier, extra push edi).

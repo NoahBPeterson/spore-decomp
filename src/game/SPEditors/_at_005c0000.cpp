@@ -1149,21 +1149,55 @@ __declspec(noinline) T* sp_vector<T>::insert(T* position, const T& value) {
     DoInsertValue(position, value);
   return mpBegin + n;
 }
-extern template EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>* sp_vector<EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70> >::insert(EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>*, const EA::AutoRefCount<SP::cSPPalettePage_s005c_1d70>&);
+}
+namespace eastl {
+// The body has to be visible to the callers below: retail keeps the inserted pointer in a register across them.
+template <typename T>
+__declspec(noinline) T* sp_vector<T>::DoInsertValue(T* position, const T& value) {
+  if (mpEnd != mpCapacity) {
+    const T* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    ::new (mpEnd) T(*(mpEnd - 1));
+    for (T* p = mpEnd - 1; p != position; --p)
+      *p = *(p - 1);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int capacity = size ? 2 * size : 1;
+    T* const pNew = (T*)operator new[](capacity * sizeof(T), "EASTL", 0, 0, 0, 0);
+    T* out = pNew;
+    for (T* p = mpBegin; p != position; ++p, ++out)
+      ::new (out) T(*p);
+    ::new (out) T(value);
+    ++out;
+    for (T* p = position; p != mpEnd; ++p, ++out)
+      ::new (out) T(*p);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+    mpBegin = pNew;
+    mpEnd = out;
+    mpCapacity = pNew + capacity;
+  }
+  return position;
+}
 }
 // @ 0x005c22b0
 namespace SP {
 void cSPPaletteCategory_s005c_1d70::AddSubCategory(cSPPaletteCategory_s005c_1d70* category)
 {
-  unsigned int sequence = category->mSequenceNumber;
-  category->mIsSubCategory = true;
+  EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>* it = mSubCategories.begin();
   EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>* end = mSubCategories.end();
-  for (EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>* it = mSubCategories.begin(); it != end; ++it) {
+  category->mIsSubCategory = true;
+  const unsigned int sequence = category->mSequenceNumber;
+  while (it != end) {
     EA::AutoRefCount<cSPPaletteCategory_s005c_1d70> current(*it);
     if (current->mSequenceNumber > sequence) {
       mSubCategories.insert(it, EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>(category));
       return;
     }
+    ++it;
   }
   mSubCategories.push_back(EA::AutoRefCount<cSPPaletteCategory_s005c_1d70>(category));
 }
@@ -1173,40 +1207,45 @@ void cSPPaletteCategory_s005c_1d70::AddSubCategory(cSPPaletteCategory_s005c_1d70
 namespace SP {
 void cSPPaletteCategory_s005c_1d70::AddPage(cSPPalettePage_s005c_1d70* page)
 {
-  unsigned int sequence = page->mSequenceNumber;
-  EA::AutoRefCount<cSPPalettePage_s005c_1d70>* end = mPages.end();
-  EA::AutoRefCount<cSPPalettePage_s005c_1d70>* it;
   bool inserted = false;
-  for (it = mPages.begin(); it != end; ++it) {
+  EA::AutoRefCount<cSPPalettePage_s005c_1d70>* it = mPages.begin();
+  EA::AutoRefCount<cSPPalettePage_s005c_1d70>* end = mPages.end();
+  const unsigned int sequence = page->mSequenceNumber;
+  while (it != end) {
     EA::AutoRefCount<cSPPalettePage_s005c_1d70> current(*it);
     if (current->mSequenceNumber > sequence) {
       mPages.insert(it, EA::AutoRefCount<cSPPalettePage_s005c_1d70>(page));
       inserted = true;
       break;
     }
+    ++it;
   }
   if (!inserted)
     mPages.push_back(EA::AutoRefCount<cSPPalettePage_s005c_1d70>(page));
   unsigned int packID = page->mPackID;
-  if (eastl::find(mPacks.mpBegin, mPacks.mpEnd, packID) == mPacks.mpEnd) {
-    unsigned int* p = mPacks.mpBegin;
-    unsigned int* packsEnd = mPacks.mpEnd;
+  if (eastl::find(mPacks.begin(), mPacks.end(), packID) == mPacks.end()) {
+    unsigned int* pack = mPacks.begin();
+    unsigned int* packsEnd = mPacks.end();
     PackInfo* info = PackageManager()->GetPackInfo(packID);
     if (info) {
-      int priority = info->mPriority;
+      const int priority = info->mPriority;
       bool placed = false;
-      for (; p != packsEnd; ++p) {
-        if (PackageManager()->GetPackInfo(*p)->mPriority > priority) {
-          mPacks.insert(p, packID);
+      while (pack != packsEnd) {
+        if (PackageManager()->GetPackInfo(*pack)->mPriority > priority) {
+          mPacks.insert(pack, packID);
           placed = true;
           break;
         }
+        ++pack;
       }
       if (!placed)
         mPacks.push_back(packID);
     }
   }
-  page->mRegionFilter = (mRegionFilter != 0xffffffff) ? mRegionFilter : mSkinPaintIndex;
+  if (mRegionFilter != 0xffffffff)
+    page->mRegionFilter = mRegionFilter;
+  else
+    page->mRegionFilter = mSkinPaintIndex;
 }
 }  // namespace SP
 

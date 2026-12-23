@@ -606,30 +606,26 @@ public:
 	int m_bigSizeToRow[8];
 	int m_rowCounts[17];
 };
-static inline int hkPoolRowForSize_s0107(int n)
+static __forceinline int hkPoolRowForSize_s0107(int size)
 {
-	int row;
-	if (n < 9) row = 1;
-	else if (n < 0x11) row = 2;
-	else if (n < 0x21) row = 3;
-	else if (n < 0x31) row = 4;
-	else if (n < 0x41) row = 5;
-	else if (n < 0x61) row = 6;
-	else if (n < 0x81) row = 7;
-	else if (n < 0xa1) row = 8;
-	else if (n < 0xc1) row = 9;
-	else if (n < 0x101) row = 10;
-	else if (n < 0x141) row = 11;
-	else if (n < 0x201) row = 12;
-	else if (n < 0x401) row = 13;
-	else if (n < 0x801) row = 14;
-	else if (n < 0x1001) row = 15;
-	else
-	{
-		if (0x2000 < n) __debugbreak();
-		row = 16;
-	}
-	return row;
+    if (size <= 8) return 1;
+    if (size <= 0x10) return 2;
+    if (size <= 0x20) return 3;
+    if (size <= 0x30) return 4;
+    if (size <= 0x40) return 5;
+    if (size <= 0x60) return 6;
+    if (size <= 0x80) return 7;
+    if (size <= 0xa0) return 8;
+    if (size <= 0xc0) return 9;
+    if (size <= 0x100) return 10;
+    if (size <= 0x140) return 11;
+    if (size <= 0x200) return 12;
+    if (size <= 0x400) return 13;
+    if (size <= 0x800) return 14;
+    if (size <= 0x1000) return 15;
+    if (size <= 0x2000) return 16;
+    __debugbreak();
+    return -1;
 }
 
 // hkArray<T> stand-in used by the singleton init/quit functions.
@@ -1455,7 +1451,7 @@ hkPoolMemory_s0107::hkPoolMemory_s0107()
 		m_freeLists[i] = 0;
 		m_rowCounts[i] = 0;
 	}
-	for (int n = 0; n < 0x201; ++n)
+	for (int n = 0; n <= 0x200; ++n)
 	{
 		int row = hkPoolRowForSize_s0107(n);
 		m_sizeToRow[n] = (char)row;

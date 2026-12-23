@@ -354,25 +354,6 @@ V48& V48::operator=(const V48* other) {
     return *this;
 }
 
-// @ 0x00680fc0
-void Save_00680fc0(WF80* wthis, MapV* map, IWrt14* w) {
-    int nSize = map->mnSize;
-    w->Write(&nSize, 4);
-    for (RNode* n = map->mAnchor.mpBegin; n != (RNode*)&map->mAnchor; n = (RNode*)RBTreeIncrement(n)) {
-        int key = n->mKey;
-        ObjC30 tmp(n->mVal);
-        w->Write(&key, 4);
-        int size = tmp.mStr.mpEnd - tmp.mStr.mpBegin;
-        WriteUint32(w, &tmp.mStr.mpBegin, size, 0);
-        if (size)
-            w->Write(tmp.mStr.mpBegin, size);
-        Thing t;
-        wthis->Make5c0(&t, w);
-        if ((int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin) > 1 && tmp.mStr.mpBegin)
-            EASTL_dealloc(tmp.mStr.mpBegin);
-    }
-}
-
 // @ 0x00681250
 void __stdcall ReadVecU32(VU32* v, IRd12* s) {
     int count;

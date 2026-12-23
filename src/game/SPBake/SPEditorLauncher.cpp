@@ -664,12 +664,30 @@ void ClearEditorPropertyLists()
     sEditorPropLists.clear();
 }
 
+extern "C" char g_13eb430[];
+extern "C" char g_13ebb38[];
+extern "C" void* FUN_00f473a0(unsigned size, const char* name, int a, unsigned b, const char* file, int line);
+namespace eastl {
+template <typename T>
+__declspec(noinline) VectorBase_s005a_8d20<T>::VectorBase_s005a_8d20(size_t n, const sp_vector_allocator_s005a_8d20&)
+{
+    T* p = 0;
+    if (n)
+        p = (T*)FUN_00f473a0(n * sizeof(T), g_13eb430, 0, 0, g_13ebb38, 0xd1);
+    mpBegin = p;
+    mpEnd = p;
+    mpCapacity = p + n;
+}
+}
 // @ 0x005a9930
 template <typename Key, typename T> T& eastl::map_s005a_8d20<Key, T>::operator[](const Key& key)
 {
     iterator itLower(lower_bound(key));
-    if ((itLower == end()) || mCompare(key, itLower->first))
-        itLower = insert(itLower, value_type(key, T()));
+    if ((itLower == end()) || mCompare(key, itLower->first)) {
+        const T tmp;
+        const value_type value(key, tmp);
+        itLower = insert(itLower, value);
+    }
     return itLower->second;
 }
 

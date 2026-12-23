@@ -4097,11 +4097,25 @@ IntStringNode* IntStringMap::DoCopySubtree(const IntStringNode* pNodeSource, Int
 struct string8 { char* mpBegin; char* mpEnd; char* mpCapacity; };
 struct StrKeyedValue { string8 first; };
 struct StrNode : RBNodeBase { string8 key; };
-struct Iter { RBNodeBase* mpNode; };
-struct InsertResult { RBNodeBase* first; bool second; };
+struct Iter { RBNodeBase* mpNode; Iter(RBNodeBase* p) : mpNode(p) {} };
+struct InsertResult { RBNodeBase* first; bool second; InsertResult(RBNodeBase* p, bool b) : first(p), second(b) {} };
+struct TrueTag_00b1aba0 {};
 extern RBNodeBase* __cdecl RBTreeDecrement(RBNodeBase* p);          // 0x009215c0
 extern bool __cdecl StringLess(const string8* a, const string8* b);  // 0x00812210
-template <typename T> inline const T& MinRef(const T& a, const T& b) { return a < b ? a : b; }
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned);
+#pragma intrinsic(memcmp)
+namespace eastl {
+__declspec(noinline) inline int Compare(const char* p1, const char* p2, unsigned n) { return memcmp(p1, p2, n); }  // 0x005f7870
+}
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = eastl::Compare(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
 struct StrMap {
   int mDummy;
   RBNodeBase mAnchor;
@@ -4111,48 +4125,29 @@ struct StrMap {
 };
 
 // @ 0x00b1aba0
-InsertResult StrMap::StrMapInsert_s00b1aba0(const StrKeyedValue& value, int hint) {
-  InsertResult result;
+InsertResult StrMap::StrMapInsert_s00b1aba0(const StrKeyedValue& value, int) {
   StrNode* pCurrent = (StrNode*)mAnchor.mpNodeParent;
   RBNodeBase* pLowerBound = &mAnchor;
   bool bValueLessThanNode = true;
-  if (pCurrent) {
-    const char* kb = value.first.mpBegin;
-    int kLen = (int)(value.first.mpEnd - value.first.mpBegin);
-    do {
-      int nLen = (int)(pCurrent->key.mpEnd - pCurrent->key.mpBegin);
-      int minLen = MinRef(nLen, kLen);
-      int n = FUN_005f7870(kb, pCurrent->key.mpBegin, minLen);
-      if (!n) {
-        if (kLen < nLen) n = -1;
-        else n = kLen > nLen ? 1 : 0;
-      }
-      bValueLessThanNode = n < 0;
-      pLowerBound = pCurrent;
-      if (bValueLessThanNode) pCurrent = (StrNode*)pCurrent->mpNodeLeft;
-      else pCurrent = (StrNode*)pCurrent->mpNodeRight;
-    } while (pCurrent);
+  while (pCurrent) {
+    bValueLessThanNode = CompareStrings(value.first.mpBegin, value.first.mpEnd, pCurrent->key.mpBegin, pCurrent->key.mpEnd) < 0;
+    pLowerBound = pCurrent;
+    pCurrent = (StrNode*)(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
   }
-  RBNodeBase* pParent = pLowerBound;
+  RBNodeBase* const pParent = pLowerBound;
   if (bValueLessThanNode) {
-    if (pLowerBound != mAnchor.mpNodeLeft) {
+    if (pLowerBound != mAnchor.mpNodeLeft)
       pLowerBound = RBTreeDecrement(pLowerBound);
-    } else {
-      Iter i = DoInsertValueImpl(pParent, value, false);
-      result.first = i.mpNode;
-      result.second = true;
-      return result;
+    else {
+      const Iter it(DoInsertValueImpl(pLowerBound, value, false));
+      return InsertResult(it.mpNode, true);
     }
   }
   if (StringLess(&((StrNode*)pLowerBound)->key, &value.first)) {
-    Iter i = DoInsertValueImpl(pParent, value, false);
-    result.first = i.mpNode;
-    result.second = true;
-    return result;
+    const Iter it(DoInsertValueImpl(pParent, value, false));
+    return InsertResult(it.mpNode, true);
   }
-  result.first = pLowerBound;
-  result.second = false;
-  return result;
+  return InsertResult(pLowerBound, false);
 }
 
 // supporting types for FindClosestGameData (0x00b1add0)

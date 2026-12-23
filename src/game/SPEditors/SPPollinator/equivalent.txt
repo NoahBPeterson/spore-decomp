@@ -1,3 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEditors/SPPollinator.cpp  ??0cJobResultMessage@Pollinator@@QAE@IIPAVAtomicRefCounted@SP@@@Z  0060d7a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?Clear@TxnDeque_00610e90@@QAEXXZ  00610e90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?PostGetAssetFeed@cPollinator_s0060_f910@SP@@QAEXPAX0@Z  006103d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?PostGetAssetFeedEx@cPollinator_s0061_08a0@SP@@QAEXPAX0@Z  00610c20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

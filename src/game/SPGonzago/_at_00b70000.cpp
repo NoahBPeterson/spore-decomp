@@ -4498,41 +4498,89 @@ done:
     return out;
 }
 
+struct KeyStreamHost_b753b0 {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void* GetStream();                      // +0x18
+};
+struct KeyReader_b753b0 {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void ReadKey(void* key);                // +0x18
+    virtual void NextKey();                         // +0x1c
+    virtual KeyStreamHost_b753b0* GetHost();        // +0x20
+};
+struct KeyMapNode_b753b0 {                          // node of hash_map<ResourceKey5890, ResourceKey5890>
+    ResourceKey5890 mKey;                           // +0x00
+    ResourceKey5890 mValue;                         // +0x0c
+    KeyMapNode_b753b0* mpNext;                      // +0x18
+};
+struct KeyMapEntry_b753b0 {
+    ResourceKey5890 mKey;                           // +0x00
+    ResourceKey5890 mValue;                         // +0x0c
+};
+struct KeyMapInsertResult_b753b0 {
+    KeyMapNode_b753b0* mpNode;                      // +0x00
+    KeyMapNode_b753b0** mpBucket;                   // +0x04
+    __declspec(align(4)) bool mbInserted;
+};
+struct UniqueKeys_b753b0 { char c; };               // eastl true_type, passed by value
+struct KeyMap_b753b0 {
+    int mFunctors;                                  // +0x00
+    KeyMapNode_b753b0** mpBuckets;                  // +0x04
+    unsigned mBucketCount;                          // +0x08
+    unsigned mElementCount;                         // +0x0c
+    void FreeNodes(KeyMapNode_b753b0** buckets, unsigned bucketCount);      // 0x00b73070
+    void Insert(KeyMapInsertResult_b753b0* result, const KeyMapEntry_b753b0& entry, UniqueKeys_b753b0 tag);
+};
+
 // @ 0x00b753b0
-void f_00b753b0(void* stream, Tbl* table)
+void ReadKeyMap(KeyReader_b753b0* reader, KeyMap_b753b0* map)
 {
-    table->Reset(*(int*)((char*)table + 4), *(int*)((char*)table + 8));
-    *(int*)((char*)table + 0xc) = 0;
+    map->FreeNodes(map->mpBuckets, map->mBucketCount);
+    map->mElementCount = 0;
 
-    void* obj = ((Fn20)((Stream*)stream)->vptr[0x20 / 4])(stream);
-    void* ser = ((Fn18)(*(void***)obj)[0x18 / 4])(obj);
+    unsigned count = 0;
+    void* stream = reader->GetHost()->GetStream();
+    ReadInt32(stream, &count, 1, 0);
 
-    int count = 0;
-    ReadInt32(ser, &count, 1, 0);
+    for (unsigned i = 0; i < count; ++i) {
+        ResourceKey5890 key;
+        ResourceKey5890 value;
+        key.instance = 0;
+        key.type = 0;
+        key.group = 0;
+        value.instance = 0;
+        value.type = 0;
+        value.group = 0;
+        FUN_00ae2ed0(reader, &key);
+        reader->NextKey();
+        FUN_00ae2ed0(reader, &value);
+        reader->NextKey();
 
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        ObstaclePoint b; b.x = 0; b.y = 0; b.z = 0;
-        ObstaclePoint a; a.x = 0; a.y = 0; a.z = 0;
-        FUN_00ae2ed0(stream, &b);
-        ((Fn1c)((Stream*)stream)->vptr[0x1c / 4])(stream);
-        FUN_00ae2ed0(stream, &a);
-        ((Fn1c)((Stream*)stream)->vptr[0x1c / 4])(stream);
-
-        ObstaclePoint in[2];
-        in[0] = b;
-        in[1] = a;
-
-        int out[3];
-        table->Insert3(out, in, 0);
-        if (*(char*)(out + 2) == 0) {
-            int* node = (int*)out[0];
-            *(float*)((char*)node + 0xc) = a.x;
-            *(float*)((char*)node + 0x10) = a.y;
-            *(float*)((char*)node + 0x14) = a.z;
+        KeyMapInsertResult_b753b0 result;
+        KeyMapEntry_b753b0 entry;
+        entry.mKey = key;
+        entry.mValue.instance = value.instance;
+        entry.mValue.type = value.type;
+        entry.mValue.group = value.group;
+        map->Insert(&result, entry, UniqueKeys_b753b0());
+        if (!result.mbInserted) {
+            KeyMapNode_b753b0* node = result.mpNode;
+            node->mValue.instance = value.instance;
+            node->mValue.type = value.type;
+            node->mValue.group = value.group;
         }
     }
-
-    ((Fn1c)((Stream*)stream)->vptr[0x1c / 4])(stream);
+    reader->NextKey();
 }
 
 // @ 0x00b754d0

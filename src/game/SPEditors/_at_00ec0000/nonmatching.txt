@@ -43,7 +43,6 @@
 00ec6250   476  schedule: SP::cTestScript::HandleMessage has both inbound messages implemented end to end (0x68cd252: eastl::find + FUN_00eeee40 + ResourceMan key build FUN_00f2b4f0/FUN_00540520 + auth key compare; 0x1dd7bda9: vtable[0x10] key check, FUN_00ec48c0 buffer test, FUN_00ec4f00/FUN_00ec4d30/FUN_00ec4e50 erase loop, mState++ then Dispatch), but MSVC lays the 0x1dd7bda9 body inline and jumps (`je` at 0xec6262) over it to the 0x68cd252 body, while our source's else-if order makes 0x68cd252 fall through (jne layout). That also leaves this in esi (retail edi) and a 0xc frame (retail 0x14), so every branch displacement differs; size 599 vs 598. Next: reorder the two cases and force the 0x14 frame by keeping the 3-word key and the zeroed temp block live together.; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00ec8d20  0  other: restored from match/slices/s00ec8d20/s00ec8d20.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ec7e90  0  other: restored from match/slices/s00ec7d00/s00ec7d00.cpp; flags: /O2 /MD /Gy /TP
-00ec8ed0   70  complete vector resize; signed cap and __thiscall grow/erase callees; equiv: PASS (not byte-exact: tmp-buffer init and loop scheduling); flags: /O2 /MD /Gy /EHsc /TP
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2a70  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2ce0  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE
