@@ -70,3 +70,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7e6f0@UF_s00b7e6f0@@QAEGGG@Z  00b7e6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7e790@UF_s00b7e6f0@@QAEHHI@Z  00b7e790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f5c0@@YA?AUIter_7f5c0@@U1@00@Z  00b7f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SetColor@ColorPanel_841a0@@QAEXHIH@Z  00b841a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
