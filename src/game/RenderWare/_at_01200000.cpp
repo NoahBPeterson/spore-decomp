@@ -5371,15 +5371,7 @@ static inline void Del(Frame fp, int off, const char* tag)              // push 
 
 // @ 0x0120bcb0 (source in src/game/SPBake/SPSkinPaintClearDescription.cpp)
 
-// @ 0x0120bd30  (FuncInfo 0x014f923c)
-void Unwind_0120bd30(Frame fp)
-{
-    Del(fp, -0x14, g_tag13f243c);
-    Del(fp, -0x1c, g_tag13f23e0);
-    Del(fp, -0x24, g_tag13f2378);
-    Del(fp, -0x2c, g_tag13f2338);
-    Del(fp, -0x34, g_tag13f22f8);
-}
+// @ 0x0120bd30 (source in src/game/SPBake/SPSkinPaintDistributeDescription.cpp)
 
 // @ 0x0120be20  (FuncInfo 0x014f92f0)
 void Unwind_0120be20(Frame fp)

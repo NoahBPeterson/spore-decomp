@@ -1077,3 +1077,6 @@ PairIter uninitialized_copy(PairIter first, PairIter last, PairIter dest)
     }
     return currentDest;
 }
+
+// @ 0x0120bd30 __unwindfunclet$?OnRegister@cSPSkinPaintDistributeEffectCommand@?A0x7f21409e@@QAEXPAVcIParser@ArgScript@EA@@PAUArgScriptStateBase@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0052ec40)
