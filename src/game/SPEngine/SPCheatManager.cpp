@@ -1783,3 +1783,6 @@ void CommandManager::AddCommand(const char* pName, Command* pCommand, bool bHidd
 }
 }  // namespace port_0067fc50
 // ---- items of slice s0067fab0 end
+
+// @ 0x0120c9e0 __unwindfunclet$?NewPairA@@YGPAVPairA@@ABUArc01@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0067e610)

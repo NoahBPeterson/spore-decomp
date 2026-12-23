@@ -5648,12 +5648,7 @@ void FUN_0120c9c0(Frame fp)
     Clean<T_933960>(fp, -0x1c);
 }
 
-// @ 0x0120c9e0  (FuncInfo 0x014fa0f4)
-void FUN_0120c9e0(Frame fp)
-{
-    free_two_00c2e4e0(*(void**)((char*)fp - 0x10),
-                      (char*)*(void**)((char*)fp - 0x14) + 0x10);
-}
+// @ 0x0120c9e0 (source in src/game/SPEngine/SPCheatManager.cpp)
 
 // @ 0x0120cab0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cab0(Frame fp)
