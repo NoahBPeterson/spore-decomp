@@ -131,6 +131,13 @@ struct ResourceKey {
     uint32_t mTypeID;                                       // +0x08
 };
 struct IWindow;
+struct WindowPoint_s00e22470 {
+    float x, y;
+    WindowPoint_s00e22470() {}
+    WindowPoint_s00e22470(float fX, float fY) : x(fX), y(fY) {}
+    WindowPoint_s00e22470(const WindowPoint_s00e22470& p) : x(p.x), y(p.y) {}
+    WindowPoint_s00e22470& operator=(const WindowPoint_s00e22470& p) { x = p.x; y = p.y; return *this; }
+};
 struct IWindow {
     virtual void      v000();                               // +0x00
     virtual void      v004();                               // +0x04
@@ -180,13 +187,13 @@ struct IWindow {
     virtual bool      v0b4();                               // +0xb4
     virtual void      v0b8(IWindow* pArg1, IWindow* pArg2); // +0xb8
     virtual void      v0bc();
-    virtual float*    v0c0(const float* pPoint);            // +0xc0
+    virtual WindowPoint_s00e22470 v0c0(WindowPoint_s00e22470 vPoint);   // +0xc0
     virtual IWindow*  v0c4();                               // +0xc4
     virtual void      v0c8();
     virtual void      v0cc();
     virtual void      v0d0();
     virtual void      v0d4();
-    virtual void      v0d8();
+    virtual void      v0d8(IWindow* pWindow);               // +0xd8
     virtual void      v0dc(void* pArg);                     // +0xdc
     virtual void      v0e0();
     virtual void      v0e4();
@@ -1312,7 +1319,6 @@ void __cdecl FUN_00e243f0(void* base, s32 top, s32 hole, Pair value, TPred pred)
 
 // ---- items of slice s00e253c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef bool   (__cdecl   *TPred_s00e2_53c0)(void*, void*);
-void* __fastcall FUN_00e23e80(void* self, void* dummy, void** src);   // 0x00e23e80 pair assign (thiscall)
 struct IPtr_s00e2_53c0 {
   void* p;
   IPtr_s00e2_53c0(const IPtr_s00e2_53c0& o) : p(o.p) { if (p) ((TFv)(*(void***)p)[0])(p); }
@@ -1347,40 +1353,39 @@ struct cSPUIPosseItem_s00e255c0 {
 };
 // ---- items of slice s00e255c0 end
 
+extern "C" wchar_t* __cdecl wcscat(wchar_t*, const wchar_t*);
+#pragma intrinsic(wcscat)
 // @ 0x00e213f0
 bool __cdecl FUN_00e213f0(void* obj, float value, char flag)
 {
-  if (!obj)
-    return false;
-  wchar_t buf[42];
-
-  if (flag) {
-    if (value < 0.0f) value = 0.0f;
-    float cap = DAT_013ec4d0;
-    if (value > cap) value = cap;
-    void* lbl = ((void*(__thiscall*)(void*, u32))(*(void***)obj)[0xc / 4])(obj, 0x10edf11);
-    if (lbl) {
-      ((void(__thiscall*)(void*, float))(*(void***)lbl)[4 / 4])(lbl, 0.0f);
-      return true;
+  typedef void*(__thiscall* CastFn)(void*, u32);
+  if (obj) {
+    if (flag) {
+      float percent = SseClamp(value, 0.0f, 100.0f);
+      void* gauge = ((CastFn)(*(void***)obj)[3])(obj, 0x10edf11);
+      if (gauge) {
+        ((void(__thiscall*)(void*, float))(*(void***)gauge)[1])(gauge, percent);
+        return true;
+      }
+      void* label = ((CastFn)(*(void***)obj)[3])(obj, 0xeeee8218);
+      if (label) {
+        wchar_t buf[32];
+        EA::Locale::SetNumberString(percent, buf, 0x20, L"%-F%-p");
+        wcscat(buf, L" %");
+        ((void(__thiscall*)(void*, wchar_t*))(*(void***)label)[0x20])(label, buf);
+        return true;
+      }
+    } else {
+      void* label = ((CastFn)(*(void***)obj)[3])(obj, 0xeeee8218);
+      if (label) {
+        wchar_t buf[32];
+        EA::Locale::SetNumberString(value, buf, 0x20, L"%-F%-p");
+        ((void(__thiscall*)(void*, wchar_t*))(*(void***)label)[0x20])(label, buf);
+        return true;
+      }
     }
-    lbl = ((void*(__thiscall*)(void*, u32))(*(void***)obj)[0xc / 4])(obj, 0xeeee8218);
-    if (!lbl)
-      return false;
-    EA::Locale::SetNumberString((double)value, buf, 0x20, L"%-F%-p");
-    wchar_t* p = buf;
-    while (p[0]) p++;
-    *(u32*)p  = 0x00250020;   // append L" %"
-    p[2] = 0;
-    ((void(__thiscall*)(void*, wchar_t*))(*(void***)lbl)[0x80 / 4])(lbl, buf);
-    return true;
   }
-
-  void* lbl = ((void*(__thiscall*)(void*, u32))(*(void***)obj)[0xc / 4])(obj, 0xeeee8218);
-  if (!lbl)
-    return false;
-  EA::Locale::SetNumberString((double)value, buf, 0x20, L"%-F%-p");
-  ((void(__thiscall*)(void*, wchar_t*))(*(void***)lbl)[0x80 / 4])(lbl, buf);
-  return true;
+  return false;
 }
 
 // @ 0x00e21530
@@ -1626,14 +1631,15 @@ void cSPUIPosseItem_s00e2_1880::SetBlinkerMotive(int32_t nMotive, char bForce)
 {
     do {
         if (bForce || mFieldA0) {
-            IWindow* aWindows[2];
+            IWindow* aWindows[4];
             for (int32_t i = 0; i < 2; ++i) {
                 if (i != 1 || v0b4()) {
                     uint32_t nWindowID = v0d4(i);
                     aWindows[i * 2] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(nWindowID, true));
-                    aWindows[i * 2 + 1] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(nWindowID + 1, true));
-                    if (aWindows[i * 2 + 1])
-                        aWindows[i * 2 + 1]->v07c(true, false);
+                    int32_t nBlinker = i * 2 + 1;
+                    aWindows[nBlinker] = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(nWindowID + 1, true));
+                    if (aWindows[nBlinker])
+                        aWindows[nBlinker]->v07c(true, false);
                 }
             }
             if (bForce) {
@@ -1645,11 +1651,11 @@ void cSPUIPosseItem_s00e2_1880::SetBlinkerMotive(int32_t nMotive, char bForce)
                     return;
                 pMotive->v000();
                 IWindow* pContainer = mpFieldD4->mpWindow10->FindWindowByID(0x3d99151, true);
-                if (pMotive->GetParent() != pContainer) {
-                    IWindow* pOldParent = pMotive->GetParent();
+                IWindow* pOldParent = pMotive->GetParent();
+                if (pOldParent != pContainer) {
                     if (pOldParent)
                         pOldParent->v0dc(pMotive);
-                    pContainer->v0dc(pMotive);
+                    pContainer->v0d8(pMotive);
                 }
                 AnchorWindowToWindow_00807340((UIWindowInterface*)pContainer, (UIWindowInterface*)pMotive, 0x300, 0);
                 pMotive->v07c(true, true);
@@ -1950,14 +1956,9 @@ bool cSPUIPosseItem_s00e2_1880::OnMouseUp(IWindow* pWindow, uint32_t a, uint32_t
 bool cSPUIPosseItem_s00e2_1880::OnMouseMove(IWindow* pWindow, float fX, float fY, uint32_t nFlags)
 {
     if (mFieldA2) {
-        float aPoint[2];
-        aPoint[0] = fX;
-        aPoint[1] = fY;
-        float* pScreen = pWindow->v0c0(aPoint);
-        float aLocal[2];
-        aLocal[0] = pScreen[0];
-        aLocal[1] = pScreen[1];
-        cHitWindow* pWindowHit = (cHitWindow*)((cWindowManager*)SP::WindowManager())->v044(aLocal);
+        WindowPoint_s00e22470 vPoint(fX, fY);
+        vPoint = pWindow->v0c0(vPoint);
+        cHitWindow* pWindowHit = (cHitWindow*)((cWindowManager*)SP::WindowManager())->v044(&vPoint.x);
         if (pWindowHit) {
             if (pWindowHit->GetTypeID() == 0x3d98299) {
                 cHitWindow* pNamed = pWindowHit->GetNamedWindow(0x3e43b66);
@@ -2923,25 +2924,35 @@ void* __cdecl FUN_00e23e30(void* first, void* last, void* val, u8(__cdecl* pred)
   return first;
 }
 
+// an item's window and the item itself, each holding a reference
+struct PosseItemRef {
+  virtual void AddRef();
+  virtual void Release();
+};
+template <typename T> struct PosseItemAutoRef {
+  T* mpObject;
+  PosseItemAutoRef(const PosseItemAutoRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~PosseItemAutoRef() { if (mpObject) mpObject->Release(); }
+  PosseItemAutoRef& operator=(const PosseItemAutoRef& x) {
+    T* pNew = x.mpObject;
+    T* pOld = mpObject;
+    if (pNew != pOld) { if (pNew) pNew->AddRef(); mpObject = pNew; if (pOld) pOld->Release(); }
+    return *this;
+  }
+};
+struct PosseItemRefPair {
+  PosseItemAutoRef<PosseItemRef> first;
+  PosseItemAutoRef<PosseItemRef> second;
+  
+  PosseItemRefPair& operator=(const PosseItemRefPair& x);   // 0x00e23e80
+};
+
 // @ 0x00e23e80
-void* __fastcall FUN_00e23e80(void* self, void* dummy, void** src)
+__declspec(noinline) PosseItemRefPair& PosseItemRefPair::operator=(const PosseItemRefPair& x)
 {
-  (void)dummy;
-  Ref old0 = *(Ref*)self;
-  Ref new0 = *(Ref*)src;
-  if (new0 != old0) {
-    if (new0) ((TFv)(*(void***)new0)[0])(new0);
-    *(Ref*)self = new0;
-    if (old0) ((TFv)(*(void***)old0)[1])(old0);
-  }
-  Ref new1 = *(Ref*)((char*)src + 4);
-  Ref old1 = *(Ref*)((char*)self + 4);
-  if (new1 != old1) {
-    if (new1) ((TFv)(*(void***)new1)[0])(new1);
-    *(Ref*)((char*)self + 4) = new1;
-    if (old1) ((TFv)(*(void***)old1)[1])(old1);
-  }
-  return self;
+  first = x.first;
+  second = x.second;
+  return *this;
 }
 
 // @ 0x00e23ee0
@@ -3160,14 +3171,9 @@ void __cdecl FUN_00e243f0(Pair_e243f0* first, int topPosition, int position, Pai
 // @ 0x00e245c0
 __declspec(noinline) void __cdecl FUN_00e245c0(void* a, void* b)
 {
-  Ref t0 = *(Ref*)a;
-  if (t0) ((TFv)(*(void***)t0)[0])(t0);
-  Ref t1 = *(Ref*)((char*)a + 4);
-  if (t1) ((TFv)(*(void***)t1)[0])(t1);
-  ((TFpp)FUN_00e23e80)(b, &t0);
-  ((TFpp)FUN_00e23e80)(a, &t0);
-  if (t1) ((TFv)(*(void***)t1)[1])(t1);
-  if (t0) ((TFv)(*(void***)t0)[1])(t0);
+  PosseItemRefPair temp(*(PosseItemRefPair*)a);
+  *(PosseItemRefPair*)a = *(PosseItemRefPair*)b;
+  *(PosseItemRefPair*)b = temp;
 }
 
 // @ 0x00e24630
@@ -3514,7 +3520,7 @@ void __cdecl FUN_00e253c0(Pair_s00e2_53c0* first, Pair_s00e2_53c0* last, TPred_s
 {
   Pair_s00e2_53c0* tail = last - 1;
   Pair_s00e2_53c0 value = *tail;
-  ((TFpp)FUN_00e23e80)(tail, (void**)first);
+  *(PosseItemRefPair*)tail = *(PosseItemRefPair*)first;
   FUN_00e25240(first, 0, (s32)(last - first) - 1, 0, value, compare);
 }
 

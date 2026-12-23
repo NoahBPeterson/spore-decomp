@@ -127,14 +127,7 @@ struct AgentRefChunk {
 struct AgentRef {                               // argument of RemoveAgent
     AgentRefChunk** mChunks;                    // +0x00
 };
-struct RemoveArgs {                             // 0x18-byte argument block of cInteraction::RemoveAgent
-    void*    mRef;                              // +0x00
-    uint32_t mIndex;                            // +0x04
-    int32_t  mA;                                // +0x08
-    int32_t  mB;                                // +0x0c
-    int32_t  mC;                                // +0x10
-    int32_t  mD;                                // +0x14
-};
+struct RemoveArgs { AgentRef* mRef; uint32_t mIndex; int32_t mA, mB, mC, mD; };
 struct DeathLoco {                              // locomotion sub-object embedded at creature+0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual Vector3* pv11(int arg);                // +0x2c  GetPosition (the argument is unused)
@@ -207,7 +200,7 @@ struct Behavior {                               // large behaviour/editor subjec
     void FUN_01034b90(void* star);
 
     bool   FUN_01033ea0(int value);
-    void   RemoveAgent(AgentRef* ref, uint32_t index, int a2, int a3, int a4, int a5);
+    void   RemoveAgent(RemoveArgs range);
     void   FUN_010346e0();
     void   FUN_010347e0();
     void   FUN_01034810();
@@ -380,17 +373,10 @@ void Behavior::SetDeathType(int deathType)
 }
 
 // @ 0x010345b0
-void Behavior::RemoveAgent(AgentRef* ref, uint32_t index, int a2, int a3, int a4, int a5)
+void Behavior::RemoveAgent(RemoveArgs range)
 {
-    void* agent = ref->mChunks[index >> 7]->mEntries[index & 0x7f].mAgent;
-    RemoveArgs args;
-    args.mRef = ref;
-    args.mIndex = index;
-    args.mA = a2;
-    args.mB = a3;
-    args.mC = a4;
-    args.mD = a5;
-    baseRemoveAgent(args);
+    void* agent = range.mRef->mChunks[range.mIndex >> 7]->mEntries[range.mIndex & 0x7f].mAgent;
+    baseRemoveAgent(range);
     if (agent != 0) {
         Queryable* query = ((Queryable*)agent)->pv2(0xce9f6639);
         if (query != 0) {
