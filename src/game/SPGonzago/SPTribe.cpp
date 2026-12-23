@@ -7915,28 +7915,45 @@ bool cTribe_s00c9_a080::Read(SP::cIObjectDatabaseIStream& iStream)
     return ret;
 }
 
+namespace port_00c95cc0 {
+struct StructureTag { StructureTag() {} };
+struct StructureVector : ObjectVector {
+    void FUN_00b48e40(ObjectPtr* first, ObjectPtr* last);
+    void FUN_00bdefa0(ObjectPtr* pos, void* first, void* last, StructureTag tag);
+};
+struct StructureSource {
+    virtual void Method0();
+    virtual void Method1();
+    virtual RefObject* GetStructure();
+};
+}
+
 // @ 0x00c966d0
 void* SP::cTribe_s00c9_5980::GetStructures()
 {
-    void* o = mpObject_368;
-    if (o) {
-        void* sub = (void*)((uchar*)o + 0x120);
-        void* r = (void*)((void*(__thiscall*)(void*))vc(sub, 8))(sub);
-        void* val = r;
-        if (val) ((void(__thiscall*)(void*))vc(val, 0xbc))(val);
-
-        void** end = (void**)mChatAreaHandles_354.mpEnd;
-        if (end < (void**)mChatAreaHandles_354.mpCapacity) {
-            mChatAreaHandles_354.mpEnd = (uchar*)end + 4;
-            if (end) *end = val;
+    using namespace port_00c95cc0;
+    StructureVector* structures = (StructureVector*)((uchar*)this + 0xd0);
+    structures->FUN_00b48e40(structures->begin(), structures->end());
+    if (mpObject_368) {
+        StructureSource* source = (StructureSource*)((uchar*)mpObject_368 + 0x120);
+        RefObject* object = source->GetStructure();
+        RefObject* value = object;
+        if (object) object->AddRef();
+        ObjectPtr* end = structures->end();
+        if (end < structures->mpCapacity) {
+            ++structures->mpEnd;
+            if (end) {
+                end->mpObject = object;
+                if (object) object->AddRef();
+            }
         } else {
-            FUN_00bab900(end, &val);
+            structures->DoInsertValue(end, *(ObjectPtr*)&value);
+            object = value;
         }
-        if (val) ((void(__thiscall*)(void*))vc(val, 0xc0))(val);
+        if (object) object->Release();
     }
-
-    FUN_00bdefa0(mChatAreaHandles_354.mpBegin, mpObject_368, mpStructVec_370, (uchar*)this + 0x36c);
-    return (void*)&mChatAreaHandles_354;
+    structures->FUN_00bdefa0(*(ObjectPtr**)((uchar*)this + 0xd4), *(void**)((uchar*)this + 0x36c), mpStructVec_370, StructureTag());
+    return structures;
 }
 
 // 0x00c967a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c967a0/s00c967a0.cpp
