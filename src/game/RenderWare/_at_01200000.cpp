@@ -5712,14 +5712,7 @@ void FUN_0120d2c0(Frame fp)
     Clean<T_7a9610>(fp, 4);
 }
 
-// @ 0x0120d2f0  (FuncInfo 0x014fab70)
-void FUN_0120d2f0(Frame fp)
-{
-    Del(fp, -0x10, g_tag_14082bc);
-    Del(fp, -0x10, g_tag_1408270);
-    Clean<T_7a9610>(fp, -0x14);
-    Clean<T_7a9610>(fp, -0x10);
-}
+// @ 0x0120d2f0 (source in src/game/UTFSpore_Win32/ealog_imp.cpp)
 
 // @ 0x0120d5a0 (source in src/game/SPEngine/SPObjectDatabase.cpp)
 
