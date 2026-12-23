@@ -4030,3 +4030,6 @@ template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOptio
 
 // @ 0x01215530 __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007c8530)
+
+// @ 0x01215790 __unwindfunclet$?GatherInformation@cConfigScriptState@SP@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007cb590)
