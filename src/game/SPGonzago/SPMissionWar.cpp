@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+#include "EA/Variant.h"
+#include "SP/cPropertyList.h"
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -221,63 +223,73 @@ void __fastcall M_C63330(void* self, int _e)
   ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
+// The search options PickPlanet takes; the constructor sets the defaults, the destructor frees its two lists.
+struct cPlanetPickParams {
+    uint32_t mPlanetType;           // +0x00
+    uint32_t mPickMode;             // +0x04
+    uint32_t mMaxDistance;          // +0x08
+    uint32_t mField0c;              // +0x0c
+    uint32_t mPickFlags;            // +0x10
+    uint32_t mField14[13];          // +0x14
+    cPlanetPickParams();  // 0x00ba7bd0
+    ~cPlanetPickParams(); // 0x00ba8220
+};
+struct cPlanetOwner { SP::cEmpire* GetEmpire(); };   // 0x00c71e30
+struct cSPMissionTarget {
+    SP::cPlanetRecord* PickPlanet(cPlanetPickParams* pParams);  // 0x00c47e20
+    void SetTargetPlanet(SP::cPlanetRecord* pPlanet);       // 0x00c47180
+    void SetTargetEmpire(SP::cEmpire* pEmpire);             // 0x00c45250
+};
+#define WAR_SLOTS8(n) virtual void s##n##a(); virtual void s##n##b(); virtual void s##n##c(); virtual void s##n##d(); \
+                      virtual void s##n##e(); virtual void s##n##f(); virtual void s##n##g(); virtual void s##n##h();
+struct cMissionSlots {
+    WAR_SLOTS8(0) WAR_SLOTS8(1) WAR_SLOTS8(2) WAR_SLOTS8(3) WAR_SLOTS8(4)
+    WAR_SLOTS8(5) WAR_SLOTS8(6) WAR_SLOTS8(7) WAR_SLOTS8(8)
+    virtual void s9a(); virtual void s9b();
+    virtual bool CheckTargetValid();                        // +0x128
+};
+#undef WAR_SLOTS8
+
 // @ 0x00c63380
 bool __fastcall M_InitWar(void* self, int _e)
 {
   MissionWar* w = (MissionWar*)self;
+  SP::cSPMission* mission = (SP::cSPMission*)self;
+  cSPMissionTarget* picker = (cSPMissionTarget*)self;
 
   if (!((MissionBase*)self)->Init()) return false;
 
-  void* list = *(void**)((char*)self + 0x180);
-  if (list) {
-    void* prop = 0;
-    char ok = ((char(__thiscall*)(void*, int, void**))Vt(list)[0x24/4])(list, 0x149a5cfc, &prop);
-    if (ok && *(uint16_t*)((char*)prop + 0x12) == 1) {
-      char* b = (char*)((void*(__cdecl*)())0x0041e920)();
-      w->mFlag = (uint8_t)*b;
-    }
+  if (mission->mMissionPropList) {
+    const EA::Variant* prop;
+    if (mission->mMissionPropList->GetProperty(0x149a5cfc, &prop) && prop->mTypeId == EA::Variant::kTypeBool)
+      w->mFlag = *prop->GetBool();
   }
 
   w->mProgressMax = -1;
   w->mProgress = 0;
 
-  int key = ((int(__thiscall*)(void*))0x00c45b40)(self);
-  if (key != 0x2ca33bdb) {
-    void* v = ((void*(__thiscall*)(void*, int))0x00c474b0)(self, key);
-    if (v) ((void(__thiscall*)(void*, void*))0x00c47180)(self, v);
+  unsigned int type = mission->ReadTargetPlanetType();
+  if (type != 0x2ca33bdb) {
+    SP::cPlanetRecord* record = mission->GetPlanetRecordFromTargetType(type);
+    if (record) picker->SetTargetPlanet(record);
+
+    if (!mission->GetTargetPlanet()) {
+      cPlanetPickParams params;
+      params.mPickMode = 0x20;
+      params.mMaxDistance = 0x20;
+      if (w->mFlag) params.mPickFlags &= ~1;
+
+      if (!mission->GetOwnerEmpire()) return false;
+      SP::cPlanetRecord* picked = picker->PickPlanet(&params);
+      if (!picked) return false;
+      picker->SetTargetPlanet(picked);
+    }
   }
 
-  void* target = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  if (!target) {
-    TextOpts opts = {};
-    ((void(__thiscall*)(void*))0x00ba7bd0)(&opts);
-    opts.mField04 = 0x20;
-    opts.mField08 = 0x20;
-    if (w->mFlag) opts.mField10 &= ~1;
+  picker->SetTargetEmpire(((cPlanetOwner*)mission->GetTargetPlanet())->GetEmpire());
 
-    void* owner = ((void*(__thiscall*)(void*))0x00c451e0)(self);
-    if (!owner) {
-      ((void(__thiscall*)(void*))0x00ba8220)(&opts);
-      return false;
-    }
-
-    void* picked = ((void*(__thiscall*)(void*, void*))0x00c47e20)(self, &opts);
-    if (!picked) {
-      ((void(__thiscall*)(void*))0x00ba8220)(&opts);
-      return false;
-    }
-    ((void(__thiscall*)(void*, void*))0x00c47180)(self, picked);
-    ((void(__thiscall*)(void*))0x00ba8220)(&opts);
-  }
-
-  void* planet = ((void*(__thiscall*)(void*))0x00970b30)(self);
-  void* empire = ((void*(__thiscall*)(void*))0x00c71e30)(planet);
-  ((void(__thiscall*)(void*, void*))0x00c45250)(self, empire);
-
-  char active = ((char(__thiscall*)(void*))Vt(self)[0x128/4])(self);
-  if (!active) return false;
-
-  ((void(__thiscall*)(void*))0x00c4a0c0)(self);
+  if (!((cMissionSlots*)self)->CheckTargetValid()) return false;
+  mission->PickRewards();
   return true;
 }
 

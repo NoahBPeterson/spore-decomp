@@ -2746,30 +2746,30 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6520(void* obj, f32 x)
     mp1b0->FUN_00ebdc20(p, x);
 }
 
-// @ 0x00ff6570
-void __cdecl FUN_00ff6570(int* a, int lo, int n, int i, int v)
+// eastl::promote_heap
+static inline void promote_heap_00ff6570(int* first, int topPosition, int position, int value)
 {
-    int j = i * 2 + 2;
-    int c;
-    while (j < n) {
-        if (a[j] < a[j - 1])
-            --j;
-        a[i] = a[j];
-        i = j;
-        j = j * 2 + 2;
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && (*(first + parentPosition) < value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    if (j == n) {
-        a[i] = a[j - 1];
-        i = j - 1;
+    *(first + position) = value;
+}
+// @ 0x00ff6570
+void __cdecl FUN_00ff6570(int* first, int topPosition, int heapSize, int position, int value)
+{
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (*(first + childPosition) < *(first + (childPosition - 1)))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    for (int p = (i - 1) >> 1; i > lo; p = (p - 1) >> 1) {
-        c = a[p];
-        if (c >= v)
-            break;
-        a[i] = c;
-        i = p;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    a[i] = v;
+    promote_heap_00ff6570(first, topPosition, position, value);
 }
 
 // @ 0x00ff65f0
@@ -4677,22 +4677,39 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
 
 // @ 0x00ffaa90
 namespace SP {
+struct CityVector_s00ff_aa90 {                        // the vector inside the noun manager's game data list
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocator;
+};
+struct CityIterator_s00ff_aa90 { void** mpCurrent; };
+typedef void (__cdecl* UninitCopy_s00ff_aa90)(void*, CityIterator_s00ff_aa90, CityIterator_s00ff_aa90, void**, void*);
 void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffaa90(int param)
 {
-    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
-    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
-    int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
-    TempC tmp;
-    ((::V_00b93c60*)&tmp)->init(cnt, (int)(&gv->m10));
-    void* end = 0;
-    FUN_00829110(&end, gv->m04, gv->m08, tmp.mPtr, (void*)param);
-    int n = (int)(((char*)end - (char*)tmp.mPtr) >> 2);
-    for (int i = 0; i < n; i++)
-        BlowUpCity(((void**)tmp.mPtr)[i], param);
-    for (void** p = (void**)tmp.mPtr; (char*)p < (char*)end; p++)
-        if (*p) ((RefObj_s00ff_a2c0*)*p)->Release();
-    if (tmp.mPtr && ((int*)tmp.mPtr)[-1] != 0)
-        operator delete[](tmp.mPtr);
+    cGameNounManager_s00ff_a2c0* nounManager = GetNounMgrA2();
+    GdVector* data = nounManager->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
+    CityVector_s00ff_aa90& cities = *(CityVector_s00ff_aa90*)&data->m04;
+    const unsigned int size = (unsigned int)(cities.mpEnd - cities.mpBegin);
+    struct LocalVector : TempC {
+        uint32_t mRest[4];
+    } local;
+    ((::V_00b93c60*)&local)->init(size, (int)&cities.mAllocator);
+
+    void** copyEnd;
+    CityIterator_s00ff_aa90 last = { cities.mpEnd };
+    CityIterator_s00ff_aa90 first = { cities.mpBegin };
+    void** begin = (void**)local.mPtr;
+    ((UninitCopy_s00ff_aa90)(void (*)(void**, void*, void*, void*, void*))&FUN_00829110)(&copyEnd, first, last, begin, (void*)param);
+    const int count = (int)(copyEnd - begin);
+    for (int i = 0; i < count; ++i)
+        BlowUpCity(begin[i], param);
+    for (void** p = begin; p < copyEnd; ++p) {
+        if (*p != 0)
+            ((RefObj_s00ff_a2c0*)*p)->Release();
+    }
+    if (begin != 0 && ((int*)begin)[-1] != 0)
+        operator delete[](begin);
 }
 }  // namespace SP
 

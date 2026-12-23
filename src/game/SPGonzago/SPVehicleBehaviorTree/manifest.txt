@@ -118,3 +118,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FleeToClosestCity_Init@VehicleTree@SP@@YA_NPAUFleeVehicle@@HHHHPAHHH@Z  00dcb6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dce330@@YA_NPAUcVehicle_s00dce330@@@Z  00dce330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4ac0@@YADPAUObj@@@Z  00dc4ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Idle_Activate@VehicleTree@SP@@YAPAXPAX@Z  00dc77d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -151,6 +151,7 @@ struct SetInt {                                  // eastl::set<int>  (0x1c)
         mAnchor.mColor       = 0;
         mnSize               = 0;
     }
+    SetInt(const SetInt& x);                     // 0x7d0ac0
     ~SetInt() { DoNukeSubtree(mAnchor.mpNodeParent); }
 };
 void UninitCopyFill(SetInt* p, u32 n, const SetInt& v);      // 0x10249c0
@@ -2533,42 +2534,73 @@ void LayoutNodeVec::reserve(unsigned n)
 }
 }}  // namespace SP::nSpaceCheats
 
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace SetVectorInsert {
+struct ElementIterator {
+    SetInt* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const SetInt* first, const SetInt* last, SetInt* dest, NotTrivial);  // 0x010233e0
+SetInt* MoveBackward(SetInt* first, SetInt* last, SetInt* destEnd);  // 0x01023460
+void Fill(SetInt* first, SetInt* last, const SetInt* value);  // 0x01024e60
+void UninitializedFillN(SetInt* dest, unsigned n, const SetInt* value);  // 0x010249c0
+static __forceinline SetInt* UninitializedCopy(SetInt* first, SetInt* last, SetInt* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+SetInt* MoveStart(SetInt* first, SetInt* last, SetInt* dest);  // 0x01023230
+void MoveCommit(SetInt* first, SetInt* last, SetInt* dest);  // 0x01023180
+static __forceinline SetInt* Relocate(SetInt* first, SetInt* last, SetInt* dest)
+{
+    SetInt* const pResult = MoveStart(first, last, dest);
+    MoveCommit(first, last, dest);
+    return pResult;
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)DoAlloc28(nNewSize * sizeof(T), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            DoFree28(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace SetVectorInsert
+
 // @ 0x01024fd0
 void VecSet::DoFillInsert(SetInt* position, u32 n, const SetInt& value)
 {
-    SetInt* const destPosition = position;
-
-    if (n <= (u32)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const SetInt temp = value;                    // 0x7d0ac0
-            const u32 nExtra = (u32)(mpEnd - destPosition);
-            if (n < nExtra) {
-                CopyRange(mpEnd - n, mpEnd, mpEnd);        // 0x10233e0
-                CopyBackward(destPosition, mpEnd - n, mpEnd); // 0x1023460
-                FillRange(destPosition, destPosition + n, temp); // 0x1024e60
-            } else {
-                UninitCopyFill(mpEnd, n - nExtra, temp);   // 0x10249c0
-                CopyRange(destPosition, mpEnd, mpEnd + n - nExtra); // 0x10233e0
-                FillRange(destPosition, mpEnd, temp);      // 0x1024e60
-            }
-            mpEnd += n;
-        }
-    } else {
-        const u32 nPrevSize = (u32)(mpEnd - mpBegin);
-        const u32 nGrowSize = nPrevSize ? (2 * nPrevSize) : 1;
-        const u32 nNewSize  = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        SetInt* const pNewData = AllocSetInt(nNewSize);
-        SetInt* pNewEnd = UninitMove(mpBegin, destPosition, pNewData);   // 0x1023230
-        AssignRange(mpBegin, destPosition, pNewData);                    // 0x1023180
-        UninitCopyFill(pNewEnd, n, value);                               // 0x10249c0
-        pNewEnd = UninitMove(destPosition, mpEnd, pNewEnd + n);          // 0x1023230
-        AssignRange(destPosition, mpEnd, pNewEnd);                       // 0x1023180
-        if (mpBegin && ((int*)mpBegin)[-1])
-            DoFree28(mpBegin);
-        mpBegin    = pNewData;
-        mpEnd      = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
+    SetVectorInsert::DoInsertValues(this, position, n, value);
 }
 
 // @ 0x010251e0

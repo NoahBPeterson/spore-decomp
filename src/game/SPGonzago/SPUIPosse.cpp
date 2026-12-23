@@ -2612,49 +2612,52 @@ void cSPUIPosse_s00e2_2860::SetWindowRect(const Vector3* rect, int unused)
     }
 }
 
+// A posse item with a second hit window (0x614a0c4) beside its content window.
+struct cSPUIPosseItemTwoWindow_e23710 : cSPUIPosseItem_s00e2_1880 {
+    bool OnFocusChange(uint32_t nArg1, int32_t nReason, IWindow* pWindow);              // 0x00e23710
+};
+
 // @ 0x00e23710
-u8 __fastcall FUN_00e23710(void* self, void* dummy, void* arg0, s32 mode, void* hit)
+bool cSPUIPosseItemTwoWindow_e23710::OnFocusChange(uint32_t nArg1, int32_t nReason, IWindow* pWindow)
 {
-  (void)dummy;
-  (void)arg0;
-  if (mode != 1) return 0;
-  u32 modState = GetModifierState();
-  Ref mSel = *(Ref*)((char*)self + 0x13c);
-  u8 bit = (u8)((modState >> 1) & 1);
-  if (mSel == 0) return 0;
-  void* layoutObj = *(void**)((char*)self + 0xd4);
-  void* subObj = *(void**)((char*)layoutObj + 0x10);
-  void* other = (void*)((TFpii)(*(void***)subObj)[0xf0 / 4])(subObj, 0x614a0c4, (void*)1);
-  if (*(u8*)((char*)self + 0xa1)) {
-    u8 sel = (hit == (void*)mSel || hit == other) ? (u8)1 : (u8)0;
-    *(u8*)((char*)self + 0xa1) = sel;
-  }
-  switch (*(s32*)((char*)self + 0x94) - 1) {
-    case 0:
-      if ((hit != (void*)mSel && hit != other) || *(u8*)((char*)self + 0xa2) || bit) break;
-      ((TFvi)(*(void***)self)[0xb8 / 4])(self, 3);
-      break;
+    (void)nArg1;
+    if (nReason != 1)
+        return false;
+    uint32_t nModifiers = GetModifierState();
+    bool bCtrl = ((nModifiers >> 1) & 1) != 0;
+    IWindow* pMain = mpField13c;
+    if (!pMain)
+        return false;
+    IWindow* pOther = ((IWindow*)((cPossePart*)mpFieldD4)->mpField10)->FindWindowByID(0x614a0c4, true);
+    if (mFieldA1)
+        mFieldA1 = (pWindow == pMain || pWindow == pOther) ? 1 : 0;
+    switch (mField94) {
     case 1:
-      if ((hit != (void*)mSel && hit != other) || *(u8*)((char*)self + 0xa2) || bit) break;
-      ((TFvi)(*(void***)self)[0xb8 / 4])(self, 4);
-      break;
-    case 2:
-      if (hit == 0) break;
-      if (hit == (void*)mSel || hit == other) break;
-      if (((TFu)(*(void***)hit)[0x1c / 4])(hit) == 0x4acfcaf) break;
-      ((TFvi)(*(void***)self)[0xb8 / 4])(self, 1);
-      break;
+        if (!(pWindow == pMain || pWindow == pOther))
+            return false;
+        if (mFieldA2 || bCtrl)
+            return false;
+        v0b8(3);
+        return false;
     case 3:
-      if (hit == 0) {
-        ((TFvi)(*(void***)self)[0xb8 / 4])(self, 2);
-        break;
-      }
-      if (hit == (void*)mSel || hit == other) break;
-      if (((TFu)(*(void***)hit)[0x1c / 4])(hit) == 0x4acfcaf) break;
-      ((TFvi)(*(void***)self)[0xb8 / 4])(self, 2);
-      break;
-  }
-  return 0;
+        if (pWindow && (pWindow == pMain || pWindow == pOther || pWindow->GetTypeID() == 0x4acfcaf))
+            return false;
+        v0b8(1);
+        return false;
+    case 2:
+        if (pWindow == pMain || pWindow == pOther) {
+            if (mFieldA2 || bCtrl)
+                return false;
+            v0b8(4);
+        }
+        return false;
+    case 4:
+        if (pWindow && (pWindow == pMain || pWindow == pOther || pWindow->GetTypeID() == 0x4acfcaf))
+            return false;
+        v0b8(2);
+        return false;
+    }
+    return false;
 }
 
 // @ 0x00e23870

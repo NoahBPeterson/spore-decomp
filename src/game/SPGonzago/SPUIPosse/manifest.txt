@@ -117,3 +117,4 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  @FUN_00e22370@8  00e22370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e23c00@@YAIPAPAX0@Z  00e23c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  @FUN_00e260a0@12  00e260a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?OnFocusChange@cSPUIPosseItemTwoWindow_e23710@@QAE_NIHPAUIWindow@@@Z  00e23710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

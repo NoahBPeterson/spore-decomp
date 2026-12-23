@@ -2565,41 +2565,44 @@ void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightActi
 // @ 0x00d67520
 U32 SlotPool::alloc(const SlotPayload* value)
 {
-    // The low 30 bits of the slot header either index the free list head or, when the header is
-    // the sentinel 0x3fffffff, mark that the pool must grow instead of recycling a freed slot.
+    // The low 30 bits of a slot's flags link the free list; 0x3fffffff ends it. Bit 31 marks a free
+    // slot and bit 30 the last one.
     U32 index = mFreeListHead;
-    Slot* result;
-
     if (index != 0x3fffffff) {
-        result = &mpBegin[index];
-        mFreeListHead = result->mFlags & 0x3fffffff;
-        result->mFlags &= 0x7fffffff;
-        result->mPayload = *value;
+        mFreeListHead = mpBegin[index].mFlags & 0x3fffffff;
+        mpBegin[index].mFlags &= 0x7fffffff;
+        SlotPayload* payload = &mpBegin[index].mPayload;
+        if (payload)
+            *payload = *value;
     } else {
+        const SlotPayload copy(*value);         // value may live in the array that grows below
         index = (U32)(mpEnd - mpBegin);
         if (mpEnd < mpCapacity) {
-            if (mpEnd != 0) {
-                mpEnd->mFlags = 0x80000000;
-            }
-            mpEnd = mpEnd + 1;
+            Slot* slot = mpEnd;
+            mpEnd = slot + 1;
+            if (slot)
+                slot->mFlags = 0x80000000;
         } else {
-            Slot tmp;
-            tmp.mFlags = 0x80000000;
-            insert_impl(mpEnd, &tmp);
+            Slot slot;
+            slot.mFlags = 0x80000000;
+            insert_impl(mpEnd, &slot);
         }
-        if (index != 0) {
-            Slot* prev = &mpBegin[index - 1];
-            prev->mFlags &= 0xbfffffff;
+        if (index != 0)
+            mpBegin[index - 1].mFlags &= 0xbfffffff;
+        {
+            Slot* slot = mpBegin + index;
+            slot->mFlags |= 0x40000000;
         }
-        result = &mpBegin[index];
-        result->mFlags |= 0x40000000;
-        result->mFlags &= 0x7fffffff;
-        result->mPayload = *value;
+        {
+            Slot* slot = mpBegin + index;
+            slot->mFlags &= 0x7fffffff;
+        }
+        SlotPayload* payload = &mpBegin[index].mPayload;
+        if (payload)
+            *payload = copy;
     }
-
-    if (mMinFreeIndex > index) {
+    if (mMinFreeIndex > index)
         mMinFreeIndex = index;
-    }
     return index;
 }
 

@@ -76,3 +76,11 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?OnTick@cSimulatorUniverse_s0101_37b0@@QAEX_K@Z  01014e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Init@GrobWarAttackEvent@@QAE_NXZ  0100e150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ShockQuickSort@@YAXPAUtGrobShockData_s0101_37b0@@0HP6A_NABU1@1@Z@Z  01014090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@PirateRaidEvent@@QAEM_K@Z  0100f1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GenericDisaster@@QAEM_K@Z  0100e430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@ArtifactEvent@@QAEM_K@Z  0100e550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GrobTeaseRaidEvent@@QAEM_K@Z  0100e270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Write@cSimulatorUniverse_s0100_d0d0@@QAEXPAUcOutStream@@@Z  0100d560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@HappinessDisaster@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01012b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Read@cSimulatorUniverse_s0100_d0d0@@QAEXPAUcOutStream@@@Z  0100d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@WarAttackEvent@@QAEM_K@Z  0100dfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -207,3 +207,5 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?UpdateLoudness@@YA_NPAVtLoudnessStim@@M@Z  00d85400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d85540@@YAXPAVcSPCreatureBase_s00d8_4c50@@@Z  00d85540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7a920@@YAMPAUCB@@HHIPAXPAD@Z  00d7a920  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8a750@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUTickOut@@PAUStateUfoClump@@@Z  00d8a750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8a8c0@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUTickOut@@PAUStateUfoClump@@@Z  00d8a8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

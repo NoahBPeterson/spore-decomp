@@ -6951,17 +6951,21 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
 // @ 0x010659c0
 uint32_t convertStarMapButtonToFilter(volatile uint32_t id)
 {
-    uint32_t v = id;
-    switch (v)
+    bool known = true;
+    uint32_t filter = 0;
+    switch (id)
     {
-    case 0x2e1b6f8: return 0;
-    case 0x2e1b708: return 1;
-    case 0x2e1b720: return 5;
-    case 0x2e1b72c: return 4;
-    case 0x2e1b73c: return 3;
-    case 0x2e1cbd7: return 2;
+    case 0x2e1b6f8: filter = 0; break;
+    case 0x2e1b708: filter = 1; break;
+    case 0x2e1cbd7: filter = 2; break;
+    case 0x2e1b73c: filter = 3; break;
+    case 0x2e1b72c: filter = 4; break;
+    case 0x2e1b720: filter = 5; break;
+    default: known = false; break;
     }
-    return id;
+    if (!known)
+        filter = id;
+    return filter;
 }
 
 // @ 0x01065a50

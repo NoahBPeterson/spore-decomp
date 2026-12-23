@@ -5280,15 +5280,12 @@ void PostTerrainAction(int kind, void* tgt)
 TM* TM::F_cd4070(int id)
 {
     switch (id) {
-    case 0x116dd1b:
-    case 0x116d389:
-        return this;
-    case (int)0xee3f516e:
-    case 0x2f009dd0:
-        return this ? (TM*)((char*)this + 4) : 0;
-    default:
-        return 0;
+    case 0x116dd1b: return this;
+    case 0x116d389: return this;
+    case (int)0xee3f516e: return this ? (TM*)((char*)this + 4) : 0;
+    case 0x2f009dd0: return this ? (TM*)((char*)this + 4) : 0;
     }
+    return 0;
 }
 
 // @ 0x00cd40f0
@@ -5526,20 +5523,29 @@ NOINLINE bool FUN_00cd46d0(void** self)
     return true;
 }
 
+struct cRefBasePtr {
+    cRefBase* mpObject;
+    void Clear() { mpObject = 0; }
+    cRefBasePtr& operator=(cRefBase* pObject) {
+        cRefBase* const pOld = mpObject;
+        if (pObject != pOld) {
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
 // @ 0x00cd4720
 void* CRefHolder::FUN_00cd4720(void* a, cRefBase* p)
 {
     mpVtbl = &g_vt14774c4;
-    mp08 = 0;
+    cRefBasePtr& target = (cRefBasePtr&)mp08;
+    target.Clear();
     mp04 = a;
-    cRefBase* old = *(cRefBase* volatile*)&mp08;
-    if (p != old) {
-        if (p)
-            p->AddRef();
-        mp08 = p;
-        if (old)
-            old->Release();
-    }
+    target = p;
     mb0c = 0;
     return this;
 }
@@ -6931,18 +6937,23 @@ struct WString_s00cd7010 {
     void AllocateSelf(unsigned n);     // 0x00429760
 };
 
+static __forceinline wchar_t* CharStringUninitializedCopy_00cd7010(const wchar_t* pSource, const wchar_t* pSourceEnd,
+                                                                  wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, (pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
+
 // @ 0x00cd7010
 WString_s00cd7010::WString_s00cd7010(const WString_s00cd7010& o)
 {
     mpBegin = 0;
     mpEnd = 0;
     mpCapacity = 0;
-    const wchar_t* src = o.mpBegin;
-    int n = (o.mpEnd - src);
-    AllocateSelf(n + 1);
-    wchar_t* dest = mpBegin;
-    memcpy(dest, src, n * 2);
-    mpEnd = dest + n;
+    const wchar_t* const pSourceEnd = o.mpEnd;
+    const wchar_t* const pSource = o.mpBegin;
+    AllocateSelf((pSourceEnd - pSource) + 1);
+    mpEnd = CharStringUninitializedCopy_00cd7010(pSource, pSourceEnd, mpBegin);
     *mpEnd = 0;
     mScale = o.mScale;
     m14 = o.m14;

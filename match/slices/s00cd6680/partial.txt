@@ -3,7 +3,6 @@
 00cd6e40
 00cd6ef0
 00cd6f60
-00cd7010
 00cd7100
 00cd71b0  365  regalloc: 2026-12-19: 39 differing lines left: retail keeps the start of the object list in esi and walks it with edi, ours reads it into eax
 00cd7320

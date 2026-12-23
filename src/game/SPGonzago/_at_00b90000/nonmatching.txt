@@ -37,7 +37,6 @@
 00b90ea0   930  FUN_00b90ea0: complete; three-radius cube march marking flags 0x10/0x20/0x40; CellRange struct forces 3-int range, iterator starts at out+1, EA CeilToInt for count; equiv: PASS (233 valid, 100% cov)
 00b976f0  0  other: moved from match/slices/s00b97280/s00b97280.cpp
 00b99070  462  complete; picks a spawn point: active near-noun position, else scan the game-data vector for city nouns (0x91fe517b / subtypes d8c67022+aed08dd4), continent via planet->GetContinent(sub34 vt[0x2c]), SPVector inline buffer (32) with DoInsertKey4, AppProperty 0x508662a index or RandomUint32Uniform fallback; size 532 vs 586, SPVector growth/helper call sequence differ
-00b992c0  244  complete; copies the game-data vector through FUN_00b93c60/FUN_00829110, removes/releases each noun, keeps city nouns (marks +0x1c4) and releases the copy; size 277 vs 249, the copy-range helper shape and the release loop order differ
 00b99530  0  other: moved from match/slices/s00b99070/s00b99070.cpp
 00b9aa10  1268  complete (all paths/calls; ordered call/vslot/constant sequence identical, 35 calls, size 1.01x); /O2 /MD /Gy /TP /arch:SSE /fp:fast; register allocation (species manager spilled instead of kept in ebx, id in ebx) and frame layout (0xdc vs 0x...) differ
 00b9b090  2556  complete (all paths/calls/stores; ordered call/vslot/immediate sequence identical, 59 calls, size 1.02x); /O2 /MD /Gy /TP /arch:SSE /fp:fast. Frame layout (0x158 vs 0x148) and register allocation (propManager/placed in esi/edi) differ [equiv: WEAK 543 valid inputs, 6.6% coverage (50/752 insns)]

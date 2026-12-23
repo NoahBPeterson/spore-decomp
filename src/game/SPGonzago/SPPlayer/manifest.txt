@@ -90,3 +90,5 @@
 ../src/game/SPGonzago/SPPlayer.cpp  @FUN_00c79e20@16  00c79e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  @FUN_00c7c6d0@12  00c7c6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c7c530@@YAXPAXPAVcBanModeVec@@@Z  00c7c530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?ReadRangeMap@@YAXPAUISerializerReader_s00c78d50@@PAURangeMap_s00c78d50@@@Z  00c78d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c7c9b0@@YA_NPAVISerializerStream_s00c7_7380@@PAUcPlanetMap_c7c9b0@@@Z  00c7c9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

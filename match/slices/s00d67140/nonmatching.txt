@@ -44,7 +44,6 @@
 #                handles.  Complete reconstruction (266 vs 260).  equiv UNSUPPORTED: 8
 #                unresolved references (the thiscall stubs and the ability-object getter
 #                are external).
-00d67520  288  SlotPool::alloc(const SlotPayload*): recycles the free-list head when it is
 #                not the 0x3fffffff sentinel (returning that head as the slot index),
 #                otherwise appends a fresh record -- growing through insert_impl when the
 #                pool is full -- marks the sentinel bits, clears the previous record's

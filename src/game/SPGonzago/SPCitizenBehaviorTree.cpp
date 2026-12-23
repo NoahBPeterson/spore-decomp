@@ -2833,29 +2833,28 @@ f32 __cdecl FUN_00d935d0(cObj* a1)
 }
 
 // @ 0x00d93670
-u8 __cdecl FUN_00d93670(cObj* a1, void* a2, void* a3, void* a4, void* a5, u8* a6)
+u8 __cdecl FUN_00d93670(cObj* citizen, void*, void*, void*, void*, cState* state)
 {
-    if (a6 != 0)
-        ((cState*)a6)->m4 = 0;
-    f32* pos = (f32*)((void* (__thiscall*)(void*))VT(a1->mC0)[0x2c / 4])(a1->mC0);
-    void* slot = MOPS(&a1->mFB8->m1bc)->FUN_00afad70(pos);
-    if (slot == 0)
-        return 0;
-    MOPS(slot)->FUN_00afa030(a1);
-    MOPS(a1)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
-    cSub* sub = a1->mFB8;
-    cSlot* s = (cSlot*)slot;
-    f32 dx = sub->m1d0 - s->x;
-    f32 dy = sub->m1d4 - s->y;
-    f32 dz = sub->m1d8 - s->z;
-    f32 inv = _mm_cvtss_f32(_mm_rcp_ss(_mm_sqrt_ss(_mm_set_ss(dx * dx + dy * dy + dz * dz + g13ec4b8))));
-    f32 nx = inv * dx;
-    f32 ny = inv * dy;
-    f32 nz = inv * dz;
-    MOPS(a1)->FUN_00c1c5c0(2, &s->x, &nx, 1.0f, g1470f1c);
-    MOPS(a1)->FUN_00c1ad10(1);
-    ((cState*)a6)->m0 = 1;
-    return 1;
+    if (state != 0)
+        state->m4 = 0;
+    const cSPVector3& position = ((SP::cSpatialObject*)citizen->mC0)->GetPosition();
+    cSlot* slot = (cSlot*)MOPS(&citizen->mFB8->m1bc)->FUN_00afad70((void*)&position);
+    if (slot != 0) {
+        MOPS(slot)->FUN_00afa030(citizen);
+        MOPS(citizen)->FUN_00c12310(0x2481db0, 0xffffffff, 0);
+        const cSPVector3& center = *(const cSPVector3*)&citizen->mFB8->m1d0;
+        cSPVector3 delta(center.x - slot->x, center.y - slot->y, center.z - slot->z);
+        float lengthSquared = delta.x * delta.x;
+        lengthSquared += delta.y * delta.y;
+        lengthSquared += delta.z * delta.z;
+        const float scale = 1.0f / sqrtf(lengthSquared + g13ec4b8);
+        const cSPVector3 facing(scale * delta.x, scale * delta.y, scale * delta.z);
+        MOPS(citizen)->FUN_00c1c5c0(2, &slot->x, &facing, 1.0f, g1470f1c);
+        MOPS(citizen)->FUN_00c1ad10(1);
+        state->m0 = 1;
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00d937b0
@@ -3061,10 +3060,11 @@ bool __cdecl FUN_00d93e20(Creature_s00d93e20* pCreature, int, int, int, int, Sta
     if (pSlot) {
     pSlot->Reserve(pCreature);
     pCreature->InterruptAnimation(0x2481db0, -1, 0);
+    const Vec3_s00d93e20& pos = pSlot->mPos;
     Vec3_s00d93e20 d;
-    d.x = pCircle->mCenter.x - pSlot->mPos.x;
-    d.y = pCircle->mCenter.y - pSlot->mPos.y;
-    d.z = pCircle->mCenter.z - pSlot->mPos.z;
+    d.x = pCircle->mCenter.x - pos.x;
+    d.y = pCircle->mCenter.y - pos.y;
+    d.z = pCircle->mCenter.z - pos.z;
     float s = d.x * d.x;
     s += d.y * d.y;
     s += d.z * d.z;
@@ -3073,7 +3073,7 @@ bool __cdecl FUN_00d93e20(Creature_s00d93e20* pCreature, int, int, int, int, Sta
     dir.x = d.x * inv;
     dir.y = d.y * inv;
     dir.z = d.z * inv;
-    pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, 1.0f, g1470f1c);
+    pCreature->MoveToPointAndFacingAtSpeed(2, &pos, &dir, 1.0f, g1470f1c);
     pCreature->SetSprinting(1);
     pState->mFlag = 1;
     return true;

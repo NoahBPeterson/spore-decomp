@@ -179,3 +179,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2060@@YA_NPAUcSPCreatureCitizen@@NIIPAUIdleAnimState_db2060@@@Z  00db2060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dac580@C580@@QAEXXZ  00dac580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2f10@@YADPAXIIIIPAUTaskCtx@@@Z  00db2f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?ResolveSocialTargetState@@YA_NPAUCC@@IIIIPAUcSocialTargetState@@@Z  00db4050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

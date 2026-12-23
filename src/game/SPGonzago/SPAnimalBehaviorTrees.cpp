@@ -3501,7 +3501,7 @@ public:
     PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual const Vec3Pod* GetPosition();            // +0x2c
     PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
-    virtual int  vf5c(uint32_t id);               // +0x5c
+    virtual void* vf5c(uint32_t id);              // +0x5c (the interface with that id, or 0)
     PV(24) PV(25) PV(26) PV(27)
     virtual float vf70();                         // +0x70
     virtual float GetRadius();                    // +0x74
@@ -5929,16 +5929,16 @@ struct cDefaultLocoRequest : cLocoRequest {
         mfColorR   = DAT_0169f03c;
         mfColorG   = DAT_0169f040;
         mfColorB   = DAT_0169f044;
-        mfOne      = DAT_01485720;
+        mfOne      = 1.0f;
         mZero24    = 0;
         mbFlag4c   = 0;
         mfZero50   = 0.0f;
         mfZero54   = 0.0f;
         mfZero58   = 0.0f;
         mZero5c    = 0;
-        mfTime60   = DAT_01470f1c;
-        mfRate64   = DAT_013ec4b4;
-        mfLimit68  = DAT_0147c030;
+        mfTime60   = 2.0f;
+        mfRate64   = 0.9f;
+        mfLimit68  = 3.402823466e+38f;
         mfZero6c   = 0.0f;
         mZero70    = 0;
     }
@@ -15090,47 +15090,54 @@ bool __cdecl FUN_00d8a660(Citizen_s00d8_a2a0* c)
 // @ 0x00d8a750
 bool __cdecl FUN_00d8a750(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, TickOut* out, StateUfoClump* st)
 {
-    if (st == 0 || st->mp4 == 0)
-        return false;
-    c->vf84(st->mp4, 1, 0);
-    if (st->mp4 != 0 && st->mp4->vf5c(0x1186577) != 0)
-        c->InterruptAnimation(0x2481de5, -1, 0);
+    if (st != 0 && st->mp4 != 0) {
+        c->vf84(st->mp4, 1, 0);
+        cAsset* const target = st->mp4;
+        void* const creature = target != 0 ? target->vf5c(0x1186577) : 0;
+        if (creature != 0)
+            c->InterruptAnimation(0x2481de5, -1, 0);
 
-    out->mf0 = RandomRange(kOne, kTwo);
-    out->m4 = 0;
+        out->mf0 = RandomRange(1.0f, 2.0f);
+        out->m4 = 0;
 
-    LocoEffectSpec spec;
-    InitLocoEffectSpec(&spec);
-    c->mLoco.PlayEffectSpec(&spec);
-    FreeOwnedBuffer(spec.mpData);
-    return true;
+        ((cLocoRequestTarget*)&c->mLoco)->IssueRequest(cDefaultLocoRequest());
+        return true;
+    }
+    return false;
+}
+
+// RandomRange (0x00572a10), inlined.
+static inline double RandomRangeInline(float a, float b)
+{
+    const double lo = a;
+    const double hi = b;
+    const double r = SP::g_random_s00d8_9430.RandomDoubleUniform();
+    const double d = lo + (hi - lo) * r;
+    if (d >= hi)
+        return hi;
+    if (d < lo)
+        return lo;
+    return d;
 }
 
 // @ 0x00d8a8c0
 bool __cdecl FUN_00d8a8c0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, TickOut* out, StateUfoClump* st)
 {
-    if (st->mp4 == 0)
-        return false;
-    c->vf84(st->mp4, 1, 0);
-    if (st->mp4 != 0 && st->mp4->vf5c(0x1186577) != 0)
-        c->InterruptAnimation(0x2481de5, -1, 0);
+    if (st->mp4 != 0) {
+        c->vf84(st->mp4, 1, 0);
+        cAsset* const target = st->mp4;
+        void* const creature = target != 0 ? target->vf5c(0x1186577) : 0;
+        if (creature != 0)
+            c->InterruptAnimation(0x2481de5, -1, 0);
 
-    float v = g_Random.RandomDoubleUniform() + 1.0f;
-    if (v < (float)kTwoDouble) {
-        if (v <= kOne)
-            v = kOne;
-    } else {
-        v = (float)kTwoDouble;
+        out->mf0 = (float)RandomRangeInline(1.0f, 2.0f);
+        out->m4 = 0;
+
+        ((cLocoRequestTarget*)&c->mLoco)->IssueRequest(cDefaultLocoRequest());
+        c->Hover(1);
+        return true;
     }
-    out->mf0 = v;
-    out->m4 = 0;
-
-    LocoEffectSpec spec;
-    InitLocoEffectSpec(&spec);
-    c->mLoco.PlayEffectSpec(&spec);
-    FreeOwnedBuffer(spec.mpData);
-    c->Hover(1);
-    return true;
+    return false;
 }
 
 // @ 0x00d8aa40

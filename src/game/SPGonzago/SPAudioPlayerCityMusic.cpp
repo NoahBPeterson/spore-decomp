@@ -984,7 +984,6 @@ void  __cdecl    FUN_00eaff90(void* dest, u32 count, void* value);              
 void  __fastcall FUN_00eaf190(void* self, int, void* src);                                   // 0xeaf190 cResourceCityMusic copy ctor
 void* __cdecl    FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char* dest);
 void  __cdecl    FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2, char* sLast, void* dCont, char* dCur);
-void  __fastcall FUN_00eb0120(void* self);
 void  __fastcall FUN_00eb0290(void* self, int, u32 n, u32* value);
 void  __fastcall FUN_00eb0460(void* self);
 void  __fastcall FUN_00eb05a0(void* self);
@@ -995,6 +994,21 @@ void  __fastcall FUN_00eb0c30(void* self);
 void  __fastcall FUN_00eb0c70(void* self);
 void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
 void  __fastcall FUN_00eb0df0(void* self, int, u32 n);
+// eastl::vector<unsigned int>: the note degrees, pitches and times of one generated melody
+struct NoteVector
+{
+    u32* mpBegin;      // +0x00
+    u32* mpEnd;        // +0x04
+    u32* mpCapacity;   // +0x08
+    u32* erase(u32* first, u32* last)
+    {
+        memcpy_(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 struct CityMusic
 {
     u8     pad_000[0x10];
@@ -1006,9 +1020,8 @@ struct CityMusic
     u32    mMaxNotes;        // 0x24
     u32    mWeightHi;        // 0x28
     u8     pad_02c[0x54 - 0x2c];
-    u32*   mVec54Begin;      // 0x54
-    u32*   mVec54End;        // 0x58
-    u8     pad_05c[0x68 - 0x5c];
+    NoteVector mVec54;       // 0x54
+    u8     pad_060[0x68 - 0x60];
     u32    mDegreeBase;      // 0x68
     u8     pad_06c[0x74 - 0x6c];
     u32*   mDegreeTable;     // 0x74  degree lookup (7 entries)
@@ -1019,12 +1032,10 @@ struct CityMusic
     u32    mNumActive;       // 0x110
     u32*   mActiveBegin;     // 0x114
     u8     pad_118[0x128 - 0x118];
-    u32*   mVecABegin;       // 0x128
-    u32*   mVecAEnd;         // 0x12c
-    u8     pad_130[0x13c - 0x130];
-    u32*   mVecBBegin;       // 0x13c
-    u32*   mVecBEnd;         // 0x140
-    u8     pad_144[0x150 - 0x144];
+    NoteVector mVecA;        // 0x128
+    u8     pad_134[0x13c - 0x134];
+    NoteVector mVecB;        // 0x13c
+    u8     pad_148[0x150 - 0x148];
     float  mTotalDuration;   // 0x150
     u32    mSomeValue;       // 0x154
     u8     pad_158[0x198 - 0x158];
@@ -1036,11 +1047,10 @@ struct CityMusic
     u8     pad_1c0[0x1c4 - 0x1c0];
     u32    mRandomA;         // 0x1c4
     u32    mRandomB;         // 0x1c8
-    u32*   mVecDBegin;       // 0x1cc
-    u32*   mVecDEnd;         // 0x1d0
-    u8     pad_1d4[0x1e0 - 0x1d4];
-    u32*   mVecEBegin;       // 0x1e0
-    u32*   mVecEEnd;         // 0x1e4
+    NoteVector mVecD;        // 0x1cc
+    u8     pad_1d8[0x1e0 - 0x1d8];
+    NoteVector mVecE;        // 0x1e0
+    void GenerateMelody();   // 0x00eb0120
 };
 static void ClearBoolVec(void** pBegin, void** pEnd)
 {
@@ -2817,20 +2827,18 @@ MusicRingCursor* __cdecl FUN_00eb0050(MusicRingCursor* out, MusicRingCursor firs
 }
 
 // @ 0x00eb0120
-void __fastcall FUN_00eb0120(void* self_)
+void CityMusic::GenerateMelody()
 {
-    CityMusic* self = (CityMusic*)self_;
-    u32 choice = FUN_005e8ec0(self->mRng, (self->mMaxNotes - self->mMinNotes) + 1, self->mWeightHi);
-    u32 n      = choice + self->mMinNotes;
-    self->mSomeValue = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform((u32)(self->mVec54End - self->mVec54Begin));
-    ClearBoolVec((void**)&self->mVecDBegin, (void**)&self->mVecDEnd);
-    ClearBoolVec((void**)&self->mVecBBegin, (void**)&self->mVecBEnd);
-    ClearBoolVec((void**)&self->mVecEBegin, (void**)&self->mVecEEnd);
-    ClearBoolVec((void**)&self->mVecABegin, (void**)&self->mVecAEnd);
-    self->mTotalDuration = 0.0f;
-    u32 local[3];
-    for (u32 k = n; k != 0; --k)
-        ((PlayerMusic*)self)->AddNote(local);
+    const u32 numNotes = FUN_005e8ec0(mRng, (mMaxNotes - mMinNotes) + 1, mWeightHi) + mMinNotes;
+    mSomeValue = ((EA::Random::RandomLinearCongruential*)mRng)->RandomUint32Uniform(mVec54.size());
+    mVecD.clear();
+    mVecB.clear();
+    mVecE.clear();
+    mVecA.clear();
+    mTotalDuration = 0.0f;
+    u32 note[3];
+    for (u32 i = 0; i < numNotes; ++i)
+        ((PlayerMusic*)this)->AddNote(note);
 }
 
 // @ 0x00eb0290
@@ -2884,8 +2892,8 @@ u8 cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
     char*      out  = (char*)out_;
     *(u32*)(out + 0x14) = self->mRandomA;
     *(u32*)(out + 0x18) = self->mRandomB;
-    FUN_00eaeef0(out + 0x1c, 0, self->mVecDBegin, self->mVecDEnd, out);
-    FUN_00eaeef0(out + 0x30, 0, self->mVecEBegin, self->mVecEEnd, out);
+    FUN_00eaeef0(out + 0x1c, 0, self->mVecD.mpBegin, self->mVecD.mpEnd, out);
+    FUN_00eaeef0(out + 0x30, 0, self->mVecE.mpBegin, self->mVecE.mpEnd, out);
     ClearBoolVec((void**)(out + 0x44), (void**)(out + 0x48));
     char* head  = (char*)self + 0x1b8;
     void* head0 = *(void**)head;
@@ -2943,7 +2951,7 @@ void cPlayerCityMusic_s00eb_0ea0::FUN_00eb0460()
     }
     self->mRandomA = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumRhythms) + 1;
     self->mRandomB = ((EA::Random::RandomLinearCongruential*)self->mRng)->RandomUint32Uniform(self->mNumInstruments) + 1;
-    FUN_00eb0120(self);
+    self->GenerateMelody();
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);
 }
 
@@ -2960,8 +2968,8 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
     u32*   vecA = (u32*)((char*)self + 0x128);
     float* vecE = (float*)((char*)self + 0x1e0);
 
-    u32 dCount = (u32)(self->mVecDEnd - self->mVecDBegin);
-    u32 eCount = (u32)(self->mVecEEnd - self->mVecEBegin);
+    u32 dCount = (u32)(self->mVecD.mpEnd - self->mVecD.mpBegin);
+    u32 eCount = (u32)(self->mVecE.mpEnd - self->mVecE.mpBegin);
     if (eCount == dCount && dCount != 0)
     {
         ((V_00eb0230*)vecB)->FUN_00eb0230(dCount);
@@ -2969,7 +2977,7 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
         self->mTotalDuration = 0.0f;
         for (u32 i = 0; i < dCount; ++i)
         {
-            u32  rem = (self->mVecDBegin[i] - self->mDegreeBase) % 12;
+            u32  rem = (self->mVecD.mpBegin[i] - self->mDegreeBase) % 12;
             s32  idx = -1;
             u32* tbl = self->mDegreeTable;
             for (u32 k = 0; k < 7; ++k)
@@ -3015,7 +3023,7 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
         }
     }
     else
-        FUN_00eb0120(self);
+        self->GenerateMelody();
 
     char* sent  = (char*)self + 0x1b8;
     u32   count = 0;

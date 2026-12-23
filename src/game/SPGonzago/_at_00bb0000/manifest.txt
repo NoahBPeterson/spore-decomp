@@ -101,3 +101,6 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridAlloc3@n00bbaa80@@YAPAIII@Z  00bbb500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridMeasure@n00bbaa80@@YAXPAX@Z  00bbb2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?resize@VecRows@n00bb5d80@@QAEXI@Z  00bb6740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z  00bb14a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftList@@YAXPBHHHD@Z  00bbb9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftListUp@@YAXPBHHHD@Z  00bbbaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4,7 +4,6 @@
 00d04e90  0  migrate: byte-exact in match/slices/s00d04750/s00d04750.cpp, not yet in src/game: the same world-map operator[] compiles 251 bytes here vs 254 in the slice/retail (identical source, including the static kFloatMax initialiser and inlined empty-tag insert)
 00d01bb0 414 Complete cRelationshipManager::GetDebugString; residual is String temp/EH layout and register assignment
 00d02050 353 personality calculation: byte layout differs (483 vs 500) and ecx is clobbered where the original leaves it untouched on malformed relationship records; 42 valid inputs, 60.6% coverage
-00d03b10 11 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 11 bytes - subtree release; only the hoisting of the node's sub-object address (lea before the child test instead of inside the loop) differs.
 00d05560 63 map-key erase; MSVC assigns this to esi and end to edi (original keeps this in edi, end in esi); block layout of the p==end||key<p->key test differs, 100 vs 109 bytes
 00d05d90 664 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 656 bytes - RecordEvent sink not reconstructed.
 00d03d70  0  other: moved from match/slices/s00d03860/s00d03860.cpp

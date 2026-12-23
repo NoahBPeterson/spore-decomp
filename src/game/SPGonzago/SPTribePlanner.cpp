@@ -4063,19 +4063,41 @@ void ElementVector::InsertValues(Element* position, unsigned n, const Element& v
 }
 }
 
+// the step's worker list, fixed_vector<cCreatureBase*, 8>: an empty vector over its own inline storage
+struct PlannerWorkerList_s00ce5a80 : SpSortedVector8 {
+    __forceinline PlannerWorkerList_s00ce5a80() {
+        mPad0c2 = 0;
+        void** const pSlots = &mSlot0;
+        mpBegin = pSlots;
+        mpEnd = pSlots;
+        mpCapacityEnd = pSlots + 8;
+        mPad38 = 0;
+    }
+};
+struct PlannerStepDataT_s00ce5a80 {
+    uint32_t mID;
+    uint32_t mState;
+    uint32_t mFrequency;
+    float    mCheckTime;
+    int32_t  mFoodRequired;
+    float    mFoodAccumulated;
+    bool     mbCheck;
+    PlannerWorkerList_s00ce5a80 mWorkers;
+    __forceinline PlannerStepDataT_s00ce5a80()
+        : mID(0), mState(0), mFrequency(0), mCheckTime(0.0f), mFoodRequired(0), mFoodAccumulated(0.0f), mbCheck(false) {}
+};
+
 // @ 0x00ce5a80
 void PlannerStepVector::FUN_00ce5a80()
 {
-    PlannerStepVector* pVec = this;
-    if (pVec->mpEnd < pVec->mpCapacity) {
-        PlannerStepData* pNew = pVec->mpEnd;
-        pVec->mpEnd = pNew + 1;
-        if (pNew)
-            pNew->Init();
+    if (mpEnd < mpCapacity) {
+        PlannerStepDataT_s00ce5a80* pNew = (PlannerStepDataT_s00ce5a80*)mpEnd;
+        mpEnd = (PlannerStepData*)(pNew + 1);
+        new (pNew) PlannerStepDataT_s00ce5a80;
         return;
     }
-    PlannerStepData value;
-    pVec->FUN_00ce56a0(pVec->mpEnd, &value);
+    PlannerStepDataT_s00ce5a80 value;
+    FUN_00ce56a0(mpEnd, (PlannerStepData*)&value);
     ((C_00ae6970*)&value.mWorkers)->Run();
 }
 
