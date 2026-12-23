@@ -14,28 +14,31 @@ namespace SP { struct cResourceHandle; }
 
 namespace SP {
 
-// dev size 0x40 -> retail size 0x40 (re-laid from the PDB, unverified in retail)
+// dev size 0x40 -> retail size 0x4c (verified; see overrides/SP/cMarker.json)
 #pragma pack(push, 8)
 struct cMarker {
  public:
  public:  // data (retail offsets)
-  cSPVector3 position;                                         // 0x000 relaid
-  float zOffset;                                               // 0x00c relaid
-  float zOffsetMax;                                            // 0x010 relaid
-  SP::eMarkerType markerType;                                  // 0x014 relaid
-  SP::cResourceHandle* keyCellDistribute;                      // 0x018 relaid
-  SP::cResourceHandle* keyCellCluster;                         // 0x01c relaid
-  SP::cResourceHandle* keyCellEncounter;                       // 0x020 relaid
-  SP::ePlantType plantType;                                    // 0x024 relaid
-  SP::eDistributeType distributeType;                          // 0x028 relaid
-  float count;                                                 // 0x02c relaid
-  SP::eLevel size;                                             // 0x030 relaid
-  int parts;                                                   // 0x034 relaid
-  bool linear;                                                 // 0x038 relaid
-  float extentsScaleFactor;                                    // 0x03c relaid
+  cSPVector3 position;                                          // 0x000
+  float zOffset;                                                // 0x00c
+  float zOffsetMax;                                             // 0x010
+  SP::eMarkerType markerType;                                   // 0x014
+  SP::cResourceHandle* keyCellDistribute;                       // 0x018
+  SP::cResourceHandle* keyCellCluster;                          // 0x01c
+  SP::cResourceHandle* keyCellEncounter;                        // 0x020
+  SP::ePlantType plantType;                                     // 0x024
+  SP::eDistributeType distributeType;                           // 0x028
+  float count;                                                  // 0x02c
+  float count_easy;                                             // 0x030
+  float count_med;                                              // 0x034
+  float count_hard;                                             // 0x038
+  SP::eLevel size;                                              // 0x03c
+  int parts;                                                    // 0x040
+  bool linear;                                                  // 0x044
+  float extentsScaleFactor;                                     // 0x048
 };
 #pragma pack(pop)
-// sizeof(cMarker) expected 0x40 (unverified)
+typedef char sizeof_check_SP_cMarker[(sizeof(cMarker) == 0x4c) ? 1 : -1];
 
 }  // namespace SP
 

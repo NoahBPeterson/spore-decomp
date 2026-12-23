@@ -12,55 +12,64 @@ namespace SP { struct cResourceHandle; }
 
 namespace SP {
 
-// dev size 0x98 -> retail size 0x98 (re-laid from the PDB, unverified in retail)
+// dev size 0x98 -> retail size 0xb4 (verified; see overrides/SP/cAIData.json)
 #pragma pack(push, 8)
 struct cAIData {
  public:
  public:  // data (retail offsets)
-  SP::eCellAI type;                                            // 0x000 relaid
-  float awarenessRadius;                                       // 0x004 relaid
-  float awarenessRadiusFood;                                   // 0x008 relaid
-  float awarenessRadiusPred;                                   // 0x00c relaid
-  SP::eMovementStyle movementStyle;                            // 0x010 relaid
-  bool flocking;                                               // 0x014 relaid
-  float speed;                                                 // 0x018 relaid
-  float chaseSpeed;                                            // 0x01c relaid
-  float wanderSpeed;                                           // 0x020 relaid
-  float fleeSpeed;                                             // 0x024 relaid
-  float fearDamageRadius;                                      // 0x028 relaid
-  float fearDeathRadius;                                       // 0x02c relaid
-  float fearDamageTime;                                        // 0x030 relaid
-  float fearDeathTime;                                         // 0x034 relaid
-  float turnFactor;                                            // 0x038 relaid
-  float arcLength;                                             // 0x03c relaid
-  float arcLengthSecondary;                                    // 0x040 relaid
-  int numArcs;                                                 // 0x044 relaid
-  SP::cResourceHandle* keyTransformation;                      // 0x048 relaid
-  SP::cResourceHandle* keyProjectile;                          // 0x04c relaid
-  SP::eCellType foodType;                                      // 0x050 relaid
-  int growCount;                                               // 0x054 relaid
-  int digestionCount;                                          // 0x058 relaid
-  float digestionTime;                                         // 0x05c relaid
-  SP::cResourceHandle* digestionOutput;                        // 0x060 relaid
-  float fleeTime;                                              // 0x064 relaid
-  float fleeRestTime;                                          // 0x068 relaid
-  float chaseTime;                                             // 0x06c relaid
-  float chaseRestTime;                                         // 0x070 relaid
-  bool fearsMouths;                                            // 0x074 relaid
-  bool fearsWeapons;                                           // 0x075 relaid
-  bool fearsElectric;                                          // 0x076 relaid
-  bool fearsPoison;                                            // 0x077 relaid
-  bool fearsDamage;                                            // 0x078 relaid
-  float awakeTime;                                             // 0x07c relaid
-  float sleepTime;                                             // 0x080 relaid
-  int growAmount;                                              // 0x084 relaid
-  float hatchDuration;                                         // 0x088 relaid
-  float poisonRecharge;                                        // 0x08c relaid
-  float electricRecharge;                                      // 0x090 relaid
-  float electricDischarge;                                     // 0x094 relaid
+  SP::eCellAI type;                                             // 0x000
+  float awarenessRadius;                                        // 0x004
+  float awarenessRadiusFood;                                    // 0x008
+  float awarenessRadiusPred;                                    // 0x00c
+  SP::eMovementStyle movementStyle;                             // 0x010
+  bool flocking;                                                // 0x014
+  float speed;                                                  // 0x018
+  float chaseSpeed;                                             // 0x01c
+  float wanderSpeed;                                            // 0x020
+  float fleeSpeed;                                              // 0x024
+  float fearDamageRadius;                                       // 0x028
+  float fearDeathRadius;                                        // 0x02c
+  float fearDamageTime;                                         // 0x030
+  float fearDeathTime;                                          // 0x034
+  float protectRadius;                                          // 0x038
+  float protectTime;                                            // 0x03c
+  float turnFactor;                                             // 0x040
+  bool axialMovement;                                           // 0x044
+  float spawnTime;                                              // 0x048
+  float spawnRestTime;                                          // 0x04c
+  SP::cResourceHandle* spawnOutput;                             // 0x050
+  float arcLength;                                              // 0x054
+  float arcLengthSecondary;                                     // 0x058
+  int numArcs;                                                  // 0x05c
+  SP::cResourceHandle* keyTransformation;                       // 0x060
+  SP::cResourceHandle* keyProjectile;                           // 0x064
+  SP::eCellType foodType;                                       // 0x068
+  int growCount;                                                // 0x06c
+  int digestionCount;                                           // 0x070
+  float digestionTime;                                          // 0x074
+  SP::cResourceHandle* digestionOutput;                         // 0x078
+  float fleeTime;                                               // 0x07c
+  float fleeRestTime;                                           // 0x080
+  float chaseTime;                                              // 0x084
+  float chaseRestTime;                                          // 0x088
+  bool chasesDamage;                                            // 0x08c
+  bool fearsMouths;                                             // 0x08d
+  bool fearsWeapons;                                            // 0x08e
+  bool fearsElectric;                                           // 0x08f
+  bool fearsPoison;                                             // 0x090
+  bool fearsDamage;                                             // 0x091
+  bool ignoresFood;                                             // 0x092
+  float awakeTime;                                              // 0x094
+  float sleepTime;                                              // 0x098
+  int growAmount;                                               // 0x09c
+  float hatchDuration;                                          // 0x0a0
+  float poisonRecharge;                                         // 0x0a4
+  float electricRecharge;                                       // 0x0a8
+  float electricRechargeVsSmall;                                // 0x0ac
+  float electricDischarge;                                      // 0x0b0
 };
 #pragma pack(pop)
-// sizeof(cAIData) expected 0x98 (unverified)
+typedef char sizeof_check_SP_cAIData[(sizeof(cAIData) == 0xb4) ? 1 : -1];
 
 }  // namespace SP
 
