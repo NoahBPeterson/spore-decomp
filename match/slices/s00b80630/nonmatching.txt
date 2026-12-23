@@ -3,7 +3,6 @@
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
 # FAIL = an observed mismatch (none in this slice).
 # Bounded gate: --inputs 40 --time-limit 30 --min-valid 1 --min-cov 0
-00b80630  408  Layer::Init: full construction sequence is correct (vtable installs, atomic lock clear, field zeroing, three modifier allocations assigned with addref/old-release) but MSVC2008 schedules `push edi` and the operator_new argument pushes differently (67 diff bytes). Complete; difftest PASS (23 valid inputs, 74.5% coverage).
 00b807e0  616  Mode::BuildRibbon: ribbon/trail vertex generation into 0x18-byte vertices {xyz,color,u,v}; cStaticBuffer::GetVertexBuffer window, segment walk with XY distance accumulation, final segment closure. Complete; difftest UNSUPPORTED (unresolved _sqrtf).
 00b80b40  490  Mode::Submit: flush old buffer, DrawHolder::Begin(0,4,2,0x1000), per-planet record gate + color clamp from NounManager, per-range BuildRibbon, Flush and singleton-buffer adoption. Complete; difftest PASS (13 valid inputs, 18.0% coverage).
 00b80d30  262  Layer::Destroy: vtable reset, release modifiers +0x34/+0x30/+0x2c/+0x24, release range container +0x20 (refcount @0x40, (*vtable)[0x170](obj,flag)), release +0x1c (vtable[1]), base vtables. Complete; difftest PASS (23 valid inputs, 58.9% coverage). 220 diff bytes from the original's redundant `test ecx,ecx` before each release virtual call (6 bytes x4) plus scheduling; no tested C++ shape reproduced it.

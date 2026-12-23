@@ -258,8 +258,6 @@ struct Layer {
     Mode      *m_pMod1;      // +0x30
     Mode      *m_pMod2;      // +0x34
 
-    Layer *Init();                                                   // 0x00b80630
-    void   Destroy();                                                // 0x00b80d30
     void   StopAudio();                                              // 0x00b80e40
     void   DispatchEvent(void *p2, int event, void *pViewer, void *pMaterial); // 0x00b80ea0
 };
@@ -2536,30 +2534,96 @@ void cArcRibbon::DrawArc(const Vector3& a, const Vector3& b, uint32_t color)
     pDraw->mpBuffer->Unlock();
 }
 
+// Layer (0x38 bytes): the constructor/destructor pair 0x00b80630 / 0x00b80d30.
+struct RefCounted_80d30 {                   // vtable 0x013ef094
+    volatile long mnRefCount;
+    RefCounted_80d30() { _InterlockedExchange(&mnRefCount, 0); }
+    virtual ~RefCounted_80d30() {}
+    __forceinline int AddRef()
+    {
+        return _InterlockedIncrement(&mnRefCount);
+    }
+    __forceinline int Release()
+    {
+        int n = _InterlockedDecrement(&mnRefCount);
+        if (n == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            delete this;
+        }
+        return n;
+    }
+};
+template <class T> struct RefPtr_80d30 {
+    T* mpObject;
+    RefPtr_80d30() : mpObject(0) {}
+    ~RefPtr_80d30() { if (mpObject) mpObject->Release(); }
+    __forceinline RefPtr_80d30& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct Modifier_80d30 : RefCounted_80d30 {  // vtable 0x0146545c
+    void* mpData;
+    Modifier_80d30() : mpData(0) {}
+    virtual ~Modifier_80d30();
+};
+struct IRef_80d30 { virtual int AddRef(); virtual int Release(); };
+struct RangeArray_80d30 {
+    struct IDevice {
+        virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+        virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+        virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+        virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+        virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+        virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+        virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+        virtual void v38(); virtual void v39(); virtual void v3a(); virtual void v3b(); virtual void v3c(); virtual void v3d(); virtual void v3e(); virtual void v3f();
+        virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+        virtual void v48(); virtual void v49(); virtual void v4a(); virtual void v4b(); virtual void v4c(); virtual void v4d(); virtual void v4e(); virtual void v4f();
+        virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
+        virtual void v58(); virtual void v59(); virtual void v5a(); virtual void v5b();
+        virtual void Free(RangeArray_80d30* p, bool owned);     // +0x170
+    };
+    IDevice* mpDevice;
+    unsigned mnFlags;                       // +0x04
+    char pad08[0x38];
+    int mnRefCount;                         // +0x40
+    bool IsOwned() const { return ((mnFlags >> 31) & 1) != 0; }
+    void Release() { if (mnRefCount > 1) --mnRefCount; else mpDevice->Free(this, IsOwned()); }
+};
+struct Vector_80d30 {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    Vector_80d30() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct ILayer_80d30 { virtual ~ILayer_80d30() {} };                 // vtable 0x013eb938
+struct LayerBase_80d30 : ILayer_80d30 { virtual ~LayerBase_80d30() {} };   // vtable 0x013f1ab0
+struct Layer_80d30 : LayerBase_80d30, RefCounted_80d30 {    // vtables 0x01465474, 0x01465470
+    bool mbDirty;                           // +0x0c
+    Vector_80d30 mVec;                      // +0x10
+    RefPtr_80d30<IRef_80d30> mp1c;          // +0x1c
+    RefPtr_80d30<RangeArray_80d30> mpRanges;    // +0x20
+    RefPtr_80d30<Modifier_80d30> mpMode;    // +0x24
+    bool mb28;
+    RefPtr_80d30<Modifier_80d30> mpMod0;    // +0x2c
+    RefPtr_80d30<Modifier_80d30> mpMod1;    // +0x30
+    RefPtr_80d30<Modifier_80d30> mpMod2;    // +0x34
+    Layer_80d30();
+    virtual ~Layer_80d30();
+};
+
 // @ 0x00b80630
-Layer *Layer::Init()
+Layer_80d30::Layer_80d30()
+    : mbDirty(false), mb28(false)
 {
-    volatile int probe;
-    m_vtbl = (void **)g_13f1ab0;
-    m_vtbl2 = (void **)g_13ef094;
-    _InterlockedExchange(&m_lock8, 0);
-    m_vtbl = (void **)g_1465474;
-    m_vtbl2 = (void **)g_1465470;
-    m_flag0c = 0;
-    m_p10 = 0;
-    m_p14 = 0;
-    m_p18 = 0;
-    m_p1c = 0;
-    m_pRanges = 0;
-    m_pMode = 0;
-    m_flag28 = 0;
-    m_pMod0 = 0;
-    m_pMod1 = 0;
-    m_pMod2 = 0;
-    AssignMode(&m_pMod0, NewModifier());
-    AssignMode(&m_pMod1, NewModifier());
-    AssignMode(&m_pMod2, NewModifier());
-    return this;
+    mpMod0 = new ("Simulator", 0, 0, 0, 0) Modifier_80d30;
+    mpMod1 = new ("Simulator", 0, 0, 0, 0) Modifier_80d30;
+    mpMod2 = new ("Simulator", 0, 0, 0, 0) Modifier_80d30;
 }
 
 // @ 0x00b807e0
@@ -2738,30 +2802,8 @@ void Mode::Submit()
 }
 
 // @ 0x00b80d30
-void Layer::Destroy()
+Layer_80d30::~Layer_80d30()
 {
-    volatile int probe;
-    m_vtbl = (void **)0x1465474;
-    m_vtbl2 = (void **)0x1465470;
-    DestroyMode(m_pMod2);
-    DestroyMode(m_pMod1);
-    DestroyMode(m_pMod0);
-    DestroyMode(m_pMode);
-    if (m_pRanges != 0) {
-        if (m_pRanges->m_ref <= 1) {
-            void **iface = (void **)((RefObj *)m_pRanges)->m_vtbl[0];
-            u32 flags = (m_pRanges->m_flags >> 31) & 1;
-            ((void (__thiscall *)(void *, RefArray *, u32))iface[0x170 / 4])
-                (((RefObj *)m_pRanges)->m_vtbl, m_pRanges, flags);
-        } else {
-            m_pRanges->m_ref--;
-        }
-    }
-    if (m_p1c != 0) {
-        ((void (__thiscall *)(void *))((RefObj *)m_p1c)->m_vtbl[1])(m_p1c);
-    }
-    m_vtbl = (void **)0x13eb938;
-    m_vtbl2 = (void **)0x13ef094;
 }
 
 // @ 0x00b80e40
@@ -5367,9 +5409,9 @@ extern float kProjRange_s00b82470;                   // 0x0145c12c
 extern float kEps_s00b82470;                         // 0x013ec4b8
 extern float kPoolStep_s00b82470;                    // 0x013ec478
 extern float kDefaultHeight_s00b82470;               // 0x01465414
-extern float kTiny_s00b82470;                        // 0x013eb960
-extern float kTwo_s00b82470;                         // 0x01470f1c
-extern float kFive_s00b82470;                        // 0x01486110
+extern float g_013eb960;                        // 0x013eb960
+extern float g_01470f1c;                         // 0x01470f1c
+extern float g_01486110;                        // 0x01486110
 extern float kOne_s00b82470;                         // 0x01485720
 extern const float kZero_s00b82470;                  // 0x01485378
 extern float kHalf_s00b82470;                        // 0x01471064
@@ -5771,27 +5813,30 @@ float cPlanetModel_s00b82470::SurfaceDistance(const Vec3_s00b82470* p, const Vec
 // @ 0x00b82fc0
 int cPlanetModel_s00b82470::ClassifyPoint(const Vec3_s00b82470* dir)
 {
+    int result = 0;
     cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
+    float f = 0.0f;
     if (mpISphere != 0 && m != 0) {
         float h = m->GetHeightAt(dir);
-        float f = m->mWaterHeight * m->mMaxHeight + m->mRadius - h;
-        if (f > 0.0f && f > kTiny_s00b82470) {
-            if (f < kTwo_s00b82470) {
-                float dist = 0.0f;
-                Vec3_s00b82470 tmp;
-                FUN_00b7f060(&tmp, dir, &dist);
-                if (dist < kFive_s00b82470)
-                    return 3;
-            }
-            return 2;
-        }
+        f = m->mWaterHeight * m->mMaxHeight + m->mRadius - h;
     }
-    float dist = 0.0f;
-    Vec3_s00b82470 tmp;
-    FUN_00b7f060(&tmp, dir, &dist);
-    if (dist > kFive_s00b82470)
-        return 1;
-    return 0;
+    if (f > 0.0f && f > g_013eb960) {
+        result = 2;
+        if (f < g_01470f1c) {
+            float dist = 0.0f;
+            Vec3_s00b82470 tmp;
+            FUN_00b7f060(&tmp, dir, &dist);
+            if (g_01486110 > dist)
+                result = 3;
+        }
+    } else {
+        float dist = 0.0f;
+        Vec3_s00b82470 tmp;
+        FUN_00b7f060(&tmp, dir, &dist);
+        if (dist > g_01486110)
+            result = 1;
+    }
+    return result;
 }
 
 // ===================== migrated from match/slices/s00b832d0/s00b832d0.cpp =====================
