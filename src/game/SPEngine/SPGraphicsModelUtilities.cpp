@@ -6550,3 +6550,6 @@ __declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void*
 {
     ReleaseAutoRefRange(first, last);
 }
+
+// @ 0x012122f0 __unwindfunclet$?RegisterModelResource@@YA_NPAXII@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00754310)

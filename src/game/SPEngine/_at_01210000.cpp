@@ -342,12 +342,7 @@ void* __cdecl s01212160_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x012122f0
-void* __cdecl s012122f0_cleanup(Frame fp)
-{
-    ((T_4a9b10*)((char*)fp + 8))->d();
-    return 0;
-}
+// @ 0x012122f0 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
 // @ 0x01212350
 struct NewObj_01212350 { NewObj_01212350(); int d; };

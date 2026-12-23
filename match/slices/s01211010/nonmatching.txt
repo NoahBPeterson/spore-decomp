@@ -34,7 +34,6 @@
 01211f40 306  complete EH cleanup funclet chain (AutoRefCountV x3 + T_7c6190 across a pointer element); compiler-generated; difftest UNSUPPORTED
 012120a0 77  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01212160 282  complete EH cleanup funclet (??_M 8x0x50 + sub-object dtor); compiler-generated; difftest UNSUPPORTED
-012122f0 60  complete EH cleanup funclet (AutoRefCountV dtor); compiler-generated; difftest UNSUPPORTED
 012124d0 52  complete EH cleanup funclet (operator_delete__ chain); compiler-generated; difftest UNSUPPORTED
 01212530 203  complete EH cleanup funclet chain (AutoRefCountV dtors + ??_M 4x4); compiler-generated; difftest UNSUPPORTED
 01212620 60  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
