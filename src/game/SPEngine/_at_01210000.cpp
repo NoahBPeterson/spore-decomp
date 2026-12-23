@@ -1440,8 +1440,7 @@ void __cdecl FUN_01219f10() {}
 void __cdecl FUN_01219fa0() {}
 // @ 0x0121a090
 void __cdecl FUN_0121a090() {}
-// @ 0x0121a180
-void __cdecl FUN_0121a180() {}
+// @ 0x0121a180 (source in src/game/SPAudio/eapdsystem.cpp)
 // @ 0x0121a210
 void __cdecl FUN_0121a210() {}
 // @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)
