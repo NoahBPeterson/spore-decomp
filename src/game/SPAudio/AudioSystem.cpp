@@ -14266,3 +14266,6 @@ extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90
 
 // @ 0x012189f0 __unwindfunclet$?SendToGroup@System@port_00a2c450@@QAE_NIPAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a2c450)
+
+// @ 0x01218a20 __unwindfunclet$?AddGroup@System@port_00a2c590@@QAE_NI@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2c590)
