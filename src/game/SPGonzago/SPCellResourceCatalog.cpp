@@ -27,7 +27,7 @@ struct list_00e823e0 { void clear_00e823e0(); };  // 0x00e823e0
 // Payload view returned by the Cell resource interface.
 struct cCellResourceObject {
     uint8_t mPad00[0x14];
-    uint32_t mValue;                    // +0x14
+    void* mpData;                       // +0x14
 };
 
 // @ 0x00e82140
@@ -46,7 +46,7 @@ bool SP_sCellResourceLoadFailure(int typeAddress, int* resourceWords)
         cCellResourceObject* object = *resourceSlot ?
             static_cast<cCellResourceObject*>((*resourceSlot)->AsInterface(
                 static_cast<EA::COM::InterfaceId>(0x2269ed1))) : 0;
-        reinterpret_cast<void (*)(uint32_t)>(type->postLoadFunction)(object->mValue);
+        reinterpret_cast<void (*)(void*)>(type->postLoadFunction)(object->mpData);
     }
     return true;
 }
@@ -70,7 +70,7 @@ bool FUN_00e821d0(unsigned id, int typeAddress, int* resourceWords)
             static_cast<cCellResourceObject*>((*resourceSlot)->AsInterface(
                 static_cast<EA::COM::InterfaceId>(0x2269ed1))) : 0;
         if (type->postLoadFunction != 0)
-            reinterpret_cast<void (*)(uint32_t)>(type->postLoadFunction)(object->mValue);
+            reinterpret_cast<void (*)(void*)>(type->postLoadFunction)(object->mpData);
     }
     return true;
 }
@@ -93,9 +93,8 @@ void FUN_00e82280()
 
 // @ 0x00e822c0
 namespace SP {
-void LoadResource(int* handleWords)
+void LoadResource(cResourceHandle* handle)
 {
-    cResourceHandle* handle = reinterpret_cast<cResourceHandle*>(handleWords);
     EA::ResourceMan::Resource* resource = handle->pResource.mpObject;
     EA::ResourceMan::Resource** resourceSlot = &handle->pResource.mpObject;
     if (resource != 0) {
@@ -138,13 +137,13 @@ int __stdcall FUN_00e82340(int* handleWords)
 }
 
 // @ 0x00e823a0
-extern "C" int FUN_00e823a0_00e823a0(int handleAddress, int* retainedHandle) throw(...)
+extern "C" void* FUN_00e823a0_00e823a0(void* handleAddress, void* retainedHandle) throw(...)
 {
-    SP::cResourceHandle* handle = reinterpret_cast<SP::cResourceHandle*>(handleAddress);
-    *retainedHandle = handleAddress;
+    SP::cResourceHandle* handle = static_cast<SP::cResourceHandle*>(handleAddress);
+    *static_cast<void**>(retainedHandle) = handleAddress;
     ++handle->referenceCount;
     if (handle->pResource.mpObject == 0)
-        SP::LoadResource(reinterpret_cast<int*>(handle));
+        SP::LoadResource(handle);
     EA::ResourceMan::Resource* resource = handle->pResource.mpObject;
     cCellResourceObject* object;
     if (resource != 0)
@@ -152,7 +151,7 @@ extern "C" int FUN_00e823a0_00e823a0(int handleAddress, int* retainedHandle) thr
             static_cast<EA::COM::InterfaceId>(0x2269ed1)));
     else
         object = 0;
-    return object->mValue;
+    return object->mpData;
 }
 
 // @ 0x00e82420
