@@ -371,14 +371,7 @@ void* __cdecl s01212620_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01212660
-void* __cdecl s01212660_cleanup(Frame fp)
-{
-    ((T_6ae110*)((char*)fp + 8))->d();
-    ((T_6ae110*)((char*)fp + 0xc))->d();
-    eh_handler_tail((void*)0x015003ac);
-    return RET_NOT_REACHED_V(0);
-}
+// @ 0x01212660 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
 // @ 0x012126a0 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 

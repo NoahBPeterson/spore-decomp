@@ -6559,3 +6559,6 @@ __declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void*
 
 // @ 0x012126a0 __unwindfunclet$?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00756d80)
+
+// @ 0x01212660 __unwindfunclet$?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756650)
