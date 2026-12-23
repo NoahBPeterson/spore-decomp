@@ -259,41 +259,142 @@ static void __cdecl FUN_00e78b80(int param_1, int param_2, float param_3, int pa
 }
 __declspec(noinline) void caller_78b80(int a, int b, int c2, int d) { FUN_00e78b80(a, b, (float)c2, d); }
 // ---------------------------------------------------------------- 0x00e78c00
-bool __cdecl FUN_00e5cde0(int);       // 0x00e5cde0  cell visibility test (custom register argument)
-bool __cdecl FUN_00e5d340(int);       // 0x00e5d340  extended-box test (custom register argument)
-void __cdecl FUN_00e66010(int);       // 0x00e66010  select/add the cell to something
-void __cdecl FUN_00e6d8f0(int, int);  // 0x00e6d8f0  activate/deactivate the cell
+struct CellPoint { float x, y, z; };
+struct CellBounds;
+struct CellBody {                                               // one cell of the cell game's pool
+    int       mId;                                              // +0x000
+    char      mPad004[0x48];
+    CellPoint mPosition;                                        // +0x04c
+    float     mRadius;                                          // +0x058
+    char      mPad05c[0x24];
+    float     mDepth;                                           // +0x080
+    char      mPad084[0x30];
+    int       mKind;                                            // +0x0b4
+    int       mSlot;                                            // +0x0b8
+    char      mPad0bc[0x40];
+    int       mActive;                                          // +0x0fc
+    char      mPad100[0x148];
+    int       mPartsHandle;                                     // +0x248
+    char      mPad24c[4];
+    int       mEffectCount;                                     // +0x250
+    int       mEffects[66];                                     // +0x254
+    int       mLayer;                                           // +0x35c
+};
+struct CellBodyPool { CellBody* At(unsigned int id); };          // 0x00b72210
+struct CellSlots { char mPad00[0x34]; int mTaken[1]; };
+struct CellBodyGame {                                           // 0x016b3c04
+    char         mPad0000[0x1c];
+    CellBodyPool mCells;                                        // +0x001c
+    char         mPad0020[0x40dc];
+    int          mLayer;                                        // +0x40fc
+    int          mSoundLayer;                                   // +0x4100
+    char         mPad4104[4];
+    int          mEffectOwner;                                  // +0x4108
+    char         mPad410c[0x10];
+    int          mHidden;                                       // +0x411c
+    char         mPad4120[0x104c];
+    int          mGoldenCell;                                   // +0x516c
+    char         mPad5170[0x20];
+    CellSlots*   mSlots;                                        // +0x5190
+    char         mPad5194[0x40];
+    int          mPlayer;                                       // +0x51d4
+};
+struct CellClipper { unsigned char TestSphere(const CellPoint& center, float radius); };   // 0x006ffbd0
+extern const float g_13f94f4;                                   // 1.7
+extern CellBounds  g_16b3c88;
+extern CellClipper g_16b3cb8;
+bool __cdecl FUN_00743fb0(const CellPoint*, float, const CellBounds*);   // 0x00743fb0
+
+// 0x00e5cde0  is the cell on screen? (matched in s00e5c250)
+static __declspec(noinline) unsigned char FUN_00e5cde0(CellBody* body)
+{
+    if (((CellBodyGame*)g_cellGame)->mPlayer == body->mId) return false;
+    if (body->mId == ((CellBodyGame*)g_cellGame)->mHidden) return false;
+    CellPoint center = body->mPosition;
+    const float radius = body->mRadius * g_13f94f4;
+    if (body->mLayer == ((CellBodyGame*)g_cellGame)->mLayer)
+        return !FUN_00743fb0(&center, radius, &g_16b3c88);
+    center.z = body->mDepth;
+    return (g_16b3cb8.TestSphere(center, radius) & 0x40) != 0;
+}
+
+struct CellParts { void Clear(bool destroy); };                          // 0x00e65ad0
+struct CellPartsPool { CellParts* Get(int handle); void Free(int handle); };   // 0x00b72210, 0x00b72260
+struct CellGfx {                                                // 0x016b3c08
+    char          mPad00000[0x168];
+    CellPartsPool mParts;                                       // +0x00168
+    char          mPad00169[0x16214 - 0x169];
+    int           mSounds[16];                                  // +0x16214
+    int           mSoundCount;                                  // +0x16254
+};
+extern CellGfx* g_16b3c08;
+void __cdecl FUN_00e4ec30(int owner, int effect);               // 0x00e4ec30
+bool __cdecl FUN_00e5d340();                                    // 0x00e5d340  is the golden cell inside the extended box
+void __cdecl FUN_00e6d8f0(int, int);                            // 0x00e6d8f0  activate/deactivate the cell
+
+// @ 0x00e4f680
+static __declspec(noinline) void FUN_00e4f680(int id)
+{
+    CellGfx* gfx = g_16b3c08;
+    const int count = gfx->mSoundCount;
+    for (int i = 0; i < count; ++i) {
+        if (gfx->mSounds[i] == id) {
+            gfx->mSounds[i] = gfx->mSounds[count];
+            --g_16b3c08->mSoundCount;
+            return;
+        }
+    }
+}
+
+// @ 0x00e66010
+static __declspec(noinline) void FUN_00e66010(int id, bool destroy)
+{
+    CellBodyPool* cells = &((CellBodyGame*)g_cellGame)->mCells;
+    CellBody* cell = cells->At(id);
+    int handle = cell->mPartsHandle;
+    CellPartsPool* pool = &g_16b3c08->mParts;
+    CellParts* parts = pool->Get(handle);
+    handle = cell->mPartsHandle;
+    if (cell->mLayer == ((CellBodyGame*)g_cellGame)->mSoundLayer)
+        FUN_00e4f680(id);
+    cell->mPartsHandle = 0;
+    parts->Clear(destroy);
+    g_16b3c08->mParts.Free(handle);
+    const int count = cell->mEffectCount;
+    if (count > 1) {
+        for (int i = 0; i < count; ++i) {
+            FUN_00e4ec30(((CellBodyGame*)g_cellGame)->mEffectOwner, cell->mEffects[i]);
+            cell->mEffects[i] = -1;
+        }
+    }
+    cell->mEffectCount = 0;
+}
 
 // @ 0x00e78c00
-bool __cdecl FUN_00e78c00(int param_1, int param_2)
+bool __cdecl FUN_00e78c00(CellBody* cell, CellBody* other)
 {
-    const bool visible = FUN_00e5cde0(param_1);
-    const bool hidden = !visible;
-    const int  cls = *(int*)(param_2 + 0xb4);
-    if ((cls == 5 && hidden) ||
-        (cls == 6 &&
-         *(int*)(*(int*)(g_cellGame + 0x5190) + 0x34 + *(int*)(param_2 + 0xb8) * 4) != 0)) {
-        FUN_00e780a0(*(int*)param_1, 0, 0.0f, 0);
+    const bool hidden = !FUN_00e5cde0(cell);
+    if (other->mKind == 5 && !hidden) {
+        FUN_00e780a0(cell->mId, 0, 0.0f, 0);
         return false;
     }
-    if (visible) {
-        if (*(int*)(param_1 + 0x248) != 0)
-            FUN_00e66010(0);
-    } else {
-        if (cls == 6 && FUN_00e5d340(param_2)) {
-            if (*(int*)(g_cellGame + 0x516c) != *(int*)param_1) {
-                FUN_00e780a0(*(int*)param_1, 0, 0.0f, 0);
-                return false;
-            }
+    if (other->mKind == 6 && ((CellBodyGame*)g_cellGame)->mSlots->mTaken[other->mSlot] != 0) {
+        FUN_00e780a0(cell->mId, 0, 0.0f, 0);
+        return false;
+    }
+    if (hidden) {
+        if (other->mKind == 6 && FUN_00e5d340() && ((CellBodyGame*)g_cellGame)->mGoldenCell != cell->mId) {
+            FUN_00e780a0(cell->mId, 0, 0.0f, 0);
+            return false;
         }
-        if (*(int*)(param_2 + 0xb4) == 6 && *(int*)(g_cellGame + 0x516c) != *(int*)param_1) {
-            FUN_00e780a0(*(int*)(g_cellGame + 0x516c), 0, 0.0f, 0);
-            *(int*)(g_cellGame + 0x516c) = *(int*)param_1;
+        if (other->mKind == 6 && ((CellBodyGame*)g_cellGame)->mGoldenCell != cell->mId) {
+            FUN_00e780a0(((CellBodyGame*)g_cellGame)->mGoldenCell, 0, 0.0f, 0);
+            ((CellBodyGame*)g_cellGame)->mGoldenCell = cell->mId;
         }
-        if (*(int*)(param_1 + 0x248) == 0) {
-            FUN_00e6d8f0(*(int*)param_1, 0);
-            return true;
-        }
+        if (cell->mPartsHandle == 0)
+            FUN_00e6d8f0(cell->mId, 0);
+    } else if (cell->mPartsHandle != 0) {
+        FUN_00e66010(cell->mId, false);
     }
     return true;
 }
@@ -505,20 +606,29 @@ struct Vec3c : Vec3 {
 };
 static inline Vec3c Scaled(const Vec3c& v, float s) { return Vec3c(v.x * s, v.y * s, v.z * s); }
 static inline Vec3c Add(const Vec3c& a, const Vec3c& b) { return Vec3c(a.x + b.x, a.y + b.y, a.z + b.z); }
+struct CellVector {
+    float x, y, z;
+    CellVector() {}
+    CellVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    CellVector operator*(float s) const { return CellVector(x * s, y * s, z * s); }
+    CellVector operator+(const CellVector& b) const { return CellVector(x + b.x, y + b.y, z + b.z); }
+    CellVector(const CellVector& o) : x(o.x), y(o.y), z(o.z) {}
+    void operator=(const CellVector& o) { x = o.x; y = o.y; z = o.z; }
+};
 // @ 0x00e791f0
 void __cdecl SP_sDigestionOutput(int param_1, int param_2, float param_3)
 {
     if (param_2 == 0)
         return;
 
-    Vec3c dir;
+    CellObj* cell = (CellObj*)param_1;
+    CellVector dir;
     FUN_00e5eb20(&dir.x, param_1);
-
-    const float scale = *(float*)(param_1 + 0x58);
-    Vec3c pos = Add(*(Vec3c*)(param_1 + 0x4c), Scaled(dir, scale));
-    SP_sDropLoot(*(int*)(param_1 + 0x108), param_1 + 0xfc, *(int*)(param_1 + 0x35c),
-                 &pos.x, scale * 0.25f, *(int*)(param_1 + 0x358),
-                 param_2, param_3, 0, 0);
+    const float scale = cell->mScale;
+    CellVector pos;
+    pos = (*(CellVector*)&cell->mPos) + dir * scale;
+    SP_sDropLoot(cell->mCatalogId, (int)&cell->mFieldFc, cell->mField35c, &pos.x, scale * 0.25f,
+                 cell->mField358, param_2, param_3, 0, 0);
 }
 
 // ---------------------------------------------------------------- 0x00e792b0
@@ -593,50 +703,6 @@ done:
 }
 
 // ---------------------------------------------------------------- 0x00e79460
-
-struct CellPoint { float x, y, z; };
-struct CellBounds;
-struct CellBody {                                               // one cell of the cell game's pool
-    int       mId;                                              // +0x000
-    char      mPad004[0x48];
-    CellPoint mPosition;                                        // +0x04c
-    float     mRadius;                                          // +0x058
-    char      mPad05c[0x24];
-    float     mDepth;                                           // +0x080
-    char      mPad084[0x78];
-    int       mActive;                                          // +0x0fc
-    char      mPad100[0x25c];
-    int       mLayer;                                           // +0x35c
-};
-struct CellBodyPool { CellBody* At(unsigned int id); };          // 0x00b72210
-struct CellBodyGame {                                           // 0x016b3c04
-    char         mPad0000[0x1c];
-    CellBodyPool mCells;                                        // +0x001c
-    char         mPad0020[0x40dc];
-    int          mLayer;                                        // +0x40fc
-    char         mPad4100[0x1c];
-    int          mHidden;                                       // +0x411c
-    char         mPad4120[0x10b4];
-    int          mPlayer;                                       // +0x51d4
-};
-struct CellClipper { unsigned char TestSphere(const CellPoint& center, float radius); };   // 0x006ffbd0
-extern const float g_13f94f4;                                   // 1.7
-extern CellBounds  g_16b3c88;
-extern CellClipper g_16b3cb8;
-bool __cdecl FUN_00743fb0(const CellPoint*, float, const CellBounds*);   // 0x00743fb0
-
-// 0x00e5cde0  is the cell on screen? (matched in s00e5c250)
-static __declspec(noinline) unsigned char FUN_00e5cde0(CellBody* body)
-{
-    if (((CellBodyGame*)g_cellGame)->mPlayer == body->mId) return false;
-    if (body->mId == ((CellBodyGame*)g_cellGame)->mHidden) return false;
-    CellPoint center = body->mPosition;
-    const float radius = body->mRadius * g_13f94f4;
-    if (body->mLayer == ((CellBodyGame*)g_cellGame)->mLayer)
-        return !FUN_00743fb0(&center, radius, &g_16b3c88);
-    center.z = body->mDepth;
-    return (g_16b3cb8.TestSphere(center, radius) & 0x40) != 0;
-}
 
 // @ 0x00e79460
 static void __cdecl FUN_00e79460(int param_1, int param_2, float param_3, int param_4)

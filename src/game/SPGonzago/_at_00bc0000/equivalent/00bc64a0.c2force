@@ -1,5 +1,0 @@
-# 0x00bc64a0: c2's choices that make cl 15.00 build retail's bytes from _at_00bc0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?CreateEntry@SimClass@@QAEHHHPBUV3_s00bc_6360@@0@Z group edx
-scratch ?CreateEntry@SimClass@@QAEHHHPBUV3_s00bc_6360@@0@Z t194 eax
-order ?CreateEntry@SimClass@@QAEHHHPBUV3_s00bc_6360@@0@Z 0 27 < 24 < 28 < 29 < 22 < 23 < 25

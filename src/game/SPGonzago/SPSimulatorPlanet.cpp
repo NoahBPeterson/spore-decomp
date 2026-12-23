@@ -4805,9 +4805,22 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffabc0()
 }
 }  // namespace SP
 
+extern char g_018c43e8[];
+namespace SP {
+struct EntityRange_s00ffaf20 {
+    Entity** mpBegin;
+    Entity** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Entity*& operator[](int i) { return mpBegin[i]; }
+};
+static __forceinline const float& Max_s00ffaf20(const float& a, const float& b)
+{
+    return a < b ? b : a;
+}
+}
 // @ 0x00ffaf20
 namespace SP {
-void __stdcall FUN_00ffaf20(int param_1)
+void __stdcall FUN_00ffaf20(uint32_t param_1)
 {
     PlanetRecord* pr = GetActivePlanetRecord();
     if (((SimCivObject_c7_s00b8_dab0*)pr)->GetRecordType() != 5) return;
@@ -4819,18 +4832,17 @@ void __stdcall FUN_00ffaf20(int param_1)
         if (!FUN_0102adf0((Obj4c*)(GetActivePlanet()))) bVar2 = true;
     }
     cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
-    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
-    int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
+    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, g_018c43e8);
+    EntityRange_s00ffaf20* v = (EntityRange_s00ffaf20*)&gv->m04;
+    int cnt = v->size();
     for (int i = 0; i < cnt; i++) {
-        Entity* e = ((Entity**)gv->m04)[i];
+        Entity* e = (*v)[i];
         int id = e->m74c;
         if (!bVar2 || id == -1) continue;
-        float f = (float)(uint32_t)param_1;
-        float a = e->m748 - f * gF_15b60d8;
-        float r;
-        if (0.0f <= a) r = a; else r = 0.0f;
+        float r = e->m748 - (float)param_1 * gF_15b60d8;
+        r = Max_s00ffaf20(r, 0.0f);
         if (r == 0.0f) id = -1;
-        FUN_00bd7d10(id, r);
+        ((::Sim*)e)->FUN_00bd7d10(id, r);
     }
 }
 }  // namespace SP

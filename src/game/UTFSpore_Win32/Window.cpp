@@ -295,6 +295,13 @@ struct RetailTransform {
 
 // Complete 71-slot retail IWindow vtable (dev EA/UTFWin/IWindow.h omits slots 4..70).
 
+struct ListIter {
+  eastl::intrusive_list_node* mpNode;
+  ListIter() {}
+  explicit ListIter(eastl::intrusive_list_node* p) : mpNode(p) {}
+  ListIter(const ListIter& o) : mpNode(o.mpNode) {}
+};
+struct ChildListRetail;
 // Retail child list with its out-of-line destructor (eastl::intrusive_list_base::~intrusive_list_base).
 struct ChildListRetail : public eastl::intrusive_list<eastl::intrusive_list_node> {
   ChildListRetail() {
@@ -302,6 +309,7 @@ struct ChildListRetail : public eastl::intrusive_list<eastl::intrusive_list_node
     mAnchor.mpNext = &mAnchor;
   }
   void Destroy();                                         // 0x00620230
+  void Splice(ListIter pos, ChildListRetail& x, ListIter i); // 0x008fe6d0
 };
 
 // Dev-only base constructors and destructors that retail inlines.
@@ -1660,21 +1668,20 @@ void WindowLayout::ChildToBack(IRetailWindow* child)
     return;
   WindowLayout* childWin = static_cast<WindowLayout*>(child);
   eastl::intrusive_list_node* target = &childWin->mChildNode;
-  eastl::intrusive_list_node* head = &mChildList.mAnchor;
   if ((childWin->mFlags & 0x40) == 0) {
-    SpliceIntrusiveList(head, head, target);
+    mChildList.Splice(ListIter(&mChildList.mAnchor), mChildList, ListIter(target));
   } else {
-    eastl::intrusive_list_node* nextNode = target->mpNext;
-    eastl::intrusive_list_node* curNode = nextNode;
-    for (; curNode != head; curNode = curNode->mpNext) {
-      WindowLayout* cur = FromChildNode(curNode);
-      if ((cur->mFlags & 0x40) == 0)
+    eastl::intrusive_list_node* const end = &mChildList.mAnchor;
+    eastl::intrusive_list_node* curNode = target->mpNext;
+    for (; curNode != end; curNode = curNode->mpNext) {
+      if ((FromChildNode(curNode)->mFlags & 0x40) == 0)
         break;
     }
     if (curNode != target) {
       eastl::intrusive_list_node* prevTarget = target->mpPrev;
-      nextNode->mpPrev = prevTarget;
-      prevTarget->mpNext = nextNode;
+      eastl::intrusive_list_node* nextTarget = target->mpNext;
+      nextTarget->mpPrev = prevTarget;
+      prevTarget->mpNext = nextTarget;
       eastl::intrusive_list_node* prevCur = curNode->mpPrev;
       prevCur->mpNext = target;
       curNode->mpPrev = target;

@@ -2353,7 +2353,7 @@ struct IRefCount_s00bc_a040 {
     virtual void vtbl20();                      // vtbl+0x20
     virtual void vtbl24();                      // vtbl+0x24
     virtual void vtbl28();                      // vtbl+0x28
-    virtual int  vtbl2c();                      // vtbl+0x2c
+    virtual bool vtbl2c();                      // vtbl+0x2c
 };
 typedef IRefCount_s00bc_a040 AgentRef;
 // the queue object a manager reads its orders from
@@ -3665,22 +3665,24 @@ unsigned char __cdecl FUN_00bc2520(void* planet)
     return 0;
 }
 
+struct Vec3_00bc2570 {
+    float x, y, z;
+    Vec3_00bc2570() {}
+    Vec3_00bc2570(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vec3_00bc2570(const Vec3_00bc2570& o) : x(o.x), y(o.y), z(o.z) {}
+};
+__forceinline float Dot_00bc2570(const Vec3_00bc2570& a, const Vec3_00bc2570& b) { float x = a.x * b.x; float y = a.y * b.y; float z = a.z * b.z; return x + y + z; }
+__forceinline Vec3_00bc2570 operator*(const Vec3_00bc2570& a, float s) { return Vec3_00bc2570(a.x * s, a.y * s, a.z * s); }
+__forceinline Vec3_00bc2570 operator-(const Vec3_00bc2570& a, const Vec3_00bc2570& b) { return Vec3_00bc2570(a.x - b.x, a.y - b.y, a.z - b.z); }
 // @ 0x00bc2570
 SP_NOINLINE float FUN_00bc2570(float* a, float* b, float* dir)
 {
-    float d1 = (dir[0] * a[0] + dir[1] * a[1]) + dir[2] * a[2];
-    float r1[3];
-    r1[0] = a[0] - dir[0] * d1;
-    r1[1] = a[1] - dir[1] * d1;
-    r1[2] = a[2] - dir[2] * d1;
-
-    float d2 = (b[1] * dir[1] + b[2] * dir[2]) + b[0] * dir[0];
-    float r2[3];
-    r2[0] = b[0] - dir[0] * d2;
-    r2[1] = b[1] - dir[1] * d2;
-    r2[2] = b[2] - dir[2] * d2;
-
-    return FUN_0069b760(r1, r2, dir);
+    const Vec3_00bc2570& n = *(Vec3_00bc2570*)dir;
+    const Vec3_00bc2570& va = *(Vec3_00bc2570*)a;
+    const Vec3_00bc2570& vb = *(Vec3_00bc2570*)b;
+    Vec3_00bc2570 r1 = va - n * Dot_00bc2570(n, va);
+    Vec3_00bc2570 r2 = vb - n * Dot_00bc2570(n, vb);
+    return FUN_0069b760(&r1.x, &r2.x, dir);
 }
 
 // @ 0x00bc2670
@@ -5101,16 +5103,13 @@ int SimClass::CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_
 {
     list.Init();
     EntryB* e = (EntryB*)((char*)list.prev + 8);
-    int key = (int)count;
-    int group = b;
-    e->key = key;
-    ++count;
-    ReadPropRecord(a, group, &e->sub);
-    int anim = (int)e->sub.f04;
+    e->key = (int)count;
+    count++;
+    ReadPropRecord(a, b, &e->sub);
     e->f1c = 0.0f;
+    const int anim = (int)e->sub.f04;
     e->busy = anim;
-    b = 0;
-    e->anim.Build(anim, &b);
+    e->anim.Assign(anim, 0);
     e->a = *pa;
     e->b = *pb;
     e->b7d4 = 0;
@@ -7450,64 +7449,28 @@ cAgentOrder::cAgentOrder()
 {
 }
 
+struct SourceCast_00bca4e0 {
+    static __forceinline IRefCount_s00bc_a040* Cast(IRefCount_s00bc_a040* p, uint32_t id) { return p ? (IRefCount_s00bc_a040*)p->QueryInterface(id) : 0; }
+    static __forceinline IRefCount_s00bc_a040* As(IRefCount_s00bc_a040* p, uint32_t id) { return (IRefCount_s00bc_a040*)p->QueryInterface(id); }
+};
 // @ 0x00bca4e0
 char cAgentOrder::Serialize(cOutStream* stream)
 {
-    char pad[0xa14];
-    (void)pad;
-    IRefCount_s00bc_a040* keep = mSource;
-    if (keep != 0) {
-        keep->AddRef();
-    }
-
-    if (mSource != 0) {
-        IRefCount_s00bc_a040* cur = mSource;
-        int dropped = 0;
-        if (cur != 0) {
-            IRefCount_s00bc_a040* qi = (IRefCount_s00bc_a040*)cur->QueryInterface(0x17f243b);
-            if (qi != 0 && qi->vtbl2c()) {
-                if (cur != 0) {
-                    mSource = 0;
-                    cur->Release();
-                }
-                dropped = 1;
-                if (keep != 0) {
-                    keep->Release();
-                }
-                keep = 0;
-            }
-            if (!dropped) {
-                cur = keep;
-                if (cur == 0 || cur->QueryInterface(0x179c807) == 0) {
-                    if (mSource != 0) {
-                        mSource = 0;
-                        if (cur != 0) {
-                            cur->Release();
-                        }
-                    }
-                }
-            }
+    AutoRefCount<IRefCount_s00bc_a040>& source = *(AutoRefCount<IRefCount_s00bc_a040>*)&mSource;
+    AutoRefCount<IRefCount_s00bc_a040> keep(source);
+    if (source) {
+        IRefCount_s00bc_a040* qi = SourceCast_00bca4e0::Cast(mSource, 0x17f243b);
+        if (qi && qi->vtbl2c()) {
+            source = 0;
+            keep = 0;
+        } else if (!SourceCast_00bca4e0::Cast(keep, 0x179c807)) {
+            source = 0;
         }
     }
 
-    char ser[0xa14];
-    ((VarListSerializer_s00bca040*)ser)->Ctor(this, &g_156d2a8, 0x1a80d26);
-    char ok = ((SP::cVarListSerializer*)ser)->Serialize(*(SP::cIObjectDatabaseOStream*)stream);
-    {
-        IRefCount_s00bc_a040* old = mSource;
-        if (keep != old) {
-            if (keep != 0) {
-                keep->AddRef();
-            }
-            mSource = keep;
-            if (old != 0) {
-                old->Release();
-            }
-        }
-        if (keep != 0) {
-            keep->Release();
-        }
-    }
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)&g_156d2a8, 0x1a80d26);
+    char ok = ser.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+    source = keep;
     return ok;
 }
 
