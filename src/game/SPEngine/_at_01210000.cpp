@@ -366,12 +366,7 @@ void* __cdecl s01212410_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x012124d0
-void* __cdecl s012124d0_cleanup(Frame fp)
-{
-    cleanup_delete(((void**)((char*)fp - 0x10))[0], g_tagUI13eb8a4);
-    return 0;
-}
+// @ 0x012124d0 (source in src/game/SPEngine/SPGraphicsModelUtilities.cpp)
 
 // @ 0x01212530
 void* __cdecl s01212530_cleanup(Frame fp)
