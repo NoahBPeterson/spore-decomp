@@ -596,21 +596,17 @@ int Ctl::BuildKeys(u32 handle)
     }
     u32* out = (u32*)*(u32*)(s + 0x28);
     *(u32*)(s + 0x18) = 0;
-    u32 count = *(u32*)(s + 0x14);
     u32 i = 0;
-    if (count != 0)
+    while (i < *(u32*)(s + 0x14))
     {
-        do
-        {
-            u32* k = (u32*)((Ctl*)handle)->KeyOf(i);
-            typedef int (__cdecl *Emit)(u32, u32, u32);
-            int r = ((Emit)*(void**)(s + 0x30))(k[2], *(u32*)(handle + 0x1c), *(u32*)(handle + 0xc));
-            u32 v = k[0];
-            *out = v;
-            out[1] = v + (u32)r;
-            out += 2;
-            ++i;
-        } while (i < count);
+        u32* k = (u32*)((Ctl*)handle)->KeyOf(i);
+        typedef int (__cdecl *Emit)(u32, u32, u32);
+        int r = ((Emit)*(void**)(s + 0x30))(k[2], *(u32*)(handle + 0x1c), *(u32*)(handle + 0xc));
+        u32 v = k[0];
+        *out = v;
+        out[1] = v + (u32)r;
+        out += 2;
+        ++i;
     }
     return 1;
 }
