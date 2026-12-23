@@ -5914,14 +5914,7 @@ void FUN_0120dce0(Frame fp)
     CleanPtrAdd<T_530670>(fp, -0x10, 0x180);
 }
 
-// @ 0x0120ddc0  (FuncInfo 0x014fb660)
-void FUN_0120ddc0(Frame fp)
-{
-    Clean<T_933960>(fp, -0x28);
-    Clean<T_530670>(fp, -0x3c);
-    Clean<T_69d350>(fp, -0x14);
-    Clean<T_93b5a0>(fp, -0x70);
-}
+// @ 0x0120ddc0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
 // @ 0x0120de80  (FuncInfo 0x014fb774)
 void FUN_0120de80(Frame fp)

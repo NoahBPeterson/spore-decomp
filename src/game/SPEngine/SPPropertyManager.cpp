@@ -3833,3 +3833,6 @@ CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
 
 // @ 0x0120da20 __unwindfunclet$?PreloadPropertyLists@cPropertyManager@SP@@UAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x006a7e40)
+
+// @ 0x0120ddc0 __unwindfunclet$?ReadResource@cPropertyManager@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@45@PAXI@Z$2
+// (the unwind funclet the compiler emits for the function at 0x006ab120)
