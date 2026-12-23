@@ -636,24 +636,6 @@ void AudioSystem::Shutdown_268b0() {
 }
 
 // ---------------------------------------------------------------- 0xa26990
-// @ 0x00a26990
-void* AudioSystem::InitPool_26990() {
-    uchar* base = (uchar*)this;
-    fixed_pool_with_overflow tmp(base + 0x1c, 0x12c0, 0xc, 4);
-    void* mem = tmp.mpHead;
-    *(void**)base = 0;
-    *(void**)(base + 4) = 0;
-    fixed_pool_with_overflow* pool = (fixed_pool_with_overflow*)(base + 8);
-    pool->mpHead = 0;
-    pool->init(mem, 0x12c0, 0xc, 4, 0);
-    pool->mpPoolBegin = mem;
-    pool->mpCapacity = (uchar*)mem + 0x12c0;
-    pool->mnNodeSize = 0xc;
-    *(void**)base = base;
-    *(void**)(base + 4) = base;
-    return this;
-}
-
 // ---------------------------------------------------------------- 0xa26be0
 // @ 0x00a26be0
 void AudioSystem::Insert_26be0(void* ret, const uint* key, uint hash) {

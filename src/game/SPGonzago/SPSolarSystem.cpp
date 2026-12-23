@@ -49,6 +49,7 @@ extern "C" char g_1579e2c[];
 #include "EA/Variant.h"
 #include <math.h>
 #include "SP/cString.h"
+#include "cSPTransform.h"
 #include <wctype.h>
 #include "SP/cEllipticalOrbit.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -115,21 +116,16 @@ struct CountedPtrVector
     void DoInsertValue(CountedPtr* pos, CountedPtr* value);
     void DoFree(CountedPtr* p, uint32_t n);
 };
-struct Record56
-{
-    uint32_t data[14];
-    Record56* CopyConstruct(const Record56* src);   // FUN_0040ce80
-    void Assign(const Record56* src);               // FUN_00537dc0
-};
-Record56* __cdecl   UninitializedCopyRecords(Record56* first, Record56* last, Record56* dest);  // FUN_00429ce0
+cSPTransform* __cdecl UninitializedCopyRecords(cSPTransform* first, cSPTransform* last, cSPTransform* dest);  // FUN_00429ce0
 struct Record56Vector
 {
-    Record56* mBegin;
-    Record56* mEnd;
-    Record56* mCapacity;
+    cSPTransform* mBegin;
+    cSPTransform* mEnd;
+    cSPTransform* mCapacity;
     Allocator mAllocator;
 
-    void DoInsertValue(Record56* pos, const Record56* value);
+    void DoInsertValue(cSPTransform* position, const cSPTransform& value);
+    void DoFree(cSPTransform* p, uint32_t n);
 };
 // ---- items of slice s00423960 end
 
@@ -1297,49 +1293,60 @@ void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align,
 
 void  __cdecl AllocatorDeallocate(void* block);
 
-// @ 0x00423960
-void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
-{
-    if (mEnd != mCapacity)
+// eastl's helpers for the 0x38-byte element, as retail's /Od body inlines them
+namespace transform_423960 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+struct TransformCopyBackward {
+    static cSPTransform* do_copy(cSPTransform* first, cSPTransform* last, cSPTransform* dest)
     {
-        const Record56* v = value;
-        if (v >= pos && v < mEnd)
-            ++v;
-
-        Record56* slot = mEnd;
-        if (slot)
-            slot->CopyConstruct(mEnd - 1);
-
-        Record56* dst = mEnd;
-        Record56* src = mEnd - 1;
-        while (src != pos)
-        {
-            --src;
-            --dst;
-            dst->Assign(src);
-        }
-        pos->Assign(v);
-        ++mEnd;
+        while (last != first)
+            *--dest = *--last;
+        return dest;
     }
-    else
-    {
-        int count = (int)(mEnd - mBegin);
-        uint32_t newCount = count ? count * 2 : 1;
-        Record56* newBuf = newCount ? (Record56*)AllocatorAllocate(&mAllocator, newCount * sizeof(Record56), 4, 0) : 0;
+};
+inline void CopyBackward(cSPTransform* first, cSPTransform* last, cSPTransform* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    TransformCopyBackward::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    operator delete[](pBlock);
+}
+}  // namespace transform_423960
+inline void Record56Vector::DoFree(cSPTransform* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        transform_423960::FreeBlock(p, n * sizeof(cSPTransform));
+}
 
-        Record56* ins = UninitializedCopyRecords(mBegin, pos, newBuf);
-        if (ins)
-            ins->CopyConstruct(value);
-        ins = ins + 1;
-        Record56* newEnd = UninitializedCopyRecords(pos, mEnd, ins);
-
-        int oldCapacity = (int)(mCapacity - mBegin);
-        (void)oldCapacity;
-        if (mBegin && ((uint32_t*)mBegin)[-1])
-            AllocatorDeallocate(mBegin);
-        mBegin = newBuf;
-        mEnd = newEnd;
-        mCapacity = newBuf + newCount;
+// @ 0x00423960
+void Record56Vector::DoInsertValue(cSPTransform* position, const cSPTransform& value)
+{
+    if (mEnd != mCapacity) {
+        const cSPTransform* pValue = &value;
+        if ((pValue >= position) && (pValue < mEnd))
+            ++pValue;
+        ::new ((void*)mEnd) cSPTransform(*(mEnd - 1));
+        transform_423960::ScratchSlots<2>();
+        transform_423960::CopyBackward(position, mEnd - 1, mEnd);
+        *position = *pValue;
+        ++mEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        cSPTransform* const pNewData = nNewSize ? (cSPTransform*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(cSPTransform), 4, 0) : 0;
+        cSPTransform* pNewEnd = UninitializedCopyRecords(mBegin, position, pNewData);
+        ::new ((void*)pNewEnd) cSPTransform(value);
+        pNewEnd = UninitializedCopyRecords(position, mEnd, ++pNewEnd);
+        transform_423960::ScratchSlots<28>();
+        DoFree(mBegin, (uint32_t)(mCapacity - mBegin));
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapacity = pNewData + nNewSize;
     }
 }
 

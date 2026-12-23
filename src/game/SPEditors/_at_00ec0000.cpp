@@ -8361,27 +8361,28 @@ extern "C" int __cdecl FUN_00ec8d80(int a4)
 void __cdecl FUN_00ec7d00(void* end, unsigned n, void* val);
 
 // ------------------------------------------------------------------ 0x00ec8ed0
+struct Item32 {
+    int mnData[8];
+};
 struct Vec32 {
-    int* begin;   // +0x00
-    int* end;     // +0x04
-    int* cap;     // +0x08
-    void Resize(unsigned n);                          // 0x00ec8ed0
-    void* FUN_00899420(void* first, void* last);      // 0x00899420 vector::erase (thiscall)
-    void FUN_00ec7d00(void* end, unsigned n, void* val);  // 0x00ec7d00 (thiscall grow)
+    Item32* mpBegin;
+    Item32* mpEnd;
+    Item32* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(Item32* position, unsigned n, const Item32& value);   // 0x00ec7d00
+    Item32* erase(Item32* first, Item32* last);                               // 0x00899420
+    void Resize(unsigned n);
 };
 
 // @ 0x00ec8ed0
 void Vec32::Resize(unsigned n)
 {
-    int cap = (int)((char*)end - (char*)begin) >> 5;
-    if ((unsigned)n > (unsigned)cap) {
-        int tmp[8];
-        for (int i = 0; i < 8; ++i) tmp[i] = 0;
-        FUN_00ec7d00((void*)end, n - cap, tmp);
-        return;
-    }
-    FUN_00899420((char*)begin + n * 0x20, end);
+    if (n > size())
+        DoInsertValues(mpEnd, n - size(), Item32());
+    else
+        erase(mpBegin + n, mpEnd);
 }
+
 
 // @ 0x00ec8f40
 struct QueueItem_ec8f40;

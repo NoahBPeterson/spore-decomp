@@ -1010,17 +1010,44 @@ public:
     cBlock* mBlock;   // +0x1c
     bool OnMouse(float x, float y, int unused);
 };
+struct CopyTag_s005aa490 { CopyTag_s005aa490() {} };
+struct Object_s005aa490;
+template <typename Iterator>
+struct GenericIterator_s005aa490 {
+    Iterator mIterator;
+    GenericIterator_s005aa490() : mIterator(Iterator()) {}
+    explicit GenericIterator_s005aa490(const Iterator& x) : mIterator(x) {}
+    const Iterator& base() const { return mIterator; }
+};
+GenericIterator_s005aa490<Object_s005aa490**> __cdecl UninitializedCopyItems_s005aa490(GenericIterator_s005aa490<Object_s005aa490* const*> first, GenericIterator_s005aa490<Object_s005aa490* const*> last, GenericIterator_s005aa490<Object_s005aa490**> dest, CopyTag_s005aa490 tag);     // 0x004b2220
+static inline Object_s005aa490** UninitializedCopy_s005aa490(Object_s005aa490* const* pFirst, Object_s005aa490* const* pLast, Object_s005aa490** pDest)
+{
+    const GenericIterator_s005aa490<Object_s005aa490**> i(UninitializedCopyItems_s005aa490(GenericIterator_s005aa490<Object_s005aa490* const*>(pFirst), GenericIterator_s005aa490<Object_s005aa490* const*>(pLast), GenericIterator_s005aa490<Object_s005aa490**>(pDest), CopyTag_s005aa490()));
+    return i.base();
+}
+struct Allocator_s005aa490 { int mnData[2]; };
+struct VectorBase_s005aa490 {
+    Object_s005aa490** mpBegin;
+    Object_s005aa490** mpEnd;
+    Object_s005aa490** mpCapacity;
+    Allocator_s005aa490 mAllocator;
+    VectorBase_s005aa490(unsigned n, const Allocator_s005aa490& allocator);             // 0x0066aec0
+};
+struct ItemVector_s005aa490 : VectorBase_s005aa490 {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector_s005aa490(const ItemVector_s005aa490& x)
+        : VectorBase_s005aa490(x.size(), x.mAllocator)
+    {
+        mpEnd = UninitializedCopy_s005aa490(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
 class cManipTactile : public cManipBase, public cRC {
 public:
     void* m1c;
     float f20, f24, f28;
-    void* mVecBegin;   // +0x2c
-    void* mVecEnd;     // +0x30
-    void* mVecCap;     // +0x34
-    int mAlloc;        // +0x38
+    ItemVector_s005aa490 mList;   // +0x2c
     cManipTactile();
-    struct VecOut { void** begin; void** end; void** cap; };
-    VecOut* CopyList(VecOut* out);
+    ItemVector_s005aa490 CopyList() const;
 };
 struct EaVecCtorTarget {
     void** mpBegin;
@@ -1049,12 +1076,8 @@ public:
 }  // namespace mig5a9d40
 
 // @ 0x005aa490
-mig5a9d40::cManipTactile::VecOut* mig5a9d40::cManipTactile::CopyList(VecOut* out) {
-    VecOut* ret = out;
-    ((EaVecCtorTarget*)ret)->Ctor(((char*)mVecEnd - (char*)mVecBegin) >> 2, &mAlloc);
-    CopyAutoRefRange((void**)&out, (void**)mVecBegin, (void**)mVecEnd, ret->begin, out);
-    ret->end = (void**)out;
-    return ret;
+mig5a9d40::ItemVector_s005aa490 mig5a9d40::cManipTactile::CopyList() const {
+    return mList;
 }
 
 // @ 0x005aa530

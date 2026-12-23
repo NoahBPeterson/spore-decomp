@@ -730,6 +730,33 @@ typedef unsigned int   u32;
 #define VC0(R, o, off)  ((R (__thiscall*)(void*))VS(o, off))((void*)(o))
 #define VC3(R, o, off, T1, a1, T2, a2, T3, a3) \
     ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
+struct StoreKey_s0103de50 {          // ordered by the first word, then the third and the second
+    u32 k0, k1, k2;
+    bool operator<(const StoreKey_s0103de50& o) const {
+        if (k0 != o.k0) return k0 < o.k0;
+        if (k2 != o.k2) return k2 < o.k2;
+        return k1 < o.k1;
+    }
+};
+struct StoreNode_s0103de50 {
+    void* mpRight;
+    void* mpLeft;
+    void* mpParent;
+    int mColor;
+    unsigned k0;   // +0x10
+    unsigned k1;
+    unsigned k2;
+    void* mValue;              // +0x1c
+};
+struct StoreValue_s0103de50 { StoreKey_s0103de50 first; void* second; };
+struct StoreIter_s0103de50 {
+    StoreNode_s0103de50* mpNode;
+    StoreIter_s0103de50() {}
+    StoreIter_s0103de50(const StoreIter_s0103de50& o) : mpNode(o.mpNode) {}
+};
+struct StoreTag_s0103de50 {};
+static inline StoreNode_s0103de50* EndNode_s0103de50(void** anchor) { StoreIter_s0103de50 end; end.mpNode = (StoreNode_s0103de50*)anchor; return end.mpNode; }
+static inline StoreIter_s0103de50* ClearValue_s0103de50(void*& value, StoreIter_s0103de50* out) { value = 0; return out; }
 struct RBTree {
     u32    mField00;      // +0x00
     void*  mAnchorLeft;   // +0x04  (self pointer)
@@ -740,14 +767,14 @@ struct RBTree {
     u32    mSize;         // +0x14
     void   DoNukeSubtree(void* root);   // 0x009a9600
     u32*   FUN_0103bc40(void* key0, void* key1, u8 flag);  // 0x0103bc40
-    void   FUN_00c7f560(void** out, void* key);            // 0x00c7f560
+    StoreIter_s0103de50 FUN_00c7f560(const StoreKey_s0103de50* key);            // 0x00c7f560
     struct Iterator {
         void* node;
         Iterator(void* p) : node(p) {}
         Iterator(const Iterator& it) : node(it.node) {}
     };
     struct InsertFlag { u8 value; };
-    void   FUN_0103c6b0(void** out, Iterator hint, const u32* value, InsertFlag flag);  // 0x0103c6b0
+    void   FUN_0103c6b0(StoreIter_s0103de50* out, StoreIter_s0103de50 position, const StoreValue_s0103de50* value, StoreTag_s0103de50 tag);  // 0x0103c6b0
     u32*   FUN_0103de50(u32* key);      // 0x0103de50
 };
 struct cNPCStoreFixedVec {
@@ -4323,28 +4350,24 @@ void cGonzagoTimerVec::push_back()
 }
 
 // @ 0x0103de50
-u32* RBTree::FUN_0103de50(u32* key)
+u32* RBTree::FUN_0103de50(u32* keyWords)
 {
-    void* node;
-    FUN_00c7f560(&node, key);
-    if ((char*)node != (char*)&mAnchorLeft) {
-        RBNode_s0103_d380* nd = (RBNode_s0103_d380*)node;
-        bool lt;
-        if (key[0] != nd->m10)
-            lt = key[0] < nd->m10;
-        else if (key[2] != nd->m18)
-            lt = key[2] < nd->m18;
-        else
-            lt = key[1] < nd->m14;
-        if (!lt)
-            return (u32*)node + 7;
+    const StoreKey_s0103de50* key = (const StoreKey_s0103de50*)keyWords;
+    StoreNode_s0103de50* node;
+    {
+        StoreIter_s0103de50 lower = FUN_00c7f560(key);
+        node = lower.mpNode;
     }
-    u32 local[4] = {key[0], key[1], key[2], 0};
-    Iterator hint(node);
-    InsertFlag& flag = (InsertFlag&)node;
-    flag.value = 0;
-    FUN_0103c6b0(&node, hint, local, flag);
-    return (u32*)node + 7;
+    if (node == EndNode_s0103de50(&mAnchorLeft) || *key < *(const StoreKey_s0103de50*)&node->k0) {
+        StoreValue_s0103de50 value;
+        value.first = *key;
+        StoreIter_s0103de50 position;
+        position.mpNode = node;
+        StoreIter_s0103de50 inserted;
+        FUN_0103c6b0(ClearValue_s0103de50(value.second, &inserted), position, &value, StoreTag_s0103de50());
+        node = inserted.mpNode;
+    }
+    return (u32*)&node->mValue;
 }
 
 // @ 0x0103dee0

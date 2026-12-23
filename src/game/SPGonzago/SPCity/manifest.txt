@@ -151,3 +151,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdd120@SelfB_s00bdd120@@QAEXMH@Z  00bdd120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?TriggerSomething@cCity@@QAEXPAUIObj@@@Z  00bd9060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd9140@@YIXPAUcCity@@PAXPAUIObj@@@Z  00bd9140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?do_assign@LogReporterVec@@QAEXPAPAX0Ufalse_type@@@Z  00bdf600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

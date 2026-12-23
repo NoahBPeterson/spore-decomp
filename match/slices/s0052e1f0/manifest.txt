@@ -17,3 +17,4 @@ slices/s0052e1f0/s0052e1f0.cpp  ?OnRegister@cSPSkinPaintDistributeEffectCommand@
 slices/s0052e1f0/s0052e1f0.cpp  ?Execute@cSPSkinPaintDistributeParticleCommand@?A0xc23ec0bd@@UAEXAAVcArguments@ArgScript@EA@@@Z  0052ef40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc
 slices/s0052e1f0/s0052e1f0.cpp  ?Execute@cSPSkinPaintDistributeParticlesCommand@?A0xc23ec0bd@@UAEXAAVcArguments@ArgScript@EA@@@Z  0052efc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc
 slices/s0052e1f0/s0052e1f0.cpp  ?Parse@cSPSkinPaintDistributeParticlesCommand@?A0xc23ec0bd@@UAE_NABULine@ArgScript@EA@@@Z  0052f040  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc
+slices/s0052e1f0/s0052e1f0.cpp  ?CreateClearEffect@@YAPAVcSPSkinPaintClearEffect@@PAUcSPSkinPaintClearDescription@@@Z  0052e560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-

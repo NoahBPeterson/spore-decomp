@@ -162,3 +162,4 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ??0cSmallRef_s00ecfb40@@QAE@PAUcSelectionServer_s00ecfb40@@@Z  00ecff90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?Load@cSmallRef_s00ecfb40@@QAEIHPAUcSettingsBlock_s00ecfb40@@@Z  00ecffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?OnAuth@cTestScript@@QAEEPAURefObj_s00ec5e80@@@Z  00ec66a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?Resize@Vec32@@QAEXI@Z  00ec8ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
