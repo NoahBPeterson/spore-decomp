@@ -61,10 +61,11 @@ void cBitLength::BitLengthInit(int value, u32 mask)
     if (mask & 0xf0)       { bits += 4;  mask >>= 4; }
     if (mask & 0xc)        { bits += 2;  mask >>= 2; }
     if (mask & 2)          { bits += 1; }
-    u32 v = *(u32*)(UNK_01410e24 + bits * 4);
+    int count = ++bits;
+    u32 v = g_BitLengthTable[count - 1];
     mTableA = v;
     mTableB = v;
-    mLimit = (1 << ((char)bits + 1 & 0x1f)) + -1;
+    mLimit = (1 << count) - 1;
 }
 
 // @ 0x007c77e0
