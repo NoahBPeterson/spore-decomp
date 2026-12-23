@@ -1143,3 +1143,6 @@ extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8
 
 // @ 0x0120c640 __unwindfunclet$_RegisterPackagesDef$0
 // (the unwind funclet the compiler emits for the function at 0x006872f0)
+
+// @ 0x0120c690 __unwindfunclet$_SetupResources$0
+// (the unwind funclet the compiler emits for the function at 0x00687610)

@@ -5504,17 +5504,7 @@ void FUN_0120c5d0(Frame fp)
 
 // @ 0x0120c640 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
-// @ 0x0120c690  (FuncInfo 0x014f9d50)
-void FUN_0120c690(Frame fp)
-{
-    Clean<T_6862f0>(fp, -0x13c);
-    Clean<T_6862f0>(fp, -0xa4);
-    Clean<T_933960>(fp, -0x15c);
-    Clean<T_933960>(fp, -0x15c);
-    Clean<T_933960>(fp, -0x15c);
-    DelTagged(fp, -0x148, g_tag_13ebc58);
-    Clean<T_615bb0>(fp, -0x148);
-}
+// @ 0x0120c690 (source in src/game/SPEngine/SPDataHelpers.cpp)
 
 // @ 0x0120c700  (FuncInfo 0x014f9dac)
 void FUN_0120c700(Frame fp)
