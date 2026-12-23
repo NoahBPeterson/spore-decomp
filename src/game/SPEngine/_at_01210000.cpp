@@ -1045,15 +1045,7 @@ void Unwind_01216df0_handler()
     Handler_FuncInfo(0x01504be0);
 }
 
-// @ 0x01216e30  (three tagged deletes and two destructor thunks, FuncInfo 0x01504c34)
-void Unwind_01216e30(Frame fp)
-{
-    Del(fp, -0x30, g_tag13ebc58);
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_530670>(fp, -0x1c);
-    Del(fp, 0x04, g_tag13ebc58);
-    Del(fp, 0x04, g_tag13ebc58);
-}
+// @ 0x01216e30 (source in src/game/SPEngine/SPAppSystem.cpp)
 
 // @ 0x01216ea0  (two destructor thunks; the record 0x01504c90 follows them, so retail is two funclets)
 void Unwind_01216ea0(Frame fp)

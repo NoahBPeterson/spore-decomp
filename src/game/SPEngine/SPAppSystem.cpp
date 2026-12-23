@@ -4866,3 +4866,6 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
 
 // @ 0x01216df0 __unwindfunclet$?Execute@cAppControlCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007ea440)
+
+// @ 0x01216e30 __unwindfunclet$?InitGraphics@cAppSystem@@UAE_NPAVCommandLine@EA@@PBD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007eaa10)
