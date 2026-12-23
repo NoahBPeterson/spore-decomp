@@ -43,17 +43,15 @@ extern "C" void* GetTableDirEntry_sfntClass(void*, uint32);                    /
 // @ 0x008b6400
 static int IsPFR(InputStream* s)
 {
-    char buf[10];
     int result;
+    char buf[10];
     Seek_InputStream(s, 0);
     PeekInt16(s, buf, 10);
-    if (buf[0] == 'P' && buf[1] == 'F' && buf[2] == 'R') {
+    if (buf[0] == 'P' && buf[1] == 'F' && buf[2] == 'R')
         result = 1;
-        Seek_InputStream(s, 0);
-    } else {
+    else
         result = 0;
-        Seek_InputStream(s, 0);
-    }
+    Seek_InputStream(s, 0);
     return result;
 }
 
