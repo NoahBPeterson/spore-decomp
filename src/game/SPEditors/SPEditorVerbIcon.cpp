@@ -461,8 +461,10 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
 }
 namespace SP {
 inline void ScaleExtent(float& lo, float& hi, float scale) {
-  float size = hi - lo;
-  lo -= (size - size * scale) * 0.5f;
+  hi -= lo;
+  float size = hi;
+  hi *= scale;
+  lo -= (size - hi) * 0.5f;
   hi = lo + size;
 }
 }

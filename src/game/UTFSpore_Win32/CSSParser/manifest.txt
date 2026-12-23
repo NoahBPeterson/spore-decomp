@@ -93,3 +93,5 @@
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseFontFamily@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f4600  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseBorderWidthEdge@Parser7690@s008f7690@@QAE_NPAUPropertyList3c@2@PAX@Z  008f7740  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseBoxEdge@Parser7690@s008f7690@@QAE_NPAUPropertyList3c@2@PAX@Z  008f8340  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseSelectorList@Parser55@s008f55f0@@QAEPAXPAUStylesheet5@2@@Z  008f61f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseTextDecoration@Parser2@s008f6620@@QAE_NPAVPropertyList2@2@@Z  008f6ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

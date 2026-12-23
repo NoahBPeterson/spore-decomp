@@ -6,5 +6,4 @@
 00a15d40 241 complete; loop/spill layout (node param slot reused as position) differs
 00a15fb0 0 other: moved from slice file match/slices/s00a158e0/s00a158e0.cpp
 00a16550 668 complete; original uses hand-written SSE helper (mask local, maxps/sqrtps) not reproduced exactly
-00a16920 160 regalloc: VuMeter init complete (0xa16870 base init, gain*0.01 into +0x3c, 0x13 stride-8 slot zeros, Reset 0xa161c0, 14 float zeros, AddTimer); ours 244 vs retail 241. retail materializes xorps xmm1,xmm1 before the gain conversion and keeps that zero in xmm1 across the 0xa161c0 Reset call for the slot loop and the 14 mA/mB stores; cl 15 rematerializes xorps xmm0 after the call. Tried: explicit `const float zero = 0.0f` before the loop (used or unused), float stores, reordering; the zero always stays xmm0. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a172e0 0 other: moved from slice file match/slices/s00a168c0/s00a168c0.cpp

@@ -1,4 +1,3 @@
 # Slice s00f18eb0 (UI::cScenarioPlayProgressBar) — complete but not byte-exact.
 # Format: <va> <diff> <reason>
 # Equivalence-gate results are appended in [brackets].
-00f18eb0   81  ctor: all field initialisers reproduced (three vtable stores, +0x0c/+0x10/+0x14, four zero floats, +0x28 = 1.0f, two flag bytes, embedded member ctor 0x7f83e0, five trailing pointers) but MSVC schedules the vtable stores and the zero-init block differently and folds the duplicated base-vtable writes, giving 110 bytes vs 124. [equiv PASS 400 valid, 100% cov]

@@ -1,3 +1,4 @@
+#include "eastl/vector_map_search.h"
 // src/game/SPAudio/AudioResourceConfiguration.cpp -- EA::Audio::ResourceConfiguration & FactoryConfiguration
 // Object file: SPAudio/AudioResourceConfiguration.obj.
 
@@ -1271,14 +1272,13 @@ struct InsertResult_00a19600 {
 void ConfigurationInterface::SetProperty(uint32_t key, const EA::Variant* value)
 {
     EA::Audio::ResourceConfiguration& owner = OwnerOf(this);
-    PropertyVectorMap& map = *static_cast<PropertyVectorMap*>(static_cast<void*>(&owner.mPropertyMap));
-    PropertyEntry* it = find_local(owner.mPropertyMap, key);
+    PropertyEntry* it = (PropertyEntry*)owner.mPropertyMap.find(key);
     if (it != owner.mPropertyMap.mpEnd) {
         it->second = *value;
     } else {
         PropertyPair_00a19600 entry(key, *value);
         InsertResult_00a19600 res;
-        map.Insert(reinterpret_cast<PropertyEntry*>(&res), *reinterpret_cast<const PropertyEntry*>(&entry));
+        reinterpret_cast<PropertyVectorMap*>(&owner.mPropertyMap)->Insert(reinterpret_cast<PropertyEntry*>(&res), *reinterpret_cast<const PropertyEntry*>(&entry));
     }
 }
 

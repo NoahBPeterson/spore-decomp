@@ -1868,9 +1868,14 @@ public:
     void Update(uint deltaMS);
 };
 namespace UI {
+extern "C" char g_148c180[];                         // vtable of cScenarioPlayProgressBar
+extern "C" char g_148c178[];                         // its vtable at +0x04
+extern "C" char g_148c168[];                         // its vtable at +0x08
 class cScenarioPlayProgressBar {
 public:
-    uint pad00[3];                                   // +0x00
+    void* volatile mpVtbl;                           // +0x00
+    void* volatile mpVtbl04;                         // +0x04
+    void* volatile mpVtbl08;                         // +0x08
     uint mReserved0c;                                // +0x0c (ctor stores 0; purpose not identified)
     IWinContainer_s00f1_7f70* mpWindow;                         // +0x10
     IWin_s00f1_7f70* mpBar;                                     // +0x14
@@ -4234,15 +4239,17 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
     ct->AddCursor((void*)0x7e849c5u, g_148bef8, 1, 0, 0);
 
     MsgServer* srv = FUN_00883860();
+    void* handler = (void*)&mpVt48;
+    _ReadWriteBarrier();
     m108 = srv;
-    m10c = (u32)((char*)this + 0x48);
+    m10c = (u32)handler;
     m110 = (void*)kRegisteredMessageIds;
     m114 = 0x1a;
     m118 = 0;
-    if (srv && (char*)this + 0x48) {
+    if (srv && handler) {
         u32 off = 0;
         do {
-            srv->AddHandler((char*)this + 0x48, *(u32*)((char*)kRegisteredMessageIds + off));
+            srv->AddHandler(handler, *(u32*)((char*)kRegisteredMessageIds + off));
             off += 4;
         } while (off < 0x68);
     }
@@ -7047,7 +7054,7 @@ void UI::cScenarioPlayProgressBar::SetWindow(IWinContainer_s00f1_7f70* window)
     }
 
     mpServer = (IServer_s00f1_7f70*)SP::MessageServer();
-    mpHandler = (IHandler_s00f1_7f70*)&pad00[1];
+    mpHandler = (IHandler_s00f1_7f70*)&mpVtbl04;
     mMsg = 0x148c164;
     mPrio = 1;
     mFlags = 0;
@@ -7095,19 +7102,19 @@ void UI::cScenarioPlayProgressBar::Update(uint deltaMS)
 namespace UI {
 cScenarioPlayProgressBar::cScenarioPlayProgressBar()
 {
-    int* i = (int*)this;
-    i[1] = 0x13eb394;
-    i[2] = 0x13ec458;
+    mpVtbl04 = vtbl_13eb394;
+    mpVtbl08 = vtbl_13ec458;
     mReserved0c = 0;
-    i[0] = 0x148c180;
-    i[1] = 0x148c178;
-    i[2] = 0x148c168;
+    mpVtbl = g_148c180;
+    mpVtbl04 = g_148c178;
+    mpVtbl08 = g_148c168;
     mpWindow = 0;
     mpBar = 0;
-    mRect.x = 0.0f;
-    mRect.y = 0.0f;
-    mRect.z = 0.0f;
-    mRect.w = 0.0f;
+    Rect4& rect = mRect;
+    rect.x = 0.0f;
+    rect.y = 0.0f;
+    rect.z = 0.0f;
+    rect.w = 0.0f;
     mCur = 1.0f;
     mTarget = 0.0f;
     mFlag30 = 0;

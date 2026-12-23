@@ -538,6 +538,7 @@ struct SparseMatrixCells {        // SparseMatrix<CellData*>
     int pad[12];
     bool GetCellPtr(int col, int row, CellData*** out);                         // 0x973a90
     void Set(int col, int row, CellData* const* v, int flag);                   // 0x976f90
+    void InsertCell(int col, int row, void** cell, int flag);                   // 0x976f90, untyped cell
 };
 static inline KeyNode* LowerBoundKey(RBTree_s0097_7e50* t, int key)
 {
@@ -8709,8 +8710,12 @@ bool WinGridView::SetCellExtraData(int col, int row, void* extra)
             }
         }
         if (extra != 0) {
-            CellData* cd = NEW_G2(CellData, extra);
-            if (cd) mCells.Set(col, row, &cd, 0);
+            CellData* pNew = NEW_G(CellData);
+            if (pNew) {
+                void* pCell = pNew;
+                pNew->pExtraData = extra;
+                mCells.InsertCell(col, row, &pCell, 0);
+            }
         }
         return true;
     }

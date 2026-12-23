@@ -966,10 +966,7 @@ void EA::ResourceMan::DatabasePackedFile::DestroyIndex(EA::ResourceMan::PFIndex 
 void EA::ResourceMan::DatabasePackedFile::MakeIndexModifiable()
 {
     mMutex.Lock(EA::Thread::kTimeoutNone);
-    if (mpIndex && mpIndex->IsModifiable()) {
-        mMutex.Unlock();
-        return;
-    }
+    if (!(mpIndex && mpIndex->IsModifiable()))
     {
         PFIndex* newIdx = CreateIndex(3);
         if (mpIndex) {

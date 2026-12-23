@@ -1186,13 +1186,34 @@ bool cFrameSection::Advance(int nTime, char bForce)
 }
 }  // namespace port_00804b30
 
+struct VariantState_00804e20 {
+    char mData[0x10];
+    unsigned short mFlags, mType;
+    void Clear() { mFlags = 0; mType = 0; }
+};
 struct __declspec(novtable) RefBase_s00804920 {
     virtual void Ref00();   // +0x00 vptr
     int mRefCount;          // +0x04
     RefBase_s00804920() : mRefCount(0) {}
 };
-struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, Sec {   // Sec at +0x08
+struct SequencerSection_00804e20 {
+    virtual void Sec00();
+    float mTime, mFrameTime, mDuration, mOOFrameCount, mOOFrameCountPP, mFrameDuration, mOOFrameDuration;   // +0x04
+    int mDirection, mEndingMode;   // +0x20
+    int mFrameCount;               // +0x28
+    int mCurrentFrame;             // +0x2c
+    int mLoopCount;                // +0x30
+    int mCurrentLoop;              // +0x34
+    int mStateFlags;               // +0x38
+    void* mpFS;                    // +0x3c
+    void* mpVisitor;               // +0x40
+    VariantState_00804e20 mContext;   // +0x44
+    SequencerSection_00804e20() {}
+    bool SetSequence(void* pSet);   // 0x00804920
+};
+struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, SequencerSection_00804e20 {   // section at +0x08
     virtual void Ref00();
+    virtual void Sec00();
     cSPUIFrameSequencer_s00804920();
     void SetFrameRange(int a, int b, int c);
     void* DeletingDtor(char flags);
@@ -1200,14 +1221,13 @@ struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, Sec {   // Sec at +0x0
 
 // @ 0x00804e20
 cSPUIFrameSequencer_s00804920::cSPUIFrameSequencer_s00804920() {
-    mFrameCount = 0;   // abs +0x30
-    mCurrentFrame = 0; // abs +0x34
-    mLoopCount = 0;    // abs +0x38
-    mCurrentLoop = 0;  // abs +0x3c
-    mpFS = 0;          // abs +0x44
-    mpVisitor = 0;     // abs +0x48
-    mFlags2Lo = 0;     // abs +0x5c
-    mFlags2Hi = 0;     // abs +0x5e
+    mFrameCount = 0;
+    mCurrentFrame = 0;
+    mLoopCount = 0;
+    mCurrentLoop = 0;
+    mpFS = 0;
+    mpVisitor = 0;
+    mContext.Clear();
     SetSequence(0);
 }
 // ---- items of slice s00804920 end

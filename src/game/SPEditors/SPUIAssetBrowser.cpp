@@ -1970,32 +1970,33 @@ __forceinline void cSPUIAssetBrowser_s0064_c8e0::HideLargeViewB() {
 // ---- items of slice s0064c8e0 end
 
 // @ 0x006447c0
+struct LaunchOptions_006447c0 { bool pad; bool a; bool b; bool c; Q4 level; };
 extern "C" void MakeLaunchData(char flag, RCObj** out) throw(...)
 {
     if (!out) return;
-    bool b = flag != 0;
-    Q4 q = g15da784_s0064_3b50;
-    uint8_t bl = 1;
-    uint8_t nb = 1;
-    uint8_t bb = 0;
-    uint8_t nb2 = bl;
-    if (b) {
-        q = g15da7c4;
-        bl = 0; nb = 0; bb = 1; nb2 = bl;
+    LaunchOptions_006447c0 s;
+    s.level = g15da784_s0064_3b50;
+    s.a = true;
+    s.b = false;
+    bool publish = true;
+    s.c = publish;
+    if (flag != 0) {
+        s.level = g15da7c4;
+        s.a = false;
+        publish = false;
+        s.b = true;
+        s.c = publish;
     }
-    if (g_15fd918->inner->flag != 0) bl = 0;
+    if (g_15fd918->inner->flag != 0) publish = false;
     void* mem = operator new[](0x9c, "Editor", 0, 0, 0, 0);
     char* o = (char*)(mem ? ((EditorLaunchData*)mem)->ctor() : 0);
-    OF(uint32_t, 0x24) = q.a;
-    OF(uint32_t, 0x28) = q.b;
-    OF(uint32_t, 0x2c) = q.c;
-    OF(uint8_t, 0x34) = nb;
-    OF(uint32_t, 0x30) = q.d;
-    OF(uint8_t, 0x3d) = bb;
+    OF(Q4, 0x24) = s.level;
+    OF(bool, 0x34) = s.a;
+    OF(bool, 0x3d) = s.b;
     OF(uint8_t, 0x6d) = flag;
-    OF(uint8_t, 0x6f) = nb2;
+    OF(bool, 0x6f) = s.c;
     OF(uint8_t, 0x36) = 1; OF(uint8_t, 0x37) = 1; OF(uint8_t, 0x38) = 1;
-    OF(uint8_t, 0x3a) = bl;
+    OF(uint8_t, 0x3a) = publish;
     OF(uint8_t, 0x64) = 1;
     ((SlotCall*)o)->s1();
     *out = (RCObj*)o;

@@ -134,37 +134,21 @@ typedef unsigned int (__stdcall* RasHangUp_t_s0094_cac0)(void*);
 typedef unsigned int (__stdcall* RasEnumEntries_t)(const char*, const char*, void*, unsigned int*, unsigned int*);
 // ---- items of slice s0094cac0 end
 
+typedef void (*RasFunction)();
 // @ 0x0094c260
-Manager::Manager()
+EA::Sockets::Manager::Manager()
+    : mnRefCount(0), mnLastError(0), mbInitialized(false), mbDriverAvailable(false),
+      mWSAData(), mRASData(), mbManualDialupRequired(false), mbManualDialupBusy(false), mpDialupCallbackFunction(0)
 {
-    mpVtbl = (void*)0x143f918;
-    mnRefCount = 0;
-    mnLastError = 0;
-    mbInitialized = false;
-    mbDriverAvailable = false;
-    memset(&mWSAData, 0, 0x190);
-    mhRASAPI32 = 0;
-    mhRASConn = 0;
-    mpRasEnumConnections = 0;
-    mpRasEnumEntries = 0;
-    mpRasGetProjectionInfo = 0;
-    mpRasGetEntryDialParams = 0;
-    mpRasDial = 0;
-    mpRasGetConnectStatus = 0;
-    mpRasHangUp = 0;
-    mbManualDialupRequired = false;
-    mbManualDialupBusy = false;
-    mpDialupCallbackFunction = 0;
-    void* h = LoadLibraryA("rasapi32.dll");
-    mhRASAPI32 = h;
-    if (h != 0) {
-        mpRasEnumConnections = GetProcAddress(h, "RasEnumConnectionsA");
-        mpRasEnumEntries = GetProcAddress((void*)mhRASAPI32, "RasEnumEntriesA");
-        mpRasGetProjectionInfo = GetProcAddress((void*)mhRASAPI32, "RasGetProjectionInfoA");
-        mpRasGetEntryDialParams = GetProcAddress((void*)mhRASAPI32, "RasGetEntryDialParamsA");
-        mpRasDial = GetProcAddress((void*)mhRASAPI32, "RasDialA");
-        mpRasGetConnectStatus = GetProcAddress((void*)mhRASAPI32, "RasGetConnectStatusA");
-        mpRasHangUp = GetProcAddress((void*)mhRASAPI32, "RasHangUpA");
+    mRASData.mhRASAPI32 = (HINSTANCE__*)LoadLibraryA("rasapi32.dll");
+    if (mRASData.mhRASAPI32 != 0) {
+        mRASData.mpRasEnumConnections = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasEnumConnectionsA");
+        mRASData.mpRasEnumEntries = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasEnumEntriesA");
+        mRASData.mpRasGetProjectionInfo = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasGetProjectionInfoA");
+        mRASData.mpRasGetEntryDialParams = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasGetEntryDialParamsA");
+        mRASData.mpRasDial = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasDialA");
+        mRASData.mpRasGetConnectStatus = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasGetConnectStatusA");
+        mRASData.mpRasHangUp = (RasFunction)GetProcAddress(mRASData.mhRASAPI32, "RasHangUpA");
     }
 }
 

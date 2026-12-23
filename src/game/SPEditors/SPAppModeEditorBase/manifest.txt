@@ -169,3 +169,5 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?AddModelToUndoList@cAppModeEditorBase_s0058_5d40@SP@@QAEX_NPAUcStateRef_s0058_5d40@2@@Z  00586410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CaptureThumbnail@cAppModeEditorBase_s0058_02f0@@QAEXPAVcSPEditorModel@SP@@PAVcIModelWorld@3@IIIPAVcTextureInstance@3@@Z  00580700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?LoadModel@cAppModeEditorBase_s0058_cee0@SP@@QAE_NABVKey@ResourceMan@EA@@UValidityBits@n58cee0@@_N@Z  0058cee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?IsMousedOverModel@cAppModeEditorBase_s0057_3520@SP@@QAE_NMM@Z  00573a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SwitchToEditorCamera@cAppModeEditorBase_s0057_94b0@SP@@QAEXXZ  005798f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
