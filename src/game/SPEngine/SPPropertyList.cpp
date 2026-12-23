@@ -2323,15 +2323,15 @@ bool SP::cDirectPropertyList::GetProperty(unsigned int key, EA::Variant** out)
   return cPropertyList::GetProperty(key, out);
 }
 
-PropPair** __cdecl PairsUninitMoveStart5(PropPair** out, PropPair* first, PropPair* last,
-                                          PropPair* dest, PropPair* extra);  // 0x006a1a70
+struct UCopyTag { UCopyTag() {} };
+struct UCopyOut { PropPair* volatile current; };
+UCopyOut* __cdecl PairsUninitMoveStart5(UCopyOut* out, PropPair* first, PropPair* last,
+                                          PropPair* dest, UCopyTag tag);  // 0x006a1a70
 static __forceinline void UCopyW(eastl::pvector* self, const eastl::pvector& x) {
-  PropPair* tmp = x.mpEnd;
+  UCopyOut cursor = { x.mpEnd };
   PropPair* d = self->mpEnd;
-  _ReadWriteBarrier();
-  PropPair* f = x.mpBegin + (unsigned int)(d - self->mpBegin);
-  PropPair* ex = *(PropPair* volatile*)&tmp;
-  PairsUninitMoveStart5(&tmp, f, tmp, d, ex);
+  PropPair* f = x.mpBegin + (d - self->mpBegin);
+  PairsUninitMoveStart5(&cursor, f, cursor.current, d, UCopyTag());
 }
 
 // @ 0x006a1e80

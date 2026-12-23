@@ -3878,7 +3878,7 @@ nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesGuarded(
 // @ 0x009b4a20
 nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstances(nSPCreatureAnim::creature_body_wiggle_instance_data* first, nSPCreatureAnim::creature_body_wiggle_instance_data* last, nSPCreatureAnim::creature_body_wiggle_instance_data* result)
 {
-    for (; first != last; ++first, ++result) {
+    for (; first != last; ++result, ++first) {
         result->static_data = first->static_data;
         result->enabled = first->enabled;
         result->force_override = first->force_override;

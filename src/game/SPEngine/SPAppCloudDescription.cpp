@@ -121,10 +121,89 @@ struct MapStrFind { void Find(void**, void*); };        // 0x00b20930
 // thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
 struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
 struct cSampleRange { void Erase(const Vector3& v); };               // 0x00a93c60 grow by v per axis
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct Float6 {
   Vector3 mMin;
   Vector3 mMax;
   void Shift(float x, float y, float z);                             // 0x00a9a1c0
+  void SetToPoint(const Vector3& point) { mMin = point; mMax = point; }
+  void Inflate(const Vector3& extent, float unset) {                 // unset: the +-value of an empty box
+    if (mMin.x != unset && mMin.x != -unset) {
+      mMin[0] -= extent[0];
+      mMin[1] -= extent[1];
+      mMin[2] -= extent[2];
+      mMax[0] += extent[0];
+      mMax[1] += extent[1];
+      mMax[2] += extent[2];
+    }
+  }
+  // Grow by half in x and y and by depth in z; unset is the +-value of an empty box.
+  void InflateSquare(float half, float depth, float unset) {
+    if (mMin.x != unset && mMin.x != -unset) {
+      float minX = mMin.x;
+      float* source = &half;
+      float*& sourceRef = source;
+      float amount = *sourceRef;
+      _ReadWriteBarrier();
+      mMin.x = minX - amount;
+      _ReadWriteBarrier();
+      mMin.y -= amount;
+      float minZ = mMin.z;
+      _ReadWriteBarrier();
+      mMin.z = minZ - depth;
+      float maxX = mMax.x;
+      _ReadWriteBarrier();
+      mMax.x = maxX + amount;
+      float maxY = mMax.y;
+      _ReadWriteBarrier();
+      mMax.y = maxY + amount;
+      float maxZ = mMax.z;
+      _ReadWriteBarrier();
+      mMax.z = maxZ + depth;
+    }
+  }
+  // Grow by half.x in x and by half.y in y, which halfY returns.
+  void InflateQuad(const rw::math::fpu::Vector2Template<float, 0>& half, float unset, float& halfY) {
+    if (mMin.x != unset && mMin.x != -unset) {
+      const float minY = mMin.y;
+      const float minX = mMin.x;
+      const float halfX = half.x;
+      _ReadWriteBarrier();
+      mMin.x = minX - halfX;
+      halfY = half.y;
+      _ReadWriteBarrier();
+      mMin.y = minY - halfY;
+      const float minZ = mMin.z;
+      _ReadWriteBarrier();
+      mMin.z = minZ;
+      const float maxX = mMax.x;
+      _ReadWriteBarrier();
+      mMax.x = maxX + halfX;
+      const float maxY = mMax.y;
+      mMax.y = maxY + halfY;
+      const float maxZ = mMax.z;
+      _ReadWriteBarrier();
+      mMax.z = maxZ;
+    }
+  }
+  void Translate(const Vector3& __restrict offset) {
+    const float unset = g_fUnset;
+    if (mMin.x != unset && mMin.x != -unset) {
+      const float x = offset[0];
+      mMin[0] += x;
+      const float maxX = x + mMax[0];
+      const float y = offset[1];
+      mMin[1] += y;
+      const float maxY = y + mMax[1];
+      const float z = offset[2];
+      mMin[2] += z;
+      const float maxZ = z + mMax[2];
+      mMax[0] = maxX;
+      mMax[1] = maxY;
+      mMax[2] = maxZ;
+    }
+  }
 };
 
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -511,11 +590,69 @@ struct cCloudDescription_s00f5_7590 {
     SubVec5  s254;                  // +0x254
 };
 
+// The points of one surface; the allocation keeps a count in front of the data.
+struct SurfacePointVector {
+    int*     mpBegin;       // +0x00
+    int*     mpEnd;         // +0x04
+    int*     mpCapacity;    // +0x08
+    uint32_t mAllocator[2]; // +0x0c
+
+    SurfacePointVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SurfacePointVector() {
+        if (mpBegin && mpBegin[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+
 struct SurfaceInfo {
-    uint32_t m00;                                       // +0x00
-    uint32_t m04, m08, m0c, m10, m14, m18, m1c;         // +0x04 .. +0x1f
-    uint32_t m20, m24, m28, m2c, m30, m34, m38, m3c;    // +0x20 .. +0x3f
-    uint32_t m40, m44, m48, m4c, m50, m54;              // +0x40 .. +0x57
+    uint32_t mFlags;                // +0x00
+    uint32_t m04;                   // +0x04
+    uint32_t mShape;                // +0x08
+    uint32_t mKind;                 // +0x0c
+    float    mBounce;               // +0x10
+    float    mFrameBounce;          // +0x14
+    float    mSlide;                // +0x18
+    float    mRadius;               // +0x1c
+    float    mDeath;                // +0x20
+    float    mScout;                // +0x24
+    float    mVertical;             // +0x28
+    float    mKillHeight;           // +0x2c
+    float    mHeightRange;          // +0x30
+    float    mLifetime;             // +0x34
+    uint32_t mCollideEffect;        // +0x38
+    uint32_t mDeathEffect;          // +0x3c
+    SurfacePointVector mPoints;     // +0x40
+    uint32_t m54;                   // +0x54
+
+    SurfaceInfo()
+        : mFlags(0), mShape(0xffffffff), mKind(0xffffffff), mBounce(1.0f), mFrameBounce(1.0f), mSlide(0.0f), mRadius(0.0f),
+          mDeath(0.0f), mScout(1.0f), mVertical(0.0f), mKillHeight(0.0f), mHeightRange(0.0f), mLifetime(-1e9f),
+          mCollideEffect(0xffffffff), mDeathEffect(0xffffffff) {}
+    SurfaceInfo(const SurfaceInfo& other);  // 0x00a87280
+};
+SurfaceInfo* __cdecl CopySurfaces(SurfaceInfo* first, SurfaceInfo* last, SurfaceInfo* dest); // 0x00a87470
+
+struct SurfaceVector {
+    SurfaceInfo* mpBegin;       // +0x00
+    SurfaceInfo* mpEnd;         // +0x04
+    SurfaceInfo* mpCapacity;    // +0x08
+    uint32_t     mAllocator[2]; // +0x0c
+
+    void DoInsertValue(SurfaceInfo* pos, const SurfaceInfo& value); // 0x00a87d20
+    void DestroyRange(SurfaceInfo* first, SurfaceInfo* last);       // 0x00a87300
+    void push_back(const SurfaceInfo& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SurfaceInfo(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    SurfaceInfo* erase(SurfaceInfo* first, SurfaceInfo* last) {
+        SurfaceInfo* newEnd = CopySurfaces(last, mpEnd, first);
+        DestroyRange(newEnd, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
 };
 
 struct cCloudSourceParams {
@@ -525,20 +662,10 @@ struct cCloudSourceParams {
     float    mDurationMax;         // +0x018
     float    mPreroll;             // +0x01c
     uint32_t m20[4];               // +0x020
-    float    mDirMinX;             // +0x030
-    float    mDirMinY;             // +0x034
-    float    mDirMinZ;             // +0x038
-    float    mDirMaxX;             // +0x03c
-    float    mDirMaxY;             // +0x040
-    float    mDirMaxZ;             // +0x044
+    Float6   mDirection;           // +0x030
     float    mSpeedMin;            // +0x048
     float    mSpeedMax;            // +0x04c
-    float    mPosMinX;             // +0x050
-    float    mPosMinY;             // +0x054
-    float    mPosMinZ;             // +0x058
-    float    mPosMaxX;             // +0x05c
-    float    mPosMaxY;             // +0x060
-    float    mPosMaxZ;             // +0x064
+    Float6   mPosition;            // +0x050
     float    mRingInner;           // +0x068
     uint32_t m6c[0x29];            // +0x06c .. +0x10f
     long long mDrawInfoId;         // +0x110
@@ -558,7 +685,7 @@ struct cCloudSourceParams {
     float    mAnimSpeed;           // +0x138
     uint32_t m13c[0x1b];           // +0x13c .. +0x1a7
     uint32_t m1a8[2];              // +0x1a8 .. +0x1af
-    SP::SimpleVector<SurfaceInfo> mSurfaces; // +0x1b0
+    SurfaceVector mSurfaces;       // +0x1b0
     uint32_t m1c4[7];              // +0x1c4 .. +0x1df
     float    mAboveHeight;         // +0x1e0
     float    mBelowHeight;         // +0x1e4
@@ -694,7 +821,7 @@ extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v) throw(...);        
 void __cdecl ReadSubF  (Archive* ar, void* v);                          // 0x00a9a8d0
 
 void __cdecl ParseSurfaceOptions(const char* name, EA::ArgScript::cArguments* args,
-                                 void* out, void* parser); // 0x00a7d280
+                                 SurfaceInfo* out, EA::Swarm::cEffectsParser* parser); // 0x00a7d280
 
 struct cCloudSurfaceCommand {
     void*               mVtbl;   // +0x00
@@ -1649,124 +1776,6 @@ cCloudDescription::cCloudDescription()
     vb4.push_back(0.0f);
 }
 
-// @ 0x00f53b60
-void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
-{
-    float vout[3];
-    Float6 bounds;
-    bounds.mMin = g_cloudDir;
-    bounds.mMax = g_cloudDir;
-    const char* const* a;
-    const char* const* b;
-
-    args->MainArguments(0);
-    mParams->mFlags &= ~0x10u;
-
-    if (!args->HasFlag("point")) {
-        if ((a = args->OptionArguments("square", 1)) != 0) {
-            float d = ParseFloat(mParser, a[0]);
-            if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
-                bounds.mMin.x -= d; bounds.mMin.y -= d; bounds.mMax.x += d; bounds.mMax.y += d;
-            }
-        } else if ((a = args->OptionArguments("quad", 1)) != 0) {
-            ParseVec2(mParser, vout, a[0]);
-            if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
-                bounds.mMin.x -= vout[0]; bounds.mMin.y -= vout[1];
-                bounds.mMax.x += vout[0]; bounds.mMax.y += vout[1];
-            }
-        } else if ((a = args->OptionArguments("cube", 1)) != 0) {
-            ((S5*)&bounds)->m9910(ParseFloat(mParser, a[0]));
-        } else if ((a = args->OptionArguments("box", 1)) != 0) {
-            ParseVec3(mParser, vout, a[0]);
-            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
-        } else if ((a = args->OptionArguments("circle", 1)) != 0) {
-            mParams->mFlags |= 0x10u;
-            float r = ParseFloat(mParser, a[0]);
-            bounds.Shift(r, r, 0.0f);
-        } else if ((a = args->OptionArguments("sphere", 1)) != 0) {
-            mParams->mFlags |= 0x10u;
-            ((S5*)&bounds)->m9910(ParseFloat(mParser, a[0]));
-        } else if ((a = args->OptionArguments("ellipse", 1)) != 0 ||
-                   (a = args->OptionArguments("ellipsoid", 1)) != 0) {
-            mParams->mFlags |= 0x10u;
-            ParseVec3(mParser, vout, a[0]);
-            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
-        } else if ((b = args->OptionArguments("ring", 2)) != 0) {
-            float r = ParseFloat(mParser, b[0]);
-            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, b[1], 0.0f, 1.0f);
-            bounds.Shift(r, r, 0.0f);
-        } else if ((b = args->OptionArguments("torus", 2)) != 0) {
-            ParseVec3(mParser, vout, b[0]);
-            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, b[1], 0.0f, 1.0f);
-            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
-        }
-    }
-
-    a = args->OptionArguments("offset", 1);
-    if (a) {
-        float* p = (float*)ParseVec3(mParser, vout, a[0]);
-        if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
-            bounds.mMin.x += p[0]; bounds.mMax.x += p[0];
-            bounds.mMin.y += p[1]; bounds.mMax.y += p[1];
-            bounds.mMin.z += p[2]; bounds.mMax.z += p[2];
-        }
-    }
-    mParams->mPosMaxX = bounds.mMax.x;
-    mParams->mPosMaxY = bounds.mMax.y;
-    mParams->mPosMaxZ = bounds.mMax.z;
-    mParams->mPosMinX = bounds.mMin.x;
-    mParams->mPosMinY = bounds.mMin.y;
-    mParams->mPosMinZ = bounds.mMin.z;
-    if (args->HasFlag("scaleCloud"))    mParams->mFlags |= 0x800u;
-    if (args->HasFlag("resetIncoming")) mParams->mFlags |= 0x4000000u;
-}
-
-// @ 0x00f54040
-void cCloudSourceCommand::Speed(EA::ArgScript::cArguments* args)
-{
-    float fdir[3];
-    float tmp[3];
-    int   n;
-    args->MainArguments(0);
-    const char* const* a = args->OptionArguments("speed", &n, 1, 0x7fffffff);
-    if (a) {
-        float v = ParseFloat(mParser, a[0]);
-        float b = (n > 1) ? ParseFloat(mParser, a[1]) : 0.0f;
-        mParams->mSpeedMin = v - b;
-        mParams->mSpeedMax = b + v;
-    }
-    a = args->OptionArguments("dir", &n, 1, 2);
-    if (a) {
-        ParseVec3(mParser, fdir, a[0]);
-        float bx = g_cloudDir.x, by = g_cloudDir.y, bz = g_cloudDir.z;
-        if (n > 1) {
-            float* p = (float*)ParseVec3(mParser, tmp, a[1]);
-            bx = p[0]; by = p[1]; bz = p[2];
-        }
-        float inv = 1.0f / sqrtf((float)(fdir[0] * fdir[0] + fdir[1] * fdir[1]
-                                  + fdir[2] * fdir[2] + g_fEpsilon));
-        float ux = fdir[0] * inv;
-        float uy = fdir[1] * inv;
-        float uz = fdir[2] * inv;
-        mParams->mDirMinX = ux;
-        mParams->mDirMaxX = ux;
-        mParams->mDirMinY = uy;
-        mParams->mDirMaxY = uy;
-        mParams->mDirMinZ = uz;
-        mParams->mDirMaxZ = uz;
-        if (ux != g_fUnset && ux != -g_fUnset) {
-            mParams->mDirMinX = ux - bx;
-            mParams->mDirMinY = uy - by;
-            mParams->mDirMinZ = uz - bz;
-            mParams->mDirMaxX = ux + bx;
-            mParams->mDirMaxY = uy + by;
-            mParams->mDirMaxZ = uz + bz;
-        }
-    }
-    if (args->HasFlag("base"))          mParams->mFlags |= 0x8u;
-    if (args->HasFlag("scaleExisting")) mParams->mFlags |= 0x2000000u;
-}
-
 // A min/max pair written as one value (the delay and strength ranges at +0x200 and +0x208).
 struct FloatRange { float mMin, mMax; };
 static inline FloatRange MakeFloatRange(float v, float w)
@@ -1777,6 +1786,120 @@ static inline FloatRange MakeFloatRange(float v, float w)
     return r;
 }
 static inline EA::ArgScript::cIParser* TypedParser(void* p) { return (EA::ArgScript::cIParser*)p; }
+
+// @ 0x00f53b60
+void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
+{
+    args->MainArguments(0);
+
+    float topHalf = 0.0f;
+    Float6 bounds;
+    const float x = g_cloudDir.x;
+    const float y = g_cloudDir.y;
+    const float z = g_cloudDir.z;
+    mParams->mFlags &= ~0x10u;
+    bounds.mMin.x = x;
+    bounds.mMin.y = y;
+    bounds.mMin.z = z;
+    bounds.mMax.x = x;
+    bounds.mMax.y = y;
+    bounds.mMax.z = z;
+
+    if (!args->HasFlag("point")) {
+        const char* const* a;
+        if ((a = args->OptionArguments("square", 1)) != 0) {
+            const float half = TypedParser(mParser)->ParseFloat(a[0]);
+            bounds.InflateSquare(half, 0.0f, g_fUnset);
+        } else if ((a = args->OptionArguments("quad", 1)) != 0) {
+            const rw::math::fpu::Vector2Template<float, 0> half = TypedParser(mParser)->ParseVector2(a[0]);
+            bounds.InflateQuad(half, g_fUnset, topHalf);
+        } else if ((a = args->OptionArguments("cube", 1)) != 0) {
+            ((S5*)&bounds)->m9910(TypedParser(mParser)->ParseFloat(a[0]));
+        } else if ((a = args->OptionArguments("box", 1)) != 0) {
+            const Vector3 size = TypedParser(mParser)->ParseVector3(a[0]);
+            ((cSampleRange*)&bounds)->Erase(size);
+        } else if ((a = args->OptionArguments("circle", 1)) != 0) {
+            mParams->mFlags |= 0x10u;
+            const float radius = TypedParser(mParser)->ParseFloat(a[0]);
+            bounds.Shift(radius, radius, 0.0f);
+        } else if ((a = args->OptionArguments("sphere", 1)) != 0) {
+            mParams->mFlags |= 0x10u;
+            ((S5*)&bounds)->m9910(TypedParser(mParser)->ParseFloat(a[0]));
+        } else if ((a = args->OptionArguments("ellipse", 1)) != 0 || (a = args->OptionArguments("ellipsoid", 1)) != 0) {
+            mParams->mFlags |= 0x10u;
+            const Vector3 size = TypedParser(mParser)->ParseVector3(a[0]);
+            ((cSampleRange*)&bounds)->Erase(size);
+        } else if ((a = args->OptionArguments("ring", 2)) != 0) {
+            const float radius = TypedParser(mParser)->ParseFloat(a[0]);
+            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            bounds.Shift(radius, radius, 0.0f);
+        } else if ((a = args->OptionArguments("torus", 2)) != 0) {
+            const Vector3 size = TypedParser(mParser)->ParseVector3(a[0]);
+            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+            ((cSampleRange*)&bounds)->Erase(size);
+        }
+    }
+
+    const char* const* offset = args->OptionArguments("offset", 1);
+    if (offset != 0) {
+        Vector3 buffer;
+        const Vector3* __restrict shift = (const Vector3*)ParseVec3(mParser, &buffer, offset[0]);
+        bounds.Translate(*shift);
+    }
+
+    Float6* __restrict position = &mParams->mPosition;
+    const Float6* __restrict source = &bounds;
+    position->mMax = source->mMax;
+    position->mMin = source->mMin;
+
+    if (args->HasFlag("scaleCloud"))
+        mParams->mFlags |= 0x800u;
+    if (args->HasFlag("resetIncoming"))
+        mParams->mFlags |= 0x4000000u;
+}
+
+// @ 0x00f54040
+void cCloudSourceCommand::Speed(EA::ArgScript::cArguments* args)
+{
+    args->MainArguments(0);
+
+    int n;
+    const char* const* a = args->OptionArguments("speed", &n, 1, 0x7fffffff);
+    if (a != 0) {
+        float v = 0.0f;
+        float w = 0.0f;
+        v = TypedParser(mParser)->ParseFloat(a[0]);
+        if (n > 1)
+            w = TypedParser(mParser)->ParseFloat(a[1]);
+        *(FloatRange*)&mParams->mSpeedMin = MakeFloatRange(v, w);
+    }
+
+    a = args->OptionArguments("dir", &n, 1, 2);
+    if (a != 0) {
+        Vector3 direction = TypedParser(mParser)->ParseVector3(a[0]);
+        Vector3 extent;
+        extent.x = g_cloudDir.x;
+        extent.y = g_cloudDir.y;
+        extent.z = g_cloudDir.z;
+        if (n > 1)
+            extent = TypedParser(mParser)->ParseVector3(a[1]);
+
+        const float inv = 1.0f / sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z + 1e-8f);
+        Vector3 unit;
+        unit.x = direction.x * inv;
+        unit.y = direction.y * inv;
+        unit.z = direction.z * inv;
+        const float unset = g_fUnset;
+        mParams->mDirection.SetToPoint(unit);
+        mParams->mDirection.Inflate(extent, unset);
+    }
+
+    if (args->HasFlag("base"))
+        mParams->mFlags |= 0x8u;
+    if (args->HasFlag("scaleExisting"))
+        mParams->mFlags |= 0x2000000u;
+}
+
 
 // @ 0x00f54290
 void cCloudSourceCommand::Delay(EA::ArgScript::cArguments* args)
@@ -2964,33 +3087,12 @@ cCloudDescription& cCloudDescription::operator=(const cCloudDescription& src)
 void cCloudSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-
     SurfaceInfo info;
-    info.m00 = 0;
-    info.m04 = 0;
-    info.m08 = 0;
-    info.m0c = 0xffffffff;
-    info.m10 = 0xffffffff;
-    info.m14 = 0x3f800000;
-    info.m18 = 0x3f800000;
-    info.m1c = 0;
-    info.m20 = 0;
-    info.m24 = 0;
-    info.m28 = 0x3f800000;
-    info.m2c = 0;
-    info.m30 = 0;
-    info.m34 = 0;
-    info.m38 = 0xce6e6b28;
-    info.m3c = 0xffffffff;
-    info.m40 = 0xffffffff;
-    info.m44 = 0;
-    info.m48 = 0;
-    info.m4c = 0;
 
     if (args.HasFlag("reset"))
         mState->mSurfaces.clear();
 
-    ParseSurfaceOptions(argv[0], &args, &info.m04, mState->mpEffectsParser);
+    ParseSurfaceOptions(argv[0], &args, &info, mState->mpEffectsParser);
     mState->mSurfaces.push_back(info);
     mState->mFlags |= 0x1000;
 }
@@ -3111,7 +3213,11 @@ extern float g_01677840[];        // 0x01677840
 #define strstr StrStr
 
 namespace Mig559e0 {
-struct Vec3 { float x, y, z; };
+struct Vec3 {
+    float x, y, z;
+    float& operator[](int axis) { return (&x)[axis]; }
+    const float& operator[](int axis) const { return (&x)[axis]; }
+};
 
 #define PV(n) virtual void pv##n();
 struct IParser {
@@ -3283,8 +3389,22 @@ void ColorCommand::Execute(Arguments& args)
 }
 
 #pragma float_control(precise, off, push)
-static inline void AddVec_s00f5_5e80(Vec3& total, const Vec3& v) { Vec3* p = &total; p->x = v.x + p->x; p->y = v.y + p->y; p->z = v.z + p->z; }
-static inline void Normalize_s00f5_5e80(Vec3& out, const Vec3& v) { const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); out.x = v.x * inv; out.y = v.y * inv; out.z = v.z * inv; }
+static inline void AddForce(Vec3& total, const Vec3& force)
+{
+    total.x += force.x;
+    total.y += force.y;
+    total.z += force.z;
+}
+
+static inline void NormalizeDirection(Vec3& out, const Vec3& v)
+{
+    const float length = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
+    const float inv = 1.0f / length;
+    out.x = v.x * inv;
+    out.y = v.y * inv;
+    out.z = v.z * inv;
+}
+
 // @ 0x00f55e80
 void ForceCommand::Execute(Arguments& args)
 {
@@ -3295,23 +3415,26 @@ void ForceCommand::Execute(Arguments& args)
     const char** opt = args.OptionArguments("gravity", 1);
     if (opt)
     {
+        const float gravity = mParser->GetFloat(opt[0]);
         Vec3 g;
         g.x = 0.0f;
         g.y = 0.0f;
-        g.z = -mParser->GetFloat(opt[0]);
-        AddVec_s00f5_5e80(mState->mGravity, g);
+        g.z = -gravity;
+        AddForce(mState->mGravity, g);
     }
 
     int count;
     opt = args.OptionArguments("wind", &count, 1, 0x7fffffff);
     if (opt) {
-        Vec3 v;
-        Normalize_s00f5_5e80(v, mParser->GetVector(opt[0]));
+        Vec3 wind;
+        NormalizeDirection(wind, mParser->GetVector(opt[0]));
         if (count > 1) {
             float s = mParser->GetFloat(opt[1]);
-            v.x *= s; v.y *= s; v.z *= s;
+            wind.x *= s;
+            wind.y *= s;
+            wind.z *= s;
         }
-        AddVec_s00f5_5e80(mState->mGravity, v);
+        AddForce(mState->mGravity, wind);
     }
 
     opt = args.OptionArguments("worldWind", 1);
@@ -3471,10 +3594,15 @@ void WalkCommand::Execute(Arguments& args)
 // ==================== migrated command family from slice s00f56950 ====================
 extern "C" void FUN_00f52b80_00f52b80(void*, void*, void*);       // 0x00f52b80
 extern "C" void FUN_007ecc30_007ecc30(float, void*);              // 0x007ecc30
-extern "C" float* FUN_00aa2fe0_00aa2fe0(float*, void*, const char**, int); // 0x00aa2fe0
 extern "C" char g_0148e910[];                                      // 0x0148e910 (vtable)
 
 namespace Mig569e0 {
+// The pair of floats an option like "delay 1 0.5" gives; returned in memory.
+struct FloatPair {
+    float mLow, mHigh;
+    FloatPair() {}
+    FloatPair(const FloatPair& other) : mLow(other.mLow), mHigh(other.mHigh) {}
+};
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 
 #define PV(n) virtual void pv##n();
@@ -3539,7 +3667,7 @@ struct CloudState {
     char pad00[0x10];
     uint32_t mFlags;                     // +0x10
     char pad14[0x20 - 0x14];
-    float mDelayLo, mDelayHi;            // +0x20
+    FloatPair mDelay;                    // +0x20
     float mTriggerLo, mTriggerHi;        // +0x28
     char pad30[0x6c - 0x30];
     SimpleVector<float> mCurve;          // +0x6c
@@ -3643,31 +3771,35 @@ void SpeedCommand::Execute(Arguments569e0& args)
     FUN_00f52b80_00f52b80(&args, (char*)mState + 8, mParser);
 }
 
+FloatPair ParseDelayRange(Mig569e0::IParser* parser, const char** const& arguments, int count); // 0x00aa2fe0
+
 // @ 0x00f57300
 void DelayCommand::Execute(Arguments569e0& args)
 {
     const char** argv = args.MainArguments(1);
     mState->mCurve.resize(1);
-    mState->mCurve.mpBegin[0] = mParser->GetFloat(argv[0]);
+    float* curve = mState->mCurve.mpBegin;
+    curve[0] = mParser->GetFloat(argv[0]);
     mState->mFlags |= 2;
+
     int count;
-    const char** opt = args.OptionArguments("delay", &count, 1, 2);
-    if (opt) {
-        float out[2];
-        float* r = FUN_00aa2fe0_00aa2fe0(out, mParser, opt, count);
-        mState->mDelayLo = r[0];
-        mState->mDelayHi = r[1];
-    }
-    opt = args.OptionArguments("hold", &count, 1, 0x7fffffff);
-    if (opt) {
+    const char** delay = args.OptionArguments("delay", &count, 1, 2);
+    if (delay)
+        mState->mDelay = ParseDelayRange(mParser, delay, count);
+
+    const char** hold = args.OptionArguments("hold", &count, 1, 0x7fffffff);
+    if (hold) {
         mState->mFlags |= 0x10000000;
+        mState->mScale = mParser->GetFloat(hold[0]);
+        mState->mMode = 1;
     } else {
-        opt = args.OptionArguments("kill", &count, 1, 2);
-        if (!opt) return;
-        mState->mFlags |= 0x8000000;
+        const char** kill = args.OptionArguments("kill", &count, 1, 2);
+        if (kill) {
+            mState->mFlags |= 0x8000000;
+            mState->mScale = mParser->GetFloat(kill[0]);
+            mState->mMode = 1;
+        }
     }
-    mState->mScale = mParser->GetFloat(opt[0]);
-    mState->mMode = 1;
 }
 
 // @ 0x00f56cc0

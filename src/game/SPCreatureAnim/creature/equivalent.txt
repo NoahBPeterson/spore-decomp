@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPCreatureAnim/creature.cpp  ?CopyWiggleInstances@@YAPAUcreature_body_wiggle_instance_data@nSPCreatureAnim@@PAU12@00@Z  009b4a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b3460@nSPCreatureAnim@@YAHH@Z  009b3460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Bone_AddScaledVectors@@YAPAMPAMPAUBone@nSPCreatureAnim@@M@Z  009b53f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?Clear@creature_instance_data@nSPCreatureAnim@@QAEX_N@Z  009c4d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

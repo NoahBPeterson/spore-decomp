@@ -1460,7 +1460,9 @@ struct hkMassAndVelocity {
     hkReal   m_invInertia[9];      // +0x50 world inverse inertia (3x3, column stride 0x10)
 };
 struct hkConstraintCore {
-    hkUint8_s010a_a5f0 m_pad0[0x14];
+    hkReal  m_substepDeltaTime;    // +0x00
+    hkReal  m_substepInvDeltaTime; // +0x04
+    hkUint8_s010a_a5f0 m_pad0[0x0c];
     hkReal  m_f14;                 // +0x14
     hkReal  m_f18;                 // +0x18
     hkUint8_s010a_a5f0 m_pad1[0x0c];          // +0x1c .. 0x27
@@ -5750,398 +5752,317 @@ int f010aa3c0(int* p, float* b, int* stack_)
     return (int)end;
 }
 
-// @ 0x010aa5f0
-extern "C" void FUN_010aa5f0(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+// out = columns * v; the caller sets w.
+static __forceinline void RotateDirection(JacobianVector& out, const JacobianVector* columns, const JacobianVector& v)
 {
-    hkReal* dst = (hkReal*)out->m_cursor;
-    hkMassAndVelocity* bodyA = c->m_bodyA;
-    hkReal tau = c->m_f18;
-    hkMassAndVelocity* bodyB = c->m_bodyB;
+    float sum;
+    sum = v.z * columns[2].x;
+    sum += v.y * columns[1].x;
+    sum += v.x * columns[0].x;
+    out.x = sum;
+    sum = v.z * columns[2].y;
+    sum += v.y * columns[1].y;
+    sum += v.x * columns[0].y;
+    out.y = sum;
+    sum = v.z * columns[2].z;
+    sum += v.y * columns[1].z;
+    sum += v.x * columns[0].z;
+    out.z = sum;
+}
+// One row of a two-body constraint: the linear part, then the angular part of each body (times its inverse inertia).
+// row[0].w later holds the right-hand side, row[1].w the virtual mass and row[2].w the diagonal.
+static __forceinline void BuildLinearRow(JacobianVector* row, const JacobianVector& pivotA, const JacobianVector& pivotB,
+                                         const JacobianVector& direction, const hkMassAndVelocity* bodyA,
+                                         const hkMassAndVelocity* bodyB)
+{
+    row[0].x = direction.x;
+    row[0].y = direction.y;
+    row[0].z = direction.z;
+    row[0].w = direction.w;
 
-    dst[0] = a[4];
-    dst[1] = a[5];
-    dst[2] = a[6];
-    dst[3] = a[7];
-
-    hkVector4_s010a_a5f0 rA, rB;
-    rA.x = a[0] - bodyA->m_centerOfMass[0];
-    rA.y = a[1] - bodyA->m_centerOfMass[1];
-    rA.z = a[2] - bodyA->m_centerOfMass[2];
-    rB.x = a[0] - bodyB->m_centerOfMass[0];
-    rB.y = a[1] - bodyB->m_centerOfMass[1];
-    rB.z = a[2] - bodyB->m_centerOfMass[2];
-
-    hkReal cA0 = rA.y * a[6] - rA.z * a[5];
-    hkReal cA1 = rA.z * a[4] - rA.x * a[6];
-    hkReal cA2 = rA.x * a[5] - rA.y * a[4];
-
-    if (bodyA->m_useInvInertia == 0) {
-        dst[4] = cA0 * bodyA->m_invInertia[0] +
-                 (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
-        dst[5] = cA0 * bodyA->m_invInertia[1] +
-                 (cA1 * bodyA->m_invInertia[5] + cA2 * bodyA->m_invInertia[9]);
-        dst[6] = cA0 * bodyA->m_invInertia[2] +
-                 (cA1 * bodyA->m_invInertia[6] + cA2 * bodyA->m_invInertia[10]);
-    } else {
-        dst[4] = cA0;
-        dst[5] = cA1;
-        dst[6] = cA2;
+    JacobianVector armA;
+    JacobianVector armB;
+    SubtractInto(armA, pivotA, *(const JacobianVector*)bodyA->m_centerOfMass);
+    SubtractInto(armB, pivotB, *(const JacobianVector*)bodyB->m_centerOfMass);
+    {
+        JacobianVector arm;
+        CrossInto(arm, armA, direction);
+        if (bodyA->m_useInvInertia) {
+            CopyInto(row[1], arm);
+        } else {
+            RotateDirection(row[1], (const JacobianVector*)bodyA->m_invInertia, arm);
+            row[1].w = 0.0f;
+        }
     }
-    dst[7] = 0.0f;
-
-    hkReal cB0 = rB.z * a[5] - rB.y * a[6];
-    hkReal cB1 = rB.x * a[6] - rB.z * a[4];
-    hkReal cB2 = rB.y * a[4] - rB.x * a[5];
-
-    if (bodyB->m_useInvInertia == 0) {
-        dst[8]  = cB0 * bodyB->m_invInertia[0] +
-                  (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
-        dst[9]  = cB0 * bodyB->m_invInertia[1] +
-                  (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
-        dst[10] = cB0 * bodyB->m_invInertia[2] +
-                  (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
-        dst[11] = 0.0f;
-    } else {
-        dst[8]  = cB0;
-        dst[9]  = cB1;
-        dst[10] = cB2;
-        dst[11] = 0.0f;
+    {
+        JacobianVector arm;
+        CrossInto(arm, direction, armB);
+        if (bodyB->m_useInvInertia) {
+            CopyInto(row[2], arm);
+        } else {
+            RotateDirection(row[2], (const JacobianVector*)bodyB->m_invInertia, arm);
+            row[2].w = 0.0f;
+        }
     }
+}
+static __forceinline float DotOf(const JacobianVector& a, const JacobianVector& b)
+{
+    float sum = a.x * b.x;
+    sum += a.y * b.y;
+    sum += a.z * b.z;
+    return sum;
+}
+// The row's diagonal: J * M^-1 * J^T.
+static __forceinline float RowDiagonal(const JacobianVector* row, const hkMassAndVelocity* bodyA, const hkMassAndVelocity* bodyB)
+{
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[1], row[1]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[2], row[2]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diagX);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diagX);
+    AddInto(squaresA, squaresB, squaresA);
 
-    hkReal invMass =
-        ((((dst[10] * dst[10]) * bodyB->m_invInertia[2] +
-           (dst[6]  * dst[6])  * bodyA->m_invInertia[2]) +
-          ((dst[9]  * dst[9])  * bodyB->m_invInertia[1] +
-           (dst[5]  * dst[5])  * bodyA->m_invInertia[1])) +
-         ((dst[8]  * dst[8])  * bodyB->m_invInertia[0] +
-          (dst[4]  * dst[4])  * bodyA->m_invInertia[0])) +
-        ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
+    const float angular = SumOf(squaresA);
+    const float mass = bodyB->m_cfmScalar + bodyA->m_cfmScalar + HK_REAL_EPSILON;
+    return angular + mass;
+}
 
-    dst[11] = invMass;
-    dst[7]  = tau / invMass;
+struct hkSolverResults { hkReal m_impulseApplied; hkReal m_internalSolverData; };
+struct hk1dLinearFrictionInfo {
+    JacobianVector m_pivot;                     // +0x00
+    JacobianVector m_constrainedDofW;           // +0x10
+    hkReal m_maxFrictionForce;                  // +0x20
+    const hkSolverResults* m_lastSolverResults; // +0x24
+};
+struct hk1dLinearBilateralConstraintInfo {
+    JacobianVector m_pivotA;                    // +0x00
+    JacobianVector m_pivotB;                    // +0x10
+    JacobianVector m_constrainedDofW;           // +0x20
+};
+struct hk1dLinearBilateralConstraintUserTauInfo : hk1dLinearBilateralConstraintInfo {
+    hkReal m_tau;                               // +0x30
+    hkReal m_damping;                           // +0x34
+};
+struct hk1dLinearLimitInfo : hk1dLinearBilateralConstraintInfo {
+    hkReal m_min;                               // +0x30
+    hkReal m_max;                               // +0x34
+};
+struct hk1dLinearFrictionSchema { u32 m_header; hkReal m_maxImpulse; hkReal m_one; };         // 0xc0508
+struct hk1dBilateralSchema { u32 m_header; };                                                  // 0x4050f
+struct hk1dBilateralUserTauSchema { u32 m_header; hkReal m_tau; hkReal m_damping; };           // 0xc0510
+struct hk1dLinearLimitSchema { u32 m_header; hkReal m_min; hkReal m_max; };                    // 0xc050d
 
-    hkReal g1 = *(hkReal*)((char*)(*(int*)(a + 9)) + 4);
-    hkReal* p = (hkReal*)out->m_typeCursor;
-    hkReal g3 = a[8];
-    hkReal g4 = *(hkReal*)c;
-    ((u32*)p)[0] = 0xc0508;
-    ((u32*)p)[2] = 0x3f800000;
-    p[1] = g3 * g4;
-    out->m_cursor = dst + 0xc;
-    out->m_typeCursor = p + 3;
-    dst[3] = g1 * c->m_f14;
+// @ 0x010aa5f0
+extern "C" void FUN_010aa5f0(const hk1dLinearFrictionInfo* info, const hkConstraintCore* in, hkJacobian* out)
+{
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkReal virtualMassFactor = in->m_f18;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+
+    BuildLinearRow(row, info->m_pivot, info->m_pivot, info->m_constrainedDofW, bodyA, bodyB);
+    const float diagonal = RowDiagonal(row, bodyA, bodyB);
+    row[2].w = diagonal;
+    row[1].w = virtualMassFactor / diagonal;
+
+    const hkReal lastSolverData = info->m_lastSolverResults->m_internalSolverData;
+    hk1dLinearFrictionSchema* const schema = (hk1dLinearFrictionSchema*)out->m_typeCursor;
+    const hkReal maxImpulse = info->m_maxFrictionForce * in->m_substepDeltaTime;
+    schema->m_header = 0xc0508;
+    schema->m_maxImpulse = maxImpulse;
+    schema->m_one = 1.0f;
+    out->m_cursor = row + 3;
+    out->m_typeCursor = schema + 1;
+    row[0].w = lastSolverData * in->m_f14;
 }
 
 // @ 0x010aa890
-extern "C" void FUN_010aa890(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aa890(const hk1dLinearBilateralConstraintInfo* info, const hkConstraintCore* in, hkJacobian* out)
 {
-    hkMassAndVelocity* bodyA = c->m_bodyA;
-    hkReal tau = c->m_f18;
-    hkMassAndVelocity* bodyB = c->m_bodyB;
-    hkReal f4 = c->m_f14;
-    hkReal* dst = (hkReal*)out->m_cursor;
-    hkReal* p = (hkReal*)out->m_typeCursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkReal virtualMassFactor = in->m_f18;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    hk1dBilateralSchema* const schema = (hk1dBilateralSchema*)out->m_typeCursor;
+    const hkReal rhsFactor = in->m_f14;
 
-    dst[0] = a[8];
-    dst[1] = a[9];
-    dst[2] = a[10];
-    dst[3] = a[0xb];
+    BuildLinearRow(row, info->m_pivotA, info->m_pivotB, info->m_constrainedDofW, bodyA, bodyB);
+    const float diagonal = RowDiagonal(row, bodyA, bodyB);
+    row[2].w = diagonal;
+    row[1].w = virtualMassFactor / diagonal;
 
-    hkVector4_s010a_a5f0 rA, rB;
-    rA.x = a[0] - bodyA->m_centerOfMass[0];
-    rA.y = a[1] - bodyA->m_centerOfMass[1];
-    rA.z = a[2] - bodyA->m_centerOfMass[2];
-    rB.x = a[4] - bodyB->m_centerOfMass[0];
-    rB.y = a[5] - bodyB->m_centerOfMass[1];
-    rB.z = a[6] - bodyB->m_centerOfMass[2];
+    JacobianVector separation;
+    SubtractInto(separation, info->m_pivotB, info->m_pivotA);
+    const JacobianVector& direction = info->m_constrainedDofW;
+    float error = separation.x * direction.x;
+    error += separation.z * direction.z;
+    error += separation.y * direction.y;
+    row[0].w = error * rhsFactor;
 
-    hkReal cA0 = rA.y * a[10] - rA.z * a[9];
-    hkReal cA1 = rA.z * a[8] - rA.x * a[10];
-    hkReal cA2 = rA.x * a[9] - rA.y * a[8];
-
-    if (bodyA->m_useInvInertia == 0) {
-        dst[4] = cA0 * bodyA->m_invInertia[0] +
-                 (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
-        dst[5] = cA0 * bodyA->m_invInertia[1] +
-                 (cA1 * bodyA->m_invInertia[5] + cA2 * bodyA->m_invInertia[9]);
-        dst[6] = cA0 * bodyA->m_invInertia[2] +
-                 (cA1 * bodyA->m_invInertia[6] + cA2 * bodyA->m_invInertia[10]);
-    } else {
-        dst[4] = cA0;
-        dst[5] = cA1;
-        dst[6] = cA2;
-    }
-    dst[7] = 0.0f;
-
-    hkReal cB0 = rB.z * a[9] - rB.y * a[10];
-    hkReal cB1 = rB.x * a[10] - rB.z * a[8];
-    hkReal cB2 = rB.y * a[8] - rB.x * a[9];
-
-    if (bodyB->m_useInvInertia == 0) {
-        dst[8]  = cB0 * bodyB->m_invInertia[0] +
-                  (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
-        dst[9]  = cB0 * bodyB->m_invInertia[1] +
-                  (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
-        dst[10] = cB0 * bodyB->m_invInertia[2] +
-                  (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
-        dst[11] = 0.0f;
-    } else {
-        dst[8]  = cB0;
-        dst[9]  = cB1;
-        dst[10] = cB2;
-        dst[11] = 0.0f;
-    }
-
-    hkReal invMass =
-        ((((dst[10] * dst[10]) * bodyB->m_invInertia[2] +
-           (dst[6]  * dst[6])  * bodyA->m_invInertia[2]) +
-          ((dst[9]  * dst[9])  * bodyB->m_invInertia[1] +
-           (dst[5]  * dst[5])  * bodyA->m_invInertia[1])) +
-         ((dst[8]  * dst[8])  * bodyB->m_invInertia[0] +
-          (dst[4]  * dst[4])  * bodyA->m_invInertia[0])) +
-        ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
-
-    dst[11] = invMass;
-    dst[7]  = tau / invMass;
-
-    dst[3] = ((a[5] - a[1]) * a[9] +
-              ((a[6] - a[2]) * a[10] + (a[4] - a[0]) * a[8])) * f4;
-
-    ((u32*)p)[0] = 0x4050f;
-    out->m_cursor = dst + 0xc;
-    out->m_typeCursor = p + 1;
+    schema->m_header = 0x4050f;
+    out->m_cursor = row + 3;
+    out->m_typeCursor = schema + 1;
 }
 
 // @ 0x010aab50
-extern "C" void FUN_010aab50(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aab50(const hk1dLinearBilateralConstraintUserTauInfo* info, const hkConstraintCore* in, hkJacobian* out)
 {
-    hkMassAndVelocity* bodyA = c->m_bodyA;
-    hkReal tau = c->m_f14;
-    hkMassAndVelocity* bodyB = c->m_bodyB;
-    hkReal* dst = (hkReal*)out->m_cursor;
-    hkReal* p = (hkReal*)out->m_typeCursor;
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkReal rhsFactor = in->m_f14;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+    hk1dBilateralUserTauSchema* const schema = (hk1dBilateralUserTauSchema*)out->m_typeCursor;
 
-    dst[0] = a[8];
-    dst[1] = a[9];
-    dst[2] = a[10];
-    dst[3] = a[0xb];
+    BuildLinearRow(row, info->m_pivotA, info->m_pivotB, info->m_constrainedDofW, bodyA, bodyB);
+    const float diagonal = RowDiagonal(row, bodyA, bodyB);
+    row[2].w = diagonal;
+    row[1].w = HK_REAL_ONE / diagonal;
 
-    hkVector4_s010a_a5f0 rA, rB;
-    rA.x = a[0] - bodyA->m_centerOfMass[0];
-    rA.y = a[1] - bodyA->m_centerOfMass[1];
-    rA.z = a[2] - bodyA->m_centerOfMass[2];
-    rB.x = a[4] - bodyB->m_centerOfMass[0];
-    rB.y = a[5] - bodyB->m_centerOfMass[1];
-    rB.z = a[6] - bodyB->m_centerOfMass[2];
+    JacobianVector separation;
+    SubtractInto(separation, info->m_pivotB, info->m_pivotA);
+    row[0].w = DotOf(info->m_constrainedDofW, separation) * rhsFactor;
 
-    hkReal cA0 = rA.y * a[10] - rA.z * a[9];
-    hkReal cA1 = rA.z * a[8] - rA.x * a[10];
-    hkReal cA2 = rA.x * a[9] - rA.y * a[8];
-
-    if (bodyA->m_useInvInertia == 0) {
-        dst[4] = cA0 * bodyA->m_invInertia[0] +
-                 (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
-        dst[5] = cA0 * bodyA->m_invInertia[1] +
-                 (cA1 * bodyA->m_invInertia[5] + cA2 * bodyA->m_invInertia[9]);
-        dst[6] = cA0 * bodyA->m_invInertia[2] +
-                 (cA1 * bodyA->m_invInertia[6] + cA2 * bodyA->m_invInertia[10]);
-    } else {
-        dst[4] = cA0;
-        dst[5] = cA1;
-        dst[6] = cA2;
-    }
-    dst[7] = 0.0f;
-
-    hkReal cB0 = rB.z * a[9] - rB.y * a[10];
-    hkReal cB1 = rB.x * a[10] - rB.z * a[8];
-    hkReal cB2 = rB.y * a[8] - rB.x * a[9];
-
-    if (bodyB->m_useInvInertia == 0) {
-        dst[8]  = cB0 * bodyB->m_invInertia[0] +
-                  (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
-        dst[9]  = cB0 * bodyB->m_invInertia[1] +
-                  (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
-        dst[10] = cB0 * bodyB->m_invInertia[2] +
-                  (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
-        dst[11] = 0.0f;
-    } else {
-        dst[8]  = cB0;
-        dst[9]  = cB1;
-        dst[10] = cB2;
-        dst[11] = 0.0f;
-    }
-
-    hkReal invMass =
-        ((((dst[10] * dst[10]) * bodyB->m_invInertia[2] +
-           (dst[6]  * dst[6])  * bodyA->m_invInertia[2]) +
-          ((dst[9]  * dst[9])  * bodyB->m_invInertia[1] +
-           (dst[5]  * dst[5])  * bodyA->m_invInertia[1])) +
-         ((dst[8]  * dst[8])  * bodyB->m_invInertia[0] +
-          (dst[4]  * dst[4])  * bodyA->m_invInertia[0])) +
-        ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
-
-    dst[11] = invMass;
-    dst[7]  = HK_REAL_ONE / invMass;
-
-    dst[3] = ((a[6] - a[2]) * a[10] +
-              ((a[5] - a[1]) * a[9] + (a[4] - a[0]) * a[8])) * tau;
-
-    p[1] = a[0xc];
-    ((u32*)p)[0] = 0xc0510;
-    p[2] = a[0xd];
-    out->m_cursor = dst + 0xc;
-    out->m_typeCursor = p + 3;
+    const hkReal damping = info->m_damping;
+    const hkReal tau = info->m_tau;
+    schema->m_header = 0xc0510;
+    schema->m_tau = tau;
+    schema->m_damping = damping;
+    out->m_cursor = row + 3;
+    out->m_typeCursor = schema + 1;
 }
 
 // @ 0x010aae10
-extern "C" void FUN_010aae10(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+extern "C" void FUN_010aae10(const hk1dLinearLimitInfo* info, const hkConstraintCore* in, hkJacobian* out)
 {
-    hkReal* dst = (hkReal*)out->m_cursor;
-    hkReal f4 = c->m_f14;
-    hkReal tau = c->m_f18;
-    hkMassAndVelocity* bodyA = c->m_bodyA;
-    hkMassAndVelocity* bodyB = c->m_bodyB;
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkReal virtualMassFactor = in->m_f18;
+    const hkReal rhsFactor = in->m_f14;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
 
-    dst[0] = a[8];
-    dst[1] = a[9];
-    dst[2] = a[10];
-    dst[3] = a[0xb];
+    BuildLinearRow(row, info->m_pivotA, info->m_pivotB, info->m_constrainedDofW, bodyA, bodyB);
+    const float diagonal = RowDiagonal(row, bodyA, bodyB);
+    row[2].w = diagonal;
+    row[1].w = virtualMassFactor / diagonal;
 
-    hkVector4_s010a_a5f0 rA, rB;
-    rA.x = a[0] - bodyA->m_centerOfMass[0];
-    rA.y = a[1] - bodyA->m_centerOfMass[1];
-    rA.z = a[2] - bodyA->m_centerOfMass[2];
-    rB.x = a[4] - bodyB->m_centerOfMass[0];
-    rB.y = a[5] - bodyB->m_centerOfMass[1];
-    rB.z = a[6] - bodyB->m_centerOfMass[2];
+    JacobianVector separation;
+    SubtractInto(separation, info->m_pivotB, info->m_pivotA);
+    row[0].w = DotOf(info->m_constrainedDofW, separation) * rhsFactor;
 
-    hkReal cA0 = rA.y * a[10] - rA.z * a[9];
-    hkReal cA1 = rA.z * a[8] - rA.x * a[10];
-    hkReal cA2 = rA.x * a[9] - rA.y * a[8];
-
-    if (bodyA->m_useInvInertia == 0) {
-        dst[4] = cA0 * bodyA->m_invInertia[0] +
-                 (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
-        dst[5] = cA0 * bodyA->m_invInertia[1] +
-                 (cA1 * bodyA->m_invInertia[5] + cA2 * bodyA->m_invInertia[9]);
-        dst[6] = cA0 * bodyA->m_invInertia[2] +
-                 (cA1 * bodyA->m_invInertia[6] + cA2 * bodyA->m_invInertia[10]);
-    } else {
-        dst[4] = cA0;
-        dst[5] = cA1;
-        dst[6] = cA2;
-    }
-    dst[7] = 0.0f;
-
-    hkReal cB0 = rB.z * a[9] - rB.y * a[10];
-    hkReal cB1 = rB.x * a[10] - rB.z * a[8];
-    hkReal cB2 = rB.y * a[8] - rB.x * a[9];
-
-    if (bodyB->m_useInvInertia == 0) {
-        dst[8]  = cB0 * bodyB->m_invInertia[0] +
-                  (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
-        dst[9]  = cB0 * bodyB->m_invInertia[1] +
-                  (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
-        dst[10] = cB0 * bodyB->m_invInertia[2] +
-                  (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
-        dst[11] = 0.0f;
-    } else {
-        dst[8]  = cB0;
-        dst[9]  = cB1;
-        dst[10] = cB2;
-        dst[11] = 0.0f;
-    }
-
-    hkReal invMass =
-        ((((dst[10] * dst[10]) * bodyB->m_invInertia[2] +
-           (dst[6]  * dst[6])  * bodyA->m_invInertia[2]) +
-          ((dst[9]  * dst[9])  * bodyB->m_invInertia[1] +
-           (dst[5]  * dst[5])  * bodyA->m_invInertia[1])) +
-         ((dst[8]  * dst[8])  * bodyB->m_invInertia[0] +
-          (dst[4]  * dst[4])  * bodyA->m_invInertia[0])) +
-        ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
-
-    dst[11] = invMass;
-    dst[7]  = tau / invMass;
-
-    dst[3] = ((a[6] - a[2]) * a[10] +
-              ((a[4] - a[0]) * a[8] + (a[5] - a[1]) * a[9])) * f4;
-
-    hkReal f1b = c->m_f14;
-    hkReal f4b = a[0xc];
-    hkReal f2b = a[0xd];
-    hkReal* p = (hkReal*)out->m_typeCursor;
-    ((u32*)p)[0] = 0xc050d;
-    p[1] = -f1b * f4b;
-    p[2] = -f1b * f2b;
-    out->m_cursor = dst + 0xc;
-    out->m_typeCursor = p + 3;
+    const hkReal limitFactor = -in->m_f14;
+    const hkReal minimum = limitFactor * info->m_min;
+    const hkReal maximum = limitFactor * info->m_max;
+    hk1dLinearLimitSchema* const schema = (hk1dLinearLimitSchema*)out->m_typeCursor;
+    schema->m_header = 0xc050d;
+    schema->m_min = minimum;
+    schema->m_max = maximum;
+    out->m_cursor = row + 3;
+    out->m_typeCursor = schema + 1;
 }
 
-// @ 0x010ab0e0
-extern "C" void FUN_010ab0e0(hkReal* a, hkConstraintCore* c, hkJacobian* out)
+// out = columns * (x, y, z); the caller sets w.
+static __forceinline void RotateAxis(JacobianVector& out, const JacobianVector* columns, float x, float y, float z)
 {
-    hkReal f1 = a[7];
-    hkReal* dst = (hkReal*)out->m_cursor;
-    hkMassAndVelocity* bodyB = c->m_bodyB;
-    hkMassAndVelocity* bodyA = c->m_bodyA;
-    hkReal* p = (hkReal*)out->m_typeCursor;
+    float sum;
+    sum = z * columns[2].x;
+    sum += y * columns[1].x;
+    sum += x * columns[0].x;
+    out.x = sum;
+    sum = z * columns[2].y;
+    sum += y * columns[1].y;
+    sum += x * columns[0].y;
+    out.y = sum;
+    sum = z * columns[2].z;
+    sum += y * columns[1].z;
+    sum += x * columns[0].z;
+    out.z = sum;
+}
+// The same product, summed in the order the row of body B uses.
+static __forceinline void RotateNegatedAxis(JacobianVector& out, const JacobianVector* columns, float x, float y, float z)
+{
+    float sum;
+    sum = y * columns[1].x;
+    sum += z * columns[2].x;
+    sum += x * columns[0].x;
+    out.x = sum;
+    sum = x * columns[0].y;
+    sum += y * columns[1].y;
+    sum += z * columns[2].y;
+    out.y = sum;
+    sum = x * columns[0].z;
+    sum += y * columns[1].z;
+    sum += z * columns[2].z;
+    out.z = sum;
+}
+struct hk1dAngularLimitInfo {
+    JacobianVector m_constrainedDofW;           // +0x00
+    hkReal m_min;                               // +0x10
+    hkReal m_max;                               // +0x14
+    hkReal m_computedAngle;                     // +0x18
+    hkReal m_tau;                               // +0x1c
+};
+struct hk1dAngularLimitSchema { u32 m_header; hkReal m_min; hkReal m_max; hkReal m_tau; };     // 0x10060c
 
-    if (bodyA->m_useInvInertia == 0) {
-        hkReal x = a[0];
-        hkReal y = a[1];
-        hkReal z = a[2];
-        dst[0] = x * bodyA->m_invInertia[0] +
-                 (y * bodyA->m_invInertia[4] + z * bodyA->m_invInertia[8]);
-        dst[1] = x * bodyA->m_invInertia[1] +
-                 (y * bodyA->m_invInertia[5] + z * bodyA->m_invInertia[9]);
-        dst[2] = x * bodyA->m_invInertia[2] +
-                 (y * bodyA->m_invInertia[6] + z * bodyA->m_invInertia[10]);
-        dst[3] = 0.0f;
+// @ 0x010ab0e0
+extern "C" void FUN_010ab0e0(const hk1dAngularLimitInfo* info, const hkConstraintCore* in, hkJacobian* out)
+{
+    const hkReal tau = info->m_tau;
+    JacobianVector* const row = (JacobianVector*)out->m_cursor;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    hk1dAngularLimitSchema* const schema = (hk1dAngularLimitSchema*)out->m_typeCursor;
+    const JacobianVector& axis = info->m_constrainedDofW;
+
+    if (bodyA->m_useInvInertia) {
+        row[0].x = axis.x;
+        row[0].y = axis.y;
+        row[0].z = axis.z;
+        row[0].w = axis.w;
     } else {
-        dst[0] = a[0];
-        dst[1] = a[1];
-        dst[2] = a[2];
-        dst[3] = a[3];
+        const float x = axis.x;
+        const float y = axis.y;
+        const float z = axis.z;
+        RotateAxis(row[0], (const JacobianVector*)bodyA->m_invInertia, x, y, z);
+        _ReadWriteBarrier();
+        row[0].w = 0.0f;
+    }
+    if (bodyB->m_useInvInertia) {
+        row[1].x = -axis.x;
+        row[1].y = -axis.y;
+        row[1].z = -axis.z;
+        row[1].w = -axis.w;
+    } else {
+        const float x = -axis.x;
+        const float y = -axis.y;
+        const float z = -axis.z;
+        RotateNegatedAxis(row[1], (const JacobianVector*)bodyB->m_invInertia, x, y, z);
+        row[1].w = 0.0f;
     }
 
-    hkReal nx = -a[0];
-    if (bodyB->m_useInvInertia == 0) {
-        hkReal ny = -a[1];
-        hkReal nz = -a[2];
-        dst[4] = nx * bodyB->m_invInertia[0] +
-                 (nz * bodyB->m_invInertia[8] + ny * bodyB->m_invInertia[4]);
-        dst[5] = nz * bodyB->m_invInertia[9] +
-                 (ny * bodyB->m_invInertia[5] + nx * bodyB->m_invInertia[1]);
-        dst[6] = nz * bodyB->m_invInertia[10] +
-                 (ny * bodyB->m_invInertia[6] + nx * bodyB->m_invInertia[2]);
-        dst[7] = 0.0f;
-    } else {
-        dst[4] = nx;
-        dst[5] = -a[1];
-        dst[6] = -a[2];
-        dst[7] = -a[3];
-    }
+    JacobianVector squaresA;
+    MultiplyInto(squaresA, row[0], row[0]);
+    JacobianVector squaresB;
+    MultiplyInto(squaresB, row[1], row[1]);
+    MultiplyInto(squaresA, squaresA, *(const JacobianVector*)&bodyA->m_diagX);
+    MultiplyInto(squaresB, squaresB, *(const JacobianVector*)&bodyB->m_diagX);
+    AddInto(squaresA, squaresB, squaresA);
+    float diagonal = squaresA.x;
+    diagonal += squaresA.z;
+    diagonal += squaresA.y;
+    diagonal += HK_REAL_EPSILON;
+    row[0].w = HK_REAL_ONE / diagonal;
 
-    dst[3] = HK_REAL_ONE /
-        (((((dst[6] * dst[6]) * bodyB->m_invInertia[2] +
-            (dst[2] * dst[2]) * bodyA->m_invInertia[2]) +
-           ((dst[4] * dst[4]) * bodyB->m_invInertia[0] +
-            (dst[0] * dst[0]) * bodyA->m_invInertia[0])) +
-          ((dst[5] * dst[5]) * bodyB->m_invInertia[1] +
-           (dst[1] * dst[1]) * bodyA->m_invInertia[1])) +
-         HK_REAL_EPSILON);
-
-    hkReal f2 = -*(hkReal*)((char*)c + 4);
-    hkReal f3 = a[4];
-    hkReal f4 = a[5];
-    ((u32*)p)[0] = 0x10060c;
-    p[1] = (f2 * f3) * f1;
-    p[2] = (f2 * f4) * f1;
-    p[3] = f1;
-    out->m_typeCursor = p + 4;
-    out->m_cursor = dst + 8;
-    dst[7] = f2 * a[6];
+    const hkReal rhsFactor = -in->m_substepInvDeltaTime;
+    const hkReal minimum = rhsFactor * info->m_min * tau;
+    const hkReal maximum = rhsFactor * info->m_max * tau;
+    schema->m_header = 0x10060c;
+    schema->m_min = minimum;
+    schema->m_max = maximum;
+    schema->m_tau = tau;
+    out->m_typeCursor = schema + 1;
+    out->m_cursor = row + 2;
+    row[1].w = rhsFactor * info->m_computedAngle;
 }
 
 // @ 0x010ab2d0

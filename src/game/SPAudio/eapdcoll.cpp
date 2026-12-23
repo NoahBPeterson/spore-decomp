@@ -62,6 +62,8 @@ struct InsResult {
     CollNode*  node;
     CollNode** bucket;
     bool       ok;
+    InsResult() {}
+    InsResult(CollNode* n, CollNode** b, bool inserted) : node(n), bucket(b), ok(inserted) {}
 };
 
 struct CollIter;
@@ -186,7 +188,7 @@ public:
     CollNode*  AllocNode(CollNode* src);                          // 0xa57aa0
     void       FreeList(CollNode** v, unsigned n);                // 0xa57af0
     Pair*      EraseNode(Pair* out, CollNode* key, CollNode** bucket); // 0xa583e0
-    InsResult* InsertIns(InsResult* out, CollNode* key, unsigned unused); // 0xa58480
+    InsResult  InsertIns(CollNode* key, unsigned unused); // 0xa58480
 };
 
 struct FixedVectorBuffer {
@@ -440,33 +442,27 @@ NOINLINE bool CollReadClassNew()
 
 // @ 0x00a58480
 namespace EA { namespace Audio { namespace Eapd {
-InsResult* CollTable::InsertIns(InsResult* out, CollNode* key, unsigned unused)
+InsResult CollTable::InsertIns(CollNode* key, unsigned)
 {
-    (void)unused;
-    unsigned h = HashOf(key);
-    unsigned b = h % mBucketCount;
-    CollNode** bp = mBuckets + b;
-    CollNode* found = Find(*bp, key, h);
-    if (found) {
-        out->node = found;
-        out->bucket = bp;
-        out->ok = false;
-        return out;
+    const unsigned h = HashOf(key);
+    const unsigned nCount = mBucketCount;
+    unsigned b = h % nCount;
+    CollNode** const bp = mBuckets + b;
+    CollNode* const found = Find(*bp, key, h);
+    if (found == 0) {
+        RehashResult rr;
+        mPolicy.Rehash(&rr, nCount, mElems, 1);
+        CollNode* const node = AllocNode(key);
+        if (rr.grow) {
+            b = h % rr.count;
+            FreeChains(rr.count);
+        }
+        node->mChain = mBuckets[b];
+        mBuckets[b] = node;
+        ++mElems;
+        return InsResult(node, mBuckets + b, true);
     }
-    RehashResult rr;
-    mPolicy.Rehash(&rr, mBucketCount, mElems, 1);
-    CollNode* node = AllocNode(key);
-    if (rr.grow) {
-        b = h % rr.count;
-        FreeChains(rr.count);
-    }
-    node->mChain = mBuckets[b];
-    mBuckets[b] = node;
-    ++mElems;
-    out->node = node;
-    out->bucket = mBuckets + b;
-    out->ok = true;
-    return out;
+    return InsResult(found, bp, false);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -662,7 +658,7 @@ NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
             CollNode* n = static_cast<CollNode*>(mPool.Alloc());
             FUN_011e0744(n, data, count * 12);
             InsResult ins;
-            mTable.InsertIns(&ins, reinterpret_cast<CollNode*>(&key), 0);
+            ins = mTable.InsertIns(reinterpret_cast<CollNode*>(&key), 0);
             CollList* head = &mList;
             n->mPrev = reinterpret_cast<CollNode*>(head->prev);
             n->mNext = reinterpret_cast<CollNode*>(head);
