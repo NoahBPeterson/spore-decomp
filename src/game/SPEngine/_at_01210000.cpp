@@ -924,26 +924,7 @@ void Unwind_01216210(Frame fp)
 
 // @ 0x012162a0 (source in src/game/SPEngine/SPAppSplitModelDescription.cpp)
 
-// @ 0x01216400  (sixteen tagged deletes of the first argument, FuncInfo 0x015043d0)
-void Unwind_01216400(Frame fp)
-{
-    Del(fp, 0x08, g_tag14134d0);
-    Del(fp, 0x08, g_tag14134c0);
-    Del(fp, 0x08, g_tag14134ac);
-    Del(fp, 0x08, g_tag1413498);
-    Del(fp, 0x08, g_tag1413484);
-    Del(fp, 0x08, g_tag141346c);
-    Del(fp, 0x08, g_tag1413454);
-    Del(fp, 0x08, g_tag1413444);
-    Del(fp, 0x08, g_tag141342c);
-    Del(fp, 0x08, g_tag141341c);
-    Del(fp, 0x08, g_tag1413404);
-    Del(fp, 0x08, g_tag14133f0);
-    Del(fp, 0x08, g_tag14133dc);
-    Del(fp, 0x08, g_tag14133c8);
-    Del(fp, 0x08, g_tag14133b4);
-    Del(fp, 0x08, g_tag14133a0);
-}
+// @ 0x01216400 (source in src/game/SPEngine/SPAppStateManager.cpp)
 
 // @ 0x012166f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012166f0(Frame fp)
