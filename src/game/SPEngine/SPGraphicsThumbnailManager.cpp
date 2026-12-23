@@ -8332,3 +8332,6 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
 
 // @ 0x01214e50 __unwindfunclet$?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007bbf80)
+
+// @ 0x01215230 __unwindfunclet$?SetupSplat@cThumbnailManagerSplat@SPL@@QAEXHPBUcRenderTargetRectID@SP@@HHHHHHH00H@Z$1
+// (the unwind funclet the compiler emits for the function at 0x007c1c10)

@@ -638,20 +638,7 @@ void Unwind_01215150(Frame fp)
     for (int i = 0; i < 9; ++i) cleanup_delete(((void**)((char*)fp - 0x10))[0], g_tagUI13eb8a4);
 }
 
-// @ 0x01215230
-void Unwind_01215230(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x88))->d();
-    ((T_7a9610*)((char*)fp - 0x80))->d();
-    ((T_7a9610*)((char*)fp - 0x74))->d();
-    ((T_7a9610*)((char*)fp - 0x78))->d();
-    ((T_7a9610*)((char*)fp - 0x84))->d();
-    ((T_7a9610*)((char*)fp - 0x84))->d();
-    ((T_7a9610*)((char*)fp - 0x78))->d();
-    ((T_7a9610*)((char*)fp - 0x74))->d();
-    ((T_7a9610*)((char*)fp - 0x80))->d();
-    ((T_7a9610*)((char*)fp - 0x88))->d();
-}
+// @ 0x01215230 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x012152a0
 void Unwind_012152a0(Frame fp)
