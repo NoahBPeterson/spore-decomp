@@ -576,36 +576,43 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
     return 1;
 }
 
+__forceinline float LengthSquared(const Vector3& v)
+{
+    return v.x * v.x + (v.y * v.y + v.z * v.z);
+}
+__forceinline float PositionDistanceSquared(const Vector3& a, const Vector3& b)
+{
+    Vector3 offset;
+    offset.x = a.x - b.x;
+    offset.y = a.y - b.y;
+    offset.z = a.z - b.z;
+    float distanceSquared = offset.x * offset.x;
+    distanceSquared += offset.y * offset.y;
+    distanceSquared += offset.z * offset.z;
+    return distanceSquared;
+}
 // @ 0x00d6e680
 float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stimuli* stimuli, char* out)
 {
     (void)a1; (void)a2; (void)a3;
-    void* mgr = SP::NounManager();
-    void* av  = ((SP::cGameNounManager*)(mgr))->GetAvatar();
-    Creature* other = (Creature*)BuildingTarget(av);
-    if (other != 0) {
-        void* iVar7 = self ? (void*)&self->mSub5a8 : 0;
-        void* iVar5 = ((SP::cSPCreatureBase*)other)->GetTargetObject();
-        if (iVar5 != iVar7) {
+    Creature* creature = self;
+    Creature* avatar = (Creature*)BuildingTarget(SP::NounManager()->GetAvatar());
+    if (avatar != 0) {
+        void* ownCombatant = creature ? (void*)&creature->mSub5a8 : 0;
+        if (((SP::cSPCreatureBase*)avatar)->GetTargetObject() != ownCombatant) {
             if (stimuli != 0)
                 stimuli->GetAny();
             *out = 1;
-            stimuli->mField04 = (void*)&other->mSub5a8;
-            cSpatialObject* p = self ? &self->mLoco : 0;
-            cSpatialObject* pcVar1 = &other->mLoco;
-            float r = ComputeBodyDistance(pcVar1, p, 1);
-            if (r < g_1471064) {
-                float* vel = (float*)((ThisStub*)((void*)pcVar1))->FUN_00d20610();
-                float v2 = vel[1] * vel[1] + vel[2] * vel[2] + vel[0] * vel[0];
-                if (v2 > g_147bc9c) {
-                    cSpatialObject* q = (cSpatialObject*)((ThisStub*)((void*)&self->mLoco))->FUN_00c41ec0();
-                    if (q->mField5c != 0) {
-                        Vector3* pos = ((Vector3*(__thiscall*)(void*))
-                                     (*(void***)pcVar1)[0x2c / 4])((void*)pcVar1);
-                        float f9  = q->mPos.x - pos->x;
-                        float f10 = q->mPos.y - pos->y;
-                        float f11 = q->mPos.z - pos->z;
-                        if (f9 * f9 + f10 * f10 + f11 * f11 < r)
+            void* __restrict target = &avatar->mSub5a8;
+            stimuli->mField04 = target;
+            float distance = ComputeBodyDistance(&avatar->mLoco, creature ? &creature->mLoco : 0, 1);
+            if (distance < g_1471064) {
+                Vector3* velocity = (Vector3*)((ThisStub*)(void*)&avatar->mLoco)->FUN_00d20610();
+                if (LengthSquared(*velocity) > g_147bc9c) {
+                    cSpatialObject* goal = (cSpatialObject*)((ThisStub*)(void*)&creature->mLoco)->FUN_00c41ec0();
+                    if (goal->mField5c != 0) {
+                        Vector3* position = ((Vector3*(__thiscall*)(void*))(*(void***)&avatar->mLoco)[0x2c / 4])(&avatar->mLoco);
+                        if (PositionDistanceSquared(*(Vector3*)&goal->mPos, *position) < distance)
                             return 0.0f;
                     }
                     return 1.0f;

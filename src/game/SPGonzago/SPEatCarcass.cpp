@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
@@ -214,7 +215,7 @@ extern "C" cSPCreatureBase_s00d7_0080* FUN_00d57750(void* p) throw(...);        
 namespace SP {
 }
 namespace SP {
-extern const float kA_1687a40 = 0.0f;     // 0x1687a40
+extern float kA_1687a40 = 0.0f;     // 0x1687a40
 }
 namespace SP {
 extern "C" const float kA_1582e60;     // 0x1582e60
@@ -540,15 +541,13 @@ bool SP::PUKE_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int,
 void FUN_00d70b10(float dt, SP::cSPCreatureBase_s00d7_0080* self, SP::EatCtx* ctx)
 {
     if (ctx && ctx->m4 && self) {
-        float f = SP::kA_1687a40 * dt;
-        ctx->m4->mB84 -= f;
-        SP::EatFood(self, f, 0x333b8596, ctx->m8);
+        SP::cSPCreatureBase_s00d7_0080* carcass = ctx->m4;
+        float eaten = SP::kA_1687a40 * dt;
+        carcass->mB84 -= eaten;
+        SP::EatFood(self, eaten, 0x333b8596, ctx->m8);
         if (ctx->m9) {
-            float v = SP::kA_1582e60 * dt + self->mCombatant.m38;
-            float hp = self->mCombatant.GetHealth();
-            v = (v > 0.0f) ? v : 0.0f;
-            v = (v < hp) ? v : hp;
-            ((SP::cCombatant*)&self->mCombatant)->SetHealthPoints(v);
+            ((SP::cCombatant*)&self->mCombatant)->SetHealthPoints(
+                SseClamp(SP::kA_1582e60 * dt + self->mCombatant.m38, 0.0f, self->mCombatant.GetHealth()));
         }
     }
 }

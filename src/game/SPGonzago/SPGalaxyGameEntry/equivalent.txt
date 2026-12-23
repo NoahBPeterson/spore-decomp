@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deee80@GalaxyUI@SP@@QAEDH@Z  00deee80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df9850@GGUI@@QAEXI@Z  00df9850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

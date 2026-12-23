@@ -100,3 +100,5 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetDefaultDeforms@cSPSwatch_s005f_5080@SP@@QAEXXZ  005f5080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@ScenarioDropItemUI@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00ecf400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Init@ScenarioItemUI@@UAEXPAVcSPPaletteItem@SP@@PAVIWindow@UTFWin@EA@@1PAUcSPPaletteInfo@3@@Z  00eceab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?OnMouseDown@cSPOLDPaletteItemUIDragAndBuy_s005f_4310@SP@@UAEXXZ  005f49f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?AddModel@cSwatch3DView_s005f_5080@SP@@QAEPAVcMWModel_s005f_5080@2@II@Z  005f59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

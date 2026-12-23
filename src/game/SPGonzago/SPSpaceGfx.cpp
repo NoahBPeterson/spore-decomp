@@ -368,6 +368,7 @@ virtual void _v4c();
 virtual void _v50();
 virtual void _v54();
 virtual void _v58();
+    uint8_t pad04[0x58];
     void SolarContextFinishActivate(float value, char active);  // 0x01036c20
     int   mpSelectedBuilding;                          // +0x5c
     uint8_t pad60[0x1c];                               // +0x60
@@ -380,6 +381,13 @@ struct cIVisualEffectHost {
     virtual int  _v04release();                        // +0x04
     virtual void _v08();
     virtual int  _v0cstop(int arg);                    // +0x0c
+};
+struct cEffectSlot_01036c20 {
+    cIVisualEffectHost* mpObject;
+    cIVisualEffectHost* operator->() const { return mpObject; }
+    operator cIVisualEffectHost*() const { return mpObject; }
+    void Reset() { if (mpObject) { cIVisualEffectHost* const p = mpObject; mpObject = 0; p->_v04release(); } }
+    void** AsPPTypeParam() { Reset(); return (void**)&mpObject; }
 };
 struct cMiniGame {                                     // slot 0x08 takes (int,int,void**)
 virtual void _v00();
@@ -1972,45 +1980,18 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
         return;
 
     if (active) {
-        void* pHighLOD = mpHighLODPlanetSim;
-        if (pHighLOD != 0) {
-            ((cIVisualEffectHost*)pHighLOD)->_v0cstop(0);
-            pHighLOD = mpHighLODPlanetSim;
-            if (pHighLOD != 0) {
-                mpHighLODPlanetSim = 0;
-                ((cIVisualEffectHost*)pHighLOD)->_v04release();
-            }
+        cEffectSlot_01036c20& high = *(cEffectSlot_01036c20*)&mpHighLODPlanetSim;
+        if (high) {
+            high->_v0cstop(0);
+            high.Reset();
         }
-        cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame;
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
-        void** ppSlot = &pGfx->mpPlanetBackgroundEffect;   // singleton +0x7c
-
-        if (context == 0) {
-            if (*ppSlot != 0) {
-                void* p = *ppSlot;
-                *ppSlot = 0;
-                ((cIVisualEffectHost*)p)->_v04release();
-            }
-            pMini->Switch(0x3eac08d, 0, ppSlot);
-            mpSelectedBuilding = 0;
-            return;
-        }
-        if (context == 1) {
-            if (*ppSlot != 0) {
-                void* p = *ppSlot;
-                *ppSlot = 0;
-                ((cIVisualEffectHost*)p)->_v04release();
-            }
-            pMini->Switch(0x3eac08a, 0, ppSlot);
-            mpSelectedBuilding = 1;
-            return;
-        }
-        if (*ppSlot != 0) {
-            void* p = *ppSlot;
-            *ppSlot = 0;
-            ((cIVisualEffectHost*)p)->_v04release();
-        }
-        pMini->Switch(0x3eac086, 0, ppSlot);
+        
+        if (context == 0)
+            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpPlanetBackgroundEffect; pMini->Switch(0x3eac08d, 0, effect.AsPPTypeParam()); }
+        else if (context == 1)
+            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpPlanetBackgroundEffect; pMini->Switch(0x3eac08a, 0, effect.AsPPTypeParam()); }
+        else
+            { cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame; cEffectSlot_01036c20& effect = *(cEffectSlot_01036c20*)&((cSPSpaceGfx*)SP::SpaceGfx())->mpPlanetBackgroundEffect; pMini->Switch(0x3eac086, 0, effect.AsPPTypeParam()); }
     }
     mpSelectedBuilding = context;
 }

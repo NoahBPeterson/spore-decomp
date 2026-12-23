@@ -7023,6 +7023,18 @@ bool Factory::MakeProps(const char* a, Obj_s00a2_4e10** out, int c, int d)
     return ok;
 }
 
+// @ 0x00b5f950
+__declspec(noinline) ARC& ARC::assign(Obj_s00a2_4e10* o)
+{
+    if (o != p) {
+        Obj_s00a2_4e10* const old = p;
+        if (o) o->AddRef();
+        p = o;
+        if (old) old->Release();
+    }
+    return *this;
+}
+
 // @ 0x00a25190
 bool Factory::MakeAudio(const char* a, ARC* out, int c, int id)
 {
@@ -7041,10 +7053,9 @@ bool Factory::MakeAudio(const char* a, ARC* out, int c, int id)
             break;
         }
         }
-        Obj_s00a2_4e10* o = tmp.p;
-        if (o && Create(a, o, c, id)) {
-            o->AddRef();
-            out->p = o;
+        if (tmp.p && Create(a, tmp.p, c, id)) {
+            tmp.p->AddRef();
+            out->p = tmp.p;
             ok = true;
         }
     }

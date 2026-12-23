@@ -897,6 +897,8 @@ uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager*
     return 1;
 }
 
+template <class T> static inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+static inline uint32_t TextLength(const RetailWString& text) { return text.mpEnd - text.mpBegin; }
 // @ 0x00988ad0
 uint8_t WinText::CalcSize(uint32_t query, float* out)
 {
@@ -907,26 +909,15 @@ uint8_t WinText::CalcSize(uint32_t query, float* out)
             if (style != 0) {
                 float maxWidth = style->mfSize * g_calcSizeScale;
                 mLineLayout.Clear(true);
-                mTypesetter.LayoutParagraph(
-                    mText.mpBegin, mText.mpEnd - mText.mpBegin,
-                    0.0f, 0.0f, maxWidth, g_calcSizeMaxBound, style, mLineLayout, 0);
-                float arr[2];
-                arr[0] = mLineLayout.mLineMetrics.mfVisibleSpace + mTextBorder.mRight + mTextBorder.mLeft;
-                arr[1] = g_calcSizeMinExtent;
-                float* chosen = arr[0] > arr[1] ? &arr[0] : &arr[1];
-                *out = *chosen;
-                float height = (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent)
-                               * static_cast<float>(mLineLayout.mLineCount)
-                               + mTextBorder.mBottom + mTextBorder.mTop;
-                arr[0] = g_calcSizeMinExtent;
-                arr[1] = height;
-                chosen = height > arr[0] ? &arr[1] : &arr[0];
-                out[1] = *chosen;
+                mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), 0.0f, 0.0f, maxWidth, g_calcSizeMaxBound, style, mLineLayout, 0);
+                out[0] = Max(14.0f, mLineLayout.mLineMetrics.mfVisibleSpace + mTextBorder.mRight + mTextBorder.mLeft);
+                out[1] = Max(14.0f, (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) * mLineLayout.mLineCount
+                                 + mTextBorder.mBottom + mTextBorder.mTop);
                 return 1;
             }
         }
     }
-    *out = 0.0f;
+    out[0] = 0.0f;
     out[1] = 0.0f;
     return 0;
 }

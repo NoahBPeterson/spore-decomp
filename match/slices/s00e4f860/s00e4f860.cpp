@@ -17,6 +17,7 @@ extern "C" char g_16b3de8[];
 extern "C" char g_16b4178[];
 
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 #include <xmmintrin.h>
 #include "sse_helpers.h"
 
@@ -102,30 +103,30 @@ static inline void** Vt(void* p) { return *(void***)p; }
 // @ 0x00e4fca0
 int FUN_00e4fca0() {
   cGuard16 g;
-  char* r = (char*)FUN_00e4ce40(&g);
-  return *(int*)(r + 0xdc);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g));
+  return globals->tutorialMethod;
 }
 
 // @ 0x00e4ffe0
 float FUN_00e4ffe0() {
   cGuard16 g;
-  char* r = (char*)FUN_00e4ce40(&g);
-  return *(float*)(r + 0xec);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g));
+  return globals->missionTime;
 }
 
 // @ 0x00e50060
 float FUN_00e50060() {
   cGuard16 g;
-  char* r = (char*)FUN_00e4ce40(&g);
-  return *(float*)(r + 0xf0);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g));
+  return globals->missionResetTime;
 }
 
 // @ 0x00e50020
 void FUN_00e50020(float* a, float* b) {
   cGuard16 g;
-  char* r = (char*)FUN_00e4ce40(&g);
-  *a = *(float*)(r + 0xf4);
-  *b = *(float*)(r + 0xf8);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g));
+  *a = globals->escapeMinDistance;
+  *b = globals->escapeMaxDistance;
 }
 
 // @ 0x00e4ff10
@@ -137,10 +138,10 @@ char FUN_00e4ff10(char* p) {
 
 // @ 0x00e503a0
 float FUN_00e503a0(int which) {  cGuard16 g;
-  char* r = (char*)FUN_00e4ce40(&g);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g));
   switch (which) {
-    case 2: return *(float*)(r + 0x104);
-    case 4: return *(float*)(r + 0x108);
+    case 2: return globals->nonAnimatingCiliaMovementFactor;
+    case 4: return globals->nonAnimatingJetMovementFactor;
     default: return 10.0f;
   }}
 

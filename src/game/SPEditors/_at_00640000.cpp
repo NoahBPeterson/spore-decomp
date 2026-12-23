@@ -286,6 +286,11 @@ struct AutoRef {
     T* mpObject;
     AutoRef() : mpObject(0) {}
     ~AutoRef() { if (mpObject) mpObject->Release(); }
+    AutoRef* AsParam()                       // released first, then filled in by the callee
+    {
+        *this = 0;
+        return this;
+    }
     AutoRef& operator=(T* p)
     {
         if (p != mpObject) {
@@ -587,19 +592,14 @@ void cTimelineSporepediaCardData::FUN_00641cd0(bool arg)
     key = *(ResourceKey*)&mKey[0];
     key.typeID = 0x30bdee3;
     AutoRef<IResource> tmp;
-    IResourceManager* mgr = GetManager();
     if (arg) {
-        tmp = 0;
-        mA = 0;
-        if (mgr->GetResourceEx(&key, &mA, &tmp, 0, 0, 0, 0, 0)) {
+        if (GetManager()->GetResourceEx(&key, mA.AsParam(), tmp.AsParam(), 0, 0, 0, 0, 0)) {
             if (tmp.mpObject)
                 ((AutoRefExt*)&mText)->assign(tmp.mpObject->Cast(0x30bdee3));
         }
     } else {
-        tmp = 0;
-        if (mgr->GetResource(&key, &tmp, 0, 0, 0, 0)) {
+        if (GetManager()->GetResource(&key, tmp.AsParam(), 0, 0, 0, 0))
             mText = tmp.mpObject ? tmp.mpObject->Cast(0x30bdee3) : 0;
-        }
     }
 }
 
@@ -749,7 +749,7 @@ struct RCObj {
 struct RCRef {
     RCObj* mp;
     RCRef& Assign(RCObj* p);
-    RCRef& Assign2(const RCRef& o);
+    __declspec(noinline) RCRef& Assign2(const RCRef& o);
 };
 struct Key3 {
     uint32_t a, b, c;
@@ -1484,31 +1484,38 @@ bool Hub3::Create(uint32_t type, RCObj** out) {
     return false;
 }
 
+// a counted pointer to a resource object
+struct ResourceRef : RCRef {
+    ResourceRef(RCObj* p) { mp = p; if (p) p->AddRef(); }
+    ~ResourceRef() { if (mp) mp->Release(); }
+    ResourceRef& operator=(RCObj* p)
+    {
+        if (p != mp) {
+            RCObj* const pTemp = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+
+typedef RCObj* (*ConvertResourceFn)(RCObj* pResource);
 // @ 0x00643e70
 void Hub3::AddResource(const Key3* key, RCObj* obj) {
-    if (!obj) return;
-    RCObj* o = obj;
-    o->AddRef();
-    uint32_t type = o->v9();
-    Iter it = AT(EvTree, 0x2c).find(type);
-    if (it.n != (RBNode*)&AT(char, 0x30)) {
-        RCObj* conv = ((RCObj* (*)(RCObj*))((EvNode*)it.n)->val.mp)(o);
-        if (conv != o) {
-            if (conv) conv->AddRef();
-            o->Release();
-            o = conv;
+    if (obj) {
+        ResourceRef resource(obj);
+        uint32_t type = resource.mp->v9();
+        Iter it = AT(EvTree, 0x2c).find(type);
+        if (it.n != (RBNode*)&AT(char, 0x30))
+        {
+            const ConvertResourceFn pConvert = (ConvertResourceFn)((EvNode*)it.n)->val.mp;
+            resource = pConvert(resource.mp);
         }
+        *(ResourceRef*)((KVMap*)&AT(char, 0x48))->operator_idx(key) = resource.mp;
+        if (resource.mp->v16()->a != 0)
+            ((KVMap*)&AT(char, 0xa14))->operator_idx(resource.mp->v16())->Assign2(resource);
     }
-    RCRef* slot = ((KVMap*)&AT(char, 0x48))->operator_idx(key);
-    RCObj* old = slot->mp;
-    if (o != old) {
-        if (o) o->AddRef();
-        slot->mp = o;
-        if (old) old->Release();
-    }
-    if (o->v16()->a != 0)
-        ((KVMap*)&AT(char, 0xa14))->operator_idx(o->v16())->Assign2(*(RCRef*)&o);
-    o->Release();
 }
 
 // @ 0x00643f70

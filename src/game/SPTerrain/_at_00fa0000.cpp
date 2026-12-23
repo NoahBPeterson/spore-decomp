@@ -131,6 +131,7 @@ public:
     VertexBuffer_s00fa_e800* m_vertexBuffer[1];  // +0x24
 
     void SetVertexBuffer(unsigned int index, VertexBuffer_s00fa_e800* vb); // 0x011f9670
+    void SetVertexRange(unsigned int mn, unsigned int range) { m_minVertex = mn; m_vertexRange = range; }
     void SetIndexBuffer(IndexBuffer_s00fa_e800* ib);                       // 0x011f96e0
     void SetNumIndices(unsigned int n);                         // 0x011f96b0
     void D3D9RecalculatePrimCount();                            // 0x011f9710
@@ -531,10 +532,7 @@ void SP::cTerrainMeshListHolder::Destroy()
 void __stdcall SP::SetupTerrainMesh(VertexBuffer_s00fa_e800* vb, IndexBuffer_s00fa_e800* ib, unsigned int start, unsigned int numIndices)
 {
     SP::gTerrainAtmosphereMesh->SetIndexBuffer(ib);
-    Mesh_s00fa_e800* mesh = SP::gTerrainAtmosphereMesh;
-    unsigned int numVertices = vb->m_numVertices;
-    mesh->m_minVertex = 0;
-    mesh->m_vertexRange = numVertices;
+    SP::gTerrainAtmosphereMesh->SetVertexRange(0, vb->m_numVertices);
     SP::gTerrainAtmosphereMesh->SetVertexBuffer(0, vb);
     SP::gTerrainAtmosphereMesh->SetVertexBuffer(1, (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceC);
     SP::gTerrainAtmosphereMesh->SetNumIndices(numIndices);

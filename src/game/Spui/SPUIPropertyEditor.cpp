@@ -624,22 +624,26 @@ struct LayoutStorage {
   LayoutStorage() throw();  // 0x00810000
 };
 
+struct RehashPolicyInit {
+  float mfMaxLoadFactor;
+  float mfGrowthFactor;
+  uint32_t mnNextResize;
+  RehashPolicyInit() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+
 struct HashMapInitStorage {
   void* mpBucketArray;
   uint32_t mnBucketCount;
   uint32_t mnElementCount;
-  float mfMaxLoadFactor;
-  float mfGrowthFactor;
-  uint32_t mnNextResize;
+  RehashPolicyInit mRehashPolicy;
   uint32_t mAllocator;
   uint32_t mNextFunctors;
-  HashMapInitStorage() {
-    mfMaxLoadFactor = 1.0f;
-    mfGrowthFactor = 2.0f;
+  HashMapInitStorage() : mnBucketCount(0), mnElementCount(0) { reset(); }
+  void reset() {
     mnBucketCount = 1;
     mpBucketArray = gEmptyBucketArray;
     mnElementCount = 0;
-    mnNextResize = 0;
+    mRehashPolicy.mnNextResize = 0;
   }
 };
 
@@ -1051,35 +1055,28 @@ struct PUI81 : SP::cPropertyUI {
   void ProcessToggleButton81(EA::UTFWin::IWindow* w);
 };
 
-struct Rect_0081e070 {
-    float mLeft, mTop, mRight, mBottom;
-    Rect_0081e070(const Rect_0081e070& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
-    V2_81 Center() const { return V2_81((mRight + mLeft) * 0.5f, (mBottom + mTop) * 0.5f); }
+struct WindowRect_0081e070 : EA::RectT<float> {
+    WindowRect_0081e070(const EA::RectT<float>& other) { mLeft = other.mLeft; mTop = other.mTop; mRight = other.mRight; mBottom = other.mBottom; }
+    EA::Point2DT<float> Center() const { return EA::Point2DT<float>((mRight + mLeft) * 0.5f, (mBottom + mTop) * 0.5f); }
     float HalfHeight() const { return (mBottom - mTop) * 0.5f; }
 };
 // @ 0x0081e070
 void PUI81::UpdateVisible81()
 {
-    IW81* const parent = (IW81*)VC081(void*, mEditorDialog.mpObject, 0x10);
-    const Rect_0081e070 area(*(const Rect_0081e070*)VC081(float*, parent, 0x34));
-    const V2_81 center = area.Center();
+    const WindowRect_0081e070 area(mEditorDialog->AsIWindow()->GetArea());
+    const EA::Point2DT<float> center = area.Center();
     const float half = area.HalfHeight();
-    void* scratch;
-    char* it = *((IW81*)mHolderWindow.mpObject)->Begin(&scratch);
-    while (it != *((IW81*)mHolderWindow.mpObject)->End(&scratch)) {
+    for (eastl::intrusive_list_node* __restrict it = mHolderWindow->ChildBegin().mpNode; it != mHolderWindow->ChildEnd().mpNode; it = it->mpNext) {
         const float lower = center.y - half + 80.0f;
-        const Rect_0081e070 rect(*(const Rect_0081e070*)VC081(float*, NODE_ELEM81(it), 0x34));
-        void* const owner = VC081(void*, NODE_ELEM81(it), 0x10);
-        float position[2];
-        ((void(__thiscall*)(void*, float*, V2_81))VT81(owner, 0xc0))(owner, position, rect.Center());
+        const WindowRect_0081e070 rect(NodeToWindow(it)->GetArea());
+        const EA::Point2DT<float> position = NodeToWindow(it)->GetParent()->WindowToScreen(rect.Center());
         const float extent = rect.HalfHeight();
-        if (lower > position[1] + extent)
-            ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
-        else if (position[1] - extent > center.y + half - 45.0f)
-            ((IW81*)NODE_ELEM81(it))->S7c(1, 0);
+        if (lower > position.y + extent)
+            NodeToWindow(it)->SetFlag(1, false);
+        else if (position.y - extent > center.y + half - 45.0f)
+            NodeToWindow(it)->SetFlag(1, false);
         else
-            ((IW81*)NODE_ELEM81(it))->S7c(1, 1);
-        it = *(char**)it;
+            NodeToWindow(it)->SetFlag(1, true);
     }
 }
 
@@ -1228,22 +1225,26 @@ bool cPropertyUI_s0081_e6c0::Init(const void* a, void* b) {
   return true;
 }
 
+struct TempString16 : public eastl::string16 {
+  ~TempString16() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      operator delete(mpBegin);
+  }
+};
+TempString16 ConvertToString16Temp81(const char* s, int n);  // 0x0093c5a0
+
 // @ 0x0081eb10
 void PUI81::PopulateGroupsGrid81()
 {
-  PropMgr81* pm = (PropMgr81*)GetPropMgr81();
-  int n = pm->GroupCount();
-  for (int i = 0; i < n; i++) {
-    uint32_t id;
-    pm->GroupIdAt(i, &id);
-    const char* name = pm->GroupName(id);
+  SP::cIPropertyManager* manager = SP::PropertyManager();
+  const int count = manager->GetPropertyGroupCount();
+  for (int i = 0; i < count; i++) {
+    unsigned int id;
+    manager->GetPropertyGroupID(i, &id);
+    const char* name = manager->GetGroupNameFromID(id);
     if (name) {
-      WStr81 s;
-      Grid81* g = (Grid81*)mGroupsGrid.mpObject;
-      wchar_t* ws = ConvertToString16_81(&s, name, -1)->b;
-      g->SetCell(0, i, ws, 0, 1, 0);
-      if ((s.cap - s.b) > 1 && s.b) Dealloc81(s.b);
-      ((Grid81*)mGroupsGrid.mpObject)->SetCellData(0, i, id);
+      mGroupsGrid->SetCellTextValue(0, i, ConvertToString16Temp81(name, -1).c_str(), 0, 1, false);
+      mGroupsGrid->SetCellExtraData(0, i, reinterpret_cast<void*>(id));
     }
   }
 }
@@ -2395,12 +2396,6 @@ void SP::cPropertyUI::ProcessTextChange(EA::UTFWin::IWindow* window)
   if (list) list->Release();
 }
 
-struct TempString16 : public eastl::string16 {
-  ~TempString16() {
-    if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      operator delete(mpBegin);
-  }
-};
 TempString16 ConvertToString16Temp(const eastl::string8& src);  // 0x0093c6d0
 
 // @ 0x00823e30
@@ -2726,12 +2721,11 @@ extern const char g_01419dd8[];                  // "UI/UI/SubWindow" 0x01419dd8
 EA::UTFWinControls::IWinText* __cdecl CreateDefaultText81(int a, unsigned b);  // 0x00989130
 void* __cdecl AllocWindow81(unsigned size, int align, const char* name, void* alloc);  // 0x009512d0
 void* __cdecl ConstructWindow81(void* mem);     // 0x00962a10
-TempString16 ConvertToString16Temp81(const char* s, int n);  // 0x0093c5a0
 
 struct PUI81c : SP::cPropertyUI {
   void AddLabel81(const char* text);
   unsigned AddSubWindow81(unsigned id);
-  unsigned AddBool81(unsigned id, unsigned state, EA::UTFWin::IWindow* parent);
+  unsigned AddBool81(unsigned id, bool state, EA::UTFWin::IWindow* parent);
 };
 
 template <typename T>
@@ -2783,44 +2777,52 @@ void PUI81c::AddLabel81(const char* text)
   static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(tv[idx]->AsIWindow()));
 }
 
+struct SubWindow : public EA::UTFWin::Window {
+  uint8_t mRest[0x20c - sizeof(EA::UTFWin::Window)];
+  SubWindow();  // 0x00962a10
+  static void* operator new(size_t size, int align, const char* name, void* alloc) {
+    return AllocUIAligned(static_cast<unsigned int>(size), align, name, alloc);
+  }
+  static void operator delete(void*, int, const char*, void*) {}
+};
+
 // @ 0x00824ff0
 unsigned int PUI81c::AddSubWindow81(unsigned int id)
 {
-  eastl::vector<EA::UTFWin::IWindow*, eastl::sp_vector_allocator>& sv = mSubWindow;
-  unsigned int idx = sv.empty() ? 0u : static_cast<unsigned int>(sv.mpEnd - sv.mpBegin);
-  void* mem = AllocWindow81(0x20c, 4, g_01419dd8, GetDefaultAllocator_009512c0());
-  void* w = mem ? ConstructWindow81(mem) : 0;
-  ScopedRef<EA::UTFWin::IWindow> sw(w ? reinterpret_cast<EA::UTFWin::IWindow*>(static_cast<char*>(w) + 4) : 0);
+  unsigned int idx = mSubWindow.empty() ? 0u : mSubWindow.size();
+  EA::UTFWin::Window* w = new (4, g_01419dd8, GetDefaultAllocator_009512c0()) SubWindow();
+  ScopedRef<EA::UTFWin::IWindow> sw(w ? static_cast<EA::UTFWin::IWindow*>(w) : 0);
   EA::RectT<float> r = {0.0f, 0.0f, kEditH, kEditH};
-  AsWindow(sw.mpObject)->SetArea(r);
-  AsWindow(sw.mpObject)->SetCommandId(id);
-  AsWindow(sw.mpObject)->SetPosition(mCurrentX, mCurrentY);
-  VecPushBack(sv, sw.mpObject);
-  static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(sv[idx]));
+  sw->SetArea(r);
+  sw->SetId(id);
+  sw->SetPosition(mCurrentX, mCurrentY);
+  VecPushBack(mSubWindow, sw.mpObject);
+  mHolderWindow->ChildAdd(mSubWindow[idx]);
   return idx;
 }
 
 // @ 0x00825110
-unsigned int PUI81c::AddBool81(unsigned int id, unsigned int state, EA::UTFWin::IWindow* parent)
+unsigned int PUI81c::AddBool81(unsigned int id, bool state, EA::UTFWin::IWindow* parent)
 {
-  eastl::vector<EA::UTFWinControls::IWinButton*, eastl::sp_vector_allocator>& bv = mToggleButton;
-  unsigned int idx = bv.empty() ? 0u : static_cast<unsigned int>(bv.mpEnd - bv.mpBegin);
+  unsigned int idx = mToggleButton.empty() ? 0u : mToggleButton.size();
   ScopedRef<EA::UTFWinControls::IWinButton> b(CreateDefaultButton(2, 0, 0));
-  b->SetButtonState(state);
+  b->SetButtonStateFlag(4, state);
   EA::RectT<float> r = {0.0f, 0.0f, kEditH, kEditH};
   AsWindow(b->AsIWindow())->SetArea(r);
-  AsWindow(b->AsIWindow())->SetCommandId(id);
+  AsWindow(b->AsIWindow())->SetId(id);
   if (parent == mHolderWindow.mpObject) {
     AsWindow(b->AsIWindow())->SetPosition(mCurrentX, mCurrentY);
+    AsWindow(b->AsIWindow())->SetCommandId(id);
+    HashMapPut(mPropToToggleButtonMap, id, b.mpObject);
   } else {
     AsWindow(b->AsIWindow())->SetPosition(mCurrentX, 0.0f);
-    id = AsWindow(parent)->GetId();
+    unsigned int pid = AsWindow(parent)->GetId();
+    AsWindow(b->AsIWindow())->SetCommandId(pid);
+    HashMapPut(mPropToToggleButtonMap, pid, b.mpObject);
   }
-  AsWindow(b->AsIWindow())->SetId(id);
-  HashMapPut(mPropToToggleButtonMap, id, b.mpObject);
-  VecPushBack(bv, b.mpObject);
+  VecPushBack(mToggleButton, b.mpObject);
   mCurrentX += kAdv30;
-  static_cast<UTFWinWindow*>(parent)->ChildAdd(AsWindow(bv[idx]->AsIWindow()));
+  parent->ChildAdd(mToggleButton[idx]->AsIWindow());
   return idx;
 }
 

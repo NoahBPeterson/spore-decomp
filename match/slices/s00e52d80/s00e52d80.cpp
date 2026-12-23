@@ -3,6 +3,7 @@
 // Cell-game mission UI / collectable panel glue. Optimised:
 // /O2 /MD /Gy /TP /arch:SSE /fp:fast.  Recurring scope guard = 0x743b50/0xe82130.
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 
 struct cSlotOwner17 { int pad[0x24]; int state; bool F_00e531c0(); int F_00e53210(); };
 struct cGuard17 { void* p; cGuard17(); ~cGuard17(); };
@@ -516,9 +517,9 @@ void FUN_00e52d80(float dt) {
   Vis7c(FindWin(0x4001120), byteA);
 
   int layer;
-  { cGuard17 g; layer = *(int*)((char*)FUN_00e4ce40(&g) + 0xdc); }
+  { cGuard17 g; layer = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g))->tutorialMethod; }
   if (layer != 0) {
-    { cGuard17 g2; layer = *(int*)((char*)FUN_00e4ce40(&g2) + 0xdc); }
+    { cGuard17 g2; layer = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g2))->tutorialMethod; }
     if (layer != 2) return;
   }
 
@@ -599,9 +600,9 @@ static __declspec(noinline) void FUN_00e53460(int idx) {
   switch (idx) {
   case 0: {
     int v;
-    { cGuard17 g; v = *(int*)((char*)FUN_00e4ce40(&g) + 0xdc); }
+    { cGuard17 g; v = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g))->tutorialMethod; }
     if (v == 0) { FUN_00e53340(); return; }
-    { cGuard17 g2; v = *(int*)((char*)FUN_00e4ce40(&g2) + 0xdc); }
+    { cGuard17 g2; v = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g2))->tutorialMethod; }
     if (v == 1 || FUN_00e4fca0() == 2) FUN_00e7ce10(0x32, 1);
     break;
   }

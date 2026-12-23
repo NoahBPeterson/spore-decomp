@@ -73,6 +73,7 @@ struct creature_bone_node_s009b05b0 {
   float x350;                                // +0x350
   float y354;                                // +0x354
   float z358;                                // +0x358
+  char pad_35c[0x468 - 0x35c];
 };
 
 struct animation_frame_40_s009b0720 {
@@ -260,52 +261,61 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
     return out;
 }
 
+struct Vec3_s009b05b0 {
+  float x, y, z;
+  Vec3_s009b05b0() {}
+  Vec3_s009b05b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline float Length_s009b05b0(const Vec3_s009b05b0& v) {
+  return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static inline Vec3_s009b05b0 Normalize_s009b05b0(const Vec3_s009b05b0& v) {
+  float t = 1.0f / (Length_s009b05b0(v) + 1e-8f);
+  return Vec3_s009b05b0(v.x * t, v.y * t, v.z * t);
+}
+static inline float Dot_s009b05b0(Vec3_s009b05b0 a, Vec3_s009b05b0 b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline creature_bone_node_s009b05b0* BestOr_s009b05b0(creature_bone_node_s009b05b0* best,
+                                                             creature_bone_node_s009b05b0* node) {
+  if (best)
+    return best;
+  return node;
+}
+
 // @ 0x009B05B0  collect the ids of the flagged nodes below `node` into an id set.
 void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uint32_t* count) {
   bool any = false;
-  volatile uint32_t remaining = node->child_count;
-  if (remaining != 0) {
+  uint32_t n = node->child_count;
+  if (n != 0) {
     creature_bone_node_s009b05b0* child = node->children;
-    for (; remaining != 0; remaining--) {
+    for (uint32_t i = 0; i < n; i++, child++) {
       if ((child->flags & 0xa) != 0) {
         any = true;
         FUN_009b05b0(child, out, count);
       }
-      child = (creature_bone_node_s009b05b0*)((char*)child + 0x468);
     }
     if (any)
       return;
   }
-  uint32_t id;
   if ((node->flags & 0xa) != 0) {
     creature_bone_node_s009b05b0* best = 0;
-    float bestScore = DAT_013eb1bc;
+    uint32_t nChildren = node->child_count;
     creature_bone_node_s009b05b0* child = node->children;
-    for (uint32_t n = node->child_count; n != 0; n--) {
-      double len2 = (double)child->x350 * child->x350;
-      len2 += (double)child->y354 * child->y354;
-      len2 += (double)child->z358 * child->z358;
-      float t = (float)(1.0 / (sqrt(len2) + DAT_013ec4b8));
-      float x = child->x350, y = child->y354, z = child->z358;
-      float sum = (float)((double)(z * t) + (double)(x * t));
-      float score = sum * DAT_01485378 - y * t * DAT_01485720;
+    float bestScore = -1.0f;
+    for (uint32_t i = 0; i < nChildren; i++, child++) {
+      Vec3_s009b05b0 dir = Normalize_s009b05b0(*(const Vec3_s009b05b0*)&child->x350);
+      float score = Dot_s009b05b0(dir, Vec3_s009b05b0(0.0f, -1.0f, 0.0f));
       if (score > bestScore) {
         bestScore = score;
         best = child;
       }
-      child = (creature_bone_node_s009b05b0*)((char*)child + 0x468);
     }
-    id = (best != 0 ? best->id1f8 : node->id1f8);
+    AddUnique((int*)out, count, BestOr_s009b05b0(best, node)->id1f8);
   } else {
-    id = node->id1f8;
+    AddUnique((int*)out, count, node->id1f8);
   }
-  uint32_t n = *count;
-  for (uint32_t i = 0; i < n; i++) {
-    if (out[i] == id)
-      return;
-  }
-  out[n] = id;
-  *count = n + 1;
 }
 
 // @ 0x009B0720

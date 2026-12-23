@@ -3,3 +3,5 @@ slices/s00b815a0/s00b815a0.cpp  ?FUN_00b816f0@cPlanetModel@@QAEPAUVec3@@PAU2@PBU
 slices/s00b815a0/s00b815a0.cpp  ?FUN_00b81720@cPlanetModel@@QAEXPAUVec3@@@Z          0x00b81720  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00b815a0/s00b815a0.cpp  ?FUN_00b82060@cPlanetModel@@QAEPAUVec3@@PAU2@HH@Z    0x00b82060  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00b815a0/s00b815a0_match.cpp  ?DirectionToSurfacePosition@cPlanetModel@SP@@QBEPAUcSPVector3@@PAU3@PBU3@@Z  00b815a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+slices/s00b815a0/s00b815a0.cpp  ?FUN_00b81630@cPlanetModel@@QAE?AUVec3_s00b8_1630@@ABU2@@Z  00b81630  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s00b815a0/s00b815a0.cpp  ?IsPositionBelowSurface@cPlanetModel@@QAEHPBUVec3@@@Z  00b81f90  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

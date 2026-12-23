@@ -6,6 +6,7 @@
 extern "C" char g_13eb394[];
 extern "C" char g_147f604[];
 
+#include <new>
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -1249,30 +1250,82 @@ extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
 }
 
+extern "C" const char g_13ebb38[];   // 0x013ebb38 source file name
+extern "C" const char g_13eb430[];   // 0x013eb430 allocation name
+struct LayoutPtr_00e0a680 {
+    cSPUILayout* mpObject;
+    LayoutPtr_00e0a680(cSPUILayout* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    LayoutPtr_00e0a680(const LayoutPtr_00e0a680& x) throw() : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    LayoutPtr_00e0a680& operator=(const LayoutPtr_00e0a680& x) throw() {
+        cSPUILayout* pObject = x.mpObject;
+        cSPUILayout* pOld = mpObject;
+        if (pObject != pOld) {
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+    ~LayoutPtr_00e0a680() { if (mpObject) mpObject->Release(); }
+};
+extern "C" LayoutPtr_00e0a680* __cdecl FUN_005c1dc0(LayoutPtr_00e0a680*, LayoutPtr_00e0a680*, LayoutPtr_00e0a680*) throw();
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern void __cdecl EASTL_allocator_deallocate(void*);
+struct LayoutVector_00e0a680 {
+    LayoutPtr_00e0a680* mpBegin;
+    LayoutPtr_00e0a680* mpEnd;
+    LayoutPtr_00e0a680* mpCapacity;
+    static unsigned int GetNewCapacity(unsigned int n) { return n > 0 ? 2 * n : 1; }
+    static LayoutPtr_00e0a680* DoAllocate(unsigned int n) { return n ? (LayoutPtr_00e0a680*)operator new[](n * sizeof(LayoutPtr_00e0a680), g_13eb430, 0, 0, g_13ebb38, 0xd1) : 0; }
+    void DoInsertValue(LayoutPtr_00e0a680* position, const LayoutPtr_00e0a680& value);
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void push_back(const LayoutPtr_00e0a680& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) LayoutPtr_00e0a680(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+// @ 0x005c8480
+__declspec(noinline) void LayoutVector_00e0a680::DoInsertValue(LayoutPtr_00e0a680* position, const LayoutPtr_00e0a680& value)
+{
+    if (mpEnd != mpCapacity) {
+        const LayoutPtr_00e0a680* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ::new ((void*)mpEnd) LayoutPtr_00e0a680(*(mpEnd - 1));
+        FUN_005c1dc0(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        unsigned int n = GetNewCapacity(mpEnd - mpBegin);
+        LayoutPtr_00e0a680* pNewData = DoAllocate(n);
+        int d1 = (char*)position - (char*)mpBegin;
+        LayoutPtr_00e0a680* pNewEnd = (LayoutPtr_00e0a680*)memcpy(pNewData, mpBegin, d1);
+        pNewEnd += d1 >> 2;
+        if (pNewEnd)
+            ::new ((void*)pNewEnd) LayoutPtr_00e0a680(value);
+        ++pNewEnd;
+        int d2 = (char*)mpEnd - (char*)position;
+        pNewEnd = (LayoutPtr_00e0a680*)memcpy(pNewEnd, position, d2);
+        pNewEnd += d2 >> 2;
+        if (mpBegin && ((int*)mpBegin)[-1])
+            EASTL_allocator_deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + n;
+    }
+}
+
 // @ 0x00e0a680
 bool cPaletteGrid::AddPages(u32 count)
 {
-    cRefVector& pages = mPages;
-    ((V_00d01790*)&pages)->f((u32)(pages.mEnd - pages.mBegin) + count);
+    LayoutVector_00e0a680& pages = *(LayoutVector_00e0a680*)&mPages;
+    ((V_00d01790*)&pages)->f(pages.size() + count);
     for (u32 i = 0; i < count; i++) {
-        u8* mem = (u8*)operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0);
-        cSPUILayout* layout = 0;
-        if (mem != 0)
-            layout = new (mem) cSPUILayout();
-        {
-            AutoRef local(layout);
-            if (pages.mEnd < pages.mCap) {
-                u32* slot = pages.mEnd;
-                pages.mEnd = slot + 1;
-                if (slot != 0) {
-                    *slot = (u32)layout;
-                    if (layout != 0)
-                        ((ISlot*)layout)->v04();
-                }
-            } else {
-                ((::V_005c8480*)&pages)->f((IP_005c8480*)(pages.mEnd), (*(IP_005c8480 const*)((void**)&local)));
-            }
-        }
+        cSPUILayout* layout = new (operator new[](0x18, "UI/TiledLayout", 0, 0, 0, 0)) cSPUILayout();
+        pages.push_back(layout);
         if (!layout->Init(mKey0C, false, 0x5b598fa))
             return false;
         layout->SetParentWin(mWin8, true, 0x5b598fa);

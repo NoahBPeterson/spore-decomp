@@ -26,3 +26,6 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateDesiredLookAt@cCreatureCameraBase@SP@@QAEXXZ  00625a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?GetCurrentCameraPosition@cCreatureCameraBase_s0062_6db0@@QAEXPAM@Z  00626db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ??1cCreatureCameraBase_s0062_75d0@@QAE@XZ  006275d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?NormalizeTheta@cCreatureCameraBase@SP@@QAEXXZ  006252c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?AimTowardsTarget@cCreatureCameraBase@SP@@QAEX_N@Z  00625e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateCamera_StandardControl@cCreatureCameraBase@SP@@QAEXM@Z  00626ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1889,6 +1889,8 @@ void __cdecl FUN_00dd1c50(uint32_t a, uint32_t b)
 }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00dd9510
 // Element constructor: clears the leading pointers and the fifteen-float block,
 // stamps five copies of the four tuning globals over +0x48, starts the stopwatch
@@ -1924,6 +1926,7 @@ Boid::Boid() {
     mM48[4].z = gf_15a2d34;
     mM48[4].w = gf_15a2d38;
     float one = 1.0f;
+    _ReadWriteBarrier();
     m98 = one;
     m9C = 0.0f;
     mA0 = 0.0f;
@@ -1938,12 +1941,14 @@ Boid::Boid() {
     mD6 = (char)zero;
     mD7 = (char)zero;
     mD8 = (char)zero;
+    _ReadWriteBarrier();
     mDC = 0.0f;
     mE0 = 0.0f;
     mE4 = 0.0f;
     mE8 = 0.0f;
     mEC = one;
     mF0 = 0.0f;
+    _ReadWriteBarrier();
     mF4 = zero;
     mF8 = zero;
     mFC = 3;

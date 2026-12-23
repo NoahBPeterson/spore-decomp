@@ -40,7 +40,7 @@ int   __cdecl Sub_1156800(void);                        // 0x1156800
 void FUN_01140930(int a, int val);
 void SNDPLATFORM_highpass(int a, int val);
 int  F_01140b20(int a, int val);
-float F_01140190(unsigned char* p);
+double F_01140190(unsigned char* p);
 struct SndDecoder {
     char         pad0[0x04];
     unsigned char* src;    // +0x04
@@ -664,30 +664,38 @@ char* F_01140110(char* p, unsigned tag, int n)
     return 0;
 }
 
+extern "C" double g_15bfe78;   // 0x015bfe78, +infinity
+// The SANE 80-bit extended format read as a double (Apple's ConvertFromIeeeExtended).
+#define UnsignedToFloat(u) (((double)((long)(u - 2147483647L - 1))) + 2147483648.0)
+
 // @ 0x01140190
-float F_01140190(unsigned char* p)
+double F_01140190(unsigned char* p)
 {
-    unsigned int hi = (((unsigned)(signed char)p[0] & 0x7f) << 8) | p[1];
-    int mid = (int)(((unsigned)p[2] << 24) | ((unsigned)p[3] << 16) | ((unsigned)p[4] << 8) | p[5]);
-    int lo  = (int)(((unsigned)p[6] << 24) | ((unsigned)p[7] << 16) | ((unsigned)p[8] << 8) | p[9]);
-    double res;
-    if (hi == 0) {
-        if (mid == 0 && lo == 0) {
-            res = 0.0;
-            goto sign;
+    const char* bytes = (const char*)p;
+    double f;
+    int expon = ((bytes[0] & 0x7f) << 8) | (bytes[1] & 0xff);
+    unsigned long hiMant = ((unsigned long)(bytes[2] & 0xff) << 24) | ((unsigned long)(bytes[3] & 0xff) << 16)
+                         | ((unsigned long)(bytes[4] & 0xff) << 8) | ((unsigned long)(bytes[5] & 0xff));
+    unsigned long loMant = ((unsigned long)(bytes[6] & 0xff) << 24) | ((unsigned long)(bytes[7] & 0xff) << 16)
+                         | ((unsigned long)(bytes[8] & 0xff) << 8) | ((unsigned long)(bytes[9] & 0xff));
+
+    do {
+        if (expon == 0) {
+            if (hiMant == 0 && loMant == 0) {
+                f = 0;
+                break;
+            }
+        } else if (expon == 0x7fff) {
+            f = g_15bfe78;
+            break;
         }
-    } else if (hi == 0x7fff) {
-        res = Ad(0x15bfe78);
-        goto sign;
-    }
-    {
-        double a = ldexp((double)(int)((unsigned)mid + 0x80000000u) + 2147483648.0, (int)hi - 0x401e);
-        double b = ldexp((double)(int)((unsigned)lo + 0x80000000u) + 2147483648.0, (int)hi - 0x403e);
-        res = a + b;
-    }
-sign:
-    if (p[0] & 0x80) res = -res;
-    return (float)res;
+        expon -= 16383;
+        f = ldexp(UnsignedToFloat(hiMant), expon -= 31);
+        f += ldexp(UnsignedToFloat(loMant), expon -= 32);
+    } while (false);
+    if (bytes[0] & 0x80)
+        return -f;
+    return f;
 }
 
 // @ 0x01140290
@@ -2685,22 +2693,21 @@ extern "C" int* FUN_01141200(int* list)
 }
 
 // @ 0x01141270
-extern "C" void* FUN_01141270(unsigned int param_1)
+struct SndNode_01141270 { SndNode_01141270* mpNext; int m4; int m8; volatile unsigned int mHandle; };
+struct SndOwner_01141270 { char pad[0x114]; SndNode_01141270* mpHead; };
+extern "C" void* FUN_01141270(unsigned int handle)
 {
-    if ((int)param_1 < 0)
+    if ((int)handle < 0)
         return 0;
-    int o = (int)FUN_01132300(param_1 & 0xff);
+    SndOwner_01141270* o = (SndOwner_01141270*)FUN_01132300(handle & 0xff);
     if (o == 0)
         return 0;
-    int p = *(int*)((char*)o + 0x114);
-    if (p != 0) {
-        while (*(unsigned int*)((char*)p + 0xc) != param_1) {
-            p = *(int*)p;
-            if (p == 0)
-                break;
-        }
+    SndNode_01141270* p;
+    for (p = o->mpHead; p != 0; p = p->mpNext) {
+        if (p->mHandle == handle)
+            break;
     }
-    return (void*)p;
+    return p;
 }
 
 // @ 0x011416b0
@@ -3286,12 +3293,12 @@ void cLightFilter_s0114f870::F900(void* param_1, float param_2)
     }
     float t = tanf(param_2 * 3.1415927f);
     float t2 = t * t;
-    float d = 1.0f / ((t * 1.414f + t2) + 1.0f);
-    p[6] = d * t2;
-    p[8] = d * t2;
-    p[7] = (d * t2) * 2.0f;
-    p[4] = ((t2 - 1.0f) * d) * 2.0f;
-    p[5] = ((1.0f - t * 1.414f) + t2) * d;
+    float den = (t * 1.414f + t2) + 1.0f;
+    p[6] = t2 / den;
+    p[7] = 2.0f * t2 / den;
+    p[8] = t2 / den;
+    p[4] = 2.0f * (t2 - 1.0f) / den;
+    p[5] = ((1.0f - t * 1.414f) + t2) / den;
 }
 
 // @ 0x0114ffd0
@@ -3310,14 +3317,14 @@ void cLightFilter_s0114f870::FFD0(float* p, float param_2, float param_3)
     float t = tanf(param_2 * 3.1415927f);
     float t2 = t * t;
     float t14 = t * 1.414f;
-    float d = 1.0f / ((t14 + t2) + 1.0f);
+    float den = (t14 + t2) + 1.0f;
     float f7 = t2 * param_3;
     float f2 = sqrtf(param_3 + param_3) * t;
-    p[2] = ((f2 + f7) + 1.0f) * d;
-    p[3] = ((f7 - 1.0f) * d) * 2.0f;
-    p[4] = ((1.0f - f2) + f7) * d;
-    p[0] = ((t2 - 1.0f) * d) * 2.0f;
-    p[1] = ((1.0f - t14) + t2) * d;
+    p[2] = ((f2 + f7) + 1.0f) / den;
+    p[3] = 2.0f * (f7 - 1.0f) / den;
+    p[4] = ((1.0f - f2) + f7) / den;
+    p[0] = 2.0f * (t2 - 1.0f) / den;
+    p[1] = ((1.0f - t14) + t2) / den;
 }
 // ---- items of slice s0114f870 end
 

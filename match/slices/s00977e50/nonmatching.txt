@@ -6,4 +6,3 @@
 00978830 216 SetCellBorder: complete; same regalloc pattern as SetCellColors
 009789a0 387 SetSizeCachedActualForRow: complete (reset all via FindByValue iterator, or per-row set/insert); frame is 4 bytes larger and the iterator loop differs
 00978b50 370 SetSizeCachedActualForColumn: complete (reset-all via RowBegin/RowEnd iterators, or per-column set/insert); frame 4 bytes larger, iterator regs differ
-00978d30 63 schedule: 2026-12-19: the null check after the allocation is now right; 2 differing lines are left, the store of the new cell into its temporary comes later in retail. Earlier: SetCellExtraData: complete; original skips Set() when operator new returns null (merged check), mine does not [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 ebp]

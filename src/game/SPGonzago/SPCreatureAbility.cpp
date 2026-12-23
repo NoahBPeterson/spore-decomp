@@ -29,6 +29,10 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cTerrainEditor.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/cCreatureAbility.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include <new>
 using SP::cTerrainEditor;
 using SP::cGameNounManager;
 using EA::Variant;
@@ -775,13 +779,12 @@ void operator delete[](void*);  // 0x00f47380
 struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
     void set(int, int);  // 0x00c79f00
 };
-namespace SP { class cIPropertyManager; }
 namespace SP { cIPropertyManager* PropertyManager(); }  // 0x0067de30
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
 char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
 char  FUN_00685520(int);                                     // 0x00685520 cdecl
 void  FUN_00555e80(void*, void*);                            // 0x00555e80 cdecl
-void __cdecl FUN_00d1f160(uint32_t, uint32_t*, int, void**);  // 0x00d1f160 cdecl
+void __cdecl FUN_00d1f160(uint32_t, uint32_t*, uint32_t, void**);  // 0x00d1f160 cdecl
 __declspec(noinline) void __cdecl FUN_00d1f250(void**, uint32_t); // 0x00d1f250 cdecl
 void* g_169de30[3];   // 0x0169de30
 void* g_169de3c[2];   // 0x0169de3c
@@ -889,46 +892,25 @@ void AbilitySet::destroy()
         }
     }}
 
+namespace EA {
+template<typename C> __forceinline int RefCountTemplate<C>::AddRef() { return ++mRefCount; }
+template<typename C> __forceinline int RefCountTemplate<C>::Release() {
+    C n = (static_cast<volatile C&>(mRefCount) += -1);
+    if (n == 0) { mRefCount = 1; delete this; }
+    return n;
+}
+}
 // @ 0x00d1f160
-void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
+void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, uint32_t count, void** arr)
 {
-    void* local4 = 0;
-    void* pm = SP::PropertyManager();
-
-    for (int n = count; n != 0; n--) {
-        if (local4 != 0) {
-            PropList* t = (PropList*)local4;
-            local4 = 0;
-            t->vf1();
+    EA::AutoRefCount<SP::cPropertyList> pList;
+    SP::cIPropertyManager* pm = SP::PropertyManager();
+    for (uint32_t i = 0; i < count; i++) {
+        pm->GetPropertyList(data[i], id, pList.AsPPTypeParam());
+        if (pList) {
+            (*(EA::AutoRefCount<SP::cCreatureAbility>*)&arr[i]) = new (operator new[](0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0)) SP::cCreatureAbility;
+            FUN_004d92b0((*(EA::AutoRefCount<SP::cCreatureAbility>*)&arr[i]).get(), pList.get());
         }
-
-        ((void(__thiscall*)(void*, uint32_t, uint32_t, void**))
-             (*(void***)pm)[0x2c / 4])(pm, *data, id, &local4);
-
-        if (local4 != 0) {
-            RCObj* nc = (RCObj*)operator new[](0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0);
-            if (nc != 0)
-                FUN_004d3760(nc);
-
-            RCObj* old = (RCObj*)arr[0];
-            if (nc != old) {
-                if (nc != 0)
-                    nc->mRef++;
-                arr[0] = nc;
-                if (old != 0)
-                    rc_release(old);
-            }
-
-            FUN_004d92b0(arr[0], local4);
-        }
-
-        data++;
-        arr++;
-    }
-
-    if (local4 != 0) {
-        PropList* t = (PropList*)local4;
-        t->vf1();
     }
 }
 

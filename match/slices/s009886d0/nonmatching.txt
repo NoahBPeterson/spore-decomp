@@ -16,7 +16,6 @@
                  vtable-slot load placement vs the four stores differs (same size 123).
 00988920   294   full layout/draw routine; large scheduling differences (this-0x208 slot
                  0x14/0x8c/0x23 chain, 9-arg Layout call, shadow-draw call).
-00988ad0   236   Typesetter layout + min/max clamp pair; x87-vs-SSE and scheduling.
 00988cd0   596   large CalcSize variant; heavy scheduling + float-register differences.
                  reloaded from the argument slot, and cold-return placement.
                  cl folds the two arms.

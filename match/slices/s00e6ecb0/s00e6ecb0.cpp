@@ -7,6 +7,7 @@
 // function plus call sites in the TU; with them MSVC passes the cell in EDI
 // here instead of retail's ESI.
 #include "game/types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 
 struct Vector3 { float x, y, z; };
 struct Quaternion { float x, y, z, w; };
@@ -94,15 +95,10 @@ struct cHandleRef {
   int mValue;
 };
 
-struct cLayerCatalog {
-  char mReserved[0xdc];
-  int  mCount;                    // +0xdc
-};
-
 extern int         gCell516c;     // 0x016b3c10
 extern const float gKOneSpawn;    // 0x015a8438
 extern const Vector3 gKSpawnPos;  // 0x015a7d3c
-cLayerCatalog* __cdecl FUN_00e4ce40(cHandleRef* ref);                     // 0x00e4ce40
+SP::cCellGlobals* __cdecl FUN_00e4ce40(cHandleRef* ref);                     // 0x00e4ce40
 void __cdecl FUN_00e56870();                                             // 0x00e56870
 void __cdecl sCellSetPosition(cCell* cell, const Vector3* pos);           // 0x00e5e590
 
@@ -161,7 +157,7 @@ static __declspec(noinline) bool sCellSpawn44(int handle, float dist)
   int n;
   {
     cHandleRef ref;
-    n = FUN_00e4ce40(&ref)->mCount;
+    n = FUN_00e4ce40(&ref)->tutorialMethod;
   }
   if (n == 0) {
     cObjectPool& pool54 = gspCellGame->mPool54;

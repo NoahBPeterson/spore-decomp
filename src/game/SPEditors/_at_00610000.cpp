@@ -128,7 +128,8 @@ struct String8 {
   char* mpEnd;
   char* mpCapacity;
   void* mAllocator;
-  String8* TrimLeft();
+  unsigned int find_first_not_of(const char* p, unsigned int position = 0) const;
+  void TrimLeft();
   void TrimRight();
   void erase_0061ec30(unsigned int position, unsigned int n = 0xffffffffu);
   unsigned int find_last_not_of(const char* p, unsigned int position, unsigned int n) const;
@@ -2026,25 +2027,22 @@ bool PaintSystem::ProcessFile(FileArg* arg)
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+inline unsigned int String8::find_first_not_of(const char* p, unsigned int position) const
+{
+  const char* const pResult = FindFirstNotOf(mpBegin + position, mpEnd, p, p + strlen(p));
+  if (pResult != mpEnd)
+    return (unsigned int)(pResult - mpBegin);
+  return 0xffffffffu;
+}
+}}  // namespace SP::Pollen
+
 // @ 0x0061eba0
 namespace SP { namespace Pollen {
-String8* String8::TrimLeft()
+void String8::TrimLeft()
 {
-  char ws[3];
-  ws[0] = ' ';
-  ws[1] = '\t';
-  ws[2] = 0;
-  const char* wsEnd = ws;
-  while (*wsEnd) ++wsEnd;
-  const char* const p = FindFirstNotOf(mpBegin, mpEnd, ws, wsEnd);
-  const unsigned int n = (p == mpEnd) ? 0xffffffffu : (unsigned int)(p - mpBegin);
-  char* pDst = mpBegin;
-  char* pSrc = pDst + n;
-  if (pDst != pSrc) {
-    memmove(pDst, pSrc, (mpEnd - pSrc) + 1);
-    mpEnd = (char*)mpEnd + (pDst - pSrc);
-  }
-  return this;
+  const char ws[] = {' ', '\t', 0};
+  erase_0061ec30(0, find_first_not_of(ws));
 }
 }}  // namespace SP::Pollen
 

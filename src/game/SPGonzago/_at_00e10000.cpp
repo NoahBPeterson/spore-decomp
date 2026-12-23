@@ -104,7 +104,7 @@ extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
-extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
+extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
     void  *m_sub04;                 // +0x04
@@ -1226,6 +1226,9 @@ void cPanel::FUN_00e19350(unsigned key, int arg)
     }
 }
 
+struct LN_00e193f0 { LN_00e193f0* mpNext; LN_00e193f0* mpPrev; };
+inline void ListClear_00e193f0(LN_00e193f0& a) { LN_00e193f0* n = a.mpNext; while (n != &a) { LN_00e193f0* c = n; n = n->mpNext; operator delete[](c); } }
+__forceinline void Nuke_00e193f0(cFeedbackTree& t) { ((Tree00e19160*)&t)->Erase((Node00e19160*)t.mSize); }
 // @ 0x00e193f0
 cPanel::~cPanel()
 {
@@ -1235,13 +1238,7 @@ cPanel::~cPanel()
     *(void**)((char*)this + 0x20) = vtbl_1480104;
     *(void**)((char*)this + 0x24) = vtbl_14800f4;
 
-    void* sent = (char*)&mListNext;
-    void* node = mListNext;
-    while (node != sent) {
-        void* cur = node;
-        node = *(void**)node;
-        operator delete[](cur);
-    }
+    ListClear_00e193f0(*(LN_00e193f0*)&mListNext);
     if (mMsgServer) {
         void* server = mMsgServer;
         mMsgServer = 0;
@@ -1249,7 +1246,7 @@ cPanel::~cPanel()
     }
     if (mWinMgr)  (*(void(__thiscall**)(void*))((char*)Vt(mWinMgr) + 8))(mWinMgr);
     if (mBlurEffect) (*(void(__thiscall**)(void*))((char*)Vt(mBlurEffect) + 4))(mBlurEffect);
-    ((::Tree00e19160*)&mTree)->Erase((Node00e19160*)(*(void**)((char*)this + 0x48)));
+    Nuke_00e193f0(mTree);
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 8))(mScrollRoot);
     if (mLayout)     (*(void(__thiscall**)(void*))((char*)Vt(mLayout) + 8))(mLayout);
     *(void**)((char*)this + 0x24) = vtbl_13ec458;

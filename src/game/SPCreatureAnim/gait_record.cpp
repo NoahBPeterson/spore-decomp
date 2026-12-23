@@ -4405,6 +4405,17 @@ void GaitRecordReadFromText(SrcBuf_s9e5070* buf);
 void Gcmdst_ReadFromText(Gcmdst_s9e5070* g, void* buf, int n);
 void Gcmdst_ctor(Gcmdst_s9e5070* g);
 
+// @ 0x005e9f50
+__declspec(noinline) ByteVec_s9e59b0::ByteVec_s9e59b0(unsigned n, const EA&)
+{
+    b = n ? (char*)operator new(n, "Editor", 0, 0, kAllocatorFile, 0xd1) : 0;
+    e = b;
+    cap = b + n;
+    if (n > 0)
+        memset(b, 0, n);
+    e = b + n;
+}
+
 // @ 0x009e59b0
 void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
 {
@@ -4417,25 +4428,9 @@ void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
             int n = stream->Tell();
             ByteVec_s9e59b0 buf(n);
             stream->Seek(0, 0);
-            char* const data = buf.b;
-            stream->Read(data, n);
-            GaitStaticTable* p = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
-            if (p) {
-                p->count = 0;
-                _ReadWriteBarrier();
-                p->v.mpBegin = 0;
-                p->v.mpCapacity = 0;
-                p->v.mpEnd = 0;
-                p->arr.count = 0;
-                p->arr.v.Construct(0);
-                p->ResetDefault();
-            } else {
-                p = 0;
-            }
-            p->ReadFromText(data, n);
-            if (data && ((int*)data)[-1] != 0)
-                operator delete[](data);
-            buf.b = 0;
+            stream->Read(buf.b, n);
+            GaitStaticTable* p = new ("Anim/grsd", 0, 0, 0, 0) GaitStaticTable();
+            p->ReadFromText(buf.b, n);
             return p;
         }
     } else if (hdr[2] == 0xb) {

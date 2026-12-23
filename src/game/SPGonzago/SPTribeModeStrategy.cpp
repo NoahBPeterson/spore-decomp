@@ -3214,7 +3214,7 @@ void*         GetCursorTable();                              // 0x0067cab0
 void*         AchievementsController();                      // 0x00675250
 struct CActTarget_s00cd_3480 {
     int mA, mB, mC, mD, mE, mF, mG, mH, mI, mJ, mK, mL;  // 0x30 bytes
-    void Ctor(void* t);                                            // 0xad7a30 (ret 4)
+    CActTarget_s00cd_3480* Ctor(void* t);                                            // 0xad7a30 (ret 4)
     void Dtor();                                                   // 0xad7ad0
 };
 struct CTerrain_s00cd_3480 {
@@ -5058,11 +5058,18 @@ void PtrVec_s00cd0550::insert(void** position, void** value)
     }
 }
 
+struct StackVec_00cd0660 {
+    void** mpBegin; void** mpEnd; void** mpCap; void* mX0c; void* mX10; void* mX14; void* mBuf[16];
+    __forceinline StackVec_00cd0660() { mX14 = 0; mpBegin = &mBuf[0]; mpEnd = &mBuf[0]; mpCap = &mBuf[16]; }
+    __forceinline ~StackVec_00cd0660() { Destroy(); }
+    void Destroy();   // 0x00ad92d0
+};
 // @ 0x00cd0660
-int CInput::F_cd0660(void* flags, void* pos, void* c)
+int CInput::F_cd0660(void* c, void* flags, void* pos)
 {
     void* tc = GetGameTerrainCursor();
-    ((void(__thiscall*)(void*, int)) (*(void***)tc)[0xb8 / 4])(tc, 0);
+    int result = 0;
+    ((void(__thiscall*)(void*, int)) (*(void***)tc)[0xb8 / 4])(tc, result);
     tc = GetGameTerrainCursor();
     ((void(__thiscall*)(void*)) (*(void***)tc)[0xa4 / 4])(tc);
     tc = GetGameTerrainCursor();
@@ -5070,34 +5077,23 @@ int CInput::F_cd0660(void* flags, void* pos, void* c)
     tc = GetGameTerrainCursor();
     ((void(__thiscall*)(void*, float)) (*(void***)tc)[0xb0 / 4])(tc, 1.0f);
 
-    StackVec vec;
-    vec.init();
+    StackVec_00cd0660 vec;
     tc = GetGameTerrainCursor();
     ((void(__thiscall*)(void*, void*)) (*(void***)tc)[0x5c / 4])(tc, &vec);
 
     if (flags == 0 && vec.mpBegin != vec.mpEnd) {
-        if (((unsigned char(__thiscall*)(void*, uint32_t)) FUN_00cd4460)(*(void**)((char*)this + 0x40), 0x56d1871))
-            goto done0;
-        if (!((unsigned char(__thiscall*)(void*, uint32_t)) FUN_00cd4460)(*(void**)((char*)this + 0x40), 0x64be5ff))
-            goto done0;
-        ((void(__thiscall*)(void*, uint32_t)) FUN_00cd6980)(*(void**)((char*)this + 0x40), 0x5ac72d7c);
-        ((void(__thiscall*)(void*)) FUN_00ad92d0)(&vec);
-        return 0;
-    }
-
-    if (((int)flags & 2) != 0) {
+        if (!((unsigned char(__thiscall*)(void*, uint32_t)) FUN_00cd4460)(*(void**)((char*)this + 0x40), 0x56d1871) && ((unsigned char(__thiscall*)(void*, uint32_t)) FUN_00cd4460)(*(void**)((char*)this + 0x40), 0x64be5ff))
+            ((void(__thiscall*)(void*, uint32_t)) FUN_00cd6980)(*(void**)((char*)this + 0x40), 0x5ac72d7c);
+    } else if (((int)flags & 2) != 0) {
         if (vec.mpBegin == vec.mpEnd) {
-            ((void(__thiscall*)(void*)) FUN_00ad92d0)(&vec);
-            return 1;
+            result = 1;
+        } else {
+            float* p = (float*)pos;
+            if (p[0]*p[0] + p[1]*p[1] + p[2]*p[2] > 0.0f)
+                F_cd02d0(pos);
         }
-        float* p = (float*)pos;
-        if (p[0]*p[0] + p[1]*p[1] + p[2]*p[2] > 0.0f)
-            F_cd02d0(pos);
     }
-
-done0:
-    ((void(__thiscall*)(void*)) FUN_00ad92d0)(&vec);
-    return 0;
+    return result;
 }
 
 // @ 0x00cd3b60
@@ -5339,6 +5335,9 @@ void TM::F_cd4220(int a, float f1, float f2, int b)
 const char* __stdcall FUN_00cd4270(int) { return "T"; }
 
 // @ 0x00cd4280
+struct PadBase_00cd4280 { char pad[0x120]; };
+struct SpatialBase_00cd4280 { int x; };
+struct TribeDerived_00cd4280 : PadBase_00cd4280, SpatialBase_00cd4280 {};
 void TM::StartTribe()
 {
     ((CTrig*)GetTriggerMgr())->SetEnabled(1);
@@ -5348,20 +5347,17 @@ void TM::StartTribe()
     void* trig = ((CTrig*)GetTriggerMgr())->PostTrigger(g_StrTRGBegin, 1, 1, 0, 0, 0);
     {
         CActTarget_s00cd_3480 t;
-        t.Ctor((char*)tribe + 0x120);
-        ((CTrig*)GetTriggerMgr())->PostAction(0x3d7f90a, &t, trig);
+        ((CTrig*)GetTriggerMgr())->PostAction(0x3d7f90a, t.Ctor(static_cast<SpatialBase_00cd4280*>((TribeDerived_00cd4280*)tribe)), trig);
         t.Dtor();
     }
     {
         CActTarget_s00cd_3480 t;
-        t.Ctor(obj != 0 ? (char*)obj + 0x34 : 0);
-        ((CTrig*)GetTriggerMgr())->PostAction(0xaa227986, &t, trig);
+        ((CTrig*)GetTriggerMgr())->PostAction(0xaa227986, t.Ctor(obj != 0 ? (char*)obj + 0x34 : 0), trig);
         t.Dtor();
     }
     {
         CActTarget_s00cd_3480 t;
-        t.Ctor(tool != 0 ? (char*)tool + 0x34 : 0);
-        ((CTrig*)GetTriggerMgr())->PostAction(0x60ed02ef, &t, trig);
+        ((CTrig*)GetTriggerMgr())->PostAction(0x60ed02ef, t.Ctor(tool != 0 ? (char*)tool + 0x34 : 0), trig);
         t.Dtor();
     }
     {
@@ -5631,10 +5627,12 @@ NOINLINE void FUN_00cd49d0(char* a, char* b, char* src)
             char* sp = (char*)(*(void*(__fastcall**)(char*))(*(int*)src + 8))(src);
             float* pf5 = (float*)(*(void*(__fastcall**)(char*))(*(int*)sp + 0x2c))(sp);
             float* pf6 = (float*)(*(void*(__fastcall**)(char*))(*(int*)(obj + 0xc0) + 0x2c))((char*)obj + 0xc0);
-            float d2 = pf6[2] - pf5[2];
-            float d1 = pf6[1] - pf5[1];
             float d0 = pf6[0] - pf5[0];
-            float s12 = (d2 * d2 + d1 * d1) + d0 * d0;
+            float d1 = pf6[1] - pf5[1];
+            float d2 = pf6[2] - pf5[2];
+            float s12 = d1 * d1;
+            s12 += d2 * d2;
+            s12 += d0 * d0;
             if (!(s12 > g_14774d0)) {
                 PostTerrainAction(n, (void*)(obj + 0xc0));
                 ++n;

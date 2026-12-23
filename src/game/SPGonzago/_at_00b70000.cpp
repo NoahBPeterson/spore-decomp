@@ -855,7 +855,14 @@ struct MR {
     ItR find(const int& k);              // 0x645ed0
     PR insertr(const VTR& v, ZF z);     // 0xb752f0
 };
-struct It8 { void* n; void* b; };
+struct It8Base {                                                  // eastl::hashtable_iterator_base
+    void* n; void* b;
+    It8Base(void* node, void* bucket) : n(node), b(bucket) {}
+};
+struct It8 : It8Base {                                            // eastl::hashtable_iterator
+    It8(void* node = 0, void* bucket = 0) : It8Base(node, bucket) {}
+    It8(const It8& x) : It8Base(x.n, x.b) {}
+};
 struct C764e0 {
     It8 __thiscall Next(It8 i);                                   // 0xb75910
     It8 __thiscall Advance(It8 first, It8 last);

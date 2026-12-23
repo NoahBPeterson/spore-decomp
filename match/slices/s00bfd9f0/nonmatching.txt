@@ -10,5 +10,3 @@
 # original build did (frames differ by a handful of bytes).
 
 00bfd9f0 474 GetNounID: complete; the noun-id lookup and the scaled noun list walk reproduce the original, but the walk's pointer reloads and the SceneryTable access order are scheduled differently, leaving 474 differing bytes. difftest verdict not re-run for this row.
-00bfdff0 116 GetProgress: complete; the phase progress blend reproduces the original but the x87 staging of the ratio differs, 102 vs 152 B. difftest verdict not re-run for this row.
-00bfeb00 227 InitScenery: complete; the scenery init walk matches, difference is the loop head and the table reload placement, 239 vs 266 B. difftest verdict not re-run for this row.

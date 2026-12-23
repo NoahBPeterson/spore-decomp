@@ -4872,33 +4872,51 @@ void __cdecl FUN_00ba5f80(int obj)
     *(float*)(obj + 0xb4) = tmp[2];
 }
 
+struct PlanetKey_ba5fd0 { int mInstance, mType, mGroup; };
+struct PlanetClimate_ba5fd0 { float mField0, mField4, mWater, mTemperature, mField10; };
+struct IDGenerator_ba5fd0 {
+    virtual void v0();
+    virtual void Generate(PlanetKey_ba5fd0* key, int type, int group, int a, int b, int c);
+};
+struct PlanetGenerator_ba5fd0 {
+    virtual void v0(); virtual void v1();
+    virtual void Evaluate(PlanetKey_ba5fd0* key, PlanetClimate_ba5fd0* climate);
+};
+struct PlanetState_ba5fd0 {
+    char pad_00[0xb0];
+    float mTemperature;                                  // +0xb0
+    float mWater;                                        // +0xb4
+    void SetKey(PlanetKey_ba5fd0* key, int unused);      // 0x00b8dde0
+    PlanetKey_ba5fd0* GetKey();                          // 0x00b8d8e0
+};
 // @ 0x00ba5fd0
-void __cdecl FUN_00ba5fd0(int obj)
+void __cdecl FUN_00ba5fd0(PlanetState_ba5fd0* planet)
 {
-    float save0 = *(float*)(obj + 0xb0);
-    float dup = *(float*)(obj + 0xb4);
-    bool gt = 0.66f < dup;
-    bool lt = dup < 0.34f;
-    for (int i = 100; --i >= 0; ) {
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        void* gen = SP_IDGenerator();
-        ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
-            gen, key, 0xb1b104, 0x84, 0, 0xb0, 0);
-        ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)obj, key, 0);
-        void* g = FUN_00f48a80();
-        float tmp[4];
-        void** slot = *(void***)g + 2;
-        int v = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)obj, tmp);
-        ((void (__thiscall*)(void*, int))*slot)(g, v);
-        *(float*)(obj + 0xb0) = tmp[3];
-        float f = tmp[2];
-        *(float*)(obj + 0xb4) = f;
-        if ((0.66f < f) == gt && (f < 0.34f) == lt)
+    float oldTemperature = planet->mTemperature;
+    float oldWater = planet->mWater;
+    bool wasWet = oldWater > 0.66f;
+    bool wasDry = oldWater < 0.34f;
+    int tries = 100;
+    bool isWet, isDry;
+    do {
+        if (--tries < 0) {
+            planet->mTemperature = oldTemperature;
+            planet->mWater = oldWater;
             return;
-    }
-    *(float*)(obj + 0xb0) = save0;
-    *(float*)(obj + 0xb4) = dup;
+        }
+        PlanetKey_ba5fd0 key;
+        key.mInstance = 0;
+        key.mType = 0;
+        key.mGroup = 0;
+        ((IDGenerator_ba5fd0*)SP_IDGenerator())->Generate(&key, 0xb1b104, 0x84, 0, 0xb0, 0);
+        planet->SetKey(&key, 0);
+        PlanetClimate_ba5fd0 climate;
+        ((PlanetGenerator_ba5fd0*)FUN_00f48a80())->Evaluate(planet->GetKey(), &climate);
+        planet->mTemperature = climate.mTemperature;
+        planet->mWater = climate.mWater;
+        isWet = planet->mWater > 0.66f;
+        isDry = planet->mWater < 0.34f;
+    } while (isWet != wasWet || isDry != wasDry);
 }
 
 // @ 0x00ba6120
@@ -5058,7 +5076,7 @@ void __stdcall FUN_00ba6660(int obj)
         FUN_00ba6120(obj);
         return;
     }
-    FUN_00ba5fd0(obj);
+    FUN_00ba5fd0((PlanetState_ba5fd0*)obj);
 }
 
 // @ 0x00ba6710
@@ -5327,36 +5345,35 @@ extern float g_156c490;   // 0x156c490
 extern float g_156c494;   // 0x156c494
 extern float g_156c498;   // 0x156c498
 extern float g_156c49c;   // 0x156c49c
+struct OrbitRange_ba68f0 {
+    float mMin, mMax;
+    OrbitRange_ba68f0() {}
+    OrbitRange_ba68f0(float lo, float hi) : mMin(lo), mMax(hi) {}
+    OrbitRange_ba68f0& operator=(const OrbitRange_ba68f0& r) { mMin = r.mMin; mMax = r.mMax; return *this; }
+
+};
+template <class T> static inline const T& Max_ba68f0(const T& a, const T& b) { return (b < a) ? a : b; }
+static inline float RoundToTwenty_ba68f0(float v) { return (float)SseRoundToInt(v * 0.05f) * g_1465e90; }
 // @ 0x00ba68f0
-void FUN_00ba68f0(float* out, int mode, int kind, float scale)
+OrbitRange_ba68f0 FUN_00ba68f0(int mode, int kind, float scale)
 {
-    float first;
-    float second;
+    OrbitRange_ba68f0 range;
     switch (kind) {
     case 0:
-        {
-            float v = (mode == 6) ? g_156c498 : (g_156c490 + g_1446660);
-            float r = (float)SseRoundToInt(v * g_13ec478) * g_1465e90;
-            first = (g_1465e88 > r) ? g_1465e88 : r;
-            second = g_1465e8c;
-        }
+        range = mode == 6 ? OrbitRange_ba68f0(Max_ba68f0(g_1465e88, RoundToTwenty_ba68f0(g_156c498)), g_1465e8c) : OrbitRange_ba68f0(Max_ba68f0(g_1465e88, RoundToTwenty_ba68f0(g_156c490 + 19.0f)), g_1465e8c);
         break;
     case 1:
     case 3:
-        first = (mode == 6) ? g_156c498 : (g_156c490 + scale);
-        second = g_156c49c;
+        range = mode == 6 ? OrbitRange_ba68f0(g_156c498, g_156c49c) : OrbitRange_ba68f0(g_156c490 + scale, g_156c49c);
         break;
     case 2:
-        first = g_156c494;
-        second = g_156c498;
+        range = OrbitRange_ba68f0(g_156c494, g_156c498);
         break;
     default:
-        first = g_156c490 + scale;
-        second = g_156c49c;
+        range = OrbitRange_ba68f0(g_156c490 + scale, g_156c49c);
         break;
     }
-    out[0] = first;
-    out[1] = second;
+    return range;
 }
 
 extern float g_13ef54c;               // 0x13ef54c

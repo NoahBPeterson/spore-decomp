@@ -658,6 +658,7 @@ int cExpression::EvalIntParentheses(const char*& p)
     return v;
 }
 
+struct ExprAccess : EA::ArgScript::cExpression { void EvalExpectCharPtr(const char** p, char c); };
 // @ 0x0083dc00
 void cExpression::EvalString(const char*& p, eastl::string8* out)
 {
@@ -676,27 +677,22 @@ void cExpression::EvalString(const char*& p, eastl::string8* out)
         return;
     }
     DiscardWhiteSpace(&p);
-    const char* start = p;
-    char c = *start;
-    if (c == '"') {
-        const char* q = start + 1;
-        p = q;
-        while (*q != 0 && *q != '"') {
-            ++q;
-            p = q;
-        }
-        out->assign(start + 1, p);
-        EvalExpectCharThrow(&p, '"');
+    if (*p == '"') {
+        ++p;
+        const char* begin = p;
+        while (*p != 0 && *p != '"')
+            ++p;
+        out->assign(begin, p);
+        static_cast<ExprAccess*>(this)->EvalExpectCharPtr(&p, '"');
         return;
     }
-    while (c != 0) {
-        c = *p;
-        if (c == ')' || c == ' ' || c == ',')
+    const char* begin = p;
+    while (*p != 0) {
+        if (*p == ')' || *p == ' ' || *p == ',')
             break;
         ++p;
-        c = *p;
     }
-    out->assign(start, p);
+    out->assign(begin, p);
 }
 
 // @ 0x0083dd00

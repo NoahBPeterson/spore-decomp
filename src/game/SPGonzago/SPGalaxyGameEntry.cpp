@@ -1387,6 +1387,10 @@ public:
     void*   mp04;                               // +0x04 end node
     void**  Find(void** ppOut, const void* pKey);   // 0x00a21dc0
 };
+struct cRecordNode {
+    uint32_t mPad00[7];                         // +0x00 tree links and key
+    uint32_t mValue;                            // +0x1c
+};
 class cRecordMap {
 public:
     uint32_t mPad00[14];                        // +0x00 .. +0x37
@@ -3081,7 +3085,7 @@ virtual void w6c();
 virtual void w70();
 virtual void w74();
 virtual void w78();
-    virtual void Show(int32_t nShow, int32_t nEnable);          // 0x07c
+    virtual void Show(int32_t nShow, bool bEnable);             // 0x07c
 virtual void w80();
 virtual void w84();
 virtual void w88();
@@ -12609,16 +12613,16 @@ bool cAssetBrowser::FUN_00de9a00(uint32_t nArg, cUIMessage* pMsg)
 void cRecordMap::FUN_00de9dc0(const void* pKey)
 {
     void* pFound;
-    ((::RbTree_00a21dc0*)&this->mTree38)->Find(&pFound, (void*)(pKey));
-    void* pNode = pFound;
-    if (pNode == (void*)&this->mTree38.mp04)
-    {
-        this->FUN_00de9600(pKey);
-        pNode = *((void**)((::RbTree_00a21dc0*)&this->mTree38)->Find(&pFound, (void*)(pKey)));
-        if (pNode == (void*)&this->mTree38.mp04)
-            return;
+    mTree38.Find(&pFound, pKey);
+    cRecordNode* pNode = static_cast<cRecordNode*>(pFound);
+    if (pNode != reinterpret_cast<cRecordNode*>(&mTree38.mp04)) {
+        FUN_00de6f20((uint32_t)pKey, &pNode->mValue);
+    } else {
+        FUN_00de9600(pKey);
+        pNode = static_cast<cRecordNode*>(*mTree38.Find(&pFound, pKey));
+        if (pNode != reinterpret_cast<cRecordNode*>(&mTree38.mp04))
+            FUN_00de6f20((uint32_t)pKey, &pNode->mValue);
     }
-    ((CFeedbackStore*)this)->FUN_00de6f20((unsigned int*)((uint32_t)pKey), (unsigned int*)((uint8_t*)pNode + 0x1c));
 }
 
 // 0x00de9e20: not byte-exact; the byte-exact version is the lifted one in match/slices/s00de9e20/s00de9e20.cpp
@@ -13925,20 +13929,27 @@ void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::MakeNewAsset(uint32_t nAsset
     if (mpModel == 0)
         return;
 
-    uint32_t nLaunchID = 0;
-
     switch (nAssetType) {
     case 0x9596477b:
         mnPendingAssetAction = 0x54045ce;
         if (mpModel->mnFieldA8 == 0) {
             mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
-            nLaunchID = 0xef18a560;
+            {
+                Key key = { 0, 0, 0 };
+                QueueEditorLaunch(0xef18a560, key);
+            }
         } else if (mpModel->mnFieldA8 == 1) {
             mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
-            nLaunchID = 0xe46c381e;
+            {
+                Key key = { 0, 0, 0 };
+                QueueEditorLaunch(0xe46c381e, key);
+            }
         } else {
             mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
-            nLaunchID = 0x465c50ba;
+            {
+                Key key = { 0, 0, 0 };
+                QueueEditorLaunch(0x465c50ba, key);
+            }
         }
         break;
 
@@ -13946,26 +13957,28 @@ void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::MakeNewAsset(uint32_t nAsset
         mnPendingAssetAction = 0x54045e3;
         if (mpModel->mnFieldA8 == 5) {
             mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
-            nLaunchID = 0x96b24187;
+            {
+                Key key = { 0, 0, 0 };
+                QueueEditorLaunch(0x96b24187, key);
+            }
         } else if (mpModel->mnFieldA8 == 4) {
             mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
-            nLaunchID = 0x7d433fad;
-        } else {
-            return;
+            {
+                Key key = { 0, 0, 0 };
+                QueueEditorLaunch(0x7d433fad, key);
+            }
         }
         break;
 
     case 0x95964775:
         mnPendingAssetAction = 0x5404617;
         mLayout.FindWindowByID(0x5384881, 1)->Show(1, 0);
-        nLaunchID = 0x99e92f05;
+        {
+            Key key = { 0, 0, 0 };
+            QueueEditorLaunch(0x99e92f05, key);
+        }
         break;
-
-    default:
-        return;
     }
-
-    QueueEditorLaunch(nLaunchID, Key());
 }
 
 // @ 0x00dec940
@@ -15623,6 +15636,16 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::GetRandomKey(KeyVec* pKeys)
         operator_delete_array(filtered.mpBegin);
 }
 
+// the wide string as its default constructor and destructor compile
+struct EmptyString16 : cWStr {
+  int mAllocator;
+  EmptyString16() { mpBegin = g_EmptyWStr; mpEnd = g_EmptyWStr; mpCapacity = g_EmptyWStr + 1; }
+  ~EmptyString16() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator_delete_array(mpBegin);
+  }
+};
+
 // @ 0x00df2080
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::UpdateSummaryCreatureName()
 {
@@ -15632,38 +15655,37 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::UpdateSummaryCreatureName()
     int32_t nValue = 0;
 
     if (mpModel->mnFieldA4 == 0) {
-        int32_t nKind = FUN_00dee890(&mpModel->mKey4C);
-        if (nKind == 0)
+        switch (FUN_00dee890(&mpModel->mKey4C)) {
+        case 0:
             nValue = 2;
-        else if (nKind == 1)
+            break;
+        case 1:
             nValue = 1;
+            break;
+        case 2:
+            nValue = 0;
+            break;
+        }
     } else {
-        Key* pKey = &mpModel->mKey4C;
-        SP::cSpeciesProfile_s004d_f2d0* pProfile =
-            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)sub_401090())->GetProfile(*(EA::ResourceMan::Key const*)pKey);
+        SP::cSpeciesProfile* pProfile = (SP::cSpeciesProfile*)
+            ((SP::cSPEditorSpeciesManager_s004d_f2d0*)sub_401090())->GetProfile((EA::ResourceMan::Key const&)mpModel->mKey4C);
         if (pProfile != nullptr) {
-            cWStr name;
-            name.mpBegin = (wchar_t*)gEmptyString16;
-            name.mpEnd = (wchar_t*)gEmptyString16;
-            name.mpCapacity = (wchar_t*)gEmptyString16 + 1;
-            ((SP::cSpeciesProfile*)pProfile)->GetUiName(*(eastl::basic_string<wchar_t, eastl::allocator>*)&name);
+            EmptyString16 name;
+            pProfile->GetUiName((eastl::basic_string<wchar_t, eastl::allocator>&)name);
             SetStateSummaryText(8, 0x5b08744, (uint16_t*)name.mpBegin);
 
-            if (*(int32_t*)((char*)pProfile + 0x60c) == 0)
-                nValue = 1;
-            else if (*(int32_t*)((char*)pProfile + 0x608) == 0)
+            const bool bJump = pProfile->jump_level > 0;
+            const bool bHerb = pProfile->herbivore_level > 0;
+            if (bJump && !bHerb)
                 nValue = 2;
-
-            uint32_t nBytes = (uint32_t)((uint8_t*)name.mpEnd - (uint8_t*)name.mpBegin);
-            nBytes &= 0xfffffffeu;
-            if (nBytes > 2 && name.mpBegin != nullptr)
-                operator_delete_array(name.mpBegin);
+            else if (!bJump)
+                nValue = 1;
         }
     }
 
     cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(0x62f1f94, 1);
     if (pWindow != nullptr)
-        pWindow->Show(1, mpModel != nullptr ? 1 : 0);
+        pWindow->Show(1, mpModel != nullptr);
 
     pWindow = mLayout.FindWindowByID(0x62d8b12, 1);
     if (pWindow != nullptr) {
@@ -16833,30 +16855,46 @@ void cDownloadDialog::FUN_00df58f0()
     ((cSPUILayout*)LayoutB())->Shutdown(1);
 }
 
-// @ 0x00df5940
-cDownloadDialog* __fastcall cDownloadDialog_ctor_5940(cDownloadDialog* self)
+// UI/cDownloadDialog with its base classes and counted window pointers, as the constructor sets them up.
+struct cDownloadListener {
+    virtual bool OnMessage(uint32_t id, void* message);
+};
+struct cDownloadAsync {                // Resource::Async: a vtable and a count
+    virtual int  AddRef();
+    virtual int  Release();
+    int mnRefCount;
+    cDownloadAsync() : mnRefCount(0) {}
+};
+struct cLoadProgressDialog : cDownloadListener, cDownloadAsync {
+    AutoRefCount<IWinNode> mpLoadWindow;   // +0x0c
+    float mTimerBase;                  // +0x10
+    float mTimerPeriod;                // +0x14
+    bool  mbActive;                    // +0x18
+    bool  mbLatch;                     // +0x19
+    float m1c;                         // +0x1c
+    float m20;                         // +0x20
+    float mAlpha;                      // +0x24
+    float m28;                         // +0x28
+    bool  mbPaused;                    // +0x2c
+    AutoRefCount<IWinNode> mpLabel;        // +0x30
+    float mRect[4];                    // +0x34
+    float mProgress;                   // +0x44
+    void* mpEntry;                     // +0x48
+    int   mCount;                      // +0x4c
+    int   mIndex;                      // +0x50
+    cSPUILayout mLayout;               // +0x54
+    cLoadProgressDialog();
+    virtual bool OnMessage(uint32_t id, void* message);
+    virtual int  AddRef();
+    virtual int  Release();
+};
+
+// @ 0x00df5940 ??0cLoadProgressDialog@@QAE@XZ
+cLoadProgressDialog::cLoadProgressDialog()
+    : mTimerPeriod(2.5f), mbActive(false), mbLatch(false),
+      m1c(0.0f), m20(0.0f), mAlpha(1.0f), m28(0.0f), mbPaused(false), mpEntry(0),
+      mCount(1), mIndex(0)
 {
-    float f0 = DAT_01486114;
-    float f1 = DAT_01485720;
-    *(void**)((char*)self + 0x04) = (void*)vtbl_Resource_Async;
-    self->mpVal_08 = 0;
-    *(void**)self = (void*)vtbl_UI_cDownloadDialog_A;
-    *(void**)((char*)self + 0x04) = (void*)vtbl_UI_cDownloadDialog_B;
-    self->mpNode_0c = 0;
-    self->m_timerPeriod = f0;
-    self->m_active = 0;
-    self->m_latch = 0;
-    self->m_p1c = 0.0f;
-    self->m_p20 = 0.0f;
-    self->m_p24 = f1;
-    self->m_p28 = 0.0f;
-    self->m_paused = 0;
-    self->m_label = 0;
-    self->m_entry = 0;
-    self->m_count = 1;
-    self->m_index = 0;
-    ((cSPUILayout_s00df_5670*)((char*)self + 0x54))->ctor();
-    return self;
 }
 
 // @ 0x00df59c0
@@ -18164,16 +18202,14 @@ void GGUI::FUN_00df9850(unsigned index)
     IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[1][index], 1));
     if (!w)
         return;
-    typedef void (__thiscall *SetSlot)(void*, int, int);
-    SetSlot set = (SetSlot)(*(void***)w)[0x7c / 4];
     if (saved.a == 0) {
-        set(w, 1, 0);
-        return;
+        w->Slot7C(1, 0);
+    } else {
+        ImgKey key = saved;
+        key.tag = 0x2f7d0004;
+        w->Slot7C(1, 1);
+        FUN_00de3f00(w, &key, 0);
     }
-    ImgKey key = saved;
-    key.tag = 0x2f7d0004;
-    set(w, 1, 1);
-    FUN_00de3f00(w, &key, 0);
 }
 
 // @ 0x00df98f0

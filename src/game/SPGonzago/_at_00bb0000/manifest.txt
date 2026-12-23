@@ -104,3 +104,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z  00bb14a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftList@@YAXPBHHHD@Z  00bbb9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridSiftListUp@@YAXPBHHHD@Z  00bbbaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb1830@n00bb0ca0@@YAXPAUStringListReader@1@PAUString8Vector@1@@Z  00bb1830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb19d0@n00bb0ca0@@YAXPAUStringListReader@1@PAUString16Vector@1@@Z  00bb19d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?unlocked_count@TerraformingManager@@QAEHH@Z  00bbe470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbe5f0@SimSelf@@QAEHPAUPlanetRecord@@@Z  00bbe5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
