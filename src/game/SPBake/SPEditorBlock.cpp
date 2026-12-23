@@ -9079,19 +9079,21 @@ void cSPEditorBlock_s0044_8380::InitDeformAnimationsB(bool flag)
 }  // namespace SP
 
 namespace SP {
+static inline bool NotEmpty_448c10(const VectorU32* v) { return !v->empty(); }
 // @ 0x00448c10
 bool cSPEditorBlock_s0044_8380::HasChildWithFlag()
 {
-    if (((VectorU32*)&mChildBlockList)->empty() == false) {
+    if (NotEmpty_448c10((VectorU32*)&mChildBlockList)) {
         int i = 0;
         int count = mChildBlockList.size();
         for (; i < count; i++) {
-            cSPEditorBlock_s0044_8380* child = mChildBlockList[i];
-            if (child->mFlags.test(0xc) && !mChildBlockList[i]->mFlags.test(0x14))
+            if (mChildBlockList[i]->mFlags.test(0xc) && !mChildBlockList[i]->mFlags.test(0x14))
                 return true;
         }
+        return false;
+    } else {
+        return false;
     }
-    return false;
 }
 }
 

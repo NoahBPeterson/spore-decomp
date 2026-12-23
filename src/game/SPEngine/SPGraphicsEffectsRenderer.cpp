@@ -617,8 +617,6 @@ struct S6 {
     void m030(int a, int b, int c);
     // 0x6ea470 render pass B
     void m470(int a, uint flags, int c, void* viewer);
-    // 0x6ea920 EH dtor
-    void m920();
     // 0x6ea9e0 setter
     void m9e0(int idx, float* box, float pad);
     // 0x6ead40 transform setter
@@ -947,8 +945,32 @@ struct V8 {
         mpEnd = mpEnd - (last - first);
     }
 };
+// a count at +8 that is dropped, and restored when nothing is left
+struct SharedCount { char mData[8]; volatile long mnRefCount; };
+struct SharedCountRef {
+    SharedCount* mpObject;
+    ~SharedCountRef() {
+        if (mpObject) {
+            volatile long* count = &mpObject->mnRefCount;
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedIncrement(count);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+    }
+};
+struct IReleasedResource { virtual void v00(); virtual void v04(); virtual void Release(); };
+struct ReleasedResourceRef {
+    IReleasedResource* mpObject;
+    ~ReleasedResourceRef() { if (mpObject) mpObject->Release(); }
+};
 struct E70 {
-    char d[0x70];
+    char mData[0x28];
+    SharedCountRef mShared28;
+    SharedCountRef mShared2c;
+    char mData30[0x6c - 0x30];
+    ReleasedResourceRef mResource6c;
     E70();                       // 0x006e9b00
     ~E70();                      // 0x006ea920
     void Assign(const E70* o);   // 0x006ebb80
@@ -4753,25 +4775,7 @@ void S6::m470(int a, uint flags, int c, void* viewer)
 }
 
 // @ 0x006ea920
-void S6::m920()
-{
-    char* self = (char*)this;
-    void* p = *(void**)(self + 0x6c);
-    if (p)
-        ((void(__thiscall*)(void*))VFN(p, 8))(p);
-    void* q = *(void**)(self + 0x2c);
-    if (q) {
-        volatile long* rc = (volatile long*)((char*)q + 8);
-        if (_InterlockedDecrement(rc) < 1)
-            _InterlockedIncrement(rc);
-    }
-    void* r = *(void**)(self + 0x28);
-    if (r) {
-        volatile long* rc = (volatile long*)((char*)r + 8);
-        if (_InterlockedDecrement(rc) < 1)
-            _InterlockedIncrement(rc);
-    }
-}
+E70::~E70() {}
 
 // @ 0x006ea9e0
 void S6::m9e0(int idx, float* box, float pad)
@@ -8431,3 +8435,6 @@ template C9230* eastl::uninitialized_copy_ptr<C9230>(C9230*, C9230*, C9230*);
 
 // @ 0x006eba70
 template RenderEntity* eastl::uninitialized_copy_ptr<RenderEntity>(RenderEntity*, RenderEntity*, RenderEntity*);
+
+// @ 0x01210980 __unwindfunclet$??$uninitialized_copy_ptr@UC9230@@@eastl@@YAPAUC9230@@PAU1@00@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006e93d0)

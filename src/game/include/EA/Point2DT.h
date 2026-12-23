@@ -11,6 +11,7 @@ struct Point2DT {
   Point2DT() {}
   Point2DT(T x_, T y_) : x(x_), y(y_) {}
   Point2DT(const Point2DT& other) : x(other.x), y(other.y) {}
+  Point2DT& operator=(const Point2DT& other) { x = other.x; y = other.y; return *this; }
 };
 }  // namespace EA
 #endif

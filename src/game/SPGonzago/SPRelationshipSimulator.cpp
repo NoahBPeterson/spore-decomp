@@ -693,7 +693,6 @@ ActivePlanet_s00d0_1ab0* GetActivePlanetRecord_s00d0_1ab0(); // 0x010212a0
 bool SignBit_s00d0_1ab0(uint32_t v);                         // 0x00ba6650
 uint32_t* LowerBound32_s00d0_1ab0(int* first, int* last, const uint32_t& value, uint8_t flag); // 0x00d01210
 extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 
 // s00d03860
 inline void* operator new(unsigned, void* p) { return p; }
@@ -2576,35 +2575,78 @@ void Vec20::FUN_00d05240(Elem20* pos, Pair* value)
     mpCap = fresh + cap;
 }
 
-// @ 0x00d055d0
-void* Vec20::FUN_00d055d0(Pair* key)
-{
-    Elem20* end = mpEnd;
-    Elem20* p = FUN_00d01210(mpBegin, end, key, mField14);
-
-    if (p == end || key->mKey < p->mKey) {
-        Elem20 tmp;
-        tmp.mKey = key->mKey;
-        wt_reset_s00d04750((WorldTree*)&tmp.mSub);
-
-        uint32_t k = tmp.mKey;
-        Elem20* lo;
-        Elem20* hi;
-        if (p == end || p->mKey <= k) {
-            lo = p;
-            hi = end;
-        } else {
-            lo = mpBegin;
-            hi = p;
-        }
-        Elem20* q = FUN_00d01210(lo, hi, (Pair*)&tmp, mField14);
-        if (q == mpEnd || k < q->mKey)
-            q = FUN_00d05380(q, (Pair*)&tmp);
-
-        wt_clear_outer_s00d04750((WorldTree*)&tmp.mSub);
-        return (void*)((char*)q + 4);
+// A relationship map (0x00d03b10 frees its nodes).
+struct RelationshipMap {
+    uint32_t mCompare; eastl::rbtree_node_base mAnchor; uint32_t mnSize;
+    struct Allocator {} mAllocator;
+    RelationshipMap() : mAnchor(), mnSize(0) {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
     }
-    return (void*)((char*)p + 4);
+    RelationshipMap(const RelationshipMap& x);                                   // 0x00d048a0
+    ~RelationshipMap() { ((SP::tRelSub*)this)->FUN_00d03b10((SP::tRelNode*)mAnchor.mpNodeParent); }
+};
+
+
+// eastl::vector_map<empire id, its relationships>: a sorted vector of these
+struct EmbassyRelationships {
+    uint32_t        first;                                                       // +0x00
+    RelationshipMap second;                                                      // +0x04
+    EmbassyRelationships(const uint32_t& key, const RelationshipMap& map) : first(key), second(map) {}
+};
+struct EmbassyLess { bool operator()(uint32_t a, uint32_t b) const { return a < b; } };
+// the body is here, as in the original template: cl then knows that the search changes nothing
+__declspec(noinline) EmbassyRelationships* __cdecl LowerBoundEmbassy(EmbassyRelationships* first, EmbassyRelationships* last, const uint32_t& key, EmbassyLess compare)   // 0x00d01210
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        EmbassyRelationships* middle = first;
+        const int half = count >> 1;
+        middle += half;
+        if (compare(middle->first, key)) {
+            first = ++middle;
+            count -= half + 1;
+        } else
+            count = half;
+    }
+    return first;
+}
+struct EmbassyVectorMap {
+    EmbassyRelationships* mpBegin;
+    EmbassyRelationships* mpEnd;
+    EmbassyRelationships* mpCapacity;
+    int                   mnAllocator[2];
+    EmbassyLess           mCompare;                                              // +0x14
+    EmbassyRelationships* begin() { return mpBegin; }
+    EmbassyRelationships* end() { return mpEnd; }
+    EmbassyRelationships* DoInsert(EmbassyRelationships* position, const EmbassyRelationships& value)   // 0x00d05380
+    {
+        return (EmbassyRelationships*)((Vec20*)this)->FUN_00d05380((Elem20*)position, (Pair*)&value);
+    }
+    EmbassyRelationships* insert(EmbassyRelationships* position, const EmbassyRelationships& value)
+    {
+        EmbassyRelationships* it;
+        if (position != end() && value.first < position->first)
+            it = LowerBoundEmbassy(begin(), position, value.first, mCompare);
+        else
+            it = LowerBoundEmbassy(position, end(), value.first, mCompare);
+        if (it == end() || value.first < it->first)
+            it = DoInsert(it, value);
+        return it;
+    }
+    RelationshipMap& operator[](const uint32_t& key);                            // 0x00d055d0
+};
+
+// @ 0x00d055d0 ??AEmbassyVectorMap@@QAEAAURelationshipMap@@ABI@Z
+RelationshipMap& EmbassyVectorMap::operator[](const uint32_t& key)
+{
+    EmbassyRelationships* it = LowerBoundEmbassy(begin(), end(), key, mCompare);
+    if (it == end() || key < it->first)
+        it = insert(it, EmbassyRelationships(key, RelationshipMap()));
+    return it->second;
 }
 
 // @ 0x00d05730
@@ -2634,7 +2676,7 @@ cWorld* __fastcall FUN_00d05730(void* self, uint32_t scratch, WorldTree* tree,
             Elem20* p = lo != hi ? lo : end;
             if (p != *(Elem20**)((char*)self + 0xa0)) {
                 cWorld* w = ((WorldTreeV_s00d04750*)((char*)p + 4))->Get(&key);
-                void* t = vec->FUN_00d055d0(&emb);
+                void* t = &(*(EmbassyVectorMap*)vec)[emb.mKey];
                 uint32_t left = *(uint32_t*)((char*)t + 8);
                 uint32_t* slot = ((IdMapV_s00d04750*)((char*)self + 0xb4))->FindOrInsert(&emb.mKey);
                 *slot = left;
@@ -2816,20 +2858,6 @@ int Vec20::FUN_00d05560(Pair* key)
   return 0;
 }
 
-// A relationship map (0x00d03b10 frees its nodes).
-struct RelationshipMap {
-    uint32_t mCompare; eastl::rbtree_node_base mAnchor; uint32_t mnSize;
-    struct Allocator {} mAllocator;
-    RelationshipMap() : mAnchor(), mnSize(0) {
-        mAnchor.mpNodeRight = &mAnchor;
-        mAnchor.mpNodeLeft = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor = 0;
-        mnSize = 0;
-    }
-    ~RelationshipMap() { ((SP::tRelSub*)this)->FUN_00d03b10((SP::tRelNode*)mAnchor.mpNodeParent); }
-};
-
 // @ 0x00d058a0
 bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
 {
@@ -2850,7 +2878,7 @@ bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
             in = stream.GetRecord()->GetStream();
             EA::IO::ReadInt32(in, (int*)&embassy.mKey, 1, 0);
             FUN_00d04aa0((cSPUILayoutManager_s00d04750*)&stream, (WorldTree*)&relationships);
-            Sub04* saved = (Sub04*)embassies.FUN_00d055d0(&embassy);
+            Sub04* saved = (Sub04*)&((EmbassyVectorMap&)embassies)[embassy.mKey];
             saved->FUN_00d049d0(&relationships);
         }
     }

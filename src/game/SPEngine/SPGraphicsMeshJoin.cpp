@@ -3001,8 +3001,7 @@ struct ClusterInfoTmp {
 // @ 0x007269b0
 void ClusterVec::DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo* val)
 {
-    unsigned room = (unsigned)(mpCap - mpEnd);
-    if (n <= room) {
+    if (n <= (unsigned)(mpCap - mpEnd)) {
         if (n > 0) {
             ClusterInfoTmp temp(*val);
             unsigned old = (unsigned)(mpEnd - pos);
@@ -6768,77 +6767,13 @@ InlineBuf::InlineBuf(unsigned count, int value)
     Assign(count, initialValue);
 }
 
-namespace s0071f300 {
-
-struct IRef_s0071f300 {                       // virtual AddRef/Release (+0, +4)
-    virtual int AddRef();
-    virtual int Release();
-};
-struct AutoRefIRef {                // EA::AutoRefCount<IRef>
-    IRef_s0071f300* mp;
-    AutoRefIRef& operator=(IRef_s0071f300* p)
-    {
-        if (p != mp) {
-            IRef_s0071f300* const pTemp = mp;
-            if (p)
-                p->AddRef();
-            mp = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefIRef& operator=(const AutoRefIRef& x) { return operator=(x.mp); }
-};
-
-struct FixedIdVec {                 // 3 pointers followed by allocator data
-    int* mpBegin; int* mpEnd; int* mpCap;
-    void DoAssign(int* first, int* last, void* owner);                       // 0x0042cd50
-    void erase(int* first, int* last)
-    {
-        int* d = first;
-        for (int* s = last; s != mpEnd; ++s, ++d)
-            *d = *s;
-        mpEnd -= (last - first);
-    }
-};
-struct FixedEntryVec {
-    char* mpBegin; char* mpEnd; char* mpCap;
-    void Erase(char* first, char* last);                                     // 0x004772a0
-    void DoAssign(char* first, char* last, void* owner);                     // 0x0042d020
-};
-struct EntryCopy {                  // 0x8c bytes
-    int mF0, mF4;
-    short mS8, mSA;
-    AutoRefIRef mRef;               // +0x0c
-    int mF10;
-    FixedIdVec mIds;                // +0x14
-    char pad_20[0x44 - 0x20];
-    FixedEntryVec mEntries;         // +0x44
-    char pad_50[0x8c - 0x50];
-};
-
+// eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
 // @ 0x0071f300
-void CopyEntries(EntryCopy* first, EntryCopy* last, EntryCopy* src)
+void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
 {
-    for (; first != last; ++first, ++src) {
-        first->mF0 = src->mF0;
-        first->mF4 = src->mF4;
-        first->mS8 = src->mS8;
-        first->mSA = src->mSA;
-        first->mRef = src->mRef;
-        first->mF10 = src->mF10;
-        if (&first->mIds != &src->mIds) {
-            first->mIds.erase(first->mIds.mpBegin, first->mIds.mpEnd);
-            first->mIds.DoAssign(src->mIds.mpBegin, src->mIds.mpEnd, first);
-        }
-        if (&first->mEntries != &src->mEntries) {
-            first->mEntries.Erase(first->mEntries.mpBegin, first->mEntries.mpEnd);
-            first->mEntries.DoAssign(src->mEntries.mpBegin, src->mEntries.mpEnd, first);
-        }
-    }
+    for (; first != last; ++first)
+        *first = value;
 }
-}  // namespace s0071f300
 
 // @ 0x007204c0
 void MeshAdj::Build()

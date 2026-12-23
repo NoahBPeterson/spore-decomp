@@ -340,17 +340,25 @@ void cMouseCameraController::ConfigUpdated()
 // @ 0x007d9a50
 void* QuatToMatrix(void* out, const float* q)
 {
-    float x = q[0], y = q[1], z = q[2], w = q[3];
+    float xx = q[0] * q[0];
+    float yy = q[1] * q[1];
+    float zz = q[2] * q[2];
+    float xy = q[0] * q[1];
+    float xz = q[0] * q[2];
+    float yz = q[1] * q[2];
+    float wx = q[3] * q[0];
+    float wy = q[3] * q[1];
+    float wz = q[3] * q[2];
     float m[9];
-    m[0] = 1.0f - (z * z + y * y) * 2.0f;
-    m[1] = (w * z + y * x) * 2.0f;
-    m[2] = (z * x - w * y) * 2.0f;
-    m[3] = (y * x - w * z) * 2.0f;
-    m[4] = 1.0f - (z * z + x * x) * 2.0f;
-    m[5] = (w * x + z * y) * 2.0f;
-    m[6] = (w * y + z * x) * 2.0f;
-    m[7] = (z * y - w * x) * 2.0f;
-    m[8] = 1.0f - (y * y + x * x) * 2.0f;
+    m[0] = 1.0f - 2.0f * (yy + zz);
+    m[1] = 2.0f * (xy + wz);
+    m[2] = 2.0f * (xz - wy);
+    m[3] = 2.0f * (xy - wz);
+    m[4] = 1.0f - 2.0f * (xx + zz);
+    m[5] = 2.0f * (yz + wx);
+    m[6] = 2.0f * (xz + wy);
+    m[7] = 2.0f * (yz - wx);
+    m[8] = 1.0f - 2.0f * (xx + yy);
     EulerFromMatrix(out, m);
     return out;
 }

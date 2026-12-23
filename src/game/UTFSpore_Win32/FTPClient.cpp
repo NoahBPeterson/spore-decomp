@@ -182,3 +182,6 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
             (void)IsValidPtr(name.mpBegin);
     }
 }
+
+// @ 0x0120c7c0 __unwindfunclet$??Hport_00688f00@@YA?AUWString@0@ABU10@0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00688f00)

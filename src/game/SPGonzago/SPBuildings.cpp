@@ -273,7 +273,10 @@ class cVehicle : public cSerializableNoun {
 };
 class cToolExtra {
  public:
-    void __thiscall bcc650(int param);
+    uint8_t pad00[0x104];
+    float   mPlacement[3];                                      // +0x104, handed to slot 0x94 of the object this part belongs to
+    void bcc650(int param);
+    struct cSpatial_s00bcece0* GetSpatial() { return (cSpatial_s00bcece0*)((char*)this - 0xec); }
 };
 // ---- items of slice s00bcc010 end
 
@@ -1757,20 +1760,6 @@ float __thiscall cSpatialObject::bcc640()
     return c * *(float*)g_1485544;
 }
 
-// @ 0x00bcc650
-void __thiscall cToolExtra::bcc650(int param)
-{
-    ((cGameData*)this)->IsDestroyed(param);
-    char* obj = (char*)this - 0xec;
-    ((void(__thiscall*)(void*, void*))VF(obj, 37))(obj, (char*)this + 0x104);
-    void* h = FUN_00b3d240();
-    uint32_t buf[3];
-    ((void(__thiscall*)(void*, int, void*, void*))VF(h, 0x60 / 4))(
-        h, 0x3704925,
-        ((void*(__thiscall*)(void*))VF(obj, 11))(obj),
-        ((void*(__thiscall*)(void*, void*))VF(obj, 23))(obj, buf));
-}
-
 // @ 0x00bcc6e0
 void __thiscall cSpatialObject::bcc6e0(char v)
 {
@@ -2517,8 +2506,6 @@ float __cdecl FUN_00bcdea0(u32 param_1)
     return FUN_00bcd480_(param_1, DAT_0169c0a8, DAT_0169c0ac);
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x00bcded0
 cTurret::cTurret()
@@ -3083,6 +3070,9 @@ struct cSpatial_s00bcece0 {
     virtual BBox_s00bcece0* GetBounds();                           // +0x68
     virtual BBox_s00bcece0* GetBoundsCopy(BBox_s00bcece0* out);    // +0x6c
     virtual float GetRadius();                                     // +0x70
+    VPAD_BCECE0(29); VPAD_BCECE0(30); VPAD_BCECE0(31); VPAD_BCECE0(32); VPAD_BCECE0(33); VPAD_BCECE0(34);
+    VPAD_BCECE0(35); VPAD_BCECE0(36);
+    virtual void SetPlacement(const float* placement);             // +0x94
 };
 struct FlagTarget_s00bcece0 { uint8_t pad[0x8e]; uint8_t mFlag8e; void SetFlag8e(); };   // 00bef880
 struct Parent_s00bcece0 {
@@ -3183,6 +3173,16 @@ struct Combatant_s00bcece0 {
     void Hit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src);       // 00bcece0
 };
 // ---- items of slice s00bcece0/s00bcece0.cpp end
+
+// Here and not in address order: it needs the sound manager and spatial object above.
+// @ 0x00bcc650
+void cToolExtra::bcc650(int param)
+{
+    ((cGameData*)this)->IsDestroyed(param);
+    GetSpatial()->SetPlacement(mPlacement);
+    Vec3_s00bcece0 facing;
+    ((SoundMgr_s00bcece0*)FUN_00b3d240())->Play(0x3704925, GetSpatial()->GetPosition(), GetSpatial()->GetFacing(&facing));
+}
 
 // @ 0x00bcece0
 void Combatant_s00bcece0::Hit(float dmg, int attacker, int type, uint32_t extra, HitSource_s00bcece0* src)

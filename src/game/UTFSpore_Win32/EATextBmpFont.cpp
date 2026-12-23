@@ -204,9 +204,50 @@ struct RCharNode_s00886000 {
     GlyphId_s00886000 glyph;
 };
 bool IsCharZeroWidth_s00886000(uint16_t c);
+struct GlyphNodeBase_s00886000 {
+    GlyphNodeBase_s00886000* mpNodeRight;
+    GlyphNodeBase_s00886000* mpNodeLeft;
+    GlyphNodeBase_s00886000* mpNodeParent;
+    char mColor;
+};
+struct GlyphNode_s00886000 : public GlyphNodeBase_s00886000 {
+    uint16_t mnKey;
+    GlyphId_s00886000 mnValue;
+};
+struct GlyphIter_s00886000 {
+    GlyphNode_s00886000* mpNode;
+    explicit GlyphIter_s00886000(GlyphNodeBase_s00886000* n) : mpNode((GlyphNode_s00886000*)n) {}
+    bool operator!=(const GlyphIter_s00886000& o) const { return mpNode != o.mpNode; }
+};
+struct GlyphMap_s00886000 {
+    char mCompare;
+    GlyphNodeBase_s00886000 mAnchor;
+    uint32_t mnSize;
+    GlyphIter_s00886000 end() { return GlyphIter_s00886000(&mAnchor); }
+    GlyphIter_s00886000 find(const uint16_t& key)
+    {
+        GlyphNode_s00886000* pCurrent = (GlyphNode_s00886000*)mAnchor.mpNodeParent;
+        GlyphNode_s00886000* pRangeEnd = (GlyphNode_s00886000*)&mAnchor;
+        while (pCurrent)
+        {
+            if (!(pCurrent->mnKey < key))
+            {
+                pRangeEnd = pCurrent;
+                pCurrent = (GlyphNode_s00886000*)pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = (GlyphNode_s00886000*)pCurrent->mpNodeRight;
+        }
+        if ((pRangeEnd != &mAnchor) && !(key < pRangeEnd->mnKey))
+            return GlyphIter_s00886000(pRangeEnd);
+        return GlyphIter_s00886000((GlyphNode_s00886000*)&mAnchor);
+    }
+};
 struct RBmpFont_s00886000 {
-    char mPad[0x1bc];
-    RCharNode_s00886000 mEndNode;
+    char mPad[0x14];
+    GlyphId_s00886000 mReplacementGlyph;
+    char mPad2[0x1a2];
+    GlyphMap_s00886000 mGlyphMap;
     bool IsCharSupported(uint16_t c, unsigned script);
     int GetGlyphIds(const uint16_t* chars, uint32_t n, GlyphId_s00886000* out, bool useRepl, int stride);
 };
@@ -748,32 +789,33 @@ int RBmpFont_s00886000::GetGlyphIds(const uint16_t* pCharArray, uint32_t nCharAr
                                     GlyphId_s00886000* pGlyphIdArray, bool bUseReplacementGlyph,
                                     int nGlyphIdStride)
 {
-    const uint16_t* pChar    = pCharArray;
-    const uint16_t* pCharEnd = pCharArray + nCharArrayCount;
-    GlyphId_s00886000* pGlyphId = pGlyphIdArray;
-    while (pChar < pCharEnd) {
-        RCharNode_s00886000* pEnd = &RF(RCharNode_s00886000, 0x1bc);
-        RCharNode_s00886000* pCurrent = RF(RCharNode_s00886000*, 0x1c4);
-        RCharNode_s00886000* pRangeEnd = pEnd;
-        while (pCurrent) {
-            if (!(pCurrent->key < *pChar)) {
-                pRangeEnd = pCurrent;
-                pCurrent = pCurrent->mpLeft;
-            } else
-                pCurrent = pCurrent->mpRight;
+    const uint16_t* it = pCharArray;
+    const uint16_t* last = pCharArray + nCharArrayCount;
+    char* pos = (char*)pGlyphIdArray;
+    for (; it < last; ++it)
+    {
+        GlyphIter_s00886000 found = mGlyphMap.find(*it);
+        if (found != mGlyphMap.end())
+        {
+            *(GlyphId_s00886000*)pos = found.mpNode->mnValue;
         }
-        if (pRangeEnd == pEnd || *pChar < pRangeEnd->key)
-            pRangeEnd = pEnd;
-        if (pRangeEnd != &RF(RCharNode_s00886000, 0x1bc))
-            *pGlyphId = pRangeEnd->glyph;
-        else if (IsCharZeroWidth_s00886000(*pChar))
-            *pGlyphId = kGlyphIdZeroWidth_s00886000;
-        else if (bUseReplacementGlyph)
-            *pGlyphId = RF(GlyphId_s00886000, 0x14);
-        pGlyphId = (GlyphId_s00886000*)((char*)pGlyphId + nGlyphIdStride);
-        pChar++;
+        else
+        {
+            uint16_t ch = *it;
+            unsigned c = ch;
+            bool special = false;
+            if ((c & ~0x7f) == 0x2000)
+                special = (c - 0x200b) <= 4u || (c - 0x202a) <= 4u || (c - 0x2060) <= 3u || ch == 0x2028;
+            if (!special)
+                special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
+            if (special)
+                *(GlyphId_s00886000*)pos = 0xfffe;
+            else if (bUseReplacementGlyph)
+                *(GlyphId_s00886000*)pos = mReplacementGlyph;
+        }
+        pos += nGlyphIdStride;
     }
-    return pGlyphId - pGlyphIdArray;
+    return (int)((GlyphId_s00886000*)pos - pGlyphIdArray);
 }
 
 // @ 0x00886100

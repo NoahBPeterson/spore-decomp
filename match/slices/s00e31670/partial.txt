@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e31bb0  204  cSPUISocialRainbow::GetRoundBounds: approximate; 211 vs 220 B - equiv FAIL (instance base folded as a*0xa4+0xa4 instead of (a+1)*0xa4 and one output slot differs)

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-011f6660  565  rwg_D3D9BinaryFindPixelShader (stride-0x44 table, 0x11-byte prefix memcmp):
                complete; the repeated inlined strcmp/memcmp scans schedule differently.
                difftest WEAK (191/191 valid, no mismatch, 77.7% coverage).
                differs): complete. Retail keeps the saved shader in eax (with an esi mirror

@@ -66,3 +66,5 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?PaintSystem_DtorBody@@YIXPAX@Z  00b22440  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?IterateList@@YA_NPAXPAUListNode2@@@Z  00b20230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?Write@cGameNounManager@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  00b20280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?ReadClassMap@@YAXPAUISerializer_s00b2_1e60@@PAUClsMap@@@Z  00b21e60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?RemoveNoun@cGameNounManager@SP@@QAEXPAVcGameData@2@@Z  00b225d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

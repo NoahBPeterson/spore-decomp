@@ -1530,20 +1530,13 @@ cString8* cString8::FUN_00e847f0(u32* src, u32* key)
     mpBegin = 0;
     mpEnd = 0;
     mpCap = 0;
-
-    u8* begin = (u8*)src[0];
-    u8* end = (u8*)src[1];
-    u32 count = (u32)(end - begin);
-
-    FUN_00475ab0(count + 1);
-
+    const u8* e = (const u8*)src[1];
+    const u8* b = (const u8*)src[0];
+    FUN_00475ab0((u32)(e - b) + 1);
     u8* dst = mpBegin;
-    FUN_011e0744(dst, begin, count);
-
-    u8* p = dst + (end - begin);
-    mpEnd = p;
-    *p = 0;
-
+    FUN_011e0744(dst, b, (u32)(e - b));
+    mpEnd = (u8*)(e + (dst - b));
+    *mpEnd = 0;
     mKey0 = key[0];
     mKey1 = key[1];
     return this;

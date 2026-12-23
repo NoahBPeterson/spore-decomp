@@ -490,3 +490,6 @@ void WriteClearDescription(EA::IO::IStream* s, cSPSkinPaintClearDescription_s005
     Write(s, d->mHairPrintGeomInstance);
     Write(s, d->mBitFlags);
 }
+
+// @ 0x0120bcb0 __unwindfunclet$?Execute@cSPSkinPaintClearCommand_s0052d460@@UAEXAAVcArguments@ArgScript@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0052d460)

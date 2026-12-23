@@ -4905,6 +4905,14 @@ bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*);  // 0
 struct E16 { int v0; int v1; unsigned key; int v3; };
 struct E20 { int a, b, c, d, e; };
 
+struct SphereRec { char m_pad[0xa8]; int m_id; };
+struct SphereVec
+{
+    SphereRec* mpBegin;
+    SphereRec* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    SphereRec& operator[](unsigned int i) { return mpBegin[i]; }
+};
 namespace SP {
 class cTerrainSphere_s00f96840 {
  public:
@@ -4921,7 +4929,9 @@ class cTerrainSphere_s00f96840 {
     virtual void ClearPlayerModifications();           // slot 28
     virtual void terrainSlot29(); virtual void terrainSlot30(); virtual void terrainSlot31();
     virtual void terrainSlot32(); virtual void terrainSlot33();
-    uint32_t mPad04[0x810 / 4];
+    uint32_t mPad04[0x794 / 4];
+    SphereVec mRelevelC;                               // +0x798
+    uint32_t mPad7a0[(0x814 - 0x7a0) / 4];
     int mModificationCount_814;
     uint32_t mPad818[(0xa50 - 0x818) / 4];
     void  m00f96840();
@@ -5367,14 +5377,6 @@ void cTerrainSphere_s00f96840::m00f97530(int idx, const float* bounds)
     }
 }
 
-struct SphereRec { char m_pad[0xa8]; int m_id; };
-struct SphereVec
-{
-    SphereRec* mpBegin;
-    SphereRec* mpEnd;
-    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-    SphereRec& operator[](unsigned int i) { return mpBegin[i]; }
-};
 // @ 0x00f975d0
 bool cTerrainSphere_s00f96840::m00f975d0(int value)
 {
@@ -5427,19 +5429,9 @@ int cTerrainSphere_s00f96840::m00f976c0(int* a, int* b)
 // @ 0x00f97700
 bool cTerrainSphere_s00f96840::m00f97700(int value)
 {
-    int i = 0, n = (*(int*)((char*)this + 0x79c) - *(int*)((char*)this + 0x798)) / 0xac;
-    _ReadWriteBarrier();
-    if (n > 0)
-    {
-        int* p = (int*)(*(char**)((char*)this + 0x798) + 0xa8);
-        do
-        {
-            if (*p == value)
-                return true;
-            ++i;
-            p += 0x2b;
-        } while (i < n);
-    }
+    for (int i = 0, n = (int)mRelevelC.size(); i < n; ++i)
+        if (mRelevelC[i].m_id == value)
+            return true;
     return false;
 }
 

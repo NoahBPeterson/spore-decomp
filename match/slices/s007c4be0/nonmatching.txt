@@ -3,6 +3,5 @@
 007c4d20  135  builds affine 4x4 into locals then calls 4c40; SIMD local layout differs [equiv: PASS 1200 valid, 100% cov]
 007c4dd0  390  cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
 007c50b0  350  cViewer::Copy; diff is structural (ours: /GS frame + thiscall `ret 0xc`, retail: ebp frame + plain `ret`); chk cannot guess the symbol (marker name is the slice-spelling class), counted with cmpobj --len 390 [equiv: PASS 400 valid, 100% cov]; fixed 2026-10-24: raster setup went through the wrong camera (see 007c4010) [hybrid src/game/SPEngine/SPGraphicsViewer.cpp too]
-007c5520  41  rw resolve IdToObject (returns 1); fixed 2026-10-24: the manager pointer is arg1 (`[esp+0xc]`), not arg2; loop shape still differs [equiv: PASS 358 valid, 73.7% cov]
 007c5820  241  static row byte-compare helper (arg in edi); register convention not reproduced
 007c5920  369  FindMatchingRow; fixed 2026-10-24: u32 eax-leftover model, raw (untruncated) n/stride, and the 0x7c5820 row test inlined because that helper takes its index in edi; loop shape still differs [equiv: PASS 980 valid, 97.5% cov]

@@ -27,7 +27,7 @@
         "evidence": "retail 0x0060f370 is a thiscall (ret 0x10: id, key, 64-bit value) that tests this+0x58 (mpAsssetDirectory), reads the key's asset server id, and sets property id to a two-element uint64 array Variant {server id, value}; the dev PDB has no method for it"
       }
     ],
-    "evidence": "retail cPollinator has a key set at +0x7c and a third feed vector at +0xdc that the dev PDB lacks: HandlePollinateRequest 0x0060ee90 inserts the request key into the tree at +0x7c, SetEnabledState and the constructor use the flags at +0xb0/+0xf1, HandleMessage 0x00611860 and the feed list category (0x00665410, 0x00665870) read the sporecasts at +0xb4 and the subscriptions at +0xc8 (0x70-byte FeedDescription elements), and the teardown destroys a feed vector at +0xdc. Members after +0xdc are shifted by the same two inserts and are not checked one by one.",
+    "evidence": "retail cPollinator is 0x120 bytes: the constructor 0x00611580 (byte-exact) builds a red-black tree at +0x7c, vectors at +0x98, +0xb4, +0xc8, +0xdc and +0xf4, stores 15 at +0x10c and the empty string at +0x110; HandleTransactionResult 0x006111c0 (byte-exact) erases a resource key from the tree at +0x7c, inserts into the status table at +0x98 and stores the interval at +0x10c; ProcessTransactionQueue 0x00610140 keeps mbQueueActive at +0xb1; the feature flag every entry point tests is mbPollinationEnabled at +0xf1; the dev member mpNetworkWin has no room",
     "decl_overrides": [
       {
         "decl": "bool RetryTransaction(SP::cPollinator::cActiveTransaction &)",
@@ -35,18 +35,27 @@
         "evidence": "retail 0x00610070 is a thiscall (ret 4) returning bool: it rewinds the request's body streams, restarts the job with HTTPClient::AddNewJob (0x00946680) and records the new job id in the active-transaction map at +0x34; the dev PDB names it RetryTransaction but has no retail address"
       }
     ],
+    "remove": [
+      "mpNetworkWin"
+    ],
     "insert": [
       {
         "after": "mUploadQueue",
         "name": "mPollinateRequests",
-        "size": 28,
-        "type": "eastl::set<EA::ResourceMan::Key,eastl::less<EA::ResourceMan::Key>,eastl::allocator>"
+        "type": "eastl::set<EA::ResourceMan::Key,eastl::less<EA::ResourceMan::Key>,eastl::allocator>",
+        "size": 28
       },
       {
         "after": "mMySubscriptions",
-        "name": "mRetailFeedsDc",
-        "desc": "struct:eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator>",
+        "name": "mFeedListC",
+        "type": "eastl::vector<SP::Feed::FeedDescription,eastl::sp_vector_allocator>",
         "size": 20
+      },
+      {
+        "after": "mRefillAmounts",
+        "name": "mRefreshInterval",
+        "type": "unsigned int",
+        "size": 4
       }
     ]
   }

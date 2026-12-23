@@ -426,20 +426,60 @@ void sGotoCreatureEnd()
 }
 
 // @ 0x00e624b0
-typedef void* (__thiscall *MapFindThunk)(void*, int*, int*);
-typedef void  (__thiscall *EraseCacheThunk)(void*, int*);
-extern "C" void* FUN_00e39fb0();                     // 0x00e39fb0  eastl rbtree find
-extern "C" void  FUN_00b36360();                     // 0x00b36360  map erase-by-key
+struct PartCacheNode {
+    PartCacheNode* mpRight;
+    PartCacheNode* mpLeft;
+    PartCacheNode* mpParent;
+    int            mColor;
+    int            mPartID;                                     // +0x10
+};
+struct PartCacheIterator {
+    PartCacheNode* mpNode;
+    PartCacheIterator() {}
+    explicit PartCacheIterator(PartCacheNode* pNode) : mpNode(pNode) {}
+    PartCacheIterator(const PartCacheIterator& x) : mpNode(x.mpNode) {}
+    bool operator!=(const PartCacheIterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map<int, cached part>
+struct PartCacheMap {
+    int           mCompare;                                     // +0x00
+    PartCacheNode* mpRightmost;                                 // +0x04
+    PartCacheNode* mpLeftmost;                                  // +0x08
+    PartCacheNode* mpRoot;                                      // +0x0c
+    int           mColor;                                       // +0x10
+    int           mnSize;                                       // +0x14
+
+    __declspec(noinline) PartCacheIterator find(const int& key) // 0x00e39fb0
+    {
+        PartCacheNode* pCurrent = mpRoot;
+        PartCacheNode* pRangeEnd = (PartCacheNode*)&mpRightmost;
+        while (pCurrent) {
+            if (!(pCurrent->mPartID < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        if (pRangeEnd != (PartCacheNode*)&mpRightmost && !(key < pRangeEnd->mPartID))
+            return PartCacheIterator(pRangeEnd);
+        return PartCacheIterator((PartCacheNode*)&mpRightmost);
+    }
+    int               erase(const int& key);                    // 0x00b36360
+    PartCacheIterator end() { return PartCacheIterator((PartCacheNode*)&mpRightmost); }
+    bool Contains(int id) { return find(id) != end(); }
+    void Remove(int id) { erase(id); }
+};
+struct CellGameParts {
+    char         mPad00[0x70];
+    PartCacheMap mPartsCache;                                   // +0x70
+};
 void sErasePartsCacheEntry(int partID)
 {
-    struct { int key; int out; } k;
-    k.key = partID;
-    u8* game = (u8*)gspCellGame;
-    u8* map = game + 0x70;
-    int* node = (int*)((MapFindThunk)FUN_00e39fb0)(map, &k.out, &k.key);
-    if (*node != (int)(game + 0x74)) {
-        k.key = partID;
-        ((EraseCacheThunk)FUN_00b36360)(map, &k.key);
+    const int& id = partID;
+    int key = id;
+    if (((CellGameParts*)gspCellGame)->mPartsCache.find(key) != ((CellGameParts*)gspCellGame)->mPartsCache.end()) {
+        key = id;
+        ((CellGameParts*)gspCellGame)->mPartsCache.erase(key);
     }
 }
 

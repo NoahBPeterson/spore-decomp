@@ -174,3 +174,8 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9dc80@@YAXPAUcSPCreatureBase_s00d9_bee0@@HHHHPAX@Z  00d9dc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1d20@@YADPAUCitizen_s00db_10d0@@HHHHPAUStTool@@PAUParamObj_s00db_10d0@@@Z  00db1d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db6ef0@cGroupMovement_s00db_6e60@@QAEXPAVcLocomotiveObject_s00db_6e60@@@Z  00db6ef0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9800@@YAMPAUcSPCreatureCitizen@@@Z  00da9800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da9db0@@YAMPAUcSPCreatureCitizen@@NIIPAX1PBUDeciderState_da9db0@@@Z  00da9db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2060@@YA_NPAUcSPCreatureCitizen@@NIIPAUIdleAnimState_db2060@@@Z  00db2060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dac580@C580@@QAEXXZ  00dac580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2f10@@YADPAXIIIIPAUTaskCtx@@@Z  00db2f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

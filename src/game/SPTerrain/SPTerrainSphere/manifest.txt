@@ -119,3 +119,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GetQuadKeyC@cTerrainSphere_s00f9_77c0@@QAEIH@Z  00f98280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseDecal@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?MergeFaceBox@cTerrainSphere_s00f9_77c0@@QAEXHMMMM@Z  00f98620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?m00f97700@cTerrainSphere_s00f96840@SP@@QAE_NH@Z  00f97700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

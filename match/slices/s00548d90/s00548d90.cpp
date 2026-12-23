@@ -163,7 +163,8 @@ struct WideVecBase {
 struct WideVec : WideVecBase {
     WideVec& operator=(const WideVec& x)
     {
-        WideVecBase& r = WideVecBase::operator=(x);
+        WideVecBase::operator=(x);
+        int reserved;  // never used: retail's frame has its slot
         return *this;
     }
 };
@@ -175,7 +176,8 @@ struct IdVecBase {
 struct IdVec : IdVecBase {
     IdVec& operator=(const IdVec& x)
     {
-        IdVecBase& r = IdVecBase::operator=(x);
+        IdVecBase::operator=(x);
+        int reserved;  // never used: retail's frame has its slot
         return *this;
     }
 };

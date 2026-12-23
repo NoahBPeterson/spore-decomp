@@ -139,3 +139,4 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eef4b0@@YAXPAU?$Vector_s00ee_ebd0@UEntry32_s00ee_ebd0@@USPVectorAllocator_s00ee_ebd0@@@@@Z  00eef4b0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eef7d0@@YAXPAUEditorModelList@@@Z  00eef7d0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  _FUN_00ee41e0  00ee41e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ??$uninitialized_move@UEntry32@@@eastl@@YAPAUEntry32@@PAU1@00@Z  00eec9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

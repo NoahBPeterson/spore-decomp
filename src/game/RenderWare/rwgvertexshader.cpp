@@ -298,38 +298,48 @@ char* FUN_011f7550(char* dst, unsigned mask, unsigned texCount)
     return p;
 }
 
+// A generated vertex shader and the attribute list it was made from.
+struct VertexShaderEntry
+{
+    byte     mAttributes[0x20];  // +0x00
+    int      mShader;            // +0x20
+    unsigned mLastUsed;          // +0x24
+    int      mInUse;             // +0x28
+    unsigned mField2c;           // +0x2c
+};
+#define g_vsEntries ((VertexShaderEntry*)g_vsTable)
+#define g_vsEntry (*(VertexShaderEntry**)&g_1711ef8)
+
 // ===========================================================================
 // @ 0x011f7650  rw::graphics::(anonymous)::rwg_D3D9BinaryFindVertexShader
 // Retail passes ecx = table base, eax = entry count (an LTCG-internal convention) and the key on the stack, and the
 // callee pops nothing; as cdecl we match the nothing-popped part and keep every argument on the stack.
 // ===========================================================================
-int __cdecl FUN_011f7650(int table, unsigned count, const byte* key)
+static int FUN_011f7650(const char* key, const VertexShaderEntry* table, unsigned count)
 {
-    int lo = 0;
-    unsigned n = count;
-    if (n == 0)
-        return -1 - lo;
-    int hi = (int)n - 1;
-    do {
-        if (n < 2) {
-            const byte* e = (const byte*)(table + lo * 0x30);
-            if (StrCmp(key, e) == 0)
-                return lo;
-            if (StrCmp(key, e) >= 0)
-                return -2 - lo;
-            return -1 - lo;
-        }
-        int mid = (int)(n >> 1) + (int)(n & 1) + lo - 1;
-        const byte* e = (const byte*)(table + mid * 0x30);
-        if (StrCmp(key, e) == 0)
-            return mid;
-        if (StrCmp(key, e) < 0)
-            hi = mid - 1;
-        else
-            lo = mid + 1;
-        n = (unsigned)(hi - lo + 1);
-    } while (n != 0);
-    return -1 - lo;
+    int low = 0;
+    if (count > 0) {
+        int high = count - 1;
+        do {
+            if (count > 1) {
+                int mid = low + (count >> 1) + (count & 1) - 1;
+                if (strcmp(key, (const char*)table[mid].mAttributes) == 0)
+                    return mid;
+                if (strcmp(key, (const char*)table[mid].mAttributes) < 0)
+                    high = mid - 1;
+                else
+                    low = mid + 1;
+                count = high - low + 1;
+            } else {
+                if (strcmp(key, (const char*)table[low].mAttributes) == 0)
+                    return low;
+                if (strcmp(key, (const char*)table[low].mAttributes) >= 0)
+                    return -2 - low;
+                break;
+            }
+        } while (count != 0);
+    }
+    return -1 - low;
 }
 
 // ===========================================================================
@@ -587,53 +597,38 @@ char* FUN_011f78d0(int param_1)
 // ===========================================================================
 int FUN_011f7b20(void* param_1)
 {
-    int found = FUN_011f7650((int)g_vsTable, g_1711ef4, (const byte*)param_1);
-    if (found >= 0) {
-        byte* entry = g_vsTable + found * 0x30;
-        g_1711ef8 = entry;
-        *(unsigned*)(entry + 0x24) = g_16f8cf8;
-        return *(int*)(entry + 0x20);
+    int index = FUN_011f7650((const char*)param_1, g_vsEntries, g_1711ef4);
+    if (index >= 0) {
+        g_vsEntry = &g_vsEntries[index];
+        g_vsEntry->mLastUsed = g_16f8cf8;
+        return g_vsEntry->mShader;
     }
     int shader = (int)FUN_011f78d0((int)param_1);
     if (shader == 0)
         return 0;
-    byte* cur;
-    if (g_1711ef4 < 0x100) {
-        int i = -1 - found;
-        if (i < (int)g_1711ef4)
-            memmove(g_vsTable + 0x30 + i * 0x30, g_vsTable + i * 0x30, (g_1711ef4 - i) * 0x30);
-        cur = g_vsTable + i * 0x30;
-        g_1711ef4 = g_1711ef4 + 1;
-        g_1711ef8 = cur;
+    if ((int)g_1711ef4 >= 0x100) {
+        g_vsEntry = g_vsEntries;
+        for (int i = 1; i < (int)g_1711ef4; ++i) {
+            if (g_vsEntries[i].mLastUsed < g_vsEntry->mLastUsed)
+                g_vsEntry = &g_vsEntries[i];
+        }
+        if (g_vsEntry->mShader != 0) {
+            if (g_vsEntry->mInUse == 0)
+                (*(PFN_Release)VSlot((void*)g_vsEntry->mShader, 8))((void*)g_vsEntry->mShader);
+            g_vsEntry->mShader = 0;
+        }
     } else {
-        cur = g_vsTable;
-        g_1711ef8 = g_vsTable;
-        if (g_1711ef4 > 1) {
-            byte* p = g_vsTable + 0x30;
-            for (unsigned i = g_1711ef4 - 1; i; --i) {
-                if (*(unsigned*)(p + 0x24) < *(unsigned*)(cur + 0x24)) {
-                    cur = p;
-                    g_1711ef8 = p;
-                }
-                p += 0x30;
-            }
-        }
-        if (*(void**)(cur + 0x20) != 0) {
-            if (*(unsigned*)(cur + 0x28) == 0) {
-                void* obj = *(void**)(cur + 0x20);
-                (*(PFN_Release)VSlot(obj, 8))(obj);
-                cur = g_1711ef8;
-            }
-            *(void**)(cur + 0x20) = 0;
-            cur = g_1711ef8;
-        }
+        index = -1 - index;
+        if (index < (int)g_1711ef4)
+            memmove(&g_vsEntries[index + 1], &g_vsEntries[index], (g_1711ef4 - index) * sizeof(VertexShaderEntry));
+        g_vsEntry = &g_vsEntries[index];
+        ++g_1711ef4;
     }
-    memcpy(cur, param_1, 0x20);
-    byte* e = g_1711ef8;
-    *(int*)(e + 0x20) = shader;
-    *(unsigned*)(e + 0x24) = g_16f8cf8;
-    *(unsigned*)(e + 0x28) = 0;
-    *(unsigned*)(e + 0x2c) = 0;
+    memcpy(g_vsEntry->mAttributes, param_1, 0x20);
+    g_vsEntry->mShader = shader;
+    g_vsEntry->mLastUsed = g_16f8cf8;
+    g_vsEntry->mInUse = 0;
+    g_vsEntry->mField2c = 0;
     return shader;
 }
 

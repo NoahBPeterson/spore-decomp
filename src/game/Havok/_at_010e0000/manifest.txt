@@ -80,3 +80,16 @@
 ../src/game/Havok/_at_010e0000.cpp  ?createGskfAgent@hkGskfAgent_s010ec0a0@ns_010ec0a0@@SAPAU12@ABVhkCdBody_s010ec0a0@2@0ABUhkCollisionInput_s010ec0a0@2@PAVhkContactMgr_s010ec0a0@2@@Z  010ec690  /O2 /MD /Gy /TP /GS- /vc71
 ../src/game/Havok/_at_010e0000.cpp  ??1hkPoweredRagdollConstraintData_s010ef4b0@ns_010ef4b0@@UAE@XZ  010ef4b0  /vc71 /O2 /MD /Gy /TP
 ../src/game/Havok/_at_010e0000.cpp  ?finishLoadedObject_s010ef560@ns_010ef560@@YAXPAX@Z  010ef560  /vc71 /O2 /MD /Gy /TP
+../src/game/Havok/_at_010e0000.cpp  ?getPenetrations@hkBvAgent@@UAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@AAVhkCdBodyPairCollector_s010e0000@@@Z  010e7750  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?getMaximumProjection@hkShapeCollectionMig@@UBEMABUhkVector4@@@Z  010e8390  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?staticGetPenetrations@hkBvAgentStatic_s010e7590@@SAXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0000@@AAVhkCdBodyPairCollector_s010e0000@@@Z  010e7830  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?getAabb@hkShapeCollectionMig@@UBEXABVhkTransform_s010e0000@@MAAVhkAabb_s010e0000@@@Z  010e8190  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?castRayWithCollector@hkShapeCollectionMig@@UBEXABUhkShapeRayCastInput@@ABVhkCdBody_s010e0000@@AAVhkRayHitCollector@@@Z  010e84a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?processCollision@hkShapeCollectionAgent@ns_010e0320@@UAEXABVhkCdBody_s010e0000@@0ABUhkProcessCollisionInput_s010e0320@2@AAUhkProcessCollisionOutput@2@@Z  010e0610  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?getClosestPoints@hkShapeCollectionAgent@ns_010e0320@@UAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0320@2@AAVhkCdPointCollector_s010e0320@2@@Z  010e0730  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?staticGetClosestPoints@hkShapeCollectionAgent@ns_010e0320@@SAXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0320@2@AAVhkCdPointCollector_s010e0320@2@@Z  010e0850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?linearCast@hkShapeCollectionAgent@ns_010e0320@@UAEXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@2@AAVhkCdPointCollector_s010e0320@2@PAV52@@Z  010e09b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?staticLinearCast@hkShapeCollectionAgent@ns_010e0320@@SAXABVhkCdBody_s010e0000@@0ABUhkLinearCastCollisionInput@2@AAVhkCdPointCollector_s010e0320@2@PAV52@@Z  010e0ad0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?getPenetrations@hkShapeCollectionAgent@ns_010e0320@@UAEXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0320@2@AAVhkCdBodyPairCollector_s010e0320@2@@Z  010e0c30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?staticGetPenetrations@hkShapeCollectionAgent@ns_010e0320@@SAXABVhkCdBody_s010e0000@@0ABUhkCollisionInput_s010e0320@2@AAVhkCdBodyPairCollector_s010e0320@2@@Z  010e0d50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?castRay@hkConvexPieceShape_s010eb430@@UBE?AVhkBool_s010e0000@@ABUhkShapeRayCastInput@@AAUhkShapeRayCastOutput@@@Z  010eb820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

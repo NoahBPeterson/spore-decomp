@@ -4708,31 +4708,19 @@ cSpatialEntry* SpatialEntryResetRangeWithOutput(cSpatialEntry* pFirst, cSpatialE
 // @ 0x00b014f0
 void HeapInsertPositioned(cPositionedObject** ppHeap, int nRoot, int nIndex, cPositionedObject* pValue, const Vec3* pReference)
 {
-    if (nIndex <= nRoot) {
-        ppHeap[nIndex] = pValue;
-        return;
-    }
-
-    float refX = pReference->mX;
-    float refY = pReference->mY;
-    float refZ = pReference->mZ;
-    float vx = refX - pValue->mX;
-    float vy = refY - pValue->mY;
-    float vz = refZ - pValue->mZ;
-    float distValue = vx * vx + vy * vy + vz * vz;
-
-    for (;;) {
-        int nParent = (nIndex - 1) >> 1;
-        cPositionedObject* pParent = ppHeap[nParent];
-        float px = refX - pParent->mX;
-        float py = refY - pParent->mY;
-        float pz = refZ - pParent->mZ;
-        if (distValue <= px * px + py * py + pz * pz)
-            break;
-        ppHeap[nIndex] = pParent;
-        nIndex = nParent;
-        if (nParent <= nRoot)
-            break;
+    int parent = (nIndex - 1) >> 1;
+    if (nIndex > nRoot) {
+        float x = pReference->mX, y = pReference->mY, z = pReference->mZ;
+        float dx = x - pValue->mX, dy = y - pValue->mY, dz = z - pValue->mZ;
+        float distance = (dz * dz + dy * dy) + dx * dx;
+        for (; nIndex > nRoot; parent = (nIndex - 1) >> 1) {
+            cPositionedObject* object = ppHeap[parent];
+            float ex = x - object->mX, ey = y - object->mY, ez = z - object->mZ;
+            if (!(distance > ((ex * ex) + ey * ey) + ez * ez))
+                break;
+            ppHeap[nIndex] = object;
+            nIndex = parent;
+        }
     }
     ppHeap[nIndex] = pValue;
 }

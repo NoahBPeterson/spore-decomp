@@ -155,7 +155,9 @@ struct cSwarmTransform {  // size 0x38, POD-compatible with EA::Swarm::cTransfor
     float mTranslation[3];         // +0x04
     float mScale;                  // +0x10
     Matrix33 mRotation;            // +0x14
+    struct Zeroed {};
     cSwarmTransform() {}
+    cSwarmTransform(Zeroed) : mFlags(0), mModificationCount(0) {}
     cSwarmTransform& operator=(const cSwarmTransform& o);  // 0x00537dc0
     void Concat(const cSwarmTransform& o);                 // 0x00537f40
 };
@@ -1155,9 +1157,8 @@ cGameModelEffect::cGameModelEffect(void* desc, int packageID)
 
 // @ 0x007d5d50
 cSplitManager::cSplitManager()
+    : mComponentTransform(cSwarmTransform::Zeroed())
 {
-    mComponentTransform.mFlags = 0;
-    mComponentTransform.mModificationCount = 0;
     mComponentTransform.mTranslation[0] = g_vecInitB[0];
     mComponentTransform.mTranslation[1] = g_vecInitB[1];
     mComponentTransform.mTranslation[2] = g_vecInitB[2];

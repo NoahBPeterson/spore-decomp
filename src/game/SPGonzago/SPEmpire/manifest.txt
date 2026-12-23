@@ -62,3 +62,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  @FUN_00c326b0@8  00c326b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireFUN_00c31640@4  00c31640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ??0Empire_00c34830@@QAE@XZ  00c34830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?Insert_33da0@EVec@@QAEXPAXI0@Z  00c33da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

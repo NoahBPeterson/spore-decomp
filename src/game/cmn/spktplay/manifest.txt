@@ -4,3 +4,5 @@
 ../src/game/cmn/spktplay.cpp  _SNDPKTPLAY_submit_0113f5c0  0113f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/spktplay.cpp  ?F_0113f780@@YAHHHPAH0@Z  0113f780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/spktplay.cpp  _FUN_0113f940  0113f940  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/spktplay.cpp  ?F_0113f720@@YAHH@Z  0113f720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/spktplay.cpp  ?F_0113f8f0@@YAXHHH@Z  0113f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -99,12 +99,17 @@ void ResolveOneToObject(void* obj, int unused, ResMgr1* mgr) {
 
 // @ 0x007c5520
 int ResolveAllOne(void* obj, ResMgr1* mgr) {
-    int* p = (int*)((char*)obj + 0x3c);
-    if (*p == -1) {
-        *p = 0;
-        return 1;
+    struct Obj3c { char pad[0x3c]; int mId; };
+    Obj3c* o = (Obj3c*)obj;
+    int id = o->mId;
+    int result;
+    if (id == -1) {
+        result = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result = inner->m_arena->IdToObject(id);
     }
-    *p = mgr->m_inner->m_arena->IdToObject(*p);
+    o->mId = result;
     return 1;
 }
 

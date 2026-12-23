@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00640fa0  -  stub: placeholder body (ours 1 bytes, retail 521 bytes); needs real source. Was noted as complete: UNSUPPORTED: reconstructed the post-capture sprite-layer/job path (allocate 0x28-byte sprite layer, size the texture from the browser's current photo sprite, FillSpriteTexture, create a job + completion callback, assign it to the layer, bump mWriteCount, disable the take-picture button). Equivalence

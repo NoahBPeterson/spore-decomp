@@ -652,14 +652,15 @@ public:
     virtual void Destroy(char bFree);           // slot 0x00
     virtual void AddRef();                      // slot 0x04
 };
+struct cPoolSlotBits {
+    uint32_t mnLink : 30;               // bits 0..29
+    uint32_t mbFlag : 1;                // bit 30
+    uint32_t mbUsed : 1;                // bit 31
+};
 struct cPoolSlot {
     union {
         uint32_t mnLinkFlags;                   // 0x000
-        struct {
-            uint32_t mnLink : 30;               // bits 0..29
-            uint32_t mbFlag : 1;                // bit 30
-            uint32_t mbUsed : 1;                // bit 31
-        };
+        cPoolSlotBits mBits;
     };
     uint8_t mObject[0x20c];                     // 0x004
 };
@@ -853,6 +854,7 @@ struct SocialBandState {
 struct SocialBandSlot {
     unsigned int mBits : 31;    // +0x00
     unsigned int mUsed : 1;     // bit 31
+    int mBand[0x20c / 4];       // +0x04 the band object
 };
 // ---- items of slice s00d9ec20 end
 
@@ -3048,11 +3050,10 @@ cPoolObject* cSocialBandPool::GetObject(uint32_t nIndex)
 {
     uint32_t nCount = (uint32_t)(mpEnd - mpBegin);
     uint32_t nSlot = nIndex & 0xbfffffff;
-    if (nSlot < nCount) {
-        cPoolSlot* pSlot = &mpBegin[nSlot];
-        uint32_t* pFlags = &pSlot->mnLinkFlags;
-        if (pSlot->mbUsed == 0)
-            return (cPoolObject*)(pFlags + 1);
+    if (nSlot < (uint32_t)nCount) {
+        bool used = mpBegin[nSlot].mBits.mbUsed;
+        if (!used)
+            return (cPoolObject*)mpBegin[nSlot].mObject;
     }
     return nullptr;
 }
@@ -3319,13 +3320,13 @@ bool SOCIAL_BAND_REACT_Tick(void * self, double a2, unsigned int a3, unsigned in
 // @ 0x00d9f530
 int* Fd9f530(unsigned int id)
 {
-    int* begin = g_SocialBandPool.mpBegin;
-    int* end = g_SocialBandPool.mpEnd;
-    unsigned int u = id & 0xbfffffff;
-    if (u < (unsigned int)((int)((char*)end - (char*)begin) / 0x210)) {
-        SocialBandSlot* slot = (SocialBandSlot*)((char*)begin + u * 0x210);
-        if (!slot->mUsed)
-            return (int*)(slot + 1);
+    SocialBandSlot* const slots = (SocialBandSlot*)g_SocialBandPool.mpBegin;
+    const unsigned int count = (unsigned int)((SocialBandSlot*)g_SocialBandPool.mpEnd - slots);
+    const unsigned int u = id & 0xbfffffff;
+    if (u < count) {
+        const bool used = slots[u].mUsed;
+        if (!used)
+            return slots[u].mBand;
     }
     return 0;
 }
@@ -5698,8 +5699,10 @@ u32 cSocialBandPool_s00da_5900::create(const cSocialBand_s00da_5900& item)
         DoInsertEntry();
         if (nIndex != 0)
             ((cSocialBandEntry_s00da_5900*)(mpBegin + (nIndex - 1) * 0x210))->mFlags &= 0xbfffffff;
-        ((cSocialBandEntry_s00da_5900*)(mpBegin + nIndex * 0x210))->mFlags |= 0x40000000;
-        ((cSocialBandEntry_s00da_5900*)(mpBegin + nIndex * 0x210))->mFlags &= 0x7fffffff;
+        u32& f2 = ((cSocialBandEntry_s00da_5900*)(mpBegin + nIndex * 0x210))->mFlags;
+        f2 |= 0x40000000;
+        u32& f3 = ((cSocialBandEntry_s00da_5900*)(mpBegin + nIndex * 0x210))->mFlags;
+        f3 &= 0x7fffffff;
         cSocialBand_s00da_5900* pItem = &((cSocialBandEntry_s00da_5900*)(mpBegin + nIndex * 0x210))->mItem;
         if (pItem)
             ::new (pItem) cSocialBand_s00da_5900(temp);

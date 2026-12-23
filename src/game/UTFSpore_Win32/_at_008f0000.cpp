@@ -746,8 +746,8 @@ void HTTPx::SetFlagBool(bool b, float f)
 void Ratio::Set(int v, uint16_t den)
 {
     m148 = (unsigned)v;
-    m148 = m14c ? m144 / m14c : 0;
+    m148 = (0 == m14c) ? 0 : m144 / m14c;
     m14c = den;
-    m148 = den ? m144 / den : 0;
+    m148 = (0 == den) ? 0 : m144 / den;
 }
 

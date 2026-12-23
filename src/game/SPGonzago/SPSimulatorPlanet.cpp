@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include "SP/cCity.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlayer.h"
@@ -3378,33 +3379,34 @@ void cSPSimPlanetHighLOD_s00ff8300::RemovePortalEffect(uint32_t key)
     }
 }
 
+
+struct FixedNodeAlloc00ff {
+    void* mpHead;
+    void* mpReserved;
+    void* mpNext;
+    void* mpCapacity;
+    unsigned mnNodeSize;
+    void Setup(void* mem) throw() {
+        mpHead = 0;
+        ((::FixedPool*)this)->init((unsigned char*)mem, 0xf0, 0x18, 4, 0);
+        mpNext = mem;
+        mpCapacity = (char*)mem + 0xf0;
+        mnNodeSize = 0x18;
+    }
+    __forceinline FixedNodeAlloc00ff(void* mem) throw() { Setup(mem); }
+    __forceinline FixedNodeAlloc00ff(const FixedNodeAlloc00ff& x) throw() { Setup(x.mpHead); }
+};
+struct ListNodeBase00ff { void* mpNext; void* mpPrev; };
+struct FixedListBase00ff {
+    ListNodeBase00ff mNode;
+    FixedNodeAlloc00ff mAllocator;
+    __forceinline FixedListBase00ff(const FixedNodeAlloc00ff& a) throw() : mNode(), mAllocator(a) { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+};
 // @ 0x00ff8460
 PooledRegion* PooledRegion::FUN_00ff8460()
 {
-    struct RegionPool : FixedPoolBase {
-        void* first;
-        void* last;
-        unsigned count;
-    } tmp;
-    unsigned char* nodes = (unsigned char*)mNodes;
-    tmp.mpHead = 0;
-    ((::FixedPool*)&tmp)->init(nodes, 0xf0, 0x18, 4, 0);
-    void* head = tmp.mpHead;
-    tmp.first = nodes;
-    tmp.last = nodes + 0xf0;
-    tmp.count = 0x18;
-
-    mPrev = 0;
-    mNext = 0;
-    RegionPool* pool = (RegionPool*)&mPool;
-    pool->mpHead = 0;
-    ((::FixedPool*)pool)->init((unsigned char*)head, 0xf0, 0x18, 4, 0);
-    pool->first = head;
-    pool->last = (char*)head + 0xf0;
-    pool->count = 0x18;
-
-    mPrev = this;
-    mNext = this;
+    __assume(this != 0);
+    new (this) FixedListBase00ff(FixedNodeAlloc00ff(mNodes));
     return this;
 }
 

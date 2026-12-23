@@ -698,19 +698,15 @@ Elem28* Elem28CopyFwd(Elem28* first, Elem28* last, Elem28* dst)
 // @ 0x009c85c0
 Elem28* Elem28CopyBack(Elem28* first, Elem28* last, Elem28* dstEnd)
 {
-    if (last != first) {
-        float* d = &dstEnd->f[3];
-        float* s = &last->f[3];
-        do {
-            --last;
-            --dstEnd;
-            dstEnd->key = last->key;
-            ((uint*)d)[-14] = ((uint*)s)[-14];
-            s -= 10;
-            d -= 10;
-            d[-3] = s[-3]; d[-2] = s[-2]; d[-1] = s[-1];
-            d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3]; d[4] = s[4];
-        } while (last != first);
+    while (last != first) {
+        --last;
+        --dstEnd;
+        dstEnd->key = last->key;
+        dstEnd->idx = last->idx;
+        dstEnd->f[0] = last->f[0];
+        float* d = &dstEnd->f[1]; float* s = &last->f[1];
+        d[0] = s[0]; d[1] = s[1]; d[2] = s[2];
+        d[3] = s[3]; d[4] = s[4]; d[5] = s[5]; d[6] = s[6];
     }
     return dstEnd;
 }

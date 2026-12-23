@@ -281,44 +281,61 @@ bool __fastcall M_InitWar(void* self, int _e)
   return true;
 }
 
+struct MissionText {                                                // eastl::wstring
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mnAllocator;
+    bool empty() const { return mpBegin == mpEnd; }
+    MissionText& assign(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00423650
+    MissionText& operator=(const MissionText& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct MissionPlanet;
+int __cdecl GetUniverseContext();             // 0x01021080
+MissionPlanet* __cdecl GetActivePlanet();     // 0x01021260
+struct MissionWarDescription {
+    char        mPad000[0x14c];
+    MissionText mCachedText;                  // +0x14c
+    char        mPad15c[0x1f0 - 0x15c];
+    int         mState;                       // +0x1f0
+    int         mProgress;                    // +0x1f4
+    int         mProgressMax;                 // +0x1f8
+    bool        mFlag;                        // +0x1fc
+    MissionPlanet* GetTargetPlanet() const;                  // 0x00970b30
+    void GetText(unsigned textId, MissionText& text);        // 0x00c487d0
+    void GetUIShortDescription(MissionText& text);           // 0x00c634a0
+};
+
 // @ 0x00c634a0
-void __fastcall M_GetUIShort(void* self, int _e, void* out)
+void MissionWarDescription::GetUIShortDescription(MissionText& text)
 {
-  MissionWar* w = (MissionWar*)self;
-
-  if (w->mCachedText.mBegin != w->mCachedText.mEnd) {
-    if (out != &w->mCachedText)
-      ((void(__thiscall*)(void*, void*, void*))0x00423650)(
-          out, w->mCachedText.mBegin, w->mCachedText.mEnd);
-    return;
-  }
-
-  int key = 0;
-  bool known = true;
-  switch (w->mState) {
-    case 0:
-      if (w->mFlag ||
-          ((void*(__cdecl*)())0x01021080)() != 0 ||
-          ((void*(__cdecl*)())0x01021260)() != ((void*(__thiscall*)(void*))0x00970b30)(self)) {
-        key = 0xaad9c0b3;
-      } else {
-        key = 0xacf04d34;
-      }
-      break;
-    case 1: key = 0x4e1f8fa8; break;
-    case 2: key = 0x119c6317; break;
-    case 3: key = 0xb4dfecf;  break;
-    default: known = false; break;
-  }
-
-  if (known)
-    ((void(__thiscall*)(void*, int, void*))0x00c487d0)(self, key, out);
-
-  if (out != &w->mCachedText) {
-    WString12* src = (WString12*)out;
-    ((void(__thiscall*)(void*, void*, void*))0x00423650)(
-        &w->mCachedText, src->mBegin, src->mEnd);
-  }
+    if (mCachedText.empty()) {
+        switch (mState) {
+        case 0:
+            if (mFlag || GetUniverseContext() != 0 || GetActivePlanet() != GetTargetPlanet())
+                GetText(0xaad9c0b3, text);
+            else
+                GetText(0xacf04d34, text);
+            break;
+        case 1:
+            GetText(0x4e1f8fa8, text);
+            break;
+        case 2:
+            GetText(0x119c6317, text);
+            break;
+        case 3:
+            GetText(0xb4dfecf, text);
+            break;
+        }
+        mCachedText = text;
+    }
+    else
+        text = mCachedText;
 }
 
 // @ 0x00c63570

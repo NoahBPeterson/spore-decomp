@@ -1507,3 +1507,6 @@ FileWatcher* FileWatcher::DestroyScalar(unsigned char flags)
     if (flags & 1) operator delete(this);
     return this;
 }
+
+// @ 0x01217570 __unwindfunclet$?FileParser_AddFilePath@@YIXPAHHPADH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00840420)

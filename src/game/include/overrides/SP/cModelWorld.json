@@ -1,0 +1,95 @@
+{
+  "SP::cModelWorld::cDrawSetInfo": {
+    "retype": [
+      {
+        "name": "mIncludedGroups",
+        "type": "struct:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mExcludedGroups",
+        "type": "struct:eastl::bitset<64>",
+        "size": 8
+      }
+    ],
+    "insert": [
+      {
+        "after": "mLightingWorld",
+        "name": "mRetailFlag1c",
+        "desc": "prim:bool",
+        "size": 1
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "cDrawSetInfo()",
+        "replace": "cDrawSetInfo() : mViewer(-1), mDepthOffset(0), mRetailFlag1c(true) {}",
+        "evidence": "byte-exact 0x00751ff0 builds one inline: {-1, 0, 0, 0, 0, 0, 0, true}"
+      }
+    ],
+    "evidence": "retail stride is 0x20: byte-exact 0x00751ff0 copies one into each of mDrawSets[8] (+0x1b4), with two eight-byte group sets, the lighting world at +0x18 (AddRef and Release) and a byte at +0x1c; the name of the byte is ours"
+  },
+  "SP::cModelWorld": {
+    "vtable_insert": [
+      {
+        "before_dev_slot": 18,
+        "count": 2,
+        "evidence": "retail SP::cModelWorld vtable 0x0140d790 (96 slots) has 0x00749e50 (sphere) and 0x0074a070 (box) at slots 18 and 19, after PickAgainstModel (17, 0x00749bd0): both test one model against a shape with a pick info; GetModelResourceIDs follows at 20 and StallUntilLoaded is 22, which byte-exact 0x00746360 and 0x007466e0 call at [vtbl+0x58]"
+      },
+      {
+        "before_dev_slot": 66,
+        "count": 1,
+        "evidence": "retail vtable 0x0140d790 slot 68 = 0x00745010 sits between UpdatePickMesh (67, 0x007466e0) and GetPickMeshTri (69), which byte-exact 0x007467f0 calls at [vtbl+0x114]"
+      }
+    ],
+    "remove": [
+      "mLowResMode",
+      "mDebugName"
+    ],
+    "insert": [
+      {
+        "after": null,
+        "name": "mRetailWord14",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mAlphaDrawList",
+        "name": "mRetailDrawList300",
+        "desc": "struct:eastl::vector<SP::cModelWorld::cDrawModelInfo,eastl::sp_vector_allocator>",
+        "size": 20
+      },
+      {
+        "after": "mPreloadModels",
+        "name": "mLoadedPreloadModels",
+        "desc": "arr:16:16:struct:eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator>",
+        "size": 320
+      }
+    ],
+    "retype": [
+      {
+        "name": "mDrawSets",
+        "type": "arr:8:32:struct:SP::cModelWorld::cDrawSetInfo",
+        "size": 256
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_18()",
+        "replace": "virtual bool SphereAgainstModel(cSPVector3 const &, float, SP::cMWModel *, SP::cMWPickInfo const &)",
+        "evidence": "retail-only slot of vtable 0x0140d790; the name is ours, the signature is read from the slot function"
+      },
+      {
+        "decl": "virtual void slot_19()",
+        "replace": "virtual bool BoxAgainstModel(cSPBoundingBox const &, SP::cMWModel *, SP::cMWPickInfo const &)",
+        "evidence": "retail-only slot of vtable 0x0140d790; the name is ours, the signature is read from the slot function"
+      },
+      {
+        "decl": "virtual void slot_68()",
+        "replace": "virtual bool UpdateHullPickMesh(SP::cMWModel *, cSPBoundingBox *)",
+        "evidence": "retail-only slot of vtable 0x0140d790; the name is ours, the signature is read from the slot function"
+      }
+    ],
+    "evidence": "retail cModelWorld is 0x8b8. Byte-exact functions of SPGraphicsModelManager.cpp read it: 0x00746cf0 mDebugPick +0x24; 0x007469b0 mHierGrid +0x118 and mModelList +0x19c; 0x00751ff0 mInitialized +0x1c, mDrawSets +0x1b4 and the calls through its own vtable; 0x007505a0 mPreloadModels +0x5d0 and a second array of 16 model vectors at +0x710 (the models whose properties are already loaded); 0x00751b30 mHighlightCurve +0x864, mHighlightLife +0x878, mHighlightProps +0x880 to mFlashAmplitude +0x890. The word at +0x14 pushes mManager to +0x18, mLowResMode has no room between mDrawSets and mHorizonCullFactor (+0x2b4), and a third draw list lies at +0x300. Names of the retail-only members are ours. FinalRelease lands at slot 92 (+0x170, called by byte-exact 0x007505a0), Init at 93 (0x00751ff0) and UpdateHull at 95 (0x007462b0)"
+  }
+}
