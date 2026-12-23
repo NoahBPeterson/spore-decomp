@@ -669,7 +669,7 @@ extern "C" void  FUN_00698e00(void*, void*, void*, void*);         // 0x00698e00
 extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00b3dfa0
 extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
 extern "C" int   FUN_00b3f6c0(void*);                              // 0x00b3f6c0
-extern "C" int   FUN_00b3fe40(void*, float, void*, void*, int, void*); // 0x00b3fe40 SphereVsBoxContact
+extern "C" int   FUN_00b3fe40(void*, float, void*, void*, bool, void*); // 0x00b3fe40 SphereVsBoxContact
 struct Iter { void* node; void* bucket; Iter() {} Iter(void** pBucket) : node(*pBucket), bucket(pBucket) {} };
 extern "C" void  FUN_00bbc330(int, int);                           // 0x00bbc330
 extern "C" void  FUN_00b72260(int);                                // 0x00b72260
@@ -3816,21 +3816,14 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
     sph[5] = 1.0f;
 
     mtx.Assign(g_167ec08);
-    int flags = FUN_00b3f6c0(sph);
+    FUN_00b3f6c0(sph);
 
-    if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
-        flags = 1;
-    else
-        flags &= 0xffffff00;
-
-    FUN_00b3fe40(g68, f2, box, sph, flags, pContact);
+    FUN_00b3fe40(g68, f2, box, sph,
+                 *(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0, pContact);
 
     if (*(int*)((char*)pContact + 0x180) == 0) {
-        if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
-            flags = 1;
-        else
-            flags &= 0xffffff00;
-        FUN_00b3fe40(g5c, f2, box, sph, flags, pContact);
+        FUN_00b3fe40(g5c, f2, box, sph,
+                     *(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0, pContact);
     }
 }
 
@@ -6149,6 +6142,8 @@ int PairVec::remove(const int& key)
     return 0;
 }
 
+extern "C" B4B060 g_15696f0;   // 0x015696f0
+
 // @ 0x00b4b320
 void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
 {
@@ -6158,7 +6153,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     float radius = ((ContactObj*)a)->FUN_00b3d630();
 
     if (g_167ecc4 != 0) {
-        ((B4B060*)0x15696f0)->run(a, b, (float*)((char*)a + 0x1c),
+        g_15696f0.run(a, b, (float*)((char*)a + 0x1c),
                                    (float*)((char*)b + 0x1c), f, f, nrm);
         return;
     }
@@ -6175,13 +6170,9 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     L.sph.r = g_1485720;
     L.mtx.Assign(g_167ec08);
 
-    u32 flags = (u32)((ContactObj*)b)->FUN_00b3f6c0(&L.sph);
-    if (*(char*)((char*)a + 0x34) == 0 || *(char*)((char*)b + 0x34) == 0)
-        flags = 1;
-    else
-        flags &= 0xffffff00u;
+    ((ContactObj*)b)->FUN_00b3f6c0(&L.sph);
 
-    FUN_00b3fe40(L.local5c, radius, &L.box, &L.sph, (int)flags, nrm);
+    FUN_00b3fe40(L.local5c, radius, &L.box, &L.sph, *(char*)((char*)a + 0x34) == 0 || *(char*)((char*)b + 0x34) == 0, nrm);
 }
 
 struct PairKey {

@@ -1237,73 +1237,73 @@ PulseVec::~PulseVec()
         operator delete[](mpBegin);
 }
 
+template <class T, class Ref> struct EditorPtr_00ea0ea0 {
+    T* mpObject;
+    __forceinline EditorPtr_00ea0ea0() : mpObject(0) {}
+    __forceinline EditorPtr_00ea0ea0& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                ((Ref*)object)->AddRef();
+            mpObject = object;
+            if (old)
+                ((Ref*)old)->Release();
+        }
+        return *this;
+    }
+};
+struct __declspec(novtable) EditorWindowProc_00ea0ea0 {
+    virtual void v0();
+};
+struct EditorUnknown_00ea0ea0 {
+    virtual void v0();
+};
+struct EditorListener_00ea0ea0 {
+    __forceinline EditorListener_00ea0ea0() : mnRefCount(0) {}
+    virtual void v0();
+    int mnRefCount;
+};
+struct EditorVector_00ea0ea0 {
+    __forceinline EditorVector_00ea0ea0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+};
+struct EditorConnector_00ea0ea0 {
+    __forceinline EditorConnector_00ea0ea0() : mpField00(0), mpField04(0), mpField08(0), mpField0c(0), mpField10(0) {}
+    void* mpField00;
+    void* mpField04;
+    void* mpField08;
+    void* mpField0c;
+    void* mpField10;
+};
+struct EditorConfig_00ea0ea0 {
+    EditorConfig_00ea0ea0();   // 0x00eb19e0
+    char mData[0xc8];
+};
+struct CityMusicEditor_00ea0ea0 : EditorWindowProc_00ea0ea0, EditorUnknown_00ea0ea0, EditorListener_00ea0ea0 {
+    EditorConfig_00ea0ea0 mConfig;                                          // +0x10
+    cPlayerCityMusic_s00ea_0910* mpPlayer;                                  // +0xd8
+    EditorPtr_00ea0ea0<cSPUILayout_s00ea_0910, IRef8> mpLayout;              // +0xdc
+    EditorPtr_00ea0ea0<cCityMusicNoteEditor_s00ea_0910, IRef0> mpNoteEditor; // +0xe0
+    EditorVector_00ea0ea0 mPulses;                                          // +0xe4
+    EditorPtr_00ea0ea0<cCityMusicLoadSave_s00ea_0910, IRef8> mpLoadSave;     // +0xf8
+    void* mpFieldFc;                                                        // +0xfc
+    EditorConnector_00ea0ea0 mHandler;                                      // +0x100
+    CityMusicEditor_00ea0ea0();
+};
 // @ 0x00ea0ea0
-cCityMusicEditor_s00ea_0910* __fastcall FUN_00ea0ea0(cCityMusicEditor_s00ea_0910* self)
+CityMusicEditor_00ea0ea0::CityMusicEditor_00ea0ea0()
+    : mpPlayer(0), mpFieldFc(0)
 {
-    self->mpVtbl_00 = (void*)vtbl_CityMusicEditor_00;
-    self->mpVtbl_04 = (void*)vtbl_CityMusicEditor_04;
-    self->mpVtbl_08 = (void*)vtbl_CityMusicEditor_08;
-    self->mpField0c = 0;
-    self->mConfig.ctor();
-
-    self->mpPlayer = 0;
-    self->mpLayout = 0;
-    self->mpNoteEditor = 0;
-    self->mPulses.mpBegin = 0;
-    self->mPulses.mpEnd = 0;
-    self->mPulses.mpCap = 0;
-    self->mpLoadSave = 0;
-    self->mpFieldFc = 0;
-    self->mpFieldD0 = 0;
-    self->mpFieldD4 = 0;
-    self->mpArray40 = 0;
-    self->mpArray54 = 0;
-    self->mpImages[0] = 0;
-    self->mpImages[1] = 0;
-    self->mpImages[2] = 0;
-    self->mHandler.mpField00 = 0;
-    self->mHandler.mpField04 = 0;
-    self->mHandler.mpField08 = 0;
-    self->mHandler.mpField0c = 0;
-    self->mHandler.mpField10 = 0;
-
-    {
-        void* mem = operator new[](0x18, "Audio", 0, 0, 0, 0);
-        cSPUILayout_s00ea_0910* layout = mem ? ((cSPUILayout_s00ea_0910*)mem)->ctor() : 0;
-        cSPUILayout_s00ea_0910* old = self->mpLayout;
-        if (layout != old) {
-            if (layout)
-                ((IRef8*)layout)->AddRef();
-            self->mpLayout = layout;
-            if (old)
-                ((IRef8*)old)->Release();
-        }
-    }
-    {
-        void* mem = operator new[](0x34, "Audio", 0, 0, 0, 0);
-        cCityMusicLoadSave_s00ea_0910* ls = mem ? ((cCityMusicLoadSave_s00ea_0910*)mem)->ctor() : 0;
-        cCityMusicLoadSave_s00ea_0910* old = self->mpLoadSave;
-        if (ls != old) {
-            if (ls)
-                ((IRef8*)ls)->AddRef();
-            self->mpLoadSave = ls;
-            if (old)
-                ((IRef8*)old)->Release();
-        }
-    }
-    {
-        void* mem = operator new[](0xc8, "Audio", 0, 0, 0, 0);
-        cCityMusicNoteEditor_s00ea_0910* ne = mem ? ((cCityMusicNoteEditor_s00ea_0910*)mem)->ctor(&self->mConfig) : 0;
-        cCityMusicNoteEditor_s00ea_0910* old = self->mpNoteEditor;
-        if (ne != old) {
-            if (ne)
-                ((IRef0*)ne)->AddRef();
-            self->mpNoteEditor = ne;
-            if (old)
-                ((IRef0*)old)->Release();
-        }
-    }
-    return self;
+    void* mem = operator new[](0x18, "Audio", 0, 0, 0, 0);
+    mpLayout = mem ? ((cSPUILayout_s00ea_0910*)mem)->ctor() : 0;
+    mem = operator new[](0x34, "Audio", 0, 0, 0, 0);
+    mpLoadSave = mem ? ((cCityMusicLoadSave_s00ea_0910*)mem)->ctor() : 0;
+    mem = operator new[](0xc8, "Audio", 0, 0, 0, 0);
+    mpNoteEditor = mem ? ((cCityMusicNoteEditor_s00ea_0910*)mem)->ctor((cPlayerCityMusicConfig*)&mConfig) : 0;
 }
 
 // @ 0x00ea1060

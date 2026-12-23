@@ -526,30 +526,27 @@ void cEmpireGrowthSim_s00fe_8630::SetWeightsForAction(int rule, int row, int ind
     dst[10] = ((const float*)src)[0xf0 / 4];
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00fe8b90
 void cEmpireGrowthSim_s00fe_8630::ExpandRules(int row, char* action)
 {
     ActionData* a = (ActionData*)action;
     unsigned index = (unsigned)SP::sIndexFromAction((const char*)a->id);
-    char* mode = a->mode;
+    const char* mode = a->mode;
     if (*mode == 0) {
         SetWeightsForAction(row, (int)index, 1, (const Brush*)action);
         SetWeightsForAction(row, (int)index, 0, (const Brush*)action);
         SetWeightsForAction(row, (int)index, 2, (const Brush*)action);
         return;
     }
-    unsigned h = EA::Hash::FNV1_String8(mode, 0x811c9dc5u, 1);
-    switch (h) {
-    case 0x3a72d292u:
-        SetWeightsForAction(row, (int)index, 0, (const Brush*)action);
-        break;
-    case 0x4f068569u:
-        SetWeightsForAction(row, (int)index, 2, (const Brush*)action);
-        break;
-    default:
-        SetWeightsForAction(row, (int)index, 1, (const Brush*)action);
-        break;
+    int level;
+    switch (EA::Hash::FNV1_String8(mode, 0x811c9dc5u, 1)) {
+    case 0x3a72d292u: level = 0; break;
+    case 0x4f068569u: level = 2; break;
+    default: _ReadWriteBarrier(); level = 1; break;
     }
+    SetWeightsForAction(row, (int)index, level, (const Brush*)action);
 }
 // @ 0x00fe8c50
 void __cdecl FUN_00fe8c50(void* self, int extra, int scale)

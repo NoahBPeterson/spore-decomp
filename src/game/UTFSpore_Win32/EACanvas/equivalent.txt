@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnInput@Canvas@@QAEXHHH@Z  008491a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

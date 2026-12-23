@@ -694,7 +694,13 @@ struct RcRef {
 };
 struct SlotEnt { uint32_t a; RcObj* ref; uint32_t c, d; };
 struct MeshChunk { uint8_t mHead[4]; uint16_t w4; uint16_t w6; void* p8; uint32_t cnt; SlotEnt ents[1]; };
-struct MeshVec { uint8_t mHead[8]; MeshChunk** begin; MeshChunk** end; };
+struct MeshChunkVector {              // eastl::vector<MeshChunk*>
+    MeshChunk** mpBegin;
+    MeshChunk** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    MeshChunk*& operator[](uint32_t index) { return *(mpBegin + index); }
+};
+struct MeshVec { uint8_t mHead[8]; MeshChunkVector mChunks; };;
 struct KeyOut { uint32_t instance, type, group; };
 struct KeyMgrView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -716,6 +722,7 @@ struct JobRef {
     JobRef() : p(0) {}
     ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
     void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
+    JobView* Detach() { JobView* t = p; p = 0; return t; }
     JobView** Out() { if (p) { JobView* o = p; p = 0; ((SP::cJob*)o)->Release(); } return &p; }
 };
 struct JobMgrView {
@@ -2651,16 +2658,16 @@ bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 // @ 0x007656c0
 bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
 {
-    uint32_t count = (uint32_t)(o->end - o->begin);
+    MeshChunkVector& chunks = o->mChunks;
+    uint32_t count = chunks.size();
     s->Write(&count, 4);
     for (uint32_t i = 0; i < count; i++) {
-        uint32_t t = (*(o->begin + i))->w4;
+        uint32_t t = chunks[i]->w4;
         s->Write(&t, 4);
         if (t != 0x20d) {
-            MeshChunk** pp = o->begin + i;
-            s->Write((*pp)->p8, tableLookup(t));
+            s->Write(chunks[i]->p8, tableLookup(t));
         } else {
-            MeshChunk* m = o->begin[i];
+            MeshChunk* m = chunks[i];
             uint32_t n = m->cnt;
             s->Write(&n, 4);
             for (uint32_t j = 0; j < n; j++) {
@@ -4066,9 +4073,21 @@ bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::
     return r;
 }
 
+struct AsyncConvertRequest {
+    uint8_t   mReserved00[0x10];
+    IConvCtx* p10;
+    uint8_t   mReserved14[4];
+    uint32_t  type18;
+    bool TryLockChain(JobRef* out);           // 0x0076a4d0
+    bool SetupJobChain(JobRef* out);          // 0x00769f20
+    bool CreateRequestJob(JobRef* out);       // 0x0076a400
+    bool CanConvert(JobRef* out);             // 0x0076a720
+};
+
 // @ 0x00769f20
-bool __fastcall SetupJobChain(void* self, int, void** out)
+__declspec(noinline) bool AsyncConvertRequest::SetupJobChain(JobRef* out)
 {
+    void* self = this;
     AsyncReqStateView* s = (AsyncReqStateView*)self;
     s->stateFC = 3;
     JobMgrView* jm = GetJobManager();
@@ -4117,7 +4136,7 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
     ((SP::cJob*)l2.p)->Resume();
 
-    *out = j4.p;
+    out->p = j4.p;
     j4.p = 0;
 
     l2.Reset(); l1.Reset();
@@ -4179,8 +4198,9 @@ bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::Resou
 }
 
 // @ 0x0076a400
-bool __fastcall CreateRequestJob(void* self, int, void* out)
+__declspec(noinline) bool AsyncConvertRequest::CreateRequestJob(JobRef* out)
 {
+    void* self = this;
     JobRef job;
     JobMgrView* mgr = GetJobManager();
     if (!mgr->CreateJob((JobRef*)job.Out()))
@@ -4196,8 +4216,9 @@ bool __fastcall CreateRequestJob(void* self, int, void* out)
 }
 
 // @ 0x0076a4d0
-bool __fastcall TryLockChain(void* self, int, void** out)
+__declspec(noinline) bool AsyncConvertRequest::TryLockChain(JobRef* out)
 {
+    void* self = this;
     JobMgrView* jm = GetJobManager();
     jm->Lock();
 
@@ -4230,7 +4251,7 @@ bool __fastcall TryLockChain(void* self, int, void** out)
     ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)b.p)->Resume();
 
-    *out = j2.p;
+    out->p = j2.p;
     j2.p = 0;
 
     b.Reset(); a.Reset();
@@ -4239,72 +4260,57 @@ bool __fastcall TryLockChain(void* self, int, void** out)
     return true;
 }
 
+extern "C" void FUN_00765180();                                  // 0x00765180
 // @ 0x0076a720
-bool __fastcall CreateAsyncJobs(void* self, int, void** out)
+bool AsyncConvertRequest::CanConvert(JobRef* out)
 {
-    AsyncReqStateView* s = (AsyncReqStateView*)self;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    JobLockGuard lock(GetJobManager());
     JobRef job;
-    uint32_t type = s->type18;
-    char ok;
-    if (type <= 0x2f4e681b) {
-        if (type == 0x2f4e681b)
-            ok = StartReqB(self, 0, (void**)&job.p);
-        else if (type == 0xe6bce5)
-            ok = SetupJobChain(self, 0, (void**)&job.p);
-        else if (type == 0x1c135da)
-            ok = TryLockChain(self, 0, (void**)&job.p);
-        else
-            ok = CreateRequestJob(self, 0, &job.p);
-    } else if (type == 0x2f4e681c) {
-        RecInfo* info = s->p10->Info();
-        uint32_t sub = info->f4;
-        if (sub <= 0x2f7d0004) {
-            if (sub == 0x2f7d0004)
-                ok = StartReqA(self, 0, (void**)&job.p);
-            else if (sub == 0x2f4e681b)
-                ok = StartReqC(self, 0, (void**)&job.p);
-            else if (sub == 0x2f4e681c)
-                ok = ArmDecodeB(self, 0, (int)(size_t)&job.p);
-            else {
-                jm->Unlock();
-                return false;
-            }
-        } else if (sub == 0x2f7d0007) {
-            ok = StartReqA(self, 0, (void**)&job.p);
-        } else {
-            jm->Unlock();
-            return false;
+    bool ok;
+    switch (type18) {
+    case 0x2f4e681b:
+        ok = ((AsyncReqArena*)this)->Start(&job);
+        break;
+    case 0xe6bce5:
+        ok = SetupJobChain(&job);
+        break;
+    case 0x1c135da:
+        ok = TryLockChain(&job);
+        break;
+    case 0x2f4e681c:
+        switch (p10->Info()->f4) {
+        case 0x2f4e681c:
+            ok = ((AsyncReqRasterChain*)this)->Start(&job);
+            break;
+        case 0x2f4e681b:
+            ok = ((AsyncReqRasterArena*)this)->Start(&job);
+            break;
+        case 0x2f7d0004:
+        case 0x2f7d0007:
+            ok = ((AsyncReqRaster*)this)->Start(&job);
+            break;
+        default:
+            ok = false;
+            break;
         }
-    } else {
-        ok = CreateRequestJob(self, 0, &job.p);
+        break;
+    default:
+        ok = CreateRequestJob(&job);
+        break;
     }
-
-    if (!ok) {
-        job.Reset();
-        jm->Unlock();
+    if (!ok)
         return false;
-    }
-
     JobRef j2;
-    if (!CreateJobInto(GetJobManager(), j2)) {
+    {
+        JobMgrView* m = GetJobManager();
         j2.Reset();
-        job.Reset();
-        jm->Unlock();
-        return false;
+        if (!m->CreateJob(&j2))
+            return false;
     }
-
-    j2.p->SetCallback((void*)0x765180, self);
-    j2.p->SetOwner(self);
+    j2.p->SetCallback((void*)FUN_00765180, this);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddWeakDependency((SP::cJob*)job.p);
-
-    *out = j2.p;
-    j2.p = 0;
-
-    job.Reset();
-    jm->Unlock();
+    out->p = j2.Detach();
     return true;
 }
 
@@ -4334,7 +4340,7 @@ extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b
     jm->Lock();
 
     JobRef job;
-    if (!CreateAsyncJobs(conv, 0, (void**)&job.p)) {
+    if (!((AsyncConvertRequest*)conv)->CanConvert(&job)) {
         c->End();
         job.Reset();
         jm->Unlock();

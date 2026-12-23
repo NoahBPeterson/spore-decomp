@@ -56,3 +56,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?LoadStaticTuning@cSPEditorSpine@SP@@QAEXXZ  005cf830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?UpdateSpineBlocksFromPhysics@cSPEditorSpine@SP@@QAEXXZ  005d02d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?Update@cSPEditorSpine@SP@@QAEXIPAVcSPEditorModel@2@@Z  005d07f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?Construct@cSpine76@SP@@QAEPAV12@XZ  005d0ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

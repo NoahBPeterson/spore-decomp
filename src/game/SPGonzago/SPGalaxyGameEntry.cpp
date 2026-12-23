@@ -13667,11 +13667,13 @@ bool cGalaxyGameEntryUIStateMachine::OnMessageCloseZoom(uint32_t id, int arg)
                 gpGGE->mp1a4 = 0;
                 pZoom->Release();
             }
+            _ReadWriteBarrier();
             IRefObj* pBlur = gpGGE->mp19c;
             if (pBlur) {
                 gpGGE->mp19c = 0;
                 pBlur->Release();
             }
+            _ReadWriteBarrier();
             gpGGE->mb100 = false;
             StartGame();
         }

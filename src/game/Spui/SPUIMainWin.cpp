@@ -1475,11 +1475,10 @@ bool SPUIMainWin::InitTitleScreen()
         rootWin->SetArea(area);
         EA::UTFWin::IWindow* subWin = mpTitleScreen->FindWindowByID(0x362d0b0, true);
         const RectT<float>& subArea = subWin->GetArea();
-        float subRight = subArea.mRight;
-        float subBottom = subArea.mBottom;
         float subLeft = subArea.mLeft;
         float subTop = subArea.mTop;
-        _ReadWriteBarrier();
+        float subRight = subArea.mRight;
+        float subBottom = subArea.mBottom;
         float subH = subBottom - subTop;
         float subW = subRight - subLeft;
         float ratioH = subH / (area.mBottom - area.mTop);

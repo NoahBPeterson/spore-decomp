@@ -1071,12 +1071,13 @@ namespace EA { namespace Audio { namespace Eapd {
 void pack_bang(PackObj* obj)
 {
     int alloc = 0;
-    Atom* list = obj->atoms2;
     int size = obj->count * sizeof(Atom);
-    if (list == 0) {
+    Atom* list;
+    if (!obj->atoms2) {
         list = static_cast<Atom*>(getbytes(size, "EAPd/t_pack_atoms"));
         alloc = 1;
     } else {
+        list = obj->atoms2;
         obj->atoms2 = 0;
     }
     memcpy(list, obj->atoms, size);
@@ -2155,22 +2156,26 @@ void value_float(t_value* self, float v)
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a5c6a0
+// helper
 namespace EA { namespace Audio { namespace Eapd {
-void value_free(t_value* self)
+inline void value_release(t_symbol s)
 {
-    uint32_t a = self->key.mHash;
-    const char* b = self->key.mpName;
-    t_symbol keySym = { a, b };
-    t_vcommon* p = (t_vcommon*)pd_findbyclass(keySym, spVcommonClass);
+    t_vcommon* p = (t_vcommon*)pd_findbyclass(s, spVcommonClass);
     if (p != 0) {
         if (--p->refs == 0) {
-            sys_vgui_00a671b0(p, a, b);
+            sys_vgui_00a671b0(p, s.mHash, s.mpName);
             EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)p);
         }
     }
 }
-}}}  // namespace EA::Audio::Eapd
+}}}
+// @ 0x00a5c6a0
+namespace EA { namespace Audio { namespace Eapd {
+void value_free(t_value* self)
+{
+    value_release(self->key);
+}
+}}}
 
 // @ 0x00a5c6f0
 namespace EA { namespace Audio { namespace Eapd {

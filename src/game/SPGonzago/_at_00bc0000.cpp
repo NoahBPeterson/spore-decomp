@@ -1724,6 +1724,7 @@ struct Sub {
 struct Anim {
     uint32_t pad0;
     void Build(int anim, int* out);                // 0x004b2030
+    void Assign(int count, const int& value);           // 0x004b2030 vector<int>::assign
 };
 struct EntryB {
     int32_t key;                                   // +0x00
@@ -2291,9 +2292,6 @@ static void InitRec44(Rec44* r, uint32_t none)
 float gFloatMax = 3.402823466e+38f;      // 0x0146697c  3.4028235e38
 extern float gZeroFloat;     // 0x01485378  0.0f
 short gAgentOrderId = 1;  // 0x0156d290
-float gOrderDef0 = 0.0f;     // 0x0168b580
-float gOrderDef1 = 0.0f;     // 0x0168b584
-float gOrderDef2 = 0.0f;     // 0x0168b588
 wchar_t gNameAgentOrder[] = L"cAgentOrder"; // 0x01466980 L"cAgentOrder"
 extern "C" char   g_156d2a8;    // 0x0156d2a8
 typedef unsigned int u32;
@@ -2332,6 +2330,7 @@ struct cGonzagoTimer {
     char  m18;     // +0x18
     char  mPad19[3]; // +0x19 (the real class is naturally aligned: 0x20 bytes)
     int   m1c;     // +0x1c
+    cGonzagoTimer();    // @ 0x00b63890
     void Init();    // @ 0x00b63890
     void Destroy();
 };
@@ -2340,6 +2339,7 @@ struct OrderVariant {           // 0x14 bytes, in this file's pack(1) region
     uint32_t mPayload[4];       // +0x00 storage the helper works on
     uint16_t mFlags;            // +0x10 bit 2: the payload is a heap copy that must be released
     uint16_t mTypeId;           // +0x12
+    OrderVariant() : mFlags(0), mTypeId(0) {}
 };
 struct IRefCount_s00bc_a040 {
     virtual void AddRef();                      // vtbl+0x00
@@ -2377,15 +2377,19 @@ virtual void v24();
 virtual void v28();
 virtual void v2c(void*);
 };
+extern Vector3 g_readVecSeed;                                                  // 0x0168b580
+// the order's position: constructed member by member from the default position
+struct OrderPosition {
+    float x, y, z;
+    OrderPosition(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct cAgentOrder {
     int           mId;        // +0x00
     char          mPad04[4];  // +0x04
     cGonzagoTimer mTimer;     // +0x08
     IRefCount_s00bc_a040*    mSource;    // +0x28
-    float         mTimeLeft;  // +0x2c
-    float         mF1;        // +0x30
-    float         mF2;        // +0x34
-    char          mFlag;      // +0x38
+    OrderPosition mPosition;  // +0x2c
+    bool          mFlag;      // +0x38
     OrderVariant  mVariant0;  // +0x39 .. payload 0x39, tag 0x49
     OrderVariant  mVariant1;  // +0x4d .. payload 0x4d, tag 0x5d
     OrderVariant  mVariant2;  // +0x61 .. payload 0x61, tag 0x71
@@ -2741,7 +2745,6 @@ struct RefPtr {                 // refcounted payload holder (released by its dt
     RefPtr() : mp(0) {}
     ~RefPtr() { if (mp) ((FnThis0)(*(void***)mp)[1])(mp); }
 };
-extern Vector3 g_readVecSeed;                                                  // 0x0168b580
 // the record's position is seeded from g_readVecSeed in the ctor, member-wise as floats
 struct SeedVec {
     float x, y, z;
@@ -5123,13 +5126,11 @@ int SimClass::CreateEntryCopy(const Sub* src, const V3_s00bc_6360* pa, const V3_
     EntryB* e = (EntryB*)((char*)list.prev + 8);
     e->key = (int)count;
     count++;
-    const Sub& s = *src;
-    e->sub.Assign(s);
+    e->sub.Assign(*src);
     e->f1c = 0.0f;
-    int anim = (int)s.f04;
+    const int anim = (int)src->f04;
     e->busy = anim;
-    src = 0;
-    e->anim.Build(anim, (int*)&src);
+    e->anim.Assign(anim, 0);
     e->a = *pa;
     e->b = *pb;
     e->b7d4 = 0;
@@ -6445,12 +6446,11 @@ double __cdecl DispatchGridNode(char* node, unsigned, unsigned index, unsigned k
     float result = 0.0f;
     if (Grid_TryNode(node, key, time, ctx)) {
         if (((GridNode*)node)->mpDispatch) {
-            unsigned flags = ctx->m4d;
+            typedef double (*Callback)(unsigned, double, unsigned, unsigned, unsigned, char*, void*);
             ctx->mIndex = index;
             ctx->mQueue = (cGridQueue*)node;
             ctx->mDone = 0;
-            typedef double (*Callback)(unsigned, double, unsigned, unsigned, unsigned, char*, void*);
-            return ((Callback)((GridNode*)node)->mpDispatch)(key, time, ctx->mMask, flags, data, node, ctx);
+            return ((Callback)((GridNode*)node)->mpDispatch)(key, time, ctx->mMask, ctx->m4d, data, node, ctx);
         }
         result = 1.0f;
     }
@@ -7459,22 +7459,8 @@ cAgentOrder* cAgentOrder::Assign(cAgentOrder const& o)
 
 // @ 0x00bca470
 cAgentOrder::cAgentOrder()
+    : mId(-1), mTimer(), mSource(0), mPosition(g_readVecSeed), mFlag(false)
 {
-    mId = -1;
-    mTimer.Init();
-    mSource = 0;
-    mTimeLeft = gOrderDef0;
-    mF1 = gOrderDef1;
-    mF2 = gOrderDef2;
-    mFlag = 0;
-    mVariant0.mFlags = 0;
-    mVariant0.mTypeId = 0;
-    mVariant1.mTypeId = 0;
-    mVariant1.mFlags = 0;
-    mVariant2.mFlags = 0;
-    mVariant2.mTypeId = 0;
-    mVariant3.mFlags = 0;
-    mVariant3.mTypeId = 0;
 }
 
 // @ 0x00bca4e0
@@ -8315,6 +8301,32 @@ void cVarListEditor::ClearSelection()
     mIndex = -1;
 }
 
+static __forceinline void AssignSelected(SelItem*& selected, SelItem* item)
+{
+    SelItem* const old = selected;
+    if (item != old) {
+        ((FnThis0)(*(void***)item)[1])(item);
+        selected = item;
+        if (old)
+            ((FnThis0)(*(void***)old)[2])(old);
+    }
+}
+// claims the first unused entry of the item and returns its index (0 when all are used)
+static __forceinline unsigned ClaimEntry(SelItem* item, int a, int b)
+{
+    const unsigned count = item->mCount;
+    for (unsigned i = 0; i < count; i++) {
+        SelEntry* entry = &item->mEntries[i];
+        if (!entry->mUsed) {
+            entry->mA = (uint32_t)a;
+            entry->mUsed = 1;
+            entry->mB = (uint32_t)b;
+            item->mUsedCount++;
+            return i;
+        }
+    }
+    return 0;
+}
 // @ 0x00bcb480
 void cVarListEditor::SetSelection(SelItem* item, int a, int b, void* c)
 {
@@ -8323,34 +8335,8 @@ void cVarListEditor::SetSelection(SelItem* item, int a, int b, void* c)
             return;
         ClearSelection();
     }
-    unsigned i = 0;
-    if (item->mCount > 0) {
-        SelEntry* e = item->mEntries;
-        bool found = false;
-        do {
-            if (!e->mUsed) {
-                e->mA = (uint32_t)a;
-                e->mUsed = 1;
-                e->mB = (uint32_t)b;
-                item->mUsedCount++;
-                found = true;
-                break;
-            }
-            i++;
-            e++;
-        } while (i < item->mCount);
-        if (!found)
-            i = 0;
-    }
-    mIndex = (int)i;
-    _ReadWriteBarrier();
-    SelItem* old = mpSelected;
-    if (item != old) {
-        ((FnThis0)(*(void***)item)[1])(item);
-        mpSelected = item;
-        if (old)
-            ((FnThis0)(*(void***)old)[2])(old);
-    }
+    mIndex = (int)ClaimEntry(item, a, b);
+    AssignSelected(mpSelected, item);
     mpItem = c;
 }
 

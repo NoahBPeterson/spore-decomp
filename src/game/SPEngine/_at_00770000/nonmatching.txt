@@ -22,7 +22,6 @@ other: 355 vs 354. The whole body is now the original's: FUN_011f1120, the two u
 007789d0  106  regalloc: Push complete (n is the element-pointer difference, not diff>>2 twice; emulator PASS); cl gives `this` ebx (retail edi), so the guard loads via [ebx+8]. Tried locals for begin/end (202-208 bytes), shared n (205), init-stmt n and plain for-loops (208), an if/else tail; c2f.py derives reg this->edi but one reg (t227 eax) is refused, forced build still 22 bytes off. Loops and frame only line up once this is edi.
 00778ab0  -  skinning-bone shader-constant upload complete; original fld/fstp grouped copy and chunking not reproduced
 0077e4a0  336/560  FUN_0077e4a0; complete inverse-transform + SP::*NormalizationConstants setup (matrix 0x16f85ac, type 0x16f8b50, device 0x16f89d0, state 0x16f6e0c; 0x778060/0x41cb40/0x6b92d0/0x783830/0x795eb0/0x783590; D3D vtbl slot 0x178/0x1b4). equiv WEAK (400 valid, 14.4%). 
-00776920  0  schedule: c2force-equivalent (equivalent.txt), not byte-exact: with the literal 1.0f/2.0f constants of its twin cShaderPreviewA (0x00776730) only the load of 1.0f is issued three stores early; three order directives give retail's bytes.
 00777840  0  other: restored from match/slices/s007776f0/s007776f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0077d510  0  other: restored from match/slices/s0077c8b0/s0077c8b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0077e2c0  0  other: restored from match/slices/s0077d800/s0077d800.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

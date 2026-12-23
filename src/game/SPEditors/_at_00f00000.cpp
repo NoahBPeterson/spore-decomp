@@ -902,7 +902,7 @@ struct IW {
     virtual void  v70(float, float);
     virtual void* v74();
     virtual void* v78();
-    virtual void  v7c(int, int);
+    virtual void  v7c(int, bool);
     virtual void  v80(void*);
     virtual void* v84();
     virtual void* v88();
@@ -2792,10 +2792,9 @@ void UI_s00f0_31a0::f03e20()
 // @ 0x00f03e40
 void UI_s00f0_31a0::f03e40()
 {
-    char b = mbToggled == 0;
-    mbToggled = b;
-    mpWinToggleOn->v7c(1, *(int*)&b);
-    mpWinToggleOff->v7c(1, b == 0);
+    bool b = mbToggled = !mbToggled;
+    mpWinToggleOn->v7c(1, b);
+    mpWinToggleOff->v7c(1, !b);
     UpdateMouseFocus(1);
 }
 
@@ -2832,7 +2831,7 @@ void UI_s00f0_31a0::f03fa0()
 void UI_s00f0_31a0::f03fc0(int b)
 {
     IW* w = ((IW*)((cSPUILayout*)mpLayout)->FindWindowByID(0x3f67620, true));
-    w->v7c(1, b);
+    w->v7c(1, *(bool*)&b);
 }
 
 // @ 0x00f03ff0
@@ -2856,7 +2855,7 @@ void UI_s00f0_31a0::f04070(char b)
     if (IW* w = mpWinPanel) {
         IW* q = (IW*)w->vf0(0x78d57d8, true);
         if (q)
-            q->v7c(2, arg);
+            q->v7c(2, *(bool*)&arg);
     }
     GObj_s00f0_31a0* s = (GObj_s00f0_31a0*)*(void**)((char*)g_Simulator + 0x14);
     if (s)

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a50600  628  complete; canvas_atom - pd_new/binbuf_new init, the argc>1 path (atom reads, realizedollar/pd_bind, outlet/inlet) and the editmode pd_vmess path inlined differently

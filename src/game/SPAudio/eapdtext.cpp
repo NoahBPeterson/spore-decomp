@@ -979,6 +979,9 @@ void gatom_param(t_gatom* x, t_symbol, int argc, t_atom* argv)
     FUN_00a4c6d0(x, x->a_glist, 1);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x00a50600
 void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
 {
@@ -1009,6 +1012,7 @@ void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
     } else {
         x->a_atom.a_w.a_symbol = s_symbol;
         x->te_width = 10;
+        _ReadWriteBarrier();   // the box is filled before the atom
         at.a_type = A_SYMBOL;
         at.a_w.a_symbol = s_symbol;
     }

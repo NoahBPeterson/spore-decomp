@@ -1512,23 +1512,28 @@ bool SP::Audio::cAudioSystem::OnEventModifier(void* pCommand)
         return ((EventModifierCaller*)mSystem.mpEventModifier.mpObject)->ModifyEvent(pCommand);
 }
 
+struct V3_00a42ad0 {
+    float x, y, z;
+    V3_00a42ad0() {}
+    V3_00a42ad0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_00a42ad0(const cSPVector3& v) : x(v.x), y(v.y), z(v.z) {}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+    float Length() const { return sqrtf(LengthSquared()); }
+    V3_00a42ad0 operator-(const V3_00a42ad0& o) const { return V3_00a42ad0(x - o.x, y - o.y, z - o.z); }
+    V3_00a42ad0 operator*(float s) const { return V3_00a42ad0(x * s, y * s, z * s); }
+    V3_00a42ad0 Normalized() const { float inv = 1.0f / sqrtf(LengthSquared() + kEpsilon); return V3_00a42ad0(x * inv, y * inv, z * inv); }
+};
 // @ 0x00a42ad0
 float SP::Audio::cAudioSystem::GetDistance(cSPVector3* p)
 {
     if (!mb15bbf0)
         return 0.0f;
     if (mSystem.mbShowEffectiveGain) {
-        float len = sqrtf(mCameraPos.x * mCameraPos.x + mCameraPos.y * mCameraPos.y
-                          + mCameraPos.z * mCameraPos.z);
-        float px = p->x;
-        float py = p->y;
-        float pz = p->z;
-        float sq = px * px + py * py + pz * pz + kEpsilon;
-        float inv = 1.0f / sqrtf(sq);
-        float dx = mCameraPos.x - px * inv * len;
-        float dy = mCameraPos.y - py * inv * len;
-        float dz = mCameraPos.z - pz * inv * len;
-        return sqrtf(dx * dx + dy * dy + dz * dz);
+        const cSPVector3& c = mCameraPos;
+        float len = sqrtf(c.x * c.x + c.y * c.y + c.z * c.z);
+        V3_00a42ad0 dir = V3_00a42ad0(*p).Normalized() * len;
+        V3_00a42ad0 d(mCameraPos.x - dir.x, mCameraPos.y - dir.y, mCameraPos.z - dir.z);
+        return d.Length();
     }
     float dx = mCameraPos.x - p->x;
     float dy = mCameraPos.y - p->y;
@@ -3285,8 +3290,7 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
                     break;
                 case 0x617208b:
                     self->UpdateCurve((int)key, (int)val);
-                    ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
-                    return;
+                    break;
                 }
             }
         }

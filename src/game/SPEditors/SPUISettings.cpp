@@ -2815,13 +2815,10 @@ SP::cSPUISettings::cSPUISettings()
 
 }
 
-extern "C" void __fastcall FUN_00601d80(unsigned int self);
-
-// @ 0x00601900
-extern "C" void __fastcall FUN_00601900(unsigned int self)
-{
-  FUN_00601d80(self - 4);
-}
+// Compiler-generated: the deleting destructor of cSPUISettings and its adjustor thunks for the three secondary vtables.
+//   @ 0x00601900 ??_EcSPUISettings@SP@@W3AEPAXI@Z
+//   @ 0x00601910 ??_EcSPUISettings@SP@@W7AEPAXI@Z
+//   @ 0x00601920 ??_EcSPUISettings@SP@@WBA@AEPAXI@Z
 
 // @ 0x00601930
 void FUN_00601930()
