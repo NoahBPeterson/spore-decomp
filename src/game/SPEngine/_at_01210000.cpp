@@ -1130,25 +1130,7 @@ void Unwind_01217470(Frame fp)
     Clean<T_530670>(fp, -0x94);
 }
 
-// @ 0x01217570  (the handler record after 0x01217570: `mov eax,0x0150536c; jmp __CxxFrameHandler3`; the analysis
-// rejected it as a function start, so it has no fingerprint, but it is the per-funclet record the rest of this slice
-// models this way)
-void Unwind_01217570_handler()
-{
-    Handler_FuncInfo(0x0150536c);
-}
-
-// @ 0x01217570  (one tagged delete and five destructor thunks, FuncInfo 0x015053c4)
-void Unwind_01217570(Frame fp)
-{
-    Clean<T_76e1e0>(fp, -0x20);
-    Clean<T_530670>(fp, -0x40);
-    Del(fp, 0x04, g_tag141b18c);
-    Clean<T_83f8f0>(fp, 0x08);
-    Clean<T_530670>(fp, -0x50);
-    Clean<T_933960>(fp, -0x30);
-}
-
+// @ 0x01217570 (source in src/game/UTFSpore_Win32/FileParser.cpp)
 // @ 0x01217850
 void __cdecl FUN_01217850() {}
 // @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)
