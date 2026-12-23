@@ -1331,6 +1331,56 @@ struct cListLink {
     cListLink* next;    // +4
 };
 
+struct SwarmVec3_s00f585b0 {
+    float x, y, z;
+    SwarmVec3_s00f585b0() {}
+    SwarmVec3_s00f585b0(float a, float b, float c) : x(a), y(b), z(c) {}
+    SwarmVec3_s00f585b0& operator-=(const SwarmVec3_s00f585b0& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    SwarmVec3_s00f585b0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    __forceinline float Normalize()
+    {
+        const float length = Length();
+        if (length > 0.0f)
+            *this *= 1.0f / length;
+        return length;
+    }
+};
+__forceinline SwarmVec3_s00f585b0 operator*(const SwarmVec3_s00f585b0& v, float s) { return SwarmVec3_s00f585b0(v.x * s, v.y * s, v.z * s); }
+__forceinline SwarmVec3_s00f585b0 operator-(const SwarmVec3_s00f585b0& a, const SwarmVec3_s00f585b0& b)
+{
+    return SwarmVec3_s00f585b0(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline float Dot(const SwarmVec3_s00f585b0& a, const SwarmVec3_s00f585b0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct Matrix33_s00f585b0 { float m[9]; };
+static __forceinline const SwarmVec3_s00f585b0& Row(const Matrix33_s00f585b0& r, int i) { return *(const SwarmVec3_s00f585b0*)&r.m[i * 3]; }
+static __forceinline SwarmVec3_s00f585b0 Rotate(const Matrix33_s00f585b0& r, const SwarmVec3_s00f585b0& v)
+{
+    return SwarmVec3_s00f585b0(Dot(v, Row(r, 0)), Dot(v, Row(r, 1)), Dot(v, Row(r, 2)));
+}
+struct cSwarmTransform_s00f585b0 {
+    unsigned short      mFlags;             // 0x00
+    unsigned short      mRevision;          // 0x02
+    SwarmVec3_s00f585b0 mOffset;            // 0x04
+    float               mScale;             // 0x10
+    Matrix33_s00f585b0  mRotation;          // 0x14
+    __forceinline void InverseTransformPoint(SwarmVec3_s00f585b0* point) const
+    {
+        SwarmVec3_s00f585b0& v = *point;
+        v -= mOffset;
+        if (mScale != 1.0f)
+            v *= 1.0f / mScale;
+        if (mFlags & 2)
+            v = Rotate(mRotation, v);
+    }
+    __forceinline void ToLocal(SwarmVec3_s00f585b0* point) const { InverseTransformPoint(point); }
+};
+struct cSwarmFieldDescription_s00f585b0 {
+    char  mPad00[0xc];
+    float mLife[2];                         // 0x0c
+    char  mPad14[0x40 - 0x14];
+    float mSpeed[2];                        // 0x40
+};
 struct cSwarmField {
     void*           m_vtbl;            // 0x000
     char            m_pad04[0x0c - 0x04];
@@ -1355,36 +1405,13 @@ struct cSwarmField {
     float           m_60;              // 0x60
     float           m_64;              // 0x64
     float           m_68;              // 0x68
-    float           m_6c;              // 0x6c
-    float           m_70;              // 0x70
-    float           m_74;              // 0x74
+    SwarmVec3_s00f585b0 mAcceleration; // 0x6c
     char            m_pad78[0x9c - 0x78];
     float           m_9c;              // 0x9c
     char            m_padA0[0xcc - 0xa0];
     int             m_cc;              // 0xcc
-    int             m_d0;              // 0xd0
-    int             m_d4;              // 0xd4
-    int             m_d8;              // 0xd8
-    int             m_dc;              // 0xdc
-    float           m_e0;              // 0xe0
-    float           m_e4, m_e8, m_ec;  // 0xe4
-    float           m_f0, m_f4, m_f8;  // 0xf0
-    float           m_fc, m_100, m_104;// 0xfc
-    byte            m_108;             // 0x108
-    char            m_pad109[0x10c - 0x109];
-    float           m_10c;             // 0x10c
-    float           m_110;             // 0x110
-    float           m_114;             // 0x114
-    float           m_118;             // 0x118
-    float           m_11c;             // 0x11c
-    float           m_120;             // 0x120
-    float           m_124;             // 0x124
-    float           m_128;             // 0x128
-    float           m_12c;             // 0x12c
-    float           m_130;             // 0x130
-    float           m_134;             // 0x134
-    float           m_138;             // 0x138
-    float           m_13c;             // 0x13c
+    cSwarmTransform_s00f585b0 mLocal;  // 0xd0
+    cSwarmTransform_s00f585b0 mTransform; // 0x108
     int             m_140;             // 0x140
     char            m_pad144[0x14c - 0x144];
     unsigned short  m_14c;             // 0x14c
@@ -1422,6 +1449,8 @@ struct cSwarmField {
     void SetObject(void* obj);
     void Update(void* p, void* arg);
     void SetPoint(float* p);
+    __forceinline void WorldToSwarm(SwarmVec3_s00f585b0* point) const { mTransform.ToLocal(point); }
+    __forceinline void WorldToField(SwarmVec3_s00f585b0* point) const { WorldToSwarm(point); }
 };
 
 typedef void (__cdecl *GenFn)(void*, void*, void*);
@@ -1682,88 +1711,30 @@ void cSwarmField::Update(void* p, void* arg)
     float v = m_19c * q->mScale;
     if (!info->mCurve.empty())
         v = v * SampleFloatCurve(info->mCurve, FloatValue_s00f585b0(q->mTime / q->mDuration));
-    const FloatValue_s00f585b0 scale(m_118);
+    const FloatValue_s00f585b0 scale(mTransform.mScale);
     FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
                  (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
-                 (char*)this + 0x108, 0);
-}
-
-struct Matrix33_s00f585b0 { float m[9]; };
-struct cSwarmTransform_s00f585b0 {
-    unsigned short mFlags;                  // 0x00
-    unsigned short mRevision;               // 0x02
-    Vec3           mOffset;                 // 0x04
-    float          mScale;                  // 0x10
-    Matrix33_s00f585b0 mRotation;           // 0x14
-    void SetRotation(const Matrix33_s00f585b0& rotation)
-    {
-        mFlags |= 2;
-        ++mRevision;
-        mRotation = rotation;
-    }
-};
-static __forceinline Vec3 Rotate(const Matrix33_s00f585b0& r, const Vec3& v)
-{
-    Vec3 out;
-    out.x = (r.m[2] * v.z + r.m[1] * v.y) + r.m[0] * v.x;
-    out.y = (r.m[5] * v.z + r.m[4] * v.y) + r.m[3] * v.x;
-    out.z = (r.m[8] * v.z + r.m[7] * v.y) + r.m[6] * v.x;
-    return out;
-}
-static __forceinline void Divide(Vec3& v, float d)
-{
-    const float s = 1.0f / d;
-    float* a = &v.x;
-    a[0] *= s;
-    a[1] *= s;
-    a[2] *= s;
-}
-static __forceinline void ToLocal(const cSwarmTransform_s00f585b0& t, Vec3& v)
-{
-    v.x -= t.mOffset.x;
-    v.y -= t.mOffset.y;
-    v.z -= t.mOffset.z;
-    if (t.mScale != 1.0f)
-        Divide(v, t.mScale);
-    if (t.mFlags & 2)
-        v = Rotate(t.mRotation, v);
-}
-static __forceinline float Length(const Vec3& v)
-{
-    return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+                 &mTransform, 0);
 }
 
 // @ 0x00f58b70
 void cSwarmField::SetPoint(float* p)
 {
-    Vec3 q;
-    q.x = p[0];
-    q.y = p[1];
-    q.z = p[2];
-    ToLocal(*(const cSwarmTransform_s00f585b0*)&m_108, q);
-    ToLocal(*(const cSwarmTransform_s00f585b0*)&m_d0, q);
+    SwarmVec3_s00f585b0 target(p[0], p[1], p[2]);
+    WorldToField(&target);
+    mLocal.InverseTransformPoint(&target);
 
-    const char* info = (const char*)m_owner;
-    const float radius = (*(const float*)(info + 0x10) + *(const float*)(info + 0xc)) * 0.5f;
-    const float s = radius * radius * 0.5f;
-    Vec3 drift;
-    drift.x = m_6c;
-    drift.y = m_70;
-    drift.z = m_74;
-    Vec3 v;
-    v.x = q.x - drift.x * s;
-    v.y = q.y - drift.y * s;
-    v.z = q.z - drift.z * s;
+    const float life = (((const cSwarmFieldDescription_s00f585b0*)m_owner)->mLife[1] + ((const cSwarmFieldDescription_s00f585b0*)m_owner)->mLife[0]) * 0.5f;
+    SwarmVec3_s00f585b0 direction = target - mAcceleration * (life * life * 0.5f);
+    const float distance = direction.Normalize();
 
-    const float len = Length(v);
-    if (len > 0.0f)
-        Divide(v, len);
-
-    Matrix33_s00f585b0 basis;
-    FUN_00a81a20(&v.x, basis.m);
-    ((cSwarmTransform_s00f585b0*)&m_d0)->SetRotation(basis);
-    info = (const char*)m_owner;
-    m_168 = (1.0f / radius) / ((*(const float*)(info + 0x44) + *(const float*)(info + 0x40)) * 0.5f) * len;
+    Matrix33_s00f585b0 rotation;
+    FUN_00a81a20(&direction.x, rotation.m);
+    cSwarmTransform_s00f585b0& t = mLocal;
+    t.mFlags |= 2;
+    ++t.mRevision;
+    memcpy(&t.mRotation, &rotation, sizeof(rotation));
+    m_168 = 1.0f / life / ((((const cSwarmFieldDescription_s00f585b0*)m_owner)->mSpeed[1] + ((const cSwarmFieldDescription_s00f585b0*)m_owner)->mSpeed[0]) * 0.5f) * distance;
 }
 
 struct cSwarmCurves_s00f585b0 {                        // the second argument: the effect's description
