@@ -1420,8 +1420,7 @@ void __cdecl FUN_01219bf0() {}
 // @ 0x01219c70 (source in src/game/SPEngine/_at_00680000.cpp)
 // @ 0x01219cf0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219cf0() {}
-// @ 0x01219d10
-void __cdecl FUN_01219d10() {}
+// @ 0x01219d10 (source in src/game/SPAudio/_at_00a40000.cpp)
 // the global flag word cleared by 0x01219d80
 extern "C" uint32_t* const g_pEhFlags0166f3a8 = (uint32_t*)0x0166f3a8;   // 0x0166f3a8
 // @ 0x01219d80 (source in match/slices/s01213b70/s01213b70.cpp)
