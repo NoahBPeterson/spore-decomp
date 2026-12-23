@@ -400,8 +400,7 @@ void __cdecl ClearFlagBit0()
 extern void ThunkJmp_11e090c();          // 0x011e090c: jmp dword ptr [0x13cc4c4]
 struct Thunk_012138ae { void* f_0_012138ae(); };     // opaque: out-of-TU callee
 
-// @ 0x012138ae
-void* FUN_012138ae() { return Thunk_012138ae().f_0_012138ae(); }
+// @ 0x012138ae (source in src/game/SPEngine/_at_00770000.cpp)
 
 // ---- s01214320: more cleanup targets ------------------------------------------------------------------------
 struct T_576620 { void d(); };   // 0x00576620

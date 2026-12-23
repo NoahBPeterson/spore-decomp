@@ -3847,3 +3847,6 @@ float g_1632e30 = 0.0f;  // 0x01632e30
 float g_1632e34 = 0.0f;  // 0x01632e34
 unsigned char g_buf_1632ea0[164];  // 0x01632ea0
 unsigned int g_shaderDirty[65];  // 0x016f89f8
+
+// @ 0x012138ae __ehhandler$?FUN_0077e320@@YAXIHH@Z
+// (the unwind funclet the compiler emits for the function at 0x0077e320)
