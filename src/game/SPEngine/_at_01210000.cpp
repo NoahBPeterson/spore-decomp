@@ -903,20 +903,7 @@ void Unwind_012158f0(Frame fp)
     Clean<T_571ee0>(fp, -0x20);
 }
 
-// @ 0x01215950
-void Unwind_01215950(Frame fp)
-{
-    Clean<T_6c0fb0>(fp, -0x2c);
-    Del(fp, -0x80, g_tag1411ab4);
-    Clean<T_4a9b10>(fp, -0x80);
-    Clean<T_571ee0>(fp, -0x40);
-    Clean<T_571ee0>(fp, -0x40);
-    Clean<T_571ee0>(fp, -0x40);
-    Del(fp, -0x68, g_tag1411ab4);
-    Clean<T_4a9b10>(fp, -0x78);
-    Clean<T_571ee0>(fp, -0x40);
-    Clean<T_571ee0>(fp, -0x40);
-}
+// @ 0x01215950 (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
 // @ 0x01215a80
 void Unwind_01215a80(Frame fp)
