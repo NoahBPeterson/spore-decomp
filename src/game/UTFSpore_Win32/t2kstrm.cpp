@@ -84,14 +84,13 @@ extern "C" uint32 ReadUnsignedNumber(InputStream* in);                          
 void PreLoadT2KInputStream(InputStream* in, int32 length);  // 0x008cc040 (defined below; used by a stub's inline body)
 static __inline void PrimeStreamInline(InputStream* in)
 {
-    int32 remaining = (int32)(in->streamEnd - in->pos);
-    int32 n = remaining;
+    int32 n = (int32)(in->streamEnd - in->pos);
     if (n > 8)
         n = 8;
     if ((int32)in->pendingCount > n)
         n = (int32)in->pendingCount;
-    if (n > remaining)
-        n = remaining;
+    if (n > (int32)(in->streamEnd - in->pos))
+        n = (int32)(in->streamEnd - in->pos);
     PreLoadT2KInputStream(in, n);
 }
 // ---- items of slice s008cb7f0 end
@@ -195,15 +194,7 @@ void PreLoadT2KInputStream(InputStream* in, int32 length)
 // @ 0x008cc0b0
 int32 PrimeT2KInputStream(InputStream* in)
 {
-    int32 remaining = (int32)(in->streamEnd - in->pos);
-    int32 n = remaining;
-    if (n > 8)
-        n = 8;
-    if ((int32)in->pendingCount > n)
-        n = (int32)in->pendingCount;
-    if (n > remaining)
-        n = remaining;
-    PreLoadT2KInputStream(in, n);
+    PrimeStreamInline(in);
     return 0;
 }
 
