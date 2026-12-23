@@ -431,29 +431,28 @@ uint32 ReadUnsignedNumber(InputStream* in)
 {
     uint32 acc = 0;
     int32 shift = 0;
-    for (;;) {
-        uint8 b;
-        if (in->privateBase == 0) {
-            uint32 pos = in->pos;
-            in->pos = pos + 1;
-            int r = in->ReadToRamFunc(in->nonRamID, in->tmp_ch, (int32)pos, 1);
+    uint8 b;
+    do {
+        if (in->privateBase != 0) {
+            if (in->ReadToRamFunc != 0) {
+                if (in->pos - in->posZero + 1 > in->cacheCount)
+                    PrimeStreamInline(in);
+                b = in->privateBase[in->pos++ - in->posZero];
+            } else {
+                b = in->privateBase[in->pos++];
+            }
+        } else {
+            uint8* p = in->tmp_ch;
+            int r = in->ReadToRamFunc(in->nonRamID, p, in->pos++, 1);
             if (r < 0) {
                 tsi_Error(in->mem, T2K_ERR_TRANS_FAIL);
                 b = 0;
             } else {
-                b = in->tmp_ch[0];
+                b = *p;
             }
-        } else if (in->ReadToRamFunc == 0) {
-            b = in->privateBase[in->pos++];
-        } else {
-            if (in->pos - in->posZero + 1 > in->cacheCount)
-                PrimeStreamInline(in);
-            b = in->privateBase[in->pos - in->posZero];
-            in->pos++;
         }
         acc |= (uint32)(b & 0x7f) << shift;
         shift += 7;
-        if ((int8)b >= 0)
-            return acc;
-    }
+    } while (b & 0x80);
+    return acc;
 }

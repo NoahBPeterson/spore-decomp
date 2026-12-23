@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008cc670 193 complete; ReadUnsignedNumber(in): LEB128-style accumulator (7 bits per byte, high bit continues) reading one byte through the same three input paths as ReadInt32 including the inlined prime sequence (streamEnd - pos clamp, pendingCount floor, cacheCount ceiling, PreLoad) and the +0x00c single-byte bounce buffer with 0x2728 on error; size 224 vs 237 - cl keeps the accumulator in ebp and reprograms the path split, the original tail-merges the three byte loads into one al flags: /O2 /MD /Gy /TP /GS- /arch:SSE
