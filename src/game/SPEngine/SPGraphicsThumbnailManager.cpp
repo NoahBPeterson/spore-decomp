@@ -29,6 +29,10 @@
 #include "SP/cRenderer.h"
 #include "SP/cTextureManager.h"
 #include "SP/cILayer.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "rw/graphics/Raster.h"
 using rw::graphics::Raster;
 using SP::cRenderTargetRectID;
@@ -4447,9 +4451,67 @@ void partial_007b3630(void*)
 void partial_007b3760(void*)
 {}
 
+struct IdentityRows {
+    __m128 xAxis, yAxis, zAxis, wAxis;
+    IdentityRows& operator=(const IdentityRows& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
+    void SetIdentity()
+    {
+        xAxis = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
+        yAxis = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        zAxis = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        wAxis = _mm_setzero_ps();
+    }
+};
+
+// Render-state setters: depth test on is D3DCMP_LESSEQUAL (4), off is D3DCMP_ALWAYS (8).
+static __forceinline void SetZTest(bool enable)
+{
+    g_renderStateDirty |= 0x10000;
+    if (enable)
+        g_activeBlendModeAO = 4;
+    else
+        g_activeBlendModeAO = 8;
+}
+static __forceinline void SetZWrite(unsigned int enable)
+{
+    g_renderStateDirty |= 0x80;
+    g_activeTexStageAO = enable;
+}
+
 // @ 0x007b3820
-void partial_007b3820(void*)
-{}
+void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const SP::cRenderTargetRectID& rectID, SP::cRenderStats* pStats)
+{
+    if (mMeshes.mpBegin == mMeshes.mpEnd)
+        return;
+
+    g_softStateDirty |= 1;
+    g_transformType = 4;
+    g_currentTransform = g_transformBuffer;
+    IdentityRows identity;
+    identity.SetIdentity();
+    reinterpret_cast<IdentityRows&>(g_transformBuffer) = identity;
+
+    const int blendMode = GetBlendMode();
+    SetBlendMode(0x10002);
+    const unsigned int zWrite = g_activeTexStageAO;
+    const unsigned int zTest = g_activeBlendModeAO == 4;
+    SetZTest(false);
+    SetZWrite(0);
+
+    PushNullShaderData();
+    SP::RenderViewer* const viewer = reinterpret_cast<SP::RenderViewer*>(pViewer);
+    viewer->SetRaster(const_cast<SP::cRenderTargetRectID*>(&rectID), true);
+    if (viewer->Update()) {
+        viewer->Clear(7);
+        for (unsigned int i = 0; i < mMeshes.size(); ++i)
+            StreamMeshToRw(mMeshes.mpBegin[i].mpObject, pStats, 0, 0, 0, 0);
+        viewer->FlushEnd();
+    }
+    FUN_00777c10();
+    SetBlendMode(blendMode);
+    SetZTest(zTest != 0);
+    SetZWrite(zWrite);
+}
 
 // @ 0x007b39d0
 void W39d0::f()
@@ -4815,13 +4877,85 @@ PixelJob_007b4e10::PixelJob_007b4e10(int width, int height, const void* pixels, 
 void partial_007b4ee0(void)
 {}
 
+inline SP::cIThumbnailManager::~cIThumbnailManager() {}
+inline EA::Messaging::IHandler::~IHandler() {}
+inline EA::Messaging::IHandlerRC::~IHandlerRC() {}
+
+inline int SP::cMWObject::Release()
+{
+    if (mRefCount > 1)
+        return --mRefCount;
+    const bool bGroup = ((reinterpret_cast<const unsigned int*>(mFlags)[0] >> 31) & 1) != 0;
+    reinterpret_cast<nSPCreatureAnim::RetailModelWorld*>(mWorld)->DestroyModel(static_cast<SP::cMWModel*>(this), bGroup);
+    return 0;
+}
+
+// Texture instances stay allocated: a count that would drop below one goes back up to one.
+inline int SP::cTextureInstance::Release()
+{
+    volatile long* const pRefCount = reinterpret_cast<volatile long*>(&mRefCount);
+    _InterlockedDecrement(pRefCount);
+    if (_InterlockedExchangeAdd(pRefCount, 0) < 1)
+        return _InterlockedIncrement(pRefCount);
+    return _InterlockedExchangeAdd(pRefCount, 0);
+}
+
 // @ 0x007b5090
-void partial_007b5090(void)
+SP::cThumbnailManager::~cThumbnailManager()
 {}
 
+static inline Vector3_s007b_55f0 Add(const Vector3_s007b_55f0& a, const Vector3_s007b_55f0& b) { return Vector3_s007b_55f0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vector3_s007b_55f0 Sub(const Vector3_s007b_55f0& a, const Vector3_s007b_55f0& b) { return Vector3_s007b_55f0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3_s007b_55f0 Scale(const Vector3_s007b_55f0& v, float s) { return Vector3_s007b_55f0(v.x * s, v.y * s, v.z * s); }
+static inline void SetVec(Vector3_s007b_55f0& d, const Vector3_s007b_55f0& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+static inline Vector3_s007b_55f0 Negate(const Vector3_s007b_55f0& v) { return Vector3_s007b_55f0(-v.x, -v.y, -v.z); }
+
 // @ 0x007b5320
-void partial_007b5320(void)
-{}
+void SP::cThumbnailManager::FrameBoundingBoxPalette(const cSPBoundingBox& captureBounds, SP::cViewer* pViewer, unsigned int cameraID,
+                                                    float zoomValue, int thumbType, float aspectRatio)
+{
+    const Bounds6_s007b_55f0& bounds = reinterpret_cast<const Bounds6_s007b_55f0&>(captureBounds);
+    FitViewer* const viewer = reinterpret_cast<FitViewer*>(pViewer);
+    if (!viewer)
+        return;
+    FitDevice* cameras = GetApp()->GetDevice();
+    int previousID = cameras->GetCurrent();
+    if (!cameras->Select(cameraID))
+        return;
+    viewer->SetFov(aspectRatio);
+    cameras->GetScene()->Attach(0, viewer);
+    cameras->Select(previousID);
+    XForm camXForm;
+    camXForm.flags = 0;
+    camXForm.rev = 0;
+    camXForm.pos.x = g_defaultPosX;
+    camXForm.pos.y = g_defaultPosY;
+    camXForm.pos.z = g_defaultPosZ;
+    camXForm.scale = 1.0f;
+    camXForm.m.Assign(g_identityBasis);
+    viewer->SetXForm(&camXForm);
+    Vector3_s007b_55f0 camPos = camXForm.pos;
+    Matrix3 camRot;
+    camRot.Assign(camXForm.m);
+    float inv = sqrtf(camRot.row1.z * camRot.row1.z + camRot.row1.y * camRot.row1.y + camRot.row1.x * camRot.row1.x + 1e-8f);
+    inv = 1.0f / inv;
+    Vector3_s007b_55f0 camAt(camRot.row1.x * inv, camRot.row1.y * inv, camRot.row1.z * inv);
+    viewer->SetFov(aspectRatio);
+    viewer->SetViewAngleY(50.0f);
+    viewer->SetNear(0.01f);
+    const Vector3_s007b_55f0 size = Sub(bounds.mx, bounds.mn);
+    const float diagonal = sqrtf(size.x * size.x + size.y * size.y + size.z * size.z);
+    const float camZoom = diagonal * zoomValue;
+    const Vector3_s007b_55f0 center = Scale(Add(bounds.mn, bounds.mx), 0.5f);
+    if (thumbType == 9)
+        SetVec(camPos, Negate(camAt));
+    else
+        SetVec(camPos, Sub(center, Scale(camAt, camZoom)));
+    camXForm.flags |= 4;
+    camXForm.rev++;
+    camXForm.pos = camPos;
+    viewer->ApplyXForm(&camXForm);
+}
 
 // @ 0x007b55f0
 void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float yaw)
@@ -5925,9 +6059,45 @@ void partial_007b97d0(void)
 void partial_007b9990(void)
 {}
 
+static __forceinline void SetCustomParams(SP::cThumbnailManager::cJobPostFilter* pFilter, int index, float x, float y, float z, float w)
+{
+    pFilter->mCustomParams[index * 4 + 0] = x;
+    pFilter->mCustomParams[index * 4 + 1] = y;
+    pFilter->mCustomParams[index * 4 + 2] = z;
+    pFilter->mCustomParams[index * 4 + 3] = w;
+}
+
 // @ 0x007b9b00
-void partial_007b9b00(void)
-{}
+void SP::cThumbnailManager::TerrainBlurFilterInit()
+{
+    if (mTerrainFilterInitialized)
+        return;
+
+    mTerrainBlurFilterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mTerrainBlurFilterViewer->Init(false);
+
+    mTerrainDownSampleFilter = NewJobPostFilter();
+    mTerrainDownSampleFilter->Init(false);
+    mTerrainDownSampleFilter->mMaterialId = 0x28;
+    SetCustomParams(mTerrainDownSampleFilter, 0, 1.0f, 1.0f, 1.0f, 1.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    mTerrainDownSampleFilter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+
+    mTerrainBlurFilter1 = new ("Terrain/ThumnailManager/BlurFilter1", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter1->Init(false);
+    mTerrainBlurFilter1->mMaterialId = 0x64;
+    mTerrainBlurFilter1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter1, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainBlurFilter2 = new ("Terrain/ThumnailManager/BlurFilter2", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter2->Init(false);
+    mTerrainBlurFilter2->mMaterialId = 0x64;
+    mTerrainBlurFilter2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter2, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainFilterInitialized = true;
+}
 
 // @ 0x007b9e80
 void TerrainMgr::Teardown()

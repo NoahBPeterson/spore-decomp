@@ -15,7 +15,7 @@ namespace Feed {
 #pragma pack(push, 8)
 struct FeedDescription {
  public:
-  unsigned int GetHash() const;                                          // dev only
+  unsigned int GetHash() const;                                          // 0x005467e0 (folded with other getters of +0x64)
   ~FeedDescription();                                                    // dev only
   FeedDescription();                                                     // dev only
   FeedDescription(SP::Feed::FeedDescription const &);                    // dev only

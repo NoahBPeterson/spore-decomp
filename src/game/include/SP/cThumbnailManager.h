@@ -58,7 +58,7 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   class cPaletteThumbnailJob;
   class cTimelineImage;
   class cTimelineJob;
-  // dev size 0x58 -> retail size 0x5c (re-laid from the PDB, unverified in retail)
+  // dev size 0x58 -> retail size 0xdc (re-laid from the PDB, unverified in retail)
   class cAmbOccJob : public SP::cILayer /* +0x0 */, public EA::RefCountVTemplate<int> /* +0x4 */ {
    public:
     // vtable retail address unknown ({for `SP::cILayer'} (retail vtable not located)): 5 retail slots, 5 dev slots
@@ -76,23 +76,25 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
 
     void Shutdown();                                                       // dev only
     cAmbOccJob();                                                          // dev only
-    void DrawAOMeshes(SP::cViewer *, SP::cRenderTargetRectID const &);     // dev only
+    void DrawAOMeshes(SP::cViewer *, SP::cRenderTargetRectID const &, SP::cRenderStats *); // 0x007b3820
     void Init(SP::cILayer *, SP::cIModelWorld *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> const &, SP::cViewer *, SP::cViewer *, SP::cRenderTargetRectID const &, SP::cRenderTargetRectID const &, unsigned int, bool); // dev only
 
    public:  // data (retail offsets)
     SP::cViewer* mAOShadowMapViewer;                             // 0x00c relaid
     SP::cViewer* mAOSplatterViewer;                              // 0x010 relaid
-    SP::cRenderTargetRectID mAOShadowMapRectID;                  // 0x014 relaid
-    SP::cRenderTargetRectID mAOSplatterRectID;                   // 0x01c relaid
-    EA::AutoRefCount<SP::cILayer> mShadowLayer;                  // 0x024 relaid
-    EA::AutoRefCount<SP::cIModelWorld> mModelWorld;              // 0x028 relaid
-    eastl::vector<EA::AutoRefCount<SP::cMeshData>,eastl::sp_vector_allocator> mMeshes; // 0x02c relaid
-    unsigned int mAOPassIndex;                                   // 0x040 (dev 0x03c) relaid
-    bool mInitialized;                                           // 0x044 (dev 0x040) relaid
-    SP::cShaderDataEditorShadows mAOShadowShaderData;            // 0x048 (dev 0x044) relaid
-    bool mStreamToRW;                                            // 0x058 (dev 0x054) relaid
+    float mRetailMatrix014[16];                                  // 0x014 retail-only
+    float mRetailMatrix054[16];                                  // 0x054 retail-only
+    SP::cRenderTargetRectID mAOShadowMapRectID;                  // 0x094 (dev 0x014) relaid
+    SP::cRenderTargetRectID mAOSplatterRectID;                   // 0x09c (dev 0x01c) relaid
+    EA::AutoRefCount<SP::cILayer> mShadowLayer;                  // 0x0a4 (dev 0x024) relaid
+    EA::AutoRefCount<SP::cIModelWorld> mModelWorld;              // 0x0a8 (dev 0x028) relaid
+    eastl::vector<EA::AutoRefCount<SP::cMeshData>,eastl::sp_vector_allocator> mMeshes; // 0x0ac (dev 0x02c) relaid
+    unsigned int mAOPassIndex;                                   // 0x0c0 (dev 0x03c) relaid
+    bool mInitialized;                                           // 0x0c4 (dev 0x040) relaid
+    SP::cShaderDataEditorShadows mAOShadowShaderData;            // 0x0c8 (dev 0x044) relaid
+    bool mStreamToRW;                                            // 0x0d8 (dev 0x054) relaid
   };
-  // sizeof(cAmbOccJob) expected 0x5c (unverified)
+  // sizeof(cAmbOccJob) expected 0xdc (unverified)
 
   // dev size 0xa8 -> retail size 0xac (14 members exact-backed, 2 conflicts, 0 retail-only, 5 unverified)
   // evidence: view s007bced0 is the evidence: 14 of 14 shared members agree with the re-laid offsets, 4 byte-exact users, shifts [0], declared size 0xe4
@@ -509,7 +511,7 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   virtual ~cThumbnailManager();                                          // slot 2, 0x007b6d30, dtor body 0x007b5090
   virtual bool Init();                                                   // slot 3, 0x007c13f0
   virtual bool Shutdown();                                               // slot 4, 0x007bde20
-  virtual void FrameBoundingBoxPalette(cSPBoundingBox const &, SP::cViewer *, unsigned int, float); // slot 5, 0x007b5320
+  virtual void FrameBoundingBoxPalette(cSPBoundingBox const &, SP::cViewer *, unsigned int, float, int, float); // slot 5, 0x007b5320
   virtual void GetThumbRectID(SP::cRenderTargetRectID &);                // slot 6, 0x007b2680
   virtual void CapturePaletteThumbnail(SP::cIModelWorld *, SP::cPaletteThumbnailInfo *); // slot 7, 0x007be430
   virtual void CaptureEditorsThumbnail(SP::cIModelWorld *, SP::cEditorsThumbnailInfo *); // slot 8, 0x007bea00
@@ -602,13 +604,13 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   EA::AutoRefCount<SP::cThumbnailManager::cJobPostFilter> mTerrainBlurFilter1; // 0x10d8 relaid
   EA::AutoRefCount<SP::cThumbnailManager::cJobPostFilter> mTerrainBlurFilter2; // 0x10dc relaid
   SP::cViewer* mTerrainBlurFilterViewer;                       // 0x10e0 relaid
-  SP::cRenderTargetRectID mAOGatherRectID;                     // 0x10e4 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cFilterChainJob> mAOPostProcessLayer; // 0x10ec relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cAmbOccJob> mAmbOccRenderJob[1024]; // 0x10f0 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mDiffuseSplatterJob; // 0x20f0 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mBakeInfoSplatterJob; // 0x20f4 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mNMapSpecSplatterJob; // 0x20f8 relaid
-  int mAmbOccTextureCount;                                     // 0x20fc relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mDiffuseSplatterJob; // 0x10e4 (dev 0x20f0) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mBakeInfoSplatterJob; // 0x10e8 (dev 0x20f4) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mNMapSpecSplatterJob; // 0x10ec (dev 0x20f8) relaid
+  int mAmbOccTextureCount;                                     // 0x10f0 (dev 0x20fc) relaid
+  SP::cRenderTargetRectID mAOGatherRectID;                     // 0x10f4 (dev 0x10e4) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cFilterChainJob> mAOPostProcessLayer; // 0x10fc (dev 0x10ec) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cAmbOccJob> mAmbOccRenderJob[1024]; // 0x1100 (dev 0x10f0) relaid
   EA::AutoRefCount<SP::cThumbnailManager::cTimelineJob> mTimelineJobs[3]; // 0x2100 relaid
   EA::Stopwatch mAOTimer;                                      // 0x2110 relaid
 };

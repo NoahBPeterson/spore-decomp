@@ -2,5 +2,5 @@
 reg ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z vec ebx
 reg ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z t174 ecx
 reg ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z fn edx
-slot ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z _count$35352 -4
-slot ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z _tmp$35346 8
+slot ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z _count$35356 -4
+slot ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z _tmp$35350 8

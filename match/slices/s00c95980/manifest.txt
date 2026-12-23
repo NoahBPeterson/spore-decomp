@@ -7,4 +7,3 @@
 slices/s00c95980/s00c95980.cpp  ??$quick_sort@PAUcSPVector3@SP@@  00c95980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 slices/s00c95980/s00c95980.cpp  ?AddObject@ObjectOwner@port_00c95cc0@@QAEXPAUSharedObject@2@@Z  00c95cc0  /O2 /MD /Gy /TP
 slices/s00c95980/s00c95980.cpp  ?CreateTool@Tribe@port_00c95fe0@@QAEPAUTool@2@H@Z  00c95fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00c95980/s00c95980.cpp  ?PickTool@Tribe@port_00c96150@@QAEPAUTool@2@H@Z  00c96150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
