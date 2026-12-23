@@ -2294,22 +2294,17 @@ void cPlanetModel_s00b7_ea80::FUN_f510(unsigned n)
     h->mpBucketArray = pNewBucketArray;
 }
 
+struct PlaceTag_7f5c0 {};
+inline void* operator new(size_t, void* p, PlaceTag_7f5c0) { return p; }
+struct Elem_7f5c0 { int a; S18V v; unsigned char e; unsigned char f; int g; };
+struct Iter_7f5c0 { Elem_7f5c0* mIterator; explicit Iter_7f5c0(Elem_7f5c0* p) : mIterator(p) {} Elem_7f5c0& operator*() const { return *mIterator; } Iter_7f5c0& operator++() { ++mIterator; return *this; } };
 // @ 0x00b7f5c0
-S18** FUN_00b7f5c0(S18** out, const S18* first, const S18* last, S18* dst)
+Iter_7f5c0 FUN_00b7f5c0(Iter_7f5c0 first, Iter_7f5c0 last, Iter_7f5c0 dst)
 {
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->a = first->a; dst->v.x = first->v.x; dst->v.y = first->v.y; dst->v.z = first->v.z;
-                dst->e = first->e; dst->f = first->f; dst->g = first->g;
-            }
-            first++;
-            dst++;
-        } while (first != last);
-        *out = dst;
-    }
-    return out;
+    Iter_7f5c0 cur(dst);
+    for (; first.mIterator != last.mIterator; ++first, ++cur)
+        new (&*cur, PlaceTag_7f5c0()) Elem_7f5c0(*first);
+    return cur;
 }
 
 // @ 0x00b7f630
@@ -3241,26 +3236,61 @@ uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
 }
 
 
+struct IMessageRC_841a0 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct MessageRC_841a0 : IMessageRC_841a0 {               // vtable 0x013eb90c
+    volatile long mRefCount;                  // +0x04
+    MessageRC_841a0() { _InterlockedExchange(&mRefCount, 0); }
+};
+struct MessageBasic5_841a0 {
+    struct Data { uint32_t mValue; uint32_t mPad; } mData[5];   // +0x08
+    uint32_t mId;                             // +0x30
+    uint32_t mPad34;
+    MessageBasic5_841a0(uint32_t id) : mId(id) {}
+};
+struct MessageBasicRC5_841a0 : MessageBasic5_841a0, MessageRC_841a0 {   // vtable 0x013eb844
+    uint32_t mRCFlags;                        // +0x38
+    uint32_t mPad3c;
+    MessageBasicRC5_841a0(uint32_t id) : MessageBasic5_841a0(id), mRCFlags(0) {}
+    ~MessageBasicRC5_841a0();                 // 0x00421cf0
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IMessageServer_841a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void MessageSend(uint32_t messageID, void* pMessage, void* pListener);   // +0x14
+};
+struct ColorEntry_841a0 { uint32_t mColor; float mPad04[3]; bool mbCustom; char mPad11[3]; int mValue; };   // 0x18
+struct ColorOwner_841a0 { char pad[0xc]; bool mbDirty; };
+struct ColorVec_841a0 {
+    ColorEntry_841a0* mpBegin;
+    ColorEntry_841a0* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    ColorEntry_841a0& operator[](uint32_t n) { return *(mpBegin + n); }
+};
+struct ColorPanel_841a0 {
+    char pad0[0x80];
+    ColorVec_841a0 mColors;                   // +0x80
+    char pad88[0xa8 - 0x88];
+    ColorOwner_841a0* mOwner;                 // +0xa8
+    void SetColor(int index, uint32_t value, int param4);
+};
+
 // @ 0x00b841a0
-void ColorVector::DoInsertValue(uint index, uint value, int param4)
+void ColorPanel_841a0::SetColor(int index, uint32_t value, int param4)
 {
-    if ((0 < (int)index) && (index < (uint)((mEnd - mBegin) / 0x18))) {
-        uint* puVar3 = (uint*)(mBegin + index * 0x18);
-        if (*puVar3 != value) {
-            *puVar3 = value;
-            *(char*)((char*)mOwner + 0xc) = 1;
-            MessageBasicRC5 local_40;
-            local_40.mId = 0x66603cd;
-            local_40.mRefCount = 0;
-            local_40.vftable = 0;
-            local_40.mFieldC = 0;
-            local_40.mField10 = value;
-            void** piVar1 = (void**)MessageServer();
-            ((void (__thiscall*)(void*, int, void*, int))(*(void***)piVar1)[0x14 / 4])(piVar1, 0x66603cd, &local_40, 0);
+    if (index > 0 && (uint32_t)index < (uint32_t)mColors.size()) {
+        if (mColors[index].mColor != value) {
+            mColors[index].mColor = value;
+            mOwner->mbDirty = true;
+            MessageBasicRC5_841a0 msg(0x66603cd);
+            msg.mData[0].mValue = value;
+            ((IMessageServer_841a0*)MessageServer())->MessageSend(0x66603cd, &msg, 0);
         }
-        int iVar2 = mBegin + index * 0x18;
-        if (*(char*)(iVar2 + 0x10) != '\0')
-            *(int*)(iVar2 + 0x14) = param4;
+        if (mColors[index].mbCustom)
+            mColors[index].mValue = param4;
     }
 }
 
@@ -5071,23 +5101,22 @@ void __thiscall Misc6c0_s00b7e6c0::FUN_00b7e6c0()
   g_15ddc84_s00b7e6c0->FUN_007a4420(0, 3, 4, 0x400);
 }
 
+template <class T> inline const T& Min_s00b7e6f0(const T& a, const T& b) { if (b < a) return b; return a; }
+
 struct UF_s00b7e6f0 {
   uint16_t* mParent;  // +0
   uint16_t* mEnd;     // +4
-  void __thiscall FUN_00b7e150(uint32_t a, uint16_t b);
-  uint16_t __thiscall FUN_00b7e6f0(uint32_t a, uint32_t b);
-  void __thiscall FUN_00b7e790(int limit, uint16_t seed);
-};
-
-// @ 0x00b7e150
-void __thiscall UF_s00b7e6f0::FUN_00b7e150(uint32_t a, uint16_t b)
-{
-  while (mParent[(uint16_t)a] != b) {
-    uint16_t old = (uint16_t)a;
-    a = mParent[old];
-    mParent[old] = b;
+  void FUN_00b7e150(uint16_t a, uint16_t b);   // defined in _at_00b7daf0_b.cpp: retail compiles its caller 0x00b7e6f0 without its body
+  uint16_t FUN_00b7e6f0(uint16_t a, uint16_t b);
+  uint16_t FUN_00b7e790(int limit, uint16_t seed);   // returns the number of roots
+  int Size() const { return (int)(mEnd - mParent); }
+  uint16_t Find(uint16_t i)
+  {
+    while (mParent[i] < i)
+      i = mParent[i];
+    return i;
   }
-}
+};
 
 // ===================== moved from match/slices/s00b7daf0/s00b7daf0.cpp =====================
 void __cdecl Memset32(void*, int, unsigned);   // 0x0092cb00
@@ -5150,37 +5179,26 @@ void __thiscall GameModeFlags_s00b7e4b0::FUN_00b7e4b0() {
 }
 
 // @ 0x00b7e6f0
-uint16_t __thiscall UF_s00b7e6f0::FUN_00b7e6f0(uint32_t a, uint32_t b)
+uint16_t UF_s00b7e6f0::FUN_00b7e6f0(uint16_t a, uint16_t b)
 {
-  uint16_t* p = mParent;
-  uint32_t x = a & 0xffff;
-  uint32_t y = b & 0xffff;
-  while (p[y] < y) y = p[y];
-  while (p[x] < x) x = p[x];
-  uint16_t r = (x <= y) ? (uint16_t)x : (uint16_t)y;
+  uint16_t r = Min_s00b7e6f0(Find(a), Find(b));
   FUN_00b7e150(a, r);
   FUN_00b7e150(b, r);
   return r;
 }
 // @ 0x00b7e790
-void __thiscall UF_s00b7e6f0::FUN_00b7e790(int limit, uint16_t seed)
+uint16_t UF_s00b7e6f0::FUN_00b7e790(int limit, uint16_t seed)
 {
-  int span = (int)(((char*)mEnd - (char*)mParent) >> 1);
-  int n = span < limit ? span : limit;
-  for (int i = 0; i < n; ++i) {
-    uint16_t* p = mParent;
-    uint16_t v = p[i];
-    while (p[v] < v) v = p[v];
-    p[i] = v;
+  for (int i = 0, n = Min_s00b7e6f0(limit, Size()); i < n; ++i)
+    mParent[i] = Find(mParent[i]);
+  uint16_t count = 0;
+  for (int j = 0, n = Min_s00b7e6f0(limit, Size()); j < n; ++j) {
+    if (mParent[j] == j)
+      mParent[j] = (uint16_t)(count++ & seed);
+    else
+      mParent[j] = mParent[mParent[j]];
   }
-  uint16_t c = 0;
-  for (int j = 0; j < n; ++j) {
-    uint16_t* p = mParent;
-    uint16_t v;
-    if (p[j] == j) { v = seed & c; ++c; }
-    else v = p[p[j]];
-    p[j] = v;
-  }
+  return count;
 }
 
 struct cPlanetModel_s00b7e840 {
