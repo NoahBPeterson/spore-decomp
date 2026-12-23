@@ -6564,7 +6564,8 @@ void __fastcall FUN_00b4c170(void* self, int /*edx*/, int mode)
     case 0x01654c00:
     case 0x01654c04:
     case 0x01654c05:
-    case 0x01654c06:
+        sim->mMode = 2;
+        break;
     default:
         sim->mMode = 2;
         break;
