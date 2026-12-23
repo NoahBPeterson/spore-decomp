@@ -1,6 +1,7 @@
 // Slice s00e5eb20, second TU: SP cell game helpers (SPCellGame.obj).
 // Retail module: /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc (there is no EH funclet in this region).
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 #include <math.h>
 #pragma intrinsic(sqrt)
 
@@ -36,7 +37,6 @@ struct cCellGame;
 struct cCellGfx;
 struct cCell;
 struct cAttachment;
-struct cLayerCatalog;
 struct cHandleRef;
 struct cAdvectMap;
 
@@ -66,7 +66,7 @@ int   __cdecl FUN_00e58ef0(int* level, float* a, float* b, float* c);        // 
 int   __cdecl FUN_00e58e30();                                                // 0x00e58e30
 void  __cdecl LoadAdvectMap(int level, cAdvectMap** out);                    // 0x00e4cc50
 void  __cdecl PreloadAdvectMap(int level);                                   // 0x00e4ced0
-cLayerCatalog* __cdecl FUN_00e4ce40(cHandleRef* ref);                        // 0x00e4ce40
+SP::cCellGlobals* __cdecl FUN_00e4ce40(cHandleRef* ref);                        // 0x00e4ce40
 
 // ---- layouts ----------------------------------------------------------------------------
 struct cObjectPool {
@@ -165,11 +165,6 @@ struct cHandleRef {
   int mValue;
 };
 
-struct cLayerCatalog {
-  char mReserved[0xdc];
-  int  mCount;                    // +0xdc
-};
-
 struct cAdvectMap {
   virtual void Destroy();         // slot 0
   virtual void Release();         // slot 1  (0x01c)
@@ -242,7 +237,7 @@ static bool sCellSpawn44(int handle, float dist) {
   int n;
   {
     cHandleRef ref;
-    n = FUN_00e4ce40(&ref)->mCount;
+    n = FUN_00e4ce40(&ref)->tutorialMethod;
   }
   if (n == 0) {
     cObjectPool& pool54 = gspCellGame->mPool54;
