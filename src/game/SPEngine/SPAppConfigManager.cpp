@@ -4042,3 +4042,6 @@ template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOptio
 
 // @ 0x01215710 __unwindfunclet$?GetPropListSettings@@YAPAVcPropertyList@SP@@PBXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007cace0)
+
+// @ 0x0121577b __ehhandler$??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z
+// (the unwind funclet the compiler emits for the function at 0x007cb480)

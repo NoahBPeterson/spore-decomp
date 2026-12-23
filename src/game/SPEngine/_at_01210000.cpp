@@ -798,9 +798,7 @@ void Unwind_01215770(Frame fp)
     Clean<T_7c8490>(fp, 0x0c);
 }
 
-// @ 0x0121577b
-struct Thunk_0121577b { void* f_0_0121577b(); };     // opaque: out-of-TU callee
-void* FUN_0121577b() { return Thunk_0121577b().f_0_0121577b(); }  // closest C++: still folds or grows
+// @ 0x0121577b (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
 // @ 0x01215790 (source in src/game/SPEngine/SPAppConfigManager.cpp)
 
