@@ -2,6 +2,7 @@
 // Cell-game grid/cell pool fill helpers, level-range predicates, curve lookup and
 // cell filtering. Optimised: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include "SP/cSPCellData.h"
 #include <math.h>
 #include <intrin.h>
 
@@ -493,21 +494,21 @@ bool FUN_00e57460(char* a, char* b) {
   if (*(char*)(a + 0x112) == 1) return false;
   if (*(char*)(b + 0x112) == 1) return false;
   Ref t; t.Init();
-  char* oa = (char*)thunk_FUN_00e823a0(*(int*)(a + 0x108), &t);
-  if (*(char*)(oa + 0x301) == 1 && *(int*)b == *(int*)(G + 0x411c)) {
+  const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(thunk_FUN_00e823a0(*(int*)(a + 0x108), &t));
+  if (definition->wontAttackPlayerWhenSmall == 1 && *(int*)b == *(int*)(G + 0x411c)) {
     if (FUN_00e57340(a) == 1) {
       t.Release();
       return true;
     }
   }
-  if (*(char*)(oa + 0x300) == 1 && *(int*)b == *(int*)(G + 0x411c)) {
+  if (definition->wontAttackPlayer == 1 && *(int*)b == *(int*)(G + 0x411c)) {
     t.Release();
     return true;
   }
-  if (*(int*)(oa + 0x2fc) != 0) {
+  if (definition->friendGroup != 0) {
     Ref t2; t2.Init();
-    char* ob = (char*)thunk_FUN_00e823a0(*(int*)(b + 0x108), &t2);
-    if (*(int*)(ob + 0x2fc) != 0 && *(int*)(oa + 0x2fc) == *(int*)(ob + 0x2fc)) {
+    const SP::cSPCellData* otherDefinition = static_cast<const SP::cSPCellData*>(thunk_FUN_00e823a0(*(int*)(b + 0x108), &t2));
+    if (otherDefinition->friendGroup != 0 && definition->friendGroup == otherDefinition->friendGroup) {
       t2.Release();
       t.Release();
       return true;
@@ -518,25 +519,25 @@ bool FUN_00e57460(char* a, char* b) {
   return false;
 }
 
-static inline int* SelectedEater19(char* def)
+static inline const SP::cAIData* SelectedEater19(const SP::cSPCellData* definition)
 {
   int which = *(int*)(*(char**)(G + 0x5190) + 0x7c);
-  int* candidate;
+  const SP::cAIData* candidate;
   switch (which) {
-    case 0: candidate = (int*)(def + 0x248); break;
-    case 1: return (int*)(def + 0xe0);
-    case 2: candidate = (int*)(def + 0x194); break;
-    default: return (int*)(def + 0xe0);
+    case 0: candidate = &definition->ai_easy; break;
+    case 1: return &definition->ai;
+    case 2: candidate = &definition->ai_hard; break;
+    default: return &definition->ai;
   }
-  return *candidate == -1 ? (int*)(def + 0xe0) : candidate;
+  return candidate->type == -1 ? &definition->ai : candidate;
 }
 
 // @ 0x00e57560
 bool FUN_00e57560(char* p) {
   Ref t; t.Init();
-  char* def = (char*)thunk_FUN_00e823a0(*(int*)(p + 0x108), &t);
-  int* q = SelectedEater19(def);
-  if (*q == 0 && *(int*)p != *(int*)(G + 0x411c)) {
+  const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(thunk_FUN_00e823a0(*(int*)(p + 0x108), &t));
+  const SP::cAIData* ai = SelectedEater19(definition);
+  if (ai->type == 0 && *(int*)p != *(int*)(G + 0x411c)) {
     t.Release();
     return false;
   }
@@ -551,22 +552,22 @@ bool FUN_00e57560(char* p) {
 // @ 0x00e575f0
 void FUN_00e575f0(char* p, int v) {
   Ref t; t.Init();
-  char* def = (char*)thunk_FUN_00e823a0(*(int*)(p + 0x108), &t);
-  char* q = (char*)SelectedEater19(def);
-  if (q[0x91] == 1) {
-    char* s = (char*)FUN_00e52910(def);
-    *(float*)(p + 0x21c) = *(float*)(s + 0x7c);
+  SP::cSPCellData* definition = static_cast<SP::cSPCellData*>(thunk_FUN_00e823a0(*(int*)(p + 0x108), &t));
+  const SP::cAIData* ai = SelectedEater19(definition);
+  if (ai->fearsDamage == 1) {
+    const SP::cAIData* selectedAI = reinterpret_cast<const SP::cAIData*>(FUN_00e52910(definition));
+    *(float*)(p + 0x21c) = selectedAI->fleeTime;
     *(int*)(p + 0x220) = v;
     *(int*)(p + 0x22c) = 0;
     *(float*)(p + 0x230) = 0.0f;
   } else {
-    char* s = (char*)FUN_00e52910(def);
-    if (s[0x8c] != 1) {
+    const SP::cAIData* selectedAI = reinterpret_cast<const SP::cAIData*>(FUN_00e52910(definition));
+    if (selectedAI->chasesDamage != 1) {
       t.Release();
       return;
     }
-    char* s2 = (char*)FUN_00e52910(def);
-    *(float*)(p + 0x230) = *(float*)(s2 + 0x84);
+    const SP::cAIData* selectedAI2 = reinterpret_cast<const SP::cAIData*>(FUN_00e52910(definition));
+    *(float*)(p + 0x230) = selectedAI2->chaseTime;
     *(int*)(p + 0x22c) = v;
     *(int*)(p + 0x220) = 0;
     *(float*)(p + 0x21c) = 0.0f;

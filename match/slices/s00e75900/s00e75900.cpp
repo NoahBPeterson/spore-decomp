@@ -1,6 +1,7 @@
 // Slice s00e75900 (bfs3 slice 20) -- SP cell-game generation/placement helpers.
 // Region: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast (scalar movss + x87 float calls).
 #include "types.h"
+#include "SP/cSPCellData.h"
 
 struct Vec3 { float x, y, z; };
 struct Ref { void* p; };
@@ -570,8 +571,8 @@ void sGenDistribute(int param_1, float* param_2, float param_3, float param_4,
     {
         CellDefRef work;
         f743b50(&work);
-        int* cellDef = f_e4cc40((void*)param_6, &work);
-        step = *(float*)((char*)cellDef + 0x308);
+        const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(f_e4cc40((void*)param_6, &work));
+        step = definition->sizeRange.y;
         FUN_00e82130(&work);
     }
     step = (kLevelSize[param_7] / *(float*)((char*)gspCellGame + 0x514c)) *
