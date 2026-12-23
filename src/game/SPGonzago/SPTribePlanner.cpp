@@ -1321,38 +1321,64 @@ float FUN_00ce09b0(cTribePlannerContext* pContext)
     return 0.0f;
 }
 
-// @ 0x00ce0a20
-void Shutdown(cTribePlanner* pThis)
-{
-    if (pThis->mpBehaviorTreeData) {
-        if (pThis->mpBehaviorTreeData->mpBehaviorTree) {
-            if (SP::GonzagoSystem() != 0 && SP::GameTimeManager() != 0) {
-                FrameContext ctx;
-                ctx.mpOwner = pThis->mpAuxObject;
-                ctx.mPad04 = 0;
-                ctx.mPad08 = 0;
-                ctx.mPad0c = 0;
-                ctx.mValue10 = 0;
-                ctx.mpRef = 0;
-                ctx.mpPlanner = pThis;
+struct PlannerClock { unsigned __int64 GetTime_00b316c0(); };
+extern const float g_013f9428;
+struct PlannerTreeState {
+    void* mpBehaviorTree;
+    char pad04[0x1cc];
+    char mMemoryBlocks[0x418];
+    void* mpFreeFunction;
+    char pad5ec[0x10];
+    int mAllocatorFlags;
+    void Shutdown_00bcb3d0();
+};
+struct PlannerShutdown {
+    char pad00[0x10];
+    PlannerTreeState* mpBehaviorTreeData;
+    char pad14[0x60];
+    void* mpAuxObject;
+    void Shutdown();
+};
+struct PlannerShutdownContext {
+    void* mpOwner;
+    PlannerShutdown* mpPlanner;
+    unsigned mFields[4];
+    unsigned mReserved[2];
+    int* mpRef;
+};
 
-                SP::GameTimeManager();
-                unsigned long long uTime = FUN_00b316c0();
-                double dTime = (double)(uTime & 0x7fffffffffffffffull) * 0.001;
-                cBehaviorTreeData* pData = pThis->mpBehaviorTreeData;
+// @ 0x00ce0a20
+void PlannerShutdown::Shutdown()
+{
+    if (mpBehaviorTreeData) {
+        if (mpBehaviorTreeData->mpBehaviorTree) {
+            if (SP::GonzagoSystem() != 0 && SP::GameTimeManager() != 0) {
+                PlannerShutdownContext ctx;
+                ctx.mFields[0] = 0;
+                ctx.mFields[1] = 0;
+                ctx.mFields[2] = 0;
+                ctx.mFields[3] = 0;
+                ctx.mpRef = 0;
+                ctx.mpOwner = mpAuxObject;
+                ctx.mpPlanner = this;
+
+                unsigned __int64 time = ((PlannerClock*)SP::GameTimeManager())->GetTime_00b316c0();
+                double dTime = (double)time;
+                PlannerTreeState* pData = mpBehaviorTreeData;
+                dTime *= g_013f9428;
                 Grid_ResetEntry(dTime, pData->mpBehaviorTree, &ctx, (void*)pData->mMemoryBlocks,
                              (void*)pData->mpFreeFunction, pData->mAllocatorFlags);
                 if (ctx.mpRef)
                     (*(void (__thiscall**)(void*))(*(int*)ctx.mpRef + 4)) (ctx.mpRef);
             }
         }
-        FUN_00bcb3d0();
-        pThis->mpBehaviorTreeData = 0;
+        mpBehaviorTreeData->Shutdown_00bcb3d0();
+        mpBehaviorTreeData = 0;
     }
 
-    if (pThis->mpAuxObject) {
-        void* pObject = pThis->mpAuxObject;
-        pThis->mpAuxObject = 0;
+    if (mpAuxObject) {
+        void* pObject = mpAuxObject;
+        mpAuxObject = 0;
         (*(void (__thiscall**)(void*))(*(int*)pObject + 4)) (pObject);
     }
 }
