@@ -984,18 +984,10 @@ void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const
 }
 
 // @ 0x0069b760
-static __forceinline void NormalizeTo(RwVector3* o, const RwVector3* v)
-{
-  float inv = (float)(1.0 / sqrt((double)v->x * v->x + (double)v->y * v->y + (double)v->z * v->z));
-  o->x = v->x * inv;
-  o->y = v->y * inv;
-  o->z = v->z * inv;
-}
 float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis)
 {
-  RwVector3 nb, na;
-  NormalizeTo(&nb, b);
-  NormalizeTo(&na, a);
+  const cSPVector3 nb(Normalized(*b));
+  const cSPVector3 na(Normalized(*a));
   return SignedAngleBetween(&na, &nb, axis);
 }
 
