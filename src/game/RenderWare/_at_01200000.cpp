@@ -5950,10 +5950,4 @@ void FUN_0120e0a0(Frame fp)
     Del(fp, -0x10, g_tag_1409508);
 }
 
-// @ 0x0120e110  (FuncInfo 0x014fbb08)
-void FUN_0120e110(Frame fp)
-{
-    Clean<T_697b70>(fp, -0x14);
-    Del(fp, -0x10, g_tag_1409548);
-    Clean<T_7a9610>(fp, 0xc);
-}
+// @ 0x0120e110 (source in src/game/SPEngine/SPResourceAsync.cpp)
