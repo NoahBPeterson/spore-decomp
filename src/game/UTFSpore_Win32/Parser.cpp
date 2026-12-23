@@ -3866,3 +3866,6 @@ char gNewline[1] = { 10 };  // 0x01401b70
 char gCurrentDirBegin[1] = { 46 };  // 0x0141b840
 char gCurrentDirEnd[1];  // 0x0141b842
 void* gEmptyBucketArray[1];  // 0x0154df28
+
+// @ 0x01217850 __unwindfunclet$?Init@cParser_s008456e0@?A0x97128acc@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x008456e0)

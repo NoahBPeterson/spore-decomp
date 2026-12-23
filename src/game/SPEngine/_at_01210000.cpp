@@ -1131,8 +1131,7 @@ void Unwind_01217470(Frame fp)
 }
 
 // @ 0x01217570 (source in src/game/UTFSpore_Win32/FileParser.cpp)
-// @ 0x01217850
-void __cdecl FUN_01217850() {}
+// @ 0x01217850 (source in src/game/UTFSpore_Win32/Parser.cpp)
 // @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217b10() {}
 // @ 0x01217c10 (source in match/slices/s01213b70/s01213b70.cpp)
