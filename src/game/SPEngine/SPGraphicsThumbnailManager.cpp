@@ -8326,3 +8326,6 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
     layerManager->AddLayer(mJob0->GetLayer(0, &info));
 }
 }  // namespace SPL
+
+// @ 0x01214d60 __unwindfunclet$?InitPostProcessEffect@cThumbnailManager@SP@@QAEXIPAVcFilterChainJob@12@_N1UcSPVector2@@M@Z$6
+// (the unwind funclet the compiler emits for the function at 0x007ba350)
