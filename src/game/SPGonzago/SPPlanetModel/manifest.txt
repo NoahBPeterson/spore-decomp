@@ -65,3 +65,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_efe0@cPlanetModel_s00b7_ea80@@QAEMM@Z  00b7efe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildSurfaceOrientation_2@cPlanetModel_s00b7_ea80@@QAEPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV2345@PBUVec3@@1@Z  00b7f1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildSurfaceOrientation2@cPlanetModel_s00b7_ea80@@QAEPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV2345@PBUVec3@@1@Z  00b7f250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildPitchedSurfaceOrientation@cPlanetModel_s00b7_ea80@@QAEPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV2345@PBUVec3@@1M@Z  00b7f2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
