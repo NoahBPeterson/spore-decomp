@@ -922,16 +922,7 @@ void Unwind_01216210(Frame fp)
     CleanPtrAdd<T_4e1bf0>(fp, -0x10, 0x14c);
 }
 
-// @ 0x012162a0  (six tagged deletes of the first argument, FuncInfo 0x015042bc)
-void Unwind_012162a0(Frame fp)
-{
-    Del(fp, 0x08, g_tag1412ecc);
-    Del(fp, 0x08, g_tag1412ea8);
-    Del(fp, 0x08, g_tag1412e84);
-    Del(fp, 0x08, g_tag1412e60);
-    Del(fp, 0x08, g_tag1412e3c);
-    Del(fp, 0x08, g_tag1412e18);
-}
+// @ 0x012162a0 (source in src/game/SPEngine/SPAppSplitModelDescription.cpp)
 
 // @ 0x01216400  (sixteen tagged deletes of the first argument, FuncInfo 0x015043d0)
 void Unwind_01216400(Frame fp)

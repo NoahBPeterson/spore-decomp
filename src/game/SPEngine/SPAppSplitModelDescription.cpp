@@ -924,3 +924,6 @@ void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
     }
     RetailParser(mParser)->StartBlock(this);
 }
+
+// @ 0x012162a0 __unwindfunclet$?OnRegister@cSplitModelKernelEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007dfed0)
