@@ -1066,12 +1066,7 @@ void Unwind_01216ea0_handler()
     Handler_FuncInfo(0x01504cbc);
 }
 
-// @ 0x01216ee0  (one tagged delete and a destructor thunk; the handler record 0x01504cf0 sits between them)
-void Unwind_01216ee0(Frame fp)
-{
-    Del(fp, -0x50, g_tag13ebc58);
-    Clean<T_421cf0>(fp, -0x4c);
-}
+// @ 0x01216ee0 (source in src/game/SPEngine/SPAppTelemetry.cpp)
 // the `mov eax,0x01504cf0; jmp __CxxFrameHandler3` record that split 0x01216ee0
 void Unwind_01216ee0_handler()
 {
