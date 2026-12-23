@@ -169,7 +169,7 @@ void* operator new(unsigned size, const char* pName, int flags, unsigned debugFl
 void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280
-namespace SP { extern "C" void FUN_00e823a0_00e823a0(void* a, void* b) throw(...); } // 0x00e823a0
+namespace SP { extern "C" void* FUN_00e823a0_00e823a0(void* handle, void* retainedHandle) throw(...); } // 0x00e823a0
 extern "C" void* FUN_00e82420(void* a, void* b) throw(...);                   // 0x00e82420
 void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
 namespace SP { extern "C" void FUN_00e84e40(const char* fmt, ...) throw(...); }     // 0x00e84e40
@@ -328,16 +328,19 @@ void FUN_00e4ce20()
 }
 
 // @ 0x00e4ce40
-int* __cdecl f4ce40(void* a)
+namespace SP {
+void* GlobalsGet(void* retainedHandle)
 {
-    SP::FUN_00e823a0_00e823a0(*(void**)g_15a758c, a);
-    return (int*)a;
+    return FUN_00e823a0_00e823a0(
+        *reinterpret_cast<void**>(g_15a758c), retainedHandle);
 }
+} // namespace SP
 
 // @ 0x00e4ce60
-void FUN_00e4ce60(void* a)
+void* FUN_00e4ce60(void* retainedHandle)
 {
-    SP::FUN_00e823a0_00e823a0(*(void**)g_15a774c, a);
+    return SP::FUN_00e823a0_00e823a0(
+        *reinterpret_cast<void**>(g_15a774c), retainedHandle);
 }
 
 // @ 0x00e4ce80
