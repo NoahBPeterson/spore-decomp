@@ -5379,9 +5379,7 @@ void Unwind_0120be20(Frame fp)
     Del(fp, -0x14, g_tag13f25f4);
 }
 
-// @ 0x0120be3a
-struct Thunk_0120be3a { void* f_0_0120be3a(); };     // opaque: out-of-TU callee
-void* FUN_0120be3a() { return Thunk_0120be3a().f_0_0120be3a(); }  // closest C++: still folds or grows
+// @ 0x0120be3a (source in src/game/SPBake/SPSkinPaintDistributeDescription.cpp)
 
 // @ 0x0120be90 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120be90(Frame fp)
