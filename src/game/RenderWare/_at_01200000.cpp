@@ -5733,16 +5733,7 @@ void FUN_0120d2f0(Frame fp)
     Clean<T_7a9610>(fp, -0x10);
 }
 
-// @ 0x0120d5a0  (FuncInfo 0x014fae6c)
-void FUN_0120d5a0(Frame fp)
-{
-    CleanPtrAdd<T_a16a20>(fp, -0x14, 0);
-    CleanPtrAdd<T_69d1c0>(fp, -0x14, 4);
-    CleanPtrAdd<T_5725a0>(fp, -0x14, 0x10);
-    CleanPtrAdd<T_615bb0>(fp, -0x14, 0x18);
-    CleanPtrAdd<T_7a9610>(fp, -0x14, 0x1c);
-    Del(fp, -0x10, g_tag_13ebc58);
-}
+// @ 0x0120d5a0 (source in src/game/SPEngine/SPObjectDatabase.cpp)
 
 // @ 0x0120d620 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120d620(Frame fp)
