@@ -6,5 +6,4 @@
 #   mov eax,[esp+4]; mov ecx,[eax+0x28]; mov [esp+4],ecx; jmp clock_free)
 #   with metro_new (starts 0xa5f470) into one 216-byte region.  chk.py compares
 #   that whole region against a single symbol, so no single symbol can match.
-00a5f630  285  EA::Audio::Eapd::line_tick: complete (logical-time compare, outlet_float ramp over the outconnect list, clock_delay clamped to x_58); original reuses the arg scratch for linediff (frame 0x10) and keeps x in esi, so every frame displacement differs
 00a5fe20  230  EA::Audio::Eapd::pipe_list: complete (walks the atom list building the pipe point list); the original keeps x in esi with a byte-offset loop induction variable, the compiler picks a different callee-saved order (edi/esi + ebp)

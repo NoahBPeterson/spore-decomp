@@ -8677,46 +8677,70 @@ F10 __cdecl FUN_00da9a00(ArgSlot_da9a00 a, u32, u32, u8 param_4, behavior_stimul
   return 0.0f;
 }
 
+extern "C" char g_1654c02[];                             // 0x01654c02 (tribe game mode id, relocated in retail)
+struct cWaterPoint_00da9ad0 {
+    float x, y, z;
+    bool operator==(const cWaterPoint_00da9ad0& o) const { return x == o.x && y == o.y && z == o.z; }
+    bool operator!=(const cWaterPoint_00da9ad0& o) const { return !(*this == o); }
+};
+extern const cWaterPoint_00da9ad0 g_169f3b8_00da9ad0;     // 0x0169f3b8
+struct cCreature_00da9ad0;
+struct cTribe_00da9ad0 {
+    bool AlwaysTrue();                                    // 0x00b1fbf0
+    const cWaterPoint_00da9ad0* GetClosestWater();        // 0x00c8fe20
+    void* GetToolOfType(int type);                        // 0x00c8f6e0
+};
+struct cLayoutTableManager_00da9ad0 {
+    bool LookupB(cCreature_00da9ad0* p, int n, float* out);  // 0x00af0bd0
+};
+cLayoutTableManager_00da9ad0* __cdecl FUN_00af13b0_00da9ad0();  // 0x00af13b0
+struct cAnimPlay_00da9ad0 {
+    char pad00[0x14];
+    int mF14;
+};
+struct cStimuli_00da9ad0 {
+    cAnimPlay_00da9ad0* Play(int a, int flags);           // 0x00bc96a0
+    void ClearAll(int a, int flags);                      // 0x00bc98f0
+};
+struct cBehaviorTree_00da9ad0 {
+    char pad00[8];
+    cStimuli_00da9ad0 mStimuli;
+};
+struct cCreature_00da9ad0 {
+    char pad000[0xb4c];
+    cBehaviorTree_00da9ad0* mpBTree;                      // +0xb4c
+    cTribe_00da9ad0* GetTribe();                          // 0x00c22f50
+    int GetSpecializedTool();                             // 0x00c22dc0
+    void FUN_00c24680(int a, int b, float c, void* d, int e, int f);  // 0x00c24680
+};
+struct cToolSource_00da9ad0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6();
+    virtual void* v1c();
+};
+extern cToolSource_00da9ad0* g_169ef30_00da9ad0;          // 0x0169ef30
+float __cdecl FUN_00da83b0(cTribe_00da9ad0* tribe, void* a);  // 0x00da83b0
+
 // @ 0x00da9ad0
-F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
+float __cdecl FUN_00da9ad0(cCreature_00da9ad0* p, u32, u32, u8 param_4)
 {
-  SP::eGameMode gm = SP::GetCurrentGameMode();
-  if (gm == SP::kTribeMode) return 0.0f;
+    if (SP::GetCurrentGameMode() == (SP::eGameMode)(u32)g_1654c02) return 0.0f;
 
-  float fStack_4 = 0.0f;
-  void* tribe = FUN_00c22f50(p);
-  if ((char)FUN_00b1fbf0(tribe) == 0) return 0.0f;
-
-  float* pfVar4 = (float*)FUN_00c8fe20(tribe);
-  if (*pfVar4 == *(float*)0x0169f3b8 &&
-      pfVar4[1] == *(float*)0x0169f3bc &&
-      pfVar4[2] == *(float*)0x0169f3c0) {
+    float fStack = 0.0f;
+    cTribe_00da9ad0* tribe = p->GetTribe();
+    if (tribe->AlwaysTrue() && *tribe->GetClosestWater() != g_169f3b8_00da9ad0
+        && FUN_00af13b0_00da9ad0()->LookupB(p, 5, &fStack)) {
+        bool bTrigger = p->GetSpecializedTool() == 8;
+        if (!bTrigger && (param_4 & 1) == 0)
+            bTrigger = tribe->GetToolOfType(8) == 0 && FUN_00da83b0(tribe, g_169ef30_00da9ad0->v1c()) < fStack;
+        if (!bTrigger)
+            return 0.0f;
+        p->FUN_00c24680(0, 0x800, 3.402823466e+38f, g_169ef30_00da9ad0, 0, 0);
+        p->mpBTree->mStimuli.Play(0, 0x800)->mF14 = 1;
+        p->mpBTree->mStimuli.ClearAll(1, 0);
+        return 1.0f;
+    }
     return 0.0f;
-  }
-
-  void* mgr = FUN_00af13b0(p, 5, &fStack_4);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 5, &fStack_4) == 0) return 0.0f;
-
-  if (FUN_00c22dc0(p) != 8) {
-    if ((param_4 & 1) != 0) return 0.0f;
-    if (FUN_00c8f6e0(tribe, 8) != 0) return 0.0f;
-    void* q = (void*)*(u32*)0x0169ef30;
-    u32 uVar8 = ((TFU)(*(void***)q)[0x1c / 4])(q);
-    F10 fVar6 = (F10)FUN_00da83b0(tribe, (void*)uVar8);
-    if (fVar6 >= (F10)fStack_4) return 0.0f;
-  }
-  {
-    u32 q = *(u32*)0x0169ef30;
-    float fv = *(float*)0x0147c218;
-    FUN_00c24680(0, 0x800, fv, q, 0, 0);
-  }
-  {
-    void* e = (char*)p + 0xb4c;
-    void* played = FUN_00bc96a0((void*)(*(u32*)e + 8), 0, 0x800);
-    *(u32*)((char*)played + 0x14) = 1;
-    FUN_00bc98f0((void*)(*(u32*)e + 8), 1, 0);
-  }
-  return 1.0f;
 }
 
 union ArgSlot_da9c10 { cSPCreatureCitizen* c; float f; };
@@ -9112,28 +9136,25 @@ float __cdecl FUN_00daa640(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t,
     }
 }
 
+struct cVec3_00daa740 {
+    float x, y, z;
+    cVec3_00daa740() {}
+    cVec3_00daa740(float a, float b, float c) : x(a), y(b), z(c) {}
+    cVec3_00daa740 operator-(const cVec3_00daa740& o) const { return cVec3_00daa740(x - o.x, y - o.y, z - o.z); }
+    float SqLength() const { return (z * z + y * y) + x * x; }
+};
 // @ 0x00daa740
 float __cdecl FUN_00daa740(Creature_s00da_a530* c)
 {
     AnimPlayRes_s00da_a530* pStimulus = c->mpB4C->mStimuli.Play(0x2000000, 0);
-    void* pStimBlock = FUN_00d999d0(pStimulus);
-    Creature_s00da_a530* pOther = (Creature_s00da_a530*)FUN_00d994c0(pStimBlock);
+    Creature_s00da_a530* pOther = (Creature_s00da_a530*)FUN_00d994c0(FUN_00d999d0(pStimulus));
     if (pOther != 0 && pOther != c) {
-        int32_t nSelfKey = (int32_t)c->mpB4C->mKey1d8;
-        int32_t nOtherKey = (int32_t)pOther->mpB4C->mKey1d8;
-        if (((nSelfKey != 0x461300f && nSelfKey != 0x4623e0c) ||
-             (nOtherKey != 0x461300f && nOtherKey != 0x4623e0c)) &&
-            (nSelfKey != 0x4611758 || nOtherKey != 0x4611758)) {
-            float fDx  = pStimulus->mF0c.f;
-            float fRange  = pStimulus->mF18.f;
-            float fDy = pStimulus->mF10.f;
-            float fDz = pStimulus->mF14.f;
-            Vec3* pSelfPos = c->mC0.v2c();
-            fDx  -= pSelfPos->x;
-            fDy -= pSelfPos->y;
-            fDz -= pSelfPos->z;
+        if (!((c->mpB4C->mKey1d8 == 0x461300f || c->mpB4C->mKey1d8 == 0x4623e0c) && (pOther->mpB4C->mKey1d8 == 0x461300f || pOther->mpB4C->mKey1d8 == 0x4623e0c)) && !(c->mpB4C->mKey1d8 == 0x4611758 && pOther->mpB4C->mKey1d8 == 0x4611758)) {
+            cVec3_00daa740 target(pStimulus->mF0c.f, pStimulus->mF10.f, pStimulus->mF14.f);
+            float fRange = pStimulus->mF18.f;
+            cVec3_00daa740 delta = target - *(cVec3_00daa740*)c->mC0.v2c();
             fRange = c->mC0.v74() + fRange;
-            if ((fDz * fDz + fDy * fDy) + fDx * fDx < fRange * fRange)
+            if (delta.SqLength() < fRange * fRange)
                 return 1.0f;
         }
     }
@@ -12301,49 +12322,134 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
     return 1;
 }
 
+struct cFacing_00db1390 {
+    float x, y, z;
+    cFacing_00db1390(const cFacing_00db1390& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern const cFacing_00db1390 g_169f3b8_00db1390;          // 0x0169f3b8
+struct cBundle_00db1390;
+struct cBundleContainer_00db1390 {
+    cBundle_00db1390* mpBundle;
+    cBundle_00db1390* GetBundle() const;                   // 0x00cee330
+};
+struct cBundle_00db1390 {
+    char pad000[0x134];
+    float mf134;
+};
+struct cSoundSlots_00db1390 {
+    void Stop(int id);                                     // 0x00bc2180
+};
+struct cSoundHandle_00db1390 {
+    cSoundSlots_00db1390* mp;
+    void Stop(const int& id) { mp->Stop(id); }
+};
+struct cStrategy_00db1390 {
+    char pad000[0x1c8];
+    cSoundHandle_00db1390 mSounds;                          // +0x1c8
+};
+struct cBundleManager_00db1390 {
+    void Cleanup(cBundle_00db1390* b, cBundleContainer_00db1390* c);  // 0x00ac79e0
+};
+cBundleManager_00db1390* __cdecl FUN_00b3d2b0_00db1390();  // 0x00b3d2b0
+struct cCitizen_00db1390;
+struct cTribe_00db1390 {
+    virtual void AddRef();
+    virtual void Release();
+    void FindSpot(int type, int id);                       // 0x00c98750
+    void ReleaseSpot(int type, cCitizen_00db1390* ref);    // 0x00c97d40
+};
+struct cRefObj_00db1390 {
+    virtual void AddRef();
+    virtual void Release();
+};
+template <class T> struct cRefPtr_00db1390 {
+    T* mp;
+    T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+    cRefPtr_00db1390& operator=(T* p) {
+        if (p != mp) {
+            T* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct cLoco_00db1390 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+};
+struct cHeld_00db1390 : cRefObj_00db1390 {
+    char pad004[0x120 - 4];
+    cRefPtr_00db1390<cCitizen_00db1390> mpOwner;            // +0x120
+};
+struct cCitizenBase_00db1390 {
+    virtual void AddRef();
+    virtual void Release();
+    char pad004[0x34 - 4];
+};
+struct cCitizen_00db1390 : cCitizenBase_00db1390, cBundleContainer_00db1390 {
+    bool GetBundleAttach();                                // 0x00c22850
+    void SetFacing(cFacing_00db1390 v);                    // 0x00c227f0
+    void SetOrdersLocked(bool b);                          // 0x00c22860
+    void FUN_00c23300(cBundle_00db1390* b, int n);         // 0x00c23300
+    void SetStealthed(bool a, bool b);                     // 0x00c1aed0
+    void SetSprinting(bool a);                             // 0x00c1ad10
+    cTribe_00db1390* GetTribe();                           // 0x00c22f50
+    void FUN_00c25f80();                                   // 0x00c25f80
+};
+struct cEatState_00db1390 {
+    int m00;
+    cCitizen_00db1390* mp04;
+    int m08;
+    cLoco_00db1390* mp0c;                                  // +0x0c
+    cRefObj_00db1390* mp10;                                // +0x10
+    cRefPtr_00db1390<cHeld_00db1390> mp14;                  // +0x14
+    cTribe_00db1390* mp18;                                 // +0x18
+    float mf1c;
+    bool mb20;
+    float mvec24[3];
+    int m30;                                               // +0x30
+    int mnSound;                                           // +0x34
+};
+
 // @ 0x00db1390
-void __cdecl FUN_00db1390(Citizen_s00db_10d0* c, int, int, int ea, int, StEat* st)
+void __cdecl FUN_00db1390(cCitizen_00db1390* c, int, int, int, int ea, cEatState_00db1390* st)
 {
-    void* bundle = c->mBundle.Get();
-    if (c->OrdersLocked() == 0) {
-        c->SetFacing(k169f3b8, k169f3bc, k169f3c0);
-        ((Citizen_s00c2_2860*)c)->SetOrdersLocked(1);
+    cBundle_00db1390* bundle = c->GetBundle();
+    if (!c->GetBundleAttach()) {
+        c->SetFacing(g_169f3b8_00db1390);
+        c->SetOrdersLocked(true);
         if (bundle != 0)
             c->FUN_00c23300(bundle, -1);
     }
-    if (bundle != 0 && *(float*)((char*)bundle + 0x134) == k1485378)
-        Ctx()->FUN_00ac79e0(c != 0 ? c->mBundle.Get() : 0, c != 0 ? (char*)c + 0x34 : 0);
+    if (bundle != 0 && bundle->mf134 == k1485378)
+        FUN_00b3d2b0_00db1390()->Cleanup(c->GetBundle(), c);
 
     if (ea & 2) {
-        c->SetStealthed(0, 0);
-        c->SetSprinting(0);
-        FUN_00bc2180(*(void**)((char*)SP::TribeModeStrategy() + 0x1c8));
-        st->mf34 = 0.0f;
+        c->SetStealthed(false, false);
+        c->SetSprinting(false);
+        ((cStrategy_00db1390*)SP::TribeModeStrategy())->mSounds.Stop(st->mnSound);
+        st->mnSound = 0;
     }
     if (st->mp18 != 0 && st->m30 != -1)
-        c->GetTribe()->FindSpot(0xd, st->m30);
+        st->mp18->FindSpot(0xd, st->m30);
     if (c->GetTribe() != 0)
         c->GetTribe()->ReleaseSpot(0xd, c);
     c->FUN_00c25f80();
     {
-        VAny* o = (VAny*)st->mp14;
+        cHeld_00db1390* o = st->mp14;
         if (o != 0) {
-            Citizen_s00db_10d0* p120 = *(Citizen_s00db_10d0**)((char*)o + 0x120);
-            if (p120 == st->mp04 && p120 != 0) {
-                *(void**)((char*)o + 0x120) = 0;
-                ((IRef*)p120)->Release();
-            }
+            if (o->mpOwner == st->mp04)
+                o->mpOwner = 0;
         }
     }
-    if (st->mp14 != 0) {
-        IRef* p = st->mp14;
-        st->mp14 = 0;
-        p->Release();
-    }
+    st->mp14 = 0;
     if (st->mp18) st->mp18->Release();
     if (st->mp14) st->mp14->Release();
     if (st->mp10) st->mp10->Release();
-    if (st->mp0c) ((VAny*)st->mp0c)->Rel1c();
+    if (st->mp0c) st->mp0c->v1c();
 }
 
 // @ 0x00db1520

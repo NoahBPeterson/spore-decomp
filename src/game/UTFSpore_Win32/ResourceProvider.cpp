@@ -331,6 +331,7 @@ struct PoolRehashPolicy {
     float maxLoad;
     float growth;
     unsigned nextResize;
+    __forceinline PoolRehashPolicy() : maxLoad(1.0f), growth(2.0f), nextResize(0) {}
     void GetRehashRequired(RehashR* r, unsigned buckets, unsigned elems, unsigned add); // 0x00921440
 };
 
@@ -340,14 +341,16 @@ struct CounterMap {
     unsigned mBucketCount; // +8
     unsigned mCount;       // +0xc
     PoolRehashPolicy mPolicy;  // +0x10
-    CounterMap()
+    CounterMap() : mBucketCount(0), mCount(0), mPolicy()
     {
-        mPolicy.maxLoad = 1.0f;
-        mPolicy.growth = 2.0f;
+        reset();
+    }
+    __forceinline void reset()
+    {
+        mBucketCount = 1;
+        mBuckets = static_cast<HNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
         mCount = 0;
         mPolicy.nextResize = 0;
-        mBuckets = static_cast<HNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
-        mBucketCount = 1;
     }
     HNode* DoFindNode(HNode* head, SrcNode* key, uint32_t hash); // 0x005d6a90
     HNode* AllocNode(SrcNode* s);                                // 0x008fea30
@@ -600,14 +603,16 @@ struct WMap {
     unsigned mBucketCount; // +8
     unsigned mCount;       // +0xc
     PoolRehashPolicy mPolicy;  // +0x10
-    WMap()
+    WMap() : mBucketCount(0), mCount(0), mPolicy()
     {
-        mPolicy.maxLoad = 1.0f;
-        mPolicy.growth = 2.0f;
+        reset();
+    }
+    __forceinline void reset()
+    {
+        mBucketCount = 1;
+        mBuckets = static_cast<WNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
         mCount = 0;
         mPolicy.nextResize = 0;
-        mBuckets = static_cast<WNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
-        mBucketCount = 1;
     }
     WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
     void DoRehash(unsigned n);                                                 // 0x008fe710

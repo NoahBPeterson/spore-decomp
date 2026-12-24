@@ -4872,34 +4872,50 @@ void cCommunity_s00bd_2840::CallFunc58(void* arg)
     RefreshTail(self);
 }
 
+struct CommunityLead_bd3280 { char mLead[0x34]; };
+struct CommunitySub_bd3280 { int mFirst; };
+struct CommunityShape_bd3280 : CommunityLead_bd3280, CommunitySub_bd3280 {};
+struct CommunityState_bd3280 { char mLead[0xb20]; int mState; };
+struct NounVector_bd3280 {
+    cObject** mpBegin;
+    cObject** mpEnd;
+    cObject** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cObject*& operator[](int i) const { return mpBegin[i]; }
+};
+struct NounData_bd3280 {
+    int mType;
+    NounVector_bd3280 mNouns;
+};
+__forceinline void* CommunityOwner_bd3280(cCommunity_s00bd_2840* p)
+{
+    return static_cast<CommunitySub_bd3280*>((CommunityShape_bd3280*)p);
+}
+__forceinline int& CommunityStateOf_bd3280(void* p) { return ((CommunityState_bd3280*)p)->mState; }
+inline NounVector_bd3280& GetNouns_bd3280(cGameNounManager_s00bd_2840* m)
+{
+    return ((NounData_bd3280*)m->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
+        (void*)0x018c6de8))->mNouns;
+}
+struct CommunityLead2_bd3280 { char mLead[0x120]; };
+struct CommunityShape120_bd3280 : CommunityLead2_bd3280, CommunitySub_bd3280 {};
+struct CommunityShape2_bd3280 { char mLead[0x508]; int mFirst; };
+__forceinline void* CommunityPeer_bd3280(cCommunity_s00bd_2840* p)
+{
+    return static_cast<CommunitySub_bd3280*>((CommunityShape120_bd3280*)p);
+}
 // @ 0x00bd3280
 uint8_t cCommunity_s00bd_2840::FindPeerA(cCommunity_s00bd_2840* other)
 {
-    cCommunity_s00bd_2840* self = this;
-    int* o = (int*)other;
-    if (o[0x0b20 / 4] == 1) {
-        void* key = (self != 0) ? (void*)((char*)self + 0x34) : 0;
-        if (CommunityKey(other) == key)
-            return 0;
-    }
-
-    int* vec = (int*)((cGameNounManager_s00bd_2840*)SP::NounManager())->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
-        (void*)0x018c6de8);
-    int count = (int)(vec[2] - vec[1]) >> 2;
+    if (CommunityStateOf_bd3280(other) == 1 && CommunityKey(other) == CommunityOwner_bd3280(this))
+        return 0;
+    NounVector_bd3280& nouns = GetNouns_bd3280((cGameNounManager_s00bd_2840*)SP::NounManager());
+    int count = nouns.size();
     for (int i = 0; i < count; ++i) {
-        cObject* n = *(cObject**)(vec[1] + i * 4);
-        if (n == (cObject*)other)
-            continue;
-        int a = n->Slot4c();
-        int b = ((cObject*)other)->Slot4c();
-        if (a != b)
-            continue;
-        if (*(int*)((char*)n + 0x0b20) != 1)
-            continue;
-        void* key = (self != 0) ? (void*)((char*)self + 0x120) : 0;
-        void* got = ((cObjectHeader*)((char*)n + 0x508))->Slot54();
-        if (got == key)
+        cObject* n = nouns[i];
+        if (n != (cObject*)other && n->Slot4c() == ((cObject*)other)->Slot4c()
+            && CommunityStateOf_bd3280(n) == 1 && ((cObjectHeader*)&((CommunityShape2_bd3280*)n)->mFirst)->Slot54() == CommunityPeer_bd3280(this))
             return 1;
     }
     return 0;
@@ -4950,33 +4966,43 @@ void cCommunity_s00bd_2840::CallFunc54(float* dir)
     RefreshTail(self);
 }
 
+struct CommunityLead_bd3550 { char mLead[0x34]; };
+struct CommunitySub_bd3550 { int mFirst; };
+struct CommunityShape_bd3550 : CommunityLead_bd3550, CommunitySub_bd3550 {};
+struct CommunityState_bd3550 { char mLead[0xb20]; int mState; };
+struct NounVector_bd3550 {
+    cObject** mpBegin;
+    cObject** mpEnd;
+    cObject** mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cObject*& operator[](int i) const { return mpBegin[i]; }
+};
+struct NounData_bd3550 {
+    int mType;
+    NounVector_bd3550 mNouns;
+};
+__forceinline void* CommunityOwner_bd3550(cCommunity_s00bd_2840* p)
+{
+    return static_cast<CommunitySub_bd3550*>((CommunityShape_bd3550*)p);
+}
+__forceinline int& CommunityStateOf_bd3550(void* p) { return ((CommunityState_bd3550*)p)->mState; }
+inline NounVector_bd3550& GetNouns_bd3550(cGameNounManager_s00bd_2840* m)
+{
+    return ((NounData_bd3550*)m->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
+        (void*)0x018c6de8))->mNouns;
+}
 // @ 0x00bd3550
 uint8_t cCommunity_s00bd_2840::FindPeerB(cCommunity_s00bd_2840* other)
 {
-    cCommunity_s00bd_2840* self = this;
-    int* o = (int*)other;
-    if (o[0x0b20 / 4] == 1) {
-        void* key = (self != 0) ? (void*)((char*)self + 0x34) : 0;
-        if (CommunityKey(other) == key)
-            return 0;
-    }
-
-    int* vec = (int*)((cGameNounManager_s00bd_2840*)SP::NounManager())->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0, (void*)FUN_00b1e500,
-        (void*)0x018c6de8);
-    int count = (int)(vec[2] - vec[1]) >> 2;
+    if (CommunityStateOf_bd3550(other) == 1 && CommunityKey(other) == CommunityOwner_bd3550(this))
+        return 0;
+    NounVector_bd3550& nouns = GetNouns_bd3550((cGameNounManager_s00bd_2840*)SP::NounManager());
+    int count = nouns.size();
     for (int i = 0; i < count; ++i) {
-        cObject* n = *(cObject**)(vec[1] + i * 4);
-        if (n == (cObject*)other)
-            continue;
-        int a = n->Slot4c();
-        int b = ((cObject*)other)->Slot4c();
-        if (a != b)
-            continue;
-        if (*(int*)((char*)n + 0x0b20) != 1)
-            continue;
-        void* key = (self != 0) ? (void*)((char*)self + 0x34) : 0;
-        if (CommunityKey(n) == key)
+        cObject* n = nouns[i];
+        if (n != (cObject*)other && n->Slot4c() == ((cObject*)other)->Slot4c()
+            && CommunityStateOf_bd3550(n) == 1 && CommunityKey(n) == CommunityOwner_bd3550(this))
             return 1;
     }
     return 0;

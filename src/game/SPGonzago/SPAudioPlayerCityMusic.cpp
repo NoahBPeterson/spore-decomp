@@ -2779,6 +2779,7 @@ struct MusicRingCursor { char** ring; char* position;
     MusicRingCursor() {}
     MusicRingCursor(char** r, char* p) : ring(r), position(p) {}
     MusicRingCursor(const MusicRingCursor& x) : ring(x.ring), position(x.position) {}
+    MusicRingCursor(const cRingIter& x) : ring((char**)x.mpRing), position((char*)x.mpState) {}
     MusicRingCursor& operator++() { position += 0x6c; if (position == ring[1]) position = ring[0]; return *this; }
 };
 
@@ -3235,24 +3236,32 @@ void cPlayerCityMusic_s00ea_0910::Redo()
     FUN_00eb0b70(self, (int)cur, *(void**)((char*)self + 0xfc));
 }
 
+// eastl::distance and eastl::copy as cMusicRing::erase instantiates them. copy keeps both of its
+// layers (references outside, values inside): with either one alone the bytes differ.
+static __forceinline int RingDistance(MusicRingCursor first, MusicRingCursor last)
+{
+    int n = 0;
+    for (; first.position != last.position; ++first)
+        ++n;
+    return n;
+}
+static __forceinline void RingCopyImpl(MusicRingCursor* out, MusicRingCursor first, MusicRingCursor last, MusicRingCursor dest)
+{
+    ::FUN_00eb0050(out, first, last, dest);
+}
+static __forceinline void RingCopy(MusicRingCursor* out, const MusicRingCursor& first, const MusicRingCursor& last, const MusicRingCursor& dest)
+{
+    RingCopyImpl(out, first, last, dest);
+}
+
 // @ 0x00eb0cb0
 cRingIter cMusicRing::erase(cRingIter aFirst, cRingIter aLast)
 {
-    MusicRingCursor last((char**)aLast.mpRing, (char*)aLast.mpState);
-    u32 count = 0;
-    for (cResourceCityMusic* p = aFirst.mpState; p != (cResourceCityMusic*)last.position; )
-    {
-        ++p;
-        ++count;
-        if (p == aFirst.mpRing->mpEnd)
-            p = aFirst.mpRing->mpBegin;
-    }
+    u32 count = RingDistance(aFirst, aLast);
     MusicRingCursor result;
-    ::FUN_00eb0050(&result, last, MusicRingCursor((char**)this, (char*)mpTail),
-                   MusicRingCursor((char**)aFirst.mpRing, (char*)aFirst.mpState));
-    while (count != 0)
+    RingCopy(&result, aLast, MusicRingCursor((char**)this, (char*)mpTail), aFirst);
+    while (count--)
     {
-        --count;
         if (mpTail == mpBegin)
             mpTail = mpEnd;
         --mpTail;

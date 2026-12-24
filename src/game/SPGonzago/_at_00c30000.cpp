@@ -859,67 +859,59 @@ bool cEmpire::Remove(void* planet)
     return RemoveStar((void*)found, true);
 }
 
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+struct IEmpireObject_s00c3_59a0
+{
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v2();
+    virtual void* Cast(unsigned int typeID);
+};
+struct EmpireFeedback_s00c3_59a0 { char mPad000[0x274]; IEmpireObject_s00c3_59a0* mpPersonality; };
+struct cPlayerPersonality_s00c3_59a0 : IEmpireObject_s00c3_59a0 { char mPad[0x21c]; cPlayerPersonality_s00c3_59a0(); };   // 0x00eb0ea0
+struct cCityPersonality_s00c3_59a0 : IEmpireObject_s00c3_59a0 { char mPad[0x24]; cCityPersonality_s00c3_59a0(unsigned int kind); };   // 0x00eab410
+struct EmpireFlags_s00c3_59a0 { unsigned int mValue; void Set(unsigned int mask) { mValue |= mask; } };
+struct cEmpireView_s00c3_59a0
+{
+    char mPad000[0x50];
+    EmpireFlags_s00c3_59a0 mFlags;
+    char mPad054[4];
+    int mState;                                                 // +0x58
+    char mPad05c[0x84 - 0x5c];
+    void* mpStar;                                               // +0x84
+    char mPad088[0x104 - 0x88];
+    EA::AutoRefCount<IEmpireObject_s00c3_59a0> mpPersonality;   // +0x104
+};
+
 // @ 0x00c359a0
 void FF359A0::Setup(void* star, uint8_t flag)
 {
-    *(void**)((char*)this + 0x84) = star;
-    NounMgr* nm = (NounMgr*)SP::NounManager();
-
-    void* picked = 0;
-    if (flag)
+    ((cEmpireView_s00c3_59a0*)this)->mpStar = star;
+    FeedbackMgr* nm = (FeedbackMgr*)SP::NounManager();
+        if (flag)
     {
-        if (((FeedbackMgr*)nm)->ClassifyById((uint32_t)star) == 4)
+        if (nm->ClassifyById((uint32_t)star) == 4)
         {
-            void* fb = ((FeedbackMgr*)nm)->GetFeedback((uint32_t)star);
-            if (fb)
-            {
-                typedef void* (__thiscall* FnCast)(void*, uint32_t);
-                void* o = ((FnCast)(*(void***)fb)[3])(fb, 0x901f1362);
-                picked = *(void**)((char*)o + 0x274);
-            }
-            else
-            {
-                picked = ((Obj274*)0)->p274;
-            }
+            IEmpireObject_s00c3_59a0* fb = (IEmpireObject_s00c3_59a0*)nm->GetFeedback((uint32_t)star);
+            EmpireFeedback_s00c3_59a0* o = fb ? (EmpireFeedback_s00c3_59a0*)fb->Cast(0x901f1362) : 0;
+            ((cEmpireView_s00c3_59a0*)this)->mpPersonality = o->mpPersonality;
         }
         else
-        {
-            void* p = operator new[](0x220, "Simulator", 0, 0, 0, 0);
-            if (p)
-                picked = ((C0EB0EA0*)p)->Ctor();
-        }
+            ((cEmpireView_s00c3_59a0*)this)->mpPersonality = new ("Simulator", 0, 0, 0, 0) cPlayerPersonality_s00c3_59a0;
     }
     else
     {
-        void* pl = ((void*)((::Obj_s0088_5c90*)SP::StarManager())->m_885c90());
-        if (pl == *(void**)((char*)this + 0x84))
-        {
-            void* p = operator new[](0x28, "Simulator", 0, 0, 0, 0);
-            if (p)
-                picked = ((C0EAB410*)p)->Ctor(4);
-        }
+        void* player = (void*)((::Obj_s0088_5c90*)SP::StarManager())->m_885c90();
+        if (player == ((cEmpireView_s00c3_59a0*)this)->mpStar)
+            ((cEmpireView_s00c3_59a0*)this)->mpPersonality = new ("Simulator", 0, 0, 0, 0) cCityPersonality_s00c3_59a0(4);
         else
-        {
-            void* p = operator new[](0x28, "Simulator", 0, 0, 0, 0);
-            if (p)
-                picked = ((C0EAB410*)p)->Ctor(3);
-        }
+            ((cEmpireView_s00c3_59a0*)this)->mpPersonality = new ("Simulator", 0, 0, 0, 0) cCityPersonality_s00c3_59a0(3);
     }
-
-    void* old = *(void**)((char*)this + 0x104);
-    if (picked != old)
-    {
-        if (picked)
-            ((VObj*)picked)->v0();
-        *(void**)((char*)this + 0x104) = picked;
-        if (old)
-            ((VObj*)old)->v1();
-    }
-    *(uint32_t*)((char*)this + 0x50) |= 0x10;
+        ((cEmpireView_s00c3_59a0*)this)->mFlags.Set(0x10);
     if (flag)
     {
-        *(uint32_t*)((char*)this + 0x50) |= 0x44;
-        *(uint32_t*)((char*)this + 0x58) = 0x11;
+        ((cEmpireView_s00c3_59a0*)this)->mFlags.Set(0x44);
+        ((cEmpireView_s00c3_59a0*)this)->mState = 0x11;
         return;
     }
     ((cEmpire_s00c3_49e0*)this)->PickRandomPersonality();
@@ -1765,35 +1757,58 @@ void C3e800::f(void* p2)
     }
 }
 
+struct PlantKey_s00c3_e8e0 { unsigned int mInstance, mType, mGroup; };
+struct PlantVec3_s00c3_e8e0
+{
+    float x, y, z;
+    PlantVec3_s00c3_e8e0() {}
+    PlantVec3_s00c3_e8e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    PlantVec3_s00c3_e8e0(const PlantVec3_s00c3_e8e0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct PlantBounds_s00c3_e8e0
+{
+    PlantVec3_s00c3_e8e0 mMin;
+    PlantVec3_s00c3_e8e0 mMax;
+    PlantBounds_s00c3_e8e0() {}
+    PlantBounds_s00c3_e8e0(const PlantVec3_s00c3_e8e0& a, const PlantVec3_s00c3_e8e0& b) : mMin(a), mMax(b) {}
+};
+struct PlantModel_s00c3_e8e0   // the sub-object at cGamePlant+0x34
+{
+    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();  virtual void v4();
+    virtual void v5();  virtual void v6();  virtual void v7();  virtual void v8();  virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void SetBounds(const PlantBounds_s00c3_e8e0& bounds, float scale);       // +0x64
+};
+struct PlantProfile_s00c3_e8e0 { char mPad000[0x554]; PlantVec3_s00c3_e8e0 mDimensions; };
+struct PlantSpeciesManager_s00c3_e8e0
+{
+    PlantProfile_s00c3_e8e0* GetPlantProfile(const PlantKey_s00c3_e8e0& key);   // 0x004df440
+};
+
+__forceinline void ScaleXY_s00c3(PlantVec3_s00c3_e8e0& v, const float& f) { v.x *= f; v.y *= f; }
+
 // @ 0x00c3e8e0
 void C3e8e0::f(int* p)
 {
     char* self = (char*)this;
-    if (*p != 0) {
-        void* prof = FUN_004df440(SP::GetSpeciesManagerInstance());
-        *(void**)(self + 0x668) = prof;
-        if (prof != 0) {
-            char* pr = (char*)prof;
-            float s = *(float*)(self + 0x66c);
-            float x = (*(float*)(pr + 0x554) * 0.5f) * s;
-            float y = (*(float*)(pr + 0x558) * 0.5f) * s;
-            float buf[6];
-            buf[0] = x;
-            buf[1] = y;
-            buf[2] = 0.0f;
-            buf[3] = -y;
-            buf[4] = -x;
-            buf[5] = *(float*)(pr + 0x55c) * s;
+    const PlantKey_s00c3_e8e0& key = *(const PlantKey_s00c3_e8e0*)p;
+    if (key.mInstance != 0) {
+        PlantProfile_s00c3_e8e0* profile = ((PlantSpeciesManager_s00c3_e8e0*)SP::GetSpeciesManagerInstance())->GetPlantProfile(key);
+        *(PlantProfile_s00c3_e8e0**)(self + 0x668) = profile;
+        if (profile != 0) {
+            const PlantVec3_s00c3_e8e0& d = profile->mDimensions;
+            PlantVec3_s00c3_e8e0 mn(d.x * -0.5f, d.y * -0.5f, 0.0f);
+            ScaleXY_s00c3(mn, *(float*)(self + 0x66c));
+            const PlantVec3_s00c3_e8e0 mx(-mn.x, -mn.y, d.z * *(float*)(self + 0x66c));
+            PlantBounds_s00c3_e8e0 bounds(mn, mx);
 
-            char* sp = self + 0x34;
-            void* sub = *(void**)sp;
-            typedef void(__thiscall* Vf)(void*, void*, float);
-            ((Vf)(*(void**)((char*)sub + 0x64)))(sp, buf, 1.0f);
+            PlantModel_s00c3_e8e0* model = (PlantModel_s00c3_e8e0*)(self + 0x34);
+            model->SetBounds(bounds, 1.0f);
         }
     }
-    *(int*)(self + 0x650) = p[0];
-    *(int*)(self + 0x654) = p[1];
-    *(int*)(self + 0x658) = p[2];
+    *(PlantKey_s00c3_e8e0*)(self + 0x650) = key;
 }
 
 // @ 0x00c3e9d0

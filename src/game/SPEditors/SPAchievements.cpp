@@ -859,13 +859,51 @@ struct AchVMap {
 struct AchVMapIns { AchEntry* insert(AchEntry* pos, const AchEntry* v); };  // 0x00676370
 AchEntry* __cdecl AchLowerBoundEntry(AchEntry* b, AchEntry* e, const AchEntry* k, char c);  // 0x00e23ee0
 struct AchUSetIns { unsigned* it; char ok; };
+struct AchLess { bool operator()(const unsigned& a, const unsigned& b) const { return a < b; } };
+// eastl::lower_bound<unsigned*, unsigned, less<unsigned> > (0x00555a20)
+__declspec(noinline) unsigned* __cdecl AchLowerBoundU32(unsigned* first, unsigned* last, const unsigned& value, AchLess compare)
+{
+    int len = (int)(last - first);
+    while (len > 0) {
+        unsigned* mid = first;
+        const int half = len >> 1;
+        mid += half;
+        if (compare(*mid, value)) {
+            ++mid;
+            first = mid;
+            len -= half + 1;
+        } else {
+            len = half;
+        }
+    }
+    return first;
+}
+struct AchUSetRange {
+    unsigned* first;
+    unsigned* second;
+    AchUSetRange(unsigned* a, unsigned* b) : first(a), second(b) {}
+};
 struct AchUSet {
     unsigned* mBegin; unsigned* mEnd; unsigned* mCap;
     int a1, a2;
-    char cmp; char pad[3];
+    AchLess cmp; char pad[3];
     AchUSetIns insert(const unsigned& v);  // 0x00554020
+    unsigned* end() { return mEnd; }
+    unsigned* lower_bound(const unsigned& k) { return AchLowerBoundU32(mBegin, mEnd, k, cmp); }
+    AchUSetRange equal_range(const unsigned& k)
+    {
+        unsigned* const itLower = lower_bound(k);
+        if (itLower == end() || k < *itLower)
+            return AchUSetRange(itLower, itLower);
+        unsigned* itUpper = itLower;
+        return AchUSetRange(itLower, ++itUpper);
+    }
+    unsigned* find(const unsigned& k)
+    {
+        const AchUSetRange range(equal_range(k));
+        return (range.first != range.second) ? range.first : end();
+    }
 };
-unsigned* __cdecl AchLowerBoundU32(unsigned* b, unsigned* e, const unsigned& v, char c);  // 0x00555a20
 struct AchVariant {
     unsigned data; unsigned pad[3];
     unsigned short flags; unsigned short typeId;
@@ -876,6 +914,8 @@ struct AchSerObj {
     virtual void Release();
     char pad[0x20];
     AchUSet set;  // +0x24
+    bool Has(unsigned key) { return set.find(key) != set.end(); }
+    char Add(const unsigned& key) { return set.insert(key).ok; }
 };
 struct AchVarSink { void FUN_0061FDB0(unsigned id, AchVariant* v); };  // 0x0061fdb0
 AchVarSink* AchFUN_0061DF20();  // 0x0061df20
@@ -922,17 +962,11 @@ int SP::cAchievementsController::FUN_006766E0(unsigned id)
 // @ 0x00676710
 char SP::cAchievementsController::AwardAchievement(unsigned id)
 {
-    AchSerObj* d = mpSer;
-    unsigned key = id;
-    unsigned* begin = d->set.mBegin;
-    unsigned* end = d->set.mEnd;
-    unsigned* found = AchLowerBoundU32(begin, end, key, d->set.cmp);
-    if (found == end || id < *found)
-        found = end;
+    bool isNew = !mpSer->Has(id);
     if (!mFlag24) {
-        char ok = d->set.insert(id).ok;
+        char ok = mpSer->Add(id);
         if (ok) {
-            if (found == end) {
+            if (isNew) {
                 EA::Messaging::Server* srv = EA::Messaging::GetServer();
                 if (srv)
                     srv->MessageSend(0x5c6930e, &id, 0);
@@ -948,8 +982,8 @@ char SP::cAchievementsController::AwardAchievement(unsigned id)
                     ((EA::Variant*)&var)->Destruct(false);
             }
             FUN_006754D0();
-            return ok;
         }
+        return ok;
     }
     return 0;
 }

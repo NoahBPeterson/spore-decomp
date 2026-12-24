@@ -3924,6 +3924,28 @@ void TimelineCards::AnimateIcon()
     ((EA::Stopwatch*)&m_sw418)->Restart();
 }
 
+struct cSPUIAnimBase0_s00e3 { virtual void f0(); uint32_t field_4; };
+struct cSPUIAnimBase1_s00e3 { virtual void f1(); };
+struct IRefCount_s00e3 { virtual int AddRef(); virtual int Release(); };
+struct cSPUIWindowAnimation_s00e3 : cSPUIAnimBase0_s00e3, cSPUIAnimBase1_s00e3 {
+    IRefCount_s00e3* mpTarget;
+    uint32_t mData[0x1c];
+    virtual void f0();
+    virtual void f1();
+    ~cSPUIWindowAnimation_s00e3() { if (mpTarget) mpTarget->Release(); }
+};
+struct cVector4_s00e3 {
+    float x, y, z, w;
+    cVector4_s00e3(const cVector4_s00e3& o);
+    cVector4_s00e3(const float& px, const float& py, const float& pz, const float& pw) { x = px; z = pz; float a = pw; y = py; w = a; }
+};
+cSPUIWindowAnimation_s00e3 SPUICreateWindowAnimationRotation(
+    IWindow_s00e3_7f90* pWindow, cVector4_s00e3 rotation, float fDuration, float fFrom, int nType);
+float GetElapsedSeconds();
+struct cSPUIAnimator_s00e3 {
+    void AddAnimation(const cSPUIWindowAnimation_s00e3& anim, IWindow_s00e3_7f90* pWindow, int nFlag);
+};
+
 // @ 0x00e38bb0
 bool Timeline_s00e3_7f90::StepBack()
 {
@@ -3934,11 +3956,10 @@ bool Timeline_s00e3_7f90::StepBack()
             m_bLast = true;
         IWindow_s00e3_7f90* pTrack = m_apTracks[nIndex];
         if (m_pAnimator != nullptr && pTrack != nullptr) {
-            float fTime = SPUIHelpers_GetElapsedSeconds(m_f450, 0, pTrack, 1);
-            AnimRaw anim;
-            void* pAnim = SPUICreateWindowAnimationRotation(
-                &anim, pTrack, 0.0f, 1.0f, 0.0f, gHalfPi, fTime);
-            m_pAnimator->AddAnimation(pAnim, nullptr, 1);
+            ((cSPUIAnimator_s00e3*)m_pAnimator)->AddAnimation(
+                SPUICreateWindowAnimationRotation(pTrack, cVector4_s00e3(0.0f, 1.0f, 0.0f, gHalfPi),
+                                                  GetElapsedSeconds(), m_f450, 0),
+                pTrack, 1);
             ((EA::Stopwatch*)&m_sw438)->Restart();
         }
         bResult = true;
@@ -4024,77 +4045,185 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
   str.dtor();
 }
 
+struct cSPUIAnimBase0_38fd0 { virtual void f0(); uint32_t field_4; };
+struct cSPUIAnimBase1_38fd0 { virtual void f1(); };
+struct IRefCount_38fd0 { virtual int AddRef(); virtual int Release(); };
+struct cSPUIWindowAnimation_38fd0 : cSPUIAnimBase0_38fd0, cSPUIAnimBase1_38fd0 {
+    IRefCount_38fd0* mpTarget;
+    uint32_t mData[0x1c];
+    virtual void f0();
+    virtual void f1();
+    ~cSPUIWindowAnimation_38fd0() { if (mpTarget) mpTarget->Release(); }
+};
+struct cVector2_38fd0 {
+    float x, y;
+    cVector2_38fd0(const cVector2_38fd0& o) { x = o.x; y = o.y; }
+    cVector2_38fd0(const float& px, const float& py) { x = px; y = py; }
+};
+cSPUIWindowAnimation_38fd0 SPUICreateWindowAnimationTargetPosition(
+    void* pWindow, cVector2_38fd0 position, float fDuration, float fFrom, int nType);
+float GetElapsedSeconds();
+struct cSPUIAnimator_38fd0 {
+    void RemoveAnimation(void* pWindow, int nId);
+    void AddAnimation(const cSPUIWindowAnimation_38fd0& anim, void* pWindow, int nFlag);
+};
+struct cSPUIWindow_38fd0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual const RectF& GetArea();                     // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30();
+    virtual void SetVisible(int a, int b);              // +0x7c
+};
+
+struct cRect_38fd0 {
+    float x0, y0, x1, y1;
+    cRect_38fd0(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    float Width() const { return x1 - x0; }
+};
+
 // @ 0x00e38fd0
 void __fastcall FUN_00e38fd0(Timeline_s00e3_8ce0* self, void* dummy)
 {
   (void)dummy;
-  Wnd* w = self->p348->FindWindowByID(0x06456c48u, 1);
-  if (self->anim == 0 || w == 0) return;
+  cSPUIWindow_38fd0* w = (cSPUIWindow_38fd0*)self->p348->FindWindowByID(0x06456c48u, 1);
+  cSPUIAnimator_38fd0* anim = (cSPUIAnimator_38fd0*)self->anim;
+  if (anim == 0 || w == 0) return;
 
-  self->anim->RemoveAnimation(w, -1);
+  anim->RemoveAnimation(w, -1);
 
-  float* r = (float*)((WndVt*)w)->GetRect();
-  float ry = r[1];
-  float rx = r[0];
-  float rz = r[2];
-  ((WndVt*)w)->SetRect(-(rz - rx), ry);
-
-  float t = SPUIHelpers_GetElapsedSeconds(self->f4c0, 1, w, 0);
-  AnimRaw_s00e3_8ce0 buf;
-  AnimRaw_s00e3_8ce0* a = SPUICreateWindowAnimationTargetPosition(&buf, w, -(rz - rx), ry, t, 0.0f, 0);
-  self->anim->AddAnimation(a, w, 0);
+  cRect_38fd0 area = w->GetArea();
+  cVector2_38fd0 pos(-area.Width(), area.y0);
+  ((cSPUIAnimator_38fd0*)self->anim)->AddAnimation(
+      SPUICreateWindowAnimationTargetPosition(w, pos, GetElapsedSeconds(), self->f4c0, 1),
+      w, 0);
 
   self->sw4a8.Restart();
 }
+
+struct cSPUIAnimBase0_390d0 { virtual void f0(); uint32_t field_4; };
+struct cSPUIAnimBase1_390d0 { virtual void f1(); };
+struct IRefCount_390d0 { virtual int AddRef(); virtual int Release(); };
+struct cSPUIWindowAnimation_390d0 : cSPUIAnimBase0_390d0, cSPUIAnimBase1_390d0 {
+    IRefCount_390d0* mpTarget;
+    uint32_t mData[0x1c];
+    virtual void f0();
+    virtual void f1();
+    ~cSPUIWindowAnimation_390d0() { if (mpTarget) mpTarget->Release(); }
+};
+struct cVector2_390d0 {
+    float x, y;
+    cVector2_390d0(const cVector2_390d0& o) { x = o.x; y = o.y; }
+    cVector2_390d0(const float& px, const float& py) { x = px; y = py; }
+};
+cSPUIWindowAnimation_390d0 SPUICreateWindowAnimationTargetPosition(
+    void* pWindow, cVector2_390d0 position, float fDuration, float fFrom, int nType);
+float GetElapsedSeconds();
+struct cSPUIAnimator_390d0 {
+    void RemoveAnimation(void* pWindow, int nId);
+    void AddAnimation(const cSPUIWindowAnimation_390d0& anim, void* pWindow, int nFlag);
+};
+struct cSPUIWindow_390d0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual const RectF& GetArea();                     // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void SetPosition(float x, float y); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30();
+    virtual void SetVisible(int a, int b);              // +0x7c
+};
+
+struct cRect_390d0 {
+    float x0, y0, x1, y1;
+    cRect_390d0(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    float Width() const { return x1 - x0; }
+};
 
 // @ 0x00e390d0
 void __fastcall FUN_00e390d0(Timeline_s00e3_8ce0* self, void* dummy)
 {
   (void)dummy;
-  Wnd* w = self->p348->FindWindowByID(0x064db520u, 1);
-  ((WndVt*)w)->SetVisible(1, 1);
+  cSPUIWindow_390d0* w = (cSPUIWindow_390d0*)self->p348->FindWindowByID(0x064db520u, 1);
+  w->SetVisible(1, 1);
   if (self->anim == 0) return;
 
-  self->anim->RemoveAnimation(w, -1);
+  ((cSPUIAnimator_390d0*)self->anim)->RemoveAnimation(w, -1);
 
   WindowAreaVec4 area;
   SPUIHelpers_GetMainWindowArea(&area);
-  Wnd* ref = self->p348->FindWindowByID(0x064d0819u, 1);
-  float* rr = (float*)((WndVt*)ref)->GetRect();
-  float ry = rr[1];
-  float* r = (float*)((WndVt*)w)->GetRect();
-  float rx = r[0];
-  float rz = r[2];
-  ((WndVt*)w)->SetRect(-(rz - rx), ry);
-
-  float t = SPUIHelpers_GetElapsedSeconds(10.0f, 2, w, 0);
-  AnimRaw_s00e3_8ce0 buf;
-  AnimRaw_s00e3_8ce0* a = SPUICreateWindowAnimationTargetPosition(&buf, w, 10.0f, ry, t, 0.0f, 0);
-  self->anim->AddAnimation(a, w, 0);
+  cSPUIWindow_390d0* ref = (cSPUIWindow_390d0*)self->p348->FindWindowByID(0x064d0819u, 1);
+  cVector2_390d0 pos(10.0f, 0.0f);
+  pos.y = ref->GetArea().y0;
+  cRect_390d0 rect = w->GetArea();
+  w->SetPosition(-rect.Width(), pos.y);
+  ((cSPUIAnimator_390d0*)self->anim)->AddAnimation(
+      SPUICreateWindowAnimationTargetPosition(w, pos, GetElapsedSeconds(), 0.5f, 2),
+      w, 0);
 
   self->sw530.Restart();
 }
+
+struct cSPUIAnimBase0_39200 { virtual void f0(); uint32_t field_4; };
+struct cSPUIAnimBase1_39200 { virtual void f1(); };
+struct IRefCount_39200 { virtual int AddRef(); virtual int Release(); };
+struct cSPUIWindowAnimation_39200 : cSPUIAnimBase0_39200, cSPUIAnimBase1_39200 {
+    IRefCount_39200* mpTarget;
+    uint32_t mData[0x1c];
+    virtual void f0();
+    virtual void f1();
+    ~cSPUIWindowAnimation_39200() { if (mpTarget) mpTarget->Release(); }
+};
+struct cVector2_39200 {
+    float x, y;
+    cVector2_39200(const cVector2_39200& o) { x = o.x; y = o.y; }
+    cVector2_39200(const float& px, const float& py) { x = px; y = py; }
+};
+cSPUIWindowAnimation_39200 SPUICreateWindowAnimationTargetPosition(
+    void* pWindow, cVector2_39200 position, float fDuration, float fFrom, int nType);
+float GetElapsedSeconds();
+struct cSPUIAnimator_39200 {
+    void RemoveAnimation(void* pWindow, int nId);
+    void AddAnimation(const cSPUIWindowAnimation_39200& anim, void* pWindow, int nFlag);
+};
+struct cSPUIWindow_39200 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual const RectF& GetArea();                     // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
+    virtual void SetPosition(float x, float y); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30();
+    virtual void SetVisible(int a, int b);              // +0x7c
+};
+
+struct cRect_39200 {
+    float x0, y0, x1, y1;
+    cRect_39200(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    float Width() const { return x1 - x0; }
+};
 
 // @ 0x00e39200
 void __fastcall FUN_00e39200(Timeline_s00e3_8ce0* self, void* dummy)
 {
   (void)dummy;
-  Wnd* w = self->p348->FindWindowByID(0x064db520u, 1);
+  cSPUIWindow_39200* w = (cSPUIWindow_39200*)self->p348->FindWindowByID(0x064db520u, 1);
   if (self->anim == 0 || w == 0) return;
 
-  self->anim->RemoveAnimation(w, -1);
+  ((cSPUIAnimator_39200*)self->anim)->RemoveAnimation(w, -1);
 
   WindowAreaVec4 area;
   SPUIHelpers_GetMainWindowArea(&area);
-  float* r = (float*)((WndVt*)w)->GetRect();
-  float ry = r[1];
-  float dx = -(area.z - area.x);
-  ((WndVt*)w)->SetRect(dx, ry);
-
-  float t = SPUIHelpers_GetElapsedSeconds(10.0f, 1, w, 0);
-  AnimRaw_s00e3_8ce0 buf;
-  AnimRaw_s00e3_8ce0* a = SPUICreateWindowAnimationTargetPosition(&buf, w, dx, ry, t, 0.0f, 0);
-  self->anim->AddAnimation(a, w, 0);
+  cRect_39200 rect = w->GetArea();
+  cVector2_39200 pos(-(area.z - area.x), rect.y0);
+  ((cSPUIAnimator_39200*)self->anim)->AddAnimation(
+      SPUICreateWindowAnimationTargetPosition(w, pos, GetElapsedSeconds(), 0.5f, 1),
+      w, 0);
 
   self->sw530.Restart();
 }

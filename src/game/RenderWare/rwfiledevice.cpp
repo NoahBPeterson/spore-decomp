@@ -87,6 +87,21 @@ struct RequestList {
         else
             InsertAfter(node, prev);
     }
+    __forceinline QueuedRequest* PopFront()
+    {
+        QueuedRequest* node = mHead;
+        if (mHead) {
+            if (mHead == mTail) {
+                mHead = 0;
+                mTail = 0;
+            } else {
+                mHead = mHead->mNext;
+            }
+            --mCount;
+            node->mNext = 0;
+        }
+        return node;
+    }
     u8   unlink(void* node, void* hint);                     // 0x011e5e00
 };
 struct IResourceAllocator_s011e60b0;
@@ -676,42 +691,42 @@ void* StreamFile::insertRequest(void* node)
 // 0x011e61d0 -- StreamImpl worker thread: drain the active list, run each
 // request, and wait on the condvar until the shutdown flag is set.
 // ===========================================================================
+// What insertRequest hands back: a request with its handlers.
+struct RunnableRequest {
+    QueuedRequest* mNext;                          // +0x00
+    u32            mResult;                        // +0x04
+    u32            m_08[4];
+    void (__cdecl* mOnDone)(RunnableRequest*);     // +0x18
+    u32            m_1c[10];
+    u32  (__cdecl* mRun)(RunnableRequest*);        // +0x44
+};
+
 // @ 0x011e61d0
 u32 __cdecl StreamImpl_worker(void* self)
 {
-    st8(self, 4, 1);
-    ((EAMutex*)((char*)self + 0x14))->Lock(&g_timeout_14f6518);
-    for (;;) {
-        void* node = (void*)ld32(self, 8);
-        if (node == 0) {
-            if (((EAWaitObj*)((char*)self + 0x40))->condWait((char*)self + 0x14, &g_timeout_14f6518) != 0)
-                break;
-        } else {
-            if (node == (void*)ld32(self, 0xc)) {
-                st32(self, 8, 0);
-                st32(self, 0xc, 0);
-            } else {
-                st32(self, 8, ld32(node, 0));
+    StreamFile* queue = (StreamFile*)self;
+    queue->mRunning = true;
+    ((EAMutex*)queue->mMutex)->Lock(&g_timeout_14f6518);
+    do {
+        QueuedRequest* node = queue->mActive.PopFront();
+        if (node) {
+            RunnableRequest* request = (RunnableRequest*)queue->insertRequest(node);
+            ((EAMutex*)queue->mMutex)->Unlock();
+            u32 result = request->mRun(request);
+            if (result != 0) {
+                ((EAMutex*)((char*)queue + 0x9c))->Lock(&g_timeout_14f6518);
+                request->mResult = result;
+                request->mOnDone(request);
+                ((EAWaitObj*)((char*)queue + 0xc8))->condSignal(1);
+                ((EAMutex*)((char*)queue + 0x9c))->Unlock();
             }
-            st32(self, 0x10, ld32(self, 0x10) - 1);
-            st32(node, 0, 0);
-            u32 r = (u32)((StreamFile*)self)->insertRequest(node);
-            ((EAMutex*)((char*)self + 0x14))->Unlock();
-            u32 res = ((u32(*)(void*))(*(void***)r)[0x44 / 4])((void*)r);
-            if (res != 0) {
-                ((EAMutex*)((char*)self + 0x9c))->Lock(&g_timeout_14f6518);
-                st32((void*)r, 4, res);
-                ((void(*)(void*))(*(void***)r)[0x18 / 4])((void*)r);
-                ((EAWaitObj*)((char*)self + 0xc8))->condSignal(1);
-                ((EAMutex*)((char*)self + 0x9c))->Unlock();
-            }
-            ((EAMutex*)((char*)self + 0x14))->Lock(&g_timeout_14f6518);
-        }
-        if (ld8(self, 5))
+            ((EAMutex*)queue->mMutex)->Lock(&g_timeout_14f6518);
+        } else if (((EAWaitObj*)queue->mEvent)->condWait(queue->mMutex, &g_timeout_14f6518) != 0) {
             break;
-    }
-    ((EAMutex*)((char*)self + 0x14))->Unlock();
-    st8(self, 4, 0);
+        }
+    } while (!queue->m_05);
+    ((EAMutex*)queue->mMutex)->Unlock();
+    queue->mRunning = false;
     return 0;
 }
 

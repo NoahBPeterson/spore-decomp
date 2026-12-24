@@ -1,7 +1,3 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 00b0fbe0 68 Spring1f::Reset: complete; scheduling differs
 00b102c0 133 camera height update via cDistGrid + cTerrainMapSet; call schedule/selector differs
-00b10540 582 combined distance/pitch/yaw setter; block layout and clamp schedule differ
-00b10760 265 hard reset of all three interpolation blocks; block layout differs
-00b10340  268  three-block interpolation-target setter; maxss clamp + branch layout differs
-00b0f770  260  ClampSpread: complete C++; equiv FAIL (writes xmm2-xmm7/ecx/edx the original leaves alone); an __asm register save/restore that hid it was removed by the check-in; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

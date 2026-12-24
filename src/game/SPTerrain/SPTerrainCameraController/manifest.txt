@@ -9,3 +9,7 @@
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?InterpByAngle@cTerrainCameraController@SP@@QAEMXZ  00b0f880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10470@cTerrainCameraController_s00b1_0200@@QAEXM@Z  00b10470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?b0fae0@Spring3f@@QAEXABUSpringVec3@@_N@Z  00b0fae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?ClampSpread@cTerrainCameraController@SP@@QAEXXZ  00b0f770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10340@cTerrainCameraController_s00b1_0200@@QAEXMMM@Z  00b10340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10540@cTerrainCameraController_s00b1_0200@@QAEXMMM@Z  00b10540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?FUN_00b10760@cTerrainCameraController_s00b1_0200@@QAEXMMM@Z  00b10760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

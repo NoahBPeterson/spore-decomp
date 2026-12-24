@@ -212,6 +212,15 @@ struct AmbienceTagVector {
     AmbienceTag** mpCapacity;
 
     void DoInsertValue(AmbienceTag** pos, AmbienceTag** value); // 0x00a35610
+    void push_back(AmbienceTag* const& value)
+    {
+        if (mpEnd < mpCapacity) {
+            AmbienceTag** p = mpEnd++;
+            if (p != 0)
+                *p = value;
+        } else
+            DoInsertValue(mpEnd, (AmbienceTag**)&value);
+    }
 };
 
 struct AmbVec3 {
@@ -874,27 +883,20 @@ void cAmbienceLayer::ProcessTags(AmbienceTagList* tagList, float dt)
     audioSys.mpReal = SP::AudioSystem();
     ISPAudioListener* listener = audioSys.mpAudio->GetListener();
     float* listenerPos = listener->GetPosition();
-    AmbienceTag** tagEnd = tagList->mpEnd;
     AmbienceTag** tagIt = tagList->mpBegin;
+    AmbienceTag** tagEnd = tagList->mpEnd;
     for (; tagIt != tagEnd; ++tagIt) {
         AmbienceTag* tag = *tagIt;
         if (tag->mActive == 0)
             break;
+        const uint32_t id = tag->mTagId;
         float dx = tag->mX - listenerPos[0];
         float dy = tag->mY - listenerPos[1];
         float dz = tag->mZ - listenerPos[2];
         if (sqrt(dx * dx + (dy * dy + dz * dz)) < mRadius) {
             mTotalTagWeight += 1.0f;
-            if (tag->mTagId == mTagId) {
-                AmbienceTag** cur = mTags.mpEnd;
-                if (cur < mTags.mpCapacity) {
-                    mTags.mpEnd = cur + 1;
-                    if (cur != 0)
-                        *cur = tag;
-                } else {
-                    mTags.DoInsertValue(cur, &tag);
-                }
-            }
+            if (id == mTagId)
+                mTags.push_back(tag);
         }
     }
     mPositionLerp.Update(dt);

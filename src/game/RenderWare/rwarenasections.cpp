@@ -26,11 +26,10 @@ ArenaTypeReg* __cdecl FUN_011e22c0(uint32 typeId);           // ArenaTypeRegGetT
 // ------------------------------------------------------------------ resource descriptors
 inline uint32 AlignUp(uint32 value, uint32 alignment)
 {
-    if (alignment > 1) {
-        alignment--;
-        value = (value + alignment) & ~alignment;
-    }
-    return value;
+    if (alignment <= 1)
+        return value;
+    alignment--;
+    return (value + alignment) & ~alignment;
 }
 
 struct BaseResourceDescriptor_s011e4a20 {
@@ -434,11 +433,9 @@ void ArenaSectionSubreferences::RefixData(ArenaStream* stream)
         unsigned int pad = ((stream->m_pos + 3u) & ~3u) - stream->m_pos;
         ArenaStreamWrite(stream, src, 8, pad);
     }
-    unsigned int pos = stream->m_pos;
-    unsigned int pad = ((pos + 3u) & ~3u) - pos;
-    unsigned int num = (unsigned int)m_numUsed;
-    unsigned int total = pad + num * 0x18;
-    ArenaStreamWrite(stream, 0, 0, total);
+    const unsigned int& tableSize = (unsigned int)m_numUsed * 0x18;
+    const unsigned int& pad = ((stream->m_pos + 3u) & ~3u) - stream->m_pos;
+    ArenaStreamWrite(stream, 0, 0, pad + tableSize);
 }
 // @ 0x011e4910
 void* ArenaSectionManifest_Initialize(void* param_1, int param_2)
@@ -671,13 +668,20 @@ ArenaSection_s011e4a20* __cdecl rw_ArenaSectionsInitialize(Resource resource, ui
 // @ 0x011e5000
 __declspec(noinline) uint32 __cdecl rw_sections_size(uint32 typeCount, uint32 arenaCount)
 {
+    const uint32 manifestSize = ManifestDescriptor(4).Size();
     ResourceDescriptor_s011e4a20 types = TypesDescriptor(typeCount);
     ResourceDescriptor_s011e4a20 external = ExternalArenasDescriptor(arenaCount);
-    uint32 size = ManifestDescriptor(4).Size();
-    size = AlignUp(size, types.Alignment()) + types.Size();
-    size = AlignUp(size, external.Alignment()) + external.Size();
-    size = AlignUp(size, SubReferencesDescriptor().Alignment()) + SubReferencesDescriptor().Size();
-    size = AlignUp(size, AtomsDescriptor().Alignment()) + AtomsDescriptor().Size();
+    ResourceDescriptor_s011e4a20 references = SubReferencesDescriptor();
+    ResourceDescriptor_s011e4a20 atoms = AtomsDescriptor();
+    uint32 size = manifestSize;
+    size = AlignUp(size, types.Alignment());
+    size += types.Size();
+    size = AlignUp(size, external.Alignment());
+    size += external.Size();
+    size = AlignUp(size, references.Alignment());
+    size += references.Size();
+    size = AlignUp(size, atoms.Alignment());
+    size += atoms.Size();
     return size;
 }
 

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00ac1190 290 other: moved from match/slices/s00ac0180/s00ac0180.cpp; difftest UNSUPPORTED (0/400 valid inputs); category-to-key switch and template lookup not reproduced, size 178 vs 347
 00ac1a70 0 other: moved from match/slices/s00ac12f0/s00ac12f0.cpp; proven equivalent in slice but no proof file migrated; built with /Od to keep xmm4 untouched
 00ac1b30 623 other: moved from match/slices/s00ac12f0/s00ac12f0.cpp; complete cost-between-directions via coarse-grid cell + entity checks; built at /Od so the original's untouched xmm4 stays unwritten; equiv PASS on frozen replay in slice
 00ac2310 461 frame: moved from match/slices/s00ac2310/s00ac2310.cpp; complete SurfaceSampleDistance; frame 0x24 vs retail 0x28 and spill differences

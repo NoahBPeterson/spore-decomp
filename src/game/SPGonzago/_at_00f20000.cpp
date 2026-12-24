@@ -486,27 +486,7 @@ struct World {
     float k204;                          // +0x204 scale
 };
 struct Node48 { char pad[0x48]; int v48; };
-void* __cdecl FUN_00f20de0(float* out, V4* self) {
-    Ctx*    c  = (Ctx*)self->q();
-    World*  w  = (World*)((SP::cCivData*)c)->GetColorID();
-    Ctx*    c2 = (Ctx*)self->q();
-    Node48* n  = (Node48*)((SP::cGameData_s00b1_81d0*)c2)->GetDefinition();
-    if (n->v48 == 0) {
-        VacP* av = (VacP*)self->q();          // placeholder; real site uses v8
-        (void)av;
-        float au[3];
-        float* r = sub_59aed0(au, (void*)0x015ada7c, (char*)w + 0x1f4);
-        float s = w->k204;
-        out[0] = w->x1e8 + s * (r[0] * 1.0f);
-        out[1] = w->y1ec + s * (r[1] * 1.0f);
-        out[2] = w->z1f0 + s * (r[2] * 1.0f);
-    } else {
-        out[0] = w->x1e8;
-        out[1] = w->y1ec;
-        out[2] = w->z1f0;
-    }
-    return out;
-}
+struct MarkerCtx;
 struct RadiusInfo {                      // object returned by the +0xac getter
     char  pad0[0x84];
     float radius;                        // +0x84
@@ -1616,25 +1596,41 @@ void __cdecl FUN_00f20d80(IdObj* self)
     } while ((void*)node != (void*)end);
 }
 
+struct MarkerPoint_00f20de0 {
+    float x, y, z;
+    MarkerPoint_00f20de0() {}
+    MarkerPoint_00f20de0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    MarkerPoint_00f20de0(const MarkerPoint_00f20de0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct MarkerWorld_00f20de0 {
+    char pad0[0x1e8];
+    MarkerPoint_00f20de0 mPosition;      // +0x1e8
+    float mOrientation[4];               // +0x1f4
+    float mScale;                        // +0x204
+    MarkerPoint_00f20de0 Transform(MarkerPoint_00f20de0 point) const {
+        point.x *= mScale; point.y *= mScale; point.z *= mScale;
+        point.x += mPosition.x; point.y += mPosition.y; point.z += mPosition.z;
+        return point;
+    }
+};
+struct MarkerBounds_00f20de0 { float mCenter[3]; char pad0c[8]; float mRadius; };
+struct MarkerModel_00f20de0 { char pad00[0x70]; MarkerBounds_00f20de0 mBounds; };
+
 // @ 0x00f20de0
-void __cdecl FUN_00f20de0(float* out, MarkerCtx* ctx)
+MarkerPoint_00f20de0 __cdecl FUN_00f20de0(MarkerCtx* ctx)
 {
-    Ctx* src = ctx->WorldSource();
-    World* w = (World*)((SP::cCivData*)src)->GetColorID();
-    Node48* node = (Node48*)((SP::cGameData_s00b1_81d0*)src)->GetDefinition();
+    Ctx* source = ctx->WorldSource();
+    MarkerWorld_00f20de0* world = (MarkerWorld_00f20de0*)((SP::cCivData*)source)->GetColorID();
+    Node48* node = (Node48*)((SP::cGameData_s00b1_81d0*)ctx->WorldSource())->GetDefinition();
     if (node->v48 == 0) {
         RadiusSource* rs = ctx->RadiusSourceObj();
-        RadiusInfo* pm = rs->mpVtbl->GetRadiusInfo(rs);
-        float radius = pm->radius;
-        float buf[4];
-        float* qv = sub_59aed0(buf, (void*)0x015ada7c, w->q1f4);
-        out[0] = w->x1e8 + w->k204 * (qv[0] * radius);
-        out[1] = w->y1ec + w->k204 * (qv[1] * radius);
-        out[2] = w->z1f0 + w->k204 * (qv[2] * radius);
+        const MarkerBounds_00f20de0* bounds = &((MarkerModel_00f20de0*)rs->mpVtbl->GetRadiusInfo(rs))->mBounds;
+        float radius = bounds->mRadius;
+        float buf[3];
+        const float* dir = sub_59aed0(buf, DAT_015ada7c, world->mOrientation);
+        return world->Transform(MarkerPoint_00f20de0(dir[0] * radius, dir[1] * radius, dir[2] * radius));
     } else {
-        out[0] = w->x1e8;
-        out[1] = w->y1ec;
-        out[2] = w->z1f0;
+        return world->mPosition;
     }
 }
 
@@ -1816,9 +1812,7 @@ struct OrbitSrc_00f21310 { int a, b, c; };
 // @ 0x00f21310
 char __cdecl FUN_00f21310(int* self, float* out, float* info)
 {
-    float tmp[3];
-    float* p = (float*)FUN_00f20de0(tmp, (V4*)self);
-    *(OrbitSrc_00f21310*)out = *(OrbitSrc_00f21310*)p;
+    *(OrbitSrc_00f21310*)out = *(const OrbitSrc_00f21310*)&FUN_00f20de0((MarkerCtx*)self);
     void* a = ((V8*)self)->q();
     void* b = ((V8*)self)->q();
     float f = ((V34F*)a)->q();
@@ -2576,34 +2570,76 @@ void FUN_00f235e0(int* ev, int* noun)
     FUN_00f22630((Owner*)noun, (unsigned int)FUN_00ac8fa0((int*)ev[6], (int)DAT_016c83b0, 0));
 }
 
+
+struct Key_f238e0 { int a; int b; int c; Key_f238e0() : a(0), b(0), c(0) {} };
+struct List_f238e0 { virtual int AddRef(); virtual int Release(); };
+struct ListPtr_f238e0 {
+    List_f238e0* mpObject;
+    ListPtr_f238e0() : mpObject(0) {}
+    ~ListPtr_f238e0() { if (mpObject) mpObject->Release(); }
+    List_f238e0** AsPPTypeParam() {
+        if (mpObject) {
+            List_f238e0* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return &mpObject;
+    }
+};
+struct Props_f238e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool GetPropertyList(unsigned int instanceID, unsigned int groupID, List_f238e0** ppList);
+};
+struct Obj_f238e0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(unsigned int typeID);
+};
+struct Effect_f238e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50();
+    virtual void SetState(int state);
+    char pad04[0x38];
+    Key_f238e0 mKey;
+    char pad48[0x9d];
+    bool mbFlag;
+    void Reset() {
+        mbFlag = false;
+        mKey = Key_f238e0();
+    }
+};
+struct Spatial_f238e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void SetPosition(const float* v);
+    virtual void SetOrientation(const float* q);
+    virtual void SetScale(float scale);
+};
+struct Desc_f238e0 { unsigned int mType; float mPosition[3]; float mOrientation[4]; float mScale; };
+
 // @ 0x00f238e0
 extern "C" void* FUN_00f238e0(int* arg) throw(...)
 {
-    void* local = 0;
-    unsigned int h = EA::Hash::FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
-    void* pm = SP::PropertyManager();
-    if (local) {
-        void* t = local;
-        local = 0;
-        (*(void(__thiscall**)(void*))((char*)*(void**)t + 4))(t);
-    }
-    ((PropMgr*)pm)->v2c(h, 0xd87454e6u, &local);
-    int* res = call_f213f0(local, arg, *arg);
+    Desc_f238e0* desc = (Desc_f238e0*)arg;
+    ListPtr_f238e0 list;
+    unsigned int id = EA::Hash::FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
+    ((Props_f238e0*)SP::PropertyManager())->GetPropertyList(id, 0xd87454e6u, list.AsPPTypeParam());
+    Obj_f238e0* res = (Obj_f238e0*)((int* (__cdecl*)(List_f238e0*, Desc_f238e0*, int))&FUN_00f213f0)(list.mpObject, desc, desc->mType);
 
     if (*(int*)((char*)DAT_016c7aa4 + 0xcc) != 1) {
-        void* x = res ? (void*)((Evt*)res)->v0c(0x175cdc9) : 0;
-        (*(void(__thiscall**)(void*, int))((char*)*(void**)x + 0x54))(x, 0);
-        *(int*)((char*)x + 0x3c) = 0;
-        *(int*)((char*)x + 0x40) = 0;
-        *(char*)((char*)x + 0xe5) = 0;
-        *(int*)((char*)x + 0x44) = 0;
+        Effect_f238e0* effect = res ? (Effect_f238e0*)res->Cast(0x175cdc9) : 0;
+        effect->SetState(0);
+        effect->Reset();
     }
-    void* y = res ? (void*)((Evt*)res)->v0c(0x1186577) : 0;
-    (*(void(__thiscall**)(void*, void*))((char*)*(void**)y + 0x38))(y, (char*)arg + 4);
-    (*(void(__thiscall**)(void*, void*))((char*)*(void**)y + 0x3c))(y, (char*)arg + 0x10);
-    (*(void(__thiscall**)(void*, float))((char*)*(void**)y + 0x40))(y, *(float*)((char*)arg + 0x20));
-    if (local)
-        (*(void(__thiscall**)(void*))((char*)*(void**)local + 4))(local);
+    Spatial_f238e0* spatial = res ? (Spatial_f238e0*)res->Cast(0x1186577) : 0;
+    spatial->SetPosition(desc->mPosition);
+    spatial->SetOrientation(desc->mOrientation);
+    spatial->SetScale(desc->mScale);
     return res;
 }
 

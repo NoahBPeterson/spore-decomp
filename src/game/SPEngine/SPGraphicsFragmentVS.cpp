@@ -590,27 +590,27 @@ void __cdecl AppendVsParam(int a, int b)
     }
 }
 
+inline bool HasElems(const FragElemVec& v) { return v.mpBegin != v.mpEnd; }
+inline int NumElems(const FragElemVec& v) { return (int)(v.mpEnd - v.mpBegin); }
+inline bool IsEmpty(const EString& s) { return s.begin == s.end; }
+inline const char* CStr(const EString& s) { return s.begin; }
+inline const char* CStr(const FragElem& s) { return s.mpBegin; }
 // @ 0x006fe960
 char* AddFragmentDeclarations(char* buf, int idx, int* reg)
 {
-    cVertexFragmentInfo* fi = &gFragInfoTable[idx];
-    if (fi->vec.mpBegin != fi->vec.mpEnd) {
-        int count = (int)((char*)fi->vec.mpEnd - (char*)fi->vec.mpBegin) / 0x1c;
-        if (count > 0) {
-            int off = 0;
-            do {
-                FragElem* e = (FragElem*)((char*)fi->vec.mpBegin + off);
-                if (!HasVertexParamName(e)) {
-                    AppendVsParam((int)e, *reg);
-                    buf += sprintf(buf, "extern uniform %s : register(c%d);\n", e->mpBegin, *reg);
-                    *reg += e->mField14;
-                }
-                off += 0x1c;
-            } while (--count);
+    cVertexFragmentInfo& fi = gFragInfoTable[idx];
+    if (HasElems(fi.vec)) {
+        for (int i = 0, n = NumElems(fi.vec); i < n; ++i) {
+            FragElem& e = fi.vec.mpBegin[i];
+            if (!HasVertexParamName(&e)) {
+                AppendVsParam((int)&e, *reg);
+                buf += sprintf(buf, "extern uniform %s : register(c%d);\n", CStr(e), *reg);
+                *reg += e.mField14;
+            }
         }
     }
-    if (fi->uni.begin != fi->uni.end)
-        buf += sprintf(buf, "\n%s\n\n", fi->uni.begin);
+    if (!IsEmpty(fi.uni))
+        buf += sprintf(buf, "\n%s\n\n", CStr(fi.uni));
     return buf;
 }
 

@@ -8,6 +8,9 @@
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "EA/IO/IStream.h"
+#include "EA/AutoRefCount.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -559,20 +562,21 @@ struct RecordReadObj : CountedBase {         // 0x00a7bb80
     virtual ~RecordReadObj() {}
 };
 struct IRefA { virtual void AddRef(); virtual void Release(); };   // slot 0 AddRef, 1 Release
+struct ResourceKey { uint32_t a, b, c; };
 struct CollectionBase : CountedBase2 {
-    uint32_t mVec[3];                         // +8
-    CollectionBase() { mVec[0] = 0; mVec[1] = 0; mVec[2] = 0; }
-    virtual void AddRef() = 0;
+    ResourceKey mKey;                         // +8
+    CollectionBase() { mKey.a = 0; mKey.b = 0; mKey.c = 0; }
+    virtual void AddRef();
     virtual void Release();
 };
 struct CollectionResource : CollectionBase {  // 0x18 bytes
-    IRefA*   mpRes;                           // +0x14
-    CollectionResource() { mpRes = 0; }
+    EA::AutoRefCount<IRefA> mpRes;            // +0x14
+    CollectionResource() {}
     virtual void AddRef();
     virtual void Release();
 };
 struct IVec3Source { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
-                     virtual const uint32_t* GetVec(); };   // +0x10
+                     virtual const ResourceKey& GetKey(); };   // +0x10
 struct ICreator {
 virtual void c0();
 virtual void c1();
@@ -660,10 +664,10 @@ struct Halton3 {
     float mY;       // +4  base 3
     float mZ;       // +8  base 5
     int   mIndex;   // +0xc
-    volatile int mDigits3; // +0x10
-    volatile int mDigits5; // +0x14
+    int mDigits3; // +0x10
+    int mDigits5; // +0x14
     int   Next();            // 0x00a7c450
-    Halton3(int index);      // 0x00a7c540
+    void Set(int index);     // 0x00a7c540
 };
 // ---- items of slice s00a7b370 end
 
@@ -1521,30 +1525,19 @@ RecordReadObj::RecordReadObj()
 {}
 
 // @ 0x00a7bba0
-bool Loader::Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t tag)
+bool Loader::Load(IVec3Source* source, CollectionResource** out, int arg, uint32_t tag)
 {
     if (tag == 0xea5118b0) {
-        CollectionResource* obj = new("Swarm/CollectionResource", 0, 0, 0, 0) CollectionResource();
-        IRefA* res = FUN_00a6b970();
-        IRefA* old = obj->mpRes;
-        if (res != old) {
-            if (res) res->AddRef();
-            obj->mpRes = res;
-            if (old) old->Release();
-        }
-        if (obj) {
-            obj->AddRef();
-            if (creator()->Create(a, obj, arg, 0xea5118b0)) {
-                *out = obj;
-                obj->AddRef();
-                const uint32_t* v = a->GetVec();
-                (*out)->mVec[0] = v[0];
-                (*out)->mVec[1] = v[1];
-                (*out)->mVec[2] = v[2];
-                obj->Release();
+        CollectionResource* created = new("Swarm/CollectionResource", 0, 0, 0, 0) CollectionResource();
+        created->mpRes = FUN_00a6b970();
+        EA::AutoRefCount<CollectionResource> resource(created);
+        if (resource) {
+            if (creator()->Create(source, resource, arg, 0xea5118b0)) {
+                *out = resource;
+                (*out)->AddRef();
+                (*out)->mKey = source->GetKey();
                 return true;
             }
-            obj->Release();
         }
     }
     return false;
@@ -1805,32 +1798,33 @@ int Halton3::Next()
 }
 
 // @ 0x00a7c540
-Halton3::Halton3(int index)
+void Halton3::Set(int index)
 {
     mX = RadicalInverse2(index);
-    int n = index;
     mIndex = index;
     mY = 0.0f;
     mDigits3 = 0;
     float f = 1.0f / 3.0f;
-    uint8_t shift = 0;
-    for (int m = n; m != 0; m /= 3) {
-        int digit = m % 3;
-        mDigits3 |= digit << shift;
+    int shift = 0;
+    for (int n = index; n != 0; n /= 3) {
+        int digit = n % 3;
+        int& digits3 = mDigits3;
+        digits3 |= digit << shift;
         shift += 2;
-        mY = (float)digit * f + mY;
-        f = f * (1.0f / 3.0f);
+        mY += (float)digit * f;
+        f *= 1.0f / 3.0f;
     }
-    shift = 0;
     mZ = 0.0f;
     mDigits5 = 0;
     f = 0.2f;
-    for (int m = n; m != 0; m /= 5) {
-        int digit = m % 5;
-        mDigits5 |= digit << shift;
+    shift = 0;
+    for (int n = index; n != 0; n /= 5) {
+        int digit = n % 5;
+        int& digits5 = mDigits5;
+        digits5 |= digit << shift;
         shift += 3;
-        mZ = (float)digit * f + mZ;
-        f = f * 0.2f;
+        mZ += (float)digit * f;
+        f *= 0.2f;
     }
 }
 
@@ -2390,18 +2384,44 @@ extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
 extern float DAT_0167764c;      // 0x0167764c
 extern float DAT_01677650;      // 0x01677650
 extern float DAT_01677654;      // 0x01677654
-extern const float DAT_016776f8[9];  // 0x016776f8
+extern const rw::math::fpu::Matrix33Template<float, 0> kIdentityRotation;  // 0x016776f8
 extern unsigned int DAT_01564c98_s00a7fc10;   // 0x01564c98
 
 struct ElemOps_s00a7f2e0 {
     void FUN_00a7d540(void* src);  // copy-construct (dst = this)
     void FUN_00a7d580(void* src);  // construct from value
 };
-struct PVec_s00a7f2e0 {
-    void** begin;
-    void** end;
-    void** cap;
-    void FUN_00a0a360(void** e, void* v);
+inline void* operator new(size_t, void* p);
+typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> EffectRef;
+EffectRef* __cdecl CopyEffectsBackward(EffectRef* first, EffectRef* last, EffectRef* resultEnd);   // 0x00ac97a0
+
+// eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>>
+struct EffectRefVector {
+    EffectRef* mpBegin;
+    EffectRef* mpEnd;
+    EffectRef* mpCapacity;
+
+    __declspec(noinline) void DoInsertValue(EffectRef* position, const EffectRef& value);
+    void push_back(const EffectRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) EffectRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    static EffectRef* Allocate(size_t n)
+    {
+        return n ? (EffectRef*)operator new[](n * sizeof(EffectRef), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    static EffectRef* Relocate(const EffectRef* first, const EffectRef* last, EffectRef* dest)
+    {
+        return (EffectRef*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+    }
+    void Free()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
 };
 struct Vec24_s00a7f2e0 {
     char* begin;
@@ -2418,7 +2438,8 @@ struct Elem6_s00a7f2e0 {
     int   d;    // +0x14
 };
 struct ElemVec_s00a7f2e0 { Elem6_s00a7f2e0* begin; Elem6_s00a7f2e0* end; };
-struct IFactory_s00a7f470 { void* FUN_00a71410(int a, int b, int c); };
+inline void* operator new(size_t, void* p) { return p; }
+struct IFactory_s00a7f470 { EA::Swarm::cIVisualEffect* FUN_00a71410(int a, int b, int c); };
 struct IObjA_s00a7f470 {
     virtual void v00(); virtual void v04(); virtual void v08(int); virtual void v0c();
     virtual void v10(); virtual void v14(void*); virtual void v18(void*); virtual void v1c();
@@ -2564,58 +2585,70 @@ extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int 
     return;
 }
 
-// @ 0x00a7f470
-void __cdecl FUN_00a7f470(int A1, int A2, IFactory_s00a7f470* A3, void* A4p, int A5,
-                          PVec_s00a7f2e0* A6, int A7, int A8)
+// @ 0x00a0a360
+void EffectRefVector::DoInsertValue(EffectRef* position, const EffectRef& value)
 {
-    float* A4 = (float*)A4p;
-    IObjA_s00a7f470* obj = (IObjA_s00a7f470*)A3->FUN_00a71410(A2, A1, A8);
-    if (obj != 0) {
-        obj->v00();
+    if (mpEnd != mpCapacity) {
+        const EffectRef* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        new (mpEnd) EffectRef(*(mpEnd - 1));
+        CopyEffectsBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const size_t prevSize = (size_t)(mpEnd - mpBegin);
+        const size_t newSize = prevSize > 0 ? 2 * prevSize : 1;
+        EffectRef* const newData = Allocate(newSize);
+        EffectRef* newEnd = Relocate(mpBegin, position, newData);
+        new (newEnd) EffectRef(value);
+        newEnd = Relocate(position, mpEnd, ++newEnd);
+        Free();
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newSize;
+    }
+}
 
-        Cfg_s00a7f470 cfg;
-        cfg.f4    = DAT_0167764c;
-        cfg.f8    = DAT_01677650;
-        cfg.count = 0;
-        cfg.fc    = DAT_01677654;
-        cfg.flags = 0;
-        cfg.f14   = DAT_01485720;
-        ((Matrix33_s00a7f470*)cfg.mat)->FUN_0041cb40(DAT_016776f8);
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = DAT_0167764c;
+    mTranslation.y = DAT_01677650;
+    mTranslation.z = DAT_01677654;
+    mScale = 1.0f;
+    mRotation.Assign(kIdentityRotation);
+}
 
-        cfg.flags = (unsigned short)(cfg.flags | 4);
-        cfg.count = (unsigned short)(cfg.count + 1);
-        cfg.f4 = A4[0];
-        cfg.f8 = A4[1];
-        cfg.fc = A4[2];
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
 
-        obj->v18(&cfg);
-        if (A7 != 0)
-            obj->v14((void*)A7);
-        obj->v30((void*)A5);
-        obj->v08(0);
-
-        if (A6 != 0) {
-            void** e = A6->end;
-            if (e < A6->cap) {
-                A6->end = e + 1;
-                if (e != 0) {
-                    *e = obj;
-                    obj->v00();
-                }
-            } else {
-                A6->FUN_00a0a360(e, &obj);
-            }
-        }
-
-        if (obj != 0)
-            obj->v04();
+// @ 0x00a7f470
+void __cdecl FUN_00a7f470(int page, int index, IFactory_s00a7f470* world, void* position, bool isHidden,
+                          EffectRefVector* effects, int rigidTransform, int params)
+{
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect(world->FUN_00a71410(index, page, params));
+    if (effect) {
+        EA::Swarm::cTransform transform;
+        transform.SetTranslation(*(const rw::math::fpu::Vector3Template<float, 0>*)position);
+        effect->SetSourceTransform(transform);
+        if (rigidTransform)
+            effect->SetRigidTransform(*(const EA::Swarm::cTransform*)rigidTransform);
+        effect->SetIsHidden(isHidden);
+        effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        if (effects)
+            effects->push_back(effect);
     }
 }
 
 // @ 0x00a7f5a0
 char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
                           float param_5, char* param_6, char* param_7, float* param_8,
-                          int param_9, int param_10, int param_11)
+                          bool param_9, int param_10, int param_11)
 {
     Elem6_s00a7f2e0* p = pvec->begin;
     if (p != pvec->end) {
@@ -2644,12 +2677,12 @@ char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
                                  ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar7)) {
                                 if (-1 < *(int*)(p->par + 0x3c))
                                     FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
-                                                 param_7, param_9, (PVec_s00a7f2e0*)0, param_10, param_11);
+                                                 param_7, param_9, (EffectRefVector*)0, param_10, param_11);
                                 return 0;
                             }
                             if (-1 < *(int*)(p->par + 0x38))
                                 FUN_00a7f470(param_1, *(int*)(p->par + 0x38), (IFactory_s00a7f470*)param_2,
-                                             param_7, param_9, (PVec_s00a7f2e0*)0, param_10, param_11);
+                                             param_7, param_9, (EffectRefVector*)0, param_10, param_11);
 
                             float fSlide = param_8[2] * vec[2] + param_8[1] * vec[1] + *param_8 * vec[0];
                             float fStack_10 = vec[2] * fSlide;
@@ -2683,7 +2716,7 @@ char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
 // @ 0x00a7f8d0
 char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int param_4,
                           int param_5, float param_6, char* param_7, char* param_8,
-                          float* param_9, int param_10, int param_11, int param_12,
+                          float* param_9, int param_10, bool param_11, int param_12,
                           int param_13, int param_14)
 {
     Elem6_s00a7f2e0* p = pvec->begin;
@@ -2711,12 +2744,12 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
                                  ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar8)) {
                                 if (-1 < *(int*)(p->par + 0x3c))
                                     FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
-                                                 param_8, param_11, (PVec_s00a7f2e0*)param_12, param_13, param_14);
+                                                 param_8, param_11, (EffectRefVector*)param_12, param_13, param_14);
                                 return 0;
                             }
                             if (-1 < *(int*)(p->par + 0x38))
                                 FUN_00a7f470(param_1, *(int*)(p->par + 0x38), (IFactory_s00a7f470*)param_2,
-                                             param_8, param_11, (PVec_s00a7f2e0*)param_12, param_13, param_14);
+                                             param_8, param_11, (EffectRefVector*)param_12, param_13, param_14);
 
                             float fSlide = param_9[2] * vec[2] + param_9[1] * vec[1] + *param_9 * vec[0];
                             float fStack_10 = vec[2] * fSlide;

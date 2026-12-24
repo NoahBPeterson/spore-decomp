@@ -40,3 +40,4 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldRayFromCursor@cViewer@SP@@QBE_NPAUcSPVector3@@0@Z  007c4900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldRayFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z  007c4730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldLineFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z  007c4510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetCameraToWorldFromBasis@cViewer@SP@@QAEXPAM@Z  007c4d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

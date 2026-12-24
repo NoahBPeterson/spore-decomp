@@ -527,12 +527,19 @@ void VtObj::GameDataCenter(Vector3* out)
     float bounds[6];
     VtObj* owner = ((VtObj* (__thiscall*)(void*))this->vt[2])(this);
     const float* src = (const float*)((float* (__thiscall*)(void*, float*))owner->vt[27])(owner, bounds);
-    float x = (src[0] + src[3]) * 0.5f;
-    float y = (src[4] + src[1]) * 0.5f;
-    float z = (src[5] + src[2]) * 0.5f;
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    const Vector3* box = (const Vector3*)src;
+    const Vector3& low = box[0];
+    const Vector3& high = box[1];
+    Vector3 center;
+    center.x = low.x + high.x;
+    center.y = low.y + high.y;
+    center.z = low.z + high.z;
+    center.x *= 0.5f;
+    center.y *= 0.5f;
+    center.z *= 0.5f;
+    out->x = center.x;
+    out->y = center.y;
+    out->z = center.z;
 }
 
 // The creature record reached through the cast: two state bits at +0xb58.

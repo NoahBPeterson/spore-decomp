@@ -33,3 +33,4 @@
 ../src/game/SPAudio/eapdtime.cpp  ?pipe_list@Eapd@Audio@EA@@YAXPAUt_pipe@123@Ut_symbol@123@HPAUt_atom@123@@Z  00a5fe20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdtime.cpp  _FUN_00a5fbf0  00a5fbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdtime.cpp  ?pipe_tick@Eapd@Audio@EA@@YAXPAUt_pipe@123@@Z  00a5ff10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtime.cpp  ?line_tick@Eapd@Audio@EA@@YAXPAUt_line@123@@Z  00a5f630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

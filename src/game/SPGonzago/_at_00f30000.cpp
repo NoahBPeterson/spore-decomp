@@ -710,6 +710,15 @@ struct Res {
     Vec20 mV28;                    // +0x28
 };
 
+void __cdecl CopyReporterPtrs(Reporter** first, Reporter** last, Reporter** dest);
+struct ReporterPtr {
+    Reporter* mp;
+    ReporterPtr(Reporter* p) : mp(p) { if (mp) mp->AddRef(); }
+    ReporterPtr(const ReporterPtr& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    ~ReporterPtr() { if (mp) mp->Release(); }
+    void* operator new(unsigned, void* p) { return p; }
+    void operator delete(void*, void*) {}
+};
 struct ReporterList {
     Reporter** mpBegin;            // +0x00
     Reporter** mpEnd;              // +0x04
@@ -719,6 +728,26 @@ struct ReporterList {
     uint32_t mSerial;              // +0x18
     uint32_t mLimit;               // +0x1c
     bool mEnabled;                 // +0x20
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __declspec(noalias) void DoInsertValue(Reporter** pos, const ReporterPtr& value);
+    void pop_front() {
+        if (mpBegin + 1 < mpEnd)
+            CopyReporterPtrs(mpBegin + 1, mpEnd, mpBegin);
+        --mpEnd;
+        ((ReporterPtr*)mpEnd)->~ReporterPtr();
+    }
+    void eraseAt(Reporter** position) {
+        if (position + 1 < mpEnd)
+            CopyReporterPtrs(position + 1, mpEnd, position);
+        --mpEnd;
+        ((ReporterPtr*)mpEnd)->~ReporterPtr();
+    }
+    void push_back(const ReporterPtr& value) {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) ReporterPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
     void Add(Reporter* item);                                     // 0x00f342d0
     void erase(Reporter** first, Reporter** last);                // 0x00e25bd0
     void DoInsertPtr(Reporter** pos, Reporter** value);           // 0x00aea5d0
@@ -1237,37 +1266,14 @@ void ReporterList::Add(Reporter* item)
     if (!mEnabled)
         return;
 
-    if (mCount < mLimit) {
-        unsigned used = (unsigned)(mpEnd - mpBegin);
-        if (mCount < used)
-            erase(mpBegin + mCount, mpEnd);
-    } else {
-        if (mpBegin + 1 < mpEnd)
-            CopyReporterPtrs(mpBegin + 1, mpEnd, mpBegin);
-        --mpEnd;
-        if (*mpEnd)
-            (*mpEnd)->Release();
+    if (mCount >= mLimit) {
+        pop_front();
         --mCount;
+    } else if (mCount < size()) {
+        erase(mpBegin + mCount, mpEnd);
     }
 
-    if (item)
-        item->AddRef();
-
-    if (mpEnd < mpCapacity) {
-        Reporter** slot = mpEnd;
-        ++mpEnd;
-        if (slot) {
-            *slot = item;
-            if (item)
-                item->AddRef();
-        }
-    } else {
-        Reporter* tmp = item;
-        DoInsertPtr(mpEnd, &tmp);
-    }
-
-    if (item)
-        item->Release();
+    push_back(ReporterPtr(item));
     ++mCount;
     ++mSerial;
 }

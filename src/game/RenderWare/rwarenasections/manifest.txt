@@ -24,3 +24,5 @@
 ../src/game/RenderWare/rwarenasections.cpp ?rw_ArenaSectionManifest_Fixup@@YAIPAUArenaSection_s011e4a20@@PAUArena_s011e4a20@@@Z 011e52b0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarenasections.cpp ?SetAtomTable@AtomsSection@@QAEXPAXPAUArena_s011e4a20@@@Z 011e4db0 /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarenasections.cpp _FUN_011e50b0 011e50b0 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp  ?RefixData@ArenaSectionSubreferences@@QAEXPAUArenaStream@@@Z  011e4820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarenasections.cpp  ?rw_sections_size@@YAIII@Z  011e5000  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

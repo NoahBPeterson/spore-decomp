@@ -2,4 +2,3 @@
 # fields: <va> <diff-bytes> <flags> <difftest> <reason>
 # difftest: tools/difftest/equiv.py s009cede0 <va>  (default inputs)
 # module SPCreatureAnim/gait_dynamics.obj (retail /O2+SSE build of the dev module)
-009cede0 181 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK dynamics_foot::SampleBlendPos: samples curve_68+4 and curve_64+4 (both FUN_009dcc50, thiscall ret 8, result vector at out+8) and lerps with ratio at +0x60. 100% coverage, no observable mismatch; WEAK only because 175/400 inputs survive (the sampled curve objects dereference unmapped heap). We write xmm3 where the original accumulates in stack slots; callerdeps says xmm3 SAFE (4 direct sites). Not byte-exact: the original keeps the two sample buffers and the running products in dedicated stack slots (frame 0x98, buffers at [esp+0x10]/[esp+0x54]); cl allocates 2x 0x44 arrays and keeps the products in xmm.

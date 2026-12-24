@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e25710  200  UI::Posse::Posse: full member-init sequence + MissionCardAnimator new present; vtable/base-ctor ordering and EA new arg schedule differ

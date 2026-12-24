@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArgumentSpec.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cTerrainEditor.h"
@@ -409,20 +410,29 @@ char cRotationBall::Read(void* stream)
     return 1;
 }
 
+extern char g_147a0a8[];   // 0x0147a0a8  cRotationBall vftable
+extern char g_147a094[];   // 0x0147a094  cRotationBall vftable (+0x04 subobject)
+extern char g_1479fd0[];   // 0x01479fd0  cRotationBall vftable (+0x34 member)
+
 // @ 0x00d1d810
 cRotationBall* cRotationBall::InitBall()
 {
     cGameData_ctor(this);
     cSpatialObject* sp = &mSpatial_34;
     cSpatialObject_ctor(sp);
-    mpVtbl_00 = (void*)0x147a0a8;
-    mpVtbl_04 = (void*)0x147a094;
-    sp->mpVtbl_00 = (void*)0x1479fd0;
+    mpVtbl_00 = g_147a0a8;
+    mpVtbl_04 = g_147a094;
+    sp->mpVtbl_00 = g_1479fd0;
     mpModel_108 = 0;
+    mName_110.mpBegin_00 = 0;
+    mName_110.mpEnd_04 = 0;
+    mName_110.mpCap_08 = 0;
     mName_110.SetEmpty();
-    mn_124 = 0x2f4e681b;
-    mn_128 = 0x40606000;
-    mn_120 = 0x0ca40c72;
+    EA::ResourceMan::Key& modelKey = reinterpret_cast<EA::ResourceMan::Key&>(mn_120);
+    modelKey = EA::ResourceMan::Key();
+    modelKey.mType = 0x2f4e681b;
+    modelKey.mGroup = 0x40606000;
+    modelKey.mInstance = 0x0ca40c72;
     return this;
 }
 

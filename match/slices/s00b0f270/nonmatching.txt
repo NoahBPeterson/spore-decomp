@@ -1,3 +1,2 @@
 # complete behaviorally-equivalent source, not byte-exact
-00b0f770  260  ClampSpread: complete C++; equiv FAIL (writes xmm2-xmm7/ecx/edx the original leaves alone); an __asm register save/restore that hid it was removed by the check-in
 00b0fbe0  68   Spring1f::Reset: complete; scheduling differs

@@ -85,3 +85,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?CheckFilesInSizeRange@PFIndexModifiable_s008d_aff0@@QAE_NII@Z  008db310  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?MakeIndexModifiable@DatabasePackedFile@ResourceMan@EA@@UAEXXZ  008d83b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteEmptyHeaderRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NXZ  008d8e20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?WriteFileSpan@DatabasePackedFile@ResourceMan@EA@@QAE_NPBXJI@Z  008d90e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

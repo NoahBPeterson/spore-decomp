@@ -1433,6 +1433,8 @@ bool EA::UTFWinExtras::WinXHTML::OnFocusChange(int context, EA::UTFWin::IWindow*
     return true;
 }
 
+static __forceinline const uint32_t& MinRef(const uint32_t& a, const uint32_t& b) { return a < b ? a : b; }
+static __forceinline const uint32_t& MaxRef(const uint32_t& a, const uint32_t& b) { return b < a ? a : b; }
 // @ 0x009948a0
 bool EA::UTFWinExtras::WinXHTML::OnMouseMove(float x, float y, unsigned int)
 {
@@ -1452,7 +1454,7 @@ bool EA::UTFWinExtras::WinXHTML::OnMouseMove(float x, float y, unsigned int)
     state->AsWindowIface()->SetCursor(targetCursor);
     state->mCursorPos = hit.mCharIndex;
 
-    if (hit.mpNode && static_cast<void*>(state->mPage.mpHoverNode) != static_cast<void*>(hit.mpNode)) {
+    if (hit.mpNode && static_cast<void*>(hit.mpNode) != static_cast<void*>(state->mPage.mpHoverNode)) {
         DomElement* elem = hit.mpNode->AsElement();
         if (elem) {
             const wchar_t* title = elem->GetAttrValue(gAttrTitle);
@@ -1481,9 +1483,9 @@ bool EA::UTFWinExtras::WinXHTML::OnMouseMove(float x, float y, unsigned int)
             needsLayout = true;
         }
     } else {
-        uint32_t anchor = state->mAnchorPos;
-        uint32_t cursor = state->mCursorPos;
-        SetSelectionRange((anchor < cursor) ? anchor : cursor, (cursor < anchor) ? cursor : anchor);
+        const uint32_t first = MinRef(state->mAnchorPos, state->mCursorPos);
+        const uint32_t last = MaxRef(state->mAnchorPos, state->mCursorPos);
+        SetSelectionRange(first, last);
     }
 
     if (needsLayout) {

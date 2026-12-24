@@ -1828,30 +1828,51 @@ void Sim::StopTimer()
     *(uint8*)((char*)this + 0xa9) = 0;
 }
 
+struct Vec_s00ae34b0 {
+    float x, y, z;
+};
+extern "C" MathRandom g_1601760;
+struct Spatial_s00ae34b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec_s00ae34b0& GetPosition();
+};
+struct Base_s00ae34b0 {
+    virtual void v00();
+    char pad04[0x30];
+};
+struct Object_s00ae34b0 {
+    char pad00[0x34];
+    Spatial_s00ae34b0 mSpatial;
+    const Vec_s00ae34b0& GetPosition() { return mSpatial.GetPosition(); }
+};
 // @ 0x00ae34b0
 void Sim::ReseedTimers(float* pos)
 {
-    int ref = *(int*)((char*)mpBegin + 0x20);
-    for (int i = 1; i < mDeclAc; ++i) {
-        Rec* r = (Rec*)((char*)mpBegin + i * 0x64);
+    const Vec_s00ae34b0& origin = *(const Vec_s00ae34b0*)pos;
+    int ref = mpBegin[0].mKey20;
+    int i;
+    for (i = 1; i < mDeclAc; ++i) {
         int seed;
-        if (r->mKey20 == ref)
-            seed = (r->mActive25 != 0 ? 99 : 0) + 1;
+        if (mpBegin[i].mKey20 == ref)
+            seed = mpBegin[i].mActive25 ? 100 : 1;
         else
-            seed = (r->mActive25 != 0 ? 9000 : 0) + 1000;
-        r->mDead2c = seed + (int)((MathRandom*)0x1601760)->Uint32Uniform(100);
+            seed = mpBegin[i].mActive25 ? 10000 : 1000;
+        seed += g_1601760.Uint32Uniform(100);
+        mpBegin[i].mDead2c = seed;
     }
-    float best = DAT_0145b974;
+    float best = 3.402823466e+38F;
     int   idx = -1;
-    for (int i = 1; i < mDeclAc; ++i) {
-        Rec* r = (Rec*)((char*)mpBegin + i * 0x64);
-        if (r->mKey20 == ref && r->mActive25 == 1) {
-            void* o = FUN_00b993c0((int)r->mObj00);
-            float* p = (float*)(*(void*(__thiscall**)(void*))(*(uint*)((char*)o + 0x34) + 0x2c))((char*)o + 0x34);
-            double dx = p[0] - pos[0];
-            double dy = p[1] - pos[1];
-            double dz = p[2] - pos[2];
-            float dist = (float)sqrt(dx * dx + dy * dy + dz * dz);
+    for (i = 1; i < mDeclAc; ++i) {
+        Rec& r = mpBegin[i];
+        if (r.mKey20 == ref && r.mActive25 == 1) {
+            int id = (int)r.mObj00;
+            const Vec_s00ae34b0& p = ((Object_s00ae34b0*)FUN_00b993c0(id))->GetPosition();
+            float dx = p.x - origin.x;
+            float dy = p.y - origin.y;
+            float dz = p.z - origin.z;
+            float dist = sqrtf((dz * dz + dx * dx) + dy * dy);
             if (dist < best) {
                 best = dist;
                 idx = i;
@@ -1859,7 +1880,7 @@ void Sim::ReseedTimers(float* pos)
         }
     }
     if (idx != -1)
-        *(int*)((char*)mpBegin + idx * 0x64 + 0x2c) = 0;
+        mpBegin[idx].mDead2c = 0;
 }
 
 // @ 0x00ae3600

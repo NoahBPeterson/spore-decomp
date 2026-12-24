@@ -4,4 +4,3 @@
 00ddfef0  395  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) fade update; the message server posts and the interpolation helper are unresolved so the message arms collapse to the state tests; equiv UNSUPPORTED (unresolved message services)
 00de00e0  668  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) sequence update; three message posts and the two global flags are modelled but the server calls stay unresolved; equiv UNSUPPORTED (unresolved message services)
 00de0450  410  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) alpha update; the message posts are unresolved so the state arms reduce to the eased ramp arithmetic; equiv UNSUPPORTED (unresolved message services)
-00de0670  174  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) begin sequence; the timer rounding and the single message post are unresolved so the global stores dominate; equiv UNSUPPORTED (unresolved timer services)

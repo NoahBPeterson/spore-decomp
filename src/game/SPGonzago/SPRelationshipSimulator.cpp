@@ -3146,55 +3146,25 @@ float SP::cRelationshipManager::RecordFoughtEnemyEvent(unsigned int id, unsigned
 
 // @ 0x00d06400
 namespace SP {
-struct PlQNode {                                // eastl rbtree node of the pending map
-    PlQNode* mpRight;                           // +0x00
-    PlQNode* mpLeft;                            // +0x04
-    PlQNode* mpParent;                          // +0x08
-    uint32_t mColor;                            // +0x0c
-    uint32_t mKey;                              // +0x10
-    uint32_t mValue;                            // +0x14
-};
-struct PlRelQueueView {                         // the parts of cRelationshipManager this function touches
-    char      pad00[0x24];
-    char      mTree[4];                         // +0x24 pending tree object (anchor follows at +0x28)
-    PlQNode*  mpAnchorRight;                    // +0x28 anchor node: right, left, parent, color
-    PlQNode*  mpAnchorLeft;                     // +0x2c
-    PlQNode*  mpAnchorParent;                   // +0x30
-    uint32_t  mAnchorColor;                     // +0x34
-    char      pad38[0x48 - 0x38];
-    uint32_t* mpVecBegin;                       // +0x48 sorted key vector
-    uint32_t* mpVecEnd;                         // +0x4c
-    char      pad50[0x5c - 0x50];
-    eastl::less<uint32_t> mCompare;             // +0x5c
-    char      pad5d[0x78 - 0x5d];
-    PlQNode*  mpIter;                           // +0x78 current node of the walk
-    uint32_t* find(const uint32_t& key) { return eastl::find_sorted(mpVecBegin, mpVecEnd, key, mCompare); }
-};
-
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d06400()
 {
-    PlRelQueueView* self = (PlRelQueueView*)this;
-    if (self->mpVecBegin == self->mpVecEnd)
+    RelBook* book = (RelBook*)this;
+    eastl::vector_set<uint32_t>& pending = book->mEmpiresToDecay;
+    if (pending.mpBegin == pending.mpEnd)
         return;
-    if (self->mpIter != (PlQNode*)&self->mpAnchorRight) {
-        do {
-            _ReadWriteBarrier();
-            PlQNode* pNode = self->mpIter;
-            uint32_t key = pNode->mKey;
-            if (self->find(key) != self->mpVecEnd)
-                ((RelBook*)self)->DecayRelationship((RelTree*)self->mTree, key, pNode->mValue);
-            self->mpIter = (PlQNode*)RBTreeIncrement((RBNode*)self->mpIter);
-            _ReadWriteBarrier();
-        } while (self->mpIter != (PlQNode*)&self->mpAnchorRight);
+    for (; book->mEmpireDecayIter != &book->mEmpty.anchor; book->mEmpireDecayIter = RBTreeIncrement(book->mEmpireDecayIter)) {
+        RelNode_s00d0_12a0* node = (RelNode_s00d0_12a0*)book->mEmpireDecayIter;
+        uint32_t id = node->v.k0;
+        if (eastl::find_sorted(pending.mpBegin, pending.mpEnd, id, pending.mCompare) != pending.mpEnd)
+            book->DecayRelationship(&book->mEmpty, id, node->v.k1);
     }
-    uint32_t* pEnd = self->mpVecEnd;
-    uint32_t* pBegin = self->mpVecBegin;
-    MemCopyThunk(pBegin, pEnd, (unsigned)((char*)self->mpVecEnd - (char*)pEnd));
-    self->mpVecEnd -= (pEnd - pBegin);
-    _ReadWriteBarrier();
-    self->mpIter = self->mpAnchorLeft;
+    uint32_t* first = pending.mpBegin;
+    uint32_t* last = pending.mpEnd;
+    MemCopyThunk(first, last, (unsigned)((char*)pending.mpEnd - (char*)last));
+    pending.mpEnd -= last - first;
+    book->mEmpireDecayIter = book->mEmpty.anchor.left;
 }
-}  // namespace SP
+}
 
 // @ 0x00d064b0
 namespace SP {

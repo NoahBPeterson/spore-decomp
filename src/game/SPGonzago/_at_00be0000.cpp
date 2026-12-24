@@ -938,6 +938,7 @@ void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
+    cTerrainSphere_s00c7_5420* GetCurrentTerrainSphere();   // 0x00f67d90
 };
 struct TerrainSphereStub {
 };
@@ -2212,62 +2213,52 @@ extern "C" void* SimSingletonAccessor_00befd30() throw(...)
     return *(void**)((char*)gSimSingleton_167a60c + 0xac);
 }
 
+static __forceinline float Scale_00befd80(CStub* self, float f, u8 flag)
+{
+    if (flag && f > 0.0f && !self->m89) {
+        SP::cCivilization* civ = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+        if (civ) {
+            if (*((u8*)civ + 0x8d)) {
+                if (self->m8a) {
+                    switch (((NounMgrStub*)SP::NounManager())->GetCurrentTerrainSphere()->GetIndex()) {
+                case 0: return f * 0.2f;
+                case 1: return f * 0.4f;
+                case 2: return f * 0.8f;
+                }
+                } else {
+                    switch (((NounMgrStub*)SP::NounManager())->GetCurrentTerrainSphere()->GetIndex()) {
+                case 0: return f * 0.4f;
+                case 1: return f * 0.8f;
+                case 2: return f * 1.2f;
+                }
+                }
+            } else {
+                if (self->m8a) {
+                    switch (((NounMgrStub*)SP::NounManager())->GetCurrentTerrainSphere()->GetIndex()) {
+                case 0: return f * 0.1f;
+                case 1: return f * 0.2f;
+                case 2: return f * 0.4f;
+                }
+                } else {
+                    switch (((NounMgrStub*)SP::NounManager())->GetCurrentTerrainSphere()->GetIndex()) {
+                case 0: return f * 0.2f;
+                case 1: return f * 0.4f;
+                case 2: return f * 0.8f;
+                }
+                }
+            }
+        }
+    }
+    return f;
+}
 // @ 0x00befd80
 void CStub::FUN_00befd80(float f, u8 flag)
 {
-    NounMgrStub* nm;
-    SP::cCivilization* civ;
-    int mode;
-
-    // scale the amount by the terrain mode unless no update is requested or already tracking
-    do {
-        if (flag == 0 || f <= g_1485378 || m89 != 0)
-            break;
-
-        nm = (NounMgrStub*)SP::NounManager();
-        civ = ((SP::cGameNounManager*)nm)->GetPlayerCivilization();
-        if (civ == 0)
-            break;
-
-        if (*((u8*)civ + 0x8d) != 0) {
-            if (m8a == 0) {
-                nm = (NounMgrStub*)SP::NounManager();
-                mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
-                switch (mode) {
-                case 0:  f = f * g_13ec434; break;   // 0.4
-                case 1:  f = f * g_1486374; break;   // 0.8
-                case 2:  f = f * g_13eb1c0; break;   // 1.2
-                default: break;
-                }
-                break;
-            }
-        } else {
-            if (m8a != 0) {
-                nm = (NounMgrStub*)SP::NounManager();
-                mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
-                switch (mode) {
-                case 0:  f = f * g_1488874; break;
-                case 1:  f = f * g_13ec480; break;   // 0.2
-                case 2:  f = f * g_13ec434; break;   // 0.4
-                default: break;
-                }
-                break;
-            }
-        }
-
-        nm = (NounMgrStub*)SP::NounManager();
-        mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
-        switch (mode) {
-        case 0:  f = f * g_13ec480; break;   // 0.2
-        case 1:  f = f * g_13ec434; break;   // 0.4
-        case 2:  f = f * g_1486374; break;   // 0.8
-        default: break;
-        }
-    } while (0);
-
-    f = f + m98;
-    m98 = f;
-    if (f > kAccumulatorCap) m98 = kAccumulatorCap;
+    f = Scale_00befd80(this, f, flag);
+    float total = f + m98;
+    m98 = total;
+    if (total > 999999.0f)
+        m98 = 999999.0f;
 }
 
 // @ 0x00befee0

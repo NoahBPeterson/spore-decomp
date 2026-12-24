@@ -122,3 +122,4 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetBlinkerMotive@cSPUIPosseItem_s00e2_1880@@QAEXHD@Z  00e21cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?OnMouseMove@cSPUIPosseItem_s00e2_1880@@QAE_NPAUIWindow@@MMI@Z  00e22470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e245c0@@YAXPAX0@Z  00e245c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?PosseCtor@cSPUIPosse@@QAEPAU1@XZ  00e25710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

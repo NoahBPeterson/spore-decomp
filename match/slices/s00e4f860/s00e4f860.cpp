@@ -308,34 +308,59 @@ bool FUN_00e50620(char* self, int key, int* out) {
 
 // ---------------------------------------------------------------- large / partial
 // @ 0x00e4f860  collectable visibility refresh
-static __forceinline void Hide16(int* v) {
-  (*(void(__thiscall**)(int*, int))(Vt(v) + 3))(v, 0);
-}
-static __forceinline void ShowIfHidden16(int* v) {
-  if (!(*(bool(__thiscall**)(int*))(Vt(v) + 4))(v))
-    (*(void(__thiscall**)(int*, int))(Vt(v) + 2))(v, 0);
-}
-void FUN_00e4f860(char* obj, int arg2) {
+struct cCollectableWidget16 {
+  virtual void Slot0();
+  virtual void Slot1();
+  virtual void Show(int arg);    // +0x08
+  virtual void Hide(int arg);    // +0x0c
+  virtual bool IsShown();        // +0x10
+};
+struct cCollectableEntry16 {
+  int mField0;
+  int mType;                     // +0x04
+  char mPad08[0xc];
+  int mFirst;                    // +0x14  -1: no lower limit
+  int mLast;                     // +0x18  -1: no upper limit
+  char mPad1c[0xc];
+};
+struct cCollectableList16 {
+  char mPad00[0x14];
+  cCollectableEntry16* mpEntries;  // +0x14
+  int mCount;                      // +0x18
+};
+struct cCollectableView16 {
+  char mPad00[0x14];
+  int mListHandle;                 // +0x14
+  char mPad18[0x14];
+  cCollectableWidget16* mWidgets[1];  // +0x2c
+};
+extern "C" void* __cdecl FUN_00e4cc40(int handle, void* guard);   // 0x00e4cc40, jumps to 0x00e823a0
+void FUN_00e4f860(cCollectableView16* view, int level) {
   cGuard16 g;
-  char* list = (char*)FUN_00e823a0(*(int*)(obj + 0x14), &g);
-  int i = 0;
-  if (*(int*)(list + 0x18) > 0) {
-    do {
-      char* e = *(char**)(list + 0x14) + i * 0x28;
-      if (*(int*)(e + 4) == 1) {
-        int a = *(int*)(e + 0x18);
-        int b = *(int*)(e + 0x14);
-        int* v = (int*)((int*)(obj + 0x2c))[i];
-        if ((b < 0 && !(a >= 0 && a < arg2)) ||
-            (b >= 0 && a < 0 && arg2 >= b) ||
-            (b >= 0 && a >= 0 && b < arg2 && arg2 <= a)) {
-          ShowIfHidden16(v);
-        } else {
-          Hide16(v);
+  cCollectableList16* list = (cCollectableList16*)FUN_00e4cc40(view->mListHandle, &g);
+  for (int i = 0; i < list->mCount; ++i) {
+    const cCollectableEntry16& entry = list->mpEntries[i];
+    switch (entry.mType) {
+      case 1: {
+        cCollectableWidget16* widget = view->mWidgets[i];
+        int last = entry.mLast;
+        int first = entry.mFirst;
+        bool show = true;
+        if (first < 0) {
+          if (last >= 0 && level > last) show = false;
+        } else if (last < 0) {
+          if (level < first) show = false;
+        } else if (level <= first || level > last) {
+          show = false;
         }
+        if (show) {
+          if (!widget->IsShown()) widget->Show(0);
+        } else {
+          widget->Hide(0);
+        }
+        break;
       }
-      ++i;
-    } while (i < *(int*)(list + 0x18));
+    }
   }
 }
 
@@ -443,6 +468,7 @@ void FUN_00e4fe90(int idx, int mode) {
   }
 }
 
+extern "C" void CellConfirmDialog(void*, void*); // 0x00e82db0
 // @ 0x00e500a0  UI notification handler (messages)
 struct cCellNotify {
   int mField0;
@@ -454,32 +480,39 @@ void cCellNotify::FUN_00e500a0(int, int mode) {
   switch (mode) {
     case 0x5107b17:
       if (mFlag == 0) {
-        if (mKind == 0) { FUN_00809db0(g_15a8400, g_15a83dc); return; }
-        if (mKind == 1) { FUN_00809db0(g_15a840c, g_15a83dc); return; }
+        switch (mKind) {
+          case 0: CellConfirmDialog(g_15a8400, g_15a83dc); break;
+          case 1: CellConfirmDialog(g_15a840c, g_15a83dc); break;
+        }
       } else {
         g_16b3c0c[0x936] = 1;
-        if (mKind == 0) {
-          void* cm = SP_CheatManager();
-          (*(void(__thiscall**)(void*, const char*))((char*)Vt(cm) + 0x20))(cm, "quit");
-        } else if (mKind == 1) {
-          void* cm = FUN_0067dd20();
-          (*(void(__thiscall**)(void*))((char*)Vt(cm) + 0x40))(cm);
+        switch (mKind) {
+          case 0: {
+            void* cheats = SP_CheatManager();
+            (*(void(__thiscall**)(void*, const char*))((char*)Vt(cheats) + 0x20))(cheats, "quit");
+            break;
+          }
+          case 1: {
+            void* states = FUN_0067dd20();
+            (*(void(__thiscall**)(void*))((char*)Vt(states) + 0x40))(states);
+            break;
+          }
         }
       }
       break;
-    case 0x5107b1a:
-      {
-        void* ms = SP_MessageServer();
-        (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x1cd20f0, 0, 0);
-        g_16b3c0c[0x936] = 1;
-        if (mKind == 0) *(int*)(g_16b3c04 + 0x51e0) = 2;
-        else if (mKind == 1) *(int*)(g_16b3c04 + 0x51e0) = 1;
+    case 0x5107b1a: {
+      void* server = SP_MessageServer();
+      (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(server) + 0x14))(server, 0x1cd20f0, 0, 0);
+      g_16b3c0c[0x936] = 1;
+      switch (mKind) {
+        case 0: *(int*)(g_16b3c04 + 0x51e0) = 2; break;
+        case 1: *(int*)(g_16b3c04 + 0x51e0) = 1; break;
       }
       break;
+    }
   }
 }
 
-extern "C" void CellConfirmDialog(void*, void*); // 0x00e82db0
 struct QuitDialog { void Close(); }; // 0x007ebce0
 // @ 0x00e501a0
 void SP_sOnQuitDesktopButtonClick() {
@@ -536,22 +569,13 @@ void FUN_00e504b0(int* p, float a) {
 
 // @ 0x00e50220  piecewise normalized curve
 float FUN_00e50220(float t, float* cp) {
-  float a = cp[0];
-  if (a == -1.0f) {
+  if (cp[0] == -1.0f) {
     if (cp[3] == -1.0f) return 1.0f;
-    float r = FUN_01041cd0(cp[2], cp[3], t);
-    if (r < 0.0f) r = 0.0f;
-    if (r > 1.0f) r = 1.0f;
-    return 1.0f - r;
+    return 1.0f - SseClamp01(FUN_01041cd0(cp[2], cp[3], t));
   }
-  if (cp[3] == -1.0f) {
-    float r = FUN_01041cd0(a, cp[1], t);
-    if (r < 0.0f) r = 0.0f;
-    if (r > 1.0f) r = 1.0f;
-    return r;
-  }
-  if (t < a) return 0.0f;
-  if (t < cp[1]) return FUN_01041cd0(a, cp[1], t);
+  if (cp[3] == -1.0f) return SseClamp01(FUN_01041cd0(cp[0], cp[1], t));
+  if (t < cp[0]) return 0.0f;
+  if (t < cp[1]) return FUN_01041cd0(cp[0], cp[1], t);
   if (t < cp[2]) return 1.0f;
   if (t < cp[3]) return 1.0f - FUN_01041cd0(cp[2], cp[3], t);
   return 0.0f;

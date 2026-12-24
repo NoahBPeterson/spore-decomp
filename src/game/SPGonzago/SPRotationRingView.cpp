@@ -187,7 +187,7 @@ virtual void v14();
 virtual void v18();
 virtual void v1c();
 
-    float GetRingAnimationPercentage(float param);   // 0x00e91ce0
+    float GetRingAnimationPercentage(cRotationRingView_s00e9_1ce0* pOther);   // 0x00e91ce0
     void  HandleSimulationUpdate(int a, int b);      // 0x00e91e40
 
     uint32_t mField04;                       // +0x04
@@ -522,7 +522,11 @@ cRotationRingView::~cRotationRingView()
 }
 
 // @ 0x00e91ce0
-float cRotationRingView_s00e9_1ce0::GetRingAnimationPercentage(float param)
+extern float g_1486b88;
+extern float g_1486b5c;
+extern float g_13fe160;
+
+float cRotationRingView_s00e9_1ce0::GetRingAnimationPercentage(cRotationRingView_s00e9_1ce0* pOther)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         cRotationRing* obj = mpObject;
@@ -531,27 +535,28 @@ float cRotationRingView_s00e9_1ce0::GetRingAnimationPercentage(float param)
     }
     else {
         cRotationRing* obj = mpObject;
-        if (param != 0.0f) {
-            cRotationRing* other = *(cRotationRing**)((char*)(uintptr_t)param + 0xc);
+        if (pOther != 0) {
+            cRotationRing* other = pOther->mpObject;
             if (other != 0)
                 obj = other;
         }
         if (obj != 0) {
             float scale = FUN_00bcea30(id("CommunityEditor"), 0,
                                        id("CityRotationHandleRadiusScaleFactor"),
-                                       *(float*)0x1486b88);
+                                       g_1486b88);
             void* pi = (void*)VC0(void*, obj, 0x70);
             if (pi != 0) {
                 if (VC1(int, pi, 0xc, uint32_t, 0x4f396a66) != 0)
                     scale = FUN_00bcea30(id("CommunityEditor"), 0,
                                          id("TribeRotationHandleRadiusScaleFactor"),
-                                         *(float*)0x1486b5c);
+                                         g_1486b5c);
             }
+
             return VC0(float, obj, 0x68) * scale;
         }
     }
     return FUN_00bcea30(id("CommunityEditor"), 0,
-                        id("RotationHandleRadiusDefault"), *(float*)0x13fe160);
+                        id("RotationHandleRadiusDefault"), g_13fe160);
 }
 
 // @ 0x00e91e40
@@ -660,7 +665,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     VC2(void, gw, 0x80, void*, mModel, void*, 0);   // (model, animID, &f0, &f1, 0)
     (void)f0; (void)f1;
 
-    float pct = GetRingAnimationPercentage(0.0f);
+    float pct = GetRingAnimationPercentage(0);
     int popMs = GetPropertyI(id("CommunityEditor"), 0, id("RotationHandlePopTimeMS"), 200);
     double dd = pow_f((double)mLifeTimer, (double)popMs);
     float v = (float)(dd * (1.0 - 0.0) * pct + 0.0);

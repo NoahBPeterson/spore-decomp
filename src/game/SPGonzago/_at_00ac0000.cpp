@@ -1541,7 +1541,7 @@ struct ProfileVector_s1190 {
     int    m0c;
     int    m10;
     int    mOverflowTag;                  // +0x14
-    void*  mBuffer[255];                  // +0x18
+    void*  mBuffer[256];                  // +0x18
     void DoInsertValues(void** pos, unsigned n, void* const& value);   // 0x004cea40
 };
 struct SpeciesManager {
@@ -1577,25 +1577,23 @@ void* CategoryTemplateLookup_s1190::FUN_00ac1190(u32 category)
         nm->GetCurrentTerrainSphere()->FUN_00c75570();
     }
 
-    u32 key = 0;
+    u32 key;
     switch (category) {
     case 0: case 2: case 5: case 9: case 0xb: case 0xe: case 0x12:
         key = 0x9c45b1be; break;
-    case 1: case 6: case 10: case 0xf: case 0x11:
-        key = 0xd122cd50; break;
     case 3: case 4: case 7: case 0xc: case 0xd: case 0x10:
         key = 0x59ad24fd; break;
-    default:
-        break;
+    case 1: case 6: case 10: case 0xf: case 0x11:
+        key = 0xd122cd50; break;
     }
 
     SpeciesManager* species = GetSpeciesManager_00401090();
     ProfileVector_s1190 keys;
     void* zero = 0;
+    keys.mOverflowTag = 0;
     keys.mpBegin = keys.mBuffer;
     keys.mpEnd = keys.mBuffer;
-    keys.mpCapacity = keys.mBuffer + 255;
-    keys.mOverflowTag = 0;
+    keys.mpCapacity = keys.mBuffer + 256;
     keys.DoInsertValues(keys.mBuffer, 1, zero);
 
     void* result;

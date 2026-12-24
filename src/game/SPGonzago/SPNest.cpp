@@ -1951,18 +1951,21 @@ bool SP::cEgg_s00c6_a550::StateStep()
 }
 }  // namespace SP
 
+struct NestVec3 {
+    float x, y, z;
+    NestVec3(const NestVec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct NestExtents { NestVec3 mMin; NestVec3 mMax; };
+struct SpatialExtents { void* SetLocalExtents(const void* extents, float scale); };   // 0x00c89160
+
 // @ 0x00c6a7f0
 namespace SP {
-void __fastcall FUN_00c6a7f0(void* ecx_this, void* edx, const float* ext, int flag)
+void __fastcall FUN_00c6a7f0(void* ecx_this, void* edx, const float* ext, float scale)
 {
-    float e[6];
-    e[0] = ext[0];
-    e[1] = ext[1];
-    e[2] = 0.0f;
-    e[3] = ext[3];
-    e[4] = ext[4];
-    e[5] = (float)fabs(ext[2]) + ext[5];
-    ((void*(__thiscall*)(void*, const void*, int))FUN_00c89160)(ecx_this, e, flag);
+    NestExtents box = *(const NestExtents*)ext;
+    box.mMax.z += fabsf(box.mMin.z);
+    box.mMin.z = 0.0f;
+    ((SpatialExtents*)ecx_this)->SetLocalExtents(&box, scale);
     *(float*)((char*)ecx_this + 0x5c) = *(float*)((char*)ecx_this + 0x4c) * gHalf;
 }
 }  // namespace SP

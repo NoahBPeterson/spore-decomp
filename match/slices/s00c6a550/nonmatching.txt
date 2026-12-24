@@ -1,3 +1,2 @@
 00c6a6e0  142  Complete egg state machine; residual is SetState scheduling order (mov eax,[esi+0x1f4] before store).
-00c6a7f0  132  Complete extents setter; residual is fabs/constant-fold ordering and register allocation.
 00c6b040  603  Complete cEgg::Update hatch path; residual is large scheduling delta across vector/quat temps.

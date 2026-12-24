@@ -3,4 +3,3 @@
 009d2b90  168  PathSection::ComputeLength: complete; mixed x87/SSE subtract flavour differs (dx kept as double, dy/dz/ey/ez forced to float with Reload); difftest PASS after fixing the endpoint sum order and the float rounding of dx (must stay unrounded) and dy/dz (must be rounded)
 009d2c80  148  AssignWeights: complete; register allocation and frame differ; difftest PASS after fixing the clamp order (0 < t tested first, so NaN clamps to 0) and computing 1/len once as a float
 009d2dd0  243  PathSection::Setup: complete; register allocation differs
-009d32d0  159  UpdatePhases: complete; x87 stack scheduling differs

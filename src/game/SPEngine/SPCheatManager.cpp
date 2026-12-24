@@ -20,6 +20,7 @@ namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+#include "EA/Messaging/Server.h"
 struct NukeNode;
 struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
     void Nuke(NukeNode*);  // 0x00e84940
@@ -103,7 +104,11 @@ struct EAlloc { EAlloc() {} };
 struct cString8 {
     char* b; char* e; char* c; int al;
     cString8() : b(0), e(0), c(0) {}
-    cString8(const char* first, const char* last, const EAlloc& al_ = EAlloc());   // 0x5e96a0
+    // @ 0x005e96a0
+    __declspec(noinline) cString8(const char* p, unsigned n, const EAlloc& = EAlloc()) : b(0), e(0), c(0)
+    {
+        RangeInitialize(p, p + n);
+    }
     __forceinline cString8(const char* s)
     {
         const char* q = s;
@@ -230,7 +235,7 @@ struct RefSet {
         return position;
     }
 };
-struct ScriptErr { const char* msg; };
+struct ScriptErr { const char* msg; const char* what() const { return msg; } };
 struct AppCheatHandler { char pad[0x20]; AppCheatHandler(struct CheatMgr*); };            // 0x67e9a0
 struct AppCheatConsole { char pad[0x28]; AppCheatConsole(const char*, struct CheatMgr*); };  // 0x67e100
 struct B0 { virtual ~B0() {} };
@@ -998,24 +1003,52 @@ bool Cmd_ef60::Execute(const char* s, int len)
     return true;
 }
 
+struct CheatRunner_0067efc0 {   // EA::ArgScript::cIParser, the slots RunCheat needs
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Slot9();
+    virtual void Slot10();
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual void Slot14();
+    virtual void Slot15();
+    virtual void Execute(const char* line);   // +0x40
+};
+struct CheatTreeIter_0067efc0 {
+    NodeHdr* mpNode;
+    CheatTreeIter_0067efc0(NodeHdr* pNode) : mpNode(pNode) {}
+    CheatTreeIter_0067efc0(const CheatTreeIter_0067efc0& x) : mpNode(x.mpNode) {}
+    bool operator!=(const CheatTreeIter_0067efc0& x) const { return mpNode != x.mpNode; }
+};
+struct CheatTree_0067efc0 : StrTree {   // eastl::map<string8, AutoRefCount<cICommand>>
+    CheatTreeIter_0067efc0 end() { return CheatTreeIter_0067efc0(&a); }
+    CheatTreeIter_0067efc0 find(const cString8& key) throw();   // 0x923ac0
+};
 // @ 0x0067efc0
 bool CheatMgr::RunCheat(const char* cmd)
 {
     bool ok = false;
     if (mParser.p) {
         try {
-            TC1(void, mParser.p, 0x40, const char*, cmd);
+            ((CheatRunner_0067efc0*)mParser.p)->Execute(cmd);
             ok = true;
-            const char* tok = NextToken((char const*)cmd, (int*)&cmd, (char const*)(" \t\n\r\x0b\x0c"));
-            NodeHdr* it;
-            bool hit = *mTree2.find(&it, cString8(tok, cmd)) != &mTree2.a;
-            if (hit) {
-                void* ms = SP::MessageServer();
-                if (ms)
-                    TC3(void, ms, 0x14, int, 0x4bef1e3, int, 0, int, 0);
+            int length;
+            const char* name = NextToken(cmd, &length, " \t\n\r\x0b\x0c");
+            if (((CheatTree_0067efc0&)mTree2).find(cString8(name, length)) != ((CheatTree_0067efc0&)mTree2).end()) {
+                EA::Messaging::Server* server = SP::MessageServer();
+                if (server)
+                    server->MessageSend(0x4bef1e3, 0, 0);
             }
         } catch (ScriptErr& e) {
-            Print(e.msg);
+            Print(e.what());
             Print("\n");
         }
     }

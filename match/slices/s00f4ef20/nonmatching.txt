@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00f4f5a0   71  cTerrainTool::SetMatrix: complete (verified equivalence PASS); cl folds the zero stores and reorders the (x,y,z) column replication
 00f4f7a0  133  cTerrainTool::OnPointer: complete; clamp/branch shape and the fabs gu.rd differ from the original's temp form
