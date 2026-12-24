@@ -55,6 +55,7 @@ extern "C" char g_1695460[];
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/PropertyHelpers.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
@@ -1116,28 +1117,12 @@ public:
 };
 }
 namespace SP {
-class cHutModelState {
+// The diet levels of the tribe's species (SP::cSpeciesProfile).
+class cTribeSpecies {
 public:
     unsigned char pad_00[0x608];
-    i32           m608;                  // 0x608
-    i32           m60c;                  // 0x60c
-};
-}
-namespace SP {
-class cPropertyManager_s00c9_1a40 {
-public:
-virtual void pm00(void);
-virtual void pm01(void);
-virtual void pm02(void);
-virtual void pm03(void);
-virtual void pm04(void);
-virtual void pm05(void);
-virtual void pm06(void);
-virtual void pm07(void);
-virtual void pm08(void);
-virtual void pm09(void);
-virtual void pm10(void);
-    virtual bool Query(u32 a, u32 b, void *out);     // 0x2c
+    u32           mCarnivoreLevel;       // 0x608
+    u32           mHerbivoreLevel;       // 0x60c
 };
 }
 namespace SP {
@@ -1158,15 +1143,30 @@ public:
     unsigned char pad_301[0x310 - 0x301];
     f32           m310;                  // 0x310  closest-water / ground height
     unsigned char pad_314[0x18cc - 0x314];
-    cHutModelState *m18cc;               // 0x18cc
+    cTribeSpecies *mpSpecies;            // 0x18cc
+
+    bool IsCarnivore() const
+    {
+        const cTribeSpecies* species = mpSpecies;
+        if (!species)
+            return false;
+        return species->mCarnivoreLevel > 0;
+    }
+    bool IsHerbivore() const
+    {
+        const cTribeSpecies* species = mpSpecies;
+        if (!species)
+            return false;
+        return species->mHerbivoreLevel > 0;
+    }
 
     void UpdateModel(void);              // 0x00c91a40
-    void *ChooseNewHutModel(void);       // 0x00c91b60
+    u32  ChooseNewHutModel(void);        // 0x00c91b60
     f32  GetWaterOrHeight(void);         // 0x00c91c80
 };
 }
 namespace SP {
-    void  *PropertyManager_s00c9_1a40(void);        // 0x0067de30
+    cIPropertyManager* PropertyManager();           // 0x0067de30
 }
 // ---- items of slice s00c91a40 end
 
@@ -6121,51 +6121,30 @@ void cTribe_s00c9_0b40::UpgradeHut()
 }
 
 // @ 0x00c91b60
-void *SP::cTribeToolView::ChooseNewHutModel(void)
+// The hut model depends on the diet of the tribe's species: both, plants only, or neither of those.
+u32 SP::cTribeToolView::ChooseNewHutModel(void)
 {
-    if (!mDef.IsActive())
-        return 0;
+    if (mDef.IsActive()) {
+        u32 modelsID;
+        if (IsCarnivore() && IsHerbivore())
+            modelsID = 0x654e036;
+        else if (IsHerbivore())
+            modelsID = 0x654e034;
+        else
+            modelsID = 0x654e035;
 
-    // pick the hut-model id: a fully-built model beats a partially-built one
-    u32 id;
-    cHutModelState *pState = m18cc;
-    if (pState != 0 && pState->m608 > 0 && pState->m60c > 0)
-        id = 0x654e036;
-    else if (pState != 0 && pState->m60c > 0)
-        id = 0x654e034;
-    else
-        id = 0x654e035;
-
-    // ask the property manager for the model list, then take the variant that
-    // matches the current game mode
-    SP::AutoRefCount<cMWModel_s00c9_1a40> found;
-    found.mPtr = 0;
-    cPropertyManager_s00c9_1a40 *pm = (cPropertyManager_s00c9_1a40 *)PropertyManager_s00c9_1a40();
-    // Clearing the queried model pointer releases it inline through vtable slot 4
-    // (cRefCounted::Release); the out-of-line AutoRefCount::operator= specialization
-    // below belongs to a different function and must not be used here.
-    if (found.mPtr != 0) {
-        found.mPtr->Release();
-        found.mPtr = 0;
-    }
-    if (pm->Query(0xc42e83f6, 0x2be764e2, &found)) {
-        eastl::vector_s00c9_1a40<SP::AutoRefCount<cMWModel_s00c9_1a40>, eastl::sp_vector_allocator_s00c9_1a40> list;
-        u32 count = 0;
-        if (eastl::reserve(&list, id, &count, &list.mBegin)) {
-            i32 index = GetModeVariant() - 1;
-            if (index < (i32)count) {
-                SP::AutoRefCount<cMWModel_s00c9_1a40> chosen = list.mBegin[index];
-                if (found.mPtr != 0) {
-                    found.mPtr->Release();
-                    found.mPtr = 0;
-                }
-                return chosen.mPtr;
+        // The list holds one model per GetModeVariant() value, counted from 1.
+        EA::AutoRefCount<cPropertyList> list;
+        if (PropertyManager()->GetPropertyList(0xc42e83f6, 0x2be764e2, list.AsPPTypeParam())) {
+            EA::ResourceMan::Key *models = 0;
+            int count = 0;
+            if (GetPropertyAsKeyArray(list, modelsID, &count, &models)) {
+                int index = GetModeVariant() - 1;
+                if (count > index)
+                    return models[index].mInstance;
             }
         }
-    }
-    if (found.mPtr != 0) {
-        found.mPtr->Release();
-        found.mPtr = 0;
+        return 0;
     }
     return 0;
 }
