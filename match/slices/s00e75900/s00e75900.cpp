@@ -204,16 +204,16 @@ int   __cdecl    f74a20_gen(Cell* c, Vec3* v, float elev, void* b, int d,
 void  __cdecl    f4cce0_src(int a);                 // helper not used
 int   __cdecl    f4cce0_8(int a, int b, float c, float d, int e, int f, int g); // 0x00e4cce0
 int   __cdecl    f4cce0_2(int a, int b);            // 0x00e4cce0
-float __cdecl    f6d200(Cell* c, int a, int b, int d); // 0x00e6d200 (returns in ST0)
+float __cdecl    FUN_00e6d200(Cell* c, int a, int b, int d); // 0x00e6d200 (returns in ST0)
 float __cdecl    f58b60(int a, int b);              // 0x00e58b60
 void  __cdecl    f82690(int a, float f);            // 0x00e82690
 void  __cdecl    f68170(Cell* c, int a);            // 0x00e68170
 void  __cdecl    f61e20(Cell* c, float f, int a);   // 0x00e61e20
 void  __cdecl    f6f800(Cell* c, int a, int b, float f0, float f1,
                         int e, int g, int h);       // 0x00e6f800
-int   __cdecl    f51690(Cell* c);                   // 0x00e51690
-float __cdecl    f52b70();                          // 0x00e52b70
-void  __cdecl    f4f660(int a);                     // 0x00e4f660
+int   __cdecl    FUN_00e51690(Cell* c);                   // 0x00e51690
+float __cdecl    FUN_00e52b70();                          // 0x00e52b70
+void  __cdecl    FUN_00e4f660(int a);                     // 0x00e4f660
 int   __cdecl    f_e53660(int a, int b);              // 0x00e53660
 cSPUITimeline* __cdecl f_b3d410();                  // 0x00b3d410
 int   __cdecl    f_b3d400();                        // 0x00b3d400
@@ -297,11 +297,17 @@ bool FUN_00e75c30(int param_1)
 }
 
 // ------------------------------------------------------------------ 0x00e75ea0
+bool FUN_00e75c30(float time);
+inline Pool& Cells() { return *(Pool*)((char*)gspCellGame + 0x1c); }
+inline Pool& Interactions() { return *(Pool*)((char*)gspCellGame + 0x54); }
+
 // @ 0x00e75ea0
 void FUN_00e75ea0(void)
 {
-    Cell* a = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Find(gspCellGame->field_51d4);
-    Cell* b = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Find(gspCellGame->field_411c);
+    int handleA = gspCellGame->field_51d4;
+    Cell* a = (Cell*)Cells().Find(handleA);
+    int handleB = gspCellGame->field_411c;
+    Cell* b = (Cell*)Cells().Find(handleB);
     if (a == 0 || b == 0)
         return;
     if (a->f_112 != 0 || a->f_113 != 0 || b->f_112 != 0 || b->f_113 != 0)
@@ -309,13 +315,13 @@ void FUN_00e75ea0(void)
     if (a->f_188 != 0 || b->f_188 != 0)
         return;
 
-    int ib = f51690(b);
-    int ia = f51690(a);
+    int ib = FUN_00e51690(b);
+    int ia = FUN_00e51690(a);
     if (ia != ib)
         return;
 
     if (gspCellGame->field_51b4 == 3) {
-        float f = f52b70();
+        float f = FUN_00e52b70();
         gspCellGame->field_51bc = f;
         gspCellGame->field_5190->f_b0 = 3;
         gspCellGame->field_5190->f_bc = 5.0f;
@@ -323,26 +329,29 @@ void FUN_00e75ea0(void)
         gspCellGame->field_51b0 = 0;
     }
 
-    f4f660(1);
+    FUN_00e4f660(1);
 
-    Cell* p = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Get(gspCellGame->field_51d4);
-    float f = f6d200(p, 0, 0x41, p->f_1b0);
-    Cell* q = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Get(gspCellGame->field_411c);
-    f6d200(q, 0, 0x42, q->f_1b0);
+    int handleP = gspCellGame->field_51d4;
+    Cell* p = (Cell*)Cells().Get(handleP);
+    float f = FUN_00e6d200(p, 0, 0x41, p->f_1b0);
+    int handleQ = gspCellGame->field_411c;
+    Cell* q = (Cell*)Cells().Get(handleQ);
+    FUN_00e6d200(q, 0, 0x42, q->f_1b0);
 
-    int id = ((Pool*)((char*)gspCellGame + 0x54))->New();
-    Rec* c = (Rec*)((Pool*)((char*)gspCellGame + 0x54))->Get(id);
+    int id = Interactions().New();
+    Rec* c = (Rec*)Interactions().Get(id);
     c->f1c = f; c->f20 = f;
     c->f24 = 0x2d;
     c->f28 = 0; c->f2c = 0; c->f30 = -1; c->f34 = -1;
     c->f38 = 0; c->f3c = 0; c->f40 = 0.0f; c->f44 = 0.0f;
-    c->f48.x = g_16b3c28; c->f48.y = g_16b3c2c; c->f48.z = g_16b3c30;
-    c->f54.x = g_16b3c28; c->f54.y = g_16b3c2c; c->f54.z = g_16b3c30;
+    const Vec3& center = *(const Vec3*)&g_16b3c28;
+    c->f48 = center;
+    c->f54 = center;
     c->f60 = *(int*)&g_15a7c4c; c->f64 = *(int*)&g_15a7c50;
     c->f68 = *(int*)&g_15a7c54; c->f6c = *(int*)&g_15a7c58;
     c->f70 = 0; c->f74 = 0; c->f78 = 0; c->f04 = 0; c->f08 = 0;
     gspCellGame->field_5194 = id;
-    FUN_00e75c30(0);
+    FUN_00e75c30(0.0f);
 }
 
 // ------------------------------------------------------------------ 0x00e760f0
@@ -370,7 +379,7 @@ void FUN_00e760f0(void)
     }
 
     Cell* q = (Cell*)((Pool*)((char*)gspCellGame + 0x1c))->Get(gspCellGame->field_411c);
-    float fv = f6d200(q, 0, 0x43, q->f_1b0);
+    float fv = FUN_00e6d200(q, 0, 0x43, q->f_1b0);
 
     int id = ((Pool*)((char*)gspCellGame + 0x54))->New();
     Rec* c = (Rec*)((Pool*)((char*)gspCellGame + 0x54))->Get(id);

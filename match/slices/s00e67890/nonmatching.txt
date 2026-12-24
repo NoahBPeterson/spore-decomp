@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e67ec0  117  transform vector + cell translation: complete; shared early-out via tail-merge matches, but the rotation block is re-scheduled (we compute ny before nx) and the +0xc pointer LEA is folded away; FP scheduler
 00e68000  325  schedule: 2026-12-19: 18 differing lines left: the order of the products in the x row of the rotation. Earlier: transform-to-cell (box lookup + rotate + translate): complete; eastl map lookup, FUN_00e84150 call setup and the two-term rotation/flag update are scheduled/sized differently
 00e68170  587  schedule: facing/aim orientation update: complete; large FP block (sqrt/sin/cos, quaternion build, transform composition) scheduled differently; x87/SSE interleave and CALL-arg setup differ
