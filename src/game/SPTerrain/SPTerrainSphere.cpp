@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16ca404[];
+
 
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -15,6 +15,7 @@ extern "C" char g_16ca404[];
 #include "SP/cTerrainSphereQuad.h"
 #include "SP/cTerrainStateMgr.h"
 #include "SP/cViewer.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/cWeatherManager.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -42,10 +43,35 @@ extern "C" char g_16ca404[];
 #include "sse_helpers.h"
 using SP::cViewer;
 using SP::cDirectPropertyList;
+#include "EA/Hash/HashString.h"
 #include "EA/Audio/Allocator.h"
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "types.h"
+
+// Constants and globals of other files that stand behind several names below.
+extern const float g_Inv255, kSixteenth, kEighth, kNegEighth, kPermEpsilon, kHeightStepScale, g_angleEpsilon, g_f1470f1c, C_1485720, g_13ec4b8;
+extern "C" float g_fHalf;
+extern "C" float kDefaultFloatValue;
+namespace SP { class cDirectPropertyList; class cTextureInstance; extern cDirectPropertyList* sAppProperties; extern void* gTerrainDeviceA; extern void* gTerrainDeviceB; }
+class cTextureInstance;
+extern cTextureInstance* g_pTextureInstance;
+extern int g_16c9f54;
+extern int g_16c9f5c;
+extern char g_1654c10;
+extern "C" void* g_vertexDescriptor;
+extern unsigned int g_softStateUpdated;
+extern "C" void* const kRefCountBaseVtbl[];
+void GlobalState_D3D9Sync();
+namespace rw { namespace graphics { class Raster; } }
+extern "C" const rw::graphics::Raster* g_16f9650[17];
+float gTerrainOrigin[3];          // 0x016c9ea8
+float gTerrainIdentity2[9];       // 0x016c9eb4
+namespace s00fa2a20 {
+float gLodDepthMargin = 5.0f, g_15b14d0 = 100.0f, g_15b14d4 = 5.0f, g_15b14d8 = 0.99f, g_15b14dc = 0.78f, g_15b14e0 = 200.0f, gLodBaseMargin;
+bool g_16ca5a6, g_16ca5ac, g_16ca5ad, g_16ca5ae;
+}
+
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -55,6 +81,132 @@ using EA::Variant;
 using rw::graphics::CompiledState;
 using EA::ResourceMan::Key;
 using SP::cJob;
+
+// The definitions behind the names this file's stand-ins use.
+typedef rw::math::fpu::Matrix33Template<float, 0> rw_M33;
+struct TransformVec_s0041e090 { void resize(unsigned int count); };
+struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };
+struct CountedRef;
+template <class T, int N> struct RefCountVector { void resize(unsigned int count); };
+template <class T> class RefPtr;
+namespace SP { class cTextureInstance; }
+template <class T> struct EastlVector { void reserve(unsigned int count); };
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct PtrVec { EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last); };
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject* object); };
+namespace SP { class cMWModel_s005f_2780; }
+namespace EA { template <class T> class AutoRefCount_s005f_2780; }
+namespace eastl { template <class T> struct vector_s005f_2780 { void DoDestroyValues(T* first, T* last); }; }
+typedef EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780> ModelRef;
+typedef eastl::vector_s005f_2780<ModelRef> ModelRefVec;
+struct RectF { bool Equal() const; };
+namespace SP {
+class cTextureManager; class cIGraphicsSystem; class cIJobManager;
+cTextureManager* TextureManager();
+cIJobManager* GetJobManager();
+extern "C" void* Renderer_0067dd50() throw(...);
+extern "C" cIGraphicsSystem* GraphicsSystem_0067dda0() throw(...);
+extern "C" void* TextureManager_0067ddc0() throw(...);
+}
+void* SP_GetSaveArea(unsigned int key);
+struct Matrix44Rows;
+namespace rw { namespace graphics { class VertexDescriptor; } }
+void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* desc);
+namespace real_c {   // C symbols: the namespace does not reach the name
+extern "C" bool GetPropertyAsKey_006a1250(const void* list, unsigned int id, void* value) throw(...);
+extern "C" bool GetPropertyAsVector2(const void* list, unsigned int id, void* value) throw(...);
+extern "C" bool GetPropertyAsVector3(const void* list, unsigned int id, void* value) throw(...);
+extern "C" bool GetPropertyAsColorRGB(const void* list, unsigned int id, void* value) throw(...);
+extern "C" bool FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
+extern "C" void FUN_006dde30(int a, int b, void* c) throw(...);
+extern "C" void* copy_705250(const void* first, const void* last, void* result) throw(...);
+extern "C" void* copy_Rec20(const void* first, const void* last, void* dest) throw(...);
+extern "C" void* __cdecl FUN_00c50ad0(void* first, void* last, void* dstEnd) throw(...);
+}
+struct ShaderState { void setSlotU0(int idx, char v); void setSlotU1(int idx, char v); void setSlotV0(int idx, char v); };
+void FUN_00777ae0(unsigned short index, void* value, char force);
+struct GfxConst { int InsertResource(unsigned int a, unsigned int b); void FUN_0077ca20(unsigned short idx, float a, float b, float c, float d); };
+struct IBuf { unsigned int Lock(unsigned int flags, void* out); void* Unlock(void** out); };
+#include "rw/graphics/VertexBuffer.h"
+struct AtomicRefCounted;
+template <class T> struct intrusive_ptr;
+struct AtomicRefVector { void PushByte(const intrusive_ptr<AtomicRefCounted>& v); };
+struct TextureRefPtr;
+struct RefPtrVec { void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value); };
+struct Ref;
+struct RefVector { void push_back(const Ref& v); };
+struct Record56Vector { void DoInsertValue(cSPTransform* position, const cSPTransform& value); };
+struct Vec3Vec { void reserve(unsigned int n); };
+struct VVec { void reserve(unsigned int n); };
+struct Vec8Thing { int FUN_0077d970(unsigned int val); };
+struct RefObj;
+struct CubeMapBuffer_s00f918d0 { void SmoothEdges(); };
+struct CCloudTypeStep;
+CCloudTypeStep* __fastcall FUN_00fc16b0(CCloudTypeStep* step);
+CCloudTypeStep* __fastcall FUN_00fc17e0(CCloudTypeStep* step);
+CCloudTypeStep* __fastcall FUN_00fc18c0(CCloudTypeStep* step);
+float* __fastcall FUN_0077d170(float* m);
+int FUN_007c3af0(const char* name);
+struct RefPair;
+struct SortRec16;
+struct SortLess16;
+struct cRelevel;
+struct TransformVec;
+struct cProperty_s00fa_86c0;
+namespace s00f9ee90 { struct Surface; struct SrcImage; struct Elem16; struct SortRec16_f9f810; struct SortLess16_f9f810; struct SphereBlock; }
+RefPair* FUN_00f9ae80(RefPair* first, RefPair* last, RefPair* dst);
+void FUN_00f9aee0(float* p, unsigned int n, const float* src);
+float* FUN_00f9b050(float* first, float* last, float* dst);
+float __fastcall QuadOneMinusSplit(int self);
+void __cdecl FUN_00f9af30(SortRec16* first, int topPosition, int heapSize, int position, SortRec16 value, SortLess16 compare);
+cRelevel* CopyRelevels(cRelevel* first, cRelevel* last, cRelevel* dest);
+void* __fastcall FUN_00f9f100_moved(void* self);
+void __fastcall FUN_00f9f1a0_moved(void* self);
+bool __cdecl FUN_00f9f360(s00f9ee90::Surface* surface, const s00f9ee90::SrcImage* image, int face, const float* rect);
+__forceinline char FUN_00f9f360(void* data, int other, int face, const float* rect) { return FUN_00f9f360((s00f9ee90::Surface*)data, (const s00f9ee90::SrcImage*)other, face, rect); }
+bool __cdecl FUN_00f9f4c0(s00f9ee90::Surface* surface, const s00f9ee90::SrcImage* image, int face, const float* rect);
+__forceinline char FUN_00f9f4c0(void* data, int other, int face, const float* rect) { return FUN_00f9f4c0((s00f9ee90::Surface*)data, (const s00f9ee90::SrcImage*)other, face, rect); }
+void __cdecl FUN_00f9f7b0_moved(s00f9ee90::Elem16* first, s00f9ee90::Elem16* last, unsigned key);
+void __cdecl FUN_00f9f810_moved(s00f9ee90::SortRec16_f9f810* first, s00f9ee90::SortRec16_f9f810* last, s00f9ee90::SortLess16_f9f810 compare);
+extern "C" int __fastcall FUN_00f9b2b0_moved(char* self, int edx_unused, int a4, int a8, int a12);
+extern "C" int __fastcall FUN_00f9f620_moved(char* self, int edx_unused, int a4);
+extern "C" void __fastcall FUN_00fb3e20(void* self);
+extern "C" void __fastcall FUN_00fb4340(void* self);
+void __stdcall FUN_00f9c470(int a, int b);
+void InitRTTSphere();
+bool GetPropertyTransforms(cProperty_s00fa_86c0* property, void* context, unsigned short id, TransformVec& out);
+struct VecBase { void DestroyRange(void** first, void** last); };
+
+struct TerrainSphere;
+void __fastcall FUN_00f99520(TerrainSphere* self, void* dummy);
+void __fastcall FUN_00f96b40(void* self);
+void __fastcall FUN_00f97130(void* self_);
+void __fastcall FUN_00f97750_moved(void* self_);
+void __fastcall FUN_00f998f0_moved(void* self_);
+void __fastcall FUN_00f99680_moved(void* self_);
+void __fastcall FUN_00f99d20_moved(void* self_);
+void __cdecl FUN_00f96c60();
+bool __cdecl FUN_00f96d20(int, int msg);
+void FUN_00f48af0(unsigned int);
+void FUN_00f67a60(void*, int);                                // 0x00f67a60
+void* FUN_00f67d90(void*);                                     // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
+unsigned HashTerrainDesc(void* desc, void* out);
+namespace SP { void* TerrainEditor(); cTerrainSphere* ActiveTerrainSphere(); class cHeightRanges; }
+double SP_AngleToCos(float a);
+struct cEditorObj_s00f6_78a0 { bool Reset(); };
+struct IntVector { void resize(unsigned int n); };
+namespace port_00b85500 { struct Vertex3D; struct Vertex3DVector { Vertex3D* erase(Vertex3D* first, Vertex3D* last); }; }
+struct cTerrainMapU16;
+namespace SP {
+class cHeightRanges { public: void FlushRect(cTerrainMapU16* map, int faceIdx, const float* v); };
+template <class T> class cTerrainMap { public: void BlendMapEdges(); void CopyMap(const cTerrainMap& src); };
+}
+cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* dest);
+struct PropList;
+namespace s00f347e0 { struct InfoVec; bool CopySelectedInfo(PropList* src, unsigned int key, unsigned short kind, InfoVec* out); }
 
 // ---- items of slice s00f986f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 union W {
@@ -109,7 +261,7 @@ struct cTerrainMapSet_s00f9_86f0 {
     float mRadius34;        // +0x34
     float mRadius38;        // +0x38
     float mRadius3c;        // +0x3c
-    float GetHeightAt(Vec3* p);   // 0xf927c0
+    __forceinline float GetHeightAt(Vec3* p) { return ((SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)p); }   // 0xf927c0
 };
 struct TerrainModelObj {
     void** vtbl;            // +0x00
@@ -177,10 +329,10 @@ typedef void (__thiscall* PinModelFn)(TerrainModelObj* self, TerrainModel* m, in
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
 extern "C" long __cdecl _InterlockedIncrement(long volatile*);
-extern int g_TerrainInitCount;                  // 0x016c9e64
-extern bool g_TerrainStaticsReady;              // 0x016c9e60
-extern uint32_t g_TerrainPoolParam;             // 0x016c9e74
-extern uint32_t g_SharedResourceID;             // 0x015b1120
+int g_TerrainInitCount;
+bool g_TerrainStaticsReady;
+#define g_TerrainPoolParam (*(uint32_t*)&::SP::gTerrainDeviceA)
+uint32_t g_SharedResourceID = 0xe5230445;             // 0x015b1120
 extern const char kAllocTagSimulator[];         // 0x013f09b4
 extern const char kEastlAllocFile[];            // 0x013ebb38
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement)
@@ -287,11 +439,15 @@ struct cTerrainStateMgr {           // 0xc40 bytes
     cTerrainStateMgr(cTerrainSphere* owner);    // 0x00fbe130
     void Init(int arg);                          // 0x00fc04b0
 };
+namespace SP {
 struct cQuadBuffersPool {           // 0x10 bytes
     uint32_t mPad[4];
     cQuadBuffersPool();             // 0x00faed90
-    void Init(uint32_t a, int b);   // 0x00faeda0
+    void Create(void* device, int res);   // 0x00faeda0
+    void Destroy();                       // 0x00faeec0
 };
+}
+using SP::cQuadBuffersPool;
 struct cTerrainSphereQuad {         // 0x1b8 bytes
     uint32_t mPad[0x1b8 / 4];
     cTerrainSphereQuad();           // 0x00fb4c90
@@ -308,7 +464,7 @@ virtual void v6();
 virtual void v7();
     virtual bool AddHandler(void* handler, uint32_t messageID);   // slot 8 (+0x20)
 };
-cMessageServer* MessageServer();    // 0x0067dcc0
+__forceinline cMessageServer* MessageServer() { return (cMessageServer*)SP::MessageServer(); }   // 0x0067dcc0
 struct cResourceSource {
 virtual void v0();
 virtual void v1();
@@ -328,7 +484,7 @@ virtual void v14();
     virtual void* CreateTexture(void* source, uint32_t flags, int width, int height,
                                 int mip, int format, int a, int b); // slot 15 (+0x3c)
 };
-cResourceSource* GetResourceSource();   // 0x0067dd60
+__forceinline cResourceSource* GetResourceSource() { return (cResourceSource*)SP::TextureManager(); }   // 0x0067dd60
 struct cRenderTargetHandle {
     uint32_t mRaster;                       // +0x00
     uint32_t mRectId;                       // +0x04
@@ -347,11 +503,11 @@ struct cRenderManager {
     virtual void InitializeRenderTarget(uint32_t raster, uint32_t rectId,
                                         const char* name);            // slot 18 (+0x48)
 };
-cRenderManager* RenderManager();        // 0x0067dda0
+__forceinline cRenderManager* RenderManager() { return (cRenderManager*)SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
 
 void* CreateVertexFormat(const char* desc, int size, int flags);                // 0x00f672f0 (cdecl)
 void UpdateShaderState(uint32_t a, uint32_t b, uint32_t c, uint32_t d);         // 0x00f922b0 (cdecl)
-extern cDirectPropertyList* g_AppProperties;    // 0x015fd918
+#define g_AppProperties ::SP::sAppProperties
 template<class T> struct JobPtr {
     T* mp;
     JobPtr& operator=(T* p)
@@ -453,11 +609,11 @@ struct cTerrainSphere {
     cQuadBuffersPool* mpQuadPool;           // +0xa4c
 
     bool Initialize(bool createWeather);
-    void UpdateControlMapParams();          // 0x00f99d20
-    void InitializeVBInfoArray();           // 0x00f99680
-    void InitFace(int face);                // 0x00f9c010
+    __forceinline void UpdateControlMapParams() { FUN_00f99d20_moved(this); }          // 0x00f99d20
+    __forceinline void InitializeVBInfoArray() { FUN_00f99680_moved(this); }           // 0x00f99680
+    __forceinline void InitFace(int face);                // 0x00f9c010
     void InitStatics();                     // 0x00fa0400
-    void AddGeometryChangeMessage(int a, int b);    // 0x00fa0560
+    __forceinline void AddGeometryChangeMessage(int a, int b);    // 0x00fa0560
     void GenerateImpostor(unsigned int face);       // 0x00fa1650
 };
 struct ImpostorRecord110 {
@@ -534,23 +690,24 @@ inline It MedianElem16(It a, It b, It c, Compare compare)
 // ---- items of slice s00fa3860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kPi;                // 0x015b1190
 extern const float kLerpBase[3];       // 0x015b11ac..0x015b11b4
-extern char gSpecialMode;                 // 0x01654c10
-extern int g_lightIdCounter;                       // 0x15b14e4
-extern unsigned g_rasterStageDirty;               // 0x16fa3a8
-extern void** g_ppRaster16c9f58;                  // 0x16c9f58
+#define gSpecialMode g_1654c10
+int g_lightIdCounter = 1;                       // 0x15b14e4
+extern unsigned g_16fa3a8;                        // 0x16fa3a8 raster stage dirty bits
+#define g_rasterStageDirty g_16fa3a8
+#define g_ppRaster16c9f58 (*(void***)&g_pTextureInstance)
 int gCurrentRaster;
-extern void* g_rasterTable16f9650[17];            // 0x16f9650
-extern unsigned g_16f9554;                        // 0x16f9554
-extern int g_16fa1c4;                             // 0x16fa1c4
-extern int g_16fa1c8;                             // 0x16fa1c8
-extern int g_16fa1d4;                             // 0x16fa1d4
-extern int g_16fa1d8;                             // 0x16fa1d8
-extern int g_16fa1dc;                             // 0x16fa1dc
-extern unsigned g_16fa3a0;                        // 0x16fa3a0
-extern int g_16f9480;                             // 0x16f9480
-extern int g_15b1200;                             // 0x15b1200
-extern int g_15b1208;                             // 0x15b1208
-extern int g_15b1210;                             // 0x15b1210
+#define g_rasterTable16f9650 ((void**)g_16f9650)
+unsigned g_16f9554;
+int g_16fa1c4;
+int g_16fa1c8;
+int g_16fa1d4;   // 0x16fa1d4
+int g_16fa1d8;   // 0x16fa1d8
+int g_16fa1dc;   // 0x16fa1dc
+unsigned g_16fa3a0;   // 0x16fa3a0
+int g_16f9480;
+int gLayerKeyA[2] = { -1, -1 };   // instance, group
+int gLayerKeyB[2] = { -1, -1 };   // instance, group
+int gLayerKeyC[2] = { -1, -1 };   // instance, group
 struct Vector2 { float x, y; };
 struct ResKey { uint32_t instance, type, group; };
 struct Transform {
@@ -576,11 +733,11 @@ struct Property {
     const float* GetFloat();           // 0x0041ea70
 };
 using SP::cPropertyList;
-bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResKey* value);           // 0x006a1250
-bool GetPropertyAsVector2(cPropertyList* list, uint32_t id, Vector2* value);      // 0x006a10c0
-bool GetPropertyAsVector3(cPropertyList* list, uint32_t id, Vector3* value);      // 0x006a1110
-bool GetPropertyAsColorRGB(cPropertyList* list, uint32_t id, float* rgb);         // 0x006a11b0
-bool GetFloatProperty(cPropertyList* list, uint32_t id, float* value);            // 0x0040cf10
+__forceinline bool GetPropertyAsKey(cPropertyList* list, uint32_t id, ResKey* value) { return real_c::GetPropertyAsKey_006a1250(list, id, value); }   // 0x006a1250
+__forceinline bool GetPropertyAsVector2(cPropertyList* list, uint32_t id, Vector2* value) { return real_c::GetPropertyAsVector2(list, id, value); }   // 0x006a10c0
+__forceinline bool GetPropertyAsVector3(cPropertyList* list, uint32_t id, Vector3* value) { return real_c::GetPropertyAsVector3(list, id, value); }   // 0x006a1110
+__forceinline bool GetPropertyAsColorRGB(cPropertyList* list, uint32_t id, float* rgb) { return real_c::GetPropertyAsColorRGB(list, id, rgb); }   // 0x006a11b0
+__forceinline bool GetFloatProperty(cPropertyList* list, uint32_t id, float* value) { return SP::GetFloatProperty((const SP::cPropertyList*)list, id, *value); }   // 0x0040cf10
 static __forceinline void ReleaseRef_s00fa_3860(void* o)
 {
     volatile long* c = (volatile long*)((char*)o + 8);
@@ -604,7 +761,7 @@ static __forceinline void AddRef(void* o)
 struct cImage;
 struct cImgRes {
     cImage* mpImage;
-    void GetImageResource(void* resource);   // 0x00576650
+    __forceinline void GetImageResource(void* resource) { *(cAtomicRefPtr*)this = (cAtomicRefObject*)resource; }   // 0x00576650
 };
 struct IApp {
 virtual void v00();
@@ -629,7 +786,7 @@ virtual void v48();
 virtual void v4c();
     virtual void* v50();              // +0x50
 };
-IApp* App();                          // 0x0067dd10
+__forceinline IApp* App() { return (IApp*)SP::App(); }   // 0x0067dd10
 struct IResourceManager {
 virtual void v00();
 virtual void v04();
@@ -641,10 +798,19 @@ virtual void v18();
     virtual void* GetResource(ResKey key, int type);   // +0x1c
 };
 IResourceManager* GetResourceManager();   // 0x0067dd60
+struct StateObj_s00fb_8a00 { float GetF(); };
+struct TerrainMgr { void SetScaleA(int v); void SetScaleB(int v); };
+struct TC1 { void SetVec2(int* v); };
+namespace SP { class cPropertyList; }
+namespace s00fb43b0 { void __fastcall FUN_00fb5090(int* self); }
+struct cGridBounds_s00fb_7bb0 { int GetMinB(); };
+struct cGridBounds_s00fb_7bc0 { int GetMinC(); };
 struct cTerrainSphereDecal {
     char pad0[0x40];
     float r, g, b, a;                     // +0x40 color / alpha
-    bool GetBBoxForFace(int face, float* box);   // 0x00fad140
+    cTerrainSphereDecal* InitDecal();
+    void Uninit();
+    __forceinline bool GetBBoxForFace(int face, float* box);   // 0x00fad140
 };
 struct LightInfo {
     char pad[0x59c];
@@ -691,9 +857,9 @@ struct cTerrainSphere_s00fa_3860 {
     void* mpFaceQuads;                    // +0x8dc
 
     void ApplyModelFootprint(const Transform* modelXform, cPropertyList* props, void* a3, float* faceBoxes, bool bDecal);  // 0x00fa3c10 (cTerrainSphere::ApplyModelFootprint)
-    void DrawFootprint(Transform* xform, float z, cImage* img, const Vector2* off, bool flag, float* faceBoxes, void* a3);   // 0x00f9d5c0
+    __forceinline void DrawFootprint(Transform* xform, float z, cImage* img, const Vector2* off, bool flag, float* faceBoxes, void* a3);   // 0x00f9d5c0
     void DrawResource(Transform* xform, float z, void* res, void* a3);                                                // 0x00fa01e0
-    cTerrainSphereDecal* CreateDecal(void* res, Transform* xform, float z, int layer);                                // 0x00fa2920
+    __forceinline cTerrainSphereDecal* CreateDecal(void* res, Transform* xform, float z, int layer);                                // 0x00fa2920
 
     void FUN_00fa3b30();                          // 0x00fa3b30
     int  FUN_00fa3ba0();                          // 0x00fa3ba0
@@ -704,22 +870,22 @@ struct cTerrainSphere_s00fa_3860 {
     int  FUN_00fa45c0(Vector3* p2, Vector3* p3, float p4);   // 0x00fa45c0
     void FUN_00fa4660(int key);                   // 0x00fa4660
     void DrawLayerRTT(void* viewer, void* a3);    // 0x00fa3860
-    void FUN_00fa29b0(int key);                   // 0x00fa29b0
-    void FUN_00f9e3a0();                          // 0x00f9e3a0
-    void FUN_00f998f0();                          // 0x00f998f0
+    __forceinline void FUN_00fa29b0(int key);                   // 0x00fa29b0
+    __forceinline void FUN_00f9e3a0();                          // 0x00f9e3a0
+    __forceinline void FUN_00f998f0() { FUN_00f998f0_moved(this); }                          // 0x00f998f0
     void DrawAtmoQuads(void* viewer, void* a3);   // 0x00f98530
-    void RefractionMapRender(void* viewer, void* a3);   // 0x00fa2a20
+    __forceinline void RefractionMapRender(void* viewer, void* a3);   // 0x00fa2a20
 };
 struct cSPColorRGBA_s00fa_3860 { float r, g, b, a; };
 struct cViewer_s00fa_3860 {
-    void SetClearColor(const cSPColorRGBA_s00fa_3860& c);   // 0x007c3c20
-    void Clear(unsigned mask);                   // 0x007c3c50
-    bool Copy(cViewer_s00fa_3860* src, bool a, bool b);     // 0x007c50b0
-    void SetRaster(int* raster, bool a);         // 0x007c4be0
-    void SetTarget(void* raster);                // 0x007c3cb0
+    __forceinline void SetClearColor(const cSPColorRGBA_s00fa_3860& c) { ((SP::cViewer*)this)->SetClearColor(*(const cSPColorRGBA*)&c); }   // 0x007c3c20
+    __forceinline void Clear(unsigned mask) { ((SP::cViewer*)this)->Clear(mask); }                   // 0x007c3c50
+    __forceinline bool Copy(cViewer_s00fa_3860* src, bool a, bool b) { return ((SP::cViewer*)this)->Copy((const SP::cViewer*)src, a, b); }     // 0x007c50b0
+    __forceinline void SetRaster(int* raster, bool a) { ((SP::cViewer*)this)->SetRenderTarget(*(const SP::cRenderTargetRectID*)raster, a); }         // 0x007c4be0
+    __forceinline void SetTarget(void* raster) { ((SP::cViewer*)this)->SetRaster((rw::graphics::Raster*)raster); }                // 0x007c3cb0
 };
 struct cDirectPropertyList_s00fa_3860 {
-    bool GetDescription(uint32_t id) const;      // 0x006a25a0
+    __forceinline bool GetDescription(uint32_t id) const { return ((const SP::cDirectPropertyList*)this)->BoolProp(id); }   // 0x006a25a0
 };
 struct cTerrainSphereLight {
     int   mId;             // +0x00
@@ -734,8 +900,8 @@ struct SphereChild {
     int   mField1b0;       // +0x1b0
     int   mField1b4;       // +0x1b4
     void* mField1b8;       // +0x1b8
-    void FUN_00fa23d0(cTerrainSphereLight* light);   // 0x00fa23d0
-    void FUN_00f9f1a0();                             // 0x00f9f1a0
+    __forceinline void FUN_00fa23d0(cTerrainSphereLight* light);   // 0x00fa23d0
+    __forceinline void FUN_00f9f1a0() { FUN_00f9f1a0_moved(this); }                             // 0x00f9f1a0
 };
 struct ReleasedObj {
     virtual void v00();
@@ -775,14 +941,14 @@ struct VecRec20 {
     Rec20_s00fa_3860* begin;          // +0x00
     Rec20_s00fa_3860* end;            // +0x04
     Rec20_s00fa_3860* cap;            // +0x08
-    void FUN_00fa1840(Rec20_s00fa_3860* pos, unsigned n, void* local);   // 0x00fa1840
+    __forceinline void FUN_00fa1840(Rec20_s00fa_3860* pos, unsigned n, void* local) { ((Rec20Vector*)this)->insert((Rec20*)pos, n, (Rec20*)local); }   // 0x00fa1840
     void resize(unsigned n);
 };
-void* PropertyManager_s00fa_3860();                           // 0x0067de30
-void* FUN_0067dda0();                              // 0x0067dda0
-void  FreeNamed(void* p);                          // 0x00f47380
-void  FUN_00f9ae80(void* a, void* b, void* c);     // 0x00f9ae80
-Rec20_s00fa_3860* copy_Rec20(const Rec20_s00fa_3860* a, const Rec20_s00fa_3860* b, Rec20_s00fa_3860* c);   // 0x00951bf0
+__forceinline void* PropertyManager_s00fa_3860() { return SP::PropertyManager(); }   // 0x0067de30
+__forceinline void* FUN_0067dda0() { return SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
+__forceinline void  FreeNamed(void* p) { operator delete[](p); }                          // 0x00f47380
+__forceinline void FUN_00f9ae80(void* a, void* b, void* c) { FUN_00f9ae80((RefPair*)a, (RefPair*)b, (RefPair*)c); }     // 0x00f9ae80
+__forceinline Rec20_s00fa_3860* copy_Rec20(const Rec20_s00fa_3860* a, const Rec20_s00fa_3860* b, Rec20_s00fa_3860* c) { return (Rec20_s00fa_3860*)real_c::copy_Rec20(a, b, c); }   // 0x00951bf0
 struct TerrainVt {
 virtual void v00();
 virtual void v04();
@@ -884,19 +1050,22 @@ struct RasterView {
     char pad0[0x12];
     char mLayerIndex;                 // +0x12
 };
-extern cDirectPropertyList_s00fa_3860* gAppProperties;       // 0x15fd918
-extern cViewer_s00fa_3860 g_viewer16c9f60;                   // 0x16c9f60
+#define gAppProperties (*(cDirectPropertyList_s00fa_3860**)&::SP::sAppProperties)
+unsigned char gScatterViewerStorage1[0x174];                  // 0x016c9f60
+#define g_viewer16c9f60 (*(cViewer_s00fa_3860*)gScatterViewerStorage1)
 cViewer_s00fa_3860 gLayerRTTViewer;
+unsigned char gScatterViewerStorage2[0x174];                  // 0x016ca260
+unsigned char gRenderViewerStorage[0x174];                    // 0x016ca410
 namespace SP { void* ThumbnailManager(); }                             // 0x0067ddb0
-void  D3D9Sync();                                 // 0x011f21a0
+
 // ---- items of slice s00fa3860 end
 
 // ---- items of slice s00fa5610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gTerrainZeroVec[3];  // zero vector (x, y, z)
-extern float g_Ident[9];                                // 0x016c9f24 (3x3 block to 0x016c9f44)
+float g_Ident[9];                                // 0x016c9f24
 uint32_t* gpLayerRTTFlags;  // bit 2: base layer redrawn, bit 8: reflection layer redrawn
 void* gBaseLayerResource;
-extern void* g_16c9f5c;                                          // 0x016c9f5c
+extern int g_16c9f5c;
 bool gClearViewerAfterLayerRTT = true;
 struct Vec3f { float x, y, z; };
 struct cQuad {
@@ -910,7 +1079,7 @@ struct cQuad {
     Vec3f sphereCentre;            // +0x70
     float sphereRadius;            // +0x7c
     void Refine();                 // 0x00fb77b0
-    void MarkChild();              // 0x00fb5090
+    __forceinline void MarkChild();              // 0x00fb5090
 };
 struct QItem { cQuad* quad; uint32_t flags; };
 struct QContainer { cQuad* quad; float lod; uint32_t key; uint32_t zero; };
@@ -929,7 +1098,7 @@ struct QuadStack {                 // global at 0x016ca24c
         }
     }
 };
-extern QuadStack g_QuadStack;   // 0x016ca24c
+QuadStack g_QuadStack;
 struct QCVector {                  // eastl::vector<QContainer, sp_vector_allocator>, 0x14 bytes
     QContainer* mpBegin;
     QContainer* mpEnd;
@@ -952,12 +1121,12 @@ struct QCVector {                  // eastl::vector<QContainer, sp_vector_alloca
         CopyRange(last, last, first);
         mpEnd += (first - last);
     }
-    static void* CopyRange(QContainer* a, QContainer* b, QContainer* c);   // 0x00705250 (cdecl)
+    __forceinline static void* CopyRange(QContainer* a, QContainer* b, QContainer* c) { return real_c::copy_705250(a, b, c); }   // 0x00705250 (cdecl)
 };
 struct Property_s00fa_5610 {
     char pad[0x12];
     short type;
-    float* GetFloat();             // 0x0041ea70
+    __forceinline float* GetFloat() { return ((const EA::Variant*)this)->GetFloat(); }   // 0x0041ea70
 };
 struct cDirectPropertyList_s00fa_5610 {
 virtual void v0();
@@ -970,10 +1139,10 @@ virtual void v6();
 virtual void v7();
 virtual void v8();
     virtual bool GetProperty(uint32_t id, Property_s00fa_5610** out);       // +0x24
-    bool GetDescription(uint32_t id);                            // 0x006a25a0 (ret 4)
-    float GetFloatProperty(uint32_t id);                         // 0x006a2710 (ret 4)
+    __forceinline bool GetDescription(uint32_t id) { return ((const SP::cDirectPropertyList*)this)->BoolProp(id); }   // 0x006a25a0 (ret 4)
+    __forceinline float GetFloatProperty(uint32_t id) { return ((const SP::cDirectPropertyList*)this)->GetFloatProperty(id); }   // 0x006a2710 (ret 4)
 };
-extern cDirectPropertyList_s00fa_5610* sAppProperties;                      // 0x015fd918
+#define sAppProps5610 (*(cDirectPropertyList_s00fa_5610**)&::SP::sAppProperties)
 void FUN_00f96b40();                                             // 0x00f96b40
 void FUN_00f96c60();                                             // 0x00f96c60
 void FUN_00f9e120();                                             // 0x00f9e120
@@ -996,8 +1165,8 @@ struct SPTransform {
         for (int i = 0; i < 9; ++i) rot[i] = g_Ident[i];
     }
 };
-struct cViewer_s00fa_5610 {  // 0x007c40f0 / 0x007c3c50
-    void GetTransform(SPTransform* out);
+struct cViewer_s00fa_5610 : SP::cViewer {  // 0x007c40f0 / 0x007c3c50
+    __forceinline void GetTransform(SPTransform* out) { SP::cViewer::GetTransform((cSPTransform*)out); }
     void Clear(unsigned mask);
 };
 struct cTerrainInfo { char pad[0x34]; float radius; };
@@ -1022,9 +1191,9 @@ struct ResRef {
             _InterlockedExchangeAdd(&mRefCount, 0);
     }
 };
-bool GetPropertyAsKey(cDirectPropertyList_s00fa_5610* list, uint32_t id, ResKey* out);   // 0x006a1250
-bool GetPropertyAsVector3(cDirectPropertyList_s00fa_5610* list, uint32_t id, Vec3f* out); // 0x006a1110
-PropertyMgr* PropertyManager_s00fa_5610();                        // 0x0067de30
+__forceinline bool GetPropertyAsKey(cDirectPropertyList_s00fa_5610* list, uint32_t id, ResKey* out) { return real_c::GetPropertyAsKey_006a1250(list, id, out); }   // 0x006a1250
+__forceinline bool GetPropertyAsVector3(cDirectPropertyList_s00fa_5610* list, uint32_t id, Vec3f* out) { return real_c::GetPropertyAsVector3(list, id, out); }   // 0x006a1110
+__forceinline PropertyMgr* PropertyManager_s00fa_5610() { return (PropertyMgr*)SP::PropertyManager(); }   // 0x0067de30
 struct IResMgr {
 virtual void v00();
 virtual void v04();
@@ -1035,14 +1204,14 @@ virtual void v14();
 virtual void v18();
     virtual void* v1c(ResKey key, int d);               // +0x1c
 };
-IResMgr* GetResourceManager_s00fa_5610();                          // 0x0067dd60
+__forceinline IResMgr* GetResourceManager_s00fa_5610() { return (IResMgr*)SP::TextureManager(); }   // 0x0067dd60
 struct RefVec {
     ResRef** mpBegin;
     ResRef** mpEnd;
     ResRef** mpCapacity;
     uint32_t mAlloc[2];
-    void Add(ResRef** value);                                 // 0x00420660 (ret 4)
-    void DoInsertValue(ResRef** pos, const ResRef** value);   // 0x00425a80 (ret 8)
+    __forceinline void Add(ResRef** value) { ((AtomicRefVector*)this)->PushByte(*(const intrusive_ptr<AtomicRefCounted>*)value); }                                 // 0x00420660 (ret 4)
+    __forceinline void DoInsertValue(ResRef** pos, const ResRef** value) { ((RefPtrVec*)this)->DoInsertValue((TextureRefPtr*)pos, *(const TextureRefPtr*)value); }   // 0x00425a80 (ret 8)
     __forceinline void push_back(ResRef* v)
     {
         ResRef** e = mpEnd;
@@ -1064,16 +1233,16 @@ struct ModelKeyVec {
     ResKey* mpEnd;
     ResKey* mpCapacity;
     uint32_t mAlloc[2];
-    void DoCopy(ResKey* last, ResKey* first);         // 0x0050f740 (ret 8)
+    __forceinline void DoCopy(ResKey* last, ResKey* first) { ((Vec12*)this)->erase((T12*)last, (T12*)first); }   // 0x0050f740 (ret 8)
 };
 struct PtrRefVec {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
     uint32_t mAlloc[2];
-    void DoDestroyValues(void** first, void** last);   // 0x5f3680 (ret 8)
+    __forceinline void DoDestroyValues(void** first, void** last) { ((ModelRefVec*)this)->DoDestroyValues((ModelRef*)first, (ModelRef*)last); }   // 0x5f3680 (ret 8)
 };
-void* DoXformCopy(void* a, void* b, void* c);       // 0x00f339d0 (cdecl, 3 args)
+__forceinline void* DoXformCopy(void* a, void* b, void* c) { return FUN_00f339d0((cSPTransform*)a, (cSPTransform*)b, (cSPTransform*)c); }       // 0x00f339d0 (cdecl, 3 args)
 void* DoPtrCopyRefs(void* a, void* b, void* c);     // 0x005f4e10 (cdecl, 3 args)
 struct Entry8_s00fa_5610 { RefObj* mObj; void* mParam; };
 struct Entry8Vec {
@@ -1169,19 +1338,19 @@ virtual void vfn2();
     void AddEntry8b0(RefObj* obj, void* param);               // 0x00fa6320
     void AddEntry8c4(RefObj* obj, void* param);               // 0x00fa63d0
 
-    void ApplyModelFootprint(const void* xform, void* props, void* a3, float* faceBoxes, bool bDecal);   // 0x00fa3c10
+    __forceinline void ApplyModelFootprint(const void* xform, void* props, void* a3, float* faceBoxes, bool bDecal);   // 0x00fa3c10
 
     // Fixed-RTT helpers (this-relative, callee cleans the stack arguments).
-    void FUN_00fa3860(void* a, void* b);                      // 0x00fa3860
+    __forceinline void FUN_00fa3860(void* a, void* b);                      // 0x00fa3860
     void FUN_00f9c470(void* a, void* b);                      // 0x00f9c470
-    void FUN_00f9df20(void* a, void* b, void* c, void* d);    // 0x00f9df20
+    __forceinline void FUN_00f9df20(void* a, void* b, void* c, void* d);    // 0x00f9df20
     void FUN_00f998f0();                                      // 0x00f998f0
 };
 // ---- items of slice s00fa5610 end
 
 // ---- items of slice s00fa75f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void* __cdecl AllocEA(unsigned int size, int flags, int a, const char* name, int b, int c, const char* file, int line); // 0xf473d0
+__forceinline void* __cdecl AllocEA(unsigned int size, int flags, int a, const char* name, int b, int c, const char* file, int line) { return operator new[](size, (size_t)flags, (size_t)a, name, b, (unsigned)c, file, line); } // 0xf473d0
 void __cdecl FreeArray(void* p);                                                                                         // 0xf47380
 struct FVec {            // eastl::vector<float> body (begin/end/capacity)
     float* b;
@@ -1196,8 +1365,8 @@ struct ImgBase {
     uint32_t pad2[2];
     ImgBase();                    // 0xf8ee70
     void Init(int n);             // 0xf92250
-    void Assign(ImgBase* src);    // 0xf88360
-    void Finish();                // 0xf918d0
+    __forceinline void Assign(ImgBase* src) { ((SP::cTerrainMap<float>*)this)->CopyMap(*(const SP::cTerrainMap<float>*)src); }    // 0xf88360
+    __forceinline void Finish() { ((CubeMapBuffer_s00f918d0*)this)->SmoothEdges(); }                // 0xf918d0
     void Fini();                  // 0xf8f970 (stack-image destructor)
     void CubeEdge(int face, int x, int y, float* data, const float* w, float scale);   // 0xf87d20
 };
@@ -1219,7 +1388,8 @@ struct Ctx {                      // object at Cls+0x2c
 struct O2 { uint32_t pad[10]; uint8_t* tbl; };          // +0x28
 struct O1 { uint32_t pad[0xcb]; O2* o2; };              // +0x32c
 struct O210 {
-    void Use(Img* h);   // 0xfc42a0
+    void RebuildControlMaps(void* p);
+    __forceinline void Use(Img* h);   // 0xfc42a0
 };
 struct Cls {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
@@ -1299,12 +1469,12 @@ struct PropListRef {                        // intrusive ref holder
     ~PropListRef() { if (p) p->Release(); }
     PropList** AsPP() { if (p) { PropList* o = p; p = 0; o->Release(); } return &p; }
 };
-PropMgr* PropertyManager();                                                 // 0x0067de30
-bool GetPropertyAsVector3(PropList* l, uint32_t id, cSPVector3& out);          // 0x006a1110
-bool GetPropertyAsVector2(PropList* l, uint32_t id, Vector2& out);          // 0x006a10c0
-struct AppProperties { bool GetDescription(uint32_t id); };                  // 0x006a25a0
-extern AppProperties* sAppProperties_s00fa_9d20;                                        // 0x015fd918
-uint32_t __cdecl MakeRelevelExtra(const cSPTransform_s00fa_9d20* t, const Key_s00fa_9d20* k);     // 0x00f96390
+__forceinline PropMgr* PropertyManager() { return (PropMgr*)SP::PropertyManager(); }   // 0x0067de30
+__forceinline bool GetPropertyAsVector3(PropList* l, uint32_t id, cSPVector3& out) { return real_c::GetPropertyAsVector3(l, id, &out); }   // 0x006a1110
+__forceinline bool GetPropertyAsVector2(PropList* l, uint32_t id, Vector2& out) { return real_c::GetPropertyAsVector2(l, id, &out); }   // 0x006a10c0
+struct AppProperties { __forceinline bool GetDescription(uint32_t id) { return ((const SP::cDirectPropertyList*)this)->BoolProp(id); } };                  // 0x006a25a0
+#define sAppProperties_s00fa_9d20 (*(AppProperties**)&::SP::sAppProperties)
+__forceinline uint32_t __cdecl MakeRelevelExtra(const cSPTransform_s00fa_9d20* t, const Key_s00fa_9d20* k) { return HashTerrainDesc((void*)t, (void*)k); }     // 0x00f96390
 struct cRelevel {
     cSPTransform_s00fa_9d20 mTransform;                // +0x00
     Rect mBounds[6];                        // +0x38
@@ -1330,7 +1500,7 @@ struct cRelevel {
 cRelevel* __cdecl CopyRelevels(cRelevel* first, cRelevel* last, cRelevel* dest);   // 0x00f9f770
 struct RelevelVector {
     cRelevel* mBegin; cRelevel* mEnd; cRelevel* mCap; Allocator mAlloc;
-    void DoInsertValue(cRelevel* pos, const cRelevel& v);                      // 0x00fa47b0
+    __forceinline void DoInsertValue(cRelevel* pos, const cRelevel& v);                      // 0x00fa47b0
     __forceinline void push_back(const cRelevel& v)
     {
         if (mEnd < mCap) ::new (mEnd++) cRelevel(v);
@@ -1347,7 +1517,7 @@ struct RelevelVector {
 struct KeyVector {
     Key_s00fa_9d20* mBegin; Key_s00fa_9d20* mEnd; Key_s00fa_9d20* mCap; Allocator mAlloc;
     KeyVector() : mBegin(0), mEnd(0), mCap(0) {}
-    Key_s00fa_9d20* erase(Key_s00fa_9d20* first, Key_s00fa_9d20* last);                                          // 0x0050f740
+    __forceinline Key_s00fa_9d20* erase(Key_s00fa_9d20* first, Key_s00fa_9d20* last) { return (Key_s00fa_9d20*)((Vec12*)this)->erase((T12*)first, (T12*)last); }   // 0x0050f740
     ~KeyVector() { if (mBegin && ((int*)mBegin)[-1]) operator delete[](mBegin); }
 };
 struct XformVector {
@@ -1355,15 +1525,15 @@ struct XformVector {
     XformVector() : mBegin(0), mEnd(0), mCap(0) {}
     ~XformVector() { if (mBegin && ((int*)mBegin)[-1]) operator delete[](mBegin); }
 };
-void __cdecl ReadKeyArray(PropList* p, uint32_t id, int type, KeyVector* dst);           // 0x00f34d40
-void __cdecl ReadTransformArray(PropList* p, uint32_t id, int type, XformVector* dst);   // 0x00fa9040
+__forceinline void __cdecl ReadKeyArray(PropList* p, uint32_t id, int type, KeyVector* dst) { s00f347e0::CopySelectedInfo(p, id, (unsigned short)type, (s00f347e0::InfoVec*)dst); }           // 0x00f34d40
+__forceinline void __cdecl ReadTransformArray(PropList* p, uint32_t id, int type, XformVector* dst) { GetPropertyTransforms((cProperty_s00fa_86c0*)p, (void*)id, (unsigned short)type, *(TransformVec*)dst); }   // 0x00fa9040
 struct cTerrainStateMgr_s00fa_9d20 {
     bool HasWaterSettings();                                // 0x00fb89f0
     void SetWaterSettings(float a, float b, int c);         // 0x00fbddb0 (ret 0xc)
-    void SetTileRange(float a, float b);                    // 0x00fbd880 (ret 8)
-    void SetScaleA(uint32_t v);                             // 0x00fbaf10
-    void SetScaleB(uint32_t v);                             // 0x00fbaf50
-    void SetVec2(Vector2* v);                               // 0x00fb7bd0
+    __forceinline void SetTileRange(float a, float b);                    // 0x00fbd880 (ret 8)
+    __forceinline void SetScaleA(uint32_t v);                             // 0x00fbaf10
+    __forceinline void SetScaleB(uint32_t v);                             // 0x00fbaf50
+    __forceinline void SetVec2(Vector2* v);                               // 0x00fb7bd0
     void UpdateFromDefinition(PropList* def);               // 0x00fbc130
 };
 struct cTerrainMapSet { void SetValue(float v); };          // 0x00963760
@@ -1382,8 +1552,8 @@ struct cTerrainSphere_s00fa_9d20 {
     RelevelVector mRelevelC;                // +0x798
     char pad7ac[0x814 - 0x7ac];
     uint32_t mCamOffsetY;                   // +0x814
-    void ClearModels();                     // 0x00fa5e40
-    void SetModels();                       // 0x00fa96d0
+    __forceinline void ClearModels();                     // 0x00fa5e40
+    __forceinline void SetModels();                       // 0x00fa96d0
     void SetDefinition(PropList* def);  // 0x00fa9d20 (cTerrainSphere::SetDefinition)
 };
 static __forceinline bool GetTyped(PropList* l, uint32_t id, int type, Property_s00fa_9d20*& p)
@@ -1393,9 +1563,9 @@ static __forceinline bool GetTyped(PropList* l, uint32_t id, int type, Property_
 // ---- items of slice s00fa9d20 end
 
 // ---- items of slice s00faa5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gTerrainMapJobFlags;                     // 0x016c9e64
+#define gTerrainMapJobFlags g_TerrainInitCount
 extern void TerrainMapJobCallback();                // 0x00fa9830
-extern int   g16c9e7c[3];                                       // 0x016c9e7c
+int g16c9e7c[3];
 extern void __cdecl FUN_00fbf570(int arg, float radius, int count);             // 0x00fbf570
 #pragma intrinsic(_InterlockedExchange)
 namespace EA {
@@ -1408,7 +1578,7 @@ struct Allocator_s00fa_a5c0 { const char* mpName; };
 struct Matrix3 {
     cSPVector3 row0, row1, row2;
     Matrix3() {}
-    Matrix3& Assign(const Matrix3& m);          // 0x0041cb40
+    __forceinline Matrix3& Assign(const Matrix3& m) { return (Matrix3&)((rw_M33*)this)->Assign((const rw_M33&)m); }          // 0x0041cb40
 };
 struct Matrix3I_s00fa_a5c0 { cSPVector3 row0, row1, row2; };
 struct cSPTransformI {                              // transform as copied by the +0x770/+0x784 loops
@@ -1447,9 +1617,9 @@ struct cRelevel_s00fa_a5c0 {                                   // 0xac bytes in 
 struct KeyVector_s00fa_a5c0 {
     Key_s00fa_a5c0* mBegin; Key_s00fa_a5c0* mEnd; Key_s00fa_a5c0* mCap; Allocator_s00fa_a5c0 mAlloc;
     KeyVector_s00fa_a5c0() : mBegin(0), mEnd(0), mCap(0) {}
-    void Reserve(int n);                            // 0x0041e4d0 (Vec3Vec_Reserve, 12-byte elements)
+    __forceinline void Reserve(int n) { ((Vec3Vec*)this)->reserve((unsigned int)n); }   // 0x0041e4d0 (Vec3Vec_Reserve, 12-byte elements)
     void DoInsertValue(Key_s00fa_a5c0* pos, const Key_s00fa_a5c0& v);     // 0x004e3e10
-    Key_s00fa_a5c0* erase(Key_s00fa_a5c0* first, Key_s00fa_a5c0* last);              // 0x0050f740
+    __forceinline Key_s00fa_a5c0* erase(Key_s00fa_a5c0* first, Key_s00fa_a5c0* last) { return (Key_s00fa_a5c0*)((Vec12*)this)->erase((T12*)first, (T12*)last); }   // 0x0050f740
     __forceinline void push_back(const Key_s00fa_a5c0& v) {
         if (mEnd < mCap) ::new (mEnd++) Key_s00fa_a5c0(v);
         else DoInsertValue(mEnd, v);
@@ -1459,9 +1629,9 @@ struct KeyVector_s00fa_a5c0 {
 struct XformVector_s00fa_a5c0 {
     cSPTransform_s00fa_a5c0* mBegin; cSPTransform_s00fa_a5c0* mEnd; cSPTransform_s00fa_a5c0* mCap; Allocator_s00fa_a5c0 mAlloc;
     XformVector_s00fa_a5c0() : mBegin(0), mEnd(0), mCap(0) {}
-    void Reserve(int n);                            // 0x00b04c50
-    void DoInsertValue(cSPTransform_s00fa_a5c0* pos, const cSPTransform_s00fa_a5c0& v);   // 0x00423960
-    void DoInsertValue(cSPTransform_s00fa_a5c0* pos, const cSPTransformI& v);  // same function; the record is passed by address
+    __forceinline void Reserve(int n) { ((VVec*)this)->reserve((unsigned int)n); }   // 0x00b04c50
+    __forceinline void DoInsertValue(cSPTransform_s00fa_a5c0* pos, const cSPTransform_s00fa_a5c0& v) { ((Record56Vector*)this)->DoInsertValue((cSPTransform*)pos, *(const cSPTransform*)&v); }   // 0x00423960
+    __forceinline void DoInsertValue(cSPTransform_s00fa_a5c0* pos, const cSPTransformI& v) { ((Record56Vector*)this)->DoInsertValue((cSPTransform*)pos, *(const cSPTransform*)&v); }  // same function; the record is passed by address
     template <class U> __forceinline void push_back(const U& v) {
         if (mEnd < mCap) ::new (mEnd++) cSPTransform_s00fa_a5c0(v);
         else DoInsertValue(mEnd, v);
@@ -1473,7 +1643,7 @@ struct Variant_s00fa_a5c0 {
     uint32_t data[4]; uint16_t flags; uint16_t type;
     Variant_s00fa_a5c0() { flags = 0; type = 0; }
     void Set(int a, int b, void* ptr, int elemSize, int count);     // 0x0093dd80
-    void Destruct(int);                                             // 0x0093db80
+    __forceinline void Destruct(int a) { ((EA::Variant*)this)->Destruct(a != 0); }   // 0x0093db80
     ~Variant_s00fa_a5c0() { if (flags & 4) Destruct(0); }
 };
 struct IConfigSink {
@@ -1544,7 +1714,8 @@ virtual void vd4();
     virtual bool vd8();                                         // +0xd8
 };
 struct TerrainConfig_s00fa_a5c0;
-struct cTerrainSphereQuad_s00fa_a5c0;
+namespace SP { struct cTerrainSphereQuad_s00fa_a5c0; }
+using SP::cTerrainSphereQuad_s00fa_a5c0;
 struct cTerrainSphereRegion;
 struct cJob_s00fa_a5c0;
 struct cTerrainSphere_s00fa_a5c0 : cTerrainSphereVBase {
@@ -1592,15 +1763,15 @@ struct cTerrainSphere_s00fa_a5c0 : cTerrainSphereVBase {
     float mRegions[6][4];                       // +0x828  region of each of the 6 quads
     char pad888[0xa48 - 0x888];
     int mFieldA48;                              // +0xa48  countdown
-    void SetModels();                           // 0x00fa96d0
+    __forceinline void SetModels();                           // 0x00fa96d0
     void SaveModifications();  // 0x00faa5c0 (cTerrainSphere::SaveModifications)
     void AddToEffectsSystem();                  // 0x00f977c0
-    void UpdateQuadsPostCamera(int arg);        // 0x00fa5610
+    __forceinline void UpdateQuadsPostCamera(int arg);        // 0x00fa5610
     void UpdatePostCamera(int arg1, int arg2);  // 0x00faad80
-    void FUN_00f9b8c0(int* a, int* b, int flag, int zero, float radius);   // 0x00f9b8c0
+    __forceinline void FUN_00f9b8c0(int* a, int* b, int flag, int zero, float radius);   // 0x00f9b8c0
     void FUN_00f96370();                        // 0x00f96370
     void FUN_00f96f90();                        // 0x00f96f90
-    void FUN_00f9ba40(int arg);                 // 0x00f9ba40
+    __forceinline void FUN_00f9ba40(int arg);                 // 0x00f9ba40
 };
 template <class R> static __forceinline void AppendRelevels(KeyVector_s00fa_a5c0& keys, XformVector_s00fa_a5c0& xf, const RecVec<R>& v)
 {
@@ -1626,7 +1797,7 @@ virtual void m2();
 virtual void m3();
     virtual bool CanRegister(void* owner);          // +0x10
 };
-cJobManager* GetJobManager();                       // 0x0068f4d0
+__forceinline cJobManager* GetJobManager() { return (cJobManager*)SP::GetJobManager(); }   // 0x0068f4d0
 struct cILayerI {
     virtual void l0();                              // +0x00 (register callback)
     virtual int Release();                          // +0x04
@@ -1654,7 +1825,7 @@ struct cTerrainMapJobInfo : cILayerI, IEventModifierI, cTerrainMapJobBase {
     }
     virtual void l0();                              // registers the callback
 };
-void* AllocJobInfo(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+__forceinline void* AllocJobInfo(size_t size, const char* name, int a, int b, int c, int d) { return operator new[](size, name, a, (unsigned)b, (const char*)c, d); }  // 0x00f473a0
 struct cQuadElem {                                   // 0x110-byte element
     void*    mpBegin;                                // +0x00
     void*    mpEnd;                                  // +0x04
@@ -1794,14 +1965,17 @@ virtual void n154();
 virtual void n158();
     virtual void v15c(int a, void* b, float c);                 // +0x15c
 };
-cModelManagerVBase* ModelManager_s00fa_a5c0();                             // 0x0067dd80
+__forceinline cModelManagerVBase* ModelManager_s00fa_a5c0() { return (cModelManagerVBase*)SP::ModelManager(); }   // 0x0067dd80
+namespace SP {
 struct cTerrainSphereQuad_s00fa_a5c0 {
     void TraverseSubdivided(int level, const float* rect);      // 0x00fb0d20
     void MarkVerticesDirty(int level, const float* rect);       // 0x00faf140
     void MarkIndicesDirty(int level, const float* rect);        // 0x00faf400
 };
+}
+using SP::cTerrainSphereQuad_s00fa_a5c0;
 struct cTerrainSphereRegion {
-    void FUN_00fc7b30(int arg);                                 // 0x00fc7b30
+    __forceinline void FUN_00fc7b30(int arg);                                 // 0x00fc7b30
 };
 // ---- items of slice s00faa5c0 end
 
@@ -1852,7 +2026,7 @@ struct cRibbonFacePoly
     uint32_t            mPad[4];        // +0xb0 bounds (written by ComputeBounds)
     cRibbonFaceVertex_s00fa_b2b0   mPatch[4];      // +0xc0 bilinear patch (written by BuildPatch)
 
-    void resize(int n);                 // fixed_vector::resize, 0x00fa4730
+    __forceinline void resize(int n) { ((VecRec20*)this)->resize((unsigned)n); }   // fixed_vector::resize, 0x00fa4730
     void ComputeBounds();               // 0x00fafda0 (name guessed)
     void BuildPatch();                  // 0x00faff10 (name guessed)
 
@@ -1867,7 +2041,7 @@ struct cRibbonPolyList
     cRibbonFacePoly* mpCapacity;
     uint32_t         mAllocator[2];
 
-    void push_back();                   // 0x00fab230 (default-constructed element)
+    __forceinline void push_back();                   // 0x00fab230 (default-constructed element)
     cRibbonFacePoly& back() { return *(mpEnd - 1); }
 };
 }
@@ -1875,10 +2049,11 @@ namespace SP {
 void ClipBrushPoly(cBrushVertex* verts, int* numVerts, const cSPVector3* plane);
 }
 namespace SP {
-extern cSPVector3 gCubeFacePlanes[6][4];   // 0x016d6fa8: 4 edge planes per cube face
+extern "C" unsigned int gCubeFaceClipPlanes[];   // 0x016d6fa8: 4 edge planes per cube face
+#define gCubeFacePlanes ((cSPVector3(*)[4])gCubeFaceClipPlanes)
 }
 namespace SP {
-extern uint8_t    gCubeFaceAxes[3][4];     // 0x01490418: {0,1,2}, {2,0,1}, {1,2,0}
+uint8_t    gCubeFaceAxes[3][4] = { { 0, 1, 2, 0 }, { 2, 0, 1, 0 }, { 1, 2, 0, 0 } };     // 0x01490418
 }
 namespace SP {
 static __forceinline cCubeMapCoord_s00fa_b2b0 ToCubeMapCoord(const cSPVector3& p)
@@ -1933,7 +2108,7 @@ namespace SP {
 void  Sub_f47380(void* p);                    // 0x00f47380
 }
 namespace SP {
-unsigned Sub_932e50(void* data, int len, unsigned seed); // 0x00932e50
+__forceinline unsigned Sub_932e50(void* data, int len, unsigned seed) { return EA::Hash::FNV1((const uint8_t*)data, len, seed); } // 0x00932e50
 }
 namespace SP {
 int   Sub_97ef00(void* self);                 // 0x0097ef00
@@ -1976,6 +2151,7 @@ public:
     uint8_t mPad9c[0x36c - 0x9c]; // +0x9c
     int   mVal36c;       // +0x36c
 };
+__forceinline void cTerrainSphere_s00fa_a5c0::FUN_00f96370() { ((cTerrainOverlay*)this)->ToggleFlag(); }
 struct cTerrainSphere_s00f9_55f0 {
     void RemoveFromEffectsSystem();   // 0x00f96520
 };
@@ -1991,23 +2167,24 @@ struct cGridTool {
 struct Rect4 { uint32_t v[4]; };     // 16-byte rect returned by the state manager
 Rect4 gWaterViewRect;
 uint32_t gWaterViewRectInitGuard;
-extern uint32_t g_16f65a0;           // 0x016f65a0  active vertex descriptor
+
 uint32_t gMultipleStreamsVertexDesc;
-extern uint32_t g_16f9110;           // 0x016f9110  soft-state-dirty flags
-extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
-extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
+
+#define g_16ca3d4 ((uint8_t*)g_rttNames)
+#define g_sAppProps (*(void**)&::SP::sAppProperties)
 extern const float  C_1485720;       // 0x01485720 = 1.0f
 extern const float  C_1471064;       // 0x01471064 effect scale
 extern const float  C_13f9428;       // 0x013f9428 lod epsilon
 extern const float  C_15b118c;       // 0x015b118c fov scale
-extern const float  C_13ec4b8;       // 0x013ec4b8 1e-08f
+
 extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
-extern "C" int __stdcall QueryPerformanceCounter_imp(long long* out);  // IAT 0x013cc2b8
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64* out);  // IAT 0x013cc2b8
 #undef V
 void   __cdecl FUN_00fb9aa0(float a, float b, float c);                 // 0x00fb9aa0
 float  __fastcall FUN_00fb8a00_fastcall(void* self);  // 0x00fb8a00 (alias: this function calls it with the thiscall-style getter spelling)
-uint32_t __cdecl GetTerraformPlanetType(float r);    // 0x00fc1fd0
-void   __cdecl FUN_00777ae0(uint32_t shader, const void* data, int zero); // 0x00777ae0
+namespace SP { unsigned int GetTerraformPlanetType(float r); }
+using SP::GetTerraformPlanetType;    // 0x00fc1fd0
+__forceinline void   FUN_00777ae0(uint32_t shader, const void* data, int zero) { FUN_00777ae0((unsigned short)shader, (void*)data, (char)zero); }   // 0x00777ae0
 typedef void (__thiscall *tq2)(void*, void*, uint32_t, uint32_t);
 typedef void (__thiscall *tq3)(void*, void*, uint32_t, uint32_t, uint32_t);
 typedef void (__thiscall *tq4)(void*, uint32_t, uint32_t, int);
@@ -2017,10 +2194,10 @@ void   __cdecl FUN_00fb6cd0x();
 void   __cdecl FUN_00fb6e00x();
 void   __cdecl FUN_00fb3040x();
 int    __cdecl rw_VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
-void   __fastcall rw_VertexDescriptor_SetActive(void* self);             // 0x011f2bc0
-void   __fastcall FUN_007c3c10(void* self);           // 0x007c3c10
-void*  __cdecl FUN_00f48a70();                       // 0x00f48a70  TerrainEditor / Compositor
-bool   __cdecl FUN_00f678a0();                       // 0x00f678a0
+struct VertexDescriptor_s011f2bc0;
+void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* desc);   // 0x011f2bc0
+__forceinline void   __fastcall FUN_007c3c10(void* self) { ((const SP::cViewer*)self)->EndUpdate(); }   // 0x007c3c10
+__forceinline void*  __cdecl FUN_00f48a70() { return SP::TerrainEditor(); }                       // 0x00f48a70  TerrainEditor / Compositor
 bool   __cdecl FUN_00fad140(void* decal, int face, float* box);   // 0x00fad140
 bool   __cdecl FUN_00fad550(void* decal, int face, uint32_t a);    // 0x00fad550
 bool   __cdecl FUN_00f6a960(void* src, const uint32_t* rectId, int face,
@@ -2028,8 +2205,8 @@ bool   __cdecl FUN_00f6a960(void* src, const uint32_t* rectId, int face,
                             int a, int c, float one, float one2, void* g);
 uint32_t* __cdecl FUN_00700120(void* frustum, const void* a, const void* b, int c);
 typedef uint32_t (__fastcall *tFrust)(void* self, void* pad, const void* a, const void* b, int c);
-float  __cdecl FUN_00f63e10(float x);                // 0x00f63e10 sqrt helper used by the quad test
-bool  __cdecl GetDescription(void* list, uint32_t id);                 // 0x006a25a0
+__forceinline float  __cdecl FUN_00f63e10(float x) { return (float)SP_AngleToCos(x); }                // 0x00f63e10 sqrt helper used by the quad test
+__forceinline bool  GetDescription(void* list, uint32_t id) { return ((const SP::cDirectPropertyList*)list)->BoolProp(id); }   // 0x006a25a0
 struct cPropertyList_s00f9_77c0 {
     bool GetDescription(uint32_t id);        // 0x006a25a0 __thiscall ret 4
 };
@@ -2042,8 +2219,8 @@ struct cStopwatch {
 };
 struct cLimitStopwatch : cStopwatch {
     long long mnEndTime;                     // +0x18
-    void Construct(int n, bool b);           // 0x93a560
-    void SetTimeLimit(uint32_t ms, bool b);  // 0x93a480
+    __forceinline void Construct(int n, bool b) { ((EA::Stopwatch*)this)->EA::Stopwatch::Stopwatch(n, b); }   // 0x93a560
+    __forceinline void SetTimeLimit(uint32_t ms, bool b) { ((EA::LimitStopwatch*)this)->SetTimeLimit(ms, b); }  // 0x93a480
 };
 struct ViewFrame {
     uint32_t m00, m04;
@@ -2065,7 +2242,7 @@ struct ViewFrame {
     int32_t  m1d4;                           // +0x1d4
     uint8_t  pad1d8[0x2f4 - 0x1d8];
     void*    mStreams[14];                   // +0x2f4
-    float    GetF();                         // 0x00fb8a00 (thiscall)
+    __forceinline float GetF();                         // 0x00fb8a00 (thiscall)
 };
 struct AppHeader {                           // object at [0x15fd918]+0x3c
     uint8_t pad[0x84];
@@ -2160,17 +2337,19 @@ struct cTerrainSphere_s00f9_77c0 {
     uint8_t  pad8e8[0x92c - 0x8e8];
     uint8_t  mFrustum[0x3c];                                 // +0x92c
 };
+__forceinline void cTerrainSphere_s00fa_3860::DrawAtmoQuads(void* viewer, void* a3) { ((cTerrainSphere_s00f9_77c0*)this)->DrawAtmoQuads((uint32_t)viewer, (uint32_t)a3); }
+__forceinline void cTerrainSphere_s00fa_a5c0::AddToEffectsSystem() { ((cTerrainSphere_s00f9_77c0*)this)->AddToEffectsSystem(); }
 // ---- items of slice s00f977c0 end
 
 // ---- items of slice s00f9a610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;        // 0x01485720 == 1.0f
-extern const float kTwo;        // 0x01470f1c == 2.0f
+#define kTwo g_f1470f1c
 extern const float kBig;        // 0x01465544 == 500.0f
 extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
 extern void* vtbl_01490940;     // 0x01490940
 extern void* vtbl_0149093c;     // 0x0149093c
-extern float g_DAT_16c9f24;     // 0x016c9f24
+#define g_DAT_16c9f24 g_Ident[0]
 void* __cdecl MemZero(void* p, int value, unsigned int size);       // 0x011e073e (CRT memset thunk)
 struct float3 {
     float x, y, z;
@@ -2187,7 +2366,7 @@ struct IRefCounted2 {
     int mRefCount;                 // +0x04
 };
 struct IFaceGrid {
-    void FlushRect(void* a, int face, Rect_s00f9_a610* r);   // 0x00f92ff0 (ret 0xc)
+    __forceinline void FlushRect(void* a, int face, Rect_s00f9_a610* r) { ((SP::cHeightRanges*)this)->FlushRect((cTerrainMapU16*)a, face, (const float*)r); }   // 0x00f92ff0 (ret 0xc)
 };
 struct cPlanetData2 {
     uint8_t pad0[8];
@@ -2222,8 +2401,8 @@ struct cViewer2 {
     uint8_t pad[0x178];
     uint8_t mX178[0x10];        // +0x178
     float   mF188;              // +0x188
-    bool Update();              // 0x007c4fd0
-    void Clear(uint32_t f);     // 0x007c3c50
+    __forceinline bool Update() { return ((SP::cViewer*)this)->BeginUpdate(); }              // 0x007c4fd0
+    __forceinline void Clear(uint32_t f) { ((const SP::cViewer*)this)->Clear(f); }     // 0x007c3c50
     void Reset();               // 0x007c3c10
 };
 struct IMaterialMgr {
@@ -2231,23 +2410,22 @@ struct IMaterialMgr {
     uint8_t pad[0x28 - 4];
     virtual void* Get(uint32_t id);   // +0x28
 };
-IMaterialMgr* __cdecl MaterialManager();                  // 0x0067dd70
-bool __cdecl FUN_006ddcc0(int a, int b, void* c, void* d);   // 0x006ddcc0
+__forceinline IMaterialMgr* MaterialManager() { return (IMaterialMgr*)SP::MaterialManager(); }   // 0x0067dd70
+__forceinline bool FUN_006ddcc0(int a, int b, void* c, void* d) { return real_c::FUN_006ddcc0(a, b, c, d); }   // 0x006ddcc0
 void __cdecl FUN_006ddd80(int a, void* b, int c, void* d);    // 0x006ddd80
 struct cSPTransform_s00f9_a610 {
     uint8_t pad[0x178];
-    void BackTransformPoint(float3* p);   // 0x004ff6d0 (ret 4)
+    __forceinline void BackTransformPoint(float3* p) { ((const cSPTransform*)this)->BackTransformPoint(*(cSPVector3*)p); }   // 0x004ff6d0 (ret 4)
 };
 uint32_t __cdecl ColorRGBAToU32(float* rgba);             // 0x????????
 struct cTerrainSphereDecal_s00f9_a610 {
-    bool GetBBoxForFace(uint32_t face, float* out);       // 0x???????? 0x00fad140
+    __forceinline bool GetBBoxForFace(uint32_t face, float* out);       // 0x???????? 0x00fad140
 };
-void __cdecl SetShaderParam(int id, void* a, int b);      // 0x00777ae0 (ret 0xc)
-void __cdecl SkyStateUpdate(void* self);                  // 0x00f98970
+__forceinline void SetShaderParam(int id, void* a, int b) { FUN_00777ae0((unsigned short)id, a, (char)b); }   // 0x00777ae0 (ret 0xc)
 void __cdecl FUN_00f992e0();                              // 0x00f992e0
-void* __cdecl GetManager67b();                            // 0x0067dd50
-void __cdecl Variant_Destruct(Variant* v, int a);         // EA::Variant::Destruct
-bool __cdecl SP_GetPropertyAsVector3(void* props, uint32_t id, float* out);  // SP::GetPropertyAsVector3
+__forceinline void* GetManager67b() { return SP::Renderer_0067dd50(); }   // 0x0067dd50
+__forceinline void __cdecl Variant_Destruct(Variant* v, int a) { v->Destruct(a != 0); }   // 0x0093db80
+__forceinline bool __cdecl SP_GetPropertyAsVector3(void* props, uint32_t id, float* out) { return real_c::GetPropertyAsVector3((cPropertyList*)props, id, (Vector3*)out); }   // 0x006a1110
 void __cdecl FUN_006a3570(void* v);                       // 0x006a3570
 void __cdecl FUN_00fbd880(float a, float b);              // 0x00fbd880
 void __cdecl FUN_00fbaf10(uint32_t a);                    // 0x00fbaf10
@@ -2259,7 +2437,7 @@ struct IPropListC {
     virtual void Del(uint32_t id);               // +0x18
 };
 struct vtbl_GmeRefCount { int f; };
-extern vtbl_GmeRefCount vtbl_GmeRefCount0;    // 0x013ef094
+#define vtbl_GmeRefCount0 (*(vtbl_GmeRefCount*)kRefCountBaseVtbl)
 struct DecalSphere_s00f9_abc0;
 struct cTerrainSphere141 {
     uint32_t mDecalId;              // +0x00 (layer << 24 | index)
@@ -2321,9 +2499,9 @@ struct cSPTransform2 {
     cSPTransform2* Init(const cSPTransform2* src);
     cSPTransform2* CopyFrom(const float* pos, const cSPTransform2* src, bool flag);
 };
-void __cdecl Matrix3_Assign(Matrix33* dst, float* src);   // 0x0041cb40
-void* __cdecl cSPTransformOps_Assign(void* dst, const void* src);  // 0x00537dc0
-void* __cdecl FUN_00f96390(void* a, void* b);            // 0x00f96390
+__forceinline void Matrix3_Assign(Matrix33* dst, float* src) { ((rw_M33*)dst)->Assign(*(const rw_M33*)src); }   // 0x0041cb40
+__forceinline void* cSPTransformOps_Assign(void* dst, const void* src) { return (void*)&(*(cSPTransform*)dst = *(const cSPTransform*)src); }   // 0x00537dc0
+__forceinline void* __cdecl FUN_00f96390(void* a, void* b) { return (void*)HashTerrainDesc(a, b); }            // 0x00f96390
 struct cSkyThing {
     virtual void v0();
     uint8_t pad[0x94 - 4];
@@ -2345,28 +2523,27 @@ struct cLightSet400 {
 
 // ---- items of slice s00f9b620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_sAppProperties;      // 0x015fd918
-extern float g_fHalf;               // 0x01471064 == 0.5f
-extern float g_fColorScale;         // 0x013eecd4 == 1/255
-extern uint32_t g_imgIdsA[];        // 0x014904ac
-extern uint32_t g_imgIdsB[];        // 0x0149047c
-extern uint32_t g_imgIdsC[];        // 0x01490494
-extern void* g_imgMgr;              // 0x015b11f0
-extern float g_dat15b1194;          // 0x015b1194
-extern float g_dat15b1198;          // 0x015b1198
-extern float g_dat15b119c;          // 0x015b119c
-extern void* g_dat016c9e40;         // 0x016c9e40
-extern int   g_dat016c9e44[];       // 0x016c9e44
-extern uint32_t g_colorMap[2];      // 0x015b1218
-void*  __cdecl SP_TerrainEditor();                        // 0x00f48a70
-void*  __cdecl SP_MaterialManager();                      // 0x0067dd70
-void*  __cdecl FUN_0067dd60();                            // 0x0067dd60
-namespace SP { void*  __cdecl ShadowWorld(); }                            // 0x0067ddc0
-void   __cdecl FUN_006dde30(int a, int b, void* c);       // 0x006dde30
+
+
+uint32_t g_imgIdsA[] = { 0xb2f0bac7, 0xb2f0bac6, 0xb2f0bac5, 0xb2f0bac4, 0xb2f0bac3, 0xb2f0bac2 };
+uint32_t g_imgIdsB[] = { 0x4ed7a117, 0x4ed7a116, 0x4ed7a115, 0x4ed7a114, 0x4ed7a113, 0x4ed7a112 };
+uint32_t g_imgIdsC[] = { 0x3b5ba863, 0x3b5ba862, 0x3b5ba861, 0x3b5ba860, 0x3b5ba867, 0x3b5ba866 };
+#define g_imgMgr (*(void**)&gScatterTextureGroup)
+float gScatterAxisX = 0.0f;
+float gScatterAxisY = 1.0f;
+float gScatterAxisZ = 0.0f;
+#define g_dat016c9e40 (*(void**)&g_texTerrain)
+#define g_dat016c9e44 ((int*)g_rttHandles)
+uint32_t g_colorMap[] = { 0xffffffff, 0xffffffff };
+__forceinline void*  __cdecl SP_TerrainEditor() { return SP::TerrainEditor(); }                        // 0x00f48a70
+__forceinline void*  SP_MaterialManager() { return SP::MaterialManager(); }   // 0x0067dd70
+__forceinline void*  FUN_0067dd60() { return SP::TextureManager(); }   // 0x0067dd60
+namespace SP { __forceinline void*  __cdecl ShadowWorld() { return SP::TextureManager_0067ddc0(); } }                            // 0x0067ddc0
+__forceinline void   FUN_006dde30(int a, int b, void* c) { real_c::FUN_006dde30(a, b, c); }   // 0x006dde30
 void   __cdecl FUN_006ddef0(void* a);                     // 0x006ddef0
-void   __cdecl FUN_00777ae0(int id, void* a, int b);      // 0x00777ae0
+__forceinline void   FUN_00777ae0(int id, void* a, int b) { FUN_00777ae0((unsigned short)id, a, (char)b); }   // 0x00777ae0
 void   __cdecl FUN_006b4b60(void* a, void* b, int c, int d); // 0x006b4b60
 void*  __cdecl SP_GetSaveArea(uint32_t id);                // 0x006b1f90
-void   __cdecl FUN_00f97750(void* self);                  // 0x00f97750
 void   __cdecl FUN_00f96c60();                            // 0x00f96c60
 void   __cdecl rw_D3D9Sync();                             // 0x011f21a0
 void   __cdecl FUN_006ddd80(int a, void* b, uint32_t c, void* d); // 0x006ddd80
@@ -2376,24 +2553,24 @@ void   __cdecl FUN_00f96920(const uint8_t* data, int w, int h, float u, float v,
 struct TerrainEditor {
     void  Init(void* a);        // 0x00f67a60
     void  Reset();              // 0x00f67da0
-    void  SetValue(float v);    // 0x00f67540
-    bool  IsEditing();          // 0x00f678a0
+    __forceinline void  SetValue(float v);    // 0x00f67540
+    __forceinline bool  IsEditing() { return ((cEditorObj_s00f6_78a0*)this)->Reset(); }          // 0x00f678a0
 };
 bool __cdecl GetPropertyAsVector3(void* list, uint32_t id, float* out);  // 0x006a1110
-bool __cdecl ListGetDescription(void* list, uint32_t id);                // 0x006a25a0
-struct Prop { uint32_t* GetUInt(); };                                    // 0x0041ea00 (__thiscall)
+__forceinline bool ListGetDescription(void* list, uint32_t id) { return ((const SP::cDirectPropertyList*)list)->BoolProp(id); }   // 0x006a25a0
+struct Prop { __forceinline uint32_t* GetUInt() { return ((const EA::Variant*)this)->GetUint32(); } };                                    // 0x0041ea00 (__thiscall)
 struct Variant_s00f9_b620 {                                                         // 0x14 bytes
     uint32_t m0, m1, m2, m3;    // +0x00
     uint16_t mFlags;            // +0x10
     uint16_t mType;             // +0x12
     void SetInt(void* v);       // 0x00427fd0 (__thiscall)
-    void Destruct(int a);       // 0x0093db80 (__thiscall)
+    __forceinline void Destruct(int a) { ((EA::Variant*)this)->Destruct(a != 0); }       // 0x0093db80 (__thiscall)
 };
-bool     __cdecl Property_GetBool(void* prop);                           // 0x0041e920
+__forceinline bool     Property_GetBool(void* prop) { return ((const EA::Variant*)prop)->GetBool(); }   // 0x0041e920
 int      __cdecl Property_GetInt(void* prop);                            // 0x0041e990
 struct Matrix44 { float m[16]; void Ctor(void* src); };                 // 0x0045dca0 (__thiscall)
 void     __cdecl GetImageResource(void* dst, void* src);                 // 0x00576650
-struct ImgSlot { void GetImageResource(void* src); };                    // __thiscall form
+struct ImgSlot { __forceinline void GetImageResource(void* src) { *(cAtomicRefPtr*)this = (cAtomicRefObject*)src; } };                    // __thiscall form
 typedef void  (__thiscall *Tv0)(void*);
 typedef void  (__thiscall *Tv1)(void*, int);
 typedef void* (__thiscall *Tp0)(void*);
@@ -2450,12 +2627,12 @@ struct IImgMgr {
 struct cTerrainQuad {
     void BufferDrawRibbonGeometry(void* a);     // 0x00fb0100
 };
-struct cViewer_s00f9_b620 {
-    void Copy(void* other, int a, int b);       // 0x007c50b0
-    bool Update();                              // 0x007c4fd0
+struct cViewer_s00f9_b620 : SP::cViewer {
+    __forceinline void Copy(void* other, int a, int b) { SP::cViewer::Copy((const SP::cViewer*)other, a != 0, b != 0); }       // 0x007c50b0
+    __forceinline bool Update() { return SP::cViewer::BeginUpdate(); }                        // 0x007c4fd0
     void Reset();                               // 0x007c3c10
-    void SetZoom(float f);                      // 0x007c4ba0
-    void SetTexture(void* p);                   // 0x007c3cb0
+    __forceinline void SetZoom(float f) { SP::cViewer::SetNearClip(f); }                      // 0x007c4ba0
+    __forceinline void SetTexture(void* p) { SP::cViewer::SetRaster((rw::graphics::Raster*)p); }   // 0x007c3cb0
 };
 struct Sync94 { void Sync(void* a); };          // 0x006ffe00 (this = cTS142+0x92c)
 struct TerrainMapSet;
@@ -2490,7 +2667,7 @@ struct ViewFrame_s00f9_b620 {
     uint8_t    pad00[0x2f4];
     RasterObj* mStreams[14];   // +0x2f4
 };
-extern cViewer_s00f9_b620 g_renderViewer;      // 0x016ca410
+#define g_renderViewer (*(cViewer_s00f9_b620*)gRenderViewerStorage)
 struct cTS142 {
     uint8_t  pad0[0x28];
     cDirectPropertyList_s00f9_b620* mpProps;   // +0x28
@@ -2546,13 +2723,13 @@ struct cTS142 {
     void FUN_00f9c0d0(int face, void* renderStats);
 
     // sibling cTerrainSphere methods (defined in other slices)
-    void FUN_00f97f50(uint32_t a, uint32_t b);
-    void FUN_00f98530(void* viewer, uint32_t a);
-    void FUN_00f98020(uint32_t a, uint32_t b);   // RenderWater
-    void FUN_00f98170(uint32_t a, uint32_t b);
-    void FUN_00f981d0(uint32_t a, uint32_t b);   // RenderAtmosphere
-    void FUN_00f98970();                          // 0x00f98970 (SkyState::Update)
-    void FUN_00f998f0();
+    __forceinline void FUN_00f97f50(uint32_t a, uint32_t b) { ((cTerrainSphere_s00f9_77c0*)this)->DrawSkyQuads(a, b); }
+    __forceinline void FUN_00f98530(void* viewer, uint32_t a) { ((cTerrainSphere_s00f9_77c0*)this)->DrawAtmoQuads((uint32_t)viewer, a); }
+    __forceinline void FUN_00f98020(uint32_t a, uint32_t b) { ((cTerrainSphere_s00f9_77c0*)this)->RenderWater(a, b); }   // RenderWater
+    __forceinline void FUN_00f98170(uint32_t a, uint32_t b) { ((cTerrainSphere_s00f9_77c0*)this)->DrawWaterQuads(a, b); }
+    __forceinline void FUN_00f981d0(uint32_t a, uint32_t b) { ((cTerrainSphere_s00f9_77c0*)this)->RenderAtmosphere(a, b); }   // RenderAtmosphere
+    __forceinline void FUN_00f98970() { ((SkyState*)this)->Update(); }                          // 0x00f98970 (SkyState::Update)
+    __forceinline void FUN_00f998f0() { FUN_00f998f0_moved(this); }
 };
 struct Sub20c {
     uint8_t pad[0x28];
@@ -2589,7 +2766,7 @@ static inline void EnsureRaster(RasterObj* r)
 // ---- items of slice s00f9b620 end
 
 // ---- items of slice s00f9c470 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int*   g_p16c9f5c;         // 0x016c9f5c
+#define g_p16c9f5c (*(int**)&g_16c9f5c)
 extern const float g_f24;         // 0x016c9f24
 extern const float g_f28;         // 0x016c9f28
 extern const float g_f2c;         // 0x016c9f2c
@@ -2606,31 +2783,40 @@ extern const float g_1c8;         // 0x015b11c8
 extern const float g_1cc;         // 0x015b11cc
 extern const float g_1d0;         // 0x015b11d0
 extern const float g_1d4;         // 0x015b11d4
-extern uint8_t g_faceRecs[6 * 0x40];  // 0x015b1340
+float gCubeFaceTransforms[6][16] = {
+    { 0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f },
+    { 0.0f, 0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f },
+    { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f },
+    { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f },
+    { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f },
+    { -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f }
+};   // 0x015b1340
+#define g_faceRecs ((uint8_t*)gCubeFaceTransforms)
 extern const float kEps;          // 0x014904d0 = 1.5258789e-05f
 struct Quat { float x, y, z, w; };
 struct Mat33 { float m0, m1, m2, m3, m4, m5, m6, m7, m8; };
-namespace SP { void*  __cdecl Renderer(); }                                    // 0x0067dd50
+namespace SP { __forceinline void*  __cdecl Renderer() { return SP::Renderer_0067dd50(); } }                                    // 0x0067dd50
 Mat33* __cdecl Matrix3FromQuaternion(Mat33* out, const Quat* q);  // 0x0059c190
 void*  __cdecl QuaternionFromMatrix33(Quat* out, const Mat33* m, float eps); // 0x00472b80
 float* __cdecl Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
 Vec3*  __cdecl OrthogonalVector(Vec3* out, const Vec3* in);       // 0x006985b0
 float* __cdecl normalized_safe(float* out, const float* in);      // 0x00449c20
 struct cTerrainMapSet_s00f9_c470 {
-    float GetHeightAt(const void* pos);      // 0x00f927c0
+    __forceinline float GetHeightAt(const void* pos) { return ((SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)pos); }      // 0x00f927c0
 };
 struct cPropList {
     bool GetDescription(uint32_t id);        // 0x006a25a0
 };
-struct cViewerS {
-    void Clear(uint32_t layer);              // 0x007c3c50
-    void SetBasis(void* basis);              // 0x007c4d00
+struct cViewerS : SP::cViewer {
+    __forceinline void Clear(uint32_t layer) { SP::cViewer::Clear(layer); }              // 0x007c3c50
+    __forceinline void SetBasis(void* basis) { SP::cViewer::SetBasisPtr(basis); }              // 0x007c4d00
 };
 struct Basis3 {
     uint32_t flags;      // +0x00
     Vec4     vec;        // +0x04
     Mat33    mat;        // +0x14
     void Normalize(const void* rec);         // 0x006b92d0
+    void SetFromMatrix(const Matrix44Rows& source); // 0x006b92d0
 };
 struct AppArg { void* p0; void* p1; void* p2; void* p3; };
 typedef void* (__thiscall *FnV)(void*);
@@ -2670,13 +2856,13 @@ namespace SP {
 void*       MemSet(void* dst, int v, unsigned n);                                      // 0x011e073e (memset)
 }
 namespace SP {
-void*       MaterialManager_s00f9_d080();                                                         // 0x0067dd70
+__forceinline void*       MaterialManager_s00f9_d080() { return SP::MaterialManager(); }   // 0x0067dd70
 }
 namespace SP {
-void        ShaderCall(int id, void* data, int flag);                                  // 0x00777ae0
+__forceinline void        ShaderCall(int id, void* data, int flag) { FUN_00777ae0((unsigned short)id, data, (char)flag); }   // 0x00777ae0
 }
 namespace SP {
-float       SceneQueryA(void* scene);                                                  // 0x00fb7b90
+__forceinline float SceneQueryA(void* scene) { return QuadOneMinusSplit((int)scene); }                                                  // 0x00fb7b90
 }
 namespace SP {
 void        RasterStageUpdate(int face);                                               // 0x007c3cb0 (this=0x016c9f60)
@@ -2700,11 +2886,10 @@ class cTerrainEditor {
 };
 }
 namespace SP {
-cTerrainEditor* TerrainEditor();                                                       // 0x00f48a70
 }
 namespace SP {
 class cTerrainMapSet_s00f9_d080 { public:
-  float GetHeightAt(const Vector3& v) const;                                           // 0x00f927c0
+  __forceinline float GetHeightAt(const Vector3& v) const { return ((SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)&v); }                                           // 0x00f927c0
 };
 }
 namespace SP {
@@ -2732,16 +2917,15 @@ static const uint32_t kFaceUVTable[6][12] = {
 };
 }
 namespace SP {
-extern uint32_t g_rasterStageDirty;             // 0x016fa3a8
 }
 namespace SP {
-extern void*    g_rasterSlots[17];              // 0x016f9650
+#define g_rasterSlots ((void**)g_16f9650)
 }
 namespace SP {
-extern uint8_t  g_scatterDescFlag;             // 0x016ca5a4
+uint8_t  g_scatterDescFlag;             // 0x016ca5a4
 }
 namespace SP {
-extern char*    g_appProps;                    // 0x015fd918
+#define g_appProps (*(char**)&::SP::sAppProperties)
 }
 namespace SP {
 class cTerrainSphere_s00f9_d080 {
@@ -2789,16 +2973,17 @@ virtual void v60();
 
 // ---- items of slice s00f9df20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_16fa3a8;          // 0x016fa3a8 raster stage dirty bits
-extern uint8_t g_15b11a0[];          // 0x015b11a0
-extern uint32_t g_15b1150[];       // 0x015b1150
-extern uint32_t g_15b115c[];       // 0x015b115c
-extern uint32_t g_15b1168[];       // 0x015b1168
-extern uint32_t* g_16c9e44[6];     // 0x016c9e44
-extern uint8_t g_1490418[];         // 0x01490418
+float gScatterUpAxis[3] = { 0.0f, 0.0f, 1.0f };   // 0x015b11a0
+#define g_15b11a0 ((uint8_t*)gScatterUpAxis)
+uint32_t gScatterMaterialIds[] = { 0x1ef76889, 0x5b65f1f4, 0x7090963c };
+uint32_t gScatterMaterialIdsB[] = { 0xd71823f4, 0x89551053, 0xc7b9538f };
+uint32_t gScatterMaterialIdsC[] = { 0x3d9d6417, 0xa2c0f712, 0x6a437dae };
+#define g_16c9e44 ((uint32_t**)g_rttHandles)
+#define g_1490418 ((uint8_t*)::SP::gCubeFaceAxes)
 extern void __cdecl SetTexture(int slot, uint32_t h);             // 0x006dd2e0
-extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006ddcc0
+__forceinline bool LockDraw(int a, int b, float** out, void* info) { return real_c::FUN_006ddcc0(a, b, out, info); }   // 0x006ddcc0
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
-extern uint32_t g_15b11f0;                                          // 0x015b11f0
+uint32_t gScatterTextureGroup = 0x40a02200;                                          // 0x015b11f0
 uint32_t gScatterTextureSize = 256;
 extern const float k_13ec4d8;                                       // 0x013ec4d8
 extern const float g_16c9f24;                                       // 0x016c9f24
@@ -2806,12 +2991,13 @@ extern const float g_hkRealOne;                                     // 0x0148572
 float gScatterRadiusChangeThreshold = 10.0f;
 float gScatterMoveThreshold = 100.0f;
 uint8_t gScatterUpdateEnabled;
-extern void __cdecl IssueScatterShader(uint32_t id, uint32_t a, uint32_t b);   // 0x00777ae0
+__forceinline void IssueScatterShader(uint32_t id, uint32_t a, uint32_t b) { FUN_00777ae0((unsigned short)id, (void*)a, (char)b); }   // 0x00777ae0
 extern "C" float __cdecl sqrtf(float);
 extern "C" float __cdecl fabsf(float);
 extern const float g_1471064;                                       // 0x01471064
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(sqrtf, fabsf)
+namespace rw { namespace graphics { class RasterReceiver { public: bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level); }; } }
 struct Raster_s00f9_df20;
 struct Viewer;
 struct LazyRes {
@@ -2838,7 +3024,7 @@ virtual void v12();
     virtual void* CreateTexture(uint32_t id, uint32_t global, uint32_t width, uint32_t height,
                                 uint32_t flag, uint32_t format, uint32_t mip, uint32_t extra);   // slot 15 (+0x3c)
 };
-extern ResMgr* __cdecl GetResMgr();        // 0x0067dd60
+__forceinline ResMgr* GetResMgr() { return (ResMgr*)SP::TextureManager(); }   // 0x0067dd60
 static inline Raster_s00f9_df20* ResolveRaster(LazyRes* h)
 {
     if (!(h->flags & 1)) {
@@ -2850,14 +3036,14 @@ struct Raster_s00f9_df20 {
     char pad[0x12];
     uint8_t m_face;
     uint32_t Fill(int zero);                                                  // 0x011f0000
-    void FillSpriteTexture(uint32_t pixels, uint32_t bytes, int zero);        // 0x011f0440
+    __forceinline void FillSpriteTexture(uint32_t pixels, uint32_t bytes, int zero) { ((rw::graphics::RasterReceiver*)this)->FillSpriteTexture((void*)pixels, bytes, zero); }   // 0x011f0440
     int Lock(int mode, int zero, uint32_t* out);                              // 0x011ef750
     void Unlock(uint32_t* info);                                              // 0x011ef880
 };
-struct Viewer {
-    void SetRaster(LazyRes* r, int flag);   // 0x007c4be0
-    bool Update();                          // 0x007c4fd0
-    void Finish();                          // 0x007c3c10
+struct Viewer : SP::cViewer {
+    __forceinline void SetRaster(LazyRes* r, int flag) { SP::cViewer::SetRenderTarget(*(const SP::cRenderTargetRectID*)r, flag != 0); }   // 0x007c4be0
+    __forceinline bool Update() { return SP::cViewer::BeginUpdate(); }                          // 0x007c4fd0
+    __forceinline void Finish() { SP::cViewer::EndUpdate(); }   // 0x007c3c10
 };
 struct Material { uint32_t pad; CompiledState* cs; };
 struct MaterialManager_s00f9_df20 {
@@ -2873,7 +3059,7 @@ virtual void v8();
 virtual void v9();
     virtual Material* GetMaterial(uint32_t key);   // slot 10 (+0x28)
 };
-extern MaterialManager_s00f9_df20* __cdecl GetMaterialManager();   // 0x0067dd70
+__forceinline MaterialManager_s00f9_df20* GetMaterialManager() { return (MaterialManager_s00f9_df20*)SP::MaterialManager(); }   // 0x0067dd70
 struct AppIface2 {
 virtual void v0();
 virtual void v1();
@@ -2907,11 +3093,11 @@ virtual void v18();
 virtual void v19();
     virtual AppIface2* Get();  // slot 20 (+0x50)
 };
-extern AppIface* __cdecl GetApp();                      // 0x0067dd10
+__forceinline AppIface* GetApp() { return (AppIface*)SP::App(); }   // 0x0067dd10
 struct ShConst {
     float v[60];
-    void Zero();                                        // 0x0077d170
-    void Set(int idx, float x, float y, float z, float w);   // 0x0077ca20
+    __forceinline void Zero() { FUN_0077d170((float*)this); }   // 0x0077d170
+    __forceinline void Set(int idx, float x, float y, float z, float w) { ((GfxConst*)this)->FUN_0077ca20((unsigned short)idx, x, y, z, w); }   // 0x0077ca20
 };
 struct CfgBlock {          // terrain state + 0x2f4
     uint32_t pad0;
@@ -2931,7 +3117,7 @@ struct CamObj {            // result of Terrain::GetCam (+0x34..+0x3c)
 struct StateObj {
     char pad[0x2f4];
     CfgBlock cfg;          // +0x2f4
-    float GetF();          // 0x00fb8a00
+    __forceinline float GetF();          // 0x00fb8a00
     float GetG();          // 0x00fb88d0
     void Compute(float* out);   // 0x00fb9ad0
 };
@@ -2955,8 +3141,8 @@ virtual void v2();
     LazyRes* hTex;                    // +0x890
     uint32_t pad3[4];
     int lastFace;                     // +0x8a4
-    void UpdateScatterTexture(int face, Raster_s00f9_df20* dst, const void* data, uint32_t arg);   // 0x00f9d9b0
-    void RefreshA();                  // 0x00f98970
+    __forceinline void UpdateScatterTexture(int face, Raster_s00f9_df20* dst, const void* data, uint32_t arg);   // 0x00f9d9b0
+    __forceinline void RefreshA() { ((SkyState*)this)->Update(); }                  // 0x00f98970
 };
 struct PlanetPass {
     uint32_t pad0[3];
@@ -2967,7 +3153,7 @@ struct PlanetPass {
     Viewer* viewer;        // +0x20
     void Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00f9e4d0
 };
-extern LazyRes* g_16c9f54;          // 0x016c9f54
+extern int g_16c9f54;   // 0x016c9f54
 static inline Vec3f MkV(float x, float y, float z) { Vec3f r; r.x = x; r.y = y; r.z = z; return r; }
 static inline void SetV(float* v, float x, float y, float z) { *(Vec3f*)v = MkV(x, y, z); }
 static inline void PutF(float* d, float v) { union { float f; uint32_t u; } t; t.f = v; *(uint32_t*)d = t.u; }
@@ -2985,19 +3171,19 @@ struct cScatterResource {
         return _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
-struct cScatterViewer {
-    void Destroy();                                                 // 0x007c3ba0
-    bool Init(bool flag);                                           // 0x007c4dd0
-    void Clear(uint32_t color) const;                               // 0x007c3cc0
-    void SetImage(void* pImage);                                    // 0x007c3cb0
-    void SetClearColor(const struct cSPColorRGBA_s00f9_df20& color);           // 0x007c3c20
-    void SetViewAngleY(float angle);                                // 0x007c53d0
-    void SetQuad(uint16_t* pQuad);                                  // 0x007c4a60
-    void GetTransform(struct cSPTransform_s00f9_df20* pOut);                    // 0x007c40f0
+struct cScatterViewer : SP::cViewer {
+    __forceinline void Destroy() { SP::cViewer::Shutdown(); }   // 0x007c3ba0
+    __forceinline bool Init(bool flag) { return SP::cViewer::Init(flag); }                                           // 0x007c4dd0
+    __forceinline void Clear(uint32_t color) const { ((SP::cViewer*)this)->SetDepthRaster((rw::graphics::Raster*)color); }                               // 0x007c3cc0
+    __forceinline void SetImage(void* pImage) { SP::cViewer::SetRaster((rw::graphics::Raster*)pImage); }                                    // 0x007c3cb0
+    __forceinline void SetClearColor(const struct cSPColorRGBA_s00f9_df20& color) { SP::cViewer::SetClearColor(*(const cSPColorRGBA*)&color); }           // 0x007c3c20
+    __forceinline void SetViewAngleY(float angle) { SP::cViewer::SetViewAngleY(angle); }                                // 0x007c53d0
+    __forceinline void SetQuad(uint16_t* pQuad) { SP::cViewer::SetViewport(*(const EA::RectT<int>*)pQuad); }                                  // 0x007c4a60
+    __forceinline void GetTransform(struct cSPTransform_s00f9_df20* pOut) { SP::cViewer::GetTransform((cSPTransform*)pOut); }                    // 0x007c40f0
 };
 struct cImageSlot {
     cScatterResource* mpResource;                                   // +0x00
-    void GetImageResource(void* pTexture);                          // 0x00576650
+    __forceinline void GetImageResource(void* pTexture) { *(cAtomicRefPtr*)this = (cAtomicRefObject*)pTexture; }                          // 0x00576650
 };
 struct cSPColorRGBA_s00f9_df20 { float r, g, b, a; };
 struct cViewQuad {
@@ -3006,11 +3192,11 @@ struct cViewQuad {
     uint32_t width;                                                 // +0x08
     uint32_t height;                                                // +0x0c
 };
-extern cScatterResource* g_pScatterTex1;                            // 0x016c9f54
-extern cScatterResource* g_pScatterTex1b;                           // 0x016c9f58
-extern cScatterResource* g_pScatterTex2;                            // 0x016c9f5c
-extern cScatterViewer   g_scatterViewer1;                           // 0x016c9f60
-extern cScatterViewer   g_scatterViewer2;                           // 0x016ca260
+#define g_pScatterTex1 (*(cScatterResource**)&g_16c9f54)
+#define g_pScatterTex1b (*(cScatterResource**)&g_pTextureInstance)
+#define g_pScatterTex2 (*(cScatterResource**)&g_16c9f5c)
+#define g_scatterViewer1 (*(cScatterViewer*)gScatterViewerStorage1)
+#define g_scatterViewer2 (*(cScatterViewer*)gScatterViewerStorage2)
 struct cScatterProbe {
     virtual void AddRef();                                          // +0x00
     virtual void Release();                                         // +0x04
@@ -3074,7 +3260,7 @@ virtual void V44();
 virtual void V48();
     virtual void* V4c(uint32_t id, int a);                          // +0x4c
 };
-cEffectsMgrIface* EffectsManagerPtr();                              // 0x0067ddd0
+__forceinline cEffectsMgrIface* EffectsManagerPtr() { return (cEffectsMgrIface*)SP::EffectsManager(); }   // 0x0067ddd0
 namespace SP { cScatterMgr* CreateEffectsRenderer(); }                                        // 0x006eea10
 struct cAppHost {
 virtual void V00();
@@ -3099,7 +3285,7 @@ virtual void V48();
 virtual void V4c();
     virtual uint32_t V50();                                         // +0x50
 };
-cAppHost* GetAppHost();                                             // 0x0067dd10
+__forceinline cAppHost* GetAppHost() { return (cAppHost*)SP::App(); }   // 0x0067dd10
 template <class T> struct ip {
     T* p;
     ip& operator=(T* o)
@@ -3123,13 +3309,13 @@ struct cScatterHost {
     ip<cScatterProbe> mpProbe;                                      // +0x8e0
     void RebuildEffects();
 };
-extern cImageSlot g_imageSlot2;                                     // 0x016c9f5c
+#define g_imageSlot2 (*(cImageSlot*)&g_16c9f5c)
 struct cScatterSphere {
     void InitScatterTexture2();                                     // 0x00f9e280
 };
 struct cSPMatrix3_s00f9_df20 {
     float m[9];                                                     // +0x00 (0x24 bytes)
-    cSPMatrix3_s00f9_df20* Assign(const void* pSrc);                           // 0x0041cb40
+    __forceinline cSPMatrix3_s00f9_df20* Assign(const void* pSrc) { return (cSPMatrix3_s00f9_df20*)&((rw_M33*)this)->Assign(*(const rw_M33*)pSrc); }                           // 0x0041cb40
 };
 struct cSPTransform_s00f9_df20 {                                               // 0x38 bytes
     uint16_t   mFlags;                                              // +0x00
@@ -3153,17 +3339,21 @@ struct cTerrainSphere7 {
     uint8_t      pad00[0x8e8];
     cSPTransform_s00f9_df20 mScatterXform;                                     // +0x8e8
     int32_t      mScatterState;                                     // +0x920
-    void UpdateScatterTexture(int face, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);   // 0x00f9d9b0
+    __forceinline void UpdateScatterTexture(int face, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);   // 0x00f9d9b0
     void UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg);
 };
 struct cTerrainEditorObj {
-    void FUN_00f67560();                                            // 0x00f67560
+    void SetDepth(float d);                                              // 0x00f67540
+    void ClearDepth();                                                   // 0x00f67560
+    void SetLodByte(int slot, unsigned char v);                          // 0x00f67580
+    __forceinline void FUN_00f67560() { ClearDepth(); }                                            // 0x00f67560
 };
-cTerrainEditorObj* __cdecl TerrainEditor_s00f9_df20();                         // 0x00f48a70
+__forceinline void TerrainEditor::SetValue(float v) { ((cTerrainEditorObj*)this)->SetDepth(v); }   // 0x00f67540
+__forceinline cTerrainEditorObj* __cdecl TerrainEditor_s00f9_df20() { return (cTerrainEditorObj*)SP::TerrainEditor(); }                         // 0x00f48a70
 struct cProperty {
     uint8_t    pad00[0x12];
     uint16_t   mType;                                               // +0x12
-    uint32_t*  GetUInt();                                           // 0x0041ea00
+    __forceinline uint32_t*  GetUInt() { return ((const EA::Variant*)this)->GetUint32(); }   // 0x0041ea00
 };
 struct cPropertyList_s00f9_df20 {
 virtual void V00();
@@ -3183,6 +3373,9 @@ struct cTerraformParams {
     float   mValues[2];                                             // +0x50
 };
 struct cPlanetLike {
+    ~cPlanetLike();
+    void ReleaseAuxObjects();
+    void SetExtent(float a, float b);
     void BuildHeightHistogram();                                    // 0x00fbb1a0
     float HeightToRatio(float height);                              // 0x00fbd8b0
     void FUN_00fb9420(float a, float b, float* pOut);               // 0x00fb9420
@@ -3194,29 +3387,29 @@ struct cTerrainSphere8 {
     cTerraformParams* mpParams;                                     // +0x2c
     uint8_t           pad30[0x20c - 0x30];
     cPlanetLike*      mpPlanet;                                     // +0x20c
-    void FUN_00f9a610();                                            // 0x00f9a610
+    __forceinline void FUN_00f9a610() { ((cTerrainSphere141*)this)->FUN_00f9a610(); }                                            // 0x00f9a610
     void RefreshTerraform();
 };
-extern cImageSlot g_imageSlot1;                                     // 0x016c9f54
-extern cImageSlot g_imageSlot1b;                                    // 0x016c9f58
+#define g_imageSlot1 (*(cImageSlot*)&g_16c9f54)
+#define g_imageSlot1b (*(cImageSlot*)&g_pTextureInstance)
 // ---- items of slice s00f9df20 end
 
 // ---- items of slice s00f9fef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_rttHandles[6];        // 0x016c9e44
-extern unsigned g_rttNames[6][2];       // 0x016ca3d4
-extern unsigned char g_rttActive;       // 0x016c9e60
-extern void* g_pRTT0;                   // 0x016c9f58
-extern void* g_pRTT1;                   // 0x016c9f5c
-extern unsigned g_texTerrain;           // 0x016c9e40
-extern void* g_pSomeTex;                // 0x016c9e6c
-extern unsigned g_colorMap[2];          // 0x015b1218
-struct TerrainViewer {
-    bool Init(bool b);              // 0x007c4dd0
-    void Clear(unsigned a);         // 0x007c3cc0
-    void SetImage(unsigned a);      // 0x007c3cb0
-    void SetQuad(unsigned* p);      // 0x007c4a60
+unsigned g_rttHandles[6];
+unsigned int g_rttNames[6][2];
+#define g_rttActive (*(unsigned char*)&g_TerrainStaticsReady)
+#define g_pRTT0 (*(void**)&g_pTextureInstance)
+#define g_pRTT1 (*(void**)&g_16c9f5c)
+unsigned g_texTerrain;
+#define g_pSomeTex ::SP::gTerrainDeviceB
+
+struct TerrainViewer : SP::cViewer {
+    __forceinline bool Init(bool b) { return SP::cViewer::Init(b); }              // 0x007c4dd0
+    __forceinline void Clear(unsigned a) { SP::cViewer::SetDepthRaster((rw::graphics::Raster*)a); }         // 0x007c3cc0
+    __forceinline void SetImage(unsigned a) { SP::cViewer::SetRaster((rw::graphics::Raster*)a); }      // 0x007c3cb0
+    __forceinline void SetQuad(unsigned* p) { SP::cViewer::SetViewport(*(const EA::RectT<int>*)p); }      // 0x007c4a60
 };
-extern TerrainViewer g_viewerObj;       // 0x016ca410
+#define g_viewerObj (*(TerrainViewer*)gRenderViewerStorage)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange)
 struct AtomicRef {
     char pad00[8];
@@ -3231,7 +3424,7 @@ struct AtomicRef {
         return _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
-void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+__forceinline void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d) { return operator new[](size, name, a, (unsigned)b, (const char*)c, d); }  // 0x00f473a0
 void* __cdecl operator_new_arr(void* dst, unsigned int zero, unsigned int size);            // 0x011e073e
 struct ServiceObj {
     virtual void v00();
@@ -3249,16 +3442,14 @@ struct ServiceObj {
     virtual void v30();
     virtual void Release(void* p);   // +0x34
 };
-ServiceObj* FUN_0067dd60_s00f9_fef0();          // 0x0067dd60
-ServiceObj* FUN_0067dd50_s00f9_fef0();          // 0x0067dd50
-ServiceObj* FUN_0067dda0_s00f9_fef0();          // 0x0067dda0
+__forceinline ServiceObj* FUN_0067dd60_s00f9_fef0() { return (ServiceObj*)SP::TextureManager(); }   // 0x0067dd60
+__forceinline ServiceObj* FUN_0067dd50_s00f9_fef0() { return (ServiceObj*)SP::Renderer_0067dd50(); }   // 0x0067dd50
+__forceinline ServiceObj* FUN_0067dda0_s00f9_fef0() { return (ServiceObj*)SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
 struct TexInst {
     uint32_t* mpData;   // +0x00
     uint32_t  mFlags;   // +0x04
 };
 char __cdecl CopyImageRectToSurface(void* data, int other, int face, const float* rect);    // 0x00f9f200
-char __cdecl FUN_00f9f360(void* data, int other, int face, const float* rect);              // 0x00f9f360
-char __cdecl FUN_00f9f4c0(void* data, int other, int face, const float* rect);              // 0x00f9f4c0
 struct TerrainSphereLike {
     char pad00[0x2c];
     void* mpSurfaces;            // +0x2c -> +8 / +0xc / +0x10 are the three surfaces
@@ -3323,19 +3514,18 @@ int AutoRefLike::Release()
     return v;
 }
 void __cdecl QuaternionFromDirections(Quat* out, const Vec3* a, const Vec3* b);  // 0x00698180
-extern const Vec3 kUpDir;                 // 0x016ca404
-extern const Quat kDefaultQuat;           // 0x015b11c8
+Vec3 kUpDir;                 // 0x016ca404
+#define g_16ca404 ((char*)&kUpDir)
+Quat kDefaultQuat = { 0.0f, 0.0f, 0.0f, 1.0f };           // 0x015b11c8
 struct TerrainSphereQ {
     Quat BuildSurfaceOrientationFromDir(const Vec3& dir) const;                   // 0x00fa0130
-    Quat BuildSurfaceOrientation(const Vec3& dir, const Quat& q) const;           // 0x00f9c960
+    __forceinline Quat BuildSurfaceOrientation(const Vec3& dir, const Quat& q) const { return ((cTS143*)this)->BuildSurfaceOrientationV(dir, q); }   // 0x00f9c960
 };
 struct Elem16 {
     uint32_t w0, w1, key, w3;    // key at +8 (unsigned)
 };
-void __cdecl FUN_00f9f7b0(Elem16* first, Elem16* last, unsigned key);   // 0x00f9f7b0
-void __cdecl FUN_00f9f810(Elem16* first, Elem16* last, unsigned key);   // 0x00f9f810
-void __cdecl FUN_00f9af30(Elem16* first, int a, int n, int b,
-                          Elem16 tmp, unsigned key); // 0x00f9af30
+__forceinline void __cdecl FUN_00f9af30(Elem16* first, int a, int n, int b,
+                          Elem16 tmp, unsigned key) { FUN_00f9af30((SortRec16*)first, a, n, b, *(SortRec16*)&tmp, *(SortLess16*)&key); } // 0x00f9af30
 struct RTTMgr {
     virtual void v00();
     virtual void v04();
@@ -3345,9 +3535,9 @@ struct RTTMgr {
     virtual void FreeRTT(unsigned a, unsigned b);   // +0x14
 };
 struct ViewerObject {
-    void Shutdown();                    // cViewer::Shutdown  0x007c3ba0
+    __forceinline void Shutdown() { ((SP::cViewer*)this)->Shutdown(); }   // cViewer::Shutdown  0x007c3ba0
 };
-extern ViewerObject g_viewer;           // 0x016ca410
+#define g_viewer (*(ViewerObject*)gRenderViewerStorage)
 void ShutdownScatterTexture1();  // 0x00f9e1f0
 
 void __cdecl DestroyVertexBufferEntry(void* p);  // 0x00762a00
@@ -3469,13 +3659,12 @@ struct cDirectPropertyList_s006a_22a0 {
 }
 namespace SP {
 struct cTerrainSphere_s00f9_fef0 {
-    void InitializeStaticRTTTextures();                     // 0x00f96b40
+    __forceinline void InitializeStaticRTTTextures() { FUN_00f96b40(this); }                     // 0x00f96b40
 };
 }
 namespace SP {
 }
-void* EffectsManagerPtr_s00f9_fef0();                                  // 0x0067ddd0
-void __cdecl FUN_00f9e3a0(void* self);                      // 0x00f9e3a0
+__forceinline void* EffectsManagerPtr_s00f9_fef0() { return SP::EffectsManager(); }   // 0x0067ddd0
 struct RegVtbl {
     void* mpad00[0x4c / 4];      // +0x00 .. +0x48
     void* mpfnAddEntry;          // +0x4c
@@ -3514,13 +3703,13 @@ struct TerrainSphereReg {
 
 // ---- items of slice s00fa1bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e073e(void* dst, int zero, unsigned size);   // 0x011e073e memset thunk
-extern float g_Float016c9e98[4];        // 0x016c9e98 .. 0x016c9ea4
-extern float g_Float015b117c[4];        // 0x015b117c .. 0x015b1188
-extern int   g_TerrainSphereCount;      // 0x016c9e88
+float g_Float016c9e98[4];
+float g_Float015b117c[4] = { 1.0f, 1.0f, 1.0f, 1.0f };        // 0x015b117c .. 0x015b1188
+int g_TerrainSphereCount;
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned size);  // 0x011e0744 memcpy
 extern "C" void* __cdecl FUN_00f9f8f0(const void* a, const void* b, const void* c,
                                       const void* d, const void* e);                 // 0x00f9f8f0
-extern "C" void* __cdecl FUN_00951bf0(const void* first, const void* last, void* dst); // 0x00951bf0 copy_Rec20
+__forceinline void* FUN_00951bf0(const void* first, const void* last, void* dst) { return real_c::copy_Rec20(first, last, dst); }
 
 struct IBase0 { virtual void v0(); };
 struct IBase1 { virtual void v0(); };
@@ -3545,30 +3734,30 @@ struct ResourceBaseB : ResourceBase {   // one derived level that only re-stores
 };
 struct GenSteps0 {
     uint32_t mPad[0x44 / 4];
-    void Init();    // 0x00fc17e0
+    __forceinline void Init() { FUN_00fc17e0((CCloudTypeStep*)this); }    // 0x00fc17e0
 };
 struct GenSteps1 {
     uint32_t mPad[0x44 / 4];
-    void Init();    // 0x00fc18c0
+    __forceinline void Init() { FUN_00fc18c0((CCloudTypeStep*)this); }    // 0x00fc18c0
 };
 struct GenSteps2 {
     uint32_t mPad[0x44 / 4];
-    void Init();    // 0x00fc16b0
+    __forceinline void Init() { FUN_00fc16b0((CCloudTypeStep*)this); }    // 0x00fc16b0
 };
 struct AllocTag {
     AllocTag() {}
 };
 struct Matrix3_s00fa_1bc0 {
     float m[9];
-    void Assign(const Matrix3_s00fa_1bc0* src);    // 0x0041cb40 (thiscall, ret 4)
+    __forceinline void Assign(const Matrix3_s00fa_1bc0* src) { ((rw_M33*)this)->Assign(*(const rw_M33*)src); }   // 0x0041cb40 (thiscall, ret 4)
 };
 struct Obj7C4 {                         // 0x14 bytes, built by 0x006a5ea0 (thiscall, ret 8)
     uint32_t mPad[5];
     void Init(int zero, const AllocTag& tag);   // 0x006a5ea0
 };
 struct cTerrainSphere_s00fa_1bc0;
-extern cTerrainSphere_s00fa_1bc0* g_pTerrainSphere;    // 0x016c9e5c
-extern Matrix3_s00fa_1bc0 g_IdentityMatrix;        // 0x016c9f24
+cTerrainSphere_s00fa_1bc0* g_pTerrainSphere;
+#define g_IdentityMatrix (*(Matrix3_s00fa_1bc0*)g_Ident)
 struct cSPTransform_s00fa_1bc0;
 extern "C" void* __cdecl DecalVecMoveBack_00f9aff0(void* first, void* last, void* dst);  // 0x00f9aff0 (alias: the module defines FUN_00f9aff0 with RefPair types)
 extern "C" void* __cdecl DecalVecCopyRange_00f9adf0(void* first, void* pos, void* dst);   // 0x00f9adf0 (alias, see above)
@@ -3596,7 +3785,7 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t* mCapacity;                // +8
     uint32_t  mPad[2];                  // +0xc
     void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
-    void AppendValueI(uint32_t* pos, const uint32_t& v);    // 0x004558a0
+    __forceinline void AppendValueI(uint32_t* pos, const uint32_t& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned int*)pos, (const unsigned int&)v); }   // 0x004558a0
     uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
     bool empty() const { return mBegin == mEnd; }
     uint32_t& back() { return *(mEnd - 1); }
@@ -3615,10 +3804,10 @@ struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refc
     virtual void Destroy(int flags);    // slot 0
     virtual void Release();             // slot 4
     uint32_t mRef;                      // +4
-    cTerrainSphereDecal_s00fa_1bc0* InitDecal();   // 0x00fad730 (returns this)
+    __forceinline cTerrainSphereDecal_s00fa_1bc0* InitDecal();   // 0x00fad730 (returns this)
     void SetupDecal(uint32_t index, uint32_t a, cTerrainSphere_s00fa_1bc0* sphere,
                     const cSPTransform_s00fa_1bc0* xform, float f, bool flag);   // 0x00faec70
-    void Unlink();                      // 0x00fadac0
+    __forceinline void Unlink();                      // 0x00fadac0
 };
 struct cTerrainSphere_s00fa_1bc0 : IBase0, IBase1, IBase2, IBase3, ResourceBaseB {
     uint32_t mF28, mF2C;
@@ -3737,7 +3926,7 @@ struct cTerrainSphere_s00fa_1bc0 : IBase0, IBase1, IBase2, IBase3, ResourceBaseB
     uint32_t mFA48, mFA4C;
 
     cTerrainSphere_s00fa_1bc0();
-    void InitSubObjects();              // 0x00f97130
+    __forceinline void InitSubObjects() { FUN_00f97130(this); }              // 0x00f97130
     void RemoveListEntry(uint32_t value);                       // 0x00fa23d0
     uint32_t AllocDecalIndex(uint32_t layer);                   // 0x00fa27d0
     void FreeDecalIndex(uint32_t packed);                       // 0x00fa2850
@@ -3769,43 +3958,20 @@ struct DecalArrayElem {                 // 0x110-byte array element (own + inlin
 
 // ---- items of slice s00fa47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cRelevel_s00fa_47b0;
-void*     __cdecl EAAllocate(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+__forceinline void*     __cdecl EAAllocate(unsigned n, const char* name, int a, int b, const char* file, int line) { return operator new[](n, name, a, (unsigned)b, file, line); } // 0x00f473a0
 cRelevel_s00fa_47b0* __cdecl RelevelUninitCopy(const cRelevel_s00fa_47b0* first, const cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);      // 0x00f9f730
 cRelevel_s00fa_47b0* __cdecl RelevelCopyBackward(const cRelevel_s00fa_47b0* first, const cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);    // 0x00f9f8b0
 cRelevel_s00fa_47b0* __cdecl CopyRelevels_s00fa_47b0(cRelevel_s00fa_47b0* first, cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);                       // 0x00f9f770
-void      __cdecl FUN_00f9f620(void* dest, const void* src);                                           // 0x00f9f620 cRelevel::operator=
 void FUN_007c3ba0(void*);                                     // 0x007c3ba0
-void FUN_007c4000(void*);                                     // 0x007c4000
 int  FUN_00692400(void*, int);                                // 0x00692400 SP::cJob::Cancel
 int  FUN_00690120(void*);                                     // 0x00690120 SP::cJob::GetStatus
-void FUN_00f92b90(void*);                                     // 0x00f92b90
-void FUN_00fc7950(void*);                                     // 0x00fc7950
-void FUN_00fb3e20(void*);                                     // 0x00fb3e20
-void FUN_00fb4340(void*);                                     // 0x00fb4340
-void FUN_00fbe4f0(void*);                                     // 0x00fbe4f0
-void FUN_00fbd650(void*);                                     // 0x00fbd650
-void FUN_00fadac0(void*);                                     // 0x00fadac0
-void FUN_00fa4660(void*, void*);                              // 0x00fa4660
-void FUN_00fa44d0(void*, void*);                              // 0x00fa44d0
-void FUN_00fa29b0(void*, uint32_t);                           // 0x00fa29b0 cTerrainSphere::RemoveDecal
-void FUN_00faeec0(void*);                                     // 0x00faeec0
-void FUN_00c2e4e0(void*);                                     // 0x00c2e4e0
 void FUN_00fc6d10(void*);                                     // 0x00fc6d10
-void* FUN_00f67d90(void*);                                     // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
-void FUN_00f67a60(void*, int);                                // 0x00f67a60
-void FUN_00fae800(void*);                                     // 0x00fae800
-void FUN_00facfc0(void*);                                     // 0x00facfc0
-int  FUN_00fad140(void*, int, void*);                         // 0x00fad140 cTerrainSphereDecal::GetBBoxForFace
-void FUN_004558a0(void*, uint32_t*, const uint32_t*);         // 0x004558a0 SP::SimpleVector<uint>::DoInsertValue
-void FUN_00533500(void*, void*, void*);                       // 0x00533500 vector<T*> deallocate
-void FUN_005f3680(void*, void*, void*);                       // 0x005f3680 vector<AutoRefCount<cMWModel>>::DoDestroyValues
-int  FUN_00fa45c0(const void*, const void*, float);           // 0x00fa45c0
-void FUN_00f9a680(void*, int, void*);                         // 0x00f9a680
-void FUN_00f9a760(void*, int, float);                         // 0x00f9a760
-void FUN_00f9a6f0(void*, int, void*);                         // 0x00f9a6f0
-void*     __cdecl FUN_00f48aa0();                             // 0x00f48aa0 SP::GetActiveTerrainSphere
-void      __cdecl FUN_00f48af0(void*);                        // 0x00f48af0
-void*     __cdecl FUN_00f9ae80_s00fa_47b0(void*, void*, void*);          // 0x00f9ae80
+void FUN_00c2e4e0(void*);                                     // 0x00c2e4e0
+   // 0x004558a0 SP::SimpleVector<uint>::DoInsertValue
+   // 0x00533500 vector<T*> deallocate
+   // 0x005f3680 vector<AutoRefCount<cMWModel>>::DoDestroyValues
+__forceinline void*     __cdecl FUN_00f48aa0() { return SP::ActiveTerrainSphere(); }                             // 0x00f48aa0 SP::GetActiveTerrainSphere
+__forceinline void* FUN_00f9ae80_s00fa_47b0(void* a, void* b, void* c) { return FUN_00f9ae80((RefPair*)a, (RefPair*)b, (RefPair*)c); }          // 0x00f9ae80
 void*     __cdecl FUN_005f4e10(void*, void*, void*);          // 0x005f4e10 eastl::copy_impl do_copy
 void TerrainDrawDestroy(void* self);  // 0x00f672b0
 typedef void (__thiscall *TC0)(void*);
@@ -3867,6 +4033,7 @@ struct RelevelVector_s00fa_47b0 {
   void DoFree(cRelevel_s00fa_47b0* p, size_type) { mAllocator.deallocate(p); }
   void DoInsertValue(cRelevel_s00fa_47b0* position, const cRelevel_s00fa_47b0& value);
 };
+__forceinline void RelevelVector::DoInsertValue(cRelevel* pos, const cRelevel& v) { ((RelevelVector_s00fa_47b0*)this)->DoInsertValue((cRelevel_s00fa_47b0*)pos, *(const cRelevel_s00fa_47b0*)&v); }   // 0x00fa47b0
 struct PtrList {
   void** mpBegin;
   void** mpEnd;
@@ -3920,38 +4087,19 @@ class cTerrainSphere_s00fa_47b0 {
 
 // ---- items of slice s00fa6480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl EAAllocate(unsigned n, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void  __cdecl FUN_00f9f100();                       // 0x00f9f100 cTerrainSphereLightingRegion ctor
-void  __cdecl FUN_00f9f950();                       // 0x00f9f950 cLightDecal ctor
-void* __cdecl FUN_00f9ada0(void*, void*);           // 0x00f9ada0 direction-through-transform helper
-char  __cdecl FUN_00f9abc0();                       // 0x00f9abc0 region overlap predicate
-void* __cdecl FUN_00f9b2b0();                       // 0x00f9b2b0 cRelevel builder
-void  __cdecl FUN_00f9b1e0();                       // 0x00f9b1e0 cRelevel copy ctor
-void  __cdecl FUN_00f9f770(void*, void*, void*);    // 0x00f9f770 CopyRelevels(first,last,dest)
-void  __cdecl FUN_00fa47b0();                       // 0x00fa47b0 RelevelVector::DoInsertValue
+float* FUN_00f9ada0(float* dst, const float* src);
+__forceinline void* FUN_00f9ada0(void* a, void* b) { return FUN_00f9ada0((float*)a, (const float*)b); }   // 0x00f9ada0
+__forceinline void FUN_00f9f770(void* a, void* b, void* c) { CopyRelevels((cRelevel*)a, (cRelevel*)b, (cRelevel*)c); }    // 0x00f9f770
 void  __cdecl FUN_00fa6a00();                       // 0x00fa6a00 relevel push_back
-void  __cdecl FUN_00fa3c10();                       // 0x00fa3c10 ApplyModelFootprint
-void  __cdecl FUN_00f9a7c0();                      // 0x00f9a7c0 RenderLightingRegion
-void  __cdecl FUN_00a730c0();                       // 0x00a730c0 vector<T*>::resize
-void  __cdecl FUN_00473270();                       // 0x00473270 vector reserve helper
-void  __cdecl FUN_00537dc0();                       // 0x00537dc0 cSPTransformOps::Assign
-void  __cdecl FUN_0041cb40();                       // 0x0041cb40 Matrix3 copy
-void  __cdecl FUN_00576650();                       // 0x00576650 GetImageResource
-bool* __cdecl FUN_0041e920();                       // 0x0041e920 Property::GetBool
-int*  __cdecl FUN_0041e990();                       // 0x0041e990 Property::GetInt
-void* __cdecl FUN_00fa28b0();                       // 0x00fa28b0 decal factory (effect,xform,scale)
-void* __cdecl FUN_00fa2920();                       // 0x00fa2920 decal factory w/ belt index
-void  __cdecl FUN_00fa23d0();                       // 0x00fa23d0 remove node from region
+   // 0x00473270 vector reserve helper
+   // 0x00537dc0 cSPTransformOps::Assign
+   // 0x0041cb40 Matrix3 copy
+   // 0x00576650 GetImageResource
+   // 0x0041e920 Property::GetBool
+   // 0x0041e990 Property::GetInt
 void* __cdecl FUN_00b96600();                       // 0x00b96600 vector<T*> slow push_back
-void  __cdecl FUN_006ba870();                       // 0x006ba870 XForm2::Apply
-void  __cdecl FUN_007c4dd0();                       // 0x007c4dd0 cViewer::Init
-void  __cdecl FUN_007c3cc0();                       // 0x007c3cc0 cViewer::Clear
-void  __cdecl FUN_007c3cb0();                       // 0x007c3cb0 cViewer::SetTexture
-void  __cdecl FUN_007c3c20();                       // 0x007c3c20 cViewer::SetClearColor
-void  __cdecl FUN_007c4a60();                       // 0x007c4a60 cViewer::SetViewport
+   // 0x006ba870 XForm2::Apply
 bool  __cdecl FUN_006a0ae0(void*, uint32_t, void*, void*); // 0x006a0ae0 vector reserve wrapper
-void  __cdecl PinModelsToTerrain_00f99520();        // 0x00f99520 PinModelsToTerrain (alias: the module defines FUN_00f99520 with other types)
-void  __cdecl SetDirty_00fbaf10();                  // 0x00fbaf10 (alias, see above)
-void  __cdecl SetDirty_00fbaf50();                  // 0x00fbaf50
 typedef void  (__thiscall *TV0)(void*);
 typedef void* (__thiscall *TV0p)(void*);
 typedef bool* (__thiscall *TV0bp)(void*);
@@ -3976,6 +4124,7 @@ struct XForm2 {                          // SP::cSPTransform, 0x38 bytes
   uint16_t mFlags, mModCount;
   float mX, mY, mZ, mScale;
   Matrix3_s00fa_6480 mM;
+  void Apply(const float* other);        // 0x006ba870
 };
 struct Color4 { float r, g, b, a; };
 struct ModelEntry {
@@ -4053,7 +4202,7 @@ struct PropertyManager_s00fa_86c0 {
     virtual bool GetProperty(int key1, int key2, cProperty_s00fa_86c0** out);   // +0x2c
 };
 namespace SP {
- PropertyManager_s00fa_86c0* PropertyManager_s00fa_86c0();   // 0x0067de30
+ __forceinline PropertyManager_s00fa_86c0* PropertyManager_s00fa_86c0() { return (struct PropertyManager_s00fa_86c0*)SP::PropertyManager(); }   // 0x0067de30
 }
 void** CopyRefPtrRange(void** first, void** last, void** dest);  // 0x006f43e0 (copy dispatch)
 struct TextureVec {
@@ -4061,8 +4210,8 @@ struct TextureVec {
     void** mpEnd;           // +0x04
     void** mpCapacity;      // +0x08
     Allocator_s00fa_86c0 mAlloc;       // +0x0c
-    void reserve(unsigned count);                // 0x004e0880
-    void DestroyRange(void** first, void** last);  // 0x0070f520
+    __forceinline void reserve(unsigned count) { ((EastlVector<RefPtr<SP::cTextureInstance> >*)this)->reserve(count); }   // 0x004e0880
+    __forceinline void DestroyRange(void** first, void** last) { ((VecBase*)this)->DestroyRange(first, last); }   // 0x0070f520
     // erase(begin, end): move nothing, destroy the range, then drop it off the end
     void clear() {
         void** first = mpBegin;
@@ -4107,7 +4256,7 @@ struct cTerrainLevelInfo {
     int mCount;             // +0x08
 };
 struct cTerrainMapU32 {
-    void BlendMapEdges();   // 0x00f8fe60
+    __forceinline void BlendMapEdges() { ((SP::cTerrainMap<unsigned int>*)this)->BlendMapEdges(); }   // 0x00f8fe60
 };
 struct TerrainConfig {
     char pad00[8];
@@ -4118,7 +4267,7 @@ struct TerrainConfig {
     float mF38;                   // +0x38  cell scale
 };
 struct cDecalManager {
-    int CreateDecal(int a, int b, int c, float d);   // 0x00fa6a50
+    __forceinline int CreateDecal(int a, int b, int c, float d);   // 0x00fa6a50
 };
 struct Vector4 {
     float x, y, z, w;
@@ -4138,7 +4287,7 @@ struct cJob_s00fa_86c0 {
     char pad[0x10];
     int flag;                       // +0x18
     int Release();                  // 0x00690120
-    void Queue();                   // 0x006909b0
+    __forceinline void Queue() { ((SP::cJob*)this)->Resume(); }   // 0x006909b0
 };
 struct IRef {
     virtual void AddRef();
@@ -4196,27 +4345,26 @@ struct cTerrainSphere_s00fa_86c0 {
     unsigned f8a4;                                  // +0x8a4
     unsigned f8a8;                                  // +0x8a8
 
-    void RequestModelFootprint(cProperty_s00fa_86c0* property, TextureVec& out);  // 0x00fa5ee0
-    void BuildTerrain(const uint8_t* data);                            // 0x00fa75f0
+    __forceinline void RequestModelFootprint(cProperty_s00fa_86c0* property, TextureVec& out);  // 0x00fa5ee0
+    __forceinline void BuildTerrain(const uint8_t* data);                            // 0x00fa75f0
     void CollectFootprintTextures(TextureVec& out);                    // 0x00fa86c0
     void GenerateImpostorUpdate(int a, int b);                         // 0x00fa8850
     int  CreateDecal(int a, int b, int c, float d);                    // 0x00fa9140
     void DoDeferredUpdate();                                           // 0x00fa9170
     void BuildImpostorMesh(IMeshBuilder* b, const wchar_t* name, float scale, int flag);  // 0x00f9a040
-    void PostImpostorStep(int a, int b);                                                  // 0x00fa0560
+    __forceinline void PostImpostorStep(int a, int b);                                                  // 0x00fa0560
 };
 struct cSPTransform_s00fa_86c0 { char mData[0x38]; };
-cSPTransform_s00fa_86c0* FUN_00f339d0(const cSPTransform_s00fa_86c0* first, const cSPTransform_s00fa_86c0* last,
-                           cSPTransform_s00fa_86c0* dest);                  // 0x00f339d0
+__forceinline cSPTransform_s00fa_86c0* FUN_00f339d0(const cSPTransform_s00fa_86c0* first, const cSPTransform_s00fa_86c0* last, cSPTransform_s00fa_86c0* dest) { return (cSPTransform_s00fa_86c0*)FUN_00f339d0((cSPTransform*)first, (cSPTransform*)last, (cSPTransform*)dest); }   // 0x00f339d0
 struct TransformVec {
     cSPTransform_s00fa_86c0* mpBegin;      // +0x00
     cSPTransform_s00fa_86c0* mpEnd;        // +0x04
     cSPTransform_s00fa_86c0* mpCapacity;   // +0x08
     Allocator_s00fa_86c0 mAlloc;           // +0x0c
-    void resize(unsigned count);   // 0x0041e3b0
+    __forceinline void resize(unsigned count) { ((TransformVec_s0041e090*)this)->resize(count); }   // 0x0041e3b0
 };
 struct Rec20_s00fa_86c0 { char mData[0x14]; };
-Rec20_s00fa_86c0* FUN_00951bf0_s00fa_86c0(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, Rec20_s00fa_86c0* dest);  // 0x00951bf0
+__forceinline Rec20_s00fa_86c0* FUN_00951bf0_s00fa_86c0(const Rec20_s00fa_86c0* first, const Rec20_s00fa_86c0* last, Rec20_s00fa_86c0* dest) { return (Rec20_s00fa_86c0*)real_c::copy_Rec20(first, last, dest); }  // 0x00951bf0
 struct ResponseCurve {
     Rec20_s00fa_86c0* mpBegin;         // +0x00
     Rec20_s00fa_86c0* mpEnd;           // +0x04
@@ -4243,7 +4391,7 @@ namespace ResourceMan {
 }
 }
 typedef EA::ResourceMan::Key_s00fa_9300 Key_s00fa_9300;
-extern cTerrainSphere_s00fa_9300* g_pTerrainSphere_s00fa_9300;      // 0x016c9e5c
+#define g_pTerrainSphere_s00fa_9300 (*(cTerrainSphere_s00fa_9300**)&g_pTerrainSphere)
 struct cMessageServer_s00fa_9300 {
 virtual void v00();
 virtual void v04();
@@ -4253,15 +4401,15 @@ virtual void v10();
     virtual void Post3(uint32_t id, void* msg, int a);                 // +0x14
     virtual void Post4(uint32_t id, void* msg, int a, int b);          // +0x18
 };
-cMessageServer_s00fa_9300* MessageServer_s00fa_9300();              // 0x0067dcc0
+__forceinline cMessageServer_s00fa_9300* MessageServer_s00fa_9300() { return (cMessageServer_s00fa_9300*)SP::MessageServer(); }   // 0x0067dcc0
 struct cTerrainEditor_s00fa_9300 {
-    bool IsModeA();                           // 0x00f678a0
+    __forceinline bool IsModeA() { return ((cEditorObj_s00f6_78a0*)this)->Reset(); }                           // 0x00f678a0
     bool IsModeB();                           // 0x00f678c0
 };
-cTerrainEditor_s00fa_9300* TerrainEditor_s00fa_9300();              // 0x00f48a70
+__forceinline cTerrainEditor_s00fa_9300* TerrainEditor_s00fa_9300() { return (cTerrainEditor_s00fa_9300*)SP::TerrainEditor(); }              // 0x00f48a70
 struct RectT_s00fa_9300 {
     float mLeft, mTop, mRight, mBottom;
-    bool Test();                              // 0x0064e6b0
+    __forceinline bool Test() { return ((const RectF*)this)->Equal(); }   // 0x0064e6b0
 };
 struct cSPTransform_s00fa_9300 {
     uint16_t mFlags, mModCount;
@@ -4321,7 +4469,7 @@ struct Blob110 {
     Blob110& operator=(const Blob110& o);
     struct Tag { Tag() {} };                          // eastl's empty tag argument
     void AssignRange(const Elem20* first, const Elem20* last, Tag tag);              // 0x00fa26e0
-    void AssignFrom(const Blob110& o);                                               // 0x00fa90e0
+    __forceinline void AssignFrom(const Blob110& o);                                               // 0x00fa90e0
 };
 struct cITerrainSphere {
 virtual void v00();
@@ -4385,19 +4533,19 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
 
     bool HandleMessage(uint32_t msgId, SlotMessage* msg);
     void SetModels();  // 0x00fa96d0 (cTerrainSphere::SetModels)
-    void GenerateImpostorUpdate(void* a, void* b);           // 0x00fa8850
-    void PinModelsToTerrain();                               // 0x00f99520
-    void FinishBackgroundMap();                              // 0x00fa9170
+    __forceinline void GenerateImpostorUpdate(void* a, void* b);           // 0x00fa8850
+    __forceinline void PinModelsToTerrain() { ((void(__thiscall*)(void*))FUN_00f99520)(this); }                               // 0x00f99520
+    __forceinline void FinishBackgroundMap();                              // 0x00fa9170
     void ResetFaceState(int a);                              // 0x00f99ba0
     void ResetQuads();                                       // 0x00f96f90
     void ResetQuadsCaller();                                 // 0x00fa9b50
-    void FaceSub0(int i, void* v);                           // 0x00fa0010
-    void FaceSub1(int i, void* v);                           // 0x00fa0070
-    void FaceSub2(int i, void* v);                           // 0x00fa00d0
+    __forceinline void FaceSub0(int i, void* v);                           // 0x00fa0010
+    __forceinline void FaceSub1(int i, void* v);                           // 0x00fa0070
+    __forceinline void FaceSub2(int i, void* v);                           // 0x00fa00d0
 };
 struct cTerrainSphereQuad_s00fa_9300 {
-    void FaceSubA(int i, void* v);            // 0x00faf140
-    void FaceSubB(int i, void* v);            // 0x00faf400
+    __forceinline void FaceSubA(int i, void* v);            // 0x00faf140
+    __forceinline void FaceSubB(int i, void* v);            // 0x00faf400
     void FaceSubC(int i, void* v);            // 0x00fb0d20
 };
 struct TerrainSphereHandler {
@@ -4418,7 +4566,7 @@ struct TerrainSphereHandler {
 };
 void GetPropertyAsKeyArray(PropList* list, uint32_t id, uint32_t* count, Key_s00fa_9300** out);              // 0x006a0ae0
 void GetPropertyAsTransformArray(PropList* list, uint32_t id, uint32_t* count, cSPTransform_s00fa_9300** o); // 0x006a0c30
-void CopyTransforms(const cSPTransform_s00fa_9300* first, const cSPTransform_s00fa_9300* last, cSPTransform_s00fa_9300* dest);     // 0x00f339d0
+__forceinline void CopyTransforms(const cSPTransform_s00fa_9300* first, const cSPTransform_s00fa_9300* last, cSPTransform_s00fa_9300* dest) { FUN_00f339d0((cSPTransform*)first, (cSPTransform*)last, (cSPTransform*)dest); }     // 0x00f339d0
 struct cTerrainBackgroundMapJob {
     uint8_t mPad00[0xc];
     cTerrainSphere_s00fa_9300* mpSphere;                 // +0x0c
@@ -4480,7 +4628,7 @@ struct cRibbonPolyList_s00fa_bd60
     cRibbonFacePoly_s00fa_bd60* mpCapacity;
     uint32_t         mAllocator[2];
 
-    void push_back();                   // 0x00fab230 (default-constructed element)
+    __forceinline void push_back();                   // 0x00fab230 (default-constructed element)
     cRibbonFacePoly_s00fa_bd60& back() { return *(mpEnd - 1); }
 };
 }
@@ -4529,7 +4677,7 @@ static __forceinline cSPVector3 Normalized_s00fa_bd60(const cSPVector3& v)
 }
 }
 namespace SP {
-void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
+__forceinline void __cdecl EASTL_allocator_deallocate(void* p) { operator delete[](p); }   // 0x00f47380
 }
 namespace SP {
 struct cRibbonPathPoint         // 0x24
@@ -4627,7 +4775,7 @@ struct SPVectorU32 {
     uint32_t* mpEnd;                            // +0x4
     uint32_t* mpCap;                            // +0x8
 
-    void DoInsertValue(uint32_t* pWhere, const uint32_t& value);   // 0x004558a0
+    __forceinline void DoInsertValue(uint32_t* pWhere, const uint32_t& value) { ((SpUIntVector*)this)->DoInsertValue(pWhere, value); }   // 0x004558a0
 };
 struct StrandMesh {
     void** mpVtbl;                              // +0x0
@@ -4642,8 +4790,8 @@ struct StrandMesh {
 
     void Build();
     int StrandCount() { return mpStrandsEnd - mpStrands; }
-    uint32_t AllocStrandIndex();                // 0x00fa3ba0
-    void BuildRibbon(uint32_t index, Strand* p);   // 0x00fabd60
+    __forceinline uint32_t AllocStrandIndex();                // 0x00fa3ba0
+    __forceinline void BuildRibbon(uint32_t index, Strand* p);   // 0x00fabd60
     uint32_t AddStrand(Strand* p);              // 0x00facef0
     void RemoveStrand(uint32_t index);          // 0x00facf20
 };
@@ -4652,7 +4800,7 @@ struct Vertex3DVec {
     void* mpEnd;                                // +0x4
     void* mpCap;                                // +0x8
 
-    void CopyUninit(void* pBegin, void* pEnd);  // 0x00b85500
+    __forceinline void CopyUninit(void* pBegin, void* pEnd) { ((port_00b85500::Vertex3DVector*)this)->erase((port_00b85500::Vertex3D*)pBegin, (port_00b85500::Vertex3D*)pEnd); }  // 0x00b85500
 };
 struct DecalRecord {
     void* mpOwner;                              // +0x0
@@ -4679,7 +4827,7 @@ static const float kEps_s00fa_c5c0 = 1e-8f;
 // ---- items of slice s00fac5c0 end
 
 // @ 0x00f96370
-void cTerrainOverlay::ToggleFlag()
+__declspec(noinline) void cTerrainOverlay::ToggleFlag()
 {
     int idx = mVal36c;
     *((char*)this + idx + 0x368) = 0;
@@ -4694,7 +4842,7 @@ struct TerrainDescKey {
     int mCoeffs[9];     // +0x10, zero unless flag bit 1
 };
 
-unsigned HashTerrainDesc(void* desc, void* out)
+__declspec(noinline) unsigned HashTerrainDesc(void* desc, void* out)
 {
     const char* d = (const char*)desc;
     const float* f = (const float*)(d + 4);
@@ -4732,7 +4880,7 @@ extern "C" long __cdecl _InterlockedDecrement(long volatile*);
 #pragma intrinsic(_InterlockedDecrement)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
-extern "C" void __cdecl FUN_00f47380(...);
+__forceinline void FUN_00f47380(unsigned int p) { operator delete[]((void*)p); }
 // @ 0x00f964b0
 extern "C" int __fastcall FUN_00f964b0(char* self, int edx_unused)
 {
@@ -4745,7 +4893,7 @@ extern "C" int __fastcall FUN_00f964b0(char* self, int edx_unused)
     t1003 = (int)(t1001);
     t1006 = (int)_InterlockedDecrement((long volatile*)(t1003));
     if (t1006 == (int)0) {
-        t1007 = (int)((int)1);
+        t1007 = 1;
         _InterlockedExchange((long volatile*)(t1001), (long)(t1007));
         FUN_00f47380((unsigned int)((int)(self)));
     }
@@ -4787,9 +4935,9 @@ struct VcShort_s00f96520 {
 extern "C" unsigned char g_00f86c06[];
 extern "C" unsigned char g_00f86c19[];
 extern "C" unsigned char g_00f86c22[];
-extern "C" unsigned char g_016c9f50[];
-extern "C" unsigned char g_016f280b[];
-extern "C" int __cdecl FUN_0067ddd0(...);
+extern "C" { unsigned char g_016c9f50[4]; }
+extern "C" { unsigned char g_016f280b[4]; }
+
 extern "C" void __cdecl FUN_006f24a0(...);
 
 // @ 0x00f96520
@@ -4828,77 +4976,77 @@ extern "C" void __cdecl FUN_00f96520(void)
     int t1174;
     int t1180;
     int t1186;
-    t1004 = (int)FUN_0067ddd0();
+    t1004 = (int)SP::EffectsManager();
     t1005 = (int)(t1004);
     t1006 = (int)((int)(*(int*)g_016c9f50));
-    FUN_006f24a0((unsigned int)(t1006), (unsigned int)((int)0));
+    FUN_006f24a0((unsigned int)(t1006), (unsigned int)0);
     t1012 = (int)(t1005);
-    ((Vc_s00f96520*)(t1012))->s30((int)((int)780740904), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1012))->s30(780740904, 0, 0);
     t1018 = (int)(t1005);
-    ((Vc_s00f96520*)(t1018))->s30((int)((int)780740905), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1018))->s30(780740905, 0, 0);
     t1024 = (int)(t1005);
-    ((Vc_s00f96520*)(t1024))->s30((int)((int)780740906), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1024))->s30(780740906, 0, 0);
     t1030 = (int)(t1005);
-    ((Vc_s00f96520*)(t1030))->s30((int)((int)780740907), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1030))->s30(780740907, 0, 0);
     t1036 = (int)(t1005);
-    ((Vc_s00f96520*)(t1036))->s30((int)((int)56197385), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1036))->s30(56197385, 0, 0);
     t1042 = (int)(t1005);
-    ((Vc_s00f96520*)(t1042))->s34((int)((int)g_00f86c22), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1042))->s34((int)((int)g_00f86c22), 0, 0);
     t1048 = (int)(t1005);
-    ((Vc_s00f96520*)(t1048))->s34((int)((int)g_00f86c06), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1048))->s34((int)((int)g_00f86c06), 0, 0);
     t1054 = (int)(t1005);
-    ((Vc_s00f96520*)(t1054))->s34((int)((int)g_00f86c19), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1054))->s34((int)((int)g_00f86c19), 0, 0);
     t1060 = (int)(t1005);
-    ((Vc_s00f96520*)(t1060))->s34((int)((int)g_016f280b), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1060))->s34((int)((int)g_016f280b), 0, 0);
     t1066 = (int)(t1005);
-    ((Vc_s00f96520*)(t1066))->s34((int)((int)28105628), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1066))->s34(28105628, 0, 0);
     t1072 = (int)(t1005);
-    ((Vc_s00f96520*)(t1072))->s34((int)((int)28105608), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1072))->s34(28105608, 0, 0);
     t1078 = (int)(t1005);
-    ((Vc_s00f96520*)(t1078))->s34((int)((int)28105618), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1078))->s34(28105618, 0, 0);
     t1084 = (int)(t1005);
-    ((Vc_s00f96520*)(t1084))->s34((int)((int)28105637), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1084))->s34(28105637, 0, 0);
     t1090 = (int)(t1005);
-    ((Vc_s00f96520*)(t1090))->s34((int)((int)29926950), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1090))->s34(29926950, 0, 0);
     t1096 = (int)(t1005);
-    ((Vc_s00f96520*)(t1096))->s34((int)((int)29926928), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1096))->s34(29926928, 0, 0);
     t1102 = (int)(t1005);
-    ((Vc_s00f96520*)(t1102))->s34((int)((int)29926942), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1102))->s34(29926942, 0, 0);
     t1108 = (int)(t1005);
-    ((Vc_s00f96520*)(t1108))->s34((int)((int)29926959), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1108))->s34(29926959, 0, 0);
     t1114 = (int)(t1005);
-    ((Vc_s00f96520*)(t1114))->s34((int)((int)41333224), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1114))->s34(41333224, 0, 0);
     t1120 = (int)(t1005);
-    ((Vc_s00f96520*)(t1120))->s34((int)((int)46778210), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1120))->s34(46778210, 0, 0);
     t1126 = (int)(t1005);
-    ((Vc_s00f96520*)(t1126))->s34((int)((int)46778211), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1126))->s34(46778211, 0, 0);
     t1132 = (int)(t1005);
-    ((Vc_s00f96520*)(t1132))->s34((int)((int)46778212), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1132))->s34(46778212, 0, 0);
     t1138 = (int)(t1005);
-    ((Vc_s00f96520*)(t1138))->s34((int)((int)46778213), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1138))->s34(46778213, 0, 0);
     t1144 = (int)(t1005);
-    ((Vc_s00f96520*)(t1144))->s34((int)((int)46778214), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1144))->s34(46778214, 0, 0);
     t1150 = (int)(t1005);
-    ((Vc_s00f96520*)(t1150))->s34((int)((int)46778215), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1150))->s34(46778215, 0, 0);
     t1156 = (int)(t1005);
-    ((Vc_s00f96520*)(t1156))->s34((int)((int)48771489), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1156))->s34(48771489, 0, 0);
     t1162 = (int)(t1005);
-    ((Vc_s00f96520*)(t1162))->s34((int)((int)48771503), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1162))->s34(48771503, 0, 0);
     t1168 = (int)(t1005);
-    ((Vc_s00f96520*)(t1168))->s34((int)((int)49798354), (int)((int)0), (int)((int)0));
+    ((Vc_s00f96520*)(t1168))->s34(49798354, 0, 0);
     t1174 = (int)(t1005);
-    ((VcShort_s00f96520*)(t1174))->s8((int)((int)0), (int)((int)(-1)));
+    ((VcShort_s00f96520*)(t1174))->s8(0, (int)((int)(-1)));
     t1180 = (int)(t1005);
-    ((VcShort_s00f96520*)(t1180))->s8((int)((int)0), (int)((int)7));
+    ((VcShort_s00f96520*)(t1180))->s8(0, 7);
     t1186 = (int)(t1005);
-    ((VcShort_s00f96520*)(t1186))->s8((int)((int)0), (int)((int)8));
+    ((VcShort_s00f96520*)(t1186))->s8(0, 8);
     return;
 }
 
 struct cGridBounds {
     float GetC();      // 0x0097ef00
-    int GetMinB();     // 0x00fb7bb0
-    int GetMinC();     // 0x00fb7bc0
+    __forceinline int GetMinB();     // 0x00fb7bb0
+    __forceinline int GetMinC();     // 0x00fb7bc0
 };
 
 // @ 0x00f967d0
@@ -4913,15 +5061,15 @@ void* cGridTool::GetExtents(int* a, int* b, int* c)
 }
 
 // ---- byte-exact stand-in for the slice s00f96840 cTerrainSphere (its vtable layout is retail's) ----
-extern int g_15b117c;                       // 0x015b117c
-extern int g_15b1180;                       // 0x015b1180
-extern int g_15b1184;                       // 0x015b1184
-extern int g_15b1188;                       // 0x015b1188
-#define DAT_015b117c (g_15b117c)
-#define DAT_015b1180 (g_15b1180)
-#define DAT_015b1184 (g_15b1184)
-#define DAT_015b1188 (g_15b1188)
-void* __cdecl SP_MessageServer();           // 0x0067dcc0
+#define g_15b117c (*(int*)&g_Float015b117c[0])
+#define g_15b1180 (*(int*)&g_Float015b117c[1])
+#define g_15b1184 (*(int*)&g_Float015b117c[2])
+#define g_15b1188 (*(int*)&g_Float015b117c[3])
+
+
+
+
+__forceinline void* SP_MessageServer() { return SP::MessageServer(); }   // 0x0067dcc0
 bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*);  // 0x00f8e6c0
 struct E16 { int v0; int v1; unsigned key; int v3; };
 struct E20 { int a, b, c, d, e; };
@@ -5047,10 +5195,10 @@ void cTerrainSphere_s00f96840::m00f96a20(int)
     *(float*)(self + 0xa20) = 0.0f;
     *(float*)(self + 0xa24) = 0.0f;
     *(float*)(self + 0xa28) = 0.0f;
-    *(int*)(self + 0xa2c) = DAT_015b117c;
-    *(int*)(self + 0xa30) = DAT_015b1180;
-    *(int*)(self + 0xa34) = DAT_015b1184;
-    *(int*)(self + 0xa38) = DAT_015b1188;
+    *(int*)(self + 0xa2c) = g_15b117c;
+    *(int*)(self + 0xa30) = g_15b1180;
+    *(int*)(self + 0xa34) = g_15b1184;
+    *(int*)(self + 0xa38) = g_15b1188;
 }
 
 // @ 0x00f96a90
@@ -5071,33 +5219,33 @@ void cTerrainSphere_s00f96840::m00f96a90(int, int idx, float val)
 }
 
 // ---- items of slice s00f96840 begin
-extern int g_15b1204;                       // 0x015b1204
-extern int g_15b120c;                       // 0x015b120c
-extern int g_15b1214;                       // 0x015b1214
-extern void* g_16c9e68;                     // 0x016c9e68
-extern "C" char g_16ca0d8[];                // 0x016ca0d8
-#define DAT_015b1200 (g_15b1200)
-#define DAT_015b1204 (g_15b1204)
-#define DAT_015b1208 (g_15b1208)
-#define DAT_015b120c (g_15b120c)
-#define DAT_015b1210 (g_15b1210)
-#define DAT_015b1214 (g_15b1214)
-#define DAT_016c9e68 (g_16c9e68)
-void* __cdecl GetRenderer();                                             // 0x0067dda0
-void* __cdecl SP_AppSystem();                                            // 0x0067dd00
-void* __cdecl FUN_0067dd50_s00f96840();                                  // 0x0067dd50
-void __fastcall FUN_007c3ba0_s00f96840(void* self);                      // 0x007c3ba0
-void  __fastcall FUN_00f8ee90(void* self);                               // 0x00f8ee90
-void  __fastcall FUN_00f8ee70(void* self);                               // 0x00f8ee70
-void  __fastcall FUN_00f8eeb0(void* self);                               // 0x00f8eeb0
-void  __fastcall FUN_00f8eed0(void* self);                               // 0x00f8eed0
+
+
+
+
+#define g_16ca0d8 ((char*)&gLayerRTTViewer)
+
+
+
+
+
+
+
+__forceinline void* GetRenderer() { return SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
+__forceinline void* SP_AppSystem() { return SP::AppSystem(); }   // 0x0067dd00
+__forceinline void* FUN_0067dd50_s00f96840() { return SP::Renderer_0067dd50(); }   // 0x0067dd50
+__forceinline void __fastcall FUN_007c3ba0_s00f96840(void* self) { ((SP::cViewer*)self)->Shutdown(); }   // 0x007c3ba0
+extern "C" void __fastcall FUN_00f8ee90(void* self);                               // 0x00f8ee90
+extern "C" void __fastcall FUN_00f8ee70(void* self);                               // 0x00f8ee70
+extern "C" void __fastcall FUN_00f8eeb0(void* self);                               // 0x00f8eeb0
+extern "C" void __fastcall FUN_00f8eed0(void* self);                               // 0x00f8eed0
 void  __fastcall FUN_00f92170(void* self, int);                          // 0x00f92170
 void  __fastcall FUN_00f92140(void* self, int);                          // 0x00f92140
 void  __fastcall FUN_00f921a0(void* self, int);                          // 0x00f921a0
 void  __fastcall FUN_00f92280(void* self, int);                          // 0x00f92280
 void  __fastcall FUN_00f92250(void* self, int);                          // 0x00f92250
-void* __fastcall FUN_00f92a50(void* self);                               // 0x00f92a50
-void  __fastcall FUN_00f92be0(void* self, int index, void* map);         // 0x00f92be0
+__forceinline void* FUN_00f92a50(void* self) { ((SP::cTerrainMapSet*)self)->SP::cTerrainMapSet::cTerrainMapSet(); return self; }   // 0x00f92a50
+__forceinline void  __fastcall FUN_00f92be0(void* self, int index, void* map) { ((SP::cTerrainMapSet*)self)->RegisterMap((SP::tMapType)index, (SP::cTerrainMapBase*)map); }         // 0x00f92be0
 void  __fastcall SetSerializer(void* self);                              // 0x00c2e4e0
 
 struct TexRef { int mHandle; int mIndex; };
@@ -5124,36 +5272,36 @@ struct Rnd_s00f96b40 {
     virtual void f44();
     virtual void SetName(int handle, int index, const char* name);                      // +0x48
 };
-struct cViewer_s00f96b40 { bool Init(bool arg); };                       // 0x007c4dd0
+struct cViewer_s00f96b40 : SP::cViewer { __forceinline bool Init(bool arg) { return SP::cViewer::Init(arg); } };                       // 0x007c4dd0
 void __fastcall FUN_00f96b40(void* self)
 {
     Rnd_s00f96b40* r = (Rnd_s00f96b40*)GetRenderer();
     TexRef local;
     TexRef* t = r->CreateRTT(&local, 0x100, 0x100, 0x15, 0, 0x5a6f2fee, 0);
-    DAT_015b1200 = t->mHandle;
-    DAT_015b1204 = t->mIndex;
+    gLayerKeyA[0] = t->mHandle;
+    gLayerKeyA[1] = t->mIndex;
     r->SetName(t->mHandle, t->mIndex, "TerrainRefractionBuffers");
-    DAT_016c9e68 = r->GetTexture(DAT_015b1200, DAT_015b1204);
+    gBaseLayerResource = r->GetTexture(gLayerKeyA[0], gLayerKeyA[1]);
     t = r->CreateRTT(&local, 0x100, 0x100, 0x15, 0, 0x43ec615b, 0);
-    DAT_015b1208 = t->mHandle;
-    DAT_015b120c = t->mIndex;
+    gLayerKeyB[0] = t->mHandle;
+    gLayerKeyB[1] = t->mIndex;
     r->SetName(t->mHandle, t->mIndex, "TerrainRefractionBlur1");
     t = r->CreateRTT(&local, 0x100, 0x100, 0x15, 0, 0x43ec6158, 0);
-    DAT_015b1210 = t->mHandle;
-    DAT_015b1214 = t->mIndex;
+    gLayerKeyC[0] = t->mHandle;
+    gLayerKeyC[1] = t->mIndex;
     r->SetName(t->mHandle, t->mIndex, "TerrainRefractionBlur2");
     ((cViewer_s00f96b40*)g_16ca0d8)->Init(false);
 }
 
 // @ 0x00f96c60
-void __cdecl FUN_00f96c60()
+__declspec(noinline) void __cdecl FUN_00f96c60()
 {
     void* r = GetRenderer();
     FUN_007c3ba0_s00f96840((void*)g_16ca0d8);
-    (*(void (__thiscall**)(void*, int, int))(*(int*)r + 0x14))(r, DAT_015b1200, DAT_015b1204);
-    (*(void (__thiscall**)(void*, int, int))(*(int*)r + 0x14))(r, DAT_015b1208, DAT_015b120c);
-    (*(void (__thiscall**)(void*, int, int))(*(int*)r + 0x14))(r, DAT_015b1210, DAT_015b1214);
-    DAT_016c9e68 = 0;
+    (*(void (__thiscall**)(void*, int, int))(*(int*)r + 0x14))(r, gLayerKeyA[0], gLayerKeyA[1]);
+    (*(void (__thiscall**)(void*, int, int))(*(int*)r + 0x14))(r, gLayerKeyB[0], gLayerKeyB[1]);
+    (*(void (__thiscall**)(void*, int, int))(*(int*)r + 0x14))(r, gLayerKeyC[0], gLayerKeyC[1]);
+    gBaseLayerResource = 0;
 }
 
 // @ 0x00f96cd0
@@ -5268,7 +5416,7 @@ void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned 
 }
 
 // @ 0x00f97130
-void __fastcall FUN_00f97130(void* self_)
+__declspec(noinline) void __fastcall FUN_00f97130(void* self_)
 {
     char* self = (char*)self_;
     void* m0 = EAAllocate(0x24, "Terrain/Sphere/HeightMap", 0, 0, 0, 0);
@@ -5340,9 +5488,9 @@ void __fastcall FUN_00f97130(void* self_)
 }
 
 // ---- lifted lift2il source for 0x00f974d0 (see match/slices/s00f974d0)
-extern "C" unsigned char g_016c9e8c[];
-extern "C" unsigned char g_016c9e90[];
-extern "C" unsigned char g_016c9e94[];
+
+
+
 extern "C" void __cdecl FUN_00f8e6c0(unsigned int, float, float, unsigned int, unsigned int, unsigned int);
 
 // @ 0x00f974d0
@@ -5358,14 +5506,14 @@ extern "C" int __fastcall FUN_00f974d0(char* self, int edx_unused, int a4, int a
     int t1009;
     int t1013;
     t1001 = (int)(*(int*)((char*)((int)(self)) + 44));
-    t1002 = (float)((float)(*(float*)g_016c9e8c));
+    t1002 = (float)((float)(gTerrainZeroVec[0]));
     t1003 = (int)((int)(a12));
     t1004 = (int)((int)(a8));
     t1006 = (int)((int)(a4));
     *(float*)((char*)(t1006)) = (float)(t1002);
-    t1007 = (float)((float)(*(float*)g_016c9e90));
+    t1007 = (float)((float)(gTerrainZeroVec[1]));
     *(float*)((char*)(t1006) + 4) = (float)(t1007);
-    t1008 = (float)((float)(*(float*)g_016c9e94));
+    t1008 = (float)((float)(gTerrainZeroVec[2]));
     *(float*)((char*)(t1006) + 8) = (float)(t1008);
     t1009 = (int)(*(int*)((char*)(t1001) + 8));
     FUN_00f8e6c0((unsigned int)(t1009), (float)(*(float*)((char*)(t1001) + 52)), (float)(*(float*)((char*)(t1001) + 56)), (unsigned int)(t1004), (unsigned int)(t1003), (unsigned int)(t1006));
@@ -5485,7 +5633,7 @@ struct Job_s00f97750 {
     virtual void f00();
     virtual char Run(void* owner, int flags);   // +0x04
 };
-void __fastcall FUN_00f97750_moved(void* self_)
+__declspec(noinline) void __fastcall FUN_00f97750_moved(void* self_)
 {
     char* self = (char*)self_;
     ((AppSys_s00f97750*)SP_AppSystem())->Lock();
@@ -5501,7 +5649,7 @@ void __fastcall FUN_00f97750_moved(void* self_)
 // ---- items of slice s00f96840 end
 
 // @ 0x00f977c0
-void cTerrainSphere_s00f9_77c0::AddToEffectsSystem()
+__declspec(noinline) void cTerrainSphere_s00f9_77c0::AddToEffectsSystem()
 {
     void* mgr = SP::EffectsManager();
     struct EffectVec { char pad[0xc]; float x, y, z; };
@@ -5576,7 +5724,7 @@ bool cTerrainSphere_s00f9_77c0::QuadDetailTest(const ViewFrame* frame, const flo
     if (!(f30 < C_1485720 / resf + C_13f9428))
     {
         float lim = (float)(sqrt(2.0) * C_15b118c * f30);
-        float len = sqrtf(verts[0] * verts[0] + verts[1] * verts[1] + verts[2] * verts[2]) + C_13ec4b8;
+        float len = sqrtf(verts[0] * verts[0] + verts[1] * verts[1] + verts[2] * verts[2]) + g_13ec4b8;
         float lo = len < f88 ? f88 : len;
         if (f8c < lo)
             lo = f8c;
@@ -5634,7 +5782,7 @@ void cTerrainSphere_s00f9_77c0::ReleaseRasters()
 }
 
 // @ 0x00f97e60
-bool cTerrainSphere_s00f9_77c0::RenderJobPass(uint32_t arg)
+__declspec(noinline) bool cTerrainSphere_s00f9_77c0::RenderJobPass(uint32_t arg)
 {
     cViewer_s00f9_77c0* job = mpRenderJob;
     if (!mSingleStep) {
@@ -5646,7 +5794,7 @@ bool cTerrainSphere_s00f9_77c0::RenderJobPass(uint32_t arg)
         sw.SetTimeLimit((uint32_t)ms, true);
         long long now;
         for (;;) {
-            QueryPerformanceCounter_imp(&now);
+            QueryPerformanceCounter(&now);
             if ((int)(sw.mnEndTime - now) < 0)
                 break;
             if (!mpRenderJob)
@@ -5662,7 +5810,7 @@ bool cTerrainSphere_s00f9_77c0::RenderJobPass(uint32_t arg)
 }
 
 // @ 0x00f97f50
-void cTerrainSphere_s00f9_77c0::DrawSkyQuads(uint32_t a, uint32_t b)
+__declspec(noinline) void cTerrainSphere_s00f9_77c0::DrawSkyQuads(uint32_t a, uint32_t b)
 {
     uint32_t n = (uint32_t)(mpQuadEnd - mpQuadBegin);
     if ((int)n <= 0)
@@ -5692,7 +5840,7 @@ void cTerrainSphere_s00f9_77c0::DrawSkyQuads(uint32_t a, uint32_t b)
 }
 
 // @ 0x00f98020
-void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
+__declspec(noinline) void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 {
     cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
 
@@ -5731,7 +5879,7 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 }
 
 // @ 0x00f98170
-void cTerrainSphere_s00f9_77c0::DrawWaterQuads(uint32_t a, uint32_t b)
+__declspec(noinline) void cTerrainSphere_s00f9_77c0::DrawWaterQuads(uint32_t a, uint32_t b)
 {
     uint32_t n = (uint32_t)(mpQuadEnd - mpQuadBegin);
     if ((int)n <= 0)
@@ -5747,14 +5895,14 @@ void cTerrainSphere_s00f9_77c0::DrawWaterQuads(uint32_t a, uint32_t b)
 }
 
 // @ 0x00f981d0
-void cTerrainSphere_s00f9_77c0::RenderAtmosphere(uint32_t a, uint32_t b)
+__declspec(noinline) void cTerrainSphere_s00f9_77c0::RenderAtmosphere(uint32_t a, uint32_t b)
 {
     uint32_t want = gMultipleStreamsVertexDesc;
-    uint32_t have = g_16f65a0;
+    uint32_t have = (uint32_t)g_vertexDescriptor;
     if (!have || !rw_VertexDescriptor_AreEqual((void*)have, (void*)want))
-        g_16f9110 |= 0x100000;
-    g_16f65a0 = want;
-    rw_VertexDescriptor_SetActive((void*)want);
+        g_softStateUpdated |= 0x100000;
+    g_vertexDescriptor = (void*)want;
+    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)want);
 
     uint32_t n = (uint32_t)(mpQuad3End - mpQuad3Begin);
     if ((int)n > 0) {
@@ -5823,7 +5971,7 @@ bool cTerrainSphere_s00f9_77c0::UpdateAboveRaster(int face, const float* rect, u
         if (!FUN_00f6a960(editor, rectId, face, l, t, r, b, 0, 0, one, one, (void*)a4))
             return false;
     }
-    if (!FUN_00f678a0()) {
+    if (!((cEditorObj_s00f6_78a0*)FUN_00f48a70())->Reset()) {
         for (int fi = 0; fi < 4; ++fi) {
             cView::Block* blk = &view->mBlocks[fi];
             uint32_t cnt = (uint32_t)(((char*)blk->mEnd - (char*)blk->mBegin) >> 2);
@@ -5848,7 +5996,7 @@ bool cTerrainSphere_s00f9_77c0::UpdateAboveRaster(int face, const float* rect, u
 }
 
 // @ 0x00f98530
-void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
+__declspec(noinline) void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
 {
     if (((cPropertyList_s00f9_77c0*)g_sAppProps)->GetDescription(0x4badc321)) {
         if (!((SP::cViewer*)(uintptr_t)*(volatile uint32_t*)&a)->BeginUpdate())
@@ -5923,7 +6071,7 @@ float __fastcall FUN_00f987f0(TerrainSphere* self, void* dummy)
 // @ 0x00f98800
 void __fastcall FUN_00f98800(TerrainSphere* self, void* dummy, Vec3* out, Vec3* dir)
 {
-    float h = self->mMap->GetHeightAt(dir);
+    float h = ((SP::cTerrainMapSet*)self->mMap)->GetHeightAt(*(const cSPVector3*)dir);
     const float eps = 1e-8f;
     const Vec3& d = *dir;
     float len2 = (float)((double)d.x * d.x + (double)d.y * d.y + (double)d.z * d.z);
@@ -5968,7 +6116,7 @@ void __fastcall FUN_00f988f0(TerrainSphere* self, void* dummy, int id)
 }
 
 // @ 0x00f98970
-void SkyState::Update()
+__declspec(noinline) void SkyState::Update()
 {
     W* d = (W*)this;
     char* rec = GetRecord();
@@ -6137,7 +6285,7 @@ void __fastcall FUN_00f992e0(TerrainSphere* self, void* dummy)
 }
 
 // @ 0x00f99520
-void __fastcall FUN_00f99520(TerrainSphere* self, void* dummy)
+__declspec(noinline) void __fastcall FUN_00f99520(TerrainSphere* self, void* dummy)
 {
     cTerrainMapSet_s00f9_86f0* map = self->mMap;
     float radius = map->mRadius3c * map->mRadius38 + map->mRadius34;
@@ -6183,31 +6331,32 @@ void __fastcall FUN_00f99520(TerrainSphere* self, void* dummy)
 // ---- items of slice s00f99680 begin
 namespace s00f99680 {
 
-extern const float kEighth;      // 0x01486d94 == 0.125f
-extern const float kNegEighth;   // 0x01490898 == -0.125f
-extern const float kQuarter;     // 0x013f115c == 0.0625f
-extern const float kEps1;        // 0x013f11c8 == 1.0e-6f
-extern const float kEps2;        // 0x014908cc == 2.0e-6f
-extern const float kScale;       // 0x013ffd60 == 0.002f
-extern const float kHalfF;       // 0x01471064 == 0.5f
+
+
+
+
+
+
+
 
 struct RVtxDesc { uint8_t pad0[0xf]; uint8_t mStride; };
+} struct VertexBufferRaw { unsigned int FUN_011f3620(unsigned int lockFlags, unsigned int offset, unsigned int size); }; namespace s00f99680 {
 struct RVtxBuf {
     RVtxDesc* mpDesc; uint32_t mUnused, mBase, mNumVerts;
-    void* D3D9Lock(uint32_t a, uint32_t b, uint32_t c);   // 0x011f3620
-    void* Unlock();                                       // 0x011f36a0
+    __forceinline void* D3D9Lock(uint32_t a, uint32_t b, uint32_t c) { return (void*)((VertexBufferRaw*)this)->FUN_011f3620(a, b, c); }   // 0x011f3620
+    __forceinline void* Unlock() { return ((rw::graphics::VertexBuffer*)this)->Unlock(); }   // 0x011f36a0
 };
 struct RIdxBuf {
-    int Lock(uint32_t a, void** out);                     // 0x011f4f20
-    void* Unlock(void** out);                             // 0x011f4fd0
+    __forceinline int Lock(uint32_t a, void** out) { return ((IBuf*)this)->Lock(a, out); }   // 0x011f4f20
+    __forceinline void* Unlock(void** out) { return ((IBuf*)this)->Unlock(out); }   // 0x011f4fd0
 };
-void* __cdecl GetVertexDescriptor(const char* name);      // 0x007c3af0
+__forceinline void* GetVertexDescriptor(const char* name) { return (void*)FUN_007c3af0(name); }   // 0x007c3af0
 void* __cdecl CreateVertexBuffer(void* desc, int count, int a, int b);              // 0x00762b70
 void* __cdecl CreateIndexBuffer(void* desc, int a, int count, int b, int c, int d); // 0x00762c60
 extern void* g_vdStrt2f; extern void* g_vdMain; extern void* g_vdCombo;
 extern RVtxBuf* g_vb; extern RIdxBuf* g_ib; extern void* g_vbSkirt;
 extern char g_idxDesc;
-extern float g_propDefault;
+
 
 #define VIRT(n) virtual void v##n();
 struct IRefObj32 {
@@ -6220,18 +6369,18 @@ struct IRefObj32 {
 struct IEffects { VIRT(0) VIRT(1) VIRT(2) VIRT(3) VIRT(4) VIRT(5) VIRT(6) VIRT(7) VIRT(8)
     VIRT(9) VIRT(10) VIRT(11) VIRT(12) VIRT(13) VIRT(14) VIRT(15) VIRT(16) VIRT(17) VIRT(18) VIRT(19)
     virtual void Remove(int); };
-IEffects* __cdecl EffectsManager();       // 0x0067ddd0
+__forceinline IEffects* EffectsManager() { return (IEffects*)SP::EffectsManager(); }   // 0x0067ddd0
 struct IManager67 { VIRT(0) VIRT(1) VIRT(2) VIRT(3) VIRT(4) VIRT(5) VIRT(6) VIRT(7) VIRT(8)
     VIRT(9) VIRT(10) VIRT(11) VIRT(12) VIRT(13) VIRT(14) VIRT(15) VIRT(16) VIRT(17) VIRT(18) VIRT(19)
     VIRT(20) VIRT(21) VIRT(22) VIRT(23) VIRT(24) VIRT(25) VIRT(26) VIRT(27) VIRT(28) VIRT(29) VIRT(30)
     virtual void Update(int); };
-IManager67* __cdecl GetManager67();        // 0x0067dd50
-struct cTerrainMapSet { float GetHeightAt(const float* pos); };
+__forceinline IManager67* GetManager67() { return (IManager67*)SP::Renderer_0067dd50(); }   // 0x0067dd50
+struct cTerrainMapSet { __forceinline float GetHeightAt(const float* pos) { return ((SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)pos); } };
 struct cPlanetData { uint8_t pad0[0x34]; float f34, f38, f3c; };
 struct cTerrainStateMgr { uint8_t pad0[0x5b0]; void* mpProps; };
 struct Property {
     void* mpData; uint32_t pad4[3]; uint8_t mFlags, pad11; uint16_t mType;
-    int* GetInt();                         // 0x0041e990
+    __forceinline int* GetInt() { return ((const EA::Variant*)this)->GetInt(); }   // 0x0041e990
 };
 struct IPropListA {
     VIRT(0) virtual void Release(); VIRT(2) VIRT(3) VIRT(4) VIRT(5) VIRT(6)
@@ -6241,21 +6390,11 @@ struct IPropListA {
 struct IPropListB { VIRT(0) VIRT(1) VIRT(2) VIRT(3) VIRT(4) VIRT(5) VIRT(6) VIRT(7) VIRT(8)
     virtual bool GetProperty(uint32_t id, Property** out); };
 struct cWeatherManager { void SetCloudTypeA(int v); void SetCloudTypeB(int v); };
-struct cViewer_s00f99680 {
-    uint32_t mPad[0x174 / 4];
-    cViewer_s00f99680();                   // 0x007c3f70
-    void Init(int arg);                    // 0x007c4dd0
-    void Shutdown();                       // 0x007c3ba0
-    void Destroy();                        // 0x007c4000
-    void SetViewScale(float w, float h);   // 0x007c4b00
-    void SetNear(float f);                 // 0x007c4ba0
-    void SetFar(float f);                  // 0x007c4bc0
-};
 struct cEditor_s00f99680 { bool IsActive(); };       // 0x00f699b0
-void* __cdecl TerrainEditor();             // 0x00f48a70
-struct cJob { int Cancel(int a); int Release(); };
+__forceinline void* __cdecl TerrainEditor() { return SP::TerrainEditor(); }             // 0x00f48a70
+struct cJob { __forceinline int Cancel(int a) { return ((SP::cJob*)this)->Cancel(a != 0); } __forceinline int Release() { return ((SP::cJob*)this)->Release(); } };
 struct cDirectPropertyList_s00f99680 { bool GetDescription(uint32_t id); };
-extern cDirectPropertyList_s00f99680* g_AppProperties;
+#define g_AppProperties99680 (*(s00f99680::cDirectPropertyList_s00f99680**)&::SP::sAppProperties)
 struct Rect { float left, top, right, bottom; };
 struct float3 { float x, y, z; };
 
@@ -6267,7 +6406,7 @@ static __forceinline const float* PropPtr(Property* pr)
             return (const float*)pr->mpData;
         return (const float*)((t != 0) ? (void*)pr : (void*)0);
     }
-    return &g_propDefault;
+    return &kDefaultFloatValue;
 }
 
 struct cTerrainSphere {
@@ -6283,7 +6422,7 @@ struct cTerrainSphere {
     virtual void v31();
     uint32_t mPad04, mPad08;
     IRefObj32* mpEditor; int mEd10, mEd14, mEd18, mEd1C;
-    cViewer_s00f99680* mpViewer; uint8_t mEditorOn, mPad25[3];
+    SP::cViewer* mpViewer; uint8_t mEditorOn, mPad25[3];
     IPropListB* mpConfig28; cPlanetData* mpPlanet;
     uint8_t mPad30[0x1d4 - 0x30]; int mDim;
     uint8_t mPad1d8[0x20c - 0x1d8]; cTerrainStateMgr* mpStateMgr; cWeatherManager* mpWeather;
@@ -6299,11 +6438,11 @@ struct cTerrainSphere {
 } // namespace s00f99680
 
 // @ 0x00f99680
-void __fastcall FUN_00f99680_moved(void* self_)
+__declspec(noinline) void __fastcall FUN_00f99680_moved(void* self_)
 {
     namespace ns = s00f99680;
     ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
-    bool hasDesc = ns::g_AppProperties->GetDescription(0x563886e);
+    bool hasDesc = g_AppProperties99680->GetDescription(0x563886e);
     ns::g_vdStrt2f = ns::GetVertexDescriptor("STRT2F");
     ns::g_vdMain = ns::GetVertexDescriptor(hasDesc ? "V4BC4B" : "V4B");
     ns::g_vdCombo = ns::GetVertexDescriptor(hasDesc ? "V4BC4BSTRT2F" : "V4BSTRT2F");
@@ -6318,8 +6457,8 @@ void __fastcall FUN_00f99680_moved(void* self_)
     ns::g_vb = vb;
     if (vb) {
         float inv = kOne / (float)dim;
-        float lo = inv * ns::kNegEighth;
-        float hi = inv * ns::kEighth + kOne;
+        float lo = inv * kNegEighth;
+        float hi = inv * kEighth + kOne;
         for (int i = 0; i < n; i++) {
             float tv = SseClamp((float)(i - 1) / (float)dim, lo, hi);
             for (int j = 0; j < n; j++) {
@@ -6349,7 +6488,7 @@ void __fastcall FUN_00f99680_moved(void* self_)
 }
 
 // @ 0x00f998f0
-void __fastcall FUN_00f998f0_moved(void* self_)
+__declspec(noinline) void __fastcall FUN_00f998f0_moved(void* self_)
 {
     namespace ns = s00f99680;
     ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
@@ -6424,7 +6563,7 @@ void __fastcall FUN_00f99ac0_moved(void* self_, int face, const float* rect)
 }
 
 // @ 0x00f99ba0
-void s00f99680::cTerrainSphere::FUN_00f99ba0(int face)
+__declspec(noinline) void s00f99680::cTerrainSphere::FUN_00f99ba0(int face)
 {
     if (face < 0) {
         Rect* base = (Rect*)((char*)this - 6 * mFaceBase * 0x10 + 0x3d4);
@@ -6444,7 +6583,7 @@ void s00f99680::cTerrainSphere::FUN_00f99ba0(int face)
 }
 
 // @ 0x00f99d20
-void __fastcall FUN_00f99d20_moved(void* self_)
+__declspec(noinline) void __fastcall FUN_00f99d20_moved(void* self_)
 {
     namespace ns = s00f99680;
     ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
@@ -6463,11 +6602,11 @@ struct TS_s00f99f20 {
     uint32_t pad0[3];                       // +0x00 .. +0x0b
     s00f99680::IRefObj32* mpEditor;         // +0x0c
     int mEd10, mEd14, mEd18, mEd1C;         // +0x10 .. +0x1c
-    s00f99680::cViewer_s00f99680* mpViewer; // +0x20
+    SP::cViewer* mpViewer; // +0x20
     uint8_t mEditorOn;                      // +0x24
     void FUN_00f99f20(s00f99680::IRefObj32* p, int a, int b, int* v);
 };
-void TS_s00f99f20::FUN_00f99f20(s00f99680::IRefObj32* p, int a, int b, int* v)
+__declspec(noinline) void TS_s00f99f20::FUN_00f99f20(s00f99680::IRefObj32* p, int a, int b, int* v)
 {
     namespace ns = s00f99680;
     if (mEditorOn) return;
@@ -6478,13 +6617,16 @@ void TS_s00f99f20::FUN_00f99f20(s00f99680::IRefObj32* p, int a, int b, int* v)
         if (old) old->Release();
     }
     mEd10 = a; mEd14 = b; mEd18 = v[0]; mEd1C = v[1];
-    mpViewer = new("Graphics", 0, 0, 0, 0) ns::cViewer_s00f99680;
-    mpViewer->Init(1);
-    mpViewer->SetViewScale(ns::kHalfF, ns::kHalfF);
-    mpViewer->SetNear(1.0f);
-    mpViewer->SetFar(kTwo);
+    mpViewer = new("Graphics", 0, 0, 0, 0) SP::cViewer;
+    mpViewer->Init(true);
+    mpViewer->SetViewWindow(g_fHalf, g_fHalf);
+    mpViewer->SetNearClip(1.0f);
+    mpViewer->SetFarClip(kTwo);
     mEditorOn = 1;
 }
+
+__forceinline void GeomHandlerOps::FUN_00f99f20(void* a2, int a3, int a4, void* a5) { ((TS_s00f99f20*)this)->FUN_00f99f20((s00f99680::IRefObj32*)a2, a3, a4, (int*)a5); }
+__forceinline void cTerrainSphere_s00fa_9300::ResetFaceState(int a) { ((s00f99680::cTerrainSphere*)this)->FUN_00f99ba0(a); }
 
 // @ 0x00f99ff0
 void __fastcall FUN_00f99ff0_moved(void* self_)
@@ -6494,9 +6636,9 @@ void __fastcall FUN_00f99ff0_moved(void* self_)
     if (!self->mEditorOn) return;
     if (self->mpViewer) {
         self->mpViewer->Shutdown();
-        ns::cViewer_s00f99680* v = self->mpViewer;
+        SP::cViewer* v = self->mpViewer;
         if (v) {
-            v->Destroy();
+            v->~cViewer();
             operator delete(v);
         }
         self->mpViewer = 0;
@@ -6516,7 +6658,7 @@ void __fastcall FUN_00f9a040_moved(void* self_, void* p_, void* arg1, float step
     ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
     ns::cTerrainSphere* p = (ns::cTerrainSphere*)p_;
     float negStep = -step;
-    float scale = step * kTwo * ns::kQuarter;
+    float scale = step * kTwo * kSixteenth;
 
     p->GetMapSet();
     p->v15((int)(size_t)arg1);
@@ -6544,17 +6686,17 @@ void __fastcall FUN_00f9a040_moved(void* self_, void* p_, void* arg1, float step
             float tv = (float)i * scale + coord[A];
             perm[A] = tv;
             if (i == 0)
-                perm[A] = tv + ns::kEps1;
+                perm[A] = tv + g_angleEpsilon;
             else if (i == 16)
-                perm[A] = perm[A] - ns::kEps2;
+                perm[A] = perm[A] - kPermEpsilon;
             perm[C] = coord[C];
             for (int j = 0; j <= 16; j++) {
                 float tz = (float)j * scale + coord[B];
                 perm[B] = tz;
                 if (j == 0)
-                    perm[B] = tz + ns::kEps1;
+                    perm[B] = tz + g_angleEpsilon;
                 else if (j == 16)
-                    perm[B] = perm[B] - ns::kEps2;
+                    perm[B] = perm[B] - kPermEpsilon;
                 float len = sqrtf(perm[2] * perm[2] + perm[1] * perm[1] + perm[0] * perm[0]);
                 float inv = kOne / len;
                 ns::float3 n;
@@ -6566,7 +6708,7 @@ void __fastcall FUN_00f9a040_moved(void* self_, void* p_, void* arg1, float step
                     float h = self->GetMapSet()->GetHeightAt(&n.x);
                     float base = self->mpPlanet->f3c * self->mpPlanet->f38 + self->mpPlanet->f34;
                     float d = (base > h) ? base : h;
-                    float s = d * step * ns::kScale;
+                    float s = d * step * kHeightStepScale;
                     pos.x = n.x * s;
                     pos.y = n.y * s;
                     pos.z = n.z * s;
@@ -6656,8 +6798,9 @@ struct il2c_vc2 {
     virtual void s4(); virtual void s5(); virtual int s6();
 };
 struct il2c_vc3 { virtual void s0(); virtual void s1(); };
-extern "C" unsigned char g_015b1174[];
-extern "C" int __cdecl FUN_0067ddd0(...);
+extern "C" { float gFloatMax = 3.402823466e+38f; }  // 0x015b1174
+
+
 extern "C" int __cdecl FUN_007dad80(...);
 extern "C" int __cdecl FUN_007dae20(unsigned int, unsigned int, unsigned int, unsigned int, float, unsigned int, unsigned int, unsigned int, unsigned int);
 
@@ -6690,12 +6833,12 @@ extern "C" void __fastcall FUN_00f9ee90(char* self, int edx_unused, int a4, int 
     float t1048;
     int t1049;
     t1005 = (int)((int)(self));
-    t1006 = (int)FUN_0067ddd0();
+    t1006 = (int)SP::EffectsManager();
     t1009 = (int)(t1006);
     t1010 = (int)FUN_007dad80((unsigned int)(t1009));
     t1013 = (int)((int)&v_l20);
     t1014 = (int)(t1010);
-    t1015 = (int)((int)0);
+    t1015 = 0;
     v_l20 = (int)(t1015);
     t1018 = (int)(t1014);
     t1019 = (int)((il2c_vc0*)(t1018))->s2((int)((int)(-204489920)), (int)(t1015), (int)(t1013));
@@ -6710,13 +6853,13 @@ extern "C" void __fastcall FUN_00f9ee90(char* self, int edx_unused, int a4, int 
         (*(int*)&v_l12[1]) = (int)(t1025);
         t1027 = (int)((int)&v_l12);
         (*(int*)&v_l12[2]) = (int)(t1015);
-        ((il2c_vc1*)(t1026))->s18((int)((int)6), (int)(t1027), (int)((int)3));
+        ((il2c_vc1*)(t1026))->s18(6, (int)(t1027), 3);
         t1035 = (float)((float)0);
         t1037 = (int)(v_l20);
         t1038 = (int)((int)&v_l16);
         t1039 = (int)(t1005);
         *(float*)&(v_l16) = (float)(t1035);
-        t1043 = (int)FUN_007dae20((unsigned int)(t1014), (unsigned int)(t1037), (unsigned int)((int)((il2c_vc2*)(t1039))->s6()), (unsigned int)((int)33), (float)((float)(*(float*)g_015b1174)), (unsigned int)(t1009), (unsigned int)(t1038), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1043 = (int)FUN_007dae20((unsigned int)(t1014), (unsigned int)(t1037), (unsigned int)((int)((il2c_vc2*)(t1039))->s6()), (unsigned int)33, (float)((float)(gFloatMax)), (unsigned int)(t1009), (unsigned int)(t1038), (unsigned int)0, (unsigned int)0);
         if ((int)(a4) != (int)0) {
             *(int*)((char*)((int)(a4))) = (int)(t1043);
         }
@@ -6742,12 +6885,12 @@ struct Surface {
 };
 struct SrcImage { char pad0[8]; int width; char pad1[4]; char* data; };
 struct Elem16 { uint32_t w0, w1, key, w3; };
-void __cdecl FUN_00f9af30(Elem16* first, int a, int n, int b, Elem16 tmp, unsigned key); // 0x00f9af30
+__forceinline void __cdecl FUN_00f9af30(Elem16* first, int a, int n, int b, Elem16 tmp, unsigned key) { ::FUN_00f9af30((::SortRec16*)first, a, n, b, *(::SortRec16*)&tmp, *(::SortLess16*)&key); } // 0x00f9af30
 
 struct Matrix3_s00f9ee90 { float row0[3], row1[3], row2[3]; void Assign(const Matrix3_s00f9ee90& m); };
-extern const float G_16c9e8c, G_16c9e90, G_16c9e94, G_16c9ea8, G_16c9eac, G_16c9eb0;
-extern const float G_1485720;    // 1.0f
-extern const Matrix3_s00f9ee90 G_16c9f24, G_16c9eb4;  // identity 3x3
+
+
+
 
 struct cSPTransform_s00f9ee90 {
     uint16_t mFlags, mModCount; float mTranslation[3], mScale; Matrix3_s00f9ee90 mRotation;
@@ -6765,7 +6908,7 @@ struct RefCounted {
         return _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
-struct cViewerSub { int mDummy; void Construct(); void Destruct(); }; // 0x007c3f70 / 0x007c4000
+struct cViewerSub { int mDummy; __forceinline void Construct() { ((SP::cViewer*)this)->SP::cViewer::cViewer(); } __forceinline void Destruct() { ((SP::cViewer*)this)->~cViewer(); } }; // 0x007c3f70 / 0x007c4000
 struct BlockHeader { int mnFlags; };
 struct cTerrainSphere {
     virtual void v00();                 // vptr +0x000
@@ -6786,8 +6929,7 @@ struct SortLess16_f9f810 {
     uint32_t mPad;
     bool operator()(const SortRec16_f9f810& a, const SortRec16_f9f810& b) const { return a.key < b.key; }
 };
-void __cdecl FUN_00f9af30(SortRec16_f9f810* first, int top, int heap, int pos,
-                          SortRec16_f9f810 value, SortLess16_f9f810 compare); // 0x00f9af30
+__forceinline void __cdecl FUN_00f9af30(SortRec16_f9f810* first, int top, int heap, int pos, SortRec16_f9f810 value, SortLess16_f9f810 compare) { ::FUN_00f9af30((::SortRec16*)first, top, heap, pos, *(::SortRec16*)&value, *(::SortLess16*)&compare); }
 inline void PopHeap(SortRec16_f9f810* first, SortRec16_f9f810* last, SortLess16_f9f810 compare)
 {
     SortRec16_f9f810 tempBottom(*(last - 1));
@@ -6817,17 +6959,15 @@ void __fastcall FUN_00f9ef70_moved(void* self_, void* arg)
         virtual void v0c() {} virtual void v10() {} virtual void v14() {}
         virtual void Fill(uint32_t, const void*, uint32_t) {}
     };
-    extern void* __cdecl SP_App();
-    extern void* __cdecl SP_EffectsManager();
+    
     extern void* __cdecl SP_CreateOfflineEffect(void*);
     extern int __cdecl SP_RunOfflineWorld(void*, void*, int);
     extern bool __cdecl ResolveModels(void*, uint32_t, int*, void**);
-    extern const float G_15b1174;
 
-    AppObj* app = (AppObj*)SP_App();
+    AppObj* app = (AppObj*)SP::App();
     if (app->v38() == (void*)0x01654c10)
         return;
-    void* mgr = SP_EffectsManager();
+    void* mgr = (void*)SP::EffectsManager();
     Eff* eff = (Eff*)SP_CreateOfflineEffect(mgr);
     int n = 0;
     void* array = 0;
@@ -6844,7 +6984,7 @@ void __fastcall FUN_00f9ef70_moved(void* self_, void* arg)
                 ((Eff*)old)->v04();
             }
             if (eff->Query(*(uint32_t*)p, *(uint32_t*)(p + 8), &capture)) {
-                runEffect(self_, 0x21, G_15b1174, mgr, 0, 0, 0);
+                runEffect(self_, 0x21, gFloatMax, mgr, 0, 0, 0);
                 SP_RunOfflineWorld(eff, capture, 0);
             }
         }
@@ -6860,7 +7000,7 @@ void __fastcall FUN_00f9ef70_moved(void* self_, void* arg)
         v.z = *(float*)((char*)props + 16);
         v.w = 1.0f;
         ((Eff*)capture)->Fill(6, &v, 3);
-        int h = runEffect(self_, 0x21, G_15b1174, mgr, &v, 0, 0);
+        int h = runEffect(self_, 0x21, gFloatMax, mgr, &v, 0, 0);
         SP_RunOfflineWorld(eff, capture, h);
     }
     if (capture)
@@ -6876,11 +7016,11 @@ void* __fastcall FUN_00f9f100_moved(void* self_)
     self->mViewer.Construct();
     self->mTransform.mFlags = 0;
     self->mTransform.mModCount = 0;
-    self->mTransform.mTranslation[0] = ns::G_16c9e8c;
-    self->mTransform.mTranslation[1] = ns::G_16c9e90;
-    self->mTransform.mTranslation[2] = ns::G_16c9e94;
-    self->mTransform.mScale = ns::G_1485720;
-    self->mTransform.mRotation.Assign(ns::G_16c9f24);
+    self->mTransform.mTranslation[0] = gTerrainZeroVec[0];
+    self->mTransform.mTranslation[1] = gTerrainZeroVec[1];
+    self->mTransform.mTranslation[2] = gTerrainZeroVec[2];
+    self->mTransform.mScale = C_1485720;
+    self->mTransform.mRotation.Assign((*(const s00f9ee90::Matrix3_s00f9ee90*)g_Ident));
     self->m1b0 = -1; self->m1b4 = -1;
     self->mp1b8 = 0; self->mp1bc = 0; self->mp1c0 = 0; self->mp1c4 = 0;
     return self_;
@@ -6987,10 +7127,10 @@ s00f9ee90::Rec5Iter __cdecl FUN_00f9f8f0_moved(s00f9ee90::Rec5CIter src,
 s00f9ee90::SphereBlock* s00f9ee90::SphereBlock::Init()
 {
     mA.mFlags = 0; mA.mModCount = 0;
-    mA.mTranslation[0] = G_16c9ea8; mA.mTranslation[1] = G_16c9eac; mA.mTranslation[2] = G_16c9eb0;
-    mA.mScale = G_1485720;
-    mA.mRotation.Assign(G_16c9eb4);
-    float one = G_1485720;
+    mA.mTranslation[0] = gTerrainOrigin[0]; mA.mTranslation[1] = gTerrainOrigin[1]; mA.mTranslation[2] = gTerrainOrigin[2];
+    mA.mScale = C_1485720;
+    mA.mRotation.Assign((*(const s00f9ee90::Matrix3_s00f9ee90*)gTerrainIdentity2));
+    float one = C_1485720;
     m38 = one; m3c = one; m40 = one; m44 = one;
     m48 = one; m4c = one; m50 = one; m54 = one;
     int z = 0;
@@ -7047,25 +7187,22 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
         virtual void* v18() { return 0; } virtual void* v1c() { return 0; } // +0x1c
     };
     typedef EA::Swarm::cSurfaceDecalManager DecalMgr;
-    extern void* __cdecl SP_EffectsManager();
-    extern void* __cdecl SP_App();
+    
     extern void __cdecl FUN_00f717b0(void*, void*, void*);
     extern int __cdecl FUN_006f24a0(void*, void*);
-    extern void* __cdecl EA_Allocate(unsigned, const char*, int, int, int, int);
-    extern void* G_16c9f50;
-    extern const float G_1471064;
+    extern const float C_1471064;
 
     char* self = (char*)self_;
-    IEffectsManager* em = (IEffectsManager*)SP_EffectsManager();
+    IEffectsManager* em = (IEffectsManager*)(void*)SP::EffectsManager();
     char* planet = *(char**)(self + 0x2c);
     float h0 = *(float*)(planet + 0x34);
     float h1 = *(float*)(planet + 0x38);
     float h2 = *(float*)(planet + 0x3c) * h1;
-    float t = *(float*)((char*)*(void**)(self + 0x20c) + 8) * G_1471064;
+    float t = *(float*)((char*)*(void**)(self + 0x20c) + 8) * C_1471064;
     void* ref = *(void**)(planet + 0x08);
     void* map1 = *(void**)(planet + 0x0c);
 
-    EventModifier* m0 = (EventModifier*)EA_Allocate(0x1c, "Terrain/Sphere/cTerrainEffectSurfaceHeight", 0, 0, 0, 0);
+    EventModifier* m0 = (EventModifier*)EAAllocate(0x1c, "Terrain/Sphere/cTerrainEffectSurfaceHeight", 0, 0, 0, 0);
     if (m0) {
         m0->mpVtbl4 = (void*)0x013ef094; m0->m08 = 0; m0->m0c = h0;
         m0->mpVtbl = (void*)0x01490908; m0->mpVtbl4 = (void*)0x01490904;
@@ -7074,7 +7211,7 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     }
     em->SetEffect(0x2e892928u, 0, m0);
 
-    EventModifier* m1 = (EventModifier*)EA_Allocate(0x1c, "Terrain/Sphere/cTerrainEffectSurfaceHeight", 0, 0, 0, 0);
+    EventModifier* m1 = (EventModifier*)EAAllocate(0x1c, "Terrain/Sphere/cTerrainEffectSurfaceHeight", 0, 0, 0, 0);
     if (m1) {
         m1->mpVtbl4 = (void*)0x013ef094; m1->m08 = 0; m1->m0c = h0;
         m1->m10 = h1; m1->m14 = h2;
@@ -7084,35 +7221,35 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     }
     em->SetEffect(0x2e892929u, 0, m1);
 
-    void* m2 = EA_Allocate(0x20, "Terrain/Sphere/cTerrainEffectSurfaceHeightAndNormal", 0, 0, 0, 0);
+    void* m2 = EAAllocate(0x20, "Terrain/Sphere/cTerrainEffectSurfaceHeightAndNormal", 0, 0, 0, 0);
     void* m2c = m2 ? (((CGmeRefCount2*)m2)->Construct(t, h1, -h1, (IRefCounted2*)ref, (IRefCounted2*)map1), m2) : 0;
     em->SetEffect(0x2e89292bu, 0, m2c);
 
-    EventModifier* s0 = (EventModifier*)EA_Allocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceSphere", 0, 0, 0, 0);
+    EventModifier* s0 = (EventModifier*)EAAllocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceSphere", 0, 0, 0, 0);
     if (s0) {
         s0->m08 = 0; s0->mpVtbl = (void*)0x01490984; s0->mpVtbl4 = (void*)0x01455a60; s0->m0c = h2 + h0;
     }
     em->SetEffect(0x2e89292au, 0, s0);
 
-    EventModifier* s1 = (EventModifier*)EA_Allocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceSphere", 0, 0, 0, 0);
+    EventModifier* s1 = (EventModifier*)EAAllocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceSphere", 0, 0, 0, 0);
     if (s1) {
         s1->m08 = 0; s1->mpVtbl = (void*)0x01490984; s1->mpVtbl4 = (void*)0x01455a60; s1->m0c = h0 + h2;
     }
     em->SetEffect(0x3598109u, 0, s1);
 
-    EventModifier* s2 = (EventModifier*)EA_Allocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceDoubleSidedSphere", 0, 0, 0, 0);
+    EventModifier* s2 = (EventModifier*)EAAllocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceDoubleSidedSphere", 0, 0, 0, 0);
     if (s2) {
         s2->m08 = 0; s2->mpVtbl = (void*)0x014908d0; s2->mpVtbl4 = (void*)0x01455a60; s2->m0c = h2 + h0;
     }
     em->SetEffect(0x4fe7337u, 0, s2);
 
-    AppObj* app = (AppObj*)SP_App();
+    AppObj* app = (AppObj*)SP::App();
     Render30Obj* r30 = (Render30Obj*)app->v50();
     void* p = r30->v1c();
     FUN_00f717b0(*(void**)(self + 0x2c), *(void**)(self + 0x20c), p);
     em->v20((void*)*(int*)(self + 0x924), -1);
 
-    cSurfaceDecalManager* decalMem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastTerrain", 0, 0, 0, 0);
+    cSurfaceDecalManager* decalMem = (cSurfaceDecalManager*)EAAllocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastTerrain", 0, 0, 0, 0);
     cSurfaceDecalManager* decal = decalMem ? decalMem->DerivedCtor() : 0;
     if (decal)
         decal->v08();
@@ -7121,7 +7258,7 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     decal->FUN_00a80200(em->v1c());
     em->v20(decal, 6);
 
-    cSurfaceDecalManager* decal2Mem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastAndWaterTerrain", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal2Mem = (cSurfaceDecalManager*)EAAllocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastAndWaterTerrain", 0, 0, 0, 0);
     cSurfaceDecalManager* decal2 = decal2Mem ? decal2Mem->DerivedCtor() : 0;
     if (decal2 != decal) {
         if (decal2)
@@ -7134,7 +7271,7 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     decal->FUN_00a80200(em->v1c());
     em->v20(decal, 7);
 
-    cSurfaceDecalManager* decal3Mem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastWater", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal3Mem = (cSurfaceDecalManager*)EAAllocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastWater", 0, 0, 0, 0);
     cSurfaceDecalManager* decal3 = decal3Mem ? decal3Mem->DerivedCtor() : 0;
     cSurfaceDecalManager* decal4 = decal;
     if (decal3 != decal) {
@@ -7149,7 +7286,7 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     decal4->FUN_00a80200(em->v1c());
     em->v20(decal4, 8);
 
-    FUN_006f24a0(G_16c9f50, self + 0xc);
+    FUN_006f24a0((void*)*(int*)g_016c9f50, self + 0xc);
     *(uint8_t*)(self + 0x110) = 1;
     decal4->v0c();
 }
@@ -7157,8 +7294,8 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
 // ---- items of slice s00f9ee90 end
 
 // ---- items of slice s00f9b2b0 / s00f9f620 begin
-struct C_0041cb40 { void FUN_0041cb40(unsigned int); };
-extern "C" int __cdecl FUN_00f96390_s00f9b2b0(...);
+
+__forceinline int FUN_00f96390_s00f9b2b0(unsigned int a, unsigned int b) { return HashTerrainDesc((void*)a, (void*)b); }
 extern "C" void __cdecl FUN_011e073e_s00f9b2b0(...);
 // @ 0x00f9b2b0
 extern "C" int __fastcall FUN_00f9b2b0_moved(char* self, int edx_unused, int a4, int a8, int a12)
@@ -7175,7 +7312,7 @@ extern "C" int __fastcall FUN_00f9b2b0_moved(char* self, int edx_unused, int a4,
     int t1009 = t1002 + 20;
     *(float*)(t1002 + 12) = *(float*)(t1004 + 12);
     *(float*)(t1002 + 16) = *(float*)(t1004 + 16);
-    ((C_0041cb40*)t1009)->FUN_0041cb40((unsigned int)t1008);
+    ((rw_M33*)t1009)->Assign(*(const rw_M33*)t1008);
     int t1013 = (int)a4;
     int t1014 = *(int*)t1013;
     *(int*)(t1002 + 152) = t1014;
@@ -7192,7 +7329,7 @@ extern "C" int __fastcall FUN_00f9b2b0_moved(char* self, int edx_unused, int a4,
     FUN_011e073e_s00f9b2b0((unsigned int)t1024, 0, 96);
     return t1002;
 }
-struct C_00537dc0 { void FUN_00537dc0(unsigned int); };
+
 // @ 0x00f9f620
 extern "C" int __fastcall FUN_00f9f620_moved(char* self, int edx_unused, int a4)
 {
@@ -7206,7 +7343,7 @@ extern "C" int __fastcall FUN_00f9f620_moved(char* self, int edx_unused, int a4)
     int t1014;
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
-    ((C_00537dc0*)((int)(self)))->FUN_00537dc0((unsigned int)(t1002));
+    *(cSPTransform*)((int)(self)) = *(const cSPTransform*)(t1002);
     *(float*)((char*)(t1004) + 56) = (float)(*(float*)((char*)(t1002) + 56));
     *(float*)((char*)(t1004) + 60) = (float)(*(float*)((char*)(t1002) + 60));
     *(float*)((char*)(t1004) + 64) = (float)(*(float*)((char*)(t1002) + 64));
@@ -7247,7 +7384,7 @@ extern "C" int __fastcall FUN_00f9f620_moved(char* self, int edx_unused, int a4)
 // ---- items of slice s00f9b2b0 / s00f9f620 end
 
 // @ 0x00f9a610
-void cTerrainSphere141::FUN_00f9a610()
+__declspec(noinline) void cTerrainSphere141::FUN_00f9a610()
 {
     void* a = mpPlanet->mp08;
     for (int i = 0; i < 6; i++) {
@@ -7258,7 +7395,7 @@ void cTerrainSphere141::FUN_00f9a610()
 }
 
 // @ 0x00f9a680
-void cTerrainSphere141::FUN_00f9a680(int key, const float3* v)
+__declspec(noinline) void cTerrainSphere141::FUN_00f9a680(int key, const float3* v)
 {
     int n = (int)(mpArr2f8 - mpArr2f4) >> 2;
     int i = 0;
@@ -7278,7 +7415,7 @@ void cTerrainSphere141::FUN_00f9a680(int key, const float3* v)
 }
 
 // @ 0x00f9a6f0
-void cTerrainSphere141::FUN_00f9a6f0(int key, const float3* v)
+__declspec(noinline) void cTerrainSphere141::FUN_00f9a6f0(int key, const float3* v)
 {
     int n = (int)(mpArr2f8 - mpArr2f4) >> 2;
     int i = 0;
@@ -7298,7 +7435,7 @@ void cTerrainSphere141::FUN_00f9a6f0(int key, const float3* v)
 }
 
 // @ 0x00f9a760
-void cTerrainSphere141::FUN_00f9a760(int key, float v)
+__declspec(noinline) void cTerrainSphere141::FUN_00f9a760(int key, float v)
 {
     int n = (int)(mpArr2f8 - mpArr2f4) >> 2;
     int i = 0;
@@ -7318,7 +7455,7 @@ void cTerrainSphere141::FUN_00f9a760(int key, float v)
 }
 
 // @ 0x00f9a7c0
-void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
+__declspec(noinline) void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
 {
     // 'this' is unused; `a` is the lighting-region object, `b` is passed through unchanged.
     SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)a;
@@ -7419,7 +7556,7 @@ struct DecalSphere_s00f9_abc0 {              // the sphere's decal layers
     }
 };
 // @ 0x00f9abc0
-bool cTerrainSphere141::FUN_00f9abc0(float* dir)
+__declspec(noinline) bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 {
     cCubeMapCoord_s00fa_b2b0 coord = SP::ToCubeMapCoord(*(const cSPVector3*)dir);
     cTerrainSphereDecal_s00f9_a610* decal = mpDecalSphere->GetDecal(mDecalId);
@@ -7431,7 +7568,7 @@ bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 
 // @ 0x00f9ada0
 // Returns dst (retail keeps it in EAX throughout, and the caller in 0x00fa6480 uses the result).
-float* FUN_00f9ada0(float* dst, const float* src)
+__declspec(noinline) float* FUN_00f9ada0(float* dst, const float* src)
 {
     float inv = 1.0f / sqrt((double)(src[0] * src[0] + src[1] * src[1] + src[2] * src[2]));
     double y = src[1] * inv;
@@ -7669,7 +7806,7 @@ void cLightingSet::FUN_00f9b350()
 {
     void* mgr = GetManager67b();
     if (mpVtbl0->IsVisible(mgr)) {
-        SkyStateUpdate(this);
+        ((SkyState*)this)->Update();
         SetShaderParam(0x305, (uint8_t*)this + 0x4f8, 0);
         SetShaderParam(0x306, (uint8_t*)this + 0x6c8, 0);
         FUN_00f992e0();
@@ -7751,9 +7888,9 @@ void cTS142::FUN_00f9b620(uint32_t a, uint32_t b, uint32_t c, float* p5, float* 
     if (a < 0x40) {
         Sub334* s = (Sub334*)((Sub20c*)mp20c)->mp334;
         uint32_t v = s->mp28[a];
-        p5[0] = (float)((v >> 16) & 0xff) * g_fColorScale;
-        p5[1] = (float)((v >> 8) & 0xff) * g_fColorScale;
-        p5[2] = (float)(v & 0xff) * g_fColorScale;
+        p5[0] = (float)((v >> 16) & 0xff) * g_Inv255;
+        p5[1] = (float)((v >> 8) & 0xff) * g_Inv255;
+        p5[2] = (float)(v & 0xff) * g_Inv255;
     }
     float scale = ((Sub20c*)mp20c)->mScale;
     if (b < 0x10) {
@@ -7765,9 +7902,9 @@ void cTS142::FUN_00f9b620(uint32_t a, uint32_t b, uint32_t c, float* p5, float* 
         if (f < (float)r)
             r = r - 1;
         uint32_t v = i->mpPixels[(i->mPlaneSel >> 1) * i->mSize + r];
-        p6[0] = (float)((v >> 16) & 0xff) * g_fColorScale;
-        p6[1] = (float)((v >> 8) & 0xff) * g_fColorScale;
-        p6[2] = (float)(v & 0xff) * g_fColorScale;
+        p6[0] = (float)((v >> 16) & 0xff) * g_Inv255;
+        p6[1] = (float)((v >> 8) & 0xff) * g_Inv255;
+        p6[2] = (float)(v & 0xff) * g_Inv255;
     }
     if (c < 0x10) {
         PixelRamp* i = (PixelRamp*)((Sub20c*)mp20c)->mp1f4;
@@ -7778,9 +7915,9 @@ void cTS142::FUN_00f9b620(uint32_t a, uint32_t b, uint32_t c, float* p5, float* 
         if (f < (float)r)
             r = r - 1;
         uint32_t v = i->mpPixels[r];
-        p7[0] = (float)((v >> 16) & 0xff) * g_fColorScale;
-        p7[1] = (float)((v >> 8) & 0xff) * g_fColorScale;
-        p7[2] = (float)(v & 0xff) * g_fColorScale;
+        p7[0] = (float)((v >> 16) & 0xff) * g_Inv255;
+        p7[1] = (float)((v >> 8) & 0xff) * g_Inv255;
+        p7[2] = (float)(v & 0xff) * g_Inv255;
     }
 }
 
@@ -7844,7 +7981,7 @@ void cTS142::FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6)
     if (mpFC != mSub74)
         mF818 = mF814;
     else {
-        FUN_00f97750(this);
+        FUN_00f97750_moved(this);
         mF818 = mF814;
     }
 }
@@ -7859,9 +7996,9 @@ void cTS142::FUN_00f9ba40(void* mtx)
     }
     Matrix44 local;
     local.Ctor(mtx);
-    float u3 = g_dat15b119c;
-    float u4 = g_dat15b1198;
-    float u5 = g_dat15b1194;
+    float u3 = gScatterAxisZ;
+    float u4 = gScatterAxisY;
+    float u5 = gScatterAxisX;
     Sub20c* s = (Sub20c*)mp20c;
     if (s != 0) {
         u5 = s->mDirection[0];
@@ -7964,7 +8101,7 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
         ((Tv1)VTO(g, 0x50))(g, (int)u);
         props = (cDirectPropertyList_s00f9_b620*)g_sAppProperties;
     }
-    rw_D3D9Sync();
+    GlobalState_D3D9Sync();
     FUN_00f98970();
     FUN_00777ae0(0x305, mShader4f8, 0);
     if (ListGetDescription(props, 0xc0b97e13))
@@ -8102,7 +8239,7 @@ struct Matrix3_00f9c470 {
     Vec3_00f9c470 mRow[3];
     Matrix3_00f9c470() {}
 };
-extern const Matrix3_00f9c470 gIdentity_00f9c470;   // 0x016c9f24
+#define gIdentity_00f9c470 (*(const Matrix3_00f9c470*)g_Ident)
 inline Matrix3_00f9c470 GetIdentity_00f9c470() { return gIdentity_00f9c470; }
 struct Transform_00f9c470 {
     int16_t mnFlags;            // +0x00
@@ -8119,7 +8256,7 @@ struct Transform_00f9c470 {
         Vec3_00f9c470 c(gIdentity_00f9c470.mRow[2]);
         mRotation.mRow[2] = c;
     }
-    void SetFromMatrix(const void* matrix);   // 0x006b92d0
+    __forceinline void SetFromMatrix(const void* matrix) { ((Basis3*)this)->SetFromMatrix(*(const Matrix44Rows*)matrix); }   // 0x006b92d0
 };
 struct ViewArgs_00f9c470 {
     cViewerS* mpViewer;
@@ -8143,7 +8280,7 @@ struct App_00f9c470 {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
     virtual Scene_00f9c470* GetScene();   // +0x50
 };
-extern cViewerS gFaceViewer_00f9c470;   // 0x016ca260
+#define gFaceViewer_00f9c470 (*(cViewerS*)gScatterViewerStorage2)
 
 // @ 0x00f9c470
 void __stdcall FUN_00f9c470(int param_1, int param_2)
@@ -8423,7 +8560,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
         int i = ((idx[2] * sz + idx[1]) * sz + idx[0]);
         height = (float)(int)(heights[i] - 0x8000) * 3.051851e-05f;
         if (flag) {
-            cTerrainEditor* ed = TerrainEditor();
+            cTerrainEditor* ed = (cTerrainEditor*)TerrainEditor();
             float r = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f + 0.03f;
             if (r <= height)
                 r = height;
@@ -8436,7 +8573,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
         float b = off->y;
         float delta = 0.0f;
         if (flag) {
-            cTerrainEditor* ed = TerrainEditor();
+            cTerrainEditor* ed = (cTerrainEditor*)TerrainEditor();
             delta = (ed->GetRandom01() + ed->GetRandom01()) - 1.0f;
         }
         offsetX = delta + a;
@@ -8458,7 +8595,7 @@ void cTerrainSphere_s00f9_d080::DrawFootprint(void* xform, float z, void* img, c
     Quaternion q;
     QuaternionFromMatrix33(&q, *(Matrix33_s00f9_d080*)&xf->mRotation, 0.0f);
 
-    cTerrainEditor* ed = TerrainEditor();
+    cTerrainEditor* ed = (cTerrainEditor*)TerrainEditor();
     ed->BuildDecal((const Vector3*)&xf->mTranslation, &q, size, imageRes, target, a3, 0, 0,
                    faceBoxes, 0);
     (void)z;
@@ -8627,9 +8764,9 @@ void SP::cTerrainSphere::InitScatterTexture()
 {
     FUN_0067dda0();
     g_imageSlot1.GetImageResource(
-        GetResMgr()->CreateTexture(0x7df39217u, g_15b11f0, 0x20, 0x20, 1, 0x1009, 0x15, 0));
+        GetResMgr()->CreateTexture(0x7df39217u, gScatterTextureGroup, 0x20, 0x20, 1, 0x1009, 0x15, 0));
     g_imageSlot1b.GetImageResource(
-        GetResMgr()->CreateTexture(0x3090ff70u, g_15b11f0, 0x20, 0x20, 1, 0x1009, 0x15, 0));
+        GetResMgr()->CreateTexture(0x3090ff70u, gScatterTextureGroup, 0x20, 0x20, 1, 0x1009, 0x15, 0));
 
     g_scatterViewer1.Init(true);
     g_scatterViewer1.Clear(0);
@@ -8665,7 +8802,7 @@ void cScatterSphere::InitScatterTexture2()
     FUN_0067dda0();
     ResMgr* res = GetResMgr();
     g_imageSlot2.GetImageResource(
-        res->CreateTexture(0x7ef570ccu, g_15b11f0, gScatterTextureSize, gScatterTextureSize, 1, 0x1009, 0x15, 0));
+        res->CreateTexture(0x7ef570ccu, gScatterTextureGroup, gScatterTextureSize, gScatterTextureSize, 1, 0x1009, 0x15, 0));
 
     g_scatterViewer2.Init(false);
     g_scatterViewer2.SetImage(g_pScatterTex2->mpImage);
@@ -8725,7 +8862,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
         uint32_t h = GetApp()->Get()->Get();
         terrain->params->Setup(h, 100.0f, 3);
         terrain->RefreshA();
-        Raster_s00f9_df20* dst = ResolveRaster(g_16c9f54);
+        Raster_s00f9_df20* dst = ResolveRaster((*(LazyRes**)&g_16c9f54));
         for (int f = 0; f < 6; ++f) {
             terrain->UpdateScatterTexture(f, dst, g_15b11a0, d);
         }
@@ -8750,7 +8887,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     CfgBlock* cfg = &terrain->GetState()->cfg;
     Material* mat;
     if (type & 1) {
-        mat = GetMaterialManager()->GetMaterial(g_15b1150[mode]);
+        mat = GetMaterialManager()->GetMaterial(gScatterMaterialIds[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -8766,7 +8903,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 2) {
-        mat = GetMaterialManager()->GetMaterial(g_15b115c[mode]);
+        mat = GetMaterialManager()->GetMaterial(gScatterMaterialIdsB[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -8782,7 +8919,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 4) {
-        mat = GetMaterialManager()->GetMaterial(g_15b1168[mode]);
+        mat = GetMaterialManager()->GetMaterial(gScatterMaterialIdsC[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -8919,7 +9056,7 @@ void TerrainSphereReg::Register(RegObj* obj)
         if (cVar2) {
             ((SP::cTerrainSphere_s00f9_fef0*)props)->InitializeStaticRTTTextures();
             if (cVar3)
-                FUN_00f9e3a0(self);
+                ((cScatterHost*)self)->RebuildEffects();
         }
         void* add = obj->mpVtbl->mpfnAddEntry;
         ((void (__thiscall*)(void*, void*, int, int))add)(obj, handle, 7, 0);
@@ -9066,7 +9203,7 @@ void InitRTTSphere()
     cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
     props->GetDescription(0x201a4e50);
     bool refl = props->GetDescription(0xf1a9135a);
-    FUN_00f9e120();
+    SP::cTerrainSphere::InitScatterTexture();
     if (refl)
         FUN_00f9e280();
     {
@@ -9189,7 +9326,7 @@ Elem16* __cdecl PartitionElem16(Elem16* lo, Elem16* hi, void* a2, void* a4, unsi
 // @ 0x00fa06e0
 void __cdecl SortElem16Pass(Elem16* first, Elem16* last, Elem16* end, unsigned key)
 {
-    FUN_00f9f7b0(first, last, key);
+    FUN_00f9f7b0_moved((s00f9ee90::Elem16*)first, (s00f9ee90::Elem16*)last, key);
     for (Elem16* p = last; p < end; ++p) {
         if (p->key < first->key) {
             Elem16 tmp = *p;
@@ -9197,7 +9334,7 @@ void __cdecl SortElem16Pass(Elem16* first, Elem16* last, Elem16* end, unsigned k
             FUN_00f9af30(first, 0, (int)(last - first), 0, tmp, key);
         }
     }
-    FUN_00f9f810(first, last, key);
+    FUN_00f9f810_moved((s00f9ee90::SortRec16_f9f810*)first, (s00f9ee90::SortRec16_f9f810*)last, *(s00f9ee90::SortLess16_f9f810*)&key);
 }
 
 // @ 0x00fa0780
@@ -9274,10 +9411,10 @@ extern "C" int __fastcall FUN_00fa0f10(char* self, int edx_unused)
     t1004 = (int)(t1002);
     t1007 = (int)_InterlockedDecrement((long volatile*)(t1004));
     if (t1007 == (int)0) {
-        t1008 = (int)((int)1);
+        t1008 = 1;
         _InterlockedExchange((long volatile*)(t1002), (long)(t1008));
         if (t1001 != (int)0) {
-            ((VtblHolder*)(t1001))->v08((int)((int)1));
+            ((VtblHolder*)(t1001))->v08(1);
         }
     }
     t1015 = (int)(t1007);
@@ -9380,7 +9517,7 @@ bool cTerrainSphere::Initialize(bool createWeather)
     }
 
     mpQuadPool = new("Terrain/cQuadBuffersPool", 0, 0, 0, 0) cQuadBuffersPool;
-    mpQuadPool->Init(g_TerrainPoolParam, mIntProp);
+    mpQuadPool->Create((void*)g_TerrainPoolParam, mIntProp);
 
     for (int i = 0; i < 6; i++) {
         {
@@ -9419,8 +9556,8 @@ struct ElementIterator {
 };
 struct NotTrivial {};
 ElementIterator UninitializedCopyImpl(const Rec20* first, const Rec20* last, Rec20* dest, NotTrivial);  // 0x00f9f8f0
-Rec20* MoveBackward(Rec20* first, Rec20* last, Rec20* destEnd);  // 0x00c50ad0
-void Fill(Rec20* first, Rec20* last, const Rec20* value);  // 0x00f96e70
+__forceinline Rec20* MoveBackward(Rec20* first, Rec20* last, Rec20* destEnd) { return (Rec20*)real_c::FUN_00c50ad0(first, last, destEnd); }  // 0x00c50ad0
+__forceinline void Fill(Rec20* first, Rec20* last, const Rec20* value) { FUN_00f96e70((E20*)first, (E20*)last, (const E20*)value); }  // 0x00f96e70
 void UninitializedFillNImpl(Rec20* dest, unsigned n, const Rec20* value, NotTrivial);  // 0x00f9aee0
 static __forceinline void UninitializedFillN(Rec20* dest, unsigned n, const Rec20* value)
 {
@@ -9433,7 +9570,7 @@ static __forceinline Rec20* UninitializedCopy(Rec20* first, Rec20* last, Rec20* 
     const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
     return it.mpCurrent;
 }
-Rec20* RelocateImpl(Rec20* first, Rec20* last, Rec20* dest);  // 0x00f9b050
+__forceinline Rec20* RelocateImpl(Rec20* first, Rec20* last, Rec20* dest) { return (Rec20*)FUN_00f9b050((float*)first, (float*)last, (float*)dest); }  // 0x00f9b050
 static __forceinline Rec20* Relocate(Rec20* first, Rec20* last, Rec20* dest)
 {
     return RelocateImpl(first, last, dest);
@@ -10043,16 +10180,16 @@ struct IModelManager_s00fa2a20 {
     virtual void pv8() {} virtual void pv9() {}
     virtual uint32_t GetRenderGroupIndex(uint32_t groupID, const char* pName) { return 0; }
 };
-IModelManager_s00fa2a20* ModelManager();
-struct cRenderer_s00fa2a20 { void FUN_007c3c50(int n); };
+__forceinline IModelManager_s00fa2a20* ModelManager() { return (IModelManager_s00fa2a20*)SP::ModelManager(); }   // 0x0067dd80
+struct cRenderer_s00fa2a20 { __forceinline void FUN_007c3c50(int n) { ((SP::cViewer*)this)->Clear(n); } };
 typedef cRenderer_s00fa2a20 cRenderer;
-extern cRenderer_s00fa2a20 g_16ca0d8;
+
 struct cTerrainMapSet {
     uint32_t pad00[0x34 / 4]; float mRadius, mMaxHeight, mWaterHeight, mWaterDelta;
-    float GetHeightAt(const Vector3& pos);
+    __forceinline float GetHeightAt(const Vector3& pos) { return ((SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)&pos); }
 };
-extern float g_15b14e0, g_15b14dc, g_15b14d8, g_15b14d4, g_15b14d0, g_15b14cc, g_16ca5a8;
-extern bool g_16ca5ac, g_16ca5ad, g_16ca5ae, g_16ca5a6;
+
+
 struct RefractionEntry { IModelWorld* mpWorld; int mPass; cModel* mpModel; };
 inline bool IsBoolPropertySet(PropertyList* pList, uint32_t id)
 { Property* pProp; return pList->GetProperty(id, pProp) && pProp->mnType == 1 && *(bool*)pProp->GetStorage(); }
@@ -10141,7 +10278,7 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
                 if (0.0f > depth) depth = 0.0f;
                 float depthFactor = ns::Saturate((depth - ns::g_15b14d4) / (ns::g_15b14d4 - ns::g_15b14d0));
                 float margin = 0.0f;
-                if (!ns::g_16ca5ac) margin = ns::g_15b14cc * depthFactor + ns::g_16ca5a8;
+                if (!ns::g_16ca5ac) margin = ns::gLodDepthMargin * depthFactor + ns::gLodBaseMargin;
                 if (!(waterRadius > margin + bottomRadius) && !ns::g_16ca5a6) continue;
             }
             ns::AddRefractionModel(separate, pWorld, pass, pModel, group);
@@ -10161,7 +10298,7 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
         ns::IModelWorld* pCurrentWorld = 0;
         ns::bitset<64> groups1;
         ns::bitset<64> groups2;
-        ns::g_16ca0d8.FUN_007c3c50(6);
+        (*(cRenderer_s00fa2a20*)&gLayerRTTViewer).FUN_007c3c50(6);
         int currentPass = 0;
         for (int k = 0; k < (int)separate.size(); k++) separate[k].mpModel->mRenderGroups.set(group);
         for (ns::RefractionEntry* it = separate.begin(); it != separate.end(); ++it) {
@@ -10244,7 +10381,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         viewer = ((ModeVt*)m)->v1c();
     }
     gLayerRTTViewer.Copy((cViewer_s00fa_3860*)viewer, false, false);
-    gLayerRTTViewer.SetRaster(&g_15b1200, true);
+    gLayerRTTViewer.SetRaster(gLayerKeyA, true);
     SphereData* d2 = (SphereData*)((TerrainVt*)this)->v10();
     cRGB_00fa3860 rgb2(d2->mColor);
     cSPColorRGBA_s00fa_3860 col2;
@@ -10264,7 +10401,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         g_16fa3a0 |= 2;
         void* local = &gLayerRTTViewer;
         g_16f9480 = 7;
-        D3D9Sync();
+        GlobalState_D3D9Sync();
         void* q = ((FaceQuadVt*)mpFaceQuads)->vA0();
         ((FaceDrawVt*)q)->v0c(0, 0x12, &local, a3);
         g_16fa3a0 |= 2;
@@ -10279,7 +10416,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     b = gAppProperties->GetDescription(0x552b4af);
     if (b) {
         void* m = SP::ThumbnailManager();
-        ((MgrVt*)m)->v60(&g_15b1200, &g_15b1208, &g_15b1210, a3);
+        ((MgrVt*)m)->v60(gLayerKeyA, gLayerKeyB, gLayerKeyC, a3);
     }
 }
 
@@ -10644,7 +10781,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     ((TC0)FUN_007c3ba0)(viewer);
     if (PTR(0x8e4)) {
       void* v = PTR(0x8e4);
-      ((TC0)FUN_007c4000)(v);
+      ((SP::cViewer*)v)->~cViewer();
       operator delete[](v);
     }
     PTR(0x8e4) = 0;
@@ -10702,7 +10839,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   if (FUN_00f48aa0() == this) FUN_00f48af0(0);
   VT0(this, 43);
   if (PTR(0x210)) {
-    ((TC0)FUN_00fc7950)(PTR(0x210));
+    ((SP::cWeatherManager*)PTR(0x210))->Shutdown();
     if (PTR(0x210)) {
       void* p = PTR(0x210);
       PTR(0x210) = 0;
@@ -10710,7 +10847,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     }
   }
   if (PTR(0x2c)) {
-    ((TC0)FUN_00f92b90)(PTR(0x2c));
+    ((SP::cTerrainMapSet*)PTR(0x2c))->Shutdown();
     if (PTR(0x2c)) {
       void* p = PTR(0x2c);
       PTR(0x2c) = 0;
@@ -10741,8 +10878,8 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     }
   }
   if (PTR(0x20c)) {
-    ((TC0)FUN_00fbe4f0)(PTR(0x20c));
-    if (PTR(0x20c)) { void* p = PTR(0x20c); ((TC0)FUN_00fbd650)(p); operator delete[](p); }
+    ((cPlanetLike*)PTR(0x20c))->~cPlanetLike();
+    if (PTR(0x20c)) { void* p = PTR(0x20c); ((cPlanetLike*)p)->ReleaseAuxObjects(); operator delete[](p); }
     PTR(0x20c) = 0;
   }
   for (int f = 0; f < 4; ++f) {
@@ -10752,7 +10889,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     for (int j = 0; j < n; ++j) {
       void* p = lb[j];
       if (!p) continue;
-      ((TC0)FUN_00fadac0)(p);
+      ((cTerrainSphereDecal*)p)->Uninit();
       int* rc = (int*)((char*)p + 4);
       if (--*rc == 0) { *rc = 1; VT1i(p, 0, 1); }
       lb[j] = 0;
@@ -10796,15 +10933,15 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   }
   if (PTR(0x308)) { void* p = PTR(0x308); PTR(0x308) = 0; ATOMREL8(p); }
   while (PTR(0x2f4) != PTR(0x2f8)) {
-    ((TC1p)FUN_00fa4660)(this, **(void***)PTR(0x2f4));
+    ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa4660((int)**(void***)PTR(0x2f4));
   }
   while (PTR(0x2e0) != PTR(0x2e4)) {
-    ((TC1p)FUN_00fa44d0)(this, **(void***)PTR(0x2e0));
+    ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa44d0((int)**(void***)PTR(0x2e0));
   }
-  ((TC1p)(*(void***)this)[36])(this, SP::Renderer());
+  ((TC1p)(*(void***)this)[36])(this, SP::Renderer_0067dd50());
   TerrainDrawDestroy(PTR(0x928));
   PTR(0x928) = 0;
-  ((TC0)FUN_00faeec0)(PTR(0xa4c));
+  ((SP::cQuadBuffersPool*)PTR(0xa4c))->Destroy();
   if (PTR(0xa4c)) { void* q = PTR(0xa4c); ((TC0)FUN_00c2e4e0)(q); operator delete[](q); }
   PTR(0xa4c) = 0;
 }
@@ -10819,7 +10956,7 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       v.x = e->mTransform.mTranslation.x;
       v.y = e->mTransform.mTranslation.y;
       v.z = e->mTransform.mTranslation.z;
-      int h = ((TC3f)FUN_00fa45c0)(this, &v, &e->mColorAlpha, e->mTransform.mScale);
+      int h = ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa45c0((Vector3*)&v, (Vector3*)&e->mColorAlpha, e->mTransform.mScale);
       e->mHandle = h;
       e->mStamp = e->mTransform.mModificationCount;
       return;
@@ -10829,10 +10966,10 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
       v.x = e->mTransform.mTranslation.x;
       v.y = e->mTransform.mTranslation.y;
       v.z = e->mTransform.mTranslation.z;
-      ((TC2ip)FUN_00f9a680)(this, e->mHandle, &v);
-      ((void(__thiscall*)(void*, int, float))FUN_00f9a760)(this, e->mHandle, e->mTransform.mScale);
+      ((cTerrainSphere141*)this)->FUN_00f9a680(e->mHandle, (const float3*)&v);
+      ((cTerrainSphere141*)this)->FUN_00f9a760(e->mHandle, e->mTransform.mScale);
     }
-    ((TC2ip)FUN_00f9a6f0)(this, e->mHandle, &e->mColorAlpha);
+    ((cTerrainSphere141*)this)->FUN_00f9a6f0(e->mHandle, (const float3*)&e->mColorAlpha);
     e->mStamp = e->mTransform.mModificationCount;
     return;
   }
@@ -10844,9 +10981,9 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
     if ((*(unsigned char*)((char*)q + 4) & 1) == 0) return;
   }
   if ((b.mFlags >> 3) & 1) return;
-  ((TC0)FUN_00fae800)(&b);
+  ((SP::cTerrainSphereDecal*)&b)->UpdateDecal();
   if ((b.mFlags >> 4) & 1) return;
-  ((TC0)FUN_00facfc0)(&b);
+  ((DecalHost*)&b)->AttachDecal();
 }
 
 // @ 0x00fa4fc0
@@ -10855,12 +10992,12 @@ void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
   TerrainDecalNode* n = (TerrainDecalNode*)node;
   int type = n->mType;
   if (type == 4) {
-    ((TC1p)FUN_00fa4660)(this, (void*)n->mHandle);
+    ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa4660((int)n->mHandle);
     operator delete[](n);
     return;
   }
   if (type == 5) {
-    ((TC1p)FUN_00fa44d0)(this, (void*)n->mHandle);
+    ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa44d0((int)n->mHandle);
     operator delete[](n);
     return;
   }
@@ -10874,7 +11011,7 @@ void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
     ((TC1i)vt[0])(b, 1);
   }
   if (b->mpTerrainMapSet != 0) {
-    ((TC1u)FUN_00fa29b0)(this, b->mRefCount);
+    ((cTerrainSphere_s00fa_1bc0*)this)->ReleaseDecal(b->mRefCount);
   }
 }
 
@@ -10904,11 +11041,11 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
           if (((*(uint32_t*)((char*)d + 0xb8) >> 3) & 1) == 0) continue;
           for (int face = 0; face < 6; ++face) {
             float box[4];
-            if (!((TC2ip)FUN_00fad140)(d, face, box)) continue;
+            if (!((SP::cTerrainSphereDecal*)d)->GetBBoxForFace(face, *(EA::RectT<float>*)box)) continue;
             const Rect* r = &mRelevels[1].mpBegin[idx].mBounds[face];
             float* bounds = (float*)r;
             if (box[2] > bounds[0] && bounds[2] > box[0] && box[3] > bounds[1] && bounds[3] > box[1]) {
-              ((TC1u)FUN_00fa29b0)(this, (uint32_t)((f << 24) | j));
+              ((cTerrainSphere_s00fa_1bc0*)this)->ReleaseDecal((uint32_t)((f << 24) | j));
               break;
             }
           }
@@ -10920,7 +11057,7 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
     cRelevel_s00fa_47b0* pn = pc + 1;
     if (pn < bend) {
       while (pn != bend) {
-        FUN_00f9f620(pn - 1, pn);
+        ((TC1p)FUN_00f9f620_moved)(pn - 1, pn);
         pn = pn + 1;
       }
     }
@@ -10950,7 +11087,7 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
         if (((*(uint32_t*)((char*)d + 0xb8) >> 3) & 1) == 0) continue;
         for (int face = 0; face < 6; ++face) {
           float box[4];
-          if (!((TC2ip)FUN_00fad140)(d, face, box)) continue;
+          if (!((SP::cTerrainSphereDecal*)d)->GetBBoxForFace(face, *(EA::RectT<float>*)box)) continue;
           float* bounds = (float*)&mRelevels[0].mpBegin[widx].mBounds[face];
           if (box[2] > bounds[0] && bounds[2] > box[0] && box[3] > bounds[1] && bounds[3] > box[1]) {
             uint32_t packed = (uint32_t)((f << 24) | j);
@@ -10961,7 +11098,7 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
             if (jj < (uint32_t)dn) {
               void* dd = dl[jj];
               if (dd) {
-                ((TC0)FUN_00fadac0)(dd);
+                ((cTerrainSphereDecal*)dd)->Uninit();
                 int* rc = (int*)((char*)dd + 4);
                 if (--*rc == 0) { *rc = 1; ((TC1i)(*(void***)dd)[0])(dd, 1); }
                 dl[jj] = 0;
@@ -10972,7 +11109,7 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
                   if (fe) *fe = jj;
                 } else {
                   uint32_t local = jj;
-                  ((TC2ppc)FUN_004558a0)(fl, fe, &local);
+                  ((SpUIntVector*)fl)->DoInsertValue((unsigned int*)fe, *(const unsigned int*)&local);
                 }
               }
             }
@@ -10987,7 +11124,7 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
   cRelevel_s00fa_47b0* wn = wc + 1;
   if (wn < wend) {
     while (wn != wend) {
-      FUN_00f9f620(wn - 1, wn);
+      ((TC1p)FUN_00f9f620_moved)(wn - 1, wn);
       wn = wn + 1;
     }
   }
@@ -11004,7 +11141,7 @@ void cTerrainSphere_s00fa_47b0::ReleaseManaged()
     void* p = v->mpBegin[i];
     if (p) ((TC1i)(*(void***)p)[3])(p, 1);
   }
-  ((TC2pp)FUN_00533500)(v, v->mpBegin, v->mpEnd);
+  ((PtrVec*)v)->erase((EA::Swarm::cIVisualEffect**)v->mpBegin, (EA::Swarm::cIVisualEffect**)v->mpEnd);
 }
 
 // @ 0x00fa5490
@@ -11022,7 +11159,7 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
       void* p = v->mpBegin[i];
       if (p) ((TC1i)(*(void***)p)[3])(p, 1);
     }
-    ((TC2pp)FUN_00533500)(v, v->mpBegin, v->mpEnd);
+    ((PtrVec*)v)->erase((EA::Swarm::cIVisualEffect**)v->mpBegin, (EA::Swarm::cIVisualEffect**)v->mpEnd);
   }
   {
     PtrList* v = &mModelPtrs;
@@ -11032,7 +11169,7 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
       if (p) ((TC1i)(*(void***)p)[91])(p, 0);
     }
     void* res = FUN_005f4e10(v->mpEnd, v->mpEnd, v->mpBegin);
-    ((TC2pp)FUN_005f3680)(v, res, v->mpEnd);
+    ((ModelRefVec*)v)->DoDestroyValues((ModelRef*)res, (ModelRef*)v->mpEnd);
     int cnt = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 2);
     v->mpEnd = (void**)((char*)v->mpEnd - cnt * 4);
   }
@@ -11070,7 +11207,7 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     faceRootArray.clear();
     atmoRootArray.clear();
 
-    cDirectPropertyList_s00fa_5610* props = sAppProperties;
+    cDirectPropertyList_s00fa_5610* props = sAppProps5610;
     flagA = props->GetDescription(0x563886c);
     bool markChildren = props->GetDescription(0x563886d);
 
@@ -11086,10 +11223,10 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
         g_QuadStack.push_back(it);
     }
 
-    bool useDistCull = sAppProperties->GetDescription(0x541a775);
-    float maxCamDist = sAppProperties->GetFloatProperty(0x62f89dc);
-    float cullDist = sAppProperties->GetFloatProperty(0x63fe1bc);
-    float facing = sAppProperties->GetFloatProperty(0x541ac31);
+    bool useDistCull = sAppProps5610->GetDescription(0x541a775);
+    float maxCamDist = sAppProps5610->GetFloatProperty(0x62f89dc);
+    float cullDist = sAppProps5610->GetFloatProperty(0x63fe1bc);
+    float facing = sAppProps5610->GetFloatProperty(0x541ac31);
     float radiusScale = GetInfo()->radius;
 
     SPTransform xf;
@@ -11160,30 +11297,26 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
 
 namespace s00fa5cc0 {
 extern "C" void __cdecl FUN_00f96b40();
-extern "C" void __cdecl FUN_00f96c60();
+__forceinline void FUN_00f96c60() { ::FUN_00f96c60(); }
 extern "C" int  __cdecl FUN_00f9e280();
 extern "C" int  __cdecl FUN_00f9e350();
 }
-extern "C" unsigned char g_015b14e8[];
-extern "C" unsigned char g_015fd918[];
-extern "C" unsigned char g_016c9e68[];
-extern "C" unsigned char g_016c9f58[];
-extern "C" unsigned char g_016c9f5c[];
-extern "C" unsigned char g_016f6ee0[];
-extern "C" unsigned char g_016f9554[];
-extern "C" unsigned char g_016f9674[];
-extern "C" unsigned char g_016fa1c4[];
-extern "C" unsigned char g_016fa1c8[];
-extern "C" unsigned char g_016fa1d4[];
-extern "C" unsigned char g_016fa1d8[];
-extern "C" unsigned char g_016fa1dc[];
-extern "C" unsigned char g_016fa3a8[];
-struct C_006a25a0_s5cc0 { int FUN_006a25a0(unsigned int); };
+
+
+
+
+
+
+
+
+
+
+
 struct C_007c3c50_s5cc0 { int FUN_007c3c50(unsigned int); };
-struct C_00f998f0_s5cc0 { void FUN_00f998f0(); };
+struct C_00f998f0_s5cc0 { __forceinline void FUN_00f998f0() { FUN_00f998f0_moved(this); } };
 struct C_00f9c470_s5cc0 { void FUN_00f9c470(unsigned int, unsigned int); };
-struct C_00f9df20_s5cc0 { void FUN_00f9df20(unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00fa3860_s5cc0 { void FUN_00fa3860(unsigned int, unsigned int); };
+struct C_00f9df20_s5cc0 { __forceinline void FUN_00f9df20(unsigned int a, unsigned int b, unsigned int c, unsigned int d) { ((cTerrainSphere7*)this)->UpdateScatter((cScatterViewer*)a, (Raster_s00f9_df20*)b, (const void*)c, d); } };
+struct C_00fa3860_s5cc0 { __forceinline void FUN_00fa3860(unsigned int a, unsigned int b) { ((cTerrainSphere_s00fa_3860*)this)->DrawLayerRTT((void*)a, (void*)b); } };
 
 // @ 0x00fa5cc0
 extern "C" int __fastcall FUN_00fa5cc0(char* self, int edx_unused, int a4, int a8, int a12)
@@ -11219,30 +11352,30 @@ extern "C" int __fastcall FUN_00fa5cc0(char* self, int edx_unused, int a4, int a
     int t1061;
     int t1062;
     int t1063;
-    t1005 = (int)((int)(*(int*)g_015fd918));
+    t1005 = (int)((int)((int)::SP::sAppProperties));
     t1006 = (int)((int)(self));
     t1007 = (int)(t1005);
-    t1008 = (int)((C_006a25a0_s5cc0*)(t1007))->FUN_006a25a0((unsigned int)((int)538594896));
+    t1008 = (int)((const SP::cDirectPropertyList*)(t1007))->BoolProp((unsigned int)538594896);
     t1011 = (int)(t1005);
     t1012 = (unsigned char)((unsigned char)(t1008));
-    t1013 = (int)((C_006a25a0_s5cc0*)(t1011))->FUN_006a25a0((unsigned int)((int)(-240577702)));
+    t1013 = (int)((const SP::cDirectPropertyList*)(t1011))->BoolProp((unsigned int)((int)(-240577702)));
     t1016 = (int)(t1005);
     v_l2 = (unsigned char)((unsigned char)(t1013));
-    t1017 = (int)((C_006a25a0_s5cc0*)(t1016))->FUN_006a25a0((unsigned int)((int)2038418828));
+    t1017 = (int)((const SP::cDirectPropertyList*)(t1016))->BoolProp((unsigned int)2038418828);
     t1020 = (int)((int)(a8));
     t1021 = (int)((int)(a4));
     v_l1 = (unsigned char)((unsigned char)(t1017));
-    t1022 = (int)((int)(*(int*)g_016f6ee0));
+    t1022 = (int)((int)((int)gpLayerRTTFlags));
     *(int*)((char*)(t1022)) &= (int)(-3);
     if (t1012 != (unsigned char)0) {
-        if ((int)(*(int*)g_016c9e68) == (int)0) {
+        if ((int)((int)gBaseLayerResource) == (int)0) {
             s00fa5cc0::FUN_00f96b40();
         }
         if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) == (unsigned char)0) {
             t1026 = (int)(*(int*)((char*)(t1021)));
             t1027 = (int)(t1006);
             ((C_00fa3860_s5cc0*)(t1027))->FUN_00fa3860((unsigned int)(t1026), (unsigned int)(t1020));
-            t1031 = (int)((int)(*(int*)g_016f6ee0));
+            t1031 = (int)((int)((int)gpLayerRTTFlags));
             *(int*)((char*)(t1031)) |= (int)2;
         }
     } else {
@@ -11250,54 +11383,54 @@ extern "C" int __fastcall FUN_00fa5cc0(char* self, int edx_unused, int a4, int a
             t1032 = (int)(t1006);
             ((C_00f998f0_s5cc0*)(t1032))->FUN_00f998f0();
         }
-        if ((int)(*(int*)g_016c9e68) != (int)0) {
+        if ((int)((int)gBaseLayerResource) != (int)0) {
             s00fa5cc0::FUN_00f96c60();
         }
     }
-    t1039 = (int)((int)(*(int*)g_016f6ee0));
+    t1039 = (int)((int)((int)gpLayerRTTFlags));
     *(int*)((char*)(t1039)) &= (int)(-9);
     if (v_l2 != (unsigned char)0) {
-        if ((int)(*(int*)g_016c9f5c) == (int)0) {
+        if ((int)(g_16c9f5c) == (int)0) {
             t1039 = (int)s00fa5cc0::FUN_00f9e280();
         }
         if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) == (unsigned char)0) {
             t1042 = (int)(*(int*)((char*)(t1021)));
             t1043 = (int)(t1006);
             ((C_00f9c470_s5cc0*)(t1043))->FUN_00f9c470((unsigned int)(t1042), (unsigned int)(t1020));
-            t1039 = (int)((int)(*(int*)g_016f6ee0));
+            t1039 = (int)((int)((int)gpLayerRTTFlags));
             *(int*)((char*)(t1039)) |= (int)8;
         }
-    } else if ((int)(*(int*)g_016c9f5c) != (int)0) {
+    } else if ((int)(g_16c9f5c) != (int)0) {
         t1039 = (int)s00fa5cc0::FUN_00f9e350();
     }
-    if ((unsigned char)(*(unsigned char*)g_015b14e8) != (unsigned char)0) {
+    if ((unsigned char)((unsigned char)gClearViewerAfterLayerRTT) != (unsigned char)0) {
         if (v_l2 != (unsigned char)0 || t1012 != (unsigned char)0) {
             t1049 = (int)(*(int*)((char*)(t1021)));
-            t1039 = (int)((C_007c3c50_s5cc0*)(t1049))->FUN_007c3c50((unsigned int)((int)6));
+            t1039 = (int)((C_007c3c50_s5cc0*)(t1049))->FUN_007c3c50((unsigned int)6);
         }
     }
     if (v_l1 != (unsigned char)0) {
-        t1052 = (int)((int)(*(int*)g_016c9f58));
-        t1053 = (int)((int)512);
-        *(int*)g_016fa3a8 = (int)((int)(*(int*)g_016fa3a8) | t1053);
-        *(int*)g_016f9674 = (int)((int)0);
+        t1052 = (int)((int)((int)g_pTextureInstance));
+        t1053 = 512;
+        g_rasterStageDirty = (int)((int)g_rasterStageDirty | t1053);
+        gCurrentRaster = 0;
         t1054 = (int)(*(int*)((char*)(t1052)));
         t1055 = (int)(t1006 + (int)812);
         t1056 = (int)(*(int*)((char*)(t1021)));
         t1057 = (int)(t1006);
         ((C_00f9df20_s5cc0*)(t1057))->FUN_00f9df20((unsigned int)(t1056), (unsigned int)(t1054), (unsigned int)(t1055), (unsigned int)(t1020));
-        t1061 = (int)((int)(*(int*)g_016c9f58));
+        t1061 = (int)((int)((int)g_pTextureInstance));
         t1062 = (int)(*(int*)((char*)(t1061)));
-        *(int*)g_016fa3a8 = (int)((int)(*(int*)g_016fa3a8) | t1053);
-        *(int*)g_016f9554 = (int)((int)(*(int*)g_016f9554) | (int)115);
-        *(int*)g_016f9674 = (int)(t1062);
-        t1063 = (int)((int)3);
-        *(int*)g_016fa1c4 = (int)(t1063);
-        *(int*)g_016fa1c8 = (int)(t1063);
-        t1039 = (int)((int)2);
-        *(int*)g_016fa1d8 = (int)(t1039);
-        *(int*)g_016fa1d4 = (int)(t1039);
-        *(int*)g_016fa1dc = (int)(t1039);
+        g_rasterStageDirty = (int)((int)g_rasterStageDirty | t1053);
+        g_16f9554 = (int)((int)((int)g_16f9554) | (int)115);
+        gCurrentRaster = (int)(t1062);
+        t1063 = 3;
+        g_16fa1c4 = (int)(t1063);
+        g_16fa1c8 = (int)(t1063);
+        t1039 = 2;
+        g_16fa1d8 = (int)(t1039);
+        g_16fa1d4 = (int)(t1039);
+        g_16fa1dc = (int)(t1039);
     }
     return (int)(t1039);
 }
@@ -11470,7 +11603,7 @@ void cTerrainSphere_s00fa_5610::AddEntry8c4(RefObj* obj, void* param)
 void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
 {
   SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)EAAllocate(0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
-  region = region ? (SP::cTerrainSphereLightingRegion*)((TV0p)FUN_00f9f100)(region) : 0;
+  region = region ? (SP::cTerrainSphereLightingRegion*)((TV0p)FUN_00f9f100_moved)(region) : 0;
   region->mDirty = true;
   region->mpSphere = (SP::cTerrainSphere*)this;
 
@@ -11486,25 +11619,25 @@ void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
   ((TV3n)((void**)*(void***)mgr)[18])(mgr, id0, id1, "TerrainDecalLightingRegion");
   if (region->mRTTID.mAllocID != 0xffffffffu) {
     int imgId = (int)(intptr_t)((TV3ui)((void**)*(void***)mgr)[7])(mgr, id0, id1, 0);
-    ((TV1i)FUN_00576650)(&region->mpTexture, imgId);
+    *(cAtomicRefPtr*)&region->mpTexture = (cAtomicRefObject*)imgId;
   }
 
   SP::cViewer* viewer = &region->mViewer;
-  ((TV1u)FUN_007c4dd0)(viewer, 1);
-  ((TV1u)FUN_007c3cc0)(viewer, 0);
+  viewer->Init(true);
+  viewer->SetDepthRaster(0);
   char* img = (char*)region->mpTexture.mpObject;
   if ((img[4] & 1) == 0) {
     void* o = FUN_0067dd60();
     ((TV1)((void**)*(void***)o)[13])(o, img);
   }
-  ((TV1i)FUN_007c3cb0)(viewer, *(int*)img);
+  viewer->SetRaster(*(rw::graphics::Raster**)img);
   Color4 col;
   col.r = 0.0f; col.g = 0.0f; col.b = 0.0f; col.a = *(float*)0x1485720;
-  ((TV1)FUN_007c3c20)(viewer, &col);
+  viewer->SetClearColor(*(cSPColorRGBA*)&col);
   int rect[4] = {0, 0, 0x80, 0x80};
-  ((TV1)FUN_007c4a60)(viewer, rect);
+  viewer->SetViewport(*(EA::RectT<int>*)rect);
 
-  SP::cTerrainSphereDecal* p = (SP::cTerrainSphereDecal*)((TV3pf)FUN_00fa28b0)(this, img, param, 0.0f);
+  SP::cTerrainSphereDecal* p = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)img, (const cSPTransform_s00fa_1bc0*)param, 0.0f);
   region->mDecal = p->mRefCount;
   p->mFlags |= 2;
   float f = p->mScaleU;
@@ -11520,7 +11653,7 @@ void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
   x->mTranslation.z *= f;
   x->mFlags |= 1;
   ++x->mModificationCount;
-  ((TV1)FUN_006ba870)(x, &M);
+  ((XForm2*)x)->Apply((const float*)&M);
   x->mFlags |= 4;
   ++x->mModificationCount;
   x->mTranslation.x = p->mZeroUVLoc.x;
@@ -11530,7 +11663,7 @@ void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
   int n = (int)(((char*)mLights.mpEnd - (char*)mLights.mpBegin) >> 2);
   for (int i = 0; i < n; ++i) {
     SP::cTerrainSphereLight* node = (SP::cTerrainSphereLight*)mLights.mpBegin[i];
-    if (((TV1c)FUN_00f9abc0)(region, &node->mPosition)) {
+    if (((cTerrainSphere141*)region)->FUN_00f9abc0((float*)&node->mPosition)) {
       SP::cTerrainSphereLight** e = region->mLights.mpEnd;
       if (e < region->mLights.mpCapacity) {
         region->mLights.mpEnd = e + 1;
@@ -11564,14 +11697,14 @@ void SP::cTerrainSphere::UpdateLightingRegions(SP::cRenderStats * param)
     int m = (int)(((char*)self->mRegions.mpEnd - (char*)self->mRegions.mpBegin) >> 2);
     for (int j = 0; j < m; ++j) {
       SP::cTerrainSphereLightingRegion* r = (SP::cTerrainSphereLightingRegion*)self->mRegions.mpBegin[j];
-      char c = ((TV1c)FUN_00f9abc0)(r, &node->mPosition);
+      char c = ((cTerrainSphere141*)r)->FUN_00f9abc0((float*)&node->mPosition);
       int rn = (int)(((char*)r->mLights.mpEnd - (char*)r->mLights.mpBegin) >> 2);
       bool found = false;
       for (int k = 0; k < rn; ++k) {
         if (r->mLights.mpBegin[k] == node) { found = true; break; }
       }
       if (c == 0) {
-        if (found) ((TV1)FUN_00fa23d0)(r, node);
+        if (found) ((cTerrainSphere_s00fa_1bc0*)r)->RemoveListEntry((uint32_t)node);
       } else if (!found) {
         SP::cTerrainSphereLight** e = r->mLights.mpEnd;
         if (e < r->mLights.mpCapacity) {
@@ -11589,7 +11722,7 @@ void SP::cTerrainSphere::UpdateLightingRegions(SP::cRenderStats * param)
   int m2 = (int)(((char*)self->mRegions.mpEnd - (char*)self->mRegions.mpBegin) >> 2);
   for (int i = 0; i < m2; ++i) {
     SP::cTerrainSphereLightingRegion* r = (SP::cTerrainSphereLightingRegion*)self->mRegions.mpBegin[i];
-    if (r->mDirty) ((TV2)FUN_00f9a7c0)(this, r, param);
+    if (r->mDirty) ((cTerrainSphere141*)this)->RenderLightingRegion(r, param);
   }
 }
 
@@ -11599,9 +11732,9 @@ void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, f
   if (mF2c == 0) return 0;
   if (type == 4) {
     char* o = (char*)EAAllocate(0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
-    o = o ? (char*)((TV0p)FUN_00f9f950)(o) : 0;
+    o = o ? (char*)((s00f9ee90::SphereBlock*)o)->Init() : 0;
     *(int*)(o + 0x68) = 4;
-    ((TV1p)FUN_00537dc0)(o, xform);
+    *(cSPTransform*)(o) = *(const cSPTransform*)(xform);
     *(float*)(o + 0x48) = scale;
     *(int*)(o + 0x6c) = -1;
     *(uint16_t*)(o + 0x70) = 0;
@@ -11609,9 +11742,9 @@ void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, f
   }
   if (type == 5) {
     char* o = (char*)EAAllocate(0x74, "Terrain/Sphere/cLightDecal", 0, 0, 0, 0);
-    o = o ? (char*)((TV0p)FUN_00f9f950)(o) : 0;
+    o = o ? (char*)((s00f9ee90::SphereBlock*)o)->Init() : 0;
     *(int*)(o + 0x68) = 5;
-    ((TV1p)FUN_00537dc0)(o, xform);
+    *(cSPTransform*)(o) = *(const cSPTransform*)(xform);
     *(float*)(o + 0x48) = scale;
     void* r = AddLightingRegion(xform);
     *(int*)(o + 0x6c) = (int)(intptr_t)r;
@@ -11633,8 +11766,8 @@ void* cTerrainSphere_s00fa_6480::CreateDecal(int type, void* def, void* xform, f
   if ((float)sc < (float)idx) --idx;
   if (idx < 0) idx = 0; else if (idx >= 4) idx = 3;
   SP::cTerrainSphereDecal* out;
-  if (bl) out = (SP::cTerrainSphereDecal*)((TV4pf)FUN_00fa2920)(this, res, xform, scale, 3 - idx);
-  else    out = (SP::cTerrainSphereDecal*)((TV3pf)FUN_00fa28b0)(this, res, xform, scale);
+  if (bl) out = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecalLayer((uint32_t)res, (const cSPTransform_s00fa_1bc0*)xform, scale, 3 - idx);
+  else    out = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)res, (const cSPTransform_s00fa_1bc0*)xform, scale);
   out->mType = (EA::Swarm::tDecalType)type;
   uint8_t b = *(uint8_t*)((char*)def + 0xa);
   if (b & 1) out->mFlags |= 2;
@@ -11658,12 +11791,12 @@ uint32_t cTerrainSphere_s00fa_6480::AddModelFootprint(const void* xform, void* p
   lx.mY = *(const float*)((const char*)xform + 8);
   lx.mZ = *(const float*)((const char*)xform + 0xc);
   lx.mScale = *(const float*)((const char*)xform + 0x10);
-  ((TV1)FUN_0041cb40)(&lx.mM, (void*)((const char*)xform + 0x14));
+  ((rw_M33*)&lx.mM)->Assign(*(const rw_M33*)((const char*)xform + 0x14));
 
   void* prop = 0;
   char c = ((TV2c)((void**)*(void***)props)[9])(props, 0x589e78cu, &prop);
   if (c && *(int16_t*)((char*)prop + 0x12) == 1) {
-    bool* b = ((TV0bp)FUN_0041e920)(prop);
+    bool* b = ((const EA::Variant*)prop)->GetBool();
     if (*b) {
       float* v = (float*)FUN_00f9ada0(&lx.mM, &prop);
       void* d = ((TV0p)((void**)*(void***)this)[3])(this);
@@ -11678,13 +11811,13 @@ uint32_t cTerrainSphere_s00fa_6480::AddModelFootprint(const void* xform, void* p
   void* prop2 = 0;
   char c2 = ((TV2c)((void**)*(void***)props)[9])(props, 0xc5ae63edu, &prop2);
   if (c2 && *(int16_t*)((char*)prop2 + 0x12) == 1) {
-    bool* b2 = ((TV0bp)FUN_0041e920)(prop2);
+    bool* b2 = ((const EA::Variant*)prop2)->GetBool();
     if (*b2) {
       char rel[0xac];
-      void* r = ((TV3pi)FUN_00f9b2b0)(rel, (char*)props + 8, &lx, 1);
+      void* r = ((TV3pi)FUN_00f9b2b0_moved)(rel, (char*)props + 8, &lx, 1);
       ((TV1p)FUN_00fa6a00)(&mRelevels[1], r);
       cRelevel_s00fa_47b0* e = mRelevels[1].mpEnd - 1;
-      ((TV5pb)FUN_00fa3c10)(this, &lx, props, 0, e->mBounds, 1);
+      ((cTerrainSphere_s00fa_3860*)this)->ApplyModelFootprint((const Transform*)&lx, (cPropertyList*)props, 0, (float*)e->mBounds, true);
       e->mFlagsAndBits &= 0xf7ffffff;
       uint32_t key = e->mExtra;
       ++mChangeCount814;
@@ -11694,16 +11827,16 @@ uint32_t cTerrainSphere_s00fa_6480::AddModelFootprint(const void* xform, void* p
   }
 
   char rel2[0xac];
-  void* r2 = ((TV3pi)FUN_00f9b2b0)(rel2, (char*)props + 8, &lx, 0);
+  void* r2 = ((TV3pi)FUN_00f9b2b0_moved)(rel2, (char*)props + 8, &lx, 0);
   cRelevel_s00fa_47b0* end = mRelevels[0].mpEnd;
   if (end < mRelevels[0].mpCapacity) {
     mRelevels[0].mpEnd = end + 1;
-    if (end) ((TV1p)FUN_00f9b1e0)(end, r2);
+    if (end) ((cSPTransform2*)end)->Init((const cSPTransform2*)r2);
   } else {
-    ((TV2)FUN_00fa47b0)(&mRelevels[0], end, r2);
+    ((RelevelVector_s00fa_47b0*)&mRelevels[0])->DoInsertValue((cRelevel_s00fa_47b0*)end, *(const cRelevel_s00fa_47b0*)r2);
   }
   cRelevel_s00fa_47b0* e2 = mRelevels[0].mpEnd - 1;
-  ((TV5pb)FUN_00fa3c10)(this, &lx, props, 0, e2->mBounds, 1);
+  ((cTerrainSphere_s00fa_3860*)this)->ApplyModelFootprint((const Transform*)&lx, (cPropertyList*)props, 0, (float*)e2->mBounds, true);
   uint32_t key2 = e2->mExtra;
   ++mChangeCount814;
   ++mChangeCount818;
@@ -11739,7 +11872,7 @@ void cTerrainSphere_s00fa_6480::ReleaseBackgroundModels()
   if (!FUN_006a0ae0(description, 0x3abb0afu, &count, &keys)) return;
   void* eff = SP::EffectsManager();
   void* mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
-  ((TV1i)FUN_00a730c0)(&mBackgroundEffects, count);
+  ((IntVector*)&mBackgroundEffects)->resize(count);
   for (int i = 0; i < count; ++i) {
     char** slot = (char**)mBackgroundEffects.mpBegin + i;
     char* e = *slot;
@@ -11766,7 +11899,7 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
   if (ok) {
     void* eff = SP::EffectsManager();
     mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
-    ((TV1i)FUN_00a730c0)(&mAmbientEffects, ro.mCount);
+    ((IntVector*)&mAmbientEffects)->resize(ro.mCount);
     for (int i = 0, off = 0; i < ro.mCount; ++i, off += 0xc) {
       char** slot = (char**)mAmbientEffects.mpBegin + i;
       char* e = *slot;
@@ -11789,7 +11922,7 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
   void* mm = SP::ModelManager();
   mm = ((TV1p)((void**)*(void***)mm)[7])(mm, (void*)0x3fbae24);
   PtrList* vec = &mModelPtrs;
-  if (vec->mpBegin == vec->mpEnd) ((TV1i)FUN_00473270)(vec, mModelCount);
+  if (vec->mpBegin == vec->mpEnd) ((RefCountVector<CountedRef, 4>*)vec)->resize(mModelCount);
   for (int i = 0; i < mModelCount; ++i) {
     ModelEntry* model = &mpModelEntries[i];
     char** slot = (char**)mModelPtrs.mpBegin + i;
@@ -11809,11 +11942,11 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
     }
     char* cur = (char*)mModelPtrs.mpBegin[i];
     if (cur) {
-      ((TV1p)FUN_00537dc0)(cur + 8, &mpModelTransforms[i]);
+      *(cSPTransform*)(cur + 8) = *(const cSPTransform*)(&mpModelTransforms[i]);
       *(uint32_t*)(cur + 4) |= 0x20;
     }
   }
-  ((TV0)PinModelsToTerrain_00f99520)(this);
+  ((TV0)FUN_00f99520)(this);
   mbModelsReady = 1;
 }
 
@@ -11842,7 +11975,7 @@ uint32_t cTerrainSphere_s00fa_6480::AddPlayerModification(void* a, void* b, void
     void* prop = 0;
     if (((TV2c)((void**)*(void***)sp)[9])(sp, 0x3a8b697u, &prop) &&
         *(int16_t*)((char*)prop + 0x12) == 9) {
-      n = *((TV0ip)FUN_0041e990)(prop);
+      n = *((const EA::Variant*)prop)->GetInt();
     }
   }
 
@@ -11856,13 +11989,13 @@ uint32_t cTerrainSphere_s00fa_6480::AddPlayerModification(void* a, void* b, void
 
   char src[0x38] = {0};
   char rel[0xac];
-  void* r = ((TV3pi)FUN_00f9b2b0)(rel, src, a, 0);
+  void* r = ((TV3pi)FUN_00f9b2b0_moved)(rel, src, a, 0);
   cRelevel_s00fa_47b0* end = mRelevels[2].mpEnd;
   if (end < mRelevels[2].mpCapacity) {
     mRelevels[2].mpEnd = end + 1;
-    if (end) ((TV1p)FUN_00f9b1e0)(end, r);
+    if (end) ((cSPTransform2*)end)->Init((const cSPTransform2*)r);
   } else {
-    ((TV2)FUN_00fa47b0)(&mRelevels[2], end, r);
+    ((RelevelVector_s00fa_47b0*)&mRelevels[2])->DoInsertValue((cRelevel_s00fa_47b0*)end, *(const cRelevel_s00fa_47b0*)r);
   }
   uint32_t key = mRelevels[2].mpEnd[-1].mExtra;
   ++mChangeCount814;
@@ -11884,33 +12017,29 @@ void cTerrainSphere_s00fa_6480::ClearPlayerModifications() {
   ((TV1u)((void**)*(void***)mpDescription)[6])(mpDescription, 0x536250du);
   ((TV1u)((void**)*(void***)mpDescription)[6])(mpDescription, 0x3a23f9au);
 
-  ((TV1i)SetDirty_00fbaf10)(PTRV(0x20c), 0);
-  ((TV1i)SetDirty_00fbaf50)(PTRV(0x20c), 0);
+  ((TerrainMgr*)PTRV(0x20c))->SetScaleA(0);
+  ((TerrainMgr*)PTRV(0x20c))->SetScaleB(0);
   ++mChangeCount814;
 }
 
 // ---- items of slice s00fa7450 begin
 namespace s00fa7450 {
-extern "C" void* __cdecl FUN_00f48a70();
-extern "C" void  __stdcall FUN_00f9fe70(void*, void*);
-extern "C" void  __cdecl FUN_006dd2a0(void*);
-extern "C" void  __cdecl FUN_00777ae0(int, void*, int);
-extern "C" void  __cdecl FUN_00f97e60();
-extern "C" void  __cdecl FUN_00fa6870();
-extern "C" void  __cdecl FUN_00f6bd70();
-extern "C" void  __cdecl FUN_00f67580();
 extern "C" void  __cdecl FUN_00f6a3a0();
+extern "C" void  __cdecl FUN_00f6bd70();
+__forceinline void* FUN_00f48a70() { return SP::TerrainEditor(); }
+extern "C" void  __stdcall FUN_00f9fe70(void*, void*);
+
+
+extern "C" void  __cdecl FUN_00fa6870();
 extern "C" void  __cdecl FUN_00f9bb50();
-extern "C" void  __cdecl FUN_006a25a0();
-extern "C" void  __cdecl FUN_006a17e0();
-extern "C" void  __cdecl FUN_00f678a0();
+
+
 extern "C" void  __cdecl FUN_00f9ba40();
-extern "C" void  __cdecl FUN_00f98970();
 extern "C" void  __cdecl FUN_00fa5cc0();
 extern "C" void  __cdecl FUN_00f9bd00();
 }
-extern "C" char g_15fd918[];
-extern "C" char g_16c9e78[];
+#define g_15fd918 ((char*)&::SP::sAppProperties)
+#define g_16c9e78 ((char*)&gMultipleStreamsVertexDesc)
 typedef void  (__thiscall *T7450_V0)(void*);
 typedef char  (__thiscall *T7450_V0c)(void*);
 typedef void  (__thiscall *T7450_V1)(void*, void*);
@@ -11928,11 +12057,11 @@ class cTerrainSphere_s00fa_7450 {
 void cTerrainSphere_s00fa_7450::DrawLayerBackgroundUpdate(void* unused, void* p1, void* p2) {
   (void)unused;
   if (INTV(0xa48) != 0) return;
-  if (!((T7450_V1c)s00fa7450::FUN_00f97e60)(this, p1)) return;
+  if (!((cTerrainSphere_s00f9_77c0*)this)->RenderJobPass((uint32_t)(uintptr_t)p1)) return;
   ((T7450_V1u)s00fa7450::FUN_00f6bd70)(s00fa7450::FUN_00f48a70(), (uint32_t)(uintptr_t)p1);
   ((T7450_V1)s00fa7450::FUN_00fa6870)(this, p1);
   if (BYTEV(0x348) != 0) {
-    ((T7450_V2ii)s00fa7450::FUN_00f67580)(s00fa7450::FUN_00f48a70(), -1, 1);
+    ((cTerrainEditorObj*)s00fa7450::FUN_00f48a70())->SetLodByte(-1, 1);
     if (((T7450_V1c)s00fa7450::FUN_00f6a3a0)(s00fa7450::FUN_00f48a70(), p1)) BYTEV(0x348) = 0;
   }
   ((T7450_V0)s00fa7450::FUN_00f9bb50)(this);
@@ -11943,19 +12072,19 @@ void cTerrainSphere_s00fa_7450::DrawLayerBackgroundUpdate(void* unused, void* p1
 void cTerrainSphere_s00fa_7450::DrawLayer(void* p0, int p1, void* p2, void* p3) {
   if (INTV(0xa44) != 0) return;
   void* ap = *(void**)g_15fd918;
-  if (((T7450_V1c)s00fa7450::FUN_006a25a0)(ap, (void*)0x2955532f))
-    ((T7450_V2ii)s00fa7450::FUN_006a17e0)(ap, 0x2955532f, 0);
+  if (((const SP::cDirectPropertyList*)ap)->BoolProp(0x2955532f))
+    ((SP::cDirectPropertyList*)ap)->SetBoolProperty(0x2955532f, false);
   if (INTV(0x208) == 0) return;
   if (*(int*)(*(char**)((char*)ap + 0x3c) + 0x10) == 0) return;
   char* b = (char*)this - 4;
   ((T7450_V1u)s00fa7450::FUN_00f9ba40)(b, *(uint32_t*)p2);
-  ((T7450_V0)s00fa7450::FUN_00f98970)(b);
-  s00fa7450::FUN_00777ae0(0x305, (char*)this + 0x4f4, 0);
-  s00fa7450::FUN_00777ae0(0x306, (char*)this + 0x6c4, 0);
+  ((SkyState*)b)->Update();
+  ::FUN_00777ae0(0x305, (char*)this + 0x4f4, 0);
+  ::FUN_00777ae0(0x306, (char*)this + 0x6c4, 0);
   if (p1 == 0x21) ((cTerrainSphere_s00fa_7450*)b)->DrawLayerBackgroundUpdate(p2, p3, p0);
-  char c = ((T7450_V0c)s00fa7450::FUN_00f678a0)(s00fa7450::FUN_00f48a70());
+  char c = ((cEditorObj_s00f6_78a0*)s00fa7450::FUN_00f48a70())->Reset();
   if (!c && BYTEV(0x4f0) && BYTEV(0x4f1)) {
-    s00fa7450::FUN_006dd2a0(*(void**)g_16c9e78);
+    SetActiveVertexDescriptor(*(rw::graphics::VertexDescriptor**)g_16c9e78);
     if (p1 == 7) { ((T7450_V3u)s00fa7450::FUN_00fa5cc0)(b, p2, p3, p0); return; }
     if (p1 == 8) ((T7450_V3u)s00fa7450::FUN_00f9bd00)(b, p2, p3, p0);
   }
@@ -12330,9 +12459,8 @@ void cTerrainSphere_s00fa_86c0::CollectFootprintTextures(TextureVec& vec)
 // ---- items of slice s00fa86c0 (GenerateImpostorUpdate) begin
 namespace s00fa8850 {
 
-extern unsigned g_impostorParentGroup;                          // 0x015b11fc
-extern char FUN_00f96d20;                                       // job callback
-void __cdecl operator_delete__(void* p);                        // 0x00f47380
+unsigned g_impostorParentGroup = 0x40842000;                          // 0x015b11fc
+__forceinline void __cdecl operator_delete__(void* p) { ::operator delete[](p); }                        // 0x00f47380
 
 struct IRef { virtual void AddRef(); virtual void Release(); };
 struct RefObj {
@@ -12358,7 +12486,7 @@ struct JobRef {
     ~JobRef() { if (p) p->Release(); }
     void Reset() { cJob_s00fa_86c0* t = p; if (t) { p = 0; t->Release(); } }
 };
-struct IPropList : IRef { void SetParent(IPropList* parent); };  // 0x006a1710
+struct IPropList : IRef { __forceinline void SetParent(IPropList* parent) { ((SP::cPropertyList*)this)->SetParent((SP::cPropertyList*)parent); } };  // 0x006a1710
 struct cPropertyList_s00fa_86c0 : IPropList {
     char pad[0x38 - 4];
     cPropertyList_s00fa_86c0(const char* name);                 // 0x006a1b90
@@ -12385,7 +12513,7 @@ struct MeshHolder {
 struct RefVec8850 {
     MeshHolder* mpBegin; MeshHolder* mpEnd; MeshHolder* mpCapacity; unsigned mAllocator;
     RefVec8850() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void PushBack(const MeshHolder& h);                          // 0x0041ef20
+    __forceinline void PushBack(const MeshHolder& h) { ((RefVector*)this)->push_back(*(const Ref*)&h); }                          // 0x0041ef20
     void DestroyRange(MeshHolder* first, MeshHolder* last);      // 0x004243e0
     ~RefVec8850()
     {
@@ -12396,15 +12524,15 @@ struct RefVec8850 {
 struct cMITextureSet_s00fa_86c0 {
     char pad[0x70];
     cMITextureSet_s00fa_86c0();                                 // 0x0040d010
-    void InsertResource(int slot, void* res);                    // 0x0077cb10
-    void setSlotU0(int slot, int v);                             // 0x00777a60
-    void setSlotU1(int slot, int v);                             // 0x00777a80
-    void setSlotV0(int slot, int v);                             // 0x00777aa0
+    __forceinline void InsertResource(int slot, void* res) { ((GfxConst*)this)->InsertResource((unsigned int)slot, (unsigned int)res); }   // 0x0077cb10
+    __forceinline void setSlotU0(int slot, int v) { ((ShaderState*)this)->setSlotU0(slot, (char)v); }   // 0x00777a60
+    __forceinline void setSlotU1(int slot, int v) { ((ShaderState*)this)->setSlotU1(slot, (char)v); }   // 0x00777a80
+    __forceinline void setSlotV0(int slot, int v) { ((ShaderState*)this)->setSlotV0(slot, (char)v); }   // 0x00777aa0
 };
 struct cMaterialInfo_s00fa_86c0 : RefObj {
     char pad[0x1c - 8];
     cMaterialInfo_s00fa_86c0();                                 // 0x0077d1d0
-    void PushBack(cMITextureSet_s00fa_86c0* ts);                // 0x0077d970
+    __forceinline void PushBack(cMITextureSet_s00fa_86c0* ts) { ((Vec8Thing*)this)->FUN_0077d970((unsigned int)ts); }                // 0x0077d970
 };
 struct LockInfo { void* data; int a, b, c, d, e, f; };
 struct Tex { char pad[0x12]; unsigned char level; int Lock(int mode, int zero, LockInfo* out); void Unlock(LockInfo* info); };
@@ -12417,14 +12545,14 @@ struct ResMgrB {
     virtual void u0(), u1(), u2(), u3(), u4(), u5(), u6(), u7(), u8(), u9(), u10(), u11();
     virtual void Update(unsigned a, unsigned b, void* data);    // +0x30
 };
-ResMgrA* __cdecl GetResMgrA();                                  // 0x0067dd60
-ResMgrB* __cdecl GetResMgrB();                                  // 0x0067dda0
+__forceinline ResMgrA* GetResMgrA() { return (ResMgrA*)SP::TextureManager(); }   // 0x0067dd60
+__forceinline ResMgrB* GetResMgrB() { return (ResMgrB*)SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
 struct IScheduler {
     virtual void q0(), q1(), q2(), q3();
     virtual void AddJob(cJob_s00fa_86c0** out);                 // +0x10
 };
-IScheduler* __cdecl GetScheduler();                             // 0x0068f4d0
-void* __cdecl GetSaveArea8850(unsigned id);                     // 0x006b1f90
+__forceinline IScheduler* GetScheduler() { return (IScheduler*)SP::GetJobManager(); }   // 0x0068f4d0
+__forceinline void* GetSaveArea8850(unsigned id) { return SP_GetSaveArea(id); }   // 0x006b1f90
 bool __cdecl GetModelAsGameMeshes(cJob_s00fa_86c0** pJob, RefVec8850* vec, unsigned id3, unsigned id4,
                                   cMaterialInfo_s00fa_86c0* rc5, void* vec6, IPropList* list,
                                   void* a8, void* a9, void* saveArea, void* key,
@@ -12518,7 +12646,7 @@ void cTerrainSphere_s00fa_86c0::GenerateImpostorUpdate(int a, int b)
     }
     sched->AddJob(pMyJob);
     (*pMyJob)->arg = f8a8;
-    (*pMyJob)->fn = &ns::FUN_00f96d20;
+    (*pMyJob)->fn = (char*)&::FUN_00f96d20;
     (*pMyJob)->flag = 1;
 
     ns::PLRef pl2;
@@ -13511,3 +13639,55 @@ template Blob110* eastl::copy_impl::do_copy<Blob110>(Blob110*, Blob110*, Blob110
 
 // @ 0x00fb65f0
 template Blob110* eastl::copy_backward_impl::do_copy<Blob110>(Blob110*, Blob110*, Blob110*);
+
+// Stand-in spellings of methods this file (or a neighbour) defines under the class named below.
+__forceinline void cTerrainSphere::InitFace(int face) { ((cTS142*)this)->FUN_00f9c010(face); }
+__forceinline void cTerrainSphere::AddGeometryChangeMessage(int a, int b) { ((GeomMsgOwner*)this)->AddGeometryChangeMessage(a, b); }
+__forceinline void SphereChild::FUN_00fa23d0(cTerrainSphereLight* light) { ((cTerrainSphere_s00fa_1bc0*)this)->RemoveListEntry((uint32_t)light); }
+__forceinline void cTerrainSphere_s00fa_3860::DrawFootprint(Transform* xform, float z, cImage* img, const Vector2* off, bool flag, float* faceBoxes, void* a3) { ((SP::cTerrainSphere_s00f9_d080*)this)->DrawFootprint(xform, z, img, (const RwVector2*)off, flag, faceBoxes, a3); }
+__forceinline cTerrainSphereDecal* cTerrainSphere_s00fa_3860::CreateDecal(void* res, Transform* xform, float z, int layer) { return (cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecalLayer((uint32_t)res, (const cSPTransform_s00fa_1bc0*)xform, z, layer); }
+__forceinline void cTerrainSphere_s00fa_3860::FUN_00fa29b0(int key) { ((cTerrainSphere_s00fa_1bc0*)this)->ReleaseDecal(key); }
+__forceinline void cTerrainSphere_s00fa_3860::FUN_00f9e3a0() { ((cScatterHost*)this)->RebuildEffects(); }
+__forceinline void cTerrainSphere_s00fa_3860::RefractionMapRender(void* viewer, void* a3) { ((s00fa2a20::Sphere*)this)->RefractionMapRender((::SP::cViewer*)viewer, *(s00fa2a20::RenderStatistics*)a3); }
+__forceinline void cQuad::MarkChild() { s00fb43b0::FUN_00fb5090((int*)this); }
+__forceinline void cTerrainSphere_s00fa_5610::ApplyModelFootprint(const void* xform, void* props, void* a3, float* faceBoxes, bool bDecal) { ((cTerrainSphere_s00fa_3860*)this)->ApplyModelFootprint((const Transform*)xform, (cPropertyList*)props, a3, faceBoxes, bDecal); }
+__forceinline void cTerrainSphere_s00fa_5610::FUN_00fa3860(void* a, void* b) { ((cTerrainSphere_s00fa_3860*)this)->DrawLayerRTT(a, b); }
+__forceinline void cTerrainSphere_s00fa_5610::FUN_00f9df20(void* a, void* b, void* c, void* d) { ((cTerrainSphere7*)this)->UpdateScatter((cScatterViewer*)a, (Raster_s00f9_df20*)b, c, (uint32_t)d); }
+__forceinline void O210::Use(Img* h) { RebuildControlMaps(h); }
+__forceinline void cTerrainSphere_s00fa_9d20::ClearModels() { ((cTerrainSphere_s00fa_5610*)this)->ClearModels(); }
+__forceinline void cTerrainSphere_s00fa_9d20::SetModels() { ((cTerrainSphere_s00fa_9300*)this)->SetModels(); }
+__forceinline void cTerrainSphere_s00fa_a5c0::SetModels() { ((cTerrainSphere_s00fa_9300*)this)->SetModels(); }
+__forceinline void cTerrainSphere_s00fa_a5c0::UpdateQuadsPostCamera(int arg) { ((cTerrainSphere_s00fa_5610*)this)->UpdateQuadsPostCamera((void*)arg); }
+__forceinline void cTerrainSphere_s00fa_a5c0::FUN_00f9b8c0(int* a, int* b, int flag, int zero, float radius) { ((cTS142*)this)->FUN_00f9b8c0((int)a, (int)b, flag, (uint8_t)zero, radius); }
+__forceinline void cTerrainSphere_s00fa_a5c0::FUN_00f9ba40(int arg) { ((cTS142*)this)->FUN_00f9ba40((void*)arg); }
+__forceinline void cTerrainStateMgr_s00fa_9d20::SetTileRange(float a, float b) { ((cPlanetLike*)this)->SetExtent(a, b); }
+__forceinline void cTerrainStateMgr_s00fa_9d20::SetScaleA(uint32_t v) { ((TerrainMgr*)this)->SetScaleA(v); }
+__forceinline void cTerrainStateMgr_s00fa_9d20::SetScaleB(uint32_t v) { ((TerrainMgr*)this)->SetScaleB(v); }
+__forceinline void cTerrainStateMgr_s00fa_9d20::SetVec2(Vector2* v) { ((TC1*)this)->SetVec2((int*)v); }
+__forceinline void cTerrainSphereRegion::FUN_00fc7b30(int arg) { ((SP::cWeatherManager*)this)->Update(arg); }
+__forceinline void SP::cRibbonPolyList::push_back() { ((cQuadVec*)this)->Append(); }
+__forceinline void SP::cRibbonPolyList_s00fa_bd60::push_back() { ((cQuadVec*)this)->Append(); }
+__forceinline float ViewFrame::GetF() { return ((StateObj_s00fb_8a00*)this)->GetF(); }
+__forceinline float StateObj::GetF() { return ((StateObj_s00fb_8a00*)this)->GetF(); }
+__forceinline void Terrain::UpdateScatterTexture(int face, Raster_s00f9_df20* dst, const void* data, uint32_t arg) { ((SP::cTerrainSphere_s00f9_d080*)this)->UpdateScatterTexture(face, dst, *(const Vector3*)data, (void*)arg); }
+__forceinline void cTerrainSphere7::UpdateScatterTexture(int face, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg) { ((SP::cTerrainSphere_s00f9_d080*)this)->UpdateScatterTexture(face, pRaster, *(const Vector3*)pData, (void*)arg); }
+__forceinline int cDecalManager::CreateDecal(int a, int b, int c, float d) { return (int)((cTerrainSphere_s00fa_6480*)this)->CreateDecal(a, (void*)b, (void*)c, d); }
+__forceinline void cTerrainSphere_s00fa_86c0::RequestModelFootprint(cProperty_s00fa_86c0* property, TextureVec& out) { ((cTerrainSphere_s00fa_5610*)this)->RequestModelFootprint((cDirectPropertyList_s00fa_5610*)property, (PtrRefVec*)&out); }
+__forceinline void cTerrainSphere_s00fa_86c0::BuildTerrain(const uint8_t* data) { ((Cls*)this)->BuildTerrain((const float*)data); }
+__forceinline void cTerrainSphere_s00fa_86c0::PostImpostorStep(int a, int b) { ((GeomMsgOwner*)this)->AddGeometryChangeMessage(a, b); }
+__forceinline void Blob110::AssignFrom(const Blob110& o) { ((ResponseCurve*)this)->Assign(*(const ResponseCurve*)&o); }
+__forceinline void cTerrainSphere_s00fa_9300::GenerateImpostorUpdate(void* a, void* b) { ((cTerrainSphere_s00fa_86c0*)this)->GenerateImpostorUpdate((int)a, (int)b); }
+__forceinline void cTerrainSphere_s00fa_9300::FinishBackgroundMap() { ((cTerrainSphere_s00fa_86c0*)this)->DoDeferredUpdate(); }
+__forceinline void cTerrainSphere_s00fa_9300::FaceSub0(int i, void* v) { ((TerrainSphereLike*)this)->CopyFaceA(i, (const float*)v); }
+__forceinline void cTerrainSphere_s00fa_9300::FaceSub1(int i, void* v) { ((TerrainSphereLike*)this)->CopyFaceB(i, (const float*)v); }
+__forceinline void cTerrainSphere_s00fa_9300::FaceSub2(int i, void* v) { ((TerrainSphereLike*)this)->CopyFaceC(i, (const float*)v); }
+__forceinline void cTerrainSphereQuad_s00fa_9300::FaceSubA(int i, void* v) { ((cTerrainSphereQuad_s00fa_a5c0*)this)->MarkVerticesDirty(i, (const float*)v); }
+__forceinline void cTerrainSphereQuad_s00fa_9300::FaceSubB(int i, void* v) { ((cTerrainSphereQuad_s00fa_a5c0*)this)->MarkIndicesDirty(i, (const float*)v); }
+__forceinline uint32_t StrandMesh::AllocStrandIndex() { return ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa3ba0(); }
+__forceinline void StrandMesh::BuildRibbon(uint32_t index, Strand* p) { ((SP::cRibbonBuilder*)this)->BuildRibbon(index, (SP::cRibbonPath*)p); }
+__forceinline int cGridBounds::GetMinB() { return ((cGridBounds_s00fb_7bb0*)this)->GetMinB(); }
+__forceinline int cGridBounds::GetMinC() { return ((cGridBounds_s00fb_7bc0*)this)->GetMinC(); }
+__forceinline cTerrainSphereDecal_s00fa_1bc0* cTerrainSphereDecal_s00fa_1bc0::InitDecal() { return (cTerrainSphereDecal_s00fa_1bc0*)((cTerrainSphereDecal*)this)->InitDecal(); }
+__forceinline void cTerrainSphereDecal_s00fa_1bc0::Unlink() { ((cTerrainSphereDecal*)this)->Uninit(); }
+__forceinline bool cTerrainSphereDecal::GetBBoxForFace(int face, float* box) { return ((SP::cTerrainSphereDecal*)this)->GetBBoxForFace(face, *(EA::RectT<float>*)box); }
+__forceinline bool cTerrainSphereDecal_s00f9_a610::GetBBoxForFace(uint32_t face, float* out) { return ((SP::cTerrainSphereDecal*)this)->GetBBoxForFace(face, *(EA::RectT<float>*)out); }
