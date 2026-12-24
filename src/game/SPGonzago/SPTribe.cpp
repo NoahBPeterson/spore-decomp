@@ -2369,11 +2369,41 @@ struct CRes {
 extern "C" int __cdecl FUN_00a1ad10();                                                      // 0xa1ad10
 extern "C" char __cdecl FUN_006a0ae0(void* p, unsigned model, void* a, void* b);            // 0x6a0ae0
 extern "C" unsigned __cdecl GetPlayerEmpireID();                                            // 0x1021090
+extern "C" wchar_t g_1667bac[2];                                                            // eastl's empty string16
+extern "C" const float g_147b9f0;                                                           // radius of a hut reservation
 struct WString_s00c9_9140 {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
     wchar_t* mpCap;     // +0x08
-    void __thiscall Assign(const WString_s00c9_9140& src);   // 0xb6f380
+    void*    mAllocator;
+    WString_s00c9_9140() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCap(g_1667bac + 1) {}
+    ~WString_s00c9_9140()
+    {
+        if (mpCap - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+// The names of the tribe's members and tools by tool type.
+struct cNameMap_s00c9_9140 {
+    struct Node {
+        Node*    mpLinks[4];
+        uint32_t mKey;              // +0x10
+        WString_s00c9_9140 mName;   // +0x14
+    };
+    struct iterator { Node* mpNode; Node* operator->() const { return mpNode; } };
+    iterator find(const uint32_t& key);                      // 0xe5c780
+};
+struct cIdentity_s00c9_9140 {       // SP::cSPIdentity
+    void* mpVtbl;                   // +0x00
+    int   mIndex;                   // +0x04
+    cNameMap_s00c9_9140 mNames;     // +0x08
+    void LoadNames(const WString_s00c9_9140& language);      // 0xb6f380
+};
+struct cCommunityName_s00c9_9140 {
+    virtual void SetName(const wchar_t* name);
+    virtual const wchar_t* GetName();
+    virtual void SetDescription(const wchar_t* description);
+    virtual const wchar_t* GetDescription();
 };
 struct VtblObj { void* mpVtbl; };   // start of any object whose first dword is its vtable
 struct RefObj  { void* mpVtbl; };   // refcounted object: slot 0 = AddRef, slot 4 = Release
@@ -2471,6 +2501,7 @@ struct ActionCircle_s00c9_9140 {
     void __thiscall AssignSlot(ActionSlot* s);        // 0xafc410
 };
 struct TribeHut {
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
     char     mPad000[0x34];
     VtblObj  mSpatial;           // +0x34
     char     mPad038[0x120 - 0x38];
@@ -2490,14 +2521,11 @@ struct TribeTool {
 };
 struct cSpeciesProfile_s00c9_9140 {
     char   mPad000[0x52c];
-    void*  mp52C;                // +0x52c
+    const wchar_t* mpDescription;   // +0x52c
     char   mPad530[0x608 - 0x530];
     unsigned mi608;              // +0x608
     unsigned mi60C;              // +0x60c
     void __thiscall GetUiName(WString_s00c9_9140* out);   // 0x4da330
-};
-struct RbTree {
-    void** __thiscall find(void* key, void* out);   // 0xe5c780
 };
 struct ReservationGrid {
     char    mPad0000[0x984];
@@ -2529,16 +2557,63 @@ struct cReserveParams {
     float __thiscall GetHeight(int index);             // 0xce6910
 };
 struct PtrList { void** mpBegin; void** mpEnd; };
-struct cTribe_s00c9_9140 {
-    char     mPad0034[0x34];
-    VtblObj  mObj34;             // +0x34
+// The primary vtable of SP::cTribe (0x01473e58).
+struct cTribeVirtuals_s00c9_9140 {
+    virtual void slot0();
+    virtual void slot1();
+    virtual void slot2();
+    virtual void* AsInterface(unsigned id);   // +0x0c
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void slot10();
+    virtual void slot11();
+    virtual void slot12();
+    virtual void slot13();
+    virtual void slot14();
+    virtual void slot15();
+    virtual void slot16();
+    virtual void slot17();
+    virtual void SetPoliticalID(unsigned id);   // +0x48
+    virtual void slot19();
+    virtual void slot20();
+    virtual void slot21();
+    virtual void slot22();
+    virtual void slot23();
+    virtual void slot24();
+    virtual void slot25();
+    virtual void slot26();
+    virtual void slot27();
+    virtual void slot28();
+    virtual void slot29();
+    virtual void slot30();
+    virtual void slot31();
+    virtual void slot32();
+    virtual void slot33();
+    virtual void slot34();
+    virtual void Init(const cSPVector3& position, int numMembers, int foodAmount, bool flag);   // +0x8c
+    virtual void slot36();
+    virtual void slot37();
+    virtual void slot38();
+    virtual void slot39();
+    virtual void slot40();
+    virtual void slot41();
+    virtual void InitRelationships();   // +0xa8
+    virtual struct TribeHut* GetHut();   // +0xac
+};
+struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
+    char     mPad0004[0x30];
+    cCommunityName_s00c9_9140 mName;   // +0x34
     char     mPad0038[0x120 - 0x38];
     VtblObj  mQueue120;          // +0x120
     char     mPad0124[0x230 - 0x124];
-    WString_s00c9_9140  mName230;           // +0x230
-    RbTree   mTree238;           // +0x238
+    cIdentity_s00c9_9140 mIdentity;     // +0x230
     char     mPad023C[0x260 - 0x23c];
     TribeHut* mpHut260;          // +0x260
+    char      mPad0264[4];
     float     mfRadius268;       // +0x268
     char      mPad026C[0x2d4 - 0x26c];
     RefObj*   mpTool2d4;         // +0x2d4
@@ -2553,8 +2628,8 @@ struct cTribe_s00c9_9140 {
     ActionSlot*  mpSlotsCap;     // +0x40c
     char         mPad0410[0x558 - 0x410];
     ReservationGrid mRGrid558;   // +0x558
-    cSpeciesProfile_s00c9_9140* mpProfile18CC;  // +0x18cc
-    char             mPad18D0[0x19c4 - 0x18d0];
+    cSpeciesProfile_s00c9_9140* mpSpecies[14];  // +0x18cc (one per tool type; the first is the tribe's own)
+    char             mPad1904[0x19c4 - 0x1904];
     TribeTool* mpTool19C4;       // +0x19c4
     TribeTool* mpTool19C8;       // +0x19c8
     char       mPad19CC[0x19d0 - 0x19cc];
@@ -2564,6 +2639,7 @@ struct cTribe_s00c9_9140 {
     void __thiscall UpdateGridAndHutArea(int unused);  // 0x00c99550 (cTribe::UpdateGridAndHutArea)
     void __thiscall ReserveToolsSlots(bool active);  // 0x00c998c0 (cTribe::ReserveToolsSlots)
     void __thiscall ChooseNewHutModel();  // 0x00c99c30 (cTribe::ChooseNewHutModel)
+    void SetSpecies(cSpeciesProfile_s00c9_9140* p, int type) { mpSpecies[type] = p; }
     void __thiscall NotifyToolSelection();  // 0x00c99840 (cTribe::NotifyToolSelection)
     TribeTool* __thiscall GetToolOfType(int type);      // 0xc8f6e0
     void __thiscall FinishTask(int task);               // 0xc987b0
@@ -9144,7 +9220,7 @@ void __thiscall cTribe_s00c9_9140::UpdateGridAndHutArea(int unused)
                                 &this->mpTool2d4);
 
     this->SetupChatAreas();
-    float base = ((cReserveParams*)0x1581208)->GetRadius(this->mpProfile18CC);
+    float base = ((cReserveParams*)0x1581208)->GetRadius(this->mpSpecies[0]);
 
     float scale;
     if (this->mpTool2d4 == 0) {
@@ -9355,7 +9431,7 @@ void __thiscall cTribe_s00c9_9140::ChooseNewHutModel()
     if (((TFnC)VSLOT(&this->mQueue120, 0x58))(&this->mQueue120) == 0) {
         model = 0x653f6b9;
     } else {
-        cSpeciesProfile_s00c9_9140* profile = this->mpProfile18CC;
+        cSpeciesProfile_s00c9_9140* profile = this->mpSpecies[0];
         bool hasFirst = false;
         if (profile != 0)
             hasFirst = profile->mi608 > 0;
@@ -9408,70 +9484,43 @@ selected:
 }
 
 // @ 0x00c99dc0
-cTribe_s00c9_9140* __cdecl CreatePlayerTribe(int a, int b, int c, cSpeciesProfile_s00c9_9140* profile)
+cTribe_s00c9_9140* __cdecl CreatePlayerTribe(const cSPVector3& position, int numMembers, int foodAmount,
+                                              cSpeciesProfile_s00c9_9140* profile)
 {
-    if (profile == 0) {
-        profile = GetSetting9_s00c9_9140()->GetAvatarProfile();
-    }
+    const void* const kHutReservation = (const void*)0x58cac6e;
 
-    void* noun = NounManager_s00c9_9140()->CreateNoun(0x18c6d19);
-    cTribe_s00c9_9140* tribe;
-    if (noun == 0)
-        tribe = 0;
-    else
-        tribe = (cTribe_s00c9_9140*)((TFnPI)VSLOT(noun, 0x0c))(noun, 0x4f396a66);
+    if (!profile)
+        profile = GetSetting9_s00c9_9140()->GetAvatarProfile();
+
+    cGameNounManager_s00c9_9140* nounManager = NounManager_s00c9_9140();
+    cTribeVirtuals_s00c9_9140* noun = (cTribeVirtuals_s00c9_9140*)nounManager->CreateNoun(0x18c6d19);
+    cTribe_s00c9_9140* tribe = noun ? (cTribe_s00c9_9140*)noun->AsInterface(0x4f396a66) : 0;
 
     NounManager_s00c9_9140()->AttachNoun(tribe);
-    ((TFnVP)VSLOT(tribe, 0x48))(tribe, (void*)GetPlayerEmpireID());
-    ((TFnV)VSLOT(tribe, 0xa8))(tribe);
-
-    tribe->mpProfile18CC = profile;
-    ((TFnVPPPP)VSLOT(tribe, 0x8c))(tribe, (void*)a, (void*)b, (void*)c, (void*)1);
+    tribe->SetPoliticalID(GetPlayerEmpireID());
+    tribe->InitRelationships();
+    tribe->SetSpecies(profile, 0);
+    tribe->Init(position, numMembers, foodAmount, true);
 
     WString_s00c9_9140 name;
-    name.mpBegin = (wchar_t*)0x01667bac;
-    name.mpEnd = (wchar_t*)0x01667bac;
-    name.mpCap = (wchar_t*)0x01667bae;
     profile->GetUiName(&name);
-    tribe->mName230.Assign(name);
-
-    unsigned key = 0xe;
-    void* node = 0;
-    void** it = tribe->mTree238.find(&key, &node);
-    unsigned value = *(unsigned*)((char*)*it + 0x14);
-    ((TFnVP)VSLOT(&tribe->mObj34, 0x00))(&tribe->mObj34, (void*)value);
-    ((TFnVP)VSLOT(&tribe->mObj34, 0x08))(&tribe->mObj34, profile->mp52C);
+    tribe->mIdentity.LoadNames(name);
+    tribe->mName.SetName(tribe->mIdentity.mNames.find(0xe)->mName.mpBegin);
+    tribe->mName.SetDescription(profile->mpDescription);
 
     TerraformingManager()->InitTerrain();
     tribe->PromoteChieftain(0);
     tribe->InitDomesticatedAnimalsHerd();
     tribe->SetupTotemPole();
 
-    void* hut = ((TFnP)VSLOT(tribe, 0xac))(tribe);
-    if (hut != 0) {
-        hut = ((TFnP)VSLOT(tribe, 0xac))(tribe);
-        VtblObj* spatial = (VtblObj*)((char*)hut + 0x34);
-        float height = ((TFnF)VSLOT(spatial, 0x74))(spatial) + 3.0f;
-        Vec3 scratch;
-        float* d = (float*)((TFnPP)VSLOT(spatial, 0x5c))(spatial, &scratch);
-        Vec3 off;
-        off.x = d[0] * height;
-        off.y = d[1] * height;
-        off.z = d[2] * height;
-        float* p = (float*)((TFnP)VSLOT(spatial, 0x2c))(spatial);
-        Vec3 pos;
-        pos.x = p[0] + off.x;
-        pos.y = p[1] + off.y;
-        pos.z = p[2] + off.z;
-        ReservationGrid* grid = &tribe->mRGrid558;
-        grid->RemoveReservedByID(grid->GetReservedList(), (const void*)0x58cac6e);
-        grid->AddReserved(grid->GetReservedList(), &pos, *(float*)0x0147b9f0,
-                          (const void*)0x58cac6e);
+    if (tribe->GetHut()) {
+        TribeHut* hut = tribe->GetHut();
+        const float distance = hut->AsSpatial()->SpatialSlot29() + 3.0f;
+        const cSPVector3 entrance = hut->AsSpatial()->GetPosition() + hut->AsSpatial()->GetFacing() * distance;
+        ReservationGrid& grid = tribe->mRGrid558;
+        grid.RemoveReservedByID(grid.GetReservedList(), kHutReservation);
+        grid.AddReserved(grid.GetReservedList(), (const Vec3*)&entrance, g_147b9f0, kHutReservation);
     }
-
-    if (((unsigned)name.mpCap - (unsigned)name.mpBegin & 0xfffffffe) > 2 &&
-        name.mpBegin != 0)
-        operator delete[](name.mpBegin);
 
     return tribe;
 }
