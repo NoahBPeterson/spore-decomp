@@ -5,7 +5,8 @@
 // The original takes the addresses of these globals elsewhere, so a store through a pointer may change them.
 extern char* gCellGame;
 extern rw::math::fpu::Vector3Template<float, 0> gCellWorldCenter;
-extern "C" int g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;
+extern "C" int g_15a7c4c_s00e7_2430;
+extern int gBasis_15a7c50_s00e7_94f0, gBasis_15a7c54_s00e7_94f0, gBasis_15a7c58_s00e7_94f0;
 void keep_global_addresses(void** out)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
@@ -14,9 +15,9 @@ void keep_global_addresses(void** out)
     out[2] = &gCellWorldCenter.y;
     out[3] = &gCellWorldCenter.z;
     out[4] = &g_15a7c4c_s00e7_2430;
-    out[5] = &g_15a7c50;
-    out[6] = &g_15a7c54;
-    out[7] = &g_15a7c58;
+    out[5] = &gBasis_15a7c50_s00e7_94f0;
+    out[6] = &gBasis_15a7c54_s00e7_94f0;
+    out[7] = &gBasis_15a7c58_s00e7_94f0;
 }
 
 // Callees with the standard calling convention in the original.

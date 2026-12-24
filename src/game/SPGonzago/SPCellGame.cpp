@@ -1929,7 +1929,8 @@ cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 
 // ---- items of slice s00e72430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_00e4ff50(int);
-extern "C" int   g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;  // default orientation/scale
+extern "C" int   g_15a7c4c_s00e7_2430;
+extern int gBasis_15a7c50_s00e7_94f0, gBasis_15a7c54_s00e7_94f0, gBasis_15a7c58_s00e7_94f0;  // default orientation/scale
 extern "C" float g_1486d94 = 0.125f;     // 0.125f
 extern "C" void  __cdecl FUN_00e59710(int, int, int, float, float, int);
 namespace SP { float __fastcall sGetCellSize(void* self, int v); }          // CellLevel_GetRatio
@@ -8534,8 +8535,8 @@ void FUN_00e72430(int* cell)
     r->f34 = -1;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8584,8 +8585,8 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     r->f44 = 0.0f;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8655,8 +8656,8 @@ int FUN_00e72910(int* self, int* other, int kind)
     r->f44 = 0.0f;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8711,8 +8712,8 @@ static void FUN_00e72b40(int* self)
     r->f34 = -1;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8767,8 +8768,8 @@ void FUN_00e72c80()
     r->f34 = -1;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8804,8 +8805,8 @@ void FUN_00e72e70(int* cell, int slot)
     r->f44 = 0.0f;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8839,8 +8840,8 @@ void FUN_00e72fb0(int* cell, int slot)
     r->f44 = 0.0f;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
@@ -8892,8 +8893,8 @@ bool FUN_00e73140(int* cell, int* other, int kind)
     r->f44 = 0.0f;
     r->v48 = g_16b3c28_s00e7_2430; r->v4c = g_16b3c2c_s00e7_2430; r->v50 = g_16b3c30_s00e7_2430;
     r->v54 = g_16b3c28_s00e7_2430; r->v58 = g_16b3c2c_s00e7_2430; r->v5c = g_16b3c30_s00e7_2430;
-    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = g_15a7c50; r->v68 = g_15a7c54;
-    r->f6c = g_15a7c58;
+    r->v60 = g_15a7c4c_s00e7_2430; r->v64 = gBasis_15a7c50_s00e7_94f0; r->v68 = gBasis_15a7c54_s00e7_94f0;
+    r->f6c = gBasis_15a7c58_s00e7_94f0;
     r->f70 = 0;
     r->f74 = 0;
     r->f78 = 0;
