@@ -2961,12 +2961,34 @@ class cAutoRefVector {
 };
 }
 namespace SP {
+struct TreeVec {                                                  // eastl::vector<cFruit*>
+    uint32_t* mpBegin;                                            // +0x00
+    uint32_t* mpEnd;                                              // +0x04
+    uint32_t* mpCapacity;                                         // +0x08
+    uint32_t mPad0c[2];                                           // +0x0c
+    uint32_t mOverflow;                                           // +0x14 (written by the fixed vector only)
+
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void FUN_00d01790(unsigned int n);                            // 0x00d01790 (reserve)
+    void FUN_00ebf480(TreeVec& other);                            // 0x00ebf480 (swap)
+};
+template <int N> struct FixedTreeVec : TreeVec {                  // eastl::fixed_vector<cFruit*, N>
+    uint32_t mBuffer[N];                                          // +0x18
+
+    FixedTreeVec() { mOverflow = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mpBegin + N; }
+    ~FixedTreeVec()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
 struct cHealActionState {
     int  mToolId;                                            // +0x00 (tribe tool / noun handle)
     int  mStep;                                              // +0x04
     int  mAnimId;                                            // +0x08
     cHealTuningRecord* mpTuning;                             // +0x0c
     bool mbDone;                                             // +0x10
+    TreeVec mTrees;                                          // +0x14 (the fruit trees in reach)
 };
 }
 namespace SP {
@@ -3036,7 +3058,7 @@ class cHealTuningRecord {
     int         mId;                                         // +0x08
     char        pad0c[0x3c];
     cIdVector   mAnimIds;                                    // +0x48
-    char        pad58[0xa8 - 0x58];
+    char        pad54[0xa8 - 0x54];
     float       mHoldDistance;                               // +0xa8
     char        padac[0xf4 - 0xac];
     float       mRadius;                                     // +0xf4
@@ -13162,28 +13184,6 @@ extern void __cdecl FUN_00d9cf70(void* p);                            // 0x00d9c
 struct Inner_s00db3c10 { virtual void pad0(); virtual void Release(); };
 struct Obj_s00db3c10 { char pad0[0x1a8]; Inner_s00db3c10* f1a8; };
 
-struct C_00b0a0c0_s00db9f60 { void FUN_00b0a0c0(unsigned int, unsigned int, unsigned int, float, unsigned int, unsigned int, unsigned int); };
-struct C_00d01790_s00db9f60 { __forceinline void FUN_00d01790(unsigned int a) { ((::V_00d01790*)this)->f(a); } };
-struct C_00ebf480_s00db9f60 { void FUN_00ebf480(unsigned int); };
-extern "C" void __cdecl FUN_00f47380(...);                            // 0x00f47380
-struct il2c_m1_s00db9f60 {
-    __forceinline void f(int (&v_l1048)[6]) {
-        int t1016 = (int)(((int)((*(int*)&v_l1048[1]))) - (*(int*)&v_l1048[0]));
-        int t1018 = (int)(t1016 >> (int)2);
-        ((C_00d01790_s00db9f60*)((int)this))->FUN_00d01790((unsigned int)(t1018));
-        ((C_00ebf480_s00db9f60*)((int)this))->FUN_00ebf480((unsigned int)(((int)((int)&v_l1048))));
-    }
-};
-struct il2c_m2_s00db9f60 {
-    __forceinline void f() {
-        int t1028 = (int)(*(int*)((char*)this));
-        if (t1028 != (int)0) {
-            if ((int)*(int*)((char*)(t1028) - 4) != (int)0) {
-                FUN_00f47380((unsigned int)(t1028));
-            }
-        }
-    }
-};
 
 // @ 0x00db2ba0
 bool __cdecl FUN_00db2ba0(Creature_s00db2ba0* pCreature, int, int, int, int, int* pId)
@@ -15885,27 +15885,22 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
 }
 }  // namespace SP
 
+struct FruitQuery {
+    void FUN_00b0a0c0(const cSPVector3* pPos, SP::TreeVec* pTrees, uint32_t mask, float radius, int sort, float* pSortPos,
+                      int needFruit);                             // 0x00b0a0c0 (Mgr::QueryTrees)
+};
+
 // @ 0x00db9f60
-extern "C" void __cdecl FUN_00db9f60(int a4, int a8)
+namespace SP {
+void FUN_00db9f60(cHealActionState* pState, const cSPVector3* pPos)
 {
-    int t1002;
-    int v_l1024[256];
-    int t1003;
-    int v_l1048[6];
-    int v_l0;
-    int t1007;
-    t1002 = (int)((int)&v_l1024);
-    t1003 = (int)(t1002);
-    (*(int*)&v_l1048[0]) = (int)(t1002);
-    (*(int*)&v_l1048[1]) = (int)(t1003);
-    (*(int*)&v_l1048[5]) = (int)((int)0);
-    (*(int*)&v_l1048[2]) = (int)(((int)((int)&v_l0)));
-    t1007 = (int)((int)&v_l1048);
-    ((C_00b0a0c0_s00db9f60*)((int)SP::FruitManager()))->FUN_00b0a0c0((unsigned int)((int)(a8)), (unsigned int)(t1007), (unsigned int)((int)6), (float)(*(float*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 12)))) + 168)), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
-    ((il2c_m1_s00db9f60*)((int)((int)(a4) + (int)20)))->f(v_l1048);
-    ((il2c_m2_s00db9f60*)((int)&v_l1048))->f();
-    return;
+    FixedTreeVec<256> found;
+    const cHealTuningRecord* pTuning = pState->mpTuning;
+    ((FruitQuery*)SP::FruitManager())->FUN_00b0a0c0(pPos, &found, 6, pTuning->mHoldDistance, 0, 0, 0);
+    pState->mTrees.FUN_00d01790(found.size());
+    pState->mTrees.FUN_00ebf480(found);
 }
+}  // namespace SP
 
 // @ 0x00dba000
 namespace SP {
