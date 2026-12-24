@@ -1,57 +1,56 @@
 // 0x00e5a910: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00e5a910/s00e5a910.cpp.
+// Select a marker spawn count for the current difficulty. -1 means unspecified;
+// all four unspecified counts and unknown difficulties return one.
 extern "C" unsigned char g_016b3c04[];
 
-extern "C" float __cdecl FUN_00e5a910(float a4, float a8, float a12, float a16)
+extern "C" float __cdecl FUN_00e5a910(float count, float easy, float medium, float hard)
 {
-    float t1000;
-    float t1001;
-    float t1002;
-    float t1003;
-    float t1011;
-    int t1012;
-    int t1014;
-    t1000 = a8;
-    t1001 = -1.0f;
-    t1002 = a16;
-    t1003 = a12;
+    float easyCount;
+    float unspecified;
+    float hardCount;
+    float mediumCount;
+    int game;
+    int difficulty;
+    easyCount = easy;
+    unspecified = -1.0f;
+    hardCount = hard;
+    mediumCount = medium;
     do {
-        if (t1000 == t1001) {
-            if (t1003 == t1001) {
-                if (t1002 == t1001) {
-                    if (a4 != t1001) {
+        if (easyCount == unspecified) {
+            if (mediumCount == unspecified) {
+                if (hardCount == unspecified) {
+                    if (count != unspecified) {
                         break;
                     }
                     return (float)1;
                 }
             }
         }
-        if (!(a4 != t1001)) {
-            t1011 = (float)0;
-            *(float*)&a4 = t1011;
+        if (!(count != unspecified)) {
+            count = 0.0f;
         }
     } while (0);
-    t1012 = (int)((int)(*(int*)g_016b3c04));
-    t1014 = (int)(*(int*)((char*)(((int)(*(int*)((char*)(t1012) + 20880)))) + 124));
-    switch ((unsigned int)(t1014)) {
+    game = (int)((int)(*(int*)g_016b3c04));
+    difficulty = (int)(*(int*)((char*)(((int)(*(int*)((char*)(game) + 20880)))) + 124));
+    switch ((unsigned int)(difficulty)) {
       default:
         return (float)1;
       case 2:
-        if (t1002 != t1001) {
-            return a16;
+        if (hardCount != unspecified) {
+            return hard;
         }
         break;
       case 1:
-        if (t1003 != t1001) {
-            return a12;
+        if (mediumCount != unspecified) {
+            return medium;
         }
         break;
       case 0:
-        if (t1000 == t1001) {
-            return a4;
+        if (easyCount == unspecified) {
+            return count;
         }
-        return a8;
-        return a8;
+        return easy;
     }
-    return a4;
+    return count;
 }

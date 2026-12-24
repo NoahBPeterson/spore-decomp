@@ -67,14 +67,67 @@ static void CostAdd(CostEntry* entries, int* count, int key, int add)
 
 char   __cdecl FUN_00f3b370(int type);                          // 0x00f3b370
 
+// eastl::hash_map<int, avatar> of the scenario's avatars, and its iterator.
+struct AvatarNode {
+    int         mIndex;             // +0x000
+    void*       mpAvatar;           // +0x004
+    AvatarNode* mpNext;             // +0x008
+};
+struct AvatarIterator {
+    AvatarNode*  mpNode;
+    AvatarNode** mpBucket;
+    __forceinline void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    __forceinline void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct AvatarMap {
+    int          mHash;             // +0x000
+    AvatarNode** mpBucketArray;     // +0x004
+    unsigned     mnBucketCount;     // +0x008
+    __forceinline AvatarIterator begin() const
+    {
+        AvatarIterator i;
+        i.mpNode = *mpBucketArray;
+        i.mpBucket = mpBucketArray;
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    __forceinline AvatarIterator end() const
+    {
+        AvatarIterator i;
+        i.mpNode = mpBucketArray[mnBucketCount];
+        i.mpBucket = mpBucketArray + mnBucketCount;
+        return i;
+    }
+};
+struct ScenarioRecord {
+    int  mType;                     // +0x000
+    int  mNounId;                   // +0x004
+    char pad08[0x238 - 0x08];       // +0x008
+};
+struct ScenarioRecords {
+    char            pad00[0x2c10];  // +0x000
+    ScenarioRecord* mpRecords;      // +0x2c10
+};
+
 struct ScenarioObj {
     char     pad00[0x10];           // +0x000
-    void*    mpManager;             // +0x010
+    ScenarioRecords* mpManager;     // +0x010
     char     pad14[0x8c - 0x14];    // +0x014
     void*    mpField8c;             // +0x08c
-    char     pad90[0xb4 - 0x90];    // +0x090
-    void**   mpBuckets;             // +0x0b4
-    int      mnBucketCount;         // +0x0b8
+    char     pad90[0xb0 - 0x90];    // +0x090
+    AvatarMap mAvatars;             // +0x0b0
     char     padbc[0xd0 - 0xbc];    // +0x0bc
     void*    mpFieldD0;             // +0x0d0
     void*    mpFieldD4;             // +0x0d4
@@ -129,5 +182,15 @@ struct Vec44 {
     void erase_range(char* first, char* last);                     // 0x00f0b0e0
 };
 
-// @ 0x00f425d0  
+// @ 0x00f425d0
+void ScenarioObj::f_425d0(int param)
+{
+    void* const obj = CallE8a0(param);
+    if (obj == 0)
+        return;
+    for (AvatarIterator it = mAvatars.begin(), end = mAvatars.end(); it.mpNode != end.mpNode; it.increment()) {
+        if (mpManager->mpRecords[it.mpNode->mIndex].mNounId == param)
+            FUN_00f41bb0(this, it.mpNode->mpAvatar, obj);
+    }
+}
 

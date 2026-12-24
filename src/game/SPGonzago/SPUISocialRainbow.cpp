@@ -6,10 +6,15 @@
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "Spui/SPUIAnimation.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/Draw2D.h"
+#include "EA/Drawing/Vertex2D.h"
+#include "EA/Point2DT.h"
+#include "sse_helpers.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cSPSwatch.h"
@@ -26,16 +31,19 @@ using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/COM/IUnknown32.h"
+namespace EA { namespace UTFWin { class RenderContext; }}
+class IProv;
+class cRender2D;
+class cWrap;
+cRender2D * BeginRender(EA::UTFWin::RenderContext *, IProv *, cWrap **);
 using EA::COM::IUnknown32;
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
 extern "C" Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bb0
 class IProv;
-class RenderContext;
 class cRender2D;
 class cWrap;
-cRender2D* BeginRender(RenderContext*, IProv*, cWrap**);  // 0x00828e30
 struct F4;
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
@@ -73,66 +81,216 @@ static inline int VT_A8_0(void* p)
 }
 // ---- items of slice s00e22860 end
 
-// ---- items of slice s00e31670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-volatile int g_helperSink;
-struct cSPUIWindow;
-struct cSPUIAnimator_s00e3_1670;
-struct RainbowInstance {
-    void*   mpBegin;        // +0x00  round-entry array begin
-    void*   mpEnd;          // +0x04  round-entry array end
-    char    mPad08[0x90 - 0x08];
-    float   mBase;          // +0x90
-    float   mCurrent;       // +0x94
-    float   mTarget;        // +0x98
-    char    mFlag;          // +0x9c
-    char    mActive;        // +0x9d
-    char    mPad9e[0x06];   // +0x9e .. +0xa4
-};
-struct cSPUILayout_s00e3_1670 {
-    char    mPad00[0x18];
-};
-struct cSPUIAnimator_s00e3_1670 {
-    char    mPad00[0x20];
-};
-struct cSPUIWindow {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void SetMode(int n);      // +0x14
-};
-struct cSPUISocialRainbow {
-    char            mPad00[0x0c];    // +0x00
-    cSPUILayout_s00e3_1670     mLayout;         // +0x0c
-    char            mFlag24;         // +0x24
-    char            mPad25[0x3c - 0x25];
-    float           mF3c;            // +0x3c
-    float           mF40;            // +0x40
-    char            mPad44[0x48 - 0x44];
-    cSPUIAnimator_s00e3_1670   mAnimator;       // +0x48
-    void*           mpAnimRef;       // +0x68
-    char            mPad6c[0xa4 - 0x6c];
-    RainbowInstance mInstances[2];   // +0xa4 (rows 0 and 1)
-    char            mPad1ec[0x1f8 - 0x1ec];
-    cSPUIWindow*    mpF1f8;          // +0x1f8
-    void*           mpF1fc;          // +0x1fc
+// ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
+static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38
+typedef unsigned int uint;
+class RefCountVTemplate {
+ public:
+    virtual ~RefCountVTemplate();            // +0x00 scalar deleting destructor
 
-    void  F0e31670(void);                                   // 0x00e31670
-    void  SetCurrent(int i, float t);                       // 0x00e319d0
-    double Ratio(int i);                                    // 0x00e31a30
-    bool  HasAnim(int i, char flag);                        // 0x00e31aa0
-    void  GetRoundBounds(int a, int b, float* o1, float* o2); // 0x00e31bb0
-    void  Mode(int p);                                      // 0x00e31cb0
-    void  F0e31d60(void);                                   // 0x00e31d60
-    void  Fwd(void);                                        // 0x00e31c90
-    __declspec(noinline) void Helper160(int i);             // 0x00e32160
-    __declspec(noinline) void Helper250(int i, int x, int y);// 0x00e32250
-    void  StartDrain(int i, float t, float v);              // 0x00e32460
-    void  Stop(int i);                                      // 0x00e324f0
+    int AddRef() { return ++mRefCount; }
+    int Release()
+    {
+        // The count update has to be spelled out (rather than "--mRefCount") so that it is
+        // materialised in a register: the retail call sites reload the count, decrement it and
+        // store it back before testing it.
+        int nCount = mRefCount - 1;
+        mRefCount = nCount;
+        if (nCount == 0) {
+            mRefCount = 1;
+            delete this;
+        }
+        return nCount;
+    }
+
+    int mRefCount;                           // +0x04
 };
-void  F0e31d60(cSPUISocialRainbow* self);   // 0x00e31d60
-// ---- items of slice s00e31670 end
+struct IWindow;
+struct IWinProc : public IUnknown32 {
+    virtual bool DoMessage(IWindow* pWindow, void* pMessage);    // +0x0c
+};
+struct IViewBehavior : public IUnknown32 {
+};
+struct IViewBehavior2 : public IUnknown32 {
+};
+struct IViewEffect : public IUnknown32 {
+    virtual void Stop(bool bImmediate);      // +0x0c
+    virtual void v10();                      // +0x10
+};
+class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
+ public:
+    virtual int AddRef();                                        // vtable slot 4
+    virtual int Release();                                       // vtable slot 8
+    void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
+
+    unsigned char mResourceKey[12];                              // +0x08
+    void** mpObjectCollection;                                   // +0x14
+};
+struct Vec2f {
+    float x;
+    float y;
+};
+class cSPUIAnimator_s00e3_3270 {
+ public:
+    void ClearAll();                                             // 0x007f8f00
+
+    void** mpVftable;                                            // +0x00
+    void*  mpAnimationInfosBegin;                                // +0x04
+    void*  mpAnimationInfosEnd;                                  // +0x08
+    void*  mpAnimationInfosCapacity;                             // +0x0c
+    void*  mpAnimationInfosAllocator;                            // +0x10
+    float  mLastUpdateTime;                                      // +0x14
+    int    mPad;                                                 // +0x18 (aligns the 0x1c retail size)
+};
+struct cRound {
+    float mArcTo;          // +0x00
+    float mNumSegments;    // +0x04
+    uint  mColor;          // +0x08
+    float mRate;           // +0x0c
+    float mMinRate;        // +0x10
+};
+class cRoundVector {
+ public:
+    void DoInsertValue(cRound* position, const cRound& value);   // 0x00e33850
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+
+    cRound* mpBegin;                 // +0x00
+    cRound* mpEnd;                   // +0x04
+    cRound* mpCapacity;              // +0x08
+    void*   mpAllocator;             // +0x0c
+    cRound* mpInlineStorage;         // +0x10
+    uint    mUnknown14;              // +0x14, never written by the constructor
+    cRound  mInlineStorage[6];       // +0x18
+};
+class cSideInfo {
+ public:
+    void Clear();                                            // 0x00e33990
+
+    cRoundVector mRounds;                                    // +0x00
+    float mArcSizeFrom;                                      // +0x90, the size the running animation started from
+    float mArcSize;                                          // +0x94
+    float mArcSizeTarget;                                    // +0x98
+    bool  mbStopBarAnimation;                                // +0x9c
+    bool  mbBarDone;                                         // +0x9d
+    IViewEffect* mpDraw;                                     // +0xa0
+};
+struct cISPFrameSequence : public IUnknown32 {
+    virtual void v10();
+    virtual void SetMode(int n);             // +0x14
+};
+class cSPUISocialRainbow : public IWinProc, public IViewBehavior, public IViewBehavior2 {
+ public:
+    enum eState {
+        kStateEmpty = 1,
+        kStateFull = 2,
+        kStatePartial = 3,
+    };
+
+    void F0e31670();                                           // 0x00e31670
+    void SetCurrent(int i, float t);                           // 0x00e319d0
+    double Ratio(int i);                                       // 0x00e31a30
+    bool HasAnim(int i, char flag);                            // 0x00e31aa0
+    void get_round_bounds(int side, int round, float* from, float* to);  // 0x00e31bb0
+    void Fwd();                                                // 0x00e31c90
+    void Mode(int p);                                          // 0x00e31cb0
+    void stop_bar_animation(int side);                         // 0x00e32160
+    void add_bar_animation(int side, bool bFill, bool bDeferred);        // 0x00e32250
+    void StartDrain(int i, float t, float v);                  // 0x00e32460
+    void Stop(int i);                                          // 0x00e324f0
+
+    cSPUILayout_s00e3_3270 mLayout;                       // +0x0c
+    bool  mbRebuild;                           // +0x24
+    bool  mbInitialized;                       // +0x25
+    bool  mbFull;                              // +0x26
+    unsigned char mPad27;                      // +0x27
+    Vec2f mScreenPos;                          // +0x28
+    Vec2f mArcCenter;                          // +0x30
+    float mArcRadius;                          // +0x38
+    float mArcAngleFrom;                       // +0x3c
+    float mArcAngleTo;                         // +0x40
+    int   mSegmentCount;                       // +0x44
+    cSPUIAnimator mAnimator;                   // +0x48
+    EA::COM::IRefCount* mpAnimationObject;     // +0x68
+    Image* mpImageRightBarEndNotch;            // +0x6c
+    Image* mpImageLeftBarEndNotch;             // +0x70
+    Image* mpImageBarNotch;                    // +0x74
+    Image* mpImageBar;                         // +0x78
+    Image* mpImageBarBackground;               // +0x7c
+    Image* mpImageBarHighlight;                // +0x80
+    IRenderable* mpDebugPointsRenderable;      // +0x84
+    Vec2f* mpDebugPointsBegin;                 // +0x88
+    Vec2f* mpDebugPointsEnd;                   // +0x8c
+    Vec2f* mpDebugPointsCapacity;              // +0x90
+    unsigned char mPad94[8];                   // +0x94
+    eState mState;                             // +0x9c
+    uint  mStateFlagsFull;                     // +0xa0
+    cSideInfo mSideInfos[2];                   // +0xa4 (sizeof(cSideInfo) == 0xa4)
+    IRenderable* mpArcRenderable;              // +0x1ec
+    IRenderable* mpFullBarRenderable;          // +0x1f0
+    IRenderable* mpSegmentsRenderable;         // +0x1f4
+    cISPFrameSequence* mpRelationshipIcon;     // +0x1f8
+    IRenderable* mpStarburst;                  // +0x1fc
+};
+// Source files that call these four still declare the class under this name.
+class cSPUISocialRainbow_s00e3_3270 : public cSPUISocialRainbow {
+ public:
+    bool DoMessage(IWindow* pWindow, void* pMessage);          // 0x00e33270
+    void Reset();                                              // 0x00e33ce0
+    bool ReleaseResources();                                   // 0x00e33a00
+    void StartFill(int nSide, int nSegments, float fMinRate, float fRate,
+                   float fFraction, uint color, void* pParam); // 0x00e33ab0
+};
+enum { kAnimSideDrain = 0x567c0c2, kAnimSideFill = 0x567c0de };  // cSPUIAnimator animation types, plus the side
+
+// A Variant that points at the state of one side, for the animation callbacks.
+struct SideInfoVariant : public EA::Variant {
+    explicit SideInfoVariant(cSideInfo* info) { Construct(kTypeVoid, kfRawPointer, info, sizeof(cSideInfo), 0); }
+};
+
+typedef void (*ObjectAnimSetterFn)(EA::COM::IRefCount*, EA::Variant&, const EA::Variant&, const EA::Variant&, float);
+typedef void (*ObjectAnimGetterFn)(EA::COM::IRefCount*, EA::Variant&, EA::Variant&);
+typedef bool (*ObjectAnimEventFn)(EA::COM::IRefCount*, EA::Variant&, int);
+cSPUIAnimator::cAnimation SPUICreateObjectAnimation(
+    EA::COM::IRefCount* object, const EA::Variant& valueTo, ObjectAnimSetterFn setter, ObjectAnimGetterFn getter,
+    const cSPUIAnimator::cAnimationTimer& timer, const EA::Variant& context, const EA::Variant& valueFrom,
+    ObjectAnimEventFn eventFunc);  // 0x007f7740
+inline cSPUIAnimator::cAnimation::~cAnimation() {}
+extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20);  // 0x00e320c0
+
+class RenderCtx {
+ public:
+    void AddRenderable(IRenderable* pRenderable);        // 0x0095bbc0
+    Batch2D* Begin2D(IRenderMode*);                    // 0x0095bc10
+};
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete[](void* p);
+inline void* operator new(size_t, void* p) throw() { return p; }
+inline void  operator delete(void*, void*) throw() {}
+extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable) throw(...);                 // 0x00828ef0
+inline EA::Drawing::Vertex2D::Vertex2D(float x_, float y_, unsigned int c_, float u_, float v_)
+    : x(x_), y(y_), c(c_), u(u_), v(v_) {}
+void sBltTileCircular(EA::UTFWin::Draw2D& d, float x, float y, float radius, unsigned int cColor,
+                      unsigned int eColor, float angle0, float angle1, Image* pImage, float dangle);  // 0x00e31d60
+extern "C" void       __cdecl FUN_00c50ad0(cRound* first, cRound* last, cRound* result);   // 0x00c50ad0
+extern "C" cRound*    __cdecl copy_Rec20(const cRound* first, const cRound* last, cRound* dest);  // 0x00951bf0
+struct Message {
+    void* mpVftable;          // +0x00
+    int   mPad04;
+    int   mMessageID;         // +0x08
+    int   mPad0c;
+    int   mPad10;
+    int   mPad14;
+    RenderCtx* mpRenderContext;  // +0x18
+};
+struct ArcSegment {
+    int   mSide;              // +0x00
+    float mAngleEnd;          // +0x04
+    float mAngleStart;        // +0x08
+    Image* mpImage;           // +0x0c
+};
+// ---- items of slice s00e33270 end
 
 // ---- items of slice s00e32580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void _ReadWriteBarrier(void);
@@ -233,179 +391,6 @@ extern f32 g15a5790;
 extern f32 g13eb1bc;
 // ---- items of slice s00e32580 end
 
-// ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
-extern "C" const char kEastlAllocFile[]; // 0x013ebb38
-typedef unsigned int uint;
-class RefCountVTemplate {
- public:
-    virtual ~RefCountVTemplate();            // +0x00 scalar deleting destructor
-
-    int AddRef() { return ++mRefCount; }
-    int Release()
-    {
-        // The count update has to be spelled out (rather than "--mRefCount") so that it is
-        // materialised in a register: the retail call sites reload the count, decrement it and
-        // store it back before testing it.
-        int nCount = mRefCount - 1;
-        mRefCount = nCount;
-        if (nCount == 0) {
-            mRefCount = 1;
-            delete this;
-        }
-        return nCount;
-    }
-
-    int mRefCount;                           // +0x04
-};
-struct IWindow;
-struct IWinProc : public IUnknown32 {
-    virtual bool DoMessage(IWindow* pWindow, void* pMessage);    // +0x0c
-};
-struct IViewBehavior : public IUnknown32 {
-};
-struct IViewBehavior2 : public IUnknown32 {
-};
-struct IViewEffect : public IUnknown32 {
-    virtual void Stop(bool bImmediate);      // +0x0c
-    virtual void v10();                      // +0x10
-};
-class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
- public:
-    virtual int AddRef();                                        // vtable slot 4
-    virtual int Release();                                       // vtable slot 8
-    void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
-
-    unsigned char mResourceKey[12];                              // +0x08
-    void** mpObjectCollection;                                   // +0x14
-};
-struct Vec2f {
-    float x;
-    float y;
-};
-class cSPUIAnimator_s00e3_3270 {
- public:
-    void ClearAll();                                             // 0x007f8f00
-
-    void** mpVftable;                                            // +0x00
-    void*  mpAnimationInfosBegin;                                // +0x04
-    void*  mpAnimationInfosEnd;                                  // +0x08
-    void*  mpAnimationInfosCapacity;                             // +0x0c
-    void*  mpAnimationInfosAllocator;                            // +0x10
-    float  mLastUpdateTime;                                      // +0x14
-    int    mPad;                                                 // +0x18 (aligns the 0x1c retail size)
-};
-struct cRound {
-    float mArcTo;          // +0x00
-    float mNumSegments;    // +0x04
-    uint  mColor;          // +0x08
-    float mRate;           // +0x0c
-    float mMinRate;        // +0x10
-};
-class cRoundVector {
- public:
-    void DoInsertValue(cRound* position, const cRound& value);   // 0x00e33850
-
-    cRound* mpBegin;                 // +0x00
-    cRound* mpEnd;                   // +0x04
-    cRound* mpCapacity;              // +0x08
-    void*   mpAllocator;             // +0x0c
-    cRound* mpInlineStorage;         // +0x10
-    cRound  mInlineStorage[6];       // +0x14
-    uint    mInlineCapacity;         // +0x8c
-    uint    mCapacityValue;          // +0x90
-};
-class cSideInfo {
- public:
-    void Clear();                                            // 0x00e33990
-
-    cRoundVector mRounds;                                    // +0x00
-    float mArcSize;                                          // +0x94
-    float mArcSizeTarget;                                    // +0x98
-    bool  mbStopBarAnimation;                                // +0x9c
-    bool  mbBarDone;                                         // +0x9d
-    IViewEffect* mpDraw;                                     // +0xa0
-};
-class cSPUISocialRainbow_s00e3_3270 : public IWinProc, public IViewBehavior, public IViewBehavior2 {
- public:
-    enum eState {
-        kStateEmpty = 1,
-        kStateFull = 2,
-        kStatePartial = 3,
-    };
-
-    bool DoMessage(IWindow* pWindow, void* pMessage);          // 0x00e33270
-    void Reset();                                              // 0x00e33ce0
-    bool ReleaseResources();                                   // 0x00e33a00
-    void StartFill(int nSide, int nSegments, float fMinRate, float fRate,
-                   float fFraction, uint color, void* pParam); // 0x00e33ab0
-
-    void UpdateSideDisplay(int nSide, int nShow, void* pParam);// 0x00e32250
-
-    cSPUILayout_s00e3_3270 mLayout;                       // +0x0c
-    bool  mbRebuild;                           // +0x24
-    bool  mbInitialized;                       // +0x25
-    bool  mbFull;                              // +0x26
-    unsigned char mPad27;                      // +0x27
-    Vec2f mScreenPos;                          // +0x28
-    Vec2f mArcCenter;                          // +0x30
-    float mArcRadius;                          // +0x38
-    float mArcAngleFrom;                       // +0x3c
-    float mArcAngleTo;                         // +0x40
-    int   mSegmentCount;                       // +0x44
-    cSPUIAnimator_s00e3_3270 mAnimator;                   // +0x48
-    IUnknown32* mpAnimationObject;             // +0x64
-    Image* mpImageRightBarEndNotch;            // +0x68
-    Image* mpImageLeftBarEndNotch;             // +0x6c
-    Image* mpImageBarNotch;                    // +0x70
-    Image* mpImageBar;                         // +0x74
-    Image* mpImageBarBackground;               // +0x78
-    Image* mpImageBarHighlight;                // +0x7c
-    Image* mpImageBarFull;                     // +0x80
-    IRenderable* mpBackgroundRenderable;       // +0x84
-    Vec2f* mpDebugPointsBegin;                 // +0x88
-    Vec2f* mpDebugPointsEnd;                   // +0x8c
-    Vec2f* mpDebugPointsCapacity;              // +0x90
-    eState mState;                             // +0x94
-    uint  mStateFlagsFull;                     // +0x98
-    unsigned char mPad9c[8];                   // +0x9c
-    cSideInfo mSideInfos[2];                   // +0xa4 (sizeof(cSideInfo) == 0xa4)
-    IRenderable* mpArcRenderable;              // +0x1ec
-    IRenderable* mpFullBarRenderable;          // +0x1f0
-    IRenderable* mpSegmentsRenderable;         // +0x1f4
-    IRenderable* mpRelationshipIcon;           // +0x1f8
-    IRenderable* mpStarburst;                  // +0x1fc
-};
-class RenderCtx {
- public:
-    void AddRenderable(IRenderable* pRenderable);        // 0x0095bbc0
-    Batch2D* Begin2D(IRenderMode*);                    // 0x0095bc10
-};
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void  operator delete[](void* p);
-inline void* operator new(size_t, void* p) throw() { return p; }
-inline void  operator delete(void*, void*) throw() {}
-extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable) throw(...);                 // 0x00828ef0
-extern "C" void       __cdecl FUN_00e31d60(void* pBatch, float x, float y, float radius, int a, int b,
-float angleFrom, float angleTo, Image* pImage, float step);
-extern "C" void       __cdecl FUN_00c50ad0(cRound* first, cRound* last, cRound* result);   // 0x00c50ad0
-extern "C" cRound*    __cdecl copy_Rec20(const cRound* first, const cRound* last, cRound* dest);  // 0x00951bf0
-struct Message {
-    void* mpVftable;          // +0x00
-    int   mPad04;
-    int   mMessageID;         // +0x08
-    int   mPad0c;
-    int   mPad10;
-    int   mPad14;
-    RenderCtx* mpRenderContext;  // +0x18
-};
-struct ArcSegment {
-    int   mSide;              // +0x00
-    float mAngleEnd;          // +0x04
-    float mAngleStart;        // +0x08
-    Image* mpImage;           // +0x0c
-};
-// ---- items of slice s00e33270 end
 
 
 // @ 0x00e232b0
@@ -441,10 +426,10 @@ void cSPUISocialRainbow::F0e31670(void)
 // @ 0x00e319d0
 void cSPUISocialRainbow::SetCurrent(int i, float t)
 {
-    RainbowInstance& r = mInstances[i];
-    float f = r.mBase;
-    r.mCurrent = (r.mTarget - f) * t + f;
-    mFlag24 = 1;
+    cSideInfo& r = mSideInfos[i];
+    float f = r.mArcSizeFrom;
+    r.mArcSize = (r.mArcSizeTarget - f) * t + f;
+    mbRebuild = true;
 }
 
 // @ 0x00e31a30
@@ -452,25 +437,25 @@ double cSPUISocialRainbow::Ratio(int i)
 {
     float a, b;
     if (i == 1) {
-        a = mF40;
-        b = mF40 - mInstances[1].mCurrent;
+        a = mArcAngleTo;
+        b = mArcAngleTo - mSideInfos[1].mArcSize;
     } else {
-        a = mF3c;
-        b = mInstances[i].mCurrent + mF3c;
+        a = mArcAngleFrom;
+        b = mSideInfos[i].mArcSize + mArcAngleFrom;
     }
-    return fabs(a - b) / fabs(mF3c - mF40);
+    return fabs(a - b) / fabs(mArcAngleFrom - mArcAngleTo);
 }
 
 // @ 0x00e31aa0
 bool cSPUISocialRainbow::HasAnim(int i, char flag)
-{    void* ref = mpAnimRef;
+{    EA::COM::IRefCount* ref = mpAnimationObject;
     if (ref == 0)
         return false;
-    if (mInstances[i].mActive != 0)
+    if (mSideInfos[i].mbBarDone != 0)
         return true;
-    bool r = ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)ref, (unsigned int)(i + 0x567c0de));
+    bool r = mAnimator.HasAnimation(ref, (unsigned int)(i + 0x567c0de));
     if (flag == 0)
-        return r || ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)mpAnimRef, (unsigned int)(i + 0x567c0c2));
+        return r || mAnimator.HasAnimation(mpAnimationObject, (unsigned int)(i + 0x567c0c2));
     return r;}
 
 // @ 0x00e31b30
@@ -500,40 +485,28 @@ bool F0e31b70(void* unused, unsigned int* raw, int v)
 }
 
 // @ 0x00e31bb0
-void cSPUISocialRainbow::GetRoundBounds(int a, int b, float* o1, float* o2)
+void cSPUISocialRainbow::get_round_bounds(int side, int round, float* from, float* to)
 {
-    if (b >= 0) {
-        int n = (int)(((char*)mInstances[a].mpEnd - (char*)mInstances[a].mpBegin) / 20);
-        if (b < n) {
-            if (b > 0) {
-                float* p = (float*)mInstances[a].mpBegin;
-                *o1 = p[(b - 1) * 5];
-                *o2 = p[b * 5];
-                return;
-            }
-            if (a == 1) {
-                *o1 = mF40;
-                *o2 = ((float*)mInstances[a].mpBegin)[0];
-                return;
-            }
-            *o1 = mF3c;
-            *o2 = ((float*)mInstances[a].mpBegin)[0];
-            return;
-        }
+    if (round >= 0 && (uint)round < mSideInfos[side].mRounds.size()) {
+        cRoundVector& rounds = mSideInfos[side].mRounds;
+        if (round > 0)
+            *from = rounds.mpBegin[round - 1].mArcTo;
+        else if (side == 1)
+            *from = mArcAngleTo;
+        else
+            *from = mArcAngleFrom;
+        *to = rounds.mpBegin[round].mArcTo;
+    } else if (side == 1) {
+        *from = *to = mArcAngleTo;
+    } else {
+        *from = *to = mArcAngleFrom;
     }
-    if (a == 1) {
-        *o1 = mF40;
-        *o2 = mF40;
-        return;
-    }
-    *o1 = mF3c;
-    *o2 = mF3c;
 }
 
 // @ 0x00e31c90
 void cSPUISocialRainbow::Fwd(void)
 {
-    void* w = mpF1fc;
+    void* w = mpStarburst;
     void** vt = *(void***)w;
     ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(w, 1, 1);
 }
@@ -542,22 +515,87 @@ void cSPUISocialRainbow::Fwd(void)
 void cSPUISocialRainbow::Mode(int p)
 {
     switch (p) {
-    case 4: mpF1f8->SetMode(4); break;
-    case 3: mpF1f8->SetMode(3); break;
-    case 1: mpF1f8->SetMode(2); break;
-    case 2: mpF1f8->SetMode(1); break;
-    case 5: mpF1f8->SetMode(0); break;
-    case 6: mpF1f8->SetMode(5); break;
+    case 4: mpRelationshipIcon->SetMode(4); break;
+    case 3: mpRelationshipIcon->SetMode(3); break;
+    case 1: mpRelationshipIcon->SetMode(2); break;
+    case 2: mpRelationshipIcon->SetMode(1); break;
+    case 5: mpRelationshipIcon->SetMode(0); break;
+    case 6: mpRelationshipIcon->SetMode(5); break;
     }
 }
 
-// @ 0x00e31d60
-void cSPUISocialRainbow::F0e31d60(void)
-{
-    /* large secondary update; not reconstructed */
-}
-
 extern "C" unsigned char g_015d1168[];  // 0x015d1168: default float value for non-float variants
+
+// Draws a strip of tiled image along the arc from angle0 to angle1, one quad for each step of dangle.
+// @ 0x00e31d60
+void sBltTileCircular(EA::UTFWin::Draw2D& d, float x, float y, float radius, unsigned int cColor,
+                      unsigned int eColor, float angle0, float angle1, Image* pImage, float dangle)
+{
+    EA::Drawing::Vertex2D verts[4] = {
+        EA::Drawing::Vertex2D(0.0f, 0.0f, eColor, 0.0f, 0.0f),
+        EA::Drawing::Vertex2D(0.0f, 0.0f, eColor, 0.0f, 0.0f),
+        EA::Drawing::Vertex2D(0.0f, 0.0f, cColor, 0.0f, 1.0f),
+        EA::Drawing::Vertex2D(0.0f, 0.0f, cColor, 0.0f, 1.0f),
+    };
+
+    if (angle0 > angle1) {
+        float angle = angle1;
+        angle1 = angle0;
+        angle0 = angle;
+    }
+
+    float ay0 = sinf(angle0);
+    float ax0 = cosf(angle0);
+    float u = 0.0f;
+    const float image_height = (float)((const EA::Point2DT<int>*)pImage->mSize)->y;
+    const float du_step = SseClamp(dangle, 0.0f, 1.0f);
+    const float inner_radius = radius - image_height;
+
+    verts[0].x = x + ax0 * radius;
+    verts[0].y = y - ay0 * radius;
+    verts[0].u = u;
+    verts[2].x = x + ax0 * inner_radius;
+    verts[2].y = y - ay0 * inner_radius;
+    verts[2].u = u;
+
+    while (angle1 > angle0) {
+        float du = du_step;
+        float da = dangle;
+        if (da > angle1 - angle0) {
+            da = angle1 - angle0;
+            du = du / dangle * da;
+        }
+        float u1 = u + du;
+        bool wrap_u = false;
+        if (u1 > 1.0f) {
+            u1 = 1.0f;
+            da = (1.0f - u) / du * da;
+            wrap_u = true;
+        }
+        angle0 += da;
+        u = u1;
+
+        ay0 = sinf(angle0);
+        ax0 = cosf(angle0);
+        verts[1].x = x + ax0 * radius;
+        verts[1].y = y - ay0 * radius;
+        verts[1].u = u;
+        verts[3].x = x + ax0 * inner_radius;
+        verts[3].y = y - ay0 * inner_radius;
+        verts[3].u = u;
+
+        d.FillTriList(&verts[0], 1, pImage);
+        d.FillTriList(&verts[1], 1, pImage);
+
+        verts[0] = verts[1];
+        verts[2] = verts[3];
+        if (wrap_u) {
+            u = 0.0f;
+            verts[0].u = 0.0f;
+            verts[2].u = 0.0f;
+        }
+    }
+}
 
 // @ 0x00e320c0
 extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
@@ -633,43 +671,82 @@ extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
 }
 
 // @ 0x00e32160
-void cSPUISocialRainbow::Helper160(int i)
+void cSPUISocialRainbow::stop_bar_animation(int side)
 {
-    g_helperSink = i;
+    mbRebuild = true;
+    cSideInfo& info = mSideInfos[side];
+    mAnimator.RemoveAnimation(mpAnimationObject, kAnimSideDrain + side);
+    mAnimator.RemoveAnimation(mpAnimationObject, kAnimSideFill + side);
+
+    float arc_from = side == 1 ? mArcAngleTo : mArcAngleFrom;
+    float arc_to = side == 1 ? arc_from - mSideInfos[1].mArcSize : arc_from + mSideInfos[side].mArcSize;
+
+    while (info.mRounds.mpBegin != info.mRounds.mpEnd) {
+        cRound* rounds_end = info.mRounds.mpEnd;
+        float round_from, round_to;
+        get_round_bounds(side, (int)info.mRounds.size() - 1, &round_from, &round_to);
+        if (side == 1 ? arc_to >= round_from : round_from >= arc_to) {
+            --info.mRounds.mpEnd;
+        } else {
+            rounds_end[-1].mArcTo = arc_to;
+            break;
+        }
+    }
 }
 
 // @ 0x00e32250
-void cSPUISocialRainbow::Helper250(int i, int x, int y)
+void cSPUISocialRainbow::add_bar_animation(int side, bool bFill, bool bDeferred)
 {
-    g_helperSink = i + x + y;
+    cSideInfo& info = mSideInfos[side];
+    if (mSideInfos[side].mRounds.mpBegin == info.mRounds.mpEnd)
+        return;
+
+    const cRound& round = info.mRounds.mpEnd[-1];
+    float side_size_from = mSideInfos[side].mArcSize;
+    mSideInfos[side].mArcSizeFrom = side_size_from;
+    float side_size_to = mSideInfos[side].mArcSizeTarget;
+    float duration = round.mRate;
+    if (duration < 1.0f / 65536.0f)
+        duration = (float)(fabs(side_size_to - side_size_from) / (mArcAngleTo - mArcAngleFrom) / round.mMinRate);
+
+    int anim_id = kAnimSideFill;
+    if (!bFill)
+        anim_id = kAnimSideDrain;
+
+    if (!bDeferred) {
+        cSPUIAnimator::cAnimation anim = SPUICreateObjectAnimation(
+            mpAnimationObject, side_size_to, (ObjectAnimSetterFn)FUN_00e320c0, (ObjectAnimGetterFn)F0e31b30,
+            SPUICreateAnimationTimerSmoothRamp(duration, 0.5f, 0.5f, 0.0f, 0.0f),
+            SideInfoVariant(&mSideInfos[side]), side_size_from, (ObjectAnimEventFn)F0e31b70);
+        mAnimator.AddAnimation(anim, mpAnimationObject, anim_id + side);
+    } else {
+        info.mbBarDone = true;
+    }
 }
 
 // @ 0x00e32460
 void cSPUISocialRainbow::StartDrain(int i, float t, float v)
 {
-    mFlag24 = 1;
-    Helper160(i);
-    int off = (i + 1) * 0xa4;
-    unsigned int* p = (unsigned int*)((char*)this + off);
-    unsigned int end = p[1];
-    if (*p != end) {
-        if (t <= 0.01f)
-            t = 0.01f;
-        *(float*)(end - 4) = t;
-        *(float*)(end - 8) = v;
-        *(float*)((char*)this + off + 0x98) = 0.0f;
-        Helper250(i, 0, 0);
+    mbRebuild = true;
+    stop_bar_animation(i);
+    cSideInfo& info = mSideInfos[i];
+    if (info.mRounds.mpBegin != info.mRounds.mpEnd) {
+        cRound& round = info.mRounds.mpEnd[-1];
+        round.mMinRate = SseMax(t, 0.01f);
+        round.mRate = v;
+        info.mArcSizeTarget = 0.0f;
+        add_bar_animation(i, false, false);
     }
 }
 
 // @ 0x00e324f0
 void cSPUISocialRainbow::Stop(int i)
 {
-    mFlag24 = 1;
-    RainbowInstance* r = (RainbowInstance*)((char*)this + (i + 1) * 0xa4);
-    r->mTarget = r->mCurrent;
-    Helper160(i);
-    if (r->mTarget != 0.0f)
+    mbRebuild = true;
+    cSideInfo& info = mSideInfos[i];
+    info.mArcSizeTarget = info.mArcSize;
+    stop_bar_animation(i);
+    if (info.mArcSizeTarget != 0.0f)
         return;
     void* w = 0;
     if (i == 1)
@@ -966,7 +1043,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
 
     *(volatile u8*)&m24 = 1;
     *(volatile f32*)&mSide1.m98 = *(volatile f32*)&mSide1.m94;
-    ((cSPUISocialRainbow*)this)->Helper160(1);
+    ((cSPUISocialRainbow*)this)->stop_bar_animation(1);
     if (mSide1.m98 == 0.0f) {
         void* win = mLayout.FindWindowByID(0x562c170, 1);
         if (((u8 (__thiscall*)(void*))VT(win)[0x28 / 4])(win) & 1)
@@ -975,7 +1052,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
 
     *(volatile u8*)&m24 = 1;
     *(volatile f32*)&mSide0.m98 = *(volatile f32*)&mSide0.m94;
-    ((cSPUISocialRainbow*)this)->Helper160(0);
+    ((cSPUISocialRainbow*)this)->stop_bar_animation(0);
     if (mSide0.m98 == 0.0f) {
         void* win = mLayout.FindWindowByID(0x562c1b8, 1);
         if (((u8 (__thiscall*)(void*))VT(win)[0x28 / 4])(win) & 1)
@@ -1085,7 +1162,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
     Message* pMessage = (Message*)pMessageRaw;
 
     if (pMessage->mMessageID == 0x0c) {                    // kMsgUpdate
-        ((cSPUIAnimator*)&mAnimator)->Update();
+        mAnimator.Update();
 
         bool bFull = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize
                          >= mArcAngleTo - mArcAngleFrom
@@ -1099,7 +1176,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                 for (int nSide = 0; nSide < 2; ++nSide) {
                     if (mSideInfos[nSide].mbStopBarAnimation) {
                         mSideInfos[nSide].mbStopBarAnimation = false;
-                        ((cSPUISocialRainbow*)this)->Stop(nSide);
+                        Stop(nSide);
                     }
                 }
             }
@@ -1120,9 +1197,9 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         RenderCtx* pCtx = pMessage->mpRenderContext;
 
         if (!mpArcRenderable) {
-            mpArcRenderable = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
-            FUN_00e31d60(mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                         mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
+            mpArcRenderable = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
+            sBltTileCircular(*(EA::UTFWin::Draw2D*)mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
+                         mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
             EndRender(pCtx, mpArcRenderable);
         }
         pCtx->AddRenderable(mpArcRenderable);
@@ -1130,11 +1207,11 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         if (mbFull) {
             if (!mpFullBarRenderable) {
                 IRenderable* pBatch =
-                    (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
-                FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                             mArcAngleFrom, mArcAngleTo, mpImageBarFull, 0.1f);
-                FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                             mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
+                    (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
+                sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
+                             mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
+                sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
+                             mArcAngleFrom, mArcAngleTo, mpImageBar, 0.1f);
                 EndRender(pCtx, mpFullBarRenderable);
             }
             pCtx->AddRenderable(mpFullBarRenderable);
@@ -1145,11 +1222,11 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         segments[0].mSide = 1;
         segments[0].mAngleEnd = mArcAngleTo;
         segments[0].mAngleStart = mArcAngleTo - mSideInfos[1].mArcSize;
-        segments[0].mpImage = mpImageBarNotch;
+        segments[0].mpImage = mpImageLeftBarEndNotch;
         segments[1].mSide = 0;
         segments[1].mAngleEnd = mArcAngleFrom;
         segments[1].mAngleStart = mArcAngleFrom + mSideInfos[0].mArcSize;
-        segments[1].mpImage = mpImageLeftBarEndNotch;
+        segments[1].mpImage = mpImageRightBarEndNotch;
 
         for (int nSegment = 0; nSegment < 2; ++nSegment) {
             ArcSegment& segment = segments[nSegment];
@@ -1164,12 +1241,12 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                     }
                     void* pBatch;
                     if (bArcChanged) {
-                        pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
+                        pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
                     } else {
                         pBatch = pCtx->Begin2D(0);
                     }
-                    FUN_00e31d60(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                                 segment.mAngleEnd, segment.mAngleStart, mpImageBarBackground,
+                    sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
+                                 segment.mAngleEnd, segment.mAngleStart, mpImageBar,
                                  0.1f);
                     FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                                  segment.mAngleStart, segment.mpImage);
@@ -1186,7 +1263,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                 mpSegmentsRenderable = 0;
                 pOld->Release();
             }
-            void* pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
+            void* pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
 
             float fLow = mArcAngleFrom < mArcAngleTo ? mArcAngleFrom : mArcAngleTo;
             float fCount = (float)(mSegmentCount * 2);
@@ -1196,12 +1273,12 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
             if (0.0f < fCount) {
                 do {
                     FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000,
-                                 0x8f000000, fNext * fStep + fLow, mpImageBar);
+                                 0x8f000000, fNext * fStep + fLow, mpImageBarNotch);
                     fNext = fNext + 1.0f;
                 } while (fNext < fCount);
             }
             FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000,
-                         (fNext * fStep + fLow) - 0.01f, mpImageBar);
+                         (fNext * fStep + fLow) - 0.01f, mpImageBarNotch);
             EndRender(pCtx, mpSegmentsRenderable);
         }
         pCtx->AddRenderable(mpSegmentsRenderable);
@@ -1289,9 +1366,9 @@ void cSideInfo::Clear()
 // @ 0x00e33a00
 bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
 {
-    if (mpBackgroundRenderable) {
-        IRenderable* pOld = mpBackgroundRenderable;
-        mpBackgroundRenderable = 0;
+    if (mpDebugPointsRenderable) {
+        IRenderable* pOld = mpDebugPointsRenderable;
+        mpDebugPointsRenderable = 0;
         pOld->Release();
     }
     if (mpFullBarRenderable) {
@@ -1307,7 +1384,7 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
     mSideInfos[1].Clear();
     mSideInfos[0].Clear();
     if (mpRelationshipIcon) {
-        IRenderable* pOld = mpRelationshipIcon;
+        cISPFrameSequence* pOld = mpRelationshipIcon;
         mpRelationshipIcon = 0;
         pOld->Release();
     }
@@ -1325,13 +1402,13 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
 void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fMinRate, float fRate, float fFraction, uint color, void* pParam)
 {
     mbRebuild = true;
-    ((cSPUISocialRainbow*)this)->Stop(nSide);
+    Stop(nSide);
 
     cSideInfo& side = mSideInfos[nSide];
     float fRoundFrom = 0.0f;
     float fRoundTo = 0.0f;
     int nRounds = (int)(side.mRounds.mpEnd - side.mRounds.mpBegin) - 1;
-    ((cSPUISocialRainbow*)this)->GetRoundBounds(nSide, nRounds, &fRoundFrom, &fRoundTo);
+    get_round_bounds(nSide, nRounds, &fRoundFrom, &fRoundTo);
 
     cRound round;
     round.mArcTo = 0.0f;
@@ -1371,13 +1448,13 @@ void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fM
         pBarWindow->SetFlag(1, true);
 
     side.mArcSizeTarget = side.mArcSize + fAmount;
-    UpdateSideDisplay(nSide, 1, pParam);
+    add_bar_animation(nSide, true, pParam != 0);
 }
 
 // @ 0x00e33ce0
 void cSPUISocialRainbow_s00e3_3270::Reset()
 {
-    mAnimator.ClearAll();
+    ((cSPUIAnimator_s00e3_3270*)&mAnimator)->ClearAll();
     mbInitialized = false;
     mbRebuild = true;
     mbFull = false;

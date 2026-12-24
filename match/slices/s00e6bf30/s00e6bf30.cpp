@@ -72,6 +72,7 @@ class RandomLinearCongruential { public: double RandomDoubleUniform(); };   // 0
 struct SP_cCellGameGrid
 {
     int FUN_00b721d0(unsigned int key);   // 0x00b721d0
+    struct cCellObject* FUN_00b72210(int handle);   // 0x00b72210
 };
 
 // The 0x38-byte transform copy at 0x0040ce80 (cXfCopy / cSwarmCopy): ecx is the
@@ -307,35 +308,51 @@ void FUN_00e6c330(void)
     FUN_00e63480(*(unsigned int*)(g_CellGfx + 0x164), (unsigned int)&s1, &s2);
 }
 
+struct cCellObject {
+    int mHandle;                                                  // +0x00
+    char mPad04[0x112 - 4];
+    bool mbHidden;                                                // +0x112
+};
+struct cCellGamePick {
+    char mPad00[0x1c];
+    SP_cCellGameGrid mObjects;                                         // +0x1c
+    char mPad1d[0x40fc - 0x1d];
+    unsigned int mpSphereTree;                                    // +0x40fc
+    char mPad4100[0x411c - 0x4100];
+    int mPlayerHandle;                                            // +0x411c
+};
+struct cRayVector { float x, y, z; };
+struct cPickViewer {
+    bool GetWorldRayFromCursor(cRayVector* origin, cRayVector* direction);   // 0x007c4900
+};
+struct cPickApp {                                                 // SP::App()'s vtable
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual cPickViewer* GetViewer();                             // +0x58
+};
+
 // @ 0x00e6c780
 int FUN_00e6c780(void)
 {
-    int* piVar2 = (int*)SP_App();
-    unsigned char local_818[12];
-    unsigned char local_80c[12];
-    unsigned int auStack_800[512];
-
-    ((void(__thiscall*)(void*, void*, void*))VFN(piVar2, 0x58))(piVar2, local_818, local_80c);
-    FUN_007c4900(local_818, local_80c);
-    int iVar3 = FUN_00e87200(*(unsigned int*)(g_CellGame + 0x40fc), local_818, local_80c,
-                             auStack_800, 0x200, 0x7f7fffff);
-    int iVar4 = 0;
-    if (0 < iVar3)
+    cRayVector origin;
+    cRayVector direction;
+    int hits[512];
+    ((cPickApp*)SP_App())->GetViewer()->GetWorldRayFromCursor(&origin, &direction);
+    int count = FUN_00e87200(((cCellGamePick*)g_CellGame)->mpSphereTree, &origin, &direction, hits, 0x200, g_14851e8);
+    for (int i = 0; i < count; i++)
     {
-        do
+        int hit = hits[i];
+        SP_cCellGameGrid* pool = &((cCellGamePick*)g_CellGame)->mObjects;
+        cCellObject* object = pool->FUN_00b72210(hit);
+        if (object->mHandle != ((cCellGamePick*)g_CellGame)->mPlayerHandle && !object->mbHidden)
         {
-            int* piVar2b = (int*)FUN_00b72210(auStack_800[iVar4]);
-            if (*piVar2b != *(int*)(g_CellGame + 0x411c) && *(char*)((char*)piVar2b + 0x112) == 0)
-            {
-                char cVar1 = FUN_00e62120(piVar2b, DAT_016b3c0c + 0x910);
-                if (cVar1 != 0)
-                    return *piVar2b;
-                cVar1 = FUN_00e6b500(piVar2b);
-                if (cVar1 != 0)
-                    return *piVar2b;
-            }
-            iVar4 = iVar4 + 1;
-        } while (iVar4 < iVar3);
+            if (FUN_00e62120(object, DAT_016b3c0c + 0x910) || FUN_00e6b500(object))
+                return object->mHandle;
+        }
     }
     return 0;
 }
@@ -407,26 +424,30 @@ struct Obj_00e29da0 { void FUN_00e29da0(float, int); };
 struct Obj_00e15e70 { void FUN_00e15e70(float); };
 struct Obj_005fdf40 { void FUN_005fdf40(); };
 
+struct cCellEditState { char mPad00[0x1c]; Obj_00e51430* mpBudget; char mPad20[0xc]; int mSpent; };
+struct cCellGameEdit { char mPad00[0x5190]; cCellEditState* mpEditState; };
+struct cCellUIBars { char mPad00[0x94]; Obj_00e29da0* mpBudgetBar; };
+static inline cCellEditState* EditState() { return ((cCellGameEdit*)g_CellGame)->mpEditState; }
+
 // @ 0x00e6c9f0  (SP::sUpdateUI)
-void FUN_00e6c9f0(float param_1)
+void FUN_00e6c9f0(float dt)
 {
-    bool uVar1 = FUN_00e85190();
-    unsigned int uVar2 = FUN_00e510f0(uVar1);
-    FUN_00e82a10(uVar2);
-    FUN_00e50d50(param_1);
-    SP_sUpdateZoomButtons(param_1);
-    FUN_00e67be0(param_1);
-    FUN_00e52d80(param_1);
-    FUN_00e62500(param_1);
-    FUN_00e58730(param_1);
-    int iVar3 = ((Obj_00e51430*)(*(unsigned int*)(*(unsigned int*)(g_CellGame + 0x5190) + 0x1c)))->FUN_00e51430();
-    float fVar4 = FUN_00e5bfa0();
-    ((Obj_00e29da0*)(*(unsigned int*)(DAT_016b3c0c + 0x94)))->FUN_00e29da0(
-        fVar4, iVar3 - *(int*)(*(unsigned int*)(g_CellGame + 0x5190) + 0x2c));
+    bool active = FUN_00e85190();
+    unsigned int level = FUN_00e510f0(active);
+    FUN_00e82a10(level);
+    FUN_00e50d50(dt);
+    SP_sUpdateZoomButtons(dt);
+    FUN_00e67be0(dt);
+    FUN_00e52d80(dt);
+    FUN_00e62500(dt);
+    FUN_00e58730(dt);
+    int budget = EditState()->mpBudget->FUN_00e51430();
+    float progress = FUN_00e5bfa0();
+    ((cCellUIBars*)DAT_016b3c0c)->mpBudgetBar->FUN_00e29da0(progress, budget - EditState()->mSpent);
     FUN_00e5c1a0();
     Obj_00e15e70* pObj = (Obj_00e15e70*)FUN_00b3d400();
     if (pObj != 0)
-        pObj->FUN_00e15e70(param_1);
+        pObj->FUN_00e15e70(dt);
     ((Obj_005fdf40*)FUN_0067cae0())->FUN_005fdf40();
 }
 

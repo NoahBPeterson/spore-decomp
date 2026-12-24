@@ -5,11 +5,14 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_011e7910(int a, void* b, int c, int d, int e, int f);
 extern "C" char g_1491d80[];      // 0x01491d80
-extern "C" char  FUN_011ea7d0(const char* path);
-extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+namespace rw { namespace movie { struct MovieDecoder_s00fc94f0; }}
+namespace rw { namespace movie { struct VideoRenderable_s00fc94f0; }}
+namespace rw { namespace movie { void DecodeVideoFrame(rw::movie::VideoRenderable_s00fc94f0 *, rw::movie::MovieDecoder_s00fc94f0 *); }}
+void * Stream_Create(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+bool FileIsNonEmpty(char const *);
+unsigned __int64 FileSizePair(char const *);
 struct S_00fc91b0 {  // defined in SPMovie/SmallFunctions.cpp
     void set(int);  // 0x00fc91b0
 };
@@ -216,9 +219,6 @@ class MoviePlayer
 };
 }
 }
-extern "C" void* FUN_011e7910(int a, void* b, int c, int d, int e, int f);
-extern "C" char  FUN_011ea7d0(const char* path);
-extern "C" unsigned long long FUN_011ea850(const char* path);
 namespace rw {
 namespace core {
 namespace filesys {
@@ -753,7 +753,6 @@ class MoviePlayer_s00fc_b210
 namespace rw {
 namespace movie {
 extern "C" void FUN_00fc9650() throw(...);                   // video-render callback
-void DecodeVideoFrame();               // 0x00fc9670 (rw::movie::DecodeVideoFrame(VideoRenderable*, MovieDecoder*))
 }
 }
 namespace rw {
@@ -912,14 +911,14 @@ int rw::movie::MoviePlayer::ConfigureVideo(const char* path, unsigned int a, uns
     case 6: return -1;
     case 7: return -1;
     }
-    if (FUN_011ea7d0(path)) {
+    if (FileIsNonEmpty(path)) {
     mVideoFilePathSize = a;
     mVideoFilePathOffset = b;
     mVideoFilePath = (char*)path;
     if ((c | d) != 0)
         mVideoDataSizeHi = d;
     else {
-        unsigned long long sz = FUN_011ea850(path);
+        unsigned long long sz = FileSizePair(path);
         c = (unsigned int)sz;
         mVideoDataSizeHi = (unsigned int)(sz >> 32);
     }
@@ -947,7 +946,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
 
     if (mAudioFilePath != 0) {
         mAudioStreamBuffer = mAllocator->Alloc(0x20000, "Audio Stream Buffer", 1, 0x10, 0);
-        mAudioStream = (void*)FUN_011e7910(2, mAudioStreamBuffer, 0x20000, 0, 0, 0);
+        mAudioStream = (void*)Stream_Create(2, (unsigned int)mAudioStreamBuffer, 0x20000, 0, 0, 0);
         ((rw::core::filesys::Stream*)mAudioStream)->SetOffset(0);
         int off = ((rw::core::filesys::Stream*)mAudioStream)->GetOffset();
         ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off, mStreamerAudioFilterFunc, 0);
@@ -983,7 +982,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
 
     if (mVideoFilePath != 0) {
         mMovieStreamBuffer = mAllocator->Alloc(videoBufferSize, "Video Stream Buffer", 1, 0x10, 0);
-        mVideoStream = (void*)FUN_011e7910(2, mMovieStreamBuffer, videoBufferSize, 0, 0, 0);
+        mVideoStream = (void*)Stream_Create(2, (unsigned int)mMovieStreamBuffer, videoBufferSize, 0, 0, 0);
         ((rw::core::filesys::Stream*)mVideoStream)->SetOffset(flags);
         int off = ((rw::core::filesys::Stream*)mVideoStream)->GetOffset();
         ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(off, mStreamerVideoFilterFunc, 0);
@@ -1044,7 +1043,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
 
     if (mSubtitleFilePath != 0) {
         mSubtitleStreamBuffer = mAllocator->Alloc(0x4000, "Subtitle Stream Buffer", 1, 0x10, 0);
-        mSubtitleStream = (void*)FUN_011e7910(2, mSubtitleStreamBuffer, 0x4000, 0, 0, 0);
+        mSubtitleStream = (void*)Stream_Create(2, (unsigned int)mSubtitleStreamBuffer, 0x4000, 0, 0, 0);
         ((rw::core::filesys::Stream*)mSubtitleStream)->SetOffset(0);
         int off = ((rw::core::filesys::Stream*)mSubtitleStream)->GetOffset();
         ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(off, mStreamerSubtitleFilterFunc,

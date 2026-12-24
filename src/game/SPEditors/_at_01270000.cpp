@@ -2,6 +2,7 @@
 // The FNV-1 initializers register a named setting (0x811c9dc5 is the FNV-1a
 // offset basis, the last argument is the register flag) and store the id.
 
+#include "EA/Hash/HashString.h"
 typedef unsigned int uint32_t;
 
 // Addresses retail relocates here, named so the build relocates them too.
@@ -11,7 +12,6 @@ extern "C" char g_15e3f1c[];
 extern "C" char g_15e3f20[];
 extern "C" char g_15e6c58[];
 
-unsigned int FUN_00932e80(const char* s, unsigned int seed, int flag);   // 0x00932e80
 
 extern unsigned int g_15e4fbc;   // 0x015e4fbc
 extern unsigned int g_15e4f54;   // 0x015e4f54
@@ -63,54 +63,54 @@ void init_15e3f18()
 }
 
 // @ 0x01277b20
-void FUN_01277b20() { g_15e4fbc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01277b20() { g_15e4fbc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01277b40
-void FUN_01277b40() { g_15e4f54 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01277b40() { g_15e4f54 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x01278530
-void FUN_01278530() { g_015e523c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01278530() { g_015e523c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01278550
-void FUN_01278550() { g_015e51d4 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01278550() { g_015e51d4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x01278ce0
-void FUN_01278ce0() { g_015e54b4 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01278ce0() { g_015e54b4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01278d00
-void FUN_01278d00() { g_015e544c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01278d00() { g_015e544c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x01279360
-void FUN_01279360() { g_015e572c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01279360() { g_015e572c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01279380
-void FUN_01279380() { g_015e56c4 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01279380() { g_015e56c4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012799f0
-void FUN_012799f0() { g_015e59a4 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012799f0() { g_015e59a4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01279a10
-void FUN_01279a10() { g_015e593c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01279a10() { g_015e593c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127a070
-void FUN_0127a070() { g_015e5c30 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127a070() { g_015e5c30 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127a090
-void FUN_0127a090() { g_015e5bc8 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127a090() { g_015e5bc8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127a6d0
-void FUN_0127a6d0() { g_015e5eac = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127a6d0() { g_015e5eac = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127a6f0
-void FUN_0127a6f0() { g_015e5e44 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127a6f0() { g_015e5e44 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127ad30
-void FUN_0127ad30() { g_015e6124 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127ad30() { g_015e6124 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127ad50
-void FUN_0127ad50() { g_015e60bc = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127ad50() { g_015e60bc = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127b3c0
-void FUN_0127b3c0() { g_015e639c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127b3c0() { g_015e639c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127b3e0
-void FUN_0127b3e0() { g_015e6334 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127b3e0() { g_015e6334 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127ba20
-void FUN_0127ba20() { g_015e6614 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127ba20() { g_015e6614 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127ba40
-void FUN_0127ba40() { g_015e65ac = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127ba40() { g_015e65ac = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127c080
-void FUN_0127c080() { g_015e688c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127c080() { g_015e688c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127c0a0
-void FUN_0127c0a0() { g_015e6824 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127c0a0() { g_015e6824 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127c710
-void FUN_0127c710() { g_015e6b04 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127c710() { g_015e6b04 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127c730
-void FUN_0127c730() { g_015e6a9c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127c730() { g_015e6a9c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0127caa0
 void init_15e6c58()
@@ -119,34 +119,34 @@ void init_15e6c58()
 }
 
 // @ 0x0127cdb0
-void FUN_0127cdb0() { g_015e6d84 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127cdb0() { g_015e6d84 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127cdd0
-void FUN_0127cdd0() { g_015e6d1c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127cdd0() { g_015e6d1c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127d420
-void FUN_0127d420() { g_015e6ffc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127d420() { g_015e6ffc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127d440
-void FUN_0127d440() { g_015e6f94 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127d440() { g_015e6f94 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127da80
-void FUN_0127da80() { g_015e7274 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127da80() { g_015e7274 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127daa0
-void FUN_0127daa0() { g_015e720c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127daa0() { g_015e720c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127e0e0
-void FUN_0127e0e0() { g_015e74ec = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127e0e0() { g_015e74ec = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127e100
-void FUN_0127e100() { g_015e7484 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127e100() { g_015e7484 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127e740
-void FUN_0127e740() { g_015e7764 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127e740() { g_015e7764 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127e760
-void FUN_0127e760() { g_015e76fc = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127e760() { g_015e76fc = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127eda0
-void FUN_0127eda0() { g_015e79dc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127eda0() { g_015e79dc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127edc0
-void FUN_0127edc0() { g_015e7974 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127edc0() { g_015e7974 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127f420
-void FUN_0127f420() { g_015e7c54 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127f420() { g_015e7c54 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127f440
-void FUN_0127f440() { g_015e7bec = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127f440() { g_015e7bec = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x0127fa80
-void FUN_0127fa80() { g_015e7ecc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0127fa80() { g_015e7ecc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127faa0
-void FUN_0127faa0() { g_015e7e64 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0127faa0() { g_015e7e64 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }

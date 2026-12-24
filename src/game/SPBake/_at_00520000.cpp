@@ -9,6 +9,10 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #pragma intrinsic(_InterlockedIncrement)
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+#include "SP/EditorUtils/ExportContainers.h"
+int GetSetting8();
+namespace s00736b00 { struct Mesh; }
+namespace s00736b00 { bool GenerateMeshTangents(s00736b00::Mesh *); }
 struct Elem8;
 struct FieldAccumulator;
 struct Vector3;
@@ -358,7 +362,6 @@ void  ClustersAndEdges(void* mesh, int flags);                     // 0x00735470
 extern "C" int   FUN_00733ed0(void* mesh) throw(...);                                         // 0x00733ed0
 int   MeshOp2(void* mesh, int, int, int, int);                     // 0x0071ddc0
 extern "C" bool  SelectStreams(void* mesh, int, int*, int*, int, int*, int) throw(...);           // 0x0071ded0
-void  MeshOp4(void* mesh);                                         // 0x00736b00
 extern "C" bool  MatchingIndices(void* mesh, int limit = 0, const int* keys = 0, int* out = 0) throw(...); // 0x0071e230
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
@@ -946,7 +949,6 @@ Elem38_s0052_66f0::Elem38_s0052_66f0(const Elem38_s0052_66f0& x)
 }
 
 // unnamed retail callees used by 0x00527570
-extern "C" int __cdecl FUN_0042dee0(...);                       // 0x0042dee0 (EASTL_Allocate)
 struct C_00527440 { void FUN_00527440(unsigned int); };         // 0x00527440 (Elem38 copy ctor)
 struct C_00526660 { int FUN_00526660(); };                       // 0x00526660 (Elem38 dtor)
 struct C_005218e0 { void FUN_005218e0(unsigned int); };         // 0x005218e0 (Elem38 assignment)
@@ -1057,7 +1059,7 @@ void D_00527570::FUN_00527570(int a4, int a8, int a12)
         v_l80_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56);
         v_l88_12 = (int)(int)((unsigned int)v_l80_c > (unsigned int)0 ? v_l80_c << 1 : 1);
         v_l72_k = (int)(int)((unsigned int)v_l88_12 > (unsigned int)(v_l80_c + a8) ? v_l88_12 : v_l80_c + a8);
-        v_l84 = (int)(int)(v_l72_k != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l72_k * 56), (unsigned int)0, (unsigned int)0) : 0);
+        v_l84 = (int)(int)(v_l72_k != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(v_l72_k * 56), (unsigned int)0, (unsigned int)0) : 0);
         v_l76_q = (int)(int)FUN_005279c0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l84);
         v_l252_b = v_l76_q;
         v_l248 = v_l252_b;
@@ -1615,7 +1617,7 @@ bool LoadSkinnerMesh(int mesh, int md)
     }
 
     if (MeshOp2((void*)mesh, 3, -1, 3, 0xe) < 0)
-        MeshOp4((void*)mesh);
+        s00736b00::GenerateMeshTangents((s00736b00::Mesh *)((void*)mesh));
     int k[4] = { 1, 2, 3, 8 };
     int g[4] = { 3, 3, 3, 2 };
     int f[4] = { -1, -1, -1, -1 };
@@ -2254,8 +2256,7 @@ class cPaintSystem_s0052_e1f0 { public:
     AutoRefCount_s0052_e1f0 mpMaterial;    // +0x0c
     cPaintMaterial_s0052_e1f0* GetMaterial() { return mpMaterial; }
 };
-cPaintSystem_s0052_e1f0* GetPaintSystem_s0052_e1f0();     // 0x00401080
-inline cPaintSystem_s0052_e1f0* PaintSystem() { return GetPaintSystem_s0052_e1f0(); }
+inline cPaintSystem_s0052_e1f0* PaintSystem() { return (nSPSkinner::cPaintSystem_s0052_e1f0 *)GetSetting8(); }
 }  // namespace nSPSkinner
 
 extern Vector3_s0052_e1f0 kSkinPaintUserColors[];  // 0x015df0f0

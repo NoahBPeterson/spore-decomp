@@ -13,6 +13,11 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+class hkEntity_s010a07c0;
+class hkSimulation_s010a07c0;
+void hkSimulation_removeEntity(hkSimulation_s010a07c0 *, hkEntity_s010a07c0 *);
+class hkMotionState;
+namespace hkSweptTransformUtil { void backStepMotionState(float, hkMotionState &); }
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -118,7 +123,6 @@ class hkStepInfo_s0109_8e50
 };
 class hkEntity_s0109_8e50;
 class hkWorld_s0109_8e50;
-void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState_s0109_8e50& motionState);   // 0x0120a260
 extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s0109_8e50* entity, void* sibling) throw(...);                        // 0x010a3890
 void hkWorld_executePendingOperations(hkWorld_s0109_8e50* world);                                    // 0x01082bf0
 struct hkToiEvent
@@ -196,7 +200,6 @@ public:
                                  const void* collisionInput);  // 0x010f25d0
     hkInt32 m_type;                            // +0x2c
 };
-void FUN_010a08b0(hkSimulation* sim, hkEntity_s0109_8e50* entity);                                    // 0x010a08b0
 class hkDiscreteSimulation : public hkSimulation
 {
 public:
@@ -294,7 +297,7 @@ void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& ev
         hkMotionState_s0109_8e50* motionState = (hkMotionState_s0109_8e50*)((char*)entity->m_motionState + 0x10);   // hkMotion's state
 
         if (!entity->m_isFixedOrKeyframed && motionState->m_sweptTransform.m_centerOfMass1.w != 0.0f) {
-            hkSweptTransformUtil_backStepMotionState(event.m_time, *motionState);
+            hkSweptTransformUtil::backStepMotionState(event.m_time, (hkMotionState &)*motionState);
 
             hkCopy4(motionState->m_sweptTransform.m_centerOfMass0, motionState->m_sweptTransform.m_centerOfMass1);
             hkCopy4(motionState->m_sweptTransform.m_rotation0, motionState->m_sweptTransform.m_rotation1);
@@ -304,7 +307,7 @@ void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& ev
             hkWorldAgentUtil_invalidateTimOfEntity(entity, world->m_collisionInput);
 
             if (((hkSimulationSlots_01099480*)this)->m_type == 1) {
-                FUN_010a08b0(this, entity);
+                hkSimulation_removeEntity((hkSimulation_s010a07c0 *)this, (hkEntity_s010a07c0 *)entity);
                 collideEntitiesDiscrete(&entity, 1, world->m_collisionInput);
             } else if (((hkSimulationSlots_01099480*)this)->m_type == 0) {
                 ((hkSimulationSlots_01099480*)this)->collideEntitiesNarrowPhaseDiscrete(&entity, 1, world,

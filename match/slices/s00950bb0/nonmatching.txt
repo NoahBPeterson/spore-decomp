@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00950eb0  12  complete; CustomWinProc::AsInterface; cl duplicates the null-test block instead of sharing the tail
-00951240  12  complete; CustomWinProc::AsInterface (second id); same branch-layout delta

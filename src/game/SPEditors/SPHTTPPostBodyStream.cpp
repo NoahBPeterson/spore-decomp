@@ -201,7 +201,7 @@ struct IStreamNode : public ListNodeBase {
 namespace EA {
 namespace Internet {
 struct IStreamList {
-  IStreamList() {
+  IStreamList() : mNode() {
     mNode.mpNext = &mNode;
     mNode.mpPrev = &mNode;
   }

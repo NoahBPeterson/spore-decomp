@@ -20,6 +20,13 @@ extern "C" char g_16e4178[];
 #include "game/types.h"
 #include "hkThreadMemory.h"
 #include <intrin.h>
+// Havok's timers keep only the low 32 bits of the time stamp counter.
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+#if _MSC_VER < 1500
+#define HK_READ_TICKS() ((ReadTicksLow)__rdtsc)()
+#else   // cl 15 would call __rdtsc through the cast
+#define HK_READ_TICKS() ((unsigned int)__rdtsc())
+#endif
 #include <string.h>
 #include <math.h>
 #include <new>
@@ -83,7 +90,10 @@ struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN
 	{
 		hkReal m_quad[4];     // +0x00
 		struct { hkReal x, y, z, w; };
+		struct { int a, b, c, d; } m_ints; // for the word-wise copy
 	};
+	hkVector4_s010c_2890() {}
+	__forceinline hkVector4_s010c_2890(const hkVector4_s010c_2890& o) { m_ints = o.m_ints; }
 };
 struct hkShapeRayCastInput
 {
@@ -110,7 +120,7 @@ static __forceinline void hkTimerCommand_s010c_3860(const char* name)
     {
         hkMonitorCommand_s010c_3860* c = (hkMonitorCommand_s010c_3860*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         c->m_command = name;
-        volatile uint32_t t = (uint32_t)__rdtsc();
+        volatile uint32_t t = HK_READ_TICKS();
         c->m_time0 = t;
         TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
     }
@@ -247,7 +257,7 @@ static void hkTimerBegin(const char* name)
     if (cur < end) {
         hkMonitorRecord* r = (hkMonitorRecord*)cur;
         r->m_name = name;
-        r->m_time = (uint32_t)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); r->m_time = ticks; }
         TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
     }
 }
@@ -258,7 +268,7 @@ static void hkTimerEndStamp()
     if (cur < end) {
         hkMonitorRecord* r = (hkMonitorRecord*)cur;
         r->m_name = g_hkTimerEndTag1;
-        r->m_time = (uint32_t)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); r->m_time = ticks; }
         TlsSetValue(g_hkMonitorStreamCurTls, r + 1);
     }
 }
@@ -690,7 +700,7 @@ static __forceinline void monMark(const char* tag)
     if (cur < end) {
         int* p = (int*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p[0] = (int)tag;
-        p[1] = (int)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
 }
@@ -973,7 +983,7 @@ void hkConvexTranslateShape_s010c0060::getAabb(const hkTransform_s010c0060& loca
 hkBool_s010c0060 hkConvexTranslateShape_s010c0060::castRay(const hkShapeRayCastInput_s010c0060& input, hkShapeRayCastOutput_s010c0060& output) const
 {
     hkTimerCommand_s010c_3860("TtrcConvTransl");
-    hkShapeRayCastInput_s010c0060 local = input;
+    __declspec(align(16)) hkShapeRayCastInput_s010c0060 local = input;
     local.m_from.x = input.m_from.x - m_translation.x;
     local.m_from.y = input.m_from.y - m_translation.y;
     local.m_from.z = input.m_from.z - m_translation.z;
@@ -1085,12 +1095,12 @@ public:
 hkBoxShape_s010c05d0::hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius)
     : hkConvexShape_s010c05d0(radius), m_halfExtents(halfExtents)
 {
-    // w = min(x, y, z), with the compare/NaN behaviour of the fcomp sequence
     float m = (m_halfExtents.x < m_halfExtents.y) ? m_halfExtents.x : m_halfExtents.y;
-    m_halfExtents.w = m;
+    float& w = m_halfExtents.w;
+    w = m;
     if (m > m_halfExtents.z)
         m = m_halfExtents.z;
-    m_halfExtents.w = m;
+    w = m;
 }
 
 // @ 0x010c0640
@@ -1572,10 +1582,6 @@ extern "C" char g_14a2888[];   // hkCapsuleShape vtable
 extern "C" char g_13ef094[];   // hkReferencedObject vtable
 extern "C" char g_14a27e0[];   // "TtrcConvexVert"
 
-class hkThreadMemory_s010c19a0 { public:
-    void* allocateChunk(int nbytes, int alignment);                    // 0x0107daa0
-    void  deallocateChunk(void* p, int nbytes, int alignment) throw(); // 0x0107db10
-};
 
 struct __declspec(align(16)) hkVector4_s010c19a0
 {
@@ -1766,7 +1772,7 @@ static inline void hkTimerSplit_s010c19a0(const char* name)
     {
         hkTimerEntry_s010c19a0* p = (hkTimerEntry_s010c19a0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->m_name = name;
-        p->m_time = (hkUint32)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); p->m_time = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
@@ -1867,10 +1873,10 @@ static __forceinline void AssignArray_s010c19a0(hkArray_s010c19a0<T>& out, const
     {
         if ((out.m_capacityAndFlags & 0x80000000) == 0)
         {
-            hkThreadMemory_s010c19a0* const memory = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
             memory->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(T), 0x14);
         }
-        hkThreadMemory_s010c19a0* const memory = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         out.m_data = (T*)memory->allocateChunk(in.m_size * (int)sizeof(T), 0x14);
         out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | in.m_size;
     }
@@ -1902,12 +1908,12 @@ hkConvexVerticesShape_s010c19a0::~hkConvexVerticesShape_s010c19a0()
 {
     if ((m_planeEquations.m_capacityAndFlags & 0x80000000) == 0)
     {
-        hkThreadMemory_s010c19a0* mem = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         mem->deallocateChunk(m_planeEquations.m_data, m_planeEquations.getCapacity() * 16, 0x14);
     }
     if ((m_rotatedVertices.m_capacityAndFlags & 0x80000000) == 0)
     {
-        hkThreadMemory_s010c19a0* mem = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         mem->deallocateChunk(m_rotatedVertices.m_data, m_rotatedVertices.getCapacity() * 0x30, 0x14);
     }
     *(void**)this = g_13ef094;
@@ -2857,39 +2863,52 @@ hkUint32 hkConvexPieceMeshShape::getCollisionFilterInfo(hkUint32 key)
     return v->getCollisionFilterInfo(info);
 }
 
+// The virtual functions of a shape collection that its bounding box needs.
+struct hkShapeQueries
+{
+    virtual void destroy(int flags);                                                                        // +0x00
+    virtual void calcStatistics(void* collector) const;                                                     // +0x04
+    virtual int getType() const;                                                                            // +0x08
+    virtual void getAabb(const hkTransform_s010c_aa30& localToWorld, float tolerance, hkAabb_s010c_aa30& out) const;  // +0x0c
+    virtual float getMaximumProjection(const hkVector4_s010c_aa30& direction) const;                        // +0x10
+    virtual void castRay() const;                                                                           // +0x14
+    virtual void castRayWithCollector() const;                                                              // +0x18
+    virtual void v1c() const;                                                                               // +0x1c
+    virtual hkUint32 getFirstKey() const;                                                                   // +0x20
+    virtual hkUint32 getNextKey(hkUint32 oldKey) const;                                                     // +0x24
+    virtual const hkShapeQueries* getChildShape(hkUint32 key, char* buffer) const;                          // +0x28
+};
+static __forceinline void SetVector(hkVector4_s010c_aa30& v, float x, float y, float z, float w)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+}
+enum { HK_INVALID_SHAPE_KEY_VALUE = 0xffffffff, HK_SHAPE_BUFFER_SIZE = 512 };
+static __forceinline float hkMin2(const float& a, const float& b) { return a < b ? a : b; }
+static __forceinline float hkMax2(const float& a, const float& b) { return a > b ? a : b; }
+
 // @ 0x010cb4d0
 void hkConvexPieceMeshShape::getAabb(const hkTransform_s010c_aa30& t, float radius, hkAabb_s010c_aa30& aabb)
 {
-    aabb.m_min.x = 3.402823466e+38f;
-    aabb.m_min.y = 3.402823466e+38f;
-    aabb.m_min.z = 3.402823466e+38f;
-    aabb.m_min.w = 0.0f;
-    aabb.m_max.w = 0.0f;
-    aabb.m_max.x = -3.402823466e+38f;
-    aabb.m_max.y = -3.402823466e+38f;
-    aabb.m_max.z = -3.402823466e+38f;
-
-    hkShapeVtbl* v = (hkShapeVtbl*)(*(void**)this);
-    hkUint32 k = v->getFirstKey();
-    if (k == 0xffffffffu) return;
-    do {
-        hkShapeVtbl* v2 = (hkShapeVtbl*)(*(void**)this);
-        void* child = v2->getChildShape(k);
+    const hkShapeQueries* const shapes = reinterpret_cast<const hkShapeQueries*>(this);
+    SetVector(aabb.m_min, 3.40282e+38f, 3.40282e+38f, 3.40282e+38f, 0.0f);
+    SetVector(aabb.m_max, -3.40282e+38f, -3.40282e+38f, -3.40282e+38f, 0.0f);
+    for (hkUint32 key = shapes->getFirstKey(); key != HK_INVALID_SHAPE_KEY_VALUE; key = shapes->getNextKey(key)) {
         hkAabb_s010c_aa30 childAabb;
-        ((hkShapeIface*)(*(void**)child))->getAabb(t, radius, childAabb);
-
-        aabb.m_min.x = (aabb.m_min.x < childAabb.m_min.x) ? aabb.m_min.x : childAabb.m_min.x;
-        aabb.m_min.y = (aabb.m_min.y < childAabb.m_min.y) ? aabb.m_min.y : childAabb.m_min.y;
-        aabb.m_min.z = (aabb.m_min.z < childAabb.m_min.z) ? aabb.m_min.z : childAabb.m_min.z;
-        aabb.m_min.w = (aabb.m_min.w < childAabb.m_min.w) ? aabb.m_min.w : childAabb.m_min.w;
-        aabb.m_max.x = (aabb.m_max.x < childAabb.m_max.x) ? childAabb.m_max.x : aabb.m_max.x;
-        aabb.m_max.y = (aabb.m_max.y < childAabb.m_max.y) ? childAabb.m_max.y : aabb.m_max.y;
-        aabb.m_max.z = (aabb.m_max.z < childAabb.m_max.z) ? childAabb.m_max.z : aabb.m_max.z;
-        aabb.m_max.w = (aabb.m_max.w < childAabb.m_max.w) ? childAabb.m_max.w : aabb.m_max.w;
-
-        hkShapeVtbl* v3 = (hkShapeVtbl*)(*(void**)this);
-        k = v3->getNextKey(k);
-    } while (k != 0xffffffffu);
+        __declspec(align(16)) char buffer[HK_SHAPE_BUFFER_SIZE];
+        const hkShapeQueries* const child = shapes->getChildShape(key, buffer);
+        child->getAabb(t, radius, childAabb);
+        aabb.m_min.x = hkMin2(aabb.m_min.x, childAabb.m_min.x);
+        aabb.m_min.y = hkMin2(aabb.m_min.y, childAabb.m_min.y);
+        aabb.m_min.z = hkMin2(aabb.m_min.z, childAabb.m_min.z);
+        aabb.m_min.w = hkMin2(aabb.m_min.w, childAabb.m_min.w);
+        aabb.m_max.x = hkMax2(aabb.m_max.x, childAabb.m_max.x);
+        aabb.m_max.y = hkMax2(aabb.m_max.y, childAabb.m_max.y);
+        aabb.m_max.z = hkMax2(aabb.m_max.z, childAabb.m_max.z);
+        aabb.m_max.w = hkMax2(aabb.m_max.w, childAabb.m_max.w);
+    }
 }
 
 extern char hkCollisionFilterList_vtbl00[];      // 0x014a4210
@@ -3291,7 +3310,7 @@ struct hkMonitorCommand_s010cbaa0 { const char* m_commandAndMonitor; uint32_t m_
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
         hkMonitorCommand_s010cbaa0* c_ = (hkMonitorCommand_s010cbaa0*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
         c_->m_commandAndMonitor = name; \
-        c_->m_time0 = ((uint32_t)__rdtsc()); \
+        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 
 // hkStatisticsCollector vtable slots as called by the binary.
@@ -3387,16 +3406,22 @@ hkBool_s010cbaa0 hkBvShape_s010cbaa0::castRay(const hkShapeRayCastInput_s010cbaa
     return result;
 }
 
+// The body of a child shape: it takes the motion of its parent and names the child by shape and key.
+class hkChildCdBody_s010cbaa0 : public hkCdBody_s010cbaa0
+{
+public:
+    hkChildCdBody_s010cbaa0(const hkCdBody_s010cbaa0* parent) { m_parent = parent; m_motion = parent->m_motion; }
+    const hkCdBody_s010cbaa0* getParent() const { return m_parent; }
+    void setShape(const hkShape_s010cbaa0* shape, unsigned int key) { m_shapeKey = key; m_shape = shape; }
+};
+
 // @ 0x010cbc60
 void hkBvShape_s010cbaa0::castRayWithCollector(const hkShapeRayCastInput_s010cbaa0& input, const hkCdBody_s010cbaa0& cdBody,
                                                hkRayHitCollector_s010cc160& collector) const
 {
     HK_TIMER_COMMAND_s010cbaa0("TtrcBvShape");
-    hkCdBody_s010cbaa0 childBody;
-    childBody.m_shape = m_childShape;
-    childBody.m_shapeKey = cdBody.m_shapeKey;
-    childBody.m_motion = cdBody.m_motion;
-    childBody.m_parent = &cdBody;
+    hkChildCdBody_s010cbaa0 childBody(&cdBody);
+    childBody.setShape(m_childShape, childBody.getParent()->m_shapeKey);
     m_childShape->castRayWithCollector(input, childBody, collector);
     HK_TIMER_COMMAND_s010cbaa0(hkMonitorTimerEndTag);
 }
@@ -3632,7 +3657,14 @@ struct hkBroadPhaseCastRayInput_s010cbaa0                  // built on the stack
     int m_toStriding;                             // +0x18
     const void* m_aabbCacheInfo;                  // +0x1c
 };
-struct hkAabbCastInput_s010cbaa0 { hkVector4_s010cbaa0 m_from; hkVector4_s010cbaa0 m_to; hkVector4_s010cbaa0 m_halfExtents; };   // three vectors built by linearCast
+struct hkAabbCastInput_s010cbaa0                          // built on the stack by hkWorldLinearCaster::linearCast (0x40 bytes)
+{
+    hkVector4_s010cbaa0 m_from;                             // +0
+    hkVector4_s010cbaa0 m_to;                               // +0x10
+    hkVector4_s010cbaa0 m_halfExtents;                      // +0x20
+    const void* m_aabbCacheInfo;                  // +0x30
+    hkAabbCastInput_s010cbaa0() : m_aabbCacheInfo(0) {}
+};
 
 #define HK_BP_PAD_s010cbaa0(n) virtual void bpSlot##n();
 class hkBroadPhase_s010cbaa0
@@ -3771,12 +3803,60 @@ struct hkCollisionInput_s010cbaa0
     hkBool_s010cbaa0 m_createPredictiveAgents;          // +0xc
     hkCollisionInput_s010cbaa0() : m_createPredictiveAgents(false) {}
 };
+static __forceinline void SetAdd4_s010cc860(hkVector4_s010cbaa0& out, const hkVector4_s010cbaa0& a, const hkVector4_s010cbaa0& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    out.w = a.w + b.w;
+}
+static __forceinline void SetSub4_s010cc860(hkVector4_s010cbaa0& out, const hkVector4_s010cbaa0& a, const hkVector4_s010cbaa0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+static __forceinline void Mul4_s010cc860(hkVector4_s010cbaa0& v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    v.w *= scale;
+}
+static __forceinline float Length3_s010cc860(const hkVector4_s010cbaa0& v)
+{
+    const float xx = v.x * v.x;
+    const float yy = v.y * v.y;
+    const float zz = v.z * v.z;
+    return (float)sqrt(xx + yy + zz);
+}
+// (1 - t) * a + t * b
+static __forceinline void SetInterpolate4_s010cc860(hkVector4_s010cbaa0& out, const hkVector4_s010cbaa0& a, const hkVector4_s010cbaa0& b, float t)
+{
+    const float s = 1.0f - t;
+    out.x = t * b.x + s * a.x;
+    out.y = t * b.y + s * a.y;
+    out.z = t * b.z + s * a.z;
+    out.w = t * b.w + s * a.w;
+}
+
 struct hkLinearCastCollisionInput_s010cbaa0 : hkCollisionInput_s010cbaa0
 {
     hkVector4_s010cbaa0 m_path;                         // +0x10
     float m_maxExtraPenetration;              // +0x20
     float m_cachedPathLength;                 // +0x24
     hkCollisionAgentConfig_s010cbaa0* m_config;         // +0x28
+
+    __forceinline void setPathAndTolerance(const hkVector4_s010cbaa0& path, float tolerance)
+    {
+        m_path.x = path.x;
+        m_path.y = path.y;
+        m_path.z = path.z;
+        m_path.w = path.w;
+        m_cachedPathLength = Length3_s010cc860(path);
+        m_tolerance = tolerance;
+    }
 };
 struct hkLinearCastInput_s010cbaa0
 {
@@ -3856,44 +3936,19 @@ void hkWorldLinearCaster_s010cbaa0::linearCast(const hkBroadPhase_s010cbaa0& bro
     static_cast<hkCollisionInput_s010cbaa0&>(m_shapeInput) = collInput;
     m_shapeInput.m_config = config;
 
-    const hkTransform_s010cbaa0* motion = (const hkTransform_s010cbaa0*)collA->m_motion;
+    hkAabbCastInput_s010cbaa0 cast;
     hkVector4_s010cbaa0 path;
-    path.x = input.m_to.x - motion->m_trans.x;
-    path.y = input.m_to.y - motion->m_trans.y;
-    path.z = input.m_to.z - motion->m_trans.z;
-    path.w = input.m_to.w - motion->m_trans.w;
-    m_shapeInput.m_path = path;
-    // X87-PRECISION: the sum of squares stays on the x87 stack until fsqrt (inline fsqrt, correctly rounded in 24-bit mode)
-    hkX87Real_s010cbaa0 lengthSq = ((hkX87Real_s010cbaa0)path.z * path.z + (hkX87Real_s010cbaa0)path.y * path.y) + (hkX87Real_s010cbaa0)path.x * path.x;
-    m_shapeInput.m_cachedPathLength = (float)sqrt(lengthSq);
-    m_shapeInput.m_tolerance = input.m_startPointTolerance;
+    SetSub4_s010cc860(path, input.m_to, ((const hkTransform_s010cbaa0*)collA->m_motion)->m_trans);
+    m_shapeInput.setPathAndTolerance(path, input.m_startPointTolerance);
 
     hkAabb_s010cbaa0 aabb;
-    collA->m_shape->getAabb(*motion, input.m_startPointTolerance, aabb);
+    collA->m_shape->getAabb(*(const hkTransform_s010cbaa0*)collA->m_motion, input.m_startPointTolerance, aabb);
     m_shapeInput.m_maxExtraPenetration = input.m_maxExtraPenetration;
 
-    hkAabbCastInput_s010cbaa0 cast;
-    // X87-PRECISION: each (a + b) feeds fmul 0.5 on the stack before the store
-    cast.m_from.x = (float)(((hkX87Real_s010cbaa0)aabb.m_min.x + aabb.m_max.x) * 0.5f);
-    cast.m_from.y = (float)(((hkX87Real_s010cbaa0)aabb.m_max.y + aabb.m_min.y) * 0.5f);
-    cast.m_from.z = (float)(((hkX87Real_s010cbaa0)aabb.m_max.z + aabb.m_min.z) * 0.5f);
-    cast.m_from.w = (float)(((hkX87Real_s010cbaa0)aabb.m_max.w + aabb.m_min.w) * 0.5f);
-    cast.m_to.x = cast.m_from.x + path.x;
-    cast.m_to.y = cast.m_from.y + path.y;
-    cast.m_to.z = cast.m_from.z + path.z;
-    cast.m_to.w = cast.m_from.w + path.w;
-    float extentX = 0.0f, extentY = 0.0f;
-    // X87-PRECISION: x and y differences are kept on the stack, z and w are stored and reloaded
-    cast.m_halfExtents.x = (float)(((hkX87Real_s010cbaa0)aabb.m_max.x - aabb.m_min.x) * 0.5f);
-    cast.m_halfExtents.y = (float)(((hkX87Real_s010cbaa0)aabb.m_max.y - aabb.m_min.y) * 0.5f);
-    extentX = cast.m_halfExtents.x; extentY = cast.m_halfExtents.y;   // (silence unused warnings)
-    (void)extentX; (void)extentY;
-    {
-        float dz = aabb.m_max.z - aabb.m_min.z;
-        float dw = aabb.m_max.w - aabb.m_min.w;
-        cast.m_halfExtents.z = dz * 0.5f;
-        cast.m_halfExtents.w = dw * 0.5f;
-    }
+    SetInterpolate4_s010cc860(cast.m_from, aabb.m_min, aabb.m_max, 0.5f);
+    SetAdd4_s010cc860(cast.m_to, cast.m_from, path);
+    SetSub4_s010cc860(cast.m_halfExtents, aabb.m_max, aabb.m_min);
+    Mul4_s010cc860(cast.m_halfExtents, 0.5f);
     broadphase.castAabb(cast, *this);
 }
 
@@ -4589,7 +4644,7 @@ static inline void hkTimerBeginList_s010cdd30(const char* name, const char* firs
         hkMonitorListCommand_s010cdd30* c = (hkMonitorListCommand_s010cdd30*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         c->m_command = name;
         c->m_firstTimer = firstTimer;
-        c->m_time0 = ((uint32_t)__rdtsc());
+        { volatile uint32_t ticks = HK_READ_TICKS(); c->m_time0 = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
     }
 }
@@ -5429,7 +5484,6 @@ public:
     virtual void* allocate(int size, int alignment);                  // +0x10
     virtual void  deallocate(void* ptr, int size, int alignment);     // +0x14
 };
-class hkThreadMemory_s010cfcf0 { public: void deallocateChunk(void* data, int size, int alignment); };  // 0x0107db10
 struct hkRefObject_s010cfcf0
 {
     void*    m_vtable;     // +0x00
@@ -5518,7 +5572,7 @@ void* hkAgentWrapper::FUN_010cfdb0(unsigned char flags)
     }
 
     {
-        hkThreadMemory_s010cfcf0* threadMemory = (hkThreadMemory_s010cfcf0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* threadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         threadMemory->deallocateChunk(object->m_data0c,
                                       (object->m_flags14 & 0x3fffffff) << 1, 0x14);
     }
@@ -6142,7 +6196,7 @@ struct hkMonitorTimer_s010c54b0
         unsigned char* cur = *(unsigned char**)TlsGetValue(g_hkMonitorStreamCurrentTls);
         if (cur < end) {
             *(const char**)cur = hkMonitorTimerTtrcTransform;
-            *(unsigned int*)(cur + 4) = (unsigned int)__rdtsc();
+            { volatile uint32_t ticks = HK_READ_TICKS(); *(unsigned int*)(cur + 4) = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 12);
         }
     }
@@ -6152,7 +6206,7 @@ struct hkMonitorTimer_s010c54b0
         unsigned char* cur = *(unsigned char**)TlsGetValue(g_hkMonitorStreamCurrentTls);
         if (cur < end) {
             *(const void**)cur = hkMonitorEndMarker_s010c54b0;
-            *(unsigned int*)(cur + 4) = (unsigned int)__rdtsc();
+            { volatile uint32_t ticks = HK_READ_TICKS(); *(unsigned int*)(cur + 4) = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 12);
         }
     }
@@ -7519,7 +7573,7 @@ static __forceinline void hkMonitorStreamAddTimer_s010c6490(const void* tag)
     if ((unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
         unsigned char* cur = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         *(const void**)cur = tag;
-        unsigned int tsc = (unsigned int)__rdtsc();
+        volatile unsigned int tsc = HK_READ_TICKS();
         *(unsigned int*)(cur + 4) = tsc;
         TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 0xc);
     }
@@ -7633,7 +7687,7 @@ static inline void* hkTlsGet_s010c8130(unsigned long i) { return TlsGetValue(i);
 static inline void  hkTlsSet_s010c8130(unsigned long i, void* v) { TlsSetValue(i, v); }
 static inline uint32_t hkRdtscLow_s010c8130()
 {
-    return (uint32_t)__rdtsc();
+    return HK_READ_TICKS();
 }
 static __forceinline void hkMonitorStamp_s010c8130(const char* name)
 {
@@ -7642,7 +7696,7 @@ static __forceinline void hkMonitorStamp_s010c8130(const char* name)
     if (cur < end) {
         hkMonitorStreamRecord_s010c8130* r = (hkMonitorStreamRecord_s010c8130*)hkTlsGet_s010c8130(g_hkMonitorStreamCurTls);
         r->m_name = name;
-        volatile uint32_t tick = hkRdtscLow_s010c8130();
+        volatile uint32_t tick = HK_READ_TICKS();
         r->m_time = tick;
         hkTlsSet_s010c8130(g_hkMonitorStreamCurTls, r + 1);
     }
@@ -7730,6 +7784,7 @@ struct __declspec(align(16)) hkMoppLongRayVirtualMachine_s010c8130 {
     uint8_t  m_pad[0x40];
     uint32_t m_zero0;               // +0x40 (zeroed by the callers)
     uint32_t m_zero1;               // +0x44
+    uint32_t m_state[10];           // +0x48 (the machine is 0x70 bytes)
     // @ 0x01102fc0
     hkBool_s010c8130 queryLongRay(const hkShapeCollection_s010c8130* coll, const hkMoppCode_s010c8130* code,
                         const hkShapeRayCastInput_s010c8130& in, hkShapeRayCastOutput_s010c8130& out);

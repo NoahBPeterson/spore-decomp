@@ -48,6 +48,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+struct cDecalDistanceLess;
+void Sort_afee20(int *, int *, cDecalDistanceLess);
 struct HashTable {  // defined in SPGonzago/SPFormationUtilities.cpp
     int erase(unsigned int const&);  // 0x00afb130
 };
@@ -175,7 +177,6 @@ struct cDecalDistanceLess {
     cDecalDistanceLess(const cDecalPoint& position, cSurfaceDecalManager* pManager)
         : mPosition(position), mpManager(pManager) {}
 };
-void SortDecalOrder(int32_t* pBegin, int32_t* pEnd, cDecalDistanceLess compare);   // 0x00afee20
 extern "C" void Vec3_Cross_00454b80(int32_t nCount) throw(...);                                    // 0x00454b80
 class cSurfaceDecalManager {
 public:
@@ -658,7 +659,7 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
     pOrder->Resize(nCount);
     for (int32_t i = 0; i < nCount; ++i)
         pOrder->mpBegin[i] = i;
-    SortDecalOrder(pOrder->begin(), pOrder->end(), cDecalDistanceLess(cDecalPoint(pPosition->x, pPosition->y, pPosition->z), this));
+    Sort_afee20(pOrder->begin(), pOrder->end(), cDecalDistanceLess(cDecalPoint(pPosition->x, pPosition->y, pPosition->z), this));
 
 }
 

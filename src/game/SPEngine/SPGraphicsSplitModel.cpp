@@ -241,11 +241,27 @@ struct RefElem {                                        // 8 bytes
     void CopyFrom(const RefElem& o) {
         p = o.p;
         if (p)
-            _InterlockedExchangeAdd(&p->mnRefCount, 1);
+            _InterlockedIncrement(&p->mnRefCount);
         x = o.x;
     }
     RefElem& Assign(const RefElem& o);                  // 0x008dee30
 };
+
+// 0x008dee30. The body is in view for the insert below: cl then knows that the insert keeps no pointer to its argument.
+__declspec(noinline) RefElem& RefElem::Assign(const RefElem& o)
+{
+    SplitRefObject* const object = o.p;
+    SplitRefObject* const old = p;
+    if (object != old) {
+        if (object)
+            AddRefObj(object);
+        p = object;
+        if (old)
+            ReleaseRefObj(old);
+    }
+    x = o.x;
+    return *this;
+}
 
 struct RefVec;
 void ReleaseAndClear(RefVec* v);                        // 0x0079f7b0
@@ -459,7 +475,7 @@ struct ElemVec {
     void Grow();                            // 0x0079fe20
 };
 
-struct IObjRelease { virtual void v0(); virtual void Release(); };
+struct IObjRelease { virtual void AddRef(); virtual void Release(); };
 
 struct RangeInfo {
     int count; unsigned short* ptr; unsigned short w1, w2; IObjRelease* r;
@@ -518,14 +534,12 @@ struct GeomBuilder {
     ModelDst* Build(ModelSrc* src);         // 0x007a1400
 };
 
-struct RcBase {
-    virtual void Destroy(int flag) = 0;
-    long rc;
-    void AddRef() { _InterlockedIncrement(&rc); }
+struct RcBase : SplitRefObject {
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
     void Release() {
-        long r = _InterlockedDecrement(&rc);
-        if (r == 0) {
-            _InterlockedExchange(&rc, 1);
+        const long count = _InterlockedDecrement(&mnRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
             Destroy(1);
         }
     }
@@ -583,7 +597,7 @@ struct A : RcBase {
 };
 
 struct B;
-struct Arg23c0;
+struct PartLists;
 
 struct C {
     uint32_t m00[6];
@@ -633,276 +647,16 @@ struct Builder {
     __declspec(noinline) void F1d00(A* src, B* d1, B* d2);
     __declspec(noinline) void F1f40(A* src, B* d1, B* d2);
     __declspec(noinline) void F2180(A* src, B* d1, B* d2);
-    void F23c0(Arg23c0* arg);
-};
-
-struct PairRc {
-    A* a;
-    int v;
-};
-
-struct SrcRange {
-    PairRc* b;
-    PairRc* e;
-    PairRc* cap;
-    uint32_t alloc[2];
-};
-
-struct OutPair {
-    RcBase* p;
-    int v;
-    OutPair(RcBase* x, int n) : p(x), v(n) { if (p) p->AddRef(); }
-    OutPair(const OutPair& o) : p(o.p), v(o.v) { if (p) p->AddRef(); }
-    ~OutPair() { if (p) p->Release(); }
-};
-
-struct OutVec {
-    OutPair* b;
-    OutPair* e;
-    OutPair* cap;
-    uint32_t alloc[2];
-    void Resize(uint32_t n);                          // 0x0079af80
-    void Grow(OutPair* at, const OutPair& v);         // 0x0079f4e0
-    void push_back(const OutPair& v) {
-        if (e < cap) {
-            OutPair* at = e++;
-            if (at) new (at) OutPair(v);
-        } else {
-            Grow(e, v);
-        }
-    }
-};
-
-struct Arg23c0 {
-    OutVec* vecs;
-};
-
-struct SrcVec {
-    SrcRange* b;
-    SrcRange* e;
-    SrcRange* cap;
-    void Destroy(SrcRange* f, SrcRange* l);           // 0x0079b0d0
-    ~SrcVec() {
-        Destroy(b, e);
-        if (b && ((int*)b)[-1]) operator delete(b);
-    }
-};
-
-extern "C" void __fastcall FUN_007a0b90(void* self, int, void* other);
-extern "C" void __fastcall FUN_007a1100(void* self, int, int count);
-extern "C" void __fastcall FUN_0079af80(void* self, int, int count);
-extern "C" void __fastcall FUN_0079f4e0(void* self, int, void* pos, void* value);
-extern "C" void __fastcall FUN_0079aeb0(void* self);
-extern "C" void __fastcall FUN_0060d210(void** slot);
-extern "C" void __fastcall FUN_007a1a80(void* self, int, void* source, void* out);
-extern "C" void __fastcall FUN_007a1bc0(void* self, int, void* source, void* out);
-extern "C" void __fastcall FUN_007a1d00(void* self, int, void* source, void* outA, void* outB);
-extern "C" void __fastcall FUN_0079b0d0(void* self, int, void* begin, void* end);
-
-struct SplitPair {
-    void* object;   // +0x00
-    int   tag;      // +0x04
-};
-
-struct SplitGroup {
-    SplitPair* begin;          // +0x00
-    SplitPair* end;            // +0x04
-    SplitPair* cap;            // +0x08
-    int        alloc0;         // +0x0c
-    int        alloc1;         // +0x10
-};
-
-struct SplitGroup2 {
-    SplitGroup a;              // +0x00
-    SplitGroup b;              // +0x14
-};
-
-struct SplitGroupVec {
-    SplitGroup* begin;
-    SplitGroup* end;
-    SplitGroup* cap;
-};
-
-struct SplitGroup2Vec {
-    SplitGroup2* begin;
-    SplitGroup2* end;
-    SplitGroup2* cap;
-};
-
-struct OutRecord {             // 0x70-byte per-object conversion result
-    void* sp0;                 // +0x00
-    void* sp1;                 // +0x04
-    void* u08, *u0c, *u10, *u14;
-    int   u18, u1c;
-    void* arr20, *u24, *u28;
-    int   u2c, u30, v34, v38, v3c, v40, v44;
-    void* arr48, *arr4c, *arr50;
-    int   u54, u58, v5c, v60, v64, v68, v6c;
-};
-
-struct Converter {
-    void ConvertPairs1(SplitGroupVec* dest);
-    void ConvertPairs2(SplitGroupVec* dest);
-    void ConvertPairPairs(SplitGroup2Vec* dest);
-};
-
-static void InitOut(OutRecord& o)
-{
-    o.sp0 = 0; o.sp1 = 0;
-    o.u08 = 0; o.u0c = 0; o.u10 = 0; o.u14 = 0;
-    o.u18 = 0; o.u1c = 0;
-    o.arr20 = 0; o.u24 = 0; o.u28 = 0;
-    o.u2c = 0; o.u30 = 0;
-    o.v34 = 4; o.v38 = 0; o.v3c = 0; o.v40 = 0; o.v44 = 0;
-    o.arr48 = 0; o.arr4c = 0; o.arr50 = 0;
-    o.u54 = 0; o.u58 = 0;
-    o.v5c = 4; o.v60 = 0; o.v64 = 0; o.v68 = 0; o.v6c = 0;
-}
-
-static inline void RetainObject(void* object)
-{
-    _InterlockedIncrement((volatile long*)object + 1);
-}
-
-static void PushPair(SplitGroup* group, void* object, int tag)
-{
-    SplitPair temp;
-    temp.object = object;
-    temp.tag = tag;
-    RetainObject(object);
-    if (group->end < group->cap) {
-        SplitPair* slot = group->end;
-        group->end = slot + 1;
-        if (slot != 0) {
-            slot->object = object;
-            RetainObject(object);
-            slot->tag = tag;
-        }
-    } else {
-        FUN_0079f4e0(group, 0, group->end, &temp);
-    }
-    FUN_0060d210(&temp.object);
-}
-
-static void DestroyGroupVector(SplitGroupVec* v)
-{
-    FUN_0079b0d0(v, 0, v->begin, v->end);
-    if (v->begin != 0 && ((int*)v->begin)[-1] != 0)
-        operator delete[](v->begin);
-}
-
-struct SplitEntry {
-    SplitRefPtr ref;
-    int mTag;
-    SplitEntry(const SplitRefPtr& r, int t) : ref(r), mTag(t) {}
-};
-
-struct KeyTag {
-    int mKey;
-    int mTag;
-};
-
-struct SplitEntryVec {
-    SplitEntry* mpBegin;
-    SplitEntry* mpEnd;
-    SplitEntry* mpCapacity;
-    int mAllocator[2];
-    void reserve(int n);                                 // 0x0079af80
-    void DoInsertValue(SplitEntry* pos, const SplitEntry& v); // 0x0079f4e0
-    void push_back(const SplitEntry& v) {
-        if (mpEnd < mpCapacity) {
-            SplitEntry* p = mpEnd++;
-            if (p)
-                new (p) SplitEntry(v);
-        } else {
-            DoInsertValue(mpEnd, v);
-        }
-    }
-};
-
-struct KeyTagVec {
-    KeyTag* mpBegin;
-    KeyTag* mpEnd;
-    KeyTag* mpCapacity;
-    int mAllocator[2];
-};
-
-struct KeyTagVecVec {
-    KeyTagVec* mpBegin;
-    KeyTagVec* mpEnd;
-    KeyTagVec* mpCapacity;
-    void DestroyRange(KeyTagVec* b, KeyTagVec* e);       // 0x0079b0d0
-    ~KeyTagVecVec() {
-        DestroyRange(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-    }
-};
-
-struct SplitEntryVecVec {
-    SplitEntryVec* mpBegin;
-};
-
-struct GatherResult {
-    SplitRefPtr a;       // +0x00
-    SplitRefPtr b;       // +0x04
-    int w[4];            // +0x08
-    int m18[2];
-    int x[3];            // +0x20
-    int m2c[2];
-    int c34;             // +0x34
-    int y[4];            // +0x38
-    int z[3];            // +0x48
-    int m54[2];
-    int c5c;             // +0x5c
-    int t[4];            // +0x60
-    __forceinline GatherResult() {
-        a.mp = 0; b.mp = 0;
-        w[0] = w[1] = w[2] = w[3] = 0;
-        x[0] = x[1] = x[2] = 0;
-        c34 = 4;
-        y[0] = y[1] = y[2] = y[3] = 0;
-        z[0] = z[1] = z[2] = 0;
-        c5c = 4;
-        t[0] = t[1] = t[2] = t[3] = 0;
-    }
-    ~GatherResult();                                     // 0x0079aeb0
-};
-
-struct MeshBuilder {
-    void GatherA(int key, GatherResult* r1, GatherResult* r2);   // 0x007a1f40
-    void GatherB(int key, GatherResult* r1, GatherResult* r2);   // 0x007a2180
-
-    template <void (MeshBuilder::*Gather)(int, GatherResult*, GatherResult*)>
-    __forceinline void Build(SplitEntryVecVec* out) {
-        KeyTagVecVec src;
-        src.mpBegin = src.mpEnd = src.mpCapacity = 0;
-        ((::V12*)&src)->Swap((*(V12*)(out)));
-        GatherResult r1;
-        GatherResult r2;
-        int n = (int)(src.mpEnd - src.mpBegin);
-        ((VecV20*)out)->Resize(n * 2);
-        KeyTagVec* sv = src.mpBegin;
-        int off = 0;
-        for (int i = 0; i < n; ++i, ++sv, off += 2) {
-            SplitEntryVec* v0 = out->mpBegin + off;
-            SplitEntryVec* v1 = v0 + 1;
-            int count = (int)(sv->mpEnd - sv->mpBegin);
-            v0->reserve(count);
-            v1->reserve(count);
-            for (int j = 0; j < (int)(sv->mpEnd - sv->mpBegin); ++j) {
-                KeyTag* e = &sv->mpBegin[j];
-                (this->*Gather)(e->mKey, &r1, &r2);
-                if (r1.a.mp) { SplitEntry t(r1.a, e->mTag); v0->push_back(t); }
-                if (r1.b.mp) { SplitEntry t(r1.b, e->mTag); v0->push_back(t); }
-                if (r2.a.mp) { SplitEntry t(r2.a, e->mTag); v1->push_back(t); }
-                if (r2.b.mp) { SplitEntry t(r2.b, e->mTag); v1->push_back(t); }
-            }
-        }
-    }
-
-    void BuildPairListsA(SplitEntryVecVec* out);
-    void BuildPairListsB(SplitEntryVecVec* out);
+    template <void (Builder::*Convert)(A*, B*)>
+    __forceinline void ConvertEach(PartLists* lists);
+    template <void (Builder::*Convert)(A*, B*, B*)>
+    __forceinline void ConvertEachToTwo(PartLists* lists);
+    void ConvertParts1(PartLists* lists);        // 0x007a23c0
+    void ConvertParts2(PartLists* lists);        // 0x007a26e0
+    void ConvertParts3(PartLists* lists);        // 0x007a2a00
+    void ConvertPartsToTwo1(PartLists* lists);   // 0x007a2d20
+    void ConvertPartsToTwo2(PartLists* lists);   // 0x007a3260
+    void ConvertPartsToTwo3(PartLists* lists);   // 0x007a37a0
 };
 
 // @ 0x00798e40
@@ -1323,19 +1077,37 @@ extern float gSplitDefaultX;        // 0x01634510
 extern float gSplitDefaultY;        // 0x01634514
 extern float gSplitDefaultZ;        // 0x01634518
 extern float gSplitIdentityMatrix[9];  // 0x01634650
-struct Mat3_s007993a0 { void Assign(const void* src); };  // 0x0041cb40
+struct Mat3_s007993a0 { float m[9]; Mat3_s007993a0& operator=(const Mat3_s007993a0&); };  // 0x0041cb40 (out of line)
+
+// the transform layout of cSPTransform with its constructor inlined (flags, modification count, translation, scale, rotation)
+struct SplitXform_s007993a0 {
+    uint16_t mFlags;                 // +0x00
+    uint16_t mModificationCount;     // +0x02
+    float    mTranslation[3];        // +0x04
+    float    mScale;                 // +0x10
+    Mat3_s007993a0 mRotation;        // +0x14
+    __forceinline void Init()
+    {
+        mFlags = 0;
+        mModificationCount = 0;
+        mTranslation[0] = gSplitDefaultX;
+        mTranslation[1] = gSplitDefaultY;
+        mTranslation[2] = gSplitDefaultZ;
+        mScale = 1.0f;
+        mRotation = *(const Mat3_s007993a0*)gSplitIdentityMatrix;
+    }
+};
 
 struct SplitInstance_s007993a0 {
-    uint8_t  mFlags;        // +0x00
-    uint8_t  mPad01[3];     // +0x01
-    uint16_t mWord04;       // +0x04
-    uint16_t mWord06;       // +0x06
-    float    mX08, mX0c, mX10, mX14;  // +0x08 .. +0x14
-    char     mMat18[0x24];  // +0x18
-    uint16_t mWord3c;       // +0x3c
-    uint16_t mWord3e;       // +0x3e
-    float    mX40, mX44, mX48, mX4c;  // +0x40 .. +0x4c
-    char     mMat50[0x24];  // +0x50
+    uint8_t mFlags;                  // +0x00
+    SplitXform_s007993a0 mLocal;     // +0x04
+    SplitXform_s007993a0 mWorld;     // +0x3c
+    __forceinline void Init()
+    {
+        mFlags = 0;
+        mLocal.Init();
+        mWorld.Init();
+    }
 };
 
 namespace port_00799320 {
@@ -1357,22 +1129,7 @@ void __cdecl FUN_00799320(float* out, float* in) {
 // @ 0x007993a0
 int* __fastcall SP_cSplitInstance_ctor(int* this_)
 {
-    SplitInstance_s007993a0* p = (SplitInstance_s007993a0*)this_;
-    p->mFlags = 0;
-    p->mWord06 = 0;
-    p->mWord04 = 0;
-    p->mX08 = gSplitDefaultX;
-    p->mX0c = gSplitDefaultY;
-    p->mX10 = gSplitDefaultZ;
-    p->mX14 = 1.0f;
-    ((Mat3_s007993a0*)p->mMat18)->Assign(&gSplitIdentityMatrix);
-    p->mWord3c = 0;
-    p->mWord3e = 0;
-    p->mX40 = gSplitDefaultX;
-    p->mX44 = gSplitDefaultY;
-    p->mX48 = gSplitDefaultZ;
-    p->mX4c = 1.0f;
-    ((Mat3_s007993a0*)p->mMat50)->Assign(&gSplitIdentityMatrix);
+    ((SplitInstance_s007993a0*)this_)->Init();
     return this_;
 }
 
@@ -1803,29 +1560,47 @@ struct RecVecBase_79b020 {
 struct RecVec_79b020 : RecVecBase_79b020 {
     RecVec_79b020(const RecVec_79b020& x);
 };
-struct UShortVecRecView {
+struct IndexAlloc {
+    int mExtra0;
+    int mExtra1;
+    IndexAlloc() {}
+    void* allocate(size_t n, int flags = 0) { return operator new[](n, "Graphics", flags, 0, EASTL_ALLOC_FILE, 0xd1); }
+    void* allocate(size_t n, size_t alignment, size_t offset, int flags = 0);
+};
+static inline void* AllocateIndexMemory(IndexAlloc& a, size_t n, size_t alignment, size_t alignmentOffset)
+{
+    if (alignment <= 8)
+        return a.allocate(n);
+    return a.allocate(n, alignment, alignmentOffset);
+}
+// eastl::vector<uint16_t, sp_vector_allocator>, copied without its destructor
+struct UShortVecRecBase {
     uint16_t* mpBegin;
     uint16_t* mpEnd;
     uint16_t* mpCapacity;
-    int       mExtra0;
-    int       mExtra1;
+    IndexAlloc mAllocator;
 
-    __forceinline UShortVecRecView(const UShortVecRecView& x)
+    UShortVecRecBase(unsigned n)
     {
-        int n = (int)(x.mpEnd - x.mpBegin);
-        uint16_t* p = n ? (uint16_t*)DoAlloc(n * 2) : 0;
-        mpBegin = p;
-        mpEnd = p;
-        mpCapacity = p + n;
-        int bytes = (int)((char*)x.mpEnd - (char*)x.mpBegin);
-        mpEnd = (uint16_t*)memcpy(p, x.mpBegin, bytes) + (bytes >> 1);
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    uint16_t* DoAllocate(unsigned n) { return n ? (uint16_t*)AllocateIndexMemory(mAllocator, n * sizeof(uint16_t), 2, 0) : 0; }
+};
+struct UShortVecRecView : UShortVecRecBase {
+    UShortVecRecView(const UShortVecRecView& x) : UShortVecRecBase(x.size()) { mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    static uint16_t* Copy(const uint16_t* first, const uint16_t* last, uint16_t* result)
+    {
+        return (uint16_t*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
     }
 };
 struct UShortVecRecIter {
     UShortVecRecView* p;
     UShortVecRecIter(UShortVecRecView* q) : p(q) {}
-    UShortVecRecIter(const UShortVecRecIter& o) : p(o.p) {}
     UShortVecRecView& operator*() const { return *p; }
+    UShortVecRecView* operator->() const { return p; }
     UShortVecRecIter& operator++() { ++p; return *this; }
     bool operator!=(const UShortVecRecIter& o) const { return p != o.p; }
 };
@@ -4038,28 +3813,39 @@ IndexedRefs FUN_0079fd20(const CountedRefs_0079fd20& source)
     return result;
 }
 
+template<typename T> struct SplitAutoRef {
+    T* mpObject;
+    SplitAutoRef(T* pObject = 0) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+    ~SplitAutoRef() { if (mpObject) mpObject->Release(); }
+};
+struct SplitIndexHandle {
+    uint32_t mCount;                          // +0x00
+    uint16_t* mpIndices;                      // +0x04
+    uint16_t mWidth, mHeight;                 // +0x08
+    SplitAutoRef<IObjRelease> mpOwner;                     // +0x0c
+    SplitIndexHandle() : mCount(0), mpIndices(0), mWidth(0), mHeight(0), mpOwner(0) {}
+};
+struct SplitSection {
+    uint32_t mFirst, mCount, mBase;           // +0x00
+    uint32_t mPrimitiveType;                  // +0x0c
+    SplitIndexHandle mIndices;                // +0x10
+    SplitSection() : mFirst(0), mCount(0), mBase(0), mPrimitiveType(0xe) {}
+};
+struct SplitSectionVector {
+    SplitSection* mpBegin;
+    SplitSection* mpEnd;
+    SplitSection* mpCapacity;
+    void DoInsertValue(SplitSection* pos, const SplitSection& value);   // 0x00424cf0
+    void push_back();
+};
+
 // @ 0x0079fe20
-void __fastcall FUN_0079fe20(void* self)
+void SplitSectionVector::push_back()
 {
-    VecBase* v = (VecBase*)self;
-    Elem20* end = (Elem20*)v->mpEnd;
-    if (end < (Elem20*)v->mpCapacity) {
-        v->mpEnd = end + 1;
-        if (end != 0) {
-            end->m00 = 0;
-            end->m04 = 0;
-            end->m08 = 0;
-            end->m0c = 0xe;
-            end->m10 = 0;
-            end->m14 = 0;
-            end->m18 = 0;
-            end->m1a = 0;
-            end->m1c = 0;
-        }
-    } else {
-        Elem20 tmp;
-        ((Tc*)self)->m_00424cf0((int)v->mpEnd, (int)&tmp);
-    }
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) SplitSection();
+    else
+        DoInsertValue(mpEnd, SplitSection());
 }
 
 // @ 0x0079fef0
@@ -4864,138 +4650,164 @@ TWO_DST(F1f40, Cb5)
 // @ 0x007a2180
 TWO_DST(F2180, Cb6)
 
-// @ 0x007a23c0
-void Builder::F23c0(Arg23c0* arg)
-{
-    SrcVec v = {0, 0, 0};
-    ((::V12*)&v)->Swap((*(V12*)(arg)));
-    uint32_t n = (uint32_t)(v.e - v.b);
-    ((VecV20*)arg)->Resize(n);
-    B tmp;
-    if (n != 0) {
-        for (uint32_t i = 0; i < n; ++i) {
-            SrcRange* sr = &v.b[i];
-            OutVec* ov = &arg->vecs[i];
-            uint32_t cnt = (uint32_t)(sr->e - sr->b);
-            ov->Resize(cnt);
-            for (uint32_t j = 0; j < cnt; ++j) {
-                PairRc* pr = &sr->b[j];
-                F1940(pr->a, &tmp);
-                if (tmp.p) ov->push_back(OutPair(tmp.p, pr->v));
-                if (tmp.q) ov->push_back(OutPair(tmp.q, pr->v));
-            }
+// A model part: a counted object and the id of the source part it was made from.
+struct Part : RefElem {
+    Part(RcBase* object, int id) { p = object; if (p) _InterlockedIncrement(&p->mnRefCount); x = id; }
+    Part(const Part& o) { CopyFrom(o); }
+    ~Part() { if (p) static_cast<RcBase*>(p)->Release(); }
+};
+
+// eastl::vector<Part>
+struct PartList : RefVec {
+    uint32_t mAllocator[2];
+    ~PartList() { DestroyRange(mpBegin, mpEnd); DoFree(mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void reserve(uint32_t n);                            // 0x0079af80
+    void push_back(const Part& part) {
+        if (mpEnd < mpCap) {
+            RefElem* const slot = mpEnd++;
+            if (slot)
+                new (slot) Part(part);
+        } else {
+            DoInsertValue(mpEnd, part);
         }
     }
+};
+
+// eastl::vector<vector<Part> >: the base frees the block after the vector has destroyed its elements. The bodies of
+// swap and DestroyRange are in view, so cl knows that neither keeps a pointer to a local PartLists.
+struct PartListsBase {
+    PartList* mpBegin;
+    PartList* mpEnd;
+    PartList* mpCapacity;
+    uint32_t mAllocator[2];
+    PartListsBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PartListsBase() { DoFree(mpBegin); }
+};
+struct PartLists : PartListsBase {
+    PartLists() {}
+    ~PartLists() { DestroyRange(mpBegin, mpEnd); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    PartList& operator[](uint32_t i) { return mpBegin[i]; }
+    void resize(uint32_t n);                             // 0x007a1100
+    bool OwnsBlock() const { return mpBegin == 0 || ((int*)mpBegin)[-1] != 0; }
+    __declspec(noinline) void swap(PartLists& other);    // 0x007a0b90
+    __declspec(noinline) void DestroyRange(PartList* first, PartList* last)   // 0x0079b0d0
+    {
+        for (; first < last; ++first)
+            first->~PartList();
+    }
+    __declspec(noinline) void assign(const PartList* first, const PartList* last)
+    {
+        const uint32_t n = (uint32_t)(last - first);
+        PartList* const block = n ? (PartList*)DoAlloc(n * sizeof(PartList)) : 0;
+        for (uint32_t i = 0; i < n; ++i)
+            new (&block[i]) PartList(first[i]);
+        DestroyRange(mpBegin, mpEnd);
+        DoFree(mpBegin);
+        mpBegin = block;
+        mpEnd = mpCapacity = block + n;
+    }
+};
+
+void PartLists::swap(PartLists& other)
+{
+    if (OwnsBlock() && other.OwnsBlock()) {
+        PartList* const begin = mpBegin; mpBegin = other.mpBegin; other.mpBegin = begin;
+        PartList* const end = mpEnd; mpEnd = other.mpEnd; other.mpEnd = end;
+        PartList* const capacity = mpCapacity; mpCapacity = other.mpCapacity; other.mpCapacity = capacity;
+    } else {   // a block that is not the vector's own is copied
+        PartLists copy;
+        copy.assign(mpBegin, mpEnd);
+        assign(other.mpBegin, other.mpEnd);
+        other.assign(copy.mpBegin, copy.mpEnd);
+    }
+}
+
+template <void (Builder::*Convert)(A*, B*)>
+__forceinline void Builder::ConvertEach(PartLists* lists)
+{
+    PartLists source;
+    source.swap(*lists);
+    const uint32_t count = source.size();
+    lists->resize(count);
+    B result;
+    for (uint32_t i = 0; i < count; ++i) {
+        const PartList& from = source[i];
+        PartList& to = (*lists)[i];
+        to.reserve(from.size());
+        for (uint32_t j = 0, partCount = from.size(); j < partCount; ++j) {
+            const RefElem& part = from.mpBegin[j];
+            A* const object = static_cast<A*>(part.p);
+            (this->*Convert)(object, &result);
+            if (result.p) to.push_back(Part(result.p, part.x));
+            if (result.q) to.push_back(Part(result.q, part.x));
+        }
+    }
+}
+
+template <void (Builder::*Convert)(A*, B*, B*)>
+__forceinline void Builder::ConvertEachToTwo(PartLists* lists)
+{
+    PartLists source;
+    source.swap(*lists);
+    B result1;
+    B result2;
+    const uint32_t count = source.size();
+    lists->resize(count * 2);
+    for (uint32_t i = 0; i < count; ++i) {
+        const PartList& from = source[i];
+        PartList& to1 = (*lists)[i * 2];
+        PartList& to2 = (*lists)[i * 2 + 1];
+        to1.reserve(from.size());
+        to2.reserve(from.size());
+        for (uint32_t j = 0, partCount = from.size(); j < partCount; ++j) {
+            const RefElem& part = from.mpBegin[j];
+            A* const object = static_cast<A*>(part.p);
+            (this->*Convert)(object, &result1, &result2);
+            if (result1.p) to1.push_back(Part(result1.p, part.x));
+            if (result1.q) to1.push_back(Part(result1.q, part.x));
+            if (result2.p) to2.push_back(Part(result2.p, part.x));
+            if (result2.q) to2.push_back(Part(result2.q, part.x));
+        }
+    }
+}
+
+// @ 0x007a23c0
+void Builder::ConvertParts1(PartLists* lists)
+{
+    ConvertEach<&Builder::F1940>(lists);
 }
 
 // @ 0x007a26e0
-void Converter::ConvertPairs1(SplitGroupVec* dest)
+void Builder::ConvertParts2(PartLists* lists)
 {
-    SplitGroupVec source = {0, 0, 0};
-    FUN_007a0b90(&source, 0, dest);
-
-    int groupCount = (int)(source.end - source.begin);
-    FUN_007a1100(dest, 0, groupCount);
-
-    OutRecord out;
-    InitOut(out);
-
-    for (int i = 0; i < groupCount; ++i) {
-        SplitGroup* target = dest->begin + i;
-        SplitGroup* group = source.begin + i;
-        int pairCount = (int)(group->end - group->begin);
-        FUN_0079af80(target, 0, pairCount);
-        for (int j = 0; j < pairCount; ++j) {
-            SplitPair* pair = group->begin + j;
-            FUN_007a1a80(this, 0, pair->object, &out);
-            if (out.sp0 != 0)
-                PushPair(target, out.sp0, pair->tag);
-            if (out.sp1 != 0)
-                PushPair(target, out.sp1, pair->tag);
-        }
-    }
-
-    FUN_0079aeb0(&out);
-    DestroyGroupVector(&source);
+    ConvertEach<&Builder::F1a80>(lists);
 }
 
 // @ 0x007a2a00
-void Converter::ConvertPairs2(SplitGroupVec* dest)
+void Builder::ConvertParts3(PartLists* lists)
 {
-    SplitGroupVec source = {0, 0, 0};
-    FUN_007a0b90(&source, 0, dest);
-
-    int groupCount = (int)(source.end - source.begin);
-    FUN_007a1100(dest, 0, groupCount);
-
-    OutRecord out;
-    InitOut(out);
-
-    for (int i = 0; i < groupCount; ++i) {
-        SplitGroup* target = dest->begin + i;
-        SplitGroup* group = source.begin + i;
-        int pairCount = (int)(group->end - group->begin);
-        FUN_0079af80(target, 0, pairCount);
-        for (int j = 0; j < pairCount; ++j) {
-            SplitPair* pair = group->begin + j;
-            FUN_007a1bc0(this, 0, pair->object, &out);
-            if (out.sp0 != 0)
-                PushPair(target, out.sp0, pair->tag);
-            if (out.sp1 != 0)
-                PushPair(target, out.sp1, pair->tag);
-        }
-    }
-
-    FUN_0079aeb0(&out);
-    DestroyGroupVector(&source);
+    ConvertEach<&Builder::F1bc0>(lists);
 }
 
 // @ 0x007a2d20
-void Converter::ConvertPairPairs(SplitGroup2Vec* dest)
+void Builder::ConvertPartsToTwo1(PartLists* lists)
 {
-    SplitGroupVec source = {0, 0, 0};
-    FUN_007a0b90(&source, 0, dest);
-
-    int groupCount = (int)(source.end - source.begin);
-    FUN_007a1100(dest, 0, groupCount * 2);
-
-    OutRecord outA;
-    InitOut(outA);
-    OutRecord outB;
-    InitOut(outB);
-
-    for (int i = 0; i < groupCount; ++i) {
-        SplitGroup2* target = dest->begin + i;
-        SplitGroup* group = source.begin + i;
-        int pairCount = (int)(group->end - group->begin);
-        FUN_0079af80(&target->a, 0, pairCount);
-        FUN_0079af80(&target->b, 0, pairCount);
-        for (int j = 0; j < pairCount; ++j) {
-            SplitPair* pair = group->begin + j;
-            FUN_007a1d00(this, 0, pair->object, &outA, &outB);
-            if (outA.sp0 != 0)
-                PushPair(&target->a, outA.sp0, pair->tag);
-            if (outA.sp1 != 0)
-                PushPair(&target->a, outA.sp1, pair->tag);
-            if (outB.sp0 != 0)
-                PushPair(&target->b, outB.sp0, pair->tag);
-            if (outB.sp1 != 0)
-                PushPair(&target->b, outB.sp1, pair->tag);
-        }
-    }
-
-    FUN_0079aeb0(&outB);
-    FUN_0079aeb0(&outA);
-    DestroyGroupVector(&source);
+    ConvertEachToTwo<&Builder::F1d00>(lists);
 }
 
 // @ 0x007a3260
-void MeshBuilder::BuildPairListsA(SplitEntryVecVec* out)
-{ Build<&MeshBuilder::GatherA>(out); }
+void Builder::ConvertPartsToTwo2(PartLists* lists)
+{
+    ConvertEachToTwo<&Builder::F1f40>(lists);
+}
 
 // @ 0x007a37a0
-void MeshBuilder::BuildPairListsB(SplitEntryVecVec* out)
-{ Build<&MeshBuilder::GatherB>(out); }
+void Builder::ConvertPartsToTwo3(PartLists* lists)
+{
+    ConvertEachToTwo<&Builder::F2180>(lists);
+}
 
 // globals this file uses, with the values the game starts with
 unsigned g_sizeMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544

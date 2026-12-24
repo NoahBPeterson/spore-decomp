@@ -9,6 +9,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlanetModel.h"
 #include "SP/EastlStandIns.h"
+int SP_WrapCubeFace(int, unsigned int *, unsigned int *, int *, int *, int *);
 struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void operator_delete(void* p);                            // 0x00f47380
@@ -17,7 +18,6 @@ void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
 void UninitCopyDual(void* dst, void* first, void* last, void* result); // 0x00720d70
 void* __cdecl EASTL_allocator_allocate(unsigned int n, const char* pName, unsigned int a, unsigned int b, const char* pFile, unsigned int line); // 0x00f473a0
 void __cdecl operator delete(void* p);
-extern "C" void __cdecl FUN_00684ca0(...);
 struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
 struct C_00cc7080 { int FUN_00cc7080(unsigned int); };
 struct C_00cc8040 { int FUN_00cc8040(unsigned int); };
@@ -164,46 +164,46 @@ void Map121::clear() {
 }
 
 // @ 0x00cc7080
+// Cube-map cell under a direction: the largest axis picks the face, the other two give the cell.
 u32 cReservationGrid::RCoordFromPos(const cVector3& pos)
 {
-    u32 res = mGridRes;
-    float fRes = (float)(int)res;
-    float fHalf = fRes * 0.5f;
-    float f0 = pos.x;
-    float f1 = pos.y;
-    float f2 = pos.z;
-    float a0 = fabsf(f0);
-    float a1 = fabsf(f1);
-    float a2 = fabsf(f2);
+    int res = mGridRes;
+    float fHalf = (float)res * 0.5f;
+    float absX = fabsf(pos.x);
+    float absY = fabsf(pos.y);
+    float absZ = fabsf(pos.z);
 
     int uX;
     int uY;
     int face;
-    if (a2 >= a0 && a2 >= a1)
+    if (absZ >= absX && absZ >= absY)
     {
-        uX = (int)((f0 / f2 + 1.0f) * fHalf);
-        uY = (int)((f1 / a2 + 1.0f) * fHalf);
-        face = (f2 < 0.0f) ? 1 : 0;
+        uX = SseTruncToInt((pos.x / pos.z + 1.0f) * fHalf);
+        uY = SseTruncToInt((pos.y / absZ + 1.0f) * fHalf);
+        face = (pos.z >= 0.0f) ? 0 : 1;
     }
-    else if (a0 >= a1)
+    else if (absY >= absX)
     {
-        uX = (int)((f1 / f0 + 1.0f) * fHalf);
-        uY = (int)((f2 / a0 + 1.0f) * fHalf);
-        face = (f0 < 0.0f) ? 3 : 2;
+        uX = SseTruncToInt((pos.z / pos.y + 1.0f) * fHalf);
+        uY = SseTruncToInt((pos.x / absY + 1.0f) * fHalf);
+        face = (pos.y >= 0.0f) ? 4 : 5;
     }
     else
     {
-        uX = (int)((f2 / f1 + 1.0f) * fHalf);
-        uY = (int)((f0 / a1 + 1.0f) * fHalf);
-        face = (f1 < 0.0f) ? 5 : 4;
+        uX = SseTruncToInt((pos.y / pos.x + 1.0f) * fHalf);
+        uY = SseTruncToInt((pos.z / absX + 1.0f) * fHalf);
+        face = (pos.x >= 0.0f) ? 2 : 3;
     }
 
-    if (uX == (int)res)
+    if (uX == res)
         --uX;
-    if (uY == (int)res)
+    if (uY == res)
         --uY;
 
-    return ((uX & 0x1fff) + face * 0x2000) * 0x10000 + (uY & 0xffff);
+    // the high half is the 13-bit column and the face, the low half the row
+    unsigned short column = uX;
+    unsigned short row = uY;
+    return (((column & 0x1fff) + (face << 13)) << 16) + row;
 }
 
 // Grid-spread sample helpers (inlined by the original).
@@ -292,29 +292,24 @@ __declspec(noinline) cVector3* cReservationGrid::PosFromRCoord(cVector3& out, u3
 // @ 0x00cc79d0
 u32 cReservationGrid::GetClosestInRVector(const Map100& map, const cVector3& pos)
 {
-    ReservedPair* it  = map.mpBegin;
-    ReservedPair* end = map.mpEnd;
     u32 bestKey = 0xffffffffu;
     float best = kHugeDist;
-    if (it == end)
-        return bestKey;
-    do
+    const ReservedPair* end = map.mpEnd;
+    for (const ReservedPair* it = map.mpBegin; it != end; ++it)
     {
         u32 key = it->mKey;
-        cVector3 v;
-        cVector3 surface;
-        ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(*PosFromRCoord(v, key), surface);
+        cVector3 direction;
+        cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition((const cSPVector3&)*PosFromRCoord(direction, key));
         float dx = surface.x - pos.x;
         float dy = surface.y - pos.y;
         float dz = surface.z - pos.z;
         float d = (dz * dz + dy * dy) + dx * dx;
         if (d < best)
         {
-            best = d;
             bestKey = key;
+            best = d;
         }
-        it += 1;
-    } while (it != end);
+    }
     return bestKey;
 }
 
@@ -654,7 +649,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
                             t1040 = (int)((int)&v_l104);
                             v_l108 = (int)(t1037);
                             t1041 = (int)((int)&v_l108);
-                            FUN_00684ca0((unsigned int)(t1039), (unsigned int)(t1041), (unsigned int)(t1040), (unsigned int)(t1038), (unsigned int)((int)0), (unsigned int)((int)0));
+                            SP_WrapCubeFace((unsigned int)(t1039), (unsigned int *)((unsigned int)(t1041)), (unsigned int *)((unsigned int)(t1040)), (int *)((unsigned int)(t1038)), (unsigned int)((int)0), (unsigned int)((int)0));
                             t1045 = (float)((float)(1.0f));
                             t1046 = (int)(v_l100);
                             t1047 = (float)(*(int*)((char*)(t1006)));

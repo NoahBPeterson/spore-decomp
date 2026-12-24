@@ -20,7 +20,6 @@
 01097d90 769  complete: constraint math and runtime layout now match (hkConstraintData gained its retail +0x08 m_userData dword so m_constraintData/+0xc, m_childRuntimeSize/+0x10, m_childNumSolverResults/+0x12 and m_removeWhenBroken/+0x1c land on the shipped offsets); only the unrolled sum loop reg-alloc differs [equiv PASS 247 valid, 100% cov; 153 inputs fault(read) in the harness]
 0109f930  0  other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0109fb70  0  other: restored from match/slices/s0109f870/s0109f870.cpp; flags: /vc71 /O2 /MD /Gy /EHsc /TP
-0109ff50  0  other: restored from match/slices/s0109f870/s0109f870.cpp; flags: /vc71 /O2 /MD /Gy /EHsc /TP
 01091670  0  other: restored from match/slices/s01090a70/s01090a70.cpp; flags: /vc71 /O2 /MD /Gy /TP
 010938e0  2109  completesame 14 call targets as the original, frame/regalloc and x87 scheduling differ (older cl); flags: /O2 /MD /Gy /TP /fp:fast /GS-
 010971f0 0 regalloc:(no /EHsc: retail has no EH frame around the new). hkString::memCpy of everything past the hkReferencedObject header, then clone m_savedMotion; 100 vs 102 bytes. Retail loads m_savedMotion into eax and copies it to ecx for the virtual call; ours loads ecx directly. A local (hkRigidMotion* or hkMotion*), a reference, a condition declaration, a static_cast to hkMotion and a C cast don't change it.; flags: /vc71 /O2 /MD /Gy /TP

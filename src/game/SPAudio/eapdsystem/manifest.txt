@@ -52,3 +52,5 @@
 ../src/game/SPAudio/eapdsystem.cpp  ?FUN_00a53350@@YAXXZ  00a53350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?FUN_00a53b10@@YAXXZ  00a53b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?FUN_00a68880@@YAXXZ  00a68880  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  __unwindfunclet$??1Play@Eapd@Audio@EA@@QAE@XZ$0  0121a180  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  ?DestroyEapdSystem@@YA_NXZ  00a681e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

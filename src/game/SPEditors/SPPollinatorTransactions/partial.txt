@@ -1,12 +1,1 @@
 # va  diff-bytes  reason
-0061a650  na  asset-feed GET request builder: skeleton (returns false); full cServerResponse path omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
-0061aa00  na  cUserMatchTransaction::ConstructRequest: skeleton; full GET + assetId/rating fields omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
-0061abf0  na  user-match GET request builder: skeleton; full GetServiceURL + request setup omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
-0061ad70  na  cHandshakeTransaction::ConstructRequest: skeleton; HandshakeParser + Spore-* headers omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
-0061b0e0  na  cTelemetryUploadTransaction::ConstructRequest: skeleton; HTTPRequest + 0xd98-byte request body omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
-0061b3b0  na  cYouTubeAuthenticationTransaction::HandleResult: skeleton (returns false); XML/response parsing omitted; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it.
-0061b620  na  cYouTubeVideoUploadTransaction::ConstructRequest: skeleton; multipart upload body omitted; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it.
-0061b9a0  na  Pollen request helper (534 bytes): skeleton; not identified; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it.
-0061bcf0  na  WritePropertyListAndPNG: skeleton; property-list serialization omitted; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 esp, ret#0 eax]
-0061d380  na  cGetAssetFeedTransaction::ConstructRequest: skeleton; feed GET request omitted flags: /O2 /MD /Gy /TP /arch:SSE; Earlier, fuller draft: match/slices/s0061d240/s0061d240.cpp (left behind by the migration); start from it.
-0061d960  na  cEditFeedTransaction::ConstructRequest: skeleton; edit-feed POST body omitted flags: /O2 /MD /Gy /TP /arch:SSE; Earlier, fuller draft: match/slices/s0061d240/s0061d240.cpp (left behind by the migration); start from it.

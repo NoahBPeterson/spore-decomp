@@ -1,1 +1,0 @@
-00423960  411  Record56Vector::DoInsertValue (vector of 0x38-byte records); original is 640 bytes vs ~461 mine: original has several layers of inlined EASTL helpers (tag bytes, spilled arg temps, 0xc8 frame) not reproduced

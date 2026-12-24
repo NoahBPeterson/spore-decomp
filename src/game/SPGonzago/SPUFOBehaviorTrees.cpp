@@ -406,8 +406,11 @@ struct UFOAbduction_s00dc1570 {
     int  __thiscall FUN_00d516d0(int);                        // 0x00d516d0 GetNumCreaturesToAbduct
 };
 
+struct Delta_00dc1570 { float x, y, z; };
+inline Delta_00dc1570 Sub_00dc1570(const float* a, const float* b) { Delta_00dc1570 r; r.x = a[0] - b[0]; r.y = a[1] - b[1]; r.z = a[2] - b[2]; return r; }
+inline float LengthSq_00dc1570(const Delta_00dc1570& v) { float n = v.z * v.z; n += v.x * v.x; n += v.y * v.y; return n; }
 // @ 0x00dc1570
-bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, float p7)
+bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, float p7, float dt)
 {
     char* s = (char*)p1;
     if (*p6 != 0)
@@ -423,8 +426,8 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
                 float fVar2 = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropUnused, *(float*)g_13eecd8);
                 piVar5 = (*(int(__thiscall*)(int))(*(void***)(*p6))[8 / 4])(*p6);
                 float fVar1 = *(float*)(p6 + 1);
-                *(float*)(p6 + 1) = fVar1 - p7;
-                if (fVar1 - p7 < 0.0f)
+                *(float*)(p6 + 1) = fVar1 - dt;
+                if (fVar1 - dt < 0.0f)
                 {
                     *(float*)(p6 + 1) = *(float*)g_14853e0;
                     int pf = (*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
@@ -435,10 +438,7 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
                 }
                 float* pf7 = (float*)(*(int(__thiscall*)(int))(*(void***)(s + 0x34))[0x2c / 4])((int)(s + 0x34));
                 float* pf8 = (float*)(*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
-                float d2 = pf7[2] - pf8[2];
-                float d0 = pf7[0] - pf8[0];
-                float d1 = pf7[1] - pf8[1];
-                float dd = d2 * d2 + d0 * d0 + d1 * d1;
+                float dd = LengthSq_00dc1570(Sub_00dc1570(pf7, pf8));
                 if (dd <= fVar2 * fVar2 + *(float*)g_13f0e84)
                 {
                     (*(void(__thiscall*)(void*, int))(*(void***)(s + 0x508))[0x50 / 4])(s + 0x508, *p6);

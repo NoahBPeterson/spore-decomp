@@ -95,6 +95,27 @@ struct pair<unsigned int, unsigned int> {
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/SPBlobShadow.h"
+#include "SP/StrWriter.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
+namespace BM { struct BuildObj; }
+namespace BM { struct BuildSource; }
+namespace BM { struct CJob; }
+namespace BM { struct Creature; }
+namespace BM { struct ThreadedObject; }
+namespace BM { struct Vector3; }
+namespace BM { struct XformTmp; }
+namespace BM { bool BuildModelResource(unsigned int, unsigned int, BM::Creature *, BM::BuildObj *, BM::BuildSource *, BM::ThreadedObject *, BM::Vector3 const *, bool, BM::XformTmp *, BM::CJob **, BM::CJob *); }
+namespace EA { namespace ResourceMan { class Key; }}
+namespace SP { class cJob; }
+namespace SP { class cPropertyList; }
+struct RCObj;
+struct Sub4;
+bool CreateMeshBakeJobs(SP::cJob **, void *, unsigned int, unsigned int, RCObj *, void *, SP::cPropertyList *, void *, void *, Sub4 *, EA::ResourceMan::Key *, SP::cJob *);
+void * CopyRangeRet(void *, void *, void *);
+struct Matrix3;
+void Matrix3_Abs(Matrix3 const &, Matrix3 &);
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
 struct B_00472b40 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_00472b40();  // 0x00472b40
@@ -397,7 +418,6 @@ Vec3Expr  Vec3_ScaleByVec(const Vec3Copy& v, const Vec3Copy& frame);            
 Vec3F     Vec3_Cross(const Vec3F& a, const Vec3F& b);                            // 0x0044e460
 Vec3F     Vec3_Normalize(const Vec3F& v);                                        // 0x00436ce0
 void      Mat3_Orthonormalize(Mat3F* m);                                         // 0x00698650
-Mat3F*    __cdecl Mat3_Multiply(Mat3F* out, const Mat3F* a, const Mat3F* b);     // 0x0041de20
 extern "C" float* QuaternionFromMatrix33(float* out, const float* m, float tol); // 0x00472b80
 namespace rw { namespace math { namespace fpu {
 template <class T, int Aligned>
@@ -585,15 +605,6 @@ struct IObject {
     virtual int Release() = 0;
 };
 
-struct cPropertyManagerRetail {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, SP::cPropertyList** dst); // +0x2c (retail slot 11)
-    virtual void v12();
-    virtual void RegisterPropertyList(SP::cPropertyList* list, uint32_t instanceID, uint32_t groupID); // +0x34 (retail slot 13)
-};
-cPropertyManagerRetail* GetPropertyManagerRetail(); // 0x0067de30
 
 struct cTextureManagerRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1509,10 +1520,6 @@ struct cKeyVariant : public EA::Variant {
     cKeyVariant(const KeyTriple& k) { mTypeId = 0x20; mFlags = 2; SetKey(&k); }
     cKeyVariant(const bool& v) { mTypeId = 1; mFlags = 2; SetBoolVal(&v); }
 };
-struct cPropListInit : public SP::cPropertyList {
-    cPropListInit();                               // 0x006a1c40
-    void SetParentList(SP::cPropertyList* parent); // 0x006a1710
-};
 extern "C" void FUN_006acfe0(KeyTriple* key, SP::cPropertyList* holder); // 0x006acfe0
 
 // ---- DumpEditorModelZPR & ZPR export helpers ----
@@ -1622,7 +1629,6 @@ uint32_t Variant_GetUInt(EA::Variant* v);          // 0x0041ea00
 bool Variant_GetBool(EA::Variant* v);              // 0x0041e920
 bool GetFloatProperty(SP::cPropertyList* list, int key, float* out); // 0x0040cf10
 bool GetBoolProperty(SP::cPropertyList* list, uint32_t id, bool* out); // 0x00407190
-bool GetPropertyAsFloatArray(SP::cPropertyList* pl, uint32_t id, int* count, float** arr); // 0x006a08b0
 
 // Forward declarations for intra-TU calls
 void OffsetBoneSubtree(cRetailCreatureBlock* bones, int count, int root, Vec3Copy offs); // 0x00460b50
@@ -1732,9 +1738,6 @@ __forceinline unsigned int MakeMaterialGroupID(int type, int group)
     id.mGroup = group;
     return id.mValue;
 }
-struct cVariantGetInt : public EA::Variant {
-    int* GetInt();                                 // 0x0041e990
-};
 static __forceinline void ReadIntProp(SP::cPropertyList* pList, uint32_t propId, int& outLevel)
 {
     ScratchSlots<1>();
@@ -1742,7 +1745,7 @@ static __forceinline void ReadIntProp(SP::cPropertyList* pList, uint32_t propId,
         const EA::Variant* prop;
         if (pList->GetProperty(propId, &prop)) {
             if (prop->mTypeId == EA::Variant::kTypeInt32)
-                outLevel = *((cVariantGetInt*)prop)->GetInt();
+                outLevel = *((EA::Variant*)prop)->GetInt();
         }
     }
 }
@@ -1766,7 +1769,7 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
             unsigned int propKey = 0x4529f96f;
             unsigned int group = MakeMaterialGroupID(0x62, 0x62);
             cPropListRef pList;
-            if (GetPropertyManagerRetail()->GetPropertyList(propKey, group, &pList.AsOutParam())) {
+            if (SP::PropertyManager()->GetPropertyList(propKey, group, &pList.AsOutParam())) {
                 ReadIntProp(pList, 0x4c6ba3c, level);
             }
         }
@@ -1880,10 +1883,7 @@ struct C_00429360_s00460d40 { void FUN_00429360(unsigned int); };
 struct C_00432de0_s00460d40 { int FUN_00432de0(); };
 struct C_00453540_s00460d40 { int FUN_00453540(); };
 struct C_00526430_s00460d40 { int FUN_00526430(); };
-extern "C" int __cdecl FUN_0067de30_s00460d40(...);
-struct C_006a1710_s00460d40 { void FUN_006a1710(unsigned int); };
 struct C_006a1c40_s00460d40 { int FUN_006a1c40(); };
-extern "C" void __cdecl FUN_007573a0_s00460d40(...);
 extern "C" int __cdecl FUN_0079ab90_s00460d40(...);
 struct C_007a0ee0_s00460d40 { void FUN_007a0ee0(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00f473a0_s00460d40(...);
@@ -1937,11 +1937,11 @@ void __cdecl LoadPropertyListJob(SP::cJob** a4, IObject* a8, cMeshGroupList* a12
         (*((int*)((char*)&fb + 4))) = 0;
     }
     (*((int*)((char*)&fb + 124))) = (*((int*)((char*)&fb + 4)));
-    ((C_006a1710_s00460d40*)(*((int*)((char*)&fb + 124))))->FUN_006a1710((unsigned int)a8);
-    (*((int*)((char*)&fb + 0))) = (int)FUN_0067de30_s00460d40();
+    ((SP::cPropertyList*)(*((int*)((char*)&fb + 124))))->SetParent((SP::cPropertyList *)((unsigned int)a8));
+    (*((int*)((char*)&fb + 0))) = (int)SP::PropertyManager();
     ((il2c_vc0_s00460d40*)(*((int*)((char*)&fb + 0))))->s13((*((int*)((char*)&fb + 124))), a16, a20);
     if ((int)(unsigned char)((C_00526430_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_00526430() == 0) {
-        FUN_007573a0_s00460d40((unsigned int)a4, (unsigned int)(int)((int*)((char*)&fb + 104)), (unsigned int)a16, (unsigned int)a20, (unsigned int)a24, (unsigned int)0, (unsigned int)(*((int*)((char*)&fb + 124))), (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)a28);
+        CreateMeshBakeJobs((SP::cJob **)((unsigned int)a4), (void *)((unsigned int)(int)((int*)((char*)&fb + 104))), (unsigned int)a16, (unsigned int)a20, (RCObj *)((unsigned int)a24), (unsigned int)0, (SP::cPropertyList *)((unsigned int)(*((int*)((char*)&fb + 124)))), (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (SP::cJob *)((unsigned int)a28));
     }
     ((C_0041eb80_s00460d40*)(int)((int*)((char*)&fb + 104)))->FUN_0041eb80();
     ((C_00432de0_s00460d40*)(int)((int*)((char*)&fb + 148)))->FUN_00432de0();
@@ -2178,7 +2178,6 @@ struct C_0042b9e0 { void FUN_0042b9e0(unsigned int, unsigned int, unsigned int, 
 extern "C" int __cdecl FUN_00460a80(...);
 struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
 struct C_004778c0 { void FUN_004778c0(unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_004c0b80 { int FUN_004c0b80(); };
 
 // @ 0x00461680
 extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, int a24, int a28)
@@ -2651,7 +2650,7 @@ extern "C" void __cdecl FUN_00461680(int a4, int a8, int a12, int a16, int a20, 
         v_l948 = v_l284_12;
         for (; (unsigned int)v_l948 < (unsigned int)v_l280_b; v_l948 = v_l948 + 4) {
         }
-        ((C_004c0b80*)(int)&v_l284_12)->FUN_004c0b80();
+        ((StrWriter*)(int)&v_l284_12)->Free();
     }
     return;
 }
@@ -3618,7 +3617,7 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
     helperObj.ExportDummyStaticSkeleton();
 
     cPropListRef propsX;
-    if (GetPropertyManagerRetail()->GetPropertyList(key->mInstance, key->mGroup, (ScratchSlots<3>(), propsX.Reset()))) {
+    if (SP::PropertyManager()->GetPropertyList(key->mInstance, key->mGroup, (ScratchSlots<3>(), propsX.Reset()))) {
         unsigned int propIdOld = 0xf9efbb;
         const EA::Variant* propOld = 0;
         if (propsX->GetProperty(propIdOld, &propOld)) {
@@ -4319,7 +4318,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     uint32_t hi = WithVariant(mTypeID, 0xe3);
     JobRef mnRefCount;
     ObjectRef mBatches;
-    if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)mBatches.Reset()))
+    if (SP::PropertyManager()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)mBatches.Reset()))
         LoadPropertyListJob(mnRefCount.Reset(), mBatches.get(), &mDesc, mInstanceID, hi, GetModelFlag(), mJob.get());
 
     AltResourceKey mType;
@@ -4736,7 +4735,6 @@ void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1)
 }
 }}
 
-void Matrix3_Abs_Call(const cSPMatrix3& in, cSPMatrix3& out); // 0x0040a0f0
 Vec3Copy __cdecl Vec3_MulMat3_B(const Vec3Copy& v, const cSPMatrix3& m); // 0x0041daf0
 Vec3Copy& __cdecl Vec3_MulFloat_B(Vec3Copy& v, const float& s); // 0x0041dba0
 Vec3Copy __cdecl Vec3_Sub_B(const Vec3Copy& a, const Vec3Copy& b); // 0x0041db10
@@ -4748,7 +4746,7 @@ struct cBBoxItem : public cSPBoundingBox {
             Vec3Copy sum = Vec3_Add_B(*(Vec3Copy*)&mMax, *(Vec3Copy*)&mMin);
             float half = t.mScale * 0.5f;
             cSPMatrix3 absRot;
-            Matrix3_Abs_Call(t.mRotation, absRot);
+            Matrix3_Abs((const Matrix3 &)t.mRotation, (Matrix3 &)absRot);
             Vec3_MulFloat_B(extent, half);
             extent = Vec3_MulMat3_B(extent, absRot);
             Vec3_MulFloat_B(sum, half);
@@ -4965,8 +4963,6 @@ Vec3Copy __cdecl GetTranslationOffsetCall(cBBoxVec* boxes, SP::cEditorResource* 
 extern "C" unsigned int __cdecl FUN_004bb860(void* assetView); // 0x004bb860
 bool __cdecl PrepareBuildRuntimeCall(cRetailSkinPart* ed, cBuildObjRuntime* obj); // 0x0046de70
 void __cdecl LoadKeyDefaultCall(uint32_t a, uint32_t c, int z); // 0x00469920
-void __cdecl BuildRuntimeModelResourceCall(uint32_t a, uint32_t c, void* ctx, cBuildObjRuntime* obj, int z0,
-                                           cThreadedJobInit* job, Vec3Copy* off, int a1, int a2, int a3, int a4); // 0x00467a20
 
 struct cEditorBlockPtrVec {
     cRetailEditorBlock** mpBegin;
@@ -5014,8 +5010,8 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     m3->mId = 0xd7be35f9;
     cPropListRefP m1; // list (-0x634)
     LoadKeyDefaultCall(n.mInstance, n.mGroup, 0);
-    GetPropertyManagerRetail()->GetPropertyList(n.mInstance, n.mGroup, m1.Reset());
-    BuildRuntimeModelResourceCall(n.mInstance, n.mGroup, ed->GetSkinData(), m3.get(), 0, s.get(), &q, 0, 0, 0, 0);
+    SP::PropertyManager()->GetPropertyList(n.mInstance, n.mGroup, m1.Reset());
+    BM::BuildModelResource(n.mInstance, n.mGroup, (BM::Creature *)ed->GetSkinData(), (BM::BuildObj *)m3.get(), 0, (BM::ThreadedObject *)s.get(), (const BM::Vector3 *)&q, 0, 0, 0, 0);
     m1->SetProperty(0x3704e55, cKeyVariant(true));
     ((cRuntimeMakeOutput*)out)->mpModel = GetCreatorRetail()->GetHost()->GetModel(n.mInstance, n.mGroup, 0);
     RegisterModelInWorld(((cRuntimeMakeOutput*)out)->mpModel.get());
@@ -5062,10 +5058,10 @@ void ReplaceModelsWithCopies(cModelListObj* self)
                 t38.mGroup = 0x5ef992e;
                 count++;
                 FUN_006acfe0(&t38, len.mp);
-                cPropListRef n21(new ("Editor", 0, 0, 0, 0) cPropListInit());
-                ((cPropListInit*)n21.mp)->SetParentList(pModel->GetPropList());
+                cPropListRef n21(new ("Editor", 0, 0, 0, 0) SP::cPropertyList());
+                ((SP::cPropertyList*)n21.mp)->SetParent(pModel->GetPropList());
                 n21->SetProperty(0xf9efbb, cKeyVariant(t38));
-                GetPropertyManagerRetail()->RegisterPropertyList(n21, t38.mInstance, t38.mGroup);
+                SP::PropertyManager()->AddPropertyList(n21, t38.mInstance, t38.mGroup);
                 cMWModelRef n12(n40->CreateModel(t38.mInstance, t38.mGroup, 2));
                 if (n12) {
                     n12->mTransform = pModel->mTransform;
@@ -5227,7 +5223,7 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
         return *(const Vec3CopyCall*)&kZeroVec3;
 
     cPropListRef x2;
-    GetPropertyManagerRetail()->GetPropertyList(u, kModePropGroup, x2.Reset());
+    SP::PropertyManager()->GetPropertyList(u, kModePropGroup, x2.Reset());
     uint32_t lo = 0;
     GetUIntProp46c(x2.mp, 0x51ce36a, lo);
 
@@ -5248,7 +5244,7 @@ Vec3CopyCall GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_alloca
         }
         cSPBoundingBox a((*boxes)[p]);
         cPropListRef t;
-        GetPropertyManagerRetail()->GetPropertyList(ba, ah, t.Reset());
+        SP::PropertyManager()->GetPropertyList(ba, ah, t.Reset());
         const uint32_t n = 0xafff3a14;
         const uint32_t o = 0xd8800eb;
         const uint32_t e = 0x8e31d974;
@@ -5822,7 +5818,7 @@ void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureMode
         bool ptr = false;
         {
             cPropListRef tmp;
-            if (GetPropertyManagerRetail()->GetPropertyList(base->mInstanceId, base->mGroupId, &tmp.AsOutParam())) {
+            if (SP::PropertyManager()->GetPropertyList(base->mInstanceId, base->mGroupId, &tmp.AsOutParam())) {
                 uint32_t other = 0;
                 const uint32_t len = 0xf48eb09;
                 if (SP::GetPropertyAsKeyInstance(tmp, len, &other)) {
@@ -6321,7 +6317,7 @@ void AddInitialBoundInfo(uint64_t* ids, cSPBoundingBox* boxes, int count, int mo
         uint32_t f = (uint32_t)(ids[i] >> 32);
         cPropListRef q;
         if (s != 0 && f != 0) {
-            if (GetPropertyManagerRetail()->GetPropertyList(s, f, q.Reset())) {
+            if (SP::PropertyManager()->GetPropertyList(s, f, q.Reset())) {
                 bool b = true;
                 EA::ResourceMan::Key h;
                 (void)h;
@@ -6337,7 +6333,7 @@ void AddInitialBoundInfo(uint64_t* ids, cSPBoundingBox* boxes, int count, int mo
     float w = kFloatZero;
     int u = 0;
     float* h = 0;
-    if (!GetPropertyAsFloatArray(pl, 0x4c6df19, &u, &h)) {
+    if (!SP::GetPropertyAsFloatArray(pl, 0x4c6df19, &u, &h)) {
         v36 = n;
         w = n;
     }
@@ -6417,7 +6413,7 @@ void AddInitialBoundInfo(SP::cEditorResource* pResource, SP::cPropertyList* pLis
         xf.SetTranslation(e.mPosition);
         xf.SetScale(e.mUniformScale);
         Mat3F hidden;
-        cSPMatrix3 rot = *(const cSPMatrix3*)Mat3_Multiply(&hidden, &e.mUserOrientation, &e.mBaseOrientation);
+        cSPMatrix3 rot = *(const cSPMatrix3*)CopyRangeRet(&hidden, &e.mUserOrientation, &e.mBaseOrientation);
         xf.SetRotation(rot);
 
         cSPBoundingBox box;
@@ -6462,7 +6458,7 @@ cSPBoundingBox* ComputeEditorResourceBounds(cSPBoundingBox* outBox, SP::cEditorR
                             xf.SetTranslation(e.mPosition);
                             {
                                 Mat3F mat;
-                                cSPMatrix3* q = (cSPMatrix3*)Mat3_Multiply(&mat, &e.mUserOrientation, &e.mBaseOrientation);
+                                cSPMatrix3* q = (cSPMatrix3*)CopyRangeRet(&mat, &e.mUserOrientation, &e.mBaseOrientation);
                                 cSPMatrix3 rot;
                                 rot = *q;
                                 xf.SetRotation(rot);

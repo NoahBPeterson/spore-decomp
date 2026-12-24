@@ -3,6 +3,9 @@
 
 #include "game/types.h"
 #include <string.h>
+namespace s008cef90 { struct Rec; }
+namespace s008cef90 { void FF_SortMapRecords(s008cef90::Rec *, int); }
+int util_FixDiv(unsigned int, unsigned int);
 struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
 struct GlyphClass;
@@ -393,18 +396,16 @@ extern "C" void   tsi_Error(tsiMemObject* mem, int32 code);                     
 extern "C" void   PrimeT2KInputStream(InputStream* in);                                  // 0x008cc0b0
 extern "C" void   Seek_InputStream(InputStream* in, int pos);                            // 0x008cc580
 extern "C" void   PeekInt16(InputStream* in, void* dst, int n);                          // 0x008cc220
-static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d); // 0x008b1db0
+static __declspec(noinline) void SetupTrans(PFRClass* p, int c, int d, int b, int a); // 0x008b1db0
 // @ 0x008b1db0 (retail: this in esi, a in eax, b in ecx, c / d on the stack)
-static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d)
+static __declspec(noinline) void SetupTrans(PFRClass* p, int c, int d, int b, int a)
 {
     p->tcb[4] += util_FixMul(p->tcb[0], b) + util_FixMul(p->tcb[2], a);
     p->tcb[5] += util_FixMul(p->tcb[3], a) + util_FixMul(p->tcb[1], b);
-    if ((p->tcb[0] | p->tcb[1] | p->tcb[2] | p->tcb[3]) != 0) {
-        p->tcb[0] = util_FixMul(p->tcb[0], c);
-        p->tcb[2] = util_FixMul(p->tcb[2], d);
-        p->tcb[1] = util_FixMul(p->tcb[1], c);
-        p->tcb[3] = util_FixMul(p->tcb[3], d);
-    }
+    p->tcb[0] = util_FixMul(p->tcb[0], c);
+    p->tcb[2] = util_FixMul(p->tcb[2], d);
+    p->tcb[1] = util_FixMul(p->tcb[1], c);
+    p->tcb[3] = util_FixMul(p->tcb[3], d);
 }
 // @ 0x008b1e60 (retail: this in esi, x in eax, y / outx / outy on the stack)
 static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* ox, int* oy)
@@ -414,7 +415,7 @@ static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* 
     *ox = p->tcb[4] + a;
     *oy = p->tcb[5] + b;
 }
-extern "C" int    BSearchCTbl(PFRClass* pfr, int16 key, int16* out);                     // 0x008b1c70
+static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, int16* out);
 extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 f);      // 0x008b20b0
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
 static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type);     // 0x008b3680
@@ -424,7 +425,7 @@ extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, u
 static int16 g_foundKey = 0;
 
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
-static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
+static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
 extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
 // FUN_008b2630 placeholder folded into PFR_ExtractStrokes (0x008b2630)
@@ -849,52 +850,50 @@ int8 __fastcall ReadNibbleLo(int dummy, NibSrcTC* s)
 }
 
 // @ 0x008b10a0
-static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
+static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
 {
     int16* arr;
-    int    count;
-    int    ref;
-    int    acc;
-    int dir = (int16)dirHint;
+    int16 count;
+    int16 ref;
+    int16 acc;
     if (useY == 0) {
-        arr   = pts->xs;
+        arr = pts->xs;
         count = pts->nx;
-        ref   = pts->out1;
-        acc   = pts->curX;
+        ref = pts->out1;
+        acc = pts->curX;
     } else {
-        arr   = pts->ys;
+        arr = pts->ys;
         count = pts->ny;
-        ref   = pts->out0;
-        acc   = pts->curY;
+        ref = pts->out0;
+        acc = pts->curY;
     }
 
-    if (dir == 0) {
-        if ((int16)acc > (int16)ref)
-            dir = 1;
-        else if ((int16)acc < (int16)ref)
-            dir = -1;
+    if (dirHint == 0) {
+        if (acc > ref)
+            dirHint = 1;
+        else if (acc < ref)
+            dirHint = -1;
         else
             return acc;
     }
 
-    if (dir > 0) {
-        for (int i = 0; i < (int16)count; i++) {
-            if (arr[i] > (int16)acc) {
-                int idx = i + dir - 1;
-                if (idx >= (int16)count)
-                    idx = count - 1;
-                return arr[idx];
+    if (dirHint > 0) {
+        for (int i = 0; i < count; i++) {
+            if (arr[i] > acc) {
+                i += dirHint - 1;
+                if (i >= count)
+                    i = count - 1;
+                return arr[i];
             }
         }
-        return acc;
-    }
-
-    for (int i = (int16)count - 1; i >= 0; i--) {
-        if (arr[i] < (int16)acc) {
-            int idx = i + dir + 1;
-            if (idx < 0)
-                idx = 0;
-            return arr[idx];
+    } else {
+        for (int i = count - 1; i >= 0; i--) {
+            if (arr[i] < acc) {
+                i += dirHint + 1;
+                if (i < 0)
+                    i = 0;
+                return arr[i];
+            }
         }
     }
     return acc;
@@ -1036,29 +1035,31 @@ static int ReadKerningEntry(const uint8* p, int count, int16 key,
 struct CMapEntry_008b3400 { uint16 w0; uint16 w1; int rest; };
 
 // @ 0x008b1c70
-// Binary search over the character-map table.
-extern "C" int BSearchCTbl(PFRClass* p, int16 key16, int16* out)
+static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, int16* out)
 {
-    uint16 key = (uint16)key16;
-    int lo = 0;
-    int hi = (int)(int16)p->NumCharStrings - 1;
-    if (hi < 0)
-        return 0;
-    CMapEntry_008b3400* map = (CMapEntry_008b3400*)p->charMap;
-    for (;;) {
-        int mid = (hi + lo) / 2;
-        uint16 v = map[mid].w0;
-        if (key == v) {
-            *out = (int16)mid;
-            return 1;
-        }
-        if (key < v)
-            hi = mid - 1;
+    long lo = 0;
+    long hi = t->NumCharStrings - 1;
+    while (hi >= lo) {
+        long mid = (lo + hi) / 2;
+        uint16 sid = ((CMapEntry_008b3400*)t->charMap)[mid].w0;
+        short c;
+        if (key == sid)
+            c = 0;
+        else if (key < sid)
+            c = -1;
         else
+            c = 1;
+        if (c < 0) {
+            hi = mid - 1;
+        } else {
             lo = mid + 1;
-        if (lo > hi)
-            return 0;
+            if (c == 0) {
+                *out = mid;
+                return 1;
+            }
+        }
     }
+    return 0;
 }
 
 struct DecState_s008b1ed0 {
@@ -1942,7 +1943,7 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
 
     rec.v[0] = pfr->tcb[0]; rec.v[1] = pfr->tcb[1]; rec.v[2] = pfr->tcb[2]; rec.v[3] = pfr->tcb[3];
     rec.offset = pfr->tcb[4]; rec.size = pfr->tcb[5];
-    SetupTrans(pfr, tx, ty, sx, sy);
+    SetupTrans(pfr, sx, sy, tx, ty);
 
     if (out != 0) {
         int ox, oy;
@@ -2391,10 +2392,8 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
 // Declarations used by tsi_NewPFRClass (0x008b5190).
 struct PFRKern_s008b5190;
 extern "C" uint16 ReadInt16(InputStream* in);                                     // 0x008cc190
-extern "C" int    util_FixDiv(int a, int b);                                       // 0x008d16d0
 void  SetupTCB(PFRClass* pfr);                                                     // 0x008b1cd0
 void  FUN_008b15b0(PFRClass* pfr, uint8** cursor, uint32 flags, uint32 n);         // 0x008b15b0
-extern "C" void FUN_008cfac0(void* p, uint32 count);                               // 0x008cfac0
 PFRKern_s008b5190* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size);  // 0x008b14b0
 
 struct KernEntry_s008b5190 { uint16 w0, w1; int rest; };            // 8 bytes
@@ -2781,7 +2780,7 @@ PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex)
                 pfr->glyphExists = FUN_008b1c70(pfr, w0, &outLo);
                 *(uint32*)e = ((uint32)(uint16)outHi << 16) | (uint16)outLo;
             }
-            FUN_008cfac0(t->entries, t->count);
+            s008cef90::FF_SortMapRecords((s008cef90::Rec *)t->entries, t->count);
         }
         BuildPFRMetricsEtc(pfr);
         tsi_DeAllocMem(mem, pfr->pAuxData);

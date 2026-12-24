@@ -32,3 +32,4 @@
 ../src/game/SPAudio/_at_00a30000.cpp  ?FUN_00a3d2a0@@YAHHHHH@Z  00a3d2a0  /O2 /GS- /MD /Gy /EHsc /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a30000.cpp  @FUN_00a37420@12  00a37420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a30000.cpp  ??1Mixer_00a3d2a0@@QAE@XZ  00a3d150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a30000.cpp  __unwindfunclet$?FUN_00a3d2a0@@YAHHHHH@Z$0  01219b50  /O2 /GS- /MD /Gy /EHsc /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include

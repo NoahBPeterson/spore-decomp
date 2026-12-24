@@ -15,13 +15,24 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/IImageDrawable.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWin/IModalWindowCallback.h"
+#include "SP/Accessor.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
 #include "cSPUIMessageBox.h"
 #include "Spui/SPUIHelpers.h"
 #include <intrin.h>
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
+struct UIWindowInterface;
+void ComputeBoundingScreenRect(float *, UIWindowInterface *, char);
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
@@ -94,15 +105,18 @@ struct ChildNode;
 struct SFV;
 
 
+namespace SPUIHelpers {
+cSPUILayoutManager* GetLayoutManager();                              // 0x00805070
+void CenterWindowInRect(EA::UTFWin::IWindow* pWin, const EA::RectT<float>& rect); // 0x00806d10
+}
+
 // ---- retail externals & globals ---------------------------------------------
 
 extern "C" WMgr* SP_WindowManager();                                // 0x0067caa0
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
-extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
 extern "C" void* FUN_009512b0(cUIAllocatorObject*) throw(...);              // 0x009512b0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
-extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
 extern "C" void* FUN_008055a0(void*) throw(...);                   // 0x008055a0
 extern "C" char  FeqRaw(const F4*, const F4*);                      // 0x008055c0
@@ -113,18 +127,12 @@ extern "C" void* AcquireShaderProxy() throw(...);                   // 0x0082f63
 extern "C" void* GetManager_00957f30() throw(...);                                   // 0x00957f30
 extern "C" char  SP_GetPropertyAsUint32Array(IUnknown32*, int, int*, int**); // 0x006a0840
 extern "C" int   OpenRecordAsStream(const void*, void*) throw(...);         // 0x00686490
-extern "C" void __fastcall Mat4RotateX(void* self, int dummy, float angle); // 0x0095eb00
-extern "C" void __fastcall Mat4RotateY(void* self, int dummy, float angle); // 0x0095ec30
-extern "C" void __fastcall Mat4RotateZ(void* self, int dummy, float angle); // 0x0095ed60
-extern "C" void __fastcall Mat4RotateAxisAngle(void* self, int dummy, float* v, float angle); // 0x0095f5c0
 extern "C" void __fastcall Mat4Scale(void* self, int dummy, float* v);      // 0x0095ea30
 extern "C" void __fastcall Mat4Translate(void* self, int dummy, float* v);  // 0x0095e890
-extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea0
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
 extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 extern "C" void  AnchorWindowToWindow_00807340(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other) throw(...); // 0x00807340
 extern "C" char  FUN_00806230(const void* key, void** out, char flag, int a, int b) throw(...); // 0x00806230
-extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
 
 float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
@@ -262,7 +270,7 @@ struct WMgr {
     virtual void  s26();                                            // +0x68
     virtual void  s27();                                            // +0x6c
     virtual void  s28();                                            // +0x70
-    virtual void  s29();                                            // +0x74
+    virtual void  BeginModalWindow(EA::UTFWin::IWindow*, class cModalCallbackProxy*); // +0x74
     virtual void  EndModalWindow(EA::UTFWin::IWindow*, int);        // +0x78
     virtual void  s31();                                            // +0x7c
     virtual void  s32();                                            // +0x80
@@ -576,6 +584,9 @@ struct Mat4 {
     void RotateZ(float);                                            // 0x0095ed60
 };
 
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
 struct Xform {
     void* vt0;                                                      // +0x00
     void* vt1;                                                      // +0x04
@@ -610,7 +621,6 @@ struct IResourceManager {
     virtual void m2();
     virtual bool GetResource(const Key* key, IUnknown32** out, int a, int b, int c, int d); // +0x0c
 };
-extern "C" IResourceManager* GetResourceManager();                  // 0x008de1a0
 
 struct RolloverSlot {
     int idx;
@@ -679,16 +689,23 @@ struct FixedPool0080 {
         mpCapacity = (char*)mem + 0x600;
         mnNodeSize = 0xc;
     }
+    FixedPool0080(void* mem) { Setup(mem); }
+    FixedPool0080(const FixedPool0080& x) { Setup(x.mpHead); }
 };
 
-struct FixedList008097 {
+struct ListNodeBase008097 {
     TraverseNode* mpNext;
     TraverseNode* mpPrev;
+};
+struct FixedListBase008097 : ListNodeBase008097 {
     FixedPool0080 mPool;
+    FixedListBase008097(const FixedPool0080& a) : ListNodeBase008097(), mPool(a) { mpNext = reinterpret_cast<TraverseNode*>(this); mpPrev = reinterpret_cast<TraverseNode*>(this); }
+};
+struct FixedList008097 : FixedListBase008097 {
     char mBuffer[0x600];
+    __declspec(noinline) FixedList008097();
 };
 
-extern "C" void* __fastcall FixedListCtor00809670(FixedList008097* self); // 0x00809670
 extern "C" void  __fastcall FixedListFreeNodes0080(FixedList008097* self); // 0x00a222c0
 
 static __forceinline UIWindowInterface* ChildNodeToWindow(ChildNode* node)
@@ -757,7 +774,6 @@ UIWindowInterface* sModalWin = 0;                                       // 0x016
 // ---- ScrollFrameVertical & cPropLayout types --------------------------------
 
 
-UIRectangleF* __cdecl GetWindowArea(UIRectangleF* out, UIWindowInterface* w);                  // 0x00805ef0
 void __cdecl GetBoundingScreenRect(UIRectangleF* out, UIWindowInterface* w, int a);     // 0x00808d20
 __declspec(noinline) void __cdecl UpdateMouseFocus(int a);         // 0x00804f50
 bool __cdecl Contains(UIWindowInterface* a, UIWindowInterface* b);                            // 0x00805150
@@ -1008,9 +1024,6 @@ struct il2c_vc2 {
     virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(int);
 };
 struct C_00810000 { void FUN_00810000(); };
-struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
-struct C_00811ad0 { void FUN_00811ad0(unsigned int); };
-struct C_00811fe0 { int FUN_00811fe0(); };
 struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x00805310
@@ -1040,12 +1053,12 @@ extern "C" bool __cdecl FUN_00805310(int a4, int a8, int a12)
     t1006 = (int)((C_008120d0*)(t1005))->FUN_008120d0((unsigned int)(a4), (unsigned int)((int)0), (unsigned int)((int)95787258));
     if ((unsigned char)(t1006) == (unsigned char)0) {
         t1009 = (int)((int)&v_l24);
-        ((C_00811fe0*)(t1009))->FUN_00811fe0();
+        ((LayoutHelper*)(t1009))->DestroyLayout();
         t1013 = false;
         return (bool)(t1013);
     }
     t1017 = (int)((int)&v_l24);
-    t1018 = (int)((C_008105b0*)(t1017))->FUN_008105b0((unsigned int)(a8), (unsigned int)((int)1));
+    t1018 = (int)((cSPUILayout*)(t1017))->FindWindowByID((unsigned int)(a8), (unsigned int)((int)1));
     t1021 = (int)((int)(a12));
     *(int*)((char*)(t1021)) = (int)(t1018);
     if (t1018 != (int)0) {
@@ -1063,9 +1076,9 @@ extern "C" bool __cdecl FUN_00805310(int a4, int a8, int a12)
         t1041 = false;
     }
     t1042 = (int)((int)&v_l24);
-    ((C_00811ad0*)(t1042))->FUN_00811ad0((unsigned int)((int)1));
+    ((cSPUILayout*)(t1042))->Shutdown((unsigned int)((int)1));
     t1046 = (int)((int)&v_l24);
-    ((C_00811fe0*)(t1046))->FUN_00811fe0();
+    ((LayoutHelper*)(t1046))->DestroyLayout();
     t1051 = t1041;
     return (bool)(t1051);
 }
@@ -1110,8 +1123,10 @@ void* AllocCoreBlock(int size)
 }
 
 // @ 0x00805400
-void FreeCoreBlock(void* p)
-{ operator delete[](p); _ReadWriteBarrier(); }
+void FreeCoreBlock(void* pBlock, void* /*pContext*/)
+{
+    operator delete[](pBlock);
+}
 
 // @ 0x00805410
 // Size-class allocation: each chunk carries its bin index in a 4-byte header. Sizes past the last bin
@@ -1191,8 +1206,7 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
 {
     if (p->GetFlags() & 1) {
         F4 o;
-        extern void GetBounds(F4*, UIWindowInterface*, int);
-        GetBounds(&o, p, 0);
+        ComputeBoundingScreenRect((float *)&o, p, 0);
         if (RectIsEmpty(r)) {
             r->x = o.x;
             r->y = o.y;
@@ -1333,16 +1347,17 @@ WindowAreaVec4* ComputeWindowArea(WindowAreaVec4* out, UIWindowInterface* w)
     WindowAreaVec4* a = w->GetRealArea();
     out->x = a->x; out->y = a->y; out->z = a->z; out->w = a->w;
     UIWindowInterface* parent = w->GetParent();
-    if (parent == 0) return out;
-    WindowAreaVec4* b = parent->GetArea();
-    WindowAreaVec4 tmp;
-    tmp.x = b->x; tmp.y = b->y; tmp.z = b->z; tmp.w = b->w;
-    for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
-        ILayoutProcView* v = static_cast<ILayoutProcView*>(it->Cast(0xcf3df10b));
+    if (parent != 0) {
+        WindowAreaVec4* b = parent->GetArea();
+        WindowAreaVec4 tmp;
+        tmp.x = b->x; tmp.y = b->y; tmp.z = b->z; tmp.w = b->w;
+        for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
+        ILayoutProcView* v = it != 0 ? static_cast<ILayoutProcView*>(it->Cast(0xcf3df10b)) : 0;
         if (v != 0) {
             v->AddRef();
             v->AdjustArea(&tmp, out);
             v->Release();
+        }
         }
     }
     return out;
@@ -1439,7 +1454,7 @@ char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int 
 void CreateImageFromResourceA(int a, int b, int c, void** out, char flag, int f, int g)
 {
     Key key;
-    SPKeyFromName(&key, c, a, b);
+    SPKeyFromNameW(&key, (const wchar_t *)c, a, b);
     CreateImageFromResource2(&key, out, flag, f, g);
 }
 
@@ -1746,14 +1761,12 @@ unsigned char SetWindowShaderCallback(UIWindowInterface* w, ShaderCallbackCtx* p
 void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag)
 {
     if (w == 0) return;
-    UIWindowInterface* it = w->GetNextWinProc(0);
-    while (it) {
-        Tooltip* t = static_cast<Tooltip*>(it->Cast(0x3796ce5));
-        if (t) {
-            ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText(text, arg, flag);
+    for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
+        cSPUITooltipWinProc_s0083_56e0* tooltip = it != 0 ? static_cast<cSPUITooltipWinProc_s0083_56e0*>(it->Cast(0x3796ce5)) : 0;
+        if (tooltip != 0) {
+            tooltip->SetText(text, arg, flag);
             return;
         }
-        it = w->GetNextWinProc(it);
     }
 }
 
@@ -1829,59 +1842,67 @@ extern "C" void ResetWindowRotation(UIWindowInterface* w) throw(...)
 }
 
 // @ 0x008070d0
-void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other)
+void AnchorWindowToScreen(float* sanchor, UIWindowInterface* wrelWindow, int awflags, UIWindowInterface* wmoveWindow)
 {
-    float r0 = rect[0], r1 = rect[1], r2 = rect[2], r3 = rect[3];
-    const WindowAreaVec4* a = win->GetArea();
-    UIPoint size(a->z - a->x, a->w - a->y);
-    UIPoint t0, t1;
-    UIPoint p0 = *win->ToScreen(&t0, UIPoint(0.0f, 0.0f));
-    UIPoint p1 = *win->ToScreen(&t1, size);
-    float dx = 0.0f, dy = 0.0f;
-    if (flags & 0x800) {
-        dy = 0.0f;
-    } else if (flags & 0x200) {
-        dy = (r3 + r1) * 0.5f - (p1.y + p0.y) * 0.5f;
-    } else if (flags & 1) {
-        dy = r1 - p0.y;
-    } else if (flags & 2) {
-        dy = r1 - p1.y;
-    } else if (flags & 4) {
-        dy = r3 - p0.y;
-    } else if (flags & 8) {
-        dy = r3 - p1.y;
-    }
-    if (flags & 0x400) {
-        dx = 0.0f;
-    } else if (flags & 0x100) {
-        dx = (r2 + r0) * 0.5f - (p1.x + p0.x) * 0.5f;
-    } else if (flags & 0x10) {
-        dx = r0 - p0.x;
-    } else if (flags & 0x20) {
-        dx = r0 - p1.x;
-    } else if (flags & 0x40) {
-        dx = r2 - p0.x;
-    } else if (flags & 0x80) {
-        dx = r2 - p1.x;
-    }
-    UIWindowInterface* tgt = other ? other : win;
-    const WindowAreaVec4* ta = tgt->GetArea();
-    float out[4] = { ta->x + dx, ta->y + dy, ta->z + dx, ta->w + dy };
-    tgt->SetAreaRect(out);
+    EA::UTFWin::IWindow* wrel = reinterpret_cast<EA::UTFWin::IWindow*>(wrelWindow);
+    const UIRectangleF& anchor = *reinterpret_cast<const UIRectangleF*>(sanchor);
+    UIPoint wanchor_lt = anchor.TopLeft();
+    UIPoint wanchor_rb = anchor.BottomRight();
+    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(wrel->GetPhysicalArea());
+    EA::Point2DT<float> wrel_rb(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> wrel_lt;
+    wrel_lt = wrel->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    wrel_rb = wrel->WindowToScreen(wrel_rb);
+    UIPoint offset(0.0f, 0.0f);
+
+    if (awflags & 0x800)
+        offset.y = 0.0f;
+    else if (awflags & 0x200)
+        offset.y = (wanchor_lt.y + wanchor_rb.y) * 0.5f - (wrel_lt.y + wrel_rb.y) * 0.5f;
+    else if (awflags & 0x1)
+        offset.y = wanchor_lt.y - wrel_lt.y;
+    else if (awflags & 0x2)
+        offset.y = wanchor_lt.y - wrel_rb.y;
+    else if (awflags & 0x4)
+        offset.y = wanchor_rb.y - wrel_lt.y;
+    else if (awflags & 0x8)
+        offset.y = wanchor_rb.y - wrel_rb.y;
+
+    if (awflags & 0x400)
+        offset.x = 0.0f;
+    else if (awflags & 0x100)
+        offset.x = (wanchor_lt.x + wanchor_rb.x) * 0.5f - (wrel_lt.x + wrel_rb.x) * 0.5f;
+    else if (awflags & 0x10)
+        offset.x = wanchor_lt.x - wrel_lt.x;
+    else if (awflags & 0x20)
+        offset.x = wanchor_lt.x - wrel_rb.x;
+    else if (awflags & 0x40)
+        offset.x = wanchor_rb.x - wrel_lt.x;
+    else if (awflags & 0x80)
+        offset.x = wanchor_rb.x - wrel_rb.x;
+
+    EA::UTFWin::IWindow* wmove = reinterpret_cast<EA::UTFWin::IWindow*>(wmoveWindow);
+    if (!wmove)
+        wmove = wrel;
+    UIRectangleF wmove_area = reinterpret_cast<const UIRectangleF&>(wmove->GetPhysicalArea());
+    wmove_area.l += offset.x;
+    wmove_area.t += offset.y;
+    wmove_area.r += offset.x;
+    wmove_area.b += offset.y;
+    wmove->SetPhysicalArea(reinterpret_cast<const EA::RectT<float>&>(wmove_area));
 }
 
-
 // @ 0x00807340
-extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other) throw(...)
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* wanchorWindow, UIWindowInterface* wrel, int awflags, UIWindowInterface* wmove) throw(...)
 {
-    const WindowAreaVec4* a = w->GetArea();
-    float x = a->x, z = a->z, y = a->y, h = a->w;
-    float width = z - x, height = h - y;
-    UIPoint t;
-    UIPoint p0 = *w->ToScreen(&t, UIPoint(0.0f, 0.0f));
-    UIPoint p1 = *w->ToScreen(&t, UIPoint(width, height));
-    float rect[4] = { p0.x, p0.y, p1.x, p1.y };
-    AnchorWindowToScreen(rect, target, flags, other);
+    EA::UTFWin::IWindow* wanchor = reinterpret_cast<EA::UTFWin::IWindow*>(wanchorWindow);
+    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(wanchor->GetPhysicalArea());
+    EA::Point2DT<float> wanchor_rb(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> wanchor_lt;
+    wanchor_lt = wanchor->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    wanchor_rb = wanchor->WindowToScreen(wanchor_rb);
+    UIRectangleF sanchor(wanchor_lt.x, wanchor_lt.y, wanchor_rb.x, wanchor_rb.y);
+    AnchorWindowToScreen(&sanchor.l, wrel, awflags, wmove);
 }
 
 // @ 0x00807430
@@ -2229,7 +2250,7 @@ extern "C" void RemoveWindowCallback(UIWindowInterface* w, int cb) throw(...)
 {
     if (w == 0 || cb == 0) return;
     for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
-        CallbackWinProc* h = static_cast<CallbackWinProc*>(it->Cast(0x4a61af2));
+        CallbackWinProc* h = it != 0 ? static_cast<CallbackWinProc*>(it->Cast(0x4a61af2)) : 0;
         if (h != 0 && h->mCallback == cb) {
             w->RemoveWinProc(it);
             return;
@@ -2237,20 +2258,20 @@ extern "C" void RemoveWindowCallback(UIWindowInterface* w, int cb) throw(...)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00807600
 void* FUN_00807600(void* p1, void* p2, void* p3)
 {
     void* rootWin = 0;
     void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
-    SFV* sf = 0;
-    if (mem != 0) sf = static_cast<ScrollCtor*>(mem)->ctor();
+    SFV* const sf = mem != 0 ? static_cast<ScrollCtor*>(mem)->ctor() : 0;
+    _ReadWriteBarrier();
     if (sf != 0) reinterpret_cast<IUnknown32*>(sf)->AddRef();
     char ok = reinterpret_cast<char(__thiscall*)(void*, void*, void*, int)>(CreateScrollFrameFromName)(sf, p1, p3, 0);
     if (ok == 0) {
-        if (sf != 0) {
+        if (sf != 0)
             reinterpret_cast<IUnknown32*>(sf)->Release();
-            return 0;
-        }
     } else {
         rootWin = sf->m10.mpObject;
         static_cast<UIWindowInterface*>(rootWin)->SetUserData(0x4a61af1, sf);
@@ -2740,7 +2761,7 @@ char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, 
     void* img = GetImageFromLayout_008061c0(layout, id);
     if (img == 0) return 0;
     if (stateIndex == -1) stateIndex = 0;
-    return SetWindowIconImageC(w, img, stateIndex);
+    return SetWindowIconImage(w, (int)img, (void *)stateIndex);
 }
 
 // @ 0x00807cb0
@@ -2751,7 +2772,7 @@ unsigned char SetWindowIconFromResource(UIWindowInterface* w, const Key* res, in
     void* img = 0;
     char c = FUN_00806230(res, &img, 0, 0xffffffff, 0xffffffff);
     unsigned char r = 0;
-    if (c != 0) r = SetWindowIconImageC(w, img, idx);
+    if (c != 0) r = SetWindowIconImage(w, (int)img, (void *)idx);
     if (img != 0) static_cast<IUnknown32*>(img)->Release();
     return r;
 }
@@ -2818,23 +2839,24 @@ char __stdcall InvalidateWindowAndTransform(UIWindowInterface* w)
 }
 
 // @ 0x00807f50
-void Xform::ApplyWindowRotation(void* a, void* b)
+void Xform::ApplyWindowRotation(void* /*window*/, void* matrix)
 {
-    (void)a;
+    int mode = 0;
     int count = 0;
-    unsigned mode = 0;
-    if (AbsF(mRotation.x) > 1.1920929e-07f) { count = 1; }
-    if (AbsF(mRotation.y) > 1.1920929e-07f) { count++; mode = 1; }
-    if (AbsF(mRotation.z) > 1.1920929e-07f) { count++; mode = 2; }
+    if (fabs(mRotation.x) > 1.1920929e-07f) { mode = 0; count = 1; }
+    if (fabs(mRotation.y) > 1.1920929e-07f) { mode = 1; ++count; }
+    if (fabs(mRotation.z) > 1.1920929e-07f) { mode = 2; ++count; }
     if (count > 1) mode = 3;
-    if (count != 0) {
+    if (count > 0) {
         switch (mode) {
-        case 0: Mat4RotateX(b, 0, mRotation.w); return;
-        case 1: Mat4RotateY(b, 0, mRotation.w); return;
-        case 2: Mat4RotateZ(b, 0, mRotation.w); return;
+        case 0: static_cast<Mat4*>(matrix)->RotateX(mRotation.w); break;
+        case 1: static_cast<Mat4*>(matrix)->RotateY(mRotation.w); break;
+        case 2: static_cast<Mat4*>(matrix)->RotateZ(mRotation.w); break;
         case 3: {
-            float v[3] = { mRotation.x, mRotation.y, mRotation.z };
-            Mat4RotateAxisAngle(b, 0, v, mRotation.w * 0.017453292f);
+            const F4& rotation = mRotation;
+            float axis[3] = { rotation.x, rotation.y, rotation.z };
+            static_cast<CM*>(matrix)->SetRotationAtLeast2(axis, mRotation.w * 0.017453292f);
+            break;
         }
         }
     }
@@ -3011,7 +3033,7 @@ extern "C" int OpenRecordAsStream_00808660(char useSearch, int* rec, void* strea
     int result = -1;
     if (useSearch != 0) {
         RefOutPtr<IUnknown32> list;
-        cPropManager* prop = SP_PropertyManager();
+        cPropManager* prop = (cPropManager *)SP::PropertyManager();
         if (prop->GetPropertyList(0x5c770db7, list.AsOutParam())) {
             int* arr = 0;
             int count = 0;
@@ -3096,7 +3118,7 @@ extern "C" cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, 
             Key key = images->extra;
             key.mType = 0x19aef76;
             Ref<IUnknown32> res;
-            IResourceManager* rm = GetResourceManager();
+            IResourceManager* rm = (IResourceManager *)EA::ResourceMan::GetManager();
             if (rm->GetResource(&key, res.AsPPTypeParam(), 0, 0, 0, 0) && res.p != 0) {
                 void* r = res.p->AsInterface(static_cast<EA::COM::InterfaceId>(0xf074e1c8));
                 if (r != 0)
@@ -3128,7 +3150,7 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
     UIWindowInterface* area = w->GetParent();
     if (area != 0) {
         float M[4];
-        GetMainWindowArea(M);
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)M);
         float R[4];
         ComputeBoundingScreenRect(R, anchor, useChildren);
 
@@ -3181,9 +3203,9 @@ extern "C" int __fastcall FUN_00808ce0(char* self, int edx_unused, int a4)
     t1004 = (int)(t1002 + (int)8);
     t1005 = (int)(t1004);
     *(int*)((char*)(t1002)) = (int)((int)g_01417b14);
-    ((C_00811ad0*)(t1005))->FUN_00811ad0((unsigned int)((int)1));
+    ((cSPUILayout*)(t1005))->Shutdown((unsigned int)((int)1));
     t1009 = (int)(t1004);
-    ((C_00811fe0*)(t1009))->FUN_00811fe0();
+    ((LayoutHelper*)(t1009))->DestroyLayout();
     t4 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
     *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
     if (t4 != (unsigned char)0) {
@@ -3244,7 +3266,7 @@ extern "C" bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, 
     win2->SetSize((((A[2] - A[0]))) + dw, (A[3] - A[1]) + dh);
 
     float M[4];
-    GetMainWindowArea(M);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)M);
     Ref<UIWindowInterface> cur;
     win2->FindWindowByID(1, 1)->SetFlag(1, 0);
     win2->FindWindowByID(2, 1)->SetFlag(1, 0);
@@ -3357,7 +3379,6 @@ UIWindowInterface* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, fl
 extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, bool (__cdecl* pred)(UIWindowInterface*, void*), void* ctx) throw(...)
 {
     FixedList008097 list;
-    FixedListCtor00809670(&list);
     listPush008097(&list, root);
     while (list.mpNext != reinterpret_cast<TraverseNode*>(&list)) {
         UIWindowInterface* w = list.mpNext->mpValue;
@@ -3383,16 +3404,9 @@ extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, boo
 }
 
 // @ 0x00809670
-void* __fastcall FixedListCtor00809670(FixedList008097* self)
+FixedList008097::FixedList008097()
+    : FixedListBase008097(FixedPool0080(mBuffer))
 {
-    FixedPool0080 tmp;
-    tmp.Setup(self->mBuffer);
-    self->mpNext = 0;
-    self->mpPrev = 0;
-    self->mPool.Setup(tmp.mpHead);
-    self->mpNext = reinterpret_cast<TraverseNode*>(self);
-    self->mpPrev = reinterpret_cast<TraverseNode*>(self);
-    return self;
 }
 
 // @ 0x008098b0
@@ -3430,9 +3444,75 @@ int HasActiveModalWindow()
     return 0;
 }
 
+// Passes the begin and end of a modal window on to the user callback, then gives the focus back to the window that had it.
+class cModalCallbackProxy {
+public:
+    cModalCallbackProxy(EA::UTFWin::IModalWindowCallback* pUserCallback, UIWindowInterface* pFocusWindow)
+        : mpUserCallback(pUserCallback), mpFocusWindow(pFocusWindow) {}
+    virtual void OnBeginModal(UIWindowInterface* pWin);                 // 0x0080a390
+    virtual void OnEndModal(UIWindowInterface* pWin, void* pResult);    // 0x00809f40
+    virtual ~cModalCallbackProxy();                                     // 0x00809fa0
+
+private:
+    EA::UTFWin::IModalWindowCallback* mpUserCallback;                   // +0x04
+    EA::AutoRefCount<UIWindowInterface> mpFocusWindow;                  // +0x08
+    EA::AutoRefCount<IUnknown32> mpWinProc;                             // +0x0c
+};
+
+struct ICheatManagerView {
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void CloseConsole(bool bClose);                             // +0x40
+};
+
 // @ 0x008099a0
-void SPUIHelpers_BeginModal()
-{ /* creates the modal window/message box; not reconstructed */ }
+namespace SPUIHelpers {
+bool BeginModal(EA::UTFWin::IWindow* pWin, EA::UTFWin::IModalWindowCallback* pUserCallback, bool bAutoCenter)
+{
+    if (!pWin)
+        return false;
+
+    EA::UTFWin::IWindow* pMainWindow = GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    if (!pWin->GetParent())
+        pMainWindow->ChildAdd(pWin);
+
+    if (bAutoCenter) {
+        UIRectangleF parentRect = reinterpret_cast<const UIRectangleF&>(pWin->GetParent()->GetPhysicalArea());
+        parentRect.Offset(-parentRect.l, -parentRect.t);
+        CenterWindowInRect(pWin, reinterpret_cast<const EA::RectT<float>&>(parentRect));
+    }
+
+    if (sAppInstance->inner->mFlag != 0) {
+        if (!sMsgBoxObj.p) {
+            sMsgBoxObj = CreateDefaultWindow(0);
+            sMsgBoxObj.p->SetShadeColor(-1);
+            sMsgBoxObj.p->SetFillColor(0xbe3c4166);
+            UIRectangleF mainArea = reinterpret_cast<const UIRectangleF&>(*SP_WindowManager()->GetMainWindow()->GetArea());
+            sMsgBoxObj.p->SetSize(mainArea.r - mainArea.l, mainArea.b - mainArea.t);
+            sMsgBoxObj.p->SetFlag(1, 1);
+        }
+        UIWindowInterface* pModalWin = reinterpret_cast<UIWindowInterface*>(pWin);
+        UIWindowInterface* pRegistrationWindow = reinterpret_cast<UIWindowInterface*>(sModalWin8a0);
+        if ((!pRegistrationWindow || !sModalFlag896 || pModalWin == pRegistrationWindow) && !sModalFlag895) {
+            if (sMsgBoxObj.p->GetParent())
+                sMsgBoxObj.p->GetParent()->RemoveWindow(sMsgBoxObj.p);
+            pModalWin->GetParent()->AddWindow(sMsgBoxObj.p);
+            pModalWin->GetParent()->BringToFront(sMsgBoxObj.p);
+            sModalWin = pModalWin;
+        }
+    }
+
+    WMgr* pWindowManager = SP_WindowManager();
+    UIWindowInterface* pFocusWindow = pWindowManager->GetFocus(0);
+    pWindowManager->BeginModalWindow(pWin, new ("UI/cModalCallbackProxy", 0, 0, 0, 0) cModalCallbackProxy(pUserCallback, pFocusWindow));
+
+    if (SP::CheatManager())
+        reinterpret_cast<ICheatManagerView*>(SP::CheatManager())->CloseConsole(true);
+    return true;
+}
+}  // namespace SPUIHelpers
 
 // @ 0x00809c50
 namespace SPUIHelpers {
@@ -3568,6 +3648,8 @@ Holder* Holder::DeleteThis(unsigned char flags)
 }
 
 struct ScaleArgs {
+    EA::UTFWin::IWindow* source;
+    EA::UTFWin::IWindow* target;
     int kind;
     float x;
     float y;
@@ -3576,30 +3658,40 @@ struct ScaleArgs {
 };
 extern float g_half_1471064;   // 0x01471064
 static inline void  vcall4(void* o, int off, void* a, void* b, void* c, void* d) { ((void (__thiscall*)(void*, void*, void*, void*, void*))(*(void***)(o))[(off) / 4])(o, a, b, c, d); }
-__declspec(noinline) void __cdecl FUN_00809ff0(void* self);
+struct AreaPoint_00809ff0 {
+    float x, y;
+    AreaPoint_00809ff0() {}
+    AreaPoint_00809ff0(float x_, float y_) : x(x_), y(y_) {}
+};
+struct AreaRect_00809ff0 {
+    float x1, y1, x2, y2;
+    AreaRect_00809ff0(const EA::RectT<float>& r) : x1(r.mLeft), y1(r.mTop), x2(r.mRight), y2(r.mBottom) {}
+    void Offset(float dx, float dy) { x1 += dx; y1 += dy; x2 += dx; y2 += dy; }
+    AreaPoint_00809ff0 Center() const { return AreaPoint_00809ff0((x2 + x1) * 0.5f, (y2 + y1) * 0.5f); }
+};
+struct IMessageTarget_00809ff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual bool SendMsg(EA::UTFWin::IWindow* source, EA::UTFWin::IWindow* dest, const ScaleArgs& msg, bool bAlwaysSend);
+};
+static inline IMessageTarget_00809ff0& GetMgr_00809ff0() { return *(IMessageTarget_00809ff0*)GetManager_00957f30(); }
+__declspec(noinline) void __cdecl FUN_00809ff0(EA::UTFWin::IWindow* self);
 
 // @ 0x00809ff0
-void __cdecl FUN_00809ff0(void* self)
+void __cdecl FUN_00809ff0(EA::UTFWin::IWindow* self)
 {
-    float* r = (float*)vp0(vp0(self, 0x10), 0x38);
-    float a = -r[0];
-    float b = -r[1];
-    float t0 = a + r[0];
-    float t1 = b + r[1];
+    AreaRect_00809ff0 area(self->GetParent()->GetPhysicalArea());
+    area.Offset(-area.x1, -area.y1);
+    AreaPoint_00809ff0 c = area.Center();
     ScaleArgs args;
-    args.x = (r[2] + a) + t0;
-    args.y = (b + r[3]) + t1;
-    args.x *= g_half_1471064;
-    args.y *= g_half_1471064;
-    args.kind = 6;
+    args.x = c.x;
+    args.y = c.y;
     args.a = 8;
     args.b = 0x3e8;
-    void* mgr = GetManager_00957f30();
-    vcall4(mgr, 0x10, 0, (UIWindowInterface*)vp0(self, 0x10), &args, 0);
-    args.kind = 7;
+    args.kind = 6;
+    GetMgr_00809ff0().SendMsg(0, self->GetParent(), args, false);
     args.a = 0;
-    mgr = GetManager_00957f30();
-    vcall4(mgr, 0x10, 0, (UIWindowInterface*)vp0(self, 0x10), &args, 0);
+    args.kind = 7;
+    GetMgr_00809ff0().SendMsg(0, self->GetParent(), args, false);
 }
 
 // @ 0x0080a0f0
@@ -3641,7 +3733,7 @@ float cPropLayout::MeasureOverflow()
                 ITextMeasure* t = static_cast<ITextMeasure*>(w->Cast(0xf15f4bd));
                 if (t && (w->GetFlags() & 1)) {
                     UIRectangleF area;
-                    GetWindowArea(&area, w);
+                    ComputeWindowArea((WindowAreaVec4 *)&area, w);
                     int sid = w->GetStyleId();
                     cPropStyle* st = GetStyleManager(1)->GetStyle(sid, 0);
                     if (st->mMode != 2) {
@@ -3741,7 +3833,7 @@ struct Handler {
 extern char g_sfvBase0Vtbl;    // 0x13eb938
 extern char g_sfvBase1Vtbl;    // 0x13ec458
 static const float kRotEps = 1.5258789e-05f;    // 0x1419f4c
-extern const float kDeg2Rad;   // 0x1419f1c
+static const float kDeg2Rad = 0.0174532924f;    // 0x1419f1c
 struct Rect_s0082_9bc0 { float left, top, right, bottom; };
 struct IWinProc_ { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); };
 struct ISerializable_ { virtual void s0(); virtual void s1(); };
@@ -3758,9 +3850,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
   virtual ~BiStateEffect_();
 };
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
-struct CM {  // defined in UTFSpore_Win32/Types.cpp
-    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
-};
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
   float mRotAngle;                          // +0x70
@@ -3850,7 +3939,7 @@ void cPropLayout::UpdateLayout(bool active)
                     r30 = UIRectangleF(o4.x, o4.y, nr, nb);
                 }
                 UIRectangleF tmp;
-                UIRectangleF* wa = GetWindowArea(&tmp, m28.p);
+                UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
                 UIRectangleF nr(r30.l, r30.t, ((wa->r - wa->l) + r30.l) + w, r30.b);
                 ApplyRect(&nr);
                 mMoved = true;
@@ -3965,7 +4054,7 @@ void cPropLayout::Tick()
         mMoved = false;
         UIWindowInterface* par = m28.p->GetParent();
         UIRectangleF tmp;
-        UIRectangleF* wa = GetWindowArea(&tmp, m28.p);
+        UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
         float delta = mOffset - (wa->r - wa->l);
         UIWindowInterface* cur = m30.p;
         if (cur && par != cur) {
@@ -4077,7 +4166,7 @@ inline cSPUIRotateEffect_::cSPUIRotateEffect_()
 inline void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
 {
   int n = 0;
-  int axis = (int)pMat;
+  int axis;
   if (fabs(mRotAxisX) > kRotEps) { axis = 0; n = 1; }
   if (fabs(mRotAxisY) > kRotEps) { axis = 1; ++n; }
   if (fabs(mRotAxisZ) > kRotEps) { axis = 2; ++n; }

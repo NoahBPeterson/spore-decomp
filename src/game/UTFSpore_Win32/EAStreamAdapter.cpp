@@ -21,11 +21,11 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+unsigned __int64 SwizzleUint64(unsigned int, unsigned int);
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned short _byteswap_ushort(unsigned short);
 extern "C" unsigned long  _byteswap_ulong(unsigned long);
-extern "C" uint64_t ByteSwap64(uint32_t lo, uint32_t hi);   // 0x008de020
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(_byteswap_ushort, _byteswap_ulong)
 #pragma intrinsic(__rdtsc)
@@ -230,7 +230,7 @@ bool ReadUint64(IStream* pStream, uint64_t* pData, uint32_t count, int endianSou
         if (endianSource != 1) {
             while (count--) {
                 uint32_t* p = (uint32_t*)pData;
-                *pData = ByteSwap64(p[0], p[1]);
+                *pData = SwizzleUint64(p[0], p[1]);
                 ++pData;
             }
         }
@@ -369,7 +369,7 @@ bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int en
         while (count != 0) {
             uint64_t v = *pData;
             count--;
-            uint64_t tmp = ByteSwap64((uint32)v, (uint32)(v >> 32));
+            uint64_t tmp = SwizzleUint64((uint32)v, (uint32)(v >> 32));
             pData++;
             if (!pStream->Write(&tmp, 8)) {
                 ok = false;

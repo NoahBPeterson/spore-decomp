@@ -10,6 +10,8 @@ extern "C" unsigned __int64 __rdtsc();
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
+namespace hkMath { float hkFloor(float); }
+namespace hkMath { int hkFloatToInt(float); }
 struct hkCollisionContact {  // defined in Havok/_at_01113e90.cpp
     hkCollisionContact* assign(hkCollisionContact const*);  // 0x01114310
 };
@@ -1351,8 +1353,6 @@ typedef hkInplaceArray<WeightedLine, 16> LineArray;   // 0x14c bytes, 0x150 on t
 // ---- items of slice s0111b170 end
 
 // ---- items of slice s0111d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float __cdecl FUN_0120ac90(float x);                                  // 0x0120ac90  hkFloor
-extern int   __cdecl FUN_0120ad30(float x);                                  // 0x0120ad30  hkFloatToInt
 float g_01488874 = 0.1f;   // 0x1488874   0.1f
 float g_013eb964 = -0.1f;   // 0x13eb964  -0.1f
 struct MoppCodeWriter
@@ -6436,11 +6436,11 @@ void MoppChunk_s0111_c7f0::setFromFloatBox(const void* box, const float* xform)
 	{
 		{
 			const float scale = xform[3];
-			to.m_axis[i].m_lo = FUN_0120ad30(FUN_0120ac90((from.m_axis[i].m_lo - xform[i]) * scale));
+			to.m_axis[i].m_lo = hkMath::hkFloatToInt(hkMath::hkFloor((from.m_axis[i].m_lo - xform[i]) * scale));
 		}
 		{
 			const float scale = xform[3];
-			to.m_axis[i].m_hi = FUN_0120ad30(FUN_0120ac90((from.m_axis[i].m_hi - xform[i]) * scale)) + 1;
+			to.m_axis[i].m_hi = hkMath::hkFloatToInt(hkMath::hkFloor((from.m_axis[i].m_hi - xform[i]) * scale)) + 1;
 		}
 		int extent = to.m_axis[i].m_hi - to.m_axis[i].m_lo;
 		maxExtent = maxExtent > extent ? maxExtent : extent;
@@ -6659,7 +6659,7 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
         float v = this->scan[i];
         if (span[1] - span[0] < v && v < limit)
         {
-            int q = FUN_0120ad30(this->sat * v);
+            int q = hkMath::hkFloatToInt(this->sat * v);
             if (q * 0x80 < (1 << (limit0 & 0x1f)))
             {
                 if (node->flag39 == 0)
@@ -6673,7 +6673,7 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
         span += 2;
     }
 
-    unsigned u = (unsigned)FUN_0120ad30((this->sat * 0.9f) * limit);
+    unsigned u = (unsigned)hkMath::hkFloatToInt((this->sat * 0.9f) * limit);
     int bits = 0;
     if (u != 0)
     {
@@ -6696,7 +6696,7 @@ void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
         if (!(limit > minimum)) limit = minimum;
         float value = scan[i];
         if (width < value && !(limit < value)) limit = value;
-        int amount = FUN_0120ad30(this->sat * limit);
+        int amount = hkMath::hkFloatToInt(this->sat * limit);
         out[i] = above->span[i].hi + amount + 1;
         out[i - 3] = above->span[i].lo - amount;
     }
@@ -6803,8 +6803,8 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
 
     if (count == 1)
     {
-        int a = FUN_0120ad30(FUN_0120ac90((lo - this->origin[axis]) * this->sat));
-        int b = FUN_0120ad30(FUN_0120ac90((hi - this->origin[axis]) * this->sat));
+        int a = hkMath::hkFloatToInt(hkMath::hkFloor((lo - this->origin[axis]) * this->sat));
+        int b = hkMath::hkFloatToInt(hkMath::hkFloor((hi - this->origin[axis]) * this->sat));
         int base = build->cellBase[axis];
         int sh   = build->cellShift;
 
@@ -6843,8 +6843,8 @@ void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int
         b += off;
     }
 
-    int low  = FUN_0120ad30(FUN_0120ac90(recip * a));
-    int high = FUN_0120ad30(FUN_0120ac90(recip * b)) + 1;
+    int low  = hkMath::hkFloatToInt(hkMath::hkFloor(recip * a));
+    int high = hkMath::hkFloatToInt(hkMath::hkFloor(recip * b)) + 1;
 
     if (low < 1) low = 0; else if (low > 0xfe) low = 0xff;
 
@@ -7464,7 +7464,7 @@ void MoppCompiler_s0111_e2c0::buildSubTree(MoppChainNode_s0111_e2c0* node, MoppC
 
 	for (int i = 0; i < 3; ++i)
 	{
-		FUN_0120ad30(this->m_xform[3] * this->m_xform[5]);
+		hkMath::hkFloatToInt(this->m_xform[3] * this->m_xform[5]);
 		MCW_s0111_e2c0(node, 0x44 + 4 * i) = 0;
 		MCW_s0111_e2c0(node, 0x50 + 4 * i) = 0x7fffffff;
 	}
@@ -8311,7 +8311,7 @@ void MoppQuery_s0111_f260::mergeBuckets(MoppPrimArray_s0111_f260* prims, MoppBuc
 
 	int32_t count = (int32_t)((char*)mid - (char*)cur) / 16;
 	outA->m_count = count;
-	outA->m_remain = FUN_0120ad30((float)count * (float)extra / (float)prims->m_count);
+	outA->m_remain = hkMath::hkFloatToInt((float)count * (float)extra / (float)prims->m_count);
 	outB->m_count = (int32_t)((char*)endA - (char*)endB) / 16;
 	outB->m_remain = arg - outA->m_remain;
 	outA->m_first = base;

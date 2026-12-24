@@ -33,3 +33,7 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?Write@cSPSimPlanetHighLOD@@QAE_NPAUIStream@@@Z  00ff5a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffa690@SP@@YAXXZ  00ffa690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9520@@YAXXZ  00ff9520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff8460@PooledRegion@@QAEPAU1@XZ  00ff8460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffaa90@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXH@Z  00ffaa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff6570@@YAXPAHHHHH@Z  00ff6570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffaf20@SP@@YGXI@Z  00ffaf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

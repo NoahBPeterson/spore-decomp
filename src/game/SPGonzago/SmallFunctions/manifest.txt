@@ -383,7 +383,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetTarget@cVehicle_s00dc_4d00@@QAEXPAURefObj4@@@Z  00dc4d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00dd1230  00dd1230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00dd1ca0  00dd1ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?SetPosition@cSPUIEventLog_s00dd_5a10@@QAEXMM@Z  00dd5a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?SetPosition@cSPUIEventLog@SP@@QAEXMM@Z  00dd5a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00de46c0  00de46c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00deced0  00deced0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00df5420@cDownloadDialog_s00df_5420@@QAE_NXZ  00df5420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

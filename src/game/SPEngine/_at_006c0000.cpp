@@ -310,6 +310,7 @@ float* FUN_006c3780(float* outA, float* outB, const float* base, const float* di
 
 // ---- items of slice s006bfda0 begin (migrated; header-class stand-ins renamed _s<va>) ----
 #include "EA/IO/PositionType.h"
+#include "EA/IO/FileStream.h"
 
 namespace EA {
 namespace IO { class IStream; }
@@ -1061,8 +1062,7 @@ struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
         u16   mnCompressionType; // +0x60
     };
     u32   field44;             // +0x64
-    u32   mnPosition;          // +0x68
-    u32   mnSize;              // +0x6c
+    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} } mPos;
     u8    mStreamFlags;        // +0x70
     RecAtomic_006c0b20 mnOpenCount; // +0x74
     PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
@@ -1080,16 +1080,15 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePack
       mnSizeDecompressed(info[3]),
       mnCompressionInfo(info[4]),
       field44(info[5]),
-      mnPosition(0),
-      mnSize(0),
+      mPos(),
       mStreamFlags(0),
       mnOpenCount(1)
 {
     mStreamMemory.m1();
     if (mnCompressionType != 0) {
-        mnSize = mnSizeDecompressed;
+        mPos.size = mnSizeDecompressed;
     } else {
-        mnSize = mnCompressedSize;
+        mPos.size = mnCompressedSize;
         if (mnCompressedSize > 0x200)
             return;
     }
@@ -1192,11 +1191,10 @@ struct PFRWBaseA_6c0ed0 {
 };
 struct PFRWBaseB_6c0ed0 { virtual void b0(); ~PFRWBaseB_6c0ed0() {} };
 struct PFRWMem_6c0ed0 { char d[0x24]; ~PFRWMem_6c0ed0(); };     // 0x93bde0
-struct PFRWFile_6c0ed0 { char d[0x22c]; ~PFRWFile_6c0ed0(); };  // 0x931e70
 struct PFRWClose_6c0ed0 { void Close(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
     PFRWMem_6c0ed0  mem;         // +0x24
-    PFRWFile_6c0ed0 file;        // +0x48
+    EA::IO::FileStream file;        // +0x48
     ~PFRecordWriteDtorView_6c0ed0();
 };
 
@@ -2085,12 +2083,12 @@ template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<2> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006c5c60
+// @ 0x006c5c60 ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<2> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006c5fb0
+// @ 0x006c5fb0 ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Cylinder<AxisX>, ByteBones4, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
@@ -2100,7 +2098,7 @@ template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006c6630
+// @ 0x006c6630 ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);

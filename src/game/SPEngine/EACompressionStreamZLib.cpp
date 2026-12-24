@@ -204,7 +204,7 @@ class StreamDecompressionZLib_s0067_d550 : public IStream_s0067_d550, public Ref
   StreamDecompressionZLib_s0067_d550(int unusedArg);   // @ 0x0067d800
   ~StreamDecompressionZLib_s0067_d550();               // @ 0x0067dbc0
 
-  bool Open(IStream_s0067_d550* pStream);              // @ 0x0067d890
+  bool Open(IStream_s0067_d550* pStream);              // 0x0067d890
   bool Close();                              // @ 0x0067da10
   int ReadData(void* pData, uint32_t nSize); // @ 0x0067d960 (IStream::Read)
 
@@ -536,25 +536,22 @@ EA::IO::StreamDecompressionZLib_s0067_d550::StreamDecompressionZLib_s0067_d550(i
   (void)unusedArg;
 }
 
+template <class T> struct Ref_d890 { T* mpObject; void operator=(T* pObject) { T* const pTemp = mpObject; if (pObject != pTemp) { if (pObject) pObject->AddRef(); mpObject = pObject; if (pTemp) pTemp->Release(); } } };
 // @ 0x0067d890
 bool EA::IO::StreamDecompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStream)
 {
   bool result = false;
   if (pStream) {
-    mInputStream = pStream;
-    bool wasInited = mbInited;
+    ((Ref_d890<IStream_s0067_d550>&)mInputStream) = pStream;
+    const bool wasInited = mbInited;
     if (((EA::IO::StreamDecompressionZLib*)this)->InitPointers()) {
-      uint32_t nRead = mInputStream.mpObject->Read(mpInputBuffer, mnInputBufferSize);
-      mpZLibStream->avail_in = nRead;
+      const uint32_t n = mInputStream.mpObject->Read(mpInputBuffer, mnInputBufferSize);
+      mpZLibStream->avail_in = n;
       mpZLibStream->next_in = mpInputBuffer;
+      result = (n != (uint32_t)-1);
       mbEOF = (mpZLibStream->avail_in != mnInputBufferSize);
-      result = (nRead != (uint32_t)-1);
       if (result) {
-        if (wasInited) {
-          mbOpen = (inflateReset(mpZLibStream) == 0);
-          return mbOpen;
-        }
-        result = (inflateInit_(mpZLibStream, "1.2.3", sizeof(z_stream_s)) == 0);
+        result = wasInited ? (inflateReset(mpZLibStream) == 0) : (inflateInit_(mpZLibStream, "1.2.3", sizeof(z_stream_s)) == 0);
       }
     }
   }

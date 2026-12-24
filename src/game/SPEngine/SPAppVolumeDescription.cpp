@@ -9,6 +9,7 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Hash/HashString.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace EA {
 namespace Swarm {
@@ -222,8 +223,6 @@ struct StreamRead_s007ee630 {
 struct VolumeCtor_s007ee630 { int Construct(); };  // 0x007ee540: cVolumeDescription ctor returns this
 extern "C" unsigned char g_013f1fdc[];             // 0x013f1fdc: "Swarm" allocator tag
 extern "C" int __cdecl FUN_00f473a0(...);          // 0x00f473a0
-extern "C" void __cdecl FUN_0093a780(...);         // 0x0093a780: EA::IO::ReadInt32
-extern "C" void __cdecl FUN_0093a800(...);         // 0x0093a800: EA::IO::ReadUint64
 extern "C" int __cdecl FUN_007ee630(int a4)
 {
     int t1007;
@@ -254,9 +253,9 @@ extern "C" int __cdecl FUN_007ee630(int a4)
     t1017 = (int)(t1013);
     ((StreamRead_s007ee630*)(t1017))->s12((int)(t1016), (int)((int)12));
     t1021 = (int)(t1012 + (int)20);
-    FUN_0093a780((unsigned int)(t1013), (unsigned int)(t1021), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1013)), (int32_t *)((unsigned int)(t1021)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1025 = (int)(t1012 + (int)40);
-    FUN_0093a800((unsigned int)(t1013), (unsigned int)(t1025), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadUint64((EA::IO::IStream *)((unsigned int)(t1013)), (uint64_t *)((unsigned int)(t1025)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1029 = (int)(t1012 + (int)60);
     t1030 = (int)((int)8);
     do {
@@ -307,8 +306,6 @@ void VolumeCmd::SliceSpacing(EA::ArgScript::cArguments_s007e_e060* args)
 }
 
 // @ 0x007ee7b0  "material" command: hash the resource name (lifted byte-exact form)
-struct ArgList_s007ee7b0 { int FUN_00838320(unsigned int); };  // 0x00838320: cArguments::MainArguments(1)
-extern "C" int __cdecl FUN_00932e80(...);   // 0x00932e80: EA::Hash::FNV1_String8
 extern "C" void __fastcall FUN_007ee7b0(char* self, int edx_unused, int a4)
 {
     int t1002;
@@ -319,9 +316,9 @@ extern "C" void __fastcall FUN_007ee7b0(char* self, int edx_unused, int a4)
     int t1011;
     t1002 = (int)((int)(self));
     t1003 = (int)((int)(a4));
-    t1006 = (int)((ArgList_s007ee7b0*)(t1003))->FUN_00838320((unsigned int)((int)1));
+    t1006 = (int)((EA::ArgScript::cArguments*)(t1003))->MainArguments((unsigned int)((int)1));
     t1007 = (int)(*(int*)((char*)(t1006)));
-    t1010 = (int)FUN_00932e80((unsigned int)(t1007), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1010 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1007)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     t1011 = (int)(*(int*)((char*)(t1002) + 12));
     *(int*)((char*)(t1011) + 48) = (int)(t1010);
     *(int*)((char*)(t1011) + 52) = (int)((int)0);
@@ -497,7 +494,6 @@ struct EffectCmdVtbl_s007ef080 {
 struct EffectString_s007ef080 { void FUN_00454cb0(unsigned int, unsigned int); };         // 0x00454cb0: BasicString::assign
 struct VolumeCtor_s007ef080 { int FUN_007ee540(); };                                      // 0x007ee540
 struct DescInit_s007ef080 { void FUN_007ee7f0(unsigned int); };                            // 0x007ee7f0
-struct ArgParse_s007ef080 { int FUN_00838020(unsigned int, unsigned int, unsigned int); }; // 0x00838020
 struct InheritedA_s007ef080 { int FUN_00a6f090(unsigned int, unsigned int, unsigned int); };// 0x00a6f090
 extern "C" size_t strlen(const char*);
 void cVolumeEffectCommand::Execute(void* args)
@@ -526,7 +522,7 @@ void cVolumeEffectCommand::Execute(void* args)
     t1003 = (int)((int)&v_l244);
     t1005 = (int)((int)(this));
     t1006 = (int)((int)(args));
-    t1009 = (int)((ArgParse_s007ef080*)(t1006))->FUN_00838020((unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)3));
+    t1009 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)3));
     t1010 = (int)(t1009);
     t1011 = (int)(*(int*)((char*)(t1010)));
     t1012 = (int)(t1011);

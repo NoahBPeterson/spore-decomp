@@ -112,40 +112,24 @@ void RwArenaSubrefsData::growDict(unsigned int requested)
 	((RwArenaTable<SubrefDictEntry>*)this)->Grow(requested);
 }
 
-// @ 0x011eb410
-// subreference-container constructor -- clears both 0x20-byte sub-tables
-// (8 dwords each) and pre-grows 8-byte / 0x18-byte element stores via the grow helpers.
-int* RwArenaSubrefsData::ctor(int arg)
-{
-	int* self = (int*)this;
-	int  zero = 0;
-	self[0] = arg;
-	self[1] = zero;
-	self[2] = zero;
-	self[3] = zero;
-	self[4] = zero;
-	self[1] = zero;
-	self[5] = zero;
-	self[6] = zero;
-	self[7] = zero;
-	((RwArenaSubrefsData*)self)->growRec(0x10);
-	((RwArenaSubrefsData*)self)->growRec(0);
-	self[7] = zero;
+struct Resource_410 { void* mParts[4]; Resource_410(void* p = 0) { for (int i = 0; i < 4; ++i) mParts[i] = 0; mParts[0] = p; } };
+template <typename T> struct Table_410 {
+    RwArenaAllocator* mAllocator;
+    Resource_410 mResource;
+    T* mItems;
+    unsigned int mCapacity;
+    unsigned int mCount;
+    Table_410(RwArenaAllocator* a) : mAllocator(a) { mItems = 0; mCapacity = 0; mCount = 0; Reserve(16); Reserve(0); mCount = 0; }
+    void Reserve(unsigned int n);
+    __forceinline void Resize(unsigned int n) { Reserve(n); mCount = n; }
+};
+struct R1_410 { int a[2]; };
+struct R2_410 { int a[6]; };
+struct Subrefs_410 { Table_410<R1_410> mRecords; Table_410<R2_410> mDictionary; Subrefs_410(RwArenaAllocator* a); };
 
-	int* s2 = self + 8;
-	s2[0] = arg;
-	s2[1] = zero;
-	s2[2] = zero;
-	s2[3] = zero;
-	s2[4] = zero;
-	s2[1] = zero;
-	s2[5] = zero;
-	s2[6] = zero;
-	s2[7] = zero;
-	((RwArenaSubrefsData*)s2)->growDict(0x10);
-	((RwArenaSubrefsData*)s2)->growDict(0);
-	s2[7] = zero;
-	return self;
+// @ 0x011eb410
+Subrefs_410::Subrefs_410(RwArenaAllocator* a) : mRecords(a), mDictionary(a)
+{
 }
 
 // @ 0x011eb490

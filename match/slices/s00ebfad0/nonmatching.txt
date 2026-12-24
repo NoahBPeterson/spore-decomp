@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ebfad0  234  schedule: complete; difftest WEAK (195 valid, 24.3% cov). Two-phase UI-layout teardown; the inlined eastl vector<bool> erase (DoInsertValue triple) and copy+swap destructor (0x00ebf480) sequences differ in scheduling and temp-allocator handling.

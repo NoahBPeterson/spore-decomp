@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/cmn/delayline.cpp  ?CalcChannelPointers@DelayLine@core@audio@rw@@QBEXPAUChannelPointers@234@HH@Z  0114d9f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/delayline.cpp  ?WrapCursor@DelayLine@core@audio@rw@@QBEPAMPBUChannelPointers@234@H@Z  0114da40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/delayline.cpp  ?Resize@DelayLine@core@audio@rw@@QAE_NH@Z  0114d840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

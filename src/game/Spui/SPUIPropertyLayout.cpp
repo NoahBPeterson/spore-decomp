@@ -344,7 +344,7 @@ struct Variant_s0082_8c30 {
   char data[0x10];
   unsigned short mFlags;
   unsigned short mTypeId;
-  Variant_s0082_8c30() : mFlags(0) {}               // the original leaves mTypeId unset
+  Variant_s0082_8c30() : mFlags(0), mTypeId(0) {}
   ~Variant_s0082_8c30() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
   Variant_s0082_8c30& operator=(const Variant_s0082_8c30& o);   // 0x00542b80
 };
@@ -355,7 +355,7 @@ struct VarSlot {
     unsigned extra;
     struct { unsigned short extraLo, extraHi; };
   };
-  VarSlot() { extraHi = 0; }             // only the high half is cleared
+  VarSlot() {}
 };
 struct MapNode {
   unsigned key;
@@ -363,24 +363,33 @@ struct MapNode {
   Variant_s0082_8c30 v;
   unsigned flags;
 };
-struct MapPair {      // value_type passed to Insert (copied into the vector)
+struct MapPair {
   unsigned key;
   VarSlot s;
+  MapPair(unsigned k, const VarSlot& o) : key(k) { s.v = o.v; s.extra = o.extra; }
 };
+extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag) throw(...);   // 0x00d01210
 struct MapVec {       // sorted vector of MapNode values
   MapNode* mBegin;    // +0x2c
   MapNode* mEnd;      // +0x30
-  MapNode* Insert(MapNode* pos, const MapPair* value);   // 0x00828b80
+  MapNode* mCapacity;
+  char mAllocator[8];
+  bool mCompare;      // +0x40
+  MapNode* Insert(MapNode* pos, const MapPair* value);
+  __forceinline MapNode* FindOrInsert(const MapPair& b) {
+    MapNode* end = mEnd;
+    MapNode* it = Fd01210(mBegin, end, (unsigned*)&b.key, mCompare);
+    if (it != end && !(b.key < it->key))
+      return it;
+    return Insert(it, &b);
+  }   // 0x00828b80
 };
 class cEntryMap {
  public:
   char pad0[0x2c];
   MapVec mVec;        // +0x2c
-  char pad34[0x40 - 0x34];
-  bool mFlag;         // +0x40
   bool Set(unsigned key, const Variant_s0082_8c30* value, unsigned flags, IRef* ref);
 };
-extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag) throw(...);   // 0x00d01210
 // ---- items of slice s00828c30 end
 
 struct PropertyEntry {
@@ -775,20 +784,12 @@ bool CPL::func24h()
 // @ 0x00828c30
 bool cEntryMap::Set(unsigned key, const Variant_s0082_8c30* value, unsigned flags, IRef* ref)
 {
-  MapNode* it;
+  MapNode* n;
   {
     VarSlot a;
-    MapPair b;
-    b.key = key;
-    b.s.v = a.v;
-    b.s.extra = a.extra;
-    MapVec& vec = mVec;
-    MapNode* end = vec.mEnd;
-    it = Fd01210(vec.mBegin, end, &b.key, mFlag);
-    if (it == end || b.key < it->key)
-      it = vec.Insert(it, &b);
+    MapPair b(key, a);
+    n = mVec.FindOrInsert(b);
   }
-  MapNode* n = it;
   n->v = *value;
   n->flags = flags | 4;
   IRef* old = n->p;

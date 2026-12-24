@@ -1,4 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?qb_enable@@YA_NPAVanim_qb@@H@Z  00a01b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??0Rec@@QAE@ABU0@@Z  00a093b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?saFillClips@@YAXUClipIterator_00a0ade0@@IPBUsaClip@@@Z  00a0ade0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

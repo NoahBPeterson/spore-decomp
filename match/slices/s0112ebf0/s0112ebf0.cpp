@@ -326,21 +326,28 @@ int FUN_0112f230(float* p, int obj)
     return 0;
 }
 
-// @ 0x0112f2d0 -- playback progress (looped samples / total), or -1.
-int FUN_0112f2d0(int p, float* out)
+// The WAVE player's state, as far as the progress query reads it.
+struct WavePlayerProgress
 {
-    if ((*(int*)(p + 0x10) != 1) || *(int*)(p + 0xc) == 0 || *(int*)(p + 0xc) == 1)
-    {
-        int iVar1 = *(int*)(p + 0xb8);
-        if (iVar1 != 0)
-        {
-            f32 a = (f32)iVar1;
-            if (iVar1 < 0) a += 4.2949673e+09f;
-            f32 b = (f32)*(int*)(p + 0xbc);
-            if (*(int*)(p + 0xbc) < 0) b += 4.2949673e+09f;
-            *out = a / b;
-            return 0;
-        }
+    u8  pad00[0xc];
+    int mState;           // +0x0c
+    int mStarted;         // +0x10
+    u8  pad14[0xa4];
+    u32 mSamplesPlayed;   // +0xb8
+    u32 mSampleRate;      // +0xbc
+};
+
+// @ 0x0112f2d0 -- playback progress (looped samples / total), or -1.
+int FUN_0112f2d0(WavePlayerProgress* self, float* out)
+{
+    if (self->mStarted == 1 && self->mState != 0 && self->mState != 1) {
+        *out = -1.0f;
+        return 0;
+    }
+    unsigned v = self->mSamplesPlayed;
+    if (v != 0) {
+        *out = (float)v / self->mSampleRate;
+        return 0;
     }
     *out = -1.0f;
     return 0;

@@ -8,6 +8,8 @@
 #include <string.h>
 #include <math.h>
 #include "SP/cObstacleManager.h"
+#include "EA/IO/IStream.h"
+#include "Spui/cUIHints.h"
 typedef ObstacleMultimap::InsertResult InsertResult;
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -254,29 +256,28 @@ void Variant_s00571ee0::Clear()
         Destruct(0);
 }
 
-struct IStream;
-IStream* __cdecl WriteBytes_s00571f10(IStream* s, const void* p, uint32_t n);   // 0x93a9a0
+EA::IO::IStream* __cdecl WriteBytes_s00571f10(EA::IO::IStream* s, const void* p, uint32_t n);   // 0x93a9a0
 
 // @ 0x00571f10
-IStream* __cdecl WriteBool(IStream* s, bool b)
+EA::IO::IStream* __cdecl WriteBool(EA::IO::IStream* s, bool b)
 {
     b = (b != 0);
     return WriteBytes_s00571f10(s, &b, 1);
 }
 
 namespace EA { namespace IO {
-uint32_t __cdecl WriteUint32_s00571f40(IStream* s, const uint32_t* p, uint32_t n, int endian);
+uint32_t __cdecl WriteUint32_s00571f40(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);
 } }
 
 struct IStreamHolder_s00571f40 {
     PV4_s5700 PV2_s5700
-    virtual IStream* GetStream();     // +0x18
+    virtual EA::IO::IStream* GetStream();     // +0x18
 };
 struct ISerializer_s00571f40 {
     PV8_s5700
     virtual IStreamHolder_s00571f40* GetHolder();   // +0x20
 };
-inline uint32_t WriteUint32_s00571f40_inline(IStream* st, uint32_t v)
+inline uint32_t WriteUint32_s00571f40_inline(EA::IO::IStream* st, uint32_t v)
 {
     return EA::IO::WriteUint32_s00571f40(st, &v, 1, 0);
 }
@@ -317,8 +318,7 @@ struct cAppModeEditorBase_s00572450 {
 
 }
 
-struct cUIManager_s00572550 { void SetMode(int a, int b); };    // 0x67c420
-cUIManager_s00572550* __cdecl UIManager_s00572550();            // 0x67cac0
+cUIHints* __cdecl UIManager_s00572550();            // 0x67cac0
 namespace SP {
 struct cGameState_s00572550 { bool IsReady(); };                // 0x678ed0
 cGameState_s00572550* __cdecl GameState_s00572550();            // 0x67caf0
@@ -328,7 +328,7 @@ cGameState_s00572550* __cdecl GameState_s00572550();            // 0x67caf0
 void __cdecl ResetUIIfReady()
 {
     if (SP::GameState_s00572550()->IsReady())
-        UIManager_s00572550()->SetMode(1, 1);
+        UIManager_s00572550()->SetEnabled(1, 1);
 }
 
 // ---- moved from slice s00572580 ----

@@ -23,4 +23,3 @@
 009676a0  alignment helper: VC8 folds ((n-1)|7)+1-1 into a plain mask, while the
           original keeps the inc/dec pair and tail-merges the two zero exits.
           original marshals the two float args through x87 stack slots.
-00967bc0  WinComboBox::OnMouseUp; same float-argument marshalling difference.

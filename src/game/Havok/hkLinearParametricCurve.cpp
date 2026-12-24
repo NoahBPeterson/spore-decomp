@@ -241,30 +241,32 @@ void hkLinearParametricCurve::getBinormal(float t, hkVector4& out)
     out.w = 0.0f;
 }
 
+// copies one vector, member by member
+static __forceinline void CopyVector(hkVector4& to, const hkVector4& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+    to.w = from.w;
+}
+
 // @ 0x01095960
 void hkLinearParametricCurve::getPointsToDraw(void* outp)
 {
-    int n = mPointCount;
     hkArray<hkVector4>& out = *(hkArray<hkVector4>*)outp;
-    if (out.getCapacity() < n) {
+    if (out.getCapacity() < mPointCount) {
         if ((out.m_capacityAndFlags & hkArray<hkVector4>::DONT_DEALLOCATE_FLAG) == 0) {
-            hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
-            mem->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(hkVector4), 0x14);
+            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+            memory->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(hkVector4), 0x14);
         }
-        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
-        out.m_data = (hkVector4*)mem->allocateChunk(n * (int)sizeof(hkVector4), 0x14);
-        out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | n;
+        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_threadMemoryTls);
+        out.m_data = (hkVector4*)memory->allocateChunk(mPointCount * (int)sizeof(hkVector4), 0x14);
+        out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | mPointCount;
     }
-    out.m_size = n;
-    hkVector4* src = mpPoints;
-    hkVector4* dst = out.m_data;
-    int i = 0;
-    for (; i + 3 < n; i += 4) {
-        dst[i] = src[i];
-        dst[i + 1] = src[i + 1];
-        dst[i + 2] = src[i + 2];
-        dst[i + 3] = src[i + 3];
-    }
-    for (; i < n; ++i)
-        dst[i] = src[i];
+    out.m_size = mPointCount;
+    const int size = out.m_size;
+    const hkVector4* const from = mpPoints;
+    hkVector4* const to = out.m_data;
+    for (int i = 0; i < size; i++)
+        CopyVector(to[i], from[i]);
 }

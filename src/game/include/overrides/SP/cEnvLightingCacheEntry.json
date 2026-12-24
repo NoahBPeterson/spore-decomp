@@ -1,0 +1,17 @@
+{
+  "SP::cEnvLightingCacheEntry": {
+    "append": [
+      {
+        "name": "mRefCount",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "name": "mGridIndex",
+        "desc": "prim:int",
+        "size": 4
+      }
+    ],
+    "evidence": "retail copies five words after mShaderData: the copy constructor 0x007068c0 moves +0x1c0..+0x1c8 (mPosition) as floats, then +0x1cc and +0x1d0 as integers. CreateEnvLightSample 0x007074e0 zeroes +0x1cc and stores its third argument, the grid index, at +0x1d0; 0x00707790 decrements +0x1cc, clears mEnvGridMap[+0x1d0] at zero and frees the slot. The slot stride is 0x1f0 with the element at +0x10, so the element is 0x1e0 bytes."
+  }
+}

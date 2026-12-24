@@ -13,12 +13,13 @@ extern "C" char g_1485720[];
 
 #include "game/types.h"
 #include <math.h>
+#include "EA/UTFWin/AllocAligned.h"
+void * __fastcall FadeEffect_Ctor(void *);
 
 // unnamed retail callees (address in the comment)
 extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                        // 0x009512c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-void __fastcall FadeEffect_ctor(void* self);                                                    // 0x00963db0
 
 // ---- items of slice s0097e590 begin
 // @ 0x0097e590
@@ -108,7 +109,7 @@ struct InflateEffect {                           // UI::InflateEffect : FadeEffe
 // @ 0x0097e690  UI::InflateEffect::InflateEffect
 InflateEffect::InflateEffect()
 {
-    FadeEffect_ctor(this);
+    FadeEffect_Ctor(this);
     const float one = *(const float*)g_1485720;
     *(void* volatile*)((char*)this + 0x60) = (void*)g_14426a0;
     *(void**)this = (void*)g_14434d0;
@@ -126,7 +127,6 @@ int    __cdecl FUN_009512c0();
 }
 
 extern "C" {
-void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);
 }
 
 // factory objects: CreateInstance is __thiscall(factory, unused, group) -> ret 8
@@ -141,9 +141,9 @@ void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
 
     if (grp == 0)
         grp = FUN_009512c0();
-    p = (char*)FUN_009512d0(0xb8, 8, (const char*)g_14435bc, grp);
+    p = (char*)AllocAligned(0xb8, 8, (const char*)g_14435bc, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
-        FadeEffect_ctor(p);
+        FadeEffect_Ctor(p);
         float one = g_kOne;
         *(void* volatile*)(p + 0x60) = (void*)g_14426a0;
         *(void**)p = (void*)g_14434d0;

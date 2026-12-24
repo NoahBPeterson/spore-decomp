@@ -377,7 +377,7 @@ struct ProfileNodeTable {
     i.mpBucket = mpBucketArray + mnBucketCount;
     return i;
   }
-  HashIter find(const unsigned& key) const;                                   // 0x00645ed0
+  __declspec(noalias) HashIter find(const unsigned& key) const;                                   // 0x00645ed0
   HashResult insert(const HashPair& value, bool b);                           // 0x007c3990
 };
 extern ProfileNodeTable gNodeTable;                                           // 0x0152d69c

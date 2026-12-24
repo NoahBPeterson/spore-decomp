@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-0082b9c0  -  stub: placeholder body (ours 1 bytes, retail 1496 bytes); needs real source. Was noted as complete: SerializeHelperProcessTokens2: 1496-byte token serializer (jump table over 19 token types, per-type vtable reads) not reconstructed [equiv: UNSUPPORTED, skeleton has no behaviour to compare]
-0082c210  -  stub: placeholder body (ours 1 bytes, retail 519 bytes); needs real source. Was noted as complete: WriteHitmaskInline: 528-byte token-emit body (output-interface vtable writes) not reconstructed [equiv: UNSUPPORTED, skeleton has no behaviour to compare]

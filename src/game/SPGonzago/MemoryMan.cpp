@@ -44,6 +44,11 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+#include "EA/Allocator/ContextCoreAllocator.h"
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
+struct OSGlobalNode;
+bool EA_ReleaseOSGlobal(OSGlobalNode *);
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
@@ -154,13 +159,11 @@ namespace SPUIHelpers {
 extern "C" void AnchorWindowToWindow_00807340(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a) throw(...);    // 0x00807340
 }
 namespace SPUIHelpers {
-void BeginModal(IWindow_s005f_e1d0* window, void* callback, int a);                              // 0x008099a0
 }
 namespace SPUIHelpers {
 extern "C" void* GetImageFromLayout_008061c0(cSPUILayout_s005f_e1d0* layout, uint32_t id) throw(...);                           // 0x008061c0
 }
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005f_e1d0* window, void* image, int a);                             // 0x008068d0
 }
 namespace SP {
 }
@@ -434,7 +437,6 @@ struct cOnlineTab {
     void  FUN_00f46cf0(int a1, int a2, int a3, int a4); // url builder
 };
 extern "C" __declspec(dllimport) int __stdcall HeapFree(void*, unsigned long, void*);
-extern char __cdecl cdecl_f935ad0(void*);
 extern void* __cdecl cdecl_f935c80(int, void*);
 extern char* gpSharedData;  // 0x016c8b40
 // ---- items of slice s00f46560 end
@@ -512,7 +514,7 @@ void cSPUIChoiceDialog::Show()
   if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61f3ce5, true)) {
     if (EA::UTFWin::IButton* button = (EA::UTFWin::IButton*)window->Cast(0x8ed27e7a)) button->SetButtonStateFlag(4, true);
   }
-  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) SPUIHelpers::BeginModal(window, mpModalCallback, 0);
+  if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x61b2daa, true)) SPUIHelpers::BeginModal(window, (EA::UTFWin::IModalWindowCallback *)mpModalCallback, 0);
 }
 
 // @ 0x005fe760
@@ -600,7 +602,7 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
   if (imageID) {
     if (IWindow_s005f_e1d0* window = LayoutFindWindow(mpLayout,0x62e9622, true)) {
       void* image = SPUIHelpers::GetImageFromLayout_008061c0(mpLayout, imageID);
-      SPUIHelpers::SetWindowImage(window, image, -1);
+      SetWindowDrawableImage((UIWindowInterface *)window, image, -1);
     }
   }
 }
@@ -667,7 +669,6 @@ XmlReader::~XmlReader()
 }
 
 // declarations the moved XmlReader/XmlTextReader functions need (as in the original object)
-extern void __cdecl FUN_00925bf0();                 // 0x00925bf0 (StackAllocator core alloc)
 extern void __cdecl FUN_00925c20();                 // 0x00925c20 (StackAllocator core free)
 extern void __cdecl FUN_00c2e4e0();                 // 0x00c2e4e0 (bare-ret callback)
 void FUN_009032e0(void* parser, void* ctx);        // 0x009032e0
@@ -685,7 +686,7 @@ char XmlReader::InitAllocator(EA::IO::IStream* pStream, const uint16_t* pPath)
     EA::Allocator::StackAllocator_s0090_0410* a = (EA::Allocator::StackAllocator_s0090_0410*)t->mAllocator;
     a->Reset();
     a->mnDefaultBlockSize = 0x200;
-    a->Init(0, 0, (void*)&FUN_00925bf0, (void*)&FUN_00925c20, &t->mAllocatorContextName);
+    a->Init(0, 0, (void*)&EA::Allocator::ContextCoreAllocator::allocate2, (void*)&FUN_00925c20, &t->mAllocatorContextName);
     EA::IO::IStream* old = t->mpInputStream;
     if (pStream != old) {
         if (pStream != 0)
@@ -1039,7 +1040,6 @@ typedef void  (__thiscall* FnP2i)(void*, int, int);
 typedef char  (__thiscall* FnB)(void*);
 typedef void* (__thiscall* FnRetP2)(void*, int, int);
 
-extern "C" void* FUN_00607a60();
 extern "C" void  FUN_00809db0(void*, void*);
 extern "C" void  GetURL(unsigned int, void*);
 extern "C" void  FUN_004e0850(void*, const wchar_t*, ...);
@@ -1125,7 +1125,7 @@ void cOnlineTab_s00f46560::FUN_00f46cf0(int a1, int a2, int a3, int a4) {
     FUN_004e0850(&mUrl, L"%I64u/", a1, a2);
     FUN_004e0850(&mUrl, L"%d/", a3);
     FUN_004e0850(&mUrl, L"%d", a4);
-    void* am = FUN_00607a60();
+    void* am = SP::Pollen::AuthManager();
     union {
         void (__thiscall cOnlineTab_s00f46560::*m)(int);
         void (__thiscall *f)(cOnlineTab_s00f46560*, bool);
@@ -1240,7 +1240,7 @@ void cScreen::FUN_00f47120() {
 
 // @ 0x00f47170
 bool cScreen::FUN_00f47170(int a1, int a2) {
-    void* am = FUN_00607a60();
+    void* am = SP::Pollen::AuthManager();
     unsigned char bl = (*(FnB)Vslot(am, 0x24))(am);
     FUN_00f47080(bl == 0 ? 1 : 0);
     {
@@ -1312,7 +1312,7 @@ void ShutdownSharedAllocator()
 {
     char* p = gpSharedData;
     if (p) {
-        char ok = cdecl_f935ad0(p);
+        char ok = EA_ReleaseOSGlobal((OSGlobalNode *)p);
         p = gpSharedData;
         if (ok && p) {
             ((Method*)(p + 0x18))->M();
@@ -1324,18 +1324,22 @@ void ShutdownSharedAllocator()
 }
 }  // namespace EA::Allocator
 
+struct PoolCtorView {                                   // SP::cSPMemPool
+    PoolCtorView(size_t size, int flags, unsigned debugFlags, const char* pName, const char* pFile, int line) throw();   // 0x00927860
+    int  mStorage[0x146];
+};
+struct SharedPoolData {                                 // the 0x530-byte block shared between modules
+    struct Link { Link* mpPrev; Link* mpNext; Link() { mpNext = 0; mpPrev = 0; } } mList;
+    int          mUnused08, mUnused0c;
+    struct Lock { int mSize; bool mbLocked; Lock() : mSize(0x2b5c), mbLocked(false) {} } mLock;
+    PoolCtorView mPool;                                 // +0x18
+    void* operator new(size_t size) throw() { return HeapAlloc(GetProcessHeap(), 0, size); }
+    SharedPoolData() : mList(), mLock(), mPool(0, 0, 1, 0, 0, 0) {}
+};
 // @ 0x00f47480
 void* f_47480()
 {
-    char* p = (char*)HeapAlloc(GetProcessHeap(), 0, 0x530);
-    if (p) {
-        *(int*)(p + 4) = 0;
-        *(int*)p = 0;
-        *(int*)(p + 0x10) = 0x2b5c;
-        *(p + 0x14) = 0;
-        ((Method6*)(p + 0x18))->M(0, 0, 1, 0, 0, 0);
-    }
-    return p;
+    return new SharedPoolData;
 }
 
 // @ 0x00f474d0

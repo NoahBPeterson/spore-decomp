@@ -10,7 +10,7 @@
 
 namespace SP {
 
-// dev size 0x24 -> retail size 0x24 (re-laid from the PDB, unverified in retail)
+// dev size 0x24 -> retail size 0x2c (override)
 #pragma pack(push, 4)
 struct cLightingInfoInternal : public SP::cLightingInfo /* +0x0 */, public eastl::intrusive_list_node /* +0x4 */ {
  public:
@@ -20,12 +20,14 @@ struct cLightingInfoInternal : public SP::cLightingInfo /* +0x0 */, public eastl
 
  public:  // data (retail offsets)
   cSPVector3 mPosition;                                        // 0x00c relaid
-  int mLocalCellID;                                            // 0x018 relaid
-  int mLocalCacheID;                                           // 0x01c relaid
-  int mEnvCacheID;                                             // 0x020 relaid
+  float mRadius;                                               // 0x018 retail-only
+  float mFade;                                                 // 0x01c retail-only
+  int mLocalCellID;                                            // 0x020 (dev 0x018) relaid
+  int mLocalCacheID;                                           // 0x024 (dev 0x01c) relaid
+  int mEnvCacheID;                                             // 0x028 (dev 0x020) relaid
 };
 #pragma pack(pop)
-// sizeof(cLightingInfoInternal) expected 0x24 (unverified)
+// sizeof(cLightingInfoInternal) expected 0x2c (unverified)
 
 }  // namespace SP
 

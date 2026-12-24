@@ -27,3 +27,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetPointB@TerrainStateMgrLayout@@QAEXURampPoint@@@Z  00fbd7b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?UpdateEffects@TerrainStateMgrLayout@@QAEXXZ  00fbdc60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetTemperature@cTerrainStateMgr_00fbc130@@QAEXM@Z  00fbcc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetWaterHeight@TerrainStateMgrLayout@@QAEXM@Z  00fb7bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

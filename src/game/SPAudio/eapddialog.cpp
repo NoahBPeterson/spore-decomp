@@ -8,10 +8,11 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 struct S_00a47f10;
 extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ...) throw(...);  // 0x00a67620 (varargs spelling also used by openpanel_new)
@@ -611,7 +612,7 @@ bool gfxstub_setup()
     spGfxstubClass = class_new(*s, (void*)gfxstub_new, (void*)stub_gfxstub, 0x18, 1, 0);
     bool ok = true;
     ok &= spGfxstubClass != 0;
-    ok &= FUN_00a47f90((S_00a47f90*)spGfxstubClass, (void*)gfxstub_anything);
+    ok &= EA::Audio::Eapd::class_addanything((EA::Audio::Eapd::t_class *)((S_00a47f90*)spGfxstubClass), (void*)gfxstub_anything);
     s = gensym(&tmp, "signoff");
     ok &= class_addmethod(spGfxstubClass, (void*)FUN_00a4c1f0, *s, 0);
     s = gensym(&tmp, "cancel");

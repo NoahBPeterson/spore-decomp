@@ -11,7 +11,13 @@ struct Btn {
     void  SetFade(bool on);                     // 0x9635e0
     void  SetAlphaClamp(float a, float b);      // 0x9636f0
 };
-struct EaseFx { long double Ease(float t); };
+struct EaseFx {
+    char mPad00[0x34];
+    int mMode;        // +0x34
+    float mEaseIn;    // +0x38
+    float mEaseOut;   // +0x3c
+    long double Ease(float t);
+};
 
 struct IBtnWnd_9636 {   // UTFWin::IWindow slots used here
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -49,26 +55,25 @@ int Btn::GetEventMask()
 // @ 0x009634f0
 long double EaseFx::Ease(float t)
 {
-    int mode = *(int*)((char*)this + 0x34);
-    if (mode == 1) {
-        if (t != 0.0f && t != 1.0f) {
-            float a = *(float*)((char*)this + 0x38);
-            float b = *(float*)((char*)this + 0x3c);
-            if (a + b != 0.0f) {
-                float s = 1.0f / ((2.0f - a) - b);
-                if (a > t)
-                    return (long double)t * ((long double)s / (long double)a * (long double)t);
-                if (1.0f - b > t)
-                    return ((long double)t + (long double)t - (long double)a) * (long double)s;
-                long double r = 1.0 - (long double)t;
-                return 1.0 - ((long double)s / (long double)b) * r * r;
-            }
-        }
+    switch (mMode) {
+    case 0:
         return t;
+    case 1: {
+        if (t == 0.0f || t == 1.0f || mEaseIn + mEaseOut == 0.0f)
+            return t;
+        float scale = 1.0f / (2.0f - mEaseIn - mEaseOut);
+        if (mEaseIn > t)
+            return scale / mEaseIn * t * t;
+        if (1.0f - mEaseOut > t)
+            return (t + t - mEaseIn) * scale;
+        float left = 1.0f - t;
+        return 1.0f - left * left * (scale / mEaseOut);
     }
-    if (mode == 2 || mode == 0)
+    case 2:
         return t;
-    return 0.0;
+    default:
+        return 0.0f;
+    }
 }
 
 // @ 0x009635e0

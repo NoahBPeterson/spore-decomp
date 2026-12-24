@@ -10,7 +10,7 @@ class cSPUIAnimator_s00dd_5a30;   // TODO: the real cSPUIAnimator once the event
 struct IUnknown32;
 
 #pragma pack(push, 4)
-struct EventMap {
+struct cSPUIEventLogMap {
     uint32_t mCompare;            // +0x00
     eastl::rbtree_node_base mAnchor;     // +0x04
     uint32_t mnSize;              // +0x18
@@ -25,7 +25,7 @@ class cSPUIEventLog {
     uint32_t mGlobalAlpha;        // +0x20
     bool mbVisible;               // +0x24
     char pad25[3];
-    EventMap mEvents;             // +0x28
+    cSPUIEventLogMap mEvents;             // +0x28
     uint32_t mLastEventEntered;   // +0x44
     float mLastUpdateTime;        // +0x48
     float mLogPosition[2];        // +0x4c
@@ -58,7 +58,7 @@ class cSPUIEventLog {
     void clear_events();                                                   // 0x00dd6d70
     bool ModifyEventText(uint32_t id, const wchar_t* text);                // 0x00dd6df0
     void add_to_history(cFeedbackEvent* ev);                               // 0x00dd6ec0
-    uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);   // 0x00dd8640
+    uint32_t PostFeedbackEvent(uint32_t instanceID, uint32_t groupID, const float* pPosition, bool bAlways, int unused, void* userData);   // 0x00dd8640
     void RemoveAllEventsOfSameType();                                      // 0x00dd7620
     void SetVisibility(int visible);                                       // 0x00dd8da0
     void SetPosition(float x, float y);                                    // 0x00dd5a10

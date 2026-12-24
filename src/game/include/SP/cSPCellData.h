@@ -17,35 +17,39 @@ namespace SP { struct cResourceHandle; }
 
 namespace SP {
 
-// dev size 0x190 -> retail size 0x190 (re-laid from the PDB, unverified in retail)
+// dev size 0x190 -> retail size 0x31c (verified; see overrides/SP/cSPCellData.json)
 #pragma pack(push, 8)
 struct cSPCellData {
  public:
  public:  // data (retail offsets)
-  SP::cResourceHandle* keyStructure;                           // 0x000 relaid
-  SP::cLocalizedString friendlyName;                           // 0x004 relaid
-  int hp;                                                      // 0x0a8 relaid
-  int flags;                                                   // 0x0ac relaid
-  SP::eCellType cellType;                                      // 0x0b0 relaid
-  SP::eCellPartType unlockType;                                // 0x0b4 relaid
-  SP::eCellDensity density;                                    // 0x0b8 relaid
-  SP::eSoundMaterial soundType;                                // 0x0bc relaid
-  SP::cResourceHandle* keyBreak;                               // 0x0c0 relaid
-  SP::cResourceHandle* keyPieces;                              // 0x0c4 relaid
-  SP::cResourceHandle* keyLeak;                                // 0x0c8 relaid
-  SP::cResourceHandle* keyExpel;                               // 0x0cc relaid
-  SP::cResourceHandle* keyLoot;                                // 0x0d0 relaid
-  SP::cResourceHandle* explosionTable;                         // 0x0d4 relaid
-  SP::cResourceHandle* keyPoison;                              // 0x0d8 relaid
-  SP::cAIData ai;                                              // 0x0dc relaid
-  int friendGroup;                                             // 0x174 relaid
-  bool wontAttackPlayer;                                       // 0x178 relaid
-  bool wontAttackPlayerWhenSmall;                              // 0x179 relaid
-  cSPVector2 sizeRange;                                        // 0x17c relaid
-  SP::cEatData eat;                                            // 0x184 relaid
+  SP::cResourceHandle* keyStructure;                            // 0x000
+  SP::cLocalizedString friendlyName;                            // 0x004
+  int hp;                                                       // 0x0a8
+  bool fixedOrientation;                                        // 0x0ac
+  int flags;                                                    // 0x0b0
+  SP::eCellType cellType;                                       // 0x0b4
+  SP::eCellPartType unlockType;                                 // 0x0b8
+  SP::eCellDensity density;                                     // 0x0bc
+  SP::eSoundMaterial soundType;                                 // 0x0c0
+  SP::cResourceHandle* keyBreak;                                // 0x0c4
+  SP::cResourceHandle* keyPieces;                               // 0x0c8
+  SP::cResourceHandle* keyLeak;                                 // 0x0cc
+  SP::cResourceHandle* keyExpel;                                // 0x0d0
+  SP::cResourceHandle* keyLoot;                                 // 0x0d4
+  SP::cResourceHandle* explosionTable;                          // 0x0d8
+  SP::cResourceHandle* keyPoison;                               // 0x0dc
+  SP::cAIData ai;                                               // 0x0e0
+  SP::cAIData ai_hard;                                          // 0x194
+  SP::cAIData ai_easy;                                          // 0x248
+  int friendGroup;                                              // 0x2fc
+  bool wontAttackPlayer;                                        // 0x300
+  bool wontAttackPlayerWhenSmall;                               // 0x301
+  cSPVector2 sizeRange;                                         // 0x304
+  SP::cEatData eat;                                             // 0x30c
+  bool triggersEscapeMission;                                   // 0x318
 };
 #pragma pack(pop)
-// sizeof(cSPCellData) expected 0x190 (unverified)
+typedef char sizeof_check_SP_cSPCellData[(sizeof(cSPCellData) == 0x31c) ? 1 : -1];
 
 }  // namespace SP
 

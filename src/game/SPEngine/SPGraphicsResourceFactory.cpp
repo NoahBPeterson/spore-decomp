@@ -685,7 +685,13 @@ struct RcRef {
 };
 struct SlotEnt { uint32_t a; RcObj* ref; uint32_t c, d; };
 struct MeshChunk { uint8_t mHead[4]; uint16_t w4; uint16_t w6; void* p8; uint32_t cnt; SlotEnt ents[1]; };
-struct MeshVec { uint8_t mHead[8]; MeshChunk** begin; MeshChunk** end; };
+struct MeshChunkVector {              // eastl::vector<MeshChunk*>
+    MeshChunk** mpBegin;
+    MeshChunk** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    MeshChunk*& operator[](uint32_t index) { return *(mpBegin + index); }
+};
+struct MeshVec { uint8_t mHead[8]; MeshChunkVector mChunks; };;
 struct KeyOut { uint32_t instance, type, group; };
 struct KeyMgrView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -707,6 +713,7 @@ struct JobRef {
     JobRef() : p(0) {}
     ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
     void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
+    JobView* Detach() { JobView* t = p; p = 0; return t; }
     JobView** Out() { if (p) { JobView* o = p; p = 0; ((SP::cJob*)o)->Release(); } return &p; }
 };
 struct JobMgrView {
@@ -890,12 +897,6 @@ RasterResourceImpl::~RasterResourceImpl() {
     }
 }
 
-struct VBig {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCap;
-    void _insert(char* position, uint32_t n, char* value);
-};
 struct PngInner {
     uint8_t mHead[0x1c];
     int c1c;
@@ -2656,16 +2657,16 @@ bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 // @ 0x007656c0
 bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
 {
-    uint32_t count = (uint32_t)(o->end - o->begin);
+    MeshChunkVector& chunks = o->mChunks;
+    uint32_t count = chunks.size();
     s->Write(&count, 4);
     for (uint32_t i = 0; i < count; i++) {
-        uint32_t t = (*(o->begin + i))->w4;
+        uint32_t t = chunks[i]->w4;
         s->Write(&t, 4);
         if (t != 0x20d) {
-            MeshChunk** pp = o->begin + i;
-            s->Write((*pp)->p8, tableLookup(t));
+            s->Write(chunks[i]->p8, tableLookup(t));
         } else {
-            MeshChunk* m = o->begin[i];
+            MeshChunk* m = chunks[i];
             uint32_t n = m->cnt;
             s->Write(&n, 4);
             for (uint32_t j = 0; j < n; j++) {
@@ -2936,42 +2937,94 @@ ResE_s00766250::~ResE_s00766250()
     }
 }
 
-// @ 0x007662d0
-void VBig::_insert(char* position, uint32_t n, char* value)
+// eastl's helpers for the vector of 0xa0-byte, 16-byte aligned elements (ObjState_s00763e50).
+void* __cdecl operator new[](unsigned int size, unsigned int alignment, unsigned int offset, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473d0
+struct CopyTag_007662d0 { CopyTag_007662d0() {} };
+struct ObjStateIterator {
+    ObjState_s00763e50* mpCurrent;
+    ObjStateIterator(const ObjStateIterator& x) : mpCurrent(x.mpCurrent) {}
+};
+ObjStateIterator FUN_00764720(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest, CopyTag_007662d0 tag);  // 0x00764720 uninitialized copy
+ObjState_s00763e50* FUN_00763f90(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* destEnd);              // 0x00763f90 copy backward
+void FUN_007651d0(ObjState_s00763e50* first, ObjState_s00763e50* last, const ObjState_s00763e50& value);                         // 0x007651d0 fill
+void FUN_00765200(ObjState_s00763e50* first, uint32_t n, const ObjState_s00763e50& value);                                      // 0x00765200 uninitialized fill
+ObjState_s00763e50* FUN_00763f10(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest);                 // 0x00763f10 uninitialized copy
+
+static __forceinline ObjState_s00763e50* UninitializedCopy(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest)
 {
-    uint32_t size = (uint32_t)((mpEnd - mpBegin) / 0xa0);
-    if (size < n) {
-        uint32_t cap = size * 2;
-        if (size == 0)
-            cap = 1;
-        uint32_t need = size + n;
-        if (need < cap)
-            need = cap;
-        char* nb = need ? (char*)EA_Alloc8(need * 0xa0, 0x10, 0, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xe5) : 0;
-        char* p = BigMove(nb, mpBegin, position);
-        BigUninitFill(p, n, value);
-        char* ne = BigMove(position, mpEnd, p + n * 0xa0);
-        if (mpBegin && mpBegin != *(char**)((char*)this + 0x10))
-            operator delete[](mpBegin);
-        mpBegin = nb;
-        mpEnd = ne;
-        mpCap = nb + need * 0xa0;
-    } else if (n) {
-        char* end = mpEnd;
-        uint32_t right = (uint32_t)((end - position) / 0xa0);
-        if (n < right) {
-            char* edge = end - n * 0xa0;
-            BigMoveBack(edge, end, position, end);
-            mpEnd = end + n * 0xa0;
-            BigMoveBack(position + n * 0xa0, edge, end, position);
-            BigUninitFill(position, n, value);
-        } else {
-            BigUninitFill(end, n - right, value);
-            mpEnd = end + (n - right) * 0xa0;
-            BigMove(position, end, mpEnd);
-            mpEnd += right * 0xa0;
-            BigUninitFill(position, right, value);
+    CopyTag_007662d0 tag;
+    const ObjStateIterator result(FUN_00764720(first, last, dest, tag));
+    return result.mpCurrent;
+}
+static __forceinline ObjState_s00763e50* CopyBackward(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* destEnd)
+{
+    return FUN_00763f90(first, last, destEnd);
+}
+static __forceinline void Fill(ObjState_s00763e50* first, ObjState_s00763e50* last, const ObjState_s00763e50& value)
+{
+    FUN_007651d0(first, last, value);
+}
+static __forceinline void UninitializedFill(ObjState_s00763e50* first, uint32_t n, const ObjState_s00763e50& value)
+{
+    FUN_00765200(first, n, value);
+}
+static __forceinline ObjState_s00763e50* UninitializedMove(ObjState_s00763e50* first, ObjState_s00763e50* last, ObjState_s00763e50* dest)
+{
+    return FUN_00763f10(first, last, dest);
+}
+
+struct ObjStateVector {
+    ObjState_s00763e50* mpBegin;                      // +0x00
+    ObjState_s00763e50* mpEnd;                        // +0x04
+    ObjState_s00763e50* mpCapacity;                   // +0x08
+    int mAllocatorFlags;                              // +0x0c
+    ObjState_s00763e50* mpPoolBegin;                  // +0x10  storage inside the fixed vector, never freed
+    ObjState_s00763e50* DoAllocate(uint32_t n)
+    {
+        return n ? (ObjState_s00763e50*)operator new[](n * sizeof(ObjState_s00763e50), 0x10, 0, "Graphics", 0, 0, g_allocFile, 0xe5) : 0;
+    }
+    void DoFree(ObjState_s00763e50* p)
+    {
+        if (p && p != mpPoolBegin)
+            operator delete[](p);
+    }
+    void DoInsertValues(ObjState_s00763e50* position, uint32_t n, const ObjState_s00763e50& value);
+};
+
+// @ 0x007662d0
+void ObjStateVector::DoInsertValues(ObjState_s00763e50* position, uint32_t n, const ObjState_s00763e50& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            ObjState_s00763e50 temp;
+            temp.Assign(value);
+            const uint32_t tail = (uint32_t)(mpEnd - position);
+            ObjState_s00763e50* const oldEnd = mpEnd;
+            if (n < tail) {
+                UninitializedCopy(oldEnd - n, oldEnd, oldEnd);
+                mpEnd += n;
+                CopyBackward(position, oldEnd - n, oldEnd);
+                Fill(position, position + n, temp);
+            } else {
+                UninitializedFill(oldEnd, n - tail, temp);
+                mpEnd += n - tail;
+                UninitializedCopy(position, oldEnd, mpEnd);
+                mpEnd += tail;
+                Fill(position, oldEnd, temp);
+            }
         }
+    } else {
+        const uint32_t oldSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t grown = (oldSize > 0) ? (2 * oldSize) : 1;
+        const uint32_t newCapacity = (grown > oldSize + n) ? grown : (oldSize + n);
+        ObjState_s00763e50* const newData = DoAllocate(newCapacity);
+        ObjState_s00763e50* newEnd = UninitializedMove(mpBegin, position, newData);
+        UninitializedFill(newEnd, n, value);
+        newEnd = UninitializedMove(position, mpEnd, newEnd + n);
+        DoFree(mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newCapacity;
     }
 }
 
@@ -3424,60 +3477,56 @@ bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
     return true;
 }
 
+extern "C" void FUN_00767320();
+extern "C" void FUN_007646f0();
+struct FixedPtrBuf {
+    void** b; void** e; void** cap; int alloc; void** inl; int pad;
+    void* buf[16];
+    void Reset() { inl = buf; e = buf; b = buf; cap = inl + 16; }
+};
+struct AsyncReqRasterChain {
+    uint8_t mHead[0x18];
+    uint32_t id18;
+    uint8_t mReserved1c[0x30];
+    FixedPtrBuf v4c;
+    FixedPtrBuf va4;
+    uint32_t statefc;
+    bool Start(JobRef* out);
+};
 // @ 0x007677c0
-bool __fastcall ArmDecode(void* self, int, int outPtr)
+bool AsyncReqRasterChain::Start(JobRef* out)
 {
-    char* s = (char*)self;
-    if (*(int*)(s + 0x18) != 0x2f4e681c)
+    if (id18 != 0x2f4e681c)
         return false;
-    *(int*)(s + 0xfc) = 4;
-    char* e = s + 0x64;
-    *(char**)(s + 0x5c) = e;
-    *(char**)(s + 0x50) = e;
-    *(char**)(s + 0x4c) = e;
-    *(char**)(s + 0x54) = e + 0x40;
-    char* f = s + 0xbc;
-    *(char**)(s + 0xb4) = f;
-    *(char**)(s + 0xa8) = f;
-    *(char**)(s + 0xa4) = f;
-    *(char**)(s + 0xac) = f + 0x40;
-
-    void* a = Node8F4d0();
-    ((void(__thiscall*)(void*))(*(void***)a)[8])(a);
-
-    void* local = 0;
-    void* b = Node8F4d0();
-    if (!((bool(__thiscall*)(void*, void**))(*(void***)b)[4])(b, &local)) {
-        if (local) JobRelease(local, 0);
-        ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
-        return false;
+    statefc = 4;
+    v4c.Reset();
+    va4.Reset();
+    JobLockGuard lock(GetJobManager());
+    JobRef a;
+    {
+        JobMgrView* m = GetJobManager();
+        a.Reset();
+        if (!m->CreateJob(&a))
+            return false;
     }
-
-    void* local2 = 0;
-    void* c = Node8F4d0();
-    if (!((bool(__thiscall*)(void*, void**))(*(void***)c)[4])(c, &local2)) {
-        if (local2) JobRelease(local2, 0);
-        if (local) JobRelease(local, 0);
-        ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
-        return false;
+    JobRef b;
+    {
+        JobMgrView* m = GetJobManager();
+        b.Reset();
+        if (!m->CreateJob(&b))
+            return false;
     }
-
-    *(int*)local = 0x767320;
-    *(void**)((char*)local + 4) = s;
-    *(int*)((char*)local + 0x18) = 4;
-    JobInit(local, 0, s);
-    JobGetStatus(local, 0);
-
-    *(int*)local2 = 0x7646f0;
-    *(void**)((char*)local2 + 4) = s;
-    *(int*)((char*)local2 + 0x18) = 1;
-    JobInit(local2, 0, s);
-    JobAddDep(local2, 0, local);
-    JobGetStatus(local2, 0);
-    *(void**)outPtr = local2;
-
-    if (local) JobRelease(local, 0);
-    ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
+    a.p->SetCallback((void*)FUN_00767320, this);
+    a.p->mFlags = 4;
+    a.p->SetOwner(this);
+    ((SP::cJob*)a.p)->Resume();
+    b.p->SetCallback((void*)FUN_007646f0, this);
+    b.p->mFlags = 1;
+    b.p->SetOwner(this);
+    ((SP::cJob*)b.p)->AddDependency((SP::cJob*)a.p);
+    ((SP::cJob*)b.p)->Resume();
+    out->p = b.p;
+    b.p = 0;
     return true;
 }
 
@@ -4023,9 +4072,21 @@ bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::
     return r;
 }
 
+struct AsyncConvertRequest {
+    uint8_t   mReserved00[0x10];
+    IConvCtx* p10;
+    uint8_t   mReserved14[4];
+    uint32_t  type18;
+    bool TryLockChain(JobRef* out);           // 0x0076a4d0
+    bool SetupJobChain(JobRef* out);          // 0x00769f20
+    bool CreateRequestJob(JobRef* out);       // 0x0076a400
+    bool CanConvert(JobRef* out);             // 0x0076a720
+};
+
 // @ 0x00769f20
-bool __fastcall SetupJobChain(void* self, int, void** out)
+__declspec(noinline) bool AsyncConvertRequest::SetupJobChain(JobRef* out)
 {
+    void* self = this;
     AsyncReqStateView* s = (AsyncReqStateView*)self;
     s->stateFC = 3;
     JobMgrView* jm = GetJobManager();
@@ -4074,7 +4135,7 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
     ((SP::cJob*)l2.p)->Resume();
 
-    *out = j4.p;
+    out->p = j4.p;
     j4.p = 0;
 
     l2.Reset(); l1.Reset();
@@ -4136,8 +4197,9 @@ bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::Resou
 }
 
 // @ 0x0076a400
-bool __fastcall CreateRequestJob(void* self, int, void* out)
+__declspec(noinline) bool AsyncConvertRequest::CreateRequestJob(JobRef* out)
 {
+    void* self = this;
     JobRef job;
     JobMgrView* mgr = GetJobManager();
     if (!mgr->CreateJob((JobRef*)job.Out()))
@@ -4153,8 +4215,9 @@ bool __fastcall CreateRequestJob(void* self, int, void* out)
 }
 
 // @ 0x0076a4d0
-bool __fastcall TryLockChain(void* self, int, void** out)
+__declspec(noinline) bool AsyncConvertRequest::TryLockChain(JobRef* out)
 {
+    void* self = this;
     JobMgrView* jm = GetJobManager();
     jm->Lock();
 
@@ -4187,7 +4250,7 @@ bool __fastcall TryLockChain(void* self, int, void** out)
     ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)b.p)->Resume();
 
-    *out = j2.p;
+    out->p = j2.p;
     j2.p = 0;
 
     b.Reset(); a.Reset();
@@ -4196,72 +4259,57 @@ bool __fastcall TryLockChain(void* self, int, void** out)
     return true;
 }
 
+extern "C" void FUN_00765180();                                  // 0x00765180
 // @ 0x0076a720
-bool __fastcall CreateAsyncJobs(void* self, int, void** out)
+bool AsyncConvertRequest::CanConvert(JobRef* out)
 {
-    AsyncReqStateView* s = (AsyncReqStateView*)self;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    JobLockGuard lock(GetJobManager());
     JobRef job;
-    uint32_t type = s->type18;
-    char ok;
-    if (type <= 0x2f4e681b) {
-        if (type == 0x2f4e681b)
-            ok = StartReqB(self, 0, (void**)&job.p);
-        else if (type == 0xe6bce5)
-            ok = SetupJobChain(self, 0, (void**)&job.p);
-        else if (type == 0x1c135da)
-            ok = TryLockChain(self, 0, (void**)&job.p);
-        else
-            ok = CreateRequestJob(self, 0, &job.p);
-    } else if (type == 0x2f4e681c) {
-        RecInfo* info = s->p10->Info();
-        uint32_t sub = info->f4;
-        if (sub <= 0x2f7d0004) {
-            if (sub == 0x2f7d0004)
-                ok = StartReqA(self, 0, (void**)&job.p);
-            else if (sub == 0x2f4e681b)
-                ok = StartReqC(self, 0, (void**)&job.p);
-            else if (sub == 0x2f4e681c)
-                ok = ArmDecodeB(self, 0, (int)(size_t)&job.p);
-            else {
-                jm->Unlock();
-                return false;
-            }
-        } else if (sub == 0x2f7d0007) {
-            ok = StartReqA(self, 0, (void**)&job.p);
-        } else {
-            jm->Unlock();
-            return false;
+    bool ok;
+    switch (type18) {
+    case 0x2f4e681b:
+        ok = ((AsyncReqArena*)this)->Start(&job);
+        break;
+    case 0xe6bce5:
+        ok = SetupJobChain(&job);
+        break;
+    case 0x1c135da:
+        ok = TryLockChain(&job);
+        break;
+    case 0x2f4e681c:
+        switch (p10->Info()->f4) {
+        case 0x2f4e681c:
+            ok = ((AsyncReqRasterChain*)this)->Start(&job);
+            break;
+        case 0x2f4e681b:
+            ok = ((AsyncReqRasterArena*)this)->Start(&job);
+            break;
+        case 0x2f7d0004:
+        case 0x2f7d0007:
+            ok = ((AsyncReqRaster*)this)->Start(&job);
+            break;
+        default:
+            ok = false;
+            break;
         }
-    } else {
-        ok = CreateRequestJob(self, 0, &job.p);
+        break;
+    default:
+        ok = CreateRequestJob(&job);
+        break;
     }
-
-    if (!ok) {
-        job.Reset();
-        jm->Unlock();
+    if (!ok)
         return false;
-    }
-
     JobRef j2;
-    if (!CreateJobInto(GetJobManager(), j2)) {
+    {
+        JobMgrView* m = GetJobManager();
         j2.Reset();
-        job.Reset();
-        jm->Unlock();
-        return false;
+        if (!m->CreateJob(&j2))
+            return false;
     }
-
-    j2.p->SetCallback((void*)0x765180, self);
-    j2.p->SetOwner(self);
+    j2.p->SetCallback((void*)FUN_00765180, this);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddWeakDependency((SP::cJob*)job.p);
-
-    *out = j2.p;
-    j2.p = 0;
-
-    job.Reset();
-    jm->Unlock();
+    out->p = j2.Detach();
     return true;
 }
 
@@ -4291,7 +4339,7 @@ extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b
     jm->Lock();
 
     JobRef job;
-    if (!CreateAsyncJobs(conv, 0, (void**)&job.p)) {
+    if (!((AsyncConvertRequest*)conv)->CanConvert(&job)) {
         c->End();
         job.Reset();
         jm->Unlock();

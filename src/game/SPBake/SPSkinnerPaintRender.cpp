@@ -67,6 +67,13 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void GlobalState_D3D9Sync();
+int GetSetting8();
+void * SP_GetSaveArea(unsigned int);
+struct ICom;
+struct Img;
+struct VecDst;
+bool SP_DXTCompress(Img *, VecDst *, void *, ICom *);
 struct Vec2f9640;  // defined in SPBake/_at_005296b0.cpp
 struct RTTBufferOps9640 : nSPSkinner::cRTTBuffer {  // defined in SPBake/_at_005296b0.cpp
     void BeginDraw();                                                // 0x00528e90
@@ -679,7 +686,6 @@ extern StreamSlot g_streams[];                                       // 0x016f91
 ActiveShaderState* g_shader = 0;                                  // 0x016f6568
 
 void __fastcall ApplyVertexDescriptor(const VertexDescriptor* vd);   // 0x011f2bc0
-void __cdecl D3D9Sync();                                             // 0x011f21a0
 
 namespace nSPSkinner {
 
@@ -1763,7 +1769,7 @@ bool cPaintRenderJob::RenderInternal()
                 RTTSetTexture(buf, 1, tex1);
                 CompiledState* cs = buf->PrepareState();
                 cs->Dispatch();
-                D3D9Sync();
+                GlobalState_D3D9Sync();
                 if (g_vertexDescriptor != mat->mVtxDesc) {
                     const VertexDescriptor* vd2 = mat->mVtxDesc;
                     if (!g_vertexDescriptor || !VertexDescriptor::AreEqual(g_vertexDescriptor, vd2))
@@ -2653,7 +2659,6 @@ struct PaintRendererDestroyFrame_s0051a930 {
     int v_l8;
 };
 #pragma pack(pop)
-struct TextureJob_s0051a930 { void Release(); };                         // 0x00690120
 struct RenderJob_s0051a930 {
     virtual void AddRef();
     virtual void Release();
@@ -2666,7 +2671,7 @@ void PaintRendererCtorView::Destroy()
     mVtbl = &g_vtblPaintRenderer;
     fb.v_l8 = (int)this + 820;
     if (*(int*)(char*)fb.v_l8 != 0)
-        ((TextureJob_s0051a930*)*(int*)(char*)fb.v_l8)->Release();
+        ((SP::cJob*)*(int*)(char*)fb.v_l8)->Release();
     fb.v_l12 = (int)this + 816;
     if (*(int*)(char*)fb.v_l12 != 0)
         ((RenderJob_s0051a930*)*(int*)(char*)fb.v_l12)->Release();
@@ -3000,11 +3005,9 @@ ServiceObj_s51c6a0* FUN_0067dd60();
 
 BatchSvc_s51c6a0*   FUN_0068f4d0();
 
-SkinPaintSys_s51c6a0* FUN_00401080();
 
 void FUN_007b1830(void* img, void* vec, unsigned id, void* listener);
 
-void FUN_007b1710(void* img, void* vec, unsigned id, void* listener);
 
 void FUN_007b06c0(void* src, void** dst, int idx, int stage, unsigned id, void* listener);
 
@@ -3012,7 +3015,6 @@ bool FUN_007aff00(void* vec, int w, int h, void** out);
 
 void FUN_007b10d0(void* vec, ResKey_s51c6a0* key, void* saveArea, int one);
 
-void* FUN_006b1f90(unsigned id);
 
 extern "C" DescSrc_s51c6a0* g_15fd918;
 
@@ -3053,7 +3055,7 @@ bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* dat
                 FUN_007b1830(img.p, bs ? (void*)&bs->mImages : 0, 0x52cf019, listener);
             } else {
                 BakeSprites_s51c6a0* bs = mpBake;
-                FUN_007b1710(img.p, bs ? (void*)&bs->mImages : 0, 0x52cf019, listener);
+                SP_DXTCompress((Img *)img.p, (VecDst *)(bs ? (void*)&bs->mImages : 0), (void *)0x52cf019, (ICom *)listener);
             }
         }
     } else if (msgId == 0x52cf019 && data == listener) {
@@ -3116,12 +3118,12 @@ bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* dat
             key.b = 0x2f4e681c;
             key.c = (uint32_t)mH;
             BakeSprites_s51c6a0* b2 = mpBake;
-            FUN_007b10d0(b2 ? (void*)&b2->mImages : 0, &key, FUN_006b1f90(0x11ac1ac), 1);
+            FUN_007b10d0(b2 ? (void*)&b2->mImages : 0, &key, SP_GetSaveArea(0x11ac1ac), 1);
             ServiceObj_s51c6a0* svc = FUN_0067dd60();
             svc->SetTexture(tex.p, 0);
         }
     }
-    SkinPaintSys_s51c6a0* ps = FUN_00401080();
+    SkinPaintSys_s51c6a0* ps = (SkinPaintSys_s51c6a0 *)GetSetting8();
     if (ps != 0 && ps->mpOwnerData != 0) {
         InfoBlock_s51c6a0* info = (InfoBlock_s51c6a0*)ps->mpOwnerData;
         unsigned sel = (unsigned)mH;

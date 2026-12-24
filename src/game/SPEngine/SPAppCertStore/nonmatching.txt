@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-007c7770 84 bit-length/lookup-table initializer; codegen differs -- equiv FAIL after making it a cBitLength member (ECX this): 5/7 inputs mismatch (shift steps in the bit-length ladder missing)
-007c77e0 7 schedule: retail loads the table entry, increments, then stores it twice; ours increments after the stores. Incrementing before the load makes check.py print MATCH, but that code reads g_BitLengthTable[n + 1] where retail reads [n] (its operand is 0x01410e24; the fingerprint masks it), so it is not a match. Earlier: inc ecx scheduled after the two field stores instead of right after the table load

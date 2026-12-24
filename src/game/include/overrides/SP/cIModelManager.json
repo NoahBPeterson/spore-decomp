@@ -1,0 +1,82 @@
+{
+  "SP::cIModelManager": {
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_0()",
+        "replace": "virtual int AddRef()",
+        "evidence": "IRefCount's AddRef: a new name here appended a slot and moved every later slot by 2"
+      },
+      {
+        "decl": "virtual void slot_1()",
+        "replace": "virtual int Release()",
+        "evidence": "IRefCount's Release: a new name here appended a slot and moved every later slot by 2"
+      },
+      {
+        "decl": "virtual void slot_3()",
+        "replace": "virtual bool Init()",
+        "evidence": "slot 3 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_4()",
+        "replace": "virtual bool Shutdown()",
+        "evidence": "slot 4 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_5()",
+        "replace": "virtual SP::cIModelWorld * CreateModelWorld(unsigned int, char const *, bool)",
+        "evidence": "slot 5 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_6()",
+        "replace": "virtual void RemoveModelWorld(unsigned int)",
+        "evidence": "slot 6 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_7()",
+        "replace": "virtual SP::cIModelWorld * GetModelWorld(unsigned int)",
+        "evidence": "slot 7 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_8()",
+        "replace": "virtual SP::cIModelWorld * GetDefaultWorld() const",
+        "evidence": "slot 8 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_9()",
+        "replace": "virtual void SetDefaultWorld(SP::cIModelWorld *)",
+        "evidence": "slot 9 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_10()",
+        "replace": "virtual int GetModelGroup(unsigned int, char const *)",
+        "evidence": "slot 10 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_11()",
+        "replace": "virtual bool AddHandler(SP::cIMWModelHandler *)",
+        "evidence": "slot 11 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_12()",
+        "replace": "virtual bool RemoveHandler(SP::cIMWModelHandler *)",
+        "evidence": "slot 12 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_13()",
+        "replace": "virtual bool DebugPick(float, float, SP::cViewer *)",
+        "evidence": "slot 13 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_14()",
+        "replace": "virtual void Update(float, float)",
+        "evidence": "slot 14 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      },
+      {
+        "decl": "virtual void slot_15()",
+        "replace": "virtual void GetModelWorldIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator> &)",
+        "evidence": "slot 15 of the implementer SP::cModelManager (same 16-slot interface vtable)"
+      }
+    ],
+    "evidence": "declaration overrides only; callers (SPUILayers: +0x14 CreateModelWorld, +0x18 RemoveModelWorld, +0x28 GetModelGroup) confirm the slot order"
+  }
+}

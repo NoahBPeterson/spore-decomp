@@ -4,12 +4,12 @@
 
 #include "game/types.h"
 #include "SP/cJob.h"
+struct jpeg_compress_struct;
+void jinit_compress_master(jpeg_compress_struct *);
 
 // unnamed retail callees and globals (address in the comment)
-extern void FUN_00852ff0(void*);           // 0x00852ff0
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void FUN_00852ff0(void*);           // 0x00852ff0
 // ---- items of slice s0084faf0 end
 
 // ---- items of slice s00852860 (types and callees of jinit_compress_master)
@@ -606,7 +606,7 @@ extern "C" void jpeg_finish_compress2(int* cinfo, int a2) throw(...)
         SetTableNext(cinfo, 0);
     ((void (*)(int*))*(int*)(cinfo[0] + 0x10))(cinfo);
     ((void (*)(int*))*(int*)(cinfo[5] + 8))(cinfo);
-    FUN_00852ff0(cinfo);
+    jinit_compress_master((jpeg_compress_struct *)cinfo);
     ((void (*)(int*))*(int*)(cinfo[0x51]))(cinfo);
     cinfo[0x36] = 0;
     cinfo[4] = (cinfo[0x2a] != 0) + 0x65;

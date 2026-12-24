@@ -9,6 +9,10 @@
 #include "cSPUILayout.h"
 #include "Spui/SPUIHelpers.h"
 #include "Spui/cUIHints.h"
+bool LanguageEquals(void const *, wchar_t const *);
+struct ICanvas2D;
+void DrawSquareWedge(ICanvas2D *, float, float, float, float, int, int, float, float, void *, float);
+void SetCreatureDisplayMode(int, char);
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
 struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
@@ -19,7 +23,6 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
 };
 float F_d200a0(int);  // 0x00d200a0
-bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 void* FUN_00d1e610();  // 0x00d1e610
 void* FUN_00d1e830(int);  // 0x00d1e830
 unsigned int F_d1fb30(unsigned int);  // 0x00d1fb30
@@ -32,7 +35,6 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
 extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
 extern "C" void* GetImageFromLayout(void* img);             // 0x00458de0
-extern "C" void FUN_00d2e4a0(int a, int b);                 // 0x00d2e4a0 SetCreatureDisplayMode
 extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
 extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
 extern "C" void FUN_00d48d30(void);                         // 0x00d48d30 (verb-tray refresh)
@@ -690,7 +692,7 @@ bool FUN_00d49820(int param_1)
     case 0x1654c10:
         iVar3 = IsHUDHidden();
         if (param_1 == 0x4c61b50) {
-            FUN_00d2e4a0(1, 1);
+            SetCreatureDisplayMode(1, 1);
             iVar4 = IsHUDHidden();
             if (iVar3 != iVar4) {
                 GUIWidget* p = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
@@ -700,7 +702,7 @@ bool FUN_00d49820(int param_1)
             return 1;
         }
         if (param_1 == 0x4c61dd9) {
-            FUN_00d2e4a0(1, 1);
+            SetCreatureDisplayMode(1, 1);
             iVar4 = IsHUDHidden();
             if (iVar3 == iVar4)
                 return 1;
@@ -783,7 +785,6 @@ struct il2c_vc15 { virtual void s0(); virtual void s1(); virtual void s2(); virt
 struct il2c_vc16 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(int); };
 struct il2c_gm17 { void m(unsigned int, unsigned int); };
 typedef void (il2c_gm17::*il2c_gp17)(unsigned int, unsigned int);
-struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
 struct C_00830c80 { int FUN_00830c80(unsigned int); };
 struct C_00830d10 { int FUN_00830d10(unsigned int); };
 struct C_00830d30 { void FUN_00830d30(unsigned int, unsigned int); };
@@ -875,7 +876,7 @@ int FUN_00d49950(int a4, int a8)
     int t1161;
     int t1162;
     int t1165;
-    t1002 = (int)((C_008105b0*)((int)(a4)))->FUN_008105b0((unsigned int)((int)103300242), (unsigned int)((int)1));
+    t1002 = (int)((cSPUILayout*)((int)(a4)))->FindWindowByID((unsigned int)((int)103300242), (unsigned int)((int)1));
     v_l20 = (int)(t1002);
     t1006 = (int)(t1002);
     t1008 = (int)((il2c_vc0*)(t1006))->s42();
@@ -1076,7 +1077,7 @@ void FUN_00d49b60(unsigned int nWinProc) {
 // @ 0x00d49ee0
 extern "C" i32 __cdecl LocalizeButtonId(cButtonRec* rec)
 {
-    if (FUN_006ab760(((Loc_s00d49b60*)StatusDisplay())->FUN_slot14(), g_1403c98)
+    if (LanguageEquals(((Loc_s00d49b60*)StatusDisplay())->FUN_slot14(), g_1403c98)
         && rec->mField38 == 0x5a)
         return 0x57;
     return rec->mField38;
@@ -1088,7 +1089,7 @@ extern "C" i32* __cdecl PickButtonField(cButtonRec2* rec, char* base)
     switch (rec->mField0c) {
     case 2:
     case 3:
-        return (FUN_006ab760(((Loc_s00d49b60*)StatusDisplay())->FUN_slot14(), g_1403c98)
+        return (LanguageEquals(((Loc_s00d49b60*)StatusDisplay())->FUN_slot14(), g_1403c98)
                 && rec->mField38 == 0x5a)
                    ? (i32*)0x57 : (i32*)rec->mField38;
     case 4:
@@ -1137,7 +1138,6 @@ struct il2c_vc8 { virtual void s0(); virtual void s1(); virtual void s2(); virtu
 struct il2c_vc9 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4(int); };
 extern "C" unsigned char g_015835d0[];
 extern "C" unsigned char g_0169e434[];
-extern "C" void __cdecl FUN_00805bb0(unsigned int, float, float, float, float, unsigned int, unsigned int, float, float, unsigned int, float);
 struct C_00830c80 { int FUN_00830c80(unsigned int); };
 struct C_00830c90 { int FUN_00830c90(unsigned int, unsigned int); };
 struct C_00830cc0 { int FUN_00830cc0(unsigned int, unsigned int); };
@@ -1421,7 +1421,7 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1140 = (float)(t1139 + v_l36);
         t1141 = (float)((*(float*)&v_l48));
         t1142 = (float)(t1141 + v_l40);
-        FUN_00805bb0((unsigned int)(t1132), (float)(t1142), (float)(t1140), (float)(t1138), (float)(t1136), (unsigned int)(t1119), (unsigned int)(t1119), (float)((float)(a12)), (float)((float)(a8)), (unsigned int)(t1088), (float)((float)(0.05f)));
+        DrawSquareWedge((ICanvas2D *)((unsigned int)(t1132)), (float)(t1142), (float)(t1140), (float)(t1138), (float)(t1136), (unsigned int)(t1119), (unsigned int)(t1119), (float)((float)(a12)), (float)((float)(a8)), (void *)((unsigned int)(t1088)), (float)((float)(0.05f)));
         t1146 = (int)((int)(a4));
         ((C_0095bb20*)(t1146))->FUN_0095bb20();
     }
@@ -1462,7 +1462,7 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1187 = (float)(t1186 + v_l36);
         t1188 = (float)((*(float*)&v_l48));
         t1189 = (float)(t1188 + v_l40);
-        FUN_00805bb0((unsigned int)(t1179), (float)(t1189), (float)(t1187), (float)(t1185), (float)(t1183), (unsigned int)(t1178), (unsigned int)(t1178), (float)((float)(a12)), (float)((float)(a8)), (unsigned int)(t1154), (float)((float)(0.05f)));
+        DrawSquareWedge((ICanvas2D *)((unsigned int)(t1179)), (float)(t1189), (float)(t1187), (float)(t1185), (float)(t1183), (unsigned int)(t1178), (unsigned int)(t1178), (float)((float)(a12)), (float)((float)(a8)), (void *)((unsigned int)(t1154)), (float)((float)(0.05f)));
         t1193 = (int)((int)(a4));
         t1151 = (int)((C_0095bb20*)(t1193))->FUN_0095bb20();
     }
@@ -1472,7 +1472,7 @@ void FUN_00d49f80(int a4, float a8, float a12)
 // Localizer used by FUN_00d4a370 (the slice's static helper, inlined under /O2).
 static int sLocalizeButtonId00d4a370(cButtonRec* rec)
 {
-    if (FUN_006ab760(((Loc_s00d49b60*)StatusDisplay())->FUN_slot14(), g_1403c98) && rec->mField38 == 0x5a)
+    if (LanguageEquals(((Loc_s00d49b60*)StatusDisplay())->FUN_slot14(), g_1403c98) && rec->mField38 == 0x5a)
         return 0x57;
     return rec->mField38;
 }

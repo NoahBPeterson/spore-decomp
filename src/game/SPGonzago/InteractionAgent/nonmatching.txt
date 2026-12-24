@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00479c80 423 complete source; vector<8-byte,2>::insert(n,value), NOT byte-exact flags: /O2 /MD /Gy /EHsc /TP
-0047b7b0 200 frame: Factoring the comparison, changing cursor scopes, declaration order and local names left the two insertion cursors in exchanged stack slots under /Od. Proof timed out. Earlier: complete source; returns first for 0/1 pairs and last otherwise; sort/frame differs from original flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

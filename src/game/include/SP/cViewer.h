@@ -70,7 +70,7 @@ class cViewer {
   bool OverrideProjection() const;                                       // dev only
   bool BeginUpdate() const;                                              // dev only
   void GetViewOffset(float &, float &) const;                            // dev only
-  void SetViewOffset(float, float);                                      // dev only
+  void SetViewOffset(float, float);                                      // 0x007c4ad0
   float GetFieldOfView() const;                                          // dev only
   void GetViewWindow(float *, float *);                                  // dev only
   void GetOrthoView(float *, float *) const;                             // dev only
@@ -82,13 +82,20 @@ class cViewer {
   bool GetWorldRayFromCursor(cSPVector3 *, cSPVector3 *) const;          // dev only
   void UpdateTransformsInternal();                                       // dev only, protected
   void SetFieldOfView(float);                                            // dev only
-  void SetViewWindow(float, float);                                      // dev only
-  void SetOrthoView(float, float);                                       // dev only
+  void SetViewWindow(float, float);                                      // 0x007c4b00
+  void SetOrthoView(float, float);                                       // 0x007c5440
   void SetAspectRatio(float);                                            // dev only
   void SetNearClip(float);                                               // dev only
   void SetFarClip(float);                                                // dev only
   void SetTransform(cSPMatrix4 const &);                                 // dev only
   cSPMatrix4 const & GetWorldToCameraTransform() const;                  // dev only
+  float GetFovH();                                                       // 0x007c4050
+  void BuildProjectionMatrix(cSPMatrix4 &) const;                        // 0x007c42a0
+  void SetBasisPtr(void *);                                              // 0x007c4d00
+  void SetCameraToWorldFromBasis(float *);                               // 0x007c4d20
+  void CopyFromViewer(SP::cViewer *);                                    // 0x007c5240
+  void SetViewAngle(float);                                              // 0x007c5350
+  void SetViewAngleY(float);                                             // 0x007c53d0
 
  public:  // data (retail offsets)
   cSPMatrix4 mCameraToWorldTransform;                          // 0x000 exact:s007c3ba0

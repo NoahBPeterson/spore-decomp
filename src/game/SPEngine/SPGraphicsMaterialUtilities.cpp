@@ -18,6 +18,7 @@ extern void* gPixelShaderOut;                              // 0x0162A21C
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+void * BuildStateLookupShader(unsigned int);
 
 // ---- items of slice s00712e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ID3DXBufferLite {
@@ -65,7 +66,6 @@ int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
 float* __stdcall D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6 (d3dx9 import thunk, WINAPI)
 void __cdecl FUN_11f7850();                             // 0x11F7850
 void __cdecl FUN_11f6920();                             // 0x11F6920
-int  __cdecl FUN_11fa000(int a);                        // 0x11FA000
 void __cdecl FUN_11f4440(void* self, int a, int b, int c, int d, int e, int f, int g, int h); // 0x11F4440
 void __fastcall FUN_11f44f0(void* self);                // 0x11F44F0
 void __fastcall FUN_435480(void* self);                 // 0x435480
@@ -176,7 +176,7 @@ int __cdecl InvalidMaterialDispatchCallback()
 namespace SP {
 extern "C" void RegisterInvalidShader() throw(...)
 {
-    if (FUN_11fa000(0x7ffffffe))
+    if (BuildStateLookupShader(0x7ffffffe))
         return;
     if (!CompileVertexAndPixelShaders_s0071_3e40())
         return;

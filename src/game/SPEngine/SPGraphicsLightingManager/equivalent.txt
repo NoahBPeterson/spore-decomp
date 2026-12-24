@@ -1,5 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseDestroy@SlotVec28@@QAEXI@Z  00707590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?SetLightingState@cLightingWorld_s0070_9cf0@@QAEXPAX@Z  0070a560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z  0070de90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0LightCfg@@QAE@XZ  00706dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

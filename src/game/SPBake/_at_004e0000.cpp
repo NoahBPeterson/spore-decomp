@@ -12,6 +12,10 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
+#include "eastl/map.h"
+#include "SP/EditorUtils/ExportContainers.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
@@ -335,7 +339,6 @@ template <int N> inline void ScratchSlots_s004e01d0() { uint32_t s[N]; }
 inline void* operator new(unsigned int, void* p) { return p; }
 
 void EASTLFree(void* p);                                                         // 0x00F47380
-void* EASTLAlloc(void* allocator, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042DEE0
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 #pragma intrinsic(memcpy)
 
@@ -391,7 +394,7 @@ template <class T> class vector { public:
     T* mpCapacity;
     sp_vector_allocator_s004e01d0 mAllocator;
 
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
@@ -1075,7 +1078,6 @@ namespace mig_s004e2f20 {
 #pragma pack(push, 4)
 
 void EASTLFree(void* p);                                                         // 0x00F47380
-void* EASTLAlloc(void* allocator_m004e2f20, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042DEE0
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 #pragma intrinsic(memcpy)
 
@@ -1132,7 +1134,7 @@ template <class T> class vector { public:
     T* mpCapacity;
     sp_vector_allocator mAllocator;
 
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
@@ -1809,21 +1811,14 @@ struct KeyValue_s004e_3e10 : PtrVectorBase_s004e_3e10 {
     }
 };
 
-struct rbtree_node_base_s004e_3e10 {
-    rbtree_node_base_s004e_3e10* mpNodeRight;
-    rbtree_node_base_s004e_3e10* mpNodeLeft;
-    rbtree_node_base_s004e_3e10* mpNodeParent;
-    char mColor;
-};
 struct value_type_s004e_3e10 {
     Key_s004e_3e10 first;
     KeyValue_s004e_3e10 second;
 };
-struct Node_s004e_3e10 : rbtree_node_base_s004e_3e10 {
+struct Node_s004e_3e10 : eastl::rbtree_node_base {
     value_type_s004e_3e10 mValue;
 };
 
-rbtree_node_base_s004e_3e10* __cdecl RBTreeDecrement(const rbtree_node_base_s004e_3e10* pNode); // 0x009215C0
 
 struct MapIterator_s004e_3e10 {
     Node_s004e_3e10* mpNode;
@@ -1850,14 +1845,14 @@ struct less_Key_s004e_3e10 {
 
 struct KeyMap_s004e_3e10 {
     less_Key_s004e_3e10 mCompare;
-    rbtree_node_base_s004e_3e10 mAnchor;
+    eastl::rbtree_node_base mAnchor;
     size_t mnSize;
     sp_vector_allocator_s004e_3e10 mAllocator;
 
     MapIterator_s004e_3e10 lower_bound(const Key_s004e_3e10& key);
     void DoNuke(Node_s004e_3e10* pNode);
     Node_s004e_3e10* DoAllocateNode(const value_type_s004e_3e10& value);   // 0x004e4d10
-    MapIterator_s004e_3e10 DoInsertValueImpl(rbtree_node_base_s004e_3e10* pNodeParent,
+    MapIterator_s004e_3e10 DoInsertValueImpl(eastl::rbtree_node_base* pNodeParent,
                                              const value_type_s004e_3e10& value, bool bForceToLeft); // 0x004e4c30
     InsertResult_s004e_3e10 DoInsertValue(const value_type_s004e_3e10& value, true_type_s004e_3e10);
     MapIterator_s004e_3e10 DoInsertValue(MapIterator_s004e_3e10 position, const value_type_s004e_3e10& value, true_type_s004e_3e10);
@@ -2108,7 +2103,7 @@ InsertResult_s004e_3e10 KeyMap_s004e_3e10::DoInsertValue(const value_type_s004e_
     Node_s004e_3e10* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != (Node_s004e_3e10*)mAnchor.mpNodeLeft)
-            pLowerBound = (Node_s004e_3e10*)RBTreeDecrement(pLowerBound);
+            pLowerBound = (Node_s004e_3e10*)eastl::RBTreeDecrement(pLowerBound);
         else {
             MapIterator_s004e_3e10 itResult(DoInsertValueImpl(pLowerBound, value, false));
             return InsertResult_s004e_3e10(itResult, true);

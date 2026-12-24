@@ -88,7 +88,7 @@ struct EditorHashIter {
     EditorHashNode*  mpNode;    // +0x00
     EditorHashNode** mpBucket;  // +0x04
     EditorHashIter() {}
-    EditorHashIter(EditorHashNode* n, EditorHashNode** b) : mpNode(n), mpBucket(b) {}
+    EditorHashIter(EditorHashNode* n, EditorHashNode** b) { mpBucket = b; mpNode = n; }
     EditorHashIter(const EditorHashIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
@@ -1842,29 +1842,42 @@ void* EapdAssetManager_s00a6_3dd0::AllocFromPool(void* a1)
 namespace EA {
 namespace Audio {
 namespace Eapd {
+extern const char* g_15544b4;  // the default allocator name, "EAPd"
+// An EAPd allocator: the core allocator it forwards to and the name it allocates under.
+struct NamedPoolAllocator : StlAllocator {
+    NamedPoolAllocator(const char* name = g_15544b4) { mpVtbl = &gStlAllocatorVtbl; mFlags = 0; mpName = name; }
+};
+struct CallbackNodePool {
+    NamedPoolAllocator mInitAllocator;      // +0x00
+    NamedPoolAllocator mOverflowAllocator;  // +0x0c
+    uint32_t           mnNodeSize;          // +0x18
+    void*              mpPoolBegin;         // +0x1c
+    void*              mpPoolEnd;           // +0x20
+    void*              mpHead;              // +0x24
+    uint32_t           mnCurrentSize;       // +0x28
+    uint32_t           mnPeakSize;          // +0x2c
+
+    CallbackNodePool()
+        : mInitAllocator("EAPd/CallbackPool"), mOverflowAllocator("EAPd/CallbackPool"), mnNodeSize(0), mpPoolBegin(0),
+          mpPoolEnd(0), mpHead(0), mnCurrentSize(0), mnPeakSize(0) {}
+};
+struct CallbackPoolAllocator {
+    AllocatorVtbl*   mpVtbl;  // +0x00
+    CallbackNodePool mPool;   // +0x04
+
+    CallbackPoolAllocator() { mpVtbl = &gInstanceManagerVtbl; }
+};
+struct CallbackListHead : CallbackLink {
+    CallbackListHead() { mpPrev = this; mpNext = this; }
+};
 struct AssetSlot {
-    void*       mpVtbl00;     // +0x00
-    void*       mpField04;    // +0x04
-    void*       mpAlloc08;    // +0x08
-    void*       mpVtbl0c;     // +0x0c
-    void*       mpVtbl10;     // +0x10
-    void*       mpField14;    // +0x14
-    void*       mpVtbl18;     // +0x18
-    void*       mpVtbl1c;     // +0x1c
-    void*       mpField20;    // +0x20
-    void*       mpVtbl24;     // +0x24
-    uint32_t    mField28;     // +0x28
-    uint32_t    mCounter2c;   // +0x2c
-    uint32_t    mMax30;       // +0x30
-    void*       mpField34;    // +0x34
-    void*       mpField38;    // +0x38
-    void*       mpField3c;    // +0x3c
-    void*       mpField40;    // +0x40
-    void*       mpSent44;     // +0x44  self
-    void*       mpSent48;     // +0x48  self
-    void*       mpSent4c;     // +0x4c  self
-    void*       mpSent50;     // +0x50  self
-    AssetSlot* Ctor();        // 0x00a64470
+    NamedPoolAllocator    mAllocator;         // +0x00
+    CallbackPoolAllocator mPoolAllocator;     // +0x0c
+    void*                 mpCallbackPool;     // +0x40
+    CallbackListHead      mCurrentCallbacks;  // +0x44
+    CallbackListHead      mNextCallbacks;     // +0x4c
+
+    AssetSlot();                  // 0x00a64470
     void        Free(void* node); // 0x00a644e0
 };
 }}}
@@ -1872,38 +1885,10 @@ struct AssetSlot {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern uint32_t gTag15544b4;
-}}}
-
-namespace EA {
-namespace Audio {
-namespace Eapd {
 // @ 0x00a64470
-AssetSlot* AssetSlot::Ctor()
+AssetSlot::AssetSlot()
+    : mpCallbackPool(0)
 {
-    char* s = (char*)this;
-    *(void**)(s + 8) = (void*)gTag15544b4;
-    *(void**)(s + 0) = (void*)0x1454fac;
-    *(void**)(s + 4) = 0;
-    *(void**)(s + 0x14) = 0;
-    *(void**)(s + 0x10) = (void*)0x1454fac;
-    *(void**)(s + 0x18) = (void*)0x145562c;
-    *(void**)(s + 0x20) = 0;
-    *(void**)(s + 0x1c) = (void*)0x1454fac;
-    *(void**)(s + 0x24) = (void*)0x145562c;
-    *(void**)(s + 0x28) = 0;
-    *(void**)(s + 0x2c) = 0;
-    *(void**)(s + 0x30) = 0;
-    *(void**)(s + 0x34) = 0;
-    *(void**)(s + 0x38) = 0;
-    *(void**)(s + 0x3c) = 0;
-    *(void**)(s + 0xc) = (void*)0x14556c0;
-    *(void**)(s + 0x40) = 0;
-    *(void**)(s + 0x48) = s + 0x44;
-    *(void**)(s + 0x44) = s + 0x44;
-    *(void**)(s + 0x50) = s + 0x4c;
-    *(void**)(s + 0x4c) = s + 0x4c;
-    return this;
 }
 }}}
 
@@ -1952,28 +1937,55 @@ void CallbackManager::DetachList(void* key, CallbackLink* head)
 namespace EA {
 namespace Audio {
 namespace Eapd {
+struct AssetListNode_00a64560 {
+    AssetListNode_00a64560* mpNext;
+    AssetListNode_00a64560* mpPrev;
+};
+struct AssetListIterator_00a64560 {
+    AssetListNode_00a64560* mpNode;
+    AssetListIterator_00a64560(AssetListNode_00a64560* p) : mpNode(p) {}
+    AssetListNode_00a64560& operator*() const { return *mpNode; }
+    AssetListIterator_00a64560& operator++() { mpNode = mpNode->mpNext; return *this; }
+    AssetListIterator_00a64560 operator++(int) { AssetListIterator_00a64560 it(*this); mpNode = mpNode->mpNext; return it; }
+    bool operator!=(const AssetListIterator_00a64560& o) const { return mpNode != o.mpNode; }
+};
+struct AssetList_00a64560 {
+    AssetListNode_00a64560 mAnchor;
+    AssetListIterator_00a64560 begin() { return AssetListIterator_00a64560(mAnchor.mpNext); }
+    AssetListIterator_00a64560 end() { return AssetListIterator_00a64560(&mAnchor); }
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    static void Remove(AssetListNode_00a64560& node)
+    {
+        AssetListNode_00a64560* const prev = node.mpPrev;
+        AssetListNode_00a64560* const next = node.mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        node.mpNext = 0;
+        node.mpPrev = 0;
+    }
+};
+struct AssetAllocator_00a64560 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Free(void* p);      // +0x0c
+};
+
 // @ 0x00a64560
 bool EapdAssetManager_s00a6_3dd0::FreeAll()
 {
-    char* sent = (char*)this + 0x4c;
-    char* cur = *(char**)sent;
-    char seen = 0;
-    if (cur != sent) {
-        char* alloc = (char*)this + 0xc;
-        seen = 1;
-        do {
-            char* next = *(char**)cur;
-            char* prev = *(char**)(cur + 4);
-            *(char**)prev = next;
-            *(char**)(next + 4) = prev;
-            *(void**)cur = 0;
-            *(void**)(cur + 4) = 0;
-            void** vtbl = *(void***)alloc;
-            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
-            cur = next;
-        } while (cur != sent);
+    AssetList_00a64560& list = *(AssetList_00a64560*)&mpSent4c;
+    bool freed = false;
+    AssetListIterator_00a64560 it = list.begin();
+    while (it != list.end()) {
+        AssetListIterator_00a64560 next = it;
+        ++next;
+        AssetList_00a64560::Remove(*it);
+        ((AssetAllocator_00a64560*)&mpAlloc0c)->Free(&*it);
+        freed = true;
+        it = next;
     }
-    return !seen;
+    return !freed;
 }
 }}}
 
@@ -3447,3 +3459,9 @@ bool InputGroupAdder::AddEntry(InputObject* input)
     return added;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// @ 0x0121a310 __unwindfunclet$??1EamView_a63d20@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a63d20)
+
+// @ 0x0121a470 __unwindfunclet$?AddInstance@InstanceManager@Eapd@Audio@EA@@QAEPAVInstance@234@PAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a66300)

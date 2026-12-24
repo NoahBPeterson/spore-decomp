@@ -39,3 +39,4 @@
 ../src/game/SPGonzago/SPStarManager.cpp  ??0Deque48_s514640@@QAE@IABH@Z  00514640  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ??0DequeIter48_s514690@@QAE@ABU0@H@Z  00514690  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  _FUN_0050f8b0  0050f8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?insert@Vec8I@@QAEXPAUP2@@00UForwardIteratorTag_s0051_07d0@@@Z  005107d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

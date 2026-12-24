@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "SP/cSPUIEventLog.h"
 struct Node;
 struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
@@ -3898,9 +3899,8 @@ extern "C" void* FUN_00dd1ca0() throw(...) { return &g_016a0810; }
 
 // @ 0x00dd5a10
 #pragma pack(push, 1)
-struct cSPUIEventLog_s00dd_5a10 { char pad0[0x54]; float fa; float fb; void SetPosition(float a0, float a1); };
 #pragma pack(pop)
-void cSPUIEventLog_s00dd_5a10::SetPosition(float a0, float a1) { fa = a0; fb = a1; }
+void SP::cSPUIEventLog::SetPosition(float a0, float a1) { mLogOffset[0] = a0; mLogOffset[1] = a1; }
 
 // @ 0x00de46c0
 extern "C" void* FUN_00de46c0(VObj* const& p) throw(...) {
@@ -4018,8 +4018,10 @@ struct ISpaceModeManager_s00e3_6fa0 { char pad[0x370]; bool field; bool IsReady(
 bool ISpaceModeManager_s00e3_6fa0::IsReady() { return field; }
 
 // @ 0x00e4cc40
-extern "C" void FUN_00e823a0_00e823a0() throw(...);
-extern "C" void FUN_00e4cc40() throw(...) { FUN_00e823a0_00e823a0(); }
+extern "C" void* FUN_00e823a0_00e823a0(void* handle, void* retainedHandle) throw(...);
+extern "C" void* FUN_00e4cc40(void* handle, void* retainedHandle) throw(...) {
+    return FUN_00e823a0_00e823a0(handle, retainedHandle);
+}
 
 // @ 0x00eab830
 struct Noun_s00ea_b830 { char pad[264]; V3_ m; void FUN_00eab830(const V3_& v); };

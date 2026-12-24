@@ -2,5 +2,3 @@
 # fields: <va> <diff-bytes> <flags> <difftest> <reason>
 # difftest: tools/difftest/equiv.py s009dfc40 <va>  (default inputs)
 # module SPCreatureAnim/gait_eastl.obj (retail /O2+SSE build; no /EHsc)
-009dfda0 274 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK Vec44::operator= (0x44-byte elements): self-assign guard, capacity growth via DoAllocate (0x009df6e0, thiscall ret 0xc) + pooled operator delete[] of the old buffer, else element-wise CopyA/UninitCopyBackA, then mpEnd = mpBegin + n. 170 valid inputs, 50% coverage, no observable mismatch; WEAK because the DoAllocate branch needs valid heap inputs. Not byte-exact (274): the original computes the source count and the capacity test in a different order and keeps a push ecx frame slot; the count/compare sequence and the register roles differ.
-009dffe0 300 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK Vec1C::operator= (0x1c-byte elements): identical shape to Vec44::operator= using CopyC/UninitCopyBackC and DoAllocate (0x009df7a0). 145 valid inputs, 65.2% coverage, no observable mismatch. Not byte-exact (300): same count/compare ordering and frame differences as 009dfda0.

@@ -116,7 +116,7 @@ class Manager : public EA::Allocator::ZoneObject /* +0x0 */ {
   };
   // sizeof(InternalDatabaseList) expected 0x78 (unverified)
 
-  // vtable 0x01436ae8 (primary): 38 retail slots, 41 dev slots
+  // vtable 0x01436ae8 (primary): 38 retail slots, 44 dev slots
   virtual ~Manager();                                                    // slot 0, 0x008e22a0, dtor body 0x008e1f10
   virtual bool Init();                                                   // slot 1, 0x008de220
   virtual bool Shutdown();                                               // slot 2, 0x008e1700
@@ -131,7 +131,7 @@ class Manager : public EA::Allocator::ZoneObject /* +0x0 */ {
   virtual EA::ResourceMan::Database * FindRecord(EA::ResourceMan::Key const &, EA::ResourceMan::Key *, EA::ResourceMan::Database *); // slot 11, 0x008df970
   virtual unsigned int GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *, bool); // slot 12, 0x008df9b0
   virtual void slot_13();                                                // slot 13, 0x008e0950, UNNAMED, retail-only slot (layout_overrides vtable_insert)
-  virtual void slot_14();                                                // slot 14, 0x008e0a30, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual unsigned int slot_14(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *, void *); // slot 14, 0x008e0a30, UNNAMED, retail-only slot: GetKeyList with a third out-vector (may be 0)
   virtual void slot_15();                                                // slot 15, 0x008e0c10, UNNAMED, retail-only slot (layout_overrides vtable_insert)
   virtual bool RegisterChangeNotification(bool, void (__cdecl *)(EA::ResourceMan::Database *, EA::ResourceMan::Key const &, void *), void *, EA::ResourceMan::KeyFilter *, int); // slot 16, 0x008e04a0
   virtual bool RegisterFactory(bool, EA::ResourceMan::Factory *, int);   // slot 17, 0x008e1a50
@@ -147,20 +147,16 @@ class Manager : public EA::Allocator::ZoneObject /* +0x0 */ {
   virtual bool CacheResource(EA::ResourceMan::Resource *, bool);         // slot 27, 0x008de3b0
   virtual void FlushCache(EA::ResourceMan::Cache *, EA::ResourceMan::KeyFilter *); // slot 28, 0x008de400
   virtual unsigned int GetCacheList(eastl::list<EA::ResourceMan::Cache *, eastl::allocator> *); // slot 29, 0x008e0140
-  virtual bool RegisterCompressor(bool, EA::Compression *, unsigned short); // slot 30, 0x008de230
-  virtual EA::Compression * FindCompressor(unsigned short);              // slot 31, 0x008e01c0
-  virtual EA::ResourceMan::CompressionPolicy GetCompressionPolicy(float *); // slot 32, 0x008e1480
-  virtual void SetCompressionPolicy(EA::ResourceMan::CompressionPolicy, float); // slot 33, 0x008e14e0
-  virtual EA::Compression ** GetCompressorList();                        // slot 34, 0x008dfba0
-  virtual unsigned short * GetCompressionTypeList();                     // slot 35, 0x008dfc60
-  virtual bool GetKeyFromName(EA::ResourceMan::Key &, wchar_t const *, unsigned int, unsigned int); // slot 36, 0x008e1560
-  virtual void GetNameFromKey(EA::ResourceMan::Key const &, eastl::basic_string<wchar_t, eastl::allocator> &); // slot 37, 0x008e1610
-  virtual bool SetKeyName(EA::ResourceMan::Key const &, wchar_t const *); // slot 38, (no retail slot)
-  virtual bool ForgetKeyName(EA::ResourceMan::Key const &);              // slot 39, (no retail slot)
-  virtual unsigned int GetTypeFromTypename(wchar_t const *) const;       // slot 40, (no retail slot)
-  virtual wchar_t const * GetTypenameFromType(unsigned int) const;       // slot 41, (no retail slot)
-  virtual bool SetTypename(unsigned int, wchar_t const *);               // slot 42, (no retail slot)
-  virtual bool ResetTypename(unsigned int);                              // slot 43, (no retail slot)
+  // dev-only slots removed (no compressors in the retail vtable): RegisterCompressor, FindCompressor,
+  // GetCompressionPolicy, SetCompressionPolicy, GetCompressorList, GetCompressionTypeList
+  virtual bool GetKeyFromName(EA::ResourceMan::Key &, wchar_t const *, unsigned int, unsigned int); // slot 30, 0x008de230
+  virtual void GetNameFromKey(EA::ResourceMan::Key const &, eastl::basic_string<wchar_t, eastl::allocator> &); // slot 31, 0x008e01c0
+  virtual bool SetKeyName(EA::ResourceMan::Key const &, wchar_t const *); // slot 32, 0x008e1480
+  virtual bool ForgetKeyName(EA::ResourceMan::Key const &);              // slot 33, 0x008e14e0
+  virtual unsigned int GetTypeFromTypename(wchar_t const *) const;       // slot 34, 0x008dfba0
+  virtual wchar_t const * GetTypenameFromType(unsigned int) const;       // slot 35, 0x008dfc60
+  virtual bool SetTypename(unsigned int, wchar_t const *);               // slot 36, 0x008e1560
+  virtual bool ResetTypename(unsigned int);                              // slot 37, 0x008e1610
 
   bool CheckCacheInternal(EA::ResourceMan::Key const &, EA::ResourceMan::Resource **, EA::ResourceMan::IAsyncRequest **, bool); // 0x008de9d0, protected
   Manager(EA::Allocator::ICoreAllocator *);                              // 0x008e20c0

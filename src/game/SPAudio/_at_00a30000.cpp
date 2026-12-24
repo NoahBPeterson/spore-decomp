@@ -2314,3 +2314,6 @@ int DAT_01676458 = 0;  // 0x01676458
 int DAT_0167645c = 0;  // 0x0167645c
 int DAT_01676468 = 0;  // 0x01676468
 int DAT_0167646c = 0;  // 0x0167646c
+
+// @ 0x01219b50 __unwindfunclet$?FUN_00a3d2a0@@YAHHHHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a3d2a0)

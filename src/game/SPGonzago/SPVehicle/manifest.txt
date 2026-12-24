@@ -116,3 +116,10 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?CopyConstruct@NodeCore@@QAEPAU1@ABU1@@Z  00cb02a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?DoInsertValue@Ht@@QAE?AUInsertResult@@ABUValue@@_N@Z  00cb1110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca6ff0@Self6ff0@@QAEXPAX@Z  00ca6ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?DoInsertValue@cSlotVector16@@QAEXPAUtSlot16@@ABU2@@Z  00ca9d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?CreateDefaultTool@CStub_s00c9_ef20@@QAEXXZ  00ca2ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?DestroyVehicle@VehicleObject@@QAEX_NI@Z  00caa360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?OnPathCompleted@VehicleObject@@UAEX_N@Z  00ca9820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?ShouldStop@cPathLocomotion_s00ca_8710@@QAE_NM@Z  00ca28a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?NextSegment@cPathLocomotion_s00ca_8710@@QAE_NXZ  00ca2370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?UpdateClosest@@YAXPAPAURefCounted@@00UVec4@@@Z  00ca89b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

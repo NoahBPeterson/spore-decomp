@@ -74,3 +74,19 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?GetEvent@FeedbackMgr_s00b6a6e0@@QAEII@Z  00b6a6e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a700@@YIPAUGlyph_s00b6a700@@PAU1@@Z  00b6a700  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b685e0@@YAMPAUObj@@@Z  00b685e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b69010@@YA_NMMPAUObj_s00b6_8720@@@Z  00b69010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6b0a0@@YAXPAULabel@@HPBUVec2@@MPB_WABUVec3@@HHHM@Z  00b6b0a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b67b90@@YAHPAUObj@@@Z  00b67b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a970@@YA_NPAULabel@@HPBUVec2@@MPB_WULabelColor@@HHM@Z  00b6a970  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a9d0@@YAXPAULabel@@HPBUVec2@@MPB_WABUVec3@@HHHM@Z  00b6a9d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6aae0@@YAXPAULabel@@HPBUVec2@@MPB_WABUVec3@@HHHHM@Z  00b6aae0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6abc0@@YAXPAULabel@@HPBUVec2@@MPB_WABUVec3@@HHMMHHM@Z  00b6abc0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6adf0@@YAXPAULabel@@HPBUVec2@@MPB_WABUVec3@@HHHHM@Z  00b6adf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b66aa0@@YAXIIIIIPAUC103@@@Z  00b66aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?CleanupUICtx@@YAXH@Z  00b6c180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?MarkNearestColors@@YAXXZ  00b6f180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?LoadNames@cColorSet@@QAEXPAUwstr@@@Z  00b6f380  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  _UpdateSimulatorUI  00b6c870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a720@@YAXPAULabel@@PBUVec2@@DPB_WPBUVec3@@HH@Z  00b6a720  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b693b0@@YAXPAUIV@@0MM@Z  00b693b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b65660_moved@@YAXPAUC103@@00@Z  00b65660  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

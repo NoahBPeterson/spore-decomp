@@ -136,8 +136,8 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 
 // External SPUI / EASTL helpers.
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
-extern "C" void __cdecl FUN_008052f0(IWindowMethods* win) throw(...);                               // 0x007fd140
-extern "C" void __cdecl FUN_00805300(IWindowMethods* win) throw(...);                           // 0x007fcff0
+extern "C" void __cdecl FUN_008052f0(IWindowMethods* win) throw(...);                               // 0x008052f0
+extern "C" void __cdecl FUN_00805300(IWindowMethods* win) throw(...);                           // 0x00805300
 extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);                  // 0x00805290
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
@@ -718,6 +718,21 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
     return anim->mData.mpWin != 0;
 }
 
+struct WindowSize {
+    float mWidth, mHeight;
+    WindowSize(float width, float height) : mWidth(width), mHeight(height) {}
+};
+struct WindowArea {
+    float mLeft, mTop, mRight, mBottom;
+    WindowArea(const EA::RectT<float>& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
+    WindowSize GetSize() const { return WindowSize(mRight - mLeft, mBottom - mTop); }
+};
+static inline void SetVector(Vector2f& v, const WindowSize& size)
+{
+    v.x = size.mWidth;
+    v.y = size.mHeight;
+}
+
 // @ 0x007f67f0
 bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
                             float elapsedTime, float deltaTime, int action)
@@ -727,14 +742,8 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return false;
     if (action == cSPUIAnimator::cAnimation::kInit) {
         FUN_008052f0(win);
-        const EA::RectT<float>& rect = anim->mData.mpWin->GetPhysicalArea();
-        float left = rect.mLeft;
-        float top = rect.mTop;
-        float right = rect.mRight;
-        float bottom = rect.mBottom;
-        _ReadWriteBarrier();
-        anim->mData.mFromPos.x = right - left;
-        anim->mData.mFromPos.y = bottom - top;
+        const WindowArea area(anim->mData.mpWin->GetPhysicalArea());
+        SetVector(anim->mData.mFromPos, area.GetSize());
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {

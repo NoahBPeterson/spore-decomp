@@ -351,6 +351,7 @@ virtual void p3();
 };
 
 #include "MoppSettings.h"
+#include "hkCdBody.h"
 static void __cdecl MoppCallInitA(hkMoppSettings* self, int preset)
 {
     self->m_a.init(preset);
@@ -962,7 +963,6 @@ public:
     hkRotation_s0110_b3a0 m_rotation;
     hkVector4_s0110_b3a0  m_translation;
 };
-class hkCdBody_s0110_b3a0;
 struct hkCollisionInput_s0110_b3a0;
 class hkContactPoint_s0110_b3a0 {
 public:
@@ -988,7 +988,7 @@ class hkContactMgr_s0110_b3a0 {
 public:
     virtual void v00();
     virtual void v04();
-    virtual hkContactPointId addContactPoint(const hkCdBody_s0110_b3a0& a, const hkCdBody_s0110_b3a0& b,
+    virtual hkContactPointId addContactPoint(const hkCdBody& a, const hkCdBody& b,
                                              const hkCollisionInput_s0110_b3a0& input, hkProcessCdPoint_s0110_b3a0& cp);   // +0x08
     virtual void v0c();
     virtual void removeContactPoint(hkContactPointId id);   // +0x10
@@ -1003,7 +1003,7 @@ public:
 };
 class hkBoxBoxManifold_s0110_b3a0 {
 public:
-    int  addPoint(const hkCdBody_s0110_b3a0& bodyA, const hkCdBody_s0110_b3a0& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp);   // 0x010ec540
+    int  addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp);   // 0x010ec540
     void removePoint(int index);                                                                // 0x010ec4a0
 
     hkFeatureContactPoint_s0110_b3a0 m_contactPoints[8];
@@ -1098,8 +1098,8 @@ public:
                             const hkVector4_s0110_b3a0& normalInA, const hkVector4_s0110_b3a0& normalInB, hkReal minDist) const;      // 0x0110ac90
     void checkCompleteness(hkBoxBoxManifold_s0110_b3a0& manifold, int maskA, int maskB) const;                              // 0x01108550
 
-    const hkCdBody_s0110_b3a0*           m_bodyA;        // +0x00
-    const hkCdBody_s0110_b3a0*           m_bodyB;        // +0x04
+    const hkCdBody*           m_bodyA;        // +0x00
+    const hkCdBody*           m_bodyB;        // +0x04
     const hkCollisionInput_s0110_b3a0*   m_env;          // +0x08
     hkContactMgr_s0110_b3a0*             m_contactMgr;   // +0x0c
     hkProcessCollisionOutput* m_result;       // +0x10
@@ -3019,22 +3019,33 @@ void hkBoxBoxCollisionDetection::faceAVertexBValidationDataFromFeatureId( hkFeat
 // @ 0x01108a10
 void hkBoxBoxCollisionDetection::faceAVertexBContactPointFromFeaturePointCache( hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
 {
+    const int column = cp.m_id;
     out.m_d20 = cp.m_axis;
-    const hkVector4_s0110_8460& a = cache.m_v1;
-    const unsigned int rows = *(const unsigned int*)&cache.m_w30;
-    const unsigned int off = (unsigned int)((float)rows * 0.0f);
-    (void)off;
-
-    const hkVector4_s0110_8460* t = (const hkVector4_s0110_8460*)&cache.m_w30;
-    out.m_position.x = m_aRb.c0.x * t[0].x + m_aRb.c1.x * t[0].y + m_aRb.c2.x * t[0].z + m_aTb.x;
-    out.m_position.y = m_aRb.c0.y * t[0].x + m_aRb.c1.y * t[0].y + m_aRb.c2.y * t[0].z + m_aTb.y;
-    out.m_position.z = m_aRb.c0.z * t[0].x + m_aRb.c1.z * t[0].y + m_aRb.c2.z * t[0].z + m_aTb.z;
-    out.m_position.w = 0.0f;
-
-    out.m_normal.x = m_aRb.c0.x * a.x + m_aRb.c1.x * a.y + m_aRb.c2.x * a.z + m_aTb.x;
-    out.m_normal.y = m_aRb.c0.y * a.x + m_aRb.c1.y * a.y + m_aRb.c2.y * a.z + m_aTb.y;
-    out.m_normal.z = m_aRb.c0.z * a.x + m_aRb.c1.z * a.y + m_aRb.c2.z * a.z + m_aTb.z;
-    out.m_normal.w = 0.0f;
+    {
+        const hkTransform_s0110_8460& tb = *m_wTb;
+        const float x = cache.m_v1.x, y = cache.m_v1.y, z = cache.m_v1.z;
+        float t;
+        t = z * tb.c2.x;
+        t += y * tb.c1.x;
+        t += x * tb.c0.x;
+        out.m_position.x = t + tb.t.x;
+        t = z * tb.c2.y;
+        t += y * tb.c1.y;
+        t += x * tb.c0.y;
+        out.m_position.y = t + tb.t.y;
+        t = z * tb.c2.z;
+        t += y * tb.c1.z;
+        t += x * tb.c0.z;
+        *(volatile float*)&out.m_position.z = t + tb.t.z;
+    }
+    *(volatile float*)&out.m_position.w = 0.0f;
+    const hkReal scale = -cache.m_w30;
+    const hkVector4_s0110_8460& axis = (&m_wTa->c0)[column];
+    out.m_normal.x = scale * axis.x;
+    out.m_normal.y = scale * axis.y;
+    out.m_normal.z = scale * axis.z;
+    *(volatile float*)&out.m_normal.w = scale * axis.w;
+    *(uint32_t*)&out.m_normal.w = cache.m_d34;
 }
 
 // @ 0x01108ac0
@@ -3062,20 +3073,33 @@ void hkBoxBoxCollisionDetection::faceBVertexAValidationDataFromFeatureId( hkFeat
 // @ 0x01108b80
 void hkBoxBoxCollisionDetection::faceBVertexAContactPointFromFeaturePointCache( hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
 {
+    const int column = cp.m_id - 4;
     out.m_d20 = cp.m_axis;
-    const hkVector4_s0110_8460& a = cache.m_v1;
-    const int bucket = (int)cache.m_d38 - 4;
-
-    out.m_position.x = m_aRb.c0.x * a.x + m_aRb.c1.x * a.y + m_aRb.c2.x * a.z + m_aTb.x;
-    out.m_position.y = m_aRb.c0.y * a.x + m_aRb.c1.y * a.y + m_aRb.c2.y * a.z + m_aTb.y;
-    out.m_position.z = m_aRb.c0.z * a.x + m_aRb.c1.z * a.y + m_aRb.c2.z * a.z + m_aTb.z;
-    out.m_position.w = 0.0f;
-
-    const hkVector4_s0110_8460* t = (const hkVector4_s0110_8460*)&cache.m_w30;
-    out.m_normal.x = m_aRb.c0.x * t[bucket].x + m_aRb.c1.x * t[bucket].y + m_aRb.c2.x * t[bucket].z + m_aTb.x;
-    out.m_normal.y = m_aRb.c0.y * t[bucket].x + m_aRb.c1.y * t[bucket].y + m_aRb.c2.y * t[bucket].z + m_aTb.y;
-    out.m_normal.z = m_aRb.c0.z * t[bucket].x + m_aRb.c1.z * t[bucket].y + m_aRb.c2.z * t[bucket].z + m_aTb.z;
-    out.m_normal.w = 0.0f;
+    {
+        const hkTransform_s0110_8460& ta = *m_wTa;
+        const float x = cache.m_v0.x, y = cache.m_v0.y, z = cache.m_v0.z;
+        float t;
+        t = z * ta.c2.x;
+        t += y * ta.c1.x;
+        t += x * ta.c0.x;
+        out.m_position.x = t + ta.t.x;
+        t = z * ta.c2.y;
+        t += y * ta.c1.y;
+        t += x * ta.c0.y;
+        out.m_position.y = t + ta.t.y;
+        t = z * ta.c2.z;
+        t += y * ta.c1.z;
+        t += x * ta.c0.z;
+        *(volatile float*)&out.m_position.z = t + ta.t.z;
+    }
+    *(volatile float*)&out.m_position.w = 0.0f;
+    const hkReal scale = -cache.m_w30;
+    const hkVector4_s0110_8460& axis = (&m_wTb->c0)[column];
+    out.m_normal.x = scale * axis.x;
+    out.m_normal.y = scale * axis.y;
+    out.m_normal.z = scale * axis.z;
+    *(volatile float*)&out.m_normal.w = scale * axis.w;
+    *(uint32_t*)&out.m_normal.w = cache.m_d34;
 }
 
 // @ 0x01108c30

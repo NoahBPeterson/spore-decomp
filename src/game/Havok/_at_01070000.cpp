@@ -127,6 +127,7 @@ public:
 };
 template<class T> T* hkSingleton<T>::ms_instance = 0;
 #include "_at_01070000_thread_memory.h"
+unsigned __int64 hkGetCurrentThreadId();
 // ---- items of slice s0107d6a0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -606,30 +607,26 @@ public:
 	int m_bigSizeToRow[8];
 	int m_rowCounts[17];
 };
-static inline int hkPoolRowForSize_s0107(int n)
+static __forceinline int hkPoolRowForSize_s0107(int size)
 {
-	int row;
-	if (n < 9) row = 1;
-	else if (n < 0x11) row = 2;
-	else if (n < 0x21) row = 3;
-	else if (n < 0x31) row = 4;
-	else if (n < 0x41) row = 5;
-	else if (n < 0x61) row = 6;
-	else if (n < 0x81) row = 7;
-	else if (n < 0xa1) row = 8;
-	else if (n < 0xc1) row = 9;
-	else if (n < 0x101) row = 10;
-	else if (n < 0x141) row = 11;
-	else if (n < 0x201) row = 12;
-	else if (n < 0x401) row = 13;
-	else if (n < 0x801) row = 14;
-	else if (n < 0x1001) row = 15;
-	else
-	{
-		if (0x2000 < n) __debugbreak();
-		row = 16;
-	}
-	return row;
+    if (size <= 8) return 1;
+    if (size <= 0x10) return 2;
+    if (size <= 0x20) return 3;
+    if (size <= 0x30) return 4;
+    if (size <= 0x40) return 5;
+    if (size <= 0x60) return 6;
+    if (size <= 0x80) return 7;
+    if (size <= 0xa0) return 8;
+    if (size <= 0xc0) return 9;
+    if (size <= 0x100) return 10;
+    if (size <= 0x140) return 11;
+    if (size <= 0x200) return 12;
+    if (size <= 0x400) return 13;
+    if (size <= 0x800) return 14;
+    if (size <= 0x1000) return 15;
+    if (size <= 0x2000) return 16;
+    __debugbreak();
+    return -1;
 }
 
 // hkArray<T> stand-in used by the singleton init/quit functions.
@@ -1287,7 +1284,6 @@ extern "C"
 extern void (__cdecl* g_alignedFree_15b9a38)(void*);
 // ---- items of slice s0107f4a0 end
 
-extern hkUint64_s0107 hkGetCurrentThreadId_s0107();   // 0x01080cc0
 
 // @ 0x0107f4a0
 void hkArrayUtil_s0107::_reserveExactly(void* array, int newCapacity, int elemSize)
@@ -1406,40 +1402,36 @@ void hkPoolMemory_s0107::alignedDeallocate(void* p)
 	}
 }
 
+#include <intrin.h>
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+#define HK_READ_TICKS() ((ReadTicksLow)__rdtsc)()
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
+extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
+struct TimerCommand_s0107f820 { const char* m_command; hkUint32_s0107 m_time0; hkUint32_s0107 m_time1; };
+#define HK_TIMER_s0107f820(name) do { \
+	void* hkEnd_ = TlsGetValue(g_hkMonitorTlsEndIndex_s0107); \
+	if (TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107) < hkEnd_) { \
+		TimerCommand_s0107f820* c_ = (TimerCommand_s0107f820*)TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107); \
+		c_->m_command = name; \
+		{ volatile hkUint32_s0107 ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
+		TlsSetValue(g_hkMonitorTlsCurrentIndex_s0107, c_ + 1); } } while (0)
 // @ 0x0107f820
 void hkCriticalSection_s0107::enter()
 {
-	// Timer record written into the thread's monitor stream: {command string, tsc low, unused}.
-	struct TimerCommand { const char* m_command; hkUint32_s0107 m_time0; hkUint32_s0107 m_time1; };
-
 	if (!TryEnterCriticalSection(m_cs))
 	{
-		if (TlsGetValue(g_hkMonitorTlsEnabledIndex_s0107) == 0)
+		if (TlsGetValue(g_hkMonitorTlsEnabledIndex_s0107))
 		{
+			HK_TIMER_s0107f820("TtCriticalLock");
 			EnterCriticalSection(m_cs);
+			HK_TIMER_s0107f820("Et");
 		}
 		else
 		{
-			// HK_TIMER_BEGIN("CriticalLock")
-			if (TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107) < TlsGetValue(g_hkMonitorTlsEndIndex_s0107))
-			{
-				TimerCommand* c = (TimerCommand*)TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107);
-				c->m_command = "TtCriticalLock";
-				c->m_time0 = (hkUint32_s0107)__rdtsc();
-				TlsSetValue(g_hkMonitorTlsCurrentIndex_s0107, c + 1);
-			}
 			EnterCriticalSection(m_cs);
-			// HK_TIMER_END()
-			if (TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107) < TlsGetValue(g_hkMonitorTlsEndIndex_s0107))
-			{
-				TimerCommand* c = (TimerCommand*)TlsGetValue(g_hkMonitorTlsCurrentIndex_s0107);
-				c->m_command = "Et";
-				c->m_time0 = (hkUint32_s0107)__rdtsc();
-				TlsSetValue(g_hkMonitorTlsCurrentIndex_s0107, c + 1);
-			}
 		}
 	}
-	m_owner = hkGetCurrentThreadId_s0107();
+	m_owner = hkGetCurrentThreadId();
 }
 
 // @ 0x0107f910
@@ -1455,7 +1447,7 @@ hkPoolMemory_s0107::hkPoolMemory_s0107()
 		m_freeLists[i] = 0;
 		m_rowCounts[i] = 0;
 	}
-	for (int n = 0; n < 0x201; ++n)
+	for (int n = 0; n <= 0x200; ++n)
 	{
 		int row = hkPoolRowForSize_s0107(n);
 		m_sizeToRow[n] = (char)row;

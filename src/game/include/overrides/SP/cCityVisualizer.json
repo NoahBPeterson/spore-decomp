@@ -1,0 +1,101 @@
+{
+  "SP::cCityVisualizer": {
+    "remove": [
+      "mWholeCityConversionTimer",
+      "mbWholeCityConvertFinished"
+    ],
+    "insert": [
+      {
+        "after": "mSimFeedbackActorsNeeded",
+        "name": "mCrowdActors",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "after": "mCrowdActors",
+        "name": "mCrowdActorsNeeded",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "after": "mCaptureMusicId",
+        "name": "mbPlannerCaptureMusic",
+        "size": 1,
+        "desc": "prim:bool"
+      }
+    ],
+    "retype": [
+      {
+        "name": "mHuddlePoints",
+        "type": "struct:SP::cClearedVector<cSPVector3>",
+        "size": 20
+      },
+      {
+        "name": "mSlotCircles",
+        "type": "struct:SP::cClearedVector<SP::cActionCircle>",
+        "size": 20
+      },
+      {
+        "name": "mCachedBuildings",
+        "type": "struct:SP::cClearedVector<EA::AutoRefCount<SP::cBuilding> >",
+        "size": 20
+      },
+      {
+        "name": "mCachedCivicObjects",
+        "type": "struct:SP::cClearedVector<EA::AutoRefCount<SP::cOrnament> >",
+        "size": 20
+      },
+      {
+        "name": "mCitizens",
+        "type": "struct:SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureCitizen> >",
+        "size": 20
+      },
+      {
+        "name": "mGateCitizens",
+        "type": "arr:4:20:struct:SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureCitizen> >",
+        "size": 80
+      },
+      {
+        "name": "mAliens",
+        "type": "struct:SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureCitizen> >",
+        "size": 20
+      },
+      {
+        "name": "mAnimals",
+        "type": "struct:SP::cClearedVector<EA::AutoRefCount<SP::cSPCreatureAnimal> >",
+        "size": 20
+      },
+      {
+        "name": "mCrowdSoundIDs",
+        "type": "struct:SP::cClearedVector<unsigned int>",
+        "size": 20
+      },
+      {
+        "name": "mPosturePositions",
+        "type": "struct:SP::cClearedVector<cSPVector3>",
+        "size": 20
+      },
+      {
+        "name": "mAllegianceConversionDeltas",
+        "type": "struct:SP::cClearedVector<SP::cCity::tAllegianceInfo>",
+        "size": 20
+      },
+      {
+        "name": "mAllegianceUnconversionDeltas",
+        "type": "struct:SP::cClearedVector<SP::cCity::tAllegianceInfo>",
+        "size": 20
+      },
+      {
+        "name": "mVignettes",
+        "type": "struct:SP::cClearedVector<SP::cVignette>",
+        "size": 20
+      },
+      {
+        "name": "mVignetteInstances",
+        "type": "struct:SP::cClearedVector<SP::cCityVisualizer::tVignetteInfo>",
+        "size": 20
+      }
+    ],
+    "evidence": "the retail constructor 0x00d5e730 initializes every non-trivial member in declaration order: circles at +0x0c, +0x70, +0xd4, +0x1bc, +0x234, +0x298 and +0x2fc, vectors at +0x364 and +0x378 (mCachedBuildings, mCachedCivicObjects) straight after the circle that ends at +0x360, so the dev build timer and flag between them are gone; mAdmireObject +0x38c, four 0x198-byte culture stages from +0x390, the stopwatch at +0x9f8, mCinematicBasedVignetteID = -1 at +0xa4c, which is 8 bytes later than the dev members allow: Update 0x00d5fb60 compares three actor/needed pairs at +0xa28, +0xa30 and +0xa38 where the dev build has two, and sets +0xa34 to half the citizen count (the inserted pair; names guessed); mpCity +0xaf0; a bool cleared at +0xb54 between mCaptureMusicId (+0xb50) and mfCachedHappiness (+0xb58), which UpdateBackgroundNoise 0x00d5b0c0 sets when it starts the capture music while the planner is open (name guessed); mLastArtifactCheck +0xc68, giving size 0xc88. TEMPORARY stand-in: the vectors are cClearedVector, eastl::vector plus the default constructor that the shared eastl/vector.h does not define; the retail constructor stores 0 into the three pointers of each vector and nothing into the allocator slot. The template is written by hand in this header. To remove it: give eastl::vector that constructor, check every file that includes it, and drop the retype entries"
+  }
+}

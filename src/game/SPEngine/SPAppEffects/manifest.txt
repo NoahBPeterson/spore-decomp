@@ -3,3 +3,4 @@
 ../src/game/SPEngine/SPAppEffects.cpp  _UpdateFromGroundCoverConfig  007cdcd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppEffects.cpp  ?cConfigManagerUnnamedBE0@@YAPAMPAMPAX@Z  007cdbe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppEffects.cpp  _ARECopyBackwardPropPair  007cde80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppEffects.cpp  ?BackTransformPoint@cTransform@Swarm@EA@@QBEXAAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  007cda70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

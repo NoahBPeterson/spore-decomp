@@ -263,10 +263,14 @@ struct ISocketBase {
     virtual bool IsWaitingDataAvailable(unsigned int timeout);  // slot 25 (+0x64)
 };
 
+struct SocketAddressInit : SocketAddressPOD {
+    SocketAddressInit() { sa_family = 0; }
+};
+
 struct SocketBase : RefCountBase, ISocketBase {
     unsigned         mSocketId;
-    SocketAddressPOD mAddress;
-    SocketAddressPOD mPeerAddress;
+    SocketAddressInit mAddress;
+    SocketAddressInit mPeerAddress;
     int              mnAddressFamily;
     int              mnType;
     int              mnProtocol;
@@ -1026,15 +1030,8 @@ bool SocketISocketView::GetAddress2(SocketAddressPOD* addr, unsigned* sock)
 }
 
 // @ 0x0094e850
-SocketBase::SocketBase()
+SocketBase::SocketBase() : mSocketId(-1), mnAddressFamily(2), mnType(1), mnProtocol(0), mLastError(0)
 {
-    mSocketId = -1;
-    mPeerAddress.sa_family = 0;
-    mnAddressFamily = 2;
-    mnProtocol = 0;
-    mnType = 1;
-    mLastError.mErrorType = 0;
-    mLastError.mErrorString[0] = 0;
     mpUserData = 0;
     mbInitialized = 0;
     mbBound = 0;

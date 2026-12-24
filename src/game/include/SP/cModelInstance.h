@@ -17,7 +17,7 @@
 class cMorphSink; struct cSPVector3;
 namespace EA { namespace COM { class IRefCount; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-namespace SP { class cArenaResource; class cBakedDeforms; class cGameModelResource; class cIDynamicDraw; class cIModelTriangle; class cRefCountedKDTree; class cSkinSinkOverride; class cTextureInstance; struct cDispatchState; struct cMDBoneTransform; struct cMaterialInfo; struct cMeshData; struct cModelDeformationHandle; struct cRenderStats; struct cTriToRegionMap; }
+namespace SP { struct cModelAnimData; class cArenaResource; class cBakedDeforms; class cGameModelResource; class cIDynamicDraw; class cIModelTriangle; class cRefCountedKDTree; class cSkinSinkOverride; class cTextureInstance; struct cDispatchState; struct cMDBoneTransform; struct cMaterialInfo; struct cMeshData; struct cModelDeformationHandle; struct cRenderStats; struct cTriToRegionMap; }
 namespace rw { namespace graphics { class Mesh; } }
 namespace rw { namespace math { namespace vpu { class Matrix44Affine; } } }
 namespace rw { namespace oldanimation { class Controller; } }
@@ -25,7 +25,7 @@ namespace rw { namespace platform { namespace sink { class SkeletonSink; } } }
 
 namespace SP {
 
-// dev size 0x154 -> retail size 0x184 (re-laid from the PDB, unverified in retail)
+// dev size 0x154 -> retail size 0x100 (override)
 #pragma pack(push, 4)
 class cModelInstance : public EA::RefCountTemplate<int> /* +0x0 */, public SP::cModelResourceInfo /* +0x8 */ {
  public:
@@ -161,31 +161,26 @@ class cModelInstance : public EA::RefCountTemplate<int> /* +0x0 */, public SP::c
   bool ConstructFromArenaResource(SP::cArenaResource *);                 // dev only
   void SetRegionMaterialInfo(int, SP::cMaterialInfo *);                  // dev only
   bool GetBakedMeshes(cSPTransform const &, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *); // dev only
-  bool UpdatePickMesh(cSPBoundingBox *);                                 // dev only
+  bool UpdatePickMesh(cSPBoundingBox *);                                 // 0x007434b0
   bool HasHull();                                                        // dev only
   bool HasPickMesh();                                                    // dev only
 
  public:  // data (retail offsets)
-  cSPTransform mTransform;                                     // 0x084 (dev 0x06c) relaid
-  cSPBoundingBox mBoundingBox;                                 // 0x0bc (dev 0x0a4) relaid
-  float mBoundingRadius;                                       // 0x0d4 (dev 0x0bc) relaid
-  EA::AutoRefCount<EA::ResourceMan::Resource> mResource;       // 0x0d8 (dev 0x0c0) relaid
-  unsigned short mFlags;                                       // 0x0dc (dev 0x0c4) relaid
-  int mNumExternalBones;                                       // 0x0e0 (dev 0x0c8) relaid
-  SP::cMDBoneTransform* mExternalBoneTable;                    // 0x0e4 (dev 0x0cc) relaid
-  EA::AutoRefCount<SP::cRefCountedKDTree> mHull;               // 0x0e8 (dev 0x0d0) relaid
-  SP::cTriToRegionMap* mHullRegionMap;                         // 0x0ec (dev 0x0d4) relaid
-  cSPBoundingBox mHullBoundingBox;                             // 0x0f0 (dev 0x0d8) relaid
-  EA::AutoRefCount<SP::cIDynamicDraw> mDynamicDraw;            // 0x108 (dev 0x0f0) relaid
-  eastl::vector<SP::cModelInstance::cAnimGroupInfo,eastl::sp_vector_allocator> mAnimGroups; // 0x10c (dev 0x0f4) relaid
-  eastl::vector<SP::cModelInstance::cSkinBinding,eastl::sp_vector_allocator> mSkinBindings; // 0x120 (dev 0x104) relaid
-  eastl::vector<SP::cModelInstance::cSkeletonBinding,eastl::sp_vector_allocator> mSkeletonBindings; // 0x134 (dev 0x114) relaid
-  eastl::vector<SP::cModelInstance::cMorphBinding,eastl::sp_vector_allocator> mMorphBindings; // 0x148 (dev 0x124) relaid
-  eastl::vector<rw::oldanimation::Controller *,eastl::sp_vector_allocator> mControllers; // 0x15c (dev 0x134) relaid
-  eastl::vector<float,eastl::sp_vector_allocator> mMoveToTimes; // 0x170 (dev 0x144) relaid
+  cSPTransform mTransform;                                     // 0x070 retail
+  cSPBoundingBox mBoundingBox;                                 // 0x0a8 retail
+  float mBoundingRadius;                                       // 0x0c0 retail
+  EA::AutoRefCount<EA::ResourceMan::Resource> mResource;       // 0x0c4 retail
+  unsigned short mFlags;                                       // 0x0c8 retail
+  EA::AutoRefCount<SP::cRefCountedKDTree> mHull;               // 0x0cc retail
+  SP::cTriToRegionMap* mHullRegionMap;                         // 0x0d0 retail
+  cSPBoundingBox mHullBoundingBox;                             // 0x0d4 retail
+  EA::AutoRefCount<SP::cIDynamicDraw> mDynamicDraw;            // 0x0ec retail
+  EA::AutoRefCount<SP::cModelAnimData> mAnimData;              // 0x0f0 retail
+  unsigned int mRetailWordF4;                                  // 0x0f4 retail
+  unsigned int mLastPoseUpdate[2];                             // 0x0f8 retail
 };
 #pragma pack(pop)
-// sizeof(cModelInstance) expected 0x184 (unverified)
+// sizeof(cModelInstance) expected 0x100 (retail)
 
 }  // namespace SP
 

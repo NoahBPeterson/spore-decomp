@@ -48,6 +48,9 @@ using eastl::sp_vector_allocator;
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
 #include "types.h"
+#include "Simulator/Serialization.h"
+struct Big;
+Big * UninitializedCopyRecordRange(Big *, Big *, Big *);
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
@@ -256,7 +259,6 @@ struct WideFixedStr {
 }
 // Helpers for the lifted 0x004c2100 / 0x004c2ad0 bodies (thiscall stubs by address).
 struct C_0042f280_s004c_2100 { void FUN_0042f280(unsigned int); };             // 0x0042f280
-struct C_004c0b80_s004c_2100 { int FUN_004c0b80(); };                          // 0x004c0b80
 struct C_004c2740_s004c_2100 { void FUN_004c2740(unsigned int); };             // 0x004c2740
 struct C_0042f920_s004c_2ad0 { void FUN_0042f920(unsigned int, unsigned int); }; // 0x0042f920
 struct D_004c2100_s004c_2100 { void FUN_004c2100(int a4); };                     // 0x004c2100
@@ -610,10 +612,8 @@ namespace Simulator {
 extern "C" bool FUN_00b6f860() throw(...);   // 0x00b6f860
 }
 namespace Simulator {
-bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
 }
 namespace Simulator {
-bool ToXml_00acbbc0(void* pData, const char* pName, int depth);   // 0x00acbbc0
 }
 namespace Simulator {
 extern "C" bool FUN_00ca85c0(void* pData, const char* pName, int depth) throw(...);   // 0x00ca85c0
@@ -636,10 +636,10 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
 }
 namespace Simulator {
-#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00
+#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, Simulator::ToXmlBool
 }
 namespace Simulator {
-#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, ToXml_00acbbc0
+#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4
 }
 namespace Simulator {
 #define PTR_ATTR(R, W, V, X) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, X
@@ -1267,7 +1267,6 @@ void D_004c0bd0::FUN_004c0bd0(int a4, int a8, int a12)
 }
 
 // Declarations the functions below use (from _at_004c0000.cpp).
-extern "C" void __cdecl FUN_00475c60(...);
 
 struct C_0047bb70 { void FUN_0047bb70(unsigned int); };
 
@@ -1355,7 +1354,7 @@ void D_004c1520::FUN_004c1520(int a4, int a8, int a12)
                 v_l148_20 = v_l152_13;
                 FUN_004c2400((unsigned int)v_l148_20, (unsigned int)(a8 - v_l68_t), (unsigned int)(int)&v_l64_r, (unsigned int)(int)v_l142);
                 *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l68_t) * 56 + (int)*(int*)((char*)(int)this + 4));
-                FUN_00475c60((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                UninitializedCopyRecordRange((Big *)((unsigned int)a4), (Big *)((unsigned int)v_l8), (Big *)((unsigned int)(int)*(int*)((char*)(int)this + 4)));
                 *(int*)((char*)(int)this + 4) = (int)(int)(v_l68_t * 56 + (int)*(int*)((char*)(int)this + 4));
                 v_l204_12 = a4;
                 for (; v_l204_12 != v_l8; v_l204_12 = v_l204_12 + 56) {
@@ -1514,7 +1513,7 @@ void D_004c2100_s004c_2100::FUN_004c2100(int a4)
             v_l160_37 = v_l28_g;
             for (; (unsigned int)v_l160_37 < (unsigned int)v_l24; v_l160_37 = v_l160_37 + 4) {
             }
-            ((C_004c0b80_s004c_2100*)(int)&v_l28_g)->FUN_004c0b80();
+            ((StrWriter*)(int)&v_l28_g)->Free();
         }
     }
     return;
@@ -1761,9 +1760,9 @@ unsigned int SP::cPropertyList::GetModificationCount() const
 namespace Simulator {
 void InitMainAttributes()
 {
-    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
-    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, ToXml_0057ce00)
-    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, ToXml_00acbbc0)
+    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, Simulator::ToXmlBool)
+    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, Simulator::ToXmlBool)
+    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4)
     ADD_MAIN(3, "mVisualizedTribes",       0x03acc836, 0x0a8,
              FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9000, FUN_00ca85c0)
     ADD_MAIN(4, "mAnimalStageMap",         0x05008fd9, 0x0c0,

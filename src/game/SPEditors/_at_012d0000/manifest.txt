@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_012d0000.cpp  ?Particles_RegisterTechniques@@YAXXZ  012d1c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?ParticlesLightFog_RegisterTechniques@@YAXXZ  012d1db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?PixelFrag_Init@@YAXXZ  012d3830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?PoolAllocPS_Init@@YAXXZ  012d3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?VertexFrag_Init@@YAXXZ  012d51f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?PoolAlloc_Init@@YAXXZ  012d5250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?SetRecipSqrt_1@@YAXXZ  012d7850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012d0000.cpp  ?SetOneMinus@@YAXXZ  012dde20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012d0000.cpp  ?Particles_RegisterTechniques@@YAXXZ  012d1c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?ParticlesLightFog_RegisterTechniques@@YAXXZ  012d1db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?PixelFrag_Init@@YAXXZ  012d3830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?PoolAllocPS_Init@@YAXXZ  012d3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?VertexFrag_Init@@YAXXZ  012d51f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?PoolAlloc_Init@@YAXXZ  012d5250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?SetRecipSqrt_1@@YAXXZ  012d7850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012d0000.cpp  ?SetOneMinus@@YAXXZ  012dde20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

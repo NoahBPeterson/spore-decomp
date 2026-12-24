@@ -40,7 +40,13 @@ void* outlet_new(void* x, const char* type, void* sel);
 extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2) throw(...);
 void outlet_float(void* outlet, float f);
-void sys_vgui(void* canvas, void* name, const char* fmt);
+extern "C" void sys_vgui_00a671b0(void* canvas, t_symbol name) throw(...);  // 0x00a671b0
+// "namecanvas" object: binds a canvas to a name
+struct t_namecanvas {
+    char mObject[0x28];
+    t_symbol mName;         // +0x28
+    void* mCanvas;          // +0x30
+};
 void eapd_shell(const char* fmt, ...);
 int sprintf(char* buf, const char* fmt, ...);
 void* g_cputimeClass_167569c;
@@ -115,11 +121,11 @@ void* namcanvas_new(t_symbol s)
 }
 
 // @ 0x00a5d6e0
-void namcanvas_free(void* x)
+void namcanvas_free(void* obj)
 {
-    char* name = *(char**)((char*)x + 0x2c);
-    if (*name != 0)
-        sys_vgui(*(void**)((char*)x + 0x30), *(void**)((char*)x + 0x28), name);
+    t_namecanvas* x = (t_namecanvas*)obj;
+    if (*(const char*)x->mName.s_thing != 0)
+        sys_vgui_00a671b0(x->mCanvas, x->mName);
 }
 
 // @ 0x00a5d770

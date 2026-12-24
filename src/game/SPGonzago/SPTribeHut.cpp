@@ -32,6 +32,7 @@ using rw::math::vpu::Vector3;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/SlotMessage.h"
 #include "Simulator/cSpatialObject.h"
+#include "EA/IO/StreamAdapter.h"
 using SP::cCommunity;
 struct RefObj3;
 struct IObj_s00c3_f2d0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -324,7 +325,6 @@ namespace IO {
 }
 namespace EA {
 namespace IO {
-    void ReadInt32(void* pStream, const void* pData, int count, int flags);    // 0093a780
 }
 }
 struct IRefCounted {
@@ -466,8 +466,6 @@ struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecTh
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
-void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
-void* PropertyManager();                             // 0067de30
 class cTribeTool {
 public:
     // --- vtable (this+0x00)
@@ -1030,14 +1028,14 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
     uint32_t version;
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
     void* pIO = pWriter->GetWriter();
-    EA::IO::ReadInt32(pIO, &version, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)pIO, (int32_t *)&version, 1, 0);
     bool ok = ((cGameDataBase*)this)->Read(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Read(pStream)
            && ((cCombatantBase*)mCombatant)->Read(pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     ok = ok && vs.Serialize(*pStream);
     {
-        void* pm = PlanetModel_s00c9_c1b0();
+        void* pm = SP::PlanetModel();
         if (*(void**)((uint8_t*)pm + 0x24) != 0) {
             ISpatialRef* pSpatial = (ISpatialRef*)mSpatial;
             pSpatial->v38(pSpatial->v2c());
@@ -1099,7 +1097,7 @@ void cTribeTool::RefreshModelProps()
     mDamageLoP2 = key2; mDamageMdP2 = key2; mDamageHiP2 = key2; mDamageHiQ3 = key2;
 
     PropertyList* pList = 0;
-    IPropManager* pm = (IPropManager*)PropertyManager();
+    IPropManager* pm = (IPropManager*)SP::PropertyManager();
     if (!pm->GetPropertyList(key0, key2, &pList))
         goto done;
 

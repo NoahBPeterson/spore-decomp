@@ -4,11 +4,18 @@
 #define GAME_EA_UTFWIN_IWINDOWMGR_H
 #include "game/types.h"
 #include "game/typedefs.h"
+#include "EA/RectT.h"
+
+namespace EA { namespace COM { class IUnknown32; } }
+namespace EA { namespace Text { class Typesetter; } }
+namespace EA { namespace UTFWin { class ICanvasCallback; class IModalWindowCallback; class IMsgDebugHook; class IWindow; class Message; } }
 
 namespace EA {
 namespace UTFWin {
 
-// dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
+// dev size 0x4 -> retail size 0x4 (an interface: the vptr only)
+// Slots 0..36 are those of EA::UTFWin::WindowMgr (WindowMgr.h, from the dev build's types), whose per-slot comments give
+// the retail implementations.  GetMainWindow (+0x04) and IsModal (+0x80) are confirmed by matched callers.
 #pragma pack(push, 4)
 class IWindowMgr {
  public:
@@ -42,6 +49,43 @@ class IWindowMgr {
     kDebugNoWindowTicks = 2,
     kDebugNoWindowRebuilds = 4,
   };
+  virtual void Shutdown() = 0;                                                               // slot 0, +0x0
+  virtual EA::UTFWin::IWindow * GetMainWindow() = 0;                                         // slot 1, +0x4
+  virtual bool SetMainWindow(EA::UTFWin::IWindow *, bool) = 0;                               // slot 2, +0x8
+  virtual void SetViewportSize(float, float) = 0;                                            // slot 3, +0xc
+  virtual bool SendMsg(EA::UTFWin::IWindow *, EA::UTFWin::IWindow *, EA::UTFWin::Message const &, bool) = 0; // slot 4, +0x10
+  virtual bool SendModifiedMsg(EA::UTFWin::IWindow *, EA::UTFWin::IWindow *, EA::UTFWin::Message const &) = 0; // slot 5, +0x14
+  virtual void PostMsg(EA::UTFWin::IWindow *, EA::UTFWin::IWindow *, EA::UTFWin::Message const &) = 0; // slot 6, +0x18
+  virtual void PostAPC(void (__cdecl *)(EA::COM::IUnknown32 *, EA::UTFWin::IWindowMgr *), EA::COM::IUnknown32 *) = 0; // slot 7, +0x1c
+  virtual void SetMsgDebugHook(EA::UTFWin::IMsgDebugHook *) = 0;                             // slot 8, +0x20
+  virtual void ProcessMessages() = 0;                                                        // slot 9, +0x24
+  virtual void UpdateVisuals() = 0;                                                          // slot 10, +0x28
+  virtual void Plot(EA::RectT<float> const &) = 0;                                           // slot 11, +0x2c
+  virtual void PlotBarrier() = 0;                                                            // slot 12, +0x30
+  virtual void ProcessInputMessage(EA::UTFWin::Message const &) = 0;                         // slot 13, +0x34
+  virtual void SetCanvasCallback(EA::UTFWin::ICanvasCallback *) = 0;                         // slot 14, +0x38
+  virtual void slot_15_GetCursorLocation() = 0;                                              // slot 15, +0x3c
+  virtual void slot_16_SetCursorLocation() = 0;                                              // slot 16, +0x40
+  virtual void slot_17_GetWindowFromPoint() = 0;                                             // slot 17, +0x44
+  virtual EA::UTFWin::IWindow * GetFocus(int) = 0;                                           // slot 18, +0x48
+  virtual bool SetFocus(int, EA::UTFWin::IWindow *) = 0;                                     // slot 19, +0x4c
+  virtual unsigned int GetFocusFlags(EA::UTFWin::IWindow *) const = 0;                       // slot 20, +0x50
+  virtual EA::UTFWin::IWindow * GetCaptureTarget(int) = 0;                                   // slot 21, +0x54
+  virtual void SetCaptureTarget(int, EA::UTFWin::IWindow *) = 0;                             // slot 22, +0x58
+  virtual void ReleaseCapture(int, EA::UTFWin::IWindow *) = 0;                               // slot 23, +0x5c
+  virtual void SetDebugFlag(unsigned int, bool) = 0;                                         // slot 24, +0x60
+  virtual bool GetDebugFlag(unsigned int) = 0;                                               // slot 25, +0x64
+  virtual void DebugDumpAllWindows() = 0;                                                    // slot 26, +0x68
+  virtual void DebugDumpDisplayList() = 0;                                                   // slot 27, +0x6c
+  virtual void DebugForceDisplayListRebuild() = 0;                                           // slot 28, +0x70
+  virtual bool BeginModal(EA::UTFWin::IWindow *, EA::UTFWin::IModalWindowCallback *) = 0;    // slot 29, +0x74
+  virtual bool EndModal(EA::UTFWin::IWindow *, unsigned int) = 0;                            // slot 30, +0x78
+  virtual bool DoModal(EA::UTFWin::IWindow *, EA::UTFWin::IModalWindowCallback *) = 0;       // slot 31, +0x7c
+  virtual bool IsModal(EA::UTFWin::IWindow *) = 0;                                           // slot 32, +0x80
+  virtual EA::UTFWin::IWindow * GetModalWindow() = 0;                                        // slot 33, +0x84
+  virtual EA::Text::Typesetter & GetTypesetter() = 0;                                        // slot 34, +0x88
+  virtual bool ColorLocalized() = 0;                                                         // slot 35, +0x8c
+  virtual void SetColorLocalized(bool) = 0;                                                  // slot 36, +0x90
   IWindowMgr();                                                          // dev only, protected
   ~IWindowMgr();                                                         // dev only, protected
 

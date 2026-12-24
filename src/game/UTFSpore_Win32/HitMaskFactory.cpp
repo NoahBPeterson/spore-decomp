@@ -221,29 +221,54 @@ void HitMask::BuildFromAlpha(const int* dims, int stride, const unsigned char* d
     mHeight = dims[1];
 }
 
+template <typename T>
+static inline void SwapValues(T& a, T& b)
+{
+    T temp(a);
+    a = b;
+    b = temp;
+}
+
+// eastl::allocate_memory: an alignment above 8 goes to the aligned allocator
+static __forceinline void* AllocateVectorMemory(unsigned int size, unsigned int alignment, unsigned int alignmentOffset)
+{
+    if (alignment <= 8)
+        return operator new[](size, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+    return operator new[](size, alignment, alignmentOffset, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+}
+
+// An empty vector with room for n elements, freed at the end of its scope unless its storage is inline.
+struct UShortVecTemp : UShortVec {
+    static __forceinline unsigned short* DoAllocate(unsigned int n)
+    {
+        return n ? static_cast<unsigned short*>(AllocateVectorMemory(n * sizeof(unsigned short), 2, 0)) : 0;
+    }
+    __forceinline explicit UShortVecTemp(unsigned int n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    __forceinline ~UShortVecTemp()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x009573e0
 void UShortVec::swap(UShortVec& x)
 {
     if ((mpBegin && ((int*)mpBegin)[-1] == 0) || (x.mpBegin && ((int*)x.mpBegin)[-1] == 0)) {
-        UShortVec temp;
-        unsigned int n = (unsigned int)(mpEnd - mpBegin);
-        unsigned short* const pNew = n ? static_cast<unsigned short*>(
-            operator new[](n * sizeof(unsigned short), kEastlAllocFile, 0, 0, g_13f2150, 0xd1)) : 0;
-        unsigned short* const pCap = pNew + n;
-        temp.mpBegin = pNew;
-        temp.mpCapacity = pCap;
+        UShortVecTemp temp((unsigned int)(mpEnd - mpBegin));
         int nBytes = (int)((char*)mpEnd - (char*)mpBegin);
-        unsigned short* pDest = (unsigned short*)_DoInsertValue_(pNew, mpBegin, nBytes);
-        temp.mpEnd = pDest + (nBytes >> 1);
+        temp.mpEnd = (unsigned short*)_DoInsertValue_(temp.mpBegin, mpBegin, nBytes) + (nBytes >> 1);
         Assign(x);
         x.Assign(temp);
-        if (pNew && ((int*)pNew)[-1] != 0)
-            operator delete[](pNew);
     } else {
-        unsigned short* t;
-        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+        SwapValues(mpBegin, x.mpBegin);
+        SwapValues(mpEnd, x.mpEnd);
+        SwapValues(mpCapacity, x.mpCapacity);
     }
 }
 

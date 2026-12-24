@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?AddAgent@cBehaviorSpaceTurret_s00d5_57f0@@QAE_NPAVcInteractionAgent@@@Z  00d565c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ??0cBehaviorSpaceTurret@@QAE@XZ  00d54fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?ForwardRemoveAgent@cInteraction@@QAEXUAgentFilterRange@@@Z  00d7a020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?UpdateWeaponData@cBehaviorSpaceTurret_s00d5_3b50@SP@@QAEXXZ  00d547e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

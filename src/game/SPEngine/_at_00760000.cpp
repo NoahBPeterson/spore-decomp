@@ -21,6 +21,7 @@ extern const float kDepthBiasStep;
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/cGraphicsResourceFactory.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
@@ -28,6 +29,12 @@ extern const float kDepthBiasStep;
 #include "SP/MathHelpers.h"
 #include "SP/cJob.h"
 #include "SP/cIApp.h"
+#include "EA/IO/StreamAdapter.h"
+namespace SP { class cViewer; }
+void CaptureSceneViews(int, SP::cViewer **, float, float, float, float, unsigned short, char, int, int, int);
+struct Elem12;
+Elem12 * MoveBackward12(Elem12 *, Elem12 *, Elem12 *);
+bool SetCachingType(int, void *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
@@ -91,9 +98,6 @@ struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
 };
 struct GraphicsHandleMap {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
     int erase(unsigned int*);  // 0x00762890
-};
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct E28;
@@ -998,10 +1002,6 @@ struct SnapshotWrap {
                        int a11, int a12, int a13);          // @ 0x0076d6e0
     void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag); // @ 0x0076da50
 };
-struct cFaceCamera;
-void __cdecl CaptureSceneViews(int view, cFaceCamera** cameras, float a, float b,
-                               float c, float d, unsigned short flags, char opt,
-                               int x, int y, int z);          // 0x006e3100
 struct RectThing {
     char    pad00[0x78];
     int32_t mW0;      // +0x78
@@ -1169,7 +1169,6 @@ struct ObjectPtr {
 struct Element { ObjectPtr mObject; int m04; int m08; };
 Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);   // 0x... external
 Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);  // 0x... external
-Element* CopyBackward(Element* first, Element* last, Element* resultEnd);        // 0x... external
 static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
 {
     Element* const result = UninitializedMoveStart(first, last, dest);
@@ -1188,19 +1187,26 @@ struct ElementVector {
 // 0x760ea0 -- 0xc-byte intrusive-refcount element vector
 struct RefCountedAt8_s760ea0 { virtual void AddRef(); virtual void Release(); int mRefCount; };
 struct Elem3_s760ea0 {
-    RefCountedAt8_s760ea0* p; void* a; void* b;
-    Elem3_s760ea0() {}
-    Elem3_s760ea0(const Elem3_s760ea0& o) : p(o.p) { if (p) p->AddRef(); a = o.a; b = o.b; }
-    ~Elem3_s760ea0() { if (p) p->Release(); }
+    EA::AutoRefCount<RefCountedAt8_s760ea0> mpLayer; unsigned int mLayerNumber; unsigned int mLayerFlags;
+    Elem3_s760ea0(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags)
+        : mpLayer(layer), mLayerNumber(layerNumber), mLayerFlags(flags) {}
+    Elem3_s760ea0(const Elem3_s760ea0& o)
+        : mpLayer(o.mpLayer), mLayerNumber(o.mLayerNumber), mLayerFlags(o.mLayerFlags) {}
+    Elem3_s760ea0& operator=(const Elem3_s760ea0& o);   // 0x00760b50
 };
+__declspec(noinline) Elem3_s760ea0& Elem3_s760ea0::operator=(const Elem3_s760ea0& o)
+{
+    mpLayer = o.mpLayer;
+    mLayerNumber = o.mLayerNumber;
+    mLayerFlags = o.mLayerFlags;
+    return *this;
+}
 struct Vec3_s760ea0 {
     Elem3_s760ea0* mpBegin; Elem3_s760ea0* mpEnd; Elem3_s760ea0* mpCapacity;
     Elem3_s760ea0* insert(Elem3_s760ea0* position, const Elem3_s760ea0& value);   // 0x760ea0
     void DoInsertValue(Elem3_s760ea0* position, const Elem3_s760ea0& value);      // 0x760ca0
-    void setByKey(RefCountedAt8_s760ea0* layer, unsigned int key, void* flags);   // 0x760fd0
 };
-struct Vec12_s760f50 {
-    Elem3_s760ea0* mpBegin; Elem3_s760ea0* mpEnd;
+struct Vec12_s760f50 : Vec3_s760ea0 {
     Elem3_s760ea0* EraseRange(Elem3_s760ea0*, Elem3_s760ea0*);   // 0x7823b0
     ~Vec12_s760f50();                                            // 0x781b10
     bool empty() const { return mpBegin == mpEnd; }
@@ -1211,6 +1217,7 @@ struct LayerBase1_s760f50 { virtual void Slot0(); ~LayerBase1_s760f50() {} };   
 struct D_760f50 : LayerBase0_s760f50, LayerBase1_s760f50 {
     int mRefCount; Vec12_s760f50 mLayers;
     ~D_760f50();
+    void SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags);   // 0x00760fd0
 };
 // thunk objects
 struct D0_s7610 { void call(); };
@@ -1241,9 +1248,7 @@ extern EraseMap_s00762a60 g_map1539010_s0076_2a60;               // 0x1539010 (a
 // 0x763470 release
 struct Owner763470 { char pad[0x18]; void* mpData; void Release(); };
 // 0x68540 load records / attach effects
-extern "C" bool __cdecl FUN_006ac040(int cachingType, void* resource);   // 0x006ac040
 extern "C" void* __cdecl FUN_00576790(void** holder);                    // 0x00576790
-extern "C" void* __cdecl FUN_0067dcd0();                                 // 0x0067dcd0
 struct RefObj_s68650 { virtual void AddRef(); virtual void Release(); };
 struct HolderRef_s68650 { RefObj_s68650* p; HolderRef_s68650() : p(0) {} ~HolderRef_s68650() { if (p) p->Release(); } void** FUN_00a16f40(); };
 struct EffectRef_s68650 { RefObj_s68650* p; EffectRef_s68650& FUN_004535d0(void* value); };
@@ -1262,8 +1267,6 @@ struct RecordOwner_s68650 { char pad[0x108]; RecVec_s68650 mRecords; };
 typedef char (__thiscall *FnGetResource)(void*, int*, void*, int, int, int, int);
 void Deallocate_s68650(void* p);                                  // 0xf47380
 void* __cdecl Alloc6(uint32_t size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
-bool __cdecl ReadValue68(void* stream, void* dst, int n);         // 0x93a6c0
-bool __cdecl WriteValue68(void* stream, int a, uint32_t b);       // 0x93a890
 // 0x6f540 comparator
 struct Key29_s0076 { int pad0; int a; int b; int c; };
 bool __cdecl LessPage_s0076(const Key29_s0076& x, const Key29_s0076& y);
@@ -1322,7 +1325,7 @@ void port_00760ca0::ElementVector::DoInsertValue(Element* position, const Elemen
         if (pValue >= position && pValue < mpEnd)
             ++pValue;
         ::new ((void*)mpEnd) Element(*(mpEnd - 1));
-        CopyBackward(position, mpEnd - 1, mpEnd);
+        MoveBackward12((Elem12 *)position, (Elem12 *)(mpEnd - 1), (Elem12 *)mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
@@ -1367,35 +1370,22 @@ D_760f50::~D_760f50()
 }
 
 // @ 0x00760fd0
-void Vec3_s760ea0::setByKey(RefCountedAt8_s760ea0* layer, unsigned int key, void* flags)
+void D_760f50::SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags)
 {
-    Elem3_s760ea0* first = mpBegin;
-    Elem3_s760ea0* last = mpEnd;
-    Elem3_s760ea0* it = first;
+    Elem3_s760ea0* it = mLayers.mpBegin;
+    Elem3_s760ea0* last = mLayers.mpEnd;
     if (it != last) {
-        while (key > *(unsigned int*)((char*)it + 4)) {
-            it = (Elem3_s760ea0*)((char*)it + 0xc);
-            if (it == last) break;
-        }
+        do {
+            if (layerNumber <= it->mLayerNumber) break;
+            ++it;
+        } while (it != last);
+        _ReadWriteBarrier();
     }
-    if (it != last && key == *(unsigned int*)((char*)it + 4)) {
-        RefCountedAt8_s760ea0* old = *(RefCountedAt8_s760ea0**)it;
-        if (layer != old) {
-            if (layer) layer->AddRef();
-            *(RefCountedAt8_s760ea0**)it = layer;
-            if (old) old->Release();
-        }
-        *(unsigned int*)((char*)it + 4) = key;
-        *(void**)((char*)it + 8) = flags;
-        return;
+    if (it != last && layerNumber == it->mLayerNumber) {
+        *it = Elem3_s760ea0(layer, layerNumber, flags);
+    } else {
+        mLayers.insert(it, Elem3_s760ea0(layer, layerNumber, flags));
     }
-    Elem3_s760ea0 val;
-    val.p = layer;
-    if (layer) layer->AddRef();
-    val.a = (void*)key;
-    val.b = flags;
-    insert(it, val);
-    if (val.p) val.p->Release();
 }
 
 // @ 0x007610f0
@@ -1671,21 +1661,21 @@ bool __stdcall LoadRecords(void* stream, RecordOwner_s68650* obj, int unused)
 {
     (void)unused;
     uint32_t count;
-    if (!ReadValue68(stream, &count, 4))
+    if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &count, 4))
         return false;
-    if (!WriteValue68(stream, 0x38, count))
+    if (!EA::IO::HasRoom((EA::IO::IStream *)stream, 0x38, count))
         return false;
     RecVec_s68650* records = &obj->mRecords;
     records->FUN_007682a0(count);
     CellRecordVec cellVec;
     for (uint32_t i = 0; i < count; i++) {
         Rec7c_s68650* rec = (Rec7c_s68650*)((char*)records->mpBegin + i * 0x7c);
-        if (!ReadValue68(stream, rec, 0x38)) return false;
-        if (!ReadValue68(stream, (char*)rec + 0x38, 0x38)) return false;
-        if (!ReadValue68(stream, (char*)rec + 0x70, 4)) return false;
+        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, rec, 0x38)) return false;
+        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, (char*)rec + 0x38, 0x38)) return false;
+        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, (char*)rec + 0x70, 4)) return false;
         int key[3];
         key[0] = 0; key[1] = 0; key[2] = 0;
-        if (!ReadValue68(stream, key, 0xc)) return false;
+        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, key, 0xc)) return false;
         if (key[0] == -1) {
             RefObj_s68650* old = rec->effect.p;
             if (old) {
@@ -1694,15 +1684,15 @@ bool __stdcall LoadRecords(void* stream, RecordOwner_s68650* obj, int unused)
             }
         } else {
             HolderRef_s68650 holder;
-            void* mgr = FUN_0067dcd0();
+            void* mgr = SP::ResourceManager();
             if (((FnGetResource)(*(void***)mgr)[0xc / 4])(mgr, key, holder.FUN_00a16f40(), 0, 0, 0, 0)) {
                 rec->effect.FUN_004535d0(FUN_00576790((void**)&holder));
                 if (rec->effect.p == 0) return false;
-                FUN_006ac040(2, rec->effect.p);
+                SetCachingType(2, rec->effect.p);
             }
         }
         int hasCells;
-        if (!ReadValue68(stream, &hasCells, 4)) return false;
+        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &hasCells, 4)) return false;
         RCObj_s68650* oldCells = rec->cells.p;
         if (oldCells) {
             rec->cells.p = 0;
@@ -1713,10 +1703,10 @@ bool __stdcall LoadRecords(void* stream, RecordOwner_s68650* obj, int unused)
         }
         if (hasCells) {
             uint32_t cellCount;
-            if (!ReadValue68(stream, &cellCount, 4)) return false;
-            if (!WriteValue68(stream, 0xa0, cellCount)) return false;
+            if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &cellCount, 4)) return false;
+            if (!EA::IO::HasRoom((EA::IO::IStream *)stream, 0xa0, cellCount)) return false;
             cellVec.FUN_00767290(cellCount);
-            if (!ReadValue68(stream, cellVec.mpBegin, cellCount * 0xa0)) return false;
+            if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, cellVec.mpBegin, cellCount * 0xa0)) return false;
             CellArray_s68650* cells = (CellArray_s68650*)Alloc6(0x10, "RenderAsset", 0, 0, 0, 0);
             if (cells)
                 new (cells) CellArray_s68650(cellVec.mpBegin, cellCount);
@@ -1989,8 +1979,6 @@ struct il2c_vc10 {
     virtual void s0(); virtual int s1();
 };
 struct C_0067dcc0 { int FUN_0067dcc0(); };
-struct C_007c3ba0 { int FUN_007c3ba0(); };
-struct C_007c4000 { void FUN_007c4000(); };
 extern "C" int __cdecl FUN_00f47380(...);
 
 // @ 0x0076b000
@@ -2103,11 +2091,11 @@ extern "C" bool __fastcall FUN_0076b000(char* self, int edx_unused)
     }
     t1072 = (int)(*(int*)((char*)(t1005) + 100));
     if (t1072 != (int)0) {
-        t1008 = (int)((C_007c3ba0*)(t1072))->FUN_007c3ba0();
+        t1008 = (int)((SP::cViewer*)(t1072))->Shutdown();
         t1075 = (int)(*(int*)((char*)(t1005) + 100));
         if (t1075 != (int)0) {
             t1076 = (int)(t1075);
-            ((C_007c4000*)(t1076))->FUN_007c4000();
+            ((SP::cViewer*)(t1076))->~cViewer();
             t1008 = (int)FUN_00f47380((unsigned int)(t1075));
         }
     }
@@ -2116,11 +2104,11 @@ extern "C" bool __fastcall FUN_0076b000(char* self, int edx_unused)
     do {
         t1084 = (int)(*(int*)((char*)(t1082)));
         if (t1084 != (int)0) {
-            t1008 = (int)((C_007c3ba0*)(t1084))->FUN_007c3ba0();
+            t1008 = (int)((SP::cViewer*)(t1084))->Shutdown();
             t1087 = (int)(*(int*)((char*)(t1082)));
             if (t1087 != (int)0) {
                 t1088 = (int)(t1087);
-                ((C_007c4000*)(t1088))->FUN_007c4000();
+                ((SP::cViewer*)(t1088))->~cViewer();
                 t1008 = (int)FUN_00f47380((unsigned int)(t1087));
             }
         }
@@ -2132,11 +2120,11 @@ extern "C" bool __fastcall FUN_0076b000(char* self, int edx_unused)
     do {
         t1096 = (int)(*(int*)((char*)(t1094)));
         if (t1096 != (int)0) {
-            t1008 = (int)((C_007c3ba0*)(t1096))->FUN_007c3ba0();
+            t1008 = (int)((SP::cViewer*)(t1096))->Shutdown();
             t1099 = (int)(*(int*)((char*)(t1094)));
             if (t1099 != (int)0) {
                 t1100 = (int)(t1099);
-                ((C_007c4000*)(t1100))->FUN_007c4000();
+                ((SP::cViewer*)(t1100))->~cViewer();
                 t1008 = (int)FUN_00f47380((unsigned int)(t1099));
             }
         }
@@ -2820,7 +2808,7 @@ void SnapshotWrap::Update(int unused)
         E28_s0076_cc00 job;
         ((E28*)&job)->operator=(*(const E28*)mJobs.mBegin);
         mField68 = 1;
-        CaptureSceneViews(job.a0, (cFaceCamera**)((char*)this + 0x2c),
+        CaptureSceneViews(job.a0, (SP::cViewer**)((char*)this + 0x2c),
                           job.f8, job.fc, job.f10, job.f14,
                           *(unsigned short*)&job.a4, (char)job.b19,
                           job.i1c, job.i20, job.i24);
@@ -2861,7 +2849,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
                 fw = fw * g_two;
                 fh = fh * g_two;
-                ((cViewerOps*)mViewer)->SetViewOffsetArgs(-((fw * (float)j) / (float)(mTiles * wid1)),
+                ((SP::cViewer*)mViewer)->SetViewOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
                                    (fh * (float)i) / (float)(mTiles * hei1));
                 ((SP::cViewer*)mViewer)->Clear(7);
                 RENDER_PASS()

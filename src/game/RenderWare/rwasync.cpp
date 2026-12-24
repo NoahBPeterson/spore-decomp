@@ -6,6 +6,7 @@ extern "C" char g_14f6584[];
 
 #include "game/types.h"
 #include <new>
+unsigned __int64 RwMemcpy(void *, void const *, unsigned int);
 
 typedef unsigned short wchar_t_;
 
@@ -43,7 +44,6 @@ public:
 extern void* g_rwFsAllocator;                        // 0x016f4b10 ?g_rwFsAllocator@@3PAXA
 
 void* __cdecl StreamImplOperatorNew(unsigned int size);                 // 0x011e6d20
-void* __cdecl MemoryCopy(void* dst, const void* src, unsigned int n);   // 0x011ea910
 void  __cdecl f_011ecf40(Handle* h);                                    // 0x011ecf40 (Handle close)
 int   __cdecl ieee_ftol2(void);                                         // 0x011e0846 ftol2
 
@@ -439,7 +439,7 @@ void AsyncOp_s011e8640::Open(const char* name, unsigned int flags, CompletionCal
     AllocMem mem;
     ((Allocator*)g_rwFsAllocator)->Alloc(&mem, (const AllocReq*)&req, 0);
     mData = mem.mpNode;
-    MemoryCopy(mData, name, len);
+    RwMemcpy(mData, name, len);
     if (cb == 0)
         cb = NoOpCallback;
     mCallbackFunc = cb;

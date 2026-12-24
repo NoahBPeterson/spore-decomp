@@ -1,5 +1,7 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
 namespace SP { class cSPCreatureAnimal; }
 struct HT68 {  // defined in SPGonzago/_at_00b70000.cpp
     int eraseKey(unsigned int const*);  // 0x00b76620
@@ -41,7 +43,6 @@ extern "C" void FUN_00bbf9b0();
 
 extern "C" void FUN_00c5fc70();
 
-extern "C" void CreateGameDataVector() throw(...);
 
 extern "C" void Fn_00d3d420() throw(...);
 

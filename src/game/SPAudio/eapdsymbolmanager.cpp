@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_symbol.h"
 // src/game/SPAudio/eapdsymbolmanager.cpp -- migrated from slice(s) s00a670b0, s00a65f90, s009a69d0, s009a7810 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdsymbolmanager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -53,12 +54,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 
-struct t_symbol {
-    uint32_t    mHash;    // +0x00
-    const char* mpName;   // +0x04
-};
 
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
 
 struct t_atom;
 struct t_class;

@@ -4,16 +4,20 @@
 #define GAME_SP_CCREDITSTAB_H
 #include "game/types.h"
 #include "game/typedefs.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Stopwatch.h"
 #include "SP/cSPUICredits.h"
 #include "SP/cSettingsTab.h"
+#include "eastl/vector.h"
 
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace UTFWin { class IWinProc; class IWindow; class Message; } }
+namespace EA { namespace UTFWinControls { class IWinScrollbar; } }
 
 namespace SP {
 
-// dev size 0x34 -> retail size 0x40 (re-laid from the PDB, unverified in retail)
-#pragma pack(push, 4)
+// dev size 0x34 -> retail size 0xa0 (override)
+#pragma pack(push, 8)
 class cCreditsTab : public SP::cSettingsTab /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 5 retail slots, 5 dev slots
@@ -23,13 +27,30 @@ class cCreditsTab : public SP::cSettingsTab /* +0x0 */ {
   virtual void RestoreSettingsFromEntry();                               // slot 3, (no retail slot), inherited from SP::cSettingsTab
   virtual ~cCreditsTab();                                                // slot 4, (no retail slot), dtor body dev only
 
-  cCreditsTab();                                                         // dev only
+  cCreditsTab();                                                         // 0x00600da0
+  void RestartTimer();                                                   // 0x005ff230
+  void LoadCreditsWindows();                                             // 0x00600c00
+  void ShowCredits(int);                                                 // 0x00600e80
 
  public:  // data (retail offsets)
-  SP::cSPUICredits mCredits;                                   // 0x024 (dev 0x018) relaid
+  eastl::vector<SP::cSPUICredits,eastl::sp_vector_allocator> mCredits; // 0x024 one per credits button
+  float mfTargetScroll;                                        // 0x038
+  float mfScroll;                                              // 0x03c
+  float mfMaxScroll;                                           // 0x040
+  EA::AutoRefCount<EA::UTFWin::IWindow> mpContents;            // 0x044 parent of the credit lines
+  EA::AutoRefCount<EA::UTFWin::IWindow> mpScrollbarWindow;     // 0x048
+  EA::AutoRefCount<EA::UTFWin::IWindow> mpView;                // 0x04c
+  EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mpScrollbar; // 0x050
+  bool mbUserScrolled;                                         // 0x054
+  float mfViewBottom;                                          // 0x058
+  EA::Stopwatch mFrameTimer;                                   // 0x060 milliseconds
+  unsigned int mPad78[2];                                      // 0x078
+  EA::Stopwatch mIdleTimer;                                    // 0x080 seconds
+  bool mbAutoScroll;                                           // 0x098
+  int mCurrentCredits;                                         // 0x09c
 };
 #pragma pack(pop)
-// sizeof(cCreditsTab) expected 0x40 (unverified)
+// sizeof(cCreditsTab) expected 0xa0 (unverified)
 
 }  // namespace SP
 

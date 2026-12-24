@@ -25,3 +25,4 @@ slices/s011e0560/s011e0560.cpp  ?WriteDictionary@Arena@@SAXPAU1@PAUArenaStream@@
 slices/s011e0560/s011e0560.cpp  ?Advance4@AlignInfo4@@QAEXPBU1@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s011e0560/s011e0560.cpp  ?rw_Arena_DestructNext@@YAHPAX@Z  011e2330  /vc71 /O2 /MD /Gy /TP
 slices/s011e0560/s011e0560.cpp  ?GetExportedObjectByIndex@Arena@@QAEHIPAUExportedObject@@@Z  011e28e0  /vc71 /O2 /MD /Gy /TP
+slices/s011e0560/s011e0560.cpp  ?AddResourceToArena@arena@core@rw@@YAIPAUAdder@@PAUArenaResourceSource@@IPAUArenaResourceOut@@@Z  011e2a00  /vc71 /O2 /MD /Gy /TP

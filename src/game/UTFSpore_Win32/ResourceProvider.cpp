@@ -460,6 +460,20 @@ typedef eastl::pair<unsigned, ResourceRequest*> UPair;
 struct UPairVector : eastl::VectorBase<UPair> {
     UPair* begin() { return mpBegin; }
     UPair* end() { return mpEnd; }
+    // eastl::vector::erase(iterator): the elements after it move down one place.
+    __forceinline UPair* erase(UPair* position)
+    {
+        if (position + 1 < mpEnd) {
+            UPair* const last = mpEnd;
+            UPair* from = position + 1;
+            UPair* to = position;
+            do
+                *to++ = *from++;
+            while (from != last);
+        }
+        --mpEnd;
+        return position;
+    }
 };
 struct UMap : eastl::vector_map<unsigned, ResourceRequest*, eastl::less<unsigned>, eastl::allocator, UPairVector> {
     void* Find(unsigned key);
@@ -566,7 +580,7 @@ struct WIter {
     WNode* node;
     WNode** slot;
     WIter() {}
-    WIter(const WIter& o) { WNode* n = o.node; WNode** s = o.slot; node = n; slot = s; }
+    WIter(const WIter& o) { WNode* n = o.node; WNode** s = o.slot; slot = s; node = n; }
 };
 
 struct WIns {
@@ -842,10 +856,12 @@ SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
 ResourceCache::ResourceCache(EA::Allocator::ICoreAllocator* a, unsigned maxSize, uint16_t frac)
     : mpAllocator(a), mSize(0), mMaxSize(maxSize), mMaxEntryFraction(frac)
 {
-    if (mMaxEntryFraction == 0)
-        mMaxEntrySize = 0;
+    unsigned maxEntrySize;
+    if (0 == mMaxEntryFraction)
+        maxEntrySize = 0;
     else
-        mMaxEntrySize = mMaxSize / mMaxEntryFraction;
+        maxEntrySize = mMaxSize / mMaxEntryFraction;
+    mMaxEntrySize = maxEntrySize;
 }
 
 // @ 0x008fe8b0
@@ -1377,17 +1393,22 @@ static __forceinline UPair* CopyPairs(UPair* first, UPair* last, UPair* result)
 
 extern "C" void* __cdecl LowerBoundId(const void* first, const void* last, const unsigned* key, unsigned flag); // eastl::lower_bound
 
+template <typename T> static inline void ReleaseObject_008ff7f0(T* const* object)
+{
+    if (*object)
+        (*object)->Release();
+}
+
 // @ 0x008ff610
 bool ResourceProvider::CancelRequest(unsigned id)
 {
-    UPair* it = (UPair*)LowerBoundId(mRequests.begin(), mRequests.end(), &id, *(uint8_t*)&mRequests.mCompare);
-    if (it == mRequests.end() || id < it->first)
-        it = mRequests.end();
+    const UMap::iterator it = mRequests.find(id);
     if (it != mRequests.end()) {
-        ResourceRequest* r = it->second;
-        IProtocolHandler* h = GetProtocolHandler(r->mpURL);
-        if (h)
-            h->Cancel(r);
+        ResourceRequest* const r = it->second;
+        const uint16_t* const url = r->mpURL;
+        IProtocolHandler* const handler = GetProtocolHandler(url);
+        if (handler)
+            handler->Cancel(r);
         Evt evt;
         evt.obj = 0;
         evt.id = r->mRequestId;
@@ -1399,17 +1420,14 @@ bool ResourceProvider::CancelRequest(unsigned id)
         if (r->mpURL)
             mpAllocator->Free((void*)r->mpURL, 0);
         r->mpURL = 0;
-        EA::Allocator::ICoreAllocator* a = mpAllocator;
-        if (r->mpStream)
-            r->mpStream->Release();
+        EA::Allocator::ICoreAllocator* const a = mpAllocator;
+        ReleaseObject_008ff7f0(&r->mpStream);
         if (r->mpResource)
             r->mpResource->Release();
         if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
             operator delete[](r->mTypeBegin);
         a->Free(r, 0);
-        if (it + 1 < mRequests.mpEnd)
-            CopyPairs(it + 1, mRequests.mpEnd, it);
-        mRequests.mpEnd -= 1;
+        mRequests.UPairVector::erase(it);
         if (evt.obj)
             evt.obj->Release();
         return true;
@@ -1547,11 +1565,6 @@ static inline void FreeText_008ff7f0(EA::Allocator::ICoreAllocator* allocator, c
     if (text)
         allocator->Free((void*)text, 0);
     text = 0;
-}
-template <typename T> static inline void ReleaseObject_008ff7f0(T* const* object)
-{
-    if (*object)
-        (*object)->Release();
 }
 static inline void SetUrl_008ff7f0(EA::Allocator::ICoreAllocator* allocator, ResourceRequest* r, const uint16_t* url)
 {

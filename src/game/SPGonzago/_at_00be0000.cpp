@@ -1232,12 +1232,12 @@ void cCityWalls::UpdateGatePosition(int idx)
 // @ 0x00bec860
 bool cCityWalls::GetIsWallBuilt()
 {
-    void* p = *(void**)((char*)this + 0x354);
-    if (p) {
-        uint64_t r = (*(uint64_t (__thiscall*)(void*))*(void**)(*(uint32_t*)p + 0x60))((void*)p);
-        if (r == 0xf8c9566dULL || r == 0xc809402aULL)
-            return true;
-    }
+    void* model = (void*)field_354;
+    uint64_t modelID = 0;
+    if (model)
+        modelID = (*(uint64_t (__thiscall**)(void*))(*(char**)model + 0x60))(model);
+    if (modelID == 0xf8c9566dULL || modelID == 0xc809402aULL)
+        return true;
     return false;
 }
 

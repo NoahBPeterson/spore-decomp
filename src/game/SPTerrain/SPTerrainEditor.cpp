@@ -37,6 +37,10 @@ extern "C" char g_148f598[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+unsigned int ColorRGBToU32(float const *);
+void GlobalState_D3D9Sync();
+void DestroyVertexBufferEntry(void *);
+namespace SP { void * TerrainEditor(); }
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -197,18 +201,20 @@ struct ImgDesc {
     ImgDesc(const ImgDesc& o);          // 0x00f6b000
     ImgDesc& Assign(const char* rec);    // 0x00f6b330
 };
-struct TexBlock {                // 0xe0 bytes of packed floats
-    float v[0xe0 / 4];
-    TexBlock() {}
-    TexBlock(const TexBlock& o) { for (int i = 0; i < 0xe0 / 4; ++i) v[i] = o.v[i]; }
+struct TexVec3 { float x, y, z; TexVec3() {}
+    TexVec3(const TexVec3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct TexVec2 { float x, y; TexVec2() {}
+    TexVec2(const TexVec2& o) : x(o.x), y(o.y) {} };
+struct TexVertex {               // 0x1c
+    TexVec3 mPosition; TexVec2 mUV; float mIntensity, mSize;
+    TexVertex() {}
+    TexVertex(const TexVertex& o) : mPosition(o.mPosition), mUV(o.mUV), mIntensity(o.mIntensity), mSize(o.mSize) {}
 };
 struct TexDesc {                 // 0x1c4 bytes
     uint32_t m00;
-    TexBlock b[2];               // +0x04 and +0xe4 (0xe0 each)
+    TexVertex mVertices[16];     // +0x04
     TexDesc() {}
 };
-TexDesc** CopyTexRange(TexDesc** out, TexDesc* first, TexDesc* last, TexDesc* dst,
-                       const void* owner);  // 0x00f6b0e0
 struct TexVector {
     TexDesc* mpBegin;
     TexDesc* mpCur;
@@ -706,7 +712,6 @@ RandomLinearCongruential* GetRandom();              // 0x007dad70
 struct cTerrainEditor_s00f4_c300 {
     float GetWaterLevel();                          // 0x00f678d0
 };
-cTerrainEditor_s00f4_c300* TerrainEditor_s00f4_c300();                    // 0x00f48a70
 struct FloatVector_s00f4_c300 {                 // eastl::vector<float, sp_vector_allocator> (retail 0x14)
     float* mpBegin;
     float* mpEnd;
@@ -919,7 +924,6 @@ void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, i
                                  int usage, int flags);          // 0x00762C60
 void* __cdecl CreateMeshBuffers(void* texture, int count, int a, int b);  // 0x00762B70
 extern "C" void  __cdecl DestroyIndexBufferEntry(void* buffer);  // 0x00762A30 (_DestroyIndexBufferEntry)
-void  __cdecl ReleaseMeshBuffer(void* buffer);                   // 0x00762A00
 void* __cdecl LoadTexture(const void* desc);                     // 0x007C3AF0
 extern "C" void* __cdecl CreateMesh(int a);                      // 0x00761840 (_CreateMesh)
 // ---- items of slice s00f66050 end
@@ -941,7 +945,6 @@ static const float g_c_13fff7c = 0.35f;                // 0x013fff7c = 0.35f
 static const float g_c_1485544 = 0.75f;                // 0x01485544 = 0.75f
 void* __cdecl RWVertexBufferUnlock(void* self);                                                   // 0x011f36a0
 void  __cdecl RWCompiledStateDispatch(void* cs);                                                  // 0x011ee580
-void  __cdecl RWGlobalStateD3D9Sync();                                                            // 0x011f21a0
 int   __cdecl RWVertexDescriptorAreEqual(void* a, void* b);                                       // 0x011f2e70
 void  __cdecl FUN_011f2bc0(void* vd);                                                             // 0x011f2bc0
 struct VBi {
@@ -1071,7 +1074,6 @@ struct TerrainPassState; struct TerrainPassInfo;
 int  __stdcall FUN_00f67770(TerrainPassState* state, TerrainPassInfo* info);  // 0x00f67770
 extern const u8    T_148f608[]; // 0x0148f608 texture-axis table
 namespace SP {
-u32 __cdecl ColorRGBToU32(const float* rgb);                  // 0x00458a40
 }
 namespace SP {
 class cTerrainEditor_s00f6_7e70 { public:
@@ -1547,14 +1549,25 @@ void cTerrainBrushEffect::Initialize(void*, void*, void*)
     }
 }
 
+struct BrushVec3 { float x, y, z; BrushVec3() {}
+    BrushVec3(const BrushVec3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct BrushVec2 { float x, y; BrushVec2() {}
+    BrushVec2(const BrushVec2& o) : x(o.x), y(o.y) {} };
+struct BrushVertexValue {             // 0x1c
+    BrushVec3 mPosition; BrushVec2 mUV; float mIntensity, mSize;
+    BrushVertexValue() {}
+    BrushVertexValue(const BrushVertexValue& o) : mPosition(o.mPosition), mUV(o.mUV), mIntensity(o.mIntensity), mSize(o.mSize) {}
+};
+struct BrushPolyValue {               // 0x1c4
+    int mNumVertices;
+    BrushVertexValue mVertices[16];
+};
 // @ 0x00f4b4c0
-void CopyElemsForward(BrushHugeElem* first, BrushHugeElem* last, BrushHugeElem* dst)
+BrushPolyValue* CopyElemsForward(BrushPolyValue* first, BrushPolyValue* last, BrushPolyValue* dst)
 {
-    for (; first != last; ++first) {
-        if (dst)
-            *dst = *first;
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        ::new((void*)dst) BrushPolyValue(*first);
+    return dst;
 }
 
 // @ 0x00f4b6e0
@@ -2084,7 +2097,7 @@ void cTerrainBrushEffect_s00f4_c300::ApplyEffect(float dt, float, cComponentStat
     float heightOffset7 = 0.0f;
     float seaLevelQ = 0.0f;
     if (mDesc->mWaterLevelIsZero) {
-        cTerrainEditor_s00f4_c300* terrainEditor = TerrainEditor_s00f4_c300();
+        cTerrainEditor_s00f4_c300* terrainEditor = (cTerrainEditor_s00f4_c300 *)SP::TerrainEditor();
         seaLevelQ = terrainEditor->GetWaterLevel() * 2.0f - 1.0f;
         heightOffset7 = terrainEditor->GetWaterLevel() - 0.5f;
     }
@@ -2282,7 +2295,7 @@ SP::cDistCellMesh::~cDistCellMesh()
         mDynamicBuffer = 0;
     }
     if (mBuffer) {
-        ReleaseMeshBuffer(mBuffer);
+        DestroyVertexBufferEntry(mBuffer);
         mBuffer = 0;
     }
     mTexture = 0;
@@ -2379,7 +2392,7 @@ int TerrainDraw::Draw(void* compiledState, void* out)
     }
     mLockState = 2;
     RWCompiledStateDispatch(compiledState);
-    RWGlobalStateD3D9Sync();
+    GlobalState_D3D9Sync();
 
     void** dev = *(void***)0x016f89d0;
     void* vd = mpShader;
@@ -4174,22 +4187,6 @@ ImgDesc::ImgDesc(const ImgDesc& o)
     m74 = o.m74;
 }
 
-// @ 0x00f6b0e0
-TexDesc** CopyTexRange(TexDesc** out, TexDesc* first, TexDesc* last, TexDesc* dst, const void* owner)
-{
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst != 0)
-                new (dst) TexDesc(*first);
-            first = (TexDesc*)((char*)first + sizeof(TexDesc));
-            dst   = (TexDesc*)((char*)dst   + sizeof(TexDesc));
-        } while (first != last);
-        *out = dst;
-    }
-    return out;
-}
-
 // @ 0x00f6b2d0
 void QuadSource::Release()
 {
@@ -4247,12 +4244,29 @@ struct TexGenIter_00f6b4b0 {
     T* mIterator;
     explicit TexGenIter_00f6b4b0(T* x) : mIterator(x) {}
     T* base() const { return mIterator; }
+    TexGenIter_00f6b4b0& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
 };
 TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
     TexGenIter_00f6b4b0<const TexDesc> first,
     TexGenIter_00f6b4b0<const TexDesc> last,
     TexGenIter_00f6b4b0<TexDesc> dst,
     TexFalseType_00f6b4b0 tag); // 0x00f6b0e0
+
+template <typename T>
+inline bool operator!=(const TexGenIter_00f6b4b0<T>& a, const TexGenIter_00f6b4b0<T>& b) { return a.mIterator != b.mIterator; }
+// @ 0x00f6b0e0
+TexGenIter_00f6b4b0<TexDesc> CopyTexRange_00f6b4b0(
+    TexGenIter_00f6b4b0<const TexDesc> first,
+    TexGenIter_00f6b4b0<const TexDesc> last,
+    TexGenIter_00f6b4b0<TexDesc> dst,
+    TexFalseType_00f6b4b0 tag)
+{
+    TexGenIter_00f6b4b0<TexDesc> cur(dst);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) TexDesc(*first);
+    return cur;
+}
 
 static inline TexDesc* uninitialized_copy_ptr_00f6b4b0(const TexDesc* first, const TexDesc* last, TexDesc* result)
 {

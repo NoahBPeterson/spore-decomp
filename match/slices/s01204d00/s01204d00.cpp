@@ -28,6 +28,33 @@ typedef unsigned char uint8;
 
 #include <xmmintrin.h>
 
+// rw::ResourceDescriptor: four {size, alignment} pairs (layout of rw/BaseResourceTemplates.h, which is outside
+// this slice's include path).
+struct BaseResourceDescriptor {
+    unsigned int m_size;
+    unsigned int m_alignment;
+    BaseResourceDescriptor() : m_size(0), m_alignment(1) {}
+    ~BaseResourceDescriptor() {}
+    BaseResourceDescriptor(unsigned int size, unsigned int alignment) : m_size(size), m_alignment(alignment) {}
+};
+struct ResourceDescriptor {
+    BaseResourceDescriptor m_baseResourceDescriptors[4];
+    ResourceDescriptor(unsigned int size, unsigned int alignment)
+    {
+        m_baseResourceDescriptors[0] = BaseResourceDescriptor(size, alignment);
+    }
+};
+// Places one block behind another: pads the size to the second block's alignment, then adds its size.
+static inline unsigned int AlignUp(unsigned int size, unsigned int alignment)
+{
+    return (size + alignment - 1) & ~(alignment - 1);
+}
+static inline void Append(BaseResourceDescriptor& d, const BaseResourceDescriptor& o)
+{
+    d.m_size = AlignUp(d.m_size, o.m_alignment);
+    d.m_size += o.m_size;
+}
+
 // ------------------------------------------------------------------ callees
 extern "C" {
 unsigned int DAT_01485720;                  // 0x01485720  float 1.0f
@@ -60,7 +87,7 @@ int          FUN_012070d0(void* a, void* b);          // 0x012070d0  thunk_FUN_0
 void         FUN_01207140(void* a, void* b);          // 0x01207140  rwcVolumeRelocateFixupReturnOne
 int          FUN_01205a30(float* a, float* b, float* c, float* d, float* e,
                           float f, float g, int h, int i);   // 0x01205a30
-unsigned int* FUN_012055f0(unsigned int* pool, int w, int h, int depth, int self, int a2, int a5);
+ResourceDescriptor FUN_012055f0(int w, int h, int depth, int self, int a2, int a5);   // 0x012055f0
 }
 
 // ------------------------------------------------------------------ helpers
@@ -387,22 +414,15 @@ int SweepCtx2::GeneratePre(int workArg, float* xf)
 }
 
 // ================================================================== 0x012055f0
+// Sizes the vertex pool: returns its rw::ResourceDescriptor by value (w, h, depth; the other three are unused).
 // @ 0x012055f0
-// 0x012055f0 FUN_012055f0   (retail: unsigned int* FUN_012055f0(pool,w,h,depth,self,a2,a5))
-__declspec(noinline) unsigned int* FUN_012055f0(unsigned int* pool, int w, int h, int depth, int self, int a2, int a5) {
-    (void)self; (void)a2; (void)a5;
-    pool[1] = 1;
-    pool[3] = 1;
-    pool[0] = 0;
-    pool[2] = 0;
-    pool[5] = 1;
-    pool[4] = 0;
-    pool[7] = 1;
-    pool[6] = 0;
-    pool[0] = (int)((((uint)(h + 7) >> 3) + 0x14 + (uint)(w + h) * 4) * 4 + 0xf & 0xfffffff0u)
-              + depth * 0x20 + 0x30;
-    pool[1] = 0x10;
-    return pool;
+__declspec(noinline) ResourceDescriptor FUN_012055f0(int w, int h, int depth, int self, int a2, int a5)
+{
+    BaseResourceDescriptor d(((((unsigned int)(h + 7) >> 3) + 0x14 + (w + h) * 4) * 4), 16);
+    BaseResourceDescriptor tree;   // a 0x30-byte header and `depth` 0x20-byte entries
+    tree = BaseResourceDescriptor(depth * 0x20 + 0x30, 16);
+    Append(d, tree);
+    return ResourceDescriptor(d.m_size, d.m_alignment);
 }
 
 // ================================================================== 0x01205670
@@ -414,12 +434,8 @@ struct VolPoolSizer {
 unsigned int VolPoolSizer::Size()
 {
     char* s = (char*)this;
-    unsigned int hdr[8];
-    int a5 = *(int*)(s + 0x20);
     int depth = *(int*)(*(int*)(s + 0x3c) + 4);
-    unsigned int* r = FUN_012055f0(hdr, *(int*)(s + 0x30), *(int*)(s + 0x28),
-                 depth, (int)this, a5, 0x50);
-    return (int)*r;
+    return FUN_012055f0(*(int*)(s + 0x30), *(int*)(s + 0x28), depth, (int)this, *(int*)(s + 0x20), 0x50).m_baseResourceDescriptors[0].m_size;
 }
 
 // ================================================================== 0x012056a0

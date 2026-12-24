@@ -2168,14 +2168,26 @@ Renderable2DMemoryManager::Renderable2DMemoryManager()
 }
 }}  // namespace EA::UTFWin
 
+namespace EA { namespace UTFWin {
+struct PoolTag { PoolTag() {} };
+struct PoolIter { Renderable2D_s0095_3430** mp; PoolIter(Renderable2D_s0095_3430** p) : mp(p) {} PoolIter(const PoolIter& x) : mp(x.mp) {} };
+static inline PoolIter CopyPointers(PoolIter first, PoolIter last, PoolIter result, PoolTag) {
+  FUN_011e0744(result.mp, first.mp, (uint32_t)((char*)last.mp - (char*)first.mp));
+  return PoolIter(result.mp + (last.mp - first.mp));
+}
+static inline void ErasePointers(Renderable2D_s0095_3430**& end, Renderable2D_s0095_3430** first, Renderable2D_s0095_3430** last) {
+  CopyPointers(PoolIter(last), PoolIter(end), PoolIter(first), PoolTag());
+  end -= (last - first);
+}
+}}
+
 // @ 0x009535a0
 namespace EA { namespace UTFWin {
 Renderable2DPool_s0095_3430::~Renderable2DPool_s0095_3430()
 {
   const uint32_t n = (uint32_t)(mpEnd - mpBegin);
   for (uint32_t i = 0; i < n; ++i) mpBegin[i]->Release();
-  FUN_011e0744(mpBegin, mpEnd, 0);
-  mpEnd += -(mpEnd - mpBegin);
+  ErasePointers(mpEnd, mpBegin, mpEnd);
   if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
 }
 }}  // namespace EA::UTFWin

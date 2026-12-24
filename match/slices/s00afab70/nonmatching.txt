@@ -1,6 +1,1 @@
 00afab70 1152 SP::cActionCircle::StartSnapAttractorEffects: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (349 valid, 97.0% cov); size 819 vs 443, compiler spills found/mpBegin and the unrolled 4-slot body does not reduce to retail's register form
-00afadb0 55 DistCtx::IsCloser: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (266 valid, 100% cov); size matches, direct-expression variant reorders the x/y/z loads and leaves the helper form as the closest shape
-00afb230 260 SortSlotsByDistanceA: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (115 valid, 13.3% cov) after adding retail's begin==end early-out; diff is from the pre-fix build; size 249 vs 270, inner-loop register allocation still differs
-00afb340 550 SortSlotsByDistanceB: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid; fault(read)); size 400 vs 227, outer/inner loop shape and hole/prevp induction were not reproduced
-00afb540 533 PartitionSlots: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid; fault(read)); size 462 vs 338, comparator/loop shape was not reproduced
-00afb8f0 224 HeapSiftDown: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (282 valid, 44.0% cov); size 276 vs 286, right/left distance register order and child selection differ

@@ -617,8 +617,6 @@ struct S6 {
     void m030(int a, int b, int c);
     // 0x6ea470 render pass B
     void m470(int a, uint flags, int c, void* viewer);
-    // 0x6ea920 EH dtor
-    void m920();
     // 0x6ea9e0 setter
     void m9e0(int idx, float* box, float pad);
     // 0x6ead40 transform setter
@@ -947,8 +945,32 @@ struct V8 {
         mpEnd = mpEnd - (last - first);
     }
 };
+// a count at +8 that is dropped, and restored when nothing is left
+struct SharedCount { char mData[8]; volatile long mnRefCount; };
+struct SharedCountRef {
+    SharedCount* mpObject;
+    ~SharedCountRef() {
+        if (mpObject) {
+            volatile long* count = &mpObject->mnRefCount;
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedIncrement(count);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+    }
+};
+struct IReleasedResource { virtual void v00(); virtual void v04(); virtual void Release(); };
+struct ReleasedResourceRef {
+    IReleasedResource* mpObject;
+    ~ReleasedResourceRef() { if (mpObject) mpObject->Release(); }
+};
 struct E70 {
-    char d[0x70];
+    char mData[0x28];
+    SharedCountRef mShared28;
+    SharedCountRef mShared2c;
+    char mData30[0x6c - 0x30];
+    ReleasedResourceRef mResource6c;
     E70();                       // 0x006e9b00
     ~E70();                      // 0x006ea920
     void Assign(const E70* o);   // 0x006ebb80
@@ -1458,26 +1480,29 @@ struct ModelParticleSetFields {
 struct RwMatrix33 : public rw::math::fpu::Matrix33Template<float, 0> {
     void r41cb40(const void* src);
 };
-// SingleModelFields: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements), with the
-// transform members named; keep both pointer members typed alike.
-struct SingleModelFields {
+struct cModelTransform {                 // cSPTransform with this file's matrix type
+    ushort mFlags;                       // +0x00
+    ushort mModificationCount;           // +0x02
+    cSPVector3 mTranslation;             // +0x04
+    float mScale;                        // +0x10
+    RwMatrix33 mRotation;                // +0x14
+    cModelTransform();
+};
+// cEffectsRenderer::cSingleModel: the same retail object as SingleModelEntry (CCreature::mSingleBegin elements).
+struct cSingleModel {
     uint mModel;                         // +0x00
-    float mColor[3];                     // +0x04
+    cSPVector3 mColor;                   // +0x04
     float mAlpha;                        // +0x10
     float mInitialSize;                  // +0x14
-    ushort mTransformFlags;              // +0x18
-    ushort mTransformModificationCount;  // +0x1a
-    float mTranslation[3];               // +0x1c
-    float mScale;                        // +0x28
-    RwMatrix33 mRotation;                // +0x2c
-    uchar mActive;                       // +0x50
-    uchar mInActiveList;                 // +0x51
-    char mReserved52[2];
+    cModelTransform mTransform;          // +0x18
+    bool mActive;                        // +0x50
+    bool mInActiveList;                  // +0x51
     int mMaterial;                       // +0x54
     int mMaterialInfo;                   // +0x58
     void* mCullNode;                     // +0x5c
     void* mpOverride;                    // +0x60
     int mObjID;                          // +0x64
+    cSingleModel();                      // 0x006e9cc0
 };
 struct ViewerStateFields {
     char mReserved00[0x20];
@@ -1505,7 +1530,6 @@ struct S5 {
         TextureParticleSetFields mTextureSet;
         ModelParticleSetFields mModelSet;
         Vec3 mBounds[2];                 // min at +0x00, max at +0x0c
-        SingleModelFields mSingleModel;
         ViewerStateFields mViewerState;
     };
 
@@ -1538,8 +1562,6 @@ struct S5 {
     S5* m9b00();
     // 0x6e9bf0
     S5* m9bf0();
-    // 0x6e9cc0
-    void* m9cc0();
     // 0x6e9d50
     void m9d50(void* out);
 };
@@ -1651,7 +1673,6 @@ struct C9A30 {
 // ---- items of slice s006e8f90 end
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
 extern "C" int  g_16f921c; extern int g_16f9244; extern int g_16f9240;  // 0x016f921c
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
 struct E7 {
@@ -4435,32 +4456,26 @@ S5* S5::m9bf0()
     return this;
 }
 
-// @ 0x006e9cc0
-void* S5::m9cc0()
+inline cModelTransform::cModelTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(*(const cSPVector3*)g1618de0), mScale(1.0f)
 {
-    SingleModelFields* p = &mSingleModel;
-    float one = 1.0f;
-    p->mModel = 0;
-    p->mColor[0] = one;
-    p->mColor[1] = one;
-    p->mColor[2] = one;
-    p->mAlpha = one;
-    p->mInitialSize = one;
-    p->mTransformModificationCount = 0;
-    p->mTransformFlags = 0;
-    p->mTranslation[0] = g1618de0[0];
-    p->mTranslation[1] = g1618de0[1];
-    p->mTranslation[2] = g1618de0[2];
-    p->mScale = one;
-    p->mRotation.r41cb40(&g1618f60);
-    p->mActive = 0;
-    p->mInActiveList = 0;
-    p->mMaterial = 0;
-    p->mMaterialInfo = 0;
-    p->mCullNode = 0;
-    p->mpOverride = 0;
-    p->mObjID = -1;
-    return this;
+    mRotation.r41cb40(&g1618f60);
+}
+
+// @ 0x006e9cc0
+cSingleModel::cSingleModel()
+    : mModel(0),
+      mColor(1.0f, 1.0f, 1.0f),
+      mAlpha(1.0f),
+      mInitialSize(1.0f),
+      mActive(false),
+      mInActiveList(false),
+      mMaterial(0),
+      mMaterialInfo(0),
+      mCullNode(0),
+      mpOverride(0),
+      mObjID(-1)
+{
 }
 
 // @ 0x006e9d50
@@ -4753,25 +4768,7 @@ void S6::m470(int a, uint flags, int c, void* viewer)
 }
 
 // @ 0x006ea920
-void S6::m920()
-{
-    char* self = (char*)this;
-    void* p = *(void**)(self + 0x6c);
-    if (p)
-        ((void(__thiscall*)(void*))VFN(p, 8))(p);
-    void* q = *(void**)(self + 0x2c);
-    if (q) {
-        volatile long* rc = (volatile long*)((char*)q + 8);
-        if (_InterlockedDecrement(rc) < 1)
-            _InterlockedIncrement(rc);
-    }
-    void* r = *(void**)(self + 0x28);
-    if (r) {
-        volatile long* rc = (volatile long*)((char*)r + 8);
-        if (_InterlockedDecrement(rc) < 1)
-            _InterlockedIncrement(rc);
-    }
-}
+E70::~E70() {}
 
 // @ 0x006ea9e0
 void S6::m9e0(int idx, float* box, float pad)
@@ -5237,7 +5234,7 @@ void CEM7::UpdateCameraView(int a, uint flags)
     char* self = (char*)this;
     void* cam = *(void**)(self + 0xc);
     if (cam == 0 || ((int(__thiscall*)(void*))VFN(cam, 0x3c))(cam) == 0) {
-        ((cViewerOps*)*(void**)(self + 4))->SetBasisPtr((void*)a);
+        ((SP::cViewer*)*(void**)(self + 4))->SetBasisPtr((void*)a);
         return;
     }
     float v[3];
@@ -7428,23 +7425,21 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     }
     unsigned index;
     if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
-        S5 tmp;
-        tmp.m9cc0();
+        cSingleModel tmp;
         mv->FUN_006eeae0(*(cModelParticleSet*)&tmp);
-        if (tmp.mSingleModel.mpOverride)
-            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        if (tmp.mpOverride)
+            ((VObj*)tmp.mpOverride)->v1();
         *outIndex = (int)(mv->mpEnd - mv->mpBegin) - 1;
     } else {
         index = mFreeIDs.mpEnd[-1];
         mFreeIDs.mpEnd -= 1;
-        S5 tmp;
-        tmp.m9cc0();
+        cSingleModel tmp;
         (mModelBegin + index)->m6eac80(&tmp);
-        if (tmp.mSingleModel.mpOverride)
-            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        if (tmp.mpOverride)
+            ((VObj*)tmp.mpOverride)->v1();
         *outIndex = (int)index;
     }
-    SingleModelFields* e = (SingleModelFields*)(mModelBegin + *outIndex);
+    cSingleModel* e = (cSingleModel*)(mModelBegin + *outIndex);
     RefCountedModel* old = (RefCountedModel*)e->mModel;
     if (model != old) {
         RefModelAdd(model);
@@ -8431,3 +8426,6 @@ template C9230* eastl::uninitialized_copy_ptr<C9230>(C9230*, C9230*, C9230*);
 
 // @ 0x006eba70
 template RenderEntity* eastl::uninitialized_copy_ptr<RenderEntity>(RenderEntity*, RenderEntity*, RenderEntity*);
+
+// @ 0x01210980 __unwindfunclet$??$uninitialized_copy_ptr@UC9230@@@eastl@@YAPAUC9230@@PAU1@00@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006e93d0)

@@ -16,6 +16,10 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
+#include "Spui/cUIHints.h"
+#include "SP/PropertyHelpers.h"
+void * PosseSim_Instance();
+void SetCreatureDisplayMode(int, char);
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
@@ -495,16 +499,12 @@ struct cPlanetModel_00d63fd0 {
 cPlanetModel_00d63fd0* PlanetModel_00d63fd0(); // 0x00b3d350
 struct cGameNounManager_00d63fd0 { cSPCreatureBase_00d63fd0* GetAvatar(); }; // 0x00b1fdb0
 cGameNounManager_00d63fd0* NounManager_00d63fd0(); // 0x00b3d300
-struct RandomLC_s00d64200 { uint32_t RandomUint32Uniform(uint32_t n); }; // 0x00a68fb0
-extern RandomLC_s00d64200 g_Random_01601760;   // 0x01601760
+extern EA::Random::RandomLinearCongruential g_Random_01601760;   // 0x01601760
 struct PosseSim { void FUN_00d52e40(int a); };
-PosseSim* cPosseSimulator_Instance();           // 0x00d539d0
 Node_00d63fd0* FUN_00d51660();
 uint32_t* FUN_00d2e340();
 void* cCreatureModeStrategy_Instance();         // 0x00d38840
-void FUN_00d2e4a0(int a, int b);
-struct Obj67c { void FUN_0067c830(void* p); };
-Obj67c* FUN_0067cac0();
+cUIHints* FUN_0067cac0();
 void FUN_00449c20(Vec3* out, const Vec3& in);   // SP::normalized_safe (cdecl)
 float FUN_00572a10(float lo, float hi);         // random float in range (cdecl)
 cSPCreatureBase_00d63fd0* interface_cast_Creature(void* p); // 0x00ac8960 (cdecl)
@@ -730,9 +730,9 @@ bool BehaviorTick_00d64a90(cSPCreatureBase_00d63fd0* c, double d, unsigned a, un
                 m->anim = c->PlayAnimation(hint->GetActive(), 1, -1);
                 void* text = hint->FUN_004d3d20();
                 if (text)
-                    FUN_0067cac0()->FUN_0067c830(text);
+                    FUN_0067cac0()->TriggerHint((unsigned int)text);
                 cCreatureModeStrategy_Instance();
-                FUN_00d2e4a0(FIELD(int, hint, 0xc), 1);
+                SetCreatureDisplayMode(FIELD(int, hint, 0xc), 1);
                 if (m->f08 != m->idx)
                     m->f08 = m->idx;
                 m->state = 6;
@@ -800,7 +800,7 @@ bool BehaviorTick_00d64a90(cSPCreatureBase_00d63fd0* c, double d, unsigned a, un
     case 9:
         if (c->AnimationFinished(m->anim)) {
             ((cCreatureVirtuals_00d63fd0*)avatar)->SetInteracting(1);
-            PosseSim* posse = cPosseSimulator_Instance();
+            PosseSim* posse = (ns_00d63fd0::PosseSim *)PosseSim_Instance();
             if (posse)
                 posse->FUN_00d52e40(1);
             m->state = 10;
@@ -1089,9 +1089,7 @@ struct il2c_vc0_s00d6dc40 {
     virtual void s30(); virtual void s31(); virtual void s32();
     virtual void s33(int, int, int);
 };
-extern "C" float __cdecl FUN_004e1c70(unsigned int, unsigned int, float);
 struct C_00b1fdb0 { int FUN_00b1fdb0(); };
-extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00c1d460 { void FUN_00c1d460(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00d38840(...);
 
@@ -1111,7 +1109,7 @@ extern "C" bool __cdecl FUN_00d6dc40(int a4, int a8, int a12, int a16, int a20, 
     int t1029;
     bool t1034;
     bool t1036;
-    t1001 = (int)FUN_00b3d300();
+    t1001 = (int)SP::NounManager();
     t1004 = (int)(t1001);
     t1005 = (int)((C_00b1fdb0*)(t1004))->FUN_00b1fdb0();
     if (t1005 != (int)0) {
@@ -1124,7 +1122,7 @@ extern "C" bool __cdecl FUN_00d6dc40(int a4, int a8, int a12, int a16, int a20, 
         t1021 = (int)FUN_00d38840();
         t1024 = (int)(t1021 + (int)180);
         t1025 = (int)(*(int*)((char*)(t1024)));
-        t10 = (float)FUN_004e1c70((unsigned int)(t1025), (unsigned int)((int)(-1384830438)), (float)((float)(4.0f)));
+        t10 = (float)SP::GetPropertyFloat((const SP::cPropertyList *)((unsigned int)(t1025)), (unsigned int)((int)(-1384830438)), (float)((float)(4.0f)));
         *(float*)((char*)((int)(a24)) + 8) = (float)(t10);
         t1029 = (int)((int)(a4));
         ((C_00c1d460*)(t1029))->FUN_00c1d460((unsigned int)((int)(-1403677193)), (unsigned int)((int)(-1403677193)));

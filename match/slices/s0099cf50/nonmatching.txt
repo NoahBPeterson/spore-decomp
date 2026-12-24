@@ -16,5 +16,4 @@
                  body, masks and the FUN_0099c600 tail are identical.
                  and addresses records as [base+eax*8]; cl re-materialises the record
                  pointer and reorders the count==0 test.  Same recursion and updates.
-0099d2e0   358   loop scheduling and register choice across the table copy, the
                  BehaviorLookup scan and the 9-entry deform match loop; logic identical.

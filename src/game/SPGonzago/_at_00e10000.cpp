@@ -33,6 +33,13 @@ extern "C" char g_14803ac[];
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameTimeManager.h"
 #include "cSPUIPropertyLayout.h"
+#include "EA/Messaging/Server.h"
+struct ListIter;
+ListIter * __stdcall ListErase(ListIter *, ListIter, ListIter);
+int GetPropertyInt(unsigned int, unsigned int, unsigned int, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+namespace SP { void * TribeModeStrategy(); }
 using SP::cGameTimeManager;
 struct Node00e19160;
 struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -87,7 +94,6 @@ struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-RBNode* RBTreeDecrement(RBNode*);  // 0x009215c0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -104,7 +110,7 @@ extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
-extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
+extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
     void  *m_sub04;                 // +0x04
@@ -287,7 +293,6 @@ struct cSkinPaintClear {
 };
 extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
 extern "C" void* CivModeStrategy() throw(...);                            // 0x00cf74c0
-extern "C" void* TribeModeStrategy() throw(...);                  // 0x00cd40b0
 void* FUN_010666a0();                                   // 0x010666a0
 void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
@@ -526,7 +531,6 @@ virtual void v09();
 virtual void v10();
     virtual void Send(void* listener, uint32_t msg, int param); // +0x2c
 };
-MsgServer* __cdecl GetMessageServer();                    // 0x0067dcc0
 struct Layout {
 };
 struct FeedList {
@@ -636,7 +640,6 @@ extern "C" void  __fastcall FUN_00e18980(void* p);              // 0x00e18980 De
 extern "C" void  __fastcall FUN_00e1e120(void* p);              // 0x00e1e120
 extern "C" void  __fastcall FUN_00e1f280(void* p);              // 0x00e1f280
 extern "C" void  __fastcall FUN_00e0a4c0(void* self, int, void* w);  // 0x00e0a4c0
-extern "C" void  __cdecl FUN_00973d10(void* out, void* iter);   // 0x00973d10 ListErase
 extern "C" void  __fastcall FUN_005ed320(void* p, int, int a);  // 0x005ed320 palette item enable
 extern "C" void* __fastcall FUN_005ed360(void* p, int, int a);  // 0x005ed360 cSPPaletteItemRollover ctor (ecx)
 extern "C" void  __fastcall FUN_005ed6c0(void* p);              // 0x005ed6c0 Hide
@@ -656,7 +659,6 @@ extern "C" void  __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d); // 0x
 #pragma warning(disable : 4100)
 typedef unsigned short u16;
 typedef          int   s32;
-extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
 extern "C" void  __fastcall FUN_00e30a60_s00e1_eab0(void* self, int, int a);   // 0x00e30a60
@@ -1093,7 +1095,7 @@ void cPanel::FUN_00e190c0(void* p)
         if (*(char*)((char*)CivModeStrategy() + 0x148)) return;
     }
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribeStrategy* t = (cTribeStrategy*)TribeModeStrategy();
+        cTribeStrategy* t = (cTribeStrategy*)SP::TribeModeStrategy();
         if (((TM*)t)->F_cd44a0()) return;
     }
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -1121,7 +1123,7 @@ void* cFeedbackTree::FUN_00e191a0(void* out, void* key, void* flag)
         if (less) {
             if (y == mRoot)
                 break;
-            j = RBTreeDecrement((RBNode*)y);
+            j = eastl::RBTreeDecrement((const eastl::rbtree_node_base *)((RBNode*)y));
         }
         if (*(unsigned*)key <= *(unsigned*)((char*)j + 0x10)) {
             *(void**)out = j;
@@ -1226,6 +1228,9 @@ void cPanel::FUN_00e19350(unsigned key, int arg)
     }
 }
 
+struct LN_00e193f0 { LN_00e193f0* mpNext; LN_00e193f0* mpPrev; };
+inline void ListClear_00e193f0(LN_00e193f0& a) { LN_00e193f0* n = a.mpNext; while (n != &a) { LN_00e193f0* c = n; n = n->mpNext; operator delete[](c); } }
+__forceinline void Nuke_00e193f0(cFeedbackTree& t) { ((Tree00e19160*)&t)->Erase((Node00e19160*)t.mSize); }
 // @ 0x00e193f0
 cPanel::~cPanel()
 {
@@ -1235,13 +1240,7 @@ cPanel::~cPanel()
     *(void**)((char*)this + 0x20) = vtbl_1480104;
     *(void**)((char*)this + 0x24) = vtbl_14800f4;
 
-    void* sent = (char*)&mListNext;
-    void* node = mListNext;
-    while (node != sent) {
-        void* cur = node;
-        node = *(void**)node;
-        operator delete[](cur);
-    }
+    ListClear_00e193f0(*(LN_00e193f0*)&mListNext);
     if (mMsgServer) {
         void* server = mMsgServer;
         mMsgServer = 0;
@@ -1249,7 +1248,7 @@ cPanel::~cPanel()
     }
     if (mWinMgr)  (*(void(__thiscall**)(void*))((char*)Vt(mWinMgr) + 8))(mWinMgr);
     if (mBlurEffect) (*(void(__thiscall**)(void*))((char*)Vt(mBlurEffect) + 4))(mBlurEffect);
-    ((::Tree00e19160*)&mTree)->Erase((Node00e19160*)(*(void**)((char*)this + 0x48)));
+    Nuke_00e193f0(mTree);
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 8))(mScrollRoot);
     if (mLayout)     (*(void(__thiscall**)(void*))((char*)Vt(mLayout) + 8))(mLayout);
     *(void**)((char*)this + 0x24) = vtbl_13ec458;
@@ -1791,8 +1790,8 @@ uint32_t SearchDlg::getD4(int)
 // @ 0x00e1e120
 void SearchDlg::shutdown()
 {
-    GetMessageServer()->Send(this ? (void*)((char*)this + 0xc) : 0, 0x5bf34455, 0xffffd8f1);
-    GetMessageServer()->Send(this ? (void*)((char*)this + 0xc) : 0, 0x1e8c9e0, 0xffffd8f1);
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)(this ? (void*)((char*)this + 0xc) : 0), 0x5bf34455, 0xffffd8f1);
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)(this ? (void*)((char*)this + 0xc) : 0), 0x1e8c9e0, 0xffffd8f1);
     ((SubObj*)mSub4C)->init();
     if (mpMedia) {
         ((void (__thiscall*)(void*))(*(void***)mpMedia)[9])(mpMedia);   // +0x24
@@ -2256,7 +2255,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
             u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
             u32 b = EA::Hash::FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
-            qk = FUN_00bda3b0(b, 0, a, 0x41);
+            qk = GetPropertyInt(b, 0, a, 0x41);
         }
     } else {
         void* prop2 = 0;
@@ -2719,38 +2718,51 @@ void __fastcall FUN_00e1f780(void* self, int, Pair* pos, Pair* val)
     }
 }
 
-// @ 0x00e1f920
-void __cdecl FUN_00e1f920(Pair* first, Pair* last, int depth, int cmp)
+// eastl::quick_sort_impl over {key, flag, counted reference} records
+namespace PairSort_e1f920 {
+struct SortPair {
+    uint32_t mKey;       // +0x00
+    uint8_t  mFlag;      // +0x04
+    uint8_t  mPad[3];
+    RefObj*  mpObj;      // +0x08
+    SortPair(const SortPair& p) : mKey(p.mKey), mFlag(p.mFlag), mpObj(p.mpObj) { if (mpObj) mpObj->AddRef(); }
+};
+struct SortLess {
+    uint32_t mPad;
+    bool operator()(const SortPair& a, const SortPair& b) const { return a.mKey < b.mKey; }
+};
+SortPair* __cdecl GetPartition(SortPair* first, SortPair* last, SortPair pivot, SortLess compare);        // 0x00e1f570
+void __cdecl PartialSort(SortPair* first, SortPair* middle, SortPair* last, SortLess compare);            // 0x00e1f5c0
+template <typename It, typename Compare>
+inline It Median(It a, It b, It c, Compare compare)
 {
-    while (0x1c < (int)(last - first) && depth > 0) {
-        int n = (int)((last - first) / 2);
-        Pair* mid = first + n;
-        u32 ukFirst = first->mKey;
-        u32 ukMid = mid->mKey;
-        u32 ukLast = last[-1].mKey;
-        Pair* med;
-        if (ukFirst >= ukMid) {
-            if (ukFirst >= ukLast)
-                med = (ukMid >= ukLast) ? mid : last - 1;
-            else
-                med = first;
-        } else {
-            if (ukMid < ukLast)
-                med = mid;
-            else
-                med = (ukFirst >= ukLast) ? first : last - 1;
-        }
+    if (compare(*a, *b)) {
+        if (compare(*b, *c))
+            return b;
+        if (compare(*a, *c))
+            return c;
+        return a;
+    }
+    if (compare(*a, *c))
+        return a;
+    if (compare(*b, *c))
+        return c;
+    return b;
+}
+}  // namespace PairSort_e1f920
 
-        Pair pivot = *med;
-        if (pivot.mpObj)
-            pivot.mpObj->AddRef();
-        Pair* p = FUN_00e1f570(first, last, pivot.mKey, pivot.mFlag, pivot.mpObj, cmp);
-        --depth;
-        FUN_00e1f920(p, last, depth, cmp);
-        last = p;
+// @ 0x00e1f920
+void __cdecl PairQuickSort(PairSort_e1f920::SortPair* first, PairSort_e1f920::SortPair* last, int depth, PairSort_e1f920::SortLess compare)
+{
+    using namespace PairSort_e1f920;
+    while (last - first > 28 && depth > 0) {
+        SortPair* const cut = GetPartition(first, last,
+            *Median(first, first + (last - first) / 2, last - 1, compare), compare);
+        PairQuickSort(cut, last, --depth, compare);
+        last = cut;
     }
     if (depth == 0)
-        FUN_00e1f5c0(first, last, last, cmp);
+        PartialSort(first, last, last, compare);
 }
 
 // @ 0x00e1fa20
@@ -2771,7 +2783,7 @@ void* __fastcall FUN_00e1fa20(void* self, int, void* other)
             p2 = *(char**)p2;
         }
         if (p2 == o) {
-            ((EraseFn)FUN_00973d10)(s, &other, It((E1fNode*)p1), It((E1fNode*)s));
+            ((EraseFn)ListErase)(s, &other, It((E1fNode*)p1), It((E1fNode*)s));
             return self;
         }
         E1fIter i0 = {(E1fNode*)p2}, i1 = {(E1fNode*)o};
@@ -2792,7 +2804,7 @@ void __cdecl FUN_00e1fa90(Pair* first, Pair* last, volatile int cmp)
         }
     };
     if (first != last) {
-        FUN_00e1f920(first, last, 2 * Bits::Log2((int)(last - first)), cmp);
+        PairQuickSort((PairSort_e1f920::SortPair*)first, (PairSort_e1f920::SortPair*)last, 2 * Bits::Log2((int)(last - first)), (const PairSort_e1f920::SortLess&)cmp);
         if (last - first > 0x1c) {
             FUN_00e1e6d0(first, first + 0x1c, cmp);
             FUN_00e1e7d0(first + 0x1c, last, cmp);

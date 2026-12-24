@@ -12,6 +12,9 @@
 #include "types.h"
 #include <new>
 #include "assign_vector_range.h"
+void InitializeSwarmFactories();
+void InitMaterialTable();
+void InitMapInfoTable();
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -393,6 +396,22 @@ inline void HashNext(HashNode**& b, HashNode*& node)
 }
 
 #pragma pack(push, 4)
+struct CompRef {
+    IComp* mp;
+    IComp* operator->() const { return mp; }
+    operator IComp*() const { return mp; }
+    CompRef& operator=(IComp* p) {
+        IComp* old = mp;
+        if (p != old) {
+            if (p)
+                p->q00();
+            mp = p;
+            if (old)
+                old->q04();
+        }
+        return *this;
+    }
+};
 class cEffectsManager {
 public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -446,7 +465,7 @@ public:
     HashTable       mHash;                       // +0x224
     union {
         IWorld*     mWorld;                      // +0x244
-        IComp*      mWorldComp;
+        CompRef     mWorldComp;
     };
     eastl::string8  mName;                       // +0x248
 
@@ -1398,7 +1417,6 @@ extern "C" void FUN_00abd940();
 
 extern "C" void FUN_00a859f0();
 
-extern "C" void FUN_00abe370();
 
 extern "C" void FUN_00abcdf0();
 
@@ -1410,9 +1428,7 @@ extern "C" void FUN_00a938d0();
 
 extern "C" void FUN_00abb5b0();
 
-extern "C" void FUN_00a78c10();
 
-extern "C" void FUN_00a78560();
 
 // @ 0x00a6c750
 void __cdecl InitEffectsSubsystem()
@@ -1424,14 +1440,14 @@ void __cdecl InitEffectsSubsystem()
     FUN_00a871b0();
     FUN_00abd940();
     FUN_00a859f0();
-    FUN_00abe370();
+    InitializeSwarmFactories();
     FUN_00abcdf0();
     FUN_00abe7d0();
     FUN_00a984f0();
     FUN_00a938d0();
     FUN_00abb5b0();
-    FUN_00a78c10();
-    FUN_00a78560();
+    InitMaterialTable();
+    InitMapInfoTable();
 }
 
 // @ 0x00a6c8f0
@@ -1563,24 +1579,10 @@ void cEffectsManager::ResetState()
 // @ 0x00a6cbc0
 void cEffectsManager::SetComponent244(IComp* p)
 {
-    IComp* old;
-    if (p != 0) {
-        old = mWorldComp;
-        if (p == old)
-            return;
-        p->q00();
-    }
-    else {
-        p = (IComp*)v21(0);
-        old = mWorldComp;
-        if (p == old)
-            return;
-        if (p != 0)
-            p->q00();
-    }
-    mWorldComp = p;
-    if (old)
-        old->q04();
+    if (p != 0)
+        mWorldComp = p;
+    else
+        mWorldComp = (IComp*)v21(0);
 }
 
 // @ 0x00a6cc20
@@ -2027,21 +2029,33 @@ bool cEffectsManager::HasEffect(int a, int b)
 
 // @ 0x00a6d5a0
 namespace EA { namespace Swarm {
+struct ParamSearch { PairKey key; CompIter it; };
 int cEffectsManager::GetEffectParam(int a, int b, int c, int d)
 {
+    ParamSearch search;
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
-    for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
-        if (coll != 0) {
-            PairKey key;
-            key.a = a;
-            key.b = b;
-            CompIter it;
-            coll->mCompMap.find(&it, &key);
-            if (it.mpNode != coll->mCompMap.mpBucketArray[coll->mCompMap.mnBucketCount] &&
-                it.mpNode->mComp >= 0)
-                return coll->v2c(it.mpNode->mComp, c, d);
-        }
+    int i = 0;
+    if (n > 0) {
+        _ReadWriteBarrier();
+        ICollection** colls = mCollectionsBegin;
+        ICollection** p = colls;
+        do {
+            ICollection* coll = *p;
+            if (coll != 0) {
+                search.key.a = a;
+                search.key.b = b;
+                CompMap* map = &coll->mCompMap;
+                map->find(&search.it, &search.key);
+                CompNode* node = search.it.mpNode;
+                if (node != map->mpBucketArray[map->mnBucketCount]) {
+                    int comp = node->mComp;
+                    if (comp >= 0)
+                        return colls[i]->v2c(comp, c, d);
+                }
+            }
+            ++i;
+            ++p;
+        } while (i < n);
     }
     return 0;
 }
@@ -2087,21 +2101,34 @@ bool cEffectsManager::GetEffectInfo(int a, const char* name)
 
 // @ 0x00a6d7b0
 namespace EA { namespace Swarm {
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct FindFrame { PairKey key; CompIter it; };
 unsigned cEffectsManager::FindEffectDescID(int a, int b)
 {
-    PairKey key;
-    CompIter it;
+    FindFrame fr;
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
-    for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
-        if (coll != 0) {
-            key.a = a;
-            key.b = b;
-            coll->mCompMap.find(&it, &key);
-            if (it.mpNode != coll->mCompMap.mpBucketArray[coll->mCompMap.mnBucketCount] &&
-                it.mpNode->mComp >= 0)
-                return ((unsigned)i << 24) | (unsigned)it.mpNode->mComp;
-        }
+    int i = 0;
+    if (n > 0) {
+        _ReadWriteBarrier();
+        ICollection** p = mCollectionsBegin;
+        do {
+            ICollection* coll = *p;
+            if (coll != 0) {
+            fr.key.a = a;
+            fr.key.b = b;
+            CompMap* map = &coll->mCompMap;
+            map->find(&fr.it, &fr.key);
+            CompNode* node = fr.it.mpNode;
+            if (node != map->mpBucketArray[map->mnBucketCount]) {
+                int comp = node->mComp;
+                if (comp >= 0)
+                    return ((unsigned)i << 24) | (unsigned)comp;
+            }
+            }
+            ++i;
+            ++p;
+        } while (i < n);
     }
     return 0xffffffffu;
 }

@@ -120,8 +120,8 @@ class cCityWalls : public SP::cGameData /* +0x0 */, public SP::cSpatialObject /*
   bool PointInsideWall(cSPVector3 const &) const;                        // dev only
   cSPVector3 GetCenter();                                                // dev only
   cSPVector3 GetGatePosition(SP::tGateIndexValues) const;                // dev only
-  cSPVector3 GetInnerGatePosition(SP::tGateIndexValues) const;           // dev only
-  cSPVector3 GetOuterGatePosition(SP::tGateIndexValues) const;           // dev only
+  cSPVector3 GetInnerGatePosition(SP::tGateIndexValues) const;           // 0x00bec1c0
+  cSPVector3 GetOuterGatePosition(SP::tGateIndexValues) const;           // 0x00bec2d0
   cSPColorRGB GetColor();                                                // dev only
   cSPVector3 GetRayImpactPoint(cSPVector3 const &, cSPVector3 const &);  // dev only
   bool HasDome() const;                                                  // dev only

@@ -1,5 +1,7 @@
 // Functions near 0x00d0d0e0 whose own source file is not known yet.
 #include "types.h"
+#include <math.h>
+#include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -135,11 +137,63 @@ void cCommunityEditor_s00d1_1730::ResetPlacementVisual()
     ResetPlacementVisualImpl(this->mSpan);
 }
 
+// ---------------------------------------------------------------------------
+// The list of points of a building link ribbon
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30  GetPropertyT<float>(id, group, 0, default)
+
+struct RibbonPoint {
+    float x, y, z;
+    RibbonPoint() {}
+    RibbonPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    RibbonPoint(const RibbonPoint& v) : x(v.x), y(v.y), z(v.z) {}
+    RibbonPoint& operator=(const RibbonPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    RibbonPoint operator+(const RibbonPoint& b) const { return RibbonPoint(x + b.x, y + b.y, z + b.z); }
+    RibbonPoint operator-(const RibbonPoint& b) const { return RibbonPoint(x - b.x, y - b.y, z - b.z); }
+    RibbonPoint operator*(float s) const { return RibbonPoint(x * s, y * s, z * s); }
+    RibbonPoint& operator+=(const RibbonPoint& b) { x += b.x; y += b.y; z += b.z; return *this; }
+};
+template<class V> static __forceinline float Dot(const V& a, const V& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// Two spellings of one function: retail's register order needs the by-value copy for one end only.
+template<class V> static __forceinline V Normalized(const V& v) { return v * (1.0f / sqrtf(Dot(v, v))); }
+template<class V> static __forceinline V NormalizedCopy(V v) { return v * (1.0f / sqrtf(Dot(v, v))); }
+template<class V> struct PointVector {
+    V* mpBegin; V* mpEnd; V* mpCapacity;
+    V* erase(V* first, V* last);                    // 0x0050f740
+    void reserve(unsigned int n);                   // 0x00473890
+    void DoInsertValue(V* position, const V& value);  // 0x004b5ad0
+};
+template<class V> static __forceinline void PushBack(PointVector<V>& l, const V& value)
+{
+    if (l.mpEnd < l.mpCapacity)
+        ::new (l.mpEnd++) V(value.x, value.y, value.z);
+    else
+        l.DoInsertValue(l.mpEnd, value);
+}
+
+// @ 0x00d0d6b0  SP::CreatedInterpolatedVectorList: ten points between from and to, both raised off the planet
+namespace SP {
+typedef RibbonPoint V;
+void CreatedInterpolatedVectorList(V from, V to, PointVector<V>& out)
+{
+    out.erase(out.mpBegin, out.mpEnd);
+    out.reserve(10);
+    unsigned int property = EA::Hash::FNV1_String8("BuildingLinkRibbonEffectOffsetFromPlanet", 0x811c9dc5, 1);
+    unsigned int group = EA::Hash::FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
+    float offset = FUN_00bcea30(group, 0, property, 5.0f);
+    for (unsigned int i = 0; i < 10; ++i) {
+        V end = to + Normalized(to) * offset;
+        V start = from + NormalizedCopy(from) * offset;
+        float t = (float)(int)i * (1.0f / 9.0f);
+        PushBack(out, start + (end - start) * t);
+    }
+}
+}
+
 // @ 0x00d0ddc0 
 
 // @ 0x00d0d0e0  FUN_00d0d0e0 - eastl RBTree multi-insert_impl (RBTreeIncrement
 // @ 0x00d0d200  Simulator::cCommunityEditor::cCommunityEditor - 842-byte ctor;
 // @ 0x00d0d570  FUN_00d0d570 - drop the manipulated noun, retarget the editor to
-// @ 0x00d0d6b0  SP::CreatedInterpolatedVectorList - SSE/x87 interpolation that
 // @ 0x00d0d880  FUN_00d0d880 (PDB candidate cCommunityEditor::UpdateBuildingLinkEffect,
 // @ 0x00d0db30  FUN_00d0db30 (649 bytes) - many virtual queries over the

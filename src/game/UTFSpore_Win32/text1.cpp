@@ -22,6 +22,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct UIMessage;
@@ -443,7 +445,6 @@ extern "C" void  FUN_007f8f00(void);          // animator stop
 extern "C" void  FUN_007f83e0(void);          // animator ctor
 extern "C" void  FUN_008324d0(void);
 extern "C" void  FUN_008326c0(void);
-extern "C" void* FUN_00883860(void);
 extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
 extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
 
@@ -661,7 +662,7 @@ void Subtitles::Clear()
         mpWindow = 0;
         t->Release();
     }
-    ((SubSrv*)FUN_00883860())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
+    ((SubSrv*)EA::Messaging::GetServer())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
 }
 
 // @ 0x008328b0
@@ -671,7 +672,7 @@ bool SubtitlesMsg::HandleMessage(int msgId, void* msg)
         if (*(void**)((char*)msg + 8) != (char*)this - 8)
             return false;
         ((VFv)FUN_008326c0)((char*)this - 8);
-        void* srv = FUN_00883860();
+        void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
             (srv, 0x61dd1b7, msg, 0, 0);
     }
@@ -897,6 +898,8 @@ uint8_t WinText::OnRebuildText(EA::UTFWin::RenderContext* ctx, TextStyleManager*
     return 1;
 }
 
+template <class T> static inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+static inline uint32_t TextLength(const RetailWString& text) { return text.mpEnd - text.mpBegin; }
 // @ 0x00988ad0
 uint8_t WinText::CalcSize(uint32_t query, float* out)
 {
@@ -907,26 +910,15 @@ uint8_t WinText::CalcSize(uint32_t query, float* out)
             if (style != 0) {
                 float maxWidth = style->mfSize * g_calcSizeScale;
                 mLineLayout.Clear(true);
-                mTypesetter.LayoutParagraph(
-                    mText.mpBegin, mText.mpEnd - mText.mpBegin,
-                    0.0f, 0.0f, maxWidth, g_calcSizeMaxBound, style, mLineLayout, 0);
-                float arr[2];
-                arr[0] = mLineLayout.mLineMetrics.mfVisibleSpace + mTextBorder.mRight + mTextBorder.mLeft;
-                arr[1] = g_calcSizeMinExtent;
-                float* chosen = arr[0] > arr[1] ? &arr[0] : &arr[1];
-                *out = *chosen;
-                float height = (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent)
-                               * static_cast<float>(mLineLayout.mLineCount)
-                               + mTextBorder.mBottom + mTextBorder.mTop;
-                arr[0] = g_calcSizeMinExtent;
-                arr[1] = height;
-                chosen = height > arr[0] ? &arr[1] : &arr[0];
-                out[1] = *chosen;
+                mTypesetter.LayoutParagraph(mText.mpBegin, TextLength(mText), 0.0f, 0.0f, maxWidth, g_calcSizeMaxBound, style, mLineLayout, 0);
+                out[0] = Max(14.0f, mLineLayout.mLineMetrics.mfVisibleSpace + mTextBorder.mRight + mTextBorder.mLeft);
+                out[1] = Max(14.0f, (mLineLayout.mLineMetrics.mfBaseline - mLineLayout.mLineMetrics.mfDescent) * mLineLayout.mLineCount
+                                 + mTextBorder.mBottom + mTextBorder.mTop);
                 return 1;
             }
         }
     }
-    *out = 0.0f;
+    out[0] = 0.0f;
     out[1] = 0.0f;
     return 0;
 }

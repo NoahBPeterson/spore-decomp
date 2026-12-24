@@ -26,10 +26,6 @@
 #include "EA/RefCountTemplate.h"
 #include "eastl/memory.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
-    void SetViewWindowArgs(float, float);  // 0x007c4b00
-};
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -904,7 +900,7 @@ RenderConvolutionShadow::RenderConvolutionShadow(ShadowWorld* world, int size, b
         viewer.SetViewport(viewport);
         viewer.SetRenderType(10, 0);
         viewer.SetClearColor(gClearColor_0153a208);
-        ((cViewerOps*)&viewer)->SetViewWindowArgs(1.0f, 1.0f);
+        viewer.SetViewWindow(1.0f, 1.0f);
         const RectID& target = mShadowWorld->mShadowMapRectIDs[0];
         if (target.a != -1) {
             viewer.SetRenderTarget((const SP::cRenderTargetRectID&)target, true);

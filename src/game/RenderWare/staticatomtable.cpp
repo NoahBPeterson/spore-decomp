@@ -5,6 +5,7 @@
 
 #include "../include/game/types.h"
 #include <string.h>
+unsigned int rw_HashString(char const *, unsigned int);
 
 // ---------------------------------------------------------------------------
 // Array owner (011eaaf0 / 011eab70) and Elem array (011eab10 / 011eab40)
@@ -181,14 +182,13 @@ void StringMap::Init(void* buffer, int size, uint16_t count) {
   memset(mData->mSlots, 0xff, slotsSize);
 }
 
-extern "C" uint32_t HashString(const char* s, uint32_t seed);           // 0x011e4590
 extern uint32_t g_14f64ac;        // 0x014f64ac  FNV-1a offset basis
 
 // @ 0x011eaca0
 void StringMap::Insert(const char* str, uint16_t index) {
   MapHeader* const data = mData;
   const uint32_t size = data->mSize;
-  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % size);
+  uint32_t slot = (uint16_t)(rw_HashString(str, g_14f64ac) % size);
   while (data->mSlots[slot] != 0xffff) {
     if (strcmp(str, data->mBase + data->mOffsets[data->mSlots[slot]]) == 0)
       return;
@@ -206,7 +206,7 @@ void StringMap::Insert(const char* str, uint16_t index) {
 // @ 0x011eadb0
 bool StringMap::Find(const char* str, uint16_t* out) {
   MapHeader* const data = mData;
-  uint32_t slot = (uint16_t)(HashString(str, g_14f64ac) % data->mSize);
+  uint32_t slot = (uint16_t)(rw_HashString(str, g_14f64ac) % data->mSize);
   const uint32_t first = slot;
   *out = data->mSlots[slot];
   while (*out != 0xffff) {

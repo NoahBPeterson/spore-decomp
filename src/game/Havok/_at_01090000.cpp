@@ -14,6 +14,7 @@ extern "C" char g_14a1c08[];
 #include <intrin.h>
 #include <stddef.h>
 #include <string.h>
+#include "hkThreadMemory.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -192,12 +193,6 @@ public:
 	hkBool_s0109_2e10() {}
 	hkBool_s0109_2e10(bool b) : m_bool(b ? 1 : 0) {}
 	unsigned char m_bool;
-};
-class hkThreadMemory
-{
-public:
-	void* allocateChunk(int numBytes, int memClass);                // 0x0107daa0
-	void deallocateChunk(void* data, int numBytes, int alignment);   // 0x0107db10
 };
 template <class T> class hkArray
 {
@@ -5105,6 +5100,7 @@ void hkWorldOperationUtil_internalActivateIsland_f870m(hkWorld_s0109_f870m* worl
     inactive.m_size = inactive.m_size - 1;
     island->m_storageIndex = (uint16_t)(world->m_activeSimulationIslands.m_size - 1);
     island->m_active = 1;
+    _ReadWriteBarrier();
     island->m_pad34 = 0;
     island->m_pad38 = 0;
     for (int i = 0; i < island->m_entitiesSize; i++)

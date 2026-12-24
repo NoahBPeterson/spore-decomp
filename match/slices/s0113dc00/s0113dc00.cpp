@@ -58,14 +58,6 @@ extern float         g_14c8a9c;    // 0x14c8a9c  0.5f   (constant pool slot)
 void __fastcall Sub_1154eb0(void* self);                                       // 0x1154eb0
 void __fastcall Sub_1153b00(void* self);                                       // 0x1153b00
 void __fastcall Sub_112dbb0(void* self);                                       // 0x112dbb0
-void __fastcall Sub_743b50(void* self);                                        // 0x743b50
-void __fastcall Sub_68c1b0(void* self, int pad, int a, int b);                 // 0x68c1b0
-void __fastcall Sub_1154f00(void* self, int pad, void* sys);                   // 0x1154f00
-void __fastcall Sub_1154e50(void* self);                                       // 0x1154e50
-void __fastcall Sub_922900(void* self);                                        // 0x922900
-void __fastcall Sub_922e10(void* self);                                        // 0x922e10
-void __fastcall Sub_11548d0(void* self);                                       // 0x11548d0
-int  __fastcall Sub_922f30(void* self, int pad, void* a, void* b, void* c, void* d); // 0x922f30
 void* __cdecl Sub_922920(void);                                                // 0x922920
 void  __cdecl Func_c620(void* self, int extra);                                // 0x113c620
 
@@ -79,9 +71,19 @@ struct System {                       // size 0x100
     double mSystemTime;               // +0x08
     char  pad10[0x20 - 0x10];
     char* mpCommandBuffer;            // +0x20
-    char  pad24[0xb4 - 0x24];
+    char  pad24[0x98 - 0x24];
+    float mMixPeriod;                 // +0x98
+    char  pad9c[0xb4 - 0x9c];
     unsigned int mCommandIndex;       // +0xb4
-    char  padb8[0x100 - 0xb8];
+    char  padb8[0xbc - 0xb8];
+    float mBlockPeriod;               // +0xbc
+    float mSampleRate;                // +0xc0
+    char  padc4[0xe8 - 0xc4];
+    int   mThreadPriority;            // +0xe8
+    int   mThreadStackSize;           // +0xec
+    char  padf0[0xf6 - 0xf0];
+    unsigned char mThreadProcessor;   // +0xf6
+    char  padf7[0x100 - 0xf7];
 
     void Lock();                                        // 0x112c560
     void Unlock();                                      // 0x112c570
@@ -117,8 +119,77 @@ typedef int (__stdcall *SinkLock)(void* self, unsigned dwOffset, unsigned dwByte
                                   void** p1, unsigned* n1, void** p2, unsigned* n2, unsigned flags);
 typedef int (__stdcall *SinkUnlock)(void* self, void* p1, unsigned n1, void* p2, unsigned n2);
 
+// EA::Thread::ThreadParameters / EA::Thread::Thread
+struct ThreadParams {
+    void* mpStack;                    // +0x00
+    unsigned int mnStackSize;         // +0x04
+    int   mnPriority;                 // +0x08
+    int   mnProcessor;                // +0x0c
+    bool  mbSuspended;                // +0x10
+    const char* mpName;               // +0x14
+
+    ThreadParams();                   // 0x922900
+};
+
+struct Thread {
+    void* mpData;                     // +0x00
+
+    Thread();                         // 0x743b50
+    ~Thread();                        // 0x922e10
+    void* Begin(void* fn, void* arg, const ThreadParams* params, void* wrapper); // 0x922f30
+};
+
+struct Mixer {                        // size 0x30080
+    char  pad00[0x30008];
+    System* mpSystem;                 // +0x30008
+    char  pad3000c[0x30080 - 0x3000c];
+
+    Mixer();                          // 0x1154e50
+};
+
+struct Watchdog {
+    Thread mThread;                   // +0x00
+    int    mPad04;                    // +0x04
+    Region mSemaphore;                // +0x08
+
+    void Start();                     // 0x11548d0
+};
+
+struct CommandQueue {
+    void Init(System* sys);           // 0x1154f00
+};
+
+struct ComObject {
+    virtual int  __stdcall QueryInterface(void* iid, void** out) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;
+};
+
+union PlugInAttribute {
+    float  f;
+    double d;
+};
+
+inline void* __cdecl operator new(size_t, void* p) { return p; }
+
 struct Dac {
-    char pad[0x100];
+    void*   vftable;                  // +0x00
+    System* mpSystem;                 // +0x04
+    char    pad08[0x0c - 0x08];
+    PlugInAttribute* mpAttributes;    // +0x0c
+    char    pad10[0x24 - 0x10];
+    Mixer*  mpMixer;                  // +0x24
+    PlugInAttribute mAttributes[3];   // +0x28  max channels, sample rate, latency
+    Watchdog* mpWatchdog;             // +0x40
+    char    pad44[0x48 - 0x44];
+    ComObject* mpDirectSound;         // +0x48
+    ComObject* mpPrimary;             // +0x4c
+    ComObject* mpSecondary;           // +0x50
+    float   field_54;                 // +0x54
+    char    pad58[0x78 - 0x58];
+    unsigned int mTime;               // +0x78
+    unsigned int mPrevTime;           // +0x7c
+    char    pad80[0x100 - 0x80];
 
     void Thread();                          // 0x113dc00
     void Func_cf70();                       // 0x113cf70
@@ -126,7 +197,7 @@ struct Dac {
     int  Func_d5d0();                       // 0x113d5d0
     int  Func_ce00();                       // 0x113ce00
     void Func_d200(int a);                  // 0x113d200
-    int  Func_d930();                       // 0x113d930
+    bool Func_d930();                       // 0x113d930
     void Func_d9f0();                       // 0x113d9f0
     void Func_dae0(int a);                  // 0x113dae0
     void Func_db70();                       // 0x113db70
@@ -738,77 +809,61 @@ void Dac::Thread()
 // @ 0x0113df10
 bool Dac_CreateInstance(Dac* self)
 {
-    if (self != 0) {
-        *(void**)self = g_14c2fa8;
-    }
-    *(void**)((char*)self + 0x0c) = (char*)self + 0x28;
-    void* region = (void*)(((unsigned)self + 0xa7) & ~7u);
-    *(void**)((char*)self + 0x40) = region;
-    Sub_743b50(region);
-    *(void**)((char*)self + 0x24) = 0;
+    if (self != 0)
+        self->vftable = g_14c2fa8;
+    self->mpAttributes = self->mAttributes;
+    self->mpWatchdog = (Watchdog*)(((unsigned)self + 0xa7) & ~7u);
+    new (self->mpWatchdog) Thread;
+    self->mpMixer = 0;
     g_16e7bbc = 0;
-    System* sys = *(System**)((char*)self + 4);
-    Sub_1154f00(g_16e7ba0, 0, sys);
-    g_16e6300 = sys->CreateVoicePool();
-    if (g_16e6300 == 0) {
+    ((CommandQueue*)g_16e7ba0)->Init(self->mpSystem);
+    g_16e6300 = self->mpSystem->CreateVoicePool();
+    if (g_16e6300 == 0)
         return false;
-    }
-    void* mixer = sys->Alloc(0x30080, 0, 0x80, 0);
-    *(void**)((char*)self + 0x24) = mixer;
-    if (mixer != 0) {
-        Sub_1154e50(mixer);
-        *(void**)((char*)self + 0x24) = mixer;
-    }
-    void* m = *(void**)((char*)self + 0x24);
-    if (m == 0) {
+    self->mpMixer = (Mixer*)self->mpSystem->Alloc(sizeof(Mixer), 0, 0x80, 0);
+    if (self->mpMixer != 0)
+        self->mpMixer = new (self->mpMixer) Mixer;
+    if (self->mpMixer == 0)
         return false;
-    }
-    *(void**)((char*)m + 0x30008) = sys;
+    self->mpMixer->mpSystem = self->mpSystem;
     g_16e6304 = 0;
-    *(float*)((char*)self + 0x38) = 0.0f;
+    self->mAttributes[2].f = 0.0f;
     g_16e6306 = 0;
     g_16e633c = 0;
-    *(float*)((char*)self + 0x30) = 48000.0f;
-    *(float*)((char*)self + 0x28) = 1.0f;
+    self->mAttributes[1].f = 48000.0f;
+    self->mAttributes[0].f = 1.0f;
     g_16e6305 = 2;
-    float rate = *(float*)((char*)self + 0x30);
-    float inv = 256.0f / rate;
-    *(float*)((char*)sys + 0xc0) = rate;
-    *(float*)((char*)sys + 0xbc) = inv;
-    *(float*)((char*)sys + 0x98) = inv;
-    *(float*)((char*)self + 0x54) = 45.0f;
-    *(void**)((char*)self + 0x48) = 0;
-    *(void**)((char*)self + 0x4c) = 0;
-    *(void**)((char*)self + 0x50) = 0;
-    *(unsigned*)((char*)self + 0x78) = 0;
-    *(unsigned*)((char*)self + 0x7c) = 0;
+    System* sys = self->mpSystem;
+    const float rate = self->mAttributes[1].f;
+    const float period = 256.0f / rate;
+    sys->mSampleRate = rate;
+    sys->mBlockPeriod = period;
+    sys->mMixPeriod = period;
+    self->field_54 = 45.0f;
+    self->mpDirectSound = 0;
+    self->mpPrimary = 0;
+    self->mpSecondary = 0;
+    self->mTime = 0;
+    self->mPrevTime = 0;
     g_16e6307 = 1;
-    Sub_68c1b0((char*)*(void**)((char*)self + 0x40) + 8, 0, 0, 0);
-    bool ok = self->Func_d930() != 0;
-    if (ok) {
-        void* p = *(void**)((char*)self + 0x48);
-        if (p != 0) {
-            ((void(__stdcall*)(void*))(*(void***)p)[2])(p);
-            *(void**)((char*)self + 0x48) = 0;
+    self->mpWatchdog->mSemaphore.Init2(0, 0);
+    if (self->Func_d930()) {
+        if (self->mpDirectSound != 0) {
+            self->mpDirectSound->Release();
+            self->mpDirectSound = 0;
         }
     }
-    *(float*)((char*)self + 0x28) = 1.0f;
-    g_16e6305 = g_14c2fa0[SseRoundToInt(*(float*)((char*)self + 0x28))];
-    int threadObj;
-    Sub_743b50(&threadObj);
-    int desc[6];
-    Sub_922900(desc);
-    System* sys2 = *(System**)((char*)self + 4);
-    desc[1] = *(int*)((char*)sys2 + 0xec);
-    desc[2] = *(int*)((char*)sys2 + 0xe8);
-    desc[3] = *(unsigned char*)((char*)sys2 + 0xf6);
-    *(unsigned char*)&desc[4] = 0;
-    desc[5] = (int)"RWAudioCore Dac";
-    void* cb = Sub_922920();
-    int handle = Sub_922f30(&threadObj, 0, (void*)Dac_ThreadEntry, self, desc, cb);
-    void* h = (void*)handle;
-    sys2->SetThreadHandle(&h);
-    Sub_11548d0(*(void**)((char*)self + 0x40));
-    Sub_922e10(&threadObj);
+    self->mAttributes[0].f = 1.0f;
+    g_16e6305 = g_14c2fa0[SseRoundToInt(self->mAttributes[0].f)];
+    Thread thread;
+    ThreadParams params;
+    params.mnPriority = self->mpSystem->mThreadPriority;
+    params.mnStackSize = self->mpSystem->mThreadStackSize;
+    params.mnProcessor = self->mpSystem->mThreadProcessor;
+    params.mbSuspended = false;
+    params.mpName = "RWAudioCore Dac";
+    void* handle = thread.Begin((void*)Dac_ThreadEntry, self, &params, Sub_922920());
+    self->mpSystem->SetThreadHandle(&handle);
+    self->mpWatchdog->Start();
     return true;
 }

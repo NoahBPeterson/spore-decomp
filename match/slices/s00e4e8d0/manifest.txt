@@ -7,3 +7,4 @@ slices/s00e4e8d0/s00e4e8d0.cpp  ?FUN_00e4eea0@@YAMH@Z  00e4eea0  /O2 /MD /Gy /TP
 slices/s00e4e8d0/s00e4e8d0.cpp  ?FUN_00e4eef0@@YAMH@Z  00e4eef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e4e8d0/s00e4e8d0.cpp  ?WriteTree@port_00e4f750@@YAHPAUNode@1@HHHPAPADPAH2@Z  00e4f750  /O2 /MD /Gy /TP /arch:SSE
 slices/s00e4e8d0/s00e4e8d0.cpp  ?FUN_00e4f040@EffectObj@@QAEMH@Z  00e4f040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e4e8d0/s00e4e8d0.cpp  ?FUN_00e4f100@EffectObj@@QAEXHM_NH@Z  00e4f100  /O2 /MD /Gy /TP /fp:fast

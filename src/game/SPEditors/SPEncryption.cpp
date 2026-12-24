@@ -6,6 +6,10 @@
 #include "eastl/string.h"
 #include "bio_st.h"
 #include "evp_cipher_ctx_st.h"
+struct evp_cipher_ctx_st;
+int EVP_DecryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
+struct evp_cipher_ctx_st;
+int EVP_EncryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
 struct bio_method_st;
 struct bio_st;
 bio_st* BIO_new(bio_method_st*);  // 0x01177470
@@ -29,11 +33,9 @@ extern "C" const evp_cipher_st* EVP_aes_256_cbc();                              
 extern "C" int EVP_EncryptInit_ex(evp_cipher_ctx_st* ctx, const evp_cipher_st* type, void* impl, const unsigned char* key,
                                   const unsigned char* iv);                             // 0x01176d50
 extern "C" int EVP_EncryptUpdate(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);  // 0x01176610
-extern "C" int EVP_EncryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl);  // 0x01176770
 extern "C" int EVP_DecryptInit_ex(evp_cipher_ctx_st* ctx, const evp_cipher_st* type, void* impl, const unsigned char* key,
                                   const unsigned char* iv);                             // 0x01176d80
 extern "C" int EVP_DecryptUpdate(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);  // 0x01176820
-extern "C" int EVP_DecryptFinal_ex(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl);  // 0x01176910
 
 // OpenSSL BIO (base64 filter over memory buffers) entry points.
 extern "C" const bio_method_st* BIO_f_base64();                                         // 0x01177970

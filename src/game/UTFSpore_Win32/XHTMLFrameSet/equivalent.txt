@@ -1,4 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??0cXHTMLFrameSet@UTFWinExtras@EA@@QAE@P6EPAVWinXHTML@12@PAV012@@Z@Z  00996cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?AddFrame@cXHTMLFrameSet@UTFWinExtras@EA@@QAE_NPAVWinXHTML@23@PB_W@Z  00997350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?HandleLocationChange@cXHTMLFrameSet@UTFWinExtras@EA@@QAE_NPAVIWindow@UTFWin@3@PB_W1_N@Z  00997730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

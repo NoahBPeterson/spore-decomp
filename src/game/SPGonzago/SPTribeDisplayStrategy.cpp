@@ -3145,57 +3145,46 @@ Vec3D& Vec3D::Assign(const Vec3D& other)
     return VectorCopy::assign(*this, other, &Vec3D::Grow, CopyVertex3D, FUN_00cca110, operator delete[]);
 }
 
-// @ 0x00ccba20
-void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
+static inline void ConstructCopy3D(Vertex3D* dst, const Vertex3D* src)
 {
-    Vertex3D* end = mpEnd;
-    if (end != mpCapacity) {
-        if (val >= pos && val < end)
-            val = (Vertex3D*)((char*)val + 0x18);
-        if (end) {
-            ((uint32_t*)end)[0] = ((uint32_t*)end)[-6];
-            ((uint32_t*)end)[1] = ((uint32_t*)end)[-5];
-            end->f[2] = ((Vertex3D*)((char*)end - 0x18))->f[2];
-            end->f[3] = ((Vertex3D*)((char*)end - 0x18))->f[3];
-            end->f[4] = ((Vertex3D*)((char*)end - 0x18))->f[4];
-        }
-        FUN_00cc8b50(pos, (Vertex3D*)((char*)end - 0x18), end);
-        ((uint32_t*)pos)[0] = ((uint32_t*)val)[0];
-        ((uint32_t*)pos)[1] = ((uint32_t*)val)[1];
-        ((uint32_t*)pos)[2] = ((uint32_t*)val)[2];
-        ((uint32_t*)pos)[3] = ((uint32_t*)val)[3];
-        ((uint32_t*)pos)[4] = ((uint32_t*)val)[4];
-        ((uint32_t*)pos)[5] = ((uint32_t*)val)[5];
-        mpEnd = (Vertex3D*)((char*)mpEnd + 0x18);
-        return;
-    }
-    Vertex3D* b = mpBegin;
-    int n = (int)((char*)end - (char*)b) / 0x18;
-    int cap2;
-    if (n == 0) {
-        cap2 = 1;
+    ((uint32_t*)dst)[0] = ((const uint32_t*)src)[0];
+    ((uint32_t*)dst)[1] = ((const uint32_t*)src)[1];
+    dst->f[2] = src->f[2];
+    dst->f[3] = src->f[3];
+    dst->f[4] = src->f[4];
+}
+static inline Vertex3D* DoAllocate3D(unsigned int n)
+{
+    return n ? (Vertex3D*)operator new[](n * sizeof(Vertex3D), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+}
+// @ 0x00ccba20
+void Vec3D::InsertAt(Vertex3D* position, Vertex3D* val)
+{
+    if (mpEnd != mpCapacity) {
+        const Vertex3D* pValue = val;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        if (mpEnd)
+            ConstructCopy3D(mpEnd, mpEnd - 1);
+        FUN_00cc8b50(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
     } else {
-        cap2 = n + n;
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
+        Vertex3D* const pNewData = DoAllocate3D(nNewSize);
+        Vertex3D* pBegin = mpBegin;
+        Vertex3D* pNewEnd = (Vertex3D*)FUN_00cca1d0_impl((unsigned char*)pBegin, (unsigned char*)position, (unsigned char*)pNewData);
+        if (pNewEnd)
+            ConstructCopy3D(pNewEnd, val);
+        Vertex3D* const pEnd = mpEnd;
+        pNewEnd = (Vertex3D*)FUN_00cca1d0_impl((unsigned char*)position, (unsigned char*)pEnd, (unsigned char*)(pNewEnd + 1));
+        if (mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    b = 0;
-    if (cap2 != 0)
-        b = (Vertex3D*)operator new[]((cap2 + cap2 * 2) * 8, "Simulator", 0, 0,
-                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                       0xd1);
-    b = (Vertex3D*)FUN_00cca1d0_impl((unsigned char*)mpBegin, (unsigned char*)pos, (unsigned char*)b);
-    if (b) {
-        ((uint32_t*)b)[0] = ((uint32_t*)val)[0];
-        ((uint32_t*)b)[1] = ((uint32_t*)val)[1];
-        ((uint32_t*)b)[2] = ((uint32_t*)val)[2];
-        ((uint32_t*)b)[3] = ((uint32_t*)val)[3];
-        ((uint32_t*)b)[4] = ((uint32_t*)val)[4];
-    }
-    Vertex3D* ne = (Vertex3D*)FUN_00cca1d0_impl((unsigned char*)pos, (unsigned char*)mpEnd, (unsigned char*)(b + 1));
-    if (mpBegin)
-        operator delete[](mpBegin);
-    mpBegin = b;
-    mpEnd = ne;
-    mpCapacity = (Vertex3D*)((char*)b + (cap2 + cap2 * 2) * 8);
 }
 
 struct il2c_vc0_s00ccbb60 { virtual void s0(); };

@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+namespace m00432f10 { int FindSlotIndex(unsigned int); }
 struct Vector3_s0043_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0043_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
@@ -305,7 +308,6 @@ void ApplyOwnerEntries(Owner* o, WeightVector* w)
 // @ 0x004333c0
 void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
 {
-    Factory_s00432f10* __cdecl FUN_0067de30();
     InitSlotWeights(w, o->GetKey());
     IntVec ids; ids.mBegin = 0; ids.mEnd = 0; ids.mCap = 0;
     ids.mAlloc.Init(AllocTag());
@@ -318,7 +320,7 @@ void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
                 continue;
             {
                 RefPtr pModel(0);
-                FUN_0067de30()->CreateInto(pe->GetA(), pe->GetB(), &pModel);
+                SP::PropertyManager()->GetPropertyList(pe->GetA(), pe->GetB(), (SP::cPropertyList **)&pModel);
                 ApplyEntry(pModel.mp, w);
                 ids.push_back((int&)pe);
                 Pad_s00432f10<2>();
@@ -512,7 +514,6 @@ struct PropertyList {
 struct Stat { uint32_t id; float value; };
 struct StatTable { Stat* stats; };
 extern uint32_t g_StatIds[6];                // 013EBD44
-int FindStatIndex(uint32_t id);              // 004336A0 (cdecl)
 struct StatVec {
     Stat* begin;
     Stat* end;
@@ -547,7 +548,7 @@ void ApplyIntProperties(PropertyList* props, StatTable* table)
             t24 = false;
         }
         if (t24) {
-            y = FindStatIndex(g_StatIds[p]);
+            y = m00432f10::FindSlotIndex(g_StatIds[p]);
             if (y != -1) {
                 float* n30 = &table->stats[y].value;
                 *n30 = (float)v + *n30;
@@ -811,6 +812,9 @@ struct Matrix3 {
     Vector3_s0043 r0, r1, r2;
     void Assign(const Matrix3* o);               // 0x0041CB40
 };
+extern const Matrix3 g_IdentityMatrix;                    // 0x015D2428
+extern const float g_UnitScale;                           // 0x01485720
+extern const Vector3_s0043 g_ZeroVector;                        // 0x015D255C
 struct Transform_s0043 {
     uint16_t mFlags, mVersion;
     Vector3_s0043 mPos;
@@ -819,6 +823,13 @@ struct Transform_s0043 {
     Transform_s0043();                                  // 0x00409930
     Transform_s0043(const Transform_s0043& o);                // 0x0040CE80
     void Accumulate(const void* parent);          // 0x0040CCB0
+    void Reset() {
+        mRot = g_IdentityMatrix;
+        mScale = g_UnitScale;
+        mPos = g_ZeroVector;
+        mFlags = 0;
+        mVersion = 0;
+    }
 };
 struct Property {
     uint8_t pad[0x12];
@@ -865,7 +876,7 @@ template <class T> struct Ref {
 };
 struct Transform_s0043Manager {
     VS8_s00435d40(a) VS8_s00435d40(b) VS8_s00435d40(c) VS8_s00435d40(d) VS8_s00435d40(e) VS8_s00435d40(f) VS8_s00435d40(g) VS8_s00435d40(h) VS2_s00435d40(i)
-    virtual const void* GetWorldTransform_s0043(Transform_s0043Source* src);   // +0x108
+    virtual const Transform_s0043& GetWorldTransform_s0043(Transform_s0043Source* src);   // +0x108
 };
 struct Bits60_s00435d40 {
     uint32_t mWord[2];
@@ -877,12 +888,18 @@ struct Bits60_s00435d40 {
         return false;
     }
 };
+// A counted pointer read through its operators.
+template <class T> struct ObjectPtr {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
 struct Entity {
     uint32_t pad0[3];
     PropertyOwnerBase* mpProps;                   // +0x0C
-    Transform_s0043Source* mpSource;                    // +0x10
+    ObjectPtr<Transform_s0043Source> mpSource;                    // +0x10
     uint32_t pad14;
-    Transform_s0043Manager* mpManager;                  // +0x18
+    ObjectPtr<Transform_s0043Manager> mpManager;                  // +0x18
     uint32_t pad1c[(0x48 - 0x1C) / 4];
     Vector3_s0043 mPos;                                 // +0x48
     uint32_t pad54[(0x60 - 0x54) / 4];
@@ -902,7 +919,7 @@ struct Entity {
     Transform_s0043 GetLocalTransform_s0043();              // 0x00436380
     Transform_s0043 GetAccumulatedTransform_s0043();        // 0x004363D0
     void SetFlag(int bit, bool value);            // 0x00435A10
-    Transform_s0043Source* GetSource() const { Transform_s0043Source* s = mpSource; return s; }
+    Transform_s0043Source* GetSource() const { return mpSource; }
     Counted* GetLink() const { Counted* l = mRefLink.mp; return l; }
     PropertyOwnerBase* GetProps() const { PropertyOwnerBase* p = mpProps; return p; }
 };
@@ -920,9 +937,6 @@ struct Recorder {
     virtual void End();                                   // +0x58
 };
 Recorder* GetRecorder();                                  // 0x00A206F0
-extern const Matrix3 g_IdentityMatrix;                    // 0x015D2428
-extern const float g_UnitScale;                           // 0x01485720
-extern const Vector3_s0043 g_ZeroVector;                        // 0x015D255C
 
 // @ 0x00435D40
 bool Entity::HasAnyBlockFlag() {
@@ -979,11 +993,9 @@ void Entity::SyncFlagsFromProps() {
 
 // @ 0x004361C0
 Matrix3* Entity::GetRotation(Matrix3* out) {
-    Transform_s0043Source* src = mpSource;
-    if (src) {
-        Transform_s0043SourceView* s = (Transform_s0043SourceView*)mpSource;
+    if (mpSource) {
+        out->Assign(&mpSource->mXform.mRot);
         Slots_s00435d40<22>();
-        out->Assign(&s->mRot);
         return out;
     } else {
         out->Assign(&mRot);
@@ -991,35 +1003,31 @@ Matrix3* Entity::GetRotation(Matrix3* out) {
     }
 }
 
+inline Transform_s0043 operator*(const Transform_s0043& parent, const Transform_s0043& local) {
+    Transform_s0043 result(local);
+    result.Accumulate(&parent);
+    Slots_s00435d40<22>();
+    return result;
+}
+
 // @ 0x004362A0
 Transform_s0043 Entity::GetWorldTransform_s0043() {
-    Transform_s0043Source* src = mpSource;
-    if (src) {
-        Transform_s0043Manager* m = mpManager;
-        return *(const Transform_s0043*)m->GetWorldTransform_s0043(mpSource);
+    if (mpSource) {
+        return mpManager->GetWorldTransform_s0043(mpSource);
     } else {
         Transform_s0043 t;
-        t.mRot = g_IdentityMatrix;
-        t.mScale = g_UnitScale;
-        t.mPos = g_ZeroVector;
-        t.mFlags = 0;
-        t.mVersion = 0;
+        t.Reset();
+        Slots_s00435d40<37>();
         return t;
     }
 }
 
 // @ 0x004363D0
 Transform_s0043 Entity::GetAccumulatedTransform_s0043() {
-    Transform_s0043Source* src = mpSource;
-    Transform_s0043Manager* mgr;
-    if (src && (mgr = mpManager) != 0) {
-        Transform_s0043Manager* m = mpManager;
-        Transform_s0043Source* s = mpSource;
-        const void* w = m->GetWorldTransform_s0043(s);
-        Transform_s0043 t(s->mXform);
-        t.Accumulate(w);
-        return t;
+    if (mpSource && mpManager) {
+        return mpManager->GetWorldTransform_s0043(mpSource) * mpSource->mXform;
     } else {
+        Slots_s00435d40<13>();
         return Transform_s0043();
     }
 }

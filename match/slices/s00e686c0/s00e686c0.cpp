@@ -285,9 +285,10 @@ void FUN_00e68990(cCell* ref, float* filt, int* outA, int* outB, int* outC)
 {
     if (outC != 0)
         *outC = 0;
-    float* pr = (filt[1] > filt[0]) ? (filt + 1) : filt;
     int buf[0x200];
-    int n = FUN_00e87260(ref->mEffectGroup, (char*)ref + 0x4c, *pr, buf, 0x200, 0);
+    float r = *((filt[1] > filt[0]) ? (filt + 1) : filt);
+    const Vector3& pos = ref->mPosition;
+    int n = FUN_00e87260(ref->mEffectGroup, &pos, r, buf, 0x200, 0);
     *outA = 0;
     float bestA = filt[1] * filt[1];
     *outB = 0;
@@ -296,20 +297,23 @@ void FUN_00e68990(cCell* ref, float* filt, int* outA, int* outB, int* outC)
         int h = buf[i];
         if (h == ref->mHandle)
             continue;
-        cCell* obj = PoolGet(h);
-        float dx = ref->mPosition.x - obj->mPosition.x;
-        float dy = ref->mPosition.y - obj->mPosition.y;
-        float dz = ref->mPosition.z - obj->mPosition.z;
-        float d = dx * dx + dy * dy + dz * dz;
+        ObjectPool& cells = gspCellGame->mCells;
+        cCell* obj = (cCell*)cells.Get(h);
+        float dx = pos.x - obj->mPosition.x;
+        float dy = pos.y - obj->mPosition.y;
+        float dz = pos.z - obj->mPosition.z;
+        float d = dx * dx;
+        d += dy * dy;
+        d += dz * dz;
         if (FUN_00e68870(ref, obj, (CellFilter*)filt)) {
-            if (d <= bestA) {
-                *outA = obj->mHandle;
+            if (!(d > bestA)) {
                 bestA = d;
+                *outA = obj->mHandle;
             }
         } else if (FUN_00e68910(ref, obj, (CellFilter*)filt)) {
-            if (d <= bestB) {
-                *outB = obj->mHandle;
+            if (!(d > bestB)) {
                 bestB = d;
+                *outB = obj->mHandle;
             }
         } else if (outC != 0 && obj->mHandle != ref->mHandle) {
             *outC = obj->mHandle;

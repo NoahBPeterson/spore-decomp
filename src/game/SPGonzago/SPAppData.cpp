@@ -21,6 +21,7 @@ extern "C" char g_148256c[];
 #include "SP/cEditorResource.h"
 #include "EA/ResourceMan/Manager.h"
 #include "SP/cTypeDef.h"
+#include "SP/cFieldDef.h"
 #include <intrin.h>
 #include "EA/ResourceMan/FactoryBinary.h"
 #include "EA/Messaging/IHandler.h"
@@ -147,7 +148,12 @@ bool FUN_00e4a910(int type);                                                 // 
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
 extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
-wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
+template <uint32_t N> inline void CopyString(wchar_t (&dst)[N], const wchar_t* pSrc)
+{
+    wcsncpy(dst, pSrc, N - 1);
+    dst[N - 1] = 0;
+}
 int wcsncmp(const wchar_t* pA, const wchar_t* pB, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
@@ -155,6 +161,7 @@ struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    uint32_t mAllocator;
     string16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~string16()
     {
@@ -396,7 +403,7 @@ struct sFileInfoData {
     uint32_t mTime;           // +0x600
 };
 struct FilePath {
-    char pad[0x180];
+    char pad[0x410];
     FilePath(const wchar_t* pPath);                                              // 0x00930f60
 };
 struct cResManager {
@@ -490,7 +497,6 @@ char* strchr_(const char* s, int c);             // 0x011e0f2c
 void  FUN_00e82280(void);                        // 0x00e82280
 void  FUN_00e82490(void);                        // 0x00e82490
 void* ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 0x00926020
-void  FUN_00e4b390(void* h);                     // 0x00e4b390  SP::sFileInfo
 void* FUN_00b1c220(void);                        // 0x00b1c220  map<string,int>::operator[]
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
@@ -599,9 +605,12 @@ struct StreamBuffer {
     void dtor(void);                         // 0x0093b5a0
 };
 uint ReadLine(void* sb, char* buf, uint n);  // 0x0093a8b0
-void* FindFirst(const void* dir, const u16* pat, uint a, uint b);  // 0x0092e730
 void* FindNext(void* h, uint a);                                   // 0x0092e8e0
-int   wcscmp_(const u16* a, const u16* b);
+struct sFindData {            // the record DirectoryFindFirst returns
+    wchar_t mName[0x104];     // +0x000
+    bool    mbIsDirectory;    // +0x208
+    wchar_t mDirectory[0x104];// +0x20a
+};
 struct FieldDefArg {
     uint  mPad_00[3];
     uint  mFieldOff_0c;       // +0x0c  element size / field offset
@@ -638,38 +647,8 @@ void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  //
 // ---- items of slice s00e49a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_014824ec[];      // 0x014824ec vtable of cRefHolder
 extern void* __cdecl FUN_00926020(int size, const char* tag, int a, int b, int c, int d);   // 0x00926020 ZoneObject_new
-struct cFieldDef_s00e4_9a40 {                                      // 0x28 bytes; mf08 == -1 ends the array
-    uint32_t mf00;                                      // +0x00
-    uint32_t mf04;                                      // +0x04
-    int32_t  mf08;                                      // +0x08
-    uint32_t mf0c;                                      // +0x0c
-    int32_t  mChild;                                    // +0x10  a type reference
-    uint32_t mf14;                                      // +0x14  (4 = flag tested by FUN_00e4a960)
-    uint32_t mf18;                                      // +0x18
-    uint32_t mf1c;                                      // +0x1c
-    uint32_t mf20;                                      // +0x20
-    uint32_t mf24;                                      // +0x24
-};
 namespace SP {
-struct cTypeDef_s00e4_9a40 {
-    const char* mpName;                                 // +0x00
-    cFieldDef_s00e4_9a40*  mpFields;                               // +0x04
-    uint32_t    mTypeHash;                              // +0x08
-    uint32_t    mSize;                                  // +0x0c
-    uint32_t    mTypeFlags;                             // +0x10
-    uint32_t    mVersion;                               // +0x14
-    void*       mpVersioningFunction;                   // +0x18
-    void*       mpPostProcessFunction;                  // +0x1c
-    void*       mpPostLoadFunction;                     // +0x20
-    void*       mpPostUnloadFunction;                   // +0x24
-    cTypeDef_s00e4_9a40*   mpNext;                                 // +0x28
-    cTypeDef_s00e4_9a40(const char* name, cFieldDef_s00e4_9a40* fields, uint32_t typeHash, uint32_t size,
-             uint32_t typeFlags, uint32_t version, void* versioningFunction,
-             void* postProcessFunction, void* postLoadFunction, void* postUnloadFunction);
-};
-}
-namespace SP {
-cTypeDef_s00e4_9a40* g_pTypeList;                                  // 0x016ad064
+cTypeDef* g_pTypeList;                                  // 0x016ad064
 }
 struct cRefBase { };               // 0x008dde10 base destructor (thiscall)
 struct cCallbackTable {                                 // object pointed to by cRefHolder::mpCallbacks
@@ -785,14 +764,18 @@ IntRbIter IntRbTree::find(const int32_t* pKey)
 }
 
 // @ 0x00e4a7d0
-SP::cTypeDef_s00e4_9a40::cTypeDef_s00e4_9a40(const char* name, cFieldDef_s00e4_9a40* fields, uint32_t typeHash, uint32_t size, uint32_t typeFlags, uint32_t version, void* versioningFunction, void* postProcessFunction, void* postLoadFunction, void* postUnloadFunction)
-: mpName(name), mpFields(fields), mTypeHash(typeHash), mSize(size), mTypeFlags(typeFlags),
-      mVersion(version), mpVersioningFunction(versioningFunction),
-      mpPostProcessFunction(postProcessFunction), mpPostLoadFunction(postLoadFunction),
-      mpPostUnloadFunction(postUnloadFunction)
+SP::cTypeDef::cTypeDef(const char* typeName, SP::cFieldDef* typeFields,
+    int typeHash, int objectSize, int flags, int versionNumber,
+    void (__cdecl *versioner)(void), void (__cdecl *postProcessor)(void*),
+    void (__cdecl *postLoader)(void*), void (__cdecl *postUnloader)(void*))
+: name(typeName), fields(typeFields), type_hash(typeHash), size(objectSize),
+  type_flags(flags), version(versionNumber), versioningFunction(versioner),
+  postProcessFunction(reinterpret_cast<void (*)()>(postProcessor)),
+  postLoadFunction(reinterpret_cast<void (*)()>(postLoader)),
+  postUnloadFunction(reinterpret_cast<void (*)()>(postUnloader))
 {
-    if (mTypeFlags & 1) {
-        mpNext = SP::g_pTypeList;
+    if (type_flags & 1) {
+        next = SP::g_pTypeList;
         SP::g_pTypeList = this;
     }
 }
@@ -813,7 +796,7 @@ void* cRefHolder::FUN_00e4a860(int deleteFlag)
 int32_t FUN_00e4a8a0(int32_t type)
 {
     if (type > 0xc)
-        return ((const SP::cTypeDef_s00e4_9a40*)type)->mSize;
+        return ((const SP::cTypeDef*)type)->size;
     switch (type) {
     case 1: return 4;
     case 2: return 4;
@@ -835,18 +818,18 @@ bool FUN_00e4a910(int32_t type)
 {
     if (type <= 0xc)
         return false;
-    const cFieldDef_s00e4_9a40* field = ((const SP::cTypeDef_s00e4_9a40*)type)->mpFields;
-    if (field->mf08 != -1) {
+    const SP::cFieldDef* field = ((const SP::cTypeDef*)type)->fields;
+    if (field->variable_offset != -1) {
         int offset = 0;
         do {
-            int32_t child = field->mChild;
+            int32_t child = field->type;
             if (child == 3)
                 return true;
             if (FUN_00e4a910(child) == true)
                 return true;
-            offset += sizeof(cFieldDef_s00e4_9a40);
-            field = (const cFieldDef_s00e4_9a40*)((const char*)((const SP::cTypeDef_s00e4_9a40*)type)->mpFields + offset);
-        } while (field->mf08 != -1);
+            offset += sizeof(SP::cFieldDef);
+            field = (const SP::cFieldDef*)((const char*)((const SP::cTypeDef*)type)->fields + offset);
+        } while (field->variable_offset != -1);
     }
     return false;
 }
@@ -856,18 +839,18 @@ bool FUN_00e4a960(int32_t type)
 {
     if (type <= 0xc)
         return false;
-    const cFieldDef_s00e4_9a40* field = ((const SP::cTypeDef_s00e4_9a40*)type)->mpFields;
-    if (field->mf08 != -1) {
+    const SP::cFieldDef* field = ((const SP::cTypeDef*)type)->fields;
+    if (field->variable_offset != -1) {
         int offset = 0;
         do {
-            int32_t child = field->mChild;
-            if (child == 3 || field->mf14 == 4)
+            int32_t child = field->type;
+            if (child == 3 || field->type_aux == 4)
                 return true;
             if (FUN_00e4a960(child) == true)
                 return true;
-            offset += sizeof(cFieldDef_s00e4_9a40);
-            field = (const cFieldDef_s00e4_9a40*)((const char*)((const SP::cTypeDef_s00e4_9a40*)type)->mpFields + offset);
-        } while (field->mf08 != -1);
+            offset += sizeof(SP::cFieldDef);
+            field = (const SP::cFieldDef*)((const char*)((const SP::cTypeDef*)type)->fields + offset);
+        } while (field->variable_offset != -1);
     }
     return false;
 }
@@ -1239,17 +1222,13 @@ MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapN
 }
 
 // @ 0x00e4b390
-extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB) throw(...)
+static __declspec(noinline) void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
 {
     string16 path;
     path.sprintf(L"%s%s", pA, pB);
-    wcsncpy(pInfo->mName, pA, 0xff);
-    pInfo->mName[0xff] = 0;
-    wcsncpy(pInfo->mType, pB, 0xff);
-    pInfo->mType[0xff] = 0;
-    FilePath filePath(path.c_str());
-    wcsncpy(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), 0xff);
-    pInfo->mExt[0xff] = 0;
+    CopyString(pInfo->mName, pA);
+    CopyString(pInfo->mType, pB);
+    CopyString(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&(const FilePath&)FilePath(path.c_str()))->GetExtension());
     pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
 }
 
@@ -1299,10 +1278,9 @@ void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4,
     if (pMem) {
         pMsg = new (pMem) cFileChangeMessage_s00e4_b5f0;
     }
-    (void)p2;
     (void)p3;
     (void)p4;
-    SP_sFileInfo(&pMsg->mInfo, pPath, pPath);
+    SP_sFileInfo(&pMsg->mInfo, (const wchar_t*)p2, pPath);
     pMsg->mFlags = p5;
     IMessageServer_s00e4_b5f0* pServer = (IMessageServer_s00e4_b5f0*)SP::MessageServer();
     pServer->Send(0x4a4e97f, pMsg, 0, 0);
@@ -1780,24 +1758,23 @@ char SP_sIsUpToDate(void* obj)
 }
 
 // @ 0x00e4c440
-void SP_sCellResourceCompileAll(const char* dir, void* arg)
+void SP_sCellResourceCompileAll(const wchar_t* pDir, void* pArg)
 {
-    void* h = FindFirst(dir, (const u16*)L"*.cel", 0, 0);
-    if (h == 0) return;
-    char more = 1;
-    while (more) {
-        if (*(u8*)((char*)h + 0x208) == 0) {
-            u16 ext[0x102];
-            FUN_00e4b390(h);
-            if (wcscmp_((const u16*)((char*)h + 0x20a), (const u16*)L".cel") == 0) {
-                if (!SP_sIsUpToDate(h)) {
-                    SP_sAppDataCompile(arg, (char*)h + 8);
-                }
+    sFindData* pFind = (sFindData*)DirectoryFindFirst(pDir, L"*.cel", 0, 0);
+    bool bMore = true;
+    while (pFind && bMore) {
+        if (!pFind->mbIsDirectory) {
+            sFileInfoData info;
+            SP_sFileInfo(&info, pFind->mDirectory, pFind->mName);
+            if (wcscmp(info.mExt, L".cel") == 0) {
+                if (!SP_sIsUpToDate(&info))
+                    SP_sAppDataCompile(pArg, &info);
             }
         }
-        more = FindNext(h, 0) != 0;
+        bMore = FindNext(pFind, 0) != 0;
     }
-    EntryFindFinish((EntryFindData*)h);
+    if (pFind)
+        EntryFindFinish((EntryFindData*)pFind);
 }
 
 // @ 0x00e4c520

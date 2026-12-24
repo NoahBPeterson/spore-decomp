@@ -208,16 +208,22 @@ void __cdecl FUN_00a52780(char* obj)
   }
 }
 
+struct ControlObject {
+  char mObjectHeader[0x28];
+  t_symbol_s52080 mSymbol;
+  int mVoiceHandle;
+  char mRegistered;
+};
+
 // @ 0x00a527b0
-void __cdecl FUN_00a527b0(char* obj, int sym, int a)
+void __cdecl FUN_00a527b0(ControlObject* control, t_symbol_s52080 symbol)
 {
-  obj[0x34] = 0;
-  *(int*)(obj + 0x28) = sym;
-  *(int*)(obj + 0x2c) = a;
-  if (sym != (int)gEmptySymbol.s_name) {
-    int r = ((VoiceManager*)EA::Audio::Eapd::GetVoiceManager())
-              ->Add(*(int*)(obj + 0x28), *(int*)(obj + 0x2c), obj + 0x30);
-    obj[0x34] = (char)r;
+  control->mRegistered = 0;
+  control->mSymbol = symbol;
+  if (control->mSymbol.s_name != gEmptySymbol.s_name) {
+    VoiceManager* manager = static_cast<VoiceManager*>(EA::Audio::Eapd::GetVoiceManager());
+    control->mRegistered = manager->Add(reinterpret_cast<int>(control->mSymbol.s_name),
+                                        control->mSymbol.s_thing, &control->mVoiceHandle);
   }
 }
 

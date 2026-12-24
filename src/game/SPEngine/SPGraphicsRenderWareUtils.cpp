@@ -12,13 +12,20 @@
 void* operator new[](unsigned int size, char const* name, int a, unsigned int b, char const* c, int d); // 0x00f473a0
 extern "C" void  __cdecl opnew3(void* p, int a, unsigned int n);           // @ 0x11e073e
 extern "C" void* __cdecl FUN_011f34a0(void* p, int a, int b);             // @ 0x11f34a0
-extern "C" void* __cdecl FUN_011f9a90(void* p, int a);                    // @ 0x11f9a90
-extern "C" void* __cdecl FUN_011f9eb0(void* p, int a, int b);             // @ 0x11f9eb0
-extern "C" void* __cdecl FUN_011eef30(void* p, int a, int b);             // @ 0x11eef30
 extern "C" void* __cdecl Raster_Initialize(void* p, int a, int b, int c, int d, int e); // @ 0x11efeb0
 extern "C" void* __cdecl GetD3DCAPS9();                                   // @ 0x11f8af0
 #include <new>
 #include <stdlib.h>
+namespace rw { namespace graphics { class CompiledState; }}
+struct State_s011eec00;
+rw::graphics::CompiledState * CompiledState_D3D9Initialize(rw::graphics::CompiledState **, State_s011eec00 const *, State_s011eec00 const *);
+int * f011f9a90(unsigned int *, int);
+struct BuildState_s011f9b10;
+struct ResourceMem;
+BuildState_s011f9b10 * BuildStateInitialize(ResourceMem *, unsigned int, unsigned int);
+void * MeshCompiledStateLinkCreate(void **, unsigned int);
+struct Tree;
+void * m012046f0(Tree **, int, unsigned int, unsigned int, void const *, int, int);
 void operator delete[](void*);  // 0x00f47380
 
 struct E8 { int a, b; E8() {} E8(int x, int y) : a(x), b(y) {} ~E8(); };
@@ -36,7 +43,6 @@ struct Raster {
     void D3D9GetStreamedMipLevelSize(void* p, int b);          // @ 0x11f0270
 };
 void* __cdecl FUN_012055f0(void* out, int a, int b, int c, int d, void* e, int f); // @ 0x12055f0
-void* __cdecl FUN_012046f0(void* p, int a, int b, int c, int d, void* e, int f);    // @ 0x12046f0
 struct KDElem { int a, b; ~KDElem(); };
 struct KDDesc {
     KDElem elems[4];   // +0x00  the two dwords LockedAligned consumes are elems[0].a, elems[0].b
@@ -193,7 +199,7 @@ void* __cdecl FUN_00761500(int a, int b, int c, int d, KDTreeDesc* out)
 {
     const ArenaDescriptor_00761500 descriptor = GetTreeDescriptor_00761500(a, b, c, d, g_TreeBuildParameters_00761500, 0x50);
     TargetMemory_00761500 resource(g_pSPMemPool->LockedAligned(descriptor.mDescriptors[0].mnSize, descriptor.mDescriptors[0].mnAlign, 0, 0, 0, 0, 0, 0));
-    void* const tree = FUN_012046f0(&resource, a, b, c, d, g_TreeBuildParameters_00761500, 0x50);
+    void* const tree = m012046f0((Tree **)&resource, a, b, c, (const void *)d, (int)g_TreeBuildParameters_00761500, 0x50);
     if (out)
         *(TreeObject_00761500*)out = TreeObject_00761500(0x80003, tree, resource, descriptor);
     return tree;
@@ -216,7 +222,7 @@ void* __cdecl FUN_007616f0(int a, int b)
     int local[4];
     local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    return FUN_011f9eb0(local, a, b);
+    return BuildStateInitialize((ResourceMem *)local, a, b);
 }
 
 // @ 0x007617a0
@@ -226,7 +232,7 @@ extern "C" void* __cdecl FUN_007617a0(int a) throw(...)
     int local[4];
     local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    return FUN_011eef30(local, a, a);
+    return CompiledState_D3D9Initialize((rw::graphics::CompiledState **)local, (const State_s011eec00 *)a, (const State_s011eec00 *)a);
 }
 
 // @ 0x00761840
@@ -236,7 +242,7 @@ extern "C" void* __cdecl CreateMesh(int a) throw(...)
     int local[4];
     local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    return FUN_011f9a90(local, a);
+    return f011f9a90((unsigned int *)local, a);
 }
 
 // rw::graphics::GlobalState's render-state cache (dev names m_samplerStateDirty, m_raster, m_samplerState,
@@ -533,7 +539,6 @@ int Map2380::find()
 }
 
 // Declarations the functions below use (from _at_00760000.cpp).
-extern void* __cdecl FUN_011fa2d0(void* out, int one);
 
 D3 __cdecl FUN_00761300(int);
 
@@ -547,7 +552,7 @@ extern "C" int __cdecl FUN_007623f0(LightVec3_7623 pos, LightVec3_7623 dir) thro
     int local[4];
     local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    int o = (int)FUN_011fa2d0(local, 0);
+    int o = (int)MeshCompiledStateLinkCreate((void **)local, 0);
     // {x, y, z, x} packed as one 16-byte store at +0x20.
     __m128 packed;
     packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
@@ -566,7 +571,7 @@ extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, floa
     int local[4];
     local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    int o = (int)FUN_011fa2d0(local, 1);
+    int o = (int)MeshCompiledStateLinkCreate((void **)local, 1);
     // {x, y, z, x} packed as one 16-byte store at +0x30.
     __m128 packed;
     packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);

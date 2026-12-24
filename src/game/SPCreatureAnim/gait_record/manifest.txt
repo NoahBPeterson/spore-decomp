@@ -92,3 +92,7 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve3c44@@QAEXMPAH@Z  009dc860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve1c58@@QAEXMPAH@Z  009dcc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve1c1c@@QAEXMPAH@Z  009dd100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z  009dffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitPosKey@@@@QAEAAU0@ABU0@@Z  009dfda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?CmdTable16@Self@?A0x1fadaddd@@QAEXPAUcArguments@2@@Z  009ddf80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?ReadGaitRecordStaticDataFromStreamWrapper@s009e_59b0@@YAPAXPAUSrc_s9e5070@1@@Z  009e59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

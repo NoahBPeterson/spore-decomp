@@ -7,6 +7,9 @@
 #include "SP/cString.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "SP/cStarManager.h"
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
@@ -25,6 +28,21 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "cSPUILayout.h"
+#include "SP/cGonzagoTimer.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+struct EmpireCmp;
+struct EmpireRef;
+EmpireRef const & Median_c32030(EmpireRef const &, EmpireRef const &, EmpireRef const &, EmpireCmp);
+struct EmpireCmp;
+struct EmpireRef;
+void PartialSort_c33ab0(EmpireRef *, EmpireRef *, EmpireRef *, EmpireCmp);
+struct EmpireCmp;
+struct EmpireRef;
+EmpireRef * GetPartition(EmpireRef *, EmpireRef *, EmpireRef, EmpireCmp);
+struct EmpireCmp;
+struct EmpireRef;
+void AdjustHeap(EmpireRef *, int, int, int, EmpireRef, EmpireCmp);
 using SP::cSPTimer;
 struct Obj_s0088_5c90 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int m_885c90();  // 0x00885c90
@@ -147,11 +165,6 @@ struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatU
     float GetBackgroundTurretDPS(int);  // 0x01029de0
     float GetUFOHealth(int, int);  // 0x0102a630
 };
-namespace EA {
-struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
-    int* GetInt() const;  // 0x0041e990
-    float* GetFloat() const;  // 0x0041ea70
-}; }
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
     bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
@@ -866,6 +879,7 @@ struct cEmpire_s00c3_2980 {
     ListAnchor  mAdventureList;         // +0x148
 
     void RebindPropertyKey();                    // 0x00c32980
+    bool HasCaptainKeyAncestor(const Key& key);  // 0x00c328c0
     cSPColorRGB_s00c3_2980 GetColor();                      // 0x00c32cd0
     void  Destroy_33410();                       // 0x00c33410
     void  RefreshName_33580();                   // 0x00c33580
@@ -2115,29 +2129,30 @@ void __fastcall FUN_00c32830(void* self, void* dummy, s32 id)
   }
 }
 
+struct PropList_00c328c0 { virtual int AddRef(); virtual int Release(); };
+struct PropListPtr_00c328c0 {
+    PropList_00c328c0* mpObject;
+    PropListPtr_00c328c0() : mpObject(0) {}
+    ~PropListPtr_00c328c0() { if (mpObject) mpObject->Release(); }
+    void** AsPPVoidParam() {
+        if (mpObject) {
+            PropList_00c328c0* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+inline bool KeyNe_00c328c0(const Key& a, const Key& b) { return a.instanceID != b.instanceID || a.typeID != b.typeID || a.groupID != b.groupID; }
 // @ 0x00c328c0
-u8 __fastcall FUN_00c328c0(void* self, void* dummy, u32* key)
+bool SP::cEmpire_s00c3_2980::HasCaptainKeyAncestor(const Key& key)
 {
-  (void)dummy;
-  u32 a = *(u32*)((char*)self + 0xc4);
-  u32 b = *(u32*)((char*)self + 0xc8);
-  u32 c = *(u32*)((char*)self + 0xcc);
-  u32* held = 0;
-  for (;;) {
-    if (a == key[0] && b == key[1] && c == key[2]) {
-      if (held != 0) (*(void(__thiscall**)(void*))VT(held, 4))(held);
-      return 1;
+    Key current = mCaptainKey;
+    PropListPtr_00c328c0 list;
+    for (; KeyNe_00c328c0(current, key); ) {
+        if (!FUN_005bf0e0(&current, list.AsPPVoidParam()) || !SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list.mpObject, 0xd8a4bc9, (EA::ResourceMan::Key*)&current)) return false;
     }
-    if (held != 0) {
-      u32* tmp = held;
-      held = 0;
-      (*(void(__thiscall**)(void*))VT(tmp, 4))(tmp);
-    }
-    if (FUN_005bf0e0(&a, &held) == 0) break;
-    if (FUN_006a1250(held, 0xd8a4bc9, &a) == 0) break;
-  }
-  if (held != 0) (*(void(__thiscall**)(void*))VT(held, 4))(held);
-  return 0;
+    return true;
 }
 
 // @ 0x00c32980
@@ -2493,7 +2508,6 @@ EmpireRef* GetPartition(EmpireRef* first, EmpireRef* last, EmpireRef pivotValue,
 
 void eastl_partial_sort_stars(void** first, void** middle, void** last, DistanceToHome home); // 0x00c33ab0, the old view for the callers
 void MakeHeap_c33ab0(EmpireRef* first, EmpireRef* last, EmpireCmp compare);   // 0x00c33330 eastl::make_heap
-void AdjustHeap_c33ab0(EmpireRef* first, int topPosition, int heapSize, int position, EmpireRef value, EmpireCmp compare); // 0x00c32a60 eastl::adjust_heap
 void SortHeap_c33ab0(EmpireRef* first, EmpireRef* last, EmpireCmp compare);   // 0x00c333a0 eastl::sort_heap
 // @ 0x00c33ab0
 void PartialSort_c33ab0(EmpireRef* first, EmpireRef* middle, EmpireRef* last, EmpireCmp compare)
@@ -2504,7 +2518,7 @@ void PartialSort_c33ab0(EmpireRef* first, EmpireRef* middle, EmpireRef* last, Em
         if (compare(*i, *first)) {
             const EmpireRef temp(*i);
             *i = *first;
-            AdjustHeap_c33ab0(first, 0, (int)(middle - first), 0, temp, compare);
+            AdjustHeap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
     SortHeap_c33ab0(first, middle, compare);
@@ -2550,70 +2564,97 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
     return 0;
 }
 
-// @ 0x00c33da0
-void EVec::Insert_33da0(void* pos_, unsigned n, void* value_)
+// eastl::vector<uint32_t>::insert(position, n, value) and the algorithms it uses
+namespace WordInsert {
+static __forceinline uint32_t* CopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
 {
-    char* pos = (char*)pos_;
-    char* end = (char*)mEnd;
-    unsigned capLeft = (unsigned)(((char*)mCapacity - end) >> 2);
-    if (n > capLeft) {
-        char* begin = (char*)mBegin;
-        unsigned size = (unsigned)((end - begin) >> 2);
-        unsigned newCap = size * 2;
-        if (size == 0) newCap = 1;
-        if (newCap <= size + n) newCap = size + n;
-        char* p = (char*)FUN_011e0744(0, begin, (unsigned)(pos - begin));
-        unsigned before = (unsigned)((pos - begin) >> 2);
-        char* dst = p + before * 4;
-        uint32_t v = *(uint32_t*)value_;
-        for (unsigned i = 0; i < n; ++i) ((uint32_t*)dst)[i] = v;
-        char* p2 = (char*)FUN_011e0744(dst + n * 4, pos, (unsigned)((char*)mEnd - pos));
-        uint32_t after = (uint32_t)((end - pos) >> 2);
-        mBegin = 0;
-        mEnd = p2 + after * 4;
-        mCapacity = (void*)(newCap * 4);
-        return;
+    return (uint32_t*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline uint32_t* UninitializedCopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline uint32_t* CopyWordsBackward(const uint32_t* first, const uint32_t* last, uint32_t* destEnd)
+{
+    return (uint32_t*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(uint32_t* first, unsigned n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+// the container's allocator has no overflow heap: it hands out nothing
+static __forceinline uint32_t* AllocateWords(unsigned) { return 0; }
+
+// eastl::vector<uint32_t> whose allocator never allocates
+struct WordVector {
+    uint32_t* mpBegin;      // +0x00
+    uint32_t* mpEnd;        // +0x04
+    uint32_t* mpCapacity;   // +0x08
+};
+
+static __forceinline void DoInsertValues(WordVector* self, uint32_t* position, unsigned n, const uint32_t& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const uint32_t temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            uint32_t* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        uint32_t* const pNewData = AllocateWords(nNewSize);
+        uint32_t* pNewEnd = UninitializedCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitializedCopyWords(position, self->mpEnd, pNewEnd);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
-    if (n == 0) return;
-    uint32_t v = *(uint32_t*)value_;
-    unsigned after = (unsigned)((end - pos) >> 2);
-    if (n < after) {
-        char* src = end - n * 4;
-        memcpy(end, src, n * 4);
-        mEnd = (char*)mEnd + n * 4;
-        unsigned bytes = (unsigned)((src - pos) >> 2) * 4;
-        char* dst = end - bytes;
-        memmove(dst, pos, (unsigned)(src - pos));
-        for (char* q = pos; q != pos + n * 4; q += 4) *(uint32_t*)q = v;
-        return;
-    }
-    unsigned extra = n - after;
-    if (extra != 0) {
-        uint32_t* q = (uint32_t*)end;
-        for (unsigned i = 0; i < extra; ++i) q[i] = v;
-    }
-    mEnd = (char*)mEnd + extra * 4;
-    memcpy(mEnd, pos, (unsigned)(end - pos));
-    mEnd = (char*)mEnd + after * 4;
-    for (char* q = pos; q != end; q += 4) *(uint32_t*)q = v;
+}
+}  // namespace WordInsert
+
+// @ 0x00c33da0
+void EVec::Insert_33da0(void* position, unsigned n, void* value)
+{
+    WordInsert::DoInsertValues((WordInsert::WordVector*)this, (uint32_t*)position, n, *(const uint32_t*)value);
 }
 
 // the object's reference counting lives in vtable slots 0x0/0x4
-const EmpireRef& Median_c33f30(const EmpireRef& a, const EmpireRef& b, const EmpireRef& c, EmpireCmp compare);     // 0x00c32030 eastl::median
-EmpireRef* GetPartition_c33f30(EmpireRef* first, EmpireRef* last, EmpireRef pivotValue, EmpireCmp compare);       // 0x00c338f0 eastl::get_partition
-void PartialSort_c33f30(EmpireRef* first, EmpireRef* middle, EmpireRef* last, EmpireCmp compare);              // 0x00c33ab0 eastl::partial_sort
 // @ 0x00c33f30
 void QuickSortImpl_c33f30(EmpireRef* first, EmpireRef* last, int kRecursionCount, EmpireCmp compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        EmpireRef* const position(GetPartition_c33f30(first, last,
-            Median_c33f30(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        EmpireRef* const position(GetPartition(first, last,
+            Median_c32030(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_c33f30(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSort_c33f30(first, last, last, compare);
+        PartialSort_c33ab0(first, last, last, compare);
 }
 
 // @ 0x00c34140
@@ -2907,10 +2948,6 @@ struct EmpCultureSet_00c34830 {
     uint8_t mData[0x20];
     EmpCultureSet_00c34830();                // 0x00bf2c60
 };
-struct EmpTimer_00c34830 {
-    uint8_t mData[0x20];
-    EmpTimer_00c34830();                     // 0x00b63890
-};
 struct EmpList_00c34830 {
     EmpList_00c34830* mpNext;
     EmpList_00c34830* mpPrev;
@@ -2945,7 +2982,7 @@ struct Empire_00c34830 : EmpIface_00c34830, EmpRefCount_00c34830, EmpIdentity_00
     EmpFloatVector_00c34830 mFieldF0;        // +0xf0, kept at twelve values of -1
     void* mpCityMusic;                 // +0x104
     EmpCultureSet_00c34830 mCultureSet;      // +0x108
-    EmpTimer_00c34830 mDemandForTribute;     // +0x128
+    SP::cGonzagoTimer mDemandForTribute;     // +0x128
     EmpList_00c34830 mAdventureList;         // +0x148
     Empire_00c34830();
     virtual void a0();
@@ -3221,79 +3258,78 @@ void* cEmpire_s00c3_49e0::FUN_00c352f0(void* p)
     return p;
 }
 
+// eastl::fixed_vector<int, N> as retail lays it out here: the vector header, then the elements.
+template <unsigned N>
+struct PersonalityWeights : EVec {
+    int mBuffer[N];
+
+    PersonalityWeights(unsigned n, const int& value)
+    {
+        mBegin = mEnd = mBuffer;
+        mCapacity = mBuffer + N;
+        Insert_33da0(mEnd, n, const_cast<int*>(&value));
+    }
+    int& operator[](unsigned i) { return static_cast<int*>(mBegin)[i]; }
+};
+
+static __forceinline void SetEmpireFlag(u32& flags, unsigned bit, bool on)
+{
+    if (on)
+        flags |= 1u << bit;
+    else
+        flags &= ~(1u << bit);
+}
+
+// Read one property into value; value stays as it is when the list lacks the property or it has another type.
+static __forceinline void ReadPersonalityProperty(const SP::cPropertyList* pList, uint32_t id, int& value)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeInt32)
+        value = *pProperty->GetInt();
+}
+static __forceinline void ReadPersonalityProperty(const SP::cPropertyList* pList, uint32_t id, float& value)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeFloat)
+        value = *pProperty->GetFloat();
+}
+
 // @ 0x00c35320
 void cEmpire_s00c3_49e0::PickRandomPersonality()
 {
-    if (((C_00885c90*)SP::StarManager())->Get() == (i32)this->mEmpireID) {
-        this->mArchetype = 8;
-        this->mTrait = 0;
-        this->mFlags &= ~4u;
+    if (((C_00885c90*)SP::StarManager())->Get() == (i32)mEmpireID) {
+        mArchetype = 8;
+        mTrait = 0;
+        SetEmpireFlag(mFlags, 2, false);
         return;
     }
 
-    Obj_s00c3_49e0* prop = 0;
-    Obj_s00c3_49e0* pm = (Obj_s00c3_49e0*)SP::PropertyManager();
-    if (prop != 0) {
-        RELEASE_s00c3_49e0(prop);
-        prop = 0;
+    EA::AutoRefCount<SP::cPropertyList> tuning;
+    SP::PropertyManager()->GetPropertyList(0x40020b6f, 0x2ae0c7e, tuning.AsPPTypeParam());
+    if (tuning) {
+        PersonalityWeights<9> archetypeWeights(9, 0);
+        ReadPersonalityProperty(tuning, 0x55500bf, archetypeWeights[0]);
+        ReadPersonalityProperty(tuning, 0x55500cd, archetypeWeights[1]);
+        ReadPersonalityProperty(tuning, 0x55500d5, archetypeWeights[2]);
+        ReadPersonalityProperty(tuning, 0x55500dc, archetypeWeights[3]);
+        ReadPersonalityProperty(tuning, 0x55500e2, archetypeWeights[4]);
+        ReadPersonalityProperty(tuning, 0x55500e9, archetypeWeights[5]);
+        ReadPersonalityProperty(tuning, 0x55500ee, archetypeWeights[6]);
+        ReadPersonalityProperty(tuning, 0x55500f6, archetypeWeights[7]);
+        mArchetype = FUN_00ba7320(&archetypeWeights);
+
+        PersonalityWeights<4> traitWeights(4, 0);
+        ReadPersonalityProperty(tuning, 0x2f98dae, traitWeights[0]);
+        ReadPersonalityProperty(tuning, 0x2f98db1, traitWeights[1]);
+        ReadPersonalityProperty(tuning, 0x2f98db3, traitWeights[2]);
+        ReadPersonalityProperty(tuning, 0x2f98db5, traitWeights[3]);
+        mTrait = FUN_00ba7320(&traitWeights);
+
+        float chance = 0.0f;
+        ReadPersonalityProperty(SP::StarManager()->GetEmpirePersonalityTuning((const SP::cEmpire*)this), 0x576373a, chance);
+        const bool pick = sMathRandom.RandomDoubleUniform() < chance || gDebugAlwaysPick;
+        SetEmpireFlag(mFlags, 2, pick);
     }
-    ((Fn_v_piii)VTSLOT(pm, 0x2c))(pm, 0x40020b6f, 0x2ae0c7e, (void**)&prop);
-    if (prop == 0)
-        return;
-
-    {
-        HashMap map;
-        u32 arche[9];
-        static const int kArch[8] = {
-            0x55500bf, 0x55500cd, 0x55500d5, 0x55500dc,
-            0x55500e2, 0x55500e9, 0x55500ee, 0x55500f6
-        };
-        ((EVec*)&map)->Insert_33da0(arche, 9, &prop);
-        for (int k = 0; k < 8; ++k) {
-            Obj_s00c3_49e0* out = 0;
-            if (prop != 0
-                && ((Fn_b_pi)VTSLOT(prop, 0x24))(prop, kArch[k], (void**)&out)
-                && *(u16*)((char*)out + 0x12) == 9) {
-                arche[k] = ((EA::Variant*)(u32)((Obj_s00c3_49e0*)out))->GetInt()[0];
-            }
-        }
-        this->mArchetype = FUN_00ba7320(arche);
-    }
-
-    {
-        HashMap map;
-        u32 trait[4];
-        static const int kTrait[4] = { 0x2f98dae, 0x2f98db1, 0x2f98db3, 0x2f98db5 };
-        ((EVec*)&map)->Insert_33da0(trait, 4, &prop);
-        for (int k = 0; k < 4; ++k) {
-            Obj_s00c3_49e0* out = 0;
-            if (prop != 0
-                && ((Fn_b_pi)VTSLOT(prop, 0x24))(prop, kTrait[k], (void**)&out)
-                && *(u16*)((char*)out + 0x12) == 9) {
-                trait[k] = ((EA::Variant*)(u32)((Obj_s00c3_49e0*)out))->GetInt()[0];
-            }
-        }
-        this->mTrait = FUN_00ba7320(trait);
-    }
-
-    {
-        float v = 0.0f;
-        Obj_s00c3_49e0* p2 = (Obj_s00c3_49e0*)((Obj_s00c3_49e0*)SP::StarManager())->m_baf700(this);
-        Obj_s00c3_49e0* out = 0;
-        if (p2 != 0
-            && ((Fn_b_pi)VTSLOT(p2, 0x24))(p2, 0x576373a, (void**)&out)
-            && *(u16*)((char*)out + 0x12) == 0xd)
-            v = ((EA::Variant*)out)->GetFloat()[0];
-
-        float r = ((EA::Random::RandomLinearCongruential*)0x1601760)->RandomDoubleUniform();
-        if (v > r || gDebugAlwaysPick != 0)
-            this->mFlags |= 4;
-        else
-            this->mFlags &= ~4u;
-    }
-
-    if (prop != 0)
-        RELEASE_s00c3_49e0(prop);
 }
 
 // @ 0x00c35740
@@ -3435,21 +3471,24 @@ void cEmpire::PopulateFeed_010655a0()
         ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
 }
 
+static inline wchar_t* UCopy16(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+{
+    memcpy_11e0744(dest, first, (unsigned)(last - first) * 2);
+    return dest + (last - first);
+}
 // @ 0x01065860
 void cString12::Resize_01065860(uint32_t n)
 {
     if (n != 0xffffffffu)
     {
-        char* src = (char*)mpBegin;
-        unsigned have = (unsigned)(((int)mpEnd - (int)src) >> 1);
-        if (n > have)
+        if (n > (unsigned)((wchar_t*)mpEnd - (wchar_t*)mpBegin))
         {
-            char* dst = (char*)(have * 2);
-            memcpy_11e0744(0, src, (unsigned)(int)dst);
-            *(uint16_t*)dst = 0;
-            mpEnd = dst;
-            mpBegin = 0;
-            mpCap = (void*)(n * 2);
+            wchar_t* pNew = 0;
+            wchar_t* pEnd = UCopy16((wchar_t*)mpBegin, (wchar_t*)mpEnd, pNew);
+            *pEnd = 0;
+            mpEnd = pEnd;
+            mpBegin = pNew;
+            mpCap = pNew + n;
             return;
         }
     }
@@ -3495,73 +3534,32 @@ void cEmpire_s0106_4990::Show_01065900(int arg)
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Row0_00acbbc0();
 void Row0_00b1fbf0();
 void Row0_00694c10();
 void Row0_00694c80();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
-void Shared0_0057cde0();
 void Shared1_00b1fbf0();
-void Row1_00694ee0();
-void Row1_00692ff0();
-void Row1_00572840();
-void Row1_00572810();
-void Row2_00595a50();
 void Row2_00b1fbf0();
-void Row2_00694f80();
-void Row2_00693070();
 extern "C" void WriteUint8_00bb9d00() throw(...);
-void Row2_00bb9cd0();
-void Row3_00694ee0();
-void Row3_00692ff0();
-void Row3_00572840();
-void Row3_00572810();
-void Row4_00694ee0();
-void Row4_00692ff0();
-void Row4_00572840();
-void Row4_00572810();
-void Shared2_00675ca0();
 void Shared3_00b1fbf0();
-void Row5_00694f00();
-void Row5_00693090();
 void Row5_00572840();
 void Row5_00572810();
-void Row6_00ae5720();
 void Row6_00b1fbf0();
-void Row6_00695080();
-void Row6_00693150();
-void Row6_00ae3450();
 extern "C" void ReadKey_00ae3430() throw(...);
-void Row7_00ae5720();
 void Row7_00b1fbf0();
-void Row7_00695080();
-void Row7_00693150();
-void Row7_00ae3450();
 extern "C" void ReadKey_00ae3430() throw(...);
-void Row8_00694f00();
-void Row8_00693090();
 void Row8_00572840();
 void Row8_00572810();
-void Row9_00694f00();
-void Row9_00693090();
 void Row9_00572840();
 void Row9_00572810();
-void Row10_00694f00();
-void Row10_00693090();
-void Row10_00572840();
-void Row10_00572810();
-void Row11_00ac8050();
 extern "C" void FUN_00b6f550() throw(...);
-void Shared4_00692fb0();
 void Shared5_00c2e4e0();
 extern "C" void FUN_00bca960() throw(...);
 void Row11_00bf26b0();
-void Row12_00ac8050();
 void Row12_00b1fbf0();
 void Row12_00c32a40();
 void Row12_00c31c80();
-void Row13_00ac8050();
 void Row13_00befb00();
 void Row13_00bf1cb0();
 void Row13_00bf1c70();
@@ -3593,114 +3591,114 @@ void InitEmpireAttributes()
     {
         Attribute a("mEmpireName", 0x03477139, 0x3c,
                   (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10,
-                  (Simulator::ValidateFunction_t)&Row0_00b1fbf0, (Simulator::ToXmlFunction_t)&Row0_00acbbc0);
+                  (Simulator::ValidateFunction_t)&Row0_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4);
         *(Attribute*)&cEmpire_sAttributes[0] = a;
     }
     {
         Attribute a("mEmpireMoney", 0x021e6db7, 0xd0,
-                  (Simulator::ReadFunction_t)&Row1_00572810, (Simulator::WriteFunction_t)&Row1_00572840, (Simulator::ReadTextFunction_t)&Row1_00692ff0, (Simulator::WriteTextFunction_t)&Row1_00694ee0,
-                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057cde0);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         *(Attribute*)&cEmpire_sAttributes[1] = a;
     }
     {
         Attribute a("mTravelDistance", 0x051e6db7, 0xd4,
-                  (Simulator::ReadFunction_t)&Row2_00bb9cd0, (Simulator::WriteFunction_t)&WriteUint8_00bb9d00, (Simulator::ReadTextFunction_t)&Row2_00693070, (Simulator::WriteTextFunction_t)&Row2_00694f80,
-                  (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_00595a50);
+                  (Simulator::ReadFunction_t)&Simulator::ReadUint8, (Simulator::WriteFunction_t)&WriteUint8_00bb9d00, (Simulator::ReadTextFunction_t)&ParseUChar, (Simulator::WriteTextFunction_t)&FormatUInt8,
+                  (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBoolFlag);
         *(Attribute*)&cEmpire_sAttributes[2] = a;
     }
     {
         Attribute a("mTrait", 0x03477338, 0x54,
-                  (Simulator::ReadFunction_t)&Row3_00572810, (Simulator::WriteFunction_t)&Row3_00572840, (Simulator::ReadTextFunction_t)&Row3_00692ff0, (Simulator::WriteTextFunction_t)&Row3_00694ee0,
-                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057cde0);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         *(Attribute*)&cEmpire_sAttributes[3] = a;
     }
     {
         Attribute a("mArchetype", 0x0554279e, 0x58,
-                  (Simulator::ReadFunction_t)&Row4_00572810, (Simulator::WriteFunction_t)&Row4_00572840, (Simulator::ReadTextFunction_t)&Row4_00692ff0, (Simulator::WriteTextFunction_t)&Row4_00694ee0,
-                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_0057cde0);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         *(Attribute*)&cEmpire_sAttributes[4] = a;
     }
     {
         Attribute a("mCurrentGameMode", 0x0362ab2e, 0x4c,
-                  (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&Row5_00694f00,
-                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared2_00675ca0);
+                  (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cEmpire_sAttributes[5] = a;
     }
     {
         Attribute a("mUFOKey", 0x03ab8a62, 0xb8,
-                  (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Row6_00ae3450, (Simulator::ReadTextFunction_t)&Row6_00693150, (Simulator::WriteTextFunction_t)&Row6_00695080,
-                  (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00ae5720);
+                  (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
+                  (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
         *(Attribute*)&cEmpire_sAttributes[6] = a;
     }
     {
         Attribute a("mCaptainKey", 0x07f55dbf, 0xc4,
-                  (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Row7_00ae3450, (Simulator::ReadTextFunction_t)&Row7_00693150, (Simulator::WriteTextFunction_t)&Row7_00695080,
-                  (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_00ae5720);
+                  (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
+                  (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
         *(Attribute*)&cEmpire_sAttributes[7] = a;
     }
     {
         Attribute a("mHomePlanet", 0x021e6dbb, 0xb4,
-                  (Simulator::ReadFunction_t)&Row8_00572810, (Simulator::WriteFunction_t)&Row8_00572840, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&Row8_00694f00,
-                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared2_00675ca0);
+                  (Simulator::ReadFunction_t)&Row8_00572810, (Simulator::WriteFunction_t)&Row8_00572840, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cEmpire_sAttributes[8] = a;
     }
     {
         Attribute a("mHomeStar", 0x021e6dba, 0xb0,
-                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&Row9_00572840, (Simulator::ReadTextFunction_t)&Row9_00693090, (Simulator::WriteTextFunction_t)&Row9_00694f00,
-                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared2_00675ca0);
+                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&Row9_00572840, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cEmpire_sAttributes[9] = a;
     }
     {
         Attribute a("mPoliticalID", 0x021e6dbc, 0x84,
-                  (Simulator::ReadFunction_t)&Row10_00572810, (Simulator::WriteFunction_t)&Row10_00572840, (Simulator::ReadTextFunction_t)&Row10_00693090, (Simulator::WriteTextFunction_t)&Row10_00694f00,
-                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared2_00675ca0);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Shared3_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cEmpire_sAttributes[10] = a;
     }
     {
         Attribute a("mCityMusic", 0x042a0f35, 0x104,
-                  (Simulator::ReadFunction_t)&Row11_00bf26b0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&FUN_00b6f550, (Simulator::ToXmlFunction_t)&Row11_00ac8050);
+                  (Simulator::ReadFunction_t)&Row11_00bf26b0, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ValidateFunction_t)&FUN_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cEmpire_sAttributes[11] = a;
     }
     {
         Attribute a("mFlags", 0x035d5a51, 0x50,
-                  (Simulator::ReadFunction_t)&Row12_00c31c80, (Simulator::WriteFunction_t)&Row12_00c32a40, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row12_00b1fbf0, (Simulator::ToXmlFunction_t)&Row12_00ac8050);
+                  (Simulator::ReadFunction_t)&Row12_00c31c80, (Simulator::WriteFunction_t)&Row12_00c32a40, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ValidateFunction_t)&Row12_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cEmpire_sAttributes[12] = a;
     }
     {
         Attribute a("mCultureSet", 0x05624e2e, 0x108,
-                  (Simulator::ReadFunction_t)&Row13_00bf1c70, (Simulator::WriteFunction_t)&Row13_00bf1cb0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
-                  (Simulator::ValidateFunction_t)&Row13_00befb00, (Simulator::ToXmlFunction_t)&Row13_00ac8050);
+                  (Simulator::ReadFunction_t)&Row13_00bf1c70, (Simulator::WriteFunction_t)&Row13_00bf1cb0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ValidateFunction_t)&Row13_00befb00, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cEmpire_sAttributes[13] = a;
     }
     {
         Attribute a("mEnemies", 0x03477390, 0x5c,
-                  (Simulator::ReadFunction_t)&Row14_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ReadFunction_t)&Row14_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row14_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[14] = a;
     }
     {
         Attribute a("mAllies", 0x03868491, 0x70,
-                  (Simulator::ReadFunction_t)&Row15_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ReadFunction_t)&Row15_00c34750, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row15_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[15] = a;
     }
     {
         Attribute a("mStars", 0x03868492, 0x88,
-                  (Simulator::ReadFunction_t)&Row16_00badf20, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ReadFunction_t)&Row16_00badf20, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row16_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[16] = a;
     }
     {
         Attribute a("mNextStarTowardsHome", 0x03868493, 0x9c,
-                  (Simulator::ReadFunction_t)&Row17_00badf20, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ReadFunction_t)&Row17_00badf20, (Simulator::WriteFunction_t)&FUN_00aca730, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&FUN_00b6f860, (Simulator::ToXmlFunction_t)&Row17_00c6c390);
         *(Attribute*)&cEmpire_sAttributes[17] = a;
     }
     {
         Attribute a("mAdventureList", 0x07995682, 0x148,
-                  (Simulator::ReadFunction_t)&Row18_00c33820, (Simulator::WriteFunction_t)&Row18_00c332a0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared4_00692fb0,
+                  (Simulator::ReadFunction_t)&Row18_00c33820, (Simulator::WriteFunction_t)&Row18_00c332a0, (Simulator::ReadTextFunction_t)&Shared5_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&Row18_00c31ca0, (Simulator::ToXmlFunction_t)&PlayerMusic_ToString);
         *(Attribute*)&cEmpire_sAttributes[18] = a;
     }

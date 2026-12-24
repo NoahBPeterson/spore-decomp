@@ -20,6 +20,7 @@
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/AutoRefCount.h"
 #include "cSPVector3.h"
+float AngleStepToward(float, float, float);
 using EA::AutoRefCount;
 using SP::cViewer;
 struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -385,7 +386,6 @@ Matrix3 OrientationFromDirection(const Vector3& dir, const Vector3& up); // 0x00
 extern "C" Matrix3 Matrix3_Transposed(const Matrix3& m) throw(...);                                     // 0x0041ded0
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 float   WrapAngleToPi(float a);                                          // 0x0059c030
-float   ApproachAngle(float current, float target, float step);          // 0x0069b840
 bool    IntersectRaySphere(const Vector3* origin, const Vector3* dir, const Vector3* center,
                            float radius, float* t);                      // 0x005a9c40
 inline bool IntersectRayPlaneInline(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t)
@@ -1326,7 +1326,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         float oldRoll = mActualRoll;
         mTargetRoll = mTargetRoll * 0.017453292f;
         float delta = SP::DifferenceBetweenAnglesRad(mTargetRoll, oldRoll);
-        float newRoll = ApproachAngle(mActualRoll, mTargetRoll, delta * speed * dt);
+        float newRoll = AngleStepToward(mActualRoll, mTargetRoll, delta * speed * dt);
         mActualRoll = newRoll;
         if (oldRoll != newRoll) {
             float volume = fabsf(WrapAngleInline(newRoll) / kPi);

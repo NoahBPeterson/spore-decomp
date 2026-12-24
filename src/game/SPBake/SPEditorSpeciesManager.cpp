@@ -7126,6 +7126,9 @@ int GetEditorPropertyList(const EA::ResourceMan::Key& key, App::PropertyList_s00
   return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x005bf120
 bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::PropertyList_s005b_eaf0* list, int flags, EA::ResourceMan::IDatabase* db)
 {
@@ -7137,11 +7140,13 @@ bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::Pro
   if (!theDb || !(theDb->GetAccessFlags() & 2))
     theDb = SP::GetSaveArea(0x11ac19c);
   if (theDb && list) {
-    struct PropListHdr {
-      uint32_t mInstance; uint32_t mType; uint32_t mGroup;
-      PropListHdr(uint32_t i, uint32_t t, uint32_t g) : mInstance(i), mType(t), mGroup(g) {}
+    struct PropTypeGroup {
+      uint32_t mType; uint32_t mGroup;
+      PropTypeGroup(uint32_t t, uint32_t g) : mType(t), mGroup(g) {}
     };
-    *(PropListHdr*)((uint32_t*)list + 2) = PropListHdr(instance, 0xb1b104, group);
+    ((uint32_t*)list)[2] = instance;
+    _ReadWriteBarrier();
+    *(PropTypeGroup*)((uint32_t*)list + 3) = PropTypeGroup(0xb1b104, group);
     bool ok = SP::SaveResource(list, theDb, flags);
     if (ok) {
       SP::ObjectTemplateDB_s005b_eaf0()->InvalidateTemplate(AsResKey(key), 0);

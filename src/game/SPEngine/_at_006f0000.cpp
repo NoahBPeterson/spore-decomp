@@ -246,6 +246,10 @@ struct cStateObj {                            // per-state resource record (0x7c
     unsigned char mKindSeen[4];               // +0x74
     TexRef** mTex;                            // +0x78
 };
+struct cColorRow {
+    float x, y, z;
+    cColorRow(const cColorRow& other) : x(other.x), y(other.y), z(other.z) {}
+};
 struct cState {
     char pad00[0x10];
     char pad10[0x28 - 0x10];
@@ -260,13 +264,13 @@ struct cState {
     void* mp164;           // +0x164
     void* mp168;           // +0x168
 
-    void F54a0(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, short a9);
+    void F54a0(unsigned __int64 flags, int a3, int a4, int a5, int a6, int a7, int a8, short a9);
     void Setup(EmbState* st, int n, Vec4f v);      // 0x006f4b90
     void W5f80(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W6060(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W60f0(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
     void W6180(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
-    void W6270(int a0, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
+    void W6270(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
 };
 static inline void BlobCall(cState* self, int a, float b, float c, float d, float e) {
     ((GfxConst*)((char*)self + 0x10))->FUN_0077ca20(a, b, c, d, e);
@@ -2203,12 +2207,14 @@ void cState::W5f80(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, in
 {
     float a = 0.0f;
     float b = 1.0f;
-    int mode = 0x32;
-    if (ctx->mRGB[2] != 0) mode = 0x33;
-    if (ctx->mRGB[0] != 0xff) a = colors->mColors[ctx->mRGB[0]];
-    if (ctx->mRGB[1] != 0xff) b = colors->mColors[ctx->mRGB[1]];
+    unsigned __int64 flags = 0x32;
+    if (ctx->mRGB[2] != 0) flags = 0x33;
+    unsigned short c0 = ctx->mRGB[0];
+    if (c0 != 0xff) a = colors->mColors[c0];
+    unsigned short c1 = ctx->mRGB[1];
+    if (c1 != 0xff) b = colors->mColors[c1];
     BlobCall(this, 0, a, b, 0.0f, 0.0f);
-    F54a0(mode, 0, p3, p4, p5, 0, 0, p6, p7);
+    F54a0(flags, p3, p4, p5, 0, 0, p6, p7);
 }
 
 // @ 0x006f6060
@@ -2218,7 +2224,7 @@ void cState::W6060(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, in
     unsigned short c0 = ctx->mRGB[0];
     if (c0 != 0xff) a = colors->mColors[c0];
     BlobCall(this, 0, a, 0.0f, 0.0f, 0.0f);
-    F54a0(0x50, 0, p3, p4, p5, 0, 0, p6, p7);
+    F54a0(0x50, p3, p4, p5, 0, 0, p6, p7);
 }
 
 // @ 0x006f60f0
@@ -2228,7 +2234,7 @@ void cState::W60f0(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, in
     unsigned short c0 = ctx->mRGB[0];
     if (c0 != 0xff) a = colors->mColors[c0];
     BlobCall(this, 0, a, 0.0f, 0.0f, 0.0f);
-    F54a0(0x5a, 0, p3, p4, p5, 0, 0, p6, p7);
+    F54a0(0x5a, p3, p4, p5, 0, 0, p6, p7);
 }
 
 // @ 0x006f6180
@@ -2244,40 +2250,38 @@ void cState::W6180(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, in
     unsigned short c2 = ctx->mRGB[2];
     if (c2 != 0xff) b = colors->mColors[c2];
     BlobCall(this, 0, r, g, b, 0.0f);
-    F54a0(100, 0, p3, p4, p5, 0, 0, p6, p7);
+    F54a0(100, p3, p4, p5, 0, 0, p6, p7);
 }
 
 // @ 0x006f6270
-void cState::W6270(int a0, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7)
+void cState::W6270(cColorCtx* colors, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7)
 {
-    (void)a0;
-    unsigned char* p = ctx->mRGB;
-    int mode = 0x6e;
-    float v14 = 1.0f, v18 = 1.0f, v1c = 1.0f, v20 = 1.0f;
-    float v4 = 1.0f, v8 = 1.0f, vc = 1.0f, v10 = 1.0f;
-    if (p[0] != 0) mode = 0x6f;
-    unsigned short c1 = p[1];
-    if (c1 != 0xff) v14 = ctx->mColors[c1];
-    int m2 = mode;
-    if (p[2] != 0) m2 = mode + 2;
-    char* tbl = ctx->mTbl;
-    unsigned short c3 = p[3];
+    unsigned __int64 flags = 0x6e;
+    float r0 = 1.0f, g0 = 1.0f, b0 = 1.0f, a0 = 1.0f;
+    float r1 = 1.0f, g1 = 1.0f, b1 = 1.0f, a1 = 1.0f;
+    if (ctx->mRGB[0] != 0) flags = 0x6f;
+    unsigned short c1 = ctx->mRGB[1];
+    if (c1 != 0xff) r0 = colors->mColors[c1];
+    if (ctx->mRGB[2] != 0) flags += 2;
+    unsigned short c3 = ctx->mRGB[3];
     if (c3 != 0xff) {
-        v18 = *(float*)(tbl + c3 * 0xc);
-        v1c = *(float*)(tbl + c3 * 0xc + 4);
-        v20 = *(float*)(tbl + c3 * 0xc + 8);
+        const cColorRow row(reinterpret_cast<const cColorRow*>(colors->mTbl)[c3]);
+        g0 = row.x;
+        b0 = row.y;
+        a0 = row.z;
     }
-    unsigned short c4 = p[4];
+    unsigned short c4 = ctx->mRGB[4];
     if (c4 != 0xff) {
-        v4 = *(float*)(tbl + c4 * 0xc);
-        v8 = *(float*)(tbl + c4 * 0xc + 4);
-        vc = *(float*)(tbl + c4 * 0xc + 8);
+        const cColorRow row(reinterpret_cast<const cColorRow*>(colors->mTbl)[c4]);
+        r1 = row.x;
+        g1 = row.y;
+        b1 = row.z;
     }
-    unsigned short c5 = p[5];
-    if (c5 != 0xff) v10 = ctx->mColors[c5];
-    BlobCall(this, 0, v14, v18, v1c, v20);
-    BlobCall(this, 1, v4, v8, vc, v10);
-    F54a0(m2, 0, p3, p4, p5, 0, 0, p6, p7);
+    unsigned short c5 = ctx->mRGB[5];
+    if (c5 != 0xff) a1 = colors->mColors[c5];
+    BlobCall(this, 0, r0, g0, b0, a0);
+    BlobCall(this, 1, r1, g1, b1, a1);
+    F54a0(flags, p3, p4, p5, 0, 0, p6, p7);
 }
 
 struct ByteVector_006f8710 {

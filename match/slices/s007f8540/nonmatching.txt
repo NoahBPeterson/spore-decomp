@@ -1,2 +1,1 @@
 # va diff reason
-007f9340 7 FUN_007f9340: complete real C++ (__cdecl, 2 args; writes p[0]=0x013f6400, p[2]=0x013f63fc, p[3]=0, allocates the 0x1c-byte sequence object with operator new(0x1c,"UI/cSPUIAnimationSequence",0,0,0,0), stores vtable 0x0141542c and four zero dwords, p[4]=obj, *out=obj, p[1]=0x007f9230); emitted 94 vs 94 bytes, the original interleaves the three field stores with the operator-new argument pushes whereas the compiler hoists both pushes  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast  [equiv: PASS 347 valid inputs, 97.1% coverage]

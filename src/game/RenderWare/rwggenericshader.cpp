@@ -2,6 +2,7 @@
 // Library callees (eastl wstring, the EAText key compare) stay declared only.
 #include "game/types.h"
 #include <intrin.h>
+bool LanguageEquals(void const *, wchar_t const *);
 
 void  EASTL_allocator_deallocate(void* p);                          // 0x00f47380
 
@@ -30,7 +31,6 @@ struct WString {
 
 struct WStr;
 WStr* __cdecl WStr_Format(WStr* out, const wchar_t* fmt, ...);        // 0x0041e050
-bool FUN_006ab760(void* self, const wchar_t* key);                    // 0x006ab760 (EAText string compare)
 
 // Win32 registry API (imported, stdcall)
 extern "C" __declspec(dllimport) long __stdcall RegOpenKeyExW(void* hKey, const wchar_t* lpSubKey,
@@ -128,15 +128,15 @@ bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WString* out)
     s.erase(0, idx + 1);
 
     void* key;
-    if (FUN_006ab760(&root, (const wchar_t*)g_1409350))        // HKEY_CLASSES_ROOT
+    if (LanguageEquals(&root, (const wchar_t*)g_1409350))        // HKEY_CLASSES_ROOT
         key = (void*)0x80000000;
-    else if (FUN_006ab760(&root, (const wchar_t*)g_140932c))   // HKEY_CURRENT_USER
+    else if (LanguageEquals(&root, (const wchar_t*)g_140932c))   // HKEY_CURRENT_USER
         key = (void*)0x80000001;
-    else if (FUN_006ab760(&root, (const wchar_t*)g_1409304))   // HKEY_LOCAL_MACHINE
+    else if (LanguageEquals(&root, (const wchar_t*)g_1409304))   // HKEY_LOCAL_MACHINE
         key = (void*)0x80000002;
-    else if (FUN_006ab760(&root, (const wchar_t*)g_14092ec))   // HKEY_USERS
+    else if (LanguageEquals(&root, (const wchar_t*)g_14092ec))   // HKEY_USERS
         key = (void*)0x80000003;
-    else if (FUN_006ab760(&root, (const wchar_t*)g_14092c4))   // HKEY_CURRENT_CONFIG
+    else if (LanguageEquals(&root, (const wchar_t*)g_14092c4))   // HKEY_CURRENT_CONFIG
         key = (void*)0x80000005;
     else
         return false;

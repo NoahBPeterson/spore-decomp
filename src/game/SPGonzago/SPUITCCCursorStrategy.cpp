@@ -18,6 +18,11 @@ using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "Spui/cSPUICursorManager.h"
+#include "SP/GameMode.h"
+#include "SP/SPUISpaceFuncs.h"
+struct IObj;
+unsigned char KindIsActive(IObj *);
+bool cSPPieMenu_ContainsWindow(void *);
 using SP::cVehicle;
 class cGameData_s00b2_5c30;
 class cISPUICursorAttachment;
@@ -197,7 +202,6 @@ void*         __cdecl GetObjectInfo(cGameObject* obj);            // 0x00AE6740
 void          __cdecl GetActivePlanet();                          // 0x01021260
 bool __cdecl IsTributeObject(cGameObject* obj);                   // 0x00B673C0
 bool __cdecl IsPieMenuOpen();                                     // 0x00B7C780
-bool __cdecl IsCreature(cGameObject* obj);                        // 0x00B188B0
 bool __cdecl IsTribe(cGameObject* obj);                           // 0x00B18740
 bool __cdecl IsTribeMember(cGameObject* obj);                     // 0x00B18760
 bool __cdecl IsCity(cGameObject* obj);                            // 0x00B187B0
@@ -211,8 +215,6 @@ bool __cdecl CanBan(cGameObject* obj);                            // 0x00DD18B0
 void __cdecl PositionRollover(ISpatial* object, const Rectangle& area, float* x, float* y,
                               int* flipped, float offset);       // 0x00E2EAB0
 int  __cdecl GetRecorderState();                                  // 0x00435E90
-void __cdecl PlayAudio(uint32_t id, int state);                   // 0x00435ED0
-bool __cdecl IsPieMenuWindow(struct IWindow* window);             // 0x00B7C870
 void __cdecl HideUTFMenu(int hide);                               // 0x00B7C810
 struct IWindow {
     /* 00h */ virtual int AddRef();
@@ -427,7 +429,6 @@ struct cGameState { uint32_t pad[0x2c / 4]; int mMode; };
 cGameState* __cdecl GameState();                                  // 0x00B3D4D0
 struct cInputState { bool IsBusy(); };                            // 0x00B5CA60
 cInputState* __cdecl InputState();                                // 0x00B3D230
-uint32_t __cdecl GetCurrentGameMode();                            // 0x00B5B800
 enum { kGameCiv = 0x1654C04 };
 struct cCivToolInfo { bool IsToolActive(); bool IsTargetTool(); };  // 0x00CF0FE0 / 0x00CF0E10
 struct cCivModeStrategy {
@@ -471,8 +472,8 @@ static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
     int mode = GameState()->mMode;
     if (mode == 1 || mode == 2)
         return;
-    if (GetCurrentGameMode() == kGameCiv) {
-        if (IsCreature(obj))
+    if (SP::GetCurrentGameMode() == kGameCiv) {
+        if (KindIsActive((IObj *)obj))
             return;
         if (IsTribe(obj) && !IsTribeMember(obj))
             return;
@@ -663,7 +664,6 @@ void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 // @ 0x00e34e00
 bool __cdecl FUN_00b673c0(void* pObject);   // 0x00b673c0
 bool __cdecl FUN_00b7c780();                // 0x00b7c780
-bool __cdecl FUN_00b188b0(void* pObject);   // 0x00b188b0 KindIsActive
 bool __cdecl FUN_00b18740(void* pObject);   // 0x00b18740 IsDestroyedCheck
 bool __cdecl FUN_00b18760(void* pObject);   // 0x00b18760 creature tag
 bool __cdecl FUN_00b187b0(void* pObject);   // 0x00b187b0
@@ -682,8 +682,8 @@ void HandleAssetSwatchObject(void* pObject)
     int state = GameState()->mMode;
     if (state == 1 || state == 2)
         return;
-    if (GetCurrentGameMode() == kGameCiv) {
-        if (FUN_00b188b0(pObject))
+    if (SP::GetCurrentGameMode() == kGameCiv) {
+        if (KindIsActive((IObj *)pObject))
             return;
         if (FUN_00b18740(pObject) && !FUN_00b18760(pObject))
             return;
@@ -841,7 +841,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             if (selectable)
                 ShowObjectRollover(selectable);
 
-            bool isCiv = GetCurrentGameMode() == kGameCiv;
+            bool isCiv = SP::GetCurrentGameMode() == kGameCiv;
             if (isCiv && CivModeStrategy()->GetToolInfo()->IsToolActive()) {
                 cursorMgr->SetLocalCursor(0x600cd69);
                 return true;
@@ -988,7 +988,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 mpSelectionVerbCursor->SetObject(0);
             }
 
-            if (ufo && GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
+            if (ufo && SP::GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
                 eastl::vector_s00e3_5370<ObjectRef> selection;
                 terrainCursor->GetSelection(selection, 0x137e8e0);
                 Vector3 pos = ufo->mSpatial.GetPosition();
@@ -1032,7 +1032,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                             return true;
                         mbTerrainEffectShown = true;
                         GameView()->GetTerrainPoint(&pos, 1, gInvalidScreenPos);
-                        PlayAudio(0xab355c8f, GetRecorderState());
+                        RecordEvent2(0xab355c8f, GetRecorderState());
                         GameView()->PlayEffect(0x37ac469, &pos, &gEffectDirection);
                         return true;
                     }
@@ -1106,7 +1106,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
         IWindow* root = mpCityRollover->GetRootWindow();
         if (root && !root->IsAncestorOf(focus))
             HideCityRollover();
-        if (!IsPieMenuWindow(focus))
+        if (!cSPPieMenu_ContainsWindow(focus))
             HideUTFMenu(1);
     }
     cCursorManager* cursorMgr = CursorManager();
