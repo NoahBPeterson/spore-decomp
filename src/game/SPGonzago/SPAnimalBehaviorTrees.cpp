@@ -4336,7 +4336,10 @@ struct BtChild {
 };
 struct cCreature_s00d8_e8d0;
 struct CreatureContext {                 // object returned by cCreature::Get()
-    u8           mPad000[0x15c];  // +0x000
+    u8           mPad000[0x40];   // +0x000
+    void**       mpMembersBegin;  // +0x040
+    void**       mpMembersEnd;    // +0x044
+    u8           mPad048[0x114];  // +0x048
     u32          mn15C;           // +0x15c
     u8           mPad160[4];      // +0x160
     cCreature_s00d8_e8d0*   mp164;           // +0x164
@@ -4349,11 +4352,24 @@ struct Herd {
     void* GetPosition();          // 0x00c6acc0
 };
 struct TimeOfDay {
-    int Get();                    // 0x00bc2b80
+    int IsNight(void* pPosition);     // 0x00bc2b80
 };
 TimeOfDay* __cdecl FUN_00bc30b0_s00d8_e8d0();       // 0x00bc30b0
+struct WorldEvent {                      // 0x7b4 bytes
+    u32          mn000;           // +0x000
+    int          mnMinMembers;    // +0x004  smallest herd that may do it
+    u8           mPad008[0x7a0 - 0x008];
+    int          mnTimeOfDay;     // +0x7a0  0 any, 1 or 2
+    u32          mn7A4;           // +0x7a4
+    u32          mnAgeMask;       // +0x7a8  0 any
+    u8           mPad7AC[0x7b4 - 0x7ac];
+};
+struct WorldEventVector {
+    WorldEvent*  mpBegin;         // +0x00
+    WorldEvent*  mpEnd;           // +0x04
+};
 struct WEMap_s00d8_e8d0 {
-    void* FUN_00bc7610(void* pSet, int nB);         // 0x00bc7610
+    WorldEventVector* FUN_00bc7610(u32 nSet, char bB);   // 0x00bc7610
 };
 WEMap_s00d8_e8d0* __cdecl FUN_00b3d4e0_s00d8_e8d0();   // 0x00b3d4e0
 struct DramaMgr {
@@ -4435,6 +4451,29 @@ struct IntVec16 {
 
     void push_back(int value); // 0x00422380
     void Release();            // 0x007a41a0
+};
+struct IntVec {                          // eastl::fixed_vector<uint32_t, 16>
+    uint32_t* mpBegin;       // +0x00
+    uint32_t* mpEnd;         // +0x04
+    uint32_t* mpCapacity;    // +0x08
+    uint32_t  mAllocator;    // +0x0c
+    uint32_t* mpPoolBegin;   // +0x10
+    uint32_t  mUnknown14;    // +0x14
+    uint32_t  mBuffer[16];   // +0x18
+
+    IntVec()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 16;
+    }
+    ~IntVec()
+    {
+        if (mpBegin != 0 && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void push_back(const uint32_t& nValue);   // 0x00422380
 };
 struct Stock {
     void** mpBegin;
@@ -17223,17 +17262,10 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
 // @ 0x00d8f560
 float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, BehaviorStimuli* bs, u8* out)
 {
-    void* __cdecl FUN_00bc9b00(u32 id, void* fn, void* arg);
-
-    void* __cdecl FUN_00bc7610(void* a, int b);
-    void* __cdecl FUN_00bc30b0(void* a);
-
     if (c->mbF90 == 0 || (flags & 0x40000) != 0)
         return 0.0f;
 
-    const u32 kId = 0x564c368;
-    void* mgr = FUN_00bc9b00(kId, (void*)0x00d7b310, c);
-    int node = ((OrderManager*)mgr)->FindNode(kId, (void*)0x00d7b310, c);
+    int node = (int)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x564c368, FUN_00d7b310, c);
     if (node != 0) {
         if (bs != 0)
             bs->GetAny();
@@ -17242,53 +17274,38 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
         return 1.0f;
     }
 
-    double r = ((RandomLCG*)0x01601760)->UniformDouble();
-    if (r <= 0.25) {
-        CreatureContext* ctx = c->Get();
-        void* set = (void*)(((ctx->mn15C != 7) ? 0u : 0x26u) + 0x564c4afu);
-        ((void (__cdecl*)(void*, int))::SP::CinematicManager)(set, 0);
-        int* vec = (int*)FUN_00bc7610(set, 0);
-        if (vec[0] != vec[1]) {
-            void* pos = ctx->GetPosition();
-            void* tod = FUN_00bc30b0(pos);
-            int height = ((TimeOfDay*)tod)->Get();
-            u32 hi = *(u32*)((char*)ctx + 0x44);
-            u32 lo = *(u32*)((char*)ctx + 0x40);
-            u32 mask = c->FUN_c0b7a0() ? 1u : 0u;
-            if (c->FUN_c0b780())
-                mask |= 2u;
-
-            int n = (vec[1] - vec[0]) / 0x7b4;
-            IntVec16 cand;
-            cand.mpBegin = cand.mInline;
-            cand.mpEnd   = cand.mInline;
-            cand.mpCap   = cand.mInline + 16;
-            for (int i = 0; i < n; ++i) {
-                int entry = i * 0x7b4 + vec[0];
-                if ((*(int*)(entry + 0x7a0) == 0 ||
-                     *(int*)(entry + 0x7a0) == 2 - (height != 0 ? 1 : 0)) &&
-                    *(int*)(entry + 4) <= (int)((hi - lo) >> 2) &&
-                    (*(u32*)(entry + 0x7a8) == 0 ||
-                     (mask & *(u32*)(entry + 0x7a8)) != 0)) {
-                    cand.push_back(i);
-                }
-            }
-
-            if (cand.mpBegin != cand.mpEnd) {
-                u32 cnt = (u32)(cand.mpEnd - cand.mpBegin);
-                u32 pick = ((RandomLCG*)0x01601760)->UniformU32(cnt);
-                void* chosen = (void*)cand.mpBegin[pick];
-                if (bs != 0)
-                    bs->GetAny();
-                bs->mp18 = chosen;
-                bs->mp1C = set;
-                *out = 1;
-                cand.Release();
-                return 1.0f;
-            }
-            cand.Release();
-        }
+    if (((::EA::Random::RandomLinearCongruential*)&gRandom_1601760)->RandomDoubleUniform() > g_kQuarter)
         return 0.0f;
+
+    CreatureContext* herd = c->Get();
+    u32 nSet = herd->mn15C == 7 ? 0x564c4af : 0x564c4d5;
+    WorldEventVector& events = *FUN_00b3d4e0_s00d8_e8d0()->FUN_00bc7610(nSet, 0);
+    if (events.mpBegin == events.mpEnd)
+        return 0.0f;
+
+    int nTimeOfDay = FUN_00bc30b0_s00d8_e8d0()->IsNight(herd->GetPosition()) ? 1 : 2;
+    int nMembers = (int)(herd->mpMembersEnd - herd->mpMembersBegin);
+    u32 nAgeMask = 0;
+    if (c->FUN_c0b7a0())
+        nAgeMask = 1;
+    if (c->FUN_c0b780())
+        nAgeMask |= 2;
+
+    IntVec candidates;
+    for (uint32_t i = 0, nEvents = (uint32_t)(events.mpEnd - events.mpBegin); (int)i < (int)nEvents; ++i) {
+        const WorldEvent& event = events.mpBegin[i];
+        if ((event.mnTimeOfDay == 0 || event.mnTimeOfDay == nTimeOfDay) && event.mnMinMembers <= nMembers &&
+            (event.mnAgeMask == 0 || (nAgeMask & event.mnAgeMask) != 0))
+            candidates.push_back(i);
+    }
+    if (candidates.mpBegin != candidates.mpEnd) {
+        uint32_t nChosen = candidates.mpBegin[gRandom_1601760.RandomUint32Uniform(candidates.size())];
+        if (bs != 0)
+            bs->GetAny();
+        bs->mp18 = (void*)nChosen;
+        bs->mp1C = (void*)nSet;
+        *out = 1;
+        return 1.0f;
     }
     return 0.0f;
 }
