@@ -344,13 +344,13 @@ struct SimpleVectorCell {
   CellData_s0095_4a00** mpCapacity; // +0x8
   int mPad0;             // +0xc
   int mPad1;             // +0x10
+  int mCount;            // +0x14
 
-  void push_back(CellData_s0095_4a00* const& value) {
-    CellData_s0095_4a00* v = value;
+  void push_back(CellData_s0095_4a00* p) {
     if (mpEnd < mpCapacity)
-      ::new (mpEnd++) CellData_s0095_4a00*(v);
+      ::new (mpEnd++) CellData_s0095_4a00*(p);
     else
-      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&value);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&p);
   }
 };
 }
