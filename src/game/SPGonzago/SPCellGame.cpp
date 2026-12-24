@@ -4681,9 +4681,9 @@ int FUN_00e58e30()
   t.Release();
   return result;}
 
-// A cell world's advection entries. The names playerSize, strength, variance and advect are in retail's own reflection
-// data ("cAdvectEntry"); period, numAdvect and the numbered members are named here. An entry's playerSize is a level's
-// size key, or -1 for the entry used when no other fits.
+// A cell world's advection entries. "cAdvectEntry", "playerSize", "strength", "variance" and "advect" are among retail's
+// reflection strings; which member each one names, and the other member names, are our reading. An entry's playerSize is
+// a level's size key, or -1 for the entry used when no other fits.
 struct cAdvectEntry {
   int   field_00;
   int   playerSize;   // +0x04
