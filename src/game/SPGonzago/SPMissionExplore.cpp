@@ -297,24 +297,42 @@ void __fastcall FUN_00c50c30(void* ecx_this, void* edx, void* city)
         (*(void (__thiscall**)(void*))((char*)vtbl(d.mpText) + 4))(d.mpText);
 }
 
+struct VisitedPos {
+    float x, y, z;
+    VisitedPos() {}
+    VisitedPos(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    float LengthSquared() const { float s = x * x; s += z * z; s += y * y; return s; }
+};
+inline VisitedPos operator-(const VisitedPos& a, const VisitedPos& b) { return VisitedPos(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct VisitedCity { VisitedPos mPosition; bool mbVisited; float mWeight; };   // 0x14 bytes
+struct VisitedCityVector {
+    VisitedCity* mpBegin;
+    VisitedCity* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    VisitedCity& operator[](int n) { return mpBegin[n]; }
+};
+struct ExploreMission {
+    char pad000[0x214];
+    VisitedCityVector mVisited;                      // +0x214
+};
+struct CitySpatial {                                 // the city's part at +0x120
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual const VisitedPos& GetPosition();         // +0x2c
+};
+struct CityWithSpatial { char pad000[0x120]; CitySpatial mSpatial; };
+
 // @ 0x00c50d20
 float* __fastcall FUN_00c50d20(void* ecx_this, void* edx, void* city)
 {
     (void)edx;
-    float* pos = (float*)(*(void* (__thiscall**)(void*))((char*)vtbl((char*)city + 0x120) + 0x2c))((char*)city + 0x120);
-    struct CityRec { float x, y, z; unsigned char b; float w; };  // 0x14 bytes
-    char* begin = (char*)ld32(ecx_this, 0x214);
-    int count = (ld32(ecx_this, 0x218) - (int)begin) / 0x14;
-    if (count <= 0)
-        return 0;
-    CityRec* rec = (CityRec*)begin;
-    for (int i = 0; i < count; i++, rec++) {
-        float dx = rec->x - pos[0];
-        float dz = rec->z - pos[2];
-        float dy = rec->y - pos[1];
-        float dist = dx * dx + dz * dz + dy * dy;
-        if (100.0f > dist)
-            return (float*)rec;
+    ExploreMission* self = (ExploreMission*)ecx_this;
+    const VisitedPos& pos = ((CityWithSpatial*)city)->mSpatial.GetPosition();
+    for (int i = 0, n = self->mVisited.size(); i < n; ++i) {
+        VisitedCity* pCity = &self->mVisited[i];
+        if ((pCity->mPosition - pos).LengthSquared() < 100.0f)
+            return (float*)pCity;
     }
     return 0;
 }

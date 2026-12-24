@@ -104,12 +104,15 @@ struct HTStub {                     // 0x20-byte EASTL hashtable head
     int   mnUnk18;                  // +0x18 (0)
     int   mnUnk1c;                  // +0x1c (ctor leaves it alone)
     void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x00693230 (thiscall, ret 8)
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
 };
 struct VecStub {                    // EASTL vector head (only erase is used here)
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
     void** mpCapacity;              // +0x08
     void erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
+    void clear() { erase(mpBegin, mpEnd); }
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct IMessageServer {             // 0x67dcc0 result
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
@@ -694,6 +697,14 @@ void SP::cCameraManager::LoadControllers()
     }
 }
 
+struct CheatName_007c6db0 {
+    char* mpBegin;
+    char* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    const char* c_str() const { return mpBegin; }
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+};
+
 // @ 0x007c6db0
 bool cCameraManager_s007c_6750::Shutdown()
 {
@@ -702,20 +713,21 @@ bool cCameraManager_s007c_6750::Shutdown()
     IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms != 0)
         ms->m11(this, 0xf62def, 0xffffd8f1u);
+    CheatName_007c6db0& name = *reinterpret_cast<CheatName_007c6db0*>(&mCheatBegin);
     ICheatManager* cheat = (ICheatManager*)SP::CheatManager();
-    if (cheat != 0 && mCheatBegin != mCheatEnd)
+    if (cheat != 0 && !name.empty())
         cheat->Unregister(mCheatBegin);
-    if (mCheatBegin != mCheatEnd) { *mCheatBegin = 0; mCheatEnd = mCheatBegin; }
-    mapID.DoFreeNodes(mapID.mpBucketArray, mapID.mnBucketCount);
-    mapID.mnElementCount = 0;
-    int n = (int)((char*)mControllersEnd - (char*)mControllersBegin) >> 2;
+    name.clear();
+    mapID.clear();
+    VecStub& controllers = *reinterpret_cast<VecStub*>(&mControllersBegin);
+    const int n = controllers.size();
     for (int i = 0; i < n; i++) {
-        void* c = mControllersBegin[i];
+        void* c = controllers.mpBegin[i];
         if (c) ((void(__thiscall*)(void*))((void**)*(void**)c)[0x14 / 4])(c);
     }
-    ((VecStub*)(void*)&mControllersBegin)->erase(mControllersBegin, mControllersEnd);
+    controllers.clear();
     mIndexA8 = 0;
-    ((VecStub*)(void*)&mControllersBegin)->erase(mControllersBegin, mControllersEnd);
+    controllers.clear();
     return true;
 }
 
@@ -846,6 +858,7 @@ struct VMHash {
     int   mnUnk18;
     int   mnUnk1c;
     void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x00693230 (thiscall, ret 8)
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
     ~VMHash() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;

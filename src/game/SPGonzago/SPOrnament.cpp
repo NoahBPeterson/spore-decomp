@@ -19,6 +19,7 @@ extern "C" char g_013f94d4[];            // 0x013f94d4
 
 #include "SP/GameNounManagerHelpers.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cGameData.h"
 #include "SP/DirtyState.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -283,6 +284,7 @@ struct OrnModel : OwnerHandle {
     u32           mFlags_04;                                  // +0x04
     u8            pad_08[0x58 - 0x08];
     f32           mAlpha_58;                                  // +0x58
+    bool IsInWorld() const { return ((mFlags_04 >> 15) & 1) != 0; }
     void Notify_16c(OwnerHandle* owner, i32 flag) {
         mpTarget->Notify(owner, flag);
     }
@@ -828,22 +830,121 @@ extern "C" int __fastcall FUN_00c40150(char* self, int edx_unused, int a4)
     return (int)(t1005);
 }
 
-// @ 0x00c40200
-bool cInteractiveOrnament::SetNextDestructedState()
-{
-    int nNext = mDestructedState + 1;
-    bool bAdvanced = false;
-    if (nNext < (mDestructedCount - mDestructedStep) / 0xc) {
-        mDestructedState = nNext;
-        void* const* pVtbl = *(void* const**)(mSpatialPrefix + 0x18);
-        void (__thiscall* pCallback)(void*, void*) =
-            (void (__thiscall*)(void*, void*))pVtbl[0x94 / 4];
-        typedef int DestructedStep[3];
-        pCallback(mSpatialPrefix + 0x18, (DestructedStep*)mDestructedStep + nNext);
-        mVisible = 0;
-        bAdvanced = true;
+// The ornament as retail lays it out: the five bases the constructor 0x00c404c0 builds, at 0x0, 0x34, 0x130 and 0x170.
+// SP::cSpatialObject here is 0xd4 bytes; the generated header still has the 0x84-byte layout of the development build.
+struct OrnamentSpatialObject {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12(); virtual void slot_13();
+    virtual void SetPosition(const Vector3& position);            // slot 14
+    virtual void slot_15(); virtual void slot_16(); virtual void slot_17(); virtual void slot_18();
+    virtual void slot_19(); virtual void slot_20(); virtual void slot_21(); virtual void slot_22();
+    virtual void slot_23(); virtual void slot_24(); virtual void slot_25(); virtual void slot_26();
+    virtual void slot_27(); virtual void slot_28(); virtual void slot_29(); virtual void slot_30();
+    virtual void slot_31(); virtual void slot_32(); virtual void slot_33(); virtual void slot_34();
+    virtual void slot_35(); virtual void slot_36();
+    virtual void SetModelKey(const Key& key);                     // slot 37
+    ~OrnamentSpatialObject();
+
+    uint8_t mPad04[0x4c];           // 0x04
+    uint32_t mFlags;                // 0x50
+    int32_t mMaterialType;          // 0x54
+    uint8_t mPad58[0x18];           // 0x58
+    bool mVisible;                  // 0x70
+    bool mPickable;                 // 0x71
+    uint8_t mPad72[0x03];           // 0x72
+    bool mInWorld;                  // 0x75
+    uint8_t mPad76[0x26];           // 0x76
+    OrnModel* mpModel;              // 0x9c
+    uint8_t mPadA0[0x34];           // 0xa0
+};
+// Carries a throwable tool; vtable 0x0146c56c.
+struct OrnamentThrowable {
+    virtual ~OrnamentThrowable();
+    OrnamentThrowable() : mPowerupType(0), mHasModel(false), mHasBeenThrown(false), mTimeInFlight(0.0f) {}
+
+    int mPowerupType;               // 0x04
+    Key mModelKey;                  // 0x08
+    bool mHasModel;                 // 0x14
+    EA::AutoRefCount<IRefCounted> mpProperties;     // 0x18
+    EA::AutoRefCount<IRefCounted> mpThrower;        // 0x1c
+    EA::AutoRefCount<IRefCounted> mpTarget;         // 0x20
+    uint8_t mPad24[0x0c];           // 0x24
+    bool mHasBeenThrown;            // 0x30
+    float mTimeInFlight;            // 0x34
+    EA::AutoRefCount<IRefCounted> mpThrowObjective; // 0x38
+    uint8_t mPad3c[0x04];           // 0x3c
+};
+struct OrnamentInteractable : public SP::cGameData, public OrnamentSpatialObject {
+    OrnamentInteractable();         // 0x00c3f9b0
+    ~OrnamentInteractable();
+
+    uint8_t mPad108[0x28];          // 0x108
+};
+// The ornament's own state: what it does when its time is up, and which destructed model it shows.
+struct OrnamentState {
+    enum tFlags { kInteracting = 1, kHasLifetime = 2, kDestroyWhenDone = 4 };
+
+    unsigned int mFlags;            // 0x00
+    bool mCanBePickedUp;            // 0x04
+    int mLifetime;                  // 0x08 milliseconds left
+    int mFadeTime;                  // 0x0c milliseconds left of the fade
+    int mDestructedState;           // 0x10
+
+    OrnamentState()
+    {
+        mFlags = 0;
+        mFadeTime = 0;
+        mCanBePickedUp = true;
+        mLifetime = -1;
+        mDestructedState = -1;
     }
-    return bAdvanced;
+    unsigned int HasFlag(unsigned int flag) const
+    {
+        const unsigned int& flags = mFlags;
+        return flags & flag;
+    }
+    void SetFlag(unsigned int flag, bool on)
+    {
+        if (on)
+            mFlags |= flag;
+        else
+            mFlags &= ~flag;
+    }
+};
+struct KeyVector {                  // eastl::vector<EA::ResourceMan::Key>
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const Key& operator[](int i) const { return mpBegin[i]; }
+};
+namespace SP {
+class cInteractiveOrnament : public OrnamentInteractable, public OrnamentThrowable, public SP::cCombatant {
+public:
+    OrnamentState mState;           // 0x238
+    KeyVector mDestructedStates;    // 0x24c model of each destructed state
+
+    cInteractiveOrnament();
+    bool SetNextDestructedState();
+    void SetLifetime(float seconds, bool keep);
+    void Update(unsigned int deltaMS);
+};
+}
+
+// @ 0x00c40200
+bool SP::cInteractiveOrnament::SetNextDestructedState()
+{
+    bool advanced = false;
+    if (mState.mDestructedState + 1 < mDestructedStates.size()) {
+        ++mState.mDestructedState;
+        SetModelKey(mDestructedStates[mState.mDestructedState]);
+        mVisible = false;
+        advanced = true;
+    }
+    return advanced;
 }
 
 bool __cdecl WriteOrnamentType(EA::IO::IStream*, const uint32_t*, int, int); // 0x0093aa70
@@ -867,36 +968,10 @@ bool cInteractiveOrnament::Write(void* pData)
 }
 
 // @ 0x00c404c0
-cInteractiveOrnament_s00c4_04c0::cInteractiveOrnament_s00c4_04c0()
+SP::cInteractiveOrnament::cInteractiveOrnament()
 {
-    mVtbl_130 = (void*)0x146c56c;
-    mpRef_134 = 0;
-    mpRef_138 = 0;
-    mpRef_13c = 0;
-    mpRef_140 = 0;
-    mByte_144 = 0;
-    mpRef_148 = 0;
-    mpRef_14c = 0;
-    mpRef_150 = 0;
-    mByte_160 = 0;
-    mField_164 = 0.0f;
-    mpRef_168 = 0;
-    mCombatant_170.Ctor_00bfd4e0();
-    mVtbl_00 = (void*)0x146cca0;
-    mVtbl_04 = (void*)0x146cc8c;
-    mSpatial.mVtbl_00 = (void*)0x146cbc8;
-    mVtbl_130 = (void*)0x146cbb8;
-    *(void**)mCombatant_170.mBytes_00 = (void*)0x146cb50;
-    mFlags_238 = 0;
-    mTimer_244 = 0;
-    mByte_23c = 1;
-    mLifetime_240 = -1;
-    mField_248 = -1;
-    mKeys_24c = 0;
-    mKeysEnd_250 = 0;
-    mKeysCap_254 = 0;
-    mFlags_84 |= 0x200;
-    mByte_a5 = 0;
+    OrnamentSpatialObject::mFlags |= 0x200;
+    mPickable = false;
 }
 
 // @ 0x00c40720
@@ -943,79 +1018,68 @@ void cInteractiveOrnament_s00c4_04c0::Attach_00c40800(void* effect)
 }
 
 // @ 0x00c40830
-void cInteractiveOrnament_s00c4_04c0::SetLifetime_00c40830(f32 seconds, u8 keepModel)
+void SP::cInteractiveOrnament::SetLifetime(float seconds, bool keep)
 {
-    f32 t = Clamp(seconds, 0.0f, g_146cb48);
-    mLifetime_240 = (i32)(t * g_13ec5b4);
-    if (mLifetime_240 <= 0) {
-        mFlags_238 &= 0xfffffffd;
-    } else {
-        mFlags_238 |= 2;
-    }
-    if (keepModel == 0) {
-        mFlags_238 |= 4;
-        OrnModel* model = mpModel_d0;
-        if (model != 0)
-            model->Notify_16c(model, 1);
-    } else {
-        mFlags_238 &= 0xfffffffb;
-    }
-    OrnModel* model2 = mpModel_d0;
-    if (model2 != 0)
-        model2->mAlpha_58 = DAT_01485720;
+    mState.mLifetime = (int)(SseClamp(seconds, 0.0f, 3.402823466e+38f) * 1000.0f);
+    mState.SetFlag(OrnamentState::kHasLifetime, mState.mLifetime > 0);
+    mState.SetFlag(OrnamentState::kDestroyWhenDone, !keep);
+    if (!keep && mpModel)
+        mpModel->Notify_16c(mpModel, true);
+    if (mpModel)
+        mpModel->mAlpha_58 = 1.0f;
 }
 
+// The first base's table as far as the call below: slot 13 takes the owner to set.
+struct GameDataOwnerSlots {
+    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
+    virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
+    virtual void slot_8(); virtual void slot_9(); virtual void slot_10(); virtual void slot_11();
+    virtual void slot_12();
+    virtual void SetGameDataOwner(SP::cGameData* owner);          // slot 13
+};
+
 // @ 0x00c408f0
-void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
+void SP::cInteractiveOrnament::Update(unsigned int deltaMS)
 {
-    if (mByte_a9 == 0) {
-        OrnModel* model = mpModel_d0;
-        if (model == 0)
-            return;
-        if (((model->mFlags_04 >> 15) & 1) == 0)
-            return;
-        model->Notify_16c(model, 0);
+    if (!mInWorld) {
+        if (mpModel && mpModel->IsInWorld())
+            mpModel->Notify_16c(mpModel, false);
         return;
     }
-    if (mFlags_238 & 1)
+    if (mState.mFlags & OrnamentState::kInteracting)
         return;
-    if ((mFlags_238 & 2) == 0)
+    if (!mState.HasFlag(OrnamentState::kHasLifetime))
         return;
-    i32 life = mLifetime_240;
-    if (life > 0) {
-        life -= dt;
-        mLifetime_240 = life;
-        if (life <= 0) {
-            mLifetime_240 = 0;
-            mTimer_244 = 0xbb8;
+    if (mState.mLifetime > 0) {
+        mState.mLifetime -= deltaMS;
+        if (mState.mLifetime <= 0) {
+            mState.mLifetime = 0;
+            mState.mFadeTime = 3000;
         }
     }
-    if (mTimer_244 <= 0)
-        return;
-    OrnModel* model = mpModel_d0;
-    if (model != 0) {
-        mTimer_244 -= dt;
-        if (mTimer_244 > 0) {
-            f32 secs = (f32)dt * g_13f9428;
-            f64 f = pow(g_1447a10, (f64)secs);
-            model->mAlpha_58 = (f32)(f * (f64)model->mAlpha_58)
-                             + (f32)((1.0 - f) * (f64)g_13eb960);
-            mpModel_d0->mFlags_04 |= 2;
-            return;
+    if (mState.mFadeTime > 0) {
+        if (mpModel) {
+            mState.mFadeTime -= deltaMS;
+            if (mState.mFadeTime <= 0) {
+                if (mState.HasFlag(OrnamentState::kDestroyWhenDone))
+                    mpModel->mAlpha_58 = 0.0f;
+            } else {
+                const float keep = powf(0.1f, deltaMS * 0.001f);
+                mpModel->mAlpha_58 = (1.0f - keep) * 0.01f + keep * mpModel->mAlpha_58;
+                mpModel->mFlags_04 |= 2;
+                return;
+            }
         }
-        if (mFlags_238 & 4)
-            model->mAlpha_58 = 0.0f;
-    }
-    if (mFlags_238 & 4) {
-        (**(void (__thiscall**)(void*, i32))(*(void***)this + 0xd))(this, 0);
-        (**(void (__thiscall**)(void*, void*))(*(void***)&mSpatial + 0xe))(&mSpatial, &g_168e65c);
-        mByte_a9 = 0;
-        OrnModel* m = mpModel_d0;
-        if (m != 0)
-            m->Notify();
-    } else {
-        SP::NounManager()->RemoveNoun((SP::cGameData*)this);
-        mTimer_244 = 0;
+        if (!mState.HasFlag(OrnamentState::kDestroyWhenDone)) {
+            SP::NounManager()->RemoveNoun(this);
+            mState.mFadeTime = 0;
+        } else {
+            reinterpret_cast<GameDataOwnerSlots*>(this)->SetGameDataOwner(0);
+            mInWorld = false;
+            SetPosition(reinterpret_cast<const Vector3&>(g_168e65c));
+            if (mpModel)
+                mpModel->Notify();
+        }
     }
 }
 

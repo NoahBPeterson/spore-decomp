@@ -71,6 +71,13 @@ struct CellArray {
 };
 typedef void (__thiscall* ThiscallVoid)(void*);
 struct BoolVec {
+    void Init()
+    {
+        f14 = 0;
+        begin = buf;
+        end = begin;
+        cap = begin + 16;
+    }
     unsigned char* begin;   // +0x00
     unsigned char* end;     // +0x04
     unsigned char* cap;     // +0x08
@@ -80,6 +87,12 @@ struct BoolVec {
     unsigned char  buf[16]; // +0x18
 };
 struct Vec3p {
+    void Init()
+    {
+        begin = 0;
+        end = 0;
+        cap = 0;
+    }
     void* begin;   // +0x00
     void* end;     // +0x04
     void* cap;     // +0x08
@@ -181,6 +194,8 @@ void* CellArray::Destroy(unsigned flags)
     return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x007004d0
 cCellList* cCellList::Construct()
 {
@@ -190,43 +205,17 @@ cCellList* cCellList::Construct()
     f00c = 0;
     f010 = 0;
     f014 = 0;
+    _ReadWriteBarrier();
     vt = (void*)g_140c464;
 
-    v018.f14 = 0;
-    v018.begin = v018.buf;
-    v018.end = v018.begin;
-    v018.cap = v018.begin + 16;
-
-    v040.f14 = 0;
-    v040.begin = v040.buf;
-    v040.end = v040.begin;
-    v040.cap = v040.begin + 16;
-
-    v068.f14 = 0;
-    v068.begin = v068.buf;
-    v068.end = v068.begin;
-    v068.cap = v068.begin + 16;
-
-    v090.f14 = 0;
-    v090.begin = v090.buf;
-    v090.end = v090.begin;
-    v090.cap = v090.begin + 16;
-
-    v0b8.f14 = 0;
-    v0b8.begin = v0b8.buf;
-    v0b8.end = v0b8.begin;
-    v0b8.cap = v0b8.begin + 16;
-
-    v0e0.begin = 0;
-    v0e0.end = 0;
-    v0e0.cap = 0;
-    v0f4.begin = 0;
-    v0f4.end = 0;
-    v0f4.cap = 0;
-    v108.begin = 0;
-    v108.end = 0;
-    v108.cap = 0;
-
+    v018.Init();
+    v040.Init();
+    v068.Init();
+    v090.Init();
+    v0b8.Init();
+    v0e0.Init();
+    v0f4.Init();
+    v108.Init();
     Vector3 mn;
     mn.x = FLT_MAX;
     mn.y = FLT_MAX;
@@ -237,7 +226,8 @@ cCellList* cCellList::Construct()
     mx.y = -FLT_MAX;
     mx.z = -FLT_MAX;
     mMax = mx;
-    f134 = 1.0f;
+    float& weight = f134;
+    weight = 1.0f;
     f138 = 0;
     f13c = 0;
     return this;

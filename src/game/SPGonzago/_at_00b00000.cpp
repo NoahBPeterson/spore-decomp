@@ -17,6 +17,8 @@ extern "C" char g_1567428[];
 #include "../include/SP/cDataSerializerGeneric.h"
 #include "../include/SP/cIObjectDatabaseOStream.h"
 #include "../include/eastl/memory.h"
+#include "EA/Stopwatch.h"
+#include "SP/cGonzagoSubsystem.h"
 #include "SP/Accessor.h"
 namespace SP { void* GetActivePlanet(); }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -966,30 +968,58 @@ struct JobVector {
 };
 // @ 0x00b0d710
 void ObjVec::InsertN(void* at, u32 count, void** val) { ((JobVector*)this)->Insert((JobRef*)at, count, *(const JobRef*)val); }
-// @ 0x00b0d8d0
-void* cSkinner::Construct()
-{
-    u32 z = 0;
-    mpVftable = VTBL_LISTENERBASE; ((cGonzago*)((char*)this + 4))->Construct();
-    mpVftable = VTBL_SKINNER; *(void**)((char*)this + 4) = VTBL_GONZAGO_BASE; *(void**)((char*)this + 8) = VTBL_GONZAGO_SUB;
-    *(u32*)((char*)this + 0x24) = z; *(u32*)((char*)this + 0x28) = z; *(u32*)((char*)this + 0x2c) = z;
-    list_0075f3f0* jobs = (list_0075f3f0*)((char*)this + 0x38); jobs->mpNext = jobs; jobs->mpPrev = jobs;
-    *(u32*)((char*)this + 0x44) = z; *(u32*)((char*)this + 0x48) = z; *(u32*)((char*)this + 0x4c) = z;
-    u32 sentinel = 0x3fffffffu;
-    *(u32*)((char*)this + 0x58) = sentinel; *(u32*)((char*)this + 0x5c) = sentinel;
-    *(u32*)((char*)this + 0x60) = z; *(u32*)((char*)this + 0x64) = z; *(u32*)((char*)this + 0x68) = z;
-    *(u32*)((char*)this + 0x74) = sentinel; *(u32*)((char*)this + 0x78) = sentinel;
-    *(u32*)((char*)this + 0x7c) = z; *(u32*)((char*)this + 0x80) = z; *(u32*)((char*)this + 0x84) = z;
-    *(u32*)((char*)this + 0x90) = sentinel; *(u32*)((char*)this + 0x94) = sentinel;
-    *(u32*)((char*)this + 0x98) = z; *(u32*)((char*)this + 0x9c) = z; mbA0 = (u8)z;
-    void* sw = operator new[](0x18, STR_STOPWATCH, 0, 0, 0, 0);
-    if (sw != 0) sw = ((Stopwatch_s00b0d2a0*)sw)->Init(3, 0);
-    *(void**)((char*)this + 0x20) = sw;
-    if ((*(u32*)sw | *(u32*)((char*)sw + 4)) == 0) {
-        if (*(u32*)((char*)sw + 0x10) == 1) { u64 t = __rdtsc(); *(u32*)sw = (u32)t; *(u32*)((char*)sw + 4) = (u32)(t >> 32); }
-        else { unsigned long long q; QueryPerformanceCounter((long long*)&q); *(u32*)sw = (u32)q; *(u32*)((char*)sw + 4) = (u32)(q >> 32); }
+extern "C" char g_145cc8c[];
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
+void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
+inline void operator delete(void*, const char*, int, unsigned int, const char*, int) {}
+inline void EA::Stopwatch::Start() {
+    if (!mnStartTime) {
+        if (mnUnits == 1) mnStartTime = __rdtsc();
+    else { long long counter; QueryPerformanceCounter(&counter); mnStartTime = counter; }
     }
-    return this;
+}
+struct ListenerBase_b0d8d0 {
+    ListenerBase_b0d8d0() {}
+    virtual void OnEvent() {}
+};
+struct ListNode_b0d8d0 {
+    ListNode_b0d8d0* mpNext;
+    ListNode_b0d8d0* mpPrev;
+    void* mAllocator;
+    ListNode_b0d8d0() { mpNext = this; mpPrev = this; }
+};
+struct PtrVector_b0d8d0 {
+    void** mpBegin; void** mpEnd; void** mpCapacity;
+    void* mAllocator[2];
+    PtrVector_b0d8d0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct SlotList_b0d8d0 {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    void* mAllocator[2];
+    unsigned int mnFirst;
+    unsigned int mnLast;
+    SlotList_b0d8d0() : mpBegin(0), mpEnd(0), mpCapacity(0), mnFirst(0x3fffffffu), mnLast(0x3fffffffu) {}
+};
+struct cSkinner_b0d8d0 : ListenerBase_b0d8d0, SP::cGonzagoSubsystem {
+    EA::Stopwatch* mpStopwatch;         // +0x20
+    PtrVector_b0d8d0 mAgents;           // +0x24
+    ListNode_b0d8d0 mJobs;              // +0x38
+    
+    SlotList_b0d8d0 mSlotsA;            // +0x44
+    SlotList_b0d8d0 mSlotsB;            // +0x60
+    SlotList_b0d8d0 mSlotsC;            // +0x7c
+    unsigned int mf98;
+    unsigned int mf9c;
+    bool mbDone;                        // +0xa0
+    cSkinner_b0d8d0();
+    virtual void InitGonzagoSubsystem();
+};
+// @ 0x00b0d8d0
+cSkinner_b0d8d0::cSkinner_b0d8d0()
+    : mf98(0), mf9c(0), mbDone(false)
+{
+    mpStopwatch = new(g_145cc8c, 0, 0, 0, 0) EA::Stopwatch(3, false);
+    mpStopwatch->Start();
 }
 // @ 0x00b0d380
 void* cSkinner::FindMatchingSlot(Agent* profile, u32 arg3, u32 arg4, u32 arg5)

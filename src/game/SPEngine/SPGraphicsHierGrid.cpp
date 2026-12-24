@@ -1729,33 +1729,30 @@ void __thiscall GridVector::Resize(unsigned n)
     reinterpret_cast<GridVector_00704140*>(this)->resize(n);
 }
 
+inline void SetCentre(cSPVector3& d, const cSPVector3& a, const cSPVector3& h) { const cSPVector3 c(a.x + h.x, a.y + h.y, a.z + h.z); d.x = c.x; d.y = c.y; d.z = c.z; }
 // @ 0x00704260
-bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int unused)
+bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int unused, int maxLevel)
 {
+    const float halfDiagonal = static_cast<float>(sqrt(3.0) * 0.5);
     (void)unused;
     mOrigin = origin;
     mSize = size;
     mInvSize = 1.0f / size;
     mMaxLevel = maxLevel;
-    const float halfDiagonal = 0.8660254f;   // float(sqrt(3.0) * 0.5), which retail computes at run time from the doubles at 0x013f5628 and 0x0140c4f0
-    if (maxLevel < 1 || maxLevel > 6)
+    if (maxLevel <= 0 || maxLevel > 6)
         mMaxLevel = 6;
     mNumObjects = 0;
     mTopLevel = 1000;
     mLeafLevel = 0;
     static_cast<GridVector*>(&mGrids)->Resize(static_cast<unsigned>(mMaxLevel + 1));
     for (int i = 0; i <= mMaxLevel; i++) {
-        float cells = static_cast<float>(1 << i);
-        float cs = mSize / cells;
-        mGrids.mpBegin[i].mCellSize = cs;
-        mGrids.mpBegin[i].mHalfCellSize = cs * 0.5f;
-        mGrids.mpBegin[i].mInvCellSize = cells / mSize;
-        mGrids.mpBegin[i].mCellRadius = (halfDiagonal + 1.0f) * cs;
-        SP::cGrid* g = mGrids.mpBegin + i;
-        float r = g->mHalfCellSize;
-        g->mCentreOrigin.x = mOrigin.x + r;
-        g->mCentreOrigin.y = mOrigin.y + r;
-        g->mCentreOrigin.z = mOrigin.z + r;
+        const float cells = static_cast<float>(1 << i);
+        const float cs = mSize / cells;
+        mGrids[i].mCellSize = cs;
+        mGrids[i].mHalfCellSize = cs * 0.5f;
+        mGrids[i].mInvCellSize = cells / mSize;
+        mGrids[i].mCellRadius = (halfDiagonal + 1.0f) * cs;
+        SetCentre(mGrids[i].mCentreOrigin, mOrigin, cSPVector3(mGrids[i].mHalfCellSize, mGrids[i].mHalfCellSize, mGrids[i].mHalfCellSize));
     }
     // The root cell (id 0) always exists: create it in the coarsest grid and clear its octant flags.
     SP::cGrid* const coarsest = mGrids.mpBegin;

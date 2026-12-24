@@ -43,7 +43,7 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 // ---- items of slice s007d9460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
-struct Vec3 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
 struct cMouseCameraController {           // size 0x124
@@ -347,13 +347,13 @@ void* QuatToMatrix(void* out, const float* q)
 // @ 0x007d9bd0
 bool cMouseCameraController::Begin(int, float anchorX, float anchorY, int)
 {
-    mStartCameraTheta = mCameraTheta.mCurrent;
     mAnchorX = anchorX;
-    mStartCameraPhi = mCameraPhi.mCurrent;
     mAnchorY = anchorY;
-    mStartCameraOffsetX = mCamOffset.mCurrent.x;
-    mStartCameraOffsetY = mCamOffset.mCurrent.y;
-    mStartCameraDistance = mCamOffset.mCurrent.z;
+    mStartCameraTheta = mCameraTheta.mCurrent;
+    mStartCameraPhi = mCameraPhi.mCurrent;
+    mStartCameraOffsetX = mCamOffset.mCurrent[0];
+    mStartCameraOffsetY = mCamOffset.mCurrent[1];
+    mStartCameraDistance = mCamOffset.mCurrent[2];
     mStartSubjectPosition = mSubjectPosition.mCurrent;
     return true;
 }
@@ -528,21 +528,18 @@ bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d
 {
     mStartCameraTheta    = mCameraTheta.mCurrent;
     mStartCameraPhi      = mCameraPhi.mCurrent;
-    mStartCameraOffsetX  = mCamOffset.mCurrent.x;
-    mStartCameraOffsetY  = mCamOffset.mCurrent.y;
-    mStartCameraDistance = mCamOffset.mCurrent.z;
-    mStartSubjectPosition.x = mSubjectPosition.mCurrent.x;
-    mStartSubjectPosition.y = mSubjectPosition.mCurrent.y;
-    mStartSubjectPosition.z = mSubjectPosition.mCurrent.z;
+    mStartCameraOffsetX  = mCamOffset.mCurrent[0];
+    mStartCameraOffsetY  = mCamOffset.mCurrent[1];
+    mStartCameraDistance = mCamOffset.mCurrent[2];
+    mStartSubjectPosition = mSubjectPosition.mCurrent;
 
-    float v = ((float)a * mWheelZoomScale) * k0025 * kNegFour;
-    if (mExponential) {
-        mFieldOfView.mCurrent = expf(v) * mStartCameraDistance;
-        mFieldOfView.mTarget  = mFieldOfView.mCurrent;
-    } else {
-        mFieldOfView.mCurrent = mStartCameraDistance + v;
-        mFieldOfView.mTarget  = mFieldOfView.mCurrent;
-    }
+    float v = a * mWheelZoomScale * 0.0025f;
+    v *= -4.0f;
+    if (mExponential)
+        mCamOffset.mCurrent[2] = expf(v) * mStartCameraDistance;
+    else
+        mCamOffset.mCurrent[2] = mStartCameraDistance + v;
+    mCamOffset.mTarget[2] = mCamOffset.mCurrent[2];
     return false;
 }
 

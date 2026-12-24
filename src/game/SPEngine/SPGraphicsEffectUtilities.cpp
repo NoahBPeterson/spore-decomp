@@ -107,33 +107,57 @@ cModelInstanceSet::~cModelInstanceSet() {
     if (mRenderer) (*(void (__thiscall**)(void*))(Vt(mRenderer) + 1))(mRenderer);
 }
 
+struct IModelSetRenderer {
+    virtual int AddRef() = 0;                                      // 0x00
+    virtual int Release() = 0;                                     // 0x04
+    virtual void v2() = 0; virtual void v3() = 0;
+    virtual void SetParameter(int param, int* value) = 0;          // 0x10
+    virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0; virtual void v8() = 0; virtual void v9() = 0; virtual void v10() = 0;
+    virtual bool Add(void* object, void* info, int* id) = 0;       // 0x2c
+    virtual void Remove(int id) = 0;                               // 0x30
+    virtual void v13() = 0;
+    virtual void SetVisible(int id, int visible) = 0;              // 0x38
+};
+struct ModelSetRendererPtr {
+    IModelSetRenderer* mp;
+    ModelSetRendererPtr& operator=(IModelSetRenderer* p) {
+        if (p != mp) {
+            IModelSetRenderer* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    void reset() {
+        if (mp) {
+            IModelSetRenderer* old = mp;
+            mp = 0;
+            old->Release();
+        }
+    }
+    IModelSetRenderer* operator->() const { return mp; }
+    operator IModelSetRenderer*() const { return mp; }
+};
 // @ 0x006f3df0
 void cModelInstanceSet::AddToRenderer(void* pRenderer)
 {
+    IModelSetRenderer* renderer = (IModelSetRenderer*)pRenderer;
+    ModelSetRendererPtr& current = *(ModelSetRendererPtr*)&mRenderer;
     if (mSetID >= 0) {
-        void* old = mRenderer;
-        if (old == pRenderer) return;
-        (*(void (__thiscall**)(void*, int))(Vt(old) + 12))(old, mSetID);
-        if (mRenderer) {
-            void* r = mRenderer;
-            mRenderer = 0;
-            (*(void (__thiscall**)(void*))(Vt(r) + 1))(r);
-        }
+        if (current == renderer) return;
+        current->Remove(mSetID);
+        current.reset();
         mSetID = -1;
     }
-    mState.m38 = (int)mModelKey.mInstance;
-    mState.m3c = (int)mModelKey.mGroup;
+    ModelKey k = mModelKey;
+    *(unsigned __int64*)&mState.m38 = ((unsigned __int64)k.mGroup << 32) | k.mInstance;
     mState.m40 = 9;
-    void* old = mRenderer;
-    if (old != pRenderer) {
-        if (pRenderer) (*(void (__thiscall**)(void*))(Vt(pRenderer) + 0))(pRenderer);
-        mRenderer = pRenderer;
-        if (old) (*(void (__thiscall**)(void*))(Vt(old) + 1))(old);
-    }
-    if (mRenderer) {
-        if ((*(char (__thiscall**)(void*, void*, int*, int*))(Vt(mRenderer) + 11))(mRenderer, this, &mState.m38, &mSetID)) {
-            (*(void (__thiscall**)(void*, int, int*))(Vt(mRenderer) + 4))(mRenderer, 9, &m5c);
-            (*(void (__thiscall**)(void*, int, int))(Vt(mRenderer) + 14))(mRenderer, mSetID, 1);
+    current = renderer;
+    if (current) {
+        if (current->Add(this, &mState.m38, &mSetID)) {
+            current->SetParameter(9, &m5c);
+            current->SetVisible(mSetID, 1);
             Update();
         }
     }

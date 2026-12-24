@@ -36,3 +36,4 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?FUN_0075f020@@YAXXZ  0075f020  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?erase_thunk@RenderJobList@@QAEPAXPAX@Z  0075f7d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CallFactory@@YAXPAX@Z  0075d920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?BuildPaletteTable@@YGXM@Z  0075dc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1866,51 +1866,48 @@ void __fastcall FUN_00c5bf80(ElemVec* vec, void* dummy, MissionElem* pos, Missio
   }
 }
 
+struct RaidPosition {
+  float x, y, z;
+  RaidPosition(const RaidPosition& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct RaidCombatTuning { s32 GetWeaponLevel(RaidPosition pos); };   // 0x0102a360
+inline void EraseElement(ElemVec* vec, MissionElem* it)
+{
+  if (it + 1 < vec->end)
+    CopyMissionElementsForward(it + 1, vec->end, it);
+  --vec->end;
+}
+
 // @ 0x00c5c0f0
 void __cdecl FUN_00c5c0f0(ElemVec* vec, cPlanet* planet, s32* count, u32 unused, float* out, s32 n)
 {
   (void)unused;
   if (FUN_00fe3b10((cGalaxyPlanet*)planet) != 0)
     return;
-
-  {
-    cPlaceList* pl = planet->p13c;
-    cPlaceList* city = (cPlaceList*)((::cBioElemSort*)pl)->SortBanners();
-    if (pl == 0)
-      return;
-    if (pl->FUN_00b8e040(*(u32*)0x016922ac) == 0)
-      return;
-
-    {
-      cSpaceCombatTuning* tun = GetSpaceCombatTuning();
-      Vec3_s00c5_b9c0* cityPos = city->GetCitiesPos();
-      s32 level = tun->GetWeaponLevel(*cityPos);
-      float dps = tun->GetBackgroundUberTurretDPS();
-      float hp  = ((cSPSpaceCombatTuning_s0102_97e0*)tun)->GetUFOHealth(5, level);
-      float total = (float)n;
-      MissionElem* it;
-      float remain;
-
-      if (n < 0)
-        total += 4294967296.0f;
-      total = total * 0.001f * dps + *out;
-      *out = 0.0f;
-
-      for (it = vec->begin; it != vec->end && it->id != 5; ++it)
-        ;
-      remain = total;
-      while (*count > 0 && hp <= remain && it != vec->end) {
-        if (it->id == 5) {
-          if (it + 1 < vec->end)
-            CopyMissionElementsForward(it + 1, vec->end, it);
-          vec->end -= 1;
-          *count -= 1;
-          remain -= hp;
-        }
-      }
-      *out = remain;
+  cPlaceList* places = planet->p13c;
+  cPlaceList* city = (cPlaceList*)((::cBioElemSort*)places)->SortBanners();
+  if (places == 0 || planet->p13c->FUN_00b8e040(SP::kPlaceUberTurretID) == 0)
+    return;
+  cSpaceCombatTuning* tuning = GetSpaceCombatTuning();
+  s32 level = ((RaidCombatTuning*)tuning)->GetWeaponLevel(*(const RaidPosition*)city->GetCitiesPos());
+  float dps = tuning->GetBackgroundUberTurretDPS();
+  float health = ((cSPSpaceCombatTuning_s0102_97e0*)tuning)->GetUFOHealth(5, level);
+  float damage = *out + dps * ((float)(u32)n * 0.001f);
+  *out = 0.0f;
+  MissionElem* it = vec->begin;
+  for (MissionElem* last = vec->end; it != last; ++it)
+    if (it->id == 5)
+      break;
+  while (*count > 0 && health <= damage && it != vec->end) {
+    if (it->id != 5) {
+      it = vec->end;
+      continue;
     }
+    EraseElement(vec, it);
+    --*count;
+    damage -= health;
   }
+  *out = damage;
 }
 
 // @ 0x00c5c240

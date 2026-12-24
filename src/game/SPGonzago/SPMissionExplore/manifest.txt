@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?HandleMessage@IMissionHandler@SP@@UAE_NIPAX@Z  00c51b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?AbortToRewardState@cSPMissionExplore@SP@@QAEXXZ  00c51e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?Construct@cSPMissionExplore@SP@@QAEPAV12@XZ  00c50f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50d20@@YIPAMPAX00@Z  00c50d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

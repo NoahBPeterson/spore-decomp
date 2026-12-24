@@ -178,16 +178,15 @@ void MomentPass(int* wt, int* mr, int* mg, int* mb, float* weights)
 // @ 0x006e1480
 int BoxMoments(const WuBox* box, const int* array)
 {
-    int b1 = box->b1;
-    int b0 = box->b0;
-    int r1g1 = (box->g1 + box->r1 * 0x41) * 0x41;
-    int r1g0 = (box->r1 * 0x41 + box->g0) * 0x41;
-    int r0g1 = (box->r0 * 0x41 + box->g1) * 0x41;
-    int r0g0 = (box->r0 * 0x41 + box->g0) * 0x41;
-    return ((((*(int*)((int)array + (b0 + r0g1) * 4) - *(int*)((int)array + (r0g0 + b0) * 4))
-              - *(int*)((int)array + (r0g1 + b1) * 4)) - *(int*)((int)array + (r1g0 + b1) * 4))
-             - *(int*)((int)array + (b0 + r1g1) * 4)) + *(int*)((int)array + (r0g0 + b1) * 4)
-           + *(int*)((int)array + (r1g0 + b0) * 4) + *(int*)((int)array + (b1 + r1g1) * 4);
+    const int (*mmt)[65][65] = (const int (*)[65][65])array;
+    return mmt[box->r1][box->g1][box->b1]
+        - mmt[box->r1][box->g1][box->b0]
+        - mmt[box->r1][box->g0][box->b1]
+        + mmt[box->r1][box->g0][box->b0]
+        - mmt[box->r0][box->g1][box->b1]
+        + mmt[box->r0][box->g1][box->b0]
+        + mmt[box->r0][box->g0][box->b1]
+        - mmt[box->r0][box->g0][box->b0];
 }
 
 // @ 0x006e1520
@@ -361,17 +360,17 @@ void FillRegion(int* box, unsigned char value, int array)
     }
 }
 
+#include <string.h>
 // @ 0x006e1c50
 WuData* AllocWuData()
 {
     WuData* p = (WuData*)galloc(sizeof(WuData));
-    if (p != 0) {
-        p->weights = 0; p->wt = 0; p->mr = 0; p->mg = 0; p->mb = 0;
-        p->data = 0; p->width = 0; p->height = 0; p->stride = 0; p->big = 0;
+    if (p == 0) return 0;
+    {
+        memset(p, 0, sizeof(WuData));
         p->big = (int*)galloc(0x430c10);
         p->weights = (int*)galloc(0x10c304);
-        if (p->big != 0) {
-            if (p->weights != 0) {
+        if (p->big != 0 && p->weights != 0) {
                 memset(p->big, 0, (size_t)0x430c10);
                 memset(p->weights, 0, (size_t)0x10c304);
                 unsigned char* base = (unsigned char*)p->big;
@@ -383,9 +382,9 @@ WuData* AllocWuData()
                 base += 0x10c304;
                 p->mb = (int*)base;
                 return p;
-            }
-            gfree(p->big);
         }
+        if (p->big != 0)
+            gfree(p->big);
         if (p->weights != 0)
             gfree(p->weights);
         gfree(p);

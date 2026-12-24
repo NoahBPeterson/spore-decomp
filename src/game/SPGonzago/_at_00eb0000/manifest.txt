@@ -44,3 +44,4 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf530@@YAXPAUBadge_ebf530@@0@Z  00ebf530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?cull@WpCuller@@QAEXUWpObjArg_s00ebbfb0@@@Z  00ebbfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ??0WpRegistryObj@@QAE@XZ  00ebc120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebed50@@YAXPAXH@Z  00ebed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

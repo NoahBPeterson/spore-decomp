@@ -7,6 +7,11 @@
 #include "SP/cViewer.h"
 #include "SP/cCivData.h"
 #include "SP/cGonzagoSubsystem.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/cGameData.h"
+#include "SP/cSpatialObject.h"
 #include <intrin.h>
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cStarManager.h"
@@ -781,6 +786,12 @@ extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, cSPVector
 extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
 extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
 extern "C" { PhysWorld g_15b7b2c; }            // 0x015b7b2c
+// what the money effect flies to: a noun with a place in the world
+class MoneyTarget : public SP::cGameData, public SP::cSpatialObject {
+public:
+  using SP::cGameData::AddRef;
+  using SP::cGameData::Release;
+};
 class cSPSpaceGfx_s0103_5900 {
 public:
   void InitForGame();                     // 0x01035900
@@ -818,7 +829,10 @@ public:
   AutoRefCount_s0103_5900<World> mMoneyEffect;             // +0xac
   AutoRefCount_s0103_5900<World> mMoneyEffectPlanet;       // +0xb0
   AutoRefCount_s0103_5900<World> mMoneyEffectUFO;          // +0xb4
-  char padb8[0x100 - 0xb8];
+  AutoRefCount_s0103_5900<EA::Swarm::cIVisualEffect> mpMoneyEffect; // +0xb8
+  SP::cSpatialObject* mpMoneySource;            // +0xbc
+  AutoRefCount_s0103_5900<MoneyTarget> mpMoneyTarget; // +0xc0
+  char padc4[0x100 - 0xc4];
   bool mInitedForGame;                          // +0x100
   char pad101[3];
   cSPVector3 mVecA;                                   // +0x104
@@ -1880,47 +1894,39 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
         ((EA::Swarm::cIVisualEffect_s0103_6830*)pRes)->Release();
 }
 
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kGalaxyOffsetA;
+    mTranslation.y = kGalaxyOffsetB;
+    mTranslation.z = kGalaxyOffsetC;
+    mScale = 1.0f;
+    mRotation.Assign(reinterpret_cast<const rw::math::fpu::Matrix33Template<float, 0>&>(kIdentityMatrix_16df384));
+}
+
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+
 // @ 0x01036af0
 void FUN_01036af0()
 {
-    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
-    if (pGfx->mpEffectB8 == 0)
+    cSPSpaceGfx_s0103_5900* const gfx = reinterpret_cast<cSPSpaceGfx_s0103_5900*>(SP::SpaceGfx());
+    if (gfx->mpMoneyEffect == 0)
         return;
-
-    if (!((cEffectByName*)pGfx->mpEffectB8)->_v10b()) {
-        if (pGfx->mpEffectB8 != 0) {
-            cEffectByName* pB8 = (cEffectByName*)pGfx->mpEffectB8;
-            pGfx->mpEffectB8 = 0;
-            pB8->_v04release();
-        }
-        pGfx->mpEffectBC = 0;
-        if (pGfx->mpEffectC0 != 0) {
-            cEffectByName* pC0 = (cEffectByName*)pGfx->mpEffectC0;
-            pGfx->mpEffectC0 = 0;
-            pC0->_v04release();
-        }
+    if (!gfx->mpMoneyEffect->IsRunning()) {
+        gfx->mpMoneyEffect = 0;
+        gfx->mpMoneySource = 0;
+        gfx->mpMoneyTarget = 0;
         return;
     }
-
-    Transform xform;
-    xform.mFlags = 0;
-    xform.mnChangeCount = 0;
-    xform.mPosition.x = kGalaxyOffsetA;
-    xform.mPosition.y = kGalaxyOffsetB;
-    xform.mPosition.z = kGalaxyOffsetC;
-    xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix_16df384);
-
-    Vector3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
-    xform.mPosition = *pPos;
-    xform.mFlags |= 4;
-    xform.mnChangeCount++;
-    ((cEffectByName*)pGfx->mpEffectB8)->ApplyByName(&xform);
-
-    void* pC0 = pGfx->mpEffectC0;
-    cEffectByName* pB8 = (cEffectByName*)pGfx->mpEffectB8;
-    Vector3* pPos2 = ((cEffect34*)&((cEffectC0*)pC0)->mp34)->GetPosition(1);
-    pB8->SetEffectIndexed(9, pPos2);
+    EA::Swarm::cTransform transform;
+    transform.SetTranslation(gfx->mpMoneySource->GetPosition());
+    gfx->mpMoneyEffect->SetSourceTransform(transform);
+    gfx->mpMoneyEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamAttractorLocation, &gfx->mpMoneyTarget->GetPosition(), 1);
 }
 
 // @ 0x01036c20

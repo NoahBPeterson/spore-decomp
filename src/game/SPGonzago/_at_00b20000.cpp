@@ -3195,30 +3195,84 @@ Iterator ItemTree::erase(Iterator first, Iterator last)
 extern char g_145fda0[];   // vtable
 extern char g_145fda8[];   // vtable
 extern char g_145fdf8[];   // vtable
-// @ 0x00b2cc40 — big object destructor
-void SpaceTool::FUN_00b2cc40() {
-  char* base = (char*)this;
-  *(void**)(base + 0x00) = (void*)g_145fdf8;
-  *(void**)(base + 0x04) = (void*)g_145fda8;
-  *(void**)(base + 0x08) = (void*)g_145fda0;
-  PropertyValue* node = (PropertyValue*)(base + 0x1c8);
-  node->c260(node->m0c);
-  ((PropertyValue*)(base + 0x1ac))->c260(*(void**)(base + 0x1b8));
-  ((PropertyValue*)(base + 0x190))->nukeStr(*(void**)(base + 0x19c));
-  ((PropertyValue*)(base + 0x17c))->b002a0();
-  ((PropertyValue*)(base + 0x170))->listErase();
-  ((PropertyValue*)(base + 0x15c))->a8d0(*(void**)(base + 0x15c), *(void**)(base + 0x160));
-  void* p = *(void**)(base + 0x15c);
-  if (p && *(int*)((char*)p - 4) != 0) EastlDelete(p);
-  int h = *(int*)(base + 0x140);
-  if (h) {
-    *(int*)(base + 0x140) = 0;
-    EA::Messaging::RemoveHandler((EA::Messaging::Server *)h, (EA::Messaging::IHandler *)(*(int*)(base + 0x144)), (const unsigned int *)(*(int*)(base + 0x148)), *(int*)(base + 0x14c), *(int*)(base + 0x150));
-  }
-  Release(*(void**)(base + 0x40));
-  Release(*(void**)(base + 0x3c));
-  ((PropertyValue*)(base + 4))->gonzagoDtor();
-  *(void**)(base + 0x00) = (void*)g_13eb394;
+#include "SP/cGonzagoSubsystem.h"
+namespace port_00b2cc40 {
+struct Interface { virtual ~Interface() {} };
+struct RefObject { virtual int AddRef(); virtual int Release(); };
+struct RefPtr {
+    RefObject* mpObject;
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+struct HandlerRegistration {
+    EA::Messaging::Server*   mpServer;
+    EA::Messaging::IHandler* mpHandler;
+    const unsigned int*      mpIds;
+    int                      mnCount;
+    int                      mnPriority;
+    ~HandlerRegistration()
+    {
+        if (mpServer) {
+            EA::Messaging::Server* pServer = mpServer;
+            mpServer = 0;
+            EA::Messaging::RemoveHandler(pServer, mpHandler, mpIds, mnCount, mnPriority);
+        }
+    }
+};
+struct Vector15c {
+    int*     mpBegin;
+    int*     mpEnd;
+    int*     mpCapacity;
+    int      mAllocator[2];
+    ~Vector15c()
+    {
+        ((PropertyValue*)this)->a8d0(mpBegin, mpEnd);
+        if (mpBegin && mpBegin[-1] != 0) EastlDelete(mpBegin);
+    }
+};
+struct List170 {
+    void* mAnchor[2];
+    int   mAllocator;
+    ~List170() { ((PropertyValue*)this)->listErase(); }
+};
+struct Vector17c {
+    void* mData[5];
+    ~Vector17c() { ((PropertyValue*)this)->b002a0(); }
+};
+struct TreeNodeBase { TreeNodeBase* mpRight; TreeNodeBase* mpLeft; TreeNodeBase* mpParent; char mColor; };
+struct StringTree {
+    int          mnCompare;
+    TreeNodeBase mAnchor;
+    int          mnSize;
+    int          mAllocator;
+    ~StringTree() { ((PropertyValue*)this)->nukeStr(mAnchor.mpParent); }
+};
+struct Tree {
+    int          mnCompare;
+    TreeNodeBase mAnchor;
+    int          mnSize;
+    int          mAllocator;
+    ~Tree() { ((PropertyValue*)this)->c260(mAnchor.mpParent); }
+};
+class cMarkerSubsystem : public Interface, public SP::cGonzagoSubsystem {
+public:
+    int         mPad20[7];
+    RefPtr      mpFirst;            // +0x3c
+    RefPtr      mpSecond;           // +0x40
+    int         mPad44[63];
+    HandlerRegistration mHandler;           // +0x140
+    int         mPad154[2];
+    Vector15c   mRecords;           // +0x15c
+    List170     mList;              // +0x170
+    Vector17c   mElements;          // +0x17c
+    StringTree  mStrings;           // +0x190
+    Tree        mFirstTree;         // +0x1ac
+    Tree        mSecondTree;        // +0x1c8
+    virtual ~cMarkerSubsystem();
+};
+// @ 0x00b2cc40
+cMarkerSubsystem::~cMarkerSubsystem()
+{
+}
 }
 
 // 0x00b2cd90 — rebuild the "world layout" vector from properties (helpers first)

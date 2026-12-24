@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPMissionRaid.cpp  @FUN_00c5b210@12  00c5b210  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?InitRaidPlunderAttributes@Simulator@@YAXXZ  01347830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionRaid.cpp  ?Read_00c5cff0@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00c5cff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionRaid.cpp  ?FUN_00c5c0f0@@YAXPAUElemVec@@PAUcPlanet@@PAHIPAMH@Z  00c5c0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

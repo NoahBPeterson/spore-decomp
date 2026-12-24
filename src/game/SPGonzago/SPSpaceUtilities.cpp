@@ -562,7 +562,7 @@ struct CurveSample_s01042450 {
 struct CurveOwner_s01042450 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual const Curve_s01042450* GetCurve(float t);   // +0x28
+    virtual const Curve_s01042450* GetCurve(unsigned int nProperty);   // +0x28
 };
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
@@ -885,12 +885,12 @@ float FUN_01043150(const Curve_s01042450* pCurve, float t)
 
 // Random keyed curve pick on the queried curve's normalised time.
 // @ 0x010431e0
-float FUN_010431e0(CurveOwner_s01042450* pOwner, float t)
+float FUN_010431e0(CurveOwner_s01042450* pOwner, unsigned int nProperty)
 {
     if (pOwner == 0) {
         return 0.0f;
     }
-    const Curve_s01042450* pCurve = pOwner->GetCurve(t);
+    const Curve_s01042450* pCurve = pOwner->GetCurve(nProperty);
     int count;
     if ((pCurve->mwFlags & 0x30) != 0) {
         count = pCurve->mnCount;
@@ -932,41 +932,33 @@ float FUN_010431e0(CurveOwner_s01042450* pOwner, float t)
 // function looks the curve up at the second argument but scales by the third, so the
 // signature is (owner, lookup time, sample time, component).
 // @ 0x01043310
-float FUN_01043310(CurveOwner_s01042450* pOwner, float tLookup, float tSample, int nComponent)
+float FUN_01043310(CurveOwner_s01042450* pOwner, unsigned int nProperty, float tSample, int nComponent)
 {
     if (pOwner == 0) {
         return 0.0f;
     }
-    const CurveSample_s01042450* pCurve = (const CurveSample_s01042450*)pOwner->GetCurve(tLookup);
-    int count;
-    const float* pSamples;
-    if ((pCurve->mwFlags & 0x30) != 0) {
-        pSamples = pCurve->mpSamples;
+    const CurveSample_s01042450* pCurve = (const CurveSample_s01042450*)pOwner->GetCurve(nProperty);
+    const float* pSamples = (pCurve->mwFlags & 0x30)
+                          ? pCurve->mpSamples
+                          : (pCurve->mwInlineCount != 0 ? (const float*)&pCurve->mpSamples : 0);
+    int count = 0;
+    if (pCurve->mwFlags & 0x30)
         count = pCurve->mnCount;
-        if (count <= 0) {
-            return 0.0f;
-        }
-    }
-    else {
-        pSamples = (pCurve->mwInlineCount != 0) ? (const float*)&pCurve->mpSamples : 0;
-        if (pCurve->mwInlineCount == 0) {
-            return 0.0f;
-        }
+    else if (pCurve->mwInlineCount != 0)
         count = 1;
+    if (count <= 0) {
+        return 0.0f;
     }
-    float fScaled = (float)(count - 1) * tSample;
-    if (count == 1) {
+    const float fLast = (float)(count - 1);
+    const float fScaled = fLast * tSample;
+    if (count == 1)
         return pSamples[nComponent];
-    }
-    if (fScaled < (float)(count - 1)) {
-        int i = _mm_cvtss_si32(_mm_set_ss(fScaled));
-        if (fScaled < (float)i) {
-            i = i - 1;
-        }
-        return pSamples[nComponent + i * 4] +
-               (fScaled - (float)i) * (pSamples[nComponent + (i + 1) * 4] - pSamples[nComponent + i * 4]);
-    }
-    return pSamples[nComponent + (count - 1) * 4];
+    if (fScaled >= fLast)
+        return pSamples[(count - 1) * 4 + nComponent];
+    const int i = SseFloorToInt(fScaled);
+    const float fFirst = pSamples[i * 4 + nComponent];
+    const float fSecond = pSamples[(i + 1) * 4 + nComponent];
+    return fFirst + (fSecond - fFirst) * (fScaled - (float)i);
 }
 
 // @ 0x010433e0
