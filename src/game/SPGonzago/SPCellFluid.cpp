@@ -26,13 +26,13 @@ int g_16b39b0 = 0;        // 0x016b39b0
 // ---- items of slice s00e4d920 end
 
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_15a7b94_hex = 1065353216;         // 0x015a7b94
+float gKernelRadiusSquared = 1.0f;      // 0x015a7b94
 float g_16b39d0 = 0.0f;             // 0x016b39d0
 void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator new[])
 void  FUN_00e4dde0(void* a, void* b, int n);            // 0x00e4dde0
 namespace SP { void sFluidUpdate(int p); }              // 0x00e4e8d0
 void  FUN_00e4def0(void* p);                            // 0x00e4def0
-namespace SP { void  sUpdateParticle(void* p, int i); }                     // 0x00e4e660
+namespace SP { void sUpdateParticle(cSPFluidParticles* fluid, int particle); }             // 0x00e4e660
 int   SP_sPartitionGetNeighbors(int* a, int* b);        // 0x00e4e340
 // ---- items of slice s00e4e8d0 end
 
@@ -486,12 +486,6 @@ static __declspec(noinline) void __cdecl FUN_00e4dd20_590(float* out, float* in)
 // ---- items of slice s00e4e590 end
 
 // ---- items of slice s00e4e660 begin
-// C++ lifted from retail's machine code by a tool (vs2005-cpp il2c_lift).
-extern "C" unsigned char g_015a7b8c[];
-extern "C" unsigned char g_015a7b94[];
-extern "C" unsigned char g_016b39d4[];
-extern "C" unsigned char g_016b39d8[];
-extern "C" int __cdecl FUN_00e4e340(...);
 
 // @ 0x00e4e590
 float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const float* pos)
@@ -522,207 +516,59 @@ float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const flo
     return sum;
 }
 
+// Smoothed-particle kernel factors, computed at start-up from the smoothing radius.
+extern float kPi;                        // 0x015a7b88
+extern float gSmoothingRadius;           // 0x015a7b98
+float gMinDistanceSquared = 1.0f / 4294967296.0f;                                            // 0x015a7b8c
+const float kSmoothingRadiusSquared = gSmoothingRadius * gSmoothingRadius;            // 0x016b39c8
+const float kPressureGradientFactor = -45.0f / (kSmoothingRadiusSquared * kPi);       // 0x016b39d4
+const float kViscosityLaplacianFactor = 45.0f / (kSmoothingRadiusSquared * kPi);      // 0x016b39d8
+static float sViscosity = 0.03f;         // 0x01483ba4
+
 // @ 0x00e4e660
-extern "C" int __cdecl FUN_00e4e660(int a4, int a8)
+// Accumulates on one particle the pressure and viscosity forces of every particle within the kernel radius, looked up in
+// the partition's neighbouring cells, then scales the sum by the particle's own density.
+namespace SP {
+void sUpdateParticle(cSPFluidParticles* fluid, int particle)
 {
-    float t1004;
-    int t1;
-    int t1006;
-    int t1008;
-    int v_l72[8];
-    int v_l36[9];
-    int t2;
-    int t1009;
-    int t1010;
-    int t1011;
-    float v_l80;
-    int t1014;
-    int t14;
-    int v_l76;
-    float t1018;
-    float t1019;
-    int t6;
-    int t1020;
-    int t8;
-    int t1021;
-    int t1022;
-    int t1023;
-    int t1024;
-    float t1025;
-    float t1026;
-    float t1027;
-    float t1028;
-    float t1029;
-    float t1030;
-    float t1031;
-    float t1032;
-    float t1033;
-    float t1034;
-    float t1035;
-    float t1036;
-    float t1037;
-    float t1038;
-    float t1039;
-    float v_l88;
-    float t1040;
-    int t1041;
-    double t11;
-    float t1042;
-    float t1043;
-    float t1044;
-    float t1045;
-    float t1046;
-    float v_l84;
-    float t1047;
-    float t1048;
-    float t1049;
-    float t1050;
-    float t1051;
-    float t1052;
-    float t1053;
-    float t1054;
-    float t1055;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float t1061;
-    float t1062;
-    float t1063;
-    float t1064;
-    float t1065;
-    float t1066;
-    float t1067;
-    float t1068;
-    float t1069;
-    float t1070;
-    float t1071;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1075;
-    float t1076;
-    float t1077;
-    float t1078;
-    float t1080;
-    float t1081;
-    float t1082;
-    float t1083;
-    float t1084;
-    float t1085;
-    t1004 = (float)(*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 96004));
-    t1 = (int)((int)(a8) * (int)2);
-    t1006 = (int)((int)(a8) + t1);
-    t1008 = (int)((int)&v_l72);
-    t2 = (int)(t1006 * (int)4);
-    t1009 = (int)((int)(a4) + t2);
-    t1010 = (int)((int)&v_l72);
-    t1011 = (int)(t1009 + (int)4);
-    v_l80 = (float)(t1004);
-    t1014 = (int)FUN_00e4e340((unsigned int)(t1010), (unsigned int)(t1008));
-    t14 = (int)((int)0);
-    v_l76 = (int)(t1014);
-    if (t1014 > (int)0) {
-        t1018 = (float)((float)(*(float*)g_016b39d4));
-        t1019 = (float)((float)(0.03f));
-        do {
-            t6 = (int)((int)&v_l72);
-            t1020 = (int)(*(int*)((char*)(t6) + (t14)*4));
-            if (t1020 > (int)0) {
-                t8 = (int)((int)&v_l36);
-                t1021 = (int)(*(int*)((char*)(t8) + (t14)*4));
-                t1022 = (int)(t1021);
-                t1023 = (int)(t1021 + (int)20);
-                t1024 = (int)(t1020);
-                do {
-                    t1025 = (float)(*(float*)((char*)(t1011) + 4));
-                    t1026 = (float)(t1025 - (float)*(float*)((char*)(t1023) - 16));
-                    t1027 = (float)(*(float*)((char*)(t1011)));
-                    t1028 = (float)(*(float*)((char*)(t1022)));
-                    t1029 = (float)(*(float*)((char*)(t1011) + 8));
-                    t1030 = (float)(t1029 - (float)*(float*)((char*)(t1023) - 12));
-                    t1031 = (float)(t1026);
-                    t1032 = (float)(t1031 * t1026);
-                    t1033 = (float)(t1027);
-                    t1034 = (float)(t1033 - t1028);
-                    t1035 = (float)(t1030 * t1030);
-                    t1036 = (float)(t1034);
-                    t1037 = (float)(t1035 + t1032);
-                    t1038 = (float)(t1036 * t1034);
-                    t1039 = (float)(t1037 + t1038);
-                    v_l88 = (float)(t1039);
-                    if (!(t1039 > (float)(*(float*)g_015a7b94))) {
-                        t1040 = (float)((float)(*(float*)g_015a7b8c));
-                        if (!(t1040 > t1039)) {
-                            t1041 = (int)(*(int*)((char*)(t1023) + 8));
-                            t11 = (double)sqrt((double)(v_l88));
-                            t1042 = (float)(*(float*)((char*)((int)(a4)) + (t1041)*4 + 96004));
-                            t1043 = (float)(t1042 + v_l80);
-                            t1044 = (float)(*(float*)((char*)((int)(a4)) + (t1041)*4 + 90004));
-                            t1045 = (float)((float)(1.0f));
-                            t1046 = (float)(t1028 - t1027);
-                            v_l84 = (float)(t11);
-                            t1047 = (float)(v_l84);
-                            t1048 = (float)(t1045 - t1047);
-                            t1049 = (float)(t1044 / t1047);
-                            t1050 = (float)(t1043 * t1049);
-                            t1051 = (float)(t1050 * t1018);
-                            t1052 = (float)(t1051 * t1048);
-                            t1053 = (float)(t1052 * t1048);
-                            t1054 = (float)(t1053 * (float)(0.5f));
-                            t1055 = (float)(t1046 * t1054);
-                            t1056 = (float)(t1055 + (float)*(float*)((char*)(t1009) + 54004));
-                            t1057 = (float)((float)(*(float*)g_016b39d8));
-                            *(float*)((char*)(t1009) + 54004) = (float)(t1056);
-                            t1058 = (float)(*(float*)((char*)(t1023) - 16));
-                            t1059 = (float)(t1058 - (float)*(float*)((char*)(t1011) + 4));
-                            t1060 = (float)(t1059 * t1054);
-                            t1061 = (float)(t1060 + (float)*(float*)((char*)(t1009) + 54008));
-                            *(float*)((char*)(t1009) + 54008) = (float)(t1061);
-                            t1062 = (float)(*(float*)((char*)(t1023) - 12));
-                            t1063 = (float)(t1062 - (float)*(float*)((char*)(t1011) + 8));
-                            t1064 = (float)(t1063 * t1054);
-                            t1065 = (float)(t1064 + (float)*(float*)((char*)(t1009) + 54012));
-                            *(float*)((char*)(t1009) + 54012) = (float)(t1065);
-                            t1066 = (float)(*(float*)((char*)(t1023) - 8));
-                            t1067 = (float)(t1066 - (float)*(float*)((char*)(t1009) + 18004));
-                            t1068 = (float)(t1057 * t1019);
-                            t1069 = (float)(t1067 * t1068);
-                            t1070 = (float)(t1069 + (float)*(float*)((char*)(t1009) + 54004));
-                            *(float*)((char*)(t1009) + 54004) = (float)(t1070);
-                            t1071 = (float)(*(float*)((char*)(t1023) - 4));
-                            t1072 = (float)(t1071 - (float)*(float*)((char*)(t1009) + 18008));
-                            t1073 = (float)(t1072 * t1068);
-                            t1074 = (float)(t1073 + (float)*(float*)((char*)(t1009) + 54008));
-                            *(float*)((char*)(t1009) + 54008) = (float)(t1074);
-                            t1075 = (float)(*(float*)((char*)(t1023)));
-                            t1076 = (float)(t1075 - (float)*(float*)((char*)(t1009) + 18012));
-                            t1077 = (float)(t1076 * t1068);
-                            t1078 = (float)(t1077 + t1065);
-                            *(float*)((char*)(t1009) + 54012) = (float)(t1078);
-                        }
-                    }
-                    t1022 = (int)(t1022 + (int)32);
-                    t1023 = (int)(t1023 + (int)32);
-                    t1024 = (int)(t1024 - (int)1);
-                } while (t1024 != (int)0);
-                t1014 = (int)(v_l76);
-            }
-            t14 = (int)(t14 + (int)1);
-        } while (t14 < t1014);
+    cSPVector3& position = fluid->position[particle];
+    const float pressure = fluid->pressure[particle];
+    FluidPartEntryLocal* entries[9];
+    int counts[9];
+    const int numCells = sPartitionGetNeighbors((FluidPartGridLocal*)&fluid->partition, &position.x, entries, counts);
+    for (int cell = 0; cell < numCells; ++cell) {
+        for (int i = 0; i < counts[cell]; ++i) {
+            const FluidPartEntryLocal& other = entries[cell][i];
+            const FluidVec3Local& otherPosition = other.mA;
+            const FluidVec3Local& otherVelocity = other.mB;
+            const float dx = position.x - otherPosition.x;
+            const float dy = position.y - otherPosition.y;
+            const float dz = position.z - otherPosition.z;
+            const float distanceSquared = dx * dx + dy * dy + dz * dz;
+            if (distanceSquared > gKernelRadiusSquared || distanceSquared < gMinDistanceSquared)
+                continue;
+
+            const float distance = (float)sqrt(distanceSquared);
+            const float falloff = 1.0f - distance;
+            const float push = (fluid->pressure[other.mnIndex] + pressure) * (fluid->density[other.mnIndex] / distance)
+                * kPressureGradientFactor * falloff * falloff * 0.5f;
+            const float drag = sViscosity * kViscosityLaplacianFactor;
+            cSPVector3& acceleration = fluid->acceleration[particle];
+            acceleration.x += (otherPosition.x - position.x) * push;
+            acceleration.y += (otherPosition.y - position.y) * push;
+            acceleration.z += (otherPosition.z - position.z) * push;
+            const cSPVector3& velocity = fluid->velocity[particle];
+            acceleration.x += (otherVelocity.x - velocity.x) * drag;
+            acceleration.y += (otherVelocity.y - velocity.y) * drag;
+            acceleration.z += (otherVelocity.z - velocity.z) * drag;
+        }
     }
-    t1080 = (float)(*(float*)((char*)(t1009) + 54004));
-    t1081 = (float)(t1080 * (float)*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 90004));
-    *(float*)((char*)(t1009) + 54004) = (float)(t1081);
-    t1082 = (float)(*(float*)((char*)(t1009) + 54008));
-    t1083 = (float)(t1082 * (float)*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 90004));
-    *(float*)((char*)(t1009) + 54008) = (float)(t1083);
-    t1084 = (float)(*(float*)((char*)(t1009) + 54012));
-    t1085 = (float)(t1084 * (float)*(float*)((char*)((int)(a4)) + ((int)(a8))*4 + 90004));
-    *(float*)((char*)(t1009) + 54012) = (float)(t1085);
-    return (int)((int)(a8));
+    cSPVector3& acceleration = fluid->acceleration[particle];
+    acceleration.x *= fluid->density[particle];
+    acceleration.y *= fluid->density[particle];
+    acceleration.z *= fluid->density[particle];
 }
+}  // namespace SP
 // ---- items of slice s00e4e660 end
 
 // @ 0x00e4e8d0
@@ -736,7 +582,7 @@ void sFluidUpdate(int param_1)
     do {
         int nb[9], counts[9];
         int cnt = SP_sPartitionGetNeighbors(nb, counts);
-        float radius = *(float*)&g_15a7b94_hex;
+        float radius = gKernelRadiusSquared;
         for (int j = 0; j < cnt; ++j) {
             int k = counts[j];
             int done = 0;
@@ -773,7 +619,7 @@ void sFluidUpdate(int param_1)
         pf += 3;
         --outer;
     } while (outer != 0);
-    for (int i = 0; i < 0x5dc; ++i) SP::sUpdateParticle((void*)param_1, i);
+    for (int i = 0; i < 0x5dc; ++i) SP::sUpdateParticle((cSPFluidParticles*)param_1, i);
 }
 }  // namespace SP
 

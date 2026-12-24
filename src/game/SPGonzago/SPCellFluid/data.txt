@@ -1,3 +1,11 @@
+01483ba4 sViscosity
 01483bb4 kCellRadiusEpsilon
+015a7b88 kPi
+015a7b8c gMinDistanceSquared
+015a7b94 gKernelRadiusSquared
+015a7b98 gSmoothingRadius
 015a7b9c gInvCellSizeX
 015a7ba0 gInvCellSizeY
+016b39c8 kSmoothingRadiusSquared
+016b39d4 kPressureGradientFactor
+016b39d8 kViscosityLaplacianFactor
