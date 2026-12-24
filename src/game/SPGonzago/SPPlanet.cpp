@@ -2605,9 +2605,6 @@ struct RangeScan;
 struct TearDown {
     void** F06a40(void** slot, int flag);
 };
-struct Proximity {
-    void F06bd0(Vector3* point, float radius, RefVec* out);
-};
 struct ModelList {
     void F06cd0();
 };
@@ -3968,6 +3965,14 @@ struct EntVec {
     }
     void DestroyValues(void* first, void* last);         // 0x005f3680 (ret 8)
 };
+struct PaintItemBase {
+    virtual void AddRef();
+    virtual void Release();
+    char mGameData[0x30];                                // +0x04
+};
+struct PaintItem : PaintItemBase, SP::cSpatialObject {   // the spatial object is at +0x34
+};
+struct PaintItemRefs;
 struct PaintMode {
     union {
         uint32_t mAll;
@@ -3999,13 +4004,14 @@ struct PaintMgr : PaintHandlerBase, SP::cGonzagoSubsystem {
     int32_t  mCurrentKey;                                // +0x1b8f2c
     PaintItemVec mItems;                                 // +0x1b8f30
     RefVec_s00b0_b3d0<0x40> mVec3;                       // +0x1b8f44
-    RefVec_s00b0_b3d0<0x40> mVec4;                       // +0x1b905c
+    RefVec_s00b0_b3d0<0x40> mTrackedItems;               // +0x1b905c
     RefVec_s00b0_b3d0<0x400> mVec5;                      // +0x1b9174
     PaintMode mMode;                                     // +0x1ba18c
     PaintHandle mUnk1ba190;                              // +0x1ba190
 
     PaintMgr();                                          // 0x00b0bdb0
     virtual ~PaintMgr();                                 // 0x00b0bb50
+    void GatherItemsInRadius(const cSPVector3* center, float radius, PaintItemRefs* out);  // 0x00b06bd0
 };
 // ---- items of slice s00b0b3d0 end
 
@@ -7594,35 +7600,40 @@ void** TearDown::F06a40(void** slot, int flag)
     return slot;
 }
 
-// @ 0x00b06bd0
-void Proximity::F06bd0(Vector3* point, float radius, RefVec* out)
-{
-    out->erase(out->begin, out->end);
-    float rr = radius * radius;
-    void** it  = (void**)*(void**)((char*)this + 0x1b905c);
-    void** end = (void**)*(void**)((char*)this + 0x1b9060);
-    while (it != end) {
-        void* obj = *it;
-        Vector3* p = (Vector3*)vc_p((char*)obj + 0x34, 0x2c);
-        float dx = p->x - point->x;
-        float dy = p->y - point->y;
-        float dz = p->z - point->z;
-        if (dx * dx + dy * dy + dz * dz < rr) {
-            vc_v(obj, 0);
-            if ((char*)out->end < (char*)out->cap) {
-                void** e = (void**)out->end;
-                out->end = (char*)e + 4;
-                if (e != 0) { *e = obj; vc_v(obj, 0); }
-            } else {
-                out->insertSlow(out->end, &obj);
-                obj = *(void**)out->end;
-            }
-            if (obj != 0) vc_v(obj, 4);
-        }
-        it = it + 1;
+struct PaintItemRefs {                                   // eastl::vector<EA::AutoRefCount<PaintItem>>
+    typedef EA::AutoRefCount<PaintItemBase> value_type;
+    value_type* mpBegin;                                 // +0x00
+    value_type* mpEnd;                                   // +0x04
+    value_type* mpCapacity;                              // +0x08
+    value_type* erase(value_type* first, value_type* last);                                    // 0x00e25bd0
+    __declspec(noalias) void DoInsertValue(value_type* position, const value_type& value);     // 0x00aea5d0
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
     }
-    volatile int selfbits = (int)this;
-    if (selfbits == *(volatile int*)((char*)this + 0x1b905c)) return;
+};
+
+// @ 0x00b06bd0
+void PaintMgr::GatherItemsInRadius(const cSPVector3* center, float radius, PaintItemRefs* out)
+{
+    out->clear();
+    float radiusSq = radius * radius;
+    for (void** it = mTrackedItems.mpBegin; it != mTrackedItems.mpEnd; ++it) {
+        PaintItem* item = static_cast<PaintItem*>(*it);
+        const cSPVector3& position = item->GetPosition();
+        float dx = position.x - center->x;
+        float dy = position.y - center->y;
+        float dz = position.z - center->z;
+        float distanceSq = dx * dx;
+        distanceSq += dy * dy;
+        distanceSq += dz * dz;
+        if (distanceSq < radiusSq)
+            out->push_back(item);
+    }
 }
 
 // @ 0x00b06cd0
