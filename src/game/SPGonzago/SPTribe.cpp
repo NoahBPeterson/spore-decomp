@@ -3119,6 +3119,19 @@ struct PLRef {
         return *this;
     }
 };
+struct ArchetypeTextures : SpVec {
+    ArchetypeTextures()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+    }
+    ~ArchetypeTextures() { free(); }
+};
+struct ArchetypeProperties : PLRef {
+    ArchetypeProperties() { p = 0; }
+    ~ArchetypeProperties() { if (p) p->Release(); }
+};
 struct TribeArchetype {
     uint32_t f00, f04, f08;       // +0x00
     uint32_t mToolPreference[16]; // +0x0c
@@ -3130,35 +3143,22 @@ struct TribeArchetype {
     uint32_t f8c;                 // +0x8c
     float    f90, f94;            // +0x90
     Vector2     v98;                 // +0x98
-    SpVec    textures;            // +0xa0
+    ArchetypeTextures textures;   // +0xa0
     uint32_t padb0;
-    cPropertyList* mpRef;         // +0xb4
+    ArchetypeProperties mProperties;   // +0xb4
 
-    TribeArchetype()
+    // the static table starts at (3, 0, 10); LoadTribeArchetypeData resets the entries to (3, 10, 12)
+    explicit TribeArchetype(uint32_t a00 = 3, uint32_t a04 = 0, uint32_t a08 = 10)
+        : f00(a00), f04(a04), f08(a08), f50(0xb750af68), f8c(0), f90(10.0f), f94(10.0f)
     {
-        f00 = 3;
-        f04 = 10;
-        f08 = 12;
-        f50 = 0xb750af68;
-        f8c = 0;
-        f90 = 10.0f;
-        f94 = 10.0f;
-        textures.mpBegin = 0;
-        textures.mpEnd = 0;
-        textures.mpCapacity = 0;
-        mpRef = 0;
         FUN_011e073e(mToolPreference, 0, 0x40);
         mToolPrefCount = 0;
         FUN_011e073e(&f54, 0, 0x38);
     }
-    ~TribeArchetype()
-    {
-        if (mpRef) mpRef->Release();
-        textures.free();
-    }
     TribeArchetype& operator=(const TribeArchetype& o);           // 0x00c96840 (ret 4)
 };
-extern TribeArchetype gTribeArchetypes[96];                       // 0x01695458
+// @ 0x01355f90 ??__EgTribeArchetypes@@YAXXZ
+TribeArchetype gTribeArchetypes[96];                              // 0x01695458
 struct cRefObj { virtual void AddRef(); virtual void Release(); virtual void Release2(); };
 struct SlotPair {
     uint32_t a, b, c, d;
@@ -8424,7 +8424,7 @@ bool LoadTribeArchetypeData()
     for (uint32_t g = 0; g < 3; g++) {
         uint32_t groupID = groupIDs[g];
         for (int i = 0; i < 32; i++)
-            gTribeArchetypes[g * 32 + i] = TribeArchetype();
+            gTribeArchetypes[g * 32 + i] = TribeArchetype(3, 10, 12);
 
         PLRef pl;
         pl.p = 0;
@@ -8456,10 +8456,10 @@ bool LoadTribeArchetypeData()
                         loadedAny = true;
                         {
                             cPropertyList* cur = pl.p;
-                            if (cur != a->mpRef) {
-                                cPropertyList* old = a->mpRef;
+                            if (cur != a->mProperties.p) {
+                                cPropertyList* old = a->mProperties.p;
                                 if (cur) cur->AddRef();
-                                a->mpRef = cur;
+                                a->mProperties.p = cur;
                                 if (old) old->Release();
                             }
                         }

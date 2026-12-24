@@ -3359,27 +3359,8 @@ extern void E607_4_24();   // 0x00572810
 extern void E611_24();     // 0x00bceb00
 extern void E611_28();     // 0x00bd1780
 extern "C" void WriteSingleItem() throw(...);     // 0x00c87090
-extern "C" int   __cdecl lib_atexit(void (__cdecl*)());   // 0x011e07ef
 typedef int            s32;
 typedef float          f32;
-struct EntryB8 {
-    u32 m00;          // +0x00
-    u32 m04;          // +0x04
-    u32 m08;          // +0x08
-    u8  m0C[0x40];    // +0x0c
-    u32 m4C;          // +0x4c
-    u32 m50;          // +0x50
-    u8  m54[0x38];    // +0x54
-    u32 m8C;          // +0x8c
-    f32 m90;          // +0x90
-    f32 m94;          // +0x94
-    u8  m98[0x08];    // +0x98
-    u32 mA0;          // +0xa0
-    u32 mA4;          // +0xa4
-    u32 mA8;          // +0xa8
-    u8  mAC[0x08];    // +0xac
-    u32 mB4;          // +0xb4
-};
 // ---- items of slice s01355f90 end
 
 // ---- items of slice s00ca4320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -11326,31 +11307,6 @@ void FUN_01354df0(void)
     a.mFn5     = (void*)0x0057ce00;
     a.mIndex   = 0x39;
     ATTRS[9] = a;
-}
-
-// @ 0x01355f90
-void FUN_01355f90(void)
-{
-    EntryB8* e = (EntryB8*)0x1695458;
-    for (s32 i = 0x5f; i >= 0; --i) {
-        f32 v = *(f32*)0x1473c70;
-        e->m00 = 3;
-        e->m04 = 0;
-        e->m08 = 0xa;
-        e->m50 = 0xb750af68;
-        e->m8C = 0;
-        e->m90 = v;
-        e->m94 = v;
-        memset(e->m0C, 0, 0x40);
-        e->mA0 = 0;
-        e->mA4 = 0;
-        e->mA8 = 0;
-        e->mB4 = 0;
-        e->m4C = 0;
-        memset(e->m54, 0, 0x38);
-        ++e;
-    }
-    lib_atexit((void (__cdecl*)())0x13c42d0);
 }
 
 unsigned int FUN_00932e80(const char* s, unsigned int seed, int flag);   // 0x00932e80
