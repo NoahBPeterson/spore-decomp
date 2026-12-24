@@ -158,14 +158,6 @@ void __cdecl RemoveRegistrationCallback(int id, void* cb);                      
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
-extern "C" void __cdecl Stream_CtorA(void* stream) throw(...);
-bool __cdecl F_87ce00(void* stream, const char* name);
-bool __cdecl F_87d0b0(void* stream, void* a, void* b);
-void* __cdecl F_87ced0(void* stream, int flags);
-bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec) throw(...);
-void __cdecl F_87ce90(void* stream);
-void __cdecl F_87d070(void* stream);
 void* __cdecl F_11e2fe0(void* scope);
 bool __cdecl F_11e3350(void* stream, void* out, int flags);
 bool __cdecl F_11e34d0(void* scope);
@@ -348,7 +340,6 @@ struct EhItem { void* p; int x; ~EhItem(); };
 struct EhArr4 { EhItem v[4]; };
 struct EhHolder { uint8_t mHead[0x44]; EhArr4 a; EhArr4 b; ~EhHolder(); };
 struct GimexRecord { uint8_t mHead[0x10]; int mWidth; int mHeight; int mBpp; };
-struct StreamObj { uint8_t mStorage[0x20]; };
 struct OutRaster { uint8_t mHead[0x18]; void* mData; };
 
 struct RasterFactory {
@@ -1785,36 +1776,44 @@ bool __stdcall IsRegType(unsigned a, int b)
 EhHolder::~EhHolder()
 {}
 
+// A Gimex image file: opened from a stream, then its images are read one by one.
+struct GimexFile {
+    unsigned char mStorage[0x14];
+    GimexFile();                                                   // 0x0087cde0
+    ~GimexFile();                                                  // 0x0087d070
+    bool Open(EA::IO::IStream* stream);                            // 0x0087ce00
+    bool FindImage(unsigned int format, int* found);               // 0x0087d0b0
+    GimexRecord* ReadHeader(int flags);                            // 0x0087ced0
+    bool ReadPixels(GimexRecord* header, void* pixels, int pitch); // 0x0087cf00
+    void FreeHeader(GimexRecord* header);                          // 0x0087cef0
+    void Close();                                                  // 0x0087ce90
+};
+
+// The first half of reading a Gimex raster (PDB: ReadResourceRasterGimex_1): decodes the image to memory.
 // @ 0x00763620
-bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadState* s, const char* name, void* unused)
+bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadState* state, EA::IO::IStream* stream, void* resource)
 {
-    StreamObj stream;
-    Stream_CtorA(&stream);
-    if (!F_87ce00(&stream, name)) {
-        F_87d070(&stream);
+    GimexFile file;
+    if (!file.Open(stream))
         return false;
+    int found;
+    if (file.FindImage(state->mFormat, &found)) {
+        bool loaded = false;
+        GimexRecord* const header = file.ReadHeader(0);
+        if (header && header->mBpp == 32) {
+            state->mPitch = header->mWidth * 32 / 8;
+            state->mWidth = header->mWidth;
+            state->mHeight = header->mHeight;
+            state->mSize = state->mPitch * state->mHeight;
+            state->mBpp = header->mBpp;
+            state->mData = (unsigned char*)operator new[](state->mSize, "Graphics/RasterLoad", 0, 0, 0, 0);
+            loaded = file.ReadPixels(header, state->mData, state->mPitch);
+            file.FreeHeader(header);
+        }
+        file.Close();
+        return loaded;
     }
-    char inner[4];
-    if (!F_87d0b0(&stream, (void*)name, inner)) {
-        F_87d070(&stream);
-        return false;
-    }
-    GimexRecord* rec = (GimexRecord*)F_87ced0(&stream, 0);
-    bool ok = false;
-    if (rec != 0 && rec->mBpp == 0x20) {
-        s->mWidth = rec->mWidth;
-        s->mHeight = rec->mHeight;
-        s->mBpp = 0x20;
-        s->mPitch = rec->mWidth * 4;
-        s->mSize = s->mPitch * s->mHeight;
-        s->mData = (unsigned char*)operator new[](s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
-        ok = F_87cf00(&stream, rec, s->mData, s->mSize);
-        FUN_0087cef0(&stream, rec);
-    }
-    F_87ce90(&stream);
-    F_87d070(&stream);
-    (void)unused;
-    return ok;
+    return false;
 }
 
 struct RasterMipView : Raster { void SetMipLevelData(unsigned char*, int); };

@@ -1758,51 +1758,93 @@ struct ResourceRequestMsg {
     char pad24[4];
     int  f28;       // +0x28
 };
-struct ResourceRequestKey { int f00, f04, f08; };
+// The resource manager, its databases and the resources, with the slots HandleMessage calls.
+struct RequestedResource {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RequestSource {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual bool Read(const EA::ResourceMan::Key& key, EA::AutoRefCount<RequestedResource>& resource);   // +0x18
+};
+struct RequestManager {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual bool Write(const EA::ResourceMan::Key& key, RequestedResource* resource, int target, int flags, int unused);   // +0x18
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual unsigned int GetFileType(unsigned int type);   // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual RequestSource* FindSource(const EA::ResourceMan::Key& key);   // +0x68
+};
 
 // @ 0x007e70b0
 bool cAppSystem::HandleMessage(uint32_t msg, void* data)
 {
-    ResourceRequestMsg* d = (ResourceRequestMsg*)data;
-    if (msg > 0x255abf5u) {
-        if (msg != 0xae1cfe73u)
-            return false;
-    } else if (msg == 0x255abf5u) {
-        mMainWindowIsInFocus = d->f08 != 0;
+    ResourceRequestMsg* const message = (ResourceRequestMsg*)data;
+    switch (msg) {
+    case 0x212d3e7:
+        mGameInfo.mRealTime = 0.0f;
+        mGameInfo.mGameTime = 0.0f;
         return true;
-    } else if (msg == 0xf62add) {
-        void* mgr = SP::ResourceManager();
-        ResourceRequestKey key;
-        key.f00 = d->f18;
-        key.f04 = d->f08;
-        key.f08 = d->f10;
-        key.f04 = ((int (__thiscall*)(void*, int))(*(void***)mgr)[0x2c / 4])(mgr, key.f04);
-        d->f08 = key.f04;
-        void* obj = ((void* (__thiscall*)(void*, ResourceRequestKey*))(*(void***)mgr)[0x68 / 4])(mgr, &key);
-        if (obj) {
-            void* handle = 0;
-            if (((bool (__thiscall*)(void*, ResourceRequestKey*, void**))(*(void***)obj)[0x18 / 4])(obj, &key, &handle)) {
+    case 0xae1cfe73:
+        return true;
+    case 0xf62add: {
+        RequestManager* const manager = (RequestManager*)SP::ResourceManager();
+        EA::ResourceMan::Key key;
+        key.mType = message->f08;
+        key.mGroup = message->f10;
+        key.mInstance = message->f18;
+        const int flags = message->f20;
+        const int target = message->f28;
+        key.mType = manager->GetFileType(key.mType);
+        message->f08 = key.mType;
+        RequestSource* const source = manager->FindSource(key);
+        if (source) {
+            EA::AutoRefCount<RequestedResource> resource;
+            if (source->Read(key, resource)) {
                 for (int tries = 10; tries != 0; --tries) {
-                    if (((bool (__thiscall*)(void*, ResourceRequestKey*, void*, int, int, int))
-                             (*(void***)mgr)[0x18 / 4])(mgr, &key, handle, d->f28, d->f20, 0))
+                    if (manager->Write(key, resource.mpObject, target, flags, 0))
                         break;
-                    uint32_t ms = 250;
-                    ThreadSleep(&ms);
+                    uint32_t milliseconds = 250;
+                    ThreadSleep(&milliseconds);
                 }
             }
-            if (handle)
-                ((void (__thiscall*)(void*))(*(void***)handle)[4 / 4])(handle);
         }
-        MServer* server = SP_MessageServer();
+        MServer* const server = SP_MessageServer();
         if (server)
             server->PostMessage(0xf62ade, data, 0);
         return true;
-    } else if (msg != 0x212d3e7u) {
-        return false;
     }
-    mGameInfo.mRealTime = 0.0f;
-    mGameInfo.mGameTime = 0.0f;
-    return true;
+    case 0x255abf5:
+        mMainWindowIsInFocus = message->f08 != 0;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x007e7260

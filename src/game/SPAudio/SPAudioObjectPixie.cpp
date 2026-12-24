@@ -103,14 +103,49 @@ void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, unsigned n);    
 void* __cdecl ConvertToString16Impl(void* out, const char* s, unsigned int n);     // 0x0093c5a0
 }  // namespace EA
 
-void  __fastcall String8TrimLeft(int* self, int);                                  // 0x0061eba0 (thiscall: ecx = string)
-void  __fastcall String8TrimRight(int* self, int);                                 // 0x0061ec30 (thiscall: ecx = string)
-int*  __fastcall String8Prefix(int* self, int, int* out, int n);                   // 0x00608310 (thiscall: string::left(out, n))
 void  __fastcall eastl_string_assign(int* self, int, char* a, char* b);            // 0x00454cb0 (thiscall: self.assign(a, b))
-int*  __fastcall eastl_string_substr(int* self, int, char** out, int pos, int len); // 0x006082a0 (thiscall: string::substr(out, pos, len))
 void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);                // 0x011e0744
 void* __cdecl UninitCopyPixieSlots(void* first, void* last, void* dst);            // 0x00a3e040
-int   __stdcall GetToken(int* str, int* out);                                        // 0x00a3d920
+void FreeText(char* text) throw();                                                 // 0x00f47380
+// eastl::string8 with the members GetToken uses.
+struct TokenString : eastl::string8 {
+    enum { npos = -1 };
+    ~TokenString() { if (mpCapacity - mpBegin > 1 && mpBegin) FreeText(mpBegin); }
+    void trim_left();                                               // 0x0061eba0
+    void trim_right();                                              // 0x0061ec30
+    TokenString left(unsigned n) const;                             // 0x00608310
+    TokenString substr(unsigned position, unsigned n) const;        // 0x006082a0
+    TokenString& operator=(const TokenString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    static const char* Find(const char* first, const char* last, char c)
+    {
+        while (first != last && !(*first == c))
+            ++first;
+        return first;
+    }
+    unsigned find(char c, unsigned position = 0) const
+    {
+        if (position < length()) {
+            const char* const found = Find(mpBegin + position, mpEnd, c);
+            if (found != mpEnd)
+                return (unsigned)(found - mpBegin);
+        }
+        return npos;
+    }
+    void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+
+bool  __stdcall GetToken(TokenString& str, TokenString& out);                        // 0x00a3d920
 int   __cdecl DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc); // 0x00a3d8a0
 void  __stdcall DestroyPixieSlotRange(unsigned* first, unsigned* last);            // 0x00a3da70
 static __forceinline char* CopyText(const char* first, const char* last, char* destination)
@@ -465,42 +500,21 @@ int DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc)
 }
 
 // @ 0x00a3d920
-int __stdcall GetToken(int* str, int* out)
+bool __stdcall GetToken(TokenString& str, TokenString& out)
 {
-    if (str[1] == *str) return 0;
-    String8TrimLeft(str, 0);
-    String8TrimRight(str, 0);
-    char* end = reinterpret_cast<char*>(str[1]);
-    char* begin = reinterpret_cast<char*>(*str);
-    char* space;
-    if (end != begin && (space = begin, begin != end)) {
-        do {
-            if (*space == ' ') break;
-            ++space;
-        } while (space != end);
-        int len = static_cast<int>(space - begin);
-        if (space != end && len != -1) {
-            int prefix[2];
-            int* sub = String8Prefix(str, 0, prefix, len);
-            if (sub != out)
-                eastl_string_assign(out, 0, reinterpret_cast<char*>(*sub), reinterpret_cast<char*>(sub[1]));
-            if (1 < prefix[1] - prefix[0] && prefix[0] != 0)
-                operator delete[](reinterpret_cast<void*>(prefix[0]));
-            char* rest[2];
-            sub = eastl_string_substr(str, 0, rest, len, -1);
-            if (sub != str)
-                eastl_string_assign(str, 0, reinterpret_cast<char*>(*sub), reinterpret_cast<char*>(sub[1]));
-            if (1 < static_cast<int>(rest[1] - rest[0]) && rest[0] != 0)
-                operator delete[](rest[0]);
-            return 1;
-        }
+    if (str.length() == 0)
+        return false;
+    str.trim_left();
+    str.trim_right();
+    const int space = (int)str.find(' ');
+    if (space != TokenString::npos) {
+        out = str.left(space);
+        str = str.substr(space, (unsigned)TokenString::npos);
+    } else {
+        out = str;
+        str.clear();
     }
-    if (str != out) eastl_string_assign(out, 0, begin, end);
-    if (reinterpret_cast<char*>(*str) != reinterpret_cast<char*>(str[1])) {
-        *reinterpret_cast<char*>(*str) = 0;
-        str[1] = *str;
-    }
-    return 1;
+    return true;
 }
 
 // @ 0x00a3da70
@@ -930,7 +944,7 @@ bool Pixie::ReadSlot(XmlReader* r)
                 out16.mpBegin = reinterpret_cast<char*>(gEmptyString16);
                 out16.mpEnd = reinterpret_cast<char*>(gEmptyString16);
                 out16.mpCapacity = reinterpret_cast<char*>(gEmptyString16) + 1;
-                while (GetToken(reinterpret_cast<int*>(&sValue), reinterpret_cast<int*>(&out16))) {
+                while (GetToken(*reinterpret_cast<TokenString*>(&sValue), *reinterpret_cast<TokenString*>(&out16))) {
                     it->v.push_back(zeroAtom);
                     Atom* at = it->v.mpEnd - 1;
                     bool numeric = true;

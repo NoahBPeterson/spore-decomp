@@ -149,16 +149,6 @@ struct EaHeader { uint32_t mRefCount; };            // 4 bytes in front of every
 static inline void FreeOwned(void* p) {
   if (p != 0 && ((EaHeader*)p)[-1].mRefCount != 0) operator delete[](p);
 }
-struct ExtEntry {                             // 0x20-byte map entry inside the variant array
-  const wchar_t* mpBegin;   // +0x00
-  const wchar_t* mpEnd;     // +0x04
-  uint32_t m08;             // +0x08
-  uint32_t m0c;             // +0x0c
-  uint32_t mValue;          // +0x10
-  uint32_t m14;             // +0x14
-  uint32_t m18;             // +0x18
-  uint32_t m1c;             // +0x1c
-};
 struct IConfigFile {
 virtual void s00();
 virtual void Release();
@@ -621,60 +611,32 @@ void __cdecl SendSel::FreeTarget(Target* p, int flag)
   rm->Call20(p, 0, o, 0, 0);
 }
 
+// The property file lists pairs of strings (the type id in hexadecimal, the extension) and the default resource key.
 // @ 0x006b2110
 void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 {
-  IConfigFile* file = 0;
-  IPropMgrOpen* pm = (IPropMgrOpen*)SP::PropertyManager();
-  if (pm != 0) {
-    IConfigFile* old = file;
-    if (old != 0) {
-      file = 0;
-      old->Release();
+    EA::AutoRefCount<IConfigFile> file;
+    IPropMgrOpen* const manager = (IPropMgrOpen*)SP::PropertyManager();
+    if (manager && manager->Open((void*)propKey, 0x1c7ac81, &file.AsOutParam())) {
+        if (file->HasSection(0x4334f33)) {
+            Variant* const v = file->GetVariant(0x4334f33);
+            uint32_t count = ((v->mFlags & 0x30) ? v->mPointer.mElementCount : (v->mTypeId != 0)) & ~1u;
+            const eastl::string16* it = (v->mFlags & 0x30) ? (const eastl::string16*)v->mPointer.mpData : (v->mTypeId ? (const eastl::string16*)v : 0);
+            for (const eastl::string16* const last = it + count; it < last; ++it) {
+                const wchar_t* const text = it->c_str();
+                const int length = (int)(it->mpEnd - it->mpBegin);
+                wchar_t* numberEnd;
+                const unsigned long number = wcstoul(text, &numberEnd, 16);
+                ++it;
+                if (numberEnd - text == length)
+                    sink->AddMapping((uint32_t)it->c_str(), number);
+            }
+        }
+        if (file->HasSection(0x4334f34)) {
+            const Key12 key = *(const Key12*)VariantTypeTraits_Key_GetTPTR(file->GetVariant(0x4334f34));
+            sink->SetKey(key.c);
+        }
     }
-    if (pm->Open((void*)propKey, 0x1c7ac81, &file)) {
-      if (file->HasSection(0x4334f33)) {
-        Variant* v = file->GetVariant(0x4334f33);
-        uint32_t count;
-        ExtEntry* begin;
-        if ((v->mFlags & 0x30) != 0) {
-          count = v->mPointer.mElementCount;
-        } else {
-          count = 0;
-          if (v->mTypeId != 0) {
-            count = 1;
-          }
-        }
-        count &= 0xfffffffeu;
-        if ((v->mFlags & 0x30) != 0) {
-          begin = (ExtEntry*)v->mPointer.mpData;
-        } else {
-          begin = v->mTypeId != 0 ? (ExtEntry*)v : 0;
-        }
-        ExtEntry* last = (ExtEntry*)((char*)begin + count * 0x10);
-        for (ExtEntry* it = begin; it < last; ++it) {
-          const wchar_t* s = it->mpBegin;
-          const wchar_t* e = it->mpEnd;
-          wchar_t* endptr;
-          unsigned long number = wcstoul(s, &endptr, 16);
-          if (endptr - s == e - s) {
-            sink->AddMapping(it->mValue, number);
-          }
-        }
-      }
-      if (file->HasSection(0x4334f34)) {
-        Variant* v = file->GetVariant(0x4334f34);
-        uint32_t* key = (uint32_t*)VariantTypeTraits_Key_GetTPTR(v);
-        Key12 copy;
-        copy.a = key[0];
-        copy.b = key[1];
-        sink->SetKey(key[2]);
-      }
-    }
-  }
-  if (file != 0) {
-    file->Release();
-  }
 }
 
 // @ 0x006b22a0

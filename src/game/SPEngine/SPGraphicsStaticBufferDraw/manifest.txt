@@ -9,3 +9,4 @@
 ../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ??0cStaticBufferDraw@@QAE@XZ  007a3df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ?FreeArrayBlock@@YIXPAPAX@Z  007a41a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ?FUN_007a41c0@@YAXPAX@Z  007a41c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ??1cStaticBuffer@@QAE@XZ  007a4220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

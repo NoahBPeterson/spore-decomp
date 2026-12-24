@@ -86,6 +86,7 @@ extern char g_mutexParams;                              // 0x0140c860
 extern const char gMutexParams[];                       // 0x0140c860
 extern "C" uint32_t g_1535f60 = 0x40212000;                          // 0x01535f60
 extern "C" uint32_t g_1535f6c = 0x40212004;                          // 0x01535f6c
+uint32_t gGroupShaders = 0x40212002;                          // 0x01535f68
 uint32_t gGroupMaterialsA = 0x40212001;                       // 0x01535f64
 uint32_t gGroupMaterialsB = 0x40212000;                       // 0x01535f60
 extern void* gEmptyBucketArray[2];                      // 0x0154df28
@@ -129,7 +130,7 @@ void* __cdecl PropGetIntStub();
 void __cdecl FreeStreamStub(void* s);
 void __cdecl FragDeclStub(void* s);
 void __cdecl MiscD(void*, int);
-int __cdecl ReadShaders_helper2(void*);
+void __cdecl ReadShaders_helper2(void*, int);
 void* __cdecl SpriteMgrA();
 void* __cdecl SpriteMgrB();
 void __cdecl DoNothing1();
@@ -402,6 +403,7 @@ struct VecARef { void** mpBegin; void** mpEnd; void** mpCap; };
 struct Vec16 { char* mpBegin; char* mpEnd; char* mpCap; void* mpAllocName; };
 struct RefPtrVecStorage {
     void** mpBegin; void** mpEnd; void** mpCap;
+    RefPtrVecStorage() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~RefPtrVecStorage() {
         void* p = mpBegin;
         if ((p != 0) && (*(int*)((char*)p - 4) != 0))
@@ -893,11 +895,21 @@ struct TailVecBase {                       // eastl::VectorBase with the fixed_v
     uint8_t mAlloc[4];
     void* mpPoolBegin;
     TailVecBase(void* pool) { mpPoolBegin = pool; }
-    ~TailVecBase();
+    ~TailVecBase()
+    {
+        ((VecBase*)this)->DestroyRange((void**)mpBegin, (void**)mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
 };
 struct TailVec : TailVecBase {
     uint8_t mAlign[4];
     char mBuffer[16];
+    TailVec() : TailVecBase(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = (char*)mpBegin + 16;
+    }
     __declspec(noinline) TailVec(const TailVec& src);
     struct FalseType {};
     void DoAssign(void* first, void* last, FalseType);   // 0x007106d0
@@ -905,10 +917,6 @@ struct TailVec : TailVecBase {
 struct State27D0 {
     uint32_t m0[9]; TailVec mVec;
     State27D0* CopyFrom(const State27D0& src);
-};
-struct State2850 {
-    uint32_t m0[9]; TailVec mVec;
-    State2850* CopyFrom2(const State2850& a, const State2850& b);
 };
 static inline long AtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 struct IFileParserW {
@@ -1087,19 +1095,153 @@ struct PtrVec {
     uint32_t mAlign14;
     void DoDestroy(void** first, void** last);
 };
-struct ScriptStateView {
-    uint32_t mReserved0;
-    ResourceObject* mInvalidTexture;
-    HashTable mMap8, mMap28, mMap48, mMap68;
-    TriWord m88;
-    uint32_t mReserved94, mReserved98;
-    HashTable mMap9C, mMapBC;
-    TriWord mDC;
-    uint32_t mReservedE8, mReservedEC;
-    HashTable mMapF0;
-    char* mpLabelBegin; char* mpLabelEnd; char* mpLabelCapacity;
-    uint8_t mMid11C[0x20];
-    HashTable mMap13C;
+// eastl::hash_map as the script state holds it.
+struct ScriptTablePolicy {
+    float mMaxLoadFactor;
+    float mGrowthFactor;
+    unsigned mnNextResize;
+    ScriptTablePolicy(float maxLoadFactor = 1.0f) : mMaxLoadFactor(maxLoadFactor), mGrowthFactor(2.0f), mnNextResize(0) {}
+    unsigned GetNextBucketCount(unsigned count);
+};
+struct ScriptTable {
+    unsigned mHash;
+    void** mpBuckets;             // +0x04
+    unsigned mnBuckets;           // +0x08
+    unsigned mnElements;          // +0x0c
+    ScriptTablePolicy mPolicy;    // +0x10
+    unsigned mAllocator;          // +0x1c
+    __forceinline ScriptTable(unsigned bucketCount) : mnBuckets(0), mnElements(0), mPolicy()
+    {
+        if (bucketCount < 2) {
+            reset();
+        } else {
+            mnBuckets = mPolicy.GetNextBucketCount(bucketCount);
+            mpBuckets = DoAllocateBuckets(mnBuckets);
+        }
+    }
+    void** DoAllocateBuckets(unsigned count);
+    void reset()
+    {
+        mnBuckets = 1;
+        mpBuckets = (void**)&gEmptyBucketArray;
+        mnElements = 0;
+        mPolicy.mnNextResize = 0;
+    }
+    void FreeBuckets(void** buckets, unsigned count)
+    {
+        if (count > 1)
+            operator delete[](buckets);
+    }
+};
+struct ScriptNameTable : ScriptTable {
+    ScriptNameTable() : ScriptTable(0) {}
+    ~ScriptNameTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        if (mnBuckets > 1)
+            operator delete[](mpBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count) throw();   // 0x006a85b0
+};
+struct ScriptTextureTable : ScriptTable {
+    ScriptTextureTable() : ScriptTable(0) {}
+    ~ScriptTextureTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count) throw();   // 0x00712b20
+};
+struct ScriptDirectShaderTable : ScriptTable {
+    ScriptDirectShaderTable() : ScriptTable(0) {}
+    ~ScriptDirectShaderTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count);   // 0x0070fd00
+};
+struct ScriptFragmentShaderTable : ScriptTable {
+    ScriptFragmentShaderTable() : ScriptTable(0) {}
+    ~ScriptFragmentShaderTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count);   // 0x0070ff50
+};
+struct ScriptVariantTable : ScriptTable {
+    ScriptVariantTable() : ScriptTable(0) {}
+    ~ScriptVariantTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count) throw();   // 0x007112c0
+};
+struct ScriptLabel {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    ScriptLabel()
+    {
+        mpBegin = gEmptyStringChars;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~ScriptLabel()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct ScriptAtomicCount {
+    volatile long mValue;
+    long Get() { return _InterlockedExchangeAdd(&mValue, 0); }
+    void Increment() { _InterlockedIncrement(&mValue); }
+    void Decrement() { _InterlockedDecrement(&mValue); }
+};
+struct ScriptTextureRef {
+    ResourceObject* mpObject;
+    ScriptTextureRef() : mpObject(0) {}
+    ~ScriptTextureRef()
+    {
+        if (mpObject) {
+            ScriptAtomicCount& count = *(ScriptAtomicCount*)((char*)mpObject + 8);
+            count.Decrement();
+            if (count.Get() < 1)
+                count.Increment();
+            else
+                count.Get();
+        }
+    }
+};
+struct ScriptStateBase {
+    int mnState;
+    ScriptStateBase() : mnState(0) {}
+};
+struct ScriptStateView : ScriptStateBase {
+    ScriptTextureRef mInvalidTexture;     // +0x004
+    ScriptNameTable mVertexFragmentIDs;   // +0x008
+    ScriptNameTable mPixelFragmentIDs;    // +0x028
+    ScriptNameTable mDirectShaderIDs;     // +0x048
+    ScriptNameTable mFragmentShaderIDs;   // +0x068
+    VecA mDirectShaders;                  // +0x088
+    uint32_t mReserved94[2];
+    ScriptTextureTable mDirectShaderTextures;             // +0x09c
+    ScriptDirectShaderTable mExplicitDirectShaders;       // +0x0bc
+    VecB mFragmentShaders;                // +0x0dc
+    uint32_t mReservedE8[2];
+    ScriptFragmentShaderTable mExplicitFragmentShaders;   // +0x0f0
+    ScriptLabel mLabelName;               // +0x110
+    uint8_t mCounts[0x1c];                // +0x120
+    ScriptVariantTable mVariantFragments; // +0x13c
     uint32_t mTail15C[2];
     ScriptStateView();
     ~ScriptStateView();
@@ -1138,17 +1280,6 @@ struct MaterialManagerImpl {
     uint32_t GetIDFromCompiledState(uint32_t state, uint32_t id);
     void RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes);
     bool ReadExternalReferences(ResourceDatabaseStub* db);
-};
-struct MaterialInternal {
-    uint8_t mPresent;
-    uint8_t mAlign[3];
-    void* mpState;
-    uint8_t mReserved8[0x18 - 0x08];
-    uint32_t mKey;
-};
-struct MatMap2 {
-    uint8_t mData[0x40];
-    MaterialInternal& operator[](const uint32_t& key);
 };
 
 // @ 0x006e54d0
@@ -2062,113 +2193,139 @@ char cMaterialManager_Init(void* self)
     return 1;
 }
 
+// The two shader lists hold counted references.
+struct DirectShaderRecord {
+    char mReserved[0x38];
+    uint32_t mID;   // +0x38
+    bool Write(EA::IO::IStream* stream);   // 0x006e6100 (SP::cDirectShader::Write)
+};
+struct FragmentShaderRecord {
+    char mReserved[0x38];
+    uint32_t mID;   // +0x38
+    bool Write(EA::IO::IStream* stream);   // 0x006fcf90 (cFragmentShader::Write)
+};
+template <typename T> struct ShaderRef {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+};
+template <typename T> struct ShaderRefList {
+    ShaderRef<T>* mpBegin;
+    ShaderRef<T>* mpEnd;
+    ShaderRef<T>* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ShaderRef<T>& operator[](int i) { return mpBegin[i]; }
+};
+// A record of the shader cache package, and a counted reference to it.
+struct IShaderRecord {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();              // +0x08
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual EA::IO::IStream* GetStream();  // +0x18
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Close();                // +0x24
+};
+struct ShaderRecordRef {
+    IShaderRecord* mpObject;
+    ShaderRecordRef() : mpObject(0) {}
+    ~ShaderRecordRef() { if (mpObject) mpObject->Release(); }
+    IShaderRecord* operator->() const { return mpObject; }
+};
+struct IShaderDatabase {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12();
+    virtual bool OpenRecord(const EA::ResourceMan::Key& key, IShaderRecord** record, int access, int creation, int sharing, int flags);  // +0x34
+};
+struct ShaderManagerView {
+    char mReserved000[0x98];
+    ShaderRefList<DirectShaderRecord> mDirectShaders;      // +0x098
+    char mReserved0ac[0x40];
+    ShaderRefList<FragmentShaderRecord> mFragmentShaders;  // +0x0ec
+    char mReserved100[0x20];
+    char* mpDataBegin;                  // +0x120
+    char* mpDataEnd;                    // +0x124
+    char mReserved128[0xd8];
+    int mCurrentShaderPath;             // +0x200
+};
+
 // @ 0x0070eea0
-bool SP::cMaterialManager::WriteShaders(EA::ResourceMan::Database * stream)
+bool SP::cMaterialManager::WriteShaders(EA::ResourceMan::Database* database)
 {
-    int self = (int)this;
-    int local[3];
-    local[0] = *(int*)(self + 0x200);
-    local[1] = 0x469a3f7;
-    local[2] = *(int*)0x01535f68;
-    int saved = 0;
-    void** vt = *(void***)stream;
-    char ok = ((char(__thiscall*)(void*, int*, int*, int, int, int, int))vt[0x34 / 4])
-              (stream, local, &saved, 2, 6, 1, 0);
-    if (ok == 0)
-        return 0;
-    int s = ((int(__thiscall*)(void*))vt[0x18 / 4])(stream);
-    int one = 1;
-    WriteUint32Stub((void*)s, &one, 1, 0);
-    FreeStreamStub((void*)s);
-    FragDeclStub((void*)s);
-    ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-    return 1;
+    ShaderManagerView& self = *(ShaderManagerView*)this;
+    ShaderRecordRef record;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, gGroupShaders);
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 2, 6, 1, 0))
+        return false;
+    EA::IO::IStream* const stream = record->GetStream();
+    const uint32_t version = 1;
+    EA::IO::WriteUint32(stream, &version, 1, 0);
+    FreeStreamStub(stream);
+    FragDeclStub(stream);
+    record->Close();
+    return true;
 }
 
+static const uint32_t kShaderVersionMin = 1;
+static const uint32_t kShaderVersionMax = 1;
 // @ 0x0070efa0
-bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database * stream)
+bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database* database)
 {
-    void* self = this;
-    int local[3];
-    local[0] = *(int*)((char*)self + 0x200);
-    local[2] = *(int*)0x01535f68;
-    local[1] = 0x469a3f7;
-    int saved = 0;
-    void** vt = *(void***)stream;
-    char ok = ((char(__thiscall*)(void*, int*, int*, int, int, int, int))vt[0x34 / 4])
-              (stream, local, &saved, 1, 6, 1, 0);
-    if (ok == 0)
-        return 1;
-    int s = ((int(__thiscall*)(void*))vt[0x18 / 4])(stream);
-    ReadInt32Stub((void*)s, &saved, 1, 0);
-    if (saved == 1)
-    {
-        ReadShaders_helper2((void*)s);
-        MiscD((void*)s, 1);
-        ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-        return 1;
+    ShaderManagerView& self = *(ShaderManagerView*)this;
+    ShaderRecordRef record;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, gGroupShaders);
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 1, 6, 1, 0))
+        return true;
+    EA::IO::IStream* const stream = record->GetStream();
+    uint32_t version;
+    EA::IO::ReadInt32(stream, (int32_t*)&version, 1, 0);
+    if (version >= kShaderVersionMin && version <= kShaderVersionMax) {
+        ReadShaders_helper2(stream, version);
+        MiscD(stream, version);
+        record->Close();
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // 0x0070f0d0, thiscall (ecx = the manager, one stack argument); the dummy edx parameter keeps __fastcall's layout
-extern "C" char __fastcall FUN_006e6100(void* shader, int, void* io);                     // 0x006e6100 SP::cDirectShader::Write
-extern "C" char __fastcall FUN_006fcf90(void* shader, int, void* io);                     // 0x006fcf90 cFragmentShader::Write
-extern "C" void __stdcall FUN_006ff170(void* io);                                         // 0x006ff170 SP::cVertexFragmentTable::Write
-extern "C" void __stdcall WriteShaderCache(void* io) throw(...);                                         // 0x006fbf70 WriteShaderCache
+extern "C" void __cdecl FUN_006ff170(void* io);                                          // 0x006ff170 SP::cVertexFragmentTable::Write
+extern "C" void __cdecl WriteShaderCache(void* io) throw(...);                                          // 0x006fbf70 WriteShaderCache
+
+static inline void WriteValue(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
 
 // @ 0x0070f0d0
-char __fastcall cMaterialManager_WriteShaders(void* self, int, void* stream)
+char __fastcall cMaterialManager_WriteShaders(void* manager, int, void* database)
 {
-    int local[4];
-    local[0] = *(int*)((char*)self + 0x200);
-    local[1] = 0x469a3f7;
-    local[2] = *(int*)0x01535f6c;
-    local[3] = 0;
-    void** vt = *(void***)stream;
-    void* ref = 0;
-    char ok = ((char(__thiscall*)(void*, int*, void**, int, int, int, int))vt[0x34 / 4])
-              (stream, local, &ref, 2, 6, 1, 0);
-    if (ok == 0)
-    {
-        if (ref != 0)
-            ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
-        return 0;
+    ShaderManagerView& self = *(ShaderManagerView*)manager;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, g_1535f6c);
+    ShaderRecordRef record;
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 2, 6, 1, 0))
+        return false;
+    EA::IO::IStream* const stream = record->GetStream();
+    bool result = true;
+    WriteValue(stream, 7);
+    WriteValue(stream, self.mDirectShaders.size());
+    for (int i = 0, count = self.mDirectShaders.size(); i < count; ++i) {
+        WriteValue(stream, self.mDirectShaders[i]->mID);
+        if (!self.mDirectShaders[i]->Write(stream))
+            result = false;
     }
-    EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))vt[0x18 / 4])(stream);
-    char result = 1;
-    uint32_t seven = 7;
-    EA::IO::WriteUint32(s, &seven, 1, 0);
-    char* base = (char*)self;
-    void*** shadersA = (void***)(base + 0x98);
-    int cnt = (*(int*)(base + 0x9c) - *(int*)(base + 0x98)) >> 2;
-    EA::IO::WriteUint32(s, (const uint32_t*)&cnt, 1, 0);
-    for (int i = 0; i < cnt; i++)
-    {
-        void* sh = (*shadersA)[i];
-        uint32_t id = *(uint32_t*)((char*)sh + 0x38);
-        EA::IO::WriteUint32(s, &id, 1, 0);
-        if (!FUN_006e6100((*shadersA)[i], 0, s))
-            result = 0;
+    WriteValue(stream, self.mFragmentShaders.size());
+    for (int i = 0, count = self.mFragmentShaders.size(); i < count; ++i) {
+        WriteValue(stream, self.mFragmentShaders[i]->mID);
+        if (!self.mFragmentShaders[i]->Write(stream))
+            result = false;
     }
-    int cnt2 = (*(int*)(base + 0xf0) - *(int*)(base + 0xec)) >> 2;
-    EA::IO::WriteUint32(s, (const uint32_t*)&cnt2, 1, 0);
-    for (int j = 0; j < cnt2; j++)
-    {
-        void* sh = (*(void***)(base + 0xec))[j];
-        uint32_t id = *(uint32_t*)((char*)sh + 0x38);
-        EA::IO::WriteUint32(s, &id, 1, 0);
-        if (!FUN_006fcf90((*(void***)(base + 0xec))[j], 0, s))
-            result = 0;
-    }
-    FUN_006ff170(s);
-    WriteShaderCache(s);
-    int sz = *(int*)(base + 0x124) - *(int*)(base + 0x120);
-    EA::IO::WriteUint32(s, (const uint32_t*)&sz, 1, 0);
-    EA::IO::StreamWrite(s, *(void**)(base + 0x120), sz);
-    ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-    if (ref != 0)
-        ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
+    FUN_006ff170(stream);
+    WriteShaderCache(stream);
+    WriteValue(stream, self.mpDataEnd - self.mpDataBegin);
+    EA::IO::StreamWrite(stream, self.mpDataBegin, self.mpDataEnd - self.mpDataBegin);
+    record->Close();
     return result;
 }
 
@@ -3297,41 +3454,85 @@ State27D0* State27D0::CopyFrom(const State27D0& src)
     return this;
 }
 
+// A material (SP::cMaterialInternal) and eastl's hash_map from a material ID to it.
+struct MaterialState {
+    uint8_t mnFlags;
+    uint32_t mFlags[4];
+    int mnRefCount;
+};
+struct MaterialRecord : MaterialState {
+    uint32_t mnID;
+    uint32_t mnExternalID;
+    TailVec mTextures;
+    MaterialRecord() : mnID(0xffffffffu), mnExternalID(0) { mnFlags = 0; mnRefCount = 1; }
+};
+struct MaterialPair {
+    const uint32_t first;
+    MaterialRecord second;
+    __declspec(noinline) MaterialPair(const uint32_t& key, const MaterialRecord& value);
+};
+struct UniqueKeysTag {};
+template <class Node> struct TableIteratorBase {
+    Node* mpNode;
+    Node** mpBucket;
+    TableIteratorBase(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+template <class Node> inline bool operator!=(const TableIteratorBase<Node>& a, const TableIteratorBase<Node>& b) { return a.mpNode != b.mpNode; }
+template <class Node> inline bool operator==(const TableIteratorBase<Node>& a, const TableIteratorBase<Node>& b) { return a.mpNode == b.mpNode; }
+template <class Node> struct TableIterator : TableIteratorBase<Node> {
+    TableIterator(Node* node = 0, Node** bucket = 0) : TableIteratorBase<Node>(node, bucket) {}
+    TableIterator(Node** bucket) : TableIteratorBase<Node>(*bucket, bucket) {}
+    TableIterator(const TableIterator& other) : TableIteratorBase<Node>(other.mpNode, other.mpBucket) {}
+};
+struct MaterialTable {
+    struct Node {
+        MaterialPair mValue;
+        Node* mpNext;   // +0x4c
+    };
+    typedef MaterialPair value_type;
+    typedef TableIterator<Node> iterator;
+    struct insert_return_type {
+        iterator first;
+        bool second;
+        insert_return_type();
+    };
+    uint32_t mHash;
+    Node** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    Node* DoFindNode(Node* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mValue.first)
+                return node;
+        }
+        return 0;
+    }
+    iterator find(const uint32_t& key)
+    {
+        const uint32_t n = key % mnBucketCount;
+        Node* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    MaterialRecord& operator[](const uint32_t& key);
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, UniqueKeysTag()); }
+    insert_return_type DoInsertValue(const value_type& value, UniqueKeysTag);   // 0x00712920
+    Node* InsertNode(const value_type& value) { return insert(value).first.mpNode; }
+};
+
 // @ 0x00712850
-State2850* State2850::CopyFrom2(const State2850& a, const State2850& b)
+MaterialPair::MaterialPair(const uint32_t& key, const MaterialRecord& value) : first(key), second(value)
 {
-    int self = (int)this;
-    int s1 = (int)&a;
-    int s2 = (int)&b;
-    int v;
-    v = *(int*)s1;          *(int*)self = v;
-    v = *(int*)s2;          *(int*)(self + 4) = v;
-    v = *(int*)(s2 + 4);    *(int*)(self + 8) = v;
-    v = *(int*)(s2 + 8);    *(int*)(self + 12) = v;
-    v = *(int*)(s2 + 12);   *(int*)(self + 16) = v;
-    v = *(int*)(s2 + 16);   *(int*)(self + 20) = v;
-    v = *(int*)(s2 + 20);   *(int*)(self + 24) = v;
-    v = *(int*)(s2 + 24);   *(int*)(self + 28) = v;
-    v = *(int*)(s2 + 28);   *(int*)(self + 32) = v;
-    // the constructor receives the address of b.m0[8], one word before b.mVec
-    int srcVec = s2 + 32;
-    int dstVec = self + 36;
-    ((TailVecCtor_s007127d0*)dstVec)->FUN_00712760((unsigned int)srcVec);
-    return this;
 }
 
-// @ 0x007129e0
-MaterialInternal& MatMap2::operator[](const uint32_t& key)
+// @ 0x007129e0 ??AMaterialTable@@QAEAAUMaterialRecord@@ABI@Z
+MaterialRecord& MaterialTable::operator[](const uint32_t& key)
 {
-    void* it[2];
-    ((HtFind70f690*)this)->find(it, &key);
-    if (it[0] != 0)
-        return *(MaterialInternal*)it[0];
-    struct Pair { const uint32_t first; MaterialInternal second; };
-    Pair value = { key, MaterialInternal() };
-    uint8_t out[12];
-    HashtableInsert(this, out, &value, 0);
-    return *(MaterialInternal*)*(uint32_t*)out;
+    const iterator it = find(key);
+    if (it != end())
+        return it.mpNode->mValue.second;
+    return InsertNode(value_type(key, MaterialRecord()))->mValue.second;
 }
 
 // @ 0x00712b20
@@ -3405,45 +3606,74 @@ uint8_t* MaterialManagerLookup::GetMaterialInstance(uint32_t key, void* param3)
     return 0;
 }
 
+// The compiled-state map, as the function below uses it.
+struct StateIDPair {
+    const uint32_t first;
+    uint32_t second;
+    StateIDPair(const uint32_t& key, const uint32_t& value) : first(key), second(value) {}
+};
+struct StateIDTable {
+    struct Node {
+        StateIDPair mValue;
+        Node* mpNext;
+    };
+    typedef TableIterator<Node> iterator;
+    uint32_t mHash;
+    Node** mpBucketArray;
+    uint32_t mnBucketCount;
+    struct insert_return_type {
+        iterator first;
+        bool second;
+        insert_return_type();
+    };
+    Node* DoFindNode(Node* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mValue.first)
+                return node;
+        }
+        return 0;
+    }
+    __declspec(noinline) iterator find(const uint32_t& key)                    // 0x00645ed0
+    {
+        const uint32_t n = key % mnBucketCount;
+        Node* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noinline) uint32_t& operator[](const uint32_t& key)             // 0x0070f9d0
+    {
+        const iterator it = find(key);
+        if (it != end())
+            return it.mpNode->mValue.second;
+        return insert(StateIDPair(key, 0)).first.mpNode->mValue.second;
+    }
+    insert_return_type insert(const StateIDPair& value) { return DoInsertValue(value, UniqueKeysTag()); }
+    insert_return_type DoInsertValue(const StateIDPair& value, UniqueKeysTag);   // 0x0070f850
+};
+
 // @ 0x00712e10
 uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id)
 {
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(gMutexParams)));
-    HashIter it;
-    mCompiledStateToIDMap.find(&it, &state);
-    uint32_t* found = it.mpNode;
-    uint32_t result;
-    if (found == (uint32_t*)mCompiledStateToIDMap.mpBuckets[mCompiledStateToIDMap.mnBuckets]) {
-        // not found: pick the next unused material id
-        MaterialEntry* e;
-        uint32_t n;
-        for (;;) {
-            n = mnNextMaterialId++;
-            uint32_t* node = (uint32_t*)mMaterialsMap.mpBuckets[n % mMaterialsMap.mnBuckets];
-            while (node) {
-                if (n == node[0])
-                    break;
-                node = (uint32_t*)node[0x4c / 4];
-            }
-            // iterator: the node, or end() (the bucket-array sentinel) when the chain ran out
-            uint32_t* endNode = (uint32_t*)mMaterialsMap.mpBuckets[mMaterialsMap.mnBuckets];
-            if (node == 0)
-                node = endNode;
-            if (node == endNode)
-                break;           // id not used yet (iterator == end)
-        }
-        e = mMaterialsMap.operator_index(&n);
-        e->mnExternalId = id;
-        *(uint8_t*)e = 1;
-        ((uint32_t*)e)[1] = state;
-        e->mnId = n;
-        *mCompiledStateToIDMap.operator_index(&state) = n;
-        result = n;
-    } else {
-        result = found[1];
+    MutexLock lock(mMutex, &gMutexParams);
+    {
+        const StateIDTable::iterator it = ((StateIDTable&)mCompiledStateToIDMap).find(state);
+        if (it != ((StateIDTable&)mCompiledStateToIDMap).end())
+            return it.mpNode->mValue.second;
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-    return result;
+    for (;;) {
+        const uint32_t newID = mnNextMaterialId++;
+        const MaterialTable::iterator found = ((MaterialTable&)mMaterialsMap).find(newID);
+        if (found == ((MaterialTable&)mMaterialsMap).end()) {
+            MaterialRecord& material = ((MaterialTable&)mMaterialsMap)[newID];
+            material.mnExternalID = id;
+            material.mnFlags = 1;
+            material.mFlags[0] = state;
+            material.mnID = newID;
+            ((StateIDTable&)mCompiledStateToIDMap)[state] = newID;
+            return newID;
+        }
+    }
 }
 
 // @ 0x00712f50
@@ -3584,64 +3814,6 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
 // @ 0x00713560
 ScriptStateView::~ScriptStateView()
 {
-    mMap13C.FreeNodes7112C0(mMap13C.mpBuckets, mMap13C.mnBuckets);
-    mMap13C.mnElements = 0;
-    if (mMap13C.mnBuckets > 1)
-        operator delete[](mMap13C.mpBuckets);
-
-    if ((uint32_t)(mpLabelCapacity - mpLabelBegin) > 1 && mpLabelBegin)
-        operator delete[](mpLabelBegin);
-
-    mMapF0.FreeNodes70FF50(mMapF0.mpBuckets, mMapF0.mnBuckets);
-    mMapF0.mnElements = 0;
-    if (mMapF0.mnBuckets > 1)
-        operator delete[](mMapF0.mpBuckets);
-
-    mDC.Destroy70F390();
-
-    mMapBC.FreeNodes70FD00(mMapBC.mpBuckets, mMapBC.mnBuckets);
-    mMapBC.mnElements = 0;
-    if (mMapBC.mnBuckets > 1)
-        operator delete[](mMapBC.mpBuckets);
-
-    mMap9C.FreeNodes712B20(mMap9C.mpBuckets, mMap9C.mnBuckets);
-    mMap9C.mnElements = 0;
-    if (mMap9C.mnBuckets > 1)
-        operator delete[](mMap9C.mpBuckets);
-
-    m88.Destroy70F320();
-
-    mMap68.FreeNodes6A85B0(mMap68.mpBuckets, mMap68.mnBuckets);
-    mMap68.mnElements = 0;
-    if (mMap68.mnBuckets > 1)
-        operator delete[](mMap68.mpBuckets);
-
-    mMap48.FreeNodes6A85B0(mMap48.mpBuckets, mMap48.mnBuckets);
-    mMap48.mnElements = 0;
-    if (mMap48.mnBuckets > 1)
-        operator delete[](mMap48.mpBuckets);
-
-    mMap28.FreeNodes6A85B0(mMap28.mpBuckets, mMap28.mnBuckets);
-    mMap28.mnElements = 0;
-    if (mMap28.mnBuckets > 1)
-        operator delete[](mMap28.mpBuckets);
-
-    mMap8.FreeNodes6A85B0(mMap8.mpBuckets, mMap8.mnBuckets);
-    mMap8.mnElements = 0;
-    if (mMap8.mnBuckets > 1)
-        operator delete[](mMap8.mpBuckets);
-
-    // AutoRefCount<> release of the invalid texture (atomic decrement, floor at zero)
-    ResourceObject* tex = mInvalidTexture;
-    if (tex) {
-        volatile long* rc = (volatile long*)((char*)tex + 8);
-        _InterlockedExchangeAdd(rc, -1);
-        long v = _InterlockedExchangeAdd(rc, 0);
-        if (v < 1)
-            _InterlockedExchangeAdd(rc, 1);
-        else
-            _InterlockedExchangeAdd(rc, 0);
-    }
 }
 
 // @ 0x00713780
@@ -3683,27 +3855,9 @@ MaterialManagerImpl::~MaterialManagerImpl()
 }
 
 // @ 0x007138f0
+// Every member builds itself; the tables start on the shared empty bucket.
 ScriptStateView::ScriptStateView()
 {
-    mReserved0 = 0;
-    mInvalidTexture = 0;
-    mMap8.InitEmpty();
-    mMap28.InitEmpty();
-    mMap48.InitEmpty();
-    mMap68.InitEmpty();
-    m88.a = 0;
-    m88.b = 0;
-    m88.c = 0;
-    mMap9C.InitEmpty();
-    mMapBC.InitEmpty();
-    mDC.a = 0;
-    mDC.b = 0;
-    mDC.c = 0;
-    mMapF0.InitEmpty();
-    mpLabelBegin = gEmptyStringChars;
-    mpLabelEnd = gEmptyStringChars;
-    mpLabelCapacity = g_1667bad;
-    mMap13C.InitEmpty();
 }
 
 struct MaterialScripts_00713a80 {

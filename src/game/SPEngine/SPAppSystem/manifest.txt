@@ -32,6 +32,7 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e6460@@YGPBDH@Z  007e6460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  @FUN_007e6470@8  007e6470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007eaef0@ObjAE@@QAEXXZ  007eaef0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?HandleMessage@cAppSystem@@UAE_NIPAX@Z  007e70b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ??0cAppSystem@@QAE@XZ  007e7630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ??1cAppSystem@@UAE@XZ  007e78d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?InitLogging@cAppSystem@@QAEXXZ  007e7b50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

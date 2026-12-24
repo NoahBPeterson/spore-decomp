@@ -142,6 +142,7 @@ extern "C" void  TextureMapFindEntry(int* out, void* key);                      
 extern "C" void  TextureMapInsertOrGet(int* out, int* key, int* extra);                     // 0x008338c0
 
 void* __cdecl operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 template <class T> void* operator new(unsigned int, T* p) { return p; }
 
 typedef int  (__thiscall* cJobReleaseFn)(void*);
@@ -545,6 +546,7 @@ public:
     void  FinishBackgroundLoad(cTextureAsyncInfo* pInfo);       // 0x007aa430
     bool  HasTexture(TextureKey key);
     bool  ReloadTexture(TextureKey key);
+    bool  ReloadTextureResource(SP::cTextureInstance* texture);   // 0x007aa200
     bool  CreateTextureRaster(Raster* a, void** b, bool c, int d);
 
     void  Update();
@@ -607,31 +609,46 @@ struct TiRefCount {
 };
 
 struct TiBaseA {
-    virtual void v0();
+    virtual void AddRef();
     TiRefCount mRef;
-    uint32_t   f08, f0c, f10, f14;
-    virtual void v1();
-    TiBaseA() : f08(0), f0c(0), f10(0), f14(0) {}
+    TextureKey mKey;       // +0x08
+    uint32_t m14;
+    virtual void Release();
+    TiBaseA() { mKey.mInstance = 0; mKey.mType = 0; mKey.mGroup = 0; m14 = 0; }
 };
 
 struct TiDerivedA : TiBaseA {
-    uint32_t f18;
-    TiDerivedA() : f18(0) {}
+    uint32_t mFlags;       // +0x18
+    TiDerivedA() : mFlags(0) {}
 };
 
 struct GameTexture {
     GameTexture(void* pArg); // 0x00765f10
-    virtual void v0();
-    virtual void v1();
-    uint32_t f04, f08, f0c, f10, f14, f18, f1c;
+    virtual void AddRef();
+    virtual void Release();
+    uint32_t mRefCount;
+    TextureKey mKey;       // +0x08
+    uint32_t m14;
+    uint32_t mFlags;       // +0x18
+    uint32_t m1c;
+    void SetKey(const TextureKey& key) { mKey = key; }
 };
-
-template <class T> class TiInstancePtr {
+template <class T> class TiCountedPtr {
 public:
     T* mpPtr;
-    TiInstancePtr(T* p) : mpPtr(p) {}
-    ~TiInstancePtr() { if (mpPtr != 0) mpPtr->v1(); }
+    TiCountedPtr(T* p) : mpPtr(p) { if (mpPtr) mpPtr->AddRef(); }
+    ~TiCountedPtr() { if (mpPtr) mpPtr->Release(); }
+    T* operator->() const { return mpPtr; }
 };
+// The serialized form of a texture (EA::RenderWare4's resource, already loaded when bit 0 of its state is set).
+struct TextureSerializer {
+    uint32_t mFlags;
+    uint8_t mState;       // +0x04
+    uint8_t mReserved05[0x17];
+    void* mpRaster;       // +0x1c
+    void* GetRaster() const { return mpRaster; }
+};
+
 
 struct TextureNodeRecord {
     uint32_t k0, k4, k8;
@@ -1211,27 +1228,74 @@ bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy
     return false;
 }
 
-// @ 0x007aa200
-extern "C" bool __fastcall ReloadTextureImpl(TextureManagerImpl* self, int dummy, JobSlotGroup* slots)
-{
-    (void)dummy;
-    JobObject* obj = slots ? (JobObject*)((char*)slots - 8) : 0;
-    void* old = obj->mField24;
-    if (!old) return false;
-    void* saved = obj->mField24;
-    obj->mField24 = 0;
-    void* factory = SP::ResourceManager();
-    Release(obj->mField24);
-    if (((bool(__thiscall*)(void*, void*, void*, int, int, int, int))VT(factory)[3])(
-            factory, &obj->mField24, 0, 0, 0, 0, 0)) {
-        self->mMutex.Lock(g_MutexAttribute);
-        void* nv = obj->mField24;
-        obj->mField08 = *(void**)((char*)nv + 0x18);
-        self->mMutex.Unlock();
-        Release(saved);
-        return true;
+// The raster resource that a texture instance is made from, and a counted reference to it.
+struct TextureResource {
+    virtual void AddRef();
+    virtual void Release();
+    int mRefCount;
+    TextureKey mKey;   // +0x08
+    int mReserved14;
+    Raster* mpRaster;  // +0x18
+};
+struct TextureResourceRef {
+    TextureResource* mpObject;
+    TextureResourceRef() : mpObject(0) {}
+    ~TextureResourceRef() { if (mpObject) mpObject->Release(); }
+    TextureResource* operator->() const { return mpObject; }
+    TextureResource** AsPointerArgument()
+    {
+        if (mpObject) {
+            TextureResource* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
     }
-    obj->mField24 = saved;
+    void swap(TextureResourceRef& other)
+    {
+        TextureResource* const object = other.mpObject;
+        other.mpObject = mpObject;
+        mpObject = object;
+    }
+    TextureResource* Detach()
+    {
+        TextureResource* const object = mpObject;
+        mpObject = 0;
+        return object;
+    }
+    void Attach(TextureResource* object)
+    {
+        TextureResource* const old = mpObject;
+        mpObject = object;
+        if (old)
+            old->Release();
+    }
+};
+struct ScopedMutexInline_7aa200 {
+    Mutex& mMutex;
+    ScopedMutexInline_7aa200(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_MutexAttribute); }
+    ~ScopedMutexInline_7aa200() { mMutex.Unlock(); }
+};
+
+// @ 0x007aa200
+// Loads a texture instance's resource again; the old resource is put back if that fails.
+bool TextureManagerImpl::ReloadTextureResource(SP::cTextureInstance* texture)
+{
+    SP::cTextureInstanceInternal* const instance = static_cast<SP::cTextureInstanceInternal*>(texture);
+    if (instance->mResource.mpObject) {
+        TextureKey key(((TextureResource*)instance->mResource.mpObject)->mKey);
+        TextureResourceRef& resource = (TextureResourceRef&)instance->mResource;
+        TextureResourceRef saved;
+        saved.swap(resource);
+        if (((ResourceManagerInterface*)SP::ResourceManager())->GetResource(&key, (int)resource.AsPointerArgument(), 0, 0, 0, 0)) {
+            {
+                ScopedMutexInline_7aa200 lock(mMutex);
+                instance->mRaster = resource->mpRaster;
+            }
+            return true;
+        }
+        resource.Attach(saved.Detach());
+    }
     return false;
 }
 
@@ -2290,30 +2354,33 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
     return CreateInstance(&key, obj, (void*)obj[6], flags, (char)9);
 }
 
+struct TexturePropertyValues {
+    char mReserved[0x94];
+    int mbShowInvalidTextures;   // +0x94
+};
+struct TextureProperties {
+    char mReserved[0x3c];
+    TexturePropertyValues* mpValues;   // +0x3c
+};
+
 // @ 0x007ac750
 void* TextureManagerImpl::GetTextureSync(TextureKey key, int flags)
 {
-    void* inst = 0;
-    ResourceManagerInterface* mgr = (ResourceManagerInterface*)SP::ResourceManager();
+    ResourceManagerInterface* const manager = (ResourceManagerInterface*)SP::ResourceManager();
+    TextureResourceRef resource;
     key.mType = 0x2f4e681c;
-
-    void* pRaster = 0;
-    if (mgr->GetResource(&key, (int)&inst, 0, 0, 0, 0)) {
-        pRaster = *(void**)((char*)inst + 0x18);
-        if ((flags & 8) == 0)
-            SetCachingType(5, inst);
-    } else {
-        int* pProps = (int*)g_AppProperties;
-        if (pProps != 0 && *(int*)(*(int*)((char*)pProps + 0x3c) + 0x94) != 0)
-            pRaster = mInvalidRaster;
-    }
-
-    void* res = 0;
-    if (pRaster != 0)
-        res = CreateInstance(&key, inst, pRaster, (uint32_t)flags, (char)1);
-
-    Release(inst);
-    return res;
+    Raster* raster;
+    if (manager->GetResource(&key, (int)resource.AsPointerArgument(), 0, 0, 0, 0)) {
+        raster = resource->mpRaster;
+        if (!(flags & 8))
+            SetCachingType(5, resource.mpObject);
+    } else if (((TextureProperties*)g_AppProperties)->mpValues->mbShowInvalidTextures)
+        raster = (Raster*)mInvalidRaster;
+    else
+        return 0;
+    if (raster)
+        return CreateInstance(&key, resource.mpObject, raster, (uint32_t)flags, 1);
+    return 0;
 }
 
 // @ 0x007ac850
@@ -2375,45 +2442,33 @@ void* TextureManagerImpl::StallUntilLoadedUnderLock(TextureKey* key)
 }
 
 // @ 0x007aca00
-void* TextureManagerImpl::CreateGameTextureFromSerializer(void* arg0, void* arg1, void* arg2, uint32_t flags)
+// Registers the texture a serialized resource describes, loading the resource first when that has not happened yet.
+void* TextureManagerImpl::CreateGameTextureFromSerializer(void* instanceID, void* groupID, void* source, uint32_t flags)
 {
-    if ((*(uint8_t*)((char*)arg2 + 4) & 1) == 0)
-        (*(void(__thiscall**)(void*, void*))(*(uint32_t*)this + 0x34))(this, arg2);
-
-    GameTexture* p = 0;
-    GameTexture* raw = (GameTexture*)operator new(0x20, "Graphics", 0, 0, 0, 0);
-    if (raw != 0)
-        p = new (raw) GameTexture(*(void**)((char*)arg2 + 0x1c));
-    if (p != 0)
-        p->v0();
-
-    p->f18 = *(uint32_t*)arg2;
-    p->f08 = (uint32_t)arg0;
-    p->f0c = 0x2f4e681c;
-    p->f10 = (uint32_t)arg1;
-
-    void* res = RegisterBuiltInGameTexture(p, flags);
-    p->v1();
-    return res;
+    TextureSerializer* const serializer = (TextureSerializer*)source;
+    if (!(serializer->mState & 1))
+        (*(void(__thiscall**)(void*, void*))(*(uint32_t*)this + 0x34))(this, serializer);
+    TextureKey key;
+    key.mInstance = (int)instanceID;
+    key.mGroup = (int)groupID;
+    key.mType = 0x2f4e681c;
+    TiCountedPtr<GameTexture> texture(new ("Graphics", 0, 0, 0, 0) GameTexture(serializer->GetRaster()));
+    texture->mFlags = serializer->mFlags;
+    texture->mKey = key;
+    return RegisterBuiltInGameTexture(texture.mpPtr, flags);
 }
 
 // @ 0x007acae0
-void* TextureManagerImpl::CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key, uint32_t flags)
+void* TextureManagerImpl::CreateGameTextureRaw(void* instanceID, void* groupID, uint32_t resourceFlags, uint32_t flags)
 {
-    uint32_t f08 = (uint32_t)arg0;
-    uint32_t f10 = (uint32_t)arg1;
-    TiDerivedA* raw = (TiDerivedA*)operator new(0x1c, "Graphics", 0, 0, 0, 0);
-    TiInstancePtr<TiDerivedA> guard(raw != 0 ? (TiDerivedA*)new (raw) TiDerivedA() : 0);
-    TiDerivedA* p = guard.mpPtr;
-    if (p != 0)
-        p->v0();
-
-    p->f18 = key;
-    p->f08 = f08;
-    p->f0c = 0x2f4e681c;
-    p->f10 = f10;
-
-    return RegisterBuiltInGameTexture(p, flags);
+    TextureKey key;
+    key.mInstance = (int)instanceID;
+    key.mGroup = (int)groupID;
+    key.mType = 0x2f4e681c;
+    TiCountedPtr<TiDerivedA> texture(new ("Graphics", 0, 0, 0, 0) TiDerivedA);
+    texture->mFlags = resourceFlags;
+    texture->mKey = key;
+    return RegisterBuiltInGameTexture(texture.mpPtr, flags);
 }
 
 struct TextureBase_007acd90 { virtual ~TextureBase_007acd90(); int mnField04; };
