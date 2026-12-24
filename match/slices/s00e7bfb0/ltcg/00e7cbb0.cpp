@@ -2,11 +2,12 @@
 // this one takes its object in eax, and passes the interaction to 0x00e7ba30 in eax. The body below only repeats that
 // callee's register use: it is a stub, not a decompilation.
 struct CinematicObject;
+namespace SP { struct cCellInteraction; }
 void FUN_00e7cbb0(char a1, char a2, CinematicObject* obj);
 void FUN_00e58bf0(int cell, float rest, float total);
 void FUN_00e58ae0(int cell);
 
-__declspec(noinline) int FUN_00e7ba30(void* self, float dt)
+__declspec(noinline) int FUN_00e7ba30(SP::cCellInteraction* self, float dt)
 {
     float* const interaction = (float*)self;
     switch (((int*)self)[9]) {
@@ -17,7 +18,7 @@ __declspec(noinline) int FUN_00e7ba30(void* self, float dt)
     return 0;
 }
 
-void keep_alive_00e7cbb0(CinematicObject** obj, char* flags, void** interaction, float* dt)
+void keep_alive_00e7cbb0(CinematicObject** obj, char* flags, SP::cCellInteraction** interaction, float* dt)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e7cbb0(flags[0], flags[1], obj[0]);

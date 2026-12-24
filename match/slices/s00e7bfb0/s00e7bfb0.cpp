@@ -157,7 +157,7 @@ void  FUN_00e6dae0(cSPCell* p);                                                /
 void  FUN_00e6b370(cSPCell* p);                                                // 0x00e6b370
 void  FUN_00e5ac10(cSPCell* p, float dt);                                      // 0x00e5ac10
 void  FUN_00e5ae80(cSPCell* p, float dt);                                      // 0x00e5ae80
-void  FUN_00e53660(int a, int b);                                              // 0x00e53660
+void  FUN_00e53660(int a, bool b);                                             // 0x00e53660
 void  FUN_00e50450(uint32 id, void* owner);                                    // 0x00e50450
 extern void* g_15a842c;       // 0x015a842c
 void  FUN_00e56a10();                                                          // 0x00e56a10
@@ -170,7 +170,7 @@ struct ConfigMgr {
 ConfigMgr* ConfigManager();                                                    // 0x0067dd30
 int   FUN_00e4fca0();                                                          // 0x00e4fca0
 SP::cCellInteraction* FUN_00e56870();                                          // 0x00e56870
-int   FUN_00e7ba30(void* self, float dt);                                      // 0x00e7ba30
+int   FUN_00e7ba30(SP::cCellInteraction* self, float dt);                      // 0x00e7ba30
 struct TriggerMgr { void GoStop(); };                                          // 0x00ad7dc0
 TriggerMgr* GetTriggerMgr();                                                   // 0x00b3d4d0
 struct CinematicObject {
@@ -184,16 +184,16 @@ struct ResourceGuard {                                                         /
     ResourceGuard();                                                           // 0x00743b50
     ~ResourceGuard();                                                          // 0x00e82130
 };
-const SP::cCellGlobals* FUN_00e4ce40(ResourceGuard* guard);                    // 0x00e4ce40
+namespace SP { void* GlobalsGet(void* guard); }                                // 0x00e4ce40
 static __forceinline int TutorialMethod()                                      // 0x00e4fca0, inlined
 {
     ResourceGuard guard;
-    return FUN_00e4ce40(&guard)->tutorialMethod;
+    return static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&guard))->tutorialMethod;
 }
 void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
 bool  FUN_00e78c00(cSPCell* p, void* def);                                     // 0x00e78c00
-uint32 FNV1_String8(const char* s, uint32 hash, int a);                        // 0x00932e80
+namespace EA { namespace Hash { uint32 FNV1_String8(const char* s, uint32 hash, int a); } }  // 0x00932e80
 
 struct cListA { int pad0[2]; int count; void* base; };   // +8 count, +0xc base, stride 0x4c
 struct cListB { int count; void* base; };                // +0 count, +4 base, stride 0xc
@@ -490,10 +490,10 @@ void FUN_00e7cbb0(char a1, char a2, CinematicObject* obj)
         return;
     if (TutorialMethod() == 1 || TutorialMethod() == 2) {
         if (a1) {
-            FUN_00e53660(2, 1);
+            FUN_00e53660(2, true);
             *(uint8*)(gspCellUI + 0x938) = 1;
-            FUN_00e50450(FNV1_String8("CAllout_CLG_Opening", 0x811c9dc5, 1), 0);
-            FUN_00e50450(FNV1_String8("CAllout_CLG_ProgressBar", 0x811c9dc5, 1), &g_15a842c);
+            FUN_00e50450(EA::Hash::FNV1_String8("CAllout_CLG_Opening", 0x811c9dc5, 1), 0);
+            FUN_00e50450(EA::Hash::FNV1_String8("CAllout_CLG_ProgressBar", 0x811c9dc5, 1), &g_15a842c);
         } else if (ConfigManager()->Query(0x4ea96cb) > 0) {
             FUN_00e56a10();
         }
