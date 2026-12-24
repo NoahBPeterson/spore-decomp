@@ -5,7 +5,6 @@
 00e55c40 569 fluid-sample force (wide): complete; operand/eval order and helper-arg slots differ
 00e55f60 268 fluid-sample push-out force: complete; x87 sqrt/pick schedule differs flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e560d0 210 apply impulse to fluid cell + accumulate: complete; index/loop register allocation differs
-00e56300 149 cell "growth" getter (x20): complete; fld/fstp value forwarding schedule differs
 00e56560 225 cell gravity/velocity vector: complete; register allocation (esi/edx) differs
 00e57fd0 632 SP::sUpdateHealthUIValues: complete/faithful; the three float->int colour conversions use x87 (fld/fmul/fistp with truncated control word) here but SSE cvtss2si (round-to-nearest) in the original, and the three SetArea rectangles are computed value-at-a-time instead of the original's batched xmm2/xmm3/xmm0/xmm1 schedule.
 00e582c0 758 SP::sUpdateHealthUI: complete/faithful (1129B energy/health interpolation lattice with Clamp01 and cell-axis placement); no compiled symbol of similar size (size-filtered); x87 clamp calls interleave with SSE compares and the register/schedule differ throughout.

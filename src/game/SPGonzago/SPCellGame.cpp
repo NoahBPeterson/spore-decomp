@@ -3764,18 +3764,19 @@ double FUN_00e56300(int self)
     int k = *(int*)(self + 0x1b0);
     if (k < 0x12 || (0x14 < k && k != 0x30))
         return (double)*(float*)(self + 0x1c0);
+    float out;
+    void* ref;
     if (*(int*)(self + 0x248) != 0 && *(int*)(self + 0xfc) != 0) {
-        int cell = (int)gspCellGfx_s00e6_cbd0->mEffects.Get(*(int*)(self + 0x248));
+        cObjectPool* pool = &gspCellGfx_s00e6_cbd0->mEffects;
+        int cell = (int)pool->Get(*(int*)(self + 0x248));
         int q = *(int*)(cell + 0x24);
         if (q != 0 && *(int*)(q + 0x54) != 0) {
-            float out;
             if (SP::GetAnimationDeformData((void*)q, 0x98c942b4, &out) == false)
                 return (double)FUN_00e503a0(2);
             *(float*)(self + 0x1c0) = out * 20.0f;
             return (double)(out * 20.0f);
         }
     }
-    void* ref;
     FUN_00743b50(&ref);
     const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
     float f = globals->nonAnimatingCiliaMovementFactor;
