@@ -38,6 +38,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 // canonical class; entry 29's 0x00e7d660 stays in its slice for the same reason.
 #define GAME_SP_CCELLMODE_H
 #include "SP/cSPFluidParticles.h"
+#include "SP/FluidIndex.h"
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -392,7 +393,6 @@ void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
 int   FUN_00e50620(int a, int b);                   // 0x00e50620
 namespace SP { int   StaticResourceHandle(int a) throw(...); }                          // 0x00e4cce0
 int   FUN_00e823a0_s00e5_9640(int id, void* out);              // 0x00e4cc40
-namespace SP { void  sResampleNodes(int, int, void*, int); }           // 0x00e51a40
 float FUN_006994a0(float*, float*, const void*);    // 0x006994a0
 namespace SP { void  sPositionToAdvectCoords(float, float*, int*, int*); }      // 0x00e56c30
 struct CellSub { int Level(); };                    // 0x00e51430  thiscall
@@ -3261,6 +3261,103 @@ extern "C" void FUN_00e51990(char* ctx, char* vec) throw(...)
   }
 }
 
+// The cell's fluid particles ("nodes") are resampled when it changes tessellation level: 0x00e4f750 walks the quad tree
+// and writes one group per coarser square, with its size at either level.
+struct cResampleGroup {
+  int numFromNodes;
+  int numToNodes;
+  int items[1];
+};
+int FUN_00e4f750(void* tree, int fromLevel, int toLevel, int depth, int** output, int* numFrom, int* numTo);  // 0x00e4f750
+SP::FluidIndex FUN_00e4dbc0(SP::cSPFluidParticles* fluid, const Vector3* position, const Vector3* velocity,
+                            float density, unsigned int cellId);                                               // 0x00e4dbc0
+void FUN_00e4ec30(SP::cSPFluidParticles* fluid, SP::FluidIndex node);                                          // 0x00e4ec30
+
+static inline int sBuildResampleGroups(void* tree, int fromLevel, int toLevel, int* groups)
+{
+  int* output = groups;
+  int numFrom = 0;
+  int numTo = 0;
+  return FUN_00e4f750(tree, fromLevel, toLevel, 0, &output, &numFrom, &numTo);
+}
+
+static inline void sAccumulate(Vector3& sum, const Vector3& v)
+{
+  float x = sum.x + v.x, y = sum.y + v.y, z = sum.z + v.z;
+  sum.x = x;
+  sum.y = y;
+  sum.z = z;
+}
+
+static inline void sDivide(Vector3& v, float divisor)
+{
+  float scale = 1.0f / divisor;
+  v.x *= scale;
+  v.y *= scale;
+  v.z *= scale;
+}
+
+// @ 0x00e51a40
+static __declspec(noinline) void sResampleNodes(void* tree, unsigned int cellId, SP::FluidIndex* nodes, int* numNodes,
+                                                int fromLevel, int toLevel)
+{
+  if (fromLevel == toLevel) return;
+  int groups[112];
+  int numGroups = sBuildResampleGroups(tree, fromLevel, toLevel, groups);
+  Vector3 position[16];
+  Vector3 velocity[16];
+  if (fromLevel < toLevel) {
+    int total = 0;
+    if (*numNodes == 1) {
+      cObjectPool* cells = &gspCellGame->mCellPool;
+      char* cell = (char*)cells->Get(cellId);
+      for (; total < ((const cResampleGroup*)groups)->numToNodes; ++total)
+        nodes[total] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, (const Vector3*)(cell + 0x4c),
+                                    (const Vector3*)(cell + 0x90), 1.0f, cellId);
+    } else {
+      for (int i = 0; i < *numNodes; ++i) {
+        position[i] = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[nodes[i]];
+        velocity[i] = ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[nodes[i]];
+        FUN_00e4ec30((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, nodes[i]);
+        nodes[i] = SP::kFluidIndexNone;
+      }
+      const cResampleGroup* group = (const cResampleGroup*)groups;
+      for (int i = 0; i < numGroups; ++i) {
+        for (int j = 0; j < group->numToNodes; ++j)
+          nodes[total++] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, &position[i], &velocity[i],
+                                        1.0f, cellId);
+        group = (const cResampleGroup*)&group->items[group->numToNodes + 1];
+      }
+    }
+    *numNodes = total;
+  } else {
+    int total = 0;
+    const cResampleGroup* group = (const cResampleGroup*)groups;
+    for (int i = 0; i < numGroups; ++i) {
+      velocity[i] = gCellWorldCenter;
+      position[i] = gCellWorldCenter;
+      for (int j = 0; j < group->numFromNodes; ++j) {
+        const SP::FluidIndex node = nodes[total];
+        sAccumulate(position[i], ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[node]);
+        sAccumulate(velocity[i], ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[node]);
+        FUN_00e4ec30((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, node);
+        nodes[total++] = SP::kFluidIndexNone;
+      }
+      sDivide(position[i], (float)group->numFromNodes);
+      sDivide(velocity[i], (float)group->numFromNodes);
+      group = (const cResampleGroup*)&group->items[group->numFromNodes + 1];
+    }
+    if (numGroups > 1) {
+      for (int i = 0; i < numGroups; ++i)
+        nodes[i] = FUN_00e4dbc0((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, &position[i], &velocity[i], 1.0f,
+                                cellId);
+    } else {
+      nodes[0] = SP::kFluidIndexNone;
+    }
+    *numNodes = numGroups;
+  }
+}
+
 // @ 0x00e51ee0
 int FUN_00e51ee0(int p1, float p2, int p3, int p4, int p5, int p6, int p7, int p8, float p9, float p10, float* p11, float* p12, float* p13, int p14, uint8_t p15, int p16)
 {
@@ -5216,7 +5313,8 @@ static void FUN_00e5a1a0(char* cell)
       FUN_00e823a0_s00e5_9640(*(int*)r, o2);
       int state = *(int*)(r + 0xb4);
       if (state != 0 && state != 5) {
-        SP::sResampleNodes(0x16ae800, *(int*)cell, cell + 0x250, *(int*)(cell + 0x24c));
+        sResampleNodes(gCellSpawnTableTag, *(int*)cell, (SP::FluidIndex*)(cell + 0x254), (int*)(cell + 0x250),
+                       *(int*)(cell + 0x24c), lvl);
         *(int*)(cell + 0x24c) = lvl;
       }
       ((ObjHolder*)o2)->Cleanup();
