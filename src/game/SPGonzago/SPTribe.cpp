@@ -4118,7 +4118,10 @@ extern const uint8_t kFaceAxes[3][4];                                           
 extern float g_DefaultFloat;                                                     // 0x015d9c6c
 extern uint8_t g_HotSpotsFlag;                                               // 0x0157b7c8
 extern uint64_t g_NextFishTime;                                              // 0x01695368
-struct CubeIndex { int x, y, face; };
+struct CubeIndex {
+    int x, y, face;
+    uint32_t GetKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }
+};
 struct CubeCoord { float u, v; int face; };
 CubeIndex* __cdecl CoordToIndex(CubeIndex* out, int res, const CubeCoord* in);   // 0x00684bf0
 CubeCoord* __cdecl IndexToCoord(CubeCoord* out, int res, const CubeIndex* in);   // 0x00684c50
@@ -4160,7 +4163,7 @@ struct HotSpot {
     bool      mbRemove;      // +0x39
     IRef_s00c9_afb0*     mpOrnament;    // +0x3c
     void*     mpArray;       // +0x40
-    uint32_t  pad44, pad48, pad4c;
+    uint32_t  pad44, pad48, pad4c, pad50, pad54;
 
     HotSpot()
         : mFood(30.0f), mMaxFood(30.0f), mResupply(0.0f), mpEffect(0), mpHitSphere(0),
@@ -5128,111 +5131,63 @@ extern "C" int __fastcall FUN_00c8efc0(char* self, int edx_unused)
     return (int)(t1017);
 }
 
-// ---- HotSpotGetClosest (0x00c8f040): self-contained slice types ----
-namespace mig_c8f040 {
-void* SP_CoordToIndex(void* pOut, int32_t nSize, float* pCoords);  // 0x00684bf0
-struct cHotSpot {
-    uint8_t mPad000[0x08];
-    cSPVector3_s00c8_ec60 mPosition;
-    float mfField14;
-    uint8_t mPad018[0x08];
-    uint32_t mnField20;
-    uint32_t mnField24;
-    uint32_t mnField28;
-    uint8_t mPad02C[0x14];
-    uint8_t mbField40;
-    uint8_t mPad041[0x1f];
-};
-static cHotSpot* g_pHotSpotBegin = nullptr;
-static cHotSpot* g_pHotSpotEnd = nullptr;
-static float g_fOne = 1.0f;
-
+// The key of the tribe hot spot nearest to a position, within radius; spots that hold food are preferred.
 // @ 0x00c8f040
-int32_t HotSpotGetClosest(cSPVector3_s00c8_ec60* pPosition, float fRadius)
+uint32_t HotSpotGetClosest(const RwVector3& position, float radius)
 {
-    float fX = pPosition->mx;
-    float fY = pPosition->my;
-    float fZ = pPosition->mz;
-    float fAbsX = fabs(fX);
-    float fAbsY = fabs(fY);
-    float fAbsZ = fabs(fZ);
-
-    float fU;
-    float fV;
-    uint32_t nFace;
-
-    if (fAbsZ < fAbsX || fAbsZ < fAbsY) {
-        if (fAbsY < fAbsX) {
-            fU = (fY / fX + 1.0f) * 0.5f;
-            fV = (fZ / fAbsX + 1.0f) * 0.5f;
-            nFace = 2;
-            if (fX < 0.0f)
-                nFace = 3;
-        }
-        else {
-            fU = (fZ / fY + 1.0f) * 0.5f;
-            fV = (fX / fAbsY + 1.0f) * 0.5f;
-            if (fY < 0.0f)
-                nFace = 5;
-            else
-                nFace = 4;
-        }
+    float x = position.x, y = position.y, z = position.z;
+    float ax = (float)fabs(x), ay = (float)fabs(y), az = (float)fabs(z);
+    CubeCoord coord;
+    if (az >= ax && az >= ay) {
+        coord.u = (x / z + 1.0f) * 0.5f;
+        coord.v = (y / az + 1.0f) * 0.5f;
+        if (z >= 0.0f) coord.face = 0;
+        else coord.face = 1;
+    } else if (ay >= ax) {
+        coord.u = (z / y + 1.0f) * 0.5f;
+        coord.v = (x / ay + 1.0f) * 0.5f;
+        if (y >= 0.0f) coord.face = 4;
+        else coord.face = 5;
+    } else {
+        coord.u = (y / x + 1.0f) * 0.5f;
+        coord.v = (z / ax + 1.0f) * 0.5f;
+        if (x >= 0.0f) coord.face = 2;
+        else coord.face = 3;
     }
-    else {
-        fU = (fX / fZ + 1.0f) * 0.5f;
-        fV = (fY / fAbsZ + 1.0f) * 0.5f;
-        if (fZ < 0.0f)
-            nFace = 1;
-        else
-            nFace = 0;
-    }
+    CubeIndex index;
+    CoordToIndex(&index, 0x80, &coord);
 
-    uint8_t aCoords[12];
-    uint32_t anIndices[3];
-    float aFace[3];
-    aFace[0] = fU;
-    aFace[1] = fV;
-    aFace[2] = (float)nFace;
-    SP_CoordToIndex(aCoords, 0x80, aFace);
-    (void)anIndices;
-
-    int32_t nBest = -1;
-    bool bFound = false;
-    float fBestSq = fRadius * fRadius;
-
-    for (cHotSpot* pSpot = g_pHotSpotBegin; pSpot != g_pHotSpotEnd; ++pSpot) {
-        if (pSpot->mbField40 == 0)
-            continue;
-
-        float fDx = pSpot->mPosition.mx - pPosition->mx;
-        float fDy = pSpot->mPosition.my - pPosition->my;
-        float fDz = pSpot->mPosition.mz - pPosition->mz;
-        float fDistSq = fDz * fDz + fDy * fDy + fDx * fDx;
-
-        if (!(fDistSq < fBestSq))
-            continue;
-
-        if (!bFound) {
-            if (g_fOne < pSpot->mfField14) {
-                nBest = ((pSpot->mnField20 & 0xffff8fff) + (pSpot->mnField28 << 13)) * 0x10000 +
-                        pSpot->mnField24;
-                bFound = true;
+    uint32_t closest = 0xffffffff;
+    bool bFoundFood = false;
+    float closestDistSq = radius * radius;
+    if (g_HotSpots.mpBegin != g_HotSpots.mpEnd) {
+        for (HotSpotElem* it = g_HotSpots.mpBegin; it != g_HotSpots.mpEnd; ++it) {
+            const HotSpot& spot = it->value;
+            if (spot.mbActive) {
+                const float dx = spot.mPos.x - position.x;
+                const float dy = spot.mPos.y - position.y;
+                const float dz = spot.mPos.z - position.z;
+                const float distSq = dx * dx + dy * dy + dz * dz;
+                if (distSq < closestDistSq) {
+                    const float food = spot.mFood;
+                    if (!bFoundFood) {
+                        closestDistSq = distSq;
+                        if (food > 1.0f) {
+                            closest = spot.mCube.GetKey();
+                            bFoundFood = true;
+                        } else {
+                            closest = spot.mCube.GetKey();
+                        }
+                    } else if (food > 1.0f) {
+                        closestDistSq = distSq;
+                        closest = spot.mCube.GetKey();
+                        bFoundFood = true;
+                    }
+                }
             }
-            else {
-                nBest = ((pSpot->mnField20 & 0xffff8fff) + (pSpot->mnField28 << 13)) * 0x10000 +
-                        pSpot->mnField24;
-            }
-            fBestSq = fDistSq;
-        }
-        else if (g_fOne < pSpot->mfField14) {
-            nBest = ((pSpot->mnField20 & 0xffff8fff) + (pSpot->mnField28 << 13)) * 0x10000 +
-                    pSpot->mnField24;
-            fBestSq = fDistSq;
         }
     }
-
-    return nBest;
-}
+    return closest;
 }
 
 // @ 0x00c8f2b0
