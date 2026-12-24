@@ -214,3 +214,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7d020@@YA_NPAVcCreatureBase@@@Z  00d7d020  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d81220@@YA_NPAXHHHHPAUMoveMem@@HM@Z  00d81220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FindGuardOrLoungeGroup@@YAPAULOUNGE_Node@@PAUcSPCreatureBase_s00d8_1940@@E@Z  00d82040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ddd0@SP@@YAMPAUcCreatureBase_s00d7_d370@1@@Z  00d7ddd0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1266,8 +1266,9 @@ virtual void p6c();
 };
 }
 namespace SP {
-struct cLocation_s00d7_d370 {
-    IPositionVtbl* mpVtbl;                             // +0x00
+struct cLocation_s00d7_d370 {                          // the behavior tree data
+    uint32_t  pad00[2];                                // +0x00
+    ::Stimuli mStimuli;                                // +0x08
 };
 }
 namespace SP {
@@ -10102,19 +10103,25 @@ float __cdecl FUN_00d7dd00(cCreatureBase_s00d7_d370* pCreature)
 namespace SP {
 float __cdecl FUN_00d7ddd0(cCreatureBase_s00d7_d370* pCreature)
 {
-    uint32_t id = ((cCreatureBase_s00d7_d370*)((char*)*(int**)((char*)pCreature + 0xb4c) + 8))->PlayIdleAnimation(0x2000000, 0);
-    behavior_stimuli_s00d7_d370* pStimuli = (behavior_stimuli_s00d7_d370*)WatchMemoryBlock(id);
-    cCreatureBase_s00d7_d370* pAnim = (cCreatureBase_s00d7_d370*)FUN_00d99470(pStimuli);
-    if (!pAnim || pAnim == pCreature)
-        return 0.0f;
-
-    Vector3* pSelf = pCreature->mLocation.v2c();
-    float dx = pStimuli->mDirectionX - pSelf->x;
-    float dy = pStimuli->mDirectionY - pSelf->y;
-    float dz = pStimuli->mDirectionZ - pSelf->z;
-    float radius = pCreature->mLocation.v74() + pStimuli->mRadius;
-    if (dx * dx + dy * dy + dz * dz < radius * radius)
-        return 1.0f;
+    ::Stimulus* pStimulus = (::Stimulus*)pCreature->mpLocomotive->mStimuli.Find(0x2000000, 0);
+    cCreatureBase_s00d7_d370* pTarget =
+        (cCreatureBase_s00d7_d370*)ExtinguishTarget((::cSPCreatureBase*)::WatchMemoryBlock((void*)pStimulus));
+    if (pTarget && pTarget != pCreature) {
+        ::Vector3 vTarget;
+        vTarget.x = pStimulus->x;
+        vTarget.y = pStimulus->y;
+        vTarget.z = pStimulus->z;
+        float fRange = pStimulus->radius;
+        const ::Vector3& vSelf = *(const ::Vector3*)pCreature->mLocation.v2c();
+        ::Vector3 vDelta;
+        vDelta.x = vTarget.x - vSelf.x;
+        vDelta.y = vTarget.y - vSelf.y;
+        vDelta.z = vTarget.z - vSelf.z;
+        fRange += pCreature->mLocation.v74();
+        if (vDelta.x * vDelta.x + vDelta.y * vDelta.y + vDelta.z * vDelta.z < fRange * fRange)
+            return 1.0f;
+    }
+    pCreature->mpLocomotive->mStimuli.ClearAll(0x2000000, 0);
     return 0.0f;
 }
 }  // namespace SP
