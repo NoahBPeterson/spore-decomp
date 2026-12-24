@@ -5220,47 +5220,44 @@ static void* GetIOStream_s00d39800(ISerializerStream_s00d39800* pStream)
 }
 bool  __cdecl WriteUint32(void* stream, void* pSrc, uint32_t count, int32_t endian); // 0x0093aa70
 extern "C" char g_015833f0[]; // 0x015833f0
+inline bool WriteUint32(void* stream, uint32_t value) { return WriteUint32(stream, &value, 1, 0); }
+inline bool WriteFloat(void* stream, float value) { return WriteUint32(stream, &value, 1, 0); }
+inline bool WriteVector3(void* stream, const cSPVector3& value) { return WriteUint32(stream, (void*)&value, 3, 0); }
 struct cVarListSerializer_s00d39800 {
+    char mData[0xa14];
     cVarListSerializer_s00d39800(void* source, const void* desc, unsigned int id); // 0x00692f90
     bool Serialize(ISerializerStream_s00d39800* stream); // 0x00692900
 };
 struct cModeEntry_s00d39800 {
-    float    mfValue;   // +0x00
-    uint8_t* mpBegin;   // +0x04
-    uint8_t* mpEnd;     // +0x08
+    float mfValue;                                                // +0x00
+    eastl::vector<cSPVector3, eastl::sp_vector_allocator> mPositions;   // +0x04
 };
 struct cCreatureModeStrategy_s00d39800 {
     void* mpVtbl00;                        // +0x00
     char  mPad04[0x44 - 0x04];             // +0x04
-    void* mpVec44Begin;                    // +0x44
-    void* mpVec44End;                      // +0x48
+    eastl::vector<cModeEntry_s00d39800, eastl::sp_vector_allocator> mEntries;   // +0x44
     bool Write(ISerializerStream_s00d39800* pStream);
 };
 
 // @ 0x00d39800
 bool cCreatureModeStrategy_s00d39800::Write(ISerializerStream_s00d39800* pStream)
 {
-    uint32_t nMarker = 0x012191ca;
-    WriteUint32(GetIOStream_s00d39800(pStream), &nMarker, 1, 0);
+    WriteUint32(GetIOStream_s00d39800(pStream), 0x012191ca);
 
-    cVarListSerializer_s00d39800 serializer((void*)((char*)this - 8), (const void*)g_015833f0, 0x1a80d26);
+    cVarListSerializer_s00d39800 serializer((char*)this - 8, g_015833f0, 0x1a80d26);
     bool bOk = serializer.Serialize(pStream);
-    if (!bOk)
-        return bOk;
-
-    int32_t nEntries = (int32_t)((int32_t)((char*)mpVec44End - (char*)mpVec44Begin) / 0x18);
-    WriteUint32(GetIOStream_s00d39800(pStream), &nEntries, 1, 0);
-
-    int32_t nOffset = 0;
-    for (int32_t i = 0; i < nEntries; ++i) {
-        cModeEntry_s00d39800* pRec = (cModeEntry_s00d39800*)((char*)mpVec44Begin + nOffset);
-        float fValue = pRec->mfValue;
-        int32_t nSub = (int32_t)((int32_t)((char*)pRec->mpEnd - (char*)pRec->mpBegin) / 0xc);
-        WriteUint32(GetIOStream_s00d39800(pStream), &nSub, 1, 0);
-        WriteUint32(GetIOStream_s00d39800(pStream), &fValue, 1, 0);
-        for (int32_t j = 0; j < nSub; ++j)
-            WriteUint32(GetIOStream_s00d39800(pStream), pRec->mpBegin + j * 0xc, 3, 0);
-        nOffset += 0x18;
+    if (bOk) {
+        const uint32_t numEntries = mEntries.size();
+        WriteUint32(GetIOStream_s00d39800(pStream), numEntries);
+        for (uint32_t i = 0; i < numEntries; ++i) {
+            const cModeEntry_s00d39800& entry = mEntries[i];
+            const float value = entry.mfValue;
+            const uint32_t numPositions = entry.mPositions.size();
+            WriteUint32(GetIOStream_s00d39800(pStream), numPositions);
+            WriteFloat(GetIOStream_s00d39800(pStream), value);
+            for (uint32_t j = 0; j < numPositions; ++j)
+                WriteVector3(GetIOStream_s00d39800(pStream), entry.mPositions[j]);
+        }
     }
     return bOk;
 }
