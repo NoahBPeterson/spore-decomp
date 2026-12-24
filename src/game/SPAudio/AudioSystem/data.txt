@@ -1,1 +1,5 @@
 0166da00 gDefaultListenerPosition
+01552da0 g_keyA
+0166d9f8 g_tid1
+0166d9fc g_tid2
+0166d9f4 gEapdDebug

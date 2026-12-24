@@ -1,6 +1,5 @@
 # Complete (all paths present) but not byte-exact. diff is chk.py's best-symbol delta.
 006b0da0  60  schedule: complete (re-read 2026-12-10); only store order and register picks differ
-006b0f40  100 regalloc: complete; now returns the delta added to the list total (int64, edx:eax) as retail does
 006b10a0  324  callback filter; Call38 returns full 32-bit (not bool); local 16-entry 12-byte key vector growth helper not reproduced
 006b1200  100 regalloc: complete; entry count is read into a local, not into the remaining-bytes counter
 006b15b0  120 regalloc: complete; GetRecords takes 2 args, key is {rec.a, score}, job->Step()->Value(), AddOrUpdate(rec) and the list relink follow retail; EH AutoJob; register picks differ

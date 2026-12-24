@@ -1,4 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetLanguageId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PAH@Z  0087ed70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?GetCountryId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PAH@Z  0087edd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/EALocale.cpp  _SetMoneyString_008822e0  008822e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

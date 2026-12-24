@@ -67,7 +67,6 @@
 #                manager's lookup/creation helpers, so the same data flow is emitted with
 #                far fewer instructions.  equiv UNSUPPORTED: 1 unresolved reference (the
 #                B4C manager call stub is external).
-00d678d0  232  FightAction group refresh (FightAction*, flag): reset the action, re-find the
 #                creature's group, fold the caller flag with the group's slot-token test
 #                and, when the action's index has passed the group's threshold (or the flag
 #                is set), refresh the action record, re-target it, update the group's

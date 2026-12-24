@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00936110  577  MersenneTwister::Reload: complete MT reload (two loops + wrap-around); cl's unrolled counter/rotation schedule differs. The retail tail leaves mState[0] with its low byte masked by the scalar `and al,1` in eax, so the slice declares Reload returning that value (dead for the game, observable to LTCG callers) -- equiv PASS 400 valid inputs, 100% coverage; only byte shape differs (size 401 vs 217)
 009365e0  167  other: SharedLibrary::Load: complete; registry vtable call, startup callback and command-dispatch sequence differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 ebx, ret#1 edi]
-00936e50  369  SharedLibraryRegistry::LoadPath: complete; name compare, SetPath and refcount/append sequence differ

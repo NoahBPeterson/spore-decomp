@@ -8,7 +8,6 @@
                record loop are sketched; the 0x504/0x508/0x50c walk is present
                but the active-planet tail is not faithful.
                flags /O2 /MD /Gy /TP /arch:SSE
-01005180  295  CreateHUDInfo: approximate. The tool/HUD setup is partly present
                but the GameTimeManager aulldiv, empire colour and missile-cities
                tail are omitted. flags /O2 /MD /Gy /TP /arch:SSE
 010053c0  1082 HandleInputControllerMessage: approximate. The controller

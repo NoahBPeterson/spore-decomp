@@ -1,5 +1,4 @@
 00849f70  574  Canvas::FlushInput: fully reconstructed (drain loop + mouse/keyboard coalescing + repost + vector free); differs only in /O2 register allocation/scheduling (frame 0x38 vs 0x3c, 217 vs 225 insns); [equiv: UNSUPPORTED] (import:PeekMessageA unstubbed, 0/400 valid)
-0084a230  211  SetEnabled: repeated mpCanvas/mD0 member reloads and vcall register schedule differ
 0084acf0  51   IMEServerWin32 scalar deleting dtor: cleanup block calls SetEnabled(false) (derived slot 5 = 0x0084a230); inlined SetEnabled and shared ??1 outline differ; chk diff 51 (chk binds by ~size, equiv uses symbols); equiv PASS 219/500 valid (100% cov)
 0084ad40  382  WriteCompositionString: inlined Imm/resize/VecFill schedule differs
 0084a9a0  141  UninitializedCopyWStrings: inlined ctor register schedule differs

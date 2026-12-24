@@ -1,2 +1,1 @@
 # complete behaviorally-equivalent source, not byte-exact (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00b06a40  450  TearDown::F06a40(slot,flag): detach and reset a live object (vtable 0, sentinel fields, clear +0x108 twice, state=6, default transform, +0x34 vtbl calls/release), optionally requeue into the +0x1b8f44 AutoRef list, then swap-remove the slot from the +0x1b905c list and release the moved element. Complete; cl spills/reloads the object pointer per field whereas orig keeps it in esi

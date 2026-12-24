@@ -1,3 +1,2 @@
 00ae2f70 644 Sim::Gating: per-frame gating reconstructed functionally but approximate; retail uses LTCG/systemic scheduling; equiv WEAK
 00ae3660 156 schedule: TribeCtl::Feedback: stack-slot offsets (0x10 vs 0x14) and x87/SSE operand order differ from retail; the head `mov eax,ms; fild ms` order and the comiss operand sides differ. c2force forces the regs/slots/orders it can and still leaves 19 bytes; algorithm faithful; equiv UNSUPPORTED
-00ae3d70 295 Sim::TerraformPass: property-driven terraforming pass reconstructed functionally but approximate; equiv WEAK

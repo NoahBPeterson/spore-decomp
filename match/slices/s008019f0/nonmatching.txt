@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-008024e0 113  Remove: key copy + Find(&it,&key) argument order + the four cached-entry clears + DestroyEntry/Erase/Refresh all present; cl puts the Find out-iterator in the freed key parameter slot (`sub esp,8`) instead of a pushed scratch and keeps it in ecx, so retail's pushed-`it`/param-slot-key layout and ebx/ebp results differ (157 vs 153 bytes)  flags /O2 /MD /Gy /TP /arch:SSE2 [equiv: replay clean (first difference: None); random run WEAK 342 valid, 39.4% cov]
 008025e0 101  base constructor field stores (complete)

@@ -8,3 +8,5 @@
 015b9420 kUnscannableSpeciesKey
 016e2838 gDegreesPerRadian
 016e283c gDegreesPerRadianInitFlags
+0067cab0 SP::CursorManager
+00ffbe50 SP::GetUFOSimulator

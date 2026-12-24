@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 0088b250 431 EA::Text::GlyphCache::AddTextureInfo, retail layout (RT::, thread-safe build); register/stack allocation differs; difftest PASS (211 valid, 79% coverage; needs --flags with /Iwork/match/scratch_s0088b250_inc)
-0088bb20 123 upstream EAWebKit EAText/EAIO source; retail build config differs
 0088c0d0 128 upstream EAWebKit EAText/EAIO source; retail build config differs; vendored EASTL copies string chars with memmove, retail with memcpy (import trace differs; same result for non-overlapping strings); measured 2026-10-24: chk 128 diff comes from a ~size neighbour (pair<const string16,string16>::pair has no standalone symbol either); equiv UNSUPPORTED (our symbol not found)

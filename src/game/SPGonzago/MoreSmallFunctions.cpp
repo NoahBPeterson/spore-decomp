@@ -2752,3 +2752,10 @@ unsigned char g_016a0b04;   // 0x016a0b04
 int g_0168cb48 = 0;   // 0x0168cb48
 int g_0168cb4c = 0;   // 0x0168cb4c
 int g_01694560 = 0;   // 0x01694560
+
+// @ 0x00e82130
+void __fastcall FUN_00e82130(int* it)
+{
+    if (*it != 0)
+        (*(int*)(*it + 0xc))--;
+}

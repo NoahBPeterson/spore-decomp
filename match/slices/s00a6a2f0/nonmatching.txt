@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a6b290   96  BigRec::Ctor: complete; body-form copy incl. inline IntVec copy; original keeps o.mV.e in ebx and scales with sar/lea where ours reloads and uses add/add/add; flags /O2 /MD /Gy /EHsc /TP; ours 151 vs orig 156 bytes; difftest WEAK (117 valid, 100% cov)
