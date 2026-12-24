@@ -3953,31 +3953,58 @@ void FUN_00e57890(char* hud, char* cell)
   }
 }
 
+// The AI types with nothing to rest after a chase. Retail's jump table gives them an entry of their own, apart from
+// the default's, although both lead to the same exit: their case has a body that compiles to nothing.
+static inline void RestNothing(char*, char*) {}
+
 // @ 0x00e57910
-static void FUN_00e57910(char* self)
+static __declspec(noinline) void FUN_00e57910(char* cell)
 {
-  char local[4];
-  ((ObjHolder*)local)->Init();
-  char* obj = (char*)SP::ResourceGetFromHandle(*(int*)(self + 0x108), local);
-  int mode = *(int*)(*(int*)((char*)gspCellGame + 0x5190) + 0x7c);
-  char* sel;
-  if (mode == 0) {
-    sel = obj + 0x248;
-  } else if (mode == 2) {
-    sel = obj + 0x194;
-  } else {
-    sel = obj + 0xe0;
-  }
-  if (mode == 0 || mode == 2) {
-    if (*(int*)sel == -1) sel = obj + 0xe0;
-  }
-  switch (*(int*)sel) {
-    case 0x1006:
-      FUN_00e57890(self, obj);
+  char definitionHandle[4];
+  ((ObjHolder*)definitionHandle)->Init();
+  SP::cSPCellData* definition =
+      (SP::cSPCellData*)SP::ResourceGetFromHandle(*(int*)(cell + 0x108), definitionHandle);
+  const SP::cAIData* selectedAI;
+  switch (*(int*)(*(int*)((char*)gspCellGame + 0x5190) + 0x7c)) {
+    case 0:
+      selectedAI = &definition->ai_easy;
+      if (selectedAI->type == -1) selectedAI = &definition->ai;
+      break;
+    case 2:
+      selectedAI = &definition->ai_hard;
+      if (selectedAI->type == -1) selectedAI = &definition->ai;
+      break;
+    case 1:
+      selectedAI = &definition->ai;
+      break;
+    default:
+      selectedAI = &definition->ai;
       break;
   }
-  ((ObjHolder*)local)->Cleanup();
+  switch (selectedAI->type) {
+    case SP::kAINone:
+    case SP::kAIPartsBased:
+    case SP::kAISlowSeek:
+    case SP::kAIOrbit:
+    case SP::kAIChomp:
+    case SP::kAICannon:
+    case SP::kAIParasite:
+    case SP::kAICaterpillar:
+    case SP::kAISleeper:
+    case SP::kAIWaterBalloon:
+    case SP::kAIMosquito:
+    case SP::kAIDragon:
+      RestNothing(cell, (char*)definition);
+      break;
+    case SP::kAIEater:
+      FUN_00e57890(cell, (char*)definition);
+      break;
+  }
+  ((ObjHolder*)definitionHandle)->Cleanup();
 }
+
+// The original's callers have the cell in a register, which is where cl then passes it.
+void keep_00e57910(char* cell) { FUN_00e57910(cell); }
 
 // @ 0x00e579c0
 char FUN_00e579c0(unsigned int id, int state)
