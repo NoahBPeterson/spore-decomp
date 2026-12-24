@@ -5362,15 +5362,15 @@ s32 cCommunityEditor_s00d0_a160::GetSelectedCost(SelectableObj* p)
     _ReadWriteBarrier();
     if (it != end) {
       IProperty* community = (IProperty*)mpCommunity_40;
-      if (!community) goto fallback;
-      SelectedCostCity* city = (SelectedCostCity*)community->Slot0c(0xee9b2232);
-      if (city != 0) {
-        void* civ = city->GetCivilization(p->mKeyB_b20, p->mKeyA_b1c);
-        return SseTruncToInt(((SelectedCivCost*)civ)->Cost());
+      if (community) {
+        SelectedCostCity* city = (SelectedCostCity*)community->Slot0c(0xee9b2232);
+        if (city != 0) {
+          void* civ = city->GetCivilization(p->mKeyB_b20, p->mKeyA_b1c);
+          return SseTruncToInt(((SelectedCivCost*)civ)->Cost());
+        }
       }
     }
   }
-fallback:
   return SseTruncToInt(((SelectedCostObject*)p)->Cost());
 }
 
