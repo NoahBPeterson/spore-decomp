@@ -1,1 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
+00e5d7b0  17 regalloc: c2force-equivalent; moved from s00e5ce90 beside the static 0x00e4fac0 it calls (first argument in edi); complete; left: the slot parameter is in edi in retail and ecx here (one reg directive gives retail's bytes); retail's edi would follow from a use of the slot after the later calls, none found in about 60 spellings; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
