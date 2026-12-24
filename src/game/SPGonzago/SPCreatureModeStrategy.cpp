@@ -2665,17 +2665,21 @@ struct cContentValidationSummarizer_s00d4_7630 {
 
     void FUN_00d47850();                        // 0x00d47850
 };
-struct cTriggerRef;                             // ref-counted object (declared below)
-struct cTriggerRec {
-    cTriggerRef* mpRef_00;                      // +0x00  AutoRefCount<cTriggerRef> slot
+struct cTriggerRec {                            // one trigger read from a property list
+    EA::AutoRefCount<SP::cPropertyList> mpProperties;   // +0x00
     u8      pad_04[4];                          // +0x04
     u8      mFlag_08;                           // +0x08
     u8      pad_09[3];                          // +0x09
     u32     mKind_0c;                           // +0x0c  ria id / event id
     u8      pad_10[0x1c];                       // +0x10
 };
-struct cTriggerOwner {                          // event carrier passed by pointer
-    void**  mVtbl_00;                           // +0x00
+struct cTriggerOwner {                          // the game object whose triggers are looked up
+    virtual int AddRef();                       // slot 0x00
+    virtual int Release();                      // slot 0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c();
+    virtual void* GetNounType();                // slot 0x20
+    u32 GetKey() const { return mKey_24; }
     u8      pad_04[0x20];                       // +0x04
     u32     mKey_24;                            // +0x24  owner key / event type
     void*   mpObj_28;                           // +0x28  related object
@@ -2684,54 +2688,53 @@ struct cTriggerEvent {                          // the event object itself
     void*   mpObject_00;                        // +0x00  object whose +0xb58 flags are read
     void*   mpOwner_04;                         // +0x04
 };
+struct cNounRecord {
+    u8                       pad_00[0x0c];      // +0x00
+    const SP::cPropertyList* mpProperties;      // +0x0c
+};
 struct cNounManager {
-    u8* Find(void* key, void* related);         // 0x00b21000 (pops 8)
+    cNounRecord* Find(void* key, void* related);  // 0x00b21000 (pops 8)
 };
-struct cPropertyManager {                       // opaque property manager
-    void**  mVtbl_00;                           // +0x00
-};
-struct cTriggerRef {                            // ref-counted object
-    void**  mVtbl_00;                           // +0x00
-    void AddRef();                              // 0x00 (vtable slot 0x00)
-    void Release();                             // 0x00 (vtable slot 0x04)
-};
-struct cTrigFindCtx {                           // 3-dword context for 0x00d47510
-    u32                mKey_00;                 // +0x00
-    u32                mZero_04;                // +0x04
-    cPropertyManager*  mpManager_08;            // +0x08
-};
-struct cTrigNodeList {                          // element returned by the map lookup
-    u8           pad_00[8];                     // +0x00
-    cTriggerRec* mpBegin_08;                    // +0x08
-    cTriggerRec* mpEnd_0c;                      // +0x0c
-};
-struct cTrigSlots {                             // sp_vector<cTriggerRec> at info+0x04
-    cTriggerRec* mpBegin_00;                    // +0x00
-    cTriggerRec* mpEnd_04;                      // +0x04
+struct cTriggerSlots {                          // sp_vector<cTriggerRec> of a cTriggersInfo
+    cTriggerRec* mpBegin;                       // +0x00
+    cTriggerRec* mpEnd;                         // +0x04
     u8           pad_08[4];                     // +0x08
-    void Append();                              // 0x00d472a0 (ecx = this)
+    void Append();                              // 0x00d472a0
+    cTriggerRec& back() { return *(mpEnd - 1); }
 };
 struct cTriggersInfo {
-    cTriggerRef* mpOwner_00;                    // +0x000
-    cTrigSlots   mSlots;                        // +0x004
-    u8           pad_0c[0x170];                 // +0x00c
-    u8           mFlag_17c;                     // +0x17c
+    EA::AutoRefCount<cTriggerOwner> mpOwner;    // +0x000
+    cTriggerSlots mSlots;                       // +0x004
+    u8           pad_10[0x16c];                 // +0x010
+    bool         mFlag_17c;                     // +0x17c
 };
-struct cTriggerMap {
-    u8      pad_00[4];                          // +0x00
-    u8**    mpBegin;                            // +0x04  element pointer table
-    u32     mCount;                             // +0x08
-    void  Find(u8** ppIter, const u32* key);    // 0x00d46b70
-    cTriggersInfo* NewInfo(cTrigFindCtx* ctx);  // 0x00d47510 (ecx = this)
+struct cTriggerNode {                           // hash_map node: key, value
+    u32           mKey;                         // +0x000
+    cTriggersInfo mInfo;                        // +0x004
 };
-void GetPropertyAsUint32Array(void* prop, u32 key, i32* count, u32** array); // 0x006a0840
+struct cTriggerIterator {
+    cTriggerNode* mpNode;
+    cTriggerNode** mpBucket;
+    cTriggerIterator() {}
+    cTriggerIterator(cTriggerNode* node, cTriggerNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    bool operator!=(const cTriggerIterator& x) const { return mpNode != x.mpNode; }
+    cTriggerNode* operator->() const { return mpNode; }
+};
+struct cTriggerMap {                            // eastl::hash_map<u32, cTriggersInfo>
+    u8             pad_00[4];                   // +0x00
+    cTriggerNode** mpBuckets;                   // +0x04
+    u32            mnBucketCount;               // +0x08
+    cTriggerIterator find(const u32& key);      // 0x00d46b70
+    // retail's caller reuses the key's stack slot, so the call was known not to keep its address
+    __declspec(noalias) cTriggersInfo& operator[](const u32& key);  // 0x00d47510
+    cTriggerIterator end() const
+    {
+        return cTriggerIterator(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount);
+    }
+};
+bool GetPropertyAsUint32Array(const SP::cPropertyList* prop, u32 key, i32& count, u32*& array); // 0x006a0840
 cNounManager*     SP_NounManager_s00d4_7630();             // 0x00b3d300
-cPropertyManager* SP_PropertyManager();         // 0x0067de30
-typedef void* (__thiscall *cOwnerVirt20)(cTriggerOwner*);             // slot 0x20 (no argument)
-typedef void  (__thiscall *cRefVirt)(cTriggerRef*);                   // slots 0x00 / 0x04
-typedef bool  (__thiscall *cPropMgrVirt2c)(cPropertyManager*, u32, u32, cTriggerRef**);
-inline void cTriggerRef::AddRef()  { ((cRefVirt)mVtbl_00[0x00 / 4])(this); }
-inline void cTriggerRef::Release() { ((cRefVirt)mVtbl_00[0x04 / 4])(this); }
+SP::cIPropertyManager* SP_PropertyManager();    // 0x0067de30
 struct cCreatureTriggerSystem {
     u8        pad_00[8];                        // +0x00
     cTriggerMap mMap;                           // +0x08
@@ -11628,88 +11631,51 @@ int __fastcall FUN_00d47510(HashMap2C* self, void* dummy, void* param)
 // @ 0x00d47630
 cTriggerRec* cCreatureTriggerSystem::GetTrigger(u32 eventType, cTriggerOwner* owner)
 {
-    if (owner == 0)
-        return 0;
-
-    u32 key = owner->mKey_24;
-    u8* it = 0;
-    mMap.Find(&it, &key);
-    if (it != (u8*)mMap.mpBegin[mMap.mCount]) {
-        cTrigNodeList* node = (cTrigNodeList*)it;
-        cTriggerRec* p = node->mpBegin_08;
-        cTriggerRec* e = node->mpEnd_0c;
-        while (p != e) {
-            if (p->mKind_0c == 0xa07dde8f)
-                return p;
-            if (p->mKind_0c == eventType)
-                return p;
-            p = (cTriggerRec*)((u8*)p + 0x2c);
-        }
-    }
-
-    u32* array = 0;
-    i32 count = 0;
-    cNounManager* mgr = SP_NounManager_s00d4_7630();
-    if (owner->mpObj_28 != 0) {
-        void* v = ((cOwnerVirt20)owner->mVtbl_00[0x20 / 4])(owner);
-        u8* r = (u8*)mgr->Find(v, owner->mpObj_28);
-        if (r != 0 && *(void**)(r + 0x0c) != 0)
-            GetPropertyAsUint32Array(*(void**)(r + 0x0c), 0x3d03b03, &count, &array);
-    }
-    if (array == 0 || count <= 0)
-        return 0;
-
-    cTriggerRec* result = 0;
-    cTriggerRef* temp = 0;
-    cPropertyManager* manager = SP_PropertyManager();
-    cTrigFindCtx ctx;
-    ctx.mKey_00 = owner->mKey_24;
-    ctx.mZero_04 = 0;
-    ctx.mpManager_08 = manager;
-    cTriggersInfo* info = mMap.NewInfo(&ctx);
-
-    cTriggerRef* old = info->mpOwner_00;
-    if ((cTriggerRef*)owner != old) {
-        ((cTriggerRef*)owner)->AddRef();
-        info->mpOwner_00 = (cTriggerRef*)owner;
-        if (old != 0)
-            old->Release();
-    }
-    info->mFlag_17c = 0;
-
-    for (i32 i = 0; i < count; i++) {
-        u32 id = array[i];
-        if (id == 0)
-            continue;
-        if (temp != 0) {
-            cTriggerRef* dead = temp;
-            temp = 0;
-            dead->Release();
-        }
-        if (((cPropMgrVirt2c)manager->mVtbl_00[0x2c / 4])(manager, id, 0x3cddc79, &temp)) {
-            info->mSlots.Append();
-            cTriggerRec* slot = info->mSlots.mpEnd_04 - 1;
-            cTriggerRef* prev = slot->mpRef_00;
-            if (temp != prev) {
-                if (temp != 0)
-                    temp->AddRef();
-                slot->mpRef_00 = temp;
-                if (prev != 0)
-                    prev->Release();
+    if (owner != 0) {
+        {
+            cTriggerIterator it = mMap.find(owner->GetKey());
+            if (it != mMap.end()) {
+                cTriggerRec* trigger = it->mInfo.mSlots.mpBegin;
+                cTriggerRec* const end = it->mInfo.mSlots.mpEnd;
+                for (; trigger != end; ++trigger) {
+                    if (trigger->mKind_0c == 0xa07dde8f || trigger->mKind_0c == eventType)
+                        return trigger;
+                }
             }
-            ReadTrigger(slot);
-            info->mFlag_17c |= (slot->mKind_0c == 0x6ab2cd38);
-            if (slot->mKind_0c == 0xa07dde8f || slot->mKind_0c == eventType)
-                result = slot;
+        }
+
+        u32* ids = 0;
+        i32 count = 0;
+        cNounManager* nounManager = SP_NounManager_s00d4_7630();
+        if (owner->mpObj_28 != 0) {
+            cNounRecord* noun = nounManager->Find(owner->GetNounType(), owner->mpObj_28);
+            if (noun != 0 && noun->mpProperties != 0)
+                GetPropertyAsUint32Array(noun->mpProperties, 0x3d03b03, count, ids);
+        }
+        if (ids != 0 && count > 0) {
+            EA::AutoRefCount<SP::cPropertyList> properties;
+            SP::cIPropertyManager* propertyManager = SP_PropertyManager();
+            cTriggerRec* result = 0;
+            cTriggersInfo& info = mMap[owner->GetKey()];
+            info.mpOwner = owner;
+            info.mFlag_17c = false;
+
+            for (i32 i = 0; i < count; ++i) {
+                const u32 id = ids[i];
+                if (id != 0 && propertyManager->GetPropertyList(id, 0x3cddc79, properties.AsPPTypeParam())) {
+                    info.mSlots.Append();
+                    cTriggerRec& trigger = info.mSlots.back();
+                    trigger.mpProperties = properties;
+                    ReadTrigger(&trigger);
+                    info.mFlag_17c |= trigger.mKind_0c == 0x6ab2cd38;
+                    if (trigger.mKind_0c == 0xa07dde8f || trigger.mKind_0c == eventType)
+                        result = &trigger;
+                }
+            }
+            return result;
         }
     }
-
-    if (temp != 0) {
-        cTriggerRef* dead = temp;
-        temp = 0;
-        dead->Release();
-    }
-    return result;
+    return 0;
 }
 
 // @ 0x00d47850
