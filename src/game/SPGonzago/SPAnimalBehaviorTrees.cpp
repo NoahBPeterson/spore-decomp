@@ -13255,8 +13255,8 @@ bool __cdecl DEATH_Activate(Citizen* c, void*, void*, void*, void*, StateDeath* 
     st->mb16 = c->mbB5e;
     st->mb17 = 0;
     c->vf8c();
-    c->mfB7c = kOne;
-    c->mpB54->mf80 = kOne;
+    c->mfB7c = 1.0f;
+    c->mpB54->mf80 = 1.0f;
     SP::eGameMode mode = SP::GetCurrentGameMode();
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         void* tribe = ((cGameNounManager_s00d8_5ad0*)::SP::NounManager())->GetPlayerTribe();
@@ -13279,23 +13279,29 @@ bool __cdecl DEATH_Activate(Citizen* c, void*, void*, void*, void*, StateDeath* 
     } else {
         st->mf0 = kFifteen;
     }
-    st->mf4 = kThree;
-    st->mf8 = kThree;
-    st->mfc = kOne;
+    st->mf4 = 3.0f;
+    st->mf8 = 3.0f;
+    st->mfc = 1.0f;
     st->mb14 = 0;
     st->mb15 = 0;
-    cAnimNode* node = (cAnimNode*)c->mpBehavior->mHead.Find(0x400, 0);
     int kind = 2;
+    cAnimNode* node = (cAnimNode*)((::Stimuli*)&c->mpBehavior->mHead)->Find(0x400, 0);
     if (node != 0)
         kind = node->mKind;
-    if (kind == 5)
+    switch (kind) {
+    case 5:
         st->mEffect10 = 0x54ac179;
-    else if (kind == 0x11)
+        break;
+    case 0x11:
         st->mEffect10 = 0x60db981;
-    else if (kind == 0x12)
+        break;
+    case 0x12:
         st->mEffect10 = 0x779e183;
-    else
+        break;
+    default:
         st->mEffect10 = 0xf14faa46;
+        break;
+    }
     if (st->mb16 == 0 && st->mb17 == 0) {
         if ((unsigned char)(c->mFlagsB58 >> 9) & 1)
             c->GetFood();
@@ -13304,13 +13310,11 @@ bool __cdecl DEATH_Activate(Citizen* c, void*, void*, void*, void*, StateDeath* 
         if (c->Flag388()) {
             char* data = (char*)c->GetPlayer();
             int n = *(int*)(data + 0xf4) - 1;
-            float f = (float)n;
-            if (f < 0.0f)
-                f = 0.0f;
+            float f = SseMaxZero((float)n);
             *(int*)(data + 0xf4) = (int)f;
         }
     } else {
-        st->mEffect10 = 0x5807346 - (c->Flag388() ? 1 : 0);
+        st->mEffect10 = c->Flag388() ? 0x5807345 : 0x5807346;
     }
     return true;
 }

@@ -217,3 +217,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7ddd0@SP@@YAMPAUcCreatureBase_s00d7_d370@1@@Z  00d7ddd0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d84dc0@@YA_NPAVcSPCreatureBase_s00d8_4c50@@IIIIPAVtEpicCtx@@@Z  00d84dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?LOCATING_CALL_Activate@SP@@YAXPAUcSPCreatureBase_s00d8_f7a0@@@Z  00d8f7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?DEATH_Activate@SP@@YA_NPAVCitizen@@PAX111PAUStateDeath@@@Z  00d85c00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
