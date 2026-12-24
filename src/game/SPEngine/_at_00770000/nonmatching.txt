@@ -20,7 +20,7 @@ other: 355 vs 354. The whole body is now the original's: FUN_011f1120, the two u
 0077d200 291 transform-basis constant complete; equiv WEAK (400 valid, 8.5% cov: g_16f6dd0 is null in the harness so both return early). Retail (589 B) expands the affine input scalar-by-scalar with repeated row copies; ours (282 B) initializes it as a clean 4x4 and transposes in a loop flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00778060  -  Matrix4 invert: complete scalar port of the copy/affine/general branches; original is a 2413-byte SSE cofactor inverse that cannot be reproduced with ordinary C++ statements
 00778ab0  -  skinning-bone shader-constant upload complete; original fld/fstp grouped copy and chunking not reproduced
-0077e4a0  336/560  FUN_0077e4a0; complete inverse-transform + SP::*NormalizationConstants setup (matrix 0x16f85ac, type 0x16f8b50, device 0x16f89d0, state 0x16f6e0c; 0x778060/0x41cb40/0x6b92d0/0x783830/0x795eb0/0x783590; D3D vtbl slot 0x178/0x1b4). equiv WEAK (400 valid, 14.4%). 
+0077e4a0  336/560  Normalization; complete inverse-transform + SP::*NormalizationConstants setup (matrix 0x16f85ac, type 0x16f8b50, device 0x16f89d0, state 0x16f6e0c; 0x778060/0x41cb40/0x6b92d0/0x783830/0x795eb0/0x783590; D3D vtbl slot 0x178/0x1b4). equiv WEAK (400 valid, 14.4%). 
 00777840  0  other: restored from match/slices/s007776f0/s007776f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0077d510  0  other: restored from match/slices/s0077c8b0/s0077c8b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0077e2c0  0  other: restored from match/slices/s0077d800/s0077d800.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
