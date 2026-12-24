@@ -2709,6 +2709,8 @@ struct cSPCreatureBase_s00c1_7350 {
 };
 uint32_t QueryCreatureBodyParts(cSPCreatureBase_s00c1_7350* self, int32_t kind, uint32_t* out,
                                 uint32_t max);
+bool __cdecl FUN_00c1a110(uint32_t eventId, uint32_t part, cSPCreatureBase_s00c1_7350* creature, uint32_t source,
+                          uint32_t effectId);
 // ---- items of slice s00c17350 end
 
 // ---- items of slice s00c18b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16578,8 +16580,56 @@ struct cHitEvent {
         IQueryObject_s00c1a270* volatile mpSourceReload;
     };
 };
-void FUN_00c1a110(uint32_t key, uint32_t value, void* ccm, void* source, uint32_t id);
 extern const uint32_t kAnimEventKinds[3];
+
+static __forceinline nSPCreatureAnim::CreatureEffect* FindEffect(nSPCreatureAnim::RetailCreatureInstanceData* instance,
+                                                                 uint32_t key)
+{
+    return instance->FindFirstEffect(key);
+}
+static __forceinline void AlignEffectToPart(cSPCreatureBase_s00c1_7350* creature, uint32_t part, uint32_t key)
+{
+    typedef nSPCreatureAnim::RetailCreatureInstanceData InstanceData;
+    nSPCreatureAnim::CreatureEffect* effect =
+        creature->mBody != 0 ? FindEffect((InstanceData*)creature->mBody->mAnim, key) : 0;
+    ((SP::cSPCreatureCitizen*)creature)->SetGraspedEffectOffsets(
+        (const nSPCreatureAnim::creature_body_static_data*)((InstanceData*)creature->mBody->mAnim)->mBonesBegin[part].mpStatic,
+        (nSPCreatureAnim::creature_effect*)effect);
+}
+
+// @ 0x00c1a110
+// SP::HandleAnimEvent: attaches the source object to a grasper or mouth, or detaches it.
+bool __cdecl FUN_00c1a110(uint32_t eventId, uint32_t part, cSPCreatureBase_s00c1_7350* creature, uint32_t source,
+                          uint32_t effectId)
+{
+    if (creature == 0)
+        return false;
+
+    uint32_t key = source;
+    if (source == 0)
+        key = effectId;
+    bool handled = false;
+    switch (eventId) {
+    case 0x81d12704:
+        handled = ((DetachThunk*)creature)->DetachBodyEffectById((void*)key, (void*)1);
+        break;
+    case 0x291b2d3b:   // mouth
+        if (part == 0xffffffff)
+            part = creature->GetBodyPartIndex(2, 0);
+        handled = part != 0xffffffff &&
+                  ((CreatureBase*)creature)->CreateBodyEffect((int)part, (void*)effectId, (void*)source, key);
+        AlignEffectToPart(creature, part, key);
+        break;
+    case 0x25932861:   // grasper
+        if (part == 0xffffffff)
+            part = creature->GetBodyPartIndex(0xb, 0);
+        handled = part != 0xffffffff &&
+                  ((CreatureBase*)creature)->CreateBodyEffect((int)part, (void*)effectId, (void*)source, key);
+        AlignEffectToPart(creature, part, key);
+        break;
+    }
+    return handled;
+}
 
 // @ 0x00c1a270
 bool __cdecl FUN_00c1a270(cHitEvent* ev)
@@ -16606,7 +16656,7 @@ bool __cdecl FUN_00c1a270(cHitEvent* ev)
                         for (uint32_t j = 0; j < count; ++j) {
                             if (rows[j].mKey == kind) {
                                 mask |= (1u << i);
-                                FUN_00c1a110(kind, rows[j].mValue, ccm, source, id);
+                                FUN_00c1a110(kind, rows[j].mValue, (cSPCreatureBase_s00c1_7350*)ccm, (uint32_t)source, id);
                             }
                         }
                     }
@@ -16694,7 +16744,6 @@ void cSPCreatureBase::FUN_00c213d0(int nElapsed)
 // @ 0x00c0bc20  (source: match/slices/s00c0acd0/s00c0acd0.cpp)
 // @ 0x00c1a270  (source: match/slices/s00c1a270/s00c1a270.cpp)
 // @ 0x00c19e30  (source: match/slices/s00c19b60/s00c19b60.cpp)
-// @ 0x00c1a110  (source: match/slices/s00c19b60/s00c19b60.cpp)
 // @ 0x00c1e750  (source: match/slices/s00c1e750/s00c1e750.cpp)
 // @ 0x00c21090  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c21260  (source: match/slices/s00c21090/s00c21090.cpp)
