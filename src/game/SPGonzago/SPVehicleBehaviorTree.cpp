@@ -331,6 +331,9 @@ struct Vector3 {
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
     float Length() const { return (float)sqrt(x * x + y * y + z * z); }
+    Vector3& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector3 operator+(const Vector3& v) const { return Vector3(*this) += v; }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
 };
 struct cSpatialObject {
     // slots: 0x00-0x28 (11 dwords), then GetPosition
@@ -347,9 +350,10 @@ struct cSpatialObject {
     virtual void Vc0();                                            // +0xc0
     virtual void Stop(float speed, int mode);                      // +0xc4
     virtual float GetDesiredSpeed();                               // +0xc8
-    PV(33) PV(34) PV(35) PV(36)
+    virtual float GetMaxSpeed();                                   // +0xcc
+    PV(34) PV(35) PV(36)
     virtual void Vdc(void* out);                                   // +0xdc
-    PV(38)
+    virtual void MoveSlow(const Vector3& pos, float speed, float minRange, int flags);   // +0xe0
     virtual void Ve4(const Vector3& v, float f);                   // +0xe4
     virtual void MoveWithinRange(const Vector3& pos, float minRange, float maxRange); // +0xe8
     virtual void Vec();                                            // +0xec
@@ -357,7 +361,7 @@ struct cSpatialObject {
 struct cGameData {
     PV(00) PV(01)
     virtual cSpatialObject* GetSpatial();                          // +0x08
-    PV(03)
+    virtual void* CastSelf();                                      // +0x0c
     virtual uint32_t GetOwnerID();                                 // +0x10
     PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13)
     virtual void SetAttackTarget(cGameData* target);               // +0x50
@@ -3470,16 +3474,13 @@ void FUN_00dc5760(Obj* self)
 }
 
 // ---- functions of slice s00dc57a0 (self-contained stand-ins, suffixed _s57a0) ----
-extern float   DAT_013eb1c0;    // 0x013eb1c0
 extern float   DAT_013eb960;    // 0x013eb960
 extern float   DAT_013f1f04;    // 0x013f1f04
 extern float   DAT_013f9428;    // 0x013f9428
-extern float   DAT_0140c6e8;    // 0x0140c6e8
 extern float   DAT_01471064;    // 0x01471064
 extern float   DAT_0147c348;    // 0x0147c348
 extern float   DAT_0147c394;    // 0x0147c394
 extern float   DAT_01486110;    // 0x01486110
-extern float   DAT_01486114;    // 0x01486114
 extern void*   DAT_0147c3fc[];  // 0x0147c3fc
 extern void*   DAT_0168d824;    // 0x0168d824
 extern uint8_t DAT_0498da10;    // 0x0498da10
@@ -3521,7 +3522,7 @@ struct BehaviorTree_s57a0 {
 };
 struct Noun_s57a0 { uint8_t pad000[0x431]; uint8_t mByte431; };
 struct NounMgr_s57a0 { Noun_s57a0* Find(unsigned int id); };
-struct Spot_s57a0 { Vtbl_s57a0* mpVtbl; Vec3f_s57a0* DirectionToSurfacePosition(Vec3f_s57a0* from, Vec3f_s57a0* dir); };
+struct Spot_s57a0 { Vtbl_s57a0* mpVtbl; Vector3 DirectionToSurfacePosition(const Vector3& dir); };
 struct AudioSys_s57a0 { Vtbl_s57a0* mpVtbl; };
 struct Alloc_s57a0 { void* Ctor(); };
 struct Simulator_s57a0 { Obj_s57a0* PickNearest(Obj_s57a0* c, float a, float b); };
@@ -3846,76 +3847,56 @@ char FUN_00dc5ce0(Obj_s57a0* self, void* a1, void* a2, void* a3, void* a4, OutCE
     return 1;
 }
 
-// @ 0x00dc5d40
-char FUN_00dc5d40(Obj_s57a0* self, void* a1, void* a2, void* a3, void* a4,
-                  float* pAccum, void* a6, float delta)
+inline bool HasTargetToFlee(Obj_s57a0* self, Obj_s57a0* stimulus)
 {
-    Obj_s57a0* a = self->mpBehaviorTree->mStimA.PlayIdleAnimation(0x10000, 0);
-    if (!a)
-        return 0;
-    if (self->C9f1c0()->mState == 1)
-        return 0;
+    return stimulus && self->C9f1c0()->mState != 1;
+}
+inline cGameData* CastToNoun(cGameDataObj* object)
+{
+    return object ? (cGameData*)object->Cast(0x13f94d4) : 0;
+}
 
-    Obj_s57a0* t = a->mpField2c
-            ? (Obj_s57a0*)((VfnPI_s57a0)a->mpField2c->mpVtbl->mSlots[kVt0C_s57a0])(a->mpField2c,
-                                                                                    (void*)0x13f94d4)
-            : 0;
-    if (t->GetFileCount() == 2)
-        return 0;
-
-    Obj_s57a0*   gt  = (Obj_s57a0*)((VfnP_s57a0)t->mpVtbl->mSlots[kVt08_s57a0])(t);
-    Vec3f_s57a0* pp  = (Vec3f_s57a0*)((VfnP_s57a0)gt->mpVtbl->mSlots[kVt2C_s57a0])(gt);
-
-    Sub_s57a0*   s34 = &self->mSub34;
-    Vec3f_s57a0* q   = (Vec3f_s57a0*)((VfnP_s57a0)s34->mpVtbl->mSlots[kVt2C_s57a0])(s34);
-
-    float dx = q->x - pp->x;
-    float dy = q->y - pp->y;
-    float dz = q->z - pp->z;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-
-    float lim = FUN_00f264b0((void*)((VfnP_s57a0)t->mpVtbl->mSlots[kVt0C_s57a0])(t));
-    if (lim == 0.0f)
-        lim = FUN_00f264b0(self);
-    lim = lim * DAT_013eb1c0;
-    if (dist > lim)
+// @ 0x00dc5d40
+char FUN_00dc5d40(Obj_s57a0* self, int, int, int, int, float* pAccum, void*, float delta)
+{
+    Obj_s57a0* stimulus = self->mpBehaviorTree->mStimA.PlayIdleAnimation(0x10000, 0);
+    if (!HasTargetToFlee(self, stimulus))
         return 0;
 
-    *pAccum = *pAccum + delta;
-    if (*pAccum > DAT_01470f1c)
-    {
+    cGameData* target = CastToNoun((cGameDataObj*)stimulus->mpField2c);
+    if (((Obj_s57a0*)target)->GetFileCount() == 2)
+        return 0;
+
+    cSpatialObject* targetSpatial = target->GetSpatial();
+    const Vector3& targetPos = targetSpatial->GetPosition();
+    cSpatialObject* spatial = (cSpatialObject*)&self->mSub34;
+    const Vector3& here = spatial->GetPosition();
+    Vector3 away;
+    away.x = here.x - targetPos.x;
+    away.y = here.y - targetPos.y;
+    away.z = here.z - targetPos.z;
+    float distSq = away.x * away.x + away.y * away.y;
+    distSq += away.z * away.z;
+    float dist = (float)sqrt(distSq);
+
+    float range = FUN_00f264b0(target->CastSelf());
+    if (range == 0.0f)
+        range = FUN_00f264b0(self);
+    range *= 1.2f;
+    if (dist > range)
+        return 0;
+
+    *pAccum += delta;
+    if (*pAccum > 2.0f) {
         *pAccum = 0.0f;
-
-        float inv = DAT_01485720 / dist;
-        Vec3f_s57a0 dir;
-        dir.x = inv * dx;
-        dir.y = dy * inv;
-        dir.z = inv * dz;
-
-        float step  = ((VfnF_s57a0)s34->mpVtbl->mSlots[kVtCC_s57a0])(s34) * DAT_01486114;
-        Vec3f_s57a0 mv;
-        mv.x = dir.x * step;
-        mv.y = dir.y * step;
-        mv.z = dir.z * step;
-
-        Vec3f_s57a0* p = (Vec3f_s57a0*)((VfnP_s57a0)s34->mpVtbl->mSlots[kVt2C_s57a0])(s34);
-        Vec3f_s57a0  dst;
-        dst.x = p->x + mv.x;
-        dst.y = p->y + mv.y;
-        dst.z = p->z + mv.z;
-
-        Vec3f_s57a0* r = SP_PlanetModel_s57a0()->DirectionToSurfacePosition(&mv, &dst);
-        dst = *r;
-
-        if (self->C9e940(&dst))
-        {
-            ((VfnF3I_s57a0)s34->mpVtbl->mSlots[kVtE0_s57a0])(s34, &dst, 1.0f,
-                                                             DAT_01470f1c, 0);
+        Vector3 dir = away * (1.0f / dist);
+        Vector3 pos = spatial->GetPosition() + dir * (spatial->GetMaxSpeed() * 2.5f);
+        pos = SP_PlanetModel_s57a0()->DirectionToSurfacePosition(pos);
+        if (self->C9e940((Vec3f_s57a0*)&pos)) {
+            spatial->MoveSlow(pos, 1.0f, 2.0f, 0);
             return 1;
         }
-
-        Obj_s57a0* g2 = (Obj_s57a0*)((VfnP_s57a0)gt->mpVtbl->mSlots[kVt2C_s57a0])(gt);
-        self->Take((Vec3f_s57a0*)g2, lim, lim + DAT_0140c6e8);
+        self->Take((Vec3f_s57a0*)&targetSpatial->GetPosition(), range, range + 32.0f);
     }
     return 1;
 }
