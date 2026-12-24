@@ -6097,32 +6097,59 @@ float* FUN_00733310(float* param_1, float* param_2, float* param_3)
     return param_3;
 }
 
-// @ 0x00733510
-void* FUN_00733510(int* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int param_6)
+// Element source/destination descriptor used by FUN_00735960.  On entry +0x04/+0x08/+0x0a
+// describe the lookup table and +0x0c/+0x10 bound the output dword array; on exit the record
+// has been refilled with the built EltArray.
+struct EltSrc
 {
-    while (param_1 != param_2 && param_3 != param_4)
+    int32_t   mNumElts;   // +0x00
+    void*     mSrcBase;   // +0x04 (element lookup table base)
+    uint16_t  mMaskIdx;   // +0x08 (index into g_masks)
+    uint16_t  mStride;    // +0x0a (byte stride per index unit)
+    uint32_t* mOut;       // +0x0c (output dword array)
+    uint32_t* mOutEnd;    // +0x10
+};
+// Orders element indices by the masked key each one selects from an element array.
+struct EltKeyLess
+{
+    const EltSrc* mpElts;
+
+    __forceinline uint32_t Key(const uint32_t& index) const
     {
-        uint32_t mask = g_masks[*(uint16_t*)(param_6 + 8)];
-        uint32_t a = *(uint32_t*)(*param_3 * (uint32_t)*(uint16_t*)(param_6 + 10) + *(int*)(param_6 + 4));
-        uint32_t b = *(uint32_t*)(*(int*)(param_6 + 4) + *param_1 * (uint32_t)*(uint16_t*)(param_6 + 10));
-        if ((a & mask) < (b & mask))
+        return *(const uint32_t*)((const char*)mpElts->mSrcBase + index * mpElts->mStride) & g_masks[mpElts->mMaskIdx];
+    }
+    __forceinline bool operator()(const uint32_t& a, const uint32_t& b) const
+    {
+        return Key(a) < Key(b);
+    }
+};
+
+// Copies [first, last) to result and returns the end of the copy.
+static __forceinline uint32_t* CopyIndices(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    return (uint32_t*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+}
+
+// @ 0x00733510
+// eastl::merge of two index ranges sorted by EltKeyLess.
+uint32_t* FUN_00733510(uint32_t* first1, uint32_t* last1, uint32_t* first2, uint32_t* last2,
+                       uint32_t* result, EltKeyLess compare)
+{
+    while (first1 != last1 && first2 != last2)
+    {
+        if (compare(*first2, *first1))
         {
-            int v = *param_3;
-            param_3++;
-            *param_5 = v;
+            *result = *first2;
+            ++first2;
         }
         else
         {
-            *param_5 = *param_1;
-            param_1++;
+            *result = *first1;
+            ++first1;
         }
-        param_5++;
+        ++result;
     }
-    int n1 = (int)param_2 - (int)param_1;
-    void* r = memcpy(param_5, param_1, n1);
-    int n2 = (int)param_4 - (int)param_3;
-    r = memcpy((char*)r + (n1 >> 2) * 4, param_3, n2);
-    return (char*)r + (n2 >> 2) * 4;
+    return CopyIndices(first2, last2, CopyIndices(first1, last1, result));
 }
 
 // @ 0x00733640
@@ -7695,18 +7722,6 @@ struct EltArray
     void*    mRC;         // +0x0c
 };
 
-// Element source/destination descriptor used by FUN_00735960.  On entry +0x04/+0x08/+0x0a
-// describe the lookup table and +0x0c/+0x10 bound the output dword array; on exit the record
-// has been refilled with the built EltArray.
-struct EltSrc
-{
-    int32_t   mNumElts;   // +0x00
-    void*     mSrcBase;   // +0x04 (element lookup table base)
-    uint16_t  mMaskIdx;   // +0x08 (index into g_masks)
-    uint16_t  mStride;    // +0x0a (byte stride per index unit)
-    uint32_t* mOut;       // +0x0c (output dword array)
-    uint32_t* mOutEnd;    // +0x10
-};
 extern uint32_t g_masks[]; // 0x140d4e0
 
 struct RefCounted_s00735350

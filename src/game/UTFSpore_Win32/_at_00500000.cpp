@@ -2667,15 +2667,16 @@ int __fastcall FaceHelper_s0050a730(SlotTable_s0050a730* self, int idx)
     return pairs[idx * 2 + 1];
 }
 
-struct V3_s0050a880 { float x, y, z; };
+struct V3_s0050a880 {
+    float x, y, z;
+    V3_s0050a880(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    float operator[](int i) const { return (&x)[i]; }
+};
 
 // @ 0x0050a880
-V3_s0050a880* __cdecl AbsV3_s0050a880(V3_s0050a880* out, const V3_s0050a880* in)
+V3_s0050a880 __cdecl AbsV3_s0050a880(const V3_s0050a880& in)
 {
-    out->x = (float)fabs((double)in->x);
-    out->y = (float)fabs((double)in->y);
-    out->z = (float)fabs((double)in->z);
-    return out;
+    return V3_s0050a880(fabs(in[0]), fabs(in[1]), fabs(in[2]));
 }
 
 // @ 0x0050bc80

@@ -124,3 +124,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3bce0@cSim@s00f3b0c0@@QAEXHABUSpeciesKey_s00f3b0c0@2@@Z  00f3bce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b5e0@s00f3b0c0@@YAPAUcPosseAnimal_s00f3b0c0@1@ABUSpeciesKey_s00f3b0c0@1@ABUVector3_s00f3b0c0@1@M@Z  00f3b5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3e8a0@cX@s00f3de30@@QAEPAXH@Z  00f3e8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FindEntry@cSphere@s00f32880@@QAEPAUcIndexEntry@2@H@Z  00f329e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -75,3 +75,4 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FUN_0050eca0@D_0050eca0@@QAEHHH@Z  0050eca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ??1VecBase@@QAE@XZ  0050f070  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?DoInsertValue@Vec100@@QAEXPAUElem100@@ABU2@@Z  0050ed90  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?AbsV3_s0050a880@@YA?AUV3_s0050a880@@ABU1@@Z  0050a880  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include

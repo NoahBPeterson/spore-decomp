@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact here)
-00f329e0  193  FindEntry: complete cached linear search (empty -> g_lastIndex=-1/return 0; validate cached index; scan cached+1..end then 0..cached; store result; return entry or 0). 187 vs 219 B; cl 15 spills `this` to [esp+4] and promotes begin/end into ebp/edx, while the original keeps `this` in ecx, reloads [ecx+0x19c]/[ecx+0x1a0] at each use and keeps `id` in ebp. Tried inline count expressions, unsigned indices, `goto`/for-loop shapes and volatile member pointers (worse: extra reloads); not steered from source.
 00f33b50  0  other: moved from match/slices/s00f338c0/s00f338c0.cpp (no status in the slice).
 00f33bf0  307  regalloc: (2026-12-19) typed property list tried, registers differ throughout. Earlier: complete: cTerrainSphere::ResetCurrent reporter/property-list setup (0x40 reporter + 0x38 property list, global list); equiv UNSUPPORTED (0/400 valid inputs, fault traps)
 00f33f90  0  other: moved from match/slices/s00f338c0/s00f338c0.cpp (no status in the slice).
