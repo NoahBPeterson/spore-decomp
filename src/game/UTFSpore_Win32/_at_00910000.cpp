@@ -997,25 +997,25 @@ extern "C" void GetUptime(unsigned* out) throw(...)
     *out = (unsigned)((b - a) & 0x7fffffff);
 }
 
-// @ 0x0091ffd0
+// @ 0x0091ffd0  100 ns ticks since 2005-01-01 (a Saturday)
 void GetTickCount100ns(uint32_t* out)
 {
     SYSTEMTIME now;
     FILETIME nowFt, epochFt;
     GetSystemTime(&now);
     SYSTEMTIME epoch;
+    memset(&epoch, 0, sizeof(epoch));
     epoch.wYear = 0x7d5;
     epoch.wMonth = 1;
     epoch.wDayOfWeek = 6;
     epoch.wDay = 1;
-    epoch.wHour = 0;
-    epoch.wMinute = 0;
-    epoch.wSecond = 0;
-    epoch.wMilliseconds = 0;
     SystemTimeToFileTime(&now, &nowFt);
     SystemTimeToFileTime(&epoch, &epochFt);
-    __int64 diff = *(__int64*)&nowFt - *(__int64*)&epochFt;
-    diff = diff / 10;
-    out[1] = (uint32_t)(diff >> 32) & 0x0fffffff;
-    out[0] = (uint32_t)diff;
+    unsigned __int64 diff = ((__int64)nowFt.dwHighDateTime - epochFt.dwHighDateTime) * 0x100000000i64
+        - epochFt.dwLowDateTime + nowFt.dwLowDateTime;
+    diff /= 10;
+    // out is one 64-bit stamp; only its low 60 bits are kept
+    unsigned __int64& stamp = *(unsigned __int64*)out;
+    stamp = diff;
+    stamp &= 0x0fffffffffffffffui64;
 }

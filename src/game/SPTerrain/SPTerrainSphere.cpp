@@ -2368,7 +2368,6 @@ void   __cdecl FUN_006b4b60(void* a, void* b, int c, int d); // 0x006b4b60
 void*  __cdecl SP_GetSaveArea(uint32_t id);                // 0x006b1f90
 void   __cdecl FUN_00f97750(void* self);                  // 0x00f97750
 void   __cdecl FUN_00f96c60();                            // 0x00f96c60
-void   __stdcall FUN_00f986f0(int i);                     // 0x00f986f0
 void   __cdecl rw_D3D9Sync();                             // 0x011f21a0
 void   __cdecl FUN_006ddd80(int a, void* b, uint32_t c, void* d); // 0x006ddd80
 void*  __cdecl FUN_0067dda0();                             // 0x0067dda0 (RTT manager)
@@ -2519,7 +2518,10 @@ struct cTS142 {
     uint8_t* mp20c;                 // +0x20c
     uint8_t  pad210[0x30c - 0x210];
     float    mMat30c[11];           // +0x30c .. +0x338
-    uint8_t  pad338[0x4f8 - 0x338];
+    uint8_t  pad338[0x434 - 0x338];
+    Rect     mFaceBox[6];           // +0x434: dirty region per cube face
+    Rect     mFaceBounds[6];        // +0x494: accumulated region per face
+    uint8_t  pad4f4[0x4f8 - 0x4f4];
     uint8_t  mShader4f8[0x1d0];     // +0x4f8
     uint8_t  pad6c8[0x814 - 0x6c8];
     int      mF814;                 // +0x814
@@ -2535,6 +2537,7 @@ struct cTS142 {
     void FUN_00f9b7f0();
     void FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6);
     void FUN_00f9ba40(void* mtx);
+    void FUN_00f986f0(int face);    // 0x00f986f0
     void FUN_00f9bb50();
     void FUN_00f9bc40(uint32_t a, uint32_t b);
     void FUN_00f9bd00(void* p2, uint32_t a, uint32_t b);
@@ -7878,39 +7881,42 @@ void cTS142::FUN_00f9ba40(void* mtx)
     mMat30c[10] = u3;
 }
 
+// 0x00f986f0 again, as the member this class calls (the matched body is the free function FUN_00f986f0 above).
+// This copy is byte-exact too. The caller below only matches when cl can see which registers the callee leaves alone.
+__declspec(noinline) void cTS142::FUN_00f986f0(int face)
+{
+    Rect zero = {0.0f, 0.0f, 0.0f, 0.0f};
+    if (face < 0) {
+        for (int i = 0; i < 6; ++i) {
+            mFaceBox[i].l = zero.l; mFaceBox[i].t = zero.t; mFaceBox[i].r = zero.r; mFaceBox[i].b = zero.b;
+        }
+    } else {
+        Rect& box = mFaceBox[face];
+        box.l = zero.l; box.t = zero.t; box.r = zero.r; box.b = zero.b;
+    }
+}
+
 // @ 0x00f9bb50
 void cTS142::FUN_00f9bb50()
 {
-    float* p = (float*)((uint8_t*)this + 0x498);
     for (int i = 0; i < 6; i++) {
-        float a0 = p[-0x19];    // left
-        float a2 = p[-0x18];    // top
-        float a1 = p[-0x17];    // right
-        float a3 = p[-0x16];    // bottom
-        if (a0 != a1 && a2 != a3 && 0.0f < a1 && (a0 < 1.0f && 0.0f < a3) && a2 < 1.0f) {
-            float x0 = p[-1];
-            float y0 = p[0];
-            float x1 = p[1];
-            float y1 = p[2];
-            if (x0 == x1 || y0 == y1) {
-                p[-1] = a0; p[0] = a2; p[1] = a1; p[2] = a3;
+        const Rect& box = mFaceBox[i];
+        float left = box.l;
+        float top = box.t;
+        float right = box.r;
+        float bottom = box.b;
+        if (left != right && top != bottom && 0.0f < right && left < 1.0f && 0.0f < bottom && top < 1.0f) {
+            Rect& bounds = mFaceBounds[i];
+            if (bounds.IsEmpty()) {
+                bounds.Set(left, top, right, bottom);
             } else {
-                float r = a0;
-                if (a0 > x0) r = x0;
-                p[-1] = r;
-                r = y0;
-                if (a2 <= r) r = a2;
-                p[0] = r;
-                r = x1;
-                if (r <= a1) r = a1;
-                p[1] = r;
-                r = y1;
-                if (r <= a3) r = a3;
-                p[2] = r;
+                Rect::KeepMin(bounds.l, left);
+                Rect::KeepMin(bounds.t, top);
+                Rect::KeepMax(bounds.r, right);
+                Rect::KeepMax(bounds.b, bottom);
             }
         }
         FUN_00f986f0(i);
-        p += 4;
     }
 }
 
@@ -11727,21 +11733,21 @@ void cTerrainSphere_s00fa_6480::ClearRelevels()
 // @ 0x00fa6f40
 void cTerrainSphere_s00fa_6480::ReleaseBackgroundModels()
 {
-  ReserveOut ro = {0, 0};
-  void* mgr = 0;
-  char ok = FUN_006a0ae0(mpDescription, 0x3abb0afu, &ro, &mgr);
-  if (!ok) return;
+  int count;
+  EA::ResourceMan::Key* keys;
+  void* description = mpDescription;
+  if (!FUN_006a0ae0(description, 0x3abb0afu, &count, &keys)) return;
   void* eff = SP::EffectsManager();
-  mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
-  ((TV1i)FUN_00a730c0)(&mBackgroundEffects, ro.mCount);
-  for (int i = 0, off = 0; i < ro.mCount; ++i, off += 0xc) {
+  void* mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
+  ((TV1i)FUN_00a730c0)(&mBackgroundEffects, count);
+  for (int i = 0; i < count; ++i) {
     char** slot = (char**)mBackgroundEffects.mpBegin + i;
     char* e = *slot;
     if (e) {
       *slot = 0;
       ((TV0)((void**)*(void***)e)[1])(e);
     }
-    char r = ((TV3c)((void**)*(void***)mgr)[2])(mgr, *(char**)((char*)ro.mData + off), 0, slot);
+    char r = ((TV3c)((void**)*(void***)mgr)[2])(mgr, (void*)keys[i].mInstance, 0, slot);
     if (r) {
       char* e2 = (char*)mBackgroundEffects.mpBegin[i];
       ((TV1)((void**)*(void***)e2)[2])(e2, 0);

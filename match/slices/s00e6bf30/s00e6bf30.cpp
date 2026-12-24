@@ -51,11 +51,12 @@ extern "C" {
     void  FUN_00e5c1a0();
     void* FUN_00b3d400();
     void* FUN_0067cae0();
-    float FUN_00e696a0(unsigned int, unsigned int, unsigned int, unsigned int);
-    float FUN_00e69740(unsigned int, unsigned int, unsigned int, unsigned int);
     int   FUN_00932e80(const char*, unsigned int, int);   // 0x00932e80 FNV1_String8 (hash of a name)
     void  FUN_007c4900(void*, void*);
 }
+struct ObjRef { int a, b, c; };                       // 12-byte model key, passed by value
+double FUN_00e696a0(int def, ObjRef key);             // 0x00e696a0
+double FUN_00e69740(int def, ObjRef key);             // 0x00e69740
 // The vector-grow helper at 0x004558a0 is a thiscall member: ecx is the vector,
 // the stack args are (insertion slot, const value&).  Original mangled name:
 // ?DoInsertValue@?$SimpleVector@I@SP@@QAEXPAIABI@Z.
@@ -452,32 +453,28 @@ void FUN_00e6c9f0(float dt)
 }
 
 // @ 0x00e6cad0
-void FUN_00e6cad0(unsigned int param_1, unsigned int param_2, unsigned int param_3,
-                  unsigned int param_4, float* param_5, float* param_6)
+// Splits a random value in [0, spread + base] into the part above base (*outA) or below it (*outB).
+void FUN_00e6cad0(int def, ObjRef key, float* outA, float* outB)
 {
-    double fVar1 = FUN_00e696a0(param_1, param_2, param_3, param_4);
-    if (fVar1 == 0.0)
+    float spread = (float)FUN_00e696a0(def, key);
+    if (spread == 0.0f)
     {
-        *param_5 = 0.0f;
-        *param_6 = 0.0f;
+        *outA = 0.0f;
+        *outB = 0.0f;
         return;
     }
-    double fVar2 = FUN_00e69740(param_1, param_2, param_3, param_4);
-    double fVar3 = ((RandomLinearCongruential*)&g_RandomState)->RandomDoubleUniform();
-    fVar1 = fVar2 + fVar1;
-    fVar3 = fVar3 * fVar1;
-    if (fVar3 < fVar1)
+    float base = (float)FUN_00e69740(def, key);
+    double range = base + spread;
+    double r = ((RandomLinearCongruential*)&g_RandomState)->RandomDoubleUniform() * range;
+    float value = (float)(r >= range ? range : (0.0 > r ? 0.0 : r));
+    if (value > base)
     {
-        fVar1 = fVar3;
-        if (fVar3 < 0.0)
-            fVar1 = 0.0;
+        *outA = value - base;
+        *outB = 0.0f;
     }
-    if (fVar1 <= fVar2)
+    else
     {
-        *param_5 = 0.0f;
-        *param_6 = (float)fVar1;
-        return;
+        *outA = 0.0f;
+        *outB = value;
     }
-    *param_5 = (float)(fVar1 - fVar2);
-    *param_6 = 0.0f;
 }

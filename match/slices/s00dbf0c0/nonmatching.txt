@@ -1,4 +1,3 @@
-00dbf3c0  197  complete  register-ABI applicability callback; float offsets/return idiom differ (x87 vs SSE); equiv's only complaint is the caller-saved ecx (ours uses it as scratch, the original leaves it), every return value and output byte matches [equiv: UNSUPPORTED]
 00dbf4b0  235  complete  register-ABI applicability callback; 6-arg frame + x87 float helper results [equiv: UNSUPPORTED]
 00dbf5e0  248  complete  register-ABI applicability callback; 6-arg frame + x87 float helper results [equiv: WEAK]
 00dbf9c0  110  complete  orbit-state builder; x87 float helper results + switch on kind [equiv: WEAK]

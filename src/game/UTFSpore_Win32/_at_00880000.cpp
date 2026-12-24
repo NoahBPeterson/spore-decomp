@@ -743,53 +743,47 @@ void GlyphCache_s0088a490::CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uin
     LeaveCriticalSection(cs);
 }
 
+struct Block_s0088a950 { uint32_t a, b, c, d; };
+
+struct AutoLock_s0088a950 {
+    void* mpCS;
+    AutoLock_s0088a950(void* cs) : mpCS(cs) { EnterCriticalSection(mpCS); }
+    ~AutoLock_s0088a950() { LeaveCriticalSection(mpCS); }
+};
+
 // @ 0x0088a950
 void GlyphCache_s0088a490::FillBlocks(uint8_t* dst, uint32_t size, uint32_t stride, int format)
 {
-    EnterCriticalSection(mCS);
+    AutoLock_s0088a950 lock(mCS);
     uint8_t* p = dst;
 
     if (format == 3) {
-        uint32_t n = (size + 3) >> 2;
-        if ((int)n > 0) {
-            uint32_t rows = n;
-            do {
-                if ((int)n > 0) {
-                    uint32_t* q = (uint32_t*)(p + 8);
-                    uint32_t k = n;
-                    do {
-                        q[-2] = 0;
-                        q[-1] = 0;
-                        q[0] = 0xffffffff;
-                        q[1] = 0;
-                        q += 4;
-                    } while (--k != 0);
-                }
-                p += stride;
-            } while (--rows != 0);
-            LeaveCriticalSection(mCS);
-            return;
+        // 4x4 texel blocks: the area is size x size texels, so the block grid is square
+        int blocksWide = (size + 3) >> 2;
+        int blocksHigh = (size + 3) >> 2;
+        for (int y = 0; y < blocksHigh; ++y) {
+            Block_s0088a950* q = (Block_s0088a950*)p;
+            p += stride;
+            for (int x = 0; x < blocksWide; ++x) {
+                q[x].a = 0;
+                q[x].b = 0;
+                q[x].c = 0xffffffff;
+                q[x].d = 0;
+            }
         }
     } else if (format == 8) {
-        if (size != 0) {
-            uint32_t rows = size;
-            do {
-                memset(p, 0, size);
-                p += stride;
-            } while (--rows != 0);
-            LeaveCriticalSection(mCS);
-            return;
-        }
-    } else if (format == 0x20 && size != 0) {
-        uint32_t k = size;
-        uint32_t bytes = size * 4;
-        do {
-            memset(p, 0, bytes);
+        for (uint32_t y = 0; y < size; ++y) {
+            uint8_t* row = p;
             p += stride;
-        } while (--k != 0);
+            memset(row, 0, size);
+        }
+    } else if (format == 0x20) {
+        for (uint32_t y = 0; y < size; ++y) {
+            uint8_t* row = p;
+            p += stride;
+            memset(row, 0, size * 4);
+        }
     }
-
-    LeaveCriticalSection(mCS);
 }
 
 struct IAlloc_s0088aa50 {

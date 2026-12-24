@@ -713,6 +713,18 @@ struct ResourceProvider : IResourceProvider {
     bool CancelAll();
     void* FindRequest(unsigned key);
     void SetFactory(RCObjN* f, bool add);
+    __forceinline void AddProtocolHandler(const uint16_t* k, IHandlerList* h)
+    {
+        SrcNode kv;
+        kv.key = k;
+        kv.val = (RCObjN*)h;
+        h->AddRef();
+        PIter r;
+        mProtocolTable.DoInsertValue(&r, &kv, TagT());
+        if (kv.val)
+            kv.val->ReleaseVirt();
+    }
+    __forceinline void RemoveProtocolHandler(const uint16_t* k) { mProtocolTable.erase(&k); }
     void RegisterHandlers(IHandlerList* l, bool add);
     void FinishRequest(ResourceRequest* r, int stage);
     bool Request(unsigned* outId, const uint16_t* url, ReqCb cb, void* ctx, ILogListener* el, bool noCache);
@@ -1228,18 +1240,10 @@ void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
         unsigned n = l->GetCount();
         for (unsigned i = 0; i < n; i++) {
             const uint16_t* k = l->GetAt(i);
-            if (add) {
-                SrcNode kv;
-                kv.key = k;
-                kv.val = (RCObjN*)l;
-                ((IHandlerList*)kv.val)->AddRef();
-                PIter r;
-                mProtocolTable.DoInsertValue(&r, &kv, TagT());
-                if (kv.val)
-                    kv.val->ReleaseVirt();
-            } else {
-                mProtocolTable.erase(&k);
-            }
+            if (add)
+                AddProtocolHandler(k, l);
+            else
+                RemoveProtocolHandler(k);
         }
         l->Done(this);
     }

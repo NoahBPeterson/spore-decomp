@@ -20,7 +20,7 @@ extern EA::ResourceMan::Manager* gResourceManager;  // 0x01667aa0, swapped by Se
 #include <math.h>
 #include <string.h>
 #include "EA/IO/FileStream.h"
-unsigned int RemoveDirectoryRecursive(const wchar_t* pPath, char bRecursive); // 0x00932890
+bool RemoveDirectoryRecursive(const wchar_t* pPath, char bRecursive); // 0x00932890
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -437,6 +437,7 @@ struct String16 {
     const wchar_t* mpBegin;       // +0x00
     const wchar_t* mpEnd;         // +0x04
     const wchar_t* mpCapacity;    // +0x08
+    const wchar_t* c_str() const { return mpBegin; }
 };
 }
 }
@@ -567,6 +568,21 @@ struct DirectoryCloseInterface {
     virtual void v14();
     virtual void v18();
     virtual void v1c();       // +0x1c
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58(int n);  // +0x58
 };
 }
 }
@@ -1767,50 +1783,49 @@ bool BackgroundRecordLoad::Release()
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nReserved)
 {
-    if (!mbInitialized)
-        return false;
-    if (nType == 6)
-        nType = ((nFlags & 2) != 0) ? 4 : 3;
-    if ((nFlags & 2) == 0 && nType != 3)
-        return false;
+    if (mbInitialized) {
+        if (nType == 6)
+            nType = ((nFlags & 2) != 0) ? 4 : 3;
+        if ((nFlags & 2) == 0 && nType != 3)
+            return false;
 
-    bool bExists = EA::IO::Directory::Exists(msDirectory.mpBegin);
-    switch (nType) {
-    case 1:
-        if (bExists)
+        bool bExists = EA::IO::Directory::Exists(msDirectory.c_str());
+        switch (nType) {
+        case 1:
+            if (bExists)
+                return false;
+            if (!CreateDirectoryPath(msDirectory.c_str()))
+                return false;
+            break;
+        case 2:
+        case 4:
+            if (!bExists && !CreateDirectoryPath(msDirectory.c_str()))
+                return false;
+            break;
+        case 3:
+            if (!bExists)
+                return false;
+            break;
+        case 5:
+            if (!bExists)
+                return false;
+            if (!::RemoveDirectoryRecursive(msDirectory.c_str(), 1))
+                return false;
+            if (!CreateDirectoryPath(msDirectory.c_str()))
+                return false;
+            break;
+        default:
             return false;
-        if (!CreateDirectoryPath(msDirectory.mpBegin))
-            return false;
-        break;
-    case 2:
-    case 4:
-        if (!bExists && !CreateDirectoryPath(msDirectory.mpBegin))
-            return false;
-        break;
-    case 3:
-        if (!bExists)
-            return false;
-        break;
-    case 5:
-        if (!bExists)
-            return false;
-        if (!(unsigned char)::RemoveDirectoryRecursive(msDirectory.mpBegin, 1))
-            return false;
-        if (!CreateDirectoryPath(msDirectory.mpBegin))
-            return false;
-        break;
-    default:
-        return false;
+        }
+
+        bool bOk = !mbRequireDirectoryExists || EA::IO::Directory::Exists(msDirectory.c_str());
+        if (nFlags != 0 && bOk && (mnAccessFlags == 0 || mnAccessFlags == nFlags)) {
+            mnAccessFlags = nFlags;
+            reinterpret_cast<DirectoryCloseInterface*>(this)->v58(0);
+            return true;
+        }
     }
-
-    bool bOk = mbRequireDirectoryExists ? EA::IO::Directory::Exists(msDirectory.mpBegin) : true;
-    if (nFlags == 0 || !bOk)
-        return false;
-    if (mnAccessFlags != 0 && mnAccessFlags != nFlags)
-        return false;
-    mnAccessFlags = nFlags;
-    reinterpret_cast<void (__thiscall*)(void*, unsigned int)>(VtableOf(this)[0x58 / 4])(this, 0);
-    return true;
+    return false;
 }
 }}  // namespace EA::ResourceMan
 

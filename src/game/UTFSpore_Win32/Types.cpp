@@ -24,8 +24,16 @@ extern "C" void __cdecl FUN_0045EAC0(void* out, const void* a, const void* b); /
 struct CM;
 struct CMV { };  // 0x0095F0F0 (callee result unused by Inv3)
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x0095F490
+// A matrix row used by value in the point transforms. It has no user-written copy
+// constructor, unlike MatrixRow: those transforms copy it as plain dwords.
+struct PointRow {
+    float x, y, z, w;
+};
 struct CM {
-    float m[16];
+    union {
+        float m[16];
+        PointRow row[4];
+    };
 
     void  TransformPoint3(float* out, const float* v);
     void  TransformPoint3B(float* out, const float* v);
@@ -259,22 +267,48 @@ void Mat4::RotateZ(float a)
     m[5] = r1.y * cs + r1.x * sn;
 }
 
+inline PointRow operator*(const PointRow& a, float s)
+{
+    PointRow r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    r.w = a.w * s;
+    return r;
+}
+
+inline PointRow& operator+=(PointRow& a, const PointRow& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    a.w += b.w;
+    return a;
+}
+
 // @ 0x0095eeb0
 void CM::TransformPoint3(float* out, const float* v)
 {
-    float x = v[0], y = v[1], z = v[2];
-    out[0] = m[12] + (m[8] * z + (m[4] * y + x * m[0]));
-    out[1] = m[13] + (m[9] * z + (m[1] * x + m[5] * y));
-    out[2] = m[14] + (m[10] * z + (m[2] * x + m[6] * y));
+    const PointRow* rows = row;
+    PointRow r = rows[0] * v[0];
+    r += rows[1] * v[1];
+    r += rows[2] * v[2];
+    r += rows[3];
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
 }
 
 // @ 0x0095efb0
 void CM::TransformPoint3B(float* out, const float* v)
 {
-    float x = v[0], y = v[1], z = v[2];
-    out[0] = m[8] * z + (m[4] * y + x * m[0]);
-    out[1] = m[9] * z + (m[1] * x + m[5] * y);
-    out[2] = m[10] * z + (m[2] * x + m[6] * y);
+    const PointRow* rows = row;
+    PointRow r = rows[0] * v[0];
+    r += rows[1] * v[1];
+    r += rows[2] * v[2];
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
 }
 
 // @ 0x0095f090

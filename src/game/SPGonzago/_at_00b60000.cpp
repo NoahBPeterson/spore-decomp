@@ -7898,56 +7898,50 @@ void __cdecl FUN_00b6cde0(cCtx_s00b6ca10* p, int param2, float* param3, float pa
 }
 
 // @ 0x00b6cf70
-void __cdecl FUN_00b6cf70(cTool_s00b6ca10* P, uint32_t param2, int param3, float param4)
+void __cdecl FUN_00b6cf70(Label* e, int flag, const Vec2* pos, float dt)
 {
-    if (FUN_00b5b800_s00b6ca10() == 0x1654c05)
-        FUN_00b6b1a0_s00b6ca10(P, P->mpA ? P->mpA->Query(0xee9b2232) : 0);
-
-    IObjA_s00b6ca10* a = P->mpA;
-    TmpStr_s00b6ca10 str;
-    float out3[3];
-    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, a);
-    FUN_00b677e0_s00b6ca10(out3, a);
-    float f = FUN_00b685e0_s00b6ca10(a);
-    int b1 = FUN_00b682a0_s00b6ca10(a);
-    int b2 = FUN_00b67b90_s00b6ca10(a);
-    if (FUN_00b69010_s00b6ca10(f, param4)) {
-        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
-    } else {
-        FUN_00b686a0_s00b6ca10();
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        IObjA_s00b6ca10* m = (IObjA_s00b6ca10*)e->mpObj;
+        FUN_00b6b1a0((cConvSelf*)e, (cConvTarget*)(m ? m->Query(0xee9b2232) : 0));
     }
-    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
-        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
-        operator_delete_array_s00b6ca10(str.mpBegin);
+
+    VObj* pObj = (VObj*)e->mpObj;
+    LabelName text;
+    const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+    VObj* pOwner = (VObj*)e->mpObj;
+    LabelColor color(FUN_00b677e0(pObj));
+    float value = FUN_00b685e0((Obj*)pOwner);
+    int level = FUN_00b682a0((Obj*)pObj);
+    int number = FUN_00b67b90((Obj*)pObj);
+    if (!FUN_00b69010(value, dt, (Obj_s00b6_8720*)e))
+        FUN_00b686a0((int*)e->mpObj0);
+    else
+        FUN_00b6a720(e, pos, flag, name, &color, level, number);
 }
 
 // @ 0x00b6d060
-void __cdecl FUN_00b6d060(cTool_s00b6ca10* P, uint32_t param2, int param3, float param4)
+void __cdecl FUN_00b6d060(Label* e, int flag, const Vec2* pos, float dt)
 {
-    if (FUN_00b5b800_s00b6ca10() == 0x1654c05) {
-        IObjA_s00b6ca10* m = P->mpA;
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        IObjA_s00b6ca10* m = (IObjA_s00b6ca10*)e->mpObj;
         if (m) {
             IObjA_s00b6ca10* q = (IObjA_s00b6ca10*)m->Query(0x1007ae63);
-            if (q) FUN_00b6b1a0_s00b6ca10(P, q->Slot84());
+            if (q) FUN_00b6b1a0((cConvSelf*)e, (cConvTarget*)q->Slot84());
         }
     }
 
-    IObjA_s00b6ca10* a = P->mpA;
-    TmpStr_s00b6ca10 str;
-    float out3[3];
-    uint32_t v = *FUN_00b6baf0_s00b6ca10(&str, a);
-    FUN_00b677e0_s00b6ca10(out3, a);
-    float f = FUN_00b685e0_s00b6ca10(a);
-    int b1 = FUN_00b682a0_s00b6ca10(a);
-    int b2 = FUN_00b67b90_s00b6ca10(a);
-    if (FUN_00b69010_s00b6ca10(f, param4)) {
-        FUN_00b6a720_s00b6ca10(param2, v, out3, b1, b2);
-    } else {
-        FUN_00b686a0_s00b6ca10();
-    }
-    if ((((int)((uint32_t)str.mpCapacity - (uint32_t)str.mpBegin)) & ~1) > 2 &&
-        str.mpBegin && (uint32_t)str.mpBegin != str.mSentinel)
-        operator_delete_array_s00b6ca10(str.mpBegin);
+    VObj* pObj = (VObj*)e->mpObj;
+    LabelName text;
+    const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+    VObj* pOwner = (VObj*)e->mpObj;
+    LabelColor color(FUN_00b677e0(pObj));
+    float value = FUN_00b685e0((Obj*)pOwner);
+    int level = FUN_00b682a0((Obj*)pObj);
+    int number = FUN_00b67b90((Obj*)pObj);
+    if (!FUN_00b69010(value, dt, (Obj_s00b6_8720*)e))
+        FUN_00b686a0((int*)e->mpObj0);
+    else
+        FUN_00b6a720(e, pos, flag, name, &color, level, number);
 }
 
 // @ 0x00b6d190

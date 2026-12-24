@@ -7,9 +7,8 @@
 #include "EA/Thread/Mutex.h"
 #include "EA/Thread/Thread.h"
 #include <new>
-#include <intrin.h>
 #include <string.h>
-#include <emmintrin.h>
+// No <intrin.h> or <emmintrin.h>: with either, cl no longer passes FUN_00fcf230's third argument in ebx.
 #include <math.h>
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void ** CopyRefPtrRange(void **, void **, void **);
@@ -1187,9 +1186,6 @@ u32 ReadBits(BitState* s, int count)
 {
     u32 out = 0;
     int i = count - 1;
-    // Taking the address (no code) makes i a memory-homed local, as retail has it.
-    int* pi = &i;
-    (void)pi;
     for (; i >= 0; i--)
         out |= DecodeHalfBit(s) << i;
     return out;
@@ -1347,52 +1343,72 @@ void FUN_00fcf1b0(DcBlock* blk, int band, short* lastDc, DcNeighbour* above, DcN
     lastDc[type] = blk->mCoeffs[band * 0x40];
 }
 
-// @ 0x00fcf230
-int FUN_00fcf230(int table, BitCache* r, int groups)
+// One entry of the direct lookup table: either a decoded token or the node the code continues at.
+struct HuffEntry {
+    unsigned short isLeaf : 1;
+    unsigned short value  : 5;
+    unsigned short        : 6;
+    unsigned short length : 4;
+};
+struct HuffNode {
+    unsigned int isLeaf : 1;
+    unsigned int value  : 7;
+};
+struct HuffBranch {
+    HuffNode child[2];
+    int      pad;
+};
+
+// Refills the bit cache with the next four bytes, most significant first.
+static __forceinline void LoadCacheWord(BitCache* r)
 {
-    int      bits = r->count;
-    unsigned idx  = ((1u << (bits & 0x1f)) - 1) & r->cache;
+    r->cache = (((((r->p[0] << 8) + r->p[1]) << 8) + r->p[2]) << 8) + r->p[3];
+    r->p += 4;
+}
 
-    if (bits < 6)
-        idx = ((unsigned)r->p[0] | (idx << 8)) >> ((bits + 2) & 0x1f);
+// @ 0x00fcf230
+// Decodes one Huffman symbol: a 6-bit table lookup, then bit by bit down the branch table.
+// static, so cl passes the arguments in registers as retail does.
+static int FUN_00fcf230(int table, BitCache* r, int groups)
+{
+    const HuffEntry* entries = (const HuffEntry*)table;
+    const HuffBranch* branches = (const HuffBranch*)groups;
+    unsigned bits = r->count;
+    unsigned peek = ((1u << bits) - 1) & r->cache;
+    unsigned idx;
+    if (bits >= 6)
+        idx = peek >> (bits - 6);
     else
-        idx = idx >> ((bits - 6) & 0x1f);
+        idx = (r->p[0] | (peek << 8)) >> (bits + 2);
 
-    r->count -= (int)(*(unsigned short*)(table + idx * 2) >> 0xc);
+    r->count -= entries[idx].length;
     if (r->count < 0) {
-        const byte* q = r->p;
-        r->cache = ((unsigned)q[0] << 24) | ((unsigned)q[1] << 16) |
-                  ((unsigned)q[2] << 8) | (unsigned)q[3];
-        r->p = q + 4;
+        LoadCacheWord(r);
         r->count += 0x20;
     }
 
-    unsigned code = *(unsigned short*)(table + idx * 2);
-    if (code & 1)
-        return (int)((code >> 1) & 0x1f);
+    if (entries[idx].isLeaf)
+        return entries[idx].value;
 
-    unsigned sel = code & 0x3e;
-    unsigned bit;
-    for (;;) {
-        if (r->count == 0) {
-            const byte* q = r->p;
-            r->cache = ((unsigned)q[0] << 24) | ((unsigned)q[1] << 16) |
-                      ((unsigned)q[2] << 8) | (unsigned)q[3];
-            r->p = q + 4;
-            r->count = 0x1f;
-            bit = (unsigned)(q[0] >> 7);
+    HuffNode node;
+    node.value = entries[idx].value;
+    do {
+        unsigned bit;
+        if (r->count != 0) {
+            r->count--;
+            bit = (r->cache >> r->count) & 1;
         }
         else {
-            int nb = r->count - 1;
-            r->count = nb;
-            bit = (r->cache >> nb) & 1;
+            LoadCacheWord(r);
+            r->count = 0x1f;
+            bit = r->cache >> 0x1f;
         }
-        sel = (sel >> 1) & 0x7f;
-        sel = *(unsigned*)(groups + (bit != 0 ? 4 : 0) + sel * 0xc);
-        if (sel & 1)
-            break;
-    }
-    return (int)((sel >> 1) & 0x7f);
+        if (bit)
+            node = branches[node.value].child[1];
+        else
+            node = branches[node.value].child[0];
+    } while (!node.isLeaf);
+    return node.value;
 }
 
 // @ 0x00fcf330
@@ -1675,51 +1691,61 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
     }
 }
 
+struct MotionVector {
+    short x;
+    short y;
+};
+struct PredictionContext {
+    char         pad00[0x14];
+    int          mMode;            // +0x14
+    char         pad18[0x18];
+    MotionVector mVectors[6];      // +0x30
+    char         pad48[0x20];
+    int          mPlaneOffset;     // +0x68
+    char         pad6c[8];
+    int          mShift;           // +0x74
+    unsigned int mMask;            // +0x78
+    int          mStride;          // +0x7c
+    char         pad80[0x140];
+    int          mpGoldenFrame;    // +0x1c0
+    int          mpPreviousFrame;  // +0x1c4
+};
+
 // @ 0x00fcfab0
+// Builds the motion-compensated prediction for block `ch`: a plain copy for a whole-pixel vector,
+// otherwise the two-tap filter between the two nearest reference positions.
 void FUN_00fcfab0(int p, int dst, int ch)
 {
-    unsigned mask  = (unsigned)*(int*)(p + 0x78);
-    int      shift = *(int*)(p + 0x74);
-    int      step  = *(int*)(p + 0x7c);
-    int      base;
+    PredictionContext* c = (PredictionContext*)p;
+    int mask = c->mMask;
+    int base = c->mpPreviousFrame;
+    if (kRefFrameForMode[c->mMode] == 2)
+        base = c->mpGoldenFrame;
 
-    base = *(int*)(p + 0x1c4);
-    if (kRefFrameForMode[*(int*)(p + 0x14)] == 2)
-        base = *(int*)(p + 0x1c0);
-
-    int x = *(short*)(p + 0x30 + ch * 4);
-    int y = *(short*)(p + 0x32 + ch * 4);
-    unsigned xm = (unsigned)x & mask;
-    unsigned ym = (unsigned)y & mask;
-
-    base += ((((y >> 31) & (int)mask) + y) >> shift) * step;
-    base += (((x >> 31) & (int)mask) + x) >> shift;
-    base += *(int*)(p + 0x68);
+    int x = c->mVectors[ch].x;
+    int y = c->mVectors[ch].y;
+    int step = c->mStride;
+    int xm = x & mask;
+    int ym = y & mask;
+    int src = (((y >> 31) & mask) + y >> c->mShift) * step +
+              (((x >> 31) & mask) + x >> c->mShift) + c->mPlaneOffset + base;
 
     int diff = 0;
-    if (xm != 0) {
-        if (*(short*)(p + 0x30 + ch * 4) > 0)
-            diff = 1;
-        else
-            diff = -1;
-    }
-    if (ym != 0) {
-        if (*(short*)(p + 0x32 + ch * 4) > 0)
-            diff += step;
-        else
-            diff -= step;
-    }
+    if (xm)
+        diff = (c->mVectors[ch].x > 0) * 2 - 1;
+    if (ym)
+        diff += ((c->mVectors[ch].y > 0) * 2 - 1) * step;
 
-    if (diff == 0) {
-        (*gCopyPredictionBlock)(base, dst, step);
-        return;
+    if (diff != 0) {
+        if (ch < 4) {
+            xm <<= 1;
+            ym <<= 1;
+        }
+        (*DAT_016d9580)(src, src + diff, dst, step, xm, ym, 0);
     }
-
-    if (ch < 4) {
-        xm = xm * 2;
-        ym = ym * 2;
+    else {
+        (*gCopyPredictionBlock)(src, dst, step);
     }
-    (*DAT_016d9580)(base, diff + base, dst, step, (int)xm, (int)ym, 0);
 }
 
 // @ 0x00fcfbb0

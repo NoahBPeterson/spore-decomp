@@ -2750,33 +2750,6 @@ __declspec(noinline) SlotObj_s009a1530* SlotObj_s009a1530::Construct() {
   return this;
 }
 
-struct U64Pair_s009a1670 { uint a; uint b; };                  // 8-byte record
-struct Vec8_s009a1670 {
-  U64Pair_s009a1670* mpBegin;
-  U64Pair_s009a1670* mpEnd;
-  U64Pair_s009a1670* mpCap;
-};
-struct AnimEntry_s009a1670 {                                   // 0x20 bytes
-  uint mTypeFlags; uint mHash; uint mData8; uint mData12;
-  uint mSlot; uint pad[3];
-};
-struct AnimRec2_s009a1670 {
-  char pad0[0x8c];
-  uint mCtx;                    // +0x8c
-  char pad1[0x1c];
-  uint8_t mFlagsAC;             // +0xac
-  uint8_t pad2;
-  uint8_t mIdAE;                // +0xae
-  uint8_t mTypeAF;              // +0xaf
-  char pad3[0x24];
-  uint mCount;                  // +0xd4
-  char pad4[4];
-  uint mNumEntries;             // +0xdc
-  AnimEntry_s009a1670* mpEntries; // +0xe0
-};
-int FUN_009a15a0(float unused, float f, AnimRec2_s009a1670* rec, uint16_t tag, uint maxv,
-                 uint* arr, Vec8_s009a1670* out);             // 0x009a15a0
-
 // Declarations the functions below use (from _at_009a0000.cpp).
 struct AnimEntry {                                   // 0x20 bytes
   uint mTypeFlags;       // +0x00  (& 0xf = kind, byte &0x10 = flag)
@@ -2845,35 +2818,6 @@ __declspec(noinline) int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint
   return idx;
 }
 
-// @ 0x009a1670
-void FUN_009a1670(int* obj, float f, char p3, char p4, uint p5, uint p6, uint p7, uint p8) {
-  uint n = *(uint*)(*obj + 0x144);
-  uint idx = 0;
-  if (n != 0) {
-    int off = 0;
-    do {
-      int* sl = (int*)(obj[5] + off);
-      unsigned __int64 m = (unsigned __int64)1 << idx;
-      uint lo = (uint)m;
-      uint hi = (uint)(m >> 32);
-      if ((((lo & p5) != 0) || ((hi & p6) != 0)) && *(int*)(*sl + 0xd4) != 0 &&
-          (*(uint8_t*)(*sl + 0xac) & 1) != 0) {
-        Vec8_s009a1670* outv;
-        if (p4 == 0) outv = 0; else outv = (Vec8_s009a1670*)(obj + 0x32);
-        int r = FUN_009a15a0(0.0f, f, (AnimRec2_s009a1670*)*sl, (uint16_t)idx, (uint)obj[0x30],
-                             (uint*)sl[0x77], outv);
-        if (p3 != 0 && (((lo & p7) != 0) || ((hi & p8) != 0))) {
-          sl[0x6f] = sl[4];
-          EvaluateTrack(f, r, (Track *)((void*)*sl), (unsigned int *)(sl + 1), 0);
-        }
-      }
-      off += 0x1f0;
-      ++idx;
-    } while (idx < n);
-  }
-}
-
-// Declarations the functions below use (from _at_009a0000.cpp).
 struct SlotBlock { uint w[0x6e]; };
 
 struct ListAlloc { uint a; uint b; };
@@ -2899,6 +2843,43 @@ struct SlotObj {
   SlotObj* CopyAssign(const SlotObj* o);             // 0x009a18a0
 };
 
+struct AnimInstanceInfo_s009a1670 {
+  char pad0[0x144];
+  uint mNumChannels;            // +0x144
+};
+struct AnimInstance_s009a1670 {
+  AnimInstanceInfo_s009a1670* mpInfo;   // +0x00
+  char pad4[0x10];
+  SlotObj* mpSlots;             // +0x14
+  char pad18[0xa8];
+  uint mMaxValue;               // +0xc0
+  char padC4[4];
+  Vec8 mEvents;                 // +0xc8
+};
+
+// @ 0x009a1670
+void FUN_009a1670(AnimInstance_s009a1670* obj, float f, char p3, char p4, unsigned __int64 mask,
+                  unsigned __int64 mask2) {
+  uint n = obj->mpInfo->mNumChannels;
+  for (uint idx = 0; idx < n; ++idx) {
+    SlotObj* sl = &obj->mpSlots[idx];
+    unsigned __int64 m = 1ULL << idx;
+    if ((m & mask) != 0) {
+      AnimRec2* rec = (AnimRec2*)sl->mState;
+      if (rec->mCount != 0 && (rec->mFlagsAC & 1) != 0) {
+        Vec8* events = p4 ? &obj->mEvents : 0;
+        uint* limits = (uint*)sl->mList.mpBegin;
+        int r = FUN_009a15a0(0.0f, f, rec, (uint16_t)idx, obj->mMaxValue, limits, events);
+        if (p3 != 0 && (m & mask2) != 0) {
+          sl->mCursor = sl->mBlock.w[3];
+          EvaluateTrack(f, r, (Track*)sl->mState, sl->mBlock.w, 0);
+        }
+      }
+    }
+  }
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
 // @ 0x009a18a0  slot copy-assign
 SlotObj* SlotObj::CopyAssign(const SlotObj* o) {
   mState = o->mState;
@@ -4336,11 +4317,6 @@ inline void InsertAnim::Clear() { ((SlotReset*)this)->Reset(); }
 inline void S9a0df0::f() { ((SlotReset*)this)->Reset(); }
 inline SAnimElem* S9a1530::f() { return (SAnimElem*)((SlotObj_s009a1530*)this)->Construct(); }
 inline void* nSPCreatureAnim::BindRecordCtor_s009a3c80::Construct() { return ((SlotObj_s009a1530*)this)->Construct(); }
-inline int FUN_009a15a0(float unused, float f, AnimRec2_s009a1670* rec, uint16_t tag, uint maxv,
-                        uint* p, Vec8_s009a1670* out)
-{
-    return FUN_009a15a0(unused, f, (AnimRec2*)rec, tag, maxv, p, (Vec8*)out);
-}
 inline void S9a1770::f(int n) { ((VecP8*)this)->resize(n); }
 inline int S9a1b00::f(int first, int last)
 {

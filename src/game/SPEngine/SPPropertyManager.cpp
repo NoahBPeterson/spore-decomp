@@ -10,6 +10,7 @@
 #include "SP/cHashFunction.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/ResourceMan/Factory.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ArgScript/cArguments.h"
@@ -3339,42 +3340,44 @@ bool cPropertyManager::Shutdown()
     return true;
 }
 
-extern "C" char g_13f662c[];
 extern "C" void* g_13eb394[];
+
+// The stack filter GetPropertyListIDs hands to the resource manager: every property list in one group.
+struct PropListGroupFilter : public EA::ResourceMan::KeyFilter {
+    uint32_t mType;
+    uint32_t mGroup;
+    PropListGroupFilter(uint32_t type, uint32_t group) : mType(type), mGroup(group) {}
+    virtual bool IsKeyIncluded(EA::ResourceMan::Key const& key);
+};
+
+// A local vector<Key, sp_vector_allocator> (the shared header declares its destructor out of line).
+struct KeyVecLocal {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    uint32_t mAllocator[2];
+    KeyVecLocal() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~KeyVecLocal() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
 
 // @ 0x006aa910
 bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<unsigned int, eastl::sp_vector_allocator>* out)
 {
-    VecU32* v = (VecU32*)out;
-    memcpy(v->mpBegin, v->mpEnd, 0);
-    {
-        uint32_t ep = (uint32_t)(size_t)v->mpEnd;
-        uint32_t bp = (uint32_t)(size_t)v->mpBegin;
-        int32_t  dropped = (int32_t)(ep - bp) >> 2;
-        v->mpEnd = (uint32_t*)(size_t)(ep - (uint32_t)dropped * 4u);
-    }
+    uint32_t* first = out->mpBegin;
+    uint32_t* last = out->mpEnd;
+    memcpy(first, last, (unsigned)((char*)out->mpEnd - (char*)last));
+    out->mpEnd -= (last - first);
 
-    struct FillRequest {
-        void*    vtbl;
-        uint32_t type;
-        uint32_t group;
-    };
-    FillRequest req = { (void*)g_13f662c, 0xb1b104, groupID };
+    KeyVecLocal keys;
+    PropListGroupFilter filter(0xb1b104, groupID);
+    int count = mResourceManager->slot_14(
+        (eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, &filter, 0);
 
-    VecU32 local = { 0, 0, 0 };
-    uint32_t count = ((uint32_t(__thiscall*)(void*, void*, void*, uint32_t))VFN(mResourceManager, 0x38))(
-        mResourceManager, &local, &req, 0);
+    ((VecU32*)out)->Resize(count);
+    for (int i = 0; i < count; i++)
+        (*out)[i] = keys.mpBegin[i].mInstance;
 
-    v->Resize(count);
-    for (uint32_t i = 0; i < count; i++)
-        v->mpBegin[i] = *(uint32_t*)((char*)local.mpBegin + i * 0xc);
-
-    req.vtbl = (void*)g_13eb394;
-
-    if (local.mpBegin != 0 && ((uint32_t*)local.mpBegin)[-1] != 0)
-        operator delete[](local.mpBegin);
-
-    return v->mpBegin != v->mpEnd;
+    return !out->empty();
 }
 
 

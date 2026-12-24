@@ -176,10 +176,32 @@ struct Element174 {
 
 struct RectID { int a; int b; };
 
+// What the casters are handed while drawing: the viewer of the pass being drawn.
+struct ShadowDrawArgs {
+    Element174* mViewer;
+    int m4;
+    int m8;
+    int mC;
+};
+
+struct IShadowCaster {
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void DrawShadow(int sel, int index, ShadowDrawArgs* args, void* arg2);
+};
+
 struct ShadowCasterEntry {
-    void* obj;
+    IShadowCaster* obj;
     int sel0;
     int sel1;
+};
+
+struct ShadowCasterList {             // eastl::vector layout
+    ShadowCasterEntry* mpBegin;
+    ShadowCasterEntry* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    ShadowCasterEntry& operator[](unsigned int n) { return mpBegin[n]; }
 };
 
 struct ShadowWorld {
@@ -195,8 +217,7 @@ struct ShadowWorld {
     bool   mUnk15;                   // +0x015
     uint8_t m016[2];                 // +0x016
     void*  mPropertyHost;            // +0x018
-    ShadowCasterEntry* mCastersBegin;// +0x01c
-    ShadowCasterEntry* mCastersEnd;  // +0x020
+    ShadowCasterList mCasters;       // +0x01c
     uint32_t m024[(0x044 - 0x024) / 4];
     int    mUnk44;                   // +0x044
     uint32_t m048[(0x0e8 - 0x048) / 4];
@@ -257,6 +278,8 @@ struct ShadowWorldEditor {
     int   mCount;                    // +0x470
     int   mFlag474;                  // +0x474
     unsigned char mFlag478;          // +0x478
+
+    void FUN_0077f2c0(int index, void* arg2);   // 0x0077f2c0
 };
 
 // SP::cILayer as retail has it.
@@ -925,23 +948,20 @@ void __fastcall FUN_0077f210(ShadowWorldEditor* self)
 }
 
 // @ 0x0077f2c0
-void __fastcall FUN_0077f2c0(ShadowWorldEditor* self, int index, void* arg2)
+void ShadowWorldEditor::FUN_0077f2c0(int index, void* arg2)
 {
-    Element174* e = &self->mElems[index];
-    ((SP::cViewer*)e)->Clear(7);
+    ShadowDrawArgs args = { &mElems[index], 0, 0, 0 };
+    ((SP::cViewer*)args.mViewer)->Clear(7);
 
-    ShadowWorld* w = self->mWorld;
-    F_777ae0(0x223, &w->mUnk44, 0);
+    F_777ae0(0x223, &mWorld->mUnk44, 0);
 
-    ShadowCasterEntry* begin = w->mCastersBegin;
-    int n = (int)(w->mCastersEnd - begin);
+    int n = (int)mWorld->mCasters.size();
     for (int i = 0; i < n; ++i) {
-        ShadowCasterEntry* it = begin + i;
-        void* obj = it->obj;
-        int   sel = (index != 0) ? it->sel1 : it->sel0;
-        void* out = 0;
-        ((void(__thiscall*)(void*, int, int, void**, void*))
-             (*(void***)obj)[0xc / 4])(obj, sel, i, &out, arg2);
+        ShadowCasterEntry& entry = mWorld->mCasters[i];
+        if (index == 0)
+            entry.obj->DrawShadow(entry.sel0, i, &args, arg2);
+        else
+            entry.obj->DrawShadow(entry.sel1, i, &args, arg2);
     }
 }
 

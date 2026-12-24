@@ -1,0 +1,4 @@
+# 0x00b7c290: c2's choices that make cl 15.00 build retail's bytes from _at_00b70000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?sub_b7c290@cSPPieMenu@@QAEHPAUcSpatialObject@@PAX@Z obj edi
+reg ?sub_b7c290@cSPPieMenu@@QAEHPAUcSpatialObject@@PAX@Z value ebx

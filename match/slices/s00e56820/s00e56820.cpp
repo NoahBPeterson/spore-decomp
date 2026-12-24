@@ -197,24 +197,25 @@ bool FUN_00e56ae0(char* p, float dt) {
 }
 
 // @ 0x00e56b50
-float FUN_00e56b50(char* p, unsigned flags, float x) {
+// Same-TU static in the original: the float comes back in XMM0.
+__declspec(noinline) static float FUN_00e56b50(char* p, unsigned flags, float x) {
   Ref t; t.Init();
   char* o = FUN_00e4ce40(&t);
+  float r;
   if (flags & 2) {
-    float r = FUN_00e837c0(0x38ec9850, *(float*)(p + 0x154)) * *(float*)(o + 0xb0);
-    t.Release();
-    return r;
+    float size = *(float*)(p + 0x154);
+    r = FUN_00e837c0(0x38ec9850, size) * *(float*)(o + 0xb0);
   }
-  if ((flags & 9) == 0) {
-    float r = *(float*)(o + 0xb4);
-    t.Release();
-    return r;
-  }
-  float r = FUN_00e513d0(*(float*)(o + 0xa0), *(float*)(o + 0xa4), x,
-                         *(float*)(o + 0xa8), *(float*)(o + 0xac));
+  else if ((flags & 9) == 0)
+    r = *(float*)(o + 0xb4);
+  else
+    r = FUN_00e513d0(*(float*)(o + 0xa0), *(float*)(o + 0xa4), x,
+                     *(float*)(o + 0xa8), *(float*)(o + 0xac));
   t.Release();
   return r;
 }
+// same-TU stand-in caller: keeps FUN_00e56b50 a static (codegen.md 6.3)
+float FUN_00e56b50_caller(char* p, unsigned flags, float x) { return FUN_00e56b50(p, flags, x); }
 
 // @ 0x00e56c30
 void FUN_00e56c30(float tile, float* in, int* outA, int* outB) {

@@ -9969,13 +9969,46 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0f90()
         ((void(__thiscall*)(void*, int, int))VFN(pWnd, 0x7c))(pWnd, 1, 0);
 }
 
+// The record FUN_00ef19f0 returns: three resource keys.
+struct tStarEntryRecord_00de10a0 {
+    EA::ResourceMan::Key mPrevious;                     // +0x00
+    EA::ResourceMan::Key mNext;                         // +0x0c
+    EA::ResourceMan::Key mExtra;                        // +0x18
+};
+// The pending selection that starts at +0x20 (a view: the class unions these bytes).
+struct tEntrySelection_00de10a0 {
+    uint8_t mState;                                     // +0x00 (m20)
+    EA::ResourceMan::Key mKey;                          // +0x04 (m24..m2c)
+};
 // @ 0x00de10a0
 bool __thiscall cGalaxyGameEntryImpl::FUN_00de10a0(uint32_t key, uint32_t* param_2)
 {
-    if (key == 0x7c3cd3d) {
+    switch (key) {
+    case 0xcc0bf723:
+        if (md0 != 0) {
+            md0 = 0;
+            switch (param_2[0]) {
+            case 1:
+            case 3: {
+                m38 = 0;
+                ((tEntrySelection_00de10a0*)&m20)->mKey = EA::ResourceMan::Key();
+                break;
+            }
+            case 2: {
+                tStarEntryRecord_00de10a0* pRecord = (tStarEntryRecord_00de10a0*)FUN_00ef19f0();
+                pRecord->mPrevious = ((tEntrySelection_00de10a0*)&m20)->mKey;
+                pRecord->mNext = EA::ResourceMan::Key();
+                pRecord->mExtra = EA::ResourceMan::Key();
+                m30 = 10;
+                ((tHost*)FUN_00b3d410())->FUN_00e3e350(1, &DAT_01654c10, 1);
+                break;
+            }
+            }
+        }
+        return true;
+    case 0x7c3cd3d:
         if (param_2[2] == 2) {
-            void* p = FUN_00dd9190();
-            ((tHost*)p)->FUN_00ddb760();
+            ((tHost*)FUN_00dd9190())->FUN_00ddb760();
             m20 = 0;
         }
         if (param_2[2] == 0)
@@ -9984,36 +10017,7 @@ bool __thiscall cGalaxyGameEntryImpl::FUN_00de10a0(uint32_t key, uint32_t* param
             ((tHost*)kGUI_PanelIDs)->ShowPublish(0);
         return true;
     }
-    if (key != 0xcc0bf723)
-        return false;
-
-    if (md0 != 0) {
-        md0 = 0;
-        uint32_t n = param_2[0];
-        if (n == 2) {
-            uint32_t* rec = (uint32_t*)FUN_00ef19f0();
-            rec[0] = m24;
-            rec[1] = m28;
-            rec[2] = m2c;
-            rec[3] = 0;
-            rec[4] = 0;
-            rec[5] = 0;
-            rec[6] = 0;
-            rec[7] = 0;
-            rec[8] = 0;
-            m30 = 10;
-            void* p = FUN_00b3d410();
-            ((tHost*)p)->FUN_00e3e350(1, &DAT_01654c10, 1);
-            return true;
-        }
-        if (n != 1 && n != 3)
-            return true;
-        m24 = 0;
-        m28 = 0;
-        m38 = 0;
-        m2c = 0;
-    }
-    return true;
+    return false;
 }
 
 // @ 0x00de11a0

@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/_at_00880000.cpp  ??8FontDescription_s0088b500@RT@@QBE_NABU01@@Z  0088b500  /O2 /MD /GS- /GR- /TP /arch:SSE2 /fp:fast /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
 ../src/game/UTFSpore_Win32/_at_00880000.cpp  ??1Font_s0088b560@RT@@UAE@XZ  0088b560  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
 ../src/game/UTFSpore_Win32/_at_00880000.cpp  ?GetFileName@Path@IO@EA@@YAPA_WPB_W0@Z  0088b870  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?FillBlocks@GlyphCache_s0088a490@@QAEXPAEIIH@Z  0088a950  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc

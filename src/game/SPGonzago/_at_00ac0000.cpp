@@ -2556,6 +2556,20 @@ struct AStarOpenList_s5c00 {
     void swap(AStarOpenList_s5c00* other);                         // 0xac4d50
     QueueEntry_s5c00* erase(QueueEntry_s5c00* f, QueueEntry_s5c00* l); // 0xd018d0 (ret 8)
     void resize(unsigned int n);                                   // 0xac52d0 (ret 4)
+    // eastl::vector::clear() as retail inlines it, erase(begin, end): copy the tail down, destruct the leftover
+    // elements (an empty loop for this POD, but it shapes the copy loop), then shrink end
+    static __forceinline QueueEntry_s5c00* Copy(QueueEntry_s5c00* first, QueueEntry_s5c00* last, QueueEntry_s5c00* result) {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    __forceinline void Erase(QueueEntry_s5c00* first, QueueEntry_s5c00* last) {
+        QueueEntry_s5c00* position = Copy(last, end, first);
+        for (; position != end; ++position)
+            ;
+        end -= (last - first);
+    }
+    void clear() { Erase(begin, end); }
     int size() const { return (int)(end - begin); }
     QueueEntry_s5c00& operator[](int i) { return begin[i]; }
 };
@@ -2567,11 +2581,16 @@ struct CAStar {
     AStarOpenList_s5c00 pathVec;    // +0x28
     char pad2[0x3c - 0x34];
     struct FixedAllocatorBase_s5c00* alloc; // +0x3c
-    struct { void* next; void* prev; } sentinel; // +0x40
+    struct RequestList {
+        void* next;
+        void* prev;
+        bool empty() const { return prev == this; }
+    } sentinel;                     // +0x40
     void* pad48;                    // +0x48
     unsigned int mUsePenalty;       // +0x4c
     char pad50[0x24];
     void release(void*);
+    void releaseRequest(struct Request7* request);
     int step();
     int run(unsigned int limit);
     unsigned char findPath(void*, void*, void*, void*, float, float);
@@ -2907,38 +2926,6 @@ void V4e10::assign(EAn* f, EAn* volatile l, int tag)
     cp_b84c80(f, mid, b);
     uc_951740(&l, mid, l, e, l);
     e = l;
-}
-
-// @ 0x00ac4f50
-void CAStar::drain()
-{
-    uchar4060* s = (uchar4060*)this;
-    uchar4060* anchor = s + 0x40;
-    if (*(void**)(anchor + 4) == anchor)
-        return;
-    for (;;) {
-        void* node = *(void**)anchor;
-        uchar4060* req = (uchar4060*)*(void**)((uchar4060*)node + 8);
-        void* h = *(void**)(req + 4);
-        if (h != 0) {
-            if (h == node) {
-                *(uchar4060**)(s + 0x2c) = *(uchar4060**)(s + 0x28);
-            }
-            *(void**)(req + 4) = 0;
-            void* next = *(void**)h;
-            void* prev = *(void**)((uchar4060*)h + 4);
-            *(void**)prev = next;
-            *(void**)((uchar4060*)next + 4) = prev;
-            *(void**)h = 0;
-            *(void**)((uchar4060*)h + 4) = 0;
-            uchar4060* fl = (uchar4060*)*(void**)(s + 0x3c);
-            *(void**)h = *(void**)(fl + 0x10);
-            *(void**)(fl + 0x10) = h;
-        }
-        anchor = s + 0x40;
-        if (*(void**)(anchor + 4) == anchor)
-            break;
-    }
 }
 
 // ---- migrated from lifted slices (s00ac7080, s00ac70c0, s00ac6e80, s00ac7de0, s00ac7ef0, s00acde20) ----
@@ -3555,6 +3542,35 @@ struct FixedKeyVec_s5c00 {
     }
     void DoAssignValues(unsigned int* position, const unsigned int* value); // 0xac4850 (ret 8)
 };
+// CAStar::release as drain() inlines it: unlink the request's queue node and return it to the fixed allocator
+__forceinline void CAStar::releaseRequest(Request7* request)
+{
+    Chunk_s5c00* node = request->chunk;
+    if (node != 0) {
+        if (node == (Chunk_s5c00*)sentinel.next)
+            pathVec.clear();
+        request->chunk = 0;
+        Chunk_s5c00* prev = node->prev;
+        Chunk_s5c00* next = node->next;
+        prev->next = next;
+        next->prev = prev;
+        node->next = 0;
+        node->prev = 0;
+        FixedAllocatorBase_s5c00* const pool = alloc;
+        node->next = (Chunk_s5c00*)pool->freeList;
+        pool->freeList = node;
+    }
+}
+
+// @ 0x00ac4f50
+void CAStar::drain()
+{
+    while (!sentinel.empty()) {
+        Chunk_s5c00* front = (Chunk_s5c00*)sentinel.next;
+        releaseRequest((Request7*)front->owner);
+    }
+}
+
 static const unsigned int kNoNeighbour_s5c00 = 0x000e0000;
 static const unsigned int kRootParent_s5c00  = 0x000c0000;
 static __forceinline int PushSnapshot_s5c00()

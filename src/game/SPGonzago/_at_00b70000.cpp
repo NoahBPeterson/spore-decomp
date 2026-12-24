@@ -750,7 +750,7 @@ void  __cdecl FUN_00b74c20(void* buf, void* end, void* uninit); // 0xb74c20
 void  __cdecl FUN_00b754d0(void* first, void* last, void* last2, void* comp); // 0xb754d0
 void* __cdecl FUN_00b75620(void* first, void* last, void* pivot, cSPVector3 p);  // 0xb75620
 void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, cSPVector3 p);    // 0xb734e0
-void* __cdecl FUN_00b749c0(void* begin, void* end, float x, float y, float z); // 0xb749c0
+void* __cdecl FUN_00b749c0(void* begin, void* end, cSPVector3 p);   // 0xb749c0
 void* __cdecl EAAllocate(unsigned int sz, const char* name, int a, int b, int c, int d); // 0xf473a0
 void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
 char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae5530
@@ -892,10 +892,15 @@ struct HT68 {
 };
 struct HTN68b { char pad[0xc68]; HTN68b* mpNext; };
 struct HT68b {
-    struct iterator { HTN68b* mpNode; HTN68b** mpBucket; };
+    struct iterator {
+        HTN68b* mpNode; HTN68b** mpBucket;
+        iterator() {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}   // as eastl::hashtable_iterator
+    };
     int pad0[3];
     unsigned mnElementCount;
     iterator erase(iterator i);
+    iterator sub_b74800(const void* key);                // 0x00b74800, find
 };
 typedef bool (__cdecl* Cmp3)(const cSPVector3*, const cSPVector3*);
 struct VObj24 {
@@ -5311,23 +5316,42 @@ void __cdecl FUN_00b76b80(const cSPVector3* a, const cSPVector3* b, void* vec, v
     }
 }
 
+// The fixed vector of spheres at +0x4908 and its element.
+struct SphereEntry_b76d20 {
+    cSPVector3 mPosition;                                           // +0x00
+    float mRadius;                                                  // +0x0c
+    char  mFlag;                                                    // +0x10
+    char  mAlign[3];                                                // this region of the file packs to 1
+    int   mType;                                                    // +0x14
+    SphereEntry_b76d20(cSPVector3 position, float radius, char flag, int type)
+        : mPosition(position), mRadius(radius), mFlag(flag), mType(type) {}
+};
+struct SphereList_b76d20 {
+    SphereEntry_b76d20* mpBegin;                                    // +0x00
+    SphereEntry_b76d20* mpEnd;                                      // +0x04
+    SphereEntry_b76d20* begin() { return mpBegin; }
+    SphereEntry_b76d20* end() { return mpEnd; }
+};
+struct SphereOwner_b76d20 {
+    char pad0[0x4908];
+    SphereList_b76d20 mSpheres;                                     // +0x4908
+    char pad4910[0x54a4 - 0x4910];
+    float mDefaultRadius;                                           // +0x54a4
+};
+// Keeps the end pointer handed to the search, to compare its result with afterwards.
+static __forceinline void* KeepEnd_b76d20(void*& slot, void* end) { return slot = end; }
+
 // @ 0x00b76d20
 void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a5, char a6)
 {
-    if (p[0] == gBoxOrigin.x && p[1] == gBoxOrigin.y && p[2] == gBoxOrigin.z) return;
-    char* vv = self + 0x4908;
-    if (FUN_00b749c0(*(void**)(self + 0x4908), *(void**)(self + 0x490c), p[0], p[1], p[2])
-            != *(void**)(self + 0x490c))
+    const cSPVector3& pos = *(const cSPVector3*)p;
+    if (pos.x == gBoxOrigin.x && pos.y == gBoxOrigin.y && pos.z == gBoxOrigin.z) return;
+    SphereOwner_b76d20* owner = (SphereOwner_b76d20*)self;
+    void* last;
+    if (FUN_00b749c0(owner->mSpheres.begin(), KeepEnd_b76d20(last, owner->mSpheres.end()), pos) != last)
         return;
-    if (a6) a3 = *(float*)(self + 0x54a4);
-    El18 local;
-    local.a = p[0];
-    local.b = p[1];
-    local.c = p[2];
-    local.d = a3;
-    local.e = a5;
-    local.f = a4;
-    ((C76530*)vv)->Push(local);
+    SphereEntry_b76d20 entry(pos, a6 ? owner->mDefaultRadius : a3, a5, a4);
+    ((C76530*)&owner->mSpheres)->Push((const El18&)entry);
 }
 
 namespace mig_b76e00 {
@@ -7292,23 +7316,28 @@ void* HashTable_s00b7_bd50::sub_b7c1b0(const void* key)
 // @ 0x00b7c290
 int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
 {
-    if (!obj || !obj->mpPropertyList) return 0;
-    HashTable_s00b7_bd50* map = &mMap54c8;
-    PieMenuHashIter it;
-    map->sub_b74800(&it, &obj);
-    if (it.node != map->End()) {
-        return (int)((char*)it.node + 4);
+    // `obj` itself is the map key (its address is passed to the lookups); `object` is the value used after them.
+    cSpatialObject* const object = obj;
+    int result = 0;
+    if (object && object->mpPropertyList) {
+        float radius = object->mXf.mF10;
+        HashTable_s00b7_bd50* map = &mMap54c8;
+        HT68b* table = (HT68b*)map;
+        {
+            HT68b::iterator it = table->sub_b74800(&obj);
+            if (it.mpNode != map->End()) {
+                return (int)((char*)it.mpNode + 4);
+            }
+        }
+        MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
+        value->mRadius = radius;
+        if (!sub_b78880(value, object, res, 1)) {
+            table->erase(table->sub_b74800(&obj));
+            return 0;
+        }
+        result = (int)value;
     }
-    MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
-    value->mRadius = obj->mXf.mF10;
-    if (!sub_b78880(value, obj, res, 1)) {
-        PieMenuHashIter it2;
-        map->sub_b74800(&it2, &obj);
-        PieMenuHashIter dummy;
-        map->sub_b766b0(&dummy, it2);
-        return 0;
-    }
-    return (int)value;
+    return result;
 }
 
 // @ 0x00b7c360
