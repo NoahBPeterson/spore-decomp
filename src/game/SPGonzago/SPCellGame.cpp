@@ -6643,47 +6643,44 @@ float* FUN_00e67d30(float* out, int cell, int idx)
   }
 }
 
+// A point whose copies all go member by member (CellAxis copy-constructs as plain data).
+struct CellPoint {
+    float x, y, z;
+    CellPoint() {}
+    CellPoint(float a, float b, float c) : x(a), y(b), z(c) {}
+    CellPoint(const CellPoint& v) : x(v.x), y(v.y), z(v.z) {}
+    CellPoint& operator=(const CellPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    CellPoint operator+(const CellPoint& v) const { return CellPoint(x + v.x, y + v.y, z + v.z); }
+};
+inline CellPoint operator*(float f, const CellPoint& v) { return CellPoint(f * v.x, f * v.y, f * v.z); }
+
+// The position of one of a cell's parts, or of the cell itself when it has no parts.
 // @ 0x00e67ec0
-float* FUN_00e67ec0(float* out, int cell, int idx)
+CellPoint FUN_00e67ec0(const cCell* cell, int part)
 {
-  if (*(int*)(cell + 0x248) == 0) {
-    out[0] = *(float*)(cell + 0x4c);
-    out[1] = *(float*)(cell + 0x50);
-    out[2] = *(float*)(cell + 0x54);
-    return out;
-  }
-  if (*(int*)(cell + 0xfc) == 0) {
-    out[0] = *(float*)(cell + 0x4c);
-    out[1] = *(float*)(cell + 0x50);
-    out[2] = *(float*)(cell + 0x54);
-    return out;
-  }
-  if (idx == -1) {
-    out[0] = *(float*)(cell + 0x4c);
-    out[1] = *(float*)(cell + 0x50);
-    out[2] = *(float*)(cell + 0x54);
-    return out;
-  }
-  {
-    char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
-    float vx = *(float*)(r + idx * 0x48 + 0x0c);
-    float vy = *(float*)(r + idx * 0x48 + 0x10);
-    float vz = *(float*)(r + idx * 0x48 + 0x14);
-    if (*(unsigned char*)(cell + 0x48) & 2) {
-      float c00 = *(float*)(cell + 0x5c), c01 = *(float*)(cell + 0x60), c02 = *(float*)(cell + 0x64);
-      float c10 = *(float*)(cell + 0x68), c11 = *(float*)(cell + 0x6c), c12 = *(float*)(cell + 0x70);
-      float c20 = *(float*)(cell + 0x74), c21 = *(float*)(cell + 0x78), c22 = *(float*)(cell + 0x7c);
-      float nx = (c10 * vy + c20 * vz) + c00 * vx;
-      float ny = (c11 * vy + c01 * vx) + c21 * vz;
-      float nz = (c12 * vy + c02 * vx) + c22 * vz;
-      vx = nx; vy = ny; vz = nz;
+    const CellPoint& position = *(const CellPoint*)&cell->mPosition;
+    if (cell->mPoolHandle == 0)
+        return position;
+    if (cell->mKey.a == 0)
+        return position;
+    if (part == -1)
+        return position;
+
+    const cCellRecordBlock* definition = (const cCellRecordBlock*)FUN_00e679e0(cell->mKey);
+    CellPoint offset(*(const CellPoint*)&((const cPart*)definition->mParts)[part].pos);
+    if (cell->mFlags & 2) {
+        CellPoint rotated;
+        const Matrix3_s00e6_db70& axes = *(const Matrix3_s00e6_db70*)&cell->mOrient;
+        float x = offset.x;
+        rotated.x = axes.m[0].x * x + (axes.m[2].x * offset.z + axes.m[1].x * offset.y);
+        rotated.y = (axes.m[0].y * offset.x + axes.m[1].y * offset.y) + axes.m[2].y * offset.z;
+        rotated.z = (axes.m[0].z * offset.x + axes.m[1].z * offset.y) + axes.m[2].z * offset.z;
+        offset = rotated;
     }
-    float s = *(float*)(cell + 0x58);
-    out[0] = *(float*)(cell + 0x4c) + s * vx;
-    out[1] = *(float*)(cell + 0x50) + s * vy;
-    out[2] = *(float*)(cell + 0x54) + s * vz;
-    return out;
-  }
+    float scale = cell->mRadius;
+    CellPoint result = scale * offset;
+    result = position + result;
+    return result;
 }
 
 // @ 0x00e68000
@@ -6746,10 +6743,10 @@ void FUN_00e68170(int cell)
       *(float*)(cell + 0x1c) = q1[2];
       *(float*)(cell + 0x20) = q1[3];
       if (*(int*)(cell + 0x174) == 0) return;
-      float* pf = FUN_00e67ec0(dir, cell, *(int*)(cell + 0x174));
-      l4c = *(float*)(tp + 0x4c) - pf[0];
-      l48 = *(float*)(tp + 0x50) - pf[1];
-      l44 = *(float*)(tp + 0x54) - pf[2];
+      CellPoint part = FUN_00e67ec0((const cCell*)cell, *(int*)(cell + 0x174));
+      l4c = *(float*)(tp + 0x4c) - part.x;
+      l48 = *(float*)(tp + 0x50) - part.y;
+      l44 = *(float*)(tp + 0x54) - part.z;
       SP_normalized_safe(tmp, &l4c);
       FUN_00e67d30(q2, cell, *(int*)(cell + 0x174));
       float ang = FUN_006994a0(q2, tmp, &kf15a7c40);
