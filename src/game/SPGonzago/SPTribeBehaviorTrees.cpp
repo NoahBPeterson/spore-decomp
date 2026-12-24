@@ -9617,13 +9617,15 @@ struct CommCtx_s00da_afb0 {
     __forceinline int32_t FUN_00ce6950() { return (int32_t)((::cStarRecordRef_s00ce_6950*)this)->GetCommContext(); }  // 0x00ce6950
     int32_t FUN_005f33f0();   // 0x005f33f0
 };
-extern CommCtx_s00da_afb0 g_1581208_s00da_afb0;   // 0x01581208
 namespace SP {
+struct cBandSkill;
+extern cBandSkill gBandSkill;   // 0x01581208
 // @ 0x00daafb0
 bool __cdecl IDLE_IN_PLACE_Tick(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, uint32_t,
                                 void* pState, uint32_t, float dt)
 {
     IdleInPlaceState* st = (IdleInPlaceState*)pState;
+    CommCtx_s00da_afb0& tuning = (CommCtx_s00da_afb0&)gBandSkill;
     c->mpB4C->mStimuli.Play(0, 0x20);
     st->mElapsed += dt;
 
@@ -9637,14 +9639,14 @@ bool __cdecl IDLE_IN_PLACE_Tick(Creature_s00da_a530* c, uint32_t, uint32_t, uint
     float distSq = d.y * d.y + (d.x * d.x + d.z * d.z);
     bool bInside = distSq < radius * radius;
     if (bInside || c->FUN_00c0ba30() || !(char)c->mC0.v58()) {
-        if (st->mElapsed > g_1581208_s00da_afb0.FUN_00ce6900() || (bInside && FUN_00cee330_s00da_afb0((char*)c + 0x34)))
+        if (st->mElapsed > tuning.FUN_00ce6900() || (bInside && FUN_00cee330_s00da_afb0((char*)c + 0x34)))
             return false;
     }
 
     if (st->mAnim == 0 || c->FUN_00c12400(st->mAnim))
         st->mNextAnimDelay -= dt;
     if (st->mNextAnimDelay < 0.0f) {
-        st->mNextAnimDelay = RandomRange(g_1581208_s00da_afb0.FUN_005f33f0() * 0.001f, g_1581208_s00da_afb0.FUN_00ce6950() * 0.001f);
+        st->mNextAnimDelay = RandomRange(tuning.FUN_005f33f0() * 0.001f, tuning.FUN_00ce6950() * 0.001f);
 
         int32_t anim = 0x27844ad;
         if (c->FUN_00c22a70()) {
