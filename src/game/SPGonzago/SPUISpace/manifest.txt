@@ -12,7 +12,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?Store3@KeySink@@QAEXHHH@Z  00bbc410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  @FUN_00bbc460@20  00bbc460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?StoreEmpty@KeySink@@QAIXXZ  00bbc4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformDist@@YGHPAX@Z  00bbc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformDist@TerraformingManager@@QAEHPAX@Z  00bbc670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?PlanetTerraformAtLeast@@YG_NHPAX@Z  00bbc6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?fn_bbc870@@YGXPAHHHPAX@Z  00bbc870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbca30@TObj@@QAE?AUKey12_bbca30@@HPAUPlanetRecord@@@Z  00bbca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -124,7 +124,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0107abb0@cToolWidget@SP@@QAEXXZ  0107abb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010684b0@@YAPAPAUBlk28@@PAPAU1@UBlk28Iterator@@1PAU1@@Z  010684b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106e680@cSPUISpace_s0106_da70@@QAEXI@Z  0106e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUISpace.cpp  ?CargoSlotsUpdate@@YGXPAHPAX@Z  00bbc540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?CargoSlotsUpdate@TerraformingManager@@QAEXPAHPAX@Z  00bbc540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077bf0@cSPUISpaceTrading@SP@@QAEXPAX@Z  01077bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01077e20@cSPUISpaceTrading@SP@@QAEXXZ  01077e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?convertStarMapButtonToFilter@@YAII@Z  010659c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

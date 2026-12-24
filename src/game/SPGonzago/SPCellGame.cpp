@@ -61,25 +61,100 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWindow;
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct Quat {
+    Vector3 v;
+    float w;
+};
+extern Quat kQuatIdentity;                 // 0x015a7c4c
 Vector3 gCellWorldCenter;                         // 0x016b3c28 centre of the cell world (y at +4, z at +8)
 char gCellIdentityRotation[36];                   // 0x016b3dac identity rotation matrix, filled at startup
+// One object per retail address: each older per-slice name is a typed view of it.
+extern char* gCellGame;    // 0x016b3c04  SP::cCellGame*
+extern char* gspCellGfx;   // 0x016b3c08  SP::cCellGfx*
+extern char* gCellUI;      // 0x016b3c0c  SP::cCellUI*
+#define gspCellGame (*(CellGame**)&gCellGame)
+#define gspCellGame_s00e5_9640 (*(CellGame_s00e5_9640**)&gCellGame)
+#define gspCellGame_s00e5_a430 (*(cCellGameTC**)&gCellGame)
+#define gspCellGame_s00e6_1000 (*(cCellGame**)&gCellGame)
+#define gspCellGame_s00e6_cbd0 (*(cCellGame_s00e6_cbd0**)&gCellGame)
+#define gspCellGame_s00e6_db70 (*(cCellGame_s00e6_db70**)&gCellGame)
+#define gspCellGame_s00e6_e8c0 (*(cGameStub**)&gCellGame)
+#define gspCellGame_s00e7_2430 (*(cCellGame_s00e7_2430**)&gCellGame)
+#define gspCellGame_s00e7_3f60 (*(cCellGame_s00e7_3f60**)&gCellGame)
+#define gspCellGame_s00e7_77a0 (*(cCellGame_s00e7_77a0**)&gCellGame)
+#define g_16b3c04 (*(CellGame_s00e7f960**)&gCellGame)
+#define gspCellGfx_s00e5_dba0 (*(cCellGfx_s00e5_dba0**)&gspCellGfx)
+#define gspCellGfx_s00e6_cbd0 (*(cCellGfx_s00e6_cbd0**)&gspCellGfx)
+#define gspCellGfx_s00e6_db70 (*(cCellGfx**)&gspCellGfx)
+#define gspCellGfx_s00e7_3f60 (*(cCellGfx_s00e7_3f60**)&gspCellGfx)
+#define gspCellCamera (*(cCellCameraState**)&gCellUI)
+#define gspCellState_s00e7_77a0 (*(CellState**)&gCellUI)
+#define gspCellUI (*(cCellUI_s00e7_3f60**)&gCellUI)
+#define gCellWorldCenter_s00e6_db70 (*(Vector3f*)&gCellWorldCenter)
+#define gCellWorldCenter_s00e7_77a0 (*(cSPVector3*)&gCellWorldCenter)
+#define g_16b3c28 (*(Vec3*)&gCellWorldCenter)
+#define kFallbackDir (*(Vector3*)&gCellWorldCenter)
+#define gFwd_16b3c28_s00e7_94f0 (*(int*)&gCellWorldCenter.x)
+#define g_16b3c28_s00e7_2430 (*(int*)&gCellWorldCenter.x)
+#define gFwd_16b3c2c_s00e7_94f0 (*(int*)&gCellWorldCenter.y)
+#define g_16b3c2c_s00e7_2430 (*(int*)&gCellWorldCenter.y)
+#define gFwd_16b3c30_s00e7_94f0 (*(int*)&gCellWorldCenter.z)
+#define g_16b3c30_s00e7_2430 (*(int*)&gCellWorldCenter.z)
+#define gT_016b3c28 ((float*)&gCellWorldCenter)
+#define gR_016b3c60 ((float*)&gCellWorldOrient)
+#define sVisibleBackgroundBBox (*(cBoundingBox*)&gCellGameExtents)
+#define gCellTileOrient (*(Matrix3_s00e6_db70*)gCellIdentityRotation)
+#define gMatrix_016b3dac (*(float*)gCellIdentityRotation)
+#define gMatrix_16b3dac gCellIdentityRotation[0]
+#define g_16b3dac_s00e6_95f0 (*(uint8_t*)gCellIdentityRotation)
 float gCellAxisX[3] = { 1.0f, 0.0f, 0.0f };       // 0x015a7c28 unit X axis
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+float gCellAxisY[3] = { 0.0f, 1.0f, 0.0f };       // 0x015a7c34 unit Y axis
+float kQuarterPi = 0.7853981852531433f;           // 0x015a7c1c
+extern float const kOne;                          // 0x01485720
+extern float const kMinusOne;                     // 0x013eb1bc
 float gCellAxisZ[3] = { 0.0f, 0.0f, 1.0f };       // 0x015a7c40 unit Z axis
 using rw::math::vpu::Vector2;
 
+// real definitions of the callees this file used to reach through stand-ins
+#include "SPEngine/RefPtr.h"
+struct PickSrc { void Accumulate(const PickSrc& o); };   // 0x0040ccb0
+struct PartTransform { void Invert(); };                 // 0x0040efa0
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v);                 // 0x00436ce0
+namespace SP {
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);   // 0x00449c20
+float AngleBetweenNormalizedVectors(const Vector3& a, const Vector3& b, const Vector3& up);   // 0x006994a0
+class cTextureManager; cTextureManager* TextureManager();                            // 0x0067dd60
+class cIGraphicsSystem;
+struct IEffectsT_s00628450;
+void CreateEffectSafe(IEffectsT_s00628450* pEffects, unsigned int effectId, int unused, int arg);   // 0x00628450
+__forceinline void CreateEffectSafe(void* world, unsigned int effectId, int unused, void* out) { CreateEffectSafe((IEffectsT_s00628450*)world, effectId, unused, (int)out); }
+}
+static __forceinline float AngleBetween(const float* a, const float* b, const void* up) { return SP::AngleBetweenNormalizedVectors(*(const Vector3*)a, *(const Vector3*)b, *(const Vector3*)up); }
+void** CopyRefPtrRange(void** first, void** last, void** dest);                      // 0x006f43e0
+namespace eastl { template <class T> struct vector_s005f_2780 { void DoDestroyValues(T* first, T* last); }; }
+namespace EA { template <class T> class AutoRefCount_s005f_2780; }
+namespace SP { class cMWModel_s005f_2780; }
+struct VecBase { void DestroyRange(void** first, void** last); };                    // 0x0070f520
+extern "C" int FUN_00e4cce0(int idx) throw(...);                                     // 0x00e4cce0
+static __forceinline void ConstructHandle(void* p) { ((EngineRefPtr*)p)->EngineRefPtr::EngineRefPtr(); }   // 0x00743b50
+
 // unnamed retail callees and globals (address in the comment)
-extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
+float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
 extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
-extern int   g_166c004, g_1550a84, g_1550ad8;
-extern float g_16b3bf0, g_16b3bec, g_16b3be8, g_16b3be4, g_16b3be0;
-extern int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
+int g_166c004; extern int g_1550a84, g_1550ad8;
+float g_16b3bf0, g_16b3bec;
+float g_16b3be8, g_16b3be4, g_16b3be0;
+int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
 namespace SP { char sBlockIsInRange(void* box); }      // 0x00e5f810 sBlockIsInRange (kept out of the slice blocks: a
                                               // landed call shaped `if (FUN_00e5f810(x) == 0) {` makes the tool's
                                               // _tu_defines_cpp read a definition and drop the slice's declaration)
-int FUN_00e7ba30(void* self, float dt);       // 0x00e7ba30 (the TU defines it as int; s00e7dd90 spells it char)
+namespace SP { class cCellInteraction; }
+int FUN_00e7ba30(SP::cCellInteraction* m, float t);       // 0x00e7ba30 (the TU defines it as int; s00e7dd90 spells it char)
 
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** Vt(void* p) { return *(void***)p; }
@@ -88,25 +163,14 @@ void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator 
 namespace SP { void* SampleAdvectMaps(void* out, void* v); }                 // 0x00e56d40
 void  FUN_00a04ce0(int a);                              // 0x00a04ce0
 void  FUN_00a04d00(int a);                              // 0x00a04d00
-void  FUN_00ad7e40(void* p);                            // 0x00ad7e40
-extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
-extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
-extern int   g_1483c14[];           // 0x01483c14 level value table
-extern int   g_1483e60;             // 0x01483e60 special (level 1000)
-struct cTriggerMgr { void FUN_00ad7e40(void* v); };
-extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
-extern int   g_166c004, g_1550a84, g_1550ad8;
-extern float g_16b3bf0, g_16b3bec, g_16b3be8, g_16b3be4, g_16b3be0;
-extern int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
+struct cTriggerMgr { int PostTrigger(int a, int b, int c, unsigned int* d, int e, int f); };   // 0x00ae0930
+struct Screen { void setModal(int v); };   // 0x00ad7e40
+struct Sim { void goExit(); };             // 0x00ad7df0
 // ---- items of slice s00e4e8d0 end
 
 // ---- items of slice s00e51820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*  gCellGame_16b3c04;   // cCellGame*
-void* gCellGfx_16b3c08 = 0;    // cCellGfx*
-extern float  gOne_1485720, gHalf_1471064, gQuarter_13eb8a0,
+extern float  gHalf_1471064, gQuarter_13eb8a0,
               gEighth_1486d94, gSixteenth_13f115c, g32nd_140e964;
-extern float  gVec_16b3c28[4];
-extern float  gVec_15a7c4c[4];
 extern "C" void  __cdecl SP_FluidParticlesSampleVelMagnitude(void* fluid, float* out); // 0xe4e590
 extern "C" float* __cdecl SP_FluidParticlesSampleVelocity(float* out, void* fluid, float* in); // 0xe4e3c0
 struct CellList {
@@ -119,7 +183,7 @@ struct CellList {
 extern "C" void* __cdecl FUN_00e11e073e(void*, int, unsigned);   // memset thunk @0x11e073e
 namespace SP { float __cdecl GetCellTableProperty(unsigned key, float v); }    // tuned-curve lookup
 namespace SP { void* __cdecl GlobalsGet(void* guard); }              // guard -> config block
-extern unsigned g_16b3c84;
+extern unsigned g_016b3c84;
 extern const float g_1485378;
 #pragma auto_inline(off)
 struct cGuard16 { void* p; cGuard16(); ~cGuard16(); };           // ctor @0x743b50, dtor @0xe82130
@@ -198,7 +262,6 @@ struct cCellStats {
     int     val1288;            // 0x1288
     int     nearestIdx;         // 0x128c
 };
-extern Vec3 g_16b3c28;
 // RoundToInt: the vetted SseRoundToInt in sse_helpers.h
 
 static inline const int& MinI(const int& a, const int& b) { return (b < a) ? b : a; }
@@ -207,56 +270,58 @@ static inline const float& MaxF(const float& a, const float& b) { return (a < b)
 
 // ---- items of slice s00e54b80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char g_16b3c00 = 0;             // 0x016b3c00
-namespace SP { void* GraphicsSystem(); }                                   // 0x0067dd40
+namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }                                   // 0x0067dd40
 void  FUN_007c4be0(void* self, void* p, int b);         // 0x007c4be0
 void  FUN_007c3c50(int v);                              // 0x007c3c50
-void* SPUIHelpers_GetLayoutManager();                   // 0x00805070
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
+__forceinline void* SPUIHelpers_GetLayoutManager() { return SPUIHelpers::GetLayoutManager(); }                   // 0x00805070
 void  FUN_00e3e350(int a, void* b, int c);              // 0x00e3e350
 void  cLocalInputState_Reset(void* self);               // 0x00697980
 void  cUIMissionCardPanel_Refresh(void* self);          // 0x00e17df0
-void  FUN_00e4f550_();                                  // 0x00e4f550 (cell tuning init)
+void  FUN_00e4f550();                                  // 0x00e4f550 (cell tuning init)
 // ---- items of slice s00e54b80 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void SP_sActivateGfx();  // 0x00e55120 (stays in the slice: not this object's)
 
 // ---- items of slice s00e558c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP { bool   __cdecl GetAnimationDeformData(void*, unsigned int, float*); }
+namespace SP { struct cLayoutOwner; bool __cdecl FUN_00e83380(cLayoutOwner* pOwner, unsigned int id, float* out);
+__forceinline bool GetAnimationDeformData(void* p, unsigned int id, float* out) { return FUN_00e83380((cLayoutOwner*)p, id, out); } }
 extern "C" double __cdecl FUN_00e503a0(int);
 extern "C" float g_15a853c = -200.0f;      // DAT_015a853c
 extern "C" float g_14854c8 = 2.2f;      // DAT_014854c8 (2.2f)
 struct SomeObj { void* Lookup(); };     // 0xe51900
-extern uint8_t* g_CellGame;      // cCellGame* at 0x16b3c04
 int g_16b3c10 = 0;       // 0x16b3c10
 extern "C" double __cdecl FUN_00e55770(int);
 extern "C" double __cdecl FUN_00e513d0(int, int, float, int, int);
 extern "C" int    __cdecl SP_sGetSourceLevel();
-extern "C" double __cdecl FUN_01041cd0(int, float, float);
+float __cdecl FUN_01041cd0(float a, float b, float c);              // 0x01041cd0
 float __cdecl FUN_01041cd0(float a, float b, float c);              // 0x01041cd0 where c lies between a and b, 0..1
 struct CurveKey { float x, y; };                                    // key of the curve 0x00e56700 reads
 namespace SP { void   __cdecl sSetPause(int, int); }
 extern "C" float  __cdecl sqrtf(float);
-extern "C" float g_1485720;      // DAT_01485720
-extern "C" float g_16b3c28_s00e5_58c0;
-uint8_t* g_16b3c0c_s00e5_58c0 = 0;       // 0x16b3c0c
+extern float const kOne;      // 0x01485720
 struct cSPUILayout_s00e5_58c0 : cSPUILayout {
 };
 // ---- items of slice s00e558c0 end
 
 // ---- items of slice s00e577a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char* gspCellGfx;    // 0x016b3c08  SP::cCellGfx*
+extern const float kVectorEpsilon, gkSettleTime;
+namespace SP { extern const float kFlTwo, kFlFour, kEffectFade; }
+extern const float kDirectionEpsilon;      // 2^-16
+extern float kColourScale, gCellSixth, gk_1471064;
+extern float gAngleUnit;                   // 0x015a7c24  pi
+extern float gCellTwoPi;                   // 0x016b3dd0
+extern float gCellAxisZ[3];                // 0x015a7c40
+extern float kLevelSize[];                 // 0x01483bd0
 extern const float kf1485378;   // 0.0f
 extern const float kf1485720;   // 1.0f
 extern const float kf1488874;   // 0.1f
-extern const float kf1470f1c;   // 2.0f
-extern const float kf14853e0;   // 4.0f
-extern const float kf1440f84;   // 0.16666667f
-extern const float kf1486374;   // 0.8f
-extern const float kf13f2100;   // 255.0f
 extern const float kf14007f4;   // 15.0f
 extern const float kf13ebc5c;   // 25.0f
 extern const float kf15a7c28, kf15a7c2c, kf15a7c30;   // forward axes
-extern const float kf15a7c34, kf15a7c38, kf15a7c3c;   // reference axes
+// reference axis: gCellAxisY, defined above
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -306,12 +371,15 @@ struct CellGame {
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
 };
-extern CellGame* gspCellGame;        // 0x016b3c04  SP::cCellGame*
+void __fastcall FUN_00e82130(int* it);
+static __forceinline void ReleaseHandle(void* handle) { FUN_00e82130((int*)handle); }
+void __fastcall FUN_00e82130(int* it);      // 0x00e82130
 struct ObjHolder {
-    void Init();       // 0x00743b50
-    void Cleanup();    // 0x00e82130
+    __forceinline void Init() { ((EngineRefPtr*)this)->EngineRefPtr::EngineRefPtr(); }       // 0x00743b50
+    __forceinline void Cleanup() { ReleaseHandle(this); }    // 0x00e82130
 };
-namespace SP { void* ResourceGetFromHandle(int id, void* out); }                 // thunk 0x00e4cc40
+extern "C" void* FUN_00e4cc40(int id, void* out);           // 0x00e4cc40
+namespace SP { __forceinline void* ResourceGetFromHandle(const int& id, void* out) { return FUN_00e4cc40(id, out); } }
 namespace SP { int   sGetSizeRatioToScreen(int cell); }
 extern "C" int   FUN_00e83470(void* a, int b) throw(...);
 void  FUN_00e50680(int a, void* b);
@@ -320,7 +388,6 @@ namespace SP { void  sGetScreenPosition(float* a, float* b, float* c); }
 float FUN_005a6e00(float v);                           // Clamp01
 namespace SP { void  sDestroyHealthUI(int cell); }
 namespace SP { char  sIsAlive(void* p); }
-int __fastcall FUN_00e4ee60(void* self, void* p);      // SP::sGetSourceLevel
 struct cSPUILayout_s00e5_77a0 : cSPUILayout {
 };
 struct ConfigMgr {
@@ -328,7 +395,7 @@ struct ConfigMgr {
   virtual int Query(unsigned int id);     // 0x30
 };
 __declspec(noinline) char* FUN_00e52910(int param_1) {
-  int iVar1 = *(int*)(*(int*)((char*)gspCellGame + 0x5190) + 0x7c);
+  int iVar1 = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
   char* p;
   if (iVar1 == 0) {
     p = (char*)(param_1 + 0x248);
@@ -345,18 +412,17 @@ __declspec(noinline) char* FUN_00e52910(int param_1) {
 void FUN_00e57ec0(int param_1);  // 0x00e57ec0 (stays in the slice: not this object's)
 
 // ---- items of slice s00e58730 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char  gspCellGame_16b3c04[];   // holds SP::cCellGame*
 extern "C" int gLvlTableA[6] = { 1328730206, 1343554297, 1356825718, 1074389570, 128, 128 };            // 0x01483c14, stride 7 dwords
 extern "C" int gLvlTableB[139] = { 0, 0, 1065353216, 1065353216, 489603236, 0, 1, 50, 5, 1071476900, 1065353216, 489603236, 0, 2, 100, 10, 1077936128, 1077936128, 489603236, 0, 2, 150, 13, 1084647014, 1077936128, 489603236, 0, 3, 200, 16, 1092616192, 1092616192, 489603237, 1048576000, 3, 250, 19, 1099589222, 1092616192, 489603237, 1048576000, 4, 300, 22, 1106247680, 1106247680, 489603237, 1048576000, 4, 350, 25, 1112539136, 1106247680, 489603237, 1048576000, 5, 400, 28, 1120403456, 1120403456, 489603238, 1056964608, 5, 450, 31, 1127022592, 1120403456, 489603238, 1056964608, 6, 500, 34, 1133903872, 1133903872, 489603238, 1056964608, 6, 550, 37, 1140981760, 1133903872, 489603238, 1056964608, 7, 600, 40, 1148846080, 1148846080, 489603239, 1061158912, 7, 650, 43, 1155022848, 1148846080, 489603239, 1061158912, 8, 700, 46, 1161527296, 1161527296, 489603239, 1061158912, 8, 750, 49, 1168277504, 1161527296, 489603239, 1061158912, 9, 800, 52, 1176256512, 1176256512, 489603232, 1065353216, 9, 850, 55, 1183262720, 1176256512, 489603232, 1065353216, 10, 900, 58, 1189765120, 1189765120, 489603232, 1065353216, 10, 950, 61, 1196105728, 1189765120, 489603232, 1065353216 };            // 0x01483c34
 extern "C" int   gLvlTable1000[];         // 0x01483e60
 extern "C" float k1488874 = 0.1f;                // 0x01488874  0.1f
-#define G (*(char**)gspCellGame_16b3c04)
+#define G gCellGame
 static inline cObjectPool& CellsPool() { return *(cObjectPool*)(G + 0x1c); }
 static inline cObjectPool& SecPool()   { return *(cObjectPool*)(G + 0x8c); }
 struct Ref {
   void* p;
-  void Init();      // 0x00743b50
-  void Release();   // 0x00e82130
+  __forceinline void Init() { ((EngineRefPtr*)this)->EngineRefPtr::EngineRefPtr(); }      // 0x00743b50
+  __forceinline void Release() { ReleaseHandle(this); }   // 0x00e82130
 };
 static inline int* LevelEntry(int level) {
   if (level == 1000) return gLvlTable1000;
@@ -375,15 +441,13 @@ float FUN_00e58b60(float a, float b);  // 0x00e58b60 (stays in the slice: not th
 // ---- items of slice s00e59640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kf13eb8c8;  // 0.3f
 extern const float kf1477fc0;  // 300.0f
-extern const float kf15a7c40;
-extern float g16b4434, g16b4438, g16b443c;
-extern int   g16b4440;
+float gCellNegAxisY[3];                    // 0x016b4434 -gCellAxisY, built on first use
+int   gCellNegAxisYSet;                    // 0x016b4440 bit 0: gCellNegAxisY is built
 extern const float gExtentXMin;  // 0x016b3c88
 extern const float gExtentYMin;  // 0x016b3c8c
 extern const float gExtentXMax;  // 0x016b3c94
 extern const float gExtentYMax;  // 0x016b3c98
 struct CellGame_s00e5_9640 { char pad0[0x1c]; cObjectPool mCells; };
-extern CellGame_s00e5_9640* gspCellGame_s00e5_9640;   // 0x016b3c04  SP::cCellGame*
 void  FUN_00e57a10(void* cell, int x);             // 0x00e57a10
 float FUN_00e51720(int a, int b);                   // 0x00e51720
 void  FUN_00e4fac0(void* o);                        // 0x00e4fac0
@@ -391,13 +455,11 @@ extern "C" void  FUN_00e84600(int, int, char, void*, float, char, int, int) thro
 void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
 int   FUN_00e50620(int a, int b);                   // 0x00e50620
 namespace SP { int   StaticResourceHandle(int a) throw(...); }                          // 0x00e4cce0
-int   FUN_00e823a0_s00e5_9640(int id, void* out);              // 0x00e4cc40
 namespace SP { void  sResampleNodes(int, int, void*, int); }           // 0x00e51a40
-float FUN_006994a0(float*, float*, const void*);    // 0x006994a0
 namespace SP { void  sPositionToAdvectCoords(float, float*, int*, int*); }      // 0x00e56c30
 struct CellSub { int Level(); };                    // 0x00e51430  thiscall
 extern "C" void  __cdecl FluidParticlesUpdate(void* p, float t) throw(...);// 0x00e4ebe0
-#define GAME_P (*(char**)((char*)gspCellGame_s00e5_9640 + 0x5190))
+#define GAME_P (*(char**)(gCellGame + 0x5190))
 struct CbRec {
   char pad0[4];
   bool (*fn)(void* self, float x);  // +0x4
@@ -410,7 +472,6 @@ struct CbRec {
 // ---- items of slice s00e5a430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float kLevelSize[17] = { 10.0f, 30.0f, 100.0f, 300.0f, 1000.0f, 3000.0f, 10000.0f, 30000.0f, 100000.0f, 300000.0f, 1e+06f, 3e+06f, 1e+07f, 3e+07f, 1e+08f, 3e+08f, 1e+09f };                                      // 0x01483bd0, one float per level
 struct cCellGameTC { char pad[0x514c]; float mLevelScale; };   // only the field this function reads
-extern cCellGameTC* gspCellGame_s00e5_a430;                               // 0x016b3c04
 namespace SP {
 float sGetBoxSizeMultiplier2(int level, int unused);            // 0x00e51ff0, cdecl, float in st0
 }
@@ -714,7 +775,6 @@ struct cCellGfx_s00e5_dba0 {
     uint8_t mFlag16204;                          // +0x16204
     uint8_t mFlag16205;                          // +0x16205
 };
-extern cCellGfx_s00e5_dba0* gspCellGfx_s00e5_dba0;                                               // 0x016b3c08
 namespace SP { class cIApp; class cIConfigManager; class cILightingManager; class cIModelManager; cIConfigManager* ConfigManager(); }
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP {
@@ -736,28 +796,26 @@ namespace SP {
 extern "C" ICamera*          __cdecl GetLayerCamera(int layer) throw(...);                       // 0x00e82730
 }
 namespace SP {
-void __cdecl CreateEffectSafe(IEffectsWorld* world, uint32_t effectId, int a, ARC<IRefObj>* out);   // 0x00628450
+__forceinline void CreateEffectSafe(IEffectsWorld* world, uint32_t effectId, int a, ARC<IRefObj>* out) { SP::CreateEffectSafe(world, effectId, a, out); }   // 0x00628450
 }
 // ---- items of slice s00e5dba0 end
 
 // ---- items of slice s00e61000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gCellTwoPi;                        // 0x016b3dd0, 2*pi, set at startup
-extern float  g_1485720;
+extern float const kOne;      // 0x01485720
 float g_1485548 = 1.5f;
-extern float  g_16b3c28_s00e6_1000;
 int   __cdecl FUN_00e5c9d0(void);                                               // 0x00e5c9d0
 namespace SP { void  __cdecl TranslateCellToCreature(void*, int, int, int); }                               // 0x00e83910
 void  __cdecl FUN_00e828c0(void);                                               // 0x00e828c0
 int   __cdecl FUN_00e82970(void);                                               // 0x00e82970
 struct CellAbilityPosition { int x, y, z; };
-CellAbilityPosition* __cdecl FUN_00e82920(CellAbilityPosition*);                                              // 0x00e82920
-void  __cdecl FUN_00e82ce0(void*);                                              // 0x00e82ce0
+extern "C" int* FUN_00e82920(int* position) throw(...);                                              // 0x00e82920
+extern "C" void FUN_00e82ce0(void* p) throw(...);                                              // 0x00e82ce0
 void  __cdecl f91ff50(void*);                                             // 0x0091ff50
 void  __cdecl f4fcd0(void*);                                              // 0x00e4fcd0
 void* __cdecl memset_stub(void*, int, unsigned);                          // 0x011e073e
-void* __cdecl f453b20(void*, const void*, float);                         // 0x00453b20
-void  __fastcall f743b50(void*);                                          // 0x00743b50
-void  __fastcall FUN_00e82130(void*);                                           // 0x00e82130
+extern "C" void* __cdecl Matrix33FromAxisAngle(void* out, const void* axis, float angle);   // 0x00453b20 (returns the matrix through `out`)
+void  __fastcall FUN_00e82130(int* it);                                          // 0x00e82130
 typedef rw::math::fpu::Matrix33Template<float,0> Matrix33;
 struct cSPTransform_s00e6_1000 {
     unsigned short mFlags;              // +0x00
@@ -769,10 +827,10 @@ struct cSPTransform_s00e6_1000 {
     {
         mFlags = 0;
         mModificationCount = 0;
-        mTranslation[0] = g_16b3c28_s00e6_1000;
+        mTranslation[0] = gCellWorldCenter.x;
         mTranslation[1] = gCellWorldCenter.y;
         mTranslation[2] = gCellWorldCenter.z;
-        mScale = g_1485720;
+        mScale = kOne;
         mRotation.Assign(*(const Matrix33*)gCellIdentityRotation);
     }
     cSPTransform_s00e6_1000(const cSPTransform_s00e6_1000& o)
@@ -815,7 +873,6 @@ struct cCellGame {
     char            pad5194[0x46];
     char            field_51da;      // +0x51da
 };
-extern cCellGame*   gspCellGame_s00e6_1000;     // 0x016b3c04
 void FUN_00e611b0(void);
 void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct B1 { virtual void b1(); };
@@ -886,16 +943,13 @@ __declspec(noinline) CellAbility* FUN_00e61550();  // 0x00e61550 (stays in the s
 
 // ---- items of slice s00e63ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl sPartIntersectTarget(void*, void*, void*);                 // 0xe63480
-extern "C" int   __cdecl WStr_Format(wchar_t*, const wchar_t*, ...);                // 0x41e050
 extern "C" void  __cdecl FUN_00e627a0(int);
 extern "C" void  __cdecl FUN_00e5bd30(void*);
-extern "C" int   __cdecl EA_Hash_FNV1_String8(const char*, uint32_t, int);          // 0x932e80
-extern "C" void* __cdecl SP_CreateEffectSafe(int, int, int, int);                   // 0x628450
+__forceinline int EA_Hash_FNV1_String8(const char* p, uint32_t h, int c) { return EA::Hash::FNV1_String8(p, h, c); }          // 0x932e80
 extern "C" void* __cdecl FUN_0099efa0(void*, void*, void*);
 extern "C" void* __cdecl FUN_00e5c860(void*, void*, void*);
 extern "C" void* __cdecl operator_new(uint32_t, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete(void*);                                    // 0xf47380
-extern void* g_CellGfx;               // cCellGfx*  stored at 0x16b3c08
 struct cSPMatrix3_s00e6_3ac0 { float m[9]; };
 struct cSPTransform_s00e6_3ac0 {                 // size 0x38
     uint16_t mFlags;
@@ -903,7 +957,7 @@ struct cSPTransform_s00e6_3ac0 {                 // size 0x38
     Vector3 mTranslation;          // +0x4
     float mScale;                     // +0x10
     cSPMatrix3_s00e6_3ac0 mRotation;             // +0x14
-    cSPTransform_s00e6_3ac0* AssignTransform(const cSPTransform_s00e6_3ac0* src);   // 0x00537dc0 (thiscall, ret 4)
+    __forceinline cSPTransform_s00e6_3ac0* AssignTransform(const cSPTransform_s00e6_3ac0* src) { *(cSPTransform*)this = *(const cSPTransform*)src; return this; }   // 0x00537dc0
 };
 struct RefObj {
     virtual int AddRef();
@@ -958,9 +1012,7 @@ virtual int v22();
 };
 struct IRef;
 extern "C" IRef* __cdecl FUN_00e61550_s00e6_3ac0();
-extern "C" void  __fastcall FUN_00743b50_s00e6_3ac0(void* ref);   // 0x00743b50 (ecx = the handle)
-extern void* g_CellGame_s00e6_3ac0;              // cCellGame* stored at 0x16b3c04
-#define CG(off) (*(void**)((char*)g_CellGame_s00e6_3ac0 + (off)))
+#define CG(off) (*(void**)(gCellGame + (off)))
 struct Cell;                          // {cSPTransform m0; cSPTransform m1; void* mpPart;} size 0x74
 struct CellArray { Cell* begin; Cell* end; Cell* cap; };
 struct IRef { virtual int AddRef(); virtual int Release(); };
@@ -1061,25 +1113,23 @@ struct CellGfxObj {
 // ---- items of slice s00e63ac0 end
 
 // ---- items of slice s00e65ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  g_one_1485720;      // 0x01485720  1.0f
+extern float const kOne;      // 0x01485720
 
 extern "C" void  FUN_00e65a00(int* ref);                    // 0x00e65a00
-extern "C" void  FUN_00e826e0(int sound);                   // 0x00e826e0
+void  FUN_00e826e0(int sound);                   // 0x00e826e0
 extern "C" void  FUN_00e4f680(int val);                     // 0x00e4f680
 extern "C" void  FUN_00e4ec30(int base, int idx);           // 0x00e4ec30
 extern "C" void* FUN_00e4cc40(int id, void* out);           // 0x00e4cc40  (thunk_FUN_00e823a0)
 extern "C" void  FUN_00e4fc20(int idx, int handle);         // 0x00e4fc20
 extern "C" void  FUN_00e63480(void* effect, int a, void* desc);  // 0x00e63480  sPartIntersectTarget
 extern "C" void  FUN_00e65410(int id, int flag);            // 0x00e65410
-extern "C" void* FUN_0067dd60();                            // 0x0067dd60
 extern "C" void  __fastcall FUN_00e619a0(void* p);          // 0x00e619a0  Obj ctor (this = ecx)
 extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);   // 0x005f4e10  eastl copy_impl::do_copy
 struct AutoRefVec_s00e6_61c0 {
-    void DoDestroyValues(void* first, void* last);   // 0x005f3680 (thiscall, ret 8)
+    __forceinline void DoDestroyValues(void* first, void* last) { typedef EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780> R; ((eastl::vector_s005f_2780<R>*)this)->DoDestroyValues((R*)first, (R*)last); }   // 0x005f3680
 };
-extern "C" void* FUN_006f43e0(void* a, void* b, void* c);   // 0x006f43e0  intrusive copy
 struct VecBase_s00e6_61c0 {
-    void DestroyRange(void* first, void* last);      // 0x0070f520 (thiscall, ret 8)
+    __forceinline void DestroyRange(void* first, void* last) { ((VecBase*)this)->DestroyRange((void**)first, (void**)last); }      // 0x0070f520
 };
 extern "C" void* FUN_011e0744(void* begin, void* end, int v);// 0x011e0744  eastl vector DoInsertValue
 extern "C" void* memcpy(void* dst, const void* src, unsigned n);
@@ -1102,15 +1152,12 @@ struct ObjVec74 {
     void* b; void* e; void* c;
     void insertGrow(void* pos, void* val);                 // 0x00e65200
 };
-struct XForm { char d[0x38]; void assign(const void* src); }; // 0x00537dc0
+struct XForm { char d[0x38]; __forceinline void assign(const void* src) { *(cSPTransform*)this = *(const cSPTransform*)src; } }; // 0x00537dc0
 struct RbTree {
     void find(void** out, const unsigned* key);            // 0x00e5c780
     void* operatorIndex(const int* key);                   // 0x00badea0 eastl::map<K,int>::operator[]
 };
-extern "C" int FUN_00e4cce0_s00e6_5ad0(int idx);                     // 0x00e4cce0  (layer-catalog entry)
-extern "C" void  __fastcall FUN_00743b50_s00e6_5ad0(void* ref);        // 0x00743b50
-extern "C" void  __fastcall FUN_00e82130_s00e6_5ad0(void* ref);        // 0x00e82130
-extern "C" void* CreateEffectSafe_s00e6_5ad0(void* world, u32 id, int flags, void* out); // 0x00628450
+void __fastcall FUN_00e82130(int* it);                                    // 0x00e82130
 extern "C" void FUN_00e66280(int a, int b) throw(...);
 void FUN_00e663b0(int map, int key);
 void FUN_00e665c0(int map, int id);
@@ -1119,17 +1166,18 @@ struct EffDesc { u16 a, b; Vector3 pos; float scale; float m[9]; };
 // ---- items of slice s00e65ad0 end
 
 // ---- items of slice s00e66980 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  g_minus1;            // 0x013eb1bc  -1.0f
+extern float const kMinusOne;      // 0x013eb1bc
 extern float  g_half;              // 0x01471064  0.5f
 float g_0p1_1488874 = 0.1f;       // 0x01488874  0.1f
 float g_neg0p1_13eb964 = -0.1f;    // 0x013eb964  -0.1f
 struct cSPBoundingBox_s0137_d820;
 extern struct cSPBoundingBox_s0137_d820 gCellGameExtents;    // 0x016b3c88  minX,minY,minZ,maxX,maxY,maxZ
 char   gEditorViewer[0x1d0];     // 0x016b42b8  (ctor target in sShutdownGfx)
-extern "C" void  FUN_00e82750(void* p);                           // 0x00e82750
-extern "C" void  FUN_007c3ba0(void* self);                        // 0x007c3ba0
+struct I_00e82750;
+void  FUN_00e82750(I_00e82750* p);                           // 0x00e82750
+static __forceinline void NotifyObject(void* object) { FUN_00e82750((I_00e82750*)object); }
 extern "C" void  FUN_00e65ad0(void* self, int a);                 // 0x00e65ad0 cPartGfx::Clear
-extern "C" void  FUN_007b1950(void* self);                        // 0x007b1950
+struct C20Obj { void clear(); };                  // 0x007b1950
 extern "C" void  FUN_00e65180(void* first, void* last);           // 0x00e65180 vector erase
 struct PtrVec_s00e6_6980 {
     void FUN_007b1950();                          // 0x007b1950 (thiscall, no args)
@@ -1158,7 +1206,7 @@ struct cCellBomb {                     // what sBomb_Start hands to its interact
 extern "C" void  FUN_00e66f30(int a, int b, void* pos, float p4, float p5, float p6,
                               float p7, float p8);
 namespace SP { void  sPlayEffect(int flag, int zero, void* pos, int* key); } // custom ABI (eax/edx)
-extern "C" void  FUN_00e84150(int a, int b, void* out);           // 0x00e84150
+void FUN_00e84150(unsigned char* owner, int index, unsigned short* xform);           // 0x00e84150
 #define F(p,o) (*(float*)((char*)(p) + (o)))
 #define P(p,o) (*(void**)((char*)(p) + (o)))
 struct PairKey_e66 {
@@ -1193,10 +1241,7 @@ struct SoundMap {                      // at gspCellGfx + 0x184
     KPair* insertAt(KPair* pos, KPair* val);
 };
 extern "C" void* __cdecl FUN_00e61830(void* first, void* last, void* key, u8 flag); // lower_bound
-extern "C" int   FUN_00e66280_s00e6_6980(u32 id, int flag);                  // 0x00e66280
-extern "C" void  __fastcall FUN_00743b50_s00e6_6980(void* self);             // 0x00743b50 (ecx init)
-extern "C" void  __fastcall FUN_00e82130_s00e6_6980(void* self);             // 0x00e82130 (ecx release)
-extern "C" void* CreateEffectSafe_s00e6_6980(void* world, u32 id, int flags, void* out); // 0x00628450
+void __fastcall FUN_00e82130(int* it);                                    // 0x00e82130
 extern "C" void  FUN_00e65480(u32 a, u32 b);                      // 0x00e65480 map erase pair
 void FUN_00e671c0(void* cell);                                    // SP::sBomb_Start
 static inline void VCall_v(void* p, int slot) { ((void(__thiscall*)(void*))VT(p)[slot / 4])(p); }
@@ -1226,28 +1271,25 @@ struct EffDesc_s00e6_6980 {
 extern "C" double sqrt(double);
 extern "C" double sin(double);
 extern "C" double cos(double);
-extern const float kf14851ec;   // 1.5258789e-05
-extern const float kf13ec4b8;   // 1e-08
-extern const float kf1471064;   // 0.5
-extern const float kf15a7c24;   // pi
-extern const float kf16b3dd0;   // 2*pi
-extern const float kf15a7c40, kf15a7c44, kf15a7c48;   // up vector
 struct MapTree   { void* Find(void* out, int* key); }; // 0x00e39fb0
 struct RbTree_s00e6_7890    { int   Insert(int* key); };          // 0x00e67940
 namespace SP { int   sGetSizeRatio(int a, int b); }
 bool  FUN_00e50540(int a);
-int   FUN_00e66840(int a, int b);
+int*  FUN_00e66840(int cell, u32 id);
 struct CellKey { int a, b, c; };
 int   FUN_00e679e0(CellKey key);
-namespace SP { void  CreaturePartsCacheEntry(int a, int b, void* c); }
+static __forceinline const CellKey& KeyAt(const void* p) { return *(const CellKey*)p; }
+static __forceinline const CellKey& KeyAt(int address) { return *(const CellKey*)address; }
+void FUN_00e83e30(int* entry, unsigned char* parts, unsigned int* key);
+namespace SP { __forceinline void CreaturePartsCacheEntry(int a, int b, void* c) { ::FUN_00e83e30((int*)a, (unsigned char*)b, (unsigned int*)c); } }
 void  FUN_00e52060(int a, int b);
 void  FUN_00e4fe90(int a, int b);
 void  FUN_00e5eb20(void* out, int cell);
 char* FUN_00e52910(int a);
 void  FUN_00e62a20(void* p);
 void  FUN_00e658a0(void* a, void* b, void* c, unsigned d);
-float* SP_QuaternionFromFacingAndUp(float* out, float* dir, const void* up); // 0x0069b600
-void   SP_normalized_safe(float* out, float* in);      // 0x00449c20
+extern "C" void     QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
+__forceinline void SP_normalized_safe(float* out, float* in) { SP::normalized_safe((Vector3*)out, (const Vector3*)in); }      // 0x00449c20
 float* FUN_0046d660(float* out, float* a, float* b);   // 0x0046d660
 float* FUN_007dcb00(float* out, float* in);            // 0x007dcb00
 struct cSPTransform_s00e6_7890 {
@@ -1256,35 +1298,31 @@ struct cSPTransform_s00e6_7890 {
   float tx, ty, tz;          // 0x04 / 0x08 / 0x0c
   float scale;               // 0x10
   float rot[9];              // 0x14 .. 0x37
-  void AssignTransform(const cSPTransform_s00e6_7890& rhs);   // 0x00537dc0
+  __forceinline void AssignTransform(const cSPTransform_s00e6_7890& rhs) { *(cSPTransform*)this = *(const cSPTransform*)&rhs; }   // 0x00537dc0
 };
 // ---- items of slice s00e67890 end
 
 // ---- items of slice s00e695f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float g_14007f4 = 15.0f;                 // 15.0f
-extern "C" float g_16b3c28_s00e6_95f0;
 int sHashInitFlags, sMoveStateId, sCarnivoreStateId, sHerbivoreStateId;
-extern "C" void  __cdecl FUN_00e82be0(int, int);
+namespace SP { void __cdecl FUN_00e82be0(void* pAsset, bool enabled); }
+static __forceinline void SetAssetEnabled(int asset, bool enabled) { SP::FUN_00e82be0((void*)asset, enabled); }
 extern "C" void* __cdecl FUN_0067cac0();
 
 namespace SP { void  __cdecl sEatProbUpdateAttachment(int, int, int, void*, float); }
 extern "C" void  __fastcall FUN_00409930(void*);
-extern "C" uint8_t g_16b3dac_s00e6_95f0;
 struct ObjRef { int a, b, c; };
 extern "C" void* __cdecl FUN_00e52910_s00e6_95f0(int);
-extern "C" void* __cdecl FUN_00e679e0_s00e6_95f0(ObjRef);
+// 0x00e679e0: FUN_00e679e0(CellKey), declared above
 struct cSPTransform_s00e6_95f0 {
     uint16_t mFlags; uint16_t mModCount;
     float mTranslation[3]; float mScale; float mRotation[9];
-    cSPTransform_s00e6_95f0& operator=(const cSPTransform_s00e6_95f0&);
+    __forceinline cSPTransform_s00e6_95f0& operator=(const cSPTransform_s00e6_95f0& o) { *(cSPTransform*)this = *(const cSPTransform*)&o; return *this; }
 };
 // ---- items of slice s00e695f0 end
 
 // ---- items of slice s00e6b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gT_016b3c28[3];          // 0x016b3c28 (identity transform translation)
 float gT_016b3c54[3];          // 0x016b3c54
-extern float gR_016b3c60[9];          // 0x016b3c60 (identity 3x3 rotation)
-extern float gMatrix_016b3dac;        // 0x016b3dac (matrix source)
 extern float gOne;                    // 0x01485720 = 1.0f
 float gMinPos = 1.5258789e-05f;                 // 0x014851ec = 1.5258789e-05f
 float gTwo = 2.0f;                    // 0x01470f1c = 2.0f
@@ -1310,19 +1348,18 @@ struct cCellGameFields {              // typed view used so the compiler forms &
     char pad3[0x51d4 - 0x5198];
     int field_51d4;                   // +0x51d4
 };
-struct RandomLCG : EA::Random::RandomLinearCongruential {};   // 0x01601760
-extern RandomLCG gRandomLCG;          // 0x01601760
 struct ResourceKey { uint32 instanceID, typeID, groupID; };
-int* GetCellResource(ResourceKey key);                       // 0x00e679e0
+__forceinline int* GetCellResource(const ResourceKey& key) { return (int*)FUN_00e679e0(KeyAt(&key)); }                       // 0x00e679e0
 int  GetScaleDifferenceWithPlayer(void* cell);               // 0x00e57340
 namespace SP { int  sGetSizeRatio(void* cell, void* other); }                  // 0x00e573e0
 float* FUN_00e5fc90(void* out, void* cell, int a, int b);    // 0x00e5fc90
 int sChooseRandomLookatTarget(void* cell, int a2, int a3, int* out);
-void FUN_00e68000(void* cell, int a, void* out);
+struct cSPTransform_s00e6_7890;
+void FUN_00e68000(int cell, int idx, cSPTransform_s00e6_7890* out);   // 0x00e68000
 // Matrix33 copy: one out-of-line Matrix33Template::Assign (0x0041cb40, this in ecx, source pushed)
 static inline void Matrix33_ctor(void* self, const void* src) { ((Mat3*)self)->Assign(*(const Mat3*)src); }
-bool CreateEffectSafe(void* world, uint32 id, int flags, int** ppEffect);
-struct Handle { int mValue; void ctor(); void dtor(); };
+__forceinline void CreateEffectSafe(void* world, uint32 id, int flags, int** ppEffect) { SP::CreateEffectSafe((SP::IEffectsT_s00628450*)world, id, flags, (int)ppEffect); }
+struct Handle { int mValue; __forceinline void ctor() { ((EngineRefPtr*)this)->EngineRefPtr::EngineRefPtr(); } __forceinline void dtor() { ReleaseHandle(this); } };
 struct cIVisualEffect {
     virtual int  AddRef();                 // +0x00
     virtual int  Release();                // +0x04
@@ -1380,7 +1417,7 @@ struct CellSpawn {
     char outB;       // 0x20
     char pad21[3];
 };
-extern CellSpawn gCellSpawns[];   // 0x01483f70
+extern "C" unsigned int gCellSpawns[];   // 0x01483f70 (CellSpawn records)
 struct CellInfo {
     char pad0[0x1214];
     int mField1214;   // 0x1214
@@ -1391,7 +1428,7 @@ struct CellInfo {
     int mField1284;   // 0x1284
     int mField1288;   // 0x1288
 };
-CellInfo* FindCellInfo(CellKey key);   // 0x00e679e0
+__forceinline CellInfo* FindCellInfo(const CellKey& key) { return (CellInfo*)FUN_00e679e0(key); }   // 0x00e679e0
 struct EffectObj {
     void FUN_00e4f100(int id, float v, int a, int b);   // 0x00e4f100
     float FUN_00e4f040(int r);                          // 0x00e4f040
@@ -1482,28 +1519,23 @@ struct cCellGfx_s00e6_cbd0 {
     char pad184[0x16254 - 0x184];
     int mField16254;       // 0x16254
 };
-extern cCellGame_s00e6_cbd0* gspCellGame_s00e6_cbd0;   // 0x016b3c04
-extern cCellGfx_s00e6_cbd0* gspCellGfx_s00e6_cbd0;     // 0x016b3c08
 namespace SP { int  sGetCellSizeForSound(cCell* c); }            // 0x00e516c0
-float FUN_00e563e0(cCell* c);           // 0x00e563e0
+__declspec(noinline) float FUN_00e563e0(void* obj);           // 0x00e563e0
 bool FUN_00e5c460(int handle, int v);   // 0x00e5c460
 bool FUN_00e5c410(int handle, int v);   // 0x00e5c410
-void __fastcall FUN_00743b50(void* iter);          // 0x00743b50
-void __fastcall FUN_00e82130(void* iter);          // 0x00e82130
+void __fastcall FUN_00e82130(int* it);          // 0x00e82130
 void* FUN_00e52910_s00e6_cbd0(int x);              // 0x00e52910
 static void FUN_00e51930(char* self);  // 0x00e51930 (static: self arrives in esi)
 struct IDelegate : SP::cTelemetry {
     void* FUN_00ba54f0(int kind, int a, int b, int c);     // 0x00ba54f0 (thiscall, ret 0x10)
 };
 typedef SP::cTelemetryItem IContext;
-IDelegate* __cdecl FUN_0067de90_s00e6_cbd0();            // 0x0067de90 (returns the telemetry singleton)
-extern "C" void FUN_00e82dc0(void* stat);                 // 0x00e82dc0
+extern "C" IDelegate* __cdecl OnlineSystem();             // 0x0067de90 (returns the telemetry singleton)
+namespace SP { void __cdecl FUN_00e82dc0(uint32_t value); }                 // 0x00e82dc0
 namespace SP { void sCreateParticlesFromQuadtreeRecursive(void* a, void* out, void* b, void* c, int handle, int k, int z); }  // 0x00e5cb60
 namespace SP { void PartGfxInit(void* a, int b, bool c, int d, int e, CellKey key); }                 // 0x00e5ce90
-namespace SP { void CreaturePartsCacheEntry(void* a, void* b, CellKey* key); }  // 0x00e83e30
+namespace SP { __forceinline void CreaturePartsCacheEntry(void* a, void* b, CellKey* key) { ::FUN_00e83e30((int*)a, (unsigned char*)b, (unsigned int*)key); } }  // 0x00e83e30
 void FUN_00e52060(void* a, int b);                  // 0x00e52060 (a = the work block)
-class RandomLCG_s00e6_cbd0 : public EA::Random::RandomLinearCongruential {};  // 0x009360d0
-extern RandomLCG_s00e6_cbd0 gMathRandom;                       // 0x01601760
 void MoveObstacle(int grid, int obstacle, const void* vMin, const void* vMax);   // 0x00bbc2f0
 struct CellInfoEntry {
     unsigned mType;                 // 0x00
@@ -1570,7 +1602,7 @@ struct TransformMsg {
     Matrix3_s00e6_db70 mOrient;    // +0x14
 };
 struct Modifier {
-    void AccumulateScaled(const TransformMsg* pMsg);   // 0x0040cd80
+    void AccumulateScaled(const Modifier& o);   // 0x0040cd80
 };
 struct IShape {
 virtual void v00();
@@ -1736,20 +1768,18 @@ struct cCellStageInfo {
     int mStart;            // +0x04
     int pad[5];
 };
-extern cCellGame_s00e6_db70* gspCellGame_s00e6_db70;              // 0x016b3c04
-extern cCellGfx* gspCellGfx_s00e6_db70;                // 0x016b3c08
-extern cCellCameraState* gspCellCamera;     // 0x016b3c0c
-extern Vector3f gCellWorldCenter_s00e6_db70;            // 0x016b3c28
 Matrix3_s00e6_db70 gCellWorldOrient;            // 0x016b3c60
-extern Matrix3_s00e6_db70 gCellTileOrient;             // 0x016b3dac
 extern const float kLevelSize_s00e6_db70[17] = { 10.0f, 30.0f, 100.0f, 300.0f, 1000.0f, 3000.0f, 10000.0f, 30000.0f, 100000.0f, 300000.0f, 1e+06f, 3e+06f, 1e+07f, 3e+07f, 1e+08f, 3e+08f, 1e+09f };            // 0x01483bd0
 extern const cCellStageInfo kCellStages[];  // 0x01483c14
 extern const cCellStageInfo kCellEditorStage;   // 0x01483e60
 void SnapToGrid(Vector3f& v, float grid);   // 0x00e4f920 (in place: floor(v / grid) * grid)
-void CellRescaleEffects();                                          // 0x00e86b60
+extern "C" void FUN_00e86b60() throw(...);                              // 0x00e86b60
+__forceinline void CellRescaleEffects() { FUN_00e86b60(); }
 float GetCellScaleFactor(int type);                                 // 0x00e4f9d0
 void CellUpdateSpeed(cCell_s00e6_db70* pCell);                                 // 0x00e5a1a0
-void GetCellBounds(cCell_s00e6_db70* pCell, Vector3f* pCenter, float* pRadius); // 0x00e6d790
+struct cCell;
+void FUN_00e6d790(cCell* c, Vector3f* center, float* radius);
+__forceinline void GetCellBounds(cCell_s00e6_db70* pCell, Vector3f* pCenter, float* pRadius) { FUN_00e6d790((cCell*)pCell, pCenter, pRadius); } // 0x00e6d790
 extern "C" int FUN_00e868f0(int group, const Vector3f* pCenter, float radius, int handle) throw(...);   // 0x00e868f0
 void MoveObstacle(int grid, int obstacle, const Vector2* pMin, const Vector2* pMax); // 0x00bbc2f0 (thunk to 0x00bbbe60)
 inline const cCellStageInfo* GetCellStage(int stage)
@@ -1779,7 +1809,7 @@ inline float GetLevelScale(int d)
 // ---- items of slice s00e6db70 end
 
 // ---- items of slice s00e6e8c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kQuarterPi;                      // 0x015a7c1c
+// kQuarterPi: defined above
 extern float kPi;                             // 0x015a7c24
 struct Cell_s00e6_e8c0 {
     int   mIndex;                 // +0x00 index in gspCellGame->mCells
@@ -1814,11 +1844,10 @@ struct cGameStub {                // gspCellGame
     char pad4120[0x5190 - 0x4120];
     LevelInfo* mpLevelInfo;       // +0x5190
 };
-extern cGameStub* gspCellGame_s00e6_e8c0;                // 0x016b3c04
 struct cHandleRef {
     int mp;
-    cHandleRef();
-    ~cHandleRef();
+    __forceinline cHandleRef() { ((EngineRefPtr*)this)->EngineRefPtr::EngineRefPtr(); }
+    __forceinline ~cHandleRef() { ReleaseHandle(this); }   // 0x00e82130
 };
 struct CellScales {               // 0x00e4ce40 result
     char pad0[0x48];
@@ -1828,47 +1857,41 @@ struct CellScales {               // 0x00e4ce40 result
     float f54;
 };
 extern const float kLevelSize_s00e6_e8c0[];              // 0x01483bd0
-extern Vector3 kFallbackDir;                     // 0x016b3c28
 void  CellDelta(Vector3* out, Cell_s00e6_e8c0* self);                                    // 0x00e56560
 float CellSpeedFactor(Cell_s00e6_e8c0* self, unsigned flags, float dist);             // 0x00e56b50 (XMM0 in the original)
-float CellLevelRatio(Cell_s00e6_e8c0* self);                                          // 0x00e56450
-float CellTurnLimit(Cell_s00e6_e8c0* self);                                           // 0x00e56510
+__declspec(noinline) float CellLevelRatio(int self);                                          // 0x00e56450
+struct SomeObj; float CellTurnLimit(SomeObj* obj);                                           // 0x00e56510
 float CellTurnAngle(Cell_s00e6_e8c0* self);                                           // 0x00e5ef40
 void  CellStartTurn(Cell_s00e6_e8c0* self);                                           // 0x00e6ee10
 void  CellApplyTurn(Cell_s00e6_e8c0* self, float rate, float angle);                  // 0x00e61e20
 bool  CellCanTurn(Cell_s00e6_e8c0* self, float angle);                                // 0x00e56ae0
 void  CellSteerA(const Vector3* pos2, Vector3* v, const Vector3* pos, float a2, float a1, Vector3* out);   // 0x00e55f60
 const Vector3* CellFacing(Vector3* out, Cell_s00e6_e8c0* self);                             // 0x00e5eb20
-float CellSteerRateB(Cell_s00e6_e8c0* self);                                          // 0x00e56200
+double CellSteerRateB(int self);                                          // 0x00e56200
 float CellSteerRateC(Cell_s00e6_e8c0* self);                                          // 0x00e56300
 bool  CellSteerB(const Vector3* facing, const Vector3* pos2, Vector3* v, const Vector3* pos,
                  float a2, float s, float a3, int flag, float a1, Vector3* out);   // 0x00e558c0
 bool  CellSteerC(const Vector3* facing, const Vector3* pos2, Vector3* v, const Vector3* pos,
                  float a2, float s, float a3, int flag, float a1, Vector3* out);   // 0x00e55c40
 void  CellMove(Cell_s00e6_e8c0* self, const Vector3* v);                                 // 0x00e560d0
-CellScales* GetCellScales(cHandleRef* tmp);                                // 0x00e4ce40
+namespace SP { void* GlobalsGet(void* tmp); }
+__forceinline CellScales* GetCellScales(cHandleRef* tmp) { return (CellScales*)SP::GlobalsGet(tmp); }                                // 0x00e4ce40
 float CellScaleById(uint32 id, float ratio);                               // 0x00e837c0
-int   __fastcall SP_sGetSourceLevel(void* unused, int level);              // 0x00e4ee60 (level in EDX)
-const Vector3* NormalizedSafe(Vector3* out, const Vector3* in);                     // 0x00449c20
+static int __fastcall SP_sGetSourceLevel(int unused, int level);   // 0x00e4ee60
+static __forceinline int SourceLevel(const void* owner, int level) { return SP_sGetSourceLevel((int)owner, level); }
+__forceinline const Vector3* NormalizedSafe(Vector3* out, const Vector3* in) { return SP::normalized_safe(out, in); }                     // 0x00449c20
 float Dot3(const Vector3* a, const Vector3* b);                                  // 0x00455cc0
 static __forceinline Vector3 Scaled(const Vector3& v, float s) { Vector3 r = { v.x * s, v.y * s, v.z * s }; return r; }
 // ---- items of slice s00e6e8c0 end
 
 // ---- items of slice s00e71520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  gFwd_16b3c28;       // 0x016b3c28  camera forward
-extern float  gFwd_16b3c2c;       // 0x016b3c2c
-extern float  gFwd_16b3c30;       // 0x016b3c30
-extern float  gBasis_15a7c4c;     // 0x015a7c4c  orthogonal basis
-extern float  gBasis_15a7c50;
-extern float  gBasis_15a7c54;
-extern float  gBasis_15a7c58;
-float gk_1440f84 = 0.16666667f;         // 0x01440f84  1/6
+float gCellSixth = 0.16666667f;         // 0x01440f84  1/6
 float gk_1471064 = 0.5f;         // 0x01471064  0.5f
 float gk_13f9428 = 0.001f;         // 0x013f9428  0.001f
 namespace SP { float  __cdecl sGetElectricJumpDistance(void* cell, int handle, int flag); }  // 0x00e69480
 namespace SP { int    __cdecl sFindZapTargets(void* cell, void* a, void* b, float f, int* out); } // 0x00e693f0
 extern "C" void   __cdecl FUN_00e52a00(void);                             // 0x00e52a00 frame tick
-extern "C" int    __cdecl FUN_00e679e0(int a, int b, int c);               // 0x00e679e0
+// 0x00e679e0: declared above
 namespace SP { void*  __cdecl sFindOrCreateUI(int id, float f); }                   // 0x00e62200
 namespace SP { void   __cdecl sOnGetHitAI(int handle); }                        // 0x00e576f0 apply
 extern "C" void   __cdecl FUN_00e56f80(void* a, float* v);                 // 0x00e56f80 face
@@ -1876,7 +1899,7 @@ extern "C" void   __cdecl FUN_00e6eec0(int a, int b, float c, float d, float e);
 namespace SP { char   __cdecl sIsFriends(void* a, void* b); }                  // 0x00e57460 same group
 struct cLayerCtx {
     void Begin();            // 0x00743b50
-    void End();              // 0x00e82130
+    __forceinline void End() { ReleaseHandle(this); }              // 0x00e82130
 };
 struct cCellCmd {
     char  pad00[4];
@@ -1902,14 +1925,12 @@ struct cCellCmd {
     int   flag78;            // +0x78
 };
 extern "C" void*  __cdecl FUN_00e52910_s00e7_1520(int handle);                        // 0x00e52910
-struct cTriggerMgr_s00e7_1520 { void SetModal(int); };   // 0x00ad7e40
 struct cTriggerMgr_s00e7_94f0;
 cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 // ---- items of slice s00e71520 end
 
 // ---- items of slice s00e72430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_00e4ff50(int);
-extern uint8_t* gspCellState;   // 0x16b3c0c
 extern "C" int   g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;  // default orientation/scale
 extern "C" float g_1486d94 = 0.125f;     // 0.125f
 extern "C" void  __cdecl FUN_00e59710(int, int, int, float, float, int);
@@ -1917,13 +1938,10 @@ namespace SP { float __fastcall sGetCellSize(void* self, int v); }          // C
 namespace SP { void  __cdecl sCellChangeSize(float); }
 extern "C" void  __cdecl FUN_00e53580();
 extern "C" void  __cdecl FUN_00e53130();
-extern "C" void  __cdecl FUN_00e82c10(void*, int, int, int);
+namespace SP { void __cdecl FUN_00e82c10(void* pAsset, int32_t a, int32_t b, int32_t c); }
 extern "C" void  __cdecl FUN_00e528f0(int, float);
 extern "C" int   __cdecl SP_sAttach(int, int, int, void*, int);       // 0x00e5f450
 struct cCellGame_s00e7_2430;                    // defined after cObjectPool below
-extern cCellGame_s00e7_2430* gspCellGame_s00e7_2430;       // 0x16b3c04
-extern uint8_t* gspCellGfx_s00e7_2430;     // 0x16b3c08
-extern "C" int   g_16b3c28_s00e7_2430, g_16b3c2c_s00e7_2430, g_16b3c30_s00e7_2430;             // world centre
 struct cCellGame_s00e7_2430 {
     char pad0[0x1c];
     cObjectPool mCells;                          // 0x1c
@@ -1940,13 +1958,12 @@ struct cCellGame_s00e7_2430 {
     int  mHandle5194;                           // 0x5194
 };
 #define gspCG ((uint8_t*)gspCellGame_s00e7_2430)   // raw byte view
-struct ModalObj { void setModal(int); };      // method 0x00ad7e40
 struct cSPTransform_s00e7_2430 {
     uint16_t mFlags; uint16_t mModCount;
     float mTranslation[3]; float mScale; float mRotation[9];
-    cSPTransform_s00e7_2430& copyFrom(const cSPTransform_s00e7_2430&);   // 0x0040ce80
-    cSPTransform_s00e7_2430& invert();                        // 0x0040efa0
-    cSPTransform_s00e7_2430& compose(const cSPTransform_s00e7_2430&);    // 0x0040ccb0
+    int copyFrom(int src);   // 0x0040ce80
+    __forceinline void invert() { ((PartTransform*)this)->Invert(); }   // 0x0040efa0
+    __forceinline void compose(const cSPTransform_s00e7_2430& o) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&o); }    // 0x0040ccb0
 };
 extern "C" bool  __cdecl FUN_00e57460_s00e7_2430(int, int);
 struct EvRec {
@@ -2036,7 +2053,7 @@ virtual void v10();
 };
 namespace EA {
 namespace Messaging {
- IMessageServer* GetServer();   // 0x00883860
+ class Server; Server* GetServer();   // 0x00883860
 }
 }
 struct cUIState { uint32 pad[0x2c / 4]; int mMode; };   // +0x2c
@@ -2180,10 +2197,6 @@ struct cSPFluidParticles_s00e7_3f60 {
 };
 struct cCellUI_s00e7_3f60 { uint32 pad[0x48 / 4]; Vector3f mCursorPosition; };   // +0x48
 struct cBoundingBox { Vector3f lower; Vector3f upper; };
-extern cCellGame_s00e7_3f60* gspCellGame_s00e7_3f60;                // 0x016b3c04
-extern cCellGfx_s00e7_3f60* gspCellGfx_s00e7_3f60;                  // 0x016b3c08
-extern cCellUI_s00e7_3f60* gspCellUI;                    // 0x016b3c0c
-extern cBoundingBox sVisibleBackgroundBBox;   // 0x016b3c88
 void FUN_00e64e10();                                                   // 0x00e64e10
 void LoadEffectMap();                                                  // 0x00e63560
 namespace SP { void sUpdateBackgroundMap(); }                                                   // 0x00e55080
@@ -2201,7 +2214,7 @@ namespace SP {
 int GetScaleDifferenceWithPlayer(cCell_s00e7_3f60* cell);                         // 0x00e57340
 }
 namespace SP {
-bool CreateEffectSafe(cIEffectsWorld* world, uint32 id, int flags, cIVisualEffect_s00e7_3f60** ppEffect);   // 0x00628450
+__forceinline void CreateEffectSafe(cIEffectsWorld* world, uint32 id, int flags, cIVisualEffect_s00e7_3f60** ppEffect) { SP::CreateEffectSafe((SP::IEffectsT_s00628450*)world, id, flags, (int)ppEffect); }   // 0x00628450
 }
 namespace SP {
 void sUpdateElectricRibbonEffect(cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, cCell_s00e7_3f60* cell, int a, int b);  // 0x00e6b9b0
@@ -2275,15 +2288,7 @@ inline bool IsCursorMode() { int mode = GetUIState()->mMode; return mode == 1 ||
 // ---- items of slice s00e74a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kTwoPi;                      // 016b3dd0 (runtime-initialised)
 #pragma intrinsic(sin, cos)
-struct Quat {
-    Vector3 v;
-    float w;
-};
-extern const Vector3 kUnitZ;              // 015a7c40
 Quat kQuatIdentity = { { 0.0f, 0.0f, 0.0f }, 1.0f };   // 015a7c4c
-extern const Vector3 kVec3Zero;           // 016b3c28
-extern const Matrix3 kMatrix3Identity;    // 016b3dac
-extern const float kLevelSize_s00e7_4a20[];          // 01483bd0: 10, 30, 100, 300, ...
 struct cSPTransform_s00e7_4a20 {                     // 0x38 bytes
     uint16 mFlags;                        // +0x00
     uint16 mModificationCount;            // +0x02
@@ -2395,9 +2400,9 @@ Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);   // 0059c190
 Vector3* FUN_00e5eb20(Vector3* out, cCell_s00e7_4a20* c);                 // 00e5eb20
 Vector3* FUN_00e65640(Vector3* out, int defId);                // 00e65640
 void FUN_00e6cad0(cCellDef* def, Vector3 key, float* a, float* b);   // 00e6cad0
-void FUN_00e6d790(cCell_s00e7_4a20* c, Vector3* center, float* radius);   // 00e6d790 (esi = cell, edi = center, [esp+4] = radius)
-int FUN_00e868f0(int group, Vector3* center, float radius, int index);   // 00e868f0
-int FUN_00bbbdd0(void* physics, int index, const float* lo, const float* hi, int filter);   // 00bbbdd0 (thunk to 00bbb120)
+void FUN_00e6d790(cCell* c, Vector3f* center, float* radius);   // 00e6d790 (esi = cell, edi = center, [esp+4] = radius)
+// 00e868f0: declared above
+extern "C" int FUN_00bbbdd0(void* physics, int index, const float* lo, const float* hi, int filter);   // 00bbbdd0 (thunk to 00bbb120)
 union P8 { uint8 flag; float radius; };
 // ---- items of slice s00e74a20 end
 
@@ -2419,31 +2424,29 @@ struct cSPTransform_s00e7_6880 {                 // 0x38 bytes, embedded at cell
     float  mTranslation[3];
     float  mScale;
     float  mRotation[9];
-    void Invert();                                          // 0x0040efa0 (thiscall, no args)
-    void Accumulate(const cSPTransform_s00e7_6880& other);  // 0x0040ccb0 (thiscall, ret 4)
-    cSPTransform_s00e7_6880* AssignTransform(const cSPTransform_s00e7_6880& src);   // 0x00537dc0 (thiscall, ret 4)
+    __forceinline void Invert() { ((PartTransform*)this)->Invert(); }                                          // 0x0040efa0 (thiscall, no args)
+    __forceinline void Accumulate(const cSPTransform_s00e7_6880& other) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&other); }  // 0x0040ccb0
+    __forceinline cSPTransform_s00e7_6880* AssignTransform(const cSPTransform_s00e7_6880& src) { *(cSPTransform*)this = *(const cSPTransform*)&src; return this; }   // 0x00537dc0
 };
 struct cAnimGroup_s00e7_aa20 {
     void Place(const cSPTransform_s00e7_6880* base, float a, float b, float f, const void* pre,
                int c, int d, int e, int g);                 // 0x00e62b80 (thiscall, ret 0x24)
 };
-struct RandomLCG_s00e7_6880 : EA::Random::RandomLinearCongruential {};
-extern RandomLCG_s00e7_6880 gRandomLCG_s00e7_6880;          // 0x01601760
-char     FUN_00e68630_s00e7_6880(int cell);                                   // 0x00e68630
+char     FUN_00e68630(int cell);                                   // 0x00e68630
 int      FUN_00e69580(int* cell);                                  // 0x00e69580
-void     FUN_00e68000(int cell, int arg, cSPTransform_s00e7_6880* xf);        // 0x00e68000
+void     FUN_00e68000(int cell, int idx, cSPTransform_s00e6_7890* out);        // 0x00e68000
 void     FUN_00e76660(int* cell, int arg, void* xf);               // 0x00e76660
 namespace SP { void     sUpdateElectricAI(float dt); }                                   // 0x00e71980
 struct IterObj {                       // resource-iterator handle (first dword is the owned node)
     void* mpNode;                      // +0x0
     void Init();                       // 0x00743b50: mpNode = 0
-    void Release();                    // 0x00e82130: if (mpNode) --mpNode->refcount (+0xc)
+    __forceinline void Release() { ReleaseHandle(this); }                    // 0x00e82130: if (mpNode) --mpNode->refcount (+0xc)
 };
 namespace SP { void     sPlayEffect(int a, int b); }                               // 0x00e61b90
 char     FUN_00e699b0(void* a, int b);                             // 0x00e699b0
 char     FUN_00e5d340();                                           // 0x00e5d340
 int      FUN_00e50990(int a);                                      // 0x00e50990
-void     FUN_00e780a0(int handle, int a, int b, int c);            // 0x00e780a0
+void     FUN_00e780a0(int handle, u8 flag, float a3, int a4);            // 0x00e780a0
 namespace SP { float*   sRandomDirection2(); }                                           // 0x00e5cae0
 int      FUN_00e76480(int a, int b, const void* c, const void* d,
                       const void* e, int f, int g, int h, int i, int j, int k); // 0x00e76480
@@ -2524,26 +2527,21 @@ struct cSpawnCell {
     char pad368[0x370 - 0x368];
     int mField370;        // 0x370
 };
-extern cCellGame_s00e7_77a0* gspCellGame_s00e7_77a0;    // 0x016b3c04
-extern CellState* gspCellState_s00e7_77a0;   // 0x016b3c0c
-extern cSPVector3 gCellWorldCenter_s00e7_77a0;  // 0x016b3c28
 extern cSPVector3 gCellDefaultTransform; // 0x015a7c4c
 int  sGetSourceLevel();                          // 0x00e4ee60
-void FUN_00e86980(int a, int b);                 // 0x00e86980
-void FUN_00bbbde0(int grid, int obstacle);       // 0x00bbbde0 (thunk to 0x00bbb210)
+extern "C" void FUN_00e86980(int a, int b) throw(...);                 // 0x00e86980
+extern "C" void FUN_00bbbde0(int grid, int obstacle);       // 0x00bbbde0 (thunk to 0x00bbb210)
 void FUN_00e66010(int a);                        // 0x00e66010
-void FUN_00e67890(cSpawnCell* c);                // 0x00e67890
+void FUN_00e67890(int cell);                // 0x00e67890
 void FUN_00e59200(int a);                        // 0x00e59200
 void FUN_00e61370(void* out, void* in, float t);// 0x00e61370
-int  sCreateCellAttachment(cSpawnCell* c, int a, void* vec, int b, int type, int key); // 0x00e76d70
+int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int a6); // 0x00e76d70
 int  FUN_00e74a20(int a1, int a2, float f1, int type, int count, float f2, float f3,
                   int one, const void* def, int neg1);   // 0x00e74a20
 void sDropLoot(int a1, void* key, int a3, void* pos, float radius, int lvl, int a7, int a8,
                void* out, int* count);                  // 0x00e771d0
 namespace SP { int  sExpel(void* a, int b, int c); }        // 0x00e76540
 namespace SP { int  sExpel(void* a, int b, int entry, void* center, float x, float y, float z); } // 0x00e76540 (full argument list)
-class RandomLCG_s00e7_77a0 : public EA::Random::RandomLinearCongruential {};  // 0x009360d0
-extern RandomLCG_s00e7_77a0 gMathRandom_s00e7_77a0;   // 0x01601760
 inline int GetStageLevel(int stage)
 {
     int* p;
@@ -2565,8 +2563,7 @@ inline int GetStageLevel(int stage)
 // this slice's getter returns its own trigger-manager stub (the TU's `cTriggerMgr` from slice s00e4e8d0 differs).  The stub is
 // defined here with the slice's exact text so the prototype dedupe takes this declaration and ret_clash cannot rename the calls.
 struct cTriggerMgr_s00e7_94f0 {
-    void goExit();                                                  // 0x00ad7df0 Sim::goExit
-    void PostTrigger(const char* name, int a, int b, int c, int d, int e); // 0x00ae0930
+    __forceinline void PostTrigger(const char* name, int a, int b, int c, int d, int e) { ((cTriggerMgr*)this)->PostTrigger((int)name, a, b, (unsigned int*)c, d, e); } // 0x00ae0930
 };
 cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 // the TU's other spellings of 0x00e5eb20 take/return void* (line 1191) or Vector3* (line 2426), so an overload set hides the
@@ -2594,9 +2591,6 @@ extern "C" int   FUN_00e4ee60(void);                                       // 0x
 namespace SP { void  sDigestionOutput(int cell, int handle, float dt); }             // 0x00e791f0 SP::sDigestionOutput
 extern "C" void  FUN_00e771d0(int a, int b, int c, float* p, float d,
                               int e, int f, float g, int h, int i);        // 0x00e771d0 SP::sDropLoot
-extern int    gFwd_16b3c28_s00e7_94f0;       // 0x016b3c28  camera forward (copied as raw dwords)
-extern int    gFwd_16b3c2c_s00e7_94f0;       // 0x016b3c2c
-extern int    gFwd_16b3c30_s00e7_94f0;       // 0x016b3c30
 extern int    gBasis_15a7c4c_s00e7_94f0;     // 0x015a7c4c  orthogonal basis
 int gBasis_15a7c50_s00e7_94f0 = 0;
 int gBasis_15a7c54_s00e7_94f0 = 0;
@@ -2640,8 +2634,7 @@ void FUN_00e79c30(int cell, int other, float dt);  // 0x00e79c30 (stays in the s
 int FUN_00e79a00(int cmd, float dt);  // 0x00e79a00 (stays in the slice: not this object's)
 
 // ---- items of slice s00e7a190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char   gMatrix_16b3dac;    // 0x016b3dac  default Matrix33
-extern float  gk_1485720;         // 0x01485720  1.0f
+extern float const kOne;      // 0x01485720
 extern "C" void   FUN_00e76a80(int self, int other, float dt);             // 0x00e76a80
 extern "C" void   FUN_00e71c00(int cell, int other, float dt);             // 0x00e71c00
 extern "C" void   FUN_00e6f5b0(int cell, float dt);                        // 0x00e6f5b0
@@ -2654,13 +2647,11 @@ extern "C" void   FUN_00e707d0(int cell, float dt);                        // 0x
 extern "C" void   FUN_00e6fbb0(int cell, float dt);                        // 0x00e6fbb0
 extern "C" void   FUN_00e6fd70(int cell, float dt);                        // 0x00e6fd70
 extern "C" void   FUN_00e6fce0(int cell, float dt);                        // 0x00e6fce0
-extern "C" int    SPIDFromName(const char* name);                          // 0x00571cf0
+unsigned int SPIDFromName(const char* name);                          // 0x00571cf0
 namespace SP { void   sSetNearbyCellDied(void* cell, int a); }                         // 0x00e71f00
 namespace SP { int    sLevelAdd(int a, int b, int c, float f, int d, int e); } // 0x00e52a40
 extern "C" void   FUN_00e59170(int a, float f);                            // 0x00e59170 reset
 extern "C" void   FUN_0040ce80(void* t);                                   // 0x0040ce80
-extern "C" void   FUN_00537dc0(void* dst, void* src);                      // 0x00537dc0 operator=
-extern "C" void   FUN_0040ccb0(void* a, void* b);                          // 0x0040ccb0 ComposeTransforms
 extern "C" float  FUN_00e6d6d0(int a, int b, int c, int d, int e, int f);  // 0x00e6d6d0
 extern "C" void   FUN_00e62b80(void* t, int a, int b, float f, int c, int d, int e, int g, int h); // 0x00e62b80
 extern "C" void   FUN_00e72200(int handle);                                // 0x00e72200
@@ -2713,31 +2704,31 @@ void        FUN_00e56820(float a, float b);                                     
 void        FUN_00e569b0();                                                     // 0x00e569b0
 void        FUN_00e571f0(int a, int b);                                         // 0x00e571f0
 void        FUN_00e579c0(int a, int b);                                         // 0x00e579c0
-void        FUN_00e57a60(int a, int b, int c, int d, void* e);                  // 0x00e57a60
-void        FUN_00e57b50(int a, int b, int c, void* d);                         // 0x00e57b50
+char        FUN_00e57a60(unsigned int id, unsigned int id2, int a2, int state, float* vec);   // 0x00e57a60
+char        FUN_00e57b50(unsigned int id, unsigned int id2, int state, float* vec);          // 0x00e57b50
 void        FUN_00e57c30(int a, int b, int c, float t);                         // 0x00e57c30
 void        FUN_00e57c90(int a, int b);                                         // 0x00e57c90
 void        FUN_00e57dc0(int a);                                                // 0x00e57dc0
 bool        FUN_00e58890(int a, int b, int c);                                  // 0x00e58890
-void        FUN_00e58ae0(int a);                                                // 0x00e58ae0
+bool        FUN_00e58ae0(int a);                                                // 0x00e58ae0
 bool        FUN_00e58bf0(int a, float b, float c);                              // 0x00e58bf0
 void        FUN_00e59010(int a, int b, int c, int d, float e, void* f);         // 0x00e59010
 void        FUN_00e59170(int a, float b);                                       // 0x00e59170
 void        FUN_00e591c0(int a, float t);                                       // 0x00e591c0
 bool        FUN_00e59260(int a);                                                // 0x00e59260
-void        FUN_00e592f0(int a, int b, int c, void* d, void* e);                // 0x00e592f0
-void        FUN_00e593b0(int a, int b, int c, void* d);                         // 0x00e593b0
+bool        FUN_00e592f0(int id, int a, int b, int c2, int* v);                 // 0x00e592f0
+bool        FUN_00e593b0(int id, int a, int b, int* v);                         // 0x00e593b0
 bool        FUN_00e59470(int a);                                                // 0x00e59470
 bool        FUN_00e59500(int a);                                                // 0x00e59500
 static bool FUN_00e59560(int a, int b, int c, int* d);                          // 0x00e59560
-void        FUN_00e59640(int a, int b, int c, int d, void* e);                  // 0x00e59640
+bool        FUN_00e59640(int id, int a, int b, int state, int* v);              // 0x00e59640
 void        FUN_00e59710(int a, int b, int c, float d, float e, float t);       // 0x00e59710
 static bool FUN_00e598e0(int a, float b);                                       // 0x00e598e0
 static bool FUN_00e599b0(int a);                                                // 0x00e599b0
 bool        FUN_00e59a30();                                                     // 0x00e59a30
 static bool FUN_00e59a70(int id);                                               // 0x00e59a70
 bool        FUN_00e59af0(int a, int b);                                         // 0x00e59af0
-void        FUN_00e59b50(int a, int b, void* c);                                // 0x00e59b50
+bool        FUN_00e59b50(int id, int a, int* v);                                // 0x00e59b50
 void        FUN_00e5ec10(int a);                                                // 0x00e5ec10
 void        FUN_00e5ec70(int a, float b);                                       // 0x00e5ec70
 namespace SP { void        sCiliaFlip_Update(int a, void* b, void* c, float d, float e); }            // 0x00e5ed50
@@ -2781,10 +2772,8 @@ struct cCellMessage {
     uint8   pad75[3];
     int     a78;       // +0x78
 };
-struct cTriggerMgr_s00e7_b0a0 { void setModal(int); };   // 0x00ad7e40 (thiscall, ret 4)
+struct cTriggerMgr_s00e7_b0a0;
 cTriggerMgr_s00e7_b0a0* GetTriggerMgr_s00e7_b0a0();                 // 0x00b3d4d0
-int   __fastcall sGetSourceLevel(void* unused, int level);          // 0x00e4ee60 (level in EDX)
-void* FUN_00e4cce0_s00e7_b0a0(int id);                                        // 0x00e4cce0 LayerCatalog_GetEntry
 namespace SP { int   sGetSizeRatioToScreen(void* p); }                                       // 0x00e57340 cell age
 namespace SP { bool  sIsAlive(); }                                              // 0x00e52960
 int   FUN_00e58980(void* a, void* b);                              // 0x00e58980
@@ -2793,13 +2782,13 @@ float FUN_00e6d200(void* a, int b, int c, int d);                  // 0x00e6d200
 namespace SP { void  sDamage_Start(void* a, void* b, void* dir, int c, int d, float t); } // 0x00e7a7c0
 void  FUN_00e7aee0(cCell* cell, cCell* other, float dt);           // 0x00e7aee0
 void  FUN_00e7a4a0(void* cell, int a, int b, int c, int d, float t); // 0x00e7a4a0
-void  FUN_00e76af0(void* cell, void* pos, int level, void* entry, int a5); // 0x00e76af0
-void  FUN_00e780a0(int id, int a, float b, int c);                 // 0x00e780a0
+extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5) throw(...); // 0x00e76af0
+void  FUN_00e780a0(int handle, u8 flag, float a3, int a4);                 // 0x00e780a0
 void  FUN_00e51ee0(int a, float b, int c, int d, int e, int f, int g, int h,
                    int i, int j, int k, int l, int m, int n, int o, int p); // 0x00e51ee0
 void  FUN_00e528d0(void (*fp)(void));                              // 0x00e528d0
-void  FUN_00e59200(void* p);                                       // 0x00e59200
-int   FUN_00e87260(int group, void* pos, float radius, int* out, int max, int mask); // 0x00e87260
+struct EffTree; struct EffRec;
+extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, int* out, int max, EffRec** out2) throw(...); // 0x00e87260
 void  FUN_00e5d7b0(int p);                                         // 0x00e5d7b0
 bool  FUN_00e7b280(void* m, float t);                              // forward (used by 0xe7b470)
 int   FUN_00e7b8a0(void* p, float a, float b);
@@ -2815,7 +2804,7 @@ extern float  g_1470f1c;               // 0x01470f1c  (2.0f)
 extern float  g_half_1471064;          // 0x01471064  (0.5f)
 extern "C" int   FUN_00e4fca0(void);                                // 0x00e4fca0
 namespace SP { void  sGotoCreature_Start(int a); }                               // 0x00e6e8c0
-extern "C" void  FUN_00e79720(void);                                // 0x00e79720 sCinematicGoldy_Start
+namespace SP { void sCinematicGoldy_Start(); }                                // 0x00e79720
 extern "C" int   __fastcall FUN_00e51430(int level);                // 0x00e51430 level row
 namespace SP { float __fastcall sGetCameraZoom(int unused, int n); }        // 0x00e4eea0 CellLevel_GetFloat
 namespace SP { void  sNormalizeOffscreenPopulation(void); }                                // 0x00e7cd10
@@ -2823,17 +2812,17 @@ extern "C" float FUN_00e52b70(void);                                // 0x00e52b7
 extern "C" void  FUN_00e648d0(void* self);                          // 0x00e648d0 empty stub
 extern "C" void  FUN_00e51650(void);                                // 0x00e51650 emit
 extern "C" void  FUN_00e53460(void);                                // 0x00e53460 mission
-namespace SP { void  sUIShowHealth(void* cell, int v); }                   // 0x00e62340
+struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
 namespace SP { void  sPoisonNova_Start(float dt); }                            // 0x00e77d50
 extern "C" int   FUN_00e5fa80(void* self, float* out);              // 0x00e5fa80 collect
 namespace SP { void  GridPopulate(void* a, void* b); }                    // 0x00e7c6c0
 extern "C" char  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
 namespace SP { void  sOnEatEater(void* self, int b, float f); }          // 0x00e79320 sOnEatEater
-struct cTriggerMgr_s00e7_ce10 { void setModal(int a); };                 // 0x00ad7e40 thiscall
 struct cSPUILayout_s00e7_ce10 : cSPUILayout {};
 extern "C" int* FUN_00e52910_s00e7_ce10(int handle);                          // 0x00e52910 resolve handle
 extern "C" void  FUN_00e57170_s00e7_ce10(int id, float v);                     // 0x00e57170 set
-extern "C" void  FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d); // 0x00e394f0
+struct IVec; IVec* FUN_00e394f0(unsigned int id, Vector3* a, Vector3* b, Vector3* c, Vector3* d); // 0x00e394f0
+__forceinline void FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d) { FUN_00e394f0(id, (Vector3*)a, (Vector3*)b, (Vector3*)c, (Vector3*)d); }
 void FUN_00e7d070(int handle, int param_1, float param_2);          // 0x00e7d070 (EAX ABI)
 void FUN_00e7d760(void* self, int a, int b, float f);               // 0x00e7d760 (ESI/EDI ABI)
 // ---- items of slice s00e7ce10 end
@@ -2843,7 +2832,6 @@ void FUN_00e7ce10(int add, char flag);  // 0x00e7ce10 (stays in the slice: not t
 
 // ---- items of slice s00e7dd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define B_s00e7_dd90(p,o) (*(uint8*)((char*)(p) + (o)))
-extern char* gspCellGame_s00e7_dd90;             // 0x016b3c04
 struct Registry_s00e7_dd90 {                       // thiscall members
     void* Get(int id);                  // 0x00b721d0
     void* Find(int id);                 // 0x00b72210
@@ -2853,17 +2841,17 @@ struct Manager {                        // thiscall members
     void* Next(int* cursor) { return ((cObjectPool*)this)->cObjectPool::Next(cursor); }
     int   GetPriority() { return ((EA::UTFWin::CustomWinProc*)this)->EA::UTFWin::CustomWinProc::GetPriority(); }
 };
-static Registry_s00e7_dd90* registry() { return (Registry_s00e7_dd90*)(gspCellGame_s00e7_dd90 + 0x1c); }
-static Manager*  manager()  { return (Manager*)(gspCellGame_s00e7_dd90 + 0x54); }
+static Registry_s00e7_dd90* registry() { return (Registry_s00e7_dd90*)(gCellGame + 0x1c); }
+static Manager*  manager()  { return (Manager*)(gCellGame + 0x54); }
 void  FUN_00e7d760(int a, float b);                             // 0x00e7d760
 void  FUN_00e7a770(int a, int b, int c, int d, int e, float f); // 0x00e7a770
-void  FUN_00e67d30(void* out, void* p, int a);                  // 0x00e67d30
+float* FUN_00e67d30(float* out, int cell, int idx);                  // 0x00e67d30
 char  FUN_00e56f20(int a);                                      // 0x00e56f20
 void  FUN_00e69a90(int a, int b, float c, int d);               // 0x00e69a90
-void  FUN_00e7db80(void);                                       // 0x00e7db80
+char  FUN_00e7db80(int rec);                                       // 0x00e7db80
 char  FUN_00e59c10(void* self, float dt);                       // 0x00e59c10
 void  operator_delete__(void* p);                               // 0x00e59200-style delete
-void  FUN_00e7d800(int a, int b, int c, int d, float e);        // 0x00e7d800
+void  FUN_00e7d800(int hCell, int a2, int a3, char a4, float dt);        // 0x00e7d800
 void  FUN_00e7add0(int a, int b, float c);                      // 0x00e7add0
 void  FUN_00e59150(int a, float b);                             // 0x00e59150
 void  FUN_00e7b410(int a, int b, int c);                        // 0x00e7b410
@@ -2878,7 +2866,7 @@ void  FUN_00e72ac0(void);                                       // 0x00e72ac0
 namespace SP { void  sGotoCreature_End(void); }                                       // 0x00e62440
 void  sDigestion_End(int a, float b);                           // 0x00e7a4a0 (SP::sDigestion_End)
 void  FUN_00e5ed20(int a, void* b);                             // 0x00e5ed20
-void  FUN_00e794f0(int a, int b, float c, int d);               // 0x00e794f0
+void  FUN_00e794f0(int a, int b, float c, char back);
 void  FUN_00e7cb90(void);                                       // 0x00e7cb90
 void  FUN_00e59ab0(int a);                                      // 0x00e59ab0
 void  FUN_00e7b9b0(int a, int b, float c);                      // 0x00e7b9b0
@@ -2890,7 +2878,7 @@ void  FUN_00e53c20(void);                                       // 0x00e53c20
 void  FUN_00e5daf0(void);                                       // 0x00e5daf0
 void  FUN_00e56950(void);                                       // 0x00e56950
 void  FUN_00e57d10(int a, int b, int c);                        // 0x00e57d10
-void  sDoEnd(void* self, float dt, int a2, int a3);             // 0x00e7e130
+void  sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3);             // 0x00e7e130
 extern "C" void  sUpdateInteraction(void* self, float dt) throw(...);                 // 0x00e7e6c0
 // ---- items of slice s00e7dd90 end
 
@@ -2908,13 +2896,12 @@ struct Manager_s00e7_f630 {                         // the +0x54 runtime object 
 };
 static Manager_s00e7_f630* manager_s00e7_f630()      { return (Manager_s00e7_f630*)(gCellGame + 0x54); }
 void  FUN_00e64a00(void);               // 0x00e64a00
-void  FUN_00e82d40(void);               // 0x00e82d40
+extern "C" void __cdecl FUN_00e82d40(void);               // 0x00e82d40
 typedef void (__thiscall *Vfn2i)(void*, int, int);
 #define VTBL(o) (*(void***)(o))
 // ---- items of slice s00e7f630 end
 
 // ---- items of slice s00e80ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char* gspCellGameMode;  // 0x016b3c0c  the active cell-mode object
 typedef unsigned char  uint8_s00e8_0ba0;
 typedef unsigned int   uint32_s00e8_0ba0;
 #define B_s00e8_0ba0(p,o) (*(uint8_s00e8_0ba0*)((char*)(p) + (o)))
@@ -2922,7 +2909,7 @@ char  FUN_00e7f630(int msg, uint32_s00e8_0ba0 flags);   // 0x00e7f630
 extern "C" char  FUN_00e82cc0(void) throw(...);              // 0x00e82cc0
 extern "C" char  FUN_00e82900(int msg, uint32_s00e8_0ba0 flags) throw(...);   // 0x00e82900
 struct LocaleMode {
-    char RouteMessage(int msg, uint32_s00e8_0ba0 flags);   // 0x00697a50  (member of gspCellGameMode)
+    char RouteMessage(int msg, uint32_s00e8_0ba0 flags);   // 0x00697a50  (member of gCellUI)
 };
 // ---- items of slice s00e80ba0 end
 
@@ -3065,11 +3052,11 @@ int FUN_00e4ecc0()
         p += 0xc;
         --n;
     } while (n != 0);
-    operator_new__((void*)(base + 0x8ca4), 0, 18000);
-    operator_new__((void*)(base + 0x4654), 0, 18000);
-    operator_new__((void*)(base + 0x11944), 0, 18000);
-    operator_new__((void*)(base + 0xd2f4), 0, 18000);
-    operator_new__((void*)(base + 0x18e74), 0, 6000);
+    memset((void*)(base + 0x8ca4), 0, 18000);
+    memset((void*)(base + 0x4654), 0, 18000);
+    memset((void*)(base + 0x11944), 0, 18000);
+    memset((void*)(base + 0xd2f4), 0, 18000);
+    memset((void*)(base + 0x18e74), 0, 6000);
     *(int*)(base + 0x1bd54) = 0;
     *(int*)(base + 0x1bd58) = 0;
     *(int*)(base + 0x1bd5c) = -1;
@@ -3133,7 +3120,7 @@ int FUN_00e4efb0(void* self, int arg)
 }
 
 // @ 0x00e4f550
-void FUN_00e4f550()
+__declspec(noinline) void FUN_00e4f550()
 {
     g_16b3bf0 = g_1550adc;
     g_16b3bec = g_1550af0;
@@ -3156,7 +3143,7 @@ void FUN_00e4f550()
 // @ 0x00e4f660
 void FUN_00e4f660(int v)
 {
-    ((cTriggerMgr*)SP::TribeRelationshipManager())->FUN_00ad7e40((void*)v);
+    ((Screen*)SP::TribeRelationshipManager())->setModal(v);
     *(char*)((char*)gCellUI + 0x936) = (char)v;
 }
 
@@ -3186,7 +3173,7 @@ void __stdcall FUN_00e51820(float* p)
   local[0] = p[0];
   local[1] = p[1];
   local[2] = p[2];
-  SP_FluidParticlesSampleVelMagnitude(*(void**)((char*)gCellGame_16b3c04 + 0x4108), local);
+  SP_FluidParticlesSampleVelMagnitude(*(void**)(gCellGame + 0x4108), local);
 }
 
 // @ 0x00e51870
@@ -3197,7 +3184,7 @@ float* __stdcall FUN_00e51870(float* out, float* in)
   local[0] = in[0];
   local[1] = in[1];
   local[2] = in[2];
-  float* r = SP_FluidParticlesSampleVelocity(tmp, *(void**)((char*)gCellGame_16b3c04 + 0x4108), local);
+  float* r = SP_FluidParticlesSampleVelocity(tmp, *(void**)(gCellGame + 0x4108), local);
   out[0] = r[0];
   out[1] = r[1];
   out[2] = r[2];
@@ -3207,7 +3194,7 @@ float* __stdcall FUN_00e51870(float* out, float* in)
 // @ 0x00e518d0
 void __stdcall FUN_00e518d0(float* out, int)
 {
-  float one = gOne_1485720;
+  float one = kOne;
   out[0] = one;
   out[1] = one;
   out[2] = one;
@@ -3220,7 +3207,7 @@ int __fastcall FUN_00e51900(char* self)
   int id = *(int*)(self + 0x248);
   if (id == 0) return 0;
   if (*(int*)(self + 0xfc) == 0) return 0;
-  char* g = (char*)gCellGfx_16b3c08 + 0x168;
+  char* g = gspCellGfx + 0x168;
   char* rf = ((CellList*)g)->Find(id); int r = (int)rf;
   return *(int*)(r + 0x24);
 }
@@ -3230,7 +3217,7 @@ static void FUN_00e51930(char* self)
 {
   int id = *(int*)(self + 0x248);
   if (id != 0 && *(int*)(self + 0xfc) != 0) {
-    char* g = (char*)gCellGfx_16b3c08 + 0x168;
+    char* g = gspCellGfx + 0x168;
     char* rf = ((CellList*)g)->Find(id); int r = (int)rf;
     int o = *(int*)(r + 0x24);
     if (o) {
@@ -3238,9 +3225,9 @@ static void FUN_00e51930(char* self)
       ((void(__thiscall*)(void*, int, int, int))Vt(sub)[0x40 / 4])(sub, o, 2, 1);
     }
   }
-  int idx = *(int*)((char*)gCellGfx_16b3c08 + 0x16254);
-  *(uint32_t*)((char*)gCellGfx_16b3c08 + 0x16214 + idx * 4) = *(uint32_t*)self;
-  ++*(int*)((char*)gCellGfx_16b3c08 + 0x16254);
+  int idx = *(int*)(gspCellGfx + 0x16254);
+  *(uint32_t*)(gspCellGfx + 0x16214 + idx * 4) = *(uint32_t*)self;
+  ++*(int*)(gspCellGfx + 0x16254);
 }
 
 // @ 0x00e51990
@@ -3264,8 +3251,8 @@ extern "C" void FUN_00e51990(char* ctx, char* vec) throw(...)
 // @ 0x00e51ee0
 int FUN_00e51ee0(int p1, float p2, int p3, int p4, int p5, int p6, int p7, int p8, float p9, float p10, float* p11, float* p12, float* p13, int p14, uint8_t p15, int p16)
 {
-  void* g = (void*)((char*)gCellGame_16b3c04 + 0x54);
-  CellList* list = (CellList*)((char*)gCellGame_16b3c04 + 0x54);
+  void* g = (void*)(gCellGame + 0x54);
+  CellList* list = (CellList*)(gCellGame + 0x54);
   int h = list->Head();
   char* o = list->Find(h);
   (void)g;
@@ -3280,15 +3267,15 @@ int FUN_00e51ee0(int p1, float p2, int p3, int p4, int p5, int p6, int p7, int p
   *(int*)(o + 0x40) = p8;
   *(float*)(o + 0x3c) = p9;
   *(float*)(o + 0x44) = p10;
-  float* v11 = p11 ? p11 : gVec_16b3c28;
+  float* v11 = p11 ? p11 : &gCellWorldCenter.x;
   *(float*)(o + 0x48) = v11[0];
   *(float*)(o + 0x4c) = v11[1];
   *(float*)(o + 0x50) = v11[2];
-  float* v12 = p12 ? p12 : gVec_16b3c28;
+  float* v12 = p12 ? p12 : &gCellWorldCenter.x;
   *(float*)(o + 0x54) = v12[0];
   *(float*)(o + 0x58) = v12[1];
   *(float*)(o + 0x5c) = v12[2];
-  float* v13 = p13 ? p13 : gVec_15a7c4c;
+  float* v13 = p13 ? p13 : &kQuatIdentity.v.x;
   *(float*)(o + 0x60) = v13[0];
   *(float*)(o + 0x64) = v13[1];
   *(float*)(o + 0x68) = v13[2];
@@ -3408,7 +3395,7 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
         self->val1258 = globals2->noPartSpeed;
     }
     self->val1260 = SP::GetCellTableProperty(0xe5015d0c, (float)self->counts[6]);
-    self->val125c = SP::GetCellTableProperty(g_16b3c84, (float)self->counts[6]);
+    self->val125c = SP::GetCellTableProperty(g_016b3c84, (float)self->counts[6]);
     self->val1264 = 0.0f;
     self->val1268 = SP::GetCellTableProperty(0x03ab589e, (float)self->counts[6]);
     float v = SP::GetCellTableProperty(0xaee2835e, (float)self->counts[6]);
@@ -3432,7 +3419,7 @@ struct CellGameStub {
 extern "C" int* FUN_00e52910_00e52910(void* slot) throw(...)
 {
     int* table;
-    switch (((CellGameStub*)gCellGame_16b3c04)->m5190->m7c) {
+    switch (((CellGameStub*)gCellGame)->m5190->m7c) {
     case 0:
         table = (int*)((char*)slot + 0x248);
         break;
@@ -3549,7 +3536,7 @@ void __stdcall FUN_00e54d10(void* a, void* b, void* c, void* d)
 // @ 0x00e552f0
 extern "C" char g_1654c00[];
 struct EditorObj_e552f0 { void FUN_00e3e350(char a, const void* b, char c); };
-struct Panel_e552f0 { void FUN_00e17df0(); };
+struct cUIMissionCardPanel_s00e1_7c10 { void Refresh(); };   // 0x00e17df0
 struct IEffectsMgr_e552f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -3579,7 +3566,7 @@ bool cCellMode::Activate()
     *(char*)((char*)gCellUI + 0x937) = 0;
     ((SP::cLocalInputState*)gCellUI)->Reset();
     SP_sActivateGfx();
-    FUN_00e4f550_();
+    FUN_00e4f550();
     ((IEffectsMgr_e552f0*)SP::EffectsManager())->SetLayer(7, 1);
     if (g_16b3c00) {
         g_16b3c00 = 0;
@@ -3589,7 +3576,7 @@ bool cCellMode::Activate()
     if (lm->GetWorldVisibility(0x614de4c))
         lm->SetWorldVisibility(0x614de4c, false);
     if (SP::Timeline())
-        ((Panel_e552f0*)SP::Timeline())->FUN_00e17df0();
+        ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->Refresh();
     return true;
 }
 }
@@ -3598,7 +3585,7 @@ bool cCellMode::Activate()
 bool FUN_00e558c0(float* p1, float* p2, float* p3, float* p4, float p5, float p6, float p7, int p8, float p9, float* out)
 {
     if (p5 == 0.0f) {
-        out[0] = g_16b3c28_s00e5_58c0; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
+        out[0] = gCellWorldCenter.x; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
         return false;
     }
     float dx = p4[0] - p2[0], dy = p4[1] - p2[1], dz = p4[2] - p2[2];
@@ -3618,12 +3605,12 @@ bool FUN_00e558c0(float* p1, float* p2, float* p3, float* p4, float p5, float p6
         vx *= s; vy *= s; vz *= s;
         if (s < 1.5258789e-05f) ok = false;
     }
-    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
     float ex = p3[0] - vp[0], ey = p3[1] - vp[1], ez = p3[2] - vp[2];
     if (sqrtf(ey * ey + (ez * ez + ex * ex)) <= dist || (char)p8 == 0) {
         float t = FUN_00e513d0(0x3f000000, 0x40400000, dist, 0, 0x3f800000);
         dist = t;
-        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
         ex = ((vx * p5) * dist) * p6 + vp[0];
         ez = vp[2] + ((vz * p5) * dist) * p6;
         ey = vp[1] + ((vy * p5) * dist) * p6;
@@ -3640,7 +3627,7 @@ bool FUN_00e558c0(float* p1, float* p2, float* p3, float* p4, float p5, float p6
 void FUN_00e55c40(float* p1, float* p2, float* p3, float* p4, float p5, float p6, float p7, int p8, float p9, float* out)
 {
     if (p5 == 0.0f) {
-        out[0] = g_16b3c28_s00e5_58c0; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
+        out[0] = gCellWorldCenter.x; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
         return;
     }
     float dy = p4[1] - p2[1], dz = p4[2] - p2[2], dx = p4[0] - p2[0];
@@ -3658,12 +3645,12 @@ void FUN_00e55c40(float* p1, float* p2, float* p3, float* p4, float p5, float p6
         float s = (float)FUN_00e55770(p8);
         vx *= s; vy *= s; vz *= s;
     }
-    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
     float ex = p3[0] - vp[0], ey = p3[1] - vp[1], ez = p3[2] - vp[2];
     if (sqrtf(ey * ey + (ez * ez + ex * ex)) <= dist) {
         float t = FUN_00e513d0(0x3f000000, 0x40400000, dist, 0x3f000000, 0x3f800000);
         dist = t;
-        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(g_CellGame + 0x4108)), p2);
+        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
         ex = vp[0] + ((vx * dist) * p5) * p6;
         ey = vp[1] + ((vy * dist) * p5) * p6;
         ez = vp[2] + ((vz * dist) * p5) * p6;
@@ -3686,14 +3673,14 @@ inline cSPVector3 ParticleNormalized(cSPVector3 v) { return cSPVector3(ParticleS
 void FUN_00e55f60(float* p1, float* p2, float* p3, float p4, int p5, float* out)
 {
     if (p4 == 0.0f) {
-        *(cSPVector3*)out = *(const cSPVector3*)&g_16b3c28_s00e5_58c0;
+        *(cSPVector3*)out = *(const cSPVector3*)&gCellWorldCenter.x;
         return;
     }
     const cSPVector3 difference(ParticleDifference(*(const cSPVector3*)p3, *(const cSPVector3*)p1));
     const cSPVector3 direction(ParticleNormalized(difference));
     const cSPVector3 push(ParticleScaled(direction, ParticleMin(p4, ParticleLength(difference))));
     cSPVector3 velocity;
-    *(cSPVector3*)out = cSPVector3(ParticleDifference(ParticleSum(*(const cSPVector3*)SP_FluidParticlesSampleVelocity(&velocity.x, (void*)(*(int*)(g_CellGame + 0x4108)), p1), push), *(const cSPVector3*)p2));
+    *(cSPVector3*)out = cSPVector3(ParticleDifference(ParticleSum(*(const cSPVector3*)SP_FluidParticlesSampleVelocity(&velocity.x, (void*)(*(int*)(gCellGame + 0x4108)), p1), push), *(const cSPVector3*)p2));
 }
 
 // @ 0x00e560d0
@@ -3705,7 +3692,7 @@ void FUN_00e560d0(int self, float* v)
     } else {
         int i = 0;
         if (0 < *(int*)(self + 0x250)) {
-            int base = *(int*)(g_CellGame + 0x4108);
+            int base = *(int*)(gCellGame + 0x4108);
             int* idx = (int*)(self + 0x254);
             do {
                 sc = *(float*)(self + 0xbc); a = v[1]; b = v[2];
@@ -3724,7 +3711,7 @@ void FUN_00e560d0(int self, float* v)
 }
 
 // @ 0x00e56200
-double FUN_00e56200(int self)
+__declspec(noinline) double CellSteerRateB(int self)
 {
     switch (*(int*)(self + 0x1b0)) {
     case 0x12: case 0x13: case 0x14: case 0x30: {
@@ -3735,19 +3722,19 @@ double FUN_00e56200(int self)
         }
         if (!anim) {
             void* ref;
-            FUN_00743b50(&ref);
+            ConstructHandle(&ref);
             const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
             float f = globals->nonAnimatingJetMovementFactor;
-            FUN_00e82130(&ref);
+            ReleaseHandle(&ref);
             return f;
         }
         float out;
         if (!SP::GetAnimationDeformData(anim, 0x98c942b4, &out)) {
             void* ref;
-            FUN_00743b50(&ref);
+            ConstructHandle(&ref);
             const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
             float f = globals->nonAnimatingJetMovementFactor;
-            FUN_00e82130(&ref);
+            ReleaseHandle(&ref);
             return f;
         }
         float r = out * 100.0f;
@@ -3776,31 +3763,31 @@ double FUN_00e56300(int self)
         }
     }
     void* ref;
-    FUN_00743b50(&ref);
+    ConstructHandle(&ref);
     const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&ref));
     float f = globals->nonAnimatingCiliaMovementFactor;
-    FUN_00e82130(&ref);
+    ReleaseHandle(&ref);
     return (double)f;
 }
 
 // @ 0x00e563e0
-float FUN_00e563e0(void* obj)
+__declspec(noinline) float FUN_00e563e0(void* obj)
 {
-    float f = g_1485720;
+    float f = kOne;
     int idx = *(int*)((char*)obj + 0x358);
     if (idx != -1) {
-        int lvl = SP_sGetSourceLevel(gspCellGame_s00e6_e8c0, gspCellGame_s00e6_e8c0->mpLevelInfo->mLevel);
+        int lvl = SourceLevel(gspCellGame_s00e6_e8c0, gspCellGame_s00e6_e8c0->mpLevelInfo->mLevel);
         f = kLevelSize[idx] / kLevelSize[lvl];
     }
     return SP::GetCellTableProperty(0x7ac2e49f, f);
 }
 
 // @ 0x00e56450
-float FUN_00e56450(int self)
+__declspec(noinline) float CellLevelRatio(int self)
 {
     int idx = *(int*)(self + 0x358);
     if (idx != -1) {
-        int lvl = SP_sGetSourceLevel(gspCellGame_s00e6_e8c0, gspCellGame_s00e6_e8c0->mpLevelInfo->mLevel);
+        int lvl = SourceLevel(gspCellGame_s00e6_e8c0, gspCellGame_s00e6_e8c0->mpLevelInfo->mLevel);
         float r = kLevelSize[idx] / kLevelSize[lvl];
         if (r <= 0.5f) return 4.0f;
         if (r <= 1.0f) return 4.0f - (r - 0.5f) * 4.0f;
@@ -3811,7 +3798,7 @@ float FUN_00e56450(int self)
 }
 
 // @ 0x00e56510
-float FUN_00e56510(SomeObj* obj)
+__declspec(noinline) float CellTurnLimit(SomeObj* obj)
 {
     int k = *(int*)((char*)obj + 0x18c);
     if (k == 0x30 || k == 0x12 || k == 0x14 || k == 0x13)
@@ -3837,23 +3824,23 @@ void FUN_00e56560(float* out, int* self)
             float a = (g_15a853c * (q * *(float*)((char*)self + 0x1a0))) * s;
             float b = (g_15a853c * (*(float*)((char*)self + 0x1a4) * q)) * s;
             float c = (g_15a853c * (*(float*)((char*)self + 0x1a8) * q)) * s;
-            if (*self == *(int*)(g_CellGame + 0x411c)) {
-                unsigned u = FUN_00e4ee30(*(int*)(*(int*)(g_CellGame + 0x5190) + 0x1c));
+            if (*self == *(int*)(gCellGame + 0x411c)) {
+                unsigned u = FUN_00e4ee30(*(int*)(*(int*)(gCellGame + 0x5190) + 0x1c));
                 if (u & 1) { a *= g_14854c8; b *= g_14854c8; c *= g_14854c8; }
             }
             out[0] = a; out[1] = b; out[2] = c;
             return;
         }
     }
-    out[0] = g_16b3c28_s00e5_58c0; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
+    out[0] = gCellWorldCenter.x; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
 }
 
 // @ 0x00e56690
 void FUN_00e56690()
 {
-    *(uint8_t*)(g_16b3c0c_s00e5_58c0 + 0x938) = 0;
+    *(uint8_t*)(gCellUI + 0x938) = 0;
     SP::sSetPause(2, 0);
-    uint8_t* p = *(uint8_t**)(g_CellGame + 0x5190) + 0x80;
+    uint8_t* p = *(uint8_t**)(gCellGame + 0x5190) + 0x80;
     *(int*)(p + 0) = 1;
     *(int*)(p + 4) = 0;
     *(int*)(p + 8) = 0;
@@ -3863,7 +3850,7 @@ void FUN_00e56690()
 // @ 0x00e566e0
 void FUN_00e566e0()
 {
-    *(uint8_t*)(g_16b3c0c_s00e5_58c0 + 0x938) = 0;
+    *(uint8_t*)(gCellUI + 0x938) = 0;
     SP::sSetPause(2, 0);
 }
 
@@ -3886,10 +3873,10 @@ double FUN_00e56700(const CurveKey* keys, int count, float t)
 // @ 0x00e567c0
 void FUN_00e567c0()
 {
-    cSPUILayout_s00e5_58c0* layout = *(cSPUILayout_s00e5_58c0**)(g_16b3c0c_s00e5_58c0 + 0x90);
+    cSPUILayout_s00e5_58c0* layout = *(cSPUILayout_s00e5_58c0**)(gCellUI + 0x90);
     IWindow* w = layout->FindWindowByID(0x5af4ae5, 1);
     if (w) w->SetFlag(1, 0);
-    uint8_t* p = *(uint8_t**)(g_CellGame + 0x5190) + 0x80;
+    uint8_t* p = *(uint8_t**)(gCellGame + 0x5190) + 0x80;
     g_16b3c10 = 0;
     *(int*)(p + 0) = 1;
     *(int*)(p + 4) = 0;
@@ -3907,16 +3894,17 @@ struct CellAxis {
     CellAxis operator*(float f) const { return CellAxis(x * f, y * f, z * f); }
     CellAxis operator+(const CellAxis& v) const { return CellAxis(x + v.x, y + v.y, z + v.z); }
 };
-extern const CellAxis kCellAxisX;                 // 0x015a7c28 unit X axis
+static __forceinline const CellAxis& CellAxisX() { return *(const CellAxis*)gCellAxisX; }
+// unit X axis: gCellAxisX
 // @ 0x00e577a0
 void FUN_00e577a0(int, const float* dir, const CellAxis* origin, CellAxis* nearPt, CellAxis* farPt)
 {
     CellAxis d;
     if (*dir > 0.0f) {
-        const CellAxis axis = kCellAxisX;
+        const CellAxis axis = CellAxisX();
         d = axis;
     } else {
-        d = -kCellAxisX;
+        d = -CellAxisX();
     }
     *nearPt = *origin + d * 15.0f;
     const float farDistance = kf13ebc5c;
@@ -3926,7 +3914,7 @@ void FUN_00e577a0(int, const float* dir, const CellAxis* origin, CellAxis* nearP
 // @ 0x00e57890
 void FUN_00e57890(char* hud, char* cell)
 {
-  int mode = *(int*)(*(int*)((char*)gspCellGame + 0x5190) + 0x7c);
+  int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
   SP::cSPCellData* definition = reinterpret_cast<SP::cSPCellData*>(cell);
   const SP::cAIData* selectedAI;
   switch (mode) {
@@ -3959,7 +3947,7 @@ static void FUN_00e57910(char* self)
   char local[4];
   ((ObjHolder*)local)->Init();
   char* obj = (char*)SP::ResourceGetFromHandle(*(int*)(self + 0x108), local);
-  int mode = *(int*)(*(int*)((char*)gspCellGame + 0x5190) + 0x7c);
+  int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
   char* sel;
   if (mode == 0) {
     sel = obj + 0x248;
@@ -4005,7 +3993,7 @@ void FUN_00e57a10(char* cell, int targetId)
 }
 
 // @ 0x00e57a60
-char FUN_00e57a60(unsigned int id, unsigned int id2, int a2, int state, float* vec)
+__declspec(noinline) char FUN_00e57a60(unsigned int id, unsigned int id2, int a2, int state, float* vec)
 {  CellPool* pool = &gspCellGame->mCells;
   char* p = pool->Get(id);
   if (p == 0) return 0;
@@ -4031,7 +4019,7 @@ char FUN_00e57a60(unsigned int id, unsigned int id2, int a2, int state, float* v
   return 1;}
 
 // @ 0x00e57b50
-char FUN_00e57b50(unsigned int id, unsigned int id2, int state, float* vec)
+__declspec(noinline) char FUN_00e57b50(unsigned int id, unsigned int id2, int state, float* vec)
 {  CellPool* pool = &gspCellGame->mCells;
   char* p = pool->Get(id);
   if (p == 0) return 0;
@@ -4158,11 +4146,11 @@ void FUN_00e57d10(unsigned int id, float a, float b)
   char* p = pool->Get(id);
   if (p == 0) return;
   float ra = a * kf1488874;
-  float r = (float)gMathRandom.RandomDoubleUniform((double)ra) * ra;
+  float r = (float)SP::sMathRandom.RandomDoubleUniform((double)ra) * ra;
   float v = (ra <= r) ? ra : ((0.0f <= r) ? ra : 0.0f);
   *(float*)(p + 0x234) = v + a;
   float rb = b * kf1488874;
-  float r2 = (float)gMathRandom.RandomDoubleUniform((double)rb) * rb;
+  float r2 = (float)SP::sMathRandom.RandomDoubleUniform((double)rb) * rb;
   float v2 = (r2 < rb) ? ((r2 < 0.0f) ? 0.0f : rb) : rb;
   *(float*)(p + 0x224) = v2 + b;
 }
@@ -4191,13 +4179,13 @@ void sDropsWhichParts(unsigned int cellId, bool *const outParts)
   char* p = pool->Get(cellId);
   if (p == 0) return;
   int range[3];
-  range[1] = FUN_00e4ee60(gspCellGame, *(void**)((char*)*(void**)((char*)gspCellGame + 0x5190) + 0x1c)) - 1;
+  range[1] = SP_sGetSourceLevel((int)gspCellGame, (int)*(void**)((char*)*(void**)(gCellGame + 0x5190) + 0x1c)) - 1;
   range[2] = 0x13;
   range[0] = 0;
   if (*(int*)(p + 0x358) != SmallerOf(LargerOf(range[1], range[0]), range[2])) {
     char holder2[4];
     ((ObjHolder*)holder2)->Init();
-    const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), holder2));
+    const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(FUN_00e4cc40(*(int*)(p + 0x108), holder2));
     int s = reinterpret_cast<int>(definition->keyLoot);
     if (s != 0) FUN_00e50680(s, outParts);
     ((ObjHolder*)holder2)->Cleanup();
@@ -4222,7 +4210,7 @@ void FUN_00e57ec0(int hud)
   int j = 0;
   do {
     if (*(char*)((char*)buf + j) != 0 &&
-        *(int*)(off + *(int*)((char*)gspCellGame + 0x5190)) == 0) {
+        *(int*)(off + *(int*)(gCellGame + 0x5190)) == 0) {
       if (n >= 2) return;
       cSPUILayout_s00e5_77a0* layout = *(cSPUILayout_s00e5_77a0**)(hud + 0x34);
       EA::UTFWin::IWindow* w1 = layout->FindWindowByID(id, 1);
@@ -4249,7 +4237,7 @@ void FUN_00e57fd0(int param_1)
     EA::UTFWin::IWindow* w = layout->FindWindowByID(0x933103ea, 1);
     if (w != 0) {
       w->SetFlag(1, 1);
-      unsigned c = ((unsigned)(int)(*(float*)(param_1 + 0x2c) * kf13f2100) << 0x18) | 0xffffff;
+      unsigned c = ((unsigned)(int)(*(float*)(param_1 + 0x2c) * kColourScale) << 0x18) | 0xffffff;
       w->SetShadeColor(c);
     }
   } else {
@@ -4261,7 +4249,7 @@ void FUN_00e57fd0(int param_1)
     cSPUILayout_s00e5_77a0* layout = *(cSPUILayout_s00e5_77a0**)(param_1 + 0x34);
     EA::UTFWin::IWindow* w = layout->FindWindowByID(0x93310e4a, 1);
     if (w != 0) {
-      unsigned c = ((unsigned)(int)(*(float*)(param_1 + 0x20) * kf13f2100) << 0x18) | 0xffffff;
+      unsigned c = ((unsigned)(int)(*(float*)(param_1 + 0x20) * kColourScale) << 0x18) | 0xffffff;
       w->SetShadeColor(c);
     }
   }
@@ -4323,12 +4311,12 @@ void FUN_00e582c0(int param_1, float param_2)
   bool enUp, gPos;
   EA::UTFWin::IWindow* w;
 
-  if (*(char*)((char*)gspCellGame + 0x5169) == 1) {
+  if (*(char*)(gCellGame + 0x5169) == 1) {
     SP::sDestroyHealthUI(param_1);
     return;
   }
 
-  d = param_2 * kf14853e0;                 // param_2 * 4.0
+  d = param_2 * SP::kFlFour;                 // param_2 * 4.0
   ph = (float*)(param_1 + 0x2c);           // blinking-threshold slot
   *ph = *ph - d;
   if (*ph < kf1485378) *ph = kf1485378;    // clamp threshold to [0,1]
@@ -4347,7 +4335,7 @@ void FUN_00e582c0(int param_1, float param_2)
     return;
   }
 
-  cap = (float)*(int*)(cell + 0x244) * kf1440f84;   // capacity = max * 1/6
+  cap = (float)*(int*)(cell + 0x244) * gCellSixth;   // capacity = max * 1/6
   cur = *(float*)(param_1 + 8);
   *(float*)(param_1 + 0xc) = cap;
   if (cur < cap) {
@@ -4365,7 +4353,7 @@ void FUN_00e582c0(int param_1, float param_2)
         if (*(float*)(param_1 + 0x10) > kf1485378)
           *(float*)(param_1 + 0x10) = FUN_005a6e00(*(float*)(param_1 + 0x10) - d);
         if (*(float*)(param_1 + 0x18) >= kf1485720) {
-          v = param_2 * kf1470f1c + *(float*)(param_1 + 8);
+          v = param_2 * SP::kFlTwo + *(float*)(param_1 + 8);
           *(float*)(param_1 + 8) = v;
           if (*(float*)(param_1 + 0xc) <= v) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
         } else {
@@ -4398,7 +4386,7 @@ void FUN_00e582c0(int param_1, float param_2)
         if (*(float*)(param_1 + 0x10) >= kf1485720 || *(float*)(param_1 + 0x14) <= cur) {
           *(float*)(param_1 + 0x10) = kf1485720;
           if (!gPos) {
-            v = *(float*)(param_1 + 8) - param_2 * kf1470f1c;
+            v = *(float*)(param_1 + 8) - param_2 * SP::kFlTwo;
             *(float*)(param_1 + 8) = v;
             if (v <= *(float*)(param_1 + 0xc)) *(float*)(param_1 + 8) = *(float*)(param_1 + 0xc);
           }
@@ -4424,9 +4412,9 @@ void FUN_00e582c0(int param_1, float param_2)
     a2 = *(float*)(cell + 0x54);
   } else {
     v = *(float*)(cell + 0x58);
-    a0 = *(float*)(cell + 0x4c) + (kf15a7c34 * v) * kf1486374;
-    a1 = *(float*)(cell + 0x50) + (kf15a7c38 * v) * kf1486374;
-    a2 = *(float*)(cell + 0x54) + (kf15a7c3c * v) * kf1486374;
+    a0 = *(float*)(cell + 0x4c) + (gCellAxisY[0] * v) * gkSettleTime;
+    a1 = *(float*)(cell + 0x50) + (gCellAxisY[1] * v) * gkSettleTime;
+    a2 = *(float*)(cell + 0x54) + (gCellAxisY[2] * v) * gkSettleTime;
   }
   SP::sGetScreenPosition(&a0, &o0, &o1);
   w = ((cSPUILayout_s00e5_77a0*)*(cSPUILayout_s00e5_77a0**)(param_1 + 0x34))->FindWindowByID(0x93310e4a, 1);
@@ -4909,7 +4897,7 @@ static bool FUN_00e599b0(int id)
 // @ 0x00e59a30
 bool FUN_00e59a30()
 {
-  unsigned int id = *(unsigned int*)((char*)gspCellGame_s00e5_9640 + 0x411c);
+  unsigned int id = *(unsigned int*)(gCellGame + 0x411c);
   cObjectPool* pool = &gspCellGame_s00e5_9640->mCells;
   char* c = pool->GetSafe(id);
   if (!c) return false;
@@ -4938,7 +4926,7 @@ void FUN_00e59ab0(int id)
   cObjectPool* pool = &gspCellGame_s00e5_9640->mCells;
   char* c = pool->GetSafe(id);
   if (c) {
-    int src = *(int*)((char*)gspCellGame_s00e5_9640 + 0x411c);
+    int src = *(int*)(gCellGame + 0x411c);
     float f = kf1477fc0;
     *(int*)(c + 0x220) = src;
     *(float*)(c + 0x21c) = f;
@@ -5025,7 +5013,7 @@ void FUN_00e59cc0(int* rec, int* a, int* b, float f, int c5, int c6, int c7, int
     rec[4] = c8;
     rec[2] = c9;
   }
-  if (c9 == rec[2] && c9 == 8 && c5 == *(int*)((char*)gspCellGame_s00e5_9640 + 0x411c)) {
+  if (c9 == rec[2] && c9 == 8 && c5 == *(int*)(gCellGame + 0x411c)) {
     rec[0] = c5;
     rec[1] = c6;
     rec[6] = a[0];
@@ -5050,7 +5038,7 @@ int FUN_00e59d90(int id)
   if (c) {
     char obj[4];
     ((ObjHolder*)obj)->Init();
-    const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj));
+    const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(FUN_00e4cc40(*(int*)(c + 0x108), obj));
     int v = definition->soundType;
     if (v != 0) {
       result = v;
@@ -5078,7 +5066,7 @@ bool FUN_00e59e50(int p, int arg)
 // @ 0x00e59e80
 void FUN_00e59e80()
 {
-  *(char*)((char*)gspCellGame_s00e5_9640 + 0x4120) = 0;
+  *(char*)(gCellGame + 0x4120) = 0;
   int local;
   { cObjectPool* pool = &gspCellGame_s00e5_9640->mCells; local = pool->Begin(); }
   char* p;
@@ -5092,7 +5080,7 @@ void FUN_00e59e80()
 // @ 0x00e59ee0
 void SP_sUpdateFluidParticles(float dt)
 {
-  char* fp = *(char**)((char*)gspCellGame_s00e5_9640 + 0x4108);
+  char* fp = *(char**)(gCellGame + 0x4108);
   FluidParticlesUpdate(fp, dt);
   int off = 0;
   int idx = 0x18e74;
@@ -5127,11 +5115,11 @@ void SP_sUpdateFluidParticles(float dt)
         *(float*)(c + 8) = (gExtentYMax - gExtentYMin) + fy;
       }
       int col, row;
-      SP::sPositionToAdvectCoords(*(float*)((char*)gspCellGame_s00e5_9640 + 4), pos, &col, &row);
-      float s = *(float*)((char*)gspCellGame_s00e5_9640 + 8);
+      SP::sPositionToAdvectCoords(*(float*)(gCellGame + 4), pos, &col, &row);
+      float s = *(float*)(gCellGame + 8);
       int t = row * 0x80 + col;
-      float vc = s * *(float*)(*(int*)(*(int*)(char*)gspCellGame_s00e5_9640 + 0x18) + t * 0xc);
-      float v8 = s * *(float*)(*(int*)(*(int*)(char*)gspCellGame_s00e5_9640 + 0x18) + 4 + t * 0xc);
+      float vc = s * *(float*)(*(int*)(*(int*)gCellGame + 0x18) + t * 0xc);
+      float v8 = s * *(float*)(*(int*)(*(int*)gCellGame + 0x18) + 4 + t * 0xc);
       float v4 = s * 0.0f;
       *(float*)(c + 0x4654) = vc;
       *(float*)(c + 0x4658) = v8;
@@ -5140,18 +5128,18 @@ void SP_sUpdateFluidParticles(float dt)
     idx += 4;
     off += 0xc;
   } while (idx < 0x1a5e4);
-  memset_thunk(fp + 0xd2f4, 0, 18000);
-  memset_thunk(fp + 0x11944, 0, 18000);
+  memset(fp + 0xd2f4, 0, 18000);
+  memset(fp + 0x11944, 0, 18000);
 }
 
 // @ 0x00e5a1a0
 static void FUN_00e5a1a0(char* cell)
 {
   if (*(int*)(cell + 0x248) != 0 &&
-      *(int*)(cell + 0x35c) != *(int*)((char*)gspCellGame_s00e5_9640 + 0x4100)) {
+      *(int*)(cell + 0x35c) != *(int*)(gCellGame + 0x4100)) {
     float f = *(float*)(cell + 0x58);
     int lvl;
-    if (f < kf1470f1c) {
+    if (f < SP::kFlTwo) {
       if (f < kf1485720) {
         lvl = (f < kf13eb8c8) ? 0 : 1;
       } else {
@@ -5164,9 +5152,9 @@ static void FUN_00e5a1a0(char* cell)
       char o1[4];
       char o2[4];
       ((ObjHolder*)o1)->Init();
-      char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(cell + 0x108), o1);
+      char* r = (char*)FUN_00e4cc40(*(int*)(cell + 0x108), o1);
       ((ObjHolder*)o2)->Init();
-      FUN_00e823a0_s00e5_9640(*(int*)r, o2);
+      FUN_00e4cc40(*(int*)r, o2);
       int state = *(int*)(r + 0xb4);
       if (state != 0 && state != 5) {
         SP::sResampleNodes(0x16ae800, *(int*)cell, cell + 0x250, *(int*)(cell + 0x24c));
@@ -5181,20 +5169,20 @@ static void FUN_00e5a1a0(char* cell)
 // @ 0x00e5a2a0
 float FUN_00e5a2a0(float* a, float* b, float d)
 {
-  if ((g16b4440 & 1) == 0) {
-    g16b4440 |= 1;
-    g16b4434 = -kf15a7c34;
-    g16b4438 = -kf15a7c38;
-    g16b443c = -kf15a7c3c;
+  if ((gCellNegAxisYSet & 1) == 0) {
+    gCellNegAxisYSet |= 1;
+    gCellNegAxisY[0] = -gCellAxisY[0];
+    gCellNegAxisY[1] = -gCellAxisY[1];
+    gCellNegAxisY[2] = -gCellAxisY[2];
   }
   float va[3], vb[3];
-  va[0] = (a[6] * g16b443c + a[3] * g16b4438) + a[0] * g16b4434;
-  va[1] = (a[7] * g16b443c + a[4] * g16b4438) + a[1] * g16b4434;
-  va[2] = (a[8] * g16b443c + a[5] * g16b4438) + a[2] * g16b4434;
-  vb[0] = (b[6] * g16b443c + b[3] * g16b4438) + b[0] * g16b4434;
-  vb[1] = (b[7] * g16b443c + b[4] * g16b4438) + b[1] * g16b4434;
-  vb[2] = (b[8] * g16b443c + b[5] * g16b4438) + b[2] * g16b4434;
-  return FUN_006994a0(va, vb, &kf15a7c40) / d;
+  va[0] = (a[6] * gCellNegAxisY[2] + a[3] * gCellNegAxisY[1]) + a[0] * gCellNegAxisY[0];
+  va[1] = (a[7] * gCellNegAxisY[2] + a[4] * gCellNegAxisY[1]) + a[1] * gCellNegAxisY[0];
+  va[2] = (a[8] * gCellNegAxisY[2] + a[5] * gCellNegAxisY[1]) + a[2] * gCellNegAxisY[0];
+  vb[0] = (b[6] * gCellNegAxisY[2] + b[3] * gCellNegAxisY[1]) + b[0] * gCellNegAxisY[0];
+  vb[1] = (b[7] * gCellNegAxisY[2] + b[4] * gCellNegAxisY[1]) + b[1] * gCellNegAxisY[0];
+  vb[2] = (b[8] * gCellNegAxisY[2] + b[5] * gCellNegAxisY[1]) + b[2] * gCellNegAxisY[0];
+  return AngleBetween(va, vb, gCellAxisZ) / d;
 }
 
 // @ 0x00e5a850
@@ -5272,7 +5260,7 @@ void sInitGfx()
 
     ARC<IRefObj>* pEffect = &gspCellGfx_s00e5_dba0->mpSkyboxEffect;
     pEffect->Reset();
-    CreateEffectSafe(gspCellGfx_s00e5_dba0->mpSkyEffects, 0x5c7a4d0, 0, pEffect);
+    SP::CreateEffectSafe((SP::IEffectsT_s00628450*)(IEffectsWorld*)gspCellGfx_s00e5_dba0->mpSkyEffects, 0x5c7a4d0, 0, (int)pEffect);
 }
 }  // namespace SP
 
@@ -5311,7 +5299,7 @@ void FUN_00e61370(float* out, cSPTransform_s00e6_1000* p, float s)
 {
     Matrix33 tmp;
     Matrix33 m;
-    m.Assign(*(Matrix33*)f453b20(&tmp, gCellAxisZ, gCellTwoPi * s));
+    m.Assign(*(Matrix33*)Matrix33FromAxisAngle(&tmp, gCellAxisZ, gCellTwoPi * s));
     float f0 = (m.xAxis[0] * gCellAxisX[0] + m.yAxis[0] * gCellAxisX[1] + m.zAxis[0] * gCellAxisX[2]) * g_1485548;
     float f1 = (m.xAxis[1] * gCellAxisX[0] + m.yAxis[1] * gCellAxisX[1] + m.zAxis[1] * gCellAxisX[2]) * g_1485548;
     float f2 = (m.xAxis[2] * gCellAxisX[0] + m.yAxis[2] * gCellAxisX[1] + m.zAxis[2] * gCellAxisX[2]) * g_1485548;
@@ -5332,7 +5320,7 @@ CellAbility* FUN_00e61630()
 {
     CellAbility* a = FUN_00e61550();
     void* h;
-    f743b50(&h);
+    ConstructHandle(&h);
     const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&h));
     a->f0c = globals->gameMode;
     a->f7c = FUN_00e82970();
@@ -5340,7 +5328,7 @@ CellAbility* FUN_00e61630()
     case 0:
     case 2: {
         CellAbilityPosition pos;
-        CellAbilityPosition* v = FUN_00e82920(&pos);
+        CellAbilityPosition* v = (CellAbilityPosition*)FUN_00e82920((int*)&pos);
         a->f10 = v->x; a->f14 = v->y; a->f18 = v->z;
         break;
     }
@@ -5348,7 +5336,7 @@ CellAbility* FUN_00e61630()
         FUN_00e82ce0(&a->f10);
         break;
     }
-    FUN_00e82130(&h);
+    ReleaseHandle(&h);
     return a;
 }
 
@@ -5373,7 +5361,8 @@ struct cCell_00e62340 {
 extern float g_1471064;
 
 // @ 0x00e62340
-extern "C" void FUN_00e62340(cCell_00e62340* cell, int v)
+namespace SP { __declspec(noinline) void sUIShowHealth(cCell_00e62340* cell, int v); }
+void SP::sUIShowHealth(cCell_00e62340* cell, int v)
 {
     if (cell->mHasUI != 0) {
         cPartUIRecord_00e62340* rec =
@@ -5384,7 +5373,7 @@ extern "C" void FUN_00e62340(cCell_00e62340* cell, int v)
 }
 
 // @ 0x00e63ac0
-void __cdecl FUN_00e63ac0(CellArray* a)
+__declspec(noinline) void __cdecl FUN_00e63ac0(CellArray* a)
 {
     int n = (int)(((char*)a->end - (char*)a->begin) / 0x74);
     for (int i = 0; i < n; ++i) {
@@ -5416,16 +5405,16 @@ void __cdecl FUN_00e63ac0(CellArray* a)
 }
 
 // @ 0x00e63bf0
-void __cdecl FUN_00e63bf0(int* pCell, int effKind, int* pEffect, uint16_t* xform, char create)
+__declspec(noinline) void __cdecl FUN_00e63bf0(int* pCell, int effKind, int* pEffect, uint16_t* xform, char create)
 {
     if (create) {
         if (*pEffect == 0) {
             uint32_t nameHash;
-            if (*(int*)((char*)g_CellGame_s00e6_3ac0 + 0x411c) == *pCell)
+            if (*(int*)(gCellGame + 0x411c) == *pCell)
                 nameHash = EA_Hash_FNV1_String8("cell_call_avatar", 0x811c9dc5, 1);
             else
                 nameHash = EA_Hash_FNV1_String8("cell_call_mate", 0x811c9dc5, 1);
-            SP_CreateEffectSafe(effKind, nameHash, 0, (int)pEffect);
+            SP::CreateEffectSafe((void*)effKind, nameHash, 0, pEffect);
             ((VObj*)*pEffect)->v02(0);
         }
         const cSPTransform_s00e6_3ac0* src = (const cSPTransform_s00e6_3ac0*)xform;
@@ -5435,7 +5424,7 @@ void __cdecl FUN_00e63bf0(int* pCell, int effKind, int* pEffect, uint16_t* xform
         local.mTranslation = src->mTranslation;
         local.mScale = src->mScale;
         Matrix33_ctor(local.mRotation.m, src->mRotation.m);
-        if (*(int*)((char*)g_CellGame_s00e6_3ac0 + 0x411c) != *pCell)
+        if (*(int*)(gCellGame + 0x411c) != *pCell)
             FUN_00e5bd30(&local);
         sPartIntersectTarget((void*)*pEffect, (char*)pCell + 0xc0, &local);
     } else if (*pEffect) {
@@ -5474,7 +5463,7 @@ void FixedVec8::DoInsertValue(PairIU* position, const PairIU& value)
         PairIU* pNewEnd = (PairIU*)FUN_0099efa0(mpBegin, position, pNew);
         if (pNewEnd) *pNewEnd = *pValue;
         PairIU* pEnd2 = (PairIU*)FUN_0099efa0(position, mpEnd, pNewEnd + 1);
-        if (mpBegin && mpBegin != mpPoolBegin) operator_delete(mpBegin);
+        if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
         mpBegin = pNew; mpEnd = pEnd2; mpCapacity = pNew + nNew;
     }
 }
@@ -5498,7 +5487,7 @@ void FixedVec44::DoInsertValue(SoundElem* position, const SoundElem& value)
         SoundElem* pNewEnd = (SoundElem*)FUN_00e5c860(mpBegin, position, pNew);
         if (pNewEnd) pNewEnd->CopyFrom(*pValue);
         SoundElem* pEnd2 = (SoundElem*)FUN_00e5c860(position, mpEnd, pNewEnd + 1);
-        if (mpBegin && mpBegin != mpPoolBegin) operator_delete(mpBegin);
+        if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
         mpCapacity = pNew + nNew; mpEnd = pEnd2; mpBegin = pNew;
     }
 }
@@ -5509,25 +5498,25 @@ void FmtObj::Format(wchar_t* buf)
     if (mState != 0 && mState != 4 && mState != 5) {
         int a = v21();
         int b = v22();
-        WStr_Format(buf, L"%d/%d", a, b);
+        ((eastl::basic_string<wchar_t>*)buf)->sprintf(L"%d/%d", a, b);
     }
 }
 
 // @ 0x00e643e0
 void __cdecl FUN_00e643e0(int id)
 {
-    void* cell = ((cObjectPool*)((char*)g_CellGame_s00e6_3ac0 + 0x1c))->Get(id);
+    void* cell = ((cObjectPool*)(gCellGame + 0x1c))->Get(id);
     void* a = *(void**)((char*)cell + 0xfc);
     void* b = *(void**)((char*)cell + 0x100);
     void* c = *(void**)((char*)cell + 0x104);
     if (a && a != *(void**)((char*)CG(0x5190) + 0x10)) {
-        if (FUN_0067de90_s00e6_cbd0()->FUN_00ba54f0(7, (int)a, (int)b, (int)c) == 0) {
-            IContext* stat = FUN_0067de90_s00e6_cbd0()->AddStat(7, 0);
+        if (OnlineSystem()->FUN_00ba54f0(7, (int)a, (int)b, (int)c) == 0) {
+            IContext* stat = OnlineSystem()->AddStat(7, 0);
             stat->SetDataSize(0xc);
             stat->mData.mpBegin[1].mInt = (int)b;
             stat->mData.mpBegin[2].mInt = (int)a;
             stat->mData.mpBegin[3].mInt = (int)c;
-            FUN_00e82dc0(stat);
+            SP::FUN_00e82dc0((uint32_t)stat);
         }
     }
 }
@@ -5552,9 +5541,9 @@ void* __fastcall FUN_00e646d0(void* self)
     char* b = (char*)self;
 #define F32_AT(off) (*(int*)(b + (off)))
     F32_AT(0) = 0;
-    FUN_00743b50_s00e6_3ac0(b + 0x1c);
-    FUN_00743b50_s00e6_3ac0(b + 0x38);
-    FUN_00743b50_s00e6_3ac0(b + 0x54);
+    ConstructHandle(b + 0x1c);
+    ConstructHandle(b + 0x38);
+    ConstructHandle(b + 0x54);
     char* node = b + 0x74;
     F32_AT(0x78) = 0;
     F32_AT(0x7c) = 0;
@@ -5564,9 +5553,9 @@ void* __fastcall FUN_00e646d0(void* self)
     F32_AT(0x7c) = 0;
     *(uint8_t*)(b + 0x80) = 0;
     F32_AT(0x84) = 0;
-    FUN_00743b50_s00e6_3ac0(b + 0x8c);
-    FUN_00743b50_s00e6_3ac0(b + 0xa8);
-    FUN_00743b50_s00e6_3ac0(b + 0xc4);
+    ConstructHandle(b + 0x8c);
+    ConstructHandle(b + 0xa8);
+    ConstructHandle(b + 0xc4);
     char* pool = b + 0xf8;
     F32_AT(0xf0) = (int)pool;
     F32_AT(0xe4) = (int)pool;
@@ -5619,7 +5608,7 @@ void* __fastcall FUN_00e647d0(void* self)
     p[87] = 0;
     p[88] = 0;
     p[89] = 0;
-    FUN_00743b50_s00e6_5ad0((char*)self + 0x168);
+    ConstructHandle((char*)self + 0x168);
     char* list = (char*)self + 0x19c;
     p[0x65] = (int)list;
     p[0x62] = (int)list;
@@ -5653,7 +5642,7 @@ void __cdecl FUN_00e64980(int param1)
     local[0] = param1;
     local[1] = 0x3d97a8e4;
     local[2] = *(int*)0x015a7d0c;
-    CellGfxObj* gfx = (CellGfxObj*)g_CellGfx;
+    CellGfxObj* gfx = (CellGfxObj*)gspCellGfx;
     CellData* r = (CellData*)gfx->mpAt58->v12(local, 2, (void*)0x016b3c28, (void*)0x015a7c4c, 1);
     if (r) {
         SimpleVec* v = &gfx->mVector;
@@ -5770,7 +5759,7 @@ void SP::cPartGfx::Clear(bool destroy)
     // ---- per-attachment slots at +0x2c + i*4 ----
     {
         char ref[4];
-        FUN_00743b50_s00e6_5ad0(ref);
+        ConstructHandle(ref);
         char* att = (char*)FUN_00e4cc40(I(this_, 0x14), ref);
         int n = I(att, 0x18);
         if (n > 0) {
@@ -5806,7 +5795,7 @@ void SP::cPartGfx::Clear(bool destroy)
             }
         }
         I(this_, 0x54) = 0;
-        FUN_00e82130_s00e6_5ad0(ref);
+        ReleaseHandle(ref);
     }
 }
 
@@ -5838,7 +5827,7 @@ static __declspec(noinline) void FUN_00e66010(int hCell, u8 destroy)
 }
 
 // @ 0x00e660e0
-void FUN_00e660e0(int part, int owner)
+__declspec(noinline) void FUN_00e660e0(int part, int owner)
 {
     if (B(part, 0x112) != 0 &&
         SP::sGetSizeRatioToScreen((int)part) > 1 &&
@@ -5855,7 +5844,7 @@ void FUN_00e660e0(int part, int owner)
                 ((PFN_v)VT(old)[4 / 4])((void*)old);
             }
             u32 id = EA::Hash::FNV1_String8("cell_death_continuous", 0x811c9dc5, 1);
-            CreateEffectSafe_s00e6_5ad0(world, id, 0, slot);
+            SP::CreateEffectSafe(world, id, 0, slot);
             void* e = (void*)*slot;
             ((PFN_i)VT(e)[8 / 4])(e, 0);
         }
@@ -5875,7 +5864,7 @@ void FUN_00e661c0(int* p)
     p[1] = p[1] - ((end - beg) >> 2) * 4;
 
     int beg2 = p[5], end2 = p[6];
-    void* r2 = FUN_006f43e0((void*)end2, (void*)end2, (void*)beg2);
+    void* r2 = CopyRefPtrRange((void**)end2, (void**)end2, (void**)beg2);
     ((VecBase_s00e6_61c0*)(p + 5))->DestroyRange(r2, (void*)p[6]);
     p[6] = p[6] - ((end2 - beg2) >> 2) * 4;
 
@@ -5913,7 +5902,7 @@ extern "C" void FUN_00e66280(int a, int b) throw(...)
             break;
         case 0: {
             int x = e->a, y = e->b;
-            void* obj = FUN_0067dd60();
+            void* obj = SP::TextureManager();
             typedef void* (__thiscall *PFN_20)(void*, int, int, int);
             void* res = ((PFN_20)VT(obj)[0x20 / 4])(obj, x, y, 0);
             ((RefVecOwner*)gspCellGfx)->push(res);
@@ -5962,10 +5951,10 @@ void FUN_00e663b0(int map, int key)
     *val = 1;
 
     char ref1[4];
-    FUN_00743b50_s00e6_5ad0(ref1);
+    ConstructHandle(ref1);
     char* a = (char*)FUN_00e4cc40(key, ref1);
     char ref2[4];
-    FUN_00743b50_s00e6_5ad0(ref2);
+    ConstructHandle(ref2);
     char* b = (char*)FUN_00e4cc40(*a, ref2);
 
     int n = I(b, 0x18);
@@ -6012,15 +6001,15 @@ void FUN_00e663b0(int map, int key)
     FUN_00e4fc20(map, val[0x32]);
     FUN_00e4fc20(map, val[0x36]);
 
-    FUN_00e82130_s00e6_5ad0(ref1);
-    FUN_00e82130_s00e6_5ad0(ref2);
+    ReleaseHandle(ref1);
+    ReleaseHandle(ref2);
 }
 
 // @ 0x00e665c0
 void FUN_00e665c0(int map, int id)
 {
     char ref[4];
-    FUN_00743b50_s00e6_5ad0(ref);
+    ConstructHandle(ref);
     char* list = (char*)FUN_00e4cc40(id, ref);
     int n = I(list, 8);
     if (n > 0) {
@@ -6040,17 +6029,17 @@ void FUN_00e665c0(int map, int id)
             case 2: {
                 int sub = I(base, 0x24);
                 if (sub == 0) {
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(10));
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xb));
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xc));
+                    FUN_00e663b0(map, FUN_00e4cce0(10));
+                    FUN_00e663b0(map, FUN_00e4cce0(0xb));
+                    FUN_00e663b0(map, FUN_00e4cce0(0xc));
                 } else if (sub == 1) {
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xd));
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xe));
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0xf));
+                    FUN_00e663b0(map, FUN_00e4cce0(0xd));
+                    FUN_00e663b0(map, FUN_00e4cce0(0xe));
+                    FUN_00e663b0(map, FUN_00e4cce0(0xf));
                 } else if (sub == 2) {
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0x10));
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0x11));
-                    FUN_00e663b0(map, FUN_00e4cce0_s00e6_5ad0(0x12));
+                    FUN_00e663b0(map, FUN_00e4cce0(0x10));
+                    FUN_00e663b0(map, FUN_00e4cce0(0x11));
+                    FUN_00e663b0(map, FUN_00e4cce0(0x12));
                 }
                 break;
             }
@@ -6059,7 +6048,7 @@ void FUN_00e665c0(int map, int id)
             }
         }
     }
-    FUN_00e82130_s00e6_5ad0(ref);
+    ReleaseHandle(ref);
 }
 
 // local eastl map/tree (anchor at +0, root at +4)
@@ -6083,14 +6072,14 @@ void FUN_00e666f0(void)
     lm.root = 0;
 
     char ref[4];
-    FUN_00743b50_s00e6_5ad0(ref);
+    ConstructHandle(ref);
     char* info = (char*)SP::GlobalsGet(ref);
     FUN_00e663b0((int)&lm.anchor, I(info, 0x34));
 
     char* cur = info + 4;
     for (int k = 5; k != 0; --k, cur += 4) {
         char ref2[4];
-        FUN_00743b50_s00e6_5ad0(ref2);
+        ConstructHandle(ref2);
         char* lst = (char*)FUN_00e4cc40(I(cur, 0), ref2);
         int n = I(lst, 0);
         if (n > 0) {
@@ -6098,29 +6087,29 @@ void FUN_00e666f0(void)
             for (int i = 0; i < n; ++i, base += 0xc)
                 FUN_00e665c0((int)&lm.anchor, I(base, 0));
         }
-        FUN_00e82130_s00e6_5ad0(ref2);
+        ReleaseHandle(ref2);
     }
 
-    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(1));
-    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(2));
-    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(4));
-    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(8));
-    FUN_00e4fc20((int)&lm.anchor, FUN_00e4cce0_s00e6_5ad0(7));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0(1));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0(2));
+    FUN_00e663b0((int)&lm.anchor, FUN_00e4cce0(4));
+    FUN_00e663b0((int)&lm.anchor, SP::StaticResourceHandle(8));
+    FUN_00e4fc20((int)&lm.anchor, FUN_00e4cce0(7));
 
-    FUN_00e82130_s00e6_5ad0(ref);
+    ReleaseHandle(ref);
 
     // drain the sub-tree
     void* node = lm.root;
     while (node != 0) {
         lm.DoNukeSubtree(*(void**)node);
         void* next = *(void**)((char*)node + 4);
-        FUN_00f47380(node);
+        operator delete[](node);
         node = next;
     }
 }
 
 // @ 0x00e66840
-int* FUN_00e66840(int cell, u32 id)
+__declspec(noinline) int* FUN_00e66840(int cell, u32 id)
 {
     char* wp = (I(cell, 0x35c) == gspCellGame->midPlayerCell)
              ? (gspCellGfx + 0x161c8)
@@ -6133,7 +6122,7 @@ int* FUN_00e66840(int cell, u32 id)
     xf.assign((void*)(cell + 0x48));
 
     d.pos = gCellWorldCenter;
-    d.scale = g_one_1485720;
+    d.scale = kOne;
     memcpy(&d.m, gCellIdentityRotation, 36);
     d.a = 0;
     d.b = 0;
@@ -6144,7 +6133,7 @@ int* FUN_00e66840(int cell, u32 id)
         effect = 0;
         ((PFN_v)VT(old)[4 / 4])(old);
     }
-    CreateEffectSafe_s00e6_5ad0(world, id, 0, &effect);
+    SP::CreateEffectSafe(world, id, 0, &effect);
 
     // append to the object vector at gspCellGfx + 0x161dc (0x74-byte elements)
     char* g = gspCellGfx;
@@ -6168,12 +6157,12 @@ int* FUN_00e66840(int cell, u32 id)
 // @ 0x00e66980
 void FUN_00e66980(void)
 {
-    FUN_007c3ba0(gEditorViewer);
+    ((SP::cViewer*)gEditorViewer)->Shutdown();
     char* g = gspCellGfx;
     int it = ((Pool_s00e6_6980*)(g + 0x168))->Begin();
     void* o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
     while (o != 0) {
-        FUN_00e65ad0(o, 1);
+        ((SP::cPartGfx*)o)->Clear(true);
         g = gspCellGfx;
         o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
     }
@@ -6202,13 +6191,13 @@ void FUN_00e66980(void)
     ReleaseSlot(g, 0x161a0);
     VCall_i(SP::EffectsManager(), 0x50, 0x1010000);
     ReleaseSlot(g, 0x161b4);
-    FUN_00e82750(P(g, 0x161b0));
+    NotifyObject(P(g, 0x161b0));
     ReleaseSlot(g, 0x161b0);
     VCall_v(P(g, 0x161c4), 0x20);
     ReleaseSlot(g, 0x161c4);
     VCall_i(SP::EffectsManager(), 0x50, 0x1010011);
     ReleaseSlot(g, 0x161bc);
-    FUN_00e82750(P(g, 0x161b8));
+    NotifyObject(P(g, 0x161b8));
     ReleaseSlot(g, 0x161b8);
     VCall_i(SP::ModelManager(), 0x18, 0x1010010);
     ReleaseSlot(g, 0x161c0);
@@ -6216,7 +6205,7 @@ void FUN_00e66980(void)
     ReleaseSlot(g, 0x161a8);
     VCall_i(SP::EffectsManager(), 0x50, 0x1010016);
     ReleaseSlot(g, 0x161ac);
-    FUN_00e82750(P(g, 0x161a4));
+    NotifyObject(P(g, 0x161a4));
     ReleaseSlot(g, 0x161a4);
     VCall_v(P(g, 0x161d0), 0x20);
     ReleaseSlot(g, 0x161d0);
@@ -6226,10 +6215,10 @@ void FUN_00e66980(void)
     ReleaseSlot(g, 0x161cc);
     VCall_i(SP::EffectsManager(), 0x50, 0x1010031);
     ReleaseSlot(g, 0x161d4);
-    FUN_00e82750(P(g, 0x161d8));
+    NotifyObject(P(g, 0x161d8));
     ReleaseSlot(g, 0x161d8);
     if (I(g, 0x3c) != 0) {
-        FUN_007b1950(P(g, 0x3c));
+        ((C20Obj*)P(g, 0x3c))->clear();
         ReleaseSlot(g, 0x3c);
     }
 }
@@ -6281,9 +6270,9 @@ int FUN_00e66e50(int a, int b)
 void FUN_00e66f30(int a, int b, void* pos, float p4, float p5, float p6, float p7, float p8)
 {
     if ((u32)a < (u32)b) {
-        p4 = p4 * g_minus1;
-        p5 = p5 * g_minus1;
-        p6 = p6 * g_minus1;
+        p4 = p4 * kMinusOne;
+        p5 = p5 * kMinusOne;
+        p6 = p6 * kMinusOne;
     }
     int lo = a < b ? a : b;
     int hi = a < b ? b : a;
@@ -6350,10 +6339,10 @@ void FUN_00e67330(int a, int b, float* pos, float radius, int soundId)
           pos[2] >= F(&gCellGameExtents, 0x08) && pos[2] <= F(&gCellGameExtents, 0x14)))
         return;
     char ref[4];
-    FUN_00743b50_s00e6_6980(ref);
+    ConstructHandle(ref);
     const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref));
     if (radius < globals->minDragCollisionSpeed) {
-        FUN_00e82130_s00e6_6980(ref);
+        ReleaseHandle(ref);
         return;
     }
     int key = MakeKey(a, b);
@@ -6366,7 +6355,7 @@ void FUN_00e67330(int a, int b, float* pos, float radius, int soundId)
         rec[4] = I(pos, 0);
         rec[5] = I(pos, 4);
         rec[6] = I(pos, 8);
-        FUN_00e82130_s00e6_6980(ref);
+        ReleaseHandle(ref);
         return;
     }
     int* rec = (int*)((SoundMap*)(gspCellGfx + 0x184))->operatorIndex((KPair*)&key);
@@ -6380,16 +6369,16 @@ void FUN_00e67330(int a, int b, float* pos, float radius, int soundId)
     rec[6] = I(pos, 8);
     rec[9] = 0;
     rec[8] = 0;
-    FUN_00e82130_s00e6_6980(ref);
+    ReleaseHandle(ref);
 }
 
 // @ 0x00e67510
-void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char create)
+__declspec(noinline) void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char create)
 {
     if (create != 0) {
         if (*ppEffect == 0) {
             u32 id = EA::Hash::FNV1_String8("cell_eyegoo_flow", 0x811c9dc5, 1);
-            CreateEffectSafe_s00e6_6980((void*)world, id, 0, ppEffect);
+            SP::CreateEffectSafe((void*)world, id, 0, ppEffect);
             void* e = (void*)*ppEffect;
             ((PFN_i)VT(e)[8 / 4])(e, 0);
         }
@@ -6399,9 +6388,9 @@ void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char
         d.pos.x = gCellWorldCenter.x;
         d.pos.y = gCellWorldCenter.y;
         d.pos.z = gCellWorldCenter.z;
-        d.scale = g_one_1485720;
+        d.scale = kOne;
         d.rot.Assign(*(const Mat3*)gCellIdentityRotation);
-        FUN_00e84150(a5, a6, &d);
+        FUN_00e84150((unsigned char*)a5, a6, (unsigned short*)&d);
         FUN_00e63480((void*)*ppEffect, a3, &d);
         return;
     }
@@ -6423,42 +6412,42 @@ void FUN_00e675f0(void)
 void FUN_00e67610(int id)
 {
     char ref[4];
-    FUN_00743b50_s00e6_6980(ref);
+    ConstructHandle(ref);
     int* list = (int*)FUN_00e4cc40(id, ref);
     for (int i = 0; i < *list; ++i)
-        FUN_00e66280_s00e6_6980(*(int*)(list[1] + i * 0x1c), 0);
-    FUN_00e82130_s00e6_6980(ref);
+        FUN_00e66280(*(int*)(list[1] + i * 0x1c), 0);
+    ReleaseHandle(ref);
 }
 
 // @ 0x00e67670
 void FUN_00e67670(void)
 {
     u32 h;
-    h = EA::Hash::FNV1_String8("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_background_color", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_propulsionJet", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_propulsionCilia", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_propulsionFlagella", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_charged", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_charged_multiple", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_call_avatar", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_call_mate", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("EDT_currency_text_cell_sellItem", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("EDT_currency_text_cell_buyItem", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_egg_L0_autohatch", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_secondaryBeam", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_attack_electrical_primaryBeam", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_continuous", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_oneshot_small", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_oneshot_large", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_oneshot", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_break", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
-    h = EA::Hash::FNV1_String8("cell_death_eaten", 0x811c9dc5, 1); FUN_00e66280_s00e6_6980(h, 0);
+    h = EA::Hash::FNV1_String8("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_dof_distort_blind", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_background_color", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_propulsionJet", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_propulsionCilia", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_propulsionFlagella", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_attack_electrical_charged", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_attack_electrical_charged_multiple", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_call_avatar", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_call_mate", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("EDT_currency_text_cell_sellItem", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("EDT_currency_text_cell_buyItem", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_egg_L0_autohatch", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_attack_electrical_secondaryBeam", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_attack_electrical_primaryBeam", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_death_continuous", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_death_oneshot_small", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_death_oneshot_large", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_death_oneshot", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_death_break", 0x811c9dc5, 1); FUN_00e66280(h, 0);
+    h = EA::Hash::FNV1_String8("cell_death_eaten", 0x811c9dc5, 1); FUN_00e66280(h, 0);
 }
 
 // @ 0x00e67890
-void FUN_00e67890(int cell)
+__declspec(noinline) void FUN_00e67890(int cell)
 {
   int c = cell;
   int slot = 0;
@@ -6516,16 +6505,16 @@ int FUN_00e679e0(CellKey key)
 // @ 0x00e67a60
 char FUN_00e67a60()
 {
-  char* m = *(char**)((char*)gspCellGame + 0x5190);
-  char* r = (char*)FUN_00e679e0(*(CellKey*)(m + 0x10));
+  char* m = *(char**)(gCellGame + 0x5190);
+  char* r = (char*)FUN_00e679e0(KeyAt(m + 0x10));
   return 0 < *(int*)(r + 0x1210);
 }
 
 // @ 0x00e67aa0
 char FUN_00e67aa0()
 {
-  char* m = *(char**)((char*)gspCellGame + 0x5190);
-  char* r = (char*)FUN_00e679e0(*(CellKey*)(m + 0x10));
+  char* m = *(char**)(gCellGame + 0x5190);
+  char* r = (char*)FUN_00e679e0(KeyAt(m + 0x10));
   return 0 < *(int*)(r + 0x120c);
 }
 
@@ -6533,12 +6522,12 @@ char FUN_00e67aa0()
 int FUN_00e67ae0(int state)
 {
   if (state == 0) {
-    char* m = *(char**)((char*)gspCellGame + 0x5190);
-    char* r = (char*)FUN_00e679e0(*(CellKey*)(m + 0x10));
+    char* m = *(char**)(gCellGame + 0x5190);
+    char* r = (char*)FUN_00e679e0(KeyAt(m + 0x10));
     if (*(int*)(r + 0x120c) > 0) return 0;
   } else if (state == 4) {
-    char* m = *(char**)((char*)gspCellGame + 0x5190);
-    char* r = (char*)FUN_00e679e0(*(CellKey*)(m + 0x10));
+    char* m = *(char**)(gCellGame + 0x5190);
+    char* r = (char*)FUN_00e679e0(KeyAt(m + 0x10));
     if (*(int*)(r + 0x120c) <= 0) return 0;
     if (FUN_00e67a60()) return 0;
     state = 0;
@@ -6547,7 +6536,7 @@ int FUN_00e67ae0(int state)
     if (!FUN_00e67a60()) return 0;
     state = 0;
   }
-  char* m = *(char**)((char*)gspCellGame + 0x5190);
+  char* m = *(char**)(gCellGame + 0x5190);
   switch (*(int*)(m + state * 0x10 + 0x80)) {
     case 0: return 0;
     case 1: return state != 3;
@@ -6563,7 +6552,7 @@ void FUN_00e67be0(float dt)
   int i = 0;
   int off = 0;
   do {
-    char* base = *(char**)((char*)gspCellGame + 0x5190);
+    char* base = *(char**)(gCellGame + 0x5190);
     float* p = (float*)(base + off + 0x8c);
     if (0.0f < *p) *p = *p - dt;
     FUN_00e4fe90(i, FUN_00e67ae0(i));
@@ -6579,7 +6568,7 @@ int FUN_00e67c40(int cell, int other)
   if (reinterpret_cast<const SP::cAIData*>(FUN_00e52910(other))->movementStyle != 0) {
     return reinterpret_cast<const SP::cAIData*>(FUN_00e52910(other))->movementStyle;
   }
-  char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+  char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
   return *(int*)(r + 0x1254);
 }
 
@@ -6594,7 +6583,7 @@ void FUN_00e67cb0(int cell, float* out)
     out[3] = one;
     return;
   }
-  char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+  char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
   out[0] = *(float*)(r + 0x1258);
   out[1] = *(float*)(r + 0x1258);
   out[2] = *(float*)(r + 0x1258);
@@ -6617,10 +6606,10 @@ float* FUN_00e67d30(float* out, int cell, int idx)
     return out;
   }
   {
-    char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
-    float n34 = -kf15a7c34;
-    float n38 = -kf15a7c38;
-    float n3c = -kf15a7c3c;
+    char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
+    float n34 = -gCellAxisY[0];
+    float n38 = -gCellAxisY[1];
+    float n3c = -gCellAxisY[2];
     float* m = (float*)(r + idx * 0x48 + 0x18);
     float vx = m[3] * n38;
     vx += m[6] * n3c;
@@ -6665,7 +6654,7 @@ float* FUN_00e67ec0(float* out, int cell, int idx)
     return out;
   }
   {
-    char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+    char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
     float vx = *(float*)(r + idx * 0x48 + 0x0c);
     float vy = *(float*)(r + idx * 0x48 + 0x10);
     float vz = *(float*)(r + idx * 0x48 + 0x14);
@@ -6697,8 +6686,8 @@ void FUN_00e68000(int cell, int idx, cSPTransform_s00e6_7890* out)
     void* q = ((ResMap*)(gspCellGfx + 0x168))->Find(*(unsigned int*)(cell + 0x248));
     int p = *(int*)((char*)q + 0x24);
     if (p != 0) {
-      FUN_00e84150(p, idx, out);
-      char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+      FUN_00e84150((unsigned char*)p, idx, (unsigned short*)out);
+      char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
       float a = *(float*)(r + idx * 0x48 + 0x40);
       float b = *(float*)(r + idx * 0x48 + 0x44);
       float c = *(float*)(r + idx * 0x48 + 0x48);
@@ -6727,20 +6716,20 @@ void FUN_00e68170(int cell)
   float q1[4];
   float q2[4];
   if (*(int*)(cell + 0x170) != 0) {
-    void* t = ((CellPool*)((char*)gspCellGame + 0x1c))->Get(*(unsigned int*)(cell + 0x170));
+    void* t = ((CellPool*)(gCellGame + 0x1c))->Get(*(unsigned int*)(cell + 0x170));
     if (t != 0) {
       char* tp = (char*)t;
       l44 = *(float*)(tp + 0x54) - *(float*)(cell + 0x54);
       l48 = *(float*)(tp + 0x50) - *(float*)(cell + 0x50);
       l4c = *(float*)(tp + 0x4c) - *(float*)(cell + 0x4c);
-      float inv = 1.0f / (float)sqrt((double)((l4c * l4c + l48 * l48) + l44 * l44) + kf13ec4b8);
+      float inv = 1.0f / (float)sqrt((double)((l4c * l4c + l48 * l48) + l44 * l44) + kVectorEpsilon);
       l4c = inv * l4c;
       l44 = l44 * inv;
       l48 = l48 * inv;
-      if ((l44 * l44 + l48 * l48) + l4c * l4c <= kf14851ec) return;
+      if ((l44 * l44 + l48 * l48) + l4c * l4c <= kDirectionEpsilon) return;
       l4c = -l4c; l48 = -l48; l44 = -l44;
       dir[0] = l4c; dir[1] = l48; dir[2] = l44;
-      SP_QuaternionFromFacingAndUp(q1, dir, &kf15a7c40);
+      QuaternionFromFacingAndUp_0069b600(q1, dir, gCellAxisZ);
       *(float*)(cell + 0x14) = q1[0];
       *(float*)(cell + 0x18) = q1[1];
       *(float*)(cell + 0x1c) = q1[2];
@@ -6752,15 +6741,15 @@ void FUN_00e68170(int cell)
       l44 = *(float*)(tp + 0x54) - pf[2];
       SP_normalized_safe(tmp, &l4c);
       FUN_00e67d30(q2, cell, *(int*)(cell + 0x174));
-      float ang = FUN_006994a0(q2, tmp, &kf15a7c40);
-      if (kf15a7c24 <= ang) ang = ang - kf16b3dd0;
-      ang = (ang * kf1488874) * kf1471064;
+      float ang = AngleBetween(q2, tmp, gCellAxisZ);
+      if (gAngleUnit <= ang) ang = ang - gCellTwoPi;
+      ang = (ang * SP::kEffectFade) * gk_1471064;
       float sn = (float)sin((double)ang);
       float cs = (float)cos((double)ang);
       float axis[4];
-      axis[0] = sn * kf15a7c40;
-      axis[1] = sn * kf15a7c44;
-      axis[2] = sn * kf15a7c48;
+      axis[0] = sn * gCellAxisZ[0];
+      axis[1] = sn * gCellAxisZ[1];
+      axis[2] = sn * gCellAxisZ[2];
       axis[3] = cs;
       float* rr = FUN_0046d660(q1, (float*)(cell + 0x5c), axis);
       float* qq = FUN_007dcb00(q2, rr);
@@ -6775,10 +6764,10 @@ void FUN_00e68170(int cell)
   l4c = *(float*)(cell + 8) - *(float*)(cell + 0x4c);
   l44 = *(float*)(cell + 0x10) - *(float*)(cell + 0x54);
   l48 = *(float*)(cell + 0xc) - *(float*)(cell + 0x50);
-  if (kf14851ec < (l4c * l4c + l44 * l44) + l48 * l48) {
+  if (kDirectionEpsilon < (l4c * l4c + l44 * l44) + l48 * l48) {
     l4c = -l4c; l48 = -l48; l44 = -l44;
     dir[0] = l4c; dir[1] = l48; dir[2] = l44;
-    SP_QuaternionFromFacingAndUp(q1, dir, &kf15a7c40);
+    QuaternionFromFacingAndUp_0069b600(q1, dir, gCellAxisZ);
     *(float*)(cell + 0x14) = q1[0];
     *(float*)(cell + 0x18) = q1[1];
     *(float*)(cell + 0x1c) = q1[2];
@@ -6802,7 +6791,7 @@ char FUN_00e68470(int cell, int other)
   ResourceRef_00e68470 obj;
   char* r = (char*)SP::ResourceGetFromHandle(*(int*)(other + 0x108), &obj);
   int a = *(int*)(r + 0xb4);
-  char* st = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+  char* st = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
   int b = SP::sGetSizeRatio(cell, other);
   if ((*(unsigned char*)(r + 0xb0) & 1) != 0 && b == 1) {
     return 1;
@@ -6834,7 +6823,7 @@ char FUN_00e68470(int cell, int other)
 char FUN_00e685b0(int cell)
 {
   if (*(int*)(cell + 0xfc) == 0) return 0;
-  char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+  char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
   return *(char*)(r + 0x1250);
 }
 
@@ -6842,18 +6831,18 @@ char FUN_00e685b0(int cell)
 char FUN_00e685f0(int cell)
 {
   if (*(int*)(cell + 0xfc) == 0) return 0;
-  char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+  char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
   return *(char*)(r + 0x1248);
 }
 
 // @ 0x00e68630
-char FUN_00e68630(int cell)
+__declspec(noinline) char FUN_00e68630(int cell)
 {
   if (*(int*)(cell + 0x248) != 0 && *(int*)(cell + 0xfc) != 0 &&
       *(char*)(cell + 0x112) == 0 &&
       *(int*)(cell + 0x18c) != 0x2b && *(int*)(cell + 0x18c) != 0x2c) {
     if (SP::sGetSizeRatioToScreen(cell) > 1) {
-      char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
+      char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
       if (*(float*)(r + 0x1270) != 0.0f) return 1;
     }
   }
@@ -6863,7 +6852,7 @@ char FUN_00e68630(int cell)
 // @ 0x00e695f0
 double FUN_00e695f0(int param_1, ObjRef ref)
 {
-    int iVar2 = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
+    int iVar2 = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
     const SP::cAIData* slot;
     switch (iVar2) {
     case 0:
@@ -6887,7 +6876,7 @@ double FUN_00e695f0(int param_1, ObjRef ref)
         const SP::cAIData* defaultAI = reinterpret_cast<const SP::cAIData*>(FUN_00e52910(param_1));
         f = defaultAI->electricRecharge;
         if (f == minus1 && ref.a != 0) {
-            int iVar4 = (int)FUN_00e679e0(*(CellKey*)&ref);
+            int iVar4 = (int)FUN_00e679e0(KeyAt(&ref));
             f = *(float*)(iVar4 + 0x125c);
         }
     }
@@ -6897,7 +6886,7 @@ double FUN_00e695f0(int param_1, ObjRef ref)
 // @ 0x00e696a0
 double FUN_00e696a0(int owner, ObjRef ref)
 {
-    int mode = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
+    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
     const SP::cAIData* block;
     switch (mode) {
     case 0:
@@ -6917,7 +6906,7 @@ double FUN_00e696a0(int owner, ObjRef ref)
     }
     float f = block->electricRecharge;
     if (f == -1.0f && ref.a != 0) {
-        int other = (int)FUN_00e679e0_s00e6_95f0(ref);
+        int other = (int)FUN_00e679e0(KeyAt(&ref));
         f = *(float*)(other + 0x1260);
     }
     return f;
@@ -6926,7 +6915,7 @@ double FUN_00e696a0(int owner, ObjRef ref)
 // @ 0x00e69740
 double FUN_00e69740(int owner, ObjRef ref)
 {
-    int mode = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
+    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
     const SP::cAIData* block;
     switch (mode) {
     case 0:
@@ -6946,7 +6935,7 @@ double FUN_00e69740(int owner, ObjRef ref)
     }
     float f = block->electricDischarge;
     if (f == 0.0f && ref.a != 0) {
-        int other = (int)FUN_00e679e0_s00e6_95f0(ref);
+        int other = (int)FUN_00e679e0(KeyAt(&ref));
         f = *(float*)(other + 0x1264);
     }
     return f;
@@ -6967,47 +6956,47 @@ void FUN_00e697e0(float dt)
         sHashInitFlags |= 4;
         sHerbivoreStateId = EA_Hash_FNV1_String8("clg-herbivore", 0x811c9dc5, 1);
     }
-    if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 0) {
-        float f = dt + *(float*)(g_CellGame + 0x51c4);
+    if (*(char*)(*(int*)(gCellGame + 0x5190) + 0xe0) == 0) {
+        float f = dt + *(float*)(gCellGame + 0x51c4);
         if (f > g_14007f4) {
-            *(float*)(g_CellGame + 0x51c4) = f;
-            FUN_00e82be0(sMoveStateId, 1);
+            *(float*)(gCellGame + 0x51c4) = f;
+            SetAssetEnabled(sMoveStateId, true);
         } else {
-            *(float*)(g_CellGame + 0x51c4) = f;
-            FUN_00e82be0(sMoveStateId, 0);
+            *(float*)(gCellGame + 0x51c4) = f;
+            SetAssetEnabled(sMoveStateId, false);
         }
     } else {
-        FUN_00e82be0(sMoveStateId, 0);
+        SetAssetEnabled(sMoveStateId, false);
     }
-    if (*(char*)(*(int*)(g_CellGame + 0x5190) + 0xe1) == 0 &&
-        *(char*)(*(int*)(g_CellGame + 0x5190) + 0xe0) == 1) {
-        float f2 = *(float*)(g_CellGame + 0x51c8) + dt;
+    if (*(char*)(*(int*)(gCellGame + 0x5190) + 0xe1) == 0 &&
+        *(char*)(*(int*)(gCellGame + 0x5190) + 0xe0) == 1) {
+        float f2 = *(float*)(gCellGame + 0x51c8) + dt;
         if (f2 > g_14007f4) {
-            *(float*)(g_CellGame + 0x51c8) = f2;
+            *(float*)(gCellGame + 0x51c8) = f2;
             char c1 = FUN_00e67aa0();
             int a = c1 ? sCarnivoreStateId : sHerbivoreStateId;
             char c2 = FUN_00e67aa0();
             int b = c2 ? sHerbivoreStateId : sCarnivoreStateId;
-            FUN_00e82be0(a, 1);
-            FUN_00e82be0(b, 0);
+            SetAssetEnabled(a, true);
+            SetAssetEnabled(b, false);
         } else {
-            *(float*)(g_CellGame + 0x51c8) = f2;
-            FUN_00e82be0(sCarnivoreStateId, 0);
-            FUN_00e82be0(sHerbivoreStateId, 0);
+            *(float*)(gCellGame + 0x51c8) = f2;
+            SetAssetEnabled(sCarnivoreStateId, false);
+            SetAssetEnabled(sHerbivoreStateId, false);
         }
         ((cUIHints*)FUN_0067cac0())->Update();
         return;
     }
-    FUN_00e82be0(sCarnivoreStateId, 0);
-    FUN_00e82be0(sHerbivoreStateId, 0);
+    SetAssetEnabled(sCarnivoreStateId, false);
+    SetAssetEnabled(sHerbivoreStateId, false);
     ((cUIHints*)FUN_0067cac0())->Update();
 }
 
 // @ 0x00e699b0
-bool FUN_00e699b0(int* ref, int partType)
+__declspec(noinline) bool FUN_00e699b0(int* ref, int partType)
 {
     if (*ref == 0) return false;
-    int res = (int)FUN_00e679e0_s00e6_95f0(*(ObjRef*)ref);
+    int res = (int)FUN_00e679e0(KeyAt(ref));
     return 0 < *(int*)(res + 0x1204 + partType * 4);
 }
 
@@ -7017,7 +7006,7 @@ void FUN_00e699f0(int cell, int id, int unused, cSPTransform_s00e6_95f0* outXf)
     cSPTransform_s00e6_95f0 local;
     local.mFlags = 0;
     local.mModCount = 0;
-    local.mTranslation[0] = g_16b3c28_s00e6_95f0;
+    local.mTranslation[0] = gCellWorldCenter.x;
     local.mTranslation[1] = gCellWorldCenter.y;
     local.mTranslation[2] = gCellWorldCenter.z;
     local.mScale = 1.0f;
@@ -7034,7 +7023,7 @@ static void FUN_00e5f4d0(int handle, float dist, float to, const float* target)
 {
     if (dist == 0.0f) return;
     cCell* cell = (cCell*)gspCellGame->mCells.Get(handle);
-    float t = (float)FUN_01041cd0(0, to, dist);
+    float t = (float)FUN_01041cd0(0.0f, to, dist);
     Vector3f pos;
     pos.x = cell->mPosition.x + (target[0] - cell->mPosition.x) * t;
     pos.y = cell->mPosition.y + (target[1] - cell->mPosition.y) * t;
@@ -7150,7 +7139,7 @@ bool FUN_00e69e00(int idA, int idB, int kind, float duration, float startTime)
 // @ 0x00e69f90
 int FUN_00e69f90(int cell, int slot)
 {    if (*(int*)(cell + 0x108) == SP::StaticResourceHandle(0x14)) {
-        FUN_00e679e0_s00e6_95f0(*(ObjRef*)(cell + 0xfc));
+        FUN_00e679e0(KeyAt(cell + 0xfc));
         if (slot == 6) return cell + 0x390;
         if (slot == 7) return cell + 0x391;
     } else if (*(int*)(cell + 0x108) == SP::StaticResourceHandle(0x18)) {
@@ -7207,7 +7196,7 @@ bool FUN_00e6a090(int idA, int idB, int kind, float duration, float startTime)
 bool FUN_00e6a1f0(int cell)
 {
     if (*(int*)(cell + 0xfc) == 0) return false;
-    int res = (int)FUN_00e679e0_s00e6_95f0(*(ObjRef*)(cell + 0xfc));
+    int res = (int)FUN_00e679e0(KeyAt(cell + 0xfc));
     return *(float*)(res + 0x1270) != 0.0f;
 }
 
@@ -7286,7 +7275,7 @@ void FUN_00e6b370(void* cell)
             I(cell, 0x11c) = lookKind;
             I(cell, 0x120) = sChooseRandomLookatTarget(cell, lookKind, state, (int*)((char*)cell + 0x124));
             int t = I(I(gCellGame, 0x5190), 0x74);
-            uint32 r = gRandomLCG.RandomUint32Uniform(1000);
+            uint32 r = SP::sMathRandom.RandomUint32Uniform(1000);
             I(cell, 0x128) = (int)(r + 500 + t);
         }
 
@@ -7299,7 +7288,7 @@ void FUN_00e6b370(void* cell)
 }
 
 // @ 0x00e6b500
-extern "C" bool FUN_00e6b500(void* cell) throw(...)
+extern "C" __declspec(noinline) bool FUN_00e6b500(void* cell) throw(...)
 {
     int avatar = I(gCellGame, 0x411c);
     if (avatar != 0 && I(cell, 0) != avatar) {
@@ -7407,7 +7396,7 @@ void FUN_00e6b5d0(float* out, const float* pos, void* cell)
 }
 
 // @ 0x00e6b9b0
-void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* cell, int id, int a5)
+__declspec(noinline) void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* cell, int id, int a5)
 {
     cIVisualEffect* fx = (cIVisualEffect*)((Registry*)(gCellGame + 0x1c))->GetSafe(id);
     if (fx == 0 || B_s00e6_b370(fx, 0x112) != 0) {
@@ -7450,7 +7439,7 @@ void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* c
     xf.mTranslation[2] = gT_016b3c28[2];
     xf.mScale = gOne;
     Matrix33_ctor(xf.mRotation, &gMatrix_016b3dac);
-    FUN_00e68000(fx, a5, &xf);
+    FUN_00e68000((int)fx, a5, (cSPTransform_s00e6_7890*)&xf);
 
     float x0 = xf.mTranslation[0], y0 = xf.mTranslation[1], z0 = xf.mTranslation[2];
     float out[3];
@@ -7470,7 +7459,7 @@ void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* c
 }
 
 // @ 0x00e6bc10
-void sUpdateChargingEffect(void* world, IntVec* vec, uint32* key, void* a4, void* a5, uint8 b, float f)
+__declspec(noinline) void sUpdateChargingEffect(void* world, IntVec* vec, uint32* key, void* a4, void* a5, uint8 b, float f)
 {
     int alive = 0;
     if (b != 0) {
@@ -7515,7 +7504,7 @@ void sUpdateChargingEffect(void* world, IntVec* vec, uint32* key, void* a4, void
                     xf.mScale = gOne;
                     for (int k = 0; k < 9; k++)
                         xf.mRotation[k] = gR_016b3c60[k];
-                    FUN_00e84150((int)a4, i, &xf);
+                    FUN_00e84150((unsigned char*)a4, i, (unsigned short*)&xf);
                     float s = f * gTwo;
                     xf.mScale = (s < gMinPos) ? gMinPos : s;
                     xf.mModCount = (uint16)(xf.mModCount + 1);
@@ -7553,7 +7542,7 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
     // A type-1 record is always eligible; every other type must appear in the target cell's own
     // placed-object list. Types 8/9 additionally consult the target creature's state and the list.
     for (int i = 0; i < 131; i++) {
-        CellSpawn& e = gCellSpawns[i];
+        CellSpawn& e = ((CellSpawn*)gCellSpawns)[i];
         if (e.f0 != (int)a3 || (e.flag != (int)mismatch && e.flag != 2))
             continue;
         if (e.type != 1 && !CellListHasValue(handle, e.type))
@@ -7612,7 +7601,7 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
     // Nothing weighed: fall back to the untyped (type 0) records over the whole table.
     if (total == 0.0f) {
         for (int i = 0; i < 131; i++) {
-            CellSpawn& e = gCellSpawns[i];
+            CellSpawn& e = ((CellSpawn*)gCellSpawns)[i];
             if (e.f0 != (int)a3 || (e.flag != (int)mismatch && e.flag != 2) || e.type != 0)
                 continue;
             total = total + e.weight;
@@ -7620,7 +7609,7 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
         }
     }
 
-    double draw = gMathRandom.RandomDoubleUniform() * (double)total;
+    double draw = SP::sMathRandom.RandomDoubleUniform() * (double)total;
     if (draw > (double)total)
         draw = (double)total;
     if (draw < 0.0)
@@ -7628,11 +7617,11 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
     float remaining = (float)draw;
     for (int i = 0; i < n; i++) {
         const int idx = picked[i];
-        remaining = remaining - gCellSpawns[idx].weight;
+        remaining = remaining - ((CellSpawn*)gCellSpawns)[idx].weight;
         if (remaining <= 0.0f) {
-            *outB = gCellSpawns[idx].outB;
-            *outA = gCellSpawns[idx].outA;
-            return gCellSpawns[idx].f1;
+            *outB = ((CellSpawn*)gCellSpawns)[idx].outB;
+            *outA = ((CellSpawn*)gCellSpawns)[idx].outA;
+            return ((CellSpawn*)gCellSpawns)[idx].f1;
         }
     }
     *outA = 0;
@@ -7751,7 +7740,7 @@ void FUN_00e6d4a0(CellKey* key, int* outA, int* outB)
 // @ 0x00e6d560
 void FUN_00e6d560()
 {
-    IContext* p = FUN_0067de90_s00e6_cbd0()->AddStat(0, 1);
+    IContext* p = OnlineSystem()->AddStat(0, 1);
     p->SetDataSize(3);
     p->mData.mpBegin[0].mInt = gspCellGame_s00e6_cbd0->mpLevelInfo->mField74;
     p->mData.mpBegin[1].mInt = gspCellGame_s00e6_cbd0->mpLevelInfo->mField1c;
@@ -7767,7 +7756,7 @@ void FUN_00e6d560()
 // @ 0x00e6d600
 int FUN_00e6d600()
 {
-    IContext* p = FUN_0067de90_s00e6_cbd0()->AddStat(0, 5);
+    IContext* p = OnlineSystem()->AddStat(0, 5);
     p->SetDataSize(2);
     p->mData.mpBegin[0].mInt = gspCellGame_s00e6_cbd0->mpLevelInfo->mField74;
     cCell* c = gspCellGame_s00e6_cbd0->mCells.GetCell(gspCellGame_s00e6_cbd0->mHandle411c);
@@ -7790,7 +7779,7 @@ bool FUN_00e6d680(cCell* c)
 }
 
 // @ 0x00e6d6d0
-float FUN_00e6d6d0(cCell* c)
+__declspec(noinline) float FUN_00e6d6d0(cCell* c)
 {
     float r = 0.7f;
     if (c->mKey.a != 0 && !FUN_00e6d680(c)) {
@@ -7840,10 +7829,10 @@ void FUN_00e6d8f0(int handle, int)
     // the animation channels of the cell's model: one 4-byte cursor per range, reset by
     // 0x00743b50 and then seeded from the cell's type (and from the channels it lists)
     int it1;
-    FUN_00743b50(&it1);
+    ConstructHandle(&it1);
     int* p1 = (int*)SP::ResourceGetFromHandle(cell->mType, &it1);
     int it2;
-    FUN_00743b50(&it2);
+    ConstructHandle(&it2);
     SP::ResourceGetFromHandle(*p1, &it2);
 
     int k;
@@ -7876,8 +7865,8 @@ void FUN_00e6d8f0(int handle, int)
     if (cell->mEffectGroup == gspCellGame_s00e6_cbd0->mSel4100 && gspCellGfx_s00e6_cbd0->mField16254 < 0x10)
         FUN_00e51930((char*)cell);
 
-    FUN_00e82130(&it2);
-    FUN_00e82130(&it1);
+    ReleaseHandle(&it2);
+    ReleaseHandle(&it1);
 }
 
 // @ 0x00e6dae0
@@ -7931,7 +7920,7 @@ void CellRecenterWorld(const Vector3f& newCenter, float scale)
     for (cCell_s00e6_db70* pCell = (cCell_s00e6_db70*)gspCellGame_s00e6_db70->mCells.Next(&index); pCell; pCell = (cCell_s00e6_db70*)gspCellGame_s00e6_db70->mCells.Next(&index)) {
         Vector3f pos = (pCell->mPosition - center) * invScale;
         float radius = pCell->mRadius;
-        pCell->mModifier.AccumulateScaled(&msg);
+        pCell->mModifier.AccumulateScaled(*(const Modifier*)&msg);
         pCell->SetPosition(pos);
         pCell->SetRadius(radius * invScale);
         pCell->mVelocity *= invScale;
@@ -7962,7 +7951,7 @@ void CellRecenterWorld(const Vector3f& newCenter, float scale)
     }
 
     for (int i = 0; i < (int)(gspCellGfx_s00e6_db70->mModifiersEnd - gspCellGfx_s00e6_db70->mModifiersBegin); i++)
-        ((Modifier*)&gspCellGfx_s00e6_db70->mModifiersBegin[i])->AccumulateScaled(&msg);
+        ((Modifier*)&gspCellGfx_s00e6_db70->mModifiersBegin[i])->AccumulateScaled(*(const Modifier*)&msg);
     gspCellGfx_s00e6_db70->mScale *= invScale;
 
     gspCellCamera->mPosition -= center;
@@ -8034,7 +8023,7 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     }
 
     float speed = CellSpeedFactor(self, flags, (float)dist);
-    a2 = (self->mHasPath ? 1.0f : 0.5f) * (float)((double)a2 / CellLevelRatio(self));
+    a2 = (self->mHasPath ? 1.0f : 0.5f) * (float)((double)a2 / CellLevelRatio((int)self));
     if (self->mIndex != gspCellGame_s00e6_e8c0->mAvatarCellIndex) {
         cHandleRef h;
         CellScales* sc = GetCellScales(&h);
@@ -8052,7 +8041,7 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     }
     speed = speed * a3;
 
-    if (self->mState == 0 || self->mState == 0x28 || !(1.5258789e-05f > CellTurnLimit(self))) {
+    if (self->mState == 0 || self->mState == 0x28 || !(1.5258789e-05f > CellTurnLimit((SomeObj*)self))) {
         float angle = CellTurnAngle(self);
         static float sQuarter = kQuarterPi;
         float absAngle = (float)fabs(angle);
@@ -8094,7 +8083,7 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
         }
     }
 
-    float scale = CellTurnLimit(self);
+    float scale = CellTurnLimit((SomeObj*)self);
     Vector3 n1, n2;
     if (flags & 8) {
         CellSteerA(target, &self->mHeading, pos, a2, a1, &v);
@@ -8106,7 +8095,7 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
         v = Scaled(v, scale);
         self->mTurnDistance = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
     } else if (flags & 4) {
-        float s = CellSteerRateB(self);
+        float s = CellSteerRateB((int)self);
         bool ok = CellSteerB(CellFacing(&n2, self), target, &self->mHeading, pos, a2, s, a3,
                              (flags & 2) == 2, a1, &v);
         if (!ok) {
@@ -8163,17 +8152,17 @@ void FUN_00e71520(char* cell, int param2, int* param3)
     cmd->arg34 = -1;
     cmd->arg38 = 0; cmd->arg3c = 0;
     cmd->f40 = 0.0f; cmd->f44 = 0.0f;
-    cmd->from48 = gFwd_16b3c28; cmd->from4c = gFwd_16b3c2c; cmd->from50 = gFwd_16b3c30;
-    cmd->to54   = gFwd_16b3c28; cmd->to58   = gFwd_16b3c2c; cmd->to5c   = gFwd_16b3c30;
-    cmd->dir60 = gBasis_15a7c4c; cmd->dir64 = gBasis_15a7c50;
-    cmd->dir68 = gBasis_15a7c54; cmd->dir6c = gBasis_15a7c58;
+    cmd->from48 = gCellWorldCenter.x; cmd->from4c = gCellWorldCenter.y; cmd->from50 = gCellWorldCenter.z;
+    cmd->to54   = gCellWorldCenter.x; cmd->to58   = gCellWorldCenter.y; cmd->to5c   = gCellWorldCenter.z;
+    cmd->dir60 = kQuatIdentity.v.x; cmd->dir64 = kQuatIdentity.v.y;
+    cmd->dir68 = kQuatIdentity.v.z; cmd->dir6c = kQuatIdentity.w;
     cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
     cmd->x04 = 0; cmd->x08 = 0;
 
     void* s = FUN_00e52910_s00e7_1520((int)ent);
     int num;
     if (*(int*)s == 0x1001 || gspCellGame->mAvatarCellIndex == *(int*)cell) {
-        int x = FUN_00e679e0(*(int*)(cell + 0xfc), *(int*)(cell + 0x100), *(int*)(cell + 0x104));
+        int x = FUN_00e679e0(KeyAt(cell + 0xfc));
         num = *(int*)(x + 0x126c);
         if (n <= num) num = n;
     } else {
@@ -8202,23 +8191,23 @@ void FUN_00e71520(char* cell, int param2, int* param3)
         cmd2->arg38 = kind;
         cmd2->arg3c = *(int*)(cell + 0x108);
         cmd2->f40 = 0.0f; cmd2->f44 = 0.0f;
-        cmd2->from48 = gFwd_16b3c28; cmd2->from4c = gFwd_16b3c2c; cmd2->from50 = gFwd_16b3c30;
-        cmd2->to54   = gFwd_16b3c28; cmd2->to58   = gFwd_16b3c2c; cmd2->to5c   = gFwd_16b3c30;
-        cmd2->dir60 = gBasis_15a7c4c; cmd2->dir64 = gBasis_15a7c50;
-        cmd2->dir68 = gBasis_15a7c54; cmd2->dir6c = gBasis_15a7c58;
+        cmd2->from48 = gCellWorldCenter.x; cmd2->from4c = gCellWorldCenter.y; cmd2->from50 = gCellWorldCenter.z;
+        cmd2->to54   = gCellWorldCenter.x; cmd2->to58   = gCellWorldCenter.y; cmd2->to5c   = gCellWorldCenter.z;
+        cmd2->dir60 = kQuatIdentity.v.x; cmd2->dir64 = kQuatIdentity.v.y;
+        cmd2->dir68 = kQuatIdentity.v.z; cmd2->dir6c = kQuatIdentity.w;
         cmd2->flag70 = 0;
         cmd2->flag74 = (char)(*(int*)cell == gspCellGame->mAvatarCellIndex);
         cmd2->flag78 = 0;
         cmd2->x04 = 0; cmd2->x08 = 0;
 
         void* c = gspCellGame->mCellPool.Get(id);
-        *(float*)((char*)c + 0x90) = gFwd_16b3c28;
-        *(float*)((char*)c + 0x94) = gFwd_16b3c2c;
-        *(float*)((char*)c + 0x98) = gFwd_16b3c30;
+        *(float*)((char*)c + 0x90) = gCellWorldCenter.x;
+        *(float*)((char*)c + 0x94) = gCellWorldCenter.y;
+        *(float*)((char*)c + 0x98) = gCellWorldCenter.z;
 
         if ((gspCellGame->mAvatarCellIndex == *(int*)cell || gspCellGame->mAvatarCellIndex == *(int*)c)
             && *(int*)((char*)c + 0x248) != 0) {
-            void* r = SP::sFindOrCreateUI(*(int*)c, (float)*(int*)((char*)c + 0x244) * gk_1440f84);
+            void* r = SP::sFindOrCreateUI(*(int*)c, (float)*(int*)((char*)c + 0x244) * gCellSixth);
             if (r != 0) *(float*)((char*)r + 0x24) = gk_1471064;
         }
 
@@ -8268,8 +8257,8 @@ void FUN_00e71c00(int param1, int param2, float param3)
     StepCell((Cell_s00e6_e8c0*)param1, param3, local[0], range, uVar4, 0);
 }
 
-extern "C" void __cdecl FUN_00e82cf0(uint32_t id, int a, int b);          // 0x00e82cf0
-extern "C" void  FUN_00e394f0(u32 id, void* a, void* b, void* c, void* d); // 0x00e394f0
+namespace SP { void __cdecl FUN_00e82cf0(uint32_t a, uint32_t b, uint32_t c); }          // 0x00e82cf0
+struct IVec; IVec* FUN_00e394f0(unsigned int id, Vector3* a, Vector3* b, Vector3* c, Vector3* d); // 0x00e394f0
 
 // Tells telemetry and the tutorial about a cell the player killed.
 // @ 0x00e514c0
@@ -8277,7 +8266,7 @@ static __declspec(noinline) void FUN_00e514c0(cCell* cell)
 {
     if (gspCellGame->mbTutorial)
         return;
-    SP::cTelemetryItem* item = FUN_0067de90_s00e6_cbd0()->AddStat(0, 2);
+    SP::cTelemetryItem* item = OnlineSystem()->AddStat(0, 2);
     item->SetDataSize(4);
     item->mData.mpBegin[0].mInt = gspCellGame->mpSerializableData->mTime;
     item->mData.mpBegin[1].mInt = gspCellGame->mpSerializableData->mLevel;
@@ -8292,10 +8281,10 @@ static __declspec(noinline) void FUN_00e5c8e0(int id)
 {
     if (gspCellGame->mbTutorial || id == 0)
         return;
-    FUN_00e82cf0(0xd456d958, 1, 1);
+    SP::FUN_00e82cf0(0xd456d958, 1, 1);
     cObjectPool& cells = gspCellGame->mCellPool;
     cCell* cell = (cCell*)cells.Get(id);
-    SP::cTelemetryItem* item = FUN_0067de90_s00e6_cbd0()->AddStat(0, 0);
+    SP::cTelemetryItem* item = OnlineSystem()->AddStat(0, 0);
     item->SetDataSize(4);
     item->mData.mpBegin[0].mInt = gspCellGame->mpSerializableData->mTime;
     item->mData.mpBegin[1].mInt = gspCellGame->mpSerializableData->mLevel;
@@ -8307,7 +8296,7 @@ static __declspec(noinline) void FUN_00e5c8e0(int id)
 bool FUN_00e72060(cCell* cell, int killer, int, float)
 {
     cell->mFlag113 = 1;
-    ((cTriggerMgr_s00e7_1520*)GetTriggerMgr())->SetModal(1);
+    ((Screen*)GetTriggerMgr())->setModal(1);
     *(char*)(gCellUI + 0x936) = 1;
     FUN_00e5c8e0(killer);
 
@@ -8464,7 +8453,7 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     *(float*)((char*)r3 + 0xc) = f * g_1486d94;
 
     cSPTransform_s00e7_2430 local;
-    local.copyFrom(*(cSPTransform_s00e7_2430*)((char*)self + 0x48));
+    local.copyFrom((int)((char*)self + 0x48));
     local.invert();
     local.compose(*(cSPTransform_s00e7_2430*)((char*)edi_obj + 0x48));
     int att = SP_sAttach(*self, -1, *edi_obj, &local, 0);
@@ -8538,14 +8527,14 @@ int FUN_00e72910(int* self, int* other, int kind)
 // @ 0x00e72ac0
 void FUN_00e72ac0()
 {
-    ((ModalObj*)SP::TribeRelationshipManager())->setModal(0);
-    *(uint8_t*)(gspCellState + 0x936) = 0;
+    ((Screen*)SP::TribeRelationshipManager())->setModal(0);
+    *(uint8_t*)(gCellUI + 0x936) = 0;
     FUN_00e6d560();
     FUN_00e59800(0);
     void* effect = 0;
-    SP_CreateEffectSafe(*(int*)(gspCellGfx_s00e7_2430 + 0x161c8), 0xa1b0293d, 0, (int)&effect);
+    SP::CreateEffectSafe(*(void**)(gspCellGfx + 0x161c8), 0xa1b0293d, 0, &effect);
     if (effect) ((void(__thiscall*)(void*, int))(*(void***)effect)[2])(effect, 0);
-    *(uint8_t*)(gspCellState + 0x936) = 1;
+    *(uint8_t*)(gCellUI + 0x936) = 1;
     if (effect) ((void(__thiscall*)(void*))(*(void***)effect)[1])(effect);
 }
 
@@ -8610,7 +8599,7 @@ void FUN_00e72c80()
         pos[2] = *(int*)((char*)e2 + 0x104);
     }
     int* lvl = *(int**)(gspCG + 0x5190);
-    FUN_00e82c10(pos, *(int*)((char*)lvl + 0x74), *(int*)((char*)lvl + 0x70),
+    SP::FUN_00e82c10(pos, *(int*)((char*)lvl + 0x74), *(int*)((char*)lvl + 0x70),
                  *(int*)((char*)lvl + 0x6c));
     FUN_00e4f660(1);
 
@@ -8780,7 +8769,7 @@ void FUN_00e732d0(int* cell, int* target, int posIndex, int hitKind, int impulse
     if (*(char*)((char*)cell + 0x17f) != 0) return;
 
     int id = *cell;
-    cObjectPool* cells = (cObjectPool*)((char*)gspCellGame_s00e7_2430 + 0x1c);
+    cObjectPool* cells = (cObjectPool*)(gCellGame + 0x1c);
     void* e = cells->Get(id);
     float f = FUN_00e6d200((cCell*)e, 0, 0x1c, *(int*)((char*)e + 0x1b0));
     FUN_00e51ee0(0x26, f, *cell, *target, posIndex, hitKind, 0, 0, 0, 0,
@@ -8814,7 +8803,7 @@ void sUpdateGfx()
         avgSpeed = sum * 0.25f;
         FUN_00e826b0(gspCellGfx_s00e7_3f60->mAudioHandle, 0xf03e3ddf, SseClamp((avatar->mTransform.mScale - 0.5f) * 0.6666667f, 0.0f, 1.0f));
 
-        IMessageServer* server = EA::Messaging::GetServer();
+        IMessageServer* server = (IMessageServer*)EA::Messaging::GetServer();
         if (server) {
             Vector3f pos;
             if (IsCursorMode())
@@ -8908,7 +8897,7 @@ void sUpdateGfx()
         if (CELL_I(cell, 0x35c) == gspCellGame_s00e7_3f60->midPlayerCell) {
             if (CellWantsPlayerEffect(cell)) {
                 if (!gfx->mpPlayerEffect) {
-                    SP::CreateEffectSafe(world, 0xb71008db, 0, &gfx->mpPlayerEffect);
+                    SP::CreateEffectSafe((SP::IEffectsT_s00628450*)world, 0xb71008db, 0, (int)&gfx->mpPlayerEffect);
                     gfx->mpPlayerEffect->Start(0);
                 }
                 gfx->mpPlayerEffect->SetTransform(&cell->mTransform);
@@ -8970,7 +8959,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     if (size == 0.0f) {
         float scale;
         if (level != -1)
-            scale = kLevelSize_s00e7_4a20[level] * 0.033333335f;
+            scale = kLevelSize[level] * 0.033333335f;
         else
             scale = 1.0f;
         size = scale / gspCellGame_s00e7_4a20->mField514c * SP::RandomInRange(def->mField304) * sizeScale;
@@ -8991,10 +8980,10 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
         Quat* q = &cell->mOrientation;
         float w;
         if (orient == 0) {
-            float half = (float)(gMathRandom.RandomDoubleUniform() * kTwoPi * 0.5f);
+            float half = (float)(SP::sMathRandom.RandomDoubleUniform() * kTwoPi * 0.5f);
             float s = (float)sin(half);
             float c = (float)cos(half);
-            Vector3f axis(s * kUnitZ.x, s * kUnitZ.y, s * kUnitZ.z);
+            Vector3f axis(s * gCellAxisZ[0], s * gCellAxisZ[1], s * gCellAxisZ[2]);
             q->v.x = axis.x; q->v.y = axis.y; q->v.z = axis.z;
             w = c;
         } else {
@@ -9018,7 +9007,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
         cell->mVelocity.y = v->y;
         cell->mVelocity.z = v->z;
     } else {
-        cell->mVelocity = kVec3Zero;
+        cell->mVelocity = gCellWorldCenter;
     }
     cell->mRelativeElevation = elevation;
     cell->mOpacity = 1.0f;
@@ -9038,13 +9027,13 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     cell->mField118 = 0;
     cell->mField120 = 0;
     cell->mField124 = 0;
-    cell->mField12c = Vector3f(kUnitZ.x * 10.0f + pos->x, kUnitZ.y * 10.0f + pos->y, kUnitZ.z * 10.0f + pos->z);
+    cell->mField12c = Vector3f(gCellAxisZ[0] * 10.0f + pos->x, gCellAxisZ[1] * 10.0f + pos->y, gCellAxisZ[2] * 10.0f + pos->z);
     cell->mField138 = *(Vector3*)&cell->mField12c;
     cell->mField144 = 0;
     cell->mField1c0 = 1.0f;
-    cell->mVisualTransform.mRotation = kMatrix3Identity;
+    cell->mVisualTransform.mRotation = *(const Matrix3*)gCellIdentityRotation;
     cell->mVisualTransform.mScale = 1.0f;
-    cell->mVisualTransform.mTranslation = kVec3Zero;
+    cell->mVisualTransform.mTranslation = gCellWorldCenter;
     cell->mVisualTransform.mFlags = 0;
     cell->mVisualTransform.mModificationCount = 0;
     {
@@ -9073,8 +9062,8 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     cell->mField35c = group;
 
     Vector3 center;
-    FUN_00e6d790(cell, &center, &radiusOrFlag.radius);
-    cell->mField360 = FUN_00e868f0(group, &center, radiusOrFlag.radius, id);
+    FUN_00e6d790((cCell*)cell, (Vector3f*)&center, &radiusOrFlag.radius);
+    cell->mField360 = FUN_00e868f0(group, (const Vector3f*)&center, radiusOrFlag.radius, id);
     if (group == gspCellGame_s00e7_4a20->midPlayerCell) {
         int f = filter;
         if (f == -1) {
@@ -9115,7 +9104,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
         break;
     }
     double limit = info->mLimit;
-    double v = gMathRandom.RandomDoubleUniform() * limit;
+    double v = SP::sMathRandom.RandomDoubleUniform() * limit;
     if (v < limit) {
         if (v < 0.0)
             v = 0.0;
@@ -9132,7 +9121,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
 void FUN_00e76880(void* cell, float dt)
 {
     B_s00e7_6880(cell, 0x1ac) = 0;
-    if (FUN_00e68630_s00e7_6880((int)cell)) {
+    if (FUN_00e68630((int)cell)) {
         B_s00e7_6880(cell, 0x1ac) = 1;
         int hSource = FUN_00e69580((int*)cell);
         int* res = GetCellResource(*(ResourceKey*)((char*)cell + 0xfc));
@@ -9158,7 +9147,7 @@ void FUN_00e76880(void* cell, float dt)
                 xf.mRotation[k * 3 + 2] = gCellTileOrient.m[k].z;
             }
             for (int i = 0; i < n; i++) {
-                FUN_00e68000((int)cell, I(res, 0x1278 + i * 4), &xf);
+                FUN_00e68000((int)cell, I(res, 0x1278 + i * 4), (cSPTransform_s00e6_7890*)&xf);
                 FUN_00e76660((int*)cell, hSource, &xf.mScale);
                 F(cell, 0x374) = 0.0f;
             }
@@ -9180,7 +9169,7 @@ void FUN_00e76a80(void* cell, float dt)
 }
 
 // @ 0x00e76af0
-extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5) throw(...)
+extern "C" __declspec(noinline) int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5) throw(...)
 {
     float facing[3];
     facing[0] = gOrientUp[0];
@@ -9239,7 +9228,7 @@ extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int 
 }
 
 // @ 0x00e76d70
-int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int a6)
+__declspec(noinline) int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int a6)
 {
     float facing[3];
     facing[0] = gOrientUp[0];
@@ -9383,7 +9372,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
             }
             if (skip) {
                 acc += (float)e[3];
-                double r = gRandomLCG_s00e7_6880.RandomDoubleUniform() * (double)acc;
+                double r = SP::sMathRandom.RandomDoubleUniform() * (double)acc;
                 if (r < 0.0)
                     r = 0.0;
                 if (r < (double)(float)e[3])
@@ -9398,7 +9387,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
         int base = tbl[0] + chosen * 0x1c;
         int kind = I(base, 0);
         if (kind == 2) {
-            int n = (int)gRandomLCG_s00e7_6880.RandomUint32Uniform(U(base, 0x14));
+            int n = (int)SP::sMathRandom.RandomUint32Uniform(U(base, 0x14));
             int num = I(base, 0x10) + n;
             if (0 < num) {
                 do {
@@ -9413,7 +9402,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
             float hi = (float)I(base, 0xc);
             if (hi == 0.0f)
                 hi = radius;
-            int n = (int)gRandomLCG_s00e7_6880.RandomUint32Uniform(U(base, 0x14));
+            int n = (int)SP::sMathRandom.RandomUint32Uniform(U(base, 0x14));
             int num = I(base, 0x10) + n;
             int hasPool = 0;
             int r = FUN_00e50990(I(base, 4));
@@ -9430,7 +9419,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
             if (0 < num) {
                 int cnt = num;
                 do {
-                    double rnd = gRandomLCG_s00e7_6880.RandomDoubleUniform();
+                    double rnd = SP::sMathRandom.RandomDoubleUniform();
                     float t = (float)((double)(hi - lo) * rnd + (double)lo);
                     float* o1 = SP::sRandomDirection2();
                     float p0 = pos[0] + t * o1[0];
@@ -9473,7 +9462,7 @@ bool FUN_00e778b0(int* p)
     cSpawnCell* c = (cSpawnCell*)cells.GetSafe(h);
     if (c == 0)
         return false;
-    int r = SP::sExpel(c, -1, SP::StaticResourceHandle(8), &gCellWorldCenter_s00e7_77a0, 0.0f, 1.5f, 0.0f);
+    int r = SP::sExpel(c, -1, FUN_00e4cce0(8), &gCellWorldCenter_s00e7_77a0, 0.0f, 1.5f, 0.0f);
     gspCellState_s00e7_77a0->mFieldE0 = r;
     gspCellState_s00e7_77a0->mFieldF4 = 0.0f;
     return true;
@@ -9487,7 +9476,7 @@ static __forceinline char* PoolGetSafe_s00e780a0(cObjectPool& pool, int handle) 
 static __forceinline char* PoolGet_s00e780a0(cObjectPool& pool, int handle) { return pool.Get(handle); }
 
 // @ 0x00e780a0
-void FUN_00e780a0(int handle, u8 flag, float a3, int a4)
+__declspec(noinline) void FUN_00e780a0(int handle, u8 flag, float a3, int a4)
 {
     cSpawnCell* c = (cSpawnCell*)PoolGetSafe_s00e780a0(gspCellGame_s00e7_77a0->mCells, handle);
     if (c == 0)
@@ -9501,20 +9490,20 @@ void FUN_00e780a0(int handle, u8 flag, float a3, int a4)
     if (cc->mPoolHandle != 0) {
         FUN_00e66010(handle, a4);
         if (flag != 0)
-            FUN_00e67890(cc);
+            FUN_00e67890((int)cc);
     }
     if (cc->mField370 != 0)
         FUN_00e59200(cc->mField370);
     if (flag != 0) {
         int it[1];
-        FUN_00743b50(it);
+        ConstructHandle(it);
         CellInfo_s00e7_77a0* info = (CellInfo_s00e7_77a0*)FUN_00e4cc40(cc->mType, it);
         const int level = SP_sGetSourceLevel(0, *(int*)((char*)gspCellGame_s00e7_77a0->mpLevelInfo + 0x1c)) - 1;
         const int idx = Min_s00e780a0(Max_s00e780a0(level, 0), 0x13);
         if (cc->mField358 != idx)
             sDropLoot(cc->mType, &cc->mKey, cc->mField35c, (float*)&cc->mPos, cc->mRadius, idx,
                       info->mFieldD4, a3, 0, 0);
-        FUN_00e82130(it);
+        ReleaseHandle(it);
     }
     gspCellGame_s00e7_77a0->mCells.Free(handle);
 }
@@ -9535,14 +9524,14 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
         for (int i = 0; i < 10; i++) {
             cSPVector3 attachPos;
             FUN_00e61370(&attachPos, (void*)((char*)cp + 0x48), (float)i * 0.1f);
-            int att = sCreateCellAttachment(cp, 1, &attachPos, count - 1, uv3, cell);
+            int att = sCreateCellAttachment(cp, 1, (float*)&attachPos, count - 1, uv3, cell);
             cSpawnCell* ap;
             { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; ap = (cSpawnCell*)cells.Get(att); }
             if (count > lvl0) {
                 for (int j = 3; j < 8; j++) {
                     cSPVector3 subPos;
                     FUN_00e61370(&subPos, (void*)((char*)ap + 0x48), (float)j * 0.1f);
-                    sCreateCellAttachment(ap, 1, &subPos, count - 2, uv4, cell);
+                    sCreateCellAttachment(ap, 1, (float*)&subPos, count - 2, uv4, cell);
                 }
             }
         }
@@ -9565,14 +9554,14 @@ int sCreatePlant_Type1(int a1, int a2, int a3, int count)
         for (int i = 0; i < 7; i++) {
             cSPVector3 local_18;
             FUN_00e61370(&local_18, (void*)((char*)cp + 0x48), (float)i * 0.14285715f);
-            int att = sCreateCellAttachment(cp, 1, &local_18, count - 1, uv3, cell);
+            int att = sCreateCellAttachment(cp, 1, (float*)&local_18, count - 1, uv3, cell);
             cSpawnCell* ap;
             { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; ap = (cSpawnCell*)cells.Get(att); }
             if (count > lvl0) {
                 for (int j = 4; j < 7; j++) {
                     cSPVector3 local_c;
                     FUN_00e61370(&local_c, (void*)((char*)ap + 0x48), (float)j * 0.1f);
-                    sCreateCellAttachment(ap, 1, &local_c, count - 2, uv4, cell);
+                    sCreateCellAttachment(ap, 1, (float*)&local_c, count - 2, uv4, cell);
                 }
             }
         }
@@ -9598,10 +9587,10 @@ int sCreatePlant_Type2(int a1, int a2, int a3, int count)
     for (int i = 0; i < 8; i++) {
             cObjectPool& cells = gspCellGame_s00e7_77a0->mCells;
             cSpawnCell* cp = (cSpawnCell*)cells.Get(cur);
-            float f = (float)ClampRand_00e78570(gMathRandom_s00e7_77a0.RandomDoubleUniform() * 2.0 - 1.0);
+            float f = (float)ClampRand_00e78570(SP::sMathRandom.RandomDoubleUniform() * 2.0 - 1.0);
             cSPVector3 attachPos;
             FUN_00e61370(&attachPos, (void*)((char*)cp + 0x48), f * 0.1f + 0.75f);
-            int att = sCreateCellAttachment(cp, 1, &attachPos, count, uv3, cur);
+            int att = sCreateCellAttachment(cp, 1, (float*)&attachPos, count, uv3, cur);
             gspCellGame_s00e7_77a0->mCells.Get(att);
             if (count > lvl0)
                 cur = att;
@@ -9611,7 +9600,7 @@ int sCreatePlant_Type2(int a1, int a2, int a3, int count)
 }  // namespace SP
 
 // @ 0x00e794f0
-void FUN_00e794f0(int a, int b, float c, char back)
+__declspec(noinline) void FUN_00e794f0(int a, int b, float c, char back)
 {
     char* lc = *(char**)(gCellGame + 0x5190);
     *(int*)(lc + 0x90)   = 1;
@@ -9619,7 +9608,7 @@ void FUN_00e794f0(int a, int b, float c, char back)
     *(int*)(lc + 0x98)   = 0;
     *(float*)(lc + 0x9c) = 0.0f;
 
-    GetTriggerMgr()->goExit();
+    ((Sim*)GetTriggerMgr())->goExit();
 
     char* self = (char*)((cObjectPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
     if (self == 0) return;
@@ -9665,7 +9654,7 @@ void FUN_00e794f0(int a, int b, float c, char back)
 
 // @ 0x00e79720
 namespace SP {
-void sCinematicGoldy_Start()
+__declspec(noinline) void sCinematicGoldy_Start()
 {
     if (*(char*)(gCellGame + 0x410c) != 0) return;
 
@@ -10048,12 +10037,12 @@ int FUN_00e7a4a0(int* cell, int p2, int p3, int p4, int p5, float p6)
     cmd->arg30 = -1; cmd->arg34 = -1;
     cmd->arg38 = 0;  cmd->arg3c = 0;
     cmd->f40 = 0.0f; cmd->f44 = 0.0f;
-    cmd->from48 = *(int*)&gFwd_16b3c28; cmd->from4c = *(int*)&gFwd_16b3c2c;
-    cmd->from50 = *(int*)&gFwd_16b3c30;
-    cmd->to54   = *(int*)&gFwd_16b3c28; cmd->to58   = *(int*)&gFwd_16b3c2c;
-    cmd->to5c   = *(int*)&gFwd_16b3c30;
-    cmd->dir60  = *(int*)&gBasis_15a7c4c; cmd->dir64 = *(int*)&gBasis_15a7c50;
-    cmd->dir68  = *(int*)&gBasis_15a7c54; cmd->dir6c = *(int*)&gBasis_15a7c58;
+    cmd->from48 = gFwd_16b3c28_s00e7_94f0; cmd->from4c = gFwd_16b3c2c_s00e7_94f0;
+    cmd->from50 = gFwd_16b3c30_s00e7_94f0;
+    cmd->to54   = gFwd_16b3c28_s00e7_94f0; cmd->to58   = gFwd_16b3c2c_s00e7_94f0;
+    cmd->to5c   = gFwd_16b3c30_s00e7_94f0;
+    cmd->dir60  = *(int*)&kQuatIdentity.v.x; cmd->dir64 = *(int*)&kQuatIdentity.v.y;
+    cmd->dir68  = *(int*)&kQuatIdentity.v.z; cmd->dir6c = *(int*)&kQuatIdentity.w;
     cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
     cmd->x04 = 0; cmd->x08 = 0;
 
@@ -10091,21 +10080,21 @@ void FUN_00e7aa20(int* p, float dt)
 
     float mat[6];
     memset(mat, 0, sizeof(mat));
-    mat[0] = gFwd_16b3c28;
-    mat[1] = gFwd_16b3c2c;
-    mat[3] = gFwd_16b3c30;
-    mat[5] = gk_1485720;
+    mat[0] = gCellWorldCenter.x;
+    mat[1] = gCellWorldCenter.y;
+    mat[3] = gCellWorldCenter.z;
+    mat[5] = kOne;
     (void)dt;
 
     char m33[0x1c];
     ((Mat3*)m33)->Assign(*(const Mat3*)&gMatrix_16b3dac);
-    FUN_00e68000((int)srcCell, p[2], (cSPTransform_s00e7_6880*)mat);
+    FUN_00e68000((int)srcCell, p[2], (cSPTransform_s00e6_7890*)mat);
 
     char* xf = dstCell + 0x48;
     FUN_0040ce80(xf);
     float saved58 = *(float*)(dstCell + 0x58);
-    FUN_00537dc0(xf, mat);
-    FUN_0040ccb0(xf, (char*)p + 0x10);
+    *(cSPTransform*)xf = *(const cSPTransform*)mat;
+    ((PickSrc*)xf)->Accumulate(*(const PickSrc*)((char*)p + 0x10));
     *(float*)(dstCell + 0x58) = saved58;
     *(short*)(dstCell + 0x4a) += 1;
     float saved4c = *(float*)(dstCell + 0x4c);
@@ -10269,7 +10258,7 @@ bool FUN_00e7b0a0(int hA, int hB, void* p3, float* dir, int e, float t)
             SP::sDamage_Start(pb, pa, &d, 4, e, t);
             int unused;
             int level = SP_sGetSourceLevel(unused, I(I(gCellGame, 0x5190), 0x1c));
-            FUN_00e76af0(pb, p3, level, FUN_00e4cce0_s00e7_b0a0(0x1b), -1);
+            sCreateLeakAttachment(pb, (float*)(p3), level, FUN_00e4cce0(0x1b), -1);
             return true;
         }
         return false;
@@ -10317,8 +10306,8 @@ bool FUN_00e7b280(void* m, float t)
             d.y = -tv.y;
             d.z = -tv.z;
             SP::sDamage_Start(pb, pa, &d, 5, 1, t);
-            int level = sGetSourceLevel(gCellGame, I(I(gCellGame, 0x5190), 0x1c));
-            FUN_00e76af0(pb, (char*)m + 0x54, level, FUN_00e4cce0_s00e7_b0a0(0x1b), -1);
+            int level = SourceLevel(gCellGame, I(I(gCellGame, 0x5190), 0x1c));
+            sCreateLeakAttachment(pb, (float*)((char*)m + 0x54), level, FUN_00e4cce0(0x1b), -1);
             return true;
         }
         return false;
@@ -10341,7 +10330,7 @@ bool FUN_00e7b280(void* m, float t)
 void FUN_00e7b410(int h, char b)
 {
     if (h == gspCellGame->mAvatarCellIndex) {
-        GetTriggerMgr_s00e7_b0a0()->setModal(0);
+        ((Screen*)GetTriggerMgr_s00e7_b0a0())->setModal(0);
         B_s00e7_b0a0(gCellUI, 0x936) = 0;
         B_s00e7_b0a0(gCellGame, 0x51d8) = 1;
         B_s00e7_b0a0(gCellGame, 0x51d9) = b;
@@ -10391,8 +10380,7 @@ __declspec(noinline) bool __fastcall FUN_00e7b540(cCellMessage* m, int a, float 
     return true;
 }
 
-extern "C" void __fastcall FUN_00743b50_s00e7_b5d0(void* p);   // 0x00743b50 (ecx handle init)
-extern "C" void __fastcall FUN_00e82130_s00e7_b5d0(void* p);   // 0x00e82130 (ecx handle release)
+void __fastcall FUN_00e82130(int* it);                                    // 0x00e82130
 
 // @ 0x00e7b5d0
 void FUN_00e7b5d0(void* a, void* b)
@@ -10401,10 +10389,10 @@ void FUN_00e7b5d0(void* a, void* b)
         return;
     {
         int handle;
-        FUN_00743b50_s00e7_b5d0(&handle);
+        ConstructHandle(&handle);
         FUN_00e4cc40(I(b, 0x108), &handle);
         FUN_00e780a0(I(b, 0), 1, 0.0f, 0);
-        FUN_00e82130_s00e7_b5d0(&handle);
+        ReleaseHandle(&handle);
     }
 }
 
@@ -10449,9 +10437,9 @@ static __declspec(noinline) void FUN_00e7b630(cCell* cell, cCell* other)
 }
 
 namespace SP {
-bool   CreateEffectSafe(EA::Swarm::cIEffectsWorld* world, uint32 id, int flags, EA::Swarm::cIVisualEffect** ppEffect);   // 0x00628450
+__forceinline void CreateEffectSafe(EA::Swarm::cIEffectsWorld* world, uint32 id, int flags, EA::Swarm::cIVisualEffect** ppEffect) { SP::CreateEffectSafe((SP::IEffectsT_s00628450*)world, id, flags, (int)ppEffect); }   // 0x00628450
 Vector3* sRandomDirection2(Vector3* out);                                   // 0x00e5cae0
-Vector3* Vector3_Normalize(Vector3* out, const Vector3* v);                 // 0x00436ce0
+__forceinline Vector3* Vector3_Normalize(Vector3* out, const Vector3* v) { return (Vector3*)Vector3_Normalize((cSPVector3*)out, (const cSPVector3*)v); }                 // 0x00436ce0
 
 // 0x00e61b90: start an effect at a position, turned towards a target when there is one
 __declspec(noinline) static void sPlayEffect(int bBackground, const uint32* pEffectID, const Vector3* pPos, const Vector3* pTarget)
@@ -10583,14 +10571,14 @@ __declspec(noinline) static void FUN_00e7b7c0(void* list, void* x, void* pos, fl
     if (I(x, 0) == I(gCellGame, 0x516c))
         return;
     if (I(x, 0xfc) != 0) {
-        int loot = (int)FUN_00e4cce0_s00e7_b0a0(7);
+        int loot = FUN_00e4cce0(7);
         SP::sDropPieces(x, (KeyMap4*)list, loot, (const Vector3*)pos, t);
     } else {
         void* ref;
-        FUN_00743b50(&ref);
+        ConstructHandle(&ref);
         void* def = FUN_00e4cc40(I(x, 0x108), &ref);
         SP::sDropPieces(x, (KeyMap4*)list, I(def, 0xd8), (const Vector3*)pos, t);
-        FUN_00e82130(&ref);
+        ReleaseHandle(&ref);
     }
     uint32 key = 0xf620401c;
     SP::sPlayEffect(I(x, 0x35c) != gspCellGame->midPlayerCell, &key, (const Vector3*)((char*)x + 0x4c), 0);
@@ -10601,7 +10589,7 @@ __declspec(noinline) static void FUN_00e7b7c0(void* list, void* x, void* pos, fl
 int FUN_00e7b8a0(void* p, float a, float b)
 {
     int buf[0x200];
-    int n = FUN_00e87260(I(p, 0), (char*)p + 4, (0.5f - (a + b)) * 15.0f, buf, 0x200, 0);
+    int n = collectSphereBFS((EffTree*)I(p, 0), (float*)((char*)p + 4), (0.5f - (a + b)) * 15.0f, buf, 0x200, 0);
     for (int i = 0; i < n; i++) {
         int key = buf[i];
         int* base = (int*)I(p, 0x10);
@@ -10632,7 +10620,7 @@ void FUN_00e7b9b0(int hA, int hB, float t)
     cObjectPool* pool = &gspCellGame->mCellPool; void* c = pool->GetSafe(hA);
     if (c != 0) {
         if (I(c, 0x168) != 0) {
-            FUN_00e59200(P(c, 0x168));
+            FUN_00e59200((int)P(c, 0x168));
             I(c, 0x168) = 0;
         }
         I(c, 0x220) = gspCellGame->mAvatarCellIndex;
@@ -10672,13 +10660,13 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t)
         FUN_00e57c30(m->idCell1, m->idCell2, m->param1, t);
         break;
     case SP::I_GLANCE:
-        FUN_00e57a60(m->idCell1, m->idCell2, m->cell1Part, m->param1, &m->vparam1);
+        FUN_00e57a60(m->idCell1, m->idCell2, m->cell1Part, m->param1, (float*)&m->vparam1);
         break;
     case SP::I_ATTACK:
-        FUN_00e592f0(m->idCell1, m->idCell2, m->cell1Part, &m->vparam1, &m->vparam2);
+        FUN_00e592f0(m->idCell1, m->idCell2, m->cell1Part, (int)&m->vparam1, (int*)&m->vparam2);
         break;
     case SP::I_JOUST:
-        FUN_00e57b50(m->idCell1, m->cell1Part, m->param1, &m->vparam1);
+        FUN_00e57b50(m->idCell1, m->cell1Part, m->param1, (float*)&m->vparam1);
         break;
     case SP::I_SCARED:
         FUN_00e579c0(m->idCell1, m->idCell2);
@@ -10687,7 +10675,7 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t)
         FUN_00e57c90(m->idCell1, m->idCell2);
         break;
     case SP::I_POKE:
-        FUN_00e593b0(m->idCell1, m->idCell2, m->cell1Part, &m->vparam1);
+        FUN_00e593b0(m->idCell1, m->idCell2, m->cell1Part, (int*)&m->vparam1);
         break;
     case SP::I_GROW:
         FUN_00e599b0(m->idCell1);
@@ -10708,7 +10696,7 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t)
         FUN_00e59710(m->idCell1, m->idCell2, m->cell1Part, m->timers[0], m->timers[1], t);
         break;
     case SP::I_APPROACH:
-        FUN_00e59640(m->idCell1, m->idCell2, m->cell1Part, m->param1, &m->vparam1);
+        FUN_00e59640(m->idCell1, m->idCell2, m->cell1Part, m->param1, (int*)&m->vparam1);
         break;
     case SP::I_DESTROY_POISON:
         FUN_00e58ae0(m->idCell1);
@@ -10744,7 +10732,7 @@ int FUN_00e7ba30(SP::cCellInteraction* m, float t)
         SP::sCinematicGoldy_Update(m->idCell1, m->idCell2, m, t);
         break;
     case 38:
-        FUN_00e59b50(m->idCell1, m->cell1Part, &m->vparam1);
+        FUN_00e59b50(m->idCell1, m->cell1Part, (int*)&m->vparam1);
         break;
     case 39:
         FUN_00e59af0(m->idCell1, m->cell1Part);
@@ -10799,7 +10787,7 @@ void FUN_00e7ce10(int add, char flag)
         do { if (*p != 0) ++cnt; ++p; --n; } while (n != 0);
         cnt -= 4;
         if (cnt < 1 && I(lvl, 0x7c) != 2)
-            FUN_00e79720();
+            SP::sCinematicGoldy_Start();
     }
     lvl = *(char**)(gCellGame + 0x5190);
     int old = I(lvl, 0x1c);
@@ -10840,10 +10828,10 @@ void FUN_00e7ce10(int add, char flag)
         }
         if (I(lvl, 0x1c) == 1000) {
             char ref[4];
-            FUN_00743b50(ref);
+            ConstructHandle(ref);
             const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref));
             int x = globals->tutorialMethod;
-            FUN_00e82130(ref);
+            ReleaseHandle(ref);
             if (x == 1 || FUN_00e4fca0() == 2)
                 SP::sGotoCreature_Start(0);
         }
@@ -10857,7 +10845,7 @@ void FUN_00e7d070(int handle, int kind, float arg)
         return;
     char* cell = gspCellGame->mCellPool.Get(gspCellGame->mAvatarCellIndex);
     char ref[4];
-    FUN_00743b50(ref);
+    ConstructHandle(ref);
     char* ent = 0;
     if (handle != g_keyDefaultFood)
         ent = (char*)FUN_00e4cc40(handle, ref);
@@ -10872,11 +10860,11 @@ void FUN_00e7d070(int handle, int kind, float arg)
     if (v < 6) {
         if (ent == 0) {
             if (gspCellGame->mAvatarCellIndex == I(cell, 0))
-                SP::sUIShowHealth(cell, v);
+                SP::sUIShowHealth((cCell_00e62340*)(cell), v);
             *pi += 2;
         } else if (I(ent, 0x310) > 0) {
             if (gspCellGame->mAvatarCellIndex == I(cell, 0))
-                SP::sUIShowHealth(cell, v);
+                SP::sUIShowHealth((cCell_00e62340*)(cell), v);
             char* lvl = *(char**)(gCellGame + 0x5190);
             if (I(lvl, 0x7c) == 0)
                 *pi += I(ent, 0x310) * 2;
@@ -10893,7 +10881,7 @@ void FUN_00e7d070(int handle, int kind, float arg)
     } else {
         a = I(ent, 0x30c);
         if (a == 0) {
-            FUN_00e82130(ref);
+            ReleaseHandle(ref);
             return;
         }
     }
@@ -10931,7 +10919,7 @@ void FUN_00e7d070(int handle, int kind, float arg)
         FUN_00e394f0(0x9ef61113, lvl2 + 0x10, buf + 7, buf + 4, buf + 1);
     else
         FUN_00e394f0(0xac7161b5, lvl2 + 0x10, buf + 1, buf + 4, buf + 7);
-    FUN_00e82130(ref);
+    ReleaseHandle(ref);
 }
 
 // @ 0x00e7d370
@@ -11024,7 +11012,7 @@ void FUN_00e7d370(int region, int* vec, char force)
                             pe[0] = keyv;
                             pe[1] = 0;
                         } else {
-                            FUN_00e63d60(vec, r, &keyv);
+                            ((FixedVec8*)vec)->DoInsertValue((PairIU*)r, *(const PairIU*)&keyv);
                         }
                         pos = (int*)((char*)vec[0] + (((char*)r - (char*)base) >> 3) * 8);
                     }
@@ -11059,7 +11047,7 @@ void FUN_00e7d760(void* self, int a, int b, float f)
         return;
     }
     char ref[4];
-    FUN_00743b50(ref);
+    ConstructHandle(ref);
     void* ent = (void*)FUN_00e4cc40(I(self, 0x108), ref);
     int* e = FUN_00e52910_s00e7_ce10((int)ent);
     switch (*e) {
@@ -11067,11 +11055,11 @@ void FUN_00e7d760(void* self, int a, int b, float f)
         SP::sOnEatEater(self, b, f);
         break;
     }
-    FUN_00e82130(ref);
+    ReleaseHandle(ref);
 }
 
 // @ 0x00e7d800
-void FUN_00e7d800(int hCell, int a2, int a3, char a4, float dt)
+__declspec(noinline) void FUN_00e7d800(int hCell, int a2, int a3, char a4, float dt)
 {
     char* c = gspCellGame->mCellPool.GetSafe(hCell);
     if (c == 0 || a4 == 0)
@@ -11122,11 +11110,11 @@ void FUN_00e7d880(int* a1, int* a2, int a3)
     if (*a1 == I(gCellGame, 0x411c) && B(a2, 0x112) == 0) {
         FUN_00e514c0((cCell*)a2);
         char ref[4];
-        FUN_00743b50(ref);
+        ConstructHandle(ref);
         void* ent = (void*)FUN_00e4cc40(I(a2, 0x108), ref);
         if (FUN_00e509d0(a3, ent) == 0)
             I(*(char**)(gCellGame + 0x5190), 0x6c) += 1;
-        FUN_00e82130(ref);
+        ReleaseHandle(ref);
     }
     if (*a2 == I(gCellGame, 0x411c))
         FUN_00e5c8e0(*a1);
@@ -11168,7 +11156,7 @@ void FUN_00e7d880(int* a1, int* a2, int a3)
     I(m, 4) = 0;
     B(m, 8) = 0;
     if (I(gCellGame, 0x411c) == *a2) {
-        ((cTriggerMgr_s00e7_ce10*)SP::TribeRelationshipManager())->setModal(1);
+        ((Screen*)SP::TribeRelationshipManager())->setModal(1);
         B(gCellUI, 0x936) = 1;
         I(gCellGame, 0x5194) = h;
     }
@@ -11176,7 +11164,7 @@ void FUN_00e7d880(int* a1, int* a2, int a3)
 }
 
 // @ 0x00e7db80
-char FUN_00e7db80(int rec)
+__declspec(noinline) char FUN_00e7db80(int rec)
 {
     cObjectPool* p1 = &gspCellGame->mCellPool;
     char* a = p1->GetSafe(I(rec, 0x28));
@@ -11199,14 +11187,14 @@ void FUN_00e7dbd0(int a1, int a2, int a3, int a4, float dt)
         return;
     FUN_00e7d760(p, a4, 4, dt);
     if (P(p, 0x168) != 0) {
-        FUN_00e59200(P(p, 0x168));
+        FUN_00e59200((int)P(p, 0x168));
         P(p, 0x168) = 0;
     }
     char* q = gspCellGame->mCellPool.GetSafe(a2);
     if (q == 0)
         return;
     if (P(q, 0x168) != 0) {
-        FUN_00e59200(P(q, 0x168));
+        FUN_00e59200((int)P(q, 0x168));
         P(p, 0x168) = 0;
     }
     if ((gspCellGame->mAvatarCellIndex == a1 || gspCellGame->mAvatarCellIndex == a2) && I(q, 0x248) != 0) {
@@ -11224,7 +11212,7 @@ void FUN_00e7dbd0(int a1, int a2, int a3, int a4, float dt)
     SP::sOnGetHitAI(a1);
     FUN_00e7a770(a2, I(p, 0), I(p, 0x108), gspCellGame->mAvatarCellIndex == a1, 6, dt);
     float v[3];
-    FUN_00e67d30(v, (int)p, a3);
+    FUN_00e67d30((float*)v, (int)p, a3);
     v[0] = v[0] * g_1470f1c;
     v[1] = v[1] * g_1470f1c;
     v[2] = v[2] * g_1470f1c;
@@ -11238,12 +11226,12 @@ void FUN_00e7dd90(int a1, int a2, int a3, int a4, float a5)
     if (p != 0) {
         FUN_00e7d760(a4, a5);
         if (I(p, 0x168) != 0) {
-            FUN_00e59200(P(p, 0x168));
+            FUN_00e59200((int)P(p, 0x168));
             I(p, 0x168) = 0;
         }
         void* q = registry()->Get(a2);
         if (q != 0) {
-            if ((I(gspCellGame_s00e7_dd90, 0x411c) == a1) || (I(gspCellGame_s00e7_dd90, 0x411c) == a2)) {
+            if ((I(gCellGame, 0x411c) == a1) || (I(gCellGame, 0x411c) == a2)) {
                 float f = (float)I(q, 0x244) * 0.16666667f;
                 if (I(q, 0x248) != 0) {
                     void* r = SP::sFindOrCreateUI(I(q, 0), f);
@@ -11261,10 +11249,10 @@ void FUN_00e7dd90(int a1, int a2, int a3, int a4, float a5)
             *pi = *sel;
 
             SP::sOnGetHitAI(a1);
-            FUN_00e7a770(a2, I(p, 0), I(p, 0x108), I(gspCellGame_s00e7_dd90, 0x411c) == a1, 6, a5);
+            FUN_00e7a770(a2, I(p, 0), I(p, 0x108), I(gCellGame, 0x411c) == a1, 6, a5);
 
             uint32 v[3];
-            FUN_00e67d30(v, p, a3);
+            FUN_00e67d30((float*)v, (int)p, a3);
             FUN_00e72530((int*)p, (int*)q, a3, 0x22, (float*)v);
             v[0] ^= 0x80000000u;
             v[1] ^= 0x80000000u;
@@ -11277,15 +11265,15 @@ void FUN_00e7dd90(int a1, int a2, int a3, int a4, float a5)
 // @ 0x00e7df40
 void FUN_00e7df40(int a1, int a2, int a3, float a4)
 {
-    void* p = ((Registry_s00e7_dd90*)(gspCellGame_s00e7_dd90 + 0x1c))->Get(a1);
+    void* p = ((Registry_s00e7_dd90*)(gCellGame + 0x1c))->Get(a1);
     if (p != 0) {
         FUN_00e7d760(a3, a4);
         if (I(p, 0x168) != 0) {
-            FUN_00e59200(P(p, 0x168));
+            FUN_00e59200((int)P(p, 0x168));
             I(p, 0x168) = 0;
         }
     }
-    void* q = ((Registry_s00e7_dd90*)(gspCellGame_s00e7_dd90 + 0x1c))->Get(a2);
+    void* q = ((Registry_s00e7_dd90*)(gCellGame + 0x1c))->Get(a2);
     if (q != 0) {
         int e = I(q, 0x358);
         int d = e - 1;
@@ -11312,7 +11300,7 @@ int FUN_00e7e020(void* self, void* p, int a2, int a3)
         float f = FUN_00e6d200(r, 0, u, I(r, 0x1b0));
         FUN_00e51ee0(1, f, I(p, 0), I(self, 0), a2, -1, a3, I(self, 0x108),
                      0, 0, 0, 0, 0, 0, 0, 0);
-        FUN_00e528d0(FUN_00e7db80);
+        FUN_00e528d0((void (*)(void))FUN_00e7db80);
         FUN_00e528f0(0, 0.33333334f * f);
         FUN_00e69a90(I(self, 0), a3, 0.33333334f * f, 0);
     }
@@ -11320,7 +11308,7 @@ int FUN_00e7e020(void* self, void* p, int a2, int a3)
 }
 
 // @ 0x00e7e130
-void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
+__declspec(noinline) void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
 {
     if (self->contactFired == 0 && self->contact != 0 && (int8_t)a3 == 0) {
         ((void (*)(void*, float))self->contact)(self, dt);
@@ -11363,8 +11351,8 @@ void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3)
         if (h != 0) {
             int inner = I(h, 0x10);
             if (inner != 0 && inner != I(h, 0x20))
-                operator_delete__((void*)inner);
-            operator_delete__(h);
+                operator delete[]((void*)inner);
+            operator delete[](h);
             ((Manager*)(gCellGame + 0x54))->Remove(self->id);
             return;
         }
@@ -11473,7 +11461,7 @@ extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
 {
     F(self, 0x1c) = F(self, 0x1c) - dt;
     if (FUN_00e59c10(self, dt) == 0) {
-        sDoEnd(self, dt, 0, 0);
+        sDoEnd((SP::cCellInteraction*)self, dt, 0, 0);
         return;
     }
     bool ended = false;
@@ -11492,14 +11480,14 @@ extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
         }
     }
     if (!ended) {
-        if (0.0f < F(self, 0x1c) || I(gspCellGame_s00e7_dd90, 0x5198) == I(self, 0)) {
-            if (FUN_00e7ba30(self, dt) != 0)
+        if (0.0f < F(self, 0x1c) || I(gCellGame, 0x5198) == I(self, 0)) {
+            if (FUN_00e7ba30((SP::cCellInteraction*)self, dt) != 0)
                 return;
         } else {
             F(self, 0x1c) = 0.0f;
         }
     }
-    sDoEnd(self, dt, 0, 0);
+    sDoEnd((SP::cCellInteraction*)self, dt, 0, 0);
 }
 
 // @ 0x00e7e7a0
@@ -11508,12 +11496,12 @@ extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
 extern "C" void __cdecl FUN_00e7e6c0(float dt);
 void FUN_00e7e7a0(float dt)
 {
-    int cursor = ((Manager*)(gspCellGame_s00e7_dd90 + 0x54))->GetPriority();
-    Manager* m = (Manager*)(gspCellGame_s00e7_dd90 + 0x54);
+    int cursor = ((Manager*)(gCellGame + 0x54))->GetPriority();
+    Manager* m = (Manager*)(gCellGame + 0x54);
     if (m->Next(&cursor) != 0) {
         do {
             FUN_00e7e6c0(dt);
-            m = (Manager*)(gspCellGame_s00e7_dd90 + 0x54);
+            m = (Manager*)(gCellGame + 0x54);
         } while (m->Next(&cursor) != 0);
     }
 }
@@ -11600,7 +11588,7 @@ void SP::sExecuteCollisionResult(const SP::cCollisionResult* hit, float dt)
         float pullTime = 0.33333334f * duration;
         FUN_00e51ee0(1, duration, source->mHandle, target->mHandle, part, -1, 3, target->mType, 0.0f, 0.0f,
                      (float*)0, (float*)0, (float*)0, 0, 0, 0);
-        FUN_00e528d0(FUN_00e7db80);
+        FUN_00e528d0((void (*)(void))FUN_00e7db80);
         FUN_00e528f0(0, pullTime);
         int idTarget = target->mHandle;
         eater = (cCell*)gspCellGame->mCellPool.GetSafe(source->mHandle);
@@ -11696,16 +11684,15 @@ struct CellGame_s00e7f960 {
     int mPending;                        // +0x5198
 };
 
-extern "C" CellGame_s00e7f960* g_16b3c04;
 
-extern "C" void FUN_00e7e130(void* cell, float t, int a, int b);
+void sDoEnd(SP::cCellInteraction* self, float dt, int a2, int a3);
 
 // @ 0x00e7f960
 bool FUN_00e7f960() {
     void* obj = g_16b3c04->mPool.Find(g_16b3c04->mPending);
     g_16b3c04->mPending = 0;
     if (obj)
-        FUN_00e7e130(obj, 0.0f, 0, 0);
+        sDoEnd((SP::cCellInteraction*)obj, 0.0f, 0, 0);
     return true;
 }
 
@@ -11732,7 +11719,7 @@ void FUN_00e7fc00(void)
 
     int h = ((Manager_e7fc00*)(gCellGame + 0x54))->GetPriority();
     for (void* o = ((Manager_e7fc00*)(gCellGame + 0x54))->Next(&h); o != 0; o = ((Manager_e7fc00*)(gCellGame + 0x54))->Next(&h))
-        sDoEnd(o, 0.0f, 0, 1);
+        sDoEnd((SP::cCellInteraction*)o, 0.0f, 0, 1);
 
     ((Manager_e7fc00*)(gCellGame + 0x54))->Reset();
 
@@ -11748,10 +11735,10 @@ char __stdcall FUN_00e818f0(int msg, uint32_s00e8_0ba0 flags)
 {
     if (FUN_00e82900(msg, flags) == 0) {
         if (flags == 2 && msg == 0x48)
-            B_s00e8_0ba0(gspCellGameMode, 0x937) = (B_s00e8_0ba0(gspCellGameMode, 0x937) == 0);
+            B_s00e8_0ba0(gCellUI, 0x937) = (B_s00e8_0ba0(gCellUI, 0x937) == 0);
 
         // thiscall member: the mode object travels in ECX
-        ((struct LocaleMode*)gspCellGameMode)->RouteMessage(msg, flags);
+        ((struct LocaleMode*)gCellUI)->RouteMessage(msg, flags);
 
         char both;
         if ((flags & 2) == 0 || (both = 1, (flags & 4) == 0))
@@ -11776,13 +11763,6 @@ char __stdcall FUN_00e818f0(int msg, uint32_s00e8_0ba0 flags)
         }
     }
     return 1;
-}
-
-// @ 0x00e82130
-void __fastcall FUN_00e82130(int* it)
-{
-    if (*it != 0)
-        (*(int*)(*it + 0xc))--;
 }
 
 // @ 0x0137ed40

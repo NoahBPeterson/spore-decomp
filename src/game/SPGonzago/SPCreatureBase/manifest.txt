@@ -47,7 +47,7 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Get574@C_s00c0_bd70@@QAEMXZ  00c0c0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Flag388@C_s00c0_bd70@@QAE_NXZ  00c0c0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Flag389@C_s00c0_bd70@@QAE_NXZ  00c0c100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?CallFind13@C_s00c0_bd70@@QAEXXZ  00c0c140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?CallFind13@C_s00c0_bd70@@QAEHXZ  00c0c140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CallFind27@C_s00c0_bd70@@QAEXXZ  00c0c160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?SetE84@C_s00c0_bd70@@QAEXPAX@Z  00c0c180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Speed1@C_s00c0_bd70@@QAEMD@Z  00c0c1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -174,7 +174,7 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetFieldValues@cLocomotiveObject@SP@@QAEHAAV?$vector@UcField@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z  00c0af90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?AllocRows@CAnimTable@@QAEPAUAnimRow@@HHH@Z  00c19cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c19b60@@YAEPAPAXH0@Z  00c19b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1a270@@YA_NPAUcHitEvent@@@Z  00c1a270  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateAnimEventControl@SP@@YA_NPAUcHitEvent@@@Z  00c1a270  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c21260@@YAXPAXPAVcCurvePointVector@@@Z  00c21260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c213d0@cSPCreatureBase@@QAEXH@Z  00c213d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  @FUN_00c13340@8  00c13340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -319,3 +319,4 @@
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?GetHitAirWaterVelocity@cSpaceToolData_s0104_c0e0@@QAEMXZ  0104c0e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?GetHitAirTemperatureVelocity@cSpaceToolData_s0104_c0f0@@QAEMXZ  0104c0f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MoreSmallFunctions.cpp  ?clear@C_0106cb90@@QAEXXZ  0106cb90  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPGonzago/MoreSmallFunctions.cpp  ?FUN_00e82130@@YIXPAH@Z  00e82130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
