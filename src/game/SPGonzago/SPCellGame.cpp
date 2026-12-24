@@ -2653,7 +2653,7 @@ extern "C" void   FUN_00e59170(int a, float f);                            // 0x
 extern "C" void   FUN_0040ce80(void* t);                                   // 0x0040ce80
 extern "C" float  FUN_00e6d6d0(int a, int b, int c, int d, int e, int f);  // 0x00e6d6d0
 extern "C" void   FUN_00e62b80(void* t, int a, int b, float f, int c, int d, int e, int g, int h); // 0x00e62b80
-extern "C" void   FUN_00e72200(int handle);                                // 0x00e72200
+void   FUN_00e72200(char flag);                                            // 0x00e72200
 extern "C" void* FUN_00e63d60(void* self, void* pos, void* val);    // 0x00e63d60 EASTL insert
 struct cCellCmd_s00e7_a190 {
     char  pad00[4];
@@ -10297,7 +10297,7 @@ void FUN_00e7ad70(float dt)
 }
 
 // @ 0x00e7add0
-void FUN_00e7add0(int handle, int p2, float dt)
+void FUN_00e7add0(int handle, char p2, float dt)
 {
     char* c = gspCellGame->mCellPool.GetSafe(handle);
     if (c == 0) return;
