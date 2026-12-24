@@ -516,10 +516,10 @@ struct CCommunityStub { };
 // ---- items of slice s00c0bd70 end
 
 // ---- items of slice s00c0ce80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_00c03260(void*, int);                   // 0x00c03260
 extern "C" void  __cdecl Grid_ResetEntry(double, void*, void*, void*, int, int) throw(...); // 0x00bc86e0
 struct F_ce30   { int   __thiscall f(int, int); };        // 0x00c0ce30
-struct F_f31500 { float __thiscall f(); };                // 0x00f31500
+struct F_f31500 { float __thiscall f(SP::cSPCreatureBase*, int); };   // 0x00f31500
+F_f31500* __cdecl FUN_00c03260();                         // 0x00c03260
 struct F_a02bf0 { void  __thiscall f(int, int); };        // 0x00a02bf0
 struct F_a062a0 { void  __thiscall f(int, int); };        // 0x00a062a0
 struct F_a06250 { };             // 0x00a06250
@@ -548,9 +548,7 @@ struct CCB_s00c0_ce80 : SP::cSPCreatureBase {
     float* __thiscall d310(float*, int);
     void  __thiscall d340(int);  // 0x00c0d340 (CCB::d340)
     void  __thiscall UpdateHunger(float);
-    bool  __thiscall d560(SP::cSPCreatureBase*, float, float);
     void  __thiscall d660(float*);
-    void  __thiscall d860(float*);
     void  __thiscall d950(char);
     void  __thiscall d970(float*);
     void  __thiscall d9b0();
@@ -575,9 +573,7 @@ struct CCB : SP::cSPCreatureBase {
     float* __thiscall d310(float*);
     void  __thiscall d340(int);
     void  __thiscall UpdateHunger(float);
-    int   __thiscall d560(int, float, float);
     void  __thiscall d660(float*);
-    void  __thiscall d860(float*);
     void  __thiscall d950(char);
     void  __thiscall d970(float*);
     void  __thiscall d9b0();
@@ -5071,6 +5067,7 @@ struct cSpatialObject_s00c1_1410 {
     PV2
     virtual const Vector3Ops* GetLocalExtents();        // +0x68
     PV
+    virtual float GetRadius();                       // +0x70
     virtual float GetFootprintRadius();              // +0x74
 
     // 00c11410 (retail ecx = creature+0xc0)
@@ -8317,26 +8314,68 @@ int __thiscall C_s00c0_bd70::RelationIndex(int idx, char b)
   return 0;
 }
 
+// The value 0x01654c10 is not in SP::eGameMode.
+static const int kGameModeScenario = 0x1654c10;
+extern "C" float g_15d9650[6];   // 0x015d9650: speed per gear, read from the species tuning
+
+// SP::cSPCreatureBase::GetBasePerception (0x00c0c040), as retail inlines it.
+static inline float BasePerception(const SP::cSPCreatureBase* creature)
+{
+    const SP::cSpeciesArchetype* archetype = creature->mpCurrentArchetype;
+    if (archetype != 0 && archetype->guardPositionDurationRange.x >= 0.0f)
+        return archetype->guardPositionDurationRange.x;
+    return gF_150c8b4;
+}
+
+static inline RwVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline cSPVector3 operator*(const cSPVector3& v, float s)
+{
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+// v / sqrt(|v|^2 + 1e-8), safe for a zero vector (SP::normalized_safe, inlined).
+static inline cSPVector3 NormalizedSafe(const cSPVector3& v)
+{
+    float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+
+// The retail position of the cSpatialObject base (the generated header's bases are 8 bytes short).
+static inline SP::cSpatialObject* SpatialOf(const SP::cSPCreatureBase* creature)
+{
+    return (SP::cSpatialObject*)((char*)creature + 0xc0);
+}
+
 // @ 0x00c0ce80
 float __thiscall CCB_s00c0_ce80::ce80(int index, int flag)
 {
-    if (index == 0) return 0.0f;
-    int speedState = ((F_ce30*)this)->f(index, flag);
-    SP::eGameMode gm = SP::GetCurrentGameMode();
-    float baseSpeed;
-    if (gm == 0x1654c10) {   // needs the dword at 0x1654c10 (DAT_01654c10)
-        void* r = FUN_00c03260(this, speedState);
-        baseSpeed = ((F_f31500*)r)->f();
-    } else {
-        baseSpeed = GF(0x15d9650 + speedState * 4);
+    float speed = 0.0f;
+    if (index != 0) {
+        unsigned int gear = ((F_ce30*)this)->f(index, flag);
+        if (SP::GetCurrentGameMode() == kGameModeScenario)
+            speed = FUN_00c03260()->f(this, gear);
+        else
+            speed = g_15d9650[gear];
+        if (SpatialOf(this)->GetIsPlayerOwned()) {
+            float nextSpeed = speed;
+            if (gear + 1 < 6)
+                nextSpeed = g_15d9650[gear + 1];
+            else if (gear > 0)
+                nextSpeed = g_15d9650[gear - 1];
+            speed += fabsf(speed - nextSpeed) * 0.5f;
+        }
     }
-    if ((*(char(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x58 / 4]))((char*)this + 0xc0)) {
-        float p = baseSpeed;
-        if (speedState + 1U < 6) p = GF(0x15d9654 + speedState * 4);
-        else if (speedState != 0) p = GF(0x15d964c + speedState * 4);
-        return fabsf(baseSpeed - p) * GF(0x1471064) + baseSpeed;
-    }
-    return baseSpeed;
+    return speed;
 }
 
 // @ 0x00c0cf50
@@ -8609,27 +8648,19 @@ void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
 }
 
 // @ 0x00c0d560
-bool __thiscall CCB_s00c0_ce80::d560(SP::cSPCreatureBase* other, float scale, float dist)
+bool SP::cSPCreatureBase::CanHear(const SP::cSPCreatureBase* other, float scale, float dist) const
 {
-    if (other->mCurrentLoudness <= 0.0f) return false;
-    void* e = mpCurrentArchetype;
-    float thr;
-    if (e == 0) thr = GF(0x150c8b4);
-    else {
-        float v = GF((char*)e + 0x354);
-        if (v < 0.0f) thr = GF(0x150c8b4);
-        else thr = v;
+    if (other->mCurrentLoudness > 0.0f) {
+        float range = BasePerception(this) * scale + other->mCurrentLoudness;
+        if (fabsf(dist) > 0.0f)
+            return dist < range;
+        const cSPVector3& from = SpatialOf(this)->GetPosition();
+        cSPVector3 offset = SpatialOf(other)->GetPosition() - from;
+        dist = sqrtf(offset.y * offset.y + offset.x * offset.x + offset.z * offset.z) + 1e-8f;
+        dist -= ((CreatureBase*)this)->GetSpatial().GetFootprintRadius() +
+                ((CreatureBase*)other)->GetSpatial().GetFootprintRadius();
+        return dist < range;
     }
-    thr = thr * scale + other->mCurrentLoudness;
-    if (fabsf(dist) <= 0.0f) {
-        float* p1 = (float*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x2c / 4]))((char*)this + 0xc0);
-        float* p2 = (float*)(*(void*(__thiscall*)(void*))((*(void***)((char*)other + 0xc0))[0x2c / 4]))((char*)other + 0xc0);
-        float dx = p2[0] - p1[0], dy = p2[1] - p1[1], dz = p2[2] - p1[2];
-        float d = sqrtf(dx * dx + dy * dy + dz * dz + GF(0x13ec4b8));
-        float r2 = (*(float(__thiscall*)(void*))((*(void***)((char*)other + 0xc0))[0x74 / 4]))((char*)other + 0xc0);
-        float r1 = (*(float(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x74 / 4]))((char*)this + 0xc0);
-        if (d - (r2 + r1) < thr) return true;
-    } else if (dist < thr) return true;
     return false;
 }
 
@@ -8663,16 +8694,13 @@ void __thiscall CCB_s00c0_ce80::d660(float* outPos)
 }
 
 // @ 0x00c0d860
-void __thiscall CCB_s00c0_ce80::d860(float* outPos)
+cSPVector3 SP::cSPCreatureBase::GetOverheadPosition() const
 {
-    float* pf = ((F_a048a0*)mAnimCreature.get())->f();
-    float f1 = pf[0], f2 = pf[1], f3 = pf[2];
-    float inv = 1.0f / sqrtf(f1 * f1 + f2 * f2 + f3 * f3 + GF(0x13ec4b8));
-    char* bodyBounds = (char*)(*(void*(__thiscall*)(void*))((*(void***)((char*)this + 0xc0))[0x68 / 4]))((char*)this + 0xc0);
-    float f9 = GF(bodyBounds + 0x14) + GF(0x13ec480);
-    outPos[0] = pf[0] + (f1 * inv) * f9;
-    outPos[1] = pf[1] + (f2 * inv) * f9;
-    outPos[2] = pf[2] + (f3 * inv) * f9;
+    const cSPVector3& position = *(const cSPVector3*)((F_a048a0*)mAnimCreature.get())->f();
+    cSPVector3 up = NormalizedSafe(position);
+    const cSPVector3& top = SpatialOf(this)->GetLocalExtents().mMax;
+    cSPVector3 offset = up * (top.z + 0.2f);
+    return position + offset;
 }
 
 // @ 0x00c0d950
@@ -10408,12 +10436,11 @@ bool CreatureBase::funcC0h(CreatureBase* other, float angle, float range)
     if (other->mbStealthed)
         return false;
     const Vector3Ops& otherPos = other->mSpatial.GetPosition();
-    struct RadiusView : cSpatialObject_s00c1_1410 { virtual float GetRadius() = 0; };
     double rs;
     if (gF_146a330 > range) {
         Vector3Ops delta = otherPos - mSpatial.GetPosition();
         double dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-        rs = dist - (((RadiusView*)&mSpatial)->GetRadius() + ((RadiusView*)&other->mSpatial)->GetRadius());
+        rs = dist - (mSpatial.GetFootprintRadius() + other->mSpatial.GetFootprintRadius());
     } else {
         rs = range;
     }
