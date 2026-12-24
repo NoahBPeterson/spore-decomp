@@ -1726,25 +1726,25 @@ void TimeFunctionObj::SetNegated(unsigned char negated)
 {
   if (mbDirty)
     mpVtblPrimary->Validate(this);
-  if (negated == mbNegated)
-    return;
-  int n = 0x14d;
-  float step = mParamDuration / static_cast<float>(n - 0x21);
-  float t = mWorkTimeFrom;
-  float eps = gk_13f9428;
-  float target = mpVtblPrimary->GetCurrentValue(this);
-  mbNegated = negated;
-  float cur = Evaluate(t);
-  unsigned char rising = cur > target;
-  while (EaseAbs(target - cur) > eps && --n != 0) {
-    t += step;
-    cur = Evaluate(t);
-    if (rising != (cur > target)) {
-      rising = !rising;
-      step = g_141569c * step;
+  if (negated != mbNegated) {
+    int steps = 0x14d;
+    float searchStep = mParamDuration / static_cast<float>(steps - 0x21);
+    float guess = mWorkTimeFrom;
+    float threshold = gk_13f9428;
+    float value = mpVtblPrimary->GetCurrentValue(this);
+    mbNegated = negated;
+    float testValue = Evaluate(guess);
+    bool direction = (testValue > value) ? 1 : 0;
+    while (EaseAbs(value - testValue) > threshold && --steps != 0) {
+      guess += searchStep;
+      testValue = Evaluate(guess);
+      if (direction != (testValue > value)) {
+        direction = !direction;
+        searchStep = g_141569c * searchStep;
+      }
     }
+    mTime = guess;
   }
-  mTime = t;
 }
 
 // @ 0x007facf0

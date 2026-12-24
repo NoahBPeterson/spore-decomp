@@ -695,28 +695,27 @@ void fnt_SHP(TTExecCtx* c)
 void fnt_SHC(TTExecCtx* c)
 {
     int dx, dy, point;
-    TTZone* z = fnt_SH_Common(c, &dx, &dy, &point);
-    TTZone* zp2 = c->mZp2;
-    int dxv = c->mSingleX ? dx : 0;
-    int dyv = c->mSingleY ? dy : 0;
-
-    c->mStack -= 1;
-    int ci = *c->mStack;
-    if (ci < zp2->mNumContours) {
-        int p = zp2->mContourStarts[ci];
-        int last = zp2->mContourEnds[ci];
-        while (p <= last) {
-            if (p != point || z != zp2) {
-                if (dxv != 0) {
-                    zp2->mCurX[p] += dxv;
-                    zp2->mFlags[p] |= 1;
+    TTZone* zone = fnt_SH_Common(c, &dx, &dy, &point);
+    int moveX = 0;
+    int moveY = 0;
+    if (c->mSingleX) moveX = dx;
+    if (c->mSingleY) moveY = dy;
+    int contour = *--c->mStack;
+    TTZone* target = c->mZp2;
+    if (contour < target->mNumContours) {
+        int p = target->mContourStarts[contour];
+        short remaining = target->mContourEnds[contour] - p;
+        for (; remaining >= 0; --remaining, ++p) {
+            if (p != point || zone != target) {
+                if (moveX != 0) {
+                    target->mCurX[p] += moveX;
+                    target->mFlags[p] |= 1;
                 }
-                if (dyv != 0) {
-                    zp2->mCurY[p] += dyv;
-                    zp2->mFlags[p] |= 2;
+                if (moveY != 0) {
+                    target->mCurY[p] += moveY;
+                    target->mFlags[p] |= 2;
                 }
             }
-            p++;
         }
     }
 }

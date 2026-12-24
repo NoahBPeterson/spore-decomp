@@ -68,6 +68,7 @@ void* GetThreadId();                                                // 0x00921cc
 extern "C" unsigned int GetCurrentThreadPriority() throw(...);                                // 0x00921d70
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
@@ -571,43 +572,39 @@ cJobData* cJobManager::GetRunnableJob(cJobThread* pThread, int minPriority)
     cJobData* pBest = 0;
     while (mask) {
         unsigned int idx = EA::GetHighestBitPowerOf2(mask);
-        int bit = 1 << idx;
-        intrusive_list_node* pList = &mReadyList[idx].mAnchor;
-        mask &= ~bit;
-        if (!IsListEmpty(pList)) {
-            cJobData* pJob = static_cast<cJobData*>(pList->mpNext);
-            int pri = pJob->mRealPriority;
-            if (pri >= minPriority) {
+        mask &= ~(1 << idx);
+        eastl::intrusive_list<cJobData>& list = mReadyList[idx];
+        if (!IsListEmpty(&list.mAnchor)) {
+            cJobData* pJob = static_cast<cJobData*>(list.mAnchor.mpNext);
+            if (pJob->mRealPriority >= minPriority) {
                 pBest = pJob;
-                minPriority = pri;
+                minPriority = pJob->mRealPriority;
             }
         }
     }
     return pBest;
 }
 
+// eastl::intrusive_list operations on the shared anchor
+inline intrusive_list_node* ListFront(eastl::intrusive_list_base& list) { return list.mAnchor.mpNext; }
+inline void ListPopFront(eastl::intrusive_list_base& list)
+{
+    intrusive_list_node* const pNode = list.mAnchor.mpNext;
+    list.mAnchor.mpNext->mpNext->mpPrev = &list.mAnchor;
+    list.mAnchor.mpNext = list.mAnchor.mpNext->mpNext;
+    if (pNode != &list.mAnchor) {
+        pNode->mpPrev = 0;
+        pNode->mpNext = 0;
+    }
+}
+
 // @ 0x0068f700
 JobWaitNode* cJobManagerExt::GetFreeWaitNode()
 {
-    intrusive_list_node* pAnchor = &mFreeWaitNodes.mAnchor;
-    if (!IsListEmpty(pAnchor)) {
-        intrusive_list_node* pNode = pAnchor->mpNext;
-        pNode->mpNext->mpPrev = pAnchor;
-        pAnchor->mpNext = pNode->mpNext;
-        if (pNode != pAnchor) {
-            pNode->mpPrev = 0;
-            pNode->mpNext = 0;
-        }
-        return static_cast<JobWaitNode*>(pNode);
-    }
-    JobWaitNode* pNode = (JobWaitNode*)operator new[](sizeof(JobWaitNode), "App/cJobManager/WaitNode", 0, 0, 0, 0);
-    if (pNode) {
-        pNode->mpPrev = 0;
-        pNode->mpNext = 0;
-        ::new (&pNode->mSemaphore) Semaphore(0);
-        pNode->mpNext = pNode;
-        pNode->mpPrev = pNode;
-    }
+    if (IsListEmpty(&mFreeWaitNodes.mAnchor))
+        return (JobWaitNode*)new ("App/cJobManager/WaitNode", 0, 0, 0, 0) JobThreadWaitView;
+    JobWaitNode* pNode = static_cast<JobWaitNode*>(ListFront(mFreeWaitNodes));
+    ListPopFront(mFreeWaitNodes);
     return pNode;
 }
 

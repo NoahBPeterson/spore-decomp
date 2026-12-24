@@ -47,3 +47,4 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?QuatRotateInverse@nSPCreatureAnim@@YA?AUcSPVector3@@ABUcSPQuaternion@@ABU2@@Z  0099c310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?QuatRotate@nSPCreatureAnim@@YA?AUcSPVector3@@ABUcSPQuaternion@@ABU2@@Z  0099c1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?DisableUnusedDeforms@nSPCreatureAnim@@YAXPAUanimation_static_data@latest_version@1@@Z  0099d2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?f@S9a34a0@@QAEPAU1@XZ  009a34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

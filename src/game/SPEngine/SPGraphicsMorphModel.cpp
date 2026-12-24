@@ -416,7 +416,7 @@ struct MorphWeightList {
   void Iterate();                                      // 0x00759100
   bool CollectMaterials(RCArray* out);                  // 0x00759ff0
   void Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream);   // 0x0075a260
-  bool Bounds(unsigned* bounds, unsigned* flag);        // 0x0075a420
+  bool Bounds(struct MorphBounds* bounds, float* flag);        // 0x0075a420
 };
 
 struct MaterialEntry {
@@ -638,16 +638,19 @@ Holder841Ctor_007583e0::Holder841Ctor_007583e0(int* src)
 {
 }
 
+struct BoundsVector3 {
+  float x, y, z;
+  BoundsVector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct MeshBounds {
+  BoundsVector3 mLower, mUpper;
+  void Reset() { mLower = BoundsVector3(g_fltMax, g_fltMax, g_fltMax); mUpper = BoundsVector3(g_negFltMax, g_negFltMax, g_negFltMax); }
+};
 // @ 0x00758480
 bool BoundsUpdater::Update(float* bounds, float* w)
 {
   if (bounds) {
-    bounds[0] = g_fltMax;
-    bounds[1] = g_fltMax;
-    bounds[2] = g_fltMax;
-    bounds[3] = g_negFltMax;
-    bounds[4] = g_negFltMax;
-    bounds[5] = g_negFltMax;
+    ((MeshBounds*)bounds)->Reset();
   }
   if (w)
     *w = 0.0f;
@@ -900,22 +903,19 @@ bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
 // @ 0x00759100
 void MorphWeightList::Iterate()
 {
-  int* names = (int*)mpNamesBegin;
-  int* cache = (int*)mpCacheBegin;
   int n = (int)(mEnd - mBegin);
-  int off50 = 0;
-  int dead14 = 0;
   for (int i = 0; i < n; ++i) {
     void* a = mpModelsBegin[i];
+    int* sd = 0;
     void* b = mBegin[i];
     MaterialObj* st = FindMorphMaterial((MaterialObj*)a);
-    int* sd = 0;
+    Elem14* names = &mpNamesBegin[i];
     if (st->mWords[1] & 8)
       sd = (int *)(((rw::graphics::EmbeddedState*)st)->D3D9GetShaderData(0x200));
-    if (UpdateMorphVector((unsigned*)sd, (IntVec*)(names + off50), (int)a, (int)b)) {
-      Elem50* q = (Elem50*)(cache + off50);
+    if (UpdateMorphVector((unsigned*)sd, (IntVec*)names, (int)a, (int)b)) {
+      Elem50* q = &mpCacheBegin[i];
       if (q->a.begin != q->a.end) {
-        TeardownLightArrays((int)((char*)q->a.end - (char*)q->a.begin) >> 2, (void**)q->a.begin);
+        TeardownLightArrays((int)(q->a.end - q->a.begin), (void**)q->a.begin);
         ((ModelPtrVector*)&q->a)->FUN_00758ee0(0);
         ((ModelPtrVector*)&q->c)->FUN_00758ee0(0);
         ((ModelPtrVector*)&q->b)->FUN_00758ee0(0);
@@ -923,8 +923,6 @@ void MorphWeightList::Iterate()
       }
       mpFrameCounts[i] = 0;
     }
-    off50 += 0x50;
-    dead14 += 0x14;
   }
 }
 
@@ -1551,19 +1549,25 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
   FUN_00777c10();
 }
 
+struct MorphBoundsVector3 {
+  float x, y, z;
+  MorphBoundsVector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct MorphBounds {
+  MorphBoundsVector3 mLower, mUpper;
+  void Reset() {
+    mLower = MorphBoundsVector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    mUpper = MorphBoundsVector3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+  }
+};
 // @ 0x0075a420
-bool MorphWeightList::Bounds(unsigned* bounds, unsigned* flag)
+bool MorphWeightList::Bounds(MorphBounds* bounds, float* flag)
 {
   if (bounds) {
-    bounds[0] = 0x7f7fffff;
-    bounds[1] = 0x7f7fffff;
-    bounds[2] = 0x7f7fffff;
-    bounds[3] = 0xff7fffff;
-    bounds[4] = 0xff7fffff;
-    bounds[5] = 0xff7fffff;
+    bounds->Reset();
   }
   if (flag)
-    *flag = 0;
+    *flag = 0.0f;
   Iterate();
   int n = (int)(mEnd - mBegin);
   for (int i = 0; i < n; ++i)

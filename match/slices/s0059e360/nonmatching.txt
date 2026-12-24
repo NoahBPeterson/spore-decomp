@@ -1,3 +1,2 @@
 0059e8d0  575  CanAffordBlockPile: same ceil idiom causes an aligned ebp frame; otherwise same calls/order
-0059eb40 regalloc: 146  DeductBlockPileValue: original keeps the AutoRefCount temp in a register across AddRef; mine reloads it
 0059f030  36  cSPEditorVehicleAbilities ctor: register permutation only (orig zero in eax, map ptr in edx)

@@ -497,9 +497,14 @@ class hkRigidBodyCinfo { public:
     u32 pad2[2];
     hkRigidBodyCinfo();                                         // 0x1087ed0
 };
+struct hkPropertyValue_b512f0 {
+    unsigned __int64 m_data;
+    hkPropertyValue_b512f0(int v) { m_data = v; }
+    hkPropertyValue_b512f0(void* p) { m_data = (u32)p; }
+};
 class hkRigidBody_s00b5_09b0 { public:
     void setPosition(const hkVector4_s00b5_09b0& p);                       // 0x1087820
-    void addProperty(u32 key, unsigned __int64 value);          // 0x10825a0
+    void addProperty(u32 key, hkPropertyValue_b512f0 value);          // 0x10825a0
 };
 class hkWorld_s00b5_09b0 { public:
     void* addEntity(hkRigidBody_s00b5_09b0* b, int mode);                  // 0x1082ee0
@@ -703,7 +708,11 @@ struct FixedHashTable {
 struct PairTimerNode { int mKey0; int mKey1; float mTimer; PairTimerNode* mpNext; };
 struct PairTimerIter {
     PairTimerNode* mpNode; PairTimerNode** mpBucket;
+    PairTimerIter() {}
+    PairTimerIter(PairTimerNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    PairTimerIter(const PairTimerIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
     __forceinline void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    __forceinline void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
 };
 struct PairTimerInsert { PairTimerNode* mpNode; PairTimerNode** mpBucket; bool mbInserted; };
 struct PairTimerTable : FixedHashTable<PairTimerNode> {
@@ -711,6 +720,13 @@ struct PairTimerTable : FixedHashTable<PairTimerNode> {
     void** M_b51bb0(void** out, int* key);
     int   M_b51c20(int* key);
     PairTimerIter M_b51cc0(PairTimerIter i);
+    PairTimerIter begin() {
+        PairTimerIter i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    PairTimerIter end() { return PairTimerIter(mpBucketArray + mnBucketCount); }
     PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
     void **DoAllocateBuckets(unsigned int);   // 0x00c763d0
     PairTimerNode*   FUN_00b576d0(void*);   // 0x00b576d0
@@ -839,7 +855,7 @@ virtual void* m44();
     void   activate();
     void   d1df0(void*, void*);
     void   d3d0(const void*);
-    void   d530(const void*, int);
+    void   d530(const void*, bool);
     void   d7e0(const void*);
     int    d2e0();                                // 0xaef2e0
     int    GetOwner();
@@ -950,7 +966,7 @@ virtual void* v13();
 // ---- items of slice s00b537f0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 (stays in the slice: not this object's)
+extern "C" void FUN_00b537f0(CObj* p, int a2, bool a3, bool a4);  // 0x00b537f0 (stays in the slice: not this object's)
 
 // ---- items of slice s00b547b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
@@ -2579,8 +2595,8 @@ void CreatePlanetBody()
         hkVector4_s00b5_09b0 zero;
         zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
         body->setPosition(zero);
-        g_planetBody->addProperty(0, 1);
-        g_planetBody->addProperty(1, (u32)(PlanetModelB*)SP::PlanetModel());
+        g_planetBody->addProperty(0, hkPropertyValue_b512f0(1));
+        g_planetBody->addProperty(1, hkPropertyValue_b512f0((void*)SP::PlanetModel()));
         g_hkWorld->addEntity(body, 1);
         g_hkWorld->updateCollisionFilterOnWorld(0, 1);
     }
@@ -2898,36 +2914,13 @@ PairTimerIter PairTimerTable::M_b51cc0(PairTimerIter i)
 // @ 0x00b51d50
 void Big::M_b51d50(float dt)
 {
-    PairTimerNode** buckets = mTimers.mpBucketArray;
-    unsigned nBucket = mTimers.mnBucketCount;
-
-    PairTimerNode** pi = buckets;
-    PairTimerNode* node = *pi;
-    if (node == 0) {
-        do {
-            pi++;
-            node = *pi;
-        } while (node == 0);
-    }
-    PairTimerNode* end = buckets[nBucket];
-
-    while (node != end) {
-        float v = node->mTimer - dt;
-        node->mTimer = v;
-        if (0.0f < v) {
-            node = node->mpNext;
-            while (node == 0) {
-                pi++;
-                node = *pi;
-            }
-        } else {
-            PairTimerIter it;
-            it.mpNode = node;
-            it.mpBucket = pi;
-            PairTimerIter r = mTimers.M_b51cc0(it);
-            node = r.mpNode;
-            pi = r.mpBucket;
-        }
+    PairTimerIter it = mTimers.begin(), itEnd = mTimers.end();
+    while (it.mpNode != itEnd.mpNode) {
+        it.mpNode->mTimer -= dt;
+        if (it.mpNode->mTimer <= 0.0f)
+            it = mTimers.M_b51cc0(it);
+        else
+            it.increment();
     }
 }
 
@@ -2988,80 +2981,75 @@ extern "C" void __cdecl FUN_00b51e80(unsigned a1, float a2) throw(...)
     FUN_00b51040(s, a2);
 }
 
+struct RefObj_b51ee0 {
+    virtual ~RefObj_b51ee0();
+    short mbCounted;                    // +0x04
+    short mnRefCount;                   // +0x06
+    void Release() { if (mbCounted && --mnRefCount == 0) delete this; }
+};
+struct Node_b51ee0 {
+    char pad00[0x20];
+    float mScale;                       // +0x20
+    char pad24[0x90 - 0x24];
+    Node_b51ee0* mpNext;                // +0x90
+};
+struct Iter_b51ee0 {
+    Node_b51ee0* mpNode;
+    Node_b51ee0** mpBucket;
+    Iter_b51ee0() {}
+    Iter_b51ee0(const Iter_b51ee0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
+struct Lookup_b51ee0 { Iter_b51ee0 mUnused; Iter_b51ee0 mEnd; Iter_b51ee0 mFirst; };
+int* __cdecl FUN_00b51e30(int*, unsigned);
+struct Table_b51ee0 { Iter_b51ee0 FUN_00b4f8a0(Iter_b51ee0 where); };
+
+struct Effect_b51ee0 {
+    char pad00[0x0c];
+    RefObj_b51ee0* mpDefault;           // +0x0c
+    float mScale;                       // +0x10
+    char pad14[4];
+    RefObj_b51ee0* mpOverride;          // +0x18
+    char pad1c[0x70 - 0x1c];
+    Effect_b51ee0* mpChild;             // +0x70
+    int GetRefCount() const
+    {
+        if (mpOverride)
+            return mpOverride->mnRefCount;
+        return mpDefault ? mpDefault->mnRefCount : 0;
+    }
+};
 // @ 0x00b51ee0
 void Big::M_b51ee0()
 {
-    char* self = (char*)this;
-    int* p18 = *(int**)(self + 0x18);
-    int* ref;
-    short s;
-
-    if (p18 != 0) {
-        ref = p18;
-        s = *(short*)((char*)p18 + 6);
-    } else {
-        ref = *(int**)(self + 0xc);
-        s = (ref == 0) ? 0 : *(short*)((char*)ref + 6);
-    }
-    bool last = (s == 1);
-
-    if (p18 != 0) {
-        if (*(short*)((char*)p18 + 4) != 0) {
-            (*(short*)((char*)p18 + 6))--;
-            if (*(short*)((char*)p18 + 6) == 0) {
-                void** vt = *(void***)p18;
-                ((void(__thiscall*)(int*, int))vt[0])(p18, 1);
-            }
-        }
+    Effect_b51ee0* self = (Effect_b51ee0*)this;
+    bool last = self->GetRefCount() == 1;
+    if (self->mpOverride) {
+        self->mpOverride->Release();
         if (last) {
-            *(int**)(self + 0x18) = 0;
-            *(int**)(self + 0xc) = 0;
+            self->mpOverride = 0;
+            self->mpDefault = 0;
         }
     } else {
-        int* p0c = *(int**)(self + 0xc);
-        if (*(short*)((char*)p0c + 4) != 0) {
-            (*(short*)((char*)p0c + 6))--;
-            if (*(short*)((char*)p0c + 6) == 0) {
-                void** vt = *(void***)p0c;
-                ((void(__thiscall*)(int*, int))vt[0])(p0c, 1);
-            }
-        }
+        self->mpDefault->Release();
         if (last)
-            *(int**)(self + 0xc) = 0;
+            self->mpDefault = 0;
     }
 
-    int* p70 = *(int**)(self + 0x70);
-    if (p70 != 0) {
-        int* r18 = *(int**)((char*)p70 + 0x18);
-        short s2;
-        if (r18 != 0) {
-            s2 = *(short*)((char*)r18 + 6);
-        } else {
-            int* r0c = *(int**)((char*)p70 + 0xc);
-            s2 = (r0c == 0) ? 0 : *(short*)((char*)r0c + 6);
-        }
-        ((Big*)p70)->M_b51ee0();
-        if (s2 == 1)
-            *(int**)(self + 0x70) = 0;
+    if (self->mpChild) {
+        int count = self->mpChild->GetRefCount();
+        ((Big*)self->mpChild)->M_b51ee0();
+        if (count == 1)
+            self->mpChild = 0;
     }
 
     if (last) {
-        int it[6];
-        FUN_00b51e30(it, (unsigned)(size_t)this);
-        int* node = (int*)it[4];
-        int* end = (int*)it[2];
-        int* slot = (int*)it[3];
-        while (*(float*)((char*)node + 0x20) != *(float*)(self + 0x10)) {
-            node = *(int**)((char*)node + 0x90);
-            while (node == 0) {
-                slot++;
-                node = (int*)*slot;
-            }
-            if (node == end)
-                return;
-        }
-        if (node != end && *(float*)((char*)node + 0x20) == *(float*)(self + 0x10))
-            ((cCreaturePart*)0x1569c98)->FUN_00b4f8a0(it, node, slot);
+        Lookup_b51ee0 r;
+        FUN_00b51e30((int*)&r, (unsigned)(size_t)this);
+        while (r.mFirst.mpNode != r.mEnd.mpNode && r.mFirst.mpNode->mScale != self->mScale)
+            r.mFirst.increment();
+        if (r.mFirst.mpNode != r.mEnd.mpNode && r.mFirst.mpNode->mScale == self->mScale)
+            ((Table_b51ee0*)g_1569c98)->FUN_00b4f8a0(r.mFirst);
     }
 }
 
@@ -3672,32 +3660,31 @@ void* CollectorOps::Destroy(u8 flags)
     return this;
 }
 
+struct __declspec(align(16)) Aabb_b537f0 { Vec4_s00b5_37f0 min, max; };
 // @ 0x00b537f0
-extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4)
+extern "C" void FUN_00b537f0(CObj* p, int a2, bool a3, bool a4)
 {
     CObj* other = (CObj*)a2;
     if (other == 0)
         return;
-    if (a3 != 0) {
+    if (a3) {
         float* v = (float*)p->GetVelocity();
         float x = v[0], y = v[1], z = v[2];
         Vec4_s00b5_37f0 vv;
         vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
         other->d3d0(&vv);
     }
-    if (a4 != 0) {
+    if (a4) {
         float* v = (float*)p->m11();
         float x = v[0], y = v[1], z = v[2];
         Vec4_s00b5_37f0 vv;
         vv.x = x; vv.y = y; vv.z = z; vv.w = 0.0f;
         other->d7e0(&vv);
     }
-    {
-        float* v = (float*)p->m12();
-        Vec4_s00b5_37f0 vv;
-        vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = v[3];
-        other->d530(&vv, a4);
-    }
+    float* v = (float*)p->m12();
+    Vec4_s00b5_37f0 vv;
+    vv.x = v[0]; vv.y = v[1]; vv.z = v[2]; vv.w = v[3];
+    other->d530(&vv, a4);
     if ((*(uint*)((char*)p + 0x50) & 0x2000) != 0) {
         int h = p->m46(0x1186577);
         int q = FUN_00b521f0((void*)h);
@@ -3705,7 +3692,7 @@ extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4)
             int r = other->GetOwner();
             AabbProvider* prov = *(AabbProvider**)(r + 0x1c);
             void* body = (void*)(*(int*)(r + 0x58) + 0x10);
-            Vec4_s00b5_37f0 ab;
+            Aabb_b537f0 ab;
             prov->getAabb(body, g_1569ab4, &ab);
             ((AabbPhantomTarget*)q)->setAabb(&ab);
         }
@@ -3751,35 +3738,46 @@ extern "C" void FUN_00b539e0(void* p)
     FUN_00b523e0(p, 0);
 }
 
+struct Res_b53aa0 { char pad00[6]; short mId; };
+struct Entry_b53aa0 {
+    unsigned  mGroupId;                 // +0x00
+    int       m04;
+    unsigned  mInstanceId;              // +0x08
+    Res_b53aa0* mpSpecies;              // +0x0c
+    float     mScale;                   // +0x10
+    int       mAnchor;                  // +0x14
+    Res_b53aa0* mpResource;             // +0x18
+    char      pad1c[0x70 - 0x1c];
+    int       mCloned;                  // +0x70
+};
+static inline int GetId_b53aa0(const Entry_b53aa0* e)
+{
+    if (e->mpResource)
+        return e->mpResource->mId;
+    if (e->mpSpecies)
+        return e->mpSpecies->mId;
+    return 0;
+}
 // @ 0x00b53aa0
 extern "C" void FUN_00b53aa0(int* p, void* out)
 {
-    char* s4;
-    char* s3;
-    int   ecx;
-    int   id;
-    switch (p[5]) {
-    case 1:  s4 = (char*)0x01461318; break;   // "@center"
-    case 2:  s4 = (char*)0x01461320; break;   // "  @base"
-    default: s4 = (char*)0x01461328; break;   // "   @???"
+    Entry_b53aa0* e = (Entry_b53aa0*)p;
+    const char* anchor;
+    switch (e->mAnchor) {
+    case 1:  anchor = "@center"; break;
+    case 2:  anchor = "  @base"; break;
+    default: anchor = "   @???"; break;
     }
-    ecx = p[6];
-    if (ecx != 0)
-        s3 = (char*)0x0146130c;               // " resource"
+    const char* origin;
+    if (e->mpResource)
+        origin = " resource";
+    else if (e->mCloned)
+        origin = "   cloned";
     else
-        s3 = (p[0x1c] == 0) ? (char*)0x014612f4 /* "generated" */
-                            : (char*)0x01461300 /* "   cloned" */;
-    if (ecx != 0)
-        id = (int)*(short*)((char*)ecx + 6);
-    else {
-        ecx = p[3];
-        if (ecx != 0)
-            id = (int)*(short*)((char*)ecx + 6);
-        else
-            id = 0;
-    }
+        origin = "generated";
+    int id = GetId_b53aa0(e);
     eastl_sprintf(out, "[%3d](%08x!%08x, %6.3f, %s, %s) <%08x>",
-                  id, p[2], p[0], (double)*(float*)&p[4], s3, s4, (int)p);
+                  id, e->mInstanceId, e->mGroupId, e->mScale, origin, anchor, e);
 }
 
 // @ 0x00b53b20

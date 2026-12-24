@@ -8,7 +8,6 @@
 00abca30 281 EnumGroupOverrides: override-id enumeration reconstructed functionally; register/spill layout and inner loop differ from retail; equiv FAIL
 00abcc50 303 schedule: behaves like retail (bit copy of pos, matrix add order); register and schedule differ
 00abd1f0 0 migrate: equivalent in match/slices/s00abd170/s00abd170.cpp (not byte-exact); the shift-mask sequence and register allocation differ when compiled in this file
-00abd300 104 list walk + vcall(0x2c): original spills the list/count into separate stack slots, ours keeps them in registers; equiv WEAK (365 valid, 32.8% coverage)
 00abd640 0 other: moved from match/slices/s00abd170/s00abd170.cpp
 00abd6f0 393 effect update: overall control flow matches but the entry test emits jmp+comiss ordering differences; equiv FAIL (xmm1 clobber on 5/6 inputs)
 00abfcb0 99 (size 140 vs 129) tBlockVector16::destroy (free each element's heap buffer, then the blocks and the directory): same two loops (`cap - begin > 1 && begin` test then operator_delete_array, block-slot sweep, directory delete); the original compares `cap - begin` in raw bytes (`cmp ecx,1`) and hoists mpLastBlockSlot+1, this compiler divides the pointer difference by the element size and re-reads mpLastBlockSlot - instruction selection and scheduling only flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

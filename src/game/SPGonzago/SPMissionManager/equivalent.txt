@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec430@cSPMissionManager@SP@@QAEXH@Z  00fec430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?CreateMissionFromID@C_00fec590_s01012910@@QAEPAVcSPMission@@IIII@Z  00fec590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

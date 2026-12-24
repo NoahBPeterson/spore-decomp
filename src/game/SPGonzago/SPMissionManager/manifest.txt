@@ -63,3 +63,6 @@
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec960@C_00fec590_s01012910@@QAE_NPAVcSPMission@@@Z  00fec960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?GetMissionManager@SP@@YAPAXXZ  00feb9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fee930@cSPMissionManager_s00fe_e3d0@@QAEDH@Z  00fee930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec430@cSPMissionManager@SP@@QAEXH@Z  00fec430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fee730@cSPMissionManager_s00fe_e3d0@@QAEDPAX0@Z  00fee730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?GetNextAvailableTutorialMission@cSPMissionManager_s00fe_e3d0@@QAEIXZ  00feea60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

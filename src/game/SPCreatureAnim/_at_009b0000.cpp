@@ -166,13 +166,43 @@ bool __cdecl FUN_009b00c0(creature_instance_data_s009afda0* c, uint32_t mask) {
   return false;
 }
 
+struct Axis_s009b0120 {
+    float v[3];
+    Axis_s009b0120() {}
+    Axis_s009b0120(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+};
+struct Rotation_s009b0120 { float x, y, z, w; };
+struct Body_s009b0120 {
+    char mReserved0[0x118];
+    Rotation_s009b0120 mRotation;  // +0x118
+};
+// The y axis of the frame that the rotation describes.
+static inline Axis_s009b0120 YAxis(const Rotation_s009b0120& q)
+{
+    const float x = q.x, w = q.w, y = q.y, z = q.z;
+    const float yz = y * z;
+    const float xx = x * x;
+    return Axis_s009b0120((x * y - z * w) * 2.0f, 1.0f - (xx + z * z) * 2.0f, (yz + x * w) * 2.0f);
+}
+static inline Axis_s009b0120 operator-(const Axis_s009b0120& a)
+{
+    Axis_s009b0120 r;
+    r.v[0] = -a.v[0];
+    r.v[1] = -a.v[1];
+    r.v[2] = -a.v[2];
+    return r;
+}
+static inline float Dot(const Axis_s009b0120& a, const Axis_s009b0120& b)
+{
+    return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2];
+}
 // @ 0x009B0120
 bool __cdecl FUN_009b0120(creature_instance_data_s009afda0* c) {
-  float* q = (float*)((char*)c->bodies_begin + 0x118);  // a,b,c,d
-  float a = q[0], b = q[1], c2 = q[2], d = q[3];
-  float folded = (0.0f - (1.0f - (a * a + c2 * c2) * 2.0f)) - (b * a - c2 * d) * 2.0f;
-  float r = folded * DAT_01485378 + (0.0f - (c2 * b + d * a) * 2.0f);
-  return r > DAT_01550bec;
+  const Rotation_s009b0120& q = static_cast<Body_s009b0120*>(c->bodies_begin)->mRotation;
+  const Axis_s009b0120 axis = -YAxis(q);
+  if (Dot(axis, Axis_s009b0120(0.0f, 0.0f, 1.0f)) > DAT_01550bec)
+    return true;
+  return false;
 }
 
 // @ 0x009B01E0  cubic smoothstep / blend

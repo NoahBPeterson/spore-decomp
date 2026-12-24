@@ -337,7 +337,7 @@ virtual void  v20();
 virtual void  v24();
 virtual void  v28();
     virtual bool  IsDestroyed();                             // +0x2c
-virtual void  v30();
+    virtual void* GetGameDataOwner();                        // +0x30
 virtual void  v34();
 virtual void  v38();
 virtual void  v3c();
@@ -1035,18 +1035,10 @@ uint8_t SP::cCivilization_s00be_eb70::GetFlag484(int index)
 // @ 0x00befab0
 int SP::cCivilization_s00be_eb70::CountFlags()
 {
-    int n0 = 0, n3 = 0, n2 = 0, n1 = 0;
-    const uint8_t* flags = mFlags484 + 1;
-    for (int remaining = 3; remaining; flags += 4, --remaining) {
-        n0 += flags[-1] != 0;
-        n1 += flags[0] != 0;
-        n2 += flags[1] != 0;
-        n3 += flags[2] != 0;
-    }
-    n3 += n2;
-    n3 += n1;
-    n0 += n3;
-    return n0;
+    int count = 0;
+    for (int i = 0; i < 12; ++i)
+        count += mFlags484[i] != 0;
+    return count;
 }
 
 // @ 0x00bf0be0
@@ -1216,29 +1208,23 @@ void cCivilization::UpdateCityMusicPosition()
 // @ 0x00bf1070
 void cCivilization::FUN_00bf1070()
 {
-    cCivilization* self = this;
     if (mForceMinDiploCount > 0) --mForceMinDiploCount;
 
-    int pid = GetPoliticalID();
-    int player = GetPlayerEmpireOrMinus1();
-    if (pid != player)
-        RelationshipManager()->CalculateRelationshipAbsolute(pid, player, 0);
+    int politicalID = GetPoliticalID();
+    if (politicalID != ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())
+        RelationshipManager()->CalculateRelationshipAbsolute(politicalID, ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID(), 0);
 
-    NounList* l1 = ((NounMgr*)SP::NounManager())->GetCivList();
-    int civCount = ((int)l1->end - (int)l1->begin) >> 2;
-    if (++g_civUpdateCounter < civCount + 1) return;
-
+    ++g_civUpdateCounter;
+    NounList* civs = ((NounMgr*)SP::NounManager())->GetCivList();
+    if (g_civUpdateCounter < (civs->end - civs->begin) + 1) return;
     g_civUpdateCounter = 0;
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    cCivilization** it = list->begin;
-    cCivilization** end = list->end;
-    for (; it != end; ++it) {
-        cCivilization* o = *it;
-        if (o == self) continue;
-        int e = GetPlayerEmpireOrMinus1();
-        int opid = o->GetPoliticalID();
-        if (opid != e)
-            RelationshipManager()->CalculateRelationshipAbsolute(pid, opid, 0);
+    for (cCivilization** it = list->begin, **end = list->end; it != end; ++it) {
+        cCivilization* civ = *it;
+        if (civ != this) {
+            if (civ->GetPoliticalID() != ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())
+                RelationshipManager()->CalculateRelationshipAbsolute(politicalID, civ->GetPoliticalID(), 0);
+        }
     }
 }
 
@@ -1410,48 +1396,33 @@ float cCivilization::FUN_00bf1880(float which)
     return which;
 }
 
+template<typename T>
+static inline T* CastNoun(void* object, unsigned type)
+{
+    return object ? (T*)((RCObject*)object)->Cast(type) : 0;
+}
+
 // @ 0x00bf19c0
 bool cCivilization::FUN_00bf19c0(cCivilization* civ)
 {
-    for (cNounEntity** it = mVehiclesBegin; it != mVehiclesEnd; ++it) {
-        cNounEntity* v = *it;
-        if (v == 0) continue;
-        int k = v->mKindB20;
-        if (k != 0 && k != 1) continue;
-
-        NounInfo* ni = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
-        if (ni->mKind == 1) {
-            if (ni->mpObject == 0) continue;
-            void* c = ((RCObject*)ni->mpObject)->Cast(0x0403df5f);
-            if (c == 0) continue;
-            if (((int)((::cCommunity_s00bf_d9f0*)c)->GetNoun()) == (int)civ) return 0;
-            continue;
+    bool result = true;
+    for (cNounEntity** it = mVehiclesBegin, **end = mVehiclesEnd; it != end; ++it) {
+        cNounEntity* vehicle = *it;
+        if (vehicle && (vehicle->mKindB20 == 0 || vehicle->mKindB20 == 1)) {
+            if (((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mKind == 1) {
+                ::cCommunity_s00bf_d9f0* community = CastNoun< ::cCommunity_s00bf_d9f0>(((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mpObject, 0x0403df5f);
+                if (community && community->GetNoun() == civ) { result = false; break; }
+            } else if ((((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mKind == 2 && ((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mpObject) || (((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mKind == 3 && ((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mpObject)) {
+                RCObject* city = CastNoun<RCObject>(((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mpObject, 0xee9b2232);
+                if (city && !city->IsDestroyed() && ((cCity*)city)->GetCivilization() == (void*)civ) { result = false; break; }
+                RCObject* building = CastNoun<RCObject>(((NounInfo*)((ThisCall*)vehicle)->FUN_00ca71d0())->mpObject, 0x03d5c477);
+                if (building && CastNoun<RCObject>(building->GetGameDataOwner(), 0xee9b2232)
+                    && !CastNoun<RCObject>(building->GetGameDataOwner(), 0xee9b2232)->IsDestroyed()
+                    && ((cCity*)((cNounEntity*)building)->FUN_00bd84e0())->GetCivilization() == (void*)civ) { result = false; break; }
+            }
         }
-
-        NounInfo* n2 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
-        int twoOrThree = (n2->mKind == 2 && n2->mpObject != 0);
-        if (!twoOrThree) {
-            NounInfo* n3 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
-            if (n3->mKind != 3) continue;
-            if (n3->mpObject == 0) continue;
-        }
-
-        NounInfo* n4 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
-        if (n4->mpObject == 0) continue;
-        Cty2* city = (Cty2*)((RCObject*)n4->mpObject)->Cast(0xee9b2232);
-        if (city != 0 && !Slot2c(city) && ((cCivilization*)((cCity*)city)->GetCivilization()) == civ) return 0;
-
-        NounInfo* n5 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
-        if (n5->mpObject == 0) continue;
-        cNounEntity* ent = (cNounEntity*)((RCObject*)n5->mpObject)->Cast(0x03d5c477);
-        if (ent == 0) continue;
-        RCObject* sub = (RCObject*)Slot08(&ent->mSpatial34);
-        if (sub == 0) continue;
-        RCObject* c2 = (RCObject*)sub->Cast(0xee9b2232);
-        if (c2 == 0) continue;
-        if (!Slot2c(c2) && ((cCivilization*)((cCity*)ent->FUN_00bd84e0())->GetCivilization()) == civ) return 0;
     }
-    return true;
+    return result;
 }
 
 // @ 0x00bf1ba0

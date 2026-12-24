@@ -11,3 +11,4 @@
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  @FUN_007ee7b0@12  007ee7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?CopyFields@cVolumeDescription@SP@@QAEPAU12@ABU12@@Z  007ee7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppVolumeDescription.cpp  ?RegisterVolumeCommands@@YAXPAX0@Z  007ef120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppVolumeDescription.cpp  ??0cVolumeDescription@SP@@QAE@XZ  007ee540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

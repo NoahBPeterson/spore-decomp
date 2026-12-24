@@ -374,7 +374,7 @@ public:
     void Method7dd0(int, float*, float);                     // 0x006e7dd0
     void Method7ed0(int, uint32_t*, float);                 // 0x006e7ed0
     ~Host3();                                                // 0x006e7f30
-    int  Method7fa0(int index, int value);                   // 0x006e7fa0
+    void Method7fa0(int index, int value);                   // 0x006e7fa0
     void Method8000(int index, float* v, float w);           // 0x006e8000
     void Method8090(int index, int a, float b);              // 0x006e8090
 };
@@ -2013,7 +2013,7 @@ struct VecU32 {
     int* b;
     int* e;
     int* cap;
-    void DoInsertValue(int* pos, const int* v);   // 0x004558a0
+    __declspec(noalias) void DoInsertValue(int* pos, const int* v);   // 0x004558a0
 };
 struct VecU16 {
     ushort* b;
@@ -3643,25 +3643,31 @@ Host3::~Host3()
     }
 }
 
+struct IModelElement_006e7fa0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void SetFlag(int index, int value);
+};
+struct Element_006e7fa0 {
+    char pad00[0x50];
+    char mbFlag;                         // +0x50
+    char pad51[0x60 - 0x51];
+    IModelElement_006e7fa0* mpModel;     // +0x60
+    char pad64[4];
+};
+struct ElementVec_006e7fa0 {
+    Element_006e7fa0* mpBegin;
+    Element_006e7fa0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Element_006e7fa0& operator[](int i) { return mpBegin[i]; }
+};
+inline ElementVec_006e7fa0& Elements_006e7fa0(void** p) { return *(ElementVec_006e7fa0*)p; }
 // @ 0x006e7fa0
-int Host3::Method7fa0(int index, int value)
+void Host3::Method7fa0(int index, int value)
 {
-    char* base = (char*)(*(int*)((char*)this + 0x1b8));
-    char* e = base + index * 0x68;
-    void* p = *(void**)(e + 0x60);
-    if (p != 0) {
-        VGet fn = (VGet)((void**)(*(void**)p))[0x10 / 4];
-        return fn(p, index, value);
-    }
-    if (index >= 0) {
-        int n = *(int*)((char*)this + 0x1bc) - *(int*)((char*)this + 0x1b8);
-        int count = n / 0x68;
-        if (index < count) {
-            *(char*)(e + 0x50) = (char)value;
-        }
-        return (int)(0x4ec4ec4fu * (unsigned)n);
-    }
-    return (int)this;
+    if (Elements_006e7fa0(&m1b8)[index].mpModel)
+        Elements_006e7fa0(&m1b8)[index].mpModel->SetFlag(index, value);
+    else if (index >= 0 && index < Elements_006e7fa0(&m1b8).size())
+        Elements_006e7fa0(&m1b8)[index].mbFlag = (char)value;
 }
 
 // @ 0x006e8000
@@ -5919,31 +5925,34 @@ void S8::me30(int a, int b, int c)
     v->DoInsert(p, loc);
 }
 
+struct Triple_006ece90 {
+    int x, y, z;
+};
+inline void* operator new(unsigned int, Triple_006ece90* p) { return p; }
+struct TripleVec_006ece90 {
+    Triple_006ece90* mpBegin;
+    Triple_006ece90* mpEnd;
+    Triple_006ece90* mpCapacity;
+    void DoInsert(int* pos, int* v);
+    __forceinline void push_back(const Triple_006ece90& value) {
+        if (mpEnd < mpCapacity) {
+            Triple_006ece90* p = mpEnd;
+            mpEnd = p + 1;
+            if (p != 0)
+                *p = value;
+        } else {
+            ((VecC*)this)->DoInsert((int*)mpEnd, (int*)&value);
+        }
+    }
+};
 // @ 0x006ece90
 void S8::me90(int n, int* a, int* b)
 {
-    if (n == 0)
-        return;
-    VecC* v = (VecC*)((char*)this + 8);
-    do {
-        DispatchTriple loc;
-        loc.x = *a;
-        loc.y = *b;
-        loc.z = 0;
-        int* p = v->e;
-        n--;
-        if (p < v->cap) {
-            v->e = p + 3;
-            if (p != 0) {
-                *(DispatchTriple*)p = loc;
-                _ReadWriteBarrier();
-            }
-        } else {
-            v->DoInsert(p, (int*)&loc);
-        }
-        b++;
-        a++;
-    } while (n != 0);
+    for (; n != 0; ++a, ++b) {
+        --n;
+        Triple_006ece90 loc = { *a, *b };
+        ((TripleVec_006ece90*)((char*)this + 8))->push_back(loc);
+    }
 }
 
 extern "C" int g_1533cd0[10];   // 0x01533cd0 effect-resource ids (first list)
@@ -6018,7 +6027,7 @@ struct S8FreeVec {
     int* mpBegin;    // +0x00
     int* mpEnd;      // +0x04
     int* mpCapacity; // +0x08
-    void DoInsertValue(int* pos, const int* v);   // 0x004558a0
+    __declspec(noalias) void DoInsertValue(int* pos, const int* v);   // 0x004558a0
     void push_back(const int& v) {
         int* e = mpEnd;
         if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = v; }
@@ -6093,7 +6102,7 @@ void S8::md210(int idx)
         return;
     if (h->mElems[idx].m0 == 0)
         return;
-    S8Elem* e = h->mElems.mpBegin + idx;
+    S8Elem* e = &h->mElems[idx];
     int v = e->m64;
     e->m0 = 0;
     e->m48 = 0;
@@ -6240,49 +6249,54 @@ void cEffectsRenderer::SetTextureParticleActive(int index, bool active)
     base[index].mInActiveList = 1;
 }
 
+struct IntVecInl {
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    __declspec(noalias) void DoInsertValue(int* pos, const int& v);
+    __declspec(noalias) void push_back_out(const int& v);   // 0x00454860   // 0x004558A0
+    void push_back(const int& v) {
+        int* e = mpEnd;
+        if (e < mpCapacity) { mpEnd = e + 1; if (e) *e = v; }
+        else DoInsertValue(e, v);
+    }
+};
+struct cParticleModelRef {
+    virtual ~cParticleModelRef();
+    volatile int mnRefCount;
+    __forceinline void Release() {
+        int n = --mnRefCount;
+        if (n == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
 // @ 0x006ed340
 void cEffectsRenderer::RemoveParticleSet(int index)
 {
-    if (index < 0)
-        return;
-    if (index >= (mModelEnd - mModelBegin))
-        return;
-    _ReadWriteBarrier();
-    {
-        cModelParticleSet* p = mModelBegin + index;
+    if (index >= 0 && index < (int)(*(evec<cModelParticleSet>*)&mModelBegin).size()) {
+        cModelParticleSet* p = &(*(evec<cModelParticleSet>*)&mModelBegin)[index];
         if (p->mpField60 != 0) {
             ((TFv_i)VTSLOT(p->mpField60, 0x0c))(p->mpField60, p->mField64);
             if (p->mpField60 != 0) {
                 IRefCounted* q = p->mpField60;
                 p->mpField60 = 0;
-                ((TFv_v)VTSLOT(q, 0x04))(q);
+                q->Release();
             }
-            UIntVecOut* fv = &mFreeIDs;
-            unsigned* e = fv->mpEnd;
             p->mField64 = -1;
-            if (e < fv->mpCapacity) {
-                fv->mpEnd = e + 1;
-                if (e) *e = (unsigned)index;
-            } else {
-                fv->DoInsertValue(e, (unsigned&)index);
-            }
+            ((IntVecInl*)&mFreeIDs)->push_back(index);
         } else {
-            void* r = p->mpRef0;
+            cParticleModelRef* r = (cParticleModelRef*)p->mpRef0;
             if (r != 0) {
                 p->mpRef0 = 0;
-                volatile int* rc = (volatile int*)((char*)r + 4);
-                int n = (*rc += -1);
-                if (n == 0) {
-                    *rc = 1;
-                    ((TFv_i)VTSLOT(r, 0x00))(r, 1);
-                }
+                r->Release();
                 p->mActive = false;
                 if (p->mpField5c != 0) {
-                    if (mSys1e0 != 0)
-                        ((TFv_p)VTSLOT(mSys1e0, 0x20))(mSys1e0, p->mpField5c);
+                    IRefCounted* sys = mSys1e0;
+                    if (sys != 0)
+                        ((TFv_p)VTSLOT(sys, 0x20))(sys, p->mpField5c);
                     p->mpField5c = 0;
                 }
-                mFreeIDs.push_back((unsigned&)index);
+            ((IntVecInl*)&mFreeIDs)->push_back_out(index);
             }
         }
     }

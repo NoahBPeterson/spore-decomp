@@ -2596,47 +2596,44 @@ float* FUN_00778060(float* out, const float* m, unsigned flags) {
     return out;
 }
 
-// @ 0x007789d0  rw::graphics::ShaderDataState list -> active-state commit (pushes old values)
 struct ShElem { int pad0; unsigned short idx; unsigned short pad6; void* val; };
+struct ShElemVec {
+    ShElem** mpBegin;
+    ShElem** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    ShElem*& operator[](int n) { return mpBegin[n]; }
+};
 struct ShaderDataVec {
     char pad00[8];
-    ShElem** begin;   // +0x08
-    ShElem** end;     // +0x0c
+    ShElemVec mStates;   // +0x08
     void Push();
 };
 
+// @ 0x007789d0  rw::graphics::ShaderDataState list -> active-state commit (pushes old values)
 void ShaderDataVec::Push() {
-    if (begin == end)
-        return;
-    int i = 0;
+    if (!mStates.empty()) {
     if (g_shaderStackTop > 0) {
-        int n = (int)(end - begin);
-        if (n > 0) {
-            do {
-                ShElem* elem = begin[i];
-                unsigned short idx = elem->idx;
-                void* val = elem->val;
-                g_shaderStack[g_shaderStackTop].key = idx;
-                g_shaderStack[g_shaderStackTop].value = (int)g_shaderData[idx];
-                g_shaderData[idx] = val;
-                ++g_shaderStackTop;
-                g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
-                ++i;
-            } while (i < n);
+        for (int i = 0, n = mStates.size(); i < n; ++i) {
+            ShElem* elem = mStates[i];
+            unsigned short idx = elem->idx;
+            void* val = elem->val;
+            g_shaderStack[g_shaderStackTop].key = idx;
+            g_shaderStack[g_shaderStackTop].value = (int)g_shaderData[idx];
+            g_shaderData[idx] = val;
+            ++g_shaderStackTop;
+            g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
         }
     } else {
-        int n = (int)(end - begin);
-        if (n > 0) {
-            do {
-                ShElem* elem = begin[i];
-                unsigned short idx = elem->idx;
-                g_shaderData[idx] = elem->val;
-                g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
-                ++i;
-            } while (i < n);
+        for (int i = 0, n = mStates.size(); i < n; ++i) {
+            ShElem* elem = mStates[i];
+            unsigned short idx = elem->idx;
+            g_shaderData[idx] = elem->val;
+            g_shaderDirty[idx >> 5] |= 1u << (idx & 0x1f);
         }
     }
     g_softStateUpdated |= 8;
+    }
 }
 
 // @ 0x00778c50  set one float4 constant from g_shConstA

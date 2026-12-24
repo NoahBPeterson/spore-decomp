@@ -128,6 +128,9 @@ struct FloatVec {
     FloatVec& operator=(const FloatVec& other);                   // out of line in retail (eastl::vector::operator=)
     float& operator[](size_type i) { return mpBegin[i]; }
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    float& front() const { return *mpBegin; }
+    float& back() const { return *(mpEnd - 1); }
     void DoInsertValue(float* pos, const float& v);              // 0x00455660 (push_back slow path)
     void push_back(const float& v)
     {
@@ -466,27 +469,23 @@ void cSmoothCameraController::SetCurrentZoomLevel(int level)
     } else if (level >= (int)mZoomLevels.size()) {
         mCurrentZoomLevel = (int)mZoomLevels.size() - 1;
     }
-    float t = mZoomLevels.mpBegin[mCurrentZoomLevel];
-    float r = ConstrainDistanceAlongCurve(t);
-    mBufferedDistanceAlongCurve.mTarget = r;
-    unsigned int idx, idx2;
-    float& frac = *(float*)&level;   // codegen lever: the fraction lives in the argument slot
-    ZoomInterpolationParamsFromDistanceAlongCurve(&idx, &idx2, &frac, r);
-    float nearc = 1.0f;
-    float farc = 100.0f;
-    if ((int)mNearClipPlanes.size() == (int)mZoomLevels.size() && (int)mZoomLevels.size() == (int)mFarClipPlanes.size()) {
-        float n0 = mNearClipPlanes.mpBegin[idx];
-        float f0 = mFarClipPlanes.mpBegin[idx];
-        nearc = (mNearClipPlanes.mpBegin[idx + 1] - n0) * frac + n0;
-        farc = (mFarClipPlanes.mpBegin[idx + 1] - f0) * frac + f0;
+    float zoom = mZoomLevels.mpBegin[mCurrentZoomLevel];
+    float distance = ConstrainDistanceAlongCurve(zoom);
+    mBufferedDistanceAlongCurve.mTarget = distance;
+    unsigned int lower, upper;
+    float& fraction = *(float*)&level;   // codegen lever: the fraction lives in the argument slot
+    ZoomInterpolationParamsFromDistanceAlongCurve(&lower, &upper, &fraction, distance);
+    float nearClip = 1.0f;
+    float farClip = 100.0f;
+    if (mZoomLevels.size() == mNearClipPlanes.size() && mZoomLevels.size() == mFarClipPlanes.size()) {
+        nearClip = (mNearClipPlanes[lower + 1] - mNearClipPlanes[lower]) * fraction + mNearClipPlanes[lower];
+        farClip = (mFarClipPlanes[lower + 1] - mFarClipPlanes[lower]) * fraction + mFarClipPlanes[lower];
     }
-    mBufferedNearClip.mTarget = nearc;
-    mBufferedFarClip.mTarget = farc;
+    mBufferedNearClip.mTarget = nearClip;
+    mBufferedFarClip.mTarget = farClip;
     float fov = 1.0471976f;
-    if ((int)mZoomLevels.size() == (int)mFOVLevels.size()) {
-        float o0 = mFOVLevels.mpBegin[idx];
-        fov = (mFOVLevels.mpBegin[idx + 1] - o0) * frac + o0;
-    }
+    if (mFOVLevels.size() == mZoomLevels.size())
+        fov = (mFOVLevels[lower + 1] - mFOVLevels[lower]) * fraction + mFOVLevels[lower];
     mBufferedFOV.mTarget = fov;
 }
 
@@ -517,18 +516,18 @@ void cSmoothCameraController::SetCurrentDiscreteOrientation(int orientation)
 // @ 0x007dc1b0
 float cSmoothCameraController::Zoom() const
 {
-    if (mZoomLevels.mpBegin == mZoomLevels.mpEnd)
+    if (mZoomLevels.empty())
         return 1.0f;
-    float range = fabsf(mZoomLevels.mpBegin[0] - mZoomLevels.mpEnd[-1]);
+    float range = fabsf(mZoomLevels.front() - mZoomLevels.back());
     if (range == 0.0f)
         return 1.0f;
-    float t = mBufferedDistanceAlongCurve.mCurrent;
-    if (mZoomLevels.mpBegin[0] <= t && t != mZoomLevels.mpBegin[0])
+    float distance = mBufferedDistanceAlongCurve.mCurrent;
+    if (distance > mZoomLevels.front())
         return 0.0f;
-    float c = mZoomLevels.mpEnd[-1];
-    if (c <= t)
-        return 1.0f - (t - c) / range;
-    return 1.0f;
+    float farthest = mZoomLevels.back();
+    if (distance < farthest)
+        return 1.0f;
+    return 1.0f - (distance - farthest) / range;
 }
 
 // @ 0x007dc230
@@ -682,22 +681,16 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
 void cSmoothCameraController::OnUpdateTargetSet()
 {
     if (!mReadFromStream) {
-        float x = g_kVec3Zero3.x;
-        float y = g_kVec3Zero3.y;
-        float z = g_kVec3Zero3.z;
-        mBufferedSubjectPosition.mCurrent.x = x;
-        mBufferedSubjectPosition.mTarget.x = x;
-        mBufferedSubjectPosition.mCurrent.y = y;
-        mBufferedSubjectPosition.mTarget.y = y;
-        mBufferedSubjectPosition.mCurrent.z = z;
-        mBufferedSubjectPosition.mTarget.z = z;
+        cSPVector3 origin = g_kVec3Zero3;
+        mBufferedSubjectPosition.mCurrent = origin;
+        mBufferedSubjectPosition.mTarget = origin;
+        if (!mZoomLevels.empty()) {
+            mBufferedDistanceAlongCurve.mCurrent = mZoomLevels.front();
+            SetCurrentZoomLevel(mZoomLevels.size() / 2);
+        }
     }
-    if (mZoomLevels.mpBegin != mZoomLevels.mpEnd) {
-        mBufferedDistanceAlongCurve.mCurrent = *mZoomLevels.mpBegin;
-        SetCurrentZoomLevel((int)(((unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin)) >> 1));
-    }
-    mBufferedHeading.mCurrent = mOrientations.mpBegin[mCurrentOrientation];
-    mBufferedHeading.mTarget = mOrientations.mpBegin[mCurrentOrientation];
+    mBufferedHeading.mCurrent = mOrientations[mCurrentOrientation];
+    mBufferedHeading.mTarget = mOrientations[mCurrentOrientation];
     SetCurrentZoomLevel(mCurrentZoomLevel);
 }
 

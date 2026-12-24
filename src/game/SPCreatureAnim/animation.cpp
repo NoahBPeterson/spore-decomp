@@ -3800,21 +3800,43 @@ struct S9a34a0 { S9a34a0* f(); };
 
 // @ 0x009a34a0  S9a34a0::f: animation-object init
 __declspec(noinline) S9a34a0* S9a34a0::f() {
-  char* self = (char*)this;
-  *(int*)(self + 0) = 0;
-  for (int off = 0x2c; off <= 0x70; off += 4) *(float*)(self + off) = 0.0f;
-  *(float*)(self + 0x7c) = 0.0f; *(float*)(self + 0x78) = 0.0f; *(float*)(self + 0x74) = 0.0f;
-  *(int*)(self + 4) = 0;
-  *(float*)(self + 0x88) = 0.0f; *(float*)(self + 0x84) = 0.0f; *(float*)(self + 0x80) = 0.0f;
-  *(float*)(self + 0x8c) = 1.0f;
-  *(int*)(self + 8) = 0;
-  *(float*)(self + 0x98) = 0.0f; *(float*)(self + 0x94) = 0.0f; *(float*)(self + 0x90) = 0.0f;
-  *(int*)(self + 0x18) = 0; *(int*)(self + 0x1c) = 0; *(int*)(self + 0x20) = 0;
-  *(float*)(self + 0xa4) = 0.0f; *(float*)(self + 0xa0) = 0.0f; *(float*)(self + 0x9c) = 0.0f;
-  *(float*)(self + 0xa8) = 1.0f;
-  *(int*)(self + 0xc8) = 0; *(int*)(self + 0xcc) = 0; *(int*)(self + 0xd0) = 0;
-  *(int*)(self + 0xdc) = 0;
-  ((S9a3080Call*)self)->f(1);
+  nSPCreatureAnim::SAnim* self = (nSPCreatureAnim::SAnim*)this;
+  self->p00 = 0;
+  self->fv[0] = 0.0f;
+  self->fv[1] = 0.0f;
+  self->fv[2] = 0.0f;
+  self->fv[3] = 0.0f;
+  self->fv[4] = 0.0f;
+  self->fv[5] = 0.0f;
+  self->fv[6] = 0.0f;
+  self->fv[7] = 0.0f;
+  self->fv[8] = 0.0f;
+  self->fv[9] = 0.0f;
+  self->fv[10] = 0.0f;
+  self->fv[11] = 0.0f;
+  self->fv[12] = 0.0f;
+  self->fv[13] = 0.0f;
+  self->fv[14] = 0.0f;
+  self->fv[15] = 0.0f;
+  self->fv[16] = 0.0f;
+  self->fv[17] = 0.0f;
+  self->fv[18] = self->fv[19] = self->fv[20] = 0.0f;
+  self->p04 = 0;
+  self->fv[21] = self->fv[22] = self->fv[23] = 0.0f;
+  self->fv[24] = 1.0f;
+  self->p08 = 0;
+  self->fv[25] = self->fv[26] = self->fv[27] = 0.0f;
+  self->vBegin = 0;
+  self->vEnd = 0;
+  self->vCap = 0;
+  self->fv[28] = self->fv[29] = self->fv[30] = 0.0f;
+  self->fv[31] = 1.0f;
+  int* times = (int*)self->helper;
+  times[0] = 0;
+  times[1] = 0;
+  times[2] = 0;
+  self->fDc = 0;
+  self->Reset(1);
   return this;
 }
 

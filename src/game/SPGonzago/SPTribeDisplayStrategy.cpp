@@ -649,8 +649,8 @@ typedef VectorCopy::CopyIterator<Vertex3D> Vertex3DIter;
 Vertex3DIter FUN_00cca110(Vertex3DIter first, Vertex3DIter last, Vertex3DIter dest, VectorCopy::Tag); // 0x00cca110
 void* __cdecl FUN_00ccad80(void* a, void* b, void* c, void* d);   // tree insert (hint)
 struct RBNode {
-    RBNode*  mpLeft;    // +0x00
-    RBNode*  mpRight;   // +0x04
+    RBNode*  mpRight;   // +0x00
+    RBNode*  mpLeft;    // +0x04
     RBNode*  mpParent;  // +0x08
     uint32_t mColor;    // +0x0c
 };
@@ -679,7 +679,10 @@ struct Vec3D {
 };
 // This vector has no fixed storage, so only a null buffer is not freed.
 __forceinline bool releasesStorage(const Vec3D& vector) { return vector.mpBegin != 0; }
-struct TreeIter { CitizenNode* mpNode; };
+struct TreeIter {
+    CitizenNode* mpNode;
+    explicit TreeIter(CitizenNode* node) : mpNode(node) {}
+};
 struct EffectTree {
     void* mpNode00;      // +0x00
     void* mpEnd04;       // +0x04
@@ -687,6 +690,7 @@ struct EffectTree {
     void* mpRoot0c;      // +0x0c
     void* mpNode10;      // +0x10
     uint8_t mFlag14;     // +0x14
+    CitizenNode* LowerBound(const uint32_t* keyRef) const;
     TreeIter Find(uint32_t* keyRef) const;                          // 0x00e5c780
     void     Erase(uint32_t* keyRef);                               // 0x005f05e0
     uint8_t* FindOrInsert(uint32_t* key);                           // 0x00ccc070
@@ -2942,6 +2946,32 @@ void cTDS::SendSelectMessage(void* key, uint32_t kind)
     (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(
         ms, *(uint32_t*)((uint8_t*)m + 0x30), m, 0, 0);
     (*(void (__thiscall*)(void*))VF(m, 8))(m);
+}
+
+inline CitizenNode* EffectTree::LowerBound(const uint32_t* keyRef) const
+{
+    CitizenNode* current = (CitizenNode*)mpRoot0c;
+    CitizenNode* rangeEnd = (CitizenNode*)&mpEnd04;
+    while (current) {
+        if (!((uint32_t)current->mpKey < *keyRef)) {
+            rangeEnd = current;
+            current = (CitizenNode*)current->mpLeft;
+        } else {
+            current = (CitizenNode*)current->mpRight;
+        }
+    }
+    return rangeEnd;
+}
+
+// eastl::rbtree<uint32_t, ...>::find. Its body is visible, so cl knows that it keeps neither address it is given.
+// @ 0x00e5c780
+__declspec(noinline) TreeIter EffectTree::Find(uint32_t* keyRef) const
+{
+    CitizenNode* const end = (CitizenNode*)&mpEnd04;
+    CitizenNode* const lower = LowerBound(keyRef);
+    if (lower != end && !(*keyRef < (uint32_t)lower->mpKey))
+        return TreeIter(lower);
+    return TreeIter(end);
 }
 
 // @ 0x00ccb0f0

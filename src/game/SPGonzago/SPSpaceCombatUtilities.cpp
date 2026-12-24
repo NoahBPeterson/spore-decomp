@@ -269,9 +269,6 @@ float g_100 = 100.0f;        // 0x013ec4d0
 extern float g_13ec5b4;    // 0x013ec5b4
 extern float g_15b7504;    // 0x015b7504
 extern float g_v0, g_v1, g_v2;     // 0x015b74d0, 0x015b74d4, 0x015b74d8
-float g_16de114 = 0.0f;              // 0x016de114
-float g_16de118 = 0.0f;              // 0x016de118
-float g_16de11c = 0.0f;              // 0x016de11c
 extern float g_13eb1bc;              // 0x013eb1bc
 float g_140f7ac = 5000.0f;              // 0x0140f7ac
 typedef unsigned int uint;
@@ -485,7 +482,7 @@ struct DistObj {
     float f148;
     char pad2[0x1cc - 0x14c];
     float f1cc;
-    float Dist() { return f1cc * f148; }   // 0x0104be30
+    float Dist();   // 0x0104be30
 };
 // ---- items of slice s010297e0 end
 
@@ -783,19 +780,20 @@ float cSPSpaceCombatTuning_s0102_97e0::GetUFOHealth(int type, int index)
         0x5d67a34, 0x33b0a8d, 0x33b0a8d, 0x640f84a
     };
     GetPropertyAsFloatArray(g_15b7518, keys[type], &count, &arr);
-    if (count < 1) return g_100;
-    int idx = tmin(index, count - 1);
+    if (count > 0) {
+        int level = tmin(count - 1, index);
     float mult = 1.0f;
     switch (type) {
-    case 1: case 2: case 4: case 5: case 6: case 7: case 8: case 9:
-        if (SP::NounManager() && ((NounMgrObj*)SP::NounManager())->GetCurrentTerrainSphere())
-            mult = ((cPlayerPropertySource*)((NounMgrObj*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xbd68b7c6);
-        break;
     case 3:
         mult = ((cPlayerPropertySource*)((NounMgrObj*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0x17e57dec);
         break;
+    case 1: case 2: case 4: case 5: case 6: case 7: case 8: case 9:
+        mult = (SP::NounManager() && ((NounMgrObj*)SP::NounManager())->GetCurrentTerrainSphere()) ? ((cPlayerPropertySource*)((NounMgrObj*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xbd68b7c6) : 1.0f;
+        break;
     }
-    return mult * arr[idx];
+        return mult * arr[level];
+    }
+    return g_100;
 }
 
 // @ 0x0102a780
@@ -993,69 +991,69 @@ bool FUN_0102ae60(Obj4c* planet)
     return false;
 }
 
+extern const Vec3 gInvalidPosition;   // 0x016de114
+static inline bool SameVec(const Vec3& a, const Vec3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+extern "C" double sqrt(double);
+static inline Vec3 Sub(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static inline float Len(const Vec3& v) { return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z)); }
+
 // @ 0x0102aec0
 bool FUN_0102aec0(DistObj* self, Vec3* a, Vec3* b)
 {
-    float d = self->Dist();
-    if (d == g_13eb1bc) d = g_140f7ac;
-    else d = self->Dist();
-    if ((g_16de114 != b->x || g_16de118 != b->y || g_16de11c != b->z) &&
-        sqrtf((b->x - a->x) * (b->x - a->x) +
-              (b->y - a->y) * (b->y - a->y) +
-              (b->z - a->z) * (b->z - a->z)) > d)
+    float range = self->Dist() == g_13eb1bc ? g_140f7ac : self->Dist();
+    if (SameVec(gInvalidPosition, *b) || Len(Sub(*b, *a)) > range)
         return true;
     return false;
+}
+
+static inline bool CanToolHit(Obj* tool, void* target)
+{
+    return tool != 0 && tool->F_cce0() && tool->F_cdb0(target);
 }
 
 // @ 0x0102af80
 extern "C" bool __cdecl FUN_0102af80(void* p1, void* p2) throw(...)
 {
-    if (p1 != 0 && ((Obj*)p1)->F_cce0() && ((Obj*)p1)->F_cdb0(p2))
-        return true;
-    bool result = false;
+    bool result = CanToolHit((Obj*)p1, p2);
+    if (!result) {
     ((Obj*)SpaceGameGet())->F_inv();
     if ((unsigned char)PlayerHasAnyAutoblaster()) {
-        void* v = ((VObj*)((char*)((Obj*)FUN_00ffbe50())->F_inv() + 0x508))->v14();
-        result = v != 0 && ((Obj*)v)->F_cce0() && ((Obj*)v)->F_cdb0(p2);
+        result = CanToolHit((Obj*)((VObj*)((char*)((Obj*)FUN_00ffbe50())->F_inv() + 0x508))->v14(), p2);
+    }
     }
     return result;
 }
 
-// @ 0x0102b010
-extern "C" int __cdecl FUN_0102b010(void* p1, uint32_t param_2, uint32_t param_3) throw(...)
+template<class T> static inline const T& tmaxl(const T& a, const T& b) { return a < b ? b : a; }
+template<class T> static inline const T& tmaxg(const T& a, const T& b) { return a > b ? a : b; }
+static inline int IntAt(void* pProperties, uint32_t key, int index)
 {
     int result = 0;
-    if (p1 != 0) {
-        int iVar4 = ((SP::cSPBadgeManager*)((Obj*)SpaceGameGet())->F_sgd())->FUN_00fe42a0();
-        int param_1;
-        int local_18, local_14, local_10, local_c;
-        int local_8[2];
-        param_1 = 0;
-        local_18 = 0;
-        local_10 = 0;
-        local_14 = 0;
-        FUN_006a07d0(p1, param_2, &local_14, &local_10);
-        if (local_14 == 0xb) {
-            param_1 = *(int*)(local_10 + iVar4 * 4);
-        }
-        local_8[0] = 0;
-        local_c = 0;
-        FUN_006a07d0(p1, param_3, &local_c, local_8);
-        if (local_c == 0xb) {
-            local_18 = *(int*)(local_8[0] + iVar4 * 4);
-        }
-        local_8[1] = 0;
-        int* pi = &param_1;
-        if (!(param_1 > 0)) {
-            pi = &local_8[1];
-        }
-        int iVar1 = *pi;
-        param_1 = iVar1;
-        int* pi2 = &local_18;
-        if (!(iVar1 < local_18)) {
-            pi2 = &param_1;
-        }
-        result = ((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomUint32Uniform((*pi2 - iVar1) + 1) + iVar1;
+    int type = 0;
+    int* values = 0;
+    FUN_006a07d0(pProperties, key, &type, &values);
+    if (type == 0xb) result = values[index];
+    return result;
+}
+
+// @ 0x0102b010
+extern "C" int __cdecl FUN_0102b010(void* pProperties, uint32_t minKey, uint32_t maxKey) throw(...)
+{
+    int result = 0;
+    if (pProperties != 0) {
+        int level = ((SP::cSPBadgeManager*)((Obj*)SpaceGameGet())->F_sgd())->FUN_00fe42a0();
+        int minCount = 0, maxCount = 0;
+        int* values = 0;
+        int type = 0;
+        FUN_006a07d0(pProperties, minKey, &type, &values);
+        if (type == 0xb) minCount = values[level];
+        int* values2 = 0;
+        int type2 = 0;
+        FUN_006a07d0(pProperties, maxKey, &type2, &values2);
+        if (type2 == 0xb) maxCount = values2[level];
+        minCount = tmax(0, minCount);
+        maxCount = tmax(minCount, maxCount);
+        result = ((EA::Random::RandomLinearCongruential*)&DAT_1601760)->RandomUint32Uniform(maxCount - minCount + 1) + minCount;
     }
     return result;
 }
@@ -1175,34 +1173,47 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
     return piVar2;
 }
 
+struct SettableVec3 : Vec3 { 
+    SettableVec3() {}
+    SettableVec3(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    SettableVec3(const SettableVec3& v) { x = v.x; y = v.y; z = v.z; }
+    SettableVec3& operator=(const SettableVec3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
+static inline SettableVec3 ScaleBy(const Vec3& v, float s) { return SettableVec3(v.x * s, v.y * s, v.z * s); }
+static inline Vec3 VecMul(const Vec3& v, float s) { Vec3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+extern const Vec3 gAlliedUFOOffset;   // 0x016de6e4
+struct AlliedUFO {
+    char pad[0x694];
+    SettableVec3 mOffset;   // +0x694
+};
+struct AlliedInventory {
+    char pad[0x718];
+    Vec3 mPosition;   // +0x718
+};
+
+struct UFOSim;
+static inline Vec3 RandomNear(PlanetModel* p, const Vec3& c, float a, float b) { Vec3 r; ((Obj*)p)->F_81780(&r, (void*)&c, a, b); return r; }
+static inline void RandomNear2(PlanetModel* p, Vec3& r, const Vec3& c, float a, float b) { ((Obj*)p)->F_81780(&r, (void*)&c, a, b); }
+static inline void RandomNear3(PlanetModel* p, Vec3& r, AlliedInventory* c, float a, float b) { ((Obj*)p)->F_81780(&r, &c->mPosition, a, b); }
 // @ 0x0102b4f0
-void __cdecl FUN_0102b4f0(int param_1, void* param_2)
+void __cdecl FUN_0102b4f0(int count, void* key)
 {
-    Obj* planet = (Obj*)SP::PlanetModel();
-    void* inv = ((Obj*)FUN_00ffbe50())->F_inv();
-    if (param_1 > 0) {
-        int i = 0;
-        do {
-            void* ufo = SP_CreateUFO(0xb, (int*)DAT_0149954c, (Vec3*)param_2);
-            if (ufo != 0) {
-                float pos[3];
-                float scaled[3];
-                char buf[16];
-                planet->F_81780(pos, (char*)inv + 0x718, DAT_01477fc0, DAT_01465544);
-                scaled[0] = pos[0] * DAT_013ef54c;
-                scaled[1] = pos[1] * DAT_013ef54c;
-                scaled[2] = pos[2] * DAT_013ef54c;
-                void* u = ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)buf, (Vec3 const*)pos);
-                ((Obj*)ufo)->F_aa40(scaled, u);
-                float f = (float)(i + 1) * DAT_0147c308;
-                *(float*)((char*)ufo + 0x694) = DAT_016de6e4 * f;
-                *(float*)((char*)ufo + 0x698) = DAT_016de6e8 * f;
-                *(float*)((char*)ufo + 0x69c) = DAT_016de6ec * f;
-            }
-            i++;
-        } while (i < param_1);
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    AlliedInventory* volatile inventory = (AlliedInventory*)((Obj*)FUN_00ffbe50())->F_inv();
+    for (int i = 0; i < count; ++i) {
+        AlliedUFO* ufo = (AlliedUFO*)SP_CreateUFO(0xb, (int*)DAT_0149954c, (Vec3*)key);
+        if (ufo != 0) {
+            Vec3 pos;
+            ((Obj*)planet)->F_81780(&pos, &inventory->mPosition, 300.0f, 500.0f);
+            ScaledVec3 scaled = pos * 1.1f;
+            SurfaceOrientation orient;
+            void* orientation = ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)&orient, &pos);
+            ((cSPGameDataUFO*)ufo)->SetOrientation(&scaled, orientation);
+            ufo->mOffset = ScaleBy(gAlliedUFOOffset, (i + 1) * -25.0f);
+        }
     }
 }
+
 
 // @ 0x0102b620
 void __cdecl FUN_0102b620(void)

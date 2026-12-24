@@ -3912,28 +3912,38 @@ void Eff::FUN_00abd290(char on) {
     }
 }
 
+struct AnimSlot {
+    int m00;
+    int m04;
+    int mHandle;                 // +0x08, negative while the slot is empty
+};
+struct AnimSlotOwner {
+    int m00[2];
+    eastl::vector<AnimSlot> mSlots;                 // +0x08
+};
+class cSlotReader {
+public:
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual int Read(int nHandle, float* pOut, int nCapacity);   // +0x2c
+};
 // @ 0x00abd300
-int __cdecl FUN_00abd300(void* self, IntList* list, int a, int b) {
-    int n = (D(list, 0xc) - D(list, 8)) / 12;
-    int total = 0;
-    if (n > 0) {
-        int off = 0;
-        for (;;) {
-            int* e = (int*)(D(list, 8) + off);
-            if (e[2] >= 0) {
-                int r = ((int(__thiscall*)(void*, int, int, int))VFN(self, 0x2c))(self, e[2], a, b);
-                total += r;
-                if (a != 0) {
-                    a += r * 16;
-                    b -= r;
-                }
+int __cdecl FUN_00abd300(cSlotReader* pReader, AnimSlotOwner* pOwner, float* pOut, int nCapacity)
+{
+    int nTotal = 0;
+    const int nSlots = pOwner->mSlots.size();
+    for (int i = 0; i < nSlots; i++) {
+        if (pOwner->mSlots[i].mHandle >= 0) {
+            const int nRead = pReader->Read(pOwner->mSlots[i].mHandle, pOut, nCapacity);
+            nTotal += nRead;
+            if (pOut) {
+                pOut += nRead * 4;
+                nCapacity -= nRead;
             }
-            off += 12;
-            if (--n == 0)
-                break;
         }
     }
-    return total;
+    return nTotal;
 }
 
 // @ 0x00abd390

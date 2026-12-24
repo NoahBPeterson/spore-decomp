@@ -1034,57 +1034,48 @@ void MeshAdj::LinkRec(Pair16 p, int val)
     if (r->f1[pos].first >= 0)
         LinkRec(r->f1[pos], val);}
 
+static __forceinline int QuantizeCell_720590(float f)
+{
+    f += 192.0f;
+    return *(int*)&f - 0x43400000;
+}
+
 // @ 0x00720590
 uint32_t __stdcall HashVec(const float* v)
 {
     int key[3];
-    float f0 = *(float*)v + 192.0f;
-    float f1 = *(float*)((const char*)v + 4) + 192.0f;
-    float f2 = *(float*)((const char*)v + 8) + 192.0f;
-    key[0] = (*(int*)&f0) + (int)0xBCC00000;
-    key[1] = (*(int*)&f1) + (int)0xBCC00000;
-    key[2] = (*(int*)&f2) + (int)0xBCC00000;
+    key[0] = QuantizeCell_720590(v[0]);
+    key[1] = QuantizeCell_720590(v[1]);
+    key[2] = QuantizeCell_720590(v[2]);
+    const unsigned char* q = (const unsigned char*)key;
     uint32_t h = 0x811C9DC5;
-    unsigned char* q = (unsigned char*)key;
-    unsigned char* e = (unsigned char*)(key + 3);
-    do {
+    while (q < (const unsigned char*)(key + 3)) {
         h *= 0x1000193;
-        h ^= *q;
-        q++;
-    } while (q < e);
+        h ^= *q++;
+    }
     return h;
 }
+
+template<typename T> inline void Swap_720620(T& a, T& b) { T temp = a; a = b; b = temp; }
 
 // @ 0x00720620
 void SP::cHeap::HeapifyDown(int i)
 {
-    SP::cHeapEntry** begin = mHeapEntries.mpBegin;
-    int count = (int)(mHeapEntries.mpEnd - mHeapEntries.mpBegin);
     int child = i * 2 + 1;
-    if (child < count) {
-        do {
-            int right = child + 1;
-            if (right < count) {
-                SP::cHeapEntry* l = begin[child];
-                SP::cHeapEntry* r = begin[right];
-                if (l->mCost > r->mCost)
-                    child = right;
-            }
-            SP::cHeapEntry* e = begin[child];
-            SP::cHeapEntry* p = begin[i];
-            if (p->mCost <= e->mCost)
-                return;
-            int t = e->mHeapIndex;
-            e->mHeapIndex = p->mHeapIndex;
-            p->mHeapIndex = t;
-            begin = mHeapEntries.mpBegin;
-            SP::cHeapEntry* t2 = begin[child];
-            begin[child] = begin[i];
-            begin[i] = t2;
-            i = child;
-            child = i * 2 + 1;
-            count = (int)(mHeapEntries.mpEnd - mHeapEntries.mpBegin);
-        } while (child < count);
+    while (child < (int)mHeapEntries.size()) {
+        int right = child + 1;
+        if (right < (int)mHeapEntries.size() && mHeapEntries[child]->mCost > mHeapEntries[child + 1]->mCost)
+            child = right;
+        SP::cHeapEntry* e = mHeapEntries[child];
+        SP::cHeapEntry* p = mHeapEntries[i];
+        if (!(p->mCost > e->mCost))
+            break;
+        int t = e->mHeapIndex;
+        e->mHeapIndex = p->mHeapIndex;
+        p->mHeapIndex = t;
+        Swap_720620(mHeapEntries[child], mHeapEntries[i]);
+        i = child;
+        child = i * 2 + 1;
     }
 }
 
@@ -6074,33 +6065,30 @@ void FUN_00732a30(int param_1, float* param_2)
         piVar3->Release();
 }
 
-// @ 0x00732eb0
-unsigned FUN_00732eb0(const float* src, Mat4* out)
+struct Vec4_732eb0
 {
-    float tmp[16];
-    tmp[0] = src[0];
-    tmp[1] = src[4];
-    tmp[2] = src[8];
-    tmp[3] = 0.0f;
-    tmp[4] = src[1];
-    tmp[5] = src[5];
-    tmp[6] = src[9];
-    tmp[7] = 0.0f;
-    tmp[8] = src[2];
-    tmp[9] = src[6];
-    tmp[10] = src[10];
-    tmp[11] = 0.0f;
-    tmp[12] = 0.0f;
-    tmp[13] = 0.0f;
-    tmp[14] = 0.0f;
-    tmp[15] = 1.0f;
-    memcpy(out->m, tmp, sizeof(tmp));
-    out->m[0xc] = src[3];
-    out->m[0xd] = src[7];
-    out->m[0xe] = src[0xb];
-    out->m[0xf] = 1.0f;
-    // retail leaves src[0xb] in eax (the last dword it stores into the matrix)
-    return *(const unsigned*)&src[0xb];
+    float x, y, z, w;
+    Vec4_732eb0() {}
+    Vec4_732eb0(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+};
+struct Matrix_732eb0
+{
+    Vec4_732eb0 rows[4];
+    Matrix_732eb0() {}
+    Matrix_732eb0(float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7, float m8, float m9, float m10, float m11, float m12, float m13, float m14, float m15)
+    {
+        float* m = &rows[0].x;
+        m[0] = m0; m[1] = m1; m[2] = m2; m[3] = m3; m[4] = m4; m[5] = m5; m[6] = m6; m[7] = m7;
+        m[8] = m8; m[9] = m9; m[10] = m10; m[11] = m11; m[12] = m12; m[13] = m13; m[14] = m14; m[15] = m15;
+    }
+};
+
+// @ 0x00732eb0
+void FUN_00732eb0(const float* src, Mat4* out)
+{
+    Matrix_732eb0& dst = *(Matrix_732eb0*)out;
+    dst = Matrix_732eb0(src[0], src[4], src[8], 0.0f, src[1], src[5], src[9], 0.0f, src[2], src[6], src[10], 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    dst.rows[3] = Vec4_732eb0(src[3], src[7], src[11], 1.0f);
 }
 
 // @ 0x00732fb0

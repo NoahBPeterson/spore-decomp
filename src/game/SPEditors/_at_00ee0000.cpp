@@ -348,12 +348,31 @@ virtual void u27();
 };
 bool __cdecl f_ee0af0(Container* c, Elem_s00ee_0d70* e, int value);
 bool __cdecl f_ee0c30(Container* c, Elem_s00ee_0d70* e, int value);
+struct IRef_ee0f50 {
+    virtual int AsUnknown();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct SwatchBase_ee0f50 : IRef_ee0f50 { char pad04[0x20]; };
+struct IRef2_ee0f50 { virtual int AsItem(); virtual int AddItemRef(); virtual int ReleaseItemUI(); };
+struct Swatch_ee0f50 : SwatchBase_ee0f50, IRef2_ee0f50 {};
+struct Slot_ee0f50 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void Release();                                   // +0x0c
+    virtual void v10();
+    virtual void Close();                                     // +0x14
+};
+struct SlotPtr_ee0f50 {
+    Slot_ee0f50* mpObject;
+    void Reset() { if (mpObject != 0) { Slot_ee0f50* p = mpObject; mpObject = 0; p->Release(); } }
+    ~SlotPtr_ee0f50() { if (mpObject != 0) mpObject->Release(); }
+};
 struct CCLarge {
     char  pad0[0x10];
     void* f10;               // +0x10 layout
-    void* f14;               // +0x14 window
+    Swatch_ee0f50* f14;      // +0x14 window
     void* f18;               // +0x18
-    void* f1c;               // +0x1c refcounted array
+    SlotPtr_ee0f50* f1c;     // +0x1c array of counted slots
     char  pad1[0x70 - 0x20];
     int   f70, f74, f78, f7c, f80;
 };
@@ -3331,52 +3350,56 @@ bool __cdecl f_ee0eb0(Container* c, Elem_s00ee_0d70* e, void* p3, int value, uns
     return r;
 }
 
+// @ 0x00edf2c0
+static __declspec(noinline) void __cdecl f00edf2c0(int obj, int window, int visible)
+{
+    int* pWindow = &window;
+    int ids[2];
+    ids[0] = 0x3791005;
+    ids[1] = 0x3791004;
+    for (unsigned i = 0; i < 2; ++i) {
+        void* e = (void*)VC2((void*)*pWindow, 0xf0, ids[i], 1);
+        if (e != 0) {
+            VC0(e, 0);
+            VC2(e, 0x7c, 2, visible);
+            if ((char)visible != 0)
+                VC2(e, 0xb8, obj, 0);
+            else
+                VC2(e, 0xb8, obj, obj != 0 ? (int)VC1((void*)(obj + 8), 0xc, 0xee3f516e) : 0);
+            VC0(e, 4);
+        }
+    }
+}
+
+void __fastcall FUN_00edf410(void*);
 // @ 0x00ee0f50
 void __fastcall f_ee0f50(CCLarge* c)
 {
-    FUN_00edf410(c, 0);
+    FUN_00edf410(c);
     if (c->f14 != 0) {
         void* w = c->f18;
-        FUN_00edf2c0(w, 0, 1);
-        SPUIHelpers_RemoveWindowCallback(w, FUN_00edf410);
-        vc0(*(void**)((char*)c->f14 + 0x24), 2);
-        vc0(*(void**)c->f14, 2);
+        f00edf2c0((int)c->f14, (int)w, 1);
+        SPUIHelpers_RemoveWindowCallback(w, (void*)&f00edf370);
+        c->f14->ReleaseItemUI();
+        c->f14->Release();
         c->f14 = 0;
     }
     if (c->f1c != 0) {
-        unsigned u = 0;
-        do {
-            void* p = *(void**)((char*)c->f1c + u);
-            if (p != 0) {
-                vc0(p, 5);
-                p = *(void**)((char*)c->f1c + u);
-                if (p != 0) {
-                    *(void**)((char*)c->f1c + u) = 0;
-                    vc0(p, 3);
-                }
+        for (unsigned i = 0; i < 6; ++i) {
+            if (Slot_ee0f50* p = c->f1c[i].mpObject) {
+                p->Close();
+                c->f1c[i].Reset();
             }
-            u += 4;
-        } while (u < 0x18);
-        int* base = (int*)c->f1c;
-        if (base != 0) {
-            int n = base[-1];
-            int* end = (int*)((char*)base + n * 4);
-            while (--n >= 0) {
-                int* slot = end - 1;
-                --end;
-                if (*slot != 0)
-                    vc0((void*)*slot, 3);
-            }
-            operator delete[](base - 1);
         }
+        delete[] c->f1c;
     }
     if (c->f10 != 0) {
         ((cSPUILayout*)c->f10)->SetParentWin(0, true, 0x5b598fa);
         ((cSPUILayout*)c->f10)->Shutdown(1);
-        void* p = c->f10;
+        IRef_ee0f50* p = (IRef_ee0f50*)c->f10;
         if (p != 0) {
             c->f10 = 0;
-            vc0(p, 2);
+            p->Release();
         }
     }
     if (c->f70 != 0) {
@@ -4235,19 +4258,19 @@ void cSPRecording::F3760(int* arg)
     VC3(ms, 0x2c, (int)edi, 0x30c11c7, 0xffffd8f1);
     if (*arg == 0) {
         Ed14* g = *(Ed14**)((char*)gpGlobalUI + 0x14);
-        if (g->F6c0200() == 0)
+        cSPRecording* r = (cSPRecording*)g->F6c0200();
+        if (r == 0)
             return;
-        ((cSPRecording*)g)->F31D0();
+        r->F31D0();
         return;
     }
     FEDFBF0(arg);
-    void* c = mp0c;
-    VC1(c, 0x1c, m08);
+    VC1(mp0c, 0x1c, m08);
     void* b = mpLayout;
     if (b == 0)
         return;
     void* c2 = mp0c;
-    FEDF2C0((int)mpLayout, 0);
+    f00edf2c0((int)c2, (int)b, 0);
     SPUIHelpers_CreateCallbackWinProc(b, &f00edf370, 2, 0, c2);
 }
 
@@ -9485,14 +9508,12 @@ void __cdecl f00eeda20(const void* key, int* props)
 }
 
 // @ 0x00eedba0
-void __cdecl f00eedba0(float* out, int key)
+ColorRGB __cdecl f00eedba0(int key)
 {
     unsigned c = (unsigned)FUN_00eec870(key);
     c = (c == (unsigned)gNoColor) ? (unsigned)gDefaultColor : c;
     float s = 0.003921569f;
-    out[0] = (float)((c >> 16) & 0xff) * s;
-    out[1] = (float)((c >> 8) & 0xff) * s;
-    out[2] = (float)(c & 0xff) * s;
+    return ColorRGB(((c >> 16) & 0xff) * s, ((c >> 8) & 0xff) * s, (c & 0xff) * s);
 }
 
 // @ 0x00eedc10

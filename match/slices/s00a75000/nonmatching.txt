@@ -2,5 +2,4 @@
 # Format: <va> <diff> <reason>
 00a75020  241  MapToCell: codegen differs. Original uses the inlined floorf idiom (cvtss2si + ucomiss + cmovb) and spills u/v to the stack; ours uses cvttss2si + comiss/jbe/dec and produces a 160-byte body vs 241. Semantically correct. [equiv PASS 389 valid, 100% cov]
 00a75560  318  ClassifyOrientation: incomplete reconstruction (94 bytes vs 318); the original is a large multi-branch classifier. [equiv FAIL 5/5 (eax)]
-00a75960  168  SampleBilinear: reconstruction incomplete; original is a full bilinear texel fetch with x87 final blend. [equiv FAIL 5/79 (st0)]
 00a75a30  709  SampleBicubic: stub (returns zeros); original is a full 4x4 bicubic sampler. [equiv FAIL 5/5 (memory pool)]

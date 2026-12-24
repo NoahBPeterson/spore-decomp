@@ -5687,6 +5687,37 @@ uint32_t* LightMemPool::NewSegment(unsigned size, char flag)
     return chunk;
 }
 
+struct PoolChunk_00926db0 {
+    uint32_t mnPriorSize;
+    uint32_t mnSize;
+    PoolChunk_00926db0* mpPrev;
+    PoolChunk_00926db0* mpNext;
+};
+struct PoolSegment_00926db0 {
+    uint32_t mReserved0;
+    uint32_t mnSize;                   // +0x04
+    uint32_t mReserved8;
+    char mReserved0c;
+    unsigned char mbOwned;             // +0x0d
+    char mReserved0e;
+    unsigned char mbTrimmable;         // +0x0f
+    uint32_t mReserved10[2];
+    PoolSegment_00926db0* mpNext;      // +0x18
+};
+static inline char* At_00926db0(PoolSegment_00926db0* p, unsigned n) { return (char*)p + p->mnSize - n; }
+static inline void Unlink_00926db0(PoolChunk_00926db0* p)
+{
+    p->mpPrev->mpNext = p->mpNext;
+    p->mpNext->mpPrev = p->mpPrev;
+}
+static inline void Link_00926db0(PoolChunk_00926db0* head, PoolChunk_00926db0* p)
+{
+    PoolChunk_00926db0* last = head->mpNext;
+    p->mpPrev = head;
+    p->mpNext = last;
+    head->mpNext = p;
+    last->mpPrev = p;
+}
 // @ 0x00926db0
 int LightMemPool::Trim(uint32_t pad)
 {
@@ -5696,43 +5727,30 @@ int LightMemPool::Trim(uint32_t pad)
         ((uint32_t*)lock)[6] += 1;
     }
     uint32_t total = 0;
-    uint32_t* sentinel = (uint32_t*)((char*)this + 0x448);
-    for (uint32_t* seg = mSegHead; seg != sentinel; seg = (uint32_t*)seg[6]) {
-        uint32_t* c = 0;
-        if (*(unsigned char*)((char*)seg + 0xd) != 0) {
-            uint32_t* cand = (uint32_t*)((char*)seg + seg[1] - 0x10);
-            if ((*(unsigned char*)((char*)seg + seg[1] - 0xc) & 1) == 0) {
-                c = (uint32_t*)((char*)cand - cand[0]);
-                if (*(unsigned char*)((char*)seg + 0xf) != 0) {
-                    uint32_t csize = c[1] & 0x7ffffff8u;
-                    if (pad + 0x40 < csize) {
+    for (PoolSegment_00926db0* seg = (PoolSegment_00926db0*)mSegHead; seg != (PoolSegment_00926db0*)mSegSentinel; seg = seg->mpNext) {
+        if (seg->mbOwned) {
+            PoolChunk_00926db0* c = (PoolChunk_00926db0*)((char*)seg + seg->mnSize - 0x10);
+            if ((c->mnSize & 1) == 0) {
+                c = (PoolChunk_00926db0*)((char*)c - c->mnPriorSize);
+                if (seg->mbTrimmable) {
+                    uint32_t csize = c->mnSize & 0x7ffffff8u;
+                    uint32_t need = pad + 0x40;
+                    if (csize > need) {
                         uint32_t unit = ((mMinAlloc >> 1) + 0xffff) & 0xffff0000u;
-                        uint32_t avail = csize - (pad + 0x40);
+                        uint32_t avail = csize - need;
                         uint32_t dwSize = unit;
-                        uint32_t limit = unit * 2;
-                        if (limit < avail) {
-                            do {
-                                limit += unit;
-                                dwSize += unit;
-                            } while (limit < avail);
-                        }
+                        while (dwSize + unit < avail)
+                            dwSize += unit;
                         if (dwSize < avail &&
-                            VirtualFree((char*)seg + seg[1] - dwSize, dwSize, 0x4000) != 0) {
+                            VirtualFree(At_00926db0(seg, dwSize), dwSize, 0x4000) != 0) {
                             total += dwSize;
-                            seg[1] -= dwSize;
-                            if (c != mTopChunk) {
-                                *(uint32_t*)(c[2] + 0xc) = c[3];
-                                *(uint32_t*)(c[3] + 8) = c[2];
-                            }
-                            c[1] = ((csize - dwSize) + 0x10) | (c[1] & 0x80000007u);
+                            seg->mnSize -= dwSize;
+                            if ((uint32_t*)c != mTopChunk)
+                                Unlink_00926db0(c);
+                            c->mnSize = ((csize - dwSize) + 0x10) | (c->mnSize & 0x80000007u);
                             EA::Allocator::FUN_009268f0(reinterpret_cast<int>(c), 0);
-                            if (c != mTopChunk) {
-                                uint32_t* bk = *(uint32_t**)((char*)this + 0x3c);
-                                c[2] = (uint32_t)((char*)this + 0x30);
-                                c[3] = (uint32_t)bk;
-                                *(uint32_t*)((char*)this + 0x3c) = (uint32_t)c;
-                                *(uint32_t*)((char*)bk + 8) = (uint32_t)c;
-                            }
+                            if ((uint32_t*)c != mTopChunk)
+                                Link_00926db0((PoolChunk_00926db0*)mBinHeaders, c);
                         }
                     }
                 }

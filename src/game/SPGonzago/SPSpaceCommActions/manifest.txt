@@ -12,3 +12,4 @@
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?Take@cSlotPool_s0102_f0d0@@QAE_NPAUTriple@@@Z  0102f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ??0cSlotPool_s0102_f0d0@@QAE@XZ  0102f710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCommActions.cpp  ?Shutdown@@YAXXZ  0102d820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCommActions.cpp  ?TryPeaceOffer@@YAXHH@Z  0102cf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

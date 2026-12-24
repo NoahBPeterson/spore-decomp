@@ -21,7 +21,6 @@
 009a2d50  0  migrate: byte-exact row ?f@S9a2d50@@QAEXHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a2f80  0  migrate: byte-exact row ?f@S9a2f80@@QAEHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a2fd0  0  migrate: byte-exact row ?f@S9a2fd0@@QAEXI@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
-009a34a0  0  migrate: equivalent/byte-exact row ?f@S9a34a0@@QAEPAU1@XZ lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a3630  0  migrate: byte-exact row ?f@S9a3630@@QAEHXZ lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a36a0  0  migrate: byte-exact row ?FUN_009a36a0@@YAXPAHHHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a3980  0  other: moved from match/slices/s009a2c90/s009a2c90.cpp

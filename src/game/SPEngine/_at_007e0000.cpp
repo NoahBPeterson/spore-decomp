@@ -797,6 +797,21 @@ void ActiveObject::Deactivate(int unused) {
 }
 
 // effect object state used by Update / Init / Handler
+struct EffectDesc_s007edd80 {
+  char pad00[0xc];
+  unsigned mTextID;
+  char pad10[0x10];
+  unsigned __int64 mMask;
+  float mScale;
+  char pad2c[4];
+  int m30;
+  int m34;
+};
+struct EffectString_s007edd80 { unsigned GetText(); };
+struct EffectHost_s007edd80 {
+  bool Create(unsigned id, int a, int b, float scale, int* outIndex);   // 0x006f1770
+  void SetFlag(int index, unsigned char on);                             // 0x006e7aa0
+};
 struct EffectObject {
   void* vt;
   void* vt2;
@@ -821,33 +836,15 @@ struct EffectObject {
 
 // @ 0x007EDD80  update
 void EffectObject::Update() {
-  int self = (int)(size_t)this;
-  int p = *(int*)(self + 0x44);
-  uint32_t idx;
-  if (p != 0) {
-    idx = *(uint32_t*)(p + 0xc);
-  } else {
-    p = *(int*)(self + 0xc);
-    if ((*(uint32_t*)(p + 0x20) & *(uint32_t*)(p + 0x24)) == 0xffffffff) {
-      idx = *(uint32_t*)(p + 0xc);
-    } else {
-      typedef int (__thiscall * FText)(void*);
-      extern int StringGetText();  // 0x006b55c0
-      idx = (uint32_t)((FText)&StringGetText)((char*)self + 0x30);
-    }
-  }
-  int q = *(int*)(self + 0xc);
-  typedef bool (__thiscall * FAdd)(void*, uint32_t, int, int, float, int*);
-  extern bool FUN_006f1770();  // 0x006f1770
-  bool ok = ((FAdd)&FUN_006f1770)(*(void**)(self + 0x10), idx, *(int*)(q + 0x30),
-                                  *(int*)(q + 0x34), *(float*)(q + 0x28),
-                                  (int*)(self + 0x18));
-  if (ok) {
-    typedef void (__thiscall * FProp)(void*, int, uint8_t);
-    extern void FUN_006e7aa0();  // 0x006e7aa0
-    ((FProp)&FUN_006e7aa0)(*(void**)(self + 0x10), *(int*)(self + 0x18),
-                           *(uint8_t*)(self + 0x15));
-  }
+  EffectDesc_s007edd80* desc = *(EffectDesc_s007edd80**)&f44;
+  unsigned id;
+  if (desc == 0 && (desc = *(EffectDesc_s007edd80**)&f0c, desc->mMask != (unsigned __int64)-1))
+    id = ((EffectString_s007edd80*)cString)->GetText();
+  else
+    id = desc->mTextID;
+  EffectDesc_s007edd80* params = *(EffectDesc_s007edd80**)&f0c;
+  if ((*(EffectHost_s007edd80**)&f10)->Create(id, params->m30, params->m34, params->mScale, &f18))
+    (*(EffectHost_s007edd80**)&f10)->SetFlag(f18, f15);
 }
 
 extern float gEffectExtent[3];              // 0x01639c18

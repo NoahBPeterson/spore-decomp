@@ -4840,6 +4840,7 @@ void StarSystem::Shutdown()
     g_treeFlag = 0;
 }
 
+static inline PlanetObj* PlanetAt(const PtrVec& v, unsigned i) { return (PlanetObj*)((void**)v.mpBegin)[i]; }
 // @ 0x00bb7510
 void StarSystem::ActivatePlanet(PlanetObj* p)
 {
@@ -4854,11 +4855,11 @@ void StarSystem::ActivatePlanet(PlanetObj* p)
     vec.mpCap = 0;
     SetupPlanet(p, &vec);
     for (unsigned i = 0; i < (unsigned)(vec.mpEnd - vec.mpBegin); ++i) {
-        RefTriple* t = ((PlanetObj*)vec.mpBegin[i])->GetTriple();
+        RefTriple* t = PlanetAt(vec, i)->GetTriple();
         RefTriple tmp;
         tmp.a = t->a; tmp.b = t->b; tmp.c = t->c;
         if (tmp.a != 0 && !ctx->IsRegistered(&tmp))
-            ctx->Register((PlanetObj*)vec.mpBegin[i]);
+            ctx->Register(PlanetAt(vec, i));
     }
     for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
         if (*r) ((RefCounted_s00bb6a30*)*r)->ReleaseObj();
@@ -7578,10 +7579,22 @@ void TObj::FUN_00bbcb10(void* key, void* planet)
     }
 }
 
+struct PtrRange { void** mpBegin; void** mpEnd; void** mpCapacity; int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); } };
+struct StarCounts {
+    char     mPad00[0x340];
+    PtrRange mFirst;                // +0x340
+    PtrRange mSecond;               // +0x354
+    int Count() const { return mFirst.size() + mSecond.size(); }
+};
 // @ 0x00bbcd40
 bool __cdecl CompareStarA(int param_1, int param_2)
 {
-    return CountFaces(param_1) < CountFaces(param_2);
+    const StarCounts* a = (const StarCounts*)param_1;
+    const StarCounts* b = (const StarCounts*)param_2;
+    const int na = a->Count();
+    const int nb = b->Count();
+    return na < nb;
 }
 
 // @ 0x00bbd0e0

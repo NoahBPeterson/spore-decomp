@@ -1391,9 +1391,9 @@ static inline void AssignTrackedRef_febeb0(void*& slot, void* p)
 // @ 0x00febeb0
 void SP::cSPMissionManager::FUN_00febeb0(void* mission)
 {
-    void* old = mTrackedMission;
-    if (old != mission)
+    if (mTrackedMission != mission)
     {
+        void* old = mTrackedMission;
         AssignTrackedRef_febeb0(mTrackedMission, mission);
         if (old != 0)
             MOPS(old)->FUN_00c47d80();
@@ -1494,38 +1494,12 @@ void* FUN_00fec3c0(SP::cIObjectDatabaseOStream* obj, u8* value)
 void SP::cSPMissionManager::FUN_00fec430(i32 delta)
 {
     if (mMostRecentMission != 0)
+        FUN_00febeb0(0);
+    if (mTrackedMission != 0)
     {
-        void* p = mTrackedMission;
-        if (p != 0)
-        {
-            if (p != 0)
-            {
-                mTrackedMission = 0;
-                (*(void (__thiscall**)(void*))((char*)vtbl(p) + 4))(p);
-                MOPS(p)->FUN_00c47d80();
-            }
-            if (mTrackedMission != 0)
-                MOPS(mTrackedMission)->FUN_00c47d80();
-            mMissionTimer = 0;
-        }
-    }
-
-    void* q = mTrackedMission;
-    if (q != 0)
-    {
-        mMissionTimer = mMissionTimer + (u32)delta;
+        mMissionTimer += (u32)delta;
         if (mMissionTimer >= 0x2710)
-        {
-            if (q != 0)
-            {
-                mTrackedMission = 0;
-                (*(void (__thiscall**)(void*))((char*)vtbl(q) + 4))(q);
-                MOPS(q)->FUN_00c47d80();
-            }
-            if (mTrackedMission != 0)
-                MOPS(mTrackedMission)->FUN_00c47d80();
-            mMissionTimer = 0;
-        }
+            FUN_00febeb0(0);
     }
 }
 
@@ -2817,6 +2791,21 @@ int cSPMissionManager_s00fe_e3d0::HasMissionConversationWithEmpireAndPlanet(void
     return 0;
 }
 
+static __forceinline bool IsRivalArchetype_fee730(int mine, int theirs)
+{
+    switch (mine) {
+    case 9: return theirs == 0 || theirs == 9 || theirs == 0x12;
+    case 10: return theirs == 1 || theirs == 0x0a;
+    case 11: return theirs == 2 || theirs == 0x0b;
+    case 12: return theirs == 3 || theirs == 0x0c;
+    case 13: return theirs == 4 || theirs == 0x0d;
+    case 14: return theirs == 5 || theirs == 0x0e;
+    case 15: return theirs == 6 || theirs == 0x0f || theirs == 0x11;
+    case 16: return theirs == 7 || theirs == 0x10;
+    }
+    return false;
+}
+
 // @ 0x00fee730
 char cSPMissionManager_s00fe_e3d0::FUN_00fee730(void* empire, void* planet)
 {
@@ -2830,33 +2819,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee730(void* empire, void* planet)
     if (((cEmpire*)empire)->GetWeaponryLevel() < mWeaponryThreshold - 1) {
         return 0;
     }
-    int theirs = ((cEmpire*)empire)->mArchetype;
-    switch (player->mArchetype) {
-    case 9:
-        if (theirs == 0 || theirs == 9 || theirs == 0x12) return 0;
-        break;
-    case 10:
-        if (theirs == 1 || theirs == 0x0a) return 0;
-        break;
-    case 11:
-        if (theirs == 2 || theirs == 0x0b) return 0;
-        break;
-    case 12:
-        if (theirs == 3 || theirs == 0x0c) return 0;
-        break;
-    case 13:
-        if (theirs == 4 || theirs == 0x0d) return 0;
-        break;
-    case 14:
-        if (theirs == 5 || theirs == 0x0e) return 0;
-        break;
-    case 15:
-        if (theirs == 6 || theirs == 0x0f || theirs == 0x11) return 0;
-        break;
-    case 16:
-        if (theirs == 7 || theirs == 0x10) return 0;
-        break;
-    }
+    if (IsRivalArchetype_fee730(player->mArchetype, ((cEmpire*)empire)->mArchetype)) return 0;
     return 1;
 }
 
@@ -2962,23 +2925,29 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee930(int id)
     return 0;
 }
 
+struct TutorialFlags_feea60
+{
+    unsigned mWord[1];
+    TutorialFlags_feea60() { mWord[0] = 0; }
+    TutorialFlags_feea60(unsigned a) { mWord[0] = a; }
+    TutorialFlags_feea60& operator&=(const TutorialFlags_feea60& o) { mWord[0] &= o.mWord[0]; return *this; }
+    TutorialFlags_feea60& operator^=(const TutorialFlags_feea60& o) { const unsigned* p = o.mWord; mWord[0] ^= *p; return *this; }
+    bool any() const { const unsigned* p = mWord; return *p != 0; }
+};
+inline TutorialFlags_feea60 operator&(const TutorialFlags_feea60& a, const TutorialFlags_feea60& b) { TutorialFlags_feea60 r(a); r &= b; return r; }
+inline TutorialFlags_feea60 operator^(const TutorialFlags_feea60& a, const TutorialFlags_feea60& b) { TutorialFlags_feea60 r(a); r ^= b; return r; }
 // @ 0x00feea60
 unsigned cSPMissionManager_s00fe_e3d0::GetNextAvailableTutorialMission()
 {
-    unsigned flag = 0;
+    TutorialFlags_feea60 flags;
     char* ts = ((cGameNounManager_s00fe_e3d0*)SP::NounManager())->GetCurrentTerrainSphere();
     if (ts != 0 && ((TerrainSphere*)ts)->FUN_00c772c0(0x4ac8010)) {
-        flag = 1;
+        flags.mWord[0] = 1;
     }
-    Req38* begin = mTutBegin;
-    int count = (int)(mTutEnd - begin);
-    if (count <= 0) {
-        return 0xffffffff;
-    }
-    int offset = 0;
-    for (int i = 0; i < count; i++, offset += 0x38) {
-        Req38* req = (Req38*)((char*)begin + offset);
-        unsigned key = req->mMissionID;
+    int count = (int)(mTutEnd - mTutBegin);
+    for (int i = 0; i < count; i++) {
+        Req38& req = mTutBegin[i];
+        unsigned key = req.mMissionID;
         MapNode* node = mStates.findNode(key);
         if (node != &mStates.mAnchor && node->mValue == 1) {
             continue;
@@ -2986,20 +2955,25 @@ unsigned cSPMissionManager_s00fe_e3d0::GetNextAvailableTutorialMission()
         if (FUN_00fee930((int)key)) {
             continue;
         }
-        int n = (int)(req->mpVecEnd - req->mpVec);
+        int n = (int)(req.mpVecEnd - req.mpVec);
         bool allIn = true;
         for (int j = 0; j < n; j++) {
-            if (!((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(req->mpVec[j])) {
+            unsigned species = req.mpVec[j];
+            if (!((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(species)) {
                 allIn = false;
                 break;
             }
         }
-        if (req->mFlags30 == (req->mFlags30 & flag) && (req->mFlags34 & flag) == 0) {
-            if (!allIn) {
-                return 0xffffffff;
-            }
-            return req->mMissionID;
+        if ((TutorialFlags_feea60(req.mFlags30) ^ (TutorialFlags_feea60(req.mFlags30) & flags)).any()) {
+            continue;
         }
+        if ((TutorialFlags_feea60(req.mFlags34) & flags).any()) {
+            continue;
+        }
+        if (!allIn) {
+            return 0xffffffff;
+        }
+        return req.mMissionID;
     }
     return 0xffffffff;
 }

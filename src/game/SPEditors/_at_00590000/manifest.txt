@@ -52,3 +52,4 @@
 ../src/game/SPEditors/_at_00590000.cpp  ?Equals@RefPair59d300@mig59d300@@QBE_NABU12@@Z  0059da20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ?CanAffordBlock@cSPEditorAppEconomy59e360@mig59e360@@UAE_NPAVcSPEditorBlock59e360@2@@Z  0059e490  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00590000.cpp  ??AMap@port_00597d00@@QAEAAUValue@1@ABI@Z  00597d00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00590000.cpp  ?DeductBlockPileValue@cSPEditorAppEconomy59e360@mig59e360@@UAEXPAVcSPEditorBlock59e360@2@H@Z  0059eb40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
