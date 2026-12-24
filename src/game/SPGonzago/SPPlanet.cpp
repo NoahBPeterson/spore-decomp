@@ -11242,37 +11242,44 @@ void* PlanetCls::FUN_00c73cd0(void* key)
     return (char*)mScanned.find(&key) + 0x68;
 }
 
+// eastl::vector_map::find over a planet's scanned-key map (equal_range, inlined)
+inline ScanEntry* FindScanEntry(const EaMap& map, const Key12& key)
+{
+    ScanEntry* const end = static_cast<ScanEntry*>(map.end);
+    ScanEntry* const lower = static_cast<ScanEntry*>(
+        eastl_lower_bound(map.begin, map.end, const_cast<Key12*>(&key), map.mCmp14));
+    ScanEntry* upper;
+    if (lower == end || KeyLess(&key, lower))
+        upper = lower;
+    else
+        upper = lower + 1;
+    return lower != upper ? lower : end;
+}
+
 // @ 0x00c73cf0
 void PlanetCls::FUN_00c73cf0(int flag)
 {
     if (mPData == 0) return;
-    void* k;
-    k = mPData->GetCommContext();
+    void* starKey = mPData->GetCommContext();
     PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[0];
-    for (Key12* it = (Key12*)mPData->mVecBC.begin; it != (Key12*)mPData->mVecBC.end;
-         it = (Key12*)((char*)it + 0xc)) {
-        char* end = (char*)m->end;
-        char* r = (char*)eastl_lower_bound(m->begin, end, it, m->mCmp14);
-        if (r == end || KeyLess(it, r) || r == r + 0x10)
-            r = end;
-        if (r == end || *(char*)(r + 0xc) == 0) {
-            *(char*)m->insert(it) = 1;
-            void* e = FUN_00ba57f0(it, 2);
+    ScanNode* node = (ScanNode*)s->mScanned.find(&starKey);
+    EaMap& scanned = node->mMaps[0];
+    for (Key12* key = (Key12*)mPData->mVecBC.begin; key != (Key12*)mPData->mVecBC.end; ++key) {
+        ScanEntry* const end = static_cast<ScanEntry*>(scanned.end);
+        ScanEntry* entry = FindScanEntry(scanned, *key);
+        if (entry == end || !entry->mbScanned) {
+            *(char*)scanned.insert(key) = 1;
+            void* e = FUN_00ba57f0(key, 2);
             if ((char)flag) ((Notifier*)FUN_00b3d4f0(e))->Notify();
         }
     }
-    for (Key12* it = (Key12*)mPData->mVecD0.begin; it != (Key12*)mPData->mVecD0.end;
-         it = (Key12*)((char*)it + 0xc)) {
-        char* end = (char*)m->end;
-        char* r = (char*)eastl_lower_bound(m->begin, end, it, m->mCmp14);
-        if (r == end || KeyLess(it, r) || r == r + 0x10)
-            r = end;
-        if (r == end || *(char*)(r + 0xc) == 0) {
-            NotifyScannedCreatureSpecies(it, flag);
-            *(char*)m->insert(it) = 1;
-            void* e = FUN_00ba5650(it, 2);
+    for (Key12* key = (Key12*)mPData->mVecD0.begin; key != (Key12*)mPData->mVecD0.end; ++key) {
+        ScanEntry* const end = static_cast<ScanEntry*>(scanned.end);
+        ScanEntry* entry = FindScanEntry(scanned, *key);
+        if (entry == end || !entry->mbScanned) {
+            NotifyScannedCreatureSpecies(key, flag);
+            *(char*)scanned.insert(key) = 1;
+            void* e = FUN_00ba5650(key, 2);
             if ((char)flag) ((Notifier*)FUN_00b3d4f0(e))->Notify();
         }
     }
