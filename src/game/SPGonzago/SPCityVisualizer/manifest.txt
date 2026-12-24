@@ -83,3 +83,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateTrail@TribeTrailOwner@@QAEXXZ  00d5ae80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateSlotCircles@Viz_s00d6_0ce0@@QAEXXZ  00d60ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?LayoutChanged@Viz_s00d6_0ce0@@QAEXXZ  00d61880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?UpdateArtifacts@cCityVisualizer_s00d5_d880@@QAEXXZ  00d5de40  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

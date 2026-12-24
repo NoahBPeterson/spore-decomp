@@ -1177,6 +1177,7 @@ void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3* pDir, int32_t nA,
 void __cdecl FUN_00afd6d0(uint32_t nA, uint32_t nB, int32_t nC);            // 0x00afd6d0
 double __cdecl RandomDoubleUniform();                                       // 0x00b3d3a0
 extern Vector3 gEmptyPoint;                     // 0x0169ec28
+struct cArtifact_s00d5_de40;
 class cCityVisualizer_s00d5_d880 {
 public:
     void AllegianceUpdate();            // 0x00d5d880
@@ -1193,7 +1194,12 @@ public:
     float mNewX;                    // +0x01b0
     float mNewY;                    // +0x01b4
     float mNewZ;                    // +0x01b8
-    uint8_t mPad1bc[0x8a8];         // +0x01bc
+    SP::cActionCircle mNewObjectCircle;                     // +0x01bc
+    uint8_t mPad220[0x38c - 0x220]; // +0x0220
+    EA::AutoRefCount<SP::cSpatialObject> mAdmireObject;     // +0x038c
+    uint8_t mPad390[0xa54 - 0x390]; // +0x0390
+    EA::AutoRefCount<cArtifact_s00d5_de40> mArtifact;       // +0x0a54
+    uint8_t mPadA58[0xa64 - 0xa58]; // +0x0a58
     void** mppSirenIds;             // +0x0a64
     void** mppSirenEnd;             // +0x0a68
     uint8_t mPadA6c[0x84];          // +0x0a6c
@@ -9443,74 +9449,65 @@ void cCityVisualizer_s00d5_d880::AllegianceUpdate()
     mpParticleEffect->Slot0c(0);
 }
 
+// an artifact in retail's layout: its cSpatialObject at +0x34
+struct cArtifact_s00d5_de40 : SP::cGameData, SP::cSpatialObject {
+    char mPadB8[0x658 - 0xb8];                  // +0x0b8
+    int32_t mState;                             // +0x658
+};
+struct cArtifactList {                          // what GetGameDataVector returns
+    uint32_t mPad00;                            // +0x00
+    SpVec<EA::AutoRefCount<cArtifact_s00d5_de40> > mArtifacts;  // +0x04
+};
+void F_ad4930();                                // 0x00ad4930, the artifact filter
+static inline float DistanceBetween(const Vector3& a, const Vector3& b)
+{
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    float dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+static inline cSPVector3 Opposite(const Vector3& v) { cSPVector3 r(-v.x, -v.y, -v.z); return cSPVector3(r); }
 // @ 0x00d5de40
 void cCityVisualizer_s00d5_d880::UpdateArtifacts()
 {
-    IGameObject* pWalls = (IGameObject*)mpCity->Slot6c();
-
-    IGameObject* pEvent = *(IGameObject**)((uint8_t*)this + 0x0a54);
-    if (pEvent != nullptr) {
-        IGameObject* pEventObject = (IGameObject*)((uint8_t*)pEvent + 0x34);
-        if (!((ThisCall*)pWalls)->FUN_00bec0f0(pEventObject->Slot2c())) {
-            pEvent = *(IGameObject**)((uint8_t*)this + 0x0a54);
-            *(IGameObject**)((uint8_t*)this + 0x0a54) = nullptr;
-            if (pEvent != nullptr)
-                pEvent->Release();
-        }
+    ThisCall* pWalls = (ThisCall*)mpCity->Slot6c();
+    if (mArtifact && !pWalls->FUN_00bec0f0((void*)&mArtifact->GetPosition())) {
+        cArtifact_s00d5_de40* pPrevious = mArtifact.mpObject;
+        mArtifact.mpObject = 0;
+        if (pPrevious)
+            ((SP::cGameData*)pPrevious)->Release();
     }
 
-    SP::cActionCircle* pCircles = (SP::cActionCircle*)((ThisCall*)mpCity)->FUN_00bd7f50();
-    if (pCircles->OpenSlotCount() == 0)
+    SP::cActionCircle* pCircle = (SP::cActionCircle*)((ThisCall*)mpCity)->FUN_00bd7f50();
+    if (pCircle->OpenSlotCount() == 0)
         return;
 
-    void** pList = ((cGameNounManager_s00d5_d880*)NounManager_s00d5_d880())->GetGameDataVector(
-        (int32_t)0xcd7d10, (void*)0xd3d420, (void*)0xad4930, (void*)0xb1e500, 0x2dd8c42);
-    void** ppAgentsEnd = *(void***)((uint8_t*)pList + 8);
-    void** ppAgents = *(void***)((uint8_t*)pList + 4);
-    int32_t nCount = (int32_t)(ppAgentsEnd - ppAgents);
+    struct NounManager* pNounManager = GetNounManager();
+    SpVec<EA::AutoRefCount<cArtifact_s00d5_de40> >& artifacts = ((cArtifactList*)pNounManager->GetGameDataVector(
+        F_cd7d10, F_d3d420, F_ad4930, F_b1e500, 0x2dd8c42))->mArtifacts;
+    int32_t nCount = artifacts.mpEnd - artifacts.mpBegin;
     for (int32_t i = 0; i < nCount; ++i) {
-        int32_t* pAgent = (int32_t*)ppAgents[i];
-        if (pAgent[0x658 / 4] != 4)
+        cArtifact_s00d5_de40* pArtifact = artifacts.mpBegin[i].mpObject;
+        if (pArtifact->mState != 4)
             continue;
 
-        IGameObject* pAgentObject = (IGameObject*)((uint8_t*)pAgent + 0x34);
-        bool bInside = ((ThisCall*)pWalls)->FUN_00bec0f0(pAgentObject->Slot2c());
-        bool bHasSlot = ((ThisCall*)pCircles)->FUN_00afad30(pAgent) != -1;
-
-        if (!bInside) {
-            if (bHasSlot)
-                pCircles->RemoveAgent((SP::cGameData*)pAgent);
-            continue;
-        }
-        if (*(void**)((uint8_t*)this + 0x0a54) == nullptr) {
-            if (!bHasSlot) {
-                Vector3 out;
-                Vector3* pSurface = PlanetModel_s00d5_d880()
-                                        ->DirectionToSurfacePosition(&out, (const Vector3*)pAgentObject->Slot2c());
-                const Vector3* pPos = (const Vector3*)pAgentObject->Slot2c();
-                float dx = pPos->x - pSurface->x;
-                float dy = pPos->y - pSurface->y;
-                float dz = pPos->z - pSurface->z;
-                if (sqrtf(dx * dx + dy * dy + dz * dz) < 0.1f)
-                    ((ThisCall*)((uint8_t*)this + 0x0a54))->FUN_00b5f950(pAgent);
-                continue;
+        SP::cSpatialObject* pSpatial = pArtifact;
+        bool bInside = pWalls->FUN_00bec0f0((void*)&pSpatial->GetPosition());
+        bool bHasSlot = ((ThisCall*)pCircle)->FUN_00afad30(pArtifact) != -1;
+        if (bInside) {
+            if (!mArtifact && !bHasSlot) {
+                if (DistanceBetween(pSpatial->GetPosition(), ((SP::cPlanetModel*)PlanetModel())->DirectionToSurfacePosition(pSpatial->GetPosition())) < 0.1f)
+                    ((ThisCall*)&mArtifact)->FUN_00b5f950(pArtifact);
+            } else if (bHasSlot) {
+                if (!mAdmireObject && (float)sMathRandom.RandomDoubleUniform() < 0.1f) {
+                    ((ThisCall*)&mAdmireObject)->FUN_00c70110(pSpatial);
+                    cSPVector3 facing = Opposite(mAdmireObject->GetFacing());
+                    mNewObjectCircle.Init(mAdmireObject->GetPosition(), ((ISpat2*)mAdmireObject.mpObject)->Get74() + g_c0x1485720, facing, 0.0f);
+                    mNewObjectCircle.SetCirclePacking(g_c0x1470f1c, g_c0x1471064, 4);
+                }
             }
-        } else if (!bHasSlot) {
-            continue;
-        }
-        if (*(void**)((uint8_t*)this + 0x038c) == nullptr && RandomDoubleUniform() < 0.1) {
-            ((ThisCall*)((uint8_t*)this + 0x038c))->FUN_00c70110(pAgentObject);
-            IGameObject* pCircle = *(IGameObject**)((uint8_t*)this + 0x038c);
-            Vector3 dir;
-            const Vector3* pDir =
-                (const Vector3*)((void* (__thiscall*)(void*, void*))vc(pCircle, 0x5c))(pCircle, &dir);
-            Vector3 out;
-            out.x = -pDir->x;
-            out.y = -pDir->y;
-            out.z = -pDir->z;
-            float fRadius = ((float (__thiscall*)(void*, void*))vc(pCircle, 0x74))(pCircle, &out) + g_c0x1485720;
-            ((ThisCall*)((uint8_t*)this + 0x01bc))->FUN_00af9cf0(pCircle->Slot2c(), fRadius, &out, 0.0f);
-            ((ThisCall*)((uint8_t*)this + 0x01bc))->FUN_00afd6d0(g_c0x1470f1c, g_c0x1471064, 4);
+        } else if (bHasSlot) {
+            pCircle->RemoveAgent(pArtifact);
         }
     }
 }
