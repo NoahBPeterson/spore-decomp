@@ -2055,7 +2055,7 @@ extern "C" void*       __cdecl SP_PosseSimulatorInstance(); // 0x00d539d0
 extern "C" void*       __cdecl FUN_00b3d480(int);       // 0x00b3d480
 extern "C" void*       __cdecl FUN_00401090();          // 0x00401090 GetSetting9
 extern "C" void*       __cdecl FUN_00d2b6e0(int, int);  // 0x00d2b6e0
-extern "C" int         __cdecl FUN_00d38800(int);       // 0x00d38800 cCreatureLevelUpScenario::EvaluateEvent
+const char* EvaluateEvent(int level);                     // 0x00d38800 name of the event for a brain level
 extern "C" void        __cdecl FUN_00ba5e10(void*, int); // 0x00ba5e10
 struct cCombatantStub { void FUN_00f924e0(float hp); };   // 0x00f924e0 SetHealthPoints (this in ecx, pops 4)
 struct cSpeciesKeyStub { void* FUN_00c0bc00(); };         // 0x00c0bc00 GetSpeciesKey (this in ecx, no arguments)
@@ -2184,6 +2184,15 @@ struct TriggerMgr {
 };
 extern "C" NounMgr*    __cdecl SP_NounManager();        // 0x00b3d300
 extern "C" TriggerMgr* __cdecl SP_GetTriggerMgr();      // 0x00b3d4d0
+class cGameState
+{
+public:
+    uint32_t GetEventID(const char* name);   // 0x00ad7db0
+    void ResetEvents();                      // 0x00ad7dc0
+    void FadeFromBlack();                    // 0x00adda70
+};
+cGameState* GameState();   // 0x00b3d4d0
+struct ScenarioEvent;
 struct Scenario {
     void*  mpVtbl;      // +0x00
     int    miUnk4;      // +0x04
@@ -2193,7 +2202,8 @@ struct Scenario {
     int    miTag;       // +0x14
 
     void __thiscall StartDeathCutScreen(int tag);        // 0x00d38e60
-    bool __thiscall EvalTrigger(int event, int* ctx);    // 0x00d400e0
+    void FUN_00d3fcf0();                                 // 0x00d3fcf0 (level-up cinematic; ignores this)
+    bool EvaluateEvent(uint32_t eventID, ScenarioEvent* ev);   // 0x00d400e0
     int  __thiscall EvaluateEvent(float dt);             // 0x00d40230
     int  __thiscall Finish();                            // 0x00d40640
 };
@@ -3542,6 +3552,8 @@ public:
     cItemTracker* mpTracker;            // +0x10e8
     uint32_t pad10ec[(0x10fc - 0x10ec) / 4];
     uint32_t mKind;                     // +0x10fc
+
+    void FUN_00c79f00(int key, int value);   // 0x00c79f00 (stores value under key in the map at +0x698)
 };
 class cSporeCreature;
 struct CreatureCounters { char pad[0x608]; uint32_t count0; uint32_t count1; };   // at creature +0xb20
@@ -7500,7 +7512,7 @@ void Vec18Vec::InsertN(Vec18* pos, unsigned n, const Vec18* val)
 }
 
 // @ 0x00d3fcf0
-void __cdecl FUN_00d3fcf0()
+void Scenario::FUN_00d3fcf0()
 {
     SP_NounManager()->GetCurrentTerrainSphere();
     void* av = SP_NounManager()->GetAvatar();
@@ -7587,58 +7599,64 @@ void __cdecl FUN_00d3fcf0()
     ((TC_VIPIIII)0x00ae0930)(SP_GetTriggerMgr(), trigger, 1, 1, 0, 0, 0);
 }
 
-// @ 0x00d400e0
-bool Scenario::EvalTrigger(int event, int* ctx)
+static __forceinline bool IsMaxBrainLevel(cSporeCreature* creature)
 {
-    bool isAvatar = false;
-    if (ctx[0] != 0) {
-        void* av = SP_NounManager()->GetAvatar();
-        isAvatar = (ctx[0] == (int)(size_t)av);
-    }
+    return ((TFnI)VT(creature, 0xd8))(creature) == 4;
+}
 
-    int value;
-    if (event == 0x053f0369) {
-        value = 2;
-        void* av = SP_NounManager()->GetAvatar();
-        if (av != 0) {
-            int level = ((TFnI)VT(av, 0xd8))(av);
-            bool atMax = (level == 4);
-            value = 1;
-            if (!atMax)
-                value = 2;
-        }
-    } else if (event == 0x055a7128) {
-        void* sphere = SP_NounManager()->GetCurrentTerrainSphere();
-        void* av = SP_NounManager()->GetAvatar();
-        if (av == 0 || sphere == 0)
-            return false;
-        int level = ((TFnI)VT(av, 0xd8))(av);
-        if (level <= 0)
-            return false;
-        int r = FUN_00d38800(level);
-        if (((TC_II)0x00ad7db0)(SP_GetTriggerMgr(), r) != ctx[2])
-            return false;
-        if (level != 4)
-            return false;
-        value = 1;
-        isAvatar = true;
-    } else if (event == 0x533535dd) {
-        if (*(char*)(0x0169e294 + 0xde) == 0) {
-            value = 2;
-        } else {
+// @ 0x00d400e0
+bool Scenario::EvaluateEvent(uint32_t eventID, ScenarioEvent* ev)
+{
+    const int kLevelUpState = 0x03a8d77c;
+
+    bool isAvatar = ev->actor && ev->actor == NounManager_s00d4_8010()->GetAvatar();
+    int state = 0;
+    switch (eventID) {
+    case 0x533535dd:
+        if (gStrategy->mbDelayedTransitionFromCLG) {
             FUN_00d3fcf0();
-            void* sphere = SP_NounManager()->GetCurrentTerrainSphere();
-            ((TC_VII)0x00c79f00)(sphere, 0x03a8d77c, 3);
+            cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
+            sphere->FUN_00c79f00(kLevelUpState, 3);
             return true;
         }
-    } else {
-        return false;
+        state = 2;
+        break;
+
+    case 0x055a7128: {
+        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
+        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
+        if (avatar && sphere) {
+            int level = ((TFnI)VT(avatar, 0xd8))(avatar);
+            if (level > 0 && GameState()->GetEventID(::EvaluateEvent(level)) == ev->value && level == 4) {
+                state = 1;
+                isAvatar = true;
+                break;
+            }
+        }
+        break;
     }
 
-    void* sphere = SP_NounManager()->GetCurrentTerrainSphere();
-    if (sphere != 0 && isAvatar)
-        ((TC_VII)0x00c79f00)(sphere, 0x03a8d77c, value);
-    return true;
+    case 0x053f0369: {
+        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
+        bool isMaxLevel = false;
+        if (avatar)
+            isMaxLevel = IsMaxBrainLevel(avatar);
+        if (isMaxLevel)
+            state = 1;
+        else
+            state = 2;
+        break;
+    }
+
+    }
+
+    if (state) {
+        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
+        if (sphere && isAvatar)
+            sphere->FUN_00c79f00(kLevelUpState, state);
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00d40230
@@ -10482,14 +10500,6 @@ public:
 };
 namespace SP { cConfigManager_s00d4_2ea0* ConfigManager(); }   // 0x0067dd30
 
-class cGameState
-{
-public:
-    uint32_t GetEventID(const char* name);   // 0x00ad7db0
-    void ResetEvents();                      // 0x00ad7dc0
-    void FadeFromBlack();                    // 0x00adda70
-};
-cGameState* GameState();   // 0x00b3d4d0
 
 class cTutorialManager { public: void Show(int a, uint32_t mode, int b); };   // 0x00e3e350
 cTutorialManager* TutorialManager();   // 0x00b3d410
