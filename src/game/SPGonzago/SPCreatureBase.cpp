@@ -2558,13 +2558,37 @@ struct cMatrix3 {
 
     void Assign(const cMatrix3* src);  // 0x0041cb40
 };
+extern const cMatrix3 gIdentityMatrix;     // 0x0168db30
 struct cSPTransform_s00c1_7350 {
     uint16_t  mFlags;                  // +0x00
     uint16_t  mVersion;                // +0x02
-    cVector3  mOffset;                 // +0x04
+    cSPVector3 mOffset;                // +0x04
     float     mScale;                  // +0x10
     cMatrix3  mRot;                    // +0x14
 
+    __forceinline cSPTransform_s00c1_7350() : mFlags(0), mVersion(0), mOffset(gZeroVec), mScale(1.0f) { mRot.Assign(&gIdentityMatrix); }
+    static __forceinline RwVector3 Rotate(const cSPVector3& v, const cMatrix3& r) {
+        RwVector3 rotated;
+        rotated.x = v.x * r.m[0] + v.y * r.m[3] + v.z * r.m[6];
+        rotated.y = v.x * r.m[1] + v.y * r.m[4] + v.z * r.m[7];
+        rotated.z = v.x * r.m[2] + v.y * r.m[5] + v.z * r.m[8];
+        return rotated;
+    }
+    // cSPTransform::TransformVector (0x0049d640), in place: rotate, then scale.
+    __forceinline void TransformVector(cSPVector3& v) const {
+        if (mFlags & 2) {
+            const RwVector3 rotated = Rotate(v, mRot);
+            v.x = rotated.x;
+            v.y = rotated.y;
+            v.z = rotated.z;
+        }
+        ScaleBy(v, mScale);
+    }
+    static __forceinline void ScaleBy(cSPVector3& v, const float& scale) {
+        v.x *= scale;
+        v.y *= scale;
+        v.z *= scale;
+    }
     void BackTransformPoint(cVector3* point) { ((cSPTransform*)this)->BackTransformPoint(*(cSPVector3*)point); }   // 0x004ff6d0
     void PreRotateY(float angle);               // 0x004099b0
 };
@@ -2669,7 +2693,7 @@ struct cSPCreatureBase_s00c1_7350 {
                                    int32_t part, float* outPos, uint8_t* outHit,
                                    float radiusAdd);
     // 0x00c17a30
-    bool GetBodyPartPosition(float* outPos, uint32_t kind, bool world, int32_t part);  // 0x00c17a30 (cSPCreatureBase::GetBodyPartPosition)
+    bool GetBodyPartPosition(cSPVector3& outPos, uint32_t kind, bool world, int32_t part);  // 0x00c17a30 (cSPCreatureBase::GetBodyPartPosition)
 };
 uint32_t QueryCreatureBodyParts(cSPCreatureBase_s00c1_7350* self, int32_t kind, uint32_t* out,
                                 uint32_t max);
@@ -12762,63 +12786,29 @@ bool cSPCreatureBase_s00c1_7350::CanReachPointWithBodyPart(cSPTransform_s00c1_73
 }
 
 extern const float kOne;                   // 0x01485720
-extern const cMatrix3 gIdentityMatrix;     // 0x0168db30
 
 // @ 0x00c17a30
-bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(float* outPos, uint32_t kind, bool world, int32_t part)
+bool cSPCreatureBase_s00c1_7350::GetBodyPartPosition(cSPVector3& outPos, uint32_t kind, bool world, int32_t part)
 {
     uint32_t parts[255];
-    cVector3 local;
-    cSPTransform_s00c1_7350 xf;
-
-    if (part < 0) {
+    if (part < 0)
         part = 0;
-    }
-
-    uint32_t count = QueryCreatureBodyParts(this, (int32_t)kind, parts, 255);
-    if ((uint32_t)part >= count) {
-        return false;
-    }
-
-    int32_t partIndex = (int32_t)parts[part];
-    if (partIndex == -1) {
-        return false;
-    }
-
-    cBodyAnim* anim = mBody->mAnim;
-    if (world) {
-        cBodyPart* bp = anim->mpBodyParts + partIndex;
-        FUN_0099c1a0((void*)&local.x, anim->mOrientation, bp->mPosition);
-        outPos[0] = local.x + anim->mPosX;
-        outPos[1] = local.y + anim->mPosY;
-        outPos[2] = local.z + anim->mPosZ;
+    if ((uint32_t)part < QueryCreatureBodyParts(this, kind, parts, 255) && parts[part] != -1) {
+        const uint32_t bodyIndex = parts[part];
+        if (world) {
+            const nSPCreatureAnim::RetailCreatureInstanceData* instance = InstanceOf((SP::cAnimatingCreature*)mBody);
+            const nSPCreatureAnim::RetailCreatureBone& bone = instance->mBonesBegin[bodyIndex];
+            outPos = ToSPVector3(FUN_0099c1a0(instance->rot, bone.pos) + instance->pos);
+        } else {
+            const nSPCreatureAnim::RetailCreatureInstanceData* instance = InstanceOf((SP::cAnimatingCreature*)mBody);
+            (RwVector3&)outPos = instance->mBonesBegin[bodyIndex].pos;
+            cSPTransform_s00c1_7350 facing;
+            ((Transform*)&facing)->PreRotateY(-gF_157174c);
+            facing.TransformVector(outPos);
+        }
         return true;
     }
-
-    cBodyPart* bp = anim->mpBodyParts + partIndex;
-    outPos[0] = bp->mPosition[0];
-    outPos[1] = bp->mPosition[1];
-    outPos[2] = bp->mPosition[2];
-
-    xf.mFlags = 0;
-    xf.mVersion = 0;
-    xf.mOffset = gCreatureZeroVector;
-    xf.mScale = kOne;
-    xf.mRot.Assign(&gIdentityMatrix);
-    ((Transform*)&xf)->RotateY(-kPi);
-
-    if (xf.mFlags & 2) {
-        float x = outPos[0];
-        float y = outPos[1];
-        float z = outPos[2];
-        outPos[0] = xf.mRot.m[0] * x + xf.mRot.m[3] * y + xf.mRot.m[6] * z;
-        outPos[1] = xf.mRot.m[1] * x + xf.mRot.m[4] * y + xf.mRot.m[7] * z;
-        outPos[2] = xf.mRot.m[2] * x + xf.mRot.m[5] * y + xf.mRot.m[8] * z;
-    }
-    outPos[0] *= xf.mScale;
-    outPos[1] *= xf.mScale;
-    outPos[2] *= xf.mScale;
-    return true;
+    return false;
 }
 
 // @ 0x00c17c80
