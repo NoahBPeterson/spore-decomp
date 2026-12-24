@@ -4597,35 +4597,51 @@ int FUN_00e58e30()
   t.Release();
   return result;}
 
+// A cell world's advection entries. The member names and offsets are those of retail's own reflection data ("world"
+// and "cAdvectEntry"), which leaves the numbered ones unnamed. An entry's playerSize is a level's size key, or -1 for
+// the entry used when no other fits.
+struct cAdvectEntry {
+  int   field_00;
+  int   playerSize;   // +0x04
+  float strength;     // +0x08
+  float variance;     // +0x0c
+  float period;       // +0x10
+  int   field_14;
+};
+struct cAdvectWorld {
+  int           field_00;
+  int           field_04;
+  int           numAdvect;  // +0x08
+  cAdvectEntry* advect;     // +0x0c
+};
+
 // @ 0x00e58ef0
-int FUN_00e58ef0(int* out0, float* out1, float* out2, float* out3)
+int FUN_00e58ef0(int* outKey, float* outStrength, float* outVariance, float* outPeriod)
 {
   int result = 0;
-  Ref t; t.Init();
-  char* list = (char*)SP::ResourceGetFromHandle(*(int*)(G + 0x4114), &t);
-  int lvl = *(int*)(*(char**)(G + 0x5190) + 0x1c);
-  int v = *LevelEntry(lvl);
-  if (*(int*)(list + 8) > 0) {
-    for (int i = 0; i < *(int*)(list + 8); ++i) {
-      char* e = *(char**)(list + 0xc) + i * 0x18;
-      if (*(int*)(e + 4) == v) {
-        *out0 = *(int*)(e);
-        *out1 = *(float*)(e + 8);
-        *out2 = *(float*)(e + 0xc);
-        *out3 = *(float*)(e + 0x10);
-        t.Release();
-        return *(int*)(e + 0x14);
-      }
-      if (*(int*)(e + 4) == -1) {
-        *out0 = *(int*)(e);
-        *out1 = *(float*)(e + 8);
-        *out2 = *(float*)(e + 0xc);
-        *out3 = *(float*)(e + 0x10);
-        result = *(int*)(e + 0x14);
-      }
+  Ref worldRef; worldRef.Init();
+  const cAdvectWorld* world = (const cAdvectWorld*)SP::ResourceGetFromHandle(*(int*)(G + 0x4114), &worldRef);
+  int playerSize = *LevelEntry(*(int*)(*(char**)(G + 0x5190) + 0x1c));
+  for (int i = 0; i < world->numAdvect; ++i) {
+    const cAdvectEntry& entry = world->advect[i];
+    if (entry.playerSize == playerSize) {
+      *outKey = entry.field_00;
+      *outStrength = entry.strength;
+      *outVariance = entry.variance;
+      *outPeriod = entry.period;
+      int found = entry.field_14;
+      worldRef.Release();
+      return found;
+    }
+    if (entry.playerSize == -1) {
+      *outKey = entry.field_00;
+      *outStrength = entry.strength;
+      *outVariance = entry.variance;
+      *outPeriod = entry.period;
+      result = entry.field_14;
     }
   }
-  t.Release();
+  worldRef.Release();
   return result;
 }
 
