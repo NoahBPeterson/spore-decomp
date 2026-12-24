@@ -1938,9 +1938,7 @@ public:
 // ---- items of slice s00c13340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    gFlockEnabled;   // 0x0169e381
 extern float   gFlockScale;     // 0x0169e384
-float gFlockX = 0.0f;         // 0x0169e388
-extern float   gFlockY;         // 0x0169e38c
-float gFlockZ = 0.0f;         // 0x0169e390
+extern cSPVector3 gFlockDirection;  // 0x0169e388
 float gHalfNeg = 0.5f;        // 0x01471064 (0.5f used as *0.5)
 float gHoverMul = 0.5f;       // 0x01571730
 float gAirMul = 1.0f;         // 0x01582fbc
@@ -8346,6 +8344,13 @@ static inline RwVector3 operator+(const RwVector3& a, const RwVector3& b)
     sum.z = a.z + b.z;
     return sum;
 }
+static inline RwVector3& operator+=(RwVector3& a, const RwVector3& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
 static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
     return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -11105,9 +11110,9 @@ void __fastcall FUN_00c13650(CCreature* self, void* edx)
     if ((fl & 1) && gFlockEnabled) {
         cSPVector3* v = (cSPVector3*)((M*)loco)->FUN_00d20610();
         if (v->x * v->x + v->y * v->y + v->z * v->z == 0.0f) {
-            pos.x = gFlockX * gFlockScale;
-            pos.y = gFlockY * gFlockScale;
-            pos.z = gFlockZ * gFlockScale;
+            pos.x = gFlockDirection.x * gFlockScale;
+            pos.y = gFlockDirection.y * gFlockScale;
+            pos.z = gFlockDirection.z * gFlockScale;
         }
     }
 
@@ -11166,55 +11171,49 @@ void __fastcall FUN_00c13650(CCreature* self, void* edx)
 }
 
 // @ 0x00c13a30
-uint32_t __fastcall FUN_00c13a30(CCreature* self, void* edx, uint8_t enable)
+bool SP::cSPCreatureBase::Hover(bool enable)
 {
-    (void)edx;
-    if (!enable) {
-        self->mFlagsB58 &= 0xffffefff;
-        return 1;
-    }
+    CCreature* self = (CCreature*)this;
+    bool changed = false;
+    if (enable) {
+        const CAnimator* profile = (const CAnimator*)self->mpAnimator;
+        if (profile->mI61c != 0 && (self->mFlags110 & 0x1000) == 0) {
+            float height = profile->mF54C * gAirMul;
+            const uint8_t landed = self->mb137;
+            SP::cSpatialObject* spatial = SpatialOf(this);
+            const cSPVector3& top = spatial->GetLocalExtents().mMax;
+            height += top.z * gHalfNeg;
+            if (height == 0.0f)
+                height = ((const CAnimator*)self->mpAnimator)->mF54C;
+            if (!landed)
+                height = 0.0f;
 
-    CAnimator* anim = (CAnimator*)self->mpAnimator;
-    if (anim->mI61c == 0 || (self->mFlags110 & 0x1000))
-        return 0;
+            const bool flocking = (self->mFlagsB58 >> 9) & 1;
+            cSPVector3 offset = gZeroVec;
+            if (flocking && gFlockEnabled) {
+                if (SP::Dot3(*((M*)spatial)->FUN_00d20610()) == 0.0f)
+                    offset += gFlockDirection * gFlockScale;
+            }
+            RwVector3 up;
+            offset += *SP::normalized_safe(&up, &spatial->GetPosition()) * height;
+            ((cMarkerOwner*)spatial)->AddMarker(&offset.x, false);
 
-    float delta = anim->mF54C * gAirMul;
-    uint8_t bl = self->mb137;
-    ILoco* loco = (ILoco*)((char*)self + 0xc0);
-    cSPVector3* ext = (cSPVector3*)loco->Get68();
-    delta += ((float*)ext)[5] * gHalfNeg;
-    if (delta == 0.0f)
-        delta = anim->mF54C;
-    if (!bl)
-        delta = 0.0f;
-
-    cSPVector3 pos = gZeroVec;
-    if ((self->mFlagsB58 >> 9 & 1) && gFlockEnabled) {
-        if (SP::Dot3(*((M*)loco)->FUN_00d20610()) == 0.0f) {
-            pos.x = gFlockX * gFlockScale;
-            pos.y = gFlockY * gFlockScale;
-            pos.z = gFlockZ * gFlockScale;
+            if (landed) {
+                if ((uint32_t)((const CAnimator*)self->mpAnimator)->mI698 > 0)
+                    ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x77300f2, -1, 0);
+                else
+                    ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5261d56, -1, 0);
+                self->mAnim3 = 3;
+                self->mb137 = 0;
+            }
+            self->mFlagsB58 |= 0x1000;
+            changed = true;
         }
+    } else {
+        self->mFlagsB58 &= ~0x1000u;
+        changed = true;
     }
-
-    cSPVector3* g = loco->Get2c();
-    cSPVector3 n;
-    SP::normalized_safe((RwVector3*)&n, (const RwVector3*)g);
-    pos.x += n.x * delta;
-    pos.y += n.y * delta;
-    pos.z += n.z * delta;
-    ((cMarkerOwner*)loco)->AddMarker((float const*)((float const*)&pos), 0);
-
-    if (bl) {
-        if (anim->mI698 == 0)
-            ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5261d56, -1, 0);
-        else
-            ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x77300f2, -1, 0);
-        self->mAnim3 = 3;
-        self->mb137 = 0;
-    }
-    self->mFlagsB58 |= 0x1000;
-    return 1;
+    return changed;
 }
 
 struct CombatTarget_c13c60 {

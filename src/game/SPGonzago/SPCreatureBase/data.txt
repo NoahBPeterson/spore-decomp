@@ -11,3 +11,4 @@
 0168d844 gCreatureDefaultOrientation
 0168d910 gCreatureZeroVector
 0168db6c gModifierTypesInitialized
+0169e388 gFlockDirection
