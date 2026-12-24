@@ -35,6 +35,7 @@ extern "C" char g_145c748[];
 #include "SP/cViewer.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cHierGrid.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cCityData.h"
 #include "sse_helpers.h"
 #include "cRefObject.h"
@@ -3813,28 +3814,45 @@ static void destroy_values(PoolElem_s00b0_a590* first, PoolElem_s00b0_a590* last
 // ---- items of slice s00b0a590 end
 
 // ---- items of slice s00b0b3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gVtablePaintBase[];                                            // 0x013eb384
-extern void* gVtablePaintDtor[];                                            // 0x013eb394
-extern void* gVtablePaintSub[];                                             // 0x0145c828
-extern void* gVtablePaint[];                                                // 0x0145c878
-extern void* gVtablePaint3[];                                               // 0x0145c824
 void operator delete(void* p);                                           // 0x00f47380
 void* __cdecl EaAllocate(unsigned int size, const char* name, int a, int b, int c, int line); // 0x00f473a0
-void __cdecl RemoveMessageHandler(void* handler, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00571db0
-struct GonzagoSub {                                      // secondary base at +4
-    void Construct();                                    // 0x00b5b960
-    ~GonzagoSub();                                       // 0x00b5b9a0
+void* __cdecl operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+struct PaintHandlerBase {                                // the message handler base (vtable 0x013eb384)
+    PaintHandlerBase() {}
+    virtual ~PaintHandlerBase() {}
+    virtual bool HandleMessage(unsigned int id, void* msg);
+    virtual int AddRef();
+    virtual int Release();
 };
-struct HierGrid {
-    HierGrid();                                          // 0x00703ce0
-    ~HierGrid();                                         // 0x00750310
+struct PaintAutoHandler {                                // EA::Messaging::AutoHandler with its inline bodies
+    EA::Messaging::Server*   mpServer;                   // +0x00
+    EA::Messaging::IHandler* mpHandler;                  // +0x04
+    unsigned int*            mpIdArray;                  // +0x08
+    unsigned int             mnIdArrayCount;             // +0x0c
+    int                      mnPriority;                 // +0x10
+    PaintAutoHandler() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+    ~PaintAutoHandler() {
+        EA::Messaging::Server* server = mpServer;
+        if (server) {
+            mpServer = 0;
+            EA::Messaging::RemoveHandler(server, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+        }
+    }
 };
-struct PaintPool {
+struct PaintPoolA {                                      // fixed_map with an inline node pool
     char   mData[0xc];                                   // +0x00
     void*  mpChain;                                      // +0x0c
-    void Construct();                                    // 0x00b05a80
-    void ConstructAlt();                                 // 0x00b05ae0
+    char   mNodes[0x804c - 0x10];                        // +0x10
+    PaintPoolA();                                        // 0x00b05a80
+    ~PaintPoolA() { ReleaseChain(mpChain); }
     void ReleaseChain(void* chain);                      // 0x00b04350 (ret 4)
+};
+struct PaintPoolB {                                      // fixed_map with an inline node pool
+    char   mData[0xc];                                   // +0x00
+    void*  mpChain;                                      // +0x0c
+    char   mNodes[0xe068 - 0x10];                        // +0x10
+    PaintPoolB();                                        // 0x00b05ae0
+    ~PaintPoolB() { WalkChain(mpChain); }
     void WalkChain(void* chain);                         // 0x00b04420 (ret 4)
 };
 struct __declspec(align(8)) Scatter_s00b0_b3d0 {
@@ -3859,6 +3877,16 @@ struct ScatterVec {                                      // sp_vector<ScatterE, 
     ScatterE_s00b0_b3d0* mpInline;                                  // +0x0010
     void*     mPad14;                                    // +0x0014
     char      mBuf[0x19a800];                            // +0x0018
+    ScatterVec() {
+        char* p = mBuf;
+        mpBegin = mpEnd = mpInline = (ScatterE_s00b0_b3d0*)p;
+        mpCap = mpBegin + 256;
+    }
+    ~ScatterVec() {
+        DestroyElements(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpInline)
+            operator delete(mpBegin);
+    }
     ScatterE_s00b0_b3d0* Insert(ScatterE_s00b0_b3d0* pos, const ScatterE_s00b0_b3d0& v);  // 0x00b0c110 (ret 8)
     void InsertGrow(ScatterE_s00b0_b3d0* pos, const ScatterE_s00b0_b3d0& v);   // 0x00b0bfa0 (ret 8)
     void DestroyElements(ScatterE_s00b0_b3d0* first, ScatterE_s00b0_b3d0* last);  // 0x00b051f0 (ret 8)
@@ -3876,18 +3904,29 @@ struct Elem24Vec {
     Elem24* mpCap;                                       // +0x0008
     void InsertN(Elem24* pos, unsigned int count, const Elem24& v); // 0x00b0af40 (ret 0xc)
     void DestroyRange(Elem24* first, Elem24* last);      // 0x00b0aee0 (ret 8)
-    void DestroyStorage();                               // 0x00b002a0
+    void Clear() { DestroyRange(mpBegin, mpEnd); }
     void Resize(unsigned int n);                         // 0x00b0bd10 (ret 4)
 };
-struct RefVec_s00b0_b3d0 {
-    void* mpBegin; void* mpEnd; void* mpCap; void* mPad0c; void* mpInline; void* mpAlloc;
-    char  mBuf[0x100];                                   // inline buffer
-    void Destroy();                                      // 0x00ae6970
+struct PaintItemVec : Elem24Vec {
+    char    mPad0c[8];                                   // +0x000c
+    PaintItemVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~PaintItemVec();                                     // 0x00b002a0
 };
-struct RefVecBig {
-    void* mpBegin; void* mpEnd; void* mpCap; void* mPad0c; void* mpInline; void* mpAlloc;
-    char  mBuf[0x1000];                                  // inline buffer
-    void Destroy();                                      // 0x00ae6970
+template <int N>
+struct RefVec_s00b0_b3d0 {                               // inline vector of N references
+    void** mpBegin;                                      // +0x00
+    void** mpEnd;                                        // +0x04
+    void** mpCap;                                        // +0x08
+    char   mPad0c[8];                                    // +0x0c
+    void*  mpAlloc;                                      // +0x14
+    void*  mBuf[N];                                      // +0x18
+    RefVec_s00b0_b3d0() : mpAlloc(0) {
+        void** p = mBuf;
+        mpBegin = p;
+        mpEnd = p;
+        mpCap = p + N;
+    }
+    ~RefVec_s00b0_b3d0();                                // 0x00ae6970
 };
 struct SpatialVec {
     void*    mpBegin;                                    // +0x00
@@ -3896,6 +3935,17 @@ struct SpatialVec {
     char     mPad0c[8];                                  // +0x0c
     uint32_t mFlag;                                      // +0x14
     char     mBuf[0x400];                                // +0x18 inline buffer
+    SpatialVec() : mFlag(0) {
+        char* p = mBuf;
+        mpBegin = p;
+        mpEnd = p;
+        mpCap = p + sizeof(mBuf);
+    }
+    ~SpatialVec() {
+        ResetRange(mpBegin, mpEnd);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete(mpBegin);
+    }
     void ResetRange(void* first, void* last);            // 0x00b006f0 (ret 8)
 };
 struct EntVec {
@@ -3905,46 +3955,57 @@ struct EntVec {
     char     mPad0c[8];                                  // +0x0c
     void*    mpAlloc;                                    // +0x14
     char     mBuf[0x80];                                 // +0x18 inline buffer
+    EntVec() : mpAlloc(0) {
+        char* p = mBuf;
+        mpBegin = p;
+        mpEnd = p;
+        mpCap = p + sizeof(mBuf);
+    }
+    ~EntVec() {
+        DestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete(mpBegin);
+    }
     void DestroyValues(void* first, void* last);         // 0x005f3680 (ret 8)
 };
-struct PaintMgr {
-    void*    mVtable;                                    // +0x0000
-    void*    mVtableSub;                                 // +0x0004
-    void*    mVtable3;                                   // +0x0008
-    char     mGonzagoRest[0x14];                         // +0x000c
-    uint32_t mHandler;                                   // +0x0020
-    uint32_t mHandlerArg0;                               // +0x0024
-    uint32_t mHandlerArg1;                               // +0x0028
-    uint32_t mHandlerArg2;                               // +0x002c
-    uint32_t mHandlerArg3;                               // +0x0030
-    char     mPoolA[0x0c];                               // +0x0034
-    void*    mpPoolAChain;                               // +0x0040
-    char     mPad044[0x8080 - 0x0044];                   // +0x0044
-    char     mPoolB[0x0c];                               // +0x8080
-    void*    mpPoolBChain;                               // +0x808c
-    char     mPad090[0x160e8 - 0x8090];                  // +0x8090
+struct PaintMode {
+    union {
+        uint32_t mAll;
+        struct {
+            uint32_t mbEnabled : 1;                      // tested by BeamMgr2::Init
+            uint32_t mbInitialized : 1;                  // set by BeamMgr2::Init
+        };
+    };
+    PaintMode() : mAll(0) {}
+};
+struct PaintHandle {
+    uint32_t mValue;
+    PaintHandle() : mValue(0) {}
+};
+struct PaintMgr : PaintHandlerBase, SP::cGonzagoSubsystem {
+    PaintAutoHandler mAutoHandler;                       // +0x0020
+    PaintPoolA mPoolA;                                   // +0x0034
+    PaintPoolB mPoolB;                                   // +0x8080
     SpatialVec mSpatial;                                 // +0x160e8
-    void*    mpGrid;                                     // +0x16500
+    SP::cHierGrid* mpGrid;                               // +0x16500
     EntVec   mEnt;                                       // +0x16504
     uint32_t mObjMask;                                   // +0x1659c
-    char     mPoolC[0x0c];                               // +0x165a0
-    void*    mpPoolCChain;                               // +0x165ac
-    char     mPad165b0[0x1e5f0 - 0x165b0];               // +0x165b0
+    PaintPoolA mPoolC;                                   // +0x165a0
+    char     mPad1e5ec[4];                               // +0x1e5ec
     ScatterVec mScatter;                                 // +0x1e5f0
     char     mPad1b8e08[8];                              // +0x1b8e08
-    uint32_t mUnk1b8e10;                                 // +0x1b8e10
-    RefVec_s00b0_b3d0   mVec1;                                      // +0x1b8e14
-    int32_t  mUnk1b8f2c;                                 // +0x1b8f2c
-    Elem24Vec mItems;                                    // +0x1b8f30
-    char     mPad1b8f3c[8];                              // +0x1b8f3c
-    RefVec_s00b0_b3d0   mVec3;                                      // +0x1b8f44
-    RefVec_s00b0_b3d0   mVec4;                                      // +0x1b905c
-    RefVecBig mVec5;                                     // +0x1b9174
-    uint32_t mFlags1;                                    // +0x1ba18c
-    uint32_t mUnk1ba190;                                 // +0x1ba190
+    int      mState;                                     // +0x1b8e10
+    RefVec_s00b0_b3d0<0x40> mVec1;                       // +0x1b8e14
+    int32_t  mCurrentKey;                                // +0x1b8f2c
+    PaintItemVec mItems;                                 // +0x1b8f30
+    RefVec_s00b0_b3d0<0x40> mVec3;                       // +0x1b8f44
+    RefVec_s00b0_b3d0<0x40> mVec4;                       // +0x1b905c
+    RefVec_s00b0_b3d0<0x400> mVec5;                      // +0x1b9174
+    PaintMode mMode;                                     // +0x1ba18c
+    PaintHandle mUnk1ba190;                              // +0x1ba190
 
     PaintMgr();                                          // 0x00b0bdb0
-    ~PaintMgr();                                         // 0x00b0bb50
+    virtual ~PaintMgr();                                 // 0x00b0bb50
 };
 // ---- items of slice s00b0b3d0 end
 
@@ -9225,48 +9286,8 @@ void BeamMgr2::Init()
 // @ 0x00b0bb50
 PaintMgr::~PaintMgr()
 {
-    void* grid = mpGrid;
-    mVtable = gVtablePaint;
-    mVtableSub = gVtablePaintSub;
-    mVtable3 = gVtablePaint3;
-
-    if (grid) {
-        ((HierGrid*)grid)->~HierGrid();                  // 0x00750310
-        operator delete(grid);
-    }
-
-    mItems.DestroyRange(mItems.mpBegin, mItems.mpEnd);   // 0x00b0aee0
-    mVec5.Destroy();                                     // 0x00ae6970
-    mVec4.Destroy();
-    mVec3.Destroy();
-    mItems.DestroyStorage();                             // 0x00b002a0
-    mVec1.Destroy();
-
-    mScatter.DestroyElements(mScatter.mpBegin, mScatter.mpEnd);   // 0x00b051f0
-    void* scatterBuf = mScatter.mpBegin;
-    if (scatterBuf && scatterBuf != mScatter.mpInline)
-        operator delete(scatterBuf);
-
-    ((PaintPool*)mPoolC)->ReleaseChain(mpPoolCChain);    // 0x00b04350
-
-    mEnt.DestroyValues(mEnt.mpBegin, mEnt.mpEnd);        // 0x005f3680
-    if (mEnt.mpBegin && ((uint32_t*)mEnt.mpBegin)[-1])
-        operator delete(mEnt.mpBegin);
-
-    mSpatial.ResetRange(mSpatial.mpBegin, mSpatial.mpEnd);     // 0x00b006f0
-    if (mSpatial.mpBegin && ((uint32_t*)mSpatial.mpBegin)[-1])
-        operator delete(mSpatial.mpBegin);
-
-    ((PaintPool*)mPoolB)->WalkChain(mpPoolBChain);       // 0x00b04420
-    ((PaintPool*)mPoolA)->ReleaseChain(mpPoolAChain);    // 0x00b04350
-
-    if (mHandler) {
-        RemoveMessageHandler((void*)mHandler, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
-        mHandler = 0;
-    }
-
-    ((GonzagoSub*)&mVtableSub)->~GonzagoSub();           // 0x00b5b9a0
-    mVtable = gVtablePaintDtor;
+    delete mpGrid;
+    mItems.Clear();
 }
 
 // @ 0x00b0bd10
@@ -9281,88 +9302,11 @@ void Elem24Vec::Resize(unsigned int n)
 }
 
 // @ 0x00b0bdb0
-PaintMgr::PaintMgr()
+PaintMgr::PaintMgr() : mObjMask(0), mState(0), mCurrentKey(-1)
 {
-    mVtable = gVtablePaintBase;
-    ((GonzagoSub*)&mVtableSub)->Construct();
-    mVtableSub = gVtablePaintSub;
-    mVtable = gVtablePaint;
-    mVtable3 = gVtablePaint3;
-
-    mHandler = 0;
-    mHandlerArg0 = 0;
-    mHandlerArg1 = 0;
-    mHandlerArg2 = 0;
-    mHandlerArg3 = 0;
-
-    ((PaintPool*)mPoolA)->Construct();                   // 0x00b05a80
-    ((PaintPool*)mPoolB)->ConstructAlt();                // 0x00b05ae0
-
-    void* p = mSpatial.mBuf;
-    mSpatial.mpBegin = p;
-    mSpatial.mpEnd = p;
-    p = (char*)p + 0x400;
-    mSpatial.mpCap = p;
-    mSpatial.mFlag = 0;
-
-    p = mEnt.mBuf;
-    mEnt.mpBegin = p;
-    mEnt.mpEnd = p;
-    p = (char*)p + 0x80;
-    mEnt.mpAlloc = 0;
-    mEnt.mpCap = p;
-
-    mObjMask = 0;
-    ((PaintPool*)mPoolC)->Construct();                   // 0x00b05a80
-
-    p = mScatter.mBuf;
-    mScatter.mpInline = (ScatterE_s00b0_b3d0*)p;
-    mScatter.mpEnd = (ScatterE_s00b0_b3d0*)p;
-    mScatter.mpBegin = (ScatterE_s00b0_b3d0*)p;
-    p = (char*)p + 0x19a800;
-    mScatter.mpCap = (ScatterE_s00b0_b3d0*)p;
-
-    mUnk1b8e10 = 0;
-    mVec1.mpAlloc = 0;
-    p = mVec1.mBuf;
-    mVec1.mpBegin = p;
-    mVec1.mpEnd = p;
-    p = (char*)p + 0x100;
-    mVec1.mpCap = p;
-
-    mUnk1b8f2c = -1;
-    mItems.mpBegin = 0;
-    mItems.mpEnd = 0;
-    mItems.mpCap = 0;
-
-    mVec3.mpAlloc = 0;
-    p = mVec3.mBuf;
-    mVec3.mpBegin = p;
-    mVec3.mpEnd = p;
-    p = (char*)p + 0x100;
-    mVec3.mpCap = p;
-
-    p = mVec4.mBuf;
-    mVec4.mpBegin = p;
-    mVec4.mpEnd = p;
-    p = (char*)p + 0x100;
-    mVec4.mpCap = p;
-    mVec4.mpAlloc = 0;
-
-    p = mVec5.mBuf;
-    mVec5.mpBegin = p;
-    mVec5.mpEnd = p;
-    p = (char*)p + 0x1000;
-    mVec5.mpCap = p;
-    mVec5.mpAlloc = 0;
-
-    mFlags1 = 0;
-    mUnk1ba190 = 0;
-    mFlags1 &= ~3u;
-
-    void* mem = EaAllocate(0x84, "Simulator/HierGrid", 0, 0, 0, 0);
-    mpGrid = mem ? new (mem) HierGrid() : 0;
-
+    mMode.mbEnabled = 0;
+    mMode.mbInitialized = 0;
+    mpGrid = new ("Simulator/HierGrid", 0, 0, 0, 0) SP::cHierGrid;
     mItems.Resize(1);
 }
 
