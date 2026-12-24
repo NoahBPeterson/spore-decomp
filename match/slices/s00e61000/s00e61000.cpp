@@ -400,6 +400,9 @@ void FUN_00e61050(int p1, IEffect** p2, int p3, int p4, int p5, char flag)
 }
 
 // ================================================================ 0x00e611b0
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+static inline void sSetVector(Vector3& target, const Vector3& source) { target = source; }
+
 // @ 0x00e611b0
 void FUN_00e611b0(void)
 {
@@ -415,7 +418,8 @@ void FUN_00e611b0(void)
         FUN_00e82130(&retainedHandle);
         return;
     }
-    char* player = static_cast<char*>(gspCellGame->mCells.Get(gspCellGame->field_411c));
+    cObjectPool* cells = &gspCellGame->mCells;
+    char* player = static_cast<char*>(cells->Get(gspCellGame->field_411c));
     if (player != 0) {
         cSPVector3 position(*(float*)(player + 0x4c),
                             *(float*)(player + 0x50),
@@ -424,11 +428,11 @@ void FUN_00e611b0(void)
         position.x = RandomRange(-1.0f, 1.0f) * range + position.x;
         position.y = RandomRange(-1.0f, 1.0f) * range + position.y;
         SP::sCellSetPosition(player, &position);
-        const cSPVector3 cameraPosition(position);
-        g_16b3c0c->mCameraLookatPosition = cameraPosition;
-        g_16b3c0c->posFollow1 = cameraPosition;
-        g_16b3c0c->posFollow2 = cameraPosition;
-        gspCellGame->field_5190->field_e4 = gspCellGame->field_5190->field_e4 - powers->teleportCost;
+        const Vector3 cameraPosition = position;  // the camera jumps with the player, without following
+        sSetVector(g_16b3c0c->mCameraLookatPosition, cameraPosition);
+        sSetVector(g_16b3c0c->posFollow1, cameraPosition);
+        sSetVector(g_16b3c0c->posFollow2, cameraPosition);
+        gspCellGame->field_5190->field_e4 -= powers->teleportCost;
     }
     FUN_00e82130(&retainedHandle);
 }
