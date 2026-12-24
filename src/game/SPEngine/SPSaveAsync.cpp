@@ -19,8 +19,8 @@ struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePac
     bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
 };
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetResize(int, float);  // 0x0093bb40
     bool Attach(void*, unsigned int);  // 0x0093bf70
 }; } }
 extern "C" long _InterlockedExchange(volatile long*, long);
@@ -97,7 +97,7 @@ struct JobCtx6 {
   void Done(int n);   // 0x0068f9b0
 };
 extern void* const vtbl_BG6[]; // 0x013effb8, Anim::BackgroundLoading destructor root
-extern void* const vtbl_ER6[]; // 0x013eb938, EA::COM::IRefCount destructor root
+extern "C" void* const vtbl_cEditorResource[]; // 0x013eb938, EA::COM::IRefCount destructor root
 struct __declspec(novtable) BG6 { virtual ~BG6() { *(const void* volatile*)this = vtbl_BG6; } };
 struct BGInterface6 : BG6 {
   virtual int AddRef() = 0;
@@ -113,7 +113,7 @@ struct BGInterface6 : BG6 {
 struct __declspec(novtable) ER6 {
   virtual int AddRef() = 0;
   virtual int Release() = 0;
-  virtual ~ER6() { *(const void* volatile*)this = vtbl_ER6; }
+  virtual ~ER6() { *(const void* volatile*)this = vtbl_cEditorResource; }
 };
 struct ERInterface6 : ER6 {
   virtual void* AsInterface(uint32_t) = 0;
@@ -277,7 +277,7 @@ virtual void q8();
 virtual void q9();
     virtual bool Run(void* pA, void* pB, int c, uint32_t d);   // slot 0xa / +0x28
 };
-struct GfarStream {            // EA::IO::GraphicsFactoryAsyncRequest at +0x20 (size 0x24)
+struct GfarStream {            // EA::IO::MemoryStreamOps at +0x20 (size 0x24)
 virtual void s0();
 virtual void s1();
 virtual void s2();
@@ -407,7 +407,7 @@ bool Job6B::Prepare(JobCtx6* c)
     if (svc) {
       uint32_t d = svc->Detach();
       if (ok) {
-        ((EA::IO::GraphicsFactoryAsyncRequest*)&strm)->Attach(0, 0);
+        ((EA::IO::MemoryStreamOps*)&strm)->Attach(0, 0);
         strm.SetData(m48, m4c, 1, 1, d);
         c->Done(0);
         return true;
@@ -456,7 +456,7 @@ extern "C" void FUN_006b4730() throw(...)
 }
 
 // @ 0x006b4780
-void FUN_006b4780()
+void ShutdownAsyncStreams()
 {
   g_jobHolder6.~JobHolder6();
   gSaveJobReady = 0;
@@ -480,7 +480,7 @@ extern "C" void __cdecl FUN_006b47a0(SP::cJob* p) throw(...)
 }
 
 // @ 0x006b4840
-void __cdecl FUN_006b4840()
+void __cdecl FUN_006b4840v()
 {
     if (gSaveJobReady == 1) {
         ((EA::Thread::Mutex*)&g_saveMutex)->Lock((*(unsigned int const*)(&g_lockTimeout)));
@@ -501,9 +501,9 @@ AsyncSave::AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey)
     m4c = 0;
     m50 = 0;
     mStrm.s1();
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(1, 1.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(2, 2.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(3, 15000.0f);
+    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(2, 2.0f);
+    ((EA::IO::MemoryStreamOps*)&mStrm)->SetResize(3, 15000.0f);
 }
 
 struct LocalHold {

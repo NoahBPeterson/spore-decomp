@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
 extern "C" char g_1446b40[];
 
 #include "game/types.h"
@@ -16,6 +15,7 @@ extern "C" char g_1446b40[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+extern "C" void* const kRefCountBaseVtbl[];
 void operator delete[](void*);  // 0x00f47380
 using EA::ResourceMan::KeyFilter;
 #pragma intrinsic(_InterlockedExchange)
@@ -145,7 +145,7 @@ UIStringMan* UIStringMan::ScalarDtor(unsigned flags)
   mpVtbl = (void**)g_1446b40;
   ClearList();
   mList.Destroy();
-  mpVtbl = (void**)g_13ef094;
+  mpVtbl = (void**)((char*)kRefCountBaseVtbl);
   if (flags & 1)
     operator delete[](this);
   return this;

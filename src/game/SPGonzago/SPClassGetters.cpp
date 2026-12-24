@@ -450,3 +450,6 @@ SP::cEmpire * SP::cSPMission::GetOwnerEmpire() const
         const_cast<SP::cSPMission*>(this)->mpOwnerEmpire = SP::StarManager()->GetEmpireByID(mOwnerEmpireID);
     return mpOwnerEmpire.mpObject;
 }
+
+// Globals this file owns
+extern "C" void * g_16dcd54 = 0;   // 0x016dcd54

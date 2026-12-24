@@ -1,4 +1,5 @@
 #include "cSPVector3.h"
+#include "SP/LoadSaveHelp.h"
 // src/game/SPGonzago/SPFruitManager.cpp -- migrated from slice(s) s01317d30, s0089d3b0, s005f4310, s00b01690, s00437b00, s0040fe00, s0040f4a0, s0040eb70, s0040ccb0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPFruitManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -49,7 +50,7 @@ namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace SP { class cIObjectDatabaseIStream; }
 void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
 namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadObjectPtr_ce9f6639(Simulator::ISerializerReadStream*, void*); }  // 0x00b02540
+namespace Simulator { bool Read_00b02540(Simulator::ISerializerReadStream*, void*); }  // 0x00b02540
 class RotSerial;
 class cOutStream;
 bool LoadRotation(cOutStream*, RotSerial*);  // 0x00aff7e0
@@ -76,12 +77,12 @@ extern template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const 
 }
 
 // ---- items of slice s0040ccb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& o) : x(o.x), y(o.y), z(o.z) {}
     void Transform(const struct Matrix3& m);
-    Vector3& operator=(const Vector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_s00cb2770& operator=(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Matrix3 {
     struct Data { float f[9]; } d;
@@ -89,22 +90,22 @@ struct Matrix3 {
     Matrix3() {}
     Matrix3(const Matrix3& o);   // 0x0041cb40 (out of line copy ctor)
 };
-Vector3 operator*(const Vector3& v, const float& s);           // 0x0041dca0
-Vector3 operator*(const Vector3& v, const Matrix3& m);         // 0x0041daf0
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const float& s);           // 0x0041dca0
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const Matrix3& m);         // 0x0041daf0
 Matrix3 operator*(const Matrix3& a, const Matrix3& b);         // 0x0041de20
-Vector3& operator+=(Vector3& a, const Vector3& b);             // 0x0041ddb0
-Vector3& operator*=(Vector3& a, const float& s);               // 0x0041dba0
-inline void Vector3::Transform(const Matrix3& m) { *this = *this * m; }
-struct Modifier {
+Vec3_s00cb2770& operator+=(Vec3_s00cb2770& a, const Vec3_s00cb2770& b);             // 0x0041ddb0
+Vec3_s00cb2770& operator*=(Vec3_s00cb2770& a, const float& s);               // 0x0041dba0
+inline void Vec3_s00cb2770::Transform(const Matrix3& m) { *this = *this * m; }
+struct PickSrc {
     uint16_t flags;     // +0x00
     uint16_t count;     // +0x02
-    Vector3 pos;        // +0x04
+    Vec3_s00cb2770 pos;        // +0x04
     float scale;        // +0x10
     Matrix3 rot;        // +0x14
 
-    void Accumulate(const Modifier& o);
-    void AccumulateScaled(const Modifier& o);
-    Modifier(const Modifier& o);
+    void Accumulate(const PickSrc& o);
+    void AccumulateScaled(const PickSrc& o);
+    PickSrc(const PickSrc& o);
 };
 // ---- items of slice s0040ccb0 end
 
@@ -168,7 +169,6 @@ struct SelectCommand {
 // ---- items of slice s0040eb70 end
 
 // ---- items of slice s0040f4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* vtMsgBase[];      // 0x013EB918  (base message class vtable)
 extern "C" void* vtbl_UI_BehaviorMessage[];       // 0x013EB90C  (refcounted message vtable)
 extern "C" void* vtbl_SlotMessage[];       // 0x013EB844  (concrete 0x40-byte message vtable)
 #pragma intrinsic(_InterlockedExchange)
@@ -189,7 +189,7 @@ struct MsgIdBlock {                                     // embedded id holder at
     uint32_t id;                                        // msg + 0x30
     void Set(uint32_t x) { id = x; }
 };
-struct MsgRefInit { void** vptr; long refs; MsgRefInit* Ctor(); };
+struct MsgRefInit { void** vptr; long refs; MsgRefInit* Base2Init(); };
 struct MsgCore {
     void** vptr;
     long refs;                                          // +4
@@ -218,7 +218,7 @@ struct MsgOutInl {
     MsgOutInl(uint32_t newId) {
         MsgIdBlock* h = (MsgIdBlock*)((char*)this + 8);
         h->Set(newId);
-        ((MsgRefInit*)this)->Ctor();
+        ((MsgRefInit*)this)->Base2Init();
         vptr = vtbl_UI_BehaviorMessage;
         vptr = vtbl_SlotMessage;
         f38 = 0;
@@ -574,7 +574,7 @@ inline void InitRef(ResourceRef* r, uint64_t inst, uint32_t type, const IdFlags&
 IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
 IActionSink* GetActionSink();           // 0x0067dd60
 extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out) throw(...);    // 0x007aff00
-uint32_t LookupString(uint32_t hash);     // 0x006b1f90
+uint32_t SP_GetSaveArea(uint32_t hash);     // 0x006b1f90
 extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag) throw(...);   // 0x007b10d0
 struct EditorHandler {
     uint8_t pad0[0x228];
@@ -875,7 +875,7 @@ namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-bool Read_00b6e3a0(ISerializerReadStream*, void*);   // Vector3
+bool Read_00b6e3a0(ISerializerReadStream*, void*);   // Vec3_s00cb2770
 }
 namespace Simulator {
 bool Read_00572810(ISerializerReadStream*, void*);   // raw 4 bytes
@@ -916,23 +916,18 @@ namespace Simulator {
 void ReadText_00693090(const string8_s0131_7d30&, void*);
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0131_7d30&, void*);
 }
 namespace Simulator {
 }
 namespace Simulator {
 }
 namespace Simulator {
-void WriteText_00695010(char*, void*);
 }
 namespace Simulator {
-void WriteText_00694fc0(char*, void*);
 }
 namespace Simulator {
-void WriteText_00694f00(char*, void*);
 }
 namespace Simulator {
-void WriteText_00694ee0(char*, void*);
 }
 namespace Simulator {
 }
@@ -966,16 +961,16 @@ namespace Simulator {
 bool ToXml_00b03fd0(void*, const char*, int);
 }
 namespace Simulator {
-#define VEC3_ATTR  Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Validate_00b1fbf0, ToXml_00acbba0
+#define VEC3_ATTR  Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, (Simulator::WriteTextFunction_t)&FormatVector3, Validate_00b1fbf0, ToXml_00acbba0
 }
 namespace Simulator {
-#define FLOAT_ATTR Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0, ToXml_00acbb80
+#define FLOAT_ATTR Read_00572810, Write_00ac88f0, ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, Validate_00b1fbf0, ToXml_00acbb80
 }
 namespace Simulator {
-#define UINT_ATTR  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00, Validate_00b1fbf0, ToXml_00675ca0
+#define UINT_ATTR  Read_00572810, Write_00572840, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Validate_00b1fbf0, ToXml_00675ca0
 }
 namespace Simulator {
-#define INT_ATTR   Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0, ToXml_0057cde0
+#define INT_ATTR   Read_00572810, Write_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, Validate_00b1fbf0, ToXml_0057cde0
 }
 namespace Simulator {
 #define KEY_ATTR   ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Validate_00b1fbf0, ToXml_00ae5720
@@ -1107,13 +1102,13 @@ namespace Simulator {
 #define ADD_FR(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cFruit_sAttributes[IDX] = a; }
 }
 namespace Simulator {
-#define UINT_ROW(T)   Read4<T>, Write4<T>, ReadTextInt<T>, WriteText_00694f00, AlwaysValid<Tag_ValidCommon>, ToXmlUInt<T>
+#define UINT_ROW(T)   Read4<T>, Write4<T>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidCommon>, ToXmlUInt<T>
 }
 namespace Simulator {
-#define INT_ROW(T)    Read4<T>, Write4<T>, ReadTextInt<T>, WriteText_00694ee0, AlwaysValid<T>, ToXmlInt<T>
+#define INT_ROW(T)    Read4<T>, Write4<T>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<T>, ToXmlInt<T>
 }
 namespace Simulator {
-#define STATIC_ROW(T) Read4<T>, Write4<T>, ReadTextInt<T>, WriteText_00694f00, AlwaysValid<Tag_ValidCommon>
+#define STATIC_ROW(T) Read4<T>, Write4<T>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidCommon>
 }
 namespace Simulator {
 }
@@ -1151,7 +1146,7 @@ struct StoreTransform { const cSPTransform& v; StoreTransform(const cSPTransform
 // ---- items of slice s01317d30 end
 
 // @ 0x0040ccb0
-void Modifier::Accumulate(const Modifier& o)
+void PickSrc::Accumulate(const PickSrc& o)
 {
     pos += (o.pos * scale) * rot;
     rot = o.rot * rot;
@@ -1280,11 +1275,12 @@ bool Obj::Fn40fc00(MsgIn* in)
     }
     return true;
 }
+extern "C" char vtbl_cLocaleChangeMessage[];
 
 // @ 0x0040fd50
-MsgRefInit* MsgRefInit::Ctor()
+MsgRefInit* MsgRefInit::Base2Init()
 {
-    vptr = vtMsgBase;
+    vptr = ((void**)vtbl_cLocaleChangeMessage);
     vptr = vtbl_UI_BehaviorMessage;
     volatile long* p = &refs;
     _InterlockedExchange(p, 0);
@@ -1294,7 +1290,7 @@ MsgRefInit* MsgRefInit::Ctor()
 // @ 0x0040fd90
 MsgDel* MsgDel::DelBase(uint32_t flags)
 {
-    vptr = vtMsgBase;
+    vptr = ((void**)vtbl_cLocaleChangeMessage);
     if (flags & 1) operator delete[](this);
     return this;
 }
@@ -1303,7 +1299,7 @@ MsgDel* MsgDel::DelBase(uint32_t flags)
 MsgDel* MsgDel::DelRef(uint32_t flags)
 {
     vptr = vtbl_UI_BehaviorMessage;
-    vptr = vtMsgBase;
+    vptr = ((void**)vtbl_cLocaleChangeMessage);
     if (flags & 1) operator delete[](this);
     return this;
 }
@@ -1349,7 +1345,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     if (obj.mpObject && ((SP::cDirectPropertyList*)GetLogger())->BoolProp(0x26cd3c9)) {
         ResourceRef ref;
         InitRef(&ref, mTargetId, 0x2f4e681c, uiFlags);
-        SP_RegisterImagesAsTexture(mpOwner.get(), &ref, LookupString(0x11ac1ac), 1);
+        SP_RegisterImagesAsTexture(mpOwner.get(), &ref, SP_GetSaveArea(0x11ac1ac), 1);
         GetActionSink()->SetTarget(obj.mpObject, 0);
     }
     mpOwner = 0;
@@ -1479,14 +1475,14 @@ void InitTreeFruitAttributes()
 namespace Simulator {
 void InitFruitAttributes()
 {
-    ADD_FR(0, "mSeqID", 0x4bda4a8, 0x4c, Read4<Tag_mSeqID>, Write4<Tag_mSeqID>, ReadTextInt<Tag_mSeqID>, WriteText_00694f00, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
-    ADD_FR(1, "mSpeciesBracket", 0x4bda4af, 0x50, Read4<Tag_mSpeciesBracket2>, Write4<Tag_mSpeciesBracket2>, ReadTextInt<Tag_mSpeciesBracket2>, WriteText_00694ee0, AlwaysValid<Tag_mSpeciesBracket2>, Simulator::ToXmlInt32)
-    ADD_FR(2, "mDistSequenceIdx", 0x4bda4aa, 0x54, Read4<Tag_mDistSequenceIdx>, Write4<Tag_mDistSequenceIdx>, ReadTextInt<Tag_mDistSequenceIdx>, WriteText_00694f00, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
+    ADD_FR(0, "mSeqID", 0x4bda4a8, 0x4c, Read4<Tag_mSeqID>, Write4<Tag_mSeqID>, ReadTextInt<Tag_mSeqID>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
+    ADD_FR(1, "mSpeciesBracket", 0x4bda4af, 0x50, Read4<Tag_mSpeciesBracket2>, Write4<Tag_mSpeciesBracket2>, ReadTextInt<Tag_mSpeciesBracket2>, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<Tag_mSpeciesBracket2>, Simulator::ToXmlInt32)
+    ADD_FR(2, "mDistSequenceIdx", 0x4bda4aa, 0x54, Read4<Tag_mDistSequenceIdx>, Write4<Tag_mDistSequenceIdx>, ReadTextInt<Tag_mDistSequenceIdx>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
     cSPTransform defaultTransform;
     ADD_FR(3, "mTransform", 0x4bda4ab, 0x58, (bool (__cdecl*)(ISerializerReadStream*, void*))&LoadRotation, Write_00aff810, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mTransform>, Simulator::ToXmlObjectPtr, SetDefault_00b02610, StoreTransform(defaultTransform))
     ADD_FR(4, "mFlags", 0x4bda4ac, 0x90, Read_00b00430, Write_00b02570, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFlags2>, Simulator::ToXmlObjectPtr)
     ADD_FR(5, "mSpeciesKey", 0x4bda4ad, 0x94, ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const string8_s0131_7d30&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, AlwaysValid<Tag_mSpeciesKey>, Simulator::ToXmlResourceKey)
-    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Simulator::ReadObjectPtr_ce9f6639, FUN_00bca960, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Simulator::Read_00b02540, FUN_00bca960, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
     ADD_FR(7, "mFruitTransforms", 0x62073d2, 0xa4, Read_00b06e10, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteRotationList, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitTransforms>, ToXml_00f29b90)
     ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, (WriteFunction_t)&::WriteU32Vector, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitDistEffectIdxs>, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
     // "field_name" sentinel: a static record (id -1, no callbacks) built in place at table slot 9.
@@ -1497,3 +1493,10 @@ void InitFruitAttributes()
 // globals this file uses, with the values the game starts with
 namespace Simulator { AttrSlot cTreeFruit_sAttributes[8]; }  // 0x01567860
 namespace Simulator { AttrSlot cFruit_sAttributes[10]; }  // 0x0167b858
+
+// Globals this file owns
+extern "C" char g_167b554[4] = {0};   // 0x0167b554
+extern "C" DefaultTransformB_b02590 g_167bb8c;   // 0x0167bb8c
+
+// Globals this file owns
+extern "C" DefaultTransformB_b02590 g_167bb8c;   // 0x0167bb8c

@@ -9,15 +9,12 @@
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 struct cSPUIPropertyLayout_s0082_8010 {  // defined in Spui/MoreSmallFunctions.cpp
     void SetAutoUpdateInterval(float);  // 0x00828010
 };
 struct cSPUIPropertyLayout_s0082_7fa0 {  // defined in Spui/SmallFunctions.cpp
     void SetCargoKey(int, int);  // 0x00827fa0
-};
-struct CPL {  // defined in Spui/_at_00820000.cpp
-    void SetKey(wchar_t const*, int);  // 0x00827fc0
-    void SetFlag(bool);  // 0x00828020
 };
 
 // ---- items of slice s00604890 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -43,8 +40,8 @@ namespace UTFWin {
 class IWinProc_s0060_4890 {
  public:
   virtual ~IWinProc_s0060_4890() {}
-  virtual void p0();
-  virtual void p1();
+  virtual void p0() = 0;
+  virtual void p1() = 0;
 };
 }
 }
@@ -94,7 +91,6 @@ struct cSPUILayout_s0060_4890 {
   char pad[0x18];
 };
 namespace SPUIHelpers {
-void* __stdcall GetLayoutManager(uint32_t id);  // 0x805070
 }
 struct cSPUILayoutManager_s0060_4890 : public cSPUILayoutManager {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -112,21 +108,24 @@ struct cSPUILayoutManager_s0060_4890 : public cSPUILayoutManager {
   virtual void v48(); virtual void v49(); virtual void v50();
   IWindow_s0060_4890* GetWorldMainWindow();  // 0x810620
 };
-class cSPUIPropertyLayout_s0060_4890 : public EA::UTFWin::IWinProc_s0060_4890, public EA::RefCountVTemplate_s0060_4890<int> {
+class cSPUIPropertyLayout_s00d0_e170 : public EA::UTFWin::IWinProc_s0060_4890, public EA::RefCountVTemplate_s0060_4890<int> {
  public:
-  cSPUIPropertyLayout_s0060_4890();                              // 0x8286d0
+  cSPUIPropertyLayout_s00d0_e170();                              // 0x8286d0
   bool Init();                                        // 0x828250
   void DestroyBase();                                 // 0x828670 (cSPUIPropertyLayout destructor)
   void Shutdown();                                    // 0x828be0
   void SetRootWinID(uint32_t id);                     // 0xc87bc0
 
   cSPUILayout_s0060_4890 mLayout;   // +0x0c
+ public:  // defined in Spui/_at_00820000.cpp
+    void SetKey(wchar_t const*, int);  // 0x00827fc0
+    void SetFlag(bool);
 };
-class cSPVerbIconRollover_s0060_4890 : public cSPUIPropertyLayout_s0060_4890 {
+class cVerbIconRollover : public cSPUIPropertyLayout_s00d0_e170 {
  public:
-  cSPVerbIconRollover_s0060_4890* ScalarDeletingDestructor(unsigned int flags);
-  cSPVerbIconRollover_s0060_4890();
-  explicit cSPVerbIconRollover_s0060_4890(uint32_t a);
+  cVerbIconRollover* ScalarDeletingDestructor(unsigned int flags);
+  cVerbIconRollover();
+  explicit cVerbIconRollover(uint32_t a);
   void Shutdown();  // 0x00605270 (cSPVerbIconRollover::Shutdown)
   void SetVisibility(uint32_t windowID, uint32_t arg2);  // 0x006052c0 (cSPVerbIconRollover::SetVisibility)
   bool Init();  // 0x00605340 (cSPVerbIconRollover::Init)
@@ -144,7 +143,7 @@ class cSPVerbIconRollover_s0060_4890 : public cSPUIPropertyLayout_s0060_4890 {
 
 typedef IWindow_s0060_4890 VerbIconWindow;
 typedef cSPUILayoutManager_s0060_4890 VerbIconLayoutMgr;
-typedef cSPUIPropertyLayout_s0060_4890 VerbIconPropLayout;
+typedef cSPUIPropertyLayout_s00d0_e170 VerbIconPropLayout;
 
 // The real getter takes a world id; the retail call at 0x00605340 emits the
 // no-arg spelling, so forward it here without changing the caller's bytes.
@@ -160,15 +159,15 @@ __declspec(noinline) bool VerbIconPropLayout::Init()
 }
 
 // @ 0x006051d0
-cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890()
+cVerbIconRollover::cVerbIconRollover()
 {
-  ((CPL*)this)->SetKey(L"RolloverVerbIcon", 0x40464100u);
+  ((cSPUIPropertyLayout_s00d0_e170*)this)->SetKey(L"RolloverVerbIcon", 0x40464100u);
   SetRootWinID(0x6bacc30u);
   ((::cSPUIPropertyLayout_s0082_8010*)this)->SetAutoUpdateInterval(0.1f);
 }
 
 // @ 0x00605220
-cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890(uint32_t a)
+cVerbIconRollover::cVerbIconRollover(uint32_t a)
 {
   ((cSPUIPropertyLayout_s0082_7fa0*)this)->SetCargoKey(a, 0x40464100u);
   SetRootWinID(0x6bacc30u);
@@ -176,31 +175,31 @@ cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890(uint32_t a)
 }
 
 // @ 0x00605270
-void cSPVerbIconRollover_s0060_4890::Shutdown()
+void cVerbIconRollover::Shutdown()
 {
   IWindow_s0060_4890* const w = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
   if (w) {
     if (w->GetParent10()) w->GetParent10()->RemoveChild(w);
   }
-  cSPUIPropertyLayout_s0060_4890::Shutdown();
+  cSPUIPropertyLayout_s00d0_e170::Shutdown();
 }
 
 // @ 0x006052c0
-void cSPVerbIconRollover_s0060_4890::SetVisibility(uint32_t windowID, uint32_t arg2)
+void cVerbIconRollover::SetVisibility(uint32_t windowID, uint32_t arg2)
 {
   IWindow_s0060_4890* const w = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(windowID, 1));
   if (w) w->SetFlag(1, arg2);
 }
 
 // @ 0x00605340
-bool cSPVerbIconRollover_s0060_4890::Init()
+bool cVerbIconRollover::Init()
 {
-  const bool result = cSPUIPropertyLayout_s0060_4890::Init();
+  const bool result = cSPUIPropertyLayout_s00d0_e170::Init();
   if (result) {
     IWindow_s0060_4890* const w = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
     if (w) {
-      ((CPL*)this)->SetFlag(0);
-      cSPUILayoutManager_s0060_4890* const mgr = (cSPUILayoutManager_s0060_4890*)SPUIHelpers::GetLayoutManager(0x5b598f6u);
+      ((cSPUIPropertyLayout_s00d0_e170*)this)->SetFlag(0);
+      cSPUILayoutManager_s0060_4890* const mgr = (cSPUILayoutManager_s0060_4890*)((void* (__stdcall *)(uint32_t id))&SPUIHelpers::GetLayoutManager)(0x5b598f6u);
       mgr->GetWorldMainWindow()->AddChild(w);
     }
   }
@@ -234,7 +233,7 @@ extern "C" const float g_f1486110;   // 0x01486110
 extern const float g_1485378;   // 0x01485378
 
 // @ 0x006053a0
-void cSPVerbIconRollover_s0060_4890::Layout()
+void cVerbIconRollover::Layout()
 {
   IWindow_s0060_4890* __restrict root = ((VerbIconWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x6bacc30u, 1));
   if (!root) return;
@@ -306,7 +305,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
 }
 
 // @ 0x00605320
-cSPVerbIconRollover_s0060_4890* cSPVerbIconRollover_s0060_4890::ScalarDeletingDestructor(unsigned int flags)
+cVerbIconRollover* cVerbIconRollover::ScalarDeletingDestructor(unsigned int flags)
 {
     DestroyBase();
     if (flags & 1)

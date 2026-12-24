@@ -7,7 +7,7 @@ extern "C" char g_13eb394[];
 extern "C" char g_145cbc0[];
 extern "C" char g_145cbc8[];
 extern "C" char g_145cc18[];
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];
 extern "C" char g_1567428[];
 
 #include <new>
@@ -17,6 +17,9 @@ extern "C" char g_1567428[];
 #include "../include/SP/cDataSerializerGeneric.h"
 #include "../include/SP/cIObjectDatabaseOStream.h"
 #include "../include/eastl/memory.h"
+#include "SP/Accessor.h"
+namespace SP { void* GetActivePlanet(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 typedef unsigned char  u8;
 typedef unsigned int   u32;
@@ -90,10 +93,9 @@ extern void CollapseRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s
 extern void __stdcall SetSelectedKey(const cObjectKey* pKey);                   // 0x00b01db0
 extern void ShutdownSelection(cPlanetManager* pOwner);                          // 0x00b09b00
 extern void RemoveHandler(int nHandler, u32 nKey0, u32 nKey1, u32 nKey2, u32 nKey3);
-extern void* GetActivePlanet();                                                // 0x01021260
 extern cPlanetModel* PlanetModel();                                            // 0x00b3d350
 extern cNounManager_s00b0c190* GetNounManager();                                // 0x00b3d300
-extern cPlanetManager* PlanetManager();                                         // 0x00b3d440
+namespace SP { extern cPlanetManager* FruitManager(); } using ::SP::FruitManager;                                         // 0x00b3d440
 
 struct cPlanetKey
 {
@@ -116,9 +118,8 @@ class cPropertyManager_s00b0c190
     virtual void FindProperty(const void* pBegin, const void* pEnd, cPropertyRef* pProperty);
 };
 extern cPlanetKey GetPlanetKey(const cPlanetModel* pPlanet);                   // 0x00b7e380
-extern cPropertyManager_s00b0c190* PropertyManager();                                    // 0x0067de30
 extern bool GetPropertyAsUInt(const cPropertyRef& property, u32 nPropertyId, u32* pValue);
-extern float GetPlanetObjectValue();                                           // 0x00b00000
+extern float RandomRange();                                           // 0x00b00000
 extern const float kPlanetObjectScale;                                         // 0x015673a0
 extern const cObjectKey sNullKey;                                              // 0x01654c08
 
@@ -565,7 +566,6 @@ class cPlanetBlock
 };
 struct cScatterRefVec { cSlotObject** mBegin; cSlotObject** mEnd; char mBody[0x58 - 8]; };
 struct cScatterBlockVec { cPlanetBlock* mBegin; cPlanetBlock* mEnd; char mBody[0x818 - 8]; };
-extern "C" void FreeBlock(void* p);                                                // 0x00f47380
 class cScatter
 {
  public:
@@ -583,7 +583,7 @@ class cScatter
         for (cPlanetBlock* p = v.mBegin; p < v.mEnd; ++p)
             p->~cPlanetBlock();
         if (v.mBegin != 0 && ((int*)v.mBegin)[-1] != 0)
-            FreeBlock(v.mBegin);
+            operator delete[](v.mBegin);
     }
     static __forceinline void DestroyRefs(cScatterRefVec& v)
     {
@@ -592,7 +592,7 @@ class cScatter
                 (*pp)->Release();
         }
         if (v.mBegin != 0 && ((int*)v.mBegin)[-1] != 0)
-            FreeBlock(v.mBegin);
+            operator delete[](v.mBegin);
     }
     char mHead[0x44];                // +0x00
     cScatterRefVec mRefA;            // +0x44
@@ -654,10 +654,10 @@ bool cKeyChangeNotifier::DoMessage(u32 nMessageId, cPlanetObjectMessage* pMessag
 {
     bool bHandled = cMessageHandler::DoMessage(nMessageId, pMessage);
     if (nMessageId == (u32)mHandlerId && pMessage->mpSpawns != 0 && pMessage->mnSpawns != 0) {
-        void* pActivePlanet = GetActivePlanet();
+        void* pActivePlanet = SP::GetActivePlanet();
         cPlanetModel* pPlanet = PlanetModel();
         if (pActivePlanet != 0 && pPlanet != 0) {
-            cPlanetRecordTable* pTable = &PlanetManager()->mRecords;
+            cPlanetRecordTable* pTable = &FruitManager()->mRecords;
             u32 nKey = pMessage->mBaseIndex * 3;
             cPlanetObjectSpawn* pSpawn = pMessage->mpSpawns;
             for (u32 i = pMessage->mnSpawns; i > 0; --i, ++nKey) {
@@ -667,7 +667,7 @@ bool cKeyChangeNotifier::DoMessage(u32 nMessageId, cPlanetObjectMessage* pMessag
                 if (pFound != pEnd && nKey >= pFound->mKey)
                     continue;
                 cPlanetKey planetKey = GetPlanetKey(pPlanet);
-                cPropertyManager_s00b0c190* pProperties = PropertyManager();
+                cPropertyManager_s00b0c190* pProperties = (cPropertyManager_s00b0c190 *)SP::PropertyManager();
                 cPropertyRef property;
                 pProperties->FindProperty(planetKey.mBegin, planetKey.mEnd, &property);
                 float position[3];
@@ -687,7 +687,7 @@ bool cKeyChangeNotifier::DoMessage(u32 nMessageId, cPlanetObjectMessage* pMessag
                 pData->mSubA.~cRecordSubObject();
                 pData->mSubB.~cRecordSubObject();
                 pData->mSubC.~cRecordSubObject();
-                pData->mScaledHeight = GetPlanetObjectValue();
+                pData->mScaledHeight = RandomRange();
                 pData->mScale = kPlanetObjectScale;
                 pPlanet->PlaceObject(position, pSpawn->mHeight, 0x4000000, 0);
                 pSpawn = (cPlanetObjectSpawn*)((char*)pSpawn + 0x4c);
@@ -724,9 +724,6 @@ template cKeySlot* eastl::copy_impl::do_copy<cKeySlot>(cKeySlot*, cKeySlot*, cKe
 // is renamed; cKeySlotList's management members live on the unified class above.
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl op_new4(int size, const char* file, int flags, int align);
-extern "C" void* __cdecl op_new6(int size, const char* file, int flags, int align,
-                                  void* allocator, int line);  // 0x00f473a0
-extern "C" void  __cdecl op_del_array(void* p);
 extern "C" void* __cdecl memcpy_(void* dst, const void* src, unsigned size);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
 
@@ -761,7 +758,7 @@ struct ReleaseStub {
 };
 struct cGonzago { void Construct(); void Destroy(); };
 struct SlotArray { KeySlot* mpBegin; KeySlot* mpEnd; void DestroySlots(KeySlot* begin, KeySlot* end); };
-struct RenderJobList { RenderJobList* mpNext; RenderJobList* mpPrev; void Erase(); };
+struct list_0075f3f0 { list_0075f3f0* mpNext; list_0075f3f0* mpPrev; void clear_0075f3f0(); };
 struct AgentListStub { void Destroy(); };
 struct Stopwatch_s00b0d2a0 { Stopwatch_s00b0d2a0* Init(int mode, int b); };
 struct ListNode { ListNode* mpNext; ListNode* mpPrev; void* mpObj; };
@@ -833,7 +830,7 @@ struct Agent : RefObj {
 
 struct cSkinner {
     void* mpVftable; u8 mPad04[0x1c]; void* mpStopwatch; void* mpAgentBegin; void* mpAgentEnd; void* mpAgentCap;
-    u8 mPad30[0x08]; RenderJobList mJobs; u8 mPad40[0x04]; SlotArray mSlotsA; u8 mPad4c[0x0c]; u32 mnSlotsAFree;
+    u8 mPad30[0x08]; list_0075f3f0 mJobs; u8 mPad40[0x04]; SlotArray mSlotsA; u8 mPad4c[0x0c]; u32 mnSlotsAFree;
     u32 mnSlotsALast; SlotArray mSlotsB; u8 mPad68[0x0c]; u32 mnSlotsBFree; u32 mnSlotsBLast; SlotArray mSlotsC;
     u8 mPad84[0x0c]; u32 mnSlotsCFree; u32 mnSlotsCLast; u32 mf98; u32 mf9c; u8 mbA0;
     void* Construct(); void Destroy(); void* FindMatchingSlot(Agent* profile, u32 arg3, u32 arg4, u32 arg5);
@@ -922,11 +919,11 @@ void cSkinner::Destroy()
     mpVftable = VTBL_SKINNER;
     *(void**)((char*)this + 4) = VTBL_GONZAGO_BASE;
     *(void**)((char*)this + 8) = VTBL_GONZAGO_SUB;
-    if (stopwatch != 0) op_del_array(stopwatch);
-    SlotArray* a = (SlotArray*)((char*)this + 0x7c); a->DestroySlots(a->mpBegin, a->mpEnd); if (a->mpBegin != 0) op_del_array(a->mpBegin);
-    SlotArray* b = (SlotArray*)((char*)this + 0x60); b->DestroySlots(b->mpBegin, b->mpEnd); if (b->mpBegin != 0) op_del_array(b->mpBegin);
-    SlotArray* c = (SlotArray*)((char*)this + 0x44); c->DestroySlots(c->mpBegin, c->mpEnd); if (c->mpBegin != 0) op_del_array(c->mpBegin);
-    ((RenderJobList*)((char*)this + 0x38))->Erase();
+    if (stopwatch != 0) operator delete[](stopwatch);
+    SlotArray* a = (SlotArray*)((char*)this + 0x7c); a->DestroySlots(a->mpBegin, a->mpEnd); if (a->mpBegin != 0) operator delete[](a->mpBegin);
+    SlotArray* b = (SlotArray*)((char*)this + 0x60); b->DestroySlots(b->mpBegin, b->mpEnd); if (b->mpBegin != 0) operator delete[](b->mpBegin);
+    SlotArray* c = (SlotArray*)((char*)this + 0x44); c->DestroySlots(c->mpBegin, c->mpEnd); if (c->mpBegin != 0) operator delete[](c->mpBegin);
+    ((list_0075f3f0*)((char*)this + 0x38))->clear_0075f3f0();
     ((AgentListStub*)((char*)this + 0x24))->Destroy();
     ((cGonzago*)((char*)this + 4))->Destroy();
     mpVftable = VTBL_PAINTSYSTEM;
@@ -944,16 +941,14 @@ JobIter __cdecl JobUninitCopy(const JobRef* first, const JobRef* last, JobRef* d
 void __cdecl JobCopyBackward(JobRef* first, JobRef* last, JobRef* destEnd);
 void __cdecl JobFill(JobRef* first, JobRef* last, const JobRef* value);
 void __cdecl JobFillN(JobRef* dest, unsigned n, const JobRef* value, JobTag);
-void* __cdecl JobAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
-void __cdecl JobDeallocate(void* p);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 static __forceinline JobRef* JobCopyTail(JobRef* first, JobRef* last, JobRef* dest) { JobTag tag; const JobIter i(JobUninitCopy(first, last, dest, tag)); return i.mpCurrent; }
 static __forceinline void JobFillTail(JobRef* dest, unsigned n, const JobRef* value) { JobTag tag; JobFillN(dest, n, value, tag); }
 static __forceinline JobRef* JobRelocate(JobRef* first, JobRef* last, JobRef* dest) { return (JobRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first); }
 struct JobVector {
     JobRef *mpBegin, *mpEnd, *mpCapacity;
-    static JobRef* DoAllocate(unsigned n) { return n ? (JobRef*)JobAllocate(n * sizeof(JobRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
-    static void DoFree(JobRef* p) { if (p && ((int*)p)[-1] != 0) JobDeallocate(p); }
+    static JobRef* DoAllocate(unsigned n) { return n ? (JobRef*)operator new[](n * sizeof(JobRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
+    static void DoFree(JobRef* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
     __forceinline void Insert(JobRef* position, unsigned n, const JobRef& value) {
         if (n <= (unsigned)(mpCapacity - mpEnd)) {
             if (n > 0) {
@@ -978,7 +973,7 @@ void* cSkinner::Construct()
     mpVftable = VTBL_LISTENERBASE; ((cGonzago*)((char*)this + 4))->Construct();
     mpVftable = VTBL_SKINNER; *(void**)((char*)this + 4) = VTBL_GONZAGO_BASE; *(void**)((char*)this + 8) = VTBL_GONZAGO_SUB;
     *(u32*)((char*)this + 0x24) = z; *(u32*)((char*)this + 0x28) = z; *(u32*)((char*)this + 0x2c) = z;
-    RenderJobList* jobs = (RenderJobList*)((char*)this + 0x38); jobs->mpNext = jobs; jobs->mpPrev = jobs;
+    list_0075f3f0* jobs = (list_0075f3f0*)((char*)this + 0x38); jobs->mpNext = jobs; jobs->mpPrev = jobs;
     *(u32*)((char*)this + 0x44) = z; *(u32*)((char*)this + 0x48) = z; *(u32*)((char*)this + 0x4c) = z;
     u32 sentinel = 0x3fffffffu;
     *(u32*)((char*)this + 0x58) = sentinel; *(u32*)((char*)this + 0x5c) = sentinel;
@@ -987,7 +982,7 @@ void* cSkinner::Construct()
     *(u32*)((char*)this + 0x7c) = z; *(u32*)((char*)this + 0x80) = z; *(u32*)((char*)this + 0x84) = z;
     *(u32*)((char*)this + 0x90) = sentinel; *(u32*)((char*)this + 0x94) = sentinel;
     *(u32*)((char*)this + 0x98) = z; *(u32*)((char*)this + 0x9c) = z; mbA0 = (u8)z;
-    void* sw = op_new6(0x18, STR_STOPWATCH, 0, 0, 0, 0);
+    void* sw = operator new[](0x18, STR_STOPWATCH, 0, 0, 0, 0);
     if (sw != 0) sw = ((Stopwatch_s00b0d2a0*)sw)->Init(3, 0);
     *(void**)((char*)this + 0x20) = sw;
     if ((*(u32*)sw | *(u32*)((char*)sw + 4)) == 0) {
@@ -1066,7 +1061,7 @@ struct AgentRef {                                // EA::AutoRefCount<Agent>, its
         return *this;
     }
 };
-struct AgentListNode : RenderJobList {           // eastl::list<AutoRefCount<Agent>> node
+struct AgentListNode : list_0075f3f0 {           // eastl::list<AutoRefCount<Agent>> node
     RefPtr mValue;                               // +0x08
 };
 
@@ -1094,8 +1089,8 @@ void* cSkinner::CreateAgentLink(Agent* profile, Agent* source, u32 flags, u32 ki
         link.mpObject->SetFlags(flags);
     if (source != 0)
         link.mpObject->SetSource(source);
-    RenderJobList* const head = &mJobs;
-    AgentListNode* const node = (AgentListNode*)op_new6(sizeof(AgentListNode), "Simulator", 0, 0, g_13ebb38, 0xd1);
+    list_0075f3f0* const head = &mJobs;
+    AgentListNode* const node = (AgentListNode*)operator new[](sizeof(AgentListNode), "Simulator", 0, 0, kEastlAllocFile, 0xd1);
     new (&node->mValue) RefPtr(link.mpObject);
     node->mpNext = head;
     node->mpPrev = head->mpPrev;
@@ -1127,8 +1122,8 @@ void* cSkinner::CreateAgentLinkFlag(Agent* profile, Agent* source, u32 flags, u3
         link.mpObject->SetFlags(flags);
     if (source != 0)
         link.mpObject->SetSource(source);
-    RenderJobList* const head = &mJobs;
-    AgentListNode* const node = (AgentListNode*)op_new6(sizeof(AgentListNode), "Simulator", 0, 0, g_13ebb38, 0xd1);
+    list_0075f3f0* const head = &mJobs;
+    AgentListNode* const node = (AgentListNode*)operator new[](sizeof(AgentListNode), "Simulator", 0, 0, kEastlAllocFile, 0xd1);
     new (&node->mValue) RefPtr(link.mpObject);
     node->mpNext = head;
     node->mpPrev = head->mpPrev;
@@ -1186,7 +1181,7 @@ SlotRecord* __cdecl SlotCopyBackward(SlotRecord* first, SlotRecord* last, SlotRe
 struct SlotRecordVector {
     SlotRecord *mpBegin, *mpEnd, *mpCapacity;
     static SlotRecord* Relocate(SlotRecord* first, SlotRecord* last, SlotRecord* dest) { return (SlotRecord*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first); }
-    static SlotRecord* DoAllocate(unsigned n) { return n ? (SlotRecord*)JobAllocate(n * sizeof(SlotRecord), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
+    static SlotRecord* DoAllocate(unsigned n) { return n ? (SlotRecord*)operator new[](n * sizeof(SlotRecord), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
     static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
     void DoInsertValue(SlotRecord* position, const SlotRecord& value);
 };
@@ -1200,7 +1195,7 @@ void SlotRecordVector::DoInsertValue(SlotRecord* position, const SlotRecord& val
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin); const unsigned nNewSize = GetNewCapacity(nPrevSize);
         SlotRecord* const pNewData = DoAllocate(nNewSize); SlotRecord* pNewEnd = Relocate(mpBegin, position, pNewData);
         new (pNewEnd) SlotRecord(value); ++pNewEnd; pNewEnd = Relocate(position, mpEnd, pNewEnd);
-        if (mpBegin) op_del_array(mpBegin); mpBegin = pNewData; mpEnd = pNewEnd; mpCapacity = pNewData + nNewSize;
+        if (mpBegin) operator delete[](mpBegin); mpBegin = pNewData; mpEnd = pNewEnd; mpCapacity = pNewData + nNewSize;
     }
 }
 // @ 0x00b0e1d0
@@ -1348,3 +1343,6 @@ extern "C" int __fastcall FUN_00b0e890(char* self, int edx_unused)
     }
     return (int)(t1003);
 }
+
+// Globals this file owns
+extern "C" char g_1567428[60] = {0};   // 0x01567428

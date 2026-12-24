@@ -348,10 +348,10 @@ struct cRowJobData {
 };
 
 struct C00d0 { int f0, f1, f2, f3, f4, f5, f6, f7; C00d0(); };
-struct AutoVec {
+struct RefVec {
     void* b; void* e; void* c;
-    AutoVec() { b = 0; e = 0; c = 0; }
-    ~AutoVec();                                                 // @ 0x00a23920
+    RefVec() { b = 0; e = 0; c = 0; }
+    ~RefVec();                                                 // @ 0x00a23920
 };
 struct B0 { virtual int AddRef(); virtual int Release() { return ReleaseViaJob(this); } virtual int Query(); };
 struct B1 { virtual int AddRef(); virtual int Release() { return ReleaseViaJob(this); } };
@@ -359,7 +359,7 @@ struct B1Ref : B1 {
     volatile long mRef;
     B1Ref() { _InterlockedExchange(&mRef, 0); }
 };
-class BakeSprites : public AutoVec, public B0, public B1Ref {
+class BakeSprites : public RefVec, public B0, public B1Ref {
 public:
     BakeSprites();
     virtual ~BakeSprites();
@@ -371,7 +371,7 @@ struct ImageVectorRefCount {
     virtual int Release() = 0;
     virtual ~ImageVectorRefCount() {}
 };
-class C0130 : public AutoVec, public ImageVectorRefCount,
+class C0130 : public RefVec, public ImageVectorRefCount,
               public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
 public:
     virtual ~C0130();
@@ -385,7 +385,7 @@ public:
     IEditorResource* mObj;                                      // +0x20
     virtual ~C0160();
 };
-struct ImageVector : public AutoVec, public ImageVectorRefCount,
+struct ImageVector : public RefVec, public ImageVectorRefCount,
                      public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
     virtual ~ImageVector() {}
     ImageVector* ScalarDelete(unsigned int flags);              // @ 0x007b03e0
@@ -461,11 +461,11 @@ struct RefIt {
 void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
-    int a, b, c, d, e, f, g;
+    int a, b, c, d, e, AllocRect, g;
     char h;
     T20() {}
-    T20(const T20& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), f(o.f), g(o.g), h(o.h) {}
-    T20& operator=(const T20& o) { a=o.a; b=o.b; c=o.c; d=o.d; e=o.e; f=o.f; g=o.g; h=o.h; return *this; }
+    T20(const T20& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), AllocRect(o.AllocRect), g(o.g), h(o.h) {}
+    T20& operator=(const T20& o) { a=o.a; b=o.b; c=o.c; d=o.d; e=o.e; AllocRect=o.AllocRect; g=o.g; h=o.h; return *this; }
 };
 struct T20It { T20* mpCurrent; T20It() : mpCurrent(0) {} };
 struct T20Tag {};
@@ -501,7 +501,7 @@ struct PVec {
     void** b; void** e;
     void DestroyRange(void** first, void** last);
 };
-struct C20 {
+struct C20Obj {
     T20* begin; T20* end; T20* cap;                             // +0x00
     PVec v0;                                                    // +0x0c
     UVec fv;                                                    // +0x14
@@ -571,13 +571,13 @@ struct TexData : TexVec, IRc, RcTpl {
     virtual int Release() { return ReleaseViaJob(this); }
 };
 
-struct W1e70 {
+struct PageInfo {
     void helper(int, void*, void*);
-    void f(void* a, void* b);                                   // @ 0x007b1e70
+    void AllocRect(void* a, void* b);                                   // @ 0x007b1e70
 };
 struct W1da0 {
     void Handler(void* r);                                      // @ 0x007b1af0
-    void f(EA::ResourceMan::Key* p);                            // @ 0x007b1da0
+    void AllocRect(EA::ResourceMan::Key* p);                            // @ 0x007b1da0
 };
 
 struct IPropList { virtual void v0(); virtual void Release(); };
@@ -1901,11 +1901,11 @@ bool cRowJobData::StepUp(CJob* job)
     if (++slot >= (int)(mP->end - mP->begin)) {
         if (mFlag18) {
             unsigned char* p = mP->begin[slot - 1]->data;
-            int f = 0xff - p[3];
+            int AllocRect = 0xff - p[3];
             int t;
-            t = p[0] * f + 0x80; p[0] = (unsigned char)((((t >> 8) + t) >> 8) + p[0]);
-            t = p[1] * f + 0x80; p[1] = (unsigned char)((((t >> 8) + t) >> 8) + p[1]);
-            t = p[2] * f + 0x80; p[2] = (unsigned char)((((t >> 8) + t) >> 8) + p[2]);
+            t = p[0] * AllocRect + 0x80; p[0] = (unsigned char)((((t >> 8) + t) >> 8) + p[0]);
+            t = p[1] * AllocRect + 0x80; p[1] = (unsigned char)((((t >> 8) + t) >> 8) + p[1]);
+            t = p[2] * AllocRect + 0x80; p[2] = (unsigned char)((((t >> 8) + t) >> 8) + p[2]);
             return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&FinishRowJobCallback, this);
         }
         void* oldCln = job->mpCleanup;
@@ -2093,7 +2093,7 @@ void** VecDst::Assign(MipVec* other)
 }
 
 // @ 0x007b0a70
-void C20::grow(T20* pos, const T20& v)
+void C20Obj::grow(T20* pos, const T20& v)
 {
     T20* e = end;
     if (e != cap) {
@@ -2102,7 +2102,7 @@ void C20::grow(T20* pos, const T20& v)
             src = (T20*)((char*)&v + 0x20);
         if (e) {
             e->a = e[-1].a; e->b = e[-1].b; e->c = e[-1].c; e->d = e[-1].d;
-            e->e = e[-1].e; e->f = e[-1].f; e->g = e[-1].g; e->h = e[-1].h;
+            e->e = e[-1].e; e->AllocRect = e[-1].AllocRect; e->g = e[-1].g; e->h = e[-1].h;
         }
         MoveNodes2(pos, (char*)e - 0x20, e);
         *pos = *src;
@@ -2125,7 +2125,7 @@ void C20::grow(T20* pos, const T20& v)
 }
 
 // @ 0x007b0be0
-void C20::InsertN(T20* pos, unsigned n, const T20* v)
+void C20Obj::InsertN(T20* pos, unsigned n, const T20* v)
 {
     if (n <= (unsigned)(cap - end)) {
         if (n > 0) {
@@ -2191,19 +2191,19 @@ void C4::assign(void** first, void** last, void* tag)
 }
 
 // @ 0x007b0e60
-void C20::Reap(int idx)
+void C20Obj::Reap(int idx)
 {
     unsigned a;
     begin[idx].h = 0;
     int p = begin[idx].e;
     while (p >= 0) {
-        a = begin[p].f;
+        a = begin[p].AllocRect;
         idx = begin[p].g;
-        if (begin[a].f >= 0) return;
+        if (begin[a].AllocRect >= 0) return;
         if (begin[a].h) return;
-        if (begin[idx].f >= 0) return;
+        if (begin[idx].AllocRect >= 0) return;
         if (begin[idx].h) return;
-        begin[p].f = -1;
+        begin[p].AllocRect = -1;
         begin[p].g = -1;
         fv.push_back(a);
         fv.push_back(idx);
@@ -2212,7 +2212,7 @@ void C20::Reap(int idx)
 }
 
 // @ 0x007b0f40
-void C20::push_back(const T20& v)
+void C20Obj::push_back(const T20& v)
 {
     T20* p = end;
     if (p < cap) {
@@ -2224,26 +2224,26 @@ void C20::push_back(const T20& v)
 }
 
 // @ 0x007b0fa0
-void C20::AddNode(int a, int b)
+void C20Obj::AddNode(int a, int b)
 {
     T20* b0 = begin;
     T20* e0 = end;
     CopyPageRecords((PageRecord*)e0, (PageRecord*)e0, (PageRecord*)b0);
     end -= (e0 - b0);
-    UVec* f = &fv;
-    unsigned* fe = f->e;
-    unsigned* fb = f->b;
-    MemMove(fb, fe, (char*)f->e - (char*)fe);
-    f->e -= (fe - fb);
+    UVec* AllocRect = &fv;
+    unsigned* fe = AllocRect->e;
+    unsigned* fb = AllocRect->b;
+    MemMove(fb, fe, (char*)AllocRect->e - (char*)fe);
+    AllocRect->e -= (fe - fb);
     Reserve(16);
-    ((EastlVector<RefPtr<SP::cTextureInstance> >*)f)->reserve(16);
+    ((EastlVector<RefPtr<SP::cTextureInstance> >*)AllocRect)->reserve(16);
     T20 t;
-    t.a = 0; t.b = 0; t.c = a; t.d = b; t.e = -1; t.f = -1; t.g = -1; t.h = 0;
+    t.a = 0; t.b = 0; t.c = a; t.d = b; t.e = -1; t.AllocRect = -1; t.g = -1; t.h = 0;
     push_back(t);
 }
 
 // @ 0x007b1040
-void C20::resize(int n)
+void C20Obj::resize(int n)
 {
     T20* e = end;
     unsigned cnt = (unsigned)(e - begin);
@@ -2258,7 +2258,7 @@ void C20::resize(int n)
 }
 
 // @ 0x007b10a0
-int C20::Alloc()
+int C20Obj::Alloc()
 {
     if (fv.b != fv.e) {
         int v = fv.e[-1];
@@ -2447,7 +2447,7 @@ bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handle
 }
 
 // @ 0x007b1950
-void C20::clear()
+void C20Obj::clear()
 {
     void** b1 = v0.b;
     void** e1 = v0.e;
@@ -2477,44 +2477,44 @@ struct PreloadTexture_007b19c0 {
             _InterlockedExchangeAdd(&mnRefCount, 0);
     }
 };
-struct PreloadTexturePtr_007b19c0 {
+struct TextureRefPtr {
     PreloadTexture_007b19c0* mpObject;
-    explicit PreloadTexturePtr_007b19c0(PreloadTexture_007b19c0* object) : mpObject(object)
+    explicit TextureRefPtr(PreloadTexture_007b19c0* object) : mpObject(object)
     {
         if (mpObject)
             mpObject->AddRef();
     }
-    PreloadTexturePtr_007b19c0(const PreloadTexturePtr_007b19c0& other) : mpObject(other.mpObject)
+    TextureRefPtr(const TextureRefPtr& other) : mpObject(other.mpObject)
     {
         if (mpObject)
             mpObject->AddRef();
     }
-    ~PreloadTexturePtr_007b19c0()
+    ~TextureRefPtr()
     {
         if (mpObject)
             mpObject->Release();
     }
 };
-inline void* operator new(size_t, PreloadTexturePtr_007b19c0* where) throw() { return where; }
-struct PreloadVector_007b19c0 {
-    PreloadTexturePtr_007b19c0* mpBegin;   // +0x00
-    PreloadTexturePtr_007b19c0* mpEnd;   // +0x04
-    PreloadTexturePtr_007b19c0* mpCapacity;   // +0x08
+inline void* operator new(size_t, TextureRefPtr* where) throw() { return where; }
+struct RefPtrVec {
+    TextureRefPtr* mpBegin;   // +0x00
+    TextureRefPtr* mpEnd;   // +0x04
+    TextureRefPtr* mpCapacity;   // +0x08
     unsigned int mAllocator[2];   // +0x0c
-    __declspec(noalias) void DoInsertValue(PreloadTexturePtr_007b19c0* position, const PreloadTexturePtr_007b19c0& value);   // 0x00425a80
+    __declspec(noalias) void DoInsertValue(TextureRefPtr* position, const TextureRefPtr& value);   // 0x00425a80
     bool empty() const { return mpBegin == mpEnd; }
-    PreloadTexturePtr_007b19c0& back() { return *(mpEnd - 1); }
-    void push_back(const PreloadTexturePtr_007b19c0& value)
+    TextureRefPtr& back() { return *(mpEnd - 1); }
+    void push_back(const TextureRefPtr& value)
     {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) PreloadTexturePtr_007b19c0(value);
+            ::new (mpEnd++) TextureRefPtr(value);
         else
             DoInsertValue(mpEnd, value);
     }
-    void push_back(PreloadTexture_007b19c0* raw, const PreloadTexturePtr_007b19c0& v)
+    void push_back(PreloadTexture_007b19c0* raw, const TextureRefPtr& v)
     {
         if (mpEnd < mpCapacity) {
-            PreloadTexturePtr_007b19c0* d = mpEnd;
+            TextureRefPtr* d = mpEnd;
             mpEnd = d + 1;
             if (d) {
                 d->mpObject = raw;
@@ -2527,13 +2527,13 @@ struct PreloadVector_007b19c0 {
     void pop_back()
     {
         --mpEnd;
-        mpEnd->~PreloadTexturePtr_007b19c0();
+        mpEnd->~TextureRefPtr();
     }
 };
 struct Preloader_007b19c0 {
     char mPad00[0xc];
-    PreloadVector_007b19c0 mQueue;   // +0x0c
-    PreloadVector_007b19c0 mReady;   // +0x20
+    RefPtrVec mQueue;   // +0x0c
+    RefPtrVec mReady;   // +0x20
 };
 // @ 0x007b19c0
 bool TexPreload::MoveReady()
@@ -2543,7 +2543,7 @@ bool TexPreload::MoveReady()
         PreloadTexture_007b19c0* const object = self->mQueue.back().mpObject;
         if (!(object->mnFlags & 1))
             return false;
-        self->mReady.push_back(PreloadTexturePtr_007b19c0(object));
+        self->mReady.push_back(TextureRefPtr(object));
         self->mQueue.pop_back();
     }
     return true;
@@ -2554,7 +2554,7 @@ void TexPreload::Push(SP::cTextureInstance* raw)
 {
     PreloadTexture_007b19c0* const object = (PreloadTexture_007b19c0*)raw;
     if (object) {
-        PreloadTexturePtr_007b19c0 t(object);
+        TextureRefPtr t(object);
         ((Preloader_007b19c0*)this)->mQueue.push_back(object, t);
     }
 }
@@ -2606,7 +2606,7 @@ int PackTree::Place(int idx, int w, int h)
 }
 
 // @ 0x007b1da0
-void W1da0::f(EA::ResourceMan::Key* p)
+void W1da0::AllocRect(EA::ResourceMan::Key* p)
 {
     ITextureFactory* fac = GetTexFactory();
     Handler(fac->v7(*p, 0));
@@ -2629,7 +2629,7 @@ void TexPreload::PreloadTextureList(void* list)
 }
 
 // @ 0x007b1e70
-void W1e70::f(void* a, void* b)
+void PageInfo::AllocRect(void* a, void* b)
 { helper(0, a, b); }
 
 // @ 0x007b1e90

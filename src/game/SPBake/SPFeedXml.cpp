@@ -50,7 +50,7 @@ extern "C" unsigned __int64 FUN_0092d710(const wchar_t* s, wchar_t** end, int ba
 }
 }
 
-bool IsFeedFeatureEnabled(int index);                                            // 0x00685520
+unsigned char IsFeedFeatureEnabled(int index);                                            // 0x00685520
 eastl::string8* __cdecl String8_CtorSprintf(eastl::string8* self, int tag, const char* fmt, ...); // 0x00472f50
 
 namespace eastl {
@@ -60,7 +60,7 @@ inline const T& min_alt(const T& a, const T& b) {
     return b < a ? b : a;
 }
 
-const wchar_t* CharTypeStringFindFirstNotOf(const wchar_t* p1Begin, const wchar_t* p1End,
+const wchar_t* SearchWide(const wchar_t* p1Begin, const wchar_t* p1End,
                                             const wchar_t* p2Begin, const wchar_t* p2End);   // 0x005497e0
 const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* p1RBegin, const wchar_t* p1REnd,
                                              const wchar_t* p2Begin, const wchar_t* p2End);  // 0x00549840
@@ -489,12 +489,12 @@ struct XML_Memory_Handling_Suite_s00543f00
 
 namespace SP { namespace Feed {
 
-class AtomParser_s00543f00 : public EA::RefCountVTemplate_s00543f00<int>, public EA::IO_s00543f00::IStream_s00543f00
+class AtomParser_s00542980 : public EA::RefCountVTemplate_s00543f00<int>, public EA::IO_s00543f00::IStream_s00543f00
 {
 public:
     struct char16less { bool operator()(const wchar_t* a, const wchar_t* b) const { return wcscmp(a, b) < 0; } };
-    typedef eastl::mem_fun1_t<void, AtomParser_s00543f00, const wchar_t**> StartHandler;
-    typedef eastl::mem_fun_t<void, AtomParser_s00543f00> EndHandler;
+    typedef eastl::mem_fun1_t<void, AtomParser_s00542980, const wchar_t**> StartHandler;
+    typedef eastl::mem_fun_t<void, AtomParser_s00542980> EndHandler;
     typedef eastl::vector_map_s00543f00<const wchar_t*, StartHandler, char16less> StartHandlerMap;
     typedef eastl::vector_map_s00543f00<const wchar_t*, EndHandler, char16less> EndHandlerMap;
     typedef eastl::vector_map_s00543f00<const wchar_t*, uint32_t, char16less> MimeTypeMap;
@@ -503,7 +503,7 @@ public:
     void StartEntry(const wchar_t** attrs);
     void StartAuthor(const wchar_t** attrs);
     void StartParent(const wchar_t** attrs);
-    void StartOriginal(const wchar_t** attrs);
+    void StartOriginalAuthor(const wchar_t** attrs);
     void StartStat(const wchar_t** attrs);
     void StartLink(const wchar_t** attrs);
     void StartCategory(const wchar_t** attrs);
@@ -577,47 +577,47 @@ const uint32_t kTypeUFO = 0x476a98c7;
 const uint32_t kTypeFlora = 0x438f6347;
 const uint32_t kTypeAdventure = 0x366a930d;
 
-void* XmlMalloc(size_t size);
-void* XmlRealloc(void* ptr, size_t size);
-void  XmlFree(void* ptr);
+void* XMLMalloc(size_t size);
+void* XMLRealloc(void* ptr, size_t size);
+void  XMLFree(void* ptr);
 
 // @ 0x00543f00
-void AtomParser_s00543f00::StaticInit()
+void AtomParser_s00542980::StaticInit()
 {
     sStartHandlers.clear();
     sStartHandlers.reserve(6);
-    sStartHandlers.insert(eastl::make_pair(kAtomFeed,     eastl::mem_fun(&AtomParser_s00543f00::StartDoc)));
-    sStartHandlers.insert(eastl::make_pair(kAtomEntry,    eastl::mem_fun(&AtomParser_s00543f00::StartEntry)));
-    sStartHandlers.insert(eastl::make_pair(kAtomAuthor,   eastl::mem_fun(&AtomParser_s00543f00::StartAuthor)));
-    sStartHandlers.insert(eastl::make_pair(kAtomParent,   eastl::mem_fun(&AtomParser_s00543f00::StartParent)));
-    sStartHandlers.insert(eastl::make_pair(kAtomOriginal, eastl::mem_fun(&AtomParser_s00543f00::StartOriginal)));
-    sStartHandlers.insert(eastl::make_pair(kAtomStat,     eastl::mem_fun(&AtomParser_s00543f00::StartStat)));
-    sStartHandlers.insert(eastl::make_pair(kAtomLink,     eastl::mem_fun(&AtomParser_s00543f00::StartLink)));
-    sStartHandlers.insert(eastl::make_pair(kAtomCategory, eastl::mem_fun(&AtomParser_s00543f00::StartCategory)));
-    sStartHandlers.insert(eastl::make_pair(kAtomImage1,   eastl::mem_fun(&AtomParser_s00543f00::StartImage1)));
-    sStartHandlers.insert(eastl::make_pair(kAtomImage2,   eastl::mem_fun(&AtomParser_s00543f00::StartImage2)));
-    sStartHandlers.insert(eastl::make_pair(kAtomImage3,   eastl::mem_fun(&AtomParser_s00543f00::StartImage3)));
-    sStartHandlers.insert(eastl::make_pair(kAtomImage4,   eastl::mem_fun(&AtomParser_s00543f00::StartImage4)));
+    sStartHandlers.insert(eastl::make_pair(kAtomFeed,     eastl::mem_fun(&AtomParser_s00542980::StartDoc)));
+    sStartHandlers.insert(eastl::make_pair(kAtomEntry,    eastl::mem_fun(&AtomParser_s00542980::StartEntry)));
+    sStartHandlers.insert(eastl::make_pair(kAtomAuthor,   eastl::mem_fun(&AtomParser_s00542980::StartAuthor)));
+    sStartHandlers.insert(eastl::make_pair(kAtomParent,   eastl::mem_fun(&AtomParser_s00542980::StartParent)));
+    sStartHandlers.insert(eastl::make_pair(kAtomOriginal, eastl::mem_fun(&AtomParser_s00542980::StartOriginalAuthor)));
+    sStartHandlers.insert(eastl::make_pair(kAtomStat,     eastl::mem_fun(&AtomParser_s00542980::StartStat)));
+    sStartHandlers.insert(eastl::make_pair(kAtomLink,     eastl::mem_fun(&AtomParser_s00542980::StartLink)));
+    sStartHandlers.insert(eastl::make_pair(kAtomCategory, eastl::mem_fun(&AtomParser_s00542980::StartCategory)));
+    sStartHandlers.insert(eastl::make_pair(kAtomImage1,   eastl::mem_fun(&AtomParser_s00542980::StartImage1)));
+    sStartHandlers.insert(eastl::make_pair(kAtomImage2,   eastl::mem_fun(&AtomParser_s00542980::StartImage2)));
+    sStartHandlers.insert(eastl::make_pair(kAtomImage3,   eastl::mem_fun(&AtomParser_s00542980::StartImage3)));
+    sStartHandlers.insert(eastl::make_pair(kAtomImage4,   eastl::mem_fun(&AtomParser_s00542980::StartImage4)));
     sEndHandlers.clear();
     sEndHandlers.reserve(14);
-    sEndHandlers.insert(eastl::make_pair(kAtomFeed,      eastl::mem_fun(&AtomParser_s00543f00::EndDoc)));
-    sEndHandlers.insert(eastl::make_pair(kAtomEntry,     eastl::mem_fun(&AtomParser_s00543f00::EndEntry)));
-    sEndHandlers.insert(eastl::make_pair(kAtomAuthor,    eastl::mem_fun(&AtomParser_s00543f00::EndAuthor)));
-    sEndHandlers.insert(eastl::make_pair(kAtomTitle,     eastl::mem_fun(&AtomParser_s00543f00::EndTitle)));
-    sEndHandlers.insert(eastl::make_pair(kAtomSubtitle,  eastl::mem_fun(&AtomParser_s00543f00::EndSubtitle)));
-    sEndHandlers.insert(eastl::make_pair(kAtomSubcount,  eastl::mem_fun(&AtomParser_s00543f00::EndSubcount)));
-    sEndHandlers.insert(eastl::make_pair(kAtomName,      eastl::mem_fun(&AtomParser_s00543f00::EndName)));
-    sEndHandlers.insert(eastl::make_pair(kAtomUri,       eastl::mem_fun(&AtomParser_s00543f00::EndUri)));
-    sEndHandlers.insert(eastl::make_pair(kAtomId,        eastl::mem_fun(&AtomParser_s00543f00::EndId)));
-    sEndHandlers.insert(eastl::make_pair(kAtomParent,    eastl::mem_fun(&AtomParser_s00543f00::EndParent)));
-    sEndHandlers.insert(eastl::make_pair(kAtomOriginal,  eastl::mem_fun(&AtomParser_s00543f00::EndOriginal)));
-    sEndHandlers.insert(eastl::make_pair(kAtomUpdated,   eastl::mem_fun(&AtomParser_s00543f00::EndUpdated)));
-    sEndHandlers.insert(eastl::make_pair(kAtomPublished, eastl::mem_fun(&AtomParser_s00543f00::EndPublished)));
-    sEndHandlers.insert(eastl::make_pair(kAtomSummary,   eastl::mem_fun(&AtomParser_s00543f00::EndSummary)));
-    sEndHandlers.insert(eastl::make_pair(kAtomStat,      eastl::mem_fun(&AtomParser_s00543f00::EndStat)));
-    sEndHandlers.insert(eastl::make_pair(kAtomNotify,    eastl::mem_fun(&AtomParser_s00543f00::EndNotify)));
-    sEndHandlers.insert(eastl::make_pair(kAtomMaxisMade, eastl::mem_fun(&AtomParser_s00543f00::EndMaxisMade)));
-    sEndHandlers.insert(eastl::make_pair(kAtomModelType, eastl::mem_fun(&AtomParser_s00543f00::EndModelType)));
+    sEndHandlers.insert(eastl::make_pair(kAtomFeed,      eastl::mem_fun(&AtomParser_s00542980::EndDoc)));
+    sEndHandlers.insert(eastl::make_pair(kAtomEntry,     eastl::mem_fun(&AtomParser_s00542980::EndEntry)));
+    sEndHandlers.insert(eastl::make_pair(kAtomAuthor,    eastl::mem_fun(&AtomParser_s00542980::EndAuthor)));
+    sEndHandlers.insert(eastl::make_pair(kAtomTitle,     eastl::mem_fun(&AtomParser_s00542980::EndTitle)));
+    sEndHandlers.insert(eastl::make_pair(kAtomSubtitle,  eastl::mem_fun(&AtomParser_s00542980::EndSubtitle)));
+    sEndHandlers.insert(eastl::make_pair(kAtomSubcount,  eastl::mem_fun(&AtomParser_s00542980::EndSubcount)));
+    sEndHandlers.insert(eastl::make_pair(kAtomName,      eastl::mem_fun(&AtomParser_s00542980::EndName)));
+    sEndHandlers.insert(eastl::make_pair(kAtomUri,       eastl::mem_fun(&AtomParser_s00542980::EndUri)));
+    sEndHandlers.insert(eastl::make_pair(kAtomId,        eastl::mem_fun(&AtomParser_s00542980::EndId)));
+    sEndHandlers.insert(eastl::make_pair(kAtomParent,    eastl::mem_fun(&AtomParser_s00542980::EndParent)));
+    sEndHandlers.insert(eastl::make_pair(kAtomOriginal,  eastl::mem_fun(&AtomParser_s00542980::EndOriginal)));
+    sEndHandlers.insert(eastl::make_pair(kAtomUpdated,   eastl::mem_fun(&AtomParser_s00542980::EndUpdated)));
+    sEndHandlers.insert(eastl::make_pair(kAtomPublished, eastl::mem_fun(&AtomParser_s00542980::EndPublished)));
+    sEndHandlers.insert(eastl::make_pair(kAtomSummary,   eastl::mem_fun(&AtomParser_s00542980::EndSummary)));
+    sEndHandlers.insert(eastl::make_pair(kAtomStat,      eastl::mem_fun(&AtomParser_s00542980::EndStat)));
+    sEndHandlers.insert(eastl::make_pair(kAtomNotify,    eastl::mem_fun(&AtomParser_s00542980::EndNotify)));
+    sEndHandlers.insert(eastl::make_pair(kAtomMaxisMade, eastl::mem_fun(&AtomParser_s00542980::EndMaxisMade)));
+    sEndHandlers.insert(eastl::make_pair(kAtomModelType, eastl::mem_fun(&AtomParser_s00542980::EndModelType)));
     sMimeTypes.clear();
     sMimeTypes.reserve(9);
     sMimeTypes.insert(eastl::make_pair(kMimeCell,      kTypeCell));
@@ -629,9 +629,9 @@ void AtomParser_s00543f00::StaticInit()
     sMimeTypes.insert(eastl::make_pair(kMimeAdventure, kTypeAdventure));
     sMimeTypes.insert(eastl::make_pair(kMimePNG,       0x2f7d0004));
     sMimeTypes.insert(eastl::make_pair(L"img/png",     0x2f7d0004));
-    sMemSuite.malloc_fcn  = XmlMalloc;
-    sMemSuite.realloc_fcn = XmlRealloc;
-    sMemSuite.free_fcn    = XmlFree;
+    sMemSuite.malloc_fcn  = XMLMalloc;
+    sMemSuite.realloc_fcn = XMLRealloc;
+    sMemSuite.free_fcn    = XMLFree;
     sbInitialized = true;
 }
 
@@ -758,8 +758,8 @@ template <typename T> class RefCountVTemplate_s00545220 {
 public:
     RefCountVTemplate_s00545220() : mRefCount(0) {}
     virtual ~RefCountVTemplate_s00545220() {}
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     T mRefCount;
 };
 namespace IO {
@@ -864,10 +864,10 @@ struct AtomDocument_s00545220 : EA::RefCountTemplate_s00545220<int> {
     bool mbFlag74;
     string16 mText78;
 };
-class AtomParser_s00545220 : public EA::RefCountVTemplate_s00545220<int>, public EA::IO::IStream_s00545220 {
+class AtomParserStream : public EA::RefCountVTemplate_s00545220<int>, public EA::IO::IStream_s00545220 {
 public:
-    AtomParser_s00545220();
-    virtual ~AtomParser_s00545220();
+    AtomParserStream();
+    virtual ~AtomParserStream();
     virtual int AddRef();
     virtual int Release();
     virtual unsigned int GetType() const;
@@ -882,8 +882,8 @@ public:
     virtual size_type Read(void* pData, size_type nSize);
     virtual bool Flush();
     virtual bool Write(const void* pData, size_type nSize);
-    typedef void (AtomParser_s00545220::*StartFn)(const wchar_t** attrs);
-    typedef void (AtomParser_s00545220::*EndFn)();
+    typedef void (AtomParserStream::*StartFn)(const wchar_t** attrs);
+    typedef void (AtomParserStream::*EndFn)();
     static void SetupDict();
     static void StartElementHandler(void* ud, const wchar_t* name, const wchar_t** attrs);
     static void EndElementHandler(void* ud, const wchar_t* name);
@@ -962,13 +962,13 @@ namespace Feed {
 enum FeedType_s00545220 { kFeedTypeUser_s00545220 = 2 };
 FeedType_s00545220 GetFeedTypeFromURI(const char* uri);
 void ParseDateTime(const string16& s, __int64* pTime);
-typedef eastl::vector_map_s00545220<const wchar_t*, eastl::mem_fun1_t_s00545220<void, AtomParser_s00545220, const wchar_t**> > StartElementMap;
-typedef eastl::vector_map_s00545220<const wchar_t*, eastl::mem_fun_t_s00545220<void, AtomParser_s00545220> > EndElementMap;
+typedef eastl::vector_map_s00545220<const wchar_t*, eastl::mem_fun1_t_s00545220<void, AtomParserStream, const wchar_t**> > StartElementMap;
+typedef eastl::vector_map_s00545220<const wchar_t*, eastl::mem_fun_t_s00545220<void, AtomParserStream> > EndElementMap;
 extern StartElementMap sAtomStartElementMap;
 extern EndElementMap sAtomEndElementMap;
 
 // @ 0x005452b0
-void AtomParser_s00545220::EndElementHandler(void* pUserData, const wchar_t* name) {    struct Helper {
+void AtomParserStream::EndElementHandler(void* pUserData, const wchar_t* name) {    struct Helper {
         __forceinline static void Pad6() { unsigned int s[6]; }
         __forceinline static void Pad2() { unsigned int s[2]; }
         __forceinline static EndElementMap::iterator Find(const wchar_t* const& k) {
@@ -978,7 +978,7 @@ void AtomParser_s00545220::EndElementHandler(void* pUserData, const wchar_t* nam
             return sAtomEndElementMap.end();
         }
     };
-    AtomParser_s00545220* pThis = (AtomParser_s00545220*)pUserData;
+    AtomParserStream* pThis = (AtomParserStream*)pUserData;
     if (pThis->mpDocument) {
         EndElementMap::iterator it = Helper::Find(name);
         if (it != sAtomEndElementMap.end()) {
@@ -1037,19 +1037,19 @@ class HandshakeParser_s00545220 : public EA::RefCountVTemplate_s00545220<int>, p
 public:
     HandshakeParser_s00545220();
     virtual ~HandshakeParser_s00545220();
-    virtual int AddRef();
-    virtual int Release();
-    virtual unsigned int GetType() const;
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual unsigned int GetType() const = 0;
     virtual int GetAccessFlags() const;
     virtual int GetState() const;
     virtual bool Close();
-    virtual size_type GetSize() const;
-    virtual bool SetSize(size_type size);
+    virtual size_type GetSize() const = 0;
+    virtual bool SetSize(size_type size) = 0;
     virtual off_type GetPosition(EA::IO::PositionType positionType) const;
     virtual bool SetPosition(off_type position, EA::IO::PositionType positionType);
     virtual size_type GetAvailable() const;
     virtual size_type Read(void* pData, size_type nSize);
-    virtual bool Flush();
+    virtual bool Flush() = 0;
     virtual bool Write(const void* pData, size_type nSize);
     bool SetLists(FeedList_s00545220* pMyFeeds, FeedList_s00545220* pSubscriptions, FeedList_s00545220* pList28, HandshakeData_s00545220* pData);
     bool ResetParser();
@@ -1506,7 +1506,7 @@ void SP::Feed::HandshakeParserRetail::StartElementHandler(void* userData, const 
 }
 
 // stand-ins for the machine-shaped wide-string helpers (addresses in the names)
-struct WStringErase_s004228e0 { void Erase(unsigned int); void Erase(unsigned int, unsigned int); }; // 0x004228e0
+struct WStr6 { void Erase(unsigned int); WStr6 &Erase(unsigned int, unsigned int); }; // 0x004228e0
 struct WStringFindFirst_s00547900 { int Find(unsigned int, unsigned int, unsigned int); };          // 0x00547900
 struct WStringFindLast_s00547970 { int Find(unsigned int, unsigned int, unsigned int, unsigned int); }; // 0x00547970
 
@@ -1525,11 +1525,11 @@ void SP::Feed::HandshakeParserRetail::EndElementHandler(void* a4, const wchar_t*
     v_l20 = (int)gFeedWhitespace;
     while ((int)*(unsigned short*)(char*)v_l20 != 0)
         v_l20 = v_l20 + 2;
-    ((WStringErase_s004228e0*)v_l8)->Erase((unsigned int)0, (unsigned int)((WStringFindFirst_s00547900*)v_l8)->Find((unsigned int)(int)gFeedWhitespace, (unsigned int)0, (unsigned int)(v_l20 - (int)gFeedWhitespace >> 1)));
+    ((WStr6*)v_l8)->Erase((unsigned int)0, (unsigned int)((WStringFindFirst_s00547900*)v_l8)->Find((unsigned int)(int)gFeedWhitespace, (unsigned int)0, (unsigned int)(v_l20 - (int)gFeedWhitespace >> 1)));
     v_l32 = (int)gFeedWhitespace;
     while ((int)*(unsigned short*)(char*)v_l32 != 0)
         v_l32 = v_l32 + 2;
-    ((WStringErase_s004228e0*)v_l8)->Erase((unsigned int)(int)(((WStringFindLast_s00547970*)v_l8)->Find((unsigned int)(int)gFeedWhitespace, (unsigned int)-1, (unsigned int)(v_l32 - (int)gFeedWhitespace >> 1), (unsigned int)-1) + 1));
+    ((WStr6*)v_l8)->Erase((unsigned int)(int)(((WStringFindLast_s00547970*)v_l8)->Find((unsigned int)(int)gFeedWhitespace, (unsigned int)-1, (unsigned int)(v_l32 - (int)gFeedWhitespace >> 1), (unsigned int)-1) + 1));
     v_l12_40 = (int)(int)EA::Hash::FNV1_String16((const wchar_t*)(unsigned int)a8, (unsigned int)-2128831035, (unsigned int)0);
     switch ((unsigned int)((v_l12_40))) {
     case 1556742160:
@@ -1592,14 +1592,13 @@ void SP::Feed::HandshakeParserRetail::EndElementHandler(void* a4, const wchar_t*
 }
 
 namespace s00546160 {
-struct WStr_s00546160 { void Append(const wchar_t* first, const wchar_t* last); };
-typedef WStr_s00546160 WStr;
+typedef eastl::basic_string<wchar_t, eastl::allocator> WStr;
 
 // @ 0x00546600
 void FUN_00546600(int self, const wchar_t* a, int b)
 {
     int s = self;
-    ((WStr*)(s + 0x10))->Append(a, a + b);
+    ((WStr*)(s + 0x10))->append(a, a + b);
 }
 
 }  // namespace s00546160
@@ -1732,7 +1731,7 @@ namespace eastl {
 size_type WideStringOps::find_first_not_of(const wchar_t* p, size_type position, size_type n) const
 {
     if (position <= (size_type)(mpEnd - mpBegin)) {
-        const wchar_t* const pResult = CharTypeStringFindFirstNotOf(mpBegin + position, mpEnd, p, p + n);
+        const wchar_t* const pResult = SearchWide(mpBegin + position, mpEnd, p, p + n);
         if (pResult != mpEnd)
             return (size_type)(pResult - mpBegin);
     }
@@ -1974,9 +1973,7 @@ namespace s00547e90 {
 
 typedef unsigned int size_t_s00547e90;
 
-void  operator_delete__(void*); // 0x00f47380
 struct WStrElem_s00547e90 { void AllocateSelf(int first, int last); }; // 0x00423820
-void* DoInsertBool(void* vec, void* pos, int n);   // @ 0x11e0744
 void  WStringAssign(void* self, const wchar_t* s); // 0x00549e40
 void  WStringAppend(void* self, const wchar_t* a, const wchar_t* b);
 
@@ -2059,7 +2056,7 @@ inline void CopyBackward(T* first, T* last, T* dest)
 inline void FreeBlock(void* p, unsigned int)
 {
     void* pBlock = p;
-    operator_delete__(pBlock);
+    operator delete[](pBlock);
 }
 }  // namespace wv_547e90
 struct WStrVec_547e90 {
@@ -2110,7 +2107,7 @@ void Obj43::FUN_00548180()
         void* allocation = mpBegin;
         void* begin = allocation;
         (void)capacityBytes;
-        operator_delete__(begin);
+        operator delete[](begin);
     }
 }
 
@@ -2142,7 +2139,7 @@ inline T* UninitCopyTrivial(T* first, T* last, T* dest)
 inline void FreeBuffer(void* p, unsigned int)
 {
     void* pBlock = p;
-    operator_delete__(pBlock);
+    operator delete[](pBlock);
 }
 }  // namespace iv_5481d0
 struct IntVec_5481d0 {
@@ -2202,7 +2199,7 @@ void U32Set_s0055_ce80::FreeBuffer()
         void* allocation = mpBegin;
         void* begin = allocation;
         (void)capacityBytes;
-        operator_delete__(begin);
+        operator delete[](begin);
     }
 }
 
@@ -2234,10 +2231,10 @@ inline void CopyBackward(T* first, T* last, T* dest)
 inline void FreeBlock(void* p, unsigned int)
 {
     void* pBlock = p;
-    operator_delete__(pBlock);
+    operator delete[](pBlock);
 }
 }  // namespace ev_548450
-struct EntryVec_548450 {
+struct C_00548450_s00546b70 {
     Entry118_548450* mpBegin;
     Entry118_548450* mpEnd;
     Entry118_548450* mpCapacity;
@@ -2251,7 +2248,7 @@ struct EntryVec_548450 {
 };
 
 // @ 0x00548450
-void EntryVec_548450::DoInsertValue(Entry118_548450* position, const Entry118_548450& value)
+void C_00548450_s00546b70::DoInsertValue(Entry118_548450* position, const Entry118_548450& value)
 {
     if (mpEnd != mpCapacity) {
         const Entry118_548450* pValue = &value;
@@ -2379,7 +2376,7 @@ struct WString : WStrE {
     int mAllocator;
     WString(const WString& x) : mBegin(0), mEnd(0), mCapacity(0) { AllocateSelf(x.mBegin, x.mEnd); }
 };
-struct VariantE {
+} namespace EA { struct VariantE {
     char mData[16];
     unsigned short mFlags;
     unsigned short mTypeId;
@@ -2391,8 +2388,8 @@ struct VariantE {
             Construct(x, 0);
     }
     VariantE& operator=(const VariantE& x);                    // 0x00542b80
-    bool Construct(const VariantE& x, unsigned short type);    // 0x00542c30
-};
+    void Construct(EA::VariantE const &x, unsigned short type);    // 0x00542c30
+}; } namespace s00548d90 { using ::EA::VariantE;
 struct NamedValue {
     WString mName;
     WString mValue;
@@ -2582,7 +2579,7 @@ FeedVectorOps<SP::Feed::FeedDescription, sp_vector_allocator>::DoInsertValue(
 
 // @ 0x005497e0
 namespace eastl {
-const wchar_t* CharTypeStringFindFirstNotOf(const wchar_t* p1Begin, const wchar_t* p1End,
+const wchar_t* SearchWide(const wchar_t* p1Begin, const wchar_t* p1End,
                                           const wchar_t* p2Begin, const wchar_t* p2End)
 {
     for (; p1Begin != p1End; ++p1Begin) {
@@ -2615,3 +2612,14 @@ const wchar_t* CharTypeStringRFindFirstNotOf(const wchar_t* p1RBegin, const wcha
     return p1REnd;
 }
 } // namespace eastl
+
+// Globals this file owns
+namespace SP {
+namespace Feed {
+LinkMap gLinkMap;   // 0x015e2f54
+}}
+namespace s00545220 {
+namespace SP {
+namespace Feed {
+XML_Memory_Handling_Suite_s00545220 gXMLMemorySuite_s00545220;   // 0x015e2d90
+}}}

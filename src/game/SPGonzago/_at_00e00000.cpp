@@ -27,12 +27,14 @@ extern "C" char g_147f604[];
 #include "EA/Variant.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/Accessor.h"
+extern "C" char const kEditorAllocName[];
+namespace EA { class PropertyValue { public: bool* GetBool(); }; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
 };
-struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
+struct cVectorBase {  // defined in SPEditors/SmallFunctions.cpp
     void DtorSharedLibVec();  // 0x005c7f10
 };
 struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
@@ -527,7 +529,6 @@ struct il2c_vc15 {
     virtual void s0();
     virtual int s1();
 };
-struct C_0041e920 { int FUN_0041e920(); };
 extern "C" int __cdecl FUN_0067dcc0(...);
 struct C_00810000 { void FUN_00810000(); };
 struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
@@ -751,7 +752,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         if ((unsigned char)(t1030) != (unsigned char)0) {
             t1034 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1034) + 18) == (unsigned short)(t1033)) {
-                t1035 = (int)((C_0041e920*)(t1034))->FUN_0041e920();
+                t1035 = (int)((EA::PropertyValue*)(t1034))->GetBool();
                 t1038 = (unsigned char)(*(unsigned char*)((char*)(t1035)));
                 v_l49 = (unsigned char)(t1038);
             }
@@ -768,7 +769,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         if ((unsigned char)(t1042) != (unsigned char)0) {
             t1045 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1045) + 18) == (unsigned short)(t1033)) {
-                t1046 = (int)((C_0041e920*)(t1045))->FUN_0041e920();
+                t1046 = (int)((EA::PropertyValue*)(t1045))->GetBool();
                 t1049 = (unsigned char)(*(unsigned char*)((char*)(t1046)));
                 v_l50 = (unsigned char)(t1049);
             }
@@ -780,7 +781,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
             if ((unsigned char)(t1053) != (unsigned char)0) {
                 t1056 = (int)(v_l48);
                 if ((unsigned short)*(unsigned short*)((char*)(t1056) + 18) == (unsigned short)(t1033)) {
-                    t1057 = (int)((C_0041e920*)(t1056))->FUN_0041e920();
+                    t1057 = (int)((EA::PropertyValue*)(t1056))->GetBool();
                     t1060 = (unsigned char)(*(unsigned char*)((char*)(t1057)));
                     v_l51 = (unsigned char)(t1060);
                 }
@@ -795,7 +796,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         if ((unsigned char)(t1065) != (unsigned char)0) {
             t1068 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1068) + 18) == (unsigned short)(t1033)) {
-                t1069 = (int)((C_0041e920*)(t1068))->FUN_0041e920();
+                t1069 = (int)((EA::PropertyValue*)(t1068))->GetBool();
                 t1061 = (unsigned char)(*(unsigned char*)((char*)(t1069)));
             }
         }
@@ -1157,7 +1158,7 @@ void cGrid::Destroy()
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);
     }
-    ((VecStub_s005c_7f10*)((char*)this + 0x18))->DtorSharedLibVec();
+    ((cVectorBase*)((char*)this + 0x18))->DtorSharedLibVec();
     if (mField08 != 0) {
         ((cRefObject*)mField08)->Release();
     }
@@ -1248,8 +1249,7 @@ extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* ecx_this, void* edx) throw
     ecx_this->mSel.erase(ecx_this->mSel.mBegin, ecx_this->mSel.mEnd);
 }
 
-extern "C" const char g_13ebb38[];   // 0x013ebb38 source file name
-extern "C" const char g_13eb430[];   // 0x013eb430 allocation name
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38 source file name
 struct LayoutPtr_00e0a680 {
     cSPUILayout* mpObject;
     LayoutPtr_00e0a680(cSPUILayout* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
@@ -1268,13 +1268,12 @@ struct LayoutPtr_00e0a680 {
 };
 extern "C" LayoutPtr_00e0a680* __cdecl FUN_005c1dc0(LayoutPtr_00e0a680*, LayoutPtr_00e0a680*, LayoutPtr_00e0a680*) throw();
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-extern void __cdecl EASTL_allocator_deallocate(void*);
 struct LayoutVector_00e0a680 {
     LayoutPtr_00e0a680* mpBegin;
     LayoutPtr_00e0a680* mpEnd;
     LayoutPtr_00e0a680* mpCapacity;
     static unsigned int GetNewCapacity(unsigned int n) { return n > 0 ? 2 * n : 1; }
-    static LayoutPtr_00e0a680* DoAllocate(unsigned int n) { return n ? (LayoutPtr_00e0a680*)operator new[](n * sizeof(LayoutPtr_00e0a680), g_13eb430, 0, 0, g_13ebb38, 0xd1) : 0; }
+    static LayoutPtr_00e0a680* DoAllocate(unsigned int n) { return n ? (LayoutPtr_00e0a680*)operator new[](n * sizeof(LayoutPtr_00e0a680), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1) : 0; }
     void DoInsertValue(LayoutPtr_00e0a680* position, const LayoutPtr_00e0a680& value);
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     void push_back(const LayoutPtr_00e0a680& value) {
@@ -1309,7 +1308,7 @@ __declspec(noinline) void LayoutVector_00e0a680::DoInsertValue(LayoutPtr_00e0a68
         pNewEnd = (LayoutPtr_00e0a680*)memcpy(pNewEnd, position, d2);
         pNewEnd += d2 >> 2;
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + n;

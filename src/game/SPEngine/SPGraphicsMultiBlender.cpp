@@ -29,7 +29,7 @@ extern "C" double __cdecl acos(double);
 
 extern "C" void __stdcall Controller_ValidateFormat(int formatWord); // 0x011fda40
 extern "C" void Interpolator_BlendDefault();                         // 0x011ff090
-extern "C" void* __cdecl MemCopy(void* dst, const void* src, unsigned n); // 0x011e0744
+
 
 extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
 extern const float kSlerpAngle = 0.08726647f;                                      // 0x01538360 (5 degrees in radians)
@@ -106,7 +106,7 @@ static inline int CallInterpolatorSetAnimation(Interpolator* self, KeyframeAnima
 extern "C" void Interpolator_SetTime();                                            // 0x011fe600
 extern void __cdecl BlendNodes(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011ff680
 extern void __cdecl BlendNodesGeneric(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011fed20
-extern void __cdecl InitInterpolator(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
+extern void __cdecl ControllerCreateSimple(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
 extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned count, int stride); // 0x0075a980
 extern void __cdecl QuaternionFromMatrix33(float* outQuat, const float* m4x4, const float* threshold); // 0x0075ad80
 extern void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags); // 0x0075b830
@@ -864,7 +864,7 @@ void cMultiBlender::RebuildBlend(int poseData, int* ops) {
         ii.mUnused[0] = 0;
         ii.mUnused[1] = 0;
         ii.mUnused[2] = 0;
-        InitInterpolator(&ii, m_numNodes, fw.word, 0);
+        ControllerCreateSimple(&ii, m_numNodes, fw.word, 0);
     }
     if (mPoseKeys == 0 || poseData == 0)
         return;
@@ -949,14 +949,14 @@ void cMultiBlender::UpdateBlend() {
 
     if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
         baseWeight = mWeights[firstBlend];
-        MemCopy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
+        memcpy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
         firstBlend++;
     } else {
         if (firstBlend != mMaxAnims) {
             baseWeight = 1.0f - mTotalWeight;
         }
         if (mPoseKeys)
-            MemCopy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+            memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
         else
             SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
     }
@@ -1009,14 +1009,14 @@ __declspec(noinline) void cMultiBlender::Rebuild() {
 
     if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
         baseWeight = mWeights[firstBlend];
-        MemCopy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
+        memcpy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
         firstBlend++;
     } else {
         if (firstBlend != mMaxAnims) {
             baseWeight = 1.0f - mTotalWeight;
         }
         if (mPoseKeys)
-            MemCopy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+            memcpy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
         else
             SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
     }

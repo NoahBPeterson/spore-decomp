@@ -3,3 +3,4 @@
 016194fc g_CameraPosY
 01619500 g_CameraPosZ
 01619638 g_CameraMat3
+016f923c gRS_Mode

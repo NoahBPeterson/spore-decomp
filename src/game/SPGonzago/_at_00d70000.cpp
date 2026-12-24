@@ -19,6 +19,9 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/StimulusUtil.h"
 #include "SP/GlobalProperty.h"
+#include "SP/cGonzagoPhysics.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/PropertyHelpers.h"
 struct cAgentOrder;
 struct Tribe_s00c8_e6b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Func_c8e6b0();  // 0x00c8e6b0
@@ -45,7 +48,6 @@ struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 class cSPCreatureBase;
 struct cStimulusContext;
-cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 
@@ -183,7 +185,6 @@ namespace SP {
 struct LayoutMgr { bool LookupA(); };                 // 0x00af0af0 (thiscall, no stack args)
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(cStimulusContext* stim);           // 0x00d99980
 }
 namespace SP {
 extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p) throw(...);                           // 0x00d99500
@@ -590,7 +591,7 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
 {
     cStimulusContext* stim = ((cStimulusContext*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
     if (stim) {
-        SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
+        SP::cSPCreatureBase_s00d7_0080* a = (SP::cSPCreatureBase_s00d7_0080 *)(GetAnimalFromStimulus(stim));
         SP::cSPCreatureBase_s00d7_0080* c = SP::BuildingTarget(a);
         if (c) {
             self->AssignInteractor(&c->mCombatant, 1, 0);
@@ -681,8 +682,8 @@ public:
     void PlayAnimationWithTarget(uint32_t id, Loco_s00d709c0* l, int a, int b);   // 0x00c14940 (ret 16)
 };
 
-extern EA::Random::RandomLinearCongruential sMathRandom;                     // 0x01601760
 extern float g_1687a0c;                           // 0x01687a0c
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00d709c0
 bool FUN_00d709c0(cSPCreatureBase_s00d709c0* self)
@@ -695,7 +696,7 @@ bool FUN_00d709c0(cSPCreatureBase_s00d709c0* self)
             bool idle = false;
             if (g_1687a0c > self->FUN_00c0b9c0()) {
                 if (self->AnimationFinished(0x320446ba) || self->AnimationFinished(0x520446c9)) {
-                    int r = (int)sMathRandom.RandomUint32Uniform(3);
+                    int r = (int)SP::sMathRandom.RandomUint32Uniform(3);
                     if (r >= 0) {
                         if (r > 1) {
                             if (r == 2)
@@ -987,13 +988,14 @@ struct RefCounted_s00d78960 {
 struct Action {
     Creature* GetOwner();                                           // 0x00bc9b10
 };
-struct ActionState {
+} using namespace ::port_00d78960; struct cVarListEditor {
     int     mnData00[2];
     FlagSet mFlags;                     // +0x08
     char    mPad09[0x5f4];
     Action* mpAction;                   // +0x600
-    void ClearAction();                                             // 0x00bcb430
-};
+    void ClearSelection();                                             // 0x00bcb430
+}; namespace port_00d78960 { using ::cVarListEditor;
+extern "C" void* gPropertyManager;
 struct Spatial {
     virtual void Slot00() = 0;
     virtual void Slot04() = 0;
@@ -1116,7 +1118,7 @@ struct Creature {
     char         mPad04[0xbc];
     Spatial      *mpSpatialC0;          // +0xc0
     char         mPadc4[0xa88];
-    ActionState* mpState;               // +0xb4c
+    cVarListEditor* mpState;               // +0xb4c
     int          mnDatab50;
     Model*       mpModel;               // +0xb54
     unsigned mnFlags;                   // +0xb58
@@ -1126,13 +1128,7 @@ struct Creature {
     void SetMode(int nMode, int n);                                 // 0x00c0d0c0
     void PlayVoice(unsigned nId, int n);                            // 0x00c17350
 };
-struct GameView {
-    void Remove(void* pSpatial);                                    // 0x00b453a0
-};
-GameView* GetGameView();                                            // 0x00b3d310
-float __cdecl GetSetting(int nSettings, unsigned nId, float fDefault);  // 0x004e1c70
 void __cdecl PlayEffect(Creature* pCreature, int nEffect);          // 0x00da6270
-extern int gnSettings;                                              // 0x0158128c
 struct StateInfo {
     int         mnType;
     RefCounted_s00d78960* mpObject;
@@ -1145,7 +1141,7 @@ void __cdecl ExitState(Creature* pCreature, int, int, int, int, StateInfo* pInfo
     if (pAction) {
         pCreature->GetTribe()->Update();
         if (pCreature == pAction->GetOwner())
-            GetSetting(gnSettings, 0x9616ecc, 5.0f);
+            SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyManager, 0x9616ecc, 5.0f);
     }
     if (pInfo->mnType == 9)
         PlayEffect(pCreature, 11);
@@ -1154,12 +1150,12 @@ void __cdecl ExitState(Creature* pCreature, int, int, int, int, StateInfo* pInfo
     pCreature->mnFlags &= ~0x800;
     pCreature->mpModel->mfAlpha = 1.0f;
     pCreature->mpState->mFlags.Set(0x20000, false);
-    pCreature->mpState->ClearAction();
+    pCreature->mpState->ClearSelection();
     pCreature->StopAll();
     pCreature->SetIdle(1);
     pCreature->SetMode(6, 0);
     pCreature->SetAction(0, 0, 0);
-    GetGameView()->Remove(&pCreature->mpSpatialC0);
+    SP::GonzagoPhysics()->EnableCreatureCollisions((SP::cSpatialObject *)&pCreature->mpSpatialC0);
     Body* const pBody = pCreature->GetTribe()->GetBody();
     if (pBody->GetSpatial()->IsValid() && pBody->mbActive) {
         SetGlobalProperty(0xd2481ee0, 1.0f);
@@ -1248,3 +1244,6 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
 // globals this file uses, with the values the game starts with
 U8 gTable169EFD4;  // 0x0169efd4
 U8 gTable169EFE0;  // 0x0169efe0
+
+// Globals this file owns
+float g_1687a0c;   // 0x01687a0c

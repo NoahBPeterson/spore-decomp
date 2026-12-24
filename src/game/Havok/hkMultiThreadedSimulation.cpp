@@ -14,6 +14,8 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+extern "C" void* const kRefCountBaseVtbl[];
+extern unsigned long g_hkThreadMemoryTlsIndex;
 struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
     ContinuousSim* init(int);  // 0x010f19b0
     void destroy();            // 0x010f1a10
@@ -107,8 +109,6 @@ __forceinline void setRotatedDir(hkVector4& d, const hkRotation_s0109_60e0& r, c
 // ---- items of slice s0109c3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // kernel32, IAT 0x013cc2dc
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);  // kernel32, IAT 0x013cc2d4
-extern void* g_hkThreadMemoryTls;    // 0x016e4174
-extern "C" char g_13ef094[];         // vtable
 extern int vtbl_014a1fe0;             // vtable
 extern "C" void* g_imp_InitCrit;              // 0x013cc1c0
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)
@@ -217,15 +217,15 @@ void hkMultiThreadedSimulation::dtor()
     ((SimSub*)(s + 0x100))->FUN_010a65e0();
     DeleteCriticalSection(s + 0x98);
     if ((*(int*)(s + 0x90) >> 31) == 0) {
-        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue((uint)(int)reinterpret_cast<void*&>(g_hkThreadMemoryTlsIndex));
         tm->deallocateChunk((void*)*(int*)(s + 0x88), (*(int*)(s + 0x90) & 0x3fffffff) * 8, 0x14);
     }
     DeleteCriticalSection(s + 0x68);
     if ((*(int*)(s + 0x60) >> 31) == 0) {
-        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue((uint)(int)g_hkThreadMemoryTls);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue((uint)(int)reinterpret_cast<void*&>(g_hkThreadMemoryTlsIndex));
         tm->deallocateChunk((void*)*(int*)(s + 0x58), (*(int*)(s + 0x60) & 0x3fffffff) * 8, 0x14);
     }
-    void* const v = g_13ef094;
+    void* const v = ((char*)kRefCountBaseVtbl);
     *(int volatile*)(s + 0x48) = (int)v;
     *(int volatile*)(s + 0x3c) = (int)v;
     *(int volatile*)(s + 0x30) = (int)v;

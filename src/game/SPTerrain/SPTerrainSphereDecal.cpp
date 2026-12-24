@@ -26,7 +26,7 @@ void operator delete[](void*);  // 0x00f47380
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern void* kVtblTerrainSphereDecal[];                               // 0x01491090
-extern void* kVtblRefCountTemplate[];                                 // 0x013ef094
+extern "C" void* kRefCountBaseVtbl[];                                 // 0x013ef094
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
 typedef rw::math::fpu::Matrix33Template<float, 0> Mat33f;
@@ -145,7 +145,7 @@ void __fastcall DestroyTerrainSphereDecal(SP::cTerrainSphereDecal* self)
     SP::cTerrainSphereDecal::tFaceInfo* faces = self->mFaceArray.mpBegin;
     if (faces != 0 && reinterpret_cast<int*>(faces)[-1] != 0)
         operator delete[](faces);
-    *vptr = kVtblRefCountTemplate;
+    *vptr = kRefCountBaseVtbl;
 }
 
 // @ 0x00fad550
@@ -298,7 +298,7 @@ struct cTerrainSphereDecal {
     float       m_124;          // +0x124
     void*       m_128;          // +0x128
 
-    cTerrainSphereDecal* Construct();
+    cTerrainSphereDecal* InitDecal();
     void  Uninit();
     bool  DispatchStaticDecal(int index, int param3);
 };
@@ -521,7 +521,7 @@ struct SphereDecal_00fadac0 {
 static inline bool TestFlag_00fadac0(unsigned int flags, int bit) { return ((flags >> bit) & 1) != 0; }
 
 // @ 0x00fad730
-cTerrainSphereDecal* cTerrainSphereDecal::Construct()
+cTerrainSphereDecal* cTerrainSphereDecal::InitDecal()
 {
     m_08 = 0;
     m_0a = 0;

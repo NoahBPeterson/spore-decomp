@@ -15,6 +15,7 @@
 #include "EA/IO/IStream.h"
 #include "eastl/string.h"
 #include "fixed_hash_map.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // ---- stand-ins used by callers of 0x006ab760 (the fixed-string == wchar_t literal helper) ----
 namespace eastl {
@@ -59,9 +60,8 @@ bool __cdecl StrEqual(const MemberStr16& self, const wchar_t* key)
 
 // ---- local stand-ins for the pair<const wstring, wstring> constructor at 0x0088c0d0 ----
 // The retail helper is the memmove thunk; keep the address name other TUs use for it.
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, size_t n); // 0x011e0744
 
-struct WText16_s0088c0d0 {
+struct ComparatorStr {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
@@ -69,7 +69,7 @@ struct WText16_s0088c0d0 {
     void FUN_00429760(size_t n);   // 0x00429760 eastl::basic_string<wchar_t>::AllocateSelf
     static wchar_t* CopyText(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest)
     {
-        FUN_011e0744(pDest, pFirst, (size_t)(pLast - pFirst) * sizeof(wchar_t));
+        memcpy(pDest, pFirst, (size_t)(pLast - pFirst) * sizeof(wchar_t));
         return pDest + (pLast - pFirst);
     }
     void RangeInitialize(const wchar_t* pFirst, const wchar_t* pLast)
@@ -79,7 +79,7 @@ struct WText16_s0088c0d0 {
         mpEnd = CopyText(pFirst, pLast, mpBegin);
         *mpEnd = 0;
     }
-    WText16_s0088c0d0(const WText16_s0088c0d0& o)
+    ComparatorStr(const ComparatorStr& o)
     {
         mpBegin = 0;
         mpEnd = 0;
@@ -89,13 +89,13 @@ struct WText16_s0088c0d0 {
 };
 
 struct WTextPair_s0088c0d0 {
-    WText16_s0088c0d0 first;
-    WText16_s0088c0d0 second;
-    WTextPair_s0088c0d0(const WText16_s0088c0d0& a, const WText16_s0088c0d0& b);
+    ComparatorStr first;
+    ComparatorStr second;
+    WTextPair_s0088c0d0(const ComparatorStr& a, const ComparatorStr& b);
 };
 
 // @ 0x0088c0d0
-WTextPair_s0088c0d0::WTextPair_s0088c0d0(const WText16_s0088c0d0& a, const WText16_s0088c0d0& b)
+WTextPair_s0088c0d0::WTextPair_s0088c0d0(const ComparatorStr& a, const ComparatorStr& b)
     : first(a), second(b)
 {
 }
@@ -133,7 +133,6 @@ extern "C" unsigned char g_0142e9fc[];
 
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
-void* __cdecl AllocateFontStream(unsigned int, const char*, int, int, const char*, int);
 
 namespace EA { namespace IO {
 // The retail constructor has an additional allocation-name argument.
@@ -163,7 +162,7 @@ bool EA::Text::FontServer::Init()
     if (!state->mbInitialized) {
         state->mbInitialized = true;
         const char* name = reinterpret_cast<const char*>(g_0142e9fc);
-        void* memory = AllocateFontStream(0x24, name, 0, 0, 0, 0);
+        void* memory = operator new[](0x24, name, 0, 0, 0, 0);
         EA::IO::MemoryStream_s0088bbb0* stream = memory ? new (memory) EA::IO::MemoryStream_s0088bbb0(
             reinterpret_cast<void*>(g_014281b8), 0x67c0, true, false,
             state->mpCoreAllocator, name) : 0;
@@ -177,7 +176,6 @@ bool EA::Text::FontServer::Init()
 // 0x0088be70 / 0x0088bf40 -- FixedWideStringTable::DoRehash (from s0088be70)
 // ============================================================================
 namespace ns0088be70 {
-void __cdecl FreeBlock(void* p);   // 0x00f47380
 
 static inline uint32_t HashWideString(const wchar_t* p)   // FNV-1, as eastl's string hash
 {
@@ -200,7 +198,7 @@ struct Pool {                                         // eastl::fixed_pool_with_
             ((PoolLink*)p)->mpNext = mpHead;
             mpHead = (PoolLink*)p;
         } else
-            FreeBlock(p);
+            operator delete[](p);
     }
 };
 
@@ -347,8 +345,6 @@ FontPtrList::FontPtrList()
 // 0x0088c170 -- FixedWideString::insert (from s0088c170)
 // ============================================================================
 namespace ns0088c170 {
-void* __cdecl AllocateBlock(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
-void __cdecl FreeBlock(void* p);                          // 0x00f47380
 
 template <typename T>
 static inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
@@ -365,12 +361,12 @@ struct FixedWideString {
 
     static wchar_t* DoAllocate(size_type n)
     {
-        return (wchar_t*)AllocateBlock(n * sizeof(wchar_t), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        return (wchar_t*)operator new[](n * sizeof(wchar_t), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     void DoFree(wchar_t* p)
     {
         if (p && p != mpPoolBegin)
-            FreeBlock(p);
+            operator delete[](p);
     }
     void DeallocateSelf()
     {
@@ -440,8 +436,6 @@ void FixedWideString::insert(iterator p, const wchar_t* pBegin, const wchar_t* p
 // 0x0088c380 -- FamilySubstitutionTable::DoAllocateNode (from s0088c380)
 // ============================================================================
 namespace ns0088c380 {
-void* __cdecl operator_new(unsigned int size, const char* name, int flags,
-                           int debugFlags, const char* file, int line);
 
 // pair<const string16, string16>; its out-of-line copy constructor
 // copies the two 16-byte EASTL strings (0x00614990). Declared nothrow:
@@ -474,7 +468,7 @@ SubstitutionNode* FamilySubstitutionTable::DoAllocateNode(const StrPair& value) 
     else {
         unsigned int size = mnNodeSize;
         node = static_cast<SubstitutionNode*>(
-            operator_new(size, "EASTL", 0, 0, "allocator", 0xd1));
+            operator new[](size, "EASTL", 0, 0, "allocator", 0xd1));
     }
     new (node) StrPair(value);
     node->mpNext = 0;
@@ -486,7 +480,6 @@ SubstitutionNode* FamilySubstitutionTable::DoAllocateNode(const StrPair& value) 
 // 0x0088c500 -- FixedList::erase (from s0088c500)
 // ============================================================================
 namespace ns0088c500 {
-extern void __cdecl Free_00f47380(void*);
 
 struct ListNode_0088c500 {
     ListNode_0088c500* mpNext;
@@ -520,7 +513,7 @@ ListIter_0088c500 FixedList_0088c500::erase(ListIter_0088c500 first, ListIter_00
             node->mpNext = mpFree;
             mpFree = node;
         } else {
-            Free_00f47380(node);
+            operator delete[](node);
         }
         first.mpNode = next;
     }
@@ -586,7 +579,7 @@ struct il2c_vc0 {
     virtual void s2();
 };
 
-extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char kEastlAllocFile[];
 extern "C" unsigned char g_013f2150[];
 extern "C" int __cdecl FUN_00f473a0(...);
 
@@ -607,7 +600,7 @@ extern "C" int __fastcall FUN_0088c690(char* self, int edx_unused, int a4)
         *(int*)((char*)((int)(self)) + 24) = (int)(t1003);
     } else {
         t1004 = (int)(*(int*)((char*)((int)(self)) + 40));
-        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)kEastlAllocFile), (unsigned int)((int)209));
         t1002 = (int)(t1007);
     }
     t1008 = (int)(t1002 + (int)16);
@@ -722,13 +715,13 @@ void ListC760::splice(NodeC760* position, IteratorC760 first, IteratorC760 last,
     } while (first.node != last.node);
 }
 }
+extern float const kOne;
 
 // ============================================================================
 // 0x0088c7e0 -- Obj0088c7e0 constructor (from s0088c7e0, non-matching)
 // ============================================================================
+extern float g_f400;      // 0x013f0e84  400.0
 namespace ns0088c7e0 {
-extern float g_f_13f0e84;      // 0x13f0e84
-extern float g_f_1485720;      // 0x1485720
 
 struct Sub0088c7e0 {
     char  mData[8];            // +0x00
@@ -765,7 +758,6 @@ struct Obj0088c7e0 {
 // Declarations the functions below use (from s0088c7e0.cpp).
 // compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
-extern float g_f_13f0e84;
 
 extern float g_f_1485720;
 
@@ -806,10 +798,10 @@ Obj0088c7e0::Obj0088c7e0()
     mp0 = 0;
     mp4 = 0;
     mf48 = 0.0f;
-    mf50 = g_f_13f0e84;
+    mf50 = g_f400;
     m70 = -1;
     m78 = -1;
-    float one = g_f_1485720;
+    float one = *(float*)&kOne;
     m8 = 0;
     m4c = 0;
     mf54 = one;
@@ -935,7 +927,6 @@ namespace RT
 {
     typedef uint16_t Char;
 
-    void  FreeRawBlock(void* p);   // 0x00f47380  (EASTL operator delete)
 
     struct AutoMutex
     {
@@ -1037,7 +1028,7 @@ namespace RT
         {
             int nSize = (int)((uint32_t)mpCapacity - (uint32_t)mpBegin) & ~1;
             if (nSize > 2 && mpBegin)
-                FreeRawBlock(mpBegin);
+                ::operator delete[](mpBegin);
         }
     };
 
@@ -1070,7 +1061,7 @@ namespace RT
         {
             int nSize = (int)((uint32_t)mpCapacity - (uint32_t)mpBegin) & ~1;
             if (nSize > 2 && mpBegin && mpBegin != mpPoolBegin)
-                FreeRawBlock(mpBegin);
+                ::operator delete[](mpBegin);
         }
     };
 
@@ -1198,7 +1189,7 @@ namespace RT
                 pFont = pFont->mpNext;
                 if ((char*)pFontTemp < (char*)pFontList->mPool.mpPoolBegin ||
                     (char*)pFontTemp >= (char*)pFontList->mPool.mpPoolEnd)
-                    FreeRawBlock(pFontTemp);
+                    ::operator delete[](pFontTemp);
                 else
                 {
                     *(void**)pFontTemp = pFontList->mPool.mpHead;
@@ -1207,7 +1198,7 @@ namespace RT
             }
             if ((char*)pTemp < (char*)mPool.mpPoolBegin ||
                 (char*)pTemp >= (char*)mPool.mpPoolEnd)
-                FreeRawBlock(pTemp);
+                ::operator delete[](pTemp);
             else
             {
                 *(void**)pTemp = mPool.mpHead;
@@ -1332,7 +1323,7 @@ namespace RT
                 {
                     if ((char*)pCurrent < (char*)mPool.mpPoolBegin ||
                         (char*)pCurrent >= (char*)mPool.mpPoolEnd)
-                        FreeRawBlock(pCurrent);
+                        ::operator delete[](pCurrent);
                     else
                     {
                         *(void**)pCurrent = mPool.mpHead;
@@ -2014,10 +2005,8 @@ FaceSourceList::FaceSourceList()
 // 0x0088e5a0 -- FaceSourceList::DoCreateNode (from s0088e5a0)
 // ============================================================================
 namespace ns0088e5a0 {
-extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char kEastlAllocFile[];
 
-extern "C" void* __cdecl AllocateFaceSourceNode(unsigned int size,
-    const char* name, int flags, int debugFlags, const char* file, int line);
 // AllocateFaceSourceNode: 0x00f473a0.
 
 // The embedded eastl::fixed_list<Font*, 4, 1> of a FaceSource.  It holds
@@ -2068,8 +2057,8 @@ inline void* FixedNodeAllocator::allocate() {
         mpFreeList = node->mpNext;
         return node;
     }
-    return AllocateFaceSourceNode(mnNodeSize, "EASTL", 0, 0,
-        reinterpret_cast<const char*>(g_013ebb38), 0xd1);
+    return operator new[](mnNodeSize, "EASTL", 0, 0,
+        reinterpret_cast<const char*>(kEastlAllocFile), 0xd1);
 }
 
 // eastl::list<FaceSource, fixed_node_allocator<...>>: the sentinel node and the
@@ -2249,7 +2238,6 @@ void FaceSourceListBase::DoAssign(FaceConstIter first, FaceConstIter last, false
 // 0x0088e800 -- HashTable::FreeNode (from s0088e800)
 // ============================================================================
 namespace ns0088e800 {
-extern void __cdecl Free_00f47380(void*);
 
 struct Member50_0088e800 {
     uint8_t pad[4];
@@ -2283,7 +2271,7 @@ void HashTable_0088e800::FreeNode(Node_0088e800* node)
     node->m50.~Member50_0088e800();
     if (((int)((char*)node->mpCapacity - (char*)node->mpBegin) & ~1) > 2) {
         if (node->mpBegin) {
-            Free_00f47380(node->mpBegin);
+            operator delete[](node->mpBegin);
         }
     }
     if (node != mpSentinel) {
@@ -2291,7 +2279,7 @@ void HashTable_0088e800::FreeNode(Node_0088e800* node)
             node->mpBegin = (uint16_t*)mpFree;
             mpFree = node;
         } else {
-            Free_00f47380(node);
+            operator delete[](node);
         }
     }
 }
@@ -2365,9 +2353,7 @@ FaceMapValue_s0088ed20::FaceMapValue_s0088ed20(const eastl::string16& key, const
 // 0x0088ee00 -- FaceMapTable::DoCreateNode (from s0088ee00)
 // ============================================================================
 namespace ns0088ee00 {
-extern "C" unsigned char g_013ebb38[];
-extern "C" void* __cdecl AllocateFaceNode(unsigned int size, const char* name,
-    int flags, int debugFlags, const char* file, int line); // 0x00f473a0
+extern "C" unsigned char kEastlAllocFile[];
 
 struct FaceMapValue_s0088ee00 {
     const eastl::string16 first;
@@ -2395,8 +2381,8 @@ FaceMapNode_s0088ee00* FaceMapTable_s0088ee00::DoCreateNode(const FaceMapValue_s
         mpHead = *reinterpret_cast<FaceMapNode_s0088ee00**>(node);
     else {
         unsigned int size = mnNodeSize;
-        node = static_cast<FaceMapNode_s0088ee00*>(AllocateFaceNode(
-            size, "EASTL", 0, 0, reinterpret_cast<const char*>(g_013ebb38), 0xd1));
+        node = static_cast<FaceMapNode_s0088ee00*>(operator new[](
+            size, "EASTL", 0, 0, reinterpret_cast<const char*>(kEastlAllocFile), 0xd1));
     }
     new (node) FaceMapValue_s0088ee00(value);
     node->mpNext = 0;
@@ -2408,7 +2394,6 @@ FaceMapNode_s0088ee00* FaceMapTable_s0088ee00::DoCreateNode(const FaceMapValue_s
 // 0x0088ee50 -- GlyphCache destructor (from s0088ee50)
 // ============================================================================
 namespace ns0088ee50 {
-void __cdecl EASTL_deallocate(void* p);                                            // 0x00f47380
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* pCriticalSection);
 
 struct CacheMutex_s0088ee50 {
@@ -2431,7 +2416,7 @@ struct NodePool_s0088ee50 {
                 ((PoolLink_s0088ee50*)p)->mpNext = mpHead;
                 mpHead = (PoolLink_s0088ee50*)p;
             } else
-                EASTL_deallocate(p);
+                ::operator delete[](p);
         }
     }
 };
@@ -2460,7 +2445,7 @@ struct CacheVector_s0088ee50 {
     void *mpBegin, *mpEnd, *mpCapacity;
     void* mPad0c;
     void* mpPoolBegin;         // +0x10
-    ~CacheVector_s0088ee50() { if (mpBegin && mpBegin != mpPoolBegin) EASTL_deallocate(mpBegin); }
+    ~CacheVector_s0088ee50() { if (mpBegin && mpBegin != mpPoolBegin) ::operator delete[](mpBegin); }
 };
 
 class GlyphCache_s0088ee50 {

@@ -1,10 +1,11 @@
 // src/game/SPEditors/SPSubModeMovie.cpp -- migrated from slice(s) s00f06d40, s00f05ee0, s00f05110, s00f04140, s00df5670, s00df47b0, s0063d9e0, s0063caf0, s0063ba50, s0063aa90 by tools/migrate/rewrite.py
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 // Object file: SPEditors/SPSubModeMovie.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" char g_13ec468[];
 extern "C" char g_13f5b98[];
@@ -72,6 +73,7 @@ template <> __declspec(noalias) basic_string<wchar_t, allocator>& basic_string<w
 #include "EA/Messaging/Server.h"
 #include "SP/PropertyHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+struct BasicString8;
 namespace SP { namespace Pollen { class IAuthManager; }}
 namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 void ** CopyRefPtrRange(void **, void **, void **);
@@ -384,8 +386,8 @@ extern "C" ILocale* StatusDisplay() throw(...);                                /
 bool StrEq(const eastl::string16_s0063_ba50& a, const wchar_t* b);   // 0x006AB760 (cdecl)
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // 0x009512C0
 extern AutoRef<cConnectingDialog_s0063_ba50> gConnectingDialog;   // 0x015F8A70
-struct cSPPlayModeSubModeBase { virtual ~cSPPlayModeSubModeBase() {} virtual void b1(); uint32_t pad[4]; };
-struct IHandler { virtual ~IHandler() {} virtual int h1(); };
+struct cSPPlayModeSubModeBase { virtual ~cSPPlayModeSubModeBase() {} virtual void b1() = 0; uint32_t pad[4]; };
+struct IHandler { virtual ~IHandler() {} virtual int h1() = 0; };
 struct cRecordInfo { uint32_t mWidth, mHeight; float mFPS, mTime, mQuality; bool mAudio, mExcludeUI, mb32;
     cRecordInfo() : mWidth(320), mHeight(240), mFPS(15.0f), mTime(0.0f), mQuality(0.8f), mAudio(true), mExcludeUI(false), mb32(true) {} };
 struct cAutoHandler {
@@ -915,17 +917,17 @@ void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809D
 struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
 extern "C" CAch* GetController_00675250() throw(...);                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
-struct WStr16 {
+namespace eastl { struct string16_s00d18860 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAlloc;
-    WStr16() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
-    ~WStr16() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete(mpBegin); }
-    WStr16 substr(uint32_t pos, uint32_t n) const;                 // 0x00453D20 (thiscall, hidden return, ret 12)
+    string16_s00d18860() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
+    ~string16_s00d18860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete(mpBegin); }
+    string16_s00d18860 substr(uint32_t pos, uint32_t n) const;                 // 0x00453D20 (thiscall, hidden return, ret 12)
     void assign(const wchar_t* b, const wchar_t* e);               // 0x00423650 (thiscall, ret 8)
-    WStr16& operator=(const WStr16& o) { if (&o != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd); return *this; }
-};
+    string16_s00d18860& operator=(const string16_s00d18860& o) { if (&o != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd); return *this; }
+}; } using ::eastl::string16_s00d18860;
 static inline uint32_t StrLenB16(const wchar_t* p) { const wchar_t* p1 = p + 1; const wchar_t* q = p; while (*q++) {} return (uint32_t)(q - p1); }
 static inline const uint32_t& MinRef(const uint32_t& a, const uint32_t& b) { return (b > a) ? a : b; }
 struct cMovieHandler {   // IHandler subobject at movie+0x14: offsets are movie offsets minus 0x14
@@ -937,7 +939,7 @@ struct cMovieHandler {   // IHandler subobject at movie+0x14: offsets are movie 
     char pad22d4[0x22d8 - 0x22d4];
     eastl::string_s0063_caf0 mAuthToken;       // +0x22D8
     eastl::string_s0063_caf0 mUsername;        // +0x22E8
-    WStr16 mURL;                    // +0x22F8
+    string16_s00d18860 mURL;                    // +0x22F8
     bool mb2308, mb2309, mb230a, mb230b, mb230c, mb230d, mb230e, mb230f, mb2310;
     char pad2311[3];
     uint32_t mStatusCode;           // +0x2314
@@ -1363,9 +1365,6 @@ struct cEditorYouTubeVideoUploadMessage_s0063_d9e0 {
     ~cEditorYouTubeVideoUploadMessage_s0063_d9e0();          // 0x63c750
 };
 void __cdecl CString_Sprintf(eastl::string_s0063_d9e0* str, const char* fmt, ...);      // 0x472fe0
-int  __cdecl FNV1_String16A(uint32_t seed, const void* s, int n);            // 0x932f30
-struct IReleasable { virtual void r0(); virtual void Release(); virtual void r2(); };
-void* __fastcall PropertyList_Ctor(void* self, int edx);
 struct IPropertyList_s0063_d9e0 {
 virtual void p0();
 virtual void p1();
@@ -1386,10 +1385,6 @@ void __fastcall Variant_FromString16(Variant_s0063_d9e0* self, int edx, const vo
 extern "C" void __cdecl Encrypt(void* dst, const void* src) throw(...);                                  // 0x60bcf0
 void CreateConnectingDialog();                       // 0x0063BC70
 void __cdecl DestroyConnectingDialog(bool b);        // 0x0063C060
-struct cSPPlayModeUIExt {
-    void FUN_00635350(uint32_t a, uint32_t b);       // 0x00635350
-    void SetEnabled(uint32_t id, bool on);           // 0x00634EF0
-};
 // ---- items of slice s0063d9e0 end
 
 // ---- items of slice s00df47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1702,7 +1697,7 @@ extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
 extern "C" void _ReadWriteBarrier(void);
-extern uint32_t*      gField_016c7aa4;            // 0x016C7AA4
+extern "C" uint32_t*      gpGlobalUI;            // 0x016C7AA4
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(_ReadWriteBarrier)
 namespace eastl {
@@ -1833,15 +1828,6 @@ struct IControl_s00f0_4140 {
     IControlVtbl* mpVtbl;
     void SetFlag(int a, bool b) { mpVtbl->SetFlag(this, a, b); }
 };
-struct cSPUILayout_s00f0_4140 {
-    RefBVtbl* mpVtbl;                                           // +0x00
-    void AddRef() { mpVtbl->AddRef(this); }
-    void Release() { mpVtbl->Release(this); }
-    IWindow_s00f0_4140* FindWindowByID(uint32_t id, bool recurse);                        // 0x008105B0
-    void     Shutdown(uint32_t a);                                            // 0x00811AD0
-    bool     Init(const EA::ResourceMan::Key_s00f0_4140& key, bool b, uint32_t c);       // 0x008120D0
-    bool     SetParentWin(IWindow_s00f0_4140* w, bool b, uint32_t c);                    // 0x008121B0
-};
 struct Property;
 struct PropertyVtbl {
     void* f00;
@@ -1926,7 +1912,7 @@ extern IAppProps*     gAppProps;                  // 0x015FD918
 extern AutoRefCount<RefB> gTokenTranslator;       // 0x015F7CF4
 IUISystem*             UISystem();                // 0x0067DE40
 IAudioSystem_s00f0_4140*          AudioGetSystemAT();        // 0x00A206F0
-struct CEdObj { void Method(bool a); };                                        // 0x00ED4F00
+struct Obj4f00 { void Method(bool a); };                                        // 0x00ED4F00
 struct cPlayModeTokenTranslator { cPlayModeTokenTranslator* ctor(); };         // 0x006345B0
 struct CSPUILayoutCtor { CSPUILayoutCtor* ctor(); };                           // 0x00810000
 struct Vec20 {
@@ -1949,7 +1935,7 @@ struct cScenarioYouTube {
     void* mpMsgC;              // +0x20
     void* mpMsgD;              // +0x24
     uint32_t mField28;         // +0x28
-    cSPUILayout_s00f0_4140* mLayout;      // +0x2c
+    ::cSPUILayout* mLayout;      // +0x2c
     IWindow_s00f0_4140* mpWin30;          // +0x30
     IWindow_s00f0_4140* mpWin34;          // +0x34
     IWindow_s00f0_4140* mpWin38;          // +0x38
@@ -2004,7 +1990,7 @@ using Simulator::cScenarioYouTube;
 // ---- items of slice s00f05110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const char gEmptyString16[];              // 0x1667bac
 extern "C" void* __cdecl Audio_GetSystemAT();                      // 0xa206f0
-extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
+extern "C" void __cdecl FUN_00efcae0();           // 0xefcae0
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
 extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b) throw(...); // 0x806e40
@@ -2047,7 +2033,7 @@ struct Movie
     void SaveUploadSettings();  // 00f055c0
 };
 extern "C" void* gAppProperties_s00f0_5110;                     // 0x15fd918
-struct Prop { uchar* GetBool(); };                   // 0x41e920
+struct PropertyValue { bool *GetBool(); };                   // 0x41e920
 struct PropList { uchar GetDescription(uint id); };   // 0x6a25a0
 struct EaStr16
 {
@@ -2085,7 +2071,7 @@ inline EaStr16::~EaStr16()
 struct RectF
 {
     float left, top, right, bottom;
-    uchar Intersect(const RectF& a, const RectF& b);   // 0x634b60
+    bool Intersect(RectF const &a, RectF const &b);   // 0x634b60
 };
 struct cString_s00f0_5110
 {
@@ -2094,16 +2080,14 @@ struct cString_s00f0_5110
     ~cString_s00f0_5110();                                        // 0x6b5240
     const void* GetText();                             // 0x6b55c0
 };
-struct EaStr16NoAlias_00f05110 {
+struct WStr6 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAlloc;
-    __declspec(noalias) EaStr16NoAlias_00f05110& assign(const wchar_t* pBegin, const wchar_t* pEnd); // 0x00423650
-    __declspec(noalias) EaStr16NoAlias_00f05110& Erase(unsigned int, unsigned int); // 0x004228e0
+    __declspec(noalias) WStr6& assign(const wchar_t* pBegin, const wchar_t* pEnd); // 0x00423650
+    __declspec(noalias) WStr6& Erase(unsigned int, unsigned int); // 0x004228e0
 };
-struct UIHints { }; // 0x67c420
-struct SpGameTime { };     // 0xb32220
 struct Layout
 {
     void* FindWindowByID(uint id, char recurse);       // 0x8105b0
@@ -2131,7 +2115,7 @@ struct MovieHandler { void* mVtbl; u32 mSrv;                   // IHandler subob
     void HandleMessage(u32 unused, u32 msgId);                 // 0x00f063c0
 };
 struct VtblPart { void* mVtbl0; };                            // primary vtable at +0x00
-int   __cdecl sprintfA(void* str, const char* fmt, ...);      // 0x00472fe0
+int   __cdecl StrSprintf(void* str, const char* fmt, ...);      // 0x00472fe0
 int   __cdecl sprintfW(void* str, const wchar_t* fmt, ...);   // 0x0041e050
 void* __cdecl ConvertToString8(void* out, void* in, int a3);  // 0x0093c570
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, u32 n); // 0x0093c440
@@ -2141,7 +2125,6 @@ struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
 };
 struct FourStrings_s00f0_5ee0 { void Dtor_00637570(); };                       // 0x00637570 (cFourStrings destructor)
 extern "C" char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name) throw(...);          // 0x006375e0 (string by value, freed by the callee)
-void* __cdecl FUN_0067dd60();                                 // 0x0067dd60
 void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
 static inline void* VT(void* o, int off) { return ((void**) (*(void**) o))[off / 4]; }
@@ -2153,11 +2136,7 @@ typedef void* (__thiscall *FnR2)(void*, void*, void*);
 typedef void* (__thiscall *FnR3)(void*, void*, void*, void*);
 typedef void* (__thiscall *FnRU2)(void*, u32, void*);
 namespace SP {
-}
-namespace SP {
-}
-namespace SP {
-struct RefVec {
+struct RefPtrVec {
     void** mpBegin;   // +0
     void** mpEnd;     // +4
     void** mpCap;     // +8
@@ -2167,9 +2146,7 @@ struct RefVec {
 };
 }
 namespace SP {
-}
-namespace SP {
-class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler { public:
+class cSPGuardMgr : public VtblPart, public MovieHandler { public:
     char   m08[8];        // +0x0c
     void*  mServer;       // +0x14
     void*  mHandlerObj;   // +0x18
@@ -2204,9 +2181,9 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
     char   mc5[3];        // +0xc5
     u32    mc8;           // +0xc8
     char   mcc[4];        // +0xcc
-    RefVec mVecA;         // +0xd0
+    RefPtrVec mVecA;         // +0xd0
     char   mdc[8];        // +0xdc
-    RefVec mVecB;         // +0xe4
+    RefPtrVec mVecB;         // +0xe4
     char   mf0[8];        // +0xf0
     bool   mf8;           // +0xf8
     bool   mf9;           // +0xf9
@@ -2246,7 +2223,7 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
 extern unsigned char F_0063b890();              // 0x0063b890 GetYTPrompt
 extern unsigned char F_0063c0a0();              // 0x0063c0a0 IsLocaleEnglish
 extern void*        F_00a206f0();               // 0x00a206f0 EA::Audio::GetSystemAT
-extern void         F_00472fe0(void* dest, const char* fmt, ...);    // 0x00472fe0 string::sprintf
+extern BasicString8 *StrSprintf(BasicString8 *dest, char const *fmt, ...);    // 0x00472fe0 string::sprintf
 extern void*        F_00f04530(bool b);         // 0x00f04530
 extern const wchar_t g_01667bac[];              // 0x01667bac eastl::gEmptyString16
 extern void*         g_015fd918;                // 0x015fd918 app properties
@@ -2319,11 +2296,6 @@ struct AutoRef_s00f0_6d40 {                // wrapper around PhotoHandler::m_c4
 };
 struct Layout_s00f0_6d40 {
     void* F_008105b0(int id, int flag);         // 0x008105b0
-};
-struct GameTime {
-    void F_00b32250(unsigned int id);           // 0x00b32250
-};
-struct MainWin {
 };
 struct Movie_s00f0_6d40 {                  // SP::cSPPlayModeSubModeMovie
     char      m00[0x04];
@@ -3007,7 +2979,7 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest(e
 // @ 0x0063d170
 bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out)
 {
-    WStr16 str;
+    string16_s00d18860 str;
     const wchar_t* e = kSlash;
     while (*e) e += 1;
     const wchar_t* dEnd = kSlash + (e - kSlash);
@@ -3020,7 +2992,7 @@ bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063
         if (r != b) {
             int idx = (int)((r - 1) - b);
             if (idx != -1) {
-                str = ((WStr16*)in)->substr(idx + 1, StrLenB16(b) - idx);
+                str = ((string16_s00d18860*)in)->substr(idx + 1, StrLenB16(b) - idx);
                 out->clear();
                 WStr_Format(out, L"http://www.youtube.com/watch?v=%s", str);
                 return true;
@@ -3194,7 +3166,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         if (msg->f08 != 0)
             mb230e = true;
         if (mb230e) {
-            WStr16 tmp;
+            string16_s00d18860 tmp;
             WStr_Format(&tmp, L"%s", ((cStrObj*)msg->f10)->mStr);
             if (!cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL((eastl::string16_s0063_caf0*)&tmp, (eastl::string16_s0063_caf0*)&mURL))
                 mURL = tmp;
@@ -3739,7 +3711,7 @@ void Simulator::cScenarioYouTube::FUN_00f04910()
     }
     mpVtblc = (void*)g_13ec458;
     mpVtbl8 = (void*)g_13eb394;
-    mpVtbl0 = (void*)g_13eb938;
+    mpVtbl0 = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x00f04ad0
@@ -3756,10 +3728,10 @@ void Simulator::cScenarioYouTube::FUN_00f04ad0()
         w->Release();
     }
 
-    mLayout->FindWindowByID(0xffffffff, true)->RemoveProc(this);
+    ((IWindow_s00f0_4140*)mLayout->FindWindowByID(0xffffffff, true))->RemoveProc(this);
     ((cSPUILayout*)mLayout)->Shutdown(1);
     if (mLayout) {
-        cSPUILayout_s00f0_4140* l = mLayout;
+        ::cSPUILayout* l = mLayout;
         mLayout = 0;
         l->Release();
     }
@@ -3770,9 +3742,9 @@ void Simulator::cScenarioYouTube::FUN_00f04ad0()
         if (child)
             child->SetFlag(2, b);
     }
-    void* h = *(void**)((char*)gField_016c7aa4 + 0x14);
+    void* h = *(void**)((char*)gpGlobalUI + 0x14);
     if (h)
-        ((CEdObj*)h)->Method(b);
+        ((Obj4f00*)h)->Method(b);
 }
 
 // @ 0x00f04bd0
@@ -3820,8 +3792,8 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     UISystem()->GetSub()->v1c(gTokenTranslator.mpObject);
 
     void* lmem = operator new[](0x18, "UI/cSPUILayout", 0, 0, 0, 0);
-    cSPUILayout_s00f0_4140* layout = lmem ? (cSPUILayout_s00f0_4140*)((CSPUILayoutCtor*)lmem)->ctor() : 0;
-    cSPUILayout_s00f0_4140* oldLayout = mLayout;
+    ::cSPUILayout* layout = lmem ? (::cSPUILayout*)((CSPUILayoutCtor*)lmem)->ctor() : 0;
+    ::cSPUILayout* oldLayout = mLayout;
     if (layout != oldLayout) {
         if (layout) layout->AddRef();
         mLayout = layout;
@@ -3832,13 +3804,13 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     key.mType = 0x784e37b4;
     key.mName = 0x510a95b;
     key.mInstance = 0x40464100;
-    mLayout->Init(key, false, 0x5b598fa);
+    mLayout->Init(*(const ::EA::ResourceMan::Key*)&key, false, 0x5b598fa);
 
-    cSPUILayout_s00f0_4140* lay = (cSPUILayout_s00f0_4140*)arg;
+    ::cSPUILayout* lay = (::cSPUILayout*)arg;
     cSPUILayout* ml = (cSPUILayout*)mLayout;
-    ml->SetParentWin((EA::UTFWin::IWindow*)(lay->FindWindowByID(0xffffffff, true)), true, 0x5b598fa);
+    ml->SetParentWin((EA::UTFWin::IWindow*)(((IWindow_s00f0_4140*)lay->FindWindowByID(0xffffffff, true))), true, 0x5b598fa);
 
-    IWindow_s00f0_4140* w = lay->FindWindowByID(0x7916468, true);
+    IWindow_s00f0_4140* w = ((IWindow_s00f0_4140*)lay->FindWindowByID(0x7916468, true));
     IWindow_s00f0_4140* old38 = mpWin38;
     if (w != old38) {
         if (w) w->AddRef();
@@ -3846,9 +3818,9 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
         if (old38) old38->Release();
     }
     mpWin38->AddProc(this);
-    mLayout->FindWindowByID(0xffffffff, true)->AddProc(this);
+    ((IWindow_s00f0_4140*)mLayout->FindWindowByID(0xffffffff, true))->AddProc(this);
 
-    w = lay->FindWindowByID(0x78ec978, true);
+    w = ((IWindow_s00f0_4140*)lay->FindWindowByID(0x78ec978, true));
     IWindow_s00f0_4140* old30 = mpWin30;
     if (w != old30) {
         if (w) w->AddRef();
@@ -3856,7 +3828,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
         if (old30) old30->Release();
     }
 
-    w = lay->FindWindowByID(0x78d57d0, true);
+    w = ((IWindow_s00f0_4140*)lay->FindWindowByID(0x78d57d0, true));
     IWindow_s00f0_4140* old34 = mpWin34;
     if (w != old34) {
         if (w) w->AddRef();
@@ -3888,7 +3860,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     FUN_00f04140(&mStr9c);
 
     bool bPrompt = !GetYTPrompt();
-    IWindow_s00f0_4140* hint = mLayout->FindWindowByID(0x5665f58, true);
+    IWindow_s00f0_4140* hint = ((IWindow_s00f0_4140*)mLayout->FindWindowByID(0x5665f58, true));
     IControl_s00f0_4140* ctl = hint ? (IControl_s00f0_4140*)hint->GetControl(0x8ed27e7a) : 0;
     ctl->SetFlag(4, bPrompt);
 
@@ -3901,9 +3873,9 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
         if (child)
             child->SetFlag(2, b);
     }
-    void* h = *(void**)((char*)gField_016c7aa4 + 0x14);
+    void* h = *(void**)((char*)gpGlobalUI + 0x14);
     if (h)
-        ((CEdObj*)h)->Method(b);
+        ((Obj4f00*)h)->Method(b);
 }
 
 // @ 0x00f05110
@@ -3950,7 +3922,7 @@ void Movie::LayoutYouTube()
         const wchar_t* textEnd = (const wchar_t*)text.mpEnd;
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign((const wchar_t*)text.mpBegin, textEnd);
         ((WString*)&text)->Erase(pos, (int)(textEnd - (const wchar_t*)text.mpBegin));
-        ((EaStr16NoAlias_00f05110*)&before)->Erase(0, pos + ((int)(marker.mpEnd - marker.mpBegin) >> 1));
+        ((WStr6*)&before)->Erase(0, pos + ((int)(marker.mpEnd - marker.mpBegin) >> 1));
         if (((int)(text.mpEnd - text.mpBegin) & ~1) != 0) {
             ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
             iconFirst = false;
@@ -4160,7 +4132,7 @@ void Movie::CloseUpload()
         ((void (__thiscall*)(void*))((void**)*(void**)sys)[0x58 / 4])(sys);
     }
 
-    ScenarioTutorials_CloseWindow();
+    FUN_00efcae0();
     void* trig = SP::TribeRelationshipManager();
     int   mode = at<int>(trig, 0x2c);
     if (mode != 1 && mode != 2)
@@ -4230,7 +4202,7 @@ void __stdcall BuildYtFeed(EaStr* out)
         if (((uchar (__thiscall*)(void*, int, int*))
              ((void**)*(void**)pl)[0x24 / 4])(pl, 0x8608be4, &prop) &&
             at<ushort>(prop, 0x12) == 1)
-            priv = *((Prop*)prop)->GetBool();
+            priv = *((PropertyValue*)prop)->GetBool();
     }
     if (out->mpBegin != out->mpEnd) {
         *out->mpBegin = 0;
@@ -4252,7 +4224,7 @@ void __stdcall BuildYtFeed(EaStr* out)
 }
 
 // @ 0x00f05ee0
-void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
+void SP::cSPGuardMgr::PostRecordingDone()
 {
     mc3 = true;
     mc4 = false;
@@ -4282,14 +4254,14 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
     char* xmlName = 0;
     ((FnR2) VT(obj, 0x68))(obj, wbuf, (void*) &xmlName);
 
-    sprintfA(msg + 0x10, "%s", m8c);
-    sprintfA(msg + 0x20, "%s", (void*) 0x13ff3d8);
-    sprintfA(msg + 0x30, "%s", m7c);
-    sprintfA(msg + 0x40, "%s",
+    StrSprintf(msg + 0x10, "%s", m8c);
+    StrSprintf(msg + 0x20, "%s", (void*) 0x13ff3d8);
+    StrSprintf(msg + 0x30, "%s", m7c);
+    StrSprintf(msg + 0x40, "%s",
              "AI39si7ypzxvEPSQoJdcrjAiy54bV93uKhoZcQt-96m9eEIFHZYgJwxiKefFgGSYX7r9jFanihf0DUEuKLlOKK3lrW8UF4bC5g");
 
     char* s8 = (char*) ConvertToString8(msg + 0x88, xmlName, 0);
-    sprintfA(msg + 0x50, "%s.avi", *((void**) s8));
+    StrSprintf(msg + 0x50, "%s.avi", *((void**) s8));
 
     {
         void* b = *((void**) (msg + 0x68));
@@ -4297,7 +4269,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
         if ((int) ((char*) e - (char*) b) > 1 && b)
             operator delete[](b);
     }
-    sprintfA(msg + 0x60, "%s", *((void**) (msg + 0x68)));
+    StrSprintf(msg + 0x60, "%s", *((void**) (msg + 0x68)));
 
     void* msvr = (cMessageServer*)SP::MessageServer();
     ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x55e8bc8, msg + 0x10, (void*) 0);
@@ -4319,7 +4291,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
 }
 
 // @ 0x00f06150
-bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
+bool SP::cSPGuardMgr::CheckRecordingPreconditions()
 {
     struct RawStr8 {
         char* mpBegin;
@@ -4365,7 +4337,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
 
     EA::UTFWin::IWindow* wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x4581d50, 1);
     ConvertToString8Impl(tmpA, wnd->GetText(), 0xffffffff);
-    sprintfA(&strings.s[0], "%s", *((void**) tmpA));
+    StrSprintf(&strings.s[0], "%s", *((void**) tmpA));
 
     wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x4581d78, 1);
     {
@@ -4382,7 +4354,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         mDialog = 0xe;
         failed = true;
     }
-    sprintfA(&strings.s[1], "%s", *((void**) tmpA));
+    StrSprintf(&strings.s[1], "%s", *((void**) tmpA));
 
     wnd = (EA::UTFWin::IWindow*) ((cSPUILayout*) mUI)->FindWindowByID(0x4581d90, 1);
     {
@@ -4391,14 +4363,14 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         if (r != tmpA)
             ((BasicString*) tmpA)->assign(*((const char**) r), *((const char**) (r + 4)));
     }
-    sprintfA(&strings.s[2], "%s", *((void**) tmpA));
+    StrSprintf(&strings.s[2], "%s", *((void**) tmpA));
 
     {
         VideoSource* ms = (VideoSource*) FUN_0067de40();
         const wchar_t* url = ms->GetURL()->mpBegin;
         Str8Scoped tmpC;
         char* s = (char*) ConvertToString8Impl(&tmpC, url, 0xffffffff);
-        sprintfA(&strings.s[3], "%s", *(Str8Pod*)s);
+        StrSprintf(&strings.s[3], "%s", *(Str8Pod*)s);
     }
     if (!failed) {
         void* msvr = (cMessageServer*)SP::MessageServer();
@@ -4417,7 +4389,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
 // @ 0x00f063c0
 void MovieHandler::HandleMessage(u32 unused, u32 msgId)
 {
-    SP::cSPPlayModeSubModeMovie_s00f0_5ee0* o = static_cast<SP::cSPPlayModeSubModeMovie_s00f0_5ee0*>(this);
+    SP::cSPGuardMgr* o = static_cast<SP::cSPGuardMgr*>(this);
     switch (o->mDialog) {
     case 1:
         if (msgId == 0x5107b17) {
@@ -4527,23 +4499,23 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
 }
 
 // @ 0x00f065d0
-void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowUploadProgressDialog()
+void SP::cSPGuardMgr::ShowUploadProgressDialog()
 {
     void* w = ((cSPUILayout*) mUI)->FindWindowByID(0x5650568, 1);
     ((FnWin2) VT(w, 0x7c))(w, 1, 0);
     mDialog = 0;
     w = ((cSPUILayout*) mUI)->FindWindowByID(0x5650498, 1);
     void* s = (*(FnR0*) ((char*) (*(void**) w) + 0x3c))(w);
-    sprintfA((char*) this + 0x8c, "%ls", s);
+    StrSprintf((char*) this + 0x8c, "%ls", s);
     w = ((cSPUILayout*) mUI)->FindWindowByID(0x5650500, 1);
     s = (*(FnR0*) ((char*) (*(void**) w) + 0x3c))(w);
-    sprintfA((char*) this + 0x9c, "%ls", s);
+    StrSprintf((char*) this + 0x9c, "%ls", s);
     CreateConnectingDialog();
     ((Movie*)this)->SendPublicAuth();
 }
 
 // @ 0x00f06660
-void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowSendVideoURLDialog()
+void SP::cSPGuardMgr::ShowSendVideoURLDialog()
 {
     SP::cString tmp;
     if (!CheckRecordingPreconditions()) {
@@ -4555,7 +4527,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowSendVideoURLDialog()
 }
 
 // @ 0x00f066c0
-bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::SelectRecording(int* pIndex, void* pOut)
+bool SP::cSPGuardMgr::SelectRecording(int* pIndex, void* pOut)
 {
     struct VecView {
         void** mpBegin;
@@ -4580,7 +4552,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::SelectRecording(int* pIndex, void* 
         --*pIndex;
     bool sel = (*pIndex < vecA->size());
     if (sel) {
-        IMgr* mgr = (IMgr*)FUN_0067dd60();
+        IMgr* mgr = (IMgr*)SP::TextureManager();
         *(Out12*)pOut = mgr->Get((*vecA)[*pIndex]);
     }
     bool bVar6 = ((u32)vecA->size() < 0x32);
@@ -4589,9 +4561,9 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::SelectRecording(int* pIndex, void* 
         if (w != 0)
             w->SetFlag(2, bVar6);
     }
-    void* o = *(void**)((char*)gField_016c7aa4 + 0x14);
+    void* o = *(void**)((char*)gpGlobalUI + 0x14);
     if (o != 0)
-        ((CEdObj*)o)->Method(bVar6);
+        ((Obj4f00*)o)->Method(bVar6);
     return sel;
 }
 
@@ -4600,7 +4572,7 @@ void __cdecl FUN_0063bd50();                          // 0x0063bd50
 void __cdecl FUN_0063be00();                          // 0x0063be00
 
 // @ 0x00f067b0
-void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::Update(u32 dt)
+void SP::cSPGuardMgr::Update(u32 dt)
 {
     if (*(long long*)&mPropList != 0) {
         long long now;
@@ -4679,7 +4651,6 @@ extern void* gSimulator;   // 0x016c7aa4 (simulator pointer variable), used by C
 namespace s00f05ee0_ns {
 
 typedef unsigned int   u32;
-typedef unsigned short u16;
 typedef unsigned char  u8;
 
 extern "C" char g_148b9a4[];
@@ -4687,39 +4658,27 @@ extern "C" char g_15ad4a4[];
 extern "C" char g_15ad468[];
 extern "C" char g_15ad474[];
 extern "C" char g_15ad480[];
-extern "C" void* g_15fd918;
 
-void* __cdecl operator_new(u32);
-void  __cdecl operator_delete(void*);
-int   __cdecl sprintfA(void* str, const char* fmt, ...);
+int   __cdecl StrSprintf(void* str, const char* fmt, ...);
 int   __cdecl sprintfW(void* str, const wchar_t* fmt, ...);
-void* __cdecl GetSaveArea(u32 id);
 void* __cdecl ConvertToString8(void* out, void* in, int a3);
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, u32 n);
-void* __cdecl StrAssign(void* str, void* a, void* b);
 char  __cdecl FindParentDir2(int, int, int);
-void* __cdecl EStringCopyCtor(void* dst, void* src);
-void  __cdecl FUN_00637570(void* p);
-void* __cdecl FUN_0067dd60();
 void* __cdecl FUN_0067de40();
 void  __cdecl FUN_00809db0(void* obj, u32 msg);
-void* __cdecl FUN_00f04530(int);
+} namespace s00f04140_ns { int __cdecl FUN_00f04530(char); } namespace s00f05ee0_ns { using ::s00f04140_ns::FUN_00f04530;
 void  __cdecl FUN_00ed4f00(int);
-void  __cdecl FUN_0063bc70();
 void  __cdecl FUN_0063bc10(int);
 void  __cdecl FUN_0063be00();
 void  __cdecl FUN_0063bd50();
-void  __cdecl FUN_0063c750(void* p);
 char  __cdecl GetYTPrompt();
 char  __cdecl FUN_00407190(void* propList, u32 id, void* out);
 static inline bool AppBoolProperty(void* propList, u32 id) { u8 v = 0; FUN_00407190(propList, id, &v); return v != 0; }
 u8    __cdecl OpenBrowser(const wchar_t* url, int flag);
-u32   __cdecl DoInsertValue_impl(void* vec, void* pos, void* val);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* p);
 
 static inline void* VT(void* o, int off) { return ((void**) (*(void**) o))[off / 4]; }
 typedef void* (__thiscall *FnWin2)(void*, int, int);
-typedef void* (__thiscall *FnWinU)(void*, u32);
 typedef void  (__thiscall *FnU0)(void*);
 typedef void* (__thiscall *FnR0)(void*);
 typedef char  (__thiscall *FnC0)(void*);
@@ -4730,11 +4689,9 @@ typedef void* (__thiscall *FnRU2)(void*, u32, void*);
 struct MovieHandler { void* mVtbl; u32 mSrv; void HandleMessage(u32 unused, u32 msgId); };
 struct VtblPart { void* mVtbl0; };
 
-struct EStringA { void* mpBegin; void* mpEnd; void* mpCap; void* mpAlloc; };
-struct cSPUILayout_s00f0_6ce0 { void* FindWindowByID(u32 id, int flag); };
 class cString_s00f0_6ce0 { public: char m[0x14]; cString_s00f0_6ce0(); ~cString_s00f0_6ce0(); };
 class cGameTimeManager { public: void IncPauseGate(u32 id); };
-struct RefVec {
+struct RefPtrVec {
     void** mpBegin; void** mpEnd; void** mpCap;
     void  Release(void* elem);
     void  DoInsertValue(void* where, void* val);
@@ -4747,7 +4704,7 @@ class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler 
     void*  m54; char m58[0x1c]; u32 m74; bool m78; char m79[3]; void* m7c; char m80[0x0c];
     void*  m8c; char m90[0x0c]; void* m9c; char ma0[0x1c];
     bool mbc; bool mbd; bool mbe; bool mbf; bool mc0; bool mc1; bool mc2; bool mc3; bool mc4; char mc5[3];
-    u32 mc8; char mcc[4]; RefVec mVecA; char mdc[8]; RefVec mVecB; char mf0[8]; bool mf8; bool mf9; char mfa[6];
+    u32 mc8; char mcc[4]; RefPtrVec mVecA; char mdc[8]; RefPtrVec mVecB; char mf0[8]; bool mf8; bool mf9; char mfa[6];
     cDirectPropertyList_s00f0_6ce0 mPropList; long long mDeadline;
     bool  BeginRecording(u8 flag);
     void  ClearIndicatorTextures();
@@ -4767,7 +4724,7 @@ bool cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
 {
     if (mf8 || (u32) (mVecA.mpEnd - mVecA.mpBegin) > 0x31)
         return false;
-    void* ref = FUN_00f04530(0);
+    void* ref = (void *)(FUN_00f04530(0));
     if (ref)
         (*((volatile int*) ((char*) ref + 8)))++;
     if (mVecA.mpEnd < mVecA.mpCap) {
@@ -4819,14 +4776,14 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::ClearIndicatorTextures()
         virtual void* Get(ResKey k, int f) { return 0; }
     };
 
-    RefVec* vecA = &mVecA;
+    RefPtrVec* vecA = &mVecA;
     void** b = vecA->mpBegin;
     void** e = vecA->mpEnd;
     void* r = CopyRefPtrRange(e, e, b);
     vecA->DestroyRange(r, vecA->mpEnd);
     vecA->mpEnd -= (e - b);
 
-    RefVec* vecB = &mVecB;
+    RefPtrVec* vecB = &mVecB;
     b = vecB->mpBegin;
     e = vecB->mpEnd;
     r = CopyRefPtrRange(e, e, b);
@@ -4839,11 +4796,11 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::ClearIndicatorTextures()
         ResKey k1 = *key;
         k1.c = key->c;
         k1.low = (u32)(i + 100);
-        void* r1 = ((Mgr*)FUN_0067dd60())->Get(k1, 0);
+        void* r1 = ((Mgr*)SP::TextureManager())->Get(k1, 0);
 
         k1.low = (u32)(i + 200);
         k1.hi = key->hi;
-        void* r2 = ((Mgr*)FUN_0067dd60())->Get(k1, 0);
+        void* r2 = ((Mgr*)SP::TextureManager())->Get(k1, 0);
 
         if (r1 != 0 && r2 != 0) {
             {
@@ -4926,7 +4883,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
     case 0x287259f6:
         switch (msg->m0c) {
         case 0x56be960:                                 // ShowSendVideoURLDialog
-            ((SP::cSPPlayModeSubModeMovie_s00f0_5ee0*)this)->ShowSendVideoURLDialog();
+            ((SP::cSPGuardMgr*)this)->ShowSendVideoURLDialog();
             return true;
         case 0x5665f58: {                               // toggle a config value
             void* cm = SP::ConfigManager();
@@ -4936,7 +4893,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
             return true;
         }
         case 0x5652348:                                 // ShowUploadProgressDialog
-            ((SP::cSPPlayModeSubModeMovie_s00f0_5ee0*)this)->ShowUploadProgressDialog();
+            ((SP::cSPGuardMgr*)this)->ShowUploadProgressDialog();
             return true;
         case 0x5adbea8:
             ((UI_s00f0_31a0*)this)->f03fc0(0);
@@ -5065,7 +5022,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
         return false;
     case 1:
         if (msg->m10.i == 0xd && m28 == 3) {
-            ((SP::cSPPlayModeSubModeMovie_s00f0_5ee0*)this)->ShowUploadProgressDialog();
+            ((SP::cSPGuardMgr*)this)->ShowUploadProgressDialog();
             return true;
         }
         break;
@@ -5156,8 +5113,8 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
                 m_b4 = true;
                 return false;
             }
-            F_00472fe0(&m74, (const char*)g_13f5b98, ((SubMsg*)msg->m18)->m0c);
-            F_00472fe0(&m84, (const char*)g_13f5b98, ((SubMsg*)msg->m20)->m0c);
+            StrSprintf((BasicString8 *)&m74, (const char*)g_13f5b98, ((SubMsg*)msg->m18)->m0c);
+            StrSprintf((BasicString8 *)&m84, (const char*)g_13f5b98, ((SubMsg*)msg->m20)->m0c);
             m_b7 = true;
             return false;
         }
@@ -5267,3 +5224,6 @@ char g15247c8[12] = { 7, -40, -27, 27, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x
 char g15247d4[12] = { -116, -6, 96, -1, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247d4
 char g15247f8[12] = { 89, 21, 97, 92, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247f8
 char g1524804[12] = { -33, 35, -82, 127, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524804
+
+// Globals this file owns
+AutoRef<cConnectingDialog_s0063_ba50> gConnectingDialog;   // 0x015f8a70

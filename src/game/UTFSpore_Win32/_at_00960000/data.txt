@@ -1,0 +1,2 @@
+016f9110 g_softStateUpdated
+016f65a0 g_vertexDescriptor

@@ -1,21 +1,21 @@
 # source  symbol  va  flags
-../src/game/RenderWare/rwkinterp.cpp  ?KeyOf@Ctl@@QAEPAXI@Z  011fd860  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?KeyOf@cMultiBlender@@QAEPAXI@Z  011fd860  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerShiftForward@@YAPAXPAX0@Z  011fd870  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?FrameAt@Ctl@@QAEPAEI@Z  011fda50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?FrameAt@cMultiBlender@@QAEPAEI@Z  011fda50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerRebuild@@YIXPAX@Z  011fe040  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerFixup@@YAXPAX0II@Z  011fdb30  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerCreate@@YAPAXPAPAXIII@Z  011fdd40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerCreateSimple@@YAPAXPAPAXIII@Z  011fe0d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerGetTable@@YIPAXPAX@Z  011fe030  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?Bind@Ctl@@QAEHPAX@Z  011fdff0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?Advance@Ctl@@QAEXM@Z  011fdc00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?SetFormat@Ctl@@QAEXI@Z  011fdc30  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?SetFrame@Ctl@@QAEXIM@Z  011fdba0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Bind@cMultiBlender@@QAEHPAX@Z  011fdff0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Advance@cMultiBlender@@QAEXM@Z  011fdc00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?SetFormat@cMultiBlender@@QAEXI@Z  011fdc30  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?SetFrame@cMultiBlender@@QAEXIM@Z  011fdba0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerShiftBlock@@YAXPAX0@Z  011fd8b0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerRebind@@YAHPAX0@Z  011fd900  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerSize@@YIIPAX@Z  011fdfc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?Init@Ctl@@QAEHIUKeyShape@@I@Z  011fdc70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?Advance2@Ctl@@QAEHM@Z  011fe180  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Init@cMultiBlender@@QAEHIUKeyShape@@I@Z  011fdc70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Advance2@cMultiBlender@@QAEHM@Z  011fe180  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  @FUN_011fd990@16  011fd990  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?GetInvDuration@Interpolator_s011fe2c0@oldanimation@rw@@QAEMXZ  011fe510  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?SetPlaybackRate@Interpolator_s011fe2c0@oldanimation@rw@@QAEXM@Z  011fe520  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -28,7 +28,7 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?CopyVec4@@YAHPAU__m128@@PBU1@@Z  01200860  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?CopyVec4Void@@YAXPAU__m128@@PBU1@@Z  01200880  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Rebase3@@YAXPAURel3@@PAX@Z  012008b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  ?Finish@FixupHolder@@QAEXXZ  01200940  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Commit@FixupHolder@@QAEXXZ  01200940  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?FixupToPointers@@YAXPAUFixup4@@HPAUArenaCtx@@@Z  012009c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?InitFixup4@@YAHPAUFixup4@@PAUArenaCtx@@@Z  01200a10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Rebase3FromBase@@YAHPAURel3@@PAUArenaCtx@@@Z  012008d0  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

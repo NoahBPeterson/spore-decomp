@@ -37,7 +37,7 @@ void FUN_011432a0(int);                               // 0x11432a0
 // ---- items of slice s01140b70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" SndVoice* g_voices;      // 0x16e7c78
+extern "C" { SndVoice* g_voices = 0; }  // 0x016e7c78
 extern "C" int16_t g_voiceCount;    // 0x16e7c20
 extern "C" int16_t g_order[];       // 0x16e8050
 extern "C" uint32_t g_orderFlag = 0;    // 0x16e805c
@@ -216,3 +216,9 @@ extern "C" int SNDVOICEI_free(int index)
     v->counter = g_tick;
     return g_tick;
 }
+
+// Globals this file owns
+short gOrder_01140cb0[1];   // 0x016e8050
+
+// 0x016e7c20
+extern "C" { int16_t g_voiceCount; }

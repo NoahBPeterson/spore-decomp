@@ -5,7 +5,7 @@
 
 struct InnerD {
     char pad[0x40];
-    void g(int, int);          // 0x007d00e0
+    void allegianceUpdate(int, int);          // 0x007d00e0
 };
 
 struct W2 {
@@ -15,6 +15,6 @@ struct W2 {
 
 void W2::f(int a, int b)
 {
-    m->g(a, b);
+    m->allegianceUpdate(a, b);
     _ReadWriteBarrier();
 }

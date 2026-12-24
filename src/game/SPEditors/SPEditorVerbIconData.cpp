@@ -10,6 +10,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "eastl/string.h"
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 
@@ -22,14 +23,13 @@ union EmptyString {
 };
 }
 namespace eastl {
-extern EmptyString gEmptyString;
 }
 namespace eastl {
 class wstring : public basic_string<wchar_t> {
  public:
   wstring() { AllocateSelf(); }
   void AllocateSelf() {
-    mpBegin = gEmptyString.mEmpty16;
+    mpBegin = (*(EmptyString*)gEmptyString16).mEmpty16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -44,11 +44,11 @@ class wstring : public basic_string<wchar_t> {
 static const float g_1485720 = 1.0f;   // 0x01485720 1.0f
 namespace SP {
 class cPropertyList_s005e_5470;
-struct Property_s005e_5470 {
+} struct PropertyValue {
   char pad[0x12];
   uint16_t mType;    // +0x12
   bool* GetBool();   // 0x0041e920
-};
+}; namespace SP { using ::PropertyValue;
 class cPropertyList_s005e_5470 {
  public:
   virtual int AddRef();                                           // +0x00
@@ -56,7 +56,7 @@ class cPropertyList_s005e_5470 {
   PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual bool HasProperty(uint32_t id);                          // +0x1c
   PV(8)
-  virtual bool GetProperty(uint32_t id, Property_s005e_5470*& out);   // +0x24
+  virtual bool GetProperty(uint32_t id, PropertyValue*& out);   // +0x24
 };
 struct PropKey_s005e_5470 { uint32_t instanceID, typeID, groupID; };
 }
@@ -72,8 +72,8 @@ namespace EA {
 template <typename T>
 class RefCountVTemplate_s005e_4db0 {
  public:
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -81,8 +81,8 @@ namespace EA {
 namespace COM {
 class IUnknown32_s005e_4db0 {
  public:
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
 };  // namespace COM
 }
 }
@@ -107,7 +107,7 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
   cSPEditorVerbIconData_s005e_4db0();
   virtual ~cSPEditorVerbIconData_s005e_4db0();
   PV(2) PV(3) PV(4) PV(5)
-  virtual void SetAbilityIndex(int index);   // +0x1c
+  virtual void SetAbilityIndex(int index) = 0;   // +0x1c
   PV(7)
   bool mUseDescription;  // +0x0c
   bool mShowLevel;       // +0x0d
@@ -190,7 +190,7 @@ extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, c
 inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
 {
   if (list) {
-    Property_s005e_5470* prop;
+    PropertyValue* prop;
     if (list->GetProperty(id, prop) && prop->mType == 1)
       *out = *prop->GetBool();
   }
@@ -198,7 +198,7 @@ inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
 inline void ReadIntProp(cPropertyList_s005e_5470* list, uint32_t id, int* out)
 {
   if (list) {
-    Property_s005e_5470* prop;
+    PropertyValue* prop;
     if (list->GetProperty(id, prop) && prop->mType == 9)
       *out = *((EA::Variant*)prop)->GetInt();
   }
@@ -422,7 +422,7 @@ void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj*
   float maxLevel;
   if (mConfig->HasProperty(0x6678640)) {
     int value = 5;
-    Property_s005e_5470* prop;
+    PropertyValue* prop;
     if (mConfig && mConfig->GetProperty(0x6678640, prop) && prop->mType == 9)
       value = *((EA::Variant*)prop)->GetInt();
     maxLevel = (float)value;

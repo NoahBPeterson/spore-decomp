@@ -38,8 +38,8 @@ using EA::ResourceMan::DatabasePackedFile;
 // destructor at 0x004c0210 is keyed by the PropertyList class below: the inlined
 // empty-dtor chain stores the vtables, then the deleting flag picks the free at 0x00926060.
 struct EditorResource_004c0210 {
-    virtual void v0();
-    virtual void v1();
+    virtual void v0() = 0;
+    virtual void v1() = 0;
     virtual ~EditorResource_004c0210() {}
     void operator delete(void* p) { EA::Trace::ZoneObject_delete(p); }
 };
@@ -49,14 +49,14 @@ struct AtomicInt_004c0210 {
     AtomicInt_004c0210() { _InterlockedExchange(&v, 0); }
 };
 struct BakeSprites_004c0210 : EditorResource_004c0210 {
-    virtual void v0();
-    virtual void v1();
+    virtual void v0() = 0;
+    virtual void v1() = 0;
 };
 struct PropertyList_004c0210 : BakeSprites_004c0210 {
     AtomicInt_004c0210 mRefCount;
     Triple_004c0210 mList;
-    virtual void v0();
-    virtual void v1();
+    virtual void v0() = 0;
+    virtual void v1() = 0;
     virtual ~PropertyList_004c0210() {}
     PropertyList_004c0210();   // defined to key the class (emits the vtable and the deleting dtor)
 };
@@ -64,11 +64,11 @@ struct PropertyList_004c0210 : BakeSprites_004c0210 {
 // @ 0x004c0210
 PropertyList_004c0210::PropertyList_004c0210() {}
 
-struct MemoryStreamOps : public EA::IO::MemoryStream {
+namespace EA { namespace IO { struct MemoryStreamOps : public EA::IO::MemoryStream {
     void Construct(const char* name);           // 0x0093bd50
     void Destroy();                             // 0x0093bde0
-    int  Attach(void* a, unsigned b);           // 0x0093bf70
-};
+    bool Attach(void *a, unsigned int b);           // 0x0093bf70
+}; }} using ::EA::IO::MemoryStreamOps;
 
 // Retail PFRecordRead layout (0x70 bytes):
 // EA/ResourceMan/PFRecordRead.h places mUnknown68[8] at +0x68, but retail places
@@ -322,7 +322,7 @@ struct RecordCount_008dcc80 {
 };
 struct RecordObject_008dcc80 {
     RecordCount_008dcc80 mRefCount;   // +0x04
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Record_008dcc80 : RecordObject_008dcc80 {
     uint32_t mType;                  // +0x08
@@ -330,11 +330,11 @@ struct Record_008dcc80 : RecordObject_008dcc80 {
     DatabasePackedFile* mpParent;    // +0x18
     int mnAccessFlags;               // +0x1c
     Record_008dcc80(uint32_t type, const Key& key, DatabasePackedFile* parent, int flags) : mType(type), mKey(key), mpParent(parent), mnAccessFlags(flags) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RecordStream_008dcc80 {
     RecordStream_008dcc80() {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RecordMemory_008dcc80 {
     char mData[sizeof(MemoryStreamOps)];
@@ -351,7 +351,7 @@ struct PFRecordRead_008dcc80 : Record_008dcc80, RecordStream_008dcc80 {
     volatile uint8_t mStreamFlags;   // +0x68
     RecordCount_008dcc80 mnStreamRefCount;   // +0x6c
     PFRecordRead_008dcc80(const PFRecordReadImpl& src, const Key& key, DatabasePackedFile* parent);
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x008dcc80
 PFRecordRead_008dcc80::PFRecordRead_008dcc80(const PFRecordReadImpl& src, const Key& key, DatabasePackedFile* parent)
@@ -394,7 +394,7 @@ struct RecordCount_008dcdc0 {
 };
 struct RecordObject_008dcdc0 {
     RecordCount_008dcdc0 mRefCount;   // +0x04
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Record_008dcdc0 : RecordObject_008dcdc0 {
     uint32_t mType;                  // +0x08
@@ -402,11 +402,11 @@ struct Record_008dcdc0 : RecordObject_008dcdc0 {
     DatabasePackedFile* mpParent;    // +0x18
     int mnAccessFlags;               // +0x1c
     Record_008dcdc0(uint32_t type, const Key& key, DatabasePackedFile* parent, int flags) : mType(type), mKey(key), mpParent(parent), mnAccessFlags(flags) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RecordStream_008dcdc0 {
     RecordStream_008dcdc0() {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RecordMemory_008dcdc0 {
     char mData[sizeof(MemoryStreamOps)];
@@ -423,7 +423,7 @@ struct PFRecordRead_008dcdc0 : Record_008dcdc0, RecordStream_008dcdc0 {
     volatile uint8_t mStreamFlags;   // +0x68
     RecordCount_008dcdc0 mnStreamRefCount;   // +0x6c
     PFRecordRead_008dcdc0(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent);
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x008dcdc0
 PFRecordRead_008dcdc0::PFRecordRead_008dcdc0(const EA::ResourceMan::PFRecordInfo& info, const Key& key, DatabasePackedFile* parent)

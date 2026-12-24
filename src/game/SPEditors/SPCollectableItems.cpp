@@ -30,7 +30,7 @@ using EA::Random::RandomLinearCongruential;
 uint32_t gEditorUnlockGroup = 0x40600100;                                                         // 0x0150d514
 extern float gF10000;      // 0x013f0620
 extern float gF2;          // 0x01470f1c
-extern float gF1;          // 0x01485720
+extern float const kOne;
 extern char  gRowVecTag;   // 0x013f6228
 extern char* g_ptr15fd918; // 0x015fd918
 struct Property;
@@ -47,7 +47,7 @@ virtual void vf8();
     virtual bool GetProperty(uint32_t id, Property** out);                          // slot 9 (0x24)
     virtual void vf10();
 };
-bool GetPropertyAsUint32Array(cPropertyList_s0059_8340* list, uint32_t id, int* count, uint32_t** out);  // 0x006a0840
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); }
 namespace SP {
     bool GetPropertyAsKeyInstance(const SP::cPropertyList* list, uint32_t id, unsigned int* out);  // 0x006a12a0
 }
@@ -70,16 +70,16 @@ union PropListPtr {
         return &mpObject;
     }
 };
-extern RandomLinearCongruential gRandom;              // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 void random_shuffle(uint32_t* first, uint32_t* last, RandomLinearCongruential& rng);  // 0x00afb8a0
-struct FixedPoolBase {
+struct FixedPool {
     void* mpHead;                                                               // +0
     void* mpNext;                                                               // +4
     void* mpBegin;                                                              // +8
     void* mpEnd;                                                                // +0xc
     uint32_t mnNodeSize;                                                        // +0x10
     void* mpOwner;                                                              // +0x14
-    void  init(void* pBegin, uint32_t nSize, uint32_t nNodeSize, uint32_t nAlign, uint32_t nFlags); // 0x00921260
+    void init(unsigned char *pBegin, unsigned int nSize, unsigned int nNodeSize, unsigned int nAlign, unsigned int nFlags); // 0x00921260
     uint32_t fn13c0(uint32_t n);                                                // 0x009213c0
 };
 struct ItemID { uint32_t instanceID, groupID; };
@@ -159,14 +159,15 @@ struct CatNode {
 };
 struct CatIter { CatNode* node; CatNode** bucket; };
 struct Empty {};
-struct RehashPolicyPod_00598470 {
+struct PoolRehashPolicy {
+public:
+    int GetBucketCount(int);
     float mfMaxLoadFactor;
     float mfGrowthFactor;
     uint32_t mnNextResize;
-    uint32_t GetNextBucketCount(uint32_t nBucketCount);     // 0x00921360
-    uint32_t GetBucketCount(uint32_t nElementCount) const;  // 0x009213c0
+    int GetNextBucketCount(unsigned int nBucketCount);     // 0x00921360
 };
-struct RehashPolicyInit_00598470 : RehashPolicyPod_00598470 {
+struct RehashPolicyInit_00598470 : PoolRehashPolicy {
     RehashPolicyInit_00598470(float fMaxLoadFactor, float fGrowthFactor = 2.0f) {
         mfMaxLoadFactor = fMaxLoadFactor;
         mfGrowthFactor = fGrowthFactor;
@@ -176,13 +177,13 @@ struct RehashPolicyInit_00598470 : RehashPolicyPod_00598470 {
 struct Empty1_00598470 { Empty1_00598470() {} };
 struct Empty2_00598470 { Empty2_00598470() {} };
 struct Empty3_00598470 { Empty3_00598470() {} };
-extern CatNode* gpEmptyBucketArray_00598470;                // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct CatMap {
     void* mAlloc;
     CatNode** mpBuckets;
     uint32_t mBucketCount;
     uint32_t mElemCount;
-    RehashPolicyPod_00598470 mRehashPolicy; // +0x10..+0x1b
+    PoolRehashPolicy mRehashPolicy; // +0x10..+0x1b
     void** mpHead;           // +0x1c free-list head
     uint32_t pad20;
     char* mpPoolBegin;       // +0x24
@@ -193,16 +194,16 @@ struct CatMap {
 
     CatMap(const Empty& a, const Empty& b);                                     // 0x00598470
     CatNode** DoAllocateBuckets_00598470(uint32_t n);                           // 0x00593fc0
-    __declspec(noinline) void FUN_00594760(uint32_t u, const Empty&, const Empty1_00598470&, const Empty2_00598470&, const Empty&, const Empty3_00598470&, const FixedPoolBase& pool) { // 0x00594760
+    __declspec(noinline) void FUN_00594760(uint32_t u, const Empty&, const Empty1_00598470&, const Empty2_00598470&, const Empty&, const Empty3_00598470&, const FixedPool& pool) { // 0x00594760
         mBucketCount = 0;
         mElemCount = 0;
         mRehashPolicy.mfMaxLoadFactor = 1.0f;
         mRehashPolicy.mfGrowthFactor = 2.0f;
         mRehashPolicy.mnNextResize = 0;
         void* pBuf = pool.mpHead;
-        FixedPoolBase* alloc = (FixedPoolBase*)&mpHead;
+        FixedPool* alloc = (FixedPool*)&mpHead;
         alloc->mpHead = 0;
-        alloc->init(pBuf, 0x720, 0xe4, 4, 0);
+        alloc->init((unsigned char *)pBuf, 0x720, 0xe4, 4, 0);
         alloc->mpBegin = pBuf;
         alloc->mpEnd = (char*)pBuf + 0x720;
         alloc->mnNodeSize = 0xe4;
@@ -211,7 +212,7 @@ struct CatMap {
             mElemCount = 0;
             mRehashPolicy.mnNextResize = 0;
             mBucketCount = 1;
-            mpBuckets = &gpEmptyBucketArray_00598470;
+            mpBuckets = &(*(CatNode**)&eastl::gpEmptyBucketArray);
         } else {
             mBucketCount = mRehashPolicy.GetNextBucketCount(u);
             mpBuckets = DoAllocateBuckets_00598470(mBucketCount);
@@ -220,9 +221,9 @@ struct CatMap {
     void FUN_00594030(uint32_t n);                                              // 0x00594030
     void DoFreeNodes(CatNode** buckets, uint32_t count);                        // 0x00597b30
     void find(CatIter* out, const uint32_t* key);                               // 0x00594ee0
-    void rehash_policy_00598470(const RehashPolicyPod_00598470& policy) {
+    void rehash_policy_00598470(const PoolRehashPolicy& policy) {
         mRehashPolicy = policy;
-        uint32_t nBuckets = policy.GetBucketCount(mElemCount);
+        uint32_t nBuckets = ((PoolRehashPolicy*)&policy)->GetBucketCount(mElemCount);
         if (nBuckets > mBucketCount)
             FUN_00594030(nBuckets);
     }
@@ -293,7 +294,7 @@ struct InsertResult2 {
     bool second;
     InsertResult2(RowIter2 f, bool s) : first(f), second(s) {}
 };
-struct RowMap {
+struct RBTreeHead {
     uint32_t mCompare;                                                          // +0
     struct Anchor { RowNode* mpNodeRight; RowNode* mpNodeLeft; RowNode* mpNodeParent; char mColor; char pad[3]; } mAnchor; // +4
     uint32_t mnSize;                                                            // +0x14
@@ -304,7 +305,7 @@ struct RowMap {
     struct TrueType {};
     __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v, TrueType tag);      // 0x00598340
     void find(RowIter* out, const RowKey* key);                                 // 0x00a05730
-    void find64(RowIter* out, const RowKey* key);                               // 0x00a057f0
+    void *FindRaw(void **out, unsigned int *key);                               // 0x00a057f0
     __declspec(noinline) void* insert_hint(void* out, RowNode* pos, const RowValue* v, void* x); // 0x00598b50
     __declspec(noinline) RowIter2 DoInsertValueImpl_b52(RowNode* parent, const RowValue& v, bool bForceToLeft); // 0x005982e0
     __declspec(noinline) InsertResult2 DoInsertUnique_b52(const RowValue& v, TrueType tag); // 0x00598340
@@ -360,11 +361,11 @@ static inline uint32_t Ctz32(uint32_t x) {
     return n - (x & 1);
 }
 namespace SP {
-class cCollectableItems_s0059_8340 {
+class COps {
 public:
     char pad0[0x10];
-    RowMap mRows;                    // +0x10 (map header/anchor at +0x14)
-    char pad1[0x148c - 0x10 - sizeof(RowMap)];
+    RBTreeHead mRows;                    // +0x10 (map header/anchor at +0x14)
+    char pad1[0x148c - 0x10 - sizeof(RBTreeHead)];
     ItemInfoMap mItemInfo;           // +0x148c (fixed_hash_map<ItemID, cStaticItemInfo>)
     StatusMap mStatus;               // +0x4d00 (item status flags)
     char pad2[0x6d80 - 0x4d00 - sizeof(StatusMap)];
@@ -377,7 +378,7 @@ public:
     bool AddCollectableItemInfo(int a, int b, int c, int d, int e, int f, int g); // 0x00598e90
 
     uint64_t GetRowIdForItem(uint32_t inst, uint32_t group);                     // 0x00595040
-    bool IsItemUnlocked(uint32_t inst, uint32_t group);                          // 0x00595110
+    bool Rejects(uint32_t inst, uint32_t group);                          // 0x00595110
     void BuildCategoryMap(CatMap* dst, int a, int b);                            // 0x00597f00
 };  // namespace SP
 }
@@ -414,13 +415,13 @@ extern "C" bool GetPropertyAsKey_006a1250(void* list, unsigned id, void* out);  
 }
 
 namespace SP {
-class cSPPalette_s0059_9040 {
+class cSPPalette_s005c_7500 {
 public:
     virtual void Destroy();                                                 // +0x00
     virtual void AddRef();                                                  // +0x04
     virtual void Release();                                                 // +0x08
     char pad4[0x40 - 4];
-    cSPPalette_s0059_9040();                                                           // 0x005c5e30
+    cSPPalette_s005c_7500();                                                           // 0x005c5e30
     bool Init(const ResourceKey& key, unsigned type, unsigned a, unsigned b,
               unsigned c, int d, int modelType);                            // 0x005c6340
     void Shutdown();                                                        // 0x005c5c20
@@ -434,11 +435,9 @@ public:
     virtual void Release();                                                 // +0x08
     char pad4[0x20 - 4];
     cSPPaletteCursor();                                                     // 0x005c7b80
-    void SetPalette(cSPPalette_s0059_9040* palette);                                   // 0x005c7bc0
-    int First(unsigned* categoryId, int* indexInPage, int* pageIndex,
-              int* categoryIndex);                                          // 0x005c7e80
-    int Next(unsigned* categoryId, int* indexInPage, int* pageIndex,
-             int* categoryIndex);                                           // 0x005c7e20
+    void SetPalette(cSPPalette_s005c_7500* palette);                                   // 0x005c7bc0
+    int GetFirst(void *categoryId, int *indexInPage, int *pageIndex, int *categoryIndex);                                          // 0x005c7e80
+    int GetNext(void *categoryId, int *indexInPage, int *pageIndex, int *categoryIndex);                                           // 0x005c7e20
     void ReadText();                                                        // 0x00c2e4e0
 };
 }
@@ -1128,7 +1127,7 @@ public:
     eastl::list_s0059_7230<ItemId> mNewItems;        // +0x6d80
     ItemCountMap mItemLevels;             // +0x6d8c
 
-    bool IsItemUnlocked(uint64_t id);                         // 0x00595110
+    bool Rejects(uint64_t id);                         // 0x00595110
     uint64_t GetItemCategory(uint64_t id);                    // 0x00595040
     bool UnlockItem(uint64_t id, int cost);                   // 0x00596DA0
     void GetSets(fixed_vector_u64& out, int state, int maxLevel, cItemDataResource* table);   // 0x00596BE0
@@ -1471,7 +1470,7 @@ struct cItemSetNode {      // rbtree node of map<ItemId, vector<ItemId>>
 };
 }
 namespace SP {
-class cCollectableItems_s0059_3840 {
+class cFilterTarget {
 public:
     void* vtbl0;
     void* vtbl4;
@@ -1497,7 +1496,7 @@ public:
     int CountUnlocked();
     uint64_t GetItemCategory(uint64_t id);
     bool IsItemVisible(uint64_t id);
-    bool IsItemUnlocked(uint64_t id);
+    bool Rejects(uint64_t id);
     bool IsItemNew(uint64_t id);
     bool IsKnownItem(uint64_t id);
     bool FindBestItem(uint64_t* out);
@@ -1519,7 +1518,7 @@ template <typename T> void list_s0059_3840<T>::push_back(const T& value)
 
 // @ 0x00595040
 namespace SP {
-uint64_t cCollectableItems_s0059_3840::GetItemCategory(uint64_t id)
+uint64_t cFilterTarget::GetItemCategory(uint64_t id)
 {
     struct const_iter_00595040 {
         const StaticInfoMap_s0059_3840::node_type* mpNode;
@@ -1538,7 +1537,7 @@ uint64_t cCollectableItems_s0059_3840::GetItemCategory(uint64_t id)
 
 // @ 0x00595110
 namespace SP {
-bool cCollectableItems_s0059_3840::IsItemUnlocked(uint64_t id)
+bool cFilterTarget::Rejects(uint64_t id)
 {
     ItemStatusMap_s0059_3840::iterator it = mItemStatusInfos.find(id);
     if (it != mItemStatusInfos.end())
@@ -1707,7 +1706,7 @@ cItemSetIterator cItemSetRBTree::DoInsertValueImpl(cItemSetTreeNode* pNodeParent
 }  // namespace SP
 
 // @ 0x00598340
-void RowMap::DoInsertUnique(void* out, const RowValue* v, TrueType tag)
+void RBTreeHead::DoInsertUnique(void* out, const RowValue* v, TrueType tag)
 {
     (void)tag;
     const uint64_t& k = *(const uint64_t*)&v->first;
@@ -1757,9 +1756,9 @@ CatMap::CatMap(const Empty& a, const Empty& b)
 {
     {
         char* const pBuf = (char*)this + 0x5c;
-        FixedPoolBase pool;
+        FixedPool pool;
         pool.mpHead = 0;
-        pool.init(pBuf, 0x720, 0xe4, 4, 0);
+        pool.init((unsigned char *)pBuf, 0x720, 0xe4, 4, 0);
         pool.mpBegin = pBuf;
         pool.mpEnd = pBuf + 0x720;
         pool.mnNodeSize = 0xe4;
@@ -1771,13 +1770,13 @@ CatMap::CatMap(const Empty& a, const Empty& b)
 }
 
 // @ 0x00598540
-void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t instanceID)
+void SP::COps::EnsureBaseUnlocksForEditor(uint32_t instanceID)
 {
     PropListPtr list;
     int count = 0;
     uint32_t* arr = 0;
     if (PropertyManager()->GetPropertyList(instanceID, gEditorUnlockGroup, &list)) {
-        if (GetPropertyAsUint32Array(list.mpLegacy, 0x57e9439, &count, &arr)) {
+        if (((bool (*)(cPropertyList_s0059_8340* list, uint32_t id, int* count, uint32_t** out))&SP::GetPropertyAsUint32Array)(list.mpLegacy, 0x57e9439, &count, &arr)) {
             if (count % 2 == 0) {
                 Empty e1, e2;
                 CatMap map(e1, e2);
@@ -1809,7 +1808,7 @@ void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t insta
                     break;
                 if (rounds++ >= 100)
                     break;
-                random_shuffle(keys.mpBegin, keys.mpEnd, gRandom);
+                random_shuffle(keys.mpBegin, keys.mpEnd, SP::sMathRandom);
                 uint32_t* firstKey = keys.mpBegin;
                 uint32_t page = *firstKey;
 
@@ -1833,7 +1832,7 @@ void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t insta
                 FixedVec32<16> bits;
                 for (uint32_t m = itemW[2]; m != 0; m &= m - 1)
                     bits.push_back(Ctz32(m));
-                uint32_t bit = bits.mpBegin[gRandom.RandomUint32Uniform((uint32_t)(bits.mpEnd - bits.mpBegin))];
+                uint32_t bit = bits.mpBegin[SP::sMathRandom.RandomUint32Uniform((uint32_t)(bits.mpEnd - bits.mpBegin))];
 
                 if ((1ULL << bit) & (int64_t)(int)itemW[2]) {
                     RowKeyLoc k1 = MakeRowKey(cat, page, bit);
@@ -1852,7 +1851,7 @@ void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t insta
                             ItemIDLoc id;
                             id.instanceID = src->instanceID;
                             id.groupID = src->groupID;
-                            if (!IsItemUnlocked(id.instanceID, id.groupID)) {
+                            if (!Rejects(id.instanceID, id.groupID)) {
                                 *mStatus.index(id) |= 3;
                                 void* operator new(unsigned size, const char* tag, int a, int b, const char* file, int line);
                                 ListNode* n = (ListNode*)operator new(
@@ -1886,10 +1885,10 @@ void SP::cCollectableItems_s0059_8340::EnsureBaseUnlocksForEditor(uint32_t insta
 }
 
 // @ 0x00598b50
-RowIter2 RowMap::insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x)
+RowIter2 RBTreeHead::insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x)
 {
     struct Helper {
-        static __forceinline RowIter2 CallInsertUnique(RowMap* m, const RowValue& v) {
+        static __forceinline RowIter2 CallInsertUnique(RBTreeHead* m, const RowValue& v) {
             InsertResult2 r = m->DoInsertUnique_b52(v, TrueType());
             return r.first;
         }
@@ -1919,7 +1918,7 @@ RowIter2 RowMap::insert_hint_b52(RowIter2 pos, const RowValue& v, TrueType x)
 }
 
 // @ 0x00598cb0
-FixedVec4* RowMap::find_or_insert(const uint64_t& key)
+FixedVec4* RBTreeHead::find_or_insert(const uint64_t& key)
 {
     struct LocalIterTag {};
     struct LocalIter {
@@ -1959,14 +1958,14 @@ FixedVec4* RowMap::find_or_insert(const uint64_t& key)
         LocalRowValue(const uint64_t& k, const LocalFixedVec& vec) : first(k), second(vec) {}
     };
     struct Helper {
-        static __forceinline RowNode* CallFind(RowMap* m, const uint64_t& key) {
+        static __forceinline RowNode* CallFind(RBTreeHead* m, const uint64_t& key) {
             RowIter it;
-            m->find64(&it, (const RowKey*)&key);
+            m->FindRaw((void **)&it, (unsigned int *)((const RowKey*)&key));
             return it.node;
         }
-        static __forceinline RowNode* CallHint(RowMap* m, RowNode* p, const LocalRowValue& v) {
-            typedef void* (RowMap::*HintFn)(void*, LocalIter, const RowValue*, TrueType);
-            HintFn fn = (HintFn)&RowMap::insert_hint;
+        static __forceinline RowNode* CallHint(RBTreeHead* m, RowNode* p, const LocalRowValue& v) {
+            typedef void* (RBTreeHead::*HintFn)(void*, LocalIter, const RowValue*, TrueType);
+            HintFn fn = (HintFn)&RBTreeHead::insert_hint;
             RowIter it;
             (m->*fn)(&it, LocalIter(p), (const RowValue*)&v, TrueType());
             return it.node;
@@ -1986,7 +1985,7 @@ FixedVec4* RowMap::find_or_insert(const uint64_t& key)
 }
 
 // @ 0x00598db0
-void SP::cCollectableItems_s0059_8340::FUN_00598db0(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
+void SP::COps::FUN_00598db0(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
 {    ItemID key;
     key.instanceID = (uint32_t)a0;
     key.groupID = (uint32_t)a1;
@@ -2013,7 +2012,7 @@ void SP::cCollectableItems_s0059_8340::FUN_00598db0(int a0, int a1, int a2, int 
 
 // 0x00598db0 -- float-typed spelling used by AddCollectableItemInfo; forwards to the
 // bit-identical integer-typed definition above so both names resolve to real code.
-__declspec(noinline) void SP::cCollectableItems_s0059_8340::FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i)
+__declspec(noinline) void SP::COps::FUN_00598db0_f(int a, int b, int c, int d, int e, int f, int g, float h, int i)
 {
     FUN_00598db0(a, b, c, d, e, f, g, *(int*)&h, i);
 }
@@ -2029,11 +2028,11 @@ public:
 }
 __declspec(noinline) void SP::cCollectableItems_s00d0_e170::AddUnlock(Key k, int a, int b, int c, int d, int e, float f, int g)
 {
-    ((cCollectableItems_s0059_8340*)this)->FUN_00598db0((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
+    ((COps*)this)->FUN_00598db0((int)k.a, (int)k.b, a, b, c, d, e, *(int*)&f, g);
 }
 
 // @ 0x00598e90
-bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, int p2, int p3, int p4, int p5, int p6)
+bool SP::COps::AddCollectableItemInfo(int p0, int p1, int p2, int p3, int p4, int p5, int p6)
 {
     (void)p1;
     const volatile int* vp0 = (const volatile int*)&p0;
@@ -2062,7 +2061,7 @@ bool SP::cCollectableItems_s0059_8340::AddCollectableItemInfo(int p0, int p1, in
 
         FUN_00598db0_f((int)k, (int)(k >> 32), ival, p3, p4, p5, p6, fval, (int)lp.lookupId);
 
-        if (*(int*)(*(int*)(g_ptr15fd918 + 0x3c) + 0x118) != 0 || fval >= gF1) {
+        if (*(int*)(*(int*)(g_ptr15fd918 + 0x3c) + 0x118) != 0 || fval >= kOne) {
             if ((*mStatus.index(key) & 4) == 0) {
                 *mStatus.index(key) |= 1;
                 mUnlocked.push_back(key);
@@ -2114,13 +2113,13 @@ bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
                     int indexInPage;
                     int pageIndex;
                     int categoryIndex;
-                    SP::cSPPalette_s0059_9040* palette;
+                    SP::cSPPalette_s005c_7500* palette;
                     {
                         void* palSlot;
-                        void* palMem = operator new[](sizeof(SP::cSPPalette_s0059_9040), "Editor", 0, 0, 0, 0);
-                        SP::cSPPalette_s0059_9040* palNew = palMem ? ::new (palMem) SP::cSPPalette_s0059_9040() : 0;
+                        void* palMem = operator new[](sizeof(SP::cSPPalette_s005c_7500), "Editor", 0, 0, 0, 0);
+                        SP::cSPPalette_s005c_7500* palNew = palMem ? ::new (palMem) SP::cSPPalette_s005c_7500() : 0;
                         ((SP::RefCountSlot*)&palSlot)->Assign(palNew);
-                        palette = (SP::cSPPalette_s0059_9040*)palSlot;
+                        palette = (SP::cSPPalette_s005c_7500*)palSlot;
                     }
                     if (palette) {
                         if (palette->Init(key, paletteId, 0, 0, 0, 0, 0)) {
@@ -2144,14 +2143,14 @@ bool SP::cSpaceInventory::LoadConfiguration(int a, int b)
                                 cursor.mpObject->SetPalette(palette);
                                 unsigned categoryId;
                                 SP::cSPPaletteItem_s0059_9040* item =
-                                    (SP::cSPPaletteItem_s0059_9040*)cursor.mpObject->First(&categoryId, &indexInPage,
+                                    (SP::cSPPaletteItem_s0059_9040*)cursor.mpObject->GetFirst(&categoryId, &indexInPage,
                                                                    &pageIndex, &categoryIndex);
                                 while (item) {
                                     if (paletteFilter == 0 || paletteFilter == categoryId)
                                         AddCollectableItemInfo_rk(*(SP::ResourceKey*)&item->mInstanceID,
                                                                   (int)categoryId, pageIndex, indexInPage,
                                                                   categoryIndex);
-                                    item = (SP::cSPPaletteItem_s0059_9040*)cursor.mpObject->Next(&categoryId, &indexInPage,
+                                    item = (SP::cSPPaletteItem_s0059_9040*)cursor.mpObject->GetNext(&categoryId, &indexInPage,
                                                                          &pageIndex, &categoryIndex);
                                 }
                             }

@@ -5,9 +5,9 @@
 #include "game/types.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include <new>
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
@@ -28,7 +28,6 @@ double iat_floor(double);  // 0x011e0906
 namespace Style { unsigned int BlendColor(unsigned int, unsigned int); }  // 0x008fb7e0
 using EA::XHTML::DOM::Document;
 
-extern "C" void* g_pEmptyBuckets[2];    // 0x0154df28  eastl empty bucket array {0, -1}
 
 struct WideHashtable { void __thiscall DoFreeNodes(void** ppBuckets, unsigned nBuckets); };  // 0x00693230
 
@@ -61,7 +60,7 @@ public:
 };
 }
 namespace Style {
-struct RehashPolicy {
+} struct PoolRehashPolicy {
     float    mfMaxLoadFactor;   // +0x00
     float    mfGrowthFactor;    // +0x04
     uint32_t mnNextResize;      // +0x08
@@ -69,8 +68,8 @@ struct RehashPolicy {
         unsigned char mbFlag;           // +0
         unsigned int  mnNewBucketCount; // +4
     };
-    void FUN_00921440(Result* pOut, unsigned int nBucketCount, unsigned int nElementCount, int nArg);  // 0x00921440
-};
+    void GetRehashRequired(unsigned char *pOut, int nBucketCount, int nElementCount, int nArg);  // 0x00921440
+}; namespace Style { using ::PoolRehashPolicy;
 }
 // eastl wide-string hashtable whose DoFindNode backs the counter maps.
 namespace eastl {
@@ -88,6 +87,7 @@ public:
 }
 typedef eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> WideStringHashtable;
 typedef WideStringHashtable::node_type WideStringHashNode;
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 namespace Style {
 struct CounterMap {
@@ -111,7 +111,7 @@ struct CounterMap {
     node**   mpBucketArray;     // +0x04
     uint32_t mnBucketCount;     // +0x08
     uint32_t mnElementCount;    // +0x0c
-    RehashPolicy mRehashPolicy; // +0x10
+    PoolRehashPolicy mRehashPolicy; // +0x10
     uint32_t mField1c;          // +0x1c
 
     void  DoRehash(unsigned int nNewBucketCount);                                  // 0x008fbac0
@@ -124,7 +124,7 @@ struct CounterMap {
         mnBucketCount = 1;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
-        mpBucketArray = (node**)g_pEmptyBuckets;
+        mpBucketArray = (node**)eastl::gpEmptyBucketArray;
     }
 };
 }
@@ -216,8 +216,6 @@ extern "C" const u16* g_pAttrValue;     // 0x0154c700  -> L"value"
 extern "C" const u16* g_pAttrChecked;   // 0x0154c704  -> L"checked"
 extern "C" const u16* g_pAttrCheckbox;  // 0x0154c714  -> L"checkbox"
 extern "C" const u16* g_pAttrRadio;     // 0x0154c718  -> L"radio"
-extern "C" u16 g_wEmpty[];              // 0x01667bac  L""
-extern "C" u16 g_wEmptyLiteral[];       // 0x013ec468  L""
 void  Fn8e52e0(void* node);                              // 0x008e52e0  Node::~Node (thiscall)
 void  Fn620230(void* list);                              // 0x00620230  IntrusiveList::~IntrusiveList (thiscall)
 struct Node;
@@ -567,6 +565,7 @@ void Form::ExcludeGroups(Element* elem, const u16* group, const u16* value)
             self->ExcludeGroups((Element*)n, group, value);
     }
 }
+extern wchar_t gEmptyString16[];
 
 // @ 0x008e4ce0
 void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
@@ -586,9 +585,9 @@ void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
         int mode = kNone;
         mgr = (IFormControlMgr*)((Document*)elem->mpDocument)->mpFormControlMgr;
         elementType = elem->mElementType;
-        str.mpBegin = g_wEmpty;
-        str.mpEnd = g_wEmpty;
-        str.mpCapacity = g_wEmpty + 1;
+        str.mpBegin = ((u16*)gEmptyString16);
+        str.mpEnd = ((u16*)gEmptyString16);
+        str.mpCapacity = ((u16*)gEmptyString16) + 1;
         if (elementType == 0x17) {
             type = elem->GetAttrValue(g_pAttrType);
             if (type == 0 || _wcsicmp((const wchar_t*)type, L"text") == 0 ||
@@ -637,6 +636,7 @@ void Element::GatherValues(void* a, void* b)
     Element* self = this;
     ((Form*)self)->GatherControlValues(self, a, b, 0);
 }
+extern const wchar_t kEmptyString16[];
 
 // @ 0x008e4f20
 void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
@@ -660,22 +660,22 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
                         (*map)[name] = (const wchar_t*)value;
                 }
             } else {
-                mgr->SetValue(elem, value != 0 ? value : g_wEmptyLiteral);
+                mgr->SetValue(elem, value != 0 ? value : ((u16*)kEmptyString16));
             }
             break;
         }
         case 0x18: {
             const u16* value = elem->GetAttrValue(g_pAttrValue);
-            mgr->SetValue(elem, value != 0 ? value : g_wEmptyLiteral);
+            mgr->SetValue(elem, value != 0 ? value : ((u16*)kEmptyString16));
             break;
         }
         case 0x1a: {
             void (__thiscall* collect)(Element*, WStr16*) =
                 (void (__thiscall*)(Element*, WStr16*))(*(void***)elem)[0x8 / 4];
             WStr16 str;
-            str.mpBegin = g_wEmpty;
-            str.mpEnd = g_wEmpty;
-            str.mpCapacity = g_wEmpty + 1;
+            str.mpBegin = ((u16*)gEmptyString16);
+            str.mpEnd = ((u16*)gEmptyString16);
+            str.mpCapacity = ((u16*)gEmptyString16) + 1;
             collect(elem, &str);
             mgr->SetValue(elem, str.mpBegin);
             if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
@@ -699,7 +699,7 @@ void Form::Reset()
     map.mfMaxLoadFactor = 1.0f;
     map.mfGrowthFactor = 2.0f;
     map.mnBucketCount = 1;
-    map.mpBucketArray = (Style::CounterMap_s008e_4310::node**)g_pEmptyBuckets;
+    map.mpBucketArray = (Style::CounterMap_s008e_4310::node**)eastl::gpEmptyBucketArray;
     map.mnElementCount = 0;
     map.mnNextResize = 0;
     ResetControlValues(this, &map);
@@ -847,7 +847,7 @@ void CounterMap::DoRehash(unsigned int nNewBucketCount)
     node** pBucketArray = (node**)operator new[](nSize + 4, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
-    FUN_011e073e(pBucketArray, 0, nSize);
+    memset(pBucketArray, 0, nSize);
     pBucketArray[nNewBucketCount] = (node*)(unsigned int)~0;
     node* pNode;
     for (unsigned int i = 0; i < mnBucketCount; ++i) {
@@ -937,8 +937,8 @@ CounterMap::InsertResult CounterMap::insert(const value_type& value, const wchar
     node* pNode = (node*)((WideStringHashtable*)this)->DoFindNode((WideStringHashNode*)*pBucket, value.first, h);
     InsertResult res;
     if (pNode == 0) {
-        RehashPolicy::Result rr;
-        ((RehashPolicy*)((char*)this + 0x10))->FUN_00921440(&rr, cnt, mnElementCount, 1);
+        PoolRehashPolicy::Result rr;
+        ((PoolRehashPolicy*)((char*)this + 0x10))->GetRehashRequired((unsigned char *)&rr, cnt, mnElementCount, 1);
         node* pNew = (node*)operator new[](0xc, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);

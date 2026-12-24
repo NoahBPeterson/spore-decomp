@@ -138,7 +138,6 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 // ---- items of slice s00718640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void (__thiscall* FixedIdDoAssignFn)(void*, const u32*, const u32*, const void*);
 typedef void (__thiscall* TailFn)(void*, u8*, u8*);
-void* __cdecl xmemcpy(void* d, const void* s, size_t n);          // 0x011e0744
 // ---- items of slice s00718640 end
 
 // ---- items of slice s00719620 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -222,7 +221,7 @@ struct UVec {
     {
         uint32_t* first = mpBegin;
         uint32_t* last = mpEnd;
-        xmemcpy(first, last, (char*)mpEnd - (char*)last);
+        memcpy(first, last, (char*)mpEnd - (char*)last);
         mpEnd = mpEnd - (last - first);
     }
 };
@@ -923,21 +922,21 @@ struct V6View_mb {
         mpEnd -= (last - first);
     }
 };
-struct T208_mb {
+struct AppEditor {
     uint32_t w[52];
-    T208_mb& operator=(const T208_mb& o);   // 0x007179e0
+    AppEditor& operator=(const AppEditor& o);   // 0x007179e0
     void Destroy();                         // 0x007146c0
 };
-static inline void DestroyRange_mb(T208_mb* first, T208_mb* last)
+static inline void DestroyRange_mb(AppEditor* first, AppEditor* last)
 {
     for (; first < last; ++first)
         first->Destroy();
 }
 struct SecView_mb {
-    T208_mb* mpBegin; T208_mb* mpEnd; T208_mb* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
-    __forceinline void erase(T208_mb* first, T208_mb* last)
+    AppEditor* mpBegin; AppEditor* mpEnd; AppEditor* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
+    __forceinline void erase(AppEditor* first, AppEditor* last)
     {
-        T208_mb* d = CopyRange_mb(last, mpEnd, first);
+        AppEditor* d = CopyRange_mb(last, mpEnd, first);
         DestroyRange_mb(d, mpEnd);
         mpEnd -= (last - first);
     }

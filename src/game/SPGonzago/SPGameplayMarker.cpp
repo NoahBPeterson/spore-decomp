@@ -25,6 +25,10 @@
 #include "Simulator/cSpatialObject.h"
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" void FUN_00ac8750();
+namespace Simulator { class ISerializerWriteStream; bool WriteObjectPtr_0179c807(ISerializerWriteStream* stream, void* data); }
+void NoOp(void);
 using SP::cGameNounManager;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -241,9 +245,9 @@ extern Attribute_s01339640 g_1573ad8[9];   // 0x01573ad8
 void __cdecl FUN_00572840_0();
 void __cdecl FUN_00572840_1();
 void __cdecl FUN_00572840_2();
-void __cdecl FUN_00692ca0();
+
 void __cdecl FUN_00693090_3();
-void __cdecl FUN_00ac8750_0();
+
 void __cdecl FUN_00ac8780_0();
 void __cdecl FUN_00aca060_0();
 void __cdecl FUN_00b1fbf0();
@@ -253,12 +257,12 @@ void __cdecl FUN_00b1fbf0_v8();
 void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00b6f550_1();
 void __cdecl FUN_00b6f550_2();
-void __cdecl FUN_00bca960_0();
-void __cdecl FUN_00bca960_1();
-void __cdecl FUN_00bca960_2();
-void __cdecl FUN_00c2e4e0_0();
-void __cdecl FUN_00c2e4e0_1();
-void __cdecl FUN_00c2e4e0_2();
+
+
+
+
+
+
 void __cdecl FUN_00c3f130_0();
 void __cdecl FUN_00c3f130_1();
 // ---- items of slice s01339640x end
@@ -457,7 +461,7 @@ void FUN_01339640()
 {
     { Attribute_s01339640 a;
       a.name = "mType"; a.id = 0x03cd86cc;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_0;
       a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
       a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
@@ -465,7 +469,7 @@ void FUN_01339640()
       g_1573ad8[0] = a; }
     { Attribute_s01339640 a;
       a.name = "mId"; a.id = 0x03cd86d3;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_1;
       a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
       a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
@@ -473,7 +477,7 @@ void FUN_01339640()
       g_1573ad8[1] = a; }
     { Attribute_s01339640 a;
       a.name = "mDefinitionId"; a.id = 0x03cd86d7;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_2;
       a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
       a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
@@ -481,31 +485,31 @@ void FUN_01339640()
       g_1573ad8[2] = a; }
     { Attribute_s01339640 a;
       a.name = "mpAssociatedNoun"; a.id = 0x03cd86ee;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)ClearBuffer;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x1a4;
       g_1573ad8[3] = a; }
     { Attribute_s01339640 a;
       a.name = "mpNextMarker"; a.id = 0x03d0966c;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00c3f130_0; a.writeFunction = (void*)FUN_00bca960_1;
-      a.readTextFunction = (void*)FUN_00c2e4e0_1; a.writeTextFunction = (void*)ClearBuffer;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00c3f130_0; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b6f550_1; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x19c;
       g_1573ad8[4] = a; }
     { Attribute_s01339640 a;
       a.name = "mpHeadMarker"; a.id = 0x03d09670;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00c3f130_1; a.writeFunction = (void*)FUN_00bca960_2;
-      a.readTextFunction = (void*)FUN_00c2e4e0_2; a.writeTextFunction = (void*)ClearBuffer;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00c3f130_1; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b6f550_2; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x1a0;
       g_1573ad8[5] = a; }
     { Attribute_s01339640 a;
       a.name = "mNounPosition"; a.id = 0x03daa433;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
       a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
       a.validateFunction = (void*)FUN_00b1fbf0_v6; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
@@ -513,7 +517,7 @@ void FUN_01339640()
       g_1573ad8[6] = a; }
     { Attribute_s01339640 a;
       a.name = "mNounOrientation"; a.id = 0x03daa434;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32x4; a.writeFunction = (void*)Simulator::WriteInt32x4;
       a.readTextFunction = (void*)ParseVector4; a.writeTextFunction = (void*)FormatVector4;
       a.validateFunction = (void*)FUN_00b1fbf0_v7; a.toXmlFunction = (void*)Simulator::ToXmlKeyList;
@@ -521,8 +525,8 @@ void FUN_01339640()
       g_1573ad8[7] = a; }
     { Attribute_s01339640 a;
       a.name = "mbNounRemoved"; a.id = 0x03daa435;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00ac8750; a.writeFunction = (void*)FUN_00ac8780_0;
       a.readTextFunction = (void*)FUN_00693090_3; a.writeTextFunction = (void*)FormatBool8;
       a.validateFunction = (void*)FUN_00b1fbf0_v8; a.toXmlFunction = (void*)Simulator::ToXmlBool;
       a.offset = 0x1c4;

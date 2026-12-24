@@ -49,13 +49,13 @@ extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* p, int id) throw(...)
 struct FloatPairCtorA { FloatPairCtorA* FUN_00b93810(float a, float b); };  // 0xb93810
 struct FloatPairCtorB { FloatPairCtorB* FUN_00b93840(float a, float b); };  // 0xb93840
 struct CA { CA(float lo, float hi); };                                      // 0xb94a90
-struct CB { CB(); };                                                        // 0xb95050
+struct Sub_00acf230 { Sub_00acf230(); };                                                        // 0xb95050
 struct cChildList { void Add(unsigned int value, unsigned int object); };    // 0xb981a0
 
 void CVis::FUN_00ac8130()
 {
     void* a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
-    void* ta = a ? (void*)(new (a) CB) : 0;
+    void* ta = a ? (void*)(new (a) Sub_00acf230) : 0;
     void* b = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     void* tb = b ? (void*)((FloatPairCtorA*)b)->FUN_00b93810(0x41a00000, 0x41f00000) : 0;
     ((cChildList*)ta)->Add(1, (unsigned int)tb);
@@ -64,7 +64,7 @@ void CVis::FUN_00ac8130()
     ((cChildList*)ta)->Add(3, (unsigned int)tc);
     ((cChildList*)ta)->Add(1, (unsigned int)tb);
     a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
-    ta = a ? (void*)(new (a) CB) : 0;
+    ta = a ? (void*)(new (a) Sub_00acf230) : 0;
     b = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tb = b ? (void*)((FloatPairCtorA*)b)->FUN_00b93810(0x41700000, 0x41a00000) : 0;
     ((cChildList*)ta)->Add(1, (unsigned int)tb);
@@ -79,7 +79,7 @@ void CVis::FUN_00ac8130()
     ((cChildList*)ta)->Add(1, (unsigned int)tc);
     ((cChildList*)ta)->Add(1, (unsigned int)tb);
     a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
-    ta = a ? (void*)(new (a) CB) : 0;
+    ta = a ? (void*)(new (a) Sub_00acf230) : 0;
     c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? (void*)((FloatPairCtorA*)c)->FUN_00b93810(0x40400000, 0x40e00000) : 0;
     ((cChildList*)ta)->Add(1, (unsigned int)tc);
@@ -88,7 +88,7 @@ void CVis::FUN_00ac8130()
     ((cChildList*)ta)->Add(4, (unsigned int)tc);
     ((cChildList*)ta)->Add(1, (unsigned int)tb);
     a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
-    ta = a ? (void*)(new (a) CB) : 0;
+    ta = a ? (void*)(new (a) Sub_00acf230) : 0;
     c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? (void*)((FloatPairCtorA*)c)->FUN_00b93810(0x41700000, 0x41a00000) : 0;
     ((cChildList*)ta)->Add(1, (unsigned int)tc);

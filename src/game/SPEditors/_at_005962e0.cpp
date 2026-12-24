@@ -4,8 +4,8 @@
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
 namespace SP {
-struct cCollectableItems_s0059_3840 {  // defined in SPEditors/SPCollectableItems.cpp
-    bool IsItemUnlocked(unsigned __int64);  // 0x00595110
+struct cFilterTarget {  // defined in SPEditors/SPCollectableItems.cpp
+    bool Rejects(unsigned __int64);  // 0x00595110
 }; }
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
@@ -790,7 +790,7 @@ void cCollectableItems::LockItem(uint64_t id)
 // @ 0x00596da0
 bool cCollectableItems::UnlockItem(uint64_t id, int cost)
 {
-    if (!((SP::cCollectableItems_s0059_3840*)this)->IsItemUnlocked(id)) {
+    if (!((SP::cFilterTarget*)this)->Rejects(id)) {
         const int points = mUnlockPoints - cost;
         if (!cost || points >= 0) {
             mUnlockPoints = points;

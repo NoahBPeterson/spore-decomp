@@ -1,1 +1,2 @@
 0168b580 g_readVecSeed
+013eb938 vtbl_cEditorResource

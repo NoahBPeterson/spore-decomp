@@ -51,6 +51,7 @@ struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllo
 }; } }
 struct PoolNode;
 PoolNode* AllocPoolNode();  // 0x00f75fc0
+extern EA::Random::RandomLinearCongruential sRandom;
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Swarm::cBoundingBox;
@@ -202,10 +203,10 @@ namespace Random {
 class RandomLinearCongruential_s00f7_4fe0 { };   // 0x009360d0
 }
 }
-extern EA::Random::RandomLinearCongruential_s00f7_4fe0 sRandom_Swarm;                  // 0x016778dc
+
 static __forceinline double RandRange(double lo, double hi)
 {
-    double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform();
     double v = r * (hi - lo) + lo;
     if (v >= hi) return hi;
     if (v < lo) return lo;
@@ -635,7 +636,7 @@ struct SinCosEntry { float s, c; };
 }
 namespace EA {
 namespace Swarm {
-extern "C" SinCosEntry gSinCosTable[16];          // 0x01677840
+extern "C" SinCosEntry gSinCosTable[16] = {0};          // 0x01677840
 }
 }
 namespace EA {
@@ -2818,10 +2819,10 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
     float dotSq = dot * dot;
 
     if (dotSq < limit) {
-        if ((float)((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform() >= kFXRandThreshold) {
+        if ((float)((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform() >= kFXRandThreshold) {
             // pull the particle towards the emission axis by a random fraction
             float s = dot / distSqEmit;
-            double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
+            double r = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform();
             float t = (s / (float)sqrt((double)(distSqPos - s * dot))) * eps;
             float f = (float)(2.0 * (r + (1.0 - r) * (double)t));
             particle->mBase.mPosition = Vector3((emit.x * s - pos.x) * f + pos.x,

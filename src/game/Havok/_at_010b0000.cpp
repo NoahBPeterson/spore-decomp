@@ -2874,3 +2874,6 @@ float hkSimpleConstraintUtil_Collide(const float* m,
 	outv[0] = t0; outv[1] = t1; outv[2] = t2; outv[3] = 0.0f;
 	hkSimpleConstraintUtil_applyImpulse(m, outv, sa, sb);	return outv[0];
 }
+
+// Globals this file owns
+hkUint8 g_hkSolverKeycodeChecked;   // 0x016e5180

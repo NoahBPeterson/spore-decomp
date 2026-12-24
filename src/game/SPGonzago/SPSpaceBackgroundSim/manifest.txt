@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010210a0@@YG_NAAVcIObjectDatabaseOStream@SP@@@Z  010210a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021260@@YAPAXXZ  01021260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010212a0@@YAPAXXZ  010212a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?GetActivePlanet@SP@@YAPAXXZ  01021260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?GetActivePlanetRecord@SP@@YAPAVcPlanetRecord@1@XZ  010212a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010219b0@@YAXHPAUBioElemSort_010219b0@@@Z  010219b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?DeletingDtor@BgSimMgr@@QAEPAU1@E@Z  01021da0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _FUN_01021240  01021240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -7,6 +7,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+struct BasicString;
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00cecf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -44,9 +45,9 @@ virtual void v11();
     virtual bool GetPropertyList(unsigned id, PropList** out);   // +0x30
 };
 extern PropList* g_propList;             // 0x169c1e4
-struct EStr {                            // eastl::basic_string<char, allocator>
+struct BasicString {                            // eastl::basic_string<char, allocator>
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
-    void assign(const char* b, const char* e);       // 0x454cb0
+    BasicString *assign(char const *b, char const *e);       // 0x454cb0
 };
 template <unsigned N>
 struct TmpStr {                          // temporary built from a literal
@@ -62,43 +63,43 @@ struct TmpStr {                          // temporary built from a literal
     void Free() { if (c - b > 1 && b) operator delete[](b); }
 };
 #define SETSTR(field, lit) do { TmpStr<sizeof(lit)> t(lit); \
-    if ((EStr*)&t != &(field)) (field).assign(t.b, t.e); _ReadWriteBarrier(); t.Free(); } while (0)
+    if ((BasicString*)&t != &(field)) (field).assign(t.b, t.e); _ReadWriteBarrier(); t.Free(); } while (0)
 struct cBuildingTuning {
     float kSleepEnergyDelta, kSleepCost, kSleepCostSpace;
     int kSleepCapacity, kRoomsPerHouse;
     float kSleepMinStay, kSleepMaxStay;
-    EStr kSleepBuildingName;
+    BasicString kSleepBuildingName;
     float kEntertainmentDelta, kEntertainmentCost, kEntertainmentCostSpace;
     int kEntertainmentCapacity, kRoomsPerEntertainment;
     float kEntertainmentMinStay, kEntertainmentMaxStay;
-    EStr kEntertainmentBuildingName;
+    BasicString kEntertainmentBuildingName;
     float kCultureCost;
     int kCultureCapacity;
     float kCultureMinStay, kCultureMaxStay;
-    EStr kCulturalBuildingName;
+    BasicString kCulturalBuildingName;
     float kIndustryMoneyDeltaCity, kIndustryMoneyDeltaCiv, kIndustryMoneyTime;
     float kIndustryCost, kIndustryCostSpace;
     int kIndustryCapacity;
     float kIndustryMinStay, kIndustryMaxStay;
-    EStr kIndustryBuildingName;
+    BasicString kIndustryBuildingName;
     float kFarmFoodPerCreatureDeltaCity, kFarmFoodPerCreatureDeltaCiv, kFarmCost;
     int kFarmCapacity;
     float kFarmMinStay, kFarmMaxStay;
-    EStr kFoodBuildingName;
+    BasicString kFoodBuildingName;
     float kDiplomaticCost, kDiplomaticMinStay, kDiplomaticMaxStay;
     int kDiplomaticCapacity;
-    EStr kDiplomaticBuildingName;
+    BasicString kDiplomaticBuildingName;
     float kMarketBundleSellPriceCity, kMarketBundleSellPriceCiv, kMarketBuyFoodCost;
     int kMarketNumNPCsPerWorker, kMarketFoodBundleCapacity, kMarketGoodsBundleCapacity;
     float kMarketCost;
     int kMarketCapacity;
     float kMarketMinStay, kMarketMaxStay, kMarketMoneyTime, kMarketMoneyDeltaCity, kMarketMoneyDeltaCiv;
     float kMilitaryCost;
-    EStr kMilitaryBuildingName;
+    BasicString kMilitaryBuildingName;
     float kDefenseCost, kDefenseCostSpace;
-    EStr kDefenseBuildingName;
+    BasicString kDefenseBuildingName;
     float kMissionCost;
-    EStr kMissionBuildingName;
+    BasicString kMissionBuildingName;
     float kBuildingPadBorderSize, kCivicObjectCost;
 
     void SetValues();

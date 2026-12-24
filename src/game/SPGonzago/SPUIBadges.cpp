@@ -30,7 +30,7 @@ void* __cdecl FUN_00fe41c0(void* self, void* noun);    // 0x00fe41c0 cSPBadgeMan
 void* __cdecl FUN_00fe47a0(void* self, void* noun, void* a);  // 0x00fe47a0 GetBadgeDescription
 void* __cdecl FUN_00fe4830(void* self, void* noun, void* a);  // 0x00fe4830 GetBadgeHintActionString
 void* __cdecl FUN_00fe49a0(void* self, void* noun, void* a);  // 0x00fe49a0
-float __cdecl FUN_00fe6690(void* self, void* noun);    // 0x00fe6690
+float __cdecl GetScore(void* self, void* noun);    // 0x00fe6690
 void* __cdecl FUN_00fe6800(void* self, void* noun, void* a);  // 0x00fe6800
 u8    __cdecl FUN_00fe46a0(void* self, void* noun);    // 0x00fe46a0
 u8    __cdecl FUN_00fe4180(void* self, void* noun);    // 0x00fe4180 DoInsertValue
@@ -263,7 +263,7 @@ void __fastcall FUN_01063740(void* self, void* /*edx*/, int id)
   void* inner = (*(void* (__thiscall**)(void*))((char*)*(void**)wList + 0x10))(wList);
   float* r = (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)inner + 0x38))(inner);
   float width = r[2] - r[0];
-  float scale = ((float (__thiscall*)(void*, int))FUN_00fe6690)(tribe, id);
+  float scale = ((float (__thiscall*)(void*, int))GetScore)(tribe, id);
   float* r2 = (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)wList + 0x38))(wList);
   (*(void (__thiscall**)(void*, float, float))((char*)*(void**)wList + 0x74))(
       wList, scale * width, r2[3] - r2[1]);
@@ -368,7 +368,7 @@ void __fastcall FUN_01063a10(void* self, void* /*edx*/, void* arg1)
   float* r6 = (float*)(*(void* (__thiscall**)(void*))(*(void***)sub + 0x38 / 4))(sub);
   float h6 = r6[2] - r6[0];
 
-  float ratio = ((float(__thiscall*)(void*, void*))FUN_00fe6690)(badges, key);
+  float ratio = ((float(__thiscall*)(void*, void*))GetScore)(badges, key);
   u8 flag = ((u8(__thiscall*)(void*, void*))FUN_00fe4180)(badges, used);
   u8 flag2 = ((u8(__thiscall*)(void*, void*))FUN_00fe46a0)(badges, key);
   u8 enabled;
@@ -491,7 +491,7 @@ struct PanelBaseS {
 struct BadgeMgrS {                                     // cSPBadgeManager
     void* FUN_00fe41c0(void* noun);                    // 0x00fe41c0 cSPBadgeManager::GetReplacement
     void* FUN_00fe5520(void* out, u32 id);             // 0x00fe5520 GetBadgeImageKey
-    float FUN_00fe6690(void* noun);                    // 0x00fe6690
+    float GetScore(unsigned int noun);                    // 0x00fe6690
     u8    FUN_00fe46a0(void* noun);                    // 0x00fe46a0
     u8    FUN_00fe4180(void* noun);                    // 0x00fe4180
     void* FUN_00575ea0();                              // 0x00575ea0 GetDefaultIconDrawable
@@ -504,7 +504,7 @@ struct SimCardMgrS {
     void  FUN_00e30e20(void* a, u32 b, void* c, void* d, void* e);   // 0x00e30e20
 };
 struct FeedListS {
-    void* FUN_00662960(u32 key);                       // 0x00662960 FeedList::Find
+    int FUN_00662960(void *key);                       // 0x00662960 FeedList::Find
 };
 namespace SP { struct cSPBadgeManager { unsigned int FUN_00fe4150(unsigned int) const; }; }  // 0x00fe4150
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -552,7 +552,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
   SP::cGameNounManager* game = (SP::cGameNounManager*)SpaceGameGet();
   char* tribe = (char*)game->GetPlayerTribe();
 
-  char* feed = (char*)((FeedListS*)*(void**)(p + 0x1a4))->FUN_00662960(0x62146e6d);
+  char* feed = (char*)((FeedListS*)*(void**)(p + 0x1a4))->FUN_00662960((void *)0x62146e6d);
   if (feed == 0) return;
 
   // Feed source: count + begin pointer of the tribe's badge-noun list.
@@ -615,7 +615,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
       u8 isState3 = (st == 3) ? 1 : 0;
       float ratio;
       if (isState3) ratio = 0.0f;
-      else ratio = ((BadgeMgrS*)tribe)->FUN_00fe6690((void*)noun);
+      else ratio = ((BadgeMgrS*)tribe)->GetScore((unsigned int)((void*)noun));
       u8 owned = ((BadgeMgrS*)tribe)->FUN_00fe4180((void*)repl);
       u8 hidden2 = ((BadgeMgrS*)tribe)->FUN_00fe46a0((void*)noun);
 

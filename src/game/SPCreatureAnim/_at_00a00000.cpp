@@ -201,7 +201,7 @@ struct QueuedBlender_s00a0_0980 {
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c970
 };
-struct XC {
+struct S9a3220 {
     void* FUN_009a34a0();
     void  FUN_009a3630();
     void  FUN_009ae1c0();
@@ -386,12 +386,12 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
     uint* cr;
     if (((FreeList*)gAnimObjectFreeList)->begin == ((FreeList*)gAnimObjectFreeList)->end) {
         void* p = operator new[](0xe0, "Anim/aid", 0, 0, 0, 0);
-        void* nv = p ? ((XC*)p)->FUN_009a34a0() : 0;
+        void* nv = p ? ((S9a3220*)p)->FUN_009a34a0() : 0;
         void* old = c->mAnim;
         if (nv != old) {
             if (nv) ((S_0099c970*)nv)->f();
             c->mAnim = nv;
-            if (old) ((XC*)old)->FUN_009a3630();
+            if (old) ((S9a3220*)old)->FUN_009a3630();
         }
         cr = (uint*)b->mCreature;
     } else {
@@ -400,15 +400,15 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
         if (nv != old) {
             if (nv) ((S_0099c970*)nv)->f();
             c->mAnim = nv;
-            if (old) ((XC*)old)->FUN_009a3630();
+            if (old) ((S9a3220*)old)->FUN_009a3630();
         }
         uint* tail = &gAnimObjectFreeList[1];
         *tail -= 4;
         void* v = (void*)*(uint*)(*tail);
-        if (v) ((XC*)v)->FUN_009a3630();
+        if (v) ((S9a3220*)v)->FUN_009a3630();
         cr = (uint*)b->mCreature;
     }
-    ((XC*)c->mAnim)->FUN_009a3220(a2, (uint)b->mCreature, FUN_009a4550(*cr, a2));
+    ((S9a3220*)c->mAnim)->FUN_009a3220(a2, (uint)b->mCreature, FUN_009a4550(*cr, a2));
     ((AnimGoal*)c)->Init();
     c->mActiveD4 = true;
     ((GoalObj*)c->mAnim)->field_ad = 1;
@@ -478,7 +478,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     if (c->mAnim != 0 && c->mAnimBaked != 0 && c->mStatus != 0 &&
                         c->mWeight98 > 0.0f) {
                         float t = c->mWeight98 / mEaseTime;
-                        XC* pBaked = (XC*)c->mAnimBaked;
+                        S9a3220* pBaked = (S9a3220*)c->mAnimBaked;
                         pBaked->FUN_009afe90(pBaked->FUN_009ac2b0() * c->mBakeScale, (uint)mCreature, 1, 1.0f - t, t);
                     }
                 }
@@ -530,7 +530,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         if (mQueueHead == 0xffffffffu)
             mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
         else
-            mPrimary = ((XC*)this)->FUN_009ff040();
+            mPrimary = ((S9a3220*)this)->FUN_009ff040();
     }
     {
         uint* p = mActive;
@@ -602,12 +602,12 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     if (c->mAnim != 0) {
                         void* oa = c->mAnim;
                         c->mAnim = 0;
-                        ((XC*)oa)->FUN_009a3630();
+                        ((S9a3220*)oa)->FUN_009a3630();
                     }
                     if (c->mAnimBaked != 0) {
                         void* ob = c->mAnimBaked;
                         c->mAnimBaked = 0;
-                        ((XC*)ob)->FUN_009ae1c0();
+                        ((S9a3220*)ob)->FUN_009ae1c0();
                     }
                     memset(&c->mDeferred[0][0], 0, 0x60);
                     c->mDeferredIdx = 0;

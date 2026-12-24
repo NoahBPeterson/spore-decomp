@@ -18,6 +18,9 @@ extern "C" char g_15820f8[];
 #include "cSPUILayout.h"
 #include "EA/Variant.h"
 #include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" char const kEastlAllocFile[];
 unsigned int ColorRGBToU32(float const *);
 void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable : 4100)
@@ -38,7 +41,6 @@ namespace SP {
 extern cSlotVTable gSlotVtbl;                            // 0x01479070
 }
 namespace SP {
-void __cdecl operator_delete_array(void* p);             // 0x00f47380
 }
 namespace SP {
 class cCountedSlot {
@@ -91,7 +93,7 @@ struct Ext {
     void* Civ();                                   // 0x00bd9bf0
     float GetFloat98() { return *(float*)((char*)this + 0x98); }
     int   V_bd9bb0();                              // 0x00bd9bb0
-    int   V_bd9b70();                              // 0x00bd9b70
+    int   CountEmptyTurrets();                              // 0x00bd9b70
     int   V_bd8a00();                              // 0x00bd8a00
     int   V_bd8b10();                              // 0x00bd8b10
     int   V_bd8110();                              // 0x00bd8110
@@ -145,7 +147,6 @@ typedef void  (__thiscall* FnV)(void*);
 typedef char  (__thiscall* FnC2)(void*, u32, u32);
 typedef void  (__thiscall* FnGet3)(void*, u32, u32, void**);
 typedef char  (__thiscall* FnGet2)(void*, u32, void**);
-extern "C" char  __cdecl SP_GetPropertyAsKeyInstance(void*, u32, u32*); // 0x006a12a0
 extern "C" char  __cdecl TryGetUIntProperty(void*, u32, u32*) throw(...);       // 0x00410370
 extern "C" char  __cdecl GetPropertyAsText(void*, u32, void*) throw(...);       // 0x006a1360
 struct CString14 {
@@ -180,7 +181,6 @@ extern char g_vtbl_01478cc4[];                      // 0x01478cc4
 extern char g_vtbl_01478ca0[];                      // 0x01478ca0
 extern char g_vtbl_01478c90[];                      // 0x01478c90
 extern void* g_169d3cc;                             // 0x0169d3cc
-void __cdecl op_delete(void* p);
 void __fastcall base_ctor_00b70820(void* p);        // 0x00b70820
 void __fastcall gonzago_dtor(void* p);
 class cStarRecordVector {
@@ -221,7 +221,7 @@ cGonzagoMissionSubsystem* cGonzagoMissionSubsystem::Destroy(unsigned char flags)
     v->~cStarRecordVector();
     gonzago_dtor(this);
     if (flags & 1)
-        op_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -237,11 +237,9 @@ cMissionManagerFactory* cMissionManagerFactory::Construct()
 }
 
 // ---- items of slice s00d01820 begin (lifted byte-exact; rbtree pair-key copy subtree)
-extern "C" unsigned char g_013ebb38[];    // 0x013ebb38 EASTL allocator file name
-extern "C" unsigned char g_013f09b4[];    // 0x013f09b4 "Simulator" allocation tag
+extern "C" unsigned char g_13f09b4[];    // 0x013f09b4 "Simulator" allocation tag
 struct C_00e2b7f0_s00d01820 { int FUN_00e2b7f0(unsigned int, unsigned int); };  // 0x00e2b7f0 DoCreateNode
 struct C_00d01820_s00d01820 { int FUN_00d01820(unsigned int, unsigned int); };  // 0x00d01820 self-recursion
-extern "C" int __cdecl FUN_00f473a0(...);   // 0x00f473a0 EASTL allocator
 
 // @ 0x00d01820
 extern "C" int __fastcall FUN_00d01820(char* value, int unused, int obj, int value2)
@@ -258,7 +256,7 @@ extern "C" int __fastcall FUN_00d01820(char* value, int unused, int obj, int val
     int ptr = *(int*)((char*)obj + 4);
     if (ptr != 0) {
         do {
-            ptr2 = (int)FUN_00f473a0((unsigned int)24, (unsigned int)(int)g_013f09b4, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+            ptr2 = (int)(int)operator new[]((unsigned int)((unsigned int)24), (const char*)((unsigned int)(int)g_13f09b4), (int)((unsigned int)0), (unsigned int)((unsigned int)0), (const char*)((unsigned int)(int)((unsigned char*)kEastlAllocFile)), (int)((unsigned int)209));
             ptr3 = ptr2 + 16;
             if (ptr3 != 0) {
                 *(int*)ptr3 = *(int*)((char*)ptr + 0x10);
@@ -408,7 +406,7 @@ struct il2c_vc5 {
 extern "C" unsigned char g_013f01bc[];    // 0x013f01bc
 extern "C" void __cdecl FUN_009399c0(...);
 struct C_00bd9bf0 { int FUN_00bd9bf0(); };
-struct C_00bf01f0 { int FUN_00bf01f0(unsigned int, unsigned int); };
+struct CStub { int FUN_00bf01f0(int, unsigned char); };
 
 // @ 0x00d06f00
 extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
@@ -470,13 +468,13 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
     t1007 = (int)((C_00bd9bf0*)(t1005))->FUN_00bd9bf0();
     t1010 = (int)(t1007);
     t1011 = (int)(t1010);
-    t1012 = (int)((C_00bf01f0*)(t1011))->FUN_00bf01f0((unsigned int)((int)0), (unsigned int)((int)0));
+    t1012 = (int)((CStub*)(t1011))->FUN_00bf01f0((unsigned int)((int)0), (unsigned int)((int)0));
     t1015 = (int)(t1010);
     t1016 = (int)(t1012);
-    t1017 = (int)((C_00bf01f0*)(t1015))->FUN_00bf01f0((unsigned int)((int)1), (unsigned int)((int)0));
+    t1017 = (int)((CStub*)(t1015))->FUN_00bf01f0((unsigned int)((int)1), (unsigned int)((int)0));
     t1020 = (int)(t1010);
     t1021 = (int)(t1017);
-    t1022 = (int)((C_00bf01f0*)(t1020))->FUN_00bf01f0((unsigned int)((int)2), (unsigned int)((int)0));
+    t1022 = (int)((CStub*)(t1020))->FUN_00bf01f0((unsigned int)((int)2), (unsigned int)((int)0));
     t1025 = (int)(*(int*)((char*)(t1004) + 4));
     v_l68 = (int)(t1022);
     t1026 = (int)((cSPUILayout*)(t1025))->FindWindowByID((unsigned int)((int)103114497), (unsigned int)((int)1));
@@ -556,7 +554,7 @@ void* __thiscall cCountedSlot::FUN_00d070b0(uint32_t flags)
     if (p4)
         p4->Destroy();
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace SP
@@ -576,7 +574,7 @@ void* __thiscall cCountedSlot2::FUN_00d07590(uint32_t flags)
     if (p4)
         p4->Destroy();
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace SP
@@ -678,7 +676,7 @@ int C103::GetValue(int which)
         return b - a;
     }
     case 2: {
-        int a = ((Ext*)*(void**)(p + 8))->V_bd9b70();
+        int a = ((Ext*)*(void**)(p + 8))->CountEmptyTurrets();
         int b = ((Ext*)*(void**)(p + 8))->V_bd8b10();
         return b - a;
     }
@@ -708,7 +706,7 @@ int C103::CanAffordEmpire(int* desc)
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
     int kind;
-    u8 got = SP_GetPropertyAsKeyInstance((void*)s, 0x2196ad5, (u32*)&kind);
+    u8 got = SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)((void*)s), 0x2196ad5, (u32*)&kind);
     int outcome = 0;    // 0: run the dispatch check below, 1: return 1, 2: return 2
     if (got != 0) {
         u32 k = (u32)kind;
@@ -833,7 +831,7 @@ int Obj84D0::Do(Request84D0* req, Props84D0* out)
     ((FnGet3)(*(void***)pm)[0x2c / 4])(pm, req->mn00, req->mn08, &prop);
 
     u32 key = 0;
-    if (SP_GetPropertyAsKeyInstance(prop, 0x2196ad5, &key)) {
+    if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)prop, 0x2196ad5, &key)) {
         switch (key) {
         case 0x42bf8c1d:
         case 0x2b885df4:
@@ -891,7 +889,7 @@ int Obj84D0::Do(Request84D0* req, Props84D0* out)
             goto done4;
         case 0x8bfac054: {
             u32 v = 0;
-            if (SP_GetPropertyAsKeyInstance(prop, 0x5338876f, &v) && v == 0x98e03c0d) {
+            if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)prop, 0x5338876f, &v) && v == 0x98e03c0d) {
                 if (out) {
                     ((CString14*)out)->Load(0x496bfb26, 0x10d, 0);
                     out->mStr14.Load(0x496bfb26, 0x20d, 0);

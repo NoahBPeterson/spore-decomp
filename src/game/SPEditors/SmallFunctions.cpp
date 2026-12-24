@@ -1,6 +1,7 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
 #include "EA/Variant.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -335,10 +336,8 @@ struct VObj {
     virtual void* v255(unsigned int id) = 0;
 };
 
-extern void __cdecl EASTL_allocator_deallocate(void*);
 
 extern "C" {
-void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int) throw();
 }
 inline void* operator new(unsigned, void* p) throw() { return p; }
 inline void operator delete(void*, void*) {}
@@ -413,7 +412,6 @@ struct WStr { void assign(const wchar_t* b, const wchar_t* e); };
 
 typedef unsigned int size_t;
 
-void* EAL(size_t size, const char* name, int flags, unsigned dbg, const char* file, int line);
 
 // @ 0x00554140
 void* FUN_00554140(IObj* p) { return p ? p->Cast(0x30bdee3) : 0; }
@@ -462,8 +460,8 @@ void* Target_s0059_39a0::GetUnlockedItems() { return (void*)&field; }
 // @ 0x00593a10
 struct E_00593a10 { int v;  };
 struct V_00593a10 { E_00593a10 *b; E_00593a10 *e; int size() const { return e - b; } E_00593a10& operator[](int i) { return b[i]; } };
-struct cItemTracker_s0059_3a10 { unsigned pad0[6999]; V_00593a10 m; int GetNumSlots(int i); };
-int cItemTracker_s0059_3a10::GetNumSlots(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
+struct cItemTracker { unsigned pad0[6999]; V_00593a10 m; int GetNumSlots(int i); };
+int cItemTracker::GetNumSlots(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
 
 // @ 0x005994b0
 extern "C" void* FUN_005994b0(VObj* p) throw(...) {
@@ -520,15 +518,15 @@ extern "C" void* FUN_005c2570(VObj* const& p) throw(...) {
 // @ 0x005c2e50
 struct E_005c2e50 { int v; int p; };
 struct V_005c2e50 { E_005c2e50 *b; E_005c2e50 *e; int size() const { return e - b; } E_005c2e50& operator[](int i) { return b[i]; } };
-struct cSPPaletteCategoryUI_s005c_2e50 { unsigned pad0[34]; V_005c2e50 m; int GetPageUI(int i); };
-int cSPPaletteCategoryUI_s005c_2e50::GetPageUI(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
+struct CategoryUI { unsigned pad0[34]; V_005c2e50 m; int GetPageUI(int i); };
+int CategoryUI::GetPageUI(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
 
 // @ 0x005c5de0
 #pragma pack(push, 1)
 struct E_005c5de0 { int v; char p[0]; };
-struct cSPPalette_s005c_5de0 { char pad[0xc]; E_005c5de0 *arr; int GetCategory(int i); };
+struct cSPPalette_s005c_5de0 { char pad[0xc]; E_005c5de0 *arr; int GetCategoryUI(int i); };
 #pragma pack(pop)
-int cSPPalette_s005c_5de0::GetCategory(int i) { return arr[i].v; }
+int cSPPalette_s005c_5de0::GetCategoryUI(int i) { return arr[i].v; }
 
 // @ 0x005c6620
 struct cSPPaletteItem_s005c_6620 { char pad[0x4c]; bool field; bool IsHidden(); };
@@ -549,47 +547,47 @@ int cSPPalettePage_s005c_7f00::GetItem(int i) { return arr[i].v; }
 // @ 0x005c7f10
 struct V_005c7f10 { virtual void v0(); virtual void v1(); virtual void f(); };
 struct E_005c7f10 { V_005c7f10* p;  };
-struct VecStub_s005c_7f10 { E_005c7f10* b; E_005c7f10* e; void DtorSharedLibVec(); };
-void VecStub_s005c_7f10::DtorSharedLibVec() {
+struct cVectorBase { E_005c7f10* b; E_005c7f10* e; void DtorSharedLibVec(); };
+void cVectorBase::DtorSharedLibVec() {
  E_005c7f10* last = e;
  for (E_005c7f10* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x005c8480
-extern const char s_005c8480[]; extern const char n_005c8480[];
-struct IP_005c8480 {
+extern "C" const char kEastlAllocFile[]; extern const char n_005c8480[];
+struct SpRefSlot {
   RefObj* p;
-  IP_005c8480(const IP_005c8480& o) throw() : p(o.p) { if (p) p->v1(); }
-  IP_005c8480& operator=(const IP_005c8480& o) throw() { RefObj* q = o.p; RefObj* old = p; if (q != old) { if (q) q->v1(); p = q; if (old) old->v2(); } return *this; }
+  SpRefSlot(const SpRefSlot& o) throw() : p(o.p) { if (p) p->v1(); }
+  SpRefSlot& operator=(const SpRefSlot& o) throw() { RefObj* q = o.p; RefObj* old = p; if (q != old) { if (q) q->v1(); p = q; if (old) old->v2(); } return *this; }
 };
-extern "C" IP_005c8480* __cdecl FUN_005c1dc0(IP_005c8480*, IP_005c8480*, IP_005c8480*) throw();
-struct V_005c8480 {
-  IP_005c8480 *b, *e, *c;
-  void f(IP_005c8480* pos, const IP_005c8480& v);
+extern "C" SpRefSlot* __cdecl FUN_005c1dc0(SpRefSlot*, SpRefSlot*, SpRefSlot*) throw();
+struct SpHandlerVec {
+  SpRefSlot *b, *e, *c;
+  void f(SpRefSlot* pos, const SpRefSlot& v);
   static unsigned newcap(unsigned n) { return n > 0 ? 2 * n : 1; }
-  static IP_005c8480* alloc(unsigned n) { return n ? (IP_005c8480*)EASTL_allocator_allocate(n * sizeof(IP_005c8480), n_005c8480, 0, 0, s_005c8480, 0xd1) : 0; }
+  static SpRefSlot* alloc(unsigned n) { return n ? (SpRefSlot*)operator new[](n * sizeof(SpRefSlot), n_005c8480, 0, 0, kEastlAllocFile, 0xd1) : 0; }
 };
-void V_005c8480::f(IP_005c8480* pos, const IP_005c8480& v) {
+void SpHandlerVec::f(SpRefSlot* pos, const SpRefSlot& v) {
   if (e != c) {
-    const IP_005c8480* pv = &v;
+    const SpRefSlot* pv = &v;
     if (pv >= pos && pv < e) ++pv;
-    if (e) ::new((void*)e) IP_005c8480(*(e - 1));
+    if (e) ::new((void*)e) SpRefSlot(*(e - 1));
     FUN_005c1dc0(pos, e - 1, e);
     *pos = *pv;
     ++e;
   } else {
     unsigned n = newcap(e - b);
-    IP_005c8480* nb = alloc(n);
+    SpRefSlot* nb = alloc(n);
     int d1 = (char*)pos - (char*)b;
-    IP_005c8480* np = (IP_005c8480*)memcpy(nb, b, d1);
+    SpRefSlot* np = (SpRefSlot*)memcpy(nb, b, d1);
     np += d1 >> 2;
-    if (np) ::new((void*)np) IP_005c8480(v);
+    if (np) ::new((void*)np) SpRefSlot(v);
     ++np;
     int d2 = (char*)e - (char*)pos;
-    np = (IP_005c8480*)memcpy(np, pos, d2);
+    np = (SpRefSlot*)memcpy(np, pos, d2);
     np += d2 >> 2;
-    if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+    if (b && ((int*)b)[-1]) operator delete[](b);
     b = nb; e = np; c = nb + n;
   }
 }
@@ -605,7 +603,7 @@ struct C_005c9c30 { E_005c9c30* b; E_005c9c30* e; void Run(); };
 void C_005c9c30::Run() {
  E_005c9c30* last = e;
  for (E_005c9c30* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x005ca900
@@ -626,8 +624,8 @@ extern "C" void* FUN_005ca960(VObj* p) throw(...) {
 // @ 0x005cae30
 struct E_005cae30 { int v;  };
 struct V_005cae30 { E_005cae30 *b; E_005cae30 *e; int size() const { return e - b; } E_005cae30& operator[](int i) { return b[i]; } };
-struct cSPPaletteUI_s005c_ae30 { unsigned pad0[13]; V_005cae30 m; int GetCategory(int i); };
-int cSPPaletteUI_s005c_ae30::GetCategory(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
+struct PaletteCtrl { unsigned pad0[13]; V_005cae30 m; int GetCategoryUI(int i); };
+int PaletteCtrl::GetCategoryUI(int i) { if (i >= 0 && i < m.size()) return m[i].v; return 0; }
 
 // @ 0x005ce260
 struct S_005ce260 { int get(); };
@@ -695,8 +693,8 @@ extern "C" void* FUN_005e1fd0(VObj* const& p) throw(...) {
 
 // @ 0x005e2ca0
 struct M_005e2ca0_00605300 { void FUN_00605300(); };
-struct cSPEditorVerbIcon_s005e_2ca0 { char pad[372]; M_005e2ca0_00605300* p; void RefreshLevel(); };
-void cSPEditorVerbIcon_s005e_2ca0::RefreshLevel() { if (p) p->FUN_00605300(); }
+struct PopupCalls { char pad[372]; M_005e2ca0_00605300* p; void RefreshLevel(); };
+void PopupCalls::RefreshLevel() { if (p) p->FUN_00605300(); }
 
 // @ 0x005e2cb0
 struct Rollover;
@@ -747,13 +745,13 @@ Obj00606c30* Obj00606c30::init() { vp = vt_00606c30; return this; }
 // @ 0x0060c4a0
 struct obj_0060c4a0 { virtual void v0(); virtual void v1(); virtual void v2(); };
 struct node_0060c4a0 { node_0060c4a0* mpNext; node_0060c4a0* mpPrev; obj_0060c4a0* mpObj; };
-struct list_0060c4a0 { node_0060c4a0* mpNext; node_0060c4a0* mpPrev; void clear_0060c4a0(); };
-void list_0060c4a0::clear_0060c4a0() {
+struct List { node_0060c4a0* mpNext; node_0060c4a0* mpPrev; void clear_0060c4a0(); };
+void List::clear_0060c4a0() {
     node_0060c4a0* p = mpNext;
     while ((void*)p != (void*)this) {
         node_0060c4a0* q = p; p = p->mpNext;
         obj_0060c4a0* o = q->mpObj; if (o) o->v2();
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -761,12 +759,12 @@ void list_0060c4a0::clear_0060c4a0() {
 unsigned int FUN_0060c630() { return 0x055eb78eu; }
 
 // @ 0x0060d280
-extern char g_015d1160;
+extern "C" int kDefaultInt32Value;
 #pragma pack(push, 1)
 struct Property_s0060_d280 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *GetValueInt32Alt(); };
 #pragma pack(pop)
 void *Property_s0060_d280::GetValueInt32Alt() {
-  if (type != 9 && type != 0x10) return &g_015d1160;
+  if (type != 9 && type != 0x10) return (char*)&kDefaultInt32Value;
   if (fl & 0x30) return p;
   return type ? this : 0;
 }
@@ -814,7 +812,7 @@ struct C_0065cd30 { E_0065cd30* b; E_0065cd30* e; void Run(); };
 void C_0065cd30::Run() {
  E_0065cd30* last = e;
  for (E_0065cd30* i = b; i < last; ++i) { I_0065cd30* q = i->p; if (q) q->Release(); }
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x00661380
@@ -836,11 +834,11 @@ struct C_00666a40 { unsigned pad[45]; V_00666a40* p; void m(int a0); };
 void C_00666a40::m(int a0) { V_00666a40* q = p; if (q) q->f(a0); }
 
 // @ 0x0066aec0
-extern const char s_013ebb38[]; extern const char s_013eb430[];
+extern "C" const char kEastlAllocFile[]; extern const char s_013eb430[];
 struct V_0066aec0 { char* b; char* e; char* c;
   V_0066aec0* init(size_t n, int a);
 };
-V_0066aec0* V_0066aec0::init(size_t n, int a) { b = n ? (char*)EAL(n * 4, s_013eb430, 0, 0, s_013ebb38, 209) : 0; e = b; c = b + n * 4; return this; }
+V_0066aec0* V_0066aec0::init(size_t n, int a) { b = n ? (char*)operator new[](n * 4, s_013eb430, 0, 0, kEastlAllocFile, 209) : 0; e = b; c = b + n * 4; return this; }
 
 // @ 0x006723e0
 void* FUN_006723e0(VObj* p) {
@@ -925,3 +923,6 @@ int S_00f04060::Count() const { return (int)(mEnd - mBegin); }
 struct PaletteCtx_s00f0_d3e0 { char pad[0x108]; int field; void* NounId(); };
 #pragma pack(pop)
 void* PaletteCtx_s00f0_d3e0::NounId() { return (void*)&field; }
+
+// Globals this file owns
+unsigned int g_016c7a28;   // 0x016c7a28

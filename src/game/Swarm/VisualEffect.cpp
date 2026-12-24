@@ -26,6 +26,10 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+extern const float g_zero;
+extern "C" char vtbl_GmeIComponent[];
+extern float const kOne;
+extern "C" void* const kRefCountBaseVtbl[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IUnknown32; } }
 struct cRetailEffectParams {  // defined in SPEngine/SPAppGameModelEffect.cpp
@@ -61,7 +65,6 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 
 // Retail constants, vtables, and external helpers (address in comment).
 extern "C" const float DAT_01485720;                            // 0x01485720 (1.0f)
-extern const float g_zero;                           // 0x013eb1bc (0.0f)
 extern "C" const Vector3f g_defaultPosition;             // 0x01677a2c
 extern "C" const Vector3f g_defaultWorldUp;              // 0x01677a04
 extern const float g_defaultRangeMin;                // 0x016779fc
@@ -74,11 +77,9 @@ extern const float g_prerollTimeStep;                // 0x01457e0c
 extern void* g_visualEffectVtable;                   // 0x01457e50
 extern void* g_visualEffectComponentVtable;          // 0x01457e14
 extern void* g_visualEffectRefCountVtable;           // 0x01457e10
-extern void* g_refCountBaseVtable;                   // 0x013ef094
-extern void* g_componentBaseVtable;                  // 0x013f21d4
 extern void* g_componentBaseRefCountVtable;          // 0x013f2194
 
-extern EA::Random::RandomLinearCongruential g_swarmRng; // 0x016778dc
+extern EA::Random::RandomLinearCongruential sRandom;
 namespace EA { namespace Messaging { Server* GetServer(); } } // 0x00883860
 
 // Interface mirror of EA::Swarm::cIBone (src/game/include/EA/Swarm/cIBone.h has unnamed slots).
@@ -783,7 +784,7 @@ void VisualEffectRetail::Start(int param)
         mStartTransition = param;
     }
     if (mSeed)
-        g_swarmRng.SetSeed(mSeed);
+        sRandom.SetSeed(mSeed);
     ComponentRecLayout* end = mComponentRecs.mpEnd;
     for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec)
         rec->Component()->Start(param);
@@ -1188,7 +1189,7 @@ extern const Matrix3 kSwarmMatrix3Identity;  // 0x01677ad8
 
 Vector3 Normalize(const Vector3& v);        // 0x006e6df0 (cdecl, sret)
 float SmoothStepClamp(float x, float lo, float hi);  // 0x00a81de0
-float FastAtan2(float y, float x);          // 0x00a78d90
+} float FastAtan2(float y, float x); namespace mig_a82d90 { using ::FastAtan2;          // 0x00a78d90
 
 static inline Vector3 Cross(const Vector3& a, const Vector3& b) {
     return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
@@ -1207,7 +1208,7 @@ template <int N> struct bitset_s00a82d90 {
     void reset(int i) { mWord &= ~(1u << i); }
 };
 
-struct cTransform_s00a82d90 {
+} using namespace ::mig_a82d90; struct GroundCoverTransform {
     enum { kScale = 1, kRotation = 2, kOffset = 4 };
     uint16_t mFlags;
     uint16_t mModCount;
@@ -1215,15 +1216,15 @@ struct cTransform_s00a82d90 {
     float mScale;
     Matrix3 mRotation;
 
-    cTransform_s00a82d90()
+    GroundCoverTransform()
         : mFlags(0), mModCount(0), mOffset(kSwarmVector3Zero), mScale(1.0f),
           mRotation(kSwarmMatrix3Identity) {}
-    cTransform_s00a82d90(const cTransform_s00a82d90& t)
+    GroundCoverTransform(const GroundCoverTransform& t)
         : mFlags(t.mFlags), mModCount(t.mModCount), mOffset(t.mOffset), mScale(t.mScale),
           mRotation(t.mRotation) {}
-    cTransform_s00a82d90& operator=(const cTransform_s00a82d90& t);  // 0x00537dc0
-    void PreTransformBy(const cTransform_s00a82d90& t);              // 0x00537f40
-    void Apply(Vector3& v) const;                                    // 0x007cdee0
+    GroundCoverTransform& operator=(const GroundCoverTransform& t);  // 0x00537dc0
+    void PreTransformBy(const GroundCoverTransform& t);              // 0x00537f40
+    void TransformVectorByMatrix(Vector3& v) const;                                    // 0x007cdee0
     void RotateZ(float angle);                                       // 0x007d1ac0
     void Reset();                                                    // 0x00832dc0
     void FixPoint(const Vector3& p);                                 // 0x00a72bf0
@@ -1265,10 +1266,10 @@ struct cTransform_s00a82d90 {
         mFlags |= kOffset;
         ++mModCount;
     }
-};
-typedef cTransform_s00a82d90 cTransform;
+}; namespace mig_a82d90 { using ::GroundCoverTransform;
+typedef GroundCoverTransform cTransform;
 
-struct XformMsg_s00a82d90 : cTransform_s00a82d90 {
+struct XformMsg_s00a82d90 : GroundCoverTransform {
     XformMsg_s00a82d90();  // 0x00434040
 };
 
@@ -1380,7 +1381,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagScreenSizeRange)) {
         Vector3 pos(mCmptSourceTransform.mOffset);
-        mCmptRigidTransform.Apply(pos);
+        mCmptRigidTransform.TransformVectorByMatrix(pos);
         const Matrix4& proj = mGlobalParams->mProjectionMatrix;
         float x0 = proj.row[0].v3.x, x1 = proj.row[0].v3.y, x2 = proj.row[0].v3.z;
         float y0 = proj.row[1].v3.x, y1 = proj.row[1].v3.y, y2 = proj.row[1].v3.z;
@@ -1432,7 +1433,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagViewRelative)) {
         cTransform t;
         Vector3 pos(mCmptSourceTransform.mOffset);
-        mCmptRigidTransform.Apply(pos);
+        mCmptRigidTransform.TransformVectorByMatrix(pos);
         const cGlobalParams* gp = mGlobalParams;
         if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagCameraFacing)) {
             Vector3 up(gp->mCameraOrientation.row[2]);
@@ -1495,8 +1496,6 @@ template <class T> struct RefCountTemplate_s00a83bd0 {
     T mRefCount;
 };
 
-extern const float g_1485720;  // 0x01485720 1.0f
-extern const float g_1485378;  // 0x01485378 0.0f
 
 struct Vector3_s00a83bd0 { float x, y, z; };
 typedef Vector3_s00a83bd0 Vector3;
@@ -1648,7 +1647,7 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
 
         if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpaceRigid)) {
             mRigidTransform.mModCount++;
-            mRigidTransform.mScale = g_1485720;
+            mRigidTransform.mScale = kOne;
             mRigidTransform.mRotation = mGlobalParams->mCameraOrientation;
             mRigidTransform.mFlags |= cTransform::kRotation;
             mRigidTransform.mModCount++;
@@ -1659,7 +1658,7 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
         }
         if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpace)) {
             mSourceTransform.mModCount++;
-            mSourceTransform.mScale = g_1485720;
+            mSourceTransform.mScale = kOne;
             mSourceTransform.mRotation = mGlobalParams->mCameraOrientation;
             mSourceTransform.mFlags |= cTransform::kRotation;
             mSourceTransform.mModCount++;
@@ -1677,7 +1676,7 @@ void cVisualEffect_s00a83bd0::ApplyEffect(float timeScale, float dt, cComponentS
             dirty = true;
 
         float lo = mLODSizeScale[0];
-        if (lo >= g_1485378) {
+        if (lo >= g_zero) {
             float old = mSizeScaleLOD;
             mSizeScaleLOD = (mLODSizeScale[1] - lo) * dt + lo;
             if (dirty || mSizeScaleLOD != old)
@@ -1714,10 +1713,10 @@ void cVisualEffect_s00a83bd0::SetTransforms(const cTransform& source, const cTra
 // @ 0x00a83c00
 VisualEffectStorage* VisualEffectStorage::Construct()
 {
-    vftRefCount = &g_refCountBaseVtable;
+    vftRefCount = ((void**)kRefCountBaseVtbl);
     mnRefCount = 0;
     _ReadWriteBarrier();
-    vftComponent = &g_componentBaseVtable;
+    vftComponent = ((void**)vtbl_GmeIComponent);
     vftRefCount = &g_componentBaseRefCountVtable;
     _ReadWriteBarrier();
     vftVisualEffect = &g_visualEffectVtable;

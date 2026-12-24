@@ -11,7 +11,7 @@ bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsig
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
-struct cEffectsParserAnon {
+struct cEffectsParser_s00a6_f110__g7 {
     void AddAnonDescription(void* args, int type, void* desc, bool flag);   // 0x00a6fd40
 };
 
@@ -90,7 +90,7 @@ struct String_00f94df0 {
 struct SequenceCommand_00f94df0 {
     virtual void Execute(EA::ArgScript::cArguments* arguments);
     char mPad04[8];
-    cEffectsParserAnon* mpParser;         // +0x0c
+    cEffectsParser_s00a6_f110__g7* mpParser;         // +0x0c
 };
 // @ 0x00f94df0
 void SequenceCommand_00f94df0::Execute(EA::ArgScript::cArguments* arguments)

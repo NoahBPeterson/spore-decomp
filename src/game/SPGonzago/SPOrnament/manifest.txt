@@ -4,7 +4,7 @@
 ../src/game/SPGonzago/SPOrnament.cpp  ??0cMovableDestructibleOrnament@@QAE@XZ  00c68e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ??1cMovableDestructibleOrnament@@QAE@XZ  00c68ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?Ef30@COrn@@QAEHH@Z  00c68f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPOrnament.cpp  ?Write@cTotemPole@@QAE_NPAVcOutStream@@@Z  00c8d330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?Write@cTotemPole@@QAE_NPAUcOutStream@@@Z  00c8d330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ??0cTotemPole@@QAE@XZ  00c8d6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ??1cTotemPole@@UAE@XZ  00c8d800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?resize@Vec0C@@QAEXIABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00c8de50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

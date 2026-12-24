@@ -218,6 +218,8 @@ MessageServer* __cdecl GetMessageServer();                    // 00883860
 struct AppSystemObj;
 AppSystemObj* __cdecl SP_AppSystem();                         // 0067dd00
 #include "SP/cGameTimeManager.h"
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
 // Declarations the functions below use (from _at_00640000.cpp).
 // ---- support for the asset-data / timeline-card helpers (slice s006414e0) ---
@@ -264,7 +266,6 @@ struct Key3 {
 struct Entry { uint32_t a, b, c, d; };
 
 namespace eastl {
-RBNode* RBTreeIncrement(RBNode*);
 }
 
 namespace eastl {
@@ -331,7 +332,7 @@ struct KVHintIter {
     RBNode* mpNode;
     explicit KVHintIter(RBNode* p) : mpNode(p) {}
     KVHintIter(const KVHintIter& x) : mpNode(x.mpNode) {}
-    KVHintIter& operator++() { mpNode = eastl::RBTreeIncrement(mpNode); return *this; }
+    KVHintIter& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
 };
 
 struct KVHintResult { KVHintIter first; bool second; };
@@ -356,7 +357,6 @@ struct NodeBase;
 }
 
 namespace port_00643940 {
-NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);
 }
 
 template <> void VecT<Entry>::Reserve(uint32_t n);
@@ -394,7 +394,7 @@ KVHintIter KVHintMap::DoInsertValue(KVHintIter position, const KV& value, Tag)
 // Declarations the functions below use (from _at_00640000.cpp).
 typedef VecT<uint32_t> VecU;
 
-struct Hub {
+struct HubC {
     char pad[0x10];
     bool GetEventIDs(VecU* v);
     void Init();
@@ -449,14 +449,14 @@ struct Channel_s00643940 : Base, Object {};
 }
 
 namespace port_00643940 {
-struct TreeNode {
+} using namespace ::port_00643940; struct TreeNode {
     TreeNode* mpNodeRight;
     TreeNode* mpNodeLeft;
     TreeNode* mpNodeParent;
     char      mnColor;
     int       mnKey[3];
     Base*     second;               // +0x1c
-};
+}; namespace port_00643940 { using ::TreeNode;
 }
 
 namespace port_00643940 {
@@ -466,7 +466,7 @@ struct Iterator {
     TreeNode* operator->() const { return mpNode; }
     Iterator& operator++()
     {
-        mpNode = (TreeNode*)RBTreeIncrement((const NodeBase*)mpNode);
+        mpNode = (TreeNode*)RBTreeIncrement((RBNode *)((const NodeBase*)mpNode));
         return *this;
     }
     bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
@@ -475,7 +475,7 @@ struct Iterator {
 
 namespace port_00643940 {
 // eastl::map
-struct ObjectMap {
+} using namespace ::port_00643940; struct ObjectMap {
     int       mnCompare;
     TreeNode* mpRight;              // +0x04
     TreeNode* mpLeft;
@@ -498,7 +498,7 @@ struct ObjectMap {
         mnColor = 0;
         mnSize = 0;
     }
-};
+}; namespace port_00643940 { using ::ObjectMap;
 }
 
 namespace port_00643940 {
@@ -597,7 +597,7 @@ struct ItemList {
 }
 
 namespace port_00643940 {
-struct Hub {
+struct HubC {
     int         mnData00[18];
     ObjectMap   mObjects;           // +0x48
     int         mnData60[6];
@@ -741,7 +741,7 @@ Hub2::Hub2() {
 
 namespace port_00643940 {
 // @ 0x00643940
-void Hub::Clear()
+void HubC::Clear()
 {
     for (Iterator it = mObjects.begin(); it != mObjects.end(); ++it)
         it->second->Remove();

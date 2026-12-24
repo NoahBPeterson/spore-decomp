@@ -116,13 +116,13 @@ class IWindowMethods : public EA::COM::IUnknown32 {
 };
 
 // Concrete time function helpers inheriting cISPUIBehaviorTimeFunction (headers omit subclasses).
-class RampTimeFunction : public cISPUIBehaviorTimeFunction {
+class cSPUIBehaviorTimeFunctionRamp : public cISPUIBehaviorTimeFunction {
  public:
-  RampTimeFunction* Construct();                            // 0x007fd460
+  cSPUIBehaviorTimeFunctionRamp* Construct();                            // 0x007fd460
   void SetParams(float duration, float preDelay, float postDelay); // 0x007fd4a0
 };
 
-class SmoothRampTimeFunction : public RampTimeFunction {
+class SmoothRampTimeFunction : public cSPUIBehaviorTimeFunctionRamp {
  public:
   SmoothRampTimeFunction* Construct(float easeIn, float easeOut); // 0x007fd570
 };
@@ -356,7 +356,7 @@ class SPUIAnimatorImpl {
 void SPUIAnimatorImpl::ReleaseVtableSlot() {}
 
 // Retail cSPUIAnimationSequence layout mirror using AnimInfoVector.
-struct SPUIAnimationSequenceImpl {
+struct AnimationSequence {
     void* vptr;
     SPUIAnimatorImpl* mpAnimator;
     AnimInfoVector mAnimInfos;
@@ -459,7 +459,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
     out->mpTimeFunction = 0;
     void* alloc = GetDefaultAllocator_009512c0();
     void* mem = AllocAligned(0x48, 4, "SPUICreateAnimationTimerRamp", (EA::Allocator::ICoreAllocator*)alloc);
-    RampTimeFunction* obj = mem ? static_cast<RampTimeFunction*>(mem)->Construct() : 0;
+    cSPUIBehaviorTimeFunctionRamp* obj = mem ? static_cast<cSPUIBehaviorTimeFunctionRamp*>(mem)->Construct() : 0;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
         if (obj)
@@ -487,7 +487,7 @@ cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
 
 // Stand-ins for the out-of-line DampedPeriodic time-function calls at 0x007fd610 / 0x007fd650.
 struct DampedCtor_s007f6170 { int FUN_007fd610(unsigned int); };
-struct DampedParams_s007f6170 { void FUN_007fd650(float, float, float, float, float, unsigned int); };
+struct cSPUIBehaviorTimeFunctionDampedPeriodic { void SetParams(float, float, float, float, float, int); };
 extern "C" unsigned char g_01415404[];  // 0x01415404 (allocation debug name)
 
 // @ 0x007f6170
@@ -518,7 +518,7 @@ extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
         if (t1017 != 0)
             ((EA::COM::IRefCount*)t1017)->Release();
     }
-    ((DampedParams_s007f6170*)t1016)->FUN_007fd650(duration, preDelay, postDelay, freq, amp, (unsigned int)phase);
+    ((cSPUIBehaviorTimeFunctionDampedPeriodic*)t1016)->SetParams(duration, preDelay, postDelay, freq, amp, (unsigned int)phase);
     return out;
 }
 
@@ -2153,7 +2153,6 @@ struct Vec88_s007f8c20 {
 };
 extern "C" AInfo88_s007f8c20* __cdecl copy_animinfo88_s007f8c20(
     AInfo88_s007f8c20* first, AInfo88_s007f8c20* last, AInfo88_s007f8c20* dst);  // 0x007f7b30
-extern "C" void __cdecl eastl_free_s007f8c20(void* p);
 
 class cSPUIAnimator_s007f8c20 {
   public:
@@ -2264,7 +2263,7 @@ cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20()
     AInfo88_s007f8c20* e2 = v->mpEnd;
     v->DoDestroy(v->mpBegin, e2);
     if (v->mpBegin != 0 && ((int*)v->mpBegin)[-1] != 0)
-        eastl_free_s007f8c20(v->mpBegin);
+        operator delete[](v->mpBegin);
 }
 
 // @ 0x007f8d10
@@ -2335,7 +2334,7 @@ void cSPUIAnimator_s007f8c20::ClearAll()
 }
 
 // @ 0x007f8fd0
-void SPUIAnimationSequenceImpl::AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type)
+void AnimationSequence::AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type)
 {
     AnimInfoStorage tmp;
     tmp.InitDefault();

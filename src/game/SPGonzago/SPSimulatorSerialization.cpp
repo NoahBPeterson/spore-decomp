@@ -286,7 +286,7 @@ bool ReadTimer(ISerializerReadStream* stream, void* data)
 // Pointer attributes: drop the old object, then read the new one by property id.
 
 // @ 0x00ae9e00
-bool ReadObjectPtr_ee9b2232(ISerializerReadStream* stream, void* data)
+bool Read_00ae9e00_s01357f40(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;
@@ -338,7 +338,7 @@ bool ReadObjectPtr_4f396a66(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00b02540
-bool ReadObjectPtr_ce9f6639(ISerializerReadStream* stream, void* data)
+bool Read_00b02540(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;
@@ -351,7 +351,7 @@ bool ReadObjectPtr_ce9f6639(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00b20540
-bool ReadObjectPtr_52aa6117(ISerializerReadStream* stream, void* data)
+bool Read_00b20540(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;
@@ -364,7 +364,7 @@ bool ReadObjectPtr_52aa6117(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00b20510
-bool ReadObjectPtr_d0036e08(ISerializerReadStream* stream, void* data)
+bool Read_00b20510(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;
@@ -377,7 +377,7 @@ bool ReadObjectPtr_d0036e08(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00bd0cb0
-bool ReadObjectPtr_02e71a5a(ISerializerReadStream* stream, void* data)
+bool Read_00bd0cb0_s01357f40(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot1** slot = static_cast<IRefObjectSlot1**>(data);
     IRefObjectSlot1* old = *slot;
@@ -390,7 +390,7 @@ bool ReadObjectPtr_02e71a5a(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00bceb00
-bool ReadObjectPtr_707459f0(ISerializerReadStream* stream, void* data)
+bool Read_00bceb00_s01357f40(ISerializerReadStream* stream, void* data)
 {
     IRefObjectSlot2** slot = static_cast<IRefObjectSlot2**>(data);
     IRefObjectSlot2* old = *slot;
@@ -558,3 +558,13 @@ bool ToXmlResourceKey(void* out, const char* name, int flags)
 }
 
 }  // namespace Simulator
+
+// Globals this file owns
+extern "C" wchar_t g_13f3ab0[] = L"float";   // 0x013f3ab0
+extern "C" wchar_t g_13f5890[] = L"int32_t";   // 0x013f5890
+extern "C" wchar_t g_13f6230[] = L"uint8_t";   // 0x013f6230
+extern "C" wchar_t g_13f6240[] = L"uint64_t";   // 0x013f6240
+extern "C" wchar_t g_1401158[] = L"uint32_t";   // 0x01401158
+extern "C" wchar_t g_145a188[] = L"cSPVector3";   // 0x0145a188
+extern "C" wchar_t g_145a1a0[] = L"EA::String16";   // 0x0145a1a0
+extern "C" wchar_t g_145ba2c[] = L"cSPQuaternion";   // 0x0145ba2c

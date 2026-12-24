@@ -142,14 +142,14 @@ struct cDownloadDialog {
 
 Obj_t* __cdecl SP_MessageServer();                   // 0x0067dcc0
 
-// The retail galaxy game-entry state machine.  Only FUN_00df53d0 is rebuilt here; the object is
+// The retail galaxy game-entry state machine.  Only SetPaused is rebuilt here; the object is
 // viewed through GalaxyView_s00df_47b0, so its layout is not needed for this method.
 struct cGalaxyGameEntryUIStateMachine {
-    void FUN_00df53d0(bool show);   // 0x00df53d0
+    void SetPaused(bool show);   // 0x00df53d0
 };
 
 // @ 0x00df53d0
-void cGalaxyGameEntryUIStateMachine::FUN_00df53d0(bool show)
+void cGalaxyGameEntryUIStateMachine::SetPaused(bool show)
 {
     GalaxyView_s00df_47b0* view = (GalaxyView_s00df_47b0*)this;
     EA::UTFWin::IWindow* window = view->mLayout54.FindWindowByID(0x431e538, true);

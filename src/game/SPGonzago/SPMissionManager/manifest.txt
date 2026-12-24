@@ -12,9 +12,9 @@
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00febf80@cSPMissionManager@SP@@QAEHPAX@Z  00febf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00febfd0@@YAEPAXPAI@Z  00febfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec010@@YAHPAH@Z  00fec010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec8a0@cSPMissionManager_s00fe_c590@@QAE_NPAX@Z  00fec8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec900@cSPMissionManager_s00fe_c590@@QAE_NPAX@Z  00fec900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00feca20@cSPMissionManager_s00fe_c590@@QAEXPAVcSPMission@@@Z  00feca20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec8a0@C_00fec590_s01012910@@QAE_NPAX@Z  00fec8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec900@C_00fec590_s01012910@@QAE_NPAX@Z  00fec900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00feca20@C_00fec590_s01012910@@QAEXPAVcSPMission@@@Z  00feca20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fecc40@tRecVec@@QAEXPAUtRec38@@0@Z  00fecc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fecfc0@cTimerList@@QAEXABUtTimerValue@@@Z  00fecfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?RemoveMission@cSPMissionManager_s00fe_d430@@QAE_NPAUcSPMission_s00fe_d430@@@Z  00fedca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -48,7 +48,7 @@
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_01396930@@YAXXZ  01396930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?InitE229@Simulator@@YAXXZ  01396a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?InitForGame@cSPMissionManager_s00fe_d430@@QAEXXZ  00fedb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fece20@cSPMissionManager_s00fe_c590@@QAEXXZ  00fece20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fece20@C_00fec590_s01012910@@QAEXXZ  00fece20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?Write@cSPMissionManager@SP@@QAEEPAX@Z  00febb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00feca80@@YAXPAVcOutStream@@PAUtSerializeNode@@@Z  00feca80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?DestroyAll@cTimerList@@QAEXXZ  00fecb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -57,9 +57,9 @@
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec3c0@@YAPAXPAVcIObjectDatabaseOStream@SP@@PAE@Z  00fec3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00febf20@cSPMissionManager@SP@@QAEXPAX@Z  00febf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec4e0@cSPMissionManager@SP@@QAEXXZ  00fec4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fecbb0@cSPMissionManager_s00fe_c590@@QAEXI@Z  00fecbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fecbf0@cSPMissionManager_s00fe_c590@@QAEIXZ  00fecbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fecbb0@C_00fec590_s01012910@@QAEXI@Z  00fecbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fecbf0@C_00fec590_s01012910@@QAEIXZ  00fecbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?AddRecentMissionA@cSPMissionManager_s00fe_d430@@QAEXPAUcSPMission_s00fe_d430@@_N@Z  00fed890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec960@cSPMissionManager_s00fe_c590@@QAE_NPAVcSPMission@@@Z  00fec960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fec960@C_00fec590_s01012910@@QAE_NPAVcSPMission@@@Z  00fec960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?GetMissionManager@SP@@YAPAXXZ  00feb9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?FUN_00fee930@cSPMissionManager_s00fe_e3d0@@QAEDH@Z  00fee930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

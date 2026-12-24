@@ -23,6 +23,10 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPIdentity.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+namespace SP { void* GetUFOSimulator(); }
+extern const wchar_t kEmptyString16[];
+extern float const g_13ec4b8;
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace civroll {
 struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
@@ -101,7 +105,6 @@ namespace SP {
 extern const float gAltZ;          // 0x015b853c
 }
 namespace SP {
-extern const float gEpsilon;       // 0x013ec4b8
 }
 namespace SP {
 extern const float gDotThreshold;  // 0x013eb960
@@ -160,10 +163,10 @@ struct SubsystemVec {
 };
 }
 namespace SP {
-struct cGameNounManager_s0104_4360 {
+} namespace Ns00ae6240 { using namespace ::SP; struct cGameNounManager_s00ae6240 {
     NounQueryResult* __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340 (SP::cGameNounManager::GetGameDataVector)
-    SubsystemVec* GetSubsystemVec(void* id);               // 0x00ae7200
-};
+    int *GetSubsystemVec(void *id);               // 0x00ae7200
+}; } namespace SP { using ::Ns00ae6240::cGameNounManager_s00ae6240;
 }
 namespace SP {
 struct cPlanetView {
@@ -208,7 +211,6 @@ struct cTriggerMgr {
 };
 }
 namespace SP {
-void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
 extern "C" void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag) throw(...); // 0x00ac9310
@@ -220,7 +222,7 @@ Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* fa
 namespace SP {
 }
 namespace SP {
-struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
+} namespace Ns00ae8390 { struct Host { bool IsActive(); }; } namespace SP { using ::Ns00ae8390::Host;             // 0x00ae9390
 }
 namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
@@ -235,14 +237,14 @@ extern "C" void* __cdecl SpaceGameGet() throw(...);                             
 namespace SP {
 static __forceinline bool TravelToSystem(uint32_t actionId)
 {
-    cGameNounManager_s0104_4360* nouns = (cGameNounManager_s0104_4360*)NounManager();
+    cGameNounManager_s00ae6240* nouns = (cGameNounManager_s00ae6240*)NounManager();
     NounQueryResult* result = nouns->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00acdff0,
         (void*)0x00b1e500, (void*)0x018c43e8);
     if (result->mVector.mpBegin == result->mVector.mpEnd)
         return false;
 
-    void* simulator = GetUFOSimulator();
+    void* simulator = ::SP::GetUFOSimulator();
     cSPPlayerInventory* inventory = ((cSPSimulatorSpaceGame*)simulator)->GetPlayerInventory();
     void* key = inventory->mKeySource.GetKey();
     cLocatedNoun* noun = (cLocatedNoun*)FUN_00ac9310(&result->mVector, key, 0);
@@ -251,7 +253,7 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
 
     Vector3 pos = *noun->mPositionSource.GetPosition();
 
-    float invLen = 1.0f / SqrtF(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + gEpsilon);
+    float invLen = 1.0f / SqrtF(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + ::g_13ec4b8);
     Vector3 forward;
     forward.x = pos.x * invLen;
     forward.y = pos.y * invLen;
@@ -272,7 +274,7 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
     right.y = axisY * forward.x - axisX * forward.y;
     right.z = axisX * forward.z - axisZ * forward.x;
     float rightLen = 1.0f / SqrtF(right.x * right.x + right.y * right.y
-                                            + right.z * right.z + gEpsilon);
+                                            + right.z * right.z + ::g_13ec4b8);
     right.x *= rightLen;
     right.y *= rightLen;
     right.z *= rightLen;
@@ -281,7 +283,7 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
     up.x = right.z * forward.y - right.y * forward.z;
     up.y = right.y * forward.x - right.x * forward.y;
     up.z = right.x * forward.z - right.z * forward.x;
-    float upLen = 1.0f / SqrtF(up.x * up.x + up.y * up.y + up.z * up.z + gEpsilon);
+    float upLen = 1.0f / SqrtF(up.x * up.x + up.y * up.y + up.z * up.z + ::g_13ec4b8);
     up.x *= upLen;
     up.y *= upLen;
     up.z *= upLen;
@@ -299,7 +301,6 @@ static __forceinline bool TravelToSystem(uint32_t actionId)
 // ---- items of slice s01044360 end
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t kEmptyString16[];                          // 0x013ec468 (L"")
 struct cTerraformTuning
 {
 	EA::AutoRefCount<SP::cPropertyList> mPropList;                 // +0x00
@@ -655,7 +656,7 @@ struct Vec3f { float x, y, z; };
 struct Color4f { float r, g, b, a; };
 struct Civilization;
 
-struct MinimapWin {
+struct cSPUIMinimapWin_s00e0_f050 {
     void RemoveIcon(void* icon, int a, int b);
     void AddIcon(void* owner, void* data, int a, int b);
 };
@@ -767,7 +768,6 @@ extern const float g_1499ce8;   // 0x01499ce8  1.52587890625e-05f
 struct SimplePropertyList {
     bool GetDescription(uint32_t id) const;
 };
-extern SimplePropertyList* g_spAppProperties;   // 0x015fd918
 
 static void AssignIconRef(MinimapIconData& data, void* src)
 {
@@ -790,7 +790,7 @@ void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self)
 }
 
 // @ 0x01041c30
-void __cdecl FUN_01041c30(void* icon, MinimapWin* win)
+void __cdecl FUN_01041c30(void* icon, cSPUIMinimapWin_s00e0_f050* win)
 {
     if (icon != 0 && win != 0)
         win->RemoveIcon(icon, 1, 0);
@@ -807,17 +807,17 @@ float __cdecl FUN_01041cd0(float a, float b, float c)
 // @ 0x01041cf0
 void __cdecl FUN_01041cf0()
 {
-    g_spAppProperties->GetDescription(0x23ba1fb);
+    reinterpret_cast<SimplePropertyList*&>(::SP::sAppProperties)->GetDescription(0x23ba1fb);
 }
 
 // @ 0x01041d10
-void __cdecl FUN_01041d10()
+void __cdecl IsGamePaused()
 {
-    g_spAppProperties->GetDescription(0x23ba1fc);
+    reinterpret_cast<SimplePropertyList*&>(::SP::sAppProperties)->GetDescription(0x23ba1fc);
 }
 
 // @ 0x01041d50
-void __cdecl FUN_01041d50(MinimapSource* src, MinimapWin* win)
+void __cdecl FUN_01041d50(MinimapSource* src, cSPUIMinimapWin_s00e0_f050* win)
 {
     if (src == 0 || win == 0)
         return;
@@ -853,7 +853,7 @@ void __cdecl FUN_01041d50(MinimapSource* src, MinimapWin* win)
 }
 
 // @ 0x01041f00
-void __cdecl FUN_01041f00(MinimapSource* src, MinimapWin* win)
+void __cdecl FUN_01041f00(MinimapSource* src, cSPUIMinimapWin_s00e0_f050* win)
 {
     if (src == 0 || win == 0)
         return;
@@ -927,12 +927,12 @@ bool __cdecl FUN_01044920()
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {
-        if (!((CommScreen_1044920*)SP::GetCommManager())->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
+        if (!((Host*)SP::GetCommManager())->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
-            if (inventory->HasItem(gInterplanetaryDriveItemId) && !((char*)GetUFOSimulator())[0x20]) {
-                SubsystemVec* vec = ((cGameNounManager_s0104_4360*)NounManager())->GetSubsystemVec(g_142db2a);
+            if (inventory->HasItem(gInterplanetaryDriveItemId) && !((char*)::SP::GetUFOSimulator())[0x20]) {
+                SubsystemVec* vec = (SP::SubsystemVec *)(((cGameNounManager_s00ae6240*)NounManager())->GetSubsystemVec(g_142db2a));
                 ISubsystem_1044920** it = (ISubsystem_1044920**)vec->mpBegin;
                 ISubsystem_1044920** last = (ISubsystem_1044920**)vec->mpEnd;
                 for (; it != last; ++it) {
@@ -973,3 +973,10 @@ void* SP::GetTerraformTuning()
 // globals this file uses, with the values the game starts with
 float DAT_014853bc = 30.0f;  // 0x014853bc
 float _HK_REAL_ONE = 1.0f;  // 0x01485720
+
+// Globals this file owns
+extern const float g_1499ce8;   // 0x01499ce8
+extern const float g_channelR;   // 0x01572b54
+extern const float g_channelG;   // 0x01572b58
+extern const float g_channelB;   // 0x01572b5c
+char gTerraformTuning[4];   // 0x016e0d04

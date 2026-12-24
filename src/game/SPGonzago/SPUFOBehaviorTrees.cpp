@@ -398,9 +398,9 @@ enum {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern const Vec3  g_originThread;                            // 0x0169f444 (x/y/z)
-extern "C" char g_13eecd8[];                                  // 0x013eecd8 (20.0f)
+extern "C" const float g_kTwenty;
 extern "C" char g_14853e0[];                                  // 0x014853e0 (4.0f)
-extern "C" char g_13f0e84[];                                  // 0x013f0e84
+extern float g_f400;                                          // 0x013f0e84  400.0
 struct UFOAbduction_s00dc1570 {
     int  __thiscall FUN_00bc96a0(int, int);                   // 0x00bc96a0 Play
     int  __thiscall FUN_00d516d0(int);                        // 0x00d516d0 GetNumCreaturesToAbduct
@@ -423,7 +423,7 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
             {
                 cSPDramaManager* drama = DramaManagerInstance();
                 void* tuning = ((SP::cSPDramaManager_s00d4_bc60*)drama)->GetActiveEventTuning(2);
-                float fVar2 = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropUnused, *(float*)g_13eecd8);
+                float fVar2 = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropUnused, *(float*)(char*)&g_kTwenty);
                 piVar5 = (*(int(__thiscall*)(int))(*(void***)(*p6))[8 / 4])(*p6);
                 float fVar1 = *(float*)(p6 + 1);
                 *(float*)(p6 + 1) = fVar1 - dt;
@@ -439,7 +439,7 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
                 float* pf7 = (float*)(*(int(__thiscall*)(int))(*(void***)(s + 0x34))[0x2c / 4])((int)(s + 0x34));
                 float* pf8 = (float*)(*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
                 float dd = LengthSq_00dc1570(Sub_00dc1570(pf7, pf8));
-                if (dd <= fVar2 * fVar2 + *(float*)g_13f0e84)
+                if (dd <= fVar2 * fVar2 + g_f400)
                 {
                     (*(void(__thiscall*)(void*, int))(*(void***)(s + 0x508))[0x50 / 4])(s + 0x508, *p6);
                 }
@@ -460,7 +460,7 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
 // ---- declarations for the sorting helpers below (copied from the same object's slice) ----
 // Stand-in view of the abduction/UFO helper object.  Member names encode their
 // retail addresses, so calls bind directly (same direct E8 rel32 as the slice).
-struct Stub_s00dc0b00 {
+struct ThiscallStub {
     bool        __thiscall FUN_00c004c0(int);
     bool        __thiscall FUN_00c37890(int, int);
     bool        __thiscall FUN_00c38990(int);
@@ -504,7 +504,7 @@ void __cdecl FUN_00dc1710(int* first, int* last, void* ctx)
                 int iVar7 = t1 ? (t1 + 0x120) : 0;
                 int t2 = (int)piVar1;
                 int piVar6 = t2 ? (t2 + 0x120) : 0;
-                bool cVar5 = ((Stub_s00dc0b00*)&ctx)->FUN_00ac0730((void*)piVar6, (void*)iVar7);
+                bool cVar5 = ((ThiscallStub*)&ctx)->FUN_00ac0730((void*)piVar6, (void*)iVar7);
                 if (!cVar5)
                     break;
                 int* pv6 = (int*)piVar3[-1];
@@ -549,7 +549,7 @@ void __cdecl FUN_00dc1800(int* first, int* last, void* ctx)
             int iVar5 = t1 ? (t1 + 0x120) : 0;
             int t2 = (int)piVar1;
             int piVar4 = t2 ? (t2 + 0x120) : 0;
-            bool cVar3 = ((Stub_s00dc0b00*)&ctx)->FUN_00ac0730((void*)piVar4, (void*)iVar5);
+            bool cVar3 = ((ThiscallStub*)&ctx)->FUN_00ac0730((void*)piVar4, (void*)iVar5);
             if (!cVar3)
                 break;
             int* pv4 = (int*)piVar6[-1];
@@ -589,7 +589,7 @@ namespace SP {
 extern "C" int    PickCombatTarget(void* self) throw(...);                                // 0x0102c460: cdecl, 1 arg
 }
 namespace SP {
-int    Fun_cc15b0(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
+int    GetBestCityTarget(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
 }
 namespace SP {
 extern "C" int    FUN_00b67740(void* a) throw(...);                                    // 0x00b67740: cdecl, 1 arg
@@ -1007,7 +1007,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     if (p != 0) {
       int r = reinterpret_cast<FnIArg>(VT(p)[0xc / 4])(p, 0xee9b2232u);
       if (r != 0) {
-        target = Fun_cc15b0(r, 0);
+        target = GetBestCityTarget(r, 0);
       }
     }
   }

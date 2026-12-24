@@ -308,12 +308,10 @@ extern "C" cRenderMgr* __cdecl Canvas_0067cad0() throw(...);      // 0x0067cad0
 namespace SP {
 class cSPUICursorManager {
  public:
-  void AddCursor(uint32_t id, const wchar_t* name, bool a, int b, int c);  // 0x00802050
+  bool AddCursor(unsigned int id, wchar_t const *name, bool a, int b, int c);  // 0x00802050
 };
 }
-namespace SP {
-cSPUICursorManager* CursorManager();  // 0x0067cab0
-}
+namespace SP { class cSPUICursorManager; cSPUICursorManager* CursorManager(); }
 namespace SP {
 struct AppPropertiesData { char pad[0x118]; int mDebugBlock; };
 }
@@ -363,7 +361,7 @@ void cSPSwatchManager::Init()
     mCameraManager->RegisterCamera(0xfcc521, CreateSwatchCamera);
     mCameraManager->Initialize();
   }
-  CursorManager()->AddCursor(0x648fbf1, L"cursor-grab_open", true, 0, 0);
-  CursorManager()->AddCursor(0x6493807, L"cursor-grab_close", true, 0, 0);
+  SP::CursorManager()->AddCursor(0x648fbf1, L"cursor-grab_open", true, 0, 0);
+  SP::CursorManager()->AddCursor(0x6493807, L"cursor-grab_close", true, 0, 0);
 }
 }  // namespace SP

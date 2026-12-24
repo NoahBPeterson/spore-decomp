@@ -87,7 +87,7 @@ struct Ht64 {
   uint32_t   mUnused00;                                   // +0x00
   Ht64Node** mpBuckets;                                   // +0x04
   uint32_t   mBucketCount;                                // +0x08
-  Ht64Iter find(const uint64_t& key);                     // 0x00b207f0
+  Ht64Iter Find(const uint64_t& key);                     // 0x00b207f0
 };
 
 struct Ht64Owner {
@@ -101,7 +101,7 @@ void* Ht64Owner::FUN_00b21000(int p2, int p3)
 {
   uint64_t key = ((uint64_t)p2 << 32) | (uint32_t)p3;
   Ht64& table = mTable;
-  Ht64Iter it = table.find(key);
+  Ht64Iter it = table.Find(key);
   if (it.mpNode != table.mpBuckets[table.mBucketCount])
     return (char*)it.mpNode + 8;
   return 0;
@@ -129,7 +129,7 @@ struct StrHt {
   uint32_t    mBucketCount;                               // +0x08
   uint32_t    mSize;                                      // +0x0c
   void DoFreeBuckets(HtStrNode** pBegin, uint32_t count); // 0x00693230
-  HtStrIter find(const uint64_t& key);                    // 0x00645ed0
+  HtStrIter Find(const uint64_t& key);                    // 0x00645ed0
 };
 
 struct HtStrOwner {

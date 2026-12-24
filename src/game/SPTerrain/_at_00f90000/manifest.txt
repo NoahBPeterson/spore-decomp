@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/_at_00f90000.cpp  ?Set@PairSink@@QAEXPBI@Z  00f92520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00f90000.cpp  ?SetRange@HeightMap@@QAEXPBI@Z  00f92520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  ?TerrainMapSetCheck@@YG_NPAX@Z  00f93190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  _FUN_00f94c50  00f94c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  _FUN_00f94cb0  00f94cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -7,7 +7,7 @@
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f94f50@12  00f94f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f94f80@8  00f94f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95150@20  00f95150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/_at_00f90000.cpp  ?Set@XfPair_s00f951e0@@QAEXPBX0@Z  00f951e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00f90000.cpp  ?SetRange@XfPair_s00f951e0@@QAEXPBX0@Z  00f951e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95230@20  00f95230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95430@12  00f95430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95490@12  00f95490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -13,7 +13,6 @@ float gLastAnimationPosition[3] = {0.0f, 0.0f, 0.0f};
 #include "SP/cSPCreatureCitizen.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include <math.h>
 #include "SP/cSPCreatureBase.h"
 #include "SP/cViewer.h"
@@ -66,8 +65,6 @@ namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inventory;
 struct Sim { };             // 0x00a1ad60
-Sim*   GetUFOSimulator();                                    // 0x00ffbe50
-extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 template <class T> struct AutoRefCount {
     T* mpObject;                                            // +0x00
     T** AsPropertyParam()
@@ -166,7 +163,7 @@ inline int RoundUp(float value)
 #define G_STR_15B79B8    ((void*)g_15b79b8)
 #define G_STR_15B7844    ((void*)g_15b7844)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
-void* FUN_01021260();                                                        // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                                        // 0x01021260
 void* GetUniverseContext();                                                  // 0x01021080
 float FUN_01043150(void* ptr, float value);                                  // 0x01043150
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
@@ -367,7 +364,6 @@ public:
 class cTerrainEditor {
 public:
 };
-void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
 // ---- items of slice s010377f0 end
 
 // ---- items of slice s0103a0a0 begin
@@ -389,6 +385,9 @@ struct EntryVec_s0103a0a0 {
 // ---- items of slice s01034d40 begin (the render layer drawn at 0x01035000)
 // The approved SSE clamp (max(x,lo) then min(..,hi)) is the one the retail layer inlines.
 #include "sse_helpers.h"
+namespace SP { void* GetActivePlanet(); }
+namespace SP { void* GetUFOSimulator(); }
+extern const float g_zero;
 
 #define S01035000_VP1(n) virtual void n();
 #define S01035000_VP4(n) S01035000_VP1(n##a) S01035000_VP1(n##b) S01035000_VP1(n##c) S01035000_VP1(n##d)
@@ -523,7 +522,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
         int last = count - 1;
         factor = values[(index < last) ? index : last];
     }
-    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
+    Inventory* inventory = ((Inventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
     amount = inventory->mField540;
     amount = inventory->mSub.GetValue() - amount;
     GameNounManager* manager = (GameNounManager*)SP::NounManager();
@@ -537,7 +536,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
         }
     }
     int result = RoundUp(amount * factor);
-    if (factor > _HK_REAL_ZERO) {
+    if (factor > g_zero) {
         int empire = ((cEmpire_s00c3_0cb0*)SP::GetPlayerEmpire())->FUN_00c30cb0();
         float limit = (float)((empire < result) ? empire : result) / factor;
         amount = (amount > limit) ? limit : amount;
@@ -655,7 +654,7 @@ void Behavior::FUN_01034b90(void* star)
 void SP_CaptureImposterModel(void* pPlanet)
 {
     if (pPlanet == 0)
-        pPlanet = cSPLivingUniverse_GetActivePlanet();
+        pPlanet = SP::GetActivePlanet();
     cTerrainSphere* pSphere = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::TerrainEditor())->GetCurrentTerrainSphere());
     if (pPlanet != 0 && pSphere != 0) {
         ((void (__thiscall*)(cTerrainSphere*))((void**)pSphere->mpVtable)[0x0c / 4])(pSphere);
@@ -663,3 +662,6 @@ void SP_CaptureImposterModel(void* pPlanet)
     }
 }
 
+// Globals this file owns
+float g_15b7730 = 0.4f;   // 0x015b7730
+int32_t g_15b7734 = 25;   // 0x015b7734

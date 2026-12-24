@@ -1,0 +1,9 @@
+013eecd8 g_kTwenty
+01583b00 g_mateBehaviourAttributes
+015838e4 gDramaEventInstanceDataSerializer
+01583920 gNightPredatorEventSerializer
+0158395c gUFOAbductionEventSerializer
+015839d4 gBabyGameEventSerializer
+01583a10 gRainStormEventSerializer
+01583a4c gSeaMonsterEventSerializer
+01583a88 gTribeFoodRaidEventSerializer

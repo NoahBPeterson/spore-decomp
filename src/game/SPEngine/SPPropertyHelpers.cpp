@@ -36,7 +36,7 @@ const unsigned int kFlagArray = 0x10;
 
 // @ 0x0041e920
 namespace EA {
-struct Variant_s0041e920 : Variant {
+struct PropertyValue : Variant {
     void* GetStorage() {
         if (mFlags & 0x30) { return mPointer.mpData; }
         else if (mTypeId) return this;
@@ -44,9 +44,15 @@ struct Variant_s0041e920 : Variant {
     }
     bool* GetBool();
 };
-bool* Variant_s0041e920::GetBool()
+bool* PropertyValue::GetBool()
 {
     if (mTypeId == 1 || mTypeId == 0x10) { return (bool*)GetStorage(); }
+    return &g_defaultBool;
+}
+// The same function under the name of the base class: the retail build folded the two.
+bool* Variant::GetBool() const
+{
+    if (mTypeId == 1 || mTypeId == 0x10) { return (bool*)((PropertyValue*)this)->GetStorage(); }
     return &g_defaultBool;
 }
 }  // namespace EA
@@ -279,3 +285,6 @@ bool GetPropertyAsChar16Ptr(cPropertyList const * list, unsigned int key, wchar_
   return false;
 }
 }  // namespace SP
+
+// Globals this file owns
+bool g_defaultBool;   // 0x015d9c70

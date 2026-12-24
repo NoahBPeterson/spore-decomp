@@ -17,6 +17,7 @@ extern "C" char g_146cb50[];
 extern "C" char g_146c56c[];
 extern "C" char g_013f94d4[];            // 0x013f94d4
 
+#include "SP/GameNounManagerHelpers.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/DirtyState.h"
@@ -474,11 +475,11 @@ struct IQuery {
 // ---- items of slice s00c68280 end
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" char g_13f09b4[];        // 0x013f09b4 "Simulator"
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern "C" char g_varListBase[];        // 0x0157a9e0
 extern "C" float __cdecl sqrtf(float fValue);   // x87 fsqrt
-class cOutStream;
+struct cOutStream;
 struct tAnalysisInfo {
     uint32_t mnKey;                 // +0x00
     uint32_t mnValue;               // +0x04
@@ -530,20 +531,20 @@ struct tGameDataBase {              // first base subobject (vtable at +0x00)
 };
 struct tGameDataRefBase {           // second base subobject (vtable at +0x04, count at +0x08)
     virtual ~tGameDataRefBase() {}
-    virtual void AddRef();          // 0x04
+    virtual void AddRef() = 0;          // 0x04
     int32_t mnRefCount;             // +0x04 (absolute +0x08)
 };
-class cGameData_s00c8_c9d0 : public tGameDataBase, public tGameDataRefBase {
+namespace SP { class cGameData_s00b1_81d0 : public tGameDataBase, public tGameDataRefBase {
 public:
-    cGameData_s00c8_c9d0();                    // 0x00b18660
-    virtual ~cGameData_s00c8_c9d0();           // 0x00b184c0
+    cGameData_s00b1_81d0();                    // 0x00b18660
+    virtual ~cGameData_s00b1_81d0();           // 0x00b184c0
     bool Write(cOutStream* pStream); // 0x00b18590
     uint8_t mPad0c[0x28];           // +0x00c
-};
-class cSpatialObject_s00c8_c9d0 {
+}; } using ::SP::cGameData_s00b1_81d0;
+class SpatialObjS_s00b308f0 {
 public:
-    cSpatialObject_s00c8_c9d0();                                   // 0x00c89630
-    virtual ~cSpatialObject_s00c8_c9d0();                          // 0x00c8a420
+    SpatialObjS_s00b308f0();                                   // 0x00c89630
+    virtual ~SpatialObjS_s00b308f0();                          // 0x00c8a420
     void SetLocalExtents(float fMin, float fMax);       // 0x00c89160
     uint8_t  mPad04[0x50];                              // +0x004
     int32_t  mn54;                                      // +0x054
@@ -567,7 +568,7 @@ public:
     virtual void v14();                                     // +0x14
     virtual tIStream* v18();                                // +0x18
 };
-class cOutStream {
+struct cOutStream {
 public:
     virtual void v00();                                     // +0x00
     virtual void v04();                                     // +0x04
@@ -589,8 +590,7 @@ struct tVarListFrame {
     cVarListSerializer_s00c8_c9d0  mSerializer;        // +0x004
     uint32_t            mPad18[0x280];      // +0x018
 };
-bool __cdecl EA_IO_WriteUint32(tIStream* pStream, const uint32_t* pValue, int32_t nCount, int32_t nFlags); // 0x0093aa70
-class cTotemPole : public cGameData_s00c8_c9d0, public cSpatialObject_s00c8_c9d0 {
+class cTotemPole : public cGameData_s00b1_81d0, public SpatialObjS_s00b308f0 {
 public:
     cTotemPole();                               // 0x00c8d6c0
     virtual ~cTotemPole();                      // 0x00c8d800
@@ -1020,11 +1020,11 @@ void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
 }
 
 struct Key_s00c40ab0 { u32 w[3]; };                                  // 0x0c bytes
-struct SpVecKey_s00c40ab0 {                                          // eastl vector of Key
+struct D_004548d0 {                                          // eastl vector of Key
     Key_s00c40ab0* mBegin;
     Key_s00c40ab0* mEnd;
     Key_s00c40ab0* mCap;
-    void DoInsertKey(Key_s00c40ab0* pos, const Key_s00c40ab0* v);    // 0x004e3e10
+    void DoInsertKey(EA::ResourceMan::Key *pos, EA::ResourceMan::Key const &v);    // 0x004e3e10
 };
 struct PropList_s00c40ab0 {
     bool  Has(i32 hash);
@@ -1092,7 +1092,7 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
         i32 count = 0;
         void* data = 0;
         props->Reserve((i32)0xe0361a31, &count, &data);
-        SpVecKey_s00c40ab0* vec = (SpVecKey_s00c40ab0*)&mKeys_24c;
+        D_004548d0* vec = (D_004548d0*)&mKeys_24c;
         i32 i = 0;
         i32 off = 0;
         while (i < count) {
@@ -1106,7 +1106,7 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
                     end->w[2] = src->w[2];
                 }
             } else {
-                vec->DoInsertKey(end, src);
+                vec->DoInsertKey((EA::ResourceMan::Key *)end, *(const EA::ResourceMan::Key*)src);
             }
             i++;
             off += 0xc;
@@ -1158,7 +1158,7 @@ int COrn::Ef30(int id)
 // Closest attempt, same size. The tag store now sits inside the second
 // virtual call, one instruction early: before `mov ecx, eax` instead of
 // after `mov eax, [edx+0x18]`.
-static __forceinline void TotemWriteUint32_c8d330(tIStream* pSink, uint32_t value) { EA_IO_WriteUint32(pSink, &value, 1, 0); }
+static __forceinline void TotemWriteUint32_c8d330(tIStream* pSink, uint32_t value) { EA::IO::WriteUint32((EA::IO::IStream*)pSink, (unsigned int const*)(&value), (unsigned int)1, (int)0); }
 struct tVarListBlock_c8d330 {
     cVarListSerializer_s00c8_c9d0  mSerializer;        // +0x000
     uint32_t            mPad14[0x280];      // +0x014
@@ -1168,7 +1168,7 @@ bool cTotemPole::Write(cOutStream* pStream)
 {
     TotemWriteUint32_c8d330(pStream->v20()->v18(), 0x055cf8e3);
     tVarListBlock_c8d330 frame;
-    bool bOk = cGameData_s00c8_c9d0::Write(pStream)
+    bool bOk = cGameData_s00b1_81d0::Write(pStream)
         && ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write((SP::cIObjectDatabaseOStream&)*pStream);
     frame.mSerializer.Construct(this, g_varListBase, 0x1a80d26);
     if (bOk)
@@ -1224,7 +1224,7 @@ cTotemPole::~cTotemPole()
 
 // Declarations the functions below use (from s00c8c9d0.cpp).
 namespace port_00c8d940 {
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];
 }
 
 namespace port_00c8d940 {
@@ -1341,7 +1341,7 @@ static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* positio
         const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "Simulator", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
         InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
@@ -1718,67 +1718,64 @@ struct Attribute
 } // namespace Simulator
 
 extern Simulator::Attribute g_1573d38[6];   // 0x01573d38
-void __cdecl FUN_00692ca0();
-void __cdecl FUN_00ac88f0_0();
-void __cdecl FUN_00ac88f0_1();
-void __cdecl FUN_00ac88f0_2();
-void __cdecl FUN_00ac88f0_3();
-void __cdecl FUN_00ac88f0_4();
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 void __cdecl FUN_00aca060_0();
-void __cdecl FUN_00b1fbf0();
-void __cdecl FUN_00b6f550_0();
-void __cdecl FUN_00bca960_0();
-void __cdecl FUN_00c2e4e0_0();
+struct IRefLite;
+namespace Simulator { bool Valid_00b6f550(unsigned int, IRefLite**); }
+namespace Simulator { class ISerializerWriteStream; bool WriteObjectPtr_0179c807(ISerializerWriteStream* stream, void* data); }
+void NoOp(void);
 
 // @ 0x01339a30
 void FUN_01339a30()
 {
     { Simulator::Attribute a;
       a.name = "mRadius"; a.id = 0x03e82d14;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x238;
       g_1573d38[0] = a; }
     { Simulator::Attribute a;
       a.name = "mMinScreenSize"; a.id = 0x03e82d15;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_1;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x23c;
       g_1573d38[1] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxScreenSize"; a.id = 0x03e82d16;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_2;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x240;
       g_1573d38[2] = a; }
     { Simulator::Attribute a;
       a.name = "mMinDistance"; a.id = 0x03e82d17;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_3;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x244;
       g_1573d38[3] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxDistance"; a.id = 0x03e82d18;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_4;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x248;
       g_1573d38[4] = a; }
     { Simulator::Attribute a;
       a.name = "mpDelegate"; a.id = 0x03e82d19;
-      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)ClearBuffer;
-      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
+      a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)Simulator::WriteObjectPtr_0179c807;
+      a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)Simulator::Valid_00b6f550; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x24c;
       g_1573d38[5] = a; }
 }

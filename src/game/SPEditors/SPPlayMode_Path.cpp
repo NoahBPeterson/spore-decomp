@@ -4,6 +4,7 @@
 // The A* grid the casual editor modes walk along: SP::cSPCasual_Path (a 64x64 grid of
 // SP::PATHNODE_STRUCT plus an open list) and the neighbour search that drives the traversal.
 
+#include <string.h>
 #include "game/types.h"
 #include <math.h>
 #include <new>
@@ -11,7 +12,6 @@
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
-void* memcpy(void*, const void*, unsigned int);     // 0x011e0744
 inline float Length(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 // SP::cSPCasual_Path's canonical headers (SP/PATHNODE_STRUCT.h, cSPVector2.h, EA/RefCountVTemplate.h)
 // declare constructors, which would make the grid members non-trivial and add ctor calls the retail

@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
 #include "write_container.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/KeyFilter.h"
@@ -11,62 +13,35 @@
 #include "cSPVector3.h"
 #include "SP/StrWriter.h"
 #include "SP/EditorUtils/ExportContainers.h"
+#include "SP/cEditorModelParser.h"
+extern "C" char const kEastlAllocFile[];
+extern wchar_t gEmptyString16[];
 void * RelocateCommit(void *, void *, void *);
 struct WString_00694c80;
-void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+void F_01397890_12_2(char const *, void *);  // 0x00694c80
 struct VObj3;
 struct VSink;
 extern "C" bool FUN_00ba8250(VSink*, VObj3**) throw(...);  // 0x00ba8250
 void NoOp();  // 0x00c2e4e0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
-namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
-namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
-namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
-namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
 namespace Simulator { class ISerializerWriteStream; }
-namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
-void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
-void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
-void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
-void FormatUInt8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f80
-void FormatUInt16(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f40
-void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
-void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
-void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
-void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
-void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
-void ParseUChar(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693070
-void ParseUShort(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693030
-void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
-void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
-namespace Simulator { bool ToXmlBoolFlag(void*, char const*, int); }  // 0x00595a50
-namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 struct ISerializer;
 template <class T> struct cVector;
 void __cdecl WriteU32Vector(ISerializer*, cVector<unsigned int>&);  // 0x00c761c0
 bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 namespace Simulator { class ISerializerReadStream; }
-namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 namespace SP { class cIObjectDatabaseOStream; }
 void FUN_00ba7590(SP::cIObjectDatabaseOStream*, char*);  // 0x00ba7590
 void FUN_00ba7510(void*, int*);  // 0x00ba7510
 void FUN_00ba7490(void*, int*);  // 0x00ba7490
 namespace eastl { class allocator; }
-void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
-namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
-namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
 namespace SP { class cIObjectDatabaseIStream; }
 void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
 namespace SP { struct cDataSerializerGeneric; }
-void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void operator delete[](void*);  // 0x00f47380
 struct E8;
 extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*) throw(...);  // 0x004763a0
-struct E12;
-extern "C" E12* UninitCopy12_00475ef0(E12*, E12*, E12*) throw(...);  // 0x00475ef0
 void* RelocateCommit(void*, void*, void*);  // 0x00510080
-struct P8;
-P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
 using rw::math::vpu::Vector3;
 using SP::cPropertyList;
 
@@ -79,7 +54,6 @@ extern template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const 
 // ---- items of slice s0050f8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots() { unsigned int s[N]; }
 void* EASTL_Allocate(void* alloc, unsigned int n, unsigned int align, unsigned int offset);  // 0x0042dee0
-void FixedVec_Destroy();   // 0x004c0b80 (called on an element address)
 struct Keyed { char pad[0x60]; float k60; float k64; };
 inline float KeyOf(Keyed* p) { return p->k64 - p->k60; }
 inline bool KeyLess(Keyed* value, Keyed* cur, uint8_t desc)
@@ -117,32 +91,7 @@ struct Elem100_s0050_f8b0 : Base100_s0050_f8b0 {
     Elem100_s0050_f8b0() : f58(0), f5c(0), f60(0) {}
 };
 struct T12 { uint32_t a, b, c; };
-Elem100_s0050_f8b0* Relocate100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest);  // 0x00511d50
-void RelocateCommit100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest); // 0x00511880
-void UninitCopy100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest);   // 0x00511be0
-void CopyBackward100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* resultEnd); // 0x00511d00
-void UninitFillN100(Elem100_s0050_f8b0* first, uint32_t n, const Elem100_s0050_f8b0& value);  // 0x00511c80
-void Fill100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, const Elem100_s0050_f8b0& value);      // 0x005117d0
 extern "C" void FUN_00511790(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest) throw(...);             // 0x00511790
-struct Vec100 {
-    Elem100_s0050_f8b0* mpBegin;
-    Elem100_s0050_f8b0* mpEnd;
-    Elem100_s0050_f8b0* mpCapacity;
-    uint32_t mAlloc;
-    Elem100_s0050_f8b0* mFixed;
-
-    void DoInsertValues(Elem100_s0050_f8b0* position, uint32_t n, const Elem100_s0050_f8b0& value);
-};
-void* UninitCopy12a(void* first, void* last, void* dest);   // 0x004b66b0
-void* UninitCopy12c(void* first, void* last, void* dest);   // 0x004b6bf0
-struct Vec12I {
-    T12* mpBegin;
-    T12* mpEnd;
-    T12* mpCapacity;
-    uint32_t mAlloc;
-
-    void insert(T12* position, T12* first, T12* last);
-};
 // ---- items of slice s0050f8b0 end
 
 // ---- items of slice s013277d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -194,10 +143,7 @@ struct SimAttr {
 // ---- items of slice s013277d0 end
 
 // ---- items of slice s0050e850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline void* operator new(unsigned int, void* p) { return p; }
 
-struct T20 { uint32_t a[5]; };
-void __cdecl UninitCopy20(void** out, T20* first, T20* last, T20* dest, uint8_t tag);  // 0x0050f7f0
 template <class In, class Out>
 inline Out CopyImpl(In first, In last, Out dest)
 {
@@ -257,14 +203,6 @@ struct Vec12 {
 
     T12* erase(T12* first, T12* last);
 };
-struct Vec24Full {
-    T24* mpBegin;
-    T24* mpEnd;
-    T24* mpCapacity;
-    uint32_t mAlloc;
-
-    void DoInsertValues(T24* position, uint32_t n, const T24& value);
-};
 T24* UninitCopy24(T24* first, T24* last, T24* dest)
 {
     T24* d = dest;
@@ -310,17 +248,6 @@ struct Vec8I {
     uint32_t mAlloc;
 
     void insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag);   // 0x005107d0 (ret 0x10)
-};
-void* UninitCopy24A(void* first, void* last, void* dest);   // 0x004b?? (24-byte)
-void* UninitCopy24B(void* first, void* last, void* dest);
-void* UninitCopy24C(void* first, void* last, void* dest);
-struct Vec24I {
-    T24_s0051_07d0* mpBegin;
-    T24_s0051_07d0* mpEnd;
-    T24_s0051_07d0* mpCapacity;
-    uint32_t mAlloc;
-
-    void insert(T24_s0051_07d0* position, T24_s0051_07d0* first, T24_s0051_07d0* last);
 };
 // ---- items of slice s005107d0 end
 
@@ -410,12 +337,12 @@ struct Map28 {
     ~Map28();                                         // 0x00513e40
     void clear();                                     // 0x00513f20
 };
-struct StarContainers {
+struct cPaintListEx_1d70 {
     Vec1C mA;     // +0x00
     Vec18 mB;     // +0x14
     Map28 mC;     // +0x28
-    StarContainers();
-    ~StarContainers();
+    cPaintListEx_1d70();
+    ~cPaintListEx_1d70();
     void Clear();
 };
 // ---- items of slice s00511670 end
@@ -483,9 +410,9 @@ struct RwVector2 {
     RwVector2(float ax, float ay) : x(ax), y(ay) {}
 };
 RwVector2 operator+(const RwVector2& a, const RwVector2& b);  // 0x004FE7F0
-struct Vector2 {
+struct Vector2_s513930 {
     float x, y;
-    Vector2& operator=(const RwVector2& o) {
+    Vector2_s513930& operator=(const RwVector2& o) {
         x = o.x;
         y = o.y;
         return *this;
@@ -498,7 +425,7 @@ struct Vector3_s0051_2840 {
 };
 inline float Dot(const Vector3_s0051_2840& a, const Vector3_s0051_2840& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 float FastAcos(float x);                              // 0x00513930
-bool IsEdgeInside(const Vector2& a, const Vector2& b);  // 0x00513BA0
+bool IsEdgeInside(const Vector2_s513930& a, const Vector2_s513930& b);  // 0x00513BA0
 static const signed char kNextEdge[3] = {1, 1, -2};   // 0x013F18D0
 static const signed char kPrevEdge[3] = {2, -1, -1};  // 0x013F18D8
 inline void GetTriangleEdges(uint32_t e, uint32_t& next, uint32_t& prev) {
@@ -535,7 +462,7 @@ struct Mesh {
     uint32_t pad0[2];
     SpVector<Vector3_s0051_2840> mPositions;      // +0x08
     SpVector<Vector3_s0051_2840> mNormals;        // +0x1c
-    SpVector<Vector2> mUVs;            // +0x30
+    SpVector<Vector2_s513930> mUVs;            // +0x30
     uint32_t pad44[5];
     SpVector<int> mPositionIndices;    // +0x58
     SpVector<int> mNormalIndices;      // +0x6c
@@ -549,7 +476,7 @@ struct HalfEdge {
 struct MeshAccessor {
     const Vector3_s0051_2840* mPositions;      // -0x20
     const Vector3_s0051_2840* mNormals;        // -0x1c
-    const Vector2* mUVs;            // -0x18
+    const Vector2_s513930* mUVs;            // -0x18
     const int* mPositionIndices;    // -0x14
     const int* mNormalIndices;      // -0x10
     const int* mUVIndices;          // -0x0c
@@ -558,8 +485,8 @@ struct MeshAccessor {
     MeshAccessor(const Mesh& mesh);    // 0x005139F0
     const Vector3_s0051_2840& Normal(uint32_t e) const { return mNormals[mNormalIndices[e]]; }
     const Vector3_s0051_2840& Position(uint32_t e) const { return mPositions[mPositionIndices[e]]; }
-    const Vector2& UV(uint32_t e) const { return mUVs[mUVIndices[e]]; }
-    HalfEdge Opposite(uint32_t e) const;  // 0x00513A90
+    const Vector2_s513930& UV(uint32_t e) const { return mUVs[mUVIndices[e]]; }
+    HalfEdge GetOppositePrev(unsigned int e);  // 0x00513A90
 };
 struct DecalParams {
     int mStartTriangle;     // +0x00
@@ -572,9 +499,9 @@ struct DecalParams {
     uint8_t mFlags[4];      // +0x44
 };
 struct DecalVertex {  // 0x1c
-    Vector2 mUV;        // +0x00
+    Vector2_s513930 mUV;        // +0x00
     int mData[2];       // +0x08
-    Vector2 mDecalUV;   // +0x10
+    Vector2_s513930 mDecalUV;   // +0x10
     float mFade;        // +0x18
 };
 inline void CopyVertex(DecalVertex& d, const DecalVertex& s) { d = s; }
@@ -596,30 +523,10 @@ struct cDecalBuilder {
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** VT(void* p) { return *(void***)p; }
-struct HashIter {
-    void*  mpNode;      // +0x00
-    void** mpBucket;    // +0x04
-};
-struct HashIterPair {
-    HashIter first;     // +0x00
-    uint8_t  second;    // +0x08
-    uint8_t  pad[3];
-};
-struct Hashtable {
-    char pad00[0x04];   // +0x00
-    void** mpBucket;    // +0x04
-    int    mnBucket;    // +0x08
-    int    mnCount;     // +0x0c
-    char pad10[0x08];   // +0x10..+0x17 (editor map is 0x18 bytes)
-    void FreeNodes();                       // va 00685ed0
-    HashIter find(const void* key);         // va 00685f30
-    HashIter erase(HashIter i);             // va 006859b0
-    HashIterPair insert(const void* value, const void* hint); // va 00685f90
-};
 // the destructor's view of cPropertyList: the editor-resource base (vtable 0x13eb938 restored on exit), the property
 // hashtable at +0x18 destroyed by its out-of-line destructor (0x00685ed0), and the modification-count reference at
 // +0x30, released through vtable slot 1
-struct cPropertyListBase { virtual void Slot0(); ~cPropertyListBase() {} };
+struct cPropertyListBase { virtual void Slot0() = 0; ~cPropertyListBase() {} };
 struct cPropertyListMap { uint32_t mData[6]; ~cPropertyListMap(); };
 struct IPropertyModCount { virtual void Slot0(); virtual void Release(); };
 struct cPropertyListModRef {
@@ -637,10 +544,6 @@ struct __declspec(novtable) cPropertyListObj : cPropertyListBase {
 // ---- items of slice s006860e0 end
 
 // ---- items of slice s013249a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace eastl {
- struct string8_s0132_49a0; 
-}
-typedef eastl::string8_s0132_49a0 string8_s0132_49a0;
 namespace Simulator {
 class ISerializerReadStream;
 }
@@ -657,10 +560,10 @@ namespace Simulator {
 typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-typedef void  (*ReadTextFunction_t)(const string8_s0132_49a0&, void*);
+typedef void  (*ReadTextFunction_t)(eastl::string8&, void*);
 }
 namespace Simulator {
-typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef void  (*WriteTextFunction_t)(eastl::string8&, void*);
 }
 namespace Simulator {
 typedef bool  (*ValidateFunction_t)();
@@ -673,8 +576,6 @@ typedef void* (*OffsetFunction_t)(Attribute*);
 }
 namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
-}
-namespace Simulator {
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -765,8 +666,6 @@ namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-}
-namespace Simulator {
 extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
@@ -797,18 +696,10 @@ namespace Simulator {
 bool Read_00bb1830(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-}
-namespace Simulator {
-}
-namespace Simulator {
 bool Read_00bb19d0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-}
-namespace Simulator {
 extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData) throw(...);
-}
-namespace Simulator {
 }
 namespace Simulator {
 template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);          // 0x00572810
@@ -817,24 +708,19 @@ namespace Simulator {
 template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);        // 0x00572840
 }
 namespace Simulator {
-template<typename T> void ReadTextInt(const string8_s0132_49a0& text, void* pData);               // 0x00693090
+template<typename T> void ReadTextInt(eastl::string8& text, void* pData);               // 0x00693090
 }
 namespace Simulator {
 template<typename T> bool AlwaysValid();                                               // 0x00b1fbf0
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0132_49a0& text, void* pData);
+void ReadText_00c2e4e0(eastl::string8& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
+template<typename T> void ReadTextMap(eastl::string8& text, void* pData);
 }
 namespace Simulator {
-template<typename T> void ReadTextMap(const string8_s0132_49a0& text, void* pData);
-}
-namespace Simulator {
-}
-namespace Simulator {
-extern "C" void FUN_00694bd0(char* pBuffer, void* pData) throw(...);
+extern "C" void ReadUint8IO(eastl::string8& pBuffer, void* pData) throw(...);
 }
 namespace Simulator {
 bool Valid_00b6f860(unsigned, struct ARCObj**);
@@ -849,7 +735,7 @@ namespace Simulator {
 bool Validate_00ba6690();
 }
 namespace Simulator {
-bool Validate_00d011e0();
+extern "C" bool Fd011e0() throw(...);
 }
 namespace Simulator {
 bool ToXml_00c51440(void* pData, const char* pName, int depth);
@@ -859,10 +745,6 @@ extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(..
 }
 namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
-}
-namespace Simulator {
-}
-namespace Simulator {
 }
 namespace Simulator {
 bool ToXml_00bab380(void* pData, const char* pName, int depth);
@@ -886,16 +768,16 @@ namespace Simulator {
 extern AttrSlot cStarManager_sAttributes[19];   // 0x0156c668
 }
 namespace Simulator {
-#define GRID_ATTR     Read_00bb67d0, Write_00ba73b0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00c51440
+#define GRID_ATTR     Read_00bb67d0, Write_00ba73b0, ReadText_00c2e4e0, ClearBuffer, AlwaysValid<void*>, ToXml_00c51440
 }
 namespace Simulator {
-#define STARVEC_ATTR  Read_00badf20, FUN_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)&Valid_00b6f860, FUN_00c6c390
+#define STARVEC_ATTR  Read_00badf20, FUN_00aca730, ReadText_00c2e4e0, ClearBuffer, (ValidateFunction_t)&Valid_00b6f860, FUN_00c6c390
 }
 namespace Simulator {
-#define HOMEVEC_ATTR  FUN_00bab080, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0
+#define HOMEVEC_ATTR  FUN_00bab080, Write_00ba94e0, ReadText_00c2e4e0, ClearBuffer, Validate_00ba7450, ToXml_00baa2b0
 }
 namespace Simulator {
-#define ID_ATTR       Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00, AlwaysValid<uint32_t>, ToXml_00675ca0
+#define ID_ATTR       Read4<uint32_t>, Write4<uint32_t>, ParseULong, FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cStarManager_sAttributes[IDX] = a; }
@@ -976,15 +858,15 @@ struct VectorBaseU32 {
     unsigned int mAllocator[3];
     ~VectorBaseU32();                                  // 0x004c0b80
 };
-struct fixed_vector_u32_16 : VectorBaseU32 {
+} using namespace ::eastl; struct ChartRowBase : VectorBaseU32 {
     unsigned int mBuffer[16];
-    fixed_vector_u32_16(const fixed_vector_u32_16& x);  // 0x0050e5f0
-    ~fixed_vector_u32_16()
+    ChartRowBase(const ChartRowBase& x);  // 0x0050e5f0
+    ~ChartRowBase()
     {
         for (unsigned int* p = mpBegin; p < mpEnd; ++p)
             ;
     }
-};
+}; namespace eastl { using ::ChartRowBase;
 
 template <typename ForwardIterator, typename T>
 inline void fill_impl(ForwardIterator first, ForwardIterator last, const T& value)
@@ -1115,7 +997,7 @@ Result uninitialized_copy_ptr(First first, Last last, Result result)
 }
 }
 struct Elem {
-    eastl::fixed_vector_u32_16 mList;   // +0x00
+    eastl::ChartRowBase mList;   // +0x00
     float mA;                           // +0x58
     float mB;                           // +0x5c
     float mC;                           // +0x60
@@ -1235,7 +1117,7 @@ void KeyVector::DoInsertValue(Key* position, const Key& value)
 }
 
 // ---- items of slice s0050f210 (byte-exact lifted source) begin
-struct C_0042c750 { void FUN_0042c750(unsigned int, unsigned int, unsigned int); };  // 0x0042c750
+namespace mig_s0042c2a0 { struct DwordVector { void FUN_0042c750(unsigned int const *, unsigned int const *, int); }; } using ::mig_s0042c2a0::DwordVector;  // 0x0042c750
 struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };  // 0x004769b0
 #pragma pack(push, 1)
 struct Fr0_0050f210 {
@@ -1259,7 +1141,7 @@ int D_0050f210::FUN_0050f210(int a4)
         ((C_004769b0*)(int)this)->FUN_004769b0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4));
         fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
         fb.v_l28 = (int)(int)*(int*)(char*)a4;
-        ((C_0042c750*)(int)this)->FUN_0042c750((unsigned int)fb.v_l28, (unsigned int)fb.v_l24, (unsigned int)(int)fb.v_l31);
+        ((DwordVector*)(int)this)->FUN_0042c750((const unsigned int *)((unsigned int)fb.v_l28), (const unsigned int *)((unsigned int)fb.v_l24), (unsigned int)(int)fb.v_l31);
     }
     *(float*)((char*)(int)this + 88) = *(float*)((char*)a4 + 88);
     *(float*)((char*)(int)this + 92) = *(float*)((char*)a4 + 92);
@@ -1755,7 +1637,7 @@ void InsertionSortSimpleU32(uint32_t* first, uint32_t* last)
 
 // ---- items of slice s00510350 (byte-exact lifted source) begin
 extern "C" int __cdecl FUN_00475ef0(...);   // 0x00475ef0
-extern "C" void __cdecl FUN_004797a0(...);  // 0x004797a0
+extern "C" void __cdecl F4797a0(...);  // 0x004797a0
 extern "C" int __cdecl FUN_004b66b0(...);   // 0x004b66b0
 extern "C" int __cdecl FUN_004b6bf0(...);   // 0x004b6bf0
 struct S3 { int m0; int m1; int m2; };
@@ -1869,7 +1751,7 @@ void D_00510350::FUN_00510350(int a4, int a8, int a12, int a16)
                 v_l56_k = v_l76_d;
                 v_l60_t = v_l72_w;
                 v_l64_b = v_l68_a;
-                FUN_004797a0((unsigned int)(int)&v_l48_c, (unsigned int)v_l64_b, (unsigned int)v_l60_t, (unsigned int)v_l56_k, (unsigned int)(int)v_l50);
+                F4797a0((unsigned int)(int)&v_l48_c, (unsigned int)v_l64_b, (unsigned int)v_l60_t, (unsigned int)v_l56_k, (unsigned int)(int)v_l50);
                 *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 12 + (int)*(int*)((char*)(int)this + 4));
                 v_l78_u = (unsigned char)0;
                 v_l77_c = (unsigned char)0;
@@ -2281,7 +2163,7 @@ template void fill<Elem*, Elem>(Elem*, Elem*, const Elem&);
 
 // @ 0x00511810
 #pragma optimize("y", off)
-extern "C" unsigned char g_013ebb38[];    // allocator
+
 extern "C" unsigned char g_013f116c[];    // "Skinner"
 extern "C" int __cdecl FUN_00f473a0(...);
 extern "C" int __cdecl FUN_00f473d0(...);
@@ -2291,10 +2173,10 @@ extern "C" int __cdecl FUN_00511810(int a4, int a8, int a12, int a16)
     int v_l8;
     int v_l12;
     if ((unsigned int)a12 <= (unsigned int)8) {
-        v_l8 = (int)(int)FUN_00f473a0((unsigned int)a8, (unsigned int)(int)g_013f116c, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+        v_l8 = (int)(int)FUN_00f473a0((unsigned int)a8, (unsigned int)(int)g_013f116c, (unsigned int)0, (unsigned int)0, (unsigned int)(int)kEastlAllocFile, (unsigned int)209);
         return v_l8;
     }
-        v_l12 = (int)(int)FUN_00f473d0((unsigned int)a8, (unsigned int)a12, (unsigned int)a16, (unsigned int)(int)g_013f116c, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)229);
+        v_l12 = (int)(int)FUN_00f473d0((unsigned int)a8, (unsigned int)a12, (unsigned int)a16, (unsigned int)(int)g_013f116c, (unsigned int)0, (unsigned int)0, (unsigned int)(int)kEastlAllocFile, (unsigned int)229);
         return v_l12;
 }
 #pragma optimize("y", on)
@@ -2478,17 +2360,17 @@ cSPVector3 TriMesh::GetTriangleNormal(int i)
     }}
 
 // @ 0x005122c0
-StarContainers::StarContainers()
+cPaintListEx_1d70::cPaintListEx_1d70()
 : mA(), mB(), mC(Less()) {}
 
 // @ 0x00512330
-StarContainers::~StarContainers()
+cPaintListEx_1d70::~cPaintListEx_1d70()
 {
     Clear();
 }
 
 // @ 0x005123b0
-void StarContainers::Clear()
+void cPaintListEx_1d70::Clear()
 {
     ScratchSlots_s0051_1670<8>();
     mA.clear();
@@ -2560,7 +2442,7 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
     int base, i1, i2;
     DecalVertex* dst;
     Vector3_s0051_2840 pos;
-    Vector2 uv0, uv1, uv2;
+    Vector2_s513930 uv0, uv1, uv2;
     float fade0, fade1, fade2;
     float d0, d1, d2;
     uint32_t remaining;
@@ -2658,7 +2540,7 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
 
             // spread across edges where the decal still faces the surface
             if (fade0 > 0.0f || fade1 > 0.0f) {
-                HalfEdge h = acc.Opposite(e);
+                HalfEdge h = acc.GetOppositePrev(e);
                 uint32_t tri = h.edge / 3;
                 if (!sVisitedTriangles[tri]) {
                     sVisitedTriangles[tri] = 1;
@@ -2670,7 +2552,7 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
                 }
             }
             if (fade2 > 0.0f || fade0 > 0.0f) {
-                HalfEdge h = acc.Opposite(prev);
+                HalfEdge h = acc.GetOppositePrev(prev);
                 uint32_t tri = h.edge / 3;
                 if (!sVisitedTriangles[tri]) {
                     sVisitedTriangles[tri] = 1;
@@ -2682,7 +2564,7 @@ void cDecalBuilder::Project(const Mesh& mesh, const DecalParams& params)
                 }
             }
             if (first && (fade1 > 0.0f || fade2 > 0.0f)) {
-                HalfEdge h = acc.Opposite(next);
+                HalfEdge h = acc.GetOppositePrev(next);
                 uint32_t tri = h.edge / 3;
                 if (!sVisitedTriangles[tri]) {
                     sVisitedTriangles[tri] = 1;
@@ -2744,25 +2626,25 @@ template void eastl::vector_s005140a0<eastl::Elem0C>::push_back();
 // ---- s00514640 / s00514690: the separately lifted Deque48 ctor and Decrement iterator ctor
 struct Elem48_s514640;
 
-struct DequeIter48_s514640 {
+struct DequeIterator2Pair_s00569210 {
     Elem48_s514640* current;
     Elem48_s514640* first;
     Elem48_s514640* last;
     Elem48_s514640** subarray;
-    DequeIter48_s514640* Initialize_00503630();
+    DequeIterator2Pair_s00569210* Initialize_00503630();
 };
 
-struct Deque48_s514640 {
+struct D_00515000 {
     Elem48_s514640** subarrays;
     unsigned subarrayCount;
-    DequeIter48_s514640 begin;
-    DequeIter48_s514640 end;
-    Deque48_s514640(unsigned count, const int&);
-    void DoInit_00515000(unsigned count);
+    DequeIterator2Pair_s00569210 begin;
+    DequeIterator2Pair_s00569210 end;
+    D_00515000(unsigned count, const int&);
+    void DoInit_00515000(int count);
 };
 
 // @ 0x00514640
-Deque48_s514640::Deque48_s514640(unsigned count, const int&) : subarrays(0), subarrayCount(0)
+D_00515000::D_00515000(unsigned count, const int&) : subarrays(0), subarrayCount(0)
 {
     begin.Initialize_00503630();
     end.Initialize_00503630();
@@ -2809,19 +2691,19 @@ void InitStarManagerAttributes()
     ADD(3,  "mBlackHoles", 0x055ceb62, 0x104, STARVEC_ATTR)
     ADD(4,  "mEmpireHomeStarRecords", 0x04274872, 0x12c, HOMEVEC_ATTR)
     ADD(5,  "mPossibleStartLocations", 0x0563c450, 0x118, STARVEC_ATTR)
-    ADD(6,  "mSol", 0x03f5bbc2, 0x148, Read_00ba7420, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
-    ADD(7,  "mpGlobalCLGItems", 0x044ee63e, 0x220, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ba8250, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
-    ADD(8,  "mNextPoliticalID", 0x044ee640, 0x1d4, Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
-    ADD(9,  "mGrobID", 0x044ee641, 0x1d8, Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (void (__cdecl*)(char*, void*))&FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
-    ADD(10, "mEmpires", 0x052c47aa, 0x150, FUN_00bab200, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0)
-    ADD(11, "mTradeRouteManager", 0x05528d40, 0x1e0, Read_00ba66d0, Write_00ba66f0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba6690, Simulator::ToXmlObjectPtr)
-    ADD(12, "sGameTimeManagerContainer", 0x0579f61c, &cStarManager_sGameTimeManagerContainer, Read_00b5cb60, Write_00b5cb80, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>)
-    ADD(13, "sRelationshipManagerContainer", 0x056e616c, &cStarManager_sRelationshipManagerContainer, Read_00ba6710, Write_00ba6730, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>)
-    ADD(14, "sNameCountMap", 0x05d55277, &cStarManager_sNameCountMap, Read_00bb1660, Write_00ba8280, ReadTextMap<int>, FUN_00694bd0, AlwaysValid<void*>)
-    ADD(15, "mTransactionLog", 0x05d55278, 0x208, Read_00bb1830, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7490, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00bab380)
-    ADD(16, "mAvailableStarterWorlds", 0x0563c451, 0xa0, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, (WriteFunction_t)&::WriteU32Vector, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
-    ADD(17, "mEmpireNamesInUse", 0x06b94eb9, 0x16c, Read_00bb19d0, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7510, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<void*>, ToXml_00bab4d0)
-    ADD(18, "mAdventureIDs", 0x0799479d, 0x184, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, (ToXmlFunction_t)&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
+    ADD(6,  "mSol", 0x03f5bbc2, 0x148, Read_00ba7420, FUN_00bca960, ReadText_00c2e4e0, ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD(7,  "mpGlobalCLGItems", 0x044ee63e, 0x220, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ba8250, FUN_00bca960, ReadText_00c2e4e0, ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD(8,  "mNextPoliticalID", 0x044ee640, 0x1d4, Read4<uint32_t>, Write4<uint32_t>, ParseULong, FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
+    ADD(9,  "mGrobID", 0x044ee641, 0x1d8, Read4<uint32_t>, Write4<uint32_t>, ParseULong, FormatInt32, AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
+    ADD(10, "mEmpires", 0x052c47aa, 0x150, FUN_00bab200, Write_00ba94e0, ReadText_00c2e4e0, ClearBuffer, Validate_00ba7450, ToXml_00baa2b0)
+    ADD(11, "mTradeRouteManager", 0x05528d40, 0x1e0, Read_00ba66d0, Write_00ba66f0, ReadText_00c2e4e0, ClearBuffer, Validate_00ba6690, Simulator::ToXmlObjectPtr)
+    ADD(12, "sGameTimeManagerContainer", 0x0579f61c, &cStarManager_sGameTimeManagerContainer, Read_00b5cb60, Write_00b5cb80, ReadText_00c2e4e0, ClearBuffer, AlwaysValid<void*>)
+    ADD(13, "sRelationshipManagerContainer", 0x056e616c, &cStarManager_sRelationshipManagerContainer, Read_00ba6710, Write_00ba6730, ReadText_00c2e4e0, ClearBuffer, AlwaysValid<void*>)
+    ADD(14, "sNameCountMap", 0x05d55277, &cStarManager_sNameCountMap, Read_00bb1660, Write_00ba8280, ReadTextMap<int>, ReadUint8IO, AlwaysValid<void*>)
+    ADD(15, "mTransactionLog", 0x05d55278, 0x208, Read_00bb1830, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7490, ReadText_00c2e4e0, ClearBuffer, AlwaysValid<void*>, ToXml_00bab380)
+    ADD(16, "mAvailableStarterWorlds", 0x0563c451, 0xa0, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, (WriteFunction_t)&::WriteU32Vector, ReadText_00c2e4e0, ClearBuffer, AlwaysValid<void*>, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
+    ADD(17, "mEmpireNamesInUse", 0x06b94eb9, 0x16c, Read_00bb19d0, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7510, ReadText_00c2e4e0, ClearBuffer, AlwaysValid<void*>, ToXml_00bab4d0)
+    ADD(18, "mAdventureIDs", 0x0799479d, 0x184, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, ReadText_00c2e4e0, ClearBuffer, Fd011e0, (ToXmlFunction_t)&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
 }
 }  // namespace Simulator
 
@@ -2853,11 +2735,6 @@ extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
 extern "C" void FUN_00ac88f0();
 extern "C" void ReadKey_00ae3430() throw(...);
-namespace Simulator { bool WriteKey(ISerializerWriteStream*, void*); }
-namespace Simulator { bool ReadGameTime(ISerializerReadStream*, void*); }
-namespace Simulator { bool WriteGameTime(ISerializerWriteStream*, void*); }
-namespace Simulator { bool ReadInt32x3(ISerializerReadStream*, void*); }
-namespace Simulator { bool ReadUint8(ISerializerReadStream*, void*); }
 extern "C" void WriteUint8_00bb9d00() throw(...);
 struct A00bc3270;
 bool FUN_00bc3270(A00bc3270*, int);  // 0x00bc3270
@@ -2872,7 +2749,7 @@ void __cdecl FUN_013277d0(void)
     ROW(&g_156cb70[1], g_145bc18, 0x3d58bf1, 0x3c, (void (__cdecl*)())&Simulator::ReadInt32x3, (void (__cdecl*)())&Simulator::WriteInt32x3, (void (__cdecl*)())&ParseVector3, (void (__cdecl*)())&FormatVector3, (void (__cdecl*)())&Simulator::ToXmlInt32x3)
     ROW(&g_156cb70[2], g_14665d4, 0x3e95e04, 0x48, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseLong, (void (__cdecl*)())&FormatUInt32, (void (__cdecl*)())&Simulator::ToXmlInt32)
     ROW(&g_156cb70[3], g_14665c8, 0x3d58bf6, 0x4c, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseLong, (void (__cdecl*)())&FormatUInt32, (void (__cdecl*)())&Simulator::ToXmlInt32)
-    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)())&FUN_00694c80, AssignVariantString8, (void (__cdecl*)())&Simulator::ToXmlInt32x4)
+    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)())&F_01397890_12_2, AssignVariantString8, (void (__cdecl*)())&Simulator::ToXmlInt32x4)
     ROW(&g_156cb70[5], g_145ca9c, 0x3d58bf3, 0x5c, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&Simulator::ToXmlUint32)
     ROW(&g_156cb70[6], g_14665b4, 0x3d58bf5, 0x74, ReadKey_00ae3430, (void (__cdecl*)())&Simulator::WriteKey, (void (__cdecl*)())&ParseColorRGB, (void (__cdecl*)())&FormatColorRGB, (void (__cdecl*)())&Simulator::ToXmlResourceKey)
     ROW(&g_156cb70[7], g_14665a4, 0x3d58bf7, 0x58, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&Simulator::ToXmlUint32)
@@ -2910,36 +2787,16 @@ namespace Simulator {
 // Callbacks used by InitPlanetAttributes, by original address.
 bool Read_00ac87c0(ISerializerReadStream*, void*);            // 0x00ac87c0
 bool Write_00ac87f0(ISerializerWriteStream*, void*);          // 0x00ac87f0
-void ReadText_00694c80(const string8_s0132_49a0&, void*);     // 0x00694c80
-void WriteText_00694c10(char*, void*);                        // 0x00694c10
-void ReadText_00692ff0(const string8_s0132_49a0&, void*);     // 0x00692ff0
-void WriteText_00694ee0(char*, void*);                        // 0x00694ee0
-void ReadText_00693090(const string8_s0132_49a0&, void*);     // 0x00693090
-void WriteText_00694f00(char*, void*);                        // 0x00694f00
-bool Read_00b8db30(ISerializerReadStream*, void*);            // 0x00b8db30
-bool Write_00b8db50(ISerializerWriteStream*, void*);          // 0x00b8db50
+void ReadText_00694c80(eastl::string8&, void*);     // 0x00694c80
+void WriteText_00694c10(eastl::string8&, void*);                        // 0x00694c10
+extern "C" bool FUN_00b8db30(ISerializerReadStream*, void*) throw(...);            // 0x00b8db30
+extern "C" bool FUN_00b8db50(ISerializerWriteStream*, void*) throw(...);          // 0x00b8db50
 bool Valid_00b8db10();                                        // 0x00b8db10
-bool ToXml_00ac8050(void*, const char*, int);                 // 0x00ac8050
-bool Read_00ac8750(ISerializerReadStream*, void*);            // 0x00ac8750
-bool Write_00ac8780(ISerializerWriteStream*, void*);          // 0x00ac8780
-void WriteText_00694fa0(char*, void*);                        // 0x00694fa0
-bool Read_00b6e3a0(ISerializerReadStream*, void*);            // 0x00b6e3a0
-bool Write_00ac88c0(ISerializerWriteStream*, void*);          // 0x00ac88c0
-void ReadText_006930f0(const string8_s0132_49a0&, void*);     // 0x006930f0
-void WriteText_00695010(char*, void*);                        // 0x00695010
+extern "C" bool FUN_00ac8750(ISerializerReadStream*, void*) throw(...);            // 0x00ac8750
+extern "C" bool FUN_00ac8780(ISerializerWriteStream*, void*) throw(...);          // 0x00ac8780
 bool Write_00ac88f0(ISerializerWriteStream*, void*);          // 0x00ac88f0
-void ReadText_006930b0(const string8_s0132_49a0&, void*);     // 0x006930b0
-void WriteText_00694fc0(char*, void*);                        // 0x00694fc0
-bool Read_00bb9cd0(ISerializerReadStream*, void*);            // 0x00bb9cd0
-bool Write_00bb9d00(ISerializerWriteStream*, void*);          // 0x00bb9d00
-void ReadText_00693050(const string8_s0132_49a0&, void*);     // 0x00693050
-void WriteText_00694f60(char*, void*);                        // 0x00694f60
-bool Read_00ae3430(ISerializerReadStream*, void*);            // 0x00ae3430
-bool Write_00ae3450(ISerializerWriteStream*, void*);          // 0x00ae3450
-void ReadText_00693150(const string8_s0132_49a0&, void*);     // 0x00693150
-void WriteText_00695080(char*, void*);                        // 0x00695080
 bool Read_00c95780(ISerializerReadStream*, void*);            // 0x00c95780
-bool Write_00c6adc0(ISerializerWriteStream*, void*);          // 0x00c6adc0
+extern "C" bool FUN_00c6adc0(ISerializerWriteStream*, void*) throw(...);          // 0x00c6adc0
 bool Read_00b04e00(ISerializerReadStream*, void*);            // 0x00b04e00
 bool Write_00c761c0(ISerializerWriteStream*, void*);          // 0x00c761c0
 template<typename T> bool Valid();                            // 0x00b1fbf0
@@ -2949,26 +2806,26 @@ struct TU8_s01320f20{}; struct TKey_s01320f20{}; struct TSpecies_s01320f20{}; st
 struct TRotAxis_s01320f20{}; struct TStamps_s01320f20{};
 struct AttrSlot_s01320f20 { uint32_t d[15]; };
 extern AttrSlot_s01320f20 sPlanetAttributes[23];              // 0x0156b758
-#define U32_ATTR_P Read4<uint64_t>, Write4<uint64_t>, ReadText_00692ff0, WriteText_00694ee0, Valid<TU64_s01320f20>, ToXmlT<TU64_s01320f20>
-#define S16_ATTR_P Read4<int16_t>, Write4<int16_t>, ReadText_00693090, WriteText_00694f00, Valid<TShort_s01320f20>, ToXmlT<TShort_s01320f20>
-#define FLOAT_ATTR_P Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Valid<TFloat_s01320f20>, ToXmlT<TFloat_s01320f20>
-#define DOUBLE_ATTR_P Read4<double>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<TDouble_s01320f20>, ToXmlT<TDouble_s01320f20>
-#define U8_ATTR_P Read_00bb9cd0, Write_00bb9d00, ReadText_00693050, WriteText_00694f60, Valid<TU8_s01320f20>, ToXmlT<TU8_s01320f20>
-#define KEY_ATTR_P Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Valid<TKey_s01320f20>, ToXmlT<TKey_s01320f20>
-#define SPECIES_ATTR_P Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies_s01320f20>, ToXmlT<TSpecies_s01320f20>
+#define U32_ATTR_P Read4<uint64_t>, Write4<uint64_t>, ParseLong, FormatUInt32, Valid<TU64_s01320f20>, ToXmlT<TU64_s01320f20>
+#define S16_ATTR_P Read4<int16_t>, Write4<int16_t>, ParseULong, FormatInt32, Valid<TShort_s01320f20>, ToXmlT<TShort_s01320f20>
+#define FLOAT_ATTR_P FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, Valid<TFloat_s01320f20>, ToXmlT<TFloat_s01320f20>
+#define DOUBLE_ATTR_P Read4<double>, Write_00ac88f0, ParseFloat, FormatFloat, Valid<TDouble_s01320f20>, ToXmlT<TDouble_s01320f20>
+#define U8_ATTR_P Simulator::ReadUint8, Simulator::WriteUint8, ParseChar, FormatInt8, Valid<TU8_s01320f20>, ToXmlT<TU8_s01320f20>
+#define KEY_ATTR_P Simulator::ReadKey, Simulator::WriteKey, ParseColorRGB, FormatColorRGB, Valid<TKey_s01320f20>, ToXmlT<TKey_s01320f20>
+#define SPECIES_ATTR_P Read_00c95780, FUN_00c6adc0, ReadText_00c2e4e0, ClearBuffer, Valid<TSpecies_s01320f20>, ToXmlT<TSpecies_s01320f20>
 #define ADDP(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&sPlanetAttributes[IDX] = a; }
 
 // @ 0x01322a30
 void InitPlanetAttributes()
 {
     ADDP(0,  "mKey", 0x04164f8e, 0x184, S16_ATTR_P)
-    ADDP(1,  "name", 0x03d58b9a, 0x18, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, Valid<TName_s01320f20>, ToXmlT<TName_s01320f20>)
+    ADDP(1,  "name", 0x03d58b9a, 0x18, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, SP::AlwaysTrue, ToXmlT<TName_s01320f20>)
     ADDP(2,  "type", 0x03d58b9e, 0x28, U32_ATTR_P)
     ADDP(3,  "techLevel", 0x03d58b9f, 0x194, U32_ATTR_P)
     ADDP(4,  "flags", 0x03d58b99, 0x2c, S16_ATTR_P)
-    ADDP(5,  "orbit", 0x03f6d6ba, 0x30, Read_00b8db30, Write_00b8db50, ReadText_00c2e4e0, WriteText_00692fb0, Valid_00b8db10, ToXml_00ac8050)
+    ADDP(5,  "orbit", 0x03f6d6ba, 0x30, FUN_00b8db30, FUN_00b8db50, ReadText_00c2e4e0, ClearBuffer, Valid_00b8db10, Simulator::ToXmlObjectPtr)
     ADDP(6,  "rotationIsNull", 0x0417a8ca, 0x98, FLOAT_ATTR_P)
-    ADDP(7,  "rotationAxis", 0x0417a8e9, 0x9c, Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Valid<TRotAxis_s01320f20>, ToXmlT<TRotAxis_s01320f20>)
+    ADDP(7,  "rotationAxis", 0x0417a8e9, 0x9c, Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3, Valid<TRotAxis_s01320f20>, ToXmlT<TRotAxis_s01320f20>)
     ADDP(8,  "rotationPeriod", 0x0417a902, 0xa8, DOUBLE_ATTR_P)
     ADDP(9,  "ringType", 0x03f6d514, 0xac, U8_ATTR_P)
     ADDP(10, "gasGiantType", 0x03f6d526, 0xad, U8_ATTR_P)
@@ -2983,7 +2840,7 @@ void InitPlanetAttributes()
     ADDP(19, "homeWorld", 0x05c1a028, 0x130, FLOAT_ATTR_P)
     ADDP(20, "plantSpecies", 0x04164f63, 0xbc, SPECIES_ATTR_P)
     ADDP(21, "animalSpecies", 0x04164f8d, 0xd0, SPECIES_ATTR_P)
-    ADDP(22, "mTerrainStampsToRemove", 0x04164f9e, 0x148, Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TStamps_s01320f20>, ToXmlT<TStamps_s01320f20>)
+    ADDP(22, "mTerrainStampsToRemove", 0x04164f9e, 0x148, Read_00b04e00, Write_00c761c0, ReadText_00c2e4e0, ClearBuffer, Valid<TStamps_s01320f20>, ToXmlT<TStamps_s01320f20>)
 }
 }
 // ---- item moved from slice s01320f20 (byte-exact lifted source) end
@@ -2993,14 +2850,10 @@ namespace Simulator {
 // Additional callbacks for InitSaveGameAttributes, by original address.
 bool FUN_00ba66b0(ISerializerReadStream*, void*);            // 0x00ba66b0
 bool Read_00ba9400(ISerializerReadStream*, void*);           // 0x00ba9400
-bool FUN_00acbbc0(void*, const char*, int);                  // 0x00acbbc0
 bool Read_00ba9470(ISerializerReadStream*, void*);           // 0x00ba9470
-bool FUN_00b26970(ISerializerReadStream*, void*);            // 0x00b26970
-bool FUN_00b26990(ISerializerWriteStream*, void*);           // 0x00b26990
-bool ToXml_00675ca0(void*, const char*, int);                 // 0x00675ca0
 
 // Guard-initialized eastl::basic_string<wchar_t> statics and field-name descriptor.
-extern wchar_t gEmptyString16[2];                            // 0x01667bac
+
 struct eastl_wstring {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
@@ -3032,19 +2885,19 @@ void InitSaveGameAttributes()
 {
     ADDSG(cSaveGame_sAttributes, 0,
         "savedGameVersionOnSave", 0x3f140b6, 4,
-        Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
-        AlwaysValid<uint32_t>, ToXml_00675ca0)
+        Read4<uint32_t>, Write4<uint32_t>, ParseULong, FormatInt32,
+        AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADDSG(cSaveGame_sAttributes, 1,
         "savedGameVersionOnGenerate", 0x3f140b7, 0,
-        FUN_00ba66b0, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
-        AlwaysValid<uint32_t>, ToXml_00675ca0)
+        FUN_00ba66b0, Write4<uint32_t>, ParseULong, FormatInt32,
+        AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
 
     // buildVersionOnSave: once-initialized eastl::basic_string<wchar_t> static.
     g_fieldNameZeroF4 = 0;                          // 0x01689df4
     {
         Attribute a("buildVersionOnSave", 0x3f140b8, 0x18,
                     Read_00ba9400, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
-                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+                    AlwaysValid<uint32_t>, Simulator::ToXmlInt32x4);
         if (!(g_buildVersionOnSaveGuard & 1)) {
             g_buildVersionOnSaveGuard |= 1;
             g_buildVersionOnSaveStr.mpBegin = gEmptyString16;
@@ -3060,7 +2913,7 @@ void InitSaveGameAttributes()
     {
         Attribute a("buildVersionOnGenerate", 0x3f140b9, 8,
                     Read_00ba9470, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10,
-                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+                    AlwaysValid<uint32_t>, Simulator::ToXmlInt32x4);
         if (!(g_buildVersionOnGenerateGuard & 1)) {
             g_buildVersionOnGenerateGuard |= 1;
             g_buildVersionOnGenerateStr.mpBegin = gEmptyString16;
@@ -3074,12 +2927,12 @@ void InitSaveGameAttributes()
 
     ADDSG(cSaveGame_sTimestampOnSave, 0,
         "timestampOnSave", 0x3f140ba, 0x4c,
-        FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
-        AlwaysValid<uint32_t>, ToXml_00ac8050)
+        Simulator::ReadGameTime, Simulator::WriteGameTime, ReadText_00c2e4e0, ClearBuffer,
+        AlwaysValid<uint32_t>, Simulator::ToXmlObjectPtr)
     ADDSG(cSaveGame_sTimestampOnGenerate, 0,
         "timestampOnGenerate", 0x3f140bb, 0x28,
-        FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
-        AlwaysValid<uint32_t>, ToXml_00ac8050)
+        Simulator::ReadGameTime, Simulator::WriteGameTime, ReadText_00c2e4e0, ClearBuffer,
+        AlwaysValid<uint32_t>, Simulator::ToXmlObjectPtr)
 
     g_fieldNameZerosLo[0] = 0;                      // 0x01689dd0
     g_fieldNameZerosLo[1] = 0;                      // 0x01689dd4
@@ -3094,4 +2947,14 @@ void InitSaveGameAttributes()
     g_fieldNameString.count = -1;                   // 0x01689dbc
     g_fieldNameOffsetFn = (void*)StaticOffset;      // 0x01689dd8
 }
+}
+
+// Globals this file owns
+namespace Simulator {
+uint32_t cSaveGame_sBuildVersionOnSave[15];   // 0x01689cc8
+uint32_t cSaveGame_sBuildVersionOnGenerate[15];   // 0x01689d04
+uint32_t cSaveGame_sTimestampOnSave[15];   // 0x01689d40
+uint32_t cSaveGame_sTimestampOnGenerate[15];   // 0x01689d7c
+eastl_wstring g_buildVersionOnSaveStr;   // 0x01689dfc
+eastl_wstring g_buildVersionOnGenerateStr;   // 0x01689e10
 }

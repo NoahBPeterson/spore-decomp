@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <setjmp.h>
+void finish_pass_huff(int *);
 #ifndef NULL
 #define NULL 0
 #endif
@@ -183,12 +184,11 @@ namespace lib_jpeg {
     int   jpeg_read_scanlines(void* cinfo, u8** rows, int count);                   // 0x00857d70
     void  jpeg_finish_decompress(void* cinfo);                                      // 0x00857b20
     void  jpeg_stdio_dest(void* cinfo, void* io);                                   // 0x00857fb0
-    void  jpeg_set_defaults(void* cinfo);                                           // 0x00855a30
+} void jpeg_set_defaults(jpeg_compress_struct *cinfo); namespace lib_jpeg { using ::jpeg_set_defaults;                                           // 0x00855a30
     void  jpeg_set_quality(void* cinfo, int q, int force);                          // 0x008550e0
     extern "C" void  jpeg_finish_compress2(void* cinfo, int write_all) throw(...);                          // 0x00850570
     extern "C" void  write_raw_dispatch(void* cinfo, int marker, const void* data, unsigned len) throw(...); // 0x00850510
     extern "C" int   output_pass_setup(void* cinfo, u8** rows, int count) throw(...);                  // 0x008505f0
-    void  jpeg_finish_compress(void* cinfo);                                        // 0x008503f0
 }
 // libjpeg's jpeg_CreateCompress(cinfo, version, structsize), defined under this name in _at_00850000.cpp.
 void jinit_huff_encoder(int* cinfo, int version, int structsize);                  // 0x008502a0
@@ -702,7 +702,7 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
                 rowPtr = buf;
                 lib_jpeg::output_pass_setup(&cinfo, &rowPtr, 1);
             }
-            lib_jpeg::jpeg_finish_compress(&cinfo);
+            finish_pass_huff((int *)&cinfo);
             ok = 1;
         }
     }

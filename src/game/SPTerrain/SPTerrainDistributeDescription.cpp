@@ -38,7 +38,6 @@ float kFXMaxFloat = 3.402823466e+38f;                         // 0x015b0cb0
 extern wchar_t gEmptyString16;                    // 0x01667bac eastl::gEmptyString16
 extern "C" wchar_t g_1667bad;                 // 0x01667bad
 extern const char* PTR_s_terrainDistribute;       // 0x015b0c74
-extern int g_vtblReferencedObject;                // 0x013ef094 Simulator::cCreatureAbility / hkReferencedObject vtable
 extern int g_vtblTerrainDistributeDesc;           // 0x0148f288 cTerrainDistributeDescription vtable
 extern int g_vtblTerrainDistributeEffectCmd;      // 0x0148f28c ArgScript::TerrainDistributeEffect vtable
 extern int g_vtblTDDebugCommand;                  // 0x0148f2b0 cTDDebugCommand vtable
@@ -101,7 +100,7 @@ struct cTerrainDistributeInfoLocal {
 
 namespace SP {
 
-struct cCellEffectInfo {            // 0x10
+} namespace nSPCreatureAnim { struct RunInfo {            // 0x10
     int mEffectIndex;               // +0x00
     float mMinHeight;               // +0x04
     float mMaxHeight;               // +0x08
@@ -109,7 +108,7 @@ struct cCellEffectInfo {            // 0x10
     char mResourceType;             // +0x0d
     unsigned char mOverrideSet;     // +0x0e
 
-    cCellEffectInfo()
+    RunInfo()
         : mEffectIndex(-1),
           mMinHeight(0.0f),
           mMaxHeight(kFXMaxFloat),
@@ -117,23 +116,23 @@ struct cCellEffectInfo {            // 0x10
           mResourceType((char)0xff),
           mOverrideSet(0)
     {}
-};
+}; } namespace SP { using ::nSPCreatureAnim::RunInfo;
 
 
-struct EffectVector {
-    cCellEffectInfo* mpBegin;       // +0x00
-    cCellEffectInfo* mpEnd;         // +0x04
-    cCellEffectInfo* mpCapacity;    // +0x08
+struct RunInfoVector {
+    RunInfo* mpBegin;       // +0x00
+    RunInfo* mpEnd;         // +0x04
+    RunInfo* mpCapacity;    // +0x08
     int mAllocator[2];              // +0x0c
 
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
 
-    EffectVector& operator=(const EffectVector& rhs);                           // 0x00f63570
-    void DoInsertValues(cCellEffectInfo* pos, unsigned n, const cCellEffectInfo& v); // 0x0088fe00
-    void PushBack(cCellEffectInfo* pos, const cCellEffectInfo& v);              // 0x0092a100
+    RunInfoVector& operator=(const RunInfoVector& rhs);                           // 0x00f63570
+    void DoInsertValues(RunInfo* pos, unsigned n, const RunInfo& v); // 0x0088fe00
+    void PushBack(RunInfo* pos, const RunInfo& v);              // 0x0092a100
     void resize(unsigned n);                                                    // 0x00f63ab0
 
-    cCellEffectInfo* erase(cCellEffectInfo* first, cCellEffectInfo* last)
+    RunInfo* erase(RunInfo* first, RunInfo* last)
     {
         copy_705250((Quad16 const*)last, (Quad16 const*)mpEnd, (Quad16*)first);
         mpEnd -= (last - first);
@@ -147,7 +146,7 @@ struct cLevelInfo {                 // 0x28 (retail)
     float mActiveFacing;            // +0x08
     float mChildActiveFacing;       // +0x0c
     float mScale;                   // +0x10
-    EffectVector mEffectInfo;       // +0x14
+    RunInfoVector mEffectInfo;       // +0x14
 
     cLevelInfo& operator=(const cLevelInfo& rhs)
     {
@@ -274,7 +273,7 @@ void __cdecl SP_WriteLevel(void* writer, const SP::cLevelInfo* level)
     v = (int)level->mEffectInfo.size();
     EA_IO_WriteUint32(writer, &v, 1, 0);
     int n = (int)level->mEffectInfo.size();
-    const SP::cCellEffectInfo* entry = level->mEffectInfo.mpBegin;
+    const SP::RunInfo* entry = level->mEffectInfo.mpBegin;
     while (n > 0) {
         const int* entryRaw = (const int*)entry;
         v = entryRaw[0]; EA_IO_WriteUint32(writer, &v, 1, 0);
@@ -319,6 +318,7 @@ cTerrainDistributeInfoLocal* __fastcall cTerrainDistributeInfo_ctor(cTerrainDist
     self->mTypeMapModCount = 0;
     return self;
 }
+extern "C" void* const kRefCountBaseVtbl[];
 
 // @ 0x00f62e60
 void __fastcall SP_cTerrainDistributeDescription_dtor(SP::cTerrainDistributeDescription* desc)
@@ -327,11 +327,11 @@ void __fastcall SP_cTerrainDistributeDescription_dtor(SP::cTerrainDistributeDesc
     SP::cLevelInfo* level = &desc->mLevelInfo[5];
     for (; i >= 0; --i) {
         --level;
-        SP::cCellEffectInfo* begin = level->mEffectInfo.mpBegin;
+        SP::RunInfo* begin = level->mEffectInfo.mpBegin;
         if (begin != 0 && ((int*)begin)[-1] != 0)
             operator delete[](begin);
     }
-    desc->mpVtbl = &g_vtblReferencedObject;
+    desc->mpVtbl = &(*(int*)&kRefCountBaseVtbl);
 }
 
 // @ 0x00f62ea0
@@ -619,7 +619,7 @@ void cTerrainSubCommand::ExecuteEffect(cArguments* args)
     if (op != 0)
         overrideSet = (unsigned char)mpParser->ParseInt(op[0]);
 
-    SP::cCellEffectInfo entry;
+    SP::RunInfo entry;
     entry.mEffectIndex = id;
     entry.mMinHeight = lo;
     entry.mMaxHeight = hi;
@@ -628,7 +628,7 @@ void cTerrainSubCommand::ExecuteEffect(cArguments* args)
     entry.mOverrideSet = overrideSet;
 
     SP::cLevelInfo* blk = &data->mDesc.mLevelInfo[data->mLevelIndex];
-    SP::cCellEffectInfo* e = blk->mEffectInfo.mpEnd;
+    SP::RunInfo* e = blk->mEffectInfo.mpEnd;
     if (e < blk->mEffectInfo.mpCapacity) {
         blk->mEffectInfo.mpEnd = e + 1;
         if (e != 0)
@@ -683,7 +683,7 @@ struct Level_00f63850 {
     CellVector_00f63850 mEffects;               // +0x14
 };
 struct DistributeCounted_00f63850 {
-    virtual void AddRef();
+    virtual void AddRef() = 0;
     int mnRefCount;
     DistributeCounted_00f63850() : mnRefCount(0) {}
     DistributeCounted_00f63850(const DistributeCounted_00f63850&) : mnRefCount(0) {}
@@ -733,10 +733,10 @@ SP::cTerrainDistributeDescription& SP::cTerrainDistributeDescription::operator=(
 }
 
 // @ 0x00f63ab0
-void SP::EffectVector::resize(unsigned n)
+void SP::RunInfoVector::resize(unsigned n)
 {
     if (n > size())
-        DoInsertValues(mpEnd, n - size(), SP::cCellEffectInfo());
+        DoInsertValues(mpEnd, n - size(), SP::RunInfo());
     else
         erase(mpBegin + n, mpEnd);
 }

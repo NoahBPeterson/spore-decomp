@@ -27,17 +27,13 @@ using EA::Text::AnalysisInfo;
 
 // ---- Shared declarations and unified retail gait types
 static const char kAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
-extern int g_allocatorTag;           // 0x013ebb38
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 inline void* operator new(unsigned int, void* p) { return p; }
 void operator delete[](void* p);                 // 0x00f47380
-void FreeMemory(void* p);                        // 0x00f47380
-void* EAAllocate(unsigned size, const char* tag, int a, int b, int* allocator, int line);  // 0x00f473a0
 
 extern int g_skipScalars;
 extern int g_useGaitPaths;             // 0x015515dc
 extern const float g_gait_default_id;  // 0x013f1cac 50.0f
-extern float g_Zero;                   // 0x01485378 0.0f
 static const float g_One = 1.0f;                    // 0x01485720 1.0f
 extern float g_Half;                   // 0x01471064 0.5f
 extern float g_Eps;                    // 0x01447c88 1e-7f
@@ -119,7 +115,6 @@ struct GaitArgParser {
   virtual float ParseFloat(const char*);                        // 38 (+0x98)
 };
 
-GaitArgParser* ArgScriptCreateParser();  // 0x008408d0
 
 namespace EA {
 namespace ArgScript {
@@ -273,6 +268,11 @@ extern const char* yawphaseoffset;       // 0x015515d8
 
 #include "SPCreatureAnim/GaitRecord.h"
 #include "EA/Hash/HashString.h"
+#include "EA/Allocator/GlobalOperators.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" char const kEastlAllocFile[];
+extern const float g_zero;
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
 struct GaitBndRec;
 GaitBndRec * vcopyGaitCBack(GaitBndRec const *, GaitBndRec const *, GaitBndRec *);
 namespace eastl { struct rbtree_node_base; }
@@ -311,7 +311,7 @@ void CopyConstructInfo(void* outEnd, AnalysisInfo* first, AnalysisInfo* last,
 AnalysisInfo* CopyInfo(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
 VectorCopy::CopyIterator<AnalysisInfo> ConstructInfoTail(VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last, VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);  // 0x00898b80
 
-GaitPosKey* CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
+GaitPosKey* CopyPosKeysImpl(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
 void CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270
 GaitBndKey* CopyBndKeys(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc2b0
 VectorCopy::CopyIterator<GaitPosKey> ConstructPosTail(VectorCopy::CopyIterator<GaitPosKey> first, VectorCopy::CopyIterator<GaitPosKey> last, VectorCopy::CopyIterator<GaitPosKey> dest, VectorCopy::Tag);  // 0x009dd530
@@ -2097,7 +2097,7 @@ bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* ser
     int blocks = (rows << 3) + rows * 0x7c;
     uint32 size = 0x18 + items + sub + blocks;
 
-    BinaryGaitHeader* hdr = (BinaryGaitHeader*)EAAllocate(size, "Anim/bingr", 0, 0, 0, 0);
+    BinaryGaitHeader* hdr = (BinaryGaitHeader*)operator new[](size, "Anim/bingr", 0, 0, 0, 0);
     hdr->magic = 0x54494147;  // 'GAIT'
     hdr->size = size;
     hdr->version = 0xb;
@@ -2225,7 +2225,7 @@ template <> void GaitVec<GaitPosKey>::reserve(int n)
                                                       0, 0, kAllocatorFile, 0xd1) : 0;
         CopyGaitA(mpBegin, mpEnd, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FreeMemory(mpBegin);
+            operator delete[](mpBegin);
         int count = size();
         mpBegin = p;
         mpEnd = p + count;
@@ -2241,7 +2241,7 @@ template <> void GaitVec<GaitBndKey>::reserve(int n)
                                                       0, 0, kAllocatorFile, 0xd1) : 0;
         CopyGaitC(mpBegin, mpEnd, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FreeMemory(mpBegin);
+            operator delete[](mpBegin);
         int count = size();
         mpBegin = p;
         mpEnd = p + count;
@@ -2276,7 +2276,7 @@ template <> void Vec_s009d_e8b0<GaitItem>::reserve(int n)
         }
         CopyGaitItem(b, e, p);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FreeMemory(mpBegin);
+            operator delete[](mpBegin);
         int count = size();
         mpBegin = p;
         mpEnd = p + count;
@@ -2304,7 +2304,7 @@ template <> GaitVec<GaitFoot>::GaitVec(unsigned int n, const GaitFoot& value, in
 template <> GaitVec<AnalysisInfo>& GaitVec<AnalysisInfo>::operator=(const GaitVec<AnalysisInfo>& src)
 {
     return VectorCopy::assign(*this, src, &GaitVec<AnalysisInfo>::allocate_copy,
-                              CopyInfo, ConstructInfoTail, FreeMemory);
+                              CopyInfo, ConstructInfoTail, operator delete[]);
 }
 
 // @ 0x009dfc40
@@ -2330,7 +2330,7 @@ GaitChannel::~GaitChannel()
 template <> GaitVec<GaitPosKey>& GaitVec<GaitPosKey>::operator=(const GaitVec<GaitPosKey>& x)
 {
     return VectorCopy::assign(*this, x, &GaitVec<GaitPosKey>::allocate_copy,
-                              CopyPosKeys, ConstructPosTail, FreeMemory);
+                              CopyPosKeysImpl, ConstructPosTail, operator delete[]);
 }
 
 extern "C" void _ReadWriteBarrier(void);
@@ -2340,7 +2340,7 @@ extern "C" void _ReadWriteBarrier(void);
 template <> GaitVec<GaitBndKey>& GaitVec<GaitBndKey>::operator=(const GaitVec<GaitBndKey>& x)
 {
     return VectorCopy::assign(*this, x, &GaitVec<GaitBndKey>::DoAllocate,
-                              CopyBndKeys, ConstructBndTail, FreeMemory);
+                              CopyBndKeys, ConstructBndTail, operator delete[]);
 }
 
 namespace {
@@ -2392,7 +2392,7 @@ template <> void GaitVec<GaitPosKey>::clear()
 {
     GaitPosKey* first = mpBegin;
     GaitPosKey* last = mpEnd;
-    CopyPosKeys(last, mpEnd, first);
+    CopyPosKeysImpl(last, mpEnd, first);
     mpEnd -= (last - first);
 }
 
@@ -2950,7 +2950,7 @@ Anim::gcmdd::gcmdd()
 // @ 0x009e3740
 void GaitBlockCommand::Create(int /*unused*/)
 {
-    void* mem = EAAllocate(sizeof(Anim::gcmdd), "Anim/gcmdd", 0, 0, 0, 0);
+    void* mem = operator new[](sizeof(Anim::gcmdd), "Anim/gcmdd", 0, 0, 0, 0);
     Anim::gcmdd* g = mem ? new (mem) Anim::gcmdd() : 0;
     h30->current = g;
     mParser->StartBlock(this);
@@ -3280,7 +3280,7 @@ void GaitTable::Sample(float t, int lane, bool first, unsigned mask)
                 }
                 if (g_useGaitPaths != 0 && ch->ValidBlocks()) {
                     inner.Blend(ch->tail.a, ch->tail.gain, ch->tail.b);
-                    inner.flag = (ch->tail.gain == g_Zero || ch->tail.gain == g_One) ? true : false;
+                    inner.flag = (ch->tail.gain == g_zero || ch->tail.gain == g_One) ? true : false;
                 } else {
                     node->arr.Sample(t, &inner);
                 }
@@ -3313,7 +3313,7 @@ GaitEntryVec::GaitEntryVec(unsigned n, const GaitKeyEntry& v)
 {
     GaitKeyEntry* p;
     if (n != 0) {
-        p = (GaitKeyEntry*)EAAllocate(n * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
+        p = (GaitKeyEntry*)operator new[](n * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, ((char*)kEastlAllocFile), 0xd1);
     } else {
         p = 0;
     }
@@ -3356,7 +3356,7 @@ void GaitEntryVec::realloc_insert(GaitKeyEntry* pos, const GaitKeyEntry& value)
     int ncap = old ? (old * 2) : 1;
     GaitKeyEntry* buf;
     if (ncap != 0) {
-        buf = (GaitKeyEntry*)EAAllocate(ncap * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, &g_allocatorTag, 0xd1);
+        buf = (GaitKeyEntry*)operator new[](ncap * sizeof(GaitKeyEntry), "Anim/gait/untagged", 0, 0, ((char*)kEastlAllocFile), 0xd1);
     } else {
         buf = 0;
     }
@@ -3535,7 +3535,7 @@ void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
 // @ 0x009e4e30
 bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* a1, int a2)
 {
-    GaitStaticTable* g = (GaitStaticTable*)EAAllocate(sizeof(GaitStaticTable), "Anim/gcmdst", 0, 0, 0, 0);
+    GaitStaticTable* g = (GaitStaticTable*)operator new[](sizeof(GaitStaticTable), "Anim/gcmdst", 0, 0, 0, 0);
     if (g) {
         g->count = 0;
         g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
@@ -3545,17 +3545,17 @@ bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* a1, int a2)
         g = 0;
     }
 
-    GaitArgParser* parser = ArgScriptCreateParser();
+    GaitArgParser* parser = ((GaitArgParser*)::EA::ArgScript::CreateParser());
     if (parser) {
         parser->AddRef();
         parser->Init();
         parser->SetMinMaxVersion();
 
-        GaitStaticTable* k2 = (GaitStaticTable*)EAAllocate(0x34, "Anim/slkblkcmd", 0, 0, 0, 0);
+        GaitStaticTable* k2 = (GaitStaticTable*)operator new[](0x34, "Anim/slkblkcmd", 0, 0, 0, 0);
         if (k2) { k2->count = 0; }
         parser->RegisterCommand("steplengthkey", k2);
 
-        GaitStaticTable* k3 = (GaitStaticTable*)EAAllocate(0x34, "Anim/ggkblkcmd", 0, 0, 0, 0);
+        GaitStaticTable* k3 = (GaitStaticTable*)operator new[](0x34, "Anim/ggkblkcmd", 0, 0, 0, 0);
         if (k3) { k3->count = 0; }
         parser->RegisterCommand("gaitgroupkey", k3);
 
@@ -3783,7 +3783,7 @@ void* __stdcall GcmdstBuild(void* gameData, const void* src)
         } while (--nMotions);
     }
 
-    g = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+    g = (GaitStaticTable*)operator new[](0x30, "Anim/grsd", 0, 0, 0, 0);
     if (g) {
         g->count = 0;
         g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
@@ -3815,10 +3815,8 @@ void* __stdcall GcmdstBuild(void* gameData, const void* src)
 }
 
 // ---- declarations for lifted functions moved from match/slices -------------------------
-extern "C" unsigned char g_013ebb38[];
 extern "C" unsigned char g_014479f4[];
 extern "C" unsigned char g_015515dc[];
-extern "C" int __cdecl FUN_00f473a0(...);
 extern "C" int __cdecl FUN_00f47380(...);
 extern "C" void __stdcall FUN_009e1370(unsigned int);
 struct C_009de770 { void FUN_009de770(unsigned int, unsigned int); };
@@ -3854,7 +3852,7 @@ extern "C" int __fastcall FUN_009df8b0(char* self, int edx_unused, int a4, int a
         t1005 = (int)(t1001 + t2);
         t1006 = (int)(t1005 + t1005);
         t1007 = (int)(t1006 + t1006);
-        t1010 = (int)FUN_00f473a0((unsigned int)(t1007), (unsigned int)((int)g_014479f4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1010 = (int)((int)operator new[]((unsigned int)(t1007), (const char*)((unsigned int)((int)g_014479f4)), (unsigned int)((int)0), (unsigned int)((int)0), (const char*)((unsigned int)((int)((unsigned char*)kEastlAllocFile))), (unsigned int)((int)209)));
     } else {
         t1010 = (int)((int)0);
     }
@@ -3944,7 +3942,7 @@ extern "C" void __fastcall FUN_009e18c0(char* self, int edx_unused, int a4, int 
     int t1008;
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
-    t1007 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1002)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1007 = (int)EA::Hash::FNV1_String8((const char *)(t1002), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     t1008 = (int)(t1004);
     ((C_009e1850*)(t1008))->FUN_009e1850((unsigned int)(t1002), (unsigned int)(t1007));
     return;
@@ -4003,9 +4001,6 @@ GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first
 
 // ---- types for Vec1C::DoInsertValue (0x009e0330) ---------------------------------------
 extern const char g_alloc_name_anim_gait[];
-extern const char g_alloc_file_eastl[];
-void* operator_new(unsigned size, const char* name, int flags, int align,
-                   const char* file, int line);  // 0x00f473a0
 struct Elem1C;
 Elem1C* UninitCopyC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc1d0
 
@@ -4051,8 +4046,8 @@ void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
 
     const uint32 nPrevSize = (uint32)(mpEnd - mpBegin);
     const uint32 nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-    Elem1C* const pNewData = nNewSize ? (Elem1C*)operator_new(nNewSize * sizeof(Elem1C), g_alloc_name_anim_gait, 0, 0,
-                                                               g_alloc_file_eastl, 0xd1) : 0;
+    Elem1C* const pNewData = nNewSize ? (Elem1C*)operator new[](nNewSize * sizeof(Elem1C), g_alloc_name_anim_gait, 0, 0,
+                                                               ((const char*)kEastlAllocFile), 0xd1) : 0;
     Elem1C* pNewEnd = UninitMoveC(mpBegin, position, pNewData);
     if (pNewEnd != 0)
         pNewEnd->CopyFrom(value);
@@ -4210,8 +4205,8 @@ void Vec44_s9dfc40::DoInsertValue(Elem44_s9dfc40* position, const Elem44_s9dfc40
     }
     uint32 n = (uint32)(mpEnd - mpBegin);
     n = (n == 0) ? 1 : n * 2;
-    Elem44_s9dfc40* p = n ? (Elem44_s9dfc40*)operator_new(n * 0x44, g_alloc_name_anim_gait, 0, 0,
-                                                           g_alloc_file_eastl, 0xd1) : (Elem44_s9dfc40*)0;
+    Elem44_s9dfc40* p = n ? (Elem44_s9dfc40*)operator new[](n * 0x44, g_alloc_name_anim_gait, 0, 0,
+                                                           ((const char*)kEastlAllocFile), 0xd1) : (Elem44_s9dfc40*)0;
     Elem44_s9dfc40* i = UninitCopyA(mpBegin, position, p);
     if (i != 0)
         i->CopyFrom(value);
@@ -4239,8 +4234,8 @@ void Vec58_s9dfc40::DoInsertValue(Elem58_s9dfc40* position, const Elem58_s9dfc40
     }
     uint32 n = (uint32)(mpEnd - mpBegin);
     n = (n != 0) ? n * 2 : 1;
-    Elem58_s9dfc40* p = n ? (Elem58_s9dfc40*)operator_new(n * 0x58, g_alloc_name_anim_gait, 0, 0,
-                                                           g_alloc_file_eastl, 0xd1) : (Elem58_s9dfc40*)0;
+    Elem58_s9dfc40* p = n ? (Elem58_s9dfc40*)operator new[](n * 0x58, g_alloc_name_anim_gait, 0, 0,
+                                                           ((const char*)kEastlAllocFile), 0xd1) : (Elem58_s9dfc40*)0;
     Elem58_s9dfc40* i = UninitCopyB(mpBegin, position, p);
     if (i != 0)
         i->CopyFrom(value);
@@ -4274,8 +4269,8 @@ void Vec0C_s9dfc40::DoInsertValue(Elem0C_s9dfc40* position, const Elem0C_s9dfc40
     }
     uint32 n = (uint32)(mpEnd - mpBegin);
     n = (n != 0) ? n * 2 : 1;
-    Elem0C_s9dfc40* p = n ? (Elem0C_s9dfc40*)operator_new(n * 0xc, g_alloc_name_anim_gait, 0, 0,
-                                                           g_alloc_file_eastl, 0xd1) : (Elem0C_s9dfc40*)0;
+    Elem0C_s9dfc40* p = n ? (Elem0C_s9dfc40*)operator new[](n * 0xc, g_alloc_name_anim_gait, 0, 0,
+                                                           ((const char*)kEastlAllocFile), 0xd1) : (Elem0C_s9dfc40*)0;
     Elem0C_s9dfc40* i = Copy0C(mpBegin, position, p);
     if (i != 0)
         *i = value;
@@ -4314,8 +4309,8 @@ void Vec0CS_s9dfc40::DoInsertValue(Elem0CS_s9dfc40* position, const Elem0CS_s9df
     }
     uint32 n = (uint32)(mpEnd - mpBegin);
     n = (n != 0) ? n * 2 : 1;
-    Elem0CS_s9dfc40* p = n ? (Elem0CS_s9dfc40*)operator_new(n * 0xc, g_alloc_name_anim_gait, 0, 0,
-                                                             g_alloc_file_eastl, 0xd1) : (Elem0CS_s9dfc40*)0;
+    Elem0CS_s9dfc40* p = n ? (Elem0CS_s9dfc40*)operator new[](n * 0xc, g_alloc_name_anim_gait, 0, 0,
+                                                             ((const char*)kEastlAllocFile), 0xd1) : (Elem0CS_s9dfc40*)0;
     Elem0CS_s9dfc40* i = Copy0CS(mpBegin, position, p);
     if (i != 0) {
         i->a = value.a;
@@ -4365,8 +4360,8 @@ void VecGait_s9e0d90::realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& valu
     }
     uint32 n = (uint32)(e - b);
     n = (n == 0) ? 1 : n * 2;
-    Gait_s9e0d90* p = n ? (Gait_s9e0d90*)operator_new(n * 0x40, g_alloc_name_anim_gait, 0, 0,
-                                                       g_alloc_file_eastl, 0xd1) : (Gait_s9e0d90*)0;
+    Gait_s9e0d90* p = n ? (Gait_s9e0d90*)operator new[](n * 0x40, g_alloc_name_anim_gait, 0, 0,
+                                                       ((const char*)kEastlAllocFile), 0xd1) : (Gait_s9e0d90*)0;
     Gait_s9e0d90* i = UninitCopyGait(b, pos, p);
     if (i)
         ::new((void*)i) Gait_s9e0d90(value);
@@ -4434,8 +4429,8 @@ void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
             return p;
         }
     } else if (hdr[2] == 0xb) {
-        void* buf = EAAllocate(hdr[1], "Anim/bingr", 0, 0, 0, 0);
-        GaitStaticTable* p = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+        void* buf = operator new[](hdr[1], "Anim/bingr", 0, 0, 0, 0);
+        GaitStaticTable* p = (GaitStaticTable*)operator new[](0x30, "Anim/grsd", 0, 0, 0, 0);
         if (p)
             g = new (p) GaitStaticTable();
         else
@@ -4488,3 +4483,32 @@ void* __fastcall GaitRecordLookupOrBuild(GaitOwner_s9e5070* self, int, const cha
     return result;
 }
 }  // namespace
+
+// Globals this file owns
+const char g_alloc_name_anim_gait[] = "Anim/gait/untagged";   // 0x014479f4
+float g_fEps = 1e-06f;   // 0x01447c88
+float g_f12 = 12.0f;   // 0x01447c8c
+float g_fAlmost1 = 0.999999f;   // 0x01447ccc
+float g_defaultStepGallop = 1.0f;   // 0x01550b24
+float g_defaultFootTilt = 6.0f;   // 0x01550b2c
+float g_defaultTiltPoint = 0.8f;   // 0x01550b30
+float g_defaultToeCurlMax = 0.02f;   // 0x01550b34
+float g_defaultToeCurlBegin = 0.25f;   // 0x01550b38
+float g_defaultToeCurlEnd = 0.75f;   // 0x01550b3c
+float g_defaultVerticalPhaseOffset = 0.1f;   // 0x01550b44
+float g_defaultLateralPhaseOffset = 0.1f;   // 0x01550b48
+float g_defaultMaxVerticalOffset = 0.075f;   // 0x01550b4c
+float g_defaultMaxSagittalOffset = 0.025f;   // 0x01550b50
+float g_defaultMaxLateralOffset = 0.05f;   // 0x01550b54
+float g_defaultYawPhaseOffset = 0.5f;   // 0x01550b58
+float g_defaultPitchPhaseOffset = 0.15f;   // 0x01550b5c
+float g_defaultMaxYawAngle = 10.0f;   // 0x01550b60
+float g_defaultMaxPitchAngle = 10.0f;   // 0x01550b64
+float g_defaultMaxRollAngle = 10.0f;   // 0x01550b68
+float g_defaultStepPhaseBiasH;   // 0x0166c024
+float g_defaultStepPhaseBiasV;   // 0x0166c028
+float g_defaultStepSkew;   // 0x0166c02c
+float g_defaultSagittalPhaseOffset;   // 0x0166c038
+float g_defaultVerticalDist;   // 0x0166c03c
+float g_defaultWalkRunShape;   // 0x0166c040
+float g_defaultRollPhaseOffset;   // 0x0166c044

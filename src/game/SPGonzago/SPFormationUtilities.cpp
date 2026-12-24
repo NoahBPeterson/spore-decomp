@@ -21,7 +21,7 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_00bab900;
-struct AgentVector_s00af_b7a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+struct AgentListStub {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Destroy();  // 0x00afb7a0
 };
 struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
@@ -1351,7 +1351,7 @@ SP::cActionCircle_s00af_ab70::cActionCircle_s00af_ab70()
 SP::cActionCircle_s00af_ab70::~cActionCircle_s00af_ab70()
 {
   mSlots.Destroy();
-  ((::AgentVector_s00af_b7a0*)&mAgents)->Destroy();
+  ((::AgentListStub*)&mAgents)->Destroy();
 }
 
 // @ 0x00afbaf0

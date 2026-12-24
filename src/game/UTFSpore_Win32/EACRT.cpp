@@ -131,7 +131,7 @@ static inline bool IsDelimiter(char c, const char* delimiters, unsigned mask, un
 
 // @ 0x0092cd20
 // strtok_r: the delimiters' low five bits go into a mask that screens each character before the search.
-char* BitmaskFind(char* str, const char* delimiters, char** context)
+char* Strtok(char* str, const char* delimiters, char** context)
 {
     if (!str) {
         str = *context;

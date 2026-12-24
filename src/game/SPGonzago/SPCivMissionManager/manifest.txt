@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPCivMissionManager.cpp  ?FUN_00d00560@cMissionTicker@@QAEXPAX0@Z  00d00560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPGonzago/SPCivMissionManager.cpp  ?FUN_00d00590@@YGPBDH@Z  00d00590  /O2 /MD /Gy /EHsc /TP
-../src/game/SPGonzago/SPCivMissionManager.cpp  ?Destroy@cMissionManagerFactory@@QAEPAV1@E@Z  00d005c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPGonzago/SPCivMissionManager.cpp  ?Write@cSPCivMissionManager@@UAE_NPAX@Z  00d00600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPGonzago/SPCivMissionManager.cpp  ?Read@cSPCivMissionManager@@UAE_NPAX@Z  00d00690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPGonzago/SPCivMissionManager.cpp  ?FUN_00d00560@cMissionTicker@@QAEXPAX0@Z  00d00560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivMissionManager.cpp  ?FUN_00d00590@@YGPBDH@Z  00d00590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCivMissionManager.cpp  ?Destroy@cMissionManagerFactory@@QAEPAV1@E@Z  00d005c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivMissionManager.cpp  ?Write@cSPCivMissionManager@@UAE_NPAX@Z  00d00600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivMissionManager.cpp  ?Read@cSPCivMissionManager@@UAE_NPAX@Z  00d00690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -8,7 +8,7 @@ static inline float fabsf_impl(float x) { return fabs(x); }
 extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
 
 struct TC1 { void QuadReset(int arg); void QuadSetSplit(float p);
-             void QuadSetPair(int* p); void QuadSetHeight(float p);
+             void SetVec2(int* p); void QuadSetHeight(float p);
              void QuadAddRibbonPolys(int* p); };
 
 // @ 0x00fb7920  
@@ -29,7 +29,7 @@ float __fastcall QuadOneMinusSplit(int self)
 }
 
 // @ 0x00fb7bd0  store a 2-float pair at +0x610 (thiscall, ret 4)
-void TC1::QuadSetPair(int* p)
+void TC1::SetVec2(int* p)
 {
     int* self = (int*)this;
     *(int*)((uint8_t*)self + 0x610) = p[0];

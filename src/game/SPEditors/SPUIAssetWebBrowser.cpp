@@ -16,6 +16,8 @@
 #include "EA/Hash/HashString.h"
 #include "SP/cCombatant.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
+extern "C" char vtbl_cEditorResource[];
+extern wchar_t gEmptyString16[];
 struct cSPUIPopupMenuDialog {  // defined in SPGonzago/_at_005fe1d0_b.cpp
     void SelectItem(int);  // 0x005fed90
     void SetText(wchar_t const*);  // 0x005ff180
@@ -34,8 +36,7 @@ extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
-extern "C" char g_13ec458[], g_13eb394[], g_13eb938[];                // teardown vftables (+0xc/+8/+0), as in Spui/*.cpp
-extern "C" char g_1667bac[];                                          // 0x01667bac eastl empty string storage
+extern "C" char g_13ec458[], g_13eb394[], vtbl_cEditorResource[];                // teardown vftables (+0xc/+8/+0), as in Spui/*.cpp
 extern "C" void FUN_00623f40();                                       // 0x00623f40 frameset callback
 extern "C" unsigned int __cdecl strlen(const char* p);
 uint32_t gWebBrowserLayoutGroup = 0x41464100;   // resource group the browser layout is loaded from
@@ -70,7 +71,7 @@ class cstring {
   char* mpEnd;
   char* mpCapacity;
   allocator_s0065_af90 mAllocator;
-  cstring() { mpCapacity = g_1667bac + 1; mpBegin = g_1667bac; mpEnd = g_1667bac; }
+  cstring() { mpCapacity = ((char*)gEmptyString16) + 1; mpBegin = ((char*)gEmptyString16); mpEnd = ((char*)gEmptyString16); }
   __declspec(nothrow) ~cstring() { DeallocateSelf(); }
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1)
@@ -244,10 +245,10 @@ virtual void v8();
 };
 struct FeedList {
   void FUN_005febf0();
-  void FUN_005fec90();
-  int  FUN_005fedb0(void* p);
-  void FUN_005feea0(void* p);  // 0x005feea0
-  void FUN_005ff0d0();
+  bool Show();
+  int AddItem(wchar_t const *p);
+  bool FUN_005feea0(void *p);  // 0x005feea0
+  void ClearItems();
   void* FUN_00ef4470();
 };
 struct FeedEntry {                 // one 0x70-byte feed entry of the table Pollinator_0067cb30 fills
@@ -307,7 +308,7 @@ class cSPUIAssetWebBrowserBase : public cSPUIAssetWebBrowserBase0, public cSPUIA
     if (mpLayout) ((ILayoutObj*)mpLayout)->a2();   // vtbl[8]
     vtc = (void**)g_13ec458;
     vt8 = (void**)g_13eb394;
-    vt  = (void**)g_13eb938;
+    vt  = (void**)vtbl_cEditorResource;
   }
 };
 struct AutoRefWin {                      // AutoRefCount<T> holding a window (4 bytes)
@@ -656,23 +657,23 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
 {
   if (!mpFeedList)
     return;
-  mpFeedList->FUN_005ff0d0();
+  mpFeedList->ClearItems();
   ((FeedList_s005f_ebb0*)mpFeedList)->FUN_005febb0(a, b);
   void* tbl = Pollinator_0067cb30();
   FeedEntryVec* vec = (FeedEntryVec*)((char*)tbl + 0xb4);
   FeedList* fl = mpFeedList;
-  a = fl->FUN_005fedb0(fl->FUN_00ef4470());
+  a = fl->AddItem((const wchar_t *)fl->FUN_00ef4470());
   unsigned int count = vec->size();
   if (count != 0) {
     for (unsigned int i = 0; i < count; ++i) {
       FeedEntry* e = &vec->mpBegin[i];
       if (e->mType != 7)
-        mpFeedList->FUN_005fedb0(e->mpKey);
+        mpFeedList->AddItem((const wchar_t *)e->mpKey);
     }
   }
   ((::cSPUIPopupMenuDialog*)mpFeedList)->SelectItem((int)((void*)a));
   mState = 3;
-  mpFeedList->FUN_005fec90();
+  mpFeedList->Show();
 }
 
 // @ 0x0065b510
@@ -926,7 +927,7 @@ extern "C" bool __fastcall FUN_0065bc20(char* self, int edx_unused, int a4)
     t1002 = (int)((int)(self));
     if ((int)*(int*)((char*)(t1002) + 156) != (int)0) {
         t1003 = (int)((int)(a4));
-        t1004 = (int)((int)g_1667bac);
+        t1004 = (int)((int)((char*)gEmptyString16));
         (*(int*)&v_l16[0]) = (int)(t1004);
         (*(int*)&v_l16[1]) = (int)(t1004);
         t1006 = (int)((int)&v_l16);
@@ -1036,11 +1037,10 @@ unsigned int g_15fa2b4 = 0;     // length of g_1526594
 unsigned int g_15fa3f4 = 0;     // length of g_1526590
 extern "C" char g_13ef064[];       // "%ls"
 extern "C" char g_13ffec4[];       // "/"
-extern "C" wchar_t g_01667bac;     // eastl empty wstring begin
 extern "C" wchar_t g_1667bae;     // eastl empty wstring capacity 0x01667bae
 extern "C" char g_015268fc, g_01526908, g_01526914, g_01526920, g_0152692c, g_01526938;  // callout texts
 char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be20 ExtractFeedPath
-int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
+int StrSprintf(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
 extern "C" char FUN_00809db0(void* owner, const void* text) throw(...);                   // 0x00809db0 callout message box
 extern "C" void* StatusDisplay() throw(...);                                               // 0x0067de40
 extern "C" unsigned long long FUN_0092d710(const wchar_t* p, int a, int b) throw(...);    // 0x0092d710 StrtoU64
@@ -1102,9 +1102,9 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           if (wcsncmp(s + g_15fa2b8, g_1526584, g_15fa22c) == 0) {
             wchar_t* dst = s + (g_15fa22c + g_15fa2b8);
             FeedEditClear(str);
-            FUN_00472fe0(str, g_13ef064, dst);
+            StrSprintf(str, g_13ef064, dst);
             FeedEditWStr tmp;
-            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
+            tmp.a = &(*(wchar_t*)&gEmptyString16); tmp.b = &(*(wchar_t*)&gEmptyString16); tmp.c = &g_1667bae;
             *(int*)(p + 0xa8) = 2;
             if (!FUN_0065be20(dst, &tmp)) {
               bool r = FUN_00809db0(owner, &g_01526914) != 0;
@@ -1127,9 +1127,9 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           }
           wchar_t* rest = s + g_15fa2b8;
           FeedEditClear(str);
-          FUN_00472fe0(str, g_13ef064, rest);
+          StrSprintf(str, g_13ef064, rest);
           FeedEditWStr tmp;
-          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
+          tmp.a = &(*(wchar_t*)&gEmptyString16); tmp.b = &(*(wchar_t*)&gEmptyString16); tmp.c = &g_1667bae;
           *(int*)(p + 0xa8) = 1;
           if (!FUN_0065be20(rest, &tmp)) {
             bool r = FUN_00809db0(owner, &g_01526908) != 0;

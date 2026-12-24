@@ -19,6 +19,9 @@
 #include "eastl/string.h"
 #include "eastl/fixed_string.h"
 #include "SP/EastlStandIns.h"
+extern wchar_t gEmptyString16[];
+extern "C" char const kEastlAllocFile[];
+extern "C" const char kAppZoneName[];
 
 // ---- items of slice s005f7da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -52,13 +55,12 @@ namespace eastl {
 extern char gEmptyString8[2];
 }
 namespace eastl {
-extern wchar_t gEmptyString16[2];
 }
 namespace eastl {
 inline const char* GetEmptyString(char) { return gEmptyString8; }
 }
 namespace eastl {
-inline const wchar_t* GetEmptyString(wchar_t) { return gEmptyString16; }
+inline const wchar_t* GetEmptyString(wchar_t) { return ::gEmptyString16; }
 }
 namespace eastl {
 template <typename T>
@@ -345,7 +347,7 @@ typedef unsigned int   uint32;
 typedef unsigned char  uint8;
 extern "C" __declspec(dllimport) char* __cdecl strchr_s0068_c330(const char* s, int c);
 extern "C" __declspec(dllimport) void* __cdecl memchr_s0068_c330(const void* s, int c, unsigned n);
-void  Str_Format(void* out, const char* fmt, ...);                                            // 0x00472FE0
+void  StrSprintf(void* out, const char* fmt, ...);                                            // 0x00472FE0
 void  Str_AppendFormat(void* out, const char* fmt, ...);                                      // 0x005F9450
 struct ResKey {
     uint32 mInstance;   // +0x00
@@ -363,7 +365,7 @@ struct PackStr {
     void __declspec(noinline) Insert(char* pos, const char* first, const char* last);  // 0x0068C9E0
 
     void Swap(PackStr& other);                                     // 0x0068D1C0 (thiscall, ret 4)
-    void reserve(unsigned n);                                       // 0x0068D480 (thiscall, ret 4)
+    void grow(unsigned n);                                       // 0x0068D480 (thiscall, ret 4)
 };
 void SPNameFromKeyW(const ResKey* key, void* out, const wchar_t* name);
 void SPNameFromKeyA(const ResKey* key, void* out, const char* name);
@@ -812,7 +814,7 @@ namespace eastl {
 typedef basic_string_s005f_7da0<char> string;
 }
 using eastl::string;
-struct cStringBlock9 {
+struct SystemInfoData {
   string mStrings0;
   string mStrings1;
   string mStrings2;
@@ -822,11 +824,11 @@ struct cStringBlock9 {
   string mStrings6;
   string mStrings7;
   string mStrings8;
-  ~cStringBlock9();
+  ~SystemInfoData();
 };
 
 // @ 0x005f8910
-cStringBlock9::~cStringBlock9() {}
+SystemInfoData::~SystemInfoData() {}
 
 // @ 0x005f8a10
 bool cKeyMappingTable::GetRemappedKey(const Key_s005f_7da0& key, Key_s005f_7da0* pOut) {
@@ -972,8 +974,6 @@ char* GetExplicitIdStartA(char* first, char* last, uint8 flag3, uint8 flag4)
 }
 
 // @ 0x0068c9e0
-extern const char s_013ebc58[];  // EASTL allocator name (kStringName)
-extern const char s_013ebb38[];  // EASTL allocator file (kStringFile)
 void PackStr::Insert(char* pos, const char* first, const char* last)
 {
     // eastl::string::insert(pos, first, last), inlined body (SSO or heap buffer).
@@ -1007,7 +1007,7 @@ void PackStr::Insert(char* pos, const char* first, const char* last)
                 nLength = nOldSize + n + 1;
             else
                 nLength = eastl::max_alt((nOldCapacity > 8 ? 2 * nOldCapacity : 8), nOldSize + n) + 1;
-            char* const pNewBegin = (char*)operator new[](nLength, s_013ebc58, 0, 0, s_013ebb38, 0xd1);
+            char* const pNewBegin = (char*)operator new[](nLength, kAppZoneName, 0, 0, ((const char*)kEastlAllocFile), 0xd1);
             char* pNewEnd = pNewBegin;
             memcpy(pNewEnd, mpBegin, (unsigned)(pos - mpBegin));
             pNewEnd += pos - mpBegin;
@@ -1089,7 +1089,6 @@ void SPNameFromKeyThunk(const ResKey* key, void* out, int a3, int a4, const char
     SPNameFromKeyW(key, out, (const wchar_t*)name);
 }
 
-extern "C" wchar_t g_1667bac[];   // 0x01667bac (the shared empty wide string)
 extern "C++" __declspec(nothrow) void __cdecl FreeTextMemory(void* memory);   // 0x00f47380
 struct PackText_0068d480 {
     wchar_t* mpBegin;
@@ -1118,9 +1117,9 @@ struct PackText_0068d480 {
             mpEnd = mpBegin;
             mpCapacity = mpBegin + count;
         } else {
-            mpBegin = (wchar_t*)g_1667bac;
-            mpEnd = (wchar_t*)g_1667bac;
-            mpCapacity = (wchar_t*)g_1667bac + 1;
+            mpBegin = (wchar_t*)gEmptyString16;
+            mpEnd = (wchar_t*)gEmptyString16;
+            mpCapacity = (wchar_t*)gEmptyString16 + 1;
         }
     }
     void resize(unsigned count);   // 0x0068cbb0
@@ -1132,7 +1131,7 @@ struct PackText_0068d480 {
         return *this;
     }
     void swap(PackText_0068d480& other);
-    void reserve(unsigned count);
+    void grow(unsigned count);
 };
 static inline void SwapText_0068d1c0(wchar_t*& a, wchar_t*& b)
 {
@@ -1168,7 +1167,7 @@ void PackText_0068d480::swap(PackText_0068d480& other)
 // @ 0x0068d290
 void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
 {
-    Str_Format(out, "0x%08x", key->mGroup);
+    StrSprintf(out, "0x%08x", key->mGroup);
     if (name != 0) {
         const char* pref = "_";
         ((PackStr*)out)->Insert(*(char**)out, pref, pref + 1);
@@ -1181,7 +1180,7 @@ void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
     else
         Str_AppendFormat(out, "!0x%08x.0x%08x", key->mInstance, key->mType);
     if (name != 0)
-        Str_Format(out, "%hs_%hs", name, *(char**)out);
+        StrSprintf(out, "%hs_%hs", name, *(char**)out);
 }
 
 static inline wchar_t* CopyText_0068d480(const wchar_t* first, const wchar_t* last, wchar_t* dest)
@@ -1190,7 +1189,7 @@ static inline wchar_t* CopyText_0068d480(const wchar_t* first, const wchar_t* la
     return dest + (last - first);
 }
 // @ 0x0068d480
-void PackText_0068d480::reserve(unsigned count)
+void PackText_0068d480::grow(unsigned count)
 {
     if (count == 0xffffffffu || count <= size()) {
         if (count < size())
@@ -1396,3 +1395,6 @@ bool SPKeyFromNameW(EA::ResourceMan::Key* key, const wchar_t* name, uint32 type,
     }
     return true;
 }
+
+// Globals this file owns
+NameStrMap gNameStrMap;   // 0x0152c864

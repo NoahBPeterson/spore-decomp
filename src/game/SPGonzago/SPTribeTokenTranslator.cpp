@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "eastl/string.h"
 #include "SP/cSpeciesProfile.h"
+extern const wchar_t kEmptyString16[];
 
 // ---- items of slice s00ce6660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -67,7 +68,6 @@ struct cTribeTokenTranslator {
 extern "C" void __cdecl SetNumberString64(long long value, wchar_t* buf, int size);    // 0x00881ae0
 extern "C" void __cdecl SetNumberString(int value, int sign, wchar_t* buf, int size);  // 0x00881ae0 (value, sign form)
 namespace SP {
-extern "C" const wchar_t gTokenText[];                                                // 0x013ec468
 }
 namespace SP {
 extern "C" float gTokenValue;                                                         // 0x0158133c
@@ -114,7 +114,7 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
     }
     case 0xafd98ffd: {
         wchar_t buf[0x40];
-        out->append(SP::gTokenText);
+        out->append(kEmptyString16);
         SetNumberString64(mValue10, buf, 0x40);
         buf[0x3f] = 0;
         out->append(buf);
@@ -131,7 +131,7 @@ bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString
         return false;
     case 0xdf3c2bf9: {
         wchar_t buf[0x40];
-        out->append(SP::gTokenText);
+        out->append(kEmptyString16);
         SetNumberString64(mValue0c, buf, 0x40);
         buf[0x3f] = 0;
         out->append(buf);

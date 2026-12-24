@@ -7,6 +7,7 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -41,7 +42,6 @@ template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ?
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 static const char gEastlAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 ".../EASTL/allocator.h"
-extern const wchar_t gEmptyString16[];      // 0x01667bac
 extern const void* gWideTokenTable = 0;         // 0x01667b34
 extern "C" void __stdcall FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540
 extern "C" void FUN_0057cb10();                                    // 0x0057cb10 string copy ctor
@@ -153,7 +153,7 @@ void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
 void  FUN_00ce0bf0(void** ppIter, const void* const& pKey);           // 0x00ce0bf0
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
-void  __stdcall FUN_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
+void  __stdcall vector_ctor_iterator_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
                              void* pCtor);                            // 0x00401930
 void  __fastcall FUN_00919a60(cAddressRepEntry* pEntry);              // 0x00919a60 (element constructor)
 // ---- items of slice s0091a680 end
@@ -530,7 +530,7 @@ uint32_t cAddressRepCache::GetAddressRep(uint32_t nMask, const void* const& pKey
     cAddressRepEntry* pEntry = (*this)[pKey];
     if (bBuild && ((pEntry->mFlags.mKind & nMask) != nMask)) {
         cAddressRepEntry aTemp[4];
-        FUN_00401930(&aTemp[0], 0x114, 4, (void*)FUN_00919a60);
+        vector_ctor_iterator_00401930(&aTemp[0], 0x114, 4, (void*)FUN_00919a60);
         mLookupSet.GetAddressRep(nMask, pKey, aTemp, pLine);
         for (uint32_t nIndex = 0, nBit = 1; nIndex < 4; nIndex++, nBit <<= 1) {
             if (nMask & nBit) {

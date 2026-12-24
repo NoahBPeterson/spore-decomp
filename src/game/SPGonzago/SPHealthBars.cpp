@@ -39,14 +39,14 @@ protected:
 };  // namespace EA
 }
 struct IMessageRC_s0059_d300 {
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-virtual void m4();
-virtual void m5();
-virtual void m6();
-virtual void m7();
+virtual void m0() = 0;
+virtual void m1() = 0;
+virtual void m2() = 0;
+virtual void m3() = 0;
+virtual void m4() = 0;
+virtual void m5() = 0;
+virtual void m6() = 0;
+virtual void m7() = 0;
 };
 namespace SP {
 enum eAnimatedEvent { kAnimatedEvent0 = 0 };
@@ -58,10 +58,10 @@ namespace SP {
 class cSPEditorModel_s0059_d300 { public: char pad[0x10]; };
 }
 namespace SP {
-class cSPEditorAnimatedEventInfo_s0059_d300 : public IMessageRC_s0059_d300, public EA::RefCountVTemplate_s0059_d300<int> {
+class EditorAnimatedEventInfo : public IMessageRC_s0059_d300, public EA::RefCountVTemplate_s0059_d300<int> {
 public:
-    cSPEditorAnimatedEventInfo_s0059_d300();
-    virtual ~cSPEditorAnimatedEventInfo_s0059_d300() {}
+    EditorAnimatedEventInfo();
+    virtual ~EditorAnimatedEventInfo() {}
 
     void MessagePost(eAnimatedEvent event, cSPEditorBlock_s0059_d300* block, cSPEditorModel_s0059_d300* model,
                      uint32_t creatureID, bool isBaby, float delayTime, bool doLoop,
@@ -84,7 +84,7 @@ public:
 // ---- items of slice s0059d300 end
 
 // @ 0x0059d960
-SP::cSPEditorAnimatedEventInfo_s0059_d300::cSPEditorAnimatedEventInfo_s0059_d300()
+SP::EditorAnimatedEventInfo::EditorAnimatedEventInfo()
 : IMessageRC_s0059_d300(), EA::RefCountVTemplate_s0059_d300<int>(0)
 {
     mAnimatedCreatureID = 0;

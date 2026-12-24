@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_005f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "Spui/SPUIHelpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandler.h"
@@ -80,8 +81,8 @@ class RefCountTemplate_s005f_07e0 {
  public:
   RefCountTemplate_s005f_07e0() : mRefCount(0) {}
   virtual ~RefCountTemplate_s005f_07e0() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -228,13 +229,13 @@ class cSPSwatch_s005f_07e0 : public IWinProc_s005f_07e0 {
 };
 }
 namespace SP {
-class cSPRolloverData : public EA::RefCountTemplate_s005f_07e0<int> {};
+class cSPEditorVehicleAbilities : public EA::RefCountTemplate_s005f_07e0<int> {};
 }
-template <> EA::AutoRefCount_s005f_07e0<SP::cSPRolloverData>& EA::AutoRefCount_s005f_07e0<SP::cSPRolloverData>::operator=(SP::cSPRolloverData* p);
+template <> EA::AutoRefCount_s005f_07e0<SP::cSPEditorVehicleAbilities>& EA::AutoRefCount_s005f_07e0<SP::cSPEditorVehicleAbilities>::operator=(SP::cSPEditorVehicleAbilities* p);
 namespace SP {
 class cSPPaletteItemRollover_s005f_07e0 {
  public:
-  void Setup(cSPPaletteItem_s005f_07e0* item, cSPPaletteInfo_s005f_07e0* info, cSPRolloverData* data, bool showCost);  // 0x005ee480
+  void Setup(cSPPaletteItem_s005f_07e0* item, cSPPaletteInfo_s005f_07e0* info, cSPEditorVehicleAbilities* data, bool showCost);  // 0x005ee480
   void SetMode(int mode);  // 0x005ed320
   void Hide();             // 0x005ed6c0
   void SetPositionAndOffset(float x, float y, float offsetX, float offsetY);  // 0x008283a0
@@ -253,7 +254,7 @@ struct rbtree_node_base_s005f_07e0 {
 }
 extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s005f_07e0* pNode, eastl::rbtree_node_base_s005f_07e0* pNodeParent,
                                eastl::rbtree_node_base_s005f_07e0* pNodeAnchor, int insertionSide);  // 0x009216a0
-void RBTreeErase(eastl::rbtree_node_base_s005f_07e0* pNode, eastl::rbtree_node_base_s005f_07e0* pNodeAnchor);  // 0x00921880
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
 namespace eastl {
 struct true_type {};
 }
@@ -371,7 +372,7 @@ class rbtree_s005f_07e0 {
     const iterator iErase(position);
     --mnSize;
     ++position;
-    RBTreeErase(iErase.mpNode, &mAnchor);
+    ::eastl::RBTreeErase((rbtree_node_base*)iErase.mpNode, (rbtree_node_base*)(&mAnchor));
     DoFreeNode(iErase.mpNode);
     return position;
   }
@@ -499,9 +500,7 @@ class cSPUICursorManager {
  public:
 };
 }
-namespace SP {
-cSPUICursorManager* CursorManager();  // 0x0067cab0
-}
+namespace SP { class cSPUICursorManager; cSPUICursorManager* CursorManager(); }
 namespace SP {
 class cSPSwatchManager : public EA::RefCountTemplate_s005f_07e0<int> {
  public:
@@ -562,8 +561,8 @@ cSPSwatchManager::~cSPSwatchManager()
 namespace SP {
 void cSPSwatchManager::Shutdown()
 {
-  ((::cSPUICursorManager*)CursorManager())->Remove(0x6493807);
-  ((::cSPUICursorManager*)CursorManager())->Remove(0x648fbf1);
+  ((::cSPUICursorManager*)::SP::CursorManager())->Remove(0x6493807);
+  ((::cSPUICursorManager*)::SP::CursorManager())->Remove(0x648fbf1);
   mSwatchTimeouts.clear();
   mIDToSwatchMap.clear();
   if (mSwatchRollover) {
@@ -691,20 +690,20 @@ struct Xform_s005f_4d00 {
     : mFlags(o.mFlags), mModificationCount(o.mModificationCount),
       mTranslation(o.mTranslation), mScale(o.mScale), mRotation(o.mRotation) {}
 };
-struct Blob38_s005f_4d00 {
+} struct cSPTransform_s00f347e0 {
   unsigned short mFlags;             // +0x00
   unsigned short mModificationCount; // +0x02
   float mTranslation[3];             // +0x04
   float mScale;                      // +0x10
   float mRotation[9];                // +0x14
-};
+}; namespace SP { using ::cSPTransform_s00f347e0;
 }
 inline void* operator new(unsigned int, SP::Xform_s005f_4d00* p) { return p; }
 inline void operator delete(void*, SP::Xform_s005f_4d00*) {}
 
 // @ 0x005f4d00 -- element-wise copy of 0x38-byte records (returns the end pointer).
 namespace SP {
-Blob38_s005f_4d00* copy_blob38(Blob38_s005f_4d00* first, Blob38_s005f_4d00* last, Blob38_s005f_4d00* out) {
+cSPTransform_s00f347e0* vect_copy(cSPTransform_s00f347e0* first, cSPTransform_s00f347e0* last, cSPTransform_s00f347e0* out) {
   for (; first != last; ++first, ++out)
     ::new ((Xform_s005f_4d00*)out) Xform_s005f_4d00(*(const Xform_s005f_4d00*)first);
   return out;
@@ -725,7 +724,7 @@ template <typename T>
 inline const T& min_alt_s005f_79e0(const T& a, const T& b) {
   return b < a ? b : a;
 }
-class string_s005f_79e0 {
+class cString8 {
  public:
   char* mpBegin;
   char* mpEnd;
@@ -741,7 +740,7 @@ class string_s005f_79e0 {
   }
   int comparei(const char* p) const;
 };
-class string16_s005f_7970 {
+} using namespace ::eastl; class WStr {
  public:
   wchar_t* mpBegin;
   wchar_t* mpEnd;
@@ -750,11 +749,11 @@ class string16_s005f_7970 {
   size_t size() const { return (size_t)(mpEnd - mpBegin); }
   wchar_t& operator[](size_t i) { return mpBegin[i]; }
   void make_lower();  // 0x005e8e80
-};
+}; namespace eastl { using ::WStr;
 }  // namespace eastl
 
 // @ 0x005f7970
-void NormalizePath(eastl::string16_s005f_7970& path) {
+void NormalizePath(eastl::WStr& path) {
   path.make_lower();
   for (size_t i = 0; i < path.size(); ++i) {
     if (path[i] == L'\\') path[i] = L'/';
@@ -762,13 +761,13 @@ void NormalizePath(eastl::string16_s005f_7970& path) {
 }
 
 // @ 0x005f79e0
-int eastl::string_s005f_79e0::comparei(const char* p) const { return compare(mpBegin, mpEnd, p, p + strlen(p)); }
+int eastl::cString8::comparei(const char* p) const { return compare(mpBegin, mpEnd, p, p + strlen(p)); }
+extern wchar_t gEmptyString16[];
 
 // ---- items of slice s005f7da0 (0x005f8ad0, 0x005f8da0, 0x005f8e00): key-mapping table and its string helpers.
 // Local stand-ins live in n005f8ad0 so that they cannot clash with the types above or with real headers.
 namespace eastl {
 extern char gEmptyString8[2];
-extern wchar_t gEmptyString16[2];
 }
 namespace EA {
 namespace IO {
@@ -812,7 +811,7 @@ class pod_vector {
   }
 };
 inline const char* GetEmptyString(char) { return ::eastl::gEmptyString8; }
-inline const wchar_t* GetEmptyString(wchar_t) { return ::eastl::gEmptyString16; }
+inline const wchar_t* GetEmptyString(wchar_t) { return gEmptyString16; }
 template <typename T>
 inline size_t CharStrlen(const T* p) {
   const T* pCurrent = p;
@@ -969,11 +968,6 @@ struct KeyGroupHash {
 };
 }
 namespace eastl {
-struct KeyMixHash {
-  uint32_t operator()(const Key& k) const { return k.instanceID ^ k.groupID; }
-};
-}
-namespace eastl {
 template <typename Value, typename Hash>
 class hashtable_s005f_8ad0 {
  public:
@@ -1030,15 +1024,6 @@ typedef kv_pair<Key, Key> KeyKeyPair;
 namespace eastl {
 typedef hashtable_s005f_8ad0<KeyKeyPair, KeyGroupHash> KeyKeyMap;
 }
-namespace eastl {
-struct KeyRecord {  // 0x1c-byte multimap value
-  Key first;
-  uint32_t value[4];
-};
-}
-namespace eastl {
-typedef hashtable_s005f_8ad0<KeyRecord, KeyMixHash> KeyRecordMultiMap;
-}
 using eastl::string;
 using eastl::string16;
 struct KeyRemapHash {
@@ -1061,7 +1046,7 @@ class cKeyMappingTable {
 };
 
 // wide-string record with an sp-vector payload (ctor 0x005f8e00)
-struct cKeyNameRecord_s005f_8e00 {
+struct ImportInfoData {
   uint32_t mData[10];       // +0x00
   string16 mName;           // +0x28
   uint32_t mValue38;        // +0x38
@@ -1070,8 +1055,8 @@ struct cKeyNameRecord_s005f_8e00 {
   string16 mDescription;    // +0x50
   string16 mPath;           // +0x60
   eastl::pod_vector<uint32_t> mIDs;  // +0x70
-  cKeyNameRecord_s005f_8e00();
-  ~cKeyNameRecord_s005f_8e00();
+  ImportInfoData();
+  ~ImportInfoData();
 };
 
 namespace IO {
@@ -1153,7 +1138,7 @@ bool IsPathMissingOrEqual(const string16& path, const wchar_t* other) {
 }
 
 // @ 0x005f8e00
-cKeyNameRecord_s005f_8e00::cKeyNameRecord_s005f_8e00() {}
+ImportInfoData::ImportInfoData() {}
 }  // namespace n005f8ad0
 
 // ---- items of slice s005fd260 (UI::AchievementNotifier, SP::cSPPaletteItemUIHutStyle::Init)
@@ -1169,10 +1154,10 @@ extern char g_014426a0;   // second base vtable
 extern char g_013fa158;   // UI::AchievementNotifier vtable
 extern char g_013fa148;   // UI::AchievementNotifier vtable (+8)
 extern char g_013fa12c;   // UI::AchievementNotifier vtable (+0xc)
-extern char g_013eb938;   // base-dtor vtable (+0xc)
+extern "C" char vtbl_cEditorResource[];
 extern char g_013eb394;   // base-dtor vtable (+8)
 extern char g_013ec458;   // base-dtor vtable (+0)
-extern char g_013f6b3c[];
+extern "C" const char kAllocNameUI[];
 extern wchar_t g_013fa16c[];  // L"Achievement"
 extern char g_013fa168[];
 
@@ -1195,13 +1180,14 @@ typedef void*    (__fastcall *FnP1)(void*, void*, void*, uint32_t);
 
 #define VTSLOT(obj, off) (*(void**)(*(char**)(obj) + (off)))
 
-void*  FUN_00a206f0();                                          // 0x00a206f0
-void*  FUN_0067dd60();                                          // 0x0067dd60
-void   FUN_00435ed0(uint32_t id, void* at);                     // 0x00435ed0
+extern "C" void*  GetSystemAT() throw(...);                                          // 0x00a206f0
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
+void RecordEvent2(unsigned int id, unsigned int at);                     // 0x00435ed0
 void   FUN_00571db0(void*, void*, void*, void*, void*);        // 0x00571db0
 void     __fastcall FUN_00576650(void* refOut, void* dummy, void* res); // 0x00576650
-void   FUN_008068d0(void* dst, void* img, int x);               // 0x008068d0
-bool   FUN_006a1250(void* list, uint32_t id, void* out);       // 0x006a1250 (cdecl)
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool SetWindowImage(EA::UTFWin::IWindow*, EA::UTFWin::Image*, int); }
+extern "C" bool   GetPropertyAsKey_006a1250(void* list, uint32_t id, void* out) throw(...);       // 0x006a1250 (cdecl)
 void   FUN_006a1360(void* list, uint32_t id, void* out);       // 0x006a1360 (cdecl)
 void     __fastcall FUN_006b5060(void* self, void* dummy);      // 0x006b5060
 void     __fastcall FUN_006b5240(void* self, void* dummy);      // 0x006b5240
@@ -1211,7 +1197,6 @@ void     __fastcall FUN_00810590(void* layout, void* dummy, int on);            
 bool     __fastcall FUN_00812160(void* layout, void* dummy, const wchar_t* name,
                                  uint32_t flags, int b, uint32_t c);                    // 0x00812160
 void*    __fastcall FUN_00810000(void* p, void* dummy);                                 // 0x00810000
-float GetElapsedSeconds();   // 0x00805080
 // Forward declaration so Update() can dispatch into SP::cSPPaletteItemUIHutStyle::Init.
 namespace SP { struct cSPPaletteItemUIHutStyle { char mPad[0x188]; void Init(uint32_t id); }; }
 
@@ -1289,7 +1274,7 @@ AchievementNotifier::~AchievementNotifier()
     *(void**)(t + 0x10) = 0;
   }
 
-  *(void**)(t + 0x0c) = &g_013eb938;
+  *(void**)(t + 0x0c) = (char*)vtbl_cEditorResource;
   *(void**)(t + 0x08) = &g_013eb394;
   *(void**)(t + 0x00) = &g_013ec458;
 }
@@ -1302,8 +1287,8 @@ bool AchievementNotifier::TextureReady()
   if (img != 0) {
     if ((*(uint8_t*)((char*)img + 4) & 1) != 0) {
       void* w = *(void**)(t + 0x58);
-      FUN_008068d0(w, GetImageFromTexture(*(int*)(t + 0x4c), *(int*)(t + 0x54),
-                                                 -1, -1), -1);
+      ::SPUIHelpers::SetWindowImage((EA::UTFWin::IWindow*)w, (EA::UTFWin::Image*)(GetImageFromTexture(*(int*)(t + 0x4c), *(int*)(t + 0x54),
+                                                 -1, -1)), -1);
       char* q = *(char**)(t + 0x48);
       if (q != 0) {
         *(void**)(t + 0x48) = 0;
@@ -1429,13 +1414,13 @@ void AchievementNotifier::ToggleWindow(int on)
       }
       if (w->GetParent() != 0)
         w->GetParent()->AttachChild(w);
-      IAudioSystem_5fdaa0* at = (IAudioSystem_5fdaa0*)FUN_00a206f0();
+      IAudioSystem_5fdaa0* at = (IAudioSystem_5fdaa0*)GetSystemAT();
       void* a;
       if (at != 0)
         a = at->GetEffects();
       else
         a = 0;
-      FUN_00435ed0(0x12e11b1b, a);
+      RecordEvent2(0x12e11b1b, (unsigned int)a);
     }
     w->SetFlag(1, on);
   }
@@ -1464,7 +1449,7 @@ void AchievementNotifier::SetupLayout()
   *(char**)(t + 0x34) = end - ((n >> 2) << 2);
   *(uint32_t*)(t + 0x24) = 0;
 
-  void* layout = operator new[](0x18, g_013f6b3c, 0, 0, 0, 0);
+  void* layout = operator new[](0x18, (char*)kAllocNameUI, 0, 0, 0, 0);
   if (layout) FUN_00810000(layout, 0);
   *(void**)(t + 0x44) = layout;
 
@@ -1491,7 +1476,7 @@ void AchievementNotifier::SetupLayout()
 void AchievementNotifier::Update()
 {
   char* t = (char*)this;
-  float elapsed = GetElapsedSeconds();
+  float elapsed = ::SPUIHelpers::GetElapsedSeconds();
   float dt = elapsed - *(float*)(t + 0x2c);
   *(float*)(t + 0x2c) = elapsed;
   int state = *(int*)(t + 0x24);
@@ -1564,9 +1549,9 @@ void SP::cSPPaletteItemUIHutStyle::Init(uint32_t id)
   void* wB = *(void**)(t + 0x60);
   if (wB) ((FnVW)VTSLOT(wB, 0x80))(wB, 0, FUN_006b55c0(cB, 0));
 
-  if (FUN_006a1250(list, 0x5ee1fbbu, key)) {
+  if (GetPropertyAsKey_006a1250(list, 0x5ee1fbbu, key)) {
     key[1] = 0x2f7d0004u;
-    void* mgr = FUN_0067dd60();
+    void* mgr = ::SP::TextureManager();
     void* res = ((FnP1)VTSLOT(mgr, 0x1c))(mgr, 0, key, 0);
     FUN_00576650(t + 0x48, 0, res);
     *(uint32_t*)(t + 0x4c) = key[0];
@@ -1654,8 +1639,8 @@ class RefCountVTemplate_m005fe1d0 {
  public:
   RefCountVTemplate_m005fe1d0() : mnRefCount(0) {}
   virtual ~RefCountVTemplate_m005fe1d0() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mnRefCount;
 };
 
@@ -1756,13 +1741,11 @@ class cSPUIPopupMenuWin {
 
 namespace SPUIHelpers {
 cSPUILayoutManager* GetLayoutManager();                                                // 0x00805070
-void AnchorWindowToWindow(IWindow_m005fe1d0* anchor, IWindow_m005fe1d0* window, uint32_t flags, int a);    // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow_m005fe1d0* anchor, IWindow_m005fe1d0* window, uint32_t flags, int a) throw(...);    // 0x00807340
 void BeginModal(IWindow_m005fe1d0* window, void* callback, int a);                              // 0x008099a0
 void EndModal(IWindow_m005fe1d0* window, uint32_t result, int a);                               // 0x00809c50
-void* GetImageFromLayout(cSPUILayout_m005fe1d0* layout, uint32_t id);                           // 0x008061c0
-void SetWindowImage(IWindow_m005fe1d0* window, void* image, int a);                             // 0x008068d0
 void AutoSizeWindowForText(IWindow_m005fe1d0* window, int a, int b);                            // 0x00806e40
-void FitWindowToArea(IWindow_m005fe1d0* window, void* area);                                    // 0x00806d10
+extern "C" void Pollinator_00806d10(IWindow_m005fe1d0* window, void* area) throw(...);                                    // 0x00806d10
 }  // namespace SPUIHelpers
 
 namespace SP {
@@ -1788,7 +1771,7 @@ class string16 {
   wchar_t* mpCapacity;
   allocator_m005fe1d0 mAllocator;
   string16() {
-    mpBegin = ::eastl::gEmptyString16;
+    mpBegin = gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -1850,7 +1833,6 @@ struct cStringKey {  // table/instance pair with an inline text buffer
   wchar_t mBuffer[256];
   cStringKey() : mTableID(0xffffffff), mInstanceID(0xffffffff) { mBuffer[0] = 0; }
 };
-void LookupLocalizedString(const cStringKey& key, cString_m005fe1d0& out);  // 0x006b56d0
 
 struct cLocalizedEntry {  // 12-byte localized string reference
   uint32_t mInstanceID;
@@ -1880,9 +1862,6 @@ class cPropertyManager_m005fe1d0 {
   virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, EA::AutoRefCount<cPropertyList>& pOut);  // +0x2c
 };
 cPropertyManager_m005fe1d0* PropertyManager();  // 0x0067de30
-bool GetPropertyAsKey(cPropertyList* list, uint32_t id, Key* pOut);                  // 0x006a1250
-bool GetPropertyAsText(cPropertyList* list, uint32_t id, cString_m005fe1d0* pOut);             // 0x006a1360
-bool GetPropertyArrayText(cPropertyList* list, uint32_t id, int* pCount, cLocalizedEntry** pArray);  // 0x006a0ae0
 
 inline bool GetPropertyUInt32(cPropertyList* list, uint32_t id, uint32_t& value) {
   Property* prop;
@@ -1965,9 +1944,9 @@ class cSPUIPopupMenuDialog : public EA::UTFWin::IWinProc_m005fe1d0, public EA::R
 
   cSPUIPopupMenuDialog();
   virtual ~cSPUIPopupMenuDialog();
-  virtual int AddRef();
-  virtual int Release();
-  virtual uint32_t GetEventFlags() const;
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual uint32_t GetEventFlags() const = 0;
   virtual bool HandleUIMessage(IWindow_m005fe1d0* pWindow, const EA::UTFWin::Message& message);
 
   bool Shutdown();
@@ -2058,8 +2037,8 @@ bool cSPUIPopupMenuDialog::Show() {
     IWindow_m005fe1d0* parent = (n005fe1d0::EA::UTFWin::IWindow_m005fe1d0 *)(SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7));
     if (!window->GetParent()) parent->AddWindow(window);
     window->SetFlag(1, true);
-    SPUIHelpers::AnchorWindowToWindow(wm->GetMainWindow(), window, 0x300, 0);
-    SPUIHelpers::FitWindowToArea(window, wm->GetMainWindow()->GetArea());
+    SPUIHelpers::AnchorWindowToWindow_00807340(wm->GetMainWindow(), window, 0x300, 0);
+    SPUIHelpers::Pollinator_00806d10(window, wm->GetMainWindow()->GetArea());
     if (!wm->IsModal(window)) SPUIHelpers::BeginModal(window, mpModalCallback, 0);
   }
   return true;

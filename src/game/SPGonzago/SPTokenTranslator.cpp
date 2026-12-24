@@ -230,7 +230,7 @@ struct cGameNounManager
 };
 struct cPlanetRecord_s0104_9040
 {
-	cGameNounManager* GetNounManager();                         // 0x00b8de30
+	unsigned int GetNounManager();                         // 0x00b8de30
 };
 struct cStarManager
 {
@@ -249,20 +249,20 @@ struct cSPEditorSpeciesManager
 	cSpeciesProfile_s0104_9040* GetProfile(cKey3* key);                    // 0x004df550
 };
 namespace Simulator {
-class cCivTokenTranslator
+} class CommSingletonBase
 {
 public:
-	cCivTokenTranslator();                                      // 0x00b32470
-	virtual ~cCivTokenTranslator();                             // 0x00b32490
-	virtual void v04();                                         // slot 1
-	virtual void v08();                                         // slot 2
-	virtual void v0c();                                         // slot 3
-	virtual bool TranslateToken(const wchar_t* token, WString* out);   // slot 4
+	CommSingletonBase();                                      // 0x00b32470
+	virtual ~CommSingletonBase();                             // 0x00b32490
+	virtual void v04() = 0;                                         // slot 1
+	virtual void v08() = 0;                                         // slot 2
+	virtual void v0c() = 0;                                         // slot 3
+	virtual bool TranslateToken(const wchar_t* token, WString* out) = 0;   // slot 4
 	uint32_t mField04;                                          // +0x04
 	uint32_t mField08;                                          // +0x08
-};  // namespace Simulator
+}; namespace Simulator { using ::CommSingletonBase;  // namespace Simulator
 }
-class cSpaceTokenTranslator_s0104_9040 : public Simulator::cCivTokenTranslator
+class cSpaceTokenTranslator_s0104_9040 : public Simulator::CommSingletonBase
 {
 public:
 	virtual void v14();                                         // slot 5 (0x010829f0)
@@ -339,7 +339,7 @@ extern "C" const uint32_t kUiSpaceNameInstanceId;      // 0x015b8720
 
 // slice s01049040 spelling of the token translator: the plain class name is required by
 // 0x0104a020's mangled symbol (??0cSpaceTokenTranslator@@QAE@XZ).
-class cSpaceTokenTranslator : public Simulator::cCivTokenTranslator
+class cSpaceTokenTranslator : public Simulator::CommSingletonBase
 {
 public:
 	virtual void v14();                                         // slot 5 (0x010829f0)

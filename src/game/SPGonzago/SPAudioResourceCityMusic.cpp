@@ -7,6 +7,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
+extern "C" char const kEastlAllocFile[];
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -113,7 +114,6 @@ class cGameCinematicsAppMode { public:
 };
 }
 extern "C" char g_13f09b4[];  // "Simulator" allocator name
-extern "C" char kEastlAllocFile[];  // EASTL allocator file path  // 0x013ebb38
 struct VectorI {
     float* begin;
     float* end;

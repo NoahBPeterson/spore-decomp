@@ -30,7 +30,7 @@ struct Vec2 {
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct RectF {                      // a 16-byte float rect passed by value
+struct FloatRectArg {                      // a 16-byte float rect passed by value
     float x0, y0, x1, y1;
 };
 }
@@ -205,7 +205,7 @@ class PickingContext { public:                     // 0xb84
     PickingContext(const PickingContext& src);
     void RefreshMargins();
     void SetContextRect(const float* rect);
-    void SetContextRectRelative(RectF r);
+    void SetContextRectRelative(FloatRectArg r);
     void PlaceFloat(FloatEntry* entry);
     static TranslationEntry* lower_bound(TranslationEntry* first, TranslationEntry* last,
                                          const int* value);
@@ -250,7 +250,7 @@ void EA::XHTML::Layout::PickingContext::SetContextRect(const float* rect)
 }
 
 // @ 0x008edeb0
-void EA::XHTML::Layout::PickingContext::SetContextRectRelative(EA::XHTML::Layout::RectF r)
+void EA::XHTML::Layout::PickingContext::SetContextRectRelative(EA::XHTML::Layout::FloatRectArg r)
 {
     float dx = mX544;
     float dy = mY548;

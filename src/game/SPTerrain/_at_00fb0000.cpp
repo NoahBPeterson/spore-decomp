@@ -4,6 +4,7 @@
 #include <string.h>
 #include "sse_helpers.h"
 #include "rw/graphics/CompiledState.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // Functions whose source lives in other slices (kept as markers until moved):
 // @ 0x00fb06b0
@@ -28,7 +29,6 @@
 
 #include "types.h"
 #include <new>
-extern "C" void __cdecl operator_delete(void*);   // 0x00f47380 (shared by the namespaces below)
 extern int DAT_016d664c;                           // 0x016d664c
 
 // ---- migrated from match/slices/s00fb0100/s00fb0100.cpp ----
@@ -329,11 +329,8 @@ namespace s00fb2ac0 {
 // ---------------------------------------------------------------------------
 // helpers / declarations
 // ---------------------------------------------------------------------------
-void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
-                         const char* file, int line);
 void  __cdecl operator delete(void* p);
-void  __cdecl FUN_00f47380(void* p);
-extern "C" const char g_13ebb38[];
+extern "C" const char kEastlAllocFile[];
 
 struct E8  {
     float x, y;
@@ -413,7 +410,7 @@ struct Vec48 {
     void  insert(E48* position, const E48* value);
 };
 
-struct Mgr {
+struct FaceQuad {
     char  pad0[8];
     void* child[4];     // +0x08
     char  pad18[0x91 - 0x18];
@@ -522,7 +519,7 @@ struct InsertIter28 { InsertElem28* mpCurrent; InsertIter28() : mpCurrent(0) {} 
 struct InsertTag28 {};
 InsertIter28 InsertUninitCopy(const InsertElem28* first, const InsertElem28* last, InsertElem28* dest, InsertTag28);   // 0x00fb05e0
 void InsertUninitFillN(InsertElem28* dest, unsigned n, const InsertElem28* value, InsertTag28);   // 0x00fb0650
-void InsertCopyBackward(InsertElem28* first, InsertElem28* last, InsertElem28* destEnd);   // 0x00fb3210
+void ShiftTerrainRecords(InsertElem28* first, InsertElem28* last, InsertElem28* destEnd);   // 0x00fb3210
 void InsertFill(InsertElem28* first, InsertElem28* last, const InsertElem28* value);   // 0x00952790
 InsertElem28* InsertUninitMove(InsertElem28* first, InsertElem28* last, InsertElem28* dest);   // 0x00fb06b0
 static __forceinline InsertElem28* UninitCopyTail(InsertElem28* first, InsertElem28* last, InsertElem28* dest)
@@ -547,7 +544,7 @@ static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position,
             if (n < nExtra) {
                 UninitCopyTail(pEnd - n, pEnd, pEnd);
                 v->mpEnd += n;
-                InsertCopyBackward(position, pEnd - n, pEnd);
+                ShiftTerrainRecords(position, pEnd - n, pEnd);
                 InsertFill(position, position + n, &temp);
             } else {
                 UninitFillTail(pEnd, n - nExtra, &temp);
@@ -561,7 +558,7 @@ static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position,
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        InsertElem28* const pNewData = nNewSize ? (InsertElem28*)EAAllocate(nNewSize * sizeof(InsertElem28), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        InsertElem28* const pNewData = nNewSize ? (InsertElem28*)operator new[](nNewSize * sizeof(InsertElem28), "Simulator", 0, 0, kEastlAllocFile, 0xd1) : 0;
         InsertElem28* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
@@ -586,7 +583,7 @@ void Vec28::insert(E28* position, unsigned n, const E28* value)
 struct InsertIter200 { E200* mpCurrent; InsertIter200() : mpCurrent(0) {} };
 InsertIter200 InsertUninitCopy(const E200* first, const E200* last, E200* dest, InsertTag28);   // 0x00fb2ac0
 void InsertUninitFillN(E200* dest, unsigned n, const E200* value, InsertTag28);   // 0x00fb2ca0
-void InsertCopyBackward(E200* first, E200* last, E200* destEnd);   // 0x00faf100
+void ShiftTerrainRecords(E200* first, E200* last, E200* destEnd);   // 0x00faf100
 void InsertFill(E200* first, E200* last, const E200* value);   // 0x00fb05b0
 E200* InsertUninitMove(E200* first, E200* last, E200* dest);   // 0x00fb2e70
 static __forceinline E200* UninitCopyTail(E200* first, E200* last, E200* dest)
@@ -611,7 +608,7 @@ static __forceinline void InsertValues(Vec200* v, E200* position, unsigned n, co
             if (n < nExtra) {
                 UninitCopyTail(pEnd - n, pEnd, pEnd);
                 v->end += n;
-                InsertCopyBackward(position, pEnd - n, pEnd);
+                ShiftTerrainRecords(position, pEnd - n, pEnd);
                 InsertFill(position, position + n, &temp);
             } else {
                 UninitFillTail(pEnd, n - nExtra, &temp);
@@ -625,7 +622,7 @@ static __forceinline void InsertValues(Vec200* v, E200* position, unsigned n, co
         const unsigned nPrevSize = (unsigned)(v->end - v->begin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        E200* const pNewData = nNewSize ? (E200*)EAAllocate(nNewSize * sizeof(E200), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        E200* const pNewData = nNewSize ? (E200*)operator new[](nNewSize * sizeof(E200), "Simulator", 0, 0, kEastlAllocFile, 0xd1) : 0;
         E200* pNewEnd = UninitMoveTail(v->begin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->end, pNewEnd + n);
@@ -644,7 +641,7 @@ void Vec200::insert(E200* position, unsigned n, const E200* value)
 }
 
 // ---------------------------------------------------------------------------
-// 0x00fb3660  Mgr::remove(id)
+// 0x00fb3660  FaceQuad::remove(id)
 // ---------------------------------------------------------------------------
 // The layers of a quad: an id, an object and the 64 cells the layer touches.
 struct QuadLayer
@@ -686,7 +683,7 @@ struct LayeredQuad
 };
 
 // @ 0x00fb3660
-void Mgr::remove(int id)
+void FaceQuad::remove(int id)
 {
     LayeredQuad* const quad = (LayeredQuad*)this;
     unsigned __int64 cells = 0;
@@ -697,7 +694,7 @@ void Mgr::remove(int id)
         {
             for (int c = 0; c < 4; ++c)
                 if (quad->mpChildren[c])
-                    ((Mgr*)quad->mpChildren[c])->remove(id);
+                    ((FaceQuad*)quad->mpChildren[c])->remove(id);
 
             if (quad->mLayers[i].mObject)
             {
@@ -729,11 +726,11 @@ void Vec48::reserve(unsigned n)
     int space = (int)((char*)cap - (char*)begin);
     int used = space / (int)sizeof(E48);
     if (n <= (unsigned)used) return;
-    E48* nb = n ? (E48*)EAAllocate(n * sizeof(E48), "Simulator", 0, 0,
-                                   g_13ebb38, 0xd1) : 0;
+    E48* nb = n ? (E48*)operator new[](n * sizeof(E48), "Simulator", 0, 0,
+                                   kEastlAllocFile, 0xd1) : 0;
     E48* ne = CopyE48(begin, end, nb);
     if (begin && *(int*)((char*)begin - 4))
-        FUN_00f47380(begin);
+        operator delete[](begin);
     space = (int)((char*)end - (char*)begin);
     used = space / (int)sizeof(E48);
     begin = nb;
@@ -841,7 +838,7 @@ extern "C" void __fastcall FUN_00fb3e20(int self)
 
     if (node->mpData)
     {
-        operator_delete(node->mpData);
+        operator delete[](node->mpData);
         node->mpData = 0;
     }
     if (node->mpBlock)
@@ -865,19 +862,19 @@ extern "C" void __fastcall FUN_00fb4340(int self)
 
     p = *(void**)(self + 0x1a0);
     if (p != 0 && *(int*)((char*)p - 4) != 0) {
-        operator_delete(p);
+        operator delete[](p);
     }
 
     ((MemManager*)(self + 0x18c))->FUN_00fa2620(*(int*)(self + 0x18c), *(int*)(self + 0x190));
 
     p = *(void**)(self + 0x18c);
     if (p != 0 && *(int*)((char*)p - 4) != 0) {
-        operator_delete(p);
+        operator delete[](p);
     }
 
     p = *(void**)(self + 0x154);
     if (p != 0 && *(int*)((char*)p - 4) != 0) {
-        operator_delete(p);
+        operator delete[](p);
     }
 }
 
@@ -914,10 +911,10 @@ struct SphQuad {
 };
 
 // vector-of-200-byte-element helpers (__thiscall on the same vector: ecx is passed through).
-struct Fb39b0Ops {
+} namespace s00fb2ac0 { struct Fb39b0Ops {
     void FUN_00fb39b0(int dst, unsigned int n, void* buf);   // 0x00fb39b0 (_Insert_n)
-    void FUN_00fb3240(int a, int b);                          // 0x00fb3240 (erase)
-};
+    s00fb2ac0::E200 *FUN_00fb3240(s00fb2ac0::E200 *a, s00fb2ac0::E200 *b);                          // 0x00fb3240 (erase)
+}; } namespace s00fb43b0 { using ::s00fb2ac0::Fb39b0Ops;
 // __thiscall image callees: MSVC 7.1 rejects __thiscall on free functions, so declare them as
 // members of a holder whose qualified names still end with the target identifiers.
 struct Fb3e20Ops { void FUN_00fb3e20(); void FUN_00fb4340(); };
@@ -929,7 +926,7 @@ void SphQuad::FUN_00fb4c10(unsigned int n)
     if (n > (unsigned int)((self[1] - self[0]) / 200)) {
         ((Fb39b0Ops*)this)->FUN_00fb39b0(self[1], n - (self[1] - self[0]) / 200, buf);
     } else {
-        ((Fb39b0Ops*)this)->FUN_00fb3240(self[0] + n * 200, self[1]);
+        ((Fb39b0Ops*)this)->FUN_00fb3240((s00fb2ac0::E200 *)(self[0] + n * 200), (s00fb2ac0::E200 *)self[1]);
     }
 }
 // @ 0x00fb5090
@@ -942,7 +939,7 @@ void __fastcall FUN_00fb5090(int* self)
         int o = *p;
         if (o) {
             ((Fb3e20Ops*)o)->FUN_00fb4340();
-            operator_delete((void*)o);
+            operator delete[]((void*)o);
         }
         *p = 0;
         p++;
@@ -959,7 +956,7 @@ struct cSPVector2_s00fb6630 { float x, y; };
 // rw::graphics state objects (external translation units)
 // ---------------------------------------------------------------------------
 
-class RasterState
+} class RasterState
 {
 public:
     void*    mpState;   // +0x00
@@ -970,7 +967,7 @@ public:
     void Assign(void* st, uint32_t stage, uint32_t value);         // 0xfc27e0
     void Clear();                                                 // 0xfc2830
     ~RasterState() { Clear(); }
-};
+}; namespace s00fb6630 { using ::RasterState;
 
 class cTextureInstance_s00fb6630 { public: void* GetRaster(); };                 // 0x46f260
 
@@ -1012,8 +1009,6 @@ cRibbonFacePoly* CopyIntoSlot(cRibbonFacePoly** slot, cRibbonFacePoly* first, cR
                               cRibbonFacePoly* dest);                                                        // 0xfb6690
 cRibbonFacePoly* UninitializedCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);     // 0xfa9b10
 cRibbonFacePoly* DestructElements(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);      // 0xfa1b10
-void*            EAAllocate(uint32_t bytes, const char* name, int a3, int a4, int tag, int line);             // 0xf473a0
-void             EAFree(void* p);                                                                             // 0xf47380
 
 // eastl::vector<cRibbonFacePoly, sp_vector_allocator> -- the quad's ribbon polygon cache.
 struct PolyVector
@@ -1295,7 +1290,7 @@ PolyVector& PolyVector::operator=(const PolyVector& x)
             cRibbonFacePoly* const pNewData = DoAllocate((int)n, x.mpBegin, x.mpEnd);
             DestructRange(mpBegin, mpEnd);
             if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-                EAFree(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewData;
             mpCapacity = mpBegin + n;
         } else if (n > (unsigned)(mpEnd - mpBegin)) {
@@ -1375,7 +1370,7 @@ void cTerrainSphereQuad_s00fb6630::AddRibbonGeometryToChildren(const PolyVector&
         }
         local.DestructRange(local.mpBegin, local.mpEnd);
         if (local.mpBegin && *(int*)((char*)local.mpBegin - 4) != 0)
-            EAFree(local.mpBegin);
+            operator delete[](local.mpBegin);
     }
 }
 
@@ -1391,7 +1386,7 @@ extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
 // @ 0x00fb7720  destroy/free the quad's vectors and recurse into the 4 children
 // ===========================================================================
 struct QuadElemVec { void FreeElems(void* first, void* last); };   // 0x00fa2620 (thiscall there)
-struct BoneVec { void* mBegin; void* mEnd; void erase(void* first, void* last); };
+} struct BoneVector { void* mBegin; void* mEnd; void erase(void* first, void* last); }; namespace s00fb7720 { using ::BoneVector;
 
 void __fastcall QuadFree(int* self)
 {
@@ -1404,7 +1399,7 @@ void __fastcall QuadFree(int* self)
 
     vec[1] -= (b - a) / 0x110 * 0x110;
 
-    BoneVec* bv = (BoneVec*)((uint8_t*)self + 0x1a0);
+    BoneVector* bv = (BoneVector*)((uint8_t*)self + 0x1a0);
     bv->erase(bv->mBegin, bv->mEnd);
 
     for (int i = 0; i < 4; ++i) {
@@ -1445,10 +1440,9 @@ struct RangeKeys
 
 
 // ---------------------------------------------------------------- masked externs
-int*   __cdecl FUN_0067dd60(void);                  // 0x0067dd60 (singleton accessor, returns the object)
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 void   __cdecl GetImageResource(int res);           // 0x00576650 GetImageResource
-double __cdecl FUN_00fb9870(void* p, float v);      // 0x00fb9870
-void   __cdecl FUN_00f47380(void* p);               // 0x00f47380 ??3@YAXPAX@Z  (operator delete)
+double __cdecl EvalCurve_s00fbf570(void* p, float v);      // 0x00fb9870
 double __fastcall FUN_00fb88d0(int param_1);        // 0x00fb88d0 (__thiscall, returns a double in st(0))
 
 // The three coordinate args are passed as one 12-byte by-value aggregate --
@@ -1491,14 +1485,14 @@ struct IFont {
 // @ 0x00fb9aa0 -- FUN_00fb9aa0
 // (1.0f - f2c) passed to the helper at +0x128, scaled by the float at (*(this+4))+0x38.
 double __fastcall FUN_00fb9aa0(int param_1) {
-    return FUN_00fb9870((void*)(param_1 + 0x128), 1.0f - *(float*)(param_1 + 0x2c)) *
+    return EvalCurve_s00fbf570((void*)(param_1 + 0x128), 1.0f - *(float*)(param_1 + 0x2c)) *
            *(float*)(*(int*)(param_1 + 4) + 0x38);
 }
 
-// @ 0x00fb9870 -- FUN_00fb9870
+// @ 0x00fb9870 -- EvalCurve_s00fbf570
 // Piecewise-linear lookup over an array of (x, value) float pairs: clamp to the
 // first/last entry, else find the bracketing pair and lerp.
-double __cdecl FUN_00fb9870(void* p, float time)
+double __cdecl EvalCurve_s00fbf570(void* p, float time)
 {
     void* const& address = p;
     const CurveKeys& keys = *(const CurveKeys*)address;
@@ -1529,7 +1523,7 @@ struct SubObj_00fb9f40 {
     char* p;
     int pad[4];
     __forceinline ~SubObj_00fb9f40() {
-        if (p != 0 && *(int*)(p - 4) != 0) FUN_00f47380(p);
+        if (p != 0 && *(int*)(p - 4) != 0) operator delete[](p);
     }
 };
 struct Obj_00fb9f40 {
@@ -1550,7 +1544,7 @@ void __fastcall FUN_00fb9f40(int param_1) {
 double __fastcall FUN_00fb9e70(int param_1, float param_2) {
     int* o = *(int**)(param_1 + 0x328);
     if ((*(unsigned char*)((char*)o + 4) & 1) == 0) {
-        ITextureMgr* mgr = (ITextureMgr*)FUN_0067dd60();
+        ITextureMgr* mgr = (ITextureMgr*)SP::TextureManager();
         mgr->v13(o);
     }
     IFont* font = (IFont*)*(int*)o;
@@ -1673,7 +1667,7 @@ float* __fastcall FUN_00fb9610(int param_1, int junk, float* param_2, float para
 
 // @ 0x00fb9740 -- FUN_00fb9740
 // Wraps a time value into a normalized [0,1) fraction and samples the same
-// (x, value) ramp table as FUN_00fb9870, clamping outside the key range.
+// (x, value) ramp table as EvalCurve_s00fbf570, clamping outside the key range.
 double __fastcall FUN_00fb9740(int param_1, int, float time)
 {
     time *= 0.016666668f;
@@ -1881,4 +1875,10 @@ void __fastcall FUN_00fb9fc0(TerrainResources* self)
     release_ref(self->mpRef08);
     release_ref(self->mpRef04);
     release_ref(self->mpRef00);
+}
+
+// Globals this file owns
+int DAT_016d664c;   // 0x016d664c
+namespace s00fb6630 {
+void* g_pIndexBuffer;   // 0x016c9e34
 }

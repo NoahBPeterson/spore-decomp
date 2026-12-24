@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
 extern "C" char g_13f05a8[];
 
 #include "game/types.h"
@@ -23,6 +22,12 @@ extern "C" char g_13f05a8[];
 #include "SPGonzago/VectorOperators.h"
 #include "SP/StrWriter.h"
 #include "SP/EditorUtils/ExportContainers.h"
+void operator delete[](void*);
+#include <string.h>
+extern "C" char vtbl_cEditorResource[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern "C" char g_13ec458[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace rw { namespace graphics { class EmbeddedState; }}
 namespace SP { void SetShaderData(rw::graphics::EmbeddedState *); }
 unsigned int StateCacheVertexStride(void *);
@@ -83,10 +88,10 @@ namespace SP {
 class cSPEditorModel_s004c_38e0;
 }
 namespace SP {
-class cSPEditorSkinPart_s004c_38e0;
+class SkinPartRetailTargets;
 }
 namespace SP {
-class cIModelWorld_s004c_38e0;
+class cIModelWorld_s004cc190;
 }
 namespace SP {
 class cPaintRequest_s004c_38e0;
@@ -153,9 +158,9 @@ public:
 };
 }
 namespace SP {
-class cSPEditorSkinPart_s004c_38e0 {
+class SkinPartRetailTargets {
 public:
-    cSPEditorSkinPart_s004c_38e0();                                         // 0x004cc190
+    SkinPartRetailTargets();                                         // 0x004cc190
     // The second (dynamic-draw) vtable lives at +0xbc; ref-counting goes through it.
     struct DrawBase {
         virtual int AddRef();
@@ -166,7 +171,7 @@ public:
     void SetModel(uint32_t instance, uint32_t group, bool allowHighQuality); // 0x004cc470
     void SetSkinResolution(float realtime, float highQuality);   // 0x004cd060
     void Update(uint32_t* blocks, bool forceHighQuality);        // 0x004cc540
-    void UpdateSceneObject(cIModelWorld_s004c_38e0* world);                 // 0x004cc7d0
+    void UpdateSceneObject(cIModelWorld_s004cc190* world);                 // 0x004cc7d0
     bool IsHighQualityPending();                                 // 0x004cc760
     void RestartQualityTimer();                                  // 0x004cc6f0
     void SetVisible(bool visible);                               // 0x004cca40
@@ -218,7 +223,7 @@ struct PaintRequestSlot {
 namespace SP {
 struct LimbPair {
     cSPEditorBlock_s004c_38e0* first;                                       // +0x00
-    AutoRefCount_s004c_38e0<cSPEditorSkinPart_s004c_38e0> second;                      // +0x04
+    AutoRefCount_s004c_38e0<SkinPartRetailTargets> second;                      // +0x04
 };
 }
 namespace SP {
@@ -263,13 +268,13 @@ public:
     void UpdateTorso(uint32_t flags, int value);                 // 0x004c3230
     void Update(uint32_t unused, bool paintAll, uint32_t p4, uint32_t p5); // 0x004c38e0
     void UpdatePaintedSkin();                                    // 0x004c4290
-    cSPEditorSkinPart_s004c_38e0* CreateSkinObject(cSPEditorBlock_s004c_38e0* block, uint32_t instance); // 0x004c44c0
+    SkinPartRetailTargets* CreateSkinObject(cSPEditorBlock_s004c_38e0* block, uint32_t instance); // 0x004c44c0
 
     uint8_t mPad0[0x10];
     cSPEditorModel_s004c_38e0* mModel;                                      // +0x10
-    cIModelWorld_s004c_38e0*   mSceneObjectModelWorld;                      // +0x14
-    AutoRefCount_s004c_38e0<cSPEditorSkinPart_s004c_38e0> mTorsoSkin;                  // +0x18
-    AutoRefCount_s004c_38e0<cSPEditorSkinPart_s004c_38e0> mCompleteSkin;               // +0x1c
+    cIModelWorld_s004cc190*   mSceneObjectModelWorld;                      // +0x14
+    AutoRefCount_s004c_38e0<SkinPartRetailTargets> mTorsoSkin;                  // +0x18
+    AutoRefCount_s004c_38e0<SkinPartRetailTargets> mCompleteSkin;               // +0x1c
     uint8_t mPad20[0x48 - 0x20];                                 // +0x20 transforms/pointers
     LimbVector mLimbSkins;                                       // +0x48
     PaintRequestSlot mPaintRequest;                              // +0x5c
@@ -296,7 +301,7 @@ struct cSPVector3 {
 };
 }
 namespace SP {
-class cSPEditorBlock_s004c_4650;
+} namespace skinpart_s004ccb70 { struct Block_s004ccb70; } namespace SP { using ::skinpart_s004ccb70::Block_s004ccb70;
 }
 namespace SP {
 template <class T> class AutoRefCount_s004c_4650 {
@@ -354,7 +359,7 @@ public:
 };
 }
 namespace SP {
-class cSPEditorSkinPart_s004c_4650 : public cSkinObject_s004c_4650 {
+class SkinPart_s004ccb70 : public cSkinObject_s004c_4650 {
 public:
     char pad9c[0xa4 - 0xc];
     RefVec mOrderedBlocks;        // +0xa4 (erase/resize through RefVec)
@@ -380,7 +385,7 @@ public:
     void RebuildSkinA();                               // 0x4cb340
     void RebuildSkinB();                               // 0x4cb820
     void Shutdown();                                   // 0x4cced0
-    cSPEditorBlock_s004c_4650* GetBlockOnSkin(cSPVector3 pos);    // 0x4ccb70
+    Block_s004ccb70* GetBlockOnSkin(cSPVector3 pos);    // 0x4ccb70
     void SetDefaultMaterial(uint32_t id);              // 0x4cd020
     void SetSkinResolutions(float realtime, float highQuality);  // 0x4cd060
     bool PickSkinPart(cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos,
@@ -393,10 +398,10 @@ public:
     char pad0[0x10];
     void* mModel;                        // +0x10
     void* mSceneObjectModelWorld;        // +0x14
-    AutoRefCount_s004c_4650<cSPEditorSkinPart_s004c_4650> mTorsoSkin;    // +0x18
-    AutoRefCount_s004c_4650<cSPEditorSkinPart_s004c_4650> mCompleteSkin; // +0x1c
+    AutoRefCount_s004c_4650<SkinPart_s004ccb70> mTorsoSkin;    // +0x18
+    AutoRefCount_s004c_4650<SkinPart_s004ccb70> mCompleteSkin; // +0x1c
     char pad20[0x48 - 0x20];
-    struct BlockPart { void* block; AutoRefCount_s004c_4650<cSPEditorSkinPart_s004c_4650> part; };
+    struct BlockPart { void* block; AutoRefCount_s004c_4650<SkinPart_s004ccb70> part; };
     struct BlockVec {
         BlockPart* mpBegin;              // +0x48
         BlockPart* mpEnd;                // +0x4c
@@ -421,7 +426,7 @@ public:
     void EnablePaint(char enable);                                 // 0x4c4650
     bool PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir,
                   cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag);
-    cSPEditorBlock_s004c_4650* GetBlockOnSkin(uint32_t which, cSPVector3 pos);
+    Block_s004ccb70* GetBlockOnSkin(uint32_t which, cSPVector3 pos);
     void DetachSkinParts();                                        // 0x4c4eb0
     void SetDefaultMaterial(uint32_t id);
     void SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block);
@@ -611,10 +616,9 @@ struct AppProps {
     int GetIntProperty(uint32_t id);            // @ 0x6a2660
     bool GetDescription(uint32_t id);           // @ 0x6a25a0
 };
-extern AppProps* sAppProperties;                // @ 0x15fd918
-inline AppProps* AppProp() { return sAppProperties; }
+inline AppProps* AppProp() { return ((AppProps*)SP::sAppProperties); }
 bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // @ 0x6a0840
-void __cdecl Sub4615e0(uint32_t a, uint32_t b, int c, int d, const Vec3& v);
+void __cdecl RegisterCreatureModels(uint32_t a, uint32_t b, int c, int d, const Vec3& v);
 struct SkinDesc : public SP::cSPEditorModel {   // the descriptor passed to the update (a cSPEditorModel in retail)
     uint32_t ModelType() { return mModelType; }
 };
@@ -744,13 +748,13 @@ struct BlockVec {
     void resize(unsigned n);                       // 0x00421BF0
     PropRef& operator[](int i) { return mpBegin[i]; }
 };
-struct NodeVec {
+struct ByteBuf {
     uint8_t* mpBegin;
     uint8_t* mpEnd;
     uint8_t* mpCapacity;
     VecAlloc alloc;
-    NodeVec(const AllocTag& tag = AllocTag());    // 0x00540470
-    ~NodeVec();                                    // 0x0041E5D0
+    ByteBuf(const AllocTag& tag = AllocTag());    // 0x00540470
+    ~ByteBuf();                                    // 0x0041E5D0
     void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
 };
@@ -839,8 +843,8 @@ struct RectVec {
 struct RefBase {
     void* mVtbl;                      // +0x00
     Cnt cnt;                          // +0x04
-    RefBase() : mVtbl((void*)g_13ef094) {}
-    ~RefBase() { mVtbl = (void*)g_13ef094; }
+    RefBase() : mVtbl((void*)kRefCountBaseVtbl) {}
+    ~RefBase() { mVtbl = (void*)kRefCountBaseVtbl; }
 };
 struct SkinVtblBase : RefBase {
     SkinVtblBase() { mVtbl = (void*)&g_13f05a8; }
@@ -848,7 +852,7 @@ struct SkinVtblBase : RefBase {
 struct SkinObj_s004c_6df0 : SkinVtblBase {
     AutoRef<Res> mResource;           // +0x08
     BlockVec mBlockProps;             // +0x0c
-    NodeVec mNodeBlockMap;            // +0x20
+    ByteBuf mNodeBlockMap;            // +0x20
     PlannerPtr mPlannerA;             // +0x34
     PlannerPtr mPlannerB;             // +0x38
     float mFloat;                     // +0x3c
@@ -1190,7 +1194,6 @@ struct cDirectPropertyList_s004c_b340 {
 };
 }
 namespace SP {
-extern cDirectPropertyList_s004c_b340* g_015fd918;              // 0x015fd918  SP::sAppProperties
 }
 namespace SP {
 struct cRuntimeCreatureResource_s004c_b340 {
@@ -1330,7 +1333,7 @@ namespace eastl {
 struct fixed_pool_base {
     Link* mpHead;
     Link* mpNext;
-    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset); // 0x00921260
+    void init(unsigned char *pMemory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment, unsigned int alignmentOffset); // 0x00921260
 };
 }
 namespace eastl {
@@ -1340,7 +1343,7 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
     uint32_t mnNodeSize;
     __forceinline fixed_pool_with_overflow(void* pMemory) {
         mpHead = 0;
-        init(pMemory, 0x100, 0x10, 4, 0);
+        init((unsigned char *)pMemory, 0x100, 0x10, 4, 0);
         mpPoolBegin = pMemory;
         mpCapacity = (char*)pMemory + 0x100;
         mnNodeSize = 0x10;
@@ -1524,9 +1527,9 @@ public:
 
 // 0x004c44c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c44c0/s004c44c0.cpp
 namespace SP {
-cSPEditorSkinPart_s004c_38e0* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(cSPEditorBlock_s004c_38e0* block, uint32_t instance)
+SkinPartRetailTargets* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(cSPEditorBlock_s004c_38e0* block, uint32_t instance)
 {
-    cSPEditorSkinPart_s004c_38e0* part = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart_s004c_38e0;
+    SkinPartRetailTargets* part = new (kEditorAllocName, 0, 0, 0, 0) SkinPartRetailTargets;
     part->SetDrawMaterial(0xca9bb36f);
     part->SetModel(instance, 0xefeb80ec, false);
     part->SetSkinResolution(mRealtimeResolution, mHighQualityResolution);
@@ -1538,7 +1541,7 @@ cSPEditorSkinPart_s004c_38e0* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(
     blocks.push_back((uint32_t&)block);
     CollectPartsRec(block, &blocks);
     part->Update((uint32_t*)&blocks, false);
-    cIModelWorld_s004c_38e0* world = *(cIModelWorld_s004c_38e0**)((char*)block + 0x18);
+    cIModelWorld_s004cc190* world = *(cIModelWorld_s004cc190**)((char*)block + 0x18);
     part->UpdateSceneObject(world);
     return part;
 }
@@ -1546,7 +1549,6 @@ cSPEditorSkinPart_s004c_38e0* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(
 
 // ---- lifted functions migrated from match/slices (byte-exact unless noted) ----
 // shared callees, named by the address they claim
-extern "C" void __cdecl FUN_00f47380(...);                // 0x00f47380
 extern "C" void __cdecl FUN_004b03f0(...);                // 0x004b03f0
 extern "C" int __cdecl FUN_00f473a0(...);                 // 0x00f473a0
 
@@ -1581,8 +1583,8 @@ struct Fr0_004c0250 {
     int v_l8;
 };
 #pragma pack(pop)
-struct D_004c0250 { void FUN_004c0250(int a4); };
-void D_004c0250::FUN_004c0250(int a4)
+struct ParserModelBlocks { void Reserve(int a4); };
+void ParserModelBlocks::Reserve(int a4)
 {
     Fr0_004c0250 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472)) {
@@ -1593,7 +1595,7 @@ void D_004c0250::FUN_004c0250(int a4)
         if (fb.v_l52 != 0) {
             if ((int)*(int*)((char*)fb.v_l52 - 4) != 0) {
                 fb.v_l48 = fb.v_l52;
-                FUN_00f47380((unsigned int)fb.v_l48);
+                operator delete[]((void*)((unsigned int)fb.v_l48));
             }
         }
         fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472);
@@ -1605,8 +1607,8 @@ void D_004c0250::FUN_004c0250(int a4)
 }
 
 // @ 0x004c0350
-struct C_004c0680 { int FUN_004c0680(unsigned int, unsigned int); };
-struct C_004c0bd0 { int FUN_004c0bd0(unsigned int, unsigned int, unsigned int); };
+struct C_004c0680 { int FUN_004c0680(int, int); };
+struct C_004c0bd0 { void FUN_004c0bd0(int, int, int); };
 #pragma pack(push, 1)
 struct Fr0_004c0350 {
     int dead0[5];
@@ -1782,9 +1784,6 @@ template <class T> class vector_s004c_10e0 { public:
 
 // retail's helpers for the byte vector, by address
 extern "C" int*  __cdecl FUN_004c6ae0(int* out, char* dst, int n, char* value);      // 0x004c6ae0 uninitialized_fill_n
-extern "C" void* __cdecl FUN_011e073e(void* dst, int c, uint32_t n);                 // 0x011e073e memset
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, uint32_t n);       // 0x011e0744 memcpy
-void __cdecl operator_delete__(void* p);                                              // 0x00f47380
 
 namespace bv_4c10e0 {
 struct true_type_ { true_type_() {} };
@@ -1826,11 +1825,11 @@ inline void CopyBackward(bool* first, bool* last, bool* dest)
 }
 inline void fill(bool* first, bool* last, const bool& value)
 {
-    FUN_011e073e(first, (unsigned char)value, (uint32_t)(last - first));
+    memset(first, (unsigned char)value, (uint32_t)(last - first));
 }
 inline bool* UninitCopyImpl(const bool* first, const bool* last, bool* dest)
 {
-    return (bool*)FUN_011e0744(dest, first, (uint32_t)(last - first)) + (last - first);
+    return (bool*)memcpy(dest, first, (uint32_t)(last - first)) + (last - first);
 }
 inline bool* UninitCopyTrivial(bool* first, bool* last, bool* dest)
 {
@@ -1844,7 +1843,7 @@ inline bool* UninitCopyTrivial(bool* first, bool* last, bool* dest)
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    operator_delete__(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(bool* p, uint32_t n)
 {
@@ -2009,14 +2008,11 @@ void make_heap(Elem18* first, Elem18* last, Compare18 compare);  // moved to SPC
 } // namespace eastl
 
 // ---- 0x004c2bc0: cSPEditorSkinManager constructor (nonmatching reconstruction) ----
-extern "C" char g_13eb938[];        // 0x013eb938 vtable of the first base (overwritten below)
 extern "C" char g_13f1ab0[];        // 0x013f1ab0 vtable
-extern "C" char g_13ec458[];        // 0x013ec458 EA::RefCountVTemplate<int> vtable
 extern "C" char g_13f032c[];        // 0x013f032c final vtable at +0x00
 extern "C" char g_13f031c[];        // 0x013f031c final vtable at +0x04
 extern "C" const float g_13f0318;   // 0x013f0318
 extern "C" const float g_13ec478;   // 0x013ec478
-extern "C" void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 
 struct SkinPartObj_s004c_2bc0 { SkinPartObj_s004c_2bc0* Ctor(); };                  // 0x004cc190 (thiscall, returns this)
 struct SkinPartRef_s004c_2bc0 { virtual void AddRef(); };                // the IUnknown32 sub-object at +0xbc
@@ -2051,7 +2047,7 @@ struct SkinManagerRaw_s004c_2bc0 {
 void __fastcall cSPEditorSkinManager_ctor(void* self)
 {
     SkinManagerRaw_s004c_2bc0* m = (SkinManagerRaw_s004c_2bc0*)self;
-    m->mVtbl0 = g_13eb938;
+    m->mVtbl0 = vtbl_cEditorResource;
     m->mVtbl0 = g_13f1ab0;
     m->mVtbl4 = g_13ec458;
     m->mRefCount = 0;
@@ -2060,11 +2056,11 @@ void __fastcall cSPEditorSkinManager_ctor(void* self)
     m->m10 = 0;
     m->m14 = 0;
 
-    void* mem0 = EAAllocate(0x130, kEditorAllocName, 0, 0, 0, 0);
+    void* mem0 = operator new[](0x130, kEditorAllocName, 0, 0, 0, 0);
     m->mTorsoSkin = mem0 ? ((SkinPartObj_s004c_2bc0*)mem0)->Ctor() : 0;
     if (m->mTorsoSkin)
         ((SkinPartRef_s004c_2bc0*)((char*)m->mTorsoSkin + 0xbc))->AddRef();
-    void* mem1 = EAAllocate(0x130, kEditorAllocName, 0, 0, 0, 0);
+    void* mem1 = operator new[](0x130, kEditorAllocName, 0, 0, 0, 0);
     m->mCompleteSkin = mem1 ? ((SkinPartObj_s004c_2bc0*)mem1)->Ctor() : 0;
     if (m->mCompleteSkin)
         ((SkinPartRef_s004c_2bc0*)((char*)m->mCompleteSkin + 0xbc))->AddRef();
@@ -2192,7 +2188,7 @@ bool cSPEditorSkinManager_s004c_4650::PickSkin(uint32_t which, cSPVector3 lod, c
 
 // @ 0x004c4d30
 namespace SP {
-cSPEditorBlock_s004c_4650* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which, cSPVector3 pos)
+Block_s004ccb70* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which, cSPVector3 pos)
 {
     if (which == 0) {
         return mTorsoSkin->GetBlockOnSkin(pos);
@@ -2201,7 +2197,7 @@ cSPEditorBlock_s004c_4650* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint3
         return mCompleteSkin->GetBlockOnSkin(pos);
     }
     if (which == 2) {
-        cSPEditorBlock_s004c_4650* result = 0;
+        Block_s004ccb70* result = 0;
         BlockVec* vec = &mBlockTransforms;
         int n = vec->Size();
         for (int i = 0; result == 0 && i < n; ++i) {
@@ -2229,7 +2225,7 @@ void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
         mCompleteSkin->Shutdown();
     }
     while (!mBlockTransforms.Empty()) {
-        cSPEditorSkinPart_s004c_4650* last = mBlockTransforms.Back().part;
+        SkinPart_s004ccb70* last = mBlockTransforms.Back().part;
         last->Shutdown();
         mBlockTransforms.PopBack();
     }
@@ -2261,7 +2257,7 @@ void cSPEditorSkinManager_s004c_4650::SetDefaultMaterialToDetachedLimb(uint32_t 
     int n = vec->Size();
     for (int i = 0; i < n; ++i) {
         if (vec->mpBegin[i].block != 0) {
-            cSPEditorSkinPart_s004c_4650* part = vec->mpBegin[i].part;
+            SkinPart_s004ccb70* part = vec->mpBegin[i].part;
             void** begin = part->mBlockMatInfosBegin;
             void** end = part->mBlockMatInfosEnd;
             void** it = begin;
@@ -2306,7 +2302,7 @@ bool Ed::Update5200(SkinDesc* desc)
             GetSkinMgrA()->RemoveSkin(Skin());
             mpSkin = 0;
         }
-        Sub4615e0(mKey.a, mKey.c, 0, 0, (const Vec3&)desc->GetSkinColor(0));
+        RegisterCreatureModels(mKey.a, mKey.c, 0, 0, (const Vec3&)desc->GetSkinColor(0));
         mpSkin = new("Editor", 0, 0, 0, 0) SkinObj();
         Skin()->mpThr = Thr();
         Skin()->mKey = mKey;
@@ -2821,7 +2817,7 @@ bool cSkinObject_s004c_b340::BuildMesh()
     if (count == 0)
         return false;
 
-    cDirectPropertyList_s004c_b340* props = g_015fd918;
+    cDirectPropertyList_s004c_b340* props = ((cDirectPropertyList_s004c_b340*)SP::sAppProperties);
     float fScale = ((SP::cDirectPropertyList*)props)->GetFloatProperty(0xa0304059u);
     int   prop   = ((SP::cDirectPropertyList*)props)->GetIntProperty(0x4f6a84fdu);
     int   boneCount = (int)(mBones.mpEnd - mBones.mpBegin) >> 3;
@@ -2964,3 +2960,7 @@ fixed_hash_map::fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, co
 
 // globals this file uses, with the values the game starts with
 float g_01485378 = 0.0f;  // 0x01485378
+
+extern "C" { extern char vtbl_cILayer[]; }                          // 0x013f1ab0
+
+extern "C" unsigned char g_013eb430[] = "Editor";   // 0x013eb430

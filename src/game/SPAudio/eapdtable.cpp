@@ -48,9 +48,9 @@ uint32 g_fxCmptMeta_167583c;      // 0x0167583c
 uint32 g_fxCmptSoundMeta_1675840; // 0x01675840
 uint32 g_fxCmptMeta2_1675844;     // 0x01675844
 uint32 g_fxCmptMeta3_1675850;     // 0x01675850
-extern uint32 g_eapdA_16758ac;           // 0x016758ac
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }
 uint32 g_eapdB_16758b0;           // 0x016758b0
-extern uint32 g_eapdC_16758c4;           // 0x016758c4
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
 uint32 g_eapdD_16758c8;           // 0x016758c8
 struct FXElem {                         // 0x0c
     int   state;                        // +0x00
@@ -81,7 +81,7 @@ static inline EapdInterned* InternSymbol(EapdInterned* out, const char* name)
 extern "C" bool FUN_00a47f70(void* cls, void* method) throw(...);   // 0x00a47f70
 extern "C" bool FUN_00a47f10(void* cls, void* method) throw(...);   // 0x00a47f10
 bool __cdecl FUN_00a48b30(void* cls, void* method, uint32 a, uint32 b, uint32 c, uint32 d, uint32 e, uint32 f, uint32 g);  // 0x00a48b30
-extern "C" void FUN_00c2e4e0();                  // 0x00c2e4e0
+void NoOp(void);
 void __cdecl FUN_00a61c20(void* mem, uint32 which);          // 0x00a61c20
 void __cdecl FUN_00a61e50(void* ctx, int i, void* elem);     // 0x00a61e50
 void __cdecl FUN_00a61ee0(void* ctx, int i, void* elem);     // 0x00a61ee0
@@ -117,7 +117,7 @@ bool __cdecl fx_register_sequence()
     ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_dump, *InternSymbol(&a, "tolist"), 0);
     ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_fill, *InternSymbol(&a, "const"), 1, 0);
     ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_max_abs, *InternSymbol(&a, "normalize"), 1, 0);
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)FUN_00c2e4e0, *InternSymbol(&a, "setproperties"), 9, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)NoOp, *InternSymbol(&a, "setproperties"), 9, 0);
     s = InternSymbol(&a, "randweighted");
     g_fxCmptSeqD_1675854 = s->name;
     g_fxCmptSeqE_1675858 = s->id;
@@ -155,7 +155,7 @@ void __cdecl fx_dump(FXTableBase* self)
     void* tbl = EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
-    outlet_list(*(uint32*)((char*)self + 0xc), g_eapdA_16758ac, g_eapdB_16758b0,
+    outlet_list(*(uint32*)((char*)self + 0xc), (*(uint32*)&EA::Audio::Eapd::gListSymbol), g_eapdB_16758b0,
                   *(int*)((char*)tbl + 0x30), *(void**)((char*)tbl + 0x38));
 }
 
@@ -167,7 +167,7 @@ void* __cdecl fx_alloc_insert(uint32 a, uint32 b)
         *(uint32*)((char*)obj + 0x28) = a;
         _ReadWriteBarrier();
         *(uint32*)((char*)obj + 0x2c) = b;
-        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)obj, *(EA::Audio::Eapd::t_symbol*)&g_eapdC_16758c4);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)obj, *(EA::Audio::Eapd::t_symbol*)&EA::Audio::Eapd::s_float);
     }
     return obj;
 }
@@ -233,7 +233,7 @@ void* __cdecl fx_alloc_insert2(uint32 a, uint32 b)
         *(uint32*)((char*)obj + 0x28) = a;
         _ReadWriteBarrier();
         *(uint32*)((char*)obj + 0x2c) = b;
-        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)obj, *(EA::Audio::Eapd::t_symbol*)&g_eapdC_16758c4);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)obj, *(EA::Audio::Eapd::t_symbol*)&EA::Audio::Eapd::s_float);
     }
     return obj;
 }
@@ -259,7 +259,7 @@ void __cdecl fx_sound_notify(FXTableBase* self, float v)
     void* tbl = EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
-    EA::Audio::Eapd::pd_vmess((EA::Audio::Eapd::t_pd*)tbl, *(EA::Audio::Eapd::t_symbol*)&g_eapdA_16758ac, g_fxFmt_1432d80,
+    EA::Audio::Eapd::pd_vmess((EA::Audio::Eapd::t_pd*)tbl, *(EA::Audio::Eapd::t_symbol*)&(*(uint32*)&EA::Audio::Eapd::gListSymbol), g_fxFmt_1432d80,
                   (double)*(float*)((char*)self + 0x30), (double)v);
 }
 
@@ -330,7 +330,7 @@ bool __cdecl fx_register_core()
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_dump, *InternSymbol(&a, "tolist"), 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_fill, *InternSymbol(&a, "const"), 1, 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_max_abs, *InternSymbol(&a, "normalize"), 1, 0);
-    ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)FUN_00c2e4e0, *InternSymbol(&a, "setproperties"), 9, 0);
+    ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)NoOp, *InternSymbol(&a, "setproperties"), 9, 0);
     s = InternSymbol(&a, "array");
     ok &= FUN_00a48b30((void*)g_1675490, (void*)fx_meta_particles_cb, s->name, s->id, 2, 1, 2, 5, 0);
     return ok;

@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPEditors/SPEditorComplexityMeter.cpp  ?Update@cSPEditorComplexityMeter_s005a_6e60@SP@@QAEXH@Z  005a7220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorComplexityMeter.cpp  ?Update@C_005a7410_s00ed6540@SP@@QAEXH@Z  005a7220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

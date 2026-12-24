@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+
 extern "C" char g_14188c0[];
 extern "C" char g_14582ec[];
 
@@ -19,6 +19,8 @@ extern "C" char g_14582ec[];
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <string.h>
+extern "C" void* const kRefCountBaseVtbl[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
@@ -239,7 +241,7 @@ inline Vector3 operator+(const Vector3& a, const Vector3& b) {
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);                                                 // 0x00f47380
-void* operator_new_array(void*, int, unsigned int);                            // 0x011e073e
+
 namespace EA {
 namespace ArgScript {
 class cArguments_s00a7_a580;
@@ -269,7 +271,7 @@ namespace EA {
 namespace ArgScript {
 class cICommand_s00a7_a580 {
  public:
-    virtual void Execute(cArguments_s00a7_a580*);
+    virtual void Execute(cArguments_s00a7_a580*) = 0;
     virtual const char* Description(int) const;
     virtual void OnRegister(cIParser_s00a7_a580*, cState_s00a7_a580*);
     virtual int AddRef();
@@ -681,7 +683,7 @@ bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defT
 }
 
 // @ 0x00a7a3b0
-void FUN_00a7a3b0(void* stream, PathCmdStream* obj)
+void WriteSubF(void* stream, PathCmdStream* obj)
 {
     ((StreamWriteFn)(*(void***)stream)[0x38 / 4])(stream, obj, 8);
     ((StreamWriteFn)(*(void***)stream)[0x38 / 4])(stream, &obj->mField08, 8);
@@ -697,7 +699,7 @@ void FUN_00a7a3b0(void* stream, PathCmdStream* obj)
 }
 
 // @ 0x00a7a450
-void FUN_00a7a450(void* stream, PathCmdTail* obj)
+void WriteSubG(void* stream, PathCmdTail* obj)
 {
     Ser250((EA::IO::IStream*)stream, (const eastl::vector<float>*)obj);
     float v = obj->mField14;
@@ -789,7 +791,7 @@ void* EA::Swarm::cResourceOverridesParam_Create(int n)
     uint32_t* p = (uint32_t*)operator new(size + 0x10, "Swarm/ResourceOverrides", 0, 0, 0, 0);
     uint32_t* q;
     if (p) {
-        ((volatile uint32_t*)p)[1] = (int)g_13ef094;
+        ((volatile uint32_t*)p)[1] = (int)kRefCountBaseVtbl;
         ((volatile uint32_t*)p)[2] = 0;
         ((volatile uint32_t*)p)[0] = (int)g_14582ec;
         ((volatile uint32_t*)p)[1] = (int)g_14188c0;
@@ -798,7 +800,7 @@ void* EA::Swarm::cResourceOverridesParam_Create(int n)
         q = 0;
     }
     q[3] = (uint32_t)n;
-    operator_new_array(q + 4, 0, (uint32_t)size);
+    memset(q + 4, 0, (uint32_t)size);
     return q;
 }
 

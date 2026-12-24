@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <intrin.h>
+void NoOp(void);
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { int glist_isselected(::EA::Audio::Eapd::t_glist*, ::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a4c710
@@ -191,7 +192,6 @@ t_glist*  glist_getcanvas(t_glist* x);                                 // 0xa4d4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      SetSerializer(const char* fmt, ...);                         // 0xc2e4e0
 }
 }
 }
@@ -535,24 +535,24 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
     if (action == 1) {
         const char* color = EA::Audio::Eapd::glist_isselected(x->rt_glist, (t_gobj*)x->rt_glist) ? "blue" : "black";
         int fontid = sys_fontweight(font, color);
-        SetSerializer("pdtk_text_new .x%lx.c %s %f %f {%.*s} %d %s\n",
+        ((void (*)(const char* fmt, ...))&NoOp)("pdtk_text_new .x%lx.c %s %f %f {%.*s} %d %s\n",
                       canvas, x->rt_tag,
                       (double)((float)xpos + 1.0f), (double)((float)ypos + 2.0f),
                       nleft, buf, fontid);
     } else if (action == 2) {
-        SetSerializer("pdtk_text_set .x%lx.c %s {%.*s}\n",
+        ((void (*)(const char* fmt, ...))&NoOp)("pdtk_text_set .x%lx.c %s {%.*s}\n",
                       canvas, x->rt_tag, nleft, buf);
         if (newwidth != x->rt_width || newheight != x->rt_height)
             text_drawborder(ob, x->rt_glist, x->rt_tag, newwidth, newheight, 0);
         if (x->rt_active) {
             if (selstart < selend) {
-                SetSerializer(".x%lx.c select from %s %d\n", canvas, x->rt_tag, selstart);
-                SetSerializer(".x%lx.c select to %s %d\n", canvas, x->rt_tag, selend - 1);
-                SetSerializer(".x%lx.c focus \"\"\n", canvas);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select from %s %d\n", canvas, x->rt_tag, selstart);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select to %s %d\n", canvas, x->rt_tag, selend - 1);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus \"\"\n", canvas);
             } else {
-                SetSerializer(".x%lx.c select clear\n", canvas);
-                SetSerializer(".x%lx.c icursor %s %d\n", canvas, x->rt_tag, selstart);
-                SetSerializer(".x%lx.c focus %s\n", canvas, x->rt_tag);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c select clear\n", canvas);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c icursor %s %d\n", canvas, x->rt_tag, selstart);
+                ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus %s\n", canvas, x->rt_tag);
             }
         }
     }
@@ -670,7 +670,7 @@ void rtext_draw(t_rtext* x)
 namespace EA { namespace Audio { namespace Eapd {
 extern "C" void rtext_erase(t_rtext* x) throw(...)
 {
-    SetSerializer(".x%lx.c delete %s\n", glist_getcanvas(x->rt_glist), x->rt_tag);
+    ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c delete %s\n", glist_getcanvas(x->rt_glist), x->rt_tag);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -678,7 +678,7 @@ extern "C" void rtext_erase(t_rtext* x) throw(...)
 namespace EA { namespace Audio { namespace Eapd {
 void rtext_displace(t_rtext* x, int dx, int dy)
 {
-    SetSerializer(".x%lx.c move %s %d %d\n", glist_getcanvas(x->rt_glist),
+    ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c move %s %d %d\n", glist_getcanvas(x->rt_glist),
                   x->rt_tag, dx, dy);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -688,7 +688,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void rtext_select(t_rtext* x, int state)
 {
     t_glist* canvas = glist_getcanvas(x->rt_glist);
-    SetSerializer(".x%lx.c itemconfigure %s -fill %s\n", canvas, x->rt_tag,
+    ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c itemconfigure %s -fill %s\n", canvas, x->rt_tag,
                   state ? "blue" : "black");
     gpEditingCanvas = canvas;
 }
@@ -706,7 +706,7 @@ void rtext_activate(t_rtext* x, int state)
 
     canvas = glist_getcanvas(gl);
     if (state) {
-        SetSerializer(".x%lx.c focus %s\n", canvas, x->rt_tag);
+        ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus %s\n", canvas, x->rt_tag);
         gl->gl_editor->e_textedfor = x;
         gl->gl_editor->e_flags &= 0xffffffef;
         x->rt_selectfrom = 0;
@@ -714,8 +714,8 @@ void rtext_activate(t_rtext* x, int state)
         x->rt_selectto = x->rt_bufsize;
         x->rt_active = 1;
     } else {
-        SetSerializer("selection clear .x%lx.c\n", canvas);
-        SetSerializer(".x%lx.c focus \"\"\n", canvas);
+        ((void (*)(const char* fmt, ...))&NoOp)("selection clear .x%lx.c\n", canvas);
+        ((void (*)(const char* fmt, ...))&NoOp)(".x%lx.c focus \"\"\n", canvas);
         if (gl->gl_editor->e_textedfor == x)
             gl->gl_editor->e_textedfor = 0;
         x->rt_active = 0;

@@ -279,12 +279,12 @@ void* __cdecl MemSet(void* dst, int value, unsigned size);             // 0x011e
 extern "C" void* (__cdecl* const g_alloc_016f16ec)(unsigned size);     // 0x016f16ec  block allocator
 extern "C" void  (__cdecl* const g_free_016f16f4)(void* p);            // 0x016f16f4  block release
 struct cHeightCodec {
-    virtual void Slot00();
-    virtual int  ResolveId(unsigned id);          // +0x04
-    virtual void Slot08();
-    virtual void ReleaseSource();                 // +0x0c
-    virtual void Slot10();
-    virtual void OnAllocated();                   // +0x14
+    virtual void Slot00() = 0;
+    virtual int  ResolveId(unsigned id) = 0;          // +0x04
+    virtual void Slot08() = 0;
+    virtual void ReleaseSource() = 0;                 // +0x0c
+    virtual void Slot10() = 0;
+    virtual void OnAllocated() = 0;                   // +0x14
     virtual ~cHeightCodec();
 
     unsigned      mSize04;          // +0x04  divisor read back from the size table
@@ -323,7 +323,7 @@ struct cHeightCodec {
     void SetHandle(unsigned handle);
     int  Decode(unsigned desc);
     void AllocBlocks();
-    int  Init(unsigned handle, unsigned unused);
+    int  ResetPacket(unsigned handle, unsigned unused);
     int  ResolveSource();
     void CopyHandle();
 };
@@ -1338,7 +1338,7 @@ cHeightCodec::~cHeightCodec()
 // @ 0x01168420 is the compiler-generated scalar deleting destructor of cHeightCodec
 
 // @ 0x01168460
-int cHeightCodec::Init(unsigned handle, unsigned unused)
+int cHeightCodec::ResetPacket(unsigned handle, unsigned unused)
 {
     if (mInited != 0)
         ReleaseSource();
@@ -1937,22 +1937,22 @@ extern "C" float g_14d96f0[];                            // 0x014d96f0
 
 // 0x011765b0 / 0x01175ca0 : __thiscall constructors that take the object in ECX and return
 // it, modelled as member functions of an opaque type.
-struct Obj11765b0  { Obj11765b0*  Init(); };             // 0x11765b0
-struct Obj1175ca0  { Obj1175ca0*  Init(); };             // 0x1175ca0
+struct Obj11765b0  { Obj11765b0*  ResetPacket(); };             // 0x11765b0
+struct VoiceStream  { VoiceStream*  ResetPacket(); };             // 0x1175ca0
 
 // ---------------------------------------------------------------------------
 // The bus/channel object a reader pulls through (+0x1c, +0x28 or +0x34 of the reader).
 // Every method is a __thiscall on the object; only the argument shapes differ.
 // ---------------------------------------------------------------------------
-struct Bus {
+struct SampleFeeder {
     int   ReadA(void* out, int n);                       // 0x1175da0  ret 8
-    int   ReadB(void* out, int n);                       // 0x1175f80  ret 8
+    int   Read(void* out, int n);                       // 0x1175f80  ret 8
     void  Write(int pos, int bytes, int samples);        // 0x1175f50  ret 0xc
     void* Get3(void* out);                               // 0x1175d50  copies 3 dwords, ret 4
     void  Put(void* in, int a);                          // 0x1175d70  ret 8
     int   Num(int a);                                    // 0x1175d90  ret 4
     void  Set(int a, int b, int c);                      // 0x1175ce0  ret 0xc
-    void  PutF(void* in);                                // 0x11761f0  ret 4
+    void  SetCoefs(void* in);                                // 0x11761f0  ret 4
     void* GetF(void* out);                               // 0x11761d0  ret 4
 };
 
@@ -2114,7 +2114,7 @@ int Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf)
     }
     while (n > 0)
     {
-        const int got = ((Bus*)r->f34)->ReadA(&out, n);
+        const int got = ((SampleFeeder*)r->f34)->ReadA(&out, n);
         *(short*)&r->f2c += got;
         r->f28 += got;
         out += got;
@@ -2139,15 +2139,15 @@ int Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf)
                 {
                     state = ((BusStateSource*)r->f34)->Get();
                     state.third = 1;
-                    ((Bus*)r->f34)->Put(&state, 0);
-                    ((Bus*)r->f34)->Num(0);
+                    ((SampleFeeder*)r->f34)->Put(&state, 0);
+                    ((SampleFeeder*)r->f34)->Num(0);
                 }
                 else
                 {
                     state = ((BusStateSource*)r->f34)->Get();
                     state.third = 0;
-                    ((Bus*)r->f34)->Put(&state, 0);
-                    ((Bus*)r->f34)->Num(0);
+                    ((SampleFeeder*)r->f34)->Put(&state, 0);
+                    ((SampleFeeder*)r->f34)->Num(0);
                 }
             }
             else
@@ -2163,10 +2163,10 @@ int Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf)
                     state = ((BusStateSource*)r->f34)->Get();
                     state.third = 0;
                 }
-                ((Bus*)r->f34)->Put(&state, 0);
-                ((Bus*)r->f34)->Num(1);
+                ((SampleFeeder*)r->f34)->Put(&state, 0);
+                ((SampleFeeder*)r->f34)->Num(1);
             }
-            ((Bus*)r->f34)->Set(r->f1c + 1, r->f20 * 4, r->f20);
+            ((SampleFeeder*)r->f34)->Set(r->f1c + 1, r->f20 * 4, r->f20);
         }
         else
             n -= got;
@@ -2202,7 +2202,7 @@ void Reader_Init_116b6c0(Reader* r, Patch* p)
     r->f20      = p->f0c;
     r->pfnClose = &Reader_Close_116b6a0;
     void* d = FUN_011402c0(0xd68);
-    const int state = d ? (int)((Obj1175ca0*)d)->Init() : 0;
+    const int state = d ? (int)((VoiceStream*)d)->ResetPacket() : 0;
     r->f28 = 0;
     r->f34 = state;
 }
@@ -2216,7 +2216,7 @@ int Reader_Pull_116b740(Reader* r, int n, int format, int* buf)
     if ((unsigned)r->f20 >= (unsigned)r->f1c)
         return -1;
     int scratch[4];
-    int got = ((Bus*)r->f28)->ReadA(scratch, n);
+    int got = ((SampleFeeder*)r->f28)->ReadA(scratch, n);
     r->f20 += got;
     buf += got;
     if (got < n)
@@ -2250,16 +2250,16 @@ void Reader_Init_116b7c0(Reader* r, Patch* p)
     p->f24      = (int)&FUN_0116bda0;
     r->pfnClose = &Reader_Close_116b7a0;
     void* d = FUN_011402c0(0xd68);
-    r->f28 = (d != 0) ? (int)((Obj1175ca0*)d)->Init() : 0;
+    r->f28 = (d != 0) ? (int)((VoiceStream*)d)->ResetPacket() : 0;
     BusState state;
     state = ((BusStateSource*)r->f28)->Get();
     state.third = 1;
-    ((Bus*)r->f28)->Put(&state, 0);
+    ((SampleFeeder*)r->f28)->Put(&state, 0);
     if (r->f24 <= 1)
-        ((Bus*)r->f28)->Num(0);
+        ((SampleFeeder*)r->f28)->Num(0);
     else
-        ((Bus*)r->f28)->Num(1);
-    ((Bus*)r->f28)->Set(p->f00, r->f1c * 4, r->f1c);
+        ((SampleFeeder*)r->f28)->Num(1);
+    ((SampleFeeder*)r->f28)->Set(p->f00, r->f1c * 4, r->f1c);
 }
 
 // ===========================================================================
@@ -2270,12 +2270,12 @@ int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
 {
     while (n > 0) {
         int scratch[4];
-        int got = ((Bus*)r->f1c)->ReadA(scratch, n);
+        int got = ((SampleFeeder*)r->f1c)->ReadA(scratch, n);
         r->f20 += got;
         n    -= got;
         buf  += got;
         if (got < n) {
-            Bus* bus = (Bus*)r->f1c;
+            SampleFeeder* bus = (SampleFeeder*)r->f1c;
             r->f20 = r->f24;
             float f[3];
             f[0] = 0.0f;
@@ -2302,8 +2302,8 @@ void Reader_Init_116b920(Reader* r, Patch* p)
     r->f24      = p->f10;
     r->f28      = p->f14;
     void* d = FUN_011402c0(0xd68);
-    r->f1c = (d != 0) ? (int)((Obj1175ca0*)d)->Init() : 0;
-    Bus* bus = (Bus*)r->f1c;
+    r->f1c = (d != 0) ? (int)((VoiceStream*)d)->ResetPacket() : 0;
+    SampleFeeder* bus = (SampleFeeder*)r->f1c;
     float f[3];
     bus->Get3(f);
     f[2] = 1.0f;
@@ -2335,7 +2335,7 @@ int Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf)
     }
     while (n > 0)
     {
-        const int got = ((Bus*)r->f1c)->ReadB(&out, n);
+        const int got = ((SampleFeeder*)r->f1c)->Read(&out, n);
         r->f28 += got;
         r->f34 += got;
         out += got;
@@ -2359,11 +2359,11 @@ int Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf)
                 SamplePair pair;
                 pair.first = (float)source[0];
                 pair.second = (float)source[1];
-                ((Bus*)r->f1c)->PutF(&pair);
+                ((SampleFeeder*)r->f1c)->SetCoefs(&pair);
                 r->f20 += 4;
             }
             r->f28 = 0;
-            ((Bus*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
+            ((SampleFeeder*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
         }
         else
             n -= got;
@@ -2400,7 +2400,7 @@ void Reader_Init_116bb20(Reader* r, Patch* p)
     r->f28      = 0;
     r->f34      = 0;
     void* d = FUN_011402c0(0xa8);
-    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->Init() : 0;
+    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->ResetPacket() : 0;
 }
 
 // ===========================================================================
@@ -2416,12 +2416,12 @@ int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
         if (r->f40 == 0)
         {
             const int samples = r->f44 / 0x1c * 0x1c;
-            ((Bus*)r->f1c)->Write(r->f34, samples * 4, samples);
+            ((SampleFeeder*)r->f1c)->Write(r->f34, samples * 4, samples);
             r->f40 = 1;
         }
         while (n != 0)
         {
-            int got = ((Bus*)r->f1c)->ReadB(&out, n);
+            int got = ((SampleFeeder*)r->f1c)->Read(&out, n);
             r->f20 += got;
             total += got;
             out += got;
@@ -2431,14 +2431,14 @@ int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
                 const int skip = r->f44 % 0x1c;
                 const int count = r->f48 - r->f44 + skip + 1;
                 r->f20 = r->f44 - skip;
-                ((Bus*)r->f1c)->Write(r->f20 / 0x1c * 0xf + r->f34, count * 4, count);
+                ((SampleFeeder*)r->f1c)->Write(r->f20 / 0x1c * 0xf + r->f34, count * 4, count);
                 SamplePair pair;
                 if (r->f3c == 0)
                 {
                     pair = ((SamplePairSource*)r->f1c)->Get();
                     r->f4c = pair.first;
                     r->f50 = pair.second;
-                    got = ((Bus*)r->f1c)->ReadB(&out, n);
+                    got = ((SampleFeeder*)r->f1c)->Read(&out, n);
                     out += got;
                     total += got;
                     r->f20 += got;
@@ -2449,10 +2449,10 @@ int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
                 {
                     pair.first = r->f4c;
                     pair.second = r->f50;
-                    ((Bus*)r->f1c)->PutF(&pair);
+                    ((SampleFeeder*)r->f1c)->SetCoefs(&pair);
                     int discarded[0x1c + 2];
                     int* target = &discarded[2];
-                    r->f20 += ((Bus*)r->f1c)->ReadB(&target, skip);
+                    r->f20 += ((SampleFeeder*)r->f1c)->Read(&target, skip);
                 }
             }
             else
@@ -2463,7 +2463,7 @@ int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
     {
         while (n > 0)
         {
-            const int got = ((Bus*)r->f1c)->ReadB(&out, n);
+            const int got = ((SampleFeeder*)r->f1c)->Read(&out, n);
             r->f20 += got;
             n -= got;
             total += got;
@@ -2472,7 +2472,7 @@ int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
             {
                 const int count = r->f28 - r->f24;
                 r->f20 = r->f24;
-                ((Bus*)r->f1c)->Write(r->f2c, count * 4 + 4, count + 1);
+                ((SampleFeeder*)r->f1c)->Write(r->f2c, count * 4 + 4, count + 1);
             }
         }
     }
@@ -2493,7 +2493,7 @@ void Reader_Init_116bdb0(Reader* r, Patch* p)
     r->f24      = p->f10;
     r->f28      = p->f14;
     void* d = FUN_011402c0(0xa8);
-    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->Init() : 0;
+    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->ResetPacket() : 0;
     p->f24 = (int)&FUN_0116bda0;
     if (r->f30 <= 1) {
         r->f34 = p->f00;
@@ -2503,7 +2503,7 @@ void Reader_Init_116bdb0(Reader* r, Patch* p)
         r->f44 = p->f10;
         r->f48 = p->f14;
     } else {
-        ((Bus*)r->f1c)->Write(p->f00, r->f24 * 4, r->f24);
+        ((SampleFeeder*)r->f1c)->Write(p->f00, r->f24 * 4, r->f24);
     }
 }
 
@@ -2516,7 +2516,7 @@ int Reader_Pull_116be60(Reader* r, int n, int format, int* buf)
     if (r->f28 >= r->f24)
         return -1;
     int scratch[4];
-    int got = ((Bus*)r->f1c)->ReadB(scratch, n);
+    int got = ((SampleFeeder*)r->f1c)->Read(scratch, n);
     r->f28 += got;
     buf += got;
     if (got < n) {
@@ -2538,9 +2538,9 @@ void Reader_Init_116bed0(Reader* r, Patch* p)
     r->f24      = p->f0c;
     r->f28      = 0;
     void* d = FUN_011402c0(0xa8);
-    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->Init() : 0;
+    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->ResetPacket() : 0;
     p->f24 = (int)&FUN_0116bec0;
-    ((Bus*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
+    ((SampleFeeder*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
 }
 
 // ===========================================================================

@@ -13,6 +13,8 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+extern "C" char const kEastlAllocFile[];
+extern "C" char const kEastlTag[];
 namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
@@ -33,14 +35,14 @@ struct ImageCursorProvider {
     void* AsInterface(unsigned int id);
 };
 namespace Cr {
-struct Target2D {                       // object returned by RenderContext::Begin2D
+struct Batch2D {                       // object returned by RenderContext::Begin2D
     virtual void slot0();
     virtual void SetColor(unsigned int argb);
 };
 }
 namespace Cr {
 struct RenderContext {
-    Target2D* Begin2D(int);             // 0x95bc10, thiscall ret 4
+    Batch2D* Begin2D(int);             // 0x95bc10, thiscall ret 4
 };
 }
 namespace Cur {
@@ -179,7 +181,7 @@ virtual void v35();
 };
 }
 namespace Cur {
-struct Target2D {
+struct Batch2D {
 virtual void v0();
 virtual void v1();
 virtual void v2();
@@ -209,7 +211,7 @@ virtual void v23();
 }
 namespace Cur {
 struct RenderContext {
-    Target2D* Begin2D(int);              // 0x95bc10, thiscall ret 4
+    Batch2D* Begin2D(int);              // 0x95bc10, thiscall ret 4
     void End2D();                        // 0x95bb20, thiscall
 };
 }
@@ -354,10 +356,10 @@ struct Win {
     virtual void w1();                                       // 0x7f31c0
     void SetFlag(unsigned int flag, unsigned char value);    // 0x961760
 };
-struct IWindow {
+} struct IWindow {
     virtual void i0();                                       // 0x95f990
-    virtual void i1();                                       // 0x95f9a0
-};
+    virtual int i1();                                       // 0x95f9a0
+}; namespace Cur { using ::IWindow;
 struct Window : IWindow, Win {                               // IWindow +0, Win +4
     Window();                                                // 0x962a10
     char pad[0x20c - 8];
@@ -400,7 +402,7 @@ namespace Cur {
 bool CursorWindowObj::OnRebuild(RenderContext* ctx)
 {
     if (mpCursor) {
-        Target2D* t = ctx->Begin2D(0);
+        Batch2D* t = ctx->Begin2D(0);
         ImageCursor* c = mpCursor;
         t->DrawImage((float)-c->mX, (float)-c->mY, c->mpImage.p);
         ctx->End2D();
@@ -466,8 +468,8 @@ struct il2c_vc0 {
     virtual void s0();
 };
 
-extern "C" unsigned char g_013ebb38[];
-extern "C" unsigned char g_013f2150[];
+
+
 extern "C" int __cdecl FUN_00f473a0(...);
 
 extern "C" int __fastcall FUN_0097dd80(char* self, int edx_unused, int a4)
@@ -488,7 +490,7 @@ extern "C" int __fastcall FUN_0097dd80(char* self, int edx_unused, int a4)
         *(int*)((char*)((int)(self)) + 28) = (int)(t1003);
     } else {
         t1004 = (int)(*(int*)((char*)((int)(self)) + 44));
-        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)kEastlTag), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)kEastlAllocFile), (unsigned int)((int)209));
         t1002 = (int)(t1007);
     }
     if (t1002 != (int)0) {
@@ -713,7 +715,7 @@ typedef unsigned char u8;
 
 namespace port_0097e2b0 {
 namespace SP {
-struct OrnamentPoolBase { void FUN_00921260(void* arena, u32 size, u32 nodeSize, u32 align, u32 offset); };
+struct OrnamentPoolBase { void FUN_00921260(unsigned char *arena, unsigned int size, unsigned int nodeSize, unsigned int align, unsigned int offset); };
 }}
 
 namespace port_0097e2b0 {
@@ -730,12 +732,12 @@ struct OrnamentAllocator {                 // eastl::fixed_hashtable_allocator
 
 namespace port_0097e2b0 {
 namespace SP {
-struct OrnamentRehashPolicy {              // eastl::prime_rehash_policy
+}} using namespace ::port_0097e2b0::SP; struct OrnamentRehashPolicy {              // eastl::prime_rehash_policy
     float mMaxLoadFactor;                  // +0x00
     float mGrowthFactor;                   // +0x04
     u32   mNextResize;                     // +0x08
-    u32   FUN_009213c0(u32 elementCount);  // 0x009213c0 GetBucketCount
-};
+    int FUN_009213c0(int elementCount);  // 0x009213c0 GetBucketCount
+}; namespace port_0097e2b0 { namespace SP { using ::OrnamentRehashPolicy;
 }}
 
 namespace port_0097e2b0 {

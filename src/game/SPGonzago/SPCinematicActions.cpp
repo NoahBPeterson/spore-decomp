@@ -16,7 +16,7 @@ extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 template <int N> inline void ReserveStackSlots() { uint32_t slots[N]; }
 struct Elem32 { uint32_t d[8]; ~Elem32(); };      // 0x20-byte element, dtor at 0x005477e0
 struct Elem56 { uint32_t d[14]; ~Elem56(); };     // 0x38-byte element, dtor at 0x00429480
-struct Elem24 { uint32_t d[6]; void Destruct(uint32_t flags); };   // 0x18-byte element, deleting-dtor style at 0x00429410
+struct Elem24 { uint32_t d[6]; Elem24 *Destruct(unsigned int flags); };   // 0x18-byte element, deleting-dtor style at 0x00429410
 struct Elem32Vec {
     Elem32* mBegin;
     Elem32* mEnd;
@@ -110,7 +110,7 @@ Elem24Vec2::~Elem24Vec2()
 // the original's stack slot layout (lift2il il2c_od).
 extern "C" int __cdecl FUN_00f47380(...);
 
-struct D_s00405050 { void FUN_00405050(); };
+struct ArgSpecDtor { void FUN_00405050(); };
 struct C_00421d70_s00405050 { void FUN_00421d70(); };
 struct C_00421dd0_s00405050 { void FUN_00421dd0(); };
 struct C_00421e30_s00405050 { void FUN_00421e30(); };
@@ -137,7 +137,7 @@ struct Fr0_s00405050 {
 #pragma pack(pop)
 
 // @ 0x00405050
-void D_s00405050::FUN_00405050()
+void ArgSpecDtor::FUN_00405050()
 {
     Fr0_s00405050 fb;
     fb.v_l20 = (int)this + 184;
@@ -203,7 +203,7 @@ struct Vec3_s00ad2a50 {
     float x, y, z;
     void Set(const float* v) { x = v[0]; y = v[1]; z = v[2]; }
 };
-struct tNavigationGoal_s00ad2a50 {
+struct cNavigationGoal {
     float* pathBegin;      // +0x00
     float* pathEnd;        // +0x04
     float* pathCap;        // +0x08
@@ -218,11 +218,11 @@ struct tNavigationGoal_s00ad2a50 {
     int    i5c;            // +0x5c
     float  f60, f64, f68, f6c;  // +0x60
     int    i70;            // +0x70
-    tNavigationGoal_s00ad2a50* InitToward(float* p, float* q, float a, float b); // 0x00ad2a50
+    cNavigationGoal* InitToward(float* p, float* q, float a, float b); // 0x00ad2a50
 };
 
 // @ 0x00ad2a50
-tNavigationGoal_s00ad2a50* tNavigationGoal_s00ad2a50::InitToward(float* p, float* q, float a, float b)
+cNavigationGoal* cNavigationGoal::InitToward(float* p, float* q, float a, float b)
 {
     pathBegin = 0;
     pathEnd = 0;

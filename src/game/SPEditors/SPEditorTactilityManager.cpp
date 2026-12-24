@@ -1378,16 +1378,16 @@ struct MapU {
     unsigned& operator[](const unsigned& k);   // 0x00643a40
 };
 extern MapU gMapU;        // 0x01527b8c
-struct RefObj {
+struct SpRefSlot {
     virtual void v0();       // +0x00 AddRef
     virtual int  Release();  // +0x04
     virtual void Release2(); // +0x08
     virtual void v3();       // +0x0c
 };
-class Vec {
+class SpHandlerVec {
   public:
    void push_back(void* end, void* const& value);   // 0x005c8480
-   void push_back(void* end, RefObj* const& value); // 0x005c8480
+   void push_back(void* end, SpRefSlot* const& value); // 0x005c8480
 };
 extern void* gVecEnd;     // 0x015fb124
 extern void* gVecCap;     // 0x015fb128
@@ -1415,22 +1415,22 @@ int __stdcall FUN_0066afd0(ObjA* a, ObjB* b)
 // @ 0x0066b050
 void __cdecl FUN_0066b050(void* p)
 {
-    RefObj* value = (RefObj*)p;
+    SpRefSlot* value = (SpRefSlot*)p;
     // Retail refcounts through vtable slot 1 (+0x04, twice: once for the caller's reference and
     // once for the vector's) and finishes with slot 2 (+0x08), which cl turns into a tail call.
-    if (p) ((RefObj*)p)->Release();
+    if (p) ((SpRefSlot*)p)->Release();
     if (gVecEnd < gVecCap) {
         void** slot = (void**)gVecEnd;
         gVecEnd = (char*)gVecEnd + 4;
         if (slot) {
             *slot = p;
-            if (p) ((RefObj*)p)->Release();
+            if (p) ((SpRefSlot*)p)->Release();
         }
     } else {
-        ((Vec*)&gVecObj)->push_back(gVecEnd, value);
+        ((SpHandlerVec*)&gVecObj)->push_back(gVecEnd, value);
         p = value;
     }
-    if (p) ((RefObj*)p)->Release2();
+    if (p) ((SpRefSlot*)p)->Release2();
 }
 
 // @ 0x0066b0c0

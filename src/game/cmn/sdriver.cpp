@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16e61a8[];
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
@@ -19,10 +19,10 @@ void  __cdecl Sub_1156960(int, float);                  // 0x1156960 (MIX_setlow
 void  __cdecl Sub_1156a60(int, int);                    // 0x1156a60 (MIX_sethighpass)
 void  __cdecl Sub_1133450(void);                        // 0x1133450
 void  __cdecl Sub_1133460(void);                        // 0x1133460
-void  __cdecl SNDVOICEI_free(int);                      // 0x1141020 (slice 16)
-extern "C" short g_16e7c20;                            // number of platform voices
+extern "C" int SNDVOICEI_free(int);                      // 0x1141020 (slice 16)
+extern "C" unsigned short g_voiceCount;
 struct SndPlatformVoice { char mData[0x18]; };              // one entry of the "Platform voices" block
-#define SYSPTR (Ap((int)g_16e61a8))
+#define SYSPTR (Ap((int)(char*)&rw::audio::core::gSystem))
 void FUN_01140930(int a, int val);
 int  F_01140a70(int a, int ch);
 // ---- items of slice s0113fc50 end
@@ -34,9 +34,9 @@ namespace  {
 int SNDPLATFORM_init()
 {
     Sub_1133450();
-    int size = g_16e7c20 * sizeof(SndPlatformVoice);
+    int size = *(short*)&g_voiceCount * sizeof(SndPlatformVoice);
     gPlatformVoices = ((rw::audio::core::System*)SYSPTR)->Alloc(size, "Platform voices", 0x10, 0);
-    SNDMEMI_alloc(gPlatformVoices, g_16e7c20 * sizeof(SndPlatformVoice));
+    SNDMEMI_alloc(gPlatformVoices, *(short*)&g_voiceCount * sizeof(SndPlatformVoice));
     Sub_1133460();
     return 0;
 }
@@ -72,13 +72,13 @@ struct SndVoice {
     char mPad68[0x1a];
     unsigned short mPitch;     // +0x82 pitch multiplier, 4.12 fixed point
 };
-extern "C" SndVoice* g_16e7c78;   // the voice table
+extern "C" SndVoice* g_voices;   // the voice table
 
 // @ 0x01140890
 extern "C" int F_01140890(int a) throw(...)
 {
     float sr = Af((char*)SYSPTR + 0xc0);
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     unsigned q = ((unsigned)v->mSampleRate << 16) / (unsigned)(int)sr;
     int pitch = (int)((unsigned)(q * v->mPitch) >> 12);
     for (int i = 0; i < v->mNumMixVoices; i++)
@@ -90,7 +90,7 @@ extern "C" int F_01140890(int a) throw(...)
 void FUN_01140930(int a, int val)
 {
     float sr = Af((char*)SYSPTR + 0xc0);
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     float cutoff = (1.0f / (sr * 0.5f)) * (float)val;
     for (int i = 0; i < v->mNumMixVoices; i++)
         Sub_1156960(v->mMixVoices[i], cutoff);
@@ -100,7 +100,7 @@ void FUN_01140930(int a, int val)
 namespace  {
 void SNDPLATFORM_highpass(int a, int val)
 {
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     for (int i = 0; i < v->mNumMixVoices; i++)
         Sub_1156a60(v->mMixVoices[i], val);
 }
@@ -109,7 +109,7 @@ void SNDPLATFORM_highpass(int a, int val)
 // @ 0x01140a00
 int F_01140a00(int a)
 {
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     if (v->mLink != -1) return v->mLink;
     return a;
 }
@@ -117,9 +117,9 @@ int F_01140a00(int a)
 // @ 0x01140a20
 int F_01140a20(int a)
 {
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     if (v->mLink != -1) {
-        SndVoice* leader = &g_16e7c78[v->mLink];
+        SndVoice* leader = &g_voices[v->mLink];
         for (int i = 1; i < 6; i++) {
             if (leader->mMixVoices[i] == a) return i;
         }
@@ -130,7 +130,7 @@ int F_01140a20(int a)
 // @ 0x01140a70
 int F_01140a70(int a, int ch)
 {
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     Sub_1142a50(a, ch, v->mpChannelGains[ch] * v->mGain);
     return 0;
 }
@@ -139,7 +139,7 @@ int F_01140a70(int a, int ch)
 namespace  {
 int SNDPLATFORM_stop(int a)
 {
-    SndVoice* v = &g_16e7c78[a];
+    SndVoice* v = &g_voices[a];
     int i;
     for (i = 0; i < v->mNumMixVoices; i++)
         Sub_1142960(v->mMixVoices[i]);
@@ -163,7 +163,7 @@ void FUN_01142900(int);                                // 0x01142900
 // @ 0x01140b70
 extern "C" int FUN_01140b70(int index, int a1, int a2, int a3, SndPlayParams* pp)
 {
-    SndVoice* const voice = &g_16e7c78[index];
+    SndVoice* const voice = &g_voices[index];
     for (int i = 0; i < voice->mNumMixVoices; i++)
     {
         MIX_playinit(voice->mMixVoices[i], voice->mB22, 0, 0, 0, pp->f14[i], voice->mNumMixVoices, voice->mF14, -1, -1, pp->b06, i);
@@ -171,13 +171,13 @@ extern "C" int FUN_01140b70(int index, int a1, int a2, int a3, SndPlayParams* pp
     }
     F_01140890(index);
     {
-        SndVoice* const current = &g_16e7c78[index];
+        SndVoice* const current = &g_voices[index];
         for (int i = 0; i < current->mNumMixVoices; i++)
             FUN_01156940(current->mMixVoices[i], a1);
     }
     FUN_01140930(index, a2);
     {
-        SndVoice* const current = &g_16e7c78[index];
+        SndVoice* const current = &g_voices[index];
         for (int i = 0; i < current->mNumMixVoices; i++)
             Sub_1156a60(current->mMixVoices[i], a3);
     }

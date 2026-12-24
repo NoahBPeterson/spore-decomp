@@ -14,7 +14,6 @@ void jinit_huff_encoder(int*, int, int);  // 0x008502a0
 using EA::Allocator::ICoreAllocator;
 
 // Callees and globals owned by other translation units (address in the comment).
-extern "C" void DoInsertValue(void* dst, void* src, int count);   // 0x11e0744
 extern "C" int  jpeg_std_error(void*);                            // 0x85f190
 extern "C" void jpeg_set_defaults(void*);                         // 0x855a30
 extern "C" void jpeg_set_quality(void*, int, int);                // 0x8550e0
@@ -174,7 +173,7 @@ void VideoEncoder_Jpeg::FUN_00fcdb20(int fmt, unsigned char* src, unsigned char*
         }
         return;
     case 1:
-        DoInsertValue(dst, src, n * 3);
+        memcpy(dst, src, n * 3);
         return;
     case 2:
         return;
@@ -186,7 +185,7 @@ void VideoEncoder_Jpeg::FUN_00fcdb20(int fmt, unsigned char* src, unsigned char*
 extern "C" void FUN_00fcdc10(u8* data, int size, VideoEncoder_Jpeg* encoder)
 {
     if (encoder) {
-        DoInsertValue(encoder->mEncodeBuffer + encoder->mEncodeBufferPos, data, size);
+        memcpy(encoder->mEncodeBuffer + encoder->mEncodeBufferPos, data, size);
         encoder->mEncodeBufferPos += size;
     }
 }

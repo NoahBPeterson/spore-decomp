@@ -1,13 +1,13 @@
 // Functions near 0x00688ed0 whose own source file is not known yet.
-// cGridProvider is a local stand-in shared with SPEditors/SPEditorDevUI.cpp; both
+// cConfigMessage is a local stand-in shared with SPEditors/SPEditorDevUI.cpp; both
 // translation units give this member the same name, class and signature so it
 // links under one decorated name.
-struct cGridProvider {
+struct cConfigMessage {
     void* GetPath(int mode);                            // 0x00688ed0
 };
 
 // @ 0x00688ed0
-void* cGridProvider::GetPath(int mode)
+void* cConfigMessage::GetPath(int mode)
 {
     char* self = (char*)this;
     int a4 = mode;

@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet * outlet_new(EA::Audio::Eapd::t_object *, EA::Audio::Eapd::t_symbol); }}}
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -61,11 +65,11 @@ struct t_outlet {             // 0x1c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct IntrusiveList {        // 8
+}}} struct IntrusiveList {        // 8
     IntrusiveList* mpNext;    // +0
     IntrusiveList* mpPrev;    // +4
     ~IntrusiveList();
-};
+}; namespace EA { namespace Audio { namespace Eapd { using ::IntrusiveList;
 }
 }
 }
@@ -165,7 +169,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* owner, t_symbol name);                            // 0xa49d30
 }
 }
 }
@@ -297,7 +300,7 @@ void* function_new(void* a, void* b, int argc, t_atom* argv)
         head->mpNext = head;
     }
     *(void**)(x + 0x44) = EA::Audio::Eapd::canvas_getcurrent();
-    *(void**)(x + 0x28) = outlet_new(x, gFloatSymbol);
+    *(void**)(x + 0x28) = EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, gFloatSymbol);
 
     bool error = false;
     if (argc == 0) {

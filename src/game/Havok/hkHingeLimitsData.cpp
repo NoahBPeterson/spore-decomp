@@ -58,7 +58,7 @@ struct hkRefCountedObject {
     ushort m_memSizeAndFlags;                  // +4
     ushort m_referenceCount;                   // +6
 };
-class hkMemory {
+class hkMemory { public: static hkMemory* s_instance; private:
 public:
     virtual void v0() = 0;
     virtual void v1() = 0;
@@ -67,7 +67,6 @@ public:
     virtual void v4() = 0;
     virtual void deallocate(void *p, uint size, int align) = 0;   // +0x14
 };
-extern hkMemory *g_hkMemory;                   // 0x016e4178
 extern int vtbl_014a1aa8;
 extern int vtbl_013ef094;
 struct hkConstraintAtomBase {
@@ -495,10 +494,10 @@ void hkRotationSet(void* rot, const void* q);                 // 0x010824a0 ?set
 typedef int16_t hkInt16;
 typedef uint16_t hkUint16;
 typedef uint32_t hkUint32;
-class hkBool_s0109_60e0
+class hkSbBool
 {
 public:
-	hkBool_s0109_60e0() {}
+	hkSbBool() {}
 	char m_bool;
 };
 class __declspec(align(16)) hkVector4_s0109_60e0
@@ -692,7 +691,7 @@ public:
 	virtual void vslot3();
 	virtual void vslot4();
 	virtual void vslot5();
-	virtual hkBool_s0109_60e0 isValid() const;                                                  // 0x010964B0
+	virtual hkSbBool isValid() const;                                                  // 0x010964B0
 	virtual void buildJacobian(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);   // 0x01096640
 };
 struct hkHingeBasisA
@@ -712,17 +711,17 @@ public:
 	hkHingeBasisA m_basisA;             // +0x10
 	hkHingeBasisB m_basisB;             // +0x40
 
-	virtual void getRuntimeInfo(hkBool_s0109_60e0 wantRuntime, hkConstraintData_s0109_60e0::RuntimeInfo& info) const;   // 0x01096B60
+	virtual void getRuntimeInfo(hkSbBool wantRuntime, hkConstraintData_s0109_60e0::RuntimeInfo& info) const;   // 0x01096B60
 	virtual void vslot2();
 	virtual void vslot3();
 	virtual void vslot4();
 	virtual void vslot5();
-	virtual hkBool_s0109_60e0 isValid() const;                                                  // 0x01096B90
+	virtual hkSbBool isValid() const;                                                  // 0x01096B90
 	virtual void buildJacobian(const hkConstraintQueryIn_s0109_60e0& in, hkConstraintQueryOut_s0109_60e0& out);   // 0x01096C70
 };
 namespace hkMath
 {
-	hkBool_s0109_60e0 equal(float a, float b, float eps);      // 0x01080E40
+	hkSbBool equal(float a, float b, float eps);      // 0x01080E40
 	float atan2fApproximation(float y, float x);    // 0x0120ADB0
 }
 static float hkAbsF(float v) { return (float)fabs(v); }
@@ -1482,9 +1481,9 @@ struct hkQuaternionOps
 // ---- items of slice s01090a70 end
 
 // @ 0x010964b0
-hkBool_s0109_60e0 hkHingeLimitsData::isValid() const
+hkSbBool hkHingeLimitsData::isValid() const
 {
-	hkBool_s0109_60e0 result;
+	hkSbBool result;
 	if (!(hkAbsF(hkAbsF(m_basisA.m_perpToAxle1.x * m_basisA.m_perpToAxle2.x +
 	                     m_basisA.m_perpToAxle1.y * m_basisA.m_perpToAxle2.y +
 	                     m_basisA.m_perpToAxle1.z * m_basisA.m_perpToAxle2.z)) < 1e-05f))

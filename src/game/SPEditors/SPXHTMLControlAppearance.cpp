@@ -12,6 +12,7 @@ extern "C" char g_13fd3fc[];
 #include "EA/UTFWinExtras/WinXHTML.h"
 using EA::UTFWinExtras::WinXHTML;
 #include "EA/UTFWin/Image.h"
+extern "C" char g_13ec458[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -19,7 +20,6 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 using EA::UTFWin::Image;
 
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13ec458[];
 extern "C" uint32_t __cdecl CopyAmbRefPairs(void* a, void* b, void* c) throw(...);                    // 0xa35070
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 static inline void** Vt(void* p) { return *(void***)p; }
@@ -54,7 +54,7 @@ struct cXHTMLControlAppearance {
 };
 void __fastcall ControlDrawableVecDtor(void* self);   // 0x00621ea0 (thiscall; ecx = &vector)
 namespace eastl {
-class vector_s0062_1830 { public:   // stub for vector<ControlDrawable>; receiver arrives in ECX
+class FmEntryVec { public:   // stub for vector<ControlDrawable>; receiver arrives in ECX
   ControlDrawable* mpBegin; ControlDrawable* mpEnd; ControlDrawable* mpCap;
   ControlDrawable* erase(ControlDrawable* first, ControlDrawable* last);  // 0x00621f50 (eastl::vector::erase)
   void DoInsertValue(ControlDrawable* position, const ControlDrawable& value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
@@ -283,7 +283,7 @@ static inline void ReleaseDrawableRef(Drawable** ref)
   if (*ref) ((void(__thiscall*)(Drawable*))Vt(*ref)[1])(*ref);
 }
 
-ControlDrawable* eastl::vector_s0062_1830::erase(ControlDrawable* first, ControlDrawable* last)
+ControlDrawable* eastl::FmEntryVec::erase(ControlDrawable* first, ControlDrawable* last)
 {
   ControlDrawable* end = mpEnd;
   ControlDrawable* newEnd = (ControlDrawable*)CopyAmbRefPairs(last, end, first);
@@ -295,7 +295,7 @@ ControlDrawable* eastl::vector_s0062_1830::erase(ControlDrawable* first, Control
 }
 
 // @ 0x00621fc0
-void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const ControlDrawable& value)
+void eastl::FmEntryVec::DoInsertValue(ControlDrawable* position, const ControlDrawable& value)
 {
   if (mpEnd != mpCap) {
     const ControlDrawable* pValue = &value;
@@ -355,7 +355,7 @@ bool cXHTMLControlAppearance31::Init()
 
 
   #define PUSH_CD(vec, v) do { \
-    eastl::vector_s0062_1830* pv_ = (eastl::vector_s0062_1830*)&(vec); \
+    eastl::FmEntryVec* pv_ = (eastl::FmEntryVec*)&(vec); \
     ControlDrawable_s0062_2130* e_ = (ControlDrawable_s0062_2130*)pv_->mpEnd; \
     if (e_ < (ControlDrawable_s0062_2130*)pv_->mpCap) { \
       pv_->mpEnd = (ControlDrawable*)(e_ + 1); \

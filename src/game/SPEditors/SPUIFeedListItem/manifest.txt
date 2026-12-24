@@ -24,7 +24,7 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_006676f0@FeedItem@@QAEPAU1@XZ  006676f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Refresh@CItem@@QAEXPAG@Z  006666c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Init@FeedItemInit@@QAE_NPAX0I0H@Z  00669f50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00666cb0@FeedItem@@QAEXXZ  00666cb0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?Ext@FeedItem@@QAEXXZ  00666cb0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  _FindIndex0066a5c0  0066a5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?Set@FillBuf@@QAEPAU1@EH@Z  0066a5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ??0WidA@@QAE@PAUIRef2@@@Z  00666a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

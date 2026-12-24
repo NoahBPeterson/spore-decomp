@@ -3,7 +3,6 @@ typedef unsigned int size_t;
 
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 
-extern void __cdecl EASTL_allocator_deallocate(void*);
 
 // @ 0x00a6b970
 struct T_00a6b970 { T_00a6b970(); char d[156]; };
@@ -16,7 +15,7 @@ struct cComponentVector_s00a8_9da0 { E_00a89da0* b; E_00a89da0* e; void Destroy(
 void cComponentVector_s00a8_9da0::Destroy() {
  E_00a89da0* last = e;
  for (E_00a89da0* i = b; i < last; ++i) if (i->p) i->p->f();
- if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+ if (b && ((int*)b)[-1]) operator delete[](b);
 }
 
 // @ 0x00a983d0

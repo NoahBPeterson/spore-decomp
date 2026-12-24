@@ -18,7 +18,6 @@ void operator delete[](void*);  // 0x00f47380
 // Unnamed retail callees and globals (address in the comment).
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
-extern wchar_t gEmptyString[2];
 }  // namespace eastl
 
 // Window IDs and message IDs as the retail code compares them.
@@ -34,6 +33,7 @@ const uint32_t kMsgCyclePageNext = 0x92df6fd6;  // button parameter: next page
 const uint32_t kMsgCyclePagePrev = 0x92df6fd7;  // button parameter: previous page
 const uint32_t kWindowFlagVisible = 1;          // IWindow::SetFlag flag for visibility
 }  // namespace
+extern wchar_t gEmptyString16[];
 
 // Local stand-ins for the canonical classes (the canonical headers do not yet match the retail layout).
 // TODO(rewrite): replace these with the canonical classes once the headers match retail.
@@ -41,7 +41,7 @@ namespace eastl {
 class wstring : public basic_string<wchar_t, allocator> {
  public:
   wstring() {
-    mpEnd = mpBegin = gEmptyString;
+    mpEnd = mpBegin = gEmptyString16;
     mpCapacity = mpBegin + 1;
   }
   ~wstring() {
@@ -80,8 +80,8 @@ class RefCountVTemplate_s005b_fb90 {
  public:
   RefCountVTemplate_s005b_fb90() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s005b_fb90() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }  // namespace EA
@@ -177,13 +177,13 @@ namespace UTFWin {
 class IWinProc_s005b_fb90 {
  public:
   ~IWinProc_s005b_fb90() {}
-  virtual int AddRef();
-  virtual int Release();
-  virtual void pv2();
-  virtual void pv3();
-  virtual void pv4();
-  virtual bool HandleUIMessage(IWindow_s005b_fb90* window, const void* message);  // +0x14
-  virtual void pv6();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual void pv2() = 0;
+  virtual void pv3() = 0;
+  virtual void pv4() = 0;
+  virtual bool HandleUIMessage(IWindow_s005b_fb90* window, const void* message) = 0;  // +0x14
+  virtual void pv6() = 0;
 };
 }  // namespace UTFWin
 }  // namespace EA
@@ -194,7 +194,7 @@ class IHandler_s005b_fb90 {
  public:
   IHandler_s005b_fb90() {}
   ~IHandler_s005b_fb90() {}
-  virtual bool HandleMessage(uint32_t messageID, void* message);
+  virtual bool HandleMessage(uint32_t messageID, void* message) = 0;
 };
 }  // namespace Messaging
 }  // namespace EA
@@ -211,7 +211,7 @@ struct UIMessage {
   int mParam3;                   // +0x14
 };
 
-class cSPPaletteCategoryUI_s005b_fb90 {
+class PaletteHolder {
  public:
   virtual void pv0();
   virtual void pv1();
@@ -229,7 +229,7 @@ class cSPPaletteCategoryUI_s005b_fb90 {
 class cSPEditorPageControls_s005b_fb90 : public EA::UTFWin::IWinProc_s005b_fb90, public EA::Messaging::IHandler_s005b_fb90, public EA::RefCountVTemplate_s005b_fb90<int> {
  public:
   EA::AutoRefCount_s005b_fb90<cSPUILayout> mLayout;                          // +0x10
-  EA::AutoRefCount_s005b_fb90<cSPPaletteCategoryUI_s005b_fb90> mCategoryUI;  // +0x14
+  EA::AutoRefCount_s005b_fb90<PaletteHolder> mCategoryUI;  // +0x14
   EA::AutoRefCount<EA::UTFWin::IWindow> mWinPageNumberText;                  // +0x18
   EA::AutoRefCount<EA::UTFWin::IWindow> mWinRoot;                            // +0x1c
   int mCurrentPage;                                                          // +0x20
@@ -238,12 +238,12 @@ class cSPEditorPageControls_s005b_fb90 : public EA::UTFWin::IWinProc_s005b_fb90,
   cSPEditorPageControls_s005b_fb90();
   ~cSPEditorPageControls_s005b_fb90();
   operator EA::UTFWin::IWinProc*() { return reinterpret_cast<EA::UTFWin::IWinProc*>(this); }
-  virtual int AddRef();
-  virtual int Release();
-  void Init(IWindow_s005b_fb90* parent, cSPPaletteCategoryUI_s005b_fb90* categoryUI);  // 0x005c0840 (SP::cSPEditorPageControls::Init)
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  void Init(IWindow_s005b_fb90* parent, PaletteHolder* categoryUI);  // 0x005c0840 (SP::cSPEditorPageControls::Init)
   void Shutdown();                                                                    // 0x005c0990 (SP::cSPEditorPageControls::Shutdown)
   bool HandleUIMessage(IWindow_s005b_fb90* window, const void* message);
-  void Update(float deltaTime);  // 0x005c0a60 (SP::cSPEditorPageControls::Update)
+  void Accept(float deltaTime);  // 0x005c0a60 (SP::cSPEditorPageControls::Accept)
 };
 }  // namespace SP
 
@@ -261,7 +261,7 @@ cSPEditorPageControls_s005b_fb90::~cSPEditorPageControls_s005b_fb90()
 
 // @ 0x005c0840
 namespace SP {
-void cSPEditorPageControls_s005b_fb90::Init(IWindow_s005b_fb90* parent, cSPPaletteCategoryUI_s005b_fb90* categoryUI)
+void cSPEditorPageControls_s005b_fb90::Init(IWindow_s005b_fb90* parent, PaletteHolder* categoryUI)
 {
   if (parent && categoryUI) {
     mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
@@ -314,7 +314,7 @@ bool cSPEditorPageControls_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* windo
 
 // @ 0x005c0a60
 namespace SP {
-void cSPEditorPageControls_s005b_fb90::Update(float deltaTime)
+void cSPEditorPageControls_s005b_fb90::Accept(float deltaTime)
 {
   if (mCategoryUI && mWinPageNumberText) {
     int numPages = (int)(mCategoryUI->mPagesEnd - mCategoryUI->mPagesBegin);

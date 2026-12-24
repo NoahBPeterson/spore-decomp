@@ -10,6 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
+namespace EA { namespace Audio { namespace Eapd { bool audio_objects_init(); }}}
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -61,9 +64,9 @@ extern "C" int* EapdGetSingletonPtr() throw(...);                          // 0x
 }
 }
 namespace SP {
-struct cLocalLightInfo_s00a4_0cd0 {
+} struct LightMemPool {
     void Dtor(int value);                        // 0x009276c0
-};
+}; namespace SP { using ::LightMemPool;
 }
 namespace SP {
 extern void* DAT_016c8b44;
@@ -115,13 +118,13 @@ inline ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
 }
 namespace EA {
 namespace Audio {
-class Sound_s00a4_1c40
+}} class Sound2
 {
 public:
-    Sound_s00a4_1c40();                                                // 0x00a1fbb0
-    virtual ~Sound_s00a4_1c40();                                       // 0x00a1f4d0
+    Sound2();                                                // 0x00a1fbb0
+    virtual ~Sound2();                                       // 0x00a1f4d0
     void CommitAllProperties();                             // 0x00a1d080
-};
+}; namespace EA { namespace Audio { using ::Sound2;
 }
 }
 struct TeString
@@ -148,8 +151,8 @@ namespace Audio {
 struct __declspec(novtable) CurveSource
 {
     VP VP VP
-    virtual void Slot0c(unsigned int id, float value, int flag);   // +0x0c
-    virtual bool Slot10(unsigned int id, float* pOut);             // +0x10
+    virtual void Slot0c(unsigned int id, float value, int flag) = 0;   // +0x0c
+    virtual bool Slot10(unsigned int id, float* pOut) = 0;             // +0x10
 };
 }
 }
@@ -163,7 +166,7 @@ struct __declspec(novtable) ThirdBase
 }
 namespace SP {
 namespace Audio {
-class cSound : public EA::Audio::Sound_s00a4_1c40, public CurveSource, public ThirdBase
+class cSound : public EA::Audio::Sound2, public CurveSource, public ThirdBase
 {
 public:
     static void* operator new(unsigned int size);           // 0x00a41cc0
@@ -205,19 +208,18 @@ public:
 }
 namespace SP {
 namespace Audio {
-class cEmitterEAPD
+}} class cEmitterEAPD
 {
 public:
     static void* operator new(unsigned int size);   // 0x00a37a70
     cEmitterEAPD();                                 // 0x00a37b10
     char mData[0x38];
-};
+}; namespace SP { namespace Audio { using ::cEmitterEAPD;
 }
 }
 // ---- items of slice s00a41c40 end
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int* __cdecl    Eapd_Debug_ObjectError();                   // 0x008de1a0
 void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 void  operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f47410
 struct ErrHost {
@@ -240,8 +242,8 @@ virtual void v15();
 virtual void v16();
 virtual void v17(int, void*, int);
 };
-struct ErrBase { ErrBase(); virtual void v0(); };                // 0x00a19d60
-struct ErrObj : ErrBase {
+struct FactoryConfiguration { FactoryConfiguration(); virtual void v0(); };                // 0x00a19d60
+struct ErrObj : FactoryConfiguration {
     static void* operator new(unsigned, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926020
     static void  operator delete(void*, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926060
     char m_pad[0x70 - 4];
@@ -338,21 +340,21 @@ struct t_class {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_bang;        // 0x16758b4
+extern t_symbol gBangSymbol;        // 0x16758b4
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_list;        // 0x16758ac
+extern t_symbol gListSymbol;        // 0x16758ac
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_symbol;      // 0x1675894
+extern t_symbol gSymbolSymbol;      // 0x1675894
 }
 }
 }
@@ -424,7 +426,6 @@ extern const float  gTickScale;     // 0x145440c  (sched_tick's clamp constant)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-char  s_list_setup();                                                          // 0xa52000
 }
 }
 }
@@ -705,7 +706,7 @@ struct SysLock_a41710 {
     }
 };
 struct SoundBase_a41710 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     ~SoundBase_a41710();   // 0x008dde10
 };
 struct AddRefObjView_a41710 : SoundBase_a41710 {
@@ -880,7 +881,7 @@ unsigned char AudioReader_00a418b0::BeginLoad(int a, int self, int c, int d)
             result = eapd->Read(reader->mFirst, reader->mSecond, &reader->mOut);
     }
     if (saved != 0)
-        ((SP::cLocalLightInfo_s00a4_0cd0*)SP::DAT_016c8b44)->Dtor(saved);
+        ((SP::LightMemPool*)SP::DAT_016c8b44)->Dtor(saved);
     return result;
 }
 
@@ -907,7 +908,7 @@ extern "C" SP::Audio::cEmitterEAPD* ConstructcEmitterEAPD() throw(...)
 // @ 0x00a466d0
 bool __cdecl Audio_RegisterErrorHandler()
 {
-    int* p = Eapd_Debug_ObjectError();
+    int* p = (int *)EA::ResourceMan::GetManager();
     if (p) {
         ErrObj* obj = new("Audio", 0, 0, 0, 0) ErrObj;
         ((ErrHost*)p)->v17(1, obj, 0);
@@ -939,9 +940,9 @@ void pd_defaultbang(t_pd* x)
     t_class* c = *x;
 
     if (c->c_listmethod != pd_defaultlist)
-        c->c_listmethod(x, s_list, 0, 0);
+        c->c_listmethod(x, gListSymbol, 0, 0);
     else
-        c->c_anymethod(x, s_bang, 0, 0);
+        c->c_anymethod(x, gBangSymbol, 0, 0);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -953,12 +954,12 @@ void pd_defaultsymbol(t_pd* x, t_symbol s)
         t_atom_s00a4_78b0 a;
         a.a_type = A_SYMBOL;
         a.a_w.w_symbol = s;
-        (*x)->c_listmethod(x, s_list, 1, &a);
+        (*x)->c_listmethod(x, gListSymbol, 1, &a);
     } else {
         t_atom_s00a4_78b0 a;
         a.a_type = A_SYMBOL;
         a.a_w.w_symbol = s;
-        (*x)->c_anymethod(x, s_symbol, 1, &a);
+        (*x)->c_anymethod(x, gSymbolSymbol, 1, &a);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -984,7 +985,7 @@ extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0*
         }
     }
     if ((*x)->c_anymethod != (void (__cdecl*)(t_pd*, t_symbol, int, t_atom_s00a4_78b0*))&NoOp) {
-        (*x)->c_anymethod(x, s_list, argc, argv);
+        (*x)->c_anymethod(x, gListSymbol, argc, argv);
         return;
     }
     if ((*x)->c_gobj)
@@ -1057,7 +1058,7 @@ bool conf_init()
     ok = ok & EA::Audio::Eapd::obj_init();
     ok = ok & EA::Audio::Eapd::graphics_objects_init();
     ok = ok & EA::Audio::Eapd::control_objects_init();
-    ok = ok & s_list_setup();
+    ok = ok & EA::Audio::Eapd::audio_objects_init();
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd

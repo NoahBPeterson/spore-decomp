@@ -9,6 +9,12 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
 #include "SP/Accessor.h"
+struct cIModelWorld;
+struct cMWModel;
+cMWModel * CloneMeshInstance(cMWModel *, cIModelWorld *, unsigned int *);
+struct body_mesh_data;
+body_mesh_data * CopyRangeOut(body_mesh_data *, body_mesh_data *, body_mesh_data *);
+int GetSetting1();
 struct body_mesh_data;
 body_mesh_data * UcopyRange(body_mesh_data *, body_mesh_data *, body_mesh_data *);
 struct ResKey;
@@ -329,10 +335,7 @@ void   GetBonePos(void* self, float* out, int, int);                            
 // The ground reference used by UpdateBodyShapes2 is the runtime-initialised world
 // up vector (0,0,1,0) at 0x0166c350 (set by 0x01302200 during startup).
 #define g_upVector ((float*)0x0166c350)
-cMWModel* ModelIdToGroup(void* key, cIModelWorld* world, void* out);             // 0x009c66a0
-void*  ElemInitCopyB(void* first, void* last, void* dst);                        // 0x009c6860
 void   ElemDestroy(uint32_t* first, uint32_t* last);                             // 0x009c67e0
-cIModelWorld* EngineGetManager();                                                // 0x00401010
 
 static inline void ApplyDeform(cIModelWorld* w, cMWModel* m, uint32_t id, const Deform* d, int sub)
 {
@@ -1182,7 +1185,7 @@ int creature_mesh_instance_data::Clear()
     int t1011 = t1003 + 40;
     int t1009 = *(int*)t1011;
     int t1010 = *(int*)(t1011 + 4);
-    int t1012 = (int)ElemInitCopyB((void*)t1010, (void*)t1010, (void*)t1009);
+    int t1012 = (int)CopyRangeOut((body_mesh_data *)((void*)t1010), (body_mesh_data *)((void*)t1010), (body_mesh_data *)((void*)t1009));
     int t1015 = *(int*)(t1011 + 4);
     int t1016 = t1011;
     ((BodyMeshRelease_s009c7ff0*)t1016)->FUN_009c67e0((unsigned int)t1012, (unsigned int)t1015);
@@ -1213,7 +1216,7 @@ bool creature_mesh_instance_data::Bind(creature_instance_data* c, cIModelWorld* 
     ResKey local = *key;
     if ((local.c & 0xff0000) == 0x620000)
         InvalidEditorModelKey(&local, 0);
-    cIModelWorld* mgr = EngineGetManager();
+    cIModelWorld* mgr = (cIModelWorld *)GetSetting1();
     struct ResDesc { unsigned long a; unsigned short b, c; } desc;
     desc.b = 0;
     desc.c = 4;
@@ -1288,7 +1291,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
     }
     cIModelWorld* mw = world;
     void* mid = data->modelId;
-    mesh_lo.Assign(ModelIdToGroup(mid, mw, &mesh_lo.mCount));
+    mesh_lo.Assign(CloneMeshInstance((cMWModel *)mid, mw, &mesh_lo.mCount));
     unsigned* fl = &mesh_lo.mObj->flags;
     if (data->eyeLookat)
         *fl |= 0x1000;
@@ -1314,7 +1317,7 @@ bool creature_mesh_instance_data::Init(creature_instance_data* c, cIModelWorld* 
                 bmd->local_origin[2] = sum.z;
                 cIModelWorld* mw2 = world;
                 void* pmid = data->partModelIds[bi];
-                cMWModel* mi = ModelIdToGroup(pmid, mw2, &bmd->modcount);
+                cMWModel* mi = CloneMeshInstance((cMWModel *)pmid, mw2, &bmd->modcount);
                 cMWModel* old = bmd->model;
                 if (mi != old) {
                     if (mi)

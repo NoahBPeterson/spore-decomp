@@ -77,13 +77,13 @@ virtual void v1();
     virtual int message(int level, int id, const char* desc, const char* file, int line);   // slot 2
     static hkError* s_instance;      // 0x016e4184
 };
-struct hkMoppState {
+struct hkCopy32 {
     float m_off[4];       // +0x00 offset xyz, +0x0c w
     int   m_shift;        // +0x10
     float m_scale;        // +0x14
     int   m_primOffset;   // +0x18
     int   m_prop[4];      // +0x1c..0x28  (word 7 is carried across the copy)
-    void copyFrom(const hkMoppState& src);   // 0x01101fd0
+    hkCopy32 &copyFrom(hkCopy32 const &src);   // 0x01101fd0
 };
 struct hkMoppLongRayVirtualMachine {
     uint8_t m_pad0[0x10];
@@ -99,7 +99,7 @@ struct hkMoppLongRayVirtualMachine {
     hkRayHitCollector* m_collector;             // +0x5c
     const hkCdBody_s0110_2010* m_cdBody;                   // +0x60
     const hkShapeCollection* m_shapeCollection; // +0x64
-    void queryRay(hkMoppState* st, const uint8_t* p, float* ray);
+    void queryRay(hkCopy32* st, const uint8_t* p, float* ray);
 };
 // ---- items of slice s01102010 end
 
@@ -177,9 +177,9 @@ static void (__cdecl* volatile g_moppInitB)(hkMoppSettings*, int) = MoppCallInit
 // ---- items of slice s01102fc0 end
 
 // @ 0x01102010
-void hkMoppLongRayVirtualMachine::queryRay(hkMoppState* st, const uint8_t* p, float* ray)
+void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float* ray)
 {
-    hkMoppState local;
+    hkCopy32 local;
     float rayCopy[8];
     char textBuf[0x200];
     float a, b, lo, hi;
@@ -546,7 +546,7 @@ hkBool_s0110_2fc0 hkMoppLongRayVirtualMachine_s0110_2fc0::queryLongRay(const hkS
     fromTo[7] = fromTo[7] * s;
     m_rayInput = input;                                     // 10 dwords
     m_hit.m_bool = 0;
-    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkMoppState*)((const hkVector4*)zeroBits), code->m_data, (float*)fromTo);
+    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkCopy32*)((const hkVector4*)zeroBits), code->m_data, (float*)fromTo);
     return m_hit;
 }
 
@@ -579,5 +579,5 @@ void hkMoppLongRayVirtualMachine_s0110_2fc0::queryLongRay(const hkShapeCollectio
     fromTo[7] = fromTo[7] * s;
     m_rayInput = input;
     m_hit.m_bool = 0;
-    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkMoppState*)((const hkVector4*)zeroBits), code->m_data, (float*)fromTo);
+    ((hkMoppLongRayVirtualMachine*)this)->queryRay((hkCopy32*)((const hkVector4*)zeroBits), code->m_data, (float*)fromTo);
 }

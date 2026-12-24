@@ -1,5 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe630@@YA_NHPAX@Z  00efe630  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff600@UI_s00ef_ee60@@QAEXH@Z  00eff600  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbce0@CUI@@QAEXXZ  00efbce0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbce0@cChecklist@@QAEXXZ  00efbce0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?BuildList@cTutorialPage@@QAEXXZ  00ef9290  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

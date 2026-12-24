@@ -4,11 +4,11 @@
 ../src/game/SPBake/_at_00480000.cpp  ?GetTuningOffset@RotationBall@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  00483490  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Shutdown@RotationRing@@QAEXXZ  00483d10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Construct@RotationRing@@QAEPAU1@XZ  00483d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00480000.cpp  ?GetUpperUpperJoint@cSPEditorLimbJoint_s0048_4e40@SP@@QAEPAV12@XZ  00485900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00480000.cpp  ?SetTargetPosition@cSPEditorLimbJoint_s0048_4e40@SP@@QAEXUcSPVector3_s0048_4e40@@@Z  00485930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00480000.cpp  ?Move@cSPEditorLimbJoint_s0048_4e40@SP@@QAEXUcSPVector3_s0048_4e40@@_N@Z  00485960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00480000.cpp  ?MoveLowerJoints@cSPEditorLimbJoint_s0048_4e40@SP@@QAEXUcSPVector3_s0048_4e40@@@Z  00485a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00480000.cpp  ?Translate@cSPEditorLimbJoint_s0048_4e40@SP@@QAEXUcSPVector3_s0048_4e40@@@Z  00485af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?GetUpperUpperJoint@EditorLimbJoint@SP@@QAEPAV12@XZ  00485900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?SetTargetPosition@EditorLimbJoint@SP@@QAEXUEditorVec3@@@Z  00485930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?Move@EditorLimbJoint@SP@@QAEXUEditorVec3@@_N@Z  00485960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?MoveLowerJoints@EditorLimbJoint@SP@@QAEXUEditorVec3@@@Z  00485a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?Translate@EditorLimbJoint@SP@@QAEXUEditorVec3@@@Z  00485af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?Translate@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorLimbJoint_s0048_8600@2@UcSPVector3_s0048_8600@@@Z  00488f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?SetScale@cSPEditorHandleRotationBall@SP@@UAEXM@Z  00483cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?AsInterface@RotationBall@@QAEPAXI@Z  00483070  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -6,6 +6,8 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "eastl/string.h"
+#include <string.h>
+extern wchar_t gEmptyString16[];
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct PtrVec {  // defined in Spui/SPUILayout.cpp
@@ -20,7 +22,6 @@ void __fastcall SerCollection_RemoveAll(char*);  // 0x00999000
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void FUN_011e0744_(void* a, void* b, int c);
 extern "C" char g_14613b8[];   // IListener vftable
 extern void* g_SerCollection_vftable[];       // 0x1446abc
 extern void* g_hashEmptyBucketArray[];        // 0x154df28 (eastl gpEmptyBucketArray)
@@ -74,7 +75,6 @@ struct SerCollection {
     SerWString   mName;                       // +0x70
     SerCollection();
 };
-extern wchar_t g_emptyWStr[2];     // 0x1667bac (empty string literal storage)
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
@@ -128,12 +128,12 @@ struct SerScope {                 // eastl::hashtable member (alloc, buckets, co
   }
 };
 struct IListener {
-  virtual void AddRef();
-  virtual void Release();
-  virtual void v08();
-  virtual void OnReload();
-  virtual void ClearObjects() throw();
-  virtual void v14();
+  virtual void AddRef() = 0;
+  virtual void Release() = 0;
+  virtual void v08() = 0;
+  virtual void OnReload() = 0;
+  virtual void ClearObjects() throw() = 0;
+  virtual void v14() = 0;
 };
 struct SpVecDtor {
   void __thiscall Destroy();   // 0x007a41a0
@@ -206,7 +206,7 @@ void __fastcall SerCollection_RemoveAll(char* self)
     }
     void** a = v->begin;
     void** b = v->end;
-    FUN_011e0744_(a, b, (char*)v->end - (char*)b);
+    memcpy(a, b, (unsigned int)((char*)v->end - (char*)b));
     v->end -= (b - a);
 }
 
@@ -284,9 +284,9 @@ bool SerCollection_s0099_9110::Reload()
           VF(stream, 0x24, void(__thiscall*)(void*))(stream);
         } else {
           eastl::string16 str;
-          str.mpBegin = g_emptyWStr;
-          str.mpEnd = g_emptyWStr;
-          str.mpCapacity = g_emptyWStr + 1;
+          str.mpBegin = gEmptyString16;
+          str.mpEnd = gEmptyString16;
+          str.mpCapacity = gEmptyString16 + 1;
           VF(mgr, 0x7c, void(__thiscall*)(void*, Key*, eastl::string16*))(mgr, &mKey, &str);
           if (str.mpBegin != str.mpEnd)
             mName.assign(str);

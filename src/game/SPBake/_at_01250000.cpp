@@ -3,6 +3,9 @@
 // dynamic initializers.  The source shape is kept identical to the slice so
 // the retail bytes still match.
 #include "types.h"
+extern wchar_t gEmptyString16[];
+extern "C" char const kEditorAllocName[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_15da7d4[];
@@ -32,8 +35,6 @@ struct Rbtree {
     Rbtree* ctor(const AllocTag& tag);   // 0x4b5980
 };
 
-extern "C" void* __cdecl EAAllocate(
-    unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 
 struct NewObj;
 struct NewObj {
@@ -74,12 +75,11 @@ struct PackedColor {
 // @ 0x01250270
 void init_15da7d4()
 {
-    extern const wchar_t g_1667bac;   // 0x1667bac  eastl::gEmptyString16
     uint32_t unused;
     *(void**)g_15da7d4 = 0;
     *(void**)g_15da7d8 = 0;
     *(void**)g_15da7dc = 0;
-    *(const wchar_t**)g_15da7d4 = &g_1667bac;
+    *(const wchar_t**)g_15da7d4 = gEmptyString16;
     *(void**)g_15da7d8 = *(void**)g_15da7d4;
     *(const wchar_t**)g_15da7dc = (const wchar_t*)((uint32_t)*(void**)g_15da7d4 + 2);
     atexit(&FUN_013bcc30);
@@ -112,7 +112,6 @@ void init_15dd784()
 // @ 0x0125bd80
 void init_15de138()
 {
-    extern const char kEditorAllocName;   // 0x13eb430
     extern NewObj* g_15de138;             // 0x15de138
     struct LocalVObj {
         virtual void V0() {}
@@ -121,7 +120,7 @@ void init_15de138()
         LocalVObj* p;
         __forceinline void CallV0() { p->V0(); }
     };
-    void* p = EAAllocate(0x2c, &kEditorAllocName, 0, 0, 0, 0);
+    void* p = operator new[](0x2c, kEditorAllocName, 0, 0, 0, 0);
     struct S4 {
         __forceinline static void Pad() { uint32_t s[4]; }
     };
@@ -153,3 +152,10 @@ void init_15dec08()
     *(uint32_t*)g_15dec0c = 0;
     *(uint32_t*)g_15dec10 = 0;
 }
+
+// Globals this file owns
+extern "C" char g_15da7d4[4] = {0};   // 0x015da7d4
+extern "C" char g_15da7d8[4] = {0};   // 0x015da7d8
+extern "C" char g_15da7dc[12] = {0};   // 0x015da7dc
+extern "C" char g_15de2a0[16] = {0};   // 0x015de2a0
+extern "C" char g_15dec0c[4] = {0};   // 0x015dec0c

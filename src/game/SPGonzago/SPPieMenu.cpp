@@ -66,3 +66,6 @@ extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...)
 
 // globals this file uses, with the values the game starts with
 int g_PieMenuState = 0;  // 0x01688150
+
+// Globals this file owns
+u8 g_bPieMenuVisible;   // 0x01688154

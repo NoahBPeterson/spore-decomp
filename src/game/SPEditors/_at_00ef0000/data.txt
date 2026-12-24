@@ -8,3 +8,5 @@
 01688270 gGravity
 0168d824 gEditorSimSingleton
 016c7d24 gAudioMuteFlag
+016c7aa4 gpGlobalUI
+013f6b3c kAllocNameUI

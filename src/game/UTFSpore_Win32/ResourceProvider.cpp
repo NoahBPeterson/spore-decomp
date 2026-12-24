@@ -13,6 +13,7 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+extern wchar_t gEmptyString16[];
 struct RefObject;
 struct RefVec {  // defined in Swarm/_at_00a691c0.cpp
     void DestroyRange(RefObject**, RefObject**);  // 0x00a693f0
@@ -33,9 +34,8 @@ typedef unsigned short wchar16;
 extern "C" void* gResourceProvider = 0;  // 0x01667b24
 extern "C" const uint16_t gSep1[];       // 0x01430254
 extern "C" const uint16_t gSep2[];       // 0x01430258
-extern uint16_t gEmptyStr[2];        // 0x01667bac
 extern "C" const uint16_t gDefaultMsg[]; // 0x01439fe4
-extern void* gEmptyBuckets[1];       // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 
 struct IHTableWIter {
@@ -327,27 +327,30 @@ struct RehashR {
     unsigned newCount;
 };
 
-struct RehashPolicy {
+struct PoolRehashPolicy {
     float maxLoad;
     float growth;
     unsigned nextResize;
+    __forceinline PoolRehashPolicy() : maxLoad(1.0f), growth(2.0f), nextResize(0) {}
     void GetRehashRequired(RehashR* r, unsigned buckets, unsigned elems, unsigned add); // 0x00921440
 };
 
-struct PMap {
+struct CounterMap {
     int mReserved0;        // +0
     HNode** mBuckets;      // +4
     unsigned mBucketCount; // +8
     unsigned mCount;       // +0xc
-    RehashPolicy mPolicy;  // +0x10
-    PMap()
+    PoolRehashPolicy mPolicy;  // +0x10
+    CounterMap() : mBucketCount(0), mCount(0), mPolicy()
     {
-        mPolicy.maxLoad = 1.0f;
-        mPolicy.growth = 2.0f;
+        reset();
+    }
+    __forceinline void reset()
+    {
+        mBucketCount = 1;
+        mBuckets = static_cast<HNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
         mCount = 0;
         mPolicy.nextResize = 0;
-        mBuckets = static_cast<HNode**>(static_cast<void*>(gEmptyBuckets));
-        mBucketCount = 1;
     }
     HNode* DoFindNode(HNode* head, SrcNode* key, uint32_t hash); // 0x005d6a90
     HNode* AllocNode(SrcNode* s);                                // 0x008fea30
@@ -599,15 +602,17 @@ struct WMap {
     WNode** mBuckets;      // +4
     unsigned mBucketCount; // +8
     unsigned mCount;       // +0xc
-    RehashPolicy mPolicy;  // +0x10
-    WMap()
+    PoolRehashPolicy mPolicy;  // +0x10
+    WMap() : mBucketCount(0), mCount(0), mPolicy()
     {
-        mPolicy.maxLoad = 1.0f;
-        mPolicy.growth = 2.0f;
+        reset();
+    }
+    __forceinline void reset()
+    {
+        mBucketCount = 1;
+        mBuckets = static_cast<WNode**>(static_cast<void*>(eastl::gpEmptyBucketArray));
         mCount = 0;
         mPolicy.nextResize = 0;
-        mBuckets = static_cast<WNode**>(static_cast<void*>(gEmptyBuckets));
-        mBucketCount = 1;
     }
     WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
     void DoRehash(unsigned n);                                                 // 0x008fe710
@@ -674,7 +679,7 @@ struct ResourceProvider : IResourceProvider {
     RCObjN* mFactoriesBuffer[64];               // +0x24
     UMap mRequests;                             // +0x124
     ResourceCache mCache;                       // +0x13c
-    PMap mProtocolTable;                        // +0x264
+    CounterMap mProtocolTable;                        // +0x264
     int mProtocolReserved;                      // +0x280
     unsigned mCurrentId;                        // +0x284
     WMap mWaiting;                              // +0x288
@@ -1048,7 +1053,7 @@ bool ResourceCache::Insert(const uint16_t* key, IUnk* data, unsigned size)
 }
 
 // @ 0x008fedb0
-PIter* PMap::DoInsertValue(PIter* out, SrcNode* kv, TagT)
+PIter* CounterMap::DoInsertValue(PIter* out, SrcNode* kv, TagT)
 {
     uint32_t h = HashStr(kv->key);
     unsigned n = mBucketCount;
@@ -1091,7 +1096,7 @@ void* ResourceProvider::ResolveProtocol(const uint16_t* s)
         HIter it;
         WStr2 str(s, p, tk.t);
         uint16_t* b = str.b;
-        PMap& m = mProtocolTable;
+        CounterMap& m = mProtocolTable;
         tk.key = b;
         m.find(&it, &tk.key);
         if (it.node == m.mBuckets[m.mBucketCount]) {
@@ -1108,7 +1113,7 @@ void* ResourceProvider::ResolveProtocol(const uint16_t* s)
 }
 
 // @ 0x008fefb0
-unsigned PMap::erase(const uint16_t* const* key)
+unsigned CounterMap::erase(const uint16_t* const* key)
 {
     uint32_t h = HashStr(*key);
     unsigned idx = h % mBucketCount;
@@ -1176,9 +1181,9 @@ int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
             WS ws;
             eastl::basic_string<wchar_t> str;
         } s;
-        s.ws.b = gEmptyStr;
-        s.ws.e = gEmptyStr;
-        s.ws.c = gEmptyStr + 1;
+        s.ws.b = ((uint16_t*)gEmptyString16);
+        s.ws.e = ((uint16_t*)gEmptyString16);
+        s.ws.c = ((uint16_t*)gEmptyString16) + 1;
         if (mime != c->mimeEnd) {
             s.str.sprintf(L"MIME Type: %hs\n", mime);
         } else {

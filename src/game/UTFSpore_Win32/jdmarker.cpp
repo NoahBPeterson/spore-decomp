@@ -630,7 +630,7 @@ void jpeg_default_colorspace_s00855770(j_compress_ptr cinfo)
 }
 
 // @ 0x00855a30
-void jpeg_set_defaults_s00855a30(j_compress_ptr cinfo)
+void jpeg_set_defaults(j_compress_ptr cinfo)
 {
     int i;
     if (cinfo->global_state != CSTATE_START)
@@ -1102,7 +1102,7 @@ static void start_pass_phuff_s00856580(j_compress_ptr cinfo, boolean gather_stat
 }
 
 // @ 0x00856750
-void jinit_phuff_encoder_s00856750(j_compress_ptr cinfo)
+void jinit_phuff_encoder(j_compress_ptr cinfo)
 {
     phuff_entropy_ptr_s00855490 entropy;
     int i;

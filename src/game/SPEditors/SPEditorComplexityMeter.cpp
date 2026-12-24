@@ -19,9 +19,11 @@
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
 #include "SP/EditorBaseHelpers.h"
+extern const wchar_t kEmptyString16[];
+unsigned int ColorRGBToU32(float const *);
 class IRef;
 struct Variant_s0082_8c30;
-struct cSPVerbIconRollover_s0060_4890 {  // defined in SPEditors/SPVerbIconRollover.cpp
+struct cVerbIconRollover {  // defined in SPEditors/SPVerbIconRollover.cpp
     void SetVisibility(unsigned int, unsigned int);  // 0x006052c0
     void Layout();  // 0x006053a0
 };
@@ -57,7 +59,6 @@ namespace SP {
 struct cSPColorRGBA { float r, g, b, a; };
 }
 namespace SP {
-uint32_t ColorRGBToU32(const cSPColorRGB* c);              // @ 0x00458a40
 }
 namespace SP {
 }
@@ -137,16 +138,16 @@ public:
     __declspec(noinline) cDualString();
 };
 namespace SP {
-class cMeterB1 { public: virtual int v0(); ~cMeterB1() { _ReadWriteBarrier(); } };
+class cMeterB1 { public: virtual int v0() = 0; ~cMeterB1() { _ReadWriteBarrier(); } };
 }
 namespace SP {
-class cMeterB2 { public: virtual int v0(); ~cMeterB2() { _ReadWriteBarrier(); } };
+class cMeterB2 { public: virtual int v0() = 0; ~cMeterB2() { _ReadWriteBarrier(); } };
 }
 namespace SP {
-class cMeterB3 { public: cMeterB3() : mC(0) {} virtual int v0(); int mC; ~cMeterB3() { _ReadWriteBarrier(); } };
+class cMeterB3 { public: cMeterB3() : mC(0) {} virtual int v0() = 0; int mC; ~cMeterB3() { _ReadWriteBarrier(); } };
 }
 namespace SP {
-class cSPEditorComplexityMeter_s005a_6e60 : public cMeterB1, public cMeterB2, public cMeterB3 {
+class C_005a7410_s00ed6540 : public cMeterB1, public cMeterB2, public cMeterB3 {
 public:
     void* f10;           // +0x10  layout window (cSPUILayout)
     IWindow_s005a_6e60* f14;        // +0x14  meter window
@@ -169,12 +170,12 @@ public:
     unsigned int f50;    // +0x50
     int   f54;           // +0x54
 
-    cSPEditorComplexityMeter_s005a_6e60();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::cSPEditorComplexityMeter_s005a_6e60)
-    virtual ~cSPEditorComplexityMeter_s005a_6e60();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::cSPEditorComplexityMeter_s005a_6e60)
+    C_005a7410_s00ed6540();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::C_005a7410_s00ed6540)
+    virtual ~C_005a7410_s00ed6540();  // 0x005a6e60 (SP::cSPEditorComplexityMeter::C_005a7410_s00ed6540)
 
     void Init(EA::UTFWin::IWindow* parentWin, void* src);          // va 005a6fc0 0x005a6fc0
     void Update(int delta);                         // va 005a7220
-    void SetComplexityPercent(float value);         // va 005a7410
+    void SetComplexityMeterPercentage(float value);         // va 005a7410
     bool SetValueTextForRollover(void* unused, int* evt);  // va 005a74d0
 };
 }
@@ -197,12 +198,12 @@ public:
 // ---- items of slice s005a6e60 end
 
 // @ 0x005a6e60
-SP::cSPEditorComplexityMeter_s005a_6e60::cSPEditorComplexityMeter_s005a_6e60()
+SP::C_005a7410_s00ed6540::C_005a7410_s00ed6540()
 : f10(0), f14(0), f18(0), f1c(0), f20(0), f34(0.0f), f38(0),
       f3c(false), f3d(false), f40(0), f44(0), f48(0), f4c(0), f50(0), f54(0) {}
 
 // @ 0x005a6ee0
-SP::cSPEditorComplexityMeter_s005a_6e60::~cSPEditorComplexityMeter_s005a_6e60()
+SP::C_005a7410_s00ed6540::~C_005a7410_s00ed6540()
 {
     _ReadWriteBarrier();
     if (f44 != 0) {
@@ -232,7 +233,7 @@ SP::cSPEditorComplexityMeter_s005a_6e60::~cSPEditorComplexityMeter_s005a_6e60()
 }
 
 // @ 0x005a6fc0
-void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWin, void* src)
+void SP::C_005a7410_s00ed6540::Init(EA::UTFWin::IWindow* parentWin, void* src)
 {
     // mOriginalComplexityMeterArea.mTop = src (intrusive pointer, count at +0x04)
     if ((void*)f20 != src) {
@@ -319,7 +320,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWi
             old->Release();
     }
     if (f40 != 0)
-        ((cSPVerbIconRollover_s0060_4890*)f40)->Layout();
+        ((cVerbIconRollover*)f40)->Layout();
 
     if (f18 != 0)
         f18->OnOwner(this);
@@ -338,7 +339,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWi
 }
 
 // @ 0x005a7220
-void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
+void SP::C_005a7410_s00ed6540::Update(int delta)
 {
     if (f14 != 0 && f18 != 0) {
         IComplexityBar* bar = (IComplexityBar*)f18->FindWindowByID(0x10edf11);
@@ -379,7 +380,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
             if (!f3c) {
                 IWindow_s005a_6e60* w2 = f18;
                 SetColorFn* slot2 = (SetColorFn*)(*(char**)w2 + 0x5c);
-                (*slot2)(w2, SP::ColorRGBToU32((SP::cSPColorRGB*)g_highlightRGB));
+                (*slot2)(w2, ColorRGBToU32((const float *)((SP::cSPColorRGB*)g_highlightRGB)));
                 f3d = false;
                 return;
             }
@@ -412,7 +413,7 @@ bool cEditorPanel::HandleMessage(int msgId, void** payload)
 }
 
 // @ 0x005a7410
-void SP::cSPEditorComplexityMeter_s005a_6e60::SetComplexityPercent(float value)
+void SP::C_005a7410_s00ed6540::SetComplexityMeterPercentage(float value)
 {
     float v = SseClamp01(value);
     f34 = v;
@@ -438,11 +439,9 @@ cUIThing::cUIThing(void* arg)
 static __forceinline void* LoadPointer_5a74d0(void* const& member) { return member ? member : (void*)0; }
 struct RolloverReset_5a74d0 { void Reset(); };   // 0x00605300
 
-extern const wchar_t g_13ec468[];   // 0x013ec468  L""
-void __cdecl FUN_operator_delete_5a74d0(void*);   // 0x00f47380
 struct WStrVal_5a74d0 : public cWString {
     WStrVal_5a74d0(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
-    ~WStrVal_5a74d0() { if ((int)((((char*)mpCapacity) - ((char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin) FUN_operator_delete_5a74d0(mpBegin); }
+    ~WStrVal_5a74d0() { if ((int)((((char*)mpCapacity) - ((char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 struct Var_5a74d0 {
     uint32_t mData[4]; unsigned char mFlags;
@@ -466,7 +465,7 @@ typedef Pt_5a74d0* (__thiscall* ToGlobalFn_5a74d0)(void*, Pt_5a74d0*, Pt_5a74d0)
 typedef void* (__thiscall* Fn0P_5a74d0)(void*);
 
 // @ 0x005a74d0
-bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unused, int* evt)
+bool SP::C_005a7410_s00ed6540::SetValueTextForRollover(void* unused, int* evt)
 {
     if (evt[2] == 10 && evt[3] == 1) {
         if ((void*)evt[6] == LoadPointer_5a74d0((void*&)f18)) {
@@ -474,7 +473,7 @@ bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unus
             if (hasRollover) {
                 SP::cString_s005a_6e60 name(0x7153bbb1, 0x5f110b3, 0);
                 SP::cString_s005a_6e60 desc(0x7153bbb1, 0x5f110b4, 0);
-                WStrVal_5a74d0 label(g_13ec468);
+                WStrVal_5a74d0 label(kEmptyString16);
                 WStrVal_5a74d0 nameText(name.GetText());
                 WStrVal_5a74d0 descText(desc.GetText());
 
@@ -487,9 +486,9 @@ bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unus
                 PropVal_5a74d0 property2(descText);
                 ((cEntryMap*)LoadPointer_5a74d0((void*&)f40))->Set(0x331cc0f, (Variant_s0082_8c30 const*)&property2, 1, 0);
                 property2.Clear();
-                ((cSPVerbIconRollover_s0060_4890*)LoadPointer_5a74d0((void*&)f40))->SetVisibility(0x4d97710, 0);
+                ((cVerbIconRollover*)LoadPointer_5a74d0((void*&)f40))->SetVisibility(0x4d97710, 0);
                 f40->Show();
-                ((cSPVerbIconRollover_s0060_4890*)LoadPointer_5a74d0((void*&)f40))->Layout();
+                ((cVerbIconRollover*)LoadPointer_5a74d0((void*&)f40))->Layout();
 
                 const Rc_5a74d0* area = ((GetAreaFn_5a74d0)(*(void***)f18)[0x38 / 4])(f18);
                 void* parent = ((Fn0P_5a74d0)(*(void***)f18)[0x10 / 4])(f18);

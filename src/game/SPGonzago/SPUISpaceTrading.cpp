@@ -3,13 +3,14 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" char g_149c578[];
 extern "C" char g_149c580[];
 extern "C" char g_149c590[];
 
+#include "EA/Locale/EALocale.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "cSPUILayout.h"
@@ -29,9 +30,10 @@ extern "C" char g_149c590[];
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cGameTimeManager.h"
 #include "EA/Messaging/Server.h"
-struct IP_005c8480;
-struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
-    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+class cSPMission;
+struct SpRefSlot;
+struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
+    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
@@ -44,7 +46,7 @@ struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 // SP::cSPSpaceTrading is forward-declared in SP/GonzagoSystems.h; its definition (with the
 // retail methods this file calls) sits below, next to the trading stand-ins it shares.
-struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
+struct cVectorBase {  // defined in SPEditors/SmallFunctions.cpp
     void DtorSharedLibVec();  // 0x005c7f10
 };
 struct cPlanetRef;
@@ -78,7 +80,6 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
-extern "C" void SetNumberString(__int64 v, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncat(wchar_t* dst, const wchar_t* src, unsigned int n);
 extern void* g_15b9448;                                        // 0x015b9448
@@ -257,7 +258,6 @@ PAD(5);
 struct Global16E0D08 { char pad[0x38]; int mField38; };
 extern "C" void* GetSystemAT() throw(...);                     // 0x00a206f0
 extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
-extern "C" void SetNumberString(__int64 v, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
 extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 extern void* g_15b9448;                                        // 0x015b9448
@@ -1187,7 +1187,7 @@ void cSPUISpaceTrading::Fn1075DB0()
             operator delete[](mAnims.mpBegin);
         }
     }
-    ((VecStub_s005c_7f10*)&mItems)->DtorSharedLibVec();
+    ((cVectorBase*)&mItems)->DtorSharedLibVec();
     if (mField24 != 0) ((RefObj*)mField24)->v1();
     if (mField20 != 0) ((RefObj*)mField20)->v1();
     if (mField1C != 0) ((RefObj*)mField1C)->v1();
@@ -1195,9 +1195,9 @@ void cSPUISpaceTrading::Fn1075DB0()
     if (mField14 != 0) ((RefObj*)mField14)->v1();
     if (mField10 != 0) ((RefObj*)mField10)->v1();
 
-    mpVtbl2 = (void*)g_13eb394;
+    mpVtbl2 = (void*)(char*)g_13eb394;
     mpVtbl1 = (void*)g_13ec458;
-    mpVtbl0 = (void*)g_13eb938;
+    mpVtbl0 = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x01075ef0
@@ -1258,7 +1258,7 @@ void cSPUISpaceTrading::UpdateMidPanel()
 
             ((cTrading*)this)->F1075810(mField124, item);
 
-            SetNumberString(item->mCount, num, 0x10);
+            EA::Locale::SetNumberString(item->mCount, (wchar_t*)num, 0x10);
             num[0xf] = 0;
             wcsncat(num, L"/", 0xf);
 
@@ -1271,7 +1271,7 @@ void cSPUISpaceTrading::UpdateMidPanel()
                 n = ((SP::cSPSpaceTrading*)SP::SpaceTrading())->GetItemValue((cSpaceInventoryItem*)((cSpaceInventoryItem*)((cSpaceInventoryItem*)item)));
             }
             wchar_t num2[0x10];
-            SetNumberString(n, num2, 0x10);
+            EA::Locale::SetNumberString(n, (wchar_t*)num2, 0x10);
             num2[0xf] = 0;
             wcsncat(num, num2, 0xf);
 
@@ -1468,7 +1468,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
         SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)item->f30, 0x34f1a4f, (EA::ResourceMan::Key*)&key);
         if (key.v0 != 0x4edcc2bf && key.v0 != 0xeb1a8062) {
             itemPrice->SetFlag(1, 1);
-            SetNumberString((unsigned int)field, priceBuf, 0x10);
+            EA::Locale::SetNumberString((unsigned int)field, (wchar_t*)priceBuf, 0x10);
         }
     }
 
@@ -1514,7 +1514,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
         if (layout)
             layout->AddRef();
     } else {
-        ((::V_005c8480*)&mItemsBegin)->f((IP_005c8480*)(pos), (*(IP_005c8480 const*)(&layout)));
+        ((::SpHandlerVec*)&mItemsBegin)->f((SpRefSlot*)(pos), (*(SpRefSlot const*)(&layout)));
     }
     if (layout)
         layout->Release();
@@ -1834,7 +1834,6 @@ struct InputMgr_s01077360 {
     char mPad[0x110];
     int m110;
 };
-InputMgr_s01077360* GameInputManager_s01077360();
 
 struct Planet_s01077360 {
     char mPad[0x13c];
@@ -1842,10 +1841,10 @@ struct Planet_s01077360 {
 };
 Planet_s01077360* GetActivePlanet_s01077360();
 
-struct MissionMgr_s01077360 {
-    void* CreateMissionFromID(unsigned int id, unsigned int a, unsigned int b, unsigned int c);
+struct C_00fec590_s01012910 {
+    cSPMission *CreateMissionFromID(unsigned int id, unsigned int a, unsigned int b, unsigned int c);
 };
-MissionMgr_s01077360* GetMissionManager_s01077360();
+namespace SP { C_00fec590_s01012910* GetMissionManager(); } using ::SP::GetMissionManager;
 
 void* GetPlayerEmpire_s01077360();
 
@@ -1853,10 +1852,10 @@ struct Star_s01077360 {
     void* GetCommContext();
 };
 
-struct CommMgr_s01077360 {
+struct SpaceTool {
     void OpenDialog(void* a, void* b, void* c, void* d, void* e, void* f);
 };
-CommMgr_s01077360* GetCommManager_s01077360();
+SpaceTool* GetCommManager();
 // ---- items of slice s01077360 end
 
 // @ 0x01077360
@@ -1872,12 +1871,12 @@ bool Trading_s01077360::Handle(unsigned int id, Event_s01077360* ev)
         ((Trading_s01077360*)((char*)this - 0xc))->Deactivate();
         SP::cGameTimeManager* gt = SP::GameTimeManager();
         gt->DecPauseGate(0x4d02e35);
-        InputMgr_s01077360* input = GameInputManager_s01077360();
+        InputMgr_s01077360* input = (InputMgr_s01077360 *)SP::GameInputManager();
         input->m110--;
         void* star = GetActivePlanet_s01077360()->m13c;
-        void* mission = GetMissionManager_s01077360()->CreateMissionFromID(0x7bdbb97d, (unsigned int)star, (unsigned int)GetPlayerEmpire_s01077360(), 0);
+        void* mission = GetMissionManager()->CreateMissionFromID(0x7bdbb97d, (unsigned int)star, (unsigned int)GetPlayerEmpire_s01077360(), 0);
         star = GetActivePlanet_s01077360()->m13c;
-        GetCommManager_s01077360()->OpenDialog(GetPlayerEmpire_s01077360(), ((Star_s01077360*)star)->GetCommContext(), (void*)0xffb44c0a, (void*)0x8b756f4b, mission, 0);
+        GetCommManager()->OpenDialog(GetPlayerEmpire_s01077360(), ((Star_s01077360*)star)->GetCommContext(), (void*)0xffb44c0a, (void*)0x8b756f4b, mission, 0);
         break;
     }
     case 0x5e793ad:
@@ -2054,3 +2053,6 @@ void SP::cSPUISpaceTrade::ToggleTradeScreen()
 {
     ((SP::cSPUISpaceTrading_s0107_7470*)this)->FUN_01077630();
 }
+
+// Globals this file owns
+unsigned int gTarget_s01077360;   // 0x016e285c

@@ -1,9 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/TraitVector.cpp  ?Blend@TraitData@@QAEX_NPAUFeatureVector@@I@Z  005708d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/TraitVector.cpp  ?insert@KeyVector_s0057_18f0@@QAEPAUKey12_s0057_18f0@@PAU2@ABU2@@Z  005718f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?insert@KeyVector_s0057_18f0@@QAEPAUKey12@@PAU2@ABU2@@Z  005718f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ??1KeyVector_s0057_18f0@@QAE@XZ  005719a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/TraitVector.cpp  ?DoInsertValue@KeyVector_s0057_18f0@@QAEXPAUKey12_s0057_18f0@@ABU2@@Z  005719f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/TraitVector.cpp  ?lower_bound@@YAPAUKey12_s0057_18f0@@PAU1@0ABU1@@Z  00571c40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?DoInsertValue@KeyVector_s0057_18f0@@QAEXPAUKey12@@ABU2@@Z  005719f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?lower_bound@@YAPAUKey12@@PAU1@0ABU1@@Z  00571c40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?add@cFeatureVector@@QAEMABUKey12@@M@Z  00571790  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?Intersect@TraitData@@QAEMPAUFeatureVector@@0@Z  005704c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?assign@cFeatureVector@@QAEXABU1@@Z  00571720  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -11,7 +11,7 @@
 ../src/game/SPEditors/TraitVector.cpp  ?Init@Big@@QAEPAU1@XZ  00570870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?Op1@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00570c40  /Od /Ob1 /Oi /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?Op3@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00571100  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/TraitVector.cpp  ?IntersectWeights@@YA_NPBUcFeatureVector_s0057_09b0__g7@@PBUWeightVector@@@Z  00571530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?OTDB_IntersectWeights@@YA_NPBUcFeatureVector_s0057_09b0__g7@@PBUWeightVector@@@Z  00571530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ??MKey12@@QBE_NABU0@@Z  005715d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ??8Key12@@QBE_NABU0@@Z  00571610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?clear@cFeatureVector@@QAEXXZ  00571680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

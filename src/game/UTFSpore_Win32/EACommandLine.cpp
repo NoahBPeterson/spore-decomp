@@ -31,38 +31,38 @@ void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
 void* WStr_Find(const void* s, const wchar_t* sub, int start); // 0x608340
 extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
 extern "C" wchar_t g_1667bae[];  // 0x01667BAE empty string + 2
-struct WString {
+struct WStr6 {
     wchar_t* mpBegin;    // +0
     wchar_t* mpEnd;      // +4
     wchar_t* mpCapacity; // +8
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
-    WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(g_1667bae) {}
+    WStr6() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(g_1667bae) {}
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
-    WString& Erase(unsigned pos, unsigned n);                        // 0x004228e0
+    WStr6& Erase(unsigned pos, unsigned n);                        // 0x004228e0
 };
 extern "C" char g_143e404[] = " \t\n\rGetModuleFileNameW";
 struct WStringVector {
     int pad0;
-    WString* mpEnd;
-    WString* mpCap;
-    WString* Erase(WString* pos);
+    WStr6* mpEnd;
+    WStr6* mpCap;
+    WStr6* Erase(WStr6* pos);
 };
 
 struct CommandLine {
     virtual ~CommandLine(); // +0 vtable slot 0
-    WString* mpBegin;    // +4
-    WString* mpEnd;      // +8
-    WString* mpCapacity; // +0xc
+    WStr6* mpBegin;    // +4
+    WStr6* mpEnd;      // +8
+    WStr6* mpCapacity; // +0xc
     void* pad10;
     void* pad14;
-    WString msCommandLine; // +0x18
-    WString msOther;       // +0x28
+    WStr6 msCommandLine; // +0x18
+    WStr6 msOther;       // +0x28
     CommandLine() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    WString* at(unsigned i);                 // @ 0092b1b0
-    unsigned FindArgument(const wchar_t* arg, bool exact, bool sub, WString* out, int start); // @ 0092b200
+    WStr6* at(unsigned i);                 // @ 0092b1b0
+    unsigned FindArgument(const wchar_t* arg, bool exact, bool sub, WStr6* out, int start); // @ 0092b200
     unsigned FindSwitch(const wchar_t* sw, bool exact, eastl::basic_string<wchar_t,eastl::allocator>* out, unsigned start); // @ 0092b300
     void InsertArgument(const wchar_t* arg, unsigned index); // @ 0092b7b0
 };
@@ -155,7 +155,7 @@ unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, eastl::basic_str
             unsigned i = start;
             int off = start << 4;
             do {
-                WString* cur = (WString*)((char*)mpBegin + off);
+                WStr6* cur = (WStr6*)((char*)mpBegin + off);
                 const wchar_t* s = cur->mpBegin;
                 if ((unsigned)(cur->mpEnd - s) >= 2) {
                     int j = 0;
@@ -203,12 +203,12 @@ unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, eastl::basic_str
 }
 
 // @ 0x0092b4d0
-void FUN_0092b4d0(WString* cmdline, WString* args)
+void FUN_0092b4d0(WStr6* cmdline, WStr6* args)
 {
     cmdline->Erase(0, 0xffffffff);
     unsigned count = (unsigned)((char*)args->mpEnd - (char*)args->mpBegin) >> 4;
     for (unsigned i = 0; i < count; ++i) {
-        WString* cur = (WString*)((char*)args->mpBegin + (i << 4));
+        WStr6* cur = (WStr6*)((char*)args->mpBegin + (i << 4));
         unsigned len = (unsigned)((char*)cur->mpEnd - (char*)cur->mpBegin) >> 1;
         bool quote = false;
         bool plain = false;
@@ -275,16 +275,16 @@ struct WStringHolder {
     int mPad0;
     int m4;             // +0x04
     char pad[0x10];
-    WString mStr;       // +0x18
-    WString* Get();
+    WStr6 mStr;       // +0x18
+    WStr6* GetArgs();
 };
 
 // @ 0x0092b6c0
-WString* WStringHolder::Get()
+WStr6* WStringHolder::GetArgs()
 {
-    WString* s = &mStr;
+    WStr6* s = &mStr;
     if (s->mpBegin == s->mpEnd) {
-        FUN_0092b4d0((WString*)&m4, s);
+        FUN_0092b4d0((WStr6*)&m4, s);
     }
     return s;
 }
@@ -296,13 +296,13 @@ extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
 
 // @ 0x0092b700
-WString* WStringVector::Erase(WString* pos)
+WStr6* WStringVector::Erase(WStr6* pos)
 {
     char* v = (char*)this;
     if ((char*)pos + 0x10 < *(char**)(v + 4))
         CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const*)((char*)pos + 0x10), (eastl::basic_string<wchar_t, eastl::allocator> const*)(*(void**)(v + 4)), (eastl::basic_string<wchar_t, eastl::allocator>*)pos);
     *(int*)(v + 4) -= 0x10;
-    WString* last = *(WString**)(v + 4);
+    WStr6* last = *(WStr6**)(v + 4);
     int spare = (int)((char*)last->mpCapacity - (char*)last->mpBegin) & 0xfffffffe;   // signed, as the original's jle
     if (spare > 2 && last->mpBegin)
         operator delete[](last->mpBegin);

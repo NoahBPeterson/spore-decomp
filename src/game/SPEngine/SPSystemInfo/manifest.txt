@@ -1,8 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPSystemInfo.cpp  ?FUN_006b8ca0@@YAII@Z  006b8ca0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPSystemInfo.cpp  ?Init@SysInfo@@QAEXXZ  006b81e0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPSystemInfo.cpp  ?FUN_006b8250@@YAIXZ  006b8250  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPSystemInfo.cpp  ?FUN_006b8410@@YAIXZ  006b8410  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPSystemInfo.cpp  ??4CBig@@QAEAAU0@ABU0@@Z  006b8520  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPSystemInfo.cpp  ?IsConfigFlagDisabled@@YAIXZ  006b8250  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPSystemInfo.cpp  ?GetConfigSystemMetric@@YAIXZ  006b8410  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPSystemInfo.cpp  ??4SystemInfoData@@QAEAAU0@ABU0@@Z  006b8520  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPSystemInfo.cpp  ?FUN_006b8180@@YA_NXZ  006b8180  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPSystemInfo.cpp  ??0CBig@@QAE@XZ  006b8460  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPSystemInfo.cpp  ??0SystemInfoData@@QAE@XZ  006b8460  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

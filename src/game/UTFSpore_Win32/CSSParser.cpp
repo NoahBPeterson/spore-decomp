@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/CSSParser.cpp -- EA::XHTML::Style::CSSParser, StyleState setters, and property helpers.
 // Object file: UTFSpore_Win32/CSSParser.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
@@ -14,11 +15,12 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+extern wchar_t gEmptyString16[];
 namespace EA { namespace XHTML { namespace Style { unsigned int MakeColor(unsigned char, unsigned char, unsigned char, unsigned char); }}}
 void __fastcall Fn8e2ed0(void *);
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
@@ -30,7 +32,6 @@ extern "C" {
 size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
 int    __cdecl wcscmp(const wchar_t*, const wchar_t*);
-void*  __cdecl memcpy(void* dst, const void* src, unsigned int n);            // 0x011e0744
 __declspec(dllimport) int    __cdecl iswctype(unsigned int ch, unsigned int kind);
 __declspec(dllimport) int    __cdecl tolower(int);
 __declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
@@ -68,7 +69,6 @@ extern char    gAttrDashVtable[];                                             //
 extern char    gPropFunc0Vtable[];                                            // 0x01439a54
 extern char    gPropFuncURLVtable[];                                          // 0x01439a60
 extern char    gFontFamilyVtable[];                                           // 0x01439a6c
-extern wchar_t gEmptyStr[1];                                                  // 0x01667bac
 extern "C" wchar_t g_1667bae;                                                  // 0x01667bae
 extern char    gTokStart[];                                                   // 0x01667b04
 int gTokFlag = 0;                                                      // 0x01667b08
@@ -92,7 +92,7 @@ class cStackAllocator : public StackAllocator {
     void* AllocateBytes(unsigned int size)
     {
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(size) < 0) {
-            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
+            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -754,7 +754,7 @@ namespace Style {
 // @ 0x008f2550
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x18)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || ((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(0x18)) {
         Property* node = static_cast<Property*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x18;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -792,7 +792,7 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 // @ 0x008f25f0
 extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg) throw(...)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -1535,7 +1535,7 @@ void* CSSTokenReader::Init(wchar_t* s)
     mpLineBegin = s;
     mCurrentLine = 1;
     _ReadWriteBarrier();
-    wchar_t* g = gEmptyStr;
+    wchar_t* g = gEmptyString16;
     mMatchText.mpBegin = g;
     mMatchText.mpEnd = g;
     mMatchText.mpCapacity = &g_1667bae;
@@ -1545,7 +1545,7 @@ void* CSSTokenReader::Init(wchar_t* s)
 
 inline void CSSInitEmptyString(cWideString& str)
 {
-    str.mpBegin = gEmptyStr;
+    str.mpBegin = gEmptyString16;
     str.mpEnd = str.mpBegin;
     str.mpCapacity = str.mpBegin + 1;
 }
@@ -2367,11 +2367,11 @@ bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator*
     CSSParser parser;
     parser.mpSourceURI = 0;
     parser.mReader.Init(pSource);
-    parser.mTokenValue.mpBegin = gEmptyStr;
-    parser.mTokenValue.mpEnd = gEmptyStr;
+    parser.mTokenValue.mpBegin = gEmptyString16;
+    parser.mTokenValue.mpEnd = gEmptyString16;
     parser.mTokenValue.mpCapacity = &g_1667bae;
-    parser.mConvertedText.mpBegin = gEmptyStr;
-    parser.mConvertedText.mpEnd = gEmptyStr;
+    parser.mConvertedText.mpBegin = gEmptyString16;
+    parser.mConvertedText.mpEnd = gEmptyString16;
     parser.mConvertedText.mpCapacity = &g_1667bae;
     parser.mDefaultUnits = units;
     parser.mToken = 0;
@@ -2659,7 +2659,7 @@ struct RuleNode5 {
     }
     void* mpNext; Selector5* mpSelector; SelectorGroup5* mpGroup; int mLength;
 };
-struct Stylesheet5 { void AppendNode(void* pNode); };
+} namespace EA { namespace XHTML { namespace Style { struct Stylesheet5 { void AppendNode(void* pNode); }; }}} namespace s008f55f0 { using ::EA::XHTML::Style::Stylesheet5;
 
 Property5* CreatePropertyFunc_f5(StackAllocator5*, Setter5, float);
 Property5* CreatePropertyFunc_u5(StackAllocator5*, Setter5, unsigned);
@@ -3958,8 +3958,6 @@ namespace s008f85e0 {
 
 typedef unsigned short wchar16;
 
-extern "C" wchar16 gEmptyString[1];   // 0x01667bac
-extern "C" wchar16 gEmptyStringEnd;   // 0x01667bae
 extern "C" const char gPropertyTable[];  // 0x0154d020
 extern "C" const wchar16 gImportant[];   // 0x01439bd0
 extern "C" int wcscmp(const wchar16* a, const wchar16* b);
@@ -4090,8 +4088,8 @@ bool ParsePropertyCollectionFrom(wchar16* pSource, void* pAllocator,
     Parser85 parser;
     parser.mpSourceURI = 0;
     parser.mReader.Fn8f38b0(pSource);
-    void* gs = (void*)gEmptyString;
-    void* ge = (void*)&gEmptyStringEnd;
+    void* gs = (void*)((wchar16*)::gEmptyString16);
+    void* ge = (void*)&reinterpret_cast<wchar16&>(::gEmptyString16);
     parser.mTokenValue.mpBegin = (wchar16*)gs;
     parser.mTokenValue.mpEnd = (wchar16*)gs;
     parser.mConvertedText.mpBegin = (wchar16*)gs;
@@ -4490,3 +4488,4 @@ bool Parser3::ParseCounterIncrement(Property3** pList)
 
 // globals this file uses, with the values the game starts with
 extern "C" { char gTokStart[4]; }  // 0x01667b04
+

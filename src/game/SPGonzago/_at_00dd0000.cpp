@@ -26,7 +26,6 @@ extern "C" char g_147cc88[];
 #include "EA/Swarm/cTransform.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern wchar_t gEmptyString16[];                            // 0x01667bac
 static const float gMinusOneFloat = -1.0f;                                        // 0x013eb1bc = -1.0f
 #include <math.h>
 #include <new>
@@ -41,6 +40,17 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "SP/cSPIdentity.h"
+int GetUniverseContext();                           // 0x01021080
+extern wchar_t gEmptyString16[];
+void operator delete[](void*);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* g_13eb394[];
+extern "C" const char kAllocNameUI[];
+namespace SP { class cIRenderer; cIRenderer* Renderer(); }
+extern float const g_13ec4b8;
+namespace SP { void* ObjectTemplateDB(); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
     int FUN_00ba6dc0(unsigned int);  // 0x00ba6dc0
@@ -74,11 +84,8 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetFarClip(float);  // 0x007c4bc0
     void SetBasisPtr(void*);  // 0x007c4d00
 }; }
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
@@ -282,7 +289,6 @@ struct SceneKey {
     uint32_t mId;                                        // +0x04
     uint32_t mFlags;                                     // +0x08
 };
-int __cdecl GetUniverseContext();                                    // 0x1021080
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
 extern "C" bool __cdecl FUN_00b6e250() throw(...);                                         // 0x00b6e250
 struct GameNounManagerObj {
@@ -387,7 +393,6 @@ void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x0
 extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString) throw(...);   // 0x00b6ec50
 void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
 extern "C" unsigned char __cdecl FUN_004eb930(void* pA, void* pB) throw(...);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
-extern wchar_t gEmptyString16[];                            // 0x01667bac
 class AssetDiscovery_Data {
 public:
     uint32_t mField_04;                                 // +0x04
@@ -559,7 +564,7 @@ extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
 extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 float DAT_016a0b28[9];
-namespace SP { void* Renderer(); }                            // 0x0067dd50
+namespace SP {  }                            // 0x0067dd50
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
@@ -571,18 +576,17 @@ class ObjA;
 extern ObjA* gpGalaxyStarLinks;                              // 0x016a0b08  ObjA singleton
 struct GlobalTimer {
 };
-extern "C" char g_1601760[];
-#define G_TIMER ((GlobalTimer*)g_1601760)
+#define G_TIMER ((GlobalTimer*)&SP::sMathRandom)
 struct IvObj {
     void FUN_00dde590(void* q);                         // 0x00dde590
 };
 class Matrix3 { };
-struct Dest {
+namespace SP { namespace FunctionalMatch { struct Dest {
     void  FUN_004e39a0(int a, int b);                   // 0x004e39a0  destroy a temp
     void  FUN_006bac90(void* src);                      // 0x006bac90
     void* FUN_00558830(int z);                          // 0x00558830  build, returns the out buffer
     void* FUN_00558960(int a, int b, int c);            // 0x00558960  build, returns the out buffer
-};
+}; }} using ::SP::FunctionalMatch::Dest;
 #define VT(o)       (*(void***)(o))
 #define VSLOT(o, n) (VT(o)[(n) / 4])
 static __forceinline char  vc0_char(void* o, int n)
@@ -728,12 +732,12 @@ static __forceinline float RandInline(float lo, float hi)
         return (float)(dlo > r ? dlo : r);
     return (float)dhi;
 }
-struct KeyUtil
-{
+namespace SP { class cPlanetImpostorManager
+{ public:
     bool IsValid(const Key* k);                                        // 0x00b7d4f0 (ret 4)
     void MakeVariants(Key k, Key* p4, Key* p5, Key* p6, void* p7, Key* p8, Key* p9);   // 0x00b7d440 (ret 0x24)
-};
-KeyUtil* GetKeyUtil();                                                 // 0x00b3d360 (returns [0x167eafc])
+}; } using ::SP::cPlanetImpostorManager;
+namespace SP { cPlanetImpostorManager* PlanetImpostorManager(); } using ::SP::PlanetImpostorManager;                                                 // 0x00b3d360 (returns [0x167eafc])
 struct KeyTree
 {
 };
@@ -742,10 +746,10 @@ extern ResMgr* g_resMgr;                                               // [0x016
 uint g_nextKey;                                                 // [0x016a0c60]
 static __declspec(noinline) void SplitKey(const Key* k, Key* a, Key* b)
 {
-    if (GetKeyUtil()->IsValid(k))
+    if (PlanetImpostorManager()->IsValid(k))
     {
         Key kk = *k;
-        GetKeyUtil()->MakeVariants(kk, 0, 0, 0, 0, a, b);
+        PlanetImpostorManager()->MakeVariants(kk, 0, 0, 0, 0, a, b);
     }
     else
     {
@@ -899,7 +903,6 @@ struct Boid_s00dd_be40                                                          
 };
 extern Vector3 g_v0b0c;                                                   // 0x016a0b0c
 extern Vector3 g_v0ba4;                                                   // 0x016a0ba4
-extern const float g_13ec4b8;   // 0x013ec4b8 kVectorEpsilon
 extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask
 extern const float g_1471064;   // 0x01471064 0.5f
 Vector3 g_axis;                                                    // 0x016a0c3c
@@ -1167,7 +1170,6 @@ public:
     V4(d0) V4(d1) V4(d2) V1(d3) V1(d4)                            // slots 0..13
     virtual void FindAssets(KeyVec_s00dd_cdc0& results, const ConstraintVec& query);   // +0x38
 };
-cISPObjectTemplateDB_s00dd_cdc0* ObjectTemplateDB();                         // 0x0067cb40
 struct IPropertyManager_s00dd_cdc0 {
     V4(p0) V4(p1) V1(p2) V1(p3) V1(p4)                            // slots 0..10
     virtual bool GetPropertyList(uint32_t id, uint32_t group, IRef** out);   // +0x2c
@@ -1723,13 +1725,11 @@ void* AssetDiscovery_Data::ConstructPlain()
     return this;
 }
 
-extern "C" unsigned char g_013f6b3c[];                                     // 0x013f6b3c
-extern "C" int __cdecl FUN_00f473a0(...);                                   // 0x00f473a0
 
 // @ 0x00dd0dc0
 extern "C" int __cdecl FUN_00dd0dc0(void)
 {
-    int t1004 = (int)FUN_00f473a0(156, (unsigned int)g_013f6b3c, 0, 0, 0, 0);
+    int t1004 = (int)((int)operator new[](156, (const char*)((unsigned int)((unsigned char*)kAllocNameUI)), 0, 0, (const char*)(0), 0));
     int t1005 = t1004;
     if (t1005 != 0) {
         ((AssetDiscovery_Data*)t1005)->ConstructBase();
@@ -2257,9 +2257,9 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 0);
             vc1_void(this->p14, 0x134, 0);
             vc1_void(this->p18, 0x134, 0);
-            vc1_void(SP::Renderer(), 0x50, 0x14);
-            vc1_void(SP::Renderer(), 0x50, 0x0d);
-            vc1_void(SP::Renderer(), 0x50, 0x1a);
+            vc1_void(((void*)::SP::Renderer()), 0x50, 0x14);
+            vc1_void(((void*)::SP::Renderer()), 0x50, 0x0d);
+            vc1_void(((void*)::SP::Renderer()), 0x50, 0x1a);
             return;
         }
     } else {
@@ -2267,11 +2267,11 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 1);
             vc1_void(this->p18, 0x134, 1);
             vc1_void(this->p14, 0x134, 1);
-            IModelWorld* pWorld = (IModelWorld*)SP::Renderer();
+            IModelWorld* pWorld = (IModelWorld*)((void*)::SP::Renderer());
             pWorld->SetModelType(((IModel*)this->p18)->GetModelType(0x14, 0));
-            pWorld = (IModelWorld*)SP::Renderer();
+            pWorld = (IModelWorld*)((void*)::SP::Renderer());
             pWorld->SetModelType(((IModel*)this->p14)->GetModelType(0x0d, 0));
-            pWorld = (IModelWorld*)SP::Renderer();
+            pWorld = (IModelWorld*)((void*)::SP::Renderer());
             pWorld->SetModelType(((IModel*)this->p1c)->GetModelType(0x1a, 0));
         }
     }
@@ -3109,7 +3109,7 @@ void cModelSetup::Setup()
     query.push_back(SP::FunctionalMatch::Constraint_s00dd_cdc0(0x02dd90af, SP::FunctionalMatch::kEquals_s00dd_cdc0, 0x2b978c46));
     query.push_back(SP::FunctionalMatch::Constraint_s00dd_cdc0(0x54a32960, SP::FunctionalMatch::kEquals_s00dd_cdc0, 1));
     KeyVec_s00dd_cdc0 results;
-    ObjectTemplateDB()->FindAssets(results, query);
+    ((cISPObjectTemplateDB_s00dd_cdc0*)::SP::ObjectTemplateDB())->FindAssets(results, query);
 
     AutoRef<IRef> propList;
     if (((IPropertyManager_s00dd_cdc0*)SP::PropertyManager())->GetPropertyList(gNewGameFlowPropListID, 0, propList.AsOutParam())) {
@@ -3233,10 +3233,10 @@ void __stdcall FUN_00ddf300(EA::Swarm::cTransform* out)
 // file-local constants.
 static const float kInterfaceDampingDefault_00ddf990 = 0.01f;   // 0x0147da8c
 static const float kInterfaceTimerDefault_00ddf990 = 20.0f;     // 0x0147da90
-struct StateIface_00ddf990 { virtual void a0(); };
-struct StateGB1_00ddf990 { virtual void b0(); };
+struct StateIface_00ddf990 { virtual void a0() = 0; };
+struct StateGB1_00ddf990 { virtual void b0() = 0; };
 struct StateRefCount_00ddf990 {
-    virtual void c0();
+    virtual void c0() = 0;
     int mnRefCount;   // +0x0c
     StateRefCount_00ddf990() : mnRefCount(0) {}
 };
@@ -3264,9 +3264,9 @@ struct InterfaceState_00ddf990 : StateIface_00ddf990, StateGB1_00ddf990, StateRe
     float   mfFrom50;
     float   mfFrom54;
     InterfaceState_00ddf990(cDispatchObject* pTarget);
-    virtual void a0();
-    virtual void b0();
-    virtual void c0();
+    virtual void a0() = 0;
+    virtual void b0() = 0;
+    virtual void c0() = 0;
 };
 
 // @ 0x00ddf990
@@ -3297,10 +3297,6 @@ struct il2c_vc0 {
     virtual void s1();
 };
 
-extern "C" unsigned char g_013eb394[];
-extern "C" unsigned char g_013eb938[];
-extern "C" unsigned char g_013ef094[];
-extern "C" void __cdecl FUN_00f47380(...);
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00ddfaa0
@@ -3319,11 +3315,11 @@ extern "C" int __fastcall FUN_00ddfaa0(char* self, int edx_unused, int a4)
         ((il2c_vc0*)(t1003))->s1();
     }
     t3 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
-    *(int*)((char*)(t1002) + 8) = (int)((int)g_013ef094);
-    *(int*)((char*)(t1002) + 4) = (int)((int)g_013eb394);
-    *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
+    *(int*)((char*)(t1002) + 8) = (int)((int)((unsigned char*)kRefCountBaseVtbl));
+    *(int*)((char*)(t1002) + 4) = (int)((int)((unsigned char*)g_13eb394));
+    *(int*)((char*)(t1002)) = (int)((int)((unsigned char*)vtbl_cEditorResource));
     if (t3 != (unsigned char)0) {
-        FUN_00f47380((unsigned int)(t1002));
+        operator delete[]((void*)((unsigned int)(t1002)));
     }
     t1012 = (int)(t1002);
     return (int)(t1012);
@@ -3470,3 +3466,17 @@ float DAT_016a1018 = 0.0f;  // 0x016a1018
 float DAT_016a1028 = 0.0f;  // 0x016a1028
 Vec3_s00dd_f990 gZeroTranslation;  // 0x016a10cc
 Matrix3_s0041_cb40 gIdentityRotation;  // 0x016a10e0
+
+// Globals this file owns
+const double g_147d2b8 = 500.0;   // 0x0147d2b8
+const double g_147d2c8 = 0.8999999761581421;   // 0x0147d2c8
+const double g_147d2d0 = 0.20000004768371582;   // 0x0147d2d0
+float g_15a2cf0 = 1.0f;   // 0x015a2cf0
+float g_15a2cf4 = 50.0f;   // 0x015a2cf4
+float g_15a3088;   // 0x015a3088
+Vector3 g_16a0c48;   // 0x016a0c48
+
+// Globals this file owns
+int g_15a2d30;   // 0x015a2d30
+int g_15a2d34;   // 0x015a2d34
+int g_15a2d38 = 1065353216;   // 0x015a2d38

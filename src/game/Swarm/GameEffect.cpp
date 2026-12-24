@@ -452,7 +452,7 @@ void EA::Swarm::cGameEffect::Stop(int)
 }
 
 struct Object_00a98340 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00a98340 {
     int mnRefCount;   // +0x08

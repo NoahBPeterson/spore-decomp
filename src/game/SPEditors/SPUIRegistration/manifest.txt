@@ -4,7 +4,7 @@
 ../src/game/SPEditors/SPUIRegistration.cpp  ?AutoSizeButtons@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEXXZ  006200c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?SetControlsEnabled@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEX_N@Z  00620110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?SetButtonsEnabled@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEX_N@Z  006201a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIRegistration.cpp  ??1intrusive_list_base_s0061_fbd0@eastl@@QAE@XZ  00620230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIRegistration.cpp  ??1StoredList_00a66170@eastl@@QAE@XZ  00620230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?End@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEXXZ  00620380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?HandleMessage@cRegistrationDialog_s0061_fbd0@Pollen@SP@@UAE_NIPAX@Z  00620470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ??0cCancelConfirmationDialog@Pollen@SP@@QAE@XZ  006204b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

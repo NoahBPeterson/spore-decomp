@@ -13,9 +13,14 @@
 #include "EA/ArgScript/cIBlockCommand.h"
 #include <string.h>
 #include <intrin.h>
+struct BasicString { BasicString* assign(char const*, char const*); };
+void NoOp(void);
+extern "C" void* const kRefCountBaseVtbl[];
+extern wchar_t gEmptyString16[];
+struct BasicString;
 namespace EA {
 namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
     int GetInheritedB(int, int, void*);  // 0x00a6f0d0
 }; } }
 struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
@@ -63,6 +68,10 @@ cError::cError(char const* fmt, ...)
 {
     ErrorStringCtor(reinterpret_cast<int*>(this), fmt);
 }
+
+// The compiler-generated members, which `throw cError(...)` names.
+cError::~cError() {}
+cError::cError(cError const& other) : mMessage(other.mMessage) {}
 }  // namespace ArgScript
 
 namespace IO {
@@ -70,7 +79,6 @@ bool ReadInt32(IStream* s, int32_t* p, unsigned n, int endian);                 
 }  // namespace IO
 
 namespace Swarm {
-extern void* kDescriptionVtable[];                                                           // 0x013ef094
 
 class cEffectsParser {
 public:
@@ -306,8 +314,7 @@ void SplitModelKernelEffectCommandOnEndBlock();                     // 0x007e020
 void SplitModelKernelCreate();                                      // 0x007e0280
 void SplitModelKernelEffectCommandDeletingDtor();                   // 0x007e02f0
 void SplitModelKernelWrite(void* stream, void* desc);               // 0x007dfbd0
-void SplitControllerCreate();                                       // 0x007dfbf0
-void SplitControllerSysGui();                                       // 0x00c2e4e0
+void *SplitControllerCreate();                                       // 0x007dfbf0
 
 // @ 0x007dfc20
 cSafeDynamicKernelStorage* cSafeDynamicKernelStorage::ConstructFrom(const cSafeDynamicKernelStorage& other)
@@ -408,7 +415,6 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
 // 0x007dfe80: the SplitModelKernelEffect command's constructor (slice s007df780).  The base initialiser
 // AppPropsFields() lives at 0x0083cdd0; the rest sets the command id, the description vtable/refcount/name.
 extern "C" char gSplitModelKernelEffectVtable_007dfe80[];  // 0x01412d64
-extern "C" char gEmptyString_007df780[];                   // 0x01667bac (EASTL empty-string storage)
 struct AppPropsFields_s007dfe80 {
     AppPropsFields_s007dfe80();                 // 0x0083cdd0
     char mPad[0x34];
@@ -438,10 +444,10 @@ SplitModelKernelEffect_s007dfe80::SplitModelKernelEffect_s007dfe80()
     m44 = 0;
     m48 = 0;
     m40 = -1;
-    void* p = (void*)gEmptyString_007df780;
+    void* p = (void*)((char*)gEmptyString16);
     m4c = p;
     m50 = p;
-    m54 = (void*)(gEmptyString_007df780 + 1);
+    m54 = (void*)(((char*)gEmptyString16) + 1);
 }
 
 // @ 0x007dfed0
@@ -681,7 +687,7 @@ void cSplitControllerEffectCommand::Execute(EA::ArgScript::cArguments& args)
     while (*end) ++end;
     mName.assign(start, end);
     if (count > 1)
-        ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x29)));
+        ((void*)((EA::Swarm::cEffectsParser_s535880*)mpEffectsParser)->GetInheritedB((int)(argv), count, (void*)(0x29)));
     RetailParser(mParser)->StartBlock(this);
 }
 
@@ -698,7 +704,6 @@ struct il2c_vc0_007e07f0 {
     virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
     virtual void s32(); virtual void s33(); virtual void s34(); virtual int s35(int);
 };
-struct C_00454cb0_007e07f0 { void FUN_00454cb0(unsigned int, unsigned int); };
 struct C_00a6f090_007e07f0 { void FUN_00a6f090(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x007e07f0
@@ -727,7 +732,7 @@ extern "C" void __fastcall FUN_007e07f0(char* self, int edx_unused, int a4)
     t1014 = (int)strlen((const char*)(t1012));
     t1015 = (int)(t1014 + t1011);
     t1016 = (int)(t1005 + (int)64);
-    ((C_00454cb0_007e07f0*)(t1016))->FUN_00454cb0((unsigned int)(t1011), (unsigned int)(t1015));
+    ((BasicString*)(t1016))->assign((const char *)((unsigned int)(t1011)), (const char *)((unsigned int)(t1015)));
     t1020 = (int)((int)(a4));
     if (t1020 > (int)1) {
         t1021 = (int)(*(int*)((char*)(t1005) + 48));
@@ -751,7 +756,7 @@ struct cBlockCommand_007e0850 : public EA::ArgScript::cCommandBase {
 };
 // the pieces of the command as its inline constructor builds them here
 struct cRefCounted_007e0850 {
-    virtual void v0();
+    virtual void v0() = 0;
     int mRefCount;
     __forceinline cRefCounted_007e0850() : mRefCount(0) {}
 };
@@ -759,10 +764,9 @@ struct cSplitDescription_007e0850 : public cRefCounted_007e0850 {   // virtual t
     __forceinline cSplitDescription_007e0850() {}
     virtual void v0();
 };
-extern "C" char gEmptyString_007e0850[];        // 0x01667bac
 struct cSplitName_007e0850 {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
-    __forceinline cSplitName_007e0850() { mpBegin = gEmptyString_007e0850; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    __forceinline cSplitName_007e0850() { mpBegin = ((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
 };
 struct cSplitControllerEffectNew_007e0850 : public cBlockCommand_007e0850 {   // virtual table 0x01412eec
     EA::Swarm::cEffectsParser* mpEffectsParser; // +0x30
@@ -787,7 +791,7 @@ void* cSplitControllerEffectCommand::ScalarDeletingDestructor(unsigned int flags
 {
     if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin)
         operator delete[](mName.mpBegin);
-    *reinterpret_cast<void***>(&mDesc) = EA::Swarm::kDescriptionVtable;
+    *reinterpret_cast<void***>(&mDesc) = ((void**)kRefCountBaseVtbl);
     DestroyBase();
     if (flags & 1)
         operator delete[](this);
@@ -804,7 +808,7 @@ void InitSplitModelDescriptions(void)
     gSplitModelKernelWriteFunc = reinterpret_cast<int>(&SplitModelKernelWrite);
     gSplitControllerAddCommandsFunc = reinterpret_cast<int>(&SplitControllerAddCommands);
     gSplitControllerCreateFunc = reinterpret_cast<int>(&SplitControllerCreate);
-    gSplitControllerGuiFunc = reinterpret_cast<int>(&SplitControllerSysGui);
+    gSplitControllerGuiFunc = reinterpret_cast<int>(&NoOp);
     gSplitControllerFlagA = 1;
     gSplitControllerFlagB = 1;
 }
@@ -917,7 +921,7 @@ void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
     mName.assign(name, name + strlen(name));
     ((Description_007e0e30&)mDesc) = Description_007e0e30();
     if (count > 1) {
-        Description_007e0e30* const inherited = (Description_007e0e30*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mpEffectsParser)->GetInheritedB((int)argv, count, (void*)0x10);
+        Description_007e0e30* const inherited = (Description_007e0e30*)((EA::Swarm::cEffectsParser_s535880*)mpEffectsParser)->GetInheritedB((int)argv, count, (void*)0x10);
         if (inherited)
             ((Description_007e0e30&)mDesc) = *inherited;
     }

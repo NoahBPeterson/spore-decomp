@@ -32,6 +32,12 @@
 #include "eastl/list.h"
 #include "eastl/string.h"
 #include "SP/GameNounManagerHelpers.h"
+#include <string.h>
+extern wchar_t gEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* kWinProcBaseVtbl[];
+namespace EA { namespace Text { class FontServer; }}
 
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(fabs)
@@ -42,7 +48,7 @@ unsigned int __stdcall GetDoubleClickTime();  // 0x011765e8
 
 // ---- Global allocator, memory pool, vtables, and runtime helpers ----
 struct DefaultMemPool {
-    void* LockedAligned(int size, unsigned n, int align, int a, int b, int c, int d, int e);  // 0x00928a30
+    void *LockedAligned(int size, int n, int align, int a, int b, int c, int d, int e);  // 0x00928a30
 };
 struct AllocHeader {
     EA::Allocator::ICoreAllocator* mpAllocator;
@@ -51,8 +57,6 @@ struct AllocHeader {
 
 extern DefaultMemPool* gDefaultMemPool;  // 0x016c8b44
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
-void __cdecl FreeCaptionBuffer(void* p);  // 0x00f47380  operator delete[]
-void __cdecl ResetVisibleNodes(void* dst, void* src, unsigned int n);  // 0x011e0744
 void SetWindowCursor(int cursor);  // 0x00960020  EA::UTFWin::Window::SetCursor
 void* InitWindowBase(void* window);  // 0x00962a10  EA::UTFWin::Window::Window
 namespace EA { namespace UTFWin { namespace Color {
@@ -73,18 +77,14 @@ inline unsigned int Lerp(unsigned int c1, unsigned int c2, float t)  // 0x007f5e
 
 
 extern EA::UTFWin::SerTypeInfo* kSerTypeTable[0x1000];  // 0x0154eea0
-extern const wchar_t kEmptyString16[];  // 0x01667bac
 extern wchar_t kEmptyString16End;  // 0x01667bae
 
 extern void* kAnimatedIconDrawableVtbl;      // 0x01415350
 extern void* kAnimatedIconDrawableSerVtbl;   // 0x01415338
-extern void* kRefCountVtbl;                  // 0x013fa72c
 extern void* kTreeExpanderDrawableVtbl;      // 0x01445c04
 extern void* kTreeExpanderDrawableSerVtbl;   // 0x01445bec
 extern void* kTreeNodeVtbl;                  // 0x01445c58
 extern void* kTreeNodeRefCountVtbl;          // 0x01445c54
-extern void* kGmeRefCountVtbl;               // 0x013ef094
-extern void* kGmeEditorResBaseVtbl;          // 0x013eb938
 extern void* kWindowNodeSubobjectVtbl;       // 0x01445b68
 extern void* kWinTreeViewSerVtbl;            // 0x01445e60
 extern void* kWinTreeViewWindowVtbl;         // 0x01445d40
@@ -106,13 +106,13 @@ struct TreeNode_s00991520 { int FUN_00991520(unsigned int, unsigned int); };  //
 // ---- EA::Text (no headers for Layout / StyleManager in src/game/include) ----
 namespace EA {
 namespace Text {
-struct Layout {
+class Layout { public:
     uint8_t mStorage[0x37c];
     Layout();                                               // 0x00890f50
-    void SetLayoutFonts(const TextStyle* style, int a, int b);  // 0x0088ffa0
+    void SetLayoutFonts(EA::Text::TextStyle const *style, EA::Text::Layout *a, EA::Text::FontServer *b);  // 0x0088ffa0
     ~Layout();                                              // 0x00890560
-    float GetMaxAscent(int a);                              // 0x00890d20
-    float GetMinDescent(int a);                             // 0x00890e20
+    float GetMaxBaseline(EA::Text::TextStyle const *a);                              // 0x00890d20
+    float GetMinDescent(EA::Text::TextStyle const *a);                             // 0x00890e20
 };
 
 struct StyleManager {
@@ -467,10 +467,10 @@ typedef char TreeNodeRawSizeCheck[(sizeof(TreeNodeRaw) == 0x50) ? 1 : -1];
 // IWinTreeView subobject at +0x20c of WinTreeView; holds the TreeView fields so
 // IWinTreeView methods (which take this = WinTreeView + 0x20c) access fields directly.
 struct IWinTreeViewBase {
-    virtual void Slot0();
-    virtual void Slot1();
+    virtual void Slot0() = 0;
+    virtual void Slot1() = 0;
     virtual ~IWinTreeViewBase() {}
-    virtual void Slot3();
+    virtual void Slot3() = 0;
 };
 
 struct VisibleNodesVec {
@@ -485,7 +485,7 @@ struct VisibleNodesVec {
     TreeNode** erase(TreeNode** first, TreeNode** last)
     {
         unsigned int tailBytes = static_cast<unsigned int>(reinterpret_cast<char*>(mpEnd) - reinterpret_cast<char*>(last));
-        ResetVisibleNodes(first, last, tailBytes);
+        memcpy(first, last, tailBytes);
         mpEnd -= (last - first);
         return first;
     }
@@ -496,7 +496,7 @@ struct VisibleNodesVec {
     ~VisibleNodesVec()
     {
         if (mpBegin && mpBegin[-1] != 0)
-            FreeCaptionBuffer(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -731,16 +731,16 @@ bool Obj::M5BD0(void* out, int, int)
 
 struct AnimatedIconWinBase0 { virtual void v0(); };
 struct AnimatedIconWinBase4 { virtual void v4(); };
-struct AnimatedIconWindowBase : AnimatedIconWinBase0, AnimatedIconWinBase4 {
+struct WindowLayout : AnimatedIconWinBase0, AnimatedIconWinBase4 {
     char pad[0x204];
-    AnimatedIconWindowBase();          // 0x00962a10
+    WindowLayout();          // 0x00962a10
 };
 struct AnimatedIconSeqBase {
-    virtual void vseq();
+    virtual void vseq() = 0;
     AnimatedIconSeqBase() {}
 };
 struct AnimatedIconTimeBase {
-    virtual void vtime();
+    virtual void vtime() = 0;
     AnimatedIconTimeBase() {}
 };
 struct AnimatedIconPtr {
@@ -752,7 +752,7 @@ struct AnimatedIconSequencer {
     AnimatedIconSequencer();                        // 0x00804e20
 };
 
-class cSPUIAnimatedIconWin : public AnimatedIconWindowBase,
+class cSPUIAnimatedIconWin : public WindowLayout,
                              public AnimatedIconSeqBase,
                              public AnimatedIconTimeBase {
 public:
@@ -774,10 +774,10 @@ public:
     EA::Stopwatch mStopwatch;       // +0x250
     AnimatedIconSequencer mSequencer;       // +0x268
 
-    virtual void v0();
-    virtual void v4();
-    virtual void vseq();
-    virtual void vtime();
+    virtual void v0() = 0;
+    virtual void v4() = 0;
+    virtual void vseq() = 0;
+    virtual void vtime() = 0;
 
     cSPUIAnimatedIconWin();
 };
@@ -851,7 +851,7 @@ void AnimatedIconWin::UpdateSpriteLayout()
         EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
         drawable = static_cast<AnimatedIconDrawable*>(AllocAligned(0x14, 4, "UI/AnimatedIconDrawable", alloc));
         if (drawable) {
-            drawable->mpSerVtbl = &kRefCountVtbl;
+            drawable->mpSerVtbl = kWinProcBaseVtbl;
             drawable->mRefCount = 0;
             _ReadWriteBarrier();
             drawable->mpVtbl = &kAnimatedIconDrawableVtbl;
@@ -1047,7 +1047,7 @@ void WinTreeView::CalculateRowHeight()
     unsigned indent = mItemHeight;
     mRowHeight = static_cast<float>(indent);
     if (style && indent == 0) {
-        float a = layout.GetMaxAscent(0);
+        float a = layout.GetMaxBaseline(0);
         float b = layout.GetMinDescent(0);
         mRowHeight = static_cast<float>(ceil(a - b));
     }
@@ -1943,7 +1943,7 @@ void* EA::UTFWinControls::BasicFactory_TreeExpanderDrawable::CreateInstance(void
     TreeExpanderDrawable* p = static_cast<TreeExpanderDrawable*>(AllocAligned(
         0xc, 4, "UTFWin/EA::UTFWinControls::TreeExpanderDrawable", alloc));
     if (p) {
-        p->mpSerVtbl = &kRefCountVtbl;
+        p->mpSerVtbl = kWinProcBaseVtbl;
         p->mRefCount = 0;
         p->mpVtbl = &kTreeExpanderDrawableVtbl;
         p->mpSerVtbl = &kTreeExpanderDrawableSerVtbl;
@@ -1983,10 +1983,10 @@ EA::UTFWinControls::TreeNode::~TreeNode()
                     static_cast<const char*>(static_cast<const void*>(mCaption.mpBegin));
     unsigned int uSpan = static_cast<unsigned int>(span) & 0xfffffffeu;
     if (static_cast<int>(uSpan) > 2 && mCaption.mpBegin != 0)
-        FreeCaptionBuffer(mCaption.mpBegin);
+        operator delete[](mCaption.mpBegin);
     DestroyIntrusiveList(&mChildren.mAnchor);
-    mpRefCountVtbl = &kGmeRefCountVtbl;
-    raw->mpVtbl = &kGmeEditorResBaseVtbl;
+    mpRefCountVtbl = ((void**)kRefCountBaseVtbl);
+    raw->mpVtbl = ((void**)vtbl_cEditorResource);
 }
 
 // @ 0x00991470
@@ -2233,7 +2233,7 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
     if (p != 0)
     {
         p->mRefCount = 0;
-        p->mpRefCountVtbl = &kGmeRefCountVtbl;
+        p->mpRefCountVtbl = ((void**)kRefCountBaseVtbl);
         p->mSiblingNode.mpPrev = 0;
         p->mSiblingNode.mpNext = 0;
         p->mpTreeView = 0;
@@ -2250,8 +2250,8 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
         p->mNodeID = 0;
         p->mFlags = 2;
         _ReadWriteBarrier();
-        p->mpCaptionBegin = kEmptyString16;
-        p->mpCaptionEnd = kEmptyString16;
+        p->mpCaptionBegin = gEmptyString16;
+        p->mpCaptionEnd = gEmptyString16;
         p->mpCaptionCap = &kEmptyString16End;
         _ReadWriteBarrier();
         p->mReserved44 = 0;
@@ -2265,7 +2265,7 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
 __forceinline EA::UTFWinControls::TreeNode::TreeNode()
 {
     TreeNodeRaw* root = static_cast<TreeNodeRaw*>(static_cast<void*>(this));
-    *(void* volatile*)&root->mpRefCountVtbl = &kGmeRefCountVtbl;
+    *(void* volatile*)&root->mpRefCountVtbl = ((void**)kRefCountBaseVtbl);
     mRefCount = 0;
     mpPrev = 0;
     mpNext = 0;
@@ -2281,8 +2281,8 @@ __forceinline EA::UTFWinControls::TreeNode::TreeNode()
     mNodeID = 0;
     mFlags = 2;
     root->mpCaptionCap = &kEmptyString16End;
-    root->mpCaptionBegin = kEmptyString16;
-    root->mpCaptionEnd = kEmptyString16;
+    root->mpCaptionBegin = gEmptyString16;
+    root->mpCaptionEnd = gEmptyString16;
     mReserved44 = 0;
     mpIcon = 0;
     mpUserData = 0;

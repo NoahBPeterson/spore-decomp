@@ -77,20 +77,20 @@ namespace SP {
 cViewer* AppViewer() { return ((cSPApp*)App())->GetViewer(); }
 }
 namespace SP {
-class cSPEditorModel_s005b_1e30 {
+struct cSPEditorModel_s0059_d300 {
  public:
   float GetScale();            // FUN_004adaa0
   bool IsUsingSymmetry();      // FUN_004adc40
 };
 }
 namespace SP {
-class cSPEditorBlock_s005b_1e30 {
+} using namespace ::SP; struct RWXform {
  public:
   virtual void v0();
   virtual void AddRef();
   virtual void Release();
   char pad04[0x28 - 4];
-  cSPEditorModel_s005b_1e30* mEditorModel;   // +0x28
+  cSPEditorModel_s0059_d300* mEditorModel;   // +0x28
   char pad2c[0x48 - 0x2c];
   cSPVector3 mPosition;           // +0x48
   char pad54[0x60 - 0x54];
@@ -98,10 +98,10 @@ class cSPEditorBlock_s005b_1e30 {
   char pad84[0xa8 - 0x84];
   cSPMatrix3_s005b_1e30 mTransform;          // +0xa8
   char padCC[0x33c - 0xcc];
-  cSPEditorBlock_s005b_1e30* mParent;        // +0x33c
+  RWXform* mParent;        // +0x33c
   void SetHighlight(int color, int a, int b, int c);   // FUN_0043a5e0
   void SetVecC(cSPVector3 v);                           // Tracker::SetVecC 0x00438270
-};
+}; namespace SP { using ::RWXform;
 }
 namespace SP {
 class cSPEditorSkinManager_s005b_1e30 {
@@ -111,21 +111,21 @@ class cSPEditorSkinManager_s005b_1e30 {
 };
 }
 namespace SP {
-class cSPEditorAnimatedEventInfo_s005b_1e30 {
+} using namespace ::SP; class AnimEventInfo {
  public:
-  cSPEditorAnimatedEventInfo_s005b_1e30();   // 0x0059d960
+  AnimEventInfo();   // 0x0059d960
   virtual void v0();
   virtual void AddRef();
   virtual void Release();
-  void MessageSend(uint32_t id, cSPEditorBlock_s005b_1e30* block, cSPEditorModel_s005b_1e30* model, int a, int b, float c, int d, int e, float f);   // 0x0059d8b0
+  void MessageSend(uint32_t id, RWXform* block, cSPEditorModel_s0059_d300* model, int a, int b, float c, int d, int e, float f);   // 0x0059d8b0
   char pad[0x30 - 4];
-};
+}; namespace SP { using ::AnimEventInfo;
 }
 namespace SP {
 class cEditorMsgSink {
  public:
   void Fire(uint32_t id);                                       // FUN_0045b150
-  void FireBlock(uint32_t id, bool a, cSPEditorBlock_s005b_1e30* block, int b);   // FUN_0045ae40
+  void FireBlock(uint32_t id, bool a, RWXform* block, int b);   // FUN_0045ae40
 };
 }
 namespace SP {
@@ -151,21 +151,21 @@ cInputObj* GetInputObj();   // FUN_0067cab0
 }
 namespace SP {
 namespace EditorUtils {
-void RepinBlockToTorso(cSPEditorBlock_s005b_1e30* block, cSPVector3 pos, cSPMatrix3_s005b_1e30 orient, int flag);   // 0x0049fbd0
+void RepinBlockToTorso(RWXform* block, cSPVector3 pos, cSPMatrix3_s005b_1e30 orient, int flag);   // 0x0049fbd0
 }
 }
 namespace SP {
 namespace EditorUtils {
-void DeleteInvalidBlocks(cSPEditorBlock_s005b_1e30* block, void* pileList);                              // 0x004a6f10
+void DeleteInvalidBlocks(RWXform* block, void* pileList);                              // 0x004a6f10
 }
 }
 namespace SP {
 namespace EditorUtils {
-void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_1e30* block, void* pileList, int state);             // 0x004a7f30
+void SetSymmetricBlocksUIState(RWXform* block, void* pileList, int state);             // 0x004a7f30
 }
 }
 namespace SP {
-void BuildPileList(cSPEditorBlock_s005b_1e30* block, void* pileList, int flag);                          // 0x0048c790
+void BuildPileList(RWXform* block, void* pileList, int flag);                          // 0x0048c790
 }
 namespace SP {
 cSPMatrix3_s005b_1e30* Matrix3FromQuaternion(cSPMatrix3_s005b_1e30* out, const cSPQuaternion_s005b_1e30* q);                   // 0x0059c190
@@ -183,8 +183,8 @@ class RefCountVTemplate_s005b_1e30 {
  public:
   RefCountVTemplate_s005b_1e30() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s005b_1e30() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -220,11 +220,11 @@ T* remove(T* first, T* last, const T& value) {
 cSPVector3 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
 void WorldToScreen(const cSPVector3* world, float* outX, float* outY);                      // FUN_004a3760
 extern "C" cSPMatrix3_s005b_1e30* Matrix3_Transposed(cSPMatrix3_s005b_1e30* out, const float* rot) throw(...);                                   // FUN_0041ded0
-cSPVector3 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0
-void RemoveSymmetricPartners(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                    // FUN_004961d0
-void ClearSymmetry(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                              // FUN_004a8860
-void GetMissPlane(SP::cSPEditorBlock_s005b_1e30* block, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal);   // FUN_0049b8b0
-float GetAlignmentPosition(SP::cSPEditorBlock_s005b_1e30* block, void* pileList, cSPVector3 pos, cSPMatrix3_s005b_1e30 m2,
+cSPVector3 GetBlockVecC(SP::RWXform* block);                                         // FUN_0049a0c0
+void RemoveSymmetricPartners(SP::RWXform* block, void* pileList);                    // FUN_004961d0
+void ClearSymmetry(SP::RWXform* block, void* pileList);                              // FUN_004a8860
+void GetMissPlane(SP::RWXform* block, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal);   // FUN_0049b8b0
+float GetAlignmentPosition(SP::RWXform* block, void* pileList, cSPVector3 pos, cSPMatrix3_s005b_1e30 m2,
                            float* a, float* b, bool* c, int d, cSPMatrix3_s005b_1e30 m1);               // SP::EditorUtils::GetAlignmentPosition 0x00490a70
 cSPQuaternion_s005b_1e30 Lerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t);               // FUN_005b1cd0
 namespace SP {
@@ -243,10 +243,10 @@ class cSPEditorManipulationObject_s005b_1e30 {
 namespace SP {
 class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e30, public EA::RefCountVTemplate_s005b_1e30<int> {
  public:
-  EA::AutoRefCount<cSPEditorBlock_s005b_1e30> mBlock;                  // +0x1c
-  EA::AutoRefCount<cSPEditorBlock_s005b_1e30> mBumpedBlock;            // +0x20
-  cSPEditorBlock_s005b_1e30* mOriginalParent;                          // +0x24
-  eastl::sp_vector<EA::AutoRefCount<cSPEditorBlock_s005b_1e30> > mPileList;   // +0x28
+  EA::AutoRefCount<RWXform> mBlock;                  // +0x1c
+  EA::AutoRefCount<RWXform> mBumpedBlock;            // +0x20
+  RWXform* mOriginalParent;                          // +0x24
+  eastl::sp_vector<EA::AutoRefCount<RWXform> > mPileList;   // +0x28
   cSPVector3 mMouseOffset;                                  // +0x3c
   EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> mSkin;             // +0x48
   bool mUseOffset;                                          // +0x4c
@@ -278,7 +278,7 @@ class cSPEditorManipulationPinning : public cSPEditorManipulationObject_s005b_1e
   cSPEditorManipulationPinning();
   ~cSPEditorManipulationPinning();
   bool OnMouseUp(int button, float x, float y, int modifiers);
-  void Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3 mouseOffset,
+  void Init(const EA::AutoRefCount<RWXform>& block, cSPVector3 mouseOffset,
             EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor);
   bool DoOnMouseDown(int button, float x, float y, int modifiers);
   void Update(float dt);
@@ -388,10 +388,10 @@ class vector_s005b_2d90 {
 };
 }
 namespace SP {
-class cSPEditorBlock_s005b_2d90;
+class cSPEditorBlock_s004a_c610;
 }
 namespace SP {
-typedef eastl::vector_s005b_2d90<EA::AutoRefCount<cSPEditorBlock_s005b_2d90> > PileList;
+typedef eastl::vector_s005b_2d90<EA::AutoRefCount<cSPEditorBlock_s004a_c610> > PileList;
 }
 namespace SP {
 class cSPEditorModel_s005b_2d90 {
@@ -419,9 +419,9 @@ enum {
 };
 }
 namespace SP {
-class cSPEditorBlock_s005b_2d90 {
+class cSPEditorBlock_s004a_c610 {
  public:
-  virtual ~cSPEditorBlock_s005b_2d90();
+  virtual ~cSPEditorBlock_s004a_c610();
   virtual int AddRef();
   virtual int Release();
   uint32_t pad04[(0x28 - 0x04) / 4];
@@ -439,13 +439,13 @@ class cSPEditorBlock_s005b_2d90 {
   uint32_t pad114[(0x18c - 0x114) / 4];
   void* mpPhysicsBlock;                  // +0x18c
   uint32_t pad190[(0x33c - 0x190) / 4];
-  cSPEditorBlock_s005b_2d90* mpParent;              // +0x33c (AutoRefCount)
+  cSPEditorBlock_s004a_c610* mpParent;              // +0x33c (AutoRefCount)
   uint32_t pad340[(0x3c8 - 0x340) / 4];
   bool pad3c8;
   bool mIsOnGround;                      // +0x3c9
   uint8_t pad3ca[2];
   uint32_t pad3cc[(0x3e0 - 0x3cc) / 4];
-  cSPEditorBlock_s005b_2d90* mpSymmetricBlock;      // +0x3e0 (AutoRefCount)
+  cSPEditorBlock_s004a_c610* mpSymmetricBlock;      // +0x3e0 (AutoRefCount)
   uint32_t pad3e4[(0xdc8 - 0x3e4) / 4];
   uint32_t mBooleanAttributes[2];        // +0xdc8 (bitset)
 
@@ -459,8 +459,8 @@ class cSPEditorBlock_s005b_2d90 {
   void SetUserOrientation(cSPMatrix3_s005b_2d90 orientation);                 // 0x0043ffa0
   int GetSymmetrySign();                                           // 0x0044f220
   int CalculateSymmetrySign();                                     // 0x0044f240
-  void RemoveChild(cSPEditorBlock_s005b_2d90* child);                         // 0x00438a40
-  void AddChild(cSPEditorBlock_s005b_2d90* child);                            // 0x00438700
+  void RemoveChild(cSPEditorBlock_s004a_c610* child);                         // 0x00438a40
+  void AddChild(cSPEditorBlock_s004a_c610* child);                            // 0x00438700
   cSPVector3_s005b_2d90 GetTrianglePickDirection(bool b);                     // 0x00438120
   void RecordPosition(int triangle, cSPVector3_s005b_2d90 position, cSPVector3_s005b_2d90 direction, bool b);  // 0x004370a0
   void UpdateAfterMove();                                          // 0x0044ede0 (name guessed)
@@ -481,7 +481,7 @@ class cSPEditorEffects {
   void SetVisibility(uint32_t id, bool visible);                   // 0x0045b110
   int Get(uint32_t id);                                            // 0x0045b210
   void Stop(uint32_t id);                                          // 0x0045b000
-  void SetTransform(uint32_t id, cSPEditorBlock_s005b_2d90* block);           // 0x0045b080
+  void SetTransform(uint32_t id, cSPEditorBlock_s004a_c610* block);           // 0x0045b080
   void SetTransform(uint32_t id, const EA::Swarm::cTransform_s005b_2d90& t);  // 0x0045b040
 };
 }
@@ -510,35 +510,35 @@ cCursorManager* CursorManager();                                   // 0x0067cab0
 }
 namespace SP {
 namespace EditorUtils {
-bool MoveBlockAndPile(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 position, cSPMatrix3_s005b_2d90 orientation, bool b);  // 0x0049fbd0
+bool MoveBlockAndPile(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90 position, cSPMatrix3_s005b_2d90 orientation, bool b);  // 0x0049fbd0
 }
 }
 namespace SP {
 namespace EditorUtils {
-int GetOrientToSurfaces(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
+int GetOrientToSurfaces(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
                         EA::AutoRefCount<cSPEditorSkinManager_s005b_2d90> skin, cSPVector3_s005b_2d90& hitPoint,
                         cSPVector3_s005b_2d90& hitNormal, PileList& pileList);                                 // 0x00499410
 }
 }
 namespace SP {
 namespace EditorUtils {
-cSPEditorBlock_s005b_2d90* GetSnapPoint(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
+cSPEditorBlock_s004a_c610* GetSnapPoint(cSPEditorBlock_s004a_c610* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
                              cSPVector3_s005b_2d90 direction, cSPVector3_s005b_2d90& snapPoint);                         // 0x004a3dc0
 }
 }
 namespace SP {
 namespace EditorUtils {
-void UnsnapBlock(cSPEditorBlock_s005b_2d90* block);                                                           // 0x004a1070
+void UnsnapBlock(cSPEditorBlock_s004a_c610* block);                                                           // 0x004a1070
 }
 }
 namespace SP {
 namespace EditorUtils {
-void RecordBlockAndPileHistory(cSPEditorBlock_s005b_2d90* block, PileList& pileList);                         // 0x004961d0
+void RecordBlockAndPileHistory(cSPEditorBlock_s004a_c610* block, PileList& pileList);                         // 0x004961d0
 }
 }
 namespace SP {
 namespace EditorUtils {
-bool MoveBlockOrientToSurfaces(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
+bool MoveBlockOrientToSurfaces(cSPEditorBlock_s004a_c610* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
                                cSPVector3_s005b_2d90 direction, EA::AutoRefCount<cSPEditorSkinManager_s005b_2d90> skin,
                                cSPVector3_s005b_2d90& stackingPosition, cSPVector3_s005b_2d90* pickNormal, bool animate,
                                bool b);                                                            // 0x0049a2a0
@@ -546,62 +546,62 @@ bool MoveBlockOrientToSurfaces(cSPEditorBlock_s005b_2d90* block, PileList& pileL
 }
 namespace SP {
 namespace EditorUtils {
-void CalculateMissPlane(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 direction, cSPVector3_s005b_2d90* planePosition,
+void CalculateMissPlane(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90 direction, cSPVector3_s005b_2d90* planePosition,
                         cSPVector3_s005b_2d90* planeNormal);                                                  // 0x0049b8b0
 }
 }
 namespace SP {
 namespace EditorUtils {
-void PlaceBlockInScene(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
+void PlaceBlockInScene(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
                        cSPVector3_s005b_2d90 planePosition, cSPVector3_s005b_2d90 planeNormal, bool b);                 // 0x0049bcc0
 }
 }
 namespace SP {
 namespace EditorUtils {
-void SnapBlockToSocket(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPEditorBlock_s005b_2d90* parent);         // 0x004a29a0
+void SnapBlockToSocket(cSPEditorBlock_s004a_c610* block, PileList& pileList, cSPEditorBlock_s004a_c610* parent);         // 0x004a29a0
 }
 }
 namespace SP {
 namespace EditorUtils {
-void CheckAndSnapBlockToPlaneOfSymmetry(cSPEditorBlock_s005b_2d90* block, bool b, float scale, bool c);       // 0x004982b0
+void CheckAndSnapBlockToPlaneOfSymmetry(cSPEditorBlock_s004a_c610* block, bool b, float scale, bool c);       // 0x004982b0
 }
 }
 namespace SP {
 namespace EditorUtils {
-bool CheckAndSnapBlockToPlaneOfSymmetry(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90& position,
+bool CheckAndSnapBlockToPlaneOfSymmetry(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90& position,
                                         cSPMatrix3_s005b_2d90& orientation, cSPMatrix3_s005b_2d90& userOrientation,
                                         bool a, float scale, bool b, bool c);                     // 0x00498470
 }
 }
 namespace SP {
 namespace EditorUtils {
-cSPEditorBlock_s005b_2d90* PickBlocks(PileList& pickList, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
+cSPEditorBlock_s004a_c610* PickBlocks(PileList& pickList, cSPVector3_s005b_2d90 origin, cSPVector3_s005b_2d90 direction,
                            cSPVector3_s005b_2d90& pickPoint, cSPVector3_s005b_2d90& pickNormal, int* triangleIndex,
                            bool& hitHull, int* pickLevel);                                         // 0x004a4840
 }
 }
 namespace SP {
 namespace EditorUtils {
-cSPMatrix3_s005b_2d90 CalculateTopOrientation(cSPEditorBlock_s005b_2d90* parent, cSPVector3_s005b_2d90 position);                   // 0x0049b460
+cSPMatrix3_s005b_2d90 CalculateTopOrientation(cSPEditorBlock_s004a_c610* parent, cSPVector3_s005b_2d90 position);                   // 0x0049b460
 }
 }
 namespace SP {
 namespace EditorUtils {
-bool GetRotationAndPositionBasedOnBehavior(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90& position,
+bool GetRotationAndPositionBasedOnBehavior(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90& position,
                                            cSPMatrix3_s005b_2d90& orientation, cSPVector3_s005b_2d90 oldPosition,
                                            bool a, bool isOnTopOfParent);                         // 0x004942b0
 }
 }
 namespace SP {
 namespace EditorUtils {
-float GetAlignmentPosition(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPVector3_s005b_2d90 position,
+float GetAlignmentPosition(cSPEditorBlock_s004a_c610* block, PileList& pileList, cSPVector3_s005b_2d90 position,
                            cSPMatrix3_s005b_2d90 orientation, cSPVector3_s005b_2d90& newPosition, cSPMatrix3_s005b_2d90& newOrientation,
                            bool& setOnGround, bool isOnTopOfParent, cSPMatrix3_s005b_2d90 oldOrientation);   // 0x00490a70
 }
 }
 namespace SP {
 namespace EditorUtils {
-cSPEditorBlock_s005b_2d90* PickBlockForPinning(cSPEditorBlock_s005b_2d90* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
+cSPEditorBlock_s004a_c610* PickBlockForPinning(cSPEditorBlock_s004a_c610* block, PileList& pileList, cSPVector3_s005b_2d90 origin,
                                     cSPVector3_s005b_2d90 direction, cSPVector3_s005b_2d90& hitPoint, cSPVector3_s005b_2d90& hitNormal,
                                     bool& hitHull, int* triangleIndex);                           // 0x004a4d60
 }
@@ -612,39 +612,39 @@ namespace EditorUtils {
 }
 namespace SP {
 namespace EditorUtils {
-cSPEditorBlock_s005b_2d90* GetSurfaceSnapReplace(cSPEditorBlock_s005b_2d90* block, cSPVector3_s005b_2d90 position);                // 0x004a3c70
+cSPEditorBlock_s004a_c610* GetSurfaceSnapReplace(cSPEditorBlock_s004a_c610* block, cSPVector3_s005b_2d90 position);                // 0x004a3c70
 }
 }
 namespace SP {
 namespace EditorUtils {
-bool UnsnapReplaceBlock(cSPEditorBlock_s005b_2d90* block);                                                    // 0x004a1e10
+bool UnsnapReplaceBlock(cSPEditorBlock_s004a_c610* block);                                                    // 0x004a1e10
 }
 }
 namespace SP {
 namespace EditorUtils {
-bool DoSnapReplace(cSPEditorBlock_s005b_2d90* block, cSPEditorBlock_s005b_2d90* replace, cSPVector3_s005b_2d90& position,
+bool DoSnapReplace(cSPEditorBlock_s004a_c610* block, cSPEditorBlock_s004a_c610* replace, cSPVector3_s005b_2d90& position,
                    cSPMatrix3_s005b_2d90& orientation);                                                       // 0x004a2350
 }
 }
 namespace SP {
 namespace EditorUtils {
-void DoPlaneOfSymmetryEffect(cSPEditorBlock_s005b_2d90* block, bool wasOnPlane);                              // 0x004983d0
+void DoPlaneOfSymmetryEffect(cSPEditorBlock_s004a_c610* block, bool wasOnPlane);                              // 0x004983d0
 }
 }
 namespace SP {
 namespace EditorUtils {
-void SetSymmetricBlocksUIState(cSPEditorBlock_s005b_2d90* block, PileList* pileList, bool b);                 // 0x004a7f30
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_c610* block, PileList* pileList, bool b);                 // 0x004a7f30
 }
 }
 namespace SP {
 namespace EditorUtils {
-void MarkInvalidBlocks(cSPEditorBlock_s005b_2d90* block, PileList* pileList, bool a, bool b, bool c, bool d,
+void MarkInvalidBlocks(cSPEditorBlock_s004a_c610* block, PileList* pileList, bool a, bool b, bool c, bool d,
                        bool e, bool f);                                                            // 0x004a6d20
 }
 }
 namespace SP {
 namespace EditorUtils {
-cSPVector3_s005b_2d90 GetNearestBlockDirection(cSPEditorBlock_s005b_2d90* block);                                        // 0x0049a0c0
+cSPVector3_s005b_2d90 GetNearestBlockDirection(cSPEditorBlock_s004a_c610* block);                                        // 0x0049a0c0
 }
 }
 namespace SP {
@@ -665,9 +665,9 @@ class cSPEditorManipulationPinning_s005b_2d90 {
   float mInitialY;                                    // +0x10
   void* mRefCountVtbl;                                // +0x14
   int mRefCount;                                      // +0x18
-  cSPEditorBlock_s005b_2d90* mBlock;                             // +0x1c (AutoRefCount)
-  EA::AutoRefCount<cSPEditorBlock_s005b_2d90> mBumpedBlock;      // +0x20
-  cSPEditorBlock_s005b_2d90* mOriginalParent;                    // +0x24
+  cSPEditorBlock_s004a_c610* mBlock;                             // +0x1c (AutoRefCount)
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610> mBumpedBlock;      // +0x20
+  cSPEditorBlock_s004a_c610* mOriginalParent;                    // +0x24
   PileList mPileList;                                 // +0x28
   cSPVector3_s005b_2d90 mMouseOffset;                            // +0x3c
   EA::AutoRefCount<cSPEditorSkinManager_s005b_2d90> mSkin;       // +0x48
@@ -750,25 +750,25 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
   if (mChangedObject) {
     if (mOriginalParent) {
       if (mBlock.mpObject->mParent) {
-        EA::AutoRefCount<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
+        EA::AutoRefCount<AnimEventInfo> info(new ("Editor", 0, 0, 0, 0) AnimEventInfo());
         info->MessageSend(0xda95baa5, mBlock.mpObject, mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel, 0, 0,
                           0.0f, 0, -1, 1.0f);
       } else {
-        EA::AutoRefCount<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
+        EA::AutoRefCount<AnimEventInfo> info(new ("Editor", 0, 0, 0, 0) AnimEventInfo());
         info->MessageSend(0x0428e920, mBlock.mpObject, mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel, 0, 0,
                           0.0f, 0, -1, 1.0f);
       }
     } else if (mBlock.mpObject->mParent) {
-      EA::AutoRefCount<cSPEditorAnimatedEventInfo_s005b_1e30> info(new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_1e30());
+      EA::AutoRefCount<AnimEventInfo> info(new ("Editor", 0, 0, 0, 0) AnimEventInfo());
       info->MessageSend(0x8e04ce1a, mBlock.mpObject, mBlock.mpObject == 0 ? 0 : mBlock.mpObject->mEditorModel, 0, 0,
                         0.0f, 0, -1, 1.0f);
     }
   }
 
   if (mBlock.mpObject->mParent) {
-    cSPEditorBlock_s005b_1e30* parent = mBlock.mpObject->mParent;
+    RWXform* parent = mBlock.mpObject->mParent;
     parent->SetHighlight(mParentPreviousState, 1, 0, 1);
-    cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
+    RWXform* b = mBlock.mpObject;
     b->SetVecC(*(cSPVector3*)&b->mRot[3]);
   }
   EditorUtils::DeleteInvalidBlocks(mBlock.mpObject, &mPileList);
@@ -778,7 +778,7 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
 
 // @ 0x005b2180
 namespace SP {
-void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s005b_1e30>& block, cSPVector3 mouseOffset, EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor)
+void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<RWXform>& block, cSPVector3 mouseOffset, EA::AutoRefCount<cSPEditorSkinManager_s005b_1e30> skin, bool manipulateCursor)
 {
   mManipulateCursor = manipulateCursor;
   mBlock = block.mpObject;
@@ -797,7 +797,7 @@ void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s0
     mMouseOffset3D.x = (m[6] * nz + m[3] * ny) + m[0] * nx;
     mMouseOffset3D.y = (m[7] * nz + m[4] * ny) + m[1] * nx;
     mMouseOffset3D.z = (m[8] * nz + m[5] * ny) + m[2] * nx;
-    cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
+    RWXform* b = mBlock.mpObject;
     if (b->mParent == 0)
       b->SetVecC(GetBlockVecC(b));
   }
@@ -863,7 +863,7 @@ void cSPEditorManipulationPinning::Update(float dt)
   cSPVector3 origin, dir;
   AppViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
-  cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
+  RWXform* b = mBlock.mpObject;
   cSPVector3 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
   cSPVector3 newPos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
   cSPMatrix3_s005b_1e30 m(b->mTransform);
@@ -900,7 +900,7 @@ void cSPEditorManipulationPinning::Update(float dt)
 namespace SP {
 bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, int modifiers)
 {
-  cSPEditorModel_s005b_1e30* model = mBlock.mpObject->mEditorModel;
+  cSPEditorModel_s0059_d300* model = mBlock.mpObject->mEditorModel;
   mX = (int)x;
   mY = (int)y;
   if (mBlock.mpObject) {
@@ -912,7 +912,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
   mDistanceAlongOffset = 0.0f;
   mPileList.erase(mPileList.mpBegin, mPileList.mpEnd);
   BuildPileList(mBlock.mpObject, &mPileList, 0);
-  EA::AutoRefCount<cSPEditorBlock_s005b_1e30>* end = mPileList.mpEnd;
+  EA::AutoRefCount<RWXform>* end = mPileList.mpEnd;
   mPileList.erase(eastl::remove(mPileList.mpBegin, end, mBlock), end);
   RemoveSymmetricPartners(mBlock.mpObject, &mPileList);
   if (!model->IsUsingSymmetry())
@@ -985,14 +985,14 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
   AppViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPVector3_s005b_2d90 originalPosition = mBlock->mPosition;
-  cSPEditorBlock_s005b_2d90* originalParent = mBlock->mpParent;
+  cSPEditorBlock_s004a_c610* originalParent = mBlock->mpParent;
 
   cSPVector3_s005b_2d90 skinHitPoint;
   cSPVector3_s005b_2d90 skinHitNormal;
   int orientResult = EditorUtils::GetOrientToSurfaces(mBlock, origin, dir, mSkin, skinHitPoint,
                                                       skinHitNormal, mPileList);
   cSPVector3_s005b_2d90 snapHitPoint;
-  cSPEditorBlock_s005b_2d90* snapParent = EditorUtils::GetSnapPoint(mBlock, mPileList, origin, dir, snapHitPoint);
+  cSPEditorBlock_s004a_c610* snapParent = EditorUtils::GetSnapPoint(mBlock, mPileList, origin, dir, snapHitPoint);
 
   bool shouldSnap = false;
   bool needToRePin = false;
@@ -1040,8 +1040,8 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
     if (mBlock->mpParent) {
       cSPVector3_s005b_2d90 physicsPickPoint = mBlock->mPosition;
       cSPVector3_s005b_2d90 physicsPickNormal = pickNormal;
-      eastl::vector_s005b_2d90<EA::AutoRefCount<cSPEditorBlock_s005b_2d90> > pickList;
-      pickList.push_back(EA::AutoRefCount<cSPEditorBlock_s005b_2d90>(mBlock->mpParent));
+      eastl::vector_s005b_2d90<EA::AutoRefCount<cSPEditorBlock_s004a_c610> > pickList;
+      pickList.push_back(EA::AutoRefCount<cSPEditorBlock_s004a_c610>(mBlock->mpParent));
       int physicsTriangleIndex;
       bool hitHull;
       int pickLevel = 2;
@@ -1081,7 +1081,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
         shouldSnap = true;
         cSPVector3_s005b_2d90 hitPoint;
         cSPVector3_s005b_2d90 hitNormal;
-        cSPEditorBlock_s005b_2d90* pinBlock = EditorUtils::PickBlockForPinning(
+        cSPEditorBlock_s004a_c610* pinBlock = EditorUtils::PickBlockForPinning(
             mBlock, mPileList, newPosition - newRotation.yAxis * 10.0f, newRotation.yAxis, hitPoint,
             hitNormal, hitHull2, &triangleIndex);
         cSPVector3_s005b_2d90 alignmentDistance = hitPoint - newPosition;
@@ -1125,12 +1125,12 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
       if (mBlock->mpParent && mBlock->mpParent->GetBooleanAttribute(kAttrHasBallAndSocket) &&
           mBlock->GetSymmetrySign() == 0 && mBlock->mpParent->GetSymmetrySign() != 0 &&
           mBlock->mpParent->mpParent) {
-        cSPEditorBlock_s005b_2d90* grandParent = mBlock->mpParent->mpParent;
+        cSPEditorBlock_s004a_c610* grandParent = mBlock->mpParent->mpParent;
         mBlock->mpParent->RemoveChild(mBlock);
         grandParent->AddChild(mBlock);
       }
 
-      cSPEditorBlock_s005b_2d90* replaceBlock = EditorUtils::GetSurfaceSnapReplace(mBlock, newPosition);
+      cSPEditorBlock_s004a_c610* replaceBlock = EditorUtils::GetSurfaceSnapReplace(mBlock, newPosition);
       if (replaceBlock) {
         if (replaceBlock != mBumpedBlock && mBumpedBlock)
           EditorUtils::UnsnapReplaceBlock(mBumpedBlock);

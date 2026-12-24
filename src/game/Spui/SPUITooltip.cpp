@@ -12,6 +12,7 @@
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
 #include "SP/EditorBaseHelpers.h"
+#include "Spui/SPUIHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct WindowAreaVec4;
@@ -68,7 +69,7 @@ struct TooltipManager {
     int  ShouldDisplayDetailedTooltip();
     void SetTooltipText(int a, int b);
     void MakeFullyVisibleInMainWindow(int dummy);
-    bool LoadProps();
+    bool LoadTooltipProps();
 };
 // ---- items of slice s00834a00 end
 
@@ -83,7 +84,7 @@ template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
 namespace SPUIHelpers { void  __cdecl AnchorTooltipToWindow(void*, void*, int); }            // 0x808b20
-float __cdecl SPUI_GetElapsedSeconds();                   // 0x805080
+
 uint32_t __cdecl SPKeyFromName(void*, const wchar_t*, int, int); // 0x68d840
 struct WString {
     wchar_t* mpBegin;
@@ -140,14 +141,14 @@ static cSPUITooltipManager* GetTooltipMgr() {
     void* p = g_tooltipMgrPtr;
     return p ? (cSPUITooltipManager*)((char*)p - 8) : 0;
 }
-struct IWinProc { virtual void wp0(); };
-struct ISerializable { virtual void se0(); };
+struct IWinProc { virtual void wp0() = 0; };
+struct ISerializable { virtual void se0() = 0; };
 struct CustomWinProc : IWinProc, ISerializable, MultiHeapObject {
     int mRefCount;
     CustomWinProc() : mRefCount(0) {}
     ~CustomWinProc() {}
 };
-struct cSPUITooltipWinProc_s0083_56e0 : CustomWinProc {
+struct cSPUITooltipWinProc_s0063_4490_b : CustomWinProc {
     WString  mLayoutName;            // +0xc
     uint32_t mWindowID;              // +0x1c
     uint32_t mDetailWindowID;        // +0x20
@@ -162,11 +163,11 @@ struct cSPUITooltipWinProc_s0083_56e0 : CustomWinProc {
     void*    mpMyWindow;             // +0x60
     uint32_t mUnk64;                 // +0x64
 
-    cSPUITooltipWinProc_s0083_56e0();
-    cSPUITooltipWinProc_s0083_56e0(const wchar_t* layout, uint32_t windowID, const wchar_t* tooltip,
+    cSPUITooltipWinProc_s0063_4490_b();
+    cSPUITooltipWinProc_s0063_4490_b(const wchar_t* layout, uint32_t windowID, const wchar_t* tooltip,
                         float* offset, uint32_t behavior, const wchar_t* detail,
                         uint32_t detailWindowID);
-    ~cSPUITooltipWinProc_s0083_56e0();
+    ~cSPUITooltipWinProc_s0063_4490_b();
     void Destroy();
     void SetText(const wchar_t* text, void* data, char bImmediate);  // 0x00835ed0 (cSPUITooltipWinProc::SetText)
     uint32_t DoMessage(void* pWindow, int* msg);
@@ -341,7 +342,7 @@ struct PropListSource {
 };
 
 // @ 0x00835610
-bool TooltipManager::LoadProps()
+bool TooltipManager::LoadTooltipProps()
 {
     void* pm = SP::PropertyManager();
     if (void* p = props) { props = 0; ((VFv)VT(p)[4 / 4])(p); }
@@ -465,7 +466,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
 }
 
 // @ 0x00835a50
-uint32_t cSPUITooltipWinProc_s0083_56e0::DoMessage(void* pWindow, int* msg)
+uint32_t cSPUITooltipWinProc_s0063_4490_b::DoMessage(void* pWindow, int* msg)
 {
     uint32_t result = 0;
     cSPUITooltipManager* mgr = GetTooltipMgr();
@@ -492,12 +493,12 @@ uint32_t cSPUITooltipWinProc_s0083_56e0::DoMessage(void* pWindow, int* msg)
             }
             if (bChanged) {
                 if (mbMouseOver) {
-                    mgr->mElapsedRolloverTime = SPUI_GetElapsedSeconds();
+                    mgr->mElapsedRolloverTime = SPUIHelpers::GetElapsedSeconds();
                     return result & 0xffffff00u;
                 }
                 result = mgr->ShowTooltip(0, 0, (float*)&mKeyInstance, mWindowID,
                                           (float*)&mTooltipOffsetPosition, 0, 0xffffffff, 0, 0);
-                mgr->mMousedOffTime = SPUI_GetElapsedSeconds();
+                mgr->mMousedOffTime = SPUIHelpers::GetElapsedSeconds();
             }
         }
         break;
@@ -555,7 +556,7 @@ uint32_t cSPUITooltipWinProc_s0083_56e0::DoMessage(void* pWindow, int* msg)
 }
 
 // @ 0x00835cc0
-cSPUITooltipWinProc_s0083_56e0::cSPUITooltipWinProc_s0083_56e0()
+cSPUITooltipWinProc_s0063_4490_b::cSPUITooltipWinProc_s0063_4490_b()
 : mLayoutName(L"Tooltips"),
       mWindowID(0x3754e6c),
       mDetailWindowID(0x3754e6c),
@@ -577,22 +578,22 @@ cSPUITooltipWinProc_s0083_56e0::cSPUITooltipWinProc_s0083_56e0()
 
 extern char vtbl_TooltipWinProc_IWinProc[];      // 0x0141af08
 extern char vtbl_TooltipWinProc_ISerializable[]; // 0x0141aeec
-extern char vtbl_DefaultRefCounted[];           // 0x013eb938
+extern "C" char vtbl_cEditorResource[];           // 0x013eb938
 
 // @ 0x00835d90
-void cSPUITooltipWinProc_s0083_56e0::Destroy()
+void cSPUITooltipWinProc_s0063_4490_b::Destroy()
 {
     *(void**)this = vtbl_TooltipWinProc_IWinProc;
     *(void**)((char*)this + 4) = vtbl_TooltipWinProc_ISerializable;
     mTooltipDetailString.DeallocateSelf();
     mTooltipString.DeallocateSelf();
     mLayoutName.DeallocateSelf();
-    *(void* volatile*)((char*)this + 4) = vtbl_DefaultRefCounted;
-    *(void* volatile*)this = vtbl_DefaultRefCounted;
+    *(void* volatile*)((char*)this + 4) = vtbl_cEditorResource;
+    *(void* volatile*)this = vtbl_cEditorResource;
 }
 
 // @ 0x00835e30
-cSPUITooltipWinProc_s0083_56e0::cSPUITooltipWinProc_s0083_56e0(const wchar_t* layout, uint32_t windowID, const wchar_t* tooltip, float* offset, uint32_t behavior, const wchar_t* detail, uint32_t detailWindowID)
+cSPUITooltipWinProc_s0063_4490_b::cSPUITooltipWinProc_s0063_4490_b(const wchar_t* layout, uint32_t windowID, const wchar_t* tooltip, float* offset, uint32_t behavior, const wchar_t* detail, uint32_t detailWindowID)
 : mLayoutName(layout),
       mWindowID(windowID),
       mDetailWindowID(detailWindowID),
@@ -609,7 +610,7 @@ cSPUITooltipWinProc_s0083_56e0::cSPUITooltipWinProc_s0083_56e0(const wchar_t* la
 }
 
 // @ 0x00835ed0
-void cSPUITooltipWinProc_s0083_56e0::SetText(const wchar_t* text, void* data, char bImmediate)
+void cSPUITooltipWinProc_s0063_4490_b::SetText(const wchar_t* text, void* data, char bImmediate)
 {
     if (text) {
         mTooltipString.assign(text, text + CharStrlen(text));

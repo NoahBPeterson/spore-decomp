@@ -1,4 +1,9 @@
 #include <intrin.h>
+#include <new>
+#include "SP/Accessor.h"
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp * App(); }
 // src/game/SPTerrain/SPTerrainStateMgr.cpp -- migrated from slice(s) s00fbddb0, s00fc03c0, s00fbe7d0, s00fbce30, s00fba330 by tools/migrate/rewrite.py
 // Object file: SPTerrain/SPTerrainStateMgr.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -28,7 +33,7 @@ struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void SetB(int, int);  // 0x006bac90
 };
-namespace SP { void* TerrainEditor(); }  // 0x00f48a70
+namespace SP { void *TerrainEditor(); }  // 0x00f48a70
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -94,11 +99,9 @@ extern const float kBaseSamplePointZ;   // 0x016d6718
 extern const float kInvThirtyOne;       // 0x01432214 (1/31)
 extern const float DAT_01471064;          // 0x01471064 (0.5f)
 extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
-extern const float kFloatZero;          // 0x013eb1bc (0.0f)
 extern const float kFloatHundredth;     // 0x013eb960 (0.01f)
 extern "C" void* gRenderDevice;             // 0x015b1600
 
-extern "C" void* MemCopyThunk(void* dst, const void* src, unsigned n);  // 0x011e0744
 void __cdecl operator delete[](void* p);  // 0x00f47380
 
 // ---------------------------------------------------------------------------
@@ -141,7 +144,7 @@ struct Transform_s00fbad70 {
     float mOne14;                                       // +0x14
     Matrix33_s00fbad70 mMat;                            // +0x18..+0x3b
 };
-struct TransformInv_s00fbad70 { void Invert(); };       // 0x0040efa0
+struct PartTransform { void Invert(); };       // 0x0040efa0
 void Matrix3FromQuaternion_s00fbad70(Matrix33_s00fbad70* out, const Vec3* axis,
                                      const Quaternion_s00fbad70* q);  // 0x0059c190
 
@@ -151,7 +154,6 @@ extern "C" bool GetPropertyAsKey_00fbc130(SP::cPropertyList const*, unsigned int
 void __cdecl TextureManager_00fbc130(Key_s00fbc130* out, Key_s00fbc130 key);  // 0x00fba2f0
 void __cdecl RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2);  // 0x0067ff30
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
-void __cdecl operator_delete_00fbc130(void* p);        // 0x00f47380
 
 struct IRefObject_00fbc130 {
     virtual void v00();
@@ -181,7 +183,6 @@ struct IEffectsManager_00fbc130 {
     virtual void v50();
     virtual IEffect_00fbc130* GetEffect(unsigned int id);  // +0x54
 };
-namespace SP { IEffectsManager_00fbc130* __cdecl EffectsManager_00fbcc20(); }  // 0x0067ddd0
 struct Sub13c_00fbcd80 { void Cleanup(); };            // 0x00fb9f40
 struct IGameMode_00fbc770;
 struct IApp_00fbc770 {
@@ -195,7 +196,6 @@ namespace SP { IApp_00fbc770* __cdecl App_00fbc770(); }  // 0x0067dd10
 extern int gLightCountA_00fbc770;                       // 0x015b15c8
 extern float gLightBlend_00fbc770;                      // 0x015b15c4
 extern int gLightCountB_00fbc770;                       // 0x015b15cc
-extern char g_GameModeEditor_00fbc770;                  // 0x01654c10
 
 struct cTerrainStateMgr_00fbc130 {
     void* mpTerrainSphere;                              // +0x000
@@ -252,9 +252,6 @@ typedef char sizeof_check_cTerrainStateMgr_00fbc130[(sizeof(cTerrainStateMgr_00f
 // PlanetColor stand-in for the ramp/histogram functions (0x00fbb1a0 / 0x00fbbc00).
 void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* name,
                              int a5, int a6, int a7, int a8);  // 0x00f473d0
-void __cdecl SpDelete_00fbb1a0(void* p);                        // 0x00f47380
-void* __cdecl GetGonzago_00fbb1a0();                            // 0x0067dd60
-void* __cdecl SP_App_00fbb1a0();                                // 0x0067dd10
 float* __cdecl ScaleHSL_00fbb1a0(float* out, Vec3 c, float sS, float sL);  // 0x00fb8fc0
 void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
                                         void* p5, void* p6, void* p7);   // 0x00fb8790
@@ -359,7 +356,7 @@ struct IRenderer_s00fbf570 {
     virtual void SetAtmosphereAmount(float f);                       // +0xc0
 };
 IRenderer_s00fbf570* __cdecl GetRenderer_s00fbf570();                 // 0x0067de00
-void __cdecl SetShaderConstant_s00fbf570(int id, const void* data, int count);  // 0x00777ae0
+void __cdecl SetShaderConstant_s00fbf570(unsigned short id, void *data, char count);  // 0x00777ae0
 struct cLightingParams_s00fbf570 {
     float mSunIntensity;      // +0x00
     float mShadowIntensity;   // +0x04
@@ -714,18 +711,16 @@ IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
 SP::cIPropertyManager* PropertyManager();                    // 0x0067de30
-IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
 extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
 
-bool __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
+unsigned char __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
 extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data) throw(...);// 0x006a0990
 
-struct TerrainStateMgrLayout;
+struct cPlanetLike;
 Vec3* TransformRampColor(Vec3* out, float x, float y, float z, float a, float b);               // 0x00fb8fc0
 Vec3* TransformRampColor(Vec3* out, Vec3Copy c, float a, float b);                              // 0x00fb8fc0
-Vec3* InverseTransformRampColor(Vec3* out, float x, float y, float z, float a, float b);        // 0x00fb90b0
 extern "C" float10 TerraScatter(void* scatter) throw(...);                                                     // 0x00fc2ab0
 
 inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
@@ -872,7 +867,7 @@ struct FloatVector {
     }
     float* eraseInline(float* first, float* last)
     {
-        MemCopyThunk(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
         return first;
     }
@@ -1013,7 +1008,7 @@ struct TerrainRecord_s00fbab70 {
     uint32_t mTail09, mTail10, mTail11, mTail12;
     uint32_t mTail13, mTail14;                          // +0x5c
     struct { uint32_t a, b, c; } mVec60;                 // +0x60..+0x6b
-    TerrainRecord_s00fbab70* Assign(const TerrainRecord_s00fbab70& src);
+    TerrainRecord_s00fbab70 *Assign(TerrainRecord_s00fbab70 const &src);
 };
 typedef char sizeof_check_TerrainRecord_s00fbab70[(sizeof(TerrainRecord_s00fbab70) == 0x6c) ? 1 : -1];
 
@@ -1136,7 +1131,7 @@ typedef char sizeof_check_RenderState[(sizeof(RenderState) == 0x2b8) ? 1 : -1];
 // cStateParms is 0x2ec at +0x008, RenderState is 0x2b8 at +0x2f4, mDoUpdate is at +0x5ac,
 // and retail appends a 101-float height histogram (+0x628), mHistogramValid (+0x7bc),
 // and three 0x180-byte tables (+0x7c0..+0xc40) vs dev sizeof 0x6d0.
-struct TerrainStateMgrLayout {
+struct cPlanetLike {
     ITerrainSphereRetail* mpTerrainSphere;                  // +0x000
     SP::cTerrainMapSet* mpMapSet;                           // +0x004
     TerrainStateParms mStateParms;                          // +0x008 .. +0x2f3
@@ -1163,8 +1158,8 @@ struct TerrainStateMgrLayout {
     uint32_t mTable940[0x180 / 4];                          // +0x940
     uint32_t mTableAC0[0x180 / 4];                          // +0xac0
 
-    TerrainStateMgrLayout(ITerrainSphereRetail* sphere);    // 0x00fbe130
-    ~TerrainStateMgrLayout();                               // 0x00fbe4f0
+    cPlanetLike(ITerrainSphereRetail* sphere);    // 0x00fbe130
+    ~cPlanetLike();                               // 0x00fbe4f0
     void ReleaseAuxObjects();                               // 0x00fbd650
     void SetRampEnabled(bool enabled);                      // 0x00fbd6b0
     void SetPointA(RampPoint p);                            // 0x00fbd6e0
@@ -1199,14 +1194,26 @@ struct TerrainStateMgrLayout {
     __declspec(noinline) void BlendPhaseColorRow54c(Vec4* out);                  // 0x00fb9ca0
     void LookupAnimTintColor(int flag);                     // 0x00fb9500
 };
-typedef char sizeof_check_TerrainStateMgrLayout[(sizeof(TerrainStateMgrLayout) == 0xc40) ? 1 : -1];
+typedef char sizeof_check_TerrainStateMgrLayout[(sizeof(cPlanetLike) == 0xc40) ? 1 : -1];
 
 // Static terrain resource globals
-extern AutoRef g16d6ab8, g16d6ab4, g16d6abc, g16d6ac0, g16d6ac4, g16d6ac8;
+extern AutoRef g16d6ab8;
+extern AutoRef g16d6ab4;
+extern AutoRef g16d6abc;
+extern AutoRef g16d6ac0;
+extern AutoRef g16d6ac4;
+extern AutoRef g16d6ac8;
 extern ImageRef g16d6aa8, g16d6aa0, g16d6a78, g16d6a7c, g16d6a80, g16d6a8c, g16d6a90, g16d6a94,
     g16d6a98, g16d6a9c, g16d6a84, g16d6a88, g16d6aa4;
-extern AutoRef g16d6ab0, g16d698c, g16d6990, g16d6994, g16d6998, g16d6974, g16d6acc;
-extern AutoRef g16d6d30[16], g16d6d70[16];
+extern AutoRef g16d6ab0;
+extern AutoRef g16d698c;
+extern AutoRef g16d6990;
+extern AutoRef g16d6994;
+extern AutoRef g16d6998;
+extern AutoRef g16d6974;
+extern AutoRef g16d6acc;
+extern AutoRef g16d6d30[16];
+extern AutoRef g16d6d70[16];
 
 extern IRefCountedObj* gTerrainLayers[];                // 0x016d6d30
 extern IRefCountedObj* gTerrainLayers2[];               // 0x016d6d70
@@ -1371,7 +1378,7 @@ void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& dir, const Quaternion_s
     Matrix3FromQuaternion_s00fbad70(&qm, (const Vec3*)&t.mx04, &q);
 
     t.field00 |= 2; ++t.counter02;
-    ((TransformInv_s00fbad70*)&t)->Invert();
+    ((PartTransform*)&t)->Invert();
 
     float inv = 1.0f / sqrtf(t.mx04*t.mx04 + t.my08*t.my08 + t.mz0c*t.mz0c);
     mPos34.x = t.mx04 * inv;
@@ -1423,12 +1430,12 @@ struct TerrainMgr {
     int         mSel5c4;                    // +0x5c4
     void SetPosition(const Vector3& p);        // 0x00fbacb0
     void SetFromQuaternion(const Vector3& dir, const Quaternion& q);  // 0x00fbad70
-    void Select5c0(int idx);                // 0x00fbaf10
-    void Select5c4(int idx);                // 0x00fbaf50
+    void SetScaleA(int idx);                // 0x00fbaf10
+    void SetScaleB(int idx);                // 0x00fbaf50
 };
 
 // @ 0x00fbaf10
-void TerrainMgr::Select5c0(int idx)
+void TerrainMgr::SetScaleA(int idx)
 {
     if (mSel5c0 == (uint32_t)idx)
         return;
@@ -1442,7 +1449,7 @@ void TerrainMgr::Select5c0(int idx)
 }
 
 // @ 0x00fbaf50
-void TerrainMgr::Select5c4(int idx)
+void TerrainMgr::SetScaleB(int idx)
 {
     if (mSel5c4 == idx)
         return;
@@ -1659,7 +1666,7 @@ void PlanetColor_s00fbb1a0::BuildHeightHistogram()
             local_8 = local_8 - 1;
         } while (local_8 != 0);
         this->b7bc = 1;
-        SpDelete_00fbb1a0(buf);
+        operator delete[](buf);
     }
 }
 
@@ -1753,7 +1760,7 @@ bool PlanetColor_s00fbb1a0::ExportRampTexture()
     mRamp[9][3] = 1.0f;
 
     if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
-        void* g = GetGonzago_00fbb1a0();
+        void* g = SP::TextureManager();
         ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
     }
 
@@ -1797,7 +1804,7 @@ bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
 
     void* dev = this->mp328;
     if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
-        void* g = GetGonzago_00fbb1a0();
+        void* g = SP::TextureManager();
         ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
     }
 
@@ -1811,18 +1818,18 @@ bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
     if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(3, 0, &handle) == 0)
         return false;
 
-    unsigned int v33c = *(unsigned int*)((char*)p33c + 0x28);
-    unsigned int v330 = *(unsigned int*)((char*)p330 + 0x28);
+    void* v33c = *(void**)((char*)p33c + 0x28);
+    void* v330 = *(void**)((char*)p330 + 0x28);
     float fa = this->f08 * 63.0f + 0.5f;
-    unsigned int v334 = *(unsigned int*)((char*)p334 + 0x28);
-    unsigned int v338 = *(unsigned int*)((char*)p338 + 0x28);
-    void* p340v = (void*)*(unsigned int*)((char*)p340 + 0x28);
+    void* v334 = *(void**)((char*)p334 + 0x28);
+    void* v338 = *(void**)((char*)p338 + 0x28);
+    void* p340v = *(void**)((char*)p340 + 0x28);
 
     int idxA = SseFloorToInt(fa);
-    void* app = SP_App_00fbb1a0();
-    void* kind = ((void*(__thiscall*)(void*))*(void**)(*(char**)app + 0x38))(app);
+    void* app = SP::App();
+    unsigned int kind = ((unsigned int(__thiscall*)(void*))*(void**)(*(char**)app + 0x38))(app);
     int idxB = idxA;
-    if (kind == (void*)0x1654c10) {
+    if (kind == 0x1654c10) {
         float fb = this->f0c * 63.0f + 0.5f;
         idxB = SseFloorToInt(fb);
     }
@@ -1839,8 +1846,8 @@ bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
         this->mRamp[s][3] = (float)p[3] * inv255;
     }
 
-    BuildPaintTexture_00fbbc00(handle, (void*)v33c, (void*)v330, (void*)v334,
-                               (void*)v338, (void*)(size_t)idxA, (void*)(size_t)idxB);
+    BuildPaintTexture_00fbbc00(handle, v33c, v330, v334,
+                               v338, (void*)idxA, (void*)idxB);
     ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
     return true;
 }
@@ -1865,6 +1872,7 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
     if (GetPropertyAsKey_00fbc130(def, 0x3b5ec4a, &key2))
         m080 = key2.mInstance;
 }
+extern "C" char g_1654c10;
 
 // @ 0x00fbc290
 void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
@@ -1890,7 +1898,7 @@ void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
 
     bool fromImage = false;
     if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10 || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             out[2] = (float)data[0] * 0.003921569f;
             out[1] = (float)data[1] * 0.003921569f;
@@ -1974,7 +1982,7 @@ void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
     float rgb0;
     bool fromImage = false;
     if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770 || flag) {
+        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10 || flag) {
             uint8_t* data = img->mpData + (col * w + row) * 4;
             mLightColor[0][2] = (float)data[0] * 0.003921569f;
             mLightColor[0][1] = (float)data[1] * 0.003921569f;
@@ -2092,7 +2100,7 @@ void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
             }
         }
         {
-            IEffect_00fbc130* e = SP::EffectsManager_00fbcc20()->GetEffect(0x3fbae24);
+            IEffect_00fbc130* e = ((IEffectsManager_00fbc130*)SP::EffectsManager())->GetEffect(0x3fbae24);
             if (m5fc) {
                 IEffect_00fbc130* p = m5fc;
                 m5fc = 0;
@@ -2110,10 +2118,10 @@ void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
 void cTerrainStateMgr_00fbc130::DestroySubObjects()
 {
     if (m2a4 && ((int*)m2a4)[-1])
-        operator_delete_00fbc130(m2a4);
+        operator delete[](m2a4);
     void* p290 = *(void**)&m290;
     if (p290 && ((int*)p290)[-1])
-        operator_delete_00fbc130(p290);
+        operator delete[](p290);
     {
         IRefObject_00fbc130* p = (IRefObject_00fbc130*)mpImageA;
         if (p) p->Release();
@@ -2136,7 +2144,7 @@ void cTerrainStateMgr_00fbc130::DestroySubObjects()
     }
     ((Sub13c_00fbcd80*)m13c)->Cleanup();
     if (m120 && ((int*)m120)[-1])
-        operator_delete_00fbc130(m120);
+        operator delete[](m120);
 }
 
 // @ 0x00fbf570
@@ -2181,7 +2189,7 @@ void cTerrainStateMgr_s00fbf570::Update(cCamera_s00fbf570* camera, int unused, i
     if (SP::TerrainEditor_s00fbf570()->IsActive())
         distance = 1000.0f;
 
-    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_GameModeEditor_00fbc770) {
+    if (!mUseFixedSky && SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)&g_1654c10) {
         cImage32_s00fbf570* ramp = mpSkyRamp;
         int idx = SseFloorToInt((float)(ramp->mWidth - 1) * mLatitude);
         const uint8_t* px = ramp->mpData + idx * 4;
@@ -2364,7 +2372,7 @@ RenderState& RenderState::operator=(const RenderState& o)
 }
 
 // @ 0x00fbd650
-void TerrainStateMgrLayout::ReleaseAuxObjects()
+void cPlanetLike::ReleaseAuxObjects()
 {
     EA::Swarm::cIVisualEffect* fx = mpIceLavaEffect.mpObject;
     if (fx)
@@ -2383,7 +2391,7 @@ void TerrainStateMgrLayout::ReleaseAuxObjects()
 }
 
 // @ 0x00fbd6b0
-void TerrainStateMgrLayout::SetRampEnabled(bool enabled)
+void cPlanetLike::SetRampEnabled(bool enabled)
 {
     if (mStateParms.mOutputParms.mRampEnabled != enabled) {
         mStateParms.mOutputParms.mRampEnabled = enabled;
@@ -2393,7 +2401,7 @@ void TerrainStateMgrLayout::SetRampEnabled(bool enabled)
 }
 
 // @ 0x00fbd6e0
-void TerrainStateMgrLayout::SetPointA(RampPoint p)
+void cPlanetLike::SetPointA(RampPoint p)
 {
     p = TransformRampPoint(p, mStateParms.mOutputParms.mRampWeights[1], mStateParms.mOutputParms.mRampWeights[7]);
     if ((mStateParms.mOutputParms.mPtA.x != p.x || mStateParms.mOutputParms.mPtA.y != p.y || mStateParms.mOutputParms.mPtA.z != p.z) &&
@@ -2405,7 +2413,7 @@ void TerrainStateMgrLayout::SetPointA(RampPoint p)
 }
 
 // @ 0x00fbd7b0
-void TerrainStateMgrLayout::SetPointB(RampPoint p)
+void cPlanetLike::SetPointB(RampPoint p)
 {
     p = TransformRampPoint(p, mStateParms.mOutputParms.mRampWeights[2], mStateParms.mOutputParms.mRampWeights[8]);
     if ((mStateParms.mOutputParms.mPtB.x != p.x || mStateParms.mOutputParms.mPtB.y != p.y || mStateParms.mOutputParms.mPtB.z != p.z) &&
@@ -2417,7 +2425,7 @@ void TerrainStateMgrLayout::SetPointB(RampPoint p)
 }
 
 // @ 0x00fbd880
-void TerrainStateMgrLayout::SetExtent(float u, float v)
+void cPlanetLike::SetExtent(float u, float v)
 {
     mStateParms.mPlanetaryParms.mTerrainType = u;
     mStateParms.mPlanetaryParms.mDeadTerrainType = v;
@@ -2426,7 +2434,7 @@ void TerrainStateMgrLayout::SetExtent(float u, float v)
 }
 
 // @ 0x00fbd8b0
-float TerrainStateMgrLayout::HeightToRatio(float height)
+float cPlanetLike::HeightToRatio(float height)
 {
     if (!mHistogramValid)
         BuildHeightHistogram();
@@ -2467,7 +2475,7 @@ float TerrainStateMgrLayout::HeightToRatio(float height)
 }
 
 // @ 0x00fbd9d0
-float10 TerrainStateMgrLayout::RatioToHeight(float ratio)
+float10 cPlanetLike::RatioToHeight(float ratio)
 {
     if (!mHistogramValid)
         BuildHeightHistogram();
@@ -2482,7 +2490,7 @@ float10 TerrainStateMgrLayout::RatioToHeight(float ratio)
 }
 
 // @ 0x00fbda80
-float TerrainStateMgrLayout::CurrentRatio()
+float cPlanetLike::CurrentRatio()
 {
     if (mHistogramValid)
         return HeightToRatio(mStateParms.mPlanetaryParms.mWaterHeight);
@@ -2490,7 +2498,7 @@ float TerrainStateMgrLayout::CurrentRatio()
 }
 
 // @ 0x00fb7bf0
-void TerrainStateMgrLayout::SetWaterHeight(float height)
+void cPlanetLike::SetWaterHeight(float height)
 {
     if (fabs(mStateParms.mPlanetaryParms.mWaterHeight - height) >= 0.001f) {
         mStateParms.mPlanetaryParms.mWaterHeight = height;
@@ -2501,7 +2509,7 @@ void TerrainStateMgrLayout::SetWaterHeight(float height)
 }
 
 // @ 0x00fbdaa0
-void TerrainStateMgrLayout::ApplyHeightRatio(float ratio)
+void cPlanetLike::ApplyHeightRatio(float ratio)
 {
     float hf = RatioToHeight(ratio);
     if (fabs(mStateParms.mPlanetaryParms.mWaterHeight - hf) >= 0.001f) {
@@ -2513,7 +2521,7 @@ void TerrainStateMgrLayout::ApplyHeightRatio(float ratio)
 }
 
 // @ 0x00fbdb10
-void TerrainStateMgrLayout::ResetRenderState()
+void cPlanetLike::ResetRenderState()
 {
     mRenderState = gTerrainPreset;
     IImageManager* mgr = GetImageSrc();
@@ -2527,9 +2535,9 @@ void TerrainStateMgrLayout::ResetRenderState()
 }
 
 // @ 0x00fbdc60
-void TerrainStateMgrLayout::UpdateEffects()
+void cPlanetLike::UpdateEffects()
 {
-    IEffectsManager* fx = SP::EffectsManager();
+    IEffectsManager* fx = ((IEffectsManager*)SP::EffectsManager());
     fx->GetGlobalParams()->mSunDirection = mStateParms.mPlanetaryParms.mSunDir;
 
     if (CurrentRatio() > 0.05f)
@@ -2558,7 +2566,7 @@ void TerrainStateMgrLayout::UpdateEffects()
 }
 
 // @ 0x00fbddb0
-void TerrainStateMgrLayout::SetTerraformValues(float a, float b, bool c)
+void cPlanetLike::SetTerraformValues(float a, float b, bool c)
 {
     float ca = (a > 1.0f) ? 1.0f : ((a < 0.0f) ? 0.0f : a);
     float cb = (b > 1.0f) ? 1.0f : ((b < 0.0f) ? 0.0f : b);
@@ -2577,7 +2585,7 @@ void TerrainStateMgrLayout::SetTerraformValues(float a, float b, bool c)
 }
 
 // @ 0x00fbdee0
-void TerrainStateMgrLayout::RefreshTerraformValues()
+void cPlanetLike::RefreshTerraformValues()
 {
     float a01 = 1.0f - mStateParms.mPlanetaryParms.mTimeOfDay;
     float t = mStateParms.mPlanetaryParms.mLatitude;
@@ -2623,9 +2631,10 @@ TerrainStateParms* TerrainStateParms::Reset()
     mOutputParms.mRampColors.mpCapacity = 0;
     return this;
 }
+extern float const kMinusOne;
 
 // @ 0x00fbe130
-TerrainStateMgrLayout::TerrainStateMgrLayout(ITerrainSphereRetail* sphere)
+cPlanetLike::cPlanetLike(ITerrainSphereRetail* sphere)
 {
     mpTerrainSphere = sphere;
     mpMapSet = sphere->GetMapSet();
@@ -2672,7 +2681,7 @@ TerrainStateMgrLayout::TerrainStateMgrLayout(ITerrainSphereRetail* sphere)
     mSurfaceColorPhase3[0] = red; mSurfaceColorPhase3[1] = gTerraformColor[1];
     mSurfaceColorPhase3[2] = gTerraformColor[2]; mSurfaceColorPhase3[3] = gTerraformColor[3];
 
-    const float minimum = kFloatZero;
+    const float minimum = kMinusOne;
     static_cast<EA::Swarm::cIVisualEffect* volatile&>(mpShadowEffectsWorld.mpObject) = 0;
     static_cast<EA::Swarm::cIVisualEffect* volatile&>(mpIceLavaEffect.mpObject) = 0;
     static_cast<float volatile&>(mInitialWaterScore) = minimum;
@@ -2785,7 +2794,7 @@ template <typename T> static inline void ClearReference_00fbe4f0(T*& object)
     }
 }
 // @ 0x00fbe4f0
-TerrainStateMgrLayout::~TerrainStateMgrLayout()
+cPlanetLike::~cPlanetLike()
 {
     for (int i = 0; i < 4; i++)
         ((ElementVector_00fbe4f0<Three_00fbe4f0>&)mStateParms.mTerrainParms.mFogElev[i]).clear();
@@ -2834,12 +2843,12 @@ TerrainStateMgrLayout::~TerrainStateMgrLayout()
     SP::EffectsRenderer()->SetWaterScale(1.0f);
     if (mpShadowEffectsWorld.mpObject) {
         ((ObjectReference_00fbe4f0<EA::Swarm::cIVisualEffect>&)mpShadowEffectsWorld).clear();
-        SP::EffectsManager()->RemoveEffect(0x23541242);
+        ((IEffectsManager*)SP::EffectsManager())->RemoveEffect(0x23541242);
     }
 }
 
 // @ 0x00fbe7d0
-void TerrainStateMgrLayout::Initialize()
+void cPlanetLike::Initialize()
 {
     Vec2 range;
 
@@ -2903,7 +2912,7 @@ void TerrainStateMgrLayout::Initialize()
 }
 
 // @ 0x00fbf1c0
-void TerrainStateMgrLayout::SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points)
+void cPlanetLike::SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points)
 {
     if (mStateParms.mOutputParms.mRampEnabled) {
         mStateParms.mOutputParms.mRampColors.clear();
@@ -2938,10 +2947,10 @@ void TerrainStateMgrLayout::SetColorRampPoints(OwnedFloatVector values, OwnedVec
 // the copy tail of GetRampScalars (inlined in retail)
 static inline float* UninitCopy_00fbf3d0(float* first, float* last, float* dst)
 {
-    return static_cast<float*>(MemCopyThunk(dst, first, static_cast<unsigned>(reinterpret_cast<char*>(last) - reinterpret_cast<char*>(first)))) + (last - first);
+    return static_cast<float*>(memcpy(dst, first, static_cast<unsigned>(reinterpret_cast<char*>(last) - reinterpret_cast<char*>(first)))) + (last - first);
 }
 // @ 0x00fbf3d0
-FloatVector* TerrainStateMgrLayout::GetRampScalars(FloatVector* out)
+FloatVector* cPlanetLike::GetRampScalars(FloatVector* out)
 {
     FloatVector& src = mStateParms.mOutputParms.mRampScalars;
     out->Resize(src.mpEnd - src.mpBegin, src.mAllocator);
@@ -2951,7 +2960,7 @@ FloatVector* TerrainStateMgrLayout::GetRampScalars(FloatVector* out)
 }
 
 // @ 0x00fbf430
-RampVector TerrainStateMgrLayout::GetRampColors(bool transformed)
+RampVector cPlanetLike::GetRampColors(bool transformed)
 {
     if (transformed) {
         RampVector result;
@@ -3003,10 +3012,6 @@ struct PlanarDef_s00fc03c0 {
     uint32_t mData[0xa0 / 4];
     PlanarDef_s00fc03c0& operator=(const PlanarDef_s00fc03c0& other);
 };
-struct TerrainRecord_s00fc03c0 {
-    uint32_t mData[0x6c / 4];
-    void Assign(const TerrainRecord_s00fc03c0& other);
-};
 struct StateOutputParms_s00fc03c0 {
     uint32_t mData[0x90 / 4];
     StateOutputParms_s00fc03c0& operator=(const StateOutputParms_s00fc03c0& other);
@@ -3018,7 +3023,7 @@ struct StateParms_s00fc03c0 {
     PlanarDef_s00fc03c0 mTerrainParms;
     float m1dc, m1e0, m1e4, m1e8;
     AutoRefCount_s00fc03c0<IRefCounted_s00fc03c0> m1ec;
-    TerrainRecord_s00fc03c0 mScatterParms;
+    TerrainRecord_s00fbab70 mScatterParms;
     StateOutputParms_s00fc03c0 mOutputParms;
     __forceinline StateParms_s00fc03c0& operator=(const StateParms_s00fc03c0& other)
     {
@@ -3049,7 +3054,7 @@ TerrainStateParms& TerrainStateParms::operator=(const TerrainStateParms& other)
 }
 
 // @ 0x00fc04b0
-void TerrainStateMgrLayout::Reset(bool updateNow)
+void cPlanetLike::Reset(bool updateNow)
 {
     mStateParms.mPlanetaryParms.m010 = 0.0f;
     mStateParms.mPlanetaryParms.mWaterHeight = 0.5f;
@@ -3180,8 +3185,8 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (updateNow)
         ExportRampTexture();
 
-    if (SP::EffectsManager()->GetEffect(0x23541242))
-        mpShadowEffectsWorld = SP::EffectsManager()->GetEffect(0x23541242);
+    if (((IEffectsManager*)SP::EffectsManager())->GetEffect(0x23541242))
+        mpShadowEffectsWorld = ((IEffectsManager*)SP::EffectsManager())->GetEffect(0x23541242);
 
     if (list)
         list->Release();
@@ -3228,38 +3233,38 @@ void ResetTerrainGlobals()
 // opposite local vector or mutate the read-only source vector.
 __declspec(noinline) void FloatVector::VectorPushBack(float* pos, const float* value)
 {
-    MemCopyThunk(pos, value, sizeof(float));
+    memcpy(pos, value, sizeof(float));
     mpBegin = pos;
     mpEnd = pos + 1;
     mpCapacity = pos + 2;
 }
 __declspec(noinline) FloatVector& FloatVector::operator=(const FloatVector& src)
 {
-    MemCopyThunk(mpBegin, src.mpBegin, static_cast<unsigned>(src.mpEnd - src.mpBegin) * sizeof(float));
+    memcpy(mpBegin, src.mpBegin, static_cast<unsigned>(src.mpEnd - src.mpBegin) * sizeof(float));
     mpEnd = mpBegin + (src.mpEnd - src.mpBegin);
     return *this;
 }
 __declspec(noinline) void Vector3Vector::InsertRampValue(Vec3* pos, const Vec3* value)
 {
-    MemCopyThunk(pos, value, sizeof(Vec3));
+    memcpy(pos, value, sizeof(Vec3));
     mpBegin = pos;
     mpEnd = pos + 1;
     mpCapacity = pos + 2;
 }
 __declspec(noinline) Vector3Vector& Vector3Vector::AssignRampColors(const Vector3Vector& src)
 {
-    MemCopyThunk(mpBegin, src.mpBegin, static_cast<unsigned>(src.mpEnd - src.mpBegin) * sizeof(Vec3));
+    memcpy(mpBegin, src.mpBegin, static_cast<unsigned>(src.mpEnd - src.mpBegin) * sizeof(Vec3));
     mpEnd = mpBegin + (src.mpEnd - src.mpBegin);
     return *this;
 }
-__declspec(noinline) void TerrainStateMgrLayout::BlendPhaseColorRow54c(Vec4* out)
+__declspec(noinline) void cPlanetLike::BlendPhaseColorRow54c(Vec4* out)
 {
     out->x = mRenderState.f0d8;
     out->y = mRenderState.f0dc;
     out->z = mRenderState.f0e0;
     out->w = mRenderState.f138;
 }
-__declspec(noinline) Vec3* TerrainStateMgrLayout::SampleTerrainRampColor(Vec3* out, float phase)
+__declspec(noinline) Vec3* cPlanetLike::SampleTerrainRampColor(Vec3* out, float phase)
 {
     float amb = ComputeAmbient();
     out->x = amb + phase;
@@ -3269,7 +3274,7 @@ __declspec(noinline) Vec3* TerrainStateMgrLayout::SampleTerrainRampColor(Vec3* o
 }
 
 // @ 0x00fbee30
-void TerrainStateMgrLayout::RebuildColorRamp()
+void cPlanetLike::RebuildColorRamp()
 {
     {
         Vec4 sample;

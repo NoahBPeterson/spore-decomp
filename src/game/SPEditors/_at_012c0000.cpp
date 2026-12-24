@@ -114,3 +114,34 @@ void __cdecl SetVec3Pair()
     V3_1606ae0 = Make3(g_140a014);
     V3_1606aec = Make3(g_13f51ac);
 }
+
+// Globals this file owns
+float g_src_1606a28;   // 0x01606a28
+float g_src_1606a2c;   // 0x01606a2c
+float g_dst_1606b4c;   // 0x01606b4c
+extern "C" float g_140a014 = 3.402823466e+38f;   // 0x0140a014
+extern "C" char g_1531cb8[36] = {0};   // 0x01531cb8
+extern "C" char g_1606c0c[36] = {0};   // 0x01606c0c
+
+// Globals this file owns
+float DAT_01531bd4 = 1.0f;   // 0x01531bd4
+float DAT_01531bd8 = 1.0f;   // 0x01531bd8
+float DAT_01531bdc = 1.0f;   // 0x01531bdc
+float DAT_01531be0 = 1.0f;   // 0x01531be0
+float DAT_01531ca8;   // 0x01531ca8
+float DAT_01531cac;   // 0x01531cac
+float DAT_01531cb0;   // 0x01531cb0
+float DAT_01606a30;   // 0x01606a30
+float DAT_01606a34;   // 0x01606a34
+float DAT_01606a38;   // 0x01606a38
+float DAT_01606a3c;   // 0x01606a3c
+float DAT_01606a40;   // 0x01606a40
+float DAT_01606a44;   // 0x01606a44
+float DAT_01606a48;   // 0x01606a48
+float DAT_01606d34;   // 0x01606d34
+float DAT_01606d38;   // 0x01606d38
+float DAT_01606d3c;   // 0x01606d3c
+float DAT_01606d40;   // 0x01606d40
+float DAT_01606d48;   // 0x01606d48
+float DAT_01606d4c;   // 0x01606d4c
+float DAT_01606d50;   // 0x01606d50

@@ -1,1 +1,2 @@
 0156522c gLightScriptKeywords
+013ef094 kRefCountBaseVtbl

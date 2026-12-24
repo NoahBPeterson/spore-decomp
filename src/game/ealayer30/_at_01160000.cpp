@@ -14,7 +14,6 @@
 extern float  g_15c412c[];                                                          // 0x015c412c  T1 table
 extern float  g_15c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
 extern void*  __cdecl operator_new_arr(void* dst, int zero, int size);                // 0x011e073e
-extern void   __cdecl eastl_vector_insert(void* dst, const void* src, unsigned count); // 0x011e0744
 extern void   __cdecl FUN_011342c0(void* dst, void* src, float start, int count);     // 0x011342c0
 extern void   __cdecl FUN_01134260(void* dst, void* src, float gain, int count);      // 0x01134260
 extern double __cdecl FUN_011e08f0(double base, double exp);                          // 0x011e08f0  x87 pow
@@ -26,7 +25,7 @@ struct Fir64Obj
 
 struct BiquadObj
 {
-    void FUN_011604d0(float* coeffs, int n);                    // 0x011604d0
+    void SetCoefficients(float* coeffs, int n);                    // 0x011604d0
 };
 
 struct ButterworthObj
@@ -558,7 +557,7 @@ void __cdecl FUN_01160300(float* dst, float* src, float start, float delta, int 
 }
 
 // @ 0x011604d0
-void BiquadObj::FUN_011604d0(float* coeffs, int n)
+void BiquadObj::SetCoefficients(float* coeffs, int n)
 {    int i = 0;
     int cnt = n / 2 + 1;
     for (; i < cnt; i++)
@@ -631,9 +630,9 @@ void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
     for (unsigned ch = 0; ch < chans; ch++)
     {
         uint8_t* dstB = *(uint8_t**)(ndB + 4) + *(uint16_t*)(ndB + 0xe) * ch * 4;
-        eastl_vector_insert(dstB, p, len);
+        memcpy(dstB, p, len);
         uint8_t* dstA = *(uint8_t**)(ndA + 4) + *(uint16_t*)(ndA + 0xe) * ch * 4;
-        eastl_vector_insert(dstB + off * 4, dstA, len);
+        memcpy(dstB + off * 4, dstA, len);
         p += off * 4;
     }
 
@@ -650,7 +649,7 @@ void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
         uint8_t* srcB = *(uint8_t**)(ndB + 4) +
                         (*(uint16_t*)(ndB + 0xe) * ch + off) * 4;
         FUN_01160560((float*)(dstA + off * 4), (float*)srcB, (float*)coeffs, 0x100 - off);
-        eastl_vector_insert(p, dstA + (0x100 - off) * 4, len);
+        memcpy(p, dstA + (0x100 - off) * 4, len);
         p += off * 4;
     }
 
@@ -1612,3 +1611,8 @@ extern "C" void __cdecl FUN_01165fa0(int a4, int a8)
     }
     return;
 }
+
+// Globals this file owns
+const float kDenormGuard = 1e-18f;   // 0x014ce60c
+extern "C" float g_016f1720[4] = {0};   // 0x016f1720
+extern "C" int g_016f1730 = 0;   // 0x016f1730

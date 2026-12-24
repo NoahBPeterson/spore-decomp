@@ -51,6 +51,7 @@ extern "C" char g_14683d0[];
 #include "SP/cCombatant.h"
 #include "SP/MathHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PairVec;
@@ -176,7 +177,7 @@ struct cStr8 {
 struct cSPMatrix3_s00bd_1820 {
     float m[9];
 };
-struct cCoordArray {
+struct UIntDeque {
     u32  mInline[6];     // +0x00 .. +0x17
     u32* mpCurrent;      // +0x18
     u32* mpUnused1c;     // +0x1c
@@ -184,7 +185,7 @@ struct cCoordArray {
     u32* mpUnused24;     // +0x24
     u32* mpUnused28;     // +0x28
     void Init(u32 nCapacity);   // 0x004ab350
-    void Grow(u32* pValue);     // 0x00502dd0
+    void DoPushBackSlow(u32* pValue);     // 0x00502dd0
     void push_back(u32& value) {
         u32* pCur = mpCurrent;
         u32* pNew = pCur + 1;
@@ -193,7 +194,7 @@ struct cCoordArray {
             if (pCur != 0)
                 *pCur = value;
         } else {
-            Grow(&value);
+            DoPushBackSlow(&value);
         }
     }
 };
@@ -236,7 +237,7 @@ struct cBuilding {
     u32   mF1f0;             // +0x1f0
     u8    mF1f4;             // +0x1f4
     char  mF1f5[3];          // +0x1f5 .. +0x1f7
-    cCoordArray mCoords;     // +0x1f8
+    UIntDeque mCoords;     // +0x1f8
     u32   mF224;             // +0x224
     u32   mF228;             // +0x228
     u32   mF22c;             // +0x22c
@@ -821,8 +822,8 @@ struct SaveReaderView_s00bd16d0 {
     virtual ByteReaderView_s00bd16d0* GetReader(); // +0x20
 };
 typedef unsigned int cStarRecordPtr_s00bd16d0;
-struct Deque64_s00bd16d0 {
-    void Clear(); // 0x00996460
+struct StarDeque {
+    void clear(); // 0x00996460
     void PushBack(cStarRecordPtr_s00bd16d0* value); // 0x00502dd0
     cStarRecordPtr_s00bd16d0** mpMap;          // +0x00
     unsigned int     mnMapSize;                // +0x04
@@ -837,10 +838,10 @@ struct Deque64_s00bd16d0 {
 };
 
 // @ 0x00bd16d0
-void __cdecl ReadStarRecordDeque(SaveReaderView_s00bd16d0* reader, Deque64_s00bd16d0& deque)
+void __cdecl ReadStarRecordDeque(SaveReaderView_s00bd16d0* reader, StarDeque& deque)
 {
-    Deque64_s00bd16d0* target = &deque;
-    target->Clear();
+    StarDeque* target = &deque;
+    target->clear();
     SaveReaderView_s00bd16d0* owner = reader;
     unsigned count = 0;
     void* stream = owner->GetReader()->GetStream();
@@ -1560,7 +1561,6 @@ struct EffectsMgr_s00bdc350 {
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool CreateEffect(unsigned, int, IEffect_s00bdc350**); // +0x2c
 };
-EffectsMgr_s00bdc350* __cdecl EffectsManager_s00bdc350();      // 0x0067ddd0
 Vector3_s00bdc350 __cdecl normalized_safe_s00bdc350(const Vector3_s00bdc350&);  // 0x00449c20
 Matrix3_s00bdc350& __cdecl QuaternionToMatrix_s00bdc350(Matrix3_s00bdc350&, const Quaternion_s00bdc350&); // 0x004a9b40
 struct SelfB_s00bdc350 {
@@ -1582,7 +1582,7 @@ bool SelfB_s00bdc350::FUN_00bdc4a0(char enable)
 
     if (enable != 0) {
         if (effect == 0) {
-            EffectsMgr_s00bdc350* mgr = EffectsManager_s00bdc350();
+            EffectsMgr_s00bdc350* mgr = (EffectsMgr_s00bdc350 *)SP::EffectsManager();
             IEffect_s00bdc350* old = self->m7d4;
             if (old != 0) {
                 self->m7d4 = 0;
@@ -1734,3 +1734,8 @@ float gAimTurnMax = 1.5707964f;  // 0x0156d70c
 float gVec3Zero[3];  // 0x0168b66c
 float gScenarioRotation[9];  // 0x0168bc38
 u32 gBehaviorId = 0;  // 0x0169ebbc
+
+// Globals this file owns
+unsigned int gSingleton[3];   // 0x0168b64c
+unsigned int gSingletonFlag;   // 0x0168b660
+extern "C" char g_156e448[60] = {0};   // 0x0156e448

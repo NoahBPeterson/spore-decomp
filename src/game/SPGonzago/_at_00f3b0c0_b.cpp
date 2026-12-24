@@ -70,7 +70,7 @@ struct cChecklist { void ToggleHint(int, int); };
 struct S_f3bd90 { void f(void*, unsigned char); };
 struct S_f3bde0 { char f(int); };
 // Stand-in matching the caller in _at_00ee0000.cpp for address 0x00f3be60.
-struct Mgrs { int F3be60(int); };
+struct cSphere { int F3be60(int); };
 
 #define VTOF(p) (*(void***)(p))
 typedef void* (__thiscall *PF_FindWindow)(void*, int, int);
@@ -117,7 +117,7 @@ char S_f3bde0::f(int idx) {
 }
 
 // @ 0x00f3be60
-int Mgrs::F3be60(int idx) {
+int cSphere::F3be60(int idx) {
     int result = 0;
     cInner* inner;
     cSim* self = (cSim*)this;

@@ -6,13 +6,13 @@
 #include "EA/UTFWinControls/WinGrid.h"
 #include <math.h>
 #include "EA/UTFWin/AllocAligned.h"
+extern "C" void* g_14426a0[];
+extern "C" void* kWinProcBaseVtbl[];
 
 // Callees and relocated globals used by the layout/factory functions below (address in the name).
 extern "C" {
     int    __cdecl FUN_009512c0();                                                 // 0x009512c0
 }
-extern "C" char g_13fa72c[];
-extern "C" char g_14426a0[];
 extern "C" char g_14436f8[];
 extern "C" char g_14436dc[];
 extern "C" char g_14436c0[];
@@ -164,9 +164,9 @@ void* BasicFactory_Prop_s0097eb90::CreateInstance(int unused, int grp)
         grp = FUN_009512c0();
     p = (char*)AllocAligned(0x20, 4, (const char*)g_1443780, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
-    *(void* volatile*)(p + 4) = (void*)g_13fa72c;
+    *(void* volatile*)(p + 4) = (void*)((char*)kWinProcBaseVtbl);
     *(int*)(p + 8) = 0;
-    *(void* volatile*)(p + 0xc) = (void*)g_14426a0;
+    *(void* volatile*)(p + 0xc) = (void*)((char*)g_14426a0);
     *(void**)p = (void*)g_14436f8;
     *(void**)(p + 4) = (void*)g_14436dc;
     *(void**)(p + 0xc) = (void*)g_14436c0;
@@ -189,9 +189,9 @@ void* BasicFactory_Simple_s0097ec00::CreateInstance(int unused, int grp)
         grp = FUN_009512c0();
     p = (char*)AllocAligned(0x14, 4, (const char*)g_1443870, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
-    *(void* volatile*)(p + 4) = (void*)g_13fa72c;
+    *(void* volatile*)(p + 4) = (void*)((char*)kWinProcBaseVtbl);
     *(int*)(p + 8) = 0;
-    *(void* volatile*)(p + 0xc) = (void*)g_14426a0;
+    *(void* volatile*)(p + 0xc) = (void*)((char*)g_14426a0);
     *(void**)p = (void*)g_14437e8;
     *(void**)(p + 4) = (void*)g_14437cc;
     *(void**)(p + 0xc) = (void*)g_14437b0;
@@ -200,3 +200,6 @@ void* BasicFactory_Simple_s0097ec00::CreateInstance(int unused, int grp)
     }
     return 0;
 }
+
+// Globals this file owns
+extern "C" char g_1443780[] = "UTFWin/EA::UTFWinControls::ProportionalLayout";   // 0x01443780

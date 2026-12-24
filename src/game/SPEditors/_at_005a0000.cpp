@@ -8,14 +8,14 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl fabs(double);
-extern float kOne_1485720;
+
 static const float kHalf_1471064 = 0.5f;
 static const float k0_1_1488874 = 0.1f;
 extern float kDiv_150f2c4;
 extern float k0_52_13f69b0;
 extern float k0_1_150f2c8;
 extern char vtbl_5a2300_a;
-extern char vtbl_5a2300_b;
+extern "C" char vtbl_cEditorResource;
 #include <math.h>
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cPropertyList.h"
@@ -43,6 +43,9 @@ extern char vtbl_5a2300_b;
 #include "SP/cSPEditorTuning.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPEditorBlockSpine.h"
+extern float const kOne;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Transform;
@@ -91,12 +94,11 @@ struct Cam {
     void ClearVtables();                                             // 0x005a2300
     bool OnMouseWheel(int a, float b, float x, int y);               // 0x005a2580
 };
-extern float kOne_1485720;
+
 extern float kDiv_150f2c4;
 extern float k0_52_13f69b0;
 extern float k0_1_150f2c8;
 extern char vtbl_5a2300_a;
-extern char vtbl_5a2300_b;
 // ---- items of slice s005a1920 end
 
 // ---- items of slice s005a5ec0 begin
@@ -105,14 +107,14 @@ extern char vtbl_5a2300_b;
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-class cBadnessBase1 { public: virtual ~cBadnessBase1() {} virtual int v0(); };
+class cBadnessBase1 { public: virtual ~cBadnessBase1() {} virtual int v0() = 0; };
 }
 namespace SP {
 class cBadnessBase2 {
 public:
     cBadnessBase2() : m80(0) {}
     virtual ~cBadnessBase2() {}
-    virtual int v0();
+    virtual int v0() = 0;
     int m80;
 };
 }
@@ -694,14 +696,14 @@ void Cam::UpdatePitch()
 void Cam::ClearVtables()
 {
     *(void**)((char*)this + 4) = &vtbl_5a2300_a;
-    *(void**)this = &vtbl_5a2300_b;
+    *(void**)this = &vtbl_cEditorResource;
 }
 
 // @ 0x005a2580
 bool Cam::OnMouseWheel(int a, float b, float x, int y)
 {
     mInput.OnMouseWheel(a, b, x, y);
-    float f = (((float)a * m14) * kMul_13f6a24 + kOne_1485720) * m38;
+    float f = (((float)a * m14) * kMul_13f6a24 + kOne) * m38;
     float t = m5c;
     m38 = f;
     if (f > t)
@@ -1309,7 +1311,6 @@ bool __cdecl F4902c0(Block* b, Handle* h);  // 0x004902c0
 // ---- support for the functions moved from slice s005ae870 ----
 namespace mig5ae870 {
 
-void* operator_new(int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
 struct cSPEditorHandle_s005ae870 {
     void* GetEditorBlock();   // 0x0047e6c0
@@ -1331,7 +1332,6 @@ struct ManipImplA { void* Ctor(); };  // 0x005a8580
 struct ManipImplB { void* Ctor(); };  // 0x005a8e30
 struct ManipImplC { void* Ctor(); };  // 0x005a7890
 struct ViewerObj { void ScreenFit(float x, float y, float* out1, float* out2); };  // 0x007c4730
-void* GetLimbRoot(void* block);   // 0x004a5e10
 struct FloatVec { void AssignFrom(void* src); };  // 0x0050d4e0
 
 struct SPVectorU32 {
@@ -1389,7 +1389,7 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
     if (handle != 0) {
         self->mBlock = ((cSPEditorHandle_s005ae870*)handle)->GetEditorBlock();
     } else if ((mode & 8) != 0 && (mode & 2) == 0) {
-        void* root = GetLimbRoot(block);
+        void* root = SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970 *)block);
         self->mBlock = root;
         px = (*(float*)((char*)root + 0x48) - *(float*)((char*)block + 0x48)) + px;
         py = py + (*(float*)((char*)root + 0x4c) - *(float*)((char*)block + 0x4c));
@@ -1398,7 +1398,7 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
         self->mBlock = block;
     }
 
-    void* mem = operator_new(0x54, "Editor", 0, 0, 0, 0);
+    void* mem = operator new[](0x54, "Editor", 0, 0, 0, 0);
     self->mManipImpl = (mem != 0) ? ((cSPEditorLimbStructure_s005ae870*)mem)->Ctor() : 0;
     bool isEmpty = (handle == 0);
     cSPEditorBlock_s005ae870* blk = (cSPEditorBlock_s005ae870*)self->mBlock;
@@ -1410,14 +1410,14 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
         if (handle != 0) {
             cSPEditorBlock_s005ae870* parent = blk->mParentBlock;
             if (parent != 0 && *(int*)((char*)parent + 0x3e0) != 0) {
-                mem = operator_new(0x54, "Editor", 0, 0, 0, 0);
+                mem = operator new[](0x54, "Editor", 0, 0, 0, 0);
                 self->mSecondaryLimb = (mem != 0) ? ((cSPEditorLimbStructure_s005ae870*)mem)->Ctor() : 0;
                 ((cSPEditorLimbStructure_s005ae870*)self->mSecondaryLimb)->BuildLimb(
                     *(void**)((char*)parent + 0x3e0), false, 0);
             }
         }
     } else {
-        mem = operator_new(0x54, "Editor", 0, 0, 0, 0);
+        mem = operator new[](0x54, "Editor", 0, 0, 0, 0);
         self->mPrimaryLimb = (mem != 0) ? ((cSPEditorLimbStructure_s005ae870*)mem)->Ctor() : 0;
         ((cSPEditorLimbStructure_s005ae870*)self->mPrimaryLimb)->BuildLimb(
             *(void**)((char*)blk + 0x3e0), isEmpty, 0);
@@ -1474,18 +1474,18 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
         case 0: self->mF8 = 0; break;
         case 1:
             self->mF8 = 1;
-            { void* m = operator_new(0x78, "Editor", 0, 0, 0, 0);
+            { void* m = operator new[](0x78, "Editor", 0, 0, 0, 0);
               if (m) newImpl = ((ManipImplA*)m)->Ctor(); }
             doSwap = true;
             break;
         case 2:
             self->mF8 = 2;
-            { void* m = operator_new(0x78, "Editor", 0, 0, 0, 0);
+            { void* m = operator new[](0x78, "Editor", 0, 0, 0, 0);
               if (m) newImpl = ((ManipImplB*)m)->Ctor(); }
             doSwap = true;
             break;
         case 3:
-            { void* m = operator_new(0x78, "Editor", 0, 0, 0, 0);
+            { void* m = operator new[](0x78, "Editor", 0, 0, 0, 0);
               if (m) newImpl = ((ManipImplC*)m)->Ctor(); }
             doSwap = true;
             self->mF8 = 3;
@@ -1525,3 +1525,10 @@ void mig5ae870::ManipLimb::Init(void* handle, void* block, void* h3,
 namespace SP { float gAxisZero = 0.0f; }  // 0x01485378
 float kDiv_150f2c4 = 1.5707964f;  // 0x0150f2c4
 float k0_1_150f2c8 = 3.1415927f;  // 0x0150f2c8
+
+// Globals this file owns
+float kMul_13f6a24 = -0.00033333333f;   // 0x013f6a24
+namespace mig5a9d40 {
+Vec3 g_zero;   // 0x015e8814
+Mat3 g_identity;   // 0x015e8950
+}

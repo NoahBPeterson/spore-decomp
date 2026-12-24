@@ -6,6 +6,11 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
+extern float const kOne;
+extern float g_colorActive[4];
+extern "C" void* g_vertexDescriptor;
+extern unsigned int g_softStateUpdated;
+extern "C" unsigned char* g_16f9138;
 void GlobalState_D3D9Sync();
 int f011f9920(void *, unsigned int, unsigned int, unsigned int);
 void ActiveStateSetBlendConstant(unsigned int);
@@ -235,7 +240,7 @@ int ActiveState_s011f0840::Initialize(void) {
 }
 
 // ---- 0x011f12e0: SetTexture without the shadow compare ---------------------------------------
-extern "C" unsigned int g_16f9110;                       // 0x016f9110 ActiveState::m_softStateUpdated
+
 extern "C" void* g_16f89d0;                              // 0x016f89d0 ActiveState::m_d3d9Device
 extern "C" const rw::graphics::Raster* g_16f5c58[17];    // 0x016f5c58 ActiveState::m_rasterShadow
 
@@ -251,7 +256,7 @@ static void DeviceSetTexture(void* device, u32 stage, void* texture) {
 // @ 0x011f12e0
 // ===================================================================================
 void FUN_011f12e0(u32 stage, const rw::graphics::Raster* raster) {
-  g_16f9110 |= 0x400000;
+  g_softStateUpdated |= 0x400000;
   if (raster != 0)
     DeviceSetTexture(g_16f89d0, stage, raster->m_d3dTexture);
   else
@@ -639,7 +644,7 @@ int Camera_s011f3f20::Check()
 
     D3DXMatrixMultiply(g_world, g_view, g_proj);
     D3DXMatrixTranspose(g_worldT, g_world);
-    g_16f9110 |= 0x4000;
+    g_softStateUpdated |= 0x4000;
     FUN_011f39b0((int)this);
 
     if (g_savedViewport.X == m_viewport.X &&
@@ -824,7 +829,7 @@ extern u32   g_vtxGrowSize;         // 0x015d07c0
 extern u32   g_vtxPoolSize;         // 0x015d07c4
 void  FUN_011f5db0(int, int, int, int, int);                // 0x011f5db0
 void  FUN_011f6080(void*);                                  // 0x011f6080
-struct IBufA { u32   FUN_011f4f20(u32, void*); };
+struct IBuf { u32   Lock(u32, void*); };
 
 // ===================================================================================
 //  FUN_011f4e90 @ 0x011f4e90 -- rw::graphics::IndexBuffer::Destroy (ECX = ib)
@@ -870,7 +875,7 @@ struct IndexBufferLock
 //  FUN_011f4f20 @ 0x011f4f20 -- rw::graphics::IndexBuffer::Lock (ECX = ib)
 // @ 0x011f4f20
 // ===================================================================================
-u32 IBufA::FUN_011f4f20(u32 flags, void* param_3)
+u32 IBuf::Lock(u32 flags, void* param_3)
 {
   IndexBufferData* const p = (IndexBufferData*)this;
   IndexBufferLock* const lock = (IndexBufferLock*)param_3;
@@ -1304,7 +1309,7 @@ uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
 // ---- 0x011f9560 ----------------------------------------------------------------------------------
 extern "C" unsigned char g_016f89d0[];
 extern "C" unsigned char g_016f8afc[];
-extern "C" unsigned char g_016f9138[];
+
 
 extern "C" void __cdecl FUN_011f9560(void);  // moved to rwgdrvmesh.cpp
 
@@ -1350,8 +1355,8 @@ public:
 } }
 
 // A locked vertex buffer; not the same object as the Mesh above.
-struct SASDesc {
-    void f9ae0(int* out, int a);
+struct VertexBufferLock {
+    void GetElementStream(int* out, int a);
 };
 
 // @ 0x011f9670
@@ -1401,7 +1406,7 @@ void f011f9710(int param_1)
     uint32_t stream = 0;
     if (*(int*)(param_1 + 0x10) != 0) {
         int* p = (int*)(param_1 + 0x24);
-        uint8_t* cache = (uint8_t*)(g_016f9138 + 4);
+        uint8_t* cache = (uint8_t*)(g_16f9138 + 4);
         do {
             int* src = (int*)*p;
             int span = 0;
@@ -1436,7 +1441,7 @@ void f011f9710(int param_1)
         } while (stream < *(uint32_t*)(param_1 + 0x10));
     }
     if (stream < g_15d0934) {
-        uint8_t* p = (uint8_t*)(g_016f9138 + 4 + stream * 0xc);
+        uint8_t* p = (uint8_t*)(g_16f9138 + 4 + stream * 0xc);
         uint32_t n = g_15d0934;
         do {
             int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_16f89d0 + 0x190))
@@ -1523,7 +1528,7 @@ int* f011f9a90(uint32_t* param_1, int param_2)
 
 // ---------------------------------------------------------------- 0x011f9ae0
 // @ 0x011f9ae0
-void SASDesc::f9ae0(int* param_2, int param_3)
+void VertexBufferLock::GetElementStream(int* param_2, int param_3)
 {
     int param_1 = (int)this;
     int* pp = *(int**)(param_1 + 4);
@@ -1551,7 +1556,7 @@ static __forceinline float _mm_cvtss_f32(__m128 v) { float f; _mm_store_ss(&f, v
 extern void*   g_device;              // 0x016f89d0 IDirect3DDevice9*
 extern void*   g_rwAllocFn;           // 0x016f4ae4
 extern void*   g_rwFreeFn;            // 0x016f4aec
-extern float   g_one;                 // 0x01485720 (1.0f)
+
 extern float*  g_animTime;            // 0x016f65bc
 extern const u32* g_maxBoolConsts;    // 0x016f65b4 points at the device limit
 struct SkinData;
@@ -1579,10 +1584,10 @@ struct Shader_s011f9b10
 {
     void Release();                  // 0x011f4200 rw::graphics::Shader_s011f9b10::Release
 };
-struct Arena_s011f9b10
+struct rwArena
 {
-    void* IdToObject(u32 id);        // 0x011e2300 rw::core::arena::Arena_s011f9b10::IdToObject
-    int   ObjectToId(u32 obj);       // 0x011e3c30
+    void* IdToObject(u32 id);        // 0x011e2300 rw::core::arena::rwArena::IdToObject
+    int ObjectToId(int obj);       // 0x011e3c30
 };
 struct BlockNode
 {
@@ -2004,7 +2009,7 @@ struct ArenaReadDesc
 
 i32 __cdecl MeshCompiledStateLinkArenaRead(ArenaReadDesc* d, u8* owner)
 {
-    Arena_s011f9b10* arena = *(Arena_s011f9b10**)(owner + 0x78);
+    rwArena* arena = *(rwArena**)(owner + 0x78);
     u32 id = d->id;
     d->id = (u32)arena->IdToObject(id);
     for (u32 i = 0; i < d->count; ++i)
@@ -2058,9 +2063,9 @@ void __cdecl ActiveStateSetBlendConstant(u32 reg)
 {
     float v[4];
     v[0] = *g_animTime;
-    v[1] = g_one - *g_animTime;
+    v[1] = kOne - *g_animTime;
     v[2] = 0.0f;
-    v[3] = g_one;
+    v[3] = kOne;
     SetVSFloatConst(g_device, reg, v, 1);
 }
 
@@ -2480,12 +2485,12 @@ extern Light_s011f9b10* g_activeLights[8]; // 0x16f656c
 
 // ---- globals ----
 extern Matrix44_s011f9b10 g_projMatrix;          // 0x16f90d0
-extern u32 g_softState;                // 0x16f9110
+
 extern void* g_lights[8];              // 0x16f656c
 extern int g_fogType;    // 0x16f90c0
 extern float g_fogStart; // 0x16f5c54
 extern float g_fogEnd;   // 0x16f8d00
-extern Vec4 g_colorActive;             // 0x16f6590
+
 extern Vec4 g_ambientActive;           // 0x16f5c40
 extern Vec4 g_timeActive;              // 0x16f9168
 extern u32  g_viewportWidth;           // 0x16f91a4
@@ -2685,8 +2690,8 @@ void __cdecl ResolveTwo(u32 p, void* arenaHolder)
     void* arena = *(void**)((char*)arenaHolder + 0x1c);
     arena = *(void**)((char*)arena + 0x78);
     void* self = (void*)p;
-    *(u32*)((char*)self + 0xc) = ((Arena_s011f9b10*)arena)->ObjectToId(*(u32*)((char*)self + 0xc));
-    *(u32*)((char*)self + 0x10) = ((Arena_s011f9b10*)arena)->ObjectToId(*(u32*)((char*)self + 0x10));
+    *(u32*)((char*)self + 0xc) = ((rwArena*)arena)->ObjectToId(*(u32*)((char*)self + 0xc));
+    *(u32*)((char*)self + 0x10) = ((rwArena*)arena)->ObjectToId(*(u32*)((char*)self + 0x10));
 }
 
 // @ 0x011fb1f0
@@ -2694,8 +2699,8 @@ void __cdecl UnresolveTwo(u32 p, void* arenaHolder)
 {
     void* arena = *(void**)((char*)arenaHolder + 0x78);
     void* self = (void*)p;
-    *(u32*)((char*)self + 0xc) = (u32)((Arena_s011f9b10*)arena)->IdToObject(*(u32*)((char*)self + 0xc));
-    *(u32*)((char*)self + 0x10) = (u32)((Arena_s011f9b10*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
+    *(u32*)((char*)self + 0xc) = (u32)((rwArena*)arena)->IdToObject(*(u32*)((char*)self + 0xc));
+    *(u32*)((char*)self + 0x10) = (u32)((rwArena*)arena)->IdToObject(*(u32*)((char*)self + 0x10));
 }
 
 // @ 0x011fb230
@@ -3461,7 +3466,7 @@ struct StateCommandArg
 };
 
 // Header of a soft-state list: the cache flags at +0x4 are OR-ed with the forced bit 4 and
-// tested against g_softState.  The record groups follow the header.
+// tested against g_softStateUpdated.  The record groups follow the header.
 struct StateList
 {
     void*    owner;                // +0x00
@@ -3529,7 +3534,7 @@ void __fastcall FUN_011fcf20(VertexStateList* self)
     ++record;
     const StateCommand* command = (const StateCommand*)record;
     while (command->cmd != 0) {
-        if (((self->header.cacheFlags | 4) & g_softState) != 0) {
+        if (((self->header.cacheFlags | 4) & g_softStateUpdated) != 0) {
             if (!IsPooledConstant(command->cmd))
                 command->fn(command->a, command->b, 1);
             else {
@@ -3710,7 +3715,7 @@ void __fastcall FUN_011fd1f0(PixelStateList* self)
             StateApplyRecord(record, record->id, kSetPixelState2);
         ++record;
     }
-    const int forced = ((self->header.cacheFlags | 4) & g_softState) != 0;
+    const int forced = ((self->header.cacheFlags | 4) & g_softStateUpdated) != 0;
     ++record;
     const StateCommand* command = (const StateCommand*)record;
     while (command->cmd != 0) {
@@ -4167,11 +4172,11 @@ extern u32 g_renderStateCount;        // 0x0171e11c
 extern void* g_renderStateHandle;     // 0x0171e118
 extern u32 g_renderStateExtra;        // 0x0171e120
 extern u32 g_renderStateId;           // 0x0171e124
-extern void* g_vertexDescriptorActive;// 0x016f65a0
+
 
 // 0x011edcd0 returns the bound vertex descriptor in eax (a __thiscall member of EmbeddedState); the generated
 // header declares it as returning void, so a stand-in names the address.
-struct C_011edcd0 { void* FUN_011edcd0(void); };
+struct EmbeddedStateView { unsigned int SetVertexDescriptor(); };
 
 // 011fd770 -- reset the soft render-state cache
 // @ 0x011fd770
@@ -4188,7 +4193,7 @@ int __cdecl StateCacheReset(void)
 // @ 0x011fd790
 u32 __cdecl StateCacheVertexStride(void* desc)
 {
-    void* vd = ((C_011edcd0*)desc)->FUN_011edcd0();
+    void* vd = (void *)(((EmbeddedStateView*)desc)->SetVertexDescriptor());
     return g_renderStateExtra / *(u8*)((u8*)vd + 0xf);
 }
 
@@ -4198,7 +4203,7 @@ void __cdecl StateCacheDispatch(void* compiled)
 {
     ((rw::graphics::CompiledState*)compiled)->Dispatch();
     GlobalState_D3D9Sync();
-    g_renderStateCount = *(u8*)((u8*)g_vertexDescriptorActive + 0xf);
+    g_renderStateCount = *(u8*)((u8*)g_vertexDescriptor + 0xf);
 }
 
 // 011fd7d0 -- clear the render-state count
@@ -4403,3 +4408,42 @@ void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCou
 }
 
 }} // namespace rw::oldanimation
+
+// Globals this file owns
+const float kSqrt2 = 1.4142135f;   // 0x0141e714
+float g_epsilon = 1.1920929e-07f;   // 0x014f7514
+const float kEpsilon = 1.1920929e-07f;   // 0x014f8140
+float g_blendDotLimit = 0.999f;   // 0x014f84e0
+int g_015d07cc = 256;   // 0x015d07cc
+float* g_animTime;   // 0x016f65bc
+long long g_timeSinceStart;   // 0x016f9128
+D3DVIEWPORT9 g_savedViewport;   // 0x016f9198
+u32 g_viewportWidth;   // 0x016f91a4
+unsigned g_constantPool[1];   // 0x016fa5ec
+uint32_t g_1718614;   // 0x01718614
+u32 g_shaderCount;   // 0x017186d0
+void* g_shaderLast;   // 0x017186d4
+void* g_shaderHash[128];   // 0x017186d8
+Mat4 g_1718a20;   // 0x01718a20
+Mat4 g_invStorage;   // 0x01718a60
+Mat4 g_identity;   // 0x01718aa0
+uint32_t g_1719b14;   // 0x01719b14
+uint32_t g_1719b18;   // 0x01719b18
+void* g_renderStateHandle;   // 0x0171e118
+u32 g_renderStateCount;   // 0x0171e11c
+u32 g_renderStateExtra;   // 0x0171e120
+u32 g_renderStateId;   // 0x0171e124
+float g_nlerpCosLimit;   // 0x0171e220
+extern "C" unsigned char g_016f65ac[4] = {0};   // 0x016f65ac
+extern "C" unsigned char g_016f65b0[4] = {0};   // 0x016f65b0
+extern "C" void* g_16f9194 = 0;   // 0x016f9194
+extern "C" Vec4 g_17189c0;   // 0x017189c0
+extern "C" Vec4 g_17189d0;   // 0x017189d0
+extern "C" u32 g_17189e0 = 0;   // 0x017189e0
+extern "C" Vec4 g_17189f0;   // 0x017189f0
+extern "C" u32 g_1718a00 = 0;   // 0x01718a00
+
+// Globals this file owns
+extern "C" Vec4 g_17189c0;   // 0x017189c0
+extern "C" Vec4 g_17189d0;   // 0x017189d0
+extern "C" Vec4 g_17189f0;   // 0x017189f0

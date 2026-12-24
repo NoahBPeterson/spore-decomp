@@ -15,8 +15,11 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MissionMgr.h"
 #include "SP/cTerrainEditor.h"
-struct T00b19970 {  // defined in SPGonzago/MoreSmallFunctions.cpp
-    T00b19970* FUN_00b19970(int);  // 0x00b19970
+namespace SP { void* GetActivePlanet(); }
+namespace SP { cPlanetModel* PlanetModel(); }
+extern "C" void* gPropertyManager;
+struct VariantLocal {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    VariantLocal* FUN_00b19970(int);  // 0x00b19970
 };
 struct cStateMachineHost {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
     void LoadStateMachine(char const*);  // 0x00b1b410
@@ -66,7 +69,6 @@ namespace SP { char DomesticateAnimal(void*, void*); }  // 0x00db5e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* gGamePropertyOwner;                 // 0x0158128c
 static const float gDefaultGatherRadius = 10.0f;               // 0x01473c70
 
 // ---- items of slice s00cd0aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -196,7 +198,7 @@ virtual void C9c();
     virtual void Ca0();
     virtual int GetResourceCountA4();            // +0xa4
 };
-class cSpatialObject_s00cd_0aa0 {
+struct PtrSlot {
 public:
 virtual void S00();
 virtual void S04();
@@ -255,17 +257,17 @@ public:
     int32_t m_nKind12c;                          // +0x12c
 };
 struct cSpatialObjectList {
-    cSpatialObject_s00cd_0aa0** m_pBegin;                   // +0x00
-    cSpatialObject_s00cd_0aa0** m_pEnd;                     // +0x04
-    cSpatialObject_s00cd_0aa0** m_pCapacity;                // +0x08
+    PtrSlot** m_pBegin;                   // +0x00
+    PtrSlot** m_pEnd;                     // +0x04
+    PtrSlot** m_pCapacity;                // +0x08
     void* m_pStorage[0x1e];                      // +0x0c
 
 };
 class cAutoObjectRef {
 public:
-    void Assign(cSpatialObject_s00cd_0aa0* pObject);        // 0x00ad72e0
+    void *Assign(PtrSlot *pObject);        // 0x00ad72e0
 
-    cSpatialObject_s00cd_0aa0* m_pObject;                   // +0x00
+    PtrSlot* m_pObject;                   // +0x00
 };
 class cGameTerrainCursor {
 public:
@@ -368,12 +370,10 @@ public:
 };
 }
 extern "C" cGameTerrainCursor* __cdecl SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
-cPlanet_s00cd_0aa0* __cdecl SP_GetActivePlanet();           // 0x01021260
-cPlanetSurface* __cdecl SP_PlanetModel();  // 0x00b3d350
 void* __cdecl FUN_00c9d9e0();                    // 0x00c9d9e0
 extern "C" void* __cdecl FUN_00c0c380(void* pNoun) throw(...);         // 0x00c0c380
 extern "C" void* __cdecl FUN_00c22df0(void* pOwner) throw(...);        // 0x00c22df0
-extern "C" cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry) throw(...);        // 0x00c9f000
+extern "C" PtrSlot* __cdecl FUN_00c9f000(void* pEntry) throw(...);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
 extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
 extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0
@@ -383,9 +383,8 @@ void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c
 struct S00ba3f90 { };  // 0x00ba3f90
 struct S00b706a0 { };  // 0x00b706a0
 int32_t __cdecl GetRecorderState();              // 0x00435e90
-void __cdecl SP_KillSetiEffects(const char* pName, int32_t nState);  // 0x00435ed0
+void __cdecl RecordEvent2(unsigned int pName, unsigned int nState);  // 0x00435ed0
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
-extern void* gGamePropertyOwner;                 // 0x0158128c
 extern "C" cGameState* g_pSList;                   // 0x0169b41c
 static const uint32_t kNounKey = 0x017f243b;
 static const uint32_t kCursorDataKey = 0x01186577;
@@ -402,7 +401,7 @@ void   FUN_00ccece0(void*);                    // 0x00ccece0  ShowSelection
 void*  FUN_00c9d9e0(void*);                    // 0x00c9d9e0
 unsigned char FUN_00c8e7c0(void*);             // 0x00c8e7c0
 struct S00bfc490 { };  // 0x00bfc490
-struct PtrVec {
+struct PtrVec_s00cd0550 {
     void**  mpBegin;    // +0x00
     void**  mpEnd;      // +0x04
     void**  mpCap;      // +0x08
@@ -458,7 +457,7 @@ struct cNested1c {
 };
 }
 namespace Simulator {
-struct cSub04 {
+struct IntVecMap {
     uint32_t  mTag00;                                        // +0x00
     cListRoot mRoot;                                         // +0x04  self-referential sentinel
     void*     mpValue0c;                                     // +0x0c
@@ -467,14 +466,14 @@ struct cSub04 {
     uint32_t  mPad18;                                        // +0x18
     cNested1c mNested1c;                                     // +0x1c
 
-    void Release(void* value);                               // 0x00b1b830
+    void DoNuke(void* value);                               // 0x00b1b830
     void Reset(void);                                        // inlined by the caller
 };
 }
 namespace Simulator {
 struct cScenarioEditModeInputStrategy {
     void*    mpVtable;                                       // +0x00
-    cSub04   mSub;                                           // +0x04
+    IntVecMap   mSub;                                           // +0x04
 
     void* Destroy(uint8_t flags);
     void  InitUIStateMachines(int mode);
@@ -503,9 +502,9 @@ inline void cNested1c::Reset(void)
 }
 }
 namespace Simulator {
-inline void cSub04::Reset(void)
+inline void IntVecMap::Reset(void)
 {
-    Release(mpValue0c);
+    DoNuke(mpValue0c);
     mRoot.mpNext = &mRoot;
     mRoot.mpPrev = &mRoot;
     mpValue0c = 0;
@@ -676,7 +675,7 @@ void CInput::F_cd0950()
         ((cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)0xcf14603b);}
 
 // @ 0x00cd0a70
-void PtrVec::push_back(void** value)
+void PtrVec_s00cd0550::push_back(void** value)
 {
     void** p = mpEnd;
     if (p < mpCap) {
@@ -717,7 +716,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         pBuilder->BuildHit(&hit, 0, vOffset);
 
         Vector3 vPosition;
-        SP_PlanetModel()->Build(&vPosition, &hit.m_vNormal);
+        ((cPlanetSurface*)::SP::PlanetModel())->Build(&vPosition, &hit.m_vNormal);
         ((CInput*)this)->F_cd02d0(&vPosition);
         return;
     }
@@ -751,7 +750,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0xe:
     {
-        float fThreshold = SP::GetPropertyFloat((SP::cPropertyList const*)gGamePropertyOwner, 0xfd444753,
+        float fThreshold = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0xfd444753,
                                                gDefaultGatherRadius);
         int32_t nThreshold = (int32_t)fThreshold;
 
@@ -759,14 +758,14 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         if (((cTribe_s00cd_0aa0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetResourceCountA4() < nThreshold) {
             bool bFound = false;
             cSpatialObjectList list;
-            list.m_pBegin = (cSpatialObject_s00cd_0aa0**)list.m_pStorage;
-            list.m_pEnd = (cSpatialObject_s00cd_0aa0**)list.m_pStorage;
-            list.m_pCapacity = (cSpatialObject_s00cd_0aa0**)list.m_pStorage;
+            list.m_pBegin = (PtrSlot**)list.m_pStorage;
+            list.m_pEnd = (PtrSlot**)list.m_pStorage;
+            list.m_pCapacity = (PtrSlot**)list.m_pStorage;
 
             SP_GetGameTerrainCursor()->GetObjectsV5c(&list);
-            cSpatialObject_s00cd_0aa0** pCur = list.m_pBegin;
+            PtrSlot** pCur = list.m_pBegin;
             while (pCur != list.m_pEnd) {
-                cSpatialObject_s00cd_0aa0* pObject = FUN_00c9f000(*pCur);
+                PtrSlot* pObject = FUN_00c9f000(*pCur);
                 if (pObject != nullptr) {
                     void* pSub = (uint8_t*)pObject + 0x34;
                     if (((S00cee330*)pSub)->FUN_00cee330() != nullptr
@@ -823,7 +822,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x10:
     {
-        float fThreshold = SP::GetPropertyFloat((SP::cPropertyList const*)gGamePropertyOwner, 0xfd444753,
+        float fThreshold = SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, 0xfd444753,
                                                gDefaultGatherRadius);
         ((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
         if (((cTribe_s00cd_0aa0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetResourceCountA4()
@@ -912,10 +911,10 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     case 0x22:
     {
         Vector3 vPosition;
-        SP_PlanetModel()->Build(&vPosition, pCursorData->GetAnchorV2c());
+        ((cPlanetSurface*)::SP::PlanetModel())->Build(&vPosition, pCursorData->GetAnchorV2c());
 
         EA::Variant_s00cd_0aa0 variant;
-        void* pSelection = ((::T00b19970*)&variant)->FUN_00b19970((int)(&vPosition));
+        void* pSelection = ((::VariantLocal*)&variant)->FUN_00b19970((int)(&vPosition));
         SetTribeMode(1, 0, pSelection);
         if (variant.m_nFlags & 4)
             ((EA::Variant*)&variant)->Destruct(false);
@@ -950,25 +949,25 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     case 0x28:
     {
         cSpatialObjectList candidates;
-        candidates.m_pBegin = (cSpatialObject_s00cd_0aa0**)candidates.m_pStorage;
-        candidates.m_pEnd = (cSpatialObject_s00cd_0aa0**)candidates.m_pStorage;
-        candidates.m_pCapacity = (cSpatialObject_s00cd_0aa0**)candidates.m_pStorage;
+        candidates.m_pBegin = (PtrSlot**)candidates.m_pStorage;
+        candidates.m_pEnd = (PtrSlot**)candidates.m_pStorage;
+        candidates.m_pCapacity = (PtrSlot**)candidates.m_pStorage;
         SP_GetGameTerrainCursor()->GetObjectsV5c(&candidates);
 
         cSpatialObjectList selected;
-        selected.m_pBegin = (cSpatialObject_s00cd_0aa0**)selected.m_pStorage;
-        selected.m_pEnd = (cSpatialObject_s00cd_0aa0**)selected.m_pStorage;
-        selected.m_pCapacity = (cSpatialObject_s00cd_0aa0**)selected.m_pStorage;
+        selected.m_pBegin = (PtrSlot**)selected.m_pStorage;
+        selected.m_pEnd = (PtrSlot**)selected.m_pStorage;
+        selected.m_pCapacity = (PtrSlot**)selected.m_pStorage;
         ((V_00d01790*)&selected)->f((int32_t)(candidates.m_pEnd - candidates.m_pBegin));
 
-        cSpatialObject_s00cd_0aa0** pCur = candidates.m_pBegin;
+        PtrSlot** pCur = candidates.m_pBegin;
         while (pCur != candidates.m_pEnd) {
-            cSpatialObject_s00cd_0aa0* pObject = FUN_00c9f000(*pCur);
-            if (pObject != nullptr && pObject != (cSpatialObject_s00cd_0aa0*)pNoun
+            PtrSlot* pObject = FUN_00c9f000(*pCur);
+            if (pObject != nullptr && pObject != (PtrSlot*)pNoun
                 && ((SP::cSPCreatureCitizen*)pObject)->GetSpecializedTool() == 9) {
                 cAutoObjectRef ref;
-                ref.Assign((cSpatialObject_s00cd_0aa0*)((uint8_t*)pObject + 0xc0));
-                ((cPtrVec*)&selected)->PushBack((void**)((cSpatialObject_s00cd_0aa0**)&ref));
+                ref.Assign((PtrSlot*)((uint8_t*)pObject + 0xc0));
+                ((cPtrVec*)&selected)->PushBack((void**)((PtrSlot**)&ref));
                 if (ref.m_pObject != nullptr)
                     ref.m_pObject->ReleaseSc4();
             }
@@ -978,7 +977,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         if (selected.m_pBegin != selected.m_pEnd) {
             if (FUN_00cce9b0(&selected, 5, pOwner, 0) == 0) {
                 ((::CInput*)this)->F_ccfc20((void*)(5));
-                SP_KillSetiEffects((const char*)0x0cc04a90, GetRecorderState());
+                RecordEvent2((unsigned int)((const char*)0x0cc04a90), GetRecorderState());
             }
 
             uint8_t bFlag = pCursorData->m_bFlags77;
@@ -1043,7 +1042,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     case 0x30:
     {
         void* pPlace = FUN_00ac80d0_00ac80d0((IObj*)pNoun, 0x018ebadc);
-        cPlanet_s00cd_0aa0* pPlanet = SP_GetActivePlanet();
+        cPlanet_s00cd_0aa0* pPlanet = ((cPlanet_s00cd_0aa0*)::SP::GetActivePlanet());
         if (((PlanetCls*)pPlanet)->FUN_00c74400((uint8_t*)pPlace + 0x780))
             return;
         ((PlanetCls*)pPlanet)->FUN_00c74470((uint8_t*)pPlace + 0x780);
@@ -1081,3 +1080,5 @@ void Simulator::cScenarioEditModeInputStrategy::InitUIStateMachines(int mode)
 
 // globals this file uses, with the values the game starts with
 Vector3 gDefaultCursorOffset;  // 0x0169b1c8
+
+extern "C" void* gPropertyManager = 0;   // 0x0158128c

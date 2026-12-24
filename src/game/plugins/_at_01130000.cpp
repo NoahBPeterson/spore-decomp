@@ -22,11 +22,13 @@ extern void* g_pTimerList2;                        // 0x016e628c
 extern "C" int  SNDSYS_restore(void);                          // 0x0113ef00
 extern "C" void FUN_0112d590(void** a, void** b, float g, int c, int d, int e); // 0x0112d590
 extern "C" void* FUN_011373c0(void);                           // 0x011373c0
-extern "C" void* operator_new_arr(unsigned sz, int a, unsigned n); // 0x011e073e
 extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+extern "C" unsigned char g_14bc0fc[];
+struct MixerExecuteParams;
 struct Row;
 void NegateRows(Row *);
 void operator delete[](void*);  // 0x00f47380
@@ -137,25 +139,22 @@ struct DelayLine {
 namespace rw {
 namespace audio {
 namespace core {
-class PlugIn_s0112_ce20 { public:
-    PlugIn_s0112_ce20* Initialize_SndPlayer1();   // 0x0112dbb0
+class TimerHandle_01138ec0 { public:
+    TimerHandle_01138ec0* Initialize_SndPlayer1();   // 0x0112dbb0
 };
 }
 }
 }
-extern rw::audio::core::System_s0113_88f0* g_pSystem;         // 0x016e61a8
 extern void* g_p15bbb20;                           // 0x015bbb20
 extern void* g_pTimerList;                         // 0x016e6288
 extern void* g_pTimerList2;                        // 0x016e628c
 extern "C" int  SNDSYS_restore(void);                          // 0x0113ef00
 extern "C" void FUN_0112d590(void** a, void** b, float g, int c, int d, int e); // 0x0112d590
 extern "C" void* FUN_011373c0(void);                           // 0x011373c0
-extern "C" void* operator_new_arr(unsigned sz, int a, unsigned n); // 0x011e073e
 extern "C" int strcmp(const char*, const char*);
 // ---- items of slice s011388f0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern rw::audio::core::System_s0113_88f0* g_pSystem;         // 0x016e61a8
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 namespace rw { namespace audio { namespace core { int __cdecl FUN_01139500(void* rec); }}}  // 0x01139500 (stays in the slice: not this object's)
@@ -168,7 +167,7 @@ class DelayLine_s0113_99e0 { public:
     int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
     void FUN_0114d730();                 // 0x0114d730  ctor
     void FUN_0114d770();                 // 0x0114d770  Release
-    void FUN_0114d9d0(int);              // 0x0114d9d0  Reset, ret 4
+    void FUN_0114d9d0(int);              // 0x0114d9d0  AllocateSynth, ret 4
     int  FUN_0114d840(int);              // 0x0114d840  Resize, ret 4
 };
 }
@@ -179,7 +178,7 @@ namespace audio {
 namespace core {
 class FastFirEngine { public:
     char mState[0x94];
-    int  Reset();                                    // 0x0114e580
+    int  AllocateSynth();                                    // 0x0114e580
     int  Configure(int, int, int, int, int, int, int);// 0x0114e5e0
     int  FUN_0114e210(int, float);                   // 0x0114e210
     int  FUN_0114e230(int);                          // 0x0114e230
@@ -216,7 +215,6 @@ float g_015bc9e8 = 135.0f;                 // 0x15bc9e8  Pan3D default angle Y (
 float g_015bc9ec = 2.0f;                 // 0x15bc9ec  Pan3D default spread mode
 float g_015bcd9c = 45.0f;                 // 0x15bcd9c  rotator default angle X
 float g_015bcda0 = 135.0f;                 // 0x15bcda0  rotator default angle Y
-extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b6b84[];        // 0x14b6b84  RawPuller2 vtable
 extern uint8_t g_vtbl_014b7ee0[];        // 0x14b7ee0  Pause vtable
 extern "C" void* volatile g_015bc450;        // 0x15bc450
@@ -233,7 +231,7 @@ struct Ctx {
     uint8_t b[0x800];
 
     // --- real (callee) members, never defined here ---
-    void     FastFirReset();                       // 0x114e580  FastFirEngine::Reset
+    void     FastFirReset();                       // 0x114e580  FastFirEngine::AllocateSynth
     float    FastFirApply(int, int, int, int);     // 0x114e390  FastFirEngine::Apply
     void     ReverbConfigure(int);                 // 0x113a7a0  ReverbIR1 filter setup
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
@@ -258,8 +256,8 @@ struct Ctx {
     void     D840(int);                           // 0x0114d840  DelayLine::Resize
     void     C00c2e4e0();                         // 0x00c2e4e0  NoOp
     void     Ctor11547b0();                       // 0x011547b0
-    void     C1154ee0();                          // 0x01154ee0
-    void     C1154ca0(void*);                     // 0x01154ca0
+    void     Tick();                          // 0x01154ee0
+    int Execute(MixerExecuteParams *);                     // 0x01154ca0
     void     M112c560();                          // 0x0112c560  System::Lock
     void     M112c570();                          // 0x0112c570  System::Unlock
     void     M112c5f0(void*);                     // 0x0112c5f0
@@ -312,7 +310,7 @@ void AudioObj::F_d00()
         A<System_s0113_88f0*>(self, 4)->RemoveTimer((TimerHandle_s0113_88f0*)((char*)self + 0x24));
     SNDSYS_restore();
     int p = A<int>(self, 0x3c);
-    if (p) g_pSystem->Free((void*)p, 0);
+    if (p) ((rw::audio::core::System_s0113_88f0*)rw::audio::core::gSystem)->Free((void*)p, 0);
 }
 }}}  // namespace rw::audio::core
 
@@ -520,7 +518,7 @@ namespace rw { namespace audio { namespace core {
 void __cdecl FUN_011393d0(void* self)
 {
     int p = A<int>(self, 0x70);
-    if (p == 0) { operator_new_arr((unsigned)A<int>(self, 0x78), 0, (unsigned)A<int>(self, 0x6c)); p = A<int>(self, 0x6c); }
+    if (p == 0) { memset((void*)((unsigned)A<int>(self, 0x78)), 0, (unsigned int)((unsigned)A<int>(self, 0x6c))); p = A<int>(self, 0x6c); }
     void* a1 = (void*)A<int>(self, 0x78);
     void* a3 = (void*)A<int>(self, 0x58);
     // The null test keeps the callee live in ECX across the argument setup, matching the
@@ -538,14 +536,14 @@ bool __cdecl FUN_01139450(void* p)
 {
     if (p) {
         *(void**)p = (void*)g_14b1788;
-        ((PlugIn_s0112_ce20*)((char*)p + 0x24))->Initialize_SndPlayer1();
+        ((TimerHandle_01138ec0*)((char*)p + 0x24))->Initialize_SndPlayer1();
     }
     A<float>(p, 0x40) = 0.0f;
     A<int>(p, 0xc) = (int)((char*)p + 0x40);
     u16 u = (u16)((((int)p + 0x87) & 0xfffffff8) - (int)p);
     A<u16>(p, 0x74) = u;
     A<u8>(p, 0x7e) = 0; A<int>(p, 0x78) = 0; A<int>(p, 0x70) = 0; A<int>(p, 0x54) = 0;
-    operator_new_arr((unsigned)((char*)p + u), 0, 0x90);
+    memset((void*)((unsigned)((char*)p + u)), 0, (unsigned int)0x90);
     return true;
 }
 }}}  // namespace rw::audio::core
@@ -651,7 +649,7 @@ void AudioObj::F_8b0()
     for (int i = 0; i < (int)A<u8>(self, 0x439); i++)
         ((DelayLine*)((char*)self + 0x88 + i * 0x3c))->Release();
     if (A<char>(self, 0x43a))
-        g_pSystem->RemoveTimer((TimerHandle_s0113_88f0*)((char*)self + 0x13c));
+        ((rw::audio::core::System_s0113_88f0*)rw::audio::core::gSystem)->RemoveTimer((TimerHandle_s0113_88f0*)((char*)self + 0x13c));
 }
 }}}  // namespace rw::audio::core
 
@@ -663,7 +661,7 @@ namespace rw { namespace audio { namespace core {
 int __cdecl FUN_0113a770(void* rec)
 {
     void* self = A<void*>(rec, 4);
-    ((FastFirEngine*)((char*)self + 0x50))->Reset();
+    ((FastFirEngine*)((char*)self + 0x50))->AllocateSynth();
     A<int>(self, 0x4c) = 0;
     A<int>(self, 0xe8) = 0;
     return 8;
@@ -677,7 +675,7 @@ void RevObj::F_7a0(int idx)
     void* p = this;
     char* i1 = (char*)p + idx * 0x28;
     if (A<int>(p, 0x4c + idx * 0x28) != 0)
-        ((FastFirEngine*)((char*)p + 0x50 + idx * 0x94))->Reset();
+        ((FastFirEngine*)((char*)p + 0x50 + idx * 0x94))->AllocateSynth();
     int i2 = A<int>(p, 0x24) + 0x30;
     A<int>(i1, 0x4c) = i2;
     ((FastFirEngine*)((char*)p + 0x50 + idx * 0x94))->Configure(
@@ -694,11 +692,10 @@ void RevObj::F_7a0(int idx)
 // @ 0x0113a840
 namespace rw { namespace audio { namespace core {
 // ReverbIR1's base: its destructor leaves the base table behind.
-extern "C" char g_14bc0fc[];
 struct PlugIn_0113a840 {
     void* mpVtable;                  // +0x00
     char mPad04[0x4c];
-    ~PlugIn_0113a840() { mpVtable = g_14bc0fc; }
+    ~PlugIn_0113a840() { mpVtable = ((char*)g_14bc0fc); }
 };
 struct ReverbIR1_0113a840 : PlugIn_0113a840 {
     FastFirEngine mFir[1];           // +0x50
@@ -808,7 +805,7 @@ uint32_t FUN_0113aae0(uint8_t* p)
 bool FUN_0113aaf0(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     F(p, 0x28) = 1.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
     F(p, 0x30) = -1.0f;
@@ -1149,7 +1146,7 @@ void Ctx::FUN_0113b810()
 bool FUN_0113b910(uint8_t* p, float* params)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     W(p, 0xc) = (uint32_t)(p + 0x28);
     if (params != 0) {
         F(p, 0x64) = params[0];
@@ -1252,7 +1249,7 @@ extern float    g_013f1f04;     // 0x013f1f04
 extern float    g_14c8a98;      // 0x014c8a98
 extern float    g_14c8a9c;      // 0x014c8a9c
 
-struct System_s0113e200 {
+struct CmdRing {
     char pad00[0x08];
     double mSystemTime;               // +0x08
     char pad10[0x20 - 0x10];
@@ -1260,7 +1257,7 @@ struct System_s0113e200 {
     char pad24[0xb4 - 0x24];
     unsigned int mCommandIndex;       // +0xb4
     char padb8[0x100 - 0xb8];
-    void Queue2(void* fn, void* obj); // 0x00a16170
+    void Push(unsigned int fn, unsigned int obj); // 0x00a16170
 };
 
 struct Dac_s0113e110 {
@@ -1333,7 +1330,7 @@ int Dac_CmdB(int arg)
     if (g_16e6306 != 0)
     {
         PickRate(self, *(float*)((char*)arg + 8));
-        System_s0113e200* sys = *(System_s0113e200**)((char*)self + 4);
+        CmdRing* sys = *(CmdRing**)((char*)self + 4);
         const float rate = *(float*)((char*)self + 0x30);
         const float period = 256.0f / rate;
         *(float*)((char*)sys + 0xc0) = rate;
@@ -1350,7 +1347,7 @@ int Dac_CmdStart(int arg)
     if (g_16e7b9c == 0) {
         g_16e6304 = 1;
         *(int*)((char*)self + 0x5c) = 0;
-        System_s0113e200* sys = *(System_s0113e200**)((char*)self + 4);
+        CmdRing* sys = *(CmdRing**)((char*)self + 4);
         *(double*)((char*)self + 0x80) = sys->mSystemTime + 10.0;
         *(float*)((char*)self + 0x58) = 1000.0f;
         *(double*)((char*)self + 0x70) = sys->mSystemTime + 1.0;
@@ -1379,7 +1376,7 @@ int Dac_CmdStop(int arg)
 // @ 0x0113e340
 void Dac_s0113e110::PostCmd(int cmd, void* val)
 {
-    System_s0113e200* const sys = *(System_s0113e200**)((char*)this + 4);
+    CmdRing* const sys = *(CmdRing**)((char*)this + 4);
     if (cmd == 0)
     {
         float* const query = (float*)val;
@@ -1427,7 +1424,7 @@ void Dac_s0113e110::PostCmd(int cmd, void* val)
         entry->val = (int)*(float*)val;
     }
     else if (cmd == 5)
-        sys->Queue2((void*)&FUN_0113d770, this);
+        sys->Push((unsigned int)((void*)&FUN_0113d770), (unsigned int)this);
     else if (cmd == 6)
         Func_cea0();
 }
@@ -1450,7 +1447,7 @@ extern "C" bool __cdecl FUN_0113e4e0(int a4)
     int& t1001_r = t1001;
     if (t1001_r != (int)0) {
         t1002 = (int)(t1001_r + (int)80);
-        *(int*)((char*)(t1001_r)) = (int)((int)g_vtbl_014bc0fc);
+        *(int*)((char*)(t1001_r)) = (int)((int)((uint8_t*)((char*)g_14bc0fc)));
         ((C_01153b00*)(t1002))->FUN_01153b00();
     }
     t1006 = (float)((float)(DAT_01485720));
@@ -1525,7 +1522,7 @@ bool Plugin_InitC(void* p)
 {
     FirPluginC_s0113e690* self = (FirPluginC_s0113e690*)p;
     if (self != 0)
-        self->mVtbl = g_vtbl_014bc0fc;
+        self->mVtbl = ((uint8_t*)((char*)g_14bc0fc));
     self->m28 = 1000000.0f;
     self->mC4 = 1000000.0f;
     self->m30 = 1000000.0f;
@@ -1586,9 +1583,9 @@ struct Ctx_s0113baf0 {
     void     D730();                         // 0x0114d730
     bool     DelayLineInit(int, int, uint32_t); // 0x0114d7b0
     void     D840(int);                      // 0x0114d840
-    void     C1154ee0();                     // 0x01154ee0
+    void     Tick();                     // 0x01154ee0
     void     C00c2e4e0();                    // 0x00c2e4e0
-    void     C1154ca0(void*);                // 0x01154ca0
+    void     Execute(void*);                // 0x01154ca0
     uint64_t Get64();                        // 0x68c140
     void     FUN_0113bf10(int, uint32_t*);
     void     FUN_0113ca00(int, uint8_t*);
@@ -1598,7 +1595,7 @@ struct Ctx_s0113baf0 {
 bool FUN_0113c060(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     uint8_t ch = B(p, 0x21);
     uint8_t* edx = p + 0x28;
     W(p, 0xc) = (uint32_t)edx;
@@ -1626,7 +1623,7 @@ uint32_t FUN_0113c120(uint8_t* p)
 bool FUN_0113c130(uint8_t* p, float* src)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     uint8_t* base = (uint8_t*)(((unsigned)p + 0x2f) & ~7u);
     W16(p, 0x24) = (uint16_t)((unsigned)base - (unsigned)p);
     int ch = B(p, 0x21);
@@ -1660,7 +1657,7 @@ bool FUN_0113c1d0(uint8_t* p)
 extern "C" __declspec(noinline) void FUN_0113c290(uint8_t* p, int param_2)
 {
     if (p != 0) {
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
         uint8_t* e = p + 0x30;
         int i = 5;
         do {
@@ -1682,7 +1679,7 @@ int FUN_0113c360(uint8_t* p)
 bool FUN_0113c380(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     F(p, 0x28) = 1000000.0f;
     F(p, 0xb4) = 1000000.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
@@ -1707,7 +1704,7 @@ int FUN_0113c460(uint8_t* p)
 bool FUN_0113c480(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     F(p, 0x28) = 96000.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
     F(p, 0x30) = 4.0f;
@@ -1726,7 +1723,7 @@ bool FUN_0113c480(uint8_t* p)
 void Func_c620(uint8_t* p, int param_2)
 {
     if (p != 0) {
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
         uint8_t* e = p + 0x38;
         int i = 5;
         do {
@@ -1742,7 +1739,7 @@ void Func_c620(uint8_t* p, int param_2)
 bool FUN_0113c7a0(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     F(p, 0x28) = 0.0f;
     F(p, 0xb4) = 0.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
@@ -1761,7 +1758,7 @@ bool FUN_0113c7a0(uint8_t* p)
 bool FUN_0113c870(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     F(p, 0x28) = 0.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
     F(p, 0x30) = 4.0f;
@@ -1987,7 +1984,6 @@ uint32_t BitReservoir::GetBits(unsigned n)
 extern "C" const signed char DAT_014cb344[];    // 0x014cb344
 extern "C" const signed char DAT_014cb354[];    // 0x014cb354
 extern "C" const unsigned char DAT_014cb368[];  // 0x014cb368
-extern "C" void* FUN_011e073e(void* p, int v, unsigned n); // 0x011e073e
 struct MpegScalefacDecoder {
     char pad00[0x184]; SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
     int16_t mScalefac[2][0x3e]; char pad2e0[0x2710 - 0x2e0]; BitReservoir mReservoir; int mUberBits;
@@ -2214,7 +2210,7 @@ void MpegScalefacDecoder::ReadScalefactorsInto(int ch, int gr, uint8_t* dst)
         }
         part[3] = 0; mGrInfo[ch][gr].preflag = 0;
     }
-    FUN_011e073e(dst, 0, 0x2d);
+    memset(dst, 0, (unsigned int)0x2d);
     const uint8_t* bands = &DAT_014cb368[(gr + sel * 3) * 4];
     int n = 0;
     for (int i = 0; i < 4; i++) {
@@ -2403,7 +2399,7 @@ extern "C" bool __cdecl FUN_0113c550(int a4)
     t1001 = (int)((int)(a4));
     if (t1001 != (int)0) {
         t1002 = (int)(t1001 + (int)64);
-        *(int*)((char*)(t1001)) = (int)((int)g_vtbl_014bc0fc);
+        *(int*)((char*)(t1001)) = (int)((int)((uint8_t*)((char*)g_14bc0fc)));
         ((C_01153b00*)(t1002))->FUN_01153b00();
     }
     t1006 = (float)((float)(g_013f1f04));
@@ -2452,7 +2448,6 @@ extern "C" const uint8_t g_14cbcd0[];      // 0x014cbcd0
 extern "C" const float g_14cc17c[];        // 0x014cc17c
 extern "C" void __cdecl FUN_01165fa0(char*, char*);  // 0x01165fa0
 extern "C" void __cdecl FUN_0116ff30(char*, char*);  // 0x0116ff30
-extern "C" void __cdecl operator_delete(void* p);    // 0x00f47380
 
 struct Count1Table_s01135a30 { const uint8_t* mTable; uint16_t mBits; uint16_t mLen; };
 extern "C" Count1Table_s01135a30 g_15c0004[]; // 0x015c0004
@@ -2557,21 +2552,21 @@ void Layer3Decoder_s01135a30::HuffmanDecode(int gr, int ch, float* xr, int extra
     if (pos > endBit) { mBits.SetPos(pos + (mBits.mBitsLeft - endBit)); s -= 4; }
     pos = mBits.BitPos();
     if (pos < endBit) mBits.FUN_01134af0(endBit - pos);
-    if (s < 0x240) FUN_011e073e(&xr[s], 0, (0x240 - s) * 4);
+    if (s < 0x240) memset(&xr[s], 0, (unsigned int)((0x240 - s) * 4));
 }
 
-struct MpegLayer3Base_s01135a30 {
+namespace rw { namespace audio { namespace core { struct MpegLayer3Base_s01135a30 {
     void* mpVtbl;
-    void Init(); void Release(); void Reset(int); void Reset2(int); void Reset3();
+    void Init(); void Release(); int AllocateSynth(int); int AllocateHybrid(int); void Reset3();
     int Open(); void Prepare(); void Finish(); int DecodeOpen();
-    int FUN_01134a60(int n);
+    unsigned int GetBitsB(int n);
     void FUN_01144020(int ch, int gr, char* p);
     void FUN_011443b0(int gr, char* p);
     void FUN_01145d10(int ch, int gr, char* a, char* b);
     void FUN_01146200(int ch, int gr, char* p);
     void FUN_011467f0(int ch, int gr, char* p);
     void FUN_01148050(int ch, int src, char* dst);
-};
+}; }}} using ::rw::audio::core::MpegLayer3Base_s01135a30;
 struct Layer3DecObj_s01135a30 {
     void* mpVtbl; char pad04[0x2e - 0x04]; uint8_t mSampleRateIdx; char pad2f[0x48 - 0x2f];
     uint16_t mGranuleCount; char pad4a[0x4b - 0x4a]; uint8_t mStarted; uint8_t mChannelCount;
@@ -2608,7 +2603,7 @@ Layer3DecObj_s01135a30* Layer3DecObj_s01135a30::FUN_011368b0(int arg)
     MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)self + 0x34);
     base->Init(); self->mpVtbl = (void*)g_14a7f18; base->mpVtbl = (void*)g_14a7f14;
     self->m2710 = 0; self->m2714 = 0; self->m2718 = 0;
-    base->Reset(arg); base->Reset2(arg);
+    base->AllocateSynth(arg); base->AllocateHybrid(arg);
     return self;
 }
 
@@ -2619,7 +2614,7 @@ Layer3DecObj_s01135a30* Layer3DecObj_s01135a30::FUN_01136910(unsigned int flags)
     MpegLayer3Base_s01135a30* base = (MpegLayer3Base_s01135a30*)((char*)self + 0x34);
     self->mpVtbl = (void*)g_14a7f18; base->mpVtbl = (void*)g_14a7f14; base->Release();
     self->mpVtbl = (void*)g_14a7e54;
-    if (flags & 1) operator_delete(self);
+    if (flags & 1) operator delete[](self);
     return self;
 }
 
@@ -2704,7 +2699,7 @@ int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
     o->m184 = (int*)local_3f1c; local_3f24[0] = arg1; local_3f24[1] = arg1 + 0x1200;
     iVar4 = base->DecodeOpen();
     if (iVar4 == 0) {
-        if (o->m73 == 0) base->FUN_01134a60(0x10);
+        if (o->m73 == 0) base->GetBitsB(0x10);
         this->FUN_01134b70();
         if (o->m6f == 0)
             iVar4 = (o->m44 - ((((o->m77 != 3) - 1) & 0xfffffff1) + 0x20)) - (((o->m73 != 0) - 1) & 2);
@@ -2713,7 +2708,7 @@ int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
         iVar7 = iVar4;
         if (iVar4 > 0) {
             do {
-                uint8_t uVar3 = (uint8_t)base->FUN_01134a60(8);
+                uint8_t uVar3 = (uint8_t)base->GetBitsB(8);
                 o->m2720[o->m2710 & 0x7ff] = uVar3; iVar7--; o->m2710 = (o->m2710 + 1) & 0x7ff;
             } while (iVar7 != 0);
         }
@@ -2797,7 +2792,6 @@ int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
 // ===========================================================================
 
 // other-TU callees (address in the comment)
-void op_delete(void*);                                                  // 0x00f47380  operator delete
 extern "C" __declspec(dllimport) unsigned int __stdcall timeGetTime();  // winmm!timeGetTime
 void ReChannelGainWrite(float**, float**, float, unsigned int, unsigned int, int); // 0x0112d590
 void FUN_01155330(void*, void*, int, int);                              // 0x01155330
@@ -2812,7 +2806,6 @@ extern uint32_t g_16e7ba4;                        // 0x016e7ba4
 extern float    g_16e6380[];                      // 0x016e6380  channel gain matrix
 extern uint32_t g_14c2fb8[4];                     // 0x014c2fb8  KSDATAFORMAT_SUBTYPE_PCM
 extern uint8_t  g_14f8eb4[];                      // 0x014f8eb4  DirectSound GUID
-extern uint8_t* g_sys;                            // 0x016e61a8  rw::audio::core::System*
 
 // names the lifted FUN_0113cea0 uses (same addresses, from its slice)
 extern "C" unsigned char g_016e6300[];            // 0x016e6300
@@ -2846,7 +2839,7 @@ struct WaveFmtExt {                               // WAVEFORMATEXTENSIBLE (0x28 
 bool FUN_0113cab0(uint8_t* p)
 {
     if (p != 0)
-        P(p, 0) = g_vtbl_014bc0fc;
+        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
     W(p, 0xc) = (uint32_t)(p + 0x28);
     F(p, 0x30) = 1.0f;
     F(p, 0x28) = 1.0f;
@@ -2858,7 +2851,7 @@ void Ctx::FUN_0113cb20()
 {
     ((Ctx*)((char*)this + 0x5c))->D770();
     if (*(uint8_t*)((char*)this + 0xb0) != 0)
-        ((Ctx*)g_sys)->RemoveTimer((char*)this + 0x98);
+        ((Ctx*)((uint8_t*)rw::audio::core::gSystem))->RemoveTimer((char*)this + 0x98);
 }
 
 // @ 0x0113cb50
@@ -2867,7 +2860,7 @@ void FUN_0113cb50(uint8_t* p)
     float a = F(p, 0x28);
     if (a > F(p, 0x40))
         F(p, 0x40) = a;
-    float rate = F(g_sys, 0xc0);
+    float rate = F(((uint8_t*)rw::audio::core::gSystem), 0xc0);
     if (rate != F(p, 0x3c)) {
         W(p, 0x38) = 0;
         F(p, 0x3c) = rate;
@@ -2882,23 +2875,23 @@ uint8_t* Ctx::FUN_0113cbb0(uint8_t param_2)
 {
     ((Ctx*)((char*)this + 0x98))->C00c2e4e0();
     ((Ctx*)((char*)this + 0x5c))->D770();
-    P(this, 0) = g_vtbl_014bc0fc;
+    P(this, 0) = ((uint8_t*)((char*)g_14bc0fc));
     if (param_2 & 1)
-        op_delete(this);
+        operator delete[](this);
     return (uint8_t*)this;
 }
 
 // @ 0x0113ce00
 void Ctx::FUN_0113ce00()
 {
-    ((Ctx*)g_16e7ba0)->C1154ee0();
+    ((Ctx*)g_16e7ba0)->Tick();
     uint8_t* sys = (uint8_t*)P(this, 4);
     g_16e7b80 = *(double*)(sys + 8);
     g_16e7b88 = W(sys, 0x58);
     g_16e7b8c = F(sys, 0xc0);
     g_16e7b90 = W16(sys, 0xf0);
-    g_16e7b93 = (B(g_sys, 0xf9) != 0) ? 1 : 0;
-    ((Ctx*)W(this, 0x24))->C1154ca0(&g_16e7b80);
+    g_16e7b93 = (B(((uint8_t*)rw::audio::core::gSystem), 0xf9) != 0) ? 1 : 0;
+    ((Ctx*)W(this, 0x24))->Execute((MixerExecuteParams *)&g_16e7b80);
     W((uint8_t*)P(this, 4), 0xcc) = W((uint8_t*)W(this, 0x24), 0x3001c);
     uint8_t* s2 = (uint8_t*)P(this, 4);
     *(double*)(s2 + 8) += (double)F(s2, 0xbc);
@@ -3267,3 +3260,22 @@ void Ctx::FUN_0113db70()
         }
     }
 }
+
+// Globals this file owns
+float g_14c8a98 = 0.1f;   // 0x014c8a98
+float g_14c8a9c = 0.5f;   // 0x014c8a9c
+uint8_t g_16e6304;   // 0x016e6304
+uint8_t g_16e6305;   // 0x016e6305
+uint8_t g_16e6307;   // 0x016e6307
+float g_16e631c[1];   // 0x016e631c
+float g_16e6380[1536];   // 0x016e6380
+double g_16e7b80;   // 0x016e7b80
+uint32_t g_16e7b88;   // 0x016e7b88
+float g_16e7b8c;   // 0x016e7b8c
+uint16_t g_16e7b90;   // 0x016e7b90
+uint8_t g_16e7b93;   // 0x016e7b93
+int g_16e7b9c;   // 0x016e7b9c
+uint8_t g_16e7ba0[4];   // 0x016e7ba0
+int g_16e7ba8;   // 0x016e7ba8
+extern "C" float g_0145464c = 450.0f;   // 0x0145464c
+extern "C" float g_014bedec = 0.1f;   // 0x014bedec

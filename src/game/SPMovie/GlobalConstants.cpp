@@ -8,3 +8,12 @@ extern "C" unsigned int g_bitMask_14923e8[128] = { 0, 1, 3, 7, 0xfu, 0x1fu, 0x3f
 extern "C" { unsigned int DAT_016d9584[66]; }  // 0x016d9584
 extern "C" { unsigned int DAT_016d968c[1]; }  // 0x016d968c
 extern "C" { unsigned int DAT_016d9690[128]; }  // 0x016d9690
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const unsigned int DAT_01492b3c = 0x93ac92e1u;   // 0x01492b3c
+extern const unsigned int DAT_01492b40 = 0xcc9c27d6u;   // 0x01492b40
+extern const unsigned int DAT_01492b44 = 0x8ceb77aau;   // 0x01492b44
+extern const unsigned int DAT_01492b4c = 0x4487d2f7u;   // 0x01492b4c
+extern const unsigned int DAT_01492b50 = 0xf6efdc8au;   // 0x01492b50
+extern const unsigned int DAT_01492b54 = 0x2cc9b8f4u;   // 0x01492b54
+extern const unsigned int DAT_01492b58 = 0xfdefddadu;   // 0x01492b58

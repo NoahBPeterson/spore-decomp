@@ -18,6 +18,10 @@
 #include "SP/EditorBaseHelpers.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Hash/HashString.h"
+extern const wchar_t kEmptyString16[];
+extern wchar_t gEmptyString16[];
+struct WString;
+bool D3D9ShaderGeneric3DMorphingInitialize(wchar_t const *, WString *);
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void RegisterSmall(void *);
 using EA::AutoRefCount;
@@ -83,12 +87,12 @@ struct WString { int assign(unsigned int b, unsigned int e); };
 #define RVC2i(p, off, a, b) (*(int (__thiscall**)(void*, int, int))((*(char**)(p)) + (off)))(p, (a), (b))
 struct IHandlerBase {
     virtual ~IHandlerBase() {}
-    virtual bool HandleMessage(uint32_t messageID, void* pMessage);
-    virtual void h1(); virtual void h2(); virtual void h3(); virtual void h4();
+    virtual bool HandleMessage(uint32_t messageID, void* pMessage) = 0;
+    virtual void h1() = 0; virtual void h2() = 0; virtual void h3() = 0; virtual void h4() = 0;
 };
 struct RefCountBase {
     virtual ~RefCountBase() {}
-    virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
+    virtual void r0() = 0; virtual void r1() = 0; virtual void r2() = 0; virtual void r3() = 0;
 };
 struct IAppSystem;
 struct IMainWin;
@@ -139,7 +143,6 @@ class cSporeAppTokenTranslator : public SP::cStringTokenTranslator {
 
 // ---- items of slice s00f47ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char gSinclude[];                                            // 0x0148d858 "sinclude \""
-extern wchar_t gEmptyWString[2];                                    // 0x01667bac
 extern "C" void* memcpy(void* d, const void* s, unsigned n);
 extern "C" char gUnk148d7c8;                                            // 0x0148d7c8
 extern "C" char gUnk148d7e0;                                            // 0x0148d7e0
@@ -168,7 +171,7 @@ struct WString_s00f4_7ed0 {                                                    /
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     EASTLAllocator mAllocator;
-    WString_s00f4_7ed0() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+    WString_s00f4_7ed0() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     WString_s00f4_7ed0(const wchar_t* p)
     {
         mpBegin = 0;
@@ -513,8 +516,8 @@ class cSPUIMainWin : public IMainWin { public:
     cSPUIMainWin();                                                 // 0x008141b0
     char pad[0x2e0 - 4];
 };
-struct cProfilerStub {
-    cProfilerStub();                                                // 0x006249b0
+struct RandomOwner {
+    RandomOwner();                                                // 0x006249b0
     char pad[4];
 };
 extern "C" bool FUN_006b4f20() throw(...);                                               // 0x006b4f20 (import thunk)
@@ -525,7 +528,6 @@ void __cdecl SetFactoryRegistry2(FactoryRegistry* r);               // 0x0067cb9
 extern "C" void __cdecl Thunk_687a00(int a, const void* b) throw(...);                        // 0x00687a00
 void ProfEnableAffinityMasks();                                     // 0x00687c20
 IAppSystem* GetAppSystem();                                         // 0x007e8950
-void __cdecl GetRegistryString(const wchar_t* key, WString_s00f4_7ed0* out);   // 0x006aba80
 void Fn685540();                                                    // 0x00685540
 extern "C" void __cdecl IteratePackages(void* mgr) throw(...);                            // 0x006875b0
 extern "C" IAudioSystem* __cdecl AudioSystem_Create(CommandLine* cmd) throw(...);          // 0x00a45f30
@@ -541,7 +543,7 @@ namespace SP { IMovie* CreateMovieSystem() throw(...); }                        
 extern "C" void* FUN_00fd8140() throw(...);                                                       // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                       // 0x009512c0
-extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p) throw(...);                   // 0x0067cc60
+extern "C" void __cdecl FUN_0067cc60(RandomOwner* p) throw(...);                   // 0x0067cc60
 extern "C" IObj67dde0* FUN_0067dde0() throw(...);                                             // 0x0067dde0
 static inline IObj67dd20* Fn67dd20() { return AsRetail<IObj67dd20>(SP::StateManager()); }
 unsigned __int64 GetStopwatchFrequency();                           // 0x0093a470
@@ -675,7 +677,7 @@ void f_47550()
 }
 
 // The canvas loop's accessor (address in the comment).
-extern void* __cdecl cdecl_Canvas();        // 0x0067dcf0 (Canvas)
+namespace SP { class ICanvas; ICanvas* Canvas(); }
 
 // The canvas loop's view of Canvas(): virtual slot 0x84 returns a flag byte.
 struct CanvasProcCanvas_s00f47580 {
@@ -702,7 +704,7 @@ void CanvasProc::Run()
     char c = flag;
     while (true) {
         if (!c) return;
-        void* cv = cdecl_Canvas();
+        void* cv = SP::Canvas();
         if (!((CanvasProcCanvas_s00f47580*)cv)->Fn84()) break;
         c = flag;
     }
@@ -970,7 +972,7 @@ struct QuitMessage {
     uint32_t mPad4;
     int mExitCode;                 // +0x8
 };
-void __cdecl D3D9WindowResize(void* window, int width, int height);     // 0x011f8070 rw::graphics::Device::D3D9WindowResize
+void __cdecl D3D9WindowResize(void *window, unsigned short width, unsigned short height);     // 0x011f8070 rw::graphics::Device::D3D9WindowResize
 
 // @ 0x00f47b10
 bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
@@ -1011,7 +1013,6 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
     return false;
 }
 
-extern "C" const unsigned short g_13ec468[];   // L""
 static inline unsigned int WStrLen(const unsigned short* s)
 {
     const unsigned short* p = s;
@@ -1029,7 +1030,7 @@ char cSporeApp::UpdateCheck(void* s, void* out)
         const unsigned short* p = (const unsigned short*)L" Demo";
         ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)p), (wchar_t const*)((unsigned int)(p + WStrLen(p))));
     } else {
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)g_13ec468), (wchar_t const*)((unsigned int)g_13ec468));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)((const unsigned short*)kEmptyString16)), (wchar_t const*)((unsigned int)((const unsigned short*)kEmptyString16)));
     }
     return result;
 }
@@ -1122,8 +1123,8 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
 
     WString_s00f4_7ed0 playerDir(L"My Spore Creations");
     WString_s00f4_7ed0 appDir(L"Spore");
-    GetRegistryString(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\PlayerDir", &playerDir);
-    GetRegistryString(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\AppDir", &appDir);
+    D3D9ShaderGeneric3DMorphingInitialize(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\PlayerDir", (WString *)&playerDir);
+    D3D9ShaderGeneric3DMorphingInitialize(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\AppDir", (WString *)&appDir);
     mAppSystem.mpObject->SetDirs(playerDir.mpBegin, appDir.mpBegin);
     if (!mAppSystem.mpObject->InitDDF(cmdLine, L"Spore_DDFList.txt"))
         return false;
@@ -1218,7 +1219,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     server->AddListener(this, 0x153c326);
     mGonzagoSystem.mpObject->Fn14();
     mGonzagoSystem.mpObject->Fn5d870(*cmdLine->GetArgs());
-    FUN_0067cc60(new("App", 0, 0, 0, 0) cProfilerStub());
+    FUN_0067cc60(new("App", 0, 0, 0, 0) RandomOwner());
     mAppSystem.mpObject->GetProfiler()->Begin("AppInit", 0, 0, 0, 0);
     app->Fn18();
     app->GetSub50()->Fn28();
@@ -1330,3 +1331,6 @@ CommandLine* gCommandLine = 0;  // 0x015fd920
 extern "C" char gUnk148d7c8 = -106;  // 0x0148d7c8
 extern "C" char gUnk148d7e0 = -26;  // 0x0148d7e0
 extern "C" char gUnk15b0834 = 0;  // 0x015b0834
+
+// Globals this file owns
+unsigned int g_16c9f50;   // 0x016c9f50

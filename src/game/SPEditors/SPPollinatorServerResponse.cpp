@@ -19,13 +19,14 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+extern wchar_t gEmptyString16[];
 void f_47410(void*, void*);  // 0x00f47410
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
     void AllocateSelf(unsigned int);  // 0x00429760
 };
-struct WString {  // defined in SPGonzago/_at_00420000.cpp
-    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+struct WStr6 {  // defined in SPGonzago/_at_00420000.cpp
+    WStr6& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
@@ -89,17 +90,16 @@ inline size_type CharStrlen(const wchar_t* s) {
     while (*p) ++p;
     return (size_type)(p - s);
 }
-void* MemCopy(void* d, const void* s, size_type n);   // 0x011e0744 (memcpy thunk)
 template <typename T> inline const T& emin(const T& a, const T& b) { return (b < a) ? b : a; }
-struct string16 {
+struct ComparatorStr {
     union {
         cWString mString;
         struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator; };
     };
-    string16() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    string16(const string16& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    ComparatorStr() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ComparatorStr(const ComparatorStr& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pResult) {
-        MemCopy(pResult, pFirst, (pLast - pFirst) * 2);
+        memcpy(pResult, pFirst, (pLast - pFirst) * 2);
         return pResult + (pLast - pFirst);
     }
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
@@ -108,12 +108,12 @@ struct string16 {
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
-    ~string16() {
+    ~ComparatorStr() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin) operator delete[](mpBegin);
         }
     }
-    size_type find_first_not_of(const wchar_t* p, size_type pos) const;   // 0x00579af0
+    int find_first_not_of(wchar_t const *p, unsigned int pos);   // 0x00579af0
     void RangeInitialize(const wchar_t* p) { mString.RangeInitialize(p); }  // 0x00579a90 (string(const wchar_t*))
     static int Compare(const wchar_t* a, const wchar_t* b, size_type n) {
         for (; n > 0; ++a, ++b, --n)
@@ -128,18 +128,18 @@ struct string16 {
         const int c = Compare(mpBegin, p, nMin);
         return c ? c : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
     }
-    int compare(const string16& x) const;
+    int compare(const ComparatorStr& x) const;
     int compare_out(const wchar_t* p) const;   // out-of-line compare(const wchar_t*) at 0x00614950
 };
 int StringCompare(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);  // 0x005e9260
-inline int string16::compare(const string16& x) const { return StringCompare(mpBegin, mpEnd, x.mpBegin, x.mpEnd); }
-inline bool operator<(const string16& a, const string16& b) { return a.compare(b) < 0; }
-struct less16 { bool operator()(const string16& a, const string16& b) const { return a < b; } };
-struct StrPair {       // eastl::pair<string16 const, string16>
-    string16 first;
-    string16 second;
+inline int ComparatorStr::compare(const ComparatorStr& x) const { return StringCompare(mpBegin, mpEnd, x.mpBegin, x.mpEnd); }
+inline bool operator<(const ComparatorStr& a, const ComparatorStr& b) { return a.compare(b) < 0; }
+struct less16 { bool operator()(const ComparatorStr& a, const ComparatorStr& b) const { return a < b; } };
+struct StrPair {       // eastl::pair<ComparatorStr const, ComparatorStr>
+    ComparatorStr first;
+    ComparatorStr second;
     StrPair(const StrPair& x);                         // 0x00614990
-    StrPair(const string16& a, const string16& b);     // 0x0088c0d0
+    StrPair(const ComparatorStr& a, const ComparatorStr& b);     // 0x0088c0d0
     ~StrPair();                                        // 0x00614c00
 };
 struct __declspec(align(8)) mem_fun_t {
@@ -178,7 +178,7 @@ struct StrMap {
     RBNode mAnchor;       // +4
     unsigned mnSize;      // +0x14
     int mAlloc;
-    StrMapIter* find(StrMapIter* out, const string16& key);   // 0x005e96f0 (shared with use_self trees)
+    StrMapIter* find(StrMapIter* out, const ComparatorStr& key);   // 0x005e96f0 (shared with use_self trees)
     StrMapIter DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, bool bForceToLeft);
 };
 namespace EA {
@@ -218,7 +218,7 @@ public:
     StrMap mFieldDict;                // +0x10
     char pad0[0x40 - 0x2c];  // asset list vector etc.
     XML_Parser mpXMLParser;           // +0x40
-    string16 mCharacterData;          // +0x44
+    ComparatorStr mCharacterData;          // +0x44
     bool mbInResponse;                // +0x54
     bool mbOpen;                      // +0x55
     int mParseStatus;                 // +0x58
@@ -297,7 +297,6 @@ extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern HandlerMap gElementHandlers;   // 0x015f5088
 
 // ---- items of slice s00614f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyString16[];   // 0x01667bac
 bool gbDictInit = false;             // 0x015f4e84
 #pragma intrinsic(_ReadWriteBarrier)
 struct XML_ParserStruct_s0061_4f20;
@@ -327,7 +326,7 @@ struct string16_s0061_4f20 {
         }
     }
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pResult) {
-        MemCopy(pResult, pFirst, (pLast - pFirst) * 2);
+        memcpy(pResult, pFirst, (pLast - pFirst) * 2);
         return pResult + (pLast - pFirst);
     }
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
@@ -371,13 +370,13 @@ struct string16_s0061_4f20 {
 };
 struct StrElem { void Construct(const string16_s0061_4f20& s); };
 struct less16_s0061_4f20 { bool operator()(const string16_s0061_4f20& a, const string16_s0061_4f20& b) const { return a.compare_inl(b) < 0; } };
-struct StrPairMut {    // eastl::pair<string16, string16>
+struct StrPairMut {    // eastl::pair<ComparatorStr, ComparatorStr>
     string16_s0061_4f20 first;
     string16_s0061_4f20 second;
     StrPairMut(const string16_s0061_4f20& a, const string16_s0061_4f20& b);     // 0x0088c0d0
     ~StrPairMut() {}
 };
-struct StrPair_s0061_4f20 {       // eastl::pair<string16 const, string16>
+struct StrPair_s0061_4f20 {       // eastl::pair<ComparatorStr const, ComparatorStr>
     string16_s0061_4f20 first;
     string16_s0061_4f20 second;
     StrPair_s0061_4f20(const StrPairMut& x);                      // 0x00614990
@@ -424,17 +423,17 @@ struct RBNode_s0061_4f20 {
     RBNode_s0061_4f20* right; RBNode_s0061_4f20* left; RBNode_s0061_4f20* parent; int mColor;   // low byte: color
     RBNode_s0061_4f20() : left(0), parent(0), mColor(0) {}
 };
-struct StrNode_s0061_4f20 : RBNode_s0061_4f20 { StrPair_s0061_4f20 mValue; };
-struct StrMapIter_s0061_4f20 { StrNode_s0061_4f20* mpNode; StrMapIter_s0061_4f20() {} StrMapIter_s0061_4f20(StrNode_s0061_4f20* n) : mpNode(n) {} };
-struct StrInsertResult { StrNode_s0061_4f20* first; bool second; StrInsertResult(StrNode_s0061_4f20* f, bool s) : first(f), second(s) {} };
+struct NameNode : RBNode_s0061_4f20 { StrPair_s0061_4f20 mValue; };
+struct StrMapIter_s0061_4f20 { NameNode* mpNode; StrMapIter_s0061_4f20() {} StrMapIter_s0061_4f20(NameNode* n) : mpNode(n) {} };
+struct StrInsertResult { NameNode* first; bool second; StrInsertResult(NameNode* f, bool s) : first(f), second(s) {} };
 struct TrueTag {};
-struct StrMap_s0061_4f20 {
+struct NameMap {
     char pad0[4];
     RBNode_s0061_4f20 mAnchor;       // +4
     unsigned mnSize;      // +0x14
     int mAlloc;
-    ~StrMap_s0061_4f20() { DoNukeSubtree((StrNode_s0061_4f20*)mAnchor.parent); }
-    StrMap_s0061_4f20() {
+    ~NameMap() { DoNukeSubtree((NameNode*)mAnchor.parent); }
+    NameMap() {
         mAnchor.parent = 0;
         *(char*)&mAnchor.mColor = 0;
         mnSize = 0;
@@ -443,7 +442,7 @@ struct StrMap_s0061_4f20 {
     }
     StrMapIter_s0061_4f20 DoInsertValueImpl(RBNode_s0061_4f20* pNodeParent, const StrPair_s0061_4f20& value, bool bForceToLeft);   // 0x00614dc0
     StrInsertResult DoInsertValue(const StrPair_s0061_4f20& value, TrueTag);                                  // 0x00614f20
-    void DoNukeSubtree(StrNode_s0061_4f20* pNode);                                                           // 0x00615110
+    void DoNukeSubtree(NameNode* pNode);                                                           // 0x00615110
     StrInsertResult insert(const StrPair_s0061_4f20& value) { return DoInsertValue(value, TrueTag()); }
 };
 namespace EA {
@@ -471,8 +470,8 @@ public:
 class RefCountVBase_s0061_4f20 {
 public:
     virtual ~RefCountVBase_s0061_4f20() {}
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     int mnRefCount;
     RefCountVBase_s0061_4f20() : mnRefCount(0) {}
 };
@@ -481,7 +480,7 @@ namespace Pollen {
 class cServerResponse_s0061_4f20 : public RefCountVBase_s0061_4f20, public EA::IO::IStream_s0061_4f20 {
 public:
     int mnReturnCode;                 // +0xc (Code: 0 success, 1 failure, 2 error)
-    StrMap_s0061_4f20 mFieldDict;                // +0x10
+    NameMap mFieldDict;                // +0x10
     struct StrVec {
         string16_s0061_4f20* mpBegin; string16_s0061_4f20* mpEnd; string16_s0061_4f20* mpCapacity;
         StrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
@@ -511,14 +510,14 @@ public:
 
     cServerResponse_s0061_4f20();                // 0x00615790
     virtual ~cServerResponse_s0061_4f20();       // 0x00615380
-    virtual int AddRef();
-    virtual int Release();
-    virtual unsigned int GetType() const;
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual unsigned int GetType() const = 0;
     virtual int GetAccessFlags() const { return mbOpen ? 2 : 0; }  // 0x006148c0
     virtual int GetState() const;  // 0x006148d0 (SP::Pollen::cServerResponse::GetState)
     virtual bool Close();  // 0x00614880 (SP::Pollen::cServerResponse::Close)
-    virtual size_type GetSize() const;
-    virtual bool SetSize(size_type size);
+    virtual size_type GetSize() const = 0;
+    virtual bool SetSize(size_type size) = 0;
     virtual off_type GetPosition(int positionType = 0) const {  // 0x00614900
         if (positionType == 0) return mnBytesRead;
         if (positionType == 1) return 0;
@@ -531,9 +530,9 @@ public:
         }
         return false;
     }
-    virtual size_type GetAvailable() const;
+    virtual size_type GetAvailable() const = 0;
     virtual size_type Read(void* pData, size_type nSize) { return (size_type)-1; }  // 0x00615430
-    virtual bool Flush();
+    virtual bool Flush() = 0;
     virtual bool Write(const void* pData, size_type nSize);  // 0x00614840 (SP::Pollen::cServerResponse::Write)
 
     bool Open();                                                         // 0x00615450
@@ -622,7 +621,7 @@ long SP::Pollen::cServerResponse::GetPosition(EA::IO::PositionType positionType)
 }
 
 // @ 0x00614950
-int string16::compare_out(const wchar_t* p) const
+int ComparatorStr::compare_out(const wchar_t* p) const
 {
     const wchar_t* e = p + CharStrlen(p);
     return StringCompare(mpBegin, mpEnd, p, e);
@@ -652,7 +651,7 @@ extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* la
 // @ 0x00614ab0
 void SP::Pollen::cServerResponse_s0061_4050::GetStatus()
 {
-    ((WString*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
+    ((WStr6*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
     if (mCharacterData.compare(kSuccessText) == 0) {
         mnReturnCode = 0;
         return;
@@ -681,7 +680,7 @@ void HandlerMap::DoReallocate(size_type n)
 }
 
 // @ 0x00614cc0
-StrPair MakeStrPair(string16 a, string16 b)
+StrPair MakeStrPair(ComparatorStr a, ComparatorStr b)
 {
     return StrPair(a, b);
 }
@@ -730,7 +729,7 @@ const wchar_t* SP::Pollen::cServerResponse_s0061_4050::GetField(const wchar_t* n
 {
     StrNode* n;
     {
-        string16 key;
+        ComparatorStr key;
         key.RangeInitialize(name);
         StrMapIter it;
         n = mFieldDict.find(&it, key)->mpNode;
@@ -752,25 +751,25 @@ void SP::Pollen::cServerResponse_s0061_4050::StartElement(SP::Pollen::cServerRes
 }
 
 // @ 0x00614f20
-StrInsertResult StrMap_s0061_4f20::DoInsertValue(const StrPair_s0061_4f20& value, TrueTag)
+StrInsertResult NameMap::DoInsertValue(const StrPair_s0061_4f20& value, TrueTag)
 {
     less16_s0061_4f20 mCompare;
-    StrNode_s0061_4f20* pCurrent = (StrNode_s0061_4f20*)mAnchor.parent;
-    StrNode_s0061_4f20* pLowerBound = (StrNode_s0061_4f20*)&mAnchor;
-    StrNode_s0061_4f20* pParent;
+    NameNode* pCurrent = (NameNode*)mAnchor.parent;
+    NameNode* pLowerBound = (NameNode*)&mAnchor;
+    NameNode* pParent;
     bool bValueLessThanNode = true;
     while (pCurrent) {
         bValueLessThanNode = mCompare(value.first, pCurrent->mValue.first);
         pLowerBound = pCurrent;
         if (bValueLessThanNode)
-            pCurrent = (StrNode_s0061_4f20*)pCurrent->left;
+            pCurrent = (NameNode*)pCurrent->left;
         else
-            pCurrent = (StrNode_s0061_4f20*)pCurrent->right;
+            pCurrent = (NameNode*)pCurrent->right;
     }
     pParent = pLowerBound;
     if (bValueLessThanNode) {
-        if (pLowerBound != (StrNode_s0061_4f20*)mAnchor.left)
-            pLowerBound = (StrNode_s0061_4f20*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pLowerBound);
+        if (pLowerBound != (NameNode*)mAnchor.left)
+            pLowerBound = (NameNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pLowerBound);
         else {
             const StrMapIter_s0061_4f20 itResult(DoInsertValueImpl(pLowerBound, value, false));
             return StrInsertResult(itResult.mpNode, true);
@@ -799,11 +798,11 @@ HandlerInsertResult HandlerMap_s0061_4f20::insert(const HandlerPair_s0061_4f20& 
 }
 
 // @ 0x00615110
-void StrMap_s0061_4f20::DoNukeSubtree(StrNode_s0061_4f20* pNode)
+void NameMap::DoNukeSubtree(NameNode* pNode)
 {
     while (pNode) {
-        DoNukeSubtree((StrNode_s0061_4f20*)pNode->right);
-        StrNode_s0061_4f20* pNodeLeft = (StrNode_s0061_4f20*)pNode->left;
+        DoNukeSubtree((NameNode*)pNode->right);
+        NameNode* pNodeLeft = (NameNode*)pNode->left;
         pNode->mValue.~StrPair_s0061_4f20();
         operator delete[](pNode);
         pNode = pNodeLeft;
@@ -813,8 +812,8 @@ void StrMap_s0061_4f20::DoNukeSubtree(StrNode_s0061_4f20* pNode)
 // @ 0x00615180
 void SP::Pollen::cServerResponse_s0061_4f20::DefaultEndTag(const wchar_t* tag)
 {
-    ((WString*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
-    ((WString*)&mCharacterData)->Erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
+    ((WStr6*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
+    ((WStr6*)&mCharacterData)->Erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
     mFieldDict.insert(MakeStrPair(string16_s0061_4f20(tag), mCharacterData));
 }
 
@@ -876,8 +875,8 @@ bool SP::Pollen::cServerResponse::SetPosition(long position, EA::IO::PositionTyp
 // @ 0x00615520
 void SP::Pollen::cServerResponse_s0061_4f20::IDListElement()
 {
-    ((WString*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
-    ((WString*)&mCharacterData)->Erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
+    ((WStr6*)&mCharacterData)->Erase(0, mCharacterData.find_first_not_of(L" \t\n\f\r", 0));
+    ((WStr6*)&mCharacterData)->Erase(mCharacterData.find_last_not_of(L" \t\n\f\r") + 1, (size_type)-1);
     mAssetList.push_back(mCharacterData);
 }
 
@@ -990,6 +989,7 @@ HandlerMap_s0061_4f20 gEndHandlers;  // 0x015f5024
 HandlerMap gElementHandlers;  // 0x015f5088
 
 #include "eastl/memory.h"
+#include <string.h>
 
 // @ 0x00933a50
 template StrPair* eastl::uninitialized_copy_ptr<StrPair>(StrPair*, StrPair*, StrPair*);

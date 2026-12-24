@@ -447,7 +447,7 @@ struct UIMessage {
 };
 }
 namespace SP {
-class cSPEditorNaming_s005b_fb90 : public EA::UTFWin::IWinProc_s005b_fb90, public EA::Messaging::IHandler_s005b_fb90, public EA::RefCountVTemplate_s005b_fb90<int> {
+class cSPEditorNaming_s00d0_e170 : public EA::UTFWin::IWinProc_s005b_fb90, public EA::Messaging::IHandler_s005b_fb90, public EA::RefCountVTemplate_s005b_fb90<int> {
  public:
   bool mIsExpanded;                              // +0x10
   bool mAllowNameEdit;                           // +0x11
@@ -458,8 +458,8 @@ class cSPEditorNaming_s005b_fb90 : public EA::UTFWin::IWinProc_s005b_fb90, publi
   eastl::wstring mNamePrompt;                    // +0x24
   IWindow_s005b_fb90* mOriginalParent;                      // +0x34
 
-  cSPEditorNaming_s005b_fb90();
-  ~cSPEditorNaming_s005b_fb90();
+  cSPEditorNaming_s00d0_e170();
+  ~cSPEditorNaming_s00d0_e170();
   virtual int AddRef();
   virtual int Release();
   virtual void SetExpanded(bool expanded);  // IWinProc slot 7 (+0x1c) 0x005c0380
@@ -590,7 +590,7 @@ void cSPEditorNaming_s005b_eaf0::ResetParentWin()
 
 // @ 0x005bfb90
 namespace SP {
-void cSPEditorNaming_s005b_fb90::Shutdown()
+void cSPEditorNaming_s00d0_e170::Shutdown()
 {
   IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xc7ceb1bd, true);
   if (window)
@@ -615,7 +615,7 @@ void cSPEditorNaming_s005b_fb90::Shutdown()
 
 // @ 0x005bfc90
 namespace SP {
-void cSPEditorNaming_s005b_fb90::SetTagField(bool enabled)
+void cSPEditorNaming_s00d0_e170::SetTagField(bool enabled)
 {
   IWindow_s005b_fb90* window = mLayout->FindWindowByID(0x272eb68e, true);
   if (window)
@@ -625,7 +625,7 @@ void cSPEditorNaming_s005b_fb90::SetTagField(bool enabled)
 
 // @ 0x005bfcc0
 namespace SP {
-void cSPEditorNaming_s005b_fb90::SetDataProvider(cISPEditorNameProvider_s005b_fb90* provider)
+void cSPEditorNaming_s00d0_e170::SetDataProvider(cISPEditorNameProvider_s005b_fb90* provider)
 {
   mpDataProvider = provider;
   if (provider) {
@@ -646,7 +646,7 @@ void cSPEditorNaming_s005b_fb90::SetDataProvider(cISPEditorNameProvider_s005b_fb
 
 // @ 0x005bfd40
 namespace SP {
-void cSPEditorNaming_s005b_fb90::Init(cISPEditorNameProvider_s005b_fb90* provider, IWindow_s005b_fb90* parent, uint32_t layoutID, bool allowNameEdit, unsigned int nameType)
+void cSPEditorNaming_s00d0_e170::Init(cISPEditorNameProvider_s005b_fb90* provider, IWindow_s005b_fb90* parent, uint32_t layoutID, bool allowNameEdit, unsigned int nameType)
 {
   mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005b_fb90();
   mLayout->Init(EA::ResourceMan::Key(layoutID, 0x510a95b, 0x40464100), true, 0x5b598fa);
@@ -690,19 +690,19 @@ void cSPEditorNaming_s005b_fb90::Init(cISPEditorNameProvider_s005b_fb90* provide
 
 // @ 0x005bfff0
 namespace SP {
-cSPEditorNaming_s005b_fb90::cSPEditorNaming_s005b_fb90()
+cSPEditorNaming_s00d0_e170::cSPEditorNaming_s00d0_e170()
 : mIsExpanded(false), mAllowNameEdit(true), mpDataProvider(0), mNameType(0), mOriginalParent(0) {}
 }  // namespace SP
 
 // @ 0x005c0070
 namespace SP {
-cSPEditorNaming_s005b_fb90::~cSPEditorNaming_s005b_fb90()
+cSPEditorNaming_s00d0_e170::~cSPEditorNaming_s00d0_e170()
 {}
 }  // namespace SP
 
 // @ 0x005c0100
 namespace SP {
-bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, const void* message)
+bool cSPEditorNaming_s00d0_e170::HandleUIMessage(IWindow_s005b_fb90* window, const void* message)
 {
   const UIMessage* msg = (const UIMessage*)message;
   switch (msg->mType) {
@@ -763,7 +763,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
 
 // @ 0x005c0320
 namespace SP {
-void cSPEditorNaming_s005b_fb90::SetPrompt(const wchar_t* prompt)
+void cSPEditorNaming_s00d0_e170::SetPrompt(const wchar_t* prompt)
 {
   ((eastl::basic_string<wchar_t, eastl::allocator>*)&mNamePrompt)->assign(prompt, prompt + eastl::CharStrlen(prompt));
   IWindow_s005b_fb90* window = mLayout->FindWindowByID(0xc7ceb1bd, true);
@@ -774,7 +774,7 @@ void cSPEditorNaming_s005b_fb90::SetPrompt(const wchar_t* prompt)
 
 // @ 0x005c0380
 namespace SP {
-void cSPEditorNaming_s005b_fb90::SetExpanded(bool expanded)
+void cSPEditorNaming_s00d0_e170::SetExpanded(bool expanded)
 {
   if (mIsExpanded != expanded) {
     mIsExpanded = expanded;

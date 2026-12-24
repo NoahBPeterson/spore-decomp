@@ -13,8 +13,8 @@ extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT ate
 extern "C" void* memset(void*, int, unsigned int);         // CRT memset (inlined)
 
 // ---- items of slice s013a55c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  FUN_013ca8f0(void);                                  // 0x013ca8f0
-void  FUN_013ca920(void);                                  // 0x013ca920
+void  f_013ca8f0(void);                                  // 0x013ca8f0
+void  f_013ca920(void);                                  // 0x013ca920
 extern "C" int atexit(void (__cdecl*)(void));              // 0x011e07ef CRT atexit
 extern "C" void* memset(void*, int, unsigned int);         // CRT memset (inlined)
 char  g_vtbl_1499738;      // vtbl of Simulator::cSpaceGameBehaviorAbducted
@@ -132,7 +132,7 @@ void FUN_013a5880(void)
     g_pairs_16df3e8[2].mB = 0;
     g_pairs_16df3e8[3].mA = 0;
     g_pairs_16df3e8[3].mB = 0;
-    atexit(FUN_013ca8f0);
+    atexit(f_013ca8f0);
 }
 
 // @ 0x013a58d0
@@ -141,7 +141,7 @@ void FUN_013a58d0(void)
     new (&g_15b7844) SP::cViewer();
     new (&g_15b79b8) SP::cViewer();
     new (&g_15b7b2c) SP::cViewer();
-    atexit(FUN_013ca920);
+    atexit(f_013ca920);
 }
 
 // @ 0x013a5900

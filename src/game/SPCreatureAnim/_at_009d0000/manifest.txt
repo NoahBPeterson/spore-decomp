@@ -3,6 +3,6 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?getMinBoneValue@nSPCreatureAnimDynamics@@QBEMXZ  009d0db0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FindLimbAboveThreshold@Locomotion@@QAEPAULimb@@M@Z  009d3410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ComputeRatios@Locomotion@@QAEXXZ  009d34a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A630@Anim_s009d_a640@@QAEHPAPAUSolver@@PAPAUBone@@1H@Z  009db630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A630@Anim_s009d_a640@@QAEHPAPAUSolver@@PAPAUBone@nSPCreatureAnim@@1H@Z  009db630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Pos@Blend9@@QAEXPBU1@M0@Z  009dba20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A590@Anim_s009d_a640@@QAEHPAX0H@Z  009db590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -56,24 +56,24 @@ struct HandlePtr_s00cd_18a0 {
 
     ~HandlePtr_s00cd_18a0() { if (mp) mp->Release(); }
 };
-struct MapNode_s00cd_18a0;
-struct MapA_s00cd_18a0 {
+struct IntVecNode;
+struct IntVecMap {
     int mCompare;
-    MapNode_s00cd_18a0* mpNodeRight;
-    MapNode_s00cd_18a0* mpNodeLeft;
-    MapNode_s00cd_18a0* mpNodeParent;
+    IntVecNode* mpNodeRight;
+    IntVecNode* mpNodeLeft;
+    IntVecNode* mpNodeParent;
     int mColor;
     int mnSize;
     int mAllocator;
 
-    ~MapA_s00cd_18a0() { DoNukeSubtree(mpNodeParent); }
-    void DoNukeSubtree(MapNode_s00cd_18a0* node);  // 0x00b1b830
+    ~IntVecMap() { DoNuke(mpNodeParent); }
+    void DoNuke(IntVecNode* node);  // 0x00b1b830
 };
 struct MapB_s00cd_18a0 {
     int mCompare;
-    MapNode_s00cd_18a0* mpNodeRight;
-    MapNode_s00cd_18a0* mpNodeLeft;
-    MapNode_s00cd_18a0* mpNodeParent;
+    IntVecNode* mpNodeRight;
+    IntVecNode* mpNodeLeft;
+    IntVecNode* mpNodeParent;
     int mColor;
     int mnSize;
     int mAllocator;
@@ -94,7 +94,7 @@ struct Block_s00cd_18a0 {
     }
 };
 struct MapPair_s00cd_18a0 {
-    MapA_s00cd_18a0 mFirst;   // +0x00
+    IntVecMap mFirst;   // +0x00
     MapB_s00cd_18a0 mSecond;  // +0x1c
 };
 struct BaseA_s00cd_18a0 {

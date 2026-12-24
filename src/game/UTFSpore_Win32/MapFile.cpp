@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
+#include <string.h>
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
@@ -331,12 +332,12 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Vec12;
 struct Vec16;
-void  MemCopy(void* d, int c, unsigned n);                  // 0x011e073e (memset)
-void  MemMove(void* d, const void* s, unsigned n);          // 0x011e0744
-struct StrObj {
+
+
+struct cString8 {
     char* a; char* b; char* c;
     void* Init(const char* p);                      // 0x0057cb10
-    void  RangeInit(unsigned n);                    // 0x00475ab0
+    void RangeInitialize(int n);                    // 0x00475ab0
 };
 extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
 struct RbtreeVal { u32 mKey; void* mData; u32 mExtra; };
@@ -489,9 +490,9 @@ u8* Fn91c140(u8* self, const u8* src)
     *(u32*)(s0 + 4) = 0;
     *(u32*)(s0 + 8) = 0;
     u32 len0 = *(u32*)(src + 0xc) - *(u32*)(src + 8);
-    reinterpret_cast<StrObj*>(s0)->RangeInit(len0 + 1);
+    reinterpret_cast<cString8*>(s0)->RangeInitialize(len0 + 1);
     char* p0 = *(char**)s0;
-    MemMove(p0, *(void**)(src + 8), len0);
+    memcpy(p0, *(void**)(src + 8), len0);
     *(char**)(s0 + 4) = p0 + len0;
     *p0 = 0;
     *(u32*)(self + 0x18) = *(u32*)(src + 0x18);
@@ -500,9 +501,9 @@ u8* Fn91c140(u8* self, const u8* src)
     *(u32*)(s1 + 4) = 0;
     *(u32*)(s1 + 8) = 0;
     u32 len1 = *(u32*)(src + 0x20) - *(u32*)(src + 0x1c);
-    reinterpret_cast<StrObj*>(s1)->RangeInit(len1 + 1);
+    reinterpret_cast<cString8*>(s1)->RangeInitialize(len1 + 1);
     char* p1 = *(char**)s1;
-    MemMove(p1, *(void**)(src + 0x1c), len1);
+    memcpy(p1, *(void**)(src + 0x1c), len1);
     *(char**)(s1 + 4) = p1 + len1;
     *p1 = 0;
     return self;
@@ -573,7 +574,7 @@ void* MapFile::ListPushString(const char* s)
     u8* str = (u8*)n + 8;
     void* r = (void*)n;
     if (str != 0)
-        r = ((StrObj*)str)->Init(s);
+        r = ((cString8*)str)->Init(s);
     *(void**)n = p;
     *(u32*)(n + 4) = *(u32*)(p + 4);
     **(u32**)(p + 4) = (u32)n;
@@ -645,7 +646,7 @@ void* StrStub::AllocCopy(u32 n, const char* src, u32 unused)
     mpCap = buf + n;
     char ch = src[0];
     if (n > 0)
-        MemCopy(buf, *(int*)&ch, n);
+        memset(buf, *(int*)&ch, n);
     mpEnd = mpBegin + n;
     return this;
 }

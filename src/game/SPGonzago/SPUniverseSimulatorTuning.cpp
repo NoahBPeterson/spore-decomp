@@ -5,7 +5,6 @@
 #include "SP/cSPMission.h"
 #include "SP/cSPPlanetaryArtifact.h"
 
-void EAllocDelete(void* p); // 0x00f47380
 
 // ---- items of slice s0107b260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
@@ -144,7 +143,7 @@ cUniverseSimulatorTuning* cUniverseSimulatorTuning::DeletingDtor(uint32_t nFlags
 {
     this->cUniverseSimulatorTuning::~cUniverseSimulatorTuning();
     if (nFlags & 1)
-        EAllocDelete(this);
+        operator delete[](this);
     return this;
 }
 

@@ -4,6 +4,11 @@
 #include <math.h>
 #include "SP/StrWriter.h"
 #include "SP/SPEditorManipulationUtilities.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" const float g_kTwenty;
+extern float const kOne;
+struct Pair;
 void DestroyVertexBufferEntry(void *);
 struct Ed8;
 Ed8 * uninitialized_move_ptr(Ed8 *, Ed8 *, Ed8 *);
@@ -30,7 +35,6 @@ namespace eastl {
 typedef unsigned int size_t;
 typedef int ptrdiff_t;
 
-void* __cdecl allocate_memory(void* allocator, size_t n, size_t alignment, size_t alignmentOffset); // 0x0042dee0
 
 class allocator_s00501240 { public: };
 
@@ -149,14 +153,14 @@ struct FixedVector8 {
 
     FixedVector8();                     // 0x00533360
     void DoFreeBase();               // 0x004c0b80 (~VectorBase)
-    __forceinline void Destroy()
+    __forceinline void Clear()
     {
         ScratchSlots<3>();
         for (PtrElem* p = mpBegin; p < mpEnd; ++p)
             ;
         DoFreeBase();
     }
-    __forceinline ~FixedVector8() { Destroy(); }
+    __forceinline ~FixedVector8() { Clear(); }
 };
 
 // 0x48-byte element: 12 bytes of data + fixed_vector
@@ -168,7 +172,7 @@ struct E48 {
     __forceinline ~E48() {}
     __forceinline void ScalarDtor(unsigned int flags)
     {
-        mList.Destroy();
+        mList.Clear();
         if (flags & 1)
             operator delete(this);
     }
@@ -195,7 +199,7 @@ struct Ed8 {
     __forceinline ~Ed8() {}
     __forceinline void ScalarDtor(unsigned int flags)
     {
-        mList.Destroy();
+        mList.Clear();
         if (flags & 1)
             operator delete(this);
     }
@@ -231,7 +235,7 @@ struct vector_s00501240 {
     }
     T* DoAllocate(unsigned int n)
     {
-        return n ? (T*)eastl::allocate_memory(&mAllocator, n * sizeof(T), __alignof(T), 0) : 0;
+        return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), __alignof(T), 0) : 0;
     }
     void DoFree(T* p, unsigned int n)
     {
@@ -245,14 +249,14 @@ struct vector_s00501240 {
 };
 
 // @ 0x00501240
-struct Owner501240 {
+struct cSPModelGraph {
     uint8_t pad[0x7c];
     vector_s00501240<double> mDoubles;    // +0x7c
     uint8_t pad2[0x90 - 0x8c];
     vector_s00501240<E30> mItems;         // +0x90
     void Clear();
 };
-void Owner501240::Clear()
+void cSPModelGraph::Clear()
 {
     ScratchSlots<1>();
     mItems.clear<5>();
@@ -472,13 +476,51 @@ template <> void vector_s00501240<double>::DoInsertValue(double* position, const
     }
 }
 
+struct DequeBase2 { void Deallocate(void* p); };   // 0x00569260
+struct DequeIter  { void SetSubarray(int p); };    // 0x00569340
+
+struct Alloc2 {
+    void deallocate(void* p, int n);        // 0x00502eb0
+};
+
+struct DequeIt4 {
+    unsigned* mpCurrent; unsigned* mpBegin; unsigned* mpEnd; unsigned** mpCurrentArrayPtr;
+    void SetSubarray(unsigned** p);         // 0x00569340
+};
+struct UIntDeque {
+    unsigned** mpPtrArray;                  // +0x00
+    int mnPtrArraySize;                     // +0x04
+    DequeIt4 mItBegin;                      // +0x08
+    DequeIt4 mItEnd;                        // +0x18
+    void F();                               // 0x00502e70
+    void DoPushBackSlow(const unsigned& value);   // 0x00502dd0
+};
+
+struct DequeIt {
+    void* mpCurrent;
+    void* mpBegin;
+    void* mpEnd;
+    void** mpCurrentArrayPtr;
+    void SetSubarray(void** pCurrentArrayPtr);      // 0x00569340
+};
+
+struct cCoordArray {
+    void** mpPtrArray;          // +0x00
+    unsigned int mnPtrArraySize;// +0x04
+    DequeIt mItBegin;           // +0x08
+    DequeIt mItEnd;             // +0x18
+
+    void** DoAllocatePtrArray(unsigned int n);                       // 0x0056a240
+    void* AllocNode();                                                // 0x004ab320
+    void DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide);
+};
+
 // deque-like push_back (4-byte elements, end-of-subarray check)
 struct Deque4 {
     uint32_t pad[6];
     uint32_t* mItEndCur;      // +0x18
     uint32_t* mItEndFirst;    // +0x1c
     uint32_t* mItEndLast;     // +0x20
-    void DoPushBack(const uint32_t& value);   // 0x00502dd0
     void push_back(const uint32_t& value);
 };
 
@@ -488,7 +530,7 @@ void Deque4::push_back(const uint32_t& value)
     if ((mItEndCur + 1) != mItEndLast)
         ::new(mItEndCur++) uint32_t(value);
     else
-        DoPushBack(value);
+        ((UIntDeque*)this)->DoPushBackSlow(value);
 }
 
 struct Deque4b {
@@ -496,7 +538,6 @@ struct Deque4b {
     uint32_t* mItEndCur;      // +0x08
     uint32_t* mItEndFirst;    // +0x0c
     uint32_t* mItEndLast;     // +0x10
-    void DoPushBack();        // 0x00502e70
     void push_back();
 };
 
@@ -506,42 +547,117 @@ void Deque4b::push_back()
     if ((mItEndCur + 1) != mItEndLast)
         ++mItEndCur;
     else
-        DoPushBack();
+        ((UIntDeque*)this)->F();
 }
 
-struct DequeBase_s00501240 {
+struct DequeBase_s005688f0 {
     uint32_t** mpPtrArray;     // +0
     uint32_t mnPtrArraySize;   // +4
     uint32_t pad[3];
     uint32_t** mItBeginNode;   // +0x14
     uint32_t pad2[3];
     uint32_t** mItEndNode;     // +0x24
-    void DoFreeSubarrays(uint32_t** pBegin, uint32_t** pEnd);   // 0x00569290
-    void DoFreePtrArray(uint32_t** pp, uint32_t n);              // 0x00502eb0
-    void Destroy();
+    void FreeSubarrays(Pair **pBegin, Pair **pEnd);   // 0x00569290
+    void Clear();
 };
 
 // @ 0x00501ef0
-void DequeBase_s00501240::Destroy()
+void DequeBase_s005688f0::Clear()
 {
     if (mpPtrArray) {
-        DoFreeSubarrays(mItBeginNode, mItEndNode + 1);
-        DoFreePtrArray(mpPtrArray, mnPtrArraySize);
+        FreeSubarrays((Pair **)mItBeginNode, (Pair **)(mItEndNode + 1));
+        ((Alloc2*)this)->deallocate(mpPtrArray, mnPtrArraySize);
     }
 }
 
 // ---------------------------------------------------------------------------
 // Declarations shared by the lifted insert-value functions and the deque code.
 // ---------------------------------------------------------------------------
-struct C_004098a0 { void FUN_004098a0(unsigned int); };
-struct C_0041d140 { void FUN_0041d140(unsigned int); };
+struct Vec3_s00cb2770 { float x, y, z; Vec3_s00cb2770(const Vec3_s00cb2770&); };
+struct RangeOwner { RangeOwner& Assign(const RangeOwner&); };
+struct UIntVecOut { unsigned int* erase(unsigned int* first, unsigned int* last); };   // 0x004769b0
+struct VecA {                                   // cSPVector3 inside the 0x54 class
+    float x, y, z;
+    VecA() {}
+    VecA(const VecA& o) { ScratchSlots<14>(); x = o.x; y = o.y; z = o.z; }
+};
+
+struct VecE {                                   // cSPVector3 used by the 0x48 element
+    float x, y, z;
+    VecE() {}
+    VecE(const VecE& o) { ScratchSlots<6>(); x = o.x; y = o.y; z = o.z; }
+};
+
+// eastl::fixed_vector<unsigned int,8>; its copy-ctor is 0x5030e0, erase 0x4769b0,
+// assign 0x42c750, deallocate 0x4c0b80.
+namespace mig_s0042c2a0 { struct DwordVector {
+    uint32_t* mpBegin;          // 0x00
+    uint32_t* mpEnd;            // 0x04
+    uint32_t* mpCapacity;       // 0x08
+    uint32_t mAllocator[3];     // 0x0c
+    uint32_t mFixedBuffer[8];   // 0x18  (0x38 total)
+    DwordVector(const DwordVector&);                          // 0x5030e0
+    void assign(unsigned int const *first, unsigned int const *last, int); // 0x42c750
+    void Clear();                                     // 0x4c0b80
+    DwordVector& operator=(const DwordVector& o) {
+        if (this != &o) {
+            ((UIntVecOut*)this)->erase(mpBegin, mpEnd);
+            // The original pushes an uninitialised bool byte as the third argument (the /Od frame
+            // leaves it as 0xCC), so keep a genuine uninitialised stack slot instead of `false`.
+            bool bCopyUninitialised;
+            assign(o.mpBegin, o.mpEnd, bCopyUninitialised);
+        }
+        return *this;
+    }
+}; } using ::mig_s0042c2a0::DwordVector;
+
+// cSPTransform (0x38): copy-ctor 0x40ce80, operator= 0x537dc0.
+struct Base {
+    unsigned short mFlags, mModificationCount;   // 0x00
+    float tx, ty, tz;                            // 0x04
+    float mScale;                                // 0x10
+    char mRotation[0x24];                        // 0x14
+    Base() {}
+    Base(const Base&);              // 0x40ce80
+    Base& operator=(const Base&);   // 0x537dc0
+};
+
+// A (0x54)
+struct A : Base {
+    VecA v;             // 0x38
+    bool b;             // 0x44
+    int arr[2];         // 0x48
+    int c;              // 0x50
+};
+
+// E48 (0x48)
+struct E48_s00502ee0 {
+    VecE v;             // 0x00
+    DwordVector vec;       // 0x0c
+    uint32_t f44;       // 0x44
+    E48_s00502ee0(const E48_s00502ee0&);    // 0x503250
+};
+
+// Mat3 (0x24); Assign is 0x0041cb40
+struct Mat3 { VecA x, y, z; Mat3& Assign(const Mat3& o); };
+
+struct Ed8_s00502ee0 {
+    int m0, m1, m2, m3;     // 0x00
+    DwordVector vec;           // 0x10
+    VecA t0;                // 0x48
+    Mat3 r0;                // 0x54
+    VecA t1;                // 0x78
+    Mat3 r1;                // 0x84
+    VecA t2;                // 0xa8
+    Mat3 r2;                // 0xb4
+    Ed8_s00502ee0(const Ed8_s00502ee0& s);
+};
+
 struct C_005030e0 { void FUN_005030e0(unsigned int); };
 struct C_00502ee0 { void FUN_00502ee0(unsigned int); };
-struct C_00502f60 { void FUN_00502f60(unsigned int); };
 struct C_00503a50 { void FUN_00503a50(unsigned int); };
 struct C_005039c0 { int FUN_005039c0(unsigned int); };
 struct C_00503250 { int FUN_00503250(unsigned int); };
-extern "C" int __cdecl FUN_0042dee0(...);
 extern "C" int __cdecl FUN_005031d0(int, int, int);
 extern "C" void __cdecl FUN_00503670(...);
 extern "C" void __cdecl FUN_005036f0(...);
@@ -552,7 +668,6 @@ extern "C" void __cdecl FUN_005038c0(...);
 extern "C" void __cdecl FUN_005032b0(...);
 extern "C" int __cdecl FUN_00503350(...);
 extern "C" int __cdecl FUN_00503b90(...);
-extern "C" void __cdecl FUN_00f47380(...);
 struct S3 { int m0; int m1; int m2; };
 
 struct D_00501f40 { void FUN_00501f40(int a4, int a8, int a12); };
@@ -620,75 +735,75 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
     int v_l304;
     if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 72)) {
         if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_004098a0*)(int)&v_l80_c)->FUN_004098a0((unsigned int)a12);
-            ((C_005030e0*)(int)&v_l68_t)->FUN_005030e0((unsigned int)(a12 + 12));
-            v_l12_40 = (int)(int)*(int*)((char*)a12 + 68);
-            v_l84 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 72);
-            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            ((Vec3_s00cb2770*)&v_l80_c)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)a12);
+            ((C_005030e0*)&v_l68_t)->FUN_005030e0((unsigned int)(a12 + 12));
+            v_l12_40 = (int)*(int*)((char*)a12 + 68);
+            v_l84 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 72);
+            v_l8 = (int)*(int*)((char*)(int)this + 4);
             if ((unsigned int)a8 < (unsigned int)v_l84) {
-                v_l136 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l132_21 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l128_a = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 72);
+                v_l136 = (int)*(int*)((char*)(int)this + 4);
+                v_l132_21 = (int)*(int*)((char*)(int)this + 4);
+                v_l128_a = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 72);
                 v_l116_13 = v_l136;
                 v_l120_c = v_l132_21;
                 v_l124_33 = v_l128_a;
-                FUN_00503670((unsigned int)(int)&v_l108_14, (unsigned int)v_l124_33, (unsigned int)v_l120_c, (unsigned int)v_l116_13, (unsigned int)(int)v_l110_a);
-                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 72 + (int)*(int*)((char*)(int)this + 4));
+                FUN_00503670((unsigned int)(int)&v_l108_14, v_l124_33, v_l120_c, v_l116_13, (unsigned int)(int)v_l110_a);
+                *(int*)((char*)(int)this + 4) = (int)(a8 * 72 + (int)*(int*)((char*)(int)this + 4));
                 copy_backward_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)(v_l8 - a8 * 72)), (E48_s00502ee0 *)((unsigned int)v_l8));
                 v_l152_a = a4;
                 for (; v_l152_a != a8 * 72 + a4; v_l152_a = v_l152_a + 72) {
                     *(S3*)v_l152_a = *(S3*)&v_l80_c;
-                    ((C_0041d140*)(v_l152_a + 12))->FUN_0041d140((unsigned int)(int)&v_l68_t);
+                    ((RangeOwner*)(v_l152_a + 12))->Assign(*(const RangeOwner*)&v_l68_t);
                     *(int*)((char*)v_l152_a + 68) = v_l12_40;
                 }
             } else {
-                v_l164_29 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l164_29 = (int)*(int*)((char*)(int)this + 4);
                 v_l160_38 = v_l164_29;
-                FUN_005036f0((unsigned int)v_l160_38, (unsigned int)(a8 - v_l84), (unsigned int)(int)&v_l80_c, (unsigned int)(int)v_l154);
-                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l84) * 72 + (int)*(int*)((char*)(int)this + 4));
-                v_l196_38 = (int)(int)*(int*)((char*)(int)this + 4);
+                FUN_005036f0(v_l160_38, (unsigned int)(a8 - v_l84), (unsigned int)(int)&v_l80_c, (unsigned int)(int)v_l154);
+                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l84) * 72 + (int)*(int*)((char*)(int)this + 4));
+                v_l196_38 = (int)*(int*)((char*)(int)this + 4);
                 v_l192_16 = v_l8;
                 v_l188_b = a4;
                 v_l176 = v_l196_38;
                 v_l180_20 = v_l192_16;
                 v_l184_31 = v_l188_b;
-                FUN_00503670((unsigned int)(int)&v_l168_d, (unsigned int)v_l184_31, (unsigned int)v_l180_20, (unsigned int)v_l176, (unsigned int)(int)v_l170_35);
-                *(int*)((char*)(int)this + 4) = (int)(int)(v_l84 * 72 + (int)*(int*)((char*)(int)this + 4));
+                FUN_00503670((unsigned int)(int)&v_l168_d, v_l184_31, v_l180_20, v_l176, (unsigned int)(int)v_l170_35);
+                *(int*)((char*)(int)this + 4) = (int)(v_l84 * 72 + (int)*(int*)((char*)(int)this + 4));
                 v_l200_26 = a4;
                 for (; v_l200_26 != v_l8; v_l200_26 = v_l200_26 + 72) {
                     *(S3*)v_l200_26 = *(S3*)&v_l80_c;
-                    ((C_0041d140*)(v_l200_26 + 12))->FUN_0041d140((unsigned int)(int)&v_l68_t);
+                    ((RangeOwner*)(v_l200_26 + 12))->Assign(*(const RangeOwner*)&v_l68_t);
                     *(int*)((char*)v_l200_26 + 68) = v_l12_40;
                 }
             }
             v_l208_13 = (int)&v_l68_t;
-            v_l204_21 = (int)(int)*(int*)(char*)v_l208_13;
+            v_l204_21 = (int)*(int*)(char*)v_l208_13;
             for (; (unsigned int)v_l204_21 < (unsigned int)*(int*)((char*)v_l208_13 + 4); v_l204_21 = v_l204_21 + 4) {
             }
             ((StrWriter*)v_l208_13)->Free();
         }
     } else {
-        v_l96 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 72);
-        v_l104_a = (int)(int)((unsigned int)v_l96 > (unsigned int)0 ? v_l96 << 1 : 1);
-        v_l88_12 = (int)(int)((unsigned int)v_l104_a > (unsigned int)(v_l96 + a8) ? v_l104_a : v_l96 + a8);
-        v_l100_34 = (int)(int)(v_l88_12 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l88_12 * 72), (unsigned int)4, (unsigned int)0) : 0);
-        v_l92_k = (int)(int)FUN_005031d0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l100_34);
+        v_l96 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 72);
+        v_l104_a = (int)((unsigned int)v_l96 > (unsigned int)0 ? v_l96 << 1 : 1);
+        v_l88_12 = (int)((unsigned int)v_l104_a > (unsigned int)(v_l96 + a8) ? v_l104_a : v_l96 + a8);
+        v_l100_34 = (int)(v_l88_12 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l88_12 * 72)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
+        v_l92_k = (int)FUN_005031d0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l100_34);
         v_l252_21 = v_l92_k;
         v_l248_31 = v_l252_21;
-        FUN_005036f0((unsigned int)v_l248_31, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l242);
+        FUN_005036f0(v_l248_31, a8, a12, (unsigned int)(int)v_l242);
         v_l296 = a8 * 72 + v_l92_k;
-        v_l292_14 = (int)(int)*(int*)((char*)(int)this + 4);
+        v_l292_14 = (int)*(int*)((char*)(int)this + 4);
         v_l257_28 = (unsigned char)0;
-        v_l256_d = (int)(int)FUN_00503b90((unsigned int)a4, (unsigned int)v_l292_14, (unsigned int)v_l296);
+        v_l256_d = (int)FUN_00503b90((unsigned int)a4, (unsigned int)v_l292_14, (unsigned int)v_l296);
         v_l265 = (unsigned char)0;
         destroy_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)v_l292_14), (E48_s00502ee0 *)((unsigned int)v_l296));
         v_l92_k = v_l256_d;
-        v_l308_35 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 72);
-        v_l304 = (int)(int)*(int*)(char*)(int)this;
+        v_l308_35 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 72);
+        v_l304 = (int)*(int*)(char*)(int)this;
         if (v_l304 != 0) {
             if ((int)*(int*)((char*)v_l304 - 4) != 0) {
                 v_l300 = v_l304;
-                FUN_00f47380((unsigned int)v_l300);
+                operator delete[]((void*)v_l300);
             }
         }
         *(int*)(char*)(int)this = v_l100_34;
@@ -744,18 +859,18 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
     int v_l244;
     if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 84)) {
         if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_00502ee0*)(int)&v_l100_c)->FUN_00502ee0((unsigned int)a12);
-            v_l104_19 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 84);
-            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            ((C_00502ee0*)&v_l100_c)->FUN_00502ee0((unsigned int)a12);
+            v_l104_19 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 84);
+            v_l8 = (int)*(int*)((char*)(int)this + 4);
             if ((unsigned int)a8 < (unsigned int)v_l104_19) {
-                v_l156_55 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l152_21 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l148 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 84);
+                v_l156_55 = (int)*(int*)((char*)(int)this + 4);
+                v_l152_21 = (int)*(int*)((char*)(int)this + 4);
+                v_l148 = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 84);
                 v_l136_41 = v_l156_55;
                 v_l140_19 = v_l152_21;
                 v_l144_37 = v_l148;
                 FUN_00503750((unsigned int)(int)&v_l128, (unsigned int)v_l144_37, (unsigned int)v_l140_19, (unsigned int)v_l136_41, (unsigned int)(int)v_l130_16);
-                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 84 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(a8 * 84 + (int)*(int*)((char*)(int)this + 4));
                 v_l158_32 = (unsigned char)0;
                 v_l157 = (unsigned char)0;
                 v_l159_c = (unsigned char)0;
@@ -771,12 +886,12 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
                     ((C_005039c0*)v_l176_17)->FUN_005039c0((unsigned int)(int)&v_l100_c);
                 }
             } else {
-                v_l188 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l188 = (int)*(int*)((char*)(int)this + 4);
                 v_l184_19 = v_l188;
                 FUN_005037d0((unsigned int)v_l184_19, (unsigned int)(a8 - v_l104_19), (unsigned int)(int)&v_l100_c, (unsigned int)(int)v_l178);
-                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l104_19) * 84 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l104_19) * 84 + (int)*(int*)((char*)(int)this + 4));
                 FUN_005032b0((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
-                *(int*)((char*)(int)this + 4) = (int)(int)(v_l104_19 * 84 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(v_l104_19 * 84 + (int)*(int*)((char*)(int)this + 4));
                 v_l244 = a4;
                 for (; v_l244 != v_l8; v_l244 = v_l244 + 84) {
                     ((C_005039c0*)v_l244)->FUN_005039c0((unsigned int)(int)&v_l100_c);
@@ -784,21 +899,21 @@ void D_00502450::FUN_00502450(int a4, int a8, int a12)
             }
         }
     } else {
-        v_l116 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 84);
-        v_l124_c = (int)(int)((unsigned int)v_l116 > (unsigned int)0 ? v_l116 << 1 : 1);
-        v_l108_33 = (int)(int)((unsigned int)v_l124_c > (unsigned int)(v_l116 + a8) ? v_l124_c : v_l116 + a8);
-        v_l120_21 = (int)(int)(v_l108_33 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l108_33 * 84), (unsigned int)4, (unsigned int)0) : 0);
-        v_l112_16 = (int)(int)FUN_00503350((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l120_21);
+        v_l116 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 84);
+        v_l124_c = (int)((unsigned int)v_l116 > (unsigned int)0 ? v_l116 << 1 : 1);
+        v_l108_33 = (int)((unsigned int)v_l124_c > (unsigned int)(v_l116 + a8) ? v_l124_c : v_l116 + a8);
+        v_l120_21 = (int)(v_l108_33 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l108_33 * 84)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
+        v_l112_16 = (int)FUN_00503350((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l120_21);
         v_l288_20 = v_l112_16;
         v_l284_c = v_l288_20;
         FUN_005037d0((unsigned int)v_l284_c, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l278_12);
-        v_l112_16 = (int)(int)FUN_00503350((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 84 + v_l112_16));
-        v_l332 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 84);
-        v_l328_39 = (int)(int)*(int*)(char*)(int)this;
+        v_l112_16 = (int)FUN_00503350((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 84 + v_l112_16));
+        v_l332 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 84);
+        v_l328_39 = (int)*(int*)(char*)(int)this;
         if (v_l328_39 != 0) {
             if ((int)*(int*)((char*)v_l328_39 - 4) != 0) {
                 v_l324_d = v_l328_39;
-                FUN_00f47380((unsigned int)v_l324_d);
+                operator delete[]((void*)v_l324_d);
             }
         }
         *(int*)(char*)(int)this = v_l120_21;
@@ -866,18 +981,18 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
     int v_l396;
     if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 216)) {
         if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_00502f60*)(int)&v_l224_b)->FUN_00502f60((unsigned int)a12);
-            v_l228_15 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 216);
-            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            ((Ed8_s00502ee0*)&v_l224_b)->Ed8_s00502ee0::Ed8_s00502ee0(*(const Ed8_s00502ee0*)a12);
+            v_l228_15 = (int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 216);
+            v_l8 = (int)*(int*)((char*)(int)this + 4);
             if ((unsigned int)a8 < (unsigned int)v_l228_15) {
-                v_l284_17 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l280 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l276_12 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 216);
+                v_l284_17 = (int)*(int*)((char*)(int)this + 4);
+                v_l280 = (int)*(int*)((char*)(int)this + 4);
+                v_l276_12 = (int)((int)*(int*)((char*)(int)this + 4) - a8 * 216);
                 v_l264_11 = v_l284_17;
                 v_l268 = v_l280;
                 v_l272_19 = v_l276_12;
                 FUN_00503830((unsigned int)(int)&v_l256_54, (unsigned int)v_l272_19, (unsigned int)v_l268, (unsigned int)v_l264_11, (unsigned int)(int)v_l258);
-                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 216 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(a8 * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l286_12 = (unsigned char)0;
                 v_l285 = (unsigned char)0;
                 v_l287 = (unsigned char)0;
@@ -893,45 +1008,45 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
                     ((C_00503a50*)v_l300_39)->FUN_00503a50((unsigned int)(int)&v_l224_b);
                 }
             } else {
-                v_l312_28 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l312_28 = (int)*(int*)((char*)(int)this + 4);
                 v_l308 = v_l312_28;
                 FUN_005038c0((unsigned int)v_l308, (unsigned int)(a8 - v_l228_15), (unsigned int)(int)&v_l224_b, (unsigned int)(int)v_l302_38);
-                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l228_15) * 216 + (int)*(int*)((char*)(int)this + 4));
-                v_l344_20 = (int)(int)*(int*)((char*)(int)this + 4);
+                *(int*)((char*)(int)this + 4) = (int)((a8 - v_l228_15) * 216 + (int)*(int*)((char*)(int)this + 4));
+                v_l344_20 = (int)*(int*)((char*)(int)this + 4);
                 v_l340 = v_l8;
                 v_l336_16 = a4;
                 v_l324_31 = v_l344_20;
                 v_l328_29 = v_l340;
                 v_l332_29 = v_l336_16;
                 FUN_00503830((unsigned int)(int)&v_l316_30, (unsigned int)v_l332_29, (unsigned int)v_l328_29, (unsigned int)v_l324_31, (unsigned int)(int)v_l318);
-                *(int*)((char*)(int)this + 4) = (int)(int)(v_l228_15 * 216 + (int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(v_l228_15 * 216 + (int)*(int*)((char*)(int)this + 4));
                 v_l348_d = a4;
                 for (; v_l348_d != v_l8; v_l348_d = v_l348_d + 216) {
                     ((C_00503a50*)v_l348_d)->FUN_00503a50((unsigned int)(int)&v_l224_b);
                 }
             }
             v_l356_62 = (int)&v_l208_18;
-            v_l352 = (int)(int)*(int*)(char*)v_l356_62;
+            v_l352 = (int)*(int*)(char*)v_l356_62;
             for (; (unsigned int)v_l352 < (unsigned int)*(int*)((char*)v_l356_62 + 4); v_l352 = v_l352 + 4) {
             }
             ((StrWriter*)v_l356_62)->Free();
         }
     } else {
-        v_l240 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 216);
-        v_l248_24 = (int)(int)((unsigned int)v_l240 > (unsigned int)0 ? v_l240 << 1 : 1);
-        v_l232_17 = (int)(int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + a8) ? v_l248_24 : v_l240 + a8);
-        v_l244_17 = (int)(int)(v_l232_17 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l232_17 * 216), (unsigned int)4, (unsigned int)0) : 0);
-        v_l236_a = (int)(int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)v_l244_17));
+        v_l240 = (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 216);
+        v_l248_24 = (int)((unsigned int)v_l240 > (unsigned int)0 ? v_l240 << 1 : 1);
+        v_l232_17 = (int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + a8) ? v_l248_24 : v_l240 + a8);
+        v_l244_17 = (int)(v_l232_17 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(v_l232_17 * 216)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
+        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)v_l244_17));
         v_l400_14 = v_l236_a;
         v_l396 = v_l400_14;
         FUN_005038c0((unsigned int)v_l396, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l390);
-        v_l236_a = (int)(int)uninitialized_move_ptr((Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(a8 * 216 + v_l236_a)));
-        v_l456_11 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 216);
-        v_l452_d = (int)(int)*(int*)(char*)(int)this;
+        v_l236_a = (int)uninitialized_move_ptr((Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(a8 * 216 + v_l236_a)));
+        v_l456_11 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 216);
+        v_l452_d = (int)*(int*)(char*)(int)this;
         if (v_l452_d != 0) {
             if ((int)*(int*)((char*)v_l452_d - 4) != 0) {
                 v_l448_12 = v_l452_d;
-                FUN_00f47380((unsigned int)v_l448_12);
+                operator delete[]((void*)v_l448_12);
             }
         }
         *(int*)(char*)(int)this = v_l244_17;
@@ -942,48 +1057,24 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
 }
 
 // ---------------------------------------------------------------------------
-// Deque (4-byte element): 0x00502dd0 push_back slow path, 0x00502e70 helper
+// UIntDeque (4-byte element): 0x00502dd0 push_back slow path, 0x00502e70 helper
 // ---------------------------------------------------------------------------
-void EASTL_allocator_deallocate(void* p);   // 0x00f47380 (operator delete[])
-void* EASTL_Allocate(void* alloc, unsigned size, int align, int flags);   // 0x0042dee0 (cdecl)
 struct Tag {};
 
-struct DequeBase2 { void Deallocate(void* p); };   // 0x00569260
-struct DequeIter  { void SetSubarray(int p); };    // 0x00569340
-
-struct Alloc2 {
-    void deallocate(void* p, int n);        // 0x00502eb0
-};
-
-struct DequeIt4 {
-    unsigned* mpCurrent; unsigned* mpBegin; unsigned* mpEnd; unsigned** mpCurrentArrayPtr;
-    void SetSubarray(unsigned** p);         // 0x00569340
-};
-struct Deque {
-    unsigned** mpPtrArray;                  // +0x00
-    int mnPtrArraySize;                     // +0x04
-    DequeIt4 mItBegin;                      // +0x08
-    DequeIt4 mItEnd;                        // +0x18
-    void F();                               // 0x00502e70
-    void DoReallocPtrArray(int a, int b);   // 0x00503470
-    unsigned* DoAllocateSubarray();         // 0x004ab320
-    void DoPushBackSlow(const unsigned& value);   // 0x00502dd0
-};
-
 // @ 0x00502dd0
-void Deque::DoPushBackSlow(const unsigned& value)
+void UIntDeque::DoPushBackSlow(const unsigned& value)
 {
     unsigned valueSaved = value;
     if ((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1 >= mnPtrArraySize)
-        DoReallocPtrArray(1, 1);
-    mItEnd.mpCurrentArrayPtr[1] = DoAllocateSubarray();
+        ((cCoordArray*)this)->DoReallocPtrArray(1, 1);
+    mItEnd.mpCurrentArrayPtr[1] = (unsigned*)((cCoordArray*)this)->AllocNode();
     ::new (mItEnd.mpCurrent) unsigned(valueSaved);
     mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr + 1);
     mItEnd.mpCurrent = mItEnd.mpBegin;
 }
 
 // @ 0x00502e70
-void Deque::F()
+void UIntDeque::F()
 {
     ((DequeBase2*)this)->Deallocate(*(void**)((char*)this + 0xc));
     ((DequeIter*)((char*)this + 8))->SetSubarray(*(int*)((char*)this + 0x14) + 4);
@@ -995,101 +1086,23 @@ void Alloc2::deallocate(void* p, int n)
 {
     if (p) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
 // ---------------------------------------------------------------------------
 // EASTL vector machinery for the 0x54, 0x48 and 0xd8 element types.
 // ---------------------------------------------------------------------------
-struct VecA {                                   // cSPVector3 inside the 0x54 class
-    float x, y, z;
-    VecA() {}
-    VecA(const VecA& o) { ScratchSlots<14>(); x = o.x; y = o.y; z = o.z; }
-};
-
-struct VecE {                                   // cSPVector3 used by the 0x48 element
-    float x, y, z;
-    VecE() {}
-    VecE(const VecE& o) { ScratchSlots<6>(); x = o.x; y = o.y; z = o.z; }
-};
-
-// eastl::fixed_vector<unsigned int,8>; its copy-ctor is 0x5030e0, erase 0x4769b0,
-// assign 0x42c750, deallocate 0x4c0b80.
-struct FixedVec {
-    uint32_t* mpBegin;          // 0x00
-    uint32_t* mpEnd;            // 0x04
-    uint32_t* mpCapacity;       // 0x08
-    uint32_t mAllocator[3];     // 0x0c
-    uint32_t mFixedBuffer[8];   // 0x18  (0x38 total)
-    FixedVec(const FixedVec&);                          // 0x5030e0
-    void erase(uint32_t* first, uint32_t* last);        // 0x4769b0
-    void assign(uint32_t* first, uint32_t* last, bool); // 0x42c750
-    void Destroy();                                     // 0x4c0b80
-    FixedVec& operator=(const FixedVec& o) {
-        if (this != &o) {
-            erase(mpBegin, mpEnd);
-            // The original pushes an uninitialised bool byte as the third argument (the /Od frame
-            // leaves it as 0xCC), so keep a genuine uninitialised stack slot instead of `false`.
-            bool bCopyUninitialised;
-            assign(o.mpBegin, o.mpEnd, bCopyUninitialised);
-        }
-        return *this;
-    }
-};
-
-// cSPTransform (0x38): copy-ctor 0x40ce80, operator= 0x537dc0.
-struct Base {
-    unsigned short mFlags, mModificationCount;   // 0x00
-    float tx, ty, tz;                            // 0x04
-    float mScale;                                // 0x10
-    char mRotation[0x24];                        // 0x14
-    Base() {}
-    Base(const Base&);              // 0x40ce80
-    Base& operator=(const Base&);   // 0x537dc0
-};
-
-// A (0x54)
-struct A : Base {
-    VecA v;             // 0x38
-    bool b;             // 0x44
-    int arr[2];         // 0x48
-    int c;              // 0x50
-};
-
 // @ 0x00502ee0 (A copy-ctor) and @ 0x005039c0 (A operator=)
 A* forceA(const A& s, A* p) { A* q = new A(s); *p = s; return q; }
 
-// E48 (0x48)
-struct E48_s00502ee0 {
-    VecE v;             // 0x00
-    FixedVec vec;       // 0x0c
-    uint32_t f44;       // 0x44
-    E48_s00502ee0(const E48_s00502ee0&);    // 0x503250
-};
-
 E48_s00502ee0::E48_s00502ee0(const E48_s00502ee0& o) : v(o.v), vec(o.vec), f44(o.f44) {}
-
-// Mat3 (0x24); Assign is 0x0041cb40
-struct Mat3 { VecA x, y, z; Mat3& Assign(const Mat3& o); };
-
-struct Ed8_s00502ee0 {
-    int m0, m1, m2, m3;     // 0x00
-    FixedVec vec;           // 0x10
-    VecA t0;                // 0x48
-    Mat3 r0;                // 0x54
-    VecA t1;                // 0x78
-    Mat3 r1;                // 0x84
-    VecA t2;                // 0xa8
-    Mat3 r2;                // 0xb4
-    Ed8_s00502ee0(const Ed8_s00502ee0& s);
-};
 
 inline void CopyVec3(VecA& d, const VecA& s) { d.x = s.x; d.y = s.y; d.z = s.z; }
 
 inline void DeleteElemConditional(void* p, int flags)
 {
-    if (flags & 1) EASTL_allocator_deallocate(p);
+    if (flags & 1) operator delete[](p);
 }
 
 inline E48_s00502ee0* copy_backward_impl(E48_s00502ee0* first, E48_s00502ee0* last, E48_s00502ee0* resultEnd)
@@ -1181,9 +1194,9 @@ Ed8_s00502ee0* destroy_Ed8(Ed8_s00502ee0* first, Ed8_s00502ee0* last, Ed8_s00502
     uint32_t* p;
     uint32_t scratch[3];
     for (; first != last; ++first, ++result) {
-        FixedVec& v = first->vec;
+        DwordVector& v = first->vec;
         for (p = v.mpBegin; p < v.mpEnd; ++p) {}
-        v.Destroy();
+        v.Clear();
         DeleteElemConditional(first, 0);
     }
     return result;
@@ -1195,26 +1208,7 @@ extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsig
 
 template <typename T> inline const T& max_of(const T& a, const T& b) { return (a < b) ? b : a; }
 
-struct DequeIt {
-    void* mpCurrent;
-    void* mpBegin;
-    void* mpEnd;
-    void** mpCurrentArrayPtr;
-    void SetSubarray(void** pCurrentArrayPtr);      // 0x00569340
-};
-
-struct DequeBase_s00503470 {
-    void** mpPtrArray;          // +0x00
-    unsigned int mnPtrArraySize;// +0x04
-    DequeIt mItBegin;           // +0x08
-    DequeIt mItEnd;             // +0x18
-
-    void** DoAllocatePtrArray(unsigned int n);                       // 0x0056a240
-    void DoFreePtrArray(void** p, unsigned int n);                   // 0x00502eb0
-    void DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide);
-};
-
-void DequeBase_s00503470::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
+void cCoordArray::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
 {
     const unsigned int nSubarrays = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
     const unsigned int nRequiredCapacity = nSubarrays + nAdditionalCapacity;
@@ -1226,7 +1220,7 @@ void DequeBase_s00503470::DoReallocPtrArray(unsigned int nAdditionalCapacity, in
         pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) + (allocationSide ? 0 : nAdditionalCapacity);
         if (mpPtrArray)
             memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
-        DoFreePtrArray(mpPtrArray, mnPtrArraySize);
+        ((Alloc2*)this)->deallocate(mpPtrArray, mnPtrArraySize);
         mpPtrArray = pNewPtrArray;
         mnPtrArraySize = nNewPtrArraySize;
     } else {
@@ -1242,8 +1236,8 @@ void DequeBase_s00503470::DoReallocPtrArray(unsigned int nAdditionalCapacity, in
 }
 
 // @ 0x00503630 -- four-dword initialiser returning this
-struct S4 { int a, b, c, d; S4* Init(); };
-S4* S4::Init() { a = 0; b = 0; c = 0; d = 0; return this; }
+struct DequeIterator2Pair_s00569210 { int a, b, c, d; DequeIterator2Pair_s00569210* Initialize_00503630(); };
+DequeIterator2Pair_s00569210* DequeIterator2Pair_s00569210::Initialize_00503630() { a = 0; b = 0; c = 0; d = 0; return this; }
 
 // @ 0x00503a50
 Ed8_s00502ee0* forceEd8(const Ed8_s00502ee0& s, Ed8_s00502ee0* p) { Ed8_s00502ee0* q = new Ed8_s00502ee0(s); *p = s; return q; }
@@ -1254,9 +1248,9 @@ E48_s00502ee0* destroy_E48(E48_s00502ee0* first, E48_s00502ee0* last, E48_s00502
     uint32_t* p;
     uint32_t scratch[3];
     for (; first != last; ++first, ++result) {
-        FixedVec& v = first->vec;
+        DwordVector& v = first->vec;
         for (p = v.mpBegin; p < v.mpEnd; ++p) {}
-        v.Destroy();
+        v.Clear();
         DeleteElemConditional(first, 0);
     }
     return result;
@@ -1271,6 +1265,7 @@ struct Vector3_s00503c50 {
 struct BoundingBox {
     Vector3_s00503c50 min;   // +0x00
     Vector3_s00503c50 max;   // +0x0c
+public: void Reset();
 };
 bool RayIntersectsBox(Vector3_s00503c50 o, Vector3_s00503c50 d, const BoundingBox* b)
 {
@@ -1740,23 +1735,22 @@ float __cdecl SqrDistancePointTriangle(const Vector3_s00505850* rkPoint, const V
     return fabs(fSqrDist);
 }
 
-struct cRTTBuffer_s00505850 { cRTTBuffer_s00505850(int w, int h); };
+namespace nSPSkinner { struct cRTTBuffer_s0052_88f0 { cRTTBuffer_s0052_88f0(unsigned int w, unsigned int h); }; }   // 0x005288f0
 
-void* ea_new(uint32_t size, const char* name, int a, int b, int c, int d);
-void  ea_free(void* p);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
-void __fastcall OwnerDestroy54_s00505850(void* p);   // 0x00512330
 
-struct Owner54_s00505850 {
+struct cPaintListEx_1d70 {
     char pad[0x54];
-    Owner54_s00505850();                            // 0x005122c0
+    cPaintListEx_1d70();                            // 0x005122c0
+    ~cPaintListEx_1d70();                           // 0x00512330
 };
 
-__forceinline Owner54_s00505850* ReleaseSlot(Owner54_s00505850* p)
+__forceinline cPaintListEx_1d70* ReleaseSlot(cPaintListEx_1d70* p)
 {
     if (p) {
-        OwnerDestroy54_s00505850(p);
-        if (1 & 1) ea_free(p);
+        p->~cPaintListEx_1d70();
+        if (1 & 1) operator delete[](p);
         return p;
     }
     return 0;
@@ -1764,15 +1758,15 @@ __forceinline Owner54_s00505850* ReleaseSlot(Owner54_s00505850* p)
 
 struct AbilityCache_s00505850 {
     char pad[0x300];
-    void Init(char* begin, char* end);              // 0x00506aa0
-    void Destroy();                                 // 0x00506cd0
+    void Initialize(char* begin, char* end);              // 0x00506aa0
+    void Clear();                                 // 0x00506cd0
 };
 
 struct cCreatureAbility_s00505850 {
     void* mVtbl;            // +0x00
     int*  mField4;          // +0x04
-    Owner54_s00505850* mObj;  // +0x08
-    Owner54_s00505850* mObj2; // +0x0c
+    cPaintListEx_1d70* mObj;  // +0x08
+    cPaintListEx_1d70* mObj2; // +0x0c
     void* mSlots[3];        // +0x10
     int   mParam;           // +0x1c
     float mF20, mF24, mF28, mF2c, mF30;
@@ -1785,7 +1779,7 @@ struct cCreatureAbility_s00505850 {
         char dead[0x30];
         char empty[1] = {};
         char nul;
-        mCache.Init(empty, &nul);
+        mCache.Initialize(empty, &nul);
     }
 };
 
@@ -1794,34 +1788,31 @@ void __fastcall cCreatureAbility_Cleanup(cCreatureAbility_s00505850* self);
 
 void* CreateRTT(int param)
 {
-    cRTTBuffer_s00505850* p = (cRTTBuffer_s00505850*)ea_new(100, "Skinner", 0, 0, 0, 0);
-    if (p) return new ((void*)p) cRTTBuffer_s00505850(param, param);
+    nSPSkinner::cRTTBuffer_s0052_88f0* p = (nSPSkinner::cRTTBuffer_s0052_88f0*)operator new[](100, "Skinner", 0, 0, 0, 0);
+    if (p) return new ((void*)p) nSPSkinner::cRTTBuffer_s0052_88f0(param, param);
     return 0;
 }
 
-extern "C" char g_13ef094[];            // 0x013ef094 vtable (base)
 extern "C" char g_13f188c[];            // 0x013f188c vtable (cCreatureAbility)
 extern "C" const char g_13f116c[];      // 0x013f116c "Skinner"
 extern "C" const char g_13f187c[];      // 0x013f187c "V2FC4BC4BT2FT1F"
 extern "C" const float g_1471064;       // 0x01471064 0.5f
-extern "C" const float g_1485720;       // 0x01485720 1.0f
-extern "C" const float g_13eecd8;       // 0x013eecd8 20.0f
 
 // @ 0x005062f0  (constructor)
 cCreatureAbility_s00505850* __fastcall cCreatureAbility_ctor(cCreatureAbility_s00505850* self)
 {
     int i;
-    self->mVtbl = (void*)g_13ef094;
+    self->mVtbl = (void*)kRefCountBaseVtbl;
     self->mField4 = 0;
     self->mVtbl = (void*)g_13f188c;
-    self->mObj = new (g_13f116c, 0, 0, 0, 0) Owner54_s00505850();
-    self->mObj2 = new (g_13f116c, 0, 0, 0, 0) Owner54_s00505850();
+    self->mObj = new (g_13f116c, 0, 0, 0, 0) cPaintListEx_1d70();
+    self->mObj2 = new (g_13f116c, 0, 0, 0, 0) cPaintListEx_1d70();
     self->mParam = 0;
     self->mF20 = g_1471064;
-    self->mF24 = g_1485720;
-    self->mF28 = g_13eecd8;
-    self->mF2c = g_1485720;
-    self->mF30 = g_1485720;
+    self->mF24 = kOne;
+    self->mF28 = g_kTwenty;
+    self->mF2c = kOne;
+    self->mF30 = kOne;
     self->InitCache();
     for (i = 0; i < 3; ++i) {
         self->mSlots[i] = 0;
@@ -1839,13 +1830,13 @@ void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
     DestroyVertexBufferEntry(self->mHandle);
     self->mHandle = 0;
     self->mKey = 0;
-    Owner54_s00505850* p = self->mObj;
+    cPaintListEx_1d70* p = self->mObj;
     ReleaseSlot(p);
     self->mObj = 0;
-    Owner54_s00505850* q = self->mObj2;
+    cPaintListEx_1d70* q = self->mObj2;
     ReleaseSlot(q);
     self->mObj2 = 0;
-    self->mCache.Destroy();
+    self->mCache.Clear();
     self->mVtbl = (void*)0x13ef094u;
 }
 
@@ -1854,6 +1845,7 @@ void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
 // address so no generated-header class is redefined here.
 // ===========================================================================
 
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" int __cdecl FUN_00f473a0(...);
 struct C_005288f0_s00506590 { int FUN_005288f0(unsigned int, unsigned int); };
 
@@ -1861,18 +1853,18 @@ struct C_005288f0_s00506590 { int FUN_005288f0(unsigned int, unsigned int); };
 extern "C" void __fastcall FUN_00506590_s00506590(void* self, int a4)
 {
     char* p = (char*)self;
-    int r = FUN_00f473a0(100u, (unsigned int)g_13f116c, 0u, 0u, 0u, 0u);
+    int r = (int)operator new[](100u, g_13f116c, 0, 0u, 0, 0);
     *(int*)(p + 16) = r ? ((C_005288f0_s00506590*)r)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0;
-    r = FUN_00f473a0(100u, (unsigned int)g_13f116c, 0u, 0u, 0u, 0u);
+    r = (int)operator new[](100u, g_13f116c, 0, 0u, 0, 0);
     *(int*)(p + 20) = r ? ((C_005288f0_s00506590*)r)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0;
-    r = FUN_00f473a0(100u, (unsigned int)g_13f116c, 0u, 0u, 0u, 0u);
+    r = (int)operator new[](100u, g_13f116c, 0, 0u, 0, 0);
     *(int*)(p + 24) = r ? ((C_005288f0_s00506590*)r)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0;
     *(int*)(p + 28) = a4;
     *(float*)(p + 32) = g_1471064;
-    *(float*)(p + 36) = g_1485720;
-    *(float*)(p + 40) = g_13eecd8;
-    *(float*)(p + 44) = g_1485720;
-    *(float*)(p + 48) = g_1485720;
+    *(float*)(p + 36) = kOne;
+    *(float*)(p + 40) = g_kTwenty;
+    *(float*)(p + 44) = kOne;
+    *(float*)(p + 48) = kOne;
 }
 
 struct Disposable_s005066d0 { virtual ~Disposable_s005066d0(); };
@@ -1891,7 +1883,7 @@ struct TextureRegistry_s00506760 { void Find(unsigned int, unsigned int, int*, u
 struct TextureSink_s00506760 { void Add(const void*, const void*, int, unsigned int, unsigned int, unsigned int, unsigned int); };
 extern "C" void* __cdecl GetTextureRegistry_s00506760();
 extern "C" void* __cdecl ResourceManager_s00506760();
-extern "C" unsigned int __cdecl FNVHash_s00506760(const char*, unsigned int, unsigned int);
+namespace EA { namespace Hash { uint32_t FNV1_String8(const char* str, uint32_t hash, int mode); } }
 extern "C" const char* const gSuffixes_s00506760[3];
 extern "C" void* __cdecl MapInsert_s00506760(void*, void*);
 extern "C" void __fastcall HasResource_s00506760(void*, unsigned int, unsigned int);
@@ -1907,7 +1899,7 @@ extern "C" void __fastcall AddTextures_s00506760(char* self, const unsigned int*
     char* textures = node + 4;
     void* rm = ResourceManager_s00506760();
     for (int i = 0; i < 3; ++i) {
-        unsigned int tid = FNVHash_s00506760(gSuffixes_s00506760[i], key[0], 0);
+        unsigned int tid = EA::Hash::FNV1_String8(gSuffixes_s00506760[i], key[0], 0);
         unsigned int typeID = (0x21u << 8) | (0x6au << 16) | 1u;
         HasResource_s00506760(rm, tid, typeID);
     }
@@ -1931,7 +1923,7 @@ extern "C" void __fastcall FixedHashMap_ctor_s00506aa0(char* self)
 {
     *(unsigned int*)(self + 8) = 0;
     *(unsigned int*)(self + 0xc) = 0;
-    *(void**)(self + 4) = *(void**)&g_13ef094;
+    *(void**)(self + 4) = *(void**)&kRefCountBaseVtbl;
     *(unsigned int*)(self + 0x10) = 0x20;
     *(float*)(self + 0x14) = 10000.0f;
 }
@@ -2102,39 +2094,47 @@ struct Container2;
 
 void __fastcall FUN_00507b30(Container* p);
 
-void __fastcall FUN_004fdd60(Container2* p);
+struct D_004fdd60 { void FUN_004fdd60(); };
 
-void operator_delete__(void* p);
+
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };   // 0x0050f740
+struct ParticleSelectEntry;
+struct ScriptQueueVec { ParticleSelectEntry* erase(ParticleSelectEntry* first, ParticleSelectEntry* last); };   // 0x00530c80
+struct T24 { uint32_t a[6]; };
+struct Vec24 {
+    T24* mpBegin;
+    T24* mpEnd;
+    T24* mpCapacity;
+    uint32_t mAlloc;
+    T24* erase(T24* first, T24* last);
+};
+
 
 struct Vec3List {                                     // SpVector<Vector3>
-    void* b; void* e; void* c; int pad0, pad1;
-    void* erase(void* first, void* last);             // 0x0050f740
-    void clear() { erase(b, e); }
+    T12* b; T12* e; T12* c; int pad0, pad1;
+    void clear() { ((Vec12*)this)->erase(b, e); }
 };
 
 struct PairList {                                     // VectorIF
-    void* b; void* e; void* c; int pad0, pad1;
-    void* erase(void* first, void* last);             // 0x00530c80
-    void clear() { erase(b, e); }
+    ParticleSelectEntry* b; ParticleSelectEntry* e; ParticleSelectEntry* c; int pad0, pad1;
+    void clear() { ((ScriptQueueVec*)this)->erase(b, e); }
 };
 
 struct RangeList {
-    void* b; void* e; void* c; int pad0, pad1;
-    void* erase(void* first, void* last);             // 0x0050e690
-    void clear() { erase(b, e); }
+    T24* b; T24* e; T24* c; int pad0, pad1;
+    void clear() { ((Vec24*)this)->erase(b, e); }
 };
 
 struct IntList {                                      // SimpleVector<unsigned>
     unsigned* b; unsigned* e; unsigned* c; int pad0, pad1;
-    unsigned* erase(unsigned* first, unsigned* last); // 0x004769b0
-    void clear() { erase(b, e); }
+    void clear() { ((UIntVecOut*)this)->erase(b, e); }
     unsigned size() const { return (unsigned)(e - b); }
 };
 
 struct PtrList {
     Container** b; Container** e; Container** c; int pad0, pad1;
-    void* erase(void* first, void* last);             // 0x004769b0
-    void clear() { erase(b, e); }
+    void clear() { ((UIntVecOut*)this)->erase((unsigned*)b, (unsigned*)e); }
     unsigned size() const { return (unsigned)(e - b); }
 };
 
@@ -2143,7 +2143,7 @@ __forceinline Container* DeleteElement(Container* p)
 {
     if (p) {
         FUN_00507b30(p);
-        if (1 & 1) operator_delete__(p);
+        if (1 & 1) operator delete[](p);
         return p;
     }
     return 0;
@@ -2152,8 +2152,8 @@ __forceinline Container* DeleteElement(Container* p)
 __forceinline Container2* DeleteOwned(Container2* p)
 {
     if (p) {
-        FUN_004fdd60(p);
-        if (1 & 1) operator_delete__(p);
+        ((D_004fdd60*)p)->FUN_004fdd60();
+        if (1 & 1) operator delete[](p);
         return p;
     }
     return 0;
@@ -2270,12 +2270,15 @@ extern "C" void __fastcall Build_s00508fd0(char* self)
 struct Key_s00509850 { int a, b; };
 
 // Declarations the functions below use (from s00509450.cpp).
-struct UIntVec {
+namespace eastl {
+template <typename T> struct vector_s004c_d1b0 {
     unsigned int* mpBegin;
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
     void resize(unsigned int n);                                            // 0x004cd3c0
 };
+}
+typedef eastl::vector_s004c_d1b0<void*> UIntVec;
 
 struct Vec12Range {                                                         // begin/end of 12-byte elements
     char* mpBegin;
@@ -2484,12 +2487,12 @@ void LookupTable::Rebuild()
     set.Dtor();
 }
 
-// Declarations the functions below use (from s00508fd0.cpp).
-void ea_delete(void* p);
-
 struct Element {
     void Cleanup();                            // 0x00507b30 (pointer in ecx)
 };
+
+// Declarations the functions below use (from s00508fd0.cpp).
+
 
 // ---------------------------------------------------------------------------
 
@@ -2502,16 +2505,15 @@ struct TVecU32 {
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
-    void Assign(uint32_t n, const uint32_t* value);   // va 004746c0
-    uint32_t* Erase(uint32_t* first, uint32_t* last); // va 004769b0
 };
+
+template <class T, int A> struct vector_s0047_3e40 { void resize(uint32_t n, const T& value); };   // 0x004746c0
 
 // Intrusive pointer vector (the +0xe4 element list).
 struct TVecPtr {
     int* mBegin;        // +0x00
     int* mEnd;          // +0x04
     int* mCap;          // +0x08
-    int* Erase(int* first, int* last);   // va 004769b0
 };
 
 // The teardown target; only the touched members are named.
@@ -2532,20 +2534,20 @@ void __fastcall TableTeardown(TableCtx* self)
     uint32_t n = (uint32_t)(self->mIds.mEnd - self->mIds.mBegin);
     uint32_t third = n / 3;
     uint32_t a = 0xffffffffu;
-    self->mSlots.Assign(n, &a);
+    ((vector_s0047_3e40<uint32_t, 4>*)&self->mSlots)->resize(n, a);
 
     uint32_t end = (uint32_t)(self->mElems.mEnd - self->mElems.mBegin);
     for (uint32_t i = 0; i < end; ++i) {
         int p = self->mElems.mBegin[i];
         if (p != 0) {
             ((Element*)p)->Cleanup();
-            ea_delete((void*)p);
+            operator delete[]((void*)p);
         }
     }
-    self->mElems.Erase(self->mElems.mBegin, self->mElems.mEnd);
-    self->mThirds.Erase(self->mThirds.mBegin, self->mThirds.mEnd);
+    ((UIntVecOut*)&self->mElems)->erase((unsigned int*)self->mElems.mBegin, (unsigned int*)self->mElems.mEnd);
+    ((UIntVecOut*)&self->mThirds)->erase(self->mThirds.mBegin, self->mThirds.mEnd);
     uint32_t b = 0;
-    self->mThirds.Assign(third, &b);
+    ((vector_s0047_3e40<uint32_t, 4>*)&self->mThirds)->resize(third, b);
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).
@@ -2572,12 +2574,14 @@ struct IdVecU32 {
     uint32_t* mCap;     // +0x08
 };
 
+struct Obj { void Widen(int* value); };   // 0x005402c0
+struct PairFF;
+template <class T, int A> struct vector_s0047_3e40;
+template <> struct vector_s0047_3e40<PairFF, 4> { void push_back_fixed(const PairFF& value); };   // 0x00473f30
 struct PairVec8 {
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
-    void Append(void* pair);                   // 0x00473f30 (push_back)
-    void Widen(const void* v);                 // 0x005402c0
 };
 
 // __thiscall helpers: the pair-list append (this = the list itself) and the
@@ -2609,8 +2613,8 @@ int Table::Insert(int idx, uint32_t* key, int slot)
     if (slot == -1) {
         uint32_t tmp[2];
         uint32_t* r = MakePair(tmp, (int)mIds.mBegin[idx] * 0xc + mIdBase, key[1]);
-        mPairs30.Append(r);
-        mPairs124.Widen(&k);
+        ((vector_s0047_3e40<PairFF, 4>*)&mPairs30)->push_back_fixed(*(const PairFF*)r);
+        ((Obj*)&mPairs124)->Widen((int*)&k);
         slot = (int)(((char*)mPairs30.mEnd - (char*)mPairs30.mBegin) >> 3) - 1;
         mSlotOfIdx[idx] = (uint32_t)slot;
     } else {
@@ -2693,6 +2697,7 @@ extern "C" void __fastcall FUN_0050bc80_mig(char* self)
 
 extern "C" void __cdecl PushBack_s0050bd10(void*, void*);
 
+struct VectorU32 { bool empty() const; };   // 0x00526430
 // @ 0x0050bd10
 extern "C" void __fastcall SpanTrackerAdd_s0050bd10(char* self, char* item, float weight)
 {
@@ -2702,7 +2707,6 @@ extern "C" void __fastcall SpanTrackerAdd_s0050bd10(char* self, char* item, floa
     if (span > *(float*)(self + 0x5c)) *(float*)(self + 0x5c) = span;
 }
 
-extern "C" void __fastcall Empty_s0050bd90(void*);
 extern "C" void __fastcall Query_s0050bd90(void*, float);
 extern "C" void __fastcall RayWalk_s0050bd90(void*);
 extern "C" void __fastcall InterpA_s0050bd90(void*, void*, int);
@@ -2711,7 +2715,7 @@ extern "C" void __fastcall InterpB_s0050bd90(void*, void*, int);
 // @ 0x0050bd90
 extern "C" void __fastcall TriangleQuery_s0050bd90(char* self, char* out)
 {
-    Empty_s0050bd90(*(void**)(self + 0x58));
+    ((VectorU32*)*(void**)(self + 0x58))->empty();
     if (*(unsigned int*)(self + 0x164))
         Query_s0050bd90(*(void**)(self + 0x164), 3.402823466e+38f);
     else
@@ -2726,7 +2730,7 @@ extern "C" void* __cdecl BBoxQuery_s0050bff0(void*, float, void*);
 // @ 0x0050bff0
 extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
 {
-    Empty_s0050bd90(*(void**)(self + 0x58));
+    ((VectorU32*)*(void**)(self + 0x58))->empty();
     void* p = BBoxQuery_s0050bff0(*(void**)(self + 0x164), 0.0f, self);
     if (p) *out = (float)fabs((double)*(float*)p);
     InterpA_s0050bd90(self, p, 0);
@@ -2735,14 +2739,13 @@ extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
 
 // Declarations the functions below use (from s0050bc80.cpp).
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
-struct Thiscall {
-    void BuildSomethingC(int a, int b);   // 0x004fde90
-    void BuildSomethingA(void* v);        // 0x0041bd50
-    void Reset409c00();                   // 0x00409c00
-    char IsReady();                       // 0x00526430
-};
+struct BVHNode;
+struct Vector3_s00503c50;
+struct MeshBVH { void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point); };   // 0x004fde90
+struct BoundsVec3;
+struct BoundsBox { void Extend(const BoundsVec3& p); };   // 0x0041bd50
 
-float* __cdecl TriInterp3_s0050c230(float* out, float* w, float* v);   // 0x0041de40
+float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
 float* __cdecl VecAdd_s0050c230(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c230
@@ -2750,7 +2753,7 @@ float* __fastcall BBoxInterp_s0050c230(char* self, int unused, float* out, int t
                                        float* outBox, uint32_t* count, int* out2)
 {
     *(float*)(self + 0x44) = 3.4028234663852886e+38f;
-    ((Thiscall*)self)->BuildSomethingC(*(int*)self, tri);
+    ((MeshBVH*)self)->SearchNearest(*(const BVHNode**)self, (const Vector3_s00503c50*)tri);
     if (outBox != 0)
         *outBox = *(float*)(self + 0x44);
     if (count != 0)
@@ -2768,9 +2771,9 @@ float* __fastcall BBoxInterp_s0050c230(char* self, int unused, float* out, int t
     float t1[3], t2[3], t3[3], t4[3], t5[3];
     float* r = (float*)VecAdd_s0050c230(t5,
                      VecAdd_s0050c230(t4,
-                         TriInterp3_s0050c230(t3, &w0, (float*)(base + table[i + 0] * 0xc)),
-                         TriInterp3_s0050c230(t2, &w1, (float*)(base + table[i + 1] * 0xc))),
-                     TriInterp3_s0050c230(t1, &w2, (float*)(base + table[i + 2] * 0xc)));
+                         Vector3_Scale(t3, &w0, (float*)(base + table[i + 0] * 0xc)),
+                         Vector3_Scale(t2, &w1, (float*)(base + table[i + 1] * 0xc))),
+                     Vector3_Scale(t1, &w2, (float*)(base + table[i + 2] * 0xc)));
     out[0] = r[0];
     out[1] = r[1];
     out[2] = r[2];
@@ -2782,8 +2785,8 @@ float* __fastcall BBoxInterp_s0050c230(char* self, int unused, float* out, int t
 // ---------------------------------------------------------------------------
 int __fastcall EnsureNormals(char* self)
 {
-    if (((Thiscall*)(self + 8))->IsReady()) {
-        ((Thiscall*)(self + 0x14c))->Reset409c00();
+    if (((VectorU32*)(self + 8))->empty()) {
+        ((BoundingBox*)(self + 0x14c))->Reset();
         return (int)(self + 0x14c);
     }
     float* p = *(float**)(self + 8);
@@ -2797,13 +2800,13 @@ int __fastcall EnsureNormals(char* self)
     int n = (*(int*)(self + 0xc) - *(int*)(self + 8)) / 0xc;
     uint32_t i = 1;
     while (i < (uint32_t)n) {
-        ((Thiscall*)(self + 0x14c))->BuildSomethingA((char*)*(void**)(self + 8) + i * 0xc);
+        ((BoundsBox*)(self + 0x14c))->Extend(*(const BoundsVec3*)((char*)*(void**)(self + 8) + i * 0xc));
         ++i;
     }
     return (int)(self + 0x14c);
 }
 
-float* __cdecl TriInterp3_s0050c490(float* out, float* w, float* v);   // 0x0041de40
+float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
 float* __cdecl VecAdd_s0050c490(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c490
@@ -2817,9 +2820,9 @@ float* __fastcall InterpA_s0050c490(char* self, int unused, float* out, int tri,
     float t1[3], t2[3], t3[3], t4[3], t5[3];
     float* r = (float*)VecAdd_s0050c490(t5,
                      VecAdd_s0050c490(t4,
-                         TriInterp3_s0050c490(t3, &w0, (float*)(base + idx[0] * 0xc)),
-                         TriInterp3_s0050c490(t2, &w1, (float*)(base + idx[1] * 0xc))),
-                     TriInterp3_s0050c490(t1, &w2, (float*)(base + idx[2] * 0xc)));
+                         Vector3_Scale(t3, &w0, (float*)(base + idx[0] * 0xc)),
+                         Vector3_Scale(t2, &w1, (float*)(base + idx[1] * 0xc))),
+                     Vector3_Scale(t1, &w2, (float*)(base + idx[2] * 0xc)));
     out[0] = r[0];
     out[1] = r[1];
     out[2] = r[2];
@@ -2838,18 +2841,18 @@ struct D_00506590 { void FUN_00506590(int a4); };
 void D_00506590::FUN_00506590(int a4)
 {
     Fr0_00506590 fb;
-    fb.v_l8 = (int)(int)FUN_00f473a0((unsigned int)100, (unsigned int)(int)g_13f116c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
-    *(int*)((char*)(int)this + 16) = (int)(int)(fb.v_l8 != 0 ? (int)((C_005288f0*)fb.v_l8)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0);
-    fb.v_l12 = (int)(int)FUN_00f473a0((unsigned int)100, (unsigned int)(int)g_13f116c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
-    *(int*)((char*)(int)this + 20) = (int)(int)(fb.v_l12 != 0 ? (int)((C_005288f0*)fb.v_l12)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0);
-    fb.v_l16 = (int)(int)FUN_00f473a0((unsigned int)100, (unsigned int)(int)g_13f116c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
-    *(int*)((char*)(int)this + 24) = (int)(int)(fb.v_l16 != 0 ? (int)((C_005288f0*)fb.v_l16)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0);
+    fb.v_l8 = (int)FUN_00f473a0((unsigned int)100, (unsigned int)(int)g_13f116c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    *(int*)((char*)(int)this + 16) = (int)(fb.v_l8 != 0 ? (int)((C_005288f0*)fb.v_l8)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0);
+    fb.v_l12 = (int)FUN_00f473a0((unsigned int)100, (unsigned int)(int)g_13f116c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    *(int*)((char*)(int)this + 20) = (int)(fb.v_l12 != 0 ? (int)((C_005288f0*)fb.v_l12)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0);
+    fb.v_l16 = (int)FUN_00f473a0((unsigned int)100, (unsigned int)(int)g_13f116c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    *(int*)((char*)(int)this + 24) = (int)(fb.v_l16 != 0 ? (int)((C_005288f0*)fb.v_l16)->FUN_005288f0((unsigned int)a4, (unsigned int)a4) : 0);
     *(int*)((char*)(int)this + 28) = a4;
     *(float*)((char*)(int)this + 32) = (float)*(float*)&g_1471064;
-    *(float*)((char*)(int)this + 36) = (float)*(float*)&g_1485720;
-    *(float*)((char*)(int)this + 40) = (float)*(float*)&g_13eecd8;
-    *(float*)((char*)(int)this + 44) = (float)*(float*)&g_1485720;
-    *(float*)((char*)(int)this + 48) = (float)*(float*)&g_1485720;
+    *(float*)((char*)(int)this + 36) = (float)*(float*)&kOne;
+    *(float*)((char*)(int)this + 40) = (float)*(float*)&g_kTwenty;
+    *(float*)((char*)(int)this + 44) = (float)*(float*)&kOne;
+    *(float*)((char*)(int)this + 48) = (float)*(float*)&kOne;
 }
 
 #pragma pack(push, 1)
@@ -2860,7 +2863,7 @@ struct Fr0_00509ec0 { float v_l24; int v_l20; int v_l16; int v_l12; float v_l8; 
 extern "C" int __cdecl FUN_00509ec0(int a4, int a8, int a12)
 {
     Fr0_00509ec0 fb;
-    fb.v_l16 = (int)(int)((unsigned int)a12 >> 1);
+    fb.v_l16 = (int)((unsigned int)a12 >> 1);
     fb.v_l12 = (int)(unsigned int)((unsigned int)(fb.v_l16 + 1) % (unsigned int)3);
     fb.v_l20 = (int)(unsigned int)((unsigned int)(fb.v_l16 + 2) % (unsigned int)3);
     fb.v_l8 = *(float*)((char*)a8 + fb.v_l12 * 4);
@@ -2882,7 +2885,7 @@ struct D_0050bc80 { void FUN_0050bc80(); };
 void D_0050bc80::FUN_0050bc80()
 {
     Fr0_0050bc80 fb;
-    *(int*)((char*)(int)this + 104) = (int)(int)((int)*(int*)((char*)(int)this + 104) ^ 1);
+    *(int*)((char*)(int)this + 104) = (int)((int)*(int*)((char*)(int)this + 104) ^ 1);
     fb.v_l16 = (int)this + 100;
     fb.v_l12 = (int)this + 92;
     fb.v_l8 = *(float*)(char*)fb.v_l12;
@@ -2897,7 +2900,7 @@ void D_0050bc80::FUN_0050bc80()
 }
 
 #pragma optimize("y", off)
-struct C_00422380 { void FUN_00422380(unsigned int); };
+struct IntVec { void PushByte(unsigned int); };
 struct D_0050bd10 { void FUN_0050bd10(int a4, float a8); };
 
 // @ 0x0050bd10
@@ -2907,11 +2910,11 @@ void D_0050bd10::FUN_0050bd10(int a4, float a8)
     int v_l20_q;
     int dead_0_15[2];
     float v_l8;
-    ((C_00422380*)(int)this)->FUN_00422380((unsigned int)(int)&a4);
+    ((IntVec*)(int)this)->PushByte((unsigned int)(int)&a4);
     *(float*)((char*)(int)this + 88) = (float)(*(float*)((char*)(int)this + 88) + (float)a8);
     v_l8 = (float)(*(float*)((char*)a4 + 100) - (float)*(float*)((char*)a4 + 96));
     v_l24 = (int)this + 92;
-    v_l20_q = (int)(int)(*(float*)(char*)v_l24 > v_l8 ? v_l24 : (int)(int)(int)&v_l8);
+    v_l20_q = (int)(*(float*)(char*)v_l24 > v_l8 ? v_l24 : (int)(int)&v_l8);
     *(float*)((char*)(int)this + 92) = *(float*)(char*)v_l20_q;
     return;
 }
@@ -2930,11 +2933,11 @@ TwoFloats* TwoFloats::Set(float x, float y)
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 #pragma intrinsic(_InterlockedIncrement)
 
-struct RefCounted_s00506760 {
+struct AtomicRefCounted {
     void* vtbl;
     uint32_t pad;
     volatile long mRefCount;
-    void Release();
+    int Release();
     void AddRef() { _InterlockedIncrement(&mRefCount); }
 };
 
@@ -2963,8 +2966,8 @@ struct intrusive_ptr {
         return *this;
     }
 };
-typedef intrusive_ptr<RefCounted_s00506760> RefPtr;
-template intrusive_ptr<RefCounted_s00506760>::intrusive_ptr(const intrusive_ptr<RefCounted_s00506760>& x);
+typedef intrusive_ptr<AtomicRefCounted> RefPtr;
+template intrusive_ptr<AtomicRefCounted>::intrusive_ptr(const intrusive_ptr<AtomicRefCounted>& x);
 
 struct TextureSetData {
     RefPtr mTextures[3];
@@ -2976,6 +2979,10 @@ struct TextureSet : TextureSetData {
 // @ 0x00506f10 ??0TextureSetData
 TextureSet::TextureSet(const TextureSet& x) : TextureSetData(x) {}
 
+struct FixedPool {
+    void init(unsigned char* pMemory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment, unsigned int alignmentOffset);
+    void* allocate();
+};
 namespace eastl {
 class allocator_s00506760 { public: };
 struct true_type {};
@@ -3001,20 +3008,18 @@ struct fixed_pool_base {
     Link* mpHead;
     Link* mpNext;
     fixed_pool_base() : mpHead(0) {}
-    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset);
 };
-class fixed_pool_with_overflow : public fixed_pool_base { public:
+} using namespace ::eastl; class fixed_pool_with_overflow : public fixed_pool_base { public:
     void* mpPoolBegin;
     void* mpPoolEnd;
     uint32_t mnNodeSize;
     __forceinline fixed_pool_with_overflow(void* pMemory)
     {
-        init(pMemory, 0x280, 0x14, 4, 0);
+        ((FixedPool*)this)->init((unsigned char *)pMemory, 0x280, 0x14, 4, 0);
         mpPoolBegin = pMemory;
         mpPoolEnd = (char*)pMemory + 0x280;
         mnNodeSize = 0x14;
     }
-    void* allocate();
     void deallocate(void* p)
     {
         if ((p >= mpPoolBegin) && (p < mpPoolEnd)) {
@@ -3024,7 +3029,7 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
             overflow_deallocate(p, mnNodeSize);
     }
     static void overflow_deallocate(void* p, uint32_t) { delete[] (char*)p; }
-};
+}; namespace eastl { using ::fixed_pool_with_overflow;
 class fixed_hashtable_allocator { public:
     fixed_pool_with_overflow mPool;
     void* mpBucketBuffer;
@@ -3033,7 +3038,7 @@ class fixed_hashtable_allocator { public:
     void* allocate(uint32_t n)
     {
         if (n == 0x14)
-            return mPool.allocate();
+            return ((FixedPool*)&mPool)->allocate();
         return mpBucketBuffer;
     }
     template <int kSlots>
@@ -3041,7 +3046,7 @@ class fixed_hashtable_allocator { public:
     {
         ScratchSlots<kSlots>();
         if (n == 0x14)
-            return mPool.allocate();
+            return ((FixedPool*)&mPool)->allocate();
         return mpBucketBuffer;
     }
     void deallocate(void* p, uint32_t)
@@ -3082,19 +3087,19 @@ struct insert_return_type {
     bool second;
     insert_return_type() : mpNode(0), mpBucket(0), second(false) {}
 };
-class hashtable_s00506760;
+class TextureCacheTable;
 template <typename Hashtable>
 struct rehash_base {
     void set_max_load_factor(float fMaxLoadFactor);
 };
-class hashtable_s00506760 : public rehash_base<hashtable_s00506760> { public:
+class TextureCacheTable : public rehash_base<TextureCacheTable> { public:
     uint32_t mHashCodeBase;
     node_type** mpBucketArray;
     uint32_t mnBucketCount;
     uint32_t mnElementCount;
     prime_rehash_policy_s00506760 mRehashPolicy;
     fixed_hashtable_allocator mAllocator;
-    hashtable_s00506760(uint32_t nBucketCount, const hash<uint32_t>& h1, const mod_range_hashing& h2,
+    TextureCacheTable(uint32_t nBucketCount, const hash<uint32_t>& h1, const mod_range_hashing& h2,
                         const default_ranged_hash& h, const equal_to_s00506760<uint32_t>& eq, const use_first_s00506760<value_type>& ek,
                         const fixed_hashtable_allocator& allocator);
     void reset()
@@ -3132,13 +3137,13 @@ class hashtable_s00506760 : public rehash_base<hashtable_s00506760> { public:
 };
 // @ 0x00506b80 set_max_load_factor
 template <>
-void rehash_base<hashtable_s00506760>::set_max_load_factor(float fMaxLoadFactor)
+void rehash_base<TextureCacheTable>::set_max_load_factor(float fMaxLoadFactor)
 {
-    hashtable_s00506760* const pThis = static_cast<hashtable_s00506760*>(this);
+    TextureCacheTable* const pThis = static_cast<TextureCacheTable*>(this);
     pThis->rehash_policy(prime_rehash_policy_s00506760(fMaxLoadFactor));
 }
 // @ 0x00506c00
-hashtable_s00506760::hashtable_s00506760(uint32_t nBucketCount, const hash<uint32_t>& h1, const mod_range_hashing& h2,
+TextureCacheTable::TextureCacheTable(uint32_t nBucketCount, const hash<uint32_t>& h1, const mod_range_hashing& h2,
                                          const default_ranged_hash& h, const equal_to_s00506760<uint32_t>& eq, const use_first_s00506760<value_type>& ek,
                                          const fixed_hashtable_allocator& allocator)
     : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator)
@@ -3152,14 +3157,14 @@ hashtable_s00506760::hashtable_s00506760(uint32_t nBucketCount, const hash<uint3
     }
 }
 // @ 0x00506cd0
-void hashtable_s00506760::clear()
+void TextureCacheTable::clear()
 {
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     DoFreeBuckets(mpBucketArray, mnBucketCount);
 }
 // @ 0x00507030
-node_type* hashtable_s00506760::DoAllocateNode(const value_type& value)
+node_type* TextureCacheTable::DoAllocateNode(const value_type& value)
 {
     ScratchSlots<1>();
     node_type* const pNode = (node_type*)allocate_memory(mAllocator, sizeof(node_type), 4, 0);
@@ -3170,7 +3175,7 @@ node_type* hashtable_s00506760::DoAllocateNode(const value_type& value)
     return pNode;
 }
 // @ 0x005070a0
-node_type** hashtable_s00506760::DoAllocateBuckets(uint32_t n)
+node_type** TextureCacheTable::DoAllocateBuckets(uint32_t n)
 {
     ScratchSlots<3>();
     node_type** const pBucketArray = (node_type**)mAllocator.allocate((n + 1) * sizeof(node_type*));
@@ -3179,7 +3184,7 @@ node_type** hashtable_s00506760::DoAllocateBuckets(uint32_t n)
     return pBucketArray;
 }
 // @ 0x00507110 DoRehash
-void hashtable_s00506760::DoRehash(uint32_t nNewBucketCount)
+void TextureCacheTable::DoRehash(uint32_t nNewBucketCount)
 {
     node_type** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
     node_type* pNode;
@@ -3196,7 +3201,7 @@ void hashtable_s00506760::DoRehash(uint32_t nNewBucketCount)
     mpBucketArray = pBucketArray;
 }
 // @ 0x00507230
-void hashtable_s00506760::DoFreeNodes(node_type** pNodeArray, uint32_t n)
+void TextureCacheTable::DoFreeNodes(node_type** pNodeArray, uint32_t n)
 {
     ScratchSlots<1>();
     for (uint32_t i = 0; i < n; ++i) {
@@ -3212,19 +3217,19 @@ void hashtable_s00506760::DoFreeNodes(node_type** pNodeArray, uint32_t n)
     }
 }
 // @ 0x005072f0
-void hashtable_s00506760::DoFreeNode(node_type* pNode)
+void TextureCacheTable::DoFreeNode(node_type* pNode)
 {
     pNode->~node_type();
     mAllocator.deallocate(pNode, sizeof(node_type));
 }
-struct hash_map_base : hashtable_s00506760 {
+struct hash_map_base : TextureCacheTable {
     hash_map_base(uint32_t nBucketCount, const hash<uint32_t>& hashFunction, const equal_to_s00506760<uint32_t>& predicate,
                   const fixed_hashtable_allocator& allocator);
 };
 // @ 0x00506b30
 hash_map_base::hash_map_base(uint32_t nBucketCount, const hash<uint32_t>& hashFunction, const equal_to_s00506760<uint32_t>& predicate,
                              const fixed_hashtable_allocator& allocator)
-    : hashtable_s00506760(nBucketCount, hashFunction, mod_range_hashing(), default_ranged_hash(), predicate,
+    : TextureCacheTable(nBucketCount, hashFunction, mod_range_hashing(), default_ranged_hash(), predicate,
                           use_first_s00506760<value_type>(), allocator)
 {
 }
@@ -3257,10 +3262,11 @@ void __fastcall Cleanup_005066d0_exact(cCreatureAbility_s00505850* self)
     }
 }
 
+struct D_0050da90 { int FUN_0050da90(int a4); };
 struct CSetA_s00508320 { char pad[0x14]; CSetA_s00508320& operator=(const CSetA_s00508320& o); };
-struct CSetB_s00508320 { char pad[0x14]; CSetB_s00508320& operator=(const CSetB_s00508320& o); };
+struct CSetB_s00508320 { char pad[0x14]; };
 struct CSetC_s00508320 { char pad[0x14]; CSetC_s00508320& operator=(const CSetC_s00508320& o); };
-struct Container_s00508320 {
+struct SkinBuildData {
     int m00, m04;
     CSetA_s00508320 m08, m1c, m30;
     CSetB_s00508320 m44;
@@ -3268,11 +3274,11 @@ struct Container_s00508320 {
     int m68;
     CSetA_s00508320 m6c;
     CSetC_s00508320 m80;
-    ~Container_s00508320();
-    Container_s00508320(const Container_s00508320& src);
+    ~SkinBuildData();
+    SkinBuildData(const SkinBuildData& src);
 };
 // @ 0x00508320  (copy-constructor-ish: header words then sub-objects)
-Container_s00508320::Container_s00508320(const Container_s00508320& src)
+SkinBuildData::SkinBuildData(const SkinBuildData& src)
 {
     ScratchSlots<21>();
     m00 = src.m00;
@@ -3280,7 +3286,7 @@ Container_s00508320::Container_s00508320(const Container_s00508320& src)
     m08 = src.m08;
     m1c = src.m1c;
     m30 = src.m30;
-    m44 = src.m44;
+    ((D_0050da90*)&m44)->FUN_0050da90((int)&src.m44);
     m58 = src.m58;
     m5c = src.m5c;
     m60 = src.m60;
@@ -3325,7 +3331,7 @@ inline void Neighbors(unsigned c, unsigned& nx, unsigned& pv) {
     nx = c + kNextOff_s005087b0[m];
     pv = c + kPrevOff_s005087b0[m];
 }
-struct TangentBuilder_s005087b0 {
+struct MeshPaintTarget {
     char pad0[8];
     V3Vec_s005087b0 pos;
     V3Vec_s005087b0 nrm;
@@ -3339,7 +3345,7 @@ struct TangentBuilder_s005087b0 {
     void BuildTangents();
 };
 // @ 0x005087b0
-void TangentBuilder_s005087b0::BuildTangents()
+void MeshPaintTarget::BuildTangents()
 {
     unsigned n = uv.size();
     tan.resize(n);
@@ -3452,9 +3458,9 @@ struct __declspec(align(4)) NWB_s00508fd0 {
 struct NWV_s00508fd0 : NWB_s00508fd0 {
     NW_s00508fd0 mStorage[0xd8 / 12];
     void Ctor(const AL_s00508fd0& alloc);
-    void Init();
+    void Initialize_00503630();
     void Add();
-    __forceinline void Create() { AL_s00508fd0 cur; Ctor(cur); Init(); }
+    __forceinline void Create() { AL_s00508fd0 cur; Ctor(cur); Initialize_00503630(); }
     __forceinline unsigned TakeSlot() { unsigned d0, d1, d2, d3, d4, d5; return Count(); }
     __forceinline void Sweep() { for (NW_s00508fd0* p = mpBegin; p < mpEnd; p += 1) {} }
 };
@@ -3565,7 +3571,7 @@ void MPT_s00508fd0::Build()
 
 // ---- round-4 migration from match/slices (0x0050c5a0 .. 0x0050f070) ----
 
-float* __cdecl TriInterp3_s0050c5a0(float* out, float* w, float* v);   // 0x0041de40
+float* __cdecl Vector3_Scale(float* out, float* w, float* v);   // 0x0041de40
 float* __cdecl VecAdd_s0050c5a0(float* out, float* a, float* b);       // 0x0041dc10
 
 // @ 0x0050c5a0
@@ -3579,9 +3585,9 @@ float* __fastcall InterpB(char* self, int unused, float* out, int tri, float u, 
     float t1[3], t2[3], t3[3], t4[3], t5[3];
     float* r = (float*)VecAdd_s0050c5a0(t5,
                      VecAdd_s0050c5a0(t4,
-                         TriInterp3_s0050c5a0(t3, &w0, (float*)(base + idx[0] * 0xc)),
-                         TriInterp3_s0050c5a0(t2, &w1, (float*)(base + idx[1] * 0xc))),
-                     TriInterp3_s0050c5a0(t1, &w2, (float*)(base + idx[2] * 0xc)));
+                         Vector3_Scale(t3, &w0, (float*)(base + idx[0] * 0xc)),
+                         Vector3_Scale(t2, &w1, (float*)(base + idx[1] * 0xc))),
+                     Vector3_Scale(t1, &w2, (float*)(base + idx[2] * 0xc)));
     float tmp[3];
     tmp[0] = r[0];
     tmp[1] = r[1];
@@ -3668,15 +3674,6 @@ P2* Vec8::erase(P2* position)
 }
 
 // vector<T24>  (stride 0x18)
-struct T24 { uint32_t a[6]; };
-struct Vec24 {
-    T24* mpBegin;
-    T24* mpEnd;
-    T24* mpCapacity;
-    uint32_t mAlloc;
-    T24* erase(T24* first, T24* last);
-};
-
 // @ 0x0050e690
 T24* Vec24::erase(T24* first, T24* last)
 {
@@ -3735,12 +3732,15 @@ uint32_t HashTable::FindSlot(uint32_t a, uint32_t b)
 extern "C" void __cdecl FUN_0050f7f0(...);   // 0x0050f7f0
 extern "C" void __cdecl FUN_004b2400(...);   // 0x004b2400
 extern "C" void* __cdecl FUN_00511810(...);  // 0x00511810 (Alloc100)
-extern "C" void __cdecl FUN_00511d00(...);   // 0x00511d00 (CopyBackward100)
+struct Elem;
+namespace eastl {
+template <typename In, typename Out> Out copy_backward(In first, In last, Out resultEnd);   // 0x00511d00
+template <typename T> T* uninitialized_relocate_commit(T* first, T* last, T* dest);        // 0x00511880
+}
 extern "C" void* __cdecl FUN_00511d50(...);  // 0x00511d50 (UninitRelocateMove100)
-extern "C" void __cdecl FUN_00511880(...);   // 0x00511880 (UninitRelocateCommit100)
-struct C_0050e750 { int FUN_0050e750(unsigned int, unsigned int, unsigned int); };
-struct C_0050e310 { void FUN_0050e310(unsigned int); };
-struct C_0041cfe0 { void FUN_0041cfe0(); };
+struct C_0050e750 { void* f(int, unsigned int, unsigned int); };
+struct D_0050e310 { void FUN_0050e310(int a4); };
+template <int N> struct FixedVector { FixedVector(); };
 
 struct D_0050cec0 { int FUN_0050cec0(int a4); };
 #pragma pack(push, 1)
@@ -3767,9 +3767,9 @@ int D_0050cec0::FUN_0050cec0(int a4)
     fb.v_l16 = (int)this + 12;
     *(int*)((char*)fb.v_l16 + 4) = fb.v_l8;
     *(int*)((char*)(int)this + 4) = (int)this + 24;
-    *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
-    *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 1600);
-    ((C_0050e310*)(int)this)->FUN_0050e310((unsigned int)a4);
+    *(int*)(char*)(int)this = (int)*(int*)((char*)(int)this + 4);
+    *(int*)((char*)(int)this + 8) = (int)((int)*(int*)(char*)(int)this + 1600);
+    ((D_0050e310*)this)->FUN_0050e310((int)a4);
     return (int)this;
 }
 
@@ -3814,27 +3814,27 @@ int D_0050d070::FUN_0050d070(int a4)
     int v_l160_c;
     int v_l156;
     if (a4 != (int)this) {
-        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 24);
-        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 24)) {
-            v_l12_40 = (int)((C_0050e750*)(int)this)->FUN_0050e750((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
-            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+        v_l8 = (int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 24);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 24)) {
+            v_l12_40 = (int)((C_0050e750*)this)->f((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l56_j = (int)*(int*)(char*)(int)this;
             for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 24) {
             }
-            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 24);
-            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            v_l68 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 24);
+            v_l64_r = (int)*(int*)(char*)(int)this;
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
-                    FUN_00f47380((unsigned int)v_l60_g);
+                    operator delete[]((void*)v_l60_g);
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
-            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 24 + (int)*(int*)(char*)(int)this);
+            *(int*)((char*)(int)this + 8) = (int)(v_l8 * 24 + (int)*(int*)(char*)(int)this);
         } else {
             if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24)) {
-                v_l92_h = (int)(int)*(int*)(char*)(int)this;
-                v_l88_j = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24) * 24) + (int)*(int*)(char*)a4);
-                v_l84_m = (int)(int)*(int*)(char*)a4;
+                v_l92_h = (int)*(int*)(char*)(int)this;
+                v_l88_j = (int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24) * 24) + (int)*(int*)(char*)a4);
+                v_l84_m = (int)*(int*)(char*)a4;
                 v_l70_i = (unsigned char)0;
                 v_l69_k = (unsigned char)0;
                 v_l71 = (unsigned char)0;
@@ -3843,17 +3843,17 @@ int D_0050d070::FUN_0050d070(int a4)
                 for (; v_l76_r != v_l88_j; v_l80 = v_l80 + 24, v_l76_r = v_l76_r + 24) {
                     *(S6*)v_l80 = *(S6*)v_l76_r;
                 }
-                v_l140 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l136_22 = (int)(int)*(int*)((char*)a4 + 4);
-                v_l132_19 = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24) * 24) + (int)*(int*)(char*)a4);
+                v_l140 = (int)*(int*)((char*)(int)this + 4);
+                v_l136_22 = (int)*(int*)((char*)a4 + 4);
+                v_l132_19 = (int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24) * 24) + (int)*(int*)(char*)a4);
                 v_l104_70 = v_l140;
                 v_l108 = v_l136_22;
                 v_l112_10 = v_l132_19;
                 FUN_004b2400((unsigned int)(int)&v_l96_e, (unsigned int)v_l112_10, (unsigned int)v_l108, (unsigned int)v_l104_70, (unsigned int)(int)v_l98_c);
             } else {
-                v_l164_60 = (int)(int)*(int*)(char*)(int)this;
-                v_l160_c = (int)(int)*(int*)((char*)a4 + 4);
-                v_l156 = (int)(int)*(int*)(char*)a4;
+                v_l164_60 = (int)*(int*)(char*)(int)this;
+                v_l160_c = (int)*(int*)((char*)a4 + 4);
+                v_l156 = (int)*(int*)(char*)a4;
                 v_l142 = (unsigned char)0;
                 v_l141_20 = (unsigned char)0;
                 v_l143_10 = (unsigned char)0;
@@ -3868,7 +3868,7 @@ int D_0050d070::FUN_0050d070(int a4)
                 }
             }
         }
-        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 24 + (int)*(int*)(char*)(int)this);
+        *(int*)((char*)(int)this + 4) = (int)(v_l8 * 24 + (int)*(int*)(char*)(int)this);
     }
     return (int)this;
 }
@@ -3890,18 +3890,17 @@ struct Fr0_0050da90 {
     int v_l8;
 };
 #pragma pack(pop)
-struct D_0050da90 { int FUN_0050da90(int a4); };
 // @ 0x0050da90
 int D_0050da90::FUN_0050da90(int a4)
 {
     Fr0_0050da90 fb;
-    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 20);
-    *(int*)(char*)(int)this = (int)(int)(fb.v_l8 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(fb.v_l8 * 20), (unsigned int)4, (unsigned int)0) : 0);
-    *(int*)((char*)(int)this + 4) = (int)(int)*(int*)(char*)(int)this;
-    *(int*)((char*)(int)this + 8) = (int)(int)(fb.v_l8 * 20 + (int)*(int*)(char*)(int)this);
-    fb.v_l64 = (int)(int)*(int*)(char*)(int)this;
-    fb.v_l60 = (int)(int)*(int*)((char*)a4 + 4);
-    fb.v_l56 = (int)(int)*(int*)(char*)a4;
+    fb.v_l8 = (int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 20);
+    *(int*)(char*)(int)this = (int)(fb.v_l8 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(fb.v_l8 * 20)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
+    *(int*)((char*)(int)this + 4) = (int)*(int*)(char*)(int)this;
+    *(int*)((char*)(int)this + 8) = (int)(fb.v_l8 * 20 + (int)*(int*)(char*)(int)this);
+    fb.v_l64 = (int)*(int*)(char*)(int)this;
+    fb.v_l60 = (int)*(int*)((char*)a4 + 4);
+    fb.v_l56 = (int)*(int*)(char*)a4;
     fb.v_l20 = fb.v_l64;
     fb.v_l24 = fb.v_l60;
     fb.v_l28 = fb.v_l56;
@@ -3911,7 +3910,7 @@ int D_0050da90::FUN_0050da90(int a4)
 }
 
 struct S5 { int m0; int m1; int m2; int m3; int m4; };
-struct C_0050eab0 { int FUN_0050eab0(unsigned int, unsigned int, unsigned int); };
+struct D_0050eab0 { int FUN_0050eab0(int a4, int a8, int a12); };
 struct D_0050db60 { int FUN_0050db60(int a4); };
 // @ 0x0050db60
 int D_0050db60::FUN_0050db60(int a4)
@@ -3952,27 +3951,27 @@ int D_0050db60::FUN_0050db60(int a4)
     int v_l160_c;
     int v_l156;
     if (a4 != (int)this) {
-        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 20);
-        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20)) {
-            v_l12_40 = (int)((C_0050eab0*)(int)this)->FUN_0050eab0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
-            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+        v_l8 = (int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 20);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20)) {
+            v_l12_40 = (int)((D_0050eab0*)this)->FUN_0050eab0((int)v_l8, (int)*(int*)(char*)a4, (int)*(int*)((char*)a4 + 4));
+            v_l56_j = (int)*(int*)(char*)(int)this;
             for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 20) {
             }
-            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20);
-            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            v_l68 = (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 20);
+            v_l64_r = (int)*(int*)(char*)(int)this;
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
-                    FUN_00f47380((unsigned int)v_l60_g);
+                    operator delete[]((void*)v_l60_g);
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
-            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
+            *(int*)((char*)(int)this + 8) = (int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
         } else {
             if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20)) {
-                v_l92_h = (int)(int)*(int*)(char*)(int)this;
-                v_l88_j = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20) * 20) + (int)*(int*)(char*)a4);
-                v_l84_m = (int)(int)*(int*)(char*)a4;
+                v_l92_h = (int)*(int*)(char*)(int)this;
+                v_l88_j = (int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20) * 20) + (int)*(int*)(char*)a4);
+                v_l84_m = (int)*(int*)(char*)a4;
                 v_l70_i = (unsigned char)0;
                 v_l69_k = (unsigned char)0;
                 v_l71 = (unsigned char)0;
@@ -3981,17 +3980,17 @@ int D_0050db60::FUN_0050db60(int a4)
                 for (; v_l76_r != v_l88_j; v_l80 = v_l80 + 20, v_l76_r = v_l76_r + 20) {
                     *(S5*)v_l80 = *(S5*)v_l76_r;
                 }
-                v_l140 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l136_22 = (int)(int)*(int*)((char*)a4 + 4);
-                v_l132_19 = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20) * 20) + (int)*(int*)(char*)a4);
+                v_l140 = (int)*(int*)((char*)(int)this + 4);
+                v_l136_22 = (int)*(int*)((char*)a4 + 4);
+                v_l132_19 = (int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20) * 20) + (int)*(int*)(char*)a4);
                 v_l104_70 = v_l140;
                 v_l108 = v_l136_22;
                 v_l112_10 = v_l132_19;
                 FUN_0050f7f0((unsigned int)(int)&v_l96_e, (unsigned int)v_l112_10, (unsigned int)v_l108, (unsigned int)v_l104_70, (unsigned int)(int)v_l98_c);
             } else {
-                v_l164_60 = (int)(int)*(int*)(char*)(int)this;
-                v_l160_c = (int)(int)*(int*)((char*)a4 + 4);
-                v_l156 = (int)(int)*(int*)(char*)a4;
+                v_l164_60 = (int)*(int*)(char*)(int)this;
+                v_l160_c = (int)*(int*)((char*)a4 + 4);
+                v_l156 = (int)*(int*)(char*)a4;
                 v_l142 = (unsigned char)0;
                 v_l141_20 = (unsigned char)0;
                 v_l143_10 = (unsigned char)0;
@@ -4006,7 +4005,7 @@ int D_0050db60::FUN_0050db60(int a4)
                 }
             }
         }
-        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
+        *(int*)((char*)(int)this + 4) = (int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
     }
     return (int)this;
 }
@@ -4026,27 +4025,26 @@ struct Fr0_0050e310 {
     float v_l8;
 };
 #pragma pack(pop)
-struct C_0050eca0 { int FUN_0050eca0(unsigned int, unsigned int); };
-struct C_0050fc30 { void FUN_0050fc30(unsigned int, unsigned int, unsigned int); };
-struct D_0050e310 { void FUN_0050e310(int a4); };
+struct D_0050eca0 { int FUN_0050eca0(int a4, int a8); };
+struct D_0050fc30 { void FUN_0050fc30(int, int, int); };
 // @ 0x0050e310
 void D_0050e310::FUN_0050e310(int a4)
 {
     Fr0_0050e310 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 100)) {
-        ((C_0041cfe0*)(int)&fb.v_l104)->FUN_0041cfe0();
+        ((FixedVector<64>*)&fb.v_l104)->FixedVector<64>::FixedVector();
         fb.v_l16 = (float)*(float*)g_01485378;
         fb.v_l12 = (float)*(float*)g_01485378;
         fb.v_l8 = (float)*(float*)g_01485378;
-        fb.v_l124 = (int)(int)(a4 - (int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 100));
-        fb.v_l120 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_0050fc30*)(int)this)->FUN_0050fc30((unsigned int)fb.v_l120, (unsigned int)fb.v_l124, (unsigned int)(int)&fb.v_l104);
+        fb.v_l124 = (int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 100));
+        fb.v_l120 = (int)*(int*)((char*)(int)this + 4);
+        ((D_0050fc30*)(int)this)->FUN_0050fc30((unsigned int)fb.v_l120, (unsigned int)fb.v_l124, (unsigned int)(int)&fb.v_l104);
         fb.v_l128 = fb.v_l104;
         for (; (unsigned int)fb.v_l128 < (unsigned int)fb.v_l100; fb.v_l128 = fb.v_l128 + 4) {
         }
         ((StrWriter*)(int)&fb.v_l104)->Free();
     } else {
-        ((C_0050eca0*)(int)this)->FUN_0050eca0((unsigned int)(int)(a4 * 100 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((D_0050eca0*)this)->FUN_0050eca0((int)(a4 * 100 + (int)*(int*)(char*)(int)this), (int)*(int*)((char*)(int)this + 4));
     }
     return;
 }
@@ -4068,12 +4066,11 @@ struct Fr0_0050eab0 {
     int v_l8;
 };
 #pragma pack(pop)
-struct D_0050eab0 { int FUN_0050eab0(int a4, int a8, int a12); };
 // @ 0x0050eab0
 int D_0050eab0::FUN_0050eab0(int a4, int a8, int a12)
 {
     Fr0_0050eab0 fb;
-    fb.v_l8 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 20), (unsigned int)4, (unsigned int)0) : 0);
+    fb.v_l8 = (int)(a4 != 0 ? (int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)((unsigned int)(a4 * 20)), (unsigned int)((unsigned int)4), (unsigned int)((unsigned int)0)) : 0);
     fb.v_l64 = fb.v_l8;
     fb.v_l60 = a12;
     fb.v_l56 = a8;
@@ -4101,106 +4098,104 @@ struct Fr0_0050eca0 {
     int v_l8;
 };
 #pragma pack(pop)
-inline void il2c_d_FUN_00f47380_mig(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
-struct C_0050f210 { void FUN_0050f210(unsigned int); };
-struct D_0050eca0 { int FUN_0050eca0(int a4, int a8); };
+inline void il2c_d_FUN_00f47380_mig(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
+struct D_0050f210 { int FUN_0050f210(int); };
 // @ 0x0050eca0
 int D_0050eca0::FUN_0050eca0(int a4, int a8)
 {
     Fr0_0050eca0 fb;
-    fb.v_l36 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l36 = (int)*(int*)((char*)(int)this + 4);
     fb.v_l10 = (unsigned char)0;
     fb.v_l9 = (unsigned char)0;
     fb.v_l11 = (unsigned char)0;
     fb.v_l32 = a4;
     fb.v_l28 = a8;
     for (; fb.v_l28 != fb.v_l36; fb.v_l32 = fb.v_l32 + 100, fb.v_l28 = fb.v_l28 + 100) {
-        ((C_0050f210*)fb.v_l32)->FUN_0050f210((unsigned int)fb.v_l28);
+        ((D_0050f210*)fb.v_l32)->FUN_0050f210((unsigned int)fb.v_l28);
     }
     fb.v_l8 = fb.v_l32;
-    fb.v_l60 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l60 = (int)*(int*)((char*)(int)this + 4);
     fb.v_l56 = fb.v_l8;
     for (; (unsigned int)fb.v_l56 < (unsigned int)fb.v_l60; fb.v_l56 = fb.v_l56 + 100) {
-        fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l56;
+        fb.v_l40 = (int)*(int*)(char*)fb.v_l56;
         for (; (unsigned int)fb.v_l40 < (unsigned int)*(int*)((char*)fb.v_l56 + 4); fb.v_l40 = fb.v_l40 + 4) {
         }
         ((StrWriter*)fb.v_l56)->Free();
         il2c_d_FUN_00f47380_mig(fb.v_l56, 0);
     }
-    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 100 * 100);
+    *(int*)((char*)(int)this + 4) = (int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 100 * 100);
     return a4;
 }
 
-// ---- Elem100 / Vec100 machinery (0x0050ed90, 0x0050f070) ----
+// ---- ChartRow / ChartRowVector machinery (0x0050ed90, 0x0050f070) ----
 struct FixedVec100 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     uint32_t mAlloc[3];
     uint32_t mBuf[16];
-    void Destroy();   // 0x004c0b80
-    uint32_t* erase(uint32_t* first, uint32_t* last);   // 0x004769b0
+    void Clear();   // 0x004c0b80
     void assign(uint32_t* first, uint32_t* last, unsigned char tag);   // 0x0042c750
     FixedVec100& operator=(const FixedVec100& o)
     {
         if (this != &o) {
-            erase(mpBegin, mpEnd);
+            ((UIntVecOut*)this)->erase(mpBegin, mpEnd);
             unsigned char tag;
             assign(o.mpBegin, o.mpEnd, tag);
         }
         return *this;
     }
 };
-struct Base100 {
+struct ChartRowBase {
     FixedVec100 vec;
-    Base100();
-    Base100(const Base100&);
+    ChartRowBase();
+    ChartRowBase(const ChartRowBase&);
 };
-struct Elem100 : Base100 {
+struct ChartRow : ChartRowBase {
     float f58, f5c, f60;
-    Elem100() : f58(0), f5c(0), f60(0) {}
-    Elem100(const Elem100& x) : Base100(x), f58(x.f58), f5c(x.f5c), f60(x.f60) {}
-    Elem100& operator=(const Elem100& x);   // 0x0050f210
+    ChartRow() : f58(0), f5c(0), f60(0) {}
+    ChartRow(const ChartRow& x) : ChartRowBase(x), f58(x.f58), f5c(x.f5c), f60(x.f60) {}
+    ChartRow& operator=(const ChartRow& x);   // 0x0050f210
 };
-inline void DeleteElemConditional100(void* p, int flags) { if (flags & 1) EASTL_allocator_deallocate(p); }
+inline void DeleteElemConditional100(void* p, int flags) { if (flags & 1) operator delete[](p); }
 namespace v100_50ed90_free {
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    operator delete[](pBlock);
 }
 }
 struct VecBase {
-    Elem100* mpBegin;
-    Elem100* mpEnd;
-    Elem100* mpCapacity;
+    ChartRow* mpBegin;
+    ChartRow* mpEnd;
+    ChartRow* mpCapacity;
     uint32_t mAlloc;
-    Elem100* mFixed;   // +0x10
+    ChartRow* mFixed;   // +0x10
     ~VecBase();
 };
 // @ 0x0050f070
 VecBase::~VecBase()
 {
     int q;
-    Elem100* n;
+    ChartRow* n;
     void* p;
     if (mpBegin) {
-        q = (int)((char*)mpCapacity - (char*)mpBegin) / (int)sizeof(Elem100) * (int)sizeof(Elem100);
+        q = (int)((char*)mpCapacity - (char*)mpBegin) / (int)sizeof(ChartRow) * (int)sizeof(ChartRow);
         (void)q;
         n = mpBegin;
         if (n != mFixed) {
             p = n;
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
         }
     }
 }
 
-struct Vec100 : VecBase {
-    Elem100* EraseRange(Elem100* first, Elem100* last);   // 0x0050eca0
-    void DoInsertValue(Elem100* position, const Elem100& value);  // 0x0050ed90
-    inline void DoFree(Elem100* p, uint32_t n) {
+struct ChartRowVector : VecBase {
+    ChartRow* EraseRange(ChartRow* first, ChartRow* last);   // 0x0050eca0
+    void DoInsertValue(ChartRow* position, const ChartRow& value);  // 0x0050ed90
+    inline void DoFree(ChartRow* p, uint32_t n) {
         if (p && (p != mFixed))
-            v100_50ed90_free::FreeBlock(p, n * sizeof(Elem100));
+            v100_50ed90_free::FreeBlock(p, n * sizeof(ChartRow));
     }
 };
 namespace v100_50ed90 {
@@ -4211,7 +4206,7 @@ inline void CopyBackward(T* first, T* last, T* dest)
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     ScratchSlots<2>();
-    FUN_00511d00((unsigned int)first, (unsigned int)last, (unsigned int)dest);
+    eastl::copy_backward((Elem*)first, (Elem*)last, (Elem*)dest);
 }
 template <typename T>
 inline T* UninitCopyBack(T* first, T* last, T* dest)
@@ -4219,28 +4214,28 @@ inline T* UninitCopyBack(T* first, T* last, T* dest)
     const bool bHasTrivialCopy = false;
     T* result = (T*)FUN_00511d50((unsigned int)first, (unsigned int)last, (unsigned int)dest);
     ScratchSlots<8>();
-    FUN_00511880((unsigned int)first, (unsigned int)last, (unsigned int)dest);
+    eastl::uninitialized_relocate_commit((Elem*)first, (Elem*)last, (Elem*)dest);
     return result;
 }
 }  // namespace v100_50ed90
 
 // @ 0x0050ed90
-void Vec100::DoInsertValue(Elem100* position, const Elem100& value)
+void ChartRowVector::DoInsertValue(ChartRow* position, const ChartRow& value)
 {
     if (mpEnd != mpCapacity) {
-        const Elem100* pValue = &value;
+        const ChartRow* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new ((void*)mpEnd) Elem100(*(mpEnd - 1));
+        ::new ((void*)mpEnd) ChartRow(*(mpEnd - 1));
         v100_50ed90::CopyBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Elem100* const pNewData = nNewSize ? (Elem100*)FUN_00511810((unsigned int)&mAlloc, (unsigned int)(nNewSize * sizeof(Elem100)), (unsigned int)4, (unsigned int)0) : 0;
-        Elem100* pNewEnd = (Elem100*)RelocateCommit((void *)((unsigned int)mpBegin), (void *)((unsigned int)position), (void *)((unsigned int)pNewData));
-        ::new ((void*)pNewEnd) Elem100(value);
+        ChartRow* const pNewData = nNewSize ? (ChartRow*)FUN_00511810((unsigned int)&mAlloc, (unsigned int)(nNewSize * sizeof(ChartRow)), (unsigned int)4, (unsigned int)0) : 0;
+        ChartRow* pNewEnd = (ChartRow*)RelocateCommit((void *)((unsigned int)mpBegin), (void *)((unsigned int)position), (void *)((unsigned int)pNewData));
+        ::new ((void*)pNewEnd) ChartRow(value);
         ++pNewEnd;
         v100_50ed90::ScratchSlots<15>();
         pNewEnd = v100_50ed90::UninitCopyBack(position, mpEnd, pNewEnd);
@@ -4250,3 +4245,8 @@ void Vec100::DoInsertValue(Elem100* position, const Elem100& value)
         mpCapacity = pNewData + nNewSize;
     }
 }
+
+// Globals this file owns
+extern "C" const char g_13f116c[] = "Skinner";   // 0x013f116c
+extern "C" const char g_13f187c[] = "V2FC4BC4BT2FT1F";   // 0x013f187c
+extern "C" char g_13f188c[] = "pdP";   // 0x013f188c

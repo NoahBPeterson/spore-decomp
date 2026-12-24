@@ -108,3 +108,5 @@ extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) throw(...) {
 
 uint32_t GetTypeForCategory(uint32_t code, uint8_t useSpecial);
 
+// Globals this file owns
+uint32_t g_modelTypeVerbDefault;   // 0x015d81a4

@@ -339,15 +339,15 @@ public:
     void* GetShipList();                               // 0x0108db30
 };
 }
+namespace SP { void* GetActivePlanet(); }
 namespace SP {
-cPlanet_s00c5_62b0* __cdecl FUN_01021260();                       // 0x01021260 active planet
+void *__cdecl SP::GetActivePlanet();                       // 0x01021260 active planet
 }
 struct cSPPlayerInventory {
     uint8_t pad000[0x74c];
     bool    mbInSpace;                                 // +0x74c
 };
 namespace SP {
-cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();      // 0x00ffbe50
 }
 namespace SP {
 class cScaleSource {
@@ -490,6 +490,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     return ok;
 }
 }  // namespace SP
+namespace SP { void* GetUFOSimulator(); }
 
 // @ 0x00c56490
 namespace SP {
@@ -527,7 +528,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
     }
 
     cPlanet_s00c5_62b0* pPlanet = mpActivePlanet;
-    if (pPlanet == FUN_01021260() && GetUFOSimulator()->GetPlayerInventory()->mbInSpace)
+    if (pPlanet == SP::GetActivePlanet() && ((cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory()->mbInSpace)
         return 5;
     return 3;
 }

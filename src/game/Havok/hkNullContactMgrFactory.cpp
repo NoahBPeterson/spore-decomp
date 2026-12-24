@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char g_14a1808[];
 extern "C" char g_14a181c[];
 
@@ -17,7 +17,7 @@ extern "C" unsigned __int64 __rdtsc();
 extern "C" void* _AddressOfReturnAddress(void);
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_AddressOfReturnAddress)
-class hkMemory { public:
+class hkMemory { public: static hkMemory* s_instance; private: public:
     virtual void* allocateChunk(int nbytes, int memClass);
 virtual void s1();
 virtual void s2();
@@ -29,11 +29,10 @@ virtual void s3();
     int m_pad2[3];
     int m_stat28;   // +0x28
 };
-extern hkMemory* g_hkMemory; // 0x016e4178
 #define HK_CLASS_ALLOC(MEMCLASS) \
-    static void* operator new(size_t sz) { void* p = g_hkMemory->allocateObject((int)sz, MEMCLASS); \
+    static void* operator new(size_t sz) { void* p = hkMemory::s_instance->allocateObject((int)sz, MEMCLASS); \
         *(uint16_t*)((char*)p + 4) = (uint16_t)sz; return p; } \
-    static void operator delete(void* p) { g_hkMemory->deallocateObject(p, *(uint16_t*)((char*)p + 4), MEMCLASS); }
+    static void operator delete(void* p) { hkMemory::s_instance->deallocateObject(p, *(uint16_t*)((char*)p + 4), MEMCLASS); }
 class hkReferencedObject_s0108_2350 { public:
     uint16_t m_memSizeAndFlags;
     uint16_t m_referenceCount;
@@ -81,9 +80,9 @@ hkNullContactMgr* hkNullContactMgrFactory::createContactMgr(int, int, int)
 void* hkNullContactMgrFactory::deletingDtor(unsigned flags)
 {
     // The scalar deleting destructor first installs the two original vtables (this object and
-    // the embedded null contact manager at +8), then frees through g_hkMemory when bit 0 is set.
-    *(void**)&m_nullContactMgr_slot = (void*)g_13ef094;
-    *(void**)this = (void*)g_13ef094;
+    // the embedded null contact manager at +8), then frees through hkMemory::s_instance when bit 0 is set.
+    *(void**)&m_nullContactMgr_slot = (void*)kRefCountBaseVtbl;
+    *(void**)this = (void*)kRefCountBaseVtbl;
     if (flags & 1)
         hkNullContactMgrFactory::operator delete(this);
     return this;

@@ -214,7 +214,7 @@ struct Arena_s011e4a20 {
 };
 
 // rw::core::atom::StaticAtomTable -- only the thunked Fixup is needed.
-struct AtomTable {
+struct StaticAtomMembers {
     uint32 pad00;
     uint32 Fixup(Arena_s011e4a20* arena);     // 0x011eb040
 };
@@ -580,7 +580,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_Fixup(ArenaSection_s011e4a20* section, Arena
         else
             table = object->IdToObject(table);
         section->object = table;
-        ((AtomTable*)table)->Fixup(arena);
+        ((StaticAtomMembers*)table)->Fixup(arena);
         arena->atomTable = section->object;
     }
     return 1;

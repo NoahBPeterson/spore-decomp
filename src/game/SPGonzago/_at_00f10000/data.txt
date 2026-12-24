@@ -3,3 +3,5 @@
 015ad924 gScenarioInteract
 015ad948 gScenarioTimings
 016c826c gOriginPos
+016c7aa4 gpGlobalUI
+013eb938 vtbl_cEditorResource

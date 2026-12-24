@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];
 extern "C" char g_13f8990[];
 extern "C" char g_167ecd0[];
 
@@ -65,8 +65,8 @@ struct RCObj {
     }
 };
 struct cResourceBase {
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     virtual ~cResourceBase() {}
     long rc;                                                    // 4
     long f8, fc, f10;

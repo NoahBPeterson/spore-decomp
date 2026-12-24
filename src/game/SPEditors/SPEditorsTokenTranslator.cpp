@@ -51,8 +51,8 @@ class cStringTokenTranslator_s005d_53e0 {
  public:
   cStringTokenTranslator_s005d_53e0();           // 0x006b5870
   virtual ~cStringTokenTranslator_s005d_53e0();  // 0x005725a0
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   virtual bool TranslateToken(const wchar_t* token, eastl::string16_s005d_53e0& result);
   int mRefCount;
 };

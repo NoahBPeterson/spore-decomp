@@ -4,9 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
-extern "C" char g_13f6b3c[];
 extern "C" char g_140af70[];
 extern "C" char g_1418e50[];
 extern "C" char g_1418e68[];
@@ -39,7 +37,7 @@ extern "C" char g_164d858[];
 #include <wchar.h>
 #include "SP/Accessor.h"
 #include "EA/ArgScript/cArguments.h"
-struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+struct Sub24 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     void f();  // 0x005725a0
 };
 namespace EA {
@@ -515,12 +513,15 @@ struct ResourceKeyW {
   ResourceKeyW() {}
   ResourceKeyW(u32 i, u32 t, u32 g) : instanceID(i), typeID(t), groupID(g) {}
 };
-struct Prop {                                   // Property
+namespace EA {
+struct PropertyValue {                                   // Property
   char pad_00[0x12];
   unsigned short mType;                         // +0x12
-  char* GetBool();                              // 0x0041e920 (thiscall)
+  bool *GetBool();                              // 0x0041e920 (thiscall)
   u32* GetUInt();                               // 0x0041ea00 (thiscall)
 };
+}  // namespace EA
+using EA::PropertyValue;
 extern const u32 gMsgIds[4] = { 0x62ff413, 0x62ff415, 0x62ff414, 0x604c6e0 };                // 0x01418e40
 extern const ResourceKeyW gLayoutKey;       // 0x01545b10
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -555,7 +556,7 @@ struct cSPUIMovieRecordUIFull : cSPUIMovieRecordUI {
     Str16      s58;            // +0x58
     Str16      s68;            // +0x68
     Str16      s78;            // +0x78
-    void reload(int arg);      // 0x008178b0
+    void SetupStrings(int arg);      // 0x008178b0
 };
 static inline void FreeStrW(Str16* s) {
     if ((int)(((u32)s->mCap - (u32)s->mBegin) & 0xfffffffe) > 2 && s->mBegin)
@@ -667,12 +668,13 @@ struct ProgressWinIface_81d5e0 {
     virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41();
     virtual ProgressImage_81d5e0* GetImage();  // slot 42 (+0xa8)
 };
+extern "C" const char kAllocNameUI[];
 // ---- items of slice s0081c9c0 end
 
 // @ 0x008129c0
 void RegisterLayoutCheat()
 {
-    cSPUILayoutCheat_s0081_24a0* p = new ((const char*)g_13f6b3c, 0, 0, 0, 0) cSPUILayoutCheat_s0081_24a0();
+    cSPUILayoutCheat_s0081_24a0* p = new ((const char*)kAllocNameUI, 0, 0, 0, 0) cSPUILayoutCheat_s0081_24a0();
     (void)p;
     SP::CheatManager();
 }
@@ -721,14 +723,14 @@ bool Zoom::Init(ZoomWin* p)
 extern char  Zoom_vt_1418518[];   // 0x01418518
 extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
-extern char  Zoom_vt_13fa72c[];   // 0x013fa72c
-extern char  Zoom_vt_14426a0[];   // 0x014426a0
 extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
+extern "C" void* g_14426a0[];
+extern "C" void* kWinProcBaseVtbl[];
 Zoom::Zoom()
 {
-    *(void* volatile*)((char*)this + 0x4) = (void*)&Zoom_vt_13fa72c;
+    *(void* volatile*)((char*)this + 0x4) = (void*)&kWinProcBaseVtbl;
     *(int*)((char*)this + 0x8) = 0;
-    *(void* volatile*)((char*)this + 0xc) = (void*)&Zoom_vt_14426a0;
+    *(void* volatile*)((char*)this + 0xc) = (void*)&g_14426a0;
     *(void**)((char*)this + 0x0) = (void*)&Zoom_vt_1418518;
     *(void**)((char*)this + 0x4) = (void*)&Zoom_vt_1418500;
     *(void**)((char*)this + 0xc) = (void*)&Zoom_vt_14184e4;
@@ -837,7 +839,7 @@ __declspec(noinline) void cSPUIMovieRecordUI::setVisible(int on)
 {
     cSPUIMovieRecordUIFull* ui = (cSPUIMovieRecordUIFull*)this;
     if ((char)on) {
-        Prop* p;
+        PropertyValue* p;
         char al;
         void* props = *(void**)g_15fd918;
         if (props) {
@@ -904,7 +906,7 @@ bool cSPUIMovieRecordUIHandler::OnMsg(u32 id, u32)
 }
 
 // @ 0x008178b0
-void cSPUIMovieRecordUIFull::reload(int arg)
+void cSPUIMovieRecordUIFull::SetupStrings(int arg)
 {    (void)arg;
     EA::Messaging::IHandler* user = this ? (EA::Messaging::IHandler*)((char*)this + 4) : 0;
     EA::Messaging::Server* server = SP::MessageServer();
@@ -938,7 +940,7 @@ void cSPUIMovieRecordUIFull::reload(int arg)
     b35 = 1;
     void* props = *(void**)g_15fd918;
     if (props) {
-        Prop* pr;
+        PropertyValue* pr;
         if (Vb2(props, 0x24, 0x641021a, (int)&pr) && pr->mType == 1)
             b35 = *pr->GetBool();
     }
@@ -949,7 +951,6 @@ void cSPUIMovieRecordUIFull::reload(int arg)
     Vv1(o, 0x1c, (int)base8);
 }
 
-extern "C" char g_14426a0[];    // vtable retail relocates here
 // @ 0x00817a40
 cSPUIMovieRecordUIFull* __fastcall FUN_00817a40raw(cSPUIMovieRecordUIFull* p)
 {
@@ -984,6 +985,7 @@ cSPUIMovieRecordUIFull* __fastcall FUN_00817a40raw(cSPUIMovieRecordUIFull* p)
     InitStrW(&p->s78);
     return p;
 }
+extern "C" char vtbl_cEditorResource[];
 
 // @ 0x00817b00
 void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
@@ -1007,9 +1009,9 @@ void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
     if (p->mW2) Vv0(p->mW2, 0x04);
     if (p->mW1) Vv0(p->mW1, 0x04);
     if (p->mLayout) Vv0(p->mLayout, 0x08);
-    ((S_005725a0*)&base)->f();
-    p->mVt1 = (void*)g_13eb394;
-    p->mVt0 = (void*)g_13eb938;
+    ((Sub24*)&base)->f();
+    p->mVt1 = g_13eb394;
+    p->mVt0 = vtbl_cEditorResource;
     *(void**)g_164d858 = 0;
 }
 

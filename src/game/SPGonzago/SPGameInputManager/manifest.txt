@@ -1,4 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGameInputManager.cpp  ??$?4I@Variant@EA@@QAEAAU01@ABI@Z  00427fd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPGameInputManager.cpp  ??4Variant@EA@@QAEAAU01@ABU01@@Z  00542b80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SPGameInputManager.cpp  ?Construct@Variant_s0054_2980@EA@@QAEXABU12@G@Z  00542c30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPGameInputManager.cpp  ?Construct@VariantE@EA@@QAEXABU12@G@Z  00542c30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

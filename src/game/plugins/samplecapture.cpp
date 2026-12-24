@@ -65,9 +65,9 @@ class DecoderRegistry_s0113_88f0 {
 namespace rw {
 namespace audio {
 namespace core {
-struct TimerMgr {
+}}} struct TimerMgr {
     char AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
-};
+}; namespace rw { namespace audio { namespace core { using ::TimerMgr;
 }
 }
 }

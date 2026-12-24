@@ -31,7 +31,7 @@ extern u32 g_rwFsAllocator;              // 0x016f4b10  ?g_rwFsAllocator@@3PAXA
 extern u32 g_rwFsStream;                 // 0x016f4b0c  the singleton StreamImpl
 extern u32 g_driveList[32];               // 0x016f4b88  ?g_driveList@@3PADA
 
-// The absolute-timeout word EA::Thread::Mutex::Lock / ThreadObj::Wait take a pointer to.
+// The absolute-timeout word EA::Thread::Mutex::Lock / ThreadObj::condWait take a pointer to.
 extern const int g_timeout_14f6518;       // 0x014f6518
 
 // ---- callees (no recovered mangled names; named by address) ----------------
@@ -39,11 +39,11 @@ void* StreamImpl_new(u32 size);                              // 0x011e6d20
 void  __fastcall filesys_init(void* self);                   // 0x011e5a10
 struct EAMutex {
     void Lock(const int* pTimeout);                          // 0x011ec170
-    void Unlock();                                           // 0x011ec230
+    int Unlock();                                           // 0x011ec230
 };
 struct EAWaitObj {
-    int  Wait(void* pMutex, const int* pTimeout);            // 0x011ec410
-    void Signal(u32 a);                                      // 0x011ec4e0
+    int  condWait(void* pMutex, const int* pTimeout);            // 0x011ec410
+    char condSignal(char a);                                      // 0x011ec4e0
 };
 
 // The intrusive request list at StreamImpl+8 and the StreamImpl request queue itself: both are
@@ -90,7 +90,7 @@ struct RequestList {
     u8   unlink(void* node, void* hint);                     // 0x011e5e00
 };
 struct IResourceAllocator_s011e60b0;
-struct StreamQueue {
+struct StreamFile {
     u32                 m_00;
     bool                mRunning;     // +0x04
     u8                  m_05;
@@ -104,7 +104,7 @@ struct StreamQueue {
     __forceinline u64 KeyOf(const QueuedRequest* r) const;
     __forceinline QueuedRequest* FindPrevious(const QueuedRequest* node) const;
     void* insertRequest(void* node);                         // 0x011e60b0
-    void  startWorker();                                     // 0x011e62b0
+    void  openRecord();                                     // 0x011e62b0
     void  queueRequest(void* node);                          // 0x011e6340
 };
 // The IResourceAllocator_s011e60b0 the stream keeps at +0x120; slot 10 (vtable +0x28) maps a request chunk
@@ -115,12 +115,12 @@ struct IResourceAllocator_s011e60b0 {
     virtual u64  windowBase(u32 chunk);                      // vtable +0x28
 };
 
-void  SleepEx1(const u32& ms) throw();                       // 0x011ec7e0  SleepEx(*p,1)
+void  ThreadSleep(const u32& ms) throw();                       // 0x011ec7e0  SleepEx(*p,1)
 u32   GetThreadTime(void);                                   // 0x011ec7f0
-struct ThreadStarter { void Start(void* routine, void* arg, void* context, void* name); };   // 0x011ecc20
+struct ThreadStarter { void createThread(void* routine, void* arg, void* context, void* name); };   // 0x011ecc20
 struct RefCountedHead { void Init(); };                      // 0x011ec800
 u32   RefCounted_tag(void);                                  // 0x011ec820
-u32   FUN_011ebd30(void);                                    // drive-letter enumeration
+int FUN_011ebd30();                                    // drive-letter enumeration
 u32   FUN_011e58f0(void);                                    // global filesys context accessor
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
 void  memset16(void* dst, int n);                            // 0x011ea8f0
@@ -129,7 +129,7 @@ void  ArenaPathHolder_Split(const char* path);               // 0x011e5900
 
 // ---- the stream's sub-object: mutex + condition variables + request lists ---
 struct MutexObject { MutexObject(const void* parameters, int useDefaults) throw(); ~MutexObject() throw(); int m[11]; };   // 0x011ec260, 0x011ec0f0
-struct WaitObject { WaitObject(const void* parameters, int useDefaults) throw(); ~WaitObject() throw(); void Signal(int all) throw(); int m[22]; };      // 0x011ec390, 0x011ec2d0
+struct WaitObject { WaitObject(const void* parameters, int useDefaults) throw(); ~WaitObject() throw(); void condSignal(int all) throw(); int m[22]; };      // 0x011ec390, 0x011ec2d0
 struct StreamRefCount { StreamRefCount() throw(); ~StreamRefCount() throw(); int m; };                                                // 0x011ec830, 0x011ecb00
 // The requests still queued: clearing the list also takes every request out of its chain.
 struct RequestLink { RequestLink* m_next; };
@@ -461,7 +461,7 @@ void StreamSync::WaitForOp(void* slot, u32* deadline)
     while (ld32(slot, 4) == 0) {
         if (*deadline <= GetThreadTime())
             break;
-        ((EAWaitObj*)((char*)this + 0xc8))->Wait(mtx, (const int*)deadline);
+        ((EAWaitObj*)((char*)this + 0xc8))->condWait(mtx, (const int*)deadline);
     }
     ((EAMutex*)mtx)->Unlock();
 }
@@ -539,9 +539,9 @@ StreamSubObject::~StreamSubObject() throw()
         if (!m_06)
         {
             m_05 = true;
-            m_40.Signal(0);
+            m_40.condSignal(0);
             while (m_04)
-                SleepEx1(1);
+                ThreadSleep(1);
         }
         ((StreamContext*)m_120)->Release();
     }
@@ -641,13 +641,13 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
 // position in the active list, updating the 64-bit window, then re-link.
 // ===========================================================================
 // Where a request starts in the asynchronous window.
-__forceinline u64 StreamQueue::KeyOf(const QueuedRequest* r) const
+__forceinline u64 StreamFile::KeyOf(const QueuedRequest* r) const
 {
     return mAllocator->windowBase(r->mChunk->mId) + r->mOffset;
 }
 
 // @ 0x011e60b0
-void* StreamQueue::insertRequest(void* node)
+void* StreamFile::insertRequest(void* node)
 {
     if (!((QueuedRequest*)node)->mWindowed || *(u32*)((char*)FUN_011e58f0() + 0x28) != 1)
         return node;
@@ -684,7 +684,7 @@ u32 __cdecl StreamImpl_worker(void* self)
     for (;;) {
         void* node = (void*)ld32(self, 8);
         if (node == 0) {
-            if (((EAWaitObj*)((char*)self + 0x40))->Wait((char*)self + 0x14, &g_timeout_14f6518) != 0)
+            if (((EAWaitObj*)((char*)self + 0x40))->condWait((char*)self + 0x14, &g_timeout_14f6518) != 0)
                 break;
         } else {
             if (node == (void*)ld32(self, 0xc)) {
@@ -695,14 +695,14 @@ u32 __cdecl StreamImpl_worker(void* self)
             }
             st32(self, 0x10, ld32(self, 0x10) - 1);
             st32(node, 0, 0);
-            u32 r = (u32)((StreamQueue*)self)->insertRequest(node);
+            u32 r = (u32)((StreamFile*)self)->insertRequest(node);
             ((EAMutex*)((char*)self + 0x14))->Unlock();
             u32 res = ((u32(*)(void*))(*(void***)r)[0x44 / 4])((void*)r);
             if (res != 0) {
                 ((EAMutex*)((char*)self + 0x9c))->Lock(&g_timeout_14f6518);
                 st32((void*)r, 4, res);
                 ((void(*)(void*))(*(void***)r)[0x18 / 4])((void*)r);
-                ((EAWaitObj*)((char*)self + 0xc8))->Signal(1);
+                ((EAWaitObj*)((char*)self + 0xc8))->condSignal(1);
                 ((EAMutex*)((char*)self + 0x9c))->Unlock();
             }
             ((EAMutex*)((char*)self + 0x14))->Lock(&g_timeout_14f6518);
@@ -719,7 +719,7 @@ u32 __cdecl StreamImpl_worker(void* self)
 // 0x011e62b0 -- start the worker thread (or flag it started if already up).
 // ===========================================================================
 // @ 0x011e62b0
-void StreamQueue::startWorker()
+void StreamFile::openRecord()
 {
     ((IResourceAllocator_s011e60b0*)mAllocator)->v01();
     if (mWorkerFlag) {
@@ -733,11 +733,11 @@ void StreamQueue::startWorker()
     context[3] = -1;
     *(u8*)&context[4] = 0;
     u32 tag = RefCounted_tag();
-    ((ThreadStarter*)((char*)this + 0x98))->Start((void*)StreamImpl_worker, this, context, (void*)tag);
+    ((ThreadStarter*)((char*)this + 0x98))->createThread((void*)StreamImpl_worker, this, context, (void*)tag);
     if (!mRunning) {
         do {
             ms = 1;
-            SleepEx1(ms);
+            ThreadSleep(ms);
         } while (!mRunning);
     }
 }
@@ -759,7 +759,7 @@ static __forceinline bool IsBefore(const QueuedRequest* a, const QueuedRequest* 
 }
 
 // The queued request that a new one goes behind, or null when it goes first.
-__forceinline QueuedRequest* StreamQueue::FindPrevious(const QueuedRequest* node) const
+__forceinline QueuedRequest* StreamFile::FindPrevious(const QueuedRequest* node) const
 {
     QueuedRequest* prev = 0;
     u64 key = 0;
@@ -777,17 +777,17 @@ __forceinline QueuedRequest* StreamQueue::FindPrevious(const QueuedRequest* node
 }
 
 // @ 0x011e6340
-void StreamQueue::queueRequest(void* request)
+void StreamFile::queueRequest(void* request)
 {
     ((EAMutex*)mMutex)->Lock(&g_timeout_14f6518);
     if (!mRunning)
-        startWorker();
+        openRecord();
 
     QueuedRequest* const node = (QueuedRequest*)request;
     mActive.Insert(node, FindPrevious(node));
 
     ((EAMutex*)mMutex)->Unlock();
-    ((EAWaitObj*)mEvent)->Signal(0);
+    ((EAWaitObj*)mEvent)->condSignal(0);
 }
 
 // ===========================================================================
@@ -799,7 +799,11 @@ void __fastcall StreamImpl_cancelRequest(void* self, int, void* node, u32 reason
     ((EAMutex*)((char*)self + 0x14))->Lock(&g_timeout_14f6518);
     if (((RequestList*)((char*)self + 8))->unlink(node, 0)) {
         st32(node, 0xc, reason);
-        ((StreamQueue*)self)->queueRequest(node);
+        ((StreamFile*)self)->queueRequest(node);
     }
     ((EAMutex*)((char*)self + 0x14))->Unlock();
 }
+
+// Globals this file owns
+const int g_timeout_14f6518 = -1;   // 0x014f6518
+u32 g_rwFsStream;   // 0x016f4b0c

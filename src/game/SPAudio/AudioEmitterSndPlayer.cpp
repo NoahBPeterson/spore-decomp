@@ -24,6 +24,7 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "rw/audio/core/Voice.h"
 #include <math.h>
 #include <stddef.h>
+namespace s0112be40 { struct System { void Lock(); }; }
 struct Node;
 struct NodeList {  // defined in cmn/system.cpp
     Node* find(unsigned int);  // 0x0112cd30
@@ -144,7 +145,7 @@ static inline void ReleaseRef(RefPtrLocal<T>& slot)
 
 // Inline RW audio core lock guard matching inlined AutoLockRWAC sites.
 struct RwAudioLockGuard {
-    RwAudioLockGuard()  { if (gRwAudioSystem) gRwAudioSystem->Lock(); }
+    RwAudioLockGuard()  { if (gRwAudioSystem) ((s0112be40::System*)gRwAudioSystem)->Lock(); }
     ~RwAudioLockGuard() { if (gRwAudioSystem) gRwAudioSystem->Unlock(); }
 };
 
@@ -364,29 +365,29 @@ namespace Audio {
 inline ITickable::ITickable() {}
 
 struct IEmitterPrimary {
-    virtual void OnStart();                                                                        // +0x00
-    virtual void OnFinished();                                                                     // +0x04
-    virtual void EmitterSlot02();                                                                  // +0x08
-    virtual void EmitterSlot03();                                                                  // +0x0c
-    virtual void EmitterSlot04();                                                                  // +0x10
-    virtual void EmitterSlot05();                                                                  // +0x14
-    virtual void Stop();                                                                           // +0x18
-    virtual void EmitterSlot07();                                                                  // +0x1c
-    virtual void EmitterSlot08();                                                                  // +0x20
-    virtual void EmitterSlot09();                                                                  // +0x24
-    virtual void EmitterSlot10();                                                                  // +0x28
-    virtual void EmitterSlot11();                                                                  // +0x2c
-    virtual void EmitterSlot12();                                                                  // +0x30
-    virtual void EmitterSlot13();                                                                  // +0x34
-    virtual void EmitterSlot14();                                                                  // +0x38
-    virtual void EmitterSlot15();                                                                  // +0x3c
+    virtual void OnStart() = 0;                                                                        // +0x00
+    virtual void OnFinished() = 0;                                                                     // +0x04
+    virtual void EmitterSlot02() = 0;                                                                  // +0x08
+    virtual void EmitterSlot03() = 0;                                                                  // +0x0c
+    virtual void EmitterSlot04() = 0;                                                                  // +0x10
+    virtual void EmitterSlot05() = 0;                                                                  // +0x14
+    virtual void Stop() = 0;                                                                           // +0x18
+    virtual void EmitterSlot07() = 0;                                                                  // +0x1c
+    virtual void EmitterSlot08() = 0;                                                                  // +0x20
+    virtual void EmitterSlot09() = 0;                                                                  // +0x24
+    virtual void EmitterSlot10() = 0;                                                                  // +0x28
+    virtual void EmitterSlot11() = 0;                                                                  // +0x2c
+    virtual void EmitterSlot12() = 0;                                                                  // +0x30
+    virtual void EmitterSlot13() = 0;                                                                  // +0x34
+    virtual void EmitterSlot14() = 0;                                                                  // +0x38
+    virtual void EmitterSlot15() = 0;                                                                  // +0x3c
     virtual float ComputeGainAttenuation(float distance, float rolloff,
-                                         float minDistance, float maxDistance);                    // +0x40
-    virtual void EmitterSlot17();                                                                  // +0x44
-    virtual void EmitterSlot18();                                                                  // +0x48
+                                         float minDistance, float maxDistance) = 0;                    // +0x40
+    virtual void EmitterSlot17() = 0;                                                                  // +0x44
+    virtual void EmitterSlot18() = 0;                                                                  // +0x48
     virtual bool Load();                                                                           // +0x4c
     virtual bool ParseResource();                                                                  // +0x50
-    virtual void OnParseFailed();                                                                  // +0x54
+    virtual void OnParseFailed() = 0;                                                                  // +0x54
     virtual bool CreateVoice();                                                                    // +0x58
     virtual bool DestroyVoice();                                                                   // +0x5c
     virtual bool FinalStop(float f);                                                               // +0x60
@@ -395,7 +396,7 @@ struct IEmitterPrimary {
     virtual bool SetTimeStretch(float f);                                                          // +0x6c
     virtual void UpdateParameters(float f, bool force);                                            // +0x70
     virtual void FinishStop();                                                                     // +0x74
-    virtual void SetDistance(float dist);                                                          // +0x78
+    virtual void SetDistance(float dist) = 0;                                                          // +0x78
     virtual void UpdatePerformanceLevel(int level);                                                // +0x7c
 };
 
@@ -773,7 +774,7 @@ namespace EA {
 namespace Audio {
 AutoLockRWAC::AutoLockRWAC()
 {
-    if (gRwAudioSystem) gRwAudioSystem->Lock();
+    if (gRwAudioSystem) ((s0112be40::System*)gRwAudioSystem)->Lock();
 }
 
 // @ 0x00a11370
@@ -1430,7 +1431,7 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size); 
 
 struct RwPlugInRegistryLocal {
 };
-struct RwSystemLocal {
+struct RwAudioSystem {
     RwPlugInRegistryLocal* GetPlugInRegistry(); // 0x0112ce00
 };
 struct BindingVecLocal {
@@ -1467,7 +1468,7 @@ struct SendIdVecLocal {
         return first;
     }
 };
-struct PluginIdVecLocal {
+struct FixedPtrVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
@@ -1508,13 +1509,13 @@ bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& 
     SendIdVecLocal& sendIds =
         *static_cast<SendIdVecLocal*>(static_cast<void*>(&voice->mSendIds));
     sendIds.erase(sendIds.mpBegin, sendIds.mpEnd);
-    PluginIdVecLocal& pluginIds =
-        *static_cast<PluginIdVecLocal*>(static_cast<void*>(&voice->mPluginIds));
+    FixedPtrVec& pluginIds =
+        *static_cast<FixedPtrVec*>(static_cast<void*>(&voice->mPluginIds));
     pluginIds.erase(pluginIds.mpBegin, pluginIds.mpEnd);
 
     RwAudioLockGuard guard;
 
-    RwPlugInRegistryLocal* reg = static_cast<RwSystemLocal*>(static_cast<void*>(rwSys))->GetPlugInRegistry();
+    RwPlugInRegistryLocal* reg = static_cast<RwAudioSystem*>(static_cast<void*>(rwSys))->GetPlugInRegistry();
     if (reg == 0)
         return false;
 

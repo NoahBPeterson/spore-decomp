@@ -5,7 +5,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13f6b3c[];
 
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
@@ -26,6 +25,8 @@ typedef SP::Audio::cCityMusicNoteEditor::Msg Msg;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/XML/TokenIOContext.h"
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef D961::Value Value;
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
@@ -50,15 +51,15 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetResize(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" const char kAllocNameUI[];
 struct Key { unsigned int a, b, c; };
-void SPKeyFromName(Key* out, const wchar_t* name, unsigned int ns, int id);
 struct UIObj {
 virtual void s0();
 virtual void s1();
@@ -295,7 +296,6 @@ inline void ElemVec::clear() {
 // ---- items of slice s00827bf0 end
 
 // ---- items of slice s00828c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_wrapAllocName[];   // 0x013f6b3c
 struct C25c {
   char pad0[0x10];
   void* m10;          // +0x10
@@ -825,7 +825,7 @@ struct SPUILayout : ObjT2 {
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
 struct Node { Node* pNext; uint32_t e; uint32_t f; };
-struct Cursor {
+struct LinearAllocator {
   char pad0[4];
   uint32_t mLo;    // +4
   uint32_t mHi;    // +8
@@ -1008,7 +1008,7 @@ void CPL::SetKey(const wchar_t* name, int uid)
 {
   if (name) {
     Key k = {0, 0, 0};
-    SPKeyFromName(&k, name, 0x510a95b, uid);
+    SPKeyFromNameW((EA::ResourceMan::Key *)&k, name, 0x510a95b, uid);
     mKey28 = uid;
     mKey24 = (int)k.a;
   }
@@ -1057,7 +1057,7 @@ void C25b::Do(int arg)
 cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 {
   ((RenderCtx*)ctx)->End2D();
-  cWrap* w = new (g_wrapAllocName, 0, 0, 0, 0) cWrap(prov, 0);
+  cWrap* w = new (kAllocNameUI, 0, 0, 0, 0) cWrap(prov, 0);
   *out = w;
   ((IRef*)(*out))->AddRef();
   IText* target = (*out)->mC.p;
@@ -1077,13 +1077,13 @@ extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
 }
 
 // @ 0x0082aa50
-void Cursor::Set(uint32_t v) {
+void LinearAllocator::Set(uint32_t v) {
   if (v > mLo && v < mHi) { mA = v; mB = v; return; }
   Other(v);
 }
 
 // @ 0x0082aa70
-void Cursor::Next() {
+void LinearAllocator::Next() {
   Node* p = mpNode;
   if (!p) return;
   uint32_t e = p->e, f = p->f;
@@ -1130,10 +1130,10 @@ void LayerWinProcInit()
 extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
-    void* m = operator new[](0x24, (char const*)g_13f6b3c, 0, 0, 0, 0);
+    void* m = operator new[](0x24, (char const*)kAllocNameUI, 0, 0, 0, 0);
     Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
     if (s) s->AddRef();
-    ((EA::IO::GraphicsFactoryAsyncRequest*)s)->SetProperty(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)s)->SetResize(1, 1.0f);
     LayoutMgr mgr;
     mgr.Ctor(s, *(void**)(p + 0x1c));
     if (!mgr.ProcessTokens()) {
@@ -1141,7 +1141,7 @@ extern "C" bool __cdecl LayerProc1(char* p) throw(...)
       if (s) s->Release();
       return false;
     }
-    ((EA::IO::GraphicsFactoryAsyncRequest*)s)->SetProperty(1, 0.0f);
+    ((EA::IO::MemoryStreamOps*)s)->SetResize(1, 0.0f);
     mgr.Dtor();
     Stream* old = *(Stream**)(p + 0x18);
     if (s != old) {

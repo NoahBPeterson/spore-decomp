@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUIRares.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
@@ -30,7 +31,7 @@ struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00663350(int);  // 0x00663350
     void ReloadCallback(void*, int, int, void*);  // 0x00663860
 };
-struct cGrid {  // defined in SPGonzago/_at_00e00000.cpp
+struct GridSub {  // defined in SPGonzago/_at_00e00000.cpp
     void* Init();  // 0x00e0a390
     void Destroy();  // 0x00e0a400
 };
@@ -53,7 +54,6 @@ typedef int   (__thiscall *TcRi)(void*);
 typedef void* (__thiscall *TcRp)(void*);
 typedef void* (__thiscall *TcRpi)(void*, int);
 #define VTS(o, off) (*(void**)((char*)*(void**)(o) + (off)))
-void memcpy_11e0744(void*, const void*, unsigned int);
 class RefObj
 {
 public:
@@ -340,7 +340,7 @@ cEmpire::cEmpire()
     mpVtbl2 = gVtbl2_0149c0c4;
     mb40 = 0;
     m44 = 0;
-    ((cGrid*)&m48)->Init();
+    ((GridSub*)&m48)->Init();
     mpSFV = 0;
     mpMsgServer = 0;
     mpIdentity = 0;
@@ -374,7 +374,7 @@ cEmpire::~cEmpire()
     }
     if (mpSFV != 0)
         ((RefObj*)mpSFV)->Release();
-    ((cGrid*)&m48)->Destroy();
+    ((GridSub*)&m48)->Destroy();
     ((cUIMissionCardPanel*)this)->DestroyMembers();
 }
 
@@ -439,7 +439,7 @@ void cString12::Assign_01064d80(const void* begin, const void* end)
         mpCap   = gEmptyString16 + 1;
     }
     void* dst = mpBegin;
-    memcpy_11e0744(dst, begin, (unsigned int)(n * 2));
+    memcpy(dst, begin, (unsigned int)(n * 2));
     uint16_t* p = (uint16_t*)((char*)dst + n * 2);
     mpEnd = p;
     *p = 0;
@@ -462,8 +462,8 @@ cString12* cString12::InsertRange_01064df0(const void* begin, const void* end)
             unsigned newCap = (capLeft < 9) ? 8u : capLeft * 2;
             unsigned finalCap = (newCap < need) ? need : newCap;
             char* tail = (char*)(((int)mpEnd - (int)src) >> 1);
-            memcpy_11e0744(0, src, (unsigned)(int)tail);
-            memcpy_11e0744(tail, b, (unsigned)(added * 2));
+            memcpy(0, src, (unsigned)(int)tail);
+            memcpy(tail, b, (unsigned)(added * 2));
             char* endPos = tail + added * 2;
             *(uint16_t*)endPos = 0;
             mpBegin = 0;
@@ -472,7 +472,7 @@ cString12* cString12::InsertRange_01064df0(const void* begin, const void* end)
             return this;
         }
 
-        memcpy_11e0744((char*)mpEnd + 2, b + 2,
+        memcpy((char*)mpEnd + 2, b + 2,
                        (unsigned)(((int)e - ((int)b + 2)) >> 1) * 2);
         *(uint16_t*)((char*)mpEnd + added * 2) = 0;
         *(uint16_t*)mpEnd = *(uint16_t*)b;

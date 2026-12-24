@@ -19,9 +19,9 @@ struct CastObj        { int Cast(int id); };                         // 0x00ecde
 // SP::SwatchManager() -- 0x00401020 -- is declared in SP/EditorAccessors.h.
 
 // The +0x28 sub-object's Cast() (0x005c6a30) is defined in
-// SPEditors/SPEditorPaletteItemUI.cpp as SP::cSPPaletteItemUI_s005c_6340::Cast(unsigned int) const.
+// SPEditors/SPEditorPaletteItemUI.cpp as SP::cPaletteWidget::Cast(unsigned int) const.
 namespace SP {
-class cSPPaletteItemUI_s005c_6340 {
+class cPaletteWidget {
 public:
     virtual void* Cast(unsigned int typeID) const;  // 0x005c6a30
 };
@@ -54,7 +54,7 @@ __declspec(noinline) int CastObj::Cast(int id)
     }
     if (iface != 0)
         return iface;
-    return (int)((SP::cSPPaletteItemUI_s005c_6340*)((char*)this + 0x28))->SP::cSPPaletteItemUI_s005c_6340::Cast(id);
+    return (int)((SP::cPaletteWidget*)((char*)this + 0x28))->SP::cPaletteWidget::Cast(id);
 }
 
 void __fastcall FUN_00ecde60_fn(int param_1);

@@ -3,7 +3,6 @@
 // destructor that unregisters them again.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13f09b4[];
 extern "C" char g_14781bc[];
 extern "C" char g_14781d4[];
 extern "C" char g_14781ec[];
@@ -13,9 +12,11 @@ extern "C" char g_14781ec[];
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIParser.h"
+extern "C" char g_13f09b4[];
+extern char g_cityNounTypeId[];
 struct Owner;
 struct Src;
-void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
+extern "C" void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 class cGameData_s00b2_5c30;
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
     cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
@@ -38,11 +39,10 @@ extern "C" void *FUN_00b21340();  // 0x00b21340  cGameNounManager::GetGameDataVe
 extern "C" void *FUN_00b25c30();  // 0x00b25c30  (ecx = noun manager)
 extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
 extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
-extern "C" void FUN_00b1e500();  // 0x00b1e500
+namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
 extern "C" void *g_cmdMakeTradeRoutes;      // 0x0158167c
 extern "C" void *g_cmdToggleShowPaths;      // 0x01581680
 extern "C" void *g_cmdSetVehicleWeapons;    // 0x01581684
-extern "C" char  g_dat018c43e8;             // 0x018c43e8
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -196,8 +196,8 @@ void cCommandMakeTradeRoutes::Execute(void *args)
     TradeNounManager *nouns = (TradeNounManager *)SP::NounManager();
     TradeDataVector &v = nouns->FUN_00b21340(
         (void *)CreateGameDataVector, (void *)Fn_00d3d420,
-        (void *)&FUN_00acdff0, (void *)FUN_00b1e500,
-        &g_dat018c43e8)->mData;
+        (void *)&FUN_00acdff0, (void *)IsGameDataType,
+        ((char*)g_cityNounTypeId))->mData;
 
     TradeRouteMgr *mgr = ((TradeRouteMgr *)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());
     if (mgr) {

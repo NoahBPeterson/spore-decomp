@@ -1,0 +1,1 @@
+016e42d0 hkVector4_zero

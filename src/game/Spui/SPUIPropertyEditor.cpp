@@ -39,6 +39,14 @@
 #include <stddef.h>
 #include <wchar.h>
 #include <intrin.h>
+#include "EA/UTFWin/AllocAligned.h"
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" const char kAllocNameUI[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+extern "C" int kDefaultInt32Value;
+extern const unsigned int kDefaultUInt32Value;
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace EA { namespace ResourceMan { class Key; }}
 bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 namespace EA { namespace Messaging { class Server; } }
@@ -60,13 +68,13 @@ namespace EA {
   eastl::string16 ConvertToString16(const eastl::string8& src);         // 0x0093c6d0
 }
 
-extern SP::cDirectPropertyList* g_sAppProperties;                       // 0x015fd918
+
 extern int gWindowNodeOffset;                                           // 0x01440aec
-extern char gEmptyBucketArray[];                                        // 0x0154df28
+
 extern char gEmptyString8[2];                                           // 0x01667bac
 extern wchar_t gEmptyString16[2];                                       // 0x01667bac
-extern const int kDefaultInt32;                                         // 0x015d1160
-extern const uint32_t kDefaultUInt32;                                   // 0x015d1164
+
+
 static const float kQuarter = 0.25f;                                            // 0x013eb8a0
 static const float kRect2W = 20.0f;                                             // 0x013eecd8
 static const float kRect2H = 10.0f;                                             // 0x01419d38
@@ -85,7 +93,7 @@ float __cdecl ParseFloatW(const wchar_t* s);                            // 0x006
 EA::UTFWinControls::IWinButton* CreateDefaultButton(int a, int b, int c);          // 0x009671c0
 EA::UTFWinControls::IWinTextEdit* CreateWinTextEdit();                  // 0x0098c110 (WinTextEdit ctor + IWinTextEdit subobject)
 void* __cdecl EASTL_allocator_allocate(size_t n, const char* name, int flags, int a, const char* file, int line);
-void __cdecl EASTL_allocator_deallocate(void* p);                       // 0x00f47380
+void operator delete[](void*);  // 0x00f47380
 void* operator new(unsigned int size, const char* name, int, int, int, int);
 void operator delete(void* p);                                          // 0x00f47380
 void operator delete[](void* p);                                        // 0x00f47380
@@ -383,11 +391,11 @@ struct PropertyVariant : public EA::Variant {
   }
   const int* GetInt32Value() const {
     return (mTypeId == kPropTypeInt32 || mTypeId == kTypeVoid)
-        ? static_cast<const int*>(GetDataPtrInline()) : &kDefaultInt32;
+        ? static_cast<const int*>(GetDataPtrInline()) : &kDefaultInt32Value;
   }
   const uint32_t* GetUInt32Value() const {
     return (mTypeId == kPropTypeUInt32 || mTypeId == kTypeVoid)
-        ? static_cast<const uint32_t*>(GetDataPtrInline()) : &kDefaultUInt32;
+        ? static_cast<const uint32_t*>(GetDataPtrInline()) : &kDefaultUInt32Value;
   }
 };
 
@@ -613,8 +621,8 @@ struct __declspec(novtable) WinProcBase {
 struct RefCountBase {
   int32_t mRefCount;
   RefCountBase() : mRefCount(0) {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
 };
 
 
@@ -635,7 +643,7 @@ struct HashMapInitStorage {
   HashMapInitStorage() : mnBucketCount(0), mnElementCount(0) { reset(); }
   void reset() {
     mnBucketCount = 1;
-    mpBucketArray = gEmptyBucketArray;
+    mpBucketArray = eastl::gpEmptyBucketArray;
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
   }
@@ -915,11 +923,11 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
 #define VT81(p, off) ((*(void***)(p))[(off) / 4])
 #define VC081(R, p, off) ((R(__thiscall*)(void*))VT81(p, off))(p)
 
-extern "C" char g_013f6b3c[];                 // allocation tag "Simulator"
-extern "C" void* g_013eb90c[];                // RefBaseA22 vtable
+
+
 extern "C" void* g_01452a38[];                // DrvBA22 vtable
 extern "C" void* g_013f662c[];                // property-filter vtable
-extern "C" void* g_013eb394[];                // IMsgHandler vtable
+
 void* __cdecl Alloc81(unsigned int size, const char* name, int, int, int, int);  // 0x00f473a0
 void __cdecl Dealloc81(void* p);              // 0x00f47380
 struct Svc81;
@@ -1078,11 +1086,11 @@ void SP::cPropertyUI::ReloadPropResource()
   struct MsgL81 {
     void* vt; long rc; uint32_t f8, fc, f10, f14, f18, f1c, f20, f24;
     static void* operator new(unsigned int size) {
-      return Alloc81(size, g_013f6b3c, 0, 0, 0, 0);
+      return Alloc81(size, kAllocNameUI, 0, 0, 0, 0);
     }
     MsgL81() {
       f20 = 0;
-      *(void* volatile*)&vt = g_013eb90c;
+      *(void* volatile*)&vt = ((void*)vtbl_UI_BehaviorMessage);
       _InterlockedExchange(&rc, 0);
       *(void* volatile*)&vt = g_01452a38;
     }
@@ -1269,7 +1277,7 @@ void SP::cPropertyUI::PopulatePropsGrid(unsigned int x)
       idx += 12;
     } while (--cnt);
   }
-  *(void* volatile*)&filt.vt = g_013eb394;
+  *(void* volatile*)&filt.vt = g_13eb394;
   if (vec.b && ((int*)vec.b)[-1]) Dealloc81(vec.b);
 }
 
@@ -1669,7 +1677,7 @@ void PtrVec::DoInsertValue(void** position, void* const& value)
     ptrdiff_t countAfter = mpEnd - position;
     void** pNewEnd = static_cast<void**>(memcpy(pNewPos + 1, position, static_cast<size_t>(countAfter) * sizeof(void*)));
     pNewEnd += countAfter;
-    if (mpBegin && static_cast<int*>(static_cast<void*>(mpBegin))[-1]) EASTL_allocator_deallocate(mpBegin);
+    if (mpBegin && static_cast<int*>(static_cast<void*>(mpBegin))[-1]) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = pNewEnd;
     mpCapacity = pNew + newSize;
@@ -2320,7 +2328,7 @@ bool SP::cSPUIPropertyEditor::HandleMessage(unsigned int msg, void* arg)
 {
   switch (msg) {
     case kMsgTogglePropertyEditor:
-      if (g_sAppProperties->mDirectProps[0x15] != 0) {
+      if (SP::sAppProperties->mDirectProps[0x15] != 0) {
         if (mInitialized) {
           mPropUI.mpObject->PopulateGroupsGrid();
           mPropUI.mpObject->mLayout.SetVisibility(true);
@@ -2625,13 +2633,12 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
 
 static const char kTextEditName[] = "UI/UI/WinTextEdit";  // 0x01419dec
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);     // 0x009512c0
-void* __cdecl AllocUIAligned(unsigned int size, int align, const char* name, void* alloc);  // 0x009512d0
 
 struct WinTextEdit : public EA::UTFWin::Window, public EA::UTFWinControls::IWinTextEdit {
   uint8_t mRest[0x658 - 0x210];
   WinTextEdit();  // 0x0098c110
   static void* operator new(size_t size, int align, const char* name, void* alloc) {
-    return AllocUIAligned(static_cast<unsigned int>(size), align, name, alloc);
+    return AllocAligned(static_cast<unsigned int>(size), align, name, (EA::Allocator::ICoreAllocator *)alloc);
   }
   static void operator delete(void*, int, const char*, void*) {}
 };
@@ -2709,7 +2716,7 @@ extern const char g_015a4361[];                  // text edit style string 0x015
 extern const char g_015a5d0e[];                  // label command string 0x015a5d0e
 extern const float g_013f1cac;                   // label height 0x013f1cac
 extern const float g_01419dd4;                   // row advance 0x01419dd4 (kRowAdvance)
-extern const char g_01419dd8[];                  // "UI/UI/SubWindow" 0x01419dd8
+extern const char g_01419dd8[];                  // "UI/UI/WindowLayout" 0x01419dd8
 EA::UTFWinControls::IWinText* __cdecl CreateDefaultText81(int a, unsigned b);  // 0x00989130
 void* __cdecl AllocWindow81(unsigned size, int align, const char* name, void* alloc);  // 0x009512d0
 void* __cdecl ConstructWindow81(void* mem);     // 0x00962a10
@@ -2769,11 +2776,11 @@ void PUI81c::AddLabel81(const char* text)
   static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(tv[idx]->AsIWindow()));
 }
 
-struct SubWindow : public EA::UTFWin::Window {
+struct WindowLayout : public EA::UTFWin::Window {
   uint8_t mRest[0x20c - sizeof(EA::UTFWin::Window)];
-  SubWindow();  // 0x00962a10
+  WindowLayout();  // 0x00962a10
   static void* operator new(size_t size, int align, const char* name, void* alloc) {
-    return AllocUIAligned(static_cast<unsigned int>(size), align, name, alloc);
+    return AllocAligned(static_cast<unsigned int>(size), align, name, (EA::Allocator::ICoreAllocator *)alloc);
   }
   static void operator delete(void*, int, const char*, void*) {}
 };
@@ -2782,7 +2789,7 @@ struct SubWindow : public EA::UTFWin::Window {
 unsigned int PUI81c::AddSubWindow81(unsigned int id)
 {
   unsigned int idx = mSubWindow.empty() ? 0u : mSubWindow.size();
-  EA::UTFWin::Window* w = new (4, g_01419dd8, GetDefaultAllocator_009512c0()) SubWindow();
+  EA::UTFWin::Window* w = new (4, g_01419dd8, GetDefaultAllocator_009512c0()) WindowLayout();
   ScopedRef<EA::UTFWin::IWindow> sw(w ? static_cast<EA::UTFWin::IWindow*>(w) : 0);
   EA::RectT<float> r = {0.0f, 0.0f, kEditH, kEditH};
   sw->SetArea(r);
@@ -3083,16 +3090,16 @@ void SP::cPropertyUI::ClearAllPropertyControls()
   ClearControlVectors();
 }
 
-struct KeyString16 : public eastl::string16 {
-  KeyString16() {
+struct WideStr : public eastl::string16 {
+  WideStr() {
     mpBegin = gEmptyString16;
     mpEnd = gEmptyString16;
     mpCapacity = gEmptyString16 + 1;
   }
-  ~KeyString16() { DeallocateSelf(); }
+  ~WideStr() { DeallocateSelf(); }
   void DeallocateSelf();  // 0x00933960
 };
-KeyString16 ConvertToKeyString16(const eastl::string8& src);  // 0x0093c6d0
+WideStr ConvertToKeyString16(const eastl::string8& src);  // 0x0093c6d0
 
 inline void SP::cPropertyUI::AddNewLine()
 {
@@ -3162,7 +3169,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == kPropTypeKey) {
           ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(EA::ResourceMan::GetManager());
           const Key* key = prop->GetKey();
-          KeyString16 keyName;
+          WideStr keyName;
           resourceManager->GetNameFromKey(*key, keyName);
           AddLabel(name);
           AddKey(ids[i], keyName.c_str(), mHolderWindow);
@@ -3299,7 +3306,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
-          KeyString16 keyName;
+          WideStr keyName;
           for (int j = 0; j < n; j++) {
             resourceManager->GetNameFromKey(values[j], keyName);
             AddKey(j + 1, keyName.c_str(), mSubWindow[window]);
@@ -3403,7 +3410,7 @@ bool SP::cPropertyUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::M
       return true;
     }
     if (param == kEditorDialog) {
-      g_sAppProperties->SetBoolProperty(0x15, g_sAppProperties->mDirectProps[0x15] == 0);
+      SP::sAppProperties->SetBoolProperty(0x15, SP::sAppProperties->mDirectProps[0x15] == 0);
       SP::MessageServer()->MessageSend(kMsgTogglePropertyEditor, 0, 0);
       return true;
     }
@@ -3490,3 +3497,6 @@ bool SP::cPropertyUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::M
 // EA::AutoRefCount<IWinText>::operator=(IWinText*): retail keeps it out of line; the body is the header's.
 template EA::AutoRefCount<EA::UTFWinControls::IWinText>&
 EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);
+
+// Globals this file owns
+const char g_01419dd8[] = "UI/UI/SubWindow";   // 0x01419dd8

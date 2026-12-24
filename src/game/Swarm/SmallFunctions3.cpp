@@ -1,6 +1,5 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
-void EASTL_allocator_deallocate(void* p);
 
 // @ 0x00a6a9c0
 struct S00a6a9c0 { char d[0x84]; S00a6a9c0(const S00a6a9c0&) throw(); };
@@ -14,7 +13,7 @@ extern "C" R00a6a9c0* FUN_00a6a9c0(R00a6a9c0* r, I00a6a9c0 first, I00a6a9c0 last
 }
 
 // @ 0x00a6e460
-struct S_00a6e460 { char d[0x84]; ~S_00a6e460() { int* p = *(int**)(d + 0x44); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_00a6e460 { char d[0x84]; ~S_00a6e460() { int* p = *(int**)(d + 0x44); if (p && p[-1]) operator delete[](p); } };
 extern "C" S_00a6e460* FUN_00a6e460(S_00a6e460* first, S_00a6e460* last, S_00a6e460* dest) throw(...) {
     for (; first != last; ++first, ++dest) first->~S_00a6e460();
     return dest;
@@ -34,7 +33,7 @@ extern "C" void FUN_00a84820(S_00a84820* first, S_00a84820* last, int arg) throw
 }
 
 // @ 0x00a87240
-struct S_00a87240 { char d[0x58]; ~S_00a87240() { int* p = *(int**)(d + 0x40); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_00a87240 { char d[0x58]; ~S_00a87240() { int* p = *(int**)(d + 0x40); if (p && p[-1]) operator delete[](p); } };
 S_00a87240* FUN_00a87240(S_00a87240* first, S_00a87240* last, S_00a87240* dest) {
     for (; first != last; ++first, ++dest) first->~S_00a87240();
     return dest;
@@ -43,13 +42,13 @@ S_00a87240* FUN_00a87240(S_00a87240* first, S_00a87240* last, S_00a87240* dest) 
 // @ 0x00a87300
 struct S_00a87300 { char d[0x58]; };
 extern "C" void __stdcall FUN_00a87300(S_00a87300* first, S_00a87300* last) throw(...) {
-    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x40); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+    for (; first < last; ++first) { int* p = *(int**)(first->d + 0x40); if (p && p[-1]) operator delete[](p); }
 }
 // Callers in _at_00a90000.cpp spell this helper ClearElements with C linkage and __cdecl.
 extern "C" void __cdecl ClearElements(void* first, void* last) throw(...) {
     S_00a87300* f = (S_00a87300*)first;
     S_00a87300* l = (S_00a87300*)last;
-    for (; f < l; ++f) { int* p = *(int**)(f->d + 0x40); if (p && p[-1]) EASTL_allocator_deallocate(p); }
+    for (; f < l; ++f) { int* p = *(int**)(f->d + 0x40); if (p && p[-1]) operator delete[](p); }
 }
 
 // @ 0x00a87340
@@ -155,19 +154,19 @@ extern "C" void FUN_00a898f0(O_00a898f0** first, O_00a898f0** last, O_00a898f0* 
 }
 
 // @ 0x00aa1bf0
-struct S_00aa1bf0 { char d[0x28]; ~S_00aa1bf0() { int* p = *(int**)(d + 0x8); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_00aa1bf0 { char d[0x28]; ~S_00aa1bf0() { int* p = *(int**)(d + 0x8); if (p && p[-1]) operator delete[](p); } };
 extern "C" S_00aa1bf0* FUN_00aa1bf0(S_00aa1bf0* first, S_00aa1bf0* last, S_00aa1bf0* dest) throw(...) {
     for (; first != last; ++first, ++dest) first->~S_00aa1bf0();
     return dest;
 }
 
 // @ 0x00aa1d30
-struct S00aa1d30 { char d[0x28]; S00aa1d30(const S00aa1d30&) throw(); };
-struct R00aa1d30 { S00aa1d30* p; };
-struct I00aa1d30 { S00aa1d30* p; S00aa1d30& operator*() const { return *p; } I00aa1d30& operator++() { ++p; return *this; }
+struct cAnimationCurve { char d[0x28]; cAnimationCurve(const cAnimationCurve&) throw(); };
+struct R00aa1d30 { cAnimationCurve* p; };
+struct I00aa1d30 { cAnimationCurve* p; cAnimationCurve& operator*() const { return *p; } I00aa1d30& operator++() { ++p; return *this; }
   bool operator!=(const I00aa1d30& o) const { return p != o.p; } };
-extern "C" R00aa1d30* FUN_00aa1d30(R00aa1d30* r, I00aa1d30 first, I00aa1d30 last, S00aa1d30* init) throw(...) {
+extern "C" R00aa1d30* FUN_00aa1d30(R00aa1d30* r, I00aa1d30 first, I00aa1d30 last, cAnimationCurve* init) throw(...) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S00aa1d30(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) cAnimationCurve(*first);
     return r;
 }

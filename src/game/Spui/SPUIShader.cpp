@@ -18,6 +18,8 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cTextureManager.h"
 #include "sse_helpers.h"
+#include "SP/cIPropertyManager.h"
+void * BuildStateLookupShader(unsigned int);
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
     void FUN_004548d0(int);  // 0x004548d0
@@ -70,7 +72,6 @@ struct AllocEntry;
 struct PropValueHolder;
 struct ShaderResource;
 struct PropertyList;
-struct PropertyManager;
 struct cArguments;
 struct cParser;
 struct MapEntry;
@@ -114,15 +115,13 @@ extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
 extern "C" float DAT_01485720;                // 0x01485720 (1.0f)
 
-extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
+#include "EA/UTFWin/MultiHeapObject.h"
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
-extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
-extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
 extern "C" void __cdecl SetFontMgr(void*) throw(...);                                  // 0x951d10
 extern "C" bool __cdecl InternalInit2DSystem(int) throw(...);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
@@ -131,7 +130,6 @@ extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end) throw
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
 extern "C" MapEntry* __cdecl copy_705250(MapEntry* first, MapEntry* last, MapEntry* result) throw(...); // 0x705250
-PropertyManager* __cdecl GetPropertyManager();                                          // 0x67de30
 extern bool __cdecl GetPropertyAsUint32Array(PropertyList* list, uint32_t id, uint32_t& count, uint32_t*& arr); // 0x6a0840
 void LayerProcDraw(void* a1, void* a2, int a3);                                         // 0x0082e300
 
@@ -469,22 +467,6 @@ struct PropertyList
     virtual void GetPropertyKeys(void* outVec);   // 0x11 (+0x44)
 };
 
-struct PropertyManager
-{
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void GetPropertyList(uint32_t id, PropertyList** out);   // 0xc (+0x30)
-};
 
 struct PropertyListPtr
 {
@@ -610,7 +592,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
         m = ((MatMgr*)SP::MaterialManager())->GetMaterial(param->mMaterialID);
     self->mpMaterial = m;
     RenderState* state = (RenderState*)self->mBatchState.mpData[1];
-    int h = Handle(1);
+    int h = (int)(BuildStateLookupShader(1));
     g_bRender3D = (g_appProps->mpConfig->mWords[0xb8 / 4] != 0);
     if (g_bRender3D) {
         ((DevFn3)g_d3dDevice->mpVtbl[0xe8 / 4])(g_d3dDevice, 0xae, &self->mSavedScissorEnable);
@@ -620,7 +602,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
         int e = self->mSavedScissor[3], c = self->mSavedScissor[2], b = self->mSavedScissor[1], a = r[0];
         int32_t* d = self->mClipRect;
         d[0] = a; d[1] = b; d[2] = c; d[3] = e;
-        h = Handle(2);
+        h = (int)(BuildStateLookupShader(2));
     }
     state->mHandle = h;
 }
@@ -1062,7 +1044,7 @@ void* cSPUIMaterialWinProc::Destroy(unsigned flags)
     vptrSec = &g_vtblEditorResource;
     vptr    = &g_vtblEditorResource;
     if (flags & 1)
-        MultiHeapObject_operator_delete(this);
+        EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 
@@ -1390,20 +1372,20 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         {
             Str16 t;
             ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
-            if (t.c - t.b > 1 && t.b) operator_delete__(t.b);
+            if (t.c - t.b > 1 && t.b) operator delete[](t.b);
             if (count > 1)
             {
                 PropertyListPtr list; list.p = 0;
-                PropertyManager* mgr = GetPropertyManager();
+                SP::cIPropertyManager* mgr = SP::PropertyManager();
                 list.reset();
                 uint32_t h = EA::Hash::FNV1_String8(argv[0], 0x811c9dc5, 1);
-                mgr->GetPropertyList(h, &list.p);
+                mgr->GetPropertyList(h, (SP::cPropertyList **)&list.p);
                 if (!list.p)
                 {
-                    mgr = GetPropertyManager();
+                    mgr = SP::PropertyManager();
                     list.reset();
                     h = EA::Hash::FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
-                    mgr->GetPropertyList(h, &list.p);
+                    mgr->GetPropertyList(h, (SP::cPropertyList **)&list.p);
                 }
                 if (list.p)
                 {
@@ -1484,8 +1466,8 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
         else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
-    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator_delete__(fs.b);
-    if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
+    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator delete[](fs.b);
+    if (s8.c - s8.b > 1 && s8.b) operator delete[](s8.b);
     return true;
 }
 

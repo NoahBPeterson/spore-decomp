@@ -1,3 +1,3 @@
 # source  symbol  va  flags
 ../src/game/Havok/hkContinuousSimulation.cpp  ?warpTime@hkContinuousSimulation@@UAEXPAVhkWorld_s010e_f580@@M@Z  010f03a0  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
-../src/game/Havok/hkContinuousSimulation.cpp  ?reintegrateAndRecollideEntities@hkContinuousSimulation_s010f_3460@@UAEXPAPAVhkEntity_s010f_3460@@HPAVhkWorld_s010f_3460@@@Z  010f3460  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkContinuousSimulation.cpp  ?reintegrateAndRecollideEntities@hkContinuousSimulation_s010f_3460@@UAEXPAPAVhkRigidBody_s00ae_f610@@HPAVhkWorld_s00ae_f610@@@Z  010f3460  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

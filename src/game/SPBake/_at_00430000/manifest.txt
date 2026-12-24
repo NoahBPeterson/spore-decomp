@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_00430000.cpp  ??1CreatureEditorResource@m00430320@@UAE@XZ  00430320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?FUN_00432c50@D_00432c50@m00432c50@@QAEXMMMMMMMMM@Z  00432c50  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?Set@Mat33_s00430e70@m00432c50@@QAEXMMMMMMMMM@Z  00432c50  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?ApplyOwnerEntries@m00432f10@@YAXPAUOwner@1@PAUWeightVector@1@@Z  00433210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?ApplyOwnerEntries2@m00432f10@@YAXPAUOwner2@1@PAUWeightVector@1@@Z  004333c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?InitSlotWeights@m00432f10@@YAXPAUWeightVector@1@I@Z  004335c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -20,5 +20,5 @@
 ../src/game/SPBake/_at_00430000.cpp  ?GetVec1@cSPEditorBlock_s0043_a460@SP@@QAEPAUVec3@2@PAU32@@Z  0043a490  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?Length1@cSPEditorBlock_s0043_a460@SP@@QAEMXZ  0043a460  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?Length2@cSPEditorBlock_s0043_a460@SP@@QAEMXZ  0043a500  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?GetWorldTransform_s0043@Entity@m00435d40@@QAE?AUTransform_s0043@2@XZ  004362a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?GetAccumulatedTransform_s0043@Entity@m00435d40@@QAE?AUTransform_s0043@2@XZ  004363d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?GetWorldTransform_s0043@Entity@m00435d40@@QAE?AUPickSrc@2@XZ  004362a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?GetAccumulatedTransform_s0043@Entity@m00435d40@@QAE?AUPickSrc@2@XZ  004363d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

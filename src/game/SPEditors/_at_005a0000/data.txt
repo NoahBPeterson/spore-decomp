@@ -1,0 +1,2 @@
+013eb938 vtbl_cEditorResource
+015e8814 g_zero

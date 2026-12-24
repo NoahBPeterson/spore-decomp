@@ -1,5 +1,5 @@
 // Functions near 0x004c0570 whose own source file is not known yet.
-struct C_0042bfa0 { void FUN_0042bfa0(unsigned int, unsigned int); };
+namespace mig_s0042bfa0 { struct D_0042bfa0 { void FUN_0042bfa0(int, int); }; } using ::mig_s0042bfa0::D_0042bfa0;
 #pragma pack(push, 1)
 struct Fr0_004c0570 {
     int v_l24;
@@ -26,5 +26,5 @@ IntFixedVector::IntFixedVector(unsigned int a4, int a8)
     *(int*)((char*)(int)this) = (int)(int)*(int*)((char*)(int)this + 4);
     *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 1024);
     fb.v_l24 = a8;
-    ((C_0042bfa0*)(int)this)->FUN_0042bfa0((unsigned int)a4, (unsigned int)(int)&fb.v_l24);
+    ((D_0042bfa0*)(int)this)->FUN_0042bfa0((unsigned int)a4, (unsigned int)(int)&fb.v_l24);
 }

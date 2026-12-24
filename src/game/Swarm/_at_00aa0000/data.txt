@@ -1,0 +1,4 @@
+01471064 g_fHalf
+013eb960 kFloatHundredth
+01485378 g_zero
+015e8814 mig5a9d40::g_zero

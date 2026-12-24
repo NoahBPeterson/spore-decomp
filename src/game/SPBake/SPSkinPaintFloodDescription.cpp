@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/RefCountVTemplate.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/Swarm/cDescription.h"
@@ -13,6 +14,9 @@
 #include "cSPTransform.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
+extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
+extern const float g_zero;
+extern float const kOne;
 namespace EA { namespace IO { struct IStream; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
@@ -90,12 +94,12 @@ struct cDescription_s0053_4cf0 { virtual ~cDescription_s0053_4cf0(); int mnRefCo
 bool Read(EA::IO::IStream* s, cPaintVarEvalList_s0053_4cf0* list);          // @ 0x53a6d0
 bool Write(EA::IO::IStream* s, const cPaintVarEvalList_s0053_4cf0* list);   // @ 0x53a930
 }
-bool WriteUInt32(EA::IO::IStream* s, const uint32_t* p, size_t n, int endian);// @ 0x93aa70
+
 bool ReadVector3(EA::IO::IStream* s, cSPVector3_s0053_4cf0* p);               // @ 0x698140
 bool WriteVector3(EA::IO::IStream* s, const cSPVector3_s0053_4cf0* p);        // @ 0x6980e0
 inline bool Write(EA::IO::IStream* s, uint8_t v) { uint8_t t = v; return EA::IO::StreamWrite(s, &t, 1); }
 inline bool Write(EA::IO::IStream* s, bool v) { return Write(s, (uint8_t)(v ? 1 : 0)); }
-inline bool Write(EA::IO::IStream* s, int32_t v) { uint32_t t = v; return WriteUInt32(s, &t, 1, 0); }
+inline bool Write(EA::IO::IStream* s, int32_t v) { uint32_t t = v; return EA::IO::WriteUint32(s, &t, 1, 0); }
 
 namespace nSPSkinner {
 struct cSPSkinPaintFloodDescription_s0053_4cf0 : public cDescription_s0053_4cf0 {
@@ -146,7 +150,7 @@ class cIParser : public cICommandList { public:
     virtual Vector3T ParseVector3(const char* s);                          // slot 44
 };
 class cICommand { public:
-    virtual void ParseLine(const cArguments& args);
+    virtual void ParseLine(const cArguments& args) = 0;
 };
 class cCommandBase : public cICommand { public:
     cIParser* mParser; int mRefCount;
@@ -228,7 +232,7 @@ struct PaintCompatBReg {                       // 0x10 bytes; out-of-line ctor a
 };
 struct PaintCompatMReg : PaintCompatBReg {     // vtbl 0x013f2424 (ArgScript::PaintCompat)
     PaintCompatMReg() {}
-    virtual void v0();
+    virtual void v0() = 0;
 };
 struct PaintVarCmd : PaintCompatMReg {         // 0x14 bytes, vtbl 0x013f2c74
     int mVar;                                  // +0x10
@@ -251,7 +255,7 @@ struct PaintVarModifierB {                     // 0x34 bytes; out-of-line ctor a
 };
 struct PaintVarModifierM : PaintVarModifierB { // vtbl 0x013f2c34 (ArgScript::PaintVarModifier)
     PaintVarModifierM() {}
-    virtual void v0();
+    virtual void v0() = 0;
 };
 struct PaintVarModifier : PaintVarModifierM {  // vtbl 0x013f2c10
     PaintVarModifier() {}
@@ -502,9 +506,8 @@ void RegisterPaintEvalCommands(PaintRegistry* reg)
 // ---- declarations of functions that belong to this object (moved from _at_00530000.cpp) ----
 namespace ns535d00 {
 extern const char* const kFloodPaintNames[0x13];
-extern const float kZero;
-extern const float kOne;
-extern const float kEps;
+
+
 extern float gPaintVec[3];
 extern float gPaintAxis[3];
 extern const char* const kPaintVarNames[14];
@@ -537,7 +540,7 @@ struct cIParser_s53x {
     virtual void p39(); virtual void p40(); virtual void p41();
     virtual Vector3T GetVector(const char* s);
 };
-struct cArguments_s53x {
+class cArguments_s53x { public:
     const char** MainArguments(size_t* pCount, int mn, int mx);
     const char** MainArguments(int n);
     const char** OptionArguments(const char* name, int n);
@@ -649,9 +652,9 @@ void cPaintVariableCommand::Execute(cArguments_s53x& args)
     }
     list = mState->mpEvalList;
     cPaintVarEvalList_s53x::Entry e;
-    e.mRangeMin = kZero;
+    e.mRangeMin = g_zero;
     e.mRangeMax = kOne;
-    e.mValueMin = kZero;
+    e.mValueMin = g_zero;
     e.mValueMax = kOne;
     e.mVariable = (uint8_t)mVarNum;
     e.mVarModIdx = (uint8_t)modifier;
@@ -750,7 +753,7 @@ void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
         if (w > 1) {
             do { } while (0);
         }
-        a.mVec[0] = kZero;
+        a.mVec[0] = g_zero;
         if ((h = args.OptionArguments("scale", 1)) != 0)
             a.mVec[1] = mParser->GetFloat(h[0]);
         else
@@ -772,11 +775,11 @@ void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
         a.mVec.Assign(*((cIParser_s53xOut_5365b0*)mParser)->GetVector(&vec, h[1]));
         ResizeStackSlots2_5365b0();
         if (a.mModType != 4) {
-            s = kOne / (a.mVec.Dot(a.mVec) + kEps);
+            s = kOne / (a.mVec.Dot(a.mVec) + g_13ec4b8);
             FUN_0041dba0(&a.mVec.x, &s);
         }
         if (a.mModType == 3) {
-            t = kOne / (a.mVec.Dot(*(const Vector3T*)gPaintAxis) + kEps);
+            t = kOne / (a.mVec.Dot(*(const Vector3T*)gPaintAxis) + g_13ec4b8);
             FUN_0041dba0(&a.mVec.x, &t);
         }
         break;
@@ -931,8 +934,8 @@ public:
     void FUN_00536d40(EA::ArgScript::cArguments_s53x& args, const char** argv, int count);
 };
 extern float kDefaultColor[3];
-extern float _HK_REAL_ZERO;
-extern float _HK_REAL_ONE;
+
+
 inline EntryVec* PaintState(cPaintVarCommand* self)
 {
     return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x4c);
@@ -975,10 +978,10 @@ void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments_s53x& args, c
     int w = (int)p->mEntries.size();
     p->mEntries.push_back(a);
     Entry20 h;
-    h.m[0] = _HK_REAL_ZERO;
-    h.m[1] = _HK_REAL_ZERO;
-    h.m[2] = _HK_REAL_ZERO;
-    h.m[3] = _HK_REAL_ZERO;
+    h.m[0] = g_zero;
+    h.m[1] = g_zero;
+    h.m[2] = g_zero;
+    h.m[3] = g_zero;
     h.mA = mSlot;
     h.mB = (uint8_t)w;
     h.mC = 2;
@@ -988,12 +991,12 @@ void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments_s53x& args, c
     if (args.HasFlag("scaleNorm")) {
         if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
             do { } while (0);
-        h.m[0] = _HK_REAL_ONE;
+        h.m[0] = kOne;
     }
     if (args.HasFlag("scalePos")) {
         if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
             do { } while (0);
-        h.m[1] = _HK_REAL_ONE;
+        h.m[1] = kOne;
     }
     p->mMods.push_back(h);
 }
@@ -1145,3 +1148,25 @@ void Vec16::DoInsert(Elem16* position, uint32_t n, const Elem16& v)
         }
     }
 }
+
+// Globals this file owns
+namespace ns535d00 {
+float gPaintAxis[3];   // 0x015e18f4
+float gPaintVec[3];   // 0x015e1bf0
+}
+
+// The shared empty 16-bit string (one terminator and a spare).
+wchar_t gEmptyString16[2] = {0};  // 0x01667bac
+
+// The reference count every EA::RefCountVTemplate<int> vtable names.
+template <> int EA::RefCountVTemplate<int>::AddRef() { return ++mRefCount; }
+template <> int EA::RefCountVTemplate<int>::Release()
+{
+    if (--mRefCount == 0) {
+        mRefCount = 1;
+        delete this;
+        return 0;
+    }
+    return mRefCount;
+}
+template <> int EA::RefCountVTemplate<int>::GetRefCount() const { return mRefCount; }

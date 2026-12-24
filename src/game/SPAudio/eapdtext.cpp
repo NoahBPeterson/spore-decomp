@@ -129,6 +129,7 @@ extern "C" void __cdecl FUN_00a4f840(t_text_s00a4f840* x)
     EA::Audio::Eapd::glist_retext((EA::Audio::Eapd::t_glist *)x->te_glist, (EA::Audio::Eapd::t_text *)x);
 }
 
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -318,9 +319,8 @@ extern char     gpObjTextPd[];              // 0x016753e8
 extern "C" void*    pd_newest;              // 0x016753f4
 t_class* gpTextInletClass = 0;            // 0x0167582c
 t_class* gpTextOutletClass = 0;           // 0x01675830
-extern t_symbol s_symbol;                    // 0x01675894
+extern t_symbol gSymbolSymbol;                    // 0x01675894
 extern t_symbol s_;                          // 0x0167589c
-extern t_symbol s_float;                     // 0x016758c4
 extern "C" int      gOutletCount;  // 0x0167545c
 extern "C" char     g_145465c[];   // 0x0145465c "click"  (gClickStr)
 extern "C" char     g_1454bac[];   // 0x01454bac "fffff"  (gFffffStr)
@@ -1024,11 +1024,11 @@ void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
         at.a_type = A_FLOAT;
         at.a_w.a_float = 0;
     } else {
-        x->a_atom.a_w.a_symbol = s_symbol;
+        x->a_atom.a_w.a_symbol = gSymbolSymbol;
         x->te_width = 10;
         _ReadWriteBarrier();   // the box is filled before the atom
         at.a_type = A_SYMBOL;
-        at.a_w.a_symbol = s_symbol;
+        at.a_w.a_symbol = gSymbolSymbol;
     }
     EA::Audio::Eapd::binbuf_add(bb, 1, &at);
 
@@ -1049,14 +1049,14 @@ void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
         x->a_symto = gatom_unescapit(atom_getsymbolarg(8, argc, argv));
         x->a_expanded_to = canvas_realizedollar(x->a_glist, x->a_symto);
         if (x->a_symto.mHash == s_.mHash)
-            outlet_new(x, (x->a_atom.a_type == A_FLOAT ? s_float : s_symbol));
+            outlet_new(x, (x->a_atom.a_type == A_FLOAT ? EA::Audio::Eapd::s_float : gSymbolSymbol));
         if (x->a_symfrom.mHash == s_.mHash)
             inlet_new(x, x, s_, s_);
         glist_add(gl, x);
     } else {
         // from the menu
         int xpix, ypix;
-        outlet_new(x, (x->a_atom.a_type == A_FLOAT ? s_float : s_symbol));
+        outlet_new(x, (x->a_atom.a_type == A_FLOAT ? EA::Audio::Eapd::s_float : gSymbolSymbol));
         inlet_new(x, x, s_, s_);
         pd_vmess(&gl->g_pd, gensym("editmode"), "i", 1);
         glist_noselect(gl);
@@ -1545,3 +1545,11 @@ bool graphics_objects_init()
 }  // namespace Eapd
 }  // namespace Audio
 }  // namespace EA
+
+// Globals this file owns
+namespace EA {
+namespace Audio {
+namespace Eapd {
+t_class* spMessresponderClass;   // 0x016754f8
+t_class* spMessageClass;   // 0x016754fc
+}}}

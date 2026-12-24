@@ -86,8 +86,6 @@ extern uint32_t gAmbCheatArg;    // 0x01487138  (arg to CheatManager::s1c)
 extern void* g_vtbl_01487150;
 extern void* g_vtbl_01487140;
 extern void* g_vtbl_0148713c;
-extern void* g_vtbl_013eb394;
-extern void* g_vtbl_013ef094;
 
 // ---- items of slice s00e9e290 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -211,8 +209,6 @@ extern cAmbienceTag* gTagFreeListHead;   // 0x016c6a04
 extern void* g_vtbl_01487150;
 extern void* g_vtbl_01487140;
 extern void* g_vtbl_0148713c;
-extern void* g_vtbl_013eb394;
-extern void* g_vtbl_013ef094;
 // ---- items of slice s00e9e290 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -377,7 +373,7 @@ class AutoRefCount_s0054_3590 {
     operator T*() const { return mpObject; }
 };
 }
-struct Ctx40 {
+struct AtomParser_s00542980 {
     char mPad00[0x20];
     EA::AutoRefCount_s0054_3590<AtomDocument40> mpDocument;  // +0x20
     bool mbInDoc;                                 // +0x24
@@ -389,7 +385,7 @@ struct Ctx40 {
     void FUN_00543bd0(int* attrs);
     void FUN_00543bf0(int* attrs);
     void FUN_00543590(int* attrs);
-    void FUN_005439d0(int* attrs);
+    void StartCategory(int* attrs);
     void FUN_00543c10(int* attrs, int mode);
 };
 // ---- items of slice s00543590 end
@@ -547,7 +543,6 @@ struct IEff
 {
     virtual void* Get(uint32_t name, int zero);          // +0x8c (ret 8)
 };
-IEff* EffectsManagerPtr();                               // 0x0067ddd0
 struct IObject
 {
     virtual void Slot0();
@@ -684,7 +679,6 @@ __forceinline Element12* DoAllocate(int n)
 // ---- items of slice s00e9e4f0 end
 
 // ---- items of slice s00e9e750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char eastl_gEmptyString16[];     // 0x01667bac
 static const float g_ambCurveConst = 10.0f;     // 0x01473c70
 float g_ambOriginX = 0.0f;              // 0x016c6964
 float g_ambOriginY = 0.0f;              // 0x016c6968
@@ -692,15 +686,15 @@ float g_ambOriginZ = 0.0f;              // 0x016c696c
 static const float g_ambFreqConst = 2.0f;            // 0x01470f1c
 typedef unsigned char u8;
 struct __declspec(novtable) AmbPrimaryBase {
-    virtual void p0();
-    virtual void p1();
+    virtual void p0() = 0;
+    virtual void p1() = 0;
 };
 struct AmbListenerBase {
-    virtual void l0();
-    virtual void l1();
+    virtual void l0() = 0;
+    virtual void l1() = 0;
 };
 struct AmbEventModifier {
-    virtual void e0();
+    virtual void e0() = 0;
     int  mZero;                         // +0x0c in the complete object
     AmbEventModifier() : mZero(0) {}
 };
@@ -738,15 +732,16 @@ inline void TagMap_s00e9_e750::reset() {
     mAnchor.mColor       = 0;           // kRBTreeColorRed
     mnSize               = 0;
 }
+extern wchar_t gEmptyString16[];
 struct FixedStr_s00e9_e750 {
     char* mBegin;                       // +0x00
     char* mEnd;                         // +0x04
     char* mCap;                         // +0x08
 
     FixedStr_s00e9_e750() {
-        mBegin = eastl_gEmptyString16;
-        mEnd = eastl_gEmptyString16;
-        mCap = eastl_gEmptyString16 + 1;
+        mBegin = ((char*)gEmptyString16);
+        mEnd = ((char*)gEmptyString16);
+        mCap = ((char*)gEmptyString16) + 1;
     }
 };
 struct AmbCurveParams {
@@ -1012,7 +1007,6 @@ extern const uint32_t kAmbienceMsgIds[14];   // 0x01487100
 extern void* g_015a8b70;                     // audio parameter source handle
 extern void* g_015a8b6c;                     // audio parameter expected id
 extern void* g_015a8b74;                     // audio parameter source handle 2
-extern char sz_13ec47c[];                    // 0x013ec47c (shared empty string)
 // ---- items moved from slice s00e9d300 end (messaging)
 
 // ---- items moved from slice s00e9e8f0 begin (eastl AutoRefCount vector insert)
@@ -1043,7 +1037,6 @@ public:
 };
 typedef AutoRefCount_s00e9_e8f0<IUnknown32_s00e9_e8f0> value_type_s00e9_e8f0;
 extern "C" value_type_s00e9_e8f0* copy_backward_ref(value_type_s00e9_e8f0* first, value_type_s00e9_e8f0* last, value_type_s00e9_e8f0* destEnd);  // 0x00662870
-void __cdecl EAFree(void* p);                       // 0x00f47380
 inline value_type_s00e9_e8f0* MoveElements_s00e9_e8f0(value_type_s00e9_e8f0* first, value_type_s00e9_e8f0* last, value_type_s00e9_e8f0* dest)
 {
     return (value_type_s00e9_e8f0*)memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
@@ -1080,7 +1073,7 @@ struct TagListView_s0054_39d0 {
 // Atom <category>: reads the term and scheme attributes, then files the term by the scheme's hash, as a tag
 // string or as a hexadecimal id. The local names give retail's stack slots: the unoptimized build orders
 // locals by a hash of their names.
-void Ctx40::FUN_005439d0(int* attrs)
+void AtomParser_s00542980::StartCategory(int* attrs)
 {
     if (mpCurEntry != 0) {
         const wchar_t** p = (const wchar_t**)attrs;
@@ -1125,10 +1118,11 @@ float cAmbienceLayerManager_s00e9_da00::GetAmbientSphereRadius()
 {
     return mRadiusCurve.GetOutputValue(mfSampleRadius);
 }
+extern "C" char g_13ec47c[];
 
 // returns the shared empty string at 0x013ec47c (mov eax, imm32; ret 4)
 // @ 0x00e9da40
-const char* __stdcall FUN_00e9da40(int) { return sz_13ec47c; }
+const char* __stdcall FUN_00e9da40(int) { return g_13ec47c; }
 
 // @ 0x00e9da50
 void cAmbienceLayerManager_s00e9_da00::SetSamplePosition(const Vector3* p)
@@ -1483,6 +1477,8 @@ void cAmbLayer::DestroyCubeMap()
         mMapBegin[i] = 0;
     }
 }
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* g_13eb394[];
 
 // @ 0x00e9e3a0
 void cAmbLayer::Destroy()
@@ -1516,9 +1512,9 @@ void cAmbLayer::Destroy()
     }
     if (mpConfiguration != 0)
         mpConfiguration->Release();
-    mpVtbl4 = &g_vtbl_013eb394;
+    mpVtbl4 = &g_13eb394;
     _ReadWriteBarrier();
-    mpVtbl8 = &g_vtbl_013ef094;
+    mpVtbl8 = &(*(void**)&kRefCountBaseVtbl);
 }
 
 // @ 0x00e9e4f0
@@ -1678,7 +1674,7 @@ void RefVector_s00e9_e8f0::DoInsertValue(value_type_s00e9_e8f0* position, const 
         ::new (pNewEnd) value_type_s00e9_e8f0(value);
         pNewEnd = MoveElements_s00e9_e8f0(position, mpEnd, ++pNewEnd);
         if (mpBegin)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
 
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1754,10 +1750,10 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         return;
     }
 
-    IObject* pObj = (IObject*)EffectsManagerPtr()->Get(0x2c9c762, 0);
+    IObject* pObj = (IObject*)((IEff*)SP::EffectsManager())->Get(0x2c9c762, 0);
     if (pObj)
         pObj->Slot0();
-    cAmbienceLayer* pLayerProxy = (cAmbienceLayer*)EffectsManagerPtr()->Get(0x1c8a626, 0);
+    cAmbienceLayer* pLayerProxy = (cAmbienceLayer*)((IEff*)SP::EffectsManager())->Get(0x1c8a626, 0);
     if (pLayerProxy)
         pLayerProxy->v00();
 

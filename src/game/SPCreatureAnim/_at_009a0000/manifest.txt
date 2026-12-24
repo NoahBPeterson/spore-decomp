@@ -1,20 +1,20 @@
 # source  symbol  va  flags
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?AddRecordCountedS@@YAXPAUBindObj@@PAUBindRec@@@Z  009a0eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?resize@Vec8b_s009a1770@@QAEXI@Z  009a1770  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?GenerateVariantsS@?A0x32070188@@YGHPAUGen@@PAX@Z  009a1a60  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?AddRecordCountedS@@YAXPAUBindObj@@PAUBindRec@@@Z  009a0eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?resize@VecP8@@QAEXI@Z  009a1770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?GenerateVariantsS@?A0x32070188@@YGHPAUGen@@PAX@Z  009a1a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a3680@@YA_NHH@Z  009a3680
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a36f0@@YAXPAHHHHHH@Z  009a36f0
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3760@@QAEPAHPAHPAI@Z  009a3760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a37a0@@YAHH@Z  009a37a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a37e0@@YAHH@Z  009a37e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3820@@QAEPAHPAHPAI@Z  009a3820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3890@@QAEPAXPAH@Z  009a3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  _FUN_009a38f0  009a38f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3a10@@QAEXPAHHPAID@Z  009a3a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@AnimTree@@QAE?AUInsertResult@1@ABUAnimKey@@UAnimUnique@@@Z  009a3b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3760@@QAEPAHPAHPAI@Z  009a3760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a37a0@@YAHH@Z  009a37a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a37e0@@YAHH@Z  009a37e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3820@@QAEPAHPAHPAI@Z  009a3820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3890@@QAEPAXPAH@Z  009a3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  _FUN_009a38f0  009a38f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3a10@@QAEXPAHHPAID@Z  009a3a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@AnimTree@@QAE?AUInsertResult@1@ABUAnimKey@@UAnimUnique@@@Z  009a3b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a9640@@QAEXXZ  009a9640
-../src/game/SPCreatureAnim/_at_009a0000.cpp  @FUN_009a9680@8  009a9680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Init@cSPUILayoutManager_s009a9920@@QAE_NXZ  009a9920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009a0000.cpp  @FUN_009a9680@8  009a9680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Prep@SomeObj@@QAE_NXZ  009a9920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a9b70@@YAKPBDKPADPAPAD@Z  009a9b70
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a9b90@@QAEPAU1@H@Z  009a9b90
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a9bc0@@YG_NPAI0@Z  009a9bc0
@@ -23,7 +23,7 @@
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?CopyBackward@@YAPAPAURefC@@PAPAU1@00@Z  009aa720
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ??4S4Ref@@QAEAAU0@ABU0@@Z  009aa770
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ??4S3Ref@@QAEAAU0@ABU0@@Z  009aa7c0
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?CountRefs@Mgr@@QAEHPAURefB@@@Z  009aa820
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?CountRefs@XC@@QAEHPAURefB@@@Z  009aa820
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ??0Pair@@QAE@ABUS4@@ABUS3@@@Z  009aa9f0
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?AllocNodeQ@@YGPAUNodeQ@@PBUQVal@@@Z  009aaa50
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Reserve@VecR@@QAEXI@Z  009aab80
@@ -34,25 +34,25 @@
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoNuke@TreeQ@@QAEXPAUNode@@@Z  009aaed0
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@VecR@@QAEXPAPAXPBQAX@Z  009ab030
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Erase2@TreeQ@@QAE?AUIter@@U2@@Z  009ab150
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@VecP@@QAEXPAPAURefC@@PBQAU2@@Z  009ab170
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?push_back@VecP@@QAEXPBQAURefC@@@Z  009ab3f0
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?RemoveEntry@Mgr@@QAEXPAUIter@@@Z  009ab4a0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?AdjustHeap@@YAXPAUHP@@HHHU1@UCmp@@@Z  009aa640  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ??0Mgr@@QAE@XZ  009ab430  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?CollectBits@@YAXPAUObj@@PAHPAI@Z  009aa950  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PushHeap@@YAXPAUHP@@HHU1@UCmp@@@Z  009aa5e0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Add@Mgr@@QAEPAURefD@@PAURefB@@PAUObjX@@H@Z  009aa8a0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@Tree@port_009ab2c0@@QAE?AUIterator@2@U32@ABUMapKey@2@UEmptyTag@2@@Z  009ab2c0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?InsertUnique@TreeP@@QAE?AUIterBool@@PBUPair@@UTagT@@@Z  009aacc0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?RemoveAll@BakedManager@port_009ab540@@QAEIHI@Z  009ab540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?F9aa3a0@@YAXPAX0PAUbaked_animation_s009aa3a0@nSPCreatureAnim@@I@Z  009aa3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@GoalPool@@QAEXPAPAURefC@@PBQAU2@@Z  009ab170
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?push_back@GoalPool@@QAEXPBQAURefC@@@Z  009ab3f0
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?RemoveEntry@XC@@QAEXPAUIter@@@Z  009ab4a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?AdjustHeap@@YAXPAUHP@@HHHU1@UCmp@@@Z  009aa640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ??0XC@@QAE@XZ  009ab430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?CollectBits@@YAXPAUObj@@PAHPAI@Z  009aa950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PushHeap@@YAXPAUHP@@HHU1@UCmp@@@Z  009aa5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009aa8a0@XC@@QAEPAURefD@@PAURefB@@PAUObjX@@H@Z  009aa8a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@Tree@port_009ab2c0@@QAE?AUIterator@2@U32@ABUMapKey@2@UEmptyTag@2@@Z  009ab2c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?InsertUnique@TreeP@@QAE?AUIterBool@@PBUPair@@UTagT@@@Z  009aacc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?RemoveAll@BakedAnimManager@port_009ab540@@QAEIHI@Z  009ab540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?F9aa3a0@@YAXPAX0PAUbaked_animation_s009aa3a0@nSPCreatureAnim@@I@Z  009aa3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9aa4c0@@QAEPAU1@PAH@Z  009aa4c0
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?find@CacheTree3@@QAE?AUCacheIter3@@ABUCacheKey3@@@Z  009aa500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PackBoneFrame@@YGXPBUFrameSource@@PAE@Z  009ac640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Alloc@baked_animation_s009ac530@nSPCreatureAnim@@QAEXII@Z  009ac9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Create@baked_animation_s009ac530@nSPCreatureAnim@@QAEXIIPBIM@Z  009aca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ae1c0@@YIHPAH@Z  009ae1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?StoreFrame@BoneFrameCacheOps@@QAEXHMPAUBonePose@@PBUBoneSource@@@Z  009ae350  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ae450@@YI_NPAH0PAM1@Z  009ae450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?find@CacheTree3@@QAE?AUCacheIter3@@ABUCacheKey3@@@Z  009aa500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PackBoneFrame@@YGXPBUFrameSource@@PAE@Z  009ac640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Alloc@baked_animation_s009ac530@nSPCreatureAnim@@QAEXII@Z  009ac9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?Create@baked_animation_s009ac530@nSPCreatureAnim@@QAEXIIPBIM@Z  009aca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ae1c0@@YIHPAH@Z  009ae1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?StoreFrame@BoneFrameCacheOps@@QAEXHMPAUBonePose@@PBUBoneSource@@@Z  009ae350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ae450@@YI_NPAH0PAM1@Z  009ae450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?BuildBaked@@YAXPAUObj@@PAXPAUBaked@@MM@Z  009aaab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?PackSignedNormal@@YAXPBMPAE@Z  009ac530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

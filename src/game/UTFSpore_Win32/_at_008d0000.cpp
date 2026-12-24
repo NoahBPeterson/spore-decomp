@@ -3,9 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
 extern "C" char g_13ebcdc[];   // 0x013ebcdc  Editor::cPropertyList base vtable
-extern "C" char g_13effa8[];
 extern "C" char g_13f3a68[];
 extern "C" char g_140a2e0[];
 extern "C" char g_1436624[];
@@ -15,8 +13,9 @@ extern "C" char g_1436a00[];
 extern "C" const float g_1485548;   // 0x01485548
 extern "C" const float g_13ef574;   // 0x013ef574
 extern "C" void* MemsetT(void*, int, unsigned);   // 0x011e073e
-extern int g_01667aa0;  // 0x01667aa0  the resource manager, swapped by Fn8de1b0
+extern int g_01667aa0;  // 0x01667aa0  the resource manager, swapped by SetResourceManagerGlobal
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/IO/FileUtil.h"
@@ -41,22 +40,22 @@ bool CreateDirectoryPath(wchar_t const *);
 struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int GetData();  // 0x0093ba70
 };
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void* __fastcall FUN_0093bd50(void*, int, int);  // 0x0093bd50
 namespace EA {
 namespace IO {
-class GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
 public:
-    void SetProperty(int, float);  // 0x0093bb40
+    void SetResize(int, float);  // 0x0093bb40
 }; } }
 namespace EA {
 namespace IO {
 struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
     bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
 }; } }
-void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest* self);  // 0x0093bde0
+void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self);  // 0x0093bde0
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
 
@@ -107,7 +106,7 @@ struct IDirectInputDevice8W_ {
     virtual long __stdcall s15();
     virtual long __stdcall s16();
     virtual long __stdcall s17();
-    virtual long __stdcall SetProperty(const void* guid, const void* hdr); // +0x2c
+    virtual long __stdcall SetResize(const void* guid, const void* hdr); // +0x2c
     virtual long __stdcall s19();
     virtual long __stdcall s20();
     virtual long __stdcall s21();
@@ -252,7 +251,7 @@ int* __cdecl FUN_00c7ea30(int* first, int* last, int* dest);  // 0x00c7ea30
 extern "C" void  do_copy_00edba80(void* first, void* last, void* dest) throw(...);
 extern "C" char  PTR_FUN_01435990;
 extern "C" char  PTR_FUN_01435980;
-struct TSI;
+struct cMsgQueue;
 struct OwnerNode;
 struct RunRec {
     OwnerNode*     mpOwner;   // +0x00
@@ -295,11 +294,11 @@ struct VecCore {
     void*   name;    // +0x10
     void grow(void* p, void* value);   // 0x008d4400
 };
-struct TSI {
+struct cMsgQueue {
     union {
         struct {
-            TSI*   mpNext;        // +0x000
-            TSI*   mpPrev;        // +0x004
+            cMsgQueue*   mpNext;        // +0x000
+            cMsgQueue*   mpPrev;        // +0x004
             RunRec mRuns[0x20];   // +0x008 (stride 0x1c)
             int    mCount;        // +0x388
             char   mFlag;         // +0x38c
@@ -314,17 +313,17 @@ struct TSI {
 
     void       FUN_008d35d0(RunRec* rec, int arg);                      // 0x008d35d0
     void       FUN_008d3690(RunRec* rec);                               // 0x008d3690
-    char       FUN_008d36f0(int a, int b, int c);                       // 0x008d36f0
+    char       Send(int a, int b, int c);                       // 0x008d36f0
     int        FUN_008d3ad0(int i);                                     // 0x008d3ad0
     int        FUN_008d3ae0(int key);                                   // 0x008d3ae0
-    void       FUN_008d3b10(OwnerNode* node);                           // 0x008d3b10
-    TSI*       FUN_008d3c60(VAlloc* alloc);                             // 0x008d3c60
+    void       Remove(OwnerNode* node);                           // 0x008d3b10
+    cMsgQueue*       FUN_008d3c60(VAlloc* alloc);                             // 0x008d3c60
     void       FUN_008d3ca0();                                          // 0x008d3ca0
-    bool       FUN_008d3d30(int key, TSI* container);                   // 0x008d3d30
-    TSI*       FUN_008d3da0();                                          // 0x008d3da0
+    bool       FUN_008d3d30(int key, cMsgQueue* container);                   // 0x008d3d30
+    cMsgQueue*       FUN_008d3da0();                                          // 0x008d3da0
     OwnerNode* FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5);  // 0x008d3dc0
     void       FUN_008d3e30(RunRec* rec, unsigned flags);               // 0x008d3e30
-    void       FUN_008d41b0(OwnerNode* node);                           // 0x008d41b0
+    void       Cancel(OwnerNode* node);                           // 0x008d41b0
 };
 struct GlyphKey;
 void      FUN_008d3750(GlyphKey* first, GlyphKey* last);
@@ -393,7 +392,6 @@ struct SortedTable {
 // ---- items of slice s008d5340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gVtbl14366c8;                                             // 0x014366c8
 extern void* gVtbl1436678;                                             // 0x01436678
-extern void* gVtbl13effb8;                                             // 0x013effb8
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 void* RBTreeIncrement(void* pNode);                                   // 0x00921580
 extern "C" void  ZoneObject_delete(void* pObject) throw(...);                                // 0x00926060
@@ -799,7 +797,6 @@ public:
 // ---- items of slice s008d62f0 end
 
 // ---- items of slice s008dc1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char vtbl_ZoneObject_PFRecordRead[];   // 0x13effa8
 extern char vtbl_PFRecordRead_base[];         // 0x140a2e0
 extern char vtbl_IStream_default[];           // 0x13f3a68
 extern char vtbl_PFRecordWrite[];             // 0x1436968
@@ -891,8 +888,6 @@ struct PFRecordWrite {
 
 // ---- items of slice s008dd0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
-extern "C" void* __cdecl operator_new_arr(void* p, int a, int n);          // 0x11e073e
-extern "C" void* __cdecl operator_delete__(void* p);                        // 0xf47380
 extern void* g_pMemAlloc;                           // 0x16c8b44
 extern "C" void* __cdecl FUN_00931da0(void* self, int a);                   // 0x931da0
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
@@ -977,7 +972,7 @@ Binding* BindingTable::FindBindingMasked(int key, int c14, int c15, unsigned mas
 }
 
 // @ 0x008d35d0
-void TSI::FUN_008d35d0(RunRec* rec, int arg)
+void cMsgQueue::FUN_008d35d0(RunRec* rec, int arg)
 {
     RunRec local = *rec;
     --mCount;
@@ -998,7 +993,7 @@ void TSI::FUN_008d35d0(RunRec* rec, int arg)
 }
 
 // @ 0x008d3690
-void TSI::FUN_008d3690(RunRec* rec)
+void cMsgQueue::FUN_008d3690(RunRec* rec)
 {
     unsigned c = 0;
     for (unsigned i = 0; i < (unsigned)mCount; i++) {
@@ -1011,7 +1006,7 @@ void TSI::FUN_008d3690(RunRec* rec)
 }
 
 // @ 0x008d36f0
-char TSI::FUN_008d36f0(int param_2, int param_3, int param_4)
+char cMsgQueue::Send(int param_2, int param_3, int param_4)
 {
     if (param_2 != 0) {
         unsigned u = 0;
@@ -1186,13 +1181,13 @@ void* FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsig
 }
 
 // @ 0x008d3ad0
-int TSI::FUN_008d3ad0(int param_2)
+int cMsgQueue::FUN_008d3ad0(int param_2)
 {
     return param_2 * 0x10 + (int)mKeys.begin;
 }
 
 // @ 0x008d3ae0
-int TSI::FUN_008d3ae0(int param_2)
+int cMsgQueue::FUN_008d3ae0(int param_2)
 {
     int p = (int)mKeys.begin;
     int e = (int)mKeys.end;
@@ -1206,7 +1201,7 @@ int TSI::FUN_008d3ae0(int param_2)
 }
 
 // @ 0x008d3b10
-void TSI::FUN_008d3b10(OwnerNode* node)
+void cMsgQueue::Remove(OwnerNode* node)
 {
     OwnerNode* p = (OwnerNode*)mpNext;
     for (;;) {
@@ -1265,7 +1260,7 @@ void FUN_008d3b70(GlyphKey* first, int topPosition, int heapSize, int position, 
 
 
 // @ 0x008d3c60
-TSI* TSI::FUN_008d3c60(VAlloc* alloc)
+cMsgQueue* cMsgQueue::FUN_008d3c60(VAlloc* alloc)
 {
     VAlloc* savedAlloc = *(VAlloc* volatile*)&alloc;
     mVtbl = (void**)&PTR_FUN_01435990;
@@ -1285,7 +1280,7 @@ TSI* TSI::FUN_008d3c60(VAlloc* alloc)
 }
 
 // @ 0x008d3ca0
-void TSI::FUN_008d3ca0()
+void cMsgQueue::FUN_008d3ca0()
 {
     mVtbl = &PTR_FUN_01435990;
     _ReadWriteBarrier();
@@ -1300,7 +1295,7 @@ void TSI::FUN_008d3ca0()
 }
 
 // @ 0x008d3d30
-bool TSI::FUN_008d3d30(int param_2, TSI* param_3)
+bool cMsgQueue::FUN_008d3d30(int param_2, cMsgQueue* param_3)
 {
     int* r = (int*)mRects.begin;
     int* e = (int*)mRects.end;
@@ -1337,7 +1332,7 @@ bool TSI::FUN_008d3d30(int param_2, TSI* param_3)
 }
 
 // @ 0x008d3da0
-TSI* TSI::FUN_008d3da0()
+cMsgQueue* cMsgQueue::FUN_008d3da0()
 {
     mpPrev = this;
     mpNext = this;
@@ -1347,7 +1342,7 @@ TSI* TSI::FUN_008d3da0()
 }
 
 // @ 0x008d3dc0
-OwnerNode* TSI::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
+OwnerNode* cMsgQueue::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 {
     OwnerNode* first = (OwnerNode*)mpNext;
     if ((OwnerNode*)this == first)
@@ -1370,7 +1365,7 @@ OwnerNode* TSI::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 }
 
 // @ 0x008d3e30
-void TSI::FUN_008d3e30(RunRec* rec, unsigned flags)
+void cMsgQueue::FUN_008d3e30(RunRec* rec, unsigned flags)
 {
     if ((char)flags == 0) {
         RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
@@ -1503,7 +1498,7 @@ void FUN_008d4110(GlyphKey* first, GlyphKey* last, GlyphLess compare)
 
 
 // @ 0x008d41b0
-void TSI::FUN_008d41b0(OwnerNode* node)
+void cMsgQueue::Cancel(OwnerNode* node)
 {
     struct It {
         void* p;
@@ -2087,11 +2082,12 @@ bool DatabaseDirectoryFiles_s008d_62f0::GetRecordName(const Key_s008d_62f0& key,
     return false;
 }
 }}  // namespace EA::ResourceMan
+extern "C" char vtbl_Resource_PFRecordRead[];
 
 // @ 0x008dcea0
 PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, DatabasePackedFile* parent)
 {
-    *(void**)raw = vtbl_ZoneObject_PFRecordRead;
+    *(void**)raw = vtbl_Resource_PFRecordRead;
     _InterlockedExchange((volatile long*)(raw + 4), 0);
     *(void**)raw = vtbl_PFRecordRead_base;
     *(unsigned*)(raw + 8) = 0x12e4a892;                 // kPFRecordTypeWrite
@@ -2112,9 +2108,9 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     _InterlockedExchange((volatile long*)(raw + 0x278), 1);
     ms->w01();
     fs->f01();
-    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, g_1485548);
-    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(3, g_13ef574);
+    ((EA::IO::MemoryStreamOps*)ms)->SetResize(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)ms)->SetResize(2, g_1485548);
+    ((EA::IO::MemoryStreamOps*)ms)->SetResize(3, g_13ef574);
     if (size == 0)
         return;
     if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
@@ -2154,7 +2150,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
 // @ 0x008dd0d0
 void* PFRecordWrite_s008d_d0d0::ctor(int a2, int a3, int a4, void* a5, int a6)
 {
-    vtbl = (void**)g_13effa8;
+    vtbl = (void**)vtbl_Resource_PFRecordRead;
     _InterlockedExchange((volatile long*)&mRefCount, 0);
     vtbl = (void**)g_140a2e0;
     mField08 = (int)0x12e4a892;
@@ -2176,7 +2172,7 @@ void* PFRecordWrite_s008d_d0d0::ctor(int a2, int a3, int a4, void* a5, int a6)
     _InterlockedExchange((volatile long*)((char*)this + 0x278), 1);
     ((void (__thiscall*)(void*))(((void**)*(void**)mMemStream)[1]))(mMemStream);
     ((void (__thiscall*)(void*))(((void**)*(void**)mFileStream)[1]))(mFileStream);
-    mcast<void (__thiscall*)(void*, int, float)>(&EA::IO::GraphicsFactoryAsyncRequest::SetProperty)(mMemStream, 1, 1.0f);
+    mcast<void (__thiscall*)(void*, int, float)>(&EA::IO::MemoryStreamOps::SetResize)(mMemStream, 1, 1.0f);
     void* db = mpDatabase;
     int u = ((int (__thiscall*)(void*))(((void**)*(void**)db)[0x48 / 4]))(db);
     mcast<bool (__thiscall*)(void*, void*, unsigned int, unsigned char, unsigned char, void*)>(
@@ -2192,6 +2188,7 @@ struct IDb_8dd1f0 {
     virtual void v30(); virtual void v34(); virtual void v38();
     virtual void CloseRecord(void* rec);   // +0x3c
 };
+extern "C" void* const g_vtblBackgroundLoading[];
 // @ 0x008dd1f0
 void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
 {
@@ -2203,9 +2200,9 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     ((EA::IO::FileStream*)mFileStream)->EA::IO::FileStream::~FileStream();
     mcast<void (__thiscall*)(void*)>(&FUN_0093bde0)(mMemStream);
     vtbl20 = (void**)g_13f3a68;
-    vtbl = (void**)&gVtbl13effb8;
+    vtbl = (void**)&g_vtblBackgroundLoading;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2221,7 +2218,7 @@ extern "C" int FUN_008dd510(const wchar_t* path)
     }
     unsigned total = fs->EA::IO::FileStream::GetSize();
     unsigned* buf = (unsigned*)operator new[](0x201, "EASTL", 0, 0, "", 0xd1);
-    operator_new_arr(buf, 0, 0x200);
+    memset(buf, 0, 0x200);
     *((char*)buf + 0x200) = 0;
     unsigned char* pat = (unsigned char*)operator new[](0x11, "EASTL", 0, 0, "", 0xd1);
     pat[0] = 0x7f; pat[1] = 0x9d; pat[2] = 0x88; pat[3] = 0xec;
@@ -2250,9 +2247,9 @@ extern "C" int FUN_008dd510(const wchar_t* path)
         } while (true);
     }
     fs->EA::IO::FileStream::Close();
-    operator_delete__(pat);
+    operator delete[](pat);
     if (buf != 0)
-        operator_delete__(buf);
+        operator delete[](buf);
     fs->EA::IO::FileStream::~FileStream();
     return found;
 }
@@ -2265,6 +2262,7 @@ extern "C" int FUN_008ddde0(EA::IO::IStream* a1, int a2)
         return local;
     return -1;
 }
+extern "C" char vtbl_cEditorResource[];
 
 // @ 0x008dde10
 void EditorResource::dtor()
@@ -2272,8 +2270,8 @@ void EditorResource::dtor()
     void* p = mpData;
     vtbl = (void**)g_1436a00;
     if (p != 0)
-        ((::MemPool*)g_pMemAlloc)->Release((int)(p));
-    vtbl = (void**)g_13eb938;
+        ((::LightMemPool*)g_pMemAlloc)->Release((int)(p));
+    vtbl = (void**)vtbl_cEditorResource;
 }
 
 // @ 0x008dde50
@@ -2294,7 +2292,7 @@ extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3
     *(unsigned*)((char*)dst + 0xc) = iv[1];
     *(unsigned*)((char*)dst + 0x10) = iv[2];
     if (dst->mpData != 0)
-        ((::MemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
+        ((::LightMemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
     dst->mpData = ((MemAlloc*)g_pMemAlloc)->Alloc((int)size, 0, 0, 0, 0, 0);
     if (dst->mpData != 0 && (flag == 0 || FUN_008ddde0((EA::IO::IStream*)s, 0) != -1)) {
         unsigned got = ((unsigned (__thiscall*)(void*, void*, unsigned))(((void**)*(void**)s)[0x30 / 4]))(s, dst->mpData, size);
@@ -2302,7 +2300,7 @@ extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3
             dst->mSize = (int)got;
             result = 1;
         } else {
-            ((::MemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
+            ((::LightMemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
             dst->mpData = 0;
         }
     }
@@ -2330,10 +2328,10 @@ void* EditorResource::deleting_dtor(int flags)
     void* p = mpData;
     vtbl = (void**)g_1436a00;
     if (p != 0)
-        ((::MemPool*)g_pMemAlloc)->Release((int)(p));
-    vtbl = (void**)g_13eb938;
+        ((::LightMemPool*)g_pMemAlloc)->Release((int)(p));
+    vtbl = (void**)vtbl_cEditorResource;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2345,7 +2343,7 @@ struct PropertyList {
 PropertyList* PropertyList::ctor()
 {
     char* p = (char*)this;
-    *(void**)p = (void*)g_13ebcdc;
+    *(void**)p = g_13ebcdc;
     _InterlockedExchange((volatile long*)(p + 4), 0);
     *(int*)(p + 8) = 0;
     *(int*)(p + 0xc) = 0;
@@ -2365,7 +2363,7 @@ unsigned long long SwizzleUint64(unsigned int a, unsigned int b)
 }
 
 // @ 0x008de1b0
-int Fn8de1b0(int v)
+int SetResourceManagerGlobal(int v)
 {
     int old = g_01667aa0;
     g_01667aa0 = v;

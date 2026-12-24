@@ -161,7 +161,7 @@ struct t_class {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_list;        // 0x16758ac
+extern t_symbol gListSymbol;        // 0x16758ac
 }
 }
 }
@@ -777,7 +777,7 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
                 if (nargs == 1)
                     outlet_float((EA::Audio::Eapd::_outlet*)target, stackwas->a_w.w_float);
                 else
-                    EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, s_list, nargs, stackwas);
+                    EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, gListSymbol, nargs, stackwas);
                 break;
             }
         }

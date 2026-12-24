@@ -874,8 +874,8 @@ namespace EA
             typedef const wchar_t* const_iterator;
         };
 
-        void SplitPathPtrs(const char16_t* pPath, const char16_t** pDirectory,
-                           const char16_t** pFileName, const char16_t** pExtension); // 0x00930070
+}} void SplitPathPtrs(const char16_t* pPath, const char16_t** pDirectory,
+                           const char16_t** pFileName, const char16_t** pExtension); namespace EA { namespace IO { using ::SplitPathPtrs; // 0x00930070
 
         namespace Path
         {

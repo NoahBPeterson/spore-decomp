@@ -13,6 +13,11 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/SpeciesTuningStandIns.h"
 #include "EA/Variant.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+namespace m00432f10 { struct Owner; }
+namespace m00432f10 { struct WeightVector; }
+namespace m00432f10 { void ApplyOwnerEntries(m00432f10::Owner *, m00432f10::WeightVector *); }
 namespace SP { class cSPEditorBlock; }
 namespace SP {
 struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
@@ -98,7 +103,7 @@ virtual void v9();
 virtual void v10();
     virtual void GetPropertyList(uint32_t id, uint32_t req, void** out);   // +0x2c
 };
-struct RefList3 {
+struct RefVecObj {
     uint32_t w[3];
     void Free();                                       // 0x004b5440
 };
@@ -120,7 +125,7 @@ struct IconSink {
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual void AcceptIconRecord(RefList3* rec);   // +0x14
+    virtual void AcceptIconRecord(RefVecObj* rec);   // +0x14
 };
 struct BitSet60 {
     uint32_t mWords[2];
@@ -412,7 +417,6 @@ struct EntryOwner {
     uint32_t mKey;                                        // +0x18
     uint32_t GetKey() { return mKey; }
 };
-void __cdecl ApplyOwnerEntries(EntryOwner* owner, EntryVec* out);                  // 0x00433210
 struct EditorRig;
 struct AbilityVec {                                       // eastl::vector<ability*>
     VerbAbility** mBegin;
@@ -472,7 +476,6 @@ struct RBSink {
 inline bool KeyLess(int a, int b) { return a < b; }
 namespace eastl {
     extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
-    void* RBTreeDecrement(const void* node);                              // 0x009215c0
 }
 void  __fastcall FUN_005673e0(void* dst, int, const void* src);                            // 0x005673e0
 void  __fastcall FUN_00422c50(void* it, int);                                              // 0x00422c50
@@ -693,7 +696,7 @@ extern "C" char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float 
     default:
     {
         uint32_t slack[2];
-        RefList3 rec;
+        RefVecObj rec;
         rec.w[0] = 0;
         rec.w[1] = 0;
         rec.w[2] = 0;
@@ -927,7 +930,7 @@ extern "C" void ConvertOwnerEntries(EntryOwner* owner, VerbSink_s004e_7990* sink
                 ScratchSlots<3>();
             }
         } entries;
-        ApplyOwnerEntries(owner, &entries);
+        m00432f10::ApplyOwnerEntries((m00432f10::Owner *)owner, (m00432f10::WeightVector *)&entries);
         ScratchSlots<1>();
         RefVec_s004e_7990 z;
         BuildVerbIcons((EntryVec_s004e_6c60*)&entries, (RefVec_s004e_6c60*)&z, owner->GetKey());
@@ -1232,7 +1235,7 @@ RBInsRet_4e8a80 RBTree::InsertUniqueKeyV(const Key5* value, RBTag_4e8a80)
     pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != (RBNode*)mAnchor2)
-            pLowerBound = (RBNode*)eastl::RBTreeDecrement(pLowerBound);
+            pLowerBound = (RBNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound);
         else {
             const RBIt_4e8a80 itResult(InsertNodeV(pLowerBound, value, 0));
             return RBInsRet_4e8a80(itResult, true);

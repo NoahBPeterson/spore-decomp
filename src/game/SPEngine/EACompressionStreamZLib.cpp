@@ -101,20 +101,20 @@ class IStream_s0067_d550 {
  public:
   IStream_s0067_d550() {}
   virtual ~IStream_s0067_d550() {}
-  virtual int AddRef();
-  virtual int Release();
-  virtual uint32_t GetType() const;
-  virtual int GetAccessFlags() const;
-  virtual int GetState() const;
-  virtual bool Close();
-  virtual uint32_t GetSize() const;
-  virtual bool SetSize(uint32_t size);
-  virtual int GetPosition(int positionType) const;
-  virtual bool SetPosition(int position, int positionType);
-  virtual uint32_t GetAvailable() const;
-  virtual uint32_t Read(void* pData, uint32_t nSize);        // +0x30
-  virtual bool Flush();
-  virtual bool Write(const void* pData, uint32_t nSize);     // +0x38
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual uint32_t GetType() const = 0;
+  virtual int GetAccessFlags() const = 0;
+  virtual int GetState() const = 0;
+  virtual bool Close() = 0;
+  virtual uint32_t GetSize() const = 0;
+  virtual bool SetSize(uint32_t size) = 0;
+  virtual int GetPosition(int positionType) const = 0;
+  virtual bool SetPosition(int position, int positionType) = 0;
+  virtual uint32_t GetAvailable() const = 0;
+  virtual uint32_t Read(void* pData, uint32_t nSize) = 0;        // +0x30
+  virtual bool Flush() = 0;
+  virtual bool Write(const void* pData, uint32_t nSize) = 0;     // +0x38
 };
 }
 }
@@ -199,10 +199,10 @@ class StreamCompressionZLib_s0067_d550 : public IStream_s0067_d550, public RefCo
 }
 namespace EA {
 namespace IO {
-class StreamDecompressionZLib_s0067_d550 : public IStream_s0067_d550, public RefCountAtomicBase {
+class StreamNode : public IStream_s0067_d550, public RefCountAtomicBase {
  public:
-  StreamDecompressionZLib_s0067_d550(int unusedArg);   // @ 0x0067d800
-  ~StreamDecompressionZLib_s0067_d550();               // @ 0x0067dbc0
+  StreamNode(int unusedArg);   // @ 0x0067d800
+  ~StreamNode();               // @ 0x0067dbc0
 
   bool Open(IStream_s0067_d550* pStream);              // 0x0067d890
   bool Close();                              // @ 0x0067da10
@@ -524,7 +524,7 @@ bool EA::IO::StreamCompressionZLib_s0067_d550::Close()
 }
 
 // @ 0x0067d800
-EA::IO::StreamDecompressionZLib_s0067_d550::StreamDecompressionZLib_s0067_d550(int unusedArg)
+EA::IO::StreamNode::StreamNode(int unusedArg)
     : mFormat(kCompressedFormatZLib),
       mbOpen(false),
       mbEOF(false),
@@ -538,7 +538,7 @@ EA::IO::StreamDecompressionZLib_s0067_d550::StreamDecompressionZLib_s0067_d550(i
 
 template <class T> struct Ref_d890 { T* mpObject; void operator=(T* pObject) { T* const pTemp = mpObject; if (pObject != pTemp) { if (pObject) pObject->AddRef(); mpObject = pObject; if (pTemp) pTemp->Release(); } } };
 // @ 0x0067d890
-bool EA::IO::StreamDecompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStream)
+bool EA::IO::StreamNode::Open(IStream_s0067_d550* pStream)
 {
   bool result = false;
   if (pStream) {
@@ -560,7 +560,7 @@ bool EA::IO::StreamDecompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStrea
 }
 
 // @ 0x0067d960
-int EA::IO::StreamDecompressionZLib_s0067_d550::ReadData(void* pData, uint32_t nSize)
+int EA::IO::StreamNode::ReadData(void* pData, uint32_t nSize)
 {
   bool ok = mbOpen;
   uint32_t n = *(volatile uint32_t*)&nSize;
@@ -590,7 +590,7 @@ int EA::IO::StreamDecompressionZLib_s0067_d550::ReadData(void* pData, uint32_t n
 
 
 // @ 0x0067da10
-bool EA::IO::StreamDecompressionZLib_s0067_d550::Close()
+bool EA::IO::StreamNode::Close()
 {
   mbOpen = false;
   _ReadWriteBarrier();
@@ -671,7 +671,7 @@ EA::IO::StreamCompressionZLib_s0067_d550::~StreamCompressionZLib_s0067_d550()
 }
 
 // @ 0x0067dbc0
-EA::IO::StreamDecompressionZLib_s0067_d550::~StreamDecompressionZLib_s0067_d550()
+EA::IO::StreamNode::~StreamNode()
 {
   if (!!mbInited) {
     if (mbOpen) {

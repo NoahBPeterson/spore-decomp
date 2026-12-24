@@ -12,7 +12,7 @@ namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
     float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
 }; }
-struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
+struct VarMap_s00b2f870 {  // defined in SPEngine/SPArithmetica.cpp
     float GetVar(char const*);  // 0x007f2590
     void SetVar(char const*, float);  // 0x007f25c0
 };
@@ -96,7 +96,7 @@ struct Spring1f {
   float m30, m34, m38;
   float m3c, m40, m44, m48, m4c, m50;
 
-  void Set(const float& v, bool force);          // 0x00b0fa70
+  void b0fae0(const float& v, bool force);          // 0x00b0fa70
   void Reset(float v);                    // 0x00b0fbe0
 };
 }
@@ -119,7 +119,7 @@ struct Spring3f {
   SpringVec3 m30;   // +0x30 the target
   SpringVec3 m3c;   // +0x3c
   SpringVec3 m48;   // +0x48
-  void Set(const SpringVec3& v, bool force);
+  void b0fae0(const SpringVec3& v, bool force);
 };
 // ---- items of slice s00b0f270 end
 
@@ -143,7 +143,7 @@ struct MapSetS {
 };
 struct CameraVarMapS {
 };
-extern "C" char g_167bc78[];                                // 0x0167bc78 camera VarMap
+extern "C" char g_167bc78[];                                // 0x0167bc78 camera VarMap_s00b2f870
 struct cTerrainCameraController_s00b1_0200
 {
     char  pad_00[0x18];
@@ -667,7 +667,7 @@ bool SP::cTerrainCameraController::KeysHeld()
 }
 
 // @ 0x00b0fa70
-void SP::Spring1f::Set(const float& v, bool force)
+void SP::Spring1f::b0fae0(const float& v, bool force)
 {
   if (force) {
     m0c = m10 = m14 = m18 = v;
@@ -685,7 +685,7 @@ void SP::Spring1f::Set(const float& v, bool force)
 
 // @ 0x00b0fae0
 // Sets the spring's target. With `force` every position jumps there and the rates are zeroed.
-void Spring3f::Set(const SpringVec3& v, bool force)
+void Spring3f::b0fae0(const SpringVec3& v, bool force)
 {
   if (force) {
     m30 = v;
@@ -916,21 +916,21 @@ void cTerrainCameraController_s00b1_0200::FUN_00b10760(float d, float p, float y
 // @ 0x00b108b0
 void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
 {
-    // Reloads the zoom program from the config VarMap: distance / pitch and the
+    // Reloads the zoom program from the config VarMap_s00b2f870: distance / pitch and the
     // three mouse sensitivities, then sets up the interpolation targets.
     if (!*(int*)((char*)this + 0x314)) return;
     FUN_00b0f270(0, 0, 0, 0, 0);
-    float dist = ((VarMap*)g_167bc78)->GetVar("default_distance");
+    float dist = ((VarMap_s00b2f870*)g_167bc78)->GetVar("default_distance");
     float dd = dist > g_kMinInterpTime ? dist : g_kMinInterpTime;
     m29c = dd;
-    ((VarMap*)g_167bc78)->SetVar("distance", m29c);
-    ((VarMap*)g_167bc78)->SetVar("height_above_water", m2a4);
+    ((VarMap_s00b2f870*)g_167bc78)->SetVar("distance", m29c);
+    ((VarMap_s00b2f870*)g_167bc78)->SetVar("height_above_water", m2a4);
     FUN_00b0f270(0, 0, 0, 0, 0);
-    float pitch = ((VarMap*)g_167bc78)->GetVar("pitch") * 0.017453292f;
+    float pitch = ((VarMap_s00b2f870*)g_167bc78)->GetVar("pitch") * 0.017453292f;
     m294 = pitch;
-    m298 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
-    m2a0 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
-    m2a4 = ((VarMap*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
+    m298 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
+    m2a0 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
+    m2a4 = ((VarMap_s00b2f870*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }
 
 // @ 0x00b10200 - alias spellings of FUN_00b10200 used by other translation units

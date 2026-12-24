@@ -92,8 +92,8 @@ class cStringTokenTranslator_s005d_53e0 {
  public:
   cStringTokenTranslator_s005d_53e0();           // 0x006b5870
   virtual ~cStringTokenTranslator_s005d_53e0();  // 0x005725a0
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   virtual bool TranslateToken(const wchar_t* token, eastl::string16_s005d_53e0& result);
   int mRefCount;
 };
@@ -119,7 +119,7 @@ class cEditorsTokenTranslator_s005d_53e0 : public cStringTokenTranslator_s005d_5
 // Loads a resource through the shared resource loader.
 class cResourceLoader {
  public:
-  void* Load(void* a, void* b, int c, int d, int e, int f, int g, int h);  // 0x00928a30
+  void *Load(int a, int b, int c, int d, int e, int f, int g, int h);  // 0x00928a30
 };
 extern cResourceLoader* gResourceLoader;  // 0x016c8b44
 
@@ -177,7 +177,7 @@ class sp_vector {
   int mAllocator[2];
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* DoAllocate(unsigned int n) {
-    return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0,
+    return n ? (T*)operator new[](n * sizeof(T), "cAppModeEditorBasePhoto", 0, 0,
                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFWin", 0xd1)
              : 0;
   }
@@ -200,7 +200,7 @@ cEditorsTokenTranslator_s005d_53e0::cEditorsTokenTranslator_s005d_53e0()
 // @ 0x005d60f0
 extern "C" void* LoadResource_005d60f0(void* a, void* b) throw(...)
 {
-  return gResourceLoader->Load(a, b, 0, 0, 0, 0, 0, 0);
+  return gResourceLoader->Load((int)a, (int)b, 0, 0, 0, 0, 0, 0);
 }
 
 // @ 0x005d6120
@@ -426,7 +426,7 @@ struct Animator {
 // @ 0x005db8a0
 void Animator::Animate(WindowPtr pWindow, HandlerPtr pHandler, int nEasing, float fFrom, float fTo, int nDuration)
 {
-    Interpolator_s005db8a0* const p = new("Editor", 0, 0, 0, 0) Interpolator_s005db8a0;
+    Interpolator_s005db8a0* const p = new("cAppModeEditorBasePhoto", 0, 0, 0, 0) Interpolator_s005db8a0;
     SetUp(p, 9, fFrom, fTo, fTo - fFrom, nEasing, nDuration);
     mHandlers[pWindow] = pHandler;
     mInterpolators[pWindow].push_back(p);
@@ -506,7 +506,7 @@ struct Animator {
 // @ 0x005db9e0
 void Animator::AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fDelta, int nDuration)
 {
-    Interpolator_s005db9e0* const p = new("Editor", 0, 0, 0, 0) Interpolator_s005db9e0;
+    Interpolator_s005db9e0* const p = new("cAppModeEditorBasePhoto", 0, 0, 0, 0) Interpolator_s005db9e0;
     Interpolator_s005db9e0* const pEntry = p;
     float fValue;
     switch (nType) {
@@ -536,29 +536,29 @@ void Animator::AnimateChannel(HandlerPtr pWindow, int nType, float fTo, float fD
     mInterpolators[pWindow].push_back(pEntry);
 }
 }  // namespace port_005db9e0
+namespace SP { extern "C" void* OnlineSystem(); }
 
 // ---- items of slice s005dae60 (editor UI helpers) ----------------------------
 namespace port_005dae60 {
-void* __cdecl FUN_0067de90();                 // global getter
 struct Handler7ebce0 { void f(int); };        // 0x7ebce0
 struct Handler7ec160 { void* f(int, int); };  // 0x7ec160
 
-struct Editor {
-    void* FUN_005dbb60(int p2);
+struct cAppModeEditorBasePhoto {
+    void* CreateWidget2(int p2);
     void FUN_005dbbb0(int p2);
-    void FUN_005dbc10(int p2);
+    void CreateEditorWidgets(int p2);
 };
 
 // @ 0x005dbb50
 void FUN_005dbb50()
 {
-    ((Handler7ebce0*)FUN_0067de90())->f(-1);
+    ((Handler7ebce0*)SP::OnlineSystem())->f(-1);
 }
 
 // @ 0x005dbb60
-void* Editor::FUN_005dbb60(int p2)
+void* cAppModeEditorBasePhoto::CreateWidget2(int p2)
 {
-    void* o = ((Handler7ec160*)FUN_0067de90())->f(5, p2);
+    void* o = ((Handler7ec160*)SP::OnlineSystem())->f(5, p2);
     if (o) {
         ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
@@ -569,9 +569,9 @@ void* Editor::FUN_005dbb60(int p2)
 }
 
 // @ 0x005dbbb0
-void Editor::FUN_005dbbb0(int p2)
+void cAppModeEditorBasePhoto::FUN_005dbbb0(int p2)
 {
-    void* o = ((Handler7ec160*)FUN_0067de90())->f(5, 4);
+    void* o = ((Handler7ec160*)SP::OnlineSystem())->f(5, 4);
     if (o) {
         ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
@@ -583,9 +583,9 @@ void Editor::FUN_005dbbb0(int p2)
 }
 
 // @ 0x005dbc10
-void Editor::FUN_005dbc10(int p2)
+void cAppModeEditorBasePhoto::CreateEditorWidgets(int p2)
 {
-    void* o = ((Handler7ec160*)FUN_0067de90())->f(5, 0);
+    void* o = ((Handler7ec160*)SP::OnlineSystem())->f(5, 0);
     if (o) {
         ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
@@ -613,38 +613,38 @@ extern "C" int __fastcall FUN_005dbc70(char* self, int edx_unused)
     int t1005;
     t1000 = (float)((float)(*(float*)g_01485720));
     t1001 = (float)((float)(*(float*)g_013eb8a0));
-    t1003 = (int)((int)(self));
+    t1003 = (int)(self);
     int& t1003_r = t1003;
-    *(float*)((char*)(t1003_r) + 16) = (float)(t1000);
-    *(float*)((char*)(t1003_r) + 20) = (float)(t1000);
-    *(float*)((char*)(t1003_r) + 28) = (float)(t1000);
+    *(float*)((char*)(t1003_r) + 16) = t1000;
+    *(float*)((char*)(t1003_r) + 20) = t1000;
+    *(float*)((char*)(t1003_r) + 28) = t1000;
     t1004 = (float)((float)(*(float*)g_013ec480));
     t1005 = (int)((int)0);
     *(int*)((char*)(t1003_r)) = (int)((int)g_013fb19c);
-    *(float*)((char*)(t1003_r) + 24) = (float)(t1001);
-    *(int*)((char*)(t1003_r) + 96) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 100) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 104) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 108) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 112) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 116) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 120) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 124) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 128) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 132) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 136) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 140) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 144) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 148) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 152) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 156) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 160) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 164) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 168) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 172) = (int)(t1005);
-    *(int*)((char*)(t1003_r) + 176) = (int)(t1005);
-    *(float*)((char*)(t1003_r) + 180) = (float)(t1004);
-    return (int)(t1003_r);
+    *(float*)((char*)(t1003_r) + 24) = t1001;
+    *(int*)((char*)(t1003_r) + 96) = t1005;
+    *(int*)((char*)(t1003_r) + 100) = t1005;
+    *(int*)((char*)(t1003_r) + 104) = t1005;
+    *(int*)((char*)(t1003_r) + 108) = t1005;
+    *(int*)((char*)(t1003_r) + 112) = t1005;
+    *(int*)((char*)(t1003_r) + 116) = t1005;
+    *(int*)((char*)(t1003_r) + 120) = t1005;
+    *(int*)((char*)(t1003_r) + 124) = t1005;
+    *(int*)((char*)(t1003_r) + 128) = t1005;
+    *(int*)((char*)(t1003_r) + 132) = t1005;
+    *(int*)((char*)(t1003_r) + 136) = t1005;
+    *(int*)((char*)(t1003_r) + 140) = t1005;
+    *(int*)((char*)(t1003_r) + 144) = t1005;
+    *(int*)((char*)(t1003_r) + 148) = t1005;
+    *(int*)((char*)(t1003_r) + 152) = t1005;
+    *(int*)((char*)(t1003_r) + 156) = t1005;
+    *(int*)((char*)(t1003_r) + 160) = t1005;
+    *(int*)((char*)(t1003_r) + 164) = t1005;
+    *(int*)((char*)(t1003_r) + 168) = t1005;
+    *(int*)((char*)(t1003_r) + 172) = t1005;
+    *(int*)((char*)(t1003_r) + 176) = t1005;
+    *(float*)((char*)(t1003_r) + 180) = t1004;
+    return t1003_r;
 }
 
 // ---- items of slice s005dbd20 (editor window procs) --------------------------
@@ -694,7 +694,7 @@ namespace SP {
 EA::UTFWin::IWindowManager_s005dbd20* WindowManager();   // 0x0067CAA0
 
 #define PH(n) virtual void ph##n();
-class cSPEditorMouseListener_s005dbd20 {
+} class cSPEditorMouseListener_s005dbd20 {
 public:
     PH(0) PH(1) PH(2) PH(3) PH(4) PH(5) PH(6) PH(7) PH(8) PH(9) PH(10)
 #undef PH
@@ -702,9 +702,9 @@ public:
     virtual bool OnMouseUp(uint32_t button, float x, float y, uint32_t modifiers);     // +0x30
     virtual void OnMouseMove(float x, float y, uint32_t modifiers);                    // +0x34
     virtual void OnMouseWheel(uint32_t button, float x, float y, uint32_t modifiers);  // +0x38
-    void OnKeyDown(uint32_t key, uint32_t modifiers);    // 0x00585830
-    void OnKeyUp(uint32_t key, uint32_t modifiers);      // 0x00585860
-};
+    void OnKeyDown(int key, int modifiers);    // 0x00585830
+    void OnKeyUp(int key, int modifiers);      // 0x00585860
+}; namespace SP { using ::cSPEditorMouseListener_s005dbd20;
 
 class cSPEditorKeyWinProc_s005dbd20 : public EA::UTFWin::IWinProc_s005dbd20 {
 public:
@@ -793,3 +793,8 @@ bool cSPEditorInputWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005db
     return false;
 }
 }  // namespace SP
+
+// Globals this file owns
+namespace port_005db8a0 {
+float gfPi = 3.1415927f;   // 0x01518e98
+}

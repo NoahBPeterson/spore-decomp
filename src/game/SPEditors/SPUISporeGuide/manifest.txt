@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPUISporeGuide.cpp  ?OnRelease@GuidePage@@QAE_NXZ  006725a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?OnRelease@SporeGuidePage@@QAE_NXZ  006725a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?AssignFrom@EString@@QAEPAU1@PAU1@@Z  00672880  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?FUN_00672910@@YAPAXPAX00@Z  00672910  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?CopyUninitializedDetokenizerStrings@@YA?AV?$generic_iterator@PAV?$fixed_string@_W$0CA@$00@eastl@@X@eastl@@V12@00@Z  00672c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

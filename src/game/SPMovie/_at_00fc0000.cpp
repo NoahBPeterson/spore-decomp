@@ -11,6 +11,7 @@
 #include <string.h>
 #include <emmintrin.h>
 #include <math.h>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void ** CopyRefPtrRange(void **, void **, void **);
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
@@ -258,7 +259,7 @@ struct VideoRenderable_s00fc94f0 {
     void Release();
     void Reset();
 };
-struct VideoRenderableManager_s00fc94f0 {
+struct VideoRenderableManager {
     void* mAllocator;
     void* mEmptyList;
     void* mFilledList;
@@ -301,7 +302,7 @@ struct MovieDecoder_s00fc94f0 {
     void* mVideoThreadData;                        // +0x28
     Semaphore_s00fc94f0* mEmptyVideoRenderablesSemaphore;     // +0x2c
     void* mField30;                                // +0x30
-    VideoRenderableManager_s00fc94f0* mRenderableQueue;      // +0x34
+    VideoRenderableManager* mRenderableQueue;      // +0x34
     unsigned int mNumVideoRenderables;                 // +0x38
     unsigned int mPad3c;                               // +0x3c
     unsigned int mTotalFrames;                         // +0x40
@@ -315,8 +316,7 @@ struct MovieDecoder_s00fc94f0 {
 void DecodeVideoFrame(VideoRenderable_s00fc94f0* r, MovieDecoder_s00fc94f0* dec);
 }}  // namespace rw::movie
 void ThreadRelease(rw::movie::Thread_s00fc94f0* t);
-void DestructSemaphore(rw::movie::Semaphore_s00fc94f0* s);
-void ThreadSleep(const int* pTime);
+void DestructSemaphore(void **s);
 // ---- items of slice s00fc9310 end
 
 // ---- items of slice s00fc4eb0 begin (lifted helper shapes)
@@ -683,9 +683,9 @@ struct StreamFrame {
 
 void AudioLock();                                   // 0x01133450
 void AudioUnlock();                                 // 0x01133460
-void FUN_011335a0(int stream, void* out);           // 0x011335a0
-void FUN_01133470(int value, void* out);            // 0x01133470
-void FUN_011336b0(void* stream, int flag, float v); // 0x011336b0
+int FUN_011335a0(int stream, int *out);           // 0x011335a0
+int FUN_01133470(unsigned int value, int *out);            // 0x01133470
+int FUN_011336b0(int stream, int flag, float v); // 0x011336b0
 void FUN_011339d0(void* stream, int flags);         // 0x011339d0
 void FUN_01133a20(int handle, int flags);           // 0x01133a20
 bool FUN_00fc8300(unsigned* p);                     // 0x00fc8300
@@ -693,11 +693,11 @@ uint8_t FUN_00fc8330(uint32_t* p);                  // 0x00fc8330
 // ---- items of slice s00fc7430 end
 
 // ---- items of slice s00fc1660 begin (lifted byte-exact form)
-struct C_0070f520_s00fc1660 { int FUN_0070f520(unsigned int, unsigned int); }; // 0x0070f520
+struct VecBase { int DestroyRange(unsigned int, unsigned int); }; // 0x0070f520
 // ---- items of slice s00fc1660 end
 
 // ---- items of slice s00fcb210 begin (local stand-ins for the movie timer)
-struct Stopwatch_s00fcb210 { float FUN_011e8440(); };  // 0x011e8440
+struct Stopwatch_s011e8440 { float GetElapsedTime(); };  // 0x011e8440
 struct IMovieTimerCallback_s00fcb210 {
     virtual void  v0();
     virtual void  v1();
@@ -707,7 +707,7 @@ struct IMovieTimerCallback_s00fcb210 {
 class MovieTimer_s00fcb210 {
 public:
     void*                        mAllocator;  // +0x00
-    Stopwatch_s00fcb210*         mStopwatch;  // +0x04
+    Stopwatch_s011e8440*         mStopwatch;  // +0x04
     IMovieTimerCallback_s00fcb210* mCallback; // +0x08
     float Elapsed();                          // 0x00fcc190
 };
@@ -745,7 +745,7 @@ extern "C" void __fastcall FUN_00fc1660(char* self, int edx_unused)
     t1010 = (int)CopyRefPtrRange((void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1008)));
     t1013 = (int)(*(int*)((char*)(t1007) + 4));
     t1014 = (int)(t1007);
-    ((C_0070f520_s00fc1660*)(t1014))->FUN_0070f520((unsigned int)(t1010), (unsigned int)(t1013));
+    ((VecBase*)(t1014))->DestroyRange((unsigned int)(t1010), (unsigned int)(t1013));
     t1018 = (int)(t1009 - t1008);
     t1019 = (int)(t1018 >> (int)2);
     t1020 = (int)(-t1019);
@@ -773,7 +773,7 @@ float StreamB::FUN_00fc7f90()
   StreamFrame frame;
 
   AudioLock();
-  FUN_011335a0(mField08, &frame);
+  FUN_011335a0(mField08, (int *)&frame);
   FUN_01133470(frame.mField4, &frame.mFieldC);
   AudioUnlock();
   if (frame.mFieldC == 2)
@@ -786,7 +786,7 @@ void StreamB::SetGain(float gain)
 {
   mGain20 = gain;
   AudioLock();
-  FUN_011336b0((void*)mField08, -1, mGain20);
+  FUN_011336b0((int)((void*)mField08), -1, mGain20);
   AudioUnlock();
 }
 
@@ -1011,7 +1011,7 @@ void MovieDecoder_s00fc94f0::Teardown()
             }
         }
         int pause = 0;
-        ThreadSleep(&pause);
+        EA::Thread::ThreadSleep(*(const unsigned int*)&pause);
         status = mVideoDecodeThread->GetStatus(0);
     }
 
@@ -1030,7 +1030,7 @@ void MovieDecoder_s00fc94f0::Release()
 {
     ThreadRelease(mVideoDecodeThread);
     mAllocator->Free(mVideoThreadData, 0);
-    DestructSemaphore(mEmptyVideoRenderablesSemaphore);
+    DestructSemaphore((void **)mEmptyVideoRenderablesSemaphore);
     mAllocator->Free(mField30, 0);
 
     while (mRenderableQueue->GetEmptyListSize() > 0) {
@@ -1074,7 +1074,7 @@ float MovieTimer_s00fcb210::Elapsed()
         if (!(f < 0.0f))
             return f;
     }
-    return mStopwatch->FUN_011e8440();
+    return mStopwatch->GetElapsedTime();
 }
 
 // @ 0x00fcd3c0

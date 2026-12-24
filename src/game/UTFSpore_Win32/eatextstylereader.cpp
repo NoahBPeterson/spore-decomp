@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "EA/Text/TextStyle.h"
+extern wchar_t gEmptyString16[];
 
 // ---- items of slice s008952f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline bool IsSpaceChar(wchar_t c) {
@@ -143,7 +144,7 @@ void NameStringMapDoRehash(void* pHashtable, uint32_t nNewBucketCount)
 }
 
 // 0x00895370: eastl::fixed_string<char,12,1>::fixed_string(const char*), lifted from retail.
-struct C_00942e50_s00895370 { void FUN_00942e50(unsigned int, unsigned int); };
+namespace eastl { struct String8 { eastl::String8 &assignRange(char const *, char const *); }; } using ::eastl::String8;
 
 // @ 0x00895370
 extern "C" int __fastcall FUN_00895370(char* self, int edx_unused, int a4)
@@ -171,7 +172,7 @@ extern "C" int __fastcall FUN_00895370(char* self, int edx_unused, int a4)
     t1010 = (int)strlen((const char*)(t1006));
     t1011 = (int)(t1010 + t1005);
     t1012 = (int)(t1002_r);
-    ((C_00942e50_s00895370*)(t1012))->FUN_00942e50((unsigned int)(t1005), (unsigned int)(t1011));
+    ((String8*)(t1012))->assignRange((const char *)((unsigned int)(t1005)), (const char *)((unsigned int)(t1011)));
     t1017 = (int)(t1002_r);
     return (int)(t1017);
 }
@@ -187,7 +188,7 @@ void FixedStringAssign_s00895450(void* pThis, const char* pText)
     *(uint8_t*)p[4] = 0;
     const char* pEnd = pText;
     while (*pEnd) ++pEnd;
-    // FUN_00942e50(pText, pEnd) -- copy into the inline buffer
+    // assignRange(pText, pEnd) -- copy into the inline buffer
 }
 
 // @ 0x00895450  eastl::hashtable<...>::DoCreateNode(const fixed_string&)
@@ -1611,7 +1612,6 @@ void* FUN_00897460(void* pMap, void* pHash, void* pKeyEqual);
 
 // The image's shared empty UTF-16 string sentinel (eastl::gEmptyString16 at 0x01667bac); the reader's
 // token strings are char-typed, so the sentinel is consumed as raw bytes.
-extern char g_1667bac[];
 
 // @ 0x00897530  EA::Text::TextStyleReader::TextStyleReader(StyleManager*, const char*, const char*)
 TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManager, const char* pBegin, const char* pEnd)
@@ -1621,7 +1621,7 @@ TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManage
     mLineBegin   = pBegin;
     mCurrentLine = 1;
 
-    char* pEmpty = g_1667bac;
+    char* pEmpty = ((char*)gEmptyString16);
 
     mMatchText.mpBegin    = pEmpty;
     mMatchText.mpEnd      = pEmpty;

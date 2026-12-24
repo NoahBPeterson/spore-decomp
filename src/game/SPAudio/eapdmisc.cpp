@@ -36,7 +36,7 @@ void* class_new(const char* name, void* thing, void* newmethod, void* freemethod
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(t_class* c, void* fn, t_symbol sel, int t0); } } }  // 0x00a48a30
 extern "C" int FUN_00a47f30(void* c, void* fn) throw(...);
 extern "C" int FUN_00a47f10(void* c, void* fn) throw(...);
-void* outlet_new(void* x, const char* type, void* sel);
+namespace EA { namespace Audio { namespace Eapd { struct t_object; struct t_symbol; struct t_outlet; t_outlet* outlet_new(t_object* owner, t_symbol s); } } }
 extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2) throw(...);
 void outlet_float(void* outlet, float f);
@@ -72,7 +72,7 @@ void* loadbang_new(t_symbol* s)
     void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_loadbangClass_16756a8);
     if (x != 0)
     {
-        outlet_new(x, g_bangSymbol_16758b4.s_name, g_bangSymbol_16758b4.s_thing);
+        ((void* (*)(void* x, const char* type, void* sel))&EA::Audio::Eapd::outlet_new)(x, g_bangSymbol_16758b4.s_name, g_bangSymbol_16758b4.s_thing);
         return x;
     }
     return x;
@@ -211,7 +211,7 @@ void* cputime_new()
     {
         t_symbol local1;
         t_symbol* f = EA::Audio::Eapd::gensym(&local1, "float");
-        outlet_new(x, f->s_name, f->s_thing);
+        ((void* (*)(void* x, const char* type, void* sel))&EA::Audio::Eapd::outlet_new)(x, f->s_name, f->s_thing);
 
         t_symbol* b2 = EA::Audio::Eapd::gensym(&local1, "bang2");
         t_symbol local2;

@@ -23,7 +23,7 @@ class Stopwatch
 
     float FUN_011e8440(); // Stopwatch::ElapsedF
 
-    virtual void Destroy(int a);        // +0x00 (deleting-ish dtor)
+    virtual void Release(int a);        // +0x00 (deleting-ish dtor)
 
     // The other rw::core::timer virtuals (interfaces): they keep a null check on the pointer alive.
     virtual void v04(unsigned char a, unsigned char b, unsigned char c, unsigned char d, unsigned int e);
@@ -179,7 +179,7 @@ class MovieDecoder
     void PrepareDecoder(int* a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
     void Shutdown();                               // 0x00fc96d0
-    void Destroy();                                // 0x00fc97a0
+    void Release();                                // 0x00fc97a0
 };
 
 class MovieRenderer
@@ -239,7 +239,7 @@ class MovieTimer
     IMovieTimerCallback* mCallback; // +0x08
 
     MovieTimer* Ctor(ICoreAllocator* allocator);   // 0x00fcc0b0
-    void  Destroy();                               // 0x00fcc100
+    void  Release();                               // 0x00fcc100
     void  Update();                                // 0x00fcc150
     void  Sync();                                  // 0x00fcc180
     float Elapsed();                               // 0x00fcc190
@@ -391,7 +391,7 @@ class MoviePlayer
     void Tick();                      // 0x00fcb6e0
     void TickReverse();               // 0x00fcb710
     void Shutdown();                  // 0x00fcb740
-    void Destroy();                   // 0x00fcb860
+    void Release();                   // 0x00fcb860
     bool PreparePlayer(int flag);     // 0x00fcb920
 };
 
@@ -416,12 +416,12 @@ using namespace rw::core::filesys;
 using rw::SList;
 
 // @ 0x00fcc100
-void MovieTimer::Destroy()
+void MovieTimer::Release()
 {
     mCallback = 0;
     if (mStopwatch != 0)
     {
-        mStopwatch->Destroy(0);
+        mStopwatch->Release(0);
         mAllocator->Free(mStopwatch, 0);
         mStopwatch = 0;
     }

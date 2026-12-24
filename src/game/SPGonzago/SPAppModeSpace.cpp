@@ -329,9 +329,7 @@ struct cSPUISpace_s0106_78e0 {  // defined in SPGonzago/SPUISpace.cpp
 struct cSPUISpace_s0106_a0a0 {  // defined in SPGonzago/SPUISpace.cpp
     void FUN_0106ab20(int);  // 0x0106ab20
 };
-struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void f();  // 0x0083c750
-};
+#include "EA/ArgScript/cCommandBase.h"
 struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
     void Free(cDescNode*);  // 0x00e4b990
 };
@@ -7859,7 +7857,7 @@ void __stdcall cAppModeSpace_LoadStateMachine(int mode)
     }
 
     GameInputManager()->InstallStateMachine(&f[0x1c / 4], 0, 0);
-    ((S_0083c750*)&f[0x14 / 4])->f();
+    ((EA::ArgScript::cCommandBase*)&f[0x14 / 4])->EA::ArgScript::cCommandBase::~cCommandBase();
     ((cDescTree*)&f[0x44 / 4])->Free((cDescNode*)(f[0x50 / 4]));
     ((BuilderCleanup*)&f[0x28 / 4])->Destroy(f[0x34 / 4]);
 }

@@ -12,7 +12,7 @@
 ../src/game/SPBake/_at_00530000.cpp  ?Set@cColor32@ns53e120@@QAEPAU12@EEEE@Z  0053e190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?ApplyMask@cPaintKey@ns53e120@@QAEEE@Z  0053e3a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?ResetOffset@cPaintVarCtx@ns53e120@@QAEXXZ  0053eca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00530000.cpp  ??0cSPSkinPaintParticle@ns53d2b0@@QAE@M@Z  0053d2b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ??0cBakeQueue@ns53d2b0@@QAE@M@Z  0053d2b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?End@EvalGuard@ns53eda0@@QAEXXZ  0053f4c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ??0Big50@ns536d40@@QAE@PAURefTarget@1@PAX@Z  00537c90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?CreateBig50@@YAPAUBig50@ns536d40@@PAURefTarget@2@PAX@Z  00537c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

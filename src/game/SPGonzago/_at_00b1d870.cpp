@@ -209,7 +209,7 @@ public:
 class PaintHandler {
 public:
     ~PaintHandler();
-    virtual void Dispatch(uint32_t id, uint32_t data);
+    virtual void Dispatch(uint32_t id, uint32_t data) = 0;
     bool HandleGonzagoMessage(uint32_t id, uint32_t data);   // 0x00b1e020
 
     int   m20;                        // 0x04  current play mode

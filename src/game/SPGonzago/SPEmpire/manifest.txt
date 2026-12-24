@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30820@Mission@@QAEPAHH@Z  00c30820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireIsPlayerCurrentStar@4  00c308b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c308e0@cEmpire@@QAEHPAUObj@@@Z  00c308e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c308e0@cEmpire@@QAEHPAUcRewardTierOwner@@@Z  00c308e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30910@@YIXPAUcEmpire@@@Z  00c30910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30930@@YIXPAUcEmpire@@@Z  00c30930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30970@@YIXPAUcEmpire@@@Z  00c30970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -9,14 +9,14 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c309b0@cEmpire@@QAEXI@Z  00c309b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30bb0@@YIXPAUcEmpire@@@Z  00c30bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30bd0@@YIPAXPAUcEmpire@@@Z  00c30bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30c10@cEmpire@@QAEXPAUObj@@@Z  00c30c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30c10@cEmpire@@QAEXPAUcRewardTierOwner@@@Z  00c30c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireFUN_00c30c60@4  00c30c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireFUN_00c30c80@4  00c30c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30e80@@YIIPAUcEmpire@@@Z  00c30e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireDebugArchetype@@YIPBDPAUcEmpire@@@Z  00c30eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30fa0@cEmpire@@QAEXPBUVec3@@@Z  00c30fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31470@cEmpire@@QAE_NPAUcCivData@@@Z  00c31470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?SetHomePlanet@cEmpire@@QAEXPAUObj@@@Z  00c316c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?SetHomePlanet@cEmpire@@QAEXPAUcRewardTierOwner@@@Z  00c316c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireGetHomePlanet@4  00c31730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  @cEmpireGetBackgroundFighterDPS@4  00c31890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireGetBackgroundBomberDPS@@YIMPAUcEmpire@@@Z  00c318c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -35,8 +35,8 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?Ret_01065360@cEmpireC@@QAE_NHPAX@Z  01065360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?Swap_01065510@cString12@@QAEXPAV1@@Z  01065510  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireHasDemandForTributeExpired@@YI_NPAUcEmpire@@@Z  00c30b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30890@Mission@@QAEXXZ  00c30890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30860@Mission@@QAEXH@Z  00c30860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?HasRelationshipWarning@Mission@@QAEXXZ  00c30890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?SetRelationshipWarning@Mission@@QAEXH@Z  00c30860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFindNearestCity@@YIPAUcCivData@@PAUcEmpire@@UVec3@@@Z  00c313d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireWarnPlayer@@YIXPAUcEmpire@@@Z  00c314a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  _FUN_00c33820  00c33820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

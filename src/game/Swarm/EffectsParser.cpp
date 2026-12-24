@@ -29,7 +29,7 @@ struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
 namespace EA {
 namespace Swarm {
 struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
-    int MapFindB(char const*, int);  // 0x00a6eb60
+    int FindComponent(char const*, int);  // 0x00a6eb60
     __int64 LookupRes(int, char const*);  // 0x00a6ec40
 }; } }
 extern "C" int ParseEnum(char const*, int*) throw(...);  // 0x00840bb0
@@ -144,7 +144,7 @@ struct DrawInfoTarget;
 }
 namespace EA {
 namespace Swarm {
-class cEffectsParser_s00a6_dfc0 { public:
+class cEffectsParser_s535880 { public:
     char      _pad00[0x10];
     unsigned  mFlags;               // +0x10
     char      _pad14[0x0c];
@@ -161,10 +161,10 @@ class cEffectsParser_s00a6_dfc0 { public:
 
     long long EffectsMapID(const char* s);                          // 00a6e600
     long long MapFindA(const char* s);                              // 00a6eaf0
-    long long MapFindB(const char* s, int idx);                     // 00a6eb60
+    long long FindComponent(const char* s, int idx);                     // 00a6eb60
     long long MapFindC(const char* s, int idx);                     // 00a6ebd0
     void      ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t); // 00a6ed80 0x00a6ed80
-    int       GetInheritedA(int a, int depth, void* c);             // 00a6f090
+    int       GetInheritedDescription(int a, int depth, void* c);             // 00a6f090
     int       GetInheritedB(int a, int depth, void* c);             // 00a6f0d0
 };
 }
@@ -213,7 +213,7 @@ struct HashTable {
         bool operator!=(const iterator& o) const { return mpNode != o.mpNode; }
     };
 
-    iterator find(const EString_s00a6_f110__g7& key) const;             // 0x7e2ea0 (sret, ret 8)
+    HashTable::iterator find(char const *const &key);             // 0x7e2ea0 (sret, ret 8)
     iterator end() const
     {
         iterator it;
@@ -266,7 +266,7 @@ struct FVec_s00a6_f110__g7 {
     float* b; float* e; float* c;
     ~FVec_s00a6_f110__g7() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
-struct DescRec_s00a6_f110__g7 {
+struct Instance_e4b0 {
     int        type;                                     // +0x00
     u32        flags;                                    // +0x04
     cTransform_s00a6_f110__g7 xf;                                       // +0x08
@@ -282,20 +282,20 @@ struct DescRec_s00a6_f110__g7 {
     char       pad3[0x80 - 0x7a];
     int        field80;                                  // +0x80
 
-    DescRec_s00a6_f110__g7();                                           // 0x00a6e4b0
-    DescRec_s00a6_f110__g7(const DescRec_s00a6_f110__g7&);                             // 0x00a6a2f0
+    Instance_e4b0();                                           // 0x00a6e4b0
+    Instance_e4b0(const Instance_e4b0&);                             // 0x00a6a2f0
 };
 struct RecVec {
-    DescRec_s00a6_f110__g7* begin;                                      // +0x00
-    DescRec_s00a6_f110__g7* end;                                        // +0x04
-    DescRec_s00a6_f110__g7* cap;                                        // +0x08
-    void PushEnd(DescRec_s00a6_f110__g7* pos, const DescRec_s00a6_f110__g7& v);        // 0x00a6fae0
-    void push_back(const DescRec_s00a6_f110__g7& v)
+    Instance_e4b0* begin;                                      // +0x00
+    Instance_e4b0* end;                                        // +0x04
+    Instance_e4b0* cap;                                        // +0x08
+    void PushEnd(Instance_e4b0* pos, const Instance_e4b0& v);        // 0x00a6fae0
+    void push_back(const Instance_e4b0& v)
     {
         if (end < cap) {
-            DescRec_s00a6_f110__g7* p = end;
+            Instance_e4b0* p = end;
             end = p + 1;
-            new (p) DescRec_s00a6_f110__g7(v);
+            new (p) Instance_e4b0(v);
         } else {
             PushEnd(end, v);
         }
@@ -324,7 +324,7 @@ struct cEffectsParser_s00a6_f110__g7 {
 
 // @ 0x00a6ed80
 namespace EA { namespace Swarm {
-void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t)
+void cEffectsParser_s535880::ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t)
 {
     void* self = this;
     char* ebp = (char*)self;
@@ -426,12 +426,12 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
 
 // @ 0x00a6f090
 namespace EA { namespace Swarm {
-int cEffectsParser_s00a6_dfc0::GetInheritedA(int a, int depth, void* c)
+int cEffectsParser_s535880::GetInheritedDescription(int a, int depth, void* c)
 {
     do {
         if (depth < 3)
             break;
-        int idx = MapFindB(*(const char**)(a + 8), (int)c);
+        int idx = FindComponent(*(const char**)(a + 8), (int)c);
         if (idx < 0)
             break;
         char* coll = *(char**)((char*)this + 0x20);
@@ -443,7 +443,7 @@ int cEffectsParser_s00a6_dfc0::GetInheritedA(int a, int depth, void* c)
 
 // @ 0x00a6f0d0
 namespace EA { namespace Swarm {
-int cEffectsParser_s00a6_dfc0::GetInheritedB(int a, int depth, void* c)
+int cEffectsParser_s535880::GetInheritedB(int a, int depth, void* c)
 {
     do {
         if (depth < 3)
@@ -610,7 +610,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 // @ 0x00a6f930
 void** HashTable::FindOrInsert(const EString_s00a6_f110__g7& key)
 {
-    iterator it = find(key);
+    iterator it = find((const char *const &)key);
     if (it.mpNode != end().mpNode)
         return (void**)((char*)it.mpNode + 0x10);
 
@@ -628,7 +628,7 @@ void DescInstaller::InstallA(const char* name, int index, int arg)
     MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesA[index];
-    HashTable::iterator it = table->find(mName);
+    HashTable::iterator it = table->find((const char *const &)mName);
     if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         void* value = mFactory->CreateDescription(index, arg);
         *table->FindOrInsert(mName) = value;
@@ -642,7 +642,7 @@ void DescInstaller::InstallB(const char* name, int index, int arg)
     MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesB[index];
-    HashTable::iterator it = table->find(mName);
+    HashTable::iterator it = table->find((const char *const &)mName);
     if (it.mpNode == table->mpBucketArray[table->mnBucketCount]) {
         int value = PV2<int>(mFactory, 0x24, index, arg);
         *table->FindOrInsert(mName) = (void*)value;
@@ -651,8 +651,8 @@ void DescInstaller::InstallB(const char* name, int index, int arg)
 
 // @ 0x00a6fc30
 void cEffectsParser_s00a6_f110__g7::AddDescription(cArguments* args, const char* name, int type, bool flag)
-{    DescRec_s00a6_f110__g7 rec;
-    rec.field80 = ((EA::Swarm::cEffectsParser*)this)->MapFindB(name, type);
+{    Instance_e4b0 rec;
+    rec.field80 = ((EA::Swarm::cEffectsParser*)this)->FindComponent(name, type);
     if (rec.field80 < 0)
         return;
 
@@ -671,7 +671,7 @@ void cEffectsParser_s00a6_f110__g7::AddDescription(cArguments* args, const char*
 // @ 0x00a6fd40
 void cEffectsParser_s00a6_f110__g7::AddAnonDescription(cArguments* args, int a, int b, bool flag)
 {
-    DescRec_s00a6_f110__g7 rec;
+    Instance_e4b0 rec;
     int value = PV2<int>(mFactory, 0x1c, a, b);
     rec.field80 = value;
     rec.type = a;

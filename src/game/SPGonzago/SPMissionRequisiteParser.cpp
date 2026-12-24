@@ -7,10 +7,10 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00681a10(void*);
 #pragma warning(disable : 4100)
@@ -26,7 +26,6 @@ struct cReqVec;
 void  __stdcall FUN_00fef9f0(u32, void*);
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
-extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00fef7d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00681a10(void*);
@@ -171,7 +170,7 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
     int cap = (cnt == 0) ? 1 : cnt * 2;
     cReqElem* buf = 0;
     if (cap != 0)
-        buf = (cReqElem*)operator_new(cap * 0x38, "Simulator", 0, 0,
+        buf = (cReqElem*)operator new[](cap * 0x38, "Simulator", 0, 0,
                                      (const char*)0x13ebb38, 0xd1);
     cReqElem* old = mpBegin;
     cReqElem* r1 = (cReqElem*)FUN_00fef7d0(old, pos, buf);

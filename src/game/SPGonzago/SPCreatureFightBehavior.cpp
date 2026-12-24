@@ -3,8 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1601760[];
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -23,6 +23,7 @@ extern "C" char g_1601760[];
 #include "SP/cPropertyList.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/PropertyHelpers.h"
+namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { void * TribeModeStrategy(); }
 struct ListEntry;
 struct Vec3f;
@@ -36,7 +37,7 @@ struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
 struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
     void FUN_00acd2d0(void*);  // 0x00acd2d0
 };
-struct RawList {  // defined in SPGonzago/_at_00bc0000.cpp
+struct VignetteList {  // defined in SPGonzago/_at_00bc0000.cpp
     ListEntry* Insert(char const*, unsigned int, int, int);  // 0x00bcb0b0
 };
 struct VObj;
@@ -91,10 +92,8 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FUN_00c12410(unsigned int const*, float, char, char, char, char, char);  // 0x00c12410
     unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
 };
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
     unsigned int CurrentId();  // 0x00bc9b10
 };
@@ -121,7 +120,7 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
     void* GetTargetAsCreature();  // 0x00c0ee70
 };
-struct cCreatureView_s00c2_3750 {  // defined in SPGonzago/SPCreatureCitizen.cpp
+struct Citizen_s00db_10d0 {  // defined in SPGonzago/SPCreatureCitizen.cpp
     unsigned int GetCreatureToolInteraction();  // 0x00c23750
 };
 namespace SP { class cSPCreatureBase_s00d6_61a0; }
@@ -774,7 +773,6 @@ struct FieldHolder {        // object owning a dword at +0x3f8
     U8  mPad00[0x3f8];
     U32 mField3F8;
 };
-void* __cdecl memcpy(void* dst, const void* src, U32 n);
 struct FnNukeTree { void __thiscall f(void* node); };
 struct FnClearSlot { void __thiscall f(const void* src); };
 struct FnMoveSlot  { void __thiscall f(const void* src); };
@@ -807,7 +805,7 @@ struct FindKey {
     void* mpObject;
     void* mpCreature;
 };
-extern "C" void  FUN_00b3d480(void* p);
+extern "C" void  CastingManager(void* p);
 // ---- items of slice s00d67140 end
 
 // ---- items of slice s00d67d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1121,14 +1119,14 @@ namespace SP {
 struct CooldownNode { CooldownNode* mpNodeRight; CooldownNode* mpNodeLeft; CooldownNode* mpNodeParent; int mColor; int first; float second; };
 }
 namespace SP {
-CooldownNode* RBTreeIncrement(const CooldownNode* p);  // eastl::RBTreeIncrement 0x921580
+RBNode *RBTreeIncrement(RBNode *p);  // eastl::RBTreeIncrement 0x921580
 }
 namespace SP {
 struct CooldownIter {
     CooldownNode* mpNode;
     CooldownIter(CooldownNode* p) : mpNode(p) {}
     CooldownIter(const CooldownIter& x) : mpNode(x.mpNode) {}
-    CooldownIter& operator++() { mpNode = RBTreeIncrement(mpNode); return *this; }
+    CooldownIter& operator++() { mpNode = (SP::CooldownNode *)(RBTreeIncrement((SP::RBNode *)mpNode)); return *this; }
     bool operator!=(const CooldownIter& x) const { return mpNode != x.mpNode; }
 };
 }
@@ -1193,7 +1191,6 @@ namespace SP {
 struct RandomLinearCongruential { double RandomDoubleUniform(); };
 }
 namespace SP {
-extern RandomLinearCongruential sMathRandom;          // 0x1601760
 }
 namespace SP {
 extern char g_CreatureGameMode;                        // 0x1654c10
@@ -1240,7 +1237,7 @@ namespace SP {
 int        FUN_00d66710(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t, int* prevIdx, float* maxR, float* minR);
 }
 namespace SP {
-float      FUN_00d65530(float base, bool b);
+} long double FUN_00d65530(float base, char b); namespace SP { using ::FUN_00d65530;
 }
 namespace SP {
 cSPCreatureBase_s00d6_7d30* FUN_00d66600(cSPCreatureBase_s00d6_7d30* c, int tgt);
@@ -1524,7 +1521,7 @@ namespace SP {
 Obj*     CheckForNewTarget(cSPCreatureBase_s00d6_97a0* c, Obj* o, int hint);
 }
 namespace SP {
-Obj*     FUN_00b3d480();                                   // 0x00b3d480
+                                   // 0x00b3d480
 }
 namespace SP {
 void     FUN_00d66e10(cSPCreatureBase_s00d6_97a0* c, int slot);
@@ -1599,7 +1596,7 @@ void FUN_00d65500(int param)
 // @ 0x00d65530
 long double FUN_00d65530(float base, char doubled)
 {
-  RNG* rng = (RNG*)g_1601760;
+  RNG* rng = (RNG*)&SP::sMathRandom;
   uint32_t r = ((EA::Random::RandomLinearCongruential*)rng)->RandomUint32Uniform(gRandomMax);
   float value = (float)(gRandomBase + (int)r) * 0.001f + base;
   if (doubled)
@@ -1794,7 +1791,6 @@ struct Creature {
 struct PlanetModel {
     Vector3_s00d65870 FindPosition(const Vector3_s00d65870& vPosition, float fMin, float fMax, float a, float b);  // 0x00b81780
 };
-PlanetModel* GetPlanetModel();                                      // 0x00b3d350
 float __cdecl GetAverageTime(int n, Creature* pCreature);           // 0x00d38a30
 extern float gfApproachDistance;                                    // 0x01582e94
 struct ApproachInfo {
@@ -1819,7 +1815,7 @@ bool __cdecl UpdateApproach(ApproachInfo& info, Creature& creature)
                 return true;
         }
         if (GetAverageTime(5, &creature) < info.mfTime && fDistance > gfApproachDistance * gfApproachDistance) {
-            creature.MoveTo(2, GetPlanetModel()->FindPosition(pTarget->GetPosition(), spatial.GetRadius(), spatial.GetRadius() + 2.0f, 1.0f, 2.0f));
+            creature.MoveTo(2, ((PlanetModel*)SP::PlanetModel())->FindPosition(pTarget->GetPosition(), spatial.GetRadius(), spatial.GetRadius() + 2.0f, 1.0f, 2.0f));
             if (!spatial.IsMoving())
                 creature.SetIdle(0);
             return true;
@@ -2513,7 +2509,7 @@ void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightActi
         void* o = ((FnC0EE60*)c)->f();
         if (o != 0) {
             void* r = ((VT*)o)->q03(0);
-            SP::FUN_00b3d480();
+            SP::CastingManager();
             ((FnACA360*)r)->f();
         }
     }
@@ -2633,7 +2629,7 @@ void FindGroup(Creature* creature)
         }
     }
 
-    group = ((::RawList*)manager)->Insert((char const*)(0x60995fc), 0x20, 0xce9f6639, (int)("Fight"));
+    group = ((::VignetteList*)manager)->Insert((char const*)(0x60995fc), 0x20, 0xce9f6639, (int)("Fight"));
 
     SlotPayload* slot = FUN_00d67660();
     ((FightGroup_s00d6_7140*)group)->mSlot1A4 = slot->mToken;
@@ -3188,7 +3184,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             float jumpChance = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x4f7cf2c, 0.25f);
             if (!((C_s00c0_bd70*)self)->Flag388() && self->mpTuning->m58c > 1.5258789e-05f
                 && (((self->mStateFlags >> 8) & 1) || self->FUN_00c0b780())
-                && jumpChance > sMathRandom.RandomDoubleUniform()
+                && jumpChance > SP::sMathRandom.RandomDoubleUniform()
                 && targetCreature && self->CanReach(targetCreature, mem->m54, 0.0f)) {
                 Loco_s00d6_7d30* tl = &targetCreature->mLoco;
                 self->TryJumpToTarget(0, targetPos, ((cLocomotiveObject_s00d6_7d30*)tl)->GetVelocity(), tl->GetRadius(), 0);
@@ -3330,12 +3326,12 @@ struct WorldManager_s00d695a0 {                        // returned by 0x00b3d480
     void FUN_00acd2d0(void* obj);                      // 0x00acd2d0, thiscall ret 4
 };
 
-struct Container_s00d695a0 {                           // returned by 0x00b3d2b0
+namespace SP { class cBundleManager { public:                           // returned by 0x00b3d2b0
     void*      FUN_00ac79d0();                         // 0x00ac79d0 ([+0x1c]+0x34)
     void       FUN_00ac7de0(void* obj, void* container);  // thiscall, ret 8
-};
+}; } using ::SP::cBundleManager;
 
-struct cSPCreatureBase_s00d695a0 {
+struct cCreature {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
     virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
     virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
@@ -3398,23 +3394,23 @@ struct BehaviorArg_s00d695a0 {       // the node's argument record
 };
 
 // ---- callees
-void  FindGroup(cSPCreatureBase_s00d695a0* c);                       // 0x00d67700
-WorldManager_s00d695a0* FUN_00b3d480();                              // 0x00b3d480 (global getter)
-Container_s00d695a0* FUN_00b3d2b0();                                 // 0x00b3d2b0 (global getter)
+void  FindGroup(cCreature* c);                       // 0x00d67700
+WorldManager_s00d695a0* CastingManager();                              // 0x00b3d480 (global getter)
+namespace SP { cBundleManager* BundleManager(); } using ::SP::BundleManager;                                 // 0x00b3d2b0 (global getter)
 
 extern float DAT_0147bc0c;
 extern float DAT_01473c70;      // 10.0f
 extern int   DAT_01581288;      // game property set
 extern char  DAT_01581254[];    // RandomInRange constant
 
-static HandleList_s00d695a0* HandleListAt(cSPCreatureBase_s00d695a0* self)
+static HandleList_s00d695a0* HandleListAt(cCreature* self)
 {
     return (HandleList_s00d695a0*)((uint8_t*)self + 0x34);
 }
 // ---- items of slice s00d695a0 end
 
 // @ 0x00d695a0
-bool FUN_00d695a0(cSPCreatureBase_s00d695a0* self, int, int, int, int,
+bool FUN_00d695a0(cCreature* self, int, int, int, int,
                   FightState_s00d695a0* st, BehaviorArg_s00d695a0* arg)
 {
     if (st != 0) {
@@ -3453,7 +3449,7 @@ bool FUN_00d695a0(cSPCreatureBase_s00d695a0* self, int, int, int, int,
         self->SetTarget(target, 1, 1);
 
         if (self->mLoco.IsMovingFast()) {
-            FUN_00b3d480()->FUN_00acd2d0(target->GetHandle());
+            CastingManager()->FUN_00acd2d0(target->GetHandle());
         }
 
         FindGroup(self);
@@ -3493,8 +3489,8 @@ bool FUN_00d695a0(cSPCreatureBase_s00d695a0* self, int, int, int, int,
 
         void* pObj = HandleListAt(self)->FUN_00cee330();
         if (pObj != 0) {
-            Container_s00d695a0* pContainer = FUN_00b3d2b0();
-            FUN_00b3d2b0()->FUN_00ac7de0(pObj, pContainer->FUN_00ac79d0());
+            cBundleManager* pContainer = BundleManager();
+            BundleManager()->FUN_00ac7de0(pObj, pContainer->FUN_00ac79d0());
         }
     }
 
@@ -3609,8 +3605,8 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 Obj* newT = CheckForNewTarget(self, targetObj, st->mHintArg);
                 if (newT) {
                     if (self->mLoco.IsMovingFast()) {
-                        ((::GameCreature*)FUN_00b3d480())->FUN_00aca360((void*)(targetObj->GetHandle()));
-                        ((::VO*)FUN_00b3d480())->FUN_00acd2d0((void*)(newT->GetHandle()));
+                        ((::GameCreature*)CastingManager())->FUN_00aca360((void*)(targetObj->GetHandle()));
+                        ((::VO*)CastingManager())->FUN_00acd2d0((void*)(newT->GetHandle()));
                     }
                     self->SetTarget(newT, 1, 1);
                     st->mB24 = false;
@@ -3630,7 +3626,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     }
 
     if (self->mLoco.IsMovingFast()) {
-        if (((cCreatureView_s00c2_3750*)self)->GetCreatureToolInteraction()) {
+        if (((Citizen_s00db_10d0*)self)->GetCreatureToolInteraction()) {
             Vec3 p = *self->mLoco.GetPosition();
             if (st->mStratHandle == 0) {
                 st->mStratHandle = Instance()->mMgr->FUN_00bc2240(0xad1a17d, p);
@@ -3896,3 +3892,7 @@ extern const uint32_t kMaxFightSlotCount = 31;
 namespace SP { float DAT_01485544 = 0.75f; }  // 0x01485544
 namespace SP { float DAT_015d9c6c = 0.0f; }  // 0x015d9c6c
 namespace SP { Vec3 DAT_0169ecbc; }  // 0x0169ecbc
+
+// Globals this file owns
+float DAT_0147bc0c = 3.402823466e+38f;   // 0x0147bc0c
+char DAT_01581254[8];   // 0x01581254

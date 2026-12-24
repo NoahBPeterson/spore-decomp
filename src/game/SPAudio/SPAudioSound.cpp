@@ -27,8 +27,8 @@ struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
 #define VP16 VP8 VP8
 namespace EA {
 namespace Audio {
-struct Sound_s00a4_0cd0 {
-    char ConfigureSound();                                       // 0x00a20060
+}} struct Sound2 {
+    bool ConfigureSound();                                       // 0x00a20060
     void TickInternal(int a, float b, int c);                    // 0x00a1c710
     void SetPropertyInternal(int key, float v, int arg);         // 0x00a1d9c0
     void Stop(int a, char flags);                                // 0x00a1bba0
@@ -36,7 +36,7 @@ struct Sound_s00a4_0cd0 {
     char Start_1b8a0(double v);                                  // 0x00a1b8a0
     char Check_ef6410();                                         // 0x00ef6410
     void Dtor_8dde10();                                          // 0x008dde10
-};
+}; namespace EA { namespace Audio { using ::Sound2;
 }
 }
 namespace EA {
@@ -212,7 +212,7 @@ public:
 bool SP::Audio::cSound::Init()
 {
     *(int*)((char*)this + 0x1dec) = 6;
-    if (((EA::Audio::Sound_s00a4_0cd0*)this)->Init_1b730()) return true;
+    if (((EA::Audio::Sound2*)this)->Init_1b730()) return true;
     return false;
 }
 
@@ -222,7 +222,7 @@ bool SP::Audio::cSound::Start(double v)
     int* s = SP::Audio::SPGetSystem();
     int id = ((int(__thiscall*)(int*))(*((int**)s))[0x210 / 4])(s);
     *(int*)((char*)this + 0x2ba0) = id;
-    if (((EA::Audio::Sound_s00a4_0cd0*)this)->Start_1b8a0(v)) return true;
+    if (((EA::Audio::Sound2*)this)->Start_1b8a0(v)) return true;
     return false;
 }
 
@@ -230,14 +230,14 @@ bool SP::Audio::cSound::Start(double v)
 void SP::Audio::cSound::StopThunk(int a, char flags)
 {
     if (flags && *(char*)((char*)this + 0x2ba5)) flags = 0;
-    ((EA::Audio::Sound_s00a4_0cd0*)this)->Stop(a, flags);
+    ((EA::Audio::Sound2*)this)->Stop(a, flags);
 }
 
 // @ 0x00a41a20
 void SP::Audio::cSound::SetPropertyInternal(int key, float value, int arg)
 {
     if (key != 0x771119f4) {
-        ((EA::Audio::Sound_s00a4_0cd0*)this)->SetPropertyInternal(key, value, arg);
+        ((EA::Audio::Sound2*)this)->SetPropertyInternal(key, value, arg);
         return;
     }
     *(unsigned char*)((char*)this + 0x2ba4) = (unsigned char)(value != 0.0f);
@@ -251,13 +251,13 @@ void SP::Audio::cSound::TickInternal(int a, float b, int c)
         int* s = SP::Audio::SPGetSystem();
         int id = ((int(__thiscall*)(int*))(*((int**)s))[0x210 / 4])(s);
         if (id == *(int*)((char*)this + 0x2ba0) || *(char*)((char*)this + 0x2ba4) != 0) {
-            if (((EA::Audio::Sound_s00a4_0cd0*)this)->Check_ef6410()) {
+            if (((EA::Audio::Sound2*)this)->Check_ef6410()) {
                 if (this->Slot8(5, 0)) {
                     this->Slot7(0, 5, -1.0f, 1);
                 }
             }
         } else {
-            if (!((EA::Audio::Sound_s00a4_0cd0*)this)->Check_ef6410()) {
+            if (!((EA::Audio::Sound2*)this)->Check_ef6410()) {
                 ((SP::Audio::SubObj*)(void*)((char*)this + 4))->Slot3(0x25df0108, 0, 1);
                 this->Slot32(3, 1);
                 return;
@@ -273,7 +273,7 @@ void SP::Audio::cSound::TickInternal(int a, float b, int c)
 // @ 0x00a41b60
 unsigned char SP::Audio::cSound::ConfigureSound()
 {
-    if (!((EA::Audio::Sound_s00a4_0cd0*)this)->ConfigureSound()) return 0;
+    if (!((EA::Audio::Sound2*)this)->ConfigureSound()) return 0;
     char* ps = (char*)this + 0xe4;
     ((SP::Audio::cPropertySet*)ps)->Set(0x771119f4, (char*)this + 0x2ba4);
     ((SP::Audio::cPropertySet*)ps)->Set(0x6dbb22a, (char*)this + 0x2ba5);

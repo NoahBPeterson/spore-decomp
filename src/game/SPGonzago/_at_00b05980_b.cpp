@@ -73,8 +73,8 @@ void** RefVec::F05b40(void** pos, void** value) {
 
 struct Pair { void* a; void* b; };
 
-struct GlyphVec { void* begin; void* end; void* cap; };
-struct GlyphSub { void assign(const GlyphSub& other); };   // vector<GlyphInfo>::operator= @0xac44a0
+struct GlyphVec { void* begin; void* end; void* cap;  public: GlyphVec &assignVec(GlyphVec const &other);
+};
 struct GlyphElem {
     uint32_t f00;   // +0x00
     uint8_t  f04;   // +0x04
@@ -90,7 +90,7 @@ GlyphElem* FUN_00b06500(GlyphElem* first, GlyphElem* last, GlyphElem* dst) {
     if (first != last) {
         do {
             dst->f04 = first->f04;
-            ((GlyphSub*)&dst->vec)->assign(*(GlyphSub*)&first->vec);
+            ((GlyphVec*)&dst->vec)->assignVec((const GlyphVec &)(*(GlyphVec*)&first->vec));
             dst->f1c = first->f1c;
             dst->f20 = first->f20;
             first = (GlyphElem*)((char*)first + 0x24);
@@ -106,7 +106,7 @@ GlyphElem* FUN_00b06550(GlyphElem* first, GlyphElem* last, GlyphElem* dst) {
             last = (GlyphElem*)((char*)last - 0x24);
             dst  = (GlyphElem*)((char*)dst - 0x24);
             dst->f04 = last->f04;
-            ((GlyphSub*)&dst->vec)->assign(*(GlyphSub*)&last->vec);
+            ((GlyphVec*)&dst->vec)->assignVec((const GlyphVec &)(*(GlyphVec*)&last->vec));
             dst->f1c = last->f1c;
             dst->f20 = last->f20;
         } while (last != first);

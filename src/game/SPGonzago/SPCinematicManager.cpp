@@ -3,6 +3,7 @@
 // src/game/include where they exist; the local stand-ins below are kept until their canonical classes are migrated.
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/ArgScript/cCommandBase.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <stdarg.h>
@@ -40,19 +41,19 @@
 #include "SP/StrWriter.h"
 #include "Spui/SPUIHelpers.h"
 #include "SP/MathUtilities.h"
+#include "SP/PropertyHelpers.h"
+namespace SP { bool GetPropertyAsText(cPropertyList*, unsigned int, cString*); }
+namespace SP { bool GetPropertyAsKey(cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }
 float AngleStepToward(float, float, float);
 int Sprintf8(char *, char const *, ...);
 void WriteFloatArray(int, char const *, float const *, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString;
-struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
+struct RawVec64 {  // defined in SPBake/SmallFunctions.cpp
     void F();  // 0x0045d750
 };
-struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+struct TripleVector_004e19a0 {  // defined in SPBake/SmallFunctions.cpp
     void F();  // 0x00540520
-};
-struct cIMetaCommand_s0083_c7f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void OnRegister(int, int);  // 0x0083c7f0
 };
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 unsigned short* WSearch(unsigned short*, unsigned short*, unsigned short*, unsigned short*);  // 0x004297f0
@@ -67,7 +68,7 @@ struct WStr {
     void AppendVPrintf(const wchar_t* fmt, va_list args);   // 0x004234b0
 };
 
-extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
+extern "C" char vtbl_cLocaleChangeMessage[];
 extern "C" char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
 extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 struct Holder {
@@ -104,7 +105,6 @@ struct WString {
 static const char g_EditorName[] = "Editor";     // "Editor"
 static const char g_AllocatorHdr[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // ".../EASTL/include/EASTL/allocator.h"
 typedef uint16_t wchar16;
-extern wchar16    g_EmptyWStr[];      // shared 1-char empty string storage
 template <class T> static inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 static inline wchar16* WCopy(const wchar16* first, const wchar16* last, wchar16* dest)
 {
@@ -196,17 +196,18 @@ class cAudioSystem {
 extern "C" cAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyWString[];   // 0x01667BAC
+extern "C" char const kEditorAllocName[];
+extern wchar_t gEmptyString16[];
 template <class T> inline const T& Max_s0042_3110(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline const T& Min(const T& a, const T& b) { return (a < b) ? a : b; }
 // ---- items of slice s00423110 end
 
 // ---- items of slice s004292a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct ByteFixedBuf {
+struct Elem24 {
     char* mBegin; char* mEnd; char* mCap; int pad; char* mFixed;
     void ReleaseHeap();
-    ByteFixedBuf* DeletingDtor(uint32_t flags);
-    ByteFixedBuf* Identity(int unused);
+    Elem24* DeletingDtor(uint32_t flags);
+    Elem24* Identity(int unused);
     void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; operator delete[](q); } }
     void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; operator delete[](q); } }
 };
@@ -299,7 +300,6 @@ struct ColladaExport {
 
 // ---- items of slice s0045d2c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int  Vsnprintf8(char* buf, unsigned int count, const char* fmt, char* args);  // 0x938400
-extern char g_sentinel;                                      // 0x01667bac
 struct DStr {
     char* begin;
     char* end;
@@ -408,27 +408,27 @@ WStr::WStr(const wchar_t* s, int unused)
 }
 
 // Declarations the functions below use (from _at_00410000.cpp).
-struct WStr_s0041dfc0 {
+struct WStr6 {
     const wchar_t* mBegin;
     const wchar_t* mEnd;
     uint32_t mCap;
-    WStr_s0041dfc0(const wchar_t* s, int unused);
+    WStr6(const wchar_t* s, int unused);
     void Assign(const wchar_t* b, const wchar_t* e);        // 0x00423820
     int rfind(wchar_t c, uint32_t pos);
     void AppendVPrintf(const wchar_t* fmt, va_list args);   // 0x004234b0
 };
 
-const wchar_t* __cdecl FindLast(const wchar_t* end, const wchar_t* begin, wchar_t c);
+wchar_t *__cdecl FindLast(wchar_t *end, wchar_t *begin, wchar_t c);
 
 // @ 0x0041dfc0
-int WStr_s0041dfc0::rfind(wchar_t c, uint32_t pos)
+int WStr6::rfind(wchar_t c, uint32_t pos)
 {
     uint32_t n = mEnd - mBegin;
     if (n) {
         uint32_t last = n - 1;
         const uint32_t* m = (pos < last) ? &pos : &last;
         const wchar_t* p = mBegin + (*m + 1);
-        const wchar_t* res = FindLast(p, mBegin, c);
+        const wchar_t* res = FindLast((wchar_t *)p, (wchar_t *)mBegin, c);
         if (res != mBegin)
             return (res - 1) - mBegin;
     }
@@ -451,7 +451,7 @@ SlotMessage* SlotMessage::Construct(uint32_t arg)
 {
     MessageHeader* pHdr = (MessageHeader*)((char*)this + 8);
     pHdr->arg = arg;
-    vptr = vtbl_App_cLocaleChangeMessage;
+    vptr = vtbl_cLocaleChangeMessage;
     vptr = vtbl_UI_BehaviorMessage;
     volatile long* pRefCount = &refCount;
     _InterlockedExchange(pRefCount, 0);
@@ -465,7 +465,7 @@ SlotMessage* SlotMessage::Construct(uint32_t arg)
 void Holder::Set(uint32_t a, uint32_t b)
 {
     mValue = b;
-    ((cIMetaCommand_s0083_c7f0*)this)->OnRegister(a, b);
+    ((EA::ArgScript::cCommandBase*)this)->cCommandBase::OnRegister((EA::ArgScript::cIParser*)a, (EA::ArgScript::cState*)b);
 }
 
 // @ 0x004234b0
@@ -474,7 +474,7 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
     const int nInitialSize = (int)size();
     int nReturnValue;
 
-    if (mpBegin == gEmptyWString) {
+    if (mpBegin == ((wchar_t*)gEmptyString16)) {
         nReturnValue = Vsnprintf16((short*)(end()), 0, fmt, args);
     } else {
         nReturnValue = Vsnprintf16((short*)(end()), (int)remaining(), fmt, args);
@@ -555,13 +555,13 @@ void WString::AllocateSelf(const wchar_t* first, const wchar_t* last)
 }
 
 // @ 0x00429300
-void ByteFixedBuf::ReleaseHeap()
+void Elem24::ReleaseHeap()
 {
     if ((mCap - mBegin) > 1) DoFree(mBegin, mCap - mBegin);
 }
 
 // @ 0x00429360
-ByteFixedBuf* ByteFixedBuf::Identity(int) { return this; }
+Elem24* Elem24::Identity(int) { return this; }
 
 // Declarations the functions below use (from _at_00420000.cpp).
 struct RefCounted_s0042_9370 { virtual void AddRef(); virtual void Release(); };
@@ -613,19 +613,17 @@ inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; ::FreeBlock(pBlock)
 }}
 
 namespace mig_s00424010 {
-void __cdecl EASTL_allocator_deallocate(void* p);
 }
 
 namespace mig_s00424010 {
 inline void FreeBlock(void* p, unsigned)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    ::operator delete[](pBlock);
 }
 }
 
 namespace mig_s00425240 {
-extern void EASTL_allocator_deallocate(void* p);
 }
 
 namespace mig_42ab80 {
@@ -638,15 +636,13 @@ inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; AllocatorDeallocate
 }}
 
 namespace mig_s0042cbf0 {
-extern void __cdecl EASTL_allocator_deallocate(void* p);
 }
 
 namespace mig_s0042d560 {
-void __cdecl EASTL_allocator_deallocate(void* p);
 }
 
 // @ 0x00429410
-ByteFixedBuf* ByteFixedBuf::DeletingDtor(uint32_t flags)
+Elem24* Elem24::DeletingDtor(uint32_t flags)
 {
     if ((mCap - mBegin) > 1) DoFreeNoFixed(mBegin, mCap - mBegin);
     if (flags & 1) FreeBlock(this);
@@ -654,19 +650,18 @@ ByteFixedBuf* ByteFixedBuf::DeletingDtor(uint32_t flags)
 }
 
 // Declarations the functions below use (from _at_00420000.cpp).
-void __cdecl EASTL_allocator_deallocate_s0042_9480(void* p) throw();
 
 struct ByteVec_s0042_9480 {
     char* mBegin; char* mEnd; char* mCap; int pad;
-    void DoFree(char* p, int n) { if (p) { char* q = p; EASTL_allocator_deallocate_s0042_9480(q); } }
+    void DoFree(char* p, int n) { if (p) { char* q = p; ::operator delete[](q); } }
     ~ByteVec_s0042_9480() { if ((mCap - mBegin) > 1) DoFree(mBegin, mCap - mBegin); }
 };
 
-struct Elem32Vec_s0042_9480 { uint32_t a[4]; ~Elem32Vec_s0042_9480() throw(); };
+struct Elem32Vec { uint32_t a[4]; ~Elem32Vec() throw(); };
 
-struct Holder_s0042_9480 {
-    ByteVec_s0042_9480 a; ByteVec_s0042_9480 b; Elem32Vec_s0042_9480 c;
-    ~Holder_s0042_9480();
+struct Elem56 {
+    ByteVec_s0042_9480 a; ByteVec_s0042_9480 b; Elem32Vec c;
+    ~Elem56();
 };
 
 namespace RcVecImpl {
@@ -744,7 +739,7 @@ inline void DoFree(uint32_t* p, uint32_t n)
 }}
 
 // @ 0x00429480
-Holder_s0042_9480::~Holder_s0042_9480() { volatile int d0, d1, d2, d3, d4, d5, d6, d7, d8; }
+Elem56::~Elem56() { volatile int d0, d1, d2, d3, d4, d5, d6, d7, d8; }
 
 // @ 0x00429520
 template <> void eastl::basic_string<wchar_t>::resize(uint32_t n)
@@ -793,7 +788,7 @@ void WStr_s0042_92a0::AllocateSelf(uint32_t n)
         mEnd = mBegin;
         mCap = mBegin + n;
     } else {
-        mBegin = g_EmptyWStr;
+        mBegin = ((wchar16*)gEmptyString16);
         mEnd = mBegin;
         mCap = mBegin + 1;
     }
@@ -944,7 +939,7 @@ struct Rec56 {
 }
 
 namespace mig_s00425a80 {
-Rec56* __cdecl UninitializedCopy56(Rec56* first, Rec56* last, Rec56* dest);
+Rec56* __cdecl UninitCopyA56(Rec56* first, Rec56* last, Rec56* dest);
 }
 
 namespace mig_s0042dee0 {
@@ -952,27 +947,27 @@ struct Elem56_s0042dee0 { Elem56_s0042dee0(const Elem56_s0042dee0& o); uint32_t 
 }
 
 namespace mig_s0042dee0 {
-Elem56_s0042dee0* UninitializedCopy56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest);
+Elem56_s0042dee0* UninitCopyA56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest);
 }
 
 namespace mig_s0042dee0 {
-struct Vec56Base_s0042dee0 : VecBase_s0042dee0 { Elem56_s0042dee0* AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last); };
+struct TransformVec : VecBase_s0042dee0 { Elem56_s0042dee0* AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last); };
 }
 
 namespace mig_s0042dee0 {
 // @ 0x0042e4b0
-Elem56_s0042dee0* Vec56Base_s0042dee0::AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last)
+Elem56_s0042dee0* TransformVec::AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last)
 {
     Elem56_s0042dee0* p = n ? (Elem56_s0042dee0*)EASTL_Allocate(&allocator, n * 56, 4, 0) : 0;
     padfn_s0042dee0<25>();
-    UninitializedCopy56(first, last, p);
+    UninitCopyA56(first, last, p);
     return p;
 }
 }
 
 namespace mig_s0042dee0 {
 // @ 0x0042e510
-Elem56_s0042dee0* UninitializedCopy56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest)
+Elem56_s0042dee0* UninitCopyA56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest)
 {
     const It_s0042dee0<Elem56_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem56_s0042dee0, 14>(It_s0042dee0<Elem56_s0042dee0>(first), It_s0042dee0<Elem56_s0042dee0>(last), It_s0042dee0<Elem56_s0042dee0>(dest)));
     Elem56_s0042dee0* unused;
@@ -986,7 +981,7 @@ uint32_t* CopyRange32b(uint32_t* first, uint32_t* last, uint32_t* dest);
 }
 
 namespace mig_s0042dee0 {
-struct Vec4Base_s0042dee0 : VecBase_s0042dee0 {
+struct IntVector_s00568d10 : VecBase_s0042dee0 {
     uint32_t* AllocCopyA(size_t n, uint32_t* first, uint32_t* last);
     uint32_t* AllocCopyB(size_t n, uint32_t* first, uint32_t* last);
 };
@@ -994,7 +989,7 @@ struct Vec4Base_s0042dee0 : VecBase_s0042dee0 {
 
 namespace mig_s0042dee0 {
 // @ 0x0042e5b0
-uint32_t* Vec4Base_s0042dee0::AllocCopyB(size_t n, uint32_t* first, uint32_t* last)
+uint32_t* IntVector_s00568d10::AllocCopyB(size_t n, uint32_t* first, uint32_t* last)
 {
     uint32_t* p = n ? (uint32_t*)EASTL_Allocate(&allocator, n * 4, 4, 0) : 0;
     padfn_s0042dee0<17>();
@@ -1030,7 +1025,7 @@ void UninitializedFillN56(It_s0042dee0<Elem56_s0042dee0> first, size_t n, const 
 
 // Declarations the functions below use (from _at_00420000.cpp).
 namespace mig_s0042dee0 {
-struct Counted_s0042dee0 { uint32_t pad[16]; int refCount; void Release(); };
+struct Counted_s0042dee0 { uint32_t pad[16]; int refCount; int Release(); };
 }
 
 namespace mig_s0042dee0 {
@@ -1109,7 +1104,7 @@ struct ThreadedRef_s0042dee0 {
 
 namespace mig_s0042dee0 {
 // @ 0x0042e760
-ThreadedRef_s0042dee0* CopyBackwardThreaded(ThreadedRef_s0042dee0* first, ThreadedRef_s0042dee0* last, ThreadedRef_s0042dee0* dest)
+ThreadedRef_s0042dee0* CopyBackRefs(ThreadedRef_s0042dee0* first, ThreadedRef_s0042dee0* last, ThreadedRef_s0042dee0* dest)
 {
     const bool tag = false;
     return copy_backward_impl_s0042dee0(first, last, dest);
@@ -1158,10 +1153,10 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
 // 0x0045b9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b9a0/s0045b9a0.cpp
 ColladaExport::~ColladaExport()
 {
-    ((R0045d750*)&mPad13c)->F();
-    ((R0045d750*)&mBoneMatrices)->F();
-    ((R0045d750*)&mPad114)->F();
-    ((R0045d750*)&mBindMatrices)->F();
+    ((RawVec64*)&mPad13c)->F();
+    ((RawVec64*)&mBoneMatrices)->F();
+    ((RawVec64*)&mPad114)->F();
+    ((RawVec64*)&mBindMatrices)->F();
     mBoneParents.dtor4();
     mBoneNames.dtor4();
     mUVIndices.dtor4();
@@ -1173,7 +1168,7 @@ ColladaExport::~ColladaExport()
     mTangents.dtor12();
     mUVs.dtor8();
     mNormals.dtor12();
-    ((R00540520*)&mPositions)->F();
+    ((TripleVector_004e19a0*)&mPositions)->F();
     ((WString*)&mName)->FreeBuffer();
 }
 
@@ -1182,7 +1177,7 @@ Str* Str::SprintfCore(const char* fmt, void* args)
 {
     unsigned int nInitialSize = (unsigned int)(end - begin);
     int nReturnValue;
-    if (begin == &g_sentinel) {
+    if (begin == &(*(char*)&gEmptyString16)) {
         nReturnValue = Vsnprintf(end, 0, fmt, args);
     } else {
         nReturnValue = Vsnprintf(end, (unsigned int)(cap - end), fmt, args);
@@ -1316,8 +1311,7 @@ extern "C" int __cdecl FUN_0045edf0(int a4, int a8, int a12)
 // ---- items of slice s0045edf0 end
 
 // ---- items of slice s0045efa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct C_0045f0e0 { void FUN_0045f0e0(unsigned int); };
-extern "C" int __cdecl FUN_011e073e(...);
+struct D_0045f0e0 { void FUN_0045f0e0(int); };
 #pragma pack(push, 1)
 struct Fr0_0045efa0 {
     int v_l32;
@@ -1342,12 +1336,12 @@ int D_0045efa0::FUN_0045efa0(int a4, int a8)
         fb.v_l16 = fb.v_l8 + a4;
         fb.v_l20 = (int)(int)((unsigned int)fb.v_l12 > (unsigned int)8 ? fb.v_l12 << 1 : 8);
         fb.v_l24 = (int)(int)((unsigned int)fb.v_l20 < (unsigned int)fb.v_l16 ? (int)&fb.v_l16 : (int)&fb.v_l20);
-        ((C_0045f0e0*)(int)this)->FUN_0045f0e0((unsigned int)(int)*(int*)(char*)fb.v_l24);
+        ((D_0045f0e0*)(int)this)->FUN_0045f0e0((unsigned int)(int)*(int*)(char*)fb.v_l24);
     }
     if ((unsigned int)a4 > (unsigned int)0) {
         fb.v_l32 = a4 - 1;
         fb.v_l28 = (int)(int)((int)*(int*)((char*)(int)this + 4) + 1);
-        FUN_011e073e((unsigned int)fb.v_l28, (unsigned int)(int)(unsigned char)a8, (unsigned int)fb.v_l32);
+        ((int (__cdecl *)(...))&memset)((unsigned int)fb.v_l28, (unsigned int)(int)(unsigned char)a8, (unsigned int)fb.v_l32);
         *(unsigned char*)(char*)(int)*(int*)((char*)(int)this + 4) = (unsigned char)(unsigned char)(unsigned char)a8;
         *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + a4);
         *(unsigned char*)(char*)(int)*(int*)((char*)(int)this + 4) = (unsigned char)0;
@@ -1356,16 +1350,14 @@ int D_0045efa0::FUN_0045efa0(int a4, int a8)
 }
 
 // ---- items of slice s0045f430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char g_013eb430[];
-extern "C" unsigned char g_013ebb38[];
+extern "C" char const kEastlAllocFile[];
 struct C_00429300 { void FUN_00429300(); };
-extern "C" int __cdecl FUN_00f473a0(...);
-extern "C" void __cdecl FUN_011e0744(...);
-struct D_0045f430 { int FUN_0045f430(int a4, int a8); };
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+struct VecD { int FUN_0045f430(int a4, int a8); };
 // ---- items of slice s0045f430 end
 
 // @ 0x0045f430
-int D_0045f430::FUN_0045f430(int a4, int a8)
+int VecD::FUN_0045f430(int a4, int a8)
 {
     int v_l24;
     int v_l20_q;
@@ -1391,14 +1383,14 @@ int D_0045f430::FUN_0045f430(int a4, int a8)
             v_l40 = (int)(int)((unsigned int)v_l16_i > (unsigned int)8 ? v_l16_i << 1 : 8);
             v_l44_e = (int)(int)((unsigned int)v_l40 < (unsigned int)v_l36_i ? (int)&v_l36_i : (int)&v_l40);
             v_l24 = (int)(int)((int)*(int*)(char*)v_l44_e + 1);
-            v_l48_y = (int)(int)FUN_00f473a0((unsigned int)v_l24, (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+            v_l48_y = (int)(int)::operator new[]((unsigned int)((unsigned int)v_l24), (const char*)((unsigned int)(int)kEditorAllocName), (int)((unsigned int)0), (unsigned int)((unsigned int)0), (const char*)((unsigned int)(int)kEastlAllocFile), (int)((unsigned int)209));
             v_l28 = v_l48_y;
             v_l20_q = v_l28;
             v_l56_b = (int)(int)*(int*)((char*)(int)this + 4);
             v_l52 = (int)(int)*(int*)(char*)(int)this;
-            FUN_011e0744((unsigned int)v_l28, (unsigned int)v_l52, (unsigned int)(v_l56_b - v_l52));
+            ((void (__cdecl *)(...))&memcpy)((unsigned int)v_l28, (unsigned int)v_l52, (unsigned int)(v_l56_b - v_l52));
             v_l20_q = v_l56_b - v_l52 + v_l28;
-            FUN_011e0744((unsigned int)v_l20_q, (unsigned int)a4, (unsigned int)(a8 - a4));
+            ((void (__cdecl *)(...))&memcpy)((unsigned int)v_l20_q, (unsigned int)a4, (unsigned int)(a8 - a4));
             v_l20_q = a8 - a4 + v_l20_q;
             *(unsigned char*)(char*)v_l20_q = (unsigned char)0;
             ((C_00429300*)(int)this)->FUN_00429300();
@@ -1409,7 +1401,7 @@ int D_0045f430::FUN_0045f430(int a4, int a8)
             v_l32 = a4;
             v_l32 = v_l32 + 1;
             v_l72 = (int)(int)((int)*(int*)((char*)(int)this + 4) + 1);
-            FUN_011e0744((unsigned int)v_l72, (unsigned int)v_l32, (unsigned int)(a8 - v_l32));
+            ((void (__cdecl *)(...))&memcpy)((unsigned int)v_l72, (unsigned int)v_l32, (unsigned int)(a8 - v_l32));
             *(unsigned char*)((char*)(int)*(int*)((char*)(int)this + 4) + v_l12_40) = (unsigned char)0;
             *(unsigned char*)(char*)(int)*(int*)((char*)(int)this + 4) = (unsigned char)(unsigned char)*(unsigned char*)(char*)a4;
             *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + v_l12_40);
@@ -1940,19 +1932,19 @@ struct cSpaceInventory_s00599040 {
     Rect_s00599040 mDescriptionArea;                  // +0x98
     void FUN_00599730(void* window, void* keyPtr);    // 0x00599730
     __declspec(noinline) void FUN_005997f0(int a, int b, int c, int d, int e);   // 0x005997f0
-    void FUN_00599be0(int a);   // 0x00599be0
-    void FUN_00599c10(int a);   // 0x00599c10
+    void ShowRolloverA(int a);   // 0x00599be0
+    void ShowRolloverB(int a);   // 0x00599c10
 };
 // ---- items of slice s00599040 end
 
 // @ 0x00599be0
-void cSpaceInventory_s00599040::FUN_00599be0(int a)
+void cSpaceInventory_s00599040::ShowRolloverA(int a)
 {
     FUN_005997f0(a, 0xf865c777, 0x54d95160, 0x54d95161, 0x54d95162);
 }
 
 // @ 0x00599c10
-void cSpaceInventory_s00599040::FUN_00599c10(int a)
+void cSpaceInventory_s00599040::ShowRolloverB(int a)
 {
     FUN_005997f0(a, 0x449505af, 0xd4d959e0, 0xd4d959e1, 0xd4d959e2);
 }
@@ -2019,10 +2011,10 @@ struct cSPUIAnimator_s0059a320 {
     bool HasAnimation(void* window, int flags);
     void Update();
 };
-class cEditorPanelBase0_s0059a320 { public: virtual void Base0Fn(); ~cEditorPanelBase0_s0059a320() {} };
-class IMessageListener_s0059a320 { public: virtual void Listener0(); virtual bool HandleMessage(uint32_t id, void* m); IMessageListener_s0059a320() {} ~IMessageListener_s0059a320() {} };
-class cEditorPanelBase2_s0059a320 { public: virtual void Base2Fn(); cEditorPanelBase2_s0059a320() : mpOwner(0) {} ~cEditorPanelBase2_s0059a320() {} void* mpOwner; };
-class cEditorBudgetPanel_s00599c40
+class cEditorPanelBase0_s0059a320 { public: virtual void Base0Fn() = 0; ~cEditorPanelBase0_s0059a320() {} };
+class IMessageListener_s0059a320 { public: virtual void Listener0() = 0; virtual bool HandleMessage(uint32_t id, void* m) = 0; IMessageListener_s0059a320() {} ~IMessageListener_s0059a320() {} };
+class cEditorPanelBase2_s0059a320 { public: virtual void Base2Fn() = 0; cEditorPanelBase2_s0059a320() : mpOwner(0) {} ~cEditorPanelBase2_s0059a320() {} void* mpOwner; };
+class cSPEditorStatsPanel
     : public cEditorPanelBase0_s0059a320
     , public IMessageListener_s0059a320
     , public cEditorPanelBase2_s0059a320 {
@@ -2044,13 +2036,13 @@ public:
     float mTimeFillRate;                                             // +0x74
     float mTimeExtraRate;                                            // +0x78
     bool mbReset;                                                    // +0x7c
-    ~cEditorBudgetPanel_s00599c40();   // 0x0059a320
+    ~cSPEditorStatsPanel();   // 0x0059a320
     void Shutdown();   // 0x0059a3b0
 };
 // ---- items of slice s00599c40 end
 
 // @ 0x0059a3b0
-void cEditorBudgetPanel_s00599c40::Shutdown()
+void cSPEditorStatsPanel::Shutdown()
 {
     mMessageHandler.Remove();
     if (mLayout) {
@@ -2062,12 +2054,12 @@ void cEditorBudgetPanel_s00599c40::Shutdown()
 // ---- items of slice s005a2600 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13eb384[];   // 0x013eb384
 extern "C" char g_13eb394[];   // 0x013eb394
-extern "C" char g_13eb938[];   // 0x013eb938
-extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char g_13f69c8[];   // 0x013f69c8
 extern "C" char g_13f69b8[];   // 0x013f69b8
 extern "C" char g_13f69b4[];   // 0x013f69b4
-extern float g_01485720;       // 0x01485720  1.0f  (_HK_REAL_ONE)
+extern float const kOne;
 extern float g_015e6a6c[];     // 0x015e6a6c  fixed reference point
 extern float g_150f2c4;        // 0x0150f2c4  pi/2
 static float g_015e6c58 = -g_150f2c4;   // 0x015e6c58  lowest pitch, -pi/2
@@ -2088,7 +2080,7 @@ extern void* sAppProperties;   // 0x015fd918
 extern float g_0150f2c8;       // 0x0150f2c8  0.1f
 extern float g_014853e0;       // 0x014853e0  4.0f
 extern float g_013f6a28;       // 0x013f6a28  -4.0f
-extern float g_015d1168;       // 0x015d1168
+extern "C" float kDefaultFloatValue;
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 inline float Abs_s005a2600(float x) { return (float)fabs(x); }
@@ -2154,8 +2146,8 @@ struct cTerrainConfigRef {
     operator cPropertyList_s005a2600*() const { return mpObject; }
     cPropertyList_s005a2600* operator->() const { return mpObject; }
 };
-struct cTerrainUI_s005a2600 : ITerrainInputHandler, ITerrainRefCounted, cTerrainRefCount {
-    virtual int AddRef();
+struct Cam : ITerrainInputHandler, ITerrainRefCounted, cTerrainRefCount {
+    virtual int AddRef() = 0;
     virtual int Release();
     cTerrainConfigRef mConfig;                             // +0x10
     float mSpeedX, mSpeedY, mSpeedZoom;                    // +0x14
@@ -2185,7 +2177,7 @@ struct cTerrainUI_s005a2600 : ITerrainInputHandler, ITerrainRefCounted, cTerrain
     void Command(int cmd, float x, float y);                // 0x005a2c00
     void ConfigUpdated();                                   // 0x005a2600
     void UpdateTransform(EA::Swarm::cTransform_s005a2600* t); // 0x005a3080
-    cTerrainUI_s005a2600(cPropertyList_s005a2600* config);   // 0x005a3220
+    Cam(cPropertyList_s005a2600* config);   // 0x005a3220
     void* ScalarDelete(unsigned flags);                     // 0x005a2ed0
     __forceinline bool GetConfigFloat(unsigned id, float& out) {
         if (!mConfig->HasProperty(id))
@@ -2199,7 +2191,7 @@ struct cTerrainUI_s005a2600 : ITerrainInputHandler, ITerrainRefCounted, cTerrain
             else
                 p = (float*)(size_t)((t ? 0xffffffffu : 0u) & (unsigned)(size_t)rec);
         } else {
-            p = &g_015d1168;
+            p = &kDefaultFloatValue;
         }
         out = *p;
         return true;
@@ -2208,7 +2200,7 @@ struct cTerrainUI_s005a2600 : ITerrainInputHandler, ITerrainRefCounted, cTerrain
 // ---- items of slice s005a2600 end
 
 // @ 0x005a3220
-cTerrainUI_s005a2600::cTerrainUI_s005a2600(cPropertyList_s005a2600* config)
+Cam::Cam(cPropertyList_s005a2600* config)
     : mConfig(config)
 {
     mSpeedX = 1.0f;
@@ -2249,7 +2241,7 @@ cTerrainUI_s005a2600::cTerrainUI_s005a2600(cPropertyList_s005a2600* config)
 }
 
 // @ 0x005a2f20
-bool cTerrainUI_s005a2600::OnMouseDown(int a, float x, float y, int b)
+bool Cam::OnMouseDown(int a, float x, float y, int b)
 {
     ((cLocalInputState_s005a2600*)((char*)this + 0xa0))->OnMouseDown(a, x, y, b);
     if (*(char*)((char*)this + 0x90))
@@ -2261,7 +2253,7 @@ bool cTerrainUI_s005a2600::OnMouseDown(int a, float x, float y, int b)
 }
 
 // @ 0x005a2f80
-bool cTerrainUI_s005a2600::OnMouseWheel(float x, float y, int delta)
+bool Cam::OnMouseWheel(float x, float y, int delta)
 {
     ((cLocalInputState_s005a2600*)((char*)this + 0xa0))->OnMouseWheel2(x, y, delta);
     if (delta == 0 || *(char*)((char*)this + 0x2c) == 0)
@@ -2290,7 +2282,7 @@ bool cTerrainUI_s005a2600::OnMouseWheel(float x, float y, int delta)
 }
 
 // @ 0x005a2c00
-void cTerrainUI_s005a2600::Command(int cmd, float x, float y)
+void Cam::Command(int cmd, float x, float y)
 {
     switch (cmd) {
     case 0:
@@ -2313,7 +2305,7 @@ void cTerrainUI_s005a2600::Command(int cmd, float x, float y)
         *(float*)((char*)this + 0x40) = y * g_014853e0 + *(float*)((char*)this + 0x40);
         break;
     case 2: {
-        float f = (x * g_014853e0 + g_01485720) * *(float*)((char*)this + 0x38);
+        float f = (x * g_014853e0 + kOne) * *(float*)((char*)this + 0x38);
         float t = *(float*)((char*)this + 0x5c);
         *(float*)((char*)this + 0x38) = f;
         if (t < f || (t = *(float*)((char*)this + 0x58), f < t))
@@ -2322,7 +2314,7 @@ void cTerrainUI_s005a2600::Command(int cmd, float x, float y)
         break;
     }
     case 3: {
-        float f = (g_01485720 - y * g_014853e0) * *(float*)((char*)this + 0x38);
+        float f = (kOne - y * g_014853e0) * *(float*)((char*)this + 0x38);
         float t = *(float*)((char*)this + 0x5c);
         *(float*)((char*)this + 0x38) = f;
         if (t < f || (t = *(float*)((char*)this + 0x58), f < t))
@@ -2362,7 +2354,7 @@ void EA::Swarm::cTransform_s005a2600::PreRotateX(float angle)
 }
 
 // @ 0x005a2600
-void cTerrainUI_s005a2600::ConfigUpdated()
+void Cam::ConfigUpdated()
 {
     float f;
     *(char*)((char*)this + 0x9c) = 0;
@@ -2418,7 +2410,7 @@ void cTerrainUI_s005a2600::ConfigUpdated()
 }
 
 // @ 0x005a2ed0
-void* cTerrainUI_s005a2600::ScalarDelete(unsigned flags)
+void* Cam::ScalarDelete(unsigned flags)
 {
     *(void**)((char*)this + 0) = (void*)g_13f69c8;
     *(void**)((char*)this + 4) = (void*)g_13f69b8;
@@ -2427,16 +2419,16 @@ void* cTerrainUI_s005a2600::ScalarDelete(unsigned flags)
     cPropertyList_s005a2600* cfg = *(cPropertyList_s005a2600**)((char*)this + 0x10);
     if (cfg)
         ((void(__thiscall*)(void*))(*(void***)cfg)[4 / 4])(cfg);
-    *(void**)((char*)this + 8) = (void*)g_13ef094;
+    *(void**)((char*)this + 8) = (void*)kRefCountBaseVtbl;
     *(void**)((char*)this + 4) = (void*)g_13eb394;
-    *(void**)((char*)this + 0) = (void*)g_13eb938;
+    *(void**)((char*)this + 0) = (void*)vtbl_cEditorResource;
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 // @ 0x005a3080
-void cTerrainUI_s005a2600::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
+void Cam::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
 {
     EA::Swarm::cTransform_s005a2600* tr = t;
     float k = 0.52f / *(float*)((char*)this + 0x8c);
@@ -2468,7 +2460,7 @@ void cTerrainUI_s005a2600::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
 }
 
 // @ 0x005a2b30
-void cTerrainUI_s005a2600::FUN_005a2b30(char flag)
+void Cam::FUN_005a2b30(char flag)
 {
     if (*(TerrainViewer_s005a2600**)((char*)this + 0xe8) == 0)
         return;
@@ -2501,8 +2493,6 @@ void SetGlobalProperty(int value, float scale)
 }
 
 // ---- items of slice s00618150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13eb938[];   // 0x013eb938
-extern "C" char g_13ef094[];   // 0x013ef094
 extern "C" char g_13fc748[];   // 0x013fc748
 extern "C" char g_13fc744[];   // 0x013fc744
 
@@ -2552,8 +2542,8 @@ void SetMessageString8(MsgHolder_s00618150* holder, int idx, const char* str)
         s->mpEnd = 0;
         s->mpCapacity = 0;
         s->RangeInit(str);
-        *(void**)msg = (void*)g_13eb938;
-        *((void**)msg + 1) = (void*)g_13ef094;
+        *(void**)msg = (void*)vtbl_cEditorResource;
+        *((void**)msg + 1) = (void*)kRefCountBaseVtbl;
         _InterlockedExchange(&msg->mRefCount, 0);
         *(void**)msg = (void*)g_13fc748;
         *((void**)msg + 1) = (void*)g_13fc744;
@@ -2573,9 +2563,9 @@ void SetMessageString8(MsgHolder_s00618150* holder, int idx, const char* str)
 
 // ---- items of slices s0045b9a0/s0045dc00/s0045f140/s0045edf0/s0045f2a0/s0045f390 begin (lifted byte-exact)
 struct C_004237d0 { int FUN_004237d0(); };
-struct C_00425990 { void FUN_00425990(); };
+struct ObjectVector { void FUN_00425990(); };
 struct C_0045d750_s0045b9a0 { void FUN_0045d750(); };
-struct C_0045daf0 { void FUN_0045daf0(); };
+struct RawVec8 { void dealloc(); };
 struct C_005156b0 { void FUN_005156b0(); };
 struct C_00540520_s0045b9a0 { void FUN_00540520(); };
 struct C_00554b10 { void FUN_00554b10(); };
@@ -2627,27 +2617,27 @@ void D_0045b9a0::FUN_0045b9a0()
     fb.v_l24 = (int)(int)*(int*)(char*)fb.v_l28;
     for (; (unsigned int)fb.v_l24 < (unsigned int)*(int*)((char*)fb.v_l28 + 4); fb.v_l24 = fb.v_l24 + 4) {
     }
-    ((C_00425990*)fb.v_l28)->FUN_00425990();
+    ((ObjectVector*)fb.v_l28)->FUN_00425990();
     fb.v_l36 = (int)this + 216;
     fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l36;
     for (; (unsigned int)fb.v_l32 < (unsigned int)*(int*)((char*)fb.v_l36 + 4); fb.v_l32 = fb.v_l32 + 4) {
     }
-    ((C_00425990*)fb.v_l36)->FUN_00425990();
+    ((ObjectVector*)fb.v_l36)->FUN_00425990();
     fb.v_l44 = (int)this + 196;
     fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l44;
     for (; (unsigned int)fb.v_l40 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l40 = fb.v_l40 + 4) {
     }
-    ((C_00425990*)fb.v_l44)->FUN_00425990();
+    ((ObjectVector*)fb.v_l44)->FUN_00425990();
     fb.v_l52 = (int)this + 176;
     fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l52;
     for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l52 + 4); fb.v_l48 = fb.v_l48 + 4) {
     }
-    ((C_00425990*)fb.v_l52)->FUN_00425990();
+    ((ObjectVector*)fb.v_l52)->FUN_00425990();
     fb.v_l60 = (int)this + 156;
     fb.v_l56 = (int)(int)*(int*)(char*)fb.v_l60;
     for (; (unsigned int)fb.v_l56 < (unsigned int)*(int*)((char*)fb.v_l60 + 4); fb.v_l56 = fb.v_l56 + 4) {
     }
-    ((C_00425990*)fb.v_l60)->FUN_00425990();
+    ((ObjectVector*)fb.v_l60)->FUN_00425990();
     fb.v_l68 = (int)this + 136;
     fb.v_l64 = (int)(int)*(int*)(char*)fb.v_l68;
     for (; (unsigned int)fb.v_l64 < (unsigned int)*(int*)((char*)fb.v_l68 + 4); fb.v_l64 = fb.v_l64 + 16) {
@@ -2657,7 +2647,7 @@ void D_0045b9a0::FUN_0045b9a0()
     fb.v_l72 = (int)(int)*(int*)(char*)fb.v_l76;
     for (; (unsigned int)fb.v_l72 < (unsigned int)*(int*)((char*)fb.v_l76 + 4); fb.v_l72 = fb.v_l72 + 8) {
     }
-    ((C_0045daf0*)fb.v_l76)->FUN_0045daf0();
+    ((RawVec8*)fb.v_l76)->dealloc();
     fb.v_l84 = (int)this + 96;
     fb.v_l80 = (int)(int)*(int*)(char*)fb.v_l84;
     for (; (unsigned int)fb.v_l80 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l80 = fb.v_l80 + 12) {
@@ -2672,7 +2662,7 @@ void D_0045b9a0::FUN_0045b9a0()
     fb.v_l96 = (int)(int)*(int*)(char*)fb.v_l100;
     for (; (unsigned int)fb.v_l96 < (unsigned int)*(int*)((char*)fb.v_l100 + 4); fb.v_l96 = fb.v_l96 + 8) {
     }
-    ((C_0045daf0*)fb.v_l100)->FUN_0045daf0();
+    ((RawVec8*)fb.v_l100)->dealloc();
     fb.v_l108 = (int)this + 36;
     fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l108;
     for (; (unsigned int)fb.v_l104 < (unsigned int)*(int*)((char*)fb.v_l108 + 4); fb.v_l104 = fb.v_l104 + 12) {
@@ -2765,7 +2755,7 @@ void Skel::Compact()
 
 // Declarations the functions below use (from _at_00450000.cpp).
 // ---- s0045c0f0 lifted finalize --------------------------------------------
-struct C_0045d790 { void FUN_0045d790(unsigned int); };
+struct D_0045d790 { int FUN_0045d790(int); };
 
 extern "C" int __cdecl FUN_0045da80(...);
 
@@ -2790,8 +2780,8 @@ void D_0045c0f0::FUN_0045c0f0()
 {
     Fr0_0045c0f0 fb;
     Fr1_0045c0f0 fa;
-    ((C_0045d790*)((int)this + 276))->FUN_0045d790((unsigned int)((int)this + 256));
-    ((C_0045d790*)((int)this + 316))->FUN_0045d790((unsigned int)((int)this + 296));
+    ((D_0045d790*)((int)this + 276))->FUN_0045d790((unsigned int)((int)this + 256));
+    ((D_0045d790*)((int)this + 316))->FUN_0045d790((unsigned int)((int)this + 296));
     fb.v_l12 = 0;
     fb.v_l216 = (int)this + 276;
     fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l216 + 4) - (int)*(int*)(char*)fb.v_l216) >> 6);
@@ -3023,7 +3013,7 @@ struct il2c_vc0 {
     virtual void s12(); virtual void s13(); virtual int s14(int, int);
 };
 
-struct C_0045d6f0 { void FUN_0045d6f0(); };
+struct D_0045d6f0 { int FUN_0045d6f0(); };
 
 struct C_0045da50 { void FUN_0045da50(unsigned int, unsigned int); };
 
@@ -3042,7 +3032,7 @@ extern "C" bool __cdecl FUN_0045cd90(int a4, int a8, int a12)
     int dead_17[3];
     char dead_16_d; char dead_15_i; char dead_14;
     unsigned char v_l805;
-    ((C_0045d6f0*)(int)&v_l804)->FUN_0045d6f0();
+    ((D_0045d6f0*)(int)&v_l804)->FUN_0045d6f0();
     v_l8 = (int)&a12;
     ((C_0045da50*)(int)&v_l804)->FUN_0045da50((unsigned int)a8, (unsigned int)v_l8);
     v_l8 = 0;
@@ -3203,12 +3193,12 @@ void D_0045f140::FUN_0045f140(int a4)
         ((C_0045f2a0*)(int)this)->FUN_0045f2a0((unsigned int)(int)&fb.v_l24);
         ((C_00429300*)(int)&fb.v_l24)->FUN_00429300();
     } else {
-        fb.v_l52 = (int)(int)FUN_00f473a0((unsigned int)a4, (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+        fb.v_l52 = (int)(int)::operator new[]((unsigned int)((unsigned int)a4), (const char*)((unsigned int)(int)kEditorAllocName), (int)((unsigned int)0), (unsigned int)((unsigned int)0), (const char*)((unsigned int)(int)kEastlAllocFile), (int)((unsigned int)209));
         fb.v_l32 = fb.v_l52;
         fb.v_l28 = fb.v_l32;
         fb.v_l60 = (int)(int)*(int*)((char*)(int)this + 4);
         fb.v_l56 = (int)(int)*(int*)(char*)(int)this;
-        FUN_011e0744((unsigned int)fb.v_l32, (unsigned int)fb.v_l56, (unsigned int)(fb.v_l60 - fb.v_l56));
+        ((void (__cdecl *)(...))&memcpy)((unsigned int)fb.v_l32, (unsigned int)fb.v_l56, (unsigned int)(fb.v_l60 - fb.v_l56));
         fb.v_l28 = fb.v_l60 - fb.v_l56 + fb.v_l32;
         *(unsigned char*)(char*)fb.v_l28 = (unsigned char)0;
         ((C_00429300*)(int)this)->FUN_00429300();
@@ -3237,17 +3227,17 @@ struct FixedAlloc_s0045edf0 {
 };
 inline bool operator==(const FixedAlloc_s0045edf0& a, const FixedAlloc_s0045edf0& b) { return &a == &b; }
 inline bool operator!=(const FixedAlloc_s0045edf0& a, const FixedAlloc_s0045edf0& b) { return &a != &b; }
-struct StrBuf_s0045edf0 {
+struct BasicString {
     char* begin;
     char* end;
     char* cap;
     FixedAlloc_s0045edf0 mAllocator;
-    StrBuf_s0045edf0(const StrBuf_s0045edf0& o);
+    BasicString(const BasicString& o);
     char* erase(char* first, char* last);
     void RangeInitialize_0047d390(const char* first, const char* last);
 };
 // @ 0x0045f240
-StrBuf_s0045edf0::StrBuf_s0045edf0(const StrBuf_s0045edf0& other)
+BasicString::BasicString(const BasicString& other)
 {
     begin = 0;
     end = 0;
@@ -3256,7 +3246,7 @@ StrBuf_s0045edf0::StrBuf_s0045edf0(const StrBuf_s0045edf0& other)
     RangeInitialize_0047d390(other.begin, other.end);
 }
 // @ 0x0045f080
-char* StrBuf_s0045edf0::erase(char* first, char* last)
+char* BasicString::erase(char* first, char* last)
 {
     if (first != last) {
         memmove(first, last, (unsigned int)((end - last) + 1));
@@ -3304,10 +3294,10 @@ int D_0045f390::FUN_0045f390(int a4, int a8)
     Fr0_0045f390 fb;
     fb.v_l8 = a8 - a4;
     if ((unsigned int)fb.v_l8 <= (unsigned int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this)) {
-        FUN_011e0744((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)fb.v_l8);
+        ((void (__cdecl *)(...))&memcpy)((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)fb.v_l8);
         ((C_0045f080*)(int)this)->FUN_0045f080((unsigned int)(int)((int)*(int*)(char*)(int)this + fb.v_l8), (unsigned int)(int)*(int*)((char*)(int)this + 4));
     } else {
-        FUN_011e0744((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this));
+        ((void (__cdecl *)(...))&memcpy)((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this));
         ((C_0045f430*)(int)this)->FUN_0045f430((unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) + a4), (unsigned int)a8);
     }
     return (int)this;
@@ -3335,7 +3325,7 @@ struct InventoryImageRef_s00599040 {
     }
 };
 void* FUN_008061c0(void* layout, int id);                                    // 0x008061c0
-char FUN_00806230(void* key, void** out, int a, int width, int height);       // 0x00806230
+extern "C" bool __cdecl CreateImageFromResource2(int a4, int a8, int a12, int a16, int a20);
 
 struct IWindow_s00599040;
 struct IWindowComponent_s00599040 {
@@ -3370,10 +3360,7 @@ struct cPropertyManager_s00599040 {
                                  EA::AutoRefCount_s00599c40<SP::cPropertyList>& out);   // +0x2c
 };
 cPropertyManager_s00599040* PropertyManager_s00599040();                     // 0x0067de30
-bool GetPropertyAsText_s00599040(SP::cPropertyList* list, unsigned id, cString_s00599040& out);          // 0x006a1360
 struct cString_s00599c40;
-bool GetPropertyAsText_s00599040(SP::cPropertyList* list, unsigned id, cString_s00599c40& out);          // 0x006a1360
-bool GetPropertyAsKey_s00599040(SP::cPropertyList* list, unsigned id, ResourceKey_s00599040* out);       // 0x006a1250
 
 // @ 0x00599730
 void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
@@ -3384,7 +3371,7 @@ void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
         const Rect_s00599040* area = (const Rect_s00599040*)((void*(__thiscall*)(void*))(*(void***)window)[0x34 / 4])(window);
         int height = SseRoundToInt(area->bottom - area->top);
         int width = SseRoundToInt(area->right - area->left);
-        FUN_00806230(key, (void**)image.Out(), 0, width, height);
+        CreateImageFromResource2((int)key, (int)((void**)image.Out()), 0, (int)width, (int)height);
     }
     SetWindowDrawableImage((UIWindowInterface *)window, image.image, 0);
 }
@@ -3424,7 +3411,7 @@ void cSpaceInventory_s00599040::FUN_005997f0(int a, int b, int c, int d, int e)
         void* titleWindow = mLayout.FindWindowByID(0x331cc0e, 1);
         if (titleWindow) {
             cString_s00599040 title;
-            GetPropertyAsText_s00599040(props, c, title);
+            ((bool (*)(SP::cPropertyList* list, unsigned id, cString_s00599040& out))&SP::GetPropertyAsText)(props, c, title);
             ((void(__thiscall*)(void*, const wchar_t*))(*(void***)titleWindow)[0x80 / 4])(titleWindow, title.c_str());
             Rect_s00599040 bounds;
             IWindowComponent_s00599040* component =
@@ -3445,14 +3432,14 @@ void cSpaceInventory_s00599040::FUN_005997f0(int a, int b, int c, int d, int e)
             key.instanceID = 0;
             key.typeID = 0;
             key.groupID = 0;
-            GetPropertyAsKey_s00599040(props, e, &key);
+            ((bool (*)(SP::cPropertyList* list, unsigned id, ResourceKey_s00599040* out))&SP::GetPropertyAsKey)(props, e, &key);
             if (key.instanceID)
                 FUN_00599730(iconWindow, &key);
         }
 
         if (descWindow) {
             cString_s00599040 description;
-            GetPropertyAsText_s00599040(props, d, description);
+            ((bool (*)(SP::cPropertyList* list, unsigned id, cString_s00599040& out))&SP::GetPropertyAsText)(props, d, description);
             ((void(__thiscall*)(void*, const wchar_t*))(*(void***)descWindow)[0x80 / 4])(descWindow, description.c_str());
             Rect_s00599040 bounds;
             IWindowComponent_s00599040* component =
@@ -3469,7 +3456,7 @@ void cSpaceInventory_s00599040::FUN_005997f0(int a, int b, int c, int d, int e)
 
 // ---- items of slice s00599c40 begin (byte-exact dtor 0059a320; SetupTooltip 00599c40)
 // @ 0x0059a320
-cEditorBudgetPanel_s00599c40::~cEditorBudgetPanel_s00599c40()
+cSPEditorStatsPanel::~cSPEditorStatsPanel()
 {
 }
 
@@ -3545,9 +3532,6 @@ struct cSPEditorVerbIcon_s00599c40 {
 };
 extern const wchar_t kVerbTitleSeparator[];                          // 0x013f639c
 namespace SP {
-bool GetPropertyAsText(SP::cPropertyList* list, uint32_t id, SP::cString& out);                  // 0x006a1360
-bool GetPropertyAsKey(SP::cPropertyList* list, uint32_t id, ResourceKey_s00599040* out);          // 0x006a1250
-bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, unsigned* out);               // 0x006a12a0
 }
 
 // @ 0x00599c40
@@ -3566,7 +3550,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
         descWindow->SetArea(&mDescriptionArea);
 
     if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(verbID, 0xf865c777, verbProps = 0))
-        SP::GetPropertyAsText(verbProps, 0x54d95160, name);
+        ((bool (*)(SP::cPropertyList* list, uint32_t id, SP::cString& out))&SP::GetPropertyAsText)(verbProps, 0x54d95160, name);
 
     EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
     if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(propertyID, 0x449505af, props = 0)) {
@@ -3576,7 +3560,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
             key.instanceID = 0;
             key.typeID = 0;
             key.groupID = 0;
-            SP::GetPropertyAsKey(props, 0xd4d959e2, &key);
+            ((bool (*)(SP::cPropertyList* list, uint32_t id, ResourceKey_s00599040* out))&SP::GetPropertyAsKey)(props, 0xd4d959e2, &key);
             if (key.instanceID)
                 SetIcon(iconWindow, key);
         }
@@ -3584,7 +3568,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
         IWindow_s00599c40* titleWindow = layout->FindWindowByID(0x331cc0e, true);
         if (titleWindow) {
             SP::cString title;
-            SP::GetPropertyAsText(props, 0xd4d959e0, title);
+            ((bool (*)(SP::cPropertyList* list, uint32_t id, SP::cString& out))&SP::GetPropertyAsText)(props, 0xd4d959e0, title);
             eastl::wstring_s00599c40 text(name.c_str());
             text += kVerbTitleSeparator;
             text += title.c_str();
@@ -3639,7 +3623,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
 
         if (descWindow) {
             SP::cString description;
-            SP::GetPropertyAsText(props, 0xd4d959e1, description);
+            ((bool (*)(SP::cPropertyList* list, uint32_t id, SP::cString& out))&SP::GetPropertyAsText)(props, 0xd4d959e1, description);
             descWindow->SetCaption(description.c_str());
             Rect_s00599040 bounds;
             ((IWindowComponent_s00599c40*)descWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 1, 0);
@@ -3657,7 +3641,6 @@ extern "C" double __cdecl fabs(double);
 inline float Abs_s005a33c0(float x) { float r = (float)fabs(x); return r; }
 extern float kRate_13f6a30;      // 0x013f6a30  0.008f
 extern float kClampLo_13eb960;   // 0x013eb960  0.01f
-extern float kOne_1485720;       // 0x01485720  1.0f
 extern float kHalfPi_150f2c4;    // 0x0150f2c4  1.5707964f
 extern float kSmooth_13f6a34;    // 0x013f6a34  0.37f
 
@@ -3756,7 +3739,7 @@ class cSPEditorBlock_s005a33c0 { public:
     int GetDeformHandleCount();
     cSPEditorHandle_s005a33c0* GetDeformHandle(int i);
 };
-class cSPEditorModel_s005a33c0 { public:
+class cSPEditorModel_s004a_c610 { public:
     int GetBlockCount();
     cSPEditorBlock_s005a33c0* GetBlock(int i);
 };
@@ -3777,7 +3760,7 @@ struct cViewer_s005a33c0 {
 };
 }
 namespace SP {
-class cEditorCameraController_s005a33c0 {
+class cEditorCameraController {
 public:
     uint32_t pad_000[0x28 / 4];
     float mInitialCameraZoom;
@@ -3813,13 +3796,13 @@ public:
         else if (mTargetCameraZoom < mCameraMinZoomDistance)
             mTargetCameraZoom = mCameraMinZoomDistance;
     }
-    void UpdateAutoZoom(cSPEditorModel_s005a33c0* model, uint32_t deltaMs);
+    void UpdateAutoZoom(cSPEditorModel_s004a_c610* model, uint32_t deltaMs);
     void Update(int nDeltaTime, App::cViewer_s005a33c0* pViewer);
     void FUN_005a3080(EA::Swarm::cTransform_s005a33c0* xf);
 };
 
 // @ 0x005a33c0
-void cEditorCameraController_s005a33c0::UpdateAutoZoom(cSPEditorModel_s005a33c0* model, uint32_t deltaMs)
+void cEditorCameraController::UpdateAutoZoom(cSPEditorModel_s004a_c610* model, uint32_t deltaMs)
 {
     if (mpViewer == 0 || mbFOVisCurrent)
         return;
@@ -3903,7 +3886,7 @@ void cEditorCameraController_s005a33c0::UpdateAutoZoom(cSPEditorModel_s005a33c0*
 }
 
 // @ 0x005a3e10
-void cEditorCameraController_s005a33c0::Update(int nDeltaTime, App::cViewer_s005a33c0* pViewer)
+void cEditorCameraController::Update(int nDeltaTime, App::cViewer_s005a33c0* pViewer)
 {
     float fDelta = (float)(uint32_t)nDeltaTime;
     mpViewer = pViewer;
@@ -3948,7 +3931,7 @@ void cEditorCameraController_s005a33c0::Update(int nDeltaTime, App::cViewer_s005
     xf.mFlags = 0;
     xf.mModificationCount = 0;
     xf.mTranslation = gDefaultTranslation;
-    xf.mScale = kOne_1485720;
+    xf.mScale = kOne;
     xf.mRotation.Assign(&gDefaultRotation);
     FUN_005a3080(&xf);
     pViewer->SetBasis(&xf);
@@ -3957,7 +3940,6 @@ void cEditorCameraController_s005a33c0::Update(int nDeltaTime, App::cViewer_s005
 // ---- items of slice s005a33c0 end
 
 // ---- items of slice s00849f70 begin (lifted byte-exact IME helpers)
-void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct WString_s00849f70 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -3969,14 +3951,14 @@ inline void FreeWString_s00849f70(WString_s00849f70& s) {
     int n = (int)((char*)s.mpCapacity - (char*)s.mpBegin);
     if ((n & ~1) > 2) {
         if (s.mpBegin)
-            EASTL_allocator_deallocate(s.mpBegin);
+            ::operator delete[](s.mpBegin);
     }
 }
-struct WStringVector_s00849f70 {
+struct WStringVector {
     WString_s00849f70* mpBegin;
     WString_s00849f70* mpEnd;
     WString_s00849f70* mpCapacity;
-    void DoDestroyValues(WString_s00849f70* first, WString_s00849f70* last);   // 0x0084aad0
+    void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);   // 0x0084aad0
 };
 struct IMEServerWin32_s00849f70 {
     char pad[0x34];
@@ -3992,7 +3974,7 @@ bool IMEServerWin32_s00849f70::AssignComposition(const wchar_t* s, int len)
 }
 
 // @ 0x0084aad0
-void WStringVector_s00849f70::DoDestroyValues(WString_s00849f70* first, WString_s00849f70* last)
+void WStringVector::DestroyValues(WString_s00849f70* first, WString_s00849f70* last)
 {
     for (; first < last; first = (WString_s00849f70*)((char*)first + 0x10)) {
         FreeWString_s00849f70(*first);
@@ -4008,3 +3990,9 @@ void FillWStrings(WString_s00849f70* first, WString_s00849f70* last, const WStri
     }
 }
 // ---- items of slice s00849f70 end
+
+// Globals this file owns
+float kSmooth_13f6a34 = 0.37f;   // 0x013f6a34
+cSwarmVec3_s005a33c0 gDefaultTranslation;   // 0x015e6a6c
+cSPMatrix3_s005a33c0 gDefaultRotation;   // 0x015e6b9c
+extern "C" char g_13f69b4[] = "0#Z";   // 0x013f69b4

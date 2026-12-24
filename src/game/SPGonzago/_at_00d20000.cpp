@@ -31,10 +31,9 @@ extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_gameModeTribe2;    // 0x01654c02
+extern "C" char g_01654c02;
 
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_gameModeTribe2;    // 0x01654c02
 struct cAnimHandle {
     char     pad00[0xc];
     unsigned mFieldC;                          // +0x0c
@@ -279,7 +278,7 @@ public:
 // @ 0x00d201f0
 unsigned char F_d201f0(AbilityInfo* ability)
 {
-    if ((void*)SP::GetCurrentGameMode() != (void*)&g_gameModeTribe2)
+    if ((void*)SP::GetCurrentGameMode() != (void*)&g_01654c02)
         return 1;
     if (ability->mFieldC == 4)
         return 1;

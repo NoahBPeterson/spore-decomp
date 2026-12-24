@@ -18,6 +18,10 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "EA/EAString.h"
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
 struct VObj3;
 struct VSink;
 bool FUN_00b6fa00(VSink*, VObj3**);  // 0x00b6fa00
@@ -49,7 +53,7 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 struct MissionStub {  // defined in SPGonzago/SPCreatureMissions.cpp
     float FUN_00c2e9b0();  // 0x00c2e9b0
 };
-struct Mission {  // defined in SPGonzago/SPCreatureMissions.cpp
+struct cMission {  // defined in SPGonzago/SPCreatureMissions.cpp
     void FUN_00c2fd20(int);  // 0x00c2fd20
 };
 namespace SP { class cGameNounManager; }
@@ -115,7 +119,7 @@ struct WString16 {
     wchar_t* mpCapacity; // +8
     void CopyCtor(const WString16& o);        // 0x0056e2d0
 };
-WString16* __cdecl ConvertToString16(WString16* out, const char* s, int n);  // 0x0093c5a0
+
 // vtable used by 0x00b70410 for the "set/compare name" object.
 struct NameObj {
     virtual void SetName(const wchar_t* s);   // slot 0
@@ -968,9 +972,9 @@ void __thiscall MissionMgr::Dtor()
 {    extern char g_1464e18[];
     extern char g_1464df4[];
     extern char g_1464de4[];
-    extern char g_13eb394[];
-    extern char g_13eb938[];
-    extern char g_13ec458[];
+
+
+
     *(void* volatile*)this                 = g_1464e18;
     *(void* volatile*)((char*)this + 8)    = g_1464df4;
     *(void* volatile*)((char*)this + 0x10) = g_1464de4;
@@ -987,7 +991,7 @@ void __thiscall MissionMgr::Dtor()
     if (sm->mnBucketCount > 1) operator delete[](sm->mpBucket);
     ((C_00ae6970*)&mObjectsBegin)->Run();
     *(void**)((char*)this + 0x10) = g_13eb394;
-    *(void**)((char*)this + 8)    = g_13eb938;
+    *(void**)((char*)this + 8)    = vtbl_cEditorResource;
     *(void**)this                 = g_13ec458;
 }
 
@@ -1003,7 +1007,7 @@ IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
 
     SP::cGameNounManager* nm = (SP::cGameNounManager*)SP::NounManager();
     IRefLite* noun = (IRefLite*)nm->CreateNoun((EA::COM::ClassId)0x34066dba);
-    ((Mission*)noun)->FUN_00c2fd20(key);
+    ((cMission*)noun)->FUN_00c2fd20(key);
     if (noun) noun->AddRef();
 
     IRefLite** pEnd = mObjectsEnd;

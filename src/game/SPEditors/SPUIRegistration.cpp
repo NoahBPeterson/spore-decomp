@@ -34,10 +34,10 @@ struct WString;
 bool D3D9ShaderGeneric3DMorphingInitialize(wchar_t const *, WString *);
 using EA::UTFWinExtras::cXHTMLFrameSet;
 namespace EA { namespace UTFWin { class IWindow; } }
-struct RefObj;
+struct WindowIface;
 struct RegDocument;
-struct RegElement_s008e_4b60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void SetControl(RefObj*);  // 0x008e4b60
+struct DomFormControl {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetControl(WindowIface*);  // 0x008e4b60
 };
 struct RegFrameWindow_s00cd_8000 {  // defined in SPGonzago/SmallFunctions.cpp
     RegDocument* GetDocument();  // 0x00cd8000
@@ -218,7 +218,7 @@ class IUnknown32_s0061_fbd0 {
   virtual int AddRef() = 0;
   virtual int Release() = 0;
   virtual void* Cast(uint32_t type) const = 0;
-  virtual void pvUnknown3();
+  virtual void pvUnknown3() = 0;
   ~IUnknown32_s0061_fbd0() {}
 };  // namespace COM
 }
@@ -229,7 +229,7 @@ class RefCountVTemplate_s0061_fbd0 {
  public:
   RefCountVTemplate_s0061_fbd0() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s0061_fbd0() {}
-  virtual int AddRef();
+  virtual int AddRef() = 0;
   virtual int Release();
   T mRefCount;
 };
@@ -342,7 +342,7 @@ namespace EA {
 namespace UTFWin {
 class IWinProc_s0061_fbd0 : public COM::IUnknown32_s0061_fbd0 {
  public:
-  virtual uint32_t GetEventFlags();
+  virtual uint32_t GetEventFlags() = 0;
   virtual bool HandleUIMessage(IWindow_s0061_fbd0* pWindow, const Message_s0061_fbd0& msg) = 0;
 };
 }
@@ -369,7 +369,7 @@ namespace EA {
 namespace UTFWin {
 class ISerializable_s0061_fbd0 {
  public:
-  virtual void pv0();
+  virtual void pv0() = 0;
 };
 }
 }
@@ -387,9 +387,9 @@ class CustomWinProc_s0061_fbd0 : public IWinProc_s0061_fbd0, public ISerializabl
  public:
   CustomWinProc_s0061_fbd0() : mRefCount(0) {}
   virtual ~CustomWinProc_s0061_fbd0() {}
-  virtual int AddRef();
+  virtual int AddRef() = 0;
   virtual int Release();  // 0x0097da40 (EA::UTFWin::CustomWinProc::Release)
-  virtual void* Cast(uint32_t type) const;
+  virtual void* Cast(uint32_t type) const = 0;
   bool HandleUIMessage(IWindow_s0061_fbd0* pWindow, const Message_s0061_fbd0& msg);  // 0x00950ef0
   int mRefCount;  // +0x8
 };
@@ -413,10 +413,8 @@ class cSPUILayout_s0061_fbd0 {
   uint32_t pad[5];
 };
 namespace SPUIHelpers {
-bool BeginModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, int a, bool b);  // 0x008099a0
 }
 namespace SPUIHelpers {
-bool BeginModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IModalWindowCallback_s0061_fbd0* pCallback, bool b);
 }
 namespace SPUIHelpers {
 extern "C" void AutoSizeWindowForText_00806e40(EA::UTFWin::IWindow_s0061_fbd0* pWindow, bool a, bool b) throw(...);  // 0x00806e40
@@ -508,9 +506,9 @@ class cRegistrationDialog_s0061_fbd0 : public IWinProc_s0061_fbd0,
  public:
   cRegistrationDialog_s0061_fbd0();
   virtual ~cRegistrationDialog_s0061_fbd0();
-  virtual int AddRef();
+  virtual int AddRef() = 0;
   virtual int Release();
-  virtual void* Cast(uint32_t type) const;
+  virtual void* Cast(uint32_t type) const = 0;
   virtual bool HandleUIMessage(IWindow_s0061_fbd0* pWindow, const Message_s0061_fbd0& msg);
   virtual bool HandleMessage(uint32_t messageID, void* pMessage);
   virtual void OnModalEnd(IWindow_s0061_fbd0* pWindow, uint32_t id);
@@ -545,9 +543,9 @@ struct intrusive_list_node_s0061_fbd0 {
 };
 }
 namespace eastl {
-class intrusive_list_base_s0061_fbd0 { public:
+class StoredList_00a66170 { public:
   intrusive_list_node_s0061_fbd0 mAnchor;
-  ~intrusive_list_base_s0061_fbd0();
+  ~StoredList_00a66170();
 };
 }
 namespace SP {
@@ -840,7 +838,7 @@ namespace SP { namespace Pollen {
 void cCancelConfirmationDialog::ShowModal(IModalWindowCallback_s0061_fbd0* pCallback)
 {
   IWindow_s0061_fbd0* w = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x65cf488, true));
-  if (w) SPUIHelpers::BeginModal(w, pCallback, true);
+  if (w) SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)w, (EA::UTFWin::IModalWindowCallback *)pCallback, true);
 }
 }}  // namespace SP::Pollen
 
@@ -853,7 +851,7 @@ void cRegistrationDialog_s0061_fbd0::Show(bool b)
   if (gpUIRoot->mpState->mbModalCursor) set896(b);
   IWindow_s0061_fbd0* w2 = ((EA::UTFWin::IWindow_s0061_fbd0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true));
   if (b)
-    SPUIHelpers::BeginModal(w2, 0, true);
+    SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)w2, 0, true);
   else
     SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w2, 0, false);
 }
@@ -906,7 +904,7 @@ void cRegistrationDialog_s0061_fbd0::SetButtonsEnabled(bool b)
 
 // @ 0x00620230
 namespace eastl {
-intrusive_list_base_s0061_fbd0::~intrusive_list_base_s0061_fbd0()
+StoredList_00a66170::~StoredList_00a66170()
 {
   intrusive_list_node_s0061_fbd0* p = mAnchor.mpNext;
   while (p != &mAnchor) {
@@ -1106,7 +1104,7 @@ bool cRegistrationDialog_s0061_fbd0::Show2(bool bEnterPressed)
   ((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   if (((EA::UTFWinExtras::cXHTMLFrameSet*)mpXHTMLFrameSet.mpObject)->Attach((WindowOps*)w, 0x451a4c0)) {
     StandInMessageServer()->PostMSG(0x5bd6378, 0, 0);
-    SPUIHelpers::BeginModal(w, 0, true);
+    SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)w, 0, true);
     if (gpUIRoot->mpState->mbModalCursor) {
       set8a0((uint32_t)w);
       set896(true);
@@ -1178,7 +1176,7 @@ void cRegDialog::SubmitRegistrationForm()
     void* pIface = pObj ? (char*)pObj + 4 : 0;
     ((void(__thiscall*)(void*, int, int))Vt(pIface)[0x7c / 4])(pIface, 1, 0);
     ((void(__thiscall*)(void*, const wchar_t*))Vt(pIface)[0x80 / 4])(pIface, code.mpBegin);
-    ((RegElement_s008e_4b60*)pControl)->SetControl((RefObj*)pIface);
+    ((DomFormControl*)pControl)->SetControl((WindowIface*)pIface);
     pTagged->AppendChild(pControl);
   }
 

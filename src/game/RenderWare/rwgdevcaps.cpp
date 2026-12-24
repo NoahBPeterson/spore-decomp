@@ -4,6 +4,7 @@
 #include <string.h>
 #include "game/types.h"
 #include "rw/graphics/DeviceInfo.h"
+struct IDirect3DDevice9; IDirect3DDevice9* g_d3dDevice;  // 0x016f89d0
 
 typedef unsigned int uint;
 
@@ -12,7 +13,6 @@ extern uint8_t  g_14f7d94[];      // 0x014f7d94  D3D9 vertex-declaration format 
 extern uint8_t  g_15d0840[];      // 0x015d0840  D3D9 sampler/state table (59 dwords)
 extern void    (*g_15d092c_fn)(void*);  // 0x015d092c  device-caps filter callback
 extern void*    g_15d0930;        // 0x015d0930  deviceInfoPtr (points at the device-info block)
-extern void*    g_16f89d0;        // 0x016f89d0  _m_d3d9Device
 extern "C" unsigned char g_013cc0e0[];  // 0x013cc0e0  kernel32 GetVersionExA, IAT slot
 extern "C" unsigned char g_015d0930[];  // 0x015d0930  deviceInfoPtr
 extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);   // msvcr90, IAT slot 0x013cc4a0
@@ -595,7 +595,7 @@ __declspec(noinline) void* __cdecl FUN_011f9250(int* device, char* message)
 // @ 0x011f94a0
 uint32_t f011f94a0(uint32_t param_1)
 {
-    int rc = (int)FUN_011f9250((int*)g_16f89d0, (char*)param_1);
+    int rc = (int)FUN_011f9250((int*)((void*)g_d3dDevice), (char*)param_1);
     if (rc == 0) {
         uint8_t* p = (uint8_t*)g_15d0930;
         for (int i = 0x183f; i != 0; i--) *(uint32_t*)p = 0, p += 4;

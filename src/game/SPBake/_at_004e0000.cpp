@@ -28,7 +28,6 @@ extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int) throw(...);  // 0
 struct VerbObject2;
 void AccumulateVerbIconData(VerbObject2*, int*, unsigned int*);  // 0x004e5960
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
-void __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // Placement new used by the migrated EASTL container instantiations below.
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -200,9 +199,6 @@ virtual void v09();
 virtual void v10();
     virtual void GetProperty(uint32_t propId, uint32_t typeId, IRefObj** out);   // vtable +0x2c
 };
-struct CapabilityManager_s004e_6c60 {
-    static uint32_t GetPropIDForAbility(uint32_t abilityId, int flag);   // 0x00459370
-};
 struct Entry8 {
     uint32_t mID;        // +0
     float mAmount;       // +4
@@ -338,7 +334,6 @@ template <int N> inline void ScratchSlots_s004e01d0() { uint32_t s[N]; }
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
-void EASTLFree(void* p);                                                         // 0x00F47380
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 #pragma intrinsic(memcpy)
 
@@ -397,7 +392,7 @@ template <class T> class vector { public:
     T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
     void DoInsertValue(T* position, const T& value);
     void reserve(uint32_t n);
     void push_back(const T& value);
@@ -410,15 +405,15 @@ struct default_ranged_hash {};
 template <class P> struct use_first_s004e01d0 {};
 struct true_type {};
 
-struct prime_rehash_policy_s004e01d0 {
+}} struct PoolRehashPolicy {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
     uint32_t mnNextResize;
-    prime_rehash_policy_s004e01d0(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
+    PoolRehashPolicy(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
     static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
-    uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;        // 0x00921360
+    int GetNextBucketCount(unsigned int nBucketCountHint);        // 0x00921360
     uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
-};
+}; namespace mig_s004e01d0 { namespace eastl { using ::PoolRehashPolicy;
 
 template <class Node> struct hashtable_iterator_base {
     Node* mpNode;
@@ -448,7 +443,7 @@ template <class Node> struct insert_return_type {
 };
 
 class allocator_s004e01d0 { public:
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
 
 extern void* gpEmptyBucketArray[2];                  // 0x0154DF28
@@ -462,7 +457,7 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
     void* mpPoolBegin;
     void* mpCapacity;
     uint32_t mnNodeSize;
-    static void OverflowFree(void* p, uint32_t n) { (void)&n; void* const pMemory = p; EASTLFree(pMemory); }
+    static void OverflowFree(void* p, uint32_t n) { (void)&n; void* const pMemory = p; operator delete[](pMemory); }
 };
 class fixed_hashtable_allocator { public:
     fixed_pool_with_overflow mPool;
@@ -517,7 +512,7 @@ public:
     uint32_t erase(const K& k);
     iterator erase(iterator i);
     void set_max_load_factor(float fMaxLoadFactor);
-    void rehash_policy(const prime_rehash_policy_s004e01d0& rehashPolicy) {
+    void rehash_policy(const PoolRehashPolicy& rehashPolicy) {
         mRehashPolicy = rehashPolicy;
         const uint32_t nBuckets = rehashPolicy.GetBucketCount((uint32_t)mnElementCount);
         if (nBuckets > mnBucketCount)
@@ -560,7 +555,7 @@ public:
     node_type** mpBucketArray;         // 0x04
     uint32_t mnBucketCount;            // 0x08
     uint32_t mnElementCount;           // 0x0C
-    prime_rehash_policy_s004e01d0 mRehashPolicy; // 0x10
+    PoolRehashPolicy mRehashPolicy; // 0x10
     A mAllocator;                      // 0x1C
 };
 
@@ -646,7 +641,7 @@ template <class K, class V, class H, class A>
 void hashtable<K, V, H, A>::set_max_load_factor(float fMaxLoadFactor)
 {
     hashtable* const pThis = this;
-    pThis->rehash_policy(prime_rehash_policy_s004e01d0(fMaxLoadFactor));
+    pThis->rehash_policy(PoolRehashPolicy(fMaxLoadFactor));
 }
 
 template <class K, class V, class H, class A> class hash_map : public hashtable<K, V, H, A> {
@@ -946,13 +941,13 @@ struct Constraint2 {
 }
 inline void* operator new(unsigned int, fm_4e18e0::Constraint2* p) { return p; }
 namespace fm_4e18e0 {
-struct Vec {
+struct VecC {
     Constraint2* mpBegin; Constraint2* mpEnd; Constraint2* mpCapacity;
     void DoInsertValue(Constraint2* position, const Constraint2& value);   // 0x004e39d0
     void push_back(const Constraint2& value);
 };
 // @ 0x004e18e0
-void Vec::push_back(const Constraint2& value)
+void VecC::push_back(const Constraint2& value)
 {
     if (mpEnd < mpCapacity)
         new (mpEnd++) Constraint2(value);
@@ -1073,11 +1068,10 @@ struct D_004e17e0 { void FUN_004e17e0(int a4); };
 } // namespace mig_s004e17e0
 // ---- items of slice s004e17e0 end
 
-// ---- items of slice s004e2f20 (EASTL hashtable node/bucket helpers and vector<Constraint_m004e2f20> internals); stand-ins live in mig_s004e2f20
+// ---- items of slice s004e2f20 (EASTL hashtable node/bucket helpers and vector<Constraint_s0061_2270> internals); stand-ins live in mig_s004e2f20
 namespace mig_s004e2f20 {
 #pragma pack(push, 4)
 
-void EASTLFree(void* p);                                                         // 0x00F47380
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 #pragma intrinsic(memcpy)
 
@@ -1137,7 +1131,7 @@ template <class T> class vector { public:
     T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
     void DoInsertValue(T* position, const T& value);
     void reserve(uint32_t n);
     void push_back(const T& value);
@@ -1189,7 +1183,7 @@ template <class Node> struct insert_return_type {
 };
 
 class allocator_m004e2f20 { public:
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
 
 // fixed_hash_map node pool
@@ -1213,7 +1207,7 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
         mnNodeSize = 0x1c;
     }
     void* allocate();   // 0x004CE850
-    static void OverflowFree(void* p, uint32_t n) { (void)&n; void* const pMemory = p; EASTLFree(pMemory); }
+    static void OverflowFree(void* p, uint32_t n) { (void)&n; void* const pMemory = p; operator delete[](pMemory); }
 };
 class fixed_hashtable_allocator { public:
     fixed_pool_with_overflow mPool;
@@ -1574,9 +1568,9 @@ template struct AutoRefVector<EA::AutoRefCount<SP::cEditorEvent> >;
 }
 
 // ---------------------------------------------------------------------------
-// vector<FunctionalMatch::Constraint_m004e2f20> internals
+// vector<FunctionalMatch::Constraint_s0061_2270> internals
 // ---------------------------------------------------------------------------
-namespace SP { namespace FunctionalMatch { struct Constraint_m004e2f20; } }
+namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
 
 namespace eastl {
 struct false_type { false_type() {} };
@@ -1594,36 +1588,36 @@ struct ConstraintAllocator_m004e2f20 {
 };
 void* allocate_memory(ConstraintAllocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042DEE0
 
-typedef SP::FunctionalMatch::Constraint_m004e2f20 Constraint_m004e2f20;
+typedef SP::FunctionalMatch::Constraint_s0061_2270 Constraint_s0061_2270;
 
 struct ConstraintVectorBase_m004e2f20 {
-    Constraint_m004e2f20* mpBegin;
-    Constraint_m004e2f20* mpEnd;
-    Constraint_m004e2f20* mpCapacity;
+    Constraint_s0061_2270* mpBegin;
+    Constraint_s0061_2270* mpEnd;
+    Constraint_s0061_2270* mpCapacity;
     ConstraintAllocator_m004e2f20 mAllocator;
 
     ConstraintVectorBase_m004e2f20() {}
     ConstraintVectorBase_m004e2f20(uint32_t n, const ConstraintAllocator_m004e2f20& allocator_m004e2f20);
     ~ConstraintVectorBase_m004e2f20();   // 0x004AB0D0
-    Constraint_m004e2f20* DoAllocate(uint32_t n) { return n ? (Constraint_m004e2f20*)allocate_memory(mAllocator, n * 0x24, 0, 0) : 0; }
-    void DoFree(Constraint_m004e2f20* p, uint32_t n) { if (p) deallocate(p, n * 0x24); }
+    Constraint_s0061_2270* DoAllocate(uint32_t n) { return n ? (Constraint_s0061_2270*)allocate_memory(mAllocator, n * 0x24, 0, 0) : 0; }
+    void DoFree(Constraint_s0061_2270* p, uint32_t n) { if (p) deallocate(p, n * 0x24); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
 };
 
-struct ConstraintVector_m004e2f20 : public ConstraintVectorBase_m004e2f20 {   // eastl::vector<FunctionalMatch::Constraint_m004e2f20>
-    ConstraintVector_m004e2f20(const ConstraintVector_m004e2f20& x);
-    ~ConstraintVector_m004e2f20();                                       // 0x004E1780
-    ConstraintVector_m004e2f20& operator=(const ConstraintVector_m004e2f20& x);    // 0x004E4410
+struct CVec : public ConstraintVectorBase_m004e2f20 {   // eastl::vector<FunctionalMatch::Constraint_s0061_2270>
+    CVec(const CVec& x);
+    ~CVec();                                       // 0x004E1780
+    CVec& operator=(const CVec& x);    // 0x004E4410
     inline uint32_t size() const;
     uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    void DoDestroyValues(Constraint_m004e2f20* first, Constraint_m004e2f20* last);
-    void DoInsertValue(Constraint_m004e2f20* position, const Constraint_m004e2f20& value);
+    void DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last);
+    void DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061_2270& value);
 };
 } // namespace eastl
 
 namespace SP { namespace FunctionalMatch {
-struct Constraint_m004e2f20 { private:
+struct Constraint_s0061_2270 { private:
 public:
     uint32_t mParameter;    // 0x00
     uint32_t mType;         // 0x04
@@ -1631,60 +1625,60 @@ public:
         struct { int mMin, mMax; } mIntVal;
         struct { float mMin, mMax; } mFloatVal;
     };                      // 0x08
-    eastl::ConstraintVector_m004e2f20 mSubConstraints;   // 0x10
+    eastl::CVec mSubConstraints;   // 0x10
 
     // Stand-in for the compiler-generated scalar deleting destructor (??_GConstraint, 0x004E4310) that
-    // `p->~Constraint_m004e2f20()` expands to; DoDestroyValues calls it out of line with flags 0.
+    // `p->~Constraint_s0061_2270()` expands to; DoDestroyValues calls it out of line with flags 0.
     void* DestroyInPlace(unsigned int flags);
 };
 } }
 
 namespace eastl {
-inline uint32_t ConstraintVector_m004e2f20::size() const { return (uint32_t)(mpEnd - mpBegin); }
+inline uint32_t CVec::size() const { return (uint32_t)(mpEnd - mpBegin); }
 
-generic_iterator<Constraint_m004e2f20*> uninitialized_copy_impl(generic_iterator<Constraint_m004e2f20*> first, generic_iterator<Constraint_m004e2f20*> last,
-                                                      generic_iterator<Constraint_m004e2f20*> result, false_type);   // 0x004E4AD0
-void uninitialized_fill_n_impl(generic_iterator<Constraint_m004e2f20*> first, uint32_t n, const Constraint_m004e2f20& value, false_type);  // 0x004E4700
-Constraint_m004e2f20* uninitialized_relocate_start(Constraint_m004e2f20* first, Constraint_m004e2f20* last, Constraint_m004e2f20* dest);   // 0x004E4B90
-template <> Constraint_m004e2f20* copy_backward_impl(Constraint_m004e2f20* first, Constraint_m004e2f20* last, Constraint_m004e2f20* resultEnd);   // 0x004E4F60
+generic_iterator<Constraint_s0061_2270*> uninitialized_copy_impl(generic_iterator<Constraint_s0061_2270*> first, generic_iterator<Constraint_s0061_2270*> last,
+                                                      generic_iterator<Constraint_s0061_2270*> result, false_type);   // 0x004E4AD0
+void uninitialized_fill_n_impl(generic_iterator<Constraint_s0061_2270*> first, uint32_t n, const Constraint_s0061_2270& value, false_type);  // 0x004E4700
+Constraint_s0061_2270* uninitialized_relocate_start(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest);   // 0x004E4B90
+template <> Constraint_s0061_2270* copy_backward_impl(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* resultEnd);   // 0x004E4F60
 
-inline Constraint_m004e2f20* uninitialized_copy_ptr(Constraint_m004e2f20* first, Constraint_m004e2f20* last, Constraint_m004e2f20* result)
+inline Constraint_s0061_2270* uninitialized_copy_ptr(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* result)
 {
     false_type unusedTag;   // dead 1-byte slot in the original frame
     ScratchSlots<4>();
-    const generic_iterator<Constraint_m004e2f20*> i(uninitialized_copy_impl(generic_iterator<Constraint_m004e2f20*>(first), generic_iterator<Constraint_m004e2f20*>(last),
-                                                                  generic_iterator<Constraint_m004e2f20*>(result), false_type()));
+    const generic_iterator<Constraint_s0061_2270*> i(uninitialized_copy_impl(generic_iterator<Constraint_s0061_2270*>(first), generic_iterator<Constraint_s0061_2270*>(last),
+                                                                  generic_iterator<Constraint_s0061_2270*>(result), false_type()));
     return i.base();
 }
 
-inline Constraint_m004e2f20* uninitialized_relocate_commit_impl(Constraint_m004e2f20* first, Constraint_m004e2f20* last, Constraint_m004e2f20* dest)
+inline Constraint_s0061_2270* uninitialized_relocate_commit_impl(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
 {
     ScratchSlots<5>();
     for (; first != last; ++first, ++dest)
-        first->~Constraint_m004e2f20();
+        first->~Constraint_s0061_2270();
     return dest;
 }
-inline Constraint_m004e2f20* uninitialized_relocate_commit(Constraint_m004e2f20* first, Constraint_m004e2f20* last, Constraint_m004e2f20* dest)
+inline Constraint_s0061_2270* uninitialized_relocate_commit(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
 {
     const bool bHasTrivialRelocate = false;
     return uninitialized_relocate_commit_impl(first, last, dest);
 }
 
 // @ 0x004E3D90 ?uninitialized_relocate@eastl@@
-Constraint_m004e2f20* uninitialized_relocate(Constraint_m004e2f20* first, Constraint_m004e2f20* last, Constraint_m004e2f20* dest)
+Constraint_s0061_2270* uninitialized_relocate(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
 {
     const bool bHasTrivialRelocate = false;
-    Constraint_m004e2f20* pResult = uninitialized_relocate_start(first, last, dest);
+    Constraint_s0061_2270* pResult = uninitialized_relocate_start(first, last, dest);
     ScratchSlots<10>();
     uninitialized_relocate_commit(first, last, dest);
     return pResult;
 }
 
 // @ 0x004E3D60 ?uninitialized_fill_n_ptr@eastl@@
-void uninitialized_fill_n_ptr(Constraint_m004e2f20* first, uint32_t n, const Constraint_m004e2f20& value)
+void uninitialized_fill_n_ptr(Constraint_s0061_2270* first, uint32_t n, const Constraint_s0061_2270& value)
 {
     false_type unusedTag;   // dead 1-byte slot in the original frame
-    uninitialized_fill_n_impl(generic_iterator<Constraint_m004e2f20*>(first), n, value, false_type());
+    uninitialized_fill_n_impl(generic_iterator<Constraint_s0061_2270*>(first), n, value, false_type());
 }
 
 // @ 0x004E3CF0 ??0ConstraintVectorBase@eastl@@QAE@IABUConstraintAllocator@1@@Z
@@ -1697,7 +1691,7 @@ ConstraintVectorBase_m004e2f20::ConstraintVectorBase_m004e2f20(uint32_t n, const
 }
 
 // @ 0x004E38D0 ??0ConstraintVector@eastl@@QAE@ABU01@@Z
-ConstraintVector_m004e2f20::ConstraintVector_m004e2f20(const ConstraintVector_m004e2f20& x)
+CVec::CVec(const CVec& x)
 {
     const uint32_t n = x.size();
     mpBegin = DoAllocate(n);
@@ -1706,32 +1700,32 @@ ConstraintVector_m004e2f20::ConstraintVector_m004e2f20(const ConstraintVector_m0
     mpEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
 }
 
-// @ 0x004E39A0 ?DoDestroyValues@ConstraintVector_m004e2f20@eastl@@
-void ConstraintVector_m004e2f20::DoDestroyValues(Constraint_m004e2f20* first, Constraint_m004e2f20* last)
+// @ 0x004E39A0 ?DoDestroyValues@CVec@eastl@@
+void CVec::DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last)
 {
     for (; first < last; ++first) {
-        first->DestroyInPlace(0);   // first->~Constraint_m004e2f20()
+        first->DestroyInPlace(0);   // first->~Constraint_s0061_2270()
         ScratchSlots<4>();          // frame of the declined inline expansion
     }
 }
 
-// @ 0x004E39D0 ?DoInsertValue@ConstraintVector_m004e2f20@eastl@@
-void ConstraintVector_m004e2f20::DoInsertValue(Constraint_m004e2f20* position, const Constraint_m004e2f20& value)
+// @ 0x004E39D0 ?DoInsertValue@CVec@eastl@@
+void CVec::DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061_2270& value)
 {
     if (mpEnd != mpCapacity) {
-        const Constraint_m004e2f20* pValue = &value;
+        const Constraint_s0061_2270* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new (mpEnd) Constraint_m004e2f20(*(mpEnd - 1));
+        ::new (mpEnd) Constraint_s0061_2270(*(mpEnd - 1));
         copy_backward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = GetNewCapacity(nPrevSize);
-        Constraint_m004e2f20* const pNewData = DoAllocate(nNewSize);
-        Constraint_m004e2f20* pNewEnd = uninitialized_relocate(mpBegin, position, pNewData);
-        ::new (pNewEnd) Constraint_m004e2f20(value);
+        Constraint_s0061_2270* const pNewData = DoAllocate(nNewSize);
+        Constraint_s0061_2270* pNewEnd = uninitialized_relocate(mpBegin, position, pNewData);
+        ::new (pNewEnd) Constraint_s0061_2270(value);
         pNewEnd = uninitialized_relocate(position, mpEnd, ++pNewEnd);
         ScratchSlots<19>();
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -1757,11 +1751,11 @@ struct RefPtr_s004e3210 {
     RefCounted_s004e3210* mp;
     ~RefPtr_s004e3210() { if (mp) mp->Release(); }
 };
-struct RefPtrVector_s004e3210 {
+struct cIntVector {
     void DestroyRange(RefPtr_s004e3210* first, RefPtr_s004e3210* last);
 };
 // @ 0x004e3210
-void RefPtrVector_s004e3210::DestroyRange(RefPtr_s004e3210* first, RefPtr_s004e3210* last)
+void cIntVector::DestroyRange(RefPtr_s004e3210* first, RefPtr_s004e3210* last)
 {
     ScratchSlots_s004e3210<3>();
     for (; first < last; ++first)
@@ -1843,7 +1837,7 @@ struct less_Key_s004e_3e10 {
     bool operator()(const Key_s004e_3e10& a, const Key_s004e_3e10& b) const { return a < b; }
 };
 
-struct KeyMap_s004e_3e10 {
+struct RbMap {
     less_Key_s004e_3e10 mCompare;
     eastl::rbtree_node_base mAnchor;
     size_t mnSize;
@@ -1862,50 +1856,50 @@ struct KeyMap_s004e_3e10 {
         pNode->~Node_s004e_3e10();
         Deallocate(pNode);
     }
-    static inline void Deallocate(void* p) { void* q = p; EASTL_allocator_deallocate(q); }
+    static inline void Deallocate(void* p) { void* q = p; operator delete[](q); }
 };
 
-struct TreeItem_s004e_3e10;
+} struct InsertConstraint; namespace mig_s004e3e10 { using ::InsertConstraint;
 struct false_type_s004e_3e10 { false_type_s004e_3e10() {} };
 
 template <class It> struct generic_iterator_s004e_3e10 {
     It mIterator;
     generic_iterator_s004e_3e10(const It& x) : mIterator(x) {}
-    TreeItem_s004e_3e10& operator*() const { return *mIterator; }
+    InsertConstraint& operator*() const { return *mIterator; }
     generic_iterator_s004e_3e10& operator++() { ++mIterator; return *this; }
     It base() const { return mIterator; }
 };
 template <class It>
 inline bool operator!=(const generic_iterator_s004e_3e10<It>& a, const generic_iterator_s004e_3e10<It>& b) { return a.mIterator != b.mIterator; }
 
-typedef generic_iterator_s004e_3e10<TreeItem_s004e_3e10*> TreeItemIter_s004e_3e10;
+typedef generic_iterator_s004e_3e10<InsertConstraint*> TreeItemIter_s004e_3e10;
 
-TreeItem_s004e_3e10* __cdecl uninitialized_copy_ptr_out_s004e_3e10(TreeItem_s004e_3e10* first,
-                                                                   TreeItem_s004e_3e10* last,
-                                                                   TreeItem_s004e_3e10* result); // 0x004E46C0
+InsertConstraint* __cdecl uninitialized_copy_ptr_out_s004e_3e10(InsertConstraint* first,
+                                                                   InsertConstraint* last,
+                                                                   InsertConstraint* result); // 0x004E46C0
 
-struct TreeItemVector_s004e_3e10 {
-    TreeItem_s004e_3e10* mpBegin;
-    TreeItem_s004e_3e10* mpEnd;
-    TreeItem_s004e_3e10* mpCapacity;
+struct ConstraintTail {
+    InsertConstraint* mpBegin;
+    InsertConstraint* mpEnd;
+    InsertConstraint* mpCapacity;
     sp_vector_allocator_s004e_3e10 mAllocator;
     uint32_t mExtra;
 
-    TreeItemVector_s004e_3e10(const TreeItemVector_s004e_3e10& x);                // 0x004E38D0
-    ~TreeItemVector_s004e_3e10();                                                // 0x004E1780
-    TreeItemVector_s004e_3e10& operator=(const TreeItemVector_s004e_3e10& x);     // 0x004E4410
-    TreeItem_s004e_3e10* DoAllocateAndCopy(size_t n, TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last); // 0x004e4a40
+    ConstraintTail(const ConstraintTail& x);                // 0x004E38D0
+    ~ConstraintTail();                                                // 0x004E1780
+    ConstraintTail& operator=(const ConstraintTail& x);     // 0x004E4410
+    InsertConstraint* DoAllocateAndCopy(size_t n, InsertConstraint* first, InsertConstraint* last); // 0x004e4a40
 
-    inline TreeItem_s004e_3e10* DoAllocate(size_t n) {
-        return n ? (TreeItem_s004e_3e10*)EASTL_Allocate(&mAllocator, n * 0x24, 0, 0) : 0;
+    inline InsertConstraint* DoAllocate(size_t n) {
+        return n ? (InsertConstraint*)EASTL_Allocate(&mAllocator, n * 0x24, 0, 0) : 0;
     }
     inline void deallocate(void* p, size_t n) {
         if (((uint32_t*)p)[-1]) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
-    inline void DoFree(TreeItem_s004e_3e10* p, size_t n) {
+    inline void DoFree(InsertConstraint* p, size_t n) {
         if (p)
             deallocate(p, n * 0x24);
     }
@@ -1914,32 +1908,32 @@ struct TreeItemVector_s004e_3e10 {
 struct Value64_s004e_3e10 { uint64_t mBits; };
 
 #pragma pack(push, 4)
-struct TreeItem_s004e_3e10 {
+} using namespace ::mig_s004e3e10; struct InsertConstraint {
     uint32_t mA;
     uint32_t mB;
     union {
         Value64_s004e_3e10 mValue;
         Value64_s004e_3e10 mValueAlt;
     };
-    TreeItemVector_s004e_3e10 mChildren;
+    ConstraintTail mChildren;
 
-    ~TreeItem_s004e_3e10() { ScratchSlots<5>(); }
+    ~InsertConstraint() { ScratchSlots<5>(); }
     void* DeletingDtor(unsigned int flags);           // = ??_GTreeItem (0x004E4310)
-};
+}; namespace mig_s004e3e10 { 
 #pragma pack(pop)
 
-inline void destruct_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last)
+inline void destruct_s004e_3e10(InsertConstraint* first, InsertConstraint* last)
 {
     for (; first < last; ++first)
-        first->~TreeItem_s004e_3e10();
+        first->~InsertConstraint();
 }
 
-TreeItem_s004e_3e10* uninitialized_copy_ptr_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* result);
+InsertConstraint* uninitialized_copy_ptr_s004e_3e10(InsertConstraint* first, InsertConstraint* last, InsertConstraint* result);
 
 // @ 0x004e4a40
-TreeItem_s004e_3e10* TreeItemVector_s004e_3e10::DoAllocateAndCopy(size_t n, TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last)
+InsertConstraint* ConstraintTail::DoAllocateAndCopy(size_t n, InsertConstraint* first, InsertConstraint* last)
 {
-    TreeItem_s004e_3e10* const p = DoAllocate(n);
+    InsertConstraint* const p = DoAllocate(n);
     uninitialized_copy_ptr_s004e_3e10(first, last, p);
     return p;
 }
@@ -1950,13 +1944,13 @@ TreeItemIter_s004e_3e10 uninitialized_copy_impl_s004e_3e10(TreeItemIter_s004e_3e
 {
     TreeItemIter_s004e_3e10 currentDest(dest);
     for (; first != last; ++first, ++currentDest) {
-        ::new(&*currentDest) TreeItem_s004e_3e10(*first);
+        ::new(&*currentDest) InsertConstraint(*first);
         ScratchSlots<9>();
     }
     return currentDest;
 }
 
-inline TreeItem_s004e_3e10* uninitialized_copy_ptr_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* result)
+inline InsertConstraint* uninitialized_copy_ptr_s004e_3e10(InsertConstraint* first, InsertConstraint* last, InsertConstraint* result)
 {
     char unused;
     const TreeItemIter_s004e_3e10 i(uninitialized_copy_impl_s004e_3e10(TreeItemIter_s004e_3e10(first),
@@ -1968,10 +1962,10 @@ inline TreeItem_s004e_3e10* uninitialized_copy_ptr_s004e_3e10(TreeItem_s004e_3e1
 }
 
 // @ 0x004e4b90
-TreeItem_s004e_3e10* uninitialized_copy_TreeItem_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* result)
+InsertConstraint* InsertUninitMove(InsertConstraint* first, InsertConstraint* last, InsertConstraint* result)
 {
     for (; first != last; ++first, ++result) {
-        ::new(result) TreeItem_s004e_3e10(*first);
+        ::new(result) InsertConstraint(*first);
         ScratchSlots<13>();
     }
     return result;
@@ -2077,7 +2071,7 @@ MapIterator_s004e_4c30 KeyMap_s004e_4c30::DoInsertValueImpl(rbtree_node_base_s00
 namespace mig_s004e3e10 {
 
 // @ 0x004e4d10
-Node_s004e_3e10* KeyMap_s004e_3e10::DoAllocateNode(const value_type_s004e_3e10& value)
+Node_s004e_3e10* RbMap::DoAllocateNode(const value_type_s004e_3e10& value)
 {
     Node_s004e_3e10* const pNode = (Node_s004e_3e10*)EASTL_Allocate(&mAllocator, sizeof(Node_s004e_3e10), 4, 0);
     ::new(&pNode->mValue) value_type_s004e_3e10(value);
@@ -2086,7 +2080,7 @@ Node_s004e_3e10* KeyMap_s004e_3e10::DoAllocateNode(const value_type_s004e_3e10& 
 }
 
 // @ 0x004e4d80
-InsertResult_s004e_3e10 KeyMap_s004e_3e10::DoInsertValue(const value_type_s004e_3e10& value, true_type_s004e_3e10)
+InsertResult_s004e_3e10 RbMap::DoInsertValue(const value_type_s004e_3e10& value, true_type_s004e_3e10)
 {
     use_first_s004e_3e10 extractKey;
     Node_s004e_3e10* pCurrent = (Node_s004e_3e10*)mAnchor.mpNodeParent;
@@ -2117,30 +2111,30 @@ InsertResult_s004e_3e10 KeyMap_s004e_3e10::DoInsertValue(const value_type_s004e_
 }
 
 // @ 0x004e4f60
-TreeItem_s004e_3e10* copy_backward_impl_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* resultEnd)
+InsertConstraint* InsertCopyBackward(InsertConstraint* first, InsertConstraint* last, InsertConstraint* resultEnd)
 {
     while (last != first)
         *--resultEnd = *--last;
     return resultEnd;
 }
 
-inline TreeItem_s004e_3e10* copy_backward_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* resultEnd)
+inline InsertConstraint* copy_backward_s004e_3e10(InsertConstraint* first, InsertConstraint* last, InsertConstraint* resultEnd)
 {
     const bool bOutputIsPointer = false;
     const bool bInputIsPointer = false;
     const bool bHasTrivialCopy = false;
-    return copy_backward_impl_s004e_3e10(first, last, resultEnd);
+    return InsertCopyBackward(first, last, resultEnd);
 }
 
 // @ 0x004e4fd0
-TreeItem_s004e_3e10* copy_impl_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* result)
+InsertConstraint* copy_impl_s004e_3e10(InsertConstraint* first, InsertConstraint* last, InsertConstraint* result)
 {
     for (; first != last; ++result, ++first)
         *result = *first;
     return result;
 }
 
-inline TreeItem_s004e_3e10* copy_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last, TreeItem_s004e_3e10* result)
+inline InsertConstraint* copy_s004e_3e10(InsertConstraint* first, InsertConstraint* last, InsertConstraint* result)
 {
     const bool bOutputIsPointer = false;
     const bool bInputIsPointer = false;
@@ -2150,7 +2144,7 @@ inline TreeItem_s004e_3e10* copy_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem
 
 // ---- 0x004e40b0 .. 0x004e4700 (migrated from slice s004e3e10)
 // @ 0x004e40b0
-MapIterator_s004e_3e10 KeyMap_s004e_3e10::lower_bound(const Key_s004e_3e10& key)
+MapIterator_s004e_3e10 RbMap::lower_bound(const Key_s004e_3e10& key)
 {
     use_first_s004e_3e10 extractKey;
     Node_s004e_3e10* pCurrent = (Node_s004e_3e10*)mAnchor.mpNodeParent;
@@ -2166,7 +2160,7 @@ MapIterator_s004e_3e10 KeyMap_s004e_3e10::lower_bound(const Key_s004e_3e10& key)
 }
 
 // @ 0x004e4170
-void KeyMap_s004e_3e10::DoNuke(Node_s004e_3e10* pNode)
+void RbMap::DoNuke(Node_s004e_3e10* pNode)
 {
     while (pNode) {
         DoNuke((Node_s004e_3e10*)pNode->mpNodeRight);
@@ -2228,22 +2222,22 @@ void* allocate_memory_s004e_3e10(FixedNodeAllocator_s004e_3e10& a, size_t n, siz
     return a.allocate(n, alignment, 0);
 }
 
-inline void* address_of_s004e_3e10(TreeItem_s004e_3e10* p) { void* r = p; return r; }
+inline void* address_of_s004e_3e10(InsertConstraint* p) { void* r = p; return r; }
 
 // Same loop as destruct_s004e_3e10, but through the out-of-line scalar deleting destructor.
-inline void destruct_outofline_s004e_3e10(TreeItem_s004e_3e10* first, TreeItem_s004e_3e10* last)
+inline void destruct_outofline_s004e_3e10(InsertConstraint* first, InsertConstraint* last)
 {
     for (; first < last; ++first)
         first->DeletingDtor(0);
 }
 
 // @ 0x004e4410
-TreeItemVector_s004e_3e10& TreeItemVector_s004e_3e10::operator=(const TreeItemVector_s004e_3e10& x)
+ConstraintTail& ConstraintTail::operator=(const ConstraintTail& x)
 {
     if (&x != this) {
         const size_t n = (size_t)(x.mpEnd - x.mpBegin);
         if (n > (size_t)(mpCapacity - mpBegin)) {
-            TreeItem_s004e_3e10* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            InsertConstraint* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             ScratchSlots<4>();
             destruct_s004e_3e10(mpBegin, mpEnd);
             DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
@@ -2254,7 +2248,7 @@ TreeItemVector_s004e_3e10& TreeItemVector_s004e_3e10::operator=(const TreeItemVe
             uninitialized_copy_ptr_out_s004e_3e10(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
             ScratchSlots<12>();
         } else {
-            TreeItem_s004e_3e10* const position = copy_s004e_3e10(x.mpBegin, x.mpEnd, mpBegin);
+            InsertConstraint* const position = copy_s004e_3e10(x.mpBegin, x.mpEnd, mpBegin);
             ScratchSlots<4>();
             destruct_outofline_s004e_3e10(position, mpEnd);
         }
@@ -2264,11 +2258,11 @@ TreeItemVector_s004e_3e10& TreeItemVector_s004e_3e10::operator=(const TreeItemVe
 }
 
 // @ 0x004e4700
-void uninitialized_fill_n_s004e_3e10(TreeItem_s004e_3e10* first, size_t n, const TreeItem_s004e_3e10& value)
+void uninitialized_fill_n_s004e_3e10(InsertConstraint* first, size_t n, const InsertConstraint& value)
 {
-    TreeItem_s004e_3e10* currentDest = first;
+    InsertConstraint* currentDest = first;
     for (; n > 0; --n, ++currentDest) {
-        ::new(address_of_s004e_3e10(currentDest)) TreeItem_s004e_3e10(value);
+        ::new(address_of_s004e_3e10(currentDest)) InsertConstraint(value);
         ScratchSlots<13>();
     }
 }
@@ -2463,11 +2457,11 @@ extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* 
     cSPEditorVerbIconData_s004e_6c60* a = 0;
     cSPEditorVerbIconData_s004e_6c60* b = 0;
     cSPEditorVerbIconData_s004e_6c60* c = 0;
-    uint32_t nMatch = CapabilityManager_s004e_6c60::GetPropIDForAbility(key, 0);
+    uint32_t nMatch = CapabilityManager::GetPropIDForAbility(key, 0);
     for (int i = 0; i < nCount; ++i) {
         AutoRefCount_s004e_6c60<IRefObj> prop(0);
         const Entry8& entry = entries->mBegin[i];
-        uint32_t propID = CapabilityManager_s004e_6c60::GetPropIDForAbility(entry.mID, 0);
+        uint32_t propID = CapabilityManager::GetPropIDForAbility(entry.mID, 0);
         IPropertyManager* pManager = (IPropertyManager*)SP::PropertyManager();
         pManager->GetProperty(propID, 0x1b68db4, prop.GetAddress());
         cSPEditorVerbIconData_s004e_6c60* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_6c60();

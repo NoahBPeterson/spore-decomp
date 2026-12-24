@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_007a0000.cpp  ?Reserve@cStaticBuffer_s007a4910@@QAE_NIPAI0HPAPAG@Z  007a4910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007a0000.cpp  ?Reserve@Ext@@QAE_NIPAI0HPAPAG@Z  007a4910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

@@ -23,6 +23,15 @@
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/cSPEditorBlockSocket.h"
 #include "SP/SPUISpaceFuncs.h"
+#include "Spui/SPUIHelpers.h"
+#include "rw/audio/core/Collection.h"
+#include <new>
+namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
+extern wchar_t gEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
+extern const wchar_t kEmptyString16[];
 namespace SP { namespace Pollen { class IAuthManager; }}
 namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 unsigned int ColorRGBAToU32(float const *);
@@ -39,17 +48,11 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
 void operator delete[](void*);  // 0x00f47380
-struct Rect;
-struct cPropLayout {  // defined in Spui/_at_00820000.cpp
-    void SetRect2(Rect const*, bool);  // 0x008294c0
-    Rect* GetRectLocal(Rect*);  // 0x00829690
-    void UpdateLayout(bool);  // 0x00829160
-};
 struct wstring16 {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
     unsigned int find_first_of(wchar_t const*, unsigned int) const;  // 0x00630630
 };
 struct Browser {  // defined in SPEditors/SPUIAssetBrowser.cpp
-    void SetCallToActionMessage(short const*);  // 0x006455b0
+    void SetCallToActionMessage(wchar_t const *);  // 0x006455b0
 };
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     bool FUN_00664550(bool);  // 0x00664550
@@ -85,11 +88,9 @@ using SP::cString;
 typedef void  (__thiscall *FnVoidIII_s0066_7c80)(void*, int, int, int);
 typedef void  (__thiscall *FnVoidIPI_s0066_7c80)(void*, unsigned, void*, int);
 void* __cdecl FUN_0067cb30_s0066_7c80();       // 0x0067cb30
-bool  __cdecl FUN_00805150_s0066_7c80(void* a, void* b);  // 0x00805150
 unsigned char __cdecl StartBanMode_s0066_7c80(int id);    // 0x008d2fb0
 void  __cdecl KillSetiEffects_s0066_7c80(int state, unsigned id);
 struct Sub54_s0066_7c80 { void FUN_0054ea20(int a, int b); void FUN_0054eac0(int a); };
-void __cdecl FUN_00668070_s0066_7c80();   // 0x00668070 (QueryNumItems, forward)
 
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Obj184 {
@@ -107,8 +108,6 @@ class cSPUILayout_s0066_5d30 { public:
   virtual void v2();
   void Init(const void* p, int a, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
   void SetParentWin(void* w, int a, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
-};
-struct Obj90 {
 };
 struct CFeed {
   char pad00[0x14];
@@ -160,8 +159,8 @@ typedef void* (__thiscall *FnV0i)(void*, int);
 typedef bool  (__thiscall *FnVb1i)(void*, int, void**);
 typedef bool  (__thiscall *FnVb2i)(void*, int, int, void**);
 struct IRef2 { virtual void AddRef(); virtual void Release(); };
-struct B0 { virtual void f0(); virtual void f1(); };
-struct B1 { virtual void g0(); virtual void g1(); int m8; B1() : m8(0) {} };
+struct B0 { virtual void f0() = 0; virtual void f1() = 0; };
+struct B1 { virtual void g0() = 0; virtual void g1() = 0; int m8; B1() : m8(0) {} };
 struct Ref_00666a60 {
   IRef2* mp;
   Ref_00666a60(IRef2* p) : mp(p) { if (mp) mp->AddRef(); }
@@ -216,14 +215,9 @@ extern void* vtFeedItemItemRef[];          // 0x014002c0, final +0x08
 extern void* vtFeedItemRefCount[];         // 0x014002b0, final +0x0c
 extern void* vtFeedItemInitHandler[];      // 0x013eb384, constructor's first +0x04
 extern void* vtFeedItemInitItemRef[];      // 0x0144934c, constructor's first +0x08
-extern void* vtFeedItemInitRefCount[];     // 0x013ec458, constructor's first +0x0c
 extern wchar_t gEmptyStrA[], gEmptyStrB[];   // empty wide-string sentinel (begin/end) and its capacity end
 extern char gEmptyStr8B[];   // 0x01667bac, the narrow empty string's begin/end
 extern "C" char g_1667bad[];   // 0x01667bad, its capacity end
-extern void* vtFeedItemBaseWinProc[];      // destructor's last stores: the bare base-class vtables
-extern void* vtFeedItemBaseMessageHandler[];
-extern void* vtFeedItemBaseRefCount[];
-extern void* vtDeleter676b0[];             // vtable the 0x006676b0 scalar-deleting wrapper stores
 extern "C" void* vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];     // 0x013eb844
 extern void* vtFeedMsg0[];     // 0x0140029c
@@ -234,19 +228,10 @@ typedef void  (__thiscall *FnVoidII)(void*, int, int);
 typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
-cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
 extern "C" void* __cdecl GetSystemAT() throw(...);                         // 0x00a206f0
 struct WString {
     void assignPair(void** p);                   // 0x00667c40
 };
-class cSPUILayout_s0066_6cb0 { public:
-    virtual void s0();
-    virtual void s1();
-    virtual int  Release();                        // +0x08
-    void Shutdown(bool);                           // 0x00811ad0
-    void* FindWindowByID(unsigned id, int flag);   // 0x008105b0
-};
-struct P40Obj  { }; // 0x006455b0
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);   // 0x0067cb30 (SP::Telemetry in the PDB names; its +0x58 member is the PollinatorAssetDirectory object)
 struct IRefFI { virtual void AddRef(); virtual void Release(); };
 struct IAudioSysFI {
@@ -387,7 +372,7 @@ struct FeedItem {
     EA::AutoRefCount<EA::COM::IUnknown32> mConfig;     // +0x180  the SP::cPropertyList
     RefObj*    mpFeedHelper;                           // +0x184  FeedHelper, Release is slot 2
     uint32_t   mExtraMessageData;                      // +0x188  first payload word of the custom message
-    void       FUN_00666cb0();
+    void       Ext();
     void       SetTargetColors(unsigned bgKey, unsigned textKey, const cSPColorRGBA& defBg, const cSPColorRGBA& defText);
     void       FUN_006673a0(bool sel);
     FeedItem*  FUN_006676b0(unsigned flags);
@@ -412,9 +397,7 @@ typedef char FeedItemSizeIs0x18c[sizeof(FeedItem) == 0x18c ? 1 : -1];
 extern "C" wchar_t g_13f5c04[];   // 0x013f5c04
 extern int g_014002a8;         // Query object vtable
 extern "C" uint64_t __stdcall FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
-extern int gVt13eb394;                                                // 0x013eb394
 int __cdecl WStr_Format(wchar_t* dst, const wchar_t* fmt, ...);   // 0x0041e050
-extern "C" void* __cdecl FUN_011e0744(void* dst, void* src, int nbytes); // memcpy
 struct Vec {
     void* begin; void* end; void* cap;
     void FUN_00642c70(int n);                    // 0x00642c70
@@ -455,15 +438,6 @@ struct VecOps {
     void PushItem(void* pos, void* item);      // 0x006431b0
 };
 extern "C" void* __cdecl ObjectTemplateDB_0067cb40(void) throw(...);                              // 0x0067cb40
-struct QueryObj {             // SP resource-query object handed to the manager
-    void* vt;                 // +0x00
-    void* vb;                 // +0x04
-    void* ve;                 // +0x08
-    void* vc;                 // +0x0c
-    char  pad10[8];           // +0x10 (left uninitialised by the original)
-    void* m18;                // +0x18
-    char  pad1c[0x14];        // +0x1c spare
-};
 extern "C" void* __cdecl OnlineSystem() throw(...);                                      // 0x0067de90 SP::cTelemetry singleton
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
@@ -615,47 +589,40 @@ __forceinline void AssignWin(IWin** field, IWin* nw)
 // ---- items of slice s00669430 end
 
 // ---- items of slice s00669f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t g_EmptyW[2];                 // 0x01667bac (eastl shared empty string)
 unsigned g_1527824 = 0x41464100;                  // 0x01527824
 unsigned g_140041c = 0xb39914fa;                  // 0x0140041c
 unsigned g_Keys24[24] = { 0x2ac80dad, 0xa80283d6, 0xa411ad1a, 0x352db4a9, 0xdb7e107c, 0xc329bdc1, 0xb6253939, 0xc560a3f3, 0x3a68c7b9, 0x54859571, 0xfab10540, 0xe1547edb, 0x888e836c, 0xc4ade3b3, 0xe9571665, 0x88533dca, 0xdaf1f5f2, 0xfb1c572b, 0xf8749412, 0x73e85db2, 0x4c70415a, 0x7629921c, 0x5b84b184, 0xaf23bd03 };               // 0x01400480
 unsigned g_MsgIds[2] = { 0x64e5bda, 0x9421c619 };                // 0x014003a0
-struct FStr {                               // eastl::basic_string<wchar_t> (16 bytes)
+namespace eastl { struct string16_s00d18860 {                               // eastl::basic_string<wchar_t> (16 bytes)
   wchar_t* mb;
   wchar_t* me;
   wchar_t* mc;
   int mAlloc;
-  FStr() { mb = g_EmptyW; me = g_EmptyW; mc = g_EmptyW + 1; }
-  FStr(const FStr& o);                      // 0x0056e2d0
-  ~FStr() { ((WideStr*)this)->DeallocateSelf(); }
+  string16_s00d18860() { mb = gEmptyString16; me = gEmptyString16; mc = gEmptyString16 + 1; }
+  string16_s00d18860(const string16_s00d18860& o);                      // 0x0056e2d0
+  ~string16_s00d18860() { ((WideStr*)this)->DeallocateSelf(); }
   void Append(const wchar_t* p);            // 0x005c3d90
   int FindB(const wchar_t* p, int pos);     // 0x00608340
-  FStr* Substr(FStr* out, int pos, int n);  // 0x00453d20 (ret 0xc)
-  FStr substr(unsigned pos, unsigned n) const;  // 0x00453d20
+  string16_s00d18860 substr(unsigned pos, unsigned n) const;  // 0x00453d20
   void MakeLower();                         // 0x005e8e80
-};
-struct CStr {                               // SP::cString (0x14 bytes)
-  char d[0x14];
-  CStr();                                   // 0x006b5060
-  ~CStr();                                  // 0x006b5240
-  wchar_t* c_str();                       // 0x006b55c0
-};
-struct Prop_s0066_9f50 {
+}; } using ::eastl::string16_s00d18860;
+namespace EA {
+struct PropertyValue {
   char pad[0x12];
   unsigned short type;
   bool* GetBool();                          // 0x0041e920
 };
+}  // namespace EA
+using EA::PropertyValue;
 struct NarrowStr {
   void Assign(const void* o);               // 0x00579c60 basic_string<char>::operator=
-};
-struct Obj5467 {
 };
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
   void Init(unsigned* key, int a, unsigned b);        // 0x008120d0
   void SetReloadCallback(void* cb, void* self);       // 0x00810090
 };
-void __cdecl ReloadCallback(void* self, void* layout, int flag);   // 0x00669430
+void __cdecl ReloadCallback(FeedItem_s0066_9430 *self, int layout, bool flag);   // 0x00669430
 #define VTS(o, off) ((*(void***)(o))[(off) / 4])
 struct FeedItemInit {
   char pad0[4];
@@ -664,10 +631,10 @@ struct FeedItemInit {
   char pad15;
   bool b16;                 // +0x16
   char pad17;
-  FStr s18;                 // +0x18
-  FStr s28;                 // +0x28
+  string16_s00d18860 s18;                 // +0x18
+  string16_s00d18860 s28;                 // +0x28
   unsigned u38, u3c;        // +0x38
-  FStr s40;                 // +0x40
+  string16_s00d18860 s40;                 // +0x40
   NarrowStr s50;            // +0x50
   char pad54[0x60 - 0x54];
   int count60;              // +0x60
@@ -706,7 +673,6 @@ struct FeedItemInit {
   void* GetAssetList(void* vec);            // 0x00668d90 (ret 4)
   bool Init(void* a1, void* a2, unsigned a3, void* a4, int a5);
 };
-struct AssetVec { char* b; char* e; char* c; };
 // ---- items of slice s00669f50 end
 
 // @ 0x00666420
@@ -755,7 +721,7 @@ void CFeed::Teardown()
 void CFeed::SetIconKey(const float* v)
 {
   if (m184 && (m184->b9 || m184->bA)) {
-    ((cPropLayout*)m184)->SetRect2((Rect const*)v, 1);
+    ((cPropLayout*)m184)->SetRect2((UIRectangleF const*)v, 1);
     return;
   }
   m68 = v[0];
@@ -768,7 +734,7 @@ void CFeed::SetIconKey(const float* v)
 float* CFeed::GetIconKey(float* out)
 {
   if (m184 && (m184->b9 || m184->bA)) {
-    ((cPropLayout*)m184)->GetRectLocal((Rect*)out);
+    ((cPropLayout*)m184)->GetRectLocal((UIRectangleF*)out);
     return out;
   }
   out[0] = m68;
@@ -933,7 +899,7 @@ bool CB::Action(int* p)
 }
 
 // @ 0x00666cb0
-void FeedItem::FUN_00666cb0()
+void FeedItem::Ext()
 {
     if (!(cAssetBrowser*)SP::AssetBrowser()) return;
     if (!((cAssetBrowser*)SP::AssetBrowser())->mpProps) return;
@@ -1002,11 +968,11 @@ void FeedItem::FUN_006673a0(bool sel)
     if (!(cAssetBrowser*)SP::AssetBrowser()) return;
     if (!((cAssetBrowser*)SP::AssetBrowser())->mpProps) return;
 
-    FUN_00666cb0();
+    Ext();
 
     if (mIsSelected) {
         const short* hdr = (const short*)mFeedHeader.mpBegin;
-        ((Browser*)SP::AssetBrowser())->SetCallToActionMessage(hdr);
+        ((Browser*)SP::AssetBrowser())->SetCallToActionMessage((const wchar_t *)hdr);
     }
 
     if (!mWinRoot) return;
@@ -1079,7 +1045,7 @@ FeedItem* FeedItem::FUN_006676b0(unsigned flags)
     void* p = *(void**)((char*)self + 4);
     if (p && *(int*)((char*)p - 4) != 0)
         operator delete[](p);
-    *(void**)self = vtDeleter676b0;
+    *(void**)self = g_13eb394;
     if (flags & 1)
         operator delete[](self);
     return this;
@@ -1113,7 +1079,7 @@ FeedItem* FeedItem::FUN_006676f0()
     };
     *(void* volatile*)&mpVtblMessageHandler = vtFeedItemInitHandler;
     *(void* volatile*)&mpVtblItemRef = vtFeedItemInitItemRef;
-    *(void* volatile*)&mpVtblRefCount = vtFeedItemInitRefCount;
+    *(void* volatile*)&mpVtblRefCount = ((void**)g_13ec458);
     mRefCount = 0;
     mpVtblWinProc = vtFeedItemWinProc;
     mpVtblMessageHandler = vtFeedItemMessageHandler;
@@ -1238,22 +1204,22 @@ void FeedItem::FUN_006678f0()
         if ((int)((c - a) & 0xfffffffe) > 2 && a) operator delete[](a);
     }
 
-    mpVtblRefCount = vtFeedItemBaseRefCount;
-    mpVtblMessageHandler = vtFeedItemBaseMessageHandler;
-    mpVtblWinProc = vtFeedItemBaseWinProc;
+    mpVtblRefCount = ((void**)g_13ec458);
+    mpVtblMessageHandler = g_13eb394;
+    mpVtblWinProc = ((void**)vtbl_cEditorResource);
 }
 
 // @ 0x00667ac0
 void FeedItem::FUN_00667ac0()
 {
-    FUN_00666cb0();
+    Ext();
     if (mpFeedHelper) ((cPropLayout*)mpFeedHelper)->UpdateLayout(1);
 }
 
 // @ 0x00667ae0
 void FeedItem::FUN_00667ae0()
 {
-    FUN_00666cb0();
+    Ext();
     if (mpFeedHelper) ((cPropLayout*)mpFeedHelper)->UpdateLayout(0);
 }
 
@@ -1324,7 +1290,7 @@ bool FeedItem::FUN_00667c80(void* a1, void* msg)
             if (*(uint8_t*)((char*)self + 0xc1)) {
                 void* wm = SP::WindowManager();
                 void* r = ((FnPtrV)VT(wm)[18])(wm);
-                if (!FUN_00805150_s0066_7c80(*(void**)((char*)self + 0xa0), r)) {
+                if (!Contains((UIWindowInterface *)(*(void**)((char*)self + 0xa0)), (UIWindowInterface *)r)) {
                     *(uint8_t*)((char*)self + 0xc1) = 0;
                     FUN_00667ae0();
                 }
@@ -1463,10 +1429,9 @@ struct Vec4_s0066_8070 {
     Vec4_s0066_8070(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
     Vec4_s0066_8070(const Vec4_s0066_8070& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
-float __cdecl GetElapsedSeconds_8070();                         // 0x00805080
 struct AnimRaw_s0066_8070 { void Destroy(); };              // 0x0059a1e0 (thiscall, no args)
 struct SeqBuf_s0066_8070 { char d[0x80]; void Destroy(); };  // 0x0059a1e0 (same dtor)
-struct SeqInner_s0066_8070 { void Add(AnimRaw_s0066_8070* a, void* win, int z); };  // 0x007f8fd0 (thiscall, ret 0xc)
+struct SPUIAnimationSequenceImpl { void AddAnimation(AnimRaw_s0066_8070* a, void* win, int z); };  // 0x007f8fd0 (thiscall, ret 0xc)
 struct Animator_s0066_8070 {
     void RemoveAnimation(void* win, int id);                 // 0x007f6210 (thiscall, ret 8)
     void AddAnimation(void* seq, void* win, int z);           // 0x007f8d10 (thiscall, ret 0xc)
@@ -1476,11 +1441,8 @@ AssetBrowserG_s0066_8070* __cdecl SP_AssetBrowserG_s0066_8070();  // 0x00401030
 AnimRaw_s0066_8070* __cdecl ShadeW_s0066_8070(AnimRaw_s0066_8070* out, void* win, unsigned color, float a, float b, int c);  // 0x007f82f0
 AnimRaw_s0066_8070* __cdecl ScaleW_s0066_8070(AnimRaw_s0066_8070* out, void* win, float a, float b, float c, int d);  // 0x007f81d0
 void __cdecl SetNumberString_s0066_8070(unsigned n, int zero, wchar_t* buf, int cap);  // 0x00881ae0
-void __cdecl EastlFree_s0066_8070(void* p);  // 0x00f47380
 extern Vec4_s0066_8070 g_defA_s0066_8070;   // 0x01527678
 extern Vec4_s0066_8070 g_defB_s0066_8070;   // 0x015275e8
-extern wchar_t g_wEmpty_s0066_8070[];            // 0x01667bac
-extern const wchar_t g_wEmptyLit_s0066_8070[];   // 0x013ec468
 struct WStrLocal_s0066_8070 { wchar_t* b; wchar_t* e; wchar_t* cap; };
 struct FeedItemRefresh_s0066_8070 { void Refresh(const wchar_t* s); };  // 0x006666c0 (thiscall, ret 4)
 Vec4_s0066_8070* __cdecl GetPropertyColor_8070(Vec4_s0066_8070* out, void* props, unsigned key, Vec4_s0066_8070 def);  // 0x00666b20
@@ -1492,7 +1454,7 @@ void FeedItem::FUN_00668070()
     char* self = (char*)this;
     char tmpbuf[0x100];
     SeqBuf_s0066_8070 seqA, seqB, seqC;
-    SeqInner_s0066_8070* inner;
+    SPUIAnimationSequenceImpl* inner;
     Vec4_s0066_8070 col;
     AnimRaw_s0066_8070* tmp = (AnimRaw_s0066_8070*)tmpbuf;
 
@@ -1508,19 +1470,19 @@ void FeedItem::FUN_00668070()
                     float k2 = SP::GetPropertyFloat((const SP::cPropertyList *)pr2, 0xbf96774c, 0.5f);
                     anim->RemoveAnimation(*(void**)(self + 0xac), -1);
                     SPUICreateAnimationSequence((void **)&seqA, (void **)&inner);
-                    float el = GetElapsedSeconds_8070();
+                    float el = SPUIHelpers::GetElapsedSeconds();
                     float h = k2 * 0.5f;
-                    inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), *(void**)(self + 0xac), 0);
+                    inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)&col), el, h, 0), *(void**)(self + 0xac), 0);
                     tmp->Destroy();
-                    inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), *(void**)(self + 0xac), 0);
+                    inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xac), ColorRGBAToU32((const float *)((Vec4_s0066_8070*)(self + 0xe4))), h + el, h, 0), *(void**)(self + 0xac), 0);
                     tmp->Destroy();
                     anim->AddAnimation(&seqA, *(void**)(self + 0xac), 0);
                     anim->RemoveAnimation(*(void**)(self + 0xa0), -1);
                     SPUICreateAnimationSequence((void **)&seqB, (void **)&inner);
-                    float el2 = GetElapsedSeconds_8070();
-                    inner->Add(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), *(void**)(self + 0xa0), 0);
+                    float el2 = SPUIHelpers::GetElapsedSeconds();
+                    inner->AddAnimation(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), k1, el2, h, 2), *(void**)(self + 0xa0), 0);
                     tmp->Destroy();
-                    inner->Add(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), *(void**)(self + 0xa0), 0);
+                    inner->AddAnimation(ScaleW_s0066_8070(tmp, *(void**)(self + 0xa0), 1.0f, h + el2, h, 1), *(void**)(self + 0xa0), 0);
                     tmp->Destroy();
                     anim->AddAnimation(&seqB, *(void**)(self + 0xa0), 0);
                     *(bool*)(self + 0x84) = false;
@@ -1532,9 +1494,9 @@ void FeedItem::FUN_00668070()
                 unsigned c2 = ColorRGBAToU32((const float *)(GetPropertyColor_8070(&col, SP_AssetBrowserG_s0066_8070()->mProps, 0x4a203987, g_defB_s0066_8070)));
                 anim->RemoveAnimation(*(void**)(self + 0xb0), -1);
                 SPUICreateAnimationSequence((void **)&seqC, (void **)&inner);
-                inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, GetElapsedSeconds_8070(), 0.5f, 0), *(void**)(self + 0xb0), 0);
+                inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), c2, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), *(void**)(self + 0xb0), 0);
                 tmp->Destroy();
-                inner->Add(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, GetElapsedSeconds_8070() + 0.5f, 0.5f, 0), *(void**)(self + 0xb0), 0);
+                inner->AddAnimation(ShadeW_s0066_8070(tmp, *(void**)(self + 0xb0), 0xffffff, SPUIHelpers::GetElapsedSeconds() + 0.5f, 0.5f, 0), *(void**)(self + 0xb0), 0);
                 tmp->Destroy();
                 anim->AddAnimation(&seqC, *(void**)(self + 0xb0), 0);
                 seqC.Destroy();
@@ -1547,15 +1509,15 @@ void FeedItem::FUN_00668070()
     if (*(void**)(self + 0xa8)) {
         if (n > 0) {
             WStrLocal_s0066_8070 str;
-            str.b = g_wEmpty_s0066_8070;
-            str.e = g_wEmpty_s0066_8070;
-            str.cap = g_wEmpty_s0066_8070 + 1;
+            str.b = gEmptyString16;
+            str.e = gEmptyString16;
+            str.cap = gEmptyString16 + 1;
             SetNumberString_s0066_8070(n, 0, (wchar_t*)tmpbuf, 0x80);
             WStr_Format((wchar_t*)&str, L"(%s)", tmpbuf);
             ((FeedItemRefresh_s0066_8070*)this)->Refresh(str.b);
-            if ((((char*)str.cap - (char*)str.b) & ~1) > 2 && str.b) EastlFree_s0066_8070(str.b);
+            if ((((char*)str.cap - (char*)str.b) & ~1) > 2 && str.b) operator delete[](str.b);
         } else {
-            ((FeedItemRefresh_s0066_8070*)this)->Refresh(g_wEmptyLit_s0066_8070);
+            ((FeedItemRefresh_s0066_8070*)this)->Refresh(kEmptyString16);
         }
     }
 }
@@ -1597,10 +1559,7 @@ struct ImageWin_s0066_8550 {
     virtual void s20(); virtual void s21(); virtual void s22();
     virtual void SetColor(unsigned rgba);                // slot 23 (+0x5c)
 };
-struct TailObj_s0066_8550 { void Tick(); };              // 0x008297b0 (thiscall)
 struct Animator_s0066_8550;
-void  __cdecl GetWindowArea(Vec4_s0066_8550* out, void* win);   // 0x00805ef0
-float __cdecl GetElapsedSeconds();                              // 0x00805080
 void  __cdecl SetWindowRotation(UIWindowInterface* win, const F4* q);  // 0x00808230 (Spui/SPUIHelpers.h)
 static __forceinline void __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q) { SetWindowRotation((UIWindowInterface*)win, (const F4*)q); }
 unsigned __cdecl ColorRGBAToU32(const Vec4_s0066_8550* c);      // 0x004580c0
@@ -1651,7 +1610,7 @@ void FeedItem::FUN_00668550(unsigned dt)
 
     if (AreaWin_s0066_8550* win = *(AreaWin_s0066_8550**)(self + 0xa0)) {
         Vec4_s0066_8550 cur;
-        GetWindowArea(&cur, win);
+        ComputeWindowArea((WindowAreaVec4 *)&cur, (UIWindowInterface *)win);
         Vec4_s0066_8550& target = *(Vec4_s0066_8550*)(self + 0x68);
         if (cur.x != target.x || cur.y != target.y || cur.z != target.z || cur.w != target.w) {
             cur.w = (target.w - cur.w) * rectK + cur.w;
@@ -1671,7 +1630,7 @@ void FeedItem::FUN_00668550(unsigned dt)
 
     if (void* spin = *(void**)(self + 0xb0)) {
         if (GetAlpha((UIWindowInterface *)spin) > 0.0f) {
-            float ang = GetElapsedSeconds() * -2.0f;
+            float ang = SPUIHelpers::GetElapsedSeconds() * -2.0f;
             Vec4_s0066_8550 q;
             q.x = 0.0f;
             q.y = 0.0f;
@@ -1698,7 +1657,7 @@ void FeedItem::FUN_00668550(unsigned dt)
             GetPropertyColor_8550(&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, white);
             float speed = SP::GetPropertyFloat((const SP::cPropertyList *)(((cAssetBrowser*)SP::AssetBrowser())->mpProps), 0x7cb53b5, 1.0f);
             Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
-            float k = ((float)sin(GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
+            float k = ((float)sin(SPUIHelpers::GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
             Vec4_s0066_8550 res;
             res.x = (pulse.x - base.x) * k + base.x;
             res.y = (pulse.y - base.y) * k + base.y;
@@ -1707,7 +1666,7 @@ void FeedItem::FUN_00668550(unsigned dt)
             img->SetColor(ColorRGBAToU32(&res));
         }
     }
-    if (TailObj_s0066_8550* tail = *(TailObj_s0066_8550**)(self + 0x184)) tail->Tick();
+    if (cPropLayout* tail = *(cPropLayout**)(self + 0x184)) tail->Tick();
 }
 
 // @ 0x00668be0
@@ -1848,7 +1807,7 @@ __declspec(noinline) void FeedItem::GetAssetList(Vec* out)
 
         if (q.vb != 0 && *(int*)((char*)q.vb - 4) != 0)
             operator delete[](q.vb);
-        q.vt = &gVt13eb394;
+        q.vt = ((int*)g_13eb394);
         if (local.begin != 0 && *(int*)((char*)local.begin - 4) != 0)
             operator delete[](local.begin);
         break;
@@ -1949,7 +1908,7 @@ Obj9360* Obj9360::init(int p2, Vec* p3)
     _ReadWriteBarrier();
     char* first = (char*)p3->begin;
     int nbytes = last - first;
-    void* r = FUN_011e0744(target.begin, first, nbytes);
+    void* r = memcpy(target.begin, first, (unsigned int)nbytes);
     target.end = (char*)r + (nbytes >> 2) * 4;
     m18 = (void*)p2;
     return this;
@@ -2220,7 +2179,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
 // @ 0x00669f50
 bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
 {
-  Prop_s0066_9f50* prop;
+  PropertyValue* prop;
   {
     void* old = ref98;
     if (a1 != old) {
@@ -2264,11 +2223,11 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     void* cm = SP::ConfigManager();
     int cfg = ((int(__thiscall*)(void*, unsigned))VTS(cm, 0x30))(cm, 0x5de7b4a);
     if (cfg == 1 && propList != 0 &&
-        ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, 0x6397993, &prop) &&
+        ((bool(__thiscall*)(void*, unsigned, PropertyValue**))VTS(propList, 0x24))(propList, 0x6397993, &prop) &&
         prop->type == 1 && *prop->GetBool() == false)
       return false;
     if (propList != 0 &&
-        ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, 0x6678df3, &prop) &&
+        ((bool(__thiscall*)(void*, unsigned, PropertyValue**))VTS(propList, 0x24))(propList, 0x6678df3, &prop) &&
         prop->type == 10)
       u188 = *((EA::Variant*)prop)->GetUint32();
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x744717c3, (unsigned int*)&typeKey);
@@ -2281,7 +2240,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
       EA::AutoRefCount<SP::cPropertyList>& cfg = *(EA::AutoRefCount<SP::cPropertyList>*)&propList;
       if (SP::GetPropertyAsText(cfg, 0x5af1baf, &text2))
         s40.Append((const wchar_t*)text2.c_str());
-      GetBoolProperty((void*)(SP::cPropertyList*)cfg, 0x74b839b7, &b16);
+      GetBoolProperty((SP::cPropertyList*)cfg, 0x74b839b7, &b16);
       GetBoolProperty(propList, 0x744717c8, &bc0);
       SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)propList, 0xf4906970, (EA::ResourceMan::Key*)&key78);
       GetBoolProperty(propList, 0xb5135387, &b141);
@@ -2293,7 +2252,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
         do {
           unsigned propKey = g_Keys24[i];
           if (propList != 0 &&
-              ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, propKey, &prop) &&
+              ((bool(__thiscall*)(void*, unsigned, PropertyValue**))VTS(propList, 0x24))(propList, propKey, &prop) &&
               prop->type == 1)
             flags158[i] = *prop->GetBool();
           i++;
@@ -2326,14 +2285,14 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
           switch (b[0x1a]) {
           case 2: {
             s18.Append((const wchar_t*)b[0]);
-            FStr tmp(s18);
+            string16_s00d18860 tmp(s18);
             tmp.MakeLower();
             if (tmp.FindB(L"maxis", 0) != -1)
               key78 = 0xf29655f5;
             break;
           }
           case 3: {
-            FStr tmp;
+            string16_s00d18860 tmp;
             tmp.Append((const wchar_t*)b[6]);
             if (((wstring16*)&tmp)->find_first_of(L"Assets tagged", 0) != -1)
               ((WString*)&s18)->assignPair((void**)&tmp.substr(0xf, ((eastl::string16*)&tmp)->length() - 0xf - 1));
@@ -2373,7 +2332,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
       lay = 0;
     {
       void* old = layout94;
-      if ((void*)lay != old) {
+      if (lay != old) {
         if (lay) ((void(__thiscall*)(void*))VTS(lay, 4))(lay);
         layout94 = lay;
         if (old) ((void(__thiscall*)(void*))VTS(old, 8))(old);
@@ -2387,7 +2346,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   }
   ((cSPUILayout*)layout94)->SetParentWin((EA::UTFWin::IWindow*)((int)ref98), 1, 0x5b598fa);
   ((LayoutObj*)layout94)->SetReloadCallback((void*)(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
-  ReloadCallback(this, layout94, 1);
+  ReloadCallback((FeedItem_s0066_9430 *)this, (int)layout94, 1);
   void* handler = sub4;
   void* srv = SP::MessageServer();
   ahServer = srv;

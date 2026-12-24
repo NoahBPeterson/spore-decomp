@@ -102,16 +102,16 @@ void vector<T,A>::resize(uint32_t n)
     } else
         erase(mpBegin + n, mpEnd);
 }
-struct Str8 {
+struct D_00475930 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void RangeInitialize(uint32_t n);                             // @ 0x00475ab0
     void append_sprintf_va_list(const char* fmt, void* args);     // @ 0x00475930
-    Str8(int unused, const char* p, ...);
+    D_00475930(int unused, const char* p, ...);
 };
 // ---- items of slice s00472b80 end
 
 // @ 0x00472f50
-Str8::Str8(int unused, const char* p, ...)
+D_00475930::D_00475930(int unused, const char* p, ...)
 {
     mpBegin = 0; mpEnd = 0; mpCapacity = 0;
     const char* pFormat = p;

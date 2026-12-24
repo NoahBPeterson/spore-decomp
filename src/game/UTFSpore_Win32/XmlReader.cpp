@@ -16,7 +16,7 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n); // 
 #include <intrin.h>
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 #pragma intrinsic(strcmp)
@@ -44,7 +44,7 @@ public:
     void Reset();                                                  // 0x00928dc0
     void* Allocate(uint32 size) {
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
+            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -145,7 +145,7 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
     while (p != 0 && p->mToken == 4) {
         uint32 bytes = (uint32)(p->mnValueLength * 2);
         if (pAlloc->mpCurrentObjectEnd + bytes <= pAlloc->mpCurrentBlockEnd
-            || ((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(bytes)) {
+            || ((EA::Allocator::LinearAllocator*)pAlloc)->AllocateNewBlock(bytes)) {
             memcpy(pAlloc->mpCurrentObjectEnd, (char*)p->fieldc, bytes);
             pAlloc->mpCurrentObjectEnd += bytes;
         }
@@ -158,7 +158,7 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
     if (n == 0)
         return 0;
     if (pAlloc->mpCurrentObjectEnd + 2 <= pAlloc->mpCurrentBlockEnd
-        || ((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(2)) {
+        || ((EA::Allocator::LinearAllocator*)pAlloc)->AllocateNewBlock(2)) {
         *(uint16*)pAlloc->mpCurrentObjectEnd = g_wcharNull;
         pAlloc->mpCurrentObjectEnd += 2;
     }

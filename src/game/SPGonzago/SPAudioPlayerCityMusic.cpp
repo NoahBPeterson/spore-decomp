@@ -17,6 +17,12 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "Simulator/Serialization.h"
+void operator delete[](void*);
+#include <string.h>
+extern wchar_t gEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
 
 // 0x00579a90 is the wide string's RangeInitialize; ContainerWriter::String is that same string.
 // Route the header's out-of-line method to the real cWString definition.
@@ -189,22 +195,18 @@ struct Elem6c {
 // ---- items of slice s00eac530 end
 
 // ---- items of slice s00ead1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memcpy_(void* d, const void* s, unsigned n);                          // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove_imp(void* d, const void* s, unsigned n); // 0x013cc480
 extern "C" unsigned int g_tab_1488420[3];     // 0x01488420
 extern char PTR_01488444;          // 0x01488444 (vftable)
 extern char PTR_0148843c;          // 0x0148843c
 extern char PTR_0148842c;          // 0x0148842c
-extern char PTR_013ec458;          // 0x013ec458
-extern char PTR_013eb394;          // 0x013eb394
-extern char PTR_013eb938;          // 0x013eb938
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char u8;
 typedef unsigned int u32;
 // 0x00a206f0 uses the C-linkage EA::Audio::GetSystemAT declared above
 void  __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
-void  __cdecl KillSetiEffects(void* a, void* b);                // 0x00435ed0
+void  __cdecl RecordEvent2(void* a, void* b);                // 0x00435ed0
 void* __stdcall ListErase(void* out, void* a, void* b);         // 0x00973d10
 extern u32  g_tab_1488414[3];      // 0x01488414
 typedef void  (__thiscall *vfn0)(void*);
@@ -512,7 +514,6 @@ struct PlayerMusic {
 // ---- items of slice s00eaefa0 end
 
 // ---- items of slice s00eb0ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint16_t gEmptyString16[];                               // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 #define nullptr 0
 float GetCyclesToUnitsCoefficient(int32_t nUnits);              // 0x0093a420
@@ -668,7 +669,7 @@ public:
 class cPlayerCityMusic_s00eb_0ea0 {
 public:
     cPlayerCityMusic_s00eb_0ea0();
-    virtual void v00();
+    virtual void v00() = 0;
 
     u8 SaveData(cResourceCityMusic* pState);                    // 0x00eb0390
     void ResetUndoBuffer();                                     // 0x00eb10d0
@@ -743,7 +744,6 @@ public:
 // ---- items of slice s00eb0ea0 end
 
 // ---- items of slice s00eae0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);  // 0x011e0744
 static int* VecGrowN(int* v, int* pos, unsigned n, int val)
 {
     int* begin = (int*)v[0];
@@ -907,7 +907,7 @@ struct CVarListSerializer {
 };
 static void* move_range(void** dst, void** first, void** last)
 {
-    memcpy_(dst, first, (unsigned int)((char*)last - (char*)first));
+    memcpy(dst, first, (unsigned int)((unsigned int)((char*)last - (char*)first)));
     return dst;
 }
 struct PtrRange {
@@ -915,7 +915,7 @@ struct PtrRange {
     void** mpEnd;        // +0x04
     void** mpCapacity;   // +0x08
     void erase(void** first, void** last) {
-        memcpy_(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned int)((unsigned int)((char*)mpEnd - (char*)last)));
         mpEnd -= last - first;
     }
     void clear() {
@@ -1003,7 +1003,7 @@ struct NoteVector
     u32* mpCapacity;   // +0x08
     u32* erase(u32* first, u32* last)
     {
-        memcpy_(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned int)((unsigned)((char*)mpEnd - (char*)last)));
         mpEnd -= (last - first);
         return first;
     }
@@ -1057,7 +1057,7 @@ static void ClearBoolVec(void** pBegin, void** pEnd)
 {
     char* begin = (char*)*pBegin;
     char* end   = (char*)*pEnd;
-    memcpy_(begin, end, 0);
+    memcpy(begin, end, (unsigned int)0);
     s32 d = (s32)((end - begin) >> 2);
     *pEnd = end + (-d) * 4;
 }
@@ -1086,6 +1086,14 @@ typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
 namespace Simulator {
 typedef void  (*ReadTextFunction_t)(const string8_s0137_ef90&, void*);
 }
+// SPEngine/SPLoadSaveHelp.cpp (SP/LoadSaveHelp.h clashes with this file's local declarations).
+void ClearBuffer(eastl::string8&, void*);
+void ParseLong(eastl::string8&, void*);
+void FormatUInt32(eastl::string8&, void*);
+void FormatInt32(eastl::string8&, void*);
+void FormatBool8(eastl::string8&, void*);
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
 namespace Simulator {
 typedef void  (*WriteTextFunction_t)(char*, void*);
 }
@@ -1213,7 +1221,6 @@ namespace Simulator {
 bool Write_00c332a0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0137_ef90& text, void* pData);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0137_ef90& text, void* pData);
@@ -1222,16 +1229,12 @@ namespace Simulator {
 void ReadText_00694c80(const string8_s0137_ef90& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694f00(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 void WriteText_00694c10(char* pBuffer, void* pData);
@@ -1267,13 +1270,13 @@ namespace Simulator {
 extern AttrSlot cMusicData_sAttributes[8];                // 0x015a9198
 }
 namespace Simulator {
-#define INT_ATTR   Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0
+#define INT_ATTR   Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, ToXml_0057cde0
 }
 namespace Simulator {
-#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
+#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, ToXml_0057ce00
 }
 namespace Simulator {
-#define SHORT_ATTR Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0
+#define SHORT_ATTR Read4<short>, Write4<short>, ReadTextInt<short>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<short>, ToXml_00675ca0
 }
 namespace Simulator {
 #define ADD_MUSIC(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cMusicData_sAttributes[IDX] = a; }
@@ -1584,7 +1587,7 @@ void cEditorResource_s00ea_d1a0::FUN_00ead6a0()
         operator delete[](mp_30);
     if (mp_1c)
         operator delete[](mp_1c);
-    mpVtbl_00 = (void*)&PTR_013eb938;
+    mpVtbl_00 = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x00ead6f0
@@ -1608,7 +1611,7 @@ void cPlayerCityMusic_s00ea_d1a0::Start(int arg)
         for (unsigned i = 0; i < 0xc; i += 4)
             (*(vfn2)VSLOT(h, 0x24))(h, (int)base, *(int*)((char*)g_tab_1488420 + i));
     }
-    KillSetiEffects(mp_108, mp_10c);
+    RecordEvent2(mp_108, mp_10c);
     (*(vfn1)VSLOT(this, 0x30))(this, arg);
     Reset(1);
 }
@@ -1821,9 +1824,9 @@ cPlayerCityMusic_s00ea_d1a0::~cPlayerCityMusic_s00ea_d1a0()
         operator delete[](mp_054);
     if (mp_040)
         operator delete[](mp_040);
-    mpVtbl_008 = (void*)&PTR_013ec458;
-    mpVtbl_004 = (void*)&PTR_013eb394;
-    mpVtbl_000 = (void*)&PTR_013eb938;
+    mpVtbl_008 = (void*)g_13ec458;
+    mpVtbl_004 = (void*)g_13eb394;
+    mpVtbl_000 = (void*)vtbl_cEditorResource;
 }
 }}  // namespace SP::Audio
 
@@ -1863,8 +1866,7 @@ void cPlayerCityMusic_s00ea_d1a0::SelectAmbience(int state, u32* outIndex)
 
 // The float vector 0x00eaea80 fills, with eastl's clear() and push_back() inlined; reserve and the
 // grow-at-end insert are its out-of-line members (0x00eade60, 0x00eae430).
-extern "C" void* __cdecl memcpy_thunk_eaea80(void*, const void*, unsigned int);  // 0x011e0744
-struct cFloatVecRd_eaea80 {
+struct StarRecordVector {
     float* mpBegin;
     float* mpEnd;
     float* mpCapacity;
@@ -1872,7 +1874,7 @@ struct cFloatVecRd_eaea80 {
     void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
     __forceinline float* erase(float* first, float* last)
     {
-        memcpy_thunk_eaea80(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
         return first;
     }
@@ -1889,11 +1891,11 @@ struct cFloatVecRd_eaea80 {
 };
 
 // @ 0x00eade60
-void cFloatVecRd_eaea80::reserve(unsigned newCap)
+void StarRecordVector::reserve(unsigned newCap)
 {
     if (newCap <= (unsigned)(mpCapacity - mpBegin)) return;
     float* p = newCap ? (float*)operator new[](newCap * 4, "Simulator", 0, 0, "allocator.h", 0xd1) : 0;
-    memcpy_(p, mpBegin, (char*)mpEnd - (char*)mpBegin);
+    memcpy(p, mpBegin, (unsigned int)((char*)mpEnd - (char*)mpBegin));
     if (mpBegin)
         operator delete[](mpBegin);
     int n = (int)((char*)mpEnd - (char*)mpBegin) >> 2;
@@ -1926,7 +1928,7 @@ void cList::FUN_00eadee0(int* begin, int* end, int dummy)
 // eastl's pointer helpers for a trivially copyable float, as this vector inlines them.
 static __forceinline float* FloatUninitCopy_eadf40(const float* first, const float* last, float* dest)
 {
-    return (float*)((char*)memcpy_(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first) * sizeof(float));
+    return (float*)((char*)memcpy(dest, first, (unsigned int)((unsigned)((char*)last - (char*)first))) + (last - first) * sizeof(float));
 }
 static __forceinline float* FloatCopyBackward_eadf40(const float* first, const float* last, float* resultEnd)
 {
@@ -2034,7 +2036,7 @@ void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(float value, unsigned* idx, f
 }
 
 // @ 0x00eae430
-void cFloatVecRd_eaea80::DoInsertValueEnd(float* posIn, const float* valIn)
+void StarRecordVector::DoInsertValueEnd(float* posIn, const float* valIn)
 {
     int* v = (int*)this;
     int* pos = (int*)posIn;
@@ -2116,7 +2118,7 @@ struct ReadFloatVec_eae8a0 {
     static float* DoAllocate(unsigned int) { return 0; }
     float* erase(float* first, float* last)
     {
-        FUN_11e0744_memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
         return first;
     }
@@ -2168,13 +2170,13 @@ void FUN_00eae9b0(IReader* reader, int* v)
 {
     int* begin = (int*)v[0];
     int* end = (int*)v[1];
-    FUN_11e0744_memcpy(begin, end, 0);
+    memcpy(begin, end, 0);
     end -= end - begin;
     v[1] = (int)end;
     int count = 0;
     IStream* s = reader->v20()->s18();
     EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    ((cFloatVecRd_eaea80*)v)->reserve(count);
+    ((StarRecordVector*)v)->reserve(count);
     for (unsigned i = 0; i < (unsigned)count; ++i) {
         IStream* s2 = reader->v20()->s18();
         int val = 0;
@@ -2190,7 +2192,7 @@ void FUN_00eae9b0(IReader* reader, int* v)
 // @ 0x00eaea80
 void FUN_00eaea80(IReader* reader, int* pv)
 {
-    cFloatVecRd_eaea80* const v = (cFloatVecRd_eaea80*)pv;
+    StarRecordVector* const v = (StarRecordVector*)pv;
     v->clear();
     unsigned count = 0;
     IStream* const s = reader->v20()->s18();
@@ -2257,7 +2259,7 @@ struct FixedPitchVector_00eaed40 {
     static void Deallocate(float*) {}
     static __forceinline float* Copy(const float* first, const float* last, float* dest)
     {
-        return (float*)memcpy_(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+        return (float*)memcpy(dest, first, (unsigned int)((unsigned)((const char*)last - (const char*)first))) + (last - first);
     }
     static __forceinline float* UninitializedCopy(const float* first, const float* last, float* dest)
     {
@@ -2322,8 +2324,6 @@ void FixedPitchVector_00eaed40::InsertValues(float* position, unsigned n, const 
 
 // byte-exact source lifted from match/slices/s00eaeef0/s00eaeef0.cpp
 struct C_00b968b0 { int FUN_00b968b0(unsigned int, unsigned int, unsigned int); };  // 0x00b968b0
-extern "C" void __cdecl FUN_00f47380(...);                                          // 0x00f47380
-extern "C" int  __cdecl FUN_011e0744(...);                                          // 0x011e0744
 
 // @ 0x00eaeef0
 int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
@@ -2378,7 +2378,7 @@ int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
         t1020 = (int)(t1017);
         t1021 = (int)(*(int*)((char*)(t1007)));
         if (t1021 != (int)0) {
-            FUN_00f47380((unsigned int)(t1021));
+            operator delete[]((void*)((unsigned int)(t1021)));
         }
         t8 = (int)(t1014 * (int)4);
         t1025 = (int)(t1020 + t8);
@@ -2391,7 +2391,7 @@ int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
     t1031 = (int)(t1030 - t1008);
     t1032 = (int)(t1031 >> (int)2);
     if ((unsigned int)(t1014) <= (unsigned int)(t1032)) {
-        t1033 = (int)FUN_011e0744((unsigned int)(t1008), (unsigned int)(t1000), (unsigned int)(t1011));
+        t1033 = (int)((int)memcpy((void*)((unsigned int)(t1008)), (const void*)((unsigned int)(t1000)), (unsigned int)((unsigned int)(t1011))));
         t13 = (int)(t1014 * (int)4);
         t1036 = (int)(t1033 + t13);
         *(int*)((char*)(t1007) + 4) = (int)(t1036);
@@ -2401,10 +2401,10 @@ int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
     t1041 = (int)(t1000 + t14);
     t1042 = (int)(t1041);
     t1043 = (int)(t1042 - t1000);
-    FUN_011e0744((unsigned int)(t1008), (unsigned int)(t1000), (unsigned int)(t1043));
+    memcpy((void*)((unsigned int)(t1008)), (const void*)((unsigned int)(t1000)), (unsigned int)((unsigned int)(t1043)));
     t1047 = (int)(*(int*)((char*)(t1007) + 4));
     t1048 = (int)(t1005 - t1041);
-    t1049 = (int)FUN_011e0744((unsigned int)(t1047), (unsigned int)(t1041), (unsigned int)(t1048));
+    t1049 = (int)((int)memcpy((void*)((unsigned int)(t1047)), (const void*)((unsigned int)(t1041)), (unsigned int)((unsigned int)(t1048))));
     t1052 = (int)(t1048 >> (int)2);
     t21 = (int)(t1052 * (int)4);
     t1053 = (int)(t1049 + t21);
@@ -2479,7 +2479,7 @@ ResMusic *ResMusic::ScalarDeletingDtor(u8 flags)
         operator delete[](mVec30.mpBegin);
     if (mVec1c.mpBegin != 0)
         operator delete[](mVec1c.mpBegin);
-    mpVtbl = (void *)&PTR_013eb938;
+    mpVtbl = (void*)vtbl_cEditorResource;
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -2624,7 +2624,7 @@ void PlayerMusic::AddNote(u32 *pOut)
         if (p != 0)
             *p = delta;
     } else {
-        ((cFloatVecRd_eaea80*)&pThis->mVec1e0)->DoInsertValueEnd((float*)pThis->mVec1e0.mpEnd, (const float*)&delta);
+        ((StarRecordVector*)&pThis->mVec1e0)->DoInsertValueEnd((float*)pThis->mVec1e0.mpEnd, (const float*)&delta);
     }
     pThis->mLastTime = newTime;
 
@@ -2719,7 +2719,7 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
         if (p != 0)
             *p = saved1e0;
     } else {
-        ((cFloatVecRd_eaea80*)pVec1e0)->DoInsertValueEnd((float*)pVec1e0->mpEnd, (const float*)&saved1e0);
+        ((StarRecordVector*)pVec1e0)->DoInsertValueEnd((float*)pVec1e0->mpEnd, (const float*)&saved1e0);
     }
     if (pVec128->mpEnd < pVec128->mpCap) {
         float *p = pVec128->mpEnd++;
@@ -2885,7 +2885,7 @@ void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
         *begin++ = fill;
     u32* _Src = self[1];
     u32* _Dst = self[0] + n;
-    memcpy_(_Dst, _Src, 0);
+    memcpy(_Dst, _Src, (unsigned int)0);
     s32 delta = -((s32)((char*)_Src - (char*)_Dst) >> 2) * 4;
     self[1] = (u32*)((char*)self[1] + delta);
 }
@@ -3421,12 +3421,12 @@ cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
 
     mStopwatch.Init(1000, false);
 
-    mpVolumesBegin = gEmptyString16;
-    mpVolumesEnd = gEmptyString16;
-    mpVolumesCap = gEmptyString16 + 1;
-    mpVolumesBufA = gEmptyString16;
-    mpVolumesBufB = gEmptyString16;
-    mpVolumesBufC = gEmptyString16 + 1;
+    mpVolumesBegin = ((uint16_t*)gEmptyString16);
+    mpVolumesEnd = ((uint16_t*)gEmptyString16);
+    mpVolumesCap = ((uint16_t*)gEmptyString16) + 1;
+    mpVolumesBufA = ((uint16_t*)gEmptyString16);
+    mpVolumesBufB = ((uint16_t*)gEmptyString16);
+    mpVolumesBufC = ((uint16_t*)gEmptyString16) + 1;
 
     mpNotePitchesBegin = mfNotePitchesBuffer;
     mpNotePitchesEnd = mfNotePitchesBuffer;
@@ -3625,7 +3625,6 @@ extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 void Row2_0103c3a0();
 void Row2_00b1fbf0();
-void Shared2_00692fb0();
 void Shared3_00c2e4e0();
 extern "C" void fn26ca0(void* a, void* b) throw(...);  // 0x00f26ca0
 void Row2_00eae8a0();
@@ -3634,10 +3633,8 @@ extern "C" void FUN_00c31ca0() throw(...);
 extern "C" void FUN_00c332a0() throw(...);
 extern "C" void FUN_00c33820() throw(...);
 void Row4_00b1fbf0();
-void Row4_00694f00();
 void Row4_00693090();
 void Row5_00b1fbf0();
-void Row5_00694f00();
 void Row5_00693090();
 void Row6_00eafe40();
 void Row6_00b1fbf0();
@@ -3654,12 +3651,12 @@ void InitMusicDataAttributes()
 {
     { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
     { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[1] = a; }
-    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
-    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
-    { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694f00, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[4] = a; }
-    { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&Row5_00694f00, (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[5] = a; }
-    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&FUN_00eae9b0, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
-    { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&FUN_00eaea80, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
+    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
+    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
+    { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[4] = a; }
+    { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[5] = a; }
+    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&FUN_00eae9b0, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
+    { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&FUN_00eaea80, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator
 

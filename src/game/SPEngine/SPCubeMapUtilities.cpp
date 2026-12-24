@@ -13,7 +13,7 @@ extern char g_1402d55[];
 // ---- items of slice s00683f80 end
 
 // @ 0x00684bf0
-int* __cdecl SP_CoordToIndex(int* out, int n, float* c)
+int* __cdecl CoordToIndex(int* out, int n, float* c)
 {
     int* __restrict o = out;
     float* __restrict p = c;
@@ -30,7 +30,7 @@ int* __cdecl SP_CoordToIndex(int* out, int n, float* c)
 }
 
 // @ 0x00684c50
-int __cdecl IndexToCoord_684c50(float* out, int n, int* c)
+int __cdecl FUN_00684c50_00(float* out, int n, int* c)
 {
     float* __restrict o = out;
     int* __restrict p = c;

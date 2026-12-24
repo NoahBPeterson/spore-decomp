@@ -109,12 +109,12 @@ struct cVecObj {
   char  pad88[0x20];
   char* mDirty;   // +0xa8
 };
-struct cPlanetModel_s00b8_bb70 : cVecObj {
+struct ColorPanel_841a0 : cVecObj {
   void __thiscall SetNodeFlag(int idx, bool v);
 };
 
 // @ 0x00b7ea30
-void __thiscall cPlanetModel_s00b8_bb70::SetNodeFlag(int idx, bool v) {
+void __thiscall ColorPanel_841a0::SetNodeFlag(int idx, bool v) {
   char vc = (char)v;
   if ((int)idx > 0 &&
       (unsigned)idx < (unsigned)((mEnd - mBegin) / 0x18)) {
@@ -185,3 +185,7 @@ void UF_s00b7e6f0::FUN_00b7e150(uint16_t a, uint16_t b)
     mParent[old] = b;
   }
 }
+
+// Globals this file owns
+float gF_156b5d4 = -9.8f;   // 0x0156b5d4
+float gF_1688270;   // 0x01688270

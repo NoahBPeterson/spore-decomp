@@ -131,7 +131,7 @@ struct Vec2f {
     float x;
     float y;
 };
-class cSPUIAnimator_s00e3_3270 {
+class cSPUIAnimator_s00e3_a990 {
  public:
     void ClearAll();                                             // 0x007f8f00
 
@@ -524,7 +524,7 @@ void cSPUISocialRainbow::Mode(int p)
     }
 }
 
-extern "C" unsigned char g_015d1168[];  // 0x015d1168: default float value for non-float variants
+extern "C" float kDefaultFloatValue;
 
 // Draws a strip of tiled image along the arc from angle0 to angle1, one quad for each step of dangle.
 // @ 0x00e31d60
@@ -632,7 +632,7 @@ extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
     do {
         if ((unsigned short)(t1006) != (unsigned short)13) {
             if ((unsigned short)(t1006) != (unsigned short)16) {
-                t1007 = (int)((int)g_015d1168);
+                t1007 = (int)((int)(unsigned char*)&kDefaultFloatValue);
                 break;
             }
         }
@@ -650,7 +650,7 @@ extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
     do {
         if ((unsigned short)(t1013) != (unsigned short)13) {
             if ((unsigned short)(t1013) != (unsigned short)16) {
-                t1014 = (int)((int)g_015d1168);
+                t1014 = (int)((int)(unsigned char*)&kDefaultFloatValue);
                 break;
             }
         }
@@ -946,7 +946,7 @@ void __cdecl FUN_00e32b20(void* a1, f32 a2, f32 a3, f32 a4, u32 a5, u32 a6, f32 
 
 extern void* g_vtbl_014819b0[];
 extern void* g_vtbl_01481994[];
-extern void* g_vtbl_013eb938[];
+extern "C" void* vtbl_cEditorResource[];
 struct cSideDtor_00e32c80 {
     cSide m;
     __forceinline ~cSideDtor_00e32c80() {
@@ -987,8 +987,8 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
 
     MOPS(&mAnimator)->FUN_007f8c20();
     static_cast<LayoutHelper*>(&mLayout)->DestroyLayout();
-    mVtbl2 = g_vtbl_013eb938;
-    mVtbl = g_vtbl_013eb938;
+    mVtbl2 = vtbl_cEditorResource;
+    mVtbl = vtbl_cEditorResource;
 }
 
 // @ 0x00e32de0
@@ -1454,7 +1454,7 @@ void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fM
 // @ 0x00e33ce0
 void cSPUISocialRainbow_s00e3_3270::Reset()
 {
-    ((cSPUIAnimator_s00e3_3270*)&mAnimator)->ClearAll();
+    ((cSPUIAnimator_s00e3_a990*)&mAnimator)->ClearAll();
     mbInitialized = false;
     mbRebuild = true;
     mbFull = false;

@@ -10,6 +10,7 @@
 #include <ctype.h>
 #include "EA/AutoRefCount.h"
 #include "SP/Accessor.h"
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 using EA::AutoRefCount;
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 
@@ -64,8 +65,8 @@ struct Pair8 { uint32_t a, b; };
 }
 namespace SP {
 struct RefObj {
-    virtual void AddRef();
-    virtual void Release();
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
     int mnRefCount;
     RefObj() { volatile long* p = (volatile long*)&mnRefCount; _InterlockedExchange(p, 0); }
 };
@@ -258,7 +259,6 @@ namespace SP {
 struct StringSetNode { cString_s006b_6920* value; StringSetNode* next; };
 }
 void __cdecl operator delete[](void*) throw();
-extern SP::StringSetNode* gEmptyBucketArray[];   // 0x0154df28
 namespace SP {
 struct StringSetPolicy {
     float mfMaxLoadFactor;          // +0x00
@@ -277,7 +277,7 @@ struct StringSet {
     StringSet()
     {
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBucketArray;
+        mpBucketArray = ((SP::StringSetNode**)eastl::gpEmptyBucketArray);
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -926,19 +926,17 @@ int StrncpyUTF8ToUTF16(char*, unsigned int, const wchar_t*, int);   // 0x0093cf1
 } }
 // ---- items of slice s006b7880 end
 
-extern "C" void __cdecl gFreeArray_6b7880(void*);                              // 0x00f47380
-extern "C" void* __cdecl gMemcpyThunk_6b7880(void*, const void*, unsigned);    // 0x011e0744
 namespace SP {
 struct ByteVec_s006b7880 : SPVector<uint8_t> {
     ByteVec_s006b7880() { mpBegin = mpEnd = mpCapacity = 0; }
-    ~ByteVec_s006b7880() { if (mpBegin && ((int*)mpBegin)[-1] != 0) gFreeArray_6b7880(mpBegin); }
+    ~ByteVec_s006b7880() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     void resize(unsigned n) {
         unsigned sz = (unsigned)(mpEnd - mpBegin);
         if (sz < n) {
             insert(mpEnd, n - sz, 0);
         } else {
             uint8_t* first = mpBegin + n;
-            gMemcpyThunk_6b7880(first, mpEnd, 0);
+            memcpy(first, mpEnd, 0);
             mpEnd = first;
         }
     }
@@ -999,3 +997,5 @@ bool __stdcall WriteResource(SP::StringTable* table, SP::Stream_s006b7880* strea
     }
     return ok;
 }
+
+

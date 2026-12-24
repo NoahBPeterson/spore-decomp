@@ -144,15 +144,15 @@ extern "C" Matrix33 Matrix33FromAxisAngle(const Vector3& a, float angle) throw(.
 
 namespace eastl {
 template<class T> inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
-struct wstring {
+struct string16_s00d18860 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    wstring(const wchar_t* first, const wchar_t* last) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((::WString*)this)->AllocateSelf(first, last); }
-    wstring substr(uint32_t position, uint32_t n) const;
+    string16_s00d18860(const wchar_t* first, const wchar_t* last) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((::WString*)this)->AllocateSelf(first, last); }
+    string16_s00d18860 substr(uint32_t position, uint32_t n) const;
 };
 // @ 0x00453d20
-wstring wstring::substr(uint32_t position, uint32_t n) const
+string16_s00d18860 string16_s00d18860::substr(uint32_t position, uint32_t n) const
 {    uint32_t hole[1];
-    return wstring(mpBegin + position, mpBegin + position + min_alt(n, (uint32_t)(mpEnd - mpBegin) - position));
+    return string16_s00d18860(mpBegin + position, mpBegin + position + min_alt(n, (uint32_t)(mpEnd - mpBegin) - position));
 }
 
 template<class T> inline void destruct(T* first, T* last) { for (; first < last; ++first) first->~T(); }

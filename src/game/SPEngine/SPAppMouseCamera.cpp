@@ -13,12 +13,9 @@
 #include <stdio.h>
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cViewer.h"
 namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetNearClip(float);  // 0x007c4ba0
-    void SetFarClip(float);  // 0x007c4bc0
-    void SetBasisPtr(void*);  // 0x007c4d00
-}; }
+ }
 using SP::cPropertyList;
 
 // ---- items of slice s007d85b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -235,9 +232,6 @@ public:
     void Update(int a, void* ed);                      // 0x007da9f0
 };  // namespace SP
 }
-struct cViewerArg {
-    void SetNearFarClipPlane(float);          // 0x007c5350
-};
 static const float kPi      = 3.1415927410125732f;
 static const float kNegFour = -4.0f;
 static const float k0025    = 0.0024999999441206455f;
@@ -556,7 +550,7 @@ bool SP::cMouseCameraController_s007d_a2d0::StartDrag(int a, int b, int c, int d
 void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
 {
     if (mFieldOfView.mCurrent > 0.0f)
-        ((cViewerArg*)ed)->SetNearFarClipPlane(mFieldOfView.mCurrent * kRadToDeg);
+        ((SP::cViewer*)ed)->SetViewAngle(mFieldOfView.mCurrent * kRadToDeg);
     if (mNearClip > 0.0f)
         ((SP::cViewer*)ed)->SetNearClip(mNearClip);
     if (mFarClip > 0.0f)

@@ -32,3 +32,12 @@ extern "C" { unsigned int kAxisA[33]; }  // 0x015d58d0
 extern "C" { unsigned int kZeroVec_15d5a38[128]; }  // 0x015d5a38
 extern "C" { unsigned int kModelColor[16]; }  // 0x015d59f8
 extern "C" unsigned int kTextureExtractorMessageIDs[3] = { 0x522264du, 0x52cf019u, 0x52cf020u };  // 0x0150cad8
+extern const float g_zero = 0.0f;  // 0x01485378
+extern "C" const char kAppZoneName[] = "App";  // 0x013ebc58
+extern "C" const char kEastlTag[] = "EASTL";  // 0x013f2150
+extern "C" const char g_13ec47c[4] = { 0 };  // 0x013ec47c
+extern "C" char gByte1582df5 = 1;  // 0x01582df5
+int gRS_Mode = 0;  // 0x016f923c
+extern "C" int g_16f9218 = 0;  // 0x016f9218
+unsigned int g_rwFsAllocator = 0;  // 0x016f4b10
+namespace SP { class cDirectPropertyList; cDirectPropertyList* sAppProperties = 0; }  // 0x015fd918

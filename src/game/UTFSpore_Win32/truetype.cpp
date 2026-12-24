@@ -57,7 +57,7 @@ void    Delete_FFT1HintClass(...);
 void*   tsi_T1GetGlyphByIndex(...);
 void*   tsi_T2GetGlyphByIndex(...);
 void*   FUN_008b4cc0(...);
-void*   FUN_008b0480(...);
+extern "C" void*   New_EmptyGlyph(...);
 void*   BuildGlyphT2KS(...);
 void*   New_kernSubTable(...);
 void*   New_kernSubTable0Data(...);
@@ -102,7 +102,7 @@ void*   FUN_008bf290(...);
 void*   FUN_008bf270(...);
 uint16  GetUPEM(...);
 int32   FUN_008cef90(...);
-void    FUN_008b8c80(...);
+extern "C" void    FF_GetAW_T1Class(...);
 uint16  Get_Cached_AW(...);
 uint16  FUN_008cf450(...);
 void*   FUN_008cb790(...);
@@ -3007,14 +3007,14 @@ GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outA
             }
             Delete_InputStream(in, NULL);
         } else {
-            g = (GlyphClass*)FUN_008b0480(t->mem, lsb, aw, vlsb, vaw);
+            g = (GlyphClass*)New_EmptyGlyph(t->mem, lsb, aw, vlsb, vaw);
         }
         *outAW = (uint16)aw;
         *outVAW = (uint16)vaw;
         g->f76 = (uint16)glyph;
         return g;
     }
-    g = (GlyphClass*)FUN_008b0480(t->mem, 0, 0, 0, 0);
+    g = (GlyphClass*)New_EmptyGlyph(t->mem, 0, 0, 0, 0);
     g->f76 = (uint16)glyph;
     return g;
 }
@@ -3692,7 +3692,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
                 o->kern = 0;
             }
         }
-        o->GetAWFuncPtr2 = (void*)&FUN_008b8c80;
+        o->GetAWFuncPtr2 = (void*)&FF_GetAW_T1Class;
         o->GetAWParam2 = o->T1;
         CallStyleMetrics(o);
         o->isFixedPitch = o->T1->isFixedPitch;

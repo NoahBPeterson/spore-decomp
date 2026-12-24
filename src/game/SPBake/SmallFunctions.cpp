@@ -79,14 +79,14 @@ struct S_0043d220 { char pad[644]; char m; void* f(); };
 void* S_0043d220::f() { return &m; }
 
 // @ 0x0043eed0
-struct cSPEditorBlock_s0043_eed0 { char pad[468]; float f; float GetAnim(); };
-float cSPEditorBlock_s0043_eed0::GetAnim() { return f; }
+struct TransformSource { char pad[468]; float f; float GetAnim(); };
+float TransformSource::GetAnim() { return f; }
 
 // @ 0x0043f230
 #pragma pack(push, 1)
-struct cSPEditorBlock_s0043_f230 { char pad[0x190]; int field; void FUN_0043f230(int a0); };
+struct cSPEditorBlock_s0044_f420 { char pad[0x190]; int field; void FUN_0043f230(int a0); };
 #pragma pack(pop)
-void cSPEditorBlock_s0043_f230::FUN_0043f230(int a0) { field = a0; }
+void cSPEditorBlock_s0044_f420::FUN_0043f230(int a0) { field = a0; }
 
 // @ 0x0044e800
 struct E_0044e800 { char b[32]; };
@@ -117,37 +117,37 @@ struct C_004535b0 { char pad[0x4]; int field; int Get(); };
 int C_004535b0::Get() { return field; }
 
 // @ 0x00453770
-struct B_00453770 { char* b; char* c; char* e; int p[2]; int n; char buf[32];
+struct C_00540470 { char* b; char* c; char* e; int p[2]; int n; char buf[32];
   void FUN_00453770(); };
-void B_00453770::FUN_00453770() { n = 0; b = buf; c = b; e = b + 32; }
+void C_00540470::FUN_00453770() { n = 0; b = buf; c = b; e = b + 32; }
 
 // @ 0x00458b80
 extern "C" void* FUN_00458b80(IObj* p) throw(...) { return p ? p->Cast(0x31e56741) : 0; }
 
 // @ 0x0045d750
-struct R0045d750 { unsigned begin_; unsigned end_; void Fin(); void F(); };
-void R0045d750::F() {
+struct RawVec64 { unsigned begin_; unsigned end_; void dealloc(); void F(); };
+void RawVec64::F() {
   unsigned p;
   unsigned q[3];
   for (p = begin_; p < end_; p += 64) {}
-  Fin();
+  dealloc();
 }
 
 // @ 0x004694e0
-struct S004694e0 { void *W(void *a); };
-void *S004694e0::W(void *a) { int loc[3]; ((::Handle*)this)->Assign((Handle const*)a); return this; }
+struct cSectionEntry { void *SetIndices(void *a); };
+void *cSectionEntry::SetIndices(void *a) { int loc[3]; ((::Handle*)this)->Assign((Handle const*)a); return this; }
 
 // @ 0x00472560
 struct Al_00472560 { int nm; void* pool; Al_00472560(void* p) { pool = p; } Al_00472560(const Al_00472560& o) { pool = o.pool; } };
 struct VB_00472560 { int* b; int* e; int* c; Al_00472560 al; int pad; VB_00472560(const Al_00472560& a) : b(0), e(0), c(0), al(a) {} };
-struct FV_00472560 : VB_00472560 { char buf[24]; FV_00472560(); };
-FV_00472560::FV_00472560() : VB_00472560(Al_00472560(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 24); }
+struct cStreamIndexVec : VB_00472560 { char buf[24]; cStreamIndexVec(); };
+cStreamIndexVec::cStreamIndexVec() : VB_00472560(Al_00472560(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 24); }
 
 // @ 0x004725d0
 struct Al_004725d0 { int nm; void* pool; Al_004725d0(void* p) { pool = p; } Al_004725d0(const Al_004725d0& o) { pool = o.pool; } };
 struct VB_004725d0 { int* b; int* e; int* c; Al_004725d0 al; int pad; VB_004725d0(const Al_004725d0& a) : b(0), e(0), c(0), al(a) {} };
-struct FV_004725d0 : VB_004725d0 { char buf[48]; FV_004725d0(); };
-FV_004725d0::FV_004725d0() : VB_004725d0(Al_004725d0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 48); }
+struct cIndexDescVec : VB_004725d0 { char buf[48]; cIndexDescVec(); };
+cIndexDescVec::cIndexDescVec() : VB_004725d0(Al_004725d0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 48); }
 
 // @ 0x004727a0
 struct FixedBuf_004727a0 { char* b; char* e; char* c; int p3; int p4; int x; FixedBuf_004727a0(); };
@@ -164,11 +164,11 @@ void B_00472b40::FUN_00472b40() { n = 0; b = buf; c = b; e = b + 3584; }
 // @ 0x00473460
 struct T_00473460 { char d[12]; };
 extern "C" T_00473460* UninitCopy12_00475ef0(T_00473460* f, T_00473460* l, T_00473460* d) throw(...);
-struct V_00473460 {
+struct SpVectorV {
   T_00473460 *b, *e, *c; char al;
-  V_00473460(const V_00473460& o);
+  SpVectorV(const SpVectorV& o);
 };
-V_00473460::V_00473460(const V_00473460& o) {
+SpVectorV::SpVectorV(const SpVectorV& o) {
     int n = (o.e - o.b);
     char pad[44];
     b = n ? (T_00473460*)EASTL_Allocate(&al, n * sizeof(T_00473460), 4, 0) : 0;
@@ -177,8 +177,8 @@ V_00473460::V_00473460(const V_00473460& o) {
 }
 
 // @ 0x0047e680
-struct HandleStub_s0047_e680 { char pad[20]; unsigned f; inline unsigned In() const { return f; } unsigned GetModel(); };
-unsigned HandleStub_s0047_e680::GetModel() { return In(); }
+struct HandleStub { char pad[20]; unsigned f; inline unsigned In() const { return f; } unsigned GetModel(); };
+unsigned HandleStub::GetModel() { return In(); }
 
 // @ 0x0047e6a0
 struct HandleStub_s0047_e6a0 { char pad[24]; unsigned f; inline unsigned In() const { return f; } unsigned GetOther(); };
@@ -201,7 +201,7 @@ struct EditorLimbStructure_s0048_8a20 { char pad[44]; V_00488a20 v; int GetFootC
 int EditorLimbStructure_s0048_8a20::GetFootCount() { return v.size(); }
 
 // @ 0x004aa030
-void* FUN_004aa030(IObjV** pp) {
+void* GetBoneForHandle(IObjV** pp) {
     IObjV* a; IObjV* b; IObjV* c; void* e;
     a = *pp;
     if (a) { c = b; c = *pp; e = c->v3(0x50a1fe5u); } else e = 0;
@@ -255,8 +255,8 @@ struct SPModel_s004a_dbe0 { char pad[0x4d]; bool field; void FUN_004adbe0(bool a
 void SPModel_s004a_dbe0::FUN_004adbe0(bool a0) { field = a0; }
 
 // @ 0x004ae000
-struct cSPEditorModel_s004a_e000 { char pad[124]; unsigned f; inline unsigned In() const { return f; } unsigned GetFileName(); };
-unsigned cSPEditorModel_s004a_e000::GetFileName() { return In(); }
+struct PathNameRef { char pad[124]; unsigned f; inline unsigned In() const { return f; } unsigned GetFileName(); };
+unsigned PathNameRef::GetFileName() { return In(); }
 
 // @ 0x004b0010
 extern "C" void* FUN_004b0010(IObj* p) throw(...) { return p ? p->Cast(0x3c609f8) : 0; }
@@ -265,13 +265,13 @@ extern "C" void* FUN_004b0010(IObj* p) throw(...) { return p ? p->Cast(0x3c609f8
 void* FUN_004c0500(IObj* p) { return p ? p->Cast(0x3e1c247) : 0; }
 
 // @ 0x004c4630
-struct S_004c4630 { char pad[132]; unsigned char b; unsigned char get(); };
-unsigned char S_004c4630::get() { return b; }
+struct D_004c4eb0 { char pad[132]; unsigned char b; unsigned char get(); };
+unsigned char D_004c4eb0::get() { return b; }
 
 // @ 0x004c5df0
-struct B_004c5df0 { char* b; char* c; char* e; int p[2]; int n; char buf[160];
-  void FUN_004c5df0(); };
-void B_004c5df0::FUN_004c5df0() { n = 0; b = buf; c = b; e = b + 160; }
+struct TorsoBlockVec { char* b; char* c; char* e; int p[2]; int n; char buf[160];
+  void InitFixed(); };
+void TorsoBlockVec::InitFixed() { n = 0; b = buf; c = b; e = b + 160; }
 
 // @ 0x004c5e30
 struct B_004c5e30 { char* b; char* c; char* e; int p[2]; int n; char buf[512];
@@ -288,12 +288,12 @@ struct C_004cc320 { bool f(int a0); };
 bool C_004cc320::f(int a0) { return false; }
 
 // @ 0x004cddd0
-struct R004cddd0 { unsigned begin_; unsigned end_; void Fin(); void F(); };
-void R004cddd0::F() {
+struct RawVec8 { unsigned begin_; unsigned end_; void dealloc(); void F(); };
+void RawVec8::F() {
   unsigned p;
   unsigned q[3];
   for (p = begin_; p < end_; p += 8) {}
-  Fin();
+  dealloc();
 }
 
 // @ 0x004d9070
@@ -307,9 +307,9 @@ struct S_004df400 { char pad[164]; char m; void* f(); };
 void* S_004df400::f() { return &m; }
 
 // @ 0x004e07d0
-struct B_004e07d0 { char* b; char* c; char* e; int p[2]; int n; char buf[80];
+struct C_004e07d0 { char* b; char* c; char* e; int p[2]; int n; char buf[80];
   void FUN_004e07d0(); };
-void B_004e07d0::FUN_004e07d0() { n = 0; b = buf; c = b; e = b + 80; }
+void C_004e07d0::FUN_004e07d0() { n = 0; b = buf; c = b; e = b + 80; }
 
 // @ 0x0051d0d0
 struct Al_0051d0d0 { int nm; void* pool; Al_0051d0d0(void* p) { pool = p; } Al_0051d0d0(const Al_0051d0d0& o) { pool = o.pool; } };
@@ -334,16 +334,16 @@ bool SkinnerMesh_s0052_e640::DoesTriangleIntersectChart(int a0, int a1, int a2) 
 // @ 0x00533360
 struct Al_00533360 { int nm; void* pool; Al_00533360(void* p) { pool = p; } Al_00533360(const Al_00533360& o) { pool = o.pool; } };
 struct VB_00533360 { int* b; int* e; int* c; Al_00533360 al; int pad; VB_00533360(const Al_00533360& a) : b(0), e(0), c(0), al(a) {} };
-struct FV_00533360 : VB_00533360 { char buf[32]; FV_00533360(); };
-FV_00533360::FV_00533360() : VB_00533360(Al_00533360(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 32); }
+struct FixedVector8 : VB_00533360 { char buf[32]; FixedVector8(); };
+FixedVector8::FixedVector8() : VB_00533360(Al_00533360(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 32); }
 
 // @ 0x00540520
-struct R00540520 { unsigned begin_; unsigned end_; void Fin(); void F(); };
-void R00540520::F() {
+struct TripleVector_004e19a0 { unsigned begin_; unsigned end_; void dealloc(); void F(); };
+void TripleVector_004e19a0::F() {
   unsigned p;
   unsigned q[3];
   for (p = begin_; p < end_; p += 12) {}
-  Fin();
+  dealloc();
 }
 
 // @ 0x005467e0
@@ -377,17 +377,17 @@ struct PollinatorAssetMetadata_s0055_08c0 { char pad[136]; unsigned f; inline un
 unsigned PollinatorAssetMetadata_s0055_08c0::GetSummary() { return In(); }
 
 // @ 0x00550970
-struct S_00550970 { char pad[116]; unsigned char b; unsigned char get(); };
-unsigned char S_00550970::get() { return b; }
+struct cThumbnail { char pad[116]; unsigned char b; unsigned char get(); };
+unsigned char cThumbnail::get() { return b; }
 
 // @ 0x00550990
 #pragma pack(push, 1)
-struct AssetMeta_s0055_0990 { char pad[0x74]; bool field; void SetFlag(bool a0); };
+struct AssetMeta { char pad[0x74]; bool field; void SetFlag(bool a0); };
 #pragma pack(pop)
-void AssetMeta_s0055_0990::SetFlag(bool a0) { field = a0; }
+void AssetMeta::SetFlag(bool a0) { field = a0; }
 
 // @ 0x00550a30
 struct E_00550a30 { char b[4]; };
 struct V_00550a30 { E_00550a30* b; E_00550a30* e; int size() const { return (int)(e - b); } };
-struct cAssetMetadata_s0055_0a30 { char pad[192]; V_00550a30 v; int GetTraitCount(); };
-int cAssetMetadata_s0055_0a30::GetTraitCount() { return v.size(); }
+struct cAssetMetadata_s005f_9920 { char pad[192]; V_00550a30 v; int GetTraitCount(); };
+int cAssetMetadata_s005f_9920::GetTraitCount() { return v.size(); }

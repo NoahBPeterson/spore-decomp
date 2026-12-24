@@ -1,18 +1,18 @@
 # source  symbol  va  flags
 ../src/game/mix/smixfilt.cpp  ?MpegList_Insert@core@audio@rw@@YAXPAPAXPAUMpegListNode@123@@Z  011596d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_01156d70@Codec_s01156960@@QAEHHHH@Z  01156d70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?AlignBits@Codec_s01156960@@QAEXXZ  01157370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?ReadBits@Codec_s01156960@@QAEIH@Z  011573b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_01157430@Codec_s01156960@@QAEHXZ  01157430  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_01156d70@Codec@@QAEHHHH@Z  01156d70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?AlignBits@Codec@@QAEXXZ  01157370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?ReadBits@Codec@@QAEIH@Z  011573b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_01157430@Codec@@QAEHXZ  01157430  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?FUN_01158000@BitDecoder_s011577d0@@QAEXHH@Z  01158000  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?FUN_011585c0@BitDecoder_s011577d0@@QAEHI@Z  011585c0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?FUN_01158670@BitDecoder_s011577d0@@QAEHPBEH@Z  01158670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_011586f0@CSubbandDecoder_s011586f0@@QAEIH@Z  011586f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_01158a80@CSubbandDecoder_s011586f0@@QAEXXZ  01158a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_01158ad0@CSubbandDecoder_s011586f0@@QAEPAXE@Z  01158ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_011586f0@cMixRamp@@QAEIH@Z  011586f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_01158a80@cMixRamp@@QAEXXZ  01158a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_01158ad0@cMixRamp@@QAEPAXE@Z  01158ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?GrowScratch@@YAXPAPAXPAHHH@Z  01158b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?FindStream@@YAHH@Z  01158b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_011594e0@@YAXPAVCSubbandDecoder_s011586f0@@H@Z  011594e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_011595f0@@YAXPAVCSubbandDecoder_s011586f0@@@Z  011595f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_011594e0@@YAXPAVcMixRamp@@H@Z  011594e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_011595f0@@YAXPAVcMixRamp@@@Z  011595f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?MpegBase_Init@@YAPAXPAUMpegDecoderState_s01159630@@HH@Z  01159630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/mix/smixfilt.cpp  ?FUN_01158880@CSubbandDecoder_s011586f0@@QAEIH@Z  01158880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_01158880@cMixRamp@@QAEIH@Z  01158880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

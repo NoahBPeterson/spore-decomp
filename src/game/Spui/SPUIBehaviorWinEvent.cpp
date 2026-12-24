@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <math.h>
 struct VObj;
-void* FUN_007fe970(VObj*);  // 0x007fe970
+void* CastPlantUnk_s0105_aa50(VObj*);  // 0x007fe970
 namespace EA { namespace COM { class IRefCount; } }
 struct BehaviorEventOwner {  // defined in Spui/SPUIBehavior.cpp
     void SerUpdate();  // 0x007fa1d0
@@ -126,10 +126,10 @@ struct IMsgServer {
   virtual void UnregisterTarget(void* target, unsigned msgId, int prio); // +0x2c
 };
 
-struct IBehaviorDispatcher {
+struct EventDispatchHandler {
   virtual void Slot00();
   virtual void SendBehavior(void* key, void* msg); // +0x04
-  void* Dispatch(unsigned msg, void* arg);           // 0x007fc880
+  bool Dispatch(int msg, void *arg);           // 0x007fc880
 };
 
 struct IBehaviorBroadcastServer {
@@ -151,8 +151,8 @@ struct BehaviorMsgRef {
   void* Reset(); // 0x00c463d0
 };
 
-extern void* EA_Messaging_GetServer();                            // 0x00883860
-extern void MultiHeapDelete(void* p);                             // 0x00951330
+namespace EA { namespace Messaging { extern void* GetServer(); }} using ::EA::Messaging::GetServer;                            // 0x00883860
+#include "EA/UTFWin/MultiHeapObject.h"
 extern "C" void* FUN_007fe950(void* p) throw(...);                       // 0x007fe950
 extern "C" void* FUN_005c2570(void* p) throw(...);                               // 0x005c2570
 extern void CreateBehaviorMsg(void* out, void* arg);              // 0x007fcc40
@@ -162,7 +162,7 @@ struct WinEvent {
   void* mVtbl4;                          // +0x04
   void* mVtbl8;                          // +0x08
   int pad0c;                             // +0x0c
-  IBehaviorDispatcher mDispatcher;       // +0x10
+  EventDispatchHandler mDispatcher;       // +0x10
   IBehaviorWindow* mpWindow;             // +0x14
   IBehaviorMsg* mpTarget;                // +0x18
   char pad1c[0x4c];                      // +0x1c..+0x67
@@ -175,7 +175,7 @@ struct WinEvent {
   char mbBroadcastMode;                  // +0x88
   char mbOrigialVisibility;              // +0x89
 
-  void BaseCtor();                       // 0x007fbf40
+  int BaseCtor();                       // 0x007fbf40
   void BaseDtor();                       // 0x007fc200
   void BaseSetValue(int);                // 0x007f9ae0
   void SerUpdateWin();                   // 0x007feb70
@@ -197,7 +197,7 @@ struct WinBoolStateEvent : WinEvent {
 
 // The +0x10 subobject (vtable kWinEventVtbl10, retail 0x0141619c): the messaging server and the behavior
 // dispatcher call these through it, so they take this = the event + 0x10.
-struct WinEventListener : IBehaviorDispatcher {
+struct WinEventListener : EventDispatchHandler {
   WinEvent* Event() {
     return reinterpret_cast<WinEvent*>(reinterpret_cast<char*>(this) - offsetof(WinEvent, mDispatcher));
   }
@@ -322,7 +322,7 @@ void* WinEvent::DeletingDtor(unsigned char flags) {
   *reinterpret_cast<void**>(&mDispatcher) = reinterpret_cast<void*>(0x141619c);
   mpTarget = reinterpret_cast<IBehaviorMsg*>(0x1416140);
   BaseDtor();
-  if (flags & 1) MultiHeapDelete(this);
+  if (flags & 1) EA::UTFWin::MultiHeapObject::operator delete(this);
   return this;
 }
 
@@ -349,14 +349,14 @@ bool SerReadB(SerItem* out, void* src) {
 void WinEvent::SerUpdateWin() {
   ((BehaviorEventOwner*)this)->SerUpdate();
   unsigned u = mMessageType;
-  IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+  IMsgServer* s = static_cast<IMsgServer*>(GetServer());
   if (s && mbMessageTargetRegistered) {
     void* __restrict target = &mDispatcher;
     s->UnregisterTarget(target, u, -9999);
     mbMessageTargetRegistered = false;
   }
   u = mMessageType;
-  s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+  s = static_cast<IMsgServer*>(GetServer());
   if (s && !mbMessageTargetRegistered) {
     IBehaviorWindow* w = mpWindow;
     if (w) {
@@ -375,14 +375,14 @@ void WinEvent::SerUpdateWin() {
 void WinEvent::SetWinMessageType(unsigned t) {
   unsigned old = mMessageType;
   if (t == old) return;
-  IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+  IMsgServer* s = static_cast<IMsgServer*>(GetServer());
   if (s && mbMessageTargetRegistered) {
     void* __restrict target = &mDispatcher;
     s->UnregisterTarget(target, old, -9999);
     mbMessageTargetRegistered = false;
   }
   mMessageType = t;
-  s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+  s = static_cast<IMsgServer*>(GetServer());
   if (s && !mbMessageTargetRegistered) {
     if (mpWindow) {
       unsigned winId = mpWindow->GetId();
@@ -399,7 +399,7 @@ void WinEvent::SetWinMessageType(unsigned t) {
 void WinEvent::SetMessageWinId(unsigned id) {
   if (id == mMessageWinId) return;
   unsigned t = mMessageType;
-  IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+  IMsgServer* s = static_cast<IMsgServer*>(GetServer());
   if (s && mbMessageTargetRegistered) {
     void* __restrict target = &mDispatcher;
     s->UnregisterTarget(target, t, -9999);
@@ -407,7 +407,7 @@ void WinEvent::SetMessageWinId(unsigned id) {
   }
   mMessageWinId = id;
   t = mMessageType;
-  s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+  s = static_cast<IMsgServer*>(GetServer());
   if (s && !mbMessageTargetRegistered) {
     if (mpWindow) {
       unsigned winId = mpWindow->GetId();
@@ -460,7 +460,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe970((VObj*)(FUN_005c2570(&mpWindow)))));
+      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(CastPlantUnk_s0105_aa50((VObj*)(FUN_005c2570(&mpWindow)))));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = 1;
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
       *out = local;
@@ -485,7 +485,7 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
   BehaviorEventArgs* savedArgs = reinterpret_cast<BehaviorEventArgs*>(arg->mSourceWinId);
   if (msg == 0x11) {
     unsigned type = Event()->mMessageType;
-    IMsgServer* srv = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+    IMsgServer* srv = static_cast<IMsgServer*>(GetServer());
     if (srv && !Event()->mbMessageTargetRegistered && Event()->mpWindow) {
       unsigned winId = Event()->mpWindow->GetId();
       if (!Event()->IsWinState(winId)) {
@@ -508,7 +508,7 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
     }
     if (local) local->vtbl.Release();
   } else if (msg == 0x12) {
-    IMsgServer* srv = static_cast<IMsgServer*>(EA_Messaging_GetServer());
+    IMsgServer* srv = static_cast<IMsgServer*>(GetServer());
     if (srv && Event()->mbMessageTargetRegistered) {
       srv->UnregisterTarget(this, Event()->mMessageType, -0x270f);
       Event()->mbMessageTargetRegistered = false;

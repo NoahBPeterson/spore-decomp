@@ -2,31 +2,31 @@
 // Library callees (eastl wstring, the EAText key compare) stay declared only.
 #include "game/types.h"
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 bool LanguageEquals(void const *, wchar_t const *);
 
-void  EASTL_allocator_deallocate(void* p);                          // 0x00f47380
 
 // eastl::basic_string<wchar_t>
-struct WString {
+struct WStr6 {
     wchar_t* mpBegin;    // +0
     wchar_t* mpEnd;      // +4
     wchar_t* mpCapacity; // +8
     void*    mAllocator; // +0xc
 
-    WString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    ~WString()
+    WStr6() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~WStr6()
     {
         int n = (int)((char*)mpCapacity - (char*)mpBegin);
         if ((n & -2) > 2 && mpBegin != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     void assign(const wchar_t* p, unsigned n);                 // 0x006ab7e0
     void range_initialize(const wchar_t* p);                   // 0x00579a90
-    int  rfind(wchar_t c, unsigned pos) const;                 // 0x0041dfc0
-    void erase(unsigned pos, unsigned count);                  // 0x004228e0
-    WString(const WString& src, unsigned pos, unsigned count); // 0x0065bce0
+    int rfind(wchar_t c, unsigned int pos);                 // 0x0041dfc0
+    WStr6 &Erase(unsigned int pos, unsigned int count);                  // 0x004228e0
+    WStr6(const WStr6& src, unsigned pos, unsigned count); // 0x0065bce0
 };
 
 struct WStr;
@@ -40,7 +40,6 @@ extern "C" __declspec(dllimport) long __stdcall RegQueryValueExW(void* hKey, con
 extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void* hKey);
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1667bac[];   // shared empty eastl wstring storage
 extern "C" char g_13fa490[];   // registry DWORD format string
 extern "C" char g_1409350[];   // L"HKEY_CLASSES_ROOT"
 extern "C" char g_140932c[];   // L"HKEY_CURRENT_USER"
@@ -49,7 +48,7 @@ extern "C" char g_14092ec[];   // L"HKEY_USERS"
 extern "C" char g_14092c4[];   // L"HKEY_CURRENT_CONFIG"
 
 // @ 0x006ab800
-void __fastcall FUN_006ab800(WString* self, int /*edx unused*/, WString* src, int idx, unsigned count)
+void __fastcall FUN_006ab800(WStr6* self, int /*edx unused*/, WStr6* src, int idx, unsigned count)
 {
     unsigned size = (unsigned)(src->mpEnd - src->mpBegin);
     unsigned n = size - idx;
@@ -59,7 +58,7 @@ void __fastcall FUN_006ab800(WString* self, int /*edx unused*/, WString* src, in
 }
 
 // @ 0x006ab840
-bool FUN_006ab840(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, WString* out)
+bool FUN_006ab840(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, WStr6* out)
 {
     void* hKey = 0;
     if (RegOpenKeyExW(hRoot, subKey, 0, 1, &hKey) == 0) {
@@ -90,29 +89,29 @@ bool FUN_006ab840(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, 
 }
 
 // @ 0x006ab950
-bool FUN_006ab950(void* hRoot, const wchar_t* path, WString* out)
+bool FUN_006ab950(void* hRoot, const wchar_t* path, WStr6* out)
 {
-    WString s;
+    WStr6 s;
     s.range_initialize(path);
     int idx = s.rfind(L'\\', 0xffffffffu);
     unsigned size = (unsigned)(s.mpEnd - s.mpBegin);
     if ((unsigned)idx < size) {
-        WString tail(s, (unsigned)idx + 1, size - (unsigned)idx - 1);
-        s.erase((unsigned)idx, size - (unsigned)idx);
+        WStr6 tail(s, (unsigned)idx + 1, size - (unsigned)idx - 1);
+        s.Erase((unsigned)idx, size - (unsigned)idx);
         return FUN_006ab840(hRoot, s.mpBegin, tail.mpBegin, out);
     }
     return false;
 }
 
 // @ 0x006aba80
-bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WString* out)
+bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WStr6* out)
 {
-    WString root;
-    root.mpBegin = (wchar_t*)g_1667bac;
-    root.mpEnd = (wchar_t*)g_1667bac;
-    root.mpCapacity = (wchar_t*)(g_1667bac + 2);
+    WStr6 root;
+    root.mpBegin = (wchar_t*)((char*)gEmptyString16);
+    root.mpEnd = (wchar_t*)((char*)gEmptyString16);
+    root.mpCapacity = (wchar_t*)(((char*)gEmptyString16) + 2);
 
-    WString s;
+    WStr6 s;
     s.range_initialize(path);
     unsigned size = (unsigned)(s.mpEnd - s.mpBegin);
     unsigned idx = 0xffffffff;
@@ -125,7 +124,7 @@ bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WString* out)
     if (size <= idx)
         return false;
     root.assign(s.mpBegin, s.mpBegin + idx);
-    s.erase(0, idx + 1);
+    s.Erase(0, idx + 1);
 
     void* key;
     if (LanguageEquals(&root, (const wchar_t*)g_1409350))        // HKEY_CLASSES_ROOT

@@ -25,7 +25,6 @@ extern "C" EA::Audio::Eapd::t_pdinstance* FUN_00a67cb0() throw(...);            
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  memfill(void* d, int c, int n);                                          // 0x11e073e
 }
 }
 }
@@ -61,7 +60,7 @@ __declspec(noinline) void* getbytes(int n, const char* tag)
         n = 1;
     void* r = FUN_00a67cb0()->alloc(n, tag);
     if (r)
-        memfill(r, 0, n);
+        memset(r, 0, n);
     return r;
 }
 }}}  // namespace EA::Audio::Eapd

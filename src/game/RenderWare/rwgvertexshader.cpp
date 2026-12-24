@@ -4,6 +4,9 @@
 #include "types.h"
 #include <stdio.h>
 #include <string.h>
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+extern unsigned int g_softStateUpdated;
+extern "C" void* g_16f6568;
 char * rw__graphics__D3D9TextCopy(char *, char const *);
 
 typedef unsigned char  byte;
@@ -17,7 +20,6 @@ static __forceinline int StrCmp(const byte* a, const byte* b) {
 // ---------------------------------------------------------------------------
 // D3D9 COM device access (calls go through the active device's vtable)
 // ---------------------------------------------------------------------------
-extern void* g_d3d9Device;        // 0x016f89d0 IDirect3DDevice9*
 static inline void* VSlot(void* obj, int byteOff) {
     return ((void**)(*(void***)obj))[byteOff / 4];
 }
@@ -36,9 +38,7 @@ extern unsigned g_1711ef4;        // 0x01711ef4 vertex-shader count
 extern byte*    g_1711ef8;        // 0x01711ef8 current vertex-shader descriptor
 extern void*    g_1711ef0;        // 0x01711ef0 saved vertex shader
 extern void*    g_vertexShader;   // 0x016f6564 m_vertexShader (active)
-extern void*    g_16f6568;        // 0x016f6568 m_shader (active shader)
 extern unsigned g_16f8cfc;        // 0x016f8cfc m_shaderFlags
-extern unsigned g_16f9110;        // 0x016f9110 m_softStateUpdated
 
 // vertex attribute tables (save/restore helpers FUN_011f7850/7870/78b0)
 extern byte     g_170ee48[];      // 0x0170ee48 active attribute names
@@ -73,7 +73,7 @@ struct VsEffectDef
 extern VsEffectDef g_vsEffectDefs[];   // 0x0171a538 D3D9VertexShaderEffectDefs
 
 // ---- callees -----------------------------------------------------------------
-void  __cdecl FUN_011fce20(void* a, void* b);                                            // 0x011fce20
+unsigned int __cdecl FUN_011fce20(unsigned char *a, unsigned char *b);                                            // 0x011fce20
 int*  __cdecl FUN_011f8af0(void);                                                        // 0x011f8af0 DevCapsManager::GetD3DCAPS9
 int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
                            const char* fn, const char* profile, int flags,
@@ -349,7 +349,7 @@ void FUN_011f77d0(void)
 {
     g_1711ef0 = g_vertexShader;
     if (g_vertexShader != 0) {
-        void* dev = g_d3d9Device;
+        void* dev = reinterpret_cast<void*&>(g_d3dDevice);
         (*(PFN_SetVertexShader)VSlot(dev, 0x170))(dev, 0);
         g_vertexShader = 0;
     }
@@ -462,7 +462,7 @@ extern "C" int __cdecl FUN_011f7800(void)
     if (t1000 != (int)0) {
         t1002 = (int)(t1000);
         if ((int)(*(int*)&g_vertexShader) != t1000) {
-            t1003 = (int)((int)(*(int*)&g_d3d9Device));
+            t1003 = (int)((int)(*(int*)&reinterpret_cast<void*&>(g_d3dDevice)));
             t1000 = (int)((VtblStub_s011f7800*)(t1003))->s92((int)(t1003), (int)(t1000));
             *(int*)&g_vertexShader = (int)(t1002);
         }
@@ -477,7 +477,7 @@ void FUN_011f7830(int param_1)
 {
     g_16f6568 = (void*)param_1;
     g_16f8cfc = *(unsigned*)(param_1 + 4);
-    g_16f9110 |= 4;
+    reinterpret_cast<unsigned&>(g_softStateUpdated) |= 4;
 }
 
 // ===========================================================================
@@ -584,7 +584,7 @@ char* FUN_011f78d0(int param_1)
         return 0;
     if (errBuf != 0)
         (*(PFN_Release)VSlot(errBuf, 8))(errBuf);
-    void* dev = g_d3d9Device;
+    void* dev = reinterpret_cast<void*&>(g_d3dDevice);
     void* bytecode = ((PFN_GetBufferPointer)VSlot(shaderBuf, 0xc))(shaderBuf);
     void* handle = 0;
     (*(PFN_CreateVertexShader)VSlot(dev, 0x16c))(dev, bytecode, &handle);
@@ -644,7 +644,16 @@ void __cdecl FUN_011f7c70(void)
         sh = (void*)FUN_011f7b20((void*)g_170ee48);
     }
     if (g_vertexShader != sh) {
-        ((void(__stdcall*)(void*, void*))VSlot(g_d3d9Device, 0x170))(g_d3d9Device, sh);
+        ((void(__stdcall*)(void*, void*))VSlot(reinterpret_cast<void*&>(g_d3dDevice), 0x170))(reinterpret_cast<void*&>(g_d3dDevice), sh);
         g_vertexShader = sh;
     }
 }
+
+// Globals this file owns
+unsigned g_170ee68[32];   // 0x0170ee68
+void* g_1711ef0;   // 0x01711ef0
+unsigned g_1711ef4;   // 0x01711ef4
+byte* g_1711ef8;   // 0x01711ef8
+unsigned g_1711f20[32];   // 0x01711f20
+unsigned g_1711fa0;   // 0x01711fa0
+char g_vsHlslBuffer[8192];   // 0x0171c0c0

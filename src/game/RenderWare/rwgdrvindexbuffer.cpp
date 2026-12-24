@@ -19,7 +19,7 @@ struct Allocator {
 };
 
 // ------------------------------------------------------------------ globals
-extern void* g_d3d9Device;          // 0x016f89d0  ActiveState::m_d3d9Device
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 extern u32   g_idxFreeHead;         // 0x0170a798
 extern Allocator g_pool_7a0;        // 0x0170a7a0
 extern Allocator g_pool_7b4;        // 0x0170a7b4
@@ -34,7 +34,7 @@ struct Arena_s011f4e90 {
   void* IdToObject(u32 id);                                 // 0x011e2300
 };
 
-struct IBufB { void* FUN_011f4fd0(void**); };
+struct IBuf { void* Unlock(void**); };
 
 // rw ResourceDescriptor: four {size, alignment} pairs, default {0, 1}; the (size, alignment) ctor sets pair 0.
 struct RwBaseResourceDescriptor {
@@ -83,10 +83,10 @@ int __fastcall FUN_011f4fb0(u32* this_)
 
 
 // ===================================================================================
-//  FUN_011f4fd0 @ 0x011f4fd0 -- rw::graphics::IndexBuffer::Release (ECX = ib)
+//  Unlock @ 0x011f4fd0 -- rw::graphics::IndexBuffer::Release (ECX = ib)
 // @ 0x011f4fd0
 // ===================================================================================
-void* IBufB::FUN_011f4fd0(void** out)
+void* IBuf::Unlock(void** out)
 {
   u32* this_ = (u32*)this;
 
@@ -326,8 +326,8 @@ int FUN_011f5330(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
         range->mSize = size;
     } else
       range->mSize = (size + stride - 1) / stride * stride;
-    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-           (g_d3d9Device, range->mSize, usage, 0, 1, &range->mBuffer, 0);
+    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)(*(void**)&g_d3dDevice) + 0x68))
+           ((*(void**)&g_d3dDevice), range->mSize, usage, 0, 1, &range->mBuffer, 0);
     if (hr < 0) {
       g_pool_6bc.FUN_011fd6b0(range);
       return hr;
@@ -538,8 +538,8 @@ int FUN_011f56b0(u32 size, void** out, u32 owner)
       best->mNext = (PooledVertexBuffer*)g_vtxFreeHead;
       g_vtxFreeHead = (u32)best;
     }
-    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-           (g_d3d9Device, size, 0x208, 0, 0, best, 0);
+    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)(*(void**)&g_d3dDevice) + 0x68))
+           ((*(void**)&g_d3dDevice), size, 0x208, 0, 0, best, 0);
     if (hr >= 0) {
       best->mOwner = owner;
       best->mInUse = 1;
@@ -700,8 +700,8 @@ void FUN_011f5980(void)
 void FUN_011f59c0(void)
 {
   for (u32* p = (u32*)g_vtxFreeHead; p != 0; p = (u32*)p[4]) {
-    (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-      (g_d3d9Device, p[1], 0x208, 0, 0, p, 0);
+    (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)(*(void**)&g_d3dDevice) + 0x68))
+      ((*(void**)&g_d3dDevice), p[1], 0x208, 0, 0, p, 0);
     if (p[3] != 0)
       *(u32*)(p[3] + 4) = p[0];
   }
@@ -845,8 +845,8 @@ int FUN_011f5bd0(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
         range->mSize = size;
     } else
       range->mSize = (size + stride - 1) / stride * stride;
-    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x6c))
-           (g_d3d9Device, range->mSize, usage, (stride != 2) + 0x65, 1, &range->mBuffer, 0);
+    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)(*(void**)&g_d3dDevice) + 0x6c))
+           ((*(void**)&g_d3dDevice), range->mSize, usage, (stride != 2) + 0x65, 1, &range->mBuffer, 0);
     if (hr < 0) {
       g_pool_7a0.FUN_011fd6b0(range);
       return hr;
@@ -886,7 +886,7 @@ public:
     void  Init(int n, int align);   // 0x011fd530
     void* Alloc();                  // 0x011fd610
     void  Free(void* p);            // 0x011fd6b0
-    void  Shutdown();               // 0x011fd5d0
+    void  Deinit();               // 0x011fd5d0
     int   mElemSize;                // +0
     int   mCount;                   // +4
     void* mBase;                    // +8
@@ -1028,6 +1028,37 @@ void FUN_011f5ee0(void)
         n->mValid  = 0;
         n->mFieldC = 0;
     }
-    g_pool[1].Shutdown();
-    g_pool[0].Shutdown();
+    g_pool[1].Deinit();
+    g_pool[0].Deinit();
 }
+
+// Globals this file owns
+u32 g_vtxPoolHead;   // 0x0170a6b4
+Allocator g_pool_6bc;   // 0x0170a6bc
+Allocator g_pool_6d0;   // 0x0170a6d0
+Allocator g_pool_6e4;   // 0x0170a6e4
+u32 g_vtxInited;   // 0x0170a6ec
+u32 g_vtxCurSlot;   // 0x0170a750
+u32 g_vtxFreeHead;   // 0x0170a754
+Allocator g_pool_75c;   // 0x0170a75c
+u32 g_vtxInited2;   // 0x0170a764
+u32 g_idxFreeHead;   // 0x0170a798
+RWSpanPool g_poolTree;   // 0x0170a7a0
+Allocator g_pool_7b4;   // 0x0170a7b4
+u32 g_idxInited;   // 0x0170a7bc
+Allocator g_pool_7c8;   // 0x0170a7c8
+IBNode* g_head[2];   // 0x0170a804
+extern "C" unsigned char g_0170a720[4] = {0};   // 0x0170a720
+extern "C" unsigned char g_0170a724[4] = {0};   // 0x0170a724
+extern "C" unsigned char g_0170a728[4] = {0};   // 0x0170a728
+extern "C" unsigned char g_0170a72c[4] = {0};   // 0x0170a72c
+extern "C" unsigned char g_0170a730[4] = {0};   // 0x0170a730
+extern "C" unsigned char g_0170a734[4] = {0};   // 0x0170a734
+extern "C" unsigned char g_0170a738[4] = {0};   // 0x0170a738
+extern "C" unsigned char g_0170a73c[4] = {0};   // 0x0170a73c
+extern "C" unsigned char g_0170a740[4] = {0};   // 0x0170a740
+extern "C" unsigned char g_0170a744[4] = {0};   // 0x0170a744
+extern "C" unsigned char g_0170a748[4] = {0};   // 0x0170a748
+extern "C" unsigned char g_0170a74c[4] = {0};   // 0x0170a74c
+
+IBRec g_rec[4] = {0};   // 0x0170a80c

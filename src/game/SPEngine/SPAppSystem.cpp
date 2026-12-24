@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPAppSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "EA/CommandLine.h"
 #include "EA/Variant.h"
@@ -17,6 +18,7 @@
 #include "SP/cPropertyManager.h"
 #include "SP/cTelemetry.h"
 #include "EA/Allocator/ICoreAllocator.h"
+namespace SP { void* ThumbnailManager(); }  // 0x0067ddb0
 extern "C" {
 long __cdecl _InterlockedIncrement(long volatile*);
 long __cdecl _InterlockedDecrement(long volatile*);
@@ -53,6 +55,9 @@ using EA::Messaging::Server;
 #include "SP/cScreenInfo.h"
 #include "SP/cString.h"
 #include "SP/cViewer.h"
+void operator delete[](void*);
+void NoOp(void);
+extern wchar_t gEmptyString16[];
 namespace EA {
 namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -132,8 +137,6 @@ __declspec(dllimport) long __cdecl wcstol(const wchar_t*, wchar_t**, int);
 __declspec(dllimport) long __cdecl _wtol(const wchar_t*);
 __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, size_t);
 long __cdecl atol(const char*);
-void* __cdecl memcpy(void*, const void*, size_t);
-void operator_delete__(void* p); // 0x00f47380
 }
 
 void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
@@ -570,7 +573,6 @@ struct QuitCheat : EA::ArgScript::cCommandStateT<EA::ArgScript::cNullState, EA::
     virtual const char* Description(EA::ArgScript::tHelpType type) const;
 };
 
-extern wchar_t gEmptyWStr[2];  // 0x1667bac
 extern const wchar_t* gRegSporeKey;      // 0x153f850
 extern const wchar_t* gRegDataDirValue;  // 0x153f854
 extern const wchar_t* gDllMask;          // 0x153f84c
@@ -582,13 +584,13 @@ struct WStr {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void*    mAllocator;
-    WStr() : mpBegin(gEmptyWStr), mpEnd(gEmptyWStr), mpCapacity(gEmptyWStr + 1) {}
+    WStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     WStr(NoInit) {}
     WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     WStr(const WStr& o);
     void DoFree(wchar_t* p, size_t n) {
         if (p)
-            operator_delete__(p);
+            operator delete[](p);
     }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -618,8 +620,8 @@ inline WStr::WStr(const WStr& o) {
         p = (wchar_t*)operator_new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
         mpCapacity = p + cap;
     } else {
-        p = gEmptyWStr;
-        mpCapacity = gEmptyWStr + 1;
+        p = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
     }
     memcpy(p, o.mpBegin, n * 2);
     mpBegin = p;
@@ -864,7 +866,7 @@ struct Str8 {                        // eastl::string, starting out as the share
     char* mpCapacity;
     void* mAllocator;
     Str8()
-        : mpBegin((char*)gEmptyWStr), mpEnd((char*)gEmptyWStr), mpCapacity((char*)gEmptyWStr + 1) {}
+        : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
     Str8& sprintf(const char* format, ...);                        // 0x00472fe0
     const char* c_str() const { return mpBegin; }
     ~Str8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
@@ -940,8 +942,8 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
 
     cAppSystem();                                           // 0x007e7630
     virtual ~cAppSystem();                                  // 0x007e78d0
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     void DeactivateApp();
     void ToggleFullscreen();
     void ToggleDisplay();
@@ -1253,7 +1255,6 @@ extern "C" void* __cdecl FUN_0067ddd0();  // 0x0067ddd0
 extern "C" void* __cdecl FUN_0067cb20();  // 0x0067cb20
 extern "C" void* __cdecl FUN_0067cb00();  // 0x0067cb00
 extern "C" void* __cdecl FUN_0067de30();  // 0x0067de30
-extern "C" void* __cdecl FUN_0067ddb0();  // 0x0067ddb0
 extern "C" void* __cdecl FUN_0067cb50();  // 0x0067cb50
 extern "C" void* __cdecl FUN_0067cb60();  // 0x0067cb60
 extern "C" void* __cdecl FUN_0067cb70();  // 0x0067cb70
@@ -1300,7 +1301,7 @@ bool __cdecl FUN_007e6100(const char* name, int unused, void* out)
         s->mpLayers = FUN_0067cb20();
         s->mpAudio = FUN_0067cb00();
         s->mpF2c = FUN_0067de30();
-        s->mpF30 = FUN_0067ddb0();
+        s->mpF30 = SP::ThumbnailManager();
         s->mpF34 = FUN_0067cb50();
         s->mpF38 = FUN_0067cb60();
         s->mpF28 = FUN_0067cb70();
@@ -1375,7 +1376,6 @@ struct C_006ae940 { void FUN_006ae940(); };
 extern "C" void __cdecl FUN_00762f00(...);
 extern "C" void __cdecl FUN_007c79e0(...);
 extern "C" void __cdecl FUN_008d5d10(...);
-extern "C" void __cdecl FUN_00c2e4e0(...);
 
 // @ 0x007e6470
 extern "C" bool __fastcall FUN_007e6470(char* self, int edx_unused)
@@ -1410,7 +1410,7 @@ extern "C" bool __fastcall FUN_007e6470(char* self, int edx_unused)
     int t1054 = (int)gCheatCmdB;
     ((il2c_vc4*)t1051)->s7(t1054);
     FUN_007c79e0();
-    FUN_00c2e4e0();
+    NoOp();
     int t1067 = *(int*)((char*)t1003 + 20);
     int t1070 = t1003 + 4;
     ((il2c_vc5*)t1067)->s11(t1070, (int)&FUN_00f62add, -9999);
@@ -2180,7 +2180,6 @@ struct Element_s007e89c0 {
         return *this;
     }
 };
-extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 Element_s007e89c0* CopyBackward(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* resultEnd); // 0x00ac97a0
 static __forceinline Element_s007e89c0* Relocate(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* dest)
 {
@@ -4874,3 +4873,9 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
 
 // @ 0x01216e30 __unwindfunclet$?InitGraphics@cAppSystem@@UAE_NPAVCommandLine@EA@@PBD@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007eaa10)
+
+// Globals this file owns
+uint32_t kDefaultEffectCollectionGroups[1];   // 0x0141391c
+uint32_t gAppPropertiesSlot;   // 0x01639470
+extern "C" unsigned char g_016393a0[4] = {0};   // 0x016393a0
+extern "C" char g_016f22dc[12] = {0};   // 0x016f22dc

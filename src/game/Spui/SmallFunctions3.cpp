@@ -2,7 +2,6 @@
 #include <new>
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
 // @ 0x007f5fa0
 struct T_007f5fa0 { virtual ~T_007f5fa0(); char pad[136]; };
@@ -27,7 +26,7 @@ struct node_0080a4f0 { unsigned int pad[12]; node_0080a4f0* mpNext; };
 void __stdcall FUN_0080a4f0(node_0080a4f0** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_0080a4f0* pNode = p[i];
-        while (pNode) { node_0080a4f0* pCur = pNode; pNode = pNode->mpNext; EASTL_allocator_deallocate(pCur); }
+        while (pNode) { node_0080a4f0* pCur = pNode; pNode = pNode->mpNext; operator delete[](pCur); }
         p[i] = 0;
     }
 }

@@ -16,6 +16,10 @@
 #include "EA/RefCountTemplate.h"
 #include <new>
 #include "SP/StrWriter.h"
+extern "C" void* const kRefCountBaseVtbl[];
+struct Matrix3;
+Matrix3 * Matrix3Multiply(Matrix3 *, Matrix3 const *, Matrix3 const *);
+int GetSetting8();
 struct Item48Vec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x004222e0
 };
@@ -28,22 +32,20 @@ Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 con
 extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
 
 // unnamed retail callees and globals (address in the comment)
-extern void* vtbl_cCreatureAbility[];
 extern "C" long _InterlockedIncrement(long volatile*);
 #pragma intrinsic(_InterlockedIncrement)
 
 // ---- items of slice s0041d490 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vector3 {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    Vector3() {}
-    Vector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& o) : x(o.x), y(o.y), z(o.z) {}
     void Set(float _x, float _y, float _z) { x = _x; y = _y; z = _z; }
 };
 struct AbilityBlockCopy {              // FUN_0041d7b0 body (copy two Vec4 rows)
     AbilityBlockCopy* CopyRows(const float* src);
 };
-extern void* vtbl_cCreatureAbility[];
 struct cCreatureAbility {
     void*          vptr;      // 0
     unsigned short mId;       // 4
@@ -72,7 +74,7 @@ struct WStr512 : StrBaseW { unsigned short buf[0x100]; WStr512* Init(); };
 struct WStr1024 : StrBaseW { unsigned short buf[0x200]; WStr1024* Init(); };
 struct Str512 : StrBaseA { char buf[0x200]; Str512* Init(); };
 struct FixedHdr2 { char* b; char* e; char* c; int pad[2]; int count; };
-struct FixedVec192 : FixedHdr2 { char buf[0xc0]; void Init(); };
+struct TripleVector_004e19a0 : FixedHdr2 { char buf[0xc0]; void Init(); };
 struct FixedVec1536 : FixedHdr2 { char buf[0x600]; void Init(); };
 struct FixedVec896 : FixedHdr2 { char buf[0x380]; void Init(); };
 struct PoolVec3072 : FixedVecHdr {
@@ -83,8 +85,8 @@ struct IObject { virtual void v0(); virtual void v1(); virtual void v2(); };
 struct OwnPtrV1 { IObject* p; OwnPtrV1* Reset(); };
 struct OwnPtrV2 { IObject* p; OwnPtrV2* Reset(); };
 extern "C" long _InterlockedIncrement(long volatile*);
-struct RcRef { BlobShadowRefCounted* p; RcRef* Reset(); };
-struct ExtRef { SP::cJob* p; ExtRef* Reset(); };
+struct cMeshRef { BlobShadowRefCounted* p; cMeshRef* Reset(); };
+struct JobRef { SP::cJob* p; JobRef* Reset(); };
 struct RcHolder { int vt; BlobShadowRefCounted rc; };  // refcounted base at +4
 struct RcHolderRef { RcHolder* p; RcHolderRef* Assign(RcHolder* n); RcHolderRef* Reset(); };
 // ---- items of slice s0041d490 end
@@ -112,11 +114,9 @@ struct TargetPtr {
     BlobShadowRefCounted* mp;
     TargetPtr& Assign(BlobShadowRefCounted* p);
 };
-struct SharedObject {
-};
 struct SharedPtr {
-    SharedObject* mp;
-    SharedPtr& Assign(SharedObject* p);
+    SP::cJob* mp;
+    SharedPtr& Assign(SP::cJob* p);
 };
 struct FixedAllocator {
     uint32_t pad;
@@ -310,8 +310,7 @@ struct cSPSkinPaintParticleEffect {
 // ---- items of slice s00537ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mgr_00537ea0 {
 };
-extern Mgr_00537ea0* __cdecl GetMgr_00401080();
-inline Mgr_00537ea0* GetMgrInline() { return GetMgr_00401080(); }
+inline Mgr_00537ea0* GetMgrInline() { return (Mgr_00537ea0 *)GetSetting8(); }
 struct Host_00537ea0 {
     uint8_t pad00[0x44];
     bool mFlag44; // +0x44
@@ -359,10 +358,10 @@ TargetPtr& TargetPtr::Assign(BlobShadowRefCounted* p)
 template EA::AutoRefCount<BlobShadowRefCounted>::AutoRefCount(BlobShadowRefCounted* p);
 
 // @ 0x0041cd10
-SharedPtr& SharedPtr::Assign(SharedObject* p)
+SharedPtr& SharedPtr::Assign(SP::cJob* p)
 {
     if (p != mp) {
-        SharedObject* old = mp;
+        SP::cJob* old = mp;
         if (p)
             ((SP::cJob*)p)->AddRef();
         mp = p;
@@ -444,12 +443,12 @@ inline void InlineScratch48()
 cCreatureAbility::cCreatureAbility(const float* src)
 {
     int u1, u2, u3;
-    vptr = vtbl_cCreatureAbility;
+    vptr = ((void**)kRefCountBaseVtbl);
     mId = 0x21c;
     mSize = 0x20;
     mData = 0;
     ((AbilityBlockCopy*)mBlock)->CopyRows(src);
-    vptr = vtbl_cCreatureAbility;
+    vptr = ((void**)kRefCountBaseVtbl);
     mData = this ? (void*)mBlock : (void*)0;
 }
 
@@ -540,7 +539,7 @@ Str512* Str512::Init()
 // @ 0x0041d780
 cCreatureAbility* cCreatureAbility::Destroy(unsigned flags)
 {
-    vptr = vtbl_cCreatureAbility;
+    vptr = ((void**)kRefCountBaseVtbl);
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -567,7 +566,7 @@ AbilityBlockCopy* AbilityBlockCopy::CopyRows(const float* src)
 }
 
 // @ 0x0041d830
-void FixedVec192::Init()
+void TripleVector_004e19a0::Init()
 {
     count = 0;
     b = buf;
@@ -602,7 +601,7 @@ ThreadedRef* ThreadedRef::Assign(BlobShadowThreadedObject* n)
 }
 
 // @ 0x0041d900
-RcRef* RcRef::Reset()
+cMeshRef* cMeshRef::Reset()
 {
     if (p) {
         BlobShadowRefCounted* o = p;
@@ -614,7 +613,7 @@ RcRef* RcRef::Reset()
 }
 
 // @ 0x0041d940
-ExtRef* ExtRef::Reset()
+JobRef* JobRef::Reset()
 {
     if (p) {
         SP::cJob* o = p;
@@ -698,7 +697,7 @@ rw::math::fpu::Vector3Value rw::math::fpu::operator-(const Vector3Template<float
 }
 
 // @ 0x0041dba0
-extern "C" Vector3* ScaleInPlace(Vector3* v, const float* s) throw(...)
+extern "C" Vec3_s00cb2770* ScaleInPlace(Vec3_s00cb2770* v, const float* s) throw(...)
 {
     v->Set(v->x * *s, v->y * *s, v->z * *s);
     return v;
@@ -712,9 +711,9 @@ rw::math::fpu::Vector3Value rw::math::fpu::operator+(const Vector3Template<float
 }
 
 // @ 0x0041dca0
-Vector3 operator*(const Vector3& a, const float& s)
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& a, const float& s)
 {
-    Vector3 r(a.x * s, a.y * s, a.z * s);
+    Vec3_s00cb2770 r(a.x * s, a.y * s, a.z * s);
     return r;
 }
 
@@ -736,9 +735,7 @@ extern "C" bool __cdecl NotEqual(const void* a, const void* b) throw(...)
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 
-uint* CopyRange(uint* first, uint* last, uint* dest);
 
-void __cdecl CopyRange(void* a, void* b, void* c);
 
 struct Vector3_s0041ddb0 {
     float x, y, z;
@@ -762,7 +759,7 @@ Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041
 // @ 0x0041de20
 void* __cdecl CopyRangeRet(void* dst, void* a, void* b)
 {
-    CopyRange(dst, a, b);
+    Matrix3Multiply((Matrix3 *)dst, (const Matrix3 *)a, (const Matrix3 *)b);
     return dst;
 }
 

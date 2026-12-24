@@ -5,8 +5,9 @@
 ../src/game/UTFSpore_Win32/Commands.cpp  ??0cCommandBase@ArgScript@EA@@QAE@XZ  0083c800  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ??0cMetaCommandBase@@QAE@XZ  0083c840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ?DoFreeNodes@CmdHashTable@@QAEXPAXH@Z  0083cad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/Commands.cpp  ?f@S_0083c750@@QAEXXZ  0083c750  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Commands.cpp  ??1cCommandBase@ArgScript@EA@@UAE@XZ  0083c750  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ??1cBlockCommandBase@ArgScript@EA@@QAE@XZ  0083cd90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ?insert@CommandMapTable@@QAE?AUCommandMapInsertResult@@ABUCommandMapKey@@UCommandMapTag@@@Z  0083c900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ?OnEndBlock@cSPSkinPaintFloodEffectBlockCommand_s535880@@QAEX_N@Z  00535a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  @FUN_0083ce20@12  0083ce20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Commands.cpp  ?OnRegister@cCommandBase@ArgScript@EA@@UAEXPAVcIParser@23@PAUcState@23@@Z  0083c7f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -2,6 +2,7 @@
 01468468 kEmitScale
 0146847c kCityFloatMax
 0146869c kUseToolDistanceByKind
+01471064 kGrowthChance_bdc8a0
 0156ea28 gPropDesc_miHousingAmount
 0156ea64 gPropDesc_mFrameRate
 0156eaa0 gPropDesc_mbIsPlayerCity
@@ -48,7 +49,9 @@
 0156f43c gPropDesc_mModificationHandleTexture
 0156f478 gPropDesc_mbSkipCaptureCinematic
 0156f4b4 gPropDesc_mMessiahTimer
+01601760 gCityRandom_bdc8a0
 0168bd70 gOriginPosition
+0168bd70 kZeroVector_bdc8a0
 0168c330 gEffectBaseOrientation
 0168c354 gEffectBasePosition
 0169c1e0 gPerBuildingScale

@@ -56,16 +56,16 @@ struct IRefObj {
     virtual int AddRef();
     virtual int Release();
 };
-struct Elem16 {  // pair<uint64, intrusive_ptr<IRefObj>> (16 bytes)
+struct cEltArrayRef_s0047c400 {  // pair<uint64, intrusive_ptr<IRefObj>> (16 bytes)
     uint32_t a;
     uint32_t b;
     IRefObj* p;
     uint32_t pad;
-    Elem16(const uint64_t& key, IRefObj* ptr) : a(((const uint32_t*)&key)[0]), b(((const uint32_t*)&key)[1]), p(ptr) {}
-    Elem16(const Elem16& x) : a(x.a), b(x.b), p(x.p) {
+    cEltArrayRef_s0047c400(const uint64_t& key, IRefObj* ptr) : a(((const uint32_t*)&key)[0]), b(((const uint32_t*)&key)[1]), p(ptr) {}
+    cEltArrayRef_s0047c400(const cEltArrayRef_s0047c400& x) : a(x.a), b(x.b), p(x.p) {
         if (p) p->AddRef();
     }
-    Elem16& operator=(const Elem16& x) {
+    cEltArrayRef_s0047c400& operator=(const cEltArrayRef_s0047c400& x) {
         a = x.a;
         b = x.b;
         IRefObj* const pNew = *(IRefObj* const volatile*)&x.p;
@@ -77,7 +77,7 @@ struct Elem16 {  // pair<uint64, intrusive_ptr<IRefObj>> (16 bytes)
         }
         return *this;
     }
-    ~Elem16() {
+    ~cEltArrayRef_s0047c400() {
         IRefObj* const pObj = p;
         if (pObj) pObj->Release();
     }
@@ -90,15 +90,15 @@ PropPair* __cdecl UninitializedCopy(const PropPair*, const PropPair*, PropPair*)
 PropPair* __cdecl DestructRange(PropPair*, PropPair*, PropPair*);                   // 0x00612a90
 PropPair* __cdecl CopyPairs(const PropPair*, const PropPair*, PropPair*);           // 0x00612b20
 const PropPair* __cdecl LowerBound(const PropPair*, const PropPair*, const uint32_t&, eastl::MapCompare);  // 0x00612db0
-Elem16* __cdecl UninitializedCopyElem16(const Elem16*, const Elem16*, Elem16*);     // 0x00612ad0
-Elem16* __cdecl DestructElem16Range(Elem16*, Elem16*, Elem16*);                     // 0x007cddf0
-Elem16* __cdecl CopyElem16(Elem16*, Elem16*, Elem16*);                              // 0x007c7e10
-const Elem16* __cdecl LowerBoundKey64(const Elem16*, const Elem16*, const uint64_t*, eastl::MapCompare);  // 0x007c8160
+cEltArrayRef_s0047c400* __cdecl UninitializedCopyElem16(const cEltArrayRef_s0047c400*, const cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*);     // 0x00612ad0
+cEltArrayRef_s0047c400* __cdecl DestructElem16Range(cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*);                     // 0x007cddf0
+cEltArrayRef_s0047c400* __cdecl CopyElem16(cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*);                              // 0x007c7e10
+const cEltArrayRef_s0047c400* __cdecl LowerBoundKey64(const cEltArrayRef_s0047c400*, const cEltArrayRef_s0047c400*, const uint64_t*, eastl::MapCompare);  // 0x007c8160
 const uint32_t* __cdecl LowerBoundSet(const uint32_t*, const uint32_t*, const uint32_t*, eastl::MapCompare);  // 0x00555a20
-const Elem16* __cdecl LowerBoundKey64(const Elem16* first, const Elem16* last, const uint64_t* value, eastl::MapCompare) {  // 0x007c8160
+const cEltArrayRef_s0047c400* __cdecl LowerBoundKey64(const cEltArrayRef_s0047c400* first, const cEltArrayRef_s0047c400* last, const uint64_t* value, eastl::MapCompare) {  // 0x007c8160
     int d = (int)(last - first);
     while (d > 0) {
-        const Elem16* i = first;
+        const cEltArrayRef_s0047c400* i = first;
         int d2 = d >> 1;
         i += d2;
         if (*(const uint64_t*)i < *value) {
@@ -115,8 +115,8 @@ inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest) 
     DestructRange(first, last, dest);
     return pEnd;
 }
-inline Elem16* RelocateElem16(Elem16* first, Elem16* last, Elem16* dest) {
-    Elem16* const pEnd = UninitializedCopyElem16(first, last, dest);
+inline cEltArrayRef_s0047c400* RelocateElem16(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest) {
+    cEltArrayRef_s0047c400* const pEnd = UninitializedCopyElem16(first, last, dest);
     DestructElem16Range(first, last, dest);
     return pEnd;
 }
@@ -143,46 +143,46 @@ struct PropVector {
 }  // namespace eastl
 
 struct Elem16Vector {
-    Elem16* mpBegin;
-    Elem16* mpEnd;
-    Elem16* mpCapacity;
+    cEltArrayRef_s0047c400* mpBegin;
+    cEltArrayRef_s0047c400* mpEnd;
+    cEltArrayRef_s0047c400* mpCapacity;
     eastl::fixed_vector_allocator mAllocator;
     eastl::MapCompare mCompare;  // +0x14
 
     Elem16Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~Elem16Vector();
-    Elem16* DoAllocate(size_t n) { return n ? (Elem16*)mAllocator.allocate(n * sizeof(Elem16)) : 0; }
-    void DoInsertValue(Elem16* position, const Elem16& value);       // 0x006133b0
-    Elem16* insert(Elem16* position, const Elem16& value);           // 0x006139a0
-    Elem16* insertHint(Elem16* hint, const Elem16& value);           // 0x00613bf0
-    Elem16* end() { return mpEnd; }
-    eastl::pair<Elem16*, Elem16*> equal_range(const uint64_t& key) {
-        Elem16* const it = (Elem16*)LowerBoundKey64(mpBegin, mpEnd, &key, mCompare);
+    cEltArrayRef_s0047c400* DoAllocate(size_t n) { return n ? (cEltArrayRef_s0047c400*)mAllocator.allocate(n * sizeof(cEltArrayRef_s0047c400)) : 0; }
+    void DoInsertValue(cEltArrayRef_s0047c400* position, const cEltArrayRef_s0047c400& value);       // 0x006133b0
+    cEltArrayRef_s0047c400* insert(cEltArrayRef_s0047c400* position, const cEltArrayRef_s0047c400& value);           // 0x006139a0
+    cEltArrayRef_s0047c400* insertHint(cEltArrayRef_s0047c400* hint, const cEltArrayRef_s0047c400& value);           // 0x00613bf0
+    cEltArrayRef_s0047c400* end() { return mpEnd; }
+    eastl::pair<cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*> equal_range(const uint64_t& key) {
+        cEltArrayRef_s0047c400* const it = (cEltArrayRef_s0047c400*)LowerBoundKey64(mpBegin, mpEnd, &key, mCompare);
         if (it == mpEnd || key < *(const uint64_t*)it)
-            return eastl::pair<Elem16*, Elem16*>(it, it);
-        return eastl::pair<Elem16*, Elem16*>(it, it + 1);
+            return eastl::pair<cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*>(it, it);
+        return eastl::pair<cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*>(it, it + 1);
     }
-    Elem16* find(const uint64_t& key) {
-        const eastl::pair<Elem16*, Elem16*> pairIts(equal_range(key));
+    cEltArrayRef_s0047c400* find(const uint64_t& key) {
+        const eastl::pair<cEltArrayRef_s0047c400*, cEltArrayRef_s0047c400*> pairIts(equal_range(key));
         if (pairIts.first != pairIts.second)
             return pairIts.first;
         return mpEnd;
     }
-    Elem16* erase_at_00613b10(Elem16* position) {
-        extern Elem16* CopyElem16_007c7e10(Elem16* first, Elem16* last, Elem16* out); // 0x007c7e10
+    cEltArrayRef_s0047c400* erase_at_00613b10(cEltArrayRef_s0047c400* position) {
+        extern cEltArrayRef_s0047c400* CopyElem16_007c7e10(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* out); // 0x007c7e10
         if (position + 1 < mpEnd) CopyElem16_007c7e10(position + 1, mpEnd, position);
         --mpEnd;
-        mpEnd->~Elem16();
+        mpEnd->~cEltArrayRef_s0047c400();
         return position;
     }
     size_t erase(const uint64_t& key);                                // 0x00613b10
-    Elem16* eraseRange(Elem16* first, Elem16* last);                  // 0x006130e0
+    cEltArrayRef_s0047c400* eraseRange(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last);                  // 0x006130e0
     IRefObj** FindOrInsert(const uint64_t& key);                     // 0x00613dd0
 };
 
-Elem16* Elem16Vector::eraseRange(Elem16* first, Elem16* last) {
-    Elem16* const pNewEnd = CopyElem16(last, mpEnd, first);
-    for (Elem16* p = pNewEnd; p < mpEnd; ++p) p->~Elem16();
+cEltArrayRef_s0047c400* Elem16Vector::eraseRange(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last) {
+    cEltArrayRef_s0047c400* const pNewEnd = CopyElem16(last, mpEnd, first);
+    for (cEltArrayRef_s0047c400* p = pNewEnd; p < mpEnd; ++p) p->~cEltArrayRef_s0047c400();
     mpEnd -= (last - first);
     return first;
 }
@@ -306,8 +306,8 @@ struct FixedUIntSet {
 };
 
 struct Elem16VectorD {
-    Elem16* mpBegin;
-    Elem16* mpEnd;
+    cEltArrayRef_s0047c400* mpBegin;
+    cEltArrayRef_s0047c400* mpEnd;
     ~Elem16VectorD();  // 0x00612d10
 };
 inline Elem16Vector::~Elem16Vector() { ((Elem16VectorD*)this)->~Elem16VectorD(); }

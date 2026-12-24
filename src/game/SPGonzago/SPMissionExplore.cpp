@@ -14,6 +14,8 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/CustomWinProc.h"
+namespace SP { void* GetActivePlanet(); }
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const*, unsigned int, unsigned int*); }
 struct H_00c4c2b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     unsigned int f();  // 0x00c4c2b0
 };
@@ -442,20 +444,19 @@ template <int N, class B> struct VPad_s00c50f00 : VPad_s00c50f00<N - 1, B> { vir
 template <class B> struct VPad_s00c50f00<0, B> : B {};
 struct IEmpty_s00c50f00 {};
 
-struct cProperty_s00c50f00 {
+} struct PropertyValue {
     uint8_t   pad00[0x12];
     uint16_t  mType;
     bool*     GetBool();
     float*    GetFloat();
     int*      GetInt();
     uint32_t* GetUInt();
-};
+}; namespace SP { using ::PropertyValue;
 
 struct cPropertyList_s00c50f00 : VPad_s00c50f00<9, IEmpty_s00c50f00> {
-    virtual bool GetProperty(uint32_t key, cProperty_s00c50f00** out);
+    virtual bool GetProperty(uint32_t key, PropertyValue** out);
 };
 
-void __cdecl GetPropertyAsKeyInstance_s00c50f00(cPropertyList_s00c50f00* list, uint32_t key, uint32_t* out);
 
 struct IMission0_s00c50f00 : VPad_s00c50f00<27, IEmpty_s00c50f00> {
     virtual void StartCompletedFeedbackTimer();
@@ -504,12 +505,12 @@ extern wchar_t       g_fmtDecimal_s00c50f00[];
 extern char          g_allocatorName_s00c50f00[];
 extern char          g_allocatorFile_s00c50f00[];
 
-struct tPlanetPick_s00c50f00 {
+} struct HashTableCtl {
     uint32_t mMode;
     uint32_t pad04[17];
-    void Construct();
+    HashTableCtl *Construct();
     void Destroy();
-};
+}; namespace SP { using ::HashTableCtl;
 
 struct tAllocHeader_s00c50f00 { uint32_t mCount; };
 
@@ -561,7 +562,6 @@ struct cPlanet_s00c50f00 {
 };
 struct cPlanetRecord_s00c50f00 { bool UnkBB9d40(); };
 
-extern "C" cPlanet_s00c50f00*       __cdecl GetActivePlanet_s00c50f00();
 extern "C" cPlanetRecord_s00c50f00* __cdecl GetActivePlanetRecord_s00c50f00();
 extern "C" void*                    __cdecl GetUniverseContext_s00c50f00();
 extern "C" cCity_s00c50f00*         __cdecl FUN_00ac9dd0_s00c50f00(void* nounGroup, const Vec3_s00c50f00* position);
@@ -572,7 +572,6 @@ struct cMinimapWin_s00c50f00 {
 struct cMinimapProvider_s00c50f00 {
     cMinimapWin_s00c50f00* GetWin();
 };
-extern "C" cMinimapProvider_s00c50f00* __cdecl FUN_010666a0_s00c50f00();
 extern "C" void __cdecl FUN_01041d50_s00c50f00(cCity_s00c50f00* city, cMinimapWin_s00c50f00* win);
 
 struct cPlayerInventory_s00c50f00 {
@@ -602,7 +601,6 @@ struct IArchiver2 : IArchiver1_s00c50f00 {
     virtual IArchiveWriter_s00c50f00* GetWriter();
 };
 
-void __cdecl EA_ReadInt32_s00c50f00(void* stream, void* out, int count, int flag);
 void* __cdecl FUN_00c50b10_s00c50f00(IArchiver2* stream, tCityVisitInfo* record);
 
 class cSPMission_s00c50f00 : public IMissionVtbl_s00c50f00 {
@@ -620,7 +618,7 @@ class cSPMission_s00c50f00 : public IMissionVtbl_s00c50f00 {
     void*    GetPlanetRecordFromTargetType(uint32_t type);
     void     SetTargetPlanetRecord(void* record);
     cPlanet_s00c50f00* GetTargetPlanet();
-    void*    PickPlanet(tPlanetPick_s00c50f00* pick);
+    void*    PickPlanet(HashTableCtl* pick);
     void     TriggerUIUpdate();
     bool     GetTagString(int tag, WString_s00c50f00* out);
     void     OnAccept();
@@ -689,7 +687,7 @@ uint32_t cSPMissionExplore::GetVisitCountProperty()
     if (mbVisitCities) {
         uint32_t value = 0;
         cPropertyList_s00c50f00* propList = mpMissionPropList;
-        cProperty_s00c50f00* property;
+        PropertyValue* property;
         if (propList && propList->GetProperty(0x61e37e5f, &property) && property->mType == 10)
             value = *property->GetUInt();
         return value;
@@ -726,15 +724,15 @@ bool cSPMissionExplore::Init()
         return false;
     PreInit();
 
-    cProperty_s00c50f00* property;
+    PropertyValue* property;
     if (mpMissionPropList && mpMissionPropList->GetProperty(0x55bbd02, &property) && property->mType == 1)
         mbVisitCities = *property->GetBool();
 
     if (mbVisitCities) {
         uint32_t targetPlanetKey;
         uint32_t targetTypeKey;
-        GetPropertyAsKeyInstance_s00c50f00(mpMissionPropList, 0x7a2db2dd, &targetPlanetKey);
-        GetPropertyAsKeyInstance_s00c50f00(mpMissionPropList, 0x55bbd04, &targetTypeKey);
+        ::SP::GetPropertyAsKeyInstance((cPropertyList const*)(mpMissionPropList), 0x7a2db2dd, (unsigned int*)(&targetPlanetKey));
+        ::SP::GetPropertyAsKeyInstance((cPropertyList const*)(mpMissionPropList), 0x55bbd04, (unsigned int*)(&targetTypeKey));
 
         if (mpMissionPropList && mpMissionPropList->GetProperty(0x55bbd05, &property) && property->mType == 13)
             mVisitRadius = *property->GetFloat();
@@ -746,7 +744,7 @@ bool cSPMissionExplore::Init()
             mNumCitiesToVisit = *property->GetInt();
     }
 
-    GetPropertyAsKeyInstance_s00c50f00(mpMissionPropList, 0x55bbd08, &mExploreType);
+    ::SP::GetPropertyAsKeyInstance((cPropertyList const*)(mpMissionPropList), 0x55bbd08, (unsigned int*)(&mExploreType));
 
     uint32_t targetType = ReadTargetPlanetType();
     if (targetType != 0x2ca33bdb) {
@@ -754,7 +752,7 @@ bool cSPMissionExplore::Init()
         if (record)
             SetTargetPlanetRecord(record);
         if (!GetTargetPlanet()) {
-            tPlanetPick_s00c50f00 pick;
+            HashTableCtl pick;
             pick.Construct();
             pick.mMode = 0x3c;
             void* planet = PickPlanet(&pick);
@@ -852,7 +850,7 @@ void __cdecl FUN_00c51630(IArchiver2* stream, tCityVisitInfoVector* vector)
 
     uint32_t count = 0;
     void* pStream = stream->GetWriter()->GetStream();
-    EA_ReadInt32_s00c50f00(pStream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)pStream, (int32_t *)&count, 1, 0);
     vector->Reserve(count);
 
     for (uint32_t i = 0; i < count; i++) {
@@ -932,11 +930,11 @@ void cSPMissionExplore::InitCityEffects()
 // @ 0x00c51900
 void cSPMissionExplore::RevertMiniMapIcons()
 {
-    if (!FUN_010666a0_s00c50f00())
+    if (!((cMinimapProvider_s00c50f00*)::FUN_010666a0()))
         return;
-    if (!FUN_010666a0_s00c50f00()->GetWin())
+    if (!((cMinimapProvider_s00c50f00*)::FUN_010666a0())->GetWin())
         return;
-    cMinimapWin_s00c50f00* win = FUN_010666a0_s00c50f00()->GetWin();
+    cMinimapWin_s00c50f00* win = ((cMinimapProvider_s00c50f00*)::FUN_010666a0())->GetWin();
     cGameNounManager_s00c50f00* nounMgr = NounManager_s00c50f00();
     tCityVector_s00c50f00* cities = nounMgr->GetGameDataVector(g_nounTypeKey0_s00c50f00, g_nounTypeKey1_s00c50f00, g_nounTypeKey2_s00c50f00,
                                                                g_nounTypeKey3_s00c50f00, g_nounAllocator_s00c50f00);
@@ -987,7 +985,7 @@ void cSPMissionExplore::OnAccept()
     cSPMission_s00c50f00::OnAccept();
     if (!mbVisitCities)
         return;
-    if (GetActivePlanet_s00c50f00() != cSPMission_s00c50f00::GetTargetPlanet())
+    if (((cPlanet_s00c50f00*)::SP::GetActivePlanet()) != cSPMission_s00c50f00::GetTargetPlanet())
         return;
     if (GetUniverseContext_s00c50f00())
         return;
@@ -1038,7 +1036,7 @@ bool IMissionHandler::HandleMessage(uint32_t message, void* data)
     case 0x248975f: {
         if (((ExploreHandlerState_s00c50f00*)this)->mbVisitCities) {
             cSPMissionExplore* mission = (cSPMissionExplore*)((char*)this - 0x34);
-            if (GetActivePlanet_s00c50f00() == mission->GetTargetPlanet() && !GetUniverseContext_s00c50f00())
+            if (((cPlanet_s00c50f00*)::SP::GetActivePlanet()) == mission->GetTargetPlanet() && !GetUniverseContext_s00c50f00())
                 mission->InitCityEffects();
         }
         break;
@@ -1046,7 +1044,7 @@ bool IMissionHandler::HandleMessage(uint32_t message, void* data)
     case 0x2489760: {
         if (((ExploreHandlerState_s00c50f00*)this)->mbVisitCities) {
             cSPMissionExplore* mission = (cSPMissionExplore*)((char*)this - 0x34);
-            if (GetActivePlanet_s00c50f00() == mission->GetTargetPlanet() && !GetUniverseContext_s00c50f00()) {
+            if (((cPlanet_s00c50f00*)::SP::GetActivePlanet()) == mission->GetTargetPlanet() && !GetUniverseContext_s00c50f00()) {
                 mission->DestroyCityEffects();
             }
         }
@@ -1070,7 +1068,7 @@ int cSPMissionExplore::Update(uint32_t delta)
         if (mbVisitCities) {
             if (GetUniverseContext_s00c50f00())
                 return result;
-            if (cSPMission_s00c50f00::GetTargetPlanet() != GetActivePlanet_s00c50f00())
+            if (cSPMission_s00c50f00::GetTargetPlanet() != ((cPlanet_s00c50f00*)::SP::GetActivePlanet()))
                 return result;
 
             float radiusSquared = mVisitRadius * mVisitRadius;
@@ -1111,9 +1109,9 @@ int cSPMissionExplore::Update(uint32_t delta)
     if (mExploreType == 0xf0b5943d) {
         if (GetUniverseContext_s00c50f00())
             return result;
-        if (!GetActivePlanet_s00c50f00())
+        if (!((cPlanet_s00c50f00*)::SP::GetActivePlanet()))
             return result;
-        if (GetActivePlanet_s00c50f00()->UnkC70e00() != 2)
+        if (((cPlanet_s00c50f00*)::SP::GetActivePlanet())->UnkC70e00() != 2)
             return result;
         ReturnForRewards();
         return result;
@@ -1121,7 +1119,7 @@ int cSPMissionExplore::Update(uint32_t delta)
     if (mExploreType == 0x7ecbe6f5) {
         if (GetUniverseContext_s00c50f00())
             return result;
-        if (!GetActivePlanet_s00c50f00())
+        if (!((cPlanet_s00c50f00*)::SP::GetActivePlanet()))
             return result;
         if (GetActivePlanetRecord_s00c50f00()->UnkBB9d40())
             ReturnForRewards();
@@ -1147,3 +1145,8 @@ void cSPMissionExplore::AbortToRewardState()
 }
 
 }  // namespace SP
+
+// Globals this file owns
+namespace SP {
+wchar_t g_fmtProgress_s00c50f00[] = L"%d/%d";   // 0x0146e428
+}

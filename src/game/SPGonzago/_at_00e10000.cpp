@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
 extern "C" char g_1480338[];
 extern "C" char g_1480344[];
 extern "C" char g_1480388[];
@@ -34,6 +33,11 @@ extern "C" char g_14803ac[];
 #include "SP/cGameTimeManager.h"
 #include "cSPUIPropertyLayout.h"
 #include "EA/Messaging/Server.h"
+#include "SP/EditorPropertyListTypes.h"
+#include "Spui/SPUIHelpers.h"
+extern wchar_t gEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
+struct Tribe;
 struct ListIter;
 ListIter * __stdcall ListErase(ListIter *, ListIter, ListIter);
 int GetPropertyInt(unsigned int, unsigned int, unsigned int, int);
@@ -58,7 +62,7 @@ namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP {
 struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
-    void ShutdownChildren();  // 0x005c5c20
+    void Shutdown();  // 0x005c5c20
 }; }
 void operator delete[](void*);  // 0x00f47380
 struct cGonzagoSubsystem {  // defined in SPGonzago/SPGonzagoSubsystem.cpp
@@ -110,7 +114,7 @@ extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
-extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];
+extern char vtbl_13eb394[], vtbl_13ec458[];
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
     void  *m_sub04;                 // +0x04
@@ -203,10 +207,10 @@ extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_1480160[], vtbl_1480110[], vtbl_148010c[], vtbl_1480104[],
             vtbl_14800f4[], vtbl_1480080[], vtbl_14426a0[];
 extern "C" void __fastcall FUN_0083c800(void* self, int);   // 0x83c800 cCommandBase ctor
-extern "C" char g_13f6b3c[];   // allocator name string
+extern "C" char kAllocNameUI[];   // allocator name string
 extern char vtbl_13ec458[], vtbl_13eb394[], vtbl_13eb938[];
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // EA 0xf473a0
-inline void* operator new(unsigned, void* p) { return p; }
+
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s00e1_8d40 { public:
 };
@@ -261,7 +265,7 @@ struct cPanel {
     void* FUN_00e18b10(void* p);                                    // 0x00e18b10
     void FUN_00e18dd0(void* p, int a);                              // 0x00e18dd0
     void FUN_00e19010();                                            // 0x00e19010
-    void FUN_00e190c0(void* p);                                     // 0x00e190c0
+    void ShowMissionUI(void* p);                                     // 0x00e190c0
     bool FUN_00e192a0(int, void* msg);                              // 0x00e192a0
     void FUN_00e19350(unsigned key, int arg);                       // 0x00e19350
     void FUN_00e19590(int id, void* obj);                           // 0x00e19590
@@ -294,9 +298,8 @@ struct cSkinPaintClear {
 extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
 extern "C" void* CivModeStrategy() throw(...);                            // 0x00cf74c0
 void* FUN_010666a0();                                   // 0x010666a0
-void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
-void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
-void  EA_Messaging_RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
+void  RecordEvent2(int hash, void* a);  // 0x00435ed0 (cdecl)
+void  RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
 extern "C" void  RBTreeInsert_009216a0(void* node, void* pos, void* header, int flag) throw(...); // 0x009216a0
 struct KeyList {   // eastl::list<uint32_t> at cPanel+0x74
     void* mpNext; void* mpPrev;
@@ -312,7 +315,6 @@ void* FUN_00e31050();   // cUIFlashWindowManager ctor (0xe31050)
 // ---- items of slice s00e18d40 end
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyString16[];                                // 0x01667bac
 extern const uint32_t gaTradingWindowIds[3] = { 0x7d4c4be, 0x7d4de46, 0x5a725b4 };        // 0x01480300
 #define nullptr 0
 class IWindow {
@@ -391,7 +393,6 @@ public:
 private:
     uint8_t mPad00[0x18];       // no data members are read by this file
 };
-void __cdecl SPUIHelpers_BeginModal(IWindow* pWindow, void* pContext, bool bModal);
 class cGameTimeManager_s00e1_d020 {
 public:
 };
@@ -442,8 +443,7 @@ public:
 };
 extern cTradeUI gTradeUI;                       // 0x015a51b4
 void __cdecl FUN_00e1dbd0();        // 0x00e1dbd0
-bool __cdecl FUN_005bf3a0(void* pKeyOut, const void* pKeyIn, void** ppList, void* pDatabase);   // 0x005bf3a0 CopyEditorPropertyList
-void __cdecl FUN_00eebf90(void* pList, void* pCaption);             // 0x00eebf90
+void __cdecl FUN_00eebf90(int pList, int pCaption);             // 0x00eebf90
 struct cMessageServer_e1dc80 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void Post(uint32_t nMessage, void* pPayload, int nFlags);   // +0x14
@@ -556,7 +556,7 @@ struct Str16 {
     wchar_t* mpCapacity;
 };
 bool __cdecl CheckString(Str16* s);                       // 0x00e1de60
-uint16_t __cdecl TribeNameId(void* tribe);                // 0x00c8e9f0
+unsigned int __cdecl TribeNameId(Tribe *tribe);                // 0x00c8e9f0
 struct DlgBase {
 };
 struct SubObj {
@@ -792,7 +792,7 @@ void cUIMissionCardPanel::DestroyMembers()
         m_layout->Release();
     }
     m_slotVtbl0c = (void *)vtbl_13eb394;
-    m_slotVtbl08 = (void *)vtbl_13eb938;
+    m_slotVtbl08 = (void *)vtbl_cEditorResource;
     m_vtbl00 = (void **)vtbl_13ec458;
 }
 
@@ -999,7 +999,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
     }
     if (mLayout && ((cSPUILayout*)mLayout)->IsVisible() && p) {
         if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
-        FUN_00e190c0(p);
+        ShowMissionUI(p);
         if (mScrollRoot) {
             (*(void(__thiscall**)(void*, void*))((char*)Vt(mScrollRoot) + 0x1c))(mScrollRoot, p);
         }
@@ -1013,8 +1013,8 @@ void cPanel::FUN_00e18dd0(void* p, int)
     ((cSPUILayout*)mLayout)->SetVisibility(1);
     void* at = GetSystemAT();
     void* a = at ? (void*)(*(int(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
-    SP_cSPUISpace_KillSetiEffects(0xea8555f2, a);
-    if (p) FUN_00e190c0(p);
+    RecordEvent2(0xea8555f2, a);
+    if (p) ShowMissionUI(p);
     if (mScrollRoot) {
         (*(void(__thiscall**)(void*, void*))((char*)Vt(mScrollRoot) + 0x1c))(mScrollRoot, p);
     }
@@ -1047,7 +1047,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
     }
     if (mMode != (int)0x1654c05) {
         void* win = ((cSPUILayout*)mLayout)->FindWindowByID(-1, 1);
-        SPUIHelpers_BeginModal(win, 0, 1);
+        SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)win, 0, 1);
     }
     {
         void* wm = SP::WindowManager();
@@ -1077,7 +1077,7 @@ void cPanel::FUN_00e19010()
     }
     void* at = GetSystemAT();
     void* a = at ? (void*)(*(int(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at) : 0;
-    SP_cSPUISpace_KillSetiEffects(0x5dc7f7a6, a);
+    RecordEvent2(0x5dc7f7a6, a);
     ((cSPUILayout*)mLayout)->SetVisibility(0);
     if (mScrollRoot) (*(void(__thiscall**)(void*))((char*)Vt(mScrollRoot) + 0x20))(mScrollRoot);
     cGameTimeManager* gt = (cGameTimeManager*)SP::GameTimeManager();
@@ -1085,7 +1085,7 @@ void cPanel::FUN_00e19010()
 }
 
 // @ 0x00e190c0
-void cPanel::FUN_00e190c0(void* p)
+void cPanel::ShowMissionUI(void* p)
 {
     if (mLayout && ((cSPUILayout*)mLayout)->IsVisible() && (p == 0 || FUN_00e18b10(p) == mScrollRoot)) {
         FUN_00e19010();
@@ -1139,7 +1139,7 @@ void* cFeedbackTree::FUN_00e191a0(void* out, void* key, void* flag)
 // @ 0x00e19230
 void cSkinPaintClear::FUN_00e19230(int)
 {
-    ((cPanel*)SP::MissionUI())->FUN_00e190c0(0);
+    ((cPanel*)SP::MissionUI())->ShowMissionUI(0);
 }
 
 // @ 0x00e19250
@@ -1178,7 +1178,7 @@ bool cPanel::FUN_00e192a0(int, void* msg)
         void* at = GetSystemAT();
         if (at)
             (*(void(__thiscall**)(void*))((char*)Vt(at) + 0x20))(at);
-        SP_cSPUISpace_KillSetiEffects(0xc1f95c5a, at);
+        RecordEvent2(0xc1f95c5a, at);
         FUN_00e18dd0((void*)v, 0);
         return true;
     }
@@ -1244,7 +1244,7 @@ cPanel::~cPanel()
     if (mMsgServer) {
         void* server = mMsgServer;
         mMsgServer = 0;
-        EA_Messaging_RemoveHandler(server, mHandlerPtr, mHandlerId, (void*)mHandlerA, (void*)mHandlerB);
+        RemoveHandler(server, mHandlerPtr, mHandlerId, (void*)mHandlerA, (void*)mHandlerB);
     }
     if (mWinMgr)  (*(void(__thiscall**)(void*))((char*)Vt(mWinMgr) + 8))(mWinMgr);
     if (mBlurEffect) (*(void(__thiscall**)(void*))((char*)Vt(mBlurEffect) + 4))(mBlurEffect);
@@ -1255,7 +1255,7 @@ cPanel::~cPanel()
     *(void**)((char*)this + 0x20) = vtbl_13eb394;
     SP::cGonzagoSubsystem_s00e1_8d40* g = (SP::cGonzagoSubsystem_s00e1_8d40*)((char*)this + 4);
     g->~cGonzagoSubsystem_s00e1_8d40();
-    *(void**)this = vtbl_13eb938;
+    *(void**)this = vtbl_cEditorResource;
 }
 
 // @ 0x00e19590
@@ -1405,7 +1405,7 @@ bool cPanel::FUN_00e19850(int mode)
     case (int)0x1654c00:
         FUN_00e188b0(0x375e8335);
         {
-            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
+            void* o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
         }
@@ -1414,10 +1414,10 @@ bool cPanel::FUN_00e19850(int mode)
     case (int)0x1654c01:
         FUN_00e188b0(0x2a843c80);
         {
-            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
+            void* o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
+            void* o2 = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
             o2 = o2 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o2);
         }
@@ -1426,13 +1426,13 @@ bool cPanel::FUN_00e19850(int mode)
     case (int)0x1654c02:
         FUN_00e188b0(0x71b4193f);
         {
-            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
+            void* o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
+            void* o2 = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
             o2 = o2 ? FUN_00e1f390() : 0;
             FUN_00e19590(0x6722bd6, o2);
-            void* o3 = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
+            void* o3 = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
             o3 = o3 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o3);
         }
@@ -1441,7 +1441,7 @@ bool cPanel::FUN_00e19850(int mode)
     case (int)0x1654c04:
         FUN_00e188b0(0x5f7781f5);
         {
-            void* o = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
+            void* o = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
         }
@@ -1450,16 +1450,16 @@ bool cPanel::FUN_00e19850(int mode)
     case (int)0x1654c05:
         FUN_00e188b0(0xd9b09d9d);
         {
-            void* o = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
+            void* o = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
-            void* o2 = operator new(0xd8, g_13f6b3c, 0, 0, 0, 0);
+            void* o2 = operator new(0xd8, kAllocNameUI, 0, 0, 0, 0);
             o2 = o2 ? FUN_01064a30() : 0;
             FUN_00e19590(-0xd, o2);
-            void* o3 = operator new(0x150, g_13f6b3c, 0, 0, 0, 0);
+            void* o3 = operator new(0x150, kAllocNameUI, 0, 0, 0, 0);
             o3 = o3 ? FUN_0107ae70() : 0;
             FUN_00e19590(-0xb, o3);
-            void* o4 = operator new(0x1b0, g_13f6b3c, 0, 0, 0, 0);
+            void* o4 = operator new(0x1b0, kAllocNameUI, 0, 0, 0, 0);
             o4 = o4 ? FUN_01063360() : 0;
             FUN_00e19590(-0xc, o4);
         }
@@ -1469,7 +1469,7 @@ bool cPanel::FUN_00e19850(int mode)
         return false;
     }
     if (SP::CheatManager()) {
-        void* cmd = operator new(0x10, g_13f6b3c, 0, 0, 0, 0);
+        void* cmd = operator new(0x10, kAllocNameUI, 0, 0, 0, 0);
         if (cmd) {
             FUN_0083c800(cmd, 0);
             *(void**)cmd = vtbl_1480080;
@@ -1589,7 +1589,7 @@ void cTradeUI::Activate()
         IWindow* pWindow = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4c266, 1));
         if (pWindow != nullptr) {
             pWindow->SetMode(1, 1);
-            SPUIHelpers_BeginModal(pWindow, static_cast<cTradeUITrace_s00e1dae0*>(this), true);
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)pWindow, (EA::UTFWin::IModalWindowCallback *)(static_cast<cTradeUITrace_s00e1dae0*>(this)), true);
             IWindow* pSecond = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x7d4de46, 1));
             if (pSecond != nullptr)
                 pSecond->SetMode(2, 0);
@@ -1635,14 +1635,14 @@ void* cTradeUI::Destroy(uint32_t nFlags)
     mpTraceVtbl = (void*)g_1480338;
     ((cSPUILayout*)&mLayout)->Shutdown(1);
     ((LayoutHelper*)&mLayout)->DestroyLayout();
-    mpVtbl0 = (void*)g_13eb938;
+    mpVtbl0 = (void*)vtbl_cEditorResource;
     if ((nFlags & 1) != 0)
         operator delete[](this);
     return this;
 }
 
 // @ 0x00e1dc70
-void FUN_00e1dc70()
+void OnPlayerEmpireHasNoCities_s00fe0f40()
 {
     FUN_00e1dbd0();
     gTradeUI.Activate();
@@ -1667,7 +1667,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                     SP::AssetBrowser(), *pDefault, &key, 0x4178b8e8, 1);
 
                 void* pList = nullptr;
-                FUN_005bf3a0(&key, g_15a51d8, &pList, nullptr);
+                CopyEditorPropertyList(*(const EA::ResourceMan::Key*)&key, (const EA::ResourceMan::Key &)g_15a51d8, (App::PropertyList_s005b_eaf0 **)&pList, nullptr);
 
                 {
                     const wchar_t* pText = (const wchar_t*)pCard->GetCaption();
@@ -1676,7 +1676,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                     caption.mpEnd = nullptr;
                     caption.mpCapacity = nullptr;
                     ((cWString*)&caption)->RangeInitialize(pText);
-                    FUN_00eebf90(pList, &caption);
+                    FUN_00eebf90((int)pList, (int)&caption);
                     if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
                         operator delete[](caption.mpBegin);
                 }
@@ -1810,7 +1810,7 @@ void SearchDlg::shutdown()
         }
     }
     if (mpPalette) {
-        ((SP::cSPPalette_s005c_53c0*)mpPalette)->ShutdownChildren();
+        ((SP::cSPPalette_s005c_53c0*)mpPalette)->Shutdown();
         Palette* p = mpPalette;
         if (p) {
             mpPalette = 0;
@@ -2003,7 +2003,7 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
         void* m = mpModel;
         SP::cGameNounManager* nm2 = SP::NounManager();
         void* tribe2 = nm2->GetPlayerTribe();
-        *(uint16_t*)((char*)m + 0x18) = TribeNameId(tribe2);
+        *(uint16_t*)((char*)m + 0x18) = TribeNameId((Tribe *)tribe2);
     } else {
         *(uint16_t*)((char*)mpModel + 0x18) = mE4;
     }
@@ -2182,7 +2182,7 @@ void __cdecl FUN_00e1e8c0(HeapElem* first, int topPosition, int heapSize, int po
 
 void __cdecl pairPopHeap(Pair* first, Pair* last, int); // 0x00e1e9e0, the old view for the callers
 // @ 0x00e1e9e0
-void __cdecl FUN_00e1e9e0(HeapElem* first, HeapElem* last, HeapKeyLess compare)
+void __cdecl cb00e1f330(HeapElem* first, HeapElem* last, HeapKeyLess compare)
 {
     // eastl::pop_heap
     const HeapElem tempBottom(*(last - 1));

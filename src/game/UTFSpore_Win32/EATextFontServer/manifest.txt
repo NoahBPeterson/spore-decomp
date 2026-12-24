@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0WTextPair_s0088c0d0@@QAE@ABUWText16_s0088c0d0@@0@Z  0088c0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ??0WTextPair_s0088c0d0@@QAE@ABUComparatorStr@@0@Z  0088c0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?SetFlag@Obj_0088b9a0@ns0088b9a0@@QAEXHH@Z  0088b9a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?Init@FontServer@Text@EA@@UAE_NXZ  0088bbb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?DoRehash@?$FixedWideStringTable@$0EMM@@ns0088be70@@QAEXI@Z  0088be70  /O2 /MD /Gy /TP /Isrc/game/include

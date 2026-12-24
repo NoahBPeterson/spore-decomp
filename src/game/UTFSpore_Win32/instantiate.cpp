@@ -18,21 +18,24 @@ extern "C" double __cdecl sqrt(double);
 #include "nSPSkinner/cMesh.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/StrWriter.h"
+void operator delete[](void*);
+extern wchar_t gEmptyString16[];
+extern "C" void* const kRefCountBaseVtbl[];
 struct Elem8;
 struct ParticleSelectEntry;
-struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
-    int FUN_00455cf0(int);  // 0x00455cf0
+struct NodeValueVector {  // defined in SPBake/_at_00455cf0.cpp
+    int ConstructFrom(int);  // 0x00455cf0
 };
 struct CallbackRegistry_00475580 {  // defined in SPGonzago/_at_00475580.cpp
     void RegisterX(unsigned int);  // 0x00475580
 };
-struct PairVector_s0056_a0e0 {  // defined in SPEditors/MoreSmallFunctions.cpp
+struct IntPairVector_s00568d10 {  // defined in SPEditors/MoreSmallFunctions.cpp
     void* AllocCopy(int, unsigned int, unsigned int);  // 0x0056a0e0
 };
 struct VecE8 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void DoInsertValuesE8(Elem8*, unsigned int, Elem8 const&);  // 0x004cef00
 };
-struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
@@ -463,7 +466,7 @@ struct DropRange {
     DropRange(int c, int s) : count(c), start(s) {}
 };
 struct RangeSink {
-    void Add(const DropRange& r);                                             // 0x005402c0
+    void Widen(const DropRange& r);                                             // 0x005402c0
 };
 struct FixedTransformVec {
     cSPTransform* mpBegin;
@@ -574,7 +577,6 @@ struct EditorHandles {
 // SkinnerMesh (retail 0x1d0-byte layout of nSPSkinner::cMesh; see header note)
 // ---------------------------------------------------------------------------
 extern void* sSkinnerMeshVtbl;                                                // 0x013f18cc
-extern void* sGmeRefCountVtbl;                                                // 0x013ef094
 extern const signed char gCode3[3];                                           // 0x013f18d0
 extern const signed char gOff3[3];                                            // 0x013f18d8
 static const float kFloatMax = 3.402823466e+38f;                                                 // 0x013f18c4
@@ -739,7 +741,7 @@ struct SkinScratchVec {
             ScratchInfo* pos = mpEnd;
             ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(pos), diff, (*(Elem8 const*)&(value)));
         } else {
-            ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
+            ((::ScriptQueueVec*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
         }
     }
     void Destroy();                                                           // 0x0045daf0
@@ -1156,7 +1158,6 @@ extern "C" void InsertionSortSimpleCmp(int* first, int* last, uint8_t cmp) throw
 // ---------------------------------------------------------------------------
 // cSPUIStringConfig (0x00b26d00)
 // ---------------------------------------------------------------------------
-extern const wchar_t gEmptyString16[];                                        // 0x01667bac (eastl::gEmptyString16)
 
 struct cWString {
     const wchar_t*   mpBegin;     // +0x00
@@ -1213,7 +1214,7 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
         value.mKey = *key;
         value.mValue = 0;
         NodeVec scratchB;
-        ((::D_00455cf0*)&scratchB)->FUN_00455cf0((int)(&(scratchA)));
+        ((::NodeValueVector*)&scratchB)->ConstructFrom((int)(&(scratchA)));
         RbIter out;
         insert(&out, found, &value);
         found = out;
@@ -1228,7 +1229,7 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
 // ---------------------------------------------------------------------------
 // eastl::vector<unsigned int>::push_back (0x00454860)
 // ---------------------------------------------------------------------------
-struct SimpleVectorU32 {
+struct UIntVecOut {
     unsigned int* mpBegin;     // +0x00
     unsigned int* mpEnd;       // +0x04
     unsigned int* mpCapacity;  // +0x08
@@ -1237,7 +1238,7 @@ struct SimpleVectorU32 {
 };
 
 // @ 0x00454860
-void SimpleVectorU32::push_back(const unsigned int& v)
+void UIntVecOut::push_back(const unsigned int& v)
 {
     if (mpEnd < mpCapacity)
         ::new((void*)mpEnd++) unsigned int(v);
@@ -1529,7 +1530,7 @@ void EditorHandles::Update(HandleState* st)
             if (hasRef) {
                 int n = CountTarget(a->res[rec], 5);
                 if (n + mnBase > 0x40) {
-                    sink.Add(DropRange(mnEnd - mnBase, mnBase));
+                    sink.Widen(DropRange(mnEnd - mnBase, mnBase));
                     ScratchSlots_00477930<2>();
                     mnBase = 0;
                     indexCounts.push_back(model->idx.size());
@@ -1692,7 +1693,7 @@ void __fastcall DestroySkinnerMesh(SkinnerMesh* self)
     Vec30Destroy(&self->mTextureCoordinates);
     VSetDestroy(&self->mNormals);
     VSetDestroy(&self->mVertices);
-    SkinStoreVtable(self, &sGmeRefCountVtbl);
+    SkinStoreVtable(self, ((void**)kRefCountBaseVtbl));
 }
 
 #pragma pack(push, 1)
@@ -1829,7 +1830,7 @@ void SkinnerMesh::DiscoverCharts()
         region->t_min = kFloatMax;
         region->t_max = -kFloatMax;
         region->packing_flags = 0;
-        ((::ParticleSelectVector*)&pending)->erase((ParticleSelectEntry*)pending.mpBegin, (ParticleSelectEntry*)pending.mpEnd);
+        ((::ScriptQueueVec*)&pending)->erase((ParticleSelectEntry*)pending.mpBegin, (ParticleSelectEntry*)pending.mpEnd);
         qPos = 0;
         err = AllocateTextureCoordinate(f * 3, region, -1);
         err = AllocateTextureCoordinate(f * 3 + 1, region, -1);
@@ -2245,7 +2246,7 @@ PairVector& PairVector::operator=(const PairVector& x)
     if (&x != this) {
         uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
         if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
-            P2* const pNewData = ((P2*)((::PairVector_s0056_a0e0*)this)->AllocCopy(n, (unsigned int)(x.mpBegin), (unsigned int)(x.mpEnd)));
+            P2* const pNewData = ((P2*)((::IntPairVector_s00568d10*)this)->AllocCopy(n, (unsigned int)(x.mpBegin), (unsigned int)(x.mpEnd)));
             ScratchPad<9>();
             eastl::destruct(mpBegin, mpEnd);
             DoFree8(mpBegin, static_cast<uint32_t>(mpCapacity - mpBegin));
@@ -2271,7 +2272,7 @@ void PairVector::resize(uint32_t n)
         insert(mpEnd, n - static_cast<uint32_t>(mpEnd - mpBegin), P2());
         ScratchPad<6>();
     } else {
-        ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
+        ((::ScriptQueueVec*)this)->erase((ParticleSelectEntry*)(mpBegin + n), (ParticleSelectEntry*)mpEnd);
     }
 }
 
@@ -2368,7 +2369,6 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
 // ChartRowVector destructor (0x0050e290), byte-exact lifted form.
 // ---------------------------------------------------------------------------
 struct C_0050f070 { int FUN_0050f070(); };                                     // 0x0050f070
-extern "C" void __cdecl FUN_00f47380(...);                                     // 0x00f47380
 #pragma pack(push, 1)
 struct Fr0_0050e290 {
     int dead0[3];
@@ -2378,7 +2378,7 @@ struct Fr0_0050e290 {
     int v_l8;
 };
 #pragma pack(pop)
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[]((void*)((unsigned int)(p))); }
 
 struct D_0050e290 { void FUN_0050e290(); };
 

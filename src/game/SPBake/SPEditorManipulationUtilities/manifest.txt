@@ -2,8 +2,8 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RecordEvent4@@YAXIIMI@Z  00435f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0Vector3_s0043_64a0@@QAE@MMM@Z  00436ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Vector3_Normalize@@YAPAUcSPVector3@@PAU1@PBU1@@Z  00436ce0  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /EHsc /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapToAnchor@SceneObject@@QAEXPAUAnchor@@UVector3_s0043_6d80@@@Z  00436d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveTo@SceneObject@@QAEXHUVector3_s0043_6d80@@0_N@Z  00436fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapToAnchor@SnapBlock@@QAEXPAUAnchor@@USnapPoint@mig5ac950@@@Z  00436d80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveTo@SnapBlock@@QAEXHUSnapPoint@mig5ac950@@0_N@Z  00436fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ClearNodeState@SceneObject_s0043_7400@@QAEXXZ  00437890  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeStateChecked@SceneObject_s0043_7400@@QAEXH_N@Z  00437a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0Pair16_12@@QAE@XZ  00453400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -15,7 +15,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0cSPEditorLimbStructure_s0048_8600@SP@@QAE@XZ  00488850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??1cSPEditorLimbStructure_s0048_8600@SP@@QAE@XZ  00488900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Clear@cSPEditorLimbStructure_s0048_8600@SP@@QAEXXZ  00488980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Init@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorBlock_s0048_8600@2@_N1@Z  004891a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?BuildLimb@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorBlock_s0048_8600@2@_N1@Z  004891a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MirrorOriginal@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorLimbJoint_s0048_8600@2@M@Z  004893f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MirrorCreation@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorLimbJoint_s0048_8600@2@M@Z  00489490  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetUIState@cSPEditorLimbStructure_s0048_a4e0@SP@@QAEXPAVcSPEditorLimbJoint_s0048_a4e0@2@H@Z  0048a580  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -31,7 +31,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004909d0@@YAPAUVector3@@PAU1@PBU1@1@Z  004909d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetAlignmentPosition@@YAMPAUcSPEditorBlock_s0049_0a70@@PAUMgr@@UVec3@@UMatrix3@@PAURwVec3@@PAU4@PA_NE3@Z  00490a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CountPileWeight@@YAHPAUcSPEditorBlock_s0049_0a70@@H@Z  00491350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00492de0@@YA_NPAUcSPEditorBlock_s0049_28d0@@@Z  00492de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Sub_492de0@@YA_NPAUOwner@@@Z  00492de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Sub@S935@@QBE?AUcSPVector3@@XZ  004935f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ClassifyAgainstSymmetryPlane@@YAHPAUV3@@MMMPAUBasis@@@Z  00493640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00494270@@YAPAXPAX0@Z  00494270  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -40,27 +40,27 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Del@D960@@QAEPAXI@Z  00496090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Dtor@D960@@QAEXXZ  004960d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Find@D961@@QAEPAHPAHH@Z  00496140  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00496b60@@YAXPAUHolderA@@M@Z  00496b60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveHandle@@YAXPAUHolderA@@M@Z  00496b60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498230@@YAXHD@Z  00498230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004983d0@@YAXPAUX982@@E@Z  004983d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004986d0@@YA_NPAUBlock@@@Z  004986d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00499f10@@YAPAUVector3_s0049_9410@@PAU1@U1@11@Z  00499f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049a030@@YA_NUVector3_s0049_9410@@0PAU1@@Z  0049a030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveBlockOrientToSurfaces@EditorUtils@SP@@YA_NPAUcSPEditorBlock_s0049_a2a0@2@AAUBlockVector_s0049_a2a0@2@UcSPVector3_s0049_a2a0@@2V?$AutoRefCount@UcSPEditorSkinManager_s0049_a2a0@SP@@@EA@@AAU5@PAU5@_N6@Z  0049a2a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveBlockOrientToSurfaces@EditorUtils@SP@@YA_NPAUcSPEditorBlock_s0043_a460@2@AAUBlockVector_s0049_a2a0@2@UVector3_s0045aa70@@2V?$AutoRefCount@UcSPEditorSkinManager_s0049_a2a0@SP@@@EA@@AAU5@PAU5@_N6@Z  0049a2a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049b340@@YA_NPAUBitOwner@@@Z  0049b340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Set@Y9c0@@QAEXD@Z  0049c0f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetOrientationFromNormal@@YA?AUMatrix3_s0049_b340@@PAUcSPEditorBlock_s0049_b340@@UVector3_s0049_b340@@@Z  0049c140  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetOrientationFromNormal@@YA?AUMatrix3_s0049_b340@@PAUBlock_s005ab7a0@sp7a0@@ULimbVectorData@@@Z  0049c140  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FindClosestSymmetry@EditorUtils@SP@@YAPAUcSPEditorBlock_s0049_c210@@UcSPVector3_s0049_c210@@PAU3@@Z  0049c570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?TransformVector@cSPTransform_s0049_cfd0@@QAEXPAUcSPVector3_s0049_cfd0@@@Z  0049d640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ClampAndSetScale@@YAMPAUcSPEditorBlock_s0049_cfd0@@M_N@Z  0049dca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?TransformVector@cSPTransform_s00b43d50@@QAEXPAUVector3_s00b43d50@@@Z  0049d640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ClampAndSetScale@@YAMPAUTransformSource@@M_N@Z  0049dca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49ec40@@YAXPAUcSPEditorBlock_s0049_de30@@PAUcSPVector3_s0049_de30@@PAUcSPMatrix3_s0049_de30@@2_N@Z  0049ec40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49ef80@@YAXPAUcSomeTracker@@PAUcSPVector3@@@Z  0049ef80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveBlocks@@YAXPAUcSPEditorBlock_s0049_efc0@@UVector3T_s0049_efc0@@1UMatrix33T_s0049_efc0@@2PAUBlockVec_s0049_efc0@@@Z  0049efc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a0ac0@@YA_NPAUcSPEditorModel_s0049_fbd0@@@Z  004a0ac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a0b70@@YAPAUcSPEditorBlock_s004a_0b70@@HHM@Z  004a0b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1020@@YAXPAUcSPEditorModel_s004a_0b70@@@Z  004a1020  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1d60@cSPEditorBlock_s004a_1a70@@QAEXPBUcSPVector3_s004a_1a70@@@Z  004a1d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a2060@@YA_NPAUcSPEditorBlock_s004a_1a70@@@Z  004a2060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1d60@Block2@@QAEXPBUcSPVector3_s004a_1a70@@@Z  004a1d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a2060@@YA_NPAUBlock2@@@Z  004a2060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a2560@@YA_NPAUcSPEditorModel_s004a_1a70@@@Z  004a2560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0cSPEditorPickInfo@@QAE@XZ  004a4c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a4cf0@@YAPAUcSPEditorBlock_s004a_3dc0@@PAUcSPEditorModel_s004a_3dc0@@H@Z  004a4cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -95,8 +95,8 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0M3@@QAE@MMMMMMMMM@Z  004a8d70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?NegateX@@YAPAUV3_s004a_89e0@@PAU1@0@Z  004a8f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?TransposeInto@@YAXPAM0@Z  004a8fc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?HavokAlignedRoutine@@YAXPAX0@Z  004a92c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetFirstFootBlock@@YAPAUcSPEditorBlock_s004a_89e0@@PAU1@@Z  004a9840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetHavokRotationFromMatrix@@YAXPAX0@Z  004a92c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetFirstFootBlock@@YAPAUEditorBlock@SP@@PAU12@@Z  004a9840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FindSymmetricFoot@EditorUtils@SP@@YAPAVcSPEditorBlock_s004a_9920@2@PAV32@@Z  004a9920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FindSymmetricSkinnedPart@EditorUtils@SP@@YAPAVcSPEditorBlock_s004a_9920@2@PAV32@@Z  004a9a00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?KeyMatches@SP@@YA_NABUResourceKey_s004a_9920@1@0@Z  004a9a90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -120,54 +120,54 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?NumberBlocks@cSPEditorModel_s004a_c610@SP@@QAEXXZ  004ad4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetCreatorType@@YA_NPBUResourceKey@@@Z  00641900  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00641fa0@cTimelineSporepediaCardData@@QAE_NXZ  00641fa0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PushFront@DequeBase@@QAEXPAX@Z  004ab130  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PushFront@cCoordArray@@QAEXPAX@Z  004ab130  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetHavokTransformFromMatrix@EditorUtils@SP@@YIPAUHavokTransform@@PAU3@@Z  00453250  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a2350@@YA_NPAUcSPEditorBlock_s004a_1a70@@0PAUrwVec3@@PAM@Z  004a2350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a2350@@YA_NPAUBlock2@@0PAUrwVec3@@PAM@Z  004a2350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveBlockLowAngleStacking@@YAPAUhkRigidBody_s0048_d010@@PAUcSPEditorBlock_s0048_d010@@AAUBlockList@@UcSPVector3_s0048_d010@@2AAU4@UMatrix3_s0048_d010@@_N@Z  0048d010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??K@YA?AUcSPVector3@@ABU0@ABM@Z  00453880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??_0SP@@YAAAV?$Vector3Template@M$0A@@fpu@math@rw@@AAV1234@ABM@Z  004a9d20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RefreshSkins@EditorUtils@SP@@YAXPAUcSPEditorBlock_s004a_5970@2@0@Z  004a6520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ComputeBoundingRadius@RotationRing@@QAEMXZ  00485eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004973f0@@YADPAUX973@@PAXMD@Z  004973f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00497f20@@YA_NUVector3_s0049_74e0@@PAUVec3O_s0049_74e0@@M@Z  00497f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004982b0@@YA_NPAUX982@@DMD@Z  004982b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00497f20@@YA_NUVector3_s0049_74e0@@PAUVec3_s00cb2770@@M@Z  00497f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?F4982b0@@YA_NPAUX982@@DMD@Z  004982b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a3920@@YA?AUEaVector_s004a_3760@@PAUcSPEditorModel_s004a_3760@@_N@Z  004a3920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1a70@@YAXPAXPAUcSPEditorBlock_s004a_1a70@@@Z  004a1a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateSymmetryRec@@YAXPAUcSPEditorBlock_s0048_ef30@@H@Z  0048f790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1a70@@YAXPAXPAUBlock2@@@Z  004a1a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateSymmetryRec@@YAXPAUcSPEditorBlock_s0044_f420@@H@Z  0048f790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49e880@@YA?AUcSPMatrix3_s0049_de30@@PAUcSPEditorBlock_s0049_de30@@U1@@Z  0049e880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1e10@@YA_NPAUcSPEditorBlock_s004a_1a70@@@Z  004a1e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49de30@@YAXPAUcSPEditorBlock_s0049_de30@@MMPAUBlockVector_s0049_de30@@_N@Z  0049de30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a1e10@@YA_NPAUBlock2@@@Z  004a1e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49de30@@YAXPAUcSPEditorBlock_s0049_de30@@MMPAUPileList@mig5ac950@@_N@Z  0049de30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PostXformEffect@@YA_NIPADPAPAX@Z  004a88f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00496bb0@@YAHPADM@Z  00496bb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FindBlockForModel@@YAHPADM@Z  00496bb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetAllLimbs@@YAXPAUcSPEditorBlock_s0049_fbd0@@PAU?$LimbVec@PAUcSPEditorBlock_s0049_fbd0@@@@_N@Z  004a0020  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Insert@VecM33@@QAEXPAUcSPMatrix3_s004a_a760@@ABU2@@Z  004aae30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498f10@@YAPAUBlock@@PAU1@UcSPVector3@@1U?$AutoRef@UIPicker@@@@PAU2@3HHH@Z  00498f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Insert@VecOP@@QAEXPAUOrientedPoint_s004a_a760@@ABU2@@Z  004aa760  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Insert@VecTK@@QAEXPAUTransformKey@@ABU2@@Z  004aaac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetMissPlane@@YAXPAUcSPEditorBlock_s0049_b340@@UVector3_s0049_b340@@PAU2@2@Z  0049b8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetMissPlane@@YAXPAUBlock_s005ab7a0@sp7a0@@ULimbVectorData@@PAU3@2@Z  0049b8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a02b0@@YAXPAUcSPEditorBlock_s0049_fbd0@@UcSPVector3_s0049_fbd0@@1@Z  004a02b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00493ce0@@YAPAUMatrix3_s0049_3640@@PAU1@PAUcSPEditorBlock_s0049_3640@@U1@@Z  00493ce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetSnapOrientation@@YA?AUMatrix3_s0049_b340@@PAUcSPEditorBlock_s0049_b340@@UVector3_s0049_b340@@@Z  0049b460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49d6b0@@YA_NPAUcSPEditorBlock_s0049_cfd0@@UcSPVector3_s0049_cfd0@@1PAUcSPEditorSkinManager_s0049_cfd0@@_NM@Z  0049d6b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetSnapOrientation@@YA?AUMatrix3_s0049_b340@@PAUBlock_s005ab7a0@sp7a0@@ULimbVectorData@@@Z  0049b460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49d6b0@@YA_NPAUTransformSource@@UVector3_s00b43d50@@1PAUcSPEditorSkinManager_s0049_cfd0@@_NM@Z  0049d6b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00496d30@@YAXPAUEditorBlockRay@@UV3_s0049_6d30@@1PAU2@2@Z  00496d30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498850@@YA_NPAUHandle@@U?$AutoRef@UIPicker@@@@@Z  00498850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498850@@YA_NPAUHandleStub@@U?$AutoRef@UIPicker@@@@@Z  00498850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00499410@@YAPAUBlock@@PAUGeometryEntity@@UVector3_s0049_9410@@1UAutoRefCountSkinMgr@@PAU3@3I@Z  00499410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049bcc0@@YAXPAUcSPEditorBlock_s0049_b340@@UVector3_s0049_b340@@111_N@Z  0049bcc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049bcc0@@YAXPAUBlock_s005ab7a0@sp7a0@@ULimbVectorData@@111_N@Z  0049bcc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ComputeDirection@DirectionController_s0043_64a0@@QAEPAUVector3_s0043_64a0@@PAU2@@Z  004364a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateBig@RotationRing@@QAEXMM@Z  004860b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapBlockToSocket@@YAXPAUcSPEditorBlock_s004a_29a0@@H0@Z  004a29a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapBlockToSocket@@YAXPAUcSPEditorBlock_s0044_8380@SP@@H0@Z  004a29a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetOrientation@cSPEditorLimbJoint_s0048_8600@SP@@QAE?AUcSPMatrix3_s0048_8600@@H@Z  00488600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Place@Tracker_s0043_7b00@@QAE_NUcSPVector3@@0@Z  00437b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MirrorTargetsOffset@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVcSPEditorLimbJoint_s0048_9530@2@M@Z  00489640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CollectBlocks@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVcSPEditorBlock_s0048_9530@2@@Z  00489900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CollectBlocks@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVD_0044f240@mig_0044f240@@@Z  00489900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetMissStackingPosition@EditorUtils@SP@@YA_NPAUcSPEditorBlock_s0048_dcd0@@AAUBlockList@@UVector3Val@@2UMatrix3_s0048_dcd0@@PAUcSPVector3_s0048_dcd0@@@Z  0048dcd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?F_48e590@@YAMPAUBlock_s0048_e590@@PAUBlockList_s0048_e590@@PAUVector3_s0048_e590@@M@Z  0048e590  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004974e0@@YA_NPAUX982@@UVec3O_s0049_74e0@@PAU2@PA_NME@Z  004974e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004974e0@@YA_NPAUX982@@UVec3_s00cb2770@@PAU2@PA_NME@Z  004974e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00498470@@YA_NPAUBlock@@PAUcSPVector3@@PAUMatrix3_s0049_8470@@2_NME3@Z  00498470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?BuildBlockTransforms@EditorUtils@SP@@YAXPAUcSPEditorBlock_s0049_c210@@PAU?$vector@UTrackerRecord@@@@_N@Z  0049c8f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49d1f0@@YAXPAUcSPEditorBlock_s0049_cfd0@@M_N1@Z  0049d1f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49d1f0@@YAXPAUTransformSource@@M_N1@Z  0049d1f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PickBlocks@@YAPAXPAUPickVec@@UVec3_s004a_3dc0@@1HHHPA_NPAH@Z  004a4840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?AllChildrenNoFlag@@YA_NPAUcSPEditorBlock_s004a_89e0@@@Z  004a96d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?AllChildrenNoFlag@@YA_NPAUEditorBlock@SP@@@Z  004a96d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?DoInsertValue@?$evector@UWeightedPoint@SP@@@SP@@QAEXPAUWeightedPoint@2@ABU32@@Z  004aa3c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0048cf00  0048cf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049ecf0  0049ecf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -176,7 +176,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_004a3c70  004a3c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_004a7c90  004a7c90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00489710@D_00489710@@QAEXHH@Z  00489710  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004897b0@D_004897b0@@QAEXHH@Z  004897b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004897b0@EditorLimbStructure@@QAEXHH@Z  004897b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00489ae0@D_00489ae0@@QAEXXZ  00489ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00491b40@@YAMPAUcSPEditorBlock_s00491b40@@ABUBlockList_s00491b40@@UVector3T_s00491b40@@UMatrix3_s00491b40@@PAURwVec3_s00491b40@@PA_N_NM@Z  00491b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_00499b40  00499b40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -204,7 +204,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveToBlock@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorBlock_s0048_8600@2@@Z  00488e80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RelocateTargets@cSPEditorLimbStructure_s0048_8600@SP@@QAEXPAVcSPEditorLimbJoint_s0048_8600@2@0@Z  00488fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Refresh@cSPEditorLimbStructure_s0048_8600@SP@@QAEX_N@Z  004890e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Rebuild@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVcSPEditorBlock_s0048_9530@2@@Z  004898a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Rebuild@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVD_0044f240@mig_0044f240@@@Z  004898a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FinalizeJoints@cSPEditorLimbStructure_s0048_9530@SP@@QAEXPAVcSPEditorLimbJoint_s0048_9530@2@_N@Z  00489c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateLimbModels@cSPEditorLimbStructure_s0048_a4e0@SP@@QAEXPAVcSPEditorLimbJoint_s0048_a4e0@2@@Z  0048a4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetUIState@cSPEditorLimbStructure_s0048_a4e0@SP@@QAEXH@Z  0048a560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -220,9 +220,9 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CollectLimbJoints@cSPEditorLimbStructure_s0048_a4e0@SP@@QAEXPAVcSPEditorLimbJoint_s0048_a4e0@2@PAU?$vector_s0048_a4e0@PAVcSPEditorLimbJoint_s0048_a4e0@SP@@@@@Z  0048b200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FindJoint@cSPEditorLimbStructure_s0048_a4e0@SP@@QAEPAVcSPEditorLimbJoint_s0048_a4e0@2@PAVcSPEditorBlock_s0048_a4e0@2@@Z  0048b2c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FindJoint@cSPEditorLimbStructure_s0048_a4e0@SP@@QAEPAVcSPEditorLimbJoint_s0048_a4e0@2@PAVcSPEditorBlock_s0048_a4e0@2@PAV32@@Z  0048b2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0048c720@D_0048c720@@QAEHH@Z  0048c720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?AllocNode@DequeBase@@QAEPAXXZ  004ab320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?DequeAlloc@DequeBase@@QAEXI@Z  004ab350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0048c720@C_0048c720@@QAEHH@Z  0048c720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?AllocNode@cCoordArray@@QAEPAXXZ  004ab320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?DequeAlloc@cCoordArray@@QAEXI@Z  004ab350  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FillU32  004ab450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CopyItemsWrapper@@YAXPAUItem@Typesetter@Text@EA@@00@Z  004ab4a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ModelTeardown@cSPEditorModel_s004a_b690@SP@@QAEXXZ  004aba00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -238,9 +238,9 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?InitDefaultFlags@Entity@m00435d40@@QAEXXZ  00436060  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetPosition@Entity@m00435d40@@QAEPAUcSPVector3@@PAU3@@Z  00436210  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetLocalTransform_s0043@Entity@m00435d40@@QAE?AUTransform_s0043@2@XZ  00436380  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Reposition@SceneObject@m00436d80@@QAEXPAUAnchor@2@UcSPVector3@@1_N@Z  004370a0  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateOthers@SceneObject@m00436d80@@QAEXH_N@Z  00437310  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00641e10@cTimelineSporepediaCardData@@QAEXXZ  00641e10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Reposition@SnapBlock@m00436d80@@QAEXPAUAnchor@2@UcSPVector3@@1_N@Z  004370a0  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateOthers@SnapBlock@m00436d80@@QAEXH_N@Z  00437310  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Kick@cTimelineSporepediaCardData@@QAEXXZ  00641e10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0048bca0@D_0048bca0@@QAEMXZ  0048bca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0string32@@QAE@XZ  00453630  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Pow_int@@YAMMH@Z  004537f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
@@ -249,10 +249,10 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049a0c0@@YAPAUVector3_s0049_9410@@PAU1@PAUDirOwner@@@Z  0049a0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49c630@EditorUtils@SP@@YA?AUcSPVector3_s0049_c210@@U3@PAUcSPEditorSkinManager_s0049_c210@@@Z  0049c630  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ComputeDistance@RotationRing@@QAEPAUcSPVector3_s0048_5b90@@PAU2@@Z  00485b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetPickData@cSPEditorHandleDeform_s0048_0320@SP@@QAEXXZ  00480cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetPickData@Handle@SP@@QAEXXZ  00480cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RepinBlocks@EditorUtils@SP@@YAXPAU?$vector@UTrackerRecord@@@@@Z  0049ce40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49cb90@EditorUtils@SP@@YAXPAU?$vector@UTrackerRecord@@@@@Z  0049cb90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapConnectors@EditorUtils@SP@@YA_NPAUcSPEditorBlock_s0049_fbd0@@PAXUcSPVector3_s0049_fbd0@@2PAUVector3T_s0049_fbd0@@@Z  004a0900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RepinBlockToTorso@@YAXPAUcSPEditorBlock_s0049_fbd0@@UcSPVector3_s0049_fbd0@@UcSPMatrix3_s0049_fbd0@@_N@Z  0049fbd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?CollectPartsRec@SP@@YA_NPAVcSPEditorBlock_s0048_c0f0@1@AAU?$vector_s0048_c0f0@PAVcSPEditorBlock_s0048_c0f0@SP@@@@@Z  0048ccf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeState@SceneObject@m00437400@@QAEXH@Z  00437990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeState@SnapBlock@m00437400@@QAEXH@Z  00437990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include

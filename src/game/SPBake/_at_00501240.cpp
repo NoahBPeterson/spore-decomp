@@ -129,14 +129,14 @@ struct FixedVector8 {
 
     FixedVector8();                     // 0x00533360
     void DoFreeBase();               // 0x004c0b80 (~VectorBase)
-    __forceinline void Destroy()
+    __forceinline void front()
     {
         ScratchSlots<3>();
         for (PtrElem* p = mpBegin; p < mpEnd; ++p)
             ;
         DoFreeBase();
     }
-    __forceinline ~FixedVector8() { Destroy(); }
+    __forceinline ~FixedVector8() { front(); }
 };
 
 struct Ed8 {
@@ -149,7 +149,7 @@ struct Ed8 {
     __forceinline ~Ed8() {}
     __forceinline void ScalarDtor(unsigned int flags)
     {
-        mList.Destroy();
+        mList.front();
         if (flags & 1)
             operator delete(this);
     }
@@ -241,14 +241,14 @@ template <> E30* vector<E30>::erase(E30* first, E30* last)
 }
 
 // @ 0x00501e20
-struct Holder501e20 {
+struct DequeElem48 {
     uint32_t a, b;
-    struct Inner { void Destroy(); } mInner;   // +8, 0x005658b0
-    void Destroy();
+    struct Inner { void front(); } mInner;   // +8, 0x005658b0
+    void front();
 };
-void Holder501e20::Destroy()
+void DequeElem48::front()
 {
-    mInner.Destroy();
+    mInner.front();
 }
 
 struct Deque4 {

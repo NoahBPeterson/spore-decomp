@@ -21,7 +21,7 @@ typedef unsigned int   u32;
 extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
-void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 extern "C" char  __cdecl  FUN_006ddcc0(int, int, void*, void*) throw(...); // 0x006ddcc0
 void  __cdecl  FUN_006ddd80(int, void*, void*, void*); // 0x006ddd80
 // planar YUV 4:2:0 -> 32-bit RGB blit (0x00fceb30)
@@ -158,7 +158,7 @@ void Vid::f9460(void* p)
 static inline void RegisterTarget(RasterTarget* target)
 {
     if ((target->mFlags & 1) == 0)
-        ((RasterTargetRegistry*)FUN_0067dd60())->Register(target);
+        ((RasterTargetRegistry*)SP::TextureManager())->Register(target);
 }
 
 // @ 0x00fd9480
@@ -285,7 +285,7 @@ void Vid::f9750(int param_2, int param_3, int param_4)
     char* s = (char*)this;
     *(int*)(s + 0x2c) = param_3;
     *(int*)(s + 0x30) = param_4;
-    void* mm = FUN_0067dd60();
+    void* mm = SP::TextureManager();
     void* img = ((void*(__thiscall*)(void*, int, int, int, int, int, int))VTP(mm)[0x40 / 4])(
         mm, param_3, param_4, 1, 8, 0x15, 0);
     ((cAtomicRefPtr*)(s + 8))->operator=((cAtomicRefObject*)img);

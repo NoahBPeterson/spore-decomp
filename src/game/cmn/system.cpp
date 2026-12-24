@@ -7,6 +7,7 @@
 #include "rw/audio/core/System.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 namespace s0112be40 { unsigned int audio_cmd_releaseVoices(void *); }
 namespace EA { namespace Thread { struct MutexParameters; } }
 namespace EA { namespace Thread {
@@ -16,7 +17,6 @@ struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void  __stdcall GetSystemInfo(void* info);
-extern void ThreadSleep(const int* ms);    // @ 0x921df0
 
 // ---- items of slice s0112be40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -84,7 +84,6 @@ struct CompiledCmd
     u32   m_a8;                // +0x8
     float m_fc;                // +0xc
 };
-extern void ThreadSleep(const int* ms);    // @ 0x921df0
 struct System;
 struct AudioObject
 {
@@ -216,7 +215,7 @@ struct VoiceList
 {
     u8  pad0[0x28];
     void* m_a28;               // +0x28
-    void* getOrCreate();       // @ 0x112ce00
+    void* GetVoiceList();       // @ 0x112ce00
 };
 struct Factory
 {
@@ -342,7 +341,7 @@ void System::shutdown()
     {
         pump();
         int one = 1;
-        ThreadSleep(&one);
+        EA::Thread::ThreadSleep(*(const unsigned int*)&one);
     }
     mpMutexA->Unlock();
 
@@ -597,7 +596,7 @@ void AllocNode::freeSelf()
 }
 
 // @ 0x0112ce00
-void* VoiceList::getOrCreate()
+void* VoiceList::GetVoiceList()
 {
     if (m_a28 == 0)
         m_a28 = audio_allocNode(g_audioSystem);
@@ -606,3 +605,5 @@ void* VoiceList::getOrCreate()
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_14a7c44[364] = { -1, -1, -1, -1, 0, 0, -128, 63, 114, 119, 58, 58, 97, 117, 100, 105, 111, 58, 58, 99, 111, 114, 101, 58, 58, 67, 111, 109, 109, 97, 110, 100, 66, 117, 102, 102, 101, 114, 0, 0, 114, 119, 58, 58, 97, 117, 100, 105, 111, 58, 58, 99, 111, 114, 101, 58, 58, 83, 121, 115, 116, 101, 109, 58, 58, 109, 112, 86, 111, 105, 99, 101, 76, 105, 115, 116, 78, 111, 100, 101, 115, 0, 0, 0, 114, 119, 58, 58, 97, 117, 100, 105, 111, 58, 58, 99, 111, 114, 101, 58, 58, 83, 121, 115, 116, 101, 109, 0, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, -37, 15, 73, 64, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -56, 66, 0, 0, -128, 63, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -17, 127, 83, 116, 114, 101, 97, 109, 80, 111, 111, 108, 32, 82, 101, 108, 101, 97, 115, 101, 0, 0, 0, 0, -56, 66, 0, 0, -128, 63, 86, 85, -123, 70, 0, 0, -128, 63, 0, 0, -128, 63, 87, 97, 118, 101, 32, 80, 108, 97, 121, 101, 114, 32, 100, 101, 99, 111, 100, 101, 32, 98, 117, 102, 102, 101, 114, 115, 0, 0, 87, 65, 86, 69, 32, 80, 108, 97, 121, 101, 114, 32, 73, 110, 115, 116, 97, 110, 99, 101, 0, 0, 0, 0, 0, 0, -128, 63, 65, 105, 102, 102, 32, 80, 108, 97, 121, 101, 114, 32, 100, 101, 99, 111, 100, 101, 32, 98, 117, 102, 102, 101, 114, 115, 0, 0, 65, 73, 70, 70, 32, 80, 108, 97, 121, 101, 114, 32, 73, 110, 115, 116, 97, 110, 99, 101, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 16, 68, 0, 0, -112, 68, 77, 80, 51, 32, 80, 108, 97, 121, 101, 114, 32, 73, 110, 115, 116, 97, 110, 99, 101, 0, 0, 0, -128, 63 };  // 0x014a7c44
+
+namespace rw { namespace audio { namespace core { class System; System* gSystem = 0; } } }   // 0x016e61a8

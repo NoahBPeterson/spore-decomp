@@ -28,7 +28,10 @@ using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __fastcall cSPUILayout_Ctor(void* self);
-extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH, gVtI;
+extern int gVtC;
+extern int gVtD;
+extern int gVtE;
+extern int gVtI;
 
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
 inline void  vc1(void* p, int off, int a) { ((void(__thiscall*)(void*, int))(*(void**)((char*)*(void**)p + off)))(p, a); }
@@ -160,6 +163,9 @@ struct Panel {
   void Update(bool show, const Params* p, ItemVec* items);
   void Update(bool show, const Params* p, IItem* item);
 };
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
 // ---- items of slice s00656c70 end
 
 // @ 0x00656410
@@ -183,9 +189,9 @@ void __fastcall cSPUIAssetVerbs_dtor(cSPUIAssetVerbs* self)
     if (self->mWinRoot) vc0(self->mWinRoot, 4);
     if (self->mWinParent) vc0(self->mWinParent, 4);
     if (self->mLayout) vc0(self->mLayout, 8);
-    self->vf2 = &gVtF;
-    self->vf1 = &gVtG;
-    self->vf0 = &gVtH;
+    self->vf2 = &g_13ec458;
+    self->vf1 = &g_13eb394;
+    self->vf0 = &vtbl_cEditorResource;
 }
 
 extern "C" char g_13ffc00[];  // 0x013ffc00: the verb window ids retail indexes at 00656510 and 00656770
@@ -413,12 +419,13 @@ void __cdecl ReloadCallback(cSPUIAssetVerbs* self, void* layout, bool reload)
     }
     if (self->mWin7) SetWindowAreaToParent_00806bf0((UIWindowInterface*)self->mWin7);
 }
+extern "C" char vtbl_IHandlerRC[];
 
 // @ 0x00656b00
 cSPUIAssetVerbs* __fastcall cSPUIAssetVerbs_ctor(cSPUIAssetVerbs* self)
 {
-    *(void* volatile*)&self->vf1 = &gVtA;
-    *(void* volatile*)&self->vf2 = &gVtB;
+    *(void* volatile*)&self->vf1 = &vtbl_IHandlerRC;
+    *(void* volatile*)&self->vf2 = &g_13ec458;
     _ReadWriteBarrier();
     self->mf0c = 0;
     self->vf0 = &gVtC;

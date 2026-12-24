@@ -18,15 +18,15 @@ extern "C" void* _AddressOfReturnAddress(void);
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_AddressOfReturnAddress)
 typedef double hkX87Real;
-class hkQuaternion_s0108_2350 {  // x y z w
+class hkQuaternionOps {  // x y z w
     public: float m_vec[4];
-    void set(const class hkRotation_s0108_2350& r);
+    void set(const class hkRotation_s01209f50& r);
 };
-class hkRotation_s0108_2350 {  // 3 columns of 4 floats (col*4+row)
+class hkRotation_s01209f50 {  // 3 columns of 4 floats (col*4+row)
     public: float m_el[12];
-    void set(const hkQuaternion_s0108_2350& q);
+    void set(const hkQuaternionOps& q);
 };
-class hkMemory { public:
+class hkMemory { public: static hkMemory* s_instance; private: public:
     virtual void* allocateChunk(int nbytes, int memClass);
 virtual void s1();
 virtual void s2();
@@ -38,14 +38,13 @@ virtual void s3();
     int m_pad2[3];
     int m_stat28;   // +0x28
 };
-extern hkMemory* g_hkMemory; // 0x016e4178
 // ---- items of slice s01082350 end
 
 // @ 0x01082350
-static __declspec(noinline) void toQuat(const hkRotation_s0108_2350& r, hkQuaternion_s0108_2350& q_out)
+static __declspec(noinline) void toQuat(const hkRotation_s01209f50& r, hkQuaternionOps& q_out)
 {
     const float* m = r.m_el;
-    __declspec(align(16)) hkQuaternion_s0108_2350 result;
+    __declspec(align(16)) hkQuaternionOps result;
     float* q = result.m_vec;
     const float trace = m[5] + m[0] + m[10];
     if (trace > 0.0f) {
@@ -75,7 +74,7 @@ static __declspec(noinline) void toQuat(const hkRotation_s0108_2350& r, hkQuater
 }
 
 // @ 0x01082490
-void hkQuaternion_s0108_2350::set(const hkRotation_s0108_2350& r)
+void hkQuaternionOps::set(const hkRotation_s01209f50& r)
 {
     toQuat(r, *this);
 }
@@ -89,7 +88,7 @@ static __forceinline void hkSetColumn(float* c, float x, float y, float z)
 }
 
 // @ 0x010824a0
-void hkRotation_s0108_2350::set(const hkQuaternion_s0108_2350& q)
+void hkRotation_s01209f50::set(const hkQuaternionOps& q)
 {
     const float* v = q.m_vec;
     const float x2 = v[0] + v[0];

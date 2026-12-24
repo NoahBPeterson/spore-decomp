@@ -1,5 +1,6 @@
 01483bd0 kLevelSize
 015a7c28 gCellAxisX
+015a7c28 kCellAxisX
 015a7c40 gCellAxisZ
 015a7c4c gCellDefaultTransform
 015a7c4c kQuatIdentity

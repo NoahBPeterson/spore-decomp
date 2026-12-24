@@ -6,7 +6,6 @@
 extern "C" char g_1417cac[];
 extern "C" char g_1417cb0[];
 extern "C" char g_1417cb4[];
-extern "C" char g_13fa72c[];
 extern "C" char g_13fa750[];
 extern "C" char g_1417bc0[];
 
@@ -25,6 +24,8 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+extern "C" void* kWinProcBaseVtbl[];
+extern "C" char vtbl_cEditorResource[];
 class cSPUIShaderProxy;
 cSPUIShaderProxy * GetShaderProxy();
 unsigned char ShaderBind(void *, void *);
@@ -587,7 +588,7 @@ struct cSPUIInfoLineTray {
 
     void  __thiscall Method(void* p, float fA, float fB, void* ctx);      // 0x80c5d0
     void  __thiscall dtor();                                               // 0x80cdd0
-    void  __thiscall Add(const void* src);                                 // 0x80ce20
+    void  __thiscall AddLine(const void* src);                                 // 0x80ce20
     void* __thiscall ScalarDeletingDtor(u8 flags);                         // 0x80ceb0
 };
 inline void __thiscall SubVec::InitInline()
@@ -836,12 +837,11 @@ struct Sec {
 int Sec::Get0x1c() { return SseTruncToInt(mDuration); }
 
 // ---- items of slice s008038d0 begin
-extern "C" char g_1417804[];   // 0x01417804 cSPUIFrameSequencer vftable
+extern "C" char g_1417804[];   // 0x01417804 SeqStub vftable
 extern "C" char g_1417790[];   // 0x01417790 sequencer section vftable
-extern "C" char g_13eb938[];   // 0x013eb938 section base vftable
 extern "C" char g_13ec458[];   // 0x013ec458 base vftable
 
-struct cSPUIFrameSequencer {
+struct SeqStub {
     void** vtable;  // +0x00
     int mRefCount;  // +0x04
     Sec sec;        // +0x08
@@ -915,7 +915,7 @@ void port_00804730::AnimationControl::SetFrame(int nFrame, int nDirection, bool 
 }
 
 // @ 0x008048c0
-void cSPUIFrameSequencer::DtorBody() {
+void SeqStub::DtorBody() {
     vtable = (void**)g_1417804;
     sec.vtable = (void**)g_1417790;
     _ReadWriteBarrier();
@@ -923,7 +923,7 @@ void cSPUIFrameSequencer::DtorBody() {
     // the context variant's type flags sit right after its 0x10-byte body (sec.mFlags2)
     EA::Variant* ctx = &sec.mContext;
     if ((*((unsigned char*)ctx + 0x10) & 4) != 0) ctx->Destruct(0);
-    sec.vtable = (void**)g_13eb938;
+    sec.vtable = (void**)vtbl_cEditorResource;
     vtable = (void**)g_13ec458;
 }
 
@@ -1199,7 +1199,7 @@ struct __declspec(novtable) RefBase_s00804920 {
     RefBase_s00804920() : mRefCount(0) {}
 };
 struct SequencerSection_00804e20 {
-    virtual void Sec00();
+    virtual void Sec00() = 0;
     float mTime, mFrameTime, mDuration, mOOFrameCount, mOOFrameCountPP, mFrameDuration, mOOFrameDuration;   // +0x04
     int mDirection, mEndingMode;   // +0x20
     int mFrameCount;               // +0x28
@@ -1213,16 +1213,16 @@ struct SequencerSection_00804e20 {
     SequencerSection_00804e20() {}
     bool SetSequence(void* pSet);   // 0x00804920
 };
-struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, SequencerSection_00804e20 {   // section at +0x08
-    virtual void Ref00();
-    virtual void Sec00();
-    cSPUIFrameSequencer_s00804920();
+struct AnimatedIconSequencer : RefBase_s00804920, SequencerSection_00804e20 {   // section at +0x08
+    virtual void Ref00() = 0;
+    virtual void Sec00() = 0;
+    AnimatedIconSequencer();
     void SetFrameRange(int a, int b, int c);
     void* DeletingDtor(char flags);
 };
 
 // @ 0x00804e20
-cSPUIFrameSequencer_s00804920::cSPUIFrameSequencer_s00804920() {
+AnimatedIconSequencer::AnimatedIconSequencer() {
     mFrameCount = 0;
     mCurrentFrame = 0;
     mLoopCount = 0;
@@ -1235,7 +1235,7 @@ cSPUIFrameSequencer_s00804920::cSPUIFrameSequencer_s00804920() {
 // ---- items of slice s00804920 end
 
 // ---- items of slice s00804e70 begin
-void MultiHeapDelete(void*); // 0x00951330
+#include "EA/UTFWin/MultiHeapObject.h"
 namespace UTFWin {
 struct FrameSequencerState {
     void** vtable;
@@ -1257,7 +1257,7 @@ struct FrameSequencerState {
     void* mpVisitor;
     EA::Variant mContext;
 };
-struct cSPUIFrameSequencer {
+struct SeqStub {
     void** vtable;
     int mRefCount;
     FrameSequencerState mSequencer;
@@ -1267,16 +1267,16 @@ struct cSPUIFrameSequencer {
 // ---- items of slice s00804e70 end
 
 // @ 0x00804e70
-void* UTFWin::cSPUIFrameSequencer::DeletingDtor(char flags) {
+void* UTFWin::SeqStub::DeletingDtor(char flags) {
     vtable = (void**)g_1417804;
     mSequencer.vtable = (void**)g_1417790;
     _ReadWriteBarrier();
     ((void (__thiscall*)(FrameSequencerState*, int))mSequencer.vtable[4])(&mSequencer, 0);
     mSequencer.mContext.~Variant();
-    mSequencer.vtable = (void**)g_13eb938;
+    mSequencer.vtable = (void**)vtbl_cEditorResource;
     vtable = (void**)g_13ec458;
     if (flags & 1)
-        MultiHeapDelete(this);
+        EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 
@@ -1292,7 +1292,7 @@ void ModalBind::Fn(IWin* w)
     int* raw = (int*)AllocAligned(0xc, 4, "cDoModalWinProc", alloc);
     int* obj;
     if (raw) {
-        *(void* volatile*)&raw[1] = (void*)g_13fa72c;
+        *(void* volatile*)&raw[1] = (void*)kWinProcBaseVtbl;
         raw[2] = 0;
         raw[0] = (int)g_1417bc0;
         raw[1] = (int)g_13fa750;
@@ -1972,7 +1972,7 @@ struct LayoutRef_0080c840 {
     cSPUILayout* operator->() const { return mpObject; }
 };
 struct InfoLine_0080c840 {
-    virtual void Update();
+    virtual void Update() = 0;
     LineDescription_0080c840 mDescription;      // +0x004
     LineWindowVector_0080c840 mWindows;         // +0x1c4
     LayoutRef_0080c840 mpLayout;                // +0x418
@@ -2102,7 +2102,7 @@ void __thiscall cSPUIInfoLineTray::dtor()
 }
 
 // @ 0x0080ce20
-void __thiscall cSPUIInfoLineTray::Add(const void* src)
+void __thiscall cSPUIInfoLineTray::AddLine(const void* src)
 {
     cSPUIInfoLine tmp;
     cSPUIInfoLine* e = tmp.ctor(src);
@@ -2218,7 +2218,7 @@ struct Win_80d670_s00800000 {
     virtual void* GetText();  // +0x4c
 };
 // @ 0x0080d670
-u8 __cdecl FUN_0080d670(void* p, u8* p2) {
+u8 __cdecl sApplyLayerShift(void* p, u8* p2) {
     void* x;
     int v = (p != 0 && (x = ((Win_80d670_s00800000*)p)->GetText()) != 0) ? Fun104(x) : 0;
     ShaderBind(p, (u8*)(*(i32*)(p2 + 4) + v));

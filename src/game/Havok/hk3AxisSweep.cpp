@@ -12,6 +12,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+extern unsigned long g_hkThreadMemoryTlsIndex;
 struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
     void deallocateChunk(void*, int, int);  // 0x0107db10
 };
@@ -70,7 +71,6 @@ struct hk3AxisSweep {
 typedef uint32_t hkUint32;
 typedef uint16_t hkUint16;
 typedef hkUint16 BpInt;
-extern unsigned long g_hkThreadMemoryTls_s010f_add0;           // 0x016e4174
 class hkThreadMemory_s010f_add0
 {
 public:
@@ -81,7 +81,7 @@ public:
 	virtual void onStackUnderflow(void* p);      // 4 (+0x10) 0x0107db90
 
 
-	static __forceinline hkThreadMemory_s010f_add0& getInstance() { return *(hkThreadMemory_s010f_add0*)TlsGetValue(g_hkThreadMemoryTls_s010f_add0); }
+	static __forceinline hkThreadMemory_s010f_add0& getInstance() { return *(hkThreadMemory_s010f_add0*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 
 	__forceinline void* allocateStack(int nbytes)
 	{
@@ -178,7 +178,7 @@ class hkBroadPhase : public hkReferencedObject_s010f_add0
 public:
 	hkUint32 m_type;              // +8 (padding up to the aligned members at +0x10)
 };
-struct hkArrayUtil_s010f_add0
+struct hkArrayUtil_s0107
 {
 	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
 	// Shrinks the array into its inplace storage (or a smaller block) once its size halves.
@@ -439,7 +439,7 @@ void hk3AxisSweep_s010f_add0::removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseH
 		int newCapacity = capacity * 2;
 		if (newNumNodes >= newCapacity)
 			newCapacity = newNumNodes;
-		hkArrayUtil_s010f_add0::_reserveExactly(&m_nodes, newCapacity, (int)sizeof(hkBpNode));
+		hkArrayUtil_s0107::_reserveExactly(&m_nodes, newCapacity, (int)sizeof(hkBpNode));
 	}
 	m_nodes.m_size = newNumNodes;
 	hkBpNode* nodes = m_nodes.begin();

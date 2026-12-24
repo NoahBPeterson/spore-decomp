@@ -56,14 +56,14 @@ struct t_symbol {                // 0x08, passed by value in the message API
     const char* mpName;          // +0x04
 };
 
-struct Atom {                    // 0x0c
+}}} using namespace ::EA::Audio::Eapd; struct Atom {                    // 0x0c
     int type;                    // +0x00 (1 = float, 2 = symbol)
     union {
         float    f;              // +0x04
         int      i;              // +0x04
         t_symbol sym;            // +0x04
     };
-};
+}; namespace EA { namespace Audio { namespace Eapd { using ::Atom;
 struct t_atom;
 
 struct t_outconnect {            // 0x08
@@ -108,9 +108,9 @@ struct OutElem {                 // 0x08
     t_outlet* outlet;            // +0x04
 };
 
-struct t_pdfloat : t_object {    // 0x2c
+}}} using namespace ::EA::Audio::Eapd; struct t_pdfloat : t_object {    // 0x2c
     float x_f;                   // +0x28
-};
+}; namespace EA { namespace Audio { namespace Eapd { using ::t_pdfloat;
 
 struct t_pdsymbol : t_object {   // 0x30
     t_symbol x_s;                // +0x28
@@ -290,7 +290,7 @@ extern "C" void      __cdecl pd_typedmess_bindings(t_symbol sym, t_symbol s, int
 
 float     __cdecl atom_getfloat(Atom* a);                                                   // 0x00a46760
 extern "C" t_symbol* __cdecl atom_getsymbol(t_symbol* buf, Atom* a) throw(...);                                   // 0x00a46790
-float     __cdecl atom_getfloat_at(int i, int argc, Atom* argv);                            // 0x00a468f0
+}}} float     __cdecl atom_getfloat_at(int i, int argc, Atom* argv); namespace EA { namespace Audio { namespace Eapd { using ::atom_getfloat_at;                            // 0x00a468f0
 extern "C" t_symbol* __cdecl atom_getsymbol_at(t_symbol* buf, int i, int argc, Atom* argv) throw(...);            // 0x00a46950
 
 // ---- External connective / shared helpers ----

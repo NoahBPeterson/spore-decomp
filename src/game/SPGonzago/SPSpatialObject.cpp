@@ -5,6 +5,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1473758[];
 
+#include "SP/LoadSaveHelp.h"
+#include "SP/EditorBaseHelpers.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "SP/cCommunity.h"
@@ -25,6 +27,7 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/Serialization.h"
+struct WindowAreaVec4;
 int GetSetting1();
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -152,16 +155,16 @@ struct Matrix3Shim { float m[9]; };  // 0x0041cb40
 struct BBoxShim { Vector3 mn; Vector3 mx; };  // 0x00409dd0
 struct cPropertyF {
 };
-void          SPUIHelpers_GetMainWindowArea(float* out);        // 0x00805ea0
+WindowAreaVec4 *SPUIHelpers_GetMainWindowArea(WindowAreaVec4 *out);        // 0x00805ea0
 struct AutoRef { void Assign(int a); };                         // 0x00478db0 (thiscall ret 4)
 struct IUnk {
     virtual void AddRef();
     virtual void Release();
 };
 struct cSPVector3_s00c8_8e30;  // defined below with the moved functions (slice s00c88e30)
-struct cSO;
+struct SpatialObjS_s00b308f0;
 #define VT(slot) (*(void***)this)[(slot) / 4]
-struct cSO {
+struct SpatialObjS_s00b308f0 {
     void**   vt;            // +0x00
     Position3   mPosition;     // +0x04
     Rotation4   mOrientation;  // +0x10
@@ -198,7 +201,7 @@ struct cSO {
     void SetLocalExtents(float* e, float scale);
     bool func9C();
     void func93F0(float* a, float* b);
-    cSO();
+    SpatialObjS_s00b308f0();
     void LocalToWorldTransform(Transform* out);
     void SetModel(int a1, void* b);
     void funcA4h();
@@ -284,7 +287,7 @@ static inline Vector3 Rotate(const Matrix33* m, const Vector3& v) {
 void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor (only the goto function Finish path still calls it)
 void  __fastcall FUN_00478db0(void* self, int, void* src);            // 0x478db0 ref assign
 char  __fastcall FUN_00b33e10(void* self, int, u32 key);              // 0xb33e10
-void* __cdecl    FUN_0059c190(void* dst, void* src);                  // 0x59c190 matrix copy
+namespace SP { rw::math::fpu::Matrix33Template<float,0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float,0>*, rw::math::fpu::QuaternionTemplate<float,0> const&); }
 void  __fastcall FUN_00b5f950(void* self, int, void* model);           // 0xb5f950 model attach
 struct SpatialBaseDtor {
 };
@@ -357,40 +360,33 @@ typedef bool (*Unk2Fn)(void*, const char*, int);
 struct Attribute;
 typedef void* (*OffsetFn)(Attribute*);
 void* DefaultOffset(Attribute*);                       // 0x692ca0
-bool  rd_b6e3a0_P(void*, void*);
-bool  wr_ac88c0_P(void*, void*);
+namespace Simulator { class ISerializerReadStream; bool ReadInt32x3(ISerializerReadStream*, void*); }
+namespace Simulator { bool  WriteInt32x3(void*, void*); } using ::Simulator::WriteInt32x3;
 void  rt_6930f0_P(const void*, void*);
-void  wt_695010_P(char*, void*);
 bool  uk_00b1fbf0_P();
-bool  rd_ae33d0_O(void*, void*);
-bool  wr_ae3400_O(void*, void*);
+namespace Simulator { bool  ReadInt32x4(void*, void*); } using ::Simulator::ReadInt32x4;
+namespace Simulator { bool  WriteInt32x4(void*, void*); } using ::Simulator::WriteInt32x4;
 void  rt_693120_O(const void*, void*);
 void  wt_695040_O(char*, void*);
 bool  uk_00b1fbf0_O();
-bool  rd_572810_D(void*, void*);
 extern "C" bool  FUN_00ac88f0(void*, void*) throw(...);
-void  rt_6930b0_D(const void*, void*);
-void  wt_694fc0_D(char*, void*);
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);
 bool  uk_00b1fbf0_D();
 extern "C" bool  FUN_00ac8750(void*, void*) throw(...);
 extern "C" bool  FUN_00ac8780(void*, void*) throw(...);
 void  rt_693090_B(const void*, void*);
-void  wt_694fa0_B(char*, void*);
 bool  uk_00b1fbf0_B();
-bool  rd_572810_S(void*, void*);
-bool  wr_572840_S(void*, void*);
 void  rt_693090_S(const void*, void*);
-void  wt_694f00_S(char*, void*);
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);
 bool  uk_00b1fbf0_S();
 extern "C" bool  ReadKey_00ae3430(void*, void*) throw(...);
 bool  wr_ae3450_K(void*, void*);
 void  rt_693150_K(const void*, void*);
-void  wt_695080_K(char*, void*);
 bool  uk_00b1fbf0_K();
 extern "C" bool  FUN_00c88b60(void*, void*) throw(...);
 extern "C" bool  FUN_00c88b80(void*, void*) throw(...);
-void  rt_c2e4e0_E(const void*, void*);
-void  wt_692fb0_E(char*, void*);
+void NoOp(void);
 bool  uk_00b1fbf0_E();
 struct Attribute {
   const char* name;
@@ -439,13 +435,13 @@ bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
 }
 
 // @ 0x00c88e30
-bool cSO::funcE30()
+bool SpatialObjS_s00b308f0::funcE30()
 {
     void* app = SP::App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
     Vector3 camLoc;
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
-    Vector3* pos = (Vector3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
+    Vector3* pos = (Vector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this);
     float px = pos->x;
     float py = pos->y;
     float pz = pos->z;
@@ -490,36 +486,36 @@ struct cSPVector3_s00c8_8e30 {
 };
 extern cSPVector3_s00c8_8e30 g_vec16952a0;   // 0x016952a0
 void*         FUN_0059aed0(void* out, void* key, void* owner);  // 0x0059aed0
-unsigned char FUN_0059ab70(void* v);                            // 0x0059ab70
+namespace sp7a0 { unsigned char IsValidDirection_s005ab7a0(void* v); } using ::sp7a0::IsValidDirection_s005ab7a0;                            // 0x0059ab70
 
 // @ 0x00c89020
-void cSO::func78h(cSPVector3_s00c8_8e30* out)
+void SpatialObjS_s00b308f0::func78h(cSPVector3_s00c8_8e30* out)
 {
-    void* owner = (void*)((void*(__thiscall*)(cSO*))VT(0x30))(this);
+    void* owner = (void*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x30))(this);
     cSPVector3_s00c8_8e30 v;
     cSPVector3_s00c8_8e30* r = (cSPVector3_s00c8_8e30*)FUN_0059aed0(&v, (void*)g_1695294, owner);
     cSPVector3_s00c8_8e30 tmp = *r;
-    if (FUN_0059ab70(&tmp))
+    if (IsValidDirection_s005ab7a0(&tmp))
         *out = tmp;
     else
         *out = g_vec1695294;
 }
 
 // @ 0x00c890c0
-void cSO::GetCommunityName(cSPVector3_s00c8_8e30* out)
+void SpatialObjS_s00b308f0::GetCommunityName(cSPVector3_s00c8_8e30* out)
 {
-    void* owner = (void*)((void*(__thiscall*)(cSO*))VT(0x30))(this);
+    void* owner = (void*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x30))(this);
     cSPVector3_s00c8_8e30 v;
     cSPVector3_s00c8_8e30* r = (cSPVector3_s00c8_8e30*)FUN_0059aed0(&v, (void*)g_16952a0, owner);
     cSPVector3_s00c8_8e30 tmp = *r;
-    if (FUN_0059ab70(&tmp))
+    if (IsValidDirection_s005ab7a0(&tmp))
         *out = tmp;
     else
         *out = g_vec16952a0;
 }
 
 // @ 0x00c89160
-void cSO::SetLocalExtents(float* e, float scale)
+void SpatialObjS_s00b308f0::SetLocalExtents(float* e, float scale)
 {
     *(Vector3*)&mLocalExtents.mx = *(Vector3*)(e + 3);
     *(Vector3*)&mLocalExtents.mn = *(Vector3*)(e + 0);
@@ -585,7 +581,7 @@ void cSO::SetLocalExtents(float* e, float scale)
 }
 
 // @ 0x00c893b0
-bool cSO::func9C()
+bool SpatialObjS_s00b308f0::func9C()
 {
     void* m = mp9c;
     if (m != 0) {
@@ -605,13 +601,13 @@ bool cSO::func9C()
 }
 
 // @ 0x00c893f0
-void cSO::func93F0(float* A, float* B)
+void SpatialObjS_s00b308f0::func93F0(float* A, float* B)
 {
     float dx = mLocalExtents.mx.x - mLocalExtents.mn.x;
     float dy = mLocalExtents.mx.y - mLocalExtents.mn.y;
     float dz = mLocalExtents.mx.z - mLocalExtents.mn.z;
 
-    ((void(__thiscall*)(cSO*, float))VT(0x40))(this, 1.0f);
+    ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, 1.0f);
 
     float sLo = 1.0f;
     float sHi = 1.0f;
@@ -623,7 +619,7 @@ void cSO::func93F0(float* A, float* B)
     if (A[2] > dz) { float t = A[2] / dz; if (t > sHi) sHi = t; }
 
     if (sLo != 1.0f) {
-        ((void(__thiscall*)(cSO*, float))VT(0x40))(this, sLo);
+        ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, sLo);
         return;
     }
     if (sHi != 1.0f) {
@@ -634,12 +630,12 @@ void cSO::func93F0(float* A, float* B)
                 break;
             }
         }
-        ((void(__thiscall*)(cSO*, float))VT(0x40))(this, sHi);
+        ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, sHi);
     }
 }
 
 // @ 0x00c89630
-cSO::cSO()
+SpatialObjS_s00b308f0::SpatialObjS_s00b308f0()
     : vt(g_vtable1473758), mPosition(g_vec1695248), mOrientation(g_quat157a1c8), mLocalExtents(0.5f, 1.0f), mWorldExtents(0.5f, 1.0f)
 {
     f80 = 12.0f;
@@ -685,7 +681,7 @@ struct SpatialTransformV {
 };
 
 // @ 0x00c897e0
-void cSO::LocalToWorldTransform(Transform* out)
+void SpatialObjS_s00b308f0::LocalToWorldTransform(Transform* out)
 {
     float one = DAT_01485720;
     out->rot = g_mat16952ac;
@@ -700,9 +696,9 @@ void cSO::LocalToWorldTransform(Transform* out)
 }
 
 // @ 0x00c89890
-void cSO::SetModel(int a1, void* b)
+void SpatialObjS_s00b308f0::SetModel(int a1, void* b)
 {
-    ((void(__thiscall*)(cSO*))VT(0xa4))(this);
+    ((void(__thiscall*)(SpatialObjS_s00b308f0*))VT(0xa4))(this);
     ((AutoRef*)&mp9c)->Assign(a1);
     void* old = mpA0;
     if (b != old) {
@@ -715,7 +711,7 @@ void cSO::SetModel(int a1, void* b)
 }
 
 // @ 0x00c898f0
-void cSO::funcA4h()
+void SpatialObjS_s00b308f0::funcA4h()
 {
     void* pMVar3 = mp9c;
     if (pMVar3 == 0)
@@ -753,7 +749,7 @@ void cSO::funcA4h()
 }
 
 // @ 0x00c899a0
-bool cSO::func7Ch(char a4, float* out)
+bool SpatialObjS_s00b308f0::func7Ch(char a4, float* out)
 {
     BBox box;
     box.mn.x = -0.5f;
@@ -770,10 +766,10 @@ bool cSO::func7Ch(char a4, float* out)
         pB = &box;
     } else {
         computed = true;
-        pB = (BBox*)((void*(__thiscall*)(cSO*))VT(0x68))(this);
+        pB = (BBox*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x68))(this);
     }
     float ext = pB->mx.z * 0.9f;
-    Vector3* pos = (Vector3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
+    Vector3* pos = (Vector3*)((void*(__thiscall*)(SpatialObjS_s00b308f0*))VT(0x2c))(this);
     float px = pos->x, py = pos->y, pz = pos->z;
     Vector3 ctr;
     if (a4 != 0) {
@@ -783,7 +779,7 @@ bool cSO::func7Ch(char a4, float* out)
         m = py * inv; m = m * ext; ctr.y = m + py;
         m = pz * inv; m = m * ext; ctr.z = m + pz;
     } else if (computed) {
-        BBox* p = (BBox*)((void*(__thiscall*)(cSO*, void*))VT(0x6c))(this, &box);
+        BBox* p = (BBox*)((void*(__thiscall*)(SpatialObjS_s00b308f0*, void*))VT(0x6c))(this, &box);
         ctr.x = (p->mn.x + p->mx.x) * 0.5f;
         ctr.y = (p->mx.y + p->mn.y) * 0.5f;
         ctr.z = (p->mx.z + p->mn.z) * 0.5f;
@@ -816,7 +812,7 @@ bool cSO::func7Ch(char a4, float* out)
     if (funcE30())
         return false;
     float area[4];
-    SPUIHelpers_GetMainWindowArea(area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)area);
     out[0] = ((v.x + 1.0f) * area[2]) * 0.5f;
     out[1] = ((1.0f - v.y) * area[3]) * 0.5f;
     return true;
@@ -947,7 +943,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
 extern "C" void __fastcall FUN_00c8a420(Spatial* s) throw(...)
 {
     s->vt = (void**)g_1473758;
-    ((cSO*)s)->funcA4h();
+    ((SpatialObjS_s00b308f0*)s)->funcA4h();
     ((::EffectVecDtor_s00c8_95f0*)((char*)s + 0xc0))->Destroy();
     if (s->pa0 != 0) {
         void** vt = *(void***)s->pa0;
@@ -1073,7 +1069,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
 
         void* src = ((void* (__thiscall*)(Spatial*))vfn(s, 0x30))(s);
         Matrix33 tmp;
-        FUN_0059c190(&tmp, src);
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float,0>*)(&tmp), (rw::math::fpu::QuaternionTemplate<float,0>const&)src);
         h->mMatrix1c = tmp;
         h->mFlags08 |= 2;
         h->mVersion0a += 1;
@@ -1101,31 +1097,31 @@ finish:
 // @ 0x01353d90
 void InitSpatialObjectAttributes()
 {
-  gSpatialObjectAttributes[0] = Attribute("mPosition", 0x2416c5e, 0x4, rd_b6e3a0_P, wr_ac88c0_P, rt_6930f0_P, wt_695010_P, uk_00b1fbf0_P, Simulator::ToXmlInt32x3);
-  gSpatialObjectAttributes[1] = Attribute("mOrientation", 0x2416c60, 0x10, rd_ae33d0_O, wr_ae3400_O, rt_693120_O, wt_695040_O, uk_00b1fbf0_O, Simulator::ToXmlKeyList);
-  gSpatialObjectAttributes[2] = Attribute("mScale", 0x316f520, 0x64, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, Simulator::ToXmlFloat);
-  gSpatialObjectAttributes[3] = Attribute("mIsInvalid", 0xd24b464b, 0x6e, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[4] = Attribute("mIsRolledOver", 0xb1a64f7b, 0x6d, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[5] = Attribute("mIsSelected", 0x2416c61, 0x6c, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[6] = Attribute("mbPickable", 0x2416c62, 0x6f, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[7] = Attribute("mbIsTangible", 0x2416c63, 0x70, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[8] = Attribute("mBoundingRadius", 0x2416c64, 0x5c, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, Simulator::ToXmlFloat);
-  gSpatialObjectAttributes[9] = Attribute("mFootprintRadius", 0x49100ec, 0x60, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, Simulator::ToXmlFloat);
-  gSpatialObjectAttributes[10] = Attribute("mbIsBeingEdited", 0x2416c65, 0x72, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[11] = Attribute("mModelChanged", 0x2416c66, 0x73, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[12] = Attribute("mbTransformDirty", 0x2416c67, 0x74, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[13] = Attribute("mbFixed", 0x2416c68, 0x71, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[14] = Attribute("mbEnabled", 0x2416c69, 0x75, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[15] = Attribute("mbInView", 0x2416c6a, 0x76, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[16] = Attribute("mDistanceFromCamera", 0x2416c6b, 0x68, rd_572810_D, FUN_00ac88f0, rt_6930b0_D, wt_694fc0_D, uk_00b1fbf0_D, Simulator::ToXmlFloat);
-  gSpatialObjectAttributes[17] = Attribute("mbSupported", 0x2416c6c, 0x77, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[18] = Attribute("mFlags", 0x2416c6d, 0x50, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, Simulator::ToXmlUint32);
-  gSpatialObjectAttributes[19] = Attribute("mMaterialType", 0x2416c6e, 0x54, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, Simulator::ToXmlUint32);
-  gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
-  gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, ReadKey_00ae3430, wr_ae3450_K, rt_693150_K, wt_695080_K, uk_00b1fbf0_K, Simulator::ToXmlResourceKey);
-  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, FUN_00c88b60, FUN_00c88b80, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, Simulator::ToXmlObjectPtr);
-  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, FUN_00c88b60, FUN_00c88b80, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, Simulator::ToXmlObjectPtr);
-  gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[0] = Attribute("mPosition", 0x2416c5e, 0x4, (ReadFn)&Simulator::ReadInt32x3, WriteInt32x3, rt_6930f0_P, (WriteTextFn)&FormatVector3, uk_00b1fbf0_P, Simulator::ToXmlInt32x3);
+  gSpatialObjectAttributes[1] = Attribute("mOrientation", 0x2416c60, 0x10, ReadInt32x4, WriteInt32x4, rt_693120_O, wt_695040_O, uk_00b1fbf0_O, Simulator::ToXmlKeyList);
+  gSpatialObjectAttributes[2] = Attribute("mScale", 0x316f520, 0x64, (bool(*)(void*, void*))Simulator::ReadInt32, FUN_00ac88f0, (void(*)(const void*, void*))ParseFloat, (void(*)(char*, void*))FormatFloat, uk_00b1fbf0_D, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[3] = Attribute("mIsInvalid", 0xd24b464b, 0x6e, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[4] = Attribute("mIsRolledOver", 0xb1a64f7b, 0x6d, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[5] = Attribute("mIsSelected", 0x2416c61, 0x6c, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[6] = Attribute("mbPickable", 0x2416c62, 0x6f, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[7] = Attribute("mbIsTangible", 0x2416c63, 0x70, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[8] = Attribute("mBoundingRadius", 0x2416c64, 0x5c, (bool(*)(void*, void*))Simulator::ReadInt32, FUN_00ac88f0, (void(*)(const void*, void*))ParseFloat, (void(*)(char*, void*))FormatFloat, uk_00b1fbf0_D, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[9] = Attribute("mFootprintRadius", 0x49100ec, 0x60, (bool(*)(void*, void*))Simulator::ReadInt32, FUN_00ac88f0, (void(*)(const void*, void*))ParseFloat, (void(*)(char*, void*))FormatFloat, uk_00b1fbf0_D, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[10] = Attribute("mbIsBeingEdited", 0x2416c65, 0x72, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[11] = Attribute("mModelChanged", 0x2416c66, 0x73, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[12] = Attribute("mbTransformDirty", 0x2416c67, 0x74, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[13] = Attribute("mbFixed", 0x2416c68, 0x71, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[14] = Attribute("mbEnabled", 0x2416c69, 0x75, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[15] = Attribute("mbInView", 0x2416c6a, 0x76, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[16] = Attribute("mDistanceFromCamera", 0x2416c6b, 0x68, (bool(*)(void*, void*))Simulator::ReadInt32, FUN_00ac88f0, (void(*)(const void*, void*))ParseFloat, (void(*)(char*, void*))FormatFloat, uk_00b1fbf0_D, Simulator::ToXmlFloat);
+  gSpatialObjectAttributes[17] = Attribute("mbSupported", 0x2416c6c, 0x77, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[18] = Attribute("mFlags", 0x2416c6d, 0x50, (bool(*)(void*, void*))Simulator::ReadInt32, (bool(*)(void*, void*))WriteUint32Value, rt_693090_S, (void(*)(char*, void*))FormatInt32, uk_00b1fbf0_S, Simulator::ToXmlUint32);
+  gSpatialObjectAttributes[19] = Attribute("mMaterialType", 0x2416c6e, 0x54, (bool(*)(void*, void*))Simulator::ReadInt32, (bool(*)(void*, void*))WriteUint32Value, rt_693090_S, (void(*)(char*, void*))FormatInt32, uk_00b1fbf0_S, Simulator::ToXmlUint32);
+  gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
+  gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, ReadKey_00ae3430, wr_ae3450_K, rt_693150_K, (WriteTextFn)&FormatColorRGB, uk_00b1fbf0_K, Simulator::ToXmlResourceKey);
+  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, FUN_00c88b60, FUN_00c88b80, (void(*)(const void*, void*))NoOp, (void(*)(char*, void*))ClearBuffer, uk_00b1fbf0_E, Simulator::ToXmlObjectPtr);
+  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, FUN_00c88b60, FUN_00c88b80, (void(*)(const void*, void*))NoOp, (void(*)(char*, void*))ClearBuffer, uk_00b1fbf0_E, Simulator::ToXmlObjectPtr);
+  gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, FUN_00ac8750, FUN_00ac8780, rt_693090_B, (WriteTextFn)&FormatBool8, uk_00b1fbf0_B, Simulator::ToXmlBool);
 }
 
 // globals this file uses, with the values the game starts with

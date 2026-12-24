@@ -5,6 +5,7 @@
 #include "rw/audio/core/System.h"
 #include <intrin.h>
 #include <mmintrin.h>
+#include <string.h>
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -21,7 +22,6 @@ extern "C" char   g_t_014daaf8;                     // 0x014daaf8  bitrate table
 extern "C" char   g_s_014dabec;                     // 0x014dabec  "PolySynthHistoryS"
 extern "C" char   g_s_014ce518;                     // 0x014ce518  "PolySynthHistoryF"
 
-void* operator_new__(void* p, int v, u32 size);     // 0x011e073e
 void  __cdecl operator_delete__(void* p);           // 0x00f47380
 
 struct CMpegBase {
@@ -122,14 +122,14 @@ int CMpegBase::OpenSynth()
         this->mpHistory = p;
         if (p == 0)
             return -1;
-        operator_new__(p, 0, 9 * (u32)this->mChannels * 0x80);
+        memset(p, 0, 9 * (u32)this->mChannels * 0x80);
         return 0;
     }
     p = g_pSystem->Alloc(9 * (u32)this->mChannels * 0x100, &g_s_014ce518, 0x10, 0);
     this->mpHistory = p;
     if (p == 0)
         return -1;
-    operator_new__(p, 0, 9 * (u32)this->mChannels * 0x100);
+    memset(p, 0, 9 * (u32)this->mChannels * 0x100);
     return 0;
 }
 

@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/DWARF2File.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
@@ -61,7 +62,7 @@ struct MemStreamBase30 : MemStream {
 };
 struct DbgSection {
     DbgSection();                                 // 0x00b90720
-    bool Load(IStream* st);                       // 0x0091bd40
+    unsigned char Open(void *st);                       // 0x0091bd40
     bool Get(const char* name, void* out);        // 0x0091bdd0
     char pad[0x50];
 };
@@ -144,7 +145,6 @@ struct DWARF2File : B, FileStream {
 // ---- items of slice s009186e0 end
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memcpy_thunk(void* dst, const void* src, unsigned n);        // 0x011e0744
 struct StrAlloc885fa0 { void Allocate(unsigned int n); };                              // 0x00885fa0 (basic_string: allocate; sets begin, end, capacity)
 #pragma intrinsic(_ReadWriteBarrier)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
@@ -159,7 +159,7 @@ struct StrBase {
         mpCapacity = 0;
         mpPoolBegin = o.mpPoolBegin;
         ((StrAlloc885fa0*)this)->Allocate((unsigned)(o.mpEnd - o.mpBegin) + 1);
-        memcpy_thunk(mpBegin, o.mpBegin, (unsigned)(o.mpEnd - o.mpBegin));
+        memcpy(mpBegin, o.mpBegin, (size_t)((unsigned)(o.mpEnd - o.mpBegin)));
         mpEnd = mpBegin + (o.mpEnd - o.mpBegin);
         *mpEnd = 0;
     }
@@ -173,10 +173,10 @@ struct StrBase {
     {
         const unsigned n = last - first;
         if (n <= (unsigned)(mpEnd - mpBegin)) {
-            memcpy_thunk(mpBegin, first, n);
+            memcpy(mpBegin, first, (size_t)n);
             erase(mpBegin + n, mpEnd);
         } else {
-            memcpy_thunk(mpBegin, first, mpEnd - mpBegin);
+            memcpy(mpBegin, first, (size_t)(mpEnd - mpBegin));
             append(first + (mpEnd - mpBegin), last);
         }
         return *this;
@@ -189,14 +189,14 @@ struct StrBase {
     void reserve(unsigned n);                          // 0x00886560
     StrBase& operator=(const StrBase& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
 };
-struct FixedString : StrBase {
+struct FixedString2048 : StrBase {
     char mBuf[0x100];
-    FixedString();                                   // 0x00919a60
-    void swap(FixedString& o);                       // 0x00919a80
+    FixedString2048();                                   // 0x00919a60
+    void swap(FixedString2048& o);                       // 0x00919a80
 };
 struct StrPair {
-    FixedString a;     // +0
-    FixedString b;     // +0x114
+    FixedString2048 a;     // +0
+    FixedString2048 b;     // +0x114
     StrPair();         // 0x00919b20
     ~StrPair();        // 0x00919b70
 };
@@ -252,7 +252,7 @@ struct MemStream_s0091_9620 : IStream_s0091_9620 {
 struct MemStreamBase30_s0091_9620 : MemStream_s0091_9620 {
     uint32_t m24, m28, m2c;
     MemStreamBase30_s0091_9620() : MemStream_s0091_9620(0, 0, "UTF/MemoryStream") { m24 = 0; m28 = 0; m2c = 0; }
-    virtual void vslot();
+    virtual void vslot() = 0;
 };
 struct MemStream2 : MemStreamBase30_s0091_9620 {
     MemStream2() {}
@@ -295,8 +295,8 @@ struct Holder {
     char pad2a9[0x2d8 - 0x2a8 - 1];
     char f2d8[0x10];
     bool F919620(void* a1, Info_s0091_9620* info);          // 0x00919620
-    bool F919bc0(StrPair* p, FixedString* out);  // 0x00919bc0
-    bool F919c30(Info_s0091_9620* p, FixedString* out);     // 0x00919c30
+    bool F919bc0(StrPair* p, FixedString2048* out);  // 0x00919bc0
+    bool F919c30(Info_s0091_9620* p, FixedString2048* out);     // 0x00919c30
     uint32_t F91a010(uint8_t flags, void* a2, StrPair* out, uint32_t* arg4);
     bool F919c10dummy();
 };
@@ -865,7 +865,7 @@ unsigned char DWARF2File::Init(void* a1, void* a2)
         ::IStream* st = (::IStream*)((char*)this + 4);
         st->v3c(a1);
         if (st->v4c(1, 6, 1, 0)
-            && mDbg.Load(st)
+            && mDbg.Open(st)
             && mDbg.Get(".debug_aranges", &aranges)
             && mDbg.Get(".debug_info", &info)
             && mDbg.Get(".debug_abbrev", &abbrev)
@@ -1095,7 +1095,7 @@ bool Parser_s0091_9620::F919750(void* a1, Seg_s0091_9620* out)
 }
 
 // @ 0x00919a60
-FixedString::FixedString()
+FixedString2048::FixedString2048()
 {
     char* p = mBuf;
     mpPoolBegin = p;
@@ -1107,7 +1107,7 @@ FixedString::FixedString()
 }
 
 // @ 0x00919a80
-void FixedString::swap(FixedString& o)
+void FixedString2048::swap(FixedString2048& o)
 {
     struct SwapHelper {
         static inline void swap_ptr(char*& a, char*& b) {

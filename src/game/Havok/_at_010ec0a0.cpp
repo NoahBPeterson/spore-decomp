@@ -188,7 +188,7 @@ public:
     hkUint16 m_contactPointId;            // +0x2
 };
 
-class hkBoxBoxManifold
+class hkBoxBoxManifold_s010ec0a0
 {
 public:
     hkBool findInManifold(const hkFeatureContactPoint& cp);                     // 0x010ec4c0
@@ -196,7 +196,7 @@ public:
     int    addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
                     hkFeatureContactPoint& fcp);                                // 0x010ec540
     void   removePoint(int index);                                              // 0x010ec4a0
-    hkBoxBoxManifold* init();                                                   // 0x010ec500
+    hkBoxBoxManifold_s010ec0a0* init();                                                   // 0x010ec500
 
     hkFeatureContactPoint m_contactPoints[8];   // +0x00 (8 * 4 bytes)
     hkUchar m_faceVertexFeatureCount;           // +0x20
@@ -206,7 +206,7 @@ public:
 };
 
 // @ 0x010ec500
-hkBoxBoxManifold* hkBoxBoxManifold::init()
+hkBoxBoxManifold_s010ec0a0* hkBoxBoxManifold_s010ec0a0::init()
 {
     // The fixed-size reset is unrolled, preserving each inline point initializer.
     hkFeatureContactPoint* point = m_contactPoints;
@@ -225,12 +225,12 @@ hkBoxBoxManifold* hkBoxBoxManifold::init()
 }
 
 // @ 0x010ec540
-int hkBoxBoxManifold::addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
+int hkBoxBoxManifold_s010ec0a0::addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
                                hkFeatureContactPoint& fcp)
 {
     (void)bodyA;
     (void)bodyB;
-    hkBoxBoxManifold* const self = this;
+    hkBoxBoxManifold_s010ec0a0* const self = this;
     hkFeatureContactPoint* const point = &fcp;
     const hkUchar count = self->m_numPoints;
     if (count > 8)

@@ -20,7 +20,7 @@
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eadab0@@YGXPAUcListNode@@IPBH@Z  00eadab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eadb10@@YAXPAPAXH@Z  00eadb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ??1cPlayerCityMusic_s00ea_d1a0@Audio@SP@@QAE@XZ  00eadb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?reserve@cFloatVecRd_eaea80@@QAEXI@Z  00eade60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?reserve@StarRecordVector@@QAEXI@Z  00eade60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eae010@@YAPAHPAX0PAH@Z  00eae010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?FUN_00eae040@@YAPAHPAX0PAH@Z  00eae040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioPlayerCityMusic.cpp  ?ScalarDeletingDtor@ResMusic@@QAEPAU1@E@Z  00eaf2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

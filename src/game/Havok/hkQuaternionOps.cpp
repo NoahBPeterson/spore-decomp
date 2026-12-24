@@ -1,4 +1,4 @@
-// src/game/Havok/hkQuaternionOps.cpp -- split out of _at_01090000.cpp. File name from evidence: Havok names each source file after its class (hkQuaternionOps).
+// src/game/Havok/hkQuaternion_s01127ee0.cpp -- split out of _at_01090000.cpp. File name from evidence: Havok names each source file after its class (hkQuaternion_s01127ee0).
 // Object file: Havok/_at_01090000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -45,14 +45,14 @@ extern const float hk_zero;                                    // 0x01485378
 // ---- items of slice s010960e0 end
 
 // ---- items of slice s01098200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class hkVector4_s0109_8200
+class hkQuaternionOps
 { public:
     float x, y, z, w;
-    void setMul(const hkVector4_s0109_8200& a, const hkVector4_s0109_8200& b);               // quaternion product (0x01082210)
+    void setMul(const hkQuaternionOps& a, const hkQuaternionOps& b);               // quaternion product (0x01082210)
     void normalize();                                                  // 0x010821a0
     void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 };
-typedef hkVector4_s0109_8200 hkQuaternion;
+typedef hkQuaternionOps hkQuaternion;
 // ---- items of slice s01098200 end
 
 // ---- items of slice s01098e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -71,7 +71,7 @@ typedef hkVector4_s0109_8200 hkQuaternion;
 // ---- items of slice s0109f870 end
 
 // ---- items of slice s01090a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct hkQuaternionOps
+struct hkQuaternion_s01127ee0
 {
 	void setMulInverse(const hkQuaternion& a, const hkQuaternion& b);   // 0x01091970 (this = out)
 	void setMul(const hkQuaternion& a, const hkQuaternion& b);         // 0x01082210
@@ -105,7 +105,7 @@ static __forceinline void hkAddMul4(hkQuaternion& out, float s, const hkQuaterni
 }
 
 // @ 0x01091970
-void hkQuaternionOps::setMulInverse(const hkQuaternion& q0, const hkQuaternion& q1)
+void hkQuaternion_s01127ee0::setMulInverse(const hkQuaternion& q0, const hkQuaternion& q1)
 {
     hkQuaternion& out = *(hkQuaternion*)this;
     hkSetCross(out, q1, q0);

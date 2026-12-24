@@ -86,13 +86,13 @@ struct Property {
   int* GetInt();         // 0x0041e990
 };
 namespace SP {
-class cPropertyList_s005c_6340 : public SP::cPropertyList {
+} class cPropertyList_s00dd_85c0 : public SP::cPropertyList {
  public:
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual bool GetProperty(uint32_t id, Property*& result);  // +0x24
-};
+}; namespace SP { using ::cPropertyList_s00dd_85c0;
 }
 namespace SP {
 class IPropertyManager {
@@ -107,10 +107,10 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result) throw(...);               // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s00dd_85c0* list, uint32_t id, EA::ResourceMan::Key* result) throw(...);               // 0x006a1250
 }
 namespace SP {
-bool GetBoolProperty(cPropertyList_s005c_6340* list, uint32_t id, bool* result);               // 0x00407190
+bool GetBoolProperty(cPropertyList_s00dd_85c0* list, uint32_t id, bool* result);               // 0x00407190
 }
 namespace SP {
 struct AppPropertiesData { char pad[0x118]; int mDebugBlock; };
@@ -122,7 +122,7 @@ namespace SP {
 extern AppProperties* sAppProperties;  // 0x015fd918
 }
 namespace SP {
-class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, public EA::COM::IUnknown32_s005c_6340 {
+class Ed1880Ext : public EA::RefCountVTemplate_s005c_6340<int>, public EA::COM::IUnknown32_s005c_6340 {
  public:
   enum eItemType {
     kItemTypeUnknown = -1,
@@ -143,7 +143,7 @@ class cSPPaletteItem_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, 
 
   virtual int AddRef();
   virtual int Release();
-  bool Init(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup);  // 0x005c6810 (SP::cSPPaletteItem::Init)
+  bool Init_005c6810(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup);  // 0x005c6810 (SP::cSPPaletteItem::Init_005c6810)
   void Shutdown();  // 0x005c6710 (SP::cSPPaletteItem::Shutdown)
 };
 }
@@ -188,7 +188,7 @@ bool cPaletteFilter::CheckRejected(cFilterTarget* target)
 
 // @ 0x005c6810
 namespace SP {
-bool cSPPaletteItem_s005c_6340::Init(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup)
+bool Ed1880Ext::Init_005c6810(const EA::ResourceMan::Key& key, int index, uint32_t thumbnailGroup)
 {
   mItemKey = key;
   mIndex = index;
@@ -204,7 +204,7 @@ bool cSPPaletteItem_s005c_6340::Init(const EA::ResourceMan::Key& key, int index,
         mItemType = kBlock;
         return true;
       }
-      AutoRefCount_s005c_6340<cPropertyList_s005c_6340> list;
+      AutoRefCount_s005c_6340<cPropertyList_s00dd_85c0> list;
       if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mItemKey.mInstance, mItemKey.mGroup, list.AsPPTypeParam())) {
         if (!list)
           break;

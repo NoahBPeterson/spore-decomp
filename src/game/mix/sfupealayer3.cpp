@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 using rw::audio::core::System;
 
 // ---- items of slice s01141a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -11,7 +12,6 @@ struct SndFilter;
 struct Dec19;
 struct System;
 Dec19* gEaLayer3Decoder;   // scratch pointer to the decoder node just allocated for a filter
-extern "C" System* g_system;      // 0x16e61a8
 struct Dec19 {               // EALayer3 decoder node
     void*    codec;          // +0x00
     int      f04;            // +0x04
@@ -57,7 +57,6 @@ extern "C" void* FUN_011402c0(int) throw(...);                           // 0x11
 // ---- items of slice s01141a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" System* g_system;      // 0x16e61a8
 
 struct Layer3Codec_01141f90 : Codec {
     Layer3Codec_01141f90() { FUN_01157410(); FUN_01156dd0(); }
@@ -79,7 +78,7 @@ extern "C" void SFILTER_unpackealayer3init(SndFilter* filter, Patch19* patch)
 {
     if (patch->mode == 2) {
         if (filter->b1a == 0) {
-            gEaLayer3Decoder = filter->decoder = (Dec19*)g_system->Alloc(0x1c, "StereoEaLayer3Decode", 0x10, 0);
+            gEaLayer3Decoder = filter->decoder = (Dec19*)rw::audio::core::gSystem->Alloc(0x1c, "StereoEaLayer3Decode", 0x10, 0);
             StartCodec_01141f90(patch);
             filter->decoder->w0c = 0;
             filter->decoder->w0e = 0;
@@ -92,7 +91,7 @@ extern "C" void SFILTER_unpackealayer3init(SndFilter* filter, Patch19* patch)
             decoder->b19 = 2;
         }
     } else {
-        gEaLayer3Decoder = filter->decoder = (Dec19*)g_system->Alloc(0x1c, "MonoEaLayer3Decode", 0x10, 0);
+        gEaLayer3Decoder = filter->decoder = (Dec19*)rw::audio::core::gSystem->Alloc(0x1c, "MonoEaLayer3Decode", 0x10, 0);
         StartCodec_01141f90(patch);
         gEaLayer3Decoder->w0c = 0;
         filter->decoder->b19 = 1;

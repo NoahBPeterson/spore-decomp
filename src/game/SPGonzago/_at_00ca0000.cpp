@@ -194,3 +194,9 @@ void cFlyingLocomotion_s00caf650::ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, 
 // globals this file uses, with the values the game starts with
 float kPI = 3.1415927f;  // 0x0157d2e8
 float kTwoPI = 0.0f;  // 0x0169a3f8
+
+// Globals this file owns
+float kRotateTowardsT = 0.5f;   // 0x0157d2d4
+float kBankSideScale = 0.3f;   // 0x0157d2d8
+float kMaxTurnRate = 0.7853982f;   // 0x0157d2e4
+Vector3 kLocalAxis;   // 0x0169a3ec

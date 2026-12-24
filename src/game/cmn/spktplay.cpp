@@ -7,8 +7,8 @@ unsigned gStreamTable[32];
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
-void FUN_01133460();  // 0x01133460
-void FUN_01133450();  // 0x01133450
+void AudioUnlock();  // 0x01133460
+void AudioLock();  // 0x01133450
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
@@ -151,10 +151,10 @@ int F_0113f720(int index)
 extern "C" int F_0113f750(int index) throw(...)
 {
     if (g_16e7c1c == 0) return -10;
-    FUN_01133450();
+    AudioLock();
     unsigned* tbl = gStreamTable;
     tbl[index] = 0;
-    FUN_01133460();
+    AudioUnlock();
     return 0;
 }
 
@@ -330,3 +330,8 @@ int F_0113f9b0(int index)
     }
     return 0;
 }
+
+// Globals this file owns
+volatile int gEventCount_0113f780;   // 0x016e7cc8
+Player_0113f780* gPlayers_0113f780[32];   // 0x016e7fcc
+extern "C" unsigned char g_016e7cd0[764] = {0};   // 0x016e7cd0

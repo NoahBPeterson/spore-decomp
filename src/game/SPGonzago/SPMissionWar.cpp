@@ -6,6 +6,8 @@
 #include "SP/cSPMission.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+int GetUniverseContext();                           // 0x01021080
+namespace SP { void* GetActivePlanet(); }
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -234,7 +236,7 @@ struct cPlanetPickParams {
     cPlanetPickParams();  // 0x00ba7bd0
     ~cPlanetPickParams(); // 0x00ba8220
 };
-struct cPlanetOwner { SP::cEmpire* GetEmpire(); };   // 0x00c71e30
+struct CPlanet { SP::cEmpire* GetEmpire(); };   // 0x00c71e30
 struct cSPMissionTarget {
     SP::cPlanetRecord* PickPlanet(cPlanetPickParams* pParams);  // 0x00c47e20
     void SetTargetPlanet(SP::cPlanetRecord* pPlanet);       // 0x00c47180
@@ -286,7 +288,7 @@ bool __fastcall M_InitWar(void* self, int _e)
     }
   }
 
-  picker->SetTargetEmpire(((cPlanetOwner*)mission->GetTargetPlanet())->GetEmpire());
+  picker->SetTargetEmpire(((CPlanet*)mission->GetTargetPlanet())->GetEmpire());
 
   if (!((cMissionSlots*)self)->CheckTargetValid()) return false;
   mission->PickRewards();
@@ -308,8 +310,6 @@ struct MissionText {                                                // eastl::ws
     }
 };
 struct MissionPlanet;
-int __cdecl GetUniverseContext();             // 0x01021080
-MissionPlanet* __cdecl GetActivePlanet();     // 0x01021260
 struct MissionWarDescription {
     char        mPad000[0x14c];
     MissionText mCachedText;                  // +0x14c
@@ -329,7 +329,7 @@ void MissionWarDescription::GetUIShortDescription(MissionText& text)
     if (mCachedText.empty()) {
         switch (mState) {
         case 0:
-            if (mFlag || GetUniverseContext() != 0 || GetActivePlanet() != GetTargetPlanet())
+            if (mFlag || GetUniverseContext() != 0 || ::SP::GetActivePlanet() != GetTargetPlanet())
                 GetText(0xaad9c0b3, text);
             else
                 GetText(0xacf04d34, text);

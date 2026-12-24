@@ -112,8 +112,8 @@ struct MeshVector {
   MeshElement& back() { return *(mpEnd - 1); }
 };
 struct cStaticBufferRefCount {
-  virtual void sb00();  // +0x00
-  virtual void sb01();  // +0x04
+  virtual void sb00() = 0;  // +0x00
+  virtual void sb01() = 0;  // +0x04
   u32         mUnk04;             // +0x04
   cStaticBufferRefCount() : mUnk04(0) {}
   ~cStaticBufferRefCount() {}
@@ -185,8 +185,6 @@ void cStaticBufferDraw::SetVertexFormat(int fmt)
 extern "C" void __cdecl D3D9Sync();                           // 0x011f21a0
 extern "C" int __cdecl VertexDescriptorAreEqual(int a, int b);// 0x011f2e70
 extern "C" void __fastcall FUN_011f2bc0(int desc);            // applies the vertex descriptor
-extern int gCurVertexDesc;          // 0x016f65a0
-extern unsigned gDirtyFlags;        // 0x016f9110
 extern int gCurIndexBuffer;         // 0x016f8afc
 extern int gRendererArg;            // 0x016079a0
 struct ShaderData;
@@ -254,6 +252,8 @@ cStaticBufferDraw::cStaticBufferDraw()
     mField40 = 0;
     FUN_006de2a0(this);
 }
+extern unsigned int g_softStateUpdated;
+extern "C" void* g_vertexDescriptor;
 
 // @ 0x007a3e60
 void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
@@ -265,16 +265,16 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
         D3D9Sync();
     }
     int desc = *(int*)((char*)this + 0x44);
-    if (!gCurVertexDesc || !VertexDescriptorAreEqual(gCurVertexDesc, desc))
-        gDirtyFlags |= 0x100000;
-    gCurVertexDesc = desc;
+    if (!(*(int*)&g_vertexDescriptor) || !VertexDescriptorAreEqual((*(int*)&g_vertexDescriptor), desc))
+        g_softStateUpdated |= 0x100000;
+    (*(int*)&g_vertexDescriptor) = desc;
     FUN_011f2bc0(desc);
     int (__cdecl* isReady)(int) = gRendererFns->IsReady;
     if (!isReady(gRendererArg))
         return;
 
     D3DDevice* dev = gDevice;
-    gDirtyFlags = 0;
+    g_softStateUpdated = 0;
     for (int stream = 1; stream < 4; ++stream) {
         Stream* s = &gStreams[stream - 1];
         if (s->vb) {

@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/Arguments.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
@@ -33,11 +34,10 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl isspace(int);
 extern "C" __declspec(dllimport) int __cdecl isalpha(int);
 extern "C" unsigned int __cdecl strlen(const char*);
-void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);   // 0x00690b80
 struct cOptionArgInfo;
 inline void CopyElems(const char** first, const char** last, const char** dest) {
-    EASTL_memmove(dest, first, (unsigned)((char*)last - (char*)first));
+    memcpy(dest, first, (unsigned)((char*)last - (char*)first));
 }
 inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInfo* dest) {
     copy_705250((Quad16 const*)first, (Quad16 const*)last, (Quad16*)dest);
@@ -332,7 +332,7 @@ void cArguments::SplitIntoArguments(const char* text)
                 ++mOptionArguments.mpEnd[-1].mNumArguments;
         }
         mArguments.push_back(out);
-        EASTL_memmove(out, p, n);
+        memcpy(out, p, n);
         out[n] = 0;
         out += n + 1;
         p = q;

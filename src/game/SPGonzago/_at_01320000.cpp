@@ -41,7 +41,7 @@ struct cRbtree_0132ff90 {
     u32 mAlloc;                    // +0x18
 };
 extern cRbtree_0132ff90 g_0168caf0[3];
-extern void __cdecl FUN_013c33a0();
+extern void __cdecl f_013c33a0();
 
 extern u32 g_0168cac4;
 extern u32 g_0168cac8;
@@ -65,5 +65,9 @@ void __cdecl InitRbtreeSentinels()
         tree->mnSize = 0;
         tree += 1;
     } while (--i >= 0);
-    atexit_external((void*)&FUN_013c33a0);
+    atexit_external((void*)&f_013c33a0);
 }
+
+// Globals this file owns
+u32 g_0168cac4;   // 0x0168cac4
+u32 g_0168cac8;   // 0x0168cac8

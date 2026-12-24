@@ -29,7 +29,6 @@ struct B { bool b; };
 
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
 struct N { N* l; N* r; };
 
@@ -55,18 +54,18 @@ void DbgCtx::M_103b0(void* a, int v) { ((Builder*)this)->AddInt((unsigned int)(s
 
 // @ 0x00a108e0
 #pragma pack(push, 1)
-struct Props_s00a1_08e0 { char pad[0xc]; RefObj* field; void Set(RefObj* q); };
+struct Props { char pad[0xc]; RefObj* field; void Set(RefObj* q); };
 #pragma pack(pop)
-void Props_s00a1_08e0::Set(RefObj* q) {
+void Props::Set(RefObj* q) {
     RefObj* old = field;
     if (q != old) { if (q) q->v0(); field = q; if (old) old->v1(); }
 }
 
 // @ 0x00a10920
 #pragma pack(push, 1)
-struct Props_s00a1_0920 { char pad[0x10]; RefObj* field; void Load(RefObj* q); };
+struct Ability_00a107a0 { char pad[0x10]; RefObj* field; void SetSecondaryConfiguration(RefObj* q); };
 #pragma pack(pop)
-void Props_s00a1_0920::Load(RefObj* q) {
+void Ability_00a107a0::SetSecondaryConfiguration(RefObj* q) {
     RefObj* old = field;
     if (q != old) { if (q) q->v0(); field = q; if (old) old->v1(); }
 }
@@ -78,9 +77,9 @@ struct cVehicle_s00a1_10b0 { char pad[0xd0c]; int field; void SetVehicleData(int
 void cVehicle_s00a1_10b0::SetVehicleData(int a0) { field = a0; }
 
 // @ 0x00a16a20
-extern char g_013eb938[];
+extern "C" char vtbl_cEditorResource[];
 struct S_00a16a20 { int v; void f(); };
-void S_00a16a20::f() { v = (int)g_013eb938; }
+void S_00a16a20::f() { v = (int)vtbl_cEditorResource; }
 
 // @ 0x00a16a30
 #pragma pack(push, 1)
@@ -105,10 +104,10 @@ struct S_00a17060 { char pad[20]; int v; int f(); };
 int S_00a17060::f() { return ++v; }
 
 // @ 0x00a171c0
-struct RetailResponsePrimitive_s00a1_71c0 {
+struct RetailResponsePrimitive {
     char pad[12]; EA::Audio::ResponseCurve m; bool SetCurveData(float const* pts, int n);
 };
-bool RetailResponsePrimitive_s00a1_71c0::SetCurveData(float const* pts, int n) { return m.SetResponseCurveData(pts, n); }
+bool RetailResponsePrimitive::SetCurveData(float const* pts, int n) { return m.SetResponseCurveData(pts, n); }
 
 // @ 0x00a18440
 struct T00a18440 { void* FUN_00a18440(void* o, int a); void m2(void* o, int a, B); };
@@ -172,11 +171,11 @@ struct NodeDtor_s00a2_1bf0 { char pad[12]; V_00a21bf0* p; void D(); };
 void NodeDtor_s00a2_1bf0::D() { V_00a21bf0* q = p; if (q) q->D(); }
 
 // @ 0x00a26fa0
-struct T_00a26fa0 {
+struct Mapped_00a2e420 {
   int pad; Anc2 a; unsigned size;
-  T_00a26fa0(const T_00a26fa0& o);
+  Mapped_00a2e420(const Mapped_00a2e420& o);
 };
-T_00a26fa0::T_00a26fa0(const T_00a26fa0& o) : a() {
+Mapped_00a2e420::Mapped_00a2e420(const Mapped_00a2e420& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
     a.parent = ((N*)((::RBTree*)this)->CloneNode((RBNode_s00a2_3360*)o.a.parent, (RBNode_s00a2_3360*)&a));
@@ -208,7 +207,7 @@ void cHashtableHeader::DoFreeNodes3(void* pBuckets, unsigned int n) {
                     void* mpHead = *(void**)((char*)this + 0x1c);
                     *(void**)pCur = mpHead; *(void**)((char*)this + 0x1c) = pCur;
                 }
-                else EASTL_allocator_deallocate(pCur);
+                else operator delete[](pCur);
             }
         }
         p[i] = 0;

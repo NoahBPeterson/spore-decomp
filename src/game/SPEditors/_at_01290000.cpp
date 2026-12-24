@@ -11,6 +11,7 @@ typedef unsigned short wchar_t;
 #include "SP/EditorBaseHelpers.h"   // cWString, used by 0x012967b0 (its mangled name must be preserved)
 #include <string.h>                 // memcpy, used by 0x0129e2e0
 #include "EA/Hash/HashString.h"
+extern float const kOne;
 
 // unnamed retail callees and globals (address in the name)
 extern "C" int atexit(void (__cdecl*)());
@@ -120,13 +121,9 @@ extern unsigned int g_015f44d4;
 // more file-scope float vectors/matrices (moved from slices)
 extern float g_15f3870[3];
 extern "C" char g_15f38dc[];
-extern const float kOne;                // 0x01485720  1.0f
 extern float g_float4_15f39a0[4];       // 0x016f39a0
 extern float g_float4_15f387c[4];       // 0x016f387c
-extern const float kDiagonal;           // 0x01485720
-extern float g_f_01485720;              // 0x01485720
 extern float g_matrix_015f39c0[16];     // 0x015f39c0
-extern float gk_1485720;                // 0x01485720
 extern unsigned g_15f3be4words[9];      // 0x015f3be4
 
 // stand-in structs, renamed from the slices so they cannot collide with header classes
@@ -377,7 +374,7 @@ void ClearVec129e170()
 // @ 0x0129e1d0
 void InitMat15f3a68()
 {
-    float k = kDiagonal;
+    float k = kOne;
     g_mat15f3a68.a00 = k; g_mat15f3a68.a01 = 0.0f; g_mat15f3a68.a02 = 0.0f;
     g_mat15f3a68.a10 = 0.0f; g_mat15f3a68.a11 = k; g_mat15f3a68.a12 = 0.0f;
     g_mat15f3a68.a20 = 0.0f; g_mat15f3a68.a21 = 0.0f; g_mat15f3a68.a22 = k;
@@ -385,7 +382,7 @@ void InitMat15f3a68()
 // @ 0x0129e230
 void FUN_0129e230()
 {
-    float d = g_f_01485720;
+    float d = kOne;
     g_matrix_015f39c0[0]  = d;
     g_matrix_015f39c0[1]  = 0.0f;
     g_matrix_015f39c0[2]  = 0.0f;
@@ -406,7 +403,7 @@ void FUN_0129e230()
 // @ 0x0129e2e0
 void FUN_0129e2e0()
 {
-    float  scale = gk_1485720;
+    float  scale = kOne;
     Mat3_s0129e2e0   m;
     m.m[0] = scale;
     m.m[1] = 0.0f;
@@ -453,3 +450,97 @@ void FUN_0129f900() { g_015f4258 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 void FUN_0129ff70() { g_015f453c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0129ff90
 void FUN_0129ff90() { g_015f44d4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// Globals this file owns
+unsigned int g_015ee3d8;   // 0x015ee3d8
+unsigned int g_015ee440;   // 0x015ee440
+unsigned int g_015ee654;   // 0x015ee654
+unsigned int g_015ee6bc;   // 0x015ee6bc
+unsigned int g_015ee8cc;   // 0x015ee8cc
+unsigned int g_015ee940;   // 0x015ee940
+unsigned int g_015eeb6c;   // 0x015eeb6c
+unsigned int g_015eebd4;   // 0x015eebd4
+unsigned int g_015eedf4;   // 0x015eedf4
+unsigned int g_015eee5c;   // 0x015eee5c
+unsigned int g_015ef06c;   // 0x015ef06c
+unsigned int g_015ef0d4;   // 0x015ef0d4
+unsigned int g_015ef2e4;   // 0x015ef2e4
+unsigned int g_015ef34c;   // 0x015ef34c
+unsigned int g_015ef55c;   // 0x015ef55c
+unsigned int g_015ef5c4;   // 0x015ef5c4
+unsigned int g_015ef7d4;   // 0x015ef7d4
+unsigned int g_015ef83c;   // 0x015ef83c
+unsigned int g_015efa4c;   // 0x015efa4c
+unsigned int g_015efab4;   // 0x015efab4
+unsigned int g_015efcc4;   // 0x015efcc4
+unsigned int g_015efd2c;   // 0x015efd2c
+unsigned int g_015eff4c;   // 0x015eff4c
+unsigned int g_015effb4;   // 0x015effb4
+unsigned int g_015f01cc;   // 0x015f01cc
+unsigned int g_015f0234;   // 0x015f0234
+unsigned int g_015f0454;   // 0x015f0454
+unsigned int g_015f04bc;   // 0x015f04bc
+unsigned int g_015f06cc;   // 0x015f06cc
+unsigned int g_015f0734;   // 0x015f0734
+unsigned int g_015f0944;   // 0x015f0944
+unsigned int g_015f09ac;   // 0x015f09ac
+unsigned int g_015f0bcc;   // 0x015f0bcc
+unsigned int g_015f0c34;   // 0x015f0c34
+unsigned int g_015f0e44;   // 0x015f0e44
+unsigned int g_015f0eac;   // 0x015f0eac
+unsigned int g_015f10bc;   // 0x015f10bc
+unsigned int g_015f1124;   // 0x015f1124
+unsigned int g_015f1334;   // 0x015f1334
+unsigned int g_015f139c;   // 0x015f139c
+unsigned int g_015f15ac;   // 0x015f15ac
+unsigned int g_015f1614;   // 0x015f1614
+unsigned int g_015f1824;   // 0x015f1824
+unsigned int g_015f188c;   // 0x015f188c
+unsigned int g_015f1a9c;   // 0x015f1a9c
+unsigned int g_015f1b04;   // 0x015f1b04
+unsigned int g_015f1d14;   // 0x015f1d14
+unsigned int g_015f1d7c;   // 0x015f1d7c
+unsigned int g_015f1f90;   // 0x015f1f90
+unsigned int g_015f1ff8;   // 0x015f1ff8
+unsigned int g_015f2204;   // 0x015f2204
+unsigned int g_015f226c;   // 0x015f226c
+unsigned int g_015f247c;   // 0x015f247c
+unsigned int g_015f24e4;   // 0x015f24e4
+unsigned int g_015f26f4;   // 0x015f26f4
+unsigned int g_015f275c;   // 0x015f275c
+unsigned int g_015f297c;   // 0x015f297c
+unsigned int g_015f29e4;   // 0x015f29e4
+unsigned int g_015f2bf4;   // 0x015f2bf4
+unsigned int g_015f2c5c;   // 0x015f2c5c
+unsigned int g_015f2e6c;   // 0x015f2e6c
+unsigned int g_015f2ed4;   // 0x015f2ed4
+unsigned int g_015f30e4;   // 0x015f30e4
+unsigned int g_015f314c;   // 0x015f314c
+unsigned int g_015f3364;   // 0x015f3364
+unsigned int g_015f33cc;   // 0x015f33cc
+unsigned int g_015f35f0;   // 0x015f35f0
+unsigned int g_015f3658;   // 0x015f3658
+unsigned int g_015f386c;   // 0x015f386c
+float g_15f3870[3];   // 0x015f3870
+float g_15f38b8[2];   // 0x015f38b8
+float g_15f38c0[3];   // 0x015f38c0
+float g_15f38cc[2];   // 0x015f38cc
+unsigned int g_15f38d4;   // 0x015f38d4
+float g_15f38ec[3];   // 0x015f38ec
+float g_15f3948[3];   // 0x015f3948
+float g_15f3954[3];   // 0x015f3954
+float g_matrix_015f39c0[16];   // 0x015f39c0
+float g_15f3a10;   // 0x015f3a10
+unsigned int g_015f3ae4;   // 0x015f3ae4
+unsigned int g_015f3b4c;   // 0x015f3b4c
+unsigned g_15f3be4words[9];   // 0x015f3be4
+unsigned int g_015f3d5c;   // 0x015f3d5c
+unsigned int g_015f3dc4;   // 0x015f3dc4
+unsigned int g_015f3fd8;   // 0x015f3fd8
+unsigned int g_015f4040;   // 0x015f4040
+unsigned int g_015f4258;   // 0x015f4258
+unsigned int g_015f42c0;   // 0x015f42c0
+unsigned int g_015f44d4;   // 0x015f44d4
+unsigned int g_015f453c;   // 0x015f453c
+float g_float4_15f387c[4];   // 0x016f387c
+float g_float4_15f39a0[4];   // 0x016f39a0

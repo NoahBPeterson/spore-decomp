@@ -11,11 +11,14 @@
 #include "EA/IO/StreamAdapter.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "map_index.h"
+#include "EA/ArgScript/cArguments.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 namespace EA {
 namespace ArgScript {
-struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
-    char const* const const* MainArguments(int) const;  // 0x00838320
-}; } }
+ } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -25,7 +28,6 @@ extern "C" int* ErrorStringCtor(int*, char const*, ...) throw(...);  // 0x0052df
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // helpers shared with the EASTL sort/heap instantiations (defined in the slice object)
-extern void* EAAllocate(unsigned int size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
 
 using EA::ResourceMan::KeyFilter;
 
@@ -194,9 +196,6 @@ struct RBValueB {
     void* value;
     RBValueB(uint32 k, void* v) : key(k), value(v) {}
 };
-RBNodeB* RBTreeIncrementB(RBNodeB* node);                                        // 0x00921580
-RBNodeB* RBTreeDecrementB(RBNodeB* node);                                        // 0x009215c0
-void RBTreeInsertB(RBNodeB* node, RBNodeB* parent, RBNodeB* anchor, int side);   // 0x009216a0
 
 struct MapIdxB {
     void* f0;            // +0
@@ -225,10 +224,10 @@ struct MapIdxB {
             side = 0;
         else
             side = 1;
-        RBNodeB* node = (RBNodeB*)EAAllocate(sizeof(RBNodeB), kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        RBNodeB* node = (RBNodeB*)operator new[](sizeof(RBNodeB), kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
         node->key = value.key;
         node->value = value.value;
-        RBTreeInsertB(node, pParent, (RBNodeB*)anchor(), side);
+        RBTreeInsert_009216a0(node, pParent, (RBNodeB*)anchor(), side);
         size++;
         return RBIterB(node);
     }
@@ -246,7 +245,7 @@ struct MapIdxB {
         if (bValueLessThanNode) {
             if (pLowerBound == (RBNodeB*)mAnchor.left)
                 return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
-            pLowerBound = RBTreeDecrementB(pLowerBound);
+            pLowerBound = (RBNodeB *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         }
         if (pLowerBound->key < value.key)
             return InsertResult(DoInsertValueImpl(pParent, value, false), true);
@@ -256,7 +255,7 @@ struct MapIdxB {
     {
         if (position.p != (RBNodeB*)mAnchor.right && position.p != anchor()) {
             RBIterB itNext(position);
-            itNext.p = RBTreeIncrementB(itNext.p);
+            itNext.p = (RBNodeB *)(RBTreeIncrement((RBNode *)itNext.p));
             if (position.p->key < value.key && value.key < itNext.p->key) {
                 if (position.p->right)
                     return DoInsertValueImpl(itNext.p, value, true);
@@ -516,43 +515,43 @@ extern "C" int __cdecl FUN_009a84f0(int a4, int a8, int a12, int a16)
     int t13;
     int t1018;
     t1000 = (int)((int)(a8));
-    t1002 = (int)((int)0);
+    t1002 = 0;
     if ((unsigned int)(t1000) > (unsigned int)0) {
         t1004 = (int)((int)(a4));
         t1005 = (int)((int)(a12));
         t1006 = (int)(t1004);
         do {
-            if ((int)*(int*)((char*)(t1006)) == t1005) {
+            if (*(int*)((char*)(t1006)) == t1005) {
                 t1011 = (int)((int)(a16));
-                if (t1011 != (int)0) {
+                if (t1011 != 0) {
                     t6 = (int)(t1002 << (int)3);
                     t1012 = (int)(t6);
-                    t1013 = (int)((int)0);
+                    t1013 = 0;
                     t1014 = (int)(t1012 - t1002);
                     t7 = (int)(t1014 << (int)2);
                     t8 = (int)(t1004 + t7);
-                    t1015 = (int)(t8 + (int)4);
-                    while ((int)*(int*)((char*)(t1015)) != (int)0 && (t1013 = (int)(t1013 + (int)1), t1015 = (int)(t1015 + (int)4), (unsigned int)(t1013) < (unsigned int)6)) {
+                    t1015 = (int)(t8 + 4);
+                    while (*(int*)((char*)(t1015)) != 0 && (t1013 = (int)(t1013 + 1), t1015 = (int)(t1015 + 4), (unsigned int)(t1013) < (unsigned int)6)) {
                     }
-                    *(int*)((char*)(t1011)) = (int)(t1013);
+                    *(int*)((char*)(t1011)) = t1013;
                 }
                 t11 = (int)(t1002 << (int)3);
                 t1016 = (int)(t11);
                 t1017 = (int)(t1016 - t1002);
                 t12 = (int)(t1017 << (int)2);
                 t13 = (int)(t1004 + t12);
-                t1018 = (int)(t13 + (int)4);
+                t1018 = (int)(t13 + 4);
                 return (int)(t1018);
             }
-            t1002 = (int)(t1002 + (int)1);
-            t1006 = (int)(t1006 + (int)28);
+            t1002 = (int)(t1002 + 1);
+            t1006 = (int)(t1006 + 28);
         } while ((unsigned int)(t1002) < (unsigned int)(t1000));
     }
     t1007 = (int)((int)(a16));
-    if (t1007 != (int)0) {
-        *(int*)((char*)(t1007)) = (int)((int)0);
+    if (t1007 != 0) {
+        *(int*)((char*)(t1007)) = 0;
     }
-    t1009 = (int)((int)0);
+    t1009 = 0;
     return (int)(t1009);
 }
 
@@ -587,7 +586,7 @@ uint32 PackFourCC(const char* p)
 
 // declarations shared with _at_009f0000.cpp (moved with the functions below)
 struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (thiscall, ret 8)
-struct FUN_009b3010 { void reset(); };                // 0x009b3010 (thiscall)
+namespace nSPCreatureAnim { struct creature_part_caps_holder { void RecomputeCreature(); }; } using ::nSPCreatureAnim::creature_part_caps_holder;                // 0x009b3010 (thiscall)
 extern void* gFeedbackNameTree;
 extern void* gBehaviorKeyTree;
 extern void* gDefaultBehavior;
@@ -647,7 +646,7 @@ void BehaviorTableExpand(int self)
             }
         }
     }
-    ((FUN_009b3010*)p)->reset();
+    ((creature_part_caps_holder*)p)->RecomputeCreature();
 }
 
 // @ 0x009fc220
@@ -690,7 +689,7 @@ extern "C" void BehaviorTableDedup(int self) throw(...)
     };
     BehaviorTableExpand(self);
     ((BT*)self)->dedup();
-    ((FUN_009b3010*)self)->reset();
+    ((creature_part_caps_holder*)self)->RecomputeCreature();
 }
 
 // @ 0x009fc310
@@ -1068,7 +1067,7 @@ static __forceinline void ElemInitCopy_s009fcac0(Elem14_s009fcac0* d, const Elem
     uint32 n = (uint32)((char*)s.e - (char*)s.b);
     d->b = d->e = d->c = 0;
     if (n + 1 > 1) {
-        d->b = EAAllocate(n + 1, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        d->b = operator new[](n + 1, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
         d->c = (char*)d->b + (n + 1);
     } else {
         d->b = g_emptyStr;
@@ -1116,7 +1115,7 @@ void cDeformSpecBlockCommand_s009fcb30::Execute(ArgArgs* args)
             CxxThrowException(&buf, &g_TI_cError);
         }
         *(uint32*)((char*)(*(void**)((char*)this + 0x30)) + 4) = fourcc;
-        void* p = EAAllocate(0x14, "Anim/partscaps/deformdesc", 0, 0, 0, 0);
+        void* p = operator new[](0x14, "Anim/partscaps/deformdesc", 0, 0, 0, 0);
         if (p != 0) { p = (char*)p; *(uint32*)p = 0; *(uint32*)((char*)p + 4) = 0; *(uint32*)((char*)p + 8) = 0; }
         else p = 0;
         *(void**)((char*)(*(void**)((char*)this + 0x30)) + 8) = p;
@@ -1133,22 +1132,22 @@ struct DescVec16_s009fcc10 {
 };
 struct InsertIter16_s009fcc10 { Desc16_s009fcc10* mpCurrent; InsertIter16_s009fcc10() : mpCurrent(0) {} };
 struct InsertTag16_s009fcc10 {};
-extern InsertIter16_s009fcc10 InsertUninitCopy_s009fcc10(const Desc16_s009fcc10* first, const Desc16_s009fcc10* last, Desc16_s009fcc10* dest, InsertTag16_s009fcc10);   // 0x007f1890
-extern void InsertUninitFillN_s009fcc10(Desc16_s009fcc10* dest, unsigned n, const Desc16_s009fcc10* value, InsertTag16_s009fcc10);   // 0x0088f820
-extern void* UninitMove16_s009fcc10(const void* first, const void* last, void* dst);   // 0x00c7ea30
-extern void CopyBackward16_s009fcc10(void* dst, void* first, void* last);   // 0x00edba80
-extern void Fill16_s009fcc10(void* first, void* last, const void* value);   // 0x00898580
+extern "C" InsertIter16_s009fcc10 UninitCopy16(const Desc16_s009fcc10* first, const Desc16_s009fcc10* last, Desc16_s009fcc10* dest, InsertTag16_s009fcc10);   // 0x007f1890
+extern "C" void FUN_0088f820(Desc16_s009fcc10* dest, unsigned n, const Desc16_s009fcc10* value, InsertTag16_s009fcc10);   // 0x0088f820
+extern int *UninitMove16_s009fcc10(int *first, int *last, int *dst);   // 0x00c7ea30
+extern "C" void do_copy_00edba80(void* dst, void* first, void* last);   // 0x00edba80
+extern "C" void FUN_00898580(void* first, void* last, const void* value);   // 0x00898580
 static __forceinline Desc16_s009fcc10* UninitCopyTail_s009fcc10(Desc16_s009fcc10* first, Desc16_s009fcc10* last, Desc16_s009fcc10* dest)
 {
     InsertTag16_s009fcc10 tag;
-    const InsertIter16_s009fcc10 i(InsertUninitCopy_s009fcc10(first, last, dest, tag));
+    const InsertIter16_s009fcc10 i(UninitCopy16(first, last, dest, tag));
     return i.mpCurrent;
 }
-static __forceinline Desc16_s009fcc10* CopyTail_s009fcc10(Desc16_s009fcc10* first, Desc16_s009fcc10* last, Desc16_s009fcc10* dest) { return (Desc16_s009fcc10*)UninitMove16_s009fcc10(first, last, dest); }
+static __forceinline Desc16_s009fcc10* CopyTail_s009fcc10(Desc16_s009fcc10* first, Desc16_s009fcc10* last, Desc16_s009fcc10* dest) { return (Desc16_s009fcc10*)UninitMove16_s009fcc10((int *)first, (int *)last, (int *)dest); }
 static __forceinline void UninitFillTail_s009fcc10(Desc16_s009fcc10* dest, unsigned n, const Desc16_s009fcc10* value)
 {
     InsertTag16_s009fcc10 tag;
-    InsertUninitFillN_s009fcc10(dest, n, value, tag);
+    FUN_0088f820(dest, n, value, tag);
 }
 
 // @ 0x009fcc10
@@ -1162,21 +1161,21 @@ void DescVec16_s009fcc10::DoInsertValues(Desc16_s009fcc10* position, uint32 n, c
             if (n < nExtra) {
                 UninitCopyTail_s009fcc10(pEnd - n, pEnd, pEnd);
                 end += n;
-                CopyBackward16_s009fcc10(position, pEnd - n, pEnd);
-                Fill16_s009fcc10(position, position + n, &temp);
+                do_copy_00edba80(position, pEnd - n, pEnd);
+                FUN_00898580(position, position + n, &temp);
             } else {
                 UninitFillTail_s009fcc10(pEnd, n - nExtra, &temp);
                 end += n - nExtra;
                 UninitCopyTail_s009fcc10(position, pEnd, end);
                 end += nExtra;
-                Fill16_s009fcc10(position, pEnd, &temp);
+                FUN_00898580(position, pEnd, &temp);
             }
         }
     } else {
         const unsigned nPrevSize = (unsigned)(end - begin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        Desc16_s009fcc10* const pNewData = nNewSize ? (Desc16_s009fcc10*)EAAllocate(nNewSize * sizeof(Desc16_s009fcc10), kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        Desc16_s009fcc10* const pNewData = nNewSize ? (Desc16_s009fcc10*)operator new[](nNewSize * sizeof(Desc16_s009fcc10), kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1) : 0;
         Desc16_s009fcc10* pNewEnd = CopyTail_s009fcc10(begin, position, pNewData);
         UninitFillTail_s009fcc10(pNewEnd, n, &value);
         pNewEnd = CopyTail_s009fcc10(position, end, pNewEnd + n);
@@ -1228,7 +1227,7 @@ static __forceinline void ElemInitRange_s009fd3d0(Elem14_s009fcac0* d, const cha
 {
     const uint32 n = (uint32)(last - first) + 1;
     if (n > 1) {
-        d->b = EAAllocate(n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
+        d->b = operator new[](n, kAllocTagPartsCaps, 0, 0, kEastlAllocFile, 0xd1);
         d->e = d->b;
         d->c = (char*)d->b + n;
     } else {
@@ -1368,7 +1367,6 @@ void partial_sort_elem(void* first, void* middle, void* last, CapCmp compare)
 }
 
 // tagged-vector copy instantiation (slice s009fd7f0)
-extern "C" void* __cdecl FUN_011e0744_s009fd7f0(void* destination, const void* source, unsigned int byteCount);  // 0x011e0744
 namespace tagged_vector {
 struct AllocationState_s009fd7f0 { uint32 mWords[2]; };
 struct CopyVectorStorage_s009fd7f0 {
@@ -1382,7 +1380,7 @@ struct CopyVectorStorage_s009fd7f0 {
 };
 template <class T> static __forceinline T* CopyRange_s009fd7f0(const T* first, const T* last, T* destination)
 {
-    return (T*)FUN_011e0744_s009fd7f0(destination, first, (uint32)((const char*)last - (const char*)first)) + (last - first);
+    return (T*)memcpy(destination, first, (uint32)((const char*)last - (const char*)first)) + (last - first);
 }
 struct CopyVector_s009fd7f0 : CopyVectorStorage_s009fd7f0 {
     CopyVector_s009fd7f0(const CopyVector_s009fd7f0& source)
@@ -1868,13 +1866,9 @@ uint32* MapIdxC::insert(const uint32& key)
     return (uint32*)&itLower.p->value;
 }
 
-struct SimpleVec32_s009fe6c0 {
+struct SpUIntVector {
     uint32* begin; uint32* end; uint32* cap;
     void DoInsertValue(uint32* pos, const uint32* value);                // 0x004558a0
-};
-struct MapIdxC_s009fe6c0 {
-    void* f0; void* anchor0; void* anchor1; void* root; void* f10; uint32 size;
-    uint32* insert(const uint32& key);                                   // 0x009fe560
 };
 struct DescVec16_s009fe6c0 {
     char* begin; char* end; char* cap;
@@ -1884,7 +1878,6 @@ struct DescVec16_s009fe6c0 {
 union Int32Bits { int32_t i; uint32 u; float f; };
 
 // 0x00838320 overload used by the capabilities command (returns the argument count through n)
-struct ArgArgsN_s009fe610 { const char** MainArguments(int* n, int a, int b); };  // 0x00838320
 struct cSetCapabilitiesCommand_s009fe610 {
     char pad4[4];
     void* p4;
@@ -1899,12 +1892,12 @@ void cSetCapabilitiesCommand_s009fe610::Execute(ArgArgs* args)
     if (g_ThresholdLimit >= pc->thr)
         return;
     int n;
-    const char** a = ((ArgArgsN_s009fe610*)args)->MainArguments(&n, 0, 0x7fffffff);
+    const char** a = (const char **)(((EA::ArgScript::cArguments*)args)->MainArguments(&n, 0, 0x7fffffff));
     uint32 fourcc = PackFourCC(a[0]);
     for (int i = 1; i < n; ++i) {
         uint32 val = fourcc;
         uint32 k = PackFourCC(a[i]);
-        SimpleVec32_s009fe6c0* v = (SimpleVec32_s009fe6c0*)((MapIdxC_s009fe6c0*)g_CapabilityExtraMap)->insert(k);
+        SpUIntVector* v = (SpUIntVector*)((MapIdxC*)g_CapabilityExtraMap)->insert(k);
         uint32* p = v->end;
         if (p < v->cap) {
             v->end = p + 1;
@@ -1970,7 +1963,7 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
             int32_t key, count;
             EA::IO::ReadInt32(stream, &key, 1, 0);
             EA::IO::ReadInt32(stream, &count, 1, 0);
-            SimpleVec32_s009fe6c0* v = (SimpleVec32_s009fe6c0*)((MapIdxC_s009fe6c0*)g_CapabilityExtraMap)->insert(key);
+            SpUIntVector* v = (SpUIntVector*)((MapIdxC*)g_CapabilityExtraMap)->insert(key);
             for (uint32 j = 0; j < count; ++j) {
                 Int32Bits val;
                 EA::IO::ReadInt32(stream, &val.i, 1, 0);
@@ -1998,7 +1991,7 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
             uint32 count = 0;
             uint32* n = (uint32*)t->insert(key);
             if (n[0] == 0) {
-                char* p = (char*)EAAllocate(0x14, "Anim/deformdesc", 0, 0, 0, 0);
+                char* p = (char*)operator new[](0x14, "Anim/deformdesc", 0, 0, 0, 0);
                 if (p) {
                     *(uint32*)p = 0;
                     *(uint32*)(p + 4) = 0;

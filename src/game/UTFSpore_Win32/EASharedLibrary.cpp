@@ -21,7 +21,6 @@ extern "C" char g_13f65b4[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 // retail callees defined elsewhere with C linkage (declare exactly as the definer spells them)
 extern "C" void* FUN_0062ffd0(void* first, void* last, void* result) throw(...);  // 0x0062ffd0 copy_impl::do_copy
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);  // 0x00d018d0 erase 8-byte pairs
@@ -42,6 +41,10 @@ extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
+extern "C" char const kEastlTag[];
+extern "C" char const kEastlAllocFile[];
+extern wchar_t gEmptyString16[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
     void f();  // 0x005c6710
 };
@@ -52,7 +55,6 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -107,7 +109,7 @@ class sp_vector {
   }
   T* insert(T* position, const T& value);
   T* erase(T* first, T* last) {  // trivially copyable T
-    EASTL_memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+    memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
     mpEnd -= (last - first);
     return first;
   }
@@ -167,7 +169,6 @@ extern "C" __declspec(dllimport) int   __stdcall FreeLibrary(void*);
 #pragma intrinsic(__rdtsc)
 extern "C" char g_143e9d8[];    // 0x0143e9d8 (SharedLibraryRegistry vftable)
 extern "C" char g_143ea00[];    // 0x0143ea00 (SharedLibrary vftable)
-extern "C" wchar_t g_1667bac[]; // 0x01667bac (empty-path sentinel)
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);  // 0x00f473a0
@@ -186,21 +187,21 @@ public:
 }
 namespace EA {
 struct ILibraryCommand {
-    virtual void v0();                                        // +0x00
-    virtual int  AddRef();                                    // +0x04
-    virtual int  Release();                                   // +0x08
-    virtual void v10();                                       // +0x0c
-    virtual bool v11();                                       // +0x10
-    virtual char v14(int);                                    // +0x14
-    virtual char v18(int);                                    // +0x18
+    virtual void v0() = 0;                                        // +0x00
+    virtual int  AddRef() = 0;                                    // +0x04
+    virtual int  Release() = 0;                                   // +0x08
+    virtual void v10() = 0;                                       // +0x0c
+    virtual bool v11() = 0;                                       // +0x10
+    virtual char v14(int) = 0;                                    // +0x14
+    virtual char v18(int) = 0;                                    // +0x18
     virtual int  IsLoaded();                                  // +0x1c
-    virtual char CanReload();                                 // +0x20
-    virtual void v24(void*, void*);                           // +0x24
-    virtual void v28();                                       // +0x28
-    virtual bool ExecuteCommand(const char*, void*, int, int, int);  // +0x2c
-    virtual void v30();                                       // +0x30
-    virtual const wchar_t* GetName();                         // +0x34
-    virtual void v38();                                       // +0x38
+    virtual char CanReload() = 0;                                 // +0x20
+    virtual void v24(void*, void*) = 0;                           // +0x24
+    virtual void v28() = 0;                                       // +0x28
+    virtual bool ExecuteCommand(const char*, void*, int, int, int) = 0;  // +0x2c
+    virtual void v30() = 0;                                       // +0x30
+    virtual const wchar_t* GetName() = 0;                         // +0x34
+    virtual void v38() = 0;                                       // +0x38
 };
 }
 namespace EA {
@@ -829,18 +830,18 @@ extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a
 // The registry's own layout for the constructor and scalar deleting destructor: it mirrors the
 // retail object (vptr, vector at +8, mutex at +0x20) without redefining any header class.
 namespace EA {
-struct ObjectVector_s009368f0 {
+} struct cVectorBase {
     void* mpBegin;   // +0x00
     void* mpEnd;     // +0x04
     void* mpCap;     // +0x08
-    ObjectVector_s009368f0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    cVectorBase() : mpBegin(0), mpEnd(0), mpCap(0) {}
     void Destruct();   // 0x005c7f10
-};
+}; namespace EA { using ::cVectorBase;
 class SharedLibraryRegistry_s009368f0 {
 public:
-    virtual void v0();
+    virtual void v0() = 0;
     int m04;                                  // +0x04
-    ObjectVector_s009368f0 mSharedLibraries;  // +0x08
+    cVectorBase mSharedLibraries;  // +0x08
     int m14, m18, m1c;                        // +0x14 .. +0x1c
     Thread::Mutex_s0093_6090 mMutex;          // +0x20
     SharedLibraryRegistry_s009368f0();           // 0x009368f0
@@ -934,9 +935,9 @@ EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b)
     *(void**)this = (void*)g_143ea00;   // SharedLibrary vftable
     mHandle = 0;
     _ReadWriteBarrier();
-    mpPathBegin = g_1667bac;
-    mpPathEnd = g_1667bac;
-    mpPathCap = g_1667bac + 1;
+    mpPathBegin = gEmptyString16;
+    mpPathEnd = gEmptyString16;
+    mpPathCap = gEmptyString16 + 1;
     _ReadWriteBarrier();
     mHandlers.mpBegin = 0;
     mHandlers.mpEnd = 0;
@@ -960,10 +961,7 @@ EA::SharedLibrary_s0093_6090::~SharedLibrary_s0093_6090()
     *(void**)this = (void*)g_13f65b4;   // ILibraryCommand vftable
 }
 
-extern "C" void* __cdecl EASTL_allocator_allocate(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 extern "C" void* __cdecl memcpy(void* destination, const void* source, size_t count);
-extern const char kLibraryVectorName[];   // 0x013f2150
-extern const char kLibraryVectorFile[];   // 0x013ebb38
 typedef EA::AutoRefCount<EA::SharedLibrary> LibraryRef;
 // eastl::copy_backward
 static __declspec(noinline) LibraryRef* CopyLibrariesBackward(LibraryRef* first, LibraryRef* last, LibraryRef* result)
@@ -1000,7 +998,7 @@ __declspec(noinline) void LibraryRefVector::DoInsertValue(LibraryRef* position, 
     } else {
         const unsigned oldCapacity = (unsigned)(mpEnd - mpBegin);
         const unsigned newCapacity = oldCapacity > 0 ? 2 * oldCapacity : 1;
-        LibraryRef* const newBegin = newCapacity ? (LibraryRef*)EASTL_allocator_allocate(newCapacity * sizeof(LibraryRef), kLibraryVectorName, 0, 0, kLibraryVectorFile, 0xd1) : 0;
+        LibraryRef* const newBegin = newCapacity ? (LibraryRef*)operator new[](newCapacity * sizeof(LibraryRef), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         LibraryRef* newEnd = (LibraryRef*)memcpy(newBegin, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
         ::new (newEnd) LibraryRef(value);
         ++newEnd;

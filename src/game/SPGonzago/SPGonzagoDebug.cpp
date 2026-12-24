@@ -18,9 +18,13 @@
 #include "EA/Swarm/SerializeHelpers.h"
 #include "eastl/string.h"
 #include <xmmintrin.h>
+extern "C" const char kAppZoneName[];
+extern "C" void* const kRefCountBaseVtbl[];
+extern wchar_t gEmptyString16[];
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
     void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+public: void AddAnonDescription(EA::ArgScript::cArguments* args, int a, int b, bool c);
 };
 struct Vec3;
 Vec3* CopyVec3Range(Vec3*, Vec3*, Vec3*);  // 0x007ec550
@@ -49,7 +53,7 @@ struct String8 {
 
 // ---- items of slice s007ec220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1414388[];
-extern int g_1667bac; extern "C" int g_1667bae;  // 0x01667bae
+extern "C" int g_1667bae;  // 0x01667bae
 extern float g_1639970, g_1639974;
 #undef REGISTER_TEXT_CMD
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
@@ -128,7 +132,6 @@ struct EffGuard {
   }
 };
 struct EffParserOps {
-  void AddAnonDescription(void* args, int a, void* eff, int b);   // 0xa6fd40
 };
     void operator delete(void*); // 0x00f47380
 // ---- items of slice s007ec220 end
@@ -182,8 +185,8 @@ extern "C" void* WriteVec3Vec(void* writer, Vec3Vec* v)
 // @ 0x007ec5e0
 SwarmEffect::SwarmEffect()
 : f04(0), f08(0),
-      f0c((uint32_t)(size_t)&g_1667bac),
-      f10((uint32_t)(size_t)&g_1667bac),
+      f0c((uint32_t)(size_t)&gEmptyString16),
+      f10((uint32_t)(size_t)&gEmptyString16),
       f14((uint32_t)(size_t)&g_1667bae),
       f20(0xffffffff), f24(0xffffffff), f28(12.0f),
       f30(0xffffffff), f34(0xffffffff),
@@ -196,7 +199,6 @@ SwarmEffect::SwarmEffect()
 
 // unnamed retail callee and global used by 0x007ec660 (address in the name)
 extern "C" int __cdecl FUN_00f47380(...);   // 0x00f47380 (operator delete)
-extern "C" unsigned char g_013ef094[];     // 0x013ef094
 
 // @ 0x007ec660
 extern "C" int __fastcall FUN_007ec660(char* self, int edx_unused)
@@ -237,7 +239,7 @@ extern "C" int __fastcall FUN_007ec660(char* self, int edx_unused)
             t1015 = (int)FUN_00f47380((unsigned int)(t1015));
         }
     }
-    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1002)) = (int)((int)kRefCountBaseVtbl);
     return (int)(t1015);
 }
 
@@ -268,7 +270,6 @@ extern "C" void WriteSwarmEffect(EA::IO::IStream* writer, char* e)
 // eastl::vector<Vec3> helpers retail calls (cdecl; the copy helpers return their end through *out and read four of
 // the five words pushed)
 extern "C" char kEastlAllocFile[];   // EASTL allocator.h path  // 0x013ebb38
-extern "C" char DAT_013ebc58[];   // "App"  // 0x013ebc58
 extern "C" void __cdecl FUN_00951740(Vec3** out, Vec3* first, Vec3* last, Vec3* dst, Vec3* tag);   // 0x00951740
 extern "C" void __cdecl FUN_00abced0(Vec3* first, Vec3* last, Vec3* destEnd);                      // 0x00abced0 copy_backward
 extern "C" void __cdecl FUN_00a177f0(Vec3* first, Vec3* last, const Vec3* value);                  // 0x00a177f0 fill
@@ -304,7 +305,7 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
     uint32_t nCount = (uint32_t)(((char*)mpEnd - (char*)mpBegin) / 0xc);
     uint32_t nNewCap = nCount > 0 ? nCount * 2 : 1;
     uint32_t nNeed = nNewCap > nCount + n ? nNewCap : nCount + n;
-    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
     Vec3* mid = CopyVec3Range(mpBegin, position, data);
     CopyVec12(mid, n, value);
     Vec3* tail = CopyVec3Range(position, mpEnd, mid + n);
@@ -336,7 +337,7 @@ void GroupModelCommand::Execute(void* args)
       void** q = ((void**)A->OptionArguments((const char*)0x13f293c, 1));
       if (q) eff->f28 = ArgToFloat(*(void**)((char*)this + 4), *q);
       if (A->HasFlag((const char*)0x14143bc)) eff->f08 |= 1;
-      ((EffParserOps*)*(void**)((char*)this + 0xc))->AddAnonDescription(args, 0x2f, eff, 0);
+      ((cEffectsParser_s00a6_f110__g7*)((EffParserOps*)*(void**)((char*)this + 0xc)))->AddAnonDescription((EA::ArgScript::cArguments *)(args), (int)(0x2f), (int)(eff), (bool)(0));
     }
     return;
   }

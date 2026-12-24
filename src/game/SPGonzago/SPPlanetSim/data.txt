@@ -3,3 +3,8 @@
 015b52b0 gOrnamentDataVarList
 015b4e38 gDefaultOrnamentRotation
 01667bac eastl::gEmptyString16
+015ae888 gSimulatorAttributes
+015b4f28 SP::gVehicleVarList
+015b5018 SP::gBuildingVarList
+015b5510 SP::gCityVarList
+015b59c0 SP::gCivVarList

@@ -1,3 +1,25 @@
+// real functions defined elsewhere in src/game
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }
+namespace SP { class cICheatManager; }
+namespace SP { ::SP::cICheatManager* CheatManager(); }
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }
+namespace SP { class cSPSpaceTrading; }
+namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }
+namespace SP { void* MissionUI(); }
+namespace SP { void* PlantSpeciesManager(); }
+namespace SP { void* AnimalSpeciesManager(); }
+namespace SP { class cSPSpaceGfx; }
+namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }
+namespace SP { void* GetCommManager(); }
+namespace SP { void* TribeRelationshipManager(); }
+namespace SP { void* GetMissionManager(); }
+namespace SP { unsigned int GetActiveStarID(); }
+namespace SP { void* GetActivePlanet(); }
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
 // src/game/SPGonzago/SPSpaceCheats.cpp -- migrated from slice(s) s01023fc0, s01025840, s01024fd0, s01021e50 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPSpaceCheats.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -31,6 +53,16 @@ using SP::cSPGameDataUFO;
 #include "SP/cPropertyList.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/PropertyHelpers.h"
+int GetUniverseContext();                           // 0x01021080
+struct PtrVec; struct cSim { PtrVec* GetNouns(); };
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+class cRewardTierOwner; extern cRewardTierOwner* gSimUniverse;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
+extern wchar_t gEmptyString16[];
+class cSPMission;
+namespace SP { class cEmpire; }
+struct Triple;
+extern "C" __declspec(dllimport) int __cdecl tolower(int c);
 struct SimCivObject_c7;
 void GetTurretAndBuildingCounts(SimCivObject_c7 *, int *, int *);
 void TravelToStar(int);
@@ -112,6 +144,7 @@ struct cVector3 {
 class cCivData {
 public:
     cVector3* GetCities();
+public: unsigned int GetColorID() const;
 };
 cVector3* g_pCityReferencePoint = nullptr;                  // 0x16ddb34
 class cSPSimulatorUFO {
@@ -134,7 +167,6 @@ void* GetUFOSimulator_s0102_1e50();
 
 // ---- items of slice s01024fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, unsigned);
-extern void* gSimUniverse;                                    // 0x16dc798
 float g_f100 = 100.0f;                                          // 0x13ec4d0  100.0f
 float g_f50 = 25.0f;                                           // 0x13ebc5c   50.0f
 float g_f1_1 = 1.1f;                                          // 0x13ef54c    1.1f
@@ -158,18 +190,10 @@ struct SetInt {                                  // eastl::set<int>  (0x1c)
     SetInt(const SetInt& x);                     // 0x7d0ac0
     ~SetInt() { DoNukeSubtree(mAnchor.mpNodeParent); }
 };
-void UninitCopyFill(SetInt* p, u32 n, const SetInt& v);      // 0x10249c0
-void AssignRange(SetInt* first, SetInt* last, SetInt* dest); // 0x1023180
-SetInt* UninitMove(SetInt* first, SetInt* last, SetInt* dest);// 0x1023230
-void CopyRange(SetInt* first, SetInt* last, SetInt* dest);   // 0x10233e0
-SetInt* CopyBackward(SetInt* first, SetInt* last, SetInt* dest); // 0x1023460
-void FillRange(SetInt* first, SetInt* last, const SetInt& v);// 0x1024e60
-void* DoAlloc28(u32 n, const char*, int, int, const char*, int); // 0xf473a0
 void  DoFree28(void* p);                                     // 0xf47380
 inline SetInt* AllocSetInt(u32 n)
 {
-    return n ? (SetInt*)DoAlloc28(n * 0x1c, "Simulator", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+    return n ? (SetInt*)operator new[](n * 0x1c, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
              : 0;
 }
 struct VecSet {                                  // eastl::vector<eastl::set<int> >
@@ -193,7 +217,6 @@ struct cCommandRaidCheat {
     void Execute(cArguments* args);               // 0x10251e0
 };
 void* FUN_01021260();                                         // 0x1021260  GetActivePlanet
-int   FUN_01021080();                                         // 0x1021080  GetUniverseContext
 struct cPlanetRecT;
 struct cSpaceGameT;
 struct cStarManagerT;
@@ -203,15 +226,15 @@ struct cPlanetModelT;
 struct cPoolHolderT;
 cSpaceGameT* FUN_01021240();                                  // 0x1021240  cSPMission::IsArchived
 cPoolHolderT* FUN_00fd9c60();                                 // 0xfd9c60
-void* FUN_0102acb0(int a, void* b, void* c);                  // 0x102acb0  CreateUFO
-cStarManagerT* FUN_00b3d2a0();                                // 0xb3d2a0  StarManager
+extern "C" void* SP_CreateUFO(int a, void* b, void* c) throw(...);                  // 0x102acb0  CreateUFO
+
 cNounMgrT* FUN_00b3d300();                                    // 0xb3d300  NounManager
-cPlanetModelT* FUN_00b3d350();                                // 0xb3d350  PlanetModel
+static __forceinline cPlanetModelT* FUN_00b3d350() { return (cPlanetModelT*)::SP::PlanetModel(); }
 cUfoSimT* FUN_00ffbe50();                                     // 0xffbe50  GetUFOSimulator
 struct cMissionMgrT;
-cMissionMgrT* GetMissionManager();                            // 0xfeb9f0
+
 struct cInventoryT {
-    float FUN_00c37120();                                     // 0xc37120
+    float GetReach();                                     // 0xc37120
 };
 struct cUfoSimT {
     cInventoryT* FUN_00a1ad60();                              // 0xa1ad60  GetPlayerInventory
@@ -221,12 +244,10 @@ struct cAutoRefT {                                            // EA::AutoRefCoun
     cAutoRefT& FUN_00b5f950(void* v);                         // 0xb5f950  operator=
 };
 struct cSpaceGameT {
-    void* FUN_00b1fdb0();                                     // 0xb1fdb0  GetAvatar
-    void* FUN_00bba790();                                     // 0xbba790  GetPlanetRecords
 };
 struct cPlanetRecT {
     u32   FUN_00b8dab0();                                     // 0xb8dab0
-    cSpaceGameT* FUN_00b8de30();                              // 0xb8de30  cBioElemSort
+    cSpaceGameT* SortBanners();                              // 0xb8de30  cBioElemSort
 };
 struct cStarManagerT {
     void  FUN_00bb57b0(void* a, int b);                       // 0xbb57b0
@@ -240,23 +261,23 @@ struct cPlanetModelT {
     void* FUN_00b7f190(void* out, void* in);                  // 0xb7f190  BuildSurfaceOrientation
 };
 struct cMissionMgrT {
-    void* FUN_00fec590(u32 id, void* planetRec, void* empire, int zero); // 0xfec590  CreateMissionFromID
+    cSPMission *FUN_00fec590(unsigned int id, unsigned int planetRec, unsigned int empire, unsigned int zero); // 0xfec590  CreateMissionFromID
 };
-struct cSlotPoolT {
-    bool FUN_0102f660(int* v);                                // 0x102f660
+struct cSlotPool_s0102_f0d0 {
+    bool Take(Triple *v);                                // 0x102f660
 };
 struct cPoolHolderT {
     u8 pad0[0x160];
-    cSlotPoolT* mpPool160;                                    // +0x160
+    cSlotPool_s0102_f0d0* mpPool160;                                    // +0x160
 };
 struct cMembersT {
     void FUN_00be3850();                                      // 0xbe3850  FaceTarget
     struct PtrVec2 { void** mpBegin; void** mpEnd; }* FUN_00c8e810();   // 0xc8e810  GetMembers
 };
-struct cRaidEventT {
+struct cRaidEvent {
     u8 pad0[0x21e];
     u8 mFlag21e;                                              // +0x21e
-    void FUN_00c5b370(int t);                                 // 0xc5b370  SetTarget
+    void SetTargetEmpire(SP::cEmpire *t);                                 // 0xc5b370  SetTarget
     void FUN_00c47180(void* a);                               // 0xc47180
     int  FUN_00c5b530();                                      // 0xc5b530  GenerateBomberCount
     void FUN_00c5b390(int n);                                 // 0xc5b390
@@ -275,11 +296,11 @@ struct cUfoT {                                                // created UFO (pa
     u8    pad0[0x68c];
     cAutoRefT mRefCounted68c;                                 // +0x68c
     void FUN_00c3aa40(void* pos, void* orientation);          // 0xc3aa40
-    void FUN_00c3daa0(float f);                               // 0xc3daa0
+    void func3daa0(float f);                               // 0xc3daa0
 };
 struct V3Cheat { float x, y, z; };
-struct cSimulatorUniverseT {
-    void RemoveRaid(int a, u32 id, u32 what);                 // 0x100e780
+struct cSimulatorUniverse {
+    bool RemoveRaid(int a, int id, int what);                 // 0x100e780
     void FUN_01012aa0(void* empire, u32 id);                  // 0x1012aa0
 };
 struct Field34Base {};
@@ -300,12 +321,10 @@ struct T14 {
     T14& operator=(const T14&);             // 0x50d4e0
 };
 void  MoveBackward14(T14* first, T14* last, T14* dest);        // 0x758b20
-void* DoAlloc14(u32 n, const char*, int, int, const char*, int); // 0xf473a0
 void  DoFree14(void* p);                                       // 0xf47380
 inline T14* AllocT14(u32 n)
 {
-    return n ? (T14*)DoAlloc14(n * 0x14, "Simulator", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+    return n ? (T14*)operator new[](n * 0x14, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
              : 0;
 }
 inline T14* UninitMove14(T14* first, T14* last, T14* dest)
@@ -357,7 +376,6 @@ inline int FloatToIntRound(float f)
 inline float Max(float a, float b) { return a > b ? a : b; }
 inline float Min(float a, float b) { return a < b ? a : b; }
 namespace eastl {
-extern wchar_t gEmptyString16[2];   // 0x01667BAC
 }
 namespace eastl {
 class allocator_s0102_5840 { public:
@@ -556,16 +574,8 @@ namespace EA {
 eastl::string16_s0102_5840 ConvertToString16(const eastl::sim_string& s);  // 0x0093C6D0 (same function, Simulator-allocator string)
 }
 namespace EA {
-namespace Hash {
-}
-}
-namespace EA {
 namespace Locale {
  bool StringEqualsNoCase(const eastl::string16_s0102_5840* a, const eastl::string16_s0102_5840* b);   // 0x0087D9A0
-}
-}
-namespace EA {
-namespace Random {
 }
 }
 namespace EA {
@@ -786,10 +796,10 @@ namespace SP {
 class cPlanet_s0102_5840;
 }
 namespace SP {
-class cStarRecord_s0102_5840;
+class cPlayerInner_s00bb_9be0;
 }
 namespace SP {
-class cEmpire_s0102_5840;
+struct cPlayer_s00c7_5e70;
 }
 namespace SP {
 class cPlanetRecord_s0102_5840 {
@@ -803,7 +813,7 @@ public:
     eastl::vector_s0102_5840<ResourceKey> mAnimalSpecies;                  // +0xD0
     bool IsDestroyed();                                         // 0x00B8D970
     const ResourceKey& GetSpiceKey();                           // 0x00B8DAD0
-    cStarRecord_s0102_5840* GetStarRecord();                               // 0x00B8DE30
+    cPlayerInner_s00bb_9be0* GetStarRecord();                               // 0x00B8DE30
     void SetName(const eastl::string16_s0102_5840& name);                  // 0x00B8E3F0
     const eastl::string16_s0102_5840& GetName();                           // 0x00ECDBA0
     uint32_t GetTerrainID();                                    // 0x00B8D8E0
@@ -824,7 +834,7 @@ struct cPlanetData {
 };
 }
 namespace SP {
-void RebuildPlanetData(cPlanetData* data, int techLevel);       // 0x00B96F40
+extern "C" void FUN_00b96f40(cPlanetData* data, int techLevel) throw(...);       // 0x00B96F40
 }
 namespace SP {
 class cEllipticalOrbit_s0102_5840 { public:
@@ -899,11 +909,11 @@ virtual void vfBC();
     uint32_t GetSeed();                                         // 0x00C70FB0
     void ClearCities();                                         // 0x00C710E0
     void ClearVehicles();                                       // 0x00C71100
-    cEmpire_s0102_5840* GetEmpire();                                       // 0x00C71E30
+    cPlayer_s00c7_5e70* GetEmpire();                                       // 0x00C71E30
 };
 }
 namespace SP {
-class cStarRecord_s0102_5840 {
+class cPlayerInner_s00bb_9be0 {
 public:
     virtual void vf00();
     virtual int Release();                                      // +0x04
@@ -921,13 +931,13 @@ namespace SP {
 class cStar_s0102_5840 {
 public:
     char pad0[0x48];
-    cStarRecord_s0102_5840* mpStarRecord;                                  // +0x48
+    cPlayerInner_s00bb_9be0* mpStarRecord;                                  // +0x48
     const Vector3& GetPosition();                               // 0x00C8B360
     int GetType();                                              // 0x00C8B550
 };
 }
 namespace SP {
-bool CompareStarRecordDistance(const EA::InlineRef<cStarRecord_s0102_5840>& a, const EA::InlineRef<cStarRecord_s0102_5840>& b);   // 0x01022F00
+bool CompareStarRecordDistance(const EA::InlineRef<cPlayerInner_s00bb_9be0>& a, const EA::InlineRef<cPlayerInner_s00bb_9be0>& b);   // 0x01022F00
 }
 namespace SP {
 extern const Vector3* gpCompareStarPosition = 0;                   // 0x016DDB34
@@ -936,20 +946,24 @@ namespace SP {
 struct tStringArg { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator; };
 }
 namespace SP {
-class cEmpire_s0102_5840 {
+struct cPlayer_s00c7_5e70 {
 public:
     char pad0[0x54];
     int mTrait;                                                 // +0x54
     int mArchetype;                                             // +0x58
     char pad5c[0x84 - 0x5c];
     uint32_t mPoliticalID;                                      // +0x84
-    eastl::vector_s0102_5840<cStarRecord_s0102_5840*>& GetStars();                    // 0x00C308D0
+    eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*>& GetStars();                    // 0x00C308D0
     bool OwnsPlanet(cPlanetRecord_s0102_5840* p);                          // 0x00C308E0
-    cStarRecord_s0102_5840* GetHomeStarRecord();                           // 0x00C30C60
+    cPlayerInner_s00bb_9be0* GetHomeStarRecord();                           // 0x00C30C60
     void AddMoney(unsigned int amount);                         // 0x00C31A60
     void SetStarGraphUpdate(bool b);                            // 0x00C31C30
     void UpdateStarGraph();                                     // 0x00C349E0
     const tStringArg& GetName();                                // 0x005C65E0
+ public:
+    int GetPeacePriceForPlayer(cPlayer_s00c7_5e70* e);                     // 0x00C76800
+    float GetPlayerWarElapsedSeconds(cPlayer_s00c7_5e70* e);               // 0x00C769B0
+    int GetPlayerWarCaptureDelta(cPlayer_s00c7_5e70* e);
 };
 }
 namespace SP {
@@ -976,10 +990,10 @@ struct tStarSearchCriteria_s0102_5840 {
 };
 }
 namespace SP {
-struct tEmpireStarBucket { eastl::vector_s0102_5840<cStarRecord_s0102_5840*> mStars; };
+struct tEmpireStarBucket { eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*> mStars; };
 }
 namespace SP {
-class cStarManager_s0102_5840 {
+class HashOwner {
 public:
     char pad0[0x3c];
     eastl::vector_s0102_5840<cStar_s0102_5840*> mStars;                               // +0x3C
@@ -987,21 +1001,21 @@ public:
     char pad64[0xc8 - 0x64];
     eastl::vector_s0102_5840<tEmpireStarBucket> mStarBuckets;              // +0xC8
     char paddc[0xf0 - 0xdc];
-    eastl::vector_s0102_5840<cStarRecord_s0102_5840*> mSaveStars;                     // +0xF0
+    eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*> mSaveStars;                     // +0xF0
     char pad104[0x12c - 0x104];
-    eastl::map_s0102_5840<uint32_t, cEmpire_s0102_5840*> mEmpires;                    // +0x12C
+    eastl::map_s0102_5840<uint32_t, cPlayer_s00c7_5e70*> mEmpires;                    // +0x12C
 
-    eastl::vector_s0102_5840<cStarRecord_s0102_5840*>& GetStarRecordList();           // 0x00BA6300
-    eastl::map_s0102_5840<uint32_t, cEmpire_s0102_5840*>& GetEmpireMap();             // 0x00BA6430
+    eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*>& GetStarRecordList();           // 0x00BA6300
+    eastl::map_s0102_5840<uint32_t, cPlayer_s00c7_5e70*>& GetEmpireMap();             // 0x00BA6430
     cPlanetRecord_s0102_5840* GetPlanetRecord(uint32_t id);                // 0x00BA6DC0
-    cStarRecord_s0102_5840* GetHomeStar();                                 // 0x00BA70A0
-    cStarRecord_s0102_5840* FindStarByName(const wchar_t* name);           // 0x00BA81B0
-    cEmpire_s0102_5840* GetEmpireByID(uint32_t id);                        // 0x00BA9370
-    cEmpire_s0102_5840* GetGrox();                                         // 0x00BA93B0
-    cStarRecord_s0102_5840* FindClosestStar(const Vector3& pos, const tStarSearchCriteria_s0102_5840& criteria); // 0x00BB0E90
+    cPlayerInner_s00bb_9be0* GetHomeStar();                                 // 0x00BA70A0
+    void *FindStarByName(void *name);           // 0x00BA81B0
+    cPlayer_s00c7_5e70* GetEmpireByID(uint32_t id);                        // 0x00BA9370
+    cPlayer_s00c7_5e70* GetGrox();                                         // 0x00BA93B0
+    cPlayerInner_s00bb_9be0* FindClosestStar(const Vector3& pos, const tStarSearchCriteria_s0102_5840& criteria); // 0x00BB0E90
     void GetStarRecords(const Vector3& pos, const tStarSearchCriteria_s0102_5840& criteria,
-                        eastl::vector_s0102_5840<cStarRecord_s0102_5840*>& out);       // 0x00BB1080
-    void ActivatePlanetRecordsForQuery(cStarRecord_s0102_5840* star, int flags);    // 0x00BB4AF0
+                        eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*>& out);       // 0x00BB1080
+    void ActivatePlanetRecordsForQuery(cPlayerInner_s00bb_9be0* star, int flags);    // 0x00BB4AF0
     void ActivatePlanet(cPlanetRecord_s0102_5840* planet, int flags);               // 0x00BB5930
     void GetOrActivatePlanet(cPlanetRecord_s0102_5840* planet, cPlanet_s0102_5840** out);      // 0x00BB59B0
     void TestIfAllStarsAreReachable(const Vector3& from, float distance, bool repeat); // 0x00BB4F30
@@ -1014,12 +1028,6 @@ public:
 };
 }
 namespace SP {
-class cPlayer_s0102_5840 {
-public:
-    int GetPeacePriceForPlayer(cEmpire_s0102_5840* e);                     // 0x00C76800
-    float GetPlayerWarElapsedSeconds(cEmpire_s0102_5840* e);               // 0x00C769B0
-    int GetPlayerWarCaptureDelta(cEmpire_s0102_5840* e);                   // 0x00C76A30
-};
 }
 namespace SP {
 class cVehicle_s0102_5840 {
@@ -1038,11 +1046,9 @@ public:
 };
 }
 namespace SP {
-}
-namespace SP {
 class cGameNounManager_s0102_5840 {
 public:
-    cPlayer_s0102_5840* GetPlayer();                                       // 0x00F67D90
+    cPlayer_s00c7_5e70* GetPlayer();                                       // 0x00F67D90
     cCivilization_s0102_5840* GetPlayerCivilization();                     // 0x00B25FB0
     cVehicle_s0102_5840* CreateVehicle();                                  // 0x00BF1BA0
     eastl::string GetTechLevelName(int level);                  // 0x00B20EE0
@@ -1082,6 +1088,9 @@ public:
 };
 }
 namespace SP {
+HashOwner* StarManager();                    // 0x00B3D2A0
+}
+namespace SP {
 class cSpaceTrading {
 public:
     ResourceKey GetRareKey(int category, int index);            // 0x01039FB0
@@ -1093,18 +1102,18 @@ public:
 };
 }
 namespace SP {
-class cTimeOfDay {
+} class cTimeOfDay {
 public:
     void SetDayLength(float seconds);                           // 0x00BC2830
-};
+}; namespace SP { using ::cTimeOfDay;
 }
 namespace SP {
-cTimeOfDay* TimeOfDay();                                        // 0x00BC30B0
+extern "C" cTimeOfDay* Instance() throw(...);                                        // 0x00BC30B0
 }
 namespace SP {
 class cCinematicManager {
 public:
-    void PlayCinematic(const char* name, int a, int b, int c, int d, int e);  // 0x00AE0930
+    int PlayCinematic(int name, int a, int b, unsigned int *c, int d, int e);  // 0x00AE0930
 };
 }
 namespace SP {
@@ -1125,7 +1134,6 @@ public:
     int mPriority;                                              // +0x44
     uint32_t mDurationMS;                                       // +0x48
     uint32_t mElapsedMS;                                        // +0x4C
-    uint32_t GetSourceEmpireID();                               // 0x006C0200
 };
 }
 namespace SP {
@@ -1231,11 +1239,7 @@ namespace SP {
 cAllEmpiresFlag* AllEmpiresFlag();                              // 0x01046FC0
 }
 namespace SP {
-}
-namespace SP {
-}
-namespace SP {
-class cEventManager {
+} class cSimulatorUniverse_s0101_37b0 {
 public:
     char pad0[0x10];
     SP::cPropertyList* mpProps;                                     // +0x10
@@ -1246,10 +1250,10 @@ public:
     char pad68[0xe0 - 0x68];
     float mBioDisasterTime;                                     // +0xE0
     bool StartEvent(uint32_t id);                               // 0x01013D20
-};
+}; namespace SP { using ::cSimulatorUniverse_s0101_37b0;
 }
 namespace SP {
-extern cEventManager* gpEventManager;                           // 0x016DC798
+extern cSimulatorUniverse_s0101_37b0* gpEventManager;                           // 0x016DC798
 }
 namespace SP {
 bool gbEnableGetOut = true;          // 0x015B743D
@@ -1318,87 +1322,35 @@ namespace SP {
 extern const Vector3 gGalacticCorePosition;   // 0x016DDB44
 }
 namespace SP {
-extern EA::Random::RandomLinearCongruential gRandom;   // 0x01601760
-}
-namespace SP {
-cStarManager_s0102_5840* StarManager();                    // 0x00B3D2A0
-}
-namespace SP {
-cRelationshipManager_s0102_5840* RelationshipManager();    // 0x00B3D2C0
 }
 namespace SP {
 cGameNounManager_s0102_5840* GameNounManager();            // 0x00B3D300
 }
 namespace SP {
-cSpaceTrading* SpaceTrading();                  // 0x00B3D3D0
-}
-namespace SP {
-cPlantSpeciesManager* PlantSpeciesManager();    // 0x00B3D420
-}
-namespace SP {
 cTerraformingManager* TerraformingManager();    // 0x00B3D430
 }
 namespace SP {
-cAnimalSpeciesManager* AnimalSpeciesManager();  // 0x00B3D450
-}
-namespace SP {
-cCommManager* CommManager();                    // 0x00B3D4A0
-}
-namespace SP {
-cCinematicManager* CinematicManager();          // 0x00B3D4D0
-}
-namespace SP {
-namespace cSPLivingUniverse {
-int GetUniverseContext();                       // 0x01021080
-}
-}
-namespace SP {
 namespace cSPLivingUniverse {
 }
 }
 namespace SP {
 namespace cSPLivingUniverse {
-cStar_s0102_5840* GetActiveStar();                         // 0x01021230
+cPlayerInner_s00bb_9be0* GetActiveStarRecord();             // 0x01021240
 }
 }
 namespace SP {
 namespace cSPLivingUniverse {
-cStarRecord_s0102_5840* GetActiveStarRecord();             // 0x01021240
+cPlayer_s00c7_5e70* GetPlayerEmpire();                     // 0x01021300
 }
 }
 namespace SP {
-namespace cSPLivingUniverse {
-cPlanet_s0102_5840* GetActivePlanet();                     // 0x01021260
-}
-}
-namespace SP {
-namespace cSPLivingUniverse {
-cPlanetRecord_s0102_5840* GetActivePlanetRecord();         // 0x010212A0
-}
-}
-namespace SP {
-namespace cSPLivingUniverse {
-cEmpire_s0102_5840* GetPlayerEmpire();                     // 0x01021300
-}
-}
-namespace SP {
-void CaptureStar(cStarRecord_s0102_5840* star, uint32_t empireID);            // 0x00C8D000
-}
-namespace SP {
-}
-namespace SP {
+extern "C" void FUN_00c8d000(cPlayerInner_s00bb_9be0* star, uint32_t empireID) throw(...);            // 0x00C8D000
 }
 namespace SP {
 void GalaxyCoordsToPosition(float x, float y, Vector3& out);        // 0x01065A50
 }
 namespace SP {
-}
-namespace SP {
 ResourceKey GetValidatedSpeciesKey(uint32_t id, int flags);         // 0x004DA3D0
-}
-namespace SP {
-}
-namespace SP {
 }
 namespace SP {
 class cCheatMessage {
@@ -1409,8 +1361,6 @@ public:
     cCheatMessage(const wchar_t* text, size_t length);  // 0x006BB6C0
     ~cCheatMessage();                                   // 0x006BB690
 };
-}
-namespace SP {
 }
 namespace SP {
 EA::Messaging::Server* MessageServer();                        // 0x0067DCC0
@@ -1431,9 +1381,6 @@ virtual void vf18();
 virtual void vf1C();
     virtual void ExecuteCommand(const char* command);   // 0x20
 };
-}
-namespace SP {
-ICheatManager* CheatManager();                          // 0x0067DE20
 }
 namespace SP {
 class cTypeGroupFilter {
@@ -1484,9 +1431,6 @@ virtual void vf78();
 };
 }
 namespace SP {
-IResourceManager* ResourceManager();                    // 0x0067DCD0
-}
-namespace SP {
 namespace nSpaceCheats {
 struct cCommandSpace { private:
 public:
@@ -1504,17 +1448,17 @@ namespace eastl {
 class allocator_s0102_3fc0 { public: allocator_s0102_3fc0() {} };
 }
 namespace eastl {
-class string16_s0102_3fc0 {
+} using namespace ::eastl; class WideStr {
 public:
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     allocator_s0102_3fc0 mAllocator;
-    string16_s0102_3fc0() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
-    ~string16_s0102_3fc0() { DeallocateSelf(); }
+    WideStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    ~WideStr() { DeallocateSelf(); }
     void DeallocateSelf();                                      // 0x00933960
     const wchar_t* c_str() const { return mpBegin; }
-};
+}; namespace eastl { using ::WideStr;
 }
 namespace eastl {
 class sim_string_s0102_3fc0 {
@@ -1616,9 +1560,6 @@ void Output(FormatParser_s0102_3fc0* parser, const char* fmt, ...);        // 0x
 }
 }
 namespace SP {
-class cSPSimulatorSpaceGame_s0102_3fc0;
-}
-namespace SP {
 namespace nSpaceCheats {
 struct LayoutNode {
     uint32_t mPad0[3];        // +0x00
@@ -1669,7 +1610,7 @@ typedef int (__cdecl* LayoutRefCmp)(int, int);
 }
 namespace SP {
 namespace nSpaceCheats {
-int** FUN_01021180(int** a, int** b, int** c, LayoutRefCmp cmp);              // 0x01021180
+int** SelectMedianPlanet(int** a, int** b, int** c, LayoutRefCmp cmp);              // 0x01021180
 }
 }
 namespace SP {
@@ -1689,23 +1630,15 @@ int   FUN_01021240();                                                       // 0
 }
 namespace SP {
 namespace nSpaceCheats {
-void* FUN_010212a0();                                                       // 0x010212a0
+eastl::WideStr* ConvertToString16(eastl::WideStr* dst, const eastl::sim_string_s0102_3fc0* src); // 0x0093c6d0
 }
 }
 namespace SP {
-namespace nSpaceCheats {
-eastl::string16_s0102_3fc0* ConvertToString16(eastl::string16_s0102_3fc0* dst, const eastl::sim_string_s0102_3fc0* src); // 0x0093c6d0
-}
-}
-namespace SP {
-namespace nSpaceCheats {
-extern "C" __declspec(dllimport) int __cdecl tolower(int c);
-}
 }
 namespace SP {
 namespace nSpaceCheats {
 struct RenameStarRecord {
-    void Rename(eastl::string16_s0102_3fc0* name);                                     // 0x00bba4b0
+    void Rename(eastl::WideStr* name);                                     // 0x00bba4b0
 };
 }
 }
@@ -1714,7 +1647,7 @@ namespace nSpaceCheats {
 struct RenamePlanetRecord {
     uint32_t mPad0[0xb];                                                    // +0x00 .. +0x2b
     unsigned char mFlags;                                                   // +0x2c
-    void Rename(eastl::string16_s0102_3fc0* name);                                     // 0x00b8e3f0
+    void Rename(eastl::WideStr* name);                                     // 0x00b8e3f0
 };
 }
 }
@@ -1751,18 +1684,18 @@ struct PlanetKeyIter {
 }
 namespace SP {
 namespace nSpaceCheats {
-struct cPlayerTribe {
+}} namespace SP { struct cSPBadgeManager {
     uint32_t GetPlanetKey();                                                // 0x00b7e380
     void     UnlockBadge(uint32_t id);                                      // 0x00fe5a20
     int      CheckBadge(uint32_t id, int n);                                // 0x00fe45f0
-    void     GrantBadge(int id, int n);                                     // 0x00fe5430
-};
+    void GrantBadge(unsigned int id, int n);                                     // 0x00fe5430
+}; } namespace SP { namespace nSpaceCheats { using ::SP::cSPBadgeManager;
 }
 }
 namespace SP {
 namespace nSpaceCheats {
 struct cSpaceGameImpl {
-    cPlayerTribe* GetPlayerTribe();                                         // 0x00bfc5f0
+    cSPBadgeManager* GetPlayerTribe();                                         // 0x00bfc5f0
 };
 }
 }
@@ -1880,7 +1813,6 @@ void SortPlanetArray(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare)
             pValue->Release();
     }}
 
-void InsertPlanetSorted(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare); // 0x01022d80, the old view for the callers
 // intrusive pointers (AddRef/Release in vtable slots 0/1) that convert to the compare function's argument type
 struct PlanetObj { virtual void AddRef(); virtual void Release(); };
 struct PlanetRef {
@@ -1914,7 +1846,6 @@ void InsertionSortSimple(PlanetRef* first, PlanetRef* last, int (__cdecl *compar
     }
 }
 
-void SiftPlanetHeap(cAutoRef* pBegin, cAutoRef* pEnd, int32_t nLowBound, int32_t nIndex, cRefCounted* pValue, cPointerCompare pCompare); // 0x01022e50, the old view for the callers
 // @ 0x01022e50
 void PromoteHeap(PlanetRef* first, int topPosition, int position, PlanetRef value, int (__cdecl *compare)(void*, void*))
 {
@@ -1952,6 +1883,10 @@ int32_t CompareCityDistance(cCivData* pLhs, cCivData* pRhs)
     return fLhsLength < fRhsLength;
 }
 
+static __forceinline ::SP::cSpaceTrading* SpaceTradingView() { return (::SP::cSpaceTrading*)::SP::SpaceTrading(); }
+static __forceinline ::SP::cPlanet_s0102_5840* ActivePlanetView() { return (::SP::cPlanet_s0102_5840*)SP::GetActivePlanet(); }
+static __forceinline ::SP::cStar_s0102_5840* ActiveStarView() { return (::SP::cStar_s0102_5840*)::SP::GetActiveStarID(); }
+
 // ---- items of slice s01022fd0 begin
 namespace SP { namespace nSpaceCheats {
 struct cGameNounManager_s01022fd0 { void* GetAllNouns(); };      // 0x00B1F9B0
@@ -1970,7 +1905,7 @@ struct cCommandMission {
     EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;      // +0x04
     void* VerifyMission(uint32_t id);                            // 0x01022FD0
 };
-void FUN_01010c20(int** a, int** b, LayoutRefCmp cmp);          // 0x01010C20
+void MakeNounHeap(int** a, int** b, LayoutRefCmp cmp);          // 0x01010C20
 void FUN_0100fee0(int** a, int b, int c, int d);                // 0x0100FEE0
 void FUN_01023070(int** a, int** b, LayoutRefCmp cmp);          // 0x01023070
 struct RbNode_s01023180 {
@@ -2093,7 +2028,7 @@ namespace SP { namespace nSpaceCheats {
 void __cdecl FUN_010232f0(int** begin, int** end, int** src, LayoutRefCmp cmp)
 {
     (void)src;
-    FUN_01010c20(begin, end, cmp);
+    MakeNounHeap(begin, end, cmp);
     for (int** p = end; p < (int**)src; ++p) {
         if (cmp((int)*p, (int)*begin) != 0) {
             int* old = *p;
@@ -2124,9 +2059,9 @@ void __cdecl FUN_010232f0(int** begin, int** end, int** src, LayoutRefCmp cmp)
 
 // ---- collaborators of the cheat-command Execute functions of slice s01022fd0 ----
 namespace SP { namespace nSpaceCheats {
-struct cBehaviorHost_s01023be0 { void FUN_01034b90(void* p); };      // 0x01034B90
-cBehaviorHost_s01023be0* FUN_00b3d470();                             // 0x00B3D470
-struct cAvatarOwner_s01023be0 { void* GetAvatar(); };                 // 0x00B1FDB0
+}} struct Behavior { void FUN_01034b90(void* p); }; namespace SP { namespace nSpaceCheats { using ::Behavior;      // 0x01034B90
+static __forceinline Behavior* SpaceGfx() { return (Behavior*)::SP::SpaceGfx(); }
+                 // 0x00B1FDB0
 struct cCommandAri {
     virtual void ParseLine();
     virtual void vf04(); virtual void vf08();
@@ -2147,7 +2082,7 @@ struct cSPMission_s01023fc0 {
     void Abort();                                                    // 0x00C485D0
     void Fail();                                                     // 0x00C485F0
     void* mpParentMission;                                           // +0x17C
-    eastl::string16_s0102_3fc0* GetName(eastl::string16_s0102_3fc0* out); // 0xA0
+    eastl::WideStr* GetName(eastl::WideStr* out); // 0xA0
 };
 struct MissionList_s01023fc0 {
     cSPMission_s01023fc0** mpBegin;
@@ -2164,14 +2099,14 @@ struct cSPMissionManager_s01023fc0 {
     bool ToggleDebugDraw();                                           // 0x00FEBA50
     void SetNextMissionID(uint32_t id);                               // 0x007CD950
 };
-cSPMissionManager_s01023fc0* GetMissionManager_s01023fc0();          // 0x00FEB9F0
-struct cPlanet_s01023fc0 {
+static __forceinline cSPMissionManager_s01023fc0* GetMissionManager_s01023fc0() { return (cSPMissionManager_s01023fc0*)::SP::GetMissionManager(); }
+}} struct CPlanet {
     uint32_t pad[0x13c / 4];
     void* mpPlanetRecord;                                            // +0x13C
     void* GetOrbitTarget();                                          // 0x00C71E30
-};
-struct cUIManager_s01023fc0 { void ShowMissionUI(void* arg); };       // 0x00E190C0
-cUIManager_s01023fc0* GetUIManager_s01023fc0();                       // 0x00B3D3F0
+}; namespace SP { namespace nSpaceCheats { using ::CPlanet;
+}} struct cPanel { void ShowMissionUI(void* arg); }; namespace SP { namespace nSpaceCheats { using ::cPanel;       // 0x00E190C0
+
 }}
 
 // @ 0x010234a0
@@ -2194,7 +2129,7 @@ namespace SP { namespace nSpaceCheats {
 void cCommandAri::Execute(EA::ArgScript::cArguments* args)
 {
     if (args->HasFlag("preroll")) {
-        FUN_00b3d470()->FUN_01034b90((void *)SP::GetActiveStarID());
+        SpaceGfx()->FUN_01034b90((void *)SP::GetActiveStarID());
         return;
     }
     if (args->HasFlag("demo")) {
@@ -2216,7 +2151,7 @@ void cCommandAri::Execute(EA::ArgScript::cArguments* args)
         int* vec = (int*)(p + 0x30);
         int count = (vec[1] - vec[0]) / 4;
         for (int i = 0; i < count; ++i) {
-            void* avatar = ((cAvatarOwner_s01023be0*)vec[i])->GetAvatar();
+            void* avatar = ((SP::cGameNounManager*)vec[i])->GetAvatar();
             void* other = StarManager()->GetEmpireByID((uint32_t)avatar);
             (void)other; (void)empire;
         }
@@ -2238,7 +2173,7 @@ void cCommandMission::Execute(EA::ArgScript::cArguments_s0102_3fc0* args)
     if (sub == "create") {
         if (numArgs > 2) {
             if (SP::SpaceGameGet()) {
-                cPlanet_s01023fc0* planet = (cPlanet_s01023fc0*)cSPLivingUniverse::GetActivePlanet();
+                CPlanet* planet = (CPlanet*)ActivePlanetView();
                 if (!planet) {
                     EA::ArgScript::Output(mpFormatParser, "You need to be planet-side to create a mission\n");
                     return;
@@ -2343,7 +2278,7 @@ void cCommandMission::Execute(EA::ArgScript::cArguments_s0102_3fc0* args)
         MissionList_s01023fc0 list(*GetMissionManager_s01023fc0()->GetMissionList());
         for (cSPMission_s01023fc0** it = list.mpBegin; it != list.mpEnd; ++it) {
             cSPMission_s01023fc0* mission = *it;
-            eastl::string16_s0102_3fc0 name;
+            eastl::WideStr name;
             const char* suffix = mission->mpParentMission ? "(sub-mission)" : "";
             const wchar_t* text = mission->GetName(&name)->c_str();
             EA::ArgScript::Output(mpFormatParser, "\t- ID:0x%X, %ls %s\n", mission, text, suffix);
@@ -2360,7 +2295,7 @@ void cCommandMission::Execute(EA::ArgScript::cArguments_s0102_3fc0* args)
         eastl::string typeName(args->operator[](2));
         GetMissionManager_s01023fc0()->SetNextMissionID(SPIDFromName(typeName.c_str()));
     } else if (sub == "ui") {
-        GetUIManager_s01023fc0()->ShowMissionUI(0);
+        ((::SP::nSpaceCheats::cPanel*)::SP::MissionUI())->ShowMissionUI(0);
     } else {
         EA::ArgScript::Output(mpFormatParser, "Command 'mission' did not understand argument");
     }
@@ -2388,17 +2323,17 @@ void cCommandCheat::Rename(EA::ArgScript::cArguments_s0102_3fc0* args)
         if (!rec) {
             EA::ArgScript::Output(mpFormatParser, "Error: must be at a star\n");
         } else {
-            eastl::string16_s0102_3fc0 name16;
+            eastl::WideStr name16;
             rec->Rename(ConvertToString16(&name16, &name));
         }
     } else if (which == "planet") {
-        RenamePlanetRecord* rec = (RenamePlanetRecord*)FUN_010212a0();
+        RenamePlanetRecord* rec = (RenamePlanetRecord*)SP::GetActivePlanetRecord();
         if (!rec) {
             EA::ArgScript::Output(mpFormatParser, "Error: must be at a planet\n");
         } else if (rec->mFlags & 1) {
             EA::ArgScript::Output(mpFormatParser, "Error: you cannot rename a saved game\n");
         } else {
-            eastl::string16_s0102_3fc0 name16;
+            eastl::WideStr name16;
             rec->Rename(ConvertToString16(&name16, &name));
         }
     } else {
@@ -2413,7 +2348,7 @@ void FUN_01024920(int** begin, int** end, int depth, LayoutRefCmp cmp)
 {
     while (((int)((char*)end - (char*)begin) & ~3) > 0x70 && depth > 0) {
         int** pivot = FUN_01023270(begin, end,
-            *(LayoutRef*)FUN_01021180(begin, begin + (end - begin) / 2, end - 1, cmp), cmp);
+            *(LayoutRef*)SelectMedianPlanet(begin, begin + (end - begin) / 2, end - 1, cmp), cmp);
         --depth;
         FUN_01024920(pivot, end, depth, cmp);
         end = pivot;
@@ -2428,7 +2363,7 @@ namespace SP { namespace nSpaceCheats {
 void cCommandCheat::Badge(EA::ArgScript::cArguments_s0102_3fc0* args)
 {
     cSpaceGameImpl* game = (cSpaceGameImpl*)SpaceGameGet();
-    cPlayerTribe* tribe = game->GetPlayerTribe();
+    cSPBadgeManager* tribe = game->GetPlayerTribe();
     eastl::sim_string_s0102_3fc0 which(args->operator[](1));
     int badge = (int)(unsigned)args;   // unmatched names keep the args pointer (as in the binary)
     if (which == "colonize")
@@ -2565,7 +2500,7 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)DoAlloc28(nNewSize * sizeof(T), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = Relocate(position, self->mpEnd, pNewEnd + n);
@@ -2587,7 +2522,7 @@ void VecSet::DoFillInsert(SetInt* position, u32 n, const SetInt& value)
 // @ 0x010251e0
 void cCommandRaidCheat::Execute(cArguments* args)
 {
-    cActivePlanetT* planet = (cActivePlanetT*)FUN_01021260();
+    cActivePlanetT* planet = (cActivePlanetT*)SP::GetActivePlanet();
     if (planet != 0) {
         int local38 = 0;
         const char* const* puVar3 = args->OptionArguments("start", &local38, 0, 1);
@@ -2595,14 +2530,14 @@ void cCommandRaidCheat::Execute(cArguments* args)
             u32 uVar12 = 2;
             if (args->NumArguments() == 3)
                 uVar12 = mParser->Convert(*puVar3);
-            ((cSimulatorUniverseT*)gSimUniverse)->RemoveRaid(0, planet->mRaidID, uVar12);
+            ((cSimulatorUniverse*)gSimUniverse)->RemoveRaid(0, planet->mRaidID, uVar12);
         }
 
-        if (args->HasFlag("test") && FUN_01021080() == 0) {
+        if (args->HasFlag("test") && GetUniverseContext() == 0) {
             int v18 = 0, v1c = 0, v20 = 0;
             cPoolHolderT* pcVar5 = FUN_00fd9c60();
-            pcVar5->mpPool160->FUN_0102f660(&v18);
-            cUfoT* iVar4 = (cUfoT*)FUN_0102acb0(10, (void*)0x1495c6c, &v18);
+            pcVar5->mpPool160->Take((Triple *)&v18);
+            cUfoT* iVar4 = (cUfoT*)SP_CreateUFO(10, (void*)0x1495c6c, &v18);
             iVar4->mRefCounted68c.FUN_00b5f950(FUN_00ffbe50()->FUN_00a1ad60());
             cPlanetModelT* pcVar6 = FUN_00b3d350();
             void* ref = iVar4->mRefCounted68c.mpObject;
@@ -2615,12 +2550,12 @@ void cCommandRaidCheat::Execute(cArguments* args)
             u8 auStack_10[16];
             void* orientation = pcVar6->FUN_00b7f190(auStack_10, &p);
             iVar4->FUN_00c3aa40(&q, orientation);
-            iVar4->FUN_00c3daa0(FUN_00ffbe50()->FUN_00a1ad60()->FUN_00c37120());
+            iVar4->func3daa0(FUN_00ffbe50()->FUN_00a1ad60()->GetReach());
         }
 
         if (args->HasFlag("brad")) {
-            FUN_00b3d2a0()->FUN_00bb57b0(FUN_01021240(), 0);
-            cMembersT::PtrVec2* list = (cMembersT::PtrVec2*)FUN_01021240()->FUN_00bba790();
+            ((cStarManagerT*)SP::StarManager())->FUN_00bb57b0(FUN_01021240(), 0);
+            cMembersT::PtrVec2* list = (cMembersT::PtrVec2*)((cSim*)FUN_01021240())->GetNouns();
             u32 i = 0;
             u32 n = (u32)(list->mpEnd - list->mpBegin);
             void* found = args;
@@ -2634,18 +2569,18 @@ void cCommandRaidCheat::Execute(cArguments* args)
                 } while (i < n);
             }
             if (found != 0) {
-                void* nm = ((cPlanetRecT*)found)->FUN_00b8de30()->FUN_00b1fdb0();
-                void* emp = FUN_00b3d2a0()->FUN_00ba9370(nm);
-                Mission* mgr = (Mission*)GetMissionManager()->FUN_00fec590(0xbbae6b99, found, emp, 0);
+                void* nm = ((SP::cGameNounManager*)((cPlanetRecT*)found)->SortBanners())->GetAvatar();
+                void* emp = ((cStarManagerT*)SP::StarManager())->FUN_00ba9370(nm);
+                Mission* mgr = (Mission*)((cMissionMgrT*)::SP::GetMissionManager())->FUN_00fec590(0xbbae6b99, (unsigned int)found, (unsigned int)emp, 0);
                 void* ev = (mgr != 0) ? mgr->GetEvent((void*)0x3960c0a) : 0;
                 if (ev != 0) {
                     u32 pe = (u32)SP::GetPlayerEmpire();
-                    cRaidEventT* raid = (cRaidEventT*)ev;
-                    raid->FUN_00c5b370((int)pe);
+                    cRaidEvent* raid = (cRaidEvent*)ev;
+                    raid->SetTargetEmpire((SP::cEmpire *)((int)pe));
                     raid->FUN_00c47180(found);
                     int n2 = raid->FUN_00c5b530();
                     raid->FUN_00c5b390(n2);
-                    void* av = FUN_01021240()->FUN_00b1fdb0();
+                    void* av = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
                     int id = SP::GetPlayerEmpireID();
                     if ((int)av != id)
                         raid->mFlag21e = 0;
@@ -2655,13 +2590,13 @@ void cCommandRaidCheat::Execute(cArguments* args)
         }
 
         if (args->HasFlag("plunder") && gSimUniverse != 0) {
-            void* av = FUN_01021240()->FUN_00b1fdb0();
-            void* emp = FUN_00b3d2a0()->FUN_00ba9370(av);
-            ((cSimulatorUniverseT*)gSimUniverse)->FUN_01012aa0(emp, planet->mRaidID);
+            void* av = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
+            void* emp = ((cStarManagerT*)SP::StarManager())->FUN_00ba9370(av);
+            ((cSimulatorUniverse*)gSimUniverse)->FUN_01012aa0(emp, planet->mRaidID);
         }
     }
 
-    if (args->HasFlag("repair") && FUN_01021080() == 0) {
+    if (args->HasFlag("repair") && GetUniverseContext() == 0) {
         PtrVecT* vec = (PtrVecT*)FUN_00b3d300()->FUN_00b21340(
                         (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0,
                         (void*)0xb1e500, (void*)0x18c43e8);
@@ -2680,7 +2615,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
         }
     }
 
-    if (args->HasFlag("turrets") && FUN_01021080() == 0) {
+    if (args->HasFlag("turrets") && GetUniverseContext() == 0) {
         PtrVecT* vec = (PtrVecT*)FUN_00b3d300()->FUN_00b21340(
                         (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0,
                         (void*)0xb1e500, (void*)0x18c43e8);
@@ -2746,16 +2681,16 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("capture")) {
         handled = true;
-        CaptureStar(cSPLivingUniverse::GetActiveStarRecord(), SP::GetPlayerEmpireID());
+        FUN_00c8d000(cSPLivingUniverse::GetActiveStarRecord(), SP::GetPlayerEmpireID());
     }
 
     if (args->HasFlag("warValue")) {
         handled = true;
-        if (cSPLivingUniverse::GetActiveStar() && cSPLivingUniverse::GetActiveStarRecord()) {
-            cEmpire_s0102_5840* empire = StarManager()->GetEmpireByID(cSPLivingUniverse::GetActiveStarRecord()->GetEmpireID());
-            cEmpire_s0102_5840* playerEmpire = cSPLivingUniverse::GetPlayerEmpire();
+        if (ActiveStarView() && cSPLivingUniverse::GetActiveStarRecord()) {
+            cPlayer_s00c7_5e70* empire = StarManager()->GetEmpireByID(cSPLivingUniverse::GetActiveStarRecord()->GetEmpireID());
+            cPlayer_s00c7_5e70* playerEmpire = cSPLivingUniverse::GetPlayerEmpire();
             if (empire && empire != playerEmpire) {
-                cPlayer_s0102_5840* player = GameNounManager()->GetPlayer();
+                cPlayer_s00c7_5e70* player = GameNounManager()->GetPlayer();
                 int value = player->GetPeacePriceForPlayer(empire);
                 if (value != -1) {
                     float elapsed = player->GetPlayerWarElapsedSeconds(empire);
@@ -2778,8 +2713,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("starValue")) {
         handled = true;
-        if (cSPLivingUniverse::GetActiveStar() && cSPLivingUniverse::GetActiveStarRecord()) {
-            cStarRecord_s0102_5840* star = cSPLivingUniverse::GetActiveStarRecord();
+        if (ActiveStarView() && cSPLivingUniverse::GetActiveStarRecord()) {
+            cPlayerInner_s00bb_9be0* star = cSPLivingUniverse::GetActiveStarRecord();
             eastl::vector_s0102_5840<cPlanetRecord_s0102_5840*>& planets = star->GetPlanetRecords();
             cTerraformingManager* terraforming = TerraformingManager();
             int planetCount = (int)planets.size();
@@ -2808,7 +2743,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     if ((opt = args->OptionArguments("year", 1)) != 0) {
         handled = true;
         float year = mpFormatParser->ParseFloat(opt[0]);
-        cPlanet_s0102_5840* planet = cSPLivingUniverse::GetActivePlanet();
+        cPlanet_s0102_5840* planet = ActivePlanetView();
         if (planet) {
             cEllipticalOrbit_s0102_5840 orbit(planet->GetOrbit());
             orbit.mfPeriod = year;
@@ -2820,7 +2755,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         handled = true;
         float day = mpFormatParser->ParseFloat(opt[0]);
         int ms = FloatToIntRound(day * 1000.0f);
-        cPlanet_s0102_5840* planet = cSPLivingUniverse::GetActivePlanet();
+        cPlanet_s0102_5840* planet = ActivePlanetView();
         if (planet && ms >= 0) {
             planet->SetRotationPeriod(day);
             planet->SetRotationNull(day == 0.0f);
@@ -2830,8 +2765,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     if ((opt = args->OptionArguments("day", 1)) != 0) {
         handled = true;
         float length = mpFormatParser->ParseFloat(opt[0]);
-        if (cSPLivingUniverse::GetActivePlanet() && length >= 0.0f)
-            TimeOfDay()->SetDayLength(length);
+        if (ActivePlanetView() && length >= 0.0f)
+            Instance()->SetDayLength(length);
     }
 
     const Vector3& ufoPosition = GetUFOSimulator()->GetUFO()->mSpatial.GetPosition();
@@ -2858,10 +2793,10 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         const float kMinRelationship = -10.0f;
         const float kMaxRelationship = 10.0f;
         amount = Min(Max(amount, kMinRelationship), kMaxRelationship);
-        cStarRecord_s0102_5840* star = cSPLivingUniverse::GetActiveStar()->mpStarRecord;
+        cPlayerInner_s00bb_9be0* star = ActiveStarView()->mpStarRecord;
         if (star->GetTechLevel() != 5)
             return;
-        cEmpire_s0102_5840* empire = StarManager()->GetEmpireByID(star->GetEmpireID());
+        cPlayer_s00c7_5e70* empire = StarManager()->GetEmpireByID(star->GetEmpireID());
         if (!empire || empire == cSPLivingUniverse::GetPlayerEmpire())
             return;
         uint32_t politicalID = empire->mPoliticalID;
@@ -2872,7 +2807,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             eventID = 0x526e5f3;   // negative relationship event
             amount = (float)fabs(amount);
         }
-        RelationshipManager()->ApplyRelationship(politicalID, SP::GetPlayerEmpireID(), eventID, amount);
+        ((::SP::cRelationshipManager_s0102_5840*)::SP::RelationshipManager())->ApplyRelationship(politicalID, SP::GetPlayerEmpireID(), eventID, amount);
         return;
     }
 
@@ -2891,13 +2826,13 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             eastl::string name(opt[1]);
             uint32_t id = IDFromName16(EA::ConvertToString16(name).c_str());
             ResourceKey key = GetValidatedSpeciesKey(id, 0);
-            AnimalSpeciesManager()->MakeInventoryItemFromSpecies(item.AsPPTypeParam(), key, true, 0);
+            ((::SP::cAnimalSpeciesManager*)::SP::AnimalSpeciesManager())->MakeInventoryItemFromSpecies(item.AsPPTypeParam(), key, true, 0);
         } else if (strcmp(opt[0], "plant") == 0) {
             ResourceKey key;
             key.instanceID = mpFormatParser->ParseUInt(opt[1]);
             key.typeID = 0;
             key.groupID = 0;
-            cPlantSpecies* species = PlantSpeciesManager()->GetSpeciesFromID(key);
+            cPlantSpecies* species = ((::SP::cPlantSpeciesManager*)::SP::PlantSpeciesManager())->GetSpeciesFromID(key);
             if (species)
                 species->MakeInventoryItem(item.AsPPTypeParam());
         } else if (strcmp(opt[0], "rare") == 0) {
@@ -2906,7 +2841,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             key.instanceID = IDFromName16(EA::ConvertToString16(name).c_str());
             key.typeID = 0;
             key.groupID = 0;
-            SpaceTrading()->CreateCommodityFromID(item.AsPPTypeParam(), key, true, 1.0f);
+            SpaceTradingView()->CreateCommodityFromID(item.AsPPTypeParam(), key, true, 1.0f);
         } else {
             return;
         }
@@ -2919,11 +2854,11 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->HasFlag("findAllRares")) {
-        unsigned int categories = SpaceTrading()->GetRareCategoryCount();
+        unsigned int categories = SpaceTradingView()->GetRareCategoryCount();
         for (unsigned int category = 0; category < categories; category++) {
-            unsigned int count = SpaceTrading()->GetRareCount(category);
+            unsigned int count = SpaceTradingView()->GetRareCount(category);
             for (unsigned int index = 0; index < count; index++)
-                SpaceTrading()->FindRare(SpaceTrading()->GetRareKey(category, index), 1);
+                SpaceTradingView()->FindRare(SpaceTradingView()->GetRareKey(category, index), 1);
         }
         return;
     }
@@ -2950,7 +2885,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             return;
         bool toCore = count > 1 ? strcmp(opt[1], "core") == 0 : false;
         bool repeat = count > 2 ? strcmp(opt[2], "repeat") == 0 : false;
-        const Vector3* from = toCore ? &gGalacticCorePosition : &cSPLivingUniverse::GetActiveStar()->GetPosition();
+        const Vector3* from = toCore ? &gGalacticCorePosition : &ActiveStarView()->GetPosition();
         Vector3 position = *from;
         StarManager()->TestIfAllStarsAreReachable(position, distance, repeat);
         return;
@@ -3023,10 +2958,10 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         eastl::string16_s0102_5840 command;
         gbAlexCheat = !gbAlexCheat;
         for (int i = 0; i < 10; i++)
-            SpaceTrading()->AddCommodityToInventory(SpaceTrading()->GetRareKey(0, i), 1);
+            SpaceTradingView()->AddCommodityToInventory(SpaceTradingView()->GetRareKey(0, i), 1);
         for (int i = 0; i < 10; i += 2)
-            SpaceTrading()->AddCommodityToInventory(SpaceTrading()->GetRareKey(1, i), 1);
-        SpaceTrading()->AddCommodityToInventory(cSPLivingUniverse::GetActivePlanetRecord()->GetSpiceKey(), 0x62);
+            SpaceTradingView()->AddCommodityToInventory(SpaceTradingView()->GetRareKey(1, i), 1);
+        SpaceTradingView()->AddCommodityToInventory(((::SP::cPlanetRecord_s0102_5840*)SP::GetActivePlanetRecord())->GetSpiceKey(), 0x62);
         command = L"tool enable interplanetarydrive";
         cCheatMessage msg1(command.c_str(), command.size());
         server->MessageSend(kMsgCheat, &msg1, 0);
@@ -3086,7 +3021,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             int rares = 0;
             int repeats = 0;
             for (;;) {
-                int roll = (int)gRandom.RandomUint32Uniform(80);
+                int roll = (int)SP::sMathRandom.RandomUint32Uniform(80);
                 int item = roll % 10;
                 eastl::set_s0102_5840<int>& collection = collections[roll / 10];
                 size_t before = collection.size();
@@ -3132,14 +3067,14 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if ((opt = args->OptionArguments("initPlanetRecords", 1)) != 0) {
         float radius = mpFormatParser->ParseFloat(opt[0]);
-        eastl::vector_s0102_5840<cStarRecord_s0102_5840*> stars;
+        eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*> stars;
         tStarSearchCriteria_s0102_5840 criteria;
         if (radius > 0.0f)
             criteria.mMaxDistance = radius;
         StarManager()->GetStarRecords(ufoPosition, criteria, stars);
         int starCount = (int)stars.size();
         for (int i = 0; i < starCount; i++) {
-            cStarRecord_s0102_5840* star = stars[i];
+            cPlayerInner_s00bb_9be0* star = stars[i];
             StarManager()->ActivatePlanetRecordsForQuery(star, 0);
             eastl::vector_s0102_5840<cPlanetRecord_s0102_5840*>& planets = star->GetPlanetRecords();
             int planetCount = (int)planets.size();
@@ -3154,7 +3089,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if ((opt = args->OptionArguments("initStarRecords", 1)) != 0) {
         float radius = mpFormatParser->ParseFloat(opt[0]);
-        eastl::vector_s0102_5840<cStarRecord_s0102_5840*> stars;
+        eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*> stars;
         tStarSearchCriteria_s0102_5840 criteria;
         if (radius > 0.0f)
             criteria.mMaxDistance = radius;
@@ -3165,8 +3100,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             if (i % 1000 == 0)
                 EA::ArgScript::Output(mpFormatParser, "%d,%d\n", i, starCount);
         }
-        eastl::map_s0102_5840<uint32_t, cEmpire_s0102_5840*>& empires = StarManager()->GetEmpireMap();
-        eastl::rbtree_iterator_s0102_5840<uint32_t, cEmpire_s0102_5840*> it;
+        eastl::map_s0102_5840<uint32_t, cPlayer_s00c7_5e70*>& empires = StarManager()->GetEmpireMap();
+        eastl::rbtree_iterator_s0102_5840<uint32_t, cPlayer_s00c7_5e70*> it;
         for (it.mpNode = empires.begin_node(); it.mpNode != empires.end_node(); ++it) {
             it.mpNode->second->SetStarGraphUpdate(true);
             it.mpNode->second->UpdateStarGraph();
@@ -3175,15 +3110,15 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->HasFlag("listempires")) {
-        eastl::map_s0102_5840<uint32_t, cEmpire_s0102_5840*>& empires = StarManager()->GetEmpireMap();
-        eastl::rbtree_iterator_s0102_5840<uint32_t, cEmpire_s0102_5840*> it;
+        eastl::map_s0102_5840<uint32_t, cPlayer_s00c7_5e70*>& empires = StarManager()->GetEmpireMap();
+        eastl::rbtree_iterator_s0102_5840<uint32_t, cPlayer_s00c7_5e70*> it;
         for (it.mpNode = empires.begin_node(); it.mpNode != empires.end_node(); ++it) {
-            cEmpire_s0102_5840* empire = it.mpNode->second;
+            cPlayer_s00c7_5e70* empire = it.mpNode->second;
             EA::ArgScript::Output(mpFormatParser, "Empire: %ls\n", empire->GetName());
-            eastl::vector_s0102_5840<cStarRecord_s0102_5840*>& stars = empire->GetStars();
+            eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*>& stars = empire->GetStars();
             int starCount = (int)stars.size();
             for (int i = 0; i < starCount; i++) {
-                cStarRecord_s0102_5840* star = stars[i];
+                cPlayerInner_s00bb_9be0* star = stars[i];
                 if (!star)
                     continue;
                 EA::ArgScript::Output(mpFormatParser, "\tStar: %ls\n", star->GetName().mpBegin);
@@ -3200,13 +3135,13 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         // "listempires record": star-record ownership report.
         if (!args->HasFlag("record"))
             return;
-        eastl::map_s0102_5840<uint32_t, cEmpire_s0102_5840*>& empireMap = StarManager()->mEmpires;
+        eastl::map_s0102_5840<uint32_t, cPlayer_s00c7_5e70*>& empireMap = StarManager()->mEmpires;
         eastl::map_s0102_5840<uint32_t, uint32_t> starsPerEmpire;
         eastl::vector_s0102_5840<tEmpireStarBucket>& buckets = StarManager()->mStarBuckets;
         for (tEmpireStarBucket* bucket = buckets.begin(); bucket != StarManager()->mStarBuckets.end(); bucket++) {
             unsigned int n = bucket->mStars.size();
             for (unsigned int i = 0; i < n; i++) {
-                cStarRecord_s0102_5840* star = bucket->mStars[i];
+                cPlayerInner_s00bb_9be0* star = bucket->mStars[i];
                 if (star->GetEmpireID() != (uint32_t)-1 && star->GetEmpireID() != 0) {
                     uint32_t empireID = star->GetEmpireID();
                     starsPerEmpire[empireID]++;
@@ -3286,13 +3221,13 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             plants.push_back(eastl::vector_s0102_5840<int>(10, 0));
             animals.push_back(eastl::vector_s0102_5840<int>(10, 0));
         }
-        eastl::vector_s0102_5840<cStarRecord_s0102_5840*> stars;
+        eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*> stars;
         tStarSearchCriteria_s0102_5840 criteria;
         criteria.mMaxDistance = radius;
-        StarManager()->GetStarRecords(cSPLivingUniverse::GetActiveStar()->GetPosition(), criteria, stars);
+        StarManager()->GetStarRecords(ActiveStarView()->GetPosition(), criteria, stars);
         int starCount = (int)stars.size();
         for (int i = 0; i < starCount; i++) {
-            cStarRecord_s0102_5840* star = stars[i];
+            cPlayerInner_s00bb_9be0* star = stars[i];
             StarManager()->ActivatePlanetRecordsForQuery(star, 0);
             eastl::vector_s0102_5840<cPlanetRecord_s0102_5840*>& planets = star->GetPlanetRecords();
             int planetCount = (int)planets.size();
@@ -3374,25 +3309,25 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if ((opt = args->OptionArguments("gotoSave", 1)) != 0) {
-        if (cSPLivingUniverse::GetUniverseContext() != 2)
+        if (GetUniverseContext() != 2)
             return;
         int index = mpFormatParser->ParseInt(opt[0]);
         if (index >= (int)StarManager()->mSaveStars.size())
             return;
-        cStarRecord_s0102_5840* star = StarManager()->mSaveStars[index];
+        cPlayerInner_s00bb_9be0* star = StarManager()->mSaveStars[index];
         if (star)
             TravelToStar((int)star);
         return;
     }
 
     if (args->HasFlag("oursystem") || args->HasFlag("sol")) {
-        if (cSPLivingUniverse::GetUniverseContext() == 2)
+        if (GetUniverseContext() == 2)
             TravelToStar((int)(StarManager()->GetHomeStar()));
         return;
     }
 
     if ((opt = args->OptionArguments("flyto", &count, 1, 0x7fffffff)) != 0) {
-        if (cSPLivingUniverse::GetUniverseContext() != 2)
+        if (GetUniverseContext() != 2)
             return;
         int starType = 0;
         int techLevel = 0;
@@ -3406,7 +3341,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             GalaxyCoordsToPosition(x, y, position);
             tStarSearchCriteria_s0102_5840 criteria;
             criteria.mStarTypes &= ~0xeu;
-            cStarRecord_s0102_5840* star = StarManager()->FindClosestStar(position, criteria);
+            cPlayerInner_s00bb_9be0* star = StarManager()->FindClosestStar(position, criteria);
             if (star)
                 TravelToStar((int)star);
         }
@@ -3420,13 +3355,13 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                     break;
             }
             if (index < 8) {
-                eastl::vector_s0102_5840<EA::InlineRef<cStarRecord_s0102_5840> > homes;
-                eastl::map_s0102_5840<uint32_t, cEmpire_s0102_5840*>& empires = StarManager()->GetEmpireMap();
-                eastl::rbtree_iterator_s0102_5840<uint32_t, cEmpire_s0102_5840*> it;
+                eastl::vector_s0102_5840<EA::InlineRef<cPlayerInner_s00bb_9be0> > homes;
+                eastl::map_s0102_5840<uint32_t, cPlayer_s00c7_5e70*>& empires = StarManager()->GetEmpireMap();
+                eastl::rbtree_iterator_s0102_5840<uint32_t, cPlayer_s00c7_5e70*> it;
                 for (it.mpNode = empires.begin_node(); it.mpNode != empires.end_node(); ++it) {
-                    cEmpire_s0102_5840* empire = it.mpNode->second;
+                    cPlayer_s00c7_5e70* empire = it.mpNode->second;
                     if (empire->mArchetype == (int)index) {
-                        EA::InlineRef<cStarRecord_s0102_5840> home(empire->GetHomeStarRecord());
+                        EA::InlineRef<cPlayerInner_s00bb_9be0> home(empire->GetHomeStarRecord());
                         homes.push_back(home);
                     }
                 }
@@ -3440,10 +3375,10 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
         if (where == "starter") {
             eastl::string16_s0102_5840 name = EA::ConvertToString16(opt[1], -1);
-            eastl::vector_s0102_5840<cStarRecord_s0102_5840*>& stars = StarManager()->GetStarRecordList();
+            eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*>& stars = StarManager()->GetStarRecordList();
             int starCount = (int)stars.size();
             for (int i = 0; i < starCount; i++) {
-                cStarRecord_s0102_5840* star = stars[i];
+                cPlayerInner_s00bb_9be0* star = stars[i];
                 if (EA::Locale::StringEqualsNoCase(&star->GetName(), &name)) {
                     TravelToStar((int)star);
                     break;
@@ -3462,7 +3397,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         if (where == "star") {
             if (count > 1) {
                 eastl::string16_s0102_5840 name = EA::ConvertToString16(opt[1], -1);
-                cStarRecord_s0102_5840* star = StarManager()->FindStarByName(name.c_str());
+                cPlayerInner_s00bb_9be0* star = (SP::cPlayerInner_s00bb_9be0 *)(StarManager()->FindStarByName((void *)name.c_str()));
                 if (star)
                     TravelToStar((int)star);
             }
@@ -3495,11 +3430,11 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             techLevel = 5;
         else if (where == "grob" || where == "grox") {
             const Vector3& here = cSPLivingUniverse::GetActiveStarRecord()->GetPosition();
-            eastl::vector_s0102_5840<cStarRecord_s0102_5840*>& groxStars = StarManager()->GetGrox()->GetStars();
-            cStarRecord_s0102_5840* closest = 0;
+            eastl::vector_s0102_5840<cPlayerInner_s00bb_9be0*>& groxStars = StarManager()->GetGrox()->GetStars();
+            cPlayerInner_s00bb_9be0* closest = 0;
             float closestDistance = 3.402823466e+38F;
-            for (cStarRecord_s0102_5840** it = groxStars.mpBegin; it != groxStars.mpEnd; it++) {
-                cStarRecord_s0102_5840* star = *it;
+            for (cPlayerInner_s00bb_9be0** it = groxStars.mpBegin; it != groxStars.mpEnd; it++) {
+                cPlayerInner_s00bb_9be0* star = *it;
                 const Vector3& p = star->GetPosition();
                 float dx = p.x - here.x;
                 float dy = p.y - here.y;
@@ -3522,7 +3457,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 criteria.SetStarType(starType);
             if (techLevel)
                 criteria.SetTechLevel(techLevel);
-            cStarRecord_s0102_5840* star = StarManager()->FindClosestStar(ufo->mSpatial.GetPosition(), criteria);
+            cPlayerInner_s00bb_9be0* star = StarManager()->FindClosestStar(ufo->mSpatial.GetPosition(), criteria);
             if (star)
                 TravelToStar((int)star);
         }
@@ -3532,7 +3467,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             tStarSearchCriteria_s0102_5840 criteria;
             criteria.mMinDistance = 0.0f;
             criteria.mFlags = 2;
-            cStarRecord_s0102_5840* star = StarManager()->FindClosestStar(ufo->mSpatial.GetPosition(), criteria);
+            cPlayerInner_s00bb_9be0* star = StarManager()->FindClosestStar(ufo->mSpatial.GetPosition(), criteria);
             if (star)
                 TravelToStar((int)star);
         }
@@ -3540,21 +3475,21 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->HasFlag("wormhole")) {
-        if (cSPLivingUniverse::GetUniverseContext() != 1)
+        if (GetUniverseContext() != 1)
             return;
-        if (cSPLivingUniverse::GetActiveStar()->GetType() != 2)
+        if (ActiveStarView()->GetType() != 2)
             return;
         AppModeSpace()->TransitionThroughWormhole();
         return;
     }
 
     if ((opt = args->OptionArguments("setarchetype", 1)) != 0) {
-        cPlanet_s0102_5840* planet = cSPLivingUniverse::GetActivePlanet();
+        cPlanet_s0102_5840* planet = ActivePlanetView();
         if (planet->GetTechLevel() != 5) {
             EA::ArgScript::Output(mpFormatParser, "This command is usable only when you are at empire planets\n");
             return;
         }
-        cEmpire_s0102_5840* empire = planet->GetEmpire();
+        cPlayer_s00c7_5e70* empire = planet->GetEmpire();
         int archetype;
         if (_stricmp(opt[0], "warrior") == 0)
             archetype = 0;
@@ -3584,12 +3519,12 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if ((opt = args->OptionArguments("setempiretrait", 1)) != 0) {
-        cPlanet_s0102_5840* planet = cSPLivingUniverse::GetActivePlanet();
+        cPlanet_s0102_5840* planet = ActivePlanetView();
         if (planet->GetTechLevel() != 5) {
             EA::ArgScript::Output(mpFormatParser, "This command is usable only when you are at empire planets\n");
             return;
         }
-        cEmpire_s0102_5840* empire = planet->GetEmpire();
+        cPlayer_s00c7_5e70* empire = planet->GetEmpire();
         int trait;
         if (_stricmp(opt[0], "Stingy") == 0)
             trait = 1;
@@ -3607,7 +3542,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->OptionArguments("drone", 0)) {
-        if (cSPLivingUniverse::GetUniverseContext() != 0)
+        if (GetUniverseContext() != 0)
             return;
         cCivilization_s0102_5840* civ = GameNounManager()->GetPlayerCivilization();
         if (!civ)
@@ -3636,8 +3571,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->HasFlag("clearplanet")) {
-        cPlanet_s0102_5840* planet = cSPLivingUniverse::GetActivePlanet();
-        if (planet && cSPLivingUniverse::GetUniverseContext() != 0) {
+        cPlanet_s0102_5840* planet = ActivePlanetView();
+        if (planet && GetUniverseContext() != 0) {
             cPlanetGenerator* generator = PlanetGenerator();
             generator->RemoveTerrain(planet->mpPlanetData->GetTerrainID());
             planet->ClearCities();
@@ -3648,11 +3583,11 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 operator delete[](cities.mpEnd[-1]);
                 cities.mpEnd--;
             }
-            RebuildPlanetData(planet->mpPlanetData, planet->GetTechLevel());
+            FUN_00b96f40(planet->mpPlanetData, planet->GetTechLevel());
             planet->SetDirty(true);
             return;
         }
-        cSPLivingUniverse::GetUniverseContext();   // result unused (stripped debug output)
+        GetUniverseContext();   // result unused (stripped debug output)
         return;
     }
 
@@ -3665,7 +3600,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if ((opt = args->OptionArguments("runcinematic", &count, 1, 2)) != 0) {
         eastl::string name(opt[0]);
-        CinematicManager()->PlayCinematic(name.c_str(), 1, 1, 0, 0, 0);
+        ((::SP::cCinematicManager*)::SP::TribeRelationshipManager())->PlayCinematic((int)name.c_str(), 1, 1, 0, 0, 0);
         return;
     }
 
@@ -3673,11 +3608,11 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         eastl::string what(opt[0]);
         eastl::string newName(opt[1]);
         if (what == "planet") {
-            cPlanetRecord_s0102_5840* planet = cSPLivingUniverse::GetActivePlanetRecord();
+            cPlanetRecord_s0102_5840* planet = ((::SP::cPlanetRecord_s0102_5840*)SP::GetActivePlanetRecord());
             if (planet)
                 planet->SetName(EA::ConvertToString16(newName));
         } else if (what == "star") {
-            cStarRecord_s0102_5840* star = cSPLivingUniverse::GetActiveStarRecord();
+            cPlayerInner_s00bb_9be0* star = cSPLivingUniverse::GetActiveStarRecord();
             if (star)
                 star->SetName(EA::ConvertToString16(newName));
         }
@@ -3688,7 +3623,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         eastl::string name(opt[0]);
         cTypeGroupFilter filter(0xb1b104, SPIDFromName(name.c_str()));
         eastl::vector_s0102_5840<ResourceKey> keys;
-        ResourceManager()->GetResourceKeyList(keys, &filter, 0);
+        ((::SP::IResourceManager*)::SP::ResourceManager())->GetResourceKeyList(keys, &filter, 0);
         if (keys.mpBegin == keys.mpEnd) {
             EA::ArgScript::Output(mpFormatParser, "Planet script %s not found\n", eastl::vararg(name));
         } else {
@@ -3701,22 +3636,22 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->HasFlag("regen_planet")) {
-        if (!cSPLivingUniverse::GetActivePlanet())
+        if (!ActivePlanetView())
             return;
-        if (cSPLivingUniverse::GetUniverseContext() != 1)
+        if (GetUniverseContext() != 1)
             return;
-        uint32_t seed = cSPLivingUniverse::GetActivePlanet()->GetSeed();
+        uint32_t seed = ActivePlanetView()->GetSeed();
         int script = RandomUint32(PlanetGenerator()->GetTerrainScript(seed));
         eastl::string command;
         command.sprintf("forceplanet %d %d %u", seed, script, RandomUint32(0xfffffff));
-        CheatManager()->ExecuteCommand(command.c_str());
+        ((::SP::ICheatManager*)::SP::CheatManager())->ExecuteCommand(command.c_str());
         command.sprintf("space -clearplanet");
-        CheatManager()->ExecuteCommand(command.c_str());
+        ((::SP::ICheatManager*)::SP::CheatManager())->ExecuteCommand(command.c_str());
         return;
     }
 
     if (args->HasFlag("listcomm")) {
-        cCommManager* comm = CommManager();
+        cCommManager* comm = ((::SP::cCommManager*)::SP::GetCommManager());
         int eventCount = (int)comm->mEvents.size();
         for (int i = 0; i < eventCount; i++) {
             EA::AutoRefCount_s0102_5840<cCommEvent> event(*(EA::AutoRefCount_s0102_5840<cCommEvent>*)&comm->mEvents.mpBegin[i]);
@@ -3729,11 +3664,11 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             planetName = planet ? planet->GetName() : eastl::string16_s0102_5840(L"None");
 
             eastl::string16_s0102_5840 starName((eastl::allocator_s0102_5840()));
-            cStarRecord_s0102_5840* star;
+            cPlayerInner_s00bb_9be0* star;
             starName = (planet && (star = planet->GetStarRecord()) != 0) ? star->GetName() : eastl::string16_s0102_5840(L"None");
 
             eastl::string16_s0102_5840 empireName((eastl::allocator_s0102_5840()));
-            cEmpire_s0102_5840* empire = StarManager()->GetEmpireByID(e->GetSourceEmpireID());
+            cPlayer_s00c7_5e70* empire = StarManager()->GetEmpireByID(((SP::cCivData*)e)->GetColorID());
             empireName = empire ? *(const eastl::string16_s0102_5840*)&empire->GetName() : eastl::string16_s0102_5840(L"None");
 
             eastl::string16_s0102_5840 missionName((eastl::allocator_s0102_5840()));
@@ -3746,7 +3681,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             fileKey.typeID = 0x55ada24;
             fileKey.groupID = 0x55ada23;
             fileKey.instanceID = e->mFileID;
-            ResourceManager()->GetFileName(fileKey, fileName);
+            ((::SP::IResourceManager*)::SP::ResourceManager())->GetFileName(fileKey, fileName);
 
             eastl::string16_s0102_5840 galaxy((eastl::allocator_s0102_5840()));
             galaxy = e->mbGalaxy ? L"Y" : L"-";
@@ -3765,3 +3700,8 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     EA::ArgScript::Output(mpFormatParser, "Unknown argument");
 }
 }}  // namespace SP::nSpaceCheats
+
+// Globals this file owns
+namespace SP {
+ResourceKey gForcedPlanetScript;   // 0x015b7444
+}

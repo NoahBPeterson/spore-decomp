@@ -16,6 +16,11 @@ extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <intrin.h>
 #include "EA/Thread/Semaphore.h"
 #include "EA/IO/FileUtil.h"
+extern wchar_t gEmptyString16[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+extern "C" char g_13ec47c[];
+extern "C" void* g_1403934[];
+namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
 bool LanguageEquals(void const *, wchar_t const *);
 namespace EA { namespace Thread { void SetCurrentThreadHandle(void *, bool); }}
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
@@ -63,14 +68,14 @@ struct HTMap {                 // 0x14 bytes of interest
     HTNode** buckets;          // +0x04
     uint32_t bucketCount;      // +0x08
     uint32_t count;            // +0x0c
-    void DoFreeNodes(HTNode** bucketArray, uint32_t bucketCount); // 0x007611f0
+    void vecRelease(HTNode** bucketArray, uint32_t bucketCount); // 0x007611f0
 };
 struct HTMap2 {                // table at +0x108
     uint32_t pad0;             // +0x00
     void**   buckets;          // +0x04
     uint32_t bucketCount;      // +0x08
     uint32_t count;            // +0x0c
-    void DoFreeNodes(void** bucketArray, uint32_t bucketCount);   // 0x0093dc70
+    void vecRelease(void** bucketArray, uint32_t bucketCount);   // 0x0093dc70
 };
 struct EARWMutexData { char pad[0x100]; };
 class RWMutex {
@@ -111,7 +116,6 @@ struct NTbl {
 // ---- items of slice s0091f520 end
 
 // ---- items of slice s009205e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_154df28[];
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char*);
 wchar_t* g_pNullStr = 0;             // 0x1667b88
 extern "C" char g_143d820[];   // 0x143d820  (lock timeout)
@@ -125,13 +129,13 @@ struct EapdLock {
     int  Lock(int reason, void* name);   // 0x9223a0
     void Unlock();                       // 0x922480
 };
-struct RangeMapper {   // receiver arrives in ECX
+struct PoolRehashPolicy {   // receiver arrives in ECX
     float scale;        // +0
     float growth;       // +4
     int   limit;        // +8
-    int   Round1(unsigned key);                                    // 0x921360
-    int   Round2(int key);                                         // 0x9213c0
-    void  Map(unsigned char* out, int a, int b, int c);            // 0x921440
+    int   GetNextBucketCount(unsigned key);                                    // 0x921360
+    int   GetBucketCount(int key);                                         // 0x9213c0
+    void  GetRehashRequired(unsigned char* out, int a, int b, int c);            // 0x921440
 };
 struct Range {
     wchar_t* begin;
@@ -185,7 +189,7 @@ struct HashTable {
     HashNode**   mpBuckets;     // +4
     unsigned     mnBucketCount; // +8
     unsigned     mnSize;        // +0xc
-    RangeMapper  mRangeMap;     // +0x10
+    PoolRehashPolicy  mRangeMap;     // +0x10
     HashIter     insert(const HashValue& value, bool bFlag);  // @ 009205e0
     void         rehash(unsigned newSize);                    // 0x920340
     void         find(HashIter* out, const char* const* key); // 0x920560
@@ -198,7 +202,7 @@ struct SymbolHashTable {
     SymbolNode** mpBuckets;     // +4
     unsigned     mnBucketCount; // +8
     unsigned     mnSize;        // +0xc
-    RangeMapper  mRangeMap;     // +0x10
+    PoolRehashPolicy  mRangeMap;     // +0x10
     SymbolIter   insert(const SymbolValue& value, bool bFlag); // 0x920490
     SymbolIter   erase(SymbolIter pos);                        // 0x6859b0
 };
@@ -332,12 +336,12 @@ void __fastcall HT_Destroy(HTNode** self)
 {
     self[0] = (HTNode*)g_143d824;
     HTMap* a = (HTMap*)((char*)self + 0x128);
-    a->DoFreeNodes(a->buckets, a->bucketCount);
+    a->vecRelease(a->buckets, a->bucketCount);
     a->count = 0;
     if (a->bucketCount > 1)
         operator delete[](a->buckets);
     HTMap2* b = (HTMap2*)((char*)self + 0x108);
-    b->DoFreeNodes(b->buckets, b->bucketCount);
+    b->vecRelease(b->buckets, b->bucketCount);
     b->count = 0;
     if (b->bucketCount > 1)
         operator delete[](b->buckets);
@@ -395,7 +399,7 @@ HTStrIter HTStr::Find(void** pkey)
 HashIter HashTable::insert(const HashValue& value, bool bFlag)
 {
     MapOut mo;
-    mRangeMap.Map((unsigned char*)&mo, mnBucketCount, mnSize, 1);
+    mRangeMap.GetRehashRequired((unsigned char*)&mo, mnBucketCount, mnSize, 1);
     if (mo.mValid)
         rehash(mo.mKey);
     const unsigned char* s = (const unsigned char*)value.mpName;
@@ -446,14 +450,14 @@ EapdSymbolTable* EapdSymbolTable::ctor()
     *(unsigned*)((char*)this + 0x120) = 0;
     *(unsigned*)((char*)this + 0x110) = 1;
     _ReadWriteBarrier();
-    *(void**)((char*)this + 0x10c) = (void*)g_154df28;
+    *(void**)((char*)this + 0x10c) = (void*)((char*)::eastl::gpEmptyBucketArray);
     _ReadWriteBarrier();
     *(float*)((char*)this + 0x138) = 1.0f;
     *(float*)((char*)this + 0x13c) = 2.0f;
     _ReadWriteBarrier();
     *(unsigned*)((char*)this + 0x134) = 0;
     *(unsigned*)((char*)this + 0x140) = 0;
-    *(void**)((char*)this + 0x12c) = (void*)g_154df28;
+    *(void**)((char*)this + 0x12c) = (void*)((char*)::eastl::gpEmptyBucketArray);
     *(unsigned*)((char*)this + 0x130) = 1;
     return this;
 }
@@ -880,8 +884,8 @@ Range* FUN_00920f30(Range* r, char flag)
 }
 
 // byte-exact version lifted from match/slices/s00921150/s00921150.cpp
-struct C_00672750 { void FUN_00672750(unsigned int, unsigned int); };  // 0x00672750
-struct C_008e3f10 { void FUN_008e3f10(unsigned int); };               // 0x008e3f10
+struct Str16 { void ToInt(unsigned int, unsigned int); };  // 0x00672750
+namespace eastl { struct string16_s00d18860 { void FUN_008e3f10(unsigned short); }; } using ::eastl::string16_s00d18860;               // 0x008e3f10
 
 // @ 0x00921150
 extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
@@ -945,7 +949,7 @@ extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
                     t1018 = (int)(*(int*)((char*)(t1015)));
                     t1019 = (int)(t1015);
                     *(int*)((char*)(t1015) + 4) = (int)(t1018);
-                    ((C_00672750*)(t1019))->FUN_00672750((unsigned int)(t1003), (unsigned int)(t1001));
+                    ((Str16*)(t1019))->ToInt((unsigned int)(t1003), (unsigned int)(t1001));
                     return (int)(t1015);
                 }
             }
@@ -960,10 +964,10 @@ extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
                 break;
         }
         t1029 = (int)(t1015);
-        ((C_008e3f10*)(t1029))->FUN_008e3f10((unsigned int)((int)92));
+        ((string16_s00d18860*)(t1029))->FUN_008e3f10((unsigned int)((int)92));
     } while (0);
     t1033 = (int)(t1015);
-    ((C_00672750*)(t1033))->FUN_00672750((unsigned int)(t1003), (unsigned int)(t1001));
+    ((Str16*)(t1033))->ToInt((unsigned int)(t1003), (unsigned int)(t1001));
     t1037 = (int)(t1015);
     return (int)(t1037);
 }
@@ -1024,7 +1028,7 @@ unsigned GetPrevBucketCount(unsigned bucketCountHint)
 }
 
 // @ 0x00921360
-int RangeMapper::Round1(unsigned key)
+int PoolRehashPolicy::GetNextBucketCount(unsigned key)
 {
     unsigned* r = LowerBound(g_boundLo, g_boundHi, &key);
     unsigned v = *r;
@@ -1035,7 +1039,7 @@ int RangeMapper::Round1(unsigned key)
 }
 
 // @ 0x009213c0
-int RangeMapper::Round2(int key)
+int PoolRehashPolicy::GetBucketCount(int key)
 {
     float f = (float)(unsigned)key;
     float t = f / scale;
@@ -1049,7 +1053,7 @@ int RangeMapper::Round2(int key)
 }
 
 // @ 0x00921440
-void RangeMapper::Map(unsigned char* out, int a, int b, int c)
+void PoolRehashPolicy::GetRehashRequired(unsigned char* out, int a, int b, int c)
 {
     unsigned n = (unsigned)(c + b);
     if (n > (unsigned)limit) {
@@ -1123,7 +1127,6 @@ extern "C" __declspec(dllimport) void __stdcall GetSystemInfo(void*);           
 extern "C" __declspec(dllimport) unsigned long __stdcall QueueUserAPC(void*, void*, unsigned long); // kernel32
 extern "C" void FUN_010829f0();                                                  // 0x010829f0
 void* operator_new_6abeb0(unsigned);                                             // 0x006abeb0
-void operator_delete_f47380(void*);                                              // 0x00f47380
 extern "C" long g_016688a8[32];   // ThreadDataLocks  0x016688a8
 extern "C" char g_01667c18[];     // ThreadDataPool   0x01667c18
 extern "C" long g_016688a0;       // ThreadCount      0x016688a0
@@ -1153,7 +1156,7 @@ struct ThreadParameters_s00922500 {
     void*    mpFunction;     // +0x10
     const char* mpName;      // +0x14
 };
-struct Thread_s00922500 {
+struct RetailThread {
     enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
     EAThreadDynamicData_s00922500* mpData; // +0x00
     bool SetPriority(int);                 // 0x00922ab0
@@ -1319,7 +1322,7 @@ Condition_s009215c0::Condition_s009215c0(const ConditionParameters* pParameters,
 }} // namespace EA::Thread
 
 // @ 0x00922800
-void FUN_00922800(void** p)
+void DestructSemaphore(void** p)
 {
     if (*p != 0)
         CloseHandle(*p);
@@ -1400,7 +1403,7 @@ Semaphore_s00922500* Semaphore_s00922500::Create(Semaphore_s00922500* p)
 }
 
 // @ 0x00922940
-Thread_s00922500::Status Thread_s00922500::WaitForEnd(const unsigned& timeout, int* pValue)
+RetailThread::Status RetailThread::WaitForEnd(const unsigned& timeout, int* pValue)
 {
     int* pOut = pValue;
     while (mpData == 0) {
@@ -1449,7 +1452,7 @@ int __fastcall FUN_00922a90(void** p)
 }
 
 // @ 0x00922ab0
-bool Thread_s00922500::SetPriority(int prio)
+bool RetailThread::SetPriority(int prio)
 {
     if (mpData != 0) {
         bool ok = SetThreadPriority(mpData->mhThread, prio) != 0;
@@ -1488,7 +1491,7 @@ void* FUN_00922c00(void** p)
 }
 
 // @ 0x00922c40
-void Thread_s00922500::SetIdealProcessor(int proc)
+void RetailThread::SetIdealProcessor(int proc)
 {
     if (mpData == 0)
         return;
@@ -1548,7 +1551,7 @@ void FUN_00922da0(void* p)
     if (p != 0) {
         if (*(void**)p != 0)
             CloseHandle(*(void**)p);
-        operator_delete_f47380(p);
+        operator delete[](p);
     }
 }
 
@@ -1596,7 +1599,7 @@ unsigned __stdcall EAThreadEntryPlain(void* arg)
 }
 
 // @ 0x00922f30
-void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
+void* RetailThread::Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
 {
     EAThreadDynamicData_s00922500* const pOld = mpData;
     if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
@@ -1686,7 +1689,7 @@ unsigned __stdcall EAThreadEntryWrapped(void* arg)
 }
 
 // @ 0x009231a0
-void* Thread_s00922500::Start2(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
+void* RetailThread::Start2(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
 {
     EAThreadDynamicData_s00922500* pOld = mpData;
     if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
@@ -1744,7 +1747,7 @@ void* Thread_s00922500::Start2(void* fn, void* arg, const ThreadParameters_s0092
 }
 
 // @ 0x00923310
-void FUN_00923310(void** p)
+void ThreadRelease(void** p)
 {
     void* d = *p;
     if (d != 0 && _InterlockedDecrement((volatile long*)((char*)d + 0x20)) == 0)
@@ -1758,7 +1761,7 @@ void FUN_00923330(void** p)
         void* d = *p;
         if (d != 0 && _InterlockedDecrement((volatile long*)((char*)d + 0x20)) == 0)
             FUN_00922da0(d);
-        operator_delete_f47380(p);
+        operator delete[](p);
     }
 }
 
@@ -1788,9 +1791,7 @@ extern "C" __declspec(dllimport) void*  __stdcall VirtualAlloc(void*, unsigned i
 extern "C" __declspec(dllimport) int    __stdcall VirtualFree(void*, unsigned int, DWORD);
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ec47c[];
 extern "C" char g_1401b70[];
-extern "C" char g_1403934[];
 extern "C" char g_143e0e4[];
 extern "C" char g_143e0f4[];
 extern "C" char g_143e114[];
@@ -1804,11 +1805,8 @@ extern void* g_1668eb8;
 // unnamed retail callees (address in the comment)
 extern "C" void* __cdecl eanew(int, int, int, const char*, int, int, int, int); // 0x00f473a0-ish EA new
 extern void* __fastcall ctor_00925b00(void*);                      // 0x00925b00
-void __cdecl eastl_delete(void*);                                  // 0x00f47380
 extern "C" void FUN_00928de0(void*, void*);                        // 0x00928de0
 extern "C" void FUN_00928dd0();                                    // 0x00928dd0
-extern "C" void FUN_011e0744(void*, const char*, unsigned);        // 0x011e0744
-extern "C" char DAT_013ec47c;                                      // 0x013ec47c
 
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Allocator/ContextCoreAllocator.h"
@@ -1830,7 +1828,7 @@ namespace EA { namespace Trace {
 // small callee stand-ins used by the allocator wrappers below
 struct F9289f0 { void m(int, int, int, int, const char*, int); };           // 0x009289f0
 struct F928a30 { void m(int, int, int, int, int, int, const char*, int); }; // 0x00928a30
-struct F9276c0 { void m(int); };                                            // 0x009276c0
+}} struct LightMemPool { void m(int); }; namespace EA { namespace Trace { using ::LightMemPool;                                            // 0x009276c0
 struct F9289e0 { void m(); };                                               // 0x009289e0
 
 struct CriticalSectionState {
@@ -1854,48 +1852,48 @@ void FUN_00925c20(unsigned a1, int a2) {
 }
 
 // @ 0x00925c40
-struct C25c40 { void* f0; void* f4; void F(int p1, int p2, int p3); };
-void C25c40::F(int p1, int p2, int p3) {
+struct C25c40 { void* f0; void* f4; void Shutdown(int p1, int p2, int p3); };
+void C25c40::Shutdown(int p1, int p2, int p3) {
     ((F9289f0 *)f4)->m(p1, p3, 0, p2,
         "..\\..\\UTFKernel\\MemoryMan\\source\\CoreAllocatorGeneral.cpp", 0x2a);
 }
 
 // @ 0x00925c70
-struct C25c70 { void* f0; void* f4; void F(int p1, int p2, int p3, int p4, int p5); };
-void C25c70::F(int p1, int p2, int p3, int p4, int p5) {
+struct C25c70 { void* f0; void* f4; void Shutdown(int p1, int p2, int p3, int p4, int p5); };
+void C25c70::Shutdown(int p1, int p2, int p3, int p4, int p5) {
     ((F928a30 *)f4)->m(p1, p4, p5, p3, 0, p2,
         "..\\..\\UTFKernel\\MemoryMan\\source\\CoreAllocatorGeneral.cpp", 0x31);
 }
 
 // @ 0x00925ca0
-struct C25ca0 { void* f0; void* f4; void F(int p1, int p2); };
-void C25ca0::F(int p1, int p2) {
+struct C25ca0 { void* f0; void* f4; void Shutdown(int p1, int p2); };
+void C25ca0::Shutdown(int p1, int p2) {
     (void)p2;
-    ((F9276c0 *)f4)->m(p1);
+    ((LightMemPool *)f4)->m(p1);
 }
 
 // @ 0x00925cf0
-struct C25cf0 { void* vt; void* f4; char f8; void* fC; void* f10; void F(); };
-void C25cf0::F() {
+struct C25cf0 { void* vt; void* f4; char f8; void* fC; void* f10; void Shutdown(); };
+void C25cf0::Shutdown() {
     vt = (void *)g_143e0e4;
     if (f8 != 0) {
         if (fC != 0) {
             ((void (__cdecl *)(void *, void *, void *))fC)(this, f4, f10);
-            vt = (void *)g_1403934;
+            vt = (void *)((char*)g_1403934);
             return;
         }
         void *p = f4;
         if (p) {
             ((F9289e0 *)p)->m();
-            eastl_delete(p);
+            operator delete[](p);
         }
     }
-    vt = (void *)g_1403934;
+    vt = (void *)((char*)g_1403934);
 }
 
 // @ 0x00925d60
-struct C25d60 { void* vt; void* f4; void* f8; void* fC; void F(); };
-void C25d60::F() {
+struct WinProcPool { void* vt; void* f4; void* f8; void* fC; void Shutdown(); };
+void WinProcPool::Shutdown() {
     void *p = fC;
     vt = (void *)g_143e0f4;
     while (p != 0) {
@@ -1905,22 +1903,22 @@ void C25d60::F() {
     }
     f8 = 0;
     fC = 0;
-    vt = (void *)g_1403934;
+    vt = (void *)((char*)g_1403934);
 }
 
 // @ 0x00925DA0
-struct C25da0 { void F(unsigned a2, unsigned a3, unsigned a4); };
-void C25da0::F(unsigned a2, unsigned a3, unsigned a4) {
+struct C25da0 { void Shutdown(unsigned a2, unsigned a3, unsigned a4); };
+void C25da0::Shutdown(unsigned a2, unsigned a3, unsigned a4) {
     ((void (__thiscall*)(void*, unsigned, unsigned, unsigned, int, int))(*(void***)this)[1])(
         this, a2, a3, a4, 0, 0);
 }
 
 // @ 0x00925dc0
-struct C25dc0 {
+struct ZoneAllocWrap {
     void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18;
-    void *F(unsigned size, int p3, int p4, int p5, int p6);
+    void *Shutdown(unsigned size, int p3, int p4, int p5, int p6);
 };
-void *C25dc0::F(unsigned size, int p3, int p4, int p5, int p6) {
+void *ZoneAllocWrap::Shutdown(unsigned size, int p3, int p4, int p5, int p6) {
     if (size > f14) {
         if (f14 == 0)
             f14 = size;
@@ -1948,8 +1946,8 @@ void *C25dc0::F(unsigned size, int p3, int p4, int p5, int p6) {
 }
 
 // @ 0x00925E40
-struct C25e40 { int w[5]; void F(int* p, int unused); };
-void C25e40::F(int* p, int unused) {
+struct C25e40 { int w[5]; void Shutdown(int* p, int unused); };
+void C25e40::Shutdown(int* p, int unused) {
     (void)unused;
     int old = w[2];
     w[2] = (int)p;
@@ -1960,11 +1958,11 @@ void C25e40::F(int* p, int unused) {
 // @ 0x00925e70
 struct C25e70 {
     void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18; int f1c;
-    void *F(unsigned size, int p3, int p4, int p5, int p6);
+    void *Shutdown(unsigned size, int p3, int p4, int p5, int p6);
 };
-void *C25e70::F(unsigned size, int p3, int p4, int p5, int p6) {
+void *C25e70::Shutdown(unsigned size, int p3, int p4, int p5, int p6) {
     if (size <= f14)
-        return ((C25dc0 *)this)->F(size, p3, p4, p5, p6);
+        return ((ZoneAllocWrap *)this)->Shutdown(size, p3, p4, p5, p6);
     ++f1c;
     return ((void *(__thiscall *)(void *, unsigned, int, int, int, int))(*(void ***)f4)[1])
         (f4, size, p3, p4, p5, p6);
@@ -1973,9 +1971,9 @@ void *C25e70::F(unsigned size, int p3, int p4, int p5, int p6) {
 // @ 0x00925eb0
 struct C25eb0 {
     void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18; int f1c;
-    void F(void *p, unsigned n);
+    void Shutdown(void *p, unsigned n);
 };
-void C25eb0::F(void *p, unsigned n) {
+void C25eb0::Shutdown(void *p, unsigned n) {
     unsigned u = f14;
     if (n <= u) {
         void *q = fC;
@@ -2254,8 +2252,6 @@ int FUN_009267f0(uint32 v)
 
 // interned-string pool
 extern "C" uint32 __stdcall FUN_00926190(const char* s);    // 0x00926190
-extern "C" void   FUN_011e0744(void* dst, const char* s, uint32 count);       // 0x011e0744
-extern "C" char   DAT_013ec47c;                                                // 0x013ec47c
 extern "C" void*  FUN_006abeb0(uint32 size);                                  // 0x006abeb0
 
 struct StrNode {
@@ -2286,7 +2282,7 @@ void* StringPool::Intern(const char* s)
     if (s == 0)
         return 0;
     if (s[0] == '\0')
-        return &DAT_013ec47c;
+        return &reinterpret_cast<char&>(g_13ec47c);
     uint32 hash = FUN_00926190(s);
     uint32 len = 0;
     do {
@@ -2315,7 +2311,7 @@ void* StringPool::Intern(const char* s)
                     ((uint32*)lock)[6] -= 1;
                     LeaveCriticalSection((LPCRITICAL_SECTION)lock);
                 }
-                return &DAT_013ec47c;
+                return &reinterpret_cast<char&>(g_13ec47c);
             }
             void* block = FUN_006abeb0(mCapacity);
             *(uint32*)block = 0;
@@ -2329,7 +2325,7 @@ void* StringPool::Intern(const char* s)
         p->mHash = hash;
         char* str = (char*)p + 0xc;
         p->mpStr = str;
-        FUN_011e0744(str, s, len + 1);
+        memcpy(str, s, len + 1);
         p->mpNext = *slot;
         *slot = p;
         found = p;
@@ -2671,7 +2667,7 @@ struct cSPMemPool_s00927be0 {
 
     __declspec(noinline) void* LockedAlloc(int a1, int a2, int a3, int a4, int a5, int a6);
     __declspec(noinline) void* LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
-    __declspec(noinline) void* LockedRealloc(int a1, int a2, int a3);
+    __declspec(noinline) void* Realloc(int a1, int a2, int a3);
 };
 
 extern cSPMemPool_s00927be0* g_pool_s00927be0;
@@ -2693,7 +2689,7 @@ void* cSPMemPool_s00927be0::LockedAligned(int a1, int a2, int a3, int a4, int a5
 }
 
 // @ 0x00928a80
-void* cSPMemPool_s00927be0::LockedRealloc(int a1, int a2, int a3)
+void* cSPMemPool_s00927be0::Realloc(int a1, int a2, int a3)
 {
     CriSec_s00927be0* cs = mCS;
     if (cs != 0) {
@@ -3385,8 +3381,6 @@ typedef void* (__cdecl *CoreAllocFn_s00928b00)(uint32_s00928b00 size, uint32_s00
 typedef void  (__cdecl *CoreFreeFn_s00928b00)(void* p, void* context);
 void* __cdecl SP_Pool_AllocGlobal_mig(uint32_s00928b00 size, uint32_s00928b00* pActual, void* ctx);
 void  operator_delete__f47410_mig(void* p, void* ctx);
-void  operator_delete___mig(void* p);
-void  EA_Text_ConvertEncoding_mig(const wchar_t* src, int enc, int dstEnc, void* dst, uint32_s00928b00* pLen, int a6);
 
 struct StackAllocator_s00928b00 {
     uint32_s00928b00 mnDefaultBlockSize;
@@ -3417,7 +3411,7 @@ void FUN_00997b10_mig(void* p);
 void FUN_00a80dd0_mig(void** pos, void** val);
 void __fastcall FUN_00928dc0_mig(StackAllocator_s00928b00* self);
 
-struct BigFile_s00928b00 {
+struct BigFile {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
@@ -3467,7 +3461,7 @@ uint32_s00928b00 FUN_00928df0_mig()
 }
 
 // @ 0x00928e20
-void __thiscall BigFile_s00928b00::FUN_00928e20()
+void __thiscall BigFile::FUN_00928e20()
 {
     wchar_t*& ext = (wchar_t*&)mpExt;
     if (wcslen(mName) > 0xff)
@@ -3488,7 +3482,7 @@ void __thiscall BigFile_s00928b00::FUN_00928e20()
 }
 
 // @ 0x00928f00
-void __thiscall BigFile_s00928b00::FUN_00928f00(wchar_t* dst, unsigned n, int index)
+void __thiscall BigFile::FUN_00928f00(wchar_t* dst, unsigned n, int index)
 {
     if (index == 0) {
         wcsncpy(dst, mName, n);
@@ -3502,7 +3496,7 @@ void __thiscall BigFile_s00928b00::FUN_00928f00(wchar_t* dst, unsigned n, int in
 }
 
 // @ 0x00928f80
-void BigFile_s00928b00::FUN_00928f80(const wchar_t* name)
+void BigFile::FUN_00928f80(const wchar_t* name)
 {
     char* p = (char*)this;
     if (*(int*)p == *(int*)(p + 4) && name != 0) {
@@ -3513,7 +3507,7 @@ void BigFile_s00928b00::FUN_00928f80(const wchar_t* name)
 }
 
 // @ 0x009290a0
-void __thiscall BigFile_s00928b00::FUN_009290a0()
+void __thiscall BigFile::FUN_009290a0()
 {
     void* obj = mpBegin[mnIndex];
     u32_s00928b00 off = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)obj + 0x24))(obj, 0);
@@ -3521,7 +3515,7 @@ void __thiscall BigFile_s00928b00::FUN_009290a0()
 }
 
 // @ 0x00929100
-int __thiscall BigFile_s00928b00::FUN_00929100(void* buf, unsigned n)
+int __thiscall BigFile::FUN_00929100(void* buf, unsigned n)
 {
     if (mpBegin != mpEnd) {
         int written = 0;
@@ -3568,7 +3562,7 @@ int __thiscall BigFile_s00928b00::FUN_00929100(void* buf, unsigned n)
 }
 
 // @ 0x00929220
-int BigFile_s00928b00::FUN_00929220(const wchar_t* name)
+int BigFile::FUN_00929220(const wchar_t* name)
 {
     char* p = (char*)this;
     *(int*)(p + 0) = 0;
@@ -3582,7 +3576,7 @@ int BigFile_s00928b00::FUN_00929220(const wchar_t* name)
     *(int*)(p + 0x444) = 0;
     if (name != 0) {
         uint32_s00928b00 n = 0x104;
-        EA_Text_ConvertEncoding_mig(name, -1, 8, (char*)this + 0x1c, &n, 0x10);
+        ::EA::Text::ConvertEncoding((const void*)(name), -1, 8, (char*)this + 0x1c, (int*)(&n), 0x10);
         *(unsigned short*)(p + 0x222) = 0;
         FUN_00928e20();
     }
@@ -3590,7 +3584,7 @@ int BigFile_s00928b00::FUN_00929220(const wchar_t* name)
 }
 
 // @ 0x00929310
-char __thiscall BigFile_s00928b00::FUN_00929310()
+char __thiscall BigFile::FUN_00929310()
 {
     u32_s00928b00 n = (u32_s00928b00)(mpEnd - mpBegin);
     if (n == 0) {
@@ -3633,16 +3627,16 @@ char __thiscall BigFile_s00928b00::FUN_00929310()
 }
 
 // @ 0x00929450
-void BigFile_s00928b00::FUN_00929450()
+void BigFile::FUN_00929450()
 {
     FUN_00929290();
     char* p = *(char**)this;
     if (p != 0 && *(int*)(p - 4) != 0)
-        operator_delete___mig(p);
+        operator delete[](p);
 }
 
 // @ 0x00929470
-char __thiscall BigFile_s00928b00::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4)
+char __thiscall BigFile::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4)
 {
     u32_s00928b00 flags = (u32_s00928b00)flagsArg;
     if (mpBegin == mpEnd && flags != 0) {
@@ -3737,7 +3731,7 @@ char __thiscall BigFile_s00928b00::FUN_00929470(void* flagsArg, unsigned mode, u
 }
 
 // @ 0x009297a0
-char __thiscall BigFile_s00928b00::FUN_009297a0(unsigned lo, int hi)
+char __thiscall BigFile::FUN_009297a0(unsigned lo, int hi)
 {
     if (mpBegin == mpEnd)
         return 0;
@@ -3803,7 +3797,7 @@ char __thiscall BigFile_s00928b00::FUN_009297a0(unsigned lo, int hi)
 }
 
 // @ 0x00929900
-char __thiscall BigFile_s00928b00::FUN_00929900(unsigned lo, int hi, int whence)
+char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
 {
     if (mpBegin == mpEnd)
         return 0;
@@ -3990,12 +3984,11 @@ extern "C" __declspec(dllimport) HMODULE_s0092abb0 __stdcall GetModuleHandleW_s0
 extern "C" __declspec(dllimport) FARPROC_s0092abb0 __stdcall GetProcAddress_s0092abb0(HMODULE_s0092abb0, const char*);
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 void operator_delete___s0092abb0(void*);
-extern wchar_t g_empty1600_s0092abb0[];
 
 struct WString_s0092abb0 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc;
-    WString_s0092abb0() : mpBegin(g_empty1600_s0092abb0), mpEnd(g_empty1600_s0092abb0),
-                          mpCapacity(g_empty1600_s0092abb0 + 1) {}
+    WString_s0092abb0() : mpBegin(::gEmptyString16), mpEnd(::gEmptyString16),
+                          mpCapacity(::gEmptyString16 + 1) {}
     void assign(const wchar_t*, const wchar_t*);
     unsigned find(const wchar_t*, unsigned);
 };
@@ -4245,3 +4238,16 @@ long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** 
 } // namespace mig_0092d3e0
 
 // MIG-END-5
+
+// Globals this file owns
+void* g_1668eb0;   // 0x01668eb0
+unsigned g_1668eb4;   // 0x01668eb4
+void* g_1668eb8;   // 0x01668eb8
+unsigned g_1668ebc;   // 0x01668ebc
+extern "C" char g_143e114[] = "EA::Allocator::Char8Map";   // 0x0143e114
+extern "C" long g_0154df60 = -2;   // 0x0154df60
+extern "C" char g_01667c18[3200] = {0};   // 0x01667c18
+extern "C" long g_016688a0 = 0;   // 0x016688a0
+extern "C" long g_016688a8[32] = {0};   // 0x016688a8
+extern "C" long g_01668928 = 0;   // 0x01668928
+extern "C" long g_0166892c = 0;   // 0x0166892c

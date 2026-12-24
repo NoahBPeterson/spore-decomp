@@ -627,3 +627,24 @@ extern "C" unsigned int g_v756d760[4] = { 0xbf800000u, 0xbf800000u, 0xbf800000u,
 extern "C" { unsigned int gBuildingCityHallSerializerList[30]; }  // 0x0156dab8
 extern "C" unsigned int g_v756d754[3] = { 0xbf800000u, 0xbf800000u, 0xbf800000u };  // 0x0156d754
 extern "C" { unsigned int g_15820f8[30]; }  // 0x015820f8
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const float g_1499ce8 = 1.5258789e-05f;   // 0x01499ce8
+extern const float g_channelR = 0.35f;   // 0x01572b54
+extern const float g_channelG = 0.0f;   // 0x01572b58
+extern const float g_channelB = 0.25f;   // 0x01572b5c
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const float g_15ada9c_s2a490 = 0.0f;   // 0x015ada9c
+extern const float g_15adaa0_s2a490 = 0.0f;   // 0x015adaa0
+extern const float g_15adaa4_s2a490 = 0.0f;   // 0x015adaa4
+extern const float g_15adaa8_s2a490 = 1.0f;   // 0x015adaa8
+extern const float g_16c8418_s2a490 = 0.0f;   // 0x016c8418
+extern const float g_16c841c_s2a490 = 0.0f;   // 0x016c841c
+extern const float g_16c8420_s2a490 = 0.0f;   // 0x016c8420
+namespace s00adaad0 {
+extern const float g_145b2d4 = 0.017453292f;   // 0x0145b2d4
+extern const float g_167a5a4 = 0.0f;   // 0x0167a5a4
+extern const float g_167a5a8 = 0.0f;   // 0x0167a5a8
+extern const float g_167a5ac = 0.0f;   // 0x0167a5ac
+}

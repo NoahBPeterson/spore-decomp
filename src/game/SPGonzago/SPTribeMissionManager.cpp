@@ -133,7 +133,7 @@ struct LocalInputState {
     void OnMouseUp(int button, float x, float y, int state);     // 0x00697af0
     void OnMouseWheel(float x, float y, int button);             // 0x00697b20
 };
-struct CPanel {
+struct cUIMissionCardPanel {
     unsigned char HasMissionCard(void* card);   // 0x00e15cd0 thiscall ret 4
     void ExpandMissionCard(void* card);          // 0x00e15b90 thiscall ret 4
     void SetupMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
@@ -282,7 +282,7 @@ void TM::F_cd3610()
     ((MissionMgr*)this)->RefreshCards();
     void* panel = SP::Timeline();
     if (panel != 0 && mpTribeToTribeMission != 0) {
-        if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
+        if (!((cUIMissionCardPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
             ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpTribeToTribeMission, 0, 1, 0);
     }
 }

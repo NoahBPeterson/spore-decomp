@@ -8,13 +8,18 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
 namespace EA { namespace Text { bool __cdecl WildcardMatch(const char*, const char*, bool); } }  // 0x0093d5d0
 extern "C" void __cdecl Output_00841000(void*, const char*, ...) throw(...);                // 0x00841000 EA::ArgScript::Output_00841000
 #include <intrin.h>
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* const kRefCountBaseVtbl[];
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 struct NukeNode;
 struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
     void Nuke(NukeNode*);  // 0x00e84940
@@ -24,7 +29,7 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 char const* NextToken(char const*, int*, char const*);  // 0x00840890
 namespace eastl { struct rbtree_node_base; }
-namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+namespace eastl {  }  // 0x009215c0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Trace { void* GetServer(); } }  // 0x009234c0
@@ -63,11 +68,11 @@ struct Cmd_ef60 {
     EString str10;  // +0x10
     bool Execute(const char* s, int len);
 };
-struct Cmd_f640 {
+struct ByteVec {
     char pad0[4];
     void* begin;   // +0x04
     void* end;     // +0x08
-    void push_back(void** v);
+    void PushCString(void** v);
     __declspec(noinline) void grow(void* at, void* v);   // FUN_00690b80
 };
 #define TC0(R, p, off)            ((R(__thiscall*)(void*))VT(p)[(off) / 4])(p)
@@ -95,12 +100,11 @@ virtual void AddRef();
 virtual void Release();
 };
 struct EAlloc { EAlloc() {} };
-extern "C" char g_1667bac[];   // 0x1667bac shared empty string
-struct EStr {
+struct cString8 {
     char* b; char* e; char* c; int al;
-    EStr() : b(0), e(0), c(0) {}
-    EStr(const char* first, const char* last, const EAlloc& al_ = EAlloc());   // 0x5e96a0
-    __forceinline EStr(const char* s)
+    cString8() : b(0), e(0), c(0) {}
+    cString8(const char* first, const char* last, const EAlloc& al_ = EAlloc());   // 0x5e96a0
+    __forceinline cString8(const char* s)
     {
         const char* q = s;
         while (*q++) ;
@@ -111,15 +115,15 @@ struct EStr {
             b = (char*)operator new(cap, "App", 0, 0, EA_ALLOC_H, 0xd1);
             c = b + cap;
         } else {
-            b = g_1667bac;
-            c = g_1667bac + 1;
+            b = ((char*)gEmptyString16);
+            c = ((char*)gEmptyString16) + 1;
         }
         memcpy(b, s, n);
         e = b + (send - s);
         *e = 0;
     }
-    EStr(const EStr& x) : b(0), e(0), c(0) { RangeInitialize(x.b, x.e); }
-    ~EStr() { if (c - b > 1 && b) operator delete(b); }
+    cString8(const cString8& x) : b(0), e(0), c(0) { RangeInitialize(x.b, x.e); }
+    ~cString8() { if (c - b > 1 && b) operator delete(b); }
     void AllocateSelf(unsigned n);   // 0x475ab0 (RangeInitialize shape)
     void RangeInitialize(const char* pBegin, const char* pEnd) {
         const unsigned n = (unsigned)(pEnd - pBegin);
@@ -133,14 +137,14 @@ struct EStr {
     }
 };
 struct PairB {
-    EStr k;
+    cString8 k;
     ICmdRef* v;
-    PairB(const EStr& key, ICmdRef* const& val);   // 0x67ee60
+    PairB(const cString8& key, ICmdRef* const& val);   // 0x67ee60
     PairB(const PairB& o);                            // 0x67e900
     ~PairB();                                         // 0x67e830
 };
 struct CmdRef { ICmdRef* p; ~CmdRef() { if (p) p->Release(); } };
-struct PairBInl { EStr k; CmdRef v; };   // same layout as PairB, with the dtor inline
+struct PairBInl { cString8 k; CmdRef v; };   // same layout as PairB, with the dtor inline
 struct Node : NodeHdr { PairB v; };   // 36 bytes
 struct InsResult { NodeHdr* it; bool ok; };
 struct StrTree {
@@ -148,13 +152,13 @@ struct StrTree {
     NodeHdr a;       // anchor: right = rightmost, left = leftmost, parent = root
     int count;
     int ext;
-    Node* NewNodeFromKey(const EStr* k);     // 0x67e890
+    Node* NewNodeFromKey(const cString8* k);     // 0x67e890
     Node* NewNodeFromPair(const PairB* v);      // 0x67eef0
-    void InsertKey(InsResult* out, const EStr* key, char flag);     // 0x67f0c0
+    void InsertKey(InsResult* out, const cString8* key, char flag);     // 0x67f0c0
     void InsertPair(InsResult* out, const PairB* v, char flag);        // 0x67f260
     NodeHdr** InsertAt(NodeHdr** out, NodeHdr* at, const PairB* v, char flag);  // 0x67f1f0 (eax out on return, as retail)
     NodeHdr** InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* v, int unused4);  // 0x67f790
-    NodeHdr** find(NodeHdr** out, const EStr& key) throw();   // 0x923ac0
+    NodeHdr** find(NodeHdr** out, const cString8& key) throw();   // 0x923ac0
     void NukeSub(Node* n);                                // 0x67f670
 };
 struct NamesTree : StrTree { ~NamesTree() { NukeSub((Node*)a.parent); } };
@@ -258,7 +262,7 @@ struct Cmd_eae0 {
 extern "C" void __cdecl WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);  // 0x00690b80
 // Local spellings of the retail vector-insert helper: keep the original
 // __thiscall call bytes while resolving the reference to WaitingList1_Insert.
-__declspec(noinline) void Cmd_f640::grow(void* at, void* v) { WaitingList1_Insert(this, at, v); }
+__declspec(noinline) void ByteVec::grow(void* at, void* v) { WaitingList1_Insert(this, at, v); }
 __declspec(noinline) void PtrVec::grow(const char** at, const char** v) { WaitingList1_Insert(this, (void*)at, (void*)v); }
 // ---- items of slice s0067eae0 end
 
@@ -277,20 +281,20 @@ class IStream_s0067_d550 {
  public:
   IStream_s0067_d550() {}
   virtual ~IStream_s0067_d550() {}
-  virtual int AddRef();
-  virtual int Release();
-  virtual uint32_t GetType() const;
-  virtual int GetAccessFlags() const;
-  virtual int GetState() const;
-  virtual bool Close();
-  virtual uint32_t GetSize() const;
-  virtual bool SetSize(uint32_t size);
-  virtual int GetPosition(int positionType) const;
-  virtual bool SetPosition(int position, int positionType);
-  virtual uint32_t GetAvailable() const;
-  virtual uint32_t Read(void* pData, uint32_t nSize);        // +0x30
-  virtual bool Flush();
-  virtual bool Write(const void* pData, uint32_t nSize);     // +0x38
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual uint32_t GetType() const = 0;
+  virtual int GetAccessFlags() const = 0;
+  virtual int GetState() const = 0;
+  virtual bool Close() = 0;
+  virtual uint32_t GetSize() const = 0;
+  virtual bool SetSize(uint32_t size) = 0;
+  virtual int GetPosition(int positionType) const = 0;
+  virtual bool SetPosition(int position, int positionType) = 0;
+  virtual uint32_t GetAvailable() const = 0;
+  virtual uint32_t Read(void* pData, uint32_t nSize) = 0;        // +0x30
+  virtual bool Flush() = 0;
+  virtual bool Write(const void* pData, uint32_t nSize) = 0;     // +0x38
 };
 }
 }
@@ -561,16 +565,16 @@ class ConsoleDispatch {
   uint8_t pad1[0x24 - 0xc];
   cCheatManager* mManager;      // +0x24
 };
-class LogReporter {   // EA::Trace::LogReporter: vfptr + 0x20 bytes -> 0x24, mTarget of a derived starts at +0x24
+class LogReporterOps {   // EA::Trace::LogReporterOps: vfptr + 0x20 bytes -> 0x24, mTarget of a derived starts at +0x24
  public:
-  LogReporter(int nGroup);
-  virtual int Report(const EA::Trace::LogRecord& record);
+  LogReporterOps(int nGroup);
+  virtual int Report(const EA::Trace::LogRecord& record) = 0;
   virtual bool IsFiltered(const EA::Trace::LogRecord& record);
-  virtual ~LogReporter();
+  virtual ~LogReporterOps();
   bool FilterEnabled2(const EA::Trace::LogRecord& record); // 0x00923740
   uint8_t pad[0x24 - 0x4];
 };
-class CheatReporter : public LogReporter {
+class CheatReporter : public LogReporterOps {
  public:
   CheatReporter(int nGroup, EA::IU01* pTarget);
   virtual bool IsFiltered(const EA::Trace::LogRecord& record) { return CheckFlagB(record) != 0; }
@@ -582,7 +586,7 @@ class CheatReporter : public LogReporter {
 
 // @ 0x0067e100
 CheatReporter::CheatReporter(int nGroup, EA::IU01* pTarget)
-: LogReporter(nGroup), mTarget(pTarget) {}
+: LogReporterOps(nGroup), mTarget(pTarget) {}
 
 // @ 0x0067e160
 int __stdcall CheckFlagA(void* pObj)
@@ -951,7 +955,7 @@ bool CheatMgr::Init()
 {
     CheatParserRef_0067ed00& parser = (CheatParserRef_0067ed00&)mParser;
     if ((CheatParser_0067ed00*)parser == 0) {
-        parser = (CheatParser_0067ed00*)CreateParser();
+        parser = (CheatParser_0067ed00*)((void*)::EA::ArgScript::CreateParser());
         parser->Init();
         ((cCheatManager*)this)->AddBuiltInCheats();
         parser->SetHandler(new ("App/CheatManager") CheatHandler_0067ed00(this));
@@ -968,7 +972,7 @@ bool CheatMgr::Init()
 }
 
 // @ 0x0067ee60
-PairB::PairB(const EStr& key, ICmdRef* const& val)
+PairB::PairB(const cString8& key, ICmdRef* const& val)
     : k(key), v(val)
 {
     if (v) v->AddRef();
@@ -1004,7 +1008,7 @@ bool CheatMgr::RunCheat(const char* cmd)
             ok = true;
             const char* tok = NextToken((char const*)cmd, (int*)&cmd, (char const*)(" \t\n\r\x0b\x0c"));
             NodeHdr* it;
-            bool hit = *mTree2.find(&it, EStr(tok, cmd)) != &mTree2.a;
+            bool hit = *mTree2.find(&it, cString8(tok, cmd)) != &mTree2.a;
             if (hit) {
                 void* ms = SP::MessageServer();
                 if (ms)
@@ -1019,7 +1023,7 @@ bool CheatMgr::RunCheat(const char* cmd)
 }
 
 // @ 0x0067f0c0
-void StrTree::InsertKey(InsResult* out, const EStr* key, char)
+void StrTree::InsertKey(InsResult* out, const cString8* key, char)
 {
     NodeHdr* parent = &a;
     NodeHdr* n = a.parent;
@@ -1079,7 +1083,6 @@ struct Node {
     char  mColor;           // +0x0c
 };
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);       // 0x009216a0
-Node* __cdecl RBTreeDecrement(const Node* pNode);                           // 0x009215c0
 // eastl::string8
 struct MapKey {
     char* mpBegin;
@@ -1143,7 +1146,7 @@ InsertResult Tree::DoInsertValue(const MapKey& value, EmptyTag)
     Node* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != mAnchor.mpNodeLeft) {
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = (port_0067f260::Node *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         } else {
             const Iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
             return InsertResult(itResult, true);
@@ -1187,7 +1190,7 @@ bool CheatMgr::Shutdown()
 // @ 0x0067f470
 void* CheatMgr::FindCommand(const char* name)
 {
-    EStr key(name);
+    cString8 key(name);
     NodeHdr* it;
     mNames.find(&it, key);
     if (it != &mNames.a)
@@ -1211,7 +1214,7 @@ void CheatMgr::RemoveConsole(IRef* c)
 }
 
 // @ 0x0067f640
-void Cmd_f640::push_back(void** v)
+void ByteVec::PushCString(void** v)
 {
     void* p = begin;
     if (p < end) {
@@ -1315,7 +1318,7 @@ void CheatMgr::RemoveCommand(const char* name)
     if (mParser.p) TC1(void, mParser.p, 0x18, const char*, name);
     NodeHdr* it;
     {
-        EStr key(name);
+        cString8 key(name);
         mNames.find(&it, key);
     }
     if (it != &mNames.a) {
@@ -1333,7 +1336,6 @@ void CheatMgr::RemoveCommand(const char* name)
 // three self-linked list heads (at +0x10, +0x2c and +0x4c) and trailing fields.
 // There is no header for this class under src/game/include, so a stand-in view
 // with the exact field offsets the retail constructor writes is used here.
-extern "C" char g_13ef094[];   // 0x013ef094 ??_7GmeRefCount@@6B@
 extern "C" char g_1401b78[];   // 0x01401b78 vtbl App::CheatManager
 extern "C" char g_1401b74[];   // 0x01401b74 vtbl App::CheatManager (second base)
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1368,7 +1370,7 @@ struct CheatManager_s0067fab0 {
 
 // @ 0x0067fab0
 CheatManager_s0067fab0* __fastcall CheatManager_s0067fab0_ctor(CheatManager_s0067fab0* p) {
-  p->vt4 = g_13ef094;
+  p->vt4 = ((char*)kRefCountBaseVtbl);
   _ReadWriteBarrier();
   p->f8 = 0;
   p->vt0 = g_1401b78;
@@ -1411,8 +1413,6 @@ CheatManager_s0067fab0* __fastcall CheatManager_s0067fab0_ctor(CheatManager_s006
 // 0x0067fc50: the same code as 0x0091af40, for the type used here.
 // ---------------------------------------------------------------------------
 namespace port_0067fc50 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
@@ -1440,12 +1440,12 @@ struct String {
     __forceinline ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     __forceinline void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpBegin = (char*)operator new[](n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyString;
@@ -1489,7 +1489,6 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
 struct InsertTag { bool mbUnique; };
 struct Iterator {
@@ -1559,7 +1558,7 @@ __declspec(noinline) CommandPtr& CommandMap::operator[](const String& key)
 }
 __declspec(noinline) Node* NameSet::DoCreateNode(const String& key)
 {
-    KeyNode* const pNode = (KeyNode*)Allocate(sizeof(KeyNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    KeyNode* const pNode = (KeyNode*)operator new[](sizeof(KeyNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
     if (pNode)
         new (&pNode->mKey) String(key);
     return pNode;
@@ -1583,7 +1582,7 @@ __declspec(noinline) InsertResult NameSet::insert(const String& key, InsertTag)
             ++mnSize;
             return InsertResult(pNode, true);
         }
-        pLowerBound = RBTreeDecrement(pLowerBound);
+        pLowerBound = (port_0067fc50::Node *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
     }
     if (IsLess(((KeyNode*)pLowerBound)->mKey, key)) {
         const int side = (pParent == &mAnchor || IsLess(key, ((KeyNode*)pParent)->mKey)) ? 0 : 1;
@@ -1612,8 +1611,6 @@ struct CommandManager {
 // 0x0067fb80: the same code as 0x0091af40, for the type used here.
 // ---------------------------------------------------------------------------
 namespace port_0067fb80 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char* a, const char* b);
@@ -1638,7 +1635,7 @@ struct String {
     ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     const char* c_str() const { return mpBegin; }
     void RangeInitialize(const char* pBegin, const char* pEnd)
@@ -1676,7 +1673,6 @@ struct ValueNode : Node {
     Pair mValue;            // +0x10
 };
 Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
 struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
 struct Iterator {
@@ -1722,7 +1718,7 @@ __declspec(noinline) Iterator Map::lower_bound(const String& key)
 __declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
 {
     const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
-    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    ValueNode* const pNodeNew = (ValueNode*)operator new[](sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
     if (&pNodeNew->mValue)
         new (&pNodeNew->mValue) Pair(value);
     RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
@@ -1743,7 +1739,7 @@ __declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
     if (bValueLessThanNode) {
         if (pLowerBound == mAnchor.mpNodeLeft)
             return DoInsertValueImpl(pLowerBound, value, false);
-        pLowerBound = RBTreeDecrement(pLowerBound);
+        pLowerBound = (port_0067fb80::Node *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
     }
     if (IsLess(Key(pLowerBound), value.first))
         return DoInsertValueImpl(pParent, value, false);

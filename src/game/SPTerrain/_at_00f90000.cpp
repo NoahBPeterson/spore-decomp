@@ -11,20 +11,25 @@
 #include <intrin.h>
 #include "SP/cPropertyList.h"
 #include "SP/Accessor.h"
+#include "SP/PropertyHelpers.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char kMapDescriptionVtable[];
+extern "C" char vtbl_GmeIComponent[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void DrawTerrainGrid(int);
 void DrawTerrainOverlay(int);
 
 // ---- items of slice s00f918d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PairSink {
+struct HeightMap {
     char pad0[0x50];
     uint32_t mValue0;    // +0x50
     uint32_t mValue1;    // +0x54
-    void Set(const uint32_t* p);   // 0x00f92520
+    void SetRange(const uint32_t* p);   // 0x00f92520
 };
 // ---- items of slice s00f918d0 end
 
 // @ 0x00f92520
-void PairSink::Set(const uint32_t* p)
+void HeightMap::SetRange(const uint32_t* p)
 {
     mValue0 = p[0];
     mValue1 = p[1];
@@ -46,7 +51,6 @@ bool __stdcall TerrainMapSetCheck(void* p)
 // ---- items of slice s00f94660 begin ----
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f1fdc[];
-extern "C" char g_1453948[];
 
 typedef unsigned short wchar16;
 typedef unsigned int   uintptr_t;
@@ -76,8 +80,6 @@ extern "C" void* FUN_006b1f90(uint32_t);
 extern "C" void* FUN_0041e050(void*, const wchar16*, ...);
 extern "C" void* FUN_00926020(int, int, int, int, int, int);
 extern "C" void* FUN_008d9f80(void*, int, int);
-extern "C" void  FUN_00f47380(void*);
-extern "C" void* FUN_00f473a0(uint32_t, const char*, int, int, int, int);
 extern "C" void  FUN_00931fd0(const wchar16*);
 extern "C" int   FUN_00931ff0(const wchar16*, const wchar16*, int);
 extern "C" void* FUN_004c0410(void*, int);
@@ -91,10 +93,9 @@ extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);
 extern "C" int   FUN_0013cc50c(const wchar16*, const wchar16*);
 extern "C" int   FUN_006a0ae0(void*, int, void*, void*);
 extern "C" void  FUN_006a0c30(void*, int, void*, void*);
-extern "C" void  FUN_006a08b0(void*, int, void*, void*);
 extern "C" void  FUN_006a0840(void*, int, void*, void*);
 extern "C" void* __fastcall FUN_00537dc0(void*, int, const void*);
-struct EraseVec {
+struct PtrVec {
     void* mpBegin;
     void* mpEnd;
     void* erase(void* first, void* last);              // 0x00533500  eastl vector free range
@@ -123,12 +124,12 @@ extern "C" void FUN_00f94c50(void* stream, void* p2, char* desc)
 // @ 0x00f94cb0
 extern "C" void* FUN_00f94cb0(void* stream, void* p2)
 {
-    char* d = (char*)FUN_00f473a0(0x18, (const char*)g_13f1fdc, 0, 0, 0, 0);
+    char* d = (char*)operator new[](0x18, (const char*)g_13f1fdc, 0, 0, 0, 0);
     char* r = 0;
     if (d) {
         void* volatile* p = (void* volatile*)d;
         p[1] = 0;
-        p[0] = (void*)g_1453948;   // vtbl_Swarm::MapDescription
+        p[0] = (void*)kMapDescriptionVtable;   // vtbl_Swarm::MapDescription
         p[2] = 0;
         p[3] = 0;
         p[4] = 0;
@@ -204,7 +205,7 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
     if (local != (int*)*vecHead)
         self[0x33] = 0;
 
-    FUN_006a08b0((void*)self[0x2f], table[2], &local, self + 0x34);
+    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[2], (int *)&local, (float **)(self + 0x34));
     if (local != (int*)*vecHead)
         self[0x34] = 0;
 
@@ -212,12 +213,12 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
     if (local != (int*)*vecHead)
         self[0x35] = 0;
 
-    FUN_006a08b0((void*)self[0x2f], table[4], &local, self + 0x36);
+    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[4], (int *)&local, (float **)(self + 0x36));
     if (local != (int*)*vecHead)
         self[0x36] = 0;
 
     if (self[0x38] == 0) {
-        FUN_006a08b0((void*)self[0x2f], table[5], &local, self + 0x37);
+        SP::GetPropertyAsFloatArray((const SP::cPropertyList *)((void*)self[0x2f]), table[5], (int *)&local, (float **)(self + 0x37));
         if (local != (int*)*vecHead)
             self[0x37] = 0;
     }
@@ -275,9 +276,9 @@ struct XfPair_s00f951e0 {
     XfOps_s00f951e0 mB;                            // +0x64
     char pad9c[0xa4 - 0x9c];
     Listener_s00f951e0* mpListener;                // +0xa4
-    void Set(const void* a, const void* b);
+    void SetRange(const void* a, const void* b);
 };
-void XfPair_s00f951e0::Set(const void* a, const void* b)
+void XfPair_s00f951e0::SetRange(const void* a, const void* b)
 {
     mA.Assign(a);
     mB.Assign(b);
@@ -377,8 +378,6 @@ struct TerrainScriptComponentView {
 };
 extern void* gComponentVTable_f95430[]; // 0x01490308
 extern void* gComponentReferenceVTable_f95430[]; // 0x01490304
-extern void* gComponentBaseVTable_f95430[]; // 0x013f21d4
-extern void* gComponentReferenceBaseVTable_f95430[]; // 0x013ef094
 
 extern "C" void* __fastcall FUN_00f95430(TerrainScriptComponentView* self, int, uint8_t freeFlag)
 {
@@ -390,10 +389,10 @@ extern "C" void* __fastcall FUN_00f95430(TerrainScriptComponentView* self, int, 
     self->mResources.Destroy();
     if (self->mTransformTarget)
         self->mTransformTarget->Release();
-    self->mComponentVTable = gComponentBaseVTable_f95430;
-    self->mReferenceVTable = gComponentReferenceBaseVTable_f95430;
+    self->mComponentVTable = ((void**)vtbl_GmeIComponent);
+    self->mReferenceVTable = ((void**)kRefCountBaseVtbl);
     if (freeFlag & 1)
-        FUN_00f47380(self);
+        operator delete[](self);
     return self;
 }
 
@@ -412,7 +411,7 @@ struct UdVec
     UdListener** mpEnd;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
-    void clear() { ((EraseVec*)this)->erase(mpBegin, mpEnd); }
+    void clear() { ((PtrVec*)this)->erase(mpBegin, mpEnd); }
     UdListener*& operator[](unsigned int i) { return mpBegin[i]; }
 };
 struct UdOwner
@@ -506,8 +505,9 @@ void  __fastcall Sub_a7f430(void* self, int edx, void* a);   // 0x00a7f430
 void  __fastcall Sub_936090(void* self, int edx, unsigned seed);   // 0x00936090
 void* __fastcall Sub_a70ec0(void* world, int edx, unsigned id, int zero, void* arg);   // 0x00a70ec0
 void  __fastcall Sub_b5f950(void* self, int edx, void* value);   // 0x00b5f950
-struct cTerrainEditorObj { void SetDepth(float v); };   // 0x00f67540
-cTerrainEditorObj* __cdecl Sub_f48a70();         // 0x00f48a70
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+} struct cTerrainEditorObj { void SetDepth(float v); }; namespace SP { using ::cTerrainEditorObj;   // 0x00f67540
+cTerrainEditorObj* __cdecl TerrainEditor();         // 0x00f48a70
 extern char g_16778dc[];                      // 0x016778dc  random generator
 int*  Sub_f48aa0(void* self);                 // 0x00f48aa0
 int*  Sub_67dd50();                           // 0x0067dd50
@@ -535,7 +535,6 @@ extern int   g_16f6ed8;      // 0x016f6ed8
 extern int   g_16f6edc;      // 0x016f6edc
 extern int   g_16f6ee8;      // 0x016f6ee8
 extern int   g_16f6eec;      // 0x016f6eec
-extern int*  g_16f89d0;      // 0x016f89d0
 extern int   g_16f85ac;      // 0x016f85ac
 extern int   g_16f6e40;      // 0x016f6e40
 extern int   g_16f6e40;      // 0x016f6e40
@@ -751,7 +750,7 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
                 (*ref)->SetParams(4, params + idx, 1);
             float* depth = *(float**)(s + 0xdc);
             if (depth)
-                Sub_f48a70()->SetDepth(depth[idx]);
+                TerrainEditor()->SetDepth(depth[idx]);
             (*ref)->SetA(*(int*)(s + 0x9c));
             (*ref)->SetFlag(s[0x28] == 0);
         }
@@ -816,7 +815,7 @@ void DrawTerrainOverlay(int a)
     quad[0] *= s;
     quad[3] = *(float*)esi;
 
-    int eax2 = (int)g_16f89d0;
+    int eax2 = (int)(*(int**)&g_d3dDevice);
     void** vt = (void**)*(int*)eax2;
     if (a == 0) {
         ((void(__thiscall*)(void*, void*, void*, void*, int))vt[0x1b4/4])((void*)eax2, (void*)eax2, quad, (void*)a, 1);
@@ -991,3 +990,18 @@ char cTerrainOverlay::Start()
     self->mFlag04 = 1;
     return 1;
 }
+
+// Globals this file owns
+char g_16fec00[64];   // 0x016fec00
+char g_16fec40[8];   // 0x016fec40
+char g_16fed40[72];   // 0x016fed40
+char g_16fef20[32];   // 0x016fef20
+char g_16fef40[40];   // 0x016fef40
+char g_16fefa0[4];   // 0x016fefa0
+char g_16fefc0[40];   // 0x016fefc0
+char g_17005c0[72];   // 0x017005c0
+char g_1700620[4];   // 0x01700620
+char g_1700640[32];   // 0x01700640
+char g_1700660[8];   // 0x01700660
+extern "C" char g_13f1fdc[] = "Swarm";   // 0x013f1fdc
+extern "C" char g_1453948[] = "pq`";   // 0x01453948

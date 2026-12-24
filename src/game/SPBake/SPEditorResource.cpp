@@ -24,7 +24,7 @@ struct VectorU32 : VectorBase<uint32_t> {
 // ---- items of slice s00525360 end
 
 // @ 0x004bbd20
-uint32_t GetTypeForCategory(uint32_t code, uint8_t useSpecial)
+uint32_t EditorEntityToResourceType(uint32_t code, uint8_t useSpecial)
 {
     if (useSpecial && code == 0x8a)
         return 0x366a930d;

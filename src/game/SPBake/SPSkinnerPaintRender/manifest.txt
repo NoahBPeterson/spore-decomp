@@ -36,8 +36,8 @@
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintDifferentiateJob@nSPSkinner@@UAE_NXZ  00518cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintAmbOccJob@nSPSkinner@@UAE_NXZ  00518f10  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?DoInsertValue@RCPtrVec@@QAEXPAUTextureRefPtr@@PBU2@@Z  0051d300  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Insert@ByteVec@@QAEXPAEIABE@Z  005151b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Insert@cCursorByteVec@@QAEXPAEIABE@Z  005151b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintRenderJob@nSPSkinner@@UAE_NXZ  005182f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?FUN_004c6b30@@YAPAHPAHPAX11@Z  004c6b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0SkinObjDefault_s004c_6ba0@@QAE@XZ  004c6ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0cEditorSkinObj@@QAE@XZ  004c6ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0SkinBuildData@@QAE@XZ  004cbdf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

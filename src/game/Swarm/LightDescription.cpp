@@ -9,13 +9,14 @@
 #include "eastl/vector.h"
 #include <string.h>
 #include "EA/IO/StreamAdapter.h"
+extern wchar_t gEmptyString16[];
 struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
     Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
 };
 namespace EA {
 namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedA(int, int, void*);  // 0x00a6f090
+struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
 }; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -23,11 +24,10 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
-extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
 extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
 static const float g_realOne = 1.0f;             // (0x1485720)
-extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
+extern "C" char kRefCountBaseVtbl[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
 
@@ -36,13 +36,10 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
-extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
 extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
 // (0x1485720)
-extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern "C" u16     g_1667bad[];   // (0x1667bad)
-extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
 struct Str16                          // eastl::string16-ish (0xc bytes)
@@ -147,7 +144,6 @@ struct cCameraLifeCommand
 // ---- items of slice s00a978d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern "C" u16     g_1667bad[];   // (0x1667bad)
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -244,7 +240,7 @@ struct LightEffectSub {
     LightEffectSub& operator=(const LightEffectSub& src);
     LightEffectSub& copy_construct(const LightEffectSub& src);
     void Read(void* stream, int n);
-    void Install(char flag);
+    void InstallA(char flag);
 };
 struct LightEffect_s00a9_87c0 {
     void* v00;
@@ -254,7 +250,7 @@ struct LightEffect_s00a9_87c0 {
     void* s90;                       // +0x90  string begin
     void* s94;                       // +0x94
     int   s98;
-    void Install(char flag);
+    void InstallA(char flag);
 };
 struct ArgCommand {
     void* v00;                       // +0x00
@@ -314,13 +310,6 @@ struct EaString {
     void* mpEnd;
     void* mpCapacity;
     void* mpAlloc;
-};
-struct cArguments {
-    const char** MainArguments(int n);                      // 0x838320
-    const char** MainArguments(int* count, int a, int b);   // 0x838020
-    bool HasFlag(const char* name);                         // 0x8380b0
-    const char** OptionArguments(const char* name, int n);  // 0x838330
-    const char** OptionArguments(const char* name, int* count, int lo, int hi);   // 0x838130
 };
 struct cEffectsParser {
 };
@@ -390,7 +379,7 @@ struct Elem0CVec {
 };
 extern void __stdcall ScaleCurve(Elem0C* pos, const Elem0C* v);   // 0x7ed1b0 (ret 8)
 struct DescInstaller {
-    void Install(void* str, int t, void* desc);   // 0xa6f9c0 (thiscall: ecx=installer)
+    void InstallA(char const *str, int t, int desc);   // 0xa6f9c0 (thiscall: ecx=installer)
 };
 // ---- items of slice s00a987c0 end
 
@@ -453,7 +442,7 @@ void EffectObjB::Destroy()
 	DestroySpVector(mpVec40);
 	DestroySpVector(mpVec2c);
 	DestroySpVector(mpVec18);
-	mpVtbl = (void*)vtable_IEvent;
+	mpVtbl = (void*)kRefCountBaseVtbl;
 }
 
 // @ 0x00a985c0
@@ -473,7 +462,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 	}
 	{
 		u16 w = o->mw14;
-		EA_IO_WriteUint16(stream, &w, 1, 0);
+		EA::IO::WriteUint16((EA::IO::IStream *)stream, &w, 1, 0);
 	}
 
 	WriteVec3Vec(stream, o->mVec18);
@@ -506,11 +495,11 @@ struct Vector_00a98670 {
     void* mAllocator[2];
     Vector_00a98670() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
-struct Fields_00a98670 {
+} struct Fields_00a98670 {
     char mFields[0x30];
     Fields_00a98670();   // 0x0083cdd0
     virtual void Slot0();
-};
+}; namespace ArgScript { using ::Fields_00a98670;
 struct Target_00a98670 {
     virtual int AddRef();
     virtual int Release();
@@ -553,7 +542,7 @@ struct LightEffect_00a98670 : Fields_00a98670 {
     LightDescription_00a98670 mDescription;   // +0x38
     EmptyString_00a98670 mName;              // +0x90
     LightEffect_00a98670();
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x00a98670
 LightEffect_00a98670::LightEffect_00a98670()
@@ -566,18 +555,18 @@ LightEffect_00a98670::LightEffect_00a98670()
 void cCameraLifeCommand::Execute(void* args)
 {
 	LifeSub* d = &mpData->sub;
-	int* v = (int*)static_cast<cArguments*>(args)->MainArguments(1);
+	int* v = (int*)static_cast<EA::ArgScript::cArguments*>(args)->MainArguments(1);
 
 	float f = (*(float(__thiscall**)(void*, int))(*(char**)mpHost + 0x98))(mpHost, *v);
 	d->mf10 = f;
 
-	if (static_cast<cArguments*>(args)->HasFlag("single")) {
+	if (static_cast<EA::ArgScript::cArguments*>(args)->HasFlag("single")) {
 		d->mw14 = 1;
 		return;
 	}
 
 	int count;
-	int* p = (int*)static_cast<cArguments*>(args)->OptionArguments("loop", &count, 0, 1);
+	int* p = (int*)static_cast<EA::ArgScript::cArguments*>(args)->OptionArguments("loop", &count, 0, 1);
 	if (p != 0) {
 		if (count > 0) {
 			d->mw14 = (*(u16(__thiscall**)(void*, int))(*(char**)mpHost + 0xa0))(mpHost, *p);
@@ -586,7 +575,7 @@ void cCameraLifeCommand::Execute(void* args)
 		d->mw14 = 0;
 		return;
 	}
-	p = (int*)static_cast<cArguments*>(args)->OptionArguments("sustain", &count, 0, 1);
+	p = (int*)static_cast<EA::ArgScript::cArguments*>(args)->OptionArguments("sustain", &count, 0, 1);
 	if (p == 0)
 		return;
 	d->mFlags |= 8;
@@ -757,8 +746,8 @@ struct LightSubData_a98a80 {
 // @ 0x00a98a80
 void ArgCommand::ExecuteType(void* argsRaw)
 {
-    cArguments* args = (cArguments*)argsRaw;
-    const char** a = args->MainArguments(1);
+    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
+    const char** a = (const char **)(args->MainArguments(1));
     unsigned char e = ParseEnum(a[0], g_str_ambient);
     ((LightSubData_a98a80*)p0c)->mType = e;
     if (((LightSubData_a98a80*)p0c)->mType == 4) {
@@ -842,9 +831,9 @@ extern "C" int __fastcall FUN_00a98b00(char* self, int edx_unused, int a4)
 // @ 0x00a98bc0
 void ArgCommand::ExecuteLife(void* argsRaw)
 {
-    cArguments* args = (cArguments*)argsRaw;
+    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char** a = (const char **)(args->MainArguments(&n, 1, 0x7fffffff));
     unsigned char* sub = (unsigned char*)p0c;
 
     FloatVec* v = (FloatVec*)(sub + 0x30);
@@ -866,9 +855,9 @@ void ArgCommand::ExecuteLife(void* argsRaw)
 // @ 0x00a98c90
 void ArgCommand::ExecuteColor(void* argsRaw)
 {
-    cArguments* args = (cArguments*)argsRaw;
+    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char** a = (const char **)(args->MainArguments(&n, 1, 0x7fffffff));
     unsigned char* sub = (unsigned char*)p0c;
 
     FloatVec* v = (FloatVec*)(sub + 0x44);
@@ -890,9 +879,9 @@ void ArgCommand::ExecuteColor(void* argsRaw)
 // @ 0x00a98d60
 void ArgCommand::ExecuteSpotWidth(void* argsRaw)
 {
-    cArguments* args = (cArguments*)argsRaw;
+    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char** a = (const char **)(args->MainArguments(&n, 1, 0x7fffffff));
     unsigned char* sub = (unsigned char*)p0c;
 
     FloatVec* v = (FloatVec*)(sub + 0x44);
@@ -906,7 +895,7 @@ void ArgCommand::ExecuteSpotWidth(void* argsRaw)
         v->push_back(f);
     }
 
-    const char** opt = args->OptionArguments(g_str_penumbra, 1);
+    const char** opt = (const char **)(args->OptionArguments(g_str_penumbra, 1));
     if (opt) {
         float f = ((IVtParser2*)p04)->ParseScalar(opt[0]);
         *(float*)((unsigned char*)p0c + 0x58) = f;
@@ -945,28 +934,28 @@ LightEffectSub& LightEffectSub::copy_construct(const LightEffectSub& src)
 
 // @ 0x00a98f60
 void ArgCommand::ExecuteEffect(void* argsRaw)
-{    cArguments* args = (cArguments*)argsRaw;
+{    EA::ArgScript::cArguments* args = (EA::ArgScript::cArguments*)argsRaw;
     int argc;
-    const char** a = args->MainArguments(&argc, 1, 3);
+    const char** a = (const char **)(args->MainArguments(&argc, 1, 3));
 
     const char* p = a[0];
     ((BasicString*)((char*)this + 0x90))->assign(p, p + strlen(p));
 
     if (argc > 1) {
-        int desc = ((EA::Swarm::cEffectsParser_s00a6_dfc0*)*(void**)((char*)this + 0x30))->GetInheritedA((int)((void**)a), argc, (void*)(10));
+        int desc = ((EA::Swarm::cEffectsParser_s535880*)*(void**)((char*)this + 0x30))->GetInheritedDescription((int)((void**)a), argc, (void*)(10));
         if (desc) sub38.operator=(*(const LightEffectSub*)desc);
     }
 
     ((IVtParser2*)p04)->NotifyChanged(this);}
 
 // @ 0x00a98fd0
-void LightEffect_s00a9_87c0::Install(char flag)
+void LightEffect_s00a9_87c0::InstallA(char flag)
 {
     unsigned char* s = (unsigned char*)this;
     if (flag == 0) {
         void* p = EAAlloc(0x58, g_str_Swarm);
         void* d = p ? &((LightEffectSub*)p)->copy_construct(*(const LightEffectSub*)(s + 0x38)) : 0;
-        ((DescInstaller*)*(void**)(s + 0x30))->Install(*(void**)(s + 0x90), 10, d);
+        ((DescInstaller*)*(void**)(s + 0x30))->InstallA((const char *)(*(void**)(s + 0x90)), 10, (int)d);
     }
     if (*(unsigned char**)(s + 0x90) != *(unsigned char**)(s + 0x94)) {
         **(unsigned char**)(s + 0x90) = 0;

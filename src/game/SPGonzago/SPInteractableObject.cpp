@@ -96,11 +96,11 @@ struct Vec3 {
 };
 class IRefCounted {
 public:
-    virtual void AddRef();          // 0x00
-    virtual void Release();         // 0x04
-    virtual void v08();
-    virtual void* Query(const void* pType);   // 0x0c
-    virtual void v10();
+    virtual void AddRef() = 0;          // 0x00
+    virtual void Release() = 0;         // 0x04
+    virtual void v08() = 0;
+    virtual void* Query(const void* pType) = 0;   // 0x0c
+    virtual void v10() = 0;
 };
 class IOStream {
 public:
@@ -135,50 +135,50 @@ public:
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cSpatialObject : public IRefCounted {
 public:
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual Vec3* GetPosition();          // 0x2c
-    virtual Vec3* GetDirection();         // 0x30
-    virtual void v34();
-    virtual void v38();
-    virtual void v3c();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5c();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void v6c();
-    virtual void v70();
-    virtual void v74();
-    virtual void v78();
-    virtual void v7c();
-    virtual void v80();
-    virtual void v84();
-    virtual void v88();
-    virtual void v8c();
-    virtual void v90();
-    virtual void v94();
-    virtual void v98();
-    virtual void v9c();
-    virtual void va0();
-    virtual void va4();
-    virtual void va8(int nState, int bA, int bB);   // 0xac
-    virtual void* GetModel();                        // 0xb0
-    virtual void vb4();
-    virtual void vb8();
-    virtual void vbc(int a);
-    virtual void vc0();
-    virtual bool vc4();
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual Vec3* GetPosition() = 0;          // 0x2c
+    virtual Vec3* GetDirection() = 0;         // 0x30
+    virtual void v34() = 0;
+    virtual void v38() = 0;
+    virtual void v3c() = 0;
+    virtual void v40() = 0;
+    virtual void v44() = 0;
+    virtual void v48() = 0;
+    virtual void v4c() = 0;
+    virtual void v50() = 0;
+    virtual void v54() = 0;
+    virtual void v58() = 0;
+    virtual void v5c() = 0;
+    virtual void v60() = 0;
+    virtual void v64() = 0;
+    virtual void v68() = 0;
+    virtual void v6c() = 0;
+    virtual void v70() = 0;
+    virtual void v74() = 0;
+    virtual void v78() = 0;
+    virtual void v7c() = 0;
+    virtual void v80() = 0;
+    virtual void v84() = 0;
+    virtual void v88() = 0;
+    virtual void v8c() = 0;
+    virtual void v90() = 0;
+    virtual void v94() = 0;
+    virtual void v98() = 0;
+    virtual void v9c() = 0;
+    virtual void va0() = 0;
+    virtual void va4() = 0;
+    virtual void va8(int nState, int bA, int bB) = 0;   // 0xac
+    virtual void* GetModel() = 0;                        // 0xb0
+    virtual void vb4() = 0;
+    virtual void vb8() = 0;
+    virtual void vbc(int a) = 0;
+    virtual void vc0() = 0;
+    virtual bool vc4() = 0;
 
     Vec3 mPosition;                 // 0x04
     uint8_t mPad10[0x24];           // 0x10
@@ -331,7 +331,7 @@ void* GetPropertyAsKeyArray(void* pDefinition, int key);
 void GetPropertyAsText(void* pDefinition, int key, void* pOut);
 int SplitModelVariantList(void* pDefinition, int key, int* pCount, void** ppList);
 #include "EA/Random/RandomLinearCongruential.h"
-extern EA::Random::RandomLinearCongruential gMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_Zero15812d0;      // 0x015812d0
@@ -439,25 +439,25 @@ void RetailInteractableObject::cInteractableObject::SetModelState(int nState, bo
 }
 
 struct Base0_00c3f9b0 {
-    virtual void v0();
+    virtual void v0() = 0;
 };
 struct Base1_00c3f9b0 {
-    virtual void v1();
+    virtual void v1() = 0;
 };
 struct cGameData_00c3f9b0 : public Base0_00c3f9b0, public Base1_00c3f9b0 {
     uint8_t mPad[0x34 - 8];
     cGameData_00c3f9b0(); // 0x00b18660
 };
-struct cSpatialObject_00c3f9b0 {
-    virtual void vs();
+struct SpatialObjS_s00b308f0 {
+    virtual void vs() = 0;
     uint8_t mPad[0x108 - 0x34 - 4];
-    cSpatialObject_00c3f9b0(); // 0x00c89630
+    SpatialObjS_s00b308f0(); // 0x00c89630
 };
 struct Ptr10c_00c3f9b0 {
     void* p;
     Ptr10c_00c3f9b0() : p(0) { _ReadWriteBarrier(); }
 };
-class cInteractableObject_00c3f9b0 : public cGameData_00c3f9b0, public cSpatialObject_00c3f9b0 {
+class cInteractableObject_00c3f9b0 : public cGameData_00c3f9b0, public SpatialObjS_s00b308f0 {
 public:
     void* m108;
     Ptr10c_00c3f9b0 m10c;
@@ -636,7 +636,7 @@ bool cInteractableObject::InitFromDefinition(void* pData, int a, uint flags)
         if (pOrnamentList != nullptr)
             (void)SplitModelVariantList(pDefinition, 0x3d08e15, (int*)&nCount, &pList);
         if ((int)nCount > 0) {
-            uint32_t nPick = gMathRandom.RandomUint32Uniform((unsigned int)nCount);
+            uint32_t nPick = SP::sMathRandom.RandomUint32Uniform((unsigned int)nCount);
             uint32_t* pEntry = (uint32_t*)pList + nPick * 3;
             mDefinitionWord = *(uint64_t*)pEntry;
             mModelId = pEntry[2];

@@ -12,6 +12,8 @@
 #include "rw/collision/Volume.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
+extern "C" const char kAppZoneName[];
+extern "C" void* const kRefCountBaseVtbl[];
 
 typedef rw::core::arena::Arena Arena;
 
@@ -530,7 +532,7 @@ MemoryDescriptor_s01201660 __cdecl FUN_01201660(int b, int c)
 }
 
 // @ 0x012016d0
-int __cdecl FUN_012016d0(int *flag, int a, int b)
+int __cdecl AllocPickCtx(int *flag, int a, int b)
 {
     if (*flag != 0)
         return (int)((SegVolume *)*flag)->Setup(a, b, b);
@@ -998,7 +1000,7 @@ struct AABB {
 struct SPMeshFrame;
 struct VolumeCastResult;
 
-class TriangleVolume_s01202020 {
+class cPickQueryItem_540 {
 public:
     unsigned char m[0x60];
     void m01201980(int idx);                                                          // 0x01201980
@@ -1038,7 +1040,7 @@ static __forceinline __m128 RotatePoint3_tv(const __m128 *m, const float *p)
 
 // The three vertices, transformed by the full 4x4 affine `xf` when one is given.
 // @ 0x01202160
-void TriangleVolume_s01202020::GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const
+void cPickQueryItem_540::GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const
 {
     char *base = (char *)m;
     if (xf)
@@ -1059,9 +1061,9 @@ void TriangleVolume_s01202020::GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *
 // Create a triangle volume in place: `*pp` must already point at storage; init it as a 3-vertex volume,
 // store the three vertices, zero the radius, set the type word to 0xf and mark the normal dirty.
 // @ 0x01202260
-TriangleVolume_s01202020 *FUN_01202260(TriangleVolume_s01202020 **pp, const __m128 *a, const __m128 *b, const __m128 *c)
+cPickQueryItem_540 *FUN_01202260(cPickQueryItem_540 **pp, const __m128 *a, const __m128 *b, const __m128 *c)
 {
-    TriangleVolume_s01202020 *t = *pp;
+    cPickQueryItem_540 *t = *pp;
     if (t)
     {
         t->m01201980(3);
@@ -1080,7 +1082,7 @@ TriangleVolume_s01202020 *FUN_01202260(TriangleVolume_s01202020 **pp, const __m1
 // AABB of the (optionally transformed) triangle, inflated by the volume radius.  The middle
 // argument is never read by the retail body.
 // @ 0x012022b0
-int TriangleVolume_s01202020::GetAABB(const void *xf, int unused, AABB *out) const
+int cPickQueryItem_540::GetAABB(const void *xf, int unused, AABB *out) const
 {
     (void)unused;
     char *base = (char *)m;
@@ -1346,7 +1348,7 @@ struct SPMeshFrame {
 };
 
 // @ 0x01202ca0
-void TriangleVolume_s01202020::BuildFrame(SPMeshFrame* o, const void* xf) const
+void cPickQueryItem_540::BuildFrame(SPMeshFrame* o, const void* xf) const
 {
     GetWorldVertices(&o->p0, &o->p3, &o->p2, xf);
     GetWorldNormal(&o->p1, xf);
@@ -1786,7 +1788,7 @@ static int SphereTriangleLinearCast(const __m128& from, VolumeCastResult* out, c
 
 // TriangleVolume::LinearCast: the swept sphere / ray cast entry point.
 // @ 0x01203ee0
-int TriangleVolume_s01202020::LinearCast(const __m128* from, const __m128* to, const void* xf, VolumeCastResult* out) const
+int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const void* xf, VolumeCastResult* out) const
 {
     __m128 v0, v1, v2;
     GetWorldVertices(&v0, &v1, &v2, xf);
@@ -1917,7 +1919,7 @@ MemoryDescriptor_s01204110 m01204110(int a2, int a3)
 }
 
 // @ 0x01204180
-void* m01204180(int* p, int a2, int a3)
+void* PickQueryStage3_540(int* p, int a2, int a3)
 {
     ExtC3* t = (ExtC3*)*p;
     if (t != 0)
@@ -3701,7 +3703,7 @@ struct hkString
     static int strCmp(const char* a, const char* b);                                         // 0x0107f3d0
     static void memSet(void* dst, int c, int n);                                             // 0x0107f470
 };
-struct hkArrayUtil
+struct hkArrayUtil_s0107
 {
     static void _reserveMore(void* arr, int elemSize);                                       // 0x0107f530
     static void _reserveExactly(void* arr, int size, int elemSize);                          // 0x0107f4a0
@@ -3732,7 +3734,7 @@ public:
     void pushBack(const T& t)
     {
         if (m_size == getCapacity())
-            hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+            hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
         m_data[m_size] = t;
         m_size = m_size + 1;
     }
@@ -3785,7 +3787,7 @@ public:
     int         getIterator() const;
     int         getNext(int i) const;
     unsigned    getValue(int i) const;
-    const char* getName(int i) const;
+    const char* getKey(int i) const;
     hkBool_s01209060 isValid(int i) const;
 
     void        insert(const char* key, unsigned value);
@@ -3811,9 +3813,9 @@ public:
 // transform types they use are stand-ins named by the slice that wrote them; the matching real classes are in the
 // hkVector4 / hkQuaternion / hkRotation / hkTransform headers.
 struct __declspec(align(16)) hkVector4_s01209f50 { float f[4]; };
-struct hkRotation_s01209f50;
-struct __declspec(align(16)) hkQuaternion_s01209f50 { float f[4]; void set(const hkRotation_s01209f50& r); };      // 0x01082490
-struct hkRotation_s01209f50 { float f[12]; void set(const hkQuaternion_s01209f50& q); };                          // 0x010824a0
+class hkRotation_s01209f50;
+struct __declspec(align(16)) hkQuaternionOps { float f[4]; void set(const hkRotation_s01209f50& r); };      // 0x01082490
+class hkRotation_s01209f50 { public: float f[12]; void set(const hkQuaternionOps& q); };                          // 0x010824a0
 struct hkTransform_s01209f50 {
     hkRotation_s01209f50 m_rotation;      // +0x00
     hkVector4_s01209f50  m_translation;   // +0x30
@@ -3822,10 +3824,10 @@ struct hkTransform_s01209f50 {
 struct hkSweptTransform {
     hkVector4_s01209f50    m_centerOfMass0;   // +0x00  (.f[3] = time0)
     hkVector4_s01209f50    m_centerOfMass1;   // +0x10  (.f[3] = 1/deltaTime)
-    hkQuaternion_s01209f50 m_rotation0;       // +0x20
-    hkQuaternion_s01209f50 m_rotation1;       // +0x30
+    hkQuaternionOps m_rotation0;       // +0x20
+    hkQuaternionOps m_rotation1;       // +0x30
     hkVector4_s01209f50    m_translation;     // +0x40
-    __declspec(noinline) void initSweptTransform(const hkVector4_s01209f50& p, const hkQuaternion_s01209f50& q);
+    __declspec(noinline) void initSweptTransform(const hkVector4_s01209f50& p, const hkQuaternionOps& q);
 };
 class hkMotionState {
 public:
@@ -3843,10 +3845,10 @@ public:
     static void lerp2Ha(const hkSweptTransform& s, float t0, float t1, hkTransform_s01209f50& out);
     static void backStepMotionState(float time, hkMotionState& ms);
     static void freezeMotionState(float time, hkMotionState& ms);
-    static void warpTo(const hkVector4_s01209f50& p, const hkQuaternion_s01209f50& q, hkMotionState& ms);
+    static void warpTo(const hkVector4_s01209f50& p, const hkQuaternionOps& q, hkMotionState& ms);
     static void warpTo(const hkTransform_s01209f50& t, hkMotionState& ms);
     static void warpToPosition(const hkVector4_s01209f50& p, hkMotionState& ms);
-    static void warpToRotation(const hkQuaternion_s01209f50& q, hkMotionState& ms);
+    static void warpToRotation(const hkQuaternionOps& q, hkMotionState& ms);
 };
 
 struct hkMath {
@@ -3981,7 +3983,7 @@ hkUnionFind::hkUnionFind(hkArrayInt& arr, int numElems)
         int want = (int)cap * 2;
         if (numElems >= want)
             want = numElems;
-        hkArrayUtil::_reserveExactly(&arr, want, 4);
+        hkArrayUtil_s0107::_reserveExactly(&arr, want, 4);
     }
 
     arr.m_size = numElems;
@@ -4001,7 +4003,7 @@ void hkUnionFind::assignGroups(hkArrayInt& out)
         if (v < 0) {
             int nv = -v;
             if (out.m_size == ((unsigned)out.m_capacityAndFlags & 0x3fffffff))
-                hkArrayUtil::_reserveMore(&out, 4);
+                hkArrayUtil_s0107::_reserveMore(&out, 4);
             out.m_data[out.m_size] = nv;
             out.m_size = out.m_size + 1;
             m_array->m_data[i] = next;
@@ -4075,7 +4077,7 @@ int hkStringMapBase::getIterator() const
 
 // @ 0x01209880
 // Slot name (raw key pointer) for slot i.
-const char* hkStringMapBase::getName(int i) const
+const char* hkStringMapBase::getKey(int i) const
 {
     return (const char*)m_table[m_mask + i + 1];
 }
@@ -4313,7 +4315,7 @@ void hkSweptTransformUtil::lerp2(const hkSweptTransform& st, float t, hkTransfor
     float qlen2 = ((rw * rw + rz * rz) + rx * rx) + ry * ry;
     float inv = (qlen2 == 0.0f) ? 0.0f : (float)(1.0 / sqrt((double)qlen2));
 
-    hkQuaternion_s01209f50 q;
+    hkQuaternionOps q;
     q.f[0] = inv * rx;
     q.f[1] = ry * inv;
     q.f[2] = rz * inv;
@@ -4378,7 +4380,7 @@ void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& s, float t0, float t1
 
     float len = qy * qy + (qx * qx + (qz * qz + qw * qw));
     float inv = (len == 0.0f) ? 0.0f : 1.0f / sqrtf(len);
-    hkQuaternion_s01209f50 q;
+    hkQuaternionOps q;
     q.f[0] = inv * qx;
     q.f[1] = qy * inv;
     q.f[2] = qz * inv;
@@ -4602,7 +4604,7 @@ static __forceinline void SetQuad(hkVector4_s01209f50& out, const hkVector4_s012
 }
 
 // @ 0x0120a880
-void hkSweptTransformUtil::warpTo(const hkVector4_s01209f50& p, const hkQuaternion_s01209f50& q,
+void hkSweptTransformUtil::warpTo(const hkVector4_s01209f50& p, const hkQuaternionOps& q,
                                   hkMotionState& ms)
 {
     ms.m_linearVelocity.f[0] = ms.m_linearVelocity.f[1] = ms.m_linearVelocity.f[2] = ms.m_linearVelocity.f[3] = 0.0f;
@@ -4632,7 +4634,7 @@ void hkSweptTransformUtil::warpTo(const hkVector4_s01209f50& p, const hkQuaterni
 void hkSweptTransformUtil::warpTo(const hkTransform_s01209f50& t, hkMotionState& ms)
 {
     ms.m_linearVelocity.f[0] = ms.m_linearVelocity.f[1] = ms.m_linearVelocity.f[2] = ms.m_linearVelocity.f[3] = 0.0f;
-    hkQuaternion_s01209f50 q;
+    hkQuaternionOps q;
     q.set(t.m_rotation);
     ms.m_transform.assign(t);
     SetQuad(*(hkVector4_s01209f50*)&ms.m_swept.m_rotation0, *(const hkVector4_s01209f50*)&q);
@@ -4682,13 +4684,13 @@ void hkSweptTransformUtil::warpToPosition(const hkVector4_s01209f50& p, hkMotion
 }
 
 // @ 0x0120aba0
-void hkSweptTransformUtil::warpToRotation(const hkQuaternion_s01209f50& q, hkMotionState& ms)
+void hkSweptTransformUtil::warpToRotation(const hkQuaternionOps& q, hkMotionState& ms)
 {
     warpTo(*(const hkVector4_s01209f50*)((const char*)&ms + 0x30), q, ms);
 }
 
 // @ 0x0120abc0
-void hkSweptTransform::initSweptTransform(const hkVector4_s01209f50& p, const hkQuaternion_s01209f50& q)
+void hkSweptTransform::initSweptTransform(const hkVector4_s01209f50& p, const hkQuaternionOps& q)
 {
     m_centerOfMass0.f[0] = p.f[0];
     m_centerOfMass0.f[1] = p.f[1];
@@ -5258,7 +5260,6 @@ extern "C" int __fastcall FUN_0120b960(char* self, int edx_unused, int a4, int a
     return (int)(t1013);
 }
 
-extern "C" unsigned char g_013ef094[];
 struct C_0109ae60 { int FUN_0109ae60(); };
 
 // @ 0x0120b9c0
@@ -5279,7 +5280,7 @@ extern "C" void __fastcall FUN_0120b9c0(char* self, int edx_unused)
         ((C_0109ae60*)(t1007))->FUN_0109ae60();
         *(int*)((char*)(t1002) + 28) = (int)((int)0);
     }
-    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1002)) = (int)((int)kRefCountBaseVtbl);
     return;
 }
 
@@ -5439,7 +5440,6 @@ extern "C" void __cdecl tagged_delete_00926060(void* p, const char* tag, int a, 
 extern "C" const char g_tag_1402f7c[];   // 0x01402f7c
 extern "C" const char g_tag_1402f4c[];   // 0x01402f4c
 extern "C" const char g_tag_1402f30[];   // 0x01402f30
-extern "C" const char g_tag_13ebc58[];   // 0x013ebc58
 
 struct T_931e70 { void d(); };
 struct T_6855f0 { void d(); };
@@ -5476,7 +5476,7 @@ void FUN_0120c550(Frame fp)
     Clean<T_540520>(fp, -0x26c);
     Clean<T_7c6190>(fp, -0x290);
     Clean<T_69d350>(fp, -0x2c4);
-    Del(fp, -0x2c0, g_tag_13ebc58);
+    Del(fp, -0x2c0, kAppZoneName);
     Clean<T_69d350>(fp, -0x2c8);
     Clean<T_686320>(fp, -0x24c);
     Clean<T_933960>(fp, -0x2ac);
@@ -5887,3 +5887,18 @@ void FUN_0120e0a0(Frame fp)
 }
 
 // @ 0x0120e110 (source in src/game/SPEngine/SPResourceAsync.cpp)
+
+// Globals this file owns
+float gVolumeCastEpsilon;   // 0x0171e520
+float g_171e6f4;   // 0x0171e6f4
+extern "C" const char g_tag13f25f4[] = "Swarm/SkinPaint";   // 0x013f25f4
+extern "C" const char g_tag13f2648[] = "Skinner/Swarm";   // 0x013f2648
+extern "C" const char g_tag1401ab0[] = "App/CheatManager";   // 0x01401ab0
+extern "C" const char g_tag_1402f30[] = "App/DPFMemory/MemoryStream";   // 0x01402f30
+extern "C" const char g_tag_1402f4c[] = "App/DatabasePackedFile";   // 0x01402f4c
+extern "C" const char g_tag_1402f7c[] = "App/DPFMemory/SharedPointer";   // 0x01402f7c
+extern "C" const char g_tag_14037fc[] = "App/cJobManager/cJob";   // 0x014037fc
+extern "C" const char g_tag_140816c[] = "App/cStringManager";   // 0x0140816c
+extern "C" const char g_tag_1409508[] = "App/AsyncRequest/MemoryStream";   // 0x01409508
+extern "C" const char g_tag_1409528[] = "App/AsyncRequest/SharedPointer";   // 0x01409528
+extern "C" int g_171e598[1] = {0};   // 0x0171e598

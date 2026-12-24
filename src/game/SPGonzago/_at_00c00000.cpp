@@ -2,6 +2,8 @@
 // Object file: SPGonzago/_at_00c00000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cVarListSerializer.h"
@@ -102,7 +104,6 @@ unsigned g_168d82c = 0;                              // its init guard
 void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
-void  __cdecl operator_delete_(void*);                  // 0xf47380
 namespace SP { float __cdecl GetCreatureScaleForBrainLevel(void*); }                      // 0xc0b440
 float __cdecl FUN_00d2e800(void*);                      // 0xd2e800
 void  __cdecl FUN_00d2e580(void*);                      // 0xd2e580
@@ -118,7 +119,8 @@ void  __cdecl FUN_00c17350(void*, unsigned, int);       // 0xc17350
 void* __cdecl FUN_00c032c0(void*, void*, void*, void*); // 0xc032c0
 struct GameDataStub { int GetObjectData(); };
 struct ThingMgrStub { int GetThing(); };
-void* __cdecl SP_PlanetModel();                         // 0xb3d350
+namespace SP { class cPlanetModel; }
+namespace SP { cPlanetModel* PlanetModel(); }
 void  __cdecl FUN_00c042e0(void*);                      // 0xc042e0
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
 static __forceinline bool GetBit(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
@@ -175,7 +177,6 @@ struct XformMsg_s00c0_45a0 {
   float mPos[3];            // +0x4  (filled after the notify)
   Matrix33T mMat;           // +0x10
 };
-void* __cdecl SP_EffectsManagerI();                     // 0x67ddd0
 Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T&, Quaternion const&); // 0x59c190
 struct PlanetModelStub {
   Quaternion& BuildSurfaceOrientation(Quaternion& q, Vector3 const& v);  // 0xb7f190
@@ -216,7 +217,6 @@ void  __cdecl FUN_00c04870(void);                            // 0x00c04870
 void  __cdecl FUN_00c048c0(void*, void*);                    // 0x00c048c0
 void  __cdecl FUN_00ac4060(void*, int, int, int);            // 0x00ac4060 (vector reserve)
 void* __cdecl operator_new_eastl(size_t, const char*, int, int, int, int); // 0x00f473a0
-void  __cdecl operator_delete__(void*);                      // 0x00f47380
 void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059aed0
 void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
 void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetPosition)
@@ -1275,7 +1275,7 @@ void* __cdecl FUN_00c04820(void** first, void** last, bool (__cdecl* pred)(void*
 void __fastcall FUN_00c04870(void** p)
 {
   if (p[7])
-    operator_delete_(p[7]);
+    ::operator delete[](p[7]);
   void** q = (void**)((char*)p[9] - 4);
   p[9] = q;
   char* v = (char*)*q;
@@ -1406,7 +1406,7 @@ void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
     LocomotionRequest req;
     (*(FnVoid)(*(char**)loco + 0xdc))(loco);
     if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      operator_delete_(req.mpData);
+      ::operator delete[](req.mpData);
   }
   if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
     FUN_00d2e580(this);
@@ -1436,7 +1436,7 @@ void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()
     LocomotionRequest req;
     (*(FnVoid)(*(char**)loco + 0xdc))(loco);
     if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      operator_delete_(req.mpData);
+      ::operator delete[](req.mpData);
   }
   if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
     FUN_00d2e580(this);
@@ -1544,7 +1544,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   Vector3 a;
   a.x = p->x; a.y = p->y; a.z = p->z;
   Vector3 b;
-  ((PlanetModelStub*)SP_PlanetModel())->SnapA(b, 0, a);
+  ((PlanetModelStub*)SP::PlanetModel())->SnapA(b, 0, a);
   bool far = 49.0f < (a.z - b.z) * (a.z - b.z) + (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x);
 
   if ((g_168d82c & 1) == 0) {
@@ -1556,7 +1556,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   if (g_168d828 == 0) {
     if (!far)
       return;
-    void* em = SP_EffectsManagerI();
+    void* em = SP::EffectsManager();
     if (g_168d828 != 0) {
       g_168d828 = 0;
       (*(FnVoid)(*(char**)em + 4))(em);
@@ -1567,7 +1567,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
     XformMsg_s00c0_45a0 msg;
     (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
     Quaternion q;
-    ((PlanetModelStub*)SP_PlanetModel())->BuildSurfaceOrientation(q, a);
+    ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
     Matrix33T* m = &Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
     (*(FnVoid)(*(char**)loco + 0x74))(loco);
     (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
@@ -1588,7 +1588,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   XformMsg_s00c0_45a0 msg;
   (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
   Quaternion q;
-  ((PlanetModelStub*)SP_PlanetModel())->BuildSurfaceOrientation(q, a);
+  ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
   Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
   (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
 }
@@ -1923,11 +1923,11 @@ void NodePool::Free()
     uint32_t** q = (uint32_t**)((char*)mppFreeListEnd + 4);
     if (p < q) {
         do {
-            if (*p) operator_delete__(*p);
+            if (*p) ::operator delete[](*p);
             p += 1;
         } while (p < q);
     }
-    if (mpBlocksBegin) operator_delete__(mpBlocksBegin);
+    if (mpBlocksBegin) ::operator delete[](mpBlocksBegin);
 }
 
 // @ 0x00c05e80
@@ -1985,7 +1985,7 @@ void NodePool::Reset()
             cur += 0x14;
         }
         if (mpBlockCur)
-            operator_delete__(mpBlockCur);
+            ::operator delete[](mpBlockCur);
     } else {
         while (cur < mpPoolBegin) {
             ReleaseRef(*(void**)(cur + 0x10));
@@ -2002,7 +2002,7 @@ void NodePool::Reset()
             e += 0x14;
         }
         if (*q)
-            operator_delete__(*q);
+            ::operator delete[](*q);
     }
     mpPoolBegin = mpPoolCur;
     mpBlockCur = mpPoolAllocEnd;
@@ -2066,7 +2066,7 @@ void __fastcall FUN_00c061b0(void* self)
     *(void**)((char*)self + 0x670) = (void*)0x1469e74;
     if (edi) {
         FUN_00bc9c90(edi);
-        operator_delete__(edi);
+        ::operator delete[](edi);
     }
     void* p = *(void**)((char*)self + 0x1698);
     if (p) (*(void(__thiscall**)(void*))((*(void***)p)[0x64 / 4]))(p);
@@ -2074,19 +2074,19 @@ void __fastcall FUN_00c061b0(void* self)
     if (p) (*(void(__thiscall**)(void*))((*(void***)p)[4 / 4]))(p);
     ((SP::cGonzagoTimer*)((char*)self + 0x1628))->~cGonzagoTimer();
     p = *(void**)((char*)self + 0x140c);
-    if (p && *(int*)((char*)p - 4)) operator_delete__(p);
+    if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
     p = *(void**)((char*)self + 0x13d4);
-    if (p && *(int*)((char*)p - 4)) operator_delete__(p);
+    if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
     p = *(void**)((char*)self + 0x133c);
-    if (p && *(int*)((char*)p - 4)) operator_delete__(p);
+    if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
     p = *(void**)((char*)self + 0x1124);
-    if (p && *(int*)((char*)p - 4)) operator_delete__(p);
+    if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
     p = *(void**)((char*)self + 0x108c);
-    if (p && *(int*)((char*)p - 4)) operator_delete__(p);
+    if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
     ((NodePool*)((char*)self + 0x1060))->Free();
     ((NodePool*)((char*)self + 0x1034))->Free();
     p = *(void**)((char*)self + 0x1020);
-    if (p && *(int*)((char*)p - 4)) operator_delete__(p);
+    if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
     ((SP::cGonzagoTimer*)((char*)self + 0xfe0))->~cGonzagoTimer();
     ((SP::cGonzagoTimer*)((char*)self + 0xfc0))->~cGonzagoTimer();
     FUN_00c1bbd0(self);
@@ -2143,3 +2143,20 @@ bool __thiscall CCM::dee0(int param_2, int* param_3, char param_4)
     }
     return 1;
 }
+
+// Globals this file owns
+float g_150c890 = 100.0f;   // 0x0150c890
+float g_150c8a0 = 100.0f;   // 0x0150c8a0
+float g_1582e28 = 0.25f;   // 0x01582e28
+float g_1582e2c = 1.25f;   // 0x01582e2c
+float gF_1582e80 = 1.0f;   // 0x01582e80
+float gF_1582ea8 = 3.0f;   // 0x01582ea8
+int g_1582f4c = 2;   // 0x01582f4c
+float gF_1582f50 = 1.0f;   // 0x01582f50
+extern "C" float g_1469e30 = 3.402823466e+38f;   // 0x01469e30
+
+// Globals this file owns
+float gF_150c8d0 = 2.0f;   // 0x0150c8d0
+float gF_1582df0 = 1.0f;   // 0x01582df0
+float g_158333c = 1.0f;   // 0x0158333c
+float g_1583340 = 1.0f;   // 0x01583340

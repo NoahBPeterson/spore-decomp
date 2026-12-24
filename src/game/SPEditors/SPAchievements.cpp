@@ -3,9 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
 extern "C" char g_140116c[];
 
 #include "SP/Accessor.h"
@@ -20,7 +17,6 @@ extern "C" char g_140116c[];
 
 // unnamed retail callees and globals (address in the comment)
 extern void EA_IO_WriteUint32(void* w, void* p, int n, int a); // 0x0093aa70
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
 char gAchievementsDataSerializer[0x2704];
 #include <string.h>
 #include <wchar.h>
@@ -29,13 +25,23 @@ char gAchievementsDataSerializer[0x2704];
 #include <math.h>
 #include "Spui/cUIHints.h"
 #include "EA/Messaging/Server.h"
+extern "C" void* g_13eb394[];
+extern "C" char g_13ec458[];
+extern float const kMinusOne;
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char vtbl_cEditorResource[];
+extern wchar_t gEmptyString16[];
+namespace mig_006775f0 { struct FindCtx; }
+namespace mig_006775f0 { struct RefObj; }
+namespace mig_006775f0 { struct Slot; }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
-class PropertyList_s0040_6ac0;
-bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
-struct HintConditionVector;
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0*, unsigned int, bool&);  // 0x00407190
+struct SpUIntVector;
 namespace EA {
 namespace CallbackSystem {
 struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
@@ -74,12 +80,12 @@ void  __fastcall FUN_00929c60(char* p);
 void  __fastcall FUN_00816990(char* p);
 void  __fastcall FUN_00678f70(char* p);   // = 0x00678f70 (matched in s006783c0)
 extern "C" char  __cdecl VisitWindowTreeDepthFirst(void* win, void* fn, void* ctx) throw(...); // 0x00807d30
-void  __cdecl FUN_00678370(void* obj, void* win);                        // 0x00678370
-unsigned char __cdecl FUN_00677f30(void* win, void* ctx);   // 0x00677f30 visitor
-unsigned char __cdecl FUN_00678000(void* win, void* ctx);   // 0x00678000 visitor
-unsigned char __cdecl FUN_00678050(void* win, void* ctx);   // 0x00678050 visitor
+namespace mig_006775f0 { void  __cdecl SelectWindow(void* obj, void* win); } using ::mig_006775f0::SelectWindow;                        // 0x00678370
+namespace mig_006775f0 { bool __cdecl FindAllCB(mig_006775f0::RefObj *win, mig_006775f0::FindCtx *ctx); } using ::mig_006775f0::FindAllCB;   // 0x00677f30 visitor
+namespace mig_006775f0 { bool __cdecl AcquireSlot(mig_006775f0::RefObj *win, mig_006775f0::Slot *ctx); } using ::mig_006775f0::AcquireSlot;   // 0x00678000 visitor
+namespace mig_006775f0 { bool __cdecl AcquireSlotIf(mig_006775f0::RefObj *win, mig_006775f0::Slot *ctx); } using ::mig_006775f0::AcquireSlotIf;   // 0x00678050 visitor
 void  FUN_00ac9480();   // 0x00ac9480  thiscall(self, void* out)
-void  FUN_006a0840();   // 0x006a0840  cdecl GetPropertyAsUint32Array(props,key,out1,out2)
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); }
 extern "C" char  GetPropertyAsString16() throw(...);   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  stdcall KillSetiEffects(key,at)
 extern "C" void* GetSystemAT() throw(...);   // 0x00a206f0  cdecl EA::Audio::GetSystemAT
@@ -122,7 +128,7 @@ struct Str16 {
     int             mPad0c;     // +0x0c
     unsigned short* mpInline;   // +0x10
     unsigned short  mInlineBuf[0x20];  // +0x14 .. +0x54
-    void Assign(const unsigned short* first, const unsigned short* last); // 0x00672750
+    Str16 &Assign(wchar_t const *first, wchar_t const *last); // 0x00672750
     void Assign(const unsigned short* s);                                 // 0x00678ff0
 };
 struct Elem {
@@ -153,7 +159,7 @@ struct Elem {
     Elem() {}
     Elem(int a, int b, int c, int d);   // 0x00679080
     Elem(Key12 k, int d);               // 0x00679080
-    Elem* CopyFrom(Elem* other);        // 0x00679b40
+    Elem *CopyFrom(Elem *other);        // 0x00679b40
     Elem* AssignFrom(Elem* other);      // 0x00679c90
 };
 struct ElemReset {
@@ -189,7 +195,7 @@ struct Container {
     CbSub_s0067_9630 mCb1b4;            // +0x1b4
     CbSub_s0067_9630 mCb1d8;            // +0x1d8
     CbSub_s0067_9630 mCb1fc;            // +0x1fc
-    void Push(Elem* other);      // 0x00679ff0
+    void GrowPush(Elem* other);      // 0x00679ff0
     char Process(Elem* local);   // 0x00679e50
     void Shutdown();             // 0x0067a090
     char ModifyBool(Elem* elem); // 0x00679630
@@ -204,7 +210,7 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 extern "C" void* __cdecl GetManager();        // FUN_00957f30
 extern "C" void* __cdecl CursorManager_0067caf0() throw(...);
 static inline void** VT(void* p) { return *(void***)p; }
-struct HM590;
+struct HM590_s67aaf0;
 struct Elem134 {
     char data[0x134];
     Elem134(Elem134* src);   // 679b40
@@ -220,7 +226,7 @@ struct Sub10 {
 struct Sub1fc {
     void method(int);        // 92a7a0
 };
-struct HM590 {
+struct HM590_s67aaf0 {
     char pad0[0x10];
     Sub10 sub;               // +0x10
     char pad1[0x1cc];
@@ -265,13 +271,13 @@ bool C_af::Any(VecU* v)
 bool C_af::Check(void* a)
 {
     char* b = (char*)a;
-    if (!((cUIHints*)this)->All((HintConditionVector*)((VecU*)(b + 0xc))))
+    if (!((cUIHints*)this)->All((HintConditionVector *)((SpUIntVector*)((VecU*)(b + 0xc)))))
         return false;
     if (((*(int*)(b + 0x24) - *(int*)(b + 0x20)) & 0xfffffffc) != 0
         && !Any((VecU*)(b + 0x20)))
         return false;
     if (((*(int*)(b + 0x38) - *(int*)(b + 0x34)) & 0xfffffffc) != 0
-        && ((cUIHints*)this)->All((HintConditionVector*)((VecU*)(b + 0x34))))
+        && ((cUIHints*)this)->All((HintConditionVector *)((SpUIntVector*)((VecU*)(b + 0x34)))))
         return false;
     return true;
 }
@@ -492,7 +498,7 @@ virtual void v30();
 virtual void v34();
     virtual bool ReadProp(void* pData, int nSize);             // +0x38
 };
-struct U32Vec {
+struct tIdVector_s00d0_3a40 {
     uint32_t* mpBegin;   // +0x00
     uint32_t* mpEnd;     // +0x04
     uint32_t* mpCap;     // +0x08
@@ -640,7 +646,7 @@ FourHashMaps::~FourHashMaps()
 {}
 
 struct Object_00675d70 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00675d70 {
     int mnRefCount;   // +0x08
@@ -722,7 +728,7 @@ struct Vector_006763e0 {
     Vector_006763e0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 struct AchievementsObject_006763e0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Achievements_006763e0 : AchievementsObject_006763e0 {
     Vector_006763e0 mList;   // +0x04
@@ -735,7 +741,7 @@ struct Achievements_006763e0 : AchievementsObject_006763e0 {
     Table_006763e0 mMap2;   // +0x68
     Table_006763e0 mMap3;   // +0x88
     Achievements_006763e0();
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x006763e0
 Achievements_006763e0::Achievements_006763e0()
@@ -756,7 +762,7 @@ void* __fastcall FUN_00676490(SubjectB* pThis, int, int nFlags)
         pThis->mp08->v1();
     if (pThis->mp04 != 0)
         pThis->mp04->v2();
-    pThis->mpVtbl = (void*)g_13eb394;
+    pThis->mpVtbl = (void*)((char*)g_13eb394);
     if ((nFlags & 1) != 0)
         operator delete[](pThis);
     return pThis;
@@ -770,20 +776,20 @@ void* __fastcall FUN_006764f0(SubjectA* pThis, int, int nFlags)
         operator delete[]((void*)pThis->mu24);
     if (pThis->mu0c != 0)
         operator delete[]((void*)pThis->mu0c);
-    pThis->mpVtbl1 = (void*)g_13ef094;
-    pThis->mpVtbl0 = (void*)g_13eb938;
+    pThis->mpVtbl1 = (void*)((char*)kRefCountBaseVtbl);
+    pThis->mpVtbl0 = (void*)vtbl_cEditorResource;
     if ((nFlags & 1) != 0)
         operator delete[](pThis);
     return pThis;
 }
 
 // @ 0x00676540
-void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
+void __cdecl FUN_00676540(IPropWriter* pWriter, tIdVector_s00d0_3a40* pVec)
 {
     {
         uint32_t* first = pVec->mpBegin;
         uint32_t* last = pVec->mpEnd;
-        EASTL_memmove(first, last, (unsigned int)((char*)pVec->mpEnd - (char*)last));
+        memcpy(first, last, (unsigned int)((char*)pVec->mpEnd - (char*)last));
         pVec->mpEnd -= (last - first);
     }
 
@@ -884,7 +890,7 @@ struct cAchievementsController {
     char AwardAchievement(unsigned id);                     // 0x00676710
     char FUN_006751C0(cAchievementsRec_00676e90* r);        // 0x006751c0
     void AutoTest(unsigned id, int n);                      // 0x00676e90
-    void FUN_00676ED0(unsigned id, unsigned bits, char on); // 0x00676ed0
+    void SetFlags(unsigned id, unsigned bits, char on); // 0x00676ed0
     void DecrementAccumulatorValue();                       // 0x00676f20
     char FUN_00675700(unsigned id);                         // 0x00675700
     char FUN_006754D0();                                    // 0x006754d0
@@ -960,7 +966,7 @@ void SP::cAchievementsController::AutoTest(unsigned id, int n)
 }
 
 // @ 0x00676ed0
-void SP::cAchievementsController::FUN_00676ED0(unsigned id, unsigned bits, char on)
+void SP::cAchievementsController::SetFlags(unsigned id, unsigned bits, char on)
 {
     if (!mFlag24) {
         cAchievementsRec_00676e90* r = FUN_00676660(id);
@@ -1002,8 +1008,6 @@ void __fastcall FUN_00678f70(char* p)
 // ===== moved from match/slices/s006783c0/s006783c0.cpp =====
 namespace mig_006783c0 {
 
-extern float g_13eb1bc;                 // 0x013eb1bc = -1.0f
-void DeleteObj(void* p);                // 0x00f47380
 void __fastcall FUN_00678f70(char* p);  // 0x00678f70 (defined in this file)
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
@@ -1014,7 +1018,7 @@ Thunk4* Thunk4::Init(int a, int b, int c, int d) {
     char* t = (char*)this;
     *(int*)(t + 4) = a;
     *(int*)(t + 8) = b;
-    float neg = g_13eb1bc;
+    float neg = kMinusOne;
     *(int*)(t + 0xc) = c;
     *(int*)(t + 0x10) = d;
     char* base = t + 0x2c;
@@ -1060,12 +1064,12 @@ struct HudDeque_00679120 {
     HudElem_00679120** mpPtrArray; unsigned mnPtrArraySize;
     HudIter_00679120 mItBegin; HudIter_00679120 mItEnd;
     void DoFree(HudElem_00679120** pBegin, HudElem_00679120** pEnd) {
-        for (; pBegin < pEnd; ++pBegin) { if (*pBegin) DeleteObj(*pBegin); }
+        for (; pBegin < pEnd; ++pBegin) { if (*pBegin) operator delete[](*pBegin); }
     }
     ~HudDeque_00679120() {
         if (mpPtrArray) {
             DoFree(mItBegin.mpCurrentArrayPtr, mItEnd.mpCurrentArrayPtr + 1);
-            if (mpPtrArray) DeleteObj(mpPtrArray);
+            if (mpPtrArray) operator delete[](mpPtrArray);
         }
     }
 };
@@ -1123,7 +1127,7 @@ void RefVec::Assign(int* first, int* last, int* extra) {
     if (n > (unsigned)(mpCapacity - mpBegin)) {
         int* const pNewData = FUN_00679020(n, first, last);
         FUN_00b007f0(mpBegin, mpEnd);
-        if (mpBegin && mpBegin != mpInline) DeleteObj(mpBegin);
+        if (mpBegin && mpBegin != mpInline) operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = mpBegin + n;
         mpCapacity = mpEnd;
@@ -1143,8 +1147,6 @@ void RefVec::Assign(int* first, int* last, int* extra) {
 extern "C" char g_14013f0[];
 extern "C" char g_14013d4[];
 extern "C" char g_14013c4[];
-extern "C" char g_13eb394[];
-extern "C" char g_13ec458[];
 void __fastcall FUN_00929d50(char* p);   // 0x00929d50
 // @ 0x00679400
 void __fastcall FUN_00679400(char* p) {
@@ -1161,8 +1163,8 @@ void __fastcall FUN_00679400(char* p) {
     if (*(void**)(p + 0x194)) { void* x=*(void**)(p+0x194); ((FnV1)((VObj*)x)->vt[1])(x); }
     FUN_00678f70(p + 0x3c);
     FUN_00679120(p + 0x10);
-    *(void**)(p + 0xc) = (void*)g_13eb394;
-    *(void**)(p + 8) = (void*)g_13eb938;
+    *(void**)(p + 0xc) = (void*)((char*)g_13eb394);
+    *(void**)(p + 8) = (void*)vtbl_cEditorResource;
     *(void**)p = (void*)g_13ec458;
 }
 
@@ -1191,17 +1193,17 @@ struct DequeIter_679520 {
     void** mpCurrentArrayPtr;
     DequeIter_679520() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
 };
-struct Deque_679520 {
+} namespace mig_006775f0 { using namespace ::mig_006783c0; struct DequeBaseB4 {
     void** mpPtrArray;
     unsigned mnPtrArraySize;
     DequeIter_679520 mItBegin;
     DequeIter_679520 mItEnd;
     int mAllocator;
-    void DoInit(int n); // 0x006781d0
-    Deque_679520() : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd() {
+    void DoInit(unsigned int n); // 0x006781d0
+    DequeBaseB4() : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd() {
         DoInit(0);
     }
-};
+}; } namespace mig_006783c0 { using ::mig_006775f0::DequeBaseB4;
 struct Sub3c_679520 {
     char pad[0x134];
     Sub3c_679520(Key12_679520 k, int d); // 0x00679080
@@ -1220,7 +1222,7 @@ struct Timer_679520 {
     Timer_679520(int a, int b, int c, int d, int e, int f, int g); // 0x00929e70
 };
 struct Obj_679520 : public Base0_679520, public Base1_679520, public Base2_679520 {
-    Deque_679520 m10;
+    DequeBaseB4 m10;
     Sub3c_679520 m3c;
     Sub170_679520 m170;
     IntrusivePtr_679520 m194;
@@ -1285,7 +1287,7 @@ char Container::ModifyBool(Elem* elem)
             bool b = false;
             {
                 bool tb = false;
-                ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&GetBoolProperty)(pProp, 0x761fbbdu, &tb);
+                ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&GetBoolProperty_s00dd_85c0)(pProp, 0x761fbbdu, &tb);
                 b = tb;
             }
             if (v == 0 && !b) {
@@ -1295,7 +1297,7 @@ char Container::ModifyBool(Elem* elem)
             char c = ParseHelper(pProp, 0x6280c2fu, false);
             ctx.mpObj = (void*)v;
             ctx.mpOut = 0;
-            void* visitor = c ? (void*)FUN_00678000 : (void*)FUN_00678050;
+            void* visitor = c ? (void*)AcquireSlot : (void*)AcquireSlotIf;
             VisitWindowTreeDepthFirst(mgr, visitor, &ctx);
             ((void (__thiscall*)(void*, void*))FUN_00ac9480)(&elem->mpRef1, &ctx.mpOut);
             if (elem->mpRef1) {
@@ -1356,7 +1358,7 @@ char Container::ModifyBool(Elem* elem)
     {
         arr = 0;
         count = 0;
-        ((void (__cdecl*)(void*, unsigned, void*, void*))FUN_006a0840)(pProp, 0x64bd8e8u, &count, &arr);
+        ((void (__cdecl*)(void*, unsigned, void*, void*))SP::GetPropertyAsUint32Array)(pProp, 0x64bd8e8u, &count, &arr);
         for (int i = 0; i < count; ++i) {
             unsigned w = arr[i];
             if (w == 0) continue;
@@ -1458,7 +1460,7 @@ Elem* Elem::CopyFrom(Elem* other)
     ps->mpEnd = ps->mInlineBuf;
     ps->mpBegin = ps->mInlineBuf;
     *ps->mpBegin = 0;
-    ps->Assign(other->mStr.mpBegin, other->mStr.mpEnd);
+    ps->Assign((const wchar_t *)other->mStr.mpBegin, (const wchar_t *)other->mStr.mpEnd);
     mByte12c = other->mByte12c;
     mByte12d = other->mByte12d;
     mpFunc130 = other->mpFunc130;
@@ -1521,7 +1523,7 @@ Elem* Elem::AssignFrom(Elem* other)
             *ps->mpBegin = 0;
             ps->mpEnd = ps->mpBegin;
         }
-        ps->Assign(pq->mpBegin, pq->mpEnd);
+        ps->Assign((const wchar_t *)pq->mpBegin, (const wchar_t *)pq->mpEnd);
     }
     mByte12c = other->mByte12c;
     mByte12d = other->mByte12d;
@@ -1563,7 +1565,7 @@ char Container::Process(Elem* elem)
                     VisitCtx ctx;
                     ctx.mpResult = 0;
                     ctx.mFlag = elem->mByte12c;
-                    VisitWindowTreeDepthFirst(w, (void*)FUN_00677f30, &ctx);
+                    VisitWindowTreeDepthFirst(w, (void*)FindAllCB, &ctx);
                     IRefObj* r = ctx.mpResult;
                     if (r) r->Release();
                 }
@@ -1601,17 +1603,15 @@ namespace mig_00679630 {
 
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
-void DeleteObj(void* p);                                                        // 0x00f47380
 void __fastcall FUN_00678f70(char* p);                                         // 0x00678f70
-void* __cdecl OperatorNew(unsigned n, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
 struct Elem_s679ff0 { void CopyFrom(Elem_s679ff0* other); };                   // 0x00679b40
 struct Grow { void GrowVec(int a, int b); };                                   // 0x006780a0
-struct Container_s679ff0 { void Push(Elem_s679ff0* other); };                  // 0x00679ff0
+struct Deque134 { void GrowPush(Elem_s679ff0* other); };                  // 0x00679ff0
 
 // ---- 0x00679ff0 : container push (copies into a new block slot) ------
 // @ 0x00679ff0
-void Container_s679ff0::Push(Elem_s679ff0* other) {    struct S8 { int a, b; };
+void Deque134::GrowPush(Elem_s679ff0* other) {    struct S8 { int a, b; };
     struct S32 { S8 a, b, c, d; };
     struct S128 { S32 a, b, c, d; };
     struct LocalElem { S128 a, b; S32 c; S8 d, e; int f; };
@@ -1621,7 +1621,7 @@ void Container_s679ff0::Push(Elem_s679ff0* other) {    struct S8 { int a, b; };
     int n = (*(int*)(thisp + 0x24) - *(int*)thisp) >> 2;
     if (n + 1 >= *(int*)(thisp + 4))
         ((Grow*)thisp)->GrowVec(1, 1);
-    void* p = OperatorNew(0x4d0, "Editor", 0, 0, "allocator.h", 0xd1);
+    void* p = operator new[](0x4d0, "Editor", 0, 0, "allocator.h", 0xd1);
     *(void**)(*(int*)(thisp + 0x24) + 4) = p;
     if (*(int*)(thisp + 0x18) != 0)
         (*(Elem_s679ff0**)(thisp + 0x18))->CopyFrom((Elem_s679ff0*)&local);
@@ -1733,7 +1733,7 @@ char Container::Update(Elem* elem)
                 f2 = 0.5f;
         }
         void* win = ((TCp0)FUN_00816ca0)((void*)elem->mpRef0);
-        FUN_00678370(this ? (char*)this + 8 : 0, win);
+        SelectWindow(this ? (char*)this + 8 : 0, win);
         {
             struct Rect4 {
                 float x1, y1, x2, y2;
@@ -1760,10 +1760,9 @@ char Container::Update(Elem* elem)
             }
             if (t2) {
                 StrLocal sl;
-                extern unsigned short gEmptyWStr16[];  // 0x01667bac
-                sl.mpBegin = gEmptyWStr16;
-                sl.mpEnd = gEmptyWStr16;
-                sl.mpCapacity = gEmptyWStr16 + 1;
+                sl.mpBegin = ((unsigned short*)gEmptyString16);
+                sl.mpEnd = ((unsigned short*)gEmptyString16);
+                sl.mpCapacity = ((unsigned short*)gEmptyString16) + 1;
                 char sok = ((char (__cdecl*)(void*, unsigned, void*))GetPropertyAsString16)(pProp, 0x64bd9cau, &sl);
                 if (sok) elem->mStr.Assign(sl.mpBegin);
                 ((void (__thiscall*)(void*, int, int))VS(t2, 0x7c))(t2, 1, 0);
@@ -1783,7 +1782,7 @@ char Container::Update(Elem* elem)
 }
 
 // @ 0x0067a590
-void HM590::possibly(char a, char b)
+void HM590_s67aaf0::possibly(char a, char b)
 {
     (void)a;
     void* cm = SP::ConfigManager();
@@ -1819,7 +1818,7 @@ void __stdcall cb_67a680(void* unused, void* data)
 {
     C_a590_fwd* r = (C_a590_fwd*)CursorManager_0067caf0();
     if (r)
-        ((HM590*)r)->possibly((int)data, 1);
+        ((HM590_s67aaf0*)r)->possibly((int)data, 1);
 }
 
 // @ 0x0067a6a0
@@ -1867,7 +1866,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
         if (msg->type == 6 || msg->type == 0x287259f6) {
             if (win == p_ec) {
                 b199 = 1;
-                ((HM590*)((char*)this - 8))->possibly(0, 0);
+                ((HM590_s67aaf0*)((char*)this - 8))->possibly(0, 0);
                 ((EA::CallbackSystem::Callback*)&sub1f4)->Cancel();
             }
         }
@@ -1881,7 +1880,7 @@ void __cdecl cb_67a850(void* p)
     C_a590_fwd* o = (C_a590_fwd*)p;
     if (o)
         ((void (__thiscall*)(void*))VT(o)[1])(o);
-    ((HM590*)o)->possibly(0, 0);
+    ((HM590_s67aaf0*)o)->possibly(0, 0);
     if (o)
         ((void (__thiscall*)(void*))VT(o)[2])(o);
 }

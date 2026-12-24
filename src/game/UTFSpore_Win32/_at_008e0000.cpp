@@ -91,7 +91,7 @@ struct Ref {
     bool Release();
 };
 struct DerV : Ref {
-    virtual void bv0();
+    virtual void bv0() = 0;
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
 };
@@ -1585,7 +1585,7 @@ class RenderingContext_s008e_8080 { public:
 };
 class PickingContext_s008e_8080 : public Typesetter_s008e_8080 { public:
     ~PickingContext_s008e_8080();            // 0x008e8620
-    bool FlushAll(PickEntry_s008e_8080* pEntry);   // 0x008ee4a0
+    char FlushAll(void *pEntry);   // 0x008ee4a0
     float mX530;                             // +0x530
     float mY534;                             // +0x534
     float mX538;                             // +0x538
@@ -1735,7 +1735,7 @@ struct il2c_vc0 {
     virtual void s1();
     virtual void s2(int);
 };
-struct C_00429580 { void FUN_00429580(unsigned int, unsigned int); };
+struct WStr_s0042_92a0 { void FUN_00429580(unsigned int, unsigned int); };
 struct C_00fc7e50 { int FUN_00fc7e50(); };
 
 // @ 0x008e49e0
@@ -1786,7 +1786,7 @@ extern "C" int __fastcall FUN_008e49e0(char* self, int edx_unused, int a4)
                 t10 = (int)(t1023 << (int)1);
                 t1024 = (int)(t1022 + t10);
                 t1025 = (int)(t1007);
-                ((C_00429580*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
+                ((WStr_s0042_92a0*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
             }
         }
         t1029 = (int)(*(int*)((char*)(t1006) + 4));

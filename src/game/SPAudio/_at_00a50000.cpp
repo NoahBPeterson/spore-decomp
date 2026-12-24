@@ -37,7 +37,8 @@ extern void* spDbtopowClass;       // 0x1675514
 extern void* spDbtormsClass;       // 0x1675508
 extern void* spGroupClass;         // 0x1675520
 extern ::t_symbol_s52080 gFloatSymbol;   // 0x16758c4
-extern ::t_symbol_s52080 gEmptySymbol;   // 0x167589c
+namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern PgSymbol gEmptySymbol; } } }
 extern int gOutletCount;                 // 0x167545c
 extern float gF521c;                     // 0x1485378
 extern void* spControlClass;             // 0x1675518
@@ -201,7 +202,7 @@ void __cdecl FUN_00a524c0(void* obj, float a)
 // @ 0x00a52780
 void __cdecl FUN_00a52780(char* obj)
 {
-  if (*(int*)(obj + 0x28) != (int)gEmptySymbol.s_name) {
+  if (*(int*)(obj + 0x28) != (int)(*(::t_symbol_s52080*)&EA::Audio::Eapd::gEmptySymbol).s_name) {
     int r = ((VoiceManager*)EA::Audio::Eapd::GetVoiceManager())
               ->Add(*(int*)(obj + 0x28), *(int*)(obj + 0x2c), obj + 0x30);
     obj[0x34] = (char)r;
@@ -220,7 +221,7 @@ void __cdecl FUN_00a527b0(ControlObject* control, t_symbol_s52080 symbol)
 {
   control->mRegistered = 0;
   control->mSymbol = symbol;
-  if (control->mSymbol.s_name != gEmptySymbol.s_name) {
+  if (control->mSymbol.s_name != (*(::t_symbol_s52080*)&EA::Audio::Eapd::gEmptySymbol).s_name) {
     VoiceManager* manager = static_cast<VoiceManager*>(EA::Audio::Eapd::GetVoiceManager());
     control->mRegistered = manager->Add(reinterpret_cast<int>(control->mSymbol.s_name),
                                         control->mSymbol.s_thing, &control->mVoiceHandle);
@@ -234,7 +235,7 @@ void* __cdecl FUN_00a527f0(::t_symbol_s52080 symbol)
   *(char*)(control + 0x34) = 0;
   *(const char**)(control + 0x28) = symbol.s_name;
   *(int*)(control + 0x2c) = symbol.s_thing;
-  if (*(const char**)(control + 0x28) != gEmptySymbol.s_name) {
+  if (*(const char**)(control + 0x28) != (*(::t_symbol_s52080*)&EA::Audio::Eapd::gEmptySymbol).s_name) {
     VoiceManager* manager = (VoiceManager*)EA::Audio::Eapd::GetVoiceManager();
     *(char*)(control + 0x34) = (char)manager->Add((int)*(const char**)(control + 0x28), *(int*)(control + 0x2c), control + 0x30);
   }
@@ -2674,3 +2675,7 @@ struct TimedItem_s00a5fbf0 {
     char   mHasTime;   // +0x30
 };
 
+// Globals this file owns
+float g_145504c = 87.3365f;   // 0x0145504c
+void* spPrintClass;   // 0x016756bc
+extern "C" t_class_s54f60* g_16756a8 = 0;   // 0x016756a8

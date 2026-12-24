@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13fa72c[];
 extern "C" char g_14426a0[];
 extern "C" char g_1444098[];
 extern "C" char g_14440b4[];
@@ -43,6 +42,7 @@ struct BasicFactory_PerspectiveEffect {
 
 // @ 0x00980620
 const char* __stdcall FUN_00980620(int) { return "PerspectiveEffect"; }
+extern "C" void* kWinProcBaseVtbl[];
 
 // @ 0x00980680
 namespace EA { namespace UTFWinControls {
@@ -53,7 +53,7 @@ void* BasicFactory_PerspectiveEffect::CreateInstance(void* ctx, void* allocator)
     PerspectiveEffect* p = (PerspectiveEffect*)AllocAligned(
         0x14, 4, "UTFWin/EA::UTFWinControls::PerspectiveEffect", (EA::Allocator::ICoreAllocator*)allocator);
     if (p) {
-        p->m04 = (void*)g_13fa72c;
+        p->m04 = (void*)kWinProcBaseVtbl;
         p->m08 = 0;
         p->m0c = (void*)g_14426a0;
         p->m00 = (void*)g_14440d0;

@@ -8,10 +8,10 @@
 // unnamed retail callees and globals (address in the comment)
 #include <math.h>
 #include <float.h>
+#include <new>
 float gBoundsInitExtent = FLT_MAX;   // 0x153415c, FLT_MAX: initial box corner in cModelInstanceSet::Update
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
 extern float gBoundsInitExtent;
 struct IVertexSink {
     virtual int  Lock(int wanted, char** pDst, int* pStride);   // returns how many it granted
@@ -30,7 +30,7 @@ struct ModelSetVector {
     ModelSetVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~ModelSetVector() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 struct ModelSetState {

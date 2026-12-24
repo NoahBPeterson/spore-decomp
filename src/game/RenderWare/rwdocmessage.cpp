@@ -34,3 +34,8 @@ void __cdecl f_0120bb70(unsigned int *param_1, unsigned int param_2, unsigned in
         (*slot)(p[0], p[1], param_2, (const char *)param_3, (void *)(&param_3 + 1));
     }
 }
+
+// Globals this file owns
+DocHandler * g_docShared;   // 0x0171e73c
+DocHandler g_docHandler;   // 0x0171e740
+unsigned int g_docInitFlag;   // 0x0171e744

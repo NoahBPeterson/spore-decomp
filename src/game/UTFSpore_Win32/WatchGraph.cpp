@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/WatchGraph.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
@@ -30,7 +31,6 @@ extern void* g_vtbl_1446078;   // 0x01446078  WatchGraph::vftable
 extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subobject)
 #pragma intrinsic(fabs)
 double __cdecl iat_floor(double x);                       // 0x011e0906
-void __cdecl FUN_011e0744(void* dst, void* src, unsigned int n);   // 0x011e0744 memset/memmove
 void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);   // 0x011e073e memset
 struct WindowLayout { WindowLayout(); };  // 0x00962a10 (EA::UTFWin::Window::Window); defined in UTFSpore_Win32/Window.cpp
 struct IWinSub { void SetFlag(unsigned int flag, unsigned char on); };  // 0x00961760  Window::SetFlag
@@ -47,15 +47,15 @@ struct RectF { float left, top, right, bottom; };
 }
 namespace EA {
 namespace UTFWin {
-struct Batch2D;
+}} struct Batch2D; namespace EA { namespace UTFWin { using ::Batch2D;
 struct RenderCtx {
-    Batch2D* Begin2D_batch(void* mode);              // 0x0095bc10
+    Batch2D* Begin2D(void* mode);              // 0x0095bc10
 };
 }
 }
 namespace EA {
 namespace UTFWin {
-struct Batch2D {
+}} struct Batch2D {
 virtual void b0();
 virtual void b1(int idx);
 virtual void b2();
@@ -71,7 +71,7 @@ virtual void b11();
 virtual void b12();
     virtual void b13(float a, float b, float c, float d, float e);   // +0x1c
     virtual void b14(float a, float b, float c, float d);           // +0x38
-};
+}; namespace EA { namespace UTFWin { 
 }
 }
 namespace EA {
@@ -248,7 +248,7 @@ void EA::UTFWinControls::WatchGraph::OnAreaChanged(EA::UTFWin::RectF* r)
 bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
 {
     EA::UTFWin::RenderCtx* pCtx = (EA::UTFWin::RenderCtx*)ctx;
-    EA::UTFWin::Batch2D* b = pCtx->Begin2D_batch(0);
+    EA::UTFWin::Batch2D* b = pCtx->Begin2D(0);
     float w = *(float*)((char*)this + 0xa0) - *(float*)((char*)this + 0x98);
     float h = *(float*)((char*)this + 0xa4) - *(float*)((char*)this + 0x9c);
     b->b1(0x563d517f);

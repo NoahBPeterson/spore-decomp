@@ -11,9 +11,10 @@
 #include "SP/cSPIdentity.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const char   kEditorAllocName[];// 0x013eb430
 #include <math.h>
 #include <wchar.h>
+extern "C" char const kEditorAllocName[];
+unsigned int ColorRGBToU32(float const *);
 struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
     int FUN_00bf0c60(int, int, int, bool) const;  // 0x00bf0c60
 };
@@ -58,8 +59,6 @@ struct Wrapper {
     cCity*       mpCity;                               // +0x08
 };
 extern "C" int   __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);   // 0x009399c0
-uint  __cdecl SP_ColorRGBToU32(uint rgb);           // 0x00458a40
-extern const char   kEditorAllocName[];// 0x013eb430
 // ---- items of slice s00d1df40 end
 
 // @ 0x00d1df40
@@ -119,7 +118,7 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
 {
     (void)edx;
     Wrapper* wself = self;
-    ConnectionDialog* d = (ConnectionDialog*)operator new[](0x18, kEditorAllocName, 0, 0, 0, 0);
+    ConnectionDialog* d = (ConnectionDialog*)operator new[](0x18, ((const char*)kEditorAllocName), 0, 0, 0, 0);
     if (d)
         d = (ConnectionDialog*)d->ctor();
     void* old = wself->mpLayout;
@@ -142,7 +141,7 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
         float* r = w->Slot34();
         w->Slot64(-(r[2] - r[0]), 0.0f);
     }
-    uint color = SP_ColorRGBToU32((uint)&SP::cSPIdentity::GetIDColor(0x53dbcf1));
+    uint color = ColorRGBToU32((const float *)((uint)&SP::cSPIdentity::GetIDColor(0x53dbcf1)));
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256751, 1); if (w) w->Slot5c(color);
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256752, 1); if (w) w->Slot5c(color);
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256755, 1); if (w) w->Slot5c(color);

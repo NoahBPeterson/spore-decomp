@@ -7,8 +7,8 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
-struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
-    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+struct Str16 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    Str16& f(wchar_t const*, wchar_t const*);  // 0x00672750
 };
 struct Range;
 Range* NormalizeSeparators(Range*);  // 0x00920f00
@@ -98,15 +98,15 @@ int* WStrErase::Fn8e3a70(uint32 pos, uint32 count)
 }
 
 // A string as retail's URL helpers see it: begin and end pointers, with the out-of-line members at their addresses.
-struct URLString {
+namespace eastl { struct URLString {
     wchar16* mpBegin;
     wchar16* mpEnd;
     void* assign(wchar16* first, wchar16* last);    // 0x00678ee0
     void* assignCStr(const wchar16* text);          // 0x00678ff0
-    int   find(int ch, int from);                   // 0x008364c0
+    int find(unsigned short ch, unsigned int from);                   // 0x008364c0
     void* appendCStr(const wchar16* text);          // 0x005d6fc0
-    void* appendChar(wchar16 ch);                   // 0x008e3f10
-};
+    void appendChar(unsigned short ch);                   // 0x008e3f10
+}; } using ::eastl::URLString;
 extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"
 extern "C" const wchar16 g_1436e88[];               // 0x01436e88 L"localhost"
 extern "C" const wchar16 kSlash[];               // 0x013fa030 L"/"
@@ -151,7 +151,7 @@ bool Fn8e3b90(wchar16* url, int* outStr)
             out->assign(p, url);
             out->mpBegin[1] = 0x3a;
         } else {
-            ((::S_00672750*)out)->f((wchar_t const*)p, (wchar_t const*)url);
+            ((::Str16*)out)->f((wchar_t const*)p, (wchar_t const*)url);
         }
         NormalizeSeparators((Range*)out);
         return true;
@@ -188,7 +188,7 @@ extern "C" void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel) throw(...)
     if (rel[0] == 0x23) {
         result->assign(base, WEnd16(base));
         ((WStrErase*)result)->Fn8e3a70((uint32)result->find(0x23, 0), 0xffffffffu);
-        ((::S_00672750*)result)->f((wchar_t const*)rel, (wchar_t const*)(WEnd16(rel)));
+        ((::Str16*)result)->f((wchar_t const*)rel, (wchar_t const*)(WEnd16(rel)));
         return out;
     }
 
@@ -213,7 +213,7 @@ extern "C" void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel) throw(...)
         if (rel[0] != 0x2f) {
             wchar16* dirEnd = Fn8e3960(q);
             wchar16* segEnd = Fn8e3960(rel);
-            ((::S_00672750*)result)->f((wchar_t const*)q, (wchar_t const*)dirEnd);
+            ((::Str16*)result)->f((wchar_t const*)q, (wchar_t const*)dirEnd);
             if (rel < segEnd) {
                 Fn8e3a10((int*)result, (int)(dirEnd - base));
                 wchar16* c0 = rel;

@@ -1,5 +1,7 @@
 // Functions near 0x00f455e0 whose own source file is not known yet.
 #include "types.h"
+extern "C" unsigned char g_bEditorMode;
+struct ReporterList; extern ReporterList g_reporterList;
 
 struct IRef {
     virtual void AddRef();     // +0
@@ -79,9 +81,9 @@ struct State {
 
 struct HashNode { uint32_t key; uint32_t val; HashNode* next; };
 
-struct Scenario9;
+struct cSphere;
 
-Obj* __cdecl FUN_00f3fa20(Scenario9* self /* passed in eax */, Slot* slot, int idx);
+Obj* __cdecl FUN_00f3fa20(cSphere* self /* passed in eax */, Slot* slot, int idx);
 
 struct HashA { uint32_t* FUN_00b474c0(Obj** pp); };
 struct HashB { RefPtr* FUN_00b6ff20(uint32_t* key); };
@@ -97,18 +99,16 @@ struct IFace : IRef {
     virtual Holder* Query(uint32_t id);    // +0xc
 };
 struct Reg { IFace* FUN_00f31ee0(); void FUN_00f342d0(Holder* h); };
-extern Reg g16065d8;
-extern uint8_t g16065f8;
 extern uint32_t g16065ec;
 extern IFace* g16065fc;
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
-struct Scenario9;
+struct cSphere;
 struct ScnObj : IFace {            // 0x18 bytes
     char pad[0x14];
-    ScnObj(Scenario9* s, SimRefObject* r, int z);   // 0x00f3cc40
+    ScnObj(cSphere* s, SimRefObject* r, int z);   // 0x00f3cc40
 };
 
-struct Scenario9 {
+struct cSphere {
     char  pad00[0x10];
     State* mpManager;                                // +0x10
     char  pad14[0x18 - 0x14];
@@ -159,13 +159,13 @@ static inline PoolNode* PoolStart(State* s)
     return (PoolNode*)s->pool.mEnd;
 }
 
-void Scenario9::f45970()
+void cSphere::f45970()
 {
-    if (!g16065f8)
+    if (!reinterpret_cast<uint8_t&>(g_bEditorMode))
         return;
     Holder* h = 0;
     if (g16065ec > 0) {
-        IFace* r = g16065d8.FUN_00f31ee0();
+        IFace* r = reinterpret_cast<Reg&>(g_reporterList).FUN_00f31ee0();
         h = r ? r->Query(0x743bb11) : 0;
     }
     SimRefObject* ref = 0;
@@ -192,14 +192,14 @@ void Scenario9::f45970()
         if (old)
             old->Release();
     }
-    g16065f8 = 0;
+    reinterpret_cast<uint8_t&>(g_bEditorMode) = 0;
     if (ref)
         ref->Release();
 }
 
-void Scenario9::f45a80()
+void cSphere::f45a80()
 {
-    if (g16065f8 == 0 && g16065fc) {
+    if (reinterpret_cast<uint8_t&>(g_bEditorMode) == 0 && g16065fc) {
         Holder* h = g16065fc->Query(0x743bb11);
         if (h) {
             SimRefObject* r = new ("Simulator", 0, 0, 0, 0) SimRefObject();
@@ -212,8 +212,8 @@ void Scenario9::f45a80()
                     old->Release();
             }
             h->mpRef->FUN_00dffa30(mpManager);
-            g16065f8 = 1;
-            g16065d8.FUN_00f342d0(h);
+            reinterpret_cast<uint8_t&>(g_bEditorMode) = 1;
+            reinterpret_cast<Reg&>(g_reporterList).FUN_00f342d0(h);
             IFace* f = g16065fc;
             if (f) {
                 g16065fc = 0;
@@ -223,7 +223,7 @@ void Scenario9::f45a80()
     }
 }
 
-static inline Obj* RegisterObj(Scenario9* self, PoolNode* it, Slot* slot, int idx)
+static inline Obj* RegisterObj(cSphere* self, PoolNode* it, Slot* slot, int idx)
 {
     Obj* o = FUN_00f3fa20(self, slot, idx);
     uint32_t* pKey = &it->mKey;
@@ -243,3 +243,5 @@ static inline Obj* RegisterObj(Scenario9* self, PoolNode* it, Slot* slot, int id
     return o;
 }
 
+// Globals this file owns
+IFace* g16065fc;   // 0x016065fc

@@ -23,7 +23,6 @@ extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
 extern "C" __declspec(dllimport) void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
-extern "C" void* __cdecl resize_memcpy(void*, const void*, unsigned);
 
 // ---- items of slice s008924b0 begin
 struct Widget_s008924b0 {
@@ -633,7 +632,7 @@ struct InsertTag18_s00892d60 {};
 InsertIter18_s00892d60 InsertUninitCopy_s00892d60(const InsertElem_s00892d60* first, const InsertElem_s00892d60* last, InsertElem_s00892d60* dest, InsertTag18_s00892d60);   // 0x00720d70
 void InsertUninitFillN_s00892d60(InsertElem_s00892d60* dest, unsigned n, const InsertElem_s00892d60* value, InsertTag18_s00892d60);   // 0x00714910
 void InsertCopyBackward_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* destEnd);   // 0x00cc8b50
-void InsertFill_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, const InsertElem_s00892d60* value);   // 0x007144b0
+void Copy24(unsigned int *first, unsigned int *last, unsigned int const *value);   // 0x007144b0
 InsertElem_s00892d60* InsertUninitMove_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* dest);   // 0x00720200
 static __forceinline InsertElem_s00892d60* UninitCopyTail_s00892d60(InsertElem_s00892d60* first, InsertElem_s00892d60* last, InsertElem_s00892d60* dest)
 {
@@ -661,13 +660,13 @@ void InsertVector_s00892d60::DoInsertValues(InsertElem_s00892d60* position, unsi
                 UninitCopyTail_s00892d60(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
                 InsertCopyBackward_s00892d60(position, pEnd - n, pEnd);
-                InsertFill_s00892d60(position, position + n, &temp);
+                Copy24((unsigned int *)position, (unsigned int *)(position + n), (const unsigned int *)&temp);
             } else {
                 UninitFillTail_s00892d60(pEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
                 UninitCopyTail_s00892d60(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                InsertFill_s00892d60(position, pEnd, &temp);
+                Copy24((unsigned int *)position, (unsigned int *)pEnd, (const unsigned int *)&temp);
             }
         }
     } else {
@@ -688,9 +687,7 @@ void InsertVector_s00892d60::DoInsertValues(InsertElem_s00892d60* position, unsi
 
 // ---- items of slice s00892f60 begin
 extern "C" const float g_1470f1c;
-extern "C" const float g_13f0e84;
-extern "C" const float g_1485720;
-extern "C" char g_154df28[];
+extern float g_f400;                          // 0x013f0e84  400.0
 extern "C" char g_142eb18[];
 
 struct HashMapHdr_00892f60 {
@@ -799,8 +796,8 @@ struct KerningMap_s008930c0 {
 
 struct Font_s008930c0 {
     virtual ~Font_s008930c0();                                     // 0x0088b560
-    virtual void f1();
-    virtual void f2();
+    virtual void f1() = 0;
+    virtual void f2() = 0;
 };
 
 struct PolygonFont_s008930c0 : Font_s008930c0 {
@@ -812,6 +809,8 @@ struct PolygonFont_s008930c0 : Font_s008930c0 {
     void Clear();                                        // 0x00892ac0
     virtual ~PolygonFont_s008930c0();
 };
+extern float const kOne;
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 // @ 0x00892f60
 PolygonFont_00892f60::PolygonFont_00892f60(void* a)
@@ -820,38 +819,38 @@ PolygonFont_00892f60::PolygonFont_00892f60(void* a)
     vtbl = g_142eb18;
     mb48 = 0;
     mf8c = 0.0f;
-    mf94 = g_13f0e84;
+    mf94 = g_f400;
     m90 = 0;
     m9c = 0;
     ma0 = 0;
     ma4 = 0;
     ma8 = 0;
-    mf98 = g_1485720;
-    mfac = g_1485720;
-    mfb0 = g_1485720;
+    mf98 = kOne;
+    mfac = kOne;
+    mfb0 = kOne;
     mb8 = 0xff000000;
     mb4 = (unsigned)-1;
     mbc = (unsigned)-1;
     ms4c = 0;
     mc0 = 0;
 
-    mMapA.mfLoadFactor = g_1485720;
+    mMapA.mfLoadFactor = kOne;
     mMapA.mfGrowthFactor = g_1470f1c;
     mMapA.mpAllocator = mpAllocator;
     mMapA.mnAllocFlags = 0;
     mMapA.mnElementCount = 0;
     mMapA.mnRehashThreshold = 0;
     mMapA.mnBucketCount = 1;
-    mMapA.mpBucketArray = g_154df28;
+    mMapA.mpBucketArray = eastl::gpEmptyBucketArray;
 
-    mMapB.mfLoadFactor = g_1485720;
+    mMapB.mfLoadFactor = kOne;
     mMapB.mfGrowthFactor = g_1470f1c;
     mMapB.mpAllocator = mpAllocator;
     mMapB.mnAllocFlags = 0;
     mMapB.mnElementCount = 0;
     mMapB.mnRehashThreshold = 0;
     mMapB.mnBucketCount = 1;
-    mMapB.mpBucketArray = g_154df28;
+    mMapB.mpBucketArray = eastl::gpEmptyBucketArray;
 
     mList.mpPrev = 0;
     ListNode_00892f60* p = &mList;
@@ -987,12 +986,12 @@ Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest)
 
 // ---- items of slice s00892970 begin (local stand-ins for the glyph hashtable iterator)
 struct il2c_I { int m0; int m1; il2c_I(int a0, int a1) : m0(a0), m1(a1) {} };
-struct il2c_R { int m0; int m1; il2c_R(const il2c_I& o) : m0(o.m0), m1(o.m1) {} il2c_R(int a0, int a1) : m0(a0), m1(a1) {} };
-struct D_00892970 { il2c_R FUN_00892970(int a8); };
+struct cHIter { int m0; int m1; cHIter(const il2c_I& o) : m0(o.m0), m1(o.m1) {} cHIter(int a0, int a1) : m0(a0), m1(a1) {} };
+struct cHashMap16 { cHIter FUN_00892970(int a8); };
 // ---- items of slice s00892970 end
 
 // @ 0x00892970
-il2c_R D_00892970::FUN_00892970(int a8)
+cHIter cHashMap16::FUN_00892970(int a8)
 {
     int t1002;
     int t1003;
@@ -1022,11 +1021,11 @@ il2c_R D_00892970::FUN_00892970(int a8)
             t1011 = (int)(*(int*)((char*)(t1011) + 8));
         } while (t1011 != (int)0);
     }
-    return il2c_R((t1011 != 0 ? il2c_I(t1011, t1012) : il2c_I(((int)(*(int*)((char*)(((int)(t1010 + ((int)(t1007 * (int)4)))))))), ((int)(t1010 + ((int)(t1007 * (int)4)))))));
+    return cHIter((t1011 != 0 ? il2c_I(t1011, t1012) : il2c_I(((int)(*(int*)((char*)(((int)(t1010 + ((int)(t1007 * (int)4)))))))), ((int)(t1010 + ((int)(t1007 * (int)4)))))));
 }
 
 // ---- items of slice s00893480 begin (local stand-in for the glyph vector)
-struct GlyphVec_s0089_3480 {
+struct ResizeGlyph {
     uint16_t* mpBegin;
     uint16_t* mpEnd;
     uint16_t* mpCapacity;
@@ -1039,7 +1038,7 @@ struct GlyphVec_s0089_3480 {
 // ---- items of slice s00893480 end
 
 // @ 0x00893480
-void GlyphVec_s0089_3480::resize(unsigned n)
+void ResizeGlyph::resize(unsigned n)
 {
     unsigned sz = (unsigned)(mpEnd - mpBegin);
     if (n > sz) {
@@ -1048,7 +1047,7 @@ void GlyphVec_s0089_3480::resize(unsigned n)
     } else {
         uint16_t* f = mpBegin + n;
         uint16_t* l = mpEnd;
-        resize_memcpy(f, l, (char*)mpEnd - (char*)l);
+        memcpy(f, l, (char*)mpEnd - (char*)l);
         mpEnd -= (l - f);
     }
 }
@@ -1214,7 +1213,7 @@ namespace RetailStdC {
     inline double Atof(const char8_t* p) { char8_t* pEnd; return strtod(p, &pEnd); }
     inline uint32_t AtoU32(const char8_t* p) { return (uint32_t)strtoul(p, NULL, 10); }
     inline const char8_t* Strchr(const char8_t* p, int c) { return strchr(p, c); }
-    char8_t* Stristr(const char8_t* pString, const char8_t* pSubString); // 0x0092cc00
+    char8_t* StrIStr(const char8_t* pString, const char8_t* pSubString); // 0x0092cc00
     int Strlcpy(char16_t* pDest, size_t nCap, const char8_t* pSrc,
                 size_t nLen = (size_t)~0);                              // 0x0093cf60
 }
@@ -1286,9 +1285,9 @@ bool PolygonFont::Open(IO::IStream* pStream)
                 mFontDescription.mfSize = (float)Atof(pData8);
             else if(Stricmp(reader.mBuffer8.c_str(), "Style") == 0)
             {
-                if(Stristr(pData8, "italic"))
+                if(StrIStr(pData8, "italic"))
                     mFontDescription.mStyle = kStyleItalic;
-                else if(Stristr(pData8, "oblique"))
+                else if(StrIStr(pData8, "oblique"))
                     mFontDescription.mStyle = kStyleOblique;
                 else
                     mFontDescription.mStyle = kStyleNormal;
@@ -1299,21 +1298,21 @@ bool PolygonFont::Open(IO::IStream* pStream)
                 mFontDescription.mfStretch = (float)Atof(pData8);
             else if(Stricmp(reader.mBuffer8.c_str(), "Smooth") == 0)
             {
-                if(Stristr(pData8, "Yes"))
+                if(StrIStr(pData8, "Yes"))
                     mFontDescription.mSmooth = kSmoothEnabled;
                 else
                     mFontDescription.mSmooth = kSmoothNone;
             }
             else if(Stricmp(reader.mBuffer8.c_str(), "Variant") == 0)
             {
-                if(Stristr(pData8, "SmallCaps"))
+                if(StrIStr(pData8, "SmallCaps"))
                     mFontDescription.mVariant = kVariantSmallCaps;
                 else
                     mFontDescription.mVariant = kVariantNormal;
             }
             else if(Stricmp(reader.mBuffer8.c_str(), "FixedPitch") == 0)
             {
-                if(Stristr(pData8, "Enabled") == 0)
+                if(StrIStr(pData8, "Enabled") == 0)
                 {
                     mFontMetrics.mPitch     = kPitchFixed;
                     mFontDescription.mPitch = kPitchFixed;
@@ -1411,7 +1410,7 @@ bool PolygonFont::Open(IO::IStream* pStream)
                     }
                 } while(bShouldReadAnotherLine);
             }
-            else if(Stristr(reader.mBuffer8.c_str(), "Glyph") == reader.mBuffer8.c_str())
+            else if(StrIStr(reader.mBuffer8.c_str(), "Glyph") == reader.mBuffer8.c_str())
             {
                 if(!mbUserGlyphInfo)
                 {

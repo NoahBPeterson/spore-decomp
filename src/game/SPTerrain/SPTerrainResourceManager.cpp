@@ -16,6 +16,9 @@
 #include <math.h>
 #include <new>
 #include "EA/IO/FileUtil.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* const kRefCountBaseVtbl[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP { void * TerrainEditor(); }
 struct cEditorObj_s00f6_78a0 {  // defined in SPTerrain/SmallFunctions.cpp
     bool Reset();  // 0x00f678a0
@@ -28,7 +31,7 @@ struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
 struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
     void Reset(bool);  // 0x00fc04b0
 };
-void FUN_006b4840();  // 0x006b4840
+void FUN_006b4840v();  // 0x006b4840
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -47,11 +50,8 @@ using SP::cTerrainStateMgr;
 
 #pragma intrinsic(_ReadWriteBarrier)
 
-extern int g_vtblGmeRefCount;
 extern int g_rdata149015c;
 extern int g_rdata1490158;
-extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
-extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
 namespace SP { void* __cdecl CreateTerrainSphere() throw(...); }                    // 0x00fa23a0
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
@@ -102,7 +102,7 @@ struct cRefCountedObj {
 };
 
 struct cEditorObj {
-    bool IsInitialized();                                  // 0x00f699a0
+    bool QuadQueueEmpty();                                  // 0x00f699a0
 };
 
 struct GmeRefCount {
@@ -122,7 +122,7 @@ struct GmeRefCount {
 
 struct cTerrainResourceManagerBase {
     virtual ~cTerrainResourceManagerBase() {}
-    virtual cPropertyList* GetPropertyList(void* key);     // +0x04 (slot 1)
+    virtual cPropertyList* GetPropertyList(void* key) = 0;     // +0x04 (slot 1)
 };
 
 template <class T>
@@ -248,7 +248,7 @@ cTerrainResourceManager::~cTerrainResourceManager()
 bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float a6)
 {
     cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
-    if (!editor->IsInitialized()) {
+    if (!editor->QuadQueueEmpty()) {
         editor = (cEditorObj*)SP::TerrainEditor();
         ((TE::cTerrainEditor*)editor)->ResetEditor();
     }
@@ -425,7 +425,7 @@ void* __fastcall cTerrainResourceManager_ctor()
     int* p = (int*)operator new[](0x68, "Terrain/ResourceManager/cTerrainResourceManager", zero, zero, (char const*)zero, zero);
     if (p != 0) {
         p[2] = zero;
-        p[1] = (int)&g_vtblGmeRefCount;
+        p[1] = (int)&(*(int*)kRefCountBaseVtbl);
         _ReadWriteBarrier();
         *((char*)p + 0xc) = (char)zero;
         p[0] = (int)&g_rdata149015c;
@@ -552,8 +552,8 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
         return 1;
 
     void* str[3];
-    str[0] = gEmptyString16;
-    str[1] = gEmptyString16;
+    str[0] = reinterpret_cast<wchar_t*&>(gEmptyString16);
+    str[1] = reinterpret_cast<wchar_t*&>(gEmptyString16);
     str[2] = (void*)0x1667bae;
     void* sa = SP_GetSaveArea(0x4729a47);
     void* name = (void*)((VCallP1)(*(void***)sa)[0x28 / 4])(sa, saveId);
@@ -786,7 +786,7 @@ extern "C" cPropertyList* __fastcall cTerrainResourceManager_CreatePlanetProps(
     void* listMem = operator new[](0x38, "Terrain/ResourceManager/cPropertyList", 0, 0, 0, 0);
     cPropertyList* cls = listMem ? PropertyList_ctor(listMem, "PlanetDefinition") : 0;
 
-    cPropertyList* appProps = g_appProperties;
+    cPropertyList* appProps = reinterpret_cast<cPropertyList*&>(::SP::sAppProperties);
     if (PropertyList_GetDescription(appProps, 0x636d04e)) {
         cls->DeepCopy((cPropertyList*)self);
     } else if ((orig3 & 0xff00) == 0xa100 && PropertyList_GetDescription(appProps, 0x636d04d)) {
@@ -862,7 +862,7 @@ extern "C" int SP_CopyDatabaseRecord(int, DatabasePackedFile* db, int asset, int
 // @ 0x00f94820
 extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrainResourceManager* self, int, void*)
 {
-    FUN_006b4840();
+    FUN_006b4840v();
     void* mgr = SP::ResourceManager();
     void* saveArea = SP_GetSaveArea(0x4729a47);
     void* stream = ((VCallP0)(*(void***)saveArea)[0x28 / 4])(saveArea);
@@ -871,7 +871,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
     void* vecB[3] = { 0, 0, 0 };
     ((VCallP1)(*(void***)mgr)[0x38 / 4])(mgr, (int)vecB);
 
-    void* strA[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
+    void* strA[3] = { reinterpret_cast<wchar_t*&>(gEmptyString16), reinterpret_cast<wchar_t*&>(gEmptyString16), (void*)0x1667bae };
     WStr_Format(strA, (const wchar_t*)0x1490258, stream); // L"%lstemp.pld"
 
     void* dbf = ZoneObject_new(0x388, "Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0);
@@ -908,15 +908,15 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
         return 0;
     }
 
-    void* strB[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
+    void* strB[3] = { reinterpret_cast<wchar_t*&>(gEmptyString16), reinterpret_cast<wchar_t*&>(gEmptyString16), (void*)0x1667bae };
     WStr_Format(strB, (const wchar_t*)0x1490238, (void*)0); // L"%lslastSave.pld"
-    void* strC[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
+    void* strC[3] = { reinterpret_cast<wchar_t*&>(gEmptyString16), reinterpret_cast<wchar_t*&>(gEmptyString16), (void*)0x1667bae };
     WStr_Format(strC, (const wchar_t*)0x14901e4, strB[0], vecA[2]); // L"%ls%ls.pld"
 
     DatabasePackedFile* curDb = self->mpDatabase;
     if (curDb) {
         const wchar_t* loc = curDb->GetLocation();
-        if (wcsicmp_retail(loc, gEmptyString16) == 0) {
+        if (wcsicmp_retail(loc, reinterpret_cast<wchar_t*&>(gEmptyString16)) == 0) {
             ((VCallI3)(*(void***)db)[0x50 / 4])(db, 0, (int)curDb, 0);
             curDb->Close();
             ((VCallV0)(*(void***)curDb)[8 / 4])(curDb);

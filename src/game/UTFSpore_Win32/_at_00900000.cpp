@@ -6,7 +6,7 @@
 #include "EA/Allocator/ICoreAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern uint16_t gEmptyStrBuf[1];   // 0x01667bac
+
 extern unsigned gNextRequestId;    // 0x0154db08
 #include <string.h>
 #include <new>
@@ -18,6 +18,7 @@ extern unsigned gNextRequestId;    // 0x0154db08
 #include "prolog_state.h"
 #include "encoding.h"
 #include "EA/XML/XmlTextReader.h"
+extern wchar_t gEmptyString16[];
 struct encoding;
 struct prolog_state;
 int prolog0(prolog_state *, int, char const *, char const *, encoding const *);
@@ -157,7 +158,7 @@ struct IRC {  // refcounted interface (dtor, AddRef, Release)
 struct ResourceRequest;
 typedef void (__cdecl *ReqCb)(void* evt, void* ctx);
 struct ILogListener;
-extern uint16_t gEmptyStrBuf[1];   // 0x01667bac
+
 extern unsigned gNextRequestId;    // 0x0154db08
 struct ResourceRequest {
     ResourceRequest* mpNext;        // +0
@@ -208,11 +209,11 @@ public:
     int           m7c;        // +0x7c
 
     bool FUN_009013e0();                       // 0x9013e0
-    void FUN_00901440(int a, int b);           // 0x901440
+    void SetSource(int a, int b);           // 0x901440
     void FUN_00901480(int a, int b, int c);    // 0x901480
     bool FUN_00901df0();                       // 0x901df0
     bool FUN_00901e40();                       // 0x901e40
-    void FUN_00901220();                       // 0x901220 InitParser
+    char FUN_00901220();                       // 0x901220 InitParser
     char FUN_00900a30(int a, int b);           // 0x900a30
     char FUN_00900610(int a, int b, int c);    // 0x900610
 };
@@ -259,10 +260,10 @@ ResourceRequest::ResourceRequest(const uint16_t* url, ILogListener* el)
     mpPrev = 0;
     mpNext = 0;
     _ReadWriteBarrier();
-    mTypeCap = (char*)gEmptyStrBuf + 1;
+    mTypeCap = (char*)gEmptyString16 + 1;
     _ReadWriteBarrier();
-    mTypeBegin = (char*)gEmptyStrBuf;
-    mTypeEnd = (char*)gEmptyStrBuf;
+    mTypeBegin = (char*)gEmptyString16;
+    mTypeEnd = (char*)gEmptyString16;
     mpResource = 0;
     _ReadWriteBarrier();
     mEncoding = 8;
@@ -328,7 +329,7 @@ int XmlReader::GetEntryB(int idx)
 
 // @ 0x00901440
 namespace EA { namespace XML {
-void XmlTextReader::FUN_00901440(int a, int b)
+void XmlTextReader::SetSource(int a, int b)
 {
     if (FUN_00900a30(a, b))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);

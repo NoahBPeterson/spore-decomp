@@ -9,6 +9,7 @@ namespace EA { namespace Gimex { class Importer; } }
 #include <string.h>
 #include <wchar.h>
 #include <stdlib.h>
+namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
 void operator delete[](void*);  // 0x00f47380
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
@@ -24,7 +25,6 @@ typedef unsigned char  u8;
 bool  FUN_0087cc80(void* file, char* out, int n);   // 0x0087cc80
 namespace EA {
 namespace Text {
-    int ConvertEncoding(const wchar_t* src, int count, int enc, char* dst, int* dstLen, int flags); // 0x93c950
 }
 }
 struct FmtTable {

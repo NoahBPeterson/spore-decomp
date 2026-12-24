@@ -55,3 +55,6 @@ void init_15d992c()
     *(float*)g_15d992c = 1.0f;
     *(float*)g_15d9930 = 1.0f;
 }
+
+// Globals this file owns
+extern "C" char g_15d98f0[4] = {0};   // 0x015d98f0

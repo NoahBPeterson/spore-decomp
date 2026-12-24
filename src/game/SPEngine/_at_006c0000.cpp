@@ -14,8 +14,9 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" char vtbl_Resource_PFRecordRead[];
 unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c2970
-void InsertionSortOne(unsigned int*, unsigned int*);  // 0x006c28a0
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -94,7 +95,7 @@ struct Range {
   uint16_t stride; // +0xa
 };
 struct Descriptor;
-struct Container {
+struct UVBuffer {
   virtual void AddRef();   // vtable[0]
   virtual void Release();  // vtable[1]
   char pad0[8];
@@ -107,9 +108,9 @@ struct Descriptor {
   void* first;      // +4
   uint16_t a;       // +8
   uint16_t b;       // +0xa
-  Container* owner; // +0xc
+  UVBuffer* owner; // +0xc
   Descriptor() {}
-  Descriptor(int c, void* f, uint16_t a_, uint16_t b_, Container* o)
+  Descriptor(int c, void* f, uint16_t a_, uint16_t b_, UVBuffer* o)
       : count(c), first(f), a(a_), b(b_), owner(o) {
     if (owner) owner->AddRef();
   }
@@ -138,18 +139,18 @@ static float SignF(float v) {
   return 0.0f;
 }
 struct BaseA {
-virtual void a0();
-virtual void a1();
-virtual void a2();
-virtual void a3();
-virtual void a4();
+virtual void a0() = 0;
+virtual void a1() = 0;
+virtual void a2() = 0;
+virtual void a3() = 0;
+virtual void a4() = 0;
 };
 struct BaseB {
-virtual void b0();
-virtual void b1();
-virtual void b2();
-virtual void b3();
-virtual void b4();
+virtual void b0() = 0;
+virtual void b1() = 0;
+virtual void b2() = 0;
+virtual void b3() = 0;
+virtual void b4() = 0;
 };
 // GmeRefCount-style second base: its vtable at +4, then an interlocked reference count.
 struct BakedRefCount : BaseB {
@@ -311,6 +312,9 @@ float* FUN_006c3780(float* outA, float* outB, const float* base, const float* di
 // ---- items of slice s006bfda0 begin (migrated; header-class stand-ins renamed _s<va>) ----
 #include "EA/IO/PositionType.h"
 #include "EA/IO/FileStream.h"
+void NoOp();  // 0x00c2e4e0
+struct SortElem;
+void InsertionSortSimple(SortElem *, SortElem *);
 
 namespace EA {
 namespace IO { class IStream; }
@@ -325,7 +329,6 @@ extern void  sub_f47380(void*);                                     // allocator
 extern void  sub_9a9600(void*);                                     // rbtree free subtree
 extern void  __fastcall sub_6be890(void*, int, void*, const void*);  // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);        // Erase (set, out next, node)
-extern void* sub_11e0744(void*, void*, u32);                        // memcpy thunk (cdecl)
 extern void  sub_11e0b22(void*, u32, u32, void*);                    // vector dtor iterator
 extern void  __stdcall sub_11e0b22_s(void*, u32, u32, void*);        // 0x11e0b22
 extern void  __stdcall sub_11e0b85_s(void*, u32, u32, void*, void*); // 0x11e0b85
@@ -333,7 +336,6 @@ extern void* sub_f473a0(u32, const char*, int, int, const char*, int);
 extern void* sub_f25ea0(void*, void*, void*);
 
 // vtables the PFRecordRead constructors store (data, named by address)
-extern "C" char g_13effa8[];
 extern "C" char g_140a2e0[];
 extern "C" char g_140a2b4[];
 extern "C" char g_13f3a68[];
@@ -342,7 +344,7 @@ extern "C" char g_140a364[];
 extern "C" char g_140a328[];
 
 // MemoryStream stand-in (size 0x24)
-struct MemoryStream_s006c0220 {
+namespace EA { namespace IO { struct MemoryStreamOps {
     void* vtbl;                // +0x00
     void* mpSharedPointer;     // +0x04
     int   mnRefCount;          // +0x08
@@ -357,9 +359,9 @@ struct MemoryStream_s006c0220 {
     void  Init(const char* name);                 // 0x93bd50 ret 4
     void  Destroy();                              // 0x93bde0 ret
     void* GetPtr();                               // 0x93ba70 (thiscall, no stack args)
-    int   Attach(const void* key, u32 pos);       // 0x93bf70 ret 8
+    bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
     void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
-};
+}; }} using ::EA::IO::MemoryStreamOps;
 
 struct FileStream_s006c0220 {
     void Init(int flags);                         // 0x931da0 ret 4
@@ -387,7 +389,7 @@ struct StreamSub_s006c0220 {
     void* vtbl;                // +0x00
     void* mpReadBuffer;        // +0x04
     int   mnBufferOffset;      // +0x08
-    MemoryStream_s006c0220 mStreamMemory; // +0x0c
+    MemoryStreamOps mStreamMemory; // +0x0c
     u32   mnChunkOffsetLo;     // +0x30
     u32   mnChunkOffsetHi;     // +0x34
     u32   mnCompressedSize;    // +0x38
@@ -457,7 +459,7 @@ struct PFRecordWrite_s006c0220 {
     DatabasePackedFile_s006c0220* mpParent; // +0x18
     int   mnAccessFlags;       // +0x1c
     void* vtblIStream;         // +0x20
-    MemoryStream_s006c0220 mStreamMemory; // +0x24
+    MemoryStreamOps mStreamMemory; // +0x24
     char  mStreamFile[0x228];  // +0x48
     u8    mbTriedToCreateFile; // +0x270
     u8    pad271[3];
@@ -489,7 +491,7 @@ struct IDualStreamPart_s006c0550 {
 };
 
 // chunked read through the record bridge
-struct RecBridge_s006c05a0 {
+struct PFRecordV2 {
     char pad00[0x18];
     DatabasePackedFile_s006c0220* parent;  // +0x18
     int  access;                 // +0x1c
@@ -540,10 +542,10 @@ bool PFRecordRead_s006c0220::ReadAt(void* dst, u32 off, u32 n)
         u32 size = 0x200 - (off - cached);
         void* src = (char*)stream.mpReadBuffer + (off - cached);
         if (n <= size) {
-            sub_11e0744(dst, src, n);
+            memcpy(dst, (const void*)(src), n);
             return true;
         }
-        sub_11e0744(dst, src, size);
+        memcpy(dst, (const void*)(src), size);
         dst = (char*)dst + size;
         off += size;
         n -= size;
@@ -565,7 +567,7 @@ bool PFRecordRead_s006c0220::ReadAt(void* dst, u32 off, u32 n)
             if (!ok)
                 return false;
             stream.mnBufferOffset = off;
-            sub_11e0744(dst, stream.mpReadBuffer, n);
+            memcpy(dst, (const void*)(stream.mpReadBuffer), n);
             return true;
         }
     }
@@ -650,7 +652,7 @@ bool DualStream_s006c04a0::m55(int a, int b)
 }
 
 // @ 0x006c05a0  chunked read through the record bridge
-bool RecBridge_s006c05a0::DoRead(u32 a, u32 b, u32 n)
+bool PFRecordV2::DoRead(u32 a, u32 b, u32 n)
 {
     bool bl = false;
     if (access != 0) {
@@ -703,8 +705,8 @@ struct RefCounted_s006c0710 : ZoneObject_s006c0710 {
     };
     AtomicInt refcount;           // +0x04
     virtual int AddRef();
-    virtual int Release();
-    virtual int GetRefCount() const;
+    virtual int Release() = 0;
+    virtual int GetRefCount() const = 0;
 };
 struct Record_s006c0710 : RefCounted_s006c0710 {
     virtual const EA::ResourceMan::Key& GetKey() const = 0;
@@ -731,7 +733,7 @@ struct IStream_s006c0710 {
     virtual u32 GetType() const = 0;
     virtual int GetAccessFlags() const = 0;
     virtual int GetState() const = 0;
-    virtual bool Close() = 0;
+    virtual bool IStreamDestroy() = 0;
     virtual u32 GetSize() const = 0;
     virtual bool SetSize(u32) = 0;
     virtual long GetPosition(EA::IO::PositionType) const = 0;
@@ -749,7 +751,7 @@ typedef char PFRecordBaseSize[(sizeof(RecordLifetime_s006c0710::PFRecordBase_s00
 typedef char RecordIStreamSize[(sizeof(RecordLifetime_s006c0710::IStream_s006c0710) == 4) ? 1 : -1];
 
 struct MemoryStreamLifetime_s006c0710 {
-    MemoryStream_s006c0220 stream;
+    MemoryStreamOps stream;
     __forceinline ~MemoryStreamLifetime_s006c0710() { stream.Destroy(); }
 };
 struct BackgroundLoadingDtorView_s006c0710 : RecordLifetime_s006c0710::PFRecordBase_s006c0710,
@@ -781,7 +783,7 @@ struct BackgroundLoadingDtorView_s006c0710 : RecordLifetime_s006c0710::PFRecordB
     u32 GetType() const;
     int GetAccessFlags() const;
     int GetState() const;
-    bool Close();
+    bool IStreamDestroy();
     u32 GetSize() const;
     bool SetSize(u32);
     long GetPosition(EA::IO::PositionType) const;
@@ -795,7 +797,7 @@ struct BackgroundLoadingDtorView_s006c0710 : RecordLifetime_s006c0710::PFRecordB
 typedef char BackgroundLoadingViewSize[(sizeof(BackgroundLoadingDtorView_s006c0710) == 0x78) ? 1 : -1];
 
 struct InitializedMemoryStream_s006c0c40 {
-    MemoryStream_s006c0220 stream;
+    MemoryStreamOps stream;
     InitializedMemoryStream_s006c0c40(const char* name) { stream.Init(name); }
     __forceinline ~InitializedMemoryStream_s006c0c40() { stream.Destroy(); }
 };
@@ -825,7 +827,7 @@ struct PFRecordWriteCtorView_s006c0c40 : RecordLifetime_s006c0710::PFRecordBase_
     u32 GetType() const;
     int GetAccessFlags() const;
     int GetState() const;
-    bool Close();
+    bool IStreamDestroy();
     u32 GetSize() const;
     bool SetSize(u32);
     long GetPosition(EA::IO::PositionType) const;
@@ -978,7 +980,7 @@ bool PFRecordWrite_s006c0220::Release()
 // @ 0x006c09c0
 PFRecordRead_s006c0220::PFRecordRead_s006c0220(int src, u32* key, DatabasePackedFile_s006c0220* parent)
 {
-    vtbl0 = (void*)g_13effa8;
+    vtbl0 = (void*)vtbl_Resource_PFRecordRead;
     _InterlockedExchange((volatile long*)&mnRefCount, 0);
     vtbl0 = (void*)g_140a2e0;
     mPFRecordType = 0x6492fe4;
@@ -1020,7 +1022,7 @@ struct RecAtomic_006c0b20 {
     RecAtomic_006c0b20(long n) { _InterlockedExchange(&mValue, n); }
 };
 struct RecRefCount_006c0b20 {
-    virtual void v0();
+    virtual void v0() = 0;
     RecAtomic_006c0b20 mnRefCount;  // +0x04
     RecRefCount_006c0b20() : mnRefCount(0) {}
 };
@@ -1038,7 +1040,7 @@ struct RecBase_006c0b20 : RecRefCount_006c0b20 {
     ~RecBase_006c0b20();       // 0x006abf10
 };
 struct RecIStream_006c0b20 {
-    virtual void s0();
+    virtual void s0() = 0;
     RecIStream_006c0b20() {}
     ~RecIStream_006c0b20();    // 0x005cbc90
 };
@@ -1142,20 +1144,20 @@ extern void  sub_b4b60(u32, u32);                             // FUN_006b4b60
 extern u32   sub_b1f90(u32, int, int);                        // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                             // SP::SetCachingType
 
-struct BlendShape_s006c0fc0 {
+struct VertexData {
     u32 f00, f04, f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c;
     u32 mfc0();          // 006c0fc0
-    u32 mfd0(int n);     // 006c0fd0
-    u32 mff0(int n);     // 006c0ff0
-    u32 m1020(int n);    // 006c1020
-    u32 m1040(int n);    // 006c1040
-    u32 m1060(int n);    // 006c1060
-    u32 m1080(int n);    // 006c1080
-    u32 m10a0(int n);    // 006c10a0
-    u32 m10c0(int n);    // 006c10c0
-    u32 m1120();         // 006c1120
-    u32 m1140();         // 006c1140
-    u32 m1160(int n);    // 006c1160
+    u32 GetBlendWeights(int n);     // 006c0fd0
+    u32 GetDeltaIndices(int n);     // 006c0ff0
+    u32 GetDeltaPositions(int n);    // 006c1020
+    u32 GetDeltaNormals(int n);    // 006c1040
+    u32 GetDeltaTangents(int n);    // 006c1060
+    u32 GetMorphPositions(int n);    // 006c1080
+    u32 GetMorphNormals(int n);    // 006c10a0
+    u32 GetMorphTangents(int n);    // 006c10c0
+    u32 HasDeltaData();         // 006c1120
+    u32 HasBlendData();         // 006c1140
+    u32 GetBlendIndices(int n);    // 006c1160
 };
 
 struct Pair8_s006c0fa0 { int a, b; Pair8_s006c0fa0(); };
@@ -1181,7 +1183,7 @@ struct PFRecordWrite_s006c0db0 {
 // Destruction view of PFRecordWrite (0x006c0ed0): two interface bases (vtables at +0x00 and +0x20), a memory stream
 // (+0x24, ~ 0x93bde0) and a file stream (+0x48, ~ 0x931e70); the body closes the record first.
 struct PFRWBaseA_6c0ed0 {
-    virtual void a0();
+    virtual void a0() = 0;
     int   refcount;              // +0x04
     u32   type;                  // +0x08
     u32   keyInst, keyType, keyGroup; // +0x0c
@@ -1189,9 +1191,9 @@ struct PFRWBaseA_6c0ed0 {
     int   access;                // +0x1c
     ~PFRWBaseA_6c0ed0() {}
 };
-struct PFRWBaseB_6c0ed0 { virtual void b0(); ~PFRWBaseB_6c0ed0() {} };
+struct PFRWBaseB_6c0ed0 { virtual void b0() = 0; ~PFRWBaseB_6c0ed0() {} };
 struct PFRWMem_6c0ed0 { char d[0x24]; ~PFRWMem_6c0ed0(); };     // 0x93bde0
-struct PFRWClose_6c0ed0 { void Close(); };                     // 0x8dcbf0
+struct PFRecordWriteOps { void IStreamDestroy(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
     PFRWMem_6c0ed0  mem;         // +0x24
     EA::IO::FileStream file;        // +0x48
@@ -1283,7 +1285,7 @@ PFRecordWriteDtorView_6c0ed0::~PFRecordWriteDtorView_6c0ed0()
 {
     if (access != 0)
         ((void(__thiscall*)(void*, void*))(*(void***)parent)[0x3c / 4])(parent, this);
-    ((PFRWClose_6c0ed0*)this)->Close();
+    ((PFRecordWriteOps*)this)->IStreamDestroy();
 }
 
 
@@ -1294,19 +1296,19 @@ void __fastcall FUN_006c0fb0(Holder4x8_s006c0fb0* p, int)
 }
 
 // @ 0x006c0fc0
-u32 BlendShape_s006c0fc0::mfc0()
+u32 VertexData::mfc0()
 {
     return (f3c & 1) + f3c;
 }
 
 // @ 0x006c0fd0
-u32 BlendShape_s006c0fc0::mfd0(int n)
+u32 VertexData::GetBlendWeights(int n)
 {
     return f2c + f3c * n * 4;
 }
 
 // @ 0x006c0ff0
-u32 BlendShape_s006c0fc0::mff0(int n)
+u32 VertexData::GetDeltaIndices(int n)
 {
     if (f20 != 0)
         return f20 + f34 * n * 4;
@@ -1314,43 +1316,43 @@ u32 BlendShape_s006c0fc0::mff0(int n)
 }
 
 // @ 0x006c1020
-u32 BlendShape_s006c0fc0::m1020(int n)
+u32 VertexData::GetDeltaPositions(int n)
 {
     return f34 * n * 0x10 + f14;
 }
 
 // @ 0x006c1040
-u32 BlendShape_s006c0fc0::m1040(int n)
+u32 VertexData::GetDeltaNormals(int n)
 {
     return f34 * n * 0x10 + f18;
 }
 
 // @ 0x006c1060
-u32 BlendShape_s006c0fc0::m1060(int n)
+u32 VertexData::GetDeltaTangents(int n)
 {
     return f34 * n * 0x10 + f1c;
 }
 
 // @ 0x006c1080
-u32 BlendShape_s006c0fc0::m1080(int n)
+u32 VertexData::GetMorphPositions(int n)
 {
     return (n + 1) * f34 * 0x10 + f04;
 }
 
 // @ 0x006c10a0
-u32 BlendShape_s006c0fc0::m10a0(int n)
+u32 VertexData::GetMorphNormals(int n)
 {
     return (n + 1) * f34 * 0x10 + f08;
 }
 
 // @ 0x006c10c0
-u32 BlendShape_s006c0fc0::m10c0(int n)
+u32 VertexData::GetMorphTangents(int n)
 {
     return (n + 1) * f34 * 0x10 + f0c;
 }
 
 // @ 0x006c1120
-u32 BlendShape_s006c0fc0::m1120()
+u32 VertexData::HasDeltaData()
 {
     if (f20 == 0 && f24 == 0)
         return 0;
@@ -1358,7 +1360,7 @@ u32 BlendShape_s006c0fc0::m1120()
 }
 
 // @ 0x006c1140
-u32 BlendShape_s006c0fc0::m1140()
+u32 VertexData::HasBlendData()
 {
     if (f28 != 0 && f2c != 0)
         return 1;
@@ -1366,7 +1368,7 @@ u32 BlendShape_s006c0fc0::m1140()
 }
 
 // @ 0x006c1160
-u32 BlendShape_s006c0fc0::m1160(int n)
+u32 VertexData::GetBlendIndices(int n)
 {
     return f28 + ((f3c & 1) + f3c) * n * 2;
 }
@@ -1400,8 +1402,7 @@ u32 FixupArena(int* p)
 
 // @ 0x006c12c0
 extern void __stdcall Callee_11e0b22(void* a, int b, int c, void* d);   // 0x11e0b22
-extern void Stub_00c2e4e0();                                            // 0xc2e4e0 (1-byte ret)
-void __fastcall FUN_006c12c0(void* a) { Callee_11e0b22((char*)a + 0x18, 8, 4, &Stub_00c2e4e0); }
+void __fastcall FUN_006c12c0(void* a) { Callee_11e0b22((char*)a + 0x18, 8, 4, &NoOp); }
 
 // @ 0x006c1c30
 int StateFromGlobal(u32* p)
@@ -1845,7 +1846,7 @@ extern "C" bool FUN_006c3080(float* out, int count, int res, int* data, const Ra
 }
 
 // @ 0x006c32f0
-Descriptor Container::MakeDescriptor()
+Descriptor UVBuffer::MakeDescriptor()
 {
   volatile int zero = 0;
   char* begin = this->begin;
@@ -2047,7 +2048,7 @@ void QuickSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last)
     QuickSortImpl(first, last, 2 * Log2(last - first));
     if ((last - first) > 0x1c) {
       InsertionSort((SortElem*)first, (SortElem*)(first + 0x1c));
-      InsertionSortOne((unsigned int*)(first + 0x1c), (unsigned int*)last);
+      InsertionSortSimple((SortElem *)((unsigned int*)(first + 0x1c)), (SortElem *)((unsigned int*)last));
     } else {
       InsertionSort((SortElem*)first, (SortElem*)last);
     }

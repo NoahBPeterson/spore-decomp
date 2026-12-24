@@ -24,10 +24,10 @@ struct M {
 };
 
 // @ 0x00a14780
-struct V_00a14780 { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, const unsigned&);
-  void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else ins(e, x); } };
-struct O_00a14780 { char pad[8]; V_00a14780 v; void push(unsigned x); };
-void O_00a14780::push(unsigned x) { v.push_back(x); }
+struct FixedPtrVec { unsigned* b; unsigned* e; unsigned* c; void DoInsertValue(unsigned*, const unsigned&);
+  void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else DoInsertValue(e, x); } };
+struct Playlist_00a28aa0 { char pad[8]; FixedPtrVec v; void push(unsigned x); };
+void Playlist_00a28aa0::push(unsigned x) { v.push_back(x); }
 
 // @ 0x00a14800
 extern char g_01551c00;
@@ -100,8 +100,8 @@ void *C_00a37ae0::Get() {
 // @ 0x00a46150
 struct S_00a46150 { int b[1]; };
 struct M_00a46150_00a460d0 { };
-struct cEAPDVoiceMgr_s00a4_6150 { char pad[12]; M_00a46150_00a460d0 m; void UnregisterInstanceGroup(S_00a46150); };
-void cEAPDVoiceMgr_s00a4_6150::UnregisterInstanceGroup(S_00a46150 s) { ((::VMHash*)&m)->erase((*(unsigned int const*)&(s))); }
+struct cEAPDVoiceMgr { char pad[12]; M_00a46150_00a460d0 m; void UnregisterInstanceGroup(S_00a46150); };
+void cEAPDVoiceMgr::UnregisterInstanceGroup(S_00a46150 s) { ((::VMHash*)&m)->erase((*(unsigned int const*)&(s))); }
 
 // @ 0x00a466b0
 struct M_00a466b0 { int& at(const int&); };
@@ -141,3 +141,6 @@ void* HTable_s00a2_90b0::InsertFwd(void* out, void* val) { return out; }
 
 struct EmitterMap { unsigned mAllocator; void* mpBegin; void* mpEnd; unsigned mCount; void*& At(const unsigned& key); };
 void*& EmitterMap::At(const unsigned& key) { static void* s; return s; }
+
+// Globals this file owns
+extern char g_015527e0;   // 0x015527e0

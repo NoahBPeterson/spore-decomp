@@ -15,6 +15,9 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 struct AutoRefObj;
 AutoRefObj * Fn8def80(AutoRefObj *, AutoRefObj *, AutoRefObj *);
 bool LanguageEquals(void const *, wchar_t const *);
@@ -42,19 +45,14 @@ struct V_008de1c0;                                                       // defi
 void FUN_008de1c0(int a, V_008de1c0* p);                                 // 0x008de1c0
 struct RBNode;                                                           // defined in red_black_tree.cpp
 RBNode* RBTreeIncrement(RBNode* node);                                   // 0x00921580
-RBNode* RBTreeDecrement(RBNode* node);                                   // 0x009215c0
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
 extern char vtbl_Manager[];                                              // 0x1436ae8
-extern char vtbl_ZBase[];                                                // 0x13effb8
-extern void* gEmptyBuckets[];                                            // 0x154df28
 
 typedef unsigned int uint32;
 typedef unsigned char uint8;
 extern "C" char (*g_154c464)(void*, void*, void*, void*, void*, int);    // 0x0154c464
-extern "C" char g_13ebb38[];                                            // 0x013ebb38
+extern "C" char kEastlAllocFile[];                                            // 0x013ebb38
 extern "C" char g_13f2150[];                                            // 0x013f2150
-extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
-                                    const char* pFile, int nLine);       // 0x00f473a0
 extern "C" int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);     // msvcr90 import
 extern void (*g_154c468)(const void*, void*, void*, int, int);            // 0x0154c468
 
@@ -274,6 +272,7 @@ struct RehashResult {
 };
 
 struct HashTag1_s008e0e10;
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 struct HashTable {
     uint32 mUnk0;               // +0x00
@@ -299,7 +298,7 @@ struct HashTable {
         mpAllocator = a;
         mpName = 0;
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBuckets;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehash.mExtra = 0;
     }
@@ -329,9 +328,9 @@ struct HashTable {
     void DoFreeNodes(void** pBucketArray, uint32 n);        // 0x008de7f0
     void DoFreeNodes18(void** pBucketArray, uint32 n);      // 0x008e06d0
     void DoFreeNodes20(void** pBucketArray, uint32 n);      // 0x008e0740
-    void DoFreeNodes3(void** pBucketArray, uint32 n);       // 0x0093dc70
+    void vecRelease(void *pBucketArray, unsigned int n);       // 0x0093dc70
     void** find3(void** ppOut, const void* pKey);           // 0x00c77680
-    void*  refKey(uint32 nKey);                             // 0x008e0e10
+    void *refKey(unsigned int nKey);                             // 0x008e0e10
     HashInsert18Result insertNode18(void* pKey, void* p3);  // 0x008e02b0
     HashInsert18Result insertNode18(void* pKey, HashTag1_s008e0e10 p3); // 0x008e02b0
     HashInsert18Result insertNode1c(void* pKey, void* p3);  // 0x008e0550
@@ -608,10 +607,11 @@ struct LocalStackAllocator {
     LocalStackAllocator(EA::Allocator::ICoreAllocator* a, unsigned size, unsigned align); // 0x925f30
     ~LocalStackAllocator();                                                               // 0x925e60
 };
+extern "C" void* const g_vtblBackgroundLoading[];
 
 struct ZBase {
     void* vt;
-    ~ZBase() { vt = vtbl_ZBase; }
+    ~ZBase() { vt = ((char*)g_vtblBackgroundLoading); }
 };
 
 struct ZBase1 : ZBase {
@@ -619,7 +619,7 @@ struct ZBase1 : ZBase {
 };
 
 // Out-parameter vector types used by the moved s008dff30 collectors (defined below).
-struct U32Vec_s008e08c0;
+struct IntVecF;
 struct KeyVec_s008e08c0;
 struct PtrVec_s008e0a30;
 struct HashTag1_s008e0e10;
@@ -679,7 +679,7 @@ struct ManagerImpl : ZBase1 {
     bool RegisterChangeNotification(bool bAdd, void* pListener, EA::ResourceMan::Key key); // 0x008e04a0
 
     // type-mapping / factory collectors moved from match/slices/s008dff30
-    int  Fn8e08c0(U32Vec_s008e08c0* pOut, uint32 nKey);                    // 0x008e08c0
+    int  Fn8e08c0(IntVecF* pOut, uint32 nKey);                    // 0x008e08c0
     int  Fn8e0950(KeyVec_s008e08c0* pOut, uint32 nKey);                    // 0x008e0950
     int  Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pArg, PtrVec_s008e0a30* pFactories); // 0x008e0a30
     int  Fn8e0c10(void* pUnused, KeyVec_s008e08c0* pOut, uint32 nKey);     // 0x008e0c10
@@ -958,54 +958,54 @@ struct InsertRefPtr {
     InsertRefObject* mpObject;
     InsertRefPtr(const InsertRefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
 };
-struct InsertRefElement {
+struct SharedPair {
     InsertRefPtr mObject;
     int          mField;
-    InsertRefElement(const InsertRefElement& x) : mObject(x.mObject), mField(x.mField) {}
-    InsertRefElement& operator=(const InsertRefElement& x);   // 0x008dee30
+    SharedPair(const SharedPair& x) : mObject(x.mObject), mField(x.mField) {}
+    SharedPair& operator=(const SharedPair& x);   // 0x008dee30
 };
-inline void* operator new(unsigned int, InsertRefElement* p) { return p; }
+inline void* operator new(unsigned int, SharedPair* p) { return p; }
 struct InsertVectorAllocator {
     virtual void  v0();
     virtual void  v1();
     virtual void* Allocate(unsigned size, int flags, void* arena);   // +0x08
     virtual void  Deallocate(void* p, unsigned size);                // +0x0c
 };
-InsertRefElement* InsertUninitCopy(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x007992e0
-void InsertCopyBackward(InsertRefElement* first, InsertRefElement* last, InsertRefElement* destEnd);   // 0x00799e00
-static __forceinline InsertRefElement* InsertUninitMove(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest)
+SharedPair* InsertUninitCopy(SharedPair* first, SharedPair* last, SharedPair* dest);   // 0x007992e0
+SharedPair *InsertCopyBackward(SharedPair *first, SharedPair *last, SharedPair *destEnd);   // 0x00799e00
+static __forceinline SharedPair* InsertUninitMove(SharedPair* first, SharedPair* last, SharedPair* dest)
 {
-    InsertRefElement* const result = InsertUninitCopy(first, last, dest);
+    SharedPair* const result = InsertUninitCopy(first, last, dest);
     Fn8def80((AutoRefObj *)first, (AutoRefObj *)last, (AutoRefObj *)dest);
     return result;
 }
 struct InsertRefVector {
-    InsertRefElement *mpBegin, *mpEnd, *mpCapacity;
+    SharedPair *mpBegin, *mpEnd, *mpCapacity;
     InsertVectorAllocator* mpAllocator;   // +0x0c
     void*                  mpArena;       // +0x10
-    __forceinline InsertRefElement* DoAllocate(unsigned n)
+    __forceinline SharedPair* DoAllocate(unsigned n)
     {
-        return n ? (InsertRefElement*)mpAllocator->Allocate(n * sizeof(InsertRefElement), 0, mpArena) : 0;
+        return n ? (SharedPair*)mpAllocator->Allocate(n * sizeof(SharedPair), 0, mpArena) : 0;
     }
-    __forceinline void DoInsertValue(InsertRefElement* position, const InsertRefElement& value)
+    __forceinline void DoInsertValue(SharedPair* position, const SharedPair& value)
     {
         if (mpEnd != mpCapacity) {
-            const InsertRefElement* pValue = &value;
+            const SharedPair* pValue = &value;
             if (pValue >= position && pValue < mpEnd)
                 ++pValue;
-            ::new (mpEnd) InsertRefElement(*(mpEnd - 1));
+            ::new (mpEnd) SharedPair(*(mpEnd - 1));
             InsertCopyBackward(position, mpEnd - 1, mpEnd);
             *position = *pValue;
             ++mpEnd;
         } else {
             const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-            InsertRefElement* const pNewData = DoAllocate(nNewSize);
-            InsertRefElement* pNewEnd = InsertUninitMove(mpBegin, position, pNewData);
-            ::new (pNewEnd) InsertRefElement(value);
+            SharedPair* const pNewData = DoAllocate(nNewSize);
+            SharedPair* pNewEnd = InsertUninitMove(mpBegin, position, pNewData);
+            ::new (pNewEnd) SharedPair(value);
             pNewEnd = InsertUninitMove(position, mpEnd, ++pNewEnd);
             if (mpBegin)
-                mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(InsertRefElement));
+                mpAllocator->Deallocate(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(SharedPair));
             mpBegin = pNewData;
             mpEnd = pNewEnd;
             mpCapacity = pNewData + nNewSize;
@@ -1017,7 +1017,7 @@ struct InsertRefVector {
 // ---- declarations for the functions moved from match/slices/s008dff30 and s008e0eb0 ----
 
 // eastl::vector<Key> out-parameter used by the type-mapping collectors.
-struct U32Vec_s008e08c0 {
+struct IntVecF {
     uint32* mpBegin;   // +0x00
     uint32* mpEnd;     // +0x04
     uint32* mpCap;     // +0x08
@@ -1061,7 +1061,6 @@ extern "C" void __fastcall Fn8e0250Raw(void* pOwner, int, void* pKey, void* pVec
 // upstream instantiations that the build already pulls in, and the vendored drop's allocator /
 // template configuration does not reproduce the retail bytes.  The markers and their notes in
 // Manager/nonmatching.txt carry the reconstruction state; see those slices for the upstream build.
-// @ 0x008891f0  eastl::vector<RM::Node*>::DoInsertValue (msvcr90!memmove thunk differs)
 // @ 0x008894a0  eastl::vector<GlyphTextureInfo>::operator= / assign
 // @ 0x00889610  EA::Text::GlyphCache::TryAllocateTextureArea
 // @ 0x008897a0  fixed_hash_map<string,string,...>::fixed_hash_map
@@ -1152,7 +1151,7 @@ VecTable_s008899b0::VecTable_s008899b0(const VecTable_s008899b0& src)
         return;
     }
     mnBucketCount = 1;
-    mpBucketArray = (VecNode_s008899b0**)gEmptyBuckets;
+    mpBucketArray = (VecNode_s008899b0**)eastl::gpEmptyBucketArray;
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
 }
@@ -1476,22 +1475,22 @@ extern "C" void __fastcall FUN_008de7f0(char* self, int edx_unused, int a4, int 
     int t1009;
     int t1011;
     t1002 = (int)((int)0);
-    t1004 = (int)((int)(self));
-    if ((unsigned int)((int)(a8)) > (unsigned int)(t1002)) {
-        t1006 = (int)((int)(a4));
+    t1004 = (int)(self);
+    if ((unsigned int)(a8) > t1002) {
+        t1006 = (int)(a4);
         do {
             t1008 = (int)(*(int*)((char*)(t1006) + (t1002)*4));
             if (t1008 != (int)0) {
                 do {
                     t1009 = (int)(*(int*)((char*)(t1004) + 28));
-                    t1011 = (int)(t1008);
+                    t1011 = t1008;
                     t1008 = (int)(*(int*)((char*)(t1008) + 8));
-                    ((il2c_vc0_s008de7f0*)(t1009))->s3((int)(t1011), (int)((int)12));
+                    ((il2c_vc0_s008de7f0*)(t1009))->s3(t1011, (int)((int)12));
                 } while (t1008 != (int)0);
             }
             *(int*)((char*)(t1006) + (t1002)*4) = (int)((int)0);
             t1002 = (int)(t1002 + (int)1);
-        } while ((unsigned int)(t1002) < (unsigned int)((int)(a8)));
+        } while (t1002 < (unsigned int)(a8));
     }
     return;
 }
@@ -2205,12 +2204,28 @@ int ManagerImpl::FindTextStyleType(int nType)
     return result;
 }
 
+// the virtual members of a resource factory or database that the manager calls
+struct ResourceSource_s008df9b0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual bool OpenRecord(const EA::ResourceMan::Key& key, void** ppRecord, int access, int creation, int share, int priority);   // +0x34
+};
 // @ 0x008df9b0
 void* ManagerImpl::FindResourceFactory(EA::ResourceMan::Key* pKey, EA::ResourceMan::Key* pOut,
                                        EA::ResourceMan::Factory* pFac)
 {
     typedef void* (__thiscall* FnVf58)(void*, EA::ResourceMan::Key*);
-    typedef char  (__thiscall* FnVf34)(void*, EA::ResourceMan::Key*, void*, int, int, int, int);
     struct FactoryEntry_s008df9b0 { FactoryEntry_s008df9b0* mpNext; EA::ResourceMan::Factory* mpFactory; };
     struct TypeVec_s008df9b0 { uint32* mpBegin; uint32* mpEnd; };
 
@@ -2221,37 +2236,34 @@ void* ManagerImpl::FindResourceFactory(EA::ResourceMan::Key* pKey, EA::ResourceM
     if (pNode == pMap->mpBucketArray[pMap->mnBucketCount]) {
         if (!pFac) {
             pFac = reinterpret_cast<EA::ResourceMan::Factory*>(RM_VF(this, 0x58, FnVf58)(this, pKey));
-        } else if (!RM_VF(pFac, 0x34, FnVf34)(pFac, pKey, 0, 1, 6, 1, 0)) {
+        } else if (!reinterpret_cast<ResourceSource_s008df9b0*>(pFac)->OpenRecord(*pKey, 0, 1, 6, 1, 0)) {
             pFac = 0;
         }
         if (pFac && pOut) *pOut = *pKey;
         return pFac;
     }
-    EA::ResourceMan::Key key = *pKey;
     TypeVec_s008df9b0* pTypes = reinterpret_cast<TypeVec_s008df9b0*>(reinterpret_cast<char*>(pNode) + 4);
+    EA::ResourceMan::Key key = *pKey;
     if (pFac) {
-        uint32* pEnd = pTypes->mpEnd;
-        for (uint32* pCur = pTypes->mpBegin; pCur != pEnd; ++pCur) {
+        for (uint32 *pCur = pTypes->mpBegin, *pEnd = pTypes->mpEnd; pCur != pEnd; ++pCur) {
             key.mType = *pCur;
-            if (RM_VF(pFac, 0x34, FnVf34)(pFac, &key, 0, 1, 6, 1, 0)) {
+            if (reinterpret_cast<ResourceSource_s008df9b0*>(pFac)->OpenRecord(key, 0, 1, 6, 1, 0)) {
                 if (pOut) *pOut = key;
                 return pFac;
             }
         }
-        return 0;
-    }
-    for (FactoryEntry_s008df9b0* pEntry = *reinterpret_cast<FactoryEntry_s008df9b0**>(mpDatabaseList);
-         pEntry; pEntry = pEntry->mpNext) {
-        uint32* pCur = pTypes->mpBegin;
-        uint32* pEnd = pTypes->mpEnd;
-        EA::ResourceMan::Factory* pCand = pEntry->mpFactory;
-        for (; pCur != pEnd; ++pCur) {
+    } else {
+    FactoryEntry_s008df9b0* __restrict pList = reinterpret_cast<FactoryEntry_s008df9b0*>(mpDatabaseList);
+        for (FactoryEntry_s008df9b0* pEntry = pList->mpNext; pEntry; pEntry = pEntry->mpNext) {
+        pFac = pEntry->mpFactory;
+        for (uint32 *pCur = pTypes->mpBegin, *pEnd = pTypes->mpEnd; pCur != pEnd; ++pCur) {
             key.mType = *pCur;
-            if (RM_VF(pCand, 0x34, FnVf34)(pCand, &key, 0, 1, 6, 1, 0)) {
+            if (reinterpret_cast<ResourceSource_s008df9b0*>(pFac)->OpenRecord(key, 0, 1, 6, 1, 0)) {
                 if (pOut) *pOut = key;
-                return pCand;
+                return pFac;
             }
         }
+    }
     }
     return 0;
 }
@@ -2341,7 +2353,7 @@ void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
     RehashResult pol;
     mRehash.GetRehashRequired(&pol, mnBucketCount, mnElementCount, 1);
     HashNode12_s008dfcd0* pNew = static_cast<HashNode12_s008dfcd0*>(
-        EAAllocate(0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+        operator new[](0x10, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
     if (pNew) {
         pNew->mKey0 = pK->mKey0;
         pNew->mKey1 = pK->mKey1;
@@ -2398,7 +2410,7 @@ void* eastl_shim::ChangeSet::DoInsertValue(void* pOut, const void* pValue, void*
             *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 1;
             return pOut;
         }
-        pNext = reinterpret_cast<RbNode*>(RBTreeDecrement(reinterpret_cast<RBNode*>(pParent)));
+        pNext = reinterpret_cast<RbNode*>(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)(reinterpret_cast<RBNode*>(pParent))));
     }
     const ChangeInfo_s008dfde0* nextInfo =
         reinterpret_cast<const ChangeInfo_s008dfde0*>(reinterpret_cast<char*>(pNext) + 0x10);
@@ -2444,7 +2456,7 @@ int ManagerImpl::Fn8dff30(CNode_s008e00b0* pList, uint32 nKey)
                 EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pIt->mpObject);
                 ++nCount;
                 CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
-                    EAAllocate(0xc, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+                    operator new[](0xc, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
                 if (pNew) pNew->mpData = pFac;
                 IntrPushBack_s008e00b0(pList, pNew);
                 ++pIt;
@@ -2466,7 +2478,7 @@ int ManagerImpl::Fn8dff30(CNode_s008e00b0* pList, uint32 nKey)
                 EA::ResourceMan::Factory* pFac = static_cast<EA::ResourceMan::Factory*>(pIt->mpObject);
                 ++nCount;
                 CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
-                    EAAllocate(0xc, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+                    operator new[](0xc, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
                 if (pNew) pNew->mpData = pFac;
                 IntrPushBack_s008e00b0(pList, pNew);
             }
@@ -2511,7 +2523,7 @@ int ManagerImpl::Fn8e0140(CNode_s008e00b0* pList)
         ++nCount;
         if (pList != 0) {
             CNode_s008e00b0* pNew = static_cast<CNode_s008e00b0*>(
-                EAAllocate(0xc, g_13f2150, 0, 0, g_13ebb38, 0xd1));
+                operator new[](0xc, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
             if (&pNew->mpData) pNew->mpData = pFac;
             IntrPushBack_s008e00b0(pList, pNew);
         }
@@ -2818,37 +2830,100 @@ void EA::ResourceMan::DatabaseListImpl::Erase(EA::ResourceMan::DbNode** ppNode)
     pMutex->Unlock();
 }
 
+namespace EA { namespace ResourceMan {
+struct DatabaseReference {
+    virtual int AddRef();
+    virtual int Release();   // +0x04
+};
+struct RegisteredDatabase {
+    void* mpVTable;
+    DatabaseReference mReference;   // +0x04
+};
+} }
+inline EA::ResourceMan::DbNode* GetNext(EA::ResourceMan::DbNode* pNode)
+{
+    return *reinterpret_cast<EA::ResourceMan::DbNode* volatile*>(&pNode->mpNext);
+}
+extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
+struct NodeVectorAllocator {
+    EA::Allocator::ICoreAllocator* mpCoreAllocator;
+    unsigned int mFlags;
+    void* allocate(unsigned int n) { return mpCoreAllocator->Alloc(n, 0, mFlags); }
+    void  deallocate(void* p, unsigned int n) { mpCoreAllocator->Free(p, n); }
+};
+
+struct NodeVector {
+    EA::ResourceMan::DbNode**               mpBegin;       // +0x00
+    EA::ResourceMan::DbNode**               mpEnd;         // +0x04
+    EA::ResourceMan::DbNode**               mpCapacity;    // +0x08
+    NodeVectorAllocator mAllocator;    // +0x0c
+
+    static EA::ResourceMan::DbNode** copy_backward(EA::ResourceMan::DbNode** first, EA::ResourceMan::DbNode** last, EA::ResourceMan::DbNode** result)
+    {
+        return (EA::ResourceMan::DbNode**)memmove(result - (last - first), first, (unsigned int)((char*)last - (char*)first));
+    }
+    static EA::ResourceMan::DbNode** uninitialized_copy(EA::ResourceMan::DbNode** first, EA::ResourceMan::DbNode** last, EA::ResourceMan::DbNode** result)
+    {
+        return (EA::ResourceMan::DbNode**)memmove_thunk_011e0744(result, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+    }
+    static unsigned int GetNewCapacity(unsigned int n) { return (n > 0) ? (2 * n) : 1; }
+    EA::ResourceMan::DbNode** DoAllocate(unsigned int n) { return n ? (EA::ResourceMan::DbNode**)mAllocator.allocate(n * sizeof(EA::ResourceMan::DbNode*)) : 0; }
+    void DoFree(EA::ResourceMan::DbNode** p, unsigned int n) { if (p) mAllocator.deallocate(p, n * sizeof(EA::ResourceMan::DbNode*)); }
+
+    void push_back(EA::ResourceMan::DbNode* const& value) {
+        if (mpEnd < mpCapacity) {
+            EA::ResourceMan::DbNode** pEnd = mpEnd++;
+            if (pEnd)
+                *pEnd = value;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+    void DoInsertValue(EA::ResourceMan::DbNode** position, EA::ResourceMan::DbNode* const& value);
+};
+
+// @ 0x008891f0
+__declspec(noinline) void NodeVector::DoInsertValue(EA::ResourceMan::DbNode** position, EA::ResourceMan::DbNode* const& value)
+{
+    if (mpEnd != mpCapacity) {
+        EA::ResourceMan::DbNode* const* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) (EA::ResourceMan::DbNode*)(*(mpEnd - 1));
+        copy_backward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = GetNewCapacity(nPrevSize);
+        EA::ResourceMan::DbNode** const pNewData = DoAllocate(nNewSize);
+        EA::ResourceMan::DbNode** pNewEnd = uninitialized_copy(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) (EA::ResourceMan::DbNode*)(value);
+        pNewEnd = uninitialized_copy(position, mpEnd, ++pNewEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x008e0840
 void EA::ResourceMan::DatabaseListImpl::Flush()
 {
-    EA::Thread::Mutex* pMutex = &mWriteMutex;
-    pMutex->Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
-    EA::ResourceMan::DbNode* pNode = reinterpret_cast<EA::ResourceMan::DbNode*>(mAnchor.mpNext);
-    EA::ResourceMan::DbNode** ppPrev = reinterpret_cast<EA::ResourceMan::DbNode**>(&mAnchor);
-    if (pNode) {
-        do {
-            EA::ResourceMan::DbNode* pNext = pNode->mpNext;
-            *ppPrev = 0;
-            void** pEnd = mpEnd;
-            if (pEnd < mpCapacity) {
-                mpEnd = pEnd + 1;
-                if (pEnd) *pEnd = pNode;
-            } else {
-                void* pItem = pNode;
-                reinterpret_cast<PtrVec*>(&mpBegin)->DoInsertValue(pEnd, &pItem);
-            }
-            void* pDB = pNode->mpObject;
-            void** pVt = *reinterpret_cast<void***>(static_cast<char*>(pDB) + 4);
-            reinterpret_cast<void (__thiscall*)(void*)>(pVt[1])(static_cast<char*>(pDB) + 4);
-            ppPrev = &pNode->mpNext;
-            pNode = pNext;
-        } while (pNode);
+    mWriteMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
+    EA::ResourceMan::DbNode* pPrev = reinterpret_cast<EA::ResourceMan::DbNode*>(&mAnchor);
+    EA::ResourceMan::DbNode* pNode = GetNext(pPrev);
+    while (pNode) {
+        _InterlockedExchange(reinterpret_cast<volatile long*>(&pPrev->mpNext), 0);
+        reinterpret_cast<NodeVector*>(&mpBegin)->push_back(pNode);
+        static_cast<EA::ResourceMan::RegisteredDatabase*>(pNode->mpObject)->mReference.Release();
+        pPrev = pNode;
+        pNode = GetNext(pNode);
     }
-    pMutex->Unlock();
+    mWriteMutex.Unlock();
 }
 
 // @ 0x008e08c0
-int ManagerImpl::Fn8e08c0(U32Vec_s008e08c0* pOut, uint32 nKey)
+int ManagerImpl::Fn8e08c0(IntVecF* pOut, uint32 nKey)
 {
     HashTable* pMap = &mResourceToRecordMap;
     void* it[2];
@@ -2871,49 +2946,54 @@ int ManagerImpl::Fn8e08c0(U32Vec_s008e08c0* pOut, uint32 nKey)
     return 1;
 }
 
+// the list of resources a factory fills; it owns one reference to each
+struct ResourceListNode_s008e0950 {
+    CNode_s008e00b0* mpNext;
+    CNode_s008e00b0* mpPrev;
+    ResourceListNode_s008e0950() { memset(this, 0, sizeof(*this)); }
+};
+struct ResourceList_s008e0950 {
+    ResourceListNode_s008e0950 mAnchor;
+    void* mpAllocator;
+    ResourceList_s008e0950() { mAnchor.mpNext = end();
+        mAnchor.mpPrev = end(); }
+    ~ResourceList_s008e0950() {
+        CNode_s008e00b0* pNode = mAnchor.mpNext;
+        while (pNode != end()) {
+            CNode_s008e00b0* pOld = pNode;
+            pNode = pNode->mpNext;
+            void* pResource = pOld->mpData;
+            if (pResource)
+                (*reinterpret_cast<void (__thiscall***)(void*)>(pResource))[1](pResource);
+            operator delete(pOld);
+        }
+    }
+    CNode_s008e00b0* begin() { return mAnchor.mpNext; }
+    CNode_s008e00b0* end() { return reinterpret_cast<CNode_s008e00b0*>(&mAnchor); }
+};
+struct KeySink_s008e0950 : KeyVec_s008e08c0 {
+    void push_back(const EA::ResourceMan::Key& key) {
+        if (mpEnd < mpCap) {
+            EA::ResourceMan::Key* pEnd = mpEnd++;
+            if (pEnd)
+                *pEnd = key;
+        } else
+            DoInsertValue(mpEnd, &key);
+    }
+};
 // @ 0x008e0950
 int ManagerImpl::Fn8e0950(KeyVec_s008e08c0* pOut, uint32 nKey)
 {
-    CNode_s008e00b0 anchor;
-    anchor.mpNext = &anchor;
-    anchor.mpPrev = &anchor;
-
-    for (uint32* pIt = reinterpret_cast<uint32*>(mFactories.mpBegin);
-         pIt != reinterpret_cast<uint32*>(mFactories.mpEnd); pIt += 2) {
-        void* pObj = reinterpret_cast<void*>(*pIt);
-        typedef void (__thiscall* FnVf24)(void*, CNode_s008e00b0*, void*);
-        reinterpret_cast<FnVf24>((*reinterpret_cast<void***>(pObj))[0x24 / 4])(
-            pObj, &anchor, reinterpret_cast<void*>(nKey));
-    }
-
+    typedef void (__thiscall* FnVf24)(void*, ResourceList_s008e0950*, uint32);
     int nCount = 0;
-    for (CNode_s008e00b0* pNode = anchor.mpNext; pNode != &anchor; pNode = pNode->mpNext) {
-        EA::ResourceMan::Key* pKey = reinterpret_cast<EA::ResourceMan::Key*>(
-            reinterpret_cast<char*>(pNode->mpData) + 8);
-        EA::ResourceMan::Key* pEnd = pOut->mpEnd;
-        if (pEnd < pOut->mpCap) {
-            pOut->mpEnd = pEnd + 1;
-            if (pEnd) {
-                pEnd->mInstance = pKey->mInstance;
-                pEnd->mType    = pKey->mType;
-                pEnd->mGroup   = pKey->mGroup;
-            }
-        } else {
-            pOut->DoInsertValue(pEnd, pKey);
-        }
-        ++nCount;
+    ResourceList_s008e0950 resources;
+    for (ManagerCacheEntry *pEntry = mFactories.mpBegin, *pEnd = mFactories.mpEnd; pEntry != pEnd; ++pEntry) {
+        ManagerCacheEntryObj* pFactory = pEntry->mp;
+        reinterpret_cast<FnVf24>((*reinterpret_cast<void***>(pFactory))[0x24 / 4])(pFactory, &resources, nKey);
     }
-
-    CNode_s008e00b0* pNode = anchor.mpNext;
-    while (pNode != &anchor) {
-        CNode_s008e00b0* pNext = pNode->mpNext;
-        if (pNode->mpData) {
-            void* pObj = pNode->mpData;
-            void** pVt = *reinterpret_cast<void***>(pObj);
-            reinterpret_cast<void (__thiscall*)(void*)>(pVt[1])(pObj);
-        }
-        operator delete(pNode);
-        pNode = pNext;
+    for (CNode_s008e00b0* pNode = resources.begin(); pNode != resources.end(); pNode = pNode->mpNext) {
+        static_cast<KeySink_s008e0950*>(pOut)->push_back(*reinterpret_cast<EA::ResourceMan::Key*>(static_cast<char*>(pNode->mpData) + 8));
+        ++nCount;
     }
     return nCount;
 }
@@ -2925,7 +3005,7 @@ int ManagerImpl::Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pArg, PtrVec_s008e0a30*
     // so the HashTable destructor must not run over it at scope exit.
     char tblBuf[sizeof(HashTable)];
     HashTable* const pTbl = reinterpret_cast<HashTable*>(tblBuf);
-    pTbl->mpBucketArray = gEmptyBuckets;
+    pTbl->mpBucketArray = eastl::gpEmptyBucketArray;
     pTbl->mnBucketCount = 1;
     pTbl->mnElementCount = 0;
     reinterpret_cast<float*>(reinterpret_cast<char*>(pTbl) + 0x10)[0] = 1.0f;
@@ -2981,7 +3061,7 @@ int ManagerImpl::Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pArg, PtrVec_s008e0a30*
     }
     if (local.mpBegin && *reinterpret_cast<int*>(reinterpret_cast<char*>(local.mpBegin) - 4) != 0)
         operator delete(local.mpBegin);
-    pTbl->DoFreeNodes3(pTbl->mpBucketArray, pTbl->mnBucketCount);
+    pTbl->vecRelease(pTbl->mpBucketArray, pTbl->mnBucketCount);
     pTbl->mnElementCount = 0;
     if (pTbl->mnBucketCount > 1)
         operator delete(pTbl->mpBucketArray);
@@ -3244,7 +3324,7 @@ void AutoRefVec::ClearRange(HashNode** ppBuckets, uint32 nBucketCount)
 // @ 0x008e12c0
 void EA::ResourceMan::AutoRefVec_s008e_0eb0::insertAt(EA::ResourceMan::AutoRefObj_s008e_0eb0* pPos, const EA::ResourceMan::AutoRefObj_s008e_0eb0* pSrc)
 {
-    ((InsertRefVector*)this)->DoInsertValue((InsertRefElement*)pPos, *(const InsertRefElement*)pSrc);
+    ((InsertRefVector*)this)->DoInsertValue((SharedPair*)pPos, *(const SharedPair*)pSrc);
 }
 
 // @ 0x008e1420
@@ -3470,7 +3550,7 @@ int EA::ResourceMan::Manager_s008e_0eb0::RegisterFactory(char bAdd, Factory_s008
     uint32 n = pFactory->Slot2C(0, 0);
     uint32* pIds = 0;
     if (n != 1)
-        pIds = reinterpret_cast<uint32*>(EAAllocate(n * 4, "Resource/Temp TypeId Array", 0, 0, 0, 0));
+        pIds = reinterpret_cast<uint32*>(operator new[](n * 4, "Resource/Temp TypeId Array", 0, 0, 0, 0));
     pFactory->Slot2C(pIds, n);
 
     for (uint32 i = 0; i < n; ++i) {

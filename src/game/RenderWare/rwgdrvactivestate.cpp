@@ -6,6 +6,10 @@
 #include "game/types.h"
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+unsigned int g_softStateUpdated = 0;  // 0x016f9110
+extern "C" void* g_16f6568;
+extern float g_colorActive[4];
 
 using namespace rw::graphics;
 
@@ -15,19 +19,15 @@ extern const Raster* g_16f5c58[17];          // raster shadow
 extern unsigned int g_16f5ca0[17 * 33];      // texture-stage-state shadow
 extern unsigned int g_16f8d08[17 * 14];      // sampler-state shadow
 extern unsigned int g_16f6564;               // bound vertex shader
-extern unsigned int g_16f6568;               // shader object
 extern unsigned int g_16f89cc;               // bound pixel shader
-extern void* g_16f89d0;                      // IDirect3DDevice9*
 extern unsigned int g_16f9130;               // palette shadow
 extern unsigned int g_16f85ac;               // transform
-extern float g_16f6590[4];                   // colour
 extern float g_16f5c40[3];                   // ambient rgb
 extern unsigned int g_16f90c4;               // number of lights
 extern unsigned int g_16f656c[8];            // lights
 extern unsigned char g_16f85b4[17];          // UV mapping
 extern unsigned int g_16f5c50;               // UV used mask
 extern unsigned char g_16f9134;              // number of used UV sets
-extern unsigned int g_16f9110;               // soft-state-updated flags
 
 // IDirect3DDevice9 vtbl slot helpers (call through the interface pointer).
 static void DeviceSetVertexShader(void* device, unsigned int shader) {
@@ -53,19 +53,19 @@ void ActiveState::Reset() {
   for (unsigned int i = 0; i < 17 * 33; ++i) g_16f5ca0[i] = 0xcdcdcdcd;
   for (unsigned int i = 0; i < 17 * 14; ++i) g_16f8d08[i] = 0xcdcdcdcd;
   g_16f85ac = 0;
-  g_16f6568 = 0;
-  g_16f6590[2] = 0.0f; g_16f6590[1] = 0.0f; g_16f6590[0] = 0.0f;
-  g_16f6590[3] = g_1485720;
+  reinterpret_cast<unsigned int&>(g_16f6568) = 0;
+  g_colorActive[2] = 0.0f; g_colorActive[1] = 0.0f; g_colorActive[0] = 0.0f;
+  g_colorActive[3] = g_1485720;
   g_16f5c40[2] = 0.0f; g_16f5c40[1] = 0.0f; g_16f5c40[0] = 0.0f;
   g_16f90c4 = 0;
   for (unsigned int i = 0; i < 8; ++i) g_16f656c[i] = 0;
   g_16f9130 = 0;
   if (g_16f6564 != 0) {
-    DeviceSetVertexShader(g_16f89d0, 0);
+    DeviceSetVertexShader(reinterpret_cast<void*&>(g_d3dDevice), 0);
     g_16f6564 = 0;
   }
   if (g_16f89cc != 0) {
-    DeviceSetPixelShader(g_16f89d0, 0);
+    DeviceSetPixelShader(reinterpret_cast<void*&>(g_d3dDevice), 0);
     g_16f89cc = 0;
   }
 }
@@ -104,17 +104,19 @@ void ActiveState::CheckUVMapping() {
     }
   }
   if (old != g_16f5c50)
-    g_16f9110 |= 0x100000;
+    g_softStateUpdated |= 0x100000;
 }
 
 // @ 0x011f1280
 void ActiveState::SetTexture(unsigned int stage, const Raster* raster) {
-  g_16f9110 |= 0x400000;
+  g_softStateUpdated |= 0x400000;
   if (raster != g_16f5c58[stage]) {
     if (raster != 0)
-      DeviceSetTexture(g_16f89d0, stage, raster->m_d3dTexture);
+      DeviceSetTexture(reinterpret_cast<void*&>(g_d3dDevice), stage, raster->m_d3dTexture);
     else
-      DeviceSetTexture(g_16f89d0, stage, 0);
+      DeviceSetTexture(reinterpret_cast<void*&>(g_d3dDevice), stage, 0);
     g_16f5c58[stage] = raster;
   }
 }
+
+float g_colorActive[4] = {0};   // 0x016f6590

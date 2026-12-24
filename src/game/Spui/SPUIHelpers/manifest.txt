@@ -4,7 +4,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?WalkAll@@YA_NPAUUIWindowInterface@@@Z  008050b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?WalkFind@@YAIPAUUIWindowInterface@@@Z  008050f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Contains@@YA_NPAUUIWindowInterface@@0@Z  00805150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?WinB0@@YAXXZ  00805180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?IsAppWindowActive@@YAXXZ  00805180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _AttrF14  00805200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _AttrF18  00805230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?AttrP1c@@YAPAUF4@@PAUUIWindowInterface@@@Z  00805260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -21,7 +21,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  _Feq_008055c0  008055c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_GetMainWindowArea@@YAPAUWindowAreaVec4@@PAU1@@Z  00805ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _GetImageFromLayout_008061c0  008061c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?CreateImageFromResourceA@@YAXHHHPAPAXDHH@Z  00806320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?CreateImageFromResource@@YAXHHHPAPAXDHH@Z  00806320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _CreateButtonWithDrawable  00806780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetWindowDrawableImage@@YAPAXPAUUIWindowInterface@@H@Z  008067f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _GetWindowIconImage  00806880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -57,7 +57,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  _SPUIHelpers_GetBoundingScreenRect_00808d20  00808d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _UpdateRolloverFrameDefaultSize  00809370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?set894@@YAXE@Z  008098b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?set898@@YAXI@Z  008098d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?PrepareWebWindow@@YAXI@Z  008098d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?set895@@YAXE@Z  008098f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?set89c@@YAXI@Z  00809910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?set896@@YAXE@Z  00809930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -75,7 +75,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?AddWindowCallback@@YAXPAUUIWindowInterface@@PAXH11@Z  008085d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateDefaultTextWindow@@YAPAUUIWindowInterface@@PAU1@@Z  008064c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateImageWindow@@YAPAUUIWindowInterface@@PBVKey@ResourceMan@EA@@MMPAU1@@Z  00807880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?Update@Xform@@QAEXPAX0@Z  00808050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?UpdateVertical@Xform@@QAEXPAX0@Z  00808050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ComputeBoundingScreenRect@@YAXPAMPAUUIWindowInterface@@D@Z  008087f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?MeasureOverflow@cPropLayout@@QAEMXZ  00828f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Create@SFV@@QAE_NH_NI@Z  0082a140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -84,7 +84,7 @@
 ../src/game/Spui/SPUIHelpers.cpp  _SetWindowAlpha  00804fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _SetWindowAreaToParent_00806bf0  00806bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?InitButtonWindow@@YAXPAUcButtonWin@@HHPAUUIPoint@@PAUUIWindowInterface@@@Z  00806610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?FUN_00805070@@YAXXZ  00805070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?GetLayoutManager@SPUIHelpers@@YAPAVcSPUILayoutManager@@XZ  00805070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _HelpWFun  00804ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ExpandRect@@YA_NPAUUIWindowInterface@@PAUF4@@@Z  00805660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?Alloc@FixedAlloc@@QAEPAXIPBDI@Z  00805410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

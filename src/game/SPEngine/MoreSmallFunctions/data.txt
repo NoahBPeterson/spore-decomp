@@ -1,0 +1,2 @@
+015fcc74 gObjectTemplateDB
+015fd8bc g_015fd8bc

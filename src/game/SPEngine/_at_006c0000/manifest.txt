@@ -6,7 +6,7 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?m4e@DualStream_s006c04a0@@QAEXHH@Z  006c04e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?m52@DualStream_s006c04a0@@QAEXXZ  006c0520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?m55@DualStream_s006c04a0@@QAE_NHH@Z  006c0550  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?DoRead@RecBridge_s006c05a0@@QAE_NIII@Z  006c05a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?DoRead@PFRecordV2@@QAE_NIII@Z  006c05a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??1BackgroundLoadingDtorView_s006c0710@@UAE@XZ  006c0710  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?Cleanup@PFRecordRead_s006c0220@@QAEHXZ  006c0790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?AddRef@PFRecordRead_s006c0220@@QAE_NXZ  006c07e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -17,18 +17,18 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ??0PFRecordWriteCtorView_s006c0c40@@QAE@IIIPBIPAUDatabasePackedFile_s006c0220@@@Z  006c0c40  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??1PFRecordWriteDtorView_6c0ed0@@QAE@XZ  006c0ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c0fb0@@YIXPAUHolder4x8_s006c0fb0@@H@Z  006c0fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?mfc0@BlendShape_s006c0fc0@@QAEIXZ  006c0fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?mfd0@BlendShape_s006c0fc0@@QAEIH@Z  006c0fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?mff0@BlendShape_s006c0fc0@@QAEIH@Z  006c0ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1020@BlendShape_s006c0fc0@@QAEIH@Z  006c1020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1040@BlendShape_s006c0fc0@@QAEIH@Z  006c1040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1060@BlendShape_s006c0fc0@@QAEIH@Z  006c1060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1080@BlendShape_s006c0fc0@@QAEIH@Z  006c1080  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m10a0@BlendShape_s006c0fc0@@QAEIH@Z  006c10a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m10c0@BlendShape_s006c0fc0@@QAEIH@Z  006c10c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1120@BlendShape_s006c0fc0@@QAEIXZ  006c1120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1140@BlendShape_s006c0fc0@@QAEIXZ  006c1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?m1160@BlendShape_s006c0fc0@@QAEIH@Z  006c1160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?mfc0@VertexData@@QAEIXZ  006c0fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetBlendWeights@VertexData@@QAEIH@Z  006c0fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetDeltaIndices@VertexData@@QAEIH@Z  006c0ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetDeltaPositions@VertexData@@QAEIH@Z  006c1020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetDeltaNormals@VertexData@@QAEIH@Z  006c1040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetDeltaTangents@VertexData@@QAEIH@Z  006c1060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetMorphPositions@VertexData@@QAEIH@Z  006c1080  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetMorphNormals@VertexData@@QAEIH@Z  006c10a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetMorphTangents@VertexData@@QAEIH@Z  006c10c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?HasDeltaData@VertexData@@QAEIXZ  006c1120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?HasBlendData@VertexData@@QAEIXZ  006c1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?GetBlendIndices@VertexData@@QAEIH@Z  006c1160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c12c0@@YIXPAX@Z  006c12c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?StateFromGlobal@@YAHPAI@Z  006c1c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?UnpackColor@@YAXIPAM@Z  006c2690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -46,7 +46,7 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?MakeStream@@YAIPAI0@Z  006c1c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?insert@RBTree@@QAEPAPAURBNode@@PAPAU2@PAU2@PBH_N@Z  006c3330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?KeyLess@@YA_NPBI0@Z  006c26f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?MakeDescriptor@Container@@QAE?AUDescriptor@@XZ  006c32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006c0000.cpp  ?MakeDescriptor@UVBuffer@@QAE?AUDescriptor@@XZ  006c32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  _CopyRange_006c2b10  006c2b10  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?InsertionSort@@YAXPAUSortElem@@0@Z  006c27b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?InsertionSortSimple@@YAXPAUSortElem@@0@Z  006c28a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -101,7 +101,7 @@ virtual void v2();
 };
 class cSPPlayModeSubModeBase {
 public:
-    virtual void v0();
+    virtual void v0() = 0;
     void Init(void* params);                                            // 0x0063B270 (called out of line from other TUs; body below as InitCopy)
     void InitCopy(void* params);
     cEditorMode2* mEditorBaseMode;                                      // +0x4

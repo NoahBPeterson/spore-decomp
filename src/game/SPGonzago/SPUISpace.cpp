@@ -19,6 +19,8 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+#include "sse_helpers.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cPlanet.h"
@@ -2126,24 +2128,41 @@ extern const float kOne;                        // 01485720
 struct Vector3 {
     float x, y, z;
     Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3(const Vector3& o) { Assign(o); }
+    Vector3& Assign(const Vector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-struct Matrix3 {
-    float m[9];
+struct MatrixRow { float x, y, z; };
+struct MatrixRowValue : MatrixRow {
+    MatrixRowValue(const MatrixRow& r) { x = r.x; y = r.y; z = r.z; }
+};
+struct Matrix3Base {
+    MatrixRow xAxis, yAxis, zAxis;
+    Matrix3Base() {}
+    // @ 0x0041cb40
+    Matrix3Base& Assign(const Matrix3Base& m)
+    {
+        xAxis = MatrixRowValue(m.xAxis);
+        yAxis = MatrixRowValue(m.yAxis);
+        zAxis = MatrixRowValue(m.zAxis);
+        return *this;
+    }
+};
+struct Matrix3 : Matrix3Base {
     Matrix3() {}
-    Matrix3(const Matrix3& o);          // 0041CB40
+    Matrix3(const Matrix3& o) { Assign(o); }
 };
 extern Vector3 g_DefaultPos;                    // 015D22F0
 extern Matrix3 g_IdentityMatrix;                // 015D2638
-template <int N> inline void PadN() { uint32_t s[N]; }
-struct XformMsg {
+struct XformMsg {                               // copy constructor (implicit): 0040CE80
     uint16_t flags;
     uint16_t count;
     Vector3  pos;
     float    scale;
     Matrix3  rot;
     XformMsg();
-    XformMsg(void* src);                          // 0040CE80
+    float GetScale() const          { return scale; }
+    const Vector3& GetPos() const   { return pos; }
+    const Matrix3& GetRot() const   { return rot; }
     void SetPos(const Vector3& v)   { pos = v; flags |= 4; ++count; }
     void SetScale(float s)          { scale = s; ++count; }
     void SetRot(const Matrix3& m)   { rot = m; flags |= 2; ++count; }
@@ -2195,12 +2214,15 @@ struct Owner {
     uint32_t key;      // +0x10
     uint32_t pad1;
     Mixer*   mixer;    // +0x18
-    void* GetSource();       // 0043D220
+    uint32_t GetKey() const { return key; }
+    Mixer* GetMixer() const { Mixer* m = mixer; return m; }
+    const XformMsg& GetSource();   // 0043D220
     void  Refresh();         // 0043D420
 };
 struct EffectDef;
-struct Factory { Handle* Create(); };                                  // 0045AC20
-Factory* __stdcall GetFactory(EffectDef*, int, XformMsg*, void*);      // 00401050
+struct FadeController;
+struct Factory { Handle* Create(EffectDef*, int, XformMsg*, FadeController*); };   // 0045AC20
+Factory* GetFactory();                                                 // 00401050
 struct HandlePtr {
     Handle* p;
     HandlePtr() : p(0) {}
@@ -5892,28 +5914,26 @@ void FadeController::Update(float dt)
                     time = time - duration;
                     v = time;
                     if (effect) {
-                        XformMsg src(owner->GetSource());
+                        XformMsg blockTransform(owner->GetSource());
                         XformMsg msg;
-                        msg.SetScale(src.scale);
-                        msg.SetPos(src.pos);
-                        msg.SetRot(src.rot);
-                        handle.assign(GetFactory(effect, 0, &msg, this)->Create());
+                        msg.SetScale(blockTransform.GetScale());
+                        msg.SetPos(blockTransform.GetPos());
+                        msg.SetRot(blockTransform.GetRot());
+                        handle.assign(GetFactory()->Create(effect, 0, &msg, this));
                     }
                 } else {
                     v = duration;
                     Stop();
                 }
             }
-            Mixer* m = owner->mixer;
-            uint32_t k = owner->key;
-            m->SetValue(k, id, v, 0);
+            owner->GetMixer()->SetValue(owner->GetKey(), id, v, 0);
             owner->Refresh();
             if (handle.get() && handle->IsPlaying()) {
-                XformMsg src(owner->GetSource());
+                XformMsg blockTransform(owner->GetSource());
                 XformMsg msg;
-                msg.SetScale(src.scale);
-                msg.SetPos(src.pos);
-                msg.SetRot(src.rot);
+                msg.SetScale(blockTransform.GetScale());
+                msg.SetPos(blockTransform.GetPos());
+                msg.SetRot(blockTransform.GetRot());
                 handle->SetXform(&msg);
             }
         } else {
@@ -5922,9 +5942,7 @@ void FadeController::Update(float dt)
                 playing = 0;
             }
             if (time > kZero) {
-                Mixer* m = owner->mixer;
-                uint32_t k = owner->key;
-                m->SetFade(k, id, kOne - time / fadeTime, 0);
+                owner->GetMixer()->SetFade(owner->GetKey(), id, kOne - time / fadeTime, 0);
             }
             if (!playing) FinishFade();
         }
@@ -5933,9 +5951,9 @@ void FadeController::Update(float dt)
 
 // @ 0x00434040
 XformMsg::XformMsg()
-: flags(0), count(0), pos(g_DefaultPos), scale(kOne), rot(g_IdentityMatrix)
+: flags(0), count(0), pos(g_DefaultPos), scale(kOne)
 {
-    PadN<11>();   // unused locals present in the original frame
+    rot.Assign(g_IdentityMatrix);
 }
 
 // @ 0x004340c0
@@ -6018,7 +6036,11 @@ struct Vec3 { float x, y, z; };
 }
 
 namespace m004341c0 {
-struct Vec4 { float x, y, z, w; };
+struct Vec4 {
+    float x, y, z, w;
+    Vec4() {}
+    Vec4(const Vec3& v) : x(v.x), y(v.y), z(v.z), w(1.0f) {}
+};
 }
 
 namespace m004341c0 {
@@ -6049,14 +6071,20 @@ struct IRenderer_s004341c0 {
 }
 
 namespace m004341c0 {
+struct Model {
+    char pad0[0x4c];
+    Vec3 position;   // +0x4c
+};
 struct Owner {
     char pad0[0x10];
     int handle;     // +0x10
     int pad14;
     IRenderer_s004341c0* renderer; // +0x18
-    void* GetModel();    // FUN_0047e680
+    int GetHandle() const { return handle; }
+    IRenderer_s004341c0* GetRenderer() const { IRenderer_s004341c0* r = renderer; return r; }
+    Model* GetModel();   // FUN_0047e680
     void Refresh();      // FUN_0043d420
-    void* GetKey();      // FUN_0043d220
+    const XformMsg& GetTransform(); // FUN_0043d220
     void NotifyStart();  // FUN_00448a80
     void SetPosition(Vec4 v); // FUN_00448690
 };
@@ -6065,16 +6093,27 @@ struct Owner {
 namespace m004341c0 {
 struct IntrusivePtr_s004341c0 {
     IRefObject* mp;
-    __forceinline IRefObject* operator->() const { return mp; }
-    __forceinline IRefObject* get() const { IRefObject* t = mp; return t; }
-    __forceinline void Reset(IRefObject* p)
+    IntrusivePtr_s004341c0& operator=(IRefObject* p)
     {
-        IRefObject* old = mp;
-        if (p) p->AddRef();
-        mp = p;
-        if (old) old->Release();
+        if (p != mp) {
+            IRefObject* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
     }
-    __forceinline void Clear() { if (mp) Reset(0); }
+    IRefObject* operator->() const { return mp; }
+    IRefObject* get() const { return mp; }
+    void Reset(IRefObject* p)
+    {
+        if (mp) {
+            IRefObject* old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+    }
 };
 }
 
@@ -6110,20 +6149,14 @@ namespace m004341c0 {
 void Effect::Stop()
 {
     if (instance.get()) {
-        IRefObject* u;
-        IRefObject* t = u;
-        t = instance.mp;
-        t->Stop(0);
-        instance.Clear();
+        instance->Stop(0);
+        instance.Reset(0);
     }
     active = false;
     flag = false;
-    IRenderer_s004341c0* r = owner->renderer;
-    int h = owner->handle;
-    r->SetParamF(h, id, 0.0f, 0);
+    owner->GetRenderer()->SetParamF(owner->GetHandle(), id, 0.0f, 0);
     if (hasPos) {
-        Vec4 v = { pos.x, pos.y, pos.z, 1.0f };
-        owner->SetPosition(v);
+        owner->SetPosition(pos);
     }
     owner->Refresh();
 }
@@ -6131,34 +6164,8 @@ void Effect::Stop()
 
 // Declarations the functions below use (from _at_00430000.cpp).
 namespace m004341c0 {
-struct Body9 { unsigned b[9]; };
-}
-
-namespace m004341c0 {
-struct KeyData {
-    unsigned short flags;
-    unsigned short count;
-    unsigned key[3];
-    float value;     // +0x10
-    Body9 body;      // +0x14
-    void BuildKey(void* k);  // FUN_0040ce80
-};
-}
-
-namespace m004341c0 {
-struct ParamBuilder {
-    unsigned short flags;
-    unsigned short count;
-    unsigned key[3];
-    float value;     // +0x10
-    Body9 body;      // +0x14
-    ParamBuilder();  // FUN_00434040
-};
-}
-
-namespace m004341c0 {
 struct Factory_s004341c0 {
-    IRefObject* Create(void* src, int zero, ParamBuilder* pb, Effect* owner); // FUN_0045ac20
+    IRefObject* Create(void* src, int zero, XformMsg* transform, Effect* owner); // FUN_0045ac20
 };
 }
 
@@ -6175,58 +6182,27 @@ void Effect::Start(int newId, float newSpeed)
     }
     if (owner->GetModel()) {
         hasPos = true;
-        pos = *(Vec3*)((char*)owner->GetModel() + 0x4c);
+        pos = owner->GetModel()->position;
     }
     owner->NotifyStart();
     id = newId;
     speed = newSpeed;
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->SetParamF(h, id, 1.0f, 0);
-    }
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->SetOption(h, id, 3, 0.0f, 0);
-    }
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->SetParamA(h, id, 0.0f, 0);
-    }
+    owner->GetRenderer()->SetParamF(owner->GetHandle(), id, 1.0f, 0);
+    owner->GetRenderer()->SetOption(owner->GetHandle(), id, 3, 0.0f, 0);
+    owner->GetRenderer()->SetParamA(owner->GetHandle(), id, 0.0f, 0);
     owner->Refresh();
-    float lo = 0.0f, hi = 0.0f;
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->GetRange(h, id, &lo, &hi, 0);
-    }
-    length = hi - lo;
+    float rangeStart = 0.0f;
+    float rangeEnd = 0.0f;
+    owner->GetRenderer()->GetRange(owner->GetHandle(), id, &rangeStart, &rangeEnd, 0);
+    length = rangeEnd - rangeStart;
     start = 0.0f;
     if (source) {
-        KeyData key;
-        key.BuildKey(owner->GetKey());
-        ParamBuilder msg;
-        msg.value = key.value;
-        msg.count++;
-        msg.key[0] = key.key[0];
-        msg.key[1] = key.key[1];
-        msg.key[2] = key.key[2];
-        msg.flags |= 4;
-        msg.count++;
-        msg.body = key.body;
-        msg.flags |= 2;
-        msg.count++;
-        Factory_s004341c0* f = MessageManager();
-        IntrusivePtr_s004341c0* slot = &instance;
-        IRefObject* created = f->Create(source, 0, &msg, this);
-        IRefObject* old = slot->mp;
-        if (old != created) {
-            if (created) created->AddRef();
-            slot->mp = created;
-            if (old) old->Release();
-        }
+        XformMsg blockTransform(owner->GetTransform());
+        XformMsg msg;
+        msg.SetScale(blockTransform.GetScale());
+        msg.SetPos(blockTransform.GetPos());
+        msg.SetRot(blockTransform.GetRot());
+        instance = MessageManager()->Create(source, 0, &msg, this);
     }
     active = true;
 }
@@ -7958,16 +7934,25 @@ void cSPUISpace_s0106_78e0::FUN_010679f0()
     }
 }
 
+struct IWindow_01067aa0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual const float* GetArea();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual void SetSize(float w, float h);
+};
+struct Area_01067aa0 { float x1, y1, x2, y2; Area_01067aa0(const float* p) : x1(p[0]), y1(p[1]), x2(p[2]), y2(p[3]) {} float Width() const { return x2 - x1; } float Height() const { return y2 - y1; } };
 // @ 0x01067aa0
 void cSPUISpace_s0106_78e0::UpdateToolChargeBar(float f)
 {
-    if (f <= 0.15f) f = 0.15f;
-    if (1.0f <= f) f = 1.0f;
-    void* w1 = mpGlobalUI->FindWindowByID(0x341ba47);
-    void* w2 = mpGlobalUI->FindWindowByID(0x341ba3b);
+    const float charge = SseClamp(f, 0.15f, 1.0f);
+    IWindow_01067aa0* w1 = (IWindow_01067aa0*)mpGlobalUI->FindWindowByID(0x341ba47);
+    IWindow_01067aa0* w2 = (IWindow_01067aa0*)mpGlobalUI->FindWindowByID(0x341ba3b);
     if (w1 != 0 && w2 != 0) {
-        float* r = (float*)VCallU32(w1, 0x34);
-        VCallV2f(w2, 0x68, (r[2] - r[0]) * f, r[3] - r[1]);
+        const Area_01067aa0 r(w1->GetArea());
+        w2->SetSize(r.Width() * charge, r.Height());
     }
 }
 
@@ -9709,6 +9694,15 @@ char __stdcall FUN_0106b7e0(void* self, void* icon)
     return 0;
 }
 
+struct TribeEntry_0106b860 { u8 pad00[0x20]; bool mbUsed; u8 pad21[0x17]; };
+struct TribeList_0106b860 { u8 pad000[0x178]; eastl::vector<TribeEntry_0106b860> mEntries; };
+struct IResource_0106b860 {
+    virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void* Cast(unsigned int type);
+};
+struct IResourceManager_0106b860 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, IResource_0106b860** out, int a, int b, int c, int d);
+};
 // @ 0x0106b860
 int FUN_0106b860(void* res)
 {
@@ -9716,40 +9710,18 @@ int FUN_0106b860(void* res)
     if (res == 0)
         return count;
 
-    ResourceDesc desc;
-    desc.mResource = res;
-    desc.mKey      = 0x366a930d;
-    desc.mType     = DAT_015b9108_s0107_27e0;
-
-    void* out = 0;
-    void* mgr = SP::ResourceManager();
-    if (out != 0) {
-        void* t = out; out = 0;
-        ((VFn_v)VSLOT(t, 4))(t);
-    }
-    typedef void (__thiscall *GetResource)(void*, ResourceDesc*, void**, int, int, int, int);
-    ((GetResource)VSLOT(mgr, 0x0c))(mgr, &desc, &out, 0, 0, 0, 0);
-
-    if (out != 0) {
-        void* list = ((VFn_pi)VSLOT(out, 0x0c))(out, 0xe742574a);
+    EA::AutoRefCount<IResource_0106b860> resource;
+    EA::ResourceMan::Key key((unsigned int)res, 0x366a930d, DAT_015b9108_s0107_27e0);
+    ((IResourceManager_0106b860*)SP::ResourceManager())->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0);
+    if (resource) {
+        TribeList_0106b860* list = (TribeList_0106b860*)resource->Cast(0xe742574a);
         if (list != 0) {
-            ResourceList* rl = (ResourceList*)list;
-            struct Entry { uint8_t data[0x38]; };
-            int n = int((Entry*)rl->mEnd - (Entry*)rl->mBegin);
             int empty = 0;
-            if (n > 0) {
-                uint8_t* p = *(uint8_t* volatile*)&rl->mBegin + 0x20;
-                do {
-                    if (*p == 0)
-                        ++empty;
-                    p += 0x38;
-                } while (--n);
-            }
+            for (int i = 0, n = (int)list->mEntries.size(); i < n; ++i)
+                if (!list->mEntries[i].mbUsed)
+                    ++empty;
             if (empty < count)
                 count = empty;
-        }
-        if (out != 0) {
-            ((VFn_v)VSLOT(out, 4))(out);
         }
     }
     return count;

@@ -12,7 +12,7 @@ struct C_00aea5d0 { void FUN_00aea5d0(unsigned int, unsigned int); };
 struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00b8d970();  // 0x00b8d970
 };
-struct C_00bba640 { void FUN_00bba640(); };
+namespace n00bb9950 { namespace port_00bba640 { struct ModelSet { void LoadModels(); }; }} using ::n00bb9950::port_00bba640::ModelSet;
 struct C_00d01790 { };
 
 // @ 0x00bba790
@@ -51,7 +51,7 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
     int t1054;
     int t1056;
     t1002 = (int)((int)(self));
-    ((C_00bba640*)((int)(self)))->FUN_00bba640();
+    ((ModelSet*)((int)(self)))->LoadModels();
     t1006 = (int)(*(int*)((char*)(t1002) + 92));
     t1007 = (int)((unsigned int)(t1006) >> (int)6);
     t2 = (unsigned char)((unsigned char)(t1007) & (unsigned char)1);

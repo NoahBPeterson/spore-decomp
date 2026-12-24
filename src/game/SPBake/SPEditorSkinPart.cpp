@@ -24,7 +24,7 @@ struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
     void Free();  // 0x004c0b80
 };
 struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
-    void push_back(unsigned int const&);  // 0x00422380
+    void PushByte(unsigned int const&);  // 0x00422380
 };
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
@@ -34,7 +34,7 @@ struct SkinnerMesh {  // defined in UTFSpore_Win32/instantiate.cpp
     void DiscoverCharts();  // 0x0050a0a0
     void PackAndRescaleCharts(float);  // 0x0050aac0
 };
-struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 struct Vector3_s0040_a9c0;
@@ -46,19 +46,19 @@ extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QB
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(pop)
-struct cSPVector3_s004c_a6e0 {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    cSPVector3_s004c_a6e0() {}
-    cSPVector3_s004c_a6e0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(float ax, float ay, float az) { x = ax; y = ay; z = az; }
 };
 struct cSPMatrix3_s004c_a6e0 {
     float m[3][3];
 };
-cSPVector3_s004c_a6e0 operator+(const cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);              // 0x0041DC10
-cSPVector3_s004c_a6e0 operator*(const cSPVector3_s004c_a6e0& v, const float& s);                   // 0x0041DCA0
-extern "C" cSPVector3_s004c_a6e0 Unchecked_idl0(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m) throw(...);           // 0x0041DAF0
-cSPVector3_s004c_a6e0& operator+=(cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);                  // 0x0041DDB0
-static inline void AssignVector(cSPVector3_s004c_a6e0* pDst, const cSPVector3_s004c_a6e0& src)
+Vec3_s00cb2770 operator+(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);              // 0x0041DC10
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const float& s);                   // 0x0041DCA0
+extern "C" Vec3_s00cb2770 Unchecked_idl0(const Vec3_s00cb2770& v, const cSPMatrix3_s004c_a6e0& m) throw(...);           // 0x0041DAF0
+Vec3_s00cb2770& operator+=(Vec3_s00cb2770& a, const Vec3_s00cb2770& b);                  // 0x0041DDB0
+static inline void AssignVector(Vec3_s00cb2770* pDst, const Vec3_s00cb2770& src)
 {
     pDst->x = src.x;
     pDst->y = src.y;
@@ -67,7 +67,7 @@ static inline void AssignVector(cSPVector3_s004c_a6e0* pDst, const cSPVector3_s0
 struct cSPTransform_s004c_a6e0 {  // size 0x38
     unsigned short mFlags;              // +0x0
     unsigned short mModificationCount;  // +0x2
-    cSPVector3_s004c_a6e0 mTranslation;            // +0x4
+    Vec3_s00cb2770 mTranslation;            // +0x4
     float mScale;                       // +0x10
     cSPMatrix3_s004c_a6e0 mRotation;               // +0x14
 
@@ -77,7 +77,7 @@ struct cSPTransform_s004c_a6e0 {  // size 0x38
         mFlags |= 2;
         mModificationCount++;
     }
-    void SetTranslation(const cSPVector3_s004c_a6e0& v)
+    void SetTranslation(const Vec3_s00cb2770& v)
     {
         mTranslation = v;
         mFlags |= 4;
@@ -101,11 +101,11 @@ struct IndexMap {
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
-    void push_back(const int& value);   // 0x00422380
+    void PushByte(const int& value);   // 0x00422380
     uint32_t mData[10];
 };
 struct SkinNode {  // pair<cSPVector3, fixed_vector<uint,4>>, 0x34 bytes
-    cSPVector3_s004c_a6e0 mPosition;               // +0x0
+    Vec3_s00cb2770 mPosition;               // +0x0
     BoneIndexList mBoneIndices;         // +0xc
 };
 struct SkinBone {  // pair<uint,uint>
@@ -123,13 +123,13 @@ struct BoneVector {
     SkinBone* mpBegin; SkinBone* mpEnd; SkinBone* mpCapacity; uint32_t mAlloc;
     void erase(SkinBone* first, SkinBone* last);        // 0x00530C80
     void resize(int n);                                 // 0x004CD440
-    void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
+    void clear() { ((::ScriptQueueVec*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     SkinBone* begin() { return mpBegin; }
 };
 struct TransformVector {
     cSPTransform_s004c_a6e0* mpBegin; cSPTransform_s004c_a6e0* mpEnd; cSPTransform_s004c_a6e0* mpCapacity; uint32_t mAlloc;
     void erase(cSPTransform_s004c_a6e0* first, cSPTransform_s004c_a6e0* last); // 0x004238C0
-    void resize(int n);                                  // 0x0041E3B0
+    void resize(unsigned int n);                                  // 0x0041E3B0
     void clear() { erase(mpBegin, mpEnd); }
     cSPTransform_s004c_a6e0* begin() { return mpBegin; }
 };
@@ -148,7 +148,7 @@ struct cRuntimeCreatureBlock_s004c_a6e0 {  // retail size 0x8c
     unsigned char mBlockType;   // +0xb
     uint32_t pad0c[(0x30 - 0x0c) / 4];
     cSPMatrix3_s004c_a6e0 mRotation;       // +0x30
-    cSPVector3_s004c_a6e0 mTranslation;    // +0x54
+    Vec3_s00cb2770 mTranslation;    // +0x54
     uint32_t pad60[(0x70 - 0x60) / 4];
     float mJointLength;         // +0x70
     uint32_t pad74[(0x8c - 0x74) / 4];
@@ -225,7 +225,7 @@ void FUN_00425990();                                             // free (vector
 namespace SP {
 class SimpleVec {
 public:
-    void push_back(const uint32_t& v);                           // 0x00454860
+    void PushByte(const uint32_t& v);                           // 0x00454860
     ~SimpleVec() { for (uint32_t* p = mpBegin; p < mpEnd; ++p) {} FUN_00425990(); }
     void FUN_00425990();                                         // 0x00425990
     uint32_t* mpBegin;                                           // +0x00
@@ -286,7 +286,7 @@ public:
     void SetSkinResolution(float realtime, float highQuality);   // 0x004cd060
     void Update(uint32_t* blocks, bool forceHighQuality);        // 0x004cc540
     void UpdateSceneObject(cIModelWorld_s004c_38e0* world);                 // 0x004cc7d0
-    bool IsHighQualityPending();                                 // 0x004cc760
+    bool NeedsHighQualityPass();                                 // 0x004cc760
     void RestartQualityTimer();                                  // 0x004cc6f0
     void SetVisible(bool visible);                               // 0x004cca40
     void* GetSceneObject() { return mModel; }
@@ -347,7 +347,7 @@ struct LimbVector {
     LimbPair* mpCapacity;                                        // +0x08
     uint32_t  mAllocName;                                        // +0x0c
     uint32_t  mAllocFlags;                                       // +0x10
-    void push_back(const LimbPair& v);                           // 0x004c5fc0
+    void PushByte(const LimbPair& v);                           // 0x004c5fc0
     int size() const { return (int)(mpEnd - mpBegin); }
     LimbPair& operator[](int i) { return mpBegin[i]; }
 };
@@ -716,16 +716,16 @@ struct VectorIF {
 };
 }
 namespace SP {
-struct SimpleVectorU {
+} using namespace ::SP; struct UIntVecOut {
     uint32_t* mpBegin;                               // +0x00
     uint32_t* mpEnd;                                 // +0x04
     uint32_t* mpCapacity;                            // +0x08
     uint32_t  mAlloc[2];                             // +0x0c
-    void FUN_00454860(void* v);                      // 0x00454860 push_back(const uint&)
-};
+    void push_back(unsigned int const &v);                      // 0x00454860 PushByte(const uint&)
+}; namespace SP { using ::UIntVecOut;
 }
 namespace SP {
-struct MeshPaintTarget {                             // cSkinObject +0x34 (paint/mesh holder)
+} using namespace ::SP; struct MeshPaintTarget {                             // cSkinObject +0x34 (paint/mesh holder)
     uint32_t  f00;                                   // +0x00
     uint32_t  f04;                                   // +0x04
     uint8_t*  mpPartBegin;                           // +0x08  0xc-byte part elements
@@ -740,7 +740,7 @@ struct MeshPaintTarget {                             // cSkinObject +0x34 (paint
     uint8_t   padA0[0xbc - 0xa0];                    // +0xa0
     VectorU32 mIndexList;                            // +0xbc
     uint8_t   padC8[0xe4 - 0xc8];                    // +0xc8
-    SimpleVectorU mParts;                            // +0xe4  built SkinBuildData* list
+    UIntVecOut mParts;                            // +0xe4  built SkinBuildData* list
     uint8_t   padF8[0x124 - 0xf8];                   // +0xf8
     VectorIF  mVec124;                               // +0x124
     uint8_t   pad138[0x1cc - 0x138];                 // +0x138
@@ -750,7 +750,7 @@ struct MeshPaintTarget {                             // cSkinObject +0x34 (paint
     void FUN_00509b20();                             // 0x00509b20
     void FUN_00508fd0();                             // 0x00508fd0
     void FUN_005087b0();                             // 0x005087b0 TangentBuilder::BuildTangents
-};
+}; namespace SP { using ::MeshPaintTarget;
 }
 namespace SP {
 struct cSkinObject_s004c_b340 {
@@ -1106,7 +1106,7 @@ public:
 class cMWModel_s004cc190 {
 public:
     void AddRef() { mnRefCount++; }
-    void Release();                                               // 0x0040f360
+    int Release();                                               // 0x0040f360
     void* mpWorld;                                                // +0x00
     eastl::bitset_s004cc190<32> mFlags;                           // +0x04
     uint32_t pad8[14];
@@ -1121,12 +1121,12 @@ public:
     virtual cMWModel_s004cc190* CreateModel(uint32_t instance, uint32_t group, int flags);
 };
 
-class cSPEditorSkinPart_s004cc190 {
+class SkinPartRetailTargets {
 public:
     void BuildBlocks(cSPEditorBlock_s004cc190** blocks, int count, eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>* ordered); // 0x004c73f0
     void Tessellate(float resolution);                            // 0x004ca430
     void Update(eastl::vector_s004cc190<cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality);
-    bool IsHighQualityPending();
+    bool NeedsHighQualityPass();
     void UpdateSceneObject(cIModelWorld_s004cc190* world);
 
     uint8_t mPad0[0xc0];
@@ -1180,7 +1180,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
         static __forceinline void Scratch3() { uint32_t s[3]; }
         static __forceinline void Scratch4() { uint32_t s[4]; }
         static __forceinline void Scratch44() { uint32_t s[44]; }
-        static __forceinline void TransformVec(cSPVector3_s004c_a6e0& p, const cSPMatrix3_s004c_a6e0& m) {
+        static __forceinline void TransformVec(Vec3_s00cb2770& p, const cSPMatrix3_s004c_a6e0& m) {
             *(V3*)&p = *(V3*)&Unchecked_idl0(p, m);
         }
     };
@@ -1257,7 +1257,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
             }
         } else if (from->mBlockType == 3) {
             if (nSize == from->mNodeIndex) {
-                cSPVector3_s004c_a6e0 item(0.0f, -from->mJointLength, 0.0f);
+                Vec3_s00cb2770 item(0.0f, -from->mJointLength, 0.0f);
                 H::TransformVec(item, from->mRotation);
                 item += from->mTranslation;
                 iter[nSize].mPosition = item;
@@ -1318,8 +1318,8 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
     }
 
     for (nSize = 0; nSize < k; nSize++) {
-        ((IntVec*)&iter[nCount[nSize].mParentNode].mBoneIndices)->push_back(nSize);
-        ((IntVec*)&iter[nCount[nSize].mChildNode].mBoneIndices)->push_back(nSize);
+        ((IntVec*)&iter[nCount[nSize].mParentNode].mBoneIndices)->PushByte(nSize);
+        ((IntVec*)&iter[nCount[nSize].mChildNode].mBoneIndices)->PushByte(nSize);
     }
     H::Scratch4();
     (void)mem;
@@ -1358,9 +1358,9 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
             return (int)(v->mpEnd - v->mpBegin) / 0x8c;
         }
         static __forceinline void ClearVec(VectorIF* v) {
-            ((ParticleSelectVector*)v)->erase((ParticleSelectEntry*)v->mpBegin, (ParticleSelectEntry*)v->mpEnd);
+            ((ScriptQueueVec*)v)->erase((ParticleSelectEntry*)v->mpBegin, (ParticleSelectEntry*)v->mpEnd);
         }
-        static __forceinline SkinBuildData*& PartAt(SimpleVectorU* v, int idx) {
+        static __forceinline SkinBuildData*& PartAt(UIntVecOut* v, int idx) {
             return ((SkinBuildData**)v->mpBegin)[idx];
         }
         static __forceinline BoneWeight4* BoneWeightAt(uint32_t* base, int k) {
@@ -1427,7 +1427,7 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
             pEnd->mf64 = val;
             pEnd->mf5c = val;
             pEnd->mf68 = 0;
-            pBegin->mParts.FUN_00454860(&pEnd);
+            pBegin->mParts.push_back(*(const unsigned int*)&pEnd);
             ScratchSlots_s004c_b340<5>();
             ++nSize;
         }
@@ -1471,7 +1471,7 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
 }
 
 // @ 0x004cc540
-void SP::cSPEditorSkinPart_s004cc190::Update(eastl::vector_s004cc190<SP::cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality)
+void SP::SkinPartRetailTargets::Update(eastl::vector_s004cc190<SP::cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality)
 {
     bool useRealtime = true;
     float resolution = mSkinResolutionRealtime;
@@ -1494,13 +1494,13 @@ void SP::cSPEditorSkinPart_s004cc190::Update(eastl::vector_s004cc190<SP::cSPEdit
 }
 
 // @ 0x004cc760
-bool SP::cSPEditorSkinPart_s004cc190::IsHighQualityPending()
+bool SP::SkinPartRetailTargets::NeedsHighQualityPass()
 {
     return mAllowHighQualityPass && !mLastPassHighQuality && mQualityTimer.GetElapsedTimeFloat() >= 0.2f;
 }
 
 // @ 0x004cc7d0
-void SP::cSPEditorSkinPart_s004cc190::UpdateSceneObject(SP::cIModelWorld_s004cc190* world)
+void SP::SkinPartRetailTargets::UpdateSceneObject(SP::cIModelWorld_s004cc190* world)
 {
     if (!mModel && mInstance) {
         mModel = world->CreateModel(mInstance, mGroup, 0);

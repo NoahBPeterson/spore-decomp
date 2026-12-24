@@ -56,7 +56,7 @@ struct NounEntry {
     char* mpDef;       // +0x04
 };
 
-struct CLayoutObj {
+struct cEditor_s00f355b0 {
     char pad0[0x160];
     int m160;                    // +0x160
     vecT38 mTransforms;          // +0x164
@@ -76,7 +76,7 @@ struct CLayoutObj {
 };
 
 // @ 0x00f352c0
-void CLayoutObj::SetField(int value)
+void cEditor_s00f355b0::SetField(int value)
 {
     m160 = value;
     Rebuild();

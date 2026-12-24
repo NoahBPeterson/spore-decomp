@@ -33,6 +33,9 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cPropertyList.h"
 #include "SP/cIPropertyManager.h"
 #include <new>
+#include "SP/CreatureAbilityStandIns.h"
+namespace SP { namespace W1G2_55 { struct SimpleVectorU32_s555cc0; }}
+namespace SP { namespace W1G2_55 { void GetPartPropertyVector(unsigned int, SP::W1G2_55::SimpleVectorU32_s555cc0 *); }}
 using SP::cTerrainEditor;
 using SP::cGameNounManager;
 using EA::Variant;
@@ -119,9 +122,7 @@ struct IVtblSlot8 {
 };
 struct NounMgr {
 };
-struct Community {
-    void* GetLeader();                           // 0x00c00650
-};
+
 struct Sphere {
     void FUN_00c77320(uint id);                  // 0x00c77320
 };
@@ -259,7 +260,7 @@ struct cCreatureBase {
 
     void  FUN_00c1b020(int a);                               // 0x00c1b020
     void  FUN_00c13650();                                    // 0x00c13650
-    void  FUN_00c03c20(int a);                               // 0x00c03c20
+    int func3C20(int a);                               // 0x00c03c20
     void  FUN_00c03190(unsigned int a, unsigned int b, float c, int d, int e, int f, int g); // 0x00c03190
     int   FUN_00c0c120();                                    // 0x00c0c120
     void  SetSprinting(int on);                              // 0x00c1ad10
@@ -269,7 +270,7 @@ struct cCreatureBase {
 extern "C" void* FUN_00ac80d0_00ac80d0(void* obj, void* type) throw(...);                   // 0x00ac80d0
 extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
 extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
-void* FUN_0067cac0();                                        // 0x0067cac0
+namespace SP { class cHintManager; cHintManager* HintManager(); }
 char g_1654c10;                                              // 0x01654c10 game-mode tag
 // ---- items of slice s00d1e930 end
 
@@ -340,7 +341,7 @@ struct AbilityCreature {
     char           padc2c[0xe58 - 0xc2c];
     float          mRangeE58;                  // 0xe58
     unsigned char  FUN_00c0e0c0(int id);       // 0x00c0e0c0
-    unsigned char  FUN_00c0c0e0();             // 0x00c0c0e0
+    bool FUN_00c0c0e0();             // 0x00c0c0e0
 };
 struct cGameNounManager_s00d1_f650 {
 };
@@ -423,7 +424,7 @@ void* __cdecl FUN_00d1e610(void)
     case 0x1654c02: {
         void* community = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP::NounManager()))->GetPlayerTribe());
         if (community)
-            result = static_cast<Community*>(community)->GetLeader();
+            result = static_cast<SP::cCommunity*>(community)->GetLeader();
         break;
     }
     }
@@ -670,7 +671,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             tail = TailAttack;
             break;
         }
-        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->func3C20(index);
         return;
     }
 
@@ -718,7 +719,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             if (!(result < ((TuningObj*)entry2)->GetBound((int)((self->mB58 >> 9) & 1)))) {
                 if (((self->mB58 >> 9) & 1) != 0) {
                     ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
-                        ->FUN_00c03c20(index);
+                        ->func3C20(index);
                     return;
                 }
                 tail = TailAttack;
@@ -734,7 +735,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             if (!(((TuningObj*)entry2)->GetBound(1) > result))
                 break;
             if (SP::GetCurrentGameMode() == SP::kCreatureMode)
-                ((cUIHints*)FUN_0067cac0())->TriggerHint(0xc30cd054);
+                ((cUIHints*)SP::HintManager())->TriggerHint(0xc30cd054);
             return;
         }
         if (entry2->mMode == 1)
@@ -776,14 +777,12 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 
 // ---- declarations used by the functions moved from _at_00d10000.cpp
 void operator delete[](void*);  // 0x00f47380
-struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
+struct cTerrainSphere_s00cd8070 {  // defined in SPGonzago/SmallFunctions.cpp
     void set(int, int);  // 0x00c79f00
 };
 namespace SP { cIPropertyManager* PropertyManager(); }  // 0x0067de30
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
-char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
-char  FUN_00685520(int);                                     // 0x00685520 cdecl
-void  FUN_00555e80(void*, void*);                            // 0x00555e80 cdecl
+unsigned char FUN_00685520(int);                                     // 0x00685520 cdecl
 void __cdecl FUN_00d1f160(uint32_t, uint32_t*, uint32_t, void**);  // 0x00d1f160 cdecl
 __declspec(noinline) void __cdecl FUN_00d1f250(void**, uint32_t); // 0x00d1f250 cdecl
 void* g_169de30[3];   // 0x0169de30
@@ -909,7 +908,7 @@ void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, uint32_t count, void** ar
         pm->GetPropertyList(data[i], id, pList.AsPPTypeParam());
         if (pList) {
             (*(EA::AutoRefCount<SP::cCreatureAbility>*)&arr[i]) = new (operator new[](0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0)) SP::cCreatureAbility;
-            FUN_004d92b0((*(EA::AutoRefCount<SP::cCreatureAbility>*)&arr[i]).get(), pList.get());
+            SP::ReadAbilityData((cCreatureAbility_s004d_92b0 *)((*(EA::AutoRefCount<SP::cCreatureAbility>*)&arr[i]).get()), (PropertyList_s004d_92b0 *)pList.get());
         }
     }
 }
@@ -986,13 +985,13 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
     case SP::kTribeMode:
         nameA = 0x5ff7baf;
         nameB = 0x5ff7bb6;
-        FUN_00555e80(sphere->mpListA, &vec);
-        FUN_00555e80(sphere->mpListB, &vec);
+        SP::W1G2_55::GetPartPropertyVector((unsigned int)sphere->mpListA, (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&vec);
+        SP::W1G2_55::GetPartPropertyVector((unsigned int)sphere->mpListB, (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&vec);
         break;
     case SP::kCreatureMode:
         nameA = 0x5ff7927;
         nameB = 0x5ff7928;
-        FUN_00555e80(sphere->mpListA, &vec);
+        SP::W1G2_55::GetPartPropertyVector((unsigned int)sphere->mpListA, (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&vec);
         break;
     default:
         if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
@@ -1030,8 +1029,8 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
         }
         foundA = flags;
         foundB = 0;
-        ((S_00c79f00*)sphere)->set(nameA, flags);
-        ((S_00c79f00*)sphere)->set(nameB, foundB);
+        ((cTerrainSphere_s00cd8070*)sphere)->set(nameA, flags);
+        ((cTerrainSphere_s00cd8070*)sphere)->set(nameB, foundB);
     }
 
     // Pack the pair as (high=foundA, low=foundB) and test bit `tag`.

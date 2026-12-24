@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13f6b3c[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -26,8 +25,10 @@ extern "C" char g_13f6b3c[];
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
 #include "Simulator/cSpatialObjectView.h"
-struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
-    void Accumulate(Modifier const&);  // 0x0040ccb0
+extern "C" void* gPropertyManager;
+extern "C" const char kAllocNameUI[];
+struct PickSrc {  // defined in SPGonzago/SPFruitManager.cpp
+    void Accumulate(PickSrc const&);  // 0x0040ccb0
 };
 struct cFxRecord;
 struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -352,7 +353,6 @@ extern "C" uint32_t gNestModelName;          // 0x015a88a8
 // ---- items of slice s00e8f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00e8ef10();
 extern "C" void FUN_00c90460();
-extern void* gPropertyManager;      // 0x0158128c
 extern const float kOrnamentMinScale = 10.0f;   // 0x01473c70
 extern const float kOrnamentMaxScale = 20.0f;   // 0x013eecd8
 typedef unsigned char      u8;
@@ -567,10 +567,10 @@ struct cSpatialObject_s00e8_ffa0 {
     void  CreateEffectB(int effId, int p3, int id);   // 0x00c8b1b0
     void  sub_a020(int id, float f);                  // 0x00c8a020
 };
-struct cPlanetModel_s00e8_ffa0 {
+struct cPlanetModel_s00b7e3e0 {
     char  pad[0x64];
     u8*   mpTable;                                    // +0x64 per-cell flag table
-    bool  sub_b7e3e0(const Vec3* pos);                // 0x00b7e3e0 (thiscall, ret 4)
+    bool FUN_00b7e3e0(float *pos);                // 0x00b7e3e0 (thiscall, ret 4)
     int   GetContinent(const Vec3* pos);              // 0x00b88590 (thiscall, ret 4): cell index
 };
 struct cFxRecord {
@@ -927,7 +927,7 @@ cSPUIMeter_e8f0* cMineralView_e8f0::UpdateLoyaltyBar(cSPUIMeter_e8f0* p, char bS
     }
     if (p == 0) {
       cSPUIMeter_e8f0* np;
-      void* mem = operator new[](0x50, (const char*)g_13f6b3c, 0, 0, 0, 0);
+      void* mem = operator new[](0x50, (const char*)kAllocNameUI, 0, 0, 0, 0);
       if (mem) {
         np = (cSPUIMeter_e8f0*)((cSPUIMeter_e8f0*)mem)->Init(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
       } else {
@@ -1479,7 +1479,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     HandleSimulationUpdateBase(a, b);
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
-        if (!((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
+        if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float *)((const Vec3*)VC0(void*, mpObject, 0x2c))) &&
             !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
             mpObject->CreateEffect(0x16dd36c1, 0, 0x4652727);
             ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
@@ -1504,10 +1504,10 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652727, 1);
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652728, 1);
             }
-            int cell = ((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
+            int cell = ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
             if (flag != 0) {
                 const char* name;
-                if (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) {
+                if (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[cell] == 0) {
                     mpObject->CreateEffect(0xa8de65b4, 0, 0x4652727);
                     name = "object_resource_geyser_ocean_capped_icon";
                 } else {
@@ -1519,7 +1519,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 ((Simulator::cSpatialObject*)mpObject)->F00(0x4652728, 2048.0f);
             } else {
                 u32 id;
-                if (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) {
+                if (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[cell] == 0) {
                     id = 0x98e0bd04;
                 } else {
                     int five = 5;
@@ -1628,8 +1628,8 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             if (FU8(node, 0x1e8)) {
                 ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1);
                 if (!mShieldFxOn) {
-                    int cell = ((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
-                    u32 id = (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
+                    int cell = ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
+                    u32 id = (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
                     mpObject->CreateEffectB(id, 0, 0x547efc1);
                     ((Simulator::cSpatialObject*)mpObject)->F00(0x547efc1, FLT_MAX);
                     ((Effects*)mpObject)->F30(0x547efc1, (int*)&mColor);
@@ -1762,7 +1762,7 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
             for (int j = 0; j < 9; ++j)
                 combined.rot[j] = msg.rot[j];
 
-            ((::Modifier*)&combined)->Accumulate((*(Modifier const*)(&part)));
+            ((::PickSrc*)&combined)->Accumulate((*(PickSrc const*)(&part)));
             seg->mTransform.NotEqual(&combined);
             scaleDelta += seg->mScale - seg->mBaseScale;
         }
@@ -1773,3 +1773,6 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
         VCallVoidByte(this, 0x10, visible);
 }
 extern "C" uint32_t gNestModelName = 0x3f800000u;  // 0x015a88a8
+
+// Globals this file owns
+extern "C" u32 g_016c53b8 = 0;   // 0x016c53b8

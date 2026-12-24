@@ -7,6 +7,7 @@
 #include "SP/cISPObjectTemplateDB.h"
 #include "SP/cSPObjectTemplateDB.h"
 #include "SP/EditorUtils/ExportContainers.h"
+extern "C" char vtbl_cEditorResource[];
 
 // ---- items of slice s005609a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -27,8 +28,6 @@ void __fastcall FUN_005156b0(void* self, int reserved, void* owner);
 // ---- items of slice s005609a0 end
 
 // Lifted from retail's machine code (lift2il / il2c_od): keep the frame and statement order exactly.
-extern "C" unsigned char g_013eb938[];
-extern "C" unsigned char g_013ef094[];
 extern "C" unsigned char g_013f4af8[];
 extern "C" unsigned char g_013f4afc[];
 extern "C" unsigned char g_013f4b00[];
@@ -55,8 +54,8 @@ void D_005611b0::FUN_005611b0()
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 12) {
     }
     ((C_005156b0*)fb.v_l24)->FUN_005156b0();
-    *(int*)((char*)(int)this + 8) = (int)g_013ef094;
-    *(int*)(char*)(int)this = (int)g_013eb938;
+    *(int*)((char*)(int)this + 8) = (int)kRefCountBaseVtbl;
+    *(int*)(char*)(int)this = (int)((unsigned char*)vtbl_cEditorResource);
     return;
 }
 
@@ -74,7 +73,7 @@ template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 extern "C" void EASTL_allocator_deallocate(void* p);                 // 0x00f47380
 void FUN_00511f70(void* first, void* last, void* dst);
-void RBTreeInsert(void* node, void* where, void* anchor, int side);  // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);  // 0x009216a0
 
 namespace rbc_568110 {
 struct NodeBase {
@@ -738,7 +737,7 @@ namespace SP { namespace FunctionalMatch {
     int            mMax;        // +0xc
     ConstraintTail mTail;       // +0x10
     Constraint_s005646b0(uint32_t parameter, int value, bool flag);   // 0x558960
-    bool IsTerminal() const;                                // 0x558b20
+    bool IsCompound() const;                                // 0x558b20
   };
   // A {current, previous} constraint cursor; its destructor clears the cursor.
   struct ConstraintCursor {
@@ -764,7 +763,7 @@ namespace SP { namespace FunctionalMatch {
   // @ 0x00565500
   void ConstraintList::AddFirst(uint32_t key, const Constraint_s005646b0* p, unsigned n)
   {
-    if(n > 0 && !p->IsTerminal())
+    if(n > 0 && !p->IsCompound())
     {
         Add(key, *p);
         ++p;
@@ -776,7 +775,7 @@ namespace SP { namespace FunctionalMatch {
   // @ 0x00565560
   void ConstraintList::AddFirst(uint32_t key, ConstraintCursor c, unsigned n)
   {
-    if(n > 0 && !c->IsTerminal())
+    if(n > 0 && !c->IsCompound())
     {
         Add(key, *c);
         ++c;
@@ -2792,7 +2791,7 @@ namespace SP { namespace FunctionalMatch {
       FloatRange mFloatVal;       // +0x8
     };
     ConstraintTail mTail;         // +0x10
-    bool IsTerminal() const;      // 0x558b20
+    bool IsCompound() const;      // 0x558b20
   };
   struct ConstraintCursor {
     Constraint_s00566970* mpNext;
@@ -2812,14 +2811,14 @@ namespace SP { namespace FunctionalMatch {
   // @ 0x005675a0
   void ConstraintList::AddRange(ConstraintBuilder* pBuilder, const Constraint_s00566970* p, unsigned n)
   {
-    for(; !pBuilder->IsFull() && n > 0 && !p->IsTerminal(); ++p, --n)
+    for(; !pBuilder->IsFull() && n > 0 && !p->IsCompound(); ++p, --n)
         AddEnd(pBuilder, *p);
   }
 
   // @ 0x00567600
   void ConstraintList::AddRange(ConstraintBuilder* pBuilder, ConstraintCursor c, unsigned n)
   {
-    for(; !pBuilder->IsFull() && n > 0 && !c->IsTerminal(); ++c, --n)
+    for(; !pBuilder->IsFull() && n > 0 && !c->IsCompound(); ++c, --n)
         AddEnd(pBuilder, *c);
   }
 }}
@@ -3127,7 +3126,7 @@ struct RBTreeIntStub {
 struct Vec12Stub {
     void DoInsertValue(void* pos, int n, void* value);    // 0x567a90
 };
-struct Vec8Stub {
+struct IdMap {
     void InsertOne(void* pos, void* value);               // 0x567e70
 };
 
@@ -3277,7 +3276,7 @@ struct VecS8 { S8* mpBegin; S8* mpEnd; S8* mpCapacity; int mAllocator; };
 #define mpBegin ((s8_567e70::VecS8*)this)->mpBegin
 #define mpEnd ((s8_567e70::VecS8*)this)->mpEnd
 #define mpCapacity ((s8_567e70::VecS8*)this)->mpCapacity
-void Vec8Stub::InsertOne(void* pos, void* value)
+void IdMap::InsertOne(void* pos, void* value)
 {
     using s8_567e70::S8;
     if (mpEnd != mpCapacity) {
@@ -3368,7 +3367,7 @@ int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
     else
         local = 0;
     void* node = FUN_00569980(key);
-    RBTreeInsert(node, pos, self + 4, local);
+    RBTreeInsert_009216a0(node, pos, self + 4, local);
     *(int*)(self + 0x14) += 1;
     ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;
@@ -3397,7 +3396,7 @@ int RBTreeFloatStub::InsertFloat(int retval, void* pos, float* key, char flag) {
     else
         local = 0;
     void* node = ((RBTreeOps*)this_)->FUN_00569b10(key);
-    RBTreeInsert(node, pos, (char*)this_ + 4, local);
+    RBTreeInsert_009216a0(node, pos, (char*)this_ + 4, local);
     *(int*)((char*)this_ + 0x14) += 1;
     ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;

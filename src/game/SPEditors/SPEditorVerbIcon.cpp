@@ -26,6 +26,19 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Messaging/Server.h"
+#include "SP/PropertyHelpers.h"
+#include "EA/ResourceMan/Manager.h"
+#include "cSPUILayoutManager.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/Accessor.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern wchar_t gEmptyString16[];
+extern "C" char const kEditorAllocName[];
+struct Batch2D;
+struct IRenderMode;
+namespace m00432f10 { struct Owner; }
+namespace m00432f10 { struct WeightVector; }
+namespace m00432f10 { void ApplyOwnerEntries(m00432f10::Owner *, m00432f10::WeightVector *); }
 unsigned int ColorRGBAToU32(float const *);
 using EA::AutoRefCount;
 
@@ -149,8 +162,8 @@ namespace EA {
 template <typename T>
 class RefCountVTemplate_s005e_2470 {
  public:
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -173,7 +186,6 @@ class cSPUILayout_s005e_2470 {
 };
 class cSPUILayoutManager_s005e_2470 {
  public:
-  IWindow_s005e_2470* GetWorldMainWindow(uint32_t id);  // 0x00810620 (cSPUILayoutManager::GetWorldMainWindow)
 };
 namespace SP {
 namespace SPUIHelpers {
@@ -198,10 +210,7 @@ void SetWindowImage(IWindow_s005e_2470* w, const EA::ResourceMan::Key_s005e_2470
 namespace SP {
 namespace SPUIHelpers {
 void SetWindowAlpha(IWindow_s005e_2470* w, float alpha);
-void SetWindowScale(IWindow_s005e_2470* w, float s);  // 0x00808210
 }
-}
-namespace SP {
 }
 namespace SP {
 EA::Messaging::Server* MessageServer();
@@ -244,7 +253,6 @@ class cSPVerbIconRollover {
 };
 }
 namespace SP {
-extern const char kEditorAllocName[];  // "Editor" @ 0x013eb430
 }
 namespace SP {
 class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, public EA::RefCountVTemplate_s005e_2470<int> {
@@ -390,11 +398,11 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
   virtual void LayoutInit(EA::ResourceMan::Key_s005e_2470 key);             // +0x24 0x005e2470
   PV(10) PV(11) PV(12)
   virtual void SetLevel(float level);                            // +0x34 0x005e2ec0
-  virtual void UpdateLevelDisplay(float level);                  // +0x38
+  virtual void UpdateLevelDisplay(float level) = 0;                  // +0x38
   PV(15)
-  virtual bool IsToggled();                                      // +0x40
+  virtual bool IsToggled() = 0;                                      // +0x40
   PV(17)
-  virtual void SetVerbID(uint32_t id);                           // +0x48
+  virtual void SetVerbID(uint32_t id) = 0;                           // +0x48
 
   EA::AutoRefCount_s005e_2470<cSPUILayout_s005e_2470> mLayout;                         // +0x0c
   EA::AutoRefCount_s005e_2470<IWindow_s005e_2470> mWinRoot;                            // +0x10
@@ -500,7 +508,6 @@ class cSPUILayout {
   virtual int Release();   // +0x08
   cSPUILayout();                                         // 0x00810000
   ~cSPUILayout();                                        // 0x00811fe0
-  bool IsVisible();                                      // 0x00810070
   bool Init(const Key& key, bool visible, uint32_t parentID);   // 0x008120d0
   bool SetParentWin(IWindow* parent, bool visible, uint32_t id);  // 0x008121b0
   IWindow* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
@@ -580,13 +587,6 @@ namespace SP {
 void Pollinator(IWindow* window, UIRectangle* rect);                  // 0x00806d10
 }
 namespace SP {
-void SetImageA(IWindow* window, void* image, int flags);       // 0x00806aa0
-}
-namespace SP {
-void SetImageB(IWindow* window, void* image, int flags);       // 0x008068d0
-}
-namespace SP {
-extern wchar_t gEmptyString16[];  // 0x01667bac
 }
 namespace SP {
 class cString_s005d_fbb0 {
@@ -633,7 +633,6 @@ class AbilityLayoutData {
 
 // ---- items of slice s005e4190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern const char kEditorAllocName[];  // "Editor" @ 0x013eb430
 extern float g_015f0090;
 extern float g_015f00e0;
 extern float g_0151a184;
@@ -668,7 +667,6 @@ union EmptyString {
 };
 }
 namespace eastl {
-extern EmptyString gEmptyString16_s005e_4190;  // 0x01667bac
 }
 namespace eastl {
 class allocator_s005e_4190 { public:
@@ -683,7 +681,7 @@ class wstring : private allocator_s005e_4190 {
   wchar_t* mpCapacity;
   wstring() { AllocateSelf(); }
   void AllocateSelf() {
-    mpBegin = gEmptyString16_s005e_4190.mEmpty16;
+    mpBegin = (*(EmptyString*)gEmptyString16).mEmpty16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -692,8 +690,7 @@ class wstring : private allocator_s005e_4190 {
       EASTL_allocator_deallocate(mpBegin);
   }
   ~wstring() { DeallocateSelf(); }
-  void range_initialize(const wchar_t* pStr);  // 0x00579a90
-  wstring(const wchar_t* pStr) : mpBegin(0), mpEnd(0), mpCapacity(0) { range_initialize(pStr); }
+  wstring(const wchar_t* pStr) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(pStr); }
 };
 }
 namespace EA {
@@ -795,7 +792,7 @@ class RefCountVTemplate_s005e_4190 {
 };
 }
 using EA::UTFWin::IWindow_s005e_4190;
-class cProperty {
+class PropertyValue {
  public:
   bool* GetBool();
 };
@@ -834,7 +831,7 @@ struct WStrOut {
       EASTL_allocator_deallocate(mpBegin);
   }
 };
-int SPUIHelpers_GetImageFromLayout(void* key);  // 0x00458de0 (cdecl)
+int GetImageKey(void* key);  // 0x00458de0 (cdecl)
 char FUN_00806aa0(IWindow_s005e_4190* w, int image, int flag);  // 0x00806aa0 (cdecl)
 struct UIMsg {
   uint32_t pad00[2];
@@ -856,8 +853,8 @@ struct ICanvas2D {
   virtual bool GetState(void* buf);          // +0x0c
   virtual void SetState(bool v, void* buf);  // +0x10
 };
-struct RenderContext_s005e_4190 {
-  ICanvas2D* Begin2D(int flag);  // 0x0095bc10
+struct RenderCtx {
+  Batch2D *Begin2D(IRenderMode *flag);  // 0x0095bc10
   void End2D();                // 0x0095bb20
 };
 struct DrawTarget {
@@ -889,9 +886,6 @@ class cWindowManager {
   virtual IWindow_s005e_4190* GetMainWindow();  // +0x04
 };
 }
-namespace SP {
-cWindowManager* WindowManager();     // 0x0067caa0
-}
 struct cSPVerbLevelMirror {
   uint32_t mPad00[0x16];  // +0x00..0x57
   int mDisplayedLevel;    // +0x58
@@ -908,17 +902,16 @@ struct Variant_s005e_4190 {
   Variant_s005e_4190(const void* pText) : mFlags(0), mTypeId(0) { Construct(0x13, 9, pText, 0x10, 1); }
   ~Variant_s005e_4190() {
     if (mFlags & 4)
-      Destruct(false);  // 0x0093db80 (EA::Variant::Destruct)
+      ((EA::Variant*)this)->Destruct(false);  // 0x0093db80 (EA::Variant::Destruct)
   }
   bool Construct(unsigned short type, unsigned short subType, const void* pData, unsigned int size, unsigned int flags);  // 0x0093dd80
-  void Destruct(bool arg);  // 0x0093db80
 };  // namespace EA
 }
 namespace SP {
-class cSPVerbIconRollover_s005e_4190 {
+} class cVerbIconRollover {
  public:
-  cSPVerbIconRollover_s005e_4190();
-  cSPVerbIconRollover_s005e_4190(uint32_t arg);
+  cVerbIconRollover();
+  cVerbIconRollover(uint32_t arg);
   static void* operator new(unsigned int size, const char* pName, int a, int b, int c, int d) {
     return ::operator new(size, pName, a, (unsigned)b, (const char*)c, d);
   }
@@ -931,12 +924,12 @@ class cSPVerbIconRollover_s005e_4190 {
   virtual void Slot8();   // +0x20
   void FUN_00605300();    // 0x00605300
   void FUN_006052f0();    // 0x006052f0
-  void SetVisibility(uint32_t key, bool visible);                          // 0x006052c0
+  void SetVisibility(unsigned int key, unsigned int visible);                          // 0x006052c0
   void SetProperty(uint32_t key, const EA::Variant_s005e_4190& value, bool a, bool b);  // 0x00828c30
   void Layout();                                                           // 0x006053a0
   IWindow_s005e_4190* GetRootWindow();                                                // 0x00828100
   void SetPositionAndOffset(float x, float y, float w, float h);           // 0x008283a0
-};
+}; namespace SP { using ::cVerbIconRollover;
 }
 namespace SP {
 class cSPEditorVerbIconData_s005e_4190 {
@@ -1072,7 +1065,7 @@ class cSPEditorVerbIcon_s005e_4190 : public EA::UTFWin::IWinProc_s005e_4190, pub
   cVerbIconMiddleInterpolationValue mIconAlpha;            // +0x134
   cVerbIconOscillatingAlpha mFlashAlpha;                   // +0x154
   EA::AutoRefCount_s005e_4190<cSPEditorVerbIconData_s005e_4190> mIconData;       // +0x170
-  EA::AutoRefCount_s005e_4190<cSPVerbIconRollover_s005e_4190> mRollover;         // +0x174
+  EA::AutoRefCount_s005e_4190<cVerbIconRollover> mRollover;         // +0x174
   uint32_t mBaseTextColor;                                 // +0x178
   uint32_t mCollectionID;                                  // +0x17c
   float mAspectRatio;                                      // +0x180
@@ -1099,14 +1092,14 @@ struct Rectangle_s005e_0930 {
 using SP::cPropertyList;
 using SP::cString;
 extern const float kRealZero;                              // 0x01485378
-struct BaseB { virtual void vb(); void ShutdownBase(); };
+namespace SP { struct BaseB { virtual void vb(); void ShutdownTrays(); }; } using ::SP::BaseB;
 struct CShut : BaseB {
     char pad[0x50];
     cSPUILayout* m54;                // +0x54
     void Shutdown();
 };
-struct BaseA { BaseA(); virtual void v0(); };
-struct __declspec(novtable) IBaseB { virtual void vb(); };
+struct BaseA { BaseA(); virtual void v0() = 0; };
+struct __declspec(novtable) IBaseB { virtual void vb() = 0; };
 struct VerbTray : BaseA, IBaseB {
     char pad08[0x4c];      // +0x08..+0x53
     struct ZeroWords_s005e { uint32_t v[12]; ZeroWords_s005e() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0; v[4] = 0; v[5] = 0; v[6] = 0; v[7] = 0; v[8] = 0; v[9] = 0; v[10] = 0; v[11] = 0; } };
@@ -1168,14 +1161,7 @@ struct ColorRGBA {
     ColorRGBA(const ColorRGBA& c) : mR(c.mR), mG(c.mG), mB(c.mB), mA(c.mA) {}
     float mR, mG, mB, mA;
 };
-namespace App {
-struct Property {
-    char pad[0x12];
-    uint16_t mnType;  // +0x12
-};
-}
 SP::cIPropertyManager* PropertyManager();                                       // 0x0067de30
-bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
 extern "C" bool GetPropertyAsText(void* list, uint32_t id, void* out) throw(...);   // 0x006a1360
 class IEditorWidget {
@@ -1246,25 +1232,25 @@ struct ILegacyRef {
 };
 class TrayPrimary {
   public:
-     virtual int AddRef();                                  // +0x00
-     virtual int Release();                                 // +0x04
-     virtual void p08();                                    // +0x08
-     virtual void* Cast(uint32_t type);                     // +0x0c
-     virtual void p10();                                    // +0x10
+     virtual int AddRef() = 0;                                  // +0x00
+     virtual int Release() = 0;                                 // +0x04
+     virtual void p08() = 0;                                    // +0x08
+     virtual void* Cast(uint32_t type) = 0;                     // +0x0c
+     virtual void p10() = 0;                                    // +0x10
      virtual void SetList(void* list);                      // +0x14
      virtual void Shutdown();                               // +0x18
      virtual void Update(uint32_t dt);                      // +0x1c
-     virtual void p20();                                    // +0x20
-     virtual void p24();                                    // +0x24
+     virtual void p20() = 0;                                    // +0x20
+     virtual void p24() = 0;                                    // +0x24
      virtual void Layout();                                 // +0x28
-     virtual void p2c();                                    // +0x2c
+     virtual void p2c() = 0;                                    // +0x2c
 };
 class TrayRefCount {
   public:
-     virtual void r00();                                    // +0x00
-     virtual int AddRef();                                  // +0x04
-     virtual int Release();                                 // +0x08
-     virtual void r0c();                                    // +0x0c
+     virtual void r00() = 0;                                    // +0x00
+     virtual int AddRef() = 0;                                  // +0x04
+     virtual int Release() = 0;                                 // +0x08
+     virtual void r0c() = 0;                                    // +0x0c
      int mRefCount;
 };
 class TrayBase : public TrayPrimary, public TrayRefCount {
@@ -1321,19 +1307,7 @@ class IResource {
 };
 namespace EA {
 namespace ResourceMan {
-class IResourceManager {
-  public:
- virtual void m00();
- virtual void m04();
- virtual void m08();
-     virtual bool GetResource(const ResourceKey* key, IResource** out, uint32_t unk0,
-                              uint32_t unk1, uint32_t unk2, uint32_t unk3);  // +0x0c
-};
-}
-}
-namespace EA {
-namespace ResourceMan {
-IResourceManager* GetManager();            // 0x0067dcd0
+EA::ResourceMan::Manager* GetManager();            // 0x0067dcd0
 }
 }
 struct AbilityRecord {
@@ -1349,7 +1323,6 @@ struct AbilityRecord {
     ResourceKey mb4;       // +0xb4
 };
 void ApplyOwnerEntries(void** entries, void* owner);                               // 0x00433210
-void CollectAbilityRecords(void* list, eastl::vector_s005e_0930<void*>* out, void** entries);  // 0x004e7610
 extern "C" void BuildVerbIcons(void* entries, void* out, void* resource) throw(...);  // 0x004e7610
 class AbilityLayoutData {
   public:
@@ -1485,7 +1458,7 @@ class cSPUILayout_s005e_16c0 {
 };
 }
 namespace SP {
-class cSPEditorVerbIconTray_s005e_16c0 : public EA::UTFWin::IWindow_s005e_16c0 {
+class cSPEditorVerbIconTray_s005e_5d40 : public EA::UTFWin::IWindow_s005e_16c0 {
   public:
      float GetHeight();                                                    // 0x005e6390
 };
@@ -1560,9 +1533,8 @@ class cSPEditorVerbIcon_s005e_16c0
 };
 }
 namespace SP {
-class cSPPalettePage_s005e_16c0 : public cSPEditorVerbIconTray_s005e_16c0 {
+class cSPPalettePage_s005e_16c0 : public cSPEditorVerbIconTray_s005e_5d40 {
   public:
-     void SetParent(EA::UTFWin::IWindow_s005e_16c0* w, int b);      // +0x28 (slot 10)
 };
 }
 namespace SP {
@@ -1609,7 +1581,6 @@ namespace SP {
 extern "C" void GetPropertyAsKey_006a1250(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out) throw(...);   // 0x006a1250
 }
 namespace SP {
-void* operator_new(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 }
 namespace SP {
 struct cConnectionDialogCtor {
@@ -1656,11 +1627,11 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
       if (button) {
         button->SetFlag(0x10, true);
         void* image = GetImageFromLayout(value);
-        SetImageA(button, image, 0);
+        SetWindowIconImage((UIWindowInterface *)button, (int)image, 0);
       }
     } else if (holder) {
       void* image = GetImageFromLayout(value);
-      SetImageB(holder, image, 0);
+      SetWindowDrawableImage((UIWindowInterface *)holder, image, 0);
     }
   }
 
@@ -1703,7 +1674,6 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
 // @ 0x005e0930
 void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
 {
-    void __cdecl ApplyOwnerEntries_00433210(void* owner, void* entries);
     struct LayoutSelf {
         char pad00[0x0c];
         ResourceKey mVehicleKey;            // +0x0c
@@ -1737,7 +1707,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
                                                    abilityList.AsOutParam())) {
                 uint32_t subKey = 0;
                 if (abilityList->HasProperty(0x626efe0))
-                    GetPropertyAsKeyInstance(abilityList, 0x626efe0, &subKey);
+                    SP::GetPropertyAsKeyInstance(abilityList, 0x626efe0, &subKey);
                 cString text;
                 GetPropertyAsText(abilityList, 0x1b7c544, &text);
                 ResourceKey nullKey = { 0, 0, 0 };
@@ -1747,10 +1717,10 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
     }
 
     AutoRefCount_s005e_0930<IResource> resource;
-    EA::ResourceMan::IResourceManager* manager = EA::ResourceMan::GetManager();
+    EA::ResourceMan::Manager* manager = EA::ResourceMan::GetManager();
     IResource* owner = 0;
     if (self->mVehicleKey.instanceID &&
-        manager->GetResource(&self->mVehicleKey, resource.AsOutParam(), 0, 0, 0, 0)) {
+        manager->GetResource(*(const EA::ResourceMan::Key*)&self->mVehicleKey, (EA::ResourceMan::Resource **)resource.AsOutParam(), 0, 0, 0, 0)) {
         if (resource) {
             IResource* p = (IResource*)resource->Cast(0x3c609f8);
             if (p) {
@@ -1762,7 +1732,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
         entries[0] = 0;
         entries[1] = 0;
         entries[2] = 0;
-        ApplyOwnerEntries_00433210(owner, entries);
+        m00432f10::ApplyOwnerEntries((m00432f10::Owner *)owner, (m00432f10::WeightVector *)entries);
         IResource** records[5];
         records[0] = 0;
         records[1] = 0;
@@ -1812,7 +1782,7 @@ VehicleTray::~VehicleTray()
 // @ 0x005e0e50
 void CShut::Shutdown()
 {
-    ShutdownBase();
+    ShutdownTrays();
     if (m54) {
         m54->Shutdown(1);
         cSPUILayout* p = m54;
@@ -1967,7 +1937,7 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     layoutKey.mGroup = 0x510a95b;
     layoutKey.mInstance = 0x40464100;
 
-    void* mem = operator_new(0x18, kEditorAllocName, 0, 0, 0, 0);
+    void* mem = operator new[](0x18, kEditorAllocName, 0, (unsigned int)0, (const char*)0, 0);
     if (mem != 0)
         mLayout = ((cConnectionDialogCtor*)mem)->Ctor();
     else
@@ -2207,7 +2177,7 @@ void cSPEditorVerbIcon_s005e_2470::LayoutInit(EA::ResourceMan::Key_s005e_2470 ke
   if (mWinIcon)
     mWinIcon->AddWinProc(this);
   mWinRoot->AddWinProc(this);
-  SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa)->AddWinProc(this);
+  ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->AddWinProc(this);
   mScaleX.Reset(0.08f);
   mScaleY.Reset(0.08f);
   if (mWinHighlight) {
@@ -2283,7 +2253,7 @@ void cSPEditorVerbIcon_s005e_2470::SetArea(Math::Rectangle area)
 namespace SP {
 void cSPEditorVerbIcon_s005e_2470::LayoutShutdown()
 {
-  SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa)->RemoveWinProc(this);
+  ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->RemoveWinProc(this);
   if (mWinLevel) {
     mWinLevel->RemoveWinProc(this);
     mWinLevel = 0;
@@ -2511,7 +2481,6 @@ struct IWin_s005e3280 {
 };
 void SPUIHelpers_SetWindowAlpha_s005e3280(IWin_s005e3280* w, float a);
 void SPUIHelpers_SetWindowScale_s005e3280(IWin_s005e3280* w, float s);
-void UI_SetScale_s005e3280(IWin_s005e3280* w, float x, float y);
 static inline float Interpolate_s005e3280(float from, float range, float t) { return range * t + from; }
 struct LinInterp_s005e3280 {
   float target, cur, elapsed, start, dur;
@@ -2635,7 +2604,7 @@ bool VerbIcon_s005e3280::Update(unsigned int dtMs)
                 sa.Update(dt);
                 sb.Update(dt);
                 if (win10)
-                    UI_SetScale_s005e3280(win10, fabsf(sa.cur), fabsf(sb.cur));
+                    SetWindowScaleXY((UIWindowInterface *)win10, fabsf(sa.cur), fabsf(sb.cur));
                 if (sa.IsDone() && sb.IsDone()) {
                     if (state == 0)
                         FUN_005e2ce0();
@@ -2911,7 +2880,7 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
         void* prop;
         if (props->GetProperty(0x4bf1b5f, &prop)) {
           if (*(unsigned short*)((char*)prop + 0x12) == 1)
-            mUnknown6a = *((cProperty*)prop)->GetBool();
+            mUnknown6a = *((PropertyValue*)prop)->GetBool();
         }
       }
     }
@@ -2922,16 +2891,16 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
       void* prop;
       if (props->GetProperty(0x5407d4b, &prop)) {
         if (*(unsigned short*)((char*)prop + 0x12) == 1)
-          mUnknown73 = *((cProperty*)prop)->GetBool();
+          mUnknown73 = *((PropertyValue*)prop)->GetBool();
       }
     }
   }
   if ((mIsVisible && mUnknown6a) || mUnknown6c) {
-    cSPVerbIconRollover_s005e_4190* r;
+    cVerbIconRollover* r;
     if (mRolloverLayout)
-      r = new (kEditorAllocName, 0, 0, 0, 0) cSPVerbIconRollover_s005e_4190(mRolloverLayout);
+      r = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover(mRolloverLayout);
     else
-      r = new (kEditorAllocName, 0, 0, 0, 0) cSPVerbIconRollover_s005e_4190();
+      r = new (kEditorAllocName, 0, 0, 0, 0) cVerbIconRollover();
     mRollover = r;
     if (mRollover)
       mRollover->Slot7();
@@ -2970,9 +2939,9 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
   if (mIsVisible) {
     int image;
     if (mIconData->mpImage94)
-      image = SPUIHelpers_GetImageFromLayout(mIconData->mpImage94);
+      image = GetImageKey(mIconData->mpImage94);
     else
-      image = SPUIHelpers_GetImageFromLayout(mIconData->mpImage90);
+      image = GetImageKey(mIconData->mpImage90);
     if (mWinIcon)
       FUN_00806aa0(mWinIcon, image, 0);
     if (mWinLevel)
@@ -3043,7 +3012,7 @@ void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
   float centerX = (area.x2 + area.x1) * 0.5f;
   EA::Point client = pParent->ToClient(centerX, centerY);
 
-  const Math::Rectangle_s005e_4190& realArea = SP::WindowManager()->GetMainWindow()->GetRealArea();
+  const Math::Rectangle_s005e_4190& realArea = ((SP::cWindowManager*)::SP::WindowManager())->GetMainWindow()->GetRealArea();
   float width = (realArea.x2 - realArea.x1) * 0.025f;
   float height = (realArea.y2 - realArea.y1) * 0.033333335f;
   IWindow_s005e_4190* pRoot = mRollover->GetRootWindow();
@@ -3086,9 +3055,9 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
       if (mCharge.mCurrentValue != mCharge.mTargetValue || !(mCharge.mElapsedTime >= mCharge.mDuration)) {
         void* c = w->Cast(0x8ed27e7a);
         DrawTarget* dt = c ? (DrawTarget*)((char*)c - 0x20c) : 0;
-        RenderContext_s005e_4190* ctx = (RenderContext_s005e_4190*)m->src;
+        RenderCtx* ctx = (RenderCtx*)m->src;
         dt->PrepareDraw(m);
-        ICanvas2D* p = ctx->Begin2D(0);
+        ICanvas2D* p = (ICanvas2D *)(ctx->Begin2D(0));
         Math::Rectangle_s005e_4190 buf;
         bool saved = p->GetState(&buf);
         TextureInfo* img = mpImage44;
@@ -3132,7 +3101,7 @@ struct wstring_s005e4c90 {
   wchar_t* mpCapacity;
   uint32_t mAllocator;
   wstring_s005e4c90() {
-    mpBegin = eastl::gEmptyString16_s005e_4190.mEmpty16;
+    mpBegin = gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -3154,3 +3123,9 @@ void cSPEditorVerbIcon_s005e_4190::UpdateLevelDisplay(float value) {
   }
 }
 }  // namespace SP
+
+// Globals this file owns
+int g_0151a040 = -1;   // 0x0151a040
+float g_0151a184 = 1.5707964f;   // 0x0151a184
+float g_015f0090;   // 0x015f0090
+float g_015f00e0;   // 0x015f00e0
