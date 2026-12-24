@@ -19,6 +19,7 @@
 #include "eastl/vector.h"
 #include "cSPUILayeredObject.h"
 #include "SP/cSPEditorBlock.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void RgbToHsl(unsigned char, unsigned char, unsigned char, float *, float *, float *);
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -27,7 +28,7 @@ struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
 };
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
@@ -47,8 +48,6 @@ double iat_floor(double);  // 0x011e0906
 extern "C" long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
 void operator delete[](void* p);  // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void* Allocate(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0x00f473a0
-void Deallocate(void* p);                                                                                              // 0x00f47380
 
 namespace EA {
 template <typename T>
@@ -327,7 +326,7 @@ public:
 class PickingContext : public EA::Text::Typesetter {
 public:
     void SetContextRectRelative(FloatRectArg rect);  // 0x008edeb0
-    bool FlushAll(PickResult* pResult);              // 0x008ee4a0
+    char FlushAll(void *pResult);              // 0x008ee4a0
 };
 
 struct FloatRectPair {
@@ -404,21 +403,21 @@ class Item : public eastl::intrusive_list_node {
 public:
     __declspec(noinline) Item(Page* pPage, int nType);                               // 0x008eae40
     virtual ~Item();                                                                 // +0x00
-    virtual void v04(unsigned int nColor);                                           // +0x04
-    virtual void Measure(SizingContext& sc, Style::StyleState& style);               // +0x08
+    virtual void v04(unsigned int nColor) = 0;                                           // +0x04
+    virtual void Measure(SizingContext& sc, Style::StyleState& style) = 0;               // +0x08
     virtual void LayoutFlow(StackingContext& ctx, Style::StyleState& style);         // +0x0c
     virtual void PlaceControls(unsigned int nArg);                                   // +0x10
     virtual void Render(RenderingContext& ctx);                                      // +0x14
     virtual bool Pick(PickingContext& ctx, PickResult* pResult);                     // +0x18
-    virtual void v1c();                                                              // +0x1c
-    virtual void MeasureContent(SizingContext& sc, Style::StyleState& style);        // +0x20
-    virtual void LayoutChildren(StackingContext& sc, Style::StyleState& style);      // +0x24
-    virtual void PlaceControlsContent(unsigned int nArg);                            // +0x28
-    virtual void RenderContent(void* pArg);                                          // +0x2c
+    virtual void v1c() = 0;                                                              // +0x1c
+    virtual void MeasureContent(SizingContext& sc, Style::StyleState& style) = 0;        // +0x20
+    virtual void LayoutChildren(StackingContext& sc, Style::StyleState& style) = 0;      // +0x24
+    virtual void PlaceControlsContent(unsigned int nArg) = 0;                            // +0x28
+    virtual void RenderContent(void* pArg) = 0;                                          // +0x2c
     virtual bool PickContent(PickingContext& ctx, PickResult* pResult);              // +0x30
-    virtual void Layout(StackingContext& sc, Style::StyleState& style);              // +0x34
-    virtual void SetMargins(StackingContext& sc, Style::StyleState& style);          // +0x38
-    virtual void PlaceOutOfFlow(StackingContext& sc, Style::StyleState& style);      // +0x3c
+    virtual void Layout(StackingContext& sc, Style::StyleState& style) = 0;              // +0x34
+    virtual void SetMargins(StackingContext& sc, Style::StyleState& style) = 0;          // +0x38
+    virtual void PlaceOutOfFlow(StackingContext& sc, Style::StyleState& style) = 0;      // +0x3c
 
     void Scroll(EA::RectT<float> rect);  // 0x008eeac0..0x008eee30 family: scroll a rect (sibling of the layout view)
 
@@ -580,7 +579,6 @@ void __stdcall BorderDrawGradients(RenderingContext* ctx, float* a, float* b, in
 void __stdcall BorderDrawGradientRamp(RenderingContext* rc, float* a, float* b, int* c, const float* colors,
                                       unsigned char flags);                                                      // 0x008e9fe0
 
-void MoveMemoryBytes(void* dest, void* src, int nbytes);                                                         // 0x011e0744 (memmove)
 extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst);                                // 0x00951bf0
 extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst);      // 0x00951bb0
 extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd);                            // 0x00c50ad0
@@ -646,7 +644,7 @@ const float kThree = 3.0f;            // 0x013eb95c
 const float kNegPointOne = -0.1f;     // 0x013eb964
 const float kNegPointTwo = -0.2f;     // 0x013f6a3c
 const float kPointOne = 0.1f;         // 0x01488874
-const float kPointTwo = 0.2f;         // 0x013ec480
+extern const float kPointTwo = 0.2f;         // 0x013ec480
 const float kOneThird = 1.0f / 3.0f;  // 0x013f26dc
 
 inline float Min(float a, float b) { return (a < b) ? a : b; }
@@ -1228,7 +1226,7 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 
         Layout(context, style);
 
-        void* textStyle = mpPage->GetTextStyle(style);
+        void* textStyle = mpPage->GetTextStyle((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState &)style)));
         GetPickBox(&pick);
         sc.AddLineBreak(this, pick, textStyle);
         return;
@@ -1609,7 +1607,7 @@ void Block::SetUpBox(SizingContext& sc, EA::XHTML::Style::StyleState& style)
         int avail = static_cast<int>(pAlloc->mpCurrentBlockEnd - pAlloc->mpCurrentObjectBegin - 56);
         Border* pBorder = 0;
         do {
-            if (avail >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(56)) {
+            if (avail >= 0 || ((EA::Allocator::LinearAllocator*)pAlloc)->AllocateNewBlock(56)) {
                 char* p = pAlloc->mpCurrentObjectBegin;
                 pAlloc->mpCurrentObjectBegin = p + 56;
                 pAlloc->mpCurrentObjectEnd = p + 56;
@@ -1668,7 +1666,7 @@ struct TableStackAllocator : EA::Allocator::StackAllocator {
     __forceinline void* MallocRetail(unsigned int nSize) {
         nSize = (nSize + 7) & ~7u;
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(nSize) < 0) {
-            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(nSize))
+            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(nSize))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -2443,7 +2441,7 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
         const uint32_t have = static_cast<uint32_t>(mpEnd - mpBegin);
         const uint32_t grow = have > 0 ? have * 2 : 1;
         const uint32_t want = grow > have + n ? grow : have + n;
-        TableColumn* const mem = want != 0 ? static_cast<TableColumn*>(Allocate(
+        TableColumn* const mem = want != 0 ? static_cast<TableColumn*>(operator new[](
             want * sizeof(TableColumn), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1)) : 0;
@@ -2451,7 +2449,7 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
         EA::XHTML::Layout::FillTableColumns(pNewEnd, n, value);
         pNewEnd = EA::XHTML::Layout::uninitialized_copy_Rec20(pos, mpEnd, pNewEnd + n);
         if (mpBegin != 0 && (reinterpret_cast<const int*>(mpBegin))[-1] != 0)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = mem;
         mpEnd = pNewEnd;
         mpCapacity = mem + want;
@@ -2496,7 +2494,7 @@ void TableRow::Dispose()
 {
     TableCell** first = mCells.mpBegin;
     TableCell** last = mCells.mpEnd;
-    EA::XHTML::Layout::MoveMemoryBytes(
+    memcpy(
         first, last,
         static_cast<const char*>(static_cast<const void*>(mCells.mpEnd)) -
             static_cast<const char*>(static_cast<const void*>(last)));
@@ -2518,7 +2516,7 @@ void TableRow::Build(Table* pTable)
             reinterpret_cast<void**>(pTable->mRows.mpEnd), pv);
     }
 
-    EA::XHTML::Layout::MoveMemoryBytes(mCells.mpBegin, mCells.mpEnd, 0);
+    memcpy(mCells.mpBegin, mCells.mpEnd, 0);
     mCells.mpEnd -= (mCells.mpEnd - mCells.mpBegin);
 
     Item* pEnd = reinterpret_cast<Item*>(reinterpret_cast<char*>(&mChildItems) - 4);
@@ -2561,7 +2559,7 @@ void Table::Dispose()
 {
     EA::XHTML::Layout::copy_Rec20(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
     mCols.mpEnd -= (mCols.mpEnd - mCols.mpBegin);
-    EA::XHTML::Layout::MoveMemoryBytes(mRows.mpBegin, mRows.mpEnd, 0);
+    memcpy(mRows.mpBegin, mRows.mpEnd, 0);
     mRows.mpEnd -= (mRows.mpEnd - mRows.mpBegin);
     Item::Dispose();
 }

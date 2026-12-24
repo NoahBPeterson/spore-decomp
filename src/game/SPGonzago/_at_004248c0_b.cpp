@@ -56,7 +56,6 @@ struct CopyBackwardAlgo
     }
 };
 
-void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
 
 struct Elem124
 {
@@ -80,7 +79,7 @@ struct Vec124
             if (((uint32_t*)p)[-1])
             {
                 void* q = p;
-                AllocatorDeallocate(q);
+                operator delete[](q);
             }
         }
     }
@@ -101,7 +100,7 @@ void Vec124::Free()
         if (((uint32_t*)p)[-1])
         {
             q = p;
-            AllocatorDeallocate(q);
+            operator delete[](q);
         }
     }
 }
@@ -137,7 +136,7 @@ void SmallVec16::Free()
         if (p != mInlineBuffer)
         {
             q = p;
-            AllocatorDeallocate(q);
+            operator delete[](q);
         }
     }
 }
@@ -159,35 +158,35 @@ struct Handle   // 0x10 bytes: two words, two shorts, intrusive ref pointer at +
     Handle* Assign(const Handle* src);   // FUN_00424f70
 };
 
-struct Elem32
+struct RecordEntry
 {
     uint32_t w0, w1, w2, w3;
     Handle handle;
 
-    Elem32(const Elem32& src);                  // FUN_00423080
-    Elem32& operator=(const Elem32& src);       // FUN_00424f10
+    RecordEntry(const RecordEntry& src);                  // FUN_00423080
+    RecordEntry& operator=(const RecordEntry& src);       // FUN_00424f10
 };
-Elem32* __cdecl UninitializedCopy32(Elem32* first, Elem32* last, Elem32* dest);  // FUN_00425010 (in slice)
+RecordEntry* __cdecl UninitializedCopy32(RecordEntry* first, RecordEntry* last, RecordEntry* dest);  // FUN_00425010 (in slice)
 
 // @ 0x00425010
-Elem32* __cdecl UninitializedCopy32(Elem32* first, Elem32* last, Elem32* dest)
+RecordEntry* __cdecl UninitializedCopy32(RecordEntry* first, RecordEntry* last, RecordEntry* dest)
 {
     uint32_t pad[1];
-    const gi<Elem32> i(UninitCopyImpl<Elem32, 1>(gi<const Elem32>(first), gi<const Elem32>(last), gi<Elem32>(dest)));
+    const gi<RecordEntry> i(UninitCopyImpl<RecordEntry, 1>(gi<const RecordEntry>(first), gi<const RecordEntry>(last), gi<RecordEntry>(dest)));
     return i.base();
 }
 
-struct Elem140
+namespace mig_s0042c2a0 { struct PropertyEntry_s0042c2a0
 {
     uint32_t data[35];
-    Elem140(const Elem140& src);                  // FUN_0042cba0
-};
+    PropertyEntry_s0042c2a0(const PropertyEntry_s0042c2a0& src);                  // FUN_0042cba0
+}; } using ::mig_s0042c2a0::PropertyEntry_s0042c2a0;
 
 struct Vec140
 {
-    Elem140* mBegin;
-    Elem140* mEnd;
-    Elem140* mCapacity;
+    PropertyEntry_s0042c2a0* mBegin;
+    PropertyEntry_s0042c2a0* mEnd;
+    PropertyEntry_s0042c2a0* mCapacity;
     Allocator mAllocator;
 
     void Free();
@@ -199,22 +198,22 @@ void Vec140::Free()
     void* q;
     if (mBegin)
     {
-        int bytes = (int)(mCapacity - mBegin) * sizeof(Elem140);
-        Elem140* p = mBegin;
+        int bytes = (int)(mCapacity - mBegin) * sizeof(PropertyEntry_s0042c2a0);
+        PropertyEntry_s0042c2a0* p = mBegin;
         (void)bytes;
         if (((uint32_t*)p)[-1])
         {
             q = p;
-            AllocatorDeallocate(q);
+            operator delete[](q);
         }
     }
 }
 
 // @ 0x00425110
-Elem140* __cdecl UninitializedCopy140(Elem140* first, Elem140* last, Elem140* dest)
+PropertyEntry_s0042c2a0* __cdecl UninitializedCopy140(PropertyEntry_s0042c2a0* first, PropertyEntry_s0042c2a0* last, PropertyEntry_s0042c2a0* dest)
 {
     uint32_t pad[1];
-    const gi<Elem140> i(UninitCopyImpl<Elem140, 4>(gi<const Elem140>(first), gi<const Elem140>(last), gi<Elem140>(dest)));
+    const gi<PropertyEntry_s0042c2a0> i(UninitCopyImpl<PropertyEntry_s0042c2a0, 4>(gi<const PropertyEntry_s0042c2a0>(first), gi<const PropertyEntry_s0042c2a0>(last), gi<PropertyEntry_s0042c2a0>(dest)));
     return i.base();
 }
 

@@ -9,6 +9,7 @@
 #include "SP/cFrustumCull.h"
 #include "SP/HierGridHelpers.h"
 #include "sse_helpers.h"
+#include <string.h>
 
 namespace {
 
@@ -29,7 +30,7 @@ inline int CeilToInt(float f)
 
 extern "C" const uint16_t kMortonTable[32];                             // 0x015352a8
 extern const float kHierGridRadiusScale;                            // 0x01535500
-extern unsigned gEmptyBucket[1];                                    // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern void* gSpApp;                                                // 0x015fd918
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
@@ -41,8 +42,6 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 inline void* operator new(size_t, void* p) { return p; }
 void EFreeNothrow(void* p) throw();                                 // 0x00f47380
-void __cdecl MemSetZero(void* dst, int value, unsigned count);      // 0x011e073e
-void* __cdecl VecDoInsertValue(void* dst, void* src, int bytes);    // 0x011e0744
 
 unsigned __cdecl CellMaskHash(unsigned cellID);                     // 0x00700c00
 void __cdecl GetParentChildInfo(unsigned cellID, unsigned* parent, unsigned* child); // 0x00700b70
@@ -912,7 +911,7 @@ void __thiscall PtrVector::Insert(void** pos, void** value)
             *end = *(end - 1);
         int bytes = reinterpret_cast<int>(mpEnd - 1) - reinterpret_cast<int>(pos);
         void* dst = reinterpret_cast<char*>(mpEnd) + ((bytes >> 2) * -4);
-        VecDoInsertValue(dst, pos, bytes);
+        memcpy(dst, pos, bytes);
         *pos = *value;
         mpEnd = end + 1;
         return;
@@ -924,11 +923,11 @@ void __thiscall PtrVector::Insert(void** pos, void** value)
         cap += cap;
     void** pNew = static_cast<void**>(operator new(cap * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1));
     int headBytes = reinterpret_cast<int>(pos) - reinterpret_cast<int>(mpBegin);
-    void** pEnd = reinterpret_cast<void**>(static_cast<char*>(VecDoInsertValue(pNew, mpBegin, headBytes)) + (headBytes & ~3));
+    void** pEnd = reinterpret_cast<void**>(static_cast<char*>(memcpy(pNew, mpBegin, headBytes)) + (headBytes & ~3));
     if (pEnd)
         *pEnd = *value;
     int tailBytes = reinterpret_cast<int>(end) - reinterpret_cast<int>(pos);
-    void** pLast = reinterpret_cast<void**>(static_cast<char*>(VecDoInsertValue(pEnd + 1, pos, tailBytes)) + (tailBytes & ~3));
+    void** pLast = reinterpret_cast<void**>(static_cast<char*>(memcpy(pEnd + 1, pos, tailBytes)) + (tailBytes & ~3));
     if (mpBegin)
         operator delete(mpBegin);
     mpBegin = pNew;
@@ -1112,7 +1111,7 @@ struct CellTable_00702a10 {
     static __forceinline CellEntry_00702a10** AllocateBuckets(unsigned int count)
     {
         CellEntry_00702a10** const buckets = (CellEntry_00702a10**)operator new((count + 1) * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        MemSetZero(buckets, 0, count * 4);
+        memset(buckets, 0, count * 4);
         *(unsigned int*)(buckets + count) = 0xffffffff;
         return buckets;
     }
@@ -1135,7 +1134,7 @@ CellTable_00702a10::CellTable_00702a10(const CellTable_00702a10& other)
         }
     } else {
         mnBucketCount = 1;
-        mpBucketArray = (CellEntry_00702a10**)&gEmptyBucket[0];
+        mpBucketArray = (CellEntry_00702a10**)&eastl::gpEmptyBucketArray[0];
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -1699,7 +1698,7 @@ struct GridTable_00704140 {
     void reset()
     {
         mnBucketCount = 1;
-        mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
+        mpBucketArray = reinterpret_cast<CellNode**>(eastl::gpEmptyBucketArray);
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }

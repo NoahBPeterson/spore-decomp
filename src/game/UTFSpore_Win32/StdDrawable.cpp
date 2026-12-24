@@ -12,7 +12,7 @@
 #pragma intrinsic(sqrt)
 
 // Vtable symbols and static serialization metadata relocated by retail
-extern "C" char vtbl_IUnknown32[];                   // 0x013eb938 (ICF-shared base vtable)
+extern "C" char vtbl_cEditorResource[];
 extern "C" char vtbl_CustomDrawable_ISerializable[]; // 0x013fa72c
 extern "C" char vtbl_IStdDrawable[];                 // 0x01445200
 extern "C" char vtbl_StdDrawable_IStdDrawable[];     // 0x01445240
@@ -89,8 +89,8 @@ struct CustomDrawableSubobj {
 };
 
 struct IStdDrawableSubobj {
-    void* vIStdDrawable;            // +0x00 (StdDrawable +0x0c)
-    EA::UTFWin::Image* mpImage[8];  // +0x04 (StdDrawable +0x10)
+    void* vIStdDrawable;            // +0x00 (RetailStdDrawable +0x0c)
+    EA::UTFWin::Image* mpImage[8];  // +0x04 (RetailStdDrawable +0x10)
 
     void SetImageAt(unsigned idx, EA::UTFWin::Image* img); // 0x00987970
     EA::UTFWin::Image* GetImageAt(unsigned idx);           // 0x009879b0
@@ -114,7 +114,7 @@ struct StdDrawableBase : StdDrawableBase0 {
     }
 };
 
-struct StdDrawable : StdDrawableBase {
+struct RetailStdDrawable : StdDrawableBase {
     int   mScalingType;                    // +0x30
     EA::RectT<float> mArea;                // +0x34
     EA::UTFWin::Point2D_tmp mScale;        // +0x44
@@ -123,13 +123,13 @@ struct StdDrawable : StdDrawableBase {
     EA::UTFWin::cDropShadowDescriptor mShadow; // +0x54
 
     EA::UTFWin::Image* GetImageForState(unsigned state); // 0x009879f0
-    ~StdDrawable();                                      // 0x00987b10
+    ~RetailStdDrawable();                                      // 0x00987b10
     void draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<float>& rect, EA::UTFWin::Image* img); // 0x00987bf0
     void CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags);  // 0x00987d40
     bool HitTest(const EA::RectT<float>& rect, const int* pt, int unused);                                  // 0x009880e0
     bool QueryAttribute(int id, unsigned* out);                                                             // 0x009883c0
     bool GetNaturalSize(float* out, int state, int unused);                                                 // 0x009883f0
-    StdDrawable();                                                                                          // 0x00988420
+    RetailStdDrawable();                                                                                          // 0x00988420
 };
 
 // @ 0x00987970
@@ -154,7 +154,7 @@ EA::UTFWin::Image* IStdDrawableSubobj::GetImageAt(unsigned idx)
 }
 
 // @ 0x009879f0
-EA::UTFWin::Image* StdDrawable::GetImageForState(unsigned state)
+EA::UTFWin::Image* RetailStdDrawable::GetImageForState(unsigned state)
 {
     switch (state & 7) {
     case 0:
@@ -192,10 +192,10 @@ EA::UTFWin::Image* StdDrawable::GetImageForState(unsigned state)
 }
 
 // @ 0x00987ad0
-const char* __stdcall FUN_00987ad0(int) { return "StdDrawable"; }
+const char* __stdcall FUN_00987ad0(int) { return "RetailStdDrawable"; }
 
 // @ 0x00987b10
-StdDrawable::~StdDrawable()
+RetailStdDrawable::~RetailStdDrawable()
 {
     vDrawable = vtbl_StdDrawable_IDrawable;
     vSerializable = vtbl_StdDrawable_ISerializable;
@@ -207,13 +207,13 @@ StdDrawable::~StdDrawable()
     }
     if (mHitMask)
         mHitMask->Release();
-    vIStdDrawable = vtbl_IUnknown32;
-    vSerializable = vtbl_IUnknown32;
-    vDrawable = vtbl_IUnknown32;
+    vIStdDrawable = vtbl_cEditorResource;
+    vSerializable = vtbl_cEditorResource;
+    vDrawable = vtbl_cEditorResource;
 }
 
 // @ 0x00987bf0
-void StdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<float>& rect, EA::UTFWin::Image* img)
+void RetailStdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<float>& rect, EA::UTFWin::Image* img)
 {
     EA::RectT<float> uvRect;
     uvRect.mLeft = 0.0f;
@@ -246,7 +246,7 @@ void StdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::RectT<fl
 }
 
 // @ 0x00987d40
-void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags)
+void RetailStdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags)
 {
     EA::UTFWin::Draw2D& draw2D = ctx.Begin2D(0);
     draw2D.SetColor(0xffffffffu);
@@ -298,7 +298,7 @@ void StdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::Re
 }
 
 // @ 0x009880e0
-bool StdDrawable::HitTest(const EA::RectT<float>& rect, const int* pt, int unused)
+bool RetailStdDrawable::HitTest(const EA::RectT<float>& rect, const int* pt, int unused)
 {
     (void)unused;
     int px0 = pt[0];
@@ -384,7 +384,7 @@ bool StdDrawable::HitTest(const EA::RectT<float>& rect, const int* pt, int unuse
 }
 
 // @ 0x009883c0
-bool StdDrawable::QueryAttribute(int id, unsigned* out)
+bool RetailStdDrawable::QueryAttribute(int id, unsigned* out)
 {
     if (id != 0x19c46fb) // kAttrHasHitMask
         return false;
@@ -393,7 +393,7 @@ bool StdDrawable::QueryAttribute(int id, unsigned* out)
 }
 
 // @ 0x009883f0
-bool StdDrawable::GetNaturalSize(float* out, int state, int unused)
+bool RetailStdDrawable::GetNaturalSize(float* out, int state, int unused)
 {
     (void)unused;
     EA::UTFWin::Image* img = GetImageForState(state);
@@ -406,7 +406,7 @@ bool StdDrawable::GetNaturalSize(float* out, int state, int unused)
 }
 
 // @ 0x00988420
-StdDrawable::StdDrawable()
+RetailStdDrawable::RetailStdDrawable()
 {
     OrderedStore(mScalingType, 1);
     OrderedStore(mArea.mLeft, 0.33333334f);

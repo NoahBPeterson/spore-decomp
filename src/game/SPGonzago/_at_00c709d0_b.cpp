@@ -1,4 +1,5 @@
 // Functions near 0x00c709d0 whose own source file is not known yet.
+#include "SP/GonzagoSystems.h"
 #include "types.h"
 #include "sse_helpers.h"
 #include "SP/cPlanet.h"
@@ -144,7 +145,6 @@ struct cPlanet_s00c8_30f0 {
     void  fn_00c8b2e0();
 };
 
-void*  __stdcall TerraformingManager_00b3d430(void* p);
 struct TerraformingMgr { void F670(); };
 
 uint32_t* eastl_find_00ac0d80(uint32_t* first, uint32_t* last, uint32_t* key);
@@ -235,8 +235,8 @@ int cPlanetContext_1057bd0::GetTechLevel() {
 }
 struct Planet { int F00c70e00(); };
 int Planet::F00c70e00() { return cPlanetRecordType((cPlanet_s00c8_30f0*)this); }
-struct cPlanet_s00d5_6c30__action { int GetToolMode(); };
-int cPlanet_s00d5_6c30__action::GetToolMode() { return cPlanetRecordType((cPlanet_s00c8_30f0*)this); }
+struct Obj4c { int GetToolMode(); };
+int Obj4c::GetToolMode() { return cPlanetRecordType((cPlanet_s00c8_30f0*)this); }
 struct cPlanet_s0106_5c30 { int GetToolMode(); };
 int cPlanet_s0106_5c30::GetToolMode() { return cPlanetRecordType((cPlanet_s00c8_30f0*)this); }
 struct SimCtx { int GetCityEconomy(); };
@@ -250,7 +250,7 @@ SP::eTechLevel SP::cPlanet::GetTechLevel() const {
 struct Terraforming { void* GetTerraformScore(); };  // 0x00c70fb0
 void* Terraforming::GetTerraformScore() {
     cPlanet_s00c8_30f0* self = (cPlanet_s00c8_30f0*)this;
-    ((TerraformingMgr*)TerraformingManager_00b3d430(self->mpPlanet))->F670();
+    ((TerraformingMgr*)SP::TerraformingManager())->F670();
     _ReadWriteBarrier();
     return 0;
 }
@@ -258,7 +258,7 @@ namespace SP { namespace {
 struct cPlanetH474b0 { int Count(); };  // 0x00c70fb0
 int cPlanetH474b0::Count() {
     cPlanet_s00c8_30f0* self = (cPlanet_s00c8_30f0*)this;
-    ((TerraformingMgr*)TerraformingManager_00b3d430(self->mpPlanet))->F670();
+    ((TerraformingMgr*)SP::TerraformingManager())->F670();
     _ReadWriteBarrier();
     return 0;
 }
@@ -267,7 +267,7 @@ namespace SP {
 struct cPlanet_s0102_5840 { unsigned int GetSeed(); };  // 0x00c70fb0
 unsigned int cPlanet_s0102_5840::GetSeed() {
     cPlanet_s00c8_30f0* self = (cPlanet_s00c8_30f0*)this;
-    ((TerraformingMgr*)TerraformingManager_00b3d430(self->mpPlanet))->F670();
+    ((TerraformingMgr*)SP::TerraformingManager())->F670();
     _ReadWriteBarrier();
     return 0;
 }

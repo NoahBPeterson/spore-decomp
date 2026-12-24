@@ -10,6 +10,7 @@
 #include "SP/cObstacleManager.h"
 #include "EA/IO/IStream.h"
 #include "Spui/cUIHints.h"
+extern wchar_t gEmptyString16[];
 typedef ObstacleMultimap::InsertResult InsertResult;
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -236,12 +237,12 @@ void cFeatureVector::ResetResourceType()
 #define PV8_s5700 PV4_s5700 PV4_s5700
 #define PV16_s5700 PV8_s5700 PV8_s5700
 
-extern EA::Random::RandomLinearCongruential sMathRandom;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00571ed0
 uint32_t __cdecl RandomUint32(uint32_t n)
 {
-    return sMathRandom.RandomUint32Uniform(n);
+    return SP::sMathRandom.RandomUint32Uniform(n);
 }
 
 // The retail Variant::Clear is a member the generated header does not declare; use a derived stand-in.
@@ -256,13 +257,13 @@ void Variant_s00571ee0::Clear()
         Destruct(0);
 }
 
-EA::IO::IStream* __cdecl WriteBytes_s00571f10(EA::IO::IStream* s, const void* p, uint32_t n);   // 0x93a9a0
+namespace EA { namespace IO { EA::IO::IStream* __cdecl StreamWrite(EA::IO::IStream* s, const void* p, uint32_t n); }} using ::EA::IO::StreamWrite;   // 0x93a9a0
 
 // @ 0x00571f10
 EA::IO::IStream* __cdecl WriteBool(EA::IO::IStream* s, bool b)
 {
     b = (b != 0);
-    return WriteBytes_s00571f10(s, &b, 1);
+    return StreamWrite(s, &b, 1);
 }
 
 namespace EA { namespace IO {
@@ -520,19 +521,18 @@ public:
     explicit basic_string_s00576750(const Allocator& a);
 };
 }
-extern char gEmptyString_s00576750[2];   // 0x01667bac
 
 // @ 0x00576750
 template <>
 eastl::basic_string_s00576750<char>::basic_string_s00576750(const eastl::allocator_s00576750&)
-    : mpBegin(gEmptyString_s00576750), mpEnd(gEmptyString_s00576750), mpCapacity(gEmptyString_s00576750 + 1)
+    : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1)
 {
 }
 
 // @ 0x00576770
 template <>
 eastl::basic_string_s00576750<wchar_t>::basic_string_s00576750(const eastl::allocator_s00576750&)
-    : mpBegin((wchar_t*)gEmptyString_s00576750), mpEnd((wchar_t*)gEmptyString_s00576750), mpCapacity((wchar_t*)gEmptyString_s00576750 + 1)
+    : mpBegin((wchar_t*)((char*)gEmptyString16)), mpEnd((wchar_t*)((char*)gEmptyString16)), mpCapacity((wchar_t*)((char*)gEmptyString16) + 1)
 {
 }
 

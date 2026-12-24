@@ -7,12 +7,13 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned char g_0140d204[];  // 0x0140d204  float scale constant
-int FUN_0113fdd0(int a, int ch, int val);  // 0x0113fdd0
+int F_0113fdd0(int a, int ch, int val);  // 0x0113fdd0
 int FUN_0113ff00(int a, int val);  // 0x0113ff00
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
 #include <string.h>
-void FUN_01133460();  // 0x01133460
-void FUN_01133450();  // 0x01133450
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+void AudioUnlock();  // 0x01133460
+void AudioLock();  // 0x01133450
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
 struct System {  // defined in cmn/system.cpp
@@ -409,8 +410,7 @@ void ReChannelGainWrite(float** ppDst, float** ppSrc, float gain,
 namespace rw { namespace audio { namespace core {
 void FUN_0112e980(void* p1, int p2)
 {
-    extern System_s0112_dca0* g_pAudioSystem; // 0x016e61a8
-    ((rw::audio::core::System*)g_pAudioSystem)->Alloc(p2, (const char*)p1, 0x10, 0);
+    ((rw::audio::core::System*)reinterpret_cast<System_s0112_dca0*&>(::rw::audio::core::gSystem))->Alloc(p2, (const char*)p1, 0x10, 0);
 }
 }}}  // namespace rw::audio::core
 
@@ -458,9 +458,9 @@ void FUN_0112e9b0(int* s, int param_2, unsigned param_3, int param_4, u8 param_5
     }
     stream->mpDecoder->Decode(outputs, frames);
     packet.mnFrames = frames;
-    FUN_01133450();
+    AudioLock();
     SNDPKTPLAY_submit(stream->mnPlayer, (unsigned*)&packet);
-    FUN_01133460();
+    AudioUnlock();
     stream->mbQueued[param_4] = 1;
     stream->mnFrames += frames;
     stream->mnQueued += 1;
@@ -555,7 +555,7 @@ extern "C" int __cdecl FUN_0112f080(int a4, int a8, int a12)
     t1005 = (int)SseRoundToInt((float)((*(float*)&a4)));
     t1006 = (int)((int)(a12));
     t1007 = (int)(*(int*)((char*)(t1006) + 164));
-    FUN_0113fdd0((unsigned int)(t1007), (unsigned int)(t1002), (unsigned int)(t1005));
+    F_0113fdd0((unsigned int)(t1007), (unsigned int)(t1002), (unsigned int)(t1005));
     t1011 = (int)((int)0);
     return (int)(t1011);
 }

@@ -1,4 +1,4 @@
-// src/game/UTFSpore_Win32/EATextStyle.cpp -- EA::Text style scalar ctors, comparisons and StyleManager.
+// src/game/UTFSpore_Win32/EATextStyle.cpp -- EA::Text style scalar ctors, comparisons and TextStyleManager.
 // Object file: UTFSpore_Win32/EATextStyle.obj.  Function bodies keep the slice's code; types, members and
 // virtual calls use the canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -170,7 +170,7 @@ TextStyle::TextStyle(const TextStyle& other)
     memcpy(this, &other, sizeof(TextStyle));
 }
 
-// @ 0x00894700  EA::Text::StyleManager::RemoveStyle
+// @ 0x00894700  EA::Text::TextStyleManager::RemoveStyle
 // (declared in the retail EATextStyle.h; dropped from the vendored header, so supplied
 //  here as a namespace-scope function operating on the same mStyleMap layout.)
 void StyleManagerRemoveStyle(void* pStyleManager, uint32_t nStyleId)
@@ -251,7 +251,7 @@ uint8_t* StyleMapIteratorNext(uint8_t* pThis)
     return (uint8_t*)node;
 }
 
-// @ 0x00894970  EA::Text::StyleManager::AddStyle
+// @ 0x00894970  EA::Text::TextStyleManager::AddStyle
 bool StyleManagerAddStyle(void* pStyleManager, const TextStyle& ts, uint32_t* pOutId)
 {
     uint8_t* pThis = (uint8_t*)pStyleManager;
@@ -289,10 +289,10 @@ struct StyleMap_s00894be0 {
     unsigned char storage[0xf0];
 };
 
-class StyleManager {
+class TextStyleManager {
 public:
-    StyleManager(Allocator::ICoreAllocator* pCoreAllocator);
-    virtual ~StyleManager();
+    TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator);
+    virtual ~TextStyleManager();
 private:
     unsigned int mReserved;
     Allocator::ICoreAllocator* mpCoreAllocator;
@@ -308,7 +308,7 @@ private:
 // byte offset spelled out (sizeof(Hash) then back by sizeof(Equal), both 1);
 // that keeps the second address a separate expression, as in the original,
 // instead of letting the compiler reuse the first one.
-StyleManager::StyleManager(Allocator::ICoreAllocator* pCoreAllocator)
+TextStyleManager::TextStyleManager(Allocator::ICoreAllocator* pCoreAllocator)
     : mpCoreAllocator(pCoreAllocator ? pCoreAllocator : GetAllocator()),
       mStyleMap(*(StyleMap_s00894be0::Hash*)&pCoreAllocator,
                 *(StyleMap_s00894be0::Equal*)((char*)&pCoreAllocator - sizeof(StyleMap_s00894be0::Hash) + sizeof(StyleMap_s00894be0::Equal))),

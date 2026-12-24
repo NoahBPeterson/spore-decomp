@@ -157,12 +157,12 @@ public:
 }
 namespace SP {
 namespace W1G2_57 {
-class c557c90 : public cValidationBase {
+class cGrobModelSummarizer : public cValidationBase {
 public:
     ResourceKey mKeyA;          // +0x08 (read from property 0x195e035)
     ResourceKey mKey0, mKey1, mKey2, mKey3, mKey4, mKey5, mKey6, mKey7;   // +0x14 .. +0x68
-    virtual ~c557c90() {}
-    c557c90();                                      // 0x005570d0
+    virtual ~cGrobModelSummarizer() {}
+    cGrobModelSummarizer();                                      // 0x005570d0
     bool IsAllowed(const ResourceKey& key, int);    // 0x00557cf0
     uint32_t GetResType(int arg);                   // 0x00557c90
 };
@@ -368,12 +368,12 @@ extern "C" bool FUN_004f3d60(Hash128 a, Hash128 b) throw(...);
 namespace SP {
 extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids) throw(...);
 }
-extern uint32_t kPropGroupID;  // property group read by AddCellUpgradeParts
+extern uint32_t kPropGroupID;  // property group read by FUN_005580e0_Check
 namespace SP {
 extern "C" bool FUN_004ef880(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);
 extern "C" bool FUN_004efb20(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);
 extern "C" bool FUN_004f21e0(cCreationResource* pResource, int32_t value) throw(...);
-bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);
+bool FUN_005580e0_Check(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);
 }
 namespace SP {
 using namespace FunctionalMatch;
@@ -554,10 +554,10 @@ struct Vector3_s005567e0 {
 }  // namespace SP
 
 extern Hash128 kVehicleHash_s005567e0;         // 0x015da9c8 (used as both args)
-extern const float kZeroF_s005567e0;           // 0x01485378
-extern const float kNegOneF_s005567e0;         // 0x013eb1bc
+extern const float g_zero;
+extern const float kMinusOne;         // 0x013eb1bc
 extern const float kNoValueF_s005567e0;        // 0x015e3c44
-extern const float kScale02F_s005567e0;        // 0x013ec480
+extern const float kPointTwo;
 
 // @ 0x005567e0
 namespace SP {
@@ -577,11 +577,11 @@ bool cVehicleModelSummarizer::ExtractParameters(const ResourceKey_s005567e0& key
     VSet_s005567e0 stats((Alloc_s005567e0()));
     m00432f10::ApplyOwnerEntries((m00432f10::Owner *)editorResource, (m00432f10::WeightVector *)&stats);
 
-    float fTotalValue = kZeroF_s005567e0;
-    float headSum = kNegOneF_s005567e0;
+    float fTotalValue = g_zero;
+    float headSum = kMinusOne;
     for (int i = 0, num = stats.size(); i < num; i++) {
         if (stats[i].mValue != kNoValueF_s005567e0) {
-            float currentValue = stats[i].mValue * kScale02F_s005567e0;
+            float currentValue = stats[i].mValue * kPointTwo;
             switch (stats[i].mID) {
             case 0x11b78a71:
                 params.push_back(SP::FunctionalMatch::DeclareParam(0x429d47d, currentValue));
@@ -591,7 +591,7 @@ bool cVehicleModelSummarizer::ExtractParameters(const ResourceKey_s005567e0& key
             case 0x06329469:
             case 0x0632946a:
             case 0x11b78a72:
-                if (kZeroF_s005567e0 > headSum)
+                if (g_zero > headSum)
                     headSum = currentValue;
                 else
                     headSum += currentValue;
@@ -604,7 +604,7 @@ bool cVehicleModelSummarizer::ExtractParameters(const ResourceKey_s005567e0& key
             }
         }
     }
-    if (headSum >= kZeroF_s005567e0)
+    if (headSum >= g_zero)
         params.push_back(SP::FunctionalMatch::DeclareParam(0x429d47c, headSum));
     params.push_back(SP::FunctionalMatch::DeclareParam(0x5b950d7, fTotalValue));
 
@@ -620,7 +620,7 @@ bool cVehicleModelSummarizer::ExtractParameters(const ResourceKey_s005567e0& key
         break;
     }
 
-    float partTotalVolume = kZeroF_s005567e0;
+    float partTotalVolume = g_zero;
     cSPBoundingBox resourceBBox;
     ScratchSlots<6>();
     ComputeEditorResourceBounds(&resourceBBox, (SP::cEditorResource *)editorResource, &partTotalVolume);
@@ -656,7 +656,7 @@ void c56e30::sub(int a, int b)
 
 // @ 0x005570d0
 namespace SP { namespace W1G2_57 {
-c557c90::c557c90()
+cGrobModelSummarizer::cGrobModelSummarizer()
 {
     const uint32_t h = 0x280852f1;
     intrusive_ptr<PropertyList> p33(0);
@@ -698,7 +698,7 @@ c557c90::c557c90()
 
 // @ 0x00557c90
 namespace SP { namespace W1G2_57 {
-uint32_t c557c90::GetResType(int arg)
+uint32_t cGrobModelSummarizer::GetResType(int arg)
 {
     switch (arg) {
     case 0: return 0x476a98c7;
@@ -712,7 +712,7 @@ uint32_t c557c90::GetResType(int arg)
 
 // @ 0x00557cf0
 namespace SP { namespace W1G2_57 {
-bool c557c90::IsAllowed(const ResourceKey& key, int)
+bool cGrobModelSummarizer::IsAllowed(const ResourceKey& key, int)
 {
     if (key == mKey0 || key == mKey1 || key == mKey2 || key == mKey3 || key == mKey4 ||
         key == mKey5 || key == mKey6 || key == mKey7 || key == mKeyA)
@@ -759,7 +759,7 @@ uint32_t cContentValidationSummarizer::GetResType(int arg)
 }
 }  // namespace SP
 
-// Slice-faithful stand-ins for AddCellUpgradeParts (from s005580e0), named with _s005580e0.
+// Slice-faithful stand-ins for FUN_005580e0_Check (from s005580e0), named with _s005580e0.
 struct ResourceKey_s005580e0 {
     uint32_t mInstanceID;
     uint32_t mTypeID;
@@ -795,7 +795,7 @@ template<typename T> struct IntrusivePtr_s005580e0 {
 
 // @ 0x005580e0
 namespace SP {
-bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel) {
+bool FUN_005580e0_Check(cCreationResource* pResource, uint32_t instanceID, bool checkLevel) {
     IntrusivePtr_s005580e0<PropertyList_s005580e0> pPropList;
     SP::PropertyManager()->GetPropertyList(instanceID, kPropGroupID, &pPropList);
     bool ret = false;
@@ -868,7 +868,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
     params.push_back(SP::FunctionalMatch::DeclareParam(0x67b82d8, buildingType != 0));
 
     uint32_t creatureKind = pCreation->GetModelType();
-    if (creatureKind == 0xdfad9f51 && creatureModel && AddCellUpgradeParts(pCreation, 0xef18a560, true))
+    if (creatureKind == 0xdfad9f51 && creatureModel && FUN_005580e0_Check(pCreation, 0xef18a560, true))
         params.push_back(SP::FunctionalMatch::DeclareParam(0x52def3f, 0x2f01d6d3));
 
     eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0> idList;
@@ -879,3 +879,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
     return isUFOModel;
 }
 }  // namespace SP
+
+// Globals this file owns
+uint32_t kPropGroupID;   // 0x015e3c28
+const float kNoValueF_s005567e0 = 0.0f;   // 0x015e3c44

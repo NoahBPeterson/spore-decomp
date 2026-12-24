@@ -13,6 +13,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "SP/ScratchSlots.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
@@ -25,7 +26,7 @@ using EA::COM::IUnknown32;
 uint32_t g_modelGroup = 0;                                       // 0x015d4308
 
 // ---- items of slice s0047d450 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_vtblA;
+extern "C" void* vtbl_cEditorResource;
 extern void* g_vtblC;
 extern void* g_vtblD;
 extern void* g_vtblE;
@@ -44,7 +45,7 @@ struct cMWModel {
     uint32_t mFlags;              // +0x04
     char   pad_08[0x38];
     int    mRefCount;             // +0x40
-    void SetFlag(int v);          // 0x437f70 (thiscall, ret 4)
+    void SetFlag(bool v);          // 0x437f70 (thiscall, ret 4)
 };
 
 using SP::cPropertyList;
@@ -81,7 +82,6 @@ struct cSPEditorBlock {
     void* mModelWorld;            // +0x18  cIModelWorld*
     uint32_t mInstance;           // +0x1c
 };
-void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
 extern "C" void   GetPropertyAsKey_006a1250(cPropertyList* pl, uint32_t key, void* out) throw(...);        // @ 0x006a1250
 struct Property {
     char pad[0x12];
@@ -292,7 +292,7 @@ void cSPEditorHandle::Destroy()
     if (this->mPropList)
         this->mPropList->Release();
     this->vptr2 = &g_vtblC;
-    this->vptr = &g_vtblA;
+    this->vptr = &vtbl_cEditorResource;
 }
 
 // ---- support for the byte-exact 0x0047d870 lift: /Od keeps these three pointer
@@ -306,10 +306,10 @@ struct Fr0_s0047d870 {
     int dead1[2];
 };
 #pragma pack(pop)
-struct D_s0047d870 { void FUN_0047d870(); };
+struct RotationBall { void BaseDestroy(); };
 
 // @ 0x0047d870
-void D_s0047d870::FUN_0047d870()
+void RotationBall::BaseDestroy()
 {
     Fr0_s0047d870 fb;
     *(int*)(char*)(int)this = (int)&g_vtblD;
@@ -328,7 +328,7 @@ void D_s0047d870::FUN_0047d870()
         ((cPropertyList*)(int)*(int*)(char*)fb.v_l32)->Release();
     }
     *(int*)((char*)(int)this + 4) = (int)&g_vtblC;
-    *(int*)(char*)(int)this = (int)&g_vtblA;
+    *(int*)(char*)(int)this = (int)&vtbl_cEditorResource;
     return;
 }
 
@@ -378,7 +378,7 @@ void cSPEditorHandle::LoadProps()
         static __forceinline void F(cSPEditorHandle* self, uint32_t key, float* out) {
             cPropertyList* pl = self->mPropList;
             uint32_t pad[3];
-            GetFloatProperty(pl, key, out);
+            SP::GetFloatProperty(pl, key, *(float*)out);
         }
         static __forceinline void GF(cSPEditorHandle* self) {
             cPropertyList* pl = self->mPropList;

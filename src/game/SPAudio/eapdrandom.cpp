@@ -7,6 +7,10 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet * outlet_new(EA::Audio::Eapd::t_object *, EA::Audio::Eapd::t_symbol); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class * class_new(EA::Audio::Eapd::t_symbol, void *, void *, int, int, int, int); }}}
@@ -93,7 +97,6 @@ extern "C" void* pd_new(t_class* c) throw(...);                                 
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* owner, t_symbol s);                              // 0xa49d30
 }
 }
 }
@@ -170,7 +173,7 @@ void* frandom_new(float f)
         *(float*)(x + 0x28) = f;
         ((EA::Random::RandomLinearCongruential*)&(*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)))->SetSeed(((EA::Random::RandomLinearCongruential*)&sSystemRandom)->RandomUint32Uniform());
         EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)(x + 0x28));
-        outlet_new(x, gFloatSymbol);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, gFloatSymbol);
     }
     return x;
 }

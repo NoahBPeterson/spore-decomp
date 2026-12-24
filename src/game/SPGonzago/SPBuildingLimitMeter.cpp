@@ -11,13 +11,13 @@
 #include <new>
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPIdentity.h"
+extern "C" char const kEditorAllocName[];
 unsigned int ColorRGBToU32(float const *);
 #pragma warning(disable : 4100)
 
 using EA::UTFWin::IWindow;
 using EA::ResourceMan::Key;
 
-extern "C" const char g_13eb430[];                                                          // 0x013eb430 (editor allocation name)
 
 // The vehicle-specialty city of the meter; the specialty picks which two of the three icon rows show.
 class cCityVehicles {
@@ -52,7 +52,7 @@ public:
 // @ 0x00d070f0
 bool SP::cBuildingLimitMeter::Init(IWindow* pParent)
 {
-    void* pMem = operator new[](0x18, g_13eb430, 0, 0, 0, 0);
+    void* pMem = operator new[](0x18, kEditorAllocName, 0, 0, 0, 0);
     cSPUILayout* pLayout = pMem ? new (pMem) cSPUILayout() : 0;
 
     cSPUILayout* pOld = mpLayout;

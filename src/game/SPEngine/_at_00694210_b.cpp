@@ -1,10 +1,11 @@
 // Functions near 0x00694210 whose own source file is not known yet.
 #include "types.h"
+struct CString;
 
 typedef unsigned int u32;
 
 struct Elem { unsigned int m0; unsigned int mId; unsigned int m2[13]; };
-struct CString { char* begin; char* end; char* cap; void assign(const char* b, const char* e); };
+struct CString { char* begin; char* end; char* cap; CString *assign(char const *b, char const *e); };
 
 extern "C" Elem* FUN_00694210(Elem* first, Elem* last, Elem value); // 0x694210
 extern "C" void  FUN_00694270(Elem* first, Elem* mid, Elem* last, int cmp);   // 0x694270

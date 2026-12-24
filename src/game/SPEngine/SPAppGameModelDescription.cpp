@@ -22,6 +22,11 @@
 #include "eastl/memory.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern wchar_t gEmptyString16[];
+struct AppPropsFields { AppPropsFields(); };
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; }}
+void * Ser2B0(EA::IO::IStream *, int *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
     V_006a40a0* init(unsigned int, int);  // 0x006a40a0
@@ -45,7 +50,7 @@ struct MatX {  // defined in SPEngine/_at_006b0000.cpp
 };
 namespace EA { namespace Swarm {
 struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
-    int MapFindB(char const*, int);  // 0x00a6eb60
+    int FindComponent(char const*, int);  // 0x00a6eb60
 }; } }
 struct S68;
 S68* CopyRange1320(S68*, S68*, S68*);  // 0x007d1320
@@ -66,7 +71,6 @@ using EA::IO::IStream;
 
 // unnamed retail callees and globals (address in the comment)
 float gDefaultModelCenter[3];   // x, y, z of a new model description
-extern char g_empty1[];   // 0x01667bac
 extern "C" char g_1667bad[];   // 0x01667bad
 float kFX2Pi = 0.0f;      // 0x0163703c
 extern const char* kVisibleCommands[];                   // 0x0153d728
@@ -345,8 +349,8 @@ EAString16* EAConvertToString16(EAString16* out, const char* in, int len);   // 
 void        SPKeyFromName(NameKey* out, const void* name, int a, int b);     // 0x0068d840
 typedef void (__thiscall *ReleaseFn)(void* self, int flag);
 
-struct AppProps { AppProps(); };   // 0x0083cdd0
-struct GameModelEffect : AppProps {
+   // 0x0083cdd0
+struct GameModelEffect : AppPropsFields {
     GameModelEffect();
     uint32_t m04[13];
     int f34;
@@ -742,11 +746,8 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 // declarations used by the serialization/tree helpers moved here from _at_007d0000.obj
 extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);   // 0x007d0360
 void WU32(void*, const void*, int, int);   // 0x0093aa70
-void WB(void*, const void*, int);          // 0x0093a9a0
 void* SerResp(void*, int*);                // 0x007d0450
-void* Ser2B0(void*, int*);                 // 0x007d02b0
 void* SerDlg(void*, int*);                 // 0x007d04b0
-bool RI32(void* stream, void* dst, int count, int flag);   // 0x0093a780
 struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };
 
 // The object owns an eastl::map at +0x4c (its NukeSubtree is 0x009a9600, declared in
@@ -780,12 +781,12 @@ void Ser6F0(void* stream, char* p)
     v = 0; WU32(stream, &v, 1, 0);
     v = 0; WU32(stream, &v, 1, 0);
     SerResp(stream, (int*)(p + 0x30));
-    Ser2B0(stream, (int*)(p + 0x44));
+    Ser2B0((EA::IO::IStream *)stream, (int*)(p + 0x44));
     SerDlg(stream, (int*)(p + 0x58));
     WriteUIntVec(stream, p + 0x6c);
     v = 0; WU32(stream, &v, 1, 0);
-    uint8_t b = 0; WB(stream, &b, 1);
-    b = 0; WB(stream, &b, 1);
+    uint8_t b = 0; EA::IO::StreamWrite((EA::IO::IStream *)stream, &b, 1);
+    b = 0; EA::IO::StreamWrite((EA::IO::IStream *)stream, &b, 1);
     v = 0; WU32(stream, &v, 1, 0);
 }
 
@@ -828,12 +829,12 @@ void* CloneTreeOwner::CloneTree(int* src, void* parent)
 void Read_007d0c10(void* stream, RBTreeFind* tree)
 {
     unsigned int count;
-    RI32(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&count, 1, 0);
     for (unsigned int i = 0; i < count; i++) {
         union { int v; char c; } value;
         int key;
         struct { void* node; unsigned int valid; } out;
-        RI32(stream, &key, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream *)stream, &key, 1, 0);
         value.c = 0;
         tree->DoInsert(&out, &key, value.v);
     }
@@ -1104,8 +1105,8 @@ GameModelEffect::GameModelEffect()
     ((cGameModelDescription*)desc)->cGameModelDescription::cGameModelDescription();
     fc4 = 0;
     _ReadWriteBarrier();
-    pc8 = &g_empty1;
-    pcc = &g_empty1;
+    pc8 = &gEmptyString16;
+    pcc = &gEmptyString16;
     pd0 = &g_1667bad;
 }
 
@@ -1287,8 +1288,8 @@ struct ModelEffectName {
     ~ModelEffectName() { if ((char*)mpCapacity - (char*)mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct ModelEffectDesc { char d[0xc8 - 0x38]; ~ModelEffectDesc(); };
-struct ModelEffectBase { virtual void v0(); char d[0x2c]; ~ModelEffectBase(); };
-struct __declspec(novtable) cGameModelEffectCommandView_7d2490 : ModelEffectBase {
+namespace EA { namespace ArgScript { struct cBlockCommandBase { virtual void v0(); char d[0x2c]; ~cBlockCommandBase(); }; }} using ::EA::ArgScript::cBlockCommandBase;
+struct __declspec(novtable) cGameModelEffectCommandView_7d2490 : cBlockCommandBase {
     uint32_t        field30;          // +0x30
     uint32_t        field34;          // +0x34
     ModelEffectDesc mDesc;            // +0x38
@@ -1472,12 +1473,12 @@ struct ControllerVector_007d2830 : VectorBase_007d2830<int> {
 struct Counted_007d2830 {
     int mnRefCount;   // +0x04
     Counted_007d2830() : mnRefCount(0) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RefCounted_007d2830 : Counted_007d2830 {
     RefCounted_007d2830() {}
     RefCounted_007d2830(const RefCounted_007d2830&) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     ~RefCounted_007d2830();
 };
 struct State_007d2830 {
@@ -1502,7 +1503,7 @@ struct ModelDescription_007d2830 : RefCounted_007d2830, State_007d2830 {
     uint8_t mOverrideSet;   // +0x85
     uint32_t mField88;   // +0x88
     ModelDescription_007d2830(const ModelDescription_007d2830* source);
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     ~ModelDescription_007d2830();
 };
 // @ 0x007d2830
@@ -1547,8 +1548,6 @@ static __forceinline AnimCurve* CurveUninitCopyPtr_7d3210(AnimCurve* first, Anim
 // not.  Its body is here because the slice's is, but it is a different function
 // from the exported insert and is not what is being compared.
 namespace port_007d2a30_file {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                                     // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct ElementIterator {
@@ -1613,12 +1612,12 @@ static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& 
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
         if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
-            Deallocate(self->mpBegin);
+            operator delete[](self->mpBegin);
         self->mpBegin = pNewData;
         self->mpEnd = pNewEnd;
         self->mpCapacity = pNewData + nNewSize;
@@ -1652,8 +1651,6 @@ struct SplitInsertTemp_007d2c70 {
 // The eastl insert helpers of 007d2c70, in the original's terse shape (see the
 // 007d2a30 namespace above for why the copy impl returns an iterator).
 namespace port_007d2c70_file {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);  // 0x00f473a0
-void __cdecl Deallocate(void* p);                                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct ElementIterator {
@@ -1723,12 +1720,12 @@ static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& 
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
         if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
-            Deallocate(self->mpBegin);
+            operator delete[](self->mpBegin);
         self->mpBegin = pNewData;
         self->mpEnd = pNewEnd;
         self->mpCapacity = pNewData + nNewSize;
@@ -1903,7 +1900,7 @@ template <> void ModelVec<SplitCtrl>::DoInsert(SplitCtrl* pos, const SplitCtrl& 
 // Out-of-line assign helpers, one per vector element type (addresses below).
 struct C_0050d4e0_s007d35b0 { void FUN_0050d4e0(unsigned int); };  // 0x0050d4e0
 struct C_007d2f90_s007d35b0 { void FUN_007d2f90(unsigned int); };  // 0x007d2f90
-struct C_007f1ac0_s007d35b0 { void FUN_007f1ac0(unsigned int); };  // 0x007f1ac0
+struct PairVec { void FUN_007f1ac0(unsigned int); };  // 0x007f1ac0
 struct C_007d30d0_s007d35b0 { void FUN_007d30d0(unsigned int); };  // 0x007d30d0
 
 // @ 0x007d35b0
@@ -1962,7 +1959,7 @@ cGameModelDescription* cGameModelDescription::Assign(cGameModelDescription* src)
     ((C_007d2f90_s007d35b0*)t1015)->FUN_007d2f90((unsigned int)t1014);
     t1019 = t1002 + 68;                         // mModelSplitters
     t1020 = t1004 + 68;
-    ((C_007f1ac0_s007d35b0*)t1020)->FUN_007f1ac0((unsigned int)t1019);
+    ((PairVec*)t1020)->FUN_007f1ac0((unsigned int)t1019);
     t1024 = t1002 + 88;                         // mSplitControllers
     t1025 = t1004 + 88;
     ((C_007d30d0_s007d35b0*)t1025)->FUN_007d30d0((unsigned int)t1024);
@@ -2086,7 +2083,7 @@ void cGameModelSplitCommand::Execute(cArguments& args)
     case 1:
         if (count < 3)
             throw EA::ArgScript::cError("Either meta particle or at least one split index unspecified");
-        txf.mCount = ((EA::Swarm::cEffectsParser*)mState->mKernelParser)->MapFindB(av[1], 2);
+        txf.mCount = ((EA::Swarm::cEffectsParser*)mState->mKernelParser)->FindComponent(av[1], 2);
         if (txf.mCount < 0)
             throw EA::ArgScript::cError("Unknown meta particle: %s", av[1]);
         for (i = 2; i < count; ++i) {

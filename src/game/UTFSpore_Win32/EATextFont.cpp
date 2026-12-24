@@ -25,11 +25,11 @@ struct bitset_s0088b640 {
     bitset_s0088b640& set(size_t i) { mWord[i >> 5] |= (1u << (i & 31)); return *this; }
 };
 
-class Font
+class Font_s0088b560
 {
 public:
-    Font(void* pCoreAllocator);
-    virtual ~Font();                                        // slot 0
+    Font_s0088b560(void* pCoreAllocator);
+    virtual ~Font_s0088b560();                                        // slot 0
     virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0;
     virtual void v04() = 0; virtual void v05() = 0; virtual void v06() = 0;
     virtual void v07() = 0; virtual void v08() = 0; virtual void v09() = 0;
@@ -54,7 +54,7 @@ public:
 };
 
 // @ 0x0088b580
-int Font::Release()
+int Font_s0088b560::Release()
 {
     int rc = _InterlockedDecrement(&mRefCount);
     if(rc)
@@ -65,7 +65,7 @@ int Font::Release()
 }
 
 // @ 0x0088b5b0
-Font::Font(void* pCoreAllocator)
+Font_s0088b560::Font_s0088b560(void* pCoreAllocator)
   : mpCoreAllocator(pCoreAllocator ? pCoreAllocator : GetAllocator()),
     mpUserData(NULL),
     mpStream(NULL),
@@ -77,7 +77,7 @@ Font::Font(void* pCoreAllocator)
 }
 
 // @ 0x0088b640
-void Font::SetupSupportedScriptSet()
+void Font_s0088b560::SetupSupportedScriptSet()
 {
     mSupportedScriptSet.reset();
     mSupportedScriptSet.set(0);                     // kScriptCommon

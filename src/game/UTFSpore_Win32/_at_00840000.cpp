@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/_at_00840000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <setjmp.h>
@@ -229,7 +230,6 @@ extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 typedef const void* LPCVOID;
 extern "C" BOOL __stdcall ImmSetCompositionStringW(HIMC, DWORD, LPCVOID, DWORD, LPCVOID, DWORD);
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
-void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 extern "C" void* FUN_008d3110() throw(...);                                          // 0x008d3110
 struct WString {
     wchar_t* mpBegin;      // +0
@@ -254,7 +254,7 @@ struct ByteVector {      // eastl::vector<unsigned char>
 inline void ByteVector::clear() {
     uint8_t* first = mpBegin;
     uint8_t* last = mpEnd;
-    DoInsertValue(first, last, (unsigned)(mpEnd - last));
+    memcpy(first, last, (unsigned)(mpEnd - last));
     mpEnd -= (last - first);
 }
 struct WStringVector {   // eastl::vector<WString>
@@ -433,7 +433,7 @@ extern "C" void __cdecl PNGREAD_write_data(png_structp, png_bytep, png_size_t); 
 // ---- items of slice s0084dcd0 end
 
 // ---- items of slice s0084ebe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool __stdcall gfree(void* p);                                 // 0x0087d4c0 (C++ name, defined in EAGimexGlue.cpp)
+bool __stdcall gfree(void *p);                                 // 0x0087d4c0 (C++ name, defined in EAGimexGlue.cpp)
 #pragma pack(push, 1)
 #pragma pack(pop)
 typedef unsigned char  u8;

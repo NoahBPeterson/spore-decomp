@@ -6,7 +6,7 @@
 ../src/game/UTFSpore_Win32/xmlparse.cpp  _FUN_00903340  00903340  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  _FUN_00903350  00903350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  _FUN_00903370  00903370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/xmlparse.cpp  ?FUN_00903390@@YAXPAUObj_s0090_3390@@HH@Z  00903390  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlparse.cpp  ?S_903390@@YAXPAUObj_s0090_3390@@HH@Z  00903390  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  ?FUN_009033d0@@YAHPADH@Z  009033d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  ?XmlGetParsingStatus@@YAXPADPAH@Z  009035d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlparse.cpp  ?XmlGetByteIndex@@YAHPAD@Z  009035f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -14,7 +14,6 @@ typedef void* png_voidp;
 __declspec(noinline) void png_destroy_struct(png_voidp struct_ptr);
 // ---- items of slice s0086d090 end
 
-extern "C" int __cdecl FUN_011e073e(...);
 
 // @ 0x0086d780
 extern "C" void __cdecl FUN_0086d780(int a4, int a8, int a12, int a16)
@@ -25,7 +24,7 @@ extern "C" void __cdecl FUN_0086d780(int a4, int a8, int a12, int a16)
    t1000 = (int)((int)(a16));
    t1001 = (int)((int)(a12));
    t1002 = (int)((int)(a8));
-   FUN_011e073e((unsigned int)(t1002), (unsigned int)(t1001), (unsigned int)(t1000));
+   memset((void*)((unsigned int)(t1002)), (int)((unsigned int)(t1001)), (unsigned int)((unsigned int)(t1000)));
    return;
 }
 

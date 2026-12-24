@@ -1,1 +1,1 @@
-../src/game/SPEditors/SPEditorDevUI.cpp  ?RefreshGrids@cSPEditorDevUI@@QAE_NHPAX@Z  00f01f40  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPEditorDevUI.cpp  ?RefreshGrids@UIPlacement@@QAE_NHPAX@Z  00f01f40  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

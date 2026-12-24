@@ -8,12 +8,11 @@
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
 
 // ---- items of slice s01133a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
 struct CollNode
 {
 	CollNode* pnext;    // +0x0
@@ -69,7 +68,7 @@ bool rw::audio::core::Collection::AddCapacity(int count)
 {
 	bool failed = true;
 	const int capacity = mCapacity + count;
-	NodeBlockHeader* const block = (NodeBlockHeader*)((rw::audio::core::System*)g_sys)->Alloc(
+	NodeBlockHeader* const block = (NodeBlockHeader*)((rw::audio::core::System*)rw::audio::core::gSystem)->Alloc(
 		capacity * sizeof(ItemNode) + sizeof(NodeBlockHeader), "rw::audio::core::Collection: NodeBlock", 0x10, 0);
 	if (block != 0) {
 		block->size = capacity;
@@ -109,12 +108,10 @@ void RemoveTimer(TimerHandle_s0113_88f0* t);
 };
 }}}
 
-extern rw::audio::core::System_s0113_88f0* g_pSystem;
 
 // ---- items of slice s011388f0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern rw::audio::core::System_s0113_88f0* g_pSystem;
 
 
 struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
@@ -138,7 +135,7 @@ void Collection_s01133a80::FreeBlocks()
 {
     CollBlock_s01133a80* b = PopBlock();
     while (b != 0) {
-        ((rw::audio::core::System*)g_pSystem)->Free(b, 0);
+        ((rw::audio::core::System*)rw::audio::core::gSystem)->Free(b, 0);
         b = PopBlock();
     }
     mFreeHead = 0; mUsedHead = 0; mBlockHead = 0; mBlockTail = 0;
@@ -269,7 +266,7 @@ bool __fastcall FUN_01133c90(Collection* c)
 			c->mBlockCount--;
 		}
 		c->mCapacity -= blk->count;
-		((rw::audio::core::System*)g_sys)->Free(blk, 0);
+		((rw::audio::core::System*)rw::audio::core::gSystem)->Free(blk, 0);
 		r = 1;
 	}
 	return r;

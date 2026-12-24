@@ -19,10 +19,10 @@ extern "C" char g_16df2f8[];
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V3_;
-struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+struct cCreaturePart {  // defined in SPGonzago/SmallFunctions.cpp
     void SetStimulusTarget(V3_ const&);  // 0x00c41d60
 };
-struct cMoverTarget_s00c4_1d90 {  // defined in SPGonzago/SmallFunctions.cpp
+struct Obj0xc0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetAngularDir(V3_ const&);  // 0x00c41d90
 };
 struct cInteractionAgent_s00ab_f0b0;
@@ -251,8 +251,8 @@ bool Behavior::FUN_01033ea0(int value)
             Vector3 point;
             loco->pv14(((PlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&point, loco->pv11()));
             agent->mFlag130 = 0;
-            ((::cCreaturePart_s00c4_1d60*)loco)->SetStimulusTarget((*(V3_ const*)(G_STR_16DF2F8)));
-            ((::cMoverTarget_s00c4_1d90*)loco)->SetAngularDir((*(V3_ const*)(G_STR_16DF2F8)));
+            ((::cCreaturePart*)loco)->SetStimulusTarget((*(V3_ const*)(G_STR_16DF2F8)));
+            ((::Obj0xc0*)loco)->SetAngularDir((*(V3_ const*)(G_STR_16DF2F8)));
         }
     }
     return result;

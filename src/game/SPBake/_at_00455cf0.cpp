@@ -6,9 +6,9 @@ struct Fr0_00455cf0 {
 };
 #pragma pack(pop)
 
-struct D_00455cf0 { int FUN_00455cf0(int a4); };
+struct NodeValueVector { int ConstructFrom(int a4); };
 // @ 0x00455cf0
-int D_00455cf0::FUN_00455cf0(int a4)
+int NodeValueVector::ConstructFrom(int a4)
 {
     Fr0_00455cf0 fb;
     *(int*)(char*)(int)this = 0;

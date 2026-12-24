@@ -9,6 +9,10 @@
 #include "cSPUILayout.h"
 #include "Spui/SPUIHelpers.h"
 #include "Spui/cUIHints.h"
+#include "SP/cString.h"
+namespace EA { namespace UTFWin { class Image; }}
+struct Batch2D;
+struct IRenderMode;
 bool LanguageEquals(void const *, wchar_t const *);
 struct ICanvas2D;
 void DrawSquareWedge(ICanvas2D *, float, float, float, float, int, int, float, float, void *, float);
@@ -16,7 +20,7 @@ void SetCreatureDisplayMode(int, char);
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
 struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
-    unsigned int FUN_00ef0dc0();  // 0x00ef0dc0
+    unsigned int GetCurrentLayout();  // 0x00ef0dc0
 };
 namespace EA { namespace UTFWin { class IWindow; } }
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -34,7 +38,7 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
 extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
-extern "C" void* GetImageFromLayout(void* img);             // 0x00458de0
+namespace SPUIHelpers { void GetImageFromLayout(unsigned int); }
 extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
 extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
 extern "C" void FUN_00d48d30(void);                         // 0x00d48d30 (verb-tray refresh)
@@ -70,7 +74,6 @@ struct Avatar {
 };
 struct cTextObj {
     char pad[0x14];
-    const wchar_t* GetText();                               // 0x006b55c0
 };
 struct AbilityUI {
     char    pad0[0x14];
@@ -98,7 +101,7 @@ struct CombatHolder {
     char pad0[0x78];
     void* mField78;
 };
-extern CombatHolder* g_16c7aa4;                             // 0x016c7aa4
+extern "C" void* gpGlobalUI;
 struct AttackTargeter {};  // placeholder for the targeter object at 0x016c7aa4+0x78
 // The real function at 0x00f1b360 is PB::SetKind(int), defined in
 // _at_00f10000.cpp.  Reinterpret the member pointer so the call keeps the
@@ -112,7 +115,7 @@ inline bool CallSetKind(void* self, void* target) {
     u.pm = &PB::SetKind;
     return u.pf(self, target);
 }
-extern "C" cUIHints* FUN_0067cac0(unsigned hash);           // 0x0067cac0
+namespace SP { class cHintManager; cHintManager* HintManager(); }
 
 // The slice models the hint id as an argument of FUN_0067cac0 and calls a
 // zero-argument method on the result.  Retail passes that id to TriggerHint;
@@ -204,7 +207,6 @@ extern "C" cSPUILayout_s00d49b60* FUN_00d39000() throw(...);                    
 extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
 void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950
 extern cUIWindowFamily_s00d49b60* g_pUIWindowFamily;  // 0x0169e3ec
-extern cGlobalUI_s00d49b60* g_pGlobalUI;              // 0x016c7aa4
 // ---- items of slice s00d49b60 end
 
 // ---- items of slice s00d48010 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -436,11 +438,11 @@ void FUN_00d491b0(char param)
     cGameNounManager* mgr2 = SP::NounManager();
     Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)mgr2)->GetAvatar());
     AbilityUI* x = (AbilityUI*)av2->SlotB4(id);
-    void* img = GetImageFromLayout(x->mImage);
+    void* img = ((void* (*)(void* img))&SPUIHelpers::GetImageFromLayout)(x->mImage);
     // Call through the original slice's argument order while naming the real functions.
     typedef char (__cdecl *tSetWindowIconImage)(UIWindowInterface*, void*, int);
     ((tSetWindowIconImage)&SetWindowIconImage)((UIWindowInterface*)w, img, 0);
-    SetTooltipText((UIWindowInterface*)w, x->mText.GetText(), (void*)-1, 1);
+    SetTooltipText((UIWindowInterface*)w, ((SP::cString*)&x->mText)->c_str(), (void*)-1, 1);
 }
 
 // @ 0x00d49270
@@ -448,7 +450,7 @@ int FUN_00d49270(int param_1)
 {    GUIWidget* p = (GUIWidget*)FUN_00d1e610();
     if (p != 0) {
         if (SP::GetCurrentGameMode() == 0x1654c10) {
-            AttackTargeter* f = (AttackTargeter*)g_16c7aa4->mField78;
+            AttackTargeter* f = (AttackTargeter*)(*(CombatHolder**)&gpGlobalUI)->mField78;
             cGameNounManager* mgr = SP::NounManager();
             Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
             void* t = ((Simulator_cCreatureBase*)av)->ApplyCombatTarget();
@@ -641,42 +643,42 @@ void sPlayerUseAbility(int param)
         SelectAbility((int)param);
         return;
     case 2:
-        TriggerHintNoArg(FUN_0067cac0(0xc30cd054));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xc30cd054));
         return;
     case 3:
     case 4:
         if (SP::GetCurrentGameMode() != 0x1654c10) {
-            TriggerHintNoArg(FUN_0067cac0(0xcf540d88));
+            TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xcf540d88));
             return;
         }
         break;
     case 6:
-        TriggerHintNoArg(FUN_0067cac0(0x893133b0));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x893133b0));
         return;
     case 8:
-        TriggerHintNoArg(FUN_0067cac0(0x5b8e12c));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x5b8e12c));
         return;
     case 10:
         if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-            TriggerHintNoArg(FUN_0067cac0(0x55e2f180));
+            TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x55e2f180));
             return;
         }
-        TriggerHintNoArg(FUN_0067cac0(0x423b4b69));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x423b4b69));
         return;
     case 0xb:
-        TriggerHintNoArg(FUN_0067cac0(0xf9ff317c));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xf9ff317c));
         return;
     case 0xc:
-        TriggerHintNoArg(FUN_0067cac0(0x3b052a35));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x3b052a35));
         return;
     case 0xd:
-        TriggerHintNoArg(FUN_0067cac0(0xa551b66a));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xa551b66a));
         return;
     case 0xe:
-        TriggerHintNoArg(FUN_0067cac0(0xe3177a43));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xe3177a43));
         return;
     case 0xf:
-        TriggerHintNoArg(FUN_0067cac0(0xa0dfbc77));
+        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xa0dfbc77));
         break;
     }
 }
@@ -787,10 +789,10 @@ struct il2c_gm17 { void m(unsigned int, unsigned int); };
 typedef void (il2c_gm17::*il2c_gp17)(unsigned int, unsigned int);
 struct C_00830c80 { int FUN_00830c80(unsigned int); };
 struct C_00830d10 { int FUN_00830d10(unsigned int); };
-struct C_00830d30 { void FUN_00830d30(unsigned int, unsigned int); };
-struct C_00831170 { void FUN_00831170(unsigned int, unsigned int); };
-struct C_008311f0 { int FUN_008311f0(unsigned int, unsigned int); };
-struct C_008312f0 { void FUN_008312f0(unsigned int, unsigned int); };
+struct SPUIStdDrawable { void GetImageIconScale(unsigned int, unsigned int); };
+struct C_00831170 { void SetImageColor(unsigned int, unsigned int); };
+struct C_008311f0 { int SetImageIconColor(unsigned int, unsigned int); };
+struct C_008312f0 { void SetImageIconScale(unsigned int, float const *); };
 }  // namespace s00d49950
 
 // @ 0x00d49950
@@ -967,10 +969,10 @@ int FUN_00d49950(int a4, int a8)
                 t1138 = (int)(t1017);
                 t1139 = (int)((C_00830c80*)(t1138))->FUN_00830c80((unsigned int)(t1123));
                 t1142 = (int)(v_l24);
-                ((C_00831170*)(t1142))->FUN_00831170((unsigned int)(t1123), (unsigned int)(t1139));
+                ((C_00831170*)(t1142))->SetImageColor((unsigned int)(t1123), (unsigned int)(t1139));
                 t1146 = (int)((int)&v_l16);
                 t1147 = (int)(t1017);
-                ((C_00830d30*)(t1147))->FUN_00830d30((unsigned int)(t1146), (unsigned int)(t1123));
+                ((SPUIStdDrawable*)(t1147))->GetImageIconScale((unsigned int)(t1146), (unsigned int)(t1123));
                 t1151 = (float)((*(float*)&v_l16));
                 t1152 = (float)((*(float*)&v_l20));
                 t1153 = (int)(v_l24);
@@ -980,11 +982,11 @@ int FUN_00d49950(int a4, int a8)
                 t1156 = (float)(v_l12);
                 t1157 = (float)(t1156 * t1152);
                 v_l12 = (float)(t1157);
-                ((C_008312f0*)(t1153))->FUN_008312f0((unsigned int)(t1123), (unsigned int)(t1155));
+                ((C_008312f0*)(t1153))->SetImageIconScale((unsigned int)(t1123), (const float *)((unsigned int)(t1155)));
                 t1161 = (int)(t1017);
                 t1162 = (int)((C_00830d10*)(t1161))->FUN_00830d10((unsigned int)(t1123));
                 t1165 = (int)(v_l24);
-                t1027 = (int)((C_008311f0*)(t1165))->FUN_008311f0((unsigned int)(t1123), (unsigned int)(t1162));
+                t1027 = (int)((C_008311f0*)(t1165))->SetImageIconColor((unsigned int)(t1123), (unsigned int)(t1162));
                 t1123 = (int)(t1123 + (int)1);
             } while ((unsigned int)(t1123) < (unsigned int)8);
         }
@@ -1003,7 +1005,7 @@ void FUN_00d49b60(unsigned int nWinProc) {
       root = FUN_00cc8990();
       break;
     case 0x01654c10u:
-      root = ((cSPUILayout_s00d49b60*)((::Strategy*)g_pGlobalUI)->FUN_00ef0dc0());
+      root = ((cSPUILayout_s00d49b60*)((::Strategy*)(*(cGlobalUI_s00d49b60**)&gpGlobalUI))->GetCurrentLayout());
       break;
     default:
       root = 0;
@@ -1141,12 +1143,12 @@ extern "C" unsigned char g_0169e434[];
 struct C_00830c80 { int FUN_00830c80(unsigned int); };
 struct C_00830c90 { int FUN_00830c90(unsigned int, unsigned int); };
 struct C_00830cc0 { int FUN_00830cc0(unsigned int, unsigned int); };
-struct C_00830cf0 { int FUN_00830cf0(unsigned int); };
+struct C_00830cf0 { EA::UTFWin::Image *GetImageIcon(unsigned int); };
 struct C_00830d10 { int FUN_00830d10(unsigned int); };
-struct C_00830d30 { int FUN_00830d30(unsigned int, unsigned int); };
-struct C_00830d60 { int FUN_00830d60(unsigned int, unsigned int); };
-struct C_0095bb20 { int FUN_0095bb20(); };
-struct C_0095bc10 { int FUN_0095bc10(unsigned int); };
+struct SPUIStdDrawable { int GetImageIconScale(unsigned int, unsigned int); };
+struct C_00830d60 { float *GetImageIconOffset(float *, unsigned int); };
+} struct RenderCtx { int End2D(); }; namespace s00d49f80 { using ::RenderCtx;
+struct C_0095bc10 { Batch2D *Begin2D(IRenderMode *); };
 }  // namespace s00d49f80
 
 // @ 0x00d49f80
@@ -1412,7 +1414,7 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1130 = (float)(t1129 * v_l52);
         t1131 = (int)((int)(a4));
         v_l52 = (float)(t1130);
-        t1132 = (int)((C_0095bc10*)(t1131))->FUN_0095bc10((unsigned int)((int)0));
+        t1132 = (int)((C_0095bc10*)(t1131))->Begin2D((unsigned int)((int)0));
         t1135 = (float)(v_l60);
         t1136 = (float)(t1135 * v_l52);
         t1137 = (float)(v_l64);
@@ -1423,10 +1425,10 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1142 = (float)(t1141 + v_l40);
         DrawSquareWedge((ICanvas2D *)((unsigned int)(t1132)), (float)(t1142), (float)(t1140), (float)(t1138), (float)(t1136), (unsigned int)(t1119), (unsigned int)(t1119), (float)((float)(a12)), (float)((float)(a8)), (void *)((unsigned int)(t1088)), (float)((float)(0.05f)));
         t1146 = (int)((int)(a4));
-        ((C_0095bb20*)(t1146))->FUN_0095bb20();
+        ((RenderCtx*)(t1146))->End2D();
     }
     t1150 = (int)(t1032);
-    t1151 = (int)((C_00830cf0*)(t1150))->FUN_00830cf0((unsigned int)((int)0));
+    t1151 = (int)((C_00830cf0*)(t1150))->GetImageIcon((unsigned int)((int)0));
     t1154 = (int)(t1151);
     if (t1154 != (int)0) {
         t1155 = (int)(*(int*)((char*)(t1154) + 28));
@@ -1437,14 +1439,14 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1159 = (int)((int)&v_l72);
         t1160 = (int)(t1032);
         v_l60 = (float)(t1158);
-        t1161 = (int)((C_00830d30*)(t1160))->FUN_00830d30((unsigned int)(t1159), (unsigned int)((int)7));
+        t1161 = (int)((SPUIStdDrawable*)(t1160))->GetImageIconScale((unsigned int)(t1159), (unsigned int)((int)7));
         t1164 = (float)(*(float*)((char*)(t1161)));
         v_l56 = (float)(t1164);
         t1165 = (float)(*(float*)((char*)(t1161) + 4));
         t1166 = (int)((int)&v_l72);
         t1167 = (int)(t1032);
         v_l52 = (float)(t1165);
-        t1168 = (int)((C_00830d60*)(t1167))->FUN_00830d60((unsigned int)(t1166), (unsigned int)((int)7));
+        t1168 = (int)((C_00830d60*)(t1167))->GetImageIconOffset((float *)((unsigned int)(t1166)), (unsigned int)((int)7));
         t1171 = (float)(*(float*)((char*)(t1168)));
         *(float*)&(v_l48) = (float)(t1171);
         t1172 = (float)(*(float*)((char*)(t1168) + 4));
@@ -1453,7 +1455,7 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1174 = (int)((C_00830d10*)(t1173))->FUN_00830d10((unsigned int)((int)7));
         t1177 = (int)((int)(a4));
         t1178 = (int)(t1174);
-        t1179 = (int)((C_0095bc10*)(t1177))->FUN_0095bc10((unsigned int)((int)0));
+        t1179 = (int)((C_0095bc10*)(t1177))->Begin2D((unsigned int)((int)0));
         t1182 = (float)(v_l60);
         t1183 = (float)(t1182 * v_l52);
         t1184 = (float)(v_l64);
@@ -1464,7 +1466,7 @@ void FUN_00d49f80(int a4, float a8, float a12)
         t1189 = (float)(t1188 + v_l40);
         DrawSquareWedge((ICanvas2D *)((unsigned int)(t1179)), (float)(t1189), (float)(t1187), (float)(t1185), (float)(t1183), (unsigned int)(t1178), (unsigned int)(t1178), (float)((float)(a12)), (float)((float)(a8)), (void *)((unsigned int)(t1154)), (float)((float)(0.05f)));
         t1193 = (int)((int)(a4));
-        t1151 = (int)((C_0095bb20*)(t1193))->FUN_0095bb20();
+        t1151 = (int)((RenderCtx*)(t1193))->End2D();
     }
     return;
 }
@@ -1610,7 +1612,7 @@ extern "C" VTManager_s00d4a930* FUN_00957f30();          // 0x00957f30 UTFWin ma
 extern "C" bool  FUN_00d201f0(void* ability);            // 0x00d201f0 IsAbilityEnabled
 extern "C" void  FUN_00d4a5f0(void* ctx);                // 0x00d4a5f0 root-context setup
 extern "C" void  FUN_00d49300(int, bool);                // 0x00d49300 final panel activation
-extern "C" const float g_1485720;                        // 0x01485720 (1.0f)
+extern float const kOne;
 
 // @ 0x00d4a930
 void VerbTray_Update(void)
@@ -1658,7 +1660,7 @@ void VerbTray_Update(void)
             switch (SP::GetCurrentGameMode()) {
             case 0x1654c01: layout = (cSPUILayout*)FUN_00d39000(); break;
             case 0x1654c02: layout = (cSPUILayout*)FUN_00cc8990(); break;
-            case 0x1654c10: layout = (cSPUILayout*)((::Strategy*)g_16c7aa4)->FUN_00ef0dc0(); break;
+            case 0x1654c10: layout = (cSPUILayout*)((::Strategy*)(*(CombatHolder**)&gpGlobalUI))->GetCurrentLayout(); break;
             default: layout = 0; break;
             }
             VTWindow_s00d4a930* win =
@@ -1694,7 +1696,7 @@ void VerbTray_Update(void)
                     known = true;
                 }
             }
-            if (known && f == g_1485720) {
+            if (known && f == kOne) {
                 if (slot->mFlag)
                     win->Refresh();
             } else {

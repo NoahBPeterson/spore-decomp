@@ -160,7 +160,7 @@ long __stdcall FUN_006bba70(void* pThis, unsigned arg1, unsigned arg2, unsigned 
 }
 
 // @ 0x006bbb10
-int __cdecl FUN_006bbb10(HWND hwnd, IUnknownStub* p)
+int __cdecl UnregisterDropTarget(HWND hwnd, IUnknownStub* p)
 {
     RevokeDragDrop(hwnd);
     CoLockObjectExternal(p, 0, 1);

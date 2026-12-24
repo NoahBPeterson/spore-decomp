@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/_at_00fa0000.cpp  ??0cTerrainMeshListHolder@SP@@QAE@XZ  00faed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fa0000.cpp  ?Destroy@cTerrainMeshListHolder@SP@@QAEXXZ  00faeec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ??0cQuadBuffersPool@SP@@QAE@XZ  00faed90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?Destroy@cQuadBuffersPool@SP@@QAEXXZ  00faeec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?FUN_00faf890@cTerrainSphereQuad@@QAEXXZ  00faf890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?ComputeBounds@cRibbonFacePoly@SP@@QAEXXZ  00fafda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?BuildPatch@cRibbonFacePoly@SP@@QAEXXZ  00faff10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -10,7 +10,7 @@
 ../src/game/SPTerrain/_at_00fa0000.cpp  ?CopyBoxElems@@YAPAUBoxElem@@PBU1@0PAU1@@Z  00fad0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  _CopyBoxElemsChecked  00fad040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fa0000.cpp  _CopyBoxElemsBackward  00fad0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fa0000.cpp  ?Create@cTerrainMeshListHolder@SP@@QAEXPAXH@Z  00faeda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkVerticesDirty@cTerrainSphereQuad_s00fa_e800@SP@@QAEXHPBM@Z  00faf140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkIndicesDirty@cTerrainSphereQuad_s00fa_e800@SP@@QAEXHPBM@Z  00faf400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/_at_00fa0000.cpp  ?SetupTerrainMesh@SP@@YGXPAVVertexBuffer_s00fa_e800@graphics@rw@@PAVIndexBuffer_s00fa_e800@34@II@Z  00faef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?Create@cQuadBuffersPool@SP@@QAEXPAXH@Z  00faeda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkVerticesDirty@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHPBM@Z  00faf140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?MarkIndicesDirty@cTerrainSphereQuad_s00fa_a5c0@SP@@QAEXHPBM@Z  00faf400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fa0000.cpp  ?SetupTerrainMesh@SP@@YGXPAVVertexBufferRaw@@PAVIBuf@@II@Z  00faef10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

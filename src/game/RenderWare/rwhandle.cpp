@@ -2,8 +2,8 @@
 // match/slices/s011ebf70.  Built with VC .NET 2003 (cl 13.10): flags /vc71 /O2 /MD /Gy /EHsc /TP.
 
 #include "types.h"
+int Wrapper770(char *, unsigned int, ...);
 
-int   sprintf(char* dst, const char* fmt, ...);      // 0x011ea770  stream-path formatter
 
 // The package state singleton and the per-slot stream records.
 struct StreamFile;
@@ -84,7 +84,7 @@ StreamHandle* StreamHandle::open(const char* path, int flags, StreamFile* record
                 file = GetPackageState()->mEntries[i].mFile;
                 if (file->mOpened == 0) file->openRecord();
                 char buf[0x100];
-                sprintf(buf, "%s/%s", (const char*)name, path);
+                Wrapper770(buf, (unsigned int)("%s/%s"), (const char*)name, path);
                 void* owner = file->mOwner;
                 void** vtbl = *(void***)owner;
                 int (__thiscall* openFn)(void*, const char*, int, void*) =

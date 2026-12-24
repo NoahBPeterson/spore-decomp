@@ -33,6 +33,10 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
+struct RBNode; RBNode* RBTreeIncrement(RBNode* n);
+struct BasicString;
+int Vsnprintf8(char *, unsigned int, char const *, char *);
 namespace EA { namespace Trace { struct TempTraceHelperMap_s0092_5770; } }
 struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void v0a360(void*, void*);  // 0x00a0a360
@@ -64,8 +68,7 @@ using EA::COM::IUnknown32;
 using EA::Stopwatch;
 
 unsigned g_timeoutP = 0xffffffff;  // 0x0143dc78
-extern "C" int   Vsnprintf8(char* buf, size_t n, const char* fmt, void* ap);    // 0x938400
-extern "C" char DAT_01667bac;
+extern wchar_t gEmptyString16[];
 extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(sqrt, fabs)
@@ -190,8 +193,6 @@ inline const char* StrEnd(const char* p) {
     return p + strlen(p);
 }
 
-void* eastl_RBTreeIncrement(void* node);                             // 0x921580
-void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
 extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int color) throw(...); // 0x9216a0
 void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
 
@@ -412,10 +413,10 @@ class ServerBase : public IServer, public ITracer {
     ~ServerBase();
 };
 
-class LogManager : public ServerBase {
+class TraceServer : public ServerBase {
  public:
-    LogManager();
-    ~LogManager();
+    TraceServer();
+    ~TraceServer();
     void RefreshAsserts();  // 0x697bb0
     void SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c);
     eastl::WString mName0;          // +0x68
@@ -462,7 +463,7 @@ struct LogFormatterFancyFlags_s697c40 {
 };
 
 // Out-of-line string assign used by LogReporter::SetName (0x00924010).
-struct EaStringOps_s924010 { void assign(const char* first, const char* last); };  // 0x00454cb0
+struct EaStringOps_s924010 { BasicString *assign(char const *first, char const *last); };  // 0x00454cb0
 struct LogNameSink6_s924010 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void SetName(const char* name); };
 struct LogNameSink5_s924010 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void SetName(const char* name); };
 
@@ -516,7 +517,7 @@ int LogServerState::ShouldLog(unsigned int category)
 
 // @ 0x00697bb0
 namespace EA { namespace Trace {
-void LogManager::RefreshAsserts()
+void TraceServer::RefreshAsserts()
 {
     struct AssertLock {
         EA::Thread::Mutex* m_;
@@ -557,7 +558,7 @@ void ServerDefaults_s697c40::InitDefaults()
 
 // @ 0x00697e00
 namespace EA { namespace Trace {
-LogManager::LogManager()
+TraceServer::TraceServer()
 {
     mbField98 = true;
     ((EA::Trace::TempTraceHelperMap_s0092_5770*)&mHelperMap)->Init();
@@ -566,7 +567,7 @@ LogManager::LogManager()
 
 // @ 0x00697ee0
 namespace EA { namespace Trace {
-LogManager::~LogManager()
+TraceServer::~TraceServer()
 {
     ((EA::Trace::TempTraceHelperMap_s0092_5770*)&mHelperMap)->Destroy();
 }
@@ -576,7 +577,7 @@ LogManager::~LogManager()
 namespace EA { namespace Trace {
 ILogManager* GetLogManager()
 {
-    LogManager* p = new ("Debug/EATrace/LogManager", 0, 0, 0, 0) LogManager;
+    TraceServer* p = new ("Debug/EATrace/TraceServer", 0, 0, 0, 0) TraceServer;
     p->Init();
     return (ILogManager*)p->AsTracer();
 }
@@ -584,7 +585,7 @@ ILogManager* GetLogManager()
 
 // @ 0x00698030
 namespace EA { namespace Trace {
-void LogManager::SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c)
+void TraceServer::SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c)
 {
     ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName0)->assign(a, a + eastl::WStrlen(a));
     ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName1)->assign(b, b + eastl::WStrlen(b));
@@ -659,7 +660,7 @@ unsigned EA::Trace::ServerTracer::TraceVaList(const EA::Trace::TraceHelper* send
         return 0;
     }
     unsigned r = 0;
-    int n = Vsnprintf8(buf, 0x100, fmt, ap);
+    int n = Vsnprintf8(buf, 0x100, fmt, (char *)ap);
     buf[255] = 0;
     if (n >= -1) {
         if (n >= 0 && n < 0x100) {
@@ -678,7 +679,7 @@ unsigned EA::Trace::ServerTracer::TraceVaList(const EA::Trace::TraceHelper* send
                     mpHeapBuffer = (char*)operator new[]((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
                 }
             }
-            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
+            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, (char *)ap);
             mpHeapBuffer[mnHeapBufferSize - 1] = 0;
             if (n >= -1) {
                 r = TraceString(sender, mpHeapBuffer);
@@ -903,8 +904,8 @@ __declspec(noinline) void EA::Trace::RBTreeMap::DoNukeSubtree(EA::Trace::RBNode*
 EA::Trace::RBNode** EA::Trace::RBTreeMap::erase(EA::Trace::RBNode** outNext, EA::Trace::RBNode* pos)
 {
     mnSize--;
-    EA::Trace::RBNode* next = (EA::Trace::RBNode*)eastl_RBTreeIncrement(pos);
-    eastl_RBTreeErase(pos, &mAnchor);
+    EA::Trace::RBNode* next = (EA::Trace::RBNode*)((void* (*)(void* node))&RBTreeIncrement)(pos);
+    ((void (*)(void* z, void* anchor))&eastl::RBTreeErase)(pos, &mAnchor);
     mpAllocator->Free(pos, 0x18);
     *outNext = next;
     return outNext;
@@ -927,7 +928,7 @@ bool EA::Trace::LogFilterGroupLevels::RemoveGroupLevel(char const * name)
         eastl::rbtree_node_base* end = &mGroupLevelMap.mAnchor;
         for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft, *itEnd = (EA::Trace::RBNode*)end;
              n != itEnd;
-             n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
+             n = (EA::Trace::RBNode*)((void* (*)(void* node))&RBTreeIncrement)(n))
             operator delete((void*)n->mpKey);
         eastl::rbtree_node_base* root = mGroupLevelMap.mAnchor.mpNodeParent;
         EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
@@ -1136,9 +1137,9 @@ EA::Trace::LogReporter::LogReporter(char const * name)
     mIsEnabled = true;
     mnRefCount = 0;
     eastl::basic_string<char>* s = &mName;
-    s->mpBegin = &DAT_01667bac;
-    s->mpEnd = &DAT_01667bac;
-    s->mpCapacity = &DAT_01667bac + 1;
+    s->mpBegin = &(*(char*)&gEmptyString16);
+    s->mpEnd = &(*(char*)&gEmptyString16);
+    s->mpCapacity = &(*(char*)&gEmptyString16) + 1;
     mName.assign(name, name + strlen(name));
     if (mFilter.mpObject)
         mFilter.mpObject->SetName(name);
@@ -1317,9 +1318,9 @@ EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
     if (p) {
         *(void**)p = g_vtbl_LogFilterGroupLevels;
         p->mnRefCount = 0;
-        p->mName.mpBegin = &DAT_01667bac;
-        p->mName.mpEnd = &DAT_01667bac;
-        p->mName.mpCapacity = &DAT_01667bac + 1;
+        p->mName.mpBegin = &(*(char*)&gEmptyString16);
+        p->mName.mpEnd = &(*(char*)&gEmptyString16);
+        p->mName.mpCapacity = &(*(char*)&gEmptyString16) + 1;
         p->mGlobalLevel = 1;
         ICoreAllocator* a = (ICoreAllocator*)GetDefaultAllocatorX();
         EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&p->mGroupLevelMap;
@@ -1343,7 +1344,7 @@ EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
     eastl::rbtree_node_base* n = tree->mAnchor.mpNodeLeft;
     while (n != &tree->mAnchor) {
         r->AddGroupLevel(((EA::Trace::RBNode*)n)->mpKey, ((EA::Trace::RBNode*)n)->mnValue);
-        n = (eastl::rbtree_node_base*)eastl_RBTreeIncrement(n);
+        n = (eastl::rbtree_node_base*)((void* (*)(void* node))&RBTreeIncrement)(n);
     }
     return r;
 }
@@ -1608,3 +1609,6 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
 
 // @ 0x0120d2f0 __unwindfunclet$?InitDefaults@ServerDefaults_s697c40@Trace@EA@@QAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00697c40)
+
+// Globals this file owns
+const unsigned int g_mutexInfiniteWait = 0xffffffffu;   // 0x01408228

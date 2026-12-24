@@ -14,6 +14,11 @@ extern "C" char g_13f2150[];
 
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 
 // The wide basic_string::assign(first, last) (retail 0x00423650) is an inline COMDAT specialization in
 // SPCinematicManager.cpp, so the link report's strong-definition list omits it. Define it here as well so this
@@ -54,7 +59,6 @@ namespace EA {
 namespace IO {
 }
 namespace Thread {
-void ThreadSleep(uint32_t* ms);
 }
 }
 
@@ -255,7 +259,6 @@ struct SectionListAnchor {
     SectionListNode* mpPrev;  // +0x04
 };
 
-MapNode* __cdecl RBTreeIncrement(MapNode* node);                // 0x00921580
 
 struct FileStreamRaw {
     char mData[0x22c];
@@ -403,7 +406,7 @@ bool IniFileImpl::Open(uint32_t flags)
             if (now >= start)
                 return false;
             uint32_t ms = 250;
-            EA::Thread::ThreadSleep(&ms);
+            EA::Thread::ThreadSleep(*(const unsigned int*)&ms);
             if (static_cast<EA::IO::FileStream*>(mpStream)->Open(
                     access, (flags & 2) ? 3 : 2, ~(access >> 1) & 1, 0)) {
                 mbFileIsOpenForWriting = static_cast<uint8_t>((access >> 1) & 1);
@@ -836,9 +839,7 @@ bool IniFileImpl::SectionExists(wchar_t* name)
 // the complete 2008 source.  All local names carry a _s00934260 suffix so they are not copies of
 // the header classes.
 extern "C" void EASTL_allocator_deallocate(void* p);                        // 0x00f47380
-struct rbtree_node_base_s00934260;
-rbtree_node_base_s00934260* RBTreeIncrement_s00934260(const rbtree_node_base_s00934260* pNode);  // 0x00921580
-rbtree_node_base_s00934260* RBTreeDecrement_s00934260(const rbtree_node_base_s00934260* pNode);  // 0x009215c0
+eastl::rbtree_node_base* RBTreeIncrement_s00934260(const eastl::rbtree_node_base* pNode);  // 0x00921580
 
 namespace eastl_00934260 {
 
@@ -928,22 +929,16 @@ template <typename T1, typename T2> struct pair_s00934260 {
 
 }  // namespace eastl_00934260
 
-struct rbtree_node_base_s00934260 {
-    rbtree_node_base_s00934260* mpNodeRight;
-    rbtree_node_base_s00934260* mpNodeLeft;
-    rbtree_node_base_s00934260* mpNodeParent;
-    char mColor;
-};
 enum RBTreeSide_s00934260 { kRBTreeSideLeft_s00934260, kRBTreeSideRight_s00934260 };
-void RBTreeInsert_s00934260(rbtree_node_base_s00934260* pNode, rbtree_node_base_s00934260* pNodeParent,
-                            rbtree_node_base_s00934260* pNodeAnchor, RBTreeSide_s00934260 insertionSide);  // 0x009216a0
+void RBTreeInsert_s00934260(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pNodeParent,
+                            eastl::rbtree_node_base* pNodeAnchor, RBTreeSide_s00934260 insertionSide);  // 0x009216a0
 struct C_00933e50_s00934260 {
     void FUN_00933e50(void* pOut, void* pNodeParent, const void* pValue, bool bForceToLeft);  // 0x00933e50
 };
 
 namespace eastl_00934260 {
 
-template <typename V> struct rbtree_node_s00934260 : public rbtree_node_base_s00934260 { V mValue; };
+template <typename V> struct rbtree_node_s00934260 : public eastl::rbtree_node_base { V mValue; };
 template <typename V> struct rbtree_iterator_s00934260 {
     rbtree_node_s00934260<V>* mpNode;
     rbtree_iterator_s00934260() : mpNode(0) {}
@@ -964,7 +959,7 @@ public:
     typedef K key_type;
     typedef E extract_key;
     C mCompare;
-    rbtree_node_base_s00934260 mAnchor;
+    eastl::rbtree_node_base mAnchor;
     size_t mnSize;
     allocator_s00934260 mAllocator;
 
@@ -1012,7 +1007,7 @@ typename rbtree_s00934260<K, V, C, E>::iterator rbtree_s00934260<K, V, C, E>::fi
 {
     extract_key extractKey;
     node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
-    rbtree_node_base_s00934260* pRangeEnd = &mAnchor;
+    eastl::rbtree_node_base* pRangeEnd = &mAnchor;
     while (pCurrent) {
         if (!mCompare(extractKey(pCurrent->mValue), key)) {
             pRangeEnd = pCurrent;
@@ -1030,7 +1025,7 @@ typename rbtree_s00934260<K, V, C, E>::iterator rbtree_s00934260<K, V, C, E>::lo
 {
     extract_key extractKey;
     node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
-    rbtree_node_base_s00934260* pRangeEnd = &mAnchor;
+    eastl::rbtree_node_base* pRangeEnd = &mAnchor;
     while (pCurrent) {
         if (!mCompare(extractKey(pCurrent->mValue), key)) {
             pRangeEnd = pCurrent;
@@ -1077,7 +1072,7 @@ rbtree_s00934260<K, V, C, E>::DoInsertValue(const value_type& value, true_type)
     pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != (node_type*)mAnchor.mpNodeLeft)
-            pLowerBound = (node_type*)::RBTreeDecrement_s00934260(pLowerBound);
+            pLowerBound = (node_type*)eastl::RBTreeDecrement(pLowerBound);
         else {
             node_type* pResult;
             DoInsertValueImplExt((iterator*)&pResult, pLowerBound, value, false);
@@ -1370,7 +1365,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
                 anchor.mpPrev->mpNext = pList;
                 anchor.mpPrev = pList;
             }
-            node = RBTreeIncrement(node);
+            node = (MapNode *)(RBTreeIncrement((RBNode *)node));
         }
 
         uint32_t local = 0;

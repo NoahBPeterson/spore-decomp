@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14771e0[];
-extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -34,6 +33,7 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <new>
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int GetGameplayMarkerClassId(unsigned int);  // 0x00d15b30
@@ -746,7 +746,6 @@ extern int g_1440aec;
 __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
-extern char gEmptyString[];   // 0x01667bac
 }
 namespace eastl {
 class allocator_s00d1_a2b0 { public:
@@ -758,6 +757,7 @@ class allocator_s00d1_a2b0 { public:
     void deallocate(void* p, unsigned int) { operator delete[](p); }
 };
 }
+extern wchar_t gEmptyString16[];
 namespace eastl {
 template <class T> struct basic_string_s00d1_a2b0 {
     T* mpBegin;
@@ -776,9 +776,9 @@ template <class T> struct basic_string_s00d1_a2b0 {
         return (unsigned int)(pCurrent - p);
     }
     void AllocateSelf() {
-        mpBegin = (T*)gEmptyString;
-        mpEnd = (T*)gEmptyString;
-        mpCapacity = (T*)gEmptyString + 1;
+        mpBegin = (T*)gEmptyString16;
+        mpEnd = (T*)gEmptyString16;
+        mpCapacity = (T*)gEmptyString16 + 1;
     }
     void AllocateSelf(unsigned int n) {
         if (n > 1) {
@@ -959,7 +959,6 @@ namespace SP {
 bool GetPropertyAsString8(PropertyList* pList, uint32_t propID, eastl::string8_s00d1_a2b0& dst);   // 0x006a13b0
 }
 namespace SP {
-bool GetPropertyAsUint32Array(PropertyList* pList, uint32_t propID, uint32_t& count, uint32_t*& pArray);   // 0x006a0840
 }
 namespace SP {
 namespace {
@@ -1190,15 +1189,14 @@ public:
 // ---- items of slice s00d1a2b0 end
 
 // ---- items of slice s00d178a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void operator_delete__(void* p);            // 0x00f47380
 extern uint8_t    g_169dc20;                       // 0x0169dc20  "herd needs an update" flag
 extern float      g_f169dc94;                      // 0x0169dc94  two pi
-extern float      g_f1470f1c;                      // 0x01470f1c  2.0f
+extern const float g_f1470f1c;                      // 0x01470f1c  2.0f
 extern float      g_f1582664;                      // 0x01582664  half turn
 namespace eastl {
 class allocator_s00d1_78a0 {
 public:
-    void deallocate(void* p, unsigned int) { operator_delete__(p); }
+    void deallocate(void* p, unsigned int) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -1503,9 +1501,9 @@ template <class T> struct basic_string_s00d1_8df0 {
     ~basic_string_s00d1_8df0() { DeallocateSelf(); }
 
     void AllocateSelf() {
-        mpBegin = (T*)gEmptyString;
-        mpEnd = (T*)gEmptyString;
-        mpCapacity = (T*)gEmptyString + 1;
+        mpBegin = (T*)gEmptyString16;
+        mpEnd = (T*)gEmptyString16;
+        mpCapacity = (T*)gEmptyString16 + 1;
     }
     void DoFree(T* p, unsigned int n) {
         if (p)
@@ -1649,9 +1647,9 @@ struct string16_s00d1_97a0 {
     uint32_t mAllocator;
     string16_s00d1_97a0()
     {
-        mpBegin = (wchar_t*)eastl::gEmptyString;
-        mpEnd = (wchar_t*)eastl::gEmptyString;
-        mpCapacity = (wchar_t*)eastl::gEmptyString + 1;
+        mpBegin = (wchar_t*)gEmptyString16;
+        mpEnd = (wchar_t*)gEmptyString16;
+        mpCapacity = (wchar_t*)gEmptyString16 + 1;
     }
     ~string16_s00d1_97a0() { DeallocateSelf(); }
     void DeallocateSelf();   // 0x00933960
@@ -1949,7 +1947,7 @@ IMessageServer* MessageServer_s00d1_97a0();                      // 0x0067dcc0
 cEditMode* GetEditMode();                             // 0x00d1bf00
 extern "C" void* Renderer_0067dd50();                 // 0x0067dd50
 void PrepareDialog();                                 // 0x00b908c0
-extern "C" int FUN_00b5b820();                        // 0x00b5b820
+extern "C" int GetCurrentGameModeAlt();                        // 0x00b5b820
 void EnterGameMode(int mode);                         // 0x00ba1c60
 extern "C" char FUN_00b931c0(void* self, int type, int id);   // 0x00b931c0
 void SaveScenario(const wchar_t* pName);              // 0x00d1cb00
@@ -2249,7 +2247,6 @@ public:
 // ---- items of slice s00d18df0_b begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <class T> inline const T& EastlMax(const T& a, const T& b) { return (a < b) ? b : a; }
 namespace eastl {
-extern wchar_t gEmptyString16[];                         // 0x01667bac
 }
 namespace eastl {
 class allocator_s00d1_8df0__b {
@@ -2597,8 +2594,6 @@ struct IResourceManagerForGrid {
 } }
 EA::ResourceMan::IResourceManagerForGrid* GetManagerForGrid();   // 0x0067dcd0
 extern void* g_013f662c[];                              // 0x013f662c  property-filter vtable
-extern void* g_013eb394[];                              // 0x013eb394  base-filter vtable
-extern wchar_t g_01667bac[];                            // 0x01667bac  eastl::gEmptyString16
 
 class string16ForGrid {
   public:
@@ -2608,9 +2603,9 @@ class string16ForGrid {
      int mAllocator;         // +0x0c
 
      string16ForGrid() {
-         mpBegin = g_01667bac;
-         mpEnd = g_01667bac;
-         mpCapacity = g_01667bac + 1;
+         mpBegin = gEmptyString16;
+         mpEnd = gEmptyString16;
+         mpCapacity = gEmptyString16 + 1;
      }
      ~string16ForGrid() {
          if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2) {
@@ -2671,7 +2666,6 @@ class cGameEditInputStrategyForGrid {
 
 // ---- support for 0x00d18cd0 / 0x00d18d60 (slice s00d18200) ----
 namespace eastl {
-extern char gEmptyStringForHeap[];   // 0x01667bac
 
 class allocatorForHeap { public:
     void* allocate(unsigned int n) {
@@ -2693,9 +2687,9 @@ template <class T> struct basic_stringForHeap {
     ~basic_stringForHeap() { DeallocateSelf(); }
 
     void AllocateSelf() {
-        mpBegin = (T*)gEmptyStringForHeap;
-        mpEnd = (T*)gEmptyStringForHeap;
-        mpCapacity = (T*)gEmptyStringForHeap + 1;
+        mpBegin = (T*)gEmptyString16;
+        mpEnd = (T*)gEmptyString16;
+        mpCapacity = (T*)gEmptyString16 + 1;
     }
     T* DoAllocate(unsigned int n) { return (T*)mAllocator.allocate(n * sizeof(T)); }
     __declspec(noinline) void AllocateSelf(unsigned int n) {
@@ -3313,7 +3307,7 @@ struct cString8_s00d16620 {
     char* mpEnd;                                 // 0x04
     char* mpCapacity;                            // 0x08
     void* mAllocator;                            // 0x0c
-    ~cString8_s00d16620() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin); }
+    ~cString8_s00d16620() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     const char* c_str() const { return mpBegin; }
 };
 extern "C" cString8_s00d16620 __cdecl ConvertToString8_s00d16620(const void* pItem);  // 0x0093c570
@@ -3783,6 +3777,7 @@ u32 cGameEditInputStrategyForMarkerDefs::FUN_00d16820()
     }
     return 0;
 }
+extern "C" void* g_13eb394[];
 
 // @ 0x00d16960
 void cGameEditInputStrategyForGrid::PopulateLoadDialogGridWithLevels()
@@ -3812,7 +3807,7 @@ void cGameEditInputStrategyForGrid::PopulateLoadDialogGridWithLevels()
             mGridFileList->v1a4(0, nRow, name.c_str(), 0, 1, 0);
         }
 
-        filter.mpVtbl = g_013eb394;
+        filter.mpVtbl = g_13eb394;
         if (keys.mpBegin) {
             if (((int*)keys.mpBegin)[-1]) operator delete[](keys.mpBegin);
         }
@@ -3837,7 +3832,7 @@ void cGameEditInputStrategyForGrid::PopulateLoadDialogGridWithLevels()
             mGridFileList->v1a4(0, nRow, name.c_str(), 0, 1, 0);
         }
 
-        filter.mpVtbl = g_013eb394;
+        filter.mpVtbl = g_13eb394;
         if (keys.mpBegin) {
             if (((int*)keys.mpBegin)[-1]) operator delete[](keys.mpBegin);
         }
@@ -3855,8 +3850,8 @@ void cGameEditInputStrategy::SetPlanet(const cVec3i* planet)
     mPlanetF8 = *planet;
     if (mpField7c != 0) {
         cWString str;
-        str.mpBegin = (void*)g_1667bac;
-        str.mpEnd = (void*)g_1667bac;
+        str.mpBegin = gEmptyString16;
+        str.mpEnd = gEmptyString16;
         str.mpCap = (void*)g_1667bae;
         if (planet->y != 0)
             VT_7C_2(ObjectError(), (void*)planet, &str);
@@ -4174,9 +4169,9 @@ void cGameEditInputStrategy_s00d1_6f40::AddGameplayMarkerValue(int type, uint32_
     text->v18(0x15a4361);
 
     WStringForMarkers label;
-    label.mpBegin = (wchar_t*)g_1667bac;
-    label.mpEnd = (wchar_t*)g_1667bac;
-    label.mpCapacity = (wchar_t*)g_1667bac + 1;
+    label.mpBegin = (wchar_t*)gEmptyString16;
+    label.mpEnd = (wchar_t*)gEmptyString16;
+    label.mpCapacity = (wchar_t*)gEmptyString16 + 1;
     if (type == 9 || type == 10)
         label.sprintf(L"%d", *value);
     else if (type == 13)
@@ -4197,7 +4192,7 @@ void cGameEditInputStrategy_s00d1_6f40::AddGameplayMarkerValue(int type, uint32_
     *posX += 80.0f;                                // 0x014763c4
     mpScrollBarA8->vd8(text->v10());
     if (label.mpCapacity - label.mpBegin > 1 && label.mpBegin != 0)
-        operator_delete__(label.mpBegin);
+        operator delete[](label.mpBegin);
     text->v04();
 }
 
@@ -4962,7 +4957,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         return true;
     case 0x29fe4ed:
         PrepareDialog();
-        EnterGameMode(FUN_00b5b820());
+        EnterGameMode(GetCurrentGameModeAlt());
         return true;
     case 0x36c46d4:
         CommitChangesToGameplayMarker(RotateObject(&mpSelectedObject), true);
@@ -5080,6 +5075,7 @@ template void sort<uint32_t*, cPropertyListNameSort_s00d1_78a0>(
 template <> void sort<uint32_t*, SP::cPropertyListNameSort>(
     uint32_t*, uint32_t*, SP::cPropertyListNameSort);
 }  // namespace eastl
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); }
 
 // @ 0x00d1a2b0
 namespace SP {
@@ -5165,7 +5161,7 @@ void cGameEditInputStrategy_s00d1_a2b0::ShowGameplayMarkerProperties(cCommandGam
         if (pNoun && pNoun->mpPropList) {
             uint32_t triggerCount = 0;
             uint32_t* pTriggers = 0;
-            if (GetPropertyAsUint32Array(pNoun->mpPropList, 0x3d03b03, triggerCount, pTriggers)) {
+            if (SP::GetPropertyAsUint32Array((cPropertyList const*)(pNoun->mpPropList), (unsigned int)(0x3d03b03), (unsigned int)(triggerCount), (unsigned int*)(pTriggers))) {
                 IdVector ids;
                 PropertyManager_s00d1_a2b0()->GetPropertyListIDs(0x3cddc79, ids);
                 eastl::sort(ids.mpBegin, ids.mpEnd, cPropertyListNameSort(0x3cddc79));
@@ -5931,4 +5927,14 @@ void cGameEditInputStrategy_s00d1_afe0::DestroyFields()
     mpVtable40 = (void*)0x13eb938;
     IMessageHandler::SetVtable((void*)0x13eb394);
     cInputStrategyBase_s00d1_afe0::SetVtable((void*)0x14771e0);
+}
+
+// Globals this file owns
+Vector3 g_v1582674;   // 0x01582674
+uint8_t gEditorFlag20;   // 0x0169dc20
+Vector3 g_v169dc88;   // 0x0169dc88
+namespace port_00d1afe0 {
+Vector3 gMarkerDragStart;   // 0x0167ae08
+Vector3 gMarkerDragCurrent;   // 0x0167ae14
+int gLevelEditorHotloadCount;   // 0x0169dc24
 }

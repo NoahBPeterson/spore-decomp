@@ -97,7 +97,7 @@ enum BackgroundAttachment { kBackgroundScroll = 0, kBackgroundFixed = 1 };
 namespace EA {
 namespace XHTML {
 namespace Style {
-class FontMetrics { public:
+struct FontMetrics { public:
     float mfFontSize, mfEmSize, mfExSize, mfAscent, mfDescent;
 };
 }

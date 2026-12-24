@@ -91,11 +91,11 @@ typedef int intptr_t;
 #define nullptr 0
 class IRefCounted {
 public:
-    virtual void AddRef();                      // 0x00
-    virtual void Release();                     // 0x04
-    virtual void v08();
-    virtual void* Query(const void* pType);     // 0x0c
-    virtual void v10();
+    virtual void AddRef() = 0;                      // 0x00
+    virtual void Release() = 0;                     // 0x04
+    virtual void v08() = 0;
+    virtual void* Query(const void* pType) = 0;     // 0x0c
+    virtual void v10() = 0;
 };
 class cEffectInfo : public IRefCounted {
 public:

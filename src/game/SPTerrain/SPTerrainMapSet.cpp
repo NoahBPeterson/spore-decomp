@@ -54,10 +54,10 @@ class cHeightRanges {
 
     cHeightRanges();                                                   // 0x00f92540
     ~cHeightRanges() { operator delete[](mpData); mpData = 0; }
-    unsigned short* At(int, int, int, int);                            // 0x00f63da0
+    unsigned short* CellIndex(int, int, int, int);                            // 0x00f63da0
     int  Merge(int level, int index, int x0, int y0, int x1, int y1);  // 0x00f925b0
     void Build(cTerrainMapU16*, int, int, int, int, int);              // 0x00f92e30
-    void Set(cTerrainMapU16*, int, const float*);                      // 0x00f92ff0
+    void FlushRect(cTerrainMapU16*, int, const float*);                      // 0x00f92ff0
 };
 }  // namespace SP
 
@@ -183,7 +183,7 @@ void cTerrainMapSet::GetHeightRange(int level, int face, int x, int y, float* ou
             level -= sh;
             y >>= sh;
         }
-        unsigned short* p = mHeightRanges->At(level, face, x, y);
+        unsigned short* p = mHeightRanges->CellIndex(level, face, x, y);
         *outMin = static_cast<float>(static_cast<int>(p[0] - 0x8000)) * 3.0518509447574615e-05f;
         *outMax = static_cast<float>(static_cast<int>(p[1] - 0x8000)) * 3.0518509447574615e-05f;
     } else {
@@ -356,7 +356,7 @@ struct Point_00f92ff0
     Point_00f92ff0(float ax, float ay) : x(ax), y(ay) {}
 };
 // @ 0x00f92ff0
-void cHeightRanges::Set(cTerrainMapU16* map, int faceIdx, const float* v)
+void cHeightRanges::FlushRect(cTerrainMapU16* map, int faceIdx, const float* v)
 {
     const Point_00f92ff0 lo(SseClamp01(v[0]), SseClamp01(v[1]));
     const Point_00f92ff0 hi(SseClamp01(v[2]), SseClamp01(v[3]));

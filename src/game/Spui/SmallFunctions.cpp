@@ -367,7 +367,7 @@ extern "C" void* FUN_007fe950(VObj* const& p) throw(...) {
 }
 
 // @ 0x007fe970
-void* FUN_007fe970(VObj* p) {
+void* CastPlantUnk_s0105_aa50(VObj* p) {
     if (p) return p->v3(0xee3f516eu);
     return 0;
 }
@@ -385,8 +385,8 @@ bool ISimTicker_s0080_1400::SmoothTickToggle() { return field; }
 
 // @ 0x008014a0
 extern char vt_008014a0[];
-struct Obj008014a0 { void* vp;  unsigned f; Obj008014a0* init(); };
-Obj008014a0* Obj008014a0::init() { f = 0; vp = vt_008014a0; return this; }
+struct CmdObjBase { void* vp;  unsigned f; CmdObjBase* BaseCtor(); };
+CmdObjBase* CmdObjBase::BaseCtor() { f = 0; vp = vt_008014a0; return this; }
 
 // @ 0x008014b0
 extern char g_01416f14[];
@@ -395,12 +395,12 @@ void S_008014b0::f() { v = (int)g_01416f14; }
 
 // @ 0x00801930
 struct T_00801930 { virtual void v0(int,int){} virtual void v1(int,int){} virtual void v2(int,int){} virtual void v3(int,int){} virtual void v4(int,int){} virtual void v5(int,int){} virtual void v6(int,int){} virtual void v7(int,int){} virtual void v8(int,int){} virtual void v9(int,int){} virtual void v10(int,int){} virtual void v11(int,int){} virtual void v12(int,int){} virtual void v13(int,int){} virtual void v14(int,int){} virtual void v15(int,int){} virtual void v16(int,int){} virtual void v17(int,int){} virtual void v18(int,int){} virtual void v19(int,int){} virtual void v20(int,int){} virtual void v21(int,int){} virtual void v22(int,int){} virtual void v23(int,int){} virtual void v24(int,int){} virtual void v25(int,int){} virtual void v26(int,int){} virtual void v27(int,int){} virtual void v28(int,int){} virtual void v29(int,int){} virtual void v30(int,int){} virtual void v31(int a,int b){} };
-struct CursorTable_s0080_1930 {
+struct CursorTable {
   virtual void c0();
   char pad0[61]; char f; char pad1[10]; T_00801930* p;
   void SetFlag(int b);
 };
-void CursorTable_s0080_1930::SetFlag(int b) { f = (char)b; if (p) p->v31(1, b); }
+void CursorTable::SetFlag(int b) { f = (char)b; if (p) p->v31(1, b); }
 
 // @ 0x00804820
 #pragma pack(push, 1)
@@ -447,9 +447,9 @@ char* cSPUILayout_s0081_00c0::GetObjects() { return field + 0x64; }
 // @ 0x00810570
 #pragma pack(push, 1)
 struct D_00810570 { char pad[0x88]; int field; };
-struct XLayout_s0081_0570 { char pad[0x14]; D_00810570* p; int GetWin(); };
+struct cSPUILayout_s00e1_8600 { char pad[0x14]; D_00810570* p; int GetWin(); };
 #pragma pack(pop)
-int XLayout_s0081_0570::GetWin() { return p ? p->field : 0; }
+int cSPUILayout_s00e1_8600::GetWin() { return p ? p->field : 0; }
 
 // @ 0x00812d80
 #pragma pack(push, 1)
@@ -485,3 +485,6 @@ void ResourceRequest_s0083_6480::SetStream(RefObj* q) {
     RefObj* old = field;
     if (q != old) { if (q) q->v1(); field = q; if (old) old->v2(); }
 }
+
+// Globals this file owns
+unsigned int g_015fcc48;   // 0x015fcc48

@@ -27,6 +27,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "SP/SPUILayoutHelpers.h"
+namespace SP { bool HashBytes(void const *, unsigned int); }
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace eastl { struct rbtree_node_base; }
@@ -59,7 +60,6 @@ struct VariantConstructor {
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
 extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst) throw(...);                                                 // 0x00593840
-bool ReadByteStream(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
 extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
 extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
 extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692760
@@ -143,17 +143,17 @@ struct WrStr8 : public String8Buffer {
 
 WrStr8 ConvertToString8Ret(const void* in);                                                              // 0x0093c570
 
-struct String16Buffer {
+struct WString16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
 
     void AppendNChar(int count, wchar_t ch);                                                             // 0x0042d2e0
-    int find(wchar_t ch, int pos);                                                                       // 0x004f6ab0
+    unsigned int find(wchar_t ch, unsigned int pos) const;                                                                       // 0x004f6ab0
     void DeallocateSelf();                                                                               // 0x00933960
 };
 
-struct WrStr16 : public String16Buffer {
+struct WrStr16 : public WString16 {
     eastl::allocator mAllocator;
     WrStr16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     ~WrStr16() throw() { DeallocateSelf(); }
@@ -179,7 +179,7 @@ struct ResourceManagerVtbl {
 };
 
 bool __stdcall ReadString8FromStream(EA::IO::IStream* reader, String8Buffer* str);                       // 0x00a17a00
-bool __stdcall ReadString16FromStream(EA::IO::IStream* reader, String16Buffer* str);                     // 0x00a18d20
+bool __stdcall ReadString16FromStream(EA::IO::IStream* reader, WString16* str);                     // 0x00a18d20
 
 struct PropTreeTag {};
 struct PropTreeInsertResult {
@@ -345,7 +345,7 @@ typedef char offset_check_FactoryConfiguration_Name[(offsetof(FactoryConfigurati
 
 // Destruction layout for FactoryConfiguration (~FactoryConfigurationObj at 0x00a19e00).
 struct FactoryConfigBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     int mRefCount;
     uint32_t mFactoryType;
     uint32_t mAlignSlot;
@@ -572,9 +572,9 @@ struct ParentRefDtor {
     EA::ResourceMan::Resource* mpObject;
     ~ParentRefDtor() { if (mpObject) mpObject->Release(); }
 };
-struct PropertyMapDtor {
+struct VariantVec {
     eastl::vector_map<unsigned int, EA::Variant> mMap;
-    ~PropertyMapDtor();                                                                                  // 0x00685ed0
+    ~VariantVec();                                                                                  // 0x00685ed0
 };
 struct KeyVectorDtor {
     uint32_t* mpBegin;
@@ -583,18 +583,18 @@ struct KeyVectorDtor {
     ~KeyVectorDtor() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
 struct ResourceBaseDtor {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     int mRefCount;
     EA::ResourceMan::Key mKey;
     ~ResourceBaseDtor() { (void)this; }
 };
 struct ConfigBaseDtor {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct ResourceConfigurationDtor : ResourceBaseDtor, ConfigBaseDtor {
     eastl::intrusive_list_node mLink;                                                                    // +0x18
     uint32_t mbGetLocalPropertiesOnly;                                                                   // +0x20
-    PropertyMapDtor mProperties;                                                                         // +0x24
+    VariantVec mProperties;                                                                         // +0x24
     ParentRefDtor mpOwner;                                                                               // +0x3c
     ChildListDtor mChildren;                                                                             // +0x40
     EA::Variant mAggregatedGainVariant;                                                                  // +0x48
@@ -1180,7 +1180,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
 }
 
 // @ 0x00a18d20
-bool __stdcall ReadString16FromStream(EA::IO::IStream* reader, String16Buffer* str)
+bool __stdcall ReadString16FromStream(EA::IO::IStream* reader, WString16* str)
 {
     if (str->mpBegin != str->mpEnd) {
         str->mpBegin[0] = 0;
@@ -1303,7 +1303,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
         case EA::Variant::kTypeChar8:
         case EA::Variant::kTypeUint8:
         case EA::Variant::kTypeInt8:
-            if (ok && ReadByteStream(reader, &v)) return true;
+            if (ok && SP::HashBytes(reader, (unsigned int)&v)) return true;
             break;
         case EA::Variant::kTypeChar16:
         case EA::Variant::kTypeInt16:
@@ -1333,7 +1333,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
             break;
         }
         case EA::Variant::kTypeString16: {
-            String16Buffer* s = static_cast<String16Buffer*>(static_cast<void*>(&v));
+            WString16* s = static_cast<WString16*>(static_cast<void*>(&v));
             s->mpBegin = gEmptyString16;
             s->mpEnd = gEmptyString16;
             s->mpCapacity = gEmptyString16 + 1;
@@ -1373,7 +1373,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
             case EA::Variant::kTypeChar8:
             case EA::Variant::kTypeInt8:
             case EA::Variant::kTypeUint8:
-                if (!ok3 || !ReadByteStream(reader, p)) ok3 = false;
+                if (!ok3 || !SP::HashBytes(reader, (unsigned int)p)) ok3 = false;
                 break;
             case EA::Variant::kTypeChar16:
             case EA::Variant::kTypeInt16:
@@ -1410,7 +1410,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
                 break;
             }
             case EA::Variant::kTypeString16: {
-                String16Buffer* s = static_cast<String16Buffer*>(static_cast<void*>(p));
+                WString16* s = static_cast<WString16*>(static_cast<void*>(p));
                 if (s != 0) {
                     s->mpBegin = gEmptyString16;
                     s->mpEnd = gEmptyString16;

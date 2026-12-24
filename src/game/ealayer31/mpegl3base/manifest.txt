@@ -1,10 +1,10 @@
 # source  symbol  va  flags
-../src/game/ealayer31/mpegl3base.cpp  ??0CMpegLayer3Base_s0114_6ca0@core@audio@rw@@QAE@XZ  01146ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/ealayer31/mpegl3base.cpp  ??1CMpegLayer3Base_s0114_6ca0@core@audio@rw@@QAE@XZ  01146cf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/ealayer31/mpegl3base.cpp  ?AllocateHybrid@CMpegLayer3Base_s0114_6ca0@core@audio@rw@@QAEHH@Z  01146d20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/ealayer31/mpegl3base.cpp  ?ScalarDeletingDtor@CMpegLayer3Base_s0114_6ca0@core@audio@rw@@QAEPAXI@Z  01146d70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer31/mpegl3base.cpp  ??0MpegLayer3Base_s01135a30@core@audio@rw@@QAE@XZ  01146ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer31/mpegl3base.cpp  ??1MpegLayer3Base_s01135a30@core@audio@rw@@QAE@XZ  01146cf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer31/mpegl3base.cpp  ?AllocateHybrid@MpegLayer3Base_s01135a30@core@audio@rw@@QAEHH@Z  01146d20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer31/mpegl3base.cpp  ?ScalarDeletingDtor@MpegLayer3Base_s01135a30@core@audio@rw@@QAEPAXI@Z  01146d70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer31/mpegl3base.cpp  ??0CMpegBase@core@audio@rw@@QAE@XZ  01148cd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer31/mpegl3base.cpp  ??1CMpegBase@core@audio@rw@@QAE@XZ  01148d40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/ealayer31/mpegl3base.cpp  ?InitHuffTables@CMpegLayer3Base_s0114_6ca0@core@audio@rw@@QAEXXZ  01146a90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer31/mpegl3base.cpp  ?InitHuffTables@MpegLayer3Base_s01135a30@core@audio@rw@@QAEXXZ  01146a90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer31/mpegl3base.cpp  ?ReadHeader@CMpegBase_s01148050@@QAEHXZ  01148c00  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/ealayer31/mpegl3base.cpp  ?PeekHeader@CMpegBase_s01148050@@QAEHXZ  01148c60  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

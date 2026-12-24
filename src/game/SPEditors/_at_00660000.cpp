@@ -36,8 +36,8 @@ struct ThCategory {                                  // SP::cSPUIFeedListCategor
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
 };
-struct ThProp {                                      // cSPProperty
-    void* GetBoolPtr();                              // 0x0041e920
+struct PropertyValue {                                      // cSPProperty
+    bool *GetBoolPtr();                              // 0x0041e920
 };
 struct ThVec {                                       // eastl::vector<AutoRefCount<...>>
     void PushBackSlow(void* pos, void* src);         // 0x005c9f20
@@ -330,7 +330,7 @@ void cSPUIFeedList::FUN_006634d0()
         if (cfg) {
             if ((*(char(__thiscall*)(void*, unsigned, int*))Vslot(cfg, 0x24))(cfg, 0xea7e4c1c, &v)
                 && *(short*)((char*)&v + 0x12) == 1) {
-                skip = (*(char*)((ThProp*)v)->GetBoolPtr() != 0);
+                skip = (*(char*)((PropertyValue*)v)->GetBoolPtr() != 0);
             }
         }
         if (skip) ((ThCategory*)*(void**)(p + 0x38))->SetFlag(0);
@@ -666,16 +666,14 @@ typedef char             (__cdecl   *Fn_chuu)(unsigned int, unsigned int);
 #define VS(p, n) (((VObj*)(p))->vt[(n) / 4])
 
 // unnamed retail callees and globals (address in the comment)
-void* __cdecl FUN_0067cb30();                        // 0x0067cb30
-void* __cdecl FUN_0067de40();                        // 0x0067de40 global accessor
-float __cdecl SPUIHelpers_GetElapsedSeconds();       // 0x00805080
+namespace SP { class cTelemetry; cTelemetry* Telemetry(); }
+namespace SP { extern "C" void* StatusDisplay(); }
 extern float gF13ef61c;   // 0x013ef61c
-extern float gF1485720;   // 0x01485720
+extern float const kOne;
 namespace UI { void CalloutMessageBox(void* self, void* fmt); }  // 0x00809db0
 extern char g_15282b4[];  // 0x015282b4 callout format
 extern char g_15282c0[];  // 0x015282c0 callout format
 extern char g_15282cc[];  // 0x015282cc callout format
-void  __cdecl FUN_00f47380();                        // 0x00f47380 operator delete
 void  __cdecl FUN_00806e40();                        // 0x00806e40 AutoSizeWindowForText
 void  __cdecl FUN_00472f50();                        // 0x00472f50 formatted string build
 typedef uint16_t wchar16;
@@ -708,7 +706,7 @@ struct MissionRegistry_s0066f5c0 {
     Dir_s0066f150* mpAssetDir;                                     // +0x58
     void FUN_006108a0(int keyLo, int keyHi);                        // 0x006108a0
 };
-inline MissionRegistry_s0066f5c0* Registry0066f5c0() { return (MissionRegistry_s0066f5c0*)FUN_0067cb30(); }
+inline MissionRegistry_s0066f5c0* Registry0066f5c0() { return (MissionRegistry_s0066f5c0*)SP::Telemetry(); }
 
 struct DirT_s0066f9f0 {
     char FUN_0054e460(unsigned int lo, unsigned int hi, void* key);  // 0x0054e460
@@ -763,12 +761,12 @@ bool __cdecl FUN_0066f150(int a, int b) {
     *(uint32_t*)&key[0] = 0;
     *(uint32_t*)&key[4] = 0;
     *(uint32_t*)&key[8] = 0;
-    void* r = FUN_0067cb30();
+    void* r = SP::Telemetry();
     void* dir = *(void**)((char*)r + 0x58);
     bool got = ((Dir_s0066f150*)dir)->GetLocalKey(a, b, key) != 0;
     bool ok = false;
     if (got) {
-        void* r2 = FUN_0067cb30();
+        void* r2 = SP::Telemetry();
         void* dir2 = *(void**)((char*)r2 + 0x58);
         if (((Dir_s0066f150*)dir2)->FUN_0054e740(a, b)) {
             ok = true;
@@ -817,7 +815,7 @@ bool MissionCard_s0066f5c0::FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg
 
     if (code == 0x7ce7450 || code == 0x7ce7460) {
         int idx = (code != 0x7ce7460);
-        void* obj = FUN_0067de40();
+        void* obj = SP::StatusDisplay();
         void* obj2 = ((FnPtrV)VT(obj)[0x20 / 4])(obj);
         ((FnVoidII)VT(obj2)[0x34 / 4])(obj2, *(int*)(self + 0x28 + idx * 0x28), 0);
         UI::CalloutMessageBox(self + 8, g_15282b4);
@@ -910,10 +908,10 @@ void LargeView_s0066f980::FUN_0066f980(void* arg) {
     do {
         if (*p && ((*p)->GetFlags() & 1)) {
             float v[4];
-            v[3] = SPUIHelpers_GetElapsedSeconds() * gF13ef61c;
+            v[3] = SPUIHelpers::GetElapsedSeconds() * gF13ef61c;
             v[0] = 0.0f;
             v[1] = 0.0f;
-            v[2] = gF1485720;
+            v[2] = *(float*)&kOne;
             SetWindowRotation((UIWindowInterface *)*p, (const F4 *)v);
         }
         ++p;
@@ -966,7 +964,7 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
         char flag14 = 0, flag18 = 0;
         if ((idLo & idHi) != 0xffffffffu && (idLo | idHi) != 0u) {
             if (((Fn_chuu)FUN_0066f150)(idLo, idHi)) {
-                void* dir = ((void* (__cdecl*)())FUN_0067cb30)();
+                void* dir = ((void* (__cdecl*)())(void*(*)())SP::Telemetry)();
                 dir = *(void**)((char*)dir + 0x58);
                 if (!((DirT_s0066f9f0*)dir)->FUN_0054e740(idLo, idHi)) flag18 = 1;
             } else if (flag50 != 0) {
@@ -988,7 +986,7 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
     uint8_t seen[2];
     seen[0] = 0; seen[1] = 0;
     {
-        void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
+        void* pol = ((void* (__cdecl*)())(void*(*)())SP::Telemetry)();
         FeedEntry_s0066f9f0* begin = *(FeedEntry_s0066f9f0**)((char*)pol + 0xc8);
         uint32_t count = (uint32_t)((char*)*(void**)((char*)pol + 0xcc) - (char*)begin) / 0x70u;
         if (count != 0) {
@@ -1086,7 +1084,7 @@ void __fastcall FUN_0066fee0(void* self) {
         Str16_s0066f9f0* t = &o->mRow[i].mText;
         int n = (int)((char*)t->mpCapacity - (char*)t->mpBegin) & ~1;
         if (n > 2 && t->mpBegin != 0)
-            ((void (__cdecl*)(void*))FUN_00f47380)(t->mpBegin);
+            ((void (__cdecl*)(void*))operator delete[])(t->mpBegin);
     }
     if (o->mpAuth != 0) ((Fn_v)VS(o->mpAuth, 0x04))(o->mpAuth);
     o->mpVt0c = (void*)0x13ec458;

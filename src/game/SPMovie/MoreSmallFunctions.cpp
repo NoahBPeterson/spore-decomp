@@ -4,9 +4,9 @@ typedef unsigned int size_t;
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 
 // @ 0x00fcc180
-struct M_00fcc180_011e83a0 { void FUN_011e83a0(); };
-struct MovieTimer_s00fc_c180 { char pad[4]; M_00fcc180_011e83a0* p; void Sync(); };
-void MovieTimer_s00fc_c180::Sync() { p->FUN_011e83a0(); }
+struct Stopwatch_s011e76b0 { void Stop(); };
+struct MovieTimer_s00fc_c180 { char pad[4]; Stopwatch_s011e76b0* p; void Sync(); };
+void MovieTimer_s00fc_c180::Sync() { p->Stop(); }
 
 // @ 0x00fd8140
 struct T_00fd8140 { T_00fd8140(); char d[816]; };
@@ -20,5 +20,5 @@ float cBiosphereValueSource_s00fd_9440::FUN_00fd9440() { return field; }
 
 // @ 0x00fd95e0
 extern char vt_00fd95e0[];
-struct Obj00fd95e0 { void* vp; Obj00fd95e0* init(); };
-Obj00fd95e0* Obj00fd95e0::init() { vp = vt_00fd95e0; return this; }
+struct Ext { void* vp; Ext* init(); };
+Ext* Ext::init() { vp = vt_00fd95e0; return this; }

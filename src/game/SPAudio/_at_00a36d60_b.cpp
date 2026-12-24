@@ -14,7 +14,7 @@ struct SASystem;       // SP::Audio::cSystem
 extern "C" AudioSystem* GetSystemAT() throw(...);                 // 0x00a206f0
 
 
-struct IPrimitive {
+struct IRetailAudioPrimitive {
     virtual void  v00();                 // +0x00 AddRef
     virtual int   v04();                 // +0x04 Release
     virtual void  v08();
@@ -32,12 +32,12 @@ struct IPrimitive {
     virtual void  v38();
 };
 
-struct PRespX {
+struct RetailResponsePrimitive {
     void*         vtbl0;      // +0x00
     void*         vtbl1;      // +0x04
     int           mRefCount;  // +0x08
     ResponseCurve mCurve;     // +0x0c
-    IPrimitive*   mpPrimitive;// +0x370
+    IRetailAudioPrimitive*   mpPrimitive;// +0x370
     bool          mbDirty;    // +0x374
     u8            pad375[3];
     int           mModify;    // +0x378
@@ -47,17 +47,17 @@ struct PRespX {
     u8            pad385[3];
     int           m388;       // +0x388
 
-    PRespX(int arg);
+    RetailResponsePrimitive(int arg);
     bool  Reconfigure();                              // 0xa36f70
     void  OnConfigurePrimitive(void* p);              // 0xa36fd0
     void  SetModificationSource(float value, int mod); // 0xa37000
-    void  SetPrimitive(IPrimitive* p);                // 0xa37080
-    ~PRespX();                                        // 0xa370d0
+    void  SetPrimitive(IRetailAudioPrimitive* p);                // 0xa37080
+    ~RetailResponsePrimitive();                                        // 0xa370d0
 };
 
-void PRespX::SetPrimitive(IPrimitive* p)
+void RetailResponsePrimitive::SetPrimitive(IRetailAudioPrimitive* p)
 {
-    IPrimitive* old = mpPrimitive;
+    IRetailAudioPrimitive* old = mpPrimitive;
     if (p != old) {
         if (p)
             p->v00();

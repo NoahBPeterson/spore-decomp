@@ -151,3 +151,7 @@ extern "C" { unsigned int kIdentityMatrix_s005b_5110[18]; }  // 0x015e9f94
 extern "C" unsigned int kSnapAxes[20] = { 0x3f800000u, 0, 0, 0xbf800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0xbf800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0xbf800000u, 0x40a00000u, 0 };  // 0x01512ee0
 extern "C" { unsigned int kZeroVector_15e5b8c[128]; }  // 0x015e5b8c
 extern "C" unsigned int g_1520ce4[3] = { 0xa5b0ebcbu, 0xb1b104u, 0x490f6945u };  // 0x01520ce4
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const float kVelocityAccel = 20.0f;   // 0x0152187c
+extern const float kVelocityRate = 0.3f;   // 0x01521880

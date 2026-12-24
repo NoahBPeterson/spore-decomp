@@ -1,1 +1,4 @@
 015eebec gEditorTokenTranslator
+01471064 g_fHalf
+013eb938 vtbl_cEditorResource
+013ef094 kRefCountBaseVtbl

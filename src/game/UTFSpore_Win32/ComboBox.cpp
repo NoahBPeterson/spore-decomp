@@ -11,10 +11,11 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/EditorBaseHelpers.h"
+extern "C" char vtbl_cEditorResource[];
 void operator delete[](void*);  // 0x00f47380
-struct WString;
+struct WStr6;
 struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
-    WString* Erase(WString*);  // 0x0092b700
+    WStr6* Erase(WStr6*);  // 0x0092b700
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
@@ -36,7 +37,6 @@ extern uint8_t g_vtbl_WinComboBox1[];       // 0x01441770
 extern uint8_t g_vtbl_WinComboBox2[];       // 0x01440fe8
 extern uint8_t g_vtbl_WinComboBox3[];       // 0x01441700
 extern uint8_t g_vtbl_WinComboBox4[];       // 0x014416f4
-extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 
 float g_kTwoThirds = 2.0f;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
@@ -263,9 +263,9 @@ void DrawStdButton(Canvas* pCanvas, const float* pRect, unsigned a, unsigned b, 
 } } }
 
 struct CustomWindowBase { void Ctor(); };       // 0x00962a10 CustomWindow::CustomWindow
-struct DropShadowDesc   {
+struct ShadowDesc   {
     void SetMode1(uint32_t); // 0x00830280
-    void SetMode(int);       // 0x00830150
+    void SetMode2(int);       // 0x00830150
 };
 
 struct String16Ops : public eastl::string16 {
@@ -282,7 +282,7 @@ struct WStringVectorLayout {
     bool empty() const { return mpBegin == mpEnd; }
     void* insert(void* pos, void* val);                       // 0x0092b750
     void* DoInsertValue(void* pos, void* val);                // 0x00554c30
-    void  DoDestroyValues(void* begin, void* end);            // 0x0084aad0
+    void  DestroyValues(void* begin, void* end);            // 0x0084aad0
 };
 
 struct IntPoint2D { int x, y; };
@@ -458,9 +458,9 @@ extern "C" uint8_t __cdecl WinComboBox_GetValuesProp(uint32_t* pOut, uint32_t pT
 void WinComboBox::InvalidateAll()
 {
     VCALL1(this, 0x8c, 1);
-    DropShadowDesc* ds = reinterpret_cast<DropShadowDesc*>(&this->mDropShadow);
+    ShadowDesc* ds = reinterpret_cast<ShadowDesc*>(&this->mDropShadow);
     ds->SetMode1(this->mDropShadow.mSize);
-    ds->SetMode(this->mDropShadow.mStrength);
+    ds->SetMode2(this->mDropShadow.mStrength);
     ((WindowLayout*)this)->SerUpdate();
 }
 
@@ -1231,7 +1231,7 @@ static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
     shadow.mOffsetX = 0.0f;
     shadow.mOffsetY = 0.0f;
     shadow.mColor = 0;
-    reinterpret_cast<DropShadowDesc*>(&shadow)->SetMode(2);
+    reinterpret_cast<ShadowDesc*>(&shadow)->SetMode2(2);
 }
 static inline void InitValueList(WStringVectorLayout& values)
 {
@@ -1290,7 +1290,7 @@ WinComboBox::~WinComboBox()
     eastl::string16* begin = this->mValueList.mpBegin;
     if (begin && *reinterpret_cast<int*>(reinterpret_cast<char*>(begin) - 4) != 0)
         operator delete[](begin);
-    this->mComboVptr = reinterpret_cast<uint32_t>(g_vtbl_GmeEditorResBase);
+    this->mComboVptr = reinterpret_cast<uint32_t>(((uint8_t*)vtbl_cEditorResource));
     ((void (__thiscall*)(void*))CustomWindow_Dtor)(this);
 }
 
@@ -1362,7 +1362,7 @@ bool WinComboBox::RemoveValue(unsigned idx)
     WStringVectorLayout* v = &this->mAltValues;
     if (idx < v->size()) {
         _ReadWriteBarrier();
-        ((WStringVector*)v)->Erase((WString*)&v->mpBegin[idx]);
+        ((WStringVector*)v)->Erase((WStr6*)&v->mpBegin[idx]);
         return true;
     }
     return false;
@@ -1419,7 +1419,7 @@ void WinComboBox::RemoveAllValues()
     eastl::string16* begin = vec->mpBegin;
     eastl::string16* end = vec->mpEnd;
     eastl::string16* dst = static_cast<eastl::string16*>(CopyWStrings(end, end, begin));
-    vec->DoDestroyValues(dst, vec->mpEnd);
+    vec->DestroyValues(dst, vec->mpEnd);
     vec->mpEnd = vec->mpEnd - (end - begin);
 }
 

@@ -68,7 +68,7 @@ struct OSGlobalManager {
     volatile long mnRefCount; // +0x08
     char mCS[0x18];           // +0x0c
 };
-struct intrusive_list_base { ~intrusive_list_base(); };
+struct IntrusiveListHead { ~IntrusiveListHead(); };
 // ---- items of slice s009350f0 end
 
 // @ 0x00935a30
@@ -91,7 +91,7 @@ void ShutdownOSGlobalSystem()
             if (_InterlockedDecrement((long*)((char*)gpOSGlobalManager + 8)) == 0) {
                 OSGlobalManager* p = (OSGlobalManager*)gpOSGlobalManager;
                 DeleteCriticalSection((char*)gpOSGlobalManager + 0xc);
-                ((intrusive_list_base*)p)->~intrusive_list_base();
+                ((IntrusiveListHead*)p)->~IntrusiveListHead();
                 HeapFree(GetProcessHeap(), 0, *(void**)((char*)gpOSGlobalManager - 4));
             }
             gpOSGlobalManager = 0;
@@ -107,7 +107,7 @@ static __forceinline OSGlobalNode* FindNode_00935ad0(OSGlobalNode* first, OSGlob
     return last;
 }
 // @ 0x00935ad0
-bool EA_ReleaseOSGlobal(OSGlobalNode* p)
+bool ReleaseOSGlobal(OSGlobalNode* p)
 {
     EnterCriticalSection((char*)gpOSGlobalManager + 0xc);
     bool bLast = _InterlockedDecrement(&gOSGlobalRefs) == 0;

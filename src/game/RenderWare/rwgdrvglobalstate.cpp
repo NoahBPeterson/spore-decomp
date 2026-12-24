@@ -17,6 +17,8 @@
 #include "_D3DRENDERSTATETYPE.h"
 #include "_D3DSAMPLERSTATETYPE.h"
 #include "_D3DCAPS9.h"
+extern "C" void* g_vertexDescriptor;
+extern unsigned int g_softStateUpdated;
 
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -102,13 +104,12 @@ extern "C" float g_16f5c54;  // ActiveState::fogStartDensity
 extern "C" u32 g_16f5ca0[17][33];  // ActiveState::textureStageStateShadow
 extern "C" void* g_16f656c[8];  // ActiveState::light
 extern "C" RwRGBARealTag g_16f6590;  // ActiveState::color
-extern "C" u32 g_16f65a0;  // vertexDescriptorShadow
 extern "C" u32* g_16f85ac;  // ActiveState::transform
 extern "C" u32 g_16f85b0;  // ActiveState::paletteDelta
 extern "C" u8 g_16f85b4[17];  // ActiveState::UVMapping
 extern "C" u32 g_16f85c8[210];  // ActiveState::renderStateShadow
 extern "C" u32 g_16f89c4;  // ActiveState::colorIsWhite
-extern "C" void* g_16f89d0;  // ActiveState::d3d9Device
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 extern "C" u32 g_16f89d4;  // ActiveState::ambientIsBlack
 extern "C" u32 g_16f89d8[7];  // ActiveState::renderStateDelta
 extern "C" u32 g_16f8af8;  // ActiveState::softStateDelta
@@ -120,7 +121,6 @@ extern "C" const void* g_16f8cf4;  // ActiveState::transposedTransform
 extern "C" float g_16f8d00;  // ActiveState::fogEnd
 extern "C" u32 g_16f8d08[17][14];  // ActiveState::samplerStateShadow
 extern "C" rw::graphics::FogType g_16f90c0;  // ActiveState::fogType
-extern "C" u32 g_16f9110;  // ActiveState::softStateUpdated
 extern "C" const void* g_16f9114;  // ActiveState::inverseNormalizedTransform
 extern "C" const void* g_16f9120;  // ActiveState::inverseTransform
 extern "C" const rw::graphics::Palette* g_16f9130;  // ActiveState::paletteShadow
@@ -220,7 +220,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
   u32 mask = softState & 0xfffffff3u;
 
   if ((softState & 0x4000u) != 0) {
-    g_16f9110 |= 0x4000u;
+    (*(u32*)&g_softStateUpdated) |= 0x4000u;
     mask = softState & 0xffffbff3u;
     if (mask == 0)
       return;
@@ -237,7 +237,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     t[11] = 0;
     t[15] = 0x3f800000u;             // 1.0f
 
-    g_16f9110 |= 1u;
+    (*(u32*)&g_softStateUpdated) |= 1u;
     mask &= 0xfffffffcu;
     g_16f8cf4 = 0;
     g_16f9120 = 0;
@@ -256,7 +256,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
           g_16f6590.green == g &&
           g_16f6590.blue  == b &&
           g_16f6590.alpha == a)) {
-      g_16f9110 |= 0x10u;
+      (*(u32*)&g_softStateUpdated) |= 0x10u;
       if (r == 1.0f && g == 1.0f && b == 1.0f && a == 1.0f)
         g_16f89c4 = 1;
       else
@@ -266,7 +266,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     g_16f6590.green = g;
     g_16f6590.blue  = b;
     g_16f6590.alpha = a;
-    g_16f9110 |= 0x10u;
+    (*(u32*)&g_softStateUpdated) |= 0x10u;
     mask &= 0xffffffefu;
     if (mask == 0)
       return;
@@ -280,7 +280,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     if (!(g_16f5c40.red   == r &&
           g_16f5c40.green == g &&
           g_16f5c40.blue  == b)) {
-      g_16f9110 |= 0x20u;
+      (*(u32*)&g_softStateUpdated) |= 0x20u;
       g_16f5c40.red   = r;
       g_16f5c40.green = g;
       g_16f5c40.blue  = b;
@@ -296,7 +296,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
 
   u32 lights = mask & 0x3fc0u;
   if (lights != 0) {
-    g_16f9110 |= lights;
+    (*(u32*)&g_softStateUpdated) |= lights;
     int off = 0;
     do {
       if ((lights & 0x40u) != 0)
@@ -314,10 +314,10 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     for (u32 i = 0; i < 0x11u; ++i) {
       if (g_16f85b4[i] != g_16fa3ac[i]) {
         g_16f85b4[i] = g_16fa3ac[i];
-        g_16f9110 |= 0x8000u;
+        (*(u32*)&g_softStateUpdated) |= 0x8000u;
       }
     }
-    if ((char)(g_16f9110 >> 8) < '\0')
+    if ((char)((*(u32*)&g_softStateUpdated) >> 8) < '\0')
       ActiveState::CheckUVMapping();
     mask &= 0xffff7fffu;
     if (mask == 0)
@@ -327,21 +327,21 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
   if ((mask & 0xf0000u) != 0) {
     if ((mask & 0x10000u) != 0) {
       g_16f90c0 = g_16f9f7c;
-      g_16f9110 |= 0x10000u;
+      (*(u32*)&g_softStateUpdated) |= 0x10000u;
     }
     if ((mask & 0xe0000u) != 0) {
       if ((mask & 0x20000u) != 0) {
         g_16f9168.blue = g_16f9694.blue;
-        g_16f9110 |= 0x20000u;
+        (*(u32*)&g_softStateUpdated) |= 0x20000u;
         g_16f9168.red = g_16f9694.red;
         g_16f9168.green = g_16f9694.green;
       }
       if ((mask & 0x40000u) != 0) {
-        g_16f9110 |= 0x40000u;
+        (*(u32*)&g_softStateUpdated) |= 0x40000u;
         g_16f5c54 = g_16f9594;
       }
       if ((mask & 0x80000u) != 0) {
-        g_16f9110 |= 0x80000u;
+        (*(u32*)&g_softStateUpdated) |= 0x80000u;
         g_16f8d00 = g_16fa388;
       }
     }
@@ -363,8 +363,8 @@ void GlobalState::D3D9RenderStateDispatch(void)
       u32 value = g_16f91e0[idx];
       if (value != g_16f85c8[idx]) {
         typedef void (__stdcall *Fn)(void*, u32, u32);
-        Fn fn = *(Fn*)(*(u32*)g_16f89d0 + 0xe4);
-        fn(g_16f89d0, (u32)idx, value);
+        Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0xe4);
+        fn((*(void**)&g_d3dDevice), (u32)idx, value);
         g_16f85c8[idx] = value;
       }
       ++idx;
@@ -474,10 +474,10 @@ void GlobalState::D3D9PaletteDispatch(void)
   const Palette* palette = g_16f96a4;
   if (palette != g_16f9130) {
     if (palette != 0) {
-      ((PaletteDevice*)g_16f89d0)->SetPaletteEntries(0, palette);
-      ((PaletteDevice*)g_16f89d0)->SetCurrentTexturePalette(0);
+      ((PaletteDevice*)(*(void**)&g_d3dDevice))->SetPaletteEntries(0, palette);
+      ((PaletteDevice*)(*(void**)&g_d3dDevice))->SetCurrentTexturePalette(0);
     } else {
-      ((PaletteDevice*)g_16f89d0)->SetPaletteEntries(0, 0);
+      ((PaletteDevice*)(*(void**)&g_d3dDevice))->SetPaletteEntries(0, 0);
     }
     g_16f9130 = palette;
   }
@@ -502,8 +502,8 @@ void GlobalState::D3D9TextureStageStateDispatch(void)
       u32 value = *(u32*)(&g_16f96b8[0][0] + fi);
       if (value != (&g_16f5ca0[0][0])[fi]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
-        Fn fn = *(Fn*)(*(u32*)g_16f89d0 + 0x10c);
-        fn(g_16f89d0, stage, (u32)type, value);
+        Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x10c);
+        fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
         (&g_16f5ca0[0][0])[fi] = value;
       }
       ++type;
@@ -537,8 +537,8 @@ void GlobalState::D3D9SamplerStateDispatch(void)
         value = 3;
       if (value != (&g_16f8d08[0][0])[fi]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
-        Fn fn = *(Fn*)(*(u32*)g_16f89d0 + 0x114);
-        fn(g_16f89d0, stage, (u32)type, value);
+        Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x114);
+        fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
         (&g_16f8d08[0][0])[fi] = value;
       }
       ++type;
@@ -798,7 +798,7 @@ void GlobalState_D3D9Sync(void)
     if (paletteChanged != 0) {
         void* boundPalette = (void*)g_16f96a4;
         if (boundPalette != (void*)g_16f9130) {
-            void* pDevice = g_16f89d0;
+            void* pDevice = (*(void**)&g_d3dDevice);
             if (boundPalette != 0) {
                 (*(i32(__stdcall**)(void*, u32, void*))((char*)*(void**)pDevice + 0x11c))(pDevice, 0, boundPalette);
                 (*(i32(__stdcall**)(void*, u32))((char*)*(void**)pDevice + 0x124))(pDevice, 0);
@@ -1233,7 +1233,7 @@ void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f
     void* pDecl = pDesc->mpD3DDecl;
     if (g_16fa55c == pDecl)
         return;
-    LocalDevice* pDevice = (LocalDevice*)g_16f89d0;
+    LocalDevice* pDevice = (LocalDevice*)(*(void**)&g_d3dDevice);
     if (pDevice->SetVertexDeclaration(pDecl) >= 0)
         g_16fa55c = pDecl;
 }
@@ -1242,5 +1242,22 @@ void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f
 void GlobalState_D3D9ClearActiveVertexDescriptor(void)
 {
     g_16fa55c = 0;
-    g_16f65a0 = 0;
+    (*(u32*)&g_vertexDescriptor) = 0;
 }
+
+// Globals this file owns
+extern "C" volatile u32 g_16f924c = 0;   // 0x016f924c
+extern "C" void* g_16f9574[8] = {0};   // 0x016f9574
+extern "C" float g_16f9594 = 0;   // 0x016f9594
+extern "C" RwRGBRealTag g_16f9598;   // 0x016f9598
+extern "C" u32 g_16f95a4 = 0;   // 0x016f95a4
+extern "C" RwRGBRealTag g_16f9694;   // 0x016f9694
+extern "C" const rw::graphics::Palette* g_16f96a4 = 0;   // 0x016f96a4
+extern "C" u32 g_16fa384 = 0;   // 0x016fa384
+extern "C" u32 g_16fa3a8 = 0;   // 0x016fa3a8
+extern "C" u32 g_16fa4dc = 0;   // 0x016fa4dc
+extern "C" u32 g_16fa4e0 = 0;   // 0x016fa4e0
+
+// Globals this file owns
+extern "C" RwRGBRealTag g_16f9598;   // 0x016f9598
+extern "C" RwRGBRealTag g_16f9694;   // 0x016f9694

@@ -95,7 +95,6 @@ class RandomLinearCongruential_s00e9_3c60 {
 };
 }
 }
-extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x01601760
 extern uint8_t  gShowVehiclePaths;                           // 0x016c5c88
 extern const float    kExactlyOne;                           // 0x01485720  (1.0f)
 extern const float    kEmitterDivisor;                       // 0x015a8aac
@@ -338,7 +337,6 @@ void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i);      
 // ---- items of slice s00e93c60 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x01601760
 
 // ---- items of slice s00e94b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
@@ -703,7 +701,7 @@ virtual void _v38();
 }
 namespace SP {
 struct tAttachedEffect {        // 16 bytes
-    class cGameData_s00e9_56f0* mpObject;  // +0x00
+    class cSPSpaceToolData_s0104_bcc0* mpObject;  // +0x00
     int      _pad04;
     uint32_t mEffectID;         // +0x08
     bool     mbActive;          // +0x0c
@@ -713,7 +711,7 @@ namespace SP {
 struct tAttachedEffects { tAttachedEffect* mpBegin; tAttachedEffect* mpEnd; };
 }
 namespace SP {
-class cGameData_s00e9_56f0 {
+class cSPSpaceToolData_s0104_bcc0 {
 public:
 virtual void _v00();
 virtual void _v04();
@@ -738,14 +736,14 @@ virtual void _v48();
 
     struct tOwnerInfo { void* mpOwner; int _pad[3]; int mKind; };
     tOwnerInfo* GetOwnerInfo();            // 0x00CA71D0
-    bool IsEffectAttached();               // 0x0104BD50 (on tAttachedEffect::mpObject)
+    bool IsInUse();               // 0x0104BD50 (on tAttachedEffect::mpObject)
 };
 }
 namespace SP {
-struct tGameDataList { cGameData_s00e9_56f0** mpBegin; cGameData_s00e9_56f0** mpEnd; };
+struct tGameDataList { cSPSpaceToolData_s0104_bcc0** mpBegin; cSPSpaceToolData_s0104_bcc0** mpEnd; };
 }
 namespace SP {
-class cVehicle_s00e9_56f0 {
+} using namespace ::SP; class CStub {
 public:
     char              _pad00[0x34];
     cLocomotiveObject_s00e9_56f0 mLocomotive;        // +0x34
@@ -770,7 +768,7 @@ public:
     tAttachedEffects* GetAttachedEffects();// 0x00C9EC70
     bool     IsHovering();                 // 0x00C9EF20
     int      PopViewEvent();               // 0x00CA6F70
-};
+}; namespace SP { using ::CStub;
 }
 namespace SP {
 class cCityTerritory_s00e9_56f0 { public: char _pad[0x80]; class cCivTutorial* mpTutorial; };
@@ -928,9 +926,9 @@ namespace SP {
 class cVehicleView_s00e9_56f0 : public cSpatialObjectView_s00e9_56f0 {
 public:
     void HandleSimulationUpdate(int deltaTimeMS, float deltaTime);  // 0x00e956f0 (SP::cVehicleView::HandleSimulationUpdate)
-    void SpawnCargoEffect(cVehicle_s00e9_56f0* vehicle);                                       // 0x00E94E50
-    void UpdateTowedItem(cVehicle_s00e9_56f0* vehicle, IVisualEffect* effect, float deltaTime, bool tethered);  // 0x00E94F30
-    void ConnectBalloonString(cVehicle_s00e9_56f0* vehicle, IVisualEffect* balloon);           // 0x00E953A0
+    void SpawnCargoEffect(CStub* vehicle);                                       // 0x00E94E50
+    void UpdateTowedItem(CStub* vehicle, IVisualEffect* effect, float deltaTime, bool tethered);  // 0x00E94F30
+    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon);           // 0x00E953A0
 
     char             _pad40[0x58 - 0x40];
     cSPTimer_s00e9_56f0         mPathTimer;          // +0x58
@@ -984,6 +982,7 @@ void cEffectToggle::FUN_00e94900(cEmitter* self, cEffectTarget* target)
     }
 }
 }  // namespace SP
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00e94970
 namespace SP {
@@ -992,7 +991,7 @@ void cTribeView::Init(void* a, void* b, void* c, void* d)
     ((Simulator::cSpatialObjectView*)this)->MakeView_740(a, b, c, d);
     mbZoomOutScale_b0 = 0;
     ((SP::cSPTimer*)&mTimer_78)->Start();
-    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(0x188b);
+    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(0x188b);
 }
 }  // namespace SP
 
@@ -1003,7 +1002,7 @@ void cVehicleView::Init(void* a)
     cSpatialObjectView::Init(a);
     mbZoomOutScale_b0 = 0;
     ((SP::cSPTimer*)&mTimer_78)->Start();
-    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(0x188b);
+    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomUint32Uniform(0x188b);
 }
 }  // namespace SP
 
@@ -1357,7 +1356,7 @@ void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(int param_2, void*
 namespace SP {
 void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float deltaTime)
 {
-    cVehicle_s00e9_56f0* vehicle = mpObject ? (cVehicle_s00e9_56f0*)mpObject->Cast(0x137e8e0) : 0;
+    CStub* vehicle = mpObject ? (CStub*)mpObject->Cast(0x137e8e0) : 0;
     uint32_t gameMode = SP::GetCurrentGameMode();
 
     if (mpObject->HasModelChanged() && mpObject->GetModel()) {
@@ -1626,8 +1625,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             tGameDataList* vehicles = ((SP::cNounManager*)NounManager())->GetVehicleList();
             int count = (int)(vehicles->mpEnd - vehicles->mpBegin);
             for (int i = 0; i < count; i++) {
-                cGameData_s00e9_56f0* other = vehicles->mpBegin[i];
-                cGameData_s00e9_56f0::tOwnerInfo* info = other->GetOwnerInfo();
+                cSPSpaceToolData_s0104_bcc0* other = vehicles->mpBegin[i];
+                cSPSpaceToolData_s0104_bcc0::tOwnerInfo* info = other->GetOwnerInfo();
                 if (info->mKind == 1 && info->mpOwner == vehicle) {
                     char* city = ((char*)NounManager()->GetCivilizationById(other->GetPoliticalID()));
                     if (city)
@@ -1714,7 +1713,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     int attachedCount = (int)(attached->mpEnd - attached->mpBegin);
     for (int i = 0; i < attachedCount; i++) {
         tAttachedEffect& entry = attached->mpBegin[i];
-        if (entry.mpObject->IsEffectAttached()) {
+        if (entry.mpObject->IsInUse()) {
             if (!entry.mbActive) {
                 uint32_t effectID = entry.mEffectID;
                 entry.mbActive = true;

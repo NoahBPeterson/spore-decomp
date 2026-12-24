@@ -1,6 +1,7 @@
 // src/game/SPAudio/_at_00a00000.cpp
 // The SPAudio command queue: a byte buffer of 4-byte-aligned command records that is written, swapped and read back.
 
+#include <new>
 #include "game/types.h"
 #include "EA/Audio/Command.h"
 #include <string.h>
@@ -8,22 +9,21 @@
 typedef unsigned char u8;
 typedef unsigned int u32;
 
-void __cdecl FVec_free(void*) throw();   // 0x00f47380
 
 // Fixed-buffer vector; the buffer is heap-owned when the word before begin is non-zero.
-struct FVec {
+struct CharVec {
     u32* mBegin;
     u32* mEnd;
     u32* mCap;
     u32 mFixedBegin, mFixedEnd;   // +0x0c: fixed-buffer bookkeeping, not touched by Swap
-    FVec(const FVec& o);         // 0x473140
-    void assign(const FVec& o);  // 0x6f6770
-    ~FVec() { if (mBegin && ((int*)mBegin)[-1] != 0) FVec_free(mBegin); }
-    void Swap(FVec& o);
+    CharVec(const CharVec& o);         // 0x473140
+    CharVec &assign(CharVec const &o);  // 0x6f6770
+    ~CharVec() { if (mBegin && ((int*)mBegin)[-1] != 0) ::operator delete[](mBegin); }
+    void Swap(CharVec& o);
 };
 
 struct CmdQueue {
-    u32 mBegin, mEnd, mCap;                 // +0x00: the FVec part
+    u32 mBegin, mEnd, mCap;                 // +0x00: the CharVec part
     u8  pad0c[0x14 - 0x0c];
     EA::Audio::Command mCmd;                // +0x14
     u32 mWrite;                             // +0x2c
@@ -85,7 +85,7 @@ CmdQueue::CmdQueue()
 }
 
 // @ 0x00a0fe20
-void FVec::Swap(FVec& o)
+void CharVec::Swap(CharVec& o)
 {
     u32* a = mBegin;
     if ((a == 0 || ((int*)a)[-1] != 0) && (o.mBegin == 0 || ((int*)o.mBegin)[-1] != 0)) {
@@ -93,7 +93,7 @@ void FVec::Swap(FVec& o)
         swap(mEnd, o.mEnd);
         swap(mCap, o.mCap);
     } else {
-        FVec tmp(*this);
+        CharVec tmp(*this);
         assign(o);
         o.assign(tmp);
     }
@@ -102,7 +102,7 @@ void FVec::Swap(FVec& o)
 // @ 0x00a0fee0
 void CmdQueue::Swap(CmdQueue* o)
 {
-    ((FVec*)this)->Swap(*(FVec*)o);
+    ((CharVec*)this)->Swap(*(CharVec*)o);
     swap(mWrite, o->mWrite);
     if (mWrite == mEnd) mWrite = mBegin;
     swap(mCmdBase, o->mCmdBase);

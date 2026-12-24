@@ -1,0 +1,2 @@
+016f9110 g_softStateUpdated
+016f6590 g_colorActive

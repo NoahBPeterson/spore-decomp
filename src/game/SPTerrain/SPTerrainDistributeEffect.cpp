@@ -5,6 +5,7 @@
 #include <math.h>
 #include <new>
 #include <intrin.h>
+#include <string.h>
 
 // ---------------------------------------------------------------- external data
 extern const uint8_t g_swizzle[16];        // 0x01491464
@@ -31,9 +32,6 @@ extern const float DAT_013eb1bc;           // 0x013eb1bc
 // ---------------------------------------------------------------- external helpers
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-void* FUN_011e0744(void* dst, const void* src, unsigned int n);                    // 0x011e0744 (memcpy)
-void __cdecl EASTL_allocator_deallocate(void* p);                                   // 0x00f47380
-extern "C" void __cdecl FUN_00f47380(void* p);                                      // 0x00f47380
 void* __cdecl operator new(unsigned int size, const char* name, int flags,
                           unsigned debugFlags, const char* file, int line);        // 0x00f473a0
 void* operator new[](unsigned int size, const char* pName, int flags,
@@ -244,7 +242,7 @@ struct cTransform_s {                // 0x38
 class cIComponent_s { public:
     cIComponent_s() {}
     virtual ~cIComponent_s() {}
-    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0;
 };
 struct RefCountBase_s : public EA::RefCountTemplate_s00f65070<int> {
     RefCountBase_s() { mRefCount = 0; }
@@ -281,7 +279,7 @@ struct cWorld { cIVisualEffect_s* CreateVisualEffect(int, int, int); };
 struct cSPTransformOps { void* Assign(const void* src); };
 
 // ---------------------------------------------------------------- effect parameter blocks
-struct cEffectParams_s00a83fd0 {                       // 0xd8
+struct EffectParamsRetail {                       // 0xd8
     struct cParamRec { unsigned short mOffset, mCount; };
     struct SpVectorF { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAlloc[2]; void resize(int n); };
     struct SpVectorI { int* mpBegin; int* mpEnd; int* mpCapacity; uint32_t mAlloc[2]; void resize(int n); };
@@ -294,14 +292,14 @@ struct cEffectParams_s00a83fd0 {                       // 0xd8
     bool IntStore(int, const int*, int);
 };
 
-struct cEffectParams_s00f65070 {
-    cEffectParams_s00f65070();
-    ~cEffectParams_s00f65070();                       // 0x007d4ae0
+} using namespace ::SP; struct cRetailEffectParams {
+    cRetailEffectParams();
+    ~cRetailEffectParams();                       // 0x007d4ae0
     bool IntStore(int, int, int);
     bool FloatStore(int, int, int);
     uint32_t mPad00[0xa8 / 4];
     AutoRefCount_s00f65070<IUnknown32_s> mUnknownParams[12];
-};
+}; namespace SP { using ::cRetailEffectParams;
 
 // ---------------------------------------------------------------- slot deque
 struct cActiveCellInfo {              // 0x58
@@ -334,8 +332,8 @@ class slot_deque { public:
     uint32_t mFreeChain;
 };
 
-struct BindPool { void Free(void* p); };
-extern BindPool* g_pBindPool;        // 0x016c8b44
+} struct LightMemPool { void Free(void* p); }; namespace SP { using ::LightMemPool;
+extern LightMemPool* g_pBindPool;        // 0x016c8b44
 
 struct cEffectsWorld {
     virtual int AddRef() = 0;
@@ -419,8 +417,8 @@ class cTerrainDistributeEffect : public cComponentBase_s { public:
 
     cTerrainDistributeDescription* mDesc;    // +0x0c
     int mCollectionIndex;                    // +0x10
-    cEffectParams_s00f65070* mGlobalParams;  // +0x14
-    cEffectParams_s00f65070* mChildParams;   // +0x18
+    cRetailEffectParams* mGlobalParams;  // +0x14
+    cRetailEffectParams* mChildParams;   // +0x18
     cDistGrid* mDistGrid;                    // +0x1c
     uint32_t mFlags;                         // +0x20
     cTransform_s mSourceTransform;           // +0x24
@@ -444,7 +442,7 @@ struct cTerrainSphere { public:
     virtual void v20(); virtual void v24();
     virtual cTerrainDistributeInfo_s* GetDistributeInfo() = 0; // +0x28 (slot 10)
 };
-cTerrainSphere* __cdecl SP_GetActiveTerrainSphere();        // 0x00f48aa0
+cTerrainSphere* __cdecl ActiveTerrainSphere();        // 0x00f48aa0
 class cResourceManager { public: virtual void m00(); virtual void* GetResource(const cResourceKey*, void**, int, int, int, int, int, int); };
 cResourceManager* __cdecl ResourceMan_GetManager();         // 0x0067dcd0
 class cEffectResource { public: virtual int AddRef() = 0; virtual int Release() = 0; };
@@ -459,7 +457,7 @@ class cEffectParamsHost { public:
     virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
     virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
     virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
-    virtual cEffectParams_s00f65070* GetGlobalParams();    // slot 40 (+0xa0)
+    virtual cRetailEffectParams* GetGlobalParams();    // slot 40 (+0xa0)
 };
 
 }  // namespace SP
@@ -478,7 +476,7 @@ static __forceinline float MaxF(float a, float b) { return a < b ? b : a; }
 
 // ================================================================= 0x00a83fd0 / 0x00a84040
 // @ 0x00a83fd0
-bool cEffectParams_s00a83fd0::FloatStore(int index, const float* data, int count) {
+bool EffectParamsRetail::FloatStore(int index, const float* data, int count) {
     uint16_t n = mFloatParams[index].mCount;
     if (n == 0) {
         int off = (int)((char*)mFloatParamStorage.mpEnd - (char*)mFloatParamStorage.mpBegin) >> 2;
@@ -488,12 +486,12 @@ bool cEffectParams_s00a83fd0::FloatStore(int index, const float* data, int count
     } else if (count != n) {
         return false;
     }
-    FUN_011e0744(mFloatParamStorage.mpBegin + mFloatParams[index].mOffset, data, count * 4);
+    memcpy(mFloatParamStorage.mpBegin + mFloatParams[index].mOffset, data, count * 4);
     return true;
 }
 
 // @ 0x00a84040
-bool cEffectParams_s00a83fd0::IntStore(int index, const int* data, int count) {
+bool EffectParamsRetail::IntStore(int index, const int* data, int count) {
     uint16_t n = mIntParams[index].mCount;
     if (n == 0) {
         int off = (int)((char*)mIntParamStorage.mpEnd - (char*)mIntParamStorage.mpBegin) >> 2;
@@ -503,7 +501,7 @@ bool cEffectParams_s00a83fd0::IntStore(int index, const int* data, int count) {
     } else if (count != n) {
         return false;
     }
-    FUN_011e0744(mIntParamStorage.mpBegin + mIntParams[index].mOffset, data, count * 4);
+    memcpy(mIntParamStorage.mpBegin + mIntParams[index].mOffset, data, count * 4);
     return true;
 }
 
@@ -835,7 +833,7 @@ void cTerrainDistributeEffect::SetTransforms(const void* src, const void* rigid)
 bool cTerrainDistributeEffect::SetIntParams(int a, int b, int c)
 {
     if (!mChildParams)
-        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams_s00f65070();
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cRetailEffectParams();
     mChildParams->IntStore(a, b, c);
     return true;
 }
@@ -844,8 +842,8 @@ bool cTerrainDistributeEffect::SetIntParams(int a, int b, int c)
 bool cTerrainDistributeEffect::SetUnknownParam(int index, IUnknown32_s* p)
 {
     if (!mChildParams)
-        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams_s00f65070();
-    cEffectParams_s00f65070* params = mChildParams;
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cRetailEffectParams();
+    cRetailEffectParams* params = mChildParams;
     params->mUnknownParams[index + 3] = p;
     return true;
 }
@@ -1026,7 +1024,7 @@ void cTerrainDistributeEffect::Stop(int immediate)
 bool cTerrainDistributeEffect::SetFloatParams(int a, int b, int c)
 {
     if (!mChildParams)
-        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams_s00f65070();
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cRetailEffectParams();
     mChildParams->FloatStore(a, b, c);
     return true;
 }
@@ -1242,10 +1240,10 @@ cDistGrid::~cDistGrid()
     while (slots->mBlocks.mBlocks.mpBegin != slots->mBlocks.mBlocks.mpEnd)
         slots->pop_back();
     if (slots->mBlocks.mBlocks.mpBegin)
-        EASTL_allocator_deallocate(slots->mBlocks.mBlocks.mpBegin);
+        operator delete[](slots->mBlocks.mBlocks.mpBegin);
     if (self->mTerrainMapSet)
         self->mTerrainMapSet->Release();
-    EASTL_allocator_deallocate(self->mCellData);
+    operator delete[](self->mCellData);
     if (self->mWorld)
         self->mWorld->Release();
 }
@@ -1255,7 +1253,7 @@ void cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
 {
     mGlobalParams = host->GetGlobalParams();
 
-    cTerrainSphere* sphere = SP_GetActiveTerrainSphere();
+    cTerrainSphere* sphere = ActiveTerrainSphere();
     if (!sphere)
         return;
     if (!sphere->GetTerrainMapSet())
@@ -1383,10 +1381,10 @@ void cDistGrid::ActivateCell(cCell* cell, int level, float minHeight, float maxH
 // @ 0x00f66770
 void cTerrainDistributeEffect::Shutdown()
 {
-    cEffectParams_s00f65070* params = mChildParams;
+    cRetailEffectParams* params = mChildParams;
     if (params) {
-        params->~cEffectParams_s00f65070();
-        EASTL_allocator_deallocate(params);
+        params->~cRetailEffectParams();
+        operator delete[](params);
         mChildParams = 0;
     }
     cDistGrid* grid = mDistGrid;
@@ -1396,7 +1394,7 @@ void cTerrainDistributeEffect::Shutdown()
         cDistGrid* g2 = mDistGrid;
         if (g2) {
             g2->~cDistGrid();
-            EASTL_allocator_deallocate(g2);
+            operator delete[](g2);
         }
         mDistGrid = 0;
     }
@@ -1512,7 +1510,7 @@ struct cTerrainSphere_s00f66cb0 {
 // @ 0x00f66cb0
 void cTerrainDistributeEffect::ApplyEffect(int a, int b, int c)
 {
-    cTerrainSphere_s00f66cb0* sphere = (cTerrainSphere_s00f66cb0*)SP_GetActiveTerrainSphere();
+    cTerrainSphere_s00f66cb0* sphere = (cTerrainSphere_s00f66cb0*)ActiveTerrainSphere();
     if (sphere)
         ((cDistGridDtor_s00f66050*)mDistGrid)->mDistInfo = sphere->GetDistributeInfo();
 
@@ -1590,6 +1588,6 @@ DistCell* DistCell::Construct()
     m20 = 0x155;
     for (int i = 0; i < 9; ++i)
         me0[i] = -1;
-    FUN_00f47380(old);
+    operator delete[](old);
     return this;
 }

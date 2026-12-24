@@ -34,7 +34,7 @@ extern "C" __int64 __stdcall _allmul(int lo, int hi, int mlo, int mhi); // lib_c
 extern "C" void __cdecl __debugbreak(void);
 extern unsigned long g_tlsThreadMemory;           // 0x016e4174
 class hkMemory;
-class hkMemory {
+class hkMemory { public: static hkMemory* s_instance; private:
 public:
     void* mpVtbl;            // +0x00
     char pad04[8];
@@ -46,15 +46,14 @@ public:
     void* allocateChunkByRow(int row, int memClass);      // 0x0107dd70
     void deallocateChunkByRow(void* p, int row, int memClass); // 0x0107dda0
 };
-extern hkMemory* g_hkMemory;      // 0x016e4178
 #if _MSC_VER >= 1400
 inline void* hkAlloc(int size, int cls)
 {
-    return ((void*(__thiscall*)(void*, int, int))VFN(g_hkMemory, 0x10))(g_hkMemory, size, cls);
+    return ((void*(__thiscall*)(void*, int, int))VFN(hkMemory::s_instance, 0x10))(hkMemory::s_instance, size, cls);
 }
 inline void hkFree(void* p, int size, int cls)
 {
-    ((void(__thiscall*)(void*, void*, int, int))VFN(g_hkMemory, 0x14))(g_hkMemory, p, size, cls);
+    ((void(__thiscall*)(void*, void*, int, int))VFN(hkMemory::s_instance, 0x14))(hkMemory::s_instance, p, size, cls);
 }
 #else
 class hkMemoryAllocVt {
@@ -68,11 +67,11 @@ public:
 };
 inline void* hkAlloc(int size, int cls)
 {
-    return ((hkMemoryAllocVt*)g_hkMemory)->allocate(size, cls);
+    return ((hkMemoryAllocVt*)hkMemory::s_instance)->allocate(size, cls);
 }
 inline void hkFree(void* p, int size, int cls)
 {
-    ((hkMemoryAllocVt*)g_hkMemory)->deallocate(p, size, cls);
+    ((hkMemoryAllocVt*)hkMemory::s_instance)->deallocate(p, size, cls);
 }
 #endif
 template<class KEY> class hkPointerMapBase {

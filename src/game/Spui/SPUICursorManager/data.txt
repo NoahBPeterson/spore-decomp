@@ -1,0 +1,2 @@
+013eb938 vtbl_cEditorResource
+013ebc58 kAppZoneName

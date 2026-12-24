@@ -172,11 +172,11 @@ struct ParticleSelectVectorBase : eastl::VectorBase<ParticleSelectEntry, eastl::
     ~ParticleSelectVectorBase();     // 0x0045daf0 (declined inline)
 };
 
-struct ParticleSelectVector : ParticleSelectVectorBase {
-    ParticleSelectVector() {}
-    ParticleSelectVector(const ParticleSelectVector& x);                                               // 0x00530770
-    ParticleSelectVector& operator=(const ParticleSelectVector& x);                                    // 0x00530870
-    ~ParticleSelectVector()
+struct ScriptQueueVec : ParticleSelectVectorBase {
+    ScriptQueueVec() {}
+    ScriptQueueVec(const ScriptQueueVec& x);                                               // 0x00530770
+    ScriptQueueVec& operator=(const ScriptQueueVec& x);                                    // 0x00530870
+    ~ScriptQueueVec()
     {
         for (ParticleSelectEntry* p = mpBegin; p < mpEnd; ++p)
             p->~ParticleSelectEntry();
@@ -217,7 +217,7 @@ struct cSPSkinPaintDistributeDescription : cDescription {   // 0x54
     bool mCenterOnly;                       // +0x39
     bool mExtraCover;                       // +0x3a
     bool mNonRandom;                        // +0x3b
-    ParticleSelectVector mParticleSelect;   // +0x3c
+    ScriptQueueVec mParticleSelect;   // +0x3c
     bool mParticleSelectIndependent;        // +0x50
     cSPSkinPaintDistributeDescription();
     cSPSkinPaintDistributeDescription(const cSPSkinPaintDistributeDescription& src);
@@ -819,7 +819,7 @@ IStream* WriteString(IStream* stream, EffectString* str)
 }
 
 // @ 0x00530770
-ParticleSelectVector::ParticleSelectVector(const ParticleSelectVector& x)
+ScriptQueueVec::ScriptQueueVec(const ScriptQueueVec& x)
     : ParticleSelectVectorBase(x.mpEnd - x.mpBegin)
 {
     struct PI { const ParticleSelectEntry* m; };
@@ -918,7 +918,7 @@ IntPairVector& IntPairVector::operator=(const IntPairVector& x)
 }
 
 // @ 0x00530b70
-void ParticleSelectVector::resize(uint32_t n)
+void ScriptQueueVec::resize(uint32_t n)
 {
     if (n > mpEnd - mpBegin) {
         ParticleSelectEntry value;
@@ -944,7 +944,7 @@ void EA::ArgScript::cMetaCommandT<cSPSkinPaintDistributeEffectCommand>::OnRegist
 }
 
 // @ 0x00530c80
-ParticleSelectEntry* ParticleSelectVector::erase(ParticleSelectEntry* first, ParticleSelectEntry* last)
+ParticleSelectEntry* ScriptQueueVec::erase(ParticleSelectEntry* first, ParticleSelectEntry* last)
 {
     ParticleSelectEntry* p;
     // The copy-dispatch tags belong outside the nested iterator scope.
@@ -1030,7 +1030,7 @@ inline void DoFree(ParticleSelectEntry* p, uint32_t n)
 }  // namespace if_00530db0
 
 // @ 0x00530db0
-void ParticleSelectVector::DoInsertValues(ParticleSelectEntry* position, uint32_t n, const ParticleSelectEntry& value)
+void ScriptQueueVec::DoInsertValues(ParticleSelectEntry* position, uint32_t n, const ParticleSelectEntry& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {

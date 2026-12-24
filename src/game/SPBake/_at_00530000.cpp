@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/EditorUtils/ExportContainers.h"
+extern const float g_zero;
+extern float const kMinusOne;
+struct Vector3_s53e120;
+int GetSetting8();
 float Fract(float, float *);
 
 // ---- items of slice s00532f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -212,15 +216,15 @@ struct cIter {
     cIter(const cIter& x) : mp(x.mp) {}
 };
 cIter FillImpl(void* first, void* last, void* value);         // @ 0x4c6ae0
-struct ISwarmObject { virtual int AddRef(); virtual int Release(); };
+struct ISwarmObject { virtual int AddRef() = 0; virtual int Release(); };
 struct cSwarmRefCounted {
-    virtual int AddRef();
+    virtual int AddRef() = 0;
     int mnRefCount;
     cSwarmRefCounted() : mnRefCount(0) {}
 };
 struct cSwarmObjectBase : public ISwarmObject, public cSwarmRefCounted {
     cSwarmObjectBase() {}
-    virtual int AddRef();
+    virtual int AddRef() = 0;
 };
 struct cSwarmObject : public cSwarmObjectBase {
     uint32_t mUnused;
@@ -559,7 +563,6 @@ struct PaintSystem {
     PaintTarget* mpTarget;                            // +0x0c
     PaintMesh* mpMesh;                                // +0x10
 };
-PaintSystem* GetPaintSystem();                        // 0x00401080
 
 struct cDistributeEffect_s533dc0 {
     void* vtable;
@@ -576,10 +579,10 @@ void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
     if (!mbNeedsRebuild)
         return;
 
-    PaintSystem* system = GetPaintSystem();
+    PaintSystem* system = (PaintSystem *)GetSetting8();
     PaintTarget* target = system->mpTarget;
     SampleOutput* output = target->mpOutput;
-    PaintSystem* meshSystem = GetPaintSystem();
+    PaintSystem* meshSystem = (PaintSystem *)GetSetting8();
     PaintMesh* paintMesh = meshSystem->mpMesh;
     PaintMesh* mesh = paintMesh;
 
@@ -689,12 +692,11 @@ int FUN_0053e120(int value, int divisor, int* pQuotient)
 }
 
 namespace lift_0053 {
-extern "C" unsigned char g_013ef094[];
 extern "C" unsigned char g_013f3464[];
 struct C_00453540 { void FUN_00453540(); };
-struct C_0045daf0 { int FUN_0045daf0(); };
+} struct RawVec8 { void dealloc(); }; namespace lift_0053 { using ::RawVec8;
 struct C_004fd940 { void FUN_004fd940(); };
-struct C_00540520 { void FUN_00540520(); };
+} struct TripleVector_004e19a0 { void destroy(); }; namespace lift_0053 { using ::TripleVector_004e19a0;
 #pragma pack(push, 1)
 struct Fr0_0053e470 {
     int dead0[3];
@@ -730,8 +732,8 @@ void D_0053e470::FUN_0053e470()
     if ((int)*(int*)(char*)fb.v_l36 != 0) {
         ((C_00453540*)(int)*(int*)(char*)fb.v_l36)->FUN_00453540();
     }
-    ((C_00540520*)((int)this + 124))->FUN_00540520();
-    ((C_00540520*)((int)this + 104))->FUN_00540520();
+    ((TripleVector_004e19a0*)((int)this + 124))->destroy();
+    ((TripleVector_004e19a0*)((int)this + 104))->destroy();
     fb.v_l64 = (int)this + 80;
     fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l64;
     for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l64 + 4); fb.v_l48 = fb.v_l48 + 24) {
@@ -741,18 +743,18 @@ void D_0053e470::FUN_0053e470()
     fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 8) {
     }
-    ((C_0045daf0*)fb.v_l84)->FUN_0045daf0();
+    ((RawVec8*)fb.v_l84)->dealloc();
     fa.v_l104 = (int)this + 32;
     fb.v_l88 = (int)(int)*(int*)(char*)fa.v_l104;
     for (; (unsigned int)fb.v_l88 < (unsigned int)*(int*)((char*)fa.v_l104 + 4); fb.v_l88 = fb.v_l88 + 8) {
     }
-    ((C_0045daf0*)fa.v_l104)->FUN_0045daf0();
-    *(int*)(char*)(int)this = (int)g_013ef094;
+    ((RawVec8*)fa.v_l104)->dealloc();
+    *(int*)(char*)(int)this = (int)((unsigned char*)kRefCountBaseVtbl);
     return;
 }
 
 struct C_005404a0 { int FUN_005404a0(unsigned int); };
-struct C_005407a0 { void FUN_005407a0(unsigned int); };
+} struct D_005407a0 { void FUN_005407a0(int); }; namespace lift_0053 { using ::D_005407a0;
 struct C_00540950 { void FUN_00540950(unsigned int); };
 extern "C" void __cdecl FUN_011e073e(...);
 template<class T> __forceinline T il2c_k(T v) { return v; }
@@ -767,11 +769,11 @@ void D_0053e580::FUN_0053e580()
     int v_l88;
     int dead_3[12];
     int v_l112;
-    ((C_005407a0*)((int)this + 32))->FUN_005407a0((unsigned int)16384);
+    ((D_005407a0*)((int)this + 32))->FUN_005407a0((unsigned int)16384);
     *(int*)((char*)(int)this + 52) = 0;
     *(int*)((char*)(int)this + 56) = 0;
     v_l64 = (int)this + 60;
-    ((C_005407a0*)v_l64)->FUN_005407a0((unsigned int)16384);
+    ((D_005407a0*)v_l64)->FUN_005407a0((unsigned int)16384);
     FUN_011e073e((unsigned int)(int)((il2c_k(0) << 3) + (int)*(int*)(char*)v_l64), (unsigned int)255, (unsigned int)131072);
     v_l88 = (int)this + 104;
     ((C_00540950*)v_l88)->FUN_00540950((unsigned int)32768);
@@ -868,16 +870,16 @@ typedef void (__thiscall* FnVecDestroy)(void* self);
 void FUN_005407a0();   // 0x5407a0
 void FUN_00540950();   // 0x540950
 void FUN_005404a0();   // 0x5404a0
-void FUN_0045daf0();   // 0x45daf0
+void dealloc();   // 0x45daf0
 void FUN_004fd940();   // 0x4fd940
-void FUN_00540520();   // 0x540520
+void destroy();   // 0x540520
 struct VecPairs {
     RingEntry* mpBegin;     // +0x00
     RingEntry* mpEnd;       // +0x04
     RingEntry* mpCapacity;  // +0x08
     uint32_t   mAllocator[2];
     void Resize(uint32_t n) { ((FnVecResize)FUN_005407a0)(this, n); }
-    void Destroy() { ((FnVecDestroy)FUN_0045daf0)(this); }
+    void Destroy() { ((FnVecDestroy)dealloc)(this); }
 };
 struct VecBatches {
     BatchEntry* mpBegin;
@@ -893,7 +895,7 @@ struct VecVec3 {
     Vector3_s53e120* mpCapacity;
     uint32_t mAllocator[2];
     void Resize(uint32_t n) { ((FnVecResize)FUN_00540950)(this, n); }
-    void Destroy() { ((FnVecDestroy)FUN_00540520)(this); }
+    void Destroy() { ((FnVecDestroy)destroy)(this); }
 };
 struct cPaintVarEvalGrid {
     void*    mpVptr;         // +0x00
@@ -944,8 +946,6 @@ struct cPaintVarCtx {
 cColor32* VecAdd3(cColor32* out, const cColor32* pa, const cColor32* pb); // 0x53eaa0
 extern void* gVtPaintVarCtx[];    // 0x13f3464
 extern void* gVtGmeRefCount[];    // 0x13ef094
-extern float gHKRealZero;         // 0x1485378
-extern float gZero;               // 0x13eb1bc
 extern cColor32 gPaintVarModNormal[8];  // 0x15e2d08
 
 // @ 0x0053e190
@@ -1013,12 +1013,12 @@ char cPaintVarCtx::Generate()
     Vector3_s53e120 center;
     Vector3_s53e120 color;
     Vector3_Div(&color, ev->GetCenter(&center), &mScale);
-    if (color.x <= gHKRealZero || color.x >= 255.0f
-        || color.y <= gHKRealZero || color.y >= 255.0f
-        || color.z <= gHKRealZero || color.z >= 255.0f)
+    if (color.x <= g_zero || color.x >= 255.0f
+        || color.y <= g_zero || color.y >= 255.0f
+        || color.z <= g_zero || color.z >= 255.0f)
         return 0;
 
-    float dist = gZero;
+    float dist = kMinusOne;
     uint32_t key = 0;
     cPaintVarEvalGrid* grid = mpEval;
     uint32_t blockCount = (grid->mVertexCount + 3) >> 2;
@@ -1247,13 +1247,13 @@ struct RefPtr53 {
 class cCreatureAbility_s53x {
 public:
     cCreatureAbility_s53x() : mRefCount(0) {}
-    virtual void* DeletingDtor(unsigned flags);
+    virtual void* DeletingDtor(unsigned flags) = 0;
     int mRefCount;
 };
-class cSPSkinPaintParticle : public cCreatureAbility_s53x {
+class cBakeQueue : public cCreatureAbility_s53x {
 public:
-    cSPSkinPaintParticle(float rate);
-    virtual void* DeletingDtor(unsigned flags);
+    cBakeQueue(float rate);
+    virtual void* DeletingDtor(unsigned flags) = 0;
     uint32_t pad08[3];
     float mRate;
     float mInvRate;
@@ -1269,7 +1269,7 @@ public:
 };
 static const bool kFalse = false;
 // @ 0x0053d2b0
-cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
+cBakeQueue::cBakeQueue(float rate)
     : mRate(rate), mInvRate(1.0f / rate), mVec1(AllocTag()), mVec2(AllocTag())
 {
     uint8_t permA[4] = { 3, 2, 1, 4 };
@@ -1392,10 +1392,10 @@ struct PaintVarMap {
     unsigned int FUN_00540340(int key);
     unsigned int FUN_00540820(int key);
 };
-struct PaintVarVec {
-    void FUN_00473810(int n);
+} struct PaintVarVec {
+    void FUN_00473810(unsigned int n);
     void FUN_004cd3c0(int n);
-};
+}; namespace ns53eda0 { using ::PaintVarVec;
 extern uint8_t gPaintVarModNormal[];
 extern uint8_t gPaintVarModExtra[];
 struct EvalGuard {
@@ -1641,8 +1641,8 @@ char     FUN_0053e690();
 void     FUN_00508400();
 void     FUN_004098a0(cSPVector3_s53x* dst, const cSPVector3_s53x* src);
 void*    FUN_0041dc10(void* out, void* a, void* b);
-void*    FUN_0041de40(void* out, void* scale, void* v);
-void     FUN_0041ddb0(void* dst, void* src);
+void*    Vector3_Scale(void* out, void* scale, void* v);
+Vector3_s53e120 *FUN_0041ddb0(Vector3_s53e120 *dst, Vector3_s53e120 const *src);
 void     FUN_004739d0(void* v);
 void     FUN_0053f300(void* self, int key, int* out);
 typedef unsigned int (__thiscall *FnHash850)(void* self, int a, int b);
@@ -1655,14 +1655,14 @@ void*    FUN_004fc100();
 extern uint32_t gMxcsrBits;
 struct RefCounted960 { void* vptr; int mRef; };
 struct AppendPair { int first; int second; };
-struct Obj {
+struct C_00540470 {
     AppendPair* mpBegin;
     AppendPair* mpEnd;
     AppendPair* mpCapacity;
     char mPad[0x1f4];
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
     unsigned int FUN_0053fe30(int entry, unsigned char mask);
-    void         FUN_005402c0(int* value);
+    void         Widen(int* value);
 };
 extern unsigned char gPaintVarModNormal[];
 extern unsigned short gFe30TableA[];
@@ -1672,7 +1672,7 @@ extern unsigned char  gFe30TableD[];
 extern unsigned char  gFe30TableE[];
 extern unsigned char  gFe30TableF[];
 // @ 0x0053fe30
-unsigned int Obj::FUN_0053fe30(int entry, unsigned char mask)
+unsigned int C_00540470::FUN_0053fe30(int entry, unsigned char mask)
 {
     unsigned short local_8 = gFe30TableA[mask];
     do {
@@ -1702,9 +1702,9 @@ unsigned int Obj::FUN_0053fe30(int entry, unsigned char mask)
             int local_24;
             unsigned int uVar2;
             if ((local_14 & 1) == 0)
-                uVar2 = ((Obj*)this)->FUN_0053f960(&local_24, local_28, local_2c, local_28, local_2c);
+                uVar2 = ((C_00540470*)this)->FUN_0053f960(&local_24, local_28, local_2c, local_28, local_2c);
             else
-                uVar2 = ((Obj*)this)->FUN_0053f960(&local_24, local_2c, local_28, local_28, local_2c);
+                uVar2 = ((C_00540470*)this)->FUN_0053f960(&local_24, local_2c, local_28, local_28, local_2c);
             if ((uVar2 & 0xff) == 0)
                 return uVar2 & 0xffffff00;
             if (local_20 == -1)
@@ -1733,7 +1733,7 @@ unsigned int Obj::FUN_0053fe30(int entry, unsigned char mask)
     } while (true);
 }
 // @ 0x0053f960
-bool Obj::FUN_0053f960(int* out, int a, int b, int c, int d)
+bool C_00540470::FUN_0053f960(int* out, int a, int b, int c, int d)
 {
     char* self = (char*)this;
     int local_60 = a;
@@ -1769,7 +1769,7 @@ bool Obj::FUN_0053f960(int* out, int a, int b, int c, int d)
         cSPVector3_s53x cross;
         void* pc = FUN_0041dc10(&cross, &v0, &v1);
         cSPVector3_s53x scaled;
-        void* ps = FUN_0041de40(&scaled, &half, pc);
+        void* ps = Vector3_Scale(&scaled, &half, pc);
         local_24 = *(int*)ps;
         cSPVector3_s53x local_10;
         local_10.x = ((float*)ps)[0];
@@ -1802,11 +1802,11 @@ bool Obj::FUN_0053f960(int* out, int a, int b, int c, int d)
             int pair[2];
             pair[1] = 1;
             pair[0] = local_18;
-            ((Obj*)((char*)eval2 + 0x1b8))->FUN_005402c0(pair);
+            ((C_00540470*)((char*)eval2 + 0x1b8))->Widen(pair);
         } else {
             *out = *(int*)(*(int*)(self + 0x50) + 4 + local_18 * 0x18);
             int* eval3 = *(int**)(self + 0x94);
-            FUN_0041ddb0((void*)(*out * 0xc + *(int*)((char*)eval3 + 8)), &local_10);
+            FUN_0041ddb0((Vector3_s53e120 *)((void*)(*out * 0xc + *(int*)((char*)eval3 + 8))), (const Vector3_s53e120 *)&local_10);
             int* pv = (int*)(*(int*)((char*)eval3 + 0x1b8) + 4 + *out * 8);
             *pv = *pv + 1;
         }
@@ -2020,7 +2020,6 @@ inline void* operator new(size_t size, const char* name, int flags, unsigned deb
 { return operator new[](size, name, flags, debugFlags, file, line); }
 void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
-void* GetPaintSystem();
 struct cPaintSystem_s53x { bool IsPaused(); };
 struct cSPTransform_s53x {
     uint16_t mFlags;
@@ -2247,7 +2246,7 @@ struct Host537ea0 { char pad0[0x44]; bool mFlag; bool IsUsable(); };
 bool Host537ea0::IsUsable()
 {
     if (mFlag) {
-        void* p = GetPaintSystem();
+        void* p = (void *)GetSetting8();
         if (!((cPaintSystem_s53x*)p)->IsPaused())
             return false;
     }
@@ -2331,3 +2330,6 @@ ns536d40::Big50* CreateBig50(ns536d40::RefTarget* a, void* b)
 
 // @ 0x0120bf00 __unwindfunclet$?CreateBig50@@YAPAUBig50@ns536d40@@PAURefTarget@2@PAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00537c10)
+
+// Globals this file owns
+Vector2_s533dc0 gDefaultSampleST;   // 0x015e1820

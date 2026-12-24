@@ -1,10 +1,12 @@
 // Constants the files of this directory share, with the values the game starts with.
+#include "rw/math/fpu/VectorTemplates.h"
 
 extern const float C_13eb1bc = -1.0f;  // 0x013eb1bc
 namespace TE { extern const float kMinTileFraction = 0.25f; }  // 0x013eb8a0
 extern "C" const float kWeatherFreezePhase = 0.3f;  // 0x013eb8c8
 extern const float kFloatHundredth = 0.01f;  // 0x013eb960
 extern const char kAllocFile2[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+extern "C" const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
 namespace SP { extern const float K_1div3 = 100.0f; }  // 0x013ec4d0
 extern const float k_13ec4d8 = 90.0f;  // 0x013ec4d8
 extern const char kAllocTagSimulator[] = "Simulator";  // 0x013f09b4
@@ -81,3 +83,22 @@ extern "C" unsigned int DAT_015b0e10[12] = { 0, 0, 0x3f800000u, 0x3f800000u, 0x3
 extern "C" unsigned int DAT_015b0e04[3] = { 0, 0x3f800000u, 0 };  // 0x015b0e04
 extern "C" unsigned int DAT_015b0df8[3] = { 0x3f800000u, 0, 0 };  // 0x015b0df8
 extern "C" unsigned int gNormalBias[15] = { 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x40404000u, 0x3f490fdbu, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0x40a02200u };  // 0x015b0fa4
+
+extern const float g_13ec4b8 = 1e-8f;  // 0x013ec4b8
+extern "C" { float g_1488874 = 0.1f; }  // 0x01488874
+extern "C" { char g_01654c02 = 0; }  // 0x01654c02
+extern "C" { char g_01654c05 = 0; }  // 0x01654c05
+extern const rw::math::fpu::Vector3Template<float, 0> kZeroVec = { 0.0f, 0.0f, 0.0f };  // 0x015d255c
+
+extern const float kMinusOne = -1.0f;  // 0x013eb1bc
+
+// Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
+extern const unsigned int kDefaultUInt32Value = 0u;   // 0x015d1164
+extern "C" const float g_015b1724 = 1.0f;   // 0x015b1724
+extern "C" const float g_015b1728 = 0.0f;   // 0x015b1728
+extern "C" const float g_015b172c = 0.0f;   // 0x015b172c
+extern "C" const float g_015b1730 = 0.0f;   // 0x015b1730
+extern "C" const float g_015b1734 = 1.0f;   // 0x015b1734
+extern "C" const float g_015b1738 = 0.0f;   // 0x015b1738
+extern "C" const int kDefaultInt32Value = 0;   // 0x015d1160
+extern "C" const float g_016d7104 = 0.0f;   // 0x016d7104

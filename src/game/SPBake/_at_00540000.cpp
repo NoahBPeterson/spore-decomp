@@ -10,6 +10,10 @@
 #include <wchar.h>
 #include <xmmintrin.h>
 #include "SP/EditorUtils/ExportContainers.h"
+#include <string.h>
+namespace SP { namespace Feed { struct LinkRange; }}
+struct BasicString;
+struct ParticleSelectEntry;
 unsigned int HashWord(unsigned int);
 void XmlGetParsingStatus(char *, int *);
 
@@ -19,7 +23,6 @@ typedef unsigned int size_t;
 struct cSPVector3_s0053f960 { float x, y, z; cSPVector3_s0053f960(){} };
 
 void* operator new[](size_t, const char*, int, unsigned, const char*, int);
-void  operator_delete__(void*); // 0x00f47380
 
 void __fastcall DefaultRefCounted_Release(void* p);   // DefaultRefCounted::Release   // 0x00453540
 void     FUN_0053e580();                              // @ 0x53e580
@@ -52,8 +55,8 @@ struct Obj {
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
     unsigned int FUN_0053fe30(int entry, unsigned char mask);
     int          FUN_005400a0(int param_2, int param_3, float param_4);
-    void         FUN_00540210();
-    void         FUN_005402c0(int* value);
+    void         RegisterE();
+    void         Widen(int* value);
     unsigned int FUN_00540340(int key);
     Obj*         FUN_00540470(int unused);
     void         FUN_00540560(int* pos, int* value);
@@ -95,7 +98,7 @@ int Obj::FUN_005400a0(int param_2, int param_3, float param_4)
     FUN_0053e580();
     FUN_0053eca0();
     if (FUN_0053e690() == 0) {
-        FUN_00540210();
+        RegisterE();
         return 0;
     }
     if (SP_GetResourceTypeFromModelType() == 0)
@@ -104,7 +107,7 @@ int Obj::FUN_005400a0(int param_2, int param_3, float param_4)
 }
 
 // @ 0x005402c0  (vector of 8-byte pairs: push_back)
-void Obj::FUN_005402c0(int* value)
+void Obj::Widen(int* value)
 {
     if (mpEnd < mpCapacity)
         ::new (mpEnd++) AppendPair(*reinterpret_cast<const AppendPair*>(value));
@@ -166,7 +169,7 @@ inline void CopyBackward(S8* first, S8* last, S8* dest)
 inline void FreeBlock(void* p, unsigned)
 {
     void* pBlock = p;
-    operator_delete__(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(S8* p, unsigned n)
 {
@@ -212,8 +215,8 @@ void Obj::FUN_00540560(int* pos, int* value)
 #undef mpCapacity
 
 // 0x005407a0 lifted from retail's machine code (resize a vector of 8-byte pairs)
-struct C_004cef00 { void FUN_004cef00(unsigned int, unsigned int, unsigned int); };
-struct C_00530c80 { void FUN_00530c80(unsigned int, unsigned int); };
+struct VecE8 { void DoInsertValuesE8(unsigned int, unsigned int, unsigned int); };
+struct ScriptQueueVec { ParticleSelectEntry *FUN_00530c80(ParticleSelectEntry *, ParticleSelectEntry *); };
 #pragma pack(push, 1)
 struct Fr0_005407a0 {
     int dead0[6];
@@ -231,9 +234,9 @@ void D_005407a0::FUN_005407a0(int a4)
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 3)) {
         fb.v_l20 = (int)(int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 3));
         fb.v_l16 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004cef00*)(int)this)->FUN_004cef00((unsigned int)fb.v_l16, (unsigned int)fb.v_l20, (unsigned int)(int)&fb.v_l12);
+        ((VecE8*)(int)this)->DoInsertValuesE8((unsigned int)fb.v_l16, (unsigned int)fb.v_l20, (unsigned int)(int)&fb.v_l12);
     } else {
-        ((C_00530c80*)(int)this)->FUN_00530c80((unsigned int)(int)((int)*(int*)(char*)(int)this + (a4 << 3)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((ScriptQueueVec*)(int)this)->FUN_00530c80((ParticleSelectEntry *)((unsigned int)(int)((int)*(int*)(char*)(int)this + (a4 << 3))), (ParticleSelectEntry *)((unsigned int)(int)*(int*)((char*)(int)this + 4)));
     }
     return;
 }
@@ -272,14 +275,13 @@ extern "C" int  __cdecl FUN_00540f90(...);
 extern "C" void __cdecl FUN_005414d0(...);
 extern "C" void __cdecl FUN_00541550(...);
 extern "C" int  __cdecl FUN_005415b0(...);
-extern "C" void __cdecl FUN_00f47380(...);
 extern "C" int  __cdecl FUN_0092d6f0(const unsigned char*, int, int);
 
 struct S6_005409d0 { int m0, m1, m2, m3, m4, m5; };
 struct Word_s0054_0f20 { int v; };   // one-dword struct leading Entry18
 struct Entry18 { int m0, m1, m2; float f0, f1, f2; };
 
-struct Obj_005409d0 {
+struct KeyVector {
     char mPad[0x200];
 
     void  FUN_005409d0(int pos, int n, int value);
@@ -290,7 +292,7 @@ struct Obj_005409d0 {
 // 0x005409d0 lifted from retail's machine code (vector of 0x18-byte entries: insert/grow)
 struct C_004098a0_s005409d0 { void FUN_004098a0(unsigned int); };
 // @ 0x005409d0
-void Obj_005409d0::FUN_005409d0(int pos, int n, int value)
+void KeyVector::FUN_005409d0(int pos, int n, int value)
 {
     int v_l44_f;
     int v_l40_h;
@@ -414,7 +416,7 @@ void Obj_005409d0::FUN_005409d0(int pos, int n, int value)
         if (v_l260 != 0) {
             if ((int)*(int*)((char*)v_l260 - 4) != 0) {
                 v_l256 = v_l260;
-                FUN_00f47380((void*)v_l256);
+                ::operator delete[]((void*)((void*)v_l256));
             }
         }
         *(int*)(char*)(int)this = v_l52_w;
@@ -425,7 +427,7 @@ void Obj_005409d0::FUN_005409d0(int pos, int n, int value)
 }
 
 // @ 0x00540f20
-Entry18* Obj_005409d0::FUN_00540f20(Entry18* p)
+Entry18* KeyVector::FUN_00540f20(Entry18* p)
 {
     *(Word_s0054_0f20*)this = *(Word_s0054_0f20*)p;  // first word is a 4-byte struct (copied source-first)
     ((int*)this)[1] = ((int*)p)[1];
@@ -483,7 +485,7 @@ inline void fill(E12* first, E12* last, const E12& value)
 inline void FreeBlock(void* p, unsigned)
 {
     void* pBlock = p;
-    operator_delete__(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(E12* p, unsigned n)
 {
@@ -498,7 +500,7 @@ struct Vec12 { E12* mpBegin; E12* mpEnd; E12* mpCapacity; int mAllocator; };
 #define mpBegin ((e12_541030::Vec12*)this)->mpBegin
 #define mpEnd ((e12_541030::Vec12*)this)->mpEnd
 #define mpCapacity ((e12_541030::Vec12*)this)->mpCapacity
-void Obj_005409d0::FUN_00541030(int* pos, unsigned int n, int* value)
+void KeyVector::FUN_00541030(int* pos, unsigned int n, int* value)
 {
     using e12_541030::E12;
     if (n <= (unsigned)(mpCapacity - mpEnd)) {
@@ -541,24 +543,23 @@ void Obj_005409d0::FUN_00541030(int* pos, unsigned int n, int* value)
 #undef mpEnd
 #undef mpCapacity
 
-struct LocalLightMgr_00541600 {
+struct LightMemPool {
     void FUN_009289f0(int a, int b, int c, int d, int e, int f);
     void FUN_00928a80(int a, int b, int c);
     void FUN_09276c0(int a);
 };
-extern LocalLightMgr_00541600* g_pLocalLight;    // @ 0x16c8b44
+extern LightMemPool* g_pLocalLight;    // @ 0x16c8b44
 
-extern void* DoInsertBool_s00541420(void*, void*, int);   // @ 0x11e0744
 
 // @ 0x00541420
 void* FUN_00541420(void* a, int b, void* c)
 {
-    return (void*)((int)DoInsertBool_s00541420(c, a, b - (int)a)
+    return (void*)((int)memcpy(c, a, b - (int)a)
                    + ((b - (int)a) >> 2) * 4);
 }
 
 // @ 0x00541450
-int* FUN_00541450(int* out, int* a, int* b, int* dst)
+int* Shift16Range(int* out, int* a, int* b, int* dst)
 {
     struct Pair {
         int x, y;
@@ -624,6 +625,7 @@ unsigned int FUN_005418c0(unsigned char* s)
     }
     return 0xffffffff;
 }
+extern wchar_t gEmptyString16[];
 
 // ---------------------------------------------------------------- slice s005419c0 (SP::Feed)
 // Two independently shaped AtomParser trees are kept in separate namespaces; stand-ins whose names a
@@ -655,7 +657,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 
-extern wchar_t gEmptyString16[];
 
 inline size_type CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -748,8 +749,8 @@ template <typename T> class RefCountVTemplate_s005419c0 {
 public:
     RefCountVTemplate_s005419c0() : mRefCount(0) {}
     virtual ~RefCountVTemplate_s005419c0() {}
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     T mRefCount;
 };
 
@@ -882,23 +883,23 @@ FeedType GetFeedTypeFromURI(const char* uri) {
     return kFeedTypeUnknown;
 }
 
-class AtomParser_s005419c0 : public EA::RefCountVTemplate_s005419c0<int>, public EA::IO::IStream_s005419c0 {
+class AtomParserStream : public EA::RefCountVTemplate_s005419c0<int>, public EA::IO::IStream_s005419c0 {
 public:
-    AtomParser_s005419c0();
-    virtual ~AtomParser_s005419c0();
-    virtual int AddRef();
-    virtual int Release();
-    virtual unsigned int GetType() const;
+    AtomParserStream();
+    virtual ~AtomParserStream();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual unsigned int GetType() const = 0;
     virtual int GetAccessFlags() const;
     virtual int GetState() const;
     virtual bool Close();
-    virtual size_type GetSize() const;
+    virtual size_type GetSize() const = 0;
     virtual bool SetSize(size_type size);
     virtual off_type GetPosition(EA::IO::PositionType positionType) const;
     virtual bool SetPosition(off_type position, EA::IO::PositionType positionType);
-    virtual size_type GetAvailable() const;
-    virtual size_type Read(void* pData, size_type nSize);
-    virtual bool Flush();
+    virtual size_type GetAvailable() const = 0;
+    virtual size_type Read(void* pData, size_type nSize) = 0;
+    virtual bool Flush() = 0;
     virtual bool Write(const void* pData, size_type nSize);
 
     bool SetDocument(AtomDocument_s005419c0* pDocument);
@@ -931,38 +932,38 @@ public:
 };
 
 // @ 0x00541d10
-AtomParser_s005419c0::AtomParser_s005419c0()
+AtomParserStream::AtomParserStream()
     : mpXMLParser(0), mbInDoc(false), mpCurEntry(0), mbOpen(false), mParseStatus(1), mBitesRead(0) {
     if (!sbDictSetup)
         SetupDict();
 }
 
 // @ 0x00541ea0
-bool AtomParser_s005419c0::SetSize(size_type) {
+bool AtomParserStream::SetSize(size_type) {
     return true;
 }
 
 // @ 0x00541eb0
-bool AtomParser_s005419c0::SetPosition(off_type position, EA::IO::PositionType positionType) {
+bool AtomParserStream::SetPosition(off_type position, EA::IO::PositionType positionType) {
     return (positionType == EA::IO::kPositionTypeBegin && position == mBitesRead) ||
            (positionType == EA::IO::kPositionTypeCurrent && position == 0);
 }
 
 // @ 0x00541f20
-AtomParser_s005419c0::~AtomParser_s005419c0() {
+AtomParserStream::~AtomParserStream() {
     if (mbOpen)
         Close();
     XML_ParserFree(mpXMLParser);
 }
 
 // @ 0x00541fc0
-bool AtomParser_s005419c0::SetDocument(AtomDocument_s005419c0* pDocument) {
+bool AtomParserStream::SetDocument(AtomDocument_s005419c0* pDocument) {
     mpDocument = pDocument;
     return true;
 }
 
 // @ 0x00542030
-bool AtomParser_s005419c0::ResetParser() {
+bool AtomParserStream::ResetParser() {
     bool result = false;
     if (mpXMLParser) {
         XML_ParsingStatus_s005419c0 status;
@@ -979,7 +980,7 @@ bool AtomParser_s005419c0::ResetParser() {
 }
 
 // @ 0x005420c0
-bool AtomParser_s005419c0::Open() {
+bool AtomParserStream::Open() {
     if (!mbOpen) {
         if (mpDocument) {
             if (!mpXMLParser) {
@@ -1000,7 +1001,7 @@ bool AtomParser_s005419c0::Open() {
 }
 
 // @ 0x00542190
-bool AtomParser_s005419c0::Write(const void* pData, size_type nSize) {
+bool AtomParserStream::Write(const void* pData, size_type nSize) {
     if (mbOpen && mpDocument) {
         mParseStatus = XML_Parse(mpXMLParser, (const char*)pData, nSize, false);
         mBitesRead += nSize;
@@ -1010,7 +1011,7 @@ bool AtomParser_s005419c0::Write(const void* pData, size_type nSize) {
 }
 
 // @ 0x00542200
-bool AtomParser_s005419c0::Close() {
+bool AtomParserStream::Close() {
     if (mbOpen && mpDocument) {
         mParseStatus = XML_Parse(mpXMLParser, 0, 0, true);
         mbOpen = false;
@@ -1020,7 +1021,7 @@ bool AtomParser_s005419c0::Close() {
 }
 
 // @ 0x00542270
-int AtomParser_s005419c0::GetAccessFlags() const {
+int AtomParserStream::GetAccessFlags() const {
     if (mbOpen)
         return 2;
     else
@@ -1028,7 +1029,7 @@ int AtomParser_s005419c0::GetAccessFlags() const {
 }
 
 // @ 0x005422a0
-int AtomParser_s005419c0::GetState() const {
+int AtomParserStream::GetState() const {
     if (mbOpen) {
         if (mParseStatus != 1)
             return XML_GetErrorCode(mpXMLParser);
@@ -1039,7 +1040,7 @@ int AtomParser_s005419c0::GetState() const {
 }
 
 // @ 0x005422e0
-off_type AtomParser_s005419c0::GetPosition(EA::IO::PositionType positionType) const {
+off_type AtomParserStream::GetPosition(EA::IO::PositionType positionType) const {
     switch (positionType) {
     case EA::IO::kPositionTypeBegin:
         return mBitesRead;
@@ -1055,7 +1056,7 @@ off_type AtomParser_s005419c0::GetPosition(EA::IO::PositionType positionType) co
 }
 
 // @ 0x00542330
-void AtomParser_s005419c0::StartDoc(const wchar_t**) {
+void AtomParserStream::StartDoc(const wchar_t**) {
     if (mpDocument) {
         mpDocument->mTitle.clear();
         mpCurEntry = 0;
@@ -1065,28 +1066,28 @@ void AtomParser_s005419c0::StartDoc(const wchar_t**) {
 }
 
 // @ 0x005423f0
-void AtomParser_s005419c0::EndDoc() {
+void AtomParserStream::EndDoc() {
     mpCurEntry = 0;
     mpCurAuthor = 0;
     mbInDoc = false;
 }
 
 // @ 0x00542460
-void AtomParser_s005419c0::StartEntry(const wchar_t**) {
+void AtomParserStream::StartEntry(const wchar_t**) {
     mpDocument->mEntryList.push_back();
     mpCurEntry = &mpDocument->mEntryList.back();
     mpCurEntry->mpAuthor = mpDocument->mpAuthor;
 }
 
 // @ 0x005424e0  (not a separate entry in the function list: it follows StartEntry)
-void AtomParser_s005419c0::EndEntry() {
+void AtomParserStream::EndEntry() {
     if (mpCurEntry && mpCurEntry->mPublished == 0x7fffffffffffffffLL)
         mpCurEntry->mPublished = mpCurEntry->mUpdated;
     mpCurEntry = 0;
 }
 
 // @ 0x00542540
-void AtomParser_s005419c0::StartAuthor(const wchar_t**) {
+void AtomParserStream::StartAuthor(const wchar_t**) {
     mpCurAuthor = new Person_s005419c0;
     if (mpCurEntry)
         mpCurEntry->mpAuthor = mpCurAuthor;
@@ -1097,7 +1098,7 @@ void AtomParser_s005419c0::StartAuthor(const wchar_t**) {
 // @ 0x00542610  Person_s005419c0::Person(), emitted out of line by `new Person` above
 
 // @ 0x005426d0
-void AtomParser_s005419c0::EndAuthor() {
+void AtomParserStream::EndAuthor() {
     mpCurAuthor = 0;
 }
 
@@ -1105,7 +1106,7 @@ extern const wchar_t* kRelAttr;     // L"rel"
 extern const wchar_t* kHrefAttr;    // L"href"
 
 // @ 0x00542730
-void AtomParser_s005419c0::StartLink(const wchar_t** attrs) {
+void AtomParserStream::StartLink(const wchar_t** attrs) {
     if (mbInDoc) {
         const wchar_t** pAttrs = attrs;
         const wchar_t* rel = 0;
@@ -1152,7 +1153,6 @@ unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);   // 0x009
 } }
 unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);   // 0x00932e80
 
-extern wchar_t gEmptyString16[];
 
 inline size_type CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -1570,7 +1570,7 @@ extern "C" unsigned char g_013f3984[];
 extern "C" unsigned char g_015e2f54[];
 extern "C" unsigned char g_015e2f58[];
 extern "C" int __cdecl FUN_00472fe0(...);
-struct C_00548910_s00543590 { void FUN_00548910(unsigned int, unsigned int); };
+} namespace SP { namespace Feed { struct LinkMap { SP::Feed::LinkRange *FindRange(SP::Feed::LinkRange *, wchar_t const *const *); }; }} namespace s00543590 { using ::SP::Feed::LinkMap;
 
 struct D_00543590_s00543590 { void FUN_00543590(int a4); };
 #pragma optimize("y", off)
@@ -1618,7 +1618,7 @@ void D_00543590_s00543590::FUN_00543590(int a4)
             if (((int)((int)wcscmp((const wchar_t*)(v_l8), (const wchar_t*)(*(int*)g_013f3980)))) == 0) {
                 if (v_l20_q != 0) {
                     if (v_l12_40 != 0) {
-                        ((C_00548910_s00543590*)(int)g_015e2f54)->FUN_00548910((unsigned int)(int)&v_l44, (unsigned int)(int)&v_l20_q);
+                        ((LinkMap*)(int)g_015e2f54)->FindRange((SP::Feed::LinkRange *)((unsigned int)(int)&v_l44), (const wchar_t *const *)((unsigned int)(int)&v_l20_q));
                         if (v_l44 != v_l40_w) {
                             v_l32_p = v_l44;
                         } else {
@@ -1936,7 +1936,6 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 extern "C" __declspec(dllimport) unsigned long wcstoul(const wchar_t* s, wchar_t** end, int base);
 extern "C" __declspec(dllimport) long wcstol(const wchar_t* s, wchar_t** end, int base);
-extern wchar_t gEmptyString16[];
 
 inline size_type CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -2373,34 +2372,33 @@ struct FeedEntry_s00546160 {                   // 0x118-byte vector element
     void Destroy();                            // 0x00546f80
 };
 struct TagStringAllocator_s00546160 { TagStringAllocator_s00546160() {} };
-struct TagString_s00546160 {
+} namespace s00547e90 { using namespace ::s00546160; struct WStr_547e90 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     TagStringAllocator_s00546160 mAllocator;
-    TagString_s00546160(const TagString_s00546160& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+    WStr_547e90(const WStr_547e90& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
         InitializeRange_00423820(x.mpBegin, x.mpEnd);
     }
     void InitializeRange_00423820(const wchar_t* first, const wchar_t* last);
+}; } namespace s00546160 { using ::s00547e90::WStr_547e90;
+struct WStrVec_547e90 {
+    WStr_547e90* mpBegin;
+    WStr_547e90* mpEnd;
+    WStr_547e90* mpCapacity;
+    void Insert_00547e90(WStr_547e90* position, const WStr_547e90& value);
+    void push_back(const WStr_547e90& value);
 };
-struct TagVector_s00546160 {
-    TagString_s00546160* mpBegin;
-    TagString_s00546160* mpEnd;
-    TagString_s00546160* mpCapacity;
-    void Insert_00547e90(TagString_s00546160* position, const TagString_s00546160& value);
-    void push_back(const TagString_s00546160& value);
-};
-struct TagIdVector_s00546160 {
+struct tIdVector_s00d0_3a40 {
     unsigned long* mpBegin;
     unsigned long* mpEnd;
     unsigned long* mpCapacity;
-    void Insert_005481d0(unsigned long* position, const unsigned long& value);
+    void Insert_00547e90(unsigned long* position, const unsigned long& value);
     void push_back(const unsigned long& value);
 };
 struct WStr_s00546160 { void Append(const wchar_t* first, const wchar_t* last); };
 // WStr alias used by FUN_00546600 (same layout as the slice's WStr).
 typedef WStr_s00546160 WStr;
-extern char  gEmptyString_s00546160[];        // @ 0x1667bac
 void FUN_00548e70(int* a);
 
 // sub-object helpers used by the 0x118-byte entry ctor (all thiscall)
@@ -2423,21 +2421,21 @@ struct Obj42_s00546160 {
 
 
 // @ 0x00546a60
-void TagVector_s00546160::push_back(const TagString_s00546160& value)
+void WStrVec_547e90::push_back(const WStr_547e90& value)
 {
     if (mpEnd < mpCapacity)
-        ::new (mpEnd++) TagString_s00546160(value);
+        ::new (mpEnd++) WStr_547e90(value);
     else
         Insert_00547e90(mpEnd, value);
 }
 
 // @ 0x00546b00
-void TagIdVector_s00546160::push_back(const unsigned long& value)
+void tIdVector_s00d0_3a40::push_back(const unsigned long& value)
 {
     if (mpEnd < mpCapacity)
         ::new (mpEnd++) unsigned long(value);
     else
-        Insert_005481d0(mpEnd, value);
+        Insert_00547e90(mpEnd, value);
 }
 
 // @ 0x00546c20  SP::Feed::AtomEntry constructor (0x118-byte entry)
@@ -2449,12 +2447,12 @@ int* Obj42_s00546160::FUN_00546c20()
     int* p = (int*)this;
 
     p[0] = 0; p[1] = 0; p[2] = 0;
-    p[0] = (int)gEmptyString_s00546160; p[1] = p[0]; p[2] = p[0] + 1;
+    p[0] = (int)gEmptyString16; p[1] = p[0]; p[2] = p[0] + 1;
     p[4] = -1; p[5] = -1;
 
     int* l10 = p + 6;
     l10[0] = 0; l10[1] = 0; l10[2] = 0;
-    l10[0] = (int)gEmptyString_s00546160; l10[1] = l10[0]; l10[2] = l10[0] + 2;
+    l10[0] = (int)gEmptyString16; l10[1] = l10[0]; l10[2] = l10[0] + 2;
 
     p[10] = 0; p[0xb] = 0;
     p[0xc] = -1; p[0xd] = 0x7fffffff;
@@ -2462,13 +2460,13 @@ int* Obj42_s00546160::FUN_00546c20()
 
     int* l14 = p + 0x12;
     l14[0] = 0; l14[1] = 0; l14[2] = 0;
-    l14[0] = (int)gEmptyString_s00546160; l14[1] = l14[0]; l14[2] = l14[0] + 2;
+    l14[0] = (int)gEmptyString16; l14[1] = l14[0]; l14[2] = l14[0] + 2;
 
     p[0x16] = -1; p[0x17] = -1; p[0x18] = -1; p[0x19] = -1;
 
     int* l18 = p + 0x1a;
     l18[0] = 0; l18[1] = 0; l18[2] = 0;
-    l18[0] = (int)gEmptyString_s00546160; l18[1] = l18[0]; l18[2] = l18[0] + 2;
+    l18[0] = (int)gEmptyString16; l18[1] = l18[0]; l18[2] = l18[0] + 2;
 
     int* l1c = p + 0x1e;
     l1c[0] = 0; l1c[1] = 0; l1c[2] = 0;
@@ -2488,17 +2486,17 @@ int* Obj42_s00546160::FUN_00546c20()
 
     int* l30 = p + 0x2a;
     l30[0] = 0; l30[1] = 0; l30[2] = 0;
-    l30[0] = (int)gEmptyString_s00546160; l30[1] = l30[0]; l30[2] = l30[0] + 1;
+    l30[0] = (int)gEmptyString16; l30[1] = l30[0]; l30[2] = l30[0] + 1;
 
     int* l34 = p + 0x2e;
     l34[0] = 0; l34[1] = 0; l34[2] = 0;
-    l34[0] = (int)gEmptyString_s00546160; l34[1] = l34[0]; l34[2] = l34[0] + 1;
+    l34[0] = (int)gEmptyString16; l34[1] = l34[0]; l34[2] = l34[0] + 1;
 
     p[0x32] = 0; p[0x33] = 0;
 
     int* l38 = p + 0x34;
     l38[0] = 0; l38[1] = 0; l38[2] = 0;
-    l38[0] = (int)gEmptyString_s00546160; l38[1] = l38[0]; l38[2] = l38[0] + 2;
+    l38[0] = (int)gEmptyString16; l38[1] = l38[0]; l38[2] = l38[0] + 2;
 
     int* l3c = p + 0x38;
     char tag39;
@@ -2546,7 +2544,6 @@ namespace s00546880 {
 #pragma optimize("y", off)
 struct C_005477a0_s00546880 { void FUN_005477a0(); };
 struct C_00548e70_s00546880 { void FUN_00548e70(unsigned int); };
-extern "C" void __cdecl FUN_00f47380(...);
 #pragma pack(push, 1)
 struct Fr0_00546880 {
     int v_l60;
@@ -2561,7 +2558,7 @@ struct Fr0_00546880 {
     unsigned char v_l5;
 };
 #pragma pack(pop)
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) ::operator delete[]((void*)((unsigned int)(p))); }
 
 struct D_00546880 { int FUN_00546880(int a4); };
 // @ 0x00546880
@@ -2592,7 +2589,7 @@ namespace s00546b70 {
 #pragma optimize("y", off)
 struct C_00546c20_s00546b70 { int FUN_00546c20(); };
 struct C_00546f80_s00546b70 { int FUN_00546f80(); };
-struct C_00548450_s00546b70 { void FUN_00548450(unsigned int, unsigned int); };
+struct C_00548450_s00546b70 { void Insert_00547e90(unsigned int, unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_00546b70 {
     int dead0[9];
@@ -2612,7 +2609,7 @@ void D_00546b70::FUN_00546b70()
         fb.v_l8 = fb.v_l296;
         fb.v_l8 != 0 ? ((int)(((C_00546c20_s00546b70*)fb.v_l8)->FUN_00546c20())) : 0;
     } else {
-        ((C_00548450_s00546b70*)(int)this)->FUN_00548450((unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)((C_00546c20_s00546b70*)(int)&fb.v_l292)->FUN_00546c20());
+        ((C_00548450_s00546b70*)(int)this)->Insert_00547e90((unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)((C_00546c20_s00546b70*)(int)&fb.v_l292)->FUN_00546c20());
         ((C_00546f80_s00546b70*)(int)&fb.v_l292)->FUN_00546f80();
     }
     return;
@@ -2633,7 +2630,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 
-extern wchar_t gEmptyString16[];
 
 inline size_type_s00546f80 CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -3029,9 +3025,8 @@ struct C_005471e0_s00546f80 { void FUN_005471e0(); };
 struct C_00547cf0_s00546f80 { void FUN_00547cf0(unsigned int, unsigned int); };
 struct C_00547d30_s00546f80 { void FUN_00547d30(); };
 struct C_00547e50_s00546f80 { void FUN_00547e50(unsigned int, unsigned int); };
-struct C_00548180_s00546f80 { void FUN_00548180(); };
-struct C_00548400_s00546f80 { void FUN_00548400(); };
-extern "C" int __cdecl FUN_00f47380(...);
+}} namespace s00547e90 { struct Obj43 { void FUN_00548180(); }; } namespace s00546f80 { namespace s00546f80_lift { using ::s00547e90::Obj43;
+}} struct U32Set_s0055_ce80 { void FreeBuffer(); }; namespace s00546f80 { namespace s00546f80_lift { using ::U32Set_s0055_ce80;
 #pragma pack(push, 1)
 struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
 #pragma pack(pop)
@@ -3078,10 +3073,10 @@ void D_00546f80::FUN_00546f80()
     v_l28 = (int)(int)*(int*)(char*)v_l32;
     for (; (unsigned int)v_l28 < (unsigned int)*(int*)((char*)v_l32 + 4); v_l28 = v_l28 + 4) {
     }
-    ((C_00548400_s00546f80*)v_l32)->FUN_00548400();
+    ((U32Set_s0055_ce80*)v_l32)->FreeBuffer();
     v_l36_i = (int)this + 224;
     ((C_00547e50_s00546f80*)v_l36_i)->FUN_00547e50((unsigned int)(int)*(int*)(char*)v_l36_i, (unsigned int)(int)*(int*)((char*)v_l36_i + 4));
-    ((C_00548180_s00546f80*)v_l36_i)->FUN_00548180();
+    ((Obj43*)v_l36_i)->FUN_00548180();
     ((C_004237d0_s00546f80*)((int)this + 208))->FUN_004237d0();
     v_l64_n = (int)this + 184;
     if ((int)((int)*(int*)((char*)v_l64_n + 8) - (int)*(int*)(char*)v_l64_n) > 1) {
@@ -3089,7 +3084,7 @@ void D_00546f80::FUN_00546f80()
         v_l56_92 = (int)(int)*(int*)(char*)v_l64_n;
         if (v_l56_92 != 0) {
             v_l52_h = v_l56_92;
-            FUN_00f47380((unsigned int)v_l52_h);
+            ::operator delete[]((void*)((unsigned int)v_l52_h));
         }
     }
     v_l80_d = (int)this + 168;
@@ -3098,7 +3093,7 @@ void D_00546f80::FUN_00546f80()
         v_l72_c = (int)(int)*(int*)(char*)v_l80_d;
         if (v_l72_c != 0) {
             v_l68_y = v_l72_c;
-            FUN_00f47380((unsigned int)v_l68_y);
+            ::operator delete[]((void*)((unsigned int)v_l68_y));
         }
     }
     v_l96_30 = (int)this + 164;
@@ -3117,7 +3112,7 @@ void D_00546f80::FUN_00546f80()
         v_l152_13 = (int)(int)*(int*)(char*)(int)this;
         if (v_l152_13 != 0) {
             v_l148_20 = v_l152_13;
-            FUN_00f47380((unsigned int)v_l148_20);
+            ::operator delete[]((void*)((unsigned int)v_l148_20));
         }
     }
     return;
@@ -3130,11 +3125,10 @@ void D_00546f80::FUN_00546f80()
 // ---------------------------------------------------------------- lifted 0x00549940 (byte-exact)
 namespace s00549940 {
 struct C_005477a0 { void FUN_005477a0(); };
-struct C_00548e70 { void FUN_00548e70(unsigned int); };
+} namespace s00548e70 { struct D_00548e70 { int FUN_00548e70(int); }; } namespace s00549940 { using ::s00548e70::D_00548e70;
 extern "C" void __cdecl FUN_0054a4d0(...);
 struct C_0054a570 { int FUN_0054a570(unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00f47380(...);
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) ::operator delete[]((void*)((unsigned int)(p))); }
 
 struct D_00549940 { int FUN_00549940(int a4); };
 // @ 0x00549940
@@ -3188,7 +3182,7 @@ int D_00549940::FUN_00549940(int a4)
             if (v_l84 != 0) {
                 if ((int)*(int*)((char*)v_l84 - 4) != 0) {
                     v_l80_c = v_l84;
-                    FUN_00f47380((unsigned int)v_l80_c);
+                    ::operator delete[]((void*)((unsigned int)v_l80_c));
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
@@ -3204,7 +3198,7 @@ int D_00549940::FUN_00549940(int a4)
                 v_l108_d = v_l120;
                 v_l104 = v_l112_79;
                 for (; v_l104 != v_l116_d; v_l108_d = v_l108_d + 52, v_l104 = v_l104 + 52) {
-                    ((C_00548e70*)v_l108_d)->FUN_00548e70((unsigned int)v_l104);
+                    ((D_00548e70*)v_l108_d)->FUN_00548e70((unsigned int)v_l104);
                 }
                 FUN_0054a4d0((unsigned int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 52) * 52) + (int)*(int*)(char*)a4), (unsigned int)(int)*(int*)((char*)a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
             } else {
@@ -3217,7 +3211,7 @@ int D_00549940::FUN_00549940(int a4)
                 v_l188 = v_l200;
                 v_l184_21 = v_l192_29;
                 for (; v_l184_21 != v_l196_62; v_l188 = v_l188 + 52, v_l184_21 = v_l184_21 + 52) {
-                    ((C_00548e70*)v_l188)->FUN_00548e70((unsigned int)v_l184_21);
+                    ((D_00548e70*)v_l188)->FUN_00548e70((unsigned int)v_l184_21);
                 }
                 v_l16_i = v_l188;
                 v_l236 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -3267,7 +3261,7 @@ int Obj44::FUN_00549d20(int param_2, int param_3)
 
 // ---------------------------------------------------------------- lifted 0x0054a470 (byte-exact)
 namespace s0054a470 {
-struct C_0047d390 { void FUN_0047d390(unsigned int, unsigned int); };
+} struct MapStr { void RangeInitialize(char const *, char const *); }; namespace s0054a470 { using ::MapStr;
 #pragma pack(push, 1)
 struct Fr0_0054a470 {
     int v_l12;
@@ -3286,7 +3280,7 @@ int D_0054a470::FUN_0054a470(int a4)
     *(int*)(char*)fb.v_l8 = 0;
     *(int*)((char*)fb.v_l8 + 4) = 0;
     *(int*)((char*)fb.v_l8 + 8) = 0;
-    ((C_0047d390*)fb.v_l8)->FUN_0047d390((unsigned int)(int)*(int*)(char*)fb.v_l12, (unsigned int)(int)*(int*)((char*)fb.v_l12 + 4));
+    ((MapStr*)fb.v_l8)->RangeInitialize((const char *)((unsigned int)(int)*(int*)(char*)fb.v_l12), (const char *)((unsigned int)(int)*(int*)((char*)fb.v_l12 + 4)));
     return (int)this;
 }
 }  // namespace s0054a470
@@ -3297,8 +3291,7 @@ struct C_005477e0 { void FUN_005477e0(); };
 extern "C" void __cdecl FUN_0054b250(...);
 struct C_0054b2f0 { int FUN_0054b2f0(unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_0054b5b0(...);
-extern "C" int __cdecl FUN_00f47380(...);
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) ::operator delete[]((void*)((unsigned int)(p))); }
 
 struct D_0054a670 { int FUN_0054a670(int a4); };
 // @ 0x0054a670
@@ -3347,7 +3340,7 @@ int D_0054a670::FUN_0054a670(int a4)
             v_l84 = (int)(int)*(int*)(char*)(int)this;
             if (v_l84 != 0) {
                 v_l80_c = v_l84;
-                FUN_00f47380((unsigned int)v_l80_c);
+                ::operator delete[]((void*)((unsigned int)v_l80_c));
             }
             *(int*)(char*)(int)this = v_l12_40;
             *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 20 + (int)*(int*)(char*)(int)this);
@@ -3394,7 +3387,7 @@ struct StrA_54a920 {                               // eastl::basic_string<char> 
             assign(x.mpBegin, x.mpEnd);
         return *this;
     }
-    StrA_54a920& assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
+    BasicString *assign(char const *pBegin, char const *pEnd);   // 0x00454cb0
 };
 struct Pair20_54a920 {
     uint32_t first;
@@ -3403,7 +3396,6 @@ struct Pair20_54a920 {
 };
 Pair20_54a920* CopyPairs_54b350(Pair20_54a920* first, Pair20_54a920* last, Pair20_54a920* dest);          // 0x0054b350
 Pair20_54a920* CopyPairsBackward_54b630(Pair20_54a920* first, Pair20_54a920* last, Pair20_54a920* dest);  // 0x0054b630
-void EADealloc(void* p);                                                                                  // 0xf47380
 namespace pv_54a920 {
 template <int N> inline void ScratchSlots() { int s[N]; }
 template <typename T>
@@ -3417,7 +3409,7 @@ inline void CopyBackward(T* first, T* last, T* dest)
 inline void FreeBlock(void* p, unsigned int)
 {
     void* pBlock = p;
-    EADealloc(pBlock);
+    operator delete[](pBlock);
 }
 }  // namespace pv_54a920
 struct PairVec_54a920 {
@@ -3502,8 +3494,7 @@ struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };
 struct C_004237d0 { void FUN_004237d0(); };
 struct C_0054b480 { int FUN_0054b480(unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_0054b510(...);
-extern "C" int __cdecl FUN_00f47380(...);
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) ::operator delete[]((void*)((unsigned int)(p))); }
 
 struct D_0054ac70 { int FUN_0054ac70(int a4); };
 // @ 0x0054ac70
@@ -3561,7 +3552,7 @@ int D_0054ac70::FUN_0054ac70(int a4)
             v_l80_c = (int)(int)*(int*)(char*)(int)this;
             if (v_l80_c != 0) {
                 v_l76_q = v_l80_c;
-                FUN_00f47380((unsigned int)v_l76_q);
+                ::operator delete[]((void*)((unsigned int)v_l76_q));
             }
             *(int*)(char*)(int)this = v_l12_40;
             *(int*)((char*)(int)this + 8) = (int)(int)((v_l8 << 4) + (int)*(int*)(char*)(int)this);
@@ -3620,15 +3611,14 @@ int D_0054ac70::FUN_0054ac70(int a4)
 namespace s0054afe0 {
 void  Sub_511f70(void* first, void* last, void* result);     // 0x511f70
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
-void operator_delete(void* p);
 
-struct VU32 {
+struct IntVector_s00568d10 {
     uint32_t* begin;
     uint32_t* end;
     uint32_t* cap;
     int       alloc;
-    void* operator=(VU32* other);
-    void* AllocCopy(int n, void* first, void* last);         // 0x0042e5b0
+    void* operator=(IntVector_s00568d10* other);
+    unsigned int *AllocCopy(unsigned int n, unsigned int *first, unsigned int *last);         // 0x0042e5b0
 };
 
 namespace vu_54afe0 {
@@ -3655,7 +3645,7 @@ inline void destruct(uint32_t* first, uint32_t* last)
 inline void FreeBlock(void* p, unsigned int)
 {
     void* pBlock = p;
-    operator_delete(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(uint32_t* p, unsigned int n)
 {
@@ -3665,7 +3655,7 @@ inline void DoFree(uint32_t* p, unsigned int n)
 }  // namespace vu_54afe0
 
 // @ 0x0054afe0
-void* VU32::operator=(VU32* other)
+void* IntVector_s00568d10::operator=(IntVector_s00568d10* other)
 {
     if (other != this) {
         const unsigned int n = (unsigned int)(other->end - other->begin);

@@ -26,7 +26,7 @@ extern const float hk_zero;                                    // 0x01485378
 #else
 #endif
 template <typename T> class hkArray_s0109_e8e0 { public: T* m_data; int32_t m_size; int32_t m_capacityAndFlags; };
-class hkEntity_s0109_e8e0;
+class hkRigidBody_s00ae_f610;
 struct hkContactPointAddedEvent;
 struct hkContactPointConfirmedEvent;
 struct hkContactPointRemovedEvent;
@@ -40,13 +40,13 @@ struct hkContactListener {                      // no destructor slot
 class hkEntityListener_s0109_e8e0 { public:
     virtual void vslot0();
     virtual void vslot1();
-    virtual void entityRemovedCallback(hkEntity_s0109_e8e0* e);                    // +8
+    virtual void entityRemovedCallback(hkRigidBody_s00ae_f610* e);                    // +8
     virtual void vslot3();
 };
 struct hkEntityActivationListener {
     virtual void vslot0();
-    virtual void entityDeactivatedCallback(hkEntity_s0109_e8e0* e);                // +4
-    virtual void entityActivatedCallback(hkEntity_s0109_e8e0* e);                  // +8
+    virtual void entityDeactivatedCallback(hkRigidBody_s00ae_f610* e);                // +4
+    virtual void entityActivatedCallback(hkRigidBody_s00ae_f610* e);                  // +8
 };
 struct hkEntityExtendedListener {
 virtual void vslot0();
@@ -54,19 +54,19 @@ virtual void vslot1();
 virtual void vslot2();
 virtual void vslot3();
 virtual void vslot4();
-    virtual void entityDeletedCallback(hkEntity_s0109_e8e0* e);                    // +0x14
+    virtual void entityDeletedCallback(hkRigidBody_s00ae_f610* e);                    // +0x14
 };
 struct hkEntityOwnedObject {                                            // actions / constraints attached to an entity
 virtual void vslot0();
 virtual void vslot1();
 virtual void vslot2();
-    virtual void entityRemovedCallback(hkEntity_s0109_e8e0* e);                    // +0xc (removes itself from the entity's array)
+    virtual void entityRemovedCallback(hkRigidBody_s00ae_f610* e);                    // +0xc (removes itself from the entity's array)
 };
 struct hkContactPointAddedEvent       { void* m_bodyA; void* m_bodyB; int32_t m_type; void* m_callbackFiredFrom; /* +0xc */ };
 struct hkContactPointConfirmedEvent   { void* m_bodyA; void* m_bodyB; void* m_callbackFiredFrom; /* +8 */ };
 struct hkContactPointRemovedEvent     { uint16_t m_id; uint16_t m_pad; void* m_material; void* m_bodyA; void* m_bodyB; void* m_callbackFiredFrom; /* +0x10 */ };
 struct hkContactProcessEvent          { void* m_bodyA; void* m_bodyB; void* m_callbackFiredFrom; /* +8 */ };
-class hkEntity_s0109_e8e0 { public:
+class hkRigidBody_s00ae_f610 { public:
     uint8_t m_pad0[0x70];
     hkArray_s0109_e8e0<hkEntityOwnedObject*> m_actions;                    // +0x70
     hkArray_s0109_e8e0<hkEntityOwnedObject*> m_constraints;                // +0x7c (hkConstraintInstance*)
@@ -77,9 +77,9 @@ class hkEntity_s0109_e8e0 { public:
     hkArray_s0109_e8e0<hkEntityExtendedListener*> m_extendedListeners;     // +0xc0
 };
 struct hkEntityCallbackUtil {
-    static void fireContactPointRemovedInternal(hkEntity_s0109_e8e0* e, hkContactPointRemovedEvent& ev);
-    static void fireContactProcessInternal(hkEntity_s0109_e8e0* e, hkContactProcessEvent& ev);
-    static void fireEntityRemoved(hkEntity_s0109_e8e0* e);
+    static void fireContactPointRemovedInternal(hkRigidBody_s00ae_f610* e, hkContactPointRemovedEvent& ev);
+    static void fireContactProcessInternal(hkRigidBody_s00ae_f610* e, hkContactProcessEvent& ev);
+    static void fireEntityRemoved(hkRigidBody_s00ae_f610* e);
 };
 #define HK_FIRE_LISTENERS(ARR, T, CALL)                                       \
     for (int i_ = (ARR).m_size - 1; i_ >= 0; --i_) {                          \
@@ -97,7 +97,7 @@ struct hkEntityCallbackUtil {
 // ---- items of slice s0109e8e0 end
 
 // @ 0x0109e8e0
-void hkEntityCallbackUtil::fireContactPointRemovedInternal(hkEntity_s0109_e8e0* e, hkContactPointRemovedEvent& ev)
+void hkEntityCallbackUtil::fireContactPointRemovedInternal(hkRigidBody_s00ae_f610* e, hkContactPointRemovedEvent& ev)
 {
     ev.m_callbackFiredFrom = e;
 #define CALL(l) (l)->contactPointRemovedCallback(ev)
@@ -106,7 +106,7 @@ void hkEntityCallbackUtil::fireContactPointRemovedInternal(hkEntity_s0109_e8e0* 
 }
 
 // @ 0x0109e970
-void hkEntityCallbackUtil::fireContactProcessInternal(hkEntity_s0109_e8e0* e, hkContactProcessEvent& ev)
+void hkEntityCallbackUtil::fireContactProcessInternal(hkRigidBody_s00ae_f610* e, hkContactProcessEvent& ev)
 {
     ev.m_callbackFiredFrom = e;
 #define CALL(l) (l)->contactProcessCallback(ev)
@@ -115,7 +115,7 @@ void hkEntityCallbackUtil::fireContactProcessInternal(hkEntity_s0109_e8e0* e, hk
 }
 
 // @ 0x0109ea00
-void hkEntityCallbackUtil::fireEntityRemoved(hkEntity_s0109_e8e0* e)
+void hkEntityCallbackUtil::fireEntityRemoved(hkRigidBody_s00ae_f610* e)
 {
     for (int i = e->m_entityListeners.m_size - 1; i >= 0; --i) {
         hkEntityListener_s0109_e8e0* listener = e->m_entityListeners.m_data[i];

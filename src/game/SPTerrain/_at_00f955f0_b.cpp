@@ -142,3 +142,7 @@ void cTerrainOverlay::SetId(unsigned short id, void* dtor)
 
 void RegisterTerrainOverlays();
 
+// Globals this file owns
+namespace SP {
+int g_16c9dd4;   // 0x016c9dd4
+}

@@ -13,6 +13,8 @@
 extern "C" unsigned g_timeClip;                                // 0x143e3a0
 #include <intrin.h>
 #include <new>
+extern wchar_t gEmptyString16[];
+struct SPMemPoolStub { void* LockedAlloc(unsigned int, int, int, int, int, int); };
 void operator delete[](void*);  // 0x00f47380
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
@@ -37,11 +39,11 @@ struct MutexParameters {
 namespace EA { namespace CallbackSystem { bool Init(); }}  // 0x0092a020 (defined below; used by a stub's inline body)
 namespace EA {
 namespace Thread {
-struct Mutex_s0092_9a70 {
+struct Mutex_s0092_15c0 {
     unsigned __int64 data[6];
-    Mutex_s0092_9a70() {}
-    Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
-    ~Mutex_s0092_9a70();                                              // 0x922130
+    Mutex_s0092_15c0() {}
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);        // 0x9222a0
+    ~Mutex_s0092_15c0();                                              // 0x922130
     bool Init(const MutexParameters* p);                   // 0x922150
 };
 }
@@ -99,7 +101,7 @@ class Clipboard { public:
     unsigned mnId;            // +4
     void* mpOSData;           // +8
     DataInfo mDataInfoArray[33];  // +0xc
-    EA::Thread::Mutex_s0092_9a70 mMutex; // +0x118
+    EA::Thread::Mutex_s0092_15c0 mMutex; // +0x118
     int mnMaxTypes;           // +0x148
     bool mbOSSync;            // +0x14c
 
@@ -195,9 +197,6 @@ extern "C" __declspec(dllimport) HWND __stdcall CreateWindowExA(DWORD, LPCSTR, L
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleA(LPCSTR);
 extern "C" __declspec(dllimport) DWORD __stdcall GetVersion();
 extern "C" void* FUN_006abeb0(unsigned n) throw(...);              // 0x6abeb0
-struct PoolStub {
-    void* LockedAlloc(int size, int a, int b, int c, int d, int e);   // 0x9289f0
-};
 struct DataTextStub {
     void* ctor(const wchar_t* text, int n);                           // 0x92aae0
 };
@@ -423,7 +422,7 @@ bool Clipboard_s0092_abb0::SetClipboardData(IData_s0092_abb0* pData, bool b)
 }
 
 // @ 0x0092ac90
-void* FUN_0092ac90(void* v)
+void* SetClipboard(void* v)
 {
     char* g = (char*)g_ClipboardAutoPtr;
     void* old = *(void**)(g + 0x10);
@@ -435,7 +434,7 @@ void* FUN_0092ac90(void* v)
 bool SetClipboardText(Clipboard_s0092_abb0* clipboard, const wchar_t* s, int len)
 {
     bool result = false;
-    void* mem = ((PoolStub*)g_SPMemPool)->LockedAlloc(len * 2 + 0x1a, 0, 0, 0, 0, 0);
+    void* mem = ((SPMemPoolStub*)g_SPMemPool)->LockedAlloc(len * 2 + 0x1a, 0, 0, 0, 0, 0);
     if (mem != 0) {
         IData_s0092_abb0* obj = (IData_s0092_abb0*)((DataTextStub*)mem)->ctor(s, len);
         if (obj != 0) {
@@ -468,7 +467,7 @@ extern "C" void* FUN_0092ad50(bool create) throw(...)
     char* g = (char*)g_ClipboardAutoPtr;
     if (*(void**)(g + 0x10) == 0 && create) {
         void* mem = operator new[](0x150, "Clipboard", 0, 0, 0, 0);
-        return FUN_0092ac90(mem ? new (mem) EA::Clipboard::Clipboard() : 0);
+        return SetClipboard(mem ? new (mem) EA::Clipboard::Clipboard() : 0);
     }
     return *((void**)((char*)g_ClipboardAutoPtr + 0x10));
 }
@@ -516,13 +515,11 @@ typedef unsigned int UINT_s0092abb0;
 extern "C" __declspec(dllimport) long __stdcall GetWindowLongA_s0092abb0(void*, int);
 extern "C" __declspec(dllimport) long __stdcall SendMessageA_s0092abb0(void*, unsigned, unsigned, long);
 extern "C" __declspec(dllimport) long __stdcall DefWindowProcA_s0092abb0(void*, unsigned, unsigned, long);
-void operator_delete___s0092abb0(void*);
-extern wchar_t g_empty1600_s0092abb0[];
 
 struct WString_s0092abb0 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc;
-    WString_s0092abb0() : mpBegin(g_empty1600_s0092abb0), mpEnd(g_empty1600_s0092abb0),
-                          mpCapacity(g_empty1600_s0092abb0 + 1) {}
+    WString_s0092abb0() : mpBegin(gEmptyString16), mpEnd(gEmptyString16),
+                          mpCapacity(gEmptyString16 + 1) {}
     void assign(const wchar_t*, const wchar_t*);
     unsigned find(const wchar_t*, unsigned);
 };
@@ -568,7 +565,7 @@ long __stdcall FUN_0092ae80_s0092abb0(HWND_s0092abb0 hwnd, UINT_s0092abb0 msg, u
             if (w->mNextHWND != 0)
                 SendMessageA_s0092abb0(w->mNextHWND, 0x308, wp, lp);
             if (((int)((char*)local.mpCapacity - (char*)local.mpBegin) & -2) > 2 && local.mpBegin)
-                operator_delete___s0092abb0(local.mpBegin);
+                operator delete[](local.mpBegin);
             return 0;
         }
     }

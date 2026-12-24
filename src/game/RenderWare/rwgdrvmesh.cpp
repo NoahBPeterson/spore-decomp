@@ -4,13 +4,13 @@
 #include <malloc.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+extern "C" unsigned char* g_16f9138;
+extern "C" void* g_16f6568;
+extern unsigned int g_softStateUpdated;
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 
 // ---- globals (address in the comment)
 extern uint32_t g_15d0934;        // 0x015d0934  number of D3D9 streams in use
-extern void*    g_16f89d0;        // 0x016f89d0  _m_d3d9Device
-extern uint8_t  g_16f9138[];      // 0x016f9138  per-stream cache (16 * 3 dwords)
-extern void*    g_16f6568;        // 0x016f6568  current shader (vtable ptr)
-extern uint32_t g_16f9110;        // 0x016f9110  soft states changed since the last draw
 extern uint32_t g_16f85a8;        // 0x016f85a8  primitive type of the current draw
 static uint32_t g_1718610;        // 0x01718610  cached primitive count
 static uint32_t g_1718618;        // 0x01718618  cached FVF
@@ -69,7 +69,7 @@ struct StreamSource
     uint32_t m_offset;           // +0x4
     uint32_t m_stride;           // +0x8
 };
-#define g_streamSources ((StreamSource*)g_16f9138)
+#define g_streamSources ((StreamSource*)((uint8_t*)&g_16f9138))
 
 // The mesh that draws vertices straight from a vertex buffer.
 struct ImmediateMesh : rw::graphics::Mesh
@@ -80,26 +80,21 @@ struct ImmediateMesh : rw::graphics::Mesh
 // The IDirect3DDevice9 methods used here, called through the device's vtable.
 static __forceinline int SetStreamSource(uint32_t stream, void* buffer, uint32_t offset, uint32_t stride)
 {
-    return (*(int(__stdcall**)(void*, uint32_t, void*, uint32_t, uint32_t))(*(char**)g_16f89d0 + 0x190))(g_16f89d0, stream, buffer, offset, stride);
+    return (*(int(__stdcall**)(void*, uint32_t, void*, uint32_t, uint32_t))(*(char**)g_d3dDevice + 0x190))(g_d3dDevice, stream, buffer, offset, stride);
 }
 static __forceinline int DrawPrimitive(uint32_t type, uint32_t start, uint32_t count)
 {
-    return (*(int(__stdcall**)(void*, uint32_t, uint32_t, uint32_t))(*(char**)g_16f89d0 + 0x144))(g_16f89d0, type, start, count);
+    return (*(int(__stdcall**)(void*, uint32_t, uint32_t, uint32_t))(*(char**)g_d3dDevice + 0x144))(g_d3dDevice, type, start, count);
 }
 
 // Declarations the functions below use (from _at_011f0000.cpp).
 // ---- 0x011f9560 ----------------------------------------------------------------------------------
-extern "C" unsigned char g_016f89d0[];
 
 extern "C" unsigned char g_016f8afc[];
 
-extern "C" unsigned char g_016f9138[];
 
-extern "C" unsigned char g_016f89d0[];
 
-extern "C" unsigned char g_016f89d0[];
 
-extern "C" unsigned char g_016f89d0[];
 
 // @ 0x011f9560
 extern "C" void __cdecl FUN_011f9560(void)
@@ -111,7 +106,7 @@ extern "C" void __cdecl FUN_011f9560(void)
     int t1010;
     int t1011;
     int t1012;
-    t1000 = (int)((int)(*(int*)g_016f89d0));
+    t1000 = (int)((int)(*(int*)((unsigned char*)&g_d3dDevice)));
     t1004 = (int)((int)0);
     *(int*)g_016f8afc = (int)(t1004);
     t1005 = (int)(*(int*)((char*)(t1000)));
@@ -119,10 +114,10 @@ extern "C" void __cdecl FUN_011f9560(void)
     t1009 = (int)((int)0);
     t1010 = (int)((int)0);
     do {
-        t1011 = (int)((int)(*(int*)g_016f89d0));
-        *(int*)((char*)(t1010) + (int)g_016f9138) = (int)(t1004);
-        *(int*)((char*)(t1010) + (int)g_016f9138 + 4) = (int)(t1004);
-        *(int*)((char*)(t1010) + (int)g_016f9138 + 8) = (int)(t1004);
+        t1011 = (int)((int)(*(int*)((unsigned char*)&g_d3dDevice)));
+        *(int*)((char*)(t1010) + (int)((unsigned char*)&g_16f9138)) = (int)(t1004);
+        *(int*)((char*)(t1010) + (int)((unsigned char*)&g_16f9138) + 4) = (int)(t1004);
+        *(int*)((char*)(t1010) + (int)((unsigned char*)&g_16f9138) + 8) = (int)(t1004);
         t1012 = (int)(*(int*)((char*)(t1011)));
         ((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)(t1012) + 400)))((unsigned int)(t1011), (unsigned int)(t1009), (unsigned int)(t1004), (unsigned int)(t1004), (unsigned int)(t1004));
         t1010 = (int)(t1010 + (int)12);
@@ -191,7 +186,7 @@ int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t strid
     int (__cdecl* const prepare)(rw::graphics::Mesh*) = ((DrawShader*)g_16f6568)->m_prepare;
     if (prepare(&mesh) == 0)
         return 0x80004005;                 // E_FAIL
-    g_16f9110 = 0;
+    g_softStateUpdated = 0;
     if (g_streamSources[0].m_vertexBuffer != buffer || g_streamSources[0].m_offset != 0 || g_streamSources[0].m_stride != stride) {
         const int hr = SetStreamSource(0, buffer, 0, stride);
         if (hr < 0)
@@ -225,3 +220,8 @@ int f011f9920(void* buffer, uint32_t start, uint32_t numVertices, uint32_t strid
     g_1718618 = start;
     return DrawPrimitive(g_16f85a8, start, count);
 }
+
+// Globals this file owns
+uint32_t g_15d0934 = 4u;   // 0x015d0934
+
+extern "C" void* g_16f6568 = 0;   // 0x016f6568

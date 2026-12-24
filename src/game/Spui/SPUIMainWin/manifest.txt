@@ -36,7 +36,7 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?FocusInput@MainWin_s81@@QAE_NMMHH@Z  00813550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  @FUN_008137f0@8  008137f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?Init@cSPUITooltipManager@@SAXXZ  00813b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIMainWin.cpp  ?DoMessage@MainWin_s81@@QAEXPAUUIMsg_s81@@@Z  00813e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?DoMessage@MainWin_s81@@QAEXPAUMsgIn@@@Z  00813e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?KeyHandler@MainWin_s81@@SG_NHHH@Z  00814090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?sOnEnterEscKeys@@YA_NHII@Z  0080a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?OnKeyDown@SPUIMainWin@@QAEXXZ  008143a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

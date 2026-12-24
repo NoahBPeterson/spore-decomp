@@ -2,12 +2,12 @@
 // Object file: SPEngine/SPGraphicsCRAPI.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
 void* __stdcall galloc(int size);   // 0x0087d4a0 ?galloc@@YGPAXH@Z (defined in EAGimexGlue.cpp)
 bool  __stdcall gfree(void* p);     // 0x0087d4c0 ?gfree@@YG_NPAX@Z (defined in EAGimexGlue.cpp)
-extern "C" void  zero_mem(void* dst, int val, unsigned n);   // 0x011e073e memset
 
 extern "C" int gColorCacheIndex[];      // 0x016100f0
 extern "C" unsigned int gColorCacheKey[]; // 0x016080f0
@@ -372,8 +372,8 @@ WuData* AllocWuData()
         p->weights = (int*)galloc(0x10c304);
         if (p->big != 0) {
             if (p->weights != 0) {
-                zero_mem(p->big, 0, 0x430c10);
-                zero_mem(p->weights, 0, 0x10c304);
+                memset(p->big, 0, (size_t)0x430c10);
+                memset(p->weights, 0, (size_t)0x10c304);
                 unsigned char* base = (unsigned char*)p->big;
                 p->wt = (int*)base;
                 base += 0x10c304;
@@ -513,9 +513,9 @@ extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outP
         pal->bits[3] = 6;
     }
     if (dst != 0) {
-        zero_mem(dst, 0, total);
+        memset(dst, 0, (size_t)total);
         if (outPal != 0 && *outPal != 0)
-            zero_mem((*outPal)->data, 0, 0x40000);
+            memset((*outPal)->data, 0, (size_t)0x40000);
         unsigned char* out = (unsigned char*)dst + 2;
         for (int idx = 0; idx < finalCount; ++idx) {
             WuBox* box = &boxes[idx];
@@ -646,8 +646,8 @@ unsigned char CRAPI_getcolour(unsigned int color, int n, const unsigned char* pa
         pi = pi + 1;
         v = v + 1;
     } while (v + 0x100 < 0x200);
-    zero_mem(gColorCacheIndex, -1, 0x8000);
-    zero_mem(gColorCacheKey, -1, 0x8000);
+    memset(gColorCacheIndex, -1, (size_t)0x8000);
+    memset(gColorCacheKey, -1, (size_t)0x8000);
     unsigned int uVar5 = ((color >> 8 & 0xff) * 0x21 + (color >> 0x10 & 0xff)) * 0x21 +
                          (color & 0xff) * 0xc61 + 0xf85 + (color >> 0x18) & 0x1fff;
     if (*(unsigned int*)&gColorCacheKey[uVar5] != color || gColorCacheIndex[uVar5] < 0) {
@@ -739,7 +739,7 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
         } while (k != 0);
     }
     if ((int)invPal == 0)
-        zero_mem(gColorCacheIndex, -1, 0x8000);
+        memset(gColorCacheIndex, -1, (size_t)0x8000);
     if (diffuse < 0 || 3 < diffuse)
         diffuse = 1;
     unsigned int row = 0;

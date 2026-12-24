@@ -12,7 +12,7 @@ extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 #include <new>
 #include <string.h>
 #include <intrin.h>
-struct TSI {  // defined in UTFSpore_Win32/_at_008d0000.cpp
+struct cMsgQueue {  // defined in UTFSpore_Win32/_at_008d0000.cpp
     int FUN_008d3ae0(int);  // 0x008d3ae0
 };
 void operator delete[](void*);  // 0x00f47380
@@ -83,7 +83,7 @@ struct BigObj {
     void push(int key, int* src, uint cnt);   // 0x008d4920
 };
 // 0x008d48d0: vector of 0x10-byte entries; push through the grow helper when full.
-struct VecCore {
+struct Vector16_8d4400 {
     void*  base;   // 0x00 (this+4)
     void*  end;    // 0x04 (this+8)
     void*  cap;    // 0x08 (this+0xc)
@@ -104,7 +104,7 @@ struct ByteRange {
     char* begin;   // 0x00
     char* end;     // 0x04
 
-    void toLower();  // 0x008d4aa0
+    void make_lower();  // 0x008d4aa0
 };
 extern "C" uint FUN_00894e30(TokenReader* t, const char* s);    // 0x00894e30  Skip<char>
 extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
@@ -130,7 +130,6 @@ struct ClearTwo {
 };
 
 // @ 0x008d4c60: free the heap buffer behind an owned string field.
-extern "C" void operator_delete__(void* p);   // 0x00f47380
 
 struct StrField {
     char  pad00[0x10];
@@ -149,7 +148,7 @@ extern "C" char* FUN_008d4b30(char* a, char* b, char** key);  // 0x008d4b30 (sta
 // @ 0x008d48d0
 void SmallVec::push(void* value)
 {
-    VecCore* core = (VecCore*)((char*)this + 4);
+    Vector16_8d4400* core = (Vector16_8d4400*)((char*)this + 4);
     void* p = core->end;
     if (p < core->cap) {
         core->end = (char*)p + 0x10;
@@ -226,7 +225,7 @@ char* FUN_008d4a10_caller(const char* name)
 
 
 // @ 0x008d4aa0
-void ByteRange::toLower()
+void ByteRange::make_lower()
 {
     for (char* p = begin; p < end; p++)
         *p = (char)tolower((uint8)*p);
@@ -327,7 +326,7 @@ void StrField::release()
 {
     char* b = begin;
     if (end - b > 1 && b != 0)
-        operator_delete__(b);
+        operator delete[](b);
 }
 
 // @ 0x008d4c80
@@ -691,6 +690,7 @@ uint8 TokenReader::MatchString()
 
 // ---- items of slice s008d5340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1436624[];
+extern wchar_t gEmptyString16[];
 
 
 
@@ -701,7 +701,6 @@ int CompareI(const char* a, const char* b, unsigned n);               // 0x00606
 
 template <class T> inline const T& min_alt(const T& a, const T& b) { return (b < a) ? b : a; }
 
-extern char gEmptyString[];                                           // 0x01667bac
 
 inline int CharStrlen(const char* p) { return (int)strlen(p); }
 
@@ -714,9 +713,9 @@ struct string {                                                       // eastl::
 
     string()
     {
-        mpBegin = gEmptyString;
-        mpEnd = gEmptyString;
-        mpCapacity = gEmptyString + 1;
+        mpBegin = ((char*)gEmptyString16);
+        mpEnd = ((char*)gEmptyString16);
+        mpCapacity = ((char*)gEmptyString16) + 1;
     }
     ~string()
     {
@@ -839,13 +838,13 @@ class TriggerMap { public:
     void AddBinding(const Binding& b);                                // 0x008d48d0
 };
 
-struct HashNode;                                                      // eastl::hash_node<pair<const string,uint>, 0>
-extern HashNode* gEmptyBucketArray[1];                                // 0x0154df28 (eastl's static empty bucket array)
+}} struct HashStrNode; namespace EA { namespace Input { using ::HashStrNode;                                                      // eastl::hash_node<pair<const string,uint>, 0>
+extern HashStrNode* gEmptyBucketArray[1];                                // 0x0154df28 (eastl's static empty bucket array)
 
 // eastl::hash_map<eastl::string, uint> = hashtable<...>, 0x20 bytes (dev PDB layout).
 struct SymbolMap {
     uint mBase00;                                                     // +0x00 (empty-base padding, never written)
-    HashNode** mpBucketArray;                                         // +0x04
+    HashStrNode** mpBucketArray;                                         // +0x04
     uint mnBucketCount;                                               // +0x08
     uint mnElementCount;                                              // +0x0c
     float mfMaxLoadFactor;                                            // +0x10
@@ -854,7 +853,7 @@ struct SymbolMap {
     uint mAllocator;                                                  // +0x1c (empty eastl::allocator)
 
     uint& operator[](const eastl::string& key);                       // 0x006a8340
-    void DoFreeNodes(HashNode** pBuckets, uint nBucketCount);         // 0x006a85b0 (HTable::DoFreeNodes)
+    void DoFreeNodes(HashStrNode** pBuckets, uint nBucketCount);         // 0x006a85b0 (HTable::DoFreeNodes)
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
     ~SymbolMap() { clear(); if (mnBucketCount > 1) operator delete[](mpBucketArray); }
 };
@@ -1084,7 +1083,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
             uint count = group.size();
             mpTriggerMap->AddCombo(value, group.mpBegin, count);
             for (uint* p = group.mpBegin; p != group.mpEnd; ++p) {
-                Binding* b = ((Binding*)((::TSI*)mpTriggerMap)->FUN_008d3ae0(*p));
+                Binding* b = ((Binding*)((::cMsgQueue*)mpTriggerMap)->FUN_008d3ae0(*p));
                 if (!b)
                     return false;
                 b->link = value;

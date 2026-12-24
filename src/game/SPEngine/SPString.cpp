@@ -16,9 +16,10 @@
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/EditorBaseHelpers.h"
+struct wstring { void push_back(wchar_t); };
 void operator delete[](void*);  // 0x00f47380
-struct WString {  // defined in SPGonzago/_at_00420000.cpp
-    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+struct WStr6 {  // defined in SPGonzago/_at_00420000.cpp
+    WStr6& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
 using EA::UTFWin::IWindow;
 
@@ -168,10 +169,10 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     int pos = text.find(marker, 0);
     if (pos != -1) {
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&before)->assign(text.mpBegin, text.mpEnd);
-        ((WString*)&text)->Erase(pos, before.size());
+        ((WStr6*)&text)->Erase(pos, before.size());
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
         // text now holds the part before the marker, 'before' the full string
-        ((WString*)&before)->Erase(0, pos + marker.size());
+        ((WStr6*)&before)->Erase(0, pos + marker.size());
         if (((text.mpEnd - text.mpBegin) & ~1) == 0) {
             ((eastl::basic_string<wchar_t, eastl::allocator>*)&after)->assign(before.mpBegin, before.mpEnd);
         } else {
@@ -218,11 +219,11 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
 
 // hash_map<uint32_t, string16>
 void __cdecl FreeString16_0068d340(void* p) throw();   // 0x00f47380
-extern "C" wchar_t gEmptyString16_0068d340[];   // 0x01667bac
+extern wchar_t gEmptyString16[];
 struct String16Empty_0068d340
 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; unsigned int mAlloc;
-    String16Empty_0068d340() { mpBegin = gEmptyString16_0068d340; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    String16Empty_0068d340() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     ~String16Empty_0068d340() { if (mpCapacity - mpBegin > 1 && mpBegin) FreeString16_0068d340(mpBegin); }
 };
 struct IDString16Pair_0068d340
@@ -256,8 +257,8 @@ void* MapIDToString16::operator[](const unsigned int& key)
 
     const String16Empty_0068d340 empty;
     void* const value = (insertDefault(&iter, IDString16Pair_0068d340(key, empty), FalseTag_0068d340()), (char*)iter.node + 4);
-    __assume(empty.mpBegin == gEmptyString16_0068d340);
-    __assume(empty.mpCapacity == gEmptyString16_0068d340 + 1);
+    __assume(empty.mpBegin == gEmptyString16);
+    __assume(empty.mpCapacity == gEmptyString16 + 1);
     return value;
 }
 
@@ -376,14 +377,13 @@ struct WideString_006b53a0 {
     }
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
     void AllocateSelf(unsigned int n);   // 0x00429760
-    void push_back(wchar_t c);       // 0x004f6510
     WideString_006b53a0& append(const wchar_t* first, const wchar_t* last);   // 0x00429580
 };
 // @ 0x006b53a0
 WideString_006b53a0 __cdecl FUN_006b53a0(wchar_t c, const WideString_006b53a0& b)
 {
     WideString_006b53a0 result(WideString_006b53a0::CtorDoNotInitialize(), 1 + b.size());
-    result.push_back(c);
+    ((wstring*)&result)->push_back(c);
     result.append(b.mpBegin, b.mpEnd);
     return result;
 }
@@ -504,3 +504,8 @@ inline void* operator new(unsigned int, void* p) { return p; }   // placement ne
 
 // @ 0x00aed430
 template SP::cString* eastl::uninitialized_copy_ptr<SP::cString>(SP::cString*, SP::cString*, SP::cString*);
+
+// Globals this file owns
+namespace SP {
+char g_placeholderMap[4];   // 0x015308a8
+}

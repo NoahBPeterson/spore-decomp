@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+
 extern "C" char g_13f3a68[];
 extern "C" char g_143f3d8[];
 extern "C" char g_143f3e0[];
@@ -28,7 +28,8 @@ extern "C" char g_143f3e0[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "eastl/list.h"
-struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
+extern "C" void* const kRefCountBaseVtbl[];
+struct List {  // defined in SPEditors/SmallFunctions.cpp
     void clear_0060c4a0();  // 0x0060c4a0
 };
 namespace EA {
@@ -164,7 +165,7 @@ namespace IO {
 class MemoryStream_s0060_b730 : public IStream_s0060_b730 {
  public:
   MemoryStream_s0060_b730(void* pData, uint32_t nSize, const char* pName);  // 0x0093c270
-  void SetOption(int option, float value);                       // 0x0093bb40
+  void SetResize(int option, float value);                       // 0x0093bb40
   char pad[0x24 - 4];
 };
 }
@@ -299,7 +300,7 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
 
 // ---- items of slice s00945ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
-struct StrStub {
+} struct StrStub {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -313,7 +314,7 @@ struct StrStub {
     }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     const char* data() const { return mpBegin; }
-};
+}; namespace eastl { using ::StrStub;
 }
 namespace EA {
 namespace Internet {
@@ -344,30 +345,30 @@ namespace EA {
 namespace Internet {
 struct IStreamBase {
     virtual ~IStreamBase() {}
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void v10();
-    virtual int  VGetAvailable();                   // 11 (+0x2c)
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-    virtual void WriteStr(const char*, IStr*);      // 22 (+0x58)
-    virtual bool Finish();                          // 23 (+0x5c)
-    virtual bool Finish2();                         // 24 (+0x60)
+virtual void v1() = 0;
+virtual void v2() = 0;
+virtual void v3() = 0;
+virtual void v4() = 0;
+virtual void v5() = 0;
+virtual void v6() = 0;
+virtual void v7() = 0;
+virtual void v8() = 0;
+virtual void v9() = 0;
+    virtual void v10() = 0;
+    virtual int  VGetAvailable() = 0;                   // 11 (+0x2c)
+virtual void v12() = 0;
+virtual void v13() = 0;
+virtual void v14() = 0;
+virtual void v15() = 0;
+virtual void v16() = 0;
+virtual void v17() = 0;
+virtual void v18() = 0;
+virtual void v19() = 0;
+virtual void v20() = 0;
+virtual void v21() = 0;
+    virtual void WriteStr(const char*, IStr*) = 0;      // 22 (+0x58)
+    virtual bool Finish() = 0;                          // 23 (+0x5c)
+    virtual bool Finish2() = 0;                         // 24 (+0x60)
 };
 }
 }
@@ -878,10 +879,10 @@ struct AtomicInt_00946dc0 {
     AtomicInt_00946dc0(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct BodyStreamBase_00946dc0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct RefCounted_00946dc0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     AtomicInt_00946dc0 mnRefCount;   // +0x04
     RefCounted_00946dc0() : mnRefCount(0) {}
 };
@@ -900,13 +901,13 @@ struct PartList_00946dc0 {
     PartLink_00946dc0* begin() { return mNode.mpNext; }
     PartLink_00946dc0* end() { return &mNode; }
 };
-struct String_00946dc0 {
+struct cString8 {
     char* mpBegin;   // +0x00
     char* mpEnd;   // +0x04
     char* mpCapacity;   // +0x08
     unsigned int mAllocator;   // +0x0c
     void AllocateSelf(unsigned int size);   // 0x00475ab0
-    String_00946dc0(const char* text, unsigned int length) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    cString8(const char* text, unsigned int length) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         AllocateSelf(length + 1);
         char* const begin = mpBegin;
@@ -915,20 +916,20 @@ struct String_00946dc0 {
         *mpEnd = 0;
     }
 };
-struct MemoryStream_00946dc0 {
+namespace EA { namespace IO { struct MemoryStreamOps {
     virtual void Slot0();
     virtual int AddRef();
     virtual int Release();
     char mData[0x20];
-    MemoryStream_00946dc0(const char* name);   // 0x0093bd50
-    void SetOption(int option, float value);   // 0x0093bb40
-};
+    MemoryStreamOps(const char* name);   // 0x0093bd50
+    void SetResize(int option, float value);   // 0x0093bb40
+}; }} using ::EA::IO::MemoryStreamOps;
 struct MemoryStreamRef_00946dc0 {
-    MemoryStream_00946dc0* mpObject;
+    MemoryStreamOps* mpObject;
     MemoryStreamRef_00946dc0() : mpObject(0) {}
-    MemoryStreamRef_00946dc0& operator=(MemoryStream_00946dc0* object)
+    MemoryStreamRef_00946dc0& operator=(MemoryStreamOps* object)
     {
-        MemoryStream_00946dc0* const old = mpObject;
+        MemoryStreamOps* const old = mpObject;
         if (object != old) {
             if (object)
                 object->AddRef();
@@ -938,11 +939,11 @@ struct MemoryStreamRef_00946dc0 {
         }
         return *this;
     }
-    MemoryStream_00946dc0* operator->() const { return mpObject; }
+    MemoryStreamOps* operator->() const { return mpObject; }
 };
-struct FormDataStream_00946dc0 : BodyStreamBase_00946dc0, RefCounted_00946dc0 {
+struct MultipartBody : BodyStreamBase_00946dc0, RefCounted_00946dc0 {
     PartList_00946dc0 mParts;   // +0x0c
-    String_00946dc0 mBoundary;   // +0x18
+    cString8 mBoundary;   // +0x18
     PartLink_00946dc0* mpReadPart;   // +0x28
     int mnPosition;   // +0x2c
     unsigned int mnSize;   // +0x30
@@ -951,20 +952,20 @@ struct FormDataStream_00946dc0 : BodyStreamBase_00946dc0, RefCounted_00946dc0 {
     int mLastDataType;   // +0x3c
     unsigned int mnTextStart;   // +0x40
     MemoryStreamRef_00946dc0 mStream;   // +0x44
-    virtual void Slot0();
-    FormDataStream_00946dc0();
+    virtual void Slot0() = 0;
+    MultipartBody();
 };
-inline void* operator new(size_t, MemoryStream_00946dc0* where) { return where; }
+inline void* operator new(size_t, MemoryStreamOps* where) { return where; }
 // @ 0x00946dc0
-FormDataStream_00946dc0::FormDataStream_00946dc0()
+MultipartBody::MultipartBody()
     : mBoundary("EA_HTTP_REQUEST_SIMPLE_BOUNDARY", 0x1f), mnPosition(-1), mnSize(0), mnState(0), mbFinal(false), mLastDataType(1), mnTextStart(0)
 {
     mpReadPart = &mParts.mNode;
-    void* const memory = operator new(sizeof(MemoryStream_00946dc0), "UTFInternet/MemoryStream", 0, 0, 0, 0);
-    mStream = memory ? new ((MemoryStream_00946dc0*)memory) MemoryStream_00946dc0("UTFInternet/MemoryStream") : 0;
-    mStream->SetOption(1, 1.0f);
-    mStream->SetOption(2, 0.0f);
-    mStream->SetOption(3, 1024.0f);
+    void* const memory = operator new(sizeof(MemoryStreamOps), "UTFInternet/MemoryStream", 0, 0, 0, 0);
+    mStream = memory ? new ((MemoryStreamOps*)memory) MemoryStreamOps("UTFInternet/MemoryStream") : 0;
+    mStream->SetResize(1, 1.0f);
+    mStream->SetResize(2, 0.0f);
+    mStream->SetResize(3, 1024.0f);
 }
 
 // @ 0x00946f10
@@ -978,7 +979,7 @@ bool HTTPMultipartFormDataPostBodyStream::Close()
             ok = false;
         node = node->mpNext;
     }
-    ((list_0060c4a0*)&mListAnchor)->clear_0060c4a0();
+    ((List*)&mListAnchor)->clear_0060c4a0();
     ListNode_s0094_6dc0* anchor = &mListAnchor;
     anchor->mpNext = anchor;
     anchor->mpPrev = anchor;
@@ -1000,8 +1001,8 @@ HTTPMultipartFormDataPostBodyStream::~HTTPMultipartFormDataPostBodyStream()
         VCALL0(mpMemStream, 8);
     if (msBoundary.mpCapacity - msBoundary.mpBegin > 1 && msBoundary.mpBegin)
         operator delete(msBoundary.mpBegin);
-    ((list_0060c4a0*)&mListAnchor)->clear_0060c4a0();
-    mpVtbl2 = (void*)g_13ef094;
+    ((List*)&mListAnchor)->clear_0060c4a0();
+    mpVtbl2 = (void*)kRefCountBaseVtbl;
     mpVtbl = (void*)g_13f3a68;
 }
 

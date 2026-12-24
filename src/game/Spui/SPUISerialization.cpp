@@ -35,6 +35,9 @@ typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "eastl/map.h"
 #include "eastl/set.h"
 #include "eastl/vector.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" char const kEastlAllocFile[];
+extern "C" const char kAllocNameUI[];
 using EA::UTFWinTools::SerCollection;
 // eastl::vector<unsigned short, sp_vector_allocator>: a buffer whose header word is zero is not owned.
 struct UShortVec {
@@ -69,7 +72,7 @@ struct IHitMask : EA::COM::IUnknown32 {
 };
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
@@ -155,7 +158,6 @@ struct RBTree {
   int mCount;   // +0x14
   void Insert(void* node, void* parent, void* where, int flag);
 };
-extern "C" char DATA_13ef094[];  // 0x013ef094
 extern "C" char DATA_141a380[];  // 0x0141a380
 extern "C" char DATA_141a134[];  // 0x0141a134
 extern "C" char DATA_141a37c[];  // 0x0141a37c
@@ -205,7 +207,7 @@ __forceinline void* EA::Allocator::StackAllocator::Malloc(unsigned int bytes, bo
 {
     const unsigned int aligned = (bytes + kMinAlignmentMask) & kMinAlignmentMaskInverse;
     if ((int)(mpCurrentBlockEnd - aligned - mpCurrentObjectBegin) < 0 &&
-        !((StackAllocator_s0092_8b00*)this)->AllocateNewBlock(aligned))
+        !((LinearAllocator*)this)->AllocateNewBlock(aligned))
         return 0;
     char* const block = mpCurrentObjectBegin;
     mpCurrentObjectBegin = block + aligned;
@@ -455,7 +457,7 @@ uint32_t Alloc::AddBlock(Blk* b)
   while (b) {
     if (b->mTag != 4) break;
     unsigned n = b->mCount * 2;
-    if (mAlloc.mCur + n <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(n)) {
+    if (mAlloc.mCur + n <= mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&mAlloc)->AllocateNewBlock(n)) {
       memcpy((void*)mAlloc.mCur, b->mData, n);
       mAlloc.mCur += n;
     }
@@ -463,7 +465,7 @@ uint32_t Alloc::AddBlock(Blk* b)
   }
   if (mAlloc.mCur != mAlloc.mBase) {
     uint32_t old = mAlloc.mBase;
-    if (mAlloc.mCur + 2 <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(2)) {
+    if (mAlloc.mCur + 2 <= mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&mAlloc)->AllocateNewBlock(2)) {
       *(unsigned short*)mAlloc.mCur = g_abWord;
       mAlloc.mCur += 2;
     }
@@ -581,7 +583,7 @@ cSPUISerializeHelper::Value* cSPUISerializeHelper::NewArrayValue(int count)
   return values;
 }
 
-__forceinline void* Malloc_b0d0(StackAlloc* a, uint32_t n) { if (a->mCur != a->mCur2) { a->mCur2 = (a->mCur2 + 7) & ~7u; if (a->mCur2 > a->mLimit) a->mCur2 = a->mLimit; a->mCur = a->mCur2; } if ((int)(a->mLimit - a->mCur - n) < 0) { if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n)) return 0; } const uint32_t p = a->mCur; a->mCur2 = a->mCur = p + n; return (void*)p; }
+__forceinline void* Malloc_b0d0(StackAlloc* a, uint32_t n) { if (a->mCur != a->mCur2) { a->mCur2 = (a->mCur2 + 7) & ~7u; if (a->mCur2 > a->mLimit) a->mCur2 = a->mLimit; a->mCur = a->mCur2; } if ((int)(a->mLimit - a->mCur - n) < 0) { if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n)) return 0; } const uint32_t p = a->mCur; a->mCur2 = a->mCur = p + n; return (void*)p; }
 
 // @ 0x0082b0d0
 void StackAlloc::AllocateNewBlock(Bookmark* b)
@@ -952,15 +954,13 @@ bool cSPUISerializeHelper::WriteValue(Value& v, uint16_t type)
     return true;
 }
 
-extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
-extern "C" char kEastlAllocFile[];  // 0x013ebb38
 
 // @ 0x0082bfa0
 U16Vec* U16Vec::Setup(unsigned n, const void*)
 {
   unsigned short* p;
   if (n != 0) {
-    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_allocName_13f6b3c, 0, 0, (int)kEastlAllocFile, 0xd1));
+    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), ((char*)kAllocNameUI), 0, 0, (int)((char*)kEastlAllocFile), 0xd1));
   } else {
     p = 0;
   }
@@ -980,7 +980,7 @@ void RBTree::Insert(void* node, void* parent, void* where, int flag)
 RLEHitMask::RLEHitMask()
 {
   // Preserve the secondary base vtable before installing the derived tables.
-  *(void* volatile*)&mpVtbl04 = DATA_13ef094;
+  *(void* volatile*)&mpVtbl04 = ((char*)kRefCountBaseVtbl);
   mRefCount08 = 0;
   mpVtbl00 = DATA_141a380;
   mpVtbl04 = DATA_141a37c;

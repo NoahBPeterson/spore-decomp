@@ -4,7 +4,7 @@
 #define GAME_SP_CGAMETIMEMANAGER_H
 #include "SP/cGonzagoSubsystem.h"
 
-void  __cdecl operator_delete__(void* p);                    // 00f47380
+#include "EA/Allocator/GlobalOperators.h"
 struct MapNode { MapNode* right; MapNode* left; MapNode* parent; char color; unsigned key; unsigned val; };
 struct MapIter { MapNode* mpNode; MapIter(const MapIter& o) : mpNode(o.mpNode) {} };
 struct PauseMap {
@@ -29,7 +29,7 @@ struct tPauseGate {
 struct PauseGateVec {
     tPauseGate* mpBegin; tPauseGate* mpEnd; tPauseGate* mpCap;
     PauseGateVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~PauseGateVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    ~PauseGateVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     unsigned size() const { return mpEnd - mpBegin; }
     tPauseGate& operator[](unsigned n) { return mpBegin[n]; }
     void Realloc(tPauseGate* at, const tPauseGate& v);   // 00b534c0

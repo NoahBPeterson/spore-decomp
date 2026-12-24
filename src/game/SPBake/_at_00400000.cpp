@@ -323,10 +323,10 @@ struct Fr0_0040ce80 {
 };
 #pragma pack(pop)
 
-struct D_0040ce80 { int FUN_0040ce80(int a4); };
+struct cSPTransform_s00e7_2430 { int copyFrom(int a4); };
 
 // @ 0x0040ce80
-int D_0040ce80::FUN_0040ce80(int a4)
+int cSPTransform_s00e7_2430::copyFrom(int a4)
 {
     Fr0_0040ce80 fb;
     *(unsigned short*)(char*)(int)this = (unsigned short)(unsigned short)*(unsigned short*)(char*)a4;

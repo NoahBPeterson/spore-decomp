@@ -153,7 +153,7 @@ struct InvMeter {
     float mfCurrent;                        // +0x7f4
     float mfMax;                            // +0x7f8
 };
-void*     GetUFOSimulator();                // 0x00ffbe50
+namespace SP { void* GetUFOSimulator(); }
 struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
 };
@@ -512,7 +512,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
     SP::GetPropertyAsFloatArray(mPropList, 0x5e8fcdd, &count, &data);
     if (count > 0)
         price = data[Min(count - 1, f0102f820(e))];
-    InvMeter* inv = (InvMeter*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    InvMeter* inv = (InvMeter*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
     float amount = inv->mfMax - inv->mfCurrent;
     int   cost = SseCeilToInt(amount * price);
     if (price > g_0) {

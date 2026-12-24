@@ -1,4 +1,4 @@
-// Link-time stubs for Raster_s011e_fb60::Initialize 0x011efeb0 (tools/matching/ltcg.py): the RW4 core was built with /GL +
+// Link-time stubs for RasterReceiver::Initialize 0x011efeb0 (tools/matching/ltcg.py): the RW4 core was built with /GL +
 // link /LTCG, so the function's code depends on facts about its callees. This file gives them for the callee this
 // slice does not define; D3D9Create (0x011efb60) is linked from s011efb60.cpp itself. Made with c2scope's
 // ltcgstub.py from the original's code (kill set, calling convention, memory pattern): stubs, not decompilations.
@@ -6,13 +6,13 @@
 
 namespace rw { namespace graphics {
 
-// Caller-provided storage for a Raster_s011e_fb60; only its pointer is read here.
+// Caller-provided storage for a RasterReceiver; only its pointer is read here.
 struct MemoryResource
 {
 	void* ptr;
 };
 
-// What Raster_s011e_fb60::Lock fills in (D3DLOCKED_RECT / D3DLOCKED_BOX plus the locked extent).
+// What RasterReceiver::Lock fills in (D3DLOCKED_RECT / D3DLOCKED_BOX plus the locked extent).
 struct RasterLockInfo
 {
 	unsigned char* bits;        // +0x00
@@ -24,7 +24,7 @@ struct RasterLockInfo
 	unsigned int   depth;       // +0x18 volume slices
 };
 
-class Raster_s011e_fb60
+class RasterReceiver
 {
 public:
 	typedef unsigned int Format;
@@ -46,7 +46,7 @@ public:
 	unsigned char  m_numMipLevels;  // +0x11
 	unsigned char  m_face;          // +0x12
 	unsigned char  m_pad;           // +0x13
-	Raster_s011e_fb60*        m_nextParent;    // +0x14
+	RasterReceiver*        m_nextParent;    // +0x14
 	void*          m_swapChain;     // +0x18
 	void*          m_window;        // +0x1c
 
@@ -77,7 +77,7 @@ public:
 	unsigned int D3D9GetStreamedMipLevelPitch(unsigned char level);
 	unsigned int D3D9GetMipLevelSize(unsigned char level);
 
-	static Raster_s011e_fb60* Initialize(const MemoryResource& resource, unsigned short width, unsigned short height,
+	static RasterReceiver* Initialize(const MemoryResource& resource, unsigned short width, unsigned short height,
 	                          unsigned char numMipLevels, int type, Format format);
 };
 }}
@@ -85,13 +85,13 @@ using namespace rw::graphics;
 
 // Initialize and D3D9Create are called from outside the /GL set in the original (standard calling convention: the
 // original passes `this` in ecx to D3D9Create): export them, or c2 gives them register arguments
-#pragma comment(linker, "/EXPORT:?D3D9GetStreamedMipLevelPitch@Raster_s011e_fb60@graphics@rw@@QAEIE@Z")
-#pragma comment(linker, "/EXPORT:?Initialize@Raster_s011e_fb60@graphics@rw@@SAPAV123@ABUMemoryResource@23@GGEHI@Z")
-#pragma comment(linker, "/EXPORT:?D3D9Create@Raster_s011e_fb60@graphics@rw@@QAEHXZ")
+#pragma comment(linker, "/EXPORT:?D3D9GetStreamedMipLevelPitch@RasterReceiver@graphics@rw@@QAEIE@Z")
+#pragma comment(linker, "/EXPORT:?Initialize@RasterReceiver@graphics@rw@@SAPAV123@ABUMemoryResource@23@GGEHI@Z")
+#pragma comment(linker, "/EXPORT:?D3D9Create@RasterReceiver@graphics@rw@@QAEHXZ")
 
 // ---- ltcgstub for 011ef910: kill set eax,ecx; convention cdecl (ret 0) ----
 // ---- calleesum stub for 011ef910: same read/write/escape pattern, not a decompilation ----
-__declspec(noinline) unsigned char Raster_s011e_fb60::FormatGetDepth(unsigned int format)
+__declspec(noinline) unsigned char RasterReceiver::FormatGetDepth(unsigned int format)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)   // standard convention: referenced from outside the /GL set
     volatile int ltcgstub_k[2];

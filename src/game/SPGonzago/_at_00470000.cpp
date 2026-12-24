@@ -14,6 +14,12 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #include <math.h>
 #include <new>
 #include "SP/StrWriter.h"
+#include "cSPVector3.h"
+#include <string.h>
+extern "C" char vtbl_cILayer[];
+extern "C" char g_13ec458[];
+extern "C" char vtbl_cEditorResource[];
+extern float const kOne;
 void operator delete[](void*);  // 0x00f47380
 struct IRefCounted;
 extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
@@ -216,7 +222,7 @@ struct vector_s0047_3e40 {
     void reserve(uint32_t n);
     void resize(uint32_t n);
     void resize(uint32_t n, const T& v);
-    void push_back(const T& v);
+    void push_back_fixed(const T& v);
 };
 template<class T, int A>
 vector_s0047_3e40<T,A>::vector_s0047_3e40(const vector_s0047_3e40& x)
@@ -284,7 +290,7 @@ void vector_s0047_3e40<T,A>::resize(uint32_t n, const T& v)
         erase(mpBegin + n, mpEnd);
 }
 template<class T, int A>
-void vector_s0047_3e40<T,A>::push_back(const T& v)
+void vector_s0047_3e40<T,A>::push_back_fixed(const T& v)
 {
     if (mpEnd < mpCapacity)
         ::new(mpEnd++) T(v);
@@ -332,14 +338,14 @@ struct VecD8 {
     ~VecD8();
     void Free();   // 0x476f20
 };
-struct FixedVecInt {
+struct cStreamIndexVec {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
     char mAllocator[4];       // +0x0c
     int* mpFixedBuffer;       // +0x10
     void reserve(uint n);
-    void push_back(const int& v);
+    void push_back_fixed(const int& v);
     void DoInsertValue(int* pos, const int& v);        // 0x476fe0
 };
 void CopyInts(int* first, int* last, int* dst);        // 0x477200
@@ -367,7 +373,7 @@ struct StreamElem {                    // 0x20 bytes
     StreamDesc mDesc;                  // +0x10
     StreamElem() : mUsage(0), mIndex(0), mType(0), mSlot(14) {}
 };
-struct Vec32 {
+struct cStreamVec {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     char mAllocator[4];
     void resize(uint n);
@@ -383,11 +389,11 @@ struct Elem8c {
     void Fixup();                      // 0x41f940
     void* CopyFrom(void* src);         // 0x42cba0
 };
-struct Vec8c {
+struct cSectionVec {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     int size();
     void push_back_default();
-    void push_back(void* v);
+    void push_back_fixed(void* v);
     void DoInsert(char* pos, void* v);     // 0x477460 (thiscall on the vector)
 };
 void Uninit4(void* a, void* b, float c);               // 0x477820 (cdecl, 3 args; 3rd is a float)
@@ -397,10 +403,10 @@ struct IndexVec {                                      // 4-byte-element vector
     int size() const { return (int)(mpEnd - mpBegin); }
     StreamIndex* begin() const { return mpBegin; }
 };
-struct Vec8 {
+struct ServerIdVector {
     uint* mpBegin; uint* mpEnd; uint* mpCapacity;
     void push_backA(uint* v);
-    void push_backB(uint* v);
+    void push_back(uint* v);
     void DoInsertA(uint* pos, uint* v);    // 0x478390 (thiscall on the vector)
     void DoInsertB(uint* pos, uint* v);    // 0x4786e0 (thiscall on the vector)
 };
@@ -432,25 +438,21 @@ template uint32_t vector<Pod12, 4>::size() const
 ;
 
 // ---- stand-ins for the byte-exact slice s004b5690 (0x004739d0) ----
-struct Vec3f_s004b5690 {
-    float x, y, z;
-    Vec3f_s004b5690(const Vec3f_s004b5690& v) : x(v.x), y(v.y), z(v.z) {}
-};
 struct SpVecAlloc_s004b5690 { uint32_t mFlags; };
 struct Base_s004b5690 {
-    Vec3f_s004b5690* mpBegin; Vec3f_s004b5690* mpEnd; Vec3f_s004b5690* mpCapacity;
+    cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCapacity;
     SpVecAlloc_s004b5690 mAllocator;
 };
 struct D_s004b5690 : Base_s004b5690 {
-    void DoInsertValue(Vec3f_s004b5690* position, const Vec3f_s004b5690& value);  // 0x004b5ad0
-    void push_back(const Vec3f_s004b5690& value);
+    void DoInsertValue(cSPVector3* position, const cSPVector3& value);  // 0x004b5ad0
+    void push_back_fixed(const cSPVector3& value);
 };
 
 // @ 0x004739d0
-void D_s004b5690::push_back(const Vec3f_s004b5690& value)
+void D_s004b5690::push_back_fixed(const cSPVector3& value)
 {
     if (mpEnd < mpCapacity)
-        ::new(mpEnd++) Vec3f_s004b5690(value);
+        ::new(mpEnd++) cSPVector3(value);
     else
         DoInsertValue(mpEnd, value);
 }
@@ -475,7 +477,7 @@ template<> void vector_s0047_3e40<PairIF, 4>::reserve(uint32_t n)
 }
 
 // @ 0x00473f30
-template void vector_s0047_3e40<PairFF, 4>::push_back(const PairFF&)
+template void vector_s0047_3e40<PairFF, 4>::push_back_fixed(const PairFF&)
 ;
 
 // @ 0x00474050
@@ -487,7 +489,7 @@ template void vector_s0047_3e40<Elem8, 2>::reserve(uint32_t)
 ;
 
 // @ 0x00474260
-template void vector_s0047_3e40<Elem8, 4>::push_back(const Elem8&)
+template void vector_s0047_3e40<Elem8, 4>::push_back_fixed(const Elem8&)
 ;
 
 // @ 0x004743b0
@@ -495,7 +497,7 @@ template uint32_t vector_s0047_3e40<Elem16, 4>::size() const
 ;
 
 // @ 0x00474600
-template void vector_s0047_3e40<Elem16, 4>::push_back(const Elem16&)
+template void vector_s0047_3e40<Elem16, 4>::push_back_fixed(const Elem16&)
 ;
 
 // @ 0x004746a0
@@ -507,7 +509,7 @@ template void vector_s0047_3e40<uint32_t, 4>::resize(uint32_t, const uint32_t&)
 ;
 
 // @ 0x004747c0
-template void vector_s0047_3e40<Matrix44, 4>::push_back(const Matrix44&)
+template void vector_s0047_3e40<Matrix44, 4>::push_back_fixed(const Matrix44&)
 ;
 
 // @ 0x00474840
@@ -630,7 +632,7 @@ struct D_s00475320 { void FUN_00475320(int a4); };
 
 // @ 0x00475130
 struct IntCopy { int x; };
-void FixedVecInt::push_back(const int& v)
+void cStreamIndexVec::push_back_fixed(const int& v)
 {
     int* p;
     int* snap;
@@ -646,15 +648,15 @@ void FixedVecInt::push_back(const int& v)
 }
 
 // @ 0x00475240
-int Vec32::size() const
+int cStreamVec::size() const
 { return (mpEnd - mpBegin) >> 5; }
 
 // @ 0x00475410
-int Vec8c::size()
+int cSectionVec::size()
 { return (mpEnd - mpBegin) / 0x8c; }
 
 // @ 0x00475430
-void Vec8c::push_back_default()
+void cSectionVec::push_back_default()
 {
     Elem8c tmp;
     if (mpEnd < mpCapacity) {
@@ -668,7 +670,7 @@ void Vec8c::push_back_default()
 }
 
 // @ 0x004754e0
-void Vec8c::push_back(void* v)
+void cSectionVec::push_back_fixed(void* v)
 {    Elem8c* p;
     Elem8c* snap;
     uint32_t pad[13];
@@ -683,7 +685,7 @@ void Vec8c::push_back(void* v)
 }
 
 // @ 0x00475670
-void Vec8::push_backA(uint* v)
+void ServerIdVector::push_backA(uint* v)
 {
     uint* p;
     uint* snap;
@@ -742,7 +744,7 @@ void VecBits::reserve(uint n)
 }
 
 // @ 0x00475800
-void Vec8::push_backB(uint* v)
+void ServerIdVector::push_back(uint* v)
 {
     uint* p;
     uint* snap;
@@ -830,14 +832,13 @@ extern "C" int __cdecl FUN_00476950(int a4, int a8, int a12)
 }
 
 // ---- 0x004777e0: 0x7c-range destructor ----
-void EASTL_allocator_deallocate(void* p);                                    // 0x00f47380
 struct Elem7c_s004777e0 { void Destroy7c(); };                              // 0x0041f2d0
 struct Range7c_s004777e0 { void DestroyRange7c(char* first, char* last); };
 inline void DestroyElem7c_s004777e0(Elem7c_s004777e0* element, unsigned int flags)
 {
     element->Destroy7c();
     if (flags & 1)
-        EASTL_allocator_deallocate(element);
+        operator delete[](element);
 }
 // @ 0x004777e0
 void Range7c_s004777e0::DestroyRange7c(char* first, char* last)
@@ -849,12 +850,12 @@ void Range7c_s004777e0::DestroyRange7c(char* first, char* last)
 
 // ---- 0x00478260: callback registry ----
 void FUN_00478280();                                                        // the callback
-struct CallbackRegistry_00478260 {
+struct HandleState {
     void Register(void (*fn)(), unsigned int arg);                          // 0x0068f9f0
     void RegisterX(unsigned int arg);
 };
 // @ 0x00478260
-void CallbackRegistry_00478260::RegisterX(unsigned int arg) { Register(FUN_00478280, arg); }
+void HandleState::RegisterX(unsigned int arg) { Register(FUN_00478280, arg); }
 
 // ---- 0x00475d00: lifted ref-vector erase ----
 #pragma optimize("y", push, off)
@@ -864,7 +865,7 @@ struct D_00475d00 { int FUN_00475d00(int a4, int a8); };
 #pragma optimize("y", pop)
 
 // ---- 0x00475da0: 0x29c vector erase ----
-struct Counted_s00475da0 { void Release(); };                                // 0x0040f360
+struct Counted_s00475da0 { int Release(); };                                // 0x0040f360
 struct Elem29c_s00475da0 {
     char pad[0x158];
     uint32_t a[64];
@@ -904,14 +905,13 @@ E8_s00476290* UninitCopy8(E8_s00476290* first, E8_s00476290* last, E8_s00476290*
 }
 
 // ---- 0x004769b0: 4-byte vector erase ----
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int bytes);   // 0x011e0744 (memcpy)
 namespace eastl {
 template <typename T> inline T* copy_trivial(const T* first, const T* last, T* result)
 {
     const bool bInputIsGenericIterator = false;
     const bool bOutputIsGenericIterator = false;
     const bool bHasTrivialCopy = true;
-    return (T*)FUN_011e0744(result, first, (unsigned int)((uint32_t)last - (uint32_t)first)) + (last - first);
+    return (T*)memcpy(result, first, (unsigned int)((uint32_t)last - (uint32_t)first)) + (last - first);
 }
 template <typename T> inline void destruct_trivial(T* first, T* last)
 {
@@ -919,12 +919,12 @@ template <typename T> inline void destruct_trivial(T* first, T* last)
         ;
 }
 }
-struct Vec4 {
+struct UIntVecOut {
     uint* mpBegin; uint* mpEnd; uint* mpCapacity; void* mAllocator;
     uint* erase(uint* first, uint* last);
 };
 // @ 0x004769b0
-uint* Vec4::erase(uint* first, uint* last)
+uint* UIntVecOut::erase(uint* first, uint* last)
 {
     uint* const position = eastl::copy_trivial(last, mpEnd, first);
     eastl::destruct_trivial(position, mpEnd);
@@ -966,13 +966,9 @@ RowMat33 ExtractMatrix33(const RowMat33& src, float scale)
 
 // ---- 0x0047d6a0: lifted cSPEditorHandle constructor ----
 struct il2c_vc0 { virtual void s0(); };
-extern "C" unsigned char g_013eb938[];
-extern "C" unsigned char g_013ec458[];
 extern "C" unsigned char g_013ef0fc[];
 extern "C" unsigned char g_013ef110[];
-extern "C" unsigned char g_013f1ab0[];
 extern "C" unsigned char g_01485378[];
-extern "C" unsigned char g_01485720[];
 #pragma pack(push, 1)
 struct Fr0_0047d6a0 {
     int v_l36;
@@ -985,15 +981,15 @@ struct Fr0_0047d6a0 {
     int v_l8;
 };
 #pragma pack(pop)
-struct D_0047d6a0 { int FUN_0047d6a0(); };
+struct RotationBall { int BaseConstruct(); };
 // @ 0x0047d6a0
-int D_0047d6a0::FUN_0047d6a0()
+int RotationBall::BaseConstruct()
 {
     Fr0_0047d6a0 fb;
-    *(int*)(char*)(int)this = (int)g_013eb938;
-    *(int*)(char*)(int)this = (int)g_013f1ab0;
+    *(int*)(char*)(int)this = (int)vtbl_cEditorResource;
+    *(int*)(char*)(int)this = (int)vtbl_cILayer;
     fb.v_l8 = (int)this + 4;
-    *(int*)(char*)fb.v_l8 = (int)g_013ec458;
+    *(int*)(char*)fb.v_l8 = (int)g_13ec458;
     *(int*)((char*)fb.v_l8 + 4) = 0;
     *(int*)(char*)(int)this = (int)g_013ef110;
     *(int*)((char*)(int)this + 4) = (int)g_013ef0fc;
@@ -1028,7 +1024,7 @@ int D_0047d6a0::FUN_0047d6a0()
     *(int*)((char*)fb.v_l36 + 4) = 0;
     *(int*)((char*)fb.v_l36 + 8) = 0;
     *(unsigned char*)((char*)(int)this + 72) = (unsigned char)0;
-    *(float*)((char*)(int)this + 76) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 76) = (float)*(float*)((unsigned char*)&kOne);
     return (int)this;
 }
 
@@ -1128,7 +1124,7 @@ void MoveV32_s00476dd0(V32_s00476dd0* p);                                     //
 Big8c_s00476dd0* UninitializedCopyBig8c_s00476dd0(Big8c_s00476dd0* first, Big8c_s00476dd0* last, Big8c_s00476dd0* dest);  // 0x0047b310
 void Vec3Scale_s00476dd0(float* out, const float* scale, const float* vec);   // 0x0041de40
 struct Mat33_s00476dd0 { float r[3][3]; };
-struct VecIntBuf_s00476dd0 {
+struct VecKeyPair {
     int* mpBegin; int* mpEnd; int* mpCapacity; void* mAllocator; int* mpBuffer;
     void DoInsertValue(int* position, const int& value);
     void DoFree(int* p, uint32_t n);
@@ -1187,16 +1183,16 @@ template <typename T> inline void CopyBackward(T* first, T* last, T* dest)
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    operator delete[](pBlock);
 }
 }
-inline void VecIntBuf_s00476dd0::DoFree(int* p, uint32_t n)
+inline void VecKeyPair::DoFree(int* p, uint32_t n)
 {
     if (p && (p != mpBuffer))
         vib_476fe0::FreeBlock(p, n * sizeof(int));
 }
 // @ 0x00476fe0
-void VecIntBuf_s00476dd0::DoInsertValue(int* position, const int& value)
+void VecKeyPair::DoInsertValue(int* position, const int& value)
 {
     if (mpEnd != mpCapacity) {
         const int* pValue = &value;
@@ -1285,21 +1281,21 @@ V32_s00476dd0* Vec32_s00476dd0::EraseV32(V32_s00476dd0* first, V32_s00476dd0* la
 // ---- 0x00477460: 0x8c vector DoInsertValue ----
 namespace b8c_477460 {
 template <int N> inline void ScratchSlots() { int s[N]; }
-struct E8c {
+} namespace mig_s0042c2a0 { struct PropertyEntry_s0042c2a0 {
     char d[0x8c];
-    E8c(const E8c& o);                     // 0x0042cba0
-    E8c& operator=(const E8c& o);          // 0x00477700
-};
-E8c* UninitCopyPtr(E8c* first, E8c* last, E8c* dest);   // 0x0047b310
+    PropertyEntry_s0042c2a0(const PropertyEntry_s0042c2a0& o);                     // 0x0042cba0
+    PropertyEntry_s0042c2a0& operator=(const PropertyEntry_s0042c2a0& o);          // 0x00477700
+}; } namespace b8c_477460 { using ::mig_s0042c2a0::PropertyEntry_s0042c2a0;
+PropertyEntry_s0042c2a0* UninitCopyPtr(PropertyEntry_s0042c2a0* first, PropertyEntry_s0042c2a0* last, PropertyEntry_s0042c2a0* dest);   // 0x0047b310
 struct copy_backward_impl_s00477460 {
-    static E8c* do_copy(E8c* first, E8c* last, E8c* dest)
+    static PropertyEntry_s0042c2a0* do_copy(PropertyEntry_s0042c2a0* first, PropertyEntry_s0042c2a0* last, PropertyEntry_s0042c2a0* dest)
     {
         while (last != first)
             *--dest = *--last;
         return dest;
     }
 };
-inline void CopyBackward(E8c* first, E8c* last, E8c* dest)
+inline void CopyBackward(PropertyEntry_s0042c2a0* first, PropertyEntry_s0042c2a0* last, PropertyEntry_s0042c2a0* dest)
 {
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
@@ -1309,38 +1305,38 @@ inline void CopyBackward(E8c* first, E8c* last, E8c* dest)
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    operator delete[](pBlock);
 }
-inline void DoFree(E8c* p, uint32_t n)
+inline void DoFree(PropertyEntry_s0042c2a0* p, uint32_t n)
 {
     if (p && ((uint32_t*)p)[-1])
-        FreeBlock(p, n * sizeof(E8c));
+        FreeBlock(p, n * sizeof(PropertyEntry_s0042c2a0));
 }
-struct VecE8c { E8c* mpBegin; E8c* mpEnd; E8c* mpCapacity; char mAllocator; };
+struct VecE8c { PropertyEntry_s0042c2a0* mpBegin; PropertyEntry_s0042c2a0* mpEnd; PropertyEntry_s0042c2a0* mpCapacity; char mAllocator; };
 }
 // @ 0x00477460
-#define position ((b8c_477460::E8c*)position_)
-#define value (*(const b8c_477460::E8c*)&value_)
+#define position ((b8c_477460::PropertyEntry_s0042c2a0*)position_)
+#define value (*(const b8c_477460::PropertyEntry_s0042c2a0*)&value_)
 #define mpBegin ((b8c_477460::VecE8c*)this)->mpBegin
 #define mpEnd ((b8c_477460::VecE8c*)this)->mpEnd
 #define mpCapacity ((b8c_477460::VecE8c*)this)->mpCapacity
 void VecBig8c_s00476dd0::InsertValue(Big8c_s00476dd0* position_, const Big8c_s00476dd0& value_)
 {
-    using b8c_477460::E8c;
+    using b8c_477460::PropertyEntry_s0042c2a0;
     if (mpEnd != mpCapacity) {
-        const E8c* pValue = &value;
+        const PropertyEntry_s0042c2a0* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new((void*)mpEnd) E8c(*(mpEnd - 1));
+        ::new((void*)mpEnd) PropertyEntry_s0042c2a0(*(mpEnd - 1));
         b8c_477460::CopyBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        E8c* const pNewData = nNewSize ? (E8c*)EASTL_Allocate(&((b8c_477460::VecE8c*)this)->mAllocator, nNewSize * sizeof(E8c), 4, 0) : 0;
-        E8c* pNewEnd = b8c_477460::UninitCopyPtr(mpBegin, position, pNewData);
-        ::new((void*)pNewEnd) E8c(value);
+        PropertyEntry_s0042c2a0* const pNewData = nNewSize ? (PropertyEntry_s0042c2a0*)EASTL_Allocate(&((b8c_477460::VecE8c*)this)->mAllocator, nNewSize * sizeof(PropertyEntry_s0042c2a0), 4, 0) : 0;
+        PropertyEntry_s0042c2a0* pNewEnd = b8c_477460::UninitCopyPtr(mpBegin, position, pNewData);
+        ::new((void*)pNewEnd) PropertyEntry_s0042c2a0(value);
         pNewEnd = b8c_477460::UninitCopyPtr(position, mpEnd, ++pNewEnd);
         b8c_477460::ScratchSlots<21>();
         b8c_477460::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -1373,15 +1369,15 @@ Big8c_s00476dd0* Big8c_s00476dd0::Assign(const Big8c_s00476dd0& src)
     return this;
 }
 
-// ---- 0x004786e0: fixed P8 vector DoInsertValue ----
-struct P8 { uint32_t a, b; };
+// ---- 0x004786e0: fixed Id vector DoInsertValue ----
+namespace mig_0066f9f0 { namespace port_006707a0 { struct Id { uint32_t a, b; }; }} using ::mig_0066f9f0::port_006707a0::Id;
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, uint32_t n);   // 0x013cc480
 extern "C" void* __cdecl memcpy(void* dst, const void* src, uint32_t n);
-struct VecP8Fixed {
-    P8* mpBegin; P8* mpEnd; P8* mpCapacity;
+struct IdVector {
+    Id* mpBegin; Id* mpEnd; Id* mpCapacity;
     uint8_t mAllocator;
-    void DoInsertValue(P8* position, const P8& value);
-    void DoFree(P8* p, uint32_t n);
+    void DoInsertValue(Id* position, const Id& value);
+    void DoFree(Id* p, uint32_t n);
 };
 namespace p8_4786e0 {
 template <typename T> inline void CopyBackwardTrivial(T* first, T* last, T* dest)
@@ -1407,20 +1403,20 @@ template <typename T> inline T* UninitCopyTrivial(T* first, T* last, T* dest)
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_allocator_deallocate(pBlock);
+    operator delete[](pBlock);
 }
 }
-inline void VecP8Fixed::DoFree(P8* p, uint32_t n)
+inline void IdVector::DoFree(Id* p, uint32_t n)
 {
     if (p && ((uint32_t*)p)[-1])
-        p8_4786e0::FreeBlock(p, n * sizeof(P8));
+        p8_4786e0::FreeBlock(p, n * sizeof(Id));
 }
 typedef unsigned __int64 Q8_4786e0;
 // @ 0x004786e0
-void VecP8Fixed::DoInsertValue(P8* position, const P8& value)
+void IdVector::DoInsertValue(Id* position, const Id& value)
 {
     if (mpEnd != mpCapacity) {
-        const P8* pValue = &value;
+        const Id* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
         ::new ((void*)mpEnd) Q8_4786e0(*(Q8_4786e0*)(mpEnd - 1));
@@ -1430,8 +1426,8 @@ void VecP8Fixed::DoInsertValue(P8* position, const P8& value)
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        P8* const pNewData = nNewSize ? (P8*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(P8), 8, 0) : 0;
-        P8* pNewEnd = p8_4786e0::UninitCopyTrivial(mpBegin, position, pNewData);
+        Id* const pNewData = nNewSize ? (Id*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(Id), 8, 0) : 0;
+        Id* pNewEnd = p8_4786e0::UninitCopyTrivial(mpBegin, position, pNewData);
         ::new ((void*)pNewEnd) Q8_4786e0(*(const Q8_4786e0*)&value);
         ++pNewEnd;
         pNewEnd = p8_4786e0::UninitCopyTrivial(position, mpEnd, pNewEnd);
@@ -1517,7 +1513,7 @@ struct cEltArrayRefBase {
     IRefCountRef mDataRC;
 };
 struct cEltArrayRef_s0047c400 : cEltArrayRefBase {
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 struct Vector2_s0047c400 { float x, y; Vector2_s0047c400(const Vector2_s0047c400& v) : x(v.x), y(v.y) {} };
 struct Vector3_s0047c400 { float x, y, z; Vector3_s0047c400(const Vector3_s0047c400& v) : x(v.x), y(v.y), z(v.z) {} };
@@ -1601,7 +1597,7 @@ struct ModelRecord {
     ModelRef       mModel;
     ModelRecord& operator=(const ModelRecord& x);
     ~ModelRecord() { ScratchSlots<2>(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 inline ModelRecord* uninitialized_relocate_commit_impl(ModelRecord* first, ModelRecord* last, ModelRecord* dest)
 {

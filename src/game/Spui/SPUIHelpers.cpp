@@ -27,6 +27,13 @@
 #include <new>
 #include <string.h>
 #include "SP/SPUILayoutHelpers.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" char vtbl_cEditorResource[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern "C" char g_13ec458[];
+extern "C" char const kEastlAllocFile[];
+extern "C" void* kWinProcBaseVtbl[];
+struct ResourceKeyW;
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 namespace EA { namespace ResourceMan { class Key; }}
@@ -76,7 +83,7 @@ struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
 struct TexMgr {  // defined in SPEngine/SPGraphicsTextureManager.cpp
     void Dtor();  // 0x00833a80
 };
-struct cSPUITooltipWinProc_s0083_56e0 {  // defined in Spui/SPUITooltip.cpp
+struct cSPUITooltipWinProc_s0063_4490_b {  // defined in Spui/SPUITooltip.cpp
     void SetText(wchar_t const*, void*, char);  // 0x00835ed0
 };
 void operator delete[](void*);  // 0x00f47380
@@ -136,7 +143,7 @@ extern "C" char  FUN_00806230(const void* key, void** out, char flag, int a, int
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
 
 float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
-extern "C" unsigned char g_13f6b3c;                                // 0x013f6b3c
+extern "C" unsigned char kAllocNameUI;                                // 0x013f6b3c
 extern "C" char kImageCtxVtbl;                                          // 0x014178f4
 float kHalf = 0.5f;                                                 // 0x01471064
 extern "C" float DAT_01485720;                                                  // 0x01485720
@@ -144,7 +151,6 @@ extern float gRolloverMinScale;                                     // 0x0148537
 extern "C" F4    kIdentityQuat_1544384;                                         // 0x01544384..0x01544390
 extern void* kFixedAllocVtbl;                                       // 0x01417958
 extern void* kFixedAllocBaseVtbl;                                   // 0x01403934
-extern void* kWinProcBaseVtbl;                                      // 0x013fa72c
 extern void* kWindowTransformVtbl0;                                 // 0x014179b8
 extern void* kWindowTransformVtbl1;                                 // 0x0141799c
 extern void* kCallbackWinProcVtbl0;                                 // 0x01417a68
@@ -163,14 +169,12 @@ uint32_t sModalWin898 = 0;                                       // 0x0164c898
 uint32_t sModalWin89c = 0;                                       // 0x0164c89c
 uint32_t sModalWin8a0 = 0;                                       // 0x0164c8a0
 extern "C" char g_allocName_13f6b3c;                                        // 0x013f6b3c
-extern "C" char kEastlAllocFile[];                                       // 0x013ebb38
 extern char sSfvVtbl0;                                              // 0x0141a0f4
 extern char sSfvVtbl1;                                              // 0x0141a0e4
 extern char sSfvBase1Vtbl;                                          // 0x013ec458
 extern "C" char vtbl_ButtonDrawableRadio[];                         // 0x01441088
 extern "C" char ptr_01441070[];                                     // 0x01441070
 extern "C" char ptr_01441058[];                                     // 0x01441058
-extern "C" char vtbl_GmeEditorResBase[];                            // 0x013eb938
 
 static ICoreAllocator* sFallbackAllocator;
 
@@ -343,7 +347,7 @@ struct IProgressTarget {
     virtual void SetPercent(float value);                           // +0x04
 };
 
-struct ICanvas2D {
+struct Batch2D {
     virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
     virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
     virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
@@ -416,13 +420,13 @@ struct AllocFlagged {
     uint8_t  mFlags;                                                // +0x04
 };
 
-struct CtxHelper {
+struct ImageAux {
     void* mVtbl;
     void** mpOut;
     void* mFlag;
     uint32_t mExtra[4];
 
-    void InitCtx();                                                 // 0x00833790
+    ImageAux *InitCtx();                                                 // 0x00833790
     void DestroyCtx();                                              // 0x00833a80
     char LoadImageResource(void*, int, Key*, int, int);             // 0x00833ba0
 };
@@ -598,7 +602,7 @@ struct Xform {
     F4    mRotation;                                                // +0x1c..+0x28
 
     void ApplyWindowRotation(void* a, void* b);
-    void Update(void* a, void* b);
+    void UpdateVertical(void* a, void* b);
 };
 
 struct CallbackWinProc {
@@ -607,7 +611,7 @@ struct CallbackWinProc {
 };
 
 struct RectOps {
-    char IsEmpty();                                                 // 0x0064e6b0
+    bool IsEmpty() const;                                                 // 0x0064e6b0
 };
 
 struct ButtonImages {
@@ -662,7 +666,6 @@ struct AppOuter {
     uint32_t mFields[0x0f];                                         // +0x00..+0x3b
     AppInner* inner;                                                // +0x3c
 };
-extern AppOuter* sAppInstance;                                      // 0x015fd918
 
 struct AutoRefIWin {
     UIWindowInterface* p;
@@ -681,10 +684,10 @@ struct FixedPool0080 {
     void* mpNext;
     void* mpCapacity;
     unsigned mnNodeSize;
-    void init(void* mem, unsigned size, unsigned nodeSize, unsigned align, unsigned off);  // 0x00921260
+    void init(unsigned char *mem, unsigned int size, unsigned int nodeSize, unsigned int align, unsigned int off);  // 0x00921260
     void Setup(void* mem) {                // fixed_node_allocator constructor (inlined)
         mpHead = 0;
-        init(mem, 0x600, 0xc, 4, 0);
+        init((unsigned char *)mem, 0x600, 0xc, 4, 0);
         mpNext = mem;
         mpCapacity = (char*)mem + 0x600;
         mnNodeSize = 0xc;
@@ -874,8 +877,8 @@ float GetAlpha(UIWindowInterface* p)
 }
 
 // @ 0x00805070
-extern "C" void SPUILayoutManager() throw(...);
-void FUN_00805070() { SPUILayoutManager(); }
+extern "C" cSPUILayoutManager* SPUILayoutManager() throw(...);
+namespace SPUIHelpers { __declspec(noinline) cSPUILayoutManager* GetLayoutManager() { return SPUILayoutManager(); } }
 
 // @ 0x00805080
 namespace SPUIHelpers {
@@ -936,7 +939,7 @@ bool Contains(UIWindowInterface* a, UIWindowInterface* b)
 }
 
 // @ 0x00805180
-void WinB0()
+void IsAppWindowActive()
 {
     ((Helper_s0081_30b0*)WMObj())->Hb0();
 }
@@ -1230,7 +1233,7 @@ void DrawArc(void* self, float cx, float cy, float r, float start, float end, fl
 }
 
 // @ 0x00805940
-void DrawRadialWedge(ICanvas2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
+void DrawRadialWedge(Batch2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
                      float a0, float a1, TextureInfo* tex, float step)
 {
     float prevEnd = a1;
@@ -1279,7 +1282,7 @@ void DrawRadialWedge(ICanvas2D* canvas, float cx, float cy, float rad, int color
 }
 
 // @ 0x00805bb0
-void DrawSquareWedge(ICanvas2D* canvas, float cx, float cy, float w, float h, int colorOuter, int colorCenter,
+void DrawSquareWedge(Batch2D* canvas, float cx, float cy, float w, float h, int colorOuter, int colorCenter,
                      float a0, float a1, void* tex, float step)
 {
     float prevEnd = a1;
@@ -1384,7 +1387,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
     cRetailTextureManager* mgr = GetTextureManager();
     void* tex = mgr->LoadTexture(arg1, arg2, 0);
     if (tex) {
-        ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
+        ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&kAllocNameUI), 0, 0, 0, 0));
         ITextureRef* img = imgMem ? (ITextureRef*)imgMem->UI_Image_Image(tex) : 0;
         if (img) {
             img->AddRef();
@@ -1394,7 +1397,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
             int c = arg4;
             if (c < 0)
                 c = ((RefHolder*)img)->GetE();
-            ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&g_13f6b3c), 0, 0, 0, 0));
+            ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&kAllocNameUI), 0, 0, 0, 0));
             Image* r = img2Mem ? ((Image*)((UIImage*)img2Mem)->Image(img, b, c, 0.0f, 0.0f, 1.0f, 1.0f, 0)) : 0;
             img->Release();
             return r;
@@ -1422,7 +1425,7 @@ extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id) throw(
 char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int b)
 {
     Key localKey = *key;
-    CtxHelper ctx;
+    ImageAux ctx;
     *out = 0;
     ctx.InitCtx();
     ctx.mVtbl = &kImageCtxVtbl;
@@ -1451,7 +1454,7 @@ char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int 
 }
 
 // @ 0x00806320
-void CreateImageFromResourceA(int a, int b, int c, void** out, char flag, int f, int g)
+void CreateImageFromResource(int a, int b, int c, void** out, char flag, int f, int g)
 {
     Key key;
     SPKeyFromNameW(&key, (const wchar_t *)c, a, b);
@@ -1762,7 +1765,7 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
 {
     if (w == 0) return;
     for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
-        cSPUITooltipWinProc_s0083_56e0* tooltip = it != 0 ? static_cast<cSPUITooltipWinProc_s0083_56e0*>(it->Cast(0x3796ce5)) : 0;
+        cSPUITooltipWinProc_s0063_4490_b* tooltip = it != 0 ? static_cast<cSPUITooltipWinProc_s0063_4490_b*>(it->Cast(0x3796ce5)) : 0;
         if (tooltip != 0) {
             tooltip->SetText(text, arg, flag);
             return;
@@ -2385,7 +2388,6 @@ extern "C" unsigned char g_00805400[];
 extern "C" unsigned char g_01417940[];
 extern "C" unsigned char g_01417958[];
 struct C_00926720 { int FUN_00926720(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00f473a0(...);
 
 // Declarations carried over from Spui/_at_008076f0.cpp for FUN_008076f0 below.
 // Suffix the vtbl-shape names: this object already declares il2c_vc0..il2c_vc2 above
@@ -2574,7 +2576,7 @@ extern "C" int __fastcall FUN_00807760(char* self, int edx_unused)
         if (t1011 >= (int)5) {
             t1012 = (int)((int)&v_l4);
         }
-        t1015 = (int)FUN_00f473a0((unsigned int)((int)32), (unsigned int)((int)g_01417940), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1015 = (int)(int)operator new[]((unsigned int)((unsigned int)((int)32)), (const char*)((unsigned int)((int)g_01417940)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
         if (t1015 != (int)0) {
             t1016 = (int)(*(int*)((char*)(t1012)));
             t1017 = (int)(t1015);
@@ -2814,7 +2816,7 @@ void* SetWindowSPShader(UIWindowInterface* w, unsigned char flag, IUnknown32* sh
 // @ 0x00807e50
 Xform* __fastcall WindowTransform_ctor(Xform* t)
 {
-    t->vt1 = &kWinProcBaseVtbl;
+    t->vt1 = kWinProcBaseVtbl;
     t->mOffsetX = 0.0f;
     t->mOffsetY = 0.0f;
     float one = DAT_01485720;
@@ -2863,7 +2865,7 @@ void Xform::ApplyWindowRotation(void* /*window*/, void* matrix)
 }
 
 // @ 0x00808050
-void Xform::Update(void* a, void* b)
+void Xform::UpdateVertical(void* a, void* b)
 {
     if (mScaleX != 1.0f || mScaleY != 1.0f) {
         float v[3] = { mScaleX, mScaleY, 1.0f };
@@ -2998,7 +3000,7 @@ void AddWindowCallback(UIWindowInterface* w, void* fn, int ctx, void* a, void* b
         void* vt1;
         int f8;
         LocalBase() {
-            *static_cast<void* volatile*>(&vt1) = &kWinProcBaseVtbl;
+            *static_cast<void* volatile*>(&vt1) = kWinProcBaseVtbl;
             _ReadWriteBarrier();
             f8 = 0;
         }
@@ -3186,9 +3188,7 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
     }
 }
 
-extern "C" unsigned char g_013eb938[];
 extern "C" unsigned char g_01417b14[];
-extern "C" void __cdecl FUN_00f47380(...);
 
 // @ 0x00808ce0
 extern "C" int __fastcall FUN_00808ce0(char* self, int edx_unused, int a4)
@@ -3207,9 +3207,9 @@ extern "C" int __fastcall FUN_00808ce0(char* self, int edx_unused, int a4)
     t1009 = (int)(t1004);
     ((LayoutHelper*)(t1009))->DestroyLayout();
     t4 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
-    *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
+    *(int*)((char*)(t1002)) = (int)((int)((unsigned char*)vtbl_cEditorResource));
     if (t4 != (unsigned char)0) {
-        FUN_00f47380((unsigned int)(t1002));
+        operator delete[]((void*)((unsigned int)(t1002)));
     }
     t1017 = (int)(t1002);
     return (int)(t1017);
@@ -3411,27 +3411,27 @@ FixedList008097::FixedList008097()
 
 // @ 0x008098b0
 void set894(uint8_t v)
-{ if (sAppInstance->inner->mFlag != 0) sModalFlag894 = v; }
+{ if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) sModalFlag894 = v; }
 
 // @ 0x008098d0
-void set898(uint32_t v)
-{ if (sAppInstance->inner->mFlag != 0) sModalWin898 = v; }
+void PrepareWebWindow(uint32_t v)
+{ if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) sModalWin898 = v; }
 
 // @ 0x008098f0
 void set895(uint8_t v)
-{ if (sAppInstance->inner->mFlag != 0) sModalFlag895 = v; }
+{ if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) sModalFlag895 = v; }
 
 // @ 0x00809910
 void set89c(uint32_t v)
-{ if (sAppInstance->inner->mFlag != 0) sModalWin89c = v; }
+{ if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) sModalWin89c = v; }
 
 // @ 0x00809930
 void set896(uint8_t v)
-{ if (sAppInstance->inner->mFlag != 0) sModalFlag896 = v; }
+{ if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) sModalFlag896 = v; }
 
 // @ 0x00809950
 void set8a0(uint32_t v)
-{ if (sAppInstance->inner->mFlag != 0) sModalWin8a0 = v; }
+{ if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) sModalWin8a0 = v; }
 
 // @ 0x00809970
 int HasActiveModalWindow()
@@ -3484,7 +3484,7 @@ bool BeginModal(EA::UTFWin::IWindow* pWin, EA::UTFWin::IModalWindowCallback* pUs
         CenterWindowInRect(pWin, reinterpret_cast<const EA::RectT<float>&>(parentRect));
     }
 
-    if (sAppInstance->inner->mFlag != 0) {
+    if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0) {
         if (!sMsgBoxObj.p) {
             sMsgBoxObj = CreateDefaultWindow(0);
             sMsgBoxObj.p->SetShadeColor(-1);
@@ -3520,7 +3520,7 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
 {
     if (!w) return false;
     UIWindowInterface* win = reinterpret_cast<UIWindowInterface*>(w);
-    if (sAppInstance->inner->mFlag != 0 && sMsgBoxObj.p) {
+    if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0 && sMsgBoxObj.p) {
         if (win->GetParent() && sModalWin == win) {
             win->GetParent()->RemoveWindow(sMsgBoxObj.p);
             sModalWin = 0;
@@ -3530,7 +3530,7 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
     if (flag) {
         if (win->GetParent()) win->GetParent()->RemoveWindow(win);
     }
-    if (sAppInstance->inner->mFlag != 0 && (sModalFlag894 != 0 || sModalFlag895 != 0)) {
+    if (((AppOuter*)SP::sAppProperties)->inner->mFlag != 0 && (sModalFlag894 != 0 || sModalFlag895 != 0)) {
         UIWindowInterface* m = SP_WindowManager()->GetFrontModal();
         if (m && sModalWin == 0 && (m == reinterpret_cast<UIWindowInterface*>(sModalWin898) || m == reinterpret_cast<UIWindowInterface*>(sModalWin89c))) {
             m->GetParent()->AddWindow(sMsgBoxObj.p);
@@ -3543,9 +3543,9 @@ bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag)
 }
 }  // namespace SPUIHelpers
 
-struct MsgBox {
-    MsgBox* ctor(void* where);                                  // 0x00816cb0
-    bool Init(const void* key, bool b);                         // 0x00817040
+struct cSPUIMessageBoxW {
+    cSPUIMessageBoxW* ctor(void* where);                                  // 0x00816cb0
+    bool Init(ResourceKeyW const *key, bool b);                         // 0x00817040
     void Show(const char* a, const char* b, float f0, float f1);// 0x00816a20
 };
 extern const float g_zero_13eb1bc;   // 0x013eb1bc
@@ -3553,14 +3553,14 @@ extern const float g_zero_13eb1bc;   // 0x013eb1bc
 // @ 0x00809db0
 extern "C" char __cdecl FUN_00809db0(void* where, const void* key) throw(...)
 {
-    MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
-    MsgBox* box;
+    cSPUIMessageBoxW* mem = (cSPUIMessageBoxW*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
+    cSPUIMessageBoxW* box;
     if (mem)
         box = mem->ctor(where);
     else
         box = 0;
     if (box) vcall0(box, 0);
-    char ok = box->Init(key, true);
+    char ok = box->Init((const ResourceKeyW *)key, true);
     if (ok) box->Show((const char*)0x15112d6, (const char*)0x15112d2, g_zero_13eb1bc, g_zero_13eb1bc);
     if (box) vcall0(box, 4);
     return ok;
@@ -3830,8 +3830,6 @@ struct Handler {
   void Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d);
   void Reset();
 };
-extern char g_sfvBase0Vtbl;    // 0x13eb938
-extern char g_sfvBase1Vtbl;    // 0x13ec458
 static const float kRotEps = 1.5258789e-05f;    // 0x1419f4c
 static const float kDeg2Rad = 0.0174532924f;    // 0x1419f1c
 struct Rect_s0082_9bc0 { float left, top, right, bottom; };
@@ -3850,14 +3848,14 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
   virtual ~BiStateEffect_();
 };
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
-struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
+struct RotateEffect : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
   float mRotAngle;                          // +0x70
   float mPad74;                             // +0x74
-  RotateEffect_();
-  virtual ~RotateEffect_();
+  RotateEffect();
+  virtual ~RotateEffect();
 };
-struct cSPUIRotateEffect_ : RotateEffect_ {
+struct cSPUIRotateEffect_ : RotateEffect {
   float mRotStartAngle;        // +0x78
   cSPUIRotateEffect_();
   virtual ~cSPUIRotateEffect_();
@@ -4252,8 +4250,8 @@ inline void SFV::Destroy()
   if (m14.mpObject) m14.mpObject->m1();
   if (m10.mpObject) m10.mpObject->m1();
   if (mLayout) ((ObjT1*)mLayout)->m2();
-  vtbl1 = (ObjT1*)&g_sfvBase1Vtbl;
-  vtbl0 = (ObjT1*)&g_sfvBase0Vtbl;
+  vtbl1 = (ObjT1*)g_13ec458;
+  vtbl0 = (ObjT1*)vtbl_cEditorResource;
 }
 
 // @ 0x0082a140
@@ -4479,7 +4477,7 @@ struct IScrollBar {
 };
 RectF __cdecl CalcBounds(IWindow* pWindow, bool bChildren, bool bVisible);   // 0x00e36670
 
-struct cScrollFrame {
+struct ScrollFrame {
     int       mPad00[4];
     IWindow*  mpFrame;                                                       // +0x10
     IWindow*  mpClip;                                                        // +0x14
@@ -4491,11 +4489,11 @@ struct cScrollFrame {
     float     mBarGap;                                                       // +0x38
     int       mRange;                                                        // +0x3c
     int       mVisible;                                                      // +0x40
-    void Update(bool bReset);
+    void UpdateVertical(bool bReset);
 };
 
 // @ 0x0082a500
-void cScrollFrame::Update(bool bReset)
+void ScrollFrame::UpdateVertical(bool bReset)
 {
     const RectF frame(mpFrame->GetPhysicalArea());
     RectF view(frame);
@@ -4623,9 +4621,9 @@ void ButtonDrawableRadio::Destroy()
     mVT1 = ptr_01441070;
     mVT2 = ptr_01441058;
     if (pObj != 0) pObj->Release();
-    mVT2 = vtbl_GmeEditorResBase;
-    mVT1 = vtbl_GmeEditorResBase;
-    mVT0 = vtbl_GmeEditorResBase;
+    mVT2 = vtbl_cEditorResource;
+    mVT1 = vtbl_cEditorResource;
+    mVT0 = vtbl_cEditorResource;
 }
 
 // globals this file uses, with the values the game starts with

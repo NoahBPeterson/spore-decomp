@@ -151,13 +151,13 @@ struct ConsoleLine {
   wchar_t mText[1];                                                        // +0x14 (variable length)
 };
 
-struct ConsoleLineAllocator {
+struct PtrDel {
   void* mpBuffer;                                                          // +0x00
   void* mpHead;                                                            // +0x04
   void* mpTail;                                                            // +0x08
   uint32_t mCapacity;                                                      // +0x0c
 
-  ConsoleLineAllocator(void* pObj, void* vtbl0, void* vtbl1)
+  PtrDel(void* pObj, void* vtbl0, void* vtbl1)
   {
     *reinterpret_cast<void**>(pObj) = vtbl0;
     *reinterpret_cast<void**>(reinterpret_cast<char*>(pObj) + 4) = vtbl1;
@@ -229,9 +229,9 @@ struct ChannelColorMap {
 
 struct ConsoleWindow;
 
-struct SerializableSlot {
+struct WindowLayout {
   void* mpVtblSerializable;                                                // +0x00
-  SerializableSlot();                                                      // 0x00962a10 Window::Window
+  WindowLayout();                                                      // 0x00962a10 Window::Window
 };
 
 struct ConsoleWindowIWindow {
@@ -248,9 +248,9 @@ struct ConsoleWindowIWindow {
 };
 
 // Retail EA::UTFWin::Window is 0x20c bytes (mArea at +0x88) vs 0x1f8 in EA/UTFWin/Window.h.
-struct ConsoleWindow : public SerializableSlot, public ConsoleWindowIWindow {
+struct ConsoleWindow : public WindowLayout, public ConsoleWindowIWindow {
   // ConsoleWindow own data (+0x20c..+0x86f of ConsoleWindow)
-  ConsoleLineAllocator mAllocator;                                         // +0x20c
+  PtrDel mAllocator;                                         // +0x20c
   uint32_t mMaxLines;                                                      // +0x21c
   int mBufferSize;                                                         // +0x220
   int mScrollPos;                                                          // +0x224

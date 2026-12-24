@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ec458[];
 extern "C" char g_1488214[];
 extern "C" char g_1488224[];
 
@@ -14,6 +13,11 @@ extern "C" char g_1488224[];
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/Audio/cMixModeManager.h"
+#include "EA/Messaging/Server.h"
+extern "C" char g_13ec458[];
+extern "C" char vtbl_cEditorResource[];
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable: 4100)
 
@@ -186,23 +190,10 @@ extern "C" cAudioSystem* GetSystemAT() throw(...);                            //
 }
 namespace SP {
 namespace Audio {
-struct IMessageServer {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void v20();
-    virtual void AddHandler(void* handler, uint32_t id);   // +0x24
-};
 }
 }
 namespace SP {
 namespace Audio {
-IMessageServer* GetServer();                            // 0x00883860
 }
 }
 namespace SP {
@@ -237,7 +228,7 @@ extern "C" const uint32_t kHandlerIds[0x35];                // 0x01488108
 namespace SP {
 namespace Audio {
 struct AutoHandler {
-    IMessageServer* mpServer;
+    EA::Messaging::Server* mpServer;
     void* mpHandler;
     const uint32_t* mpIdArray;
     uint32_t mnIdArrayCount;
@@ -339,7 +330,7 @@ bool cMixModeManager_s00ea_a9a0::Init()
     sMessageModes3[0xa56567f7] = 0x9e189fb8;
     sMessageModes3[0x96b24187] = 0x9e189fb8;
 
-    IMessageServer* server = GetServer();
+    EA::Messaging::Server* server = EA::Messaging::GetServer();
     mAutoHandler.mpServer = server;
     mAutoHandler.mpHandler = this;
     mAutoHandler.mpIdArray = kHandlerIds;
@@ -347,7 +338,7 @@ bool cMixModeManager_s00ea_a9a0::Init()
     mAutoHandler.mnPriority = 0;
     if (server && this) {
         for (uint32_t i = 0; i < 0xd4; i += 4)
-            server->AddHandler(this, *(const uint32_t*)((const char*)kHandlerIds + i));
+            server->AddHandler((EA::Messaging::IHandler *)this, *(const uint32_t*)((const char*)kHandlerIds + i));
     }
 
     cFactoryMixMode* factory = new ("Audio", 0, 0, 0, 0) cFactoryMixMode;
@@ -440,7 +431,7 @@ extern "C" void __cdecl Start3dSoundByName_00571f80(void* handle, void* object, 
 }
 namespace SP {
 namespace Audio {
-void __cdecl ReleaseAudioObject(void* object, int flags);                        // 0x00572020
+}} void __cdecl PostSoundMessage(void* object, int flags); namespace SP { namespace Audio { using ::PostSoundMessage;                        // 0x00572020
 }
 }
 namespace SP {
@@ -651,7 +642,7 @@ namespace SP { namespace Audio {
 void cNPCCityMusic::ClearPosition()
 {
     if (mpAudioObject) {
-        ReleaseAudioObject(mpAudioObject, 0);
+        PostSoundMessage(mpAudioObject, 0);
         mpAudioObject = 0;
     }
 }
@@ -690,11 +681,11 @@ void cNPCCityMusic::SetVector(const Vector3* value)
 namespace SP { namespace Audio {
 // The object with its two base classes, as the constructor sets it up.
 struct cCityMusicListener {
-    virtual void OnUpdate();
+    virtual void OnUpdate() = 0;
 };
 struct cCityMusicRefCounted {
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
     uint32_t mnRefCount;                // +0x04
     cCityMusicRefCounted() : mnRefCount(0) {}
 };
@@ -705,9 +696,9 @@ struct cCityMusicChannel : cCityMusicListener, cCityMusicRefCounted {
     bool     mbEnabled;                 // +0x18
 
     explicit cCityMusicChannel(uint32_t id);
-    virtual void OnUpdate();
-    virtual int AddRef();
-    virtual int Release();
+    virtual void OnUpdate() = 0;
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
 };
 
 // @ 0x00eab410 ??0cCityMusicChannel@Audio@SP@@QAE@I@Z
@@ -735,7 +726,6 @@ cNPCCityMusic::cNPCCityMusic()
 }
 }}  // namespace SP::Audio
 
-extern "C" char g_13eb938[];
 
 // @ 0x00eab4d0
 namespace SP { namespace Audio {
@@ -746,7 +736,7 @@ cNPCCityMusic* cNPCCityMusic::Destroy(int flags)
     if (FUN_00b3d500())
         FUN_00b3d500()->ReleaseChannel(mId, mHandle);
     mpVtable1 = (void*)g_13ec458;
-    mpVtable0 = (void*)g_13eb938;
+    mpVtable0 = (void*)vtbl_cEditorResource;
     if (flags & 1)
         operator delete[](this);
     return this;

@@ -2,7 +2,6 @@
 // Object file: UTFSpore_Win32/Socket_imp.obj.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
 extern "C" char g_13fb19c[];
 extern "C" char g_143fb00[];
 extern "C" char g_143fbd8[];
@@ -247,20 +246,20 @@ struct SocketDtorView {
 };
 
 struct RefCountBase {
-    virtual void rcDtor();
-    virtual void DoError(int err, char const* msg);
+    virtual void rcDtor() = 0;
+    virtual void DoError(int err, char const* msg) = 0;
     AtomicCounter mRefCount;
 };
 
 struct ISocketBase {
-    virtual void b00(); virtual void b01(); virtual void b02(); virtual void b03();
-    virtual void b04(); virtual void b05(); virtual void b06(); virtual void b07();
-    virtual void b08(); virtual void b09(); virtual void b10(); virtual void b11();
-    virtual void b12(); virtual void b13(); virtual void b14(); virtual void b15();
-    virtual void b16(); virtual void b17(); virtual void b18(); virtual void b19();
-    virtual void b20(); virtual void b21(); virtual void b22(); virtual void b23();
-    virtual void b24();
-    virtual bool IsWaitingDataAvailable(unsigned int timeout);  // slot 25 (+0x64)
+    virtual void b00() = 0; virtual void b01() = 0; virtual void b02() = 0; virtual void b03() = 0;
+    virtual void b04() = 0; virtual void b05() = 0; virtual void b06() = 0; virtual void b07() = 0;
+    virtual void b08() = 0; virtual void b09() = 0; virtual void b10() = 0; virtual void b11() = 0;
+    virtual void b12() = 0; virtual void b13() = 0; virtual void b14() = 0; virtual void b15() = 0;
+    virtual void b16() = 0; virtual void b17() = 0; virtual void b18() = 0; virtual void b19() = 0;
+    virtual void b20() = 0; virtual void b21() = 0; virtual void b22() = 0; virtual void b23() = 0;
+    virtual void b24() = 0;
+    virtual bool IsWaitingDataAvailable(unsigned int timeout) = 0;  // slot 25 (+0x64)
 };
 
 struct SocketAddressInit : SocketAddressPOD {
@@ -285,9 +284,9 @@ struct SocketBase : RefCountBase, ISocketBase {
 };
 
 struct IDgramBase {
-    virtual void d00(); virtual void d01(); virtual void d02(); virtual void d03();
-    virtual void d04(); virtual void d05(); virtual void d06(); virtual void d07();
-    virtual void d08(); virtual void d09(); virtual void d10(); virtual void d11();
+    virtual void d00() = 0; virtual void d01() = 0; virtual void d02() = 0; virtual void d03() = 0;
+    virtual void d04() = 0; virtual void d05() = 0; virtual void d06() = 0; virtual void d07() = 0;
+    virtual void d08() = 0; virtual void d09() = 0; virtual void d10() = 0; virtual void d11() = 0;
 };
 
 struct DatagramSocketBase : SocketBase, IDgramBase {
@@ -295,9 +294,9 @@ struct DatagramSocketBase : SocketBase, IDgramBase {
 };
 
 struct IStrBase {
-    virtual void t00(); virtual void t01(); virtual void t02(); virtual void t03();
-    virtual void t04(); virtual void t05(); virtual void t06(); virtual void t07();
-    virtual void t08(); virtual void t09(); virtual void t10(); virtual void t11();
+    virtual void t00() = 0; virtual void t01() = 0; virtual void t02() = 0; virtual void t03() = 0;
+    virtual void t04() = 0; virtual void t05() = 0; virtual void t06() = 0; virtual void t07() = 0;
+    virtual void t08() = 0; virtual void t09() = 0; virtual void t10() = 0; virtual void t11() = 0;
 };
 
 struct StreamSocketBase : SocketBase, IStrBase {
@@ -996,6 +995,7 @@ bool SocketISocketView::GetPeerAddress(SocketAddressPOD& a)
 {
     return GetPeerAddressV(a, mSocketId);
 }
+extern "C" char vtbl_cEditorResource[];
 
 // @ 0x0094e770
 void SocketDtorView::Destroy()
@@ -1004,7 +1004,7 @@ void SocketDtorView::Destroy()
     mpISocketVtbl = g_143fb00;
     if (mSocketId != -1 && mbSaveSocket == 0)
         reinterpret_cast<SocketISocketView*>(&mpISocketVtbl)->CloseRaw();
-    mpISocketVtbl = g_13eb938;
+    mpISocketVtbl = vtbl_cEditorResource;
     mpVtbl = g_13fb19c;
 }
 
@@ -1048,7 +1048,7 @@ void* SocketDtorView::DestroyScalar(unsigned flags)
     mpISocketVtbl = g_143fb00;
     if (mSocketId != -1 && mbSaveSocket == 0)
         reinterpret_cast<SocketISocketView*>(&mpISocketVtbl)->CloseRaw();
-    mpISocketVtbl = g_13eb938;
+    mpISocketVtbl = vtbl_cEditorResource;
     mpVtbl = g_13fb19c;
     if (flags & 1)
         operator delete[](this);
@@ -1112,9 +1112,9 @@ extern "C" int __fastcall FUN_0094ea90(char* self, int edx_unused)
     int t1004;
     int t1008;
     int t1010;
-    t1001 = (int)((int)(self) + (int)(-8));
+    t1001 = (int)(self + -8);
     t1002 = (int)(t1001 + (int)4);
-    t1004 = (int)(t1002);
+    t1004 = t1002;
     t1008 = (int)_InterlockedDecrement((long volatile*)(t1004));
     if (t1008 == (int)0) {
         t1010 = (int)((int)1);
@@ -1124,28 +1124,27 @@ extern "C" int __fastcall FUN_0094ea90(char* self, int edx_unused)
         }
         t1008 = (int)((int)0);
     }
-    return (int)(t1008);
+    return t1008;
 }
 
 struct ResObj94 {
     void* Destroy(int flags);
 };
 
-void __cdecl operator_delete__(void*) throw();  // 0x00f47380
 
 // @ 0x0094eae0
 void* ResObj94::Destroy(int flags)
 {
     void** p = (void**)this;
-    p[0x20] = g_13eb938;
+    p[0x20] = vtbl_cEditorResource;
     p[0] = g_143fbd8;
     p[2] = g_143fb00;
     if ((int)p[3] != -1 && *((char*)this + 0x7e) == 0)
         reinterpret_cast<SocketISocketView*>(p + 2)->CloseRaw();
-    p[2] = g_13eb938;
+    p[2] = vtbl_cEditorResource;
     p[0] = g_13fb19c;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

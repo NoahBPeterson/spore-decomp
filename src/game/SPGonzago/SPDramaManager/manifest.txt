@@ -2,7 +2,7 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d4af60@@YGPBDH@Z  00d4af60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?SetValue@ModeSetter@@QAEXI@Z  00d4af70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  @FUN_00d4b0f0@12  00d4b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ?AssignBabyTeacher@cSPDramaManager_s00d4b220@@QAEXXZ  00d4b220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?CheckBabyTeacher@cSPDramaManager_s00d4b220@@QAEXXZ  00d4b220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?MatedWith@cSPDramaManager@@QAEXPAUcSPCreatureAnimal@@@Z  00d4b180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ClearMate@cSPDramaManager@@QAEXPAUcSPCreatureAnimal@@@Z  00d4b1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?IsValidBabyTeacher@cSPDramaManager@@QAEHPAUcSPCreatureAnimal@@@Z  00d4b2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -10,7 +10,7 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ReloadTuning@TuningOwner@@QAEXH@Z  00d4b3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?PostLoad@cSPDramaManager@@QAEXPAX@Z  00d4b410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?DoInsertValueImpl@DramaEventTree@SP@@QAE?AU?$rbtree_iterator@U?$pair@$$CBIUDramaEventRef@SP@@@eastl@@@eastl@@PAUrbtree_node_base@4@ABU?$pair@$$CBIUDramaEventRef@SP@@@4@_N@Z  00d4b4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ?EnsureLazyThings_00d4b5a0@@YAXXZ  00d4b5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?RegisterDramaEventsFactories@@YAXXZ  00d4b5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?DestroyMembers@cDramaEventInstanceData@@QAEXXZ  00d4b4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?IsBelowZero@Thresholded@@QAE_NXZ  00d4bbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d4bd10@cDramaEventInstanceData_s00d4_bc60@SP@@QAEEXZ  00d4bd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -27,7 +27,7 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?PostLoad@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAEXI@Z  00d4fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ShutdownEvent@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXXZ  00d50960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TickEvent@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXM@Z  00d509c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ??1cSPDramaManager_s00d4_d5c0@@QAE@XZ  00d4dfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ??1DramaMgr@@QAE@XZ  00d4dfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetClassIds@BasicFactory_cTribeFoodRaidEvent@SP@@UAEIPAW4ClassId@COM@EA@@I@Z  00d4ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetClassNameById@BasicFactory_cTribeFoodRaidEvent@SP@@UAEPBDW4ClassId@COM@EA@@@Z  00d4ad30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetClassIds@BasicFactory_cNightPredatorEvent@SP@@UAEIPAW4ClassId@COM@EA@@I@Z  00d4ad40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -48,12 +48,12 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetClassNameById@BasicFactory_cSummonCreatureEvent@SP@@UAEPBDW4ClassId@COM@EA@@@Z  00d4aeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cSPDramaManager_s00d4_bc60@SP@@QAEXPAUcDramaEventInstanceData_s00d4_bc60@2@H@Z  00d4d530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetActiveEvent@cSPDramaManager_s00d4_bc60@SP@@QAEPAUcDramaEventInstanceData_s00d4_bc60@2@I_N@Z  00d4cad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerDramaEvent@cSPDramaManager_s00d4_d5c0@@QAEXII@Z  00d4d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?Trigger@DramaMgr@@QAEXII@Z  00d4d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  @FUN_00d4dae0@8  00d4dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  @FUN_00d50380@12  00d50380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@SeaMonsterEvent@G7@@QAEXI@Z  00d512f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?SetVal@DramaManager@G7@@QAEXI@Z  00d516d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ?Method1700@DramaManager@G7@@QAEXI@Z  00d51700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?Attach@DramaManager@G7@@QAEXI@Z  00d51700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Dtor@MeteorStrikeEvent@G7@@QAEXXZ  00d517d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Method1890@MeteorStrikeEvent@G7@@QAEXXZ  00d51890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Method1b60@G7@@YAXXZ  00d51b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -85,14 +85,14 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50a40@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXXZ  00d50a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50e40@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXM@Z  00d50e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Method1540@Task@RT@@QAEXXZ  00d51540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ?GetVal@DramaManager@G7@@QAEIXZ  00d516a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?GetState@DramaManager@G7@@QAEIXZ  00d516a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ShouldActivate@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAE_NXZ  00d4ff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d50b80@cMeteorStrikeEvent_s00d5_0380@SP@@QAEEXZ  00d50b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cRainStormEvent@SP@@QAEXXZ  00d4bc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?GetNestPosition@cDramaEventInstanceData_s00d4_bc60@SP@@QAE?AUVec3@@XZ  00d4bbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?equal_range@DramaEventMultiMap@eastl@@QAEXPAPAXPBI@Z  00f21cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ShouldActivate@cTribeFoodRaidEvent_s00d4_e4a0@SP@@QAE_NXZ  00d4f0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPDramaManager.cpp  ?TickDramaEvents@cSPDramaManager_s00d4_d5c0@@QAEXM@Z  00d4e4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?TickDramaEvents@DramaMgr@@QAEXM@Z  00d4e4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cTribeFoodRaidEvent_s00d4_e4a0@SP@@QAEXXZ  00d4ee20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ReadSTLMapT@@YAXPAUISerializer@@PAUGameDataMap@@@Z  00d4ebe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  _FUN_00d4d7f0  00d4d7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

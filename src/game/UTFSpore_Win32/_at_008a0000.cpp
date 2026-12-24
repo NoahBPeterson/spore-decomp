@@ -152,7 +152,7 @@ struct ColorFit {
     float     m_alpha[16]; // 0x1e4
     float     m_beta[16];  // 0x224
     Vec3_s008a_6430      m_xxsum;     // 0x264
-    float     __thiscall Fit(Vec3_s008a_6430* start, Vec3_s008a_6430* end);
+    float __thiscall Fit(Vec3_s008a_6430 *start, Vec3_s008a_6430 *end);
 };
 // ---- items of slice s008a6430 end
 

@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/Image.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/UTFWin/WindowMgr.h"
@@ -135,7 +136,6 @@ extern "C" void __cdecl Fn00957c20(int a, int b) throw(...)
     ((ImageTable*)GetGlobalImageTable())->Add((void*)a, (uchar)b);
 }
 
-extern "C" void* __cdecl FPMemCopy(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
 
 // A texture entry is a tagged pointer: bit 0 picks which of the two virtuals runs before Release.
 struct PendingEntry {

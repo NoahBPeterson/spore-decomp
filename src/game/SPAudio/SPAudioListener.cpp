@@ -39,7 +39,7 @@ struct MessageServer {
 };
 class cRefCountBase {
 public:
-    virtual void Release();
+    virtual void Release() = 0;
     virtual ~cRefCountBase() {}
     int32_t mRefCount;                             // +0x04
     cRefCountBase() : mRefCount(0) {}

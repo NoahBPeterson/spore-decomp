@@ -79,6 +79,9 @@ extern "C" void FUN_011406d0() throw(...) { F_0113fec0(); }
 
 // @ 0x0114e210
 #pragma pack(push, 1)
-struct AllPassFilter_s0114_e210 { char pad0[0x10]; float fa; float fb; void FUN_0114e210(float a0, float a1); };
+struct ReverbAllPass_01139fe0 { char pad0[0x10]; float fa; float fb; void SetGains(float a0, float a1); };
 #pragma pack(pop)
-void AllPassFilter_s0114_e210::FUN_0114e210(float a0, float a1) { fa = a0; fb = a1; }
+void ReverbAllPass_01139fe0::SetGains(float a0, float a1) { fa = a0; fb = a1; }
+
+// Globals this file owns
+extern char g_015ba79c;   // 0x015ba79c

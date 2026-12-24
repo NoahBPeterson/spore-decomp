@@ -59,15 +59,15 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 struct IWindow;
 struct cSPUIFeedListCategory;
 // The interface AuthManager() returns: more virtual slots than the development build's auth manager class.
-class IAuthManager {
+namespace SP { namespace Pollen { class IAuthManager {
  public:
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
     virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
     virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
     virtual unsigned __int64 GetUserEAId();       // slot 16 (+0x40), 0x00606d70
-};
-IAuthManager* AuthManager();                      // 0x00607a60
+}; }} using ::SP::Pollen::IAuthManager;
+namespace SP { namespace Pollen { IAuthManager* AuthManager(); }} using ::SP::Pollen::AuthManager;                      // 0x00607a60
 extern "C" SP::cPollinator* Pollinator_0067cb30();  // 0x0067cb30
 extern "C" bool FUN_006a0ae0(SP::cPropertyList* pList, unsigned int id, int* pCount, EA::ResourceMan::Key** ppKeys);  // 0x006a0ae0 GetPropertyAsKeyArray
 struct FeedItem {
@@ -94,7 +94,7 @@ struct FeedItem {
     FeedItem();                  // 0x006676f0
     bool Init(IWindow* pParent, void* pSource, unsigned int configID, cSPUIFeedListCategory* pCategory,
               const SP::Feed::FeedDescription* pFeed);  // 0x00669f50
-    void FUN_00667690(int v);    // 0x00667690
+    void FUN_00667690(bool v);    // 0x00667690
     void Update(unsigned int elapsedTimeMS);    // 0x00668550
     float GetTargetHeight() const;              // 0x00c37480 (folded with other float getters)
     void FUN_00666680(int v);    // 0x00666680
@@ -318,7 +318,10 @@ extern "C" void __stdcall FUN_00601b40(void* pos, void* val);
 extern "C" void  FUN_00b2af00(int* a, int* b);
 extern "C" void  FUN_006664f0(void* p);
 extern "C" void __fastcall FUN_00669410(void* item);   // 0x00669410 (thiscall, no stack args)
-extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH;
+extern int gVtD;
+extern int gVtE;
+extern int gVtF;
+extern int gVtG;
 extern "C" char  GetPropertyAsText(void* obj, int k, void* out) throw(...);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
@@ -452,9 +455,12 @@ struct Dlg {
   void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
 };
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-struct PropValue {
+namespace EA {
+struct PropertyValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };
+}  // namespace EA
+using EA::PropertyValue;
 int g_1527554 = 1095123200;                                         // 0x01527554
 static void SetLayoutSlot(void** slot, Dlg* p) {
   Dlg* cur = (Dlg*)*slot;
@@ -962,15 +968,18 @@ bool cSPUIFeedListCategory::FUN_00664a60(uint32_t id, void* msg)
     if (Local::find(Local::begin(this), Local::end(this), target) != Local::end(this))
         Expand(true);
     return false;}
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_IHandlerRC[];
 
 
 // @ 0x00664c90
 void* cSPUIFeedListCategory_s0066_4c90::Ctor()
 {
     char* p = (char*)this;
-    *(void* volatile*)&p[4] = &gVtA;
-    *(void* volatile*)&p[8] = &gVtB;
-    *(void**)(p + 0xc) = &gVtC;
+    *(void* volatile*)&p[4] = &vtbl_IHandlerRC;
+    *(void* volatile*)&p[8] = &g_13eb394;
+    *(void**)(p + 0xc) = &g_13ec458;
     *(int*)(p + 0x10) = 0;
     *(void**)(p + 0) = &gVtD;
     *(void**)(p + 4) = &gVtE;
@@ -997,6 +1006,7 @@ void* cSPUIFeedListCategory_s0066_4c90::Ctor()
     *(void**)(p + 0xd4) = 0;
     return p;
 }
+extern "C" char vtbl_cEditorResource[];
 
 
 // @ 0x00664dc0
@@ -1033,9 +1043,9 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     a = *(void**)(p + 0x64); if (a) (*(FnP)Vslot(a, 8))(a);
     a = *(void**)(p + 0x60); if (a) (*(FnP)Vslot(a, 4))(a);
     { char* b = *(char**)(p + 0x18); int d = *(int*)(p + 0x20) - (int)b; d &= ~1; if (d > 2 && b) operator delete[](b); }
-    *(void**)(p + 0xc) = &gVtC;
-    *(void**)(p + 4) = &gVtH;
-    *(void**)(p + 0) = &gVtB;
+    *(void**)(p + 0xc) = &g_13ec458;
+    *(void**)(p + 4) = &vtbl_cEditorResource;
+    *(void**)(p + 0) = &g_13eb394;
 }
 
 
@@ -1491,7 +1501,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
     void* tmp = 0;
     bool chk = ((FnVb1i)((VObj*)mb8)->vt[9])(mb8, 0x6397993, &tmp);
     if (chk && *(short*)((char*)tmp + 0x12) == 1) {
-      if (*((PropValue*)tmp)->GetBool() == 0) return false;
+      if (*((PropertyValue*)tmp)->GetBool() == 0) return false;
     }
   }
   Dlg* dlg = new("Sporepedia", 0, 0, 0, 0) Dlg();

@@ -9,19 +9,19 @@
 #include "EA/IO/SharedPointer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
 extern "C" unsigned __cdecl strlen(const char*);
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
-extern void* g_vtbl_bg6;       // 0x013effb8 (first base vtable)
-extern void* g_vtbl_hkref;     // 0x013ef094 (second base vtable)
 extern void* g_vtbl_bg;        // 0x0143eb74 (BackgroundLoading vtable, +0)
 extern void* g_vtbl_bg2;       // 0x0143eb70 (BackgroundLoading vtable, +4)
 extern void* g_vtbl_gfar;      // 0x013f3a68 (base vtable)
-extern void* g_vtbl_gfar_b;    // 0x0143eb78 (GraphicsFactoryAsyncRequest vtable)
+extern void* g_vtbl_gfar_b;    // 0x0143eb78 (MemoryStreamOps vtable)
 #include <intrin.h>
 #include "sse_helpers.h"
 #include <new>
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* const g_vtblBackgroundLoading[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
@@ -31,7 +31,6 @@ namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(.
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
 typedef unsigned int size_type;
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
 namespace EA {
 namespace IO {
@@ -86,20 +85,20 @@ namespace IO {
 class IStream_s0093_b9e0 {
 public:
     virtual ~IStream_s0093_b9e0() {}
-    virtual int AddRef();
-    virtual int Release();
-    virtual uint32 GetType() const;
-    virtual int GetAccessFlags() const;
-    virtual int GetState() const;
-    virtual bool Close();
-    virtual size_type GetSize() const;
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual uint32 GetType() const = 0;
+    virtual int GetAccessFlags() const = 0;
+    virtual int GetState() const = 0;
+    virtual bool Close() = 0;
+    virtual size_type GetSize() const = 0;
     virtual bool SetSize(size_type size);
-    virtual int GetPosition(int type) const;
+    virtual int GetPosition(int type) const = 0;
     virtual bool SetPosition(int distance, int type);
-    virtual int GetAvailable() const;
-    virtual int Read(void* pData, size_t nSize);
-    virtual bool Flush();
-    virtual int Write(const void* pData, size_t nSize);
+    virtual int GetAvailable() const = 0;
+    virtual int Read(void* pData, size_t nSize) = 0;
+    virtual bool Flush() = 0;
+    virtual int Write(const void* pData, size_t nSize) = 0;
 };
 }
 }
@@ -118,7 +117,7 @@ public:
     bool SetSizeEx(size_type size);  // 0x0093c130 (EA::IO::MemoryStream::SetSizeEx)
     virtual bool SetSize(size_type size);  // 0x0093c370 (EA::IO::MemoryStream::SetSize)
     virtual bool SetPosition(int distance, int type);  // 0x0093c0c0 (EA::IO::MemoryStream::SetPosition)
-    virtual int  Write(const void* pData, size_t nSize);
+    virtual int  Write(const void* pData, size_t nSize) = 0;
 
     SharedPointer_s0093_b9e0* mpSharedPointer;  // +04
     int            mnRefCount;       // +08
@@ -134,10 +133,10 @@ public:
 }
 namespace EA {
 namespace IO {
-class GraphicsFactoryAsyncRequest {
+class MemoryStreamOps {
 public:
-    GraphicsFactoryAsyncRequest();
-    GraphicsFactoryAsyncRequest(void* pData, void* nSize, int unused);
+    MemoryStreamOps();
+    MemoryStreamOps(void* pData, void* nSize, int unused);
 
     float GetProperty(int index);
     void  SetProperty(int index, float value);
@@ -162,21 +161,19 @@ struct ICoreAllocator_s0093_b9e0 {
     virtual void* Alloc(void* pData, unsigned nSize, int flags);  // slot 2
     virtual void  Free(void* pData, int flags);                   // slot 3
 };
-extern void* g_vtbl_bg6;       // 0x013effb8 (first base vtable)
-extern void* g_vtbl_hkref;     // 0x013ef094 (second base vtable)
 extern void* g_vtbl_bg;        // 0x0143eb74 (BackgroundLoading vtable, +0)
 extern void* g_vtbl_bg2;       // 0x0143eb70 (BackgroundLoading vtable, +4)
 void* g_vtbl_bg = 0;           // stand-in storage: the real vtable lives in another object file
 extern void* g_vtbl_gfar;      // 0x013f3a68 (base vtable)
-extern void* g_vtbl_gfar_b;    // 0x0143eb78 (GraphicsFactoryAsyncRequest vtable)
+extern void* g_vtbl_gfar_b;    // 0x0143eb78 (MemoryStreamOps vtable)
 // ---- items of slice s0093b9e0 end
 
 // @ 0x0093bc40
 namespace EA { namespace IO {
 SharedPointer_s0093_b9e0::SharedPointer_s0093_b9e0(void* pData, unsigned char freeData, void* alloc)
 {
-    vtable = (void*)&g_vtbl_bg6;
-    base2.vtable = (void*)&g_vtbl_hkref;
+    vtable = (void*)&(*(void**)g_vtblBackgroundLoading);
+    base2.vtable = (void*)&(*(void**)kRefCountBaseVtbl);
     _InterlockedExchange(&base2.mnRefCount, 0);
     vtable = (void*)&g_vtbl_bg;
     base2.vtable = (void*)&g_vtbl_bg2;
@@ -191,8 +188,8 @@ SharedPointer_s0093_b9e0::SharedPointer_s0093_b9e0(void* pData, unsigned char fr
 // @ 0x0093bca0
 EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::Init(void* pData, unsigned nSize)
 {
-    vtable = (void*)&g_vtbl_bg6;
-    base2.vtable = (void*)&g_vtbl_hkref;
+    vtable = (void*)&(*(void**)g_vtblBackgroundLoading);
+    base2.vtable = (void*)&(*(void**)kRefCountBaseVtbl);
     _InterlockedExchange(&base2.mnRefCount, 0);
     vtable = (void*)&g_vtbl_bg;
     base2.vtable = (void*)&g_vtbl_bg2;
@@ -205,8 +202,8 @@ EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::Init(void* p
 // @ 0x0093bcf0
 EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::InitWithAlloc(void* pData, void* alloc, unsigned nSize)
 {
-    vtable = (void*)&g_vtbl_bg6;
-    base2.vtable = (void*)&g_vtbl_hkref;
+    vtable = (void*)&(*(void**)g_vtblBackgroundLoading);
+    base2.vtable = (void*)&(*(void**)kRefCountBaseVtbl);
     _InterlockedExchange(&base2.mnRefCount, 0);
     vtable = (void*)&g_vtbl_bg;
     base2.vtable = (void*)&g_vtbl_bg2;
@@ -221,7 +218,7 @@ EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::InitWithAllo
 // @ 0x0093bd50
 void* __fastcall FUN_0093bd50(void* self, int unused, int unused2)
 {
-    EA::IO::GraphicsFactoryAsyncRequest* p = (EA::IO::GraphicsFactoryAsyncRequest*)self;
+    EA::IO::MemoryStreamOps* p = (EA::IO::MemoryStreamOps*)self;
     p->mpVtbl = (void*)&g_vtbl_gfar_b;
     p->mpData = 0;
     p->mnField08 = 0;
@@ -242,15 +239,15 @@ void* EA::IO::SharedPointer_s0093_b9e0::Destroy(unsigned char flags)
     base2.vtable = (void*)&g_vtbl_bg2;
     if (field_14 != 0)
         ((ICoreAllocator_s0093_b9e0*)mpAllocator)->Free((void*)field_10, 0);
-    base2.vtable = (void*)&g_vtbl_hkref;
-    vtable = (void*)&g_vtbl_bg6;
+    base2.vtable = (void*)&(*(void**)kRefCountBaseVtbl);
+    vtable = (void*)&(*(void**)g_vtblBackgroundLoading);
     if (flags & 1)
         EA::Trace::ZoneObject_delete(this);
     return this;
 }
 
 // @ 0x0093bde0
-void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest* self)
+void __fastcall FUN_0093bde0(EA::IO::MemoryStreamOps* self)
 {
     self->mpVtbl = (void*)&g_vtbl_gfar_b;
     EA::IO::SharedRelease(self->mpData);
@@ -282,7 +279,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
                 break;
             _InterlockedIncrement(&sp->base2.mnRefCount);
             if (pData != 0 && nSize != 0 && copy == 0)
-                MemCpyThunk(data, pData, nSize);
+                memcpy(data, pData, nSize);
         }
         result = true;
         break;
@@ -300,7 +297,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
 }
 
 // @ 0x0093bf70
-bool __thiscall EA::IO::GraphicsFactoryAsyncRequest::Attach(void* pData, size_type nSize)
+bool __thiscall EA::IO::MemoryStreamOps::Attach(void* pData, size_type nSize)
 {
     if (mpData != (EA::IO::SharedPointer_s0093_b9e0*)pData) {
         if (pData != 0)
@@ -343,7 +340,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
             size_type copy = mnCapacity;
             if (nSize < mnCapacity)
                 copy = nSize;
-            MemCpyThunk((void*)sp->field_10, (void*)mpSharedPointer->field_10, copy);
+            memcpy((void*)sp->field_10, (void*)mpSharedPointer->field_10, copy);
         }
         SharedReleaseNonNull(mpSharedPointer);
     }
@@ -408,7 +405,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
     } else if (mnSize < end) {
         mnSize = end;
     }
-    MemCpyThunk((char*)mpSharedPointer->field_10 + mnPosition, pData, take);
+    memcpy((char*)mpSharedPointer->field_10 + mnPosition, pData, take);
     mnPosition += take;
     return take == nSize;
     }
@@ -418,7 +415,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
 // @ 0x0093c210
 extern "C" int __fastcall FUN_0093c210(char* self, int edx_unused, int a4)
 {
-    EA::IO::GraphicsFactoryAsyncRequest* request = (EA::IO::GraphicsFactoryAsyncRequest*)self;
+    EA::IO::MemoryStreamOps* request = (EA::IO::MemoryStreamOps*)self;
     EA::IO::SharedPointer_s0093_b9e0* data = request->mpData;
     request->mpVtbl = (void*)&g_vtbl_gfar_b;
     EA::IO::SharedRelease(data);
@@ -430,7 +427,7 @@ extern "C" int __fastcall FUN_0093c210(char* self, int edx_unused, int a4)
 }
 
 // @ 0x0093c270
-EA::IO::GraphicsFactoryAsyncRequest::GraphicsFactoryAsyncRequest(void* pData, void* nSize, int unused)
+EA::IO::MemoryStreamOps::MemoryStreamOps(void* pData, void* nSize, int unused)
 {
     *(void**)this = (void*)&g_vtbl_gfar_b;
     mpData = 0;

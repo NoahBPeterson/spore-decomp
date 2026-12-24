@@ -27,6 +27,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/Accessor.h"
 struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
     void* InsertParam(unsigned int*);  // 0x00a66070
 };
@@ -37,7 +38,7 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
-int FUN_00921340(unsigned int);  // 0x00921340
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
@@ -57,10 +58,9 @@ extern "C" AllocatorVtbl gStlAllocatorVtbl;     // 0x01454fac
 extern "C" void*         gGroupMapBaseVtbl[];   // 0x01455648
 extern "C" void*         gGroupMapVtbl[];       // 0x01455668
 extern "C" AllocatorVtbl gInstanceManagerVtbl;  // 0x014556c0
-extern "C" void*         gEmptyBucketSentinel[];// 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 
-extern "C" void* memset_f(void* d, int c, unsigned n); // 0x011e073e
 
 // ---- Editor/resource hashtable (0x006859b0, 0x006861d0) ----
 class EditorEntry {
@@ -451,7 +451,6 @@ struct GroupMapBase {
     ~GroupMapBase() { mpVtbl = gGroupMapBaseVtbl; }
 };
 
-void OperatorDeleteNothrow(void* p) throw(); // 0x00f47380
 
 struct GroupMap : GroupMapBase {
     InputHashTable mGroups; // +0x10
@@ -789,7 +788,7 @@ struct HashtableInit {
     void reset()
     {
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBucketSentinel;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mPolicy.mnNextResize = 0;
     }
@@ -867,17 +866,13 @@ EditorHashIter* EditorHashTable::Erase(EditorHashIter* pOut, EditorHashNode* pNo
 
 // Declarations the functions below use (from _at_00680000.cpp).
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);
 
-extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);
 
 extern "C" void  __cdecl RangeInitialize(void* s, int n);
 
-extern "C" void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 
-extern "C" void EAFree(void* p) throw();
 
-extern "C" void* GetManager_s0068_4ee0();
 
 struct Variant_s0068_4ee0 { void Destruct(int); };
 
@@ -899,10 +894,10 @@ struct WideName {
   wchar_t *mpBegin, *mpEnd, *mpCapacity;
   unsigned mAllocator;
   WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
-  ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) EAFree(mpBegin); }
+  ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete[](mpBegin); }
   void AllocateSelf(unsigned n);                                  // 0x00429760
   static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
-    MemcpyT(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
+    memcpy(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
     return dest + (last - first);
   }
   void RangeInitialize(const wchar_t* first, const wchar_t* last) {
@@ -920,7 +915,7 @@ struct NamePair {
 
 struct VariantVecStorage {
   char* mpBegin; char* mpEnd; char* mpCapacity;
-  ~VariantVecStorage() { if (mpBegin != 0) EAFree(mpBegin); }
+  ~VariantVecStorage() { if (mpBegin != 0) ::operator delete[](mpBegin); }
 };
 
 struct VariantVec : VariantVecStorage {
@@ -950,7 +945,6 @@ struct Elem {
 // ---- items of slice s00682f40 end
 
 // ---- items of slice s0067fab0 begin (0x48-byte cheat record copy/serialize helpers)
-void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
 
 // @ 0x00685a30
 void __stdcall FUN_00685a30(char* first, char* last) {
@@ -970,9 +964,9 @@ NamePair::NamePair(const NamePair& x) : mbFlag(x.mbFlag), mId(x.mId), mName(x.mN
 char* FUN_00685cd0(char* first, char* last, char* out) {
   while (first != last) {
     int v1 = *(int*)(first + 0x18);
-    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
+    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) ::operator delete[]((void*)v1);
     int v2 = *(int*)(first + 8);
-    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
+    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) ::operator delete[]((void*)v2);
     first += 0x28;
     out += 0x28;
   }
@@ -985,7 +979,7 @@ struct KeyVector_00685d40 {                            // eastl::vector<Key> wit
   EA::ResourceMan::Key* mpBegin; EA::ResourceMan::Key* mpEnd; EA::ResourceMan::Key* mpCapacity;
   unsigned int mAllocator[2];
   KeyVector_00685d40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~KeyVector_00685d40() { if (mpBegin && ((int*)mpBegin)[-1]) EAFree(mpBegin); }
+  ~KeyVector_00685d40() { if (mpBegin && ((int*)mpBegin)[-1]) ::operator delete[](mpBegin); }
   const EA::ResourceMan::Key& operator[](unsigned int n) const { return mpBegin[n]; }
 };
 struct KeyFilterByTypeAndGroup : EA::ResourceMan::KeyFilter {   // table 0x013f662c
@@ -1011,7 +1005,7 @@ struct ResourceManager_00685d40 {                      // EA::ResourceMan::Manag
 // @ 0x00685d40
 EA::ResourceMan::Database* FUN_00685d40(const EA::ResourceMan::Key& key)
 {
-  ResourceManager_00685d40* const manager = (ResourceManager_00685d40*)GetManager_s0068_4ee0();
+  ResourceManager_00685d40* const manager = (ResourceManager_00685d40*)SP::ResourceManager();
   if (!manager)
     return 0;
   EA::ResourceMan::Database* const database = manager->FindDatabase(key);
@@ -1053,7 +1047,7 @@ HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned 
   RehashInfo_s0068_4ee0 info;
   mAlloc.CheckRehash(&info, mBucketCount, mCount, 1);
 
-  HashNode* pNew = (HashNode*)EAAlloc(
+  HashNode* pNew = (HashNode*)::operator new[](
       0x10, "App", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
@@ -1082,9 +1076,9 @@ HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned 
 void __stdcall FUN_00686080(char* first, char* last) {
   for (; first < last; first += 0x28) {
     int v1 = *(int*)(first + 0x18);
-    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
+    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) ::operator delete[]((void*)v1);
     int v2 = *(int*)(first + 8);
-    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
+    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) ::operator delete[]((void*)v2);
   }
 }
 
@@ -1581,7 +1575,7 @@ struct EamMap_a63d20 {                       // rb-tree map, 0x24 bytes
 };
 
 struct EamView_a63d20 {
-    virtual void v0();
+    virtual void v0() = 0;
     EamAlloc_a63d20 mAllocator;              // +0x04
     EamMap_a63d20 mBankMap;                  // +0x10
     EamMap_a63d20 mResMap;                   // +0x34
@@ -2358,7 +2352,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void GroupHashTableBase::Resize(uint32_t newCount)
 {
     GroupHashNode** nb = static_cast<GroupHashNode**>(mAlloc.Alloc(newCount * 4 + 4));
-    memset_f(nb, 0, newCount * 4);
+    memset(nb, 0, newCount * 4);
     nb[newCount] = kGroupBucketSentinel;
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         GroupHashNode* n;
@@ -2754,7 +2748,7 @@ GroupMap* GroupMap::ScalarDtor(uint32_t flags)
 {
     this->~GroupMap();
     if (flags & 1)
-        OperatorDeleteNothrow(this);
+        ::operator delete[](this);
     return this;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -2838,7 +2832,7 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
     if (n < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(n) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(n) + 1;
     uint32_t want = mnBucketCount * 4;
     if (want == 0x14)
         ok = Init(0x14, size + 1, a1, a2);
@@ -3465,3 +3459,9 @@ bool InputGroupAdder::AddEntry(InputObject* input)
 
 // @ 0x0121a470 __unwindfunclet$?AddInstance@InstanceManager@Eapd@Audio@EA@@QAEPAVInstance@234@PAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a66300)
+
+// Globals this file owns
+extern "C" EditorHashTable gEditorHashtable;   // 0x0152b5f8
+
+// Globals this file owns
+extern "C" EditorHashTable gEditorHashtable;   // 0x0152b5f8

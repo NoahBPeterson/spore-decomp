@@ -22,6 +22,11 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #include "hkThreadMemory.h"
 #include "hkWorldAgentUtil.h"
 #include "hkWorldDeletionListener.h"
+extern "C" unsigned long g_hkMonitorStreamEndTls;
+extern unsigned long g_hkMonitorStreamCurrentTls;
+extern unsigned long g_hkThreadMemoryTlsIndex;
+class hkCollidableCollidableFilter_d0b0;
+struct hkBroadPhaseHandlePair_d0b0;
 class hkEntity_s0109_e730;
 void hkEntityFireEntityRemoved(hkEntity_s0109_e730 *);
 class hkEntity_s010a07c0;
@@ -37,19 +42,17 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 extern "C" void* _AddressOfReturnAddress(void);
 extern unsigned long g_hkThreadMemoryTlsIndex;       // 0x16e4174
-extern unsigned long g_hkTimerCur;     // 0x16e42a4  current write pointer (TLS)
-extern unsigned long g_hkTimerEnd;     // 0x16e42a8  end of the stream (TLS)
 extern const char g_hkTimerEndTag[];   // 0x0143cd94 (timer-list end marker string)
 #pragma intrinsic(_AddressOfReturnAddress)
 typedef float hkReal;
 enum { HK_ARRAY_FLAG_MASK = 0x3fffffff, HK_ARRAY_DONT_DEALLOCATE = (int)0x80000000 };
-struct hkArrayUtil { static void _reserveMore(void* arr, int elemSize); };
+struct hkArrayUtil_s0107 { static void _reserveMore(void* arr, int elemSize); };
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 template <typename T>
 class hkArray { public:
     T* m_data; int m_size; int m_capacityAndFlags;
     void pushBack(const T& t) {
-        if (m_size == (m_capacityAndFlags & HK_ARRAY_FLAG_MASK)) hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+        if (m_size == (m_capacityAndFlags & HK_ARRAY_FLAG_MASK)) hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
         m_data[m_size] = t;
         m_size = m_size + 1;
     }
@@ -64,7 +67,7 @@ class hkArray { public:
         return -1;
     }
 };
-class hkMemory { public:
+class hkMemory { public: static hkMemory* s_instance; private: public:
     virtual void* allocateChunk(int nbytes, int memClass);
 virtual void s1();
 virtual void s2();
@@ -76,7 +79,6 @@ virtual void s3();
     int m_pad2[4];
     int m_stat28;   // +0x28
 };
-extern hkMemory* g_hkMemory; // 0x016e4178
 class hkReferencedObject_s0108_2350 { public:
     uint16_t m_memSizeAndFlags;
     uint16_t m_referenceCount;
@@ -112,10 +114,10 @@ class hkLinkedCollidable_s0108_2350 { public:                            // size
     hkArray<void*[2]> m_collisionEntries;              // +0x24  (8-byte entries)
 };
 class hkMultiThreadLock_s0108_2350 { public: uint32_t m_threadId; int m_lockCount; };
-class hkBool_s0108_2350
+class hkBool_s00ae_f610
 {
 public:
-    hkBool_s0108_2350(bool b) : m_bool(b ? 1 : 0) {}
+    hkBool_s00ae_f610(bool b) : m_bool(b ? 1 : 0) {}
     operator bool() const { return m_bool != 0; }
 private:
     char m_bool;
@@ -144,39 +146,39 @@ struct hkTimerEntry3 { const char* name; uint32_t time; uint32_t pad; };        
 struct hkTimerEntry4 { const char* name; uint32_t time; uint32_t pad; const char* name2; };    // 16 bytes on x86
 static __forceinline bool hkTimerHasRoom()
 {
-    uintptr_t end = (uintptr_t)TlsGetValue(g_hkTimerEnd);
-    uintptr_t cur = (uintptr_t)TlsGetValue(g_hkTimerCur);
+    uintptr_t end = (uintptr_t)TlsGetValue(g_hkMonitorStreamEndTls);
+    uintptr_t cur = (uintptr_t)TlsGetValue(g_hkMonitorStreamCurrentTls);
     return cur < end;
 }
 static __forceinline void hkTimerSplit(const char* name)
 {
     if (hkTimerHasRoom()) {
-        hkTimerEntry3* p = (hkTimerEntry3*)TlsGetValue(g_hkTimerCur);
+        hkTimerEntry3* p = (hkTimerEntry3*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->name = name;
         { volatile uint32_t ticks = HK_READ_TICKS(); p->time = ticks; }
-        TlsSetValue(g_hkTimerCur, p + 1);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
 static __forceinline void hkTimerBeginList(const char* name, const char* name2)
 {
     if (hkTimerHasRoom()) {
-        hkTimerEntry4* p = (hkTimerEntry4*)TlsGetValue(g_hkTimerCur);
+        hkTimerEntry4* p = (hkTimerEntry4*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p->name = name;
         p->name2 = name2;
         { volatile uint32_t ticks = HK_READ_TICKS(); p->time = ticks; }
-        TlsSetValue(g_hkTimerCur, p + 1);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
     }
 }
-class hkEntity_s0108_2350; class hkPhantom_s0108_2350; class hkWorld_s0108_2350; class hkSimulationIsland_s0108_2350;
+class hkRigidBody_s00ae_f610; class hkPhantom_s0108_2350; class hkWorld_s00ae_f610; class hkSimulationIsland_s0108_2350;
 struct hkBroadPhase; class hkCollisionFilter_s0108_2350; struct hkProcessCollisionInput_s0108_2350; struct hkRayHitCollector;
 struct hkCdPointCollector; struct hkCollidable; struct hkWorldRayCastInput; struct hkLinearCastInput_s0108_2350;
-struct hkWorldMemoryWatchDog { char pad[4]; int m_memoryLimit; virtual void s0(); virtual void s1(); virtual void freeMemory(hkWorld_s0108_2350* w); };
+struct hkWorldMemoryWatchDog { char pad[4]; int m_memoryLimit; virtual void s0(); virtual void s1(); virtual void freeMemory(hkWorld_s00ae_f610* w); };
 struct hkWorldOperationQueue;
-struct hkSimulation { virtual void s0(); virtual void s1(); virtual int stepDeltaTime(hkWorld_s0108_2350* w, hkReal physicsDeltaTime, hkReal frameDeltaTime); };
+struct hkSimulation { virtual void s0(); virtual void s1(); virtual int stepDeltaTime(hkWorld_s00ae_f610* w, hkReal physicsDeltaTime, hkReal frameDeltaTime); };
 enum hkEntityActivation { HK_ENTITY_ACTIVATION_DO_NOT_ACTIVATE = 0, HK_ENTITY_ACTIVATION_DO_ACTIVATE = 1 };
 struct hkWorldOperationBase { uint8_t m_type; void* m_object; int m_arg; };   // queued op record
 struct hkWorldOperationPrefix { uint8_t m_type; void* m_object; };
-class hkWorld_s0108_2350 : public hkReferencedObject_s0108_2350 { public:
+class hkWorld_s00ae_f610 : public hkReferencedObject_s0108_2350 { public:
     hkSimulation* m_simulation;                        // +0x08
     uint32_t pad0c[9];                                 // +0x0c..0x2f
     void* m_fixedIsland;                               // +0x30
@@ -203,8 +205,8 @@ class hkWorld_s0108_2350 : public hkReferencedObject_s0108_2350 { public:
     uint32_t padd8[12];                                // +0xd8..0x107
     hkArray<hkWorldDeletionListener*> m_worldDeletionListeners;   // +0x108
 
-    hkEntity_s0108_2350* addEntity(hkEntity_s0108_2350* entity, hkEntityActivation initialActivationState);
-    hkBool_s0108_2350 removeEntity(hkEntity_s0108_2350* entity);   // 0x01083110 (hidden return pointer)
+    hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, hkEntityActivation initialActivationState);
+    hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* entity);   // 0x01083110 (hidden return pointer)
     hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);
     void castRay(const hkWorldRayCastInput& input, hkRayHitCollector& output) const;
     void linearCast(const hkCollidable* collA, const hkLinearCastInput_s0108_2350& input,
@@ -215,7 +217,7 @@ class hkWorld_s0108_2350 : public hkReferencedObject_s0108_2350 { public:
     int calcMaxIslandSizeEstimate() const;
 };
 class hkMotion_s0108_2350 { public: char pad[0x10]; char m_motionState[1]; };    // hkMotionState starts at +0x10
-class hkEntity_s0108_2350 : public hkWorldObject_s0108_2350 { public:
+class hkRigidBody_s00ae_f610 : public hkWorldObject_s0108_2350 { public:
     hkMotion_s0108_2350* m_motion;                                // +0x58
     uint32_t pad5c[28];                                // +0x5c..0xcb
     uint32_t m_uid;                                    // +0xcc
@@ -224,29 +226,29 @@ class hkPhantom_s0108_2350 : public hkWorldObject_s0108_2350 { public:
     // hkPhantom virtual slots after the four hkWorldObject ones (used by hkWorld_updatePhantomOverlap, 0x01082910)
     virtual void slot5() = 0;
     virtual void addOverlappingCollidable(hkLinkedCollidable_s0108_2350* c) = 0;                          // slot 6 (+0x18)
-    virtual hkBool_s0108_2350 isOverlappingCollidableAdded(const hkLinkedCollidable_s0108_2350* c) = 0;              // slot 7 (+0x1c)
+    virtual hkBool_s00ae_f610 isOverlappingCollidableAdded(const hkLinkedCollidable_s0108_2350* c) = 0;              // slot 7 (+0x1c)
     virtual void removeOverlappingCollidable(hkLinkedCollidable_s0108_2350* c) = 0;                       // slot 8 (+0x20)
 };
 void hkSweptTransformUtil_setTimeInformation(float a, float b, hkMotion_s0108_2350* motionState);      // ?setTimeInformation@hkSweptTransformUtil@@YAXMMAAVhkMotionState@@@Z
 struct hkWorldOperationUtil {
-    static void addEntitySI(hkWorld_s0108_2350*, hkEntity_s0108_2350*, hkEntityActivation);   // 0x109fb70
-    static void addEntityBP(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                       // 0x10a0be0
-    static void removeEntityBP(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                    // 0x10a0e20
-    static void removeEntitySI(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                    // 0x10a03c0 (FUN_)
-    static void addPhantomBP(hkWorld_s0108_2350*, hkPhantom_s0108_2350*);                     // 0x10a0d10
+    static void addEntitySI(hkWorld_s00ae_f610*, hkRigidBody_s00ae_f610*, hkEntityActivation);   // 0x109fb70
+    static void addEntityBP(hkWorld_s00ae_f610*, hkRigidBody_s00ae_f610*);                       // 0x10a0be0
+    static void removeEntityBP(hkWorld_s00ae_f610*, hkRigidBody_s00ae_f610*);                    // 0x10a0e20
+    static void removeEntitySI(hkWorld_s00ae_f610*, hkRigidBody_s00ae_f610*);                    // 0x10a03c0 (FUN_)
+    static void addPhantomBP(hkWorld_s00ae_f610*, hkPhantom_s0108_2350*);                     // 0x10a0d10
 };
-class hkWorld_s0109_e8e0; class hkEntity_s0109_e8e0;   // real classes defined in Havok/hkWorldCallbackUtil.cpp
+class hkWorld_s00ae_f610; class hkEntity_s0109_e8e0;   // real classes defined in Havok/hkWorldCallbackUtil.cpp
 struct hkWorldCallbackUtil {
-    static void fireEntityAdded(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                   // 0x109ebc0
-    static void fireEntityRemoved(hkWorld_s0108_2350*, hkEntity_s0108_2350*);                 // 0x109ec50
-    static void firePhantomAdded(hkWorld_s0108_2350*, hkPhantom_s0108_2350*);                 // 0x109ed70
+    static void fireEntityAdded(hkWorld_s00ae_f610*, hkRigidBody_s00ae_f610*);                   // 0x109ebc0
+    static void fireEntityRemoved(hkWorld_s00ae_f610*, hkRigidBody_s00ae_f610*);                 // 0x109ec50
+    static void firePhantomAdded(hkWorld_s00ae_f610*, hkPhantom_s0108_2350*);                 // 0x109ed70
     // real spellings used by Havok/hkWorldCallbackUtil.cpp: same decorated names as its definitions
-    static void fireEntityAdded(hkWorld_s0109_e8e0*, hkEntity_s0109_e8e0*);                   // 0x109ebc0
-    static void fireWorldDeleted(hkWorld_s0109_e8e0*);                                         // 0x109f280
+    static void fireEntityAdded(hkWorld_s00ae_f610*, hkEntity_s0109_e8e0*);                   // 0x109ebc0
+    static void fireWorldDeleted(hkWorld_s00ae_f610*);                                         // 0x109f280
 };
 struct hkEntityCallbackUtil {
-    static void fireEntityAdded(hkEntity_s0108_2350*);                             // 0x109e730
-    static void fireEntityRemoved(hkEntity_s0108_2350*);                           // 0x109ea00
+    static void fireEntityAdded(hkRigidBody_s00ae_f610*);                             // 0x109e730
+    static void fireEntityRemoved(hkRigidBody_s00ae_f610*);                           // 0x109ea00
 };
 struct hkWorldOperationQueue {
     void queueOperation(const hkWorldOperationBase& op);                // 0x109afe0
@@ -290,19 +292,19 @@ class hkSimulationIsland_s0108_2350 { public:
 class hkCollidableCollidableFilter_s0108_2350
 { public:
     virtual void s0();
-    virtual hkBool_s0108_2350 isCollisionEnabled(const class hkLinkedCollidable_s0108_2350& a, const class hkLinkedCollidable_s0108_2350& b) const = 0;   // slot 1
+    virtual hkBool_s00ae_f610 isCollisionEnabled(const class hkLinkedCollidable_s0108_2350& a, const class hkLinkedCollidable_s0108_2350& b) const = 0;   // slot 1
 };
 class hkShapeCollectionFilter_s0108_2350 {
     public: virtual void s0();
-    virtual hkBool_s0108_2350 isCollisionEnabled(const void* a, const void* b, const void* bContainer, uint32_t bKey) const = 0;
+    virtual hkBool_s00ae_f610 isCollisionEnabled(const void* a, const void* b, const void* bContainer, uint32_t bKey) const = 0;
 };
 class hkRayShapeCollectionFilter_s0108_2350 {
     public: virtual void s0();
-    virtual hkBool_s0108_2350 isCollisionEnabled(const void* input, const void* collection, uint32_t key) const = 0;
+    virtual hkBool_s00ae_f610 isCollisionEnabled(const void* input, const void* collection, uint32_t key) const = 0;
 };
 class hkRayCollidableFilter_s0108_2350 {
     public: virtual void s0();
-    virtual hkBool_s0108_2350 isCollisionEnabled(const void* input, const hkLinkedCollidable_s0108_2350& c) const = 0;
+    virtual hkBool_s00ae_f610 isCollisionEnabled(const void* input, const hkLinkedCollidable_s0108_2350& c) const = 0;
 };
 class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, public hkCollidableCollidableFilter_s0108_2350, public hkShapeCollectionFilter_s0108_2350, public hkRayShapeCollectionFilter_s0108_2350, public hkRayCollidableFilter_s0108_2350 { public:
     hkCollisionFilter_s0108_2350() {}
@@ -330,7 +332,7 @@ struct hkOpQueue {
     void destruct();                                          // 0x0109b420 hkWorldOperationQueue::~hkWorldOperationQueue
 };
 struct hkReferencedObject_s0108_3400 {
-    virtual void vfDestroy(int bDeallocate);                  // +0x00  (delete this)
+    virtual void vfDestroy(int bDeallocate) = 0;                  // +0x00  (delete this)
     ushort mMemSizeAndFlags;                                  // +0x04
     short  mReferenceCount;                                   // +0x06
     void removeReference()
@@ -340,7 +342,7 @@ struct hkReferencedObject_s0108_3400 {
         }
     }
 };
-struct hkPhantom_s0108_3400 {
+struct HkRef {
     virtual void vf0();
     virtual void vf1();
     virtual void vf2();
@@ -448,7 +450,6 @@ struct hkThreadMemory_s0108_3400 {
     char  mPad50[0x90 - 0x50];                                // +0x50
     int   mNumChunks;                                         // +0x90
 };
-extern uint  g_hkThreadMemoryTls;                             // 0x016e4174
 struct hkBroadPhaseEntry {
     void* mpOwner;                                            // +0x00
     uchar* mpRecord;                                          // +0x04
@@ -495,7 +496,7 @@ struct hkWorld_s0108_3400 : hkReferencedObject_s0108_3400 {
     void* mpCriticalSectionB;                                 // +0xb0
     bool  mB4;                                                // +0xb4
     char  mPadB5[0xcc - 0xb5];                                // +0xb5
-    hkArray_s0108_3400<hkPhantom_s0108_3400*> mPhantoms;                            // +0xcc  "PhantomPtrs"
+    hkArray_s0108_3400<HkRef*> mPhantoms;                            // +0xcc  "PhantomPtrs"
     char  mPadD8[0xe4 - 0xd8];                                // +0xd8
     hkArray_s0108_3400<void*> mEntityListeners;                          // +0xe4  "EntLisPtr"
     hkArray_s0108_3400<void*> mPhantomListeners;                         // +0xf0  "PhantLisPtr"
@@ -510,7 +511,7 @@ struct hkWorld_s0108_3400 : hkReferencedObject_s0108_3400 {
     hkArray_s0108_3400<void*> mCollisionListeners;                       // +0x15c "CollLisPtr"
     hkReferencedObject_s0108_3400* mp168;                                // +0x168
 
-    void removePhantom(hkPhantom_s0108_3400* pPhantom);                  // 0x01083400
+    void removePhantom(HkRef* pPhantom);                  // 0x01083400
     void addCollisionListener(void* p);                       // 0x010834f0
     void addWorldDeletionListener(void* p);                   // 0x01083530
     virtual void calcStatistics(hkStatisticsCollector_s0108_3400* pCollector) const;   // 0x01083570
@@ -519,8 +520,8 @@ struct hkWorld_s0108_3400 : hkReferencedObject_s0108_3400 {
     void executePendingOperations();                          // 0x01082bf0
     hkBool_s0108_3400 removeEntity(hkEntity_s0108_3400* pEntity);        // 0x01083110 (hkBool result: hidden pointer, ret 8)
 };
-void hkWorldCallbackUtil_firePhantomRemoved(hkWorld_s0108_3400* pWorld, hkPhantom_s0108_3400* pPhantom);   // 0x0109ee00
-void hkWorldOperationUtil_removePhantomBP(hkWorld_s0108_3400* pWorld, hkPhantom_s0108_3400* pPhantom);     // 0x010a0f20
+void hkWorldCallbackUtil_firePhantomRemoved(hkWorld_s0108_3400* pWorld, HkRef* pPhantom);   // 0x0109ee00
+void hkWorldOperationUtil_removePhantomBP(hkWorld_s0108_3400* pWorld, HkRef* pPhantom);     // 0x010a0f20
 void hkWorldOperationUtil_removeIslandFromDirtyList(hkWorld_s0108_3400* pWorld,
                                                     hkSimulationIsland_s0108_3400* pIsland);    // 0x0109fb40
 struct hkTypedBroadPhaseDispatcher_s0108_3400 {
@@ -529,7 +530,7 @@ struct hkTypedBroadPhaseDispatcher_s0108_3400 {
 static __forceinline void releaseArray(void* pData, int sizeInBytes, uint capacityAndFlags)
 {
     if ((capacityAndFlags & 0x80000000) == 0) {
-        hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue((*(uint*)&g_hkThreadMemoryTlsIndex));
         ((::hkThreadMemory*)pThreadMemory)->deallocateChunk(pData, sizeInBytes, 0x14);
     }
 }
@@ -538,7 +539,7 @@ static __forceinline void releaseOpQueue(hkOpQueue* pQueue)
     if (pQueue == 0)
         return;
     pQueue->destruct();
-    hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
+    hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue((*(uint*)&g_hkThreadMemoryTlsIndex));
     if (pThreadMemory->mNumChunks < pThreadMemory->mMaxChunks) {
         ++pThreadMemory->mNumChunks;
         pQueue->mpOps = pThreadMemory->mpFreeList;            // freed block links as the next entry
@@ -550,32 +551,29 @@ static __forceinline void releaseOpQueue(hkOpQueue* pQueue)
 // ---- items of slice s01083400 end
 
 // ---- items of slice s01084cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned int g_hkMonitorStreamEndTls;      // 0x016e42a8
-extern unsigned int g_hkMonitorStreamCurrentTls;  // 0x016e42a4
-extern unsigned int g_hkThreadMemoryTls;          // 0x016e4174
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef signed char    s8;
 static __forceinline void hkTimerBegin(const char* name, const char* section) {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
+    void* end = TlsGetValue((*(unsigned int*)&g_hkMonitorStreamEndTls));
+    void* cur = TlsGetValue((*(unsigned int*)&g_hkMonitorStreamCurrentTls));
     if (cur < end) {
-        u32* p = (u32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        u32* p = (u32*)TlsGetValue((*(unsigned int*)&g_hkMonitorStreamCurrentTls));
         p[0] = (u32)name;
         p[3] = (u32)section;
         { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
-        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 4);
+        TlsSetValue((*(unsigned int*)&g_hkMonitorStreamCurrentTls), p + 4);
     }
 }
 static __forceinline void hkTimerEnd(const char* name) {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
+    void* end = TlsGetValue((*(unsigned int*)&g_hkMonitorStreamEndTls));
+    void* cur = TlsGetValue((*(unsigned int*)&g_hkMonitorStreamCurrentTls));
     if (cur < end) {
-        u32* p = (u32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        u32* p = (u32*)TlsGetValue((*(unsigned int*)&g_hkMonitorStreamCurrentTls));
         p[0] = (u32)name;
         { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
-        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
+        TlsSetValue((*(unsigned int*)&g_hkMonitorStreamCurrentTls), p + 3);
     }
 }
 class hkThreadMemory_s0108_4cf0 {
@@ -593,7 +591,7 @@ public:
     u8*   m_stackLimit;     // 0x2c
 };
 static hkThreadMemory_s0108_4cf0* hkThreadMemoryInstance() {
-    return (hkThreadMemory_s0108_4cf0*)TlsGetValue(g_hkThreadMemoryTls);
+    return (hkThreadMemory_s0108_4cf0*)TlsGetValue((*(uint*)&g_hkThreadMemoryTlsIndex));
 }
 static void* hkStackAlloc(u32 bytes) {
     hkThreadMemory_s0108_4cf0* mem = hkThreadMemoryInstance();
@@ -625,9 +623,9 @@ public:
 void hkArrayUtil_reserveExact(void* arr, int newCap, int elemSize);   // 0x0107f4a0
 void hkArrayUtil_reserveGrow(void* arr, int elemSize);                // 0x0107f530
 extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter) throw(...);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
-class hkTypedBroadPhaseDispatcher_s0108_4cf0 {
+class hkTypedBroadPhaseDispatcher_d0b0 {
 public:
-    void addPairs(void* pairs, int numPairs, const void* filter);   // 0x010cc410
+    void addPairs(hkBroadPhaseHandlePair_d0b0 *pairs, int numPairs, hkCollidableCollidableFilter_d0b0 const *filter) const;   // 0x010cc410
 };
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 void FUN_01209b70(int a, int b, void* c);            // 0x01209b70
@@ -782,7 +780,7 @@ public:
     hkArray_s0108_4cf0<hkSimulationIsland_s0108_4cf0*> m_inactiveSimulationIslands;  // 0x44
     u8    m_pad50[0x64 - 0x50];                      // 0x50
     hkBroadPhase* m_broadPhase;                      // 0x64
-    hkTypedBroadPhaseDispatcher_s0108_4cf0* m_typedDispatcher;  // 0x68
+    hkTypedBroadPhaseDispatcher_d0b0* m_typedDispatcher;  // 0x68
     u8    m_pad6c[0x78 - 0x6c];                      // 0x6c
     hkProcessCollisionInput_s0108_4cf0* m_collisionInput;       // 0x78
     hkCollisionFilter_s0108_4cf0* m_collisionFilter;            // 0x7c
@@ -802,7 +800,7 @@ public:
 // ---- items of slice s01084cf0 end
 
 // @ 0x01082990
-void hkWorld_s0108_2350::castRay(const hkWorldRayCastInput& input, hkRayHitCollector& output) const
+void hkWorld_s00ae_f610::castRay(const hkWorldRayCastInput& input, hkRayHitCollector& output) const
 {
     hkWorldRayCaster caster;
     caster.castRay(*m_broadPhase, input, m_collisionFilter, 0, output);
@@ -817,19 +815,19 @@ uint32_t hkNullContactMgr::processRequest(int, int, int, int, int, int, int)
 { return 1; }
 
 // @ 0x01082a40
-void hkWorld_s0108_2350::removeWorldDeletionListener(hkWorldDeletionListener* l)
+void hkWorld_s00ae_f610::removeWorldDeletionListener(hkWorldDeletionListener* l)
 {
     int idx = m_worldDeletionListeners.indexOf(l);
     m_worldDeletionListeners.m_data[idx] = 0;
 }
 
 // @ 0x01082a90
-int hkWorld_s0108_2350::stepDeltaTime(hkReal physicsDeltaTime)
+int hkWorld_s00ae_f610::stepDeltaTime(hkReal physicsDeltaTime)
 {
     int result = m_simulation->stepDeltaTime(this, physicsDeltaTime, physicsDeltaTime);
     if (result == 0) {
         hkWorldMemoryWatchDog* wd = m_memoryWatchDog;
-        if (wd != 0 && g_hkMemory->m_stat28 + g_hkMemory->m_stat14 > wd->m_memoryLimit) {
+        if (wd != 0 && hkMemory::s_instance->m_stat28 + hkMemory::s_instance->m_stat14 > wd->m_memoryLimit) {
             hkTimerSplit("TtWatchDog:FreeMem");
             wd->freeMemory(this);
             hkTimerSplit("Et");        // end marker (shared "Et" string at 0x149cc34)
@@ -839,7 +837,7 @@ int hkWorld_s0108_2350::stepDeltaTime(hkReal physicsDeltaTime)
 }
 
 // @ 0x01082b90
-void hkWorld_s0108_2350::linearCast(const hkCollidable* collA, const hkLinearCastInput_s0108_2350& input, hkCdPointCollector& castCollector, hkCdPointCollector* startCollector) const
+void hkWorld_s00ae_f610::linearCast(const hkCollidable* collA, const hkLinearCastInput_s0108_2350& input, hkCdPointCollector& castCollector, hkCdPointCollector* startCollector) const
 {
     hkWorldLinearCaster caster;
     caster.m_shapeInputTolerance = 1.1920929e-007f;     // 0x1.0p-23f
@@ -850,7 +848,7 @@ void hkWorld_s0108_2350::linearCast(const hkCollidable* collA, const hkLinearCas
 }
 
 // @ 0x01082bf0
-void hkWorld_s0108_2350::executePendingOperations()
+void hkWorld_s00ae_f610::executePendingOperations()
 {
     hkTimerSplit("TtPendingOps");
     hkWorldOperationQueue* q = m_pendingOperations;
@@ -860,7 +858,7 @@ void hkWorld_s0108_2350::executePendingOperations()
 }
 
 // @ 0x01082ca0
-int hkWorld_s0108_2350::calcMaxIslandSizeEstimate() const
+int hkWorld_s00ae_f610::calcMaxIslandSizeEstimate() const
 {
     int maxSize = 0;
     for (int i = m_activeSimulationIslands.m_size - 1; i >= 0; --i) {
@@ -872,7 +870,7 @@ int hkWorld_s0108_2350::calcMaxIslandSizeEstimate() const
 }
 
 // @ 0x01082ee0
-hkEntity_s0108_2350* hkWorld_s0108_2350::addEntity(hkEntity_s0108_2350* entity, hkEntityActivation initialActivationState)
+hkRigidBody_s00ae_f610* hkWorld_s00ae_f610::addEntity(hkRigidBody_s00ae_f610* entity, hkEntityActivation initialActivationState)
 {
     if (m_lockCount != 0) {
         hkWorldOperationBase op;
@@ -906,14 +904,14 @@ hkEntity_s0108_2350* hkWorld_s0108_2350::addEntity(hkEntity_s0108_2350* entity, 
 }
 
 // @ 0x01083110
-hkBool_s0108_2350 hkWorld_s0108_2350::removeEntity(hkEntity_s0108_2350* entity)
+hkBool_s00ae_f610 hkWorld_s00ae_f610::removeEntity(hkRigidBody_s00ae_f610* entity)
 {
     if (m_lockCount != 0) {
         hkWorldOperationPrefix op;
         op.m_type = 2;
         op.m_object = entity;
         m_pendingOperations->queuePhantomOperation(op);
-        return hkBool_s0108_2350(false);
+        return hkBool_s00ae_f610(false);
     }
     m_lockCount = 1;
     hkTimerBeginList("LtRemEntity", "Broadphase");
@@ -934,11 +932,11 @@ hkBool_s0108_2350 hkWorld_s0108_2350::removeEntity(hkEntity_s0108_2350* entity)
     if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
         executePendingOperations();
     hkTimerSplit(g_hkTimerEndTag);      // list end marker
-    return hkBool_s0108_2350(true);
+    return hkBool_s00ae_f610(true);
 }
 
 // @ 0x01083320
-hkPhantom_s0108_2350* hkWorld_s0108_2350::addPhantom(hkPhantom_s0108_2350* phantom)
+hkPhantom_s0108_2350* hkWorld_s00ae_f610::addPhantom(hkPhantom_s0108_2350* phantom)
 {
     if (m_lockCountForPhantoms + m_lockCount != 0) {
         hkWorldOperationPrefix op;
@@ -963,7 +961,7 @@ hkPhantom_s0108_2350* hkWorld_s0108_2350::addPhantom(hkPhantom_s0108_2350* phant
 }
 
 // @ 0x01083400
-void hkWorld_s0108_3400::removePhantom(hkPhantom_s0108_3400* pPhantom)
+void hkWorld_s0108_3400::removePhantom(HkRef* pPhantom)
 {
     if (m8c + m90 != 0) {
         hkPendingOp op;
@@ -1122,7 +1120,7 @@ hkWorld_s0108_3400::~hkWorld_s0108_3400()
     if (mpFixedIsland != 0)
         mpFixedIsland->vfDestroy(1);
     mpFixedIsland = 0;
-    hkWorldCallbackUtil::fireWorldDeleted((hkWorld_s0109_e8e0*)this);
+    hkWorldCallbackUtil::fireWorldDeleted((hkWorld_s00ae_f610*)this);
     ((hkReferencedObject_s0108_3400*)mpBroadPhase)->removeReference();
     mpBroadPhase = 0;
     mpDispatcher->removeReference();
@@ -1199,7 +1197,7 @@ void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
         } while (++i < result.mSize);
     }
     if (result.mCapacityAndFlags >= 0) {
-        hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue((*(uint*)&g_hkThreadMemoryTlsIndex));
         ((::hkThreadMemory*)pThreadMemory)->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
     }
 }
@@ -1334,7 +1332,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
     if (0 < overlaps.m_size) {
         hkTimerEnd("StaddAgts");
         int filter = (m_collisionFilter == 0) ? 0 : (int)m_collisionFilter + 8;
-        m_typedDispatcher->addPairs(overlaps.m_data, overlaps.m_size, (const void*)filter);
+        m_typedDispatcher->addPairs((hkBroadPhaseHandlePair_d0b0 *)overlaps.m_data, overlaps.m_size, (const hkCollidableCollidableFilter_d0b0 *)((const void*)filter));
     }
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
@@ -1461,12 +1459,12 @@ void hkWorld_s0108_4cf0::addEntityBatch(hkEntity_s0108_4cf0 const* const* entiti
 
     hkTimerEnd("StCreateAgents");
     int filter = (m_collisionFilter == 0) ? 0 : (int)m_collisionFilter + 8;
-    m_typedDispatcher->addPairs(outHandles.m_data, outHandles.m_size, (const void*)filter);
+    m_typedDispatcher->addPairs((hkBroadPhaseHandlePair_d0b0 *)outHandles.m_data, outHandles.m_size, (const hkCollidableCollidableFilter_d0b0 *)((const void*)filter));
 
     hkTimerEnd("StAddedCb");
     for (int i = 0; i < outHandles.m_size; i++) {
         void* h = outHandles.m_data[i];
-        hkWorldCallbackUtil::fireEntityAdded((hkWorld_s0109_e8e0*)this, (hkEntity_s0109_e8e0*)h);
+        hkWorldCallbackUtil::fireEntityAdded((hkWorld_s00ae_f610*)this, (hkEntity_s0109_e8e0*)h);
         hkEntityFireEntityRemoved((hkEntity_s0109_e730 *)h);
     }
 
@@ -1482,3 +1480,6 @@ void hkWorld_s0108_4cf0::addEntityBatch(hkEntity_s0108_4cf0 const* const* entiti
     hkStackRelease(handlesMem);
     hkArrayFree(handlesMem, handles.m_capacityAndFlags, 4);
 }
+
+// 0x016e42a8
+extern "C" { unsigned long g_hkMonitorStreamEndTls; }

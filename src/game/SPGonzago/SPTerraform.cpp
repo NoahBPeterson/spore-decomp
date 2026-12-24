@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cPlanetModel.h"
+int GetUniverseContext();                           // 0x01021080
 
 // unnamed retail callees and globals (address in the comment)
 extern const char kEnumNames[];       // 0x015b8618: { "...", -10 }, ... word table for atmosphere/temperature
@@ -33,6 +34,7 @@ static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+namespace SP { void* GetUFOSimulator(); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     void FUN_00c70a00(float);  // 0x00c70a00
@@ -75,7 +77,7 @@ struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
 struct CS {  // defined in SPGonzago/_at_00c70000.cpp
     void FUN_00c7e2f0(char);  // 0x00c7e2f0
 };
-struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+struct cPlanetLike {  // defined in SPTerrain/SPTerrainStateMgr.cpp
     void SetExtent(float, float);  // 0x00fbd880
 };
 struct cSPSimPlanetHighLOD_s00ff_6a50 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
@@ -267,12 +269,10 @@ struct cTerraformMgr
 	void Apply123(const Vector3* v, int z);                                   // 0x00bbc540
 };
 typedef Vector3* (__thiscall *FEradicate)(cTerraformMgr*, Vector3*, int, uint32_t, int);
-struct cPlantFloodMgr { void Flood(bool b); };                             // 0x00b2bf10
+struct cPlantFloodMgr { void RefreshUpdater(char b); };                             // 0x00b2bf10
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
 extern "C" cCubemapState* CubemapState() throw(...);                     // 0x00f48a60
-cUfoSim* GetUFOSimulator();                        // 0x00ffbe50
 extern "C" cSpaceGame* SpaceGameGet() throw(...);                        // 0x01002bd0
-int GetUniverseContext();                          // 0x01021080
 cPlanet* GetActivePlanet();                        // 0x01021260
 extern bool gBiomeColorsOn;       // 0x016e06cc
 extern float gSavedBiomeValue;    // 0x016e06d0
@@ -356,13 +356,13 @@ void cCommandTerraform::Execute(cArguments* args)
 		cBiomeSub* sub = holder->GetSub();
 		if (gBiomeColorsOn)
 		{
-			((TerrainStateMgrLayout*)sub)->SetExtent(gSavedBiomeValue, ((cBiomeSub_s00fb_7ba0*)sub)->GetA());
+			((cPlanetLike*)sub)->SetExtent(gSavedBiomeValue, ((cBiomeSub_s00fb_7ba0*)sub)->GetA());
 			gBiomeColorsOn = false;
 		}
 		else
 		{
 			gSavedBiomeValue = ((cBiomeSub_s0097_ef00*)sub)->GetC();
-			((TerrainStateMgrLayout*)sub)->SetExtent(kBiomeScaleValue, ((cBiomeSub_s00fb_7ba0*)sub)->GetA());
+			((cPlanetLike*)sub)->SetExtent(kBiomeScaleValue, ((cBiomeSub_s00fb_7ba0*)sub)->GetA());
 			gBiomeColorsOn = true;
 		}
 	}
@@ -433,7 +433,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	}
 
 	if (args->HasFlag("plantsFlood"))
-		((cPlantFloodMgr*)SP::GamePlantManager())->Flood(false);
+		((cPlantFloodMgr*)SP::GamePlantManager())->RefreshUpdater(false);
 
 	if (args->HasFlag("plantsKill"))
 	{
@@ -540,7 +540,7 @@ void cCommandTerraform::Execute(cArguments* args)
 				target.x = pos.x + delta.x;
 				target.y = pos.y + delta.y;
 				target.z = pos.z + delta.z;
-				cUfoState* ufo = ((cUfoState*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
+				cUfoState* ufo = ((cUfoState*)((SP::cSPSimulatorSpaceGame*)((cUfoSim*)::SP::GetUFOSimulator()))->GetPlayerInventory());
 				if (ufo)
 				{
 					ufo->SetTarget(&target, sub->GetSomething());

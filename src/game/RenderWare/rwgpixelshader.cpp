@@ -4,6 +4,8 @@
 // Built with VC .NET 2003 (cl 13.10): flags /vc71 /O2 /MD /Gy /EHsc /TP.
 #include <stdio.h>
 #include <string.h>
+extern "C" void* g_16f6568;
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 char * rw__graphics__D3D9TextCopy(char *, char const *);
 
 typedef unsigned char  byte;
@@ -12,7 +14,6 @@ typedef unsigned short u16;
 // ---------------------------------------------------------------------------
 // D3D9 COM device access (calls go through the active device's vtable)
 // ---------------------------------------------------------------------------
-extern void* g_16f89d0;           // IDirect3DDevice9*
 static inline void* VSlot(void* obj, int byteOff) {
     return ((void**)(*(void***)obj))[byteOff / 4];
 }
@@ -32,7 +33,6 @@ struct PsEffectDef
 extern char  g_171c0c0[];         // D3D9HLSLTextBuffer
 extern byte  g_1718b08[];         // D3D9PixelShaderEffectSamplers
 extern PsEffectDef g_1718c08[];   // D3D9PixelShaderEffectDefs
-extern void* g_16f6568;           // active shader state
 extern void* g_16f89cc;           // m_pixelShader
 extern void* g_170ed50;           // saved pixel shader
 extern const char* g_15d07d4;     // -> "PS_OUT main(...)"
@@ -224,7 +224,7 @@ void FUN_011f68c0(void)
 {
     g_170ed50 = g_16f89cc;
     if (g_16f89cc) {
-        (*(PFN_SetPixelShader)VSlot(g_16f89d0, 0x1ac))(g_16f89d0, 0);
+        (*(PFN_SetPixelShader)VSlot(g_d3dDevice, 0x1ac))(g_d3dDevice, 0);
         g_16f89cc = 0;
     }
 }
@@ -344,7 +344,6 @@ struct il2c_vc0 {
 };
 
 extern "C" unsigned char g_016f89cc[];
-extern "C" unsigned char g_016f89d0[];
 extern "C" unsigned char g_0170ed50[];
 
 // @ 0x011f68f0  (lifted by vs2005-cpp lift2il; byte-exact)
@@ -357,7 +356,7 @@ extern "C" int __cdecl FUN_011f68f0(void)
     if (t1000 != (int)0) {
         t1002 = (int)(t1000);
         if ((int)(*(int*)g_016f89cc) != t1000) {
-            t1003 = (int)((int)(*(int*)g_016f89d0));
+            t1003 = (int)((int)(*(int*)((unsigned char*)&g_d3dDevice)));
             t1000 = (int)((il2c_vc0*)(t1003))->s107((int)(t1003), (int)(t1000));
             *(int*)g_016f89cc = (int)(t1002);
         }
@@ -532,7 +531,7 @@ char* FUN_011f69a0(int desc)
         ppErr = 0;
     }
     // IDirect3DDevice9::CreatePixelShader(device, ID3DXBuffer::GetBufferPointer(code), &pixelShader)
-    void* dev = g_16f89d0;
+    void* dev = g_d3dDevice;
     typedef void* (__stdcall* FnGetBuffer)(void*);
     typedef long (__stdcall* FnCreatePixelShader)(void*, void*, void**);
     void* code = ((FnGetBuffer)VSlot(ppShader, 0xc))(ppShader);
@@ -606,8 +605,17 @@ void FUN_011f6e80(void)
     else
         sel = FUN_011f6d10(g_170ec98);
     if (g_16f89cc != (void*)sel) {
-        void* dev = g_16f89d0;
+        void* dev = g_d3dDevice;
         (*(PFN_SetPixelShader)VSlot(dev, 0x1ac))(dev, (void*)sel);
         g_16f89cc = (void*)sel;
     }
 }
+
+// Globals this file owns
+int g_170eccc[32];   // 0x0170eccc
+void* g_170ed50;   // 0x0170ed50
+unsigned g_170ed54;   // 0x0170ed54
+byte* g_170ed58;   // 0x0170ed58
+int g_170ed60;   // 0x0170ed60
+int g_170ed94[32];   // 0x0170ed94
+int g_170ee14;   // 0x0170ee14

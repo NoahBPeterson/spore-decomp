@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_144064c[];
 extern "C" char g_154edd8[];
 extern "C" char g_154ede4[];
@@ -26,6 +26,7 @@ extern "C" char g_154edec[];
 #include "EA/UTFWin/IRenderer.h"
 #include "EA/Text/Typesetter.h"
 #include <math.h>
+#include <string.h>
 void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
 
@@ -43,11 +44,11 @@ struct UIMessage {
         struct { float mFArg0; float mFArg1; float mFArg2; float mFArg3; };
     };
 };
-class Window_s0095_ff20 {
+class cSPUIPosseItem_s00e2_4700 {
 public:
     bool DoMessage(UIMessage* msg);                      // 0x00960410 (defined in another TU)
 
-    bool HandleMessage(UIMessage* msg);                  // 0x00950BB0
+    bool CustomWindowDoMessage(UIMessage* msg);                  // 0x00950BB0
     bool HandleMessageExt(int arg, UIMessage* msg);      // 0x00950EF0
 };
 // ---- items of slice s00950bb0 end
@@ -353,8 +354,6 @@ extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* kSerTypeTable[];                                                          // 0x154eea0
-extern void* __cdecl VectorDoInsertValue(void* begin, void* pos, int count);           // 0x11e0744
-extern void* __cdecl OperatorNewArray(void* dst, int zero, unsigned size);             // 0x11e073e
 struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
     void clear();                                  // 0x005726c0
     void append(const wchar_t* s);                 // 0x005c3d90
@@ -449,7 +448,7 @@ int __cdecl Fn00950060(int p)
 }
 
 // @ 0x00950bb0
-bool Window_s0095_ff20::HandleMessage(UIMessage* msg)
+bool cSPUIPosseItem_s00e2_4700::CustomWindowDoMessage(UIMessage* msg)
 {
     switch (msg->mCode) {
     case 3:
@@ -531,7 +530,7 @@ bool Window_s0095_ff20::HandleMessage(UIMessage* msg)
 }
 
 // @ 0x00950ef0
-bool Window_s0095_ff20::HandleMessageExt(int arg, UIMessage* msg)
+bool cSPUIPosseItem_s00e2_4700::HandleMessageExt(int arg, UIMessage* msg)
 {
     switch (msg->mCode) {
     case 3:
@@ -614,8 +613,8 @@ bool Window_s0095_ff20::HandleMessageExt(int arg, UIMessage* msg)
 // Unknown class with vtable 0x014403C0 (slot 1 = FUN_009520e0, remaining slots _purecall).
 class Unknown_14403C0 {
 public:
-    virtual int f0();
-    virtual int f1();
+    virtual int f0() = 0;
+    virtual int f1() = 0;
     ~Unknown_14403C0();
 };
 
@@ -764,7 +763,7 @@ void __fastcall FUN_00957850(int* self)
         ((VFn0)Vt((void*)self[1])[1])((void*)self[1]);
         self[1] = 0;
     }
-    self[0] = (int)g_13eb938;
+    self[0] = (int)vtbl_cEditorResource;
 }
 
 // @ 0x00957880
@@ -804,7 +803,7 @@ void* UIObj::VirtualDtor(unsigned char flags)
         ((VFn0)Vt((void*)self[1])[1])((void*)self[1]);
         self[1] = 0;
     }
-    self[0] = (int)g_13eb938;
+    self[0] = (int)vtbl_cEditorResource;
     if (flags & 1)
         operator delete[](self);
     return self;
@@ -1093,7 +1092,7 @@ bool PropInfo::Build(SerItem* out, SerItem* base, uint32_t count, int* st, int f
         if (d == 0)
             return false;
         if (t == 0x13 || t == 0x12 || t == 0x14)
-            OperatorNewArray(d, 0, out->desc->elemSize * count);
+            memset(d, 0, out->desc->elemSize * count);
         return out->a != 0;
     }
     out->a = 0;
@@ -1156,9 +1155,9 @@ bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
         uint32_t elemSize = *(uint32_t*)(type + 8);
         uint32_t t = this->flags & 0xfff;
         if (t >= 2 && t <= 0x11) {
-            VectorDoInsertValue(valPtr, (void*)existing, elemSize * cnt);
+            memcpy(valPtr, (void*)existing, elemSize * cnt);
         } else if (t == 0x13) {
-            VectorDoInsertValue(valPtr, (void*)existing, elemSize * cnt);
+            memcpy(valPtr, (void*)existing, elemSize * cnt);
         } else if (t == 0x12) {
             uint32_t i = 0;
             uint32_t* src = valPtr;

@@ -1067,3 +1067,6 @@ int WillametteNewInstructionHWSupport()
 // globals this file uses, with the values the game starts with
 extern "C" void* g_vp6ExpandFn = 0;  // 0x016d9414
 extern "C" { Vp6DispatchTable g_16d9580; }  // 0x016d9580
+
+// Globals this file owns
+extern "C" unsigned short g_16d91a0[48] = {0};   // 0x016d91a0

@@ -48,6 +48,8 @@ using SP::cSPPlayModeAnimLoadInfo;
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 #include "SP/Audio/cCityMusicNoteEditor.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct ResourceKey;
@@ -192,13 +194,13 @@ __forceinline float RandomMaxB(float b)
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct RandomOwner {
-    virtual void v0();
+    virtual void v0() = 0;
     RandomOwner();
 };
 namespace SP {
 RwVector3* __cdecl MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, const RwVector3& to, float amount);
 }
-void __cdecl FUN_0069b840(float a, float b, float c);
+void __cdecl AngleStepToward(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
 namespace SP {
 float __cdecl DifferenceBetweenAnglesRad(float a, float b);
@@ -305,7 +307,6 @@ struct PlayModeCreature : RefCountObj {
 
 // ---- items of slice s0062da00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete(void* p);                      // 0x00f47380 (EASTL/EA allocator free)
-void* memcpy(void*, const void*, unsigned int); // 0x011e0744
 inline float Length(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 struct PathNode {
   Vec2 mPosition;            // +0x00
@@ -459,7 +460,6 @@ virtual void v12();
 virtual void v13();
   virtual int GetKeys(KeyVector* out, KeyFilter* filter, int flags);   // +0x38
 };
-IResourceManager* GetResourceManager();      // 0x008de1a0
 // ---- items of slice s0062e7e0 end
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -652,7 +652,7 @@ Vector3* __stdcall w_624a10(Vector3* out, const Vector3* a, const Vector3* b, fl
 // @ 0x00624a40
 void __stdcall w_624a40(float a, float b, float c)
 {
-    FUN_0069b840(a, b, c);
+    AngleStepToward(a, b, c);
 }
 
 // @ 0x00624a70
@@ -781,7 +781,7 @@ cNamedRefCount::~cNamedRefCount()
 // @ 0x0062f1e0
 void cSPPlayModeAnimation::LoadAllAnimInfo()
 {
-  IResourceManager* rm = GetResourceManager();
+  IResourceManager* rm = (IResourceManager *)EA::ResourceMan::GetManager();
   KeyVector keys;
   keys.mpBegin = 0;
   keys.mpEnd = 0;
@@ -827,3 +827,6 @@ const char* RFindFirstOf(const char* last, const char* first, const char* s, con
 
 // globals this file uses, with the values the game starts with
 void* gAppearance1520f9c = 0;  // 0x015f5f9c
+
+// Globals this file owns
+extern "C" const wchar_t g_013fe428[] = L"CRE_%s-%08x_ful.png";   // 0x013fe428

@@ -9,7 +9,6 @@
 #include "encoding.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
 extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 #include <intrin.h>
 #include <new>
@@ -17,7 +16,6 @@ extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
 
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
 extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 namespace EA {
 namespace Text {
@@ -35,7 +33,6 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned int codePage, unsigned long flags, const wchar_t* wide, int wideCount,
     char* multi, int multiCount, const char* defaultChar, int* usedDefault);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
-extern "C" void __cdecl operator_delete__(void* p);   // 0xf47380
 void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
                              const char* file, int line);
 namespace EA {
@@ -156,11 +153,11 @@ int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst
     if (n == srcLen) {
         int r = EA::Text::ConvertEncoding(buf, local, 0x10, dst, dstLen, dstEnc);
         if ((unsigned)r == local) {
-            EASTL_deallocate(small);
+            operator delete[](small);
             return srcLen;
         }
     }
-    EASTL_deallocate(small);
+    operator delete[](small);
     *dstLen = 0;
     return 0;
 }
@@ -522,7 +519,7 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
         unsigned int nResult = ConvertEncoding(pSource, nSourceLength, sourceEncoding, pBuffer,
                                                &nLength, 0x10);
         pDest->Append(pBuffer, pBuffer + nLength);
-        operator_delete__(pHeap);
+        operator delete[](pHeap);
         return nResult;
     }
 }

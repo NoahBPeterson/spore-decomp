@@ -5,12 +5,11 @@
 #include "game/types.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // ---- items of slice s0091b5d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 void  MemCopy(void* d, const void* s, unsigned n);          // 0x011e073e
-void  MemMove(void* d, const void* s, unsigned n);          // 0x011e0744
-extern "C" void* __cdecl EASTL_allocator_allocate(u32 size, const char* name, int flags, u32 debugFlags, const char* file, int line);   // 0x00f473a0
 extern "C" void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 #define EASTL_ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -22,7 +21,7 @@ struct EStr {
     EStr* replace_0091ba20(char* first, char* last, const char* newFirst, const char* newLast); // 0x0091b880
     void insert(char* position, const char* first, const char* last);   // 0x0068c9e0
 
-    char* DoAllocate(u32 n) { return (char*)EASTL_allocator_allocate(n, "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
+    char* DoAllocate(u32 n) { return (char*)operator new[](n, "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
     void DeallocateSelf()
     {
         if ((mpCap - mpBegin) > 1 && mpBegin)

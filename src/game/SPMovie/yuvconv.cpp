@@ -316,3 +316,11 @@ int YUV_convert(const u8* y, const u8* u, const u8* v, int yStride, int width,
     }
     return 0;
 }
+
+// Globals this file owns
+MmxQuad g_rgMask0;   // 0x016d7160
+MmxQuad g_rgMask1;   // 0x016d7168
+MmxQuad g_ditherSwitch;   // 0x016d8178
+MmxQuad g_chanMask;   // 0x016d8180
+MmxQuad g_dither;   // 0x016d8188
+u32 g_lutCurrent;   // 0x016d9198

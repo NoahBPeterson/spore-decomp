@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1453948[];
+extern "C" char kMapDescriptionVtable[];
 
 #include "fixed_hash_map.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -27,6 +27,13 @@ extern "C" char g_1453948[];
 #include "EA/IO/StreamAdapter.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+struct PoolRehashPolicy {
+public:
+    int GetNextBucketCount(unsigned int); int GetBucketCount(int); };
+struct BasicString { BasicString* assign(char const*, char const*); };
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern wchar_t gEmptyString16[];
+extern "C" void* const kRefCountBaseVtbl[];
 using EA::AutoRefCount;
 using SP::cViewer;
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
@@ -213,7 +220,6 @@ class PrimitiveAggregate_s00a3_5d20 { public:
 
 // ---- items of slice s00a36d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
 extern "C" char  g_eapdTick_vtbl;   // 0x01453344
 extern "C" char  g_eapdEmit_vtbl;   // 0x014532f8
 extern "C" char  g_eapdRC_vtbl;     // 0x014532f0
@@ -249,7 +255,7 @@ extern "C" char  g_aggX_base0;    // 0x01453140
 extern "C" char  g_aggX_base1;    // 0x01453124
 extern "C" char  g_aggX_base2;    // 0x01453120
 extern "C" char  g_pa_agg_vtbl;   // 0x014426a0
-extern "C" char  g_gme_editor;    // 0x013eb938
+extern "C" char vtbl_cEditorResource[];
 extern "C" float g_aggX_default;  // 0x01553084
 extern "C" float g_prX_default;   // 0x015530bc
 extern "C" char  g_prX_data[];    // 0x01452330
@@ -333,13 +339,13 @@ struct AggSub_s00a3_6d60 {
 
 struct PRespIface_s00a3_6d60 {
     void* vtbl0;              // +0x00
-    ~PRespIface_s00a3_6d60() { vtbl0 = &g_gme_editor; }
+    ~PRespIface_s00a3_6d60() { vtbl0 = &vtbl_cEditorResource; }
 };
 struct PRespCounted_s00a3_6d60 {
     void* vtbl1;              // +0x00
     int   mRefCount;          // +0x04
-    PRespCounted_s00a3_6d60() { vtbl1 = &g_gme_refcount; mRefCount = 0; }
-    ~PRespCounted_s00a3_6d60() { vtbl1 = &g_gme_refcount; }
+    PRespCounted_s00a3_6d60() { vtbl1 = &(*(char*)&kRefCountBaseVtbl); mRefCount = 0; }
+    ~PRespCounted_s00a3_6d60() { vtbl1 = &(*(char*)&kRefCountBaseVtbl); }
 };
 struct PRespCurve_s00a3_6d60 : ResponseCurve_s00a3_6d60 {
     PRespCurve_s00a3_6d60(int) { Ctor(); }
@@ -377,7 +383,7 @@ struct PRespX_s00a3_6d60 : PRespIface_s00a3_6d60, PRespCounted_s00a3_6d60 {
 
 // ---- slice s00a36d60: SoundEffect stand-ins --------------------------------
 typedef unsigned short u16;
-void FUN_00572020(void*, int);              // 0x00572020
+void PostSoundMessage(unsigned int, unsigned int);
 void FUN_009fbc50(void* p, float x, float y, float z); // 0x009fbc50
 extern "C" char  g_se_vtbl0;   // 0x01453254
 extern "C" char  g_se_vtbl1;   // 0x014599e8
@@ -632,7 +638,6 @@ static const float kMapGain = 1.0f;                      // 0x01485720 (default 
 extern int DAT_01676458, DAT_0167645c, DAT_01676468, DAT_0167646c;
 extern char  PTR_FUN_01453998[];            // cCreatureAbility-derived vtable
 extern char  PTR_FUN_014599e8[];            // override vtable
-extern char  vtbl_GmeRefCount[];            // 0x013ef094  ??_7GmeRefCount@@6B@
 extern int s_mixer, spMixerClass;
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -859,7 +864,6 @@ int gOutletRecursionDepth;   // 0x0167545c  outlet nesting guard (stack-overflow
 int s_shuffler;                 // 0x0166ef04  "shuffler" symbol
 int s_rythm;                 // 0x0166ef34  "rythm" symbol
 extern int  DAT_0166ef2c, DAT_0166ef30;   // 0x0166ef2c / 0x0166ef30 list selector symbols
-extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy thunk)
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -900,7 +904,7 @@ struct TeString_s00a3_ec00 {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         int n = (int)(s.mpEnd - s.mpBegin);
         RangeInit(n + 1);
-        MemCopyRange(mpBegin, s.mpBegin, n);
+        memcpy(mpBegin, s.mpBegin, n);
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
@@ -1110,8 +1114,7 @@ struct il2c_vc0_s00a3_7420 {
     virtual int s11(int);
 };
 
-extern "C" void __cdecl FUN_00572020(...);
-extern "C" int __cdecl FUN_00a206f0(...);
+extern "C" int __cdecl GetSystemAT(...);
 
 // @ 0x00a37420
 extern "C" void __fastcall FUN_00a37420(char* self, int edx_unused, int a4)
@@ -1137,11 +1140,11 @@ extern "C" void __fastcall FUN_00a37420(char* self, int edx_unused, int a4)
             t1006 = (int)(*(int*)((char*)(t1002) + 32));
             if (t1006 != (int)0) {
                 t1008 = (unsigned char)((int)((int)(a4)) == (int)((int)1));
-                FUN_00572020((unsigned int)(t1006), (unsigned int)((int)(t1008)));
+                PostSoundMessage((unsigned int)(t1006), (unsigned int)((int)(t1008)));
             }
         }
         t1013 = (int)(*(int*)((char*)(t1002) + 32));
-        t1014 = (int)FUN_00a206f0();
+        t1014 = (int)GetSystemAT();
         if (t1014 != (int)0) {
             t1018 = (int)(t1014);
             t1014 = (int)((il2c_vc0_s00a3_7420*)(t1018))->s11((int)(t1013));
@@ -1236,7 +1239,7 @@ cEmitterEAPD::cEmitterEAPD()
 {
     vtbl0 = &g_sound_vtbl;
     vtbl1 = &g_eapdSound_vtbl1;
-    vtbl2 = &g_gme_refcount;
+    vtbl2 = &(*(char*)&kRefCountBaseVtbl);
     _InterlockedExchange((volatile long*)&mRefCount, 0);
     vtbl0 = &g_eapdTick_vtbl;
     vtbl1 = &g_eapdEmit_vtbl;
@@ -1277,7 +1280,6 @@ struct String8_s00a3_af80 {
         mpCapacity = gStrEmpty + 1;
     }
     ~String8_s00a3_af80() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
-    void assign(char* pBegin, char* pEnd);   // 0x00454cb0
 };
 struct StrPair_s00a3_af80 {
     const uint32 first;
@@ -1321,12 +1323,9 @@ struct StrHashTable_s00a3_af80 {
 
 // == port_00a3b640: eastl::hash_map<unsigned,String8>::operator[] ============
 namespace port_00a3b640 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
-extern char gEmptyString[2];
-extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 struct String {
     char* mpBegin;
     char* mpEnd;
@@ -1334,7 +1333,7 @@ struct String {
     int   mAllocator;
     __forceinline String()
     {
-        mpBegin = gEmptyString;
+        mpBegin = ((char*)gEmptyString16);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -1425,7 +1424,7 @@ __declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTa
     if (!pNode) {
         unsigned   nNewCount;
         const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
-        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        Node* const pNodeNew = (Node*)::operator new[](sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
         if (&pNodeNew->mValue)
             new (&pNodeNew->mValue) Pair(value);
         pNodeNew->mpNext = 0;
@@ -1566,7 +1565,7 @@ void cEventModifierPrimitiveMouthType_s00a3_af80::Rebuild(uint32 nInstance, int 
             if (pName) {
                 char* pNameEnd = pName;
                 while (*pNameEnd) ++pNameEnd;
-                mTable.OperatorIndex(nKey).assign(pName, pNameEnd);
+                ((BasicString*)&mTable.OperatorIndex(nKey))->assign(pName, pNameEnd);
             }
         }
         for (RBKeyNode_s00a3_af80* pNode = keys.mpParent; pNode; ) {
@@ -1756,7 +1755,7 @@ cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
         cMapDescription* pNew = (cMapDescription*)pMemory;
         pNew->m0c = 1.0f;
         pNew->m04 = 0;
-        pNew->mpVt00 = (void*)g_1453948;
+        pNew->mpVt00 = (void*)kMapDescriptionVtable;
         pNew->m08 = 0;
         pNew->m10 = 0.0f;
         pDesc = pNew;
@@ -1842,7 +1841,7 @@ int* FUN_00a3ce40(int self)
 {
     int* p = (int*)::operator new(0x1c, "Swarm", 0, 0, 0, 0);
     if (p) {
-        *(volatile int*)&p[1] = (int)(void*)vtbl_GmeRefCount;
+        *(volatile int*)&p[1] = (int)(void*)((char*)kRefCountBaseVtbl);
         p[2] = 0;
         p[0] = (int)(void*)PTR_FUN_01453998;
         p[1] = (int)(void*)PTR_FUN_014599e8;
@@ -1963,14 +1962,14 @@ struct MixeeTable {
             mnElementCount = 0;
             mRehashPolicy.mnNextResize = 0;
         } else {
-            mnBucketCount = mRehashPolicy.GetNextBucketCount(bucketCount);
+            mnBucketCount = ((PoolRehashPolicy*)&mRehashPolicy)->GetNextBucketCount(bucketCount);
             mpBucketArray = AllocateBuckets(mnBucketCount);
         }
     }
     void SetRehashPolicy(const FixedHash::PrimeRehashPolicy& policy)
     {
         mRehashPolicy = policy;
-        const unsigned bucketCount = policy.GetBucketCount(mnElementCount);
+        const unsigned bucketCount = ((PoolRehashPolicy*)&policy)->GetBucketCount(mnElementCount);
         if (bucketCount > mnBucketCount)
             Rehash(bucketCount);
     }
@@ -2103,7 +2102,7 @@ struct TeString_s00a3dbd0 {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         int n = (int)(s.mpEnd - s.mpBegin);
         RangeInit(n + 1);
-        MemCopyRange(mpBegin, s.mpBegin, n);
+        memcpy(mpBegin, s.mpBegin, n);
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
@@ -2317,3 +2316,6 @@ int DAT_0167646c = 0;  // 0x0167646c
 
 // @ 0x01219b50 __unwindfunclet$?FUN_00a3d2a0@@YAHHHHH@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a3d2a0)
+
+// Globals this file owns
+int spMixerClass;   // 0x0166eea0

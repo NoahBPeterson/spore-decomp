@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/Havok/_at_01090000.cpp  ?applyPointImpulse@hkSphereMotionEx_s0109_0a70@@UAEXABUhkVector4_s0109_0a70@@0@Z  01090a70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?applyAngularImpulse@hkSphereMotionEx_s0109_0a70@@UAEXABUhkVector4_s0109_0a70@@@Z  01090b50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?applyAngularImpulseScaled@hkSphereMotionEx_s0109_0a70@@UAEXMABUhkVector4_s0109_0a70@@@Z  01090ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?applyPointImpulse@hkSphereMotionEx_s0109_0a70@@UAEXABUhkVector4_s00ae_f610@@0@Z  01090a70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?applyAngularImpulse@hkSphereMotionEx_s0109_0a70@@UAEXABUhkVector4_s00ae_f610@@@Z  01090b50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?applyAngularImpulseScaled@hkSphereMotionEx_s0109_0a70@@UAEXMABUhkVector4_s00ae_f610@@@Z  01090ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?applyForcesAndBuildAccumulator@hkSphereMotionEx_s0109_0a70@@UAEPAXABUhkStepInfo_s0109_0a70@@PAVhkVelocityAccumulator_s0109_0a70@@@Z  01090bf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?clone@hkSphereMotionEx_s0109_0a70@@UBEPAVhkMotion_s0109_0a70@@XZ  01090dc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?clone@hkSphereMotionEx_s0109_0a70@@UBEPAVhkMotion_s0109_60e0@@XZ  01090dc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?shouldDeactivateHighFrequency@hkSpatialRigidBodyDeactivator_s0109_0a70@@UBE?AVhkBool_s0109_0a70@@PBVhkEntity_s0109_0a70@@@Z  010916e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?shouldDeactivateLowFrequency@hkSpatialRigidBodyDeactivator_s0109_0a70@@UBE?AVhkBool_s0109_0a70@@PBVhkEntity_s0109_0a70@@@Z  010917e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ??1hkPoweredHingeConstraintData@@UAE@XZ  01092d80  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
@@ -24,14 +24,14 @@
 ../src/game/Havok/_at_01090000.cpp  ?To08@cStreamProxy@@QAEPAXPAX@Z  01094dd0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?Destroy@cStreamProxy@@QAEPAXH@Z  01094e10  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?IsClosed@cKeyFrameCurve@@QAEPADPAD@Z  01094e60  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?GetPoint@cKeyFrameCurve@@QAEXMAAVhkVector4_s0109_4510@@@Z  01094e80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?GetPoint@cKeyFrameCurve@@QAEXMAAVhkVector4_s00b6_5b10@@@Z  01094e80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  _FUN_01097130@8  01097130  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getPositionAndVelocities@hkFixedRigidMotion_s0109_7170@@UAEXPAVhkRigidMotion_s0109_0a70@@@Z  01097280  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getEntities@hkConstraintChainInstanceAction_s0109_7170@@UAEXAAV?$hkArray_s0109_b490@PAVhkEntity_s0109_7170@@@@@Z  01097340  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getClosestPoints@hkCachingShapePhantom_s0109_7170@@UAEXAAVhkCdPointCollector_s0109_7170@@@Z  01097690  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getPenetrations@hkCachingShapePhantom_s0109_7170@@UAEXAAVhkCdBodyPairCollector_s0109_7170@@@Z  01097700  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?isOverlappingCollidableAdded@hkCachingShapePhantom_s0109_7170@@UAE?AVhkBool_s0109_7170@@PAVhkCollidable_s0109_7170@@@Z  01097780  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?removeOverlappingCollidable@hkCachingShapePhantom_s0109_7170@@UAEXPAVhkCollidable_s0109_7170@@@Z  010977d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?isOverlappingCollidableAdded@hkCachingShapePhantom_s0109_7170@@UAE?AVhkBool_s0109_7170@@PAUhkCollidable_s0108_b2f0@@@Z  01097780  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?removeOverlappingCollidable@hkCachingShapePhantom_s0109_7170@@UAEXPAUhkCollidable_s0108_b2f0@@@Z  010977d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?updateShapeCollectionFilter@hkCachingShapePhantom_s0109_7170@@UAEXXZ  01097880  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?setMass@hkBoxMotion_s0109_8120@@UAEXM@Z  01098120  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  _FUN_010992e0@8  010992e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -44,16 +44,16 @@
 ../src/game/Havok/_at_01090000.cpp  ?hkEntityFireEntityDeactivated@@YAXPAVhkEntity_s0109_e730@@@Z  0109e790  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkEntityFireCollisionConfirmed@@YAXPAVhkEntity_s0109_e730@@PAX@Z  0109e850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeIsland@@YAXPAVhkWorld_s0109_fd50@@PAVhkSimulationIsland_s0109_fd50@@@Z  0109fd50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?addOverlappingCollidable@hkCachingShapePhantom_s0109_7170@@UAEXPAVhkCollidable_s0109_7170@@@Z  010978f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?addOverlappingCollidable@hkCachingShapePhantom_s0109_7170@@UAEXPAUhkCollidable_s0108_b2f0@@@Z  010978f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?finishLoadedObject_hkCachingShapePhantom@@YAXPAX@Z  01097a60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ??1hkCachingShapePhantom_s0109_7170@@UAE@XZ  01097ab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?clone@hkCachingShapePhantom_s0109_7170@@UBEPAVhkPhantom_s0109_7170@@XZ  01097b20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?clone@hkCachingShapePhantom_s0109_7170@@UBEPAVhkPhantom_s0108_b2f0@@XZ  01097b20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getRuntimeInfo@hkBreakableConstraintData_s0109_7170@@UBEXVhkBool_s0109_7170@@AAUhkConstraintRuntimeInfo_s0109_7170@@@Z  01097d40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?FUN_0109c4f0@@YAHPAUStepIn_s0109_c4f0@@PAUStepHeader_s0109_c4f0@@PAPAUStepPool_s0109_c4f0@@@Z  0109c4f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldCallbackUtil_fireInactiveEntityMoved_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkEntity_s0109_f870m@@@Z  0109f870  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?addConstraintInfo@hkSimpleConstraintOwner_s0109_f870m@@UAEXPAUhkConstraintInstance_s0109_f870m@@AAUhkConstraintInfo_s0109_f870m@@@Z  0109f9c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeAttachedAgentsConnectingTheEntityAndAFixedPartnerEntityPlus_f870m@@YAXAAUhkAgentNnTrack_s0109_f870m@@PAVhkEntity_s0109_f870m@@0H@Z  0109fab0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeIslandFromDirtyList_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkSimulationIsland_s0109_f870m@@@Z  0109fb40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeIslandFromDirtyList_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkSimulationIsland_s010a_32c0@@@Z  0109fb40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeAttachedActionsFromFixedIsland_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkEntity_s0109_f870m@@AAV?$hkArray_s0109_f870m@PAVhkAction_s0109_f870m@@@@@Z  0109fc70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_removeAttachedConstraints_f870m@@YAXPAVhkEntity_s0109_f870m@@AAV?$hkArray_s0109_f870m@PAUhkConstraintInstance_s0109_f870m@@@@@Z  0109fdd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_internalActivateIsland_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkSimulationIsland_s0109_f870m@@@Z  0109ff50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01090000.cpp  ?hkWorldOperationUtil_internalActivateIsland_f870m@@YAXPAVhkWorld_s0109_f870m@@PAVhkSimulationIsland_s010a_32c0@@@Z  0109ff50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

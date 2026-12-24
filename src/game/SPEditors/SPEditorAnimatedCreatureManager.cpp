@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_15fd918[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -40,6 +39,9 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/MathUtilities.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 struct cSPEditorAnimatedCreatureData_s0059_ac50 {  // defined in SPEditors/SmallFunctions.cpp
     void SetPreserveHeight(bool);  // 0x0059ac50
 };
@@ -70,7 +72,6 @@ struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp
     void SelectPending(unsigned int);  // 0x00a006f0
 };
 struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cModelListObj;
 void ReplaceModelsWithCopies(cModelListObj*);  // 0x0046b460
 struct cRetailSkinPart;
@@ -218,7 +219,7 @@ struct rbtree_iterator_s0059_b4b0 {
     rbtree_iterator_s0059_b4b0() : mpNode(0) {}
     explicit rbtree_iterator_s0059_b4b0(rbtree_node_s0059_b4b0<K, V>* p) : mpNode(p) {}
     rbtree_iterator_s0059_b4b0(const rbtree_iterator_s0059_b4b0& x) : mpNode(x.mpNode) {}
-    rbtree_iterator_s0059_b4b0& operator++() { mpNode = (rbtree_node_s0059_b4b0<K, V>*)RBTreeIncrement(mpNode); return *this; }
+    rbtree_iterator_s0059_b4b0& operator++() { mpNode = (rbtree_node_s0059_b4b0<K, V>*)RBTreeIncrement((RBNode *)mpNode); return *this; }
     bool operator==(const rbtree_iterator_s0059_b4b0& x) const { return mpNode == x.mpNode; }
     bool operator!=(const rbtree_iterator_s0059_b4b0& x) const { return mpNode != x.mpNode; }
     K& operator*() const { return mpNode->mValue.first; }
@@ -226,7 +227,6 @@ struct rbtree_iterator_s0059_b4b0 {
 }
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeParent,
                                       eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor, int insertionSide);  // 0x009216a0
-eastl::rbtree_node_base_s0059_b4b0* RBTreeIncrement(const eastl::rbtree_node_base_s0059_b4b0* pNode);       // 0x00921580
 void RBTreeErase(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor);  // 0x00921880
 namespace eastl {
 template <typename K, typename V>
@@ -916,6 +916,10 @@ public:
     EA::AutoRefCount_s0059_c4c0<cSPEditorAnimationManager_s0059_c4c0> mAnimManager;   // +0x3c
     EA::AutoRefCount_s0059_c4c0<cIModelWorld_s0059_c4c0>              mModelWorld;    // +0x40
     uint32_t                                    mCurrentID;     // +0x44
+ public:
+    void Init(void* pModelWorld, bool flag);          // 0x0059c060
+    bool HandleAnimatedEvent(void* e);                // 0x0059d300
+    void Update(unsigned int msec);
 };
 }
 template class eastl::map_s0059_c4c0<uint32_t, EA::AutoRefCount_s0059_c4c0<SP::cSPEditorAnimatedCreatureData_s0059_c4c0> >;
@@ -941,14 +945,6 @@ protected:
 };  // namespace EA
 }
 namespace SP {
-class cSPEditorAnimatedCreatureManager_s0059_d300 : public EA::RefCountVTemplate_s0059_d300<int> {
-public:
-    void Init(void* pModelWorld, bool flag);          // 0x0059c060
-    bool HandleAnimatedEvent(void* e);                // 0x0059d300
-    void Update(unsigned int msec);                   // 0x0059d610
-    bool IsPlayingAnimation(unsigned int id);         // 0x0059cd20
-    char pad_10[0x48 - 0x10];
-};
 }
 namespace SP {
 struct AnimRequest;
@@ -1039,7 +1035,6 @@ struct RBNode {
 };
 }
 namespace SP {
-extern void  RBTreeIncrement(void* node);                             // 0x00921580
 }
 namespace SP {
 extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst) throw(...);           // 0x0062ffd0
@@ -1115,7 +1110,7 @@ struct AnimContext {
 // ---- items of slice s0059d300 end
 
 // stand-ins for the vector helpers moved from slice s00599c40
-struct Vector3_s0059ab70 { float x, y, z; };
+namespace sp7a0 { struct Vec_s005ab7a0 { float x, y, z; }; } using ::sp7a0::Vec_s005ab7a0;
 union FloatBits_s0059ab70 { float f; uint32_t i; };
 static inline bool IsFiniteInline_s0059ab70(float f)
 {
@@ -1125,7 +1120,7 @@ static inline bool IsFiniteInline_s0059ab70(float f)
 }
 
 // @ 0x0059ab70
-int IsFiniteVector_s0059ab70(const Vector3_s0059ab70& v)
+int IsValidDirection_s005ab7a0(const Vec_s005ab7a0& v)
 {
     if (IsFiniteInline_s0059ab70(v.x) && IsFiniteInline_s0059ab70(v.y) && IsFiniteInline_s0059ab70(v.z))
         return 1;
@@ -1134,13 +1129,13 @@ int IsFiniteVector_s0059ab70(const Vector3_s0059ab70& v)
 
 struct cSmoothedVector_s0059ac60 {
     char pad0[0x58];
-    Vector3_s0059ab70 mTarget;                                              // +0x58
-    Vector3_s0059ab70 mCurrent;                                             // +0x64
-    void SetTarget(const Vector3_s0059ab70& v, bool immediate);              // 0x0059ac60
+    Vec_s005ab7a0 mTarget;                                              // +0x58
+    Vec_s005ab7a0 mCurrent;                                             // +0x64
+    void SetTarget(const Vec_s005ab7a0& v, bool immediate);              // 0x0059ac60
 };
 
 // @ 0x0059ac60
-void cSmoothedVector_s0059ac60::SetTarget(const Vector3_s0059ab70& v, bool immediate)
+void cSmoothedVector_s0059ac60::SetTarget(const Vec_s005ab7a0& v, bool immediate)
 {
     mTarget = v;
     if (immediate)
@@ -1302,7 +1297,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_b4b0::Init(SP::cIModelWorld_s005
     mAnimWorld = (SP::cISPCreatureAnimWorld_s0059_b4b0*)(*(GetEditorFn*)(*(char**)pProps + 0x20))(pProps, L"Editor");
     if (!mAnimWorld)
         return;
-    if (*(int*)(*(int*)(*(int*)g_15fd918 + 0x3c) + 0x118) != 0) {
+    if (*(int*)(*(int*)(*(int*)((char*)&SP::sAppProperties) + 0x3c) + 0x118) != 0) {
         void* p2 = ShadowWorld();
         typedef void (__thiscall* NotifyFn)(void*, unsigned int);
         NotifyFn notify = *(NotifyFn*)(*(char**)p2 + 0x3c);
@@ -1667,7 +1662,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::ResetCreature(uint32_t id)
 }
 
 // @ 0x0059d300
-bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* e)
+bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::HandleAnimatedEvent(void* e)
 {
     SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* self =
         (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)this;
@@ -1739,7 +1734,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* 
 }
 
 // @ 0x0059d610
-void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
+void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::Update(unsigned int msec)
 {
     // Two independent msec->seconds conversions (float and double) as emitted.
     float lim = SP::kFMaxDelta;
@@ -1773,7 +1768,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
     // --- Phase 2: step each live creature's inner animation.
     for (SP::RBNode* n = *(SP::RBNode**)((char*)this + 0x10);
          n != (SP::RBNode*)((char*)this + 0x0c);
-         n = ((IncFn)&SP::RBTreeIncrement)(n)) {
+         n = ((IncFn)&RBTreeIncrement)(n)) {
         SP::CreatureData* c = *(SP::CreatureData**)((char*)n + 0x14);
         if (c != 0) {
             if (c->mpModelObj != 0) *(int*)((char*)c->mpModelObj + 0x54) = 2;
@@ -1790,7 +1785,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
     // --- Phase 4: recompute each creature's yaw from its transform.
     for (SP::RBNode* n = *(SP::RBNode**)((char*)this + 0x10);
          n != (SP::RBNode*)((char*)this + 0x0c);
-         n = ((IncFn)&SP::RBTreeIncrement)(n)) {
+         n = ((IncFn)&RBTreeIncrement)(n)) {
         SP::CreatureData* c = *(SP::CreatureData**)((char*)n + 0x14);
         if (c == 0) continue;
         if (c->mpModelObj == 0) continue;

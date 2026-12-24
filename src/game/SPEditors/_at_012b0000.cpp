@@ -7,6 +7,9 @@
 // ---- globals this file writes (addresses are in the identifiers) ------------
 #include "SP/LoadSaveHelp.h"
 #include "EA/Hash/HashString.h"
+#include "SP/GameNounManagerHelpers.h"
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+void NoOp(void);
 extern unsigned int g_015faa1c;  // 0x015faa1c
 extern unsigned int g_015fa9b4;  // 0x015fa9b4
 extern unsigned int g_015fac94;  // 0x015fac94
@@ -47,9 +50,9 @@ extern "C" void FUN_00675ff0();
 extern "C" void FUN_00676140();
 extern "C" void FUN_006761f0();
 extern "C" void FUN_00676540();
-extern "C" void FUN_00692ca0();
-extern "C" void FUN_00b1fbf0();
-extern "C" void FUN_00c2e4e0();
+
+
+
 extern "C" void FUN_00f27200();
 extern "C" char g_1529330[];
 extern "C" char g_152936c[];
@@ -123,8 +126,8 @@ void FUN_012b4700() { g_015fc2a8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 void __cdecl CrossGameData_InitProps()
 {
     const unsigned int z      = 0;
-    const unsigned int DefOff = (int)FUN_00692ca0;   // Simulator::Attribute::DefaultOffset
-    const unsigned int Ser    = (int)FUN_00c2e4e0;   // UTFWin::ILayoutElement::SetSerializer
+    const unsigned int DefOff = (int)Info_AddOffset;   // Simulator::Attribute::DefaultOffset
+    const unsigned int Ser    = (int)NoOp;   // UTFWin::ILayoutElement::SetSerializer
     const unsigned int Clear  = (int)ClearBuffer;   // ?ClearBuffer@@YAXPAPAC@Z
     const unsigned int Get    = (int)FUN_00676140;
     const unsigned int Set    = (int)FUN_00675790;
@@ -138,7 +141,7 @@ void __cdecl CrossGameData_InitProps()
     d.defOffset = DefOff;
     d.getter = (int)FUN_00676540; d.setter = (int)FUN_00f27200;
     d.serializer = Ser; d.clearBuffer = Clear;
-    d.fn34 = (int)FUN_00b1fbf0; d.fn38 = (int)FUN_00675ff0;
+    d.fn34 = (int)SP::AlwaysTrue; d.fn38 = (int)FUN_00675ff0;
     d.offset = 0x24;
     *(PropDesc_s012b4a70*)g_1529330 = d;
 
@@ -196,3 +199,40 @@ void FUN_012b5980() { g_015fc824 = EA::Hash::FNV1_String8("CalloutSample2", 0x81
 void FUN_012b5c70() { g_015fca8c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b5c90
 void FUN_012b5c90() { g_015fca24 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// Globals this file owns
+unsigned int g_015fa9b4;   // 0x015fa9b4
+unsigned int g_015faa1c;   // 0x015faa1c
+unsigned int g_015fac2c;   // 0x015fac2c
+unsigned int g_015fac94;   // 0x015fac94
+unsigned int g_015faea4;   // 0x015faea4
+unsigned int g_015faf0c;   // 0x015faf0c
+unsigned int g_015fb11c;   // 0x015fb11c
+unsigned int g_015fb198;   // 0x015fb198
+unsigned int g_015fb3bc;   // 0x015fb3bc
+unsigned int g_015fb424;   // 0x015fb424
+unsigned int g_015fb634;   // 0x015fb634
+unsigned int g_015fb69c;   // 0x015fb69c
+unsigned int g_015fb8b0;   // 0x015fb8b0
+unsigned int g_015fb918;   // 0x015fb918
+unsigned int g_015fbb30;   // 0x015fbb30
+unsigned int g_015fbb98;   // 0x015fbb98
+unsigned int g_015fbdac;   // 0x015fbdac
+unsigned int g_015fbe14;   // 0x015fbe14
+unsigned int g_015fc028;   // 0x015fc028
+unsigned int g_015fc090;   // 0x015fc090
+unsigned int g_015fc2a8;   // 0x015fc2a8
+unsigned int g_015fc314;   // 0x015fc314
+unsigned int g_015fc524;   // 0x015fc524
+unsigned int g_015fc58c;   // 0x015fc58c
+unsigned int g_015fc7a0;   // 0x015fc7a0
+unsigned int g_015fc808;   // 0x015fc808
+unsigned int g_015fc810;   // 0x015fc810
+unsigned int g_015fc824;   // 0x015fc824
+unsigned int g_015fc834;   // 0x015fc834
+unsigned int g_015fca24;   // 0x015fca24
+unsigned int g_015fca8c;   // 0x015fca8c
+extern "C" char g_1529330[60] = {0};   // 0x01529330
+extern "C" char g_152936c[60] = {0};   // 0x0152936c
+extern "C" char g_15293a8[60] = {0};   // 0x015293a8
+extern "C" char g_15293e4[60] = {0};   // 0x015293e4

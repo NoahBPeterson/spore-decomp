@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SmallFunctions.cpp  ??0FV_004b62a0@@QAE@ABU0@@Z  004b62a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ??0PaintFixedVector@@QAE@ABU0@@Z  004b62a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?SetFactoryRegistry2@@YAXPAUFactoryRegistry@@@Z  0067cb90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?SetAudioGlobal@@YAXPAUIAudioSystem@@@Z  0067cc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?SetMovieGlobal@@YAXPAUIMovie@@@Z  0067cc10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -12,7 +12,7 @@
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_0067e090  0067e090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?FreeProfBuckets@EaTable@@QAEXPAXI@Z  0068fb70  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?FUN_00692ea0@C3_s0069_2ea0@@QAEHXZ  00692ea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPEngine/SmallFunctions.cpp  ?OnMouseWheel@CInputState_s0069_7b20@@QAEXMMM@Z  00697b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?OnMouseWheel@LocalInputState@@QAEXMMM@Z  00697b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0760  006a0760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0a00  006a0a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0a70  006a0a70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -27,7 +27,7 @@
 ../src/game/SPEngine/SmallFunctions.cpp  ?IsCapturing@cInputManager_s006c_1100@@QAE_NXZ  006c1100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?f@S_006e54c0@@QAEHXZ  006e54c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?GetPos@cGameData_s006e_64f0@@QAEPAMXZ  006e64f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SmallFunctions.cpp  ?LoadFrom@Model98_s006e_7410@@QAEXPAURefObj@@@Z  006e7410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?LoadFrom@Model98@@QAEXPAURefObj@@@Z  006e7410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?FUN_006e87e0@cOwnerObject_s006e_87e0@@QAEPAVcSpatialObject@@XZ  006e87e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  @FUN_006eea10@4  006eea10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?FUN_006f2f20@@YG_NHHHH@Z  006f2f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -49,5 +49,5 @@
 ../src/game/SPEngine/SmallFunctions.cpp  ?get@S_007c3cd0@@QAEHXZ  007c3cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?SetColor1@Viewer_s007c_3d00@@QAEXABUV4_@@@Z  007c3d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?InitCheatManager@@YAXXZ  007c79e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SmallFunctions.cpp  ?assign@P_007d4590@@QAEAAU1@PAUO_007d4590@@@Z  007d4590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?Assign@FxPtr@@QAEAAU1@PAUO_007d4590@@@Z  007d4590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?Configure@cTelemetry_s007e_af20@@QAEX_N@Z  007eaf20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

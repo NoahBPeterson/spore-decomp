@@ -1,2 +1,14 @@
 016c8eb0 gTerrainEditor
 016c8ebc gActiveTerrainSphere
+01471064 g_fHalf
+01667bac SP::Pollen::gEmptyString16
+01667bac SP::gEmptyString16
+01667bac Simulator::gEmptyString16
+01667bac mig_006755c0::gEmptyString16
+01667bac migrated_bad7a0::gEmptyString16
+01667bac ns_f447f0::gEmptyString16
+01667bac s005419c0::gEmptyString16
+01667bac s00545220::gEmptyString16
+01667bac s00546f80::gEmptyString16
+01667bac s00f04140_ns::eastl_s4140::gEmptyString16
+01667bac s00f38330::gEmptyString16

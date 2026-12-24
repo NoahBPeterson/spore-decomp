@@ -660,7 +660,6 @@ extern "C" void __cdecl free_two_00c2e4e0(void* b, void* a);   // 0x00c2e4e0
 extern "C" void Handler_FuncInfo(int funcinfo);
 
 // type-name tags passed to the tagged deallocators.
-extern "C" const char g_tag13ebc58[];   // 0x013ebc58  "App"
 extern "C" const char g_tag1411ab4[];   // 0x01411ab4  "App/ConfigManager/ResolutionInfo"
 extern "C" const char g_tag13f1fdc[];   // 0x013f1fdc
 extern "C" const char g_tag1412ecc[];   // 0x01412ecc
@@ -850,15 +849,16 @@ void Unwind_01215ef0_handler()
 {
     Handler_FuncInfo(0x01503e7c);
 }
+extern "C" const char kAppZoneName[];
 
 // @ 0x01215f30  (four tagged deletes, four destructor thunks, FuncInfo 0x01503ecc and 0x01503f28)
 void Unwind_01215f30(Frame fp)
 {
-    Del(fp, 0x10, g_tag13ebc58);
+    Del(fp, 0x10, kAppZoneName);
     Clean<T_7a9610>(fp, 0x14);
-    Del(fp, -0x54, g_tag13ebc58);
+    Del(fp, -0x54, kAppZoneName);
     Clean<T_7d4660>(fp, -0x4c);
-    Del(fp, 0x10, g_tag13ebc58);
+    Del(fp, 0x10, kAppZoneName);
     Clean<T_73a820>(fp, 0x10);
     Clean<T_73a820>(fp, -0x24);
 }
@@ -964,12 +964,12 @@ void Unwind_01216810(Frame fp)
 // @ 0x01216890  (six tagged deletes, FuncInfo 0x015047c0)
 void Unwind_01216890(Frame fp)
 {
-    Del(fp, -0x10, g_tag13ebc58);
-    Del(fp, -0x10, g_tag13ebc58);
-    Del(fp, -0x10, g_tag13ebc58);
-    Del(fp, -0x10, g_tag13ebc58);
-    Del(fp, -0x10, g_tag13ebc58);
-    Del(fp, 0x04, g_tag13ebc58);
+    Del(fp, -0x10, kAppZoneName);
+    Del(fp, -0x10, kAppZoneName);
+    Del(fp, -0x10, kAppZoneName);
+    Del(fp, -0x10, kAppZoneName);
+    Del(fp, -0x10, kAppZoneName);
+    Del(fp, 0x04, kAppZoneName);
 }
 
 // @ 0x01216960 (source in src/game/SPEngine/SPAppSystem.cpp)
@@ -1252,3 +1252,13 @@ void __cdecl FUN_0121a600() {}
 void __cdecl FUN_0121a620() {}
 // @ 0x0121a680
 void __cdecl FUN_0121a680() {}
+
+// Globals this file owns
+volatile uint32_t g_1633b78;   // 0x01633b78
+extern "C" const char g_tagUI140d6d0[] = "Graphics/ModelManager/Animations";   // 0x0140d6d0
+extern "C" const char g_tag1411ab4[] = "App/ConfigManager/ResolutionInfo";   // 0x01411ab4
+extern "C" const char g_tag14147e0[] = "ArgScript/VolumeSet";   // 0x014147e0
+extern "C" const char g_tag14147f4[] = "ArgScript/VolumeMaterial";   // 0x014147f4
+extern "C" const char g_tag1414810[] = "ArgScript/VolumeSliceSpacing";   // 0x01414810
+extern "C" const char g_tag1414830[] = "ArgScript/VolumeColor";   // 0x01414830
+extern "C" const char g_tag1414848[] = "ArgScript/VolumeAlpha";   // 0x01414848

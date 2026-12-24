@@ -34,7 +34,7 @@ typedef signed int     i32;
 #define VT(p)   (*(void***)(p))
 
 // Sibling-module helpers called by name (definitions live in other translation units).
-u32   __cdecl FUN_00b7c770();                                     // 0x00b7c770
+u32   __cdecl GetSelectedObj();                                     // 0x00b7c770
 extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...);  // 0x00b7c810
 extern "C" void* __cdecl CivModeStrategy() throw(...);                                     // 0x00cf74c0
 
@@ -172,7 +172,7 @@ bool FUN_00cf0e10()
 // @ 0x00cf0eb0
 void __stdcall FUN_00cf0eb0(u32 param_1)
 {
-    if (FUN_00b7c770() == param_1)
+    if (GetSelectedObj() == param_1)
         cSPPieMenu_HideUTFMenu(1);
 }
 

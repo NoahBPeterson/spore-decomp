@@ -145,44 +145,44 @@ PropDesc gHitSpherePropDesc;
 extern uint8_t g_TribeGameMode;                                  // 0x01654c02
 extern "C" void* g_01699998;                                         // 0x01699998
 extern "C" void* g_TribeCullExtents;                                 // 0x0157c3b4
-struct PlanetModelT {
+struct cPlanetModel_s00b7e3e0 {
     int     ClassifyPoint(const Vector3* dir);                               // 0x00b82fc0 (ret 4)
     Vector3 SurfacePoint(const Vector3& dir);                                // 0x00b81630 (ret 8, sret)
-    bool    IsWaterPoint(const Vector3* pos);                                // 0x00b7e3e0 (ret 4)
+    bool IsWaterPoint(float *pos);                                // 0x00b7e3e0 (ret 4)
     Quaternion BuildSurfaceOrientation(const Vector3& pos);                  // 0x00b7f190 (ret 4, sret)
 };
 struct RefCounted {
-    virtual int   AddRef();                 // +0x00
-    virtual void  Release();                // +0x04
-    virtual void  r08();                    // +0x08
-    virtual void  r0c();                    // +0x0c
-    virtual void  r10();                    // +0x10
-    virtual void  r14();                    // +0x14
-    virtual void  r18();                    // +0x18
-    virtual void  r1c();                    // +0x1c
-    virtual void  r20();                    // +0x20
-    virtual void  r24();                    // +0x24
-    virtual void  r28();                    // +0x28
-    virtual void* GetPosition();            // +0x2c
-    virtual void  r30();                    // +0x30
-    virtual void  r34();                    // +0x34
-    virtual void  r38();                    // +0x38
-    virtual void  r3c();                    // +0x3c
-    virtual void  r40();                    // +0x40
-    virtual void  r44();                    // +0x44
-    virtual void  r48();                    // +0x48
-    virtual void  r4c();                    // +0x4c
-    virtual void  r50();                    // +0x50
-    virtual void  r54();                    // +0x54
-    virtual void* v58();                    // +0x58
-    virtual void* v5c(void* out);           // +0x5c
-    virtual void  v60();                    // +0x60
+    virtual int   AddRef() = 0;                 // +0x00
+    virtual void  Release() = 0;                // +0x04
+    virtual void  r08() = 0;                    // +0x08
+    virtual void  r0c() = 0;                    // +0x0c
+    virtual void  r10() = 0;                    // +0x10
+    virtual void  r14() = 0;                    // +0x14
+    virtual void  r18() = 0;                    // +0x18
+    virtual void  r1c() = 0;                    // +0x1c
+    virtual void  r20() = 0;                    // +0x20
+    virtual void  r24() = 0;                    // +0x24
+    virtual void  r28() = 0;                    // +0x28
+    virtual void* GetPosition() = 0;            // +0x2c
+    virtual void  r30() = 0;                    // +0x30
+    virtual void  r34() = 0;                    // +0x34
+    virtual void  r38() = 0;                    // +0x38
+    virtual void  r3c() = 0;                    // +0x3c
+    virtual void  r40() = 0;                    // +0x40
+    virtual void  r44() = 0;                    // +0x44
+    virtual void  r48() = 0;                    // +0x48
+    virtual void  r4c() = 0;                    // +0x4c
+    virtual void  r50() = 0;                    // +0x50
+    virtual void  r54() = 0;                    // +0x54
+    virtual void* v58() = 0;                    // +0x58
+    virtual void* v5c(void* out) = 0;           // +0x5c
+    virtual void  v60() = 0;                    // +0x60
 };
 struct SimSerializable {
-    virtual void  w00();
-    virtual void  w04();
-    virtual void  w08();
-    virtual void  w0c();
+    virtual void  w00() = 0;
+    virtual void  w04() = 0;
+    virtual void  w08() = 0;
+    virtual void  w0c() = 0;
 };
 struct cGameData : RefCounted, SimSerializable {
     cGameData();                                        // 0x00b18660
@@ -211,7 +211,7 @@ struct CompactObj {
     char mTail[0x18];                       // total 0x1c
 };
 struct cSpatialObject {
-    virtual void s00();
+    virtual void s00() = 0;
     cSpatialObject();                                   // 0x00c89630
     ~cSpatialObject();                                  // 0x00c8a420
     void  SetLocalExtents(void* ext, float radius);     // 0x00c89160
@@ -234,7 +234,7 @@ struct cSpatialObject {
     CompactObj mSub;                                    // +0x0b8 (abs +0x0ec)
 };
 struct cCombatant {
-    virtual void c00();
+    virtual void c00() = 0;
     cCombatant();                                       // 0x00bfd4e0
     ~cCombatant();                                      // 0x00bfcd00
     void* Cast(int type);                               // 0x00bfc380
@@ -281,7 +281,7 @@ struct cTribeHut : cGameData, cSpatialObject, cInteractionTarget, cCombatant {
     char  mPad23c[4];
     cGonzagoTimer mTimer;                               // +0x240
 };
-struct EventMgr {
+namespace SP { class cGameViewManager { public:
 virtual void h00();
 virtual void h04();
 virtual void h08();
@@ -307,8 +307,8 @@ virtual void h54();
 virtual void h58();
 virtual void h5c();
     virtual void h60(int id, void* a, void* b);                   // +0x60
-};
-EventMgr* __cdecl FUN_00b3d240();                                // 0x00b3d240
+}; } using ::SP::cGameViewManager;
+namespace SP { cGameViewManager* __cdecl GameViewManager(); } using ::SP::GameViewManager;                                // 0x00b3d240
 int   __stdcall GetPlayerEmpireID(int a, void* b, int c);       // 0x01021090
 // ---- items of slice s00c9afb0 end
 
@@ -465,7 +465,7 @@ struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadi
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
-bool  FUN_0059ab70(const void* p);                   // 0059ab70
+namespace sp7a0 { bool  IsValidDirection_s005ab7a0(const void* p); } using ::sp7a0::IsValidDirection_s005ab7a0;                   // 0059ab70
 class cTribeTool {
 public:
     // --- vtable (this+0x00)
@@ -859,7 +859,7 @@ struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float 
 struct S00bc97f0 { };  // Stimuli::Add
 struct S00c11480 { bool __thiscall FUN_00c11480(void* pPos, float fRange, float fScale); };  // CreatureBase::IsWithinSight
 struct S00c0d560 { };
-void*       GetActivePlanet();                                        // 01021260
+namespace SP { void* GetActivePlanet(); }
 struct S00c8ea40 { };                  // on the noun
 struct SPlanet00c7 {
     void  __thiscall FUN_00c71370(void* pObj);                        // 00c71370
@@ -901,7 +901,7 @@ void cGameData::TribalEvent(int arg)
 {
     IsDestroyed((void*)arg);
     char local[12];
-    FUN_00b3d240()->h60(0x498ef27,
+    GameViewManager()->h60(0x498ef27,
         ((RefCounted*)((char*)this - 0xec))->GetPosition(),
         ((RefCounted*)((char*)this - 0xec))->v5c(local));
 }
@@ -921,7 +921,7 @@ void cTribeHut::UpdateEmpireColor()
     cGameData::Func80();
     if (SP::GetCurrentGameMode() == SP::kTribeMode)
         return;
-    if (!((PlanetModelT*)SP::PlanetModel())->IsWaterPoint((const Vector3*)GetPosition()))
+    if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->IsWaterPoint((float *)((const Vector3*)GetPosition())))
         return;
     mSub.k18(mf04, GetPlayerEmpireID(0, &g_01699998, 0));
 }
@@ -1075,7 +1075,7 @@ uint32_t cTribeTool::GetToolPosition(void* pOut)
     float* p = (float*)FUN_0059aed0(&tmp[0], &gDefaultResourceKey, (void*)key);
     v[0] = p[0]; v[1] = p[1]; v[2] = p[2];
     float* dst = (float*)pOut;
-    if (FUN_0059ab70(&v[0])) {
+    if (IsValidDirection_s005ab7a0(&v[0])) {
         dst[0] = v[0]; dst[1] = v[1]; dst[2] = v[2];
     } else {
         dst[0] = ((const float*)&gDefaultResourceKey)[0];
@@ -1292,7 +1292,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
     {
-        void* const pPlanet = GetActivePlanet();
+        void* const pPlanet = SP::GetActivePlanet();
         if (pPlanet != 0)
         {
             void* const pObj = ((S_s00c8_ea40*)mpNoun)->FUN_00c8ea40();

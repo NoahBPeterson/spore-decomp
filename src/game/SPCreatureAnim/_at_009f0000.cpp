@@ -25,7 +25,6 @@ void* gBehaviorGroupTree;
 // unnamed retail callees and globals (address in the comment)
 extern "C" const float g_014853e0;          // 0x014853e0
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
-extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
 extern "C" const float g_013f11c8;          // 0x013f11c8
 extern "C" const float g_01485378;          // 0x01485378
 #ifndef S009F9B40_H
@@ -36,6 +35,8 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct V3;
+void QuatFromVectors(V3 *, V3 const *, V3 const *, V3 const *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x0099c970
@@ -115,7 +116,6 @@ extern "C" void fn_009fa310(AnimLayout* owner, AnimLayout* self);   // 0x009FA31
 extern "C" void fn_009f9e20(AnimLayout* owner, AnimLayout* self);   // 0x009F9E20
 extern "C" void fn_009fa170(AnimLayout* self);                      // 0x009FA170
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
-extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
 extern "C" const float g_013f11c8;          // 0x013f11c8
 extern "C" const float g_01485378;          // 0x01485378
 // ---- items of slice s009f9b40 end
@@ -706,7 +706,7 @@ void fn_009fa310(AnimLayout* owner, AnimLayout* self)
         M[1] = m1;
         M[2] = m2;
 
-        fn_009ac7a0(D, vc, M, 0);
+        QuatFromVectors((V3 *)D, (const V3 *)vc, (const V3 *)M, 0);
         self->m_quat[0] = D[0];
         self->m_quat[1] = D[1];
         self->m_quat[2] = D[2];

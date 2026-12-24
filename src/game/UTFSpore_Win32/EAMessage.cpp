@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EAMessage.cpp
 // Object file: UTFSpore_Win32/EAMessage.obj.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -34,7 +35,6 @@ typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBas
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* uninitialized_copy_Rec20(void* first, void* last, void* dst) throw(...);                        // 0x00951bb0
-extern void* CopyPtrArray(void* dst, const void* src, unsigned int bytes);                             // 0x011e0744
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
 
@@ -479,7 +479,7 @@ void MessageDeque::grow(unsigned int n, int side)
         const int front = ((char*)first - (char*)oldArray) >> 2;
         dest = newArray + (front + (side == 0 ? n : 0));
         if (oldArray)
-            CopyPtrArray(dest, first, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)first) + sizeof(Message*));
+            memcpy(dest, first, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)first) + sizeof(Message*));
         if (mpPtrArray)
             operator delete[](mpPtrArray);
         mpPtrArray = newArray;
@@ -487,7 +487,7 @@ void MessageDeque::grow(unsigned int n, int side)
     } else {
         dest = mpPtrArray + (((mnPtrArraySize - needed) >> 1) + (side == 0 ? n : 0));
         if (dest < mItBegin.mpCurrentArrayPtr)
-            CopyPtrArray(dest, mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));
+            memcpy(dest, mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));
         else
             memmove(dest + (usedCount - (((int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + (int)sizeof(Message*)) >> 2)),
                     mItBegin.mpCurrentArrayPtr, (unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(Message*));

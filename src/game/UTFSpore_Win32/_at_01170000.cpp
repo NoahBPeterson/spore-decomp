@@ -164,7 +164,7 @@ struct SampleFeeder {
     float mCoefB;
     void* mpSource;
     float* mpDst;
-    int SetSource(void* pSource, int nMode, int nAvailable);
+    int Write(void* pSource, int nMode, int nAvailable);
     int Read(float** ppDst, int nSamples);
     void SetCoefs(const float* pCoefs);
 };
@@ -1142,7 +1142,7 @@ int VoiceStream::Read(int* ppOut, int nSamples)
 
 // =============================================================== 0x01175f50
 // @ 0x01175f50
-int SampleFeeder::SetSource(void* pSource, int nMode, int nAvailable)
+int SampleFeeder::Write(void* pSource, int nMode, int nAvailable)
 {
     if (pSource == 0)
         return -1;
@@ -1533,3 +1533,6 @@ extern "C" int asn1_check_tlen_s0117e340(long* len, int* tag, int* cls, char* in
 // =============================================================== 0x0117f770
 
 // =============================================================== 0x0117f870
+
+// Globals this file owns
+int g_cb_mode;   // 0x016f16f0

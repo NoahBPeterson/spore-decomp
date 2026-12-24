@@ -12,5 +12,5 @@
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?StreamSSLSocket_Connect@@YIDPAX@Z  00950970  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Read@Sock@@QAEHHHE@Z  00950450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Write@Sock@@QAEHHHE@Z  009504d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Sprintf@Sock@@QAEPAHPBDPAX@Z  00950650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLSocket.cpp  ?AppendVSprintf@Sock@@QAEPAHPBDPAX@Z  00950650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ??0StreamSSLSocket@SSL@EA@@QAE@XZ  00950870  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

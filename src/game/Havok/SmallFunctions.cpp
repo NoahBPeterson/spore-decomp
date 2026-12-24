@@ -1,22 +1,22 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
-class hkVector4_s0109_60e0 { public: int a, b, c, d; };
-class hkMotion_s0109_60e0
+class hkVector4_s00ae_f610 { public: int a, b, c, d; };
+class hkBoxMotion_s0109_8120
 {
 public:
     // The vtable pointer occupies +0x00; padding keeps the two velocity vectors at
     // the retail offsets +0xd0 (linear) and +0xe0 (angular).
     char pad[0xcc];                            // +0x04 .. +0xcf (vptr at +0x00)
-    hkVector4_s0109_60e0 mLinear;              // +0xd0
-    hkVector4_s0109_60e0 mAngular;             // +0xe0
-    virtual void setLinearVelocity(const hkVector4_s0109_60e0& v);
-    virtual void setAngularVelocity(const hkVector4_s0109_60e0& v);
+    hkVector4_s00ae_f610 mLinear;              // +0xd0
+    hkVector4_s00ae_f610 mAngular;             // +0xe0
+    virtual void setLinearVelocity(const hkVector4_s00ae_f610& v);
+    virtual void setAngularVelocity(const hkVector4_s00ae_f610& v);
 };
 
 // @ 0x01088360
-void hkMotion_s0109_60e0::setLinearVelocity(const hkVector4_s0109_60e0& v) { mLinear = v; }
+void hkBoxMotion_s0109_8120::setLinearVelocity(const hkVector4_s00ae_f610& v) { mLinear = v; }
 
 // @ 0x01088390
-void hkMotion_s0109_60e0::setAngularVelocity(const hkVector4_s0109_60e0& v) { mAngular = v; }
+void hkBoxMotion_s0109_8120::setAngularVelocity(const hkVector4_s00ae_f610& v) { mAngular = v; }
 
 // @ 0x0108db30
 #pragma pack(push, 1)
@@ -25,12 +25,12 @@ struct cEmpire_s0108_db30 { char pad[0x70]; int field; void* GetShipList(); };
 void* cEmpire_s0108_db30::GetShipList() { return (void*)&field; }
 
 // @ 0x01097300
-class hkStackTracer
+class hkStackTracer_s0107
 {
 public:
     int getStackTrace(unsigned long* trace, int maxtrace);
 };
-int hkStackTracer::getStackTrace(unsigned long* trace, int maxtrace) { return 0; }
+int hkStackTracer_s0107::getStackTrace(unsigned long* trace, int maxtrace) { return 0; }
 
 // @ 0x010ccbc0
 #pragma pack(push, 1)

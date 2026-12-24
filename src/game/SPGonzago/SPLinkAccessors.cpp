@@ -281,3 +281,21 @@ SP::IdOffset * SP::LowerBoundId(SP::IdOffset * first, SP::IdOffset * last, unsig
     }
     return first;
 }
+
+// Globals this file owns
+extern "C" char g_147b6d4[] = "Simulator/cDramaManager";   // 0x0147b6d4
+extern "C" cSPVector3 g_1606b50;   // 0x01606b50
+extern "C" float g_1606d44[1] = {0};   // 0x01606d44
+extern "C" void * g_167eb40 = 0;   // 0x0167eb40
+extern "C" int g_169e394 = 0;   // 0x0169e394
+extern "C" float g_169e398 = 0;   // 0x0169e398
+extern "C" void * g_16c8eb4 = 0;   // 0x016c8eb4
+
+// Globals this file owns
+extern "C" cSPVector3 g_1606b50;   // 0x01606b50
+
+// constants and tables shared by many files, with the values the game starts with
+extern const float g_f1470f1c = 2.0f;                                      // 0x01470f1c
+char* g_016c7b88 = 0;                                                      // 0x016c7b88
+extern "C" char g_1654c10 = 0;                                             // 0x01654c10
+namespace eastl { void* gpEmptyBucketArray[2] = { 0, (void*)-1 }; }        // 0x0154df28

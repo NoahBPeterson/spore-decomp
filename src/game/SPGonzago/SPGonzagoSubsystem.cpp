@@ -9,8 +9,9 @@
 #include "SP/cSPPaletteItem.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_vt0dummy, g_vt1dummy;
-extern "C" char g_13ef094[], g_1461580[], g_1461578[];
+extern char g_vt0dummy;
+extern "C" char g_1461580[];
+extern "C" char g_1461578[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -26,7 +27,7 @@ struct GameModeObj
 {
     TrayData* GetData();         // 0x00a42730 (used by GetCurrentGameMode below)
 };
-extern char g_vt0dummy, g_vt1dummy;
+extern char g_vt0dummy;
 // ---- items of slice s00b5b540 end
 
 // @ 0x00b5b800
@@ -104,11 +105,12 @@ void cGonzagoSubsystem::PreGameModeTransition(int, int mode)
         ((void(__thiscall*)(void*))vt0[0x48 / 4])(this);
     }
 }
+extern "C" void* const kRefCountBaseVtbl[];
 
 // @ 0x00b5b960
 cGonzagoSubsystem::cGonzagoSubsystem()
 {
-    vt4 = (void**)g_13ef094;   // GmeRefCount base vtable
+    vt4 = (void**)kRefCountBaseVtbl;   // GmeRefCount base vtable
     _ReadWriteBarrier();
     m08 = 0;
     _ReadWriteBarrier();
@@ -124,5 +126,5 @@ cGonzagoSubsystem::cGonzagoSubsystem()
 cGonzagoSubsystem::~cGonzagoSubsystem()
 {
     vt0 = (void**)&g_vt0dummy;
-    vt4 = (void**)&g_vt1dummy;
+    vt4 = (void**)&kRefCountBaseVtbl;
 }

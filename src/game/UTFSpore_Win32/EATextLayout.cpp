@@ -273,7 +273,7 @@ public:
                               const uint32_t* pGlyphIndexArray, GlyphAttributes* pGlyphAttributes,
                               uint32_t nUnused1, uint32_t nUnused2, float fSpace,
                               bool bAdjustLastLine); // 0x0088fbc0
-    void UpdateFontSelection(const TextStyle* pTextStyle, Layout* pLayout,
+    void SetLayoutFonts(const TextStyle* pTextStyle, Layout* pLayout,
                              FontServer* pFontServer); // 0x0088ffa0
     unsigned int LayoutText(const TextRun* pRuns, int nRuns, unsigned int nStart,
                             unsigned int nEnd, const int32_t* pGlyphIndex,
@@ -848,7 +848,6 @@ struct InsertTag16 {};
 extern "C" {
 InsertIter16 InsertUninitCopy(const RunInfo* first, const RunInfo* last, RunInfo* dest, InsertTag16);  // 0x007f1890
 void InsertUninitFillN(RunInfo* dest, unsigned n, const RunInfo* value, InsertTag16);                 // 0x0088f820
-void FreeRawBlock(void*);                                                                              // 0x00f47380
 RunInfo* CopyRunInfo(RunInfo* first, RunInfo* last, RunInfo* result);                                 // 0x00c7ea30
 void FillRunInfo(RunInfo* first, RunInfo* last, const RunInfo* pValue);                               // 0x00898580
 void CopyBackwardRunInfo(RunInfo* first, RunInfo* last, RunInfo* result);                             // 0x00edba80
@@ -898,7 +897,7 @@ void RunInfoVector::DoInsertValues(RunInfo* position, uint32_t n, const RunInfo&
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((const int*)mpBegin)[-1] != 0)
-            FreeRawBlock(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -906,7 +905,7 @@ void RunInfoVector::DoInsertValues(RunInfo* position, uint32_t n, const RunInfo&
 }
 
 // @ 0x0088ffa0
-void Layout::UpdateFontSelection(const TextStyle* pTextStyle, Layout* pLayout, FontServer* pFontServer)
+void Layout::SetLayoutFonts(const TextStyle* pTextStyle, Layout* pLayout, FontServer* pFontServer)
 {
     if (!pLayout)
         pLayout = this;
@@ -1381,3 +1380,9 @@ namespace EA { namespace Text { int32_t g_glyphIndex[1024]; } }  // 0x016519cc
 namespace EA { namespace Text { int32_t g_glyphClusters[1021]; } }  // 0x016529d0
 namespace EA { namespace Text { uint8_t g_csText[52]; } }  // 0x016679d0
 namespace EA { namespace Text { ClusterArray g_runInfoPara; } }  // 0x01667a04
+
+// Globals this file owns
+namespace EA {
+namespace Text {
+TextStyle g_textStyleScratch;   // 0x0165d9d0
+}}

@@ -19,7 +19,7 @@ extern void  FUN_006c0fa0();                                                    
 #include "SP/cString.h"
 void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -34,11 +34,11 @@ struct LightMgr {
     u32 Create(u32 a, u32 b, int c, int d, int e, int f, int g, int h);
 };
 extern void  sub_11fb220(u32);                                // free
-extern void  sub_6c24b0(void*, void*, void*, int, int, int, const char*);
+extern void  RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
 // editor resources: a base with a virtual interface (vtable 0x13eb938) and a reference to an object released through
 // vtable slot 1; the destructors unwind through the reference member and the base, so they build EH frames
 struct EditorResourceBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     ~EditorResourceBase() {}
 };
 struct IEditorReleasable {
@@ -120,7 +120,7 @@ struct BakedFrameRec {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern u32   sub_928a30(u32, u32, int,int,int,int,int,int);   // create render object
 extern void  sub_11fb220(u32);                                // free
-extern void  sub_6c24b0(void*, void*, void*, int, int, int, const char*);
+extern void  RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
 extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
                                         void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
@@ -144,7 +144,7 @@ extern "C" void DestroyRenderObjects(u32* arr) throw(...)
     for (u32 i = 0; i < 4; ++i) {
         u32 p = arr[i];
         if (p != 0) {
-            ((MemPool*)g_lightManager)->Release(p);
+            ((LightMemPool*)g_lightManager)->Release(p);
             arr[i] = 0;
         }
     }
@@ -157,7 +157,7 @@ extern "C" void DestroySomeRenderObjects(u32* arr) throw(...)
         if (i == 1 || i == 3) {
             u32 p = arr[i];
             if (p != 0) {
-                ((MemPool*)g_lightManager)->Release(p);
+                ((LightMemPool*)g_lightManager)->Release(p);
                 arr[i] = 0;
             }
         }
@@ -225,8 +225,8 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     return this;
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreeFrames_006c24b0(void* memory);   // 0x00f47380
-struct FrameList_006c24b0 {
+extern "C++" __declspec(nothrow) void __cdecl ::operator delete[](void* memory);   // 0x00f47380
+struct FixedPtrVec {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
@@ -234,17 +234,17 @@ struct FrameList_006c24b0 {
     int* mpPool;   // +0x10
     int mPad;
     int mBuffer[16];   // +0x18
-    FrameList_006c24b0()
+    FixedPtrVec()
     {
         mpPool = mBuffer;
         mpEnd = mBuffer;
         mpBegin = mBuffer;
         mpCapacity = mBuffer + 16;
     }
-    ~FrameList_006c24b0()
+    ~FixedPtrVec()
     {
         if (mpBegin && mpBegin != mpPool)
-            FreeFrames_006c24b0(mpBegin);
+            ::operator delete[](mpBegin);
     }
     void DoInsertValue(int* position, const int& value);   // 0x0060a600
     void push_back(const int& value)
@@ -265,13 +265,13 @@ struct ArenaRecord_006c24b0 {
     int mObject[4];   // +0x08
     ArenaSlot_006c24b0 mSlots[4];   // +0x18
 };
-struct Arena_006c24b0 {
+struct rwArena {
     void AddObject(const void* object, unsigned int frame, const void* slots);   // 0x011e3300
 };
 struct ArenaResource_006c24b0 {
     virtual void AddRef();
     int mData[5];
-    Arena_006c24b0* mpArena;   // +0x18
+    rwArena* mpArena;   // +0x18
     int mRest[10];
     ArenaResource_006c24b0(void* source, int count, const int* frames, int frameCount, const char* name);   // 0x006c22b0
     static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
@@ -284,10 +284,10 @@ static inline const int* FindFrame_006c24b0(const int* first, const int* last, c
     return first;
 }
 // @ 0x006c24b0
-void sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* name)
+void RegisterKDTreeAsset(void* a, void* b, void* c, int count, int d, int e, const char* name)
 {
     const ArenaRecord_006c24b0* const records = (const ArenaRecord_006c24b0*)c;
-    FrameList_006c24b0 frames;
+    FixedPtrVec frames;
     const int* list;
     if (e < 0) {
         for (int i = 0; i < count; ++i) {
@@ -301,7 +301,7 @@ void sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* 
         list = (const int*)d;
     }
     ArenaResource_006c24b0* const resource = new ("Graphics") ArenaResource_006c24b0(b, count, list, e, name);
-    Arena_006c24b0* const arena = resource->mpArena;
+    rwArena* const arena = resource->mpArena;
     for (int i = 0; i < count; ++i) {
         ArenaRecord_006c24b0 record = records[i];
         arena->AddObject(record.mObject, record.mnFrame, record.mSlots);

@@ -12,8 +12,8 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?Load@ManifestSource@@QAEXXZ  007db060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  _SP_AutomateEntry  007db570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Clear@cPackInfoVec@@QAE_NXZ  007db8b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_007d0000.cpp  ?FUN_007dfbd0@@YAXPAX0@Z  007dfbd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_007d0000.cpp  ?FUN_007dfbf0@@YAPAXXZ  007dfbf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?SplitModelKernelWrite@@YAXPAX0@Z  007dfbd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  ?SplitControllerCreate@@YAPAXXZ  007dfbf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?Ser250@@YAPAXPAVIStream@IO@EA@@PBV?$vector@MVallocator@eastl@@@eastl@@@Z  007d0250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SerResp@@YAPAXPAXPAH@Z  007d0450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?RandomRange@@YANMM@Z  007d45d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

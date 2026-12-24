@@ -33,7 +33,7 @@
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?Execute@cSPSkinPaintParticlecurveCommand@?A0xdbd30363@@QAEXAAVcArguments@ArgScript@EA@@@Z  00539130  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?CreateDesc538_s538200@@YAPAUDesc538_s538200@@PAX0@Z  00538200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ??0Desc538_s538200@@QAE@XZ  00538260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintParticleDescription.cpp  _FUN_00539ed0  00539ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintParticleDescription.cpp  _SWARM_SPSkinPaintParticleAddCommands  00539ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?FUN_0053b210@D_0053b210@@QAEHH@Z  0053b210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  ?FUN_0053b5a0@D_0053b5a0@@QAEHH@Z  0053b5a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintParticleDescription.cpp  _FUN_0053bc90  0053bc90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

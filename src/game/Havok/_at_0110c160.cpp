@@ -17,7 +17,7 @@ struct hkTriangleUtil {
     hkFeatureEntry mFeatB1_fc;   // 0xfc
     hkFeatureEntry mFeatB2_10c;  // 0x10c
 
-    void sortFeatureIndices(void* out);   // 0x00cd00
+    void checkForChangesAndUpdateCache(void* out);   // 0x00cd00
 };
 
 struct hkFeatureIndexOut {
@@ -30,7 +30,7 @@ struct hkFeatureIndexOut {
 };
 
 // @ 0x0110cd00
-void hkTriangleUtil::sortFeatureIndices(void* outv) {
+void hkTriangleUtil::checkForChangesAndUpdateCache(void* outv) {
     hkFeatureIndexOut* out = (hkFeatureIndexOut*)outv;
     unsigned short* arr = (unsigned short*)outv;
 

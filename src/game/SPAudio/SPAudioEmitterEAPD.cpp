@@ -138,7 +138,7 @@ typedef unsigned short u16;
 // the decorated names match the retail callees (0xa37ae0, 0x5727e0).
 #pragma pack(push, 1)
 struct C_00a37ae0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* Get(); }; // 0xa37ae0
-struct Property_s0057_27e0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* GetFloatValue(); }; // 0x5727e0
+struct Property_s0057_27b0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* GetFloatValue(); }; // 0x5727e0
 #pragma pack(pop)
 struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
 struct SysA { void Do439b0(); };                           // 0xa439b0
@@ -393,7 +393,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                         if (it == &g_01553330) break;
                         continue;
                     }
-                    val = *(float*)((Property_s0057_27e0*)rec)->GetFloatValue();
+                    val = *(float*)((Property_s0057_27b0*)rec)->GetFloatValue();
                 }
                 ((void(__thiscall*)(void*, void*, float))VFN(ebx4, 0xc))(ebx4, pv, val);
                 it = RBTreeIncrement((RBNode*)it);

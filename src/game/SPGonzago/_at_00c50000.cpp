@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_146dfb4[];
 extern "C" char g_146fbf0[];
 extern "C" char g_146f878[];
 extern "C" char g_146f888[];
@@ -22,7 +21,7 @@ extern "C" char g_1691f9c[];   // 0x01691f9c
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 struct C_00c48e90_s00c5ad40 { void FUN_00c48e90(); };   // 0x00c48e90
 struct C_004cd3c0_s00c5ad40 { void FUN_004cd3c0(unsigned int); };  // 0x004cd3c0
-struct C_004548d0_s00c5ad40 { void FUN_004548d0(unsigned int); };  // 0x004548d0
+struct D_004548d0 { void FUN_004548d0(int); };  // 0x004548d0
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
@@ -47,6 +46,9 @@ struct C_004548d0_s00c5ad40 { void FUN_004548d0(unsigned int); };  // 0x004548d0
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
 #include "SP/cSPUIEventLog.h"
+#include "EA/IO/StreamAdapter.h"
+int GetUniverseContext();                           // 0x01021080
+extern wchar_t gEmptyString16[];
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -92,8 +94,6 @@ using SP::cEmpire;
 using SP::cSPMission;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_01021260();                        // current active planet
-extern "C" void* __cdecl FUN_01021080();                        // universe context
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -149,7 +149,7 @@ UFOPlayer* __cdecl GetUFOSim();                        // 0x00ffbe50
 
 // ---- items of slice s00c54f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gVtableFindAliens;
-extern void* gVtableFindAliensUnk;
+extern "C" void* g_146dfb4[];
 extern void* gVtableFindAliensExtra;
 class cMissionFindAliens {
 public:
@@ -220,7 +220,6 @@ namespace SP {
 struct cCity_s00c5_62b0;
 }
 namespace SP {
-extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
 }
 namespace SP {
 }
@@ -461,7 +460,6 @@ namespace SP {
 extern void* g_vtblMissionMakeAlly[];                  // 0x0146ef48
 }
 namespace SP {
-extern void* g_vtblMissionMakeAllySecondary[];         // 0x0146dfb4
 }
 namespace SP {
 extern void* g_vtblMissionMakeAllyHandler[];           // 0x0146ef34
@@ -543,7 +541,6 @@ struct MissionArchive {
 };
 extern "C" SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
 
-void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cMissionStep : public IRefCounted_s00c5_a580 {
 public:
     virtual void OnActivate();              // 0x114
@@ -586,8 +583,7 @@ public:
     void UpdateFromTerrainSphereA();        // 0x00c5b020
     void UpdateFromTerrainSphereB();        // 0x00c5b0b0
 };
-int GetUniverseContext();                    // 0x01021080
-SP::cPlanet* GetActivePlanet();              // 0x01021260
+namespace SP { void* GetActivePlanet(); }
 void CreateMissionSteps(void* pOwner);
 void ResetStepSchedule();
 // ---- items of slice s00c5a580 end
@@ -730,9 +726,9 @@ void __fastcall FUN_00c50940(void* ecx_this, void* edx)
     Mob* self = (Mob*)ecx_this;
     ((cSPMission_s00c4_7a10*)self)->OnAccept();
     void* tp = ((SP::cSPMission*)self)->GetTargetPlanet();
-    void* ap = FUN_01021260();
+    void* ap = SP::GetActivePlanet();
     if (ap == tp) {
-        if (FUN_01021080() == 0)
+        if (GetUniverseContext() == 0)
             self->OnPlanetActivate();
     }
 }
@@ -746,7 +742,7 @@ cMissionFindAliens::cMissionFindAliens()
     mnNumAliensFound = 0;
     mbContactGrob = false;
     mpVftable = &gVtableFindAliens;
-    mpVftable2 = &gVtableFindAliensUnk;
+    mpVftable2 = &g_146dfb4;
     mpVftable3 = &gVtableFindAliensExtra;
 }
 
@@ -776,7 +772,7 @@ cMissionMakeAlly* cMissionMakeAlly::Construct()
     mbAlliancePossible = false;
     tMissionVtblSlots* vptrs = (tMissionVtblSlots*)this;
     vptrs->mpMain = &g_vtblMissionMakeAlly;
-    vptrs->mpSecondary = &g_vtblMissionMakeAllySecondary;
+    vptrs->mpSecondary = &g_146dfb4;
     vptrs->mpHandler = &g_vtblMissionMakeAllyHandler;
     return this;
 }
@@ -859,7 +855,7 @@ extern "C" int __fastcall FUN_00c5ad40(char* self, int edx_unused)
     t1017 = (int)(*(int*)((char*)(t1010)));
     *(int*)((char*)(t1017) + 4) = (int)(t1009);
     t1018 = (int)(t1011);
-    ((C_004548d0_s00c5ad40*)(t1018))->FUN_004548d0((unsigned int)((int)2));
+    ((D_004548d0*)(t1018))->FUN_004548d0((unsigned int)((int)2));
     t1022 = (int)(*(int*)((char*)(t1011)));
     t1023 = (int)((int)(*(int*)g_1691f94));
     *(int*)((char*)(t1022)) = (int)(t1023);
@@ -885,7 +881,7 @@ bool cMissionMultiStep::Write(void* pData)
     MissionArchiveStreamHolder* __restrict holder = static_cast<MissionArchive*>(pData)->GetStreamHolder();
     uint32_t version = 0x05626b91;
     IOStream* stream = holder->GetStream();
-    WriteUint32(stream, &version, 1, 0);
+    ((void (*)(IOStream* pStream, void* pSource, int nCount, int bFlag))&EA::IO::WriteUint32)(stream, &version, 1, 0);
     SP::cVarListSerializer serializer(this, gMissionMultiStepSerializerList,
                                      SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(pData)) ? true : false;
@@ -1005,7 +1001,7 @@ void cMissionPlanetConditional::RefreshTargetPlanetConditional()
     ReleaseCreaturePosse(GetTargetPlanet());
     if (GetUniverseContext() == SP::kUniverseContextPlanet) {
         SP::cPlanet* target = GetTargetPlanet();
-        if (target == GetActivePlanet()) {
+        if (target == SP::GetActivePlanet()) {
             SP::cSPMission::OnComplete();
             return;
         }
@@ -1105,7 +1101,7 @@ struct cPlanetData_s00c5e8b0 {
     cSpeciesEntry_s00c5e8b0* mpBegin1;                                   // +0xd0
     cSpeciesEntry_s00c5e8b0* mpEnd1;                                     // +0xd4
 };
-struct cFlightMission_s00c5e8b0 { void __thiscall ValidateHerds(); };     // 0x00c55ca0
+struct cSPMissionFlight101 { void __thiscall ValidateHerds(); };     // 0x00c55ca0
 struct cMissionChild_s00c5e8b0 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual void* Query(int id);                                         // +0x0c
@@ -1179,7 +1175,7 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
     if (mType == (int)0x89238409) {
         cMissionChild_s00c5e8b0* c = mpChild;
         if (c) {
-            cFlightMission_s00c5e8b0* f = (cFlightMission_s00c5e8b0*)c->Query(0x422227d);
+            cSPMissionFlight101* f = (cSPMissionFlight101*)c->Query(0x422227d);
             if (f)
                 f->ValidateHerds();
         }
@@ -1230,3 +1226,12 @@ char Mission::FUN_00c5ea60()
 extern "C" { char g_16925c0[4]; }  // 0x016925c0
 extern "C" { char g_16925c4[4]; }  // 0x016925c4
 extern "C" { char g_16925c8[2984]; }  // 0x016925c8
+
+// Globals this file owns
+extern "C" char g_1691f94[4] = {0};   // 0x01691f94
+extern "C" char g_1691f98[4] = {0};   // 0x01691f98
+extern "C" char g_1691f9c[4] = {0};   // 0x01691f9c
+
+// Globals this file owns
+extern "C" float g_elemPosY = 0;   // 0x01691fcc
+extern "C" float g_elemPosZ = 0;   // 0x01691fd0

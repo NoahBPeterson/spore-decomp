@@ -18,6 +18,10 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 // Shared Havok 3.1 base declarations (hkVector4, hkTransform_s010e0000, hkCdBody_s010e0000, hkBool_s010e0000, hkArray, HK_TIMER_* ...).
 // Included before the local HK_TIMER_COMMAND macro so the file's own timer spelling stays in effect.
 #include "_at_010e0000/hk31_b005_mig.h"
+extern float const kOne;
+extern const float g_zero;
+extern "C" const char hkTimerEndTag[];
+extern unsigned long g_hkThreadMemoryTlsIndex;
 class hkCdBodyPairCollector_s010e0000;
 class hkCdBody_s010e0000;
 struct hkCollisionInput_s010e0000;
@@ -71,13 +75,13 @@ class hkTransform_s010df100 { public:
     void setMul(const hkTransform_s010df100& a, const hkTransform_s010df100& b);
 };
 typedef hkTransform_s010df100 hkTransform_s010e0000;
-class hkContactPoint_s010df100 { public:
+} class hkContactPoint_s010df100 { public:
     hkVector4 m_position;
     hkVector4 m_separatingNormal;
     void setFlipped(const hkContactPoint_s010df100& other);
-};
-typedef hkContactPoint_s010df100 hkContactPoint_s010e0000;
-struct hkProcessCdPoint { hkContactPoint_s010e0000 m_contact; uint32_t m_extra[4]; };
+}; namespace ns_010df100 { using ::hkContactPoint_s010df100;
+typedef hkContactPoint_s010df100 hkContactPoint_s010df100;
+struct hkProcessCdPoint { hkContactPoint_s010df100 m_contact; uint32_t m_extra[4]; };
 
 class hkMotionState { public:
     hkTransform_s010e0000 m_transform;
@@ -149,7 +153,7 @@ struct hkLinearCastCollisionInput_s010df100 : hkCollisionInput_s010e0000 {
     uint32_t m_pad3[4];
 };
 typedef hkLinearCastCollisionInput_s010df100 hkLinearCastCollisionInput;
-struct hkCdPoint { hkContactPoint_s010e0000 m_contact; const hkCdBody_s010e0000* m_cdBodyA; const hkCdBody_s010e0000* m_cdBodyB; };
+struct hkCdPoint { hkContactPoint_s010df100 m_contact; const hkCdBody_s010e0000* m_cdBodyA; const hkCdBody_s010e0000* m_cdBodyB; };
 class hkCdPointCollector_s010df100 { public:
     hkCdPointCollector_s010df100() : m_earlyOutDistance(HK_REAL_MAX) {}
     virtual void* scalarDeletingDtor(unsigned int flags);
@@ -157,17 +161,17 @@ class hkCdPointCollector_s010df100 { public:
     float m_earlyOutDistance;
 };
 typedef hkCdPointCollector_s010df100 hkCdPointCollector_s010e0000;
-class hkCdBodyPairCollector_s010df100 { public:
+} class hkCdBodyPairCollector_s010df100 { public:
     hkCdBodyPairCollector_s010df100() : m_earlyOut(0) {}
     virtual void* scalarDeletingDtor(unsigned int flags);
     virtual void addCdBodyPair(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b);
     hkBool_s010e0000 m_earlyOut;
-};
+}; namespace ns_010df100 { using ::hkCdBodyPairCollector_s010df100;
 typedef hkCdBodyPairCollector_s010df100 hkCdBodyPairCollector_s010e0000;
 struct hkProcessCollisionOutput {
     hkProcessCdPoint* m_firstFreeContactPoint;
     uint32_t m_pad0[3];
-    hkContactPoint_s010e0000 m_toiContact;
+    hkContactPoint_s010df100 m_toiContact;
     hkProcessCdPoint m_contactPoints[256];
     uint32_t m_toiProperties;
     hkTime m_toiTime;
@@ -1025,7 +1029,6 @@ template void hkSymmetricAgent<hkMoppAgent>::linearCast(const hkCdBody_s010e0000
 namespace ns_010e19f0 {
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16e4174[];
 extern "C" char g_16e4178[];
 
 struct HkMem_010e19f0 {
@@ -1048,7 +1051,7 @@ struct HkArray_010e19f0 {
 
     ~HkArray_010e19f0() {
         if ((m_capacityAndFlags & 0x80000000) == 0) {
-            HkTlsMem_010e19f0* tls = (HkTlsMem_010e19f0*)TlsGetValue(*(unsigned long*)g_16e4174);
+            HkTlsMem_010e19f0* tls = (HkTlsMem_010e19f0*)TlsGetValue(*(unsigned long*)((char*)&g_hkThreadMemoryTlsIndex));
             tls->FreeArray(m_data, (m_capacityAndFlags & 0x3fffffff) * 12, 0x14);
         }
     }
@@ -1299,7 +1302,6 @@ typedef unsigned int hkShapeKey;
 extern "C" char g_hkBvTreeAgentUseAabbCaching[];      // 0x015BA318
 extern "C" char g_hkBvTreeAgentUpdateKeysInPlace[];   // 0x016E58F9
 extern "C" char g_hkMemoryInstance[];                 // 0x016E4178
-extern const char hkMonitorTimerListEndTag[];         // "lt" at 0x0143CD94
 
 // The BV-tree entry points open the monitor stream with two commands ("LtBvTree" at +0 and "QueryTree" at +0xc);
 // the shared 12-byte HK_TIMER_COMMAND cannot express that, so the two-command form is spelled out here.
@@ -1329,7 +1331,7 @@ static __forceinline void migTimerBeginList(const char* name, const char* firstS
 }
 #define HK_TIMER_BEGIN_LIST(name, firstSplit) migTimerBeginList(name, firstSplit)
 #define HK_TIMER_SPLIT_LIST(name) HK_TIMER_COMMAND(name)
-#define HK_TIMER_END_LIST()       HK_TIMER_COMMAND(hkMonitorTimerListEndTag)
+#define HK_TIMER_END_LIST()       HK_TIMER_COMMAND(hkTimerEndTag)
 
 // Thread memory's stack area and chunk allocator (0x0107DAA0 / 0x0107DB10).
 class hkThreadMemoryView
@@ -2174,7 +2176,7 @@ void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCd
 			partner->m_collisionAgent->processCollision(bodyA, childBody, input, output);
 		}
 	}
-	HK_TIMER_COMMAND(hkMonitorTimerListEndTag);
+	HK_TIMER_COMMAND(hkTimerEndTag);
 }
 
 // ===================================================================================================================
@@ -2526,13 +2528,6 @@ struct hkMultiSphereShape_s010e5630
 	int m_memSizeAndFlags, m_referenceCount, m_type, m_numSpheres;
 	hkVector4_s010e5630 m_spheres[1];
 };
-struct hkMultiSphereChild_s010e5630 { int m_sphereIndex; const hkCdBody_s010e5630* m_body; };
-struct hkMultiSphereAgent_s010e5630
-{
-	int m_pad00, m_pad04, m_pad08;
-	hkMultiSphereChild_s010e5630* m_children;
-	int m_numChildren;
-};
 
 static const char s_timerMultiSphere_s010e5630[] = "TtMultiSphere";
 static const char s_timerEnd_s010e5630[] = "";
@@ -2572,12 +2567,12 @@ struct hkMotionState_ms {
     hkMotionState_ms() {}
     hkMotionState_ms& operator=(const hkMotionState_ms& other);   // 0x010df5d0
 };
-struct hkSphereShape_ms {
+struct hkSphereShape_s010c3770 {
     void* m_vtbl;
     int m_memSizeAndFlags;
     int m_userData;
     float m_radius;
-    hkSphereShape_ms(float radius);                               // 0x010c3770
+    hkSphereShape_s010c3770(float radius);                               // 0x010c3770
 };
 struct hkMultiSphereShape_ms {
     int m_header[4];
@@ -2643,7 +2638,7 @@ void hkMultiSphereAgent_ms::processCollision(const hkCdBody_ms& bodyA, const hkC
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
     motion = *bodyA.m_motion;
-    hkSphereShape_ms sphere(0.0f);
+    hkSphereShape_s010c3770 sphere(0.0f);
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
@@ -2671,7 +2666,7 @@ void hkMultiSphereAgent_ms::getClosestPoints(const hkCdBody_ms& bodyA, const hkC
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
     motion = *bodyA.m_motion;
-    hkSphereShape_ms sphere(0.0f);
+    hkSphereShape_s010c3770 sphere(0.0f);
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
@@ -2697,7 +2692,7 @@ void hkMultiSphereAgent_ms::linearCast(const hkCdBody_ms& bodyA, const hkCdBody_
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
     motion = *bodyA.m_motion;
-    hkSphereShape_ms sphere(0.0f);
+    hkSphereShape_s010c3770 sphere(0.0f);
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
@@ -2722,7 +2717,7 @@ void hkMultiSphereAgent_ms::getPenetrations(const hkCdBody_ms& bodyA, const hkCd
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
     motion = *bodyA.m_motion;
-    hkSphereShape_ms sphere(0.0f);
+    hkSphereShape_s010c3770 sphere(0.0f);
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
@@ -2842,7 +2837,7 @@ void migMultiSphereStaticGetPenetrations(const hkCdBody_s010e5630& bodyA, const 
 	hkCdBody_s010e5630 child(bodyA);
 	const hkMultiSphereShape_s010e5630* shape = (const hkMultiSphereShape_s010e5630*)bodyA.m_shape;
 	int numSpheres = shape->m_numSpheres;
-	int shapeType = ((int (__thiscall*)(void*))(((void**)*(void**)(void*)bodyB.m_shape)[2]))((void*)bodyB.m_shape);
+	int shapeType = ((int (__thiscall*)(void*))((*(void***)bodyB.m_shape)[2]))((void*)bodyB.m_shape);
 	for (int i = 0; i < numSpheres; ++i)
 	{
 		const hkVector4_s010e5630& offset = shape->m_spheres[i];
@@ -2880,7 +2875,7 @@ public:
 	}
 	virtual void addCdPoint(const hkCdPoint& point);
 	hkBool_s010e0000 m_hitPointSet;
-	hkContactPoint_s010e0000 m_contact;
+	hkContactPoint_s010df100 m_contact;
 };
 
 static __forceinline hkCollisionAgent* hkCreateAgent(const hkCollisionInput_s010e0000& input, const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, hkContactMgr* mgr)
@@ -3238,8 +3233,8 @@ enum
 	HKS_PHANTOM_CALLBACK = 26, HKS_USER0 = 27, HKS_USER1 = 28, HKS_USER2 = 29
 };
 
-struct hkCollisionDispatcherMig : hkCollisionDispatcher_s010e0000 { void registerAlternateShapeType(int primaryType, int alternateType); };
-struct hkAgentRegisterUtil_s010e7d70 { static void registerAlternateShapeTypes(hkCollisionDispatcherMig* dispatcher); };
+struct hkAgentRegisterUtil_s010e7d70 : hkCollisionDispatcher_s010e0000 { void registerAlternateShapeType(int primaryType, int alternateType); };
+struct hkCollisionDispatcherMig { static void registerAlternateShapeTypes(hkAgentRegisterUtil_s010e7d70* dispatcher); };
 
 __declspec(align(16)) struct hkShapeBufferMig { uint8_t m_data[0x200]; };
 
@@ -3402,7 +3397,7 @@ hkCollisionAgent* hkBvAgentStatic_s010e7590::createShapeBvAgent(const hkCdBody_s
 }
 
 // @ 0x010e7d70
-void hkAgentRegisterUtil_s010e7d70::registerAlternateShapeTypes(hkCollisionDispatcherMig* dispatcher)
+void hkCollisionDispatcherMig::registerAlternateShapeTypes(hkAgentRegisterUtil_s010e7d70* dispatcher)
 {
 	dispatcher->registerAlternateShapeType(HKS_SPHERE, HKS_CONVEX);
 	dispatcher->registerAlternateShapeType(HKS_TRIANGLE, HKS_CONVEX);
@@ -3741,9 +3736,9 @@ struct hkConvexShape_s010eb430 : hkShape_s010e0000
 	virtual void getFirstVertex(hkVector4& v) const = 0;
 };
 
-struct hkConvexPieceShape_s010eb430 : hkConvexShape_s010eb430
+struct hkConvexPieceShape : hkConvexShape_s010eb430
 {
-	hkConvexPieceShape_s010eb430(hkReal radius);
+	hkConvexPieceShape(hkReal radius);
 	virtual void getAabb(const hkTransform_s010e0000& t, hkReal tolerance, hkAabb_s010e0000& out) const;
 	virtual hkBool_s010e0000 castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const;
 	virtual void getCollisionSpheresInfo(hkCollisionSpheresInfo_s010eb430& info) const;
@@ -3759,27 +3754,27 @@ struct hkConvexPieceShape_s010eb430 : hkConvexShape_s010eb430
 };
 
 // @ 0x010eb430
-void hkConvexPieceShape_s010eb430::getCollisionSpheresInfo(hkCollisionSpheresInfo_s010eb430& info) const
+void hkConvexPieceShape::getCollisionSpheresInfo(hkCollisionSpheresInfo_s010eb430& info) const
 {
 	info.m_numSpheres = m_numVertices;
 	info.m_useBuffer = hkBool_s010e0000(true);
 }
 
 // @ 0x010eb440
-hkConvexPieceShape_s010eb430::hkConvexPieceShape_s010eb430(hkReal radius)
+hkConvexPieceShape::hkConvexPieceShape(hkReal radius)
 	: hkConvexShape_s010eb430(radius)
 {
 }
 
 // @ 0x010eb460
-void hkConvexPieceShape_s010eb430::getFirstVertex(hkVector4& v) const
+void hkConvexPieceShape::getFirstVertex(hkVector4& v) const
 {
 	const hkVector4* p = m_vertices;
 	v.x = p->x; v.y = p->y; v.z = p->z; v.w = p->w;
 }
 
 // @ 0x010eb480
-const hkSphere_s010eb430* hkConvexPieceShape_s010eb430::getCollisionSpheres(hkSphere_s010eb430* buffer) const
+const hkSphere_s010eb430* hkConvexPieceShape::getCollisionSpheres(hkSphere_s010eb430* buffer) const
 {
 	for (int i = 0; i < m_numVertices; ++i)
 	{
@@ -3794,7 +3789,7 @@ const hkSphere_s010eb430* hkConvexPieceShape_s010eb430::getCollisionSpheres(hkSp
 }
 
 // @ 0x010eb4d0
-void hkConvexPieceShape_s010eb430::convertVertexIdsToVertices(const uint16_t* ids, int numIds, hkCdVertex_s010eb430* out) const
+void hkConvexPieceShape::convertVertexIdsToVertices(const uint16_t* ids, int numIds, hkCdVertex_s010eb430* out) const
 {
 	for (int i = numIds - 1; i >= 0; i--)
 	{
@@ -3813,7 +3808,7 @@ void hkConvexPieceShape_s010eb430::convertVertexIdsToVertices(const uint16_t* id
 }
 
 // @ 0x010eb570
-void hkConvexPieceShape_s010eb430::getAabb(const hkTransform_s010e0000& t, hkReal tolerance, hkAabb_s010e0000& out) const
+void hkConvexPieceShape::getAabb(const hkTransform_s010e0000& t, hkReal tolerance, hkAabb_s010e0000& out) const
 {
 	out.m_min.x = HK_REAL_MAX; out.m_min.y = HK_REAL_MAX; out.m_min.z = HK_REAL_MAX; out.m_min.w = HK_REAL_MAX;
 	out.m_max.x = -HK_REAL_MAX; out.m_max.y = -HK_REAL_MAX; out.m_max.z = -HK_REAL_MAX; out.m_max.w = -HK_REAL_MAX;
@@ -3855,7 +3850,7 @@ void hkConvexPieceShape_s010eb430::getAabb(const hkTransform_s010e0000& t, hkRea
 }
 
 // @ 0x010eb730
-void hkConvexPieceShape_s010eb430::getSupportingVertex(const hkVector4& dir, hkCdVertex_s010eb430& out) const
+void hkConvexPieceShape::getSupportingVertex(const hkVector4& dir, hkCdVertex_s010eb430& out) const
 {
 	float maxDot = -HK_REAL_MAX;
 	int vertexId = 0;
@@ -3885,7 +3880,7 @@ struct hkShapeRayCastOutput_s010eb820
 };
 
 // @ 0x010eb820
-hkBool_s010e0000 hkConvexPieceShape_s010eb430::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const
+hkBool_s010e0000 hkConvexPieceShape::castRay(const hkShapeRayCastInput& input, hkShapeRayCastOutput& output) const
 {
 	hkShapeRayCastOutput_s010eb820& out = *(hkShapeRayCastOutput_s010eb820*)&output;
 	HK_TIMER_SPLIT_LIST("TtrcConvxPiece");
@@ -4505,7 +4500,6 @@ class hkBoxBoxManifold_s010ec0a0
 {
 public:
 	hkBool_s010ec0a0 findInManifold(const hkFeatureContactPoint_s010ec0a0& cp);
-	hkBool_s010ec0a0 findInManifoldExtern(const hkFeatureContactPoint_s010ec0a0& cp);
 	int addPoint(const hkCdBody_s010ec0a0& bodyA, const hkCdBody_s010ec0a0& bodyB, hkFeatureContactPoint_s010ec0a0& fcp);
 	void removePoint(int index);
 	hkBoxBoxManifold_s010ec0a0* init();
@@ -4786,8 +4780,6 @@ void hkGskfAgent_s010ec0a0::processCollisionNoTim(const hkCdBody_s010ec0a0& body
 namespace ns_010eee10 {
 
 typedef float hkReal_s010eee10;
-extern const float kZero;   // 0x01485378
-extern const float kOne;    // 0x01485720
 __forceinline float hkStoreF(hkX87Real v) { volatile float f = (float)v; return f; }
 
 class __declspec(align(16)) hkVector4_s010eee10
@@ -4802,11 +4794,11 @@ public:
 		const hkX87Real nzr = (hkX87Real)b.y * a.x - (hkX87Real)a.y * b.x;
 		const float nz = hkStoreF(nzr);
 		const hkX87Real len2 = (nzr * nz + (hkX87Real)ny * ny) + nx * nx;
-		const hkX87Real inv = (len2 == kZero) ? (hkX87Real)kZero : kOne / sqrt(len2);
+		const hkX87Real inv = (len2 == g_zero) ? (hkX87Real)g_zero : kOne / sqrt(len2);
 		x = (float)(inv * nx);
 		y = (float)(ny * inv);
 		z = (float)(nz * inv);
-		w = (float)(inv * kZero);
+		w = (float)(inv * g_zero);
 	}
 };
 class hkMatrix3_s010eee10
@@ -4947,7 +4939,7 @@ void hkRagdollConstraintData_s010eee10::buildJacobian(const hkConstraintQueryIn_
 
 	hkSolverResults_s010eee10* runtime = (hkSolverResults_s010eee10*)in.m_constraintRuntime;
 
-	if (m_maxFrictionTorque > kZero)
+	if (m_maxFrictionTorque > g_zero)
 	{
 		hkBeginConstraints(in, out, runtime, 8);
 
@@ -5103,8 +5095,6 @@ void finishLoadedObject_s010ef560(void* p)
 namespace ns_010ef580 {
 
 typedef float hkReal_s010ef580;
-extern const float kZero;   // 0x01485378
-extern const float kOne;    // 0x01485720
 __forceinline float hkStoreF(hkX87Real v) { volatile float f = (float)v; return f; }
 
 class __declspec(align(16)) hkVector4_s010ef580
@@ -5119,17 +5109,17 @@ public:
 		const hkX87Real nzr = (hkX87Real)b.y * a.x - (hkX87Real)a.y * b.x;
 		const float nz = hkStoreF(nzr);
 		const hkX87Real len2 = (nzr * nz + (hkX87Real)ny * ny) + nx * nx;
-		const hkX87Real inv = (len2 == kZero) ? (hkX87Real)kZero : kOne / sqrt(len2);
-		x = (float)(inv * nx); y = (float)(ny * inv); z = (float)(nz * inv); w = (float)(inv * kZero);
+		const hkX87Real inv = (len2 == g_zero) ? (hkX87Real)g_zero : kOne / sqrt(len2);
+		x = (float)(inv * nx); y = (float)(ny * inv); z = (float)(nz * inv); w = (float)(inv * g_zero);
 	}
 };
-class hkMatrix3_s010ef580
+} using namespace ::ns_010ef580; class hkInertiaMatrix
 {
 public:
 	hkVector4_s010ef580 m_col[3];
-	void setMul(const hkMatrix3_s010ef580& a, const hkMatrix3_s010ef580& b);   // 0x01081DB0
-};
-class hkRotation_s010ef580 : public hkMatrix3_s010ef580 {};
+	void setMul(const hkInertiaMatrix& a, const hkInertiaMatrix& b);   // 0x01081DB0
+}; namespace ns_010ef580 { using ::hkInertiaMatrix;
+class hkRotation_s010ef580 : public hkInertiaMatrix {};
 class hkTransform_s010ef580
 {
 public:
@@ -5255,7 +5245,7 @@ class hkPoweredRagdollConstraintData_s010ef580 : public hkRagdollConstraintData_
 {
 public:
 	virtual void buildJacobian(const hkConstraintQueryIn_s010ef580& in, hkConstraintQueryOut_s010ef580& out);
-	hkMatrix3_s010ef580 m_targetFrameAinB;       // +0x90
+	hkInertiaMatrix m_targetFrameAinB;       // +0x90
 	bool m_motorsActive;                         // +0xc0
 	char m_padC1[3];                             // +0xc1
 	hkConstraintMotor_s010ef580* m_twistMotor;   // +0xc4
@@ -5365,7 +5355,7 @@ void hkPoweredRagdollConstraintData_s010ef580::buildJacobian(const hkConstraintQ
 
 		runtime->m_initialized = true;
 	}
-	else if (m_maxFrictionTorque > kZero)
+	else if (m_maxFrictionTorque > g_zero)
 	{
 		hkBeginConstraints(in, out, runtime->m_solverResults, sizeof(hkSolverResults_s010ef580));
 		hk1dAngularFrictionInfo_s010ef580 friction;
@@ -5429,3 +5419,11 @@ void hkPoweredRagdollConstraintData_s010ef580::buildJacobian(const hkConstraintQ
 }
 
 } // namespace ns_010ef580
+
+// Globals this file owns
+namespace ns_010eee10 {
+bool g_ragdollKeycodeOk;   // 0x016e5aad
+}
+namespace ns_010ef580 {
+bool g_hkSolverKeycodeOk;   // 0x016e5abc
+}

@@ -277,7 +277,7 @@ class System_s0115_a5b0;
 namespace rw {
 namespace audio {
 namespace core {
-class HELPER_CMpegBase_s0115_a5b0 {
+}}} class CMpegBase {
 public:
     void** vftable;                     // +0x00
     uint32_t mSampFreq;                 // +0x04
@@ -316,15 +316,15 @@ public:
     int GetBits(int n);                 // 0x011598a0 (thiscall, ret 4)
     void FUN_01170500();                // 0x01170500 (thiscall, ret 0)
     void FUN_01170510();                // 0x01170510 (thiscall, ret 0)
-    int  FUN_01170230();                // 0x01170230 (thiscall, ret 0)
-};
+    int  OpenSynth();                // 0x01170230 (thiscall, ret 0)
+}; namespace rw { namespace audio { namespace core { using ::CMpegBase;
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-class HELPER_CMpegLayer3Base : public HELPER_CMpegBase_s0115_a5b0 {
+class HELPER_CMpegLayer3Base : public CMpegBase {
 public:
     ~HELPER_CMpegLayer3Base();          // 0x0116c390 (thiscall, ret 0)
     void SToPowerOf4over3(int n, short* in, float* out);   // 0x0116c1a0 (thiscall, ret 0xc)
@@ -1093,7 +1093,7 @@ int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
     int r = fn(this, *p);
     if (r == -1)
         return -1;
-    r = FUN_01170230();
+    r = OpenSynth();
     if (r < 0)
         return -1;
     if (mpDecodedFrame == 0) {

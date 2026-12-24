@@ -295,8 +295,8 @@ void* g_listMessageClass_1675698;
 void* g_newestObject_16753f4;
 t_symbol_s00a5_d3c0 g_emptySymbol_167589c;         // "" symbol
 t_symbol_s00a5_d3c0 g_listSymbol_16758ac;          // "list"
-void* list_split_new(float f);
-void* list_trim_new();
+EA::Audio::Eapd::t_list_split *list_split_new(float f);
+EA::Audio::Eapd::t_list_trim *list_trim_new();
 void list_message_list(void* x, t_symbol_s00a5_d3c0* s, int ac, void* av);
 byte alist_setup();
 byte list_append_setup();

@@ -44,9 +44,9 @@ struct C_802b80 { char data[0x50]; void f(); };
 struct DbgOut { void Output(const char* a, const char* b); void Forward(const char* a); };
 struct FixedBufferAlloc_803140 { void destroy_shared(); };          // 0x004bca10
 struct cSPUILayout_803140 { };                          // 0x00811fe0
-struct WStrVec_803140 {
+struct WStringVectorLayout {
   void* mpBegin; void* mpEnd;
-  void DoDestroyValues(void* b, void* e);                            // 0x0084aad0
+  void DestroyValues(void* b, void* e);                            // 0x0084aad0
 };
 struct C_803140 {
   char data[0x50];
@@ -216,8 +216,8 @@ void C_803140::Dtor()
     operator delete[](alloc);
   }
   operator delete[](*(void**)(p + 0x4c));
-  WStrVec_803140* v = (WStrVec_803140*)(p + 0x30);
-  v->DoDestroyValues(v->mpBegin, v->mpEnd);
+  WStringVectorLayout* v = (WStringVectorLayout*)(p + 0x30);
+  v->DestroyValues(v->mpBegin, v->mpEnd);
   if (v->mpBegin && *(int*)((char*)v->mpBegin - 4))
     operator delete[](v->mpBegin);
   if (*(void**)(p + 0x2c)) ((RCObj*)*(void**)(p + 0x2c))->Release();
@@ -256,7 +256,7 @@ struct SPString_s00832010 {                                       // SP::cString
   ~SPString_s00832010();                                          // 0x006b5240
   const wchar_t *GetText();                                       // 0x006b55c0
 };
-struct FixedBufAlloc_s00832010 {
+struct FixedBufferAllocatorStub {
   void Free(void *p);                                             // 0x004bcab0
   void *Malloc(unsigned size, unsigned align);                    // 0x004bfc40
 };
@@ -266,7 +266,7 @@ bool DebugConsole_s008320d0::SetTextProperty(PropOut_s00832010 *out, int kind, c
 {
   if (kind == 0x12) {
     SPString_s00832010 s(val->mTable, val->mInstance, 0);
-    FixedBufAlloc_s00832010 *fba = (FixedBufAlloc_s00832010 *)((char *)this + 0xc);
+    FixedBufferAllocatorStub *fba = (FixedBufferAllocatorStub *)((char *)this + 0xc);
     fba->Free(mpText);
     const wchar_t *t = s.GetText();
     unsigned len = wcslen(t);
@@ -326,7 +326,7 @@ struct FixedBufInfo_s00832160 {
   uint32_t mLink;      // +0x0c
   uint32_t mSignature; // +0x10
 };
-struct FixedBufferAllocator_s00832160 {
+struct cStreamBuffer {
   FixedBufInfo_s00832160 *mpInfo;  // +0x00
   void Free(void *p);              // 0x004bcab0
   void destroy_shared();           // 0x004bca10
@@ -335,7 +335,7 @@ struct FixedBufferAllocator_s00832160 {
 // @ 0x00832160
 void DebugConsole_s008320d0::Dtor()
 {
-  FixedBufferAllocator_s00832160 *alloc = reinterpret_cast<FixedBufferAllocator_s00832160 *>(&mpAlloc);
+  cStreamBuffer *alloc = reinterpret_cast<cStreamBuffer *>(&mpAlloc);
   vptr0 = (void*)g_141a830;
   vptr4 = (void*)g_141a82c;
   alloc->Free(mpText);

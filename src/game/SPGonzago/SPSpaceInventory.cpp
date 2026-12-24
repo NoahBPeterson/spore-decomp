@@ -1,6 +1,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void ReadKey_00ae3430() throw(...);
-extern "C" void FUN_00c2e4e0();
+void NoOp(void);
 extern "C" void FUN_00c87090();
 extern "C" void FUN_00c87630();
 
@@ -39,6 +39,7 @@ extern "C" void FUN_00c87630();
 #include "EA/IO/StreamAdapter.h"
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/PropertyHelpers.h"
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
@@ -338,18 +339,18 @@ struct ItemRefCount : public EA::RefCountVTemplate<int> {
     virtual void SetItemID(const ResourceKey& key);      // 0x14
     virtual const ResourceKey& GetItemID();              // 0x18
     virtual uint32_t GetPropertyListParent(uint32_t key, VObj174** out); // 0x1c
-    virtual bool IsCargoType();                          // 0x20
-    virtual void Duplicate(cSpaceInventoryItem** pDst);  // 0x24
+    virtual bool IsCargoType() = 0;                          // 0x20
+    virtual void Duplicate(cSpaceInventoryItem** pDst) = 0;  // 0x24
     virtual void v28();                                  // 0x28
     virtual void v2c();                                  // 0x2c
-    virtual ResourceKey GetImageID();                    // 0x30
-    virtual bool GetImageColors(uint32_t& dstCount, void** pDst);   // 0x34
-    virtual ResourceKey GetPanelID();                    // 0x38
-    virtual bool GetItemCount(uint32_t& dst);            // 0x3c
+    virtual ResourceKey GetImageID() = 0;                    // 0x30
+    virtual bool GetImageColors(uint32_t& dstCount, void** pDst) = 0;   // 0x34
+    virtual ResourceKey GetPanelID() = 0;                    // 0x38
+    virtual bool GetItemCount(uint32_t& dst) = 0;            // 0x3c
     virtual bool func40h();                              // 0x40
     virtual void v44();                                  // 0x44
     virtual void v48();                                  // 0x48
-    virtual void ParseProp();                            // 0x4c
+    virtual void ParseProp() = 0;                            // 0x4c
 
 };
 typedef EA::Messaging::IHandler ItemHandler;
@@ -404,31 +405,31 @@ struct cItemMsg {
     uint32_t mInstanceID;       // 0x18
 };
 struct cISerializableObject {
-virtual void v000();
-virtual void v004();
-virtual void v008();
-virtual void v00c();
-virtual void v010();
-virtual void v014();
-virtual void v018();
-virtual void v01c();
-virtual void v020();
-virtual void v024();
-virtual void v028();
-virtual void v02c();
-virtual void v030();
-virtual void v034();
-virtual void v038();
-virtual void v03c();
-virtual void v040();
-virtual void v044();
-virtual void v048();
-virtual void v04c();
-    virtual void v050();
+virtual void v000() = 0;
+virtual void v004() = 0;
+virtual void v008() = 0;
+virtual void v00c() = 0;
+virtual void v010() = 0;
+virtual void v014() = 0;
+virtual void v018() = 0;
+virtual void v01c() = 0;
+virtual void v020() = 0;
+virtual void v024() = 0;
+virtual void v028() = 0;
+virtual void v02c() = 0;
+virtual void v030() = 0;
+virtual void v034() = 0;
+virtual void v038() = 0;
+virtual void v03c() = 0;
+virtual void v040() = 0;
+virtual void v044() = 0;
+virtual void v048() = 0;
+virtual void v04c() = 0;
+    virtual void v050() = 0;
 };
 struct cRefCountV {
-    virtual void r00();
-    virtual void r04();
+    virtual void r00() = 0;
+    virtual void r04() = 0;
 };
 struct cGameData : cISerializableObject, cRefCountV {
     cGameData();
@@ -442,24 +443,24 @@ public:
 
     cSpaceInventory();
 
-    virtual void func54h();                              // 0x54
-    virtual void SetMaxCargoAmount(int amount);          // 0x58
-    virtual uint32_t GetItemCount();                     // 0x5c
-    virtual cSpaceInventoryItem* GetItem(uint32_t index); // 0x60
-    virtual int  IndexOf(SpaceInventoryItemType type, const ResourceKey& id);  // 0x64
+    virtual void func54h() = 0;                              // 0x54
+    virtual void SetMaxCargoAmount(int amount) = 0;          // 0x58
+    virtual uint32_t GetItemCount() = 0;                     // 0x5c
+    virtual cSpaceInventoryItem* GetItem(uint32_t index) = 0; // 0x60
+    virtual int IndexOf(SpaceInventoryItemType type, ResourceKey const &id);  // 0x64
     virtual cSpaceInventoryItem* GetTool(const ResourceKey& id);               // 0x68
-    virtual int  IndexOfNthItem(SpaceInventoryItemType type, uint32_t nth);    // 0x6c
-    virtual bool HasItem(SpaceInventoryItemType type, const ResourceKey& id);  // 0x70
+    virtual int IndexOfNthItem(SpaceInventoryItemType type, unsigned int nth);    // 0x6c
+    virtual bool HasItem(SpaceInventoryItemType type, ResourceKey const &id);  // 0x70
     virtual bool HasTool(const ResourceKey& id);                               // 0x74
     virtual bool RemoveItem(cSpaceInventoryItem* pItem);                       // 0x78
-    virtual void func7Ch();                                                    // 0x7c
+    virtual void func7Ch() = 0;                                                    // 0x7c
     virtual void AddItem(cSpaceInventoryItem* pItem);                          // 0x80
     virtual cSpaceInventoryItem* GetItemByCargoSlot(cSpaceInventoryItem* pSlot);// 0x84
     virtual uint32_t GetCargoSlotsCount();                                     // 0x88
     virtual uint32_t GetAvailableCargoSlotsCount();                            // 0x8c
     virtual bool GetFreeCargoSlot(cSpaceInventoryItem*& pDst);                 // 0x90
-    virtual void AddCargoSlots(uint32_t count);                                // 0x94
-    virtual bool CargoSlotIsFree(cSpaceInventoryItem* pSlot);                  // 0x98
+    virtual void AddCargoSlots(int count);                                // 0x94
+    virtual bool CargoSlotIsFree(cSpaceInventoryItem *pSlot);                  // 0x98
 
     bool Write(void* pStream);
 };
@@ -621,30 +622,30 @@ struct ItemPtrRef {
 };
 struct cISerializableObject_s00c8_7be0 {
     virtual ~cISerializableObject_s00c8_7be0();                            // 0x00
-virtual void v004();
-virtual void v008();
-virtual void v00c();
-virtual void v010();
-virtual void v014();
-virtual void v018();
-virtual void v01c();
-virtual void v020();
-virtual void v024();
-virtual void v028();
-virtual void v02c();
-virtual void v030();
-virtual void v034();
-virtual void v038();
-virtual void v03c();
-virtual void v040();
-virtual void v044();
-virtual void v048();
-virtual void v04c();
-    virtual void v050();
+virtual void v004() = 0;
+virtual void v008() = 0;
+virtual void v00c() = 0;
+virtual void v010() = 0;
+virtual void v014() = 0;
+virtual void v018() = 0;
+virtual void v01c() = 0;
+virtual void v020() = 0;
+virtual void v024() = 0;
+virtual void v028() = 0;
+virtual void v02c() = 0;
+virtual void v030() = 0;
+virtual void v034() = 0;
+virtual void v038() = 0;
+virtual void v03c() = 0;
+virtual void v040() = 0;
+virtual void v044() = 0;
+virtual void v048() = 0;
+virtual void v04c() = 0;
+    virtual void v050() = 0;
 };
 struct cRefCountV_s00c8_7be0 {
     virtual ~cRefCountV_s00c8_7be0();                                      // 0x00
-    virtual void r04();                                         // 0x04
+    virtual void r04() = 0;                                         // 0x04
 };
 struct cGameData_s00c8_7be0 : cISerializableObject_s00c8_7be0, cRefCountV_s00c8_7be0 {
     virtual ~cGameData_s00c8_7be0();                                       // 0x00b184c0
@@ -658,17 +659,17 @@ public:
     int32_t mMaxItemCountPerItem;       // 0x48
 
     virtual ~cSpaceInventory_s00c8_7be0();
-    virtual void func54h();                                        // 0x54
-    virtual void SetMaxCargoAmount(int amount);                    // 0x58
-    virtual uint32_t GetItemCount();                               // 0x5c
-    virtual cSpaceInventoryItem_s00c8_7be0* GetItem(uint32_t index);          // 0x60
+    virtual void func54h() = 0;                                        // 0x54
+    virtual void SetMaxCargoAmount(int amount) = 0;                    // 0x58
+    virtual uint32_t GetItemCount() = 0;                               // 0x5c
+    virtual cSpaceInventoryItem_s00c8_7be0* GetItem(uint32_t index) = 0;          // 0x60
     virtual int  IndexOf(uint32_t type, const ResourceKey& id);    // 0x64 0x00c87270
     virtual cSpaceInventoryItem_s00c8_7be0* GetTool(const ResourceKey& id);   // 0x68 0x00c86ff0
     virtual int  IndexOfNthItem(uint32_t type, uint32_t nth);      // 0x6c 0x00c872e0
     virtual bool HasItem(uint32_t type, const ResourceKey& id);    // 0x70 0x00c87320
     virtual bool HasTool(const ResourceKey& id);                   // 0x74 0x00c87020
     virtual bool RemoveItem(cSpaceInventoryItem_s00c8_7be0* pItem);           // 0x78 0x00c87d80
-    virtual bool func7Ch();                                        // 0x7c
+    virtual bool func7Ch() = 0;                                        // 0x7c
     virtual bool AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, cResource* pResource, bool bAdd); // 0x80 0x00c88060
     virtual cSpaceInventoryItem_s00c8_7be0* GetItemByCargoSlot(cSpaceInventoryItem_s00c8_7be0* pSlot);// 0x84 0x00c87390
     virtual uint32_t GetCargoSlotsCount();                         // 0x88 0x00c87420
@@ -691,7 +692,6 @@ struct cVarListSerializer_s00c8_7be0 {
 
 // ---- items of slice s0104bcc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int                i32;
-void  __cdecl GetPropertyAsIntArray(u32 id, u32 tag, i32* pCount, void** ppArr); // 0x006a07d0
 namespace SP {
 struct cSPSpaceInventoryItem_s0104_bcc0;
 }
@@ -1457,7 +1457,7 @@ void SP::cSPSpaceInventoryItem_s0104_bcc0::UpdateTuning(u32 propId, u32* out)
     *out = 0;
     void* arr  = 0;
     i32  count = 0;
-    GetPropertyAsIntArray(propId, 0x5e51b17, &count, &arr);
+    SP::GetPropertyAsInt32Array((const SP::cPropertyList *)propId, 0x5e51b17, &count, (int **)&arr);
     for (i32 i = 0; i < count; i++) {
         i32 v = ((i32*)arr)[i];
         switch (v) {
@@ -1557,7 +1557,7 @@ void FUN_01353800(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c87630;
     d.mFn28 = (void*)Simulator::WriteObjectId_lookup;
-    d.mFn2C = (void*)FUN_00c2e4e0;
+    d.mFn2C = (void*)NoOp;
     d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00c87090;
     d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
@@ -1606,3 +1606,7 @@ void FUN_01353800(void)
     d.mType = 0x28;
     gPropIsActive = d;
 }
+
+// Globals this file owns
+void* kSpaceInventorySerializerList;   // 0x01579ed8
+void* kItemSerializerList;   // 0x01579f50

@@ -15,6 +15,7 @@
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern wchar_t gEmptyString16[];
 struct cSPEditorHandleDeform_s0048_09a0 {  // defined in SPBake/SmallFunctions.cpp
     void SetWeight(float);  // 0x004809a0
 };
@@ -154,7 +155,7 @@ struct cSPEditorHandleDeform_s0047_f520 : cSPEditorHandle {
     u8 mDoNotPlaceHandle;                      // +0x1d5
 
     void SetFade(float f);                                        // 0x4809a0
-    void SetData(const cModelDeformationHandle* data, bool flag); // 0x47fd30
+    void Apply(const cModelDeformationHandle* data, bool flag); // 0x47fd30
     void UpdateDirection(bool flag);                              // 0x47fe20
     void Init(cSPModelManager* mgr, cSPEditorBlock* block,
               const cModelDeformationHandle* data, bool flag);    // 0x480030
@@ -182,7 +183,7 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
     u8 mDoNotPlaceHandle;                      // +0x1d5
 
     EA::ResourceMan::Key* GetPropListKey(EA::ResourceMan::Key* out); // 0x00480280
-    void SetData(const cModelDeformationHandle* data, bool flag); // 0x47fd30
+    void Apply(const cModelDeformationHandle* data, bool flag); // 0x47fd30
     void UpdateDirection(bool flag);                              // 0x47fe20
     void Init(cSPModelManager* mgr, cSPEditorBlock* block,
               const cModelDeformationHandle* data, bool flag);    // 0x480030
@@ -190,7 +191,7 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
 extern void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self);   // 0x47fcb0
 struct DeformIface { void* QueryInterface(u32 id); };
 extern float Vec3_Dot(Vector3* a, void* b);                                  // FUN_00455cc0
-// helpers used by cSPEditorHandleDeform::SetData / UpdateDirection / Init (slice s0047f520)
+// helpers used by cSPEditorHandleDeform::Apply / UpdateDirection / Init (slice s0047f520)
 static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 {
     if (bit < 0x40)
@@ -202,16 +203,16 @@ extern Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);           
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Vec3_s0048_0320 {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    Vec3_s0048_0320() {}
-    Vec3_s0048_0320(const Vec3_s0048_0320& o) : x(o.x), y(o.y), z(o.z) {}
-    Vec3_s0048_0320& operator=(const Vec3_s0048_0320& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb2770& operator=(const Vec3_s00cb2770& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Vec3POD { float x, y, z; };
 struct Mat33 { float m[9]; };
-Vec3_s0048_0320 operator-(const Vec3_s0048_0320& a, const Vec3_s0048_0320& b);               // @ 0x0041db10
-Vec3_s0048_0320 operator*(const Vec3_s0048_0320& a, const float& s);              // @ 0x0041dca0
+Vec3_s00cb2770 operator-(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);               // @ 0x0041db10
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& a, const float& s);              // @ 0x0041dca0
 struct XformBlock {
     unsigned short flags;       // +0
     unsigned short count;       // +2
@@ -250,7 +251,7 @@ struct RingHandle {
     virtual float Param38(int a);                           // +0x38
     virtual float Param3c(int a);                           // +0x3c
     virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void PointAt(Vec3_s0048_0320* out, float t);               // +0x4c
+    virtual void PointAt(Vec3_s00cb2770* out, float t);               // +0x4c
     char pad04[0x10];
     ObjRef m14;                                             // +0x14
     ObjRef m18;                                             // +0x18
@@ -330,11 +331,10 @@ struct MatOut {
 // ---- byte-exact lifted source from slice s0047fa30 begin
 extern "C" unsigned char g_013ef25c[];  // 0x013ef25c
 extern "C" unsigned char g_013ef270[];  // 0x013ef270
-extern "C" unsigned char g_01471064[];  // 0x01471064
+extern "C" unsigned char g_fHalf[];  // 0x01471064
 extern "C" unsigned char g_015d4fd8[];  // 0x015d4fd8
 extern "C" unsigned char g_015d4fdc[];  // 0x015d4fdc
 extern "C" unsigned char g_015d4fe0[];  // 0x015d4fe0
-extern "C" unsigned char g_01667bac[];  // 0x01667bac
 #pragma pack(push, 1)
 struct Fr0_0047fa30 {
     int v_l28;
@@ -363,7 +363,7 @@ int D_0047fa30::FUN_0047fa30()
     *(int*)(char*)fb.v_l16 = 0;
     *(int*)((char*)fb.v_l16 + 4) = 0;
     *(int*)((char*)fb.v_l16 + 8) = 0;
-    *(int*)(char*)fb.v_l16 = (int)g_01667bac;
+    *(int*)(char*)fb.v_l16 = (int)((unsigned char*)gEmptyString16);
     *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
     *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
     fb.v_l20 = (int)this + 300;
@@ -378,7 +378,7 @@ int D_0047fa30::FUN_0047fa30()
     *(float*)(char*)fb.v_l28 = (float)*(float*)g_015d4fd8;
     *(float*)((char*)fb.v_l28 + 4) = (float)*(float*)g_015d4fdc;
     *(float*)((char*)fb.v_l28 + 8) = (float)*(float*)g_015d4fe0;
-    *(float*)((char*)(int)this + 388) = (float)*(float*)g_01471064;
+    *(float*)((char*)(int)this + 388) = (float)*(float*)g_fHalf;
     TrianglePinningInfo_Ctor((void*)((int)this + 392));
     *(unsigned char*)((char*)(int)this + 469) = (unsigned char)0;
     return (int)this;
@@ -441,7 +441,7 @@ void* DeformIface::QueryInterface(u32 id)
 }
 
 // @ 0x0047fd30
-void cSPEditorHandleDeform::SetData(const cModelDeformationHandle* data, bool flag)
+void cSPEditorHandleDeform::Apply(const cModelDeformationHandle* data, bool flag)
 {    mData.Copy(data);
     if (mBlock) {
         cSPTransformOps xf;
@@ -481,10 +481,10 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
         else
             ((cSPEditorHandleDeform_s0048_09a0*)this)->SetWeight(0.0f);
     }
-    Vec3_s0048_0320 tmp;
+    Vec3_s00cb2770 tmp;
     {
         Vector3 diff;
-        tmp = *(Vec3_s0048_0320*)Vec3_Sub(&diff, &mData.mVec4c, &mData.mVec40);
+        tmp = *(Vec3_s00cb2770*)Vec3_Sub(&diff, &mData.mVec4c, &mData.mVec40);
         {
             MCopy m;
             {
@@ -580,7 +580,7 @@ void cSPEditorHandleDeform::Init(cSPModelManager* mgr, cSPEditorBlock* block,
         (*(ModelRef_480030*)&mOverdrawModel)->mGroups.set(mgr->GetGroupID(0x22fff11, 0), true);
     }
     mIsHiddenHandle = 0;
-    SetData(data, false);
+    Apply(data, false);
 }
 
 // @ 0x00480280
@@ -605,7 +605,7 @@ void RingHandle::Update()
 {
     // slot order only (n31 = mgr, begin = along, p4 = basis, where = endpoint, p18 = side, mid = p0, p30 = p1)
     MsgMgr* n31 = (MsgMgr*)SP::EditorTactilityManager();
-    Vec3_s0048_0320 mid, p30, begin, where, p18;
+    Vec3_s00cb2770 mid, p30, begin, where, p18;
     Mat33 p4;
     PointAt(&mid, 0.0f);
     PointAt(&p30, 1.0f);
@@ -746,3 +746,7 @@ void RotHandle::Update()
         }
     }
 }
+
+// Globals this file owns
+extern "C" unsigned char g_015d4fdc[4] = {0};   // 0x015d4fdc
+extern "C" unsigned char g_015d4fe0[4] = {0};   // 0x015d4fe0

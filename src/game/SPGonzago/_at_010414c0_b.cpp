@@ -148,7 +148,7 @@ bool  __cdecl FUN_00ff3bf0(void* self);                                         
 struct TriggerMgr {
     uint8_t  mPad00[0x2c];
     uint32_t mField2c;             // +0x2c
-    int  PostTrigger(int a, int b, int c, int d, int e, int f);   // callee pops 0x18
+    int PostTrigger(int a, int b, int c, unsigned int *d, int e, int f);   // callee pops 0x18
 };
 
 struct Civilization {

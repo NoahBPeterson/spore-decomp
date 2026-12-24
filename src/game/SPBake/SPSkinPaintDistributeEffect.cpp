@@ -30,7 +30,7 @@
 #include "nSPSkinner/cPaintSystem.h"
 #include "SP/Accessor.h"
 struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
-    void push_back(unsigned int const&);  // 0x00422380
+    void PushByte(unsigned int const&);  // 0x00422380
 };
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
@@ -62,14 +62,14 @@ template<typename T> __forceinline void SwapVals(T& a, T& b) { T t = a; a = b; b
 
 template<int N> __forceinline void ScratchSlots() { uint32_t p30[N]; }
 
-struct VectorAutoRef {
+struct PtrVec {
     cIVisualEffect** mpBegin;
     cIVisualEffect** mpEnd;
     cIVisualEffect** mpCapacity;
     uint32_t mAlloc[2];
-    VectorAutoRef() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    PtrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     cIVisualEffect** end() { return mpEnd; }
-    ~VectorAutoRef();
+    ~PtrVec();
     void clear()
     {
         ScratchSlots<7>(); // Reserved inline frame before the vector receiver.
@@ -162,7 +162,7 @@ struct UIntVector : UIntVectorBase {
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
     }
-    void push_back(const uint32_t& value);                                  // 0x00454860
+    void PushByte(const uint32_t& value);                                  // 0x00454860
     uint32_t& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
     uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
@@ -414,7 +414,7 @@ class cSPSkinPaintDistributeEffect : public cComponentBase {
     cSPSkinPaintDistributeDescription* mpDesc;                              // +0x0c
     void* mpWorld;                                                          // +0x10
     int mComponentId;                                                       // +0x14
-    VectorAutoRef mEffectsList;                                             // +0x18
+    PtrVec mEffectsList;                                             // +0x18
     bool mNeedsFirstTick;                                                   // +0x2c
 
     cSPSkinPaintDistributeEffect(void* desc, int componentId);              // @ 0x00531270
@@ -490,32 +490,32 @@ inline const float& VecComponent(const rw::math::fpu::Vector2Template<float, 0>&
     return (&v.x)[i];
 }
 
-struct Vec3T_AE {
+struct Vec3_s00cb2770 {
     float x, y, z;
-    Vec3T_AE() {}
-    Vec3T_AE(const Vec3T_AE& v);                                            // 0x004098a0
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& v);                                            // 0x004098a0
     const float& operator[](int i) const { return (&x)[i]; }
     float& operator[](int i) { return (&x)[i]; }
 };
 struct Mat33_AE {
-    Vec3T_AE xAxis, yAxis, zAxis;
+    Vec3_s00cb2770 xAxis, yAxis, zAxis;
 };
-struct cSPVec3_AE : Vec3T_AE {
+struct cSPVec3_AE : Vec3_s00cb2770 {
     cSPVec3_AE() {}
-    cSPVec3_AE(const cSPVec3_AE& v) : Vec3T_AE(v) {}
-    cSPVec3_AE(const Vec3T_AE& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVec3_AE(const cSPVec3_AE& v) : Vec3_s00cb2770(v) {}
+    cSPVec3_AE(const Vec3_s00cb2770& v) { x = v.x; y = v.y; z = v.z; }
     cSPVec3_AE(float px, float py, float pz) { x = px; y = py; z = pz; }
-    cSPVec3_AE& operator=(const Vec3T_AE& v);                               // 0x004098a0
+    cSPVec3_AE& operator=(const Vec3_s00cb2770& v);                               // 0x004098a0
 };
-Vec3T_AE operator+(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0x0041dc10
-Vec3T_AE operator-(const Vec3T_AE& a, const Vec3T_AE& b);                   // 0x0041db10
-Vec3T_AE operator*(const Vec3T_AE& v, const float& f);                      // 0x0041dca0
-Vec3T_AE operator*(const float& f, const Vec3T_AE& v);                      // 0x0041de40
-Vec3T_AE operator/(const Vec3T_AE& v, const float& f);                      // 0x00453880
-extern "C" Vec3T_AE __cdecl Unchecked_idl0(const Vec3T_AE& v, const Mat33_AE& m); // 0x0041daf0
-cSPVec3_AE& operator+=(cSPVec3_AE& a, const Vec3T_AE& b);                   // 0x0041ddb0
+Vec3_s00cb2770 operator+(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);                   // 0x0041dc10
+Vec3_s00cb2770 operator-(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);                   // 0x0041db10
+Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const float& f);                      // 0x0041dca0
+Vec3_s00cb2770 operator*(const float& f, const Vec3_s00cb2770& v);                      // 0x0041de40
+Vec3_s00cb2770 operator/(const Vec3_s00cb2770& v, const float& f);                      // 0x00453880
+extern "C" Vec3_s00cb2770 __cdecl Unchecked_idl0(const Vec3_s00cb2770& v, const Mat33_AE& m); // 0x0041daf0
+cSPVec3_AE& operator+=(cSPVec3_AE& a, const Vec3_s00cb2770& b);                   // 0x0041ddb0
 extern "C" cSPVec3_AE& __cdecl ScaleInPlace(cSPVec3_AE& a, const float& f); // 0x0041dba0
-__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = Unchecked_idl0((const Vec3T_AE&)a, m); return a; }
+__forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = Unchecked_idl0((const Vec3_s00cb2770&)a, m); return a; }
 extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v); // 0x00532f80
 cSPVec3_AE Normalize_AE(const cSPVec3_AE& v);                               // 0x00436ce0
 cSPVec3_AE normalized_safe_AE(const cSPVec3_AE& v);                         // 0x00449c20
@@ -571,13 +571,13 @@ inline const float& VecComponent(const rw::math::fpu::Vector3Template<float, 0>&
 {
     return (&v.x)[i];
 }
-__forceinline float VecComponentF3_AE(const Vec3T_AE& v, int i)
+__forceinline float VecComponentF3_AE(const Vec3_s00cb2770& v, int i)
 {
     return (const float&)(&v.x)[i];
 }
 __forceinline float ToFloat_AE(const float& x) { return x; }
 __forceinline float ToFloatVal_AE(float x) { return x; }
-__forceinline float VecComponentF_AE(const Vec3T_AE& v, int i)
+__forceinline float VecComponentF_AE(const Vec3_s00cb2770& v, int i)
 {
     return (&v.x)[i];
 }
@@ -770,7 +770,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             if (mpDesc->mParticleSelectIndependent) {
                 for (int n26 = 0, n = mpDesc->mParticleSelect.size(); n26 < n; n26++) {
                     if (mpDesc->mParticleSelect.mpBegin[n26].second >= RandFloat_AE())
-                        ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[n26].first)));
+                        ((::IntVec*)&last)->PushByte((*(unsigned int const*)&(mpDesc->mParticleSelect[n26].first)));
                 }
             } else {
                 int chosen = -1;
@@ -781,10 +781,10 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                         chosen = n26;
                 }
                 if (chosen != -1)
-                    ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[chosen].first)));
+                    ((::IntVec*)&last)->PushByte((*(unsigned int const*)&(mpDesc->mParticleSelect[chosen].first)));
             }
         } else if (mpDesc->mParticleDescId != -1) {
-            ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleDescId)));
+            ((::IntVec*)&last)->PushByte((*(unsigned int const*)&(mpDesc->mParticleDescId)));
         }
 
         ScratchSlots<4>();
@@ -818,7 +818,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         p6--;
 
         // Flood-fill the neighbourhood within mSpacing as p.
-        t24.push_back(count);
+        t24.PushByte(count);
         memset(p12.mpBegin, 0, p12.size());
         while (!((VectorU32*)&t24)->empty()) {
             uint32_t t = t24.back();
@@ -835,9 +835,9 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                      DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3 + 2]], n34) > 0.31f)) {
                     p[t] |= 1;
                     p12[t] = 1;
-                    t24.push_back(y->mNeighborIndices_TE[t * 3] / 3);
-                    t24.push_back(y->mNeighborIndices_TE[t * 3 + 1] / 3);
-                    t24.push_back(y->mNeighborIndices_TE[t * 3 + 2] / 3);
+                    t24.PushByte(y->mNeighborIndices_TE[t * 3] / 3);
+                    t24.PushByte(y->mNeighborIndices_TE[t * 3 + 1] / 3);
+                    t24.PushByte(y->mNeighborIndices_TE[t * 3 + 2] / 3);
                 }
             }
         }
@@ -968,7 +968,7 @@ inline EffectRef_s00533500* Copy_s00533500(EffectRef_s00533500* first, EffectRef
 }
 
 // @ 0x00533500
-cIVisualEffect** VectorAutoRef::erase(cIVisualEffect** first, cIVisualEffect** last)
+cIVisualEffect** PtrVec::erase(cIVisualEffect** first, cIVisualEffect** last)
 {
     cIVisualEffect** position = (cIVisualEffect**)Copy_s00533500(
         (EffectRef_s00533500*)last, (EffectRef_s00533500*)mpEnd, (EffectRef_s00533500*)first);

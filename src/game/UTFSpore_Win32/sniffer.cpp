@@ -4,10 +4,11 @@
 
 #include "game/types.h"
 #include <intrin.h>
+namespace s008cd6f0 { struct sfnt_OffsetTable; }
+namespace s008cd6f0 { void Delete_sfnt_OffsetTable(s008cd6f0::sfnt_OffsetTable *); }
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl strcmp(const char*, const char*);
-extern "C" void  Delete_sfnt_OffsetTable(void*);                               // 0x008cd910
 extern "C" int   setjmp3(void*, int);                                          // 0x011e0cac
 #pragma intrinsic(strcmp)
 
@@ -24,7 +25,6 @@ extern "C" void  tsi_DeAllocMem(tsiMemObject*, void*);                         /
 void tsi_DeleteMemhandler(int);                                                // 0x008d1570  ?tsi_DeleteMemhandler@@YAXH@Z
 extern "C" void  tsi_EmergencyShutDown(tsiMemObject*);                         // 0x008d1210
 extern "C" void* New_sfnt_OffsetTable(tsiMemObject*, InputStream*);            // 0x008cd860
-extern "C" void  Delete_sfnt_OffsetTable(void*);                               // 0x008cd910
 extern "C" void* GetTableDirEntry_sfntClass(void*, uint32);                    // 0x008cebe0
 extern "C" int   setjmp3(void*, int);                                          // 0x011e0cac
 // ---- items of slice s008b6400 end
@@ -84,7 +84,7 @@ static int IsOTF(InputStream* s)
         if (!entry)
             entry = GetTableDirEntry_sfntClass(table, 0x43464620);    // 'CFF '
         ok = entry != 0;
-        Delete_sfnt_OffsetTable(*table);
+        s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable *)*table);
         tsi_DeAllocMem(mem, table);
         tsi_DeleteMemhandler((int)mem);
     }
@@ -114,7 +114,7 @@ static int IsTT(InputStream* s)
             ok = GetTableDirEntry_sfntClass(table, 0x45424454) != 0;  // 'EBDT'
         if (!ok)
             ok = GetTableDirEntry_sfntClass(table, 0x626c6f63) != 0;  // 'bloc'
-        Delete_sfnt_OffsetTable(*table);
+        s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable *)*table);
         tsi_DeAllocMem(mem, table);
         tsi_DeleteMemhandler((int)mem);
     }

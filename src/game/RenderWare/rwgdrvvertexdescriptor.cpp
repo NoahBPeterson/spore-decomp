@@ -9,14 +9,14 @@
 #include <malloc.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+extern "C" { void* g_vertexDescriptor = 0; }  // 0x016f65a0
 
 typedef unsigned char      u8;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 typedef int                i32;
 
-extern void* g_d3d9Device;                 // 0x016f89d0 IDirect3DDevice9*
-extern void* g_vertexDescriptorShadow;     // 0x016f65a0 bound descriptor (ActiveState::m_vertexDescriptor)
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 
 // ---------------------------------------------------------------------------
 // Vertex descriptor (rw::graphics::VertexDescriptor_s011f21a0).
@@ -151,7 +151,7 @@ int VertexDescriptor_s011f21a0::Create(VertexDescriptor_s011f21a0* pDesc)
             ++element;
         }
         *element = *(const DeclElement*)g_declEnd;
-        if ((*(i32(__stdcall**)(void*, void*, void*))(*(char**)g_d3d9Device + 0x158))(g_d3d9Device, elements, &pDesc->mpD3DDecl) < 0)
+        if ((*(i32(__stdcall**)(void*, void*, void*))(*(char**)(*(void**)&g_d3dDevice) + 0x158))((*(void**)&g_d3dDevice), elements, &pDesc->mpD3DDecl) < 0)
             return 0;
     }
     return 1;
@@ -448,7 +448,7 @@ int   FUN_011f2c00(void*);                       // 0x011f2c00 VertexDescriptor:
 struct VD2 { void FUN_011f2f10(int index, void* src); // 0x011f2f10
 };
 // argument in EAX in retail
-int   rwg_D3D9FindBestDeclType(u32);             // 0x011f3070
+}} int   rwg_D3D9FindBestDeclType(u32); namespace rw { namespace graphics { using ::rwg_D3D9FindBestDeclType;             // 0x011f3070
 u32   ElementHashFunction(u8, u8);               // 0x011f2fd0
 }}
 extern u8 DAT_014f73b8[];             // 0x014f73b8   (per-source-element decl table)
@@ -463,8 +463,8 @@ struct VD  { void* FUN_011f3160(void* dst); };
 // ===================================================================================
 void __fastcall FUN_011f3130(void* desc)
 {
-  if (g_vertexDescriptorShadow == desc)
-    g_vertexDescriptorShadow = 0;
+  if (g_vertexDescriptor == desc)
+    g_vertexDescriptor = 0;
   if (*(int*)((char*)desc + 8) != 0)
     FUN_011f2d20(desc);
 }
@@ -489,8 +489,8 @@ void* VD::FUN_011f3160(void* dst)
   u8* s = (u8*)this;
   u8* d = (u8*)dst;
 
-  if (g_vertexDescriptorShadow == this)
-    g_vertexDescriptorShadow = 0;
+  if (g_vertexDescriptor == this)
+    g_vertexDescriptor = 0;
   if (*(u32*)(d + 8) != 0)
     FUN_011f2d20(dst);
 
@@ -631,15 +631,14 @@ struct VertexDescriptorData
 
 // Declarations the functions below use (from _at_011f0000.cpp).
 // ---- 0x011f3450: VertexDescriptor release ----------------------------------------------------
-extern "C" unsigned char g_016f65a0[];
 
 extern "C" void __cdecl FUN_011f2d20(...);
 
 // @ 0x011f3450
 extern "C" void __cdecl FUN_011f3450(int a4)
 {
-    if ((int)(*(int*)g_016f65a0) == (int)(a4)) {
-        *(int*)g_016f65a0 = (int)((int)0);
+    if ((int)(*(int*)((unsigned char*)&g_vertexDescriptor)) == (int)(a4)) {
+        *(int*)((unsigned char*)&g_vertexDescriptor) = (int)((int)0);
     }
     if ((int)*(volatile int*)((char*)((int)(a4)) + 8) != (int)0) {
         FUN_011f2d20((unsigned int)((int)(a4)));
@@ -684,3 +683,10 @@ u32* FUN_011f34a0(u32* param_1, int n, int src)
   }
   return (u32*)p;
 }
+
+// Globals this file owns
+VertexDescriptor_s011f21a0* g_vertexDescriptorHead;   // 0x016fa558
+void* g_vertexDescriptorActive;   // 0x016fa55c
+extern "C" unsigned char g_015d06a0[4] = {0};   // 0x015d06a0
+extern "C" unsigned char g_015d06e0[4] = {0};   // 0x015d06e0
+extern "C" unsigned char g_015d0720[4] = {0};   // 0x015d0720

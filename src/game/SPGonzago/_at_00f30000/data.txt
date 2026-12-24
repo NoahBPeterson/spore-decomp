@@ -1,0 +1,4 @@
+016c7aa4 gpGlobalUI
+013f6b3c kAllocNameUI
+01471064 g_fHalf
+013eb938 vtbl_cEditorResource

@@ -333,15 +333,15 @@ inline vector_3_s009b2340 vmax_s009b2340(const vector_3_s009b2340& a, const vect
   return r;
 }
 
-// creature_part_caps lives at +8 of this holder; GetCap looks a FOURCC up in NameFOURCCs[32]
+// creature_part_caps lives at +8 of this holder; GetCapCreature looks a FOURCC up in NameFOURCCs[32]
 // (0-terminated) and returns Values[i], or the default if absent.  Retail 0x009b3050 (thiscall).
-struct creature_part_caps_holder_s009b2340 {
+struct creature_part_caps_holder {
   unsigned long mFlags;                        // +0x00: OR of flags for all listed caps
   unsigned long mFlagsOn;                      // +0x04: OR of flags for enabled caps
   unsigned long mNames[32];                    // +0x08: FOURCC list (0-terminated)
   bool mValues[32];                            // +0x88: per-slot enabled byte
 
-  bool GetCap(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
+  bool GetCapCreature(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
 };
 
 struct creature_body_static_data_s009b2340 {            // retail size 0x468
@@ -350,7 +350,7 @@ struct creature_body_static_data_s009b2340 {            // retail size 0x468
   char pad_118[0x138 - 0x118];
   vector_3_s009b2340 local_half_extents__SCALABLE;       // +0x138
   char pad_144[0x150 - 0x144];
-  creature_part_caps_holder_s009b2340 caps;              // +0x150 (size 0xa8)
+  creature_part_caps_holder caps;              // +0x150 (size 0xa8)
   char pad_1f8[0x210 - 0x1f8];
   unsigned long context_flags;                           // +0x210 (retail-only; masked with 0x610300)
   char pad_214[0x468 - 0x214];
@@ -434,7 +434,7 @@ unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigne
     if (bNeedBounds) {
       for (unsigned long i = 0; i < numBodies; ++i) {
         const creature_body_static_data_s009b2340& body = data.Bodies[i];
-        if (type == 0x100002 || body.caps.GetCap(target.Query, false)) {
+        if (type == 0x100002 || body.caps.GetCapCreature(target.Query, false)) {
           bbMin = vmin_s009b2340(bbMin, body.rest_center__SCALABLE);
           bbMax = vmax_s009b2340(bbMax, body.rest_center__SCALABLE);
         }
@@ -443,7 +443,7 @@ unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigne
 
     for (unsigned long i = 0; i < numBodies; ++i) {
       const creature_body_static_data_s009b2340& body = data.Bodies[i];
-      if (!(type == 0x100002 || body.caps.GetCap(target.Query, false) || (type == 3 && i == target.Query)))
+      if (!(type == 0x100002 || body.caps.GetCapCreature(target.Query, false) || (type == 3 && i == target.Query)))
         continue;
 
       const vector_3_s009b2340& c = body.rest_center__SCALABLE;

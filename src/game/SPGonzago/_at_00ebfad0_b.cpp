@@ -10,6 +10,7 @@ extern "C" char g_1488f98[];
 extern "C" char g_1488fa4[];
 extern "C" char g_1601760[];
 
+#include <string.h>
 #include <stddef.h>
 #include <math.h>
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
@@ -59,7 +60,6 @@ extern "C" void  FUN_00f47380(void* p);               // operator delete
 extern "C" void* FUN_00f473a0(int n, const char* tag, int a, int b, const char* f, int d);
 extern "C" int   FUN_00a68fb0(int o, int n);          // RandomUint32Uniform
 struct VecBool;                                        // eastl vector<bool> (3 ptrs)
-extern "C" int   FUN_011e0744(void* a, void* b, int c); // eastl DoInsertValue
 extern "C" int   FUN_00b3d300(void);                  // SP::NounManager
 extern "C" int   FUN_00d99a10(int o);                 // 0x00d99a10
 extern "C" int   FUN_00d998f0(int o);                 // 0x00d998f0

@@ -93,9 +93,9 @@ class DecoderRegistry_s0113_88f0 {
 namespace rw {
 namespace audio {
 namespace core {
-struct TimerMgr {
+}}} struct TimerMgr {
     char AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
-};
+}; namespace rw { namespace audio { namespace core { using ::TimerMgr;
 }
 }
 }
@@ -111,7 +111,7 @@ extern "C" int  FUN_0113f940(void);                            // 0x0113f940
 extern u8 g_sndCfg00, g_sndCfg01, g_sndCfg02;      // 0x016e7c00,0x016e7bff,0x016e7bfa
 
 #include "sse_helpers.h"
-void __cdecl SNDVOICEI_free(int);                              // 0x01141020
+extern "C" int SNDVOICEI_free(int);                              // 0x01141020
 
 // @ 0x01138d40
 namespace rw { namespace audio { namespace core {
@@ -190,14 +190,14 @@ void __cdecl FUN_01138d90(void* self)
 }}}  // namespace rw::audio::core
 
 extern "C" extern char g_vtbl_14b085c[];   // 0x014b085c  Snd9Service vtable
-struct TimerHandle_01138ec0 { void* Construct(); };   // 0x0112dbb0
+namespace rw { namespace audio { namespace core { class TimerHandle_01138ec0 { public: rw::audio::core::TimerHandle_01138ec0 *Initialize_SndPlayer1(); }; }}} using ::rw::audio::core::TimerHandle_01138ec0;   // 0x0112dbb0
 // @ 0x01138ec0
 namespace rw { namespace audio { namespace core {
 bool __cdecl FUN_01138ec0(void* self)
 {
     if (self) {
         *(void**)self = (void*)g_vtbl_14b085c;
-        ((TimerHandle_01138ec0*)((char*)self + 0x24))->Construct();
+        ((TimerHandle_01138ec0*)((char*)self + 0x24))->Initialize_SndPlayer1();
     }
     A<u8>(self, 0x68) = 0;
     void* buf = A<System*>(self, 4)->Alloc(0x1800, "rw::audio::core::Snd9Service::mpMixBufStart", 0x80, 0);
@@ -222,3 +222,6 @@ bool __cdecl FUN_01138ec0(void* self)
 
 // globals this file uses, with the values the game starts with
 u8 g_sndCfg02 = 0;  // 0x016e7c00
+
+// Globals this file owns
+u8 g_sndCfg00;   // 0x016e7bff

@@ -140,7 +140,7 @@ __forceinline unsigned int Larger(unsigned int a, unsigned int b)
 }
 
 // @ 0x11eb630
-ArenaDescriptor FUN_011eb630(int param)
+ArenaDescriptor rw_iter_manifest_a(int param)
 {
 	ArenaDescriptor total = *(const ArenaDescriptor*)(param + 0xc0);
 	ArenaDescriptor other = *(const ArenaDescriptor*)(param + 0x0c);

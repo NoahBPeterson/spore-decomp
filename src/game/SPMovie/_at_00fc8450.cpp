@@ -17,7 +17,7 @@ Semaphore* MakeSemaphore(void* mem);                               // 0x009228c0
 namespace rw { namespace movie {
 
 struct IRefCounted {
-    virtual void Destroy(int flags);                                // +0x00
+    virtual void Release(int flags);                                // +0x00
 };
 
 struct ChunkTracker {
@@ -40,7 +40,7 @@ struct RenderableStore {
     unsigned int        mCount;                 // +0x1c
     int**               mpArray;                // +0x20
 
-    void Destroy();                                                  // 0x00fc9050
+    void Release();                                                  // 0x00fc9050
 };
 
 struct MovieDecoder {
@@ -75,7 +75,7 @@ int ValidateChunk(const int* header, unsigned int size, unsigned int type, Chunk
 bool IsSCChunk(const char* data);
 
 // @ 0x00fc9050
-void RenderableStore::Destroy()
+void RenderableStore::Release()
 {
     if (mMutex != 0) {
         mMutex->~Mutex();
@@ -83,7 +83,7 @@ void RenderableStore::Destroy()
         mMutex = 0;
     }
     if (mpObject != 0) {
-        mpObject->Destroy(0);
+        mpObject->Release(0);
         mAllocator->Free(mpObject, 0);
         mpObject = 0;
     }

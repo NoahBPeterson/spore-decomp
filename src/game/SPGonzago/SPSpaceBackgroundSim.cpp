@@ -27,6 +27,10 @@
 #include "SP/cPropertyList.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
+namespace SP { namespace Achievements { void* GetController(); } }
+namespace SP { class cIEffectsRenderer; cIEffectsRenderer* EffectsRenderer(); }
+namespace SP { void* GetUFOSimulator(); }
 struct VObj3;
 struct VSink;
 bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
@@ -47,14 +51,14 @@ namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); 
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
-extern float DAT_013f9428, DAT_013ec4b8;
+extern float DAT_013f9428;
 
 // ---- items of slice s01020e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
-extern float DAT_013f9428, DAT_013ec4b8;
-void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
-struct Ext {
+extern float DAT_013f9428;
+
+struct CPlanet {
     void* FUN_00c70f90(int);                 // float
     void  FUN_01017bb0();
     void* FUN_00c70c00();
@@ -73,7 +77,7 @@ void  FUN_00ad92d0();
 };
 struct Obj;
 extern "C" Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);  // 0x00c31730 cEmpire::GetHomePlanet
-static inline Ext* E(void* p) { return (Ext*)p; }
+static inline CPlanet* E(void* p) { return (CPlanet*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
 
@@ -142,17 +146,16 @@ static inline void AddRef2(int* p) {
     if (p) ((void(__thiscall*)(void*))VTP(p)[0xbc / 4])(p);
 }
 struct BioElemSort_010219b0 {
-    int __thiscall SortBanners();                                          // 0x00b8de30
+    unsigned int __thiscall SortBanners();                                          // 0x00b8de30
 };
-struct StarManager_010219b0 {
+namespace n00bb3750 { struct StarMgr {
     void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
     void __thiscall GetOrActivatePlanet(void* record, void** out);         // 0x00bb59b0
-};
-void __cdecl FUN_00f47380(void*);                                          // 0x00f47380
-void* __cdecl FUN_00675250();                                              // 0x00675250 (AchievementsController)
+}; } using ::n00bb3750::StarMgr;
+
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-__declspec(noinline) void* FUN_01021260();  // 0x01021260
+namespace SP { __declspec(noinline) void* GetActivePlanet(); }  // 0x01021260
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -550,16 +553,17 @@ extern "C" int FUN_01021240() throw(...)
 }
 
 // @ 0x01021260
-void* __cdecl FUN_01021260() {
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
+void* __cdecl SP::GetActivePlanet() {
     LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
     return (m ? m->mActivePlanet : PlanetHandle()).mpObject;
 }
 
 // @ 0x010212a0
-void* __cdecl FUN_010212a0() {
+SP::cPlanetRecord* __cdecl SP::GetActivePlanetRecord() {
     LivingUniverseState* m = (LivingUniverseState*)DAT_016dda8c;
     PlanetWithRecord* pPlanet = (PlanetWithRecord*)(m ? m->mActivePlanet : PlanetHandle()).mpObject;
-    return pPlanet ? pPlanet->mpRecord : 0;
+    return pPlanet ? (SP::cPlanetRecord*)pPlanet->mpRecord : 0;
 }
 
 // @ 0x01021370
@@ -568,7 +572,7 @@ void* __cdecl GetPlayerHomePlanet()
     if (SP::GetPlayerEmpire()) {
         void* home = cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         if (home) return cEmpireGetHomePlanet(SP::GetPlayerEmpire());
-        void* ap = FUN_01021260();
+        void* ap = SP::GetActivePlanet();
         return *(void**)((char*)ap + 0x13c);
     }
     return 0;
@@ -596,7 +600,7 @@ void FUN_010213b0(int param)
     case 2: {
         int* s = (int*)DAT_016dda8c;
         int* one = (int*)s[2];
-        void* ufo = FUN_00ffbe50();
+        void* ufo = SP::GetUFOSimulator();
         if (one && ufo) {
             E(ufo)->FUN_01001360(E(one)->FUN_00c8b360());
         }
@@ -673,7 +677,7 @@ extern Vec3_01021740 g_15b7080;                                            // 0x
 struct TerrainSink_01021740 {
     void __thiscall SetFromQuaternion(const Vec3_01021740* pos, const Quat_01021740* q);  // 0x00fbad70
 };
-void* __cdecl FUN_0067de00_01021740();                                     // 0x0067de00
+
 typedef void* (__thiscall *VCall0_01021740)(void*);
 typedef void* (__thiscall *VCall1_01021740)(void*, void*);
 
@@ -702,11 +706,11 @@ void FUN_01021740(int* param) {
     }
     t1.flags |= 2;
     t1.count++;
-    void* mgr = FUN_0067de00_01021740();
+    void* mgr = ((void*)SP::EffectsRenderer());
     ((VCall1_01021740)(*(void***)mgr)[0xdc / 4])(mgr, &t1);
     t1.Invert();
     float px = t1.pos.x, py = t1.pos.y, pz = t1.pos.z;
-    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + DAT_013ec4b8);
+    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + g_13ec4b8);
     Vec3_01021740 n;
     n.x = px * len;
     n.y = py * len;
@@ -748,7 +752,7 @@ void FUN_01021960(int param)
     switch (param) {
     case 2: {
         int* one = (int*)((cSPBackgroundSimManager*)DAT_016dda8c)->mpStar;
-        void* ufo = FUN_00ffbe50();
+        void* ufo = SP::GetUFOSimulator();
         if (one && ufo) {
             E(ufo)->FUN_01001360(E(one)->FUN_00c8b360());
         }
@@ -764,12 +768,12 @@ void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
             param_2 = 0;
     }
     StarHandle star;
-    ((::StarManager_010219b0*)SP::StarManager())->FindStar(param_1, &star.mpObject);
+    ((::StarMgr*)SP::StarManager())->FindStar(param_1, &star.mpObject);
     if (ActiveStarSlot()->mpObject != star.mpObject)
         *ActiveStarSlot() = star.mpObject;
     PlanetHandle planet;
     if (param_2)
-        ((::StarManager_010219b0*)SP::StarManager())->GetOrActivatePlanet(param_2, &planet.mpObject);
+        ((::StarMgr*)SP::StarManager())->GetOrActivatePlanet(param_2, &planet.mpObject);
     if (ActivePlanetSlot()->mpObject != planet.mpObject)
         *ActivePlanetSlot() = planet.mpObject;
 }
@@ -787,7 +791,7 @@ void BgSimMgr::RemovePlayerColony(void* record) {
     if (last != v) { RefAssign(*it, last); }
     mEnd = mEnd - 1;
     Release(*mEnd);
-    E(FUN_00675250())->AutoTest(0xfd534550, 1);
+    E(SP::Achievements::GetController())->AutoTest(0xfd534550, 1);
     Release(local);
 }
 
@@ -889,7 +893,7 @@ BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
     if (p2) ((void(__thiscall*)(void*))VTP(p2)[1])(p2);
     int* p3 = *(int**)(s + 4);
     if (p3) ((void(__thiscall*)(void*))VTP(p3)[0xc0 / 4])(p3);
-    if (flags & 1) FUN_00f47380(s);
+    if (flags & 1) operator delete[](s);
     return this;
 }
 
@@ -1232,3 +1236,11 @@ void PropTableInit_1150()
 
 // globals this file uses, with the values the game starts with
 PropDesc g_props_1150[8];  // 0x015b70d0
+
+// Globals this file owns
+u32 DAT_016ddb10;   // 0x016ddb10
+
+// Globals this file owns
+float DAT_016dda90;   // 0x016dda90
+float DAT_016dda94;   // 0x016dda94
+float DAT_016dda98;   // 0x016dda98

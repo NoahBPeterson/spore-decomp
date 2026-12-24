@@ -11,6 +11,7 @@
 #include "SP/ButtonVec.h"
 #include "SP/cTerrainEditor.h"
 #include "eastl/string.h"
+namespace ba5650 { struct TelemetrySource; }
 unsigned int ColorRGBToU32(float const *);
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 void operator delete[](void*);  // 0x00f47380
@@ -43,13 +44,13 @@ void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00
 u8    __fastcall CanTargetCity(void* self, void* edx, void* a);     // 0x00c9fe40
 u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
 u8    __fastcall FUN_00c73f10(void* self, void* edx, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
-void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlanet
+namespace SP { void* GetActivePlanet(); }                        // 0x01021260 GetActivePlanet
 void* __fastcall FUN_00ce6950(void* self, void* edx);              // 0x00ce6950 cStarRecordRef::GetCommContext
 void* __fastcall FUN_00e30d20(void* self, void* edx, void* a);              // 0x00e30d20
 void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString (used on a vector slot at 0x00ce8ab0)
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
-void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
+namespace SP { void *__cdecl SetBeingPlaced(ba5650::TelemetrySource *veh, int a); } using ::SP::SetBeingPlaced;       // 0x00ba57a0
 extern "C" void* __cdecl GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
@@ -72,7 +73,7 @@ struct WStr {
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
 };
-extern short gEmptyString16[];                                  // 0x01667bac
+extern wchar_t gEmptyString16[];
 struct WStrVec {
     WStr* mpBegin;
     WStr* mpEnd;
@@ -404,7 +405,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     if (param2 != 0) {
       veh = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x1007ae63);
     }
-    void* planet = FUN_01021260();
+    void* planet = SP::GetActivePlanet();
     if (veh != 0) {
       void* v = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
       u8 scanned = ((u8(__cdecl*)(void* self,void* a))FUN_00c73f10)(planet, v);
@@ -416,11 +417,11 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
         void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
         u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
         *slot = 1;
-        void* x = FUN_00ba57a0(veh, 1);
+        void* x = SetBeingPlaced((ba5650::TelemetrySource *)veh, 1);
         ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))SP::VignetteManager)(x));
       }
       s32 id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
-      void* planet2 = FUN_01021260();
+      void* planet2 = SP::GetActivePlanet();
       ((u8(__cdecl*)(void* self,void* a))FUN_00c74550)(planet2, &id);
     }
     u32 vec[3];

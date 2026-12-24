@@ -15,7 +15,7 @@ extern "C" char g_16e8114[];
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
-void FUN_01133450();  // 0x01133450
+void AudioLock();  // 0x01133450
 void F_0113fc50(void*);  // 0x0113fc50
 extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
 int F_0113f1c0(int);  // 0x0113f1c0
@@ -40,7 +40,7 @@ extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
-extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
+extern int   __cdecl Stream_Create(int, int, int, int, int, int);    // 0x011e7910
 extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
@@ -64,7 +64,7 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);   // 0
 void SndStream_parseChunk();                                            // 0x011328c0
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
-extern void  __cdecl FUN_01133460(void);               // 0x01133460
+extern void  __cdecl AudioUnlock(void);               // 0x01133460
 extern "C" void  __cdecl SndStream_destroy(int) throw(...);            // 0x01132a10
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -88,7 +88,7 @@ extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
-extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
+extern int   __cdecl Stream_Create(int, int, int, int, int, int);    // 0x011e7910
 extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
@@ -110,7 +110,7 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);   // 0
 void SndStream_parseChunk();                                            // 0x011328c0
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
-extern void  __cdecl FUN_01133460(void);               // 0x01133460
+extern void  __cdecl AudioUnlock(void);               // 0x01133460
 extern "C" void  __cdecl SndStream_destroy(int) throw(...);            // 0x01132a10
 class RwStream
 {
@@ -234,7 +234,7 @@ void  __cdecl Sub_1133460(void);                       // 0x1133460
 void  __cdecl Sub_11564e0(int a);                      // 0x11564e0
 int   __cdecl SNDVOICEI_alloc(int a, int b, int* out, int c, int d); // 0x1140cb0
 int   __cdecl Sub_1140b70(int a, int b, int c, int d, void* e);      // 0x1140b70
-void  __cdecl SNDVOICEI_free(int a);                   // 0x1141020
+extern "C" int SNDVOICEI_free(int a);                   // 0x1141020
 void  __cdecl Sub_11433b0(int a);                      // 0x11433b0
 extern "C" int   __cdecl FUN_01141150(int a) throw(...);                      // 0x1141150
 int   __cdecl Sub_1156660(int a, int* out);            // 0x1156660
@@ -607,7 +607,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 {
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
-	FUN_01133450();
+	AudioLock();
 
 	int idx = 0;
 	if (g_numStreams != 0)
@@ -633,7 +633,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				state->m_result = res;
 				if (res < 0)
 				{
-					FUN_01133460();
+					AudioUnlock();
 					return res;
 				}
 
@@ -642,13 +642,13 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					unsigned align = (unsigned)(avail + (int)trackArea) & 0xf;
 					if (align != 0)
 						avail += 0x10 - align;
-					int h = FUN_011e7910(numTracks + 2, avail + (int)trackArea,
+					int h = Stream_Create(numTracks + 2, avail + (int)trackArea,
 					                     (size - base) - numTracks * 0x28 - avail, a8, 0, 0);
 					state->m_handle = h;
 					if (h == 0)
 					{
 						F_0113f750(state->m_result);
-						FUN_01133460();
+						AudioUnlock();
 						return -9;
 					}
 					state->m_owned = 0;
@@ -699,14 +699,14 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				}
 				state->m_98 = 0;
 				SndStream_purge(idx);
-				FUN_01133460();
+				AudioUnlock();
 				return idx;
 			}
 			idx++;
 		} while (idx < (int)(uint32_t)g_numStreams);
 	}
 
-	FUN_01133460();
+	AudioUnlock();
 	return -9;
 }
 
@@ -715,8 +715,8 @@ struct RequestStream_01132e70 {
     int QueueMem(const void* data, int size, void* callback, int user);          // 0x011e6aa0
 };
 struct StreamLock_01132e70 {
-    StreamLock_01132e70() { FUN_01133450(); }
-    ~StreamLock_01132e70() { FUN_01133460(); }
+    StreamLock_01132e70() { AudioLock(); }
+    ~StreamLock_01132e70() { AudioUnlock(); }
 };
 struct Line_01132e70 {
     int mPad00[2];
@@ -1185,7 +1185,7 @@ int __cdecl FUN_01133a20(int id, int16_t v)
 {
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
-	FUN_01133450();
+	AudioLock();
 	int p = FUN_01141270(id);
 	int r = -8;
 	if (p != 0)
@@ -1193,7 +1193,7 @@ int __cdecl FUN_01133a20(int id, int16_t v)
 		*(int*)(p + 0x20) = (int)v;
 		r = 0;
 	}
-	FUN_01133460();
+	AudioUnlock();
 	return r;
 }
 
@@ -1236,7 +1236,7 @@ extern "C" int* g_16e7fcc[];   // 0x016e7fcc  one slot per stream
 extern "C" int F_0113f1d0(int a, int b, int c, int* obj, int sizeParam) throw(...)
 {
     if (g_16e7c1c == 0) return -10;
-    FUN_01133450();
+    AudioLock();
     int count = g_numStreams;
     int i = 0;
     if (count > 0) {
@@ -1248,13 +1248,13 @@ extern "C" int F_0113f1d0(int a, int b, int c, int* obj, int sizeParam) throw(..
                 obj[0x16] = c;
                 *obj = -1;
                 g_16e7fcc[i] = obj;
-                FUN_01133460();
+                AudioUnlock();
                 return i;
             }
             i++;
         } while (i < count);
     }
-    FUN_01133460();
+    AudioUnlock();
     return -9;
 }
 

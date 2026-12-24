@@ -2,6 +2,7 @@
 // Object file: cmn/mixer.cpp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "rw/audio/core/PlugIn.h"
 #include "rw/audio/core/System.h"
@@ -60,7 +61,6 @@ struct Mixer {
     int  HandleBufferStatusUnavailable(Voice* voice, PlugIn* plugIn, s32 count); // 0x01154920
 };
 extern "C" void* FUN_01143430(s32 a, s32 b, s32 c, void* name, void* obj, void* sys) throw(...);
-void  eastl_vector_insert(void* dst, void* src, u32 size);  // 0x011e0744 (CRT memmove thunk)
 void* operator_new_arr(void* dst, s32 fill, u32 size);      // 0x011e073e (CRT memset thunk)
 // ---- items of slice s011549c0 end
 
@@ -131,10 +131,10 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
             } else {
                 SampleBuffer* pSrc = (SampleBuffer*)mpSampleBuffer[0];
                 for (u32 c = 0; c < chans; ++c)
-                    eastl_vector_insert(
+                    memcpy(
                         pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum,
                         pSrc->mpStorage + (u32)pSrc->mMaxSamples * c,
-                        (u32)samples * 4);
+                        (size_t)((u32)samples * 4));
             }
             savedRate = mSrcSampleRate;
             mCurrentMixTime = (f64)samples /

@@ -13,9 +13,9 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
-struct IP_005c8480;
-struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
-    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+struct SpRefSlot;
+struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
+    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 namespace App { struct intrusive_ptr; }
 namespace Simulator {
@@ -377,7 +377,7 @@ void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
       if (p != 0) p->AddRef();
     }
   } else {
-    ((::V_005c8480*)&mPathList)->f((IP_005c8480*)(mPathList.mpEnd), (*(IP_005c8480 const*)(&tmp)));
+    ((::SpHandlerVec*)&mPathList)->f((SpRefSlot*)(mPathList.mpEnd), (*(SpRefSlot const*)(&tmp)));
   }
   if (tmp.p != 0) tmp.p->Release();
 }

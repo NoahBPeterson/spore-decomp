@@ -3,6 +3,9 @@
 // calling convention its retail build used.
 #include "types.h"
 #include <new>
+extern float const kOne;
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+extern float const g_f1470f1c;
 
 void* operator new[](unsigned size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 
@@ -180,10 +183,7 @@ bool GlyphCache_s0088a490::Remove(GlyphInfo_s0088a490* info)
 // ---------------------------------------------------------------------------
 #include <intrin.h>
 
-extern float g_f_01485720;      // 0x01485720
-extern float g_f_01470f1c;      // 0x01470f1c
 extern void* vtbl_01427eb0[];   // 0x01427eb0
-extern void* vtbl_0154df28[];   // 0x0154df28
 
 void* FUN_008859d0();           // 0x008859d0: creates the manager
 
@@ -241,14 +241,14 @@ S88AE10* S88AE10::ctor(void* owner)
     *(void**)this = vtbl_01427eb0;                  // [0x00]
     if (owner == 0)
         owner = FUN_008859d0();
-    const float m1CValue = g_f_01485720;
+    const float m1CValue = kOne;
     m08 = owner;
     m1C = m1CValue;
-    m20 = g_f_01470f1c;
+    m20 = g_f1470f1c;
     m28 = owner;
     m2C = 0;
     m14 = 1;
-    m10 = vtbl_0154df28;
+    m10 = ::eastl::gpEmptyBucketArray;
     m18 = 0;
     m24 = 0;
     char* e = (char*)this + 0x48;
@@ -462,7 +462,7 @@ struct ICoreAllocator_s0088b000 {
 };
 
 // eastl::hashtable<..., CoreAllocatorAdapter> (GlyphCache::mGlyphTextureMap, +0x0c).
-struct GlyphTextureMap {
+} using namespace ::RT; struct BmpGlyphHash {
     unsigned         mFunctors;            // +0x00
     void**           mpBucketArray;        // +0x04
     unsigned         mnBucketCount;        // +0x08
@@ -475,14 +475,14 @@ struct GlyphTextureMap {
 
     void DoFreeNodes(void** pBucketArray, unsigned n); // 0x008dac90
 
-    ~GlyphTextureMap()
+    ~BmpGlyphHash()
     {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if(mnBucketCount > 1)
             mpCoreAllocator->Free(mpBucketArray, (mnBucketCount + 1) * sizeof(void*));
     }
-};
+}; namespace RT { using ::BmpGlyphHash;
 
 struct TextureInfo {
     TextureInfo();                         // 0x00889f10
@@ -536,16 +536,16 @@ struct TextureInfoArray {
 class GlyphCache {
 public:
     virtual ~GlyphCache();                                         // slot 0
-    virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
-    virtual void v05(); virtual void v06(); virtual void v07();
-    virtual unsigned CreateTexture(TextureInfo* pTextureInfo);      // slot 8 (+0x20)
+    virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0; virtual void v04() = 0;
+    virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0;
+    virtual unsigned CreateTexture(TextureInfo* pTextureInfo) = 0;      // slot 8 (+0x20)
     virtual bool ClearTextureInternal(TextureInfo* pTextureInfo) = 0; // slot 9 (+0x24)
 
     int Shutdown();                                                // 0x0088b000
     TextureInfo* AddTextureInfo(TextureInfo* pTextureInfo, bool bInitialized); // 0x0088b250
 
     unsigned           mPad04[2];                  // +0x04
-    GlyphTextureMap    mGlyphTextureMap;           // +0x0c
+    BmpGlyphHash    mGlyphTextureMap;           // +0x0c
     TextureInfoArray   mTextureInfoArray;          // +0x30
     unsigned           mnTextureInfoCountMax;      // +0x50
     unsigned           mnTextureSizeDefault;       // +0x54
@@ -565,7 +565,7 @@ int RT::GlyphCache::Shutdown()
     const long refCount = _InterlockedDecrement(&mnInitCount);
     if (refCount == 0)
     {
-        GlyphTextureMap* const pMap = &mGlyphTextureMap;
+        BmpGlyphHash* const pMap = &mGlyphTextureMap;
         pMap->DoFreeNodes(pMap->mpBucketArray, pMap->mnBucketCount);
         pMap->mnElementCount = 0;
 

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <new>
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 #pragma intrinsic(memset)
 
 // ---------------------------------------------------------------------------
@@ -16,7 +17,7 @@ typedef uint32_t size_type;
 enum Endian { kEndianBig = 0, kEndianLittle = 1 };
 
 // @ 0x0093a700
-bool ReadUint16(IStream* pIS, uint16_t* pValue, size_type nCount, Endian endianSource);
+bool ReadUint16(EA::IO::IStream *pIS, unsigned short *pValue, unsigned int nCount, int endianSource);
 
 // @ 0x00692720
 bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);
@@ -431,8 +432,6 @@ struct OTFWordVector
     __declspec(noinline) OTFWordVector* Reset(uint32_t n, const uint16_t* pValue);   // 0x008a12f0
 };
 
-void FreeRawBlock(void* pBlock);   // 0x00f47380
-void* __cdecl AllocateBlock(size_t n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 
 template<class T>
 static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
@@ -489,14 +488,14 @@ static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const 
         const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)AllocateBlock(nNewSize * sizeof(T), "EASTL", 0, 0,
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
         FillWordsN(pNewEnd, n, value);
         pNewEnd += n;
         pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
         if (self->mpBegin && self->mpBegin != self->mpInlineBegin)
-            FreeRawBlock(self->mpBegin);
+            operator delete[](self->mpBegin);
         self->mpBegin = pNewData;
         self->mpEnd = pNewEnd;
         self->mpCapacity = pNewData + nNewSize;
@@ -539,7 +538,7 @@ struct C_0089edb0 { int FUN_0089edb0(); };
 struct C_0089eed0 { void FUN_0089eed0(); };
 struct C_008a0ef0 { int FUN_008a0ef0(); };
 struct C_008a1350 { void FUN_008a1350(); };
-struct C_00928b00 { void FUN_00928b00(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+namespace EA { namespace Allocator { struct LinearAllocator { void Init(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); }; }} using ::EA::Allocator::LinearAllocator;
 
 // @ 0x0089ed70
 bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
@@ -1118,7 +1117,7 @@ bool EA::Text::OTF::ReadGdef()
                      + (uint32_t)mGdef.mOffsetAttachList + mGdefTableOffset);
 
     if (attachGlyphs.mpBegin != 0 && attachGlyphs.mpBegin != attachGlyphs.mpInlineBegin)
-      FreeRawBlock(attachGlyphs.mpBegin);
+      operator delete[](attachGlyphs.mpBegin);
   }
 
   if (mGdef.mOffsetLigCaretList != 0)
@@ -1161,7 +1160,7 @@ extern "C" bool __fastcall FUN_008a1600(char* self, int edx_unused, int a4)
         t1003 = (int)(*(int*)((char*)(t1002) + 348));
         t1004 = (int)(t1002 + (int)312);
         *(unsigned char*)((char*)(t1002) + 304) = (unsigned char)((int)1);
-        ((C_00928b00*)(t1004))->FUN_00928b00((unsigned int)((int)0), (unsigned int)((int)512), (unsigned int)((int)g_0089ed20), (unsigned int)((int)g_0089ed40), (unsigned int)(t1003));
+        ((LinearAllocator*)(t1004))->Init((unsigned int)((int)0), (unsigned int)((int)512), (unsigned int)((int)g_0089ed20), (unsigned int)((int)g_0089ed40), (unsigned int)(t1003));
         t1008 = (int)((int)(a4));
         *(int*)((char*)(t1002) + 308) = (int)(t1008);
         ((il2c_vc0*)(t1008))->s1();

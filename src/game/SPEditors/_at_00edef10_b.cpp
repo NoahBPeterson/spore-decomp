@@ -5,19 +5,19 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 
-extern void* DAT_016c7aa4;
+extern "C" void* gpGlobalUI;
 extern int   DAT_0148a708[];
 
-struct Mgrs {
+struct cSphere {
     char pad00[0x10];
     int  f10;
     int  F3e8a0(int);
-    int  F45970();
-    int  F45a80();
+    void f45970();
+    void f45a80();
     int  F41a10(int);
     int  F3be60(int);
 };
-#define MGR()  (*(Mgrs**)((char*)DAT_016c7aa4 + 0x74))
+#define MGR()  (*(cSphere**)((char*)gpGlobalUI + 0x74))
 
 #define VTP(p)          (*(void***)(p))
 #define VC0(p,off)      (((int (__thiscall*)(void*))       VTP(p)[(off)/4])((void*)(p)))
@@ -153,9 +153,9 @@ extern "C" bool __declspec(noinline) __cdecl f00edfda0(int* p1, int* p2) throw(.
 {
     bool diff = (*p1 != *p2);
     if (diff) {
-        MGR()->F45970();
+        MGR()->f45970();
         *p1 = *p2;
-        MGR()->F45a80();
+        MGR()->f45a80();
     }
     return diff;
 }
@@ -202,12 +202,12 @@ void __cdecl f00edfcc0(int p1, int p2, int p3, int p4);
 
 struct Data {
     char pad[8];
-    int  F45970(); int F45a80();
+    int  f45970(); int f45a80();
     int  m00f27670(); int m00f253e0();
 };
 
 struct RecBody { void m00ed39a0(int); };
-#define RECBODY()  (*(RecBody**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x14) + 0x14))
+#define RECBODY()  (*(RecBody**)((char*)*(void**)((char*)gpGlobalUI + 0x14) + 0x14))
 extern "C" int FUN_00f27670(void*);
 extern "C" int FUN_00f253e0(void*);
 

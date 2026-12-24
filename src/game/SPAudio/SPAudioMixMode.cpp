@@ -20,6 +20,24 @@
 #include "cSPVector3.h"
 #include "SP/GonzagoAccessor.h"
 #include "SP/GlobalProperty.h"
+#include "SP/cViewer.h"
+extern "C" char g_01654c05;
+namespace EA { namespace Audio { class SystemAT; SystemAT* GetSystemAT(); } }
+extern "C" void* CivModeStrategy();
+namespace SP { void* GetUFOSimulator(); }
+extern "C" void* SpaceGameGet();
+namespace SP { void* GetActivePlanet(); }
+extern "C" char vtbl_IHandlerRC[];
+extern "C" char vtbl_cEditorResource[];
+extern const float kPointTwo;
+extern float const g_f1470f1c;
+extern const float g_zero;
+extern float const kOne;
+extern const float gkSettleTime;
+extern "C" char g_01654c02;
+extern wchar_t gEmptyString16[];
+extern "C" wchar_t gEmptyStringWEnd[];
+extern char g_cityNounTypeId[];
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 bool IsMixModeInactive(void *);
@@ -27,8 +45,8 @@ bool Ability_7020(void *);
 namespace SP { void * TribeModeStrategy(); }
 struct cSPVector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
-    float FUN_00c709d0();  // 0x00c709d0
-    float FUN_00c70a20();  // 0x00c70a20
+    float GetAtmosphereScore();  // 0x00c709d0
+    float GetTemperatureScore();  // 0x00c70a20
 };
 struct AtmosphereObj_s00e2_8a00 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     float GetAtmosphereDensity();  // 0x00e28a00
@@ -57,9 +75,7 @@ void operator delete[](void*);  // 0x00f47380
 struct ObstaclePoint;
 struct cSPVector3;
 namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
-}; }
+ }
 struct cIntVec {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void FUN_00eade60(unsigned int);  // 0x00eade60
 };
@@ -78,12 +94,12 @@ typedef unsigned int  u32;
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char vtbl_PaintSystem[];                                                   // 0x013eb394
-extern "C" char vtbl_EditorResource[];                                                // 0x013eb938
+
 extern "C" char vtbl_CMixMode0[];   // 0x01488000
 extern "C" char vtbl_CMixMode4[];   // 0x01487ff0
 extern "C" char vtbl_CMixMode8[];   // 0x01487fec
-extern "C" char vtbl_GB1[];                                                           // 0x013eb384
-extern "C" char vtbl_GmeRefCount[];                                                   // 0x013ef094
+
+extern "C" char kRefCountBaseVtbl[];  // 0x013ef094
 extern "C" char vtbl_EventMod0[];                                                     // 0x0148734c
 extern "C" char vtbl_EventMod4[];                                                     // 0x01487348
 extern "C" char vtbl_Prim0Ref[];                                                      // 0x0148737c
@@ -95,12 +111,12 @@ extern "C" char vtbl_PrimGme[];                                                 
 extern "C" char DAT_01485720[];                                                          // 0x01485720 (1.0f)
 extern "C" char kFiveFloat[];                                                         // 0x01486110 (5.0f)
 extern "C" char kTenFloat[];                                                          // 0x01487370 (10.0f)
-extern "C" char kZeroFloat[];                                                         // 0x01485378 (0.0f)
+
 extern "C" char kNegOneFloat[];                                                       // 0x013eb1bc (-1.0f)
 extern "C" char kMaxFloat[];                                                          // 0x01487378 (FLT_MAX)
 extern "C" char g_13f09b4[];   // 0x013f09b4 ("Simulator")
 extern "C" char kEastlAllocFile[];   // 0x013ebb38 (allocator)
-extern "C" char g_emptyString16;                                                      // 0x01667bac
+
 extern "C" char g_EditorState;                                                        // 0x015e4ef0
 extern "C" char kDefaultPosX;                                                         // 0x016c6adc
 extern "C" char kDefaultPosY;                                                         // 0x016c6ae0
@@ -108,13 +124,13 @@ extern "C" char kDefaultPosZ;                                                   
 
 extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
-void* GetActivePlanet();                                                              // 0x01021260
+
 extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct DbHandleRef {
 };
-void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
+
 
 struct SettingObj {
     u32  m00[7];
@@ -312,7 +328,7 @@ struct MapInfo {
 struct TimeOfDay {
     u32   m00[9];                                       // 0x00..0x24
     float m24;                                          // 0x24
-    float GetTimeOfDayValue(const float* pos);          // 0x00bc2b30
+    float GetSeconds(void *pos);          // 0x00bc2b30
 };
 
 struct Terraforming {
@@ -334,7 +350,7 @@ struct SoundVector {
     void VectorInsert(u32* pos, const u32* value);      // 0x00ea9440
 };
 
-class cMixModeManager {
+class cSummaryHandler {
 public:
     void* m00;
     void* m04;
@@ -370,7 +386,7 @@ public:
     void*            mpConfig;     // +0x18
     int              m1c;          // +0x1c
     int              m20;          // +0x20
-    cMixModeManager* mManager;     // +0x24
+    cSummaryHandler* mManager;     // +0x24
     Key              mKey;         // +0x28
     SoundVector      mA;           // +0x34 (start sounds)
     SoundVector      mB;           // +0x48 (pause/instance sounds)
@@ -378,7 +394,7 @@ public:
     bool             mb70;         // +0x70
     bool             mbRunning;    // +0x71
 
-    cMixMode(cMixModeManager* mgr, Key key);            // 0x00ea9320
+    cMixMode(cSummaryHandler* mgr, Key key);            // 0x00ea9320
     ~cMixMode();                                        // 0x00ea93c0
     bool Start();                                       // 0x00ea8f90
     bool Stop(bool flag);                               // 0x00ea9260
@@ -466,7 +482,7 @@ AutoRefCount* AutoRefCount::AsPPTypeParam()
 namespace SP { namespace Audio {
 IEventModifier::IEventModifier()
 {
-    *(void* volatile*)&mpVtable4 = &vtbl_GmeRefCount;
+    *(void* volatile*)&mpVtable4 = &kRefCountBaseVtbl;
     mRefCount = 0;
     mpVtable0 = &vtbl_EventMod0;
     mpVtable4 = &vtbl_EventMod4;
@@ -506,11 +522,11 @@ u32 __stdcall GetSurfaceTypeAt(float height)
                 vt::call0<void>(effect, 0x4);
             return 0x7fd0653au;
         }
-        Terraforming* tf = (Terraforming*)GetActivePlanet();
+        Terraforming* tf = (Terraforming*)SP::GetActivePlanet();
         if (tf != 0) {
-            ((::VPlanet*)tf)->FUN_00c70a20();
-            bool low = (0.2f <= ((::VPlanet*)tf)->FUN_00c70a20()) || (tf->GetTerraformScore() != 0) ? false : true;
-            bool high = (((::VPlanet*)tf)->FUN_00c70a20() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
+            ((::VPlanet*)tf)->GetTemperatureScore();
+            bool low = (0.2f <= ((::VPlanet*)tf)->GetTemperatureScore()) || (tf->GetTerraformScore() != 0) ? false : true;
+            bool high = (((::VPlanet*)tf)->GetTemperatureScore() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
             if (low) {
                 if (effect != 0)
                     vt::call0<void>(effect, 0x4);
@@ -577,7 +593,7 @@ u32 __stdcall GetSurfaceTypeAt(float height)
 void* Prim::ScalarDeletingDtor(unsigned char flags)
 {
     this->v0 = &vtbl_EventMod0;
-    this->v4 = &vtbl_GmeRefCount;
+    this->v4 = &kRefCountBaseVtbl;
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -701,8 +717,8 @@ void Prim::Update0(float dt, u32 id)
 Prim* Prim::Ctor0()
 {
     Prim* p = this;
-    *(void* volatile*)&p->v4 = &vtbl_GB1;
-    *(void* volatile*)&p->v8 = &vtbl_GmeRefCount;
+    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
+    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
     p->refc = 0;
     p->mValue = 0.0f;
     p->mbDirty = 1;
@@ -712,23 +728,22 @@ Prim* Prim::Ctor0()
     p->v0 = &vtbl_Prim0Main;
     p->v4 = &vtbl_Prim0Ref;
     p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&g_emptyString16;
-    p->m28 = (int)&g_emptyString16;
-    p->m2c = (int)&g_emptyString16 + 1;
+    p->m24 = (int)&gEmptyString16;
+    p->m28 = (int)&gEmptyString16;
+    p->m2c = (int)&gEmptyString16 + 1;
     p->m34 = 0;
     p->m44 = *(float*)&kFiveFloat;
     return p;
 }
 
 // lifted by il2c_lift + l2c_search (ref@t1003); CI scorer MATCH; corpus status nonmatching/residual
-extern "C" unsigned char g_013eb384[];
-extern "C" unsigned char g_013ef094[];
+
 extern "C" unsigned char g_01486110[];
 extern "C" unsigned char g_0148737c[];
 extern "C" unsigned char g_0148738c[];
 extern "C" unsigned char g_01487a48[];
-extern "C" unsigned char g_01667bac[];
-extern "C" unsigned char g_01667bad[];
+
+
 
 // @ 0x00ea55b0
 extern "C" int __fastcall FUN_00ea55b0(char* self, int edx_unused)
@@ -741,8 +756,8 @@ extern "C" int __fastcall FUN_00ea55b0(char* self, int edx_unused)
     t1001 = (float)((float)0);
     t1003 = (int)((int)(self));
     int& t1003_r = t1003;
-    *(int*)((char*)(t1003_r) + 4) = (int)((int)g_013eb384);
-    *(int*)((char*)(t1003_r) + 8) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1003_r) + 4) = (int)((int)vtbl_IHandlerRC);
+    *(int*)((char*)(t1003_r) + 8) = (int)((int)kRefCountBaseVtbl);
     t1004 = (int)((int)0);
     *(int*)((char*)(t1003_r) + 12) = (int)(t1004);
     *(float*)((char*)(t1003_r) + 20) = (float)(t1001);
@@ -754,10 +769,10 @@ extern "C" int __fastcall FUN_00ea55b0(char* self, int edx_unused)
     *(int*)((char*)(t1003_r)) = (int)((int)g_0148738c);
     *(int*)((char*)(t1003_r) + 4) = (int)((int)g_0148737c);
     *(int*)((char*)(t1003_r) + 8) = (int)((int)g_01487a48);
-    t1006 = (int)((int)g_01667bac);
+    t1006 = (int)((int)gEmptyString16);
     *(int*)((char*)(t1003_r) + 36) = (int)(t1006);
     *(int*)((char*)(t1003_r) + 40) = (int)(t1006);
-    *(int*)((char*)(t1003_r) + 44) = (int)((int)g_01667bad);
+    *(int*)((char*)(t1003_r) + 44) = (int)((int)gEmptyStringWEnd);
     *(int*)((char*)(t1003_r) + 52) = (int)(t1004);
     *(float*)((char*)(t1003_r) + 68) = (float)(t1005);
     return (int)(t1003_r);
@@ -807,7 +822,7 @@ void Prim::Update1(float dt, u32 id)
     this->BaseUpdate(dt, id);
     if (this->m3c != this->m38) {
         float delta = this->m38 - this->m3c;
-        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&DAT_01485720 : *(float*)&kNegOneFloat;
+        float dir = *(float*)&g_zero <= delta ? *(float*)&DAT_01485720 : *(float*)&kNegOneFloat;
         float ad = (float)fabs(delta);
         float step = this->m40 * dt;
         if (step > ad)
@@ -839,8 +854,8 @@ bool HandlerSub::Handle(u32 msg, float* pv)
 Prim* Prim::Ctor1()
 {
     Prim* p = this;
-    *(void* volatile*)&p->v4 = &vtbl_GB1;
-    *(void* volatile*)&p->v8 = &vtbl_GmeRefCount;
+    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
+    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
     p->refc = 0;
     p->mbDirty = 1;
     p->mValue = 0.0f;
@@ -850,9 +865,9 @@ Prim* Prim::Ctor1()
     p->v0 = &vtbl_Prim1Main;
     p->v4 = &vtbl_PrimRef;
     p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&g_emptyString16;
-    p->m28 = (int)&g_emptyString16;
-    p->m2c = (int)&g_emptyString16 + 1;
+    p->m24 = (int)&gEmptyString16;
+    p->m28 = (int)&gEmptyString16;
+    p->m2c = (int)&gEmptyString16 + 1;
     p->m34 = 0;
     p->m38 = 0.0f;
     return p;
@@ -872,7 +887,7 @@ void Prim::Update2(float dt, u32 id)
     if (tod == 0)
         return;
     float dayLen = tod->m24;
-    float f = tod->GetTimeOfDayValue(pos);
+    float f = tod->GetSeconds(pos);
     // The comparison result is widened to float through the x87 unit (fild/fabs/compare
     // against 0.0f); an int local plus fabsf is what produces that exact sequence.
     int near_ = this->m38 - f < dayLen * 0.5f;
@@ -885,8 +900,8 @@ void Prim::Update2(float dt, u32 id)
 Prim* Prim::Ctor2()
 {
     Prim* p = this;
-    *(void* volatile*)&p->v4 = &vtbl_GB1;
-    *(void* volatile*)&p->v8 = &vtbl_GmeRefCount;
+    *(void* volatile*)&p->v4 = &vtbl_IHandlerRC;
+    *(void* volatile*)&p->v8 = &kRefCountBaseVtbl;
     p->refc = 0;
     p->mbDirty = 1;
     p->mValue = 0.0f;
@@ -896,9 +911,9 @@ Prim* Prim::Ctor2()
     p->v0 = &vtbl_Prim2Main;
     p->v4 = &vtbl_PrimRef;
     p->v8 = &vtbl_PrimGme;
-    p->m24 = (int)&g_emptyString16;
-    p->m28 = (int)&g_emptyString16;
-    p->m2c = (int)&g_emptyString16 + 1;
+    p->m24 = (int)&gEmptyString16;
+    p->m28 = (int)&gEmptyString16;
+    p->m2c = (int)&gEmptyString16 + 1;
     p->m34 = 0;
     p->m38 = *(float*)&kDefaultPosX;
     p->m3c = *(float*)&kDefaultPosY;
@@ -981,10 +996,10 @@ void Prim::Update6(float dt, u32 id)
 // @ 0x00ea5f20
 void Prim::Update7(float dt, u32 id)
 {
-    Terraforming* tf = (Terraforming*)GetActivePlanet();
+    Terraforming* tf = (Terraforming*)SP::GetActivePlanet();
     if (tf != 0) {
         void** vtbl = *(void***)this;
-        float r = ((::VPlanet*)tf)->FUN_00c709d0();
+        float r = ((::VPlanet*)tf)->GetAtmosphereScore();
         ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, r);
     }
 }
@@ -992,10 +1007,10 @@ void Prim::Update7(float dt, u32 id)
 // @ 0x00ea5fe0
 void Prim::Update8(float dt, u32 id)
 {
-    Terraforming* tf = (Terraforming*)GetActivePlanet();
+    Terraforming* tf = (Terraforming*)SP::GetActivePlanet();
     if (tf != 0) {
         void** vtbl = *(void***)this;
-        float r = ((::VPlanet*)tf)->FUN_00c70a20();
+        float r = ((::VPlanet*)tf)->GetTemperatureScore();
         ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, r);
     }
 }
@@ -1053,23 +1068,23 @@ void Prim::Update11(float dt, u32 id)
 // Recurring engine entry points (the original VAs):
 //   0x00a16ed0  PrimBase::SetValue(this, float, int) (0x00a16f00 HandleMessage, 0x00a16f60 Init)
 //   0x0067dcc0  SP::MessageServer() -> server with Post(+0x20) and Send(+0x2c)
-void* __cdecl SpaceGameGet();                                         // 0x01002bd0
-void* __cdecl GetUFOSimulator();                                      // 0x00ffbe50
-void* __cdecl cCivModeStrategy_Get();                                 // 0x00cf74c0
-void* __cdecl AppSimContext();                                        // 0x01021260
-void* __cdecl ActivePlanet();                                         // 0x01021260
-extern "C" float kF1;                                                // 0x01470f1c (2.0f)
+
+
+
+
+
+
 extern "C" float kF2;                                                // 0x013f4fd0
 extern "C" float kFa;                                                // 0x013eb95c (3.0f)
 extern "C" float kFb;                                                // 0x014853e0
 extern "C" float kFc;                                                // 0x01486110
-extern "C" float kFd;                                                // 0x01486374
-extern "C" float kFe;                                                // 0x013ec480
+
+
 extern "C" float kFf;                                                // 0x01487378
-extern "C" float kFg;                                                // 0x01485720
+
 extern "C" float kFh;                                                // 0x013eeda0
 extern "C" u8    kItemKey[];                                         // 0x016c6b24
-extern "C" char  g_16c7aa4[];                                         // 0x016c7aa4
+extern "C" char  gpGlobalUI[];                                         // 0x016c7aa4
 
 struct MsgServer_s00ea63f0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1146,7 +1161,7 @@ void __fastcall F_ea663f0(PrimBase* self, void* /*edx*/, float value, u32 id)
         COMMIT(self, kFa);
         return;
     }
-    if (inv->Has(&kItemKey[0x0c])) { COMMIT(self, kF1); return; }
+    if (inv->Has(&kItemKey[0x0c])) { COMMIT(self, g_f1470f1c); return; }
     if (inv->Has(&kItemKey[0x00])) {
         COMMIT(self, 1.0f);
         return;
@@ -1195,13 +1210,10 @@ char __fastcall Ability_66a0(void* self, void* /*edx*/, u32 id, float* value)
 
 // @ 0x00ea6760
 // "the camera is close to the planet's model"
-struct ViewerObj_s00ea63f0 {
-    void GetCameraLocationInfo(cSPVector3* out, int a, int b, int c); // 0x007c3d30
-};
 struct ViewObj_s00ea63f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06();
-    virtual ViewerObj_s00ea63f0* GetViewer();          // +0x1c
+    virtual SP::cViewer* GetViewer();          // +0x1c
 };
 struct AppViewObj_s00ea63f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1223,7 +1235,7 @@ void __fastcall Ability_6760(PrimBase* self, void* /*edx*/, float value, u32 id)
     ViewObj_s00ea63f0* view = (ViewObj_s00ea63f0*)app->GetView();
     if (view == 0)
         return;
-    ViewerObj_s00ea63f0* viewer = view->GetViewer();
+    SP::cViewer* viewer = view->GetViewer();
     if (viewer == 0)
         return;
 
@@ -1252,11 +1264,11 @@ void __fastcall Ability_68d0(PrimBase* self, void* /*edx*/, float value, u32 id)
     self->SetValue(value, (int)id);
     COMMIT(self, 0.0f);
 
-    void* p = AppSimContext();
+    void* p = SP::GetActivePlanet();
     if (p != 0)
     {
         float a = ((SimCtx_s00ea63f0*)p)->Perf();
-        bool r = (kFd < a) && (((SimCtx_s00ea63f0*)p)->Count() == 0);
+        bool r = (gkSettleTime < a) && (((SimCtx_s00ea63f0*)p)->Count() == 0);
         COMMIT(self, (float)r);
     }
 }
@@ -1267,11 +1279,11 @@ void __fastcall Ability_69e0(PrimBase* self, void* /*edx*/, float value, u32 id)
     self->SetValue(value, (int)id);
     COMMIT(self, 0.0f);
 
-    void* p = AppSimContext();
+    void* p = SP::GetActivePlanet();
     if (p != 0)
     {
         float a = ((SimCtx_s00ea63f0*)p)->Perf();
-        bool r = (a < kFe) && (((SimCtx_s00ea63f0*)p)->Count() == 0);
+        bool r = (a < kPointTwo) && (((SimCtx_s00ea63f0*)p)->Count() == 0);
         COMMIT(self, (float)r);
     }
 }
@@ -1304,7 +1316,7 @@ char __fastcall Ability_6b60(void* self, void* /*edx*/, u32 id, float* value)
     {
         void* obj = (char*)self - 4;
         COMMIT(obj, 0.0f);
-        void* p = AppSimContext();
+        void* p = SP::GetActivePlanet();
         if (p == 0)
             return 1;
         COMMIT(obj, (float)(((SimCtx_s00ea63f0*)p)->Count() > 0));
@@ -1324,7 +1336,7 @@ void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
-    void* planet = ActivePlanet();
+    void* planet = SP::GetActivePlanet();
     if (planet == 0)
         return;
 
@@ -1337,7 +1349,7 @@ void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
         if (tm == 0 || ((TerraObj_s00ea63f0*)tm)->F670(field) != 0)
         {
             if (*(u32*)((char*)field + 0xd0) != *(u32*)((char*)field + 0xd4))
-                COMMIT(self, kF1);
+                COMMIT(self, g_f1470f1c);
             else
                 COMMIT(self, 1.0f);
             return;
@@ -1374,7 +1386,7 @@ void __fastcall Ability_6dd0(PrimBase* self, void* /*edx*/, float value, u32 id)
     g->GetTimes(&a, &b, &c, &d);
     float r = g->GetValue();
     if (r == a)      COMMIT(self, 1.0f);
-    else if (r == b) COMMIT(self, kF1);
+    else if (r == b) COMMIT(self, g_f1470f1c);
     else if (r == c) COMMIT(self, kFb);
     else if (r == d) COMMIT(self, kFh);
 }
@@ -1382,7 +1394,7 @@ void __fastcall Ability_6dd0(PrimBase* self, void* /*edx*/, float value, u32 id)
 // @ 0x00ea6f20
 void __fastcall Ability_6f20(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
-    void* p = AppSimContext();
+    void* p = SP::GetActivePlanet();
     if (p != 0)
     {
         void* q = *(void**)((char*)p + 0x13c);
@@ -1476,7 +1488,7 @@ void __fastcall Ability_7190(PrimBase* self, void* /*edx*/, float value, u32 id)
 struct Xform_s00ea63f0 {
     void Decompose(float* pos, float* c, float* b, float* a); // 0x007c3d30
 };
-struct NounMgr_s00ea63f0 {
+struct cGameNounManager_s00b2_5c30 {
     void* Query();                          // 0x00b25c30
     void* GetAv();                          // 0x00b1fdb0
 };
@@ -1513,8 +1525,8 @@ void __fastcall Ability_72a0(PrimBase* self, void* /*edx*/, float value, u32 id)
     if (st == 0x1654c04 || st == 0x1654c05)
     {
         void* n = SP::NounManager();
-        if (((NounMgr_s00ea63f0*)n)->Query() != 0)
-            r = kFg;
+        if (((cGameNounManager_s00b2_5c30*)n)->Query() != 0)
+            r = kOne;
     }
     COMMIT(self, r);
 }
@@ -1570,7 +1582,7 @@ void __fastcall Ability_79a0(PrimBase* self, void* /*edx*/, float value, u32 id)
     void* n = SP::NounManager();
     if (n != 0)
     {
-        void* av = ((NounMgr_s00ea63f0*)n)->GetAv();
+        void* av = ((cGameNounManager_s00b2_5c30*)n)->GetAv();
         if (av != 0)
         {
             void* r = ((Av_s00ea63f0*)av)->m.Get();
@@ -1616,20 +1628,20 @@ char __fastcall Ability_7b20(void* self, void* /*edx*/, u32 id, float* value)
 struct CivStrategy_s00ea63f0 {
     void* GetChild();                       // 0x00cf7500
 };
-struct CivChild_s00ea63f0 {
-    char HasThing();                        // 0x00e042b0
+struct cSPUIGlobalUI {
+    bool AnyCivSlotUsed();                        // 0x00e042b0
 };
 void __fastcall Ability_7be0(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
     unsigned char r = 0;
-    CivStrategy_s00ea63f0* m = (CivStrategy_s00ea63f0*)cCivModeStrategy_Get();
+    CivStrategy_s00ea63f0* m = (CivStrategy_s00ea63f0*)CivModeStrategy();
     if (m != 0)
     {
-        CivChild_s00ea63f0* a = (CivChild_s00ea63f0*)m->GetChild();
+        cSPUIGlobalUI* a = (cSPUIGlobalUI*)m->GetChild();
         if (a != 0 && *(void**)((char*)a + 0x64) != 0)
-            r = ((CivChild_s00ea63f0*)*(void**)((char*)a + 0x64))->HasThing();
+            r = ((cSPUIGlobalUI*)*(void**)((char*)a + 0x64))->AnyCivSlotUsed();
     }
     COMMIT(self, (float)r);
 }
@@ -1656,7 +1668,7 @@ void __fastcall Ability_7db0(PrimBase* self, void* /*edx*/, float value, u32 id)
     self->SetValue(value, (int)id);
 
     unsigned char r = 0;
-    void* sim = GetUFOSimulator();
+    void* sim = SP::GetUFOSimulator();
     if (sim != 0)
     {
         InvObj_s00ea63f0* inv = ((SpaceGameObj_s00ea63f0*)sim)->GetPlayerInventory();
@@ -1672,7 +1684,7 @@ void __fastcall Ability_7e90(PrimBase* self, void* /*edx*/, float value, u32 id)
     self->SetValue(value, (int)id);
 
     unsigned char r = 0;
-    void* sim = GetUFOSimulator();
+    void* sim = SP::GetUFOSimulator();
     if (sim != 0)
     {
         InvObj_s00ea63f0* inv = ((SpaceGameObj_s00ea63f0*)sim)->GetPlayerInventory();
@@ -1684,7 +1696,7 @@ void __fastcall Ability_7e90(PrimBase* self, void* /*edx*/, float value, u32 id)
 
 // @ 0x00ea7f70
 struct UfoData_s00ea63f0 {
-    float  GetC();                          // 0x00f19160
+    float  GetProgressF();                          // 0x00f19160
     float  GetA();                          // 0x00f19170
     float* GetB();                          // 0x00f19180
 };
@@ -1692,7 +1704,7 @@ void __fastcall Ability_7f70(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
-    void* g = *(void**)g_16c7aa4;
+    void* g = *(void**)gpGlobalUI;
     float out = kFf;
     if (g != 0)
     {
@@ -1715,12 +1727,12 @@ void __fastcall Ability_80a0(PrimBase* self, void* /*edx*/, float value, u32 id)
     self->SetValue(value, (int)id);
 
     float out = 0.0f;
-    void* g = *(void**)g_16c7aa4;
+    void* g = *(void**)gpGlobalUI;
     if (g != 0)
     {
         void* o = *(void**)((char*)g + 0x78);
         if (o != 0)
-            out = ((UfoData_s00ea63f0*)o)->GetC();
+            out = ((UfoData_s00ea63f0*)o)->GetProgressF();
     }
     COMMIT(self, out);
 }
@@ -1755,9 +1767,9 @@ void* __fastcall GmeEditorResBase_dtor(GmeRefCounted_s00ea63f0* self, void* /*ed
     if (p != 0)
         p->Release();
 
-    self->mVt2 = (void*)vtbl_GmeRefCount;
+    self->mVt2 = (void*)kRefCountBaseVtbl;
     self->mVt1 = (void*)vtbl_PaintSystem;
-    self->mVt0 = (void*)vtbl_EditorResource;
+    self->mVt0 = (void*)vtbl_cEditorResource;
 
     if (flags & 1)
         operator delete[](self);
@@ -1774,20 +1786,20 @@ struct IRefCounted {
     virtual void AddRef();                  // +8
     virtual void Release();                 // +0xc
 };
-struct cMixModeManager : IRefCounted {
+struct cSummaryHandler : IRefCounted {
     uint32_t pad04[(0x6c - 4) / 4];
-    cMixModeManager();                      // 0x00eaa7c0
+    cSummaryHandler();                      // 0x00eaa7c0
     void Shutdown();                        // 0x00ea9c70
     void Init();                            // 0x00eaa9a0
 };
 // Intrusive smart pointer exactly as the engine's AutoRefCount.
 struct MixModeRef {
-    cMixModeManager* mp;
-    cMixModeManager* operator->() const { return mp; }
+    cSummaryHandler* mp;
+    cSummaryHandler* operator->() const { return mp; }
     operator bool() const { return mp != 0; }
-    MixModeRef& operator=(cMixModeManager* p)
+    MixModeRef& operator=(cSummaryHandler* p)
     {
-        cMixModeManager* old = mp;
+        cSummaryHandler* old = mp;
         if (p != old) {
             if (p)
                 p->AddRef();
@@ -1799,7 +1811,7 @@ struct MixModeRef {
     }
     void reset()
     {
-        cMixModeManager* old = mp;
+        cSummaryHandler* old = mp;
         if (old) {
             mp = 0;
             old->Release();
@@ -1848,12 +1860,12 @@ HANDLER(00ea7e00, 0x38)
 HANDLER(00ea7ee0, 0x38)
 HANDLER(00ea8010, 0x38)
 
-struct C_00e9e750 {                         // 0x7dc bytes, has a vtable
+struct cAmbienceLayerManager_s00e9_e750 {                         // 0x7dc bytes, has a vtable
     virtual void v0();
     virtual void v1();
     virtual void vf2();                     // +8
     uint32_t pad04[(0x7dc - 4) / 4];
-    C_00e9e750();                           // 0x00e9e750
+    cAmbienceLayerManager_s00e9_e750();                           // 0x00e9e750
 };
 struct C_00ea4fd0 { uint32_t pad[3]; C_00ea4fd0(); };  // 0x00ea4fd0
 
@@ -1868,11 +1880,11 @@ struct cAudioAT {
 struct cAudioSystem_s00ea8160 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
     virtual void s6(); virtual void s7();
-    virtual void RegisterLayer(C_00e9e750* o);  // +0x20
+    virtual void RegisterLayer(cAmbienceLayerManager_s00e9_e750* o);  // +0x20
     virtual void s9();
     virtual void SetObject(void* o);        // +0x28
 };
-cAudioAT* __cdecl GetSysAT();               // 0x00a206f0
+
 
 struct AudioSetup {
     uint32_t pad00[3];
@@ -1886,14 +1898,14 @@ struct AudioSetup {
 // @ 0x00ea8160
 bool AudioSetup::Setup()
 {
-    cAudioAT* at = GetSysAT();
+    cAudioAT* at = ((cAudioAT*)EA::Audio::GetSystemAT());
     cAudioSystem_s00ea8160* sys = (cAudioSystem_s00ea8160 *)SP::AudioSystem();
     if (at != 0 && sys != 0) {
         if (mMixMgr) {
             mMixMgr->Shutdown();
             mMixMgr.reset();
         }
-        mMixMgr = new ("Audio", 0, 0, 0, 0) cMixModeManager();
+        mMixMgr = new ("Audio", 0, 0, 0, 0) cSummaryHandler();
         mMixMgr->Init();
         REGISTER(C_00ea5b30); REGISTER(C_00ea5cd0); REGISTER(C_00ea5db0);
         REGISTER(C_00ea5e90); REGISTER(C_00ea5f50); REGISTER(C_00ea5830);
@@ -1908,7 +1920,7 @@ bool AudioSetup::Setup()
         REGISTER(C_00ea77a0); REGISTER(C_00ea7910); REGISTER(C_00ea7a20);
         REGISTER(C_00ea7b50); REGISTER(C_00ea7c40); REGISTER(C_00ea7d20);
         REGISTER(C_00ea7e00); REGISTER(C_00ea7ee0); REGISTER(C_00ea8010);
-        C_00e9e750* layer = new ("Audio", 0, 0, 0, 0) C_00e9e750();
+        cAmbienceLayerManager_s00e9_e750* layer = new ("Audio", 0, 0, 0, 0) cAmbienceLayerManager_s00e9_e750();
         sys->RegisterLayer(layer);
         layer->vf2();
         sys->SetObject(new ("Audio", 0, 0, 0, 0) C_00ea4fd0());
@@ -1916,7 +1928,6 @@ bool AudioSetup::Setup()
     return true;
 }
 
-void __cdecl FUN_00f47380(void* p);          // 0x00f47380 operator delete
 
 // @ 0x00ea89d0
 struct DtorA {
@@ -1934,14 +1945,14 @@ struct DtorA {
 DtorA* DtorA::FUN_00ea89d0(unsigned char flags)
 {
     if (end40 - begin38 > 1 && begin38 != 0)
-        FUN_00f47380(begin38);
+        operator delete[](begin38);
     if (obj18 != 0)
         obj18->v1();
-    vtbl8 = (void*)vtbl_GmeRefCount;
+    vtbl8 = (void*)kRefCountBaseVtbl;
     vtbl4 = (void*)vtbl_PaintSystem;
-    vtbl0 = (void*)vtbl_EditorResource;
+    vtbl0 = (void*)vtbl_cEditorResource;
     if ((flags & 1) != 0)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1961,14 +1972,14 @@ struct DtorB {
 DtorB* DtorB::FUN_00ea8a30(unsigned char flags)
 {
     if (end34 - begin2c > 1 && begin2c != 0)
-        FUN_00f47380(begin2c);
+        operator delete[](begin2c);
     if (obj18 != 0)
         obj18->v1();
-    vtbl8 = (void*)vtbl_GmeRefCount;
+    vtbl8 = (void*)kRefCountBaseVtbl;
     vtbl4 = (void*)vtbl_PaintSystem;
-    vtbl0 = (void*)vtbl_EditorResource;
+    vtbl0 = (void*)vtbl_cEditorResource;
     if ((flags & 1) != 0)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2092,15 +2103,14 @@ static float LengthVec(Vec3f v)
     return (float)sqrt((double)v.x * v.x + ((double)v.y * v.y + (double)v.z * v.z));
 }
 
-void __cdecl FUN_00cd7d10();          // 0x00cd7d10
+void __cdecl CreateGameDataVector();          // 0x00cd7d10
 void __cdecl FUN_00d3d420();          // 0x00d3d420
-void __cdecl FUN_00acdff0();          // 0x00acdff0
+extern "C" void __cdecl FUN_00acdff0();          // 0x00acdff0
 void __cdecl FUN_00bf6e00();          // 0x00bf6e00
-void __cdecl FUN_00b1e500();          // 0x00b1e500
+extern "C" void __cdecl FUN_00b1e500();          // 0x00b1e500
 
 extern const char g_GameModeTribe;    // 0x01654c04
-extern const char g_LocationTribe;    // 0x01654c05
-extern const char g_Mode2;            // 0x01654c02
+
 
 // sApp (0x15fd8b0): the virtual at +0x38 returns the current location/mode tag.
 struct IApp {
@@ -2155,7 +2165,7 @@ struct AbilityB : IAbilityB {
 AbilityA* __cdecl Ability_7040(int* vec, float* pos, int id);   // 0x00ea7040
 AbilityB* __cdecl Ability_5440(int* vec, float* pos, int id);   // 0x00ea5440
 
-extern "C" const char g_18c43e8[];
+
 struct Vector3_00ea8af0 {
     float x, y, z;
     Vector3_00ea8af0() {}
@@ -2171,17 +2181,17 @@ void AudioObj::FUN_00ea8af0(float f, int a)
 
     float volume = 3.402823466e38f;             // FLT_MAX
     const void* loc = GetAppObj()->GetLocation();
-    if (loc == (const void*)&g_GameModeTribe || loc == (const void*)&g_LocationTribe) {
-        float* p = GetSysAT()->GetListenerPos(0);
+    if (loc == (const void*)&g_GameModeTribe || loc == (const void*)&g_01654c05) {
+        float* p = ((cAudioAT*)EA::Audio::GetSystemAT())->GetListenerPos(0);
         float pos[3];
         pos[0] = p[0];
         pos[1] = p[1];
         pos[2] = p[2];
 
         cGameNounManager_s00ea8160* nm = (cGameNounManager_s00ea8160 *)SP::NounManager();
-        int* vec = nm->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420,
+        int* vec = nm->GetGameDataVector(CreateGameDataVector, FUN_00d3d420,
                                          FUN_00acdff0, FUN_00b1e500,
-                                         g_18c43e8);
+                                         g_cityNounTypeId);
         AbilityA* ab = Ability_7040(vec + 1, pos, (int)Ability_7020);
         if (ab != 0) {
             float* q = ab->mPos.GetPos();
@@ -2196,7 +2206,7 @@ void AudioObj::FUN_00ea8c30(float f, int a)
 {
     FUN_00a16ed0(f, a);
 
-    if (GetAppObj()->GetLocation() != (const void*)&g_Mode2)
+    if (GetAppObj()->GetLocation() != (const void*)&g_01654c02)
         return;
 
     cGameNounManager_s00ea8160* nm = (cGameNounManager_s00ea8160 *)SP::NounManager();
@@ -2204,13 +2214,13 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     if (nm == 0 || rel == 0)
         return;
 
-    float* p = GetSysAT()->GetListenerPos(0);
+    float* p = ((cAudioAT*)EA::Audio::GetSystemAT())->GetListenerPos(0);
     float pos[3];
     pos[0] = p[0];
     pos[1] = p[1];
     pos[2] = p[2];
 
-    int* vec = nm->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420,
+    int* vec = nm->GetGameDataVector(CreateGameDataVector, FUN_00d3d420,
                                      FUN_00bf6e00, FUN_00b1e500,
                                      (const void*)0x01e4daae);
     AbilityB* ab = Ability_5440(vec + 1, pos, (int)IsMixModeInactive);
@@ -2356,12 +2366,12 @@ bool cMixMode::Stop(bool flag)
 namespace SP { namespace Audio {
 // The mix mode as a real class: an interface, a second interface (vtable 0x013eb384) and the counted state base
 // (vtable 0x013ef094) that also holds the dirty flag, the value and the configuration.
-struct ModeIface_00ea9320 { virtual void a0(); };
-struct ModeGB1_00ea9320 { virtual void b0(); };
+struct ModeIface_00ea9320 { virtual void a0() = 0; };
+struct ModeGB1_00ea9320 { virtual void b0() = 0; };
 struct AtomicInt_00ea9320 { int mValue; AtomicInt_00ea9320(int v) : mValue(v) {} };
 struct Value_00ea9320 { float f; Value_00ea9320(float v) : f(v) {} };
 struct ModeState_00ea9320 {
-    virtual void c0();
+    virtual void c0() = 0;
     AtomicInt_00ea9320 mnRefCount;   // +0x0c
     bool mbDirty;   // +0x10
     Value_00ea9320 mValue;   // +0x14
@@ -2381,23 +2391,23 @@ struct __declspec(novtable) ModeBase_00ea9320 : ModeIface_00ea9320, ModeGB1_00ea
     ModeBase_00ea9320() : m1c(0), m20(0) {}
 };
 struct MixMode_00ea9320 : ModeBase_00ea9320 {
-    cMixModeManager* mManager;   // +0x24
+    cSummaryHandler* mManager;   // +0x24
     Key mKey;   // +0x28
     Sounds_00ea9320 mA;   // +0x34
     Sounds_00ea9320 mB;   // +0x48
     Sounds_00ea9320 mC;   // +0x5c
     bool mb70;      // +0x70
     bool mbRunning; // +0x71
-    MixMode_00ea9320(cMixModeManager* mgr, Key key);
-    virtual void a0();
-    virtual void b0();
-    virtual void c0();
+    MixMode_00ea9320(cSummaryHandler* mgr, Key key);
+    virtual void a0() = 0;
+    virtual void b0() = 0;
+    virtual void c0() = 0;
 };
 }}  // namespace SP::Audio
 
 // @ 0x00ea9320
 namespace SP { namespace Audio {
-MixMode_00ea9320::MixMode_00ea9320(cMixModeManager* mgr, Key key)
+MixMode_00ea9320::MixMode_00ea9320(cSummaryHandler* mgr, Key key)
     : ModeBase_00ea9320(), mManager(mgr), mKey(key), mb70(false), mbRunning(false)
 {
 }
@@ -2412,9 +2422,9 @@ cMixMode::~cMixMode()
     if (mA.mBegin) operator delete[](mA.mBegin);
     if (mpConfig)
         ((Fn0)VT(mpConfig, 0x04))(mpConfig);
-    mVtbl2 = (void*)vtbl_GmeRefCount;
+    mVtbl2 = (void*)kRefCountBaseVtbl;
     mVtbl1 = (void*)vtbl_PaintSystem;
-    mVtbl0 = (void*)vtbl_EditorResource;
+    mVtbl0 = (void*)vtbl_cEditorResource;
 }
 }}  // namespace SP::Audio
 
@@ -2440,11 +2450,11 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
     if (newCap)
         dst = (u32*)operator new[](newCap * 4, (const char*)g_13f09b4, 0, 0,
                                (char const*)((int)(size_t)kEastlAllocFile), 0xd1);
-    u32* slot = (u32*)MemCopyBytes(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
+    u32* slot = (u32*)memcpy(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
               + (u32)(pos - mBegin);
     if (slot)
         *slot = *value;
-    u32* newEnd = (u32*)MemCopyBytes(slot + 1, pos, (u32)((char*)mEnd - (char*)pos))
+    u32* newEnd = (u32*)memcpy(slot + 1, pos, (u32)((char*)mEnd - (char*)pos))
               + (u32)(mEnd - pos);
     if (mBegin)
         operator delete[](mBegin);

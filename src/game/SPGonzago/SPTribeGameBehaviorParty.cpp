@@ -244,7 +244,7 @@ struct Creature : VT {
     U32           mFlagsB58;         // +0xb58
 };
 struct Comparator {
-    char __thiscall FUN_00AC0730(void* pA, void* pB);
+    char __thiscall FUN_00ac0730(void* pA, void* pB);
 };
 // ---- items of slice s00d78ad0 end
 
@@ -732,7 +732,7 @@ void FUN_00d78e20(void** pFirst, void** pLast, Comparator rComp)
         void* value = *i;
         void** j = i;
         void** p = i - 1;
-        while (rComp.FUN_00AC0730(value ? (void*)((char*)value + 0xc0) : 0,
+        while (rComp.FUN_00ac0730(value ? (void*)((char*)value + 0xc0) : 0,
                                   *p    ? (void*)((char*)*p    + 0xc0) : 0)) {
             *j = *p;
             --j;
@@ -1137,3 +1137,8 @@ void cEditorGameObject::Destroy()
     BaseDestroy();
 }
 }  // namespace SP
+
+// Globals this file owns
+namespace SP {
+float kPartyWalkSpeedA = 0.4f;   // 0x01572070
+}

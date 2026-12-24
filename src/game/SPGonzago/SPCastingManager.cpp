@@ -49,6 +49,13 @@ using eastl::sp_vector_allocator;
 #include "SP/StrWriter.h"
 #include "types.h"
 #include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" char const kEastlAllocFile[];
+extern "C" char const kEditorAllocName[];
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
 struct Big;
 Big * UninitializedCopyRecordRange(Big *, Big *, Big *);
 struct WString_00694c80;
@@ -260,8 +267,8 @@ struct WideFixedStr {
 // Helpers for the lifted 0x004c2100 / 0x004c2ad0 bodies (thiscall stubs by address).
 struct C_0042f280_s004c_2100 { void FUN_0042f280(unsigned int); };             // 0x0042f280
 struct C_004c2740_s004c_2100 { void FUN_004c2740(unsigned int); };             // 0x004c2740
-struct C_0042f920_s004c_2ad0 { void FUN_0042f920(unsigned int, unsigned int); }; // 0x0042f920
-struct D_004c2100_s004c_2100 { void FUN_004c2100(int a4); };                     // 0x004c2100
+struct WString_s0042_f160 { WString_s0042_f160 &AssignRange(unsigned short const *, unsigned short const *); }; // 0x0042f920
+struct C_004c2100_s0042bfa0 { void SwapIn(int a4); };                     // 0x004c2100
 struct D_004c2ad0_s004c_2ad0 { void FUN_004c2ad0(int a4); };                     // 0x004c2ad0
 __forceinline bool il2c_cc_e(int a, int b) { return a == b; }
 template<class T> __forceinline T il2c_k(T v) { return v; }
@@ -400,7 +407,6 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
 
 // ---- items of slice s004c0410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct C_004c1c80_s004c_09e0 { void FUN_004c1c80(unsigned int); };  // 0x004c1c80 (thiscall stub)
-extern wchar_t gEmptyString16;                                      // 0x01667bac
 int Vsnprintf16(int16_t* pDest, uint32_t n, const wchar_t* fmt, char* args);  // @ 0x939950
 struct BasicString16 {
     uint16_t* mpBegin;     // +0
@@ -567,25 +573,21 @@ namespace Simulator {
 void ReadText_00693090(const string8_s0131_3370__g7& text, void* pData);   // 0x00693090
 }
 namespace Simulator {
-void ReadText_00694c80(const string8_s0131_3370__g7& text, void* pData);   // 0x00694c80
+} void F_01397890_12_2(const string8_s0131_3370__g7& text, void* pData); namespace Simulator { using ::F_01397890_12_2;   // 0x00694c80
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0131_3370__g7& text, void* pData);   // 0x00692ff0
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0131_3370__g7& text, void* pData);   // 0x00c2e4e0
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);        // 0x00694fa0
 }
 namespace Simulator {
 extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);        // 0x00694c10
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);        // 0x00692fb0
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);        // 0x00694ee0
 }
 namespace Simulator {
 bool Validate_00b1fbf0();   // 0x00b1fbf0
@@ -636,16 +638,16 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
 }
 namespace Simulator {
-#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, Simulator::ToXmlBool
+#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0, Simulator::ToXmlBool
 }
 namespace Simulator {
-#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4
+#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4
 }
 namespace Simulator {
-#define PTR_ATTR(R, W, V, X) R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, X
+#define PTR_ATTR(R, W, V, X) R, W, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, V, X
 }
 namespace Simulator {
-#define INT_ATTR    Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0, ToXml_0057cde0
+#define INT_ATTR    Read_00572810, Write_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, Validate_00b1fbf0, ToXml_0057cde0
 }
 namespace Simulator {
 #define ADD_MAIN(IDX, ...)  { Attribute a(__VA_ARGS__); *(Attribute*)&s_MainAttributes[IDX] = a; }
@@ -824,7 +826,7 @@ struct KeyLess24 {
 };
 
 // Declarations the functions below use (from _at_004c0570.cpp).
-struct C_0042bfa0 { void FUN_0042bfa0(unsigned int, unsigned int); };
+namespace mig_s0042bfa0 { struct D_0042bfa0 { void FUN_0042bfa0(int, int); }; } using ::mig_s0042bfa0::D_0042bfa0;
 
 struct Fr0_004c0570 {
     int v_l24;
@@ -849,7 +851,7 @@ int D_004c0570::FUN_004c0570(int a4, int a8)
     *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
     *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 1024);
     fb.v_l24 = a8;
-    ((C_0042bfa0*)(int)this)->FUN_0042bfa0((unsigned int)a4, (unsigned int)(int)&fb.v_l24);
+    ((D_0042bfa0*)(int)this)->FUN_0042bfa0((unsigned int)a4, (unsigned int)(int)&fb.v_l24);
     return (int)this;
 }
 
@@ -887,10 +889,10 @@ struct Fr0_004c0680 {
 
 struct S35 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; int m16; int m17; int m18; int m19; int m20; int m21; int m22; int m23; int m24; int m25; int m26; int m27; int m28; int m29; int m30; int m31; int m32; int m33; int m34; };
 
-struct D_004c0680 { int FUN_004c0680(int a4, int a8); };
+struct C_004c0680 { int FUN_004c0680(int a4, int a8); };
 
 // @ 0x004c0680
-int D_004c0680::FUN_004c0680(int a4, int a8)
+int C_004c0680::FUN_004c0680(int a4, int a8)
 {
     Fr0_004c0680 fb;
     fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -1095,7 +1097,7 @@ BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
     int v_l44_e;
     int v_l40;
     v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1);
-    if ((int)*(int*)(char*)(int)this == (int)&gEmptyString16) {
+    if ((int)*(int*)(char*)(int)this == (int)&reinterpret_cast<wchar_t&>(gEmptyString16)) {
         v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
         v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l28, (uint32_t)0, fmt, args);
     } else {
@@ -1129,9 +1131,7 @@ BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
 // Declarations the functions below use (from _at_004c0000.cpp).
 // ---- lifted functions migrated from match/slices (byte-exact unless noted) ----
 // shared callees, named by the address they claim
-extern "C" int __cdecl FUN_0042dee0(...);
 
-extern "C" void __cdecl FUN_00f47380(...);
 
 extern "C" int __cdecl FUN_004c1ce0(...);
 
@@ -1143,10 +1143,10 @@ struct C_0047b950 { void FUN_0047b950(unsigned int); };
 
 struct S35_s004c_0bd0 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; int m16; int m17; int m18; int m19; int m20; int m21; int m22; int m23; int m24; int m25; int m26; int m27; int m28; int m29; int m30; int m31; int m32; int m33; int m34; };
 
-struct D_004c0bd0 { void FUN_004c0bd0(int a4, int a8, int a12); };
+struct C_004c0bd0 { void FUN_004c0bd0(int a4, int a8, int a12); };
 
 // @ 0x004c0bd0
-void D_004c0bd0::FUN_004c0bd0(int a4, int a8, int a12)
+void C_004c0bd0::FUN_004c0bd0(int a4, int a8, int a12)
 {
     int v_l156_32[35];
     int v_l8;
@@ -1245,7 +1245,7 @@ void D_004c0bd0::FUN_004c0bd0(int a4, int a8, int a12)
         v_l172_15 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 140);
         v_l180 = (int)(int)((unsigned int)v_l172_15 > (unsigned int)0 ? v_l172_15 << 1 : 1);
         v_l164_27 = (int)(int)((unsigned int)v_l180 > (unsigned int)(v_l172_15 + a8) ? v_l180 : v_l172_15 + a8);
-        v_l176_11 = (int)(int)(v_l164_27 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l164_27 * 140), (unsigned int)4, (unsigned int)0) : 0);
+        v_l176_11 = (int)(int)(v_l164_27 != 0 ? (int)(int)((int)EASTL_Allocate((void*)((unsigned int)((int)this + 12)), (unsigned int)(v_l164_27 * 140), (unsigned int)4, (unsigned int)0)) : 0);
         v_l168_14 = (int)(int)FUN_004c1ce0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l176_11);
         v_l324_16 = v_l168_14;
         v_l320_10 = v_l324_16;
@@ -1256,7 +1256,7 @@ void D_004c0bd0::FUN_004c0bd0(int a4, int a8, int a12)
         if (v_l364_10 != 0) {
             if ((int)*(int*)((char*)v_l364_10 - 4) != 0) {
                 v_l360_17 = v_l364_10;
-                FUN_00f47380((unsigned int)v_l360_17);
+                operator delete[]((void*)((unsigned int)v_l360_17));
             }
         }
         *(int*)(char*)(int)this = v_l176_11;
@@ -1366,7 +1366,7 @@ void D_004c1520::FUN_004c1520(int a4, int a8, int a12)
         v_l80_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56);
         v_l88_12 = (int)(int)((unsigned int)v_l80_c > (unsigned int)0 ? v_l80_c << 1 : 1);
         v_l72_k = (int)(int)((unsigned int)v_l88_12 > (unsigned int)(v_l80_c + a8) ? v_l88_12 : v_l80_c + a8);
-        v_l84 = (int)(int)(v_l72_k != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l72_k * 56), (unsigned int)4, (unsigned int)0) : 0);
+        v_l84 = (int)(int)(v_l72_k != 0 ? (int)(int)((int)EASTL_Allocate((void*)((unsigned int)((int)this + 12)), (unsigned int)(v_l72_k * 56), (unsigned int)4, (unsigned int)0)) : 0);
         v_l76_q = (int)(int)FUN_004c1d80((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l84);
         v_l248_36 = v_l76_q;
         v_l244 = v_l248_36;
@@ -1377,7 +1377,7 @@ void D_004c1520::FUN_004c1520(int a4, int a8, int a12)
         if (v_l292_a != 0) {
             if ((int)*(int*)((char*)v_l292_a - 4) != 0) {
                 v_l288_20 = v_l292_a;
-                FUN_00f47380((unsigned int)v_l288_20);
+                operator delete[]((void*)((unsigned int)v_l288_20));
             }
         }
         *(int*)(char*)(int)this = v_l84;
@@ -1454,7 +1454,7 @@ WideFixedStr_s004c_10e0* WideFixedStr_s004c_10e0::AppendN(uint32_t n, uint16_t c
 }  // namespace eastl
 
 // @ 0x004c2100
-void D_004c2100_s004c_2100::FUN_004c2100(int a4)
+void C_004c2100_s0042bfa0::SwapIn(int a4)
 {
     int v_l32_p;
     int v_l28_g;
@@ -1568,7 +1568,7 @@ struct FixedUIntVec {
     uint32_t* mpInlineBuffer;          // +0x10 (never freed)
 
     FixedUIntVec& Assign(const FixedUIntVec& other);                                       // 0x004c2740
-    uint32_t* FUN_0042e5b0(uint32_t n, const uint32_t* first, const uint32_t* last);       // 0x0042e5b0 (allocate and copy)
+    unsigned int *FUN_0042e5b0(unsigned int n, unsigned int *first, unsigned int *last);       // 0x0042e5b0 (allocate and copy)
 };
 uint32_t* __cdecl FUN_00511f70(const uint32_t* first, const uint32_t* last, uint32_t* dest);  // 0x00511f70 (uninitialized copy)
 extern "C" void* __cdecl memcpy(void* pDest, const void* pSrc, size_t n);                   // 0x011e0744
@@ -1632,14 +1632,10 @@ FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
 }
 
 // ---- items of slice s004c29c0 begin
-extern "C" unsigned char g_013eb430[];                                       // 0x013eb430
-extern "C" unsigned char g_013ebb38[];                                       // 0x013ebb38
-struct C_004292a0_s004c_29c0 { int FUN_004292a0(); };
+struct WideFixedBuf { void ReleaseHeap(); };
 struct C_0042f7e0_s004c_29c0 { void FUN_0042f7e0(unsigned int); };
 struct C_004c1c80_s004c_29c0 { void FUN_004c1c80(unsigned int); };
 struct C_004c2ad0_s004c_29c0 { void FUN_004c2ad0(unsigned int); };
-extern "C" int __cdecl FUN_00f473a0(...);
-extern "C" void __cdecl FUN_011e0744(...);
 #pragma pack(push, 1)
 struct Fr0_s004c_29c0 {
     int dead0[2];
@@ -1684,17 +1680,17 @@ void eastl::WideFixedStr::SetCapacity(uint32_t a4)
         }
         ((C_0042f7e0_s004c_29c0*)(int)&fb.v_l24)->FUN_0042f7e0((unsigned int)(int)this);
         ((C_004c2ad0_s004c_29c0*)(int)this)->FUN_004c2ad0((unsigned int)(int)&fb.v_l24);
-        ((C_004292a0_s004c_29c0*)(int)&fb.v_l24)->FUN_004292a0();
+        ((WideFixedBuf*)(int)&fb.v_l24)->ReleaseHeap();
     } else {
-        fb.v_l52 = (int)(int)FUN_00f473a0((unsigned int)(a4 << 1), (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)(int)g_013ebb38, (unsigned int)209);
+        fb.v_l52 = (int)(int)((int)operator new[]((unsigned int)(a4 << 1), (const char*)((unsigned int)(int)((unsigned char*)kEditorAllocName)), (unsigned int)0, (unsigned int)0, (const char*)((unsigned int)(int)((unsigned char*)kEastlAllocFile)), (unsigned int)209));
         fb.v_l32 = fb.v_l52;
         fb.v_l28 = fb.v_l32;
         fb.v_l60 = (int)(int)*(int*)((char*)(int)this + 4);
         fb.v_l56 = (int)(int)*(int*)(char*)(int)this;
-        FUN_011e0744((unsigned int)fb.v_l32, (unsigned int)fb.v_l56, (unsigned int)(fb.v_l60 - fb.v_l56 >> 1 << 1));
+        memcpy((void*)((unsigned int)fb.v_l32), (const void*)((unsigned int)fb.v_l56), (unsigned int)(fb.v_l60 - fb.v_l56 >> 1 << 1));
         fb.v_l28 = fb.v_l32 + (fb.v_l60 - fb.v_l56 >> 1 << 1);
         *(unsigned short*)(char*)fb.v_l28 = (unsigned short)(unsigned short)0;
-        ((C_004292a0_s004c_29c0*)(int)this)->FUN_004292a0();
+        ((WideFixedBuf*)(int)this)->ReleaseHeap();
         *(int*)(char*)(int)this = fb.v_l32;
         *(int*)((char*)(int)this + 4) = fb.v_l28;
         *(int*)((char*)(int)this + 8) = fb.v_l32 + (a4 << 1);
@@ -1723,12 +1719,12 @@ void D_004c2ad0_s004c_2ad0::FUN_004c2ad0(int a4)
     } else {
         ((C_0042f7e0_s004c_29c0*)(int)&fb.v_l24)->FUN_0042f7e0((unsigned int)(int)this);
         if (a4 != (int)this) {
-            ((C_0042f920_s004c_2ad0*)(int)this)->FUN_0042f920((unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            ((WString_s0042_f160*)(int)this)->AssignRange((const unsigned short *)((unsigned int)(int)*(int*)(char*)a4), (const unsigned short *)((unsigned int)(int)*(int*)((char*)a4 + 4)));
         }
         if ((int)&fb.v_l24 != a4) {
-            ((C_0042f920_s004c_2ad0*)a4)->FUN_0042f920((unsigned int)fb.v_l24, (unsigned int)fb.v_l20);
+            ((WString_s0042_f160*)a4)->AssignRange((const unsigned short *)((unsigned int)fb.v_l24), (const unsigned short *)((unsigned int)fb.v_l20));
         }
-        ((C_004292a0_s004c_29c0*)(int)&fb.v_l24)->FUN_004292a0();
+        ((WideFixedBuf*)(int)&fb.v_l24)->ReleaseHeap();
     }
     return;
 }
@@ -1760,17 +1756,17 @@ unsigned int SP::cPropertyList::GetModificationCount() const
 namespace Simulator {
 void InitMainAttributes()
 {
-    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, Simulator::ToXmlBool)
-    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, WriteText_00694fa0, Validate_00b1fbf0, Simulator::ToXmlBool)
-    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4)
+    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0, Simulator::ToXmlBool)
+    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0, Simulator::ToXmlBool)
+    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4)
     ADD_MAIN(3, "mVisualizedTribes",       0x03acc836, 0x0a8,
-             FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ac9000, FUN_00ca85c0)
+             FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00ac9000, FUN_00ca85c0)
     ADD_MAIN(4, "mAnimalStageMap",         0x05008fd9, 0x0c0,
-             FUN_00acda30, FUN_00ac9df0, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ac9ef0, FUN_00acb1b0)
+             FUN_00acda30, FUN_00ac9df0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00ac9ef0, FUN_00acb1b0)
     ADD_MAIN(5, "mCastMap",                0x04206671, 0x088,
-             FUN_00ad0d90, FUN_00ac9040, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00ac9110, FUN_00acb340)
+             FUN_00ad0d90, FUN_00ac9040, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00ac9110, FUN_00acb340)
     ADD_MAIN(6, "mInUseAnimals",           0x0656812e, 0x0e0,
-             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00cd6630, FUN_00acbc10)
+             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00cd6630, FUN_00acbc10)
 }
 }  // namespace Simulator
 

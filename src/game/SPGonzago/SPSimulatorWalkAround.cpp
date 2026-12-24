@@ -22,7 +22,7 @@ namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetPlantProfile(EA::ResourceMan::Key const&);  // 0x004df440
 }; }
-void* FUN_010408b0();  // 0x010408b0
+void* EffectRegistry_s00ff9800();  // 0x010408b0
 struct S {  // defined in SPGonzago/_at_00b90000.cpp
     void* FUN_00b90410(void*);  // 0x00b90410
 };
@@ -400,7 +400,7 @@ void cSPSimulatorWalkAround::FUN_01016950()
     UFOInv* inv = (UFOInv*)((void*(__thiscall*)(void*))(*(void***)sim + 0x10))(sim);
     if (inv->mCollisionTimer_540 <= 0.0f)
         inv->StartPlayerDeathSequence();
-    void* r = FUN_010408b0();
+    void* r = EffectRegistry_s00ff9800();
     (**(void(__thiscall**)(void*))(*(void***)r + 0))(r);
     void* sg = SpaceGameGet(0xe);
     (**(void(__thiscall**)(void*))(*(void***)sg + 0))(sg);

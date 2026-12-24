@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" char g_1418dc4[];
 extern "C" char g_1418dd4[];
@@ -97,11 +97,14 @@ struct cStr {                                   // SP::cString (0x14 bytes)
   ~cStr();                                      // 0x006b5240
   const wchar_t* GetText();                     // 0x006b55c0
 };
-struct Prop {                                   // Property
+namespace EA {
+struct PropertyValue {                                   // Property
   char pad_00[0x12];
   unsigned short mType;                         // +0x12
   bool* GetBool();                              // 0x0041e920 (thiscall)
 };
+}  // namespace EA
+using EA::PropertyValue;
 struct PropList {                               // PropertyList
   virtual void p0();
   virtual void Release();                       // +0x04
@@ -112,7 +115,7 @@ struct PropList {                               // PropertyList
  virtual void p6();
  virtual void p7();
  virtual void p8();
-  virtual bool GetProperty(u32 id, Prop*& out); // +0x24
+  virtual bool GetProperty(u32 id, PropertyValue*& out); // +0x24
 };
 struct PropListRef {                            // AutoRefCount<PropertyList>
   PropList* mp;
@@ -157,11 +160,11 @@ struct MainWinW { };  // 0x00815370 (thiscall, ret 4)
 struct LimitStopwatchW { };   // 0x0093a480 (thiscall, ret 8)
 extern "C" IBtn* __cdecl FUN_005ca960(IWindow* w) throw(...);                              // 0x005ca960
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
-  Prop* p;
+  PropertyValue* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 1) out = *p->GetBool();
 }
 static inline void ReadUIntProp(PropList* pl, u32 id, u32& out) {
-  Prop* p;
+  PropertyValue* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 10) out = *((EA::Variant*)p)->GetUint32();
 }
 static inline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
@@ -252,7 +255,7 @@ struct il2c_vc0_s00816b90 {
     virtual void s6();
     virtual int  s7();
 };
-struct C_005ff1c0_s00816b90 { int FUN_005ff1c0(); };
+struct LimitStopwatch_s005f_e1d0 { bool IsTimeUp() const; };
 struct C_00816990_s00816b90 { int FUN_00816990(); };
 // ---- items of slice s00816b90 end
 
@@ -366,7 +369,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
           case 12:
             if ((int)*(int*)((char*)(t1006) + 52) != (int)0) {
                 t1021 = (int)(t1006 + (int)56);
-                t1007 = (int)((C_005ff1c0_s00816b90*)(t1021))->FUN_005ff1c0();
+                t1007 = (int)((LimitStopwatch_s005f_e1d0*)(t1021))->IsTimeUp();
                 if ((unsigned char)(t1007) != (unsigned char)0) {
                     t1024 = (int)(t1006 + (int)12);
                     t1007 = (int)((cSPUILayout*)(t1024))->FindWindowByID((unsigned int)((int)103911032), (unsigned int)((int)1));
@@ -520,7 +523,7 @@ void* MsgBoxA::scalarDtor(u8 flags)
     *(void**)((char*)this + 4) = (void*)g_1418dc4;
     layout.DestroyLayout();
     *(void**)((char*)this + 4) = (void*)g_13ec458;
-    *(void**)((char*)this + 0) = (void*)g_13eb938;
+    *(void**)((char*)this + 0) = (void*)vtbl_cEditorResource;
     if (flags & 1) operator delete[](this);
     return this;
 }

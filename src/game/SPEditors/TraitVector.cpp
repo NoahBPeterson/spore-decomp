@@ -18,7 +18,7 @@ struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
 void operator delete[](void*);  // 0x00f47380
 struct WeightVector;
 struct cFeatureVector_s0057_09b0__g7;
-bool IntersectWeights(cFeatureVector_s0057_09b0__g7 const*, WeightVector const*);  // 0x00571530
+bool OTDB_IntersectWeights(cFeatureVector_s0057_09b0__g7 const*, WeightVector const*);  // 0x00571530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- types shared by the similarity operators (slice s005709b0)
@@ -130,20 +130,14 @@ struct TraitData {                      // object holding two cFeatureVector mem
 // callee defined outside this object
 
 // ---- vector reallocation helpers (slice s005718f0)
-struct Key12_s0057_18f0 {
-    uint32_t mA;
-    uint32_t mB;
-    uint32_t mC;
-    bool operator<(const Key12_s0057_18f0& rhs) const;      // 0x5715d0
-};
-extern "C" Key12_s0057_18f0* __cdecl FUN_0050f8b0(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* dest) throw(...);   // 0x50f8b0
-inline Key12_s0057_18f0* copy_backward_impl(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* resultEnd)
+extern "C" Key12* __cdecl FUN_0050f8b0(Key12* first, Key12* last, Key12* dest) throw(...);   // 0x50f8b0
+inline Key12* copy_backward_impl(Key12* first, Key12* last, Key12* resultEnd)
 {
     while (last != first)
         *--resultEnd = *--last;
     return resultEnd;
 }
-inline Key12_s0057_18f0* copy_backward(Key12_s0057_18f0* first, Key12_s0057_18f0* last, Key12_s0057_18f0* resultEnd)
+inline Key12* copy_backward(Key12* first, Key12* last, Key12* resultEnd)
 {
     // The three unused flags are the dispatch values the original inlining passed to _Copy_backward;
     // /Od still reserves their slots, so they must stay.
@@ -153,31 +147,31 @@ inline Key12_s0057_18f0* copy_backward(Key12_s0057_18f0* first, Key12_s0057_18f0
     return copy_backward_impl(first, last, resultEnd);
 }
 struct KeyVector_s0057_18f0 {
-    Key12_s0057_18f0* mpBegin;
-    Key12_s0057_18f0* mpEnd;
-    Key12_s0057_18f0* mpCapacity;
+    Key12* mpBegin;
+    Key12* mpEnd;
+    Key12* mpCapacity;
     Allocator mAllocator;
 
-    inline Key12_s0057_18f0* DoAllocate(uint32_t n) {
+    inline Key12* DoAllocate(uint32_t n) {
         uint32_t reserved[16];   // unused slots of the inlined allocator layers
-        return n ? (Key12_s0057_18f0*)EASTL_Allocate(&mAllocator, n * sizeof(Key12_s0057_18f0), 4, 0) : 0;
+        return n ? (Key12*)EASTL_Allocate(&mAllocator, n * sizeof(Key12), 4, 0) : 0;
     }
     inline void deallocate(void* p, uint32_t n) {
         void* q = p;
         operator delete[](q);
     }
-    inline void DoFree(Key12_s0057_18f0* p, uint32_t n) {
+    inline void DoFree(Key12* p, uint32_t n) {
         if (p)
-            deallocate(p, n * sizeof(Key12_s0057_18f0));
+            deallocate(p, n * sizeof(Key12));
     }
     ~KeyVector_s0057_18f0();
-    Key12_s0057_18f0* insert(Key12_s0057_18f0* position, const Key12_s0057_18f0& value);
-    void DoInsertValue(Key12_s0057_18f0* position, const Key12_s0057_18f0& value);
+    Key12* insert(Key12* position, const Key12& value);
+    void DoInsertValue(Key12* position, const Key12& value);
 };
 struct KeyComparator {
-    inline bool operator()(const Key12_s0057_18f0& a, const Key12_s0057_18f0& b) const { return a < b; }
+    inline bool operator()(const Key12& a, const Key12& b) const { return a < b; }
 };
-inline void advance(Key12_s0057_18f0*& i, int n) { i += n; }
+inline void advance(Key12*& i, int n) { i += n; }
 
 // Byte-exact source lifted from retail's machine code (match/slices/s005704c0/s005704c0.cpp).
 extern "C" unsigned char g_01485378[];   // 0x01485378 (0.0f)
@@ -394,8 +388,8 @@ float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
     cFeatureVector fb;
     fa.assign(*a);
     fb.assign(*b);
-    IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fa, &mWeights);
-    IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fb, &mWeights);
+    OTDB_IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fa, &mWeights);
+    OTDB_IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fb, &mWeights);
 
     switch (mMode)
     {
@@ -581,7 +575,7 @@ struct cFeatureVector_s0057_09b0__g7 {
 };
 
 // @ 0x00571530
-bool IntersectWeights(const cFeatureVector_s0057_09b0__g7* a, const WeightVector* b)
+bool OTDB_IntersectWeights(const cFeatureVector_s0057_09b0__g7* a, const WeightVector* b)
 {
     WeightPair* wtIt = b->mpBegin;
     WeightPair* wtEnd = b->mpEnd;
@@ -745,13 +739,13 @@ int D_00571840_s00571840::FUN_00571840(int a4, int a8)
 // @ 0x005718f0
 // Returns an iterator to the inserted element. Appending at the end grows in place; anything else
 // (or a full buffer) goes through the reallocating path.
-Key12_s0057_18f0* KeyVector_s0057_18f0::insert(Key12_s0057_18f0* position, const Key12_s0057_18f0& value)
+Key12* KeyVector_s0057_18f0::insert(Key12* position, const Key12& value)
 {
     const int index = position - mpBegin;
     if (position != mpEnd || mpEnd == mpCapacity)
         DoInsertValue(position, value);
     else
-        ::new(mpEnd++) Key12_s0057_18f0(value);
+        ::new(mpEnd++) Key12(value);
     return mpBegin + index;
 }
 
@@ -759,29 +753,29 @@ Key12_s0057_18f0* KeyVector_s0057_18f0::insert(Key12_s0057_18f0* position, const
 KeyVector_s0057_18f0::~KeyVector_s0057_18f0()
 {
     if (mpBegin)
-        deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(Key12_s0057_18f0));
+        deallocate(mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(Key12));
 }
 
 // @ 0x005719f0
 // Shift the tail up by one to open a hole at `position`, or double the buffer and copy both halves
 // when it is full. `pValue` is bumped past the hole when the value being inserted lives inside the
 // buffer (e.g. insert(v[0], v[0])).
-void KeyVector_s0057_18f0::DoInsertValue(Key12_s0057_18f0* position, const Key12_s0057_18f0& value)
+void KeyVector_s0057_18f0::DoInsertValue(Key12* position, const Key12& value)
 {
     if (mpEnd != mpCapacity) {
-        const Key12_s0057_18f0* pValue = &value;
+        const Key12* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        ::new(mpEnd) Key12_s0057_18f0(*(mpEnd - 1));
+        ::new(mpEnd) Key12(*(mpEnd - 1));
         copy_backward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Key12_s0057_18f0* const pNewData = DoAllocate(nNewSize);
-        Key12_s0057_18f0* pNewEnd = FUN_0050f8b0(mpBegin, position, pNewData);
-        ::new(pNewEnd) Key12_s0057_18f0(value);
+        Key12* const pNewData = DoAllocate(nNewSize);
+        Key12* pNewEnd = FUN_0050f8b0(mpBegin, position, pNewData);
+        ::new(pNewEnd) Key12(value);
         ++pNewEnd;
         pNewEnd = FUN_0050f8b0(position, mpEnd, pNewEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -793,11 +787,11 @@ void KeyVector_s0057_18f0::DoInsertValue(Key12_s0057_18f0* position, const Key12
 
 // @ 0x00571c40
 // Binary search over a sorted run: the first element not less than `value`.
-Key12_s0057_18f0* __cdecl lower_bound(Key12_s0057_18f0* first, Key12_s0057_18f0* last, const Key12_s0057_18f0& value)
+Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value)
 {
     int d = last - first;
     while (d > 0) {
-        Key12_s0057_18f0* i = first;
+        Key12* i = first;
         int d2 = d >> 1;
         advance(i, d2);
         KeyComparator compare;
@@ -809,3 +803,6 @@ Key12_s0057_18f0* __cdecl lower_bound(Key12_s0057_18f0* first, Key12_s0057_18f0*
     }
     return first;
 }
+
+// Globals this file owns
+extern "C" unsigned char g_015e4a20[4] = {0};   // 0x015e4a20

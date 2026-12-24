@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" char g_1494474[];
 extern "C" char g_1494498[];
@@ -19,6 +19,7 @@ extern "C" char g_1494498[];
 #include "SP/cPropertyList.h"
 #include "SP/cStarManager.h"
 #include "SP/cViewer.h"
+namespace SP { void * GetMissionManager(); }
 
 // unnamed retail callees and globals (address in the comment)
 extern char sEmptyString;      // 0x013ec47c
@@ -39,6 +40,10 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/LoadSaveHelp.h"
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Swarm/cIEffectsManager.h"
+int GetUniverseContext();                           // 0x01021080
+struct SimCivObject_c7;
+void SimCivObject_SetPlanetTechLevel(SimCivObject_c7 *, int);
 class cOutStream;
 bool WriteUint64Value(cOutStream *, unsigned __int64 const *);
 using SP::cPlayer;
@@ -49,9 +54,7 @@ namespace SP { class cTerrainSphere; }
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
-struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void f();  // 0x0083c750
-};
+#include "EA/ArgScript/cCommandBase.h"
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
@@ -63,7 +66,6 @@ namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace SP { struct cDataSerializerGeneric; }
-void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
 void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
 void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
@@ -110,11 +112,6 @@ struct RuleVector {
     void insert(Rule* pos, uint32_t n, const Rule* value);
     void resize(uint32_t newSize);
 };
-Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                                             // 0x00b3d890
-void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
-void UninitCopy(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);                        // 0x00fe8db0
-void CopyBackward(Rule* first, Rule* last, Rule* dst);                                            // 0x00fe8f20
-extern "C" void FUN_00fe8d80(Rule* first, Rule* last, const Rule* value) throw(...);                                    // 0x00fe8d80
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct Property {
@@ -207,7 +204,7 @@ struct StringVector {
     void* mpBegin;       // +0x00
     void* mpEnd;         // +0x04
     void* mpCapacity;    // +0x08
-    void StringVectorResize(uint32_t n); // 0x00553be0
+    void StringVectorResize(int n); // 0x00553be0
 };
 class cEmpireGrowthSim : public cGonzagoSimulator {
 public:
@@ -237,12 +234,11 @@ public:
     int mPropListModCount;            // +0x94
     RuleVector mRuleSet[3];           // +0x98 (0x990 bytes)
 };
-int GetUniverseContext();                         // 0x01021080
 void FUN_00d04080(void* rp);                       // 0x00d04080
 void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
 void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
-void* CreateParser();                              // 0x008408d0
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
 extern "C" void* FUN_006abeb0(uint32_t size) throw(...);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
 struct cSpaceLocation_s00c8_b360 {
@@ -288,13 +284,9 @@ struct IParser {
 // ---- items of slice s00ad6960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  byte;
 struct CArgCmd2 {
-    void FUN_00ad6960(void* a);
-    void FUN_00ad6bc0(void* a);
-    void* FUN_00ad6ec0(byte flags);
     void* FUN_00ad6f10(byte flags);
 };
-struct ArgSpecDtor { void dtor(); };                                  // 0x405050
-struct CmdBaseDtor { };                                  // 0x83c750
+struct ArgSpecDtor { void FUN_00405050(); };                                  // 0x405050
 // ---- items of slice s00ad6960 end
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -336,8 +328,6 @@ extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d)  // 0xd01fb0
 SP::cRelationshipManager* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
     bool __thiscall Check();                     // 0xc77410
-};
-struct NounMgr {
 };
 struct SimUniverse {
     int __thiscall EmpireKind(int empire);       // 0x10107b0
@@ -407,8 +397,6 @@ struct Brush {
     float f40, f44, f48, f4c, f50, f54, f58, f5c, f60, f64;
 
     bool __thiscall ShouldGrow();        // 0x00fe8990
-    char __thiscall ReadBrush(void* stream);   // 0x00fe8880
-    void __thiscall DeriveFields();            // 0x00fe8450
 };
 // ---- items of slice s00fe8630 end
 
@@ -463,8 +451,8 @@ extern "C" Obj_00ac9310* FUN_00ac9310(Vec_00ac9310* v, const Pos_00ac9310* p)
 void* CArgCmd2::FUN_00ad6f10(byte flags)
 {
     void* self = this;
-    ((ArgSpecDtor*)((char*)self + 0x10))->dtor();
-    ((S_0083c750*)self)->f();
+    ((ArgSpecDtor*)((char*)self + 0x10))->FUN_00405050();
+    ((EA::ArgScript::cCommandBase*)self)->EA::ArgScript::cCommandBase::~cCommandBase();
     if (flags & 1) operator delete[](self);
     return self;
 }
@@ -583,8 +571,8 @@ void Scorer::Contribute(int row, int index, int kind, float* feats, float* best,
 // @ 0x00fe8e20
 cEmpireGrowthSim_s00fe_8630::~cEmpireGrowthSim_s00fe_8630()
 {
-    mpVtbl0 = (void*)g_1494498;
-    mpVtbl8 = (void*)g_1494474;
+    mpVtbl0 = g_1494498;
+    mpVtbl8 = g_1494474;
 
     Ent330* p = mBlocks + 3;
     for (int i = 2; i >= 0; --i) {
@@ -607,8 +595,8 @@ cEmpireGrowthSim_s00fe_8630::~cEmpireGrowthSim_s00fe_8630()
     if (mpBlock10 != 0 && *((int*)mpBlock10 - 1) != 0)
         operator delete[](mpBlock10);
 
-    mpVtbl8 = (void*)g_13eb938;
-    mpVtbl0 = (void*)g_13ec458;
+    mpVtbl8 = vtbl_cEditorResource;
+    mpVtbl0 = g_13ec458;
 }
 
 // @ 0x00fe8f70
@@ -633,7 +621,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
             acc[0] += 0.5f;
         } else if (((RelBook*)RelationshipManager())->A1f20(emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
             acc[1] += 0.5f;
-        } else if (((Rel2Fn)(void*)FUN_00d01fb0)(RelationshipManager(), emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
+        } else if (((Rel2Fn)FUN_00d01fb0)(RelationshipManager(), emp, ((int)((SP::cGameNounManager*)r)->GetAvatar()))) {
             acc[3] += 0.5f;
         } else {
             acc[2] += 0.5f;
@@ -646,14 +634,14 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = ((int)((SP::cGameNounManager*)item)->GetAvatar());
-    int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
+    int player = (SP::NounManager())->GetPlayerPoliticalID();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
         f[5] = 0.0f;
         f[7] = 0.0f;
     } else {
-        f[4] = ((Rel2Fn)(void*)FUN_00d01fb0)(RelationshipManager(), emp, owner) ? 1.0f : 0.0f;
+        f[4] = ((Rel2Fn)FUN_00d01fb0)(RelationshipManager(), emp, owner) ? 1.0f : 0.0f;
         f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
         f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
     }
@@ -772,16 +760,10 @@ struct IVisualEffectPtr {
         return &mpObject;
     }
 };
-class cEffectsManager {
-public:
-    MIG9580PV8 MIG9580PV2 MIG9580PV
-    virtual bool CreateVisualEffect(uint32_t id, int, cIVisualEffect_s00fe9580** dst);   // 0x2c
-};
 
-cEffectsManager* EffectsManager();                     // 0x0067ddd0
 float DistanceSquared(const Vector3_s00fe9580& a, const Vector3_s00fe9580& b);   // 0x010434c0
 
-class cStarRecord;
+} namespace n00bb9950 { class cStarRecord; } namespace n00fe9580 { using ::n00bb9950::cStarRecord;
 
 class cPlanetRecord_s00fe9580 {
 public:
@@ -799,7 +781,6 @@ public:
     void SetGenerated(bool);                // 0x00b8d920
     cStarRecord* GetStar();                 // 0x00b8de30
 };
-void SetPlanetTechLevel(cPlanetRecord_s00fe9580* planet, int level);    // 0x00c706d0
 void SetPlanetTechLevelData(cPlanetRecord_s00fe9580* planet, int level);   // 0x00b96f40
 Vector2_s00fe9580 GetWaterScoreRange(float atmosphere, float temperature);   // 0x00fc20e0
 bool IsPlanetOwnedByEmpire(cPlanetRecord_s00fe9580* planet, uint32_t empireID);   // 0x00c8b920
@@ -812,7 +793,7 @@ struct PlanetVector {
     cPlanetRecord_s00fe9580*& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
-class cStarRecord {
+} namespace n00bb9950 { using namespace ::n00fe9580; class cStarRecord {
 public:
     uint32_t pad00[0x54 / 4];
     uint32_t mEmpireID;          // 0x54
@@ -823,14 +804,14 @@ public:
 
     uint32_t GetEmpireID();                 // 0x00b1fdb0: returns mEmpireID
     int GetFlags();                         // 0x00c87040
-    bool IsGrowthCandidate();               // 0x00bba8c0
+    bool HasUndiscoveredPlanets();               // 0x00bba8c0
     PlanetVector& GetPlanets();             // 0x00bba790
     int GetTechLevel();                     // 0x00bb9ae0
     void SetTechLevel(int);                 // 0x00bb9ad0
-    void SetFlag(int flag, bool value);     // 0x00bb9b00
+    void SetFlags(unsigned int flag, bool value);     // 0x00bb9b00
     void SetEmpireID(uint32_t id);          // 0x00a16a90
     const Vector3_s00fe9580& GetPosition();           // 0x005c65e0
-};
+}; } namespace n00fe9580 { 
 
 struct StarVector {
     cStarRecord** mpBegin;
@@ -897,18 +878,18 @@ public:
 };
 cRelationshipManager* RelationshipManager();              // 0x00b3d2c0
 
-class cSpaceRelationshipTuning_s00fe9580 {
+} class cSpaceTuning {
 public:
     float GetAllianceChance(float relationship);          // 0x01040820
     float GetWarThreshold();                              // 0x00cbcaf0
-};
-cSpaceRelationshipTuning_s00fe9580* GetSpaceRelationshipTuning();   // 0x010407c0
+}; namespace n00fe9580 { using ::cSpaceTuning;
+cSpaceTuning* GetSpaceRelationshipTuning();   // 0x010407c0
 
 class cCommManager_s00fe9580 {
 public:
     void ShowCommEvent(uint32_t empireID, uint32_t speaker, uint32_t context, uint32_t a, uint32_t b, int c, int d, int e);   // 0x00aeb3e0
 };
-cCommManager_s00fe9580* CommManager();                // 0x00b3d4a0
+cCommManager_s00fe9580* GetCommManager();                // 0x00b3d4a0
 
 class cUFOSimulator {
 public:
@@ -917,7 +898,6 @@ public:
 cUFOSimulator* GetUFOSimulator();           // 0x00ffbe50
 
 namespace cSPLivingUniverse {
-int GetUniverseContext();                   // 0x01021080
 cStarRecord* GetCurrentStar();              // 0x01021240
 cEmpire* GetPlayerEmpire();                 // 0x01021300
 }
@@ -942,7 +922,6 @@ class cSPMissionManager {
 public:
     cSPMission* CreateMissionFromID(uint32_t id, cPlanetRecord_s00fe9580* planet, cEmpire* owner, int);   // 0x00fec590
 };
-cSPMissionManager* GetMissionManager();     // 0x00feb9f0
 
 struct rbtreeNode_s00fe9580 {
     rbtreeNode_s00fe9580* mpNodeRight;    // 0x00
@@ -1031,7 +1010,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
     int bestRule = kRuleNone;
     for (int i = 0; i < numCandidates; i++) {
         cStarRecord* star = candidates[i];
-        if (star->IsGrowthCandidate()) {
+        if (star->HasUndiscoveredPlanets()) {
             int rule;
             float score = ScoreStar(star, empire, &rule, numStars, numFreeStars);
             if (score > bestScore) {
@@ -1050,12 +1029,12 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
     }
 
     if (bestRule == kRuleTerraform) {
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() != 2 &&
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetUniverseContext() != 2 &&
             bestStar == cSPLivingUniverse::GetCurrentStar())
             return;
         if (bestStar->GetEmpireID() != empire->mEmpireID)
             return;
-        bestStar->SetFlag(0x100, false);
+        bestStar->SetFlags(0x100, false);
         if (bestStar->mPlanetCount) {
             PlanetVector& planets = bestStar->GetPlanets();
             if (!planets.empty()) {
@@ -1063,7 +1042,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
                     if (planets[i]->GetPlanetTechLevel() == 5) {
                         cPlanetRecord_s00fe9580* planet = planets[i];
                         if (planet) {
-                            SetPlanetTechLevel(planet, 5);
+                            SimCivObject_SetPlanetTechLevel((SimCivObject_c7 *)planet, 5);
                             planet->mAtmosphereScore = 0.5f;
                             planet->mTemperatureScore = 0.65f;
                             Vector2_s00fe9580 range = GetWaterScoreRange(0.5f, 0.65f);
@@ -1082,12 +1061,12 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
                 }
             }
         }
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() == 2) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetUniverseContext() == 2) {
             float radius = GetUFOSimulator()->GetVisibleRadius();
             if (DistanceSquared(bestStar->GetPosition(), cSPLivingUniverse::GetCurrentStar()->GetPosition()) <
                 radius * radius) {
                 IVisualEffectPtr effect;
-                if (EffectsManager()->CreateVisualEffect(0x2edbd996, 0, effect.AsPPTypeParam())) {
+                if (SP::EffectsManager()->CreateVisualEffect(0x2edbd996, 0, (EA::Swarm::cIVisualEffect **)effect.AsPPTypeParam())) {
                     effect->Start(0);
                     Transform_s00fe9580 xform;
                     xform.SetOffset(bestStar->GetPosition());
@@ -1109,7 +1088,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             cPlanetRecord_s00fe9580* planet = planets[i];
             if (planet->GetPlanetTechLevel() == 5 && !IsPlanetOwnedByEmpire(planet, empire->mEmpireID)) {
                 if (planet) {
-                    cSPMission* mission = GetMissionManager()->CreateMissionFromID(
+                    cSPMission* mission = ((cSPMissionManager*)(SP::GetMissionManager()))->CreateMissionFromID(
                         bestStar->GetEmpireID() != SP::GetPlayerEmpireID() ? 0xbbae6b99 : 0x77184bae,
                         planet, StarManager()->GetEmpireByID(bestStar->GetEmpireID()), 0);
                     cSPRaidEvent* raid;
@@ -1135,7 +1114,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             }
         }
     } else if (bestRule == kRuleColonize) {
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() != 2 &&
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetUniverseContext() != 2 &&
             bestStar == cSPLivingUniverse::GetCurrentStar())
             return;
         if (bestStar->GetTechLevel() == 5)
@@ -1158,18 +1137,18 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
         empire->AddStar(bestStar);
         bestStar->SetEmpireID(empireID);
         bestStar->SetTechLevel(5);
-        bestStar->SetFlag(0x100, true);
+        bestStar->SetFlags(0x100, true);
         if (bestStar->mPlanetCount) {
-            SetPlanetTechLevel(planet, 5);
+            SimCivObject_SetPlanetTechLevel((SimCivObject_c7 *)planet, 5);
             SetPlanetTechLevelData(planet, 5);
             planet->SetGenerated(true);
         }
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode && cSPLivingUniverse::GetUniverseContext() == 2) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetUniverseContext() == 2) {
             float radius = GetUFOSimulator()->GetVisibleRadius();
             if (DistanceSquared(bestStar->GetPosition(), cSPLivingUniverse::GetCurrentStar()->GetPosition()) <
                 radius * radius) {
                 IVisualEffectPtr effect;
-                if (EffectsManager()->CreateVisualEffect(0x2edbd996, 0, effect.AsPPTypeParam())) {
+                if (SP::EffectsManager()->CreateVisualEffect(0x2edbd996, 0, (EA::Swarm::cIVisualEffect **)effect.AsPPTypeParam())) {
                     effect->Start(0);
                     Transform_s00fe9580 xform;
                     xform.SetOffset(bestStar->GetPosition());
@@ -1197,10 +1176,10 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             float chance = GetSpaceRelationshipTuning()->GetAllianceChance(
                 RelationshipManager()->GetRelationship(empireID, starEmpireID, 0));
             if (chance > 0.5f)
-                CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
+                GetCommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
                                              ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x9431b1f, 2, 0, 0);
             else
-                CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
+                GetCommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
                                              ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x4fc08a9e, 2, 0, 0);
         } else {
             EmpireEventMap& events = SpaceGameGet()->mpData->mEmpireEvents;
@@ -1239,7 +1218,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             float relationship = RelationshipManager()->GetRelationship(empireID, starEmpireID, 0);
             if (GetSpaceRelationshipTuning()->GetWarThreshold() < relationship) {
                 if (!ownEmpire->HasDemandedTribute()) {
-                    CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
+                    GetCommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
                                                  ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x7fc02fbc, 2, 0, 0);
                     ownEmpire->SetDemandedTribute();
                 }
@@ -1575,7 +1554,7 @@ void BehaviorRule::Execute(void* args)
 // @ 0x00feab10
 uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list)
 {
-    IParser* parser = (IParser*)CreateParser();
+    IParser* parser = (IParser*)EA::ArgScript::CreateParser();
     if (parser)
         parser->Reset();
     parser->s08();
@@ -1677,18 +1656,6 @@ cEmpireGrowthSim::cEmpireGrowthSim()
         operator delete[](buf);
 }
 
-extern "C" void FUN_00572810();   // 0x00572810
-extern "C" void FUN_00572840();   // 0x00572840
-extern "C" void FUN_0057cde0();   // 0x0057cde0
-extern "C" void FUN_0057ce00();   // 0x0057ce00
-extern "C" void FUN_00595a70();   // 0x00595a70
-extern "C" void FUN_00692ca0();   // 0x00692ca0
-extern "C" void FUN_00692fd0();   // 0x00692fd0
-extern "C" void FUN_00692ff0();   // 0x00692ff0
-extern "C" void FUN_00693090();   // 0x00693090
-extern "C" void FUN_00694ec0();   // 0x00694ec0
-extern "C" void FUN_00694ee0();   // 0x00694ee0
-extern "C" void FUN_00694fa0();   // 0x00694fa0
 extern "C" char g_14947d8[] = "mbNoFirstContact";
 extern "C" char g_14947ec[] = "mbNoColony";
 extern "C" char g_14947f8[] = "mPrevContext";
@@ -1697,15 +1664,12 @@ extern "C" char g_149481c[] = "mElapsedTimeSinceLastTick";
 extern "C" char g_1494838[] = "mElapsedTimeInContext";
 extern "C" void FUN_00ac8750();   // 0x00ac8750
 extern "C" void FUN_00ac8780();   // 0x00ac8780
-extern "C" void FUN_00aff840();   // 0x00aff840
-extern "C" void FUN_00aff870();   // 0x00aff870
-extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
 extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared0_00692ca0();
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" void ParseInt64_00692fd0() throw(...);
 void Shared1_00b1fbf0();
 extern "C" void ParseInt64_00692fd0() throw(...);
@@ -1724,10 +1688,10 @@ void init_15b47b8()
     d.hash = 0x42a2fbd;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Simulator::ReadUint64;
-    d.fn4 = (const void*)WriteUint64Value;
-    d.fn5 = (const void*)ParseInt64_00692fd0;
+    d.fn2 = (void(*)())Info_AddOffset;
+    d.fn3 = Simulator::ReadUint64;
+    d.fn4 = WriteUint64Value;
+    d.fn5 = ParseInt64_00692fd0;
     d.fn6 = (const void*)FormatUInt64;
     d.fn7 = (const void*)Shared1_00b1fbf0;
     d.fn8 = (const void*)Simulator::ToXmlInt64;
@@ -1737,10 +1701,10 @@ void init_15b47b8()
     d.hash = 0x5a5bc48;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Simulator::ReadUint64;
-    d.fn4 = (const void*)WriteUint64Value;
-    d.fn5 = (const void*)ParseInt64_00692fd0;
+    d.fn2 = (void(*)())Info_AddOffset;
+    d.fn3 = Simulator::ReadUint64;
+    d.fn4 = WriteUint64Value;
+    d.fn5 = ParseInt64_00692fd0;
     d.fn6 = (const void*)FormatUInt64;
     d.fn7 = (const void*)Shared1_00b1fbf0;
     d.fn8 = (const void*)Simulator::ToXmlInt64;
@@ -1750,10 +1714,10 @@ void init_15b47b8()
     d.hash = 0x54ffe6e;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Simulator::ReadInt32;
-    d.fn4 = (const void*)WriteUint32Value;
-    d.fn5 = (const void*)ParseLong;
+    d.fn2 = (void(*)())Info_AddOffset;
+    d.fn3 = Simulator::ReadInt32;
+    d.fn4 = WriteUint32Value;
+    d.fn5 = ParseLong;
     d.fn6 = (const void*)FormatUInt32;
     d.fn7 = (const void*)Shared3_00b1fbf0;
     d.fn8 = (const void*)Simulator::ToXmlInt32;
@@ -1763,10 +1727,10 @@ void init_15b47b8()
     d.hash = 0x54ffe6d;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Simulator::ReadInt32;
-    d.fn4 = (const void*)WriteUint32Value;
-    d.fn5 = (const void*)ParseLong;
+    d.fn2 = (void(*)())Info_AddOffset;
+    d.fn3 = Simulator::ReadInt32;
+    d.fn4 = WriteUint32Value;
+    d.fn5 = ParseLong;
     d.fn6 = (const void*)FormatUInt32;
     d.fn7 = (const void*)Shared3_00b1fbf0;
     d.fn8 = (const void*)Simulator::ToXmlInt32;
@@ -1776,10 +1740,10 @@ void init_15b47b8()
     d.hash = 0x57e1d98;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)FUN_00ac8750;
-    d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)ParseULong;
+    d.fn2 = (void(*)())Info_AddOffset;
+    d.fn3 = FUN_00ac8750;
+    d.fn4 = FUN_00ac8780;
+    d.fn5 = ParseULong;
     d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Shared5_00b1fbf0;
     d.fn8 = (const void*)Simulator::ToXmlBool;
@@ -1789,10 +1753,10 @@ void init_15b47b8()
     d.hash = 0x66b6169;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)FUN_00ac8750;
-    d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)ParseULong;
+    d.fn2 = (void(*)())Info_AddOffset;
+    d.fn3 = FUN_00ac8750;
+    d.fn4 = FUN_00ac8780;
+    d.fn5 = ParseULong;
     d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Shared5_00b1fbf0;
     d.fn8 = (const void*)Simulator::ToXmlBool;

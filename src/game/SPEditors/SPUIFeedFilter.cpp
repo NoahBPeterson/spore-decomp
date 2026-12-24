@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kFMConstraintTolerance = 1e-5f;
 
+#include "Spui/SPUIHelpers.h"
 #include "assign_vector_range.h"
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -26,9 +27,9 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 using EA::UTFWin::IWindow;
-struct O_00572620;
-struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
-    P_00572620& assign(O_00572620*);  // 0x00572620
+struct CSpuiLayout;
+struct LayoutStreamRefOps {  // defined in SPGonzago/SmallFunctions.cpp
+    LayoutStreamRefOps& assign(CSpuiLayout*);  // 0x00572620
 };
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
@@ -399,7 +400,6 @@ struct AnimTarget_s0065_fd30 {
 struct SPUIAnimatorImpl_s0065_fd30 {
     void AddAnimation(const AnimTarget_s0065_fd30&, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
 };
-float __cdecl GetElapsedSeconds_s0065_fd30();  // 0x00805080
 AnimTarget_s0065_fd30 __cdecl CreatePositionTarget_s0065_fd30(IWindow_s0065_f970* win, Point2_s0065_fd30 pt, float start, float dur, int type);  // 0x007f80d0
 AnimTarget_s0065_fd30 __cdecl CreateScaleTarget_s0065_fd30(IWindow_s0065_f970* win, float scale, float start, float dur, int type);                // 0x007f81d0
 AnimTarget_s0065_fd30 __cdecl CreateShadeAlphaTarget_s0065_fd30(IWindow_s0065_f970* win, int alpha, float start, float dur, int type);            // 0x007f8290
@@ -1134,15 +1134,15 @@ void EventLog::DoMessage()
                 if (mWin->GetFlags() & 0x10) {
                     mWin->SetLocation(px[0], y);
                 } else {
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), GetElapsedSeconds_s0065_fd30(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreatePositionTarget_s0065_fd30(mWin, Point2_s0065_fd30(px[0], y), SPUIHelpers::GetElapsedSeconds(), 0.5f, 3), (EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, 1);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.0f, GetElapsedSeconds_s0065_fd30(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.0f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 2), (EA::COM::IRefCount*)w, 0);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0xff, GetElapsedSeconds_s0065_fd30(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0xff, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
                 }
             } else {
                 SetWindowScale_00808210(mWin, 1.0f);
@@ -1159,11 +1159,11 @@ void EventLog::DoMessage()
                 ((cSPUIAnimator*)anim)->RemoveAnimation((EA::COM::IRefCount*)(IWindow_s0065_f970*)mWin, -1);
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, GetElapsedSeconds_s0065_fd30(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateScaleTarget_s0065_fd30(w, 1.52587890625e-05f, SPUIHelpers::GetElapsedSeconds(), 0.5f, 1), (EA::COM::IRefCount*)w, 0);
                 }
                 {
                     IWindow_s0065_f970* w = mWin;
-                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0, GetElapsedSeconds_s0065_fd30(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
+                    ((SPUIAnimatorImpl_s0065_fd30*)anim)->AddAnimation(CreateShadeAlphaTarget_s0065_fd30(w, 0, SPUIHelpers::GetElapsedSeconds(), 0.5f, 0), (EA::COM::IRefCount*)w, 2);
                 }
             } else {
                 SetWindowScale_00808210(mWin, 1.52587890625e-05f);
@@ -1549,11 +1549,11 @@ struct Reference_00661020 {
     Reference_00661020() : mpObject(0) {}
 };
 struct WindowProcedure_00661020 {
-    virtual void Slot00();
+    virtual void Slot00() = 0;
 };
 struct Handler_00661020 {
     virtual ~Handler_00661020() {}
-    virtual bool HandleMessage(unsigned int id, void* message);
+    virtual bool HandleMessage(unsigned int id, void* message) = 0;
 };
 struct Counted_00661020 {
     int mnRefCount;                        // +0x0c
@@ -1593,7 +1593,7 @@ struct FilterMap_00661020 {
         mnSize = 0;
     }
 };
-extern void* gEmptyBuckets_00661020[2];           // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct RehashPolicy_00661020 {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
@@ -1611,7 +1611,7 @@ struct FilterTable_00661020 {
     void Reset()
     {
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBuckets_00661020;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -1651,8 +1651,8 @@ struct FeedFilter_00661020 : WindowProcedure_00661020, Handler_00661020, Counted
     bool mField10c;
     FeedFilter_00661020();
     virtual ~FeedFilter_00661020();
-    virtual void Slot00();
-    virtual bool HandleMessage(unsigned int id, void* message);
+    virtual void Slot00() = 0;
+    virtual bool HandleMessage(unsigned int id, void* message) = 0;
 };
 // @ 0x00661020
 FeedFilter_00661020::FeedFilter_00661020()
@@ -2059,7 +2059,7 @@ void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
                     } else {
                         cSPUILayout* nl = (cSPUILayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
                         if (nl) new (nl) cSPUILayout();
-                        ((P_00572620*)&layout)->assign((O_00572620*)nl);
+                        ((LayoutStreamRefOps*)&layout)->assign((CSpuiLayout*)nl);
                         Key keyArg;
                         keyArg.mInstance = k.a;
                         keyArg.mType = k.b;

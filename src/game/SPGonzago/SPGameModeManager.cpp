@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"

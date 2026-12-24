@@ -11,12 +11,16 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
+struct Vertex;
+struct Block130;
+Block130 * CopyBackwardBlock130(Block130 *, Block130 *, Block130 *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct string {  // defined in SPGonzago/InteractionAgent.cpp
     void set_capacity(unsigned int);  // 0x0047d240
 };
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct Vec130 {  // defined in SPEngine/SPGraphicsFragmentVS.cpp
@@ -57,7 +61,7 @@ static inline void SwapVal(T& a, T& b) {
 extern "C" char g_emptyStr[];     // 0x01667bac
 extern "C" char g_1667bad[];  // 0x01667bad
 
-struct D_00475ab0 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
+struct cString8 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
 
 namespace SP {
 char* TextCopy(char* dst, const char* src);
@@ -281,7 +285,7 @@ struct StackAllocView {
   void Reset();                              // 0x00928dc0
   void* Alloc(unsigned size) {
     size = (size + 7) & ~7u;
-    if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
+    if ((int)((mpEnd - mpCur) - size) < 0 && !((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
       return 0;
     char* p = mpCur;
     mpCur = p + size;
@@ -411,7 +415,6 @@ extern cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
 
 extern "C" {
   void* __cdecl RangeCopyCtor(void* dst, const void* first, void* out);              // 0x006fe2d0
-  void __cdecl RangeCopyBack(void* first, const void* last, void* dst);              // 0x006fe310
   void* __cdecl DoAllocateImpl(void* self, unsigned n, const void* alloc);           // 0x006fa770
   void* __cdecl Vec28CtorImpl(void* out, const void* first, const void* last,
                                void* dst, const void* alloc);                        // 0x006fa8d0
@@ -704,7 +707,7 @@ FragDecl::FragDecl(const FragDecl& src)
   const char* e = src.mDecl.mpEnd;
   const unsigned size = (unsigned)(e - s);
 
-  ((D_00475ab0*)&mDecl)->FUN_00475ab0((int)(size + 1));
+  ((cString8*)&mDecl)->FUN_00475ab0((int)(size + 1));
   char* dst = mDecl.mpBegin;
   memcpy(dst, s, size);
   mDecl.mpEnd = dst + size;
@@ -789,7 +792,7 @@ void PixelFragRecordVec::InsertGrow(const void* first, const void* last)
       ins += sizeof(PixelFragmentRecord);
     if (e != 0)
       memcpy(e, e - 1, sizeof(PixelFragmentRecord));
-    RangeCopyBack((void*)first, end - 1, end);
+    CopyBackwardBlock130((Block130 *)((void*)first), (Block130 *)(end - 1), (Block130 *)end);
     memcpy((void*)first, ins, sizeof(PixelFragmentRecord));
     ++end;
     return;
@@ -1438,9 +1441,6 @@ int FilterFragmentRegions(int count, void* records, char* out)
 }
 
 // ---- Declarations used by the functions moved here from _at_006f0000.cpp ----
-extern "C" void  FUN_00f47380(void* p);                                  // 0x00f47380 operator delete
-extern "C" void* FUN_00f473a0(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                               const char* file, int line);               // 0x00f473a0 eastl allocator
 extern "C" void* FUN_00847ff0(void*, void*, void*);                      // 0x00847ff0 range move
 extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x006fd220 construct range
 extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
@@ -1448,7 +1448,7 @@ extern "C" void  FUN_006fd250(void*, void*, void*);                      // 0x00
 extern "C" void  FUN_006fd140(void*, void*, void*);                      // 0x006fd140
 
 static void* AllocGraphics(unsigned int n) {
-  return FUN_00f473a0(n, "Graphics", 0, 0,
+  return operator new[](n, "Graphics", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
 }
@@ -1460,7 +1460,7 @@ struct Vec25 {
   void insert_moved(void* pos, unsigned n, const void* src); // 0x006fd330
 };
 struct CellVector {
-    void erase(void* first, void* last);  // 0x00d73090
+    Vertex *erase(Vertex *first, Vertex *last);  // 0x00d73090
 };
 struct Vec1c {
     char* begin;   // +0x00
@@ -1551,7 +1551,7 @@ void Vec25::insert_moved(void* pos, unsigned n, const void* src)
     FUN_006fd220(e1, n, src);
     char* e2 = (char*)FUN_00847ff0(pos, mpEnd, e1 + n * 0x1c);
     if (mpBegin != 0 && ((int*)((char*)mpBegin - 4))[0] != 0)
-      FUN_00f47380(mpBegin);
+      operator delete[](mpBegin);
     mpBegin = (FragRec*)buf;
     mpEnd = (FragRec*)e2;
     mpCap = (FragRec*)(buf + want * 0x1c);
@@ -1598,7 +1598,7 @@ void Vec1c::Resize(unsigned n)
         temp.stream = 0xff;
         ((Vec25*)this)->insert_moved(end, n - Size(), &temp);
     } else {
-        ((CellVector*)this)->erase(begin + n * 0x1c, end);
+        ((CellVector*)this)->erase((Vertex *)(begin + n * 0x1c), (Vertex *)end);
     }
 }
 

@@ -192,10 +192,10 @@ public:
 	virtual hkBool_s0107_e670 isOk() const = 0;                              // 2
 	virtual int read(void* buf, int nbytes) = 0;                  // 3
 	virtual int skip(int nbytes);                                 // 4  0x010808F0
-	virtual hkBool_s0107_e670 markSupported() const;                         // 5
+	virtual hkBool_s0107_e670 markSupported() const = 0;                         // 5
 	virtual hkResult setMark(int markLimit);                      // 6
 	virtual hkResult rewindToMark();                              // 7
-	virtual hkBool_s0107_e670 seekTellSupported() const;                     // 8
+	virtual hkBool_s0107_e670 seekTellSupported() const = 0;                     // 8
 	virtual hkResult seek(int offset, SeekWhence whence);         // 9
 	virtual int tell() const;                                     // 10
 };

@@ -178,7 +178,7 @@ extern void* vt_1444314[];
 }
 namespace EA {
 namespace UTFWinControls {
-extern void* vt_gme_13eb938[];
+extern "C" void* vtbl_cEditorResource[];
 }
 }
 namespace EA {
@@ -238,7 +238,7 @@ EA::UTFWinControls::RotateEffect::~RotateEffect()
     *(void**)this = EA::UTFWinControls::vt_1444368;
     *(void**)((char*)this + 4) = EA::UTFWinControls::vt_1444350;
     *(void**)((char*)this + 0xc) = EA::UTFWinControls::vt_1444314;
-    *(void**)((char*)this + 0x60) = EA::UTFWinControls::vt_gme_13eb938;
+    *(void**)((char*)this + 0x60) = EA::UTFWinControls::vtbl_cEditorResource;
     Navigator_dtor(this);
 }
 

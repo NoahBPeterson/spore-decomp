@@ -1,6 +1,6 @@
 // src/game/RenderWare/_at_013b0000.cpp -- migrated from slice s013ac650 and the s013bc990..s013bcc10 cleanup slices.
 // Havok class/typeinfo dynamic initializers, Tls/critical-section/atexit glue, 4x4 identity matrices and
-// Release/Destroy cleanups of global objects, 0x013B34F0..0x013BCC10.
+// Release/ReleaseHeap cleanups of global objects, 0x013B34F0..0x013BCC10.
 
 #include <xmmintrin.h>
 #if _MSC_VER >= 1500
@@ -189,21 +189,21 @@ void FUN_013b5d90() { g_016f1734 = FUN_01170140(); }
 void FUN_013b5da0() { g_016f1840 = FUN_01170140(); }
 
 extern int g_016f2974, g_016f2978;
-extern void FUN_011eaa50();
-extern void FUN_011eaaa0();
+extern void RegisterHooksA();
+extern void RegisterHooksB();
 
 // @ 0x013B5DB0
 void f_013cb300();
 void FUN_013b5db0() {
     volatile int& count = *(volatile int*)&g_016f2974;
-    if (count++ == 0) FUN_011eaa50();
+    if (count++ == 0) RegisterHooksA();
     atexit(f_013cb300);
 }
 // @ 0x013B5DE0
 void f_013cb320();
 void FUN_013b5de0() {
     volatile int& count = *(volatile int*)&g_016f2978;
-    if (count++ == 0) FUN_011eaaa0();
+    if (count++ == 0) RegisterHooksB();
     atexit(f_013cb320);
 }
 
@@ -275,7 +275,7 @@ void FUN_013bca50() { g_layout.ReleaseForDestruction(); }
 
 #endif
 
-// ---- Release/Destroy cleanups of global objects
+// ---- Release/ReleaseHeap cleanups of global objects
 struct Obj_013bc990 {
     void Release();
 };
@@ -348,11 +348,11 @@ void FUN_013bc9e0()
     g_15d23c2.Release();
 }
 
-struct Obj_013bc9f0 {
-    void Destroy();
+struct WideFixedBuf {
+    void ReleaseHeap();
 };
 
-extern Obj_013bc9f0 g_15d2c60;
+extern WideFixedBuf g_15d2c60;
 
 // @ 0x013bc9f0
 void FUN_013bc9f0()
@@ -360,14 +360,12 @@ void FUN_013bc9f0()
     int unused0;
     int unused1;
     int unused2;
-    g_15d2c60.Destroy();
+    g_15d2c60.ReleaseHeap();
 }
 
-struct Obj_013bca10 {
-    void Destroy();
-};
 
-extern Obj_013bca10 g_15d29c8;
+
+extern WideFixedBuf g_15d29c8;
 
 // @ 0x013bca10
 void FUN_013bca10()
@@ -375,14 +373,12 @@ void FUN_013bca10()
     int unused0;
     int unused1;
     int unused2;
-    g_15d29c8.Destroy();
+    g_15d29c8.ReleaseHeap();
 }
 
-struct Obj_013bca30 {
-    void Destroy();
-};
 
-extern Obj_013bca30 g_15d2964;
+
+extern WideFixedBuf g_15d2964;
 
 // @ 0x013bca30
 void FUN_013bca30()
@@ -390,7 +386,7 @@ void FUN_013bca30()
     int unused0;
     int unused1;
     int unused2;
-    g_15d2964.Destroy();
+    g_15d2964.ReleaseHeap();
 }
 
 struct Obj_013bca70 {
@@ -514,7 +510,7 @@ void FUN_013bcb00()
 }
 
 struct Obj_013bcc10 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcc10 g_15d9780;
@@ -530,13 +526,13 @@ void FUN_013bcc10()
     int unused5;
     int unused6;
     int unused7;
-    g_15d9780.Destroy();
+    g_15d9780.ReleaseHeap();
 }
 
 // ================================================================== cleanups 0x013BCC30..0x013BF620 (cl 15 only)
 #if _MSC_VER >= 1500
 struct Obj_013bcc30 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcc30 g_15da7d4;
@@ -547,7 +543,7 @@ void FUN_013bcc30()
     int unused0;
     int unused1;
     int unused2;
-    g_15da7d4.Destroy();
+    g_15da7d4.ReleaseHeap();
 }
 
 struct RBTree { void DoNuke(void*); };
@@ -583,7 +579,7 @@ void FUN_013bcca0()
 }
 
 struct Obj_013bccb0 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bccb0 g_15dd75c;
@@ -595,7 +591,7 @@ void FUN_013bccb0()
     int unused1;
     int unused2;
     int unused3;
-    g_15dd75c.Destroy();
+    g_15dd75c.ReleaseHeap();
 }
 
 struct Obj_013bcd10 {
@@ -665,7 +661,7 @@ void FUN_013bcd70()
 }
 
 struct Obj_013bcdc0 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcdc0 g_15de28c;
@@ -677,11 +673,11 @@ void FUN_013bcdc0()
     int unused1;
     int unused2;
     int unused3;
-    g_15de28c.Destroy();
+    g_15de28c.ReleaseHeap();
 }
 
 struct Obj_013bcde0 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcde0 g_15de544;
@@ -693,7 +689,7 @@ void FUN_013bcde0()
     int unused1;
     int unused2;
     int unused3;
-    g_15de544.Destroy();
+    g_15de544.ReleaseHeap();
 }
 
 struct Obj_013bce40 {
@@ -745,7 +741,7 @@ void FUN_013bce70()
 }
 
 struct Obj_013bce80 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bce80 g_15e2e48;
@@ -757,11 +753,11 @@ void FUN_013bce80()
     int unused1;
     int unused2;
     int unused3;
-    g_15e2e48.Destroy();
+    g_15e2e48.ReleaseHeap();
 }
 
 struct Obj_013bcea0 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcea0 g_15e2da8;
@@ -773,11 +769,11 @@ void FUN_013bcea0()
     int unused1;
     int unused2;
     int unused3;
-    g_15e2da8.Destroy();
+    g_15e2da8.ReleaseHeap();
 }
 
 struct Obj_013bcec0 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcec0 g_15e2f54;
@@ -789,11 +785,11 @@ void FUN_013bcec0()
     int unused1;
     int unused2;
     int unused3;
-    g_15e2f54.Destroy();
+    g_15e2f54.ReleaseHeap();
 }
 
 struct Obj_013bcee0 {
-    void Destroy();
+    void ReleaseHeap();
 };
 
 extern Obj_013bcee0 g_15e4a1c;
@@ -805,7 +801,7 @@ void FUN_013bcee0()
     int unused1;
     int unused2;
     int unused3;
-    g_15e4a1c.Destroy();
+    g_15e4a1c.ReleaseHeap();
 }
 
 extern RBTree g_0151102c;
@@ -913,3 +909,26 @@ void FUN_013bf610() {}
 void FUN_013bf620() {}
 
 #endif
+
+// Globals this file owns
+int g_014a7638 = 1;   // 0x014a7638
+void * g_01511038;   // 0x01511038
+extern unsigned char g_015ba42d;   // 0x015ba42d
+unsigned long g_015d0690 = 0xffffffffu;   // 0x015d0690
+unsigned char g_016027e0;   // 0x016027e0
+char g_16029b0[16];   // 0x016029b0
+unsigned char g_16029c0;   // 0x016029c0
+int g_1604b80;   // 0x01604b80
+char g_16198c0[4];   // 0x016198c0
+char g_162a386[2];   // 0x0162a386
+ListNode2* g_head2;   // 0x016e429c
+
+// Globals this file owns
+unsigned __int64 g_015d0358 = 1u;   // 0x015d0358
+unsigned __int64 g_015d0360 = 1u;   // 0x015d0360
+void* g_015da890;   // 0x015da890
+void* g_015da96c;   // 0x015da96c
+char* g_015f3584;   // 0x015f3584
+char* g_015f358c;   // 0x015f358c
+char* g_015f496c;   // 0x015f496c
+char* g_015f4974;   // 0x015f4974

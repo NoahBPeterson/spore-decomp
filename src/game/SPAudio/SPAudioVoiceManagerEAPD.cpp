@@ -1,14 +1,15 @@
-// src/game/SPAudio/SPAudioVoiceManagerEAPD.cpp -- migrated from slice(s) s00a459d0 by tools/migrate/rewrite.py
-// Object file: SPAudio/SPAudioVoiceManagerEAPD.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// src/game/SPAudio/Voices_00a45130.cpp -- migrated from slice(s) s00a459d0 by tools/migrate/rewrite.py
+// Object file: SPAudio/Voices_00a45130.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
-extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
+
 static const double gMaxAge = 2.0;   // 0x013f1298
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -195,7 +196,7 @@ virtual void v98();
 extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
 extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
-extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
+
 struct VMNode { unsigned key; unsigned val; VMNode* next; };   // eastl pair node: key, value, next
 struct VMHash {
     int       pad0;
@@ -242,17 +243,17 @@ public:
     int mRefCount;
     RefCountT() : mRefCount(0) {}
 };
-class SPAudioVoiceManagerEAPD : public IVoiceManager, public RefCountT {
+class Voices_00a45130 : public IVoiceManager, public RefCountT {
 public:
     bool IsVoicePlaying(unsigned voiceId);                    // native primary-interface slot 8
     VMHash mInstanceToGroup;                               // +0xc
-    SPAudioVoiceManagerEAPD();                             // ctor at 0x00a465b0
-    virtual ~SPAudioVoiceManagerEAPD() throw() {}          // scalar deleting dtor: 0x00a46620
+    Voices_00a45130();                             // ctor at 0x00a465b0
+    virtual ~Voices_00a45130() throw() {}          // scalar deleting dtor: 0x00a46620
     virtual double GetTime();                              // 0x00a45fd0 (vtable slot 1, same body as GetAudioTime)
     virtual bool StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key,
                     int instId, int unused2, int* out);    // 0x00a46160 (vtable slot 2)
 };
-double SPAudioVoiceManagerEAPD::GetTime() { return 0.0; }
+double Voices_00a45130::GetTime() { return 0.0; }
 void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
 // ---- items of slice s00a459d0 end
 
@@ -264,9 +265,9 @@ extern VMNode* gEmptyBucketArray[2];   // 0x154df28
 double GetAudioTime()
 {
     double result = 0.0;
-    if (g_p16e61a8)
-        result = g_13f1160 / *(float*)((char*)g_p16e61a8 + 0xc0) +
-                 *(double*)((char*)g_p16e61a8 + 8);
+    if (((void*)rw::audio::core::gSystem))
+        result = g_13f1160 / *(float*)((char*)((void*)rw::audio::core::gSystem) + 0xc0) +
+                 *(double*)((char*)((void*)rw::audio::core::gSystem) + 8);
     return result;
 }
 
@@ -306,7 +307,7 @@ bool __stdcall AudioFuncA8(int a, int b, int c, int d, int e)
 }
 
 // @ 0x00a460b0
-bool SPAudioVoiceManagerEAPD::IsVoicePlaying(unsigned voiceId)
+bool Voices_00a45130::IsVoicePlaying(unsigned voiceId)
 {
     return GetSystemAT()->IsVoicePlaying(voiceId);
 }
@@ -335,7 +336,7 @@ unsigned VMHash::erase(const unsigned& key)
 }
 
 // @ 0x00a46160
-bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key, int instId, int unused2, int* out)
+bool Voices_00a45130::StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key, int instId, int unused2, int* out)
 {
     if (GetTime() - time > gMaxAge)
         return false;
@@ -414,7 +415,7 @@ bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropL
 }
 
 // @ 0x00a465b0
-SPAudioVoiceManagerEAPD::SPAudioVoiceManagerEAPD()
+Voices_00a45130::Voices_00a45130()
 {}
 
 // @ 0x00a46690

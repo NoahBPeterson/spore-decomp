@@ -23,8 +23,8 @@ class EmitterSndPlayer { public:
     bool GetProperty(uint32_t key, float* out);   // 0x00a11a60
     void Reset();                              // 0x00a124a0
 };
-struct VoiceContainer_s00a3_8e40 {
-    void* FindPlugin(uint32_t id);   // 0x00a34230
+struct VoiceContainer_s00a2_6e10 {
+    AttributeSet *FindPlugin(unsigned int id);   // 0x00a34230
 };
 }
 }
@@ -137,7 +137,7 @@ namespace SP { namespace Audio {
 bool cEmitterSndPlayer::CreateVoice()
 {
     if (!EmitterSndPlayer::CreateVoice()) return false;
-    mpE00 = ((VoiceContainer_s00a3_8e40*)((char*)this + 0x38c))->FindPlugin(kLevelMeterPluginId);
+    mpE00 = ((VoiceContainer_s00a2_6e10*)((char*)this + 0x38c))->FindPlugin(kLevelMeterPluginId);
     return true;
 }
 }}  // namespace SP::Audio

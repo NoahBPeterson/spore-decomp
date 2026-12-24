@@ -17,6 +17,10 @@
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "sse_helpers.h"
+#include <string.h>
+extern "C" char const kEastlAllocFile[];
+extern wchar_t gEmptyString16[];
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void DiscardWhiteSpace(char const **);
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
@@ -52,12 +56,9 @@ extern "C" long double __cdecl CIpow();
 
 typedef eastl::hash_map<eastl::string8, EA::AutoRefCount<cExprFunction>, eastl::hash<eastl::string8>, eastl::equal_to<eastl::string8>, eastl::allocator, 0>::node_type ExprMapNode;
 
-extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentinel
-extern "C" char     kEastlAllocFile[];        // 0x013ebb38 allocator.h file name
 extern "C" char g_141b18c[] = "ArgScript";        // 0x0141b18c "ArgScript"
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
 extern "C" void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
-extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern float gOne;               // 0x01485720
 static const float gTwo = 2.0f;               // 0x01470f1c
 
@@ -79,7 +80,7 @@ static const float kRadToDeg = 180.0f;
 
 
 struct ExprString : public eastl::string8 {
-    void RangeInitialize(unsigned n); // 0x00475ab0
+    void RangeInitialize(int n); // 0x00475ab0
 };
 
 static inline float sqrt(float x) { return static_cast<float>(sqrt(static_cast<double>(x))); }
@@ -100,15 +101,12 @@ static inline float atan2(float x, float y) { return static_cast<float>(atan2(st
 // eastl::hash_map<string, AutoRefCount<RefObject>> layout the game's compiler saw;
 // no header defines this instantiation, so it lives here as a named port.
 namespace port_0083df90 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
 extern const char kAllocatorName[];   // "ArgScript"
-extern const char kAllocatorFile[];   // allocator.h
-extern char gEmptyString[2];           // 0x01667bac
 
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
@@ -120,7 +118,7 @@ struct String {
     char* mpEnd;
     char* mpCapacity;
     int   mAllocator;
-    __forceinline String() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    __forceinline String() { mpBegin = ((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
@@ -134,10 +132,10 @@ struct String {
     __forceinline void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new[](n, kAllocatorName, 0, 0, ((const char*)kEastlAllocFile), 0xd1));
             mpCapacity = mpBegin + n;
         } else {
-            mpBegin = gEmptyString;
+            mpBegin = ((char*)gEmptyString16);
             mpCapacity = mpBegin + 1;
         }
     }
@@ -273,7 +271,7 @@ struct ExprName : public eastl::string8 {
 struct ScopedString8 : public eastl::string8 {
     ScopedString8()
     {
-        mpBegin    = g_1667bac;
+        mpBegin    = ((char*)gEmptyString16);
         mpEnd      = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -282,13 +280,13 @@ struct ScopedString8 : public eastl::string8 {
         const char* last = first + nLength;
         unsigned n = static_cast<unsigned>(last - first) + 1;
         if (n <= 1) {
-            mpBegin    = g_1667bac;
-            mpCapacity = g_1667bac + 1;
+            mpBegin    = ((char*)gEmptyString16);
+            mpCapacity = ((char*)gEmptyString16) + 1;
         } else {
             mpBegin    = static_cast<char*>(operator new[](n, g_141b18c, 0, 0, kEastlAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         }
-        FUN_011e0744(mpBegin, first, static_cast<unsigned>(last - first));
+        memcpy(mpBegin, first, static_cast<unsigned>(last - first));
         mpEnd  = mpBegin + (last - first);
         *mpEnd = 0;
     }
@@ -917,7 +915,7 @@ cExpression::cExpression()
     mFunctions.mRehashPolicy.mfGrowthFactor  = gTwo;
     _ReadWriteBarrier();
     mFunctions.mnBucketCount  = 1;
-    mFunctions.mpBucketArray  = gEmptyBucketArray;
+    mFunctions.mpBucketArray  = ((ExprMapNode**)eastl::gpEmptyBucketArray);
     mFunctions.mnElementCount = 0;
     mFunctions.mRehashPolicy.mnNextResize = 0;
 }
@@ -1146,7 +1144,7 @@ struct String {
             mpBegin = static_cast<char*>(operator new[](n, g_141b18c, 0, 0, kEastlAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
-            mpBegin = g_1667bac;
+            mpBegin = ((char*)gEmptyString16);
             mpCapacity = mpBegin + 1;
         }
     }

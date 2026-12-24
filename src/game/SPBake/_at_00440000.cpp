@@ -42,7 +42,7 @@ struct AutoRefCount_s0044_8380 {
 };
 }
 namespace SP {
-struct cSPEditorBlock_s0044_8380;
+struct cSPEditorBlock_s004a_c610;
 }
 namespace SP {
 struct cMWModel_s0044_8380;
@@ -121,12 +121,12 @@ struct cSPEditorHandleDeform_s0044_8380 {
 }
 namespace SP {
 struct BlockList {
-    AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380>* mpBegin;
-    AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380>* mpEnd;
-    AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380>* mpCapacity;
+    AutoRefCount_s0044_8380<cSPEditorBlock_s004a_c610>* mpBegin;
+    AutoRefCount_s0044_8380<cSPEditorBlock_s004a_c610>* mpEnd;
+    AutoRefCount_s0044_8380<cSPEditorBlock_s004a_c610>* mpCapacity;
     int mAllocator;
     int size() const { return (int)(mpEnd - mpBegin); }
-    AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380>& operator[](int i) { return mpBegin[i]; }
+    AutoRefCount_s0044_8380<cSPEditorBlock_s004a_c610>& operator[](int i) { return mpBegin[i]; }
 };
 }
 namespace SP {
@@ -239,7 +239,7 @@ virtual void w90();
 };
 }
 namespace SP {
-struct cSPEditorBlock_s0044_8380 {
+struct cSPEditorBlock_s004a_c610 {
     virtual void v0();                          // vtable +0x00 (slot 0)
     virtual void AddRef();                      // vtable +0x04 (slot 1)
     virtual void Release();                     // vtable +0x08 (slot 2)
@@ -259,7 +259,7 @@ struct cSPEditorBlock_s0044_8380 {
     void* mField33c;                            // +0x33c
     BlockList mChildBlockList;                  // +0x340
     char pad350[0x3e0 - 0x350];
-    AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380> mSymmetricBlock;   // +0x3e0
+    AutoRefCount_s0044_8380<cSPEditorBlock_s004a_c610> mSymmetricBlock;   // +0x3e0
     char pad3e4[0x438 - 0x3e4];
     bool mField438;                             // +0x438
     char pad439[0x6cc - 0x439];
@@ -307,7 +307,7 @@ namespace SP {
 
 // @ 0x00448dd0
 namespace SP {
-void cSPEditorBlock_s0044_8380::ClearSymmetryRecursive()
+void cSPEditorBlock_s004a_c610::ClearSymmetryRecursive()
 {
     SetFlag((eBlockFlags)0x39, true);
     mSymmetricBlock = 0;

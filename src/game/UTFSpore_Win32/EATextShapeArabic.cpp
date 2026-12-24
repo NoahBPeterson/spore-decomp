@@ -63,7 +63,6 @@ struct CVectorEntry {
   uint8_t  mnGlyphClass;   // +0x05
   uint16_t mnPad06;        // +0x06
 };
-void FreeRawBlock(void* pBlock);   // 0x00f47380
 }
 namespace SP {
 class IVectorAllocator_s008a_1a10 {
@@ -824,7 +823,7 @@ CInlineBuffer* DestroyInlineBuffers(CInlineBuffer* pFirst, CInlineBuffer* pLast,
 {
   while (pFirst != pLast) {
     if (pFirst->mpData != 0 && pFirst->mpData != pFirst->mpInlineData)
-      FreeRawBlock(pFirst->mpData);
+      operator delete[](pFirst->mpData);
     ++pFirst;
     ++pDest;
   }
@@ -863,7 +862,7 @@ void FeatureLookupVector::DoDestroyValues(FeatureLookup* pFirst, FeatureLookup* 
   while (pFirst < pLast) {
     OTFLookup** const ppBegin = pFirst->mLookupPtrArray.mpBegin;
     if (ppBegin != 0 && ppBegin != pFirst->mLookupPtrArray.mpPoolBegin)
-      SP::FreeRawBlock(ppBegin);
+      operator delete[](ppBegin);
     ++pFirst;
   }
 }
@@ -1155,7 +1154,7 @@ void FeatureLookupVector::insert(FeatureLookup* pPosition, uint32_t nCount,
       }
       if (temp.mLookupPtrArray.mpBegin != 0 &&
           temp.mLookupPtrArray.mpBegin != temp.mLookupPtrArray.mpPoolBegin)
-        SP::FreeRawBlock(temp.mLookupPtrArray.mpBegin);
+        operator delete[](temp.mLookupPtrArray.mpBegin);
     }
   } else {
     const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
@@ -1167,7 +1166,7 @@ void FeatureLookupVector::insert(FeatureLookup* pPosition, uint32_t nCount,
     pNewEnd += nCount;
     pNewEnd = RelocateLookups(pPosition, mpEnd, pNewEnd);
     if (mpBegin != 0 && (void*)mpBegin != (void*)mpPoolBegin)
-      SP::FreeRawBlock(mpBegin);
+      operator delete[](mpBegin);
     mpBegin = pNewData;
     mpEnd = pNewEnd;
     mpCapacity = pNewData + nNewSize;
@@ -1192,7 +1191,7 @@ void FeatureLookupVector::resize(uint32_t nSize)
     insert(mpEnd, nSize - (uint32_t)(mpEnd - mpBegin), empty);
     if (empty.mLookupPtrArray.mpBegin != 0 &&
         empty.mLookupPtrArray.mpBegin != empty.mLookupPtrArray.mpPoolBegin)
-      SP::FreeRawBlock(empty.mLookupPtrArray.mpBegin);
+      operator delete[](empty.mLookupPtrArray.mpBegin);
   } else {
     erase(mpBegin + nSize, mpEnd);
   }

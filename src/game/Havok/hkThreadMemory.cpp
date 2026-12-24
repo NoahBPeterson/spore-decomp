@@ -18,7 +18,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 extern "C" __int64 __stdcall _allmul(int lo, int hi, int mlo, int mhi); // lib_crt::allmul
 extern "C" void __cdecl __debugbreak(void);
-extern unsigned long g_tlsThreadMemory;           // 0x016e4174
+unsigned long g_hkThreadMemoryTlsIndex;  // 0x016e4174
 extern void* g_hkStreambufFactorySingleton;   // 0x016e42b4
 #if _MSC_VER >= 1400
 #pragma intrinsic(__debugbreak)
@@ -32,7 +32,6 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 extern "C" __int64 __stdcall _allmul(int lo, int hi, int mlo, int mhi); // lib_crt::allmul
 extern "C" void __cdecl __debugbreak(void);
-extern unsigned long g_tlsThreadMemory;           // 0x016e4174
 class hkMemory;
 class hkMemory {
 public:
@@ -250,12 +249,12 @@ void hkThreadMemory::replaceInstance(hkThreadMemory* p)
 {
     if (p)
         ++p->mnRefCount;
-    hkThreadMemory* old = (hkThreadMemory*)TlsGetValue(g_tlsThreadMemory);
+    hkThreadMemory* old = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
     if (old != 0) {
         if (--old->mnRefCount == 0)
             ((hkThreadMemDestroyVt*)old)->destroy(1);
     }
-    TlsSetValue(g_tlsThreadMemory, p);
+    TlsSetValue(g_hkThreadMemoryTlsIndex, p);
 }
 
 // one block of the per-thread stack; the previous block's state is saved at the start of the new one
@@ -272,7 +271,7 @@ void* hkThreadMemory::onStackOverflow(int stackSize)
 {
     int n = stackSize + 0x400;
     n = n > 0x1000 ? n : 0x1000;
-    hkThreadMemory* t = (hkThreadMemory*)TlsGetValue(g_tlsThreadMemory);
+    hkThreadMemory* t = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
     hkThreadStack* saved = (hkThreadStack*)t->allocateChunk(n + 0x10, 0x14);
     hkThreadStack* stack = (hkThreadStack*)&mStackBase;
     *saved = *stack;

@@ -10,6 +10,10 @@
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include <intrin.h>
+#include "EA/ResourceMan/Manager.h"
+#include <string.h>
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); }}}
 struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Name();  // 0x00900690
@@ -93,11 +97,6 @@ extern "C" TrixieObject* pd_new(EA::Audio::Eapd::t_class* klass) throw(...);    
 extern "C" Trixie* getbytes(int size, const char* tag) throw(...);                        // 0x00a49610
 int outlet_new(TrixieObject* self, int a, int b);                                         // 0x00a49d30
 namespace Debug {
-struct EapdObj {
-    VP16 VP8 VP4 VP VP                                             // slots 0..29
-    virtual char Slot30(void* desc, int str, int a, int b);        // +0x78 (slot 30)
-};
-EapdObj* ObjectError();                                            // 0x008de1a0
 }  // namespace Debug
 }  // namespace Eapd
 }  // namespace Audio
@@ -140,10 +139,9 @@ struct RawStr {
     int   a;  // +0x0c
 };
 
-extern "C" void* __cdecl TeMemmove(void* dest, const void* src, unsigned n);   // 0x011e0744 (memmove thunk)
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
-    TeMemmove(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
 }
 struct WString : eastl::string16 {
@@ -154,27 +152,27 @@ struct WString : eastl::string16 {
     }
 };
 
-struct TeString {
+struct cString8 {
     char* mpBegin;     // +0x00
     char* mpEnd;       // +0x04
     char* mpCapacity;  // +0x08
     int   mAlloc;      // +0x0c
-    void RangeInit(int n);                 // 0x00475ab0 (eastl RangeInitialize)
-    TeString() {}
-    __forceinline TeString(const TeString& s) {
+    void RangeInitialize(int n);                 // 0x00475ab0 (eastl RangeInitialize)
+    cString8() {}
+    __forceinline cString8(const cString8& s) {
         mpBegin = 0; mpEnd = 0; mpCapacity = 0;
         const char* const pEnd = s.mpEnd;
         const char* const pBegin = s.mpBegin;
         const unsigned n = (unsigned)(pEnd - pBegin);
-        RangeInit(n + 1);
+        RangeInitialize(n + 1);
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
-    TeString& operator=(const TeString& x) {
+    cString8& operator=(const cString8& x) {
         if (&x != this) ((BasicString*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
-    ~TeString() throw() {
+    ~cString8() throw() {
         char* p = mpBegin;
         if (1 < (int)(mpCapacity - p) && p != 0) operator delete(p);
     }
@@ -197,8 +195,8 @@ struct tAtomVec {
     tAtomVec() {}
     tAtomVec(const tAtomVec& s);                           // 0x00a3d5b0 (vector<_atom> copy ctor)
     void CopyCtor(const tAtomVec& s);                      // 0x00a3d5b0 (vector<_atom> copy ctor)
-    void Assign(const tAtomVec& s);                        // 0x00a6a6a0 (vector<_atom>::operator=)
-    tAtomVec& operator=(const tAtomVec& s) { Assign(s); return *this; }
+    void AssignItems(const tAtomVec& s);                        // 0x00a6a6a0 (vector<_atom>::operator=)
+    tAtomVec& operator=(const tAtomVec& s) { AssignItems(s); return *this; }
     _atom* back() { return mpEnd - 1; }
     void PushBackDefault() {
         _atom* e = mpEnd;
@@ -226,8 +224,8 @@ struct VecTItem {
     int    mA2;         // +0x10
     tItem* back() { return mpEnd - 1; }
     void DestroyItems(tItem* first, tItem* last) throw();  // 0x00bdc770 (destroy range<tItem>)
-    void Assign(const VecTItem& s);                        // 0x00a3e130 (vector<tItem>::operator=)
-    VecTItem& operator=(const VecTItem& s) { Assign(s); return *this; }
+    void AssignItems(const VecTItem& s);                        // 0x00a3e130 (vector<tItem>::operator=)
+    VecTItem& operator=(const VecTItem& s) { AssignItems(s); return *this; }
     void DoInsertAtom(tItem* pos, const tItem* value);     // 0x00a3f880
     void PushBackDefault();                                // 0x00a3fb00
     VecTItem() {}
@@ -239,7 +237,7 @@ struct VecTItem {
 };
 
 struct TrackEntry {     // 0x24
-    TeString mName;     // +0x00
+    cString8 mName;     // +0x00
     VecTItem mItems;    // +0x10
     TrackEntry() {}
     TrackEntry(const TrackEntry& src);  // 0x00a3f5d0
@@ -267,7 +265,7 @@ struct VecTE {
 };
 
 struct Track {          // 0x38
-    TeString mName;     // +0x00
+    cString8 mName;     // +0x00
     VecTE    mShufflers;// +0x10
     VecTE    mRythms;   // +0x24
     Track() {
@@ -322,7 +320,7 @@ struct Trixie {          // 0x34
     int       mKey1;          // +0x04
     int       mKey2;          // +0x08
     void*     mpObject;       // +0x0c
-    TeString  mResourceName;  // +0x10
+    cString8  mResourceName;  // +0x10
     VecTrack  mTracks;        // +0x20
     bool ReadTrack(XmlReader* r);  // 0x00a404d0 (Trixie::ReadTrack)
     bool Read();                   // 0x00a40a00 (Trixie::Read)
@@ -385,7 +383,7 @@ tItem* CopyBackwardItems(tItem* first, tItem* last, tItem* dst)
             dst->a = last->a;
             dst->b = last->b;
             dst->c = last->c;
-            dst->v.Assign(last->v);
+            dst->v.AssignItems(last->v);
         } while (last != first);
     }
     return dst;
@@ -399,7 +397,7 @@ tItem* CopyForwardItems(tItem* first, tItem* last, tItem* dst)
             dst->a = first->a;
             dst->b = first->b;
             dst->c = first->c;
-            dst->v.Assign(first->v);
+            dst->v.AssignItems(first->v);
             first += 1;
             dst += 1;
         } while (first != last);
@@ -573,7 +571,7 @@ TrackEntry* CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last, TrackE
             dst -= 1;
             if (last != dst)
                 ((BasicString*)&dst->mName)->assign(last->mName.mpBegin, last->mName.mpEnd);
-            dst->mItems.Assign(last->mItems);
+            dst->mItems.AssignItems(last->mItems);
         } while (last != first);
     }
     return dst;
@@ -586,7 +584,7 @@ TrackEntry* CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last, TrackEn
         do {
             if (first != dst)
                 ((BasicString*)&dst->mName)->assign(first->mName.mpBegin, first->mName.mpEnd);
-            dst->mItems.Assign(first->mItems);
+            dst->mItems.AssignItems(first->mItems);
             first += 1;
             dst += 1;
         } while (first != last);
@@ -692,7 +690,7 @@ struct VecTItemTemp {
     }
 };
 struct TrackEntryTemp {
-    TeString mName;
+    cString8 mName;
     VecTItemTemp mItems;
     TrackEntryTemp() {
         mName.mpBegin = gEmptyString16;
@@ -903,7 +901,7 @@ bool Trixie::ReadTrack(XmlReader* r)
 // @ 0x00a40a00
 bool Trixie::Read()
 {
-    ResourceManagerObj* obj = reinterpret_cast<ResourceManagerObj*>(EA::Audio::Eapd::Debug::ObjectError());
+    ResourceManagerObj* obj = reinterpret_cast<ResourceManagerObj*>(EA::ResourceMan::GetManager());
     if (!obj) return false;
     WString name;
     wchar_t* emptyW = reinterpret_cast<wchar_t*>(gEmptyString16);
@@ -914,7 +912,7 @@ bool Trixie::Read()
     {
         eastl::string8 s;
         EA::ConvertToString8(&s, name);
-        if (reinterpret_cast<TeString*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.mpBegin, s.mpEnd);
+        if (reinterpret_cast<cString8*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.mpBegin, s.mpEnd);
         if (1 < (int)(s.mpCapacity - s.mpBegin) && s.mpBegin != 0) operator delete(s.mpBegin);
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);
@@ -972,10 +970,10 @@ String16_00a40cd0 ConvertToString16_00a40cd0(int text, int length);   // 0x0093c
 // @ 0x00a40cd0
 void trixie_use(TrixieObject* self, int unused, int str)
 {
-    EA::Audio::Eapd::Debug::EapdObj* const manager = EA::Audio::Eapd::Debug::ObjectError();
+    EA::ResourceMan::Manager* const manager = EA::ResourceMan::GetManager();
     if (manager) {
         ResourceKey_00a40cd0 key;
-        const bool failed = !manager->Slot30(&key, (int)ConvertToString16_00a40cd0(str, -1).c_str(), 0, 0);
+        const bool failed = !manager->GetKeyFromName(*(EA::ResourceMan::Key*)&key, (const wchar_t *)((int)ConvertToString16_00a40cd0(str, -1).c_str()), 0, 0);
         if (!failed) {
             if (key.mnGroup == 0 || key.mnGroup == -1)
                 key.mnGroup = 0x21407ee;

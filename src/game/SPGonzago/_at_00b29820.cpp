@@ -104,8 +104,8 @@ cStarManager* StarManager();                                       // 0x00b3d2a0
 namespace SP { cGameNounManager* NounManager(); }                    // 0x00b3d300
 SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10();
 void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);
-void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);
-bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);
+extern "C" void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);
+extern "C" bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);
 
 #define V(n) virtual void s##n();
 struct IPlanetObject {

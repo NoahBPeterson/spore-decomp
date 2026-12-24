@@ -2,7 +2,11 @@
 // (0x013c0100 .. 0x013c31a0), moved from match/slices/s013bed20 and its single-function slices.
 // Each is a "destroy the file-scope global" routine. Each function keeps its '// @ 0xVA' marker.
 
+struct VA { void Destruct(int); };
 #include "types.h"
+extern "C" void* g_1403934[];
+extern unsigned long g_hkThreadMemoryTlsIndex;
+extern "C" void* g_13eb394[];
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -40,7 +44,6 @@ struct Alloc {
     virtual void dealloc(void*, unsigned);
 };
 
-struct VA { void Destruct(int); };
 struct V4 { virtual void a(); virtual void b(); virtual void c(); virtual void d(); };
 struct Obj10 { virtual void a(); virtual void b(); };
 struct Ref {
@@ -130,7 +133,6 @@ extern char g_167c30c[];
 extern char g_167c31c[];
 extern char vtbl_145ed3c[];
 extern char vtbl_143e0e4[];
-extern char vtbl_1403934[];
 extern char g_168bd4c[];
 
 // =====================================================================
@@ -298,7 +300,7 @@ void f_013c0e90() {    *(void**)g_154df80 = vtbl_143e0e4;
         if (g_154df8c) {
             ((void(__cdecl*)(void*, void*, void*))g_154df8c)(g_154df80, g_154df84,
                                                              g_154df90);
-            *(void**)g_154df80 = vtbl_1403934;
+            *(void**)g_154df80 = ((char*)g_1403934);
             return;
         }
         void* p = g_154df84;
@@ -307,7 +309,7 @@ void f_013c0e90() {    *(void**)g_154df80 = vtbl_143e0e4;
             cdecl_free(p);
         }
     }
-    *(void**)g_154df80 = vtbl_1403934;
+    *(void**)g_154df80 = ((char*)g_1403934);
 }
 
 // @ 0x013c0f00
@@ -429,7 +431,7 @@ void f_013c20f0() {
     h->DoAllocateBuckets(h->mBegin, h->mCount);
     h->mFieldC = 0;
     if (h->mCount > 1) cdecl_free(h->mBegin);
-    *(void**)g_167c30c = vtbl_1403934;
+    *(void**)g_167c30c = ((char*)g_1403934);
 }
 
 // @ 0x013C2140
@@ -603,9 +605,7 @@ extern char g_15b7840[];
 extern void* g_15b8508;
 extern int g_15b84f4, g_15b84f8, g_15b84fc, g_15b8500, g_15b8504;
 extern char g_15b84f0[];
-extern char vtbl_13eb394[];
 extern int g_16e0d04;
-extern int g_16e4174;
 extern int* g_169a104;
 
 // The object g_16c7c14 points at owns one interface pointer, released in its destructor.
@@ -1007,7 +1007,7 @@ void f_013caab0() {
         g_15b84f4 = 0;
         RemoveHandler(h, g_15b84f8, g_15b84fc, g_15b8500, g_15b8504);
     }
-    *(void**)g_15b84f0 = vtbl_13eb394;
+    *(void**)g_15b84f0 = ((char*)g_13eb394);
 }
 
 // @ 0x013CAB40
@@ -1025,7 +1025,7 @@ void f_013cab50() {
 }
 
 // @ 0x013CB250
-void f_013cb250() { TlsFree(g_16e4174); }
+void f_013cb250() { TlsFree((*(int*)&g_hkThreadMemoryTlsIndex)); }
 
 // @ 0x013CB260
 void f_013cb260() {
@@ -1132,3 +1132,73 @@ void FUN_013cb8b0() {}
 
 // @ 0x013CB960
 void FUN_013cb960() {}
+
+// Globals this file owns
+char g_1544184[16];   // 0x01544184
+unsigned char g_1544194;   // 0x01544194
+void* g_154df84;   // 0x0154df84
+unsigned char g_154df88;   // 0x0154df88
+void* g_154df8c;   // 0x0154df8c
+void* g_154df90;   // 0x0154df90
+int g_1567e38;   // 0x01567e38
+int g_1568574;   // 0x01568574
+char g_15b7458[4];   // 0x015b7458
+void* g_15b7478;   // 0x015b7478
+void* g_15b74a4;   // 0x015b74a4
+void* g_15b7650;   // 0x015b7650
+int g_15b7654;   // 0x015b7654
+char g_15b79b8[372];   // 0x015b79b8
+char g_15b7b2c[372];   // 0x015b7b2c
+void* g_15b8508;   // 0x015b8508
+void* g_1638280;   // 0x01638280
+Obj_013c0320 g_0164b414;   // 0x0164b414
+char g_164c078[4];   // 0x0164c078
+int g_165199c;   // 0x0165199c
+char g_16519a8[4];   // 0x016519a8
+char g_1667bc0[64];   // 0x01667bc0
+unsigned char g_166aa7c;   // 0x0166aa7c
+HMODULE g_166aa80;   // 0x0166aa80
+int g_166b0f0;   // 0x0166b0f0
+int g_166b170;   // 0x0166b170
+char g_166d9a0[16];   // 0x0166d9a0
+unsigned char g_166d9b0;   // 0x0166d9b0
+char g_167c30c[16];   // 0x0167c30c
+char g_167c31c[4];   // 0x0167c31c
+char g_168bd4c[4];   // 0x0168bd4c
+char g_168cb28[28];   // 0x0168cb28
+char g_168db30[36];   // 0x0168db30
+char g_168dc98[4];   // 0x0168dc98
+int g_168e754;   // 0x0168e754
+int g_168e7cc;   // 0x0168e7cc
+char g_168f010[33];   // 0x0168f010
+char g_1699a0c[4];   // 0x01699a0c
+void* g_169d2a8;   // 0x0169d2a8
+void* g_169e2d4;   // 0x0169e2d4
+char g_169f200[4];   // 0x0169f200
+char g_16b4178[256];   // 0x016b4178
+char g_16b4278[64];   // 0x016b4278
+int g_16c7c14;   // 0x016c7c14
+unsigned char g_16c8b48;   // 0x016c8b48
+char g_16d6db0[40];   // 0x016d6db0
+char g_16df428[4];   // 0x016df428
+int g_16f2974;   // 0x016f2974
+int g_16f2978;   // 0x016f2978
+char g_16f4e98[24];   // 0x016f4e98
+char g_170a6b9[3];   // 0x0170a6b9
+char g_170a79c[1];   // 0x0170a79c
+
+// Globals this file owns
+int g_15b84f4;   // 0x015b84f4
+int g_15b84f8;   // 0x015b84f8
+int g_15b84fc;   // 0x015b84fc
+int g_15b8500;   // 0x015b8500
+int g_15b8504;   // 0x015b8504
+void* g_164c080;   // 0x0164c080
+void* g_164c094;   // 0x0164c094
+void* g_164c0b0;   // 0x0164c0b0
+void* g_164c0b4;   // 0x0164c0b4
+int g_167bef0;   // 0x0167bef0
+int g_16c89c4;   // 0x016c89c4
+int g_16c89c8;   // 0x016c89c8
+int g_16c9f54;   // 0x016c9f54
+int g_16c9f5c;   // 0x016c9f5c

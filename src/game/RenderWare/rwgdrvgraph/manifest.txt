@@ -4,10 +4,10 @@
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7fa0@@YAXXZ  011f7fa0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?Reset@Device@@SAHPAH@Z  011f7fd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f8070@@YAXPAXGG@Z  011f8070  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f8120@@YAXH@Z  011f8120  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f8160@@YAHXZ  011f8160  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvgraph.cpp  ?ShowRaster@@YAXH@Z  011f8120  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvgraph.cpp  ?ResetVertexShader@@YAHXZ  011f8160  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  _FUN_011f81d0  011f81d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f8270@@YA?AUDisplayMode_s011f8270@@XZ  011f8270  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvgraph.cpp  ?D3D9GetDesktopDisplayMode@@YA?AUDispMode@@XZ  011f8270  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  _FUN_011f82a0  011f82a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f8310@@YAIH@Z  011f8310  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  @FUN_011f8340@12  011f8340  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

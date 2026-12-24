@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "sse_helpers.h"
+int GetSetting8();
 float Fract(float, float *);
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
@@ -16,7 +17,7 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_vtblSimCreatureAbility;   // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];
 extern void* g_vtblF1c6c;                // 0x013f1c6c
 extern void* g_vtblBca4;                 // 0x013ebca4
 extern void* g_vtblBcb8;                 // 0x013ebcb8
@@ -24,7 +25,6 @@ extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s0051d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_vtblSimCreatureAbility;   // 0x013ef094
 extern void* g_vtblF1c6c;                // 0x013f1c6c
 extern void* g_vtblBca4;                 // 0x013ebca4
 extern void* g_vtblBcb8;                 // 0x013ebcb8
@@ -84,7 +84,6 @@ struct SrcA {
 struct Sampler;
 struct Tbl { char p[0x58]; int* ids; };
 struct Singleton { char p[0x10]; Tbl* tbl; float Func5169d0(); };   // 0x005169d0
-Singleton* GetSingleton();                                           // 0x00401080
 struct Filler { void Fill(S6* out, float t, int a, int b, int id); };// 0x00515710
 struct ItemVec {
     RC** mBegin; RC** mEnd;
@@ -117,7 +116,7 @@ struct Sampler {
     void Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7);   // 0x0051d720
 };
 struct RootA {                                                           // vtbl 0x013eb394
-    virtual void ra();                                                   // 0x00404430
+    virtual void ra() = 0;                                                   // 0x00404430
     virtual bool r1(unsigned int, void*) = 0;  // retail slot at 0x005219d0: cPaintSystem::HandleMessage
     RootA() {}
 };
@@ -127,7 +126,7 @@ struct Base0 : RootA {                                                   // vtbl
     Base0() {}
 };
 struct SimBase {                                                         // vtbl 0x013ef094
-    virtual void sb();                                                   // 0x0041d780
+    virtual void sb() = 0;                                                   // 0x0041d780
     int f4;
     SimBase() : f4(0) {}
 };
@@ -135,8 +134,8 @@ struct PtrZ { void* p; PtrZ() : p(0) {} };
 struct Elem12 { int a, b, c; Elem12() {} };
 struct Vec3z { int a, b, c; Vec3z() { a = 0; b = 0; c = 0; } };
 extern Vec3z g_default12;                                                // 0x015de460
-struct ThreadedResObj : SimBase {                                        // final vtbl 0x013f1c6c
-    virtual void sb();                                                   // 0x0051e0d0
+struct SkinObj : SimBase {                                        // final vtbl 0x013f1c6c
+    virtual void sb() = 0;                                                   // 0x0051e0d0
     PtrZ f8;                // +8
     Vec3z fc;               // +0xc
     int f18[4];             // +0x18
@@ -148,7 +147,7 @@ struct ThreadedResObj : SimBase {                                        // fina
     char p6d[0x0f];
     PtrZ f7c;               // +0x7c
     PtrZ f80;               // +0x80
-    ThreadedResObj();       // 0x0051df40
+    SkinObj();       // 0x0051df40
 };
 template <int N> inline void ScratchSlots() { unsigned s[N]; }
 struct BBox {
@@ -176,11 +175,11 @@ struct Sub94 {
     Sub94();                                              // 0x0041cfe0
 };
 struct __declspec(novtable) SimBaseP : SimBase {
-    virtual void sb();                                                   // 0x005288e0
+    virtual void sb() = 0;                                                   // 0x005288e0
     SimBaseP() {}
 };
 struct PaintSystemObj : Base0, SimBaseP {                 // final vtbls 0x013f1c74 / 0x013f1c70
-    virtual void ra();                                    // 0x0051e3a0
+    virtual void ra() = 0;                                    // 0x0051e3a0
     virtual bool r1(unsigned int, void*);                  // 0x005219d0: cPaintSystem::HandleMessage
     virtual void r2();                                    // 0x0051e340
     virtual void r3();                                    // 0x0051e380
@@ -205,7 +204,7 @@ struct ThreadedResBase51 {
     int f4;
     IPtr51<ThreadedObject> m8;
     // pad: three dead /Od slots (ebp-0x14..-0xc) the original frame also has, likely from other inlined member dtors.
-    void Teardown() { int pad[3]; m8.Reset(); *(void**)this = &g_vtblSimCreatureAbility; }
+    void Teardown() { int pad[3]; m8.Reset(); *(void**)this = &(*(void**)&kRefCountBaseVtbl); }
 };
 // ---- items of slice s0051d300 end
 
@@ -224,7 +223,6 @@ extern "C" double __cdecl sqrt(double);
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 void* EASTL_Allocate(void* allocator, unsigned int n, unsigned int alignment, unsigned int offset); // 0x0042dee0
-void FreeRawBlock(void* p);                                                              // 0x00f47380
 extern const float kPI;                                                                  // 0x015dd4bc
 extern const float kHalfPI;                                                              // 0x015dd6e0
 
@@ -254,12 +252,12 @@ struct MeshData_s513930 {
 };
 static const signed char kNextInTri_s513930[3] = { 1, 1, -2 };
 static const signed char kPrevInTri_s513930[3] = { 2, -1, -1 };
-struct EdgeQuery_s513930 {
+struct HalfEdge {
     uint32_t edge;
     bool isSeamless;
-    EdgeQuery_s513930(uint32_t e, bool b) : edge(e), isSeamless(b) {}
+    HalfEdge(uint32_t e, bool b) : edge(e), isSeamless(b) {}
 };
-struct MeshView_s513930 {
+struct MeshAccessor {
     float* mpPositions;
     float* mpNormals;
     float* mpUVs;
@@ -267,8 +265,8 @@ struct MeshView_s513930 {
     int* mpNormalIndices;
     int* mpUVIndices;
     uint32_t* mpOpposite;
-    MeshView_s513930(const MeshData_s513930& m);
-    EdgeQuery_s513930 GetOppositePrev(uint32_t e);
+    MeshAccessor(const MeshData_s513930& m);
+    HalfEdge GetOppositePrev(uint32_t e);
 };
 
 namespace eastl {
@@ -552,7 +550,7 @@ inline Elem28_s514910* UninitCopyTrivial(Elem28_s514910* first, Elem28_s514910* 
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    FreeRawBlock(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(Elem28_s514910* p, uint32_t n)
 {
@@ -571,13 +569,13 @@ struct DequeIt_s514e40 {
     void** mpCurrentArrayPtr;
     void SetSubarray(void** pCurrentArrayPtr);      // 0x00515170
 };
-struct DequeBase_s514e40 {
+struct Alloc2 {
     void** mpPtrArray;          // +0x00
     unsigned int mnPtrArraySize;// +0x04
     DequeIt_s514e40 mItBegin;           // +0x08
     DequeIt_s514e40 mItEnd;             // +0x18
     void** DoAllocatePtrArray(unsigned int n);              // 0x0056a240
-    void DoFreePtrArray(void** p, unsigned int n);          // 0x00502eb0
+    void deallocate(void *p, int n);          // 0x00502eb0
     void DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide);
 };
 
@@ -624,7 +622,7 @@ float FastAcos(float x)
 }
 
 // @ 0x005139F0
-MeshView_s513930::MeshView_s513930(const MeshData_s513930& m)
+MeshAccessor::MeshAccessor(const MeshData_s513930& m)
 {
     mpPositions = m.mPositions.data();
     mpNormals = m.mNormals.data();
@@ -636,7 +634,7 @@ MeshView_s513930::MeshView_s513930(const MeshData_s513930& m)
 }
 
 // @ 0x00513A90
-EdgeQuery_s513930 MeshView_s513930::GetOppositePrev(uint32_t e)
+HalfEdge MeshAccessor::GetOppositePrev(uint32_t e)
 {
     int* x = mpUVIndices;
     int* first = mpNormalIndices;
@@ -647,11 +645,11 @@ EdgeQuery_s513930 MeshView_s513930::GetOppositePrev(uint32_t e)
     uint32_t ptr = kNextInTri_s513930[e - (e / 3) * 3] + e;
     bool w = x[ptr] == x[from] && x[v34] == x[e] &&
              first[v34] == first[e] && first[ptr] == first[from];
-    return EdgeQuery_s513930(t23, w);
+    return HalfEdge(t23, w);
 }
 
 // @ 0x00513BA0  edge test with a top-left style bias
-bool EdgeTest(const Vector2_s513930& a, const Vector2_s513930& b)
+bool IsEdgeInside(const Vector2_s513930& a, const Vector2_s513930& b)
 {
     Vector2_s513930 t19(b[1] - a[1], a[0] - b[0]);
     float num = a.Dot(t19);
@@ -854,7 +852,7 @@ T* DequeBase_s514910<T>::DoAllocateSubarray()
 template Elem48_s514910* DequeBase_s514910<Elem48_s514910>::DoAllocateSubarray();
 
 // @ 0x00514E40
-void DequeBase_s514e40::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
+void Alloc2::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
 {
     const unsigned int nSubarrays = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
     const unsigned int nRequiredCapacity = nSubarrays + nAdditionalCapacity;
@@ -866,7 +864,7 @@ void DequeBase_s514e40::DoReallocPtrArray(unsigned int nAdditionalCapacity, int 
         pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) + (allocationSide ? 0 : nAdditionalCapacity);
         if (mpPtrArray)
             memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
-        DoFreePtrArray(mpPtrArray, mnPtrArraySize);
+        deallocate(mpPtrArray, mnPtrArraySize);
         mpPtrArray = pNewPtrArray;
         mnPtrArraySize = nNewPtrArraySize;
     } else {
@@ -1130,7 +1128,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
         }
     }
     if (mFlags & 4)
-        t = H::GetT(GetSingleton());
+        t = H::GetT((Singleton *)GetSetting8());
     H::Pad2();
     if (fa8) p7->f9c = fa8;
     if (fa9) p7->fa0 = fa9;
@@ -1150,7 +1148,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
             if (rmin2 & 1)
                 p6->f[q] = verts[q];
     }
-    mFiller.Fill(p6, t, p4, p5, H::GetTbl(GetSingleton())->ids[a->idx * 3]);
+    mFiller.Fill(p6, t, p4, p5, H::GetTbl((Singleton *)GetSetting8())->ids[a->idx * 3]);
     if (p6->f[4] > 0.0f)
         return;
     v[0] = H::WrapH(p6->f[7]);
@@ -1185,7 +1183,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 }
 
 // @ 0x0051df40
-ThreadedResObj::ThreadedResObj()
+SkinObj::SkinObj()
 {
     for (int i = 0; i < 3; ++i)
         *(Vec3z*)&e38[i] = g_default12;
@@ -1229,3 +1227,6 @@ int RefHolder::AddRef()
 
 // globals this file uses, with the values the game starts with
 Vec3z g_default12;  // 0x015de460
+
+// Globals this file owns
+const float kHalfPI = 0.0f;   // 0x015dd6e0

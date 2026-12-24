@@ -9,7 +9,7 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cc30  0067cc30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067cc40  0067cc40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067dde0  0067dde0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_0067ddf0@@YAIXZ  0067ddf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?EffectsResources@@YAIXZ  0067ddf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067de50  0067de50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067de80  0067de80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067deb0  0067deb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -43,21 +43,21 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067e0d0  0067e0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0067fb50  0067fb50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_006895c0  006895c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?f@S_0068c8c0@@QAEAAU1@IG@Z  0068c8c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?f@PackText_0068d480@@QAEAAU1@IG@Z  0068c8c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_0068f4c0  0068f4c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_006926e0  006926e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ??0T_0069e880@@QAE@ABU0@@Z  0069e880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ??0Tree@@QAE@ABU0@@Z  0069e880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?f@O006a35e0@@QAEPAU1@PAX@Z  006a35e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?f@O006a3680@@QAEPAU1@PAX@Z  006a3680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueChar@Property_s006a_36e0@@QAEPAXXZ  006a36e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueWChar@Property_s006a_3710@@QAEPAXXZ  006a3710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueInt8@Property_s006a_3740@@QAEPAXXZ  006a3740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueUInt8@Property_s006a_3770@@QAEPAXXZ  006a3770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueInt16@Property_s006a_37a0@@QAEPAXXZ  006a37a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueUInt16@Property_s006a_37d0@@QAEPAXXZ  006a37d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueChar@Property@@QAEPAXXZ  006a36e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueWChar@Property@@QAEPAXXZ  006a3710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueInt8@Property@@QAEPAXXZ  006a3740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueUInt8@Property@@QAEPAXXZ  006a3770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueInt16@Property@@QAEPAXXZ  006a37a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueUInt16@Property@@QAEPAXXZ  006a37d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueInt64@Property_s006a_3800@@QAEPAXXZ  006a3800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueUInt64@Property_s006a_3830@@QAEPAXXZ  006a3830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueDouble@Property_s006a_3860@@QAEPAXXZ  006a3860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueUInt64@Property_s006a_3800@@QAEPAXXZ  006a3830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetValueDouble@Property@@QAEPAXXZ  006a3860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?init@V_006a40a0@@QAEPAU1@IH@Z  006a40a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_006b4f20  006b4f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_006b4f30  006b4f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -66,15 +66,15 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_006ddee0@@YAXXZ  006ddee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_006df090  006df090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_006df120  006df120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?g6ec1c0@Fns_s006e_c1c0@@QAEXPB_W@Z  006ec1c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?F1@Inner_s006f_3f00@@QAEXM@Z  006f3f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?ins@V_0074cd70@@QAEPAUE_0074cd70@@PAU2@ABU2@@Z  0074cd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?g6ec1c0@Fns@@QAEXPB_W@Z  006ec1c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?F1@Inner@@QAEXM@Z  006f3f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?insert@HitVec@@QAEPAUHitPair@@PAU2@ABU2@@Z  0074cd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_00767760@V_00767760@@QAEXI@Z  00767760  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?r776420@Ext_s0077_6420@@QAEXMM@Z  00776420  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?FF@Inner7c_s0077_6450@@QAEXM@Z  00776450  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?r776420@Ext@@QAEXMM@Z  00776420  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?FF@Inner7c@@QAEXM@Z  00776450  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_00794e70  00794e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  _FUN_00795eb0  00795eb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?move_forward@DqIterB_s007a_bb80@@QAEPAXPAXPBUV@@1H@Z  007abb80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?move_forward@DqIterB_s007a_bb80@@QAEPAXPAXPBUDqIterB@@1H@Z  007abb80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?M@T_007ac170@@QAEXPBUY@@0H@Z  007ac170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetFrustumPlanes@Camera_s007c_44e0@@QAE?AUW4@@XZ  007c44e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?f@S_007c6190@@QAEXXZ  007c6190  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -85,3 +85,8 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetNoseTiltRate@cUFOKinestheticsTuning_s007d_bd40@@QAEMXZ  007dbd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??$uninitialized_copy_ptr@UT_007d0ac0@@@eastl@@YAPAUT_007d0ac0@@PAU1@00@Z  01023230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??$uninitialized_copy@UT_007d0ac0@@@eastl@@YA?AU?$generic_iterator@UT_007d0ac0@@@0@U10@00@Z  010233e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GraphicsSystem@SP@@YAPAVcIGraphicsSystem@1@XZ  0067dd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?TextureManager@SP@@YAPAVcTextureManager@1@XZ  0067dd60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?ThumbnailManager@SP@@YAPAXXZ  0067ddb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetJobManager@SP@@YAPAVcIJobManager@1@XZ  0068f4d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/MoreSmallFunctions.cpp  ?ObjectTemplateDB@SP@@YAPAXXZ  0067cb40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

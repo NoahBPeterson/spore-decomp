@@ -41,6 +41,21 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+#include "eastl/memory.h"
+#include "EA/Swarm/cIEffectsManager.h"
+unsigned char FUN_00685520(int id);
+extern "C" const char kAppZoneName[];
+namespace SP { bool GetPropertyAsKey(cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
+extern "C" char const kEastlAllocFile[];
+namespace SP { class cPropertyList; } SP::cPropertyList* gpAppPreferences;          // @ 0x015fd91c
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+struct PropPair;
+PropPair * CopyBackward_7ceec0(PropPair *, PropPair *, PropPair *);
+struct InsBE;
+InsBE * InsBCopyBackward(InsBE *, InsBE *, InsBE *);
+struct PropPair;
+PropPair * CopyRange_7cee40(PropPair *, PropPair *, PropPair *);
 void * SP_GetSaveArea(unsigned int);
 
 inline EA::Messaging::IMessageRC::IMessageRC() {}
@@ -77,12 +92,10 @@ using eastl::sp_vector_allocator;
 // External retail callees and globals (with retail VAs)
 // -----------------------------------------------------------------------------
 
-extern unsigned short gCfgDateTable[];                                          // @ 0x013f3a00
-extern unsigned short gCfgTime12[];                                             // @ 0x013f39e4
-extern unsigned short gCfgTime24[];                                             // @ 0x013f39dc
-extern const char g_saveAreaName[];                                             // @ 0x011ac192
-extern char gEmptyString[2];                                                    // @ 0x01667bac
-extern void* g_sAppPreferences;                                                 // @ 0x015fd91c
+extern unsigned short gCfgDateTable[];                                                 // @ 0x013f3a00
+extern unsigned short gCfgTime12[];                                                  // @ 0x013f39e4
+extern unsigned short gCfgTime24[];                                                   // @ 0x013f39dc
+extern wchar_t gEmptyString16[];                                                // @ 0x01667bac
 extern void* g_Cheat_isCardFound;                                               // @ 0x0153d1e4
 extern void* g_Cheat_cardName;                                                  // @ 0x0153d1e0
 extern void* g_Cheat_cardVendor;                                                // @ 0x0153d1dc
@@ -119,9 +132,6 @@ struct ICheat;
 
 IParser* __cdecl CreateParser();                                                // @ 0x008408d0
 IFileParser* __cdecl CreateFileParser();                                        // @ 0x00840940
-ICheat* __cdecl CheatManager();                                                 // @ 0x0067de20
-IResAreaMgr* __cdecl ResourceManager();                                         // @ 0x0067dcd0
-void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags) throw(...);                    // @ 0x006b1d50
 extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg) throw(...);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
@@ -134,7 +144,6 @@ void __cdecl cBlockCommandBase_OnRegister();                                    
 bool __cdecl IsConfigFlagDisabled();                                            // @ 0x006b8250
 unsigned int __cdecl GetConfigSystemMetric();                                   // @ 0x006b8410
 bool __cdecl IsVistaKB940105Required();                                         // @ 0x007c5f50
-bool __cdecl IsWorldLayoutFlagSet(int n);                                       // @ 0x00685520
 void* __cdecl InsertAutoRef(void* out, void* src);                              // @ 0x007c8af0
 void __cdecl ThrowBadPropListName();
 bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
@@ -142,8 +151,6 @@ void* __cdecl VecDoInsertValue();                                               
 void* __stdcall VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
 void __stdcall VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
 void* __cdecl VecCopyImpl(void*, void*, void*);                                 // @ 0x006782c0
-void __cdecl VecUninitCopy(void*, void*, void*, void*, void*);                  // @ 0x007c7d70
-void* __cdecl VecCopyRange(void*, void*, void*);                                // @ 0x007c7e10
 void __cdecl UIntVecPushSlow(void*, unsigned*);                                 // @ 0x004558a0
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -313,21 +320,17 @@ struct Str16 {
     }
 };
 
+inline char* EmptyChars() { return (char*)gEmptyString16; }
+
 struct EaString {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    EaString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCap(gEmptyString + 1) {}
+    EaString() : mpBegin(EmptyChars()), mpEnd(EmptyChars()), mpCap(EmptyChars() + 1) {}
     ~EaString() { if (mpCap - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
     void append(const char* b, const char* e);                  // @ 0x00455d60
 };
 
-struct DirectPropertyList {
-    void SetBoolProperty(int id, bool v);                       // @ 0x006a17e0
-    void SetIntProperty(int id, int v);                         // @ 0x006a1880
-    void SetFloatProperty(int id, float v);                     // @ 0x006a1910
-};
-extern DirectPropertyList* g_sAppProperties;                    // @ 0x015fd918
 
 struct CfgVariant {
     uint32_t data[4];                                           // +0x00
@@ -349,9 +352,10 @@ struct CfgVariant {
         }
     }
     template <typename T> explicit CfgVariant(const T& x) : flags(0), type(0) { *this = x; }
-    template <typename T> CfgVariant& operator=(const T& x);
-    void Store(const unsigned* v);
-    ~CfgVariant() { if (flags & 4) ((EA::Variant*)this)->Destruct(0); }
+    template <typename T> CfgVariant& operator=(const T& x) { AsVariant() = x; return *this; }
+    EA::Variant& AsVariant() { return *(EA::Variant*)this; }
+    void Store(const unsigned* v) { AsVariant() = *v; }
+    ~CfgVariant() { if (flags & 4) AsVariant().Destruct(0); }
     uint32_t GetUInt32() const { return *((flags & 0x30) ? (const uint32_t*)data[0] : &data[0]); }
     void Set(int t, int f, const void* d, int itemSize, int count); // @ 0x0093dd80
     void SetKey(const Key& k) { data[0] = k.mInstance; data[1] = k.mType; data[2] = k.mGroup; type = 0x20; }
@@ -363,16 +367,17 @@ struct IPrefs {
     virtual void v18(); virtual void v1c(); virtual void v20();
     virtual bool GetProperty(uint32_t id, CfgVariant*& out);    // +0x24
 };
-extern IPrefs* g_sAppPrefs;                                     // @ 0x015fd91c
+
+inline IPrefs* AppPrefs() { return (IPrefs*)gpAppPreferences; }
 
 namespace EA { namespace Allocator {
-class GeneralAllocator {
+}} class LightMemPool {
 public:
     void* MallocAlignedDebug(unsigned int size, unsigned int alignment, unsigned int alignmentOffset, int flags,
                              unsigned int debugFlags, const char* name, const char* file, int line);  // 0x00928a30
     void Free(void* p);                                         // 0x009276c0
-};
-extern GeneralAllocator* gpEAGeneralAllocator;                  // 0x016c8b44
+}; namespace EA { namespace Allocator { using ::LightMemPool;
+extern LightMemPool* gpEAGeneralAllocator;                  // 0x016c8b44
 } }
 
 namespace SP {
@@ -405,7 +410,6 @@ struct IPropertyManager {
     virtual bool HasPropertyList(uint32_t instanceID, uint32_t groupID); // +0x28
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropList** out); // +0x2c
 };
-IPropertyManager* __cdecl GetPropertyManager();                 // @ 0x0067de30
 
 struct MapElem {
     struct Entry { uint32_t instanceID, groupID; PropList* pl; uint32_t pad; };
@@ -461,7 +465,6 @@ struct EastlPair {
 typedef EastlPair<uint64_t, RefPtr<PropList> > PropPair_sCfgMgr;
 
 // Single unified EASTL template definitions for out-of-line manifest instantiations
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned int dbg, const char* file, int line); // @ 0x00f473a0
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // @ 0x00f47380
 extern const char g_sAppConfigFile[];
 
@@ -756,8 +759,15 @@ EastlFixedVector<T, N, B>::EastlFixedVector(const EastlFixedVector& x) : base_ty
 
 typedef EastlVector<PropPair_sCfgMgr, EastlAllocator> PropVec;
 typedef EastlVectorMap<uint64_t, RefPtr<PropList>, eastl::less<uint64_t>, EastlAllocator, PropVec> PropMap;
+template <> inline void PropVec::DoInsertValue(PropVec::value_type* position, const PropVec::value_type& value)
+{
+    ((AutoRefVecView*)this)->InsertOne((AutoRef*)position, (AutoRef*)&value);
+}
+template <> inline PropVec::~EastlVector();
 typedef EastlFixedVector<RefPtr<PropList>, 4, true> PropFixVec;
 typedef EastlFixedVector<PropMap, 4, true> MapFixVec;
+template <> inline PropFixVec::base_type::~EastlVector() { ((AutoRefVec*)this)->~AutoRefVec(); }
+template <> inline MapFixVec::base_type::~EastlVector() { ((MapVec*)this)->~MapVec(); }
 // eastl::uninitialized_copy_ptr for PropMap: the out-of-line uninitialized_copy_impl over generic_iterators.
 struct PropMapIter {
     PropMap* mIterator;
@@ -866,10 +876,10 @@ struct IParser : RC {
     virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
     virtual void v34(); virtual void BeginBlock(void* pBlockCommand); // +0x8c
     virtual void v36();
-    virtual bool GetBool(void* p);                              // +0x94
-    virtual float GetFloat(void* p);                            // +0x98
-    virtual int GetInt(void* p);                                // +0x9c
-    virtual unsigned int GetUInt(void* p);                      // +0xa0
+    virtual bool GetBool(const void* p);                              // +0x94
+    virtual float GetFloat(const void* p);                            // +0x98
+    virtual int GetInt(const void* p);                                // +0x9c
+    virtual unsigned int GetUInt(const void* p);                      // +0xa0
     virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
     virtual void v45(); virtual void v46();
     virtual void SetFlags(int v);                               // +0xbc
@@ -1106,10 +1116,6 @@ struct DevCaps {
 };
 DevCaps* GetD3DCAPS9();                                         // @ 0x011f8af0
 
-struct AppProps {
-    unsigned char GetDescription(unsigned int id);              // @ 0x006a25a0
-};
-extern AppProps* g_sAppPropertiesCaps;                          // @ 0x015fd918
 
 struct IDev9 {
     struct VT {
@@ -1117,7 +1123,8 @@ struct IDev9 {
         unsigned int (__stdcall* GetAvailableTextureMem)(IDev9*); // slot 4 (+0x10)
     } *vt;
 };
-extern IDev9* g_pD3D9Device;                                    // @ 0x016f89d0
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;  // @ 0x016f89d0
+inline IDev9* Device9() { return (IDev9*)g_d3dDevice; }
 
 struct DispMode { unsigned int width, height, refresh, format; };
 DispMode D3D9GetDesktopDisplayMode();                           // @ 0x011f8270
@@ -1176,6 +1183,7 @@ struct VVecStorage {
 struct VVec : VVecStorage {
     ~VVec();
 };
+template <> inline PropVec::~EastlVector() { ((VVec*)this)->~VVec(); }
 
 struct VecCommon {
     void* mpBegin;
@@ -1195,8 +1203,8 @@ struct Big2Vec {
             operator delete[](mpBegin);
     }
 };
-struct Vec64 { void dtor(); };                                  // @ 0x004b5440
-struct Big2Vec64 : Vec64 { ~Big2Vec64() { dtor(); } };
+struct RefVecObj { void dtor(); };                                  // @ 0x004b5440
+struct Big2Vec64 : RefVecObj { ~Big2Vec64() { dtor(); } };
 struct Big2 {
     char mPad00[4];
     Big2Block m04;                                              // +0x04
@@ -1223,7 +1231,6 @@ struct MapV {
     Pair8* findOrInsert2(char* out, Pair8* kv);
 };
 
-extern "C" void* __cdecl LowerBoundPair4(void*, void*, void*, int); // @ 0x007c8160
 
 struct CmdLineB {
     char mPad[0x38];
@@ -1308,9 +1315,9 @@ extern "C" char SP_ConfigManager_Init(void* param_1, int* param_2) throw(...)
 // @ 0x007c7a10
 bool cConfigManager::SavePreferences()
 {
-    void* prefs = g_sAppPreferences;
+    void* prefs = gpAppPreferences;
     if (prefs != 0)
-        return SP_SaveResource(prefs, GetSaveArea(g_saveAreaName), 0);
+        return SP_SaveResource(prefs, SP_GetSaveArea(0x011ac192), 0);
     return false;
 }
 
@@ -1355,7 +1362,7 @@ void ConfigStateView::DumpAll(void* args)
 // @ 0x007c7be0
 bool cConfigManager::Shutdown()
 {
-    void* cm = CheatManager();
+    void* cm = ((ICheat*)::SP::CheatManager());
     ((VFn1)VSLOT(cm, 0x1c))(cm, (void*)"option");
     if (mFileParser != 0) {
         ((VFn0)VSLOT(mFileParser, 0xc))(mFileParser);
@@ -1489,6 +1496,8 @@ extern "C" AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest) th
     }
     return dest;
 }
+typedef void* (__cdecl* CopyRangeFn)(void*, void*, void*);
+static __forceinline void* VecCopyRange(void* first, void* last, void* dest) { return ((CopyRangeFn)CopyAutoRef)(first, last, dest); }
 
 // @ 0x007c7e70
 void cOptionBlockCommand::OnEndBlock(int)
@@ -1601,12 +1610,10 @@ void cOptionBlockCommand::OnRegister(void* a, void* b)
 }
 
 // ---- AutoRefVec destroy thunk (0x007c8490) ----
-extern "C" void __fastcall FUN_007c80c0(void* self); // 0x007c80c0 AutoRefVec::Destroy
-
 // @ 0x007c8490
 void __fastcall FUN_007c8490(AutoRefVec* p, int)
 {
-    FUN_007c80c0(p);
+    p->~AutoRefVec();
 }
 
 // @ 0x007c84a0
@@ -1660,7 +1667,7 @@ void cConfigManager::SetScriptPath(const void* a, const void* b)
         ((VFn0)VSLOT(mScriptParser, 8))(mScriptParser);
         ((VFn2)VSLOT(mScriptParser, 0x24))(mScriptParser, 0, 1);
         ((VFn1)VSLOT(mScriptParser, 0x10))(mScriptParser, &mState);
-        void* cm = CheatManager();
+        void* cm = ((ICheat*)::SP::CheatManager());
         void* c = ((VFnR)VSLOT(cm, 0x38))(cm);
         void* r = ((VFnR)VSLOT(c, 0xc4))(c);
         ((VFn1)VSLOT(mScriptParser, 0xbc))(mScriptParser, r);
@@ -1695,7 +1702,7 @@ void cConfigManager::ApplyOption(const cOptionRetail& option)
             const uint64_t propListID = extProps.mpBegin[i].first;
             PropList* const parent = extProps.mpBegin[i].second.mpObject;
             RefPtr<PropList> propList;
-            if (GetPropertyManager()->GetPropertyList((uint32_t)propListID, (uint32_t)(propListID >> 32), propList.AsPointer())) {
+            if (((IPropertyManager*)::SP::PropertyManager())->GetPropertyList((uint32_t)propListID, (uint32_t)(propListID >> 32), propList.AsPointer())) {
                 propList.mpObject->SetParent(parent);
                 EA::AutoRefCount<SP::MessageBasicRC<5> > message(new ("App", 0, 0, 0, 0) SP::MessageBasicRC<5>(0xf62def));
                 message->SetUint32(0, 0xb1b104);
@@ -1735,24 +1742,24 @@ int __cdecl GetPropID(const char* name)
 void cBoolPropertyCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(2);
-    DirectPropertyList* pl = g_sAppProperties;
-    pl->SetBoolProperty(GetPropID(a[0]), mpParser->GetBool((void*)a[1]));
+    SP::cDirectPropertyList* pl = SP::sAppProperties;
+    pl->SetBoolProperty(GetPropID(a[0]), mpParser->GetBool(a[1]));
 }
 
 // @ 0x007c8c80
 void cIntPropertyCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(2);
-    DirectPropertyList* pl = g_sAppProperties;
-    pl->SetIntProperty(GetPropID(a[0]), mpParser->GetInt((void*)a[1]));
+    SP::cDirectPropertyList* pl = SP::sAppProperties;
+    pl->SetIntProperty(GetPropID(a[0]), mpParser->GetInt(a[1]));
 }
 
 // @ 0x007c8cd0
 void cFloatPropertyCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(2);
-    DirectPropertyList* pl = g_sAppProperties;
-    pl->SetFloatProperty(GetPropID(a[0]), mpParser->GetFloat((void*)a[1]));
+    SP::cDirectPropertyList* pl = SP::sAppProperties;
+    pl->SetFloatProperty(GetPropID(a[0]), mpParser->GetFloat(a[1]));
 }
 
 extern "C" void FUN_00422f40();   // 0x00422f40 EA::Variant::operator=(const ResourceKey&)
@@ -1767,8 +1774,8 @@ void cKeyPropertyCommand::Execute(cArguments* args)
     key.mGroup = 0;
     SPKeyFromName(&key, (const wchar_t*)a[1], 0, 0);
     CfgVariant v;
-    ((CfgVariant*(__thiscall*)(CfgVariant*, const Key*))FUN_00422f40)(&v, &key);   // Variant::operator=(const Key&)
-    ((PropList*)g_sAppProperties)->SetProperty(GetPropID(a[0]), &v);
+    v = key;   // Variant::operator=(const Key&)
+    ((PropList*)SP::sAppProperties)->SetProperty(GetPropID(a[0]), &v);
 }
 
 // @ 0x007c8de0
@@ -1776,7 +1783,7 @@ void cSetOptionCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(2);
     int id = GetPropID(a[0]);
-    int v = mpParser->GetUInt((void*)a[1]);
+    int v = mpParser->GetUInt(a[1]);
     if (!mpState->SetOptionDefault(id, (unsigned)v))
         throw cError("Unknown option: '%x'", id);
 }
@@ -1789,7 +1796,7 @@ void cAlertCommand::Execute(cArguments* args)
     const char* id = mainArgs[0];
     int delay = 0x7d0;
     if (count > 1)
-        delay = mpParser->GetInt((void*)mainArgs[1]);
+        delay = mpParser->GetInt(mainArgs[1]);
     int type = 2;
     if (args->HasFlag("info"))
         type = 0;
@@ -1825,7 +1832,7 @@ void cCardCommand::Execute(cArguments* args)
     const char* const* a = args->MainArguments(2);
     if (mpState->mCurrentCardVendor.mpBegin == mpState->mCurrentCardVendor.mpEnd || mpState->mFoundCard)
         return;
-    int id = mpParser->GetUInt((void*)a[0]);
+    int id = mpParser->GetUInt(a[0]);
     const char* name = a[1];
     if (id == (int)mpState->mCardID) {
         mpState->mFoundCard = true;
@@ -1850,7 +1857,7 @@ void cUnknownCmd::Execute(cArguments* args)
     const char* name = mainArgs[0];
     for (int i = 1; i < count; i++) {
         ConfigStateView* st = mState;
-        int id = mpParser->GetUInt((void*)mainArgs[i]);
+        int id = mpParser->GetUInt(mainArgs[i]);
         if (id == (int)st->mVendorID) {
             ((BasicString*)&st->mCurrentCardVendor)->assign(name, name + strlen(name));
             ((BasicString*)&mState->mCardVendor)->assign(name, name + strlen(name));
@@ -1886,7 +1893,7 @@ void cOptionCheatCmd::Execute(cArguments* args)
         else {
             SP::cIConfigManager* const manager = mManager;
             const unsigned int optionID = id;
-            manager->SetOption(optionID, mpParser->GetInt((void*)va[1]));
+            manager->SetOption(optionID, mpParser->GetInt(va[1]));
         }
     }
     if (args->NumArguments() <= 1) {
@@ -1939,7 +1946,7 @@ void cConfigManager::SetScriptPath(const char* path)
         mScriptParser->AddState(&mState);
         IParser* const parser = mScriptParser;
         void* const* const pSetFlags = (void* const*)((char*)*(void**)parser + 0xbc);   // IParser::SetFlags slot
-        const unsigned flags = CheatManager()->GetSub()->GetValue();
+        const unsigned flags = ((ICheat*)::SP::CheatManager())->GetSub()->GetValue();
         ((void(__thiscall*)(IParser*, unsigned))*pSetFlags)(parser, flags);
         RegisterConfigScriptCommands(mScriptParser);
     }
@@ -1965,7 +1972,7 @@ void cConfigManager::SetOption(int id, unsigned setting)
         if (p->mID == (uint32_t)id) {
             if (setting < (unsigned)(p->mResEnd - p->mResBegin)) {
                 p->mCurrentSetting = setting;
-                IPrefs* prefs = g_sAppPrefs;
+                IPrefs* prefs = AppPrefs();
                 if (prefs != 0) {
                     CfgVariant v(&setting);
                     prefs->SetProperty(id, v);
@@ -1980,7 +1987,7 @@ void cConfigManager::SetOption(int id, unsigned setting)
 // @ 0x007c95d0
 void cConfigManager::ResetToDefaults()
 {
-    IPrefs* prefs = g_sAppPrefs;
+    IPrefs* prefs = AppPrefs();
     for (cOptionView* p = mState.mOptionsBegin; p != mState.mOptionsEnd; p++) {
         p->mCurrentSetting = p->mDefaultSetting;
         if (prefs != 0) {
@@ -1994,7 +2001,7 @@ void cConfigManager::ResetToDefaults()
 // @ 0x007c9680
 void cConfigManager::ApplyAllOptions()
 {
-    IPrefs* prefs = g_sAppPrefs;
+    IPrefs* prefs = AppPrefs();
     for (cOptionView* p = mState.mOptionsBegin; p != mState.mOptionsEnd; p++) {
         if (prefs != 0) {
             CfgVariant* prop;
@@ -2285,12 +2292,12 @@ template <typename It> struct PairGenIter_7ca060 {
     explicit PairGenIter_7ca060(const It& x) : mIterator(x) {}
     It base() const { return mIterator; }
 };
-PairGenIter_7ca060<Pair16*> __cdecl PairUninitCopy_7ca060(PairGenIter_7ca060<const Pair16*> first, PairGenIter_7ca060<const Pair16*> last,
-                                                         PairGenIter_7ca060<Pair16*> result, PairTag_7ca060 tag);
+typedef PairGenIter_7ca060<Pair16*> (__cdecl* PairUninitCopyFn_7ca060)(PairGenIter_7ca060<const Pair16*>, PairGenIter_7ca060<const Pair16*>,
+                                                                    PairGenIter_7ca060<Pair16*>, PairTag_7ca060);
 static __forceinline Pair16* PairUninitCopyNoTag_7ca060(const Pair16* first, const Pair16* last, Pair16* result)
 {
     PairTag_7ca060 tag;
-    const PairGenIter_7ca060<Pair16*> i(PairUninitCopy_7ca060(PairGenIter_7ca060<const Pair16*>(first), PairGenIter_7ca060<const Pair16*>(last),
+    const PairGenIter_7ca060<Pair16*> i(((PairUninitCopyFn_7ca060)UninitCopyRefPair)(PairGenIter_7ca060<const Pair16*>(first), PairGenIter_7ca060<const Pair16*>(last),
                                                              PairGenIter_7ca060<Pair16*>(result), tag));
     return i.base();
 }
@@ -2356,7 +2363,7 @@ void cConfigManager::Initialize(const char* path)
         mFileParser->SetParser(mScriptParser);
         mScriptParser->Reset(0, 0);
         mScriptParser->AddState(&mState);
-        mScriptParser->SetFlags(CheatManager()->GetSub()->GetValue());
+        mScriptParser->SetFlags(((ICheat*)::SP::CheatManager())->GetSub()->GetValue());
         RegisterConfigScriptCommands(mScriptParser);
     }
     mFileParser->Begin();
@@ -2368,7 +2375,7 @@ void cConfigManager::Initialize(const char* path)
     if (!mFileParser->Run())
         return;
 
-    IResAreaMgr* mgr = ResourceManager();
+    IResAreaMgr* mgr = (IResAreaMgr *)SP::ResourceManager();
     void* area = SP_GetSaveArea(0x11ac19e);
     SpUIntVec ids;
     SpUIntVec firsts;
@@ -2452,7 +2459,7 @@ MapVec::~MapVec()
 {
     Entry* end = mpEnd;
     for (Entry* p = mpBegin; p < end; ++p)
-        p->Destroy();
+        ((VVec*)p)->~VVec();
 }
 
 // @ 0x007ca950
@@ -2494,7 +2501,7 @@ cPropertyList* GetPropListSettings(const void* pName, PropMap* pMap)
     EastlPair<PropMap::iterator, bool> result =
         pMap->insert(PropMap::value_type(id, RefPtr<PropList>(0)));
     if (result.second) {
-        IPropertyManager* pm = GetPropertyManager();
+        IPropertyManager* pm = ((IPropertyManager*)::SP::PropertyManager());
         pm->HasPropertyList(key.mInstance, key.mGroup);
         PropList* pList = new ("App", 0, 0, 0, 0) PropList();
         result.first->second = pList;
@@ -2509,7 +2516,7 @@ void cOptionBoolPropertyCommand::Execute(cArguments* pArgs)
     const char* const* optArgs = pArgs->OptionArguments("list", 1);
     cPropertyList* pList = GetTargetList(this, optArgs);
     if (pList) {
-        CfgVariant v(mpParser->GetBool((void*)mainArgs[1]));
+        CfgVariant v(mpParser->GetBool(mainArgs[1]));
         ((PropList*)pList)->SetProperty(GetPropID(mainArgs[0]), &v);
     }
 }
@@ -2521,7 +2528,7 @@ void cOptionIntPropertyCommand::Execute(cArguments* pArgs)
     const char* const* optArgs = pArgs->OptionArguments("list", 1);
     cPropertyList* pList = GetTargetList(this, optArgs);
     if (pList) {
-        CfgVariant v(mpParser->GetInt((void*)mainArgs[1]));
+        CfgVariant v(mpParser->GetInt(mainArgs[1]));
         ((PropList*)pList)->SetProperty(GetPropID(mainArgs[0]), &v);
     }
 }
@@ -2533,7 +2540,7 @@ void cOptionFloatPropertyCommand::Execute(cArguments* pArgs)
     const char* const* optArgs = pArgs->OptionArguments("list", 1);
     cPropertyList* pList = GetTargetList(this, optArgs);
     if (pList) {
-        CfgVariant v(mpParser->GetFloat((void*)mainArgs[1]));
+        CfgVariant v(mpParser->GetFloat(mainArgs[1]));
         ((PropList*)pList)->SetProperty(GetPropID(mainArgs[0]), &v);
     }
 }
@@ -2561,7 +2568,7 @@ void SomeOptionPropertiesCommand::Execute(cArguments* pArgs)
     Key key;
     SPKeyFromName(&key, (const wchar_t*)mainArgs[0], 0, 0);
     RefPtr<PropList> result;
-    IPropertyManager* pm = GetPropertyManager();
+    IPropertyManager* pm = ((IPropertyManager*)::SP::PropertyManager());
     if (pm->GetPropertyList(key.mInstance, key.mGroup, result.AsPointer()) && pList)
         ((PropList*)pList)->SetParent(result.mpObject);
 }
@@ -2646,11 +2653,11 @@ void SP::cConfigScriptState::GatherInformation()
     ConfigNumVec(&mConfigNumbers)->mpBegin[11] = (float)dm.height;
     ConfigNumVec(&mConfigNumbers)->mpBegin[13] = (float)dm.refresh;
     float& r14 = ConfigNumVec(&mConfigNumbers)->mpBegin[14];
-    r14 = (float)g_sAppPropertiesCaps->GetDescription(0x38d0a09);
+    r14 = (float)SP::sAppProperties->BoolProp(0x38d0a09);
     ConfigNumVec(&mConfigNumbers)->mpBegin[15] = 0.0f;
     ConfigNumVec(&mConfigNumbers)->mpBegin[16] = (float)caps->dispW / (float)caps->dispH;
     float& r17 = ConfigNumVec(&mConfigNumbers)->mpBegin[17];
-    r17 = (float)(g_pD3D9Device->vt->GetAvailableTextureMem(g_pD3D9Device) >> 20);
+    r17 = (float)(Device9()->vt->GetAvailableTextureMem(Device9()) >> 20);
     ConfigNumVec(&mConfigNumbers)->mpBegin[18] = (float)caps->maxSimultaneousTextures;
     string8_sprintf(&ConfigStrVec(&mConfigStrings)->mpBegin[10], "0x%08x%08x", caps->driverHigh, caps->driverLow);
     {
@@ -2678,7 +2685,7 @@ void SP::cConfigScriptState::GatherInformation()
         ConfigNumVec(&mConfigNumbers)->mpBegin[0x19] = (float)(int)caps->ps20NumInstructionSlots;
         ConfigNumVec(&mConfigNumbers)->mpBegin[0x1b] = (float)(int)caps->ps20NumTemps;
     }
-    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1c] = g_sAppPropertiesCaps->GetDescription(0x668d4fa1) ? 1.0f : 0.0f;
+    ConfigNumVec(&mConfigNumbers)->mpBegin[0x1c] = SP::sAppProperties->BoolProp(0x668d4fa1) ? 1.0f : 0.0f;
     ConfigNumVec(&mConfigNumbers)->mpBegin[0x1d] = sysInfo.b9c ? 1.0f : 0.0f;
     ConfigNumVec(&mConfigNumbers)->mpBegin[0x1e] = IsVistaKB940105Required() ? 1.0f : 0.0f;
     unsigned int drv = caps->driverLow;
@@ -2693,8 +2700,6 @@ template PropMap* MapFixVec::base_type::erase(PropMap*, PropMap*);
 // Retail's DoInsertValues for PropMap builds/fills/moves the elements through out-of-line
 // eastl helpers; define them here (with the same bodies as eastl) so the compiled call trace
 // matches the original after identical-code folding.
-extern "C" const char n_vec16[];   // 0x013ebc58 "App"
-extern "C" const char s_vec16[];   // 0x013ebb38 EASTL allocator.h site string
 // The retail eastl::fixed_vector_allocator keeps an 8-byte overflow allocator before its pool pointer,
 // so the pool pointer sits at +0x14 of the vector (the local stand-in has it at +0x10).
 struct MapFixAllocView { char mOverflowAllocator[8]; void* mpPoolBegin; };
@@ -2737,7 +2742,7 @@ void EastlVector<PropMap, EastlFixedVectorAllocator<sizeof(PropMap), 4, 4, 0, tr
         const size_type nPrevSize = (size_type)(this->mpEnd - this->mpBegin);
         const size_type nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
         const size_type nNewSize = (nGrowSize > nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        PropMap* const pNewData = nNewSize ? (PropMap*)EASTL_allocator_allocate(nNewSize * sizeof(PropMap), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        PropMap* const pNewData = nNewSize ? (PropMap*)operator new[](nNewSize * sizeof(PropMap), kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
         PropMap* pNewEnd = PropMapUninitMove(this->mpBegin, position, pNewData);
         PropMapUninitFillN(pNewEnd, n, &value, PropMapFillTag());
         pNewEnd = PropMapUninitMove(position, this->mpEnd, pNewEnd + n);
@@ -2813,11 +2818,11 @@ cConfigScriptStateDtor::~cConfigScriptStateDtor()
 
 // Destruction view of cConfigManager (0x007cc260)
 namespace SP {
-struct ConfigMgrI0 { virtual void i0(); };
-struct ConfigMgrI1 { virtual void i1(); };
+struct ConfigMgrI0 { virtual void i0() = 0; };
+struct ConfigMgrI1 { virtual void i1() = 0; };
 struct ConfigMgrBase : ConfigMgrI0, ConfigMgrI1 { ~ConfigMgrBase() {} };
 struct ConfigMgrRefCount { unsigned int v; ~ConfigMgrRefCount() { _ReadWriteBarrier(); } };
-struct ConfigMgrStateDtor { char d[0x80]; ~ConfigMgrStateDtor(); }; // @ 0x007cc190
+struct ConfigMgrStateDtor { char d[0x80]; ~ConfigMgrStateDtor() { ((cConfigScriptStateDtor*)this)->~cConfigScriptStateDtor(); } }; // @ 0x007cc190
 struct ConfigMgrUnk { virtual void AddRef(); virtual void Release(); };
 struct cConfigManagerDtor : ConfigMgrBase {
     ConfigMgrRefCount mRefCount;                                // +0x08
@@ -2856,7 +2861,7 @@ struct ConfigManagerBases {
 struct ConfigScriptStateStorage {
     unsigned mStorage[0x88 / 4];
     ConfigScriptStateStorage(); // 0x007cc110
-    ~ConfigScriptStateStorage(); // 0x007cc190
+    ~ConfigScriptStateStorage() { ((cConfigScriptStateDtor*)this)->~cConfigScriptStateDtor(); } // 0x007cc190
 };
 struct cConfigManagerInit : ConfigManagerBases {
     RefPtr<RC> mpFileParser;
@@ -2886,7 +2891,7 @@ namespace SP {
 void SettingCommand::Execute(cArguments* pArgs)
 {
     const char* const* mainArgs = pArgs->MainArguments(1);
-    mpState->mCurrentOptionSetting = mpParser->GetUInt((void*)mainArgs[0]);
+    mpState->mCurrentOptionSetting = mpParser->GetUInt(mainArgs[0]);
     cOption* pOption = (cOption*)mpState->mOptionsBegin + mpState->mCurrentOptionID;
     PropFixVec& propSettings = *(PropFixVec*)&pOption->mPropertySettings;
     if (propSettings.size() <= mpState->mCurrentOptionSetting) {
@@ -2935,24 +2940,14 @@ static inline void ClearString8(eastl::string8& s)
 }
 
 // eastl's cOption range helpers, which retail calls out of line
-struct cOptionMoveImpl {
-    static cOptionRetail* do_move_start(cOptionRetail* first, cOptionRetail* last, cOptionRetail* dest);   // 0x007cc760
-    static cOptionRetail* do_move_commit(cOptionRetail* first, cOptionRetail* last, cOptionRetail* dest);  // 0x007cb480
-};
-struct cOptionCopyBackwardImpl {
-    static cOptionRetail* do_copy(cOptionRetail* first, cOptionRetail* last, cOptionRetail* result);  // 0x007cc6b0
-};
 static __forceinline cOptionRetail* DoUninitMove(cOptionRetail* first, cOptionRetail* last, cOptionRetail* dest)
 {
-    cOptionRetail* const result = cOptionMoveImpl::do_move_start(first, last, dest);
-    cOptionMoveImpl::do_move_commit(first, last, dest);
+    cOptionRetail* const result = eastl::uninitialized_copy_ptr<cOptionRetail>(first, last, dest);
+    EastlUninitMoveImpl<0, std::random_access_iterator_tag>::do_move_commit<cOptionRetail*, cOptionRetail*>(first, last, dest);
     return result;
 }
 
 // Allocation site strings used by the out-of-line allocators (retail 0x00f473a0).
-extern "C" void* __cdecl EAlloc(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00f473a0
-extern "C" const char n_vec16[];   // 0x013ebc58 "App"
-extern "C" const char s_vec16[];   // 0x013ebb38 EASTL allocator.h site string
 
 // @ 0x007cc7f0 ?DoInsertValue@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXPAUcOptionRetail@@ABU2@@Z
 template <>
@@ -2962,16 +2957,16 @@ void cOptionVec::DoInsertValue(cOptionRetail* position, const cOptionRetail& val
         const cOptionRetail* pValue = &value;
         if (pValue >= position && pValue < this->mpEnd)
             ++pValue;
-        ::new ((void*)this->mpEnd) SP::cOption(*(const SP::cOption*)(this->mpEnd - 1));
-        cOptionCopyBackwardImpl::do_copy(position, this->mpEnd - 1, this->mpEnd);
+        ::new ((void*)this->mpEnd) cOptionRetail(*(this->mpEnd - 1));
+        eastl::copy_backward_impl::do_copy((SP::cOption*)position, (SP::cOption*)(this->mpEnd - 1), (SP::cOption*)this->mpEnd);
         *((SP::cOption*)position) = *(const SP::cOption*)pValue;
         ++this->mpEnd;
     } else {
         const unsigned int nPrevSize = (unsigned int)(this->mpEnd - this->mpBegin);
         const unsigned int nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
-        cOptionRetail* const pNewData = nNewSize ? (cOptionRetail*)EAlloc(nNewSize * sizeof(cOptionRetail), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        cOptionRetail* const pNewData = nNewSize ? (cOptionRetail*)operator new[](nNewSize * sizeof(cOptionRetail), kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
         cOptionRetail* pNewEnd = DoUninitMove(this->mpBegin, position, pNewData);
-        ::new ((void*)pNewEnd) SP::cOption(*(const SP::cOption*)&value);
+        ::new ((void*)pNewEnd) cOptionRetail(value);
         pNewEnd = DoUninitMove(position, this->mpEnd, pNewEnd + 1);
         if (this->mpBegin && ((int*)this->mpBegin)[-1])
             EASTL_allocator_deallocate(this->mpBegin);
@@ -3137,7 +3132,7 @@ void cConfigManager::LoadOptionSetup()
     if (!database || database->GetDatabaseType() == 0x34728492)
         return;
 
-    IPropertyManager* const propManager = GetPropertyManager();
+    IPropertyManager* const propManager = ((IPropertyManager*)::SP::PropertyManager());
     RefPtr<PropList> masterPropList;
     int numIDs;
     unsigned int* ids;
@@ -3196,7 +3191,7 @@ struct cOptionCommandObject : EA::ArgScript::cCommandBase {
 // @ 0x007cd7a0
 bool cConfigManagerInit::Init(EA::AppCommandLine& commandLine, bool firstRun)
 {
-    RC* properties = (RC*)g_sAppProperties;
+    RC* properties = (RC*)SP::sAppProperties;
     RC* oldProperties = mpAppProperties.mpObject;
     if (properties != oldProperties) {
         if (properties)
@@ -3212,7 +3207,7 @@ bool cConfigManagerInit::Init(EA::AppCommandLine& commandLine, bool firstRun)
         mUnknownAD = result;
     ((ConfigStateView*)&mState)->mFirstRun = firstRun;
     cOptionCommandObject* command = new ("App", 0, 0, 0, 0) cOptionCommandObject((cConfigManager*)this);
-    void* cheats = CheatManager();
+    void* cheats = ((ICheat*)::SP::CheatManager());
     ((void (__thiscall*)(void*, const char*, void*, int))VSLOT(cheats, 0x18))(cheats, "option", command, 0);
     ((cConfigManager*)this)->PopulateFullScreenOptions();
     ((cConfigManager*)this)->PopulateScreenResolutionOptions();
@@ -3272,10 +3267,7 @@ void __fastcall FUN_007cf020(VVec* p, int)
 }
 
 // ---- 8-byte element vector insert helpers (0x007cf030 - 0x007cf1f0) ----
-extern "C" void* __cdecl EAlloc(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line);
-extern "C" void  __cdecl EFree(void* p);
 extern "C" void* __cdecl FUN_0099efa0(void* src, void* end, void* dst);
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n); // 0x011e0744 memcpy
 extern "C" void  __cdecl FUN_0076ffd0(void* a, void* b, void* c, void* d, void* e);
 extern "C" void  __cdecl FUN_0073fe50(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00a52da0(void* a, void* b, void* c);
@@ -3303,11 +3295,9 @@ inline InsCE* InsCUMP(InsCE* first, InsCE* last, InsCE* result)
     const InsCIt<InsCE*> i(InsCUninitMove(InsCIt<InsCE*>(first), InsCIt<InsCE*>(last), InsCIt<InsCE*>(result), InsCTag()));
     return i.mIterator;
 }
-InsCE* __cdecl InsCCopyBackward(InsCE* first, InsCE* last, InsCE* resultEnd);      // 0x0073fe50
 void __cdecl InsCFill(InsCE* first, InsCE* last, const InsCE& value);           // 0x00a52da0
 void __cdecl InsCFillN(InsCE* first, unsigned int n, const InsCE& value);    // 0x006ac440
 InsCE* __cdecl InsCUninitCopy(InsCE* first, InsCE* last, InsCE* dest);             // 0x0099efa0
-void* __cdecl InsCAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
 inline void InsCFillNInline(InsCIt<InsCE*> first, unsigned int n, const InsCE& value, InsCTag)
 {
     InsCIt<InsCE*> currentDest(first);
@@ -3330,7 +3320,7 @@ struct InsCVec {
                 if (n < nExtra) {
                     InsCUMP(pEnd - n, pEnd, pEnd);
                     mpEnd += n;
-                    InsCCopyBackward(position, pEnd - n, pEnd);
+                    InsBCopyBackward((InsBE *)position, (InsBE *)(pEnd - n), (InsBE *)pEnd);
                     InsCFill(position, position + n, temp);
                 } else {
                     InsCFillN(pEnd, n - nExtra, temp);
@@ -3344,7 +3334,7 @@ struct InsCVec {
             const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
             const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-            InsCE* const pNewData = nNewSize ? (InsCE*)InsCAlloc(nNewSize * 8, "App", 0, 0,
+            InsCE* const pNewData = nNewSize ? (InsCE*)operator new[](nNewSize * 8, "App", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
             InsCE* pNewEnd = InsCUninitCopy(mpBegin, position, pNewData);
             InsCFillNInline(InsCIt<InsCE*>(pNewEnd), n, value, InsCTag());
@@ -3381,22 +3371,20 @@ void Vec8::insert(P8* pos, const P8& value)
     }
     const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
     const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-    P8* const nb = nNewSize ? (P8*)EAlloc(nNewSize * 8, "App", 0, 0,
+    P8* const nb = nNewSize ? (P8*)operator new[](nNewSize * 8, "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     const uint32_t off1 = (uint32_t)((char*)pos - (char*)mpBegin);
-    P8* mid = (P8*)((char*)FUN_011e0744(nb, mpBegin, off1) + off1);
+    P8* mid = (P8*)((char*)memcpy(nb, mpBegin, off1) + off1);
     if (mid) { mid->a = value.a; mid->b = value.b; }
     const uint32_t off2 = (uint32_t)((char*)mpEnd - (char*)pos);
-    P8* ne = (P8*)((char*)FUN_011e0744((char*)mid + 8, pos, off2) + off2);
-    if (mpBegin) EFree(mpBegin);
+    P8* ne = (P8*)((char*)memcpy((char*)mid + 8, pos, off2) + off2);
+    if (mpBegin) operator delete[](mpBegin);
     mpBegin = nb;
     mpEnd = ne;
     mpEndCap = (P8*)((char*)nb + nNewSize * 8);
 }
 
 // ---- Vec16 insert (0x007cf310) ----
-extern "C" const char s_vec16[];   // 0x13ebb38 allocator.h site string
-extern "C" const char n_vec16[];   // 0x13ebc58 "App"
 
 struct E16 { unsigned a, b, c, d; };
 struct Vec16 {
@@ -3451,12 +3439,12 @@ void Vec16::insert(E16* position, unsigned n, const E16& value)
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        E16* const pNewData = nNewSize ? (E16*)EAlloc(nNewSize * sizeof(E16), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        E16* const pNewData = nNewSize ? (E16*)operator new[](nNewSize * sizeof(E16), kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
         E16* pNewEnd = CopyTail(mpBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
         if (mpBegin && mpBegin != mpInline)
-            EFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCap = pNewData + nNewSize;
@@ -3477,7 +3465,7 @@ void V16::clear()
 {
     ((VecCommon*)this)->destructRange(mBegin, mEnd);
     if (mBegin)
-        EFree(mBegin);
+        operator delete[](mBegin);
 }
 
 // @ 0x007cf4e0
@@ -3514,7 +3502,7 @@ Pair8* MapX::insertAt(void* pos, Pair8* kv)
 {
     unsigned cap = (unsigned)((char*)mpBegin - (char*)mpTree) >> 4;
     unsigned want = cap == 0 ? 1 : cap * 2;
-    void* nb = want ? EAlloc(want * 0x10, n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+    void* nb = want ? operator new[](want * 0x10, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
     void* a = FUN_007cde30(mpTree, pos, nb);
     FUN_007cede0(mpTree, pos, nb);
     if (a) {
@@ -3527,7 +3515,7 @@ Pair8* MapX::insertAt(void* pos, Pair8* kv)
     void* e = FUN_007cde30(pos, mpBegin, (char*)a + 0x10);
     FUN_007cede0(pos, mpBegin, (char*)a + 0x10);
     if (mpTree)
-        EFree(mpTree);
+        operator delete[](mpTree);
     mpTree = nb;
     mpBegin = e;
     mpRoot = (char*)nb + want * 0x10;
@@ -3551,7 +3539,6 @@ Pair8* MapX::findOrInsert(char* out, Pair8* kv)
 }
 
 // ---- MapY insert-pair (0x007cf760) ----
-extern "C" void  __cdecl FUN_007ceec0(void*, void*, void*);   // shift range back
 struct MapY {
     void* mpTree;    // +0
     void* mpEnd;     // +4
@@ -3571,14 +3558,14 @@ void MapY::insertPair(void* pos, void* value)
         at->ka = v->ka;
         at->kb = v->kb;
         new (&p->ref) AutoRef_s007cf570(prev->ref);
-        FUN_007ceec0(pos, prev, p);
+        CopyBackward_7ceec0((PropPair *)pos, (PropPair *)prev, (PropPair *)p);
         mpEnd = p + 1;
         ((RefField*)&at->ref)->ctor(*((RefField*)&v->ref));
         return;
     }
     unsigned old = (unsigned)((char*)p - (char*)mpTree) >> 4;
     unsigned want = old == 0 ? 1 : old * 2;
-    void* nb = want ? EAlloc(want * 0x10, n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+    void* nb = want ? operator new[](want * 0x10, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
     MapElem_s007cf570* a = (MapElem_s007cf570*)FUN_007cde30(mpTree, pos, nb);
     FUN_007cede0(mpTree, pos, nb);
     if (a)
@@ -3586,7 +3573,7 @@ void MapY::insertPair(void* pos, void* value)
     MapElem_s007cf570* b = (MapElem_s007cf570*)FUN_007cde30(pos, mpEnd, a + 1);
     FUN_007cede0(pos, mpEnd, a + 1);
     if (mpTree)
-        EFree(mpTree);
+        operator delete[](mpTree);
     mpTree = nb;
     mpEnd = b;
     mpRoot = (char*)nb + want * 0x10;
@@ -3725,8 +3712,6 @@ void* MapW::tryInsert(void* pos, void* value)
 }
 
 // ---- InnerC clear (0x007cfbb0) ----
-extern "C" void* __cdecl VecBoolDoInsertValue(void*, void*, int);  // 0x11e0744
-extern "C" void* __cdecl FUN_007cee40(void*, void*, void*);
 extern "C" void  __fastcall FUN_00533500(void* self, int, void* first, void* last);
 extern "C" void  __cdecl FUN_006130e0(void*, void*);               // vector<bool> clear
 struct InnerC {
@@ -3745,14 +3730,14 @@ void InnerC::clear()
     char* v0 = (char*)this;
     char* b0 = *(char**)(v0 + 4);
     char* e0 = *(char**)(v0 + 8);
-    VecBoolDoInsertValue(b0, e0, 0);
+    memcpy(b0, e0, 0);
     *(char**)(v0 + 8) = e0 + ((e0 - b0) >> 3) * -8;
 
     // +0x34 : vector<Entry16>
     char* v1 = (char*)this + 0x34;
     char* b1 = *(char**)(v1 + 4);
     char* e1 = *(char**)(v1 + 8);
-    void* r = FUN_007cee40(e1, e1, b1);
+    void* r = CopyRange_7cee40((PropPair *)e1, (PropPair *)e1, (PropPair *)b1);
     ((VecCommon*)((char*)this + 0x34))->destructRange(r, e1);
     *(char**)(v1 + 4) = e1 + ((e1 - b1) >> 4) * -0x10;
 
@@ -3764,7 +3749,7 @@ void InnerC::clear()
     char* v3 = (char*)this + 0x4c;
     char* b3 = *(char**)(v3);
     char* e3 = *(char**)(v3 + 4);
-    VecBoolDoInsertValue(b3, e3, 0);
+    memcpy(b3, e3, 0);
     *(char**)(v3 + 4) = e3 + ((e3 - b3) >> 3) * -8;
 
     FUN_00533500((char*)this + 0x64, 0, *(void**)((char*)this + 0x64), *(void**)((char*)this + 0x68));
@@ -3774,7 +3759,7 @@ void InnerC::clear()
 Pair8* MapV::findOrInsert2(char* out, Pair8* kv)
 {
     void* end = mpBegin;
-    Pair8* r = (Pair8*)LowerBoundPair4(mpTree, end, kv, mb14);
+    Pair8* r = (Pair8*)((void*(__cdecl*)(void*, void*, void*, int))LowerBoundPair_007c8160)(mpTree, end, kv, mb14);
     if ((void*)r != end) {
         if (r->sub <= kv->sub && (kv->sub != r->sub || r->key <= kv->key)) {
             *(Pair8**)out = r;
@@ -3782,7 +3767,7 @@ Pair8* MapV::findOrInsert2(char* out, Pair8* kv)
             return (Pair8*)out;
         }
     }
-    Pair8* ins = (Pair8*)tryInsert(r, kv);
+    Pair8* ins = (Pair8*)((MapW*)this)->tryInsert(r, kv);
     *(Pair8**)out = ins;
     out[4] = 1;
     return (Pair8*)out;
@@ -3818,18 +3803,7 @@ typedef void* (PMObj_s007cfcd0::*PMGet_s007cfcd0)(ResKey_s007cfcd0, int);
 typedef void* (FxObj_s007cfcd0::*FxGet_s007cfcd0)(int, int, void*, int);
 static void* VTSlot_s007cfcd0(void* o, unsigned off) { return *(void**)((char*)o + off); }
 
-struct MapX_s007cfcd0 {
-    void* mpTree;                                               // +0
-    void* mpBegin;                                              // +4
-    char  pad8[0x14 - 8];
-    bool  mb14;                                                 // +0x14
-    char  pad15[0x18 - 0x15];
-    void* mpRoot;                                               // +0x18
-    Pair8* findOrInsert(char* out, Pair8* kv);                   // 0x007cf690
-};
 
-void* __cdecl FUN_0067dd60();                                     // 0x0067dd60
-extern "C" bool __cdecl SP_GetPropertyAsKey(void*, int, void*);   // _SP_GetPropertyAsKey
 
 // The effects manager: slot 0x6c copies the effects of a unit into a buffer and returns how many there are.
 struct EffectsMgr_s007cfcd0 {
@@ -3842,7 +3816,6 @@ struct EffectsMgr_s007cfcd0 {
     virtual void Slot18(); virtual void Slot19(); virtual void Slot1a();
     virtual int GetEffects(int a, int b, Elem16_s007cfcd0* out, int capacity);   // slot 0x6c
 };
-EffectsMgr_s007cfcd0* __cdecl SP_EffectsManager();                // SP::EffectsManager, 0x0067ddd0
 
 // eastl::fixed_vector<Elem16, 64>: the elements live in the object until it outgrows them.
 struct Elem16x4_s007cfcd0  { Elem16_s007cfcd0 e0, e1, e2, e3; };
@@ -3860,7 +3833,7 @@ struct __declspec(align(8)) FixedVec16_s007cfcd0 {
     ~FixedVec16_s007cfcd0()
     {
         if (mpBegin != 0 && mpBegin != mpInline)
-            EFree(mpBegin);
+            operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
@@ -3881,7 +3854,7 @@ void  __fastcall FUN_004b54b0(void* self, int, void* p);          // 0x004b54b0
 void  __fastcall FUN_00ac9480(void* self, int, void* p);          // 0x00ac9480
 extern "C" void __fastcall FUN_007cabc0(void* self, int, void* out, void* pair); // 0x007cabc0
 
-struct PMOwner_s007cfcd0 {
+struct InnerD {
     int    mCount;           // +0x00
     char   pad04[0x18];      // +0x04 MapX
     Elem16View_s007cfcd0 mList;        // +0x1c
@@ -3892,9 +3865,9 @@ struct PMOwner_s007cfcd0 {
 };
 
 // @ 0x007cfcd0
-void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
+void InnerD::compile(int count, Elem16_s007cfcd0* items)
 {
-    MapX_s007cfcd0* mx4c = (MapX_s007cfcd0*)((char*)this + 0x4c);
+    MapX* mx4c = (MapX*)((char*)this + 0x4c);
     MapV* mv34 = (MapV*)((char*)this + 0x34);
     for (int i = 0; i < count; i++) {
         Elem16_s007cfcd0& it = items[i];
@@ -3912,7 +3885,7 @@ void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
                     if (ok) {
                         for (int j = 0; j < 4; j++) {
                             Id2_s007cfcd0 k;
-                            if (SP_GetPropertyAsKey(t, j + 0xf9efbb, &k)) {
+                            if (SP::GetPropertyAsKey((SP::cPropertyList const *)(t), (unsigned int)(j + 0xf9efbb), (EA::ResourceMan::Key *)(&k))) {
                                 Elem16_s007cfcd0 sub;
                                 sub.a = k.a; sub.b = k.b;
                                 sub.kind = 0; sub.d = 0;
@@ -3938,7 +3911,7 @@ void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
                     _InterlockedExchangeAdd(cnt, 1);
             }
             if (out[4]) {
-                void* pm = FUN_0067dd60();
+                void* pm = SP::TextureManager();
                 void* pf = VTSlot_s007cfcd0(pm, 0x1c);
                 ResKey_s007cfcd0 rk;
                 rk.a = it.a; rk.b = 0; rk.c = it.b;
@@ -3983,15 +3956,15 @@ void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
 }
 
 // @ 0x007d00e0
-void PMOwner_s007cfcd0::allegianceUpdate(int a, int b)
+void InnerD::allegianceUpdate(int a, int b)
 {
     MapResult_s007cfcd0 result;
-    ((MapX_s007cfcd0*)((char*)this + 4))->findOrInsert((char*)&result, (Pair8*)&a);
+    ((MapX*)((char*)this + 4))->findOrInsert((char*)&result, (Pair8*)&a);
     if (!result.mbInserted)
         return;
-    const int n = SP_EffectsManager()->GetEffects(a, b, 0, 0);
+    const int n = SP::EffectsManager()->slot_27(a, b, 0, 0);
     FixedVec16_s007cfcd0 effects(n);
-    SP_EffectsManager()->GetEffects(a, b, effects.mpBegin, effects.size());
+    SP::EffectsManager()->slot_27(a, b, (int)effects.mpBegin, effects.size());
     compile(n, effects.mpBegin);
     int total = mList.size();
     total += mExtra.size();
@@ -4008,7 +3981,7 @@ void SP::cConfigManager::ParseConfigFile()
     ((ParseConfigEntryFn)VSLOT(*(void**)(s + 0x140), 0x1c))(*(void**)(s + 0x140),
         0xcecf5fdf, 0x40890200, &cmdLine, 1);
 
-    if (IsWorldLayoutFlagSet(2)) {
+    if (FUN_00685520(2)) {
         ((ParseConfigEntryFn)VSLOT(*(void**)(s + 0x140), 0x1c))(*(void**)(s + 0x140),
             0x4e059fe9, 0x40890200, &cmdLine, 1);
     }

@@ -4,7 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
-extern "C" const char kEastlAllocFile[];   // 0x013ebb38
+extern "C" char const kEastlAllocFile[];
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -328,8 +328,8 @@ struct HT {
     void  insert(HashIter* out, const HashValue* v, int flag);  // 0x00e2ff50
     void* find_or_add(void* key);                // 0x00e30b60
 };
-struct SubsystemA_00e30c60 { virtual void a0(); };
-struct SubsystemB_00e30c60 { virtual void b0(); };
+struct SubsystemA_00e30c60 { virtual void a0() = 0; };
+struct SubsystemB_00e30c60 { virtual void b0() = 0; };
 struct Subsystem_00e30c60 : SubsystemA_00e30c60, SubsystemB_00e30c60 {   // cGonzagoSubsystem, 0x1c bytes
     int mData[5];
     Subsystem_00e30c60();   // 0x00b5b960
@@ -503,7 +503,7 @@ struct CardView {
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const char g_allocName_13f6b3c[];      // 0x013f6b3c
+extern "C" const char kAllocNameUI[];      // 0x013f6b3c
 extern const wchar_t gMissingText[] = L"<Missing>";     // 0x013ffd4c L"<Missing>"
 struct IUnknown32_s00e3_3270 {
     virtual int AddRef();                    // +0x00
@@ -870,25 +870,25 @@ struct cAssetView {
 cNounTag* __stdcall ResolveNounTag(ViewRecord* pRecord);    // 0x00b3d360
 struct ITracerBase {
     virtual ~ITracerBase();                                 // +0x00
-    virtual void     v00();
+    virtual void     v00() = 0;
     virtual void     v04();
 };
 struct CVSBase {
-    virtual void     v00();                                 // +0x00 (this+0x04)
-    virtual void     Update(int32_t delta);                 // 0x005f6f40
+    virtual void     v00() = 0;                                 // +0x00 (this+0x04)
+    virtual void     Update(int32_t delta) = 0;                 // 0x005f6f40
     uint32_t         mValue;                                // +0x04
 };
 struct PaintBase {
-    virtual void     v00();                                 // +0x00 (this+0x0c)
-    virtual void     v04();
-    virtual void     v08();
-    virtual void     v0c();
-    virtual void     v10();
-    virtual void     v14();
-    virtual void     v18();
-    virtual void     v1c();
-    virtual void     v20();
-    virtual void     v24();
+    virtual void     v00() = 0;                                 // +0x00 (this+0x0c)
+    virtual void     v04() = 0;
+    virtual void     v08() = 0;
+    virtual void     v0c() = 0;
+    virtual void     v10() = 0;
+    virtual void     v14() = 0;
+    virtual void     v18() = 0;
+    virtual void     v1c() = 0;
+    virtual void     v20() = 0;
+    virtual void     v24() = 0;
 };
 struct cSwarmTransform {
 };
@@ -1075,7 +1075,6 @@ public:
     virtual void AddPoints(uint32_t a1, uint32_t a2, const Vector4* pPoints,
                            uint32_t a3);         // +0x0c
 };
-void* __cdecl SP_WindowManager();                // 0x0067caa0
 extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
 class WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
@@ -1459,7 +1458,7 @@ void Vec1c::insert_(Elem1c* pos, const Elem1c* val)
     const unsigned nPreviousSize = (unsigned)(end - begin);
     const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
     Elem1c* const pNewData = nNewSize != 0
-        ? (Elem1c*)operator new[](nNewSize * sizeof(Elem1c), (char const*)("Simulator"), 0, 0, kEastlAllocFile, 0xd1)
+        ? (Elem1c*)operator new[](nNewSize * sizeof(Elem1c), (char const*)("Simulator"), 0, 0, (const char*)kEastlAllocFile, 0xd1)
         : 0;
     Elem1c* const pOldBegin = begin;
     Elem1c* pNewEnd = (Elem1c*)FUN_00847ff0(pOldBegin, pos, pNewData);
@@ -1893,7 +1892,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
 
     mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
 
-    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, g_allocName_13f6b3c, 0, 0, 0, 0);
+    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, kAllocNameUI, 0, 0, 0, 0);
     if (pCfg)
         pCfg = new (pCfg) ColourCfg();
     mpColourCfg = pCfg;
@@ -2021,7 +2020,7 @@ struct AtomicInt_00e34a00 {
     AtomicInt_00e34a00(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct MessageInterface_00e34a00 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void AddRef();
     virtual void Release();
     AtomicInt_00e34a00 mnRefCount;   // +0x04
@@ -2094,7 +2093,7 @@ struct SwatchView_e34af0 {
     virtual void Release();
 };
 struct SwatchCast_e34af0 { SwatchView_e34af0* FUN_005f0ca0(); };
-extern const char g_uiAllocName_13f6b3c[];                       // 0x013f6b3c
+extern "C" const char kAllocNameUI[];                       // 0x013f6b3c
 void cAssetSwatchWidget::CreateSwatch()
 {
     ViewRecord found;
@@ -2103,7 +2102,7 @@ void cAssetSwatchWidget::CreateSwatch()
     found.m00 = 0; found.m04 = 0; found.m08 = 0;
     ((void (__thiscall*)(void*))&FUN_00b7d440)((void*)((void* (__stdcall*)(ViewRecord, int, int, int, int, ViewRecord*, ViewRecord*))&SP::PlanetImpostorManager)(mRecordKey, 0, 0, 0, 0, &alt, &found));
     if (alt.m00 != 0 && mpAsset != 0) {
-        void* mem = operator new[](0x194, g_uiAllocName_13f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x194, kAllocNameUI, 0, 0, 0, 0);
         void* view;
         if (mem != 0)
             view = new (mem) cSPUISwatchView();
@@ -2214,7 +2213,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
 // @ 0x00e362f0
 void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
-    cWindowManager* pManager = (cWindowManager*)SP_WindowManager();
+    cWindowManager* pManager = (cWindowManager*)SP::WindowManager();
     cViewer viewer;
     viewer.Construct();
     ((SP::cViewer*)&viewer)->Init(false);
@@ -2424,9 +2423,8 @@ struct VC1_s00e36890 {
     virtual void s1();
     virtual void s2();
 };
-extern "C" unsigned char g_013ef094[];      // 0x013ef094  base vtable restored by the dtor
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" unsigned char g_01481c80[];      // 0x01481c80  cUITimedTooltip vtable
-extern "C" void __cdecl FUN_00f47380(...);   // 0x00f47380  operator delete[]
 template<class T> __forceinline T& hs_bind_s00e36890(T& x) { T& r = x; return r; }
 // ---- items of slice s00e36890 end
 
@@ -2449,9 +2447,9 @@ extern "C" int __fastcall FUN_00e36890(char* self, int edx_unused, int a4)
         ((VC1_s00e36890*)(t1009))->s2();
     }
     t5 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
-    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1002)) = (int)((int)(unsigned char*)kRefCountBaseVtbl);
     if (t5 != (unsigned char)0) {
-        FUN_00f47380((unsigned int)(t1002));
+        ::operator delete[]((void*)((unsigned int)(t1002)));
     }
     t1018 = (int)(t1002);
     return (int)(t1018);

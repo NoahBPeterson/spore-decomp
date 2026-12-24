@@ -1,0 +1,7 @@
+013ef094 kRefCountBaseVtbl
+013eb844 vtbl_SlotMessage
+013eb90c vtbl_UI_BehaviorMessage
+01485378 g_zero
+01677840 gSinCosTable
+016c9058 ZERO
+016c9064 ZERO

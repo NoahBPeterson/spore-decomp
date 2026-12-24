@@ -11,9 +11,9 @@ struct System {  // defined in cmn/system.cpp
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
 }; } } }
 namespace rw { namespace audio { namespace core {
-class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
+class TimerHandle_01138ec0 {  // defined in plugins/sndplayer1.cpp
 public:
-    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+    rw::audio::core::TimerHandle_01138ec0* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 #pragma function(memcpy)
 
@@ -145,7 +145,7 @@ void* StreamPool_Create(int a1, int numStreams, int chunkSize, int a4, System_s0
     char* p = (char*)((rw::audio::core::System*)system)->Alloc(size, 0, 0x10, (EA::Allocator::ICoreAllocator*)a6);
     if (!p) return 0;
 
-    ((rw::audio::core::PlugIn_s0112_ce20*)(p + 8))->Initialize_SndPlayer1(); // PlugIn::Initialize<SndPlayer1>
+    ((rw::audio::core::TimerHandle_01138ec0*)(p + 8))->Initialize_SndPlayer1(); // PlugIn::Initialize<SndPlayer1>
 
     unsigned start = ((unsigned)(p + 0x3b)) & 0xfffffff8u;
     *(int*)(p + 4) = (int)start;

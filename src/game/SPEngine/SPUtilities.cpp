@@ -4,28 +4,25 @@
 
 #include "game/types.h"
 #include "EA/Swarm/cTransform.h"
+#include <new>
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 // unnamed retail callees and globals (address in the comment)
-extern const char    g_emptyStrC[];                                 // 0x1667bac
-extern const wchar_t gEmptyString16[];                              // 0x1667bac
 extern const wchar_t DAT_01409f64[];                                // 0x1409f64
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int UINT;
 typedef void* HWND;
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(HWND, const char*, const char*, UINT);
-void __cdecl EASTL_dealloc(void*) throw();                                // 0x00f47380
-extern const char    g_emptyStrC[];                                 // 0x1667bac
-extern const wchar_t gEmptyString16[];                              // 0x1667bac
 extern const wchar_t DAT_01409f64[];                                // 0x1409f64
+extern wchar_t gEmptyString16[];
 struct EStrC {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     void* mpAllocator;
-    EStrC() : mpBegin((char*)g_emptyStrC), mpEnd((char*)g_emptyStrC), mpCapacity((char*)g_emptyStrC + 1) {}
-    ~EStrC() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    EStrC() : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
+    ~EStrC() { if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[](mpBegin); }
 };
 int __cdecl EStrC_sprintf(EStrC* s, const char* fmt, ...);
 struct EStrWInsert {
@@ -34,7 +31,7 @@ struct EStrWInsert {
     wchar_t* mpCapacity;
     void*    mpAllocator;
     void insert(wchar_t* dst, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
-    ~EStrWInsert() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~EStrWInsert() { if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[](mpBegin); }
 };
 // ---- items of slice s006ba2f0 end
 

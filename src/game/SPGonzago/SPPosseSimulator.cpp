@@ -59,8 +59,8 @@ typedef char (__cdecl* Cmp)(int, int);
 
 // ---- items of slice s00d52e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct cGonzagoSimulator_s00b5_b540 {  // defined in SPGonzago/SPGonzagoSimulator.cpp
-    cGonzagoSimulator_s00b5_b540();  // 0x00b5b6c0
+struct cGonzagoSimulator_s00b20000 {  // defined in SPGonzago/SPGonzagoSimulator.cpp
+    cGonzagoSimulator_s00b20000();  // 0x00b5b6c0
 };
 }
 extern "C" void* __cdecl FUN_00b90bd0(void*, void*, void*, void*);
@@ -489,7 +489,7 @@ struct PosseCreature : SP::cSPCreatureAnimal {            // retail methods the 
     bool IsPosseGuest() const { return mUnknown_0xe40_0x3c[0x28] != 0; }   // +0xe68
 };
 void __cdecl FUN_00c0d3a0(SP::cSPCreatureAnimal* pCreature);   // 0x00c0d3a0, one behavior tree update
-struct PosseDisplayStrategy { void RemoveUIForPosseMember(SP::cSPCreatureAnimal* pMember); };   // 0x00d2b8f0
+struct cCreatureDisplayStrategyB_s00d2aec0 { void RemoveUIForPosseMember(void *pMember); };   // 0x00d2b8f0
 struct PosseKillInfo {                                    // cKillInfo of SPCreatureModeStrategy.cpp
     SP::cSPCreatureAnimal* mpVictim;                      // +0x00
     SP::cSPCreatureAnimal* mpAttacker;                    // +0x04
@@ -498,21 +498,21 @@ struct PosseKillInfo {                                    // cKillInfo of SPCrea
 };
 struct PosseModeStrategy {
     char mPad00[0x68];
-    PosseDisplayStrategy* mpDisplay;                      // +0x68
+    cCreatureDisplayStrategyB_s00d2aec0* mpDisplay;                      // +0x68
     void AddStat(unsigned int kind, unsigned int sub);    // 0x00d39670
     void OnCreatureEvent(unsigned int id, PosseKillInfo* pInfo);   // 0x00d39360
 };
 extern "C" PosseModeStrategy* CreatureModeStrategy() throw(...);   // 0x00d38840
 extern "C" PosseModeStrategy* g_169e294;                  // the creature mode strategy instance
-static inline PosseDisplayStrategy*& CreatureDisplayStrategy() { return CreatureModeStrategy()->mpDisplay; }
+static inline cCreatureDisplayStrategyB_s00d2aec0*& CreatureDisplayStrategy() { return CreatureModeStrategy()->mpDisplay; }
 struct PosseScenarioPlayMode {
     unsigned int ByIndex(unsigned int id);                // 0x00f19840, political id of a scenario class
     void RemoveByType(SP::cSPCreatureAnimal* pMember);    // 0x00f1b590
 };
-struct PosseUISpace { void RemovePosseUIForUFO(SP::cSPCreatureAnimal* pMember); };   // 0x00f0ef40
+struct cSPUISpace { void RemovePosseUIForUFO(void *pMember); };   // 0x00f0ef40
 struct PosseSpaceGame {
     char mPad00[0x6c];
-    PosseUISpace* mpUISpace;                              // +0x6c
+    cSPUISpace* mpUISpace;                              // +0x6c
     char mPad70[0x78 - 0x70];
     PosseScenarioPlayMode* mpScenarioPlayMode;            // +0x78
     char mPad7c[0xcc - 0x7c];
@@ -571,7 +571,7 @@ void PosseSim::RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, b
                     pPlayMode->RemoveByType(pMember);
             }
         }
-        PosseUISpace* pUISpace = g_16c7aa4->mpUISpace;
+        cSPUISpace* pUISpace = g_16c7aa4->mpUISpace;
         if (pUISpace)
             pUISpace->RemovePosseUIForUFO(pMember);
     } else if (bKilled && !bTakesNoSlot && pMember->mbDead) {
@@ -716,7 +716,7 @@ void** partition(void** first, void** last, int pivot, char (__cdecl* pred)(int,
 PosseSim* PosseSim::Init()
 {
     PosseSim* self = this;
-    ((SP::cGonzagoSimulator_s00b5_b540*)self)->SP::cGonzagoSimulator_s00b5_b540::cGonzagoSimulator_s00b5_b540();  // SP::cGonzagoSimulator::cGonzagoSimulator (0x00b5b6c0)
+    ((SP::cGonzagoSimulator_s00b20000*)self)->SP::cGonzagoSimulator_s00b20000::cGonzagoSimulator_s00b20000();  // SP::cGonzagoSimulator::cGonzagoSimulator (0x00b5b6c0)
     *(void**)((char*)self + 0x18) = 0;
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)self = (void*)g_147b810;

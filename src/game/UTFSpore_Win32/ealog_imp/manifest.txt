@@ -1,12 +1,12 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?do_copy@CopyImpl@@SAPAV?$AutoRefCount@VIUnknown32@COM@EA@@@EA@@PBV23@0PAV23@@Z  006782c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?ShouldLog@LogServerState@Trace@EA@@QAEHI@Z  00697b80  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ?RefreshAsserts@LogManager@Trace@EA@@QAEXXZ  00697bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?RefreshAsserts@TraceServer@Trace@EA@@QAEXXZ  00697bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?InitDefaults@ServerDefaults_s697c40@Trace@EA@@QAEXXZ  00697c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogManager@Trace@EA@@QAE@XZ  00697e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ??1LogManager@Trace@EA@@UAE@XZ  00697ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0TraceServer@Trace@EA@@QAE@XZ  00697e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ??1TraceServer@Trace@EA@@UAE@XZ  00697ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?GetLogManager@Trace@EA@@YAPAUILogManager@12@XZ  00697fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ?SetNames@LogManager@Trace@EA@@QAEXPB_W00@Z  00698030  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?SetNames@TraceServer@Trace@EA@@QAEXPB_W00@Z  00698030  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?SetFlags@LogFormatterFancy@Trace@EA@@QAEXG@Z  009233e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?IsFiltered@LogFilterGroupLevels@Trace@EA@@UBE_NABVLogRecord@23@@Z  009233f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Release@LogFilterGroupLevels@Trace@EA@@UAEHXZ  00923440  /O2 /MD /Gy /TP /Isrc/game/include

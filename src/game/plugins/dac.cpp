@@ -6,6 +6,7 @@
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+#include <new>
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Ctx {
@@ -79,7 +80,7 @@ static inline void Release(void* p)
     void (__stdcall* volatile f)(void*) = (void(__stdcall*)(void*))((void**)vt)[2];
     f(p);
 }
-struct Ctx_s0113_cea0 {
+struct MixerTimer {
     uint8_t b[0x800];
 
     // callees (other TUs)
@@ -171,7 +172,7 @@ extern int gFoundLayouts_0113d7b0[];                // 0x016e6308
 #include "sse_helpers.h"
 
 // Declarations the functions below use (from _at_01130000.cpp).
-extern uint8_t g_vtbl_014bc0fc[];
+extern "C" unsigned char g_14bc0fc[];
 
 extern uint8_t g_vtbl_014c2fa8[];
 
@@ -182,7 +183,6 @@ extern uint8_t g_vtbl_014c2fa8[];
 // ===========================================================================
 
 // other-TU callees (address in the comment)
-void op_delete(void*);
 
 // @ 0x0113cdd0
 uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
@@ -190,9 +190,9 @@ uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
     Ctx* c = (Ctx*)W(this, 0x40);
     P(this, 0) = g_vtbl_014c2fa8;
     c->Ctor11547b0();
-    P(this, 0) = g_vtbl_014bc0fc;
+    P(this, 0) = g_14bc0fc;
     if (param_2 & 1)
-        op_delete(this);
+        ::operator delete[](this);
     return (uint8_t*)this;
 }
 
@@ -219,7 +219,7 @@ struct C_0113ce00 { void FUN_0113ce00(); };
 
 struct C_01154fa0 { void FUN_01154fa0(); };
 
-struct C_01154fb0 { void FUN_01154fb0(); };
+struct ProfilerLayout { void End(); };
 
 // @ 0x0113cea0
 extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
@@ -253,7 +253,7 @@ extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
                 *(int*)g_016e7ba4 = (int)((int)(*(int*)g_016e7ba4) + t1022);
             }
             t1023 = (int)((int)(*(int*)g_016e6300));
-            ((C_01154fb0*)(t1023))->FUN_01154fb0();
+            ((ProfilerLayout*)(t1023))->End();
         }
     }
     t1028 = (int)(t1004);
@@ -262,7 +262,7 @@ extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
 }
 
 // @ 0x0113d7b0
-bool Ctx_s0113_cea0::FUN_0113d7b0()
+bool MixerTimer::FUN_0113d7b0()
 {
     Dac_0113d7b0* const dac = (Dac_0113d7b0*)this;
     DeviceCaps_0113d7b0 caps;
@@ -323,7 +323,7 @@ struct Dac_0113d930 {
 struct DeviceId_0113d930 {
     uint32_t mWords[4];
 };
-static __forceinline bool OpenDevice_0113d930(Ctx_s0113_cea0* self, Dac_0113d930* dac, DeviceId_0113d930& id)
+static __forceinline bool OpenDevice_0113d930(MixerTimer* self, Dac_0113d930* dac, DeviceId_0113d930& id)
 {
     if (FUN_0120ba6a(g_14f8eb4, &id) < 0)
         return false;
@@ -340,7 +340,7 @@ static __forceinline bool OpenDevice_0113d930(Ctx_s0113_cea0* self, Dac_0113d930
     return ((Ctx*)dac->mpOwner)->FUN_0113cd80((uint8_t*)&id.mWords[2]) || self->FUN_0113d7b0();
 }
 // @ 0x0113d930
-bool Ctx_s0113_cea0::FUN_0113d930()
+bool MixerTimer::FUN_0113d930()
 {
     Dac_0113d930* const dac = (Dac_0113d930*)this;
     DeviceId_0113d930 id;
@@ -352,8 +352,12 @@ bool Ctx_s0113_cea0::FUN_0113d930()
         return false;
     }
     dac->mpOwner->mTime.Set(FUN_0113ccf0((uint8_t*)&id.mWords[2]));
-    ((Ctx_s0113_cea0*)dac->mpOwner)->M11547e0();
+    ((MixerTimer*)dac->mpOwner)->M11547e0();
     return true;
 }
 // globals this file uses, with the values the game starts with
 void* g_16e6308[1];  // 0x016e6308
+
+// Globals this file owns
+extern "C" unsigned char g_016e6300[4] = {0};   // 0x016e6300
+extern "C" unsigned char g_016e7ba4[4] = {0};   // 0x016e7ba4

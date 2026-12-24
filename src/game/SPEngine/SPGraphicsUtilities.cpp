@@ -11,6 +11,8 @@
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
 #include "EA/Messaging/Server.h"
+struct MsgHolder_s00618150;
+namespace SP { namespace Pollen { void SetMessageString8(MsgHolder_s00618150 *, int, char const *); }}
 void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
@@ -124,7 +126,6 @@ extern IPropList* sAppProperties;                              // 0x015fd918
 struct MsgRC {
     void* vftable; volatile int refCount; char pad[0x28]; unsigned mId; char pad2[4]; unsigned mRCFlags;
 };
-void __cdecl SetMessageString8(MsgRC* m, int idx, const char* s);   // 0x00618bd0
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c24a0
@@ -493,7 +494,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 msg.vftable = vtbl_SlotMessage;
                 msg.mRCFlags = 0;
                 msg.mId = 0x58b8059;
-                SetMessageString8(&msg, 0, path.mpBegin);
+                SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)&msg, 0, path.mpBegin);
                 SP::MessageServer()->MessageSend(msg.mId, &msg, 0);
                 ((SlotMessage*)&msg)->Destruct();
             }

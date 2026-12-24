@@ -76,11 +76,11 @@ void* BannerRoot::GetSort() {
 
 namespace SP {
 class cPlanetRecord_s0102_5840;
-class cStarManager_s0102_5840 {
+class HashOwner {
  public:
   cPlanetRecord_s0102_5840* GetPlanetRecord(unsigned int id);  // 0x00BA6DC0
 };
-cPlanetRecord_s0102_5840* cStarManager_s0102_5840::GetPlanetRecord(unsigned int id) {
+cPlanetRecord_s0102_5840* HashOwner::GetPlanetRecord(unsigned int id) {
   return (cPlanetRecord_s0102_5840*)((BannerList*)this)->FUN_00ba6dc0((unsigned)id);
 }
 }

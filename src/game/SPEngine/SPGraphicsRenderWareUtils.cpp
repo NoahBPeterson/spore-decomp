@@ -10,12 +10,12 @@
 
 // unnamed retail callees and globals (address in the comment)
 void* operator new[](unsigned int size, char const* name, int a, unsigned int b, char const* c, int d); // 0x00f473a0
-extern "C" void  __cdecl opnew3(void* p, int a, unsigned int n);           // @ 0x11e073e
 extern "C" void* __cdecl FUN_011f34a0(void* p, int a, int b);             // @ 0x11f34a0
 extern "C" void* __cdecl Raster_Initialize(void* p, int a, int b, int c, int d, int e); // @ 0x11efeb0
 extern "C" void* __cdecl GetD3DCAPS9();                                   // @ 0x11f8af0
 #include <new>
 #include <stdlib.h>
+class cSPMemPool { public: void* LockedAligned(int, int, int, int, int, int, int, int); };
 namespace rw { namespace graphics { class CompiledState; }}
 struct State_s011eec00;
 rw::graphics::CompiledState * CompiledState_D3D9Initialize(rw::graphics::CompiledState **, State_s011eec00 const *, State_s011eec00 const *);
@@ -29,16 +29,13 @@ void * m012046f0(Tree **, int, unsigned int, unsigned int, void const *, int, in
 void operator delete[](void*);  // 0x00f47380
 
 struct E8 { int a, b; E8() {} E8(int x, int y) : a(x), b(y) {} ~E8(); };
-struct D1 { E8 v[4]; };
+struct ResourceDesc8 { E8 v[4]; };
 struct D2 { E8 v[4]; };
 E8::~E8() {}   // 0xc2e4e0
-struct SPMemPoolStub {
-void* LockedAligned(unsigned int size, unsigned int align, int a, int b, int c, int d, int e, int f); // @ 0x928a30
-};
-extern "C" extern SPMemPoolStub* g_pSPMemPool;                            // 0x016c8b44
-D1 __cdecl FUN_011f0220(int a, int b, int c, int d, int e);    // @ 0x11f0220 (returns descriptor by value)
-D1 __cdecl FUN_011f9e50(int a, int b);                         // @ 0x11f9e50
-D1 __cdecl FUN_011eec00(int a, int b);                         // @ 0x11eec00
+extern "C" extern cSPMemPool* g_pSPMemPool;                            // 0x016c8b44
+ResourceDesc8 __cdecl FUN_011f0220(int a, int b, int c, int d, int e);    // @ 0x11f0220 (returns descriptor by value)
+ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(unsigned int a, unsigned int b);                         // @ 0x11f9e50
+ResourceDesc8 __cdecl FUN_011eec00(int a, int b);                         // @ 0x11eec00
 struct Raster {
     void D3D9GetStreamedMipLevelSize(void* p, int b);          // @ 0x11f0270
 };
@@ -69,10 +66,10 @@ static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 extern "C" void* __fastcall FUN_011f3220(void* p);   // 0x011f3220 (ecx = the descriptor)
 
 // @ 0x00761280
-D1 __cdecl FUN_00761280(int n)
+ResourceDesc8 __cdecl FUN_00761280(int n)
 {
     // stride descriptor: 4 bytes per element, n*3+6 elements
-    D1 d;
+    ResourceDesc8 d;
     d.v[0] = E8((n * 3 + 6) * 4, 4);
     return d;
 }
@@ -125,7 +122,7 @@ extern SP::Alloc16c8b44_s0076_1dc0* g_alloc_s0076_1dc0;
 void* __cdecl FUN_011f3c40(void* p);
 
 // @ 0x00761380
-unsigned int __cdecl FUN_00761380()
+unsigned int __cdecl GetCamera()
 {
     D4_s0076 d = FUN_00761340();
     int local[4];
@@ -141,7 +138,7 @@ void* __cdecl SP_CreateRaster(int w, int h, int levels, int fmt, int flags)
     // unless the device supports auto mip generation, force the fmt through the no-mip path
     if (!(*(unsigned int*)((char*)caps + 0xc) & 0x40000000))
         fmt &= 0xfffffdff;
-    D1 d = FUN_011f0220(w, h, levels, fmt, flags);
+    ResourceDesc8 d = FUN_011f0220(w, h, levels, fmt, flags);
     int local[4];
     void* mem = g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
@@ -208,7 +205,7 @@ void* __cdecl FUN_00761500(int a, int b, int c, int d, KDTreeDesc* out)
 // @ 0x00761650
 extern "C" void* __cdecl VectorDescr(int n) throw(...)
 {
-    D1 d = FUN_00761280(n);
+    ResourceDesc8 d = FUN_00761280(n);
     int local[4];
     local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
@@ -218,7 +215,7 @@ extern "C" void* __cdecl VectorDescr(int n) throw(...)
 // @ 0x007616f0
 void* __cdecl FUN_007616f0(int a, int b)
 {
-    D1 d = FUN_011f9e50(a, b);
+    ResourceDesc8 d = BuildStateGetResourceDescriptor(a, b);
     int local[4];
     local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
@@ -228,7 +225,7 @@ void* __cdecl FUN_007616f0(int a, int b)
 // @ 0x007617a0
 extern "C" void* __cdecl FUN_007617a0(int a) throw(...)
 {
-    D1 d = FUN_011eec00(a, a);
+    ResourceDesc8 d = FUN_011eec00(a, a);
     int local[4];
     local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
@@ -331,13 +328,13 @@ void* __cdecl FUN_00761c00()
 {
     void* r = SP_CreateRaster(8, 8, 1, 8, 0x15);
     char buf[0x100];
-    opnew3(buf, 0, 0x100);
+    memset(buf, 0, 0x100);
     ((Raster*)r)->D3D9GetStreamedMipLevelSize(buf, 0);
     return r;
 }
 
 // Declarations the functions below use (from _at_00760000.cpp).
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 
@@ -380,7 +377,7 @@ void __stdcall FUN_00761cc0(void** arr)
     do {
         void* p = arr[i];
         if (p)
-            ((::MemPool*)g_alloc)->Release((int)(p));
+            ((::LightMemPool*)g_alloc)->Release((int)(p));
         i++;
     } while (i < 4);
 }
@@ -402,7 +399,7 @@ extern float g_neg1;
 
 extern float g_two;
 
-extern float g_one;
+float g_one = 1.0f;  // 0x015695f8
 
 // @ 0x00761f90
 void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
@@ -498,7 +495,7 @@ Obj62250::~Obj62250()
     if (held == 0) {
         void* p = (void*)d.a[1];
         FUN_011fb220(p);
-        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(p));
+        ((::LightMemPool*)g_alloc_s0076_1dc0)->Release((int)(p));
     }
 }
 

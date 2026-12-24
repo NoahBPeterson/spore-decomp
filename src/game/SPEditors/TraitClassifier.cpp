@@ -25,6 +25,8 @@ extern "C" double __cdecl fabs(double);
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Variant.h"
 #include <intrin.h>
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
+#include "EA/Hash/HashString.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -33,7 +35,6 @@ void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x004
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
-extern wchar_t g_emptyWStr[];   // 0x01667bac
 
 // ---- items of slice s0056a7b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cID { uint32_t cls; uint32_t type; };
@@ -94,16 +95,16 @@ struct WString {
     void FreeBuffer();                // @ 0x004237d0
     static wchar_t kEmpty[];          // 0x01667bac
 };
-struct WStrB {
+struct TwoPtr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    WStrB() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }
-    ~WStrB() { FreeBuffer(); }
+    TwoPtr() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }
+    ~TwoPtr() { FreeBuffer(); }
     void Init();                      // @ 0x0045dac0
     void FreeBuffer();                // @ 0x004237d0
 };
 struct AnnotN {                       // cAnnotation with the inline default ctor
     float value;
-    WStrB str;
+    TwoPtr str;
     AnnotN() {}
 };
 struct Annot {
@@ -285,7 +286,7 @@ struct PListRefCall {
     PListRefCall() : mpObject(0) { if (mpObject) mpObject->AddRef(); }
     ~PListRefCall() { if (mpObject) mpObject->Release(); }
     PList* get() const { return mpObject; }
-    PList** AsPointer();   // @ 0x0041d870
+    PList *AsPointer();   // @ 0x0041d870
     SP::cPropertyList** AsBasePointer() { return (SP::cPropertyList**)AsPointer(); }
 };
 class cPropertyManager_s0056_b680 {
@@ -867,14 +868,14 @@ namespace Traits {
   eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_052b27b5*> MakeFactory_052b27b5();   // 0x56eab0
   eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_052c812a*> MakeFactory_052c812a();   // 0x56eb30
   eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_052c8ca5*> MakeFactory_052c8ca5();   // 0x56ebb0
-  struct cClassifierRegistry_s0056_df80 {
+  struct AssetTable {
     FactoryMap mFactories;   // +0x0
-    bool RegisterFactories();
+    bool Rebuild();
   };
 }}
 // @ 0x0056df80
 namespace SP { namespace Traits {
-bool cClassifierRegistry_s0056_df80::RegisterFactories()
+bool AssetTable::Rebuild()
 {
   mFactories.insert(MakeFactory_0227f195());
   ScratchSlots_s0056_df80<4>();
@@ -1037,9 +1038,8 @@ struct ElemVec {
     }
     void DoInsertValue(ElemI* position, const ElemI& value);
 };
-struct Pair8 { uint32_t a; uint32_t b; };
 inline bool LessU32(uint32_t a, uint32_t b) { return a < b; }
-Pair8* LowerBoundPair(Pair8* first, Pair8* last, const Pair8* key);   // @ 0x005701b0
+KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* key);   // @ 0x005701b0
 struct OuterVec {                       // eastl::vector<pair<uint, vector_set<uint>>>
     void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAlloc;
     void DoDestroyValues();             // 0x00553fb0
@@ -1098,7 +1098,6 @@ virtual void v1();
 virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
-IObjectService* ObjectError();       // 0x008de1a0 (cdecl)
 struct Meta : SP::Pollen::PollinatorAssetMetadata {
     int64_t GetAssetKey();           // @ 0x005508a0 (thiscall, edx:eax)
     const wchar_t* GetName();        // @ 0x00550880 (thiscall)
@@ -1128,7 +1127,6 @@ struct WStrSrc_s0056_c570 {                      // weight + description string 
 };
 int WStr_Format(WStr_s0056_c570* s, const wchar_t* fmt, ...);                                    // 0x0041e050
 Meta* GetModelInfo(PListRefInline_s0056_c570* r);   // 0x00421f60 (cdecl)
-uint32_t FNV1Hash(const void* data, uint32_t length, uint32_t hash);  // 0x00932E50
 struct cAuthorClassifier {
 virtual void v0();
 virtual void v1();
@@ -1588,6 +1586,7 @@ float cAnnotatedFeatureVector::Add(const cID_s0056_a7b0& id, Annot a)
         return 0.0f;
     }
 }
+extern wchar_t gEmptyString16[];
 
 // @ 0x0056afc0
 WStrHolder* WStrHolder::InitEmpty()
@@ -1597,7 +1596,7 @@ WStrHolder* WStrHolder::InitEmpty()
     pStr->mpBegin = 0;
     pStr->mpEnd = 0;
     pStr->mpCapacity = 0;
-    pStr->mpBegin = g_emptyWStr;
+    pStr->mpBegin = gEmptyString16;
     pStr->mpEnd = pStr->mpBegin;
     pStr->mpCapacity = pStr->mpBegin + 1;
     return this;
@@ -1994,6 +1993,7 @@ bool cTextureTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* f
     }
     return p30;
 }
+namespace EA { namespace ResourceMan { Manager* GetManager(); } }
 
 // @ 0x0056c570
 bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_c570* features)
@@ -2001,13 +2001,13 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Key12 f;
             f.field0 = 0x518af1d;
             int64_t k = p->GetAssetKey();
-            f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
+            f.field1 = EA::Hash::FNV1((const uint8_t *)&k, 8, 0x811c9dc5);
             features->add(f, 100.0f);
         }
     }
@@ -2020,13 +2020,13 @@ bool cAuthorClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s00
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
             f.field0 = 0x518af1d;
             int64_t k = p->GetAssetKey();
-            f.field1 = FNV1Hash(&k, 8, 0x811c9dc5);
+            f.field1 = EA::Hash::FNV1((const uint8_t *)&k, 8, 0x811c9dc5);
             WStrSrc_s0056_c570 d;
             ScratchSlots<28>();
             WStr_Format(&d.str, L"(%ls) %ls", GetName(), p->GetName());
@@ -2043,7 +2043,7 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Key12 f;
@@ -2068,7 +2068,7 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
@@ -2097,7 +2097,7 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Key12 f;
@@ -2118,7 +2118,7 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
     PListRefInline_s0056_c570 ref;
-    if (ObjectError()->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
+    if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Feature_s0056_c570 f;
@@ -2645,15 +2645,15 @@ Obj_00570140& Obj_00570140::Match_00570140(const Obj_00570140& rhs)
 }
 
 // @ 0x005701b0
-Pair8* LowerBoundPair(Pair8* first, Pair8* last, const Pair8* key)
+KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* key)
 {
     int n = (int)(last - first);
     ScratchSlots<1>();
     while (n > 0) {
-        Pair8* it = first;
+        KeyPair* it = first;
         int half = n >> 1;
         it = it + half;
-        if (LessU32(it->a, key->a)) {
+        if (LessU32(it->mKey, key->mKey)) {
             it = it + 1;
             first = it;
             n = n - (half + 1);
@@ -2947,3 +2947,6 @@ template eastl_s00553_cc0::pair<eastl_s00553_cc0::vector_set<uint32_t>::iterator
 // @ 0x005540d0
 template uint32_t eastl_s00553_cc0::vector_set<uint32_t>::erase(const uint32_t&);
 // ---- items of slice s00553cc0 end
+
+// Globals this file owns
+const float kAddEpsilon = 1.5258789e-05f;   // 0x013f4b68

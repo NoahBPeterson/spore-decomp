@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
 extern "C" char g_1457fd8[];
 extern "C" char g_1457d58[];                 // 0x01457d58 vtbl_Swarm::SurfaceDecals
 
@@ -30,6 +29,9 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+extern "C" char vtbl_GmeIComponent[];
+extern "C" void* const kRefCountBaseVtbl[];
+extern float const kMinusOne;
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
     void FUN_00a6f010(unsigned int);  // 0x00a6f010
 };
@@ -433,7 +435,6 @@ extern SwarmElem* __cdecl AllocCopyRange(unsigned count, SwarmElem* first, Swarm
 // ---- items of slice s00a86b30 end
 
 // ---- items of slice s00a85c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13f21d4[];
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
@@ -843,8 +844,8 @@ void cComponentBaseSub::Destruct()
     char* begin = *(char**)vec;
     if (begin && ((int*)begin)[-1] != 0)
         operator delete(begin);
-    *(void**)(p + 0x04) = g_13f21d4;
-    *(void**)(p + 0x08) = g_13ef094;
+    *(void**)(p + 0x04) = vtbl_GmeIComponent;
+    *(void**)(p + 0x08) = ((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x00a84460
@@ -1048,7 +1049,7 @@ void __fastcall Cfg::Release()
         operator delete[](this->arr28);
     if (this->arr14 != 0 && *(int32_t*)((char*)this->arr14 - 4) != 0)
         operator delete[](this->arr14);
-    *(void**)this = (void*)g_13ef094;
+    *(void**)this = (void*)((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x00a84f00
@@ -1189,7 +1190,7 @@ void __fastcall Sim::Sample()
 }
 
 struct Object_00a853b0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00a853b0 {
     int mnRefCount;   // +0x08
@@ -1216,7 +1217,6 @@ struct Transform_00a853b0 {
     Rotation_00a853b0 mRotation;
     Transform_00a853b0() : mFlags(0), mModCount(0), mOffset(kOrigin_00a853b0), mScale(1.0f), mRotation(kIdentity_00a853b0) {}
 };
-extern const float kMaxTime_00a853b0;   // 0x013eb1bc
 struct Limits_00a853b0 {
     float x, y, z;
     Limits_00a853b0(float value) : x(value), y(value), z(value) {}
@@ -1242,7 +1242,7 @@ Sim_00a853b0::Sim_00a853b0(void* cfg)
       mVelocityX(0.0f),
       mVelocityY(0.0f),
       mVelocityZ(0.0f),
-      mLimits(kMaxTime_00a853b0),
+      mLimits(kMinusOne),
       m68(-1)
 {
 }
@@ -1412,7 +1412,7 @@ void __fastcall Heap5::Release()
         operator delete[](this->p48);
     if (this->p34 != 0 && *(int32_t*)((char*)this->p34 - 4) != 0)
         operator delete[](this->p34);
-    *(void**)this = (void*)g_13ef094;
+    *(void**)this = (void*)((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x00a85c00
@@ -1611,7 +1611,7 @@ void cDistributeSimulator::SetEmitterFlags(bool on)
 // @ 0x00a86120
 cDistributeSimulator::cDistributeSimulator(uint32 desc)
 {
-    mVtbl04 = (int)g_13ef094;
+    mVtbl04 = (int)((char*)kRefCountBaseVtbl);
     pad08 = 0;
     mVtbl00 = (int)g_1458130;
     mVtbl04 = (int)g_145812c;
@@ -1656,8 +1656,8 @@ void* cDistributeSimulator::Destroy(uint32 flags)
     }
     if (mpRef88 != 0)
         (*(void(__thiscall**)(cIRefObj*))(*(uint32*)mpRef88 + 4))(mpRef88);
-    mVtbl00 = (int)g_13f21d4;
-    mVtbl04 = (int)g_13ef094;
+    mVtbl00 = (int)vtbl_GmeIComponent;
+    mVtbl04 = (int)((char*)kRefCountBaseVtbl);
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -1766,3 +1766,6 @@ char g_default_matrix[40];  // 0x01678188
 
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"
+
+// Globals this file owns
+RandomLCG g_sRandom;   // 0x016778dc

@@ -57,8 +57,8 @@ class RefCountVTemplate_s005c_7500 {
  public:
   RefCountVTemplate_s005c_7500() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s005c_7500() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -67,8 +67,8 @@ namespace COM {
 class IUnknown32_s005c_7500 {
  public:
   ~IUnknown32_s005c_7500() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
 };  // namespace COM
 }
 }

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/LoadSaveHelp.h"
 namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
 namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
 namespace SP { struct cDataSerializerGeneric; }
@@ -122,21 +123,17 @@ namespace Simulator {
 void ReadText_00693090(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00694f00(char* pBuffer, void* pData);
 }
 namespace Simulator {
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
@@ -145,7 +142,6 @@ namespace Simulator {
 bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);
@@ -154,7 +150,6 @@ namespace Simulator {
 void ReadText_006930b0(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00694fc0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 }
@@ -180,7 +175,6 @@ namespace Simulator {
 void ReadText_00693150(const string8_s0132_0f20& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00695080(char* pBuffer, void* pData);
 }
 namespace Simulator {
 bool Read_00c95780(ISerializerReadStream* pStream, void* pData);
@@ -198,25 +192,25 @@ namespace Simulator {
 template<typename T> bool ToXmlT(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-#define U32_ATTR   Read4<uint64_t>, Write4<uint64_t>, ReadText_00692ff0, WriteText_00694ee0, Valid<TU64>, ToXmlT<TU64>
+#define U32_ATTR   Read4<uint64_t>, Write4<uint64_t>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, Valid<TU64>, ToXmlT<TU64>
 }
 namespace Simulator {
-#define S16_ATTR   Read4<int16_t>, Write4<int16_t>, ReadText_00693090, WriteText_00694f00, Valid<TShort>, ToXmlT<TShort>
+#define S16_ATTR   Read4<int16_t>, Write4<int16_t>, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Valid<TShort>, ToXmlT<TShort>
 }
 namespace Simulator {
-#define FLOAT_ATTR Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0, Valid<TFloat>, ToXmlT<TFloat>
+#define FLOAT_ATTR Read_00ac8750, Write_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Valid<TFloat>, ToXmlT<TFloat>
 }
 namespace Simulator {
-#define DOUBLE_ATTR Read4<double>, FUN_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, ToXmlT<TDouble>
+#define DOUBLE_ATTR Read4<double>, FUN_00ac88f0, ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, Valid<TDouble>, ToXmlT<TDouble>
 }
 namespace Simulator {
 #define U8_ATTR    Read_00bb9cd0, Write_00bb9d00, ReadText_00693050, WriteText_00694f60, Valid<TU8>, ToXmlT<TU8>
 }
 namespace Simulator {
-#define KEY_ATTR   Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Valid<TKey>, ToXmlT<TKey>
+#define KEY_ATTR   Read_00ae3430, Write_00ae3450, ReadText_00693150, (Simulator::WriteTextFunction_t)&FormatColorRGB, Valid<TKey>, ToXmlT<TKey>
 }
 namespace Simulator {
-#define SPECIES_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, WriteText_00692fb0, Valid<TSpecies>, ToXmlT<TSpecies>
+#define SPECIES_ATTR Read_00c95780, Write_00c6adc0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Valid<TSpecies>, ToXmlT<TSpecies>
 }
 namespace Simulator {
 extern "C" void FUN_00b8f8b0(Attribute* pAttr) throw(...);                                   // 0x00b8f8b0  setDefault of mAlphaModel
@@ -260,45 +254,45 @@ void InitModelAttributes()
 {
     {
         Attribute a("mModelIDLOD0", 0x384448b, 0x7c, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32);
+                    ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Valid<TU64>, Simulator::ToXmlUint32);
         sModelAttributes[0] = a;
     }
     {
         Attribute a("mModelIDLOD1", 0x384448c, 0x80, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32);
+                    ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Valid<TU64>, Simulator::ToXmlUint32);
         sModelAttributes[1] = a;
     }
     {
         Attribute a("mModelIDLOD2", 0x384448f, 0x84, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32);
+                    ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Valid<TU64>, Simulator::ToXmlUint32);
         sModelAttributes[2] = a;
     }
     {
         Attribute a("mModelIDLOD3", 0x3844491, 0x88, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32);
+                    ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Valid<TU64>, Simulator::ToXmlUint32);
         sModelAttributes[3] = a;
     }
     {
         Attribute a("mAlphaModel", 0x5ada0bb, 0x8c, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32,
+                    ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Valid<TU64>, Simulator::ToXmlUint32,
                     FUN_00b8f8b0);
         sModelAttributes[4] = a;
     }
     {
         Attribute a("mBaseRadius", 0x5ad9efa, 0x94, Read4<double>, FUN_00ac88f0,
-                    ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, Simulator::ToXmlFloat,
+                    ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, Valid<TDouble>, Simulator::ToXmlFloat,
                     FUN_00b8f8d0);
         sModelAttributes[5] = a;
     }
     {
         Attribute a("mCanopyRadius", 0x5ad9f00, 0x98, Read4<double>, FUN_00ac88f0,
-                    ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, Simulator::ToXmlFloat,
+                    ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, Valid<TDouble>, Simulator::ToXmlFloat,
                     FUN_00b8f8f0);
         sModelAttributes[6] = a;
     }
     {
         Attribute a("mHeight", 0x5ad9f03, 0x9c, Read4<double>, FUN_00ac88f0,
-                    ReadText_006930b0, WriteText_00694fc0, Valid<TDouble>, Simulator::ToXmlFloat,
+                    ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, Valid<TDouble>, Simulator::ToXmlFloat,
                     FUN_00b8f910);
         sModelAttributes[7] = a;
     }

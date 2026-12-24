@@ -176,7 +176,7 @@ bool __cdecl FUN_009b0120(creature_instance_data_s009afda0* c) {
 }
 
 // @ 0x009B01E0  cubic smoothstep / blend
-float __cdecl FUN_009b01e0(float a, float b, float t) {
+float __cdecl SmoothBlend(float a, float b, float t) {
   float d = b - a;
   if ((float)fabs(d) < 1.1754944e-38f) {
     if (a >= t)
@@ -376,7 +376,7 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
     if (dot < 0.7f) {
         if (dot < -0.3f) {
             if (dot < -0.5f) {
-                float t = FUN_009b01e0(-1.0f, -0.5f, dot);
+                float t = SmoothBlend(-1.0f, -0.5f, dot);
                 t = (1.0f - t * 0.8f) - dot;
                 tmp[0] = rot[0] * t + dir[0];
                 tmp[1] = rot[1] * t + dir[1];
@@ -392,7 +392,7 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
                 dir[0] = r[0]; dir[1] = r[1]; dir[2] = r[2];
             }
         } else {
-            float t = FUN_009b01e0(-0.3f, 0.7f, dot);
+            float t = SmoothBlend(-0.3f, 0.7f, dot);
             float k = (t * 0.5f + 0.2f) - dot;
             tmp[0] = rot[0] * k + dir[0];
             tmp[1] = rot[1] * k + dir[1];
@@ -770,3 +770,8 @@ static __inline void push_unique(int* arr, uint32_t* count, int value)
 }
 
 }  // namespace nSPCreatureAnim
+
+// Globals this file owns
+int DAT_01550a6c = 1;   // 0x01550a6c
+int g_adjustFrameEnabled = 1;   // 0x01550a70
+const float DAT_01550bec = 0.7f;   // 0x01550bec

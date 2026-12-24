@@ -154,7 +154,7 @@ namespace EA {
 namespace UTFWin {
 class IWinProc_s005e_e480 : public COM::IUnknown32_s005e_e480 {
  public:
-  virtual int GetEventFlags();
+  virtual int GetEventFlags() = 0;
   virtual bool DoMessage(IWindow_s005e_e480* window, const Message_s005e_e480& message) = 0;
 };
 }
@@ -289,7 +289,7 @@ namespace SP {
 class cSPEditorEconomy_s005e_e480;
 }
 namespace SP {
-class cCollectableItems_s005e_e480;
+class SwatchInfo;
 }
 namespace SP {
 struct cSPPaletteInfo_s005e_e480 {
@@ -299,7 +299,7 @@ struct cSPPaletteInfo_s005e_e480 {
   int mRefCount;                            // +0x4
   cSPEditorEconomy_s005e_e480* mEconomy;               // +0x8
   uint32_t mPad0c;
-  cCollectableItems_s005e_e480* mCollectableItems;     // +0x10
+  SwatchInfo* mCollectableItems;     // +0x10
   uint32_t mPad14;
   wchar_t mCurrencyChar;                    // +0x18
   uint32_t mPad1c[4];
@@ -307,12 +307,12 @@ struct cSPPaletteInfo_s005e_e480 {
 };
 }
 namespace SP {
-class cSPPaletteItem_s005e_e480 : public EA::RefCountVTemplate_s005e_e480<int>, public EA::COM::IUnknown32_s005e_e480 {
+class cPaletteFilter : public EA::RefCountVTemplate_s005e_e480<int>, public EA::COM::IUnknown32_s005e_e480 {
  public:
   virtual int AddRef();
   virtual int Release();
-  bool IsUnlocked(cCollectableItems_s005e_e480* items);   // 0x005c6630
-  bool IsNew(cCollectableItems_s005e_e480* items);        // 0x005c6670
+  bool IsUnlocked(SwatchInfo* items);   // 0x005c6630
+  bool CheckMatches(SwatchInfo* items);        // 0x005c6670
   Key_s005e_e480 mItemKey;          // +0xc
   Key_s005e_e480 mThumbnailKey;     // +0x18
 };
@@ -322,28 +322,28 @@ class cISPPaletteItemUI_s005e_e480 {
  public:
   cISPPaletteItemUI_s005e_e480() : mInterfaceID(-1) {}
   virtual ~cISPPaletteItemUI_s005e_e480() {}
-  virtual void Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info) = 0;  // +0x4
+  virtual void Init(cPaletteFilter* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info) = 0;  // +0x4
   virtual void Shutdown() = 0;                    // +0x8
   PV(3)
-  virtual cSPPaletteItem_s005e_e480* GetPaletteItem();       // +0x10
+  virtual cPaletteFilter* GetPaletteItem() = 0;       // +0x10
   virtual void Trigger();                         // +0x14
   virtual void Update(float dt);                  // +0x18
   virtual void OnRollover() = 0;                  // +0x1c
   virtual void OffRollover() = 0;                 // +0x20
-  virtual void OnMouseDown();                     // +0x24
-  virtual void OnMouseUp();                       // +0x28
+  virtual void OnMouseDown() = 0;                     // +0x24
+  virtual void OnMouseUp() = 0;                       // +0x28
   PV(11)
 
-  AutoRefCount_s005e_e480<cSPPaletteItem_s005e_e480> mPaletteItem;  // +0x4
+  AutoRefCount_s005e_e480<cPaletteFilter> mPaletteItem;  // +0x4
   int mInterfaceID;                           // +0x8
 };
 }
 namespace SP {
-class cSPPaletteItemUI_s005e_e480 : public cISPPaletteItemUI_s005e_e480, public IWinProc_s005e_e480, public EA::RefCountVTemplate_s005e_e480<int> {
+class cPaletteWidget : public cISPPaletteItemUI_s005e_e480, public IWinProc_s005e_e480, public EA::RefCountVTemplate_s005e_e480<int> {
  public:
-  cSPPaletteItemUI_s005e_e480();   // 0x005c6bf0
-  ~cSPPaletteItemUI_s005e_e480();  // 0x005c6c50
-  virtual void Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info);  // 0x005c6ca0
+  cPaletteWidget();   // 0x005c6bf0
+  ~cPaletteWidget();  // 0x005c6c50
+  virtual void Init(cPaletteFilter* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info);  // 0x005c6ca0
   virtual void Shutdown();     // 0x005c6d20
   virtual void OnRollover();   // 0x005c6f00
   virtual void OffRollover();  // 0x005c6f40
@@ -357,19 +357,19 @@ class cSPPaletteItemUI_s005e_e480 : public cISPPaletteItemUI_s005e_e480, public 
 };
 }
 namespace SP {
-class cSPPaletteItemUISelectable_s005e_e480 : public cSPPaletteItemUI_s005e_e480, public EA::Messaging::IHandlerRC_s005e_e480 {
+class cSPPaletteItemUISelectable_s005c_6340 : public cPaletteWidget, public EA::Messaging::IHandlerRC_s005e_e480 {
  public:
-  cSPPaletteItemUISelectable_s005e_e480();  // 0x005c74a0
-  virtual void Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info,
-                    uint32_t selectionGroup);  // 0x005c6f80 (+0x30)
+  cSPPaletteItemUISelectable_s005c_6340();  // 0x005c74a0
+  virtual void Init(cPaletteFilter* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info,
+                    uint32_t selectionGroup) = 0;  // 0x005c6f80 (+0x30)
   virtual void SetIsSelected(bool selected);   // +0x34
-  virtual bool IsSelected();                   // +0x38
+  virtual bool IsSelected() = 0;                   // +0x38
   virtual void OnSelected();                   // +0x3c
   virtual void OnDeselected();                 // +0x40
   virtual void Shutdown();                     // 0x005c6fd0
   virtual bool HandleMessage(uint32_t messageID, void* message);  // 0x005c6b10
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
 
   bool mSelected;             // +0x24
   uint32_t mSelectionGroup;   // +0x28
@@ -398,11 +398,11 @@ struct cPaintThemeMessage : public BehaviorMessage {
 };
 }
 namespace SP {
-class cSPPaletteItemUIOneClickPaint_s005e_e480 : public cSPPaletteItemUISelectable_s005e_e480 {
+class cSPPaletteItemUIOneClickPaint_s005e_e480 : public cSPPaletteItemUISelectable_s005c_6340 {
  public:
   cSPPaletteItemUIOneClickPaint_s005e_e480(uint32_t paintGroupId);
   cSPPaletteItemUIOneClickPaint_s005e_e480();
-  virtual void Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info);  // 0x005ee880 (SP::cSPPaletteItemUIOneClickPaint::Init)
+  virtual void Init(cPaletteFilter* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info);  // 0x005ee880 (SP::cSPPaletteItemUIOneClickPaint::Init)
   virtual void Shutdown();  // 0x005eef80 (SP::cSPPaletteItemUIOneClickPaint::Shutdown)
   virtual void Trigger();  // 0x005ee740 (SP::cSPPaletteItemUIOneClickPaint::Trigger)
   virtual void Update(float dt);
@@ -413,7 +413,7 @@ class cSPPaletteItemUIOneClickPaint_s005e_e480 : public cSPPaletteItemUISelectab
   virtual void OnDeselected();  // 0x005ef080 (SP::cSPPaletteItemUIOneClickPaint::OnDeselected)
   virtual void OnPaintThemeSelected(uint32_t paintID, uint32_t groupID, int unused);  // +0x44 0x005ee760
   virtual void SendPaintMessage();                                                    // +0x48 0x005ef130
-  virtual void SendTriggerMessage();                                                  // +0x4c
+  virtual void SendTriggerMessage() = 0;                                                  // +0x4c
   virtual bool HandleMessage(uint32_t messageID, void* message);  // 0x005eefd0 (SP::cSPPaletteItemUIOneClickPaint::HandleMessage)
 
   uint32_t mPaintGroupId;                       // +0x2c
@@ -498,7 +498,7 @@ cSPPaletteItemUIOneClickPaint_s005e_e480::cSPPaletteItemUIOneClickPaint_s005e_e4
 
 // @ 0x005ee880
 namespace SP {
-void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info)
+void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cPaletteFilter* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info)
 {
   mNewItem = false;
   mLocked = false;
@@ -528,7 +528,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
         mWinThumbnail->SetFlag(0x10, true);
       }
     }
-    if (info && item->IsNew(info->mCollectableItems)) {
+    if (info && item->CheckMatches(info->mCollectableItems)) {
       mWinNewItem = SPUIHelpers::CreateImageWindow(Key_s005e_e480(0x1249ff0f, 0x2f7d0004, 0x100d976e),
                                                    EA::Point2DT<float>(0.0f, 0.0f), window->GetParent());
       if (mWinNewItem) {
@@ -550,7 +550,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Init(cSPPaletteItem_s005e_e480* i
       SPUIHelpers::SetWindowScale_00808210(pWindow, 0.8f);
       pWindow->SetFlag(1, false);
     }
-    cSPPaletteItemUISelectable_s005e_e480::Init(item, window, a, info, mPaintGroupId);
+    cSPPaletteItemUISelectable_s005c_6340::Init(item, window, a, info, mPaintGroupId);
     mAutoHandler.Init(MessageServer(), this, kOneClickPaintMessages, 2, 0);
   }
 }
@@ -605,7 +605,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Shutdown()
   mAutoHandler.Shutdown();
   if (mSelectedLayout) mSelectedLayout->Shutdown(true);
   if (mRolloverLayout) mRolloverLayout->Shutdown(true);
-  cSPPaletteItemUISelectable_s005e_e480::Shutdown();
+  cSPPaletteItemUISelectable_s005c_6340::Shutdown();
 }
 }  // namespace SP
 
@@ -623,7 +623,7 @@ bool cSPPaletteItemUIOneClickPaint_s005e_e480::HandleMessage(uint32_t messageID,
     return false;
   }
   if (messageID == 0x47a9a20) return false;
-  return cSPPaletteItemUISelectable_s005e_e480::HandleMessage(messageID, message);
+  return cSPPaletteItemUISelectable_s005c_6340::HandleMessage(messageID, message);
 }
 }  // namespace SP
 
@@ -659,7 +659,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::OnRollover()
     IWindow_s005e_e480* pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, true);
   }
-  cSPPaletteItemUI_s005e_e480::OnRollover();
+  cPaletteWidget::OnRollover();
 }
 }  // namespace SP
 
@@ -671,7 +671,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::OffRollover()
     IWindow_s005e_e480* pWindow = mRolloverLayout->FindWindowByID(0x5caddd5, true);
     if (pWindow) pWindow->SetFlag(1, false);
   }
-  cSPPaletteItemUI_s005e_e480::OffRollover();
+  cPaletteWidget::OffRollover();
 }
 }  // namespace SP
 

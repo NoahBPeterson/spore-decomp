@@ -7,6 +7,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "game/types.h"
 #include <math.h>
+extern "C" void* const kRefCountBaseVtbl[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -19,7 +20,6 @@ extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 // unnamed retail callees and globals (address in the comment)
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
-extern void* const vtbl_13ef094;                  // 0x013ef094
 extern const float kOne_1485720;                  // 0x01485720
 extern const float k63_14321f8;                   // 0x014321f8
 extern const float k9e84;                         // 0x01679e84
@@ -55,7 +55,6 @@ struct CTrans {
 };
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
-extern void* const vtbl_13ef094;                  // 0x013ef094
 extern const float kOne_1485720;                  // 0x01485720
 extern const float k63_14321f8;                   // 0x014321f8
 extern const float k9e84;                         // 0x01679e84
@@ -137,11 +136,11 @@ struct INoiseConfig {
   virtual void* v28();
   virtual void* v2c();
 };
-struct RandPair {
+struct Pair8 {
   float mX;
   float mY;
 };
-struct Vec2 : RandPair { };
+struct Vec2 : Pair8 { };
 template <class T> struct SimpleVec {
   T* mpBegin;                                        // +0x00
   T* mpEnd;                                          // +0x04
@@ -152,13 +151,13 @@ struct RNG {
   int mState;
   void setSeed(u32 seed);
 };
-struct PairVec : SimpleVec<Vec2> {                   // 0x30 bytes
+struct VecP8 : SimpleVec<Vec2> {                   // 0x30 bytes
   char mPad0c[0x24];                                 // +0x0c
-  void InsertN(RandPair* pos, int count, const RandPair* value);   // 0x00abb820
+  void InsertN_B(Pair8 *pos, unsigned int count, Pair8 const *value);   // 0x00abb820
 };
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);  // 0x00d018d0
-PairVec gNoisePairsA;                                // 0x01679e5c
-PairVec gNoisePairsB;                                // 0x01679e8c
+VecP8 gNoisePairsA;                                // 0x01679e5c
+VecP8 gNoisePairsB;                                // 0x01679e8c
 float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi);
 struct cNoiseSource {
   char mPad00[0x10];
@@ -177,7 +176,7 @@ void* Eff::FUN_00abd970(char del)
     x = D(this, 0x18);
     if (x != 0 && D((char*)x - 4, 0) != 0)
         operator delete[]((void*)x);
-    D(this, 0) = (int)&vtbl_13ef094;
+    D(this, 0) = (int)&(*(void*const*)kRefCountBaseVtbl);
     if ((del & 1) != 0)
         operator delete[](this);
     return this;
@@ -383,7 +382,7 @@ void* __cdecl FUN_00abe010(int arg)
     int* p = (int*)operator new[](0x40, kSwarm, 0, 0, 0, 0);
     if (p != 0) {
         SV(p, 8) = 0;
-        SV(p, 4) = (int)&vtbl_13ef094;
+        SV(p, 4) = (int)&(*(void*const*)kRefCountBaseVtbl);
         SF(p, 0x28) = 0.0f;
         SF(p, 0x2c) = 0.0f;
         SF(p, 0x30) = 0.0f;
@@ -419,22 +418,22 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
   mField14 = cfg->v2c();
   if (gNoisePairsA.mpBegin == gNoisePairsA.mpEnd) {
     u32 count = (u32)(gNoisePairsA.mpEnd - gNoisePairsA.mpBegin);
-    RandPair fillValue;
+    Pair8 fillValue;
     if (count < 0x40) {
-      gNoisePairsA.InsertN(gNoisePairsA.mpEnd, 0x40 - (int)count, &fillValue);
+      gNoisePairsA.InsertN_B(gNoisePairsA.mpEnd, 0x40 - (int)count, &fillValue);
     } else {
       Fd018d0(&gNoisePairsA, 0, (int*)(gNoisePairsA.mpBegin + 0x40), (int*)gNoisePairsA.mpEnd);
     }
     count = (u32)(gNoisePairsB.mpEnd - gNoisePairsB.mpBegin);
     if (count < 0x40) {
-      gNoisePairsB.InsertN(gNoisePairsB.mpEnd, 0x40 - (int)count, &fillValue);
+      gNoisePairsB.InsertN_B(gNoisePairsB.mpEnd, 0x40 - (int)count, &fillValue);
     } else {
       Fd018d0(&gNoisePairsB, 0, (int*)(gNoisePairsB.mpBegin + 0x40), (int*)gNoisePairsB.mpEnd);
     }
     RNG rng;
     rng.setSeed(0x58);
-    RandPair minv;
-    RandPair maxv;
+    Pair8 minv;
+    Pair8 maxv;
     maxv.mX = 10.0f;
     maxv.mY = 10.0f;
     minv.mX = -10.0f;

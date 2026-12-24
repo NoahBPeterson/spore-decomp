@@ -3,6 +3,9 @@
 #include <new>
 #include "EA/Variant.h"
 #include "eastl/memory.h"
+namespace SP { class cJob; }
+struct EmptyQueue;
+EmptyQueue * GetEmptyQueueSingleton();
 namespace SP { namespace Pollen { struct FileArg; } }
 namespace SP {
 namespace Pollen {
@@ -13,7 +16,6 @@ struct PaintSystem {  // defined in SPEditors/_at_00610000.cpp
 struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
     bool Pump(void*);  // 0x0061f530
 };
-void EASTL_allocator_deallocate(void* p);
 
 typedef unsigned int size_t;
 
@@ -86,7 +88,7 @@ extern "C" S_005c9850** FUN_005c9850(S_005c9850** first, S_005c9850** last, S_00
 }
 
 // @ 0x005cf7f0
-struct S_005cf7f0 { char d[0x24]; ~S_005cf7f0() { int* p = *(int**)(d + 0x10); if (p && p[-1]) EASTL_allocator_deallocate(p); } };
+struct S_005cf7f0 { char d[0x24]; ~S_005cf7f0() { int* p = *(int**)(d + 0x10); if (p && p[-1]) operator delete[](p); } };
 extern "C" S_005cf7f0* FUN_005cf7f0(S_005cf7f0* first, S_005cf7f0* last, S_005cf7f0* dest) throw(...) {
     for (; first != last; ++first, ++dest) first->~S_005cf7f0();
     return dest;
@@ -146,10 +148,9 @@ void FDVec::DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0
 
 // @ 0x0060ebf0
 struct S0060ebf0 { void* p; int pad[3]; unsigned char fl; char pad2; unsigned short type; };
-void* __fastcall ext_0060ebf0(S0060ebf0*);
 void* __fastcall FUN_0060ebf0(S0060ebf0* s) {
     unsigned short t = s->type;
-    if (t != 0x12 && t != 0x10) return ext_0060ebf0(s);
+    if (t != 0x12 && t != 0x10) return GetEmptyQueueSingleton();
     if (s->fl & 0x30) return s->p;
     return t ? s : 0;
 }
@@ -222,11 +223,11 @@ extern "C" void* do_copy(void* first, void* last, void* result) {
 // @ 0x00633890
 struct PhotoSavedArg;  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
 struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
-    bool FUN_00633560(PhotoSavedArg*);  // 0x00633560
+    bool LoadThumbnail_(SP::cJob &);  // 0x00633560
 };
 struct C_00633890_00633560 {};
 void FUN_00633890(int a, C_00633890_00633560* p) {
-    ((cSPPlayModePhotoBrowser_s0063_2780*)p)->FUN_00633560((PhotoSavedArg*)a);
+    ((cSPPlayModePhotoBrowser_s0063_2780*)p)->LoadThumbnail_(*(SP::cJob*)((PhotoSavedArg*)a));
 }
 
 // @ 0x0064f890
@@ -295,7 +296,7 @@ void __stdcall FUN_00660720(node_00660720** p, size_t n) {
         while (pNode) {
             node_00660720* pCur = pNode; pNode = pNode->mpNext;
             iface_00660720* o = pCur->mpObj; if (o) o->rel();
-            EASTL_allocator_deallocate(pCur);
+            operator delete[](pCur);
         }
         p[i] = 0;
     }

@@ -356,7 +356,6 @@ struct AutoRef {
     }
 };
 void* __cdecl  LowerBoundU32(u32* first, u32* last, const u32* key, u8 flag); // 0x00555a20
-void* __cdecl  MemCpy(void* dst, const void* src, unsigned n);                // 0x011e0744 (msvcr90 memcpy thunk)
 struct AutoVec {
     void* begin; void* end; void* cap;
 };
@@ -430,7 +429,7 @@ static inline void EraseU32Vec(u32** v)
 {
     u32* b = v[0];
     u32* e = v[1];
-    MemCpy(b, e, (unsigned)((char*)e - (char*)e));
+    memcpy(b, e, (unsigned)((char*)e - (char*)e));
     int count = (int)((char*)e - (char*)b) >> 2;
     int delta = -count;
     delta += delta;
@@ -926,12 +925,12 @@ struct Obj_c7d940 {
     virtual void Release();
 };
 // an intrusive pointer (eastl-style assignment through the pTemp form)
-struct Ref_c7d940 {
+struct HeapRef {
     Obj_c7d940* mpObject;
-    Ref_c7d940(const Ref_c7d940& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~Ref_c7d940() { if (mpObject) mpObject->Release(); }
-    Ref_c7d940& operator=(const Ref_c7d940& x) { return operator=(x.mpObject); }
-    Ref_c7d940& operator=(Obj_c7d940* pObject) {
+    HeapRef(const HeapRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& x) { return operator=(x.mpObject); }
+    HeapRef& operator=(Obj_c7d940* pObject) {
         if (pObject != mpObject) {
             Obj_c7d940* const pTemp = mpObject;
             if (pObject) pObject->AddRef();
@@ -942,22 +941,22 @@ struct Ref_c7d940 {
     }
     operator Obj_c7d940*() const { return mpObject; }
 };
-struct Cmp_c7d940 { float x, y, z; Cmp_c7d940(const Cmp_c7d940& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
-extern "C" const Ref_c7d940& __cdecl FUN_00af9e60(const Ref_c7d940& a, const Ref_c7d940& b, const Ref_c7d940& c, Cmp_c7d940 compare) throw(...);     // 0x00af9e60 eastl::median
-Ref_c7d940* GetPartition_c7d940(Ref_c7d940* first, Ref_c7d940* last, Ref_c7d940 pivotValue, Cmp_c7d940 compare);       // 0x00c7d8a0 eastl::get_partition
-void PartialSort_c7d940(Ref_c7d940* first, Ref_c7d940* middle, Ref_c7d940* last, Cmp_c7d940 compare);              // 0x00b95fe0 eastl::partial_sort
+struct Cmp_b95fe0 { float x, y, z; Cmp_b95fe0(const Cmp_b95fe0& v) : x(v.x), y(v.y), z(v.z) {} };  // holds a Vector3 (memberwise copy)
+extern "C" const HeapRef& __cdecl FUN_00af9e60(const HeapRef& a, const HeapRef& b, const HeapRef& c, Cmp_b95fe0 compare) throw(...);     // 0x00af9e60 eastl::median
+HeapRef* GetPartition_c7d940(HeapRef* first, HeapRef* last, HeapRef pivotValue, Cmp_b95fe0 compare);       // 0x00c7d8a0 eastl::get_partition
+void PartialSort_b95fe0(HeapRef* first, HeapRef* middle, HeapRef* last, Cmp_b95fe0 compare);              // 0x00b95fe0 eastl::partial_sort
 // @ 0x00c7d940
-void QuickSortImpl_c7d940(Ref_c7d940* first, Ref_c7d940* last, int kRecursionCount, Cmp_c7d940 compare)
+void QuickSortImpl_c7d940(HeapRef* first, HeapRef* last, int kRecursionCount, Cmp_b95fe0 compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        Ref_c7d940* const position(GetPartition_c7d940(first, last,
+        HeapRef* const position(GetPartition_c7d940(first, last,
             FUN_00af9e60(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
         QuickSortImpl_c7d940(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSort_c7d940(first, last, last, compare);
+        PartialSort_b95fe0(first, last, last, compare);
 }
 
 // @ 0x00c7da70

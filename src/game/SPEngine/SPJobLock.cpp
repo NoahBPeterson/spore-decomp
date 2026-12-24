@@ -18,8 +18,8 @@ extern "C" int  Release_690120(void* job);         // 0x0690120  cJob::Release
 typedef int (__thiscall *FnRelease)(void*);
 // two bases (vtables 0x13eb938 / 0x13ef094 restored on exit); the job (cJob::Release, 0x690120) and the intrusive
 // reference object, deleted through its virtual destructor when its count drops to zero
-struct JobLockBase0 { virtual void Slot0(); ~JobLockBase0() {} };
-struct JobLockBase1 { virtual void Slot0(); ~JobLockBase1() {} };
+struct JobLockBase0 { virtual void Slot0() = 0; ~JobLockBase0() {} };
+struct JobLockBase1 { virtual void Slot0() = 0; ~JobLockBase1() {} };
 struct JobLockRefObj {
     virtual ~JobLockRefObj();
     volatile long mRef;     // +0x04

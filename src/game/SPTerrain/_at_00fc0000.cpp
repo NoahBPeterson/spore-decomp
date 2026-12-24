@@ -2,6 +2,8 @@
 #include "SP/Accessor.h"
 #include "SP/cILightingManager.h"
 #include <math.h>
+#include <string.h>
+void ** CopyRefPtrRange(void **, void **, void **);
 namespace SP { void * TerrainEditor(); }
 
 // rw::graphics::EmbeddedState as reached here: retail SetRaster (0x011ee6b0) takes (stage, value)
@@ -27,7 +29,6 @@ public:
     RasterState*   Construct(EmbeddedState_s00fc_2080* st, uint32_t stage, uint32_t value); // 0xfc2c10
     void           Clear();                                                   // 0xfc2830
 };
-void TerraVectorInsert(void* dst, const void* src, uint32_t bytes);  // 0x11e0744
 __declspec(noinline)
 bool  TerraPaint(float* a, float* b, float* normal, float* out);      // 0xfc2870
 extern "C" float TerraScatter(float* p) throw(...);                                        // 0xfc2ab0
@@ -44,8 +45,6 @@ extern "C" char g_149127c[];
 extern "C" char g_1491288[];
 
 void* __cdecl FUN_0067dd50();                             // 0x0067dd50 command/scheduler accessor
-void* __cdecl FUN_006f43e0(int, int, int);                // 0x006f43e0 copy_intrusive(first, last, dest)
-void  __cdecl operator_del(void*);                        // 0x00f47380
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 
@@ -63,7 +62,7 @@ struct CPointerVector {
     void Clear() {
         void** last = mpEnd;
         void** first = mpBegin;
-        void** kept = (void**)FUN_006f43e0((int)last, (int)last, (int)first);
+        void** kept = (void**)CopyRefPtrRange((void **)((int)last), (void **)((int)last), (void **)((int)first));
         ((VecBase*)this)->DestroyRange((int*)kept, (int*)mpEnd);
         mpEnd -= last - first;
     }
@@ -76,7 +75,7 @@ struct CStepCycleVector {
     __declspec(noalias) void insert_n(SStepCycles* pos, unsigned int count, const SStepCycles* value);  // 0x00a6aaa0
     void erase(SStepCycles* first, SStepCycles* last) {
         SStepCycles* end = mpEnd;
-        TerraVectorInsert(first, last, (uint32_t)((char*)end - (char*)last));
+        memcpy(first, last, (uint32_t)((char*)end - (char*)last));
         mpEnd -= last - first;
     }
     void Resize(unsigned int count) { SStepCycles zero = SStepCycles(); Resize(count, zero); }
@@ -109,7 +108,7 @@ struct CTerrainSphereVtbl {
     void* mpSlots[0x36];
     char (__thiscall* mIsIdle)(void* self);                          // +0xd8
 };
-struct CTerrainSphere {
+struct cTerrainSphere141 {
     CTerrainSphereVtbl* mpVtable;
     void CollectTextures(int* value0, float* value1, float param);   // 0x00f9ee90
     void RebuildSurface();                                           // 0x00f9a610
@@ -118,7 +117,7 @@ struct CTerrainSphere {
     void SetCloudType();                                             // 0x00f9a590
     void FinishStep();                                               // 0x00f96d40
 };
-struct CTerrainEditorSteps {
+struct cEditorObj {
     void* mpVtable;
     void* mpILayer;
     bool UpdateCPUFromGPU(float param);                              // 0x00f6bd70
@@ -145,12 +144,12 @@ struct FixedVectorHolder {
 };
 
 // @ 0x00fc10d0
-char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, CTerrainSphere* sphere, float param) {
+char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141* sphere, float param) {
     (void)dummy;
     if (step->mDone)
         return 1;
 
-    CTerrainEditorSteps* editor = (CTerrainEditorSteps*)SP::TerrainEditor();
+    cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
     unsigned __int64 start = __rdtsc();
     bool advance = true;
 
@@ -236,11 +235,11 @@ int __fastcall FUN_00fc1780(int p, int dummy, char del) {
     (void)dummy;
     h->mVtable0 = (int)g_1490b80;
     int v = h->mVec2Begin;
-    if (v && *(int*)(v - 4)) operator_del((void*)v);
+    if (v && *(int*)(v - 4)) operator delete[]((void*)v);
     ((VecBase*)&h->mVecBegin)->DestroyRange((int*)h->mVecBegin, (int*)h->mVecEnd);
     v = h->mVecBegin;
-    if (v && *(int*)(v - 4)) operator_del((void*)v);
-    if (del & 1) operator_del((void*)p);
+    if (v && *(int*)(v - 4)) operator delete[]((void*)v);
+    if (del & 1) operator delete[]((void*)p);
     return p;
 }
 
@@ -444,5 +443,5 @@ void TerraSmooth(float* items, int* count, float* normal)
     }
 
     *count = kept;
-    TerraVectorInsert(items, out, (uint32_t)kept * 0x1c);
+    memcpy(items, out, (uint32_t)kept * 0x1c);
 }

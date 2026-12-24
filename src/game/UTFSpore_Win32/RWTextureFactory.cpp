@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/RWTextureFactory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "game/types.h"
 #include "EA/UTFWinTools/RWTextureFactory.h"
 #include "EA/Thread/Mutex.h"
@@ -22,7 +23,7 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ebcdc[];
-extern "C" char g_13effa8[];
+extern "C" char vtbl_Resource_PFRecordRead[];
 extern "C" char g_141aa84[];
 extern "C" char g_14469dc[];
 extern "C" char g_14469f0[];
@@ -36,14 +37,13 @@ extern "C" void* FUN_011efeb0(void* raster, int w, int h, int a, int b, int fmt)
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ebcdc[];
-extern "C" char g_13effa8[];
 extern "C" char g_141aa84[];
 extern "C" char g_14469dc[];
 extern "C" char g_14469f0[];
 extern "C" char g_1446a3c[];
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void* g_16c8b44;
-struct Inner { void f11eff60(); };
+namespace rw { namespace graphics { struct RasterReceiver { void D3D9ReleaseResources(); }; }} using ::rw::graphics::RasterReceiver;
 struct Mgr   { };
 struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
@@ -87,8 +87,8 @@ struct RWTexResource {
     unsigned short mH;   // +0x2c
     void InitTextureResources();   // 0x998250
 };
-struct MemPool { void* __thiscall LockedAligned(int a, int b, int c, int d, int e, int f, int g, int h); void Release(int); };  // 0x928a30
-extern "C" MemPool* g_memPool_16c8b44;
+struct LightMemPool { void* __thiscall LockedAligned(int a, int b, int c, int d, int e, int f, int g, int h); void Release(int); };  // 0x928a30
+extern "C" LightMemPool* g_memPool_16c8b44;
 struct RasterObj {
     void*  __thiscall Lock(int mode, int a, void* info);   // 0x11ef750 (Raster*)
     void   __thiscall Unlock(void* info);                  // 0x11ef880
@@ -110,9 +110,8 @@ struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   /
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" unsigned g_rwTypes[6] = { 0x2f7d0001, 0x2f7d0002, 0x2f7d0004, 0x2f7d0005, 0x2f7d0006, 0x2f7d0007 };      // 0x14469c4
-extern "C" void* FUN_011e073e(void* dst, int v, unsigned n);   // memset
 extern "C" void  Fn00957c20(void* t, int v) throw(...);
-extern "C" MemPool* g_memPool_16c8b44;
+extern "C" LightMemPool* g_memPool_16c8b44;
 
 // @ 0x009980d0
 unsigned __cdecl FUN_009980d0(unsigned x)
@@ -146,8 +145,8 @@ void Misc34::f98140()
     void* self = this;
     void* p = *(void**)((char*)self + 4);
     if (p) {
-        ((Inner*)p)->f11eff60();
-        ((::MemPool*)g_16c8b44)->Release((int)(p));
+        ((RasterReceiver*)p)->D3D9ReleaseResources();
+        ((::LightMemPool*)g_16c8b44)->Release((int)(p));
         *(void**)((char*)self + 4) = 0;
     }
 }
@@ -226,7 +225,7 @@ void RWTexResource::InitTextureResources()
                     }
                     if (!ok) {
                         r->Destroy();
-                        ((::MemPool*)g_memPool_16c8b44)->Release((int)(r));
+                        ((::LightMemPool*)g_memPool_16c8b44)->Release((int)(r));
                     }
                 }
             }
@@ -353,7 +352,7 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
     ImgWriter wr;
     wr.ctor();
     WriteHdr hdr;
-    FUN_011e073e(&hdr, 0, sizeof(hdr));
+    memset(&hdr, 0, (size_t)sizeof(hdr));
     hdr.w = d->w;
     hdr.h = d->h;
     hdr.bpp = d->bpp;
@@ -364,7 +363,7 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
         int bits = hdr.bpp * hdr.h * hdr.w;
         unsigned size = bits / 8;
         void* buf = operator new[](size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
-        FUN_011e073e(buf, 0, size);
+        memset(buf, 0, (size_t)size);
         ((SpriteTex*)d)->Fill(buf, size, 0);
         int rb = hdr.bpp * hdr.w;
         bool r = wr.Write(&hdr, buf, rb / 8);
@@ -436,7 +435,7 @@ bool RWTexFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 void* __fastcall FUN_00998820(void* self)
 {
     char* a = (char*)self;
-    *(void**)(a + 0) = (void*)g_13effa8;
+    *(void**)(a + 0) = (void*)vtbl_Resource_PFRecordRead;
     _InterlockedExchange((volatile long*)(a + 4), 0);
     *(void**)(a + 0) = (void*)g_1446a3c;
     *(unsigned char*)(a + 8) = 1;

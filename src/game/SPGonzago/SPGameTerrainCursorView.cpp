@@ -18,6 +18,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cGameData.h"
 #include "SP/cMWModel.h"
+class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cIModelWorld; }
@@ -143,11 +145,11 @@ struct ModelRef {
     void Assign(void* pValue);                  // 0x00478db0 (thiscall, ret 4)
 };
 void* operator new(unsigned int nSize, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-cSPUILayoutManager* GetLayoutManager();                         // 0x00805070
+
 void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
 extern "C" float* DefaultColor() throw(...);                                       // 0x006bb610
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                           // 0x009512c0
-extern SP::cDirectPropertyList* g_pAppProperties;               // 0x015fd918
+
 struct PlanetModelView_s00e8_d880 {
     uint8_t mPad00[0x24];
     void* mpInner24;                                            // +0x24
@@ -273,7 +275,7 @@ cGameTerrainCursorView::~cGameTerrainCursorView()
     }
 
     if (mpFrame != nullptr) {
-        cSPUILayoutManager* pLayout = (cSPUILayoutManager*)GetLayoutManager();
+        cSPUILayoutManager* pLayout = (cSPUILayoutManager*)SPUIHelpers::GetLayoutManager();
         void* pWindow = pLayout->GetWorldMainWindow(0x5b598fa);
         if (pWindow != nullptr)
             ((cDispatchObjectCDecl*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
@@ -335,7 +337,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
 
     if (!pActor->CallChar(0xa8)) {
         if (mpFrame != nullptr) {
-            ((cDispatchObject*)GetLayoutManager()->GetWorldMainWindow(0x5b598fa))->Call(0xe0, (void*)mpFrame);
+            ((cDispatchObject*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa))->Call(0xe0, (void*)mpFrame);
             if (mpFrame != nullptr) {
                 Frame* pOld = mpFrame;
                 mpFrame = nullptr;
@@ -346,11 +348,11 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
     }
 
     if (mpFrame == nullptr) {
-        const float* pColor = VariantColor(g_pAppProperties->GetProperty(0x42c3672));
+        const float* pColor = VariantColor(SP::sAppProperties->GetProperty(0x42c3672));
         float aColor[4] = { pColor[0], pColor[1], pColor[2], pColor[3] };
-        const float* pColor2 = VariantColor(g_pAppProperties->GetProperty(0x67ce649));
+        const float* pColor2 = VariantColor(SP::sAppProperties->GetProperty(0x67ce649));
         float aColor2[4] = { pColor2[0], pColor2[1], pColor2[2], pColor2[3] };
-        float fSize = g_pAppProperties->GetFloatProperty(0x42c38ab);  // 0x006a2710
+        float fSize = SP::sAppProperties->GetFloatProperty(0x42c38ab);  // 0x006a2710
 
         FrameDrawable_s00e8_d880* pFrame = (FrameDrawable_s00e8_d880*)AllocAligned(0x60, 4, "UI/GameTerrainCursorView", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
         if (pFrame != nullptr)
@@ -379,7 +381,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
         }
         ((cDispatchObject*)mpFrame)->Call(0xb0, (void*)pFrame);
         ((cDispatchObject*)mpFrame)->Call(0xac, PackColor(aColor2[3], aColor2[0], aColor2[1], aColor2[2]));
-        ((cDispatchObject*)GetLayoutManager()->GetWorldMainWindow(0x5b598fa))->Call(0xd8, (void*)mpFrame);
+        ((cDispatchObject*)SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598fa))->Call(0xd8, (void*)mpFrame);
         if (mpFrame == nullptr)
             return;
     }

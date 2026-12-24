@@ -66,7 +66,7 @@ struct FixedPathString {
     }
 };
 bool operator==(const FixedPathString& s, const wchar_t* p);   // 0x006ab760
-struct WString {
+struct WStr6 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
@@ -233,7 +233,6 @@ public:
 // ---- items of slice s0093a9d0 end
 
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 extern "C" unsigned __cdecl strlen(const char*);
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
 extern void* g_vtbl_c430;
@@ -333,13 +332,13 @@ public:
 }
 namespace EA {
 namespace IO {
-class GraphicsFactoryAsyncRequest {
+class MemoryStreamOps {
 public:
-    GraphicsFactoryAsyncRequest();
-    GraphicsFactoryAsyncRequest(void* pData, void* nSize, int unused);
+    MemoryStreamOps();
+    MemoryStreamOps(void* pData, void* nSize, int unused);
 
     float GetProperty(int index);
-    void  SetProperty(int index, float value);
+    void  SetResize(int index, float value);
     bool  Attach(void* pData, unsigned int nSize);
 
     void*          mpVtbl;           // +00
@@ -380,8 +379,6 @@ struct WStrCtor : public WStr {
 
 // ---- items of slice s0093d740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* g_154eb48;                      // 0x0154eb48: EA::Variant type-proc
-extern "C" void* __cdecl FUN_011e0744(void*, const void*, unsigned);  // 0x011e0744 memcpy thunk
-extern "C" wchar_t WSTR_01667bac[];                                       // 0x01667bac EASTL empty wide string
 extern "C" void* __cdecl FUN_013cc480(void*, const void*, unsigned);   // 0x013cc480
 namespace EA {
 struct Variant_s0093_d740 {
@@ -469,7 +466,7 @@ struct HashRehashPolicy {
 };
 }
 extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
-extern "C" char kEastlAllocFile[];   // 0x013ebb38  allocator.h path
+extern "C" char const kEastlAllocFile[];
 struct HashTable {
     unsigned int  field_0;      // +0x00
     unsigned int* mpBuckets;    // +0x04
@@ -509,7 +506,7 @@ extern "C" __declspec(dllimport) char*    __cdecl _ltoa(long value, char* buffer
 extern "C" __declspec(dllimport) char*    __cdecl _ultoa(unsigned long value, char* buffer, int base);
 extern "C" __declspec(dllimport) wchar_t* __cdecl _ltow(long value, wchar_t* buffer, int base);
 extern "C" __declspec(dllimport) wchar_t* __cdecl _ultow(unsigned long value, wchar_t* buffer, int base);
-extern char gEmptyString[];                                    // 0x01667bac (EASTL empty-string storage)
+extern wchar_t gEmptyString16[];
 typedef unsigned int eastl_size_t;
 namespace eastl {
 class allocator_s0093_e5f0 { public:};
@@ -522,7 +519,7 @@ struct string {
     allocator_s0093_e5f0 mAllocator;
 
     string() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-        mpBegin = gEmptyString;
+        mpBegin = (char*)gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -551,7 +548,7 @@ struct wstring {
     allocator_s0093_e5f0 mAllocator;
 
     wstring() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-        mpBegin = (wchar_t*)gEmptyString;
+        mpBegin = (wchar_t*)(char*)gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -1097,7 +1094,7 @@ __forceinline bool ConvertToString16(Variant_s0093_e5f0* pDest, Variant_s0093_e5
 // ---- items of slice s0093e5f0 end
 
 // @ 0x00931770
-bool EnsureTrailingBackslash(WString* s)
+bool EnsureTrailingBackslash(WStr6* s)
 {
     wchar_t* b = s->mpBegin;
     if (b != s->mpEnd) {
@@ -1288,7 +1285,7 @@ extern "C" const float g_143ea90;   // 1e9 (nanoseconds per second)
 extern "C" const float g_13ef548;   // 1e6
 extern "C" const float g_13ec5b4;   // 1e3
 extern "C" const float g_13f1f0c;   // 1/60
-extern "C" const float g_1485720;   // 1.0f
+extern float const kOne;
 
 // EA::Stopwatch module initialiser: calibrates the CPU (rdtsc) frequency, then
 // derives the cycles<->time coefficients for both the QPC and rdtsc clocks.
@@ -1350,11 +1347,11 @@ void GetCPUFrequency() {
         mfStopwatchCyclesToMillisecondsCoefficient = milli;
         mfStopwatchCyclesToSecondsCoefficient = secs;
         mfStopwatchCyclesToMinutesCoefficient = mins;
-        mfStopwatchUnitsToCyclesNanoseconds = g_1485720 / nano;
-        mfStopwatchUnitsToCyclesMicroseconds = g_1485720 / micro;
-        mfStopwatchUnitsToCyclesMilliseconds = g_1485720 / milli;
-        mfStopwatchUnitsToCyclesSeconds = g_1485720 / secs;
-        mfStopwatchUnitsToCyclesMinutes = g_1485720 / mins;
+        mfStopwatchUnitsToCyclesNanoseconds = *(const float*)&kOne / nano;
+        mfStopwatchUnitsToCyclesMicroseconds = *(const float*)&kOne / micro;
+        mfStopwatchUnitsToCyclesMilliseconds = *(const float*)&kOne / milli;
+        mfStopwatchUnitsToCyclesSeconds = *(const float*)&kOne / secs;
+        mfStopwatchUnitsToCyclesMinutes = *(const float*)&kOne / mins;
     }
 
     uint64_t qpcOverhead = 0xffffffffffffffffull;
@@ -1380,11 +1377,11 @@ void GetCPUFrequency() {
         mfCPUCyclesToMillisecondsCoefficient = milli;
         mfCPUCyclesToSecondsCoefficient = secs;
         mfCPUCyclesToMinutesCoefficient = mins;
-        mfCPUUnitsToCyclesNanoseconds = g_1485720 / nano;
-        mfCPUUnitsToCyclesMicroseconds = g_1485720 / micro;
-        mfCPUUnitsToCyclesMilliseconds = g_1485720 / milli;
-        mfCPUUnitsToCyclesSeconds = g_1485720 / secs;
-        mfCPUUnitsToCyclesMinutes = g_1485720 / mins;
+        mfCPUUnitsToCyclesNanoseconds = *(const float*)&kOne / nano;
+        mfCPUUnitsToCyclesMicroseconds = *(const float*)&kOne / micro;
+        mfCPUUnitsToCyclesMilliseconds = *(const float*)&kOne / milli;
+        mfCPUUnitsToCyclesSeconds = *(const float*)&kOne / secs;
+        mfCPUUnitsToCyclesMinutes = *(const float*)&kOne / mins;
     }
 
     uint64_t tscOverhead = 0xffffffffffffffffull;
@@ -1438,7 +1435,7 @@ int FixedMemoryStream::Release()
 }}  // namespace EA::IO
 
 // @ 0x0093bab0
-float __thiscall EA::IO::GraphicsFactoryAsyncRequest::GetProperty(int index)
+float __thiscall EA::IO::MemoryStreamOps::GetProperty(int index)
 {
     switch (index) {
     case 1: return mbFlag18 ? 1.0f : 0.0f;
@@ -1450,7 +1447,7 @@ float __thiscall EA::IO::GraphicsFactoryAsyncRequest::GetProperty(int index)
 }
 
 // @ 0x0093bb40
-void __thiscall EA::IO::GraphicsFactoryAsyncRequest::SetProperty(int index, float value)
+void __thiscall EA::IO::MemoryStreamOps::SetResize(int index, float value)
 {
     switch (index) {
     case 1:
@@ -1479,7 +1476,7 @@ int __thiscall EA::IO::MemoryStream_s0093_b9e0::ReadBuffer(void* pData, unsigned
         unsigned int avail = mnSize - mnPosition;
         if (avail != 0) {
             nSize = (nSize > avail) ? avail : nSize;
-            MemCpyThunk(pData, (char*)mpSharedPointer->field_10 + mnPosition, nSize);
+            memcpy(pData, (char*)mpSharedPointer->field_10 + mnPosition, nSize);
             mnPosition += nSize;
             return nSize;
         }
@@ -1655,9 +1652,9 @@ int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, voi
     if (allocated) {
         buf = (wchar_t*)operator new[]((unsigned)((len + 1) * 2), (const char*)0x13ebb38, 0, 0, (const char*)0x13f2150, 0xd1);
     } else {
-        buf = WSTR_01667bac;
+        buf = gEmptyString16;
     }
-    FUN_011e0744(buf, p, (unsigned)(len * 2));
+    memcpy(buf, p, (size_t)((unsigned)(len * 2)));
     buf[len] = 0;
 
     int totalLen = len;
@@ -1737,14 +1734,13 @@ Variant_s0093_d740* Variant_s0093_d740::SetVariant8(const unsigned short* p) thr
 }
 }  // namespace EA
 
-extern "C" void EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
 struct ShortKeyHashNode { uint32_t mKey0; uint16_t mKey4; uint16_t mPad6; uint32_t mPad8; ShortKeyHashNode* mpNext; };
 // @ 0x0093dcc0
 void HashTable::Rehash(unsigned n)
 {
     unsigned int size = n * 4;
     char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
-    EAllocAndZero(buckets, 0, size);
+    memset(buckets, 0, (size_t)size);
     *(unsigned int*)(buckets + n * 4) = 0xffffffff;
     for (unsigned i = 0; i < mnBucketCount; ++i) {
         ShortKeyHashNode* pNode;
@@ -1783,7 +1779,7 @@ bool EA::Variant_s0093_d740::Construct(unsigned short type, unsigned short flags
             if ((f & 0x10) == 0) {
                 unsigned int n = width * isAtomic;
                 if (n <= 0x10) {
-                    FUN_011e0744(this, src, n);
+                    memcpy(this, src, (size_t)n);
                     mTypeId = type;
                     mFlags = (unsigned short)f;
                     return true;
@@ -1960,7 +1956,7 @@ struct ShortKeyTable {
     static bool Equal(const ShortKeyValue& a, const ShortKeyValue& b) { return a.mId == b.mId && a.mPart == b.mPart; }
     static ShortKeyNode* AllocateNode(const ShortKeyValue& value)
     {
-        ShortKeyNode* const pNode = (ShortKeyNode*)operator new[](sizeof(ShortKeyNode), g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+        ShortKeyNode* const pNode = (ShortKeyNode*)operator new[](sizeof(ShortKeyNode), g_13f2150, 0, 0, (char*)kEastlAllocFile, 0xd1);
         if (pNode)
             *(ShortKeyValue*)pNode = value;
         pNode->mpNext = 0;
@@ -2210,3 +2206,23 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
 
 // globals this file uses, with the values the game starts with
 extern "C" uint32_t g_143e6d8[64] = { 0, 0, 0, 0, 0, 0, 10, 0, 20, 0, 0, 0, 16, 25, 25, 16, 26, 35, 35, 26, 5, 46, 46, 5, 13, 53, 53, 13, 2, 23, 23, 2, 0x6c0025u, 0x250073u, 0x73006cu, 0x6c0025u, 0x64006cu, 0x6c0025u, 115, 0x74002eu, 0x70006du, 0, 0x650074u, 0x70006du, 0, 0xa000du, 0, 0x25005bu, 0x5d0073u, 0x730025u, 0, 0x6c0025u, 0x200073u, 0x20003du, 0x6c0025u, 0x250073u, 0x73006cu, 0, 0x730025u, 0, 0x6e494145u, 0x6c694669u, 101, 0 };  // 0x0143e6d8
+
+// Globals this file owns
+extern "C" const float g_13f1f0c;   // 0x013f1f0c
+extern "C" const float g_143ea90;   // 0x0143ea90
+extern "C" float mfCPUCyclesToNanosecondsCoefficient = 0;   // 0x01669950
+extern "C" float mfCPUCyclesToMillisecondsCoefficient = 0;   // 0x01669954
+extern "C" float mfStopwatchUnitsToCyclesSeconds = 0;   // 0x01669960
+extern "C" float mfCPUUnitsToCyclesMinutes = 0;   // 0x01669964
+extern "C" float mfCPUCyclesToMicrosecondsCoefficient = 0;   // 0x01669968
+extern "C" float mfStopwatchUnitsToCyclesNanoseconds = 0;   // 0x01669970
+extern "C" float mfCPUUnitsToCyclesNanoseconds = 0;   // 0x01669978
+extern "C" float mfCPUCyclesToSecondsCoefficient = 0;   // 0x0166997c
+extern "C" float mfCPUUnitsToCyclesMicroseconds = 0;   // 0x01669984
+extern "C" float mfStopwatchUnitsToCyclesMicroseconds = 0;   // 0x01669988
+extern "C" float mfStopwatchUnitsToCyclesMilliseconds = 0;   // 0x0166998c
+extern "C" float mfCPUUnitsToCyclesMilliseconds = 0;   // 0x01669990
+extern "C" float mfCPUCyclesToMinutesCoefficient = 0;   // 0x01669994
+extern "C" float mfCPUUnitsToCyclesSeconds = 0;   // 0x01669998
+extern "C" float mfStopwatchUnitsToCyclesMinutes = 0;   // 0x0166999c
+extern "C" uint64_t mnCPUCycleReadingOverhead = 0;   // 0x016699a8

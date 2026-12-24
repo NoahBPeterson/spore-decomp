@@ -14,8 +14,8 @@ typedef unsigned long long (__thiscall *FV_q)(void*);
 typedef void  (__thiscall *FV_ff)(void*, float, float);
 typedef char  (__thiscall *FV_ppiiii)(void*, void*, void*, int, int, int, int);
 
-struct Obj4840 { char pad0[0x14]; unsigned m14; char pad1[8]; char m20; int f(); };
-int Obj4840::f()
+struct Obj9c20 { char pad0[0x14]; unsigned m14; char pad1[8]; char m20; int Method(); };
+int Obj9c20::Method()
 {
     if (m20 != 0 && m14 > 0)
         return 1;
@@ -24,8 +24,8 @@ int Obj4840::f()
 
 char __cdecl FUN_00ed48a0(void* a, int* c);
 
-struct Obj48b0 { int* m0; int* m4; char pad0[0xc]; unsigned m14; char pad1[8]; char m20; int f(); };
-int Obj48b0::f()
+struct Obj48b0 { int* m0; int* m4; char pad0[0xc]; unsigned m14; char pad1[8]; char m20; int Method(); };
+int Obj48b0::Method()
 {
     if (m20 != 0 && m14 < (unsigned)((int*)m4 - (int*)m0))
         return 1;
@@ -34,8 +34,8 @@ int Obj48b0::f()
 
 void FUN_00ed4930(void);
 
-struct Obj4e90 { void f(); };
-void Obj4e90::f()
+struct SHandle { void Method(); };
+void SHandle::Method()
 {
     char* s = (char*)this;
     int* p = *(int**)(s + 0x88);
@@ -58,8 +58,8 @@ void Obj4e90::f()
     }
 }
 
-struct Obj4f00 { void f(int v); };
-void Obj4f00::f(int v)
+struct Obj4f00 { void Method(int v); };
+void Obj4f00::Method(int v)
 {
     char* s = (char*)this;
     int* p = (int*)((cSPUILayout*)(*(int*)(s + 0x24)))->FindWindowByID(0x78d57d8, 1);
@@ -67,5 +67,5 @@ void Obj4f00::f(int v)
         ((FV_ii)(*(void***)p)[0x7c / 4])(p, 2, v);
 }
 
-struct Obj4f90 { int f(int a, int b); };
+struct Obj4f90 { int Method(int a, int b); };
 

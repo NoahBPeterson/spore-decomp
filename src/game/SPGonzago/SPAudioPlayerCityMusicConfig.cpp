@@ -26,7 +26,6 @@ extern "C" const uint32_t g_nDegreeUintKeys[7];                     // 0x0148852
 // ---- items of slice s00eb0ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
 extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
-void  operator_delete__(void* pMemory);                         // 0x00f47380
 void GetPropertyAsUint32Array(void* pList, uint32_t nKey, int32_t* pCount,
                               uint32_t** ppValues);                         // 0x006a0840
 struct R00eb1460 { void resize_00eb1460(unsigned int n, const unsigned& v); }; // 0x00eb1460
@@ -240,7 +239,7 @@ bool cPlayerCityMusicConfig::Reload(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKe
     }
 
     if (pKeys != nullptr && ((uint32_t*)pKeys)[-1] != 0)
-        operator_delete__(pKeys);
+        operator delete[](pKeys);
 
     return true;
 }

@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/Spui/MoreSmallFunctions.cpp  ?Destroy@AnimInfoVector_s007f_6d50@@QAEXXZ  007f6d50  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_007f93e0  007f93e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Spui/MoreSmallFunctions.cpp  ?SetConsoleCap@RawInitObj_s0080_2a20@@QAEXH@Z  00802a20  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Spui/MoreSmallFunctions.cpp  ?SetConsoleCap@ImageAux@@QAEXH@Z  00802a20  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_008052f0  008052f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_00805300  00805300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/MoreSmallFunctions.cpp  _FUN_0080a310  0080a310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

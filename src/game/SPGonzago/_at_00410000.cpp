@@ -9,6 +9,7 @@
 #include "SP/StrWriter.h"
 #include <stdarg.h>
 #include "SP/EditorUtils/ExportContainers.h"
+namespace mig_s0042dee0 { struct Elem56_s0042dee0; }
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -76,18 +77,18 @@ template <class T> struct ptr {
 };
 template <int N> inline void PadN() { uint32_t s[N]; }
 struct Elem16 { uint32_t pad[4]; };
-struct Elem20 {
+struct RecordEntry {
     uint32_t pad[7];
     ptr<IRefCounted> a;                  // +0x1C, released through vtable slot 1
-    Elem20(const Elem20&);               // 0x00423080
+    RecordEntry(const RecordEntry&);               // 0x00423080
 };
-struct Elem7c {
+struct Tmp7c {
     char pad[0x74];
     ptr<IRefCounted> a;                  // +0x74
     ptr<DefaultRefCounted> b;            // +0x78
-    Elem7c(const Elem7c&);               // 0x00422FD0
-    Elem7c& operator=(const Elem7c&);    // 0x00429370
-    ~Elem7c();
+    Tmp7c(const Tmp7c&);               // 0x00422FD0
+    Tmp7c& operator=(const Tmp7c&);    // 0x00429370
+    ~Tmp7c();
 };
 struct Elem8c {
     uint32_t pad[35];
@@ -102,7 +103,7 @@ struct TagB { char c; TagB() : c(0) {} };
 struct TagC { char c; TagC() : c(0) {} };
 void UninitCopyImpl(Ret16* out, Elem16* first, Elem16* last, Elem16* dest, Tag t);  // 0x0047A500
 extern "C" Elem16* CopyVec4_00424770(Elem16* first, Elem16* last, Elem16* dest) throw(...);                      // 0x00424770
-extern "C" Elem7c* UninitializedCopy124(Elem7c* first, Elem7c* last, Elem7c* dest) throw(...);                     // 0x00424C00
+extern "C" Tmp7c* UninitializedCopy124(Tmp7c* first, Tmp7c* last, Tmp7c* dest) throw(...);                     // 0x00424C00
 template <class T> T* UninitCopy(T* first, T* last, T* dest);  // 0x00425010 / 0x00425110
 template <class T> struct Vec {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t alloc;
@@ -143,7 +144,7 @@ template <class T> struct Vec {
     }
     void Destruct(T* first) { for (; first < mpEnd; ++first) {} }
 
-    // Elem7c only: element-wise copy assignment
+    // Tmp7c only: element-wise copy assignment
     static T* Copy(T* first, T* last, T* dest) {
 TagA ta = TagA();
 TagB tag2 = TagB();
@@ -211,14 +212,14 @@ struct PtrVec {
         ((StrWriter*)this)->Free();
     }
 };
-struct Owner {
+struct cSectionEntry {
     uint pad0[3];
     IntrusivePtr mRef;                  // +0x0c
     uint pad1;
     PtrVec mVec;                        // +0x14
     uint pad2[(0x44 - 0x20) / 4];
     ElemList mList;                     // +0x44
-    ~Owner();
+    ~cSectionEntry();
 };
 struct Alloc;
 uint* CopyRange(uint* first, uint* last, uint* dest);                // 0x004e8c80 (cdecl)
@@ -247,9 +248,9 @@ struct HInsertResult {
     HInsertResult(const HIter& it, const bool& b) : mIter(it), mInserted(b) {}
 };
 struct RehashResult { bool doRehash; uint newBucketCount; };
-struct RehashPolicy {
+struct PoolRehashPolicy {
     uint mData[4];
-    void Needed(RehashResult* out, uint buckets, uint elems, uint add);  // 0x00921440
+    void GetRehashRequired(unsigned char *out, int buckets, int elems, int add);  // 0x00921440
 };
 struct UseSelfKey { const Key64& operator()(const Key64& x) const { return x; } };
 struct HashTable {
@@ -257,7 +258,7 @@ struct HashTable {
     HNode** mBuckets;                   // +0x04
     uint mBucketCount;                  // +0x08
     uint mElemCount;                    // +0x0c
-    RehashPolicy mPolicy;               // +0x10 rehash policy object
+    PoolRehashPolicy mPolicy;               // +0x10 rehash policy object
 
     void ClearBuckets(HNode** b, uint n);                                       // 0x0042a7b0
     void Rehash(uint n);                                                        // 0x004252b0
@@ -298,7 +299,6 @@ struct TripleVec {
 // ---- items of slice s0041f940 end
 
 // ---- functions moved from match/slices/s004103c0/s004103c0.cpp ----
-void __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
 struct BakeJobBaseDtor_s00410d40 {
     int x;
     BakeJobBaseDtor_s00410d40* dtor();                       // 0x00410d70
@@ -310,7 +310,7 @@ BakeJobBaseDtor_s00410d40* BakeJobBaseDtor_s00410d40::scalarDeletingDtor(unsigne
 {
     dtor();
     if (flags & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 
@@ -343,7 +343,7 @@ const wchar_t* __cdecl FindLast(const wchar_t* end, const wchar_t* begin, wchar_
 // code was optimized away even at /Od; an unused local in an inlined helper reproduces them.
 template <int N> inline void ScratchSlots_s0041dd90() { uint32_t slots[N]; }
 
-struct Counted_s0041e640 { void Release(); };               // 0x0040f360
+struct Counted_s0041e640 { int Release(); };               // 0x0040f360
 
 // Transform: 0x38-byte element
 struct Transform_s0041e090 {
@@ -399,15 +399,14 @@ void TransformVec_s0041e090::clearDtors()
 }
 
 // ---- byte-exact lift moved from match/slices/s0041e0d0/s0041e0d0.cpp ----
-struct C_0042e4b0 { int FUN_0042e4b0(unsigned int, unsigned int, unsigned int); };
+struct TransformVec { mig_s0042dee0::Elem56_s0042dee0 *AllocCopy(unsigned int, mig_s0042dee0::Elem56_s0042dee0 *, mig_s0042dee0::Elem56_s0042dee0 *); };
 extern "C" void __cdecl FUN_0042e510(...);
 struct C_00537dc0 { void FUN_00537dc0(unsigned int); };
-extern "C" void __cdecl FUN_00f47380(...);
 
-struct D_0041e0d0 { int FUN_0041e0d0(int a4); };
+struct SeqC { int FUN_0041e0d0(int a4); };
 
 // @ 0x0041e0d0
-int D_0041e0d0::FUN_0041e0d0(int a4)
+int SeqC::FUN_0041e0d0(int a4)
 {
     int v_l64_r;
     int v_l60_g;
@@ -438,7 +437,7 @@ int D_0041e0d0::FUN_0041e0d0(int a4)
     if (a4 != (int)this) {
         v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 56);
         if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 56)) {
-            v_l12_40 = (int)((C_0042e4b0*)(int)this)->FUN_0042e4b0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l12_40 = (int)((TransformVec*)(int)this)->AllocCopy((unsigned int)v_l8, (mig_s0042dee0::Elem56_s0042dee0 *)((unsigned int)(int)*(int*)(char*)a4), (mig_s0042dee0::Elem56_s0042dee0 *)((unsigned int)(int)*(int*)((char*)a4 + 4)));
             v_l56_j = (int)(int)*(int*)(char*)(int)this;
             for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 56) {
             }
@@ -447,7 +446,7 @@ int D_0041e0d0::FUN_0041e0d0(int a4)
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
-                    FUN_00f47380((unsigned int)v_l60_g);
+                    operator delete[]((void*)((unsigned int)v_l60_g));
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
@@ -512,7 +511,7 @@ void TransformVec_s0041e090::push_back(const Transform_s0041e090& v)
 }
 
 // Reserve for a vector of 12-byte elements (allocator at +0xc).
-struct Vec3Vec_s0041e4d0 {
+struct Vec3Vec {
     Vector3_s0041ddb0* mBegin;
     Vector3_s0041ddb0* mEnd;
     Vector3_s0041ddb0* mCap;
@@ -535,7 +534,7 @@ struct Vec3Vec_s0041e4d0 {
 };
 
 // @ 0x0041e4d0
-void Vec3Vec_s0041e4d0::reserve(uint32_t n)
+void Vec3Vec::reserve(uint32_t n)
 {
     if (n > (uint32_t)(mCap - mBegin)) {
         Vector3_s0041ddb0* newBegin = DoAllocate(n);
@@ -550,7 +549,7 @@ void Vec3Vec_s0041e4d0::reserve(uint32_t n)
 }
 
 // Vector of bytes: destructor.
-struct ByteVec_s0041e5d0 {
+struct ByteBuf {
     uint8_t* mBegin;
     uint8_t* mEnd;
     uint8_t* mCap;
@@ -561,11 +560,11 @@ struct ByteVec_s0041e5d0 {
             FreeBlock(q);
         }
     }
-    ~ByteVec_s0041e5d0();
+    ~ByteBuf();
 };
 
 // @ 0x0041e5d0
-ByteVec_s0041e5d0::~ByteVec_s0041e5d0()
+ByteBuf::~ByteBuf()
 {
     for (uint8_t* p = mBegin; p < mEnd; ++p) { }
     if (mBegin)
@@ -579,19 +578,19 @@ struct IPtr_s0041e640 {
     ~IPtr_s0041e640() { if (p) p->Release(); }
 };
 
-struct IPtrVec_s0041e640 {
+struct WorldArray_00753900 {
     IPtr_s0041e640* mBegin;
     IPtr_s0041e640* mEnd;
     IPtr_s0041e640* mCap;
     void Free();                                    // 0x00425990
     static void DestroyRange(IPtr_s0041e640* first, IPtr_s0041e640* last) { for (; first < last; ++first) first->~IPtr_s0041e640(); }
     void DoInsertValue(IPtr_s0041e640* pos, const IPtr_s0041e640& v) throw();   // 0x00423c40
-    ~IPtrVec_s0041e640();
+    ~WorldArray_00753900();
     void push_back();
 };
 
 // @ 0x0041e640
-IPtrVec_s0041e640::~IPtrVec_s0041e640()
+WorldArray_00753900::~WorldArray_00753900()
 {
     ScratchSlots_s0041dd90<2>();
     DestroyRange(mBegin, mEnd);
@@ -600,7 +599,7 @@ IPtrVec_s0041e640::~IPtrVec_s0041e640()
 }
 
 // @ 0x0041e6a0
-void IPtrVec_s0041e640::push_back()
+void WorldArray_00753900::push_back()
 {
     ScratchSlots_s0041dd90<2>();
     if (mEnd < mCap) {
@@ -771,20 +770,20 @@ void VecP::resize(size_t n)
 }
 
 // @ 0x0041f270
-template <> Vec<Elem7c>::~Vec()
+template <> Vec<Tmp7c>::~Vec()
 { uint32_t s1[5]; Destroy(mpBegin, mpEnd); DoFree(); }
 
 // @ 0x0041f2d0
-Elem7c::~Elem7c()
+Tmp7c::~Tmp7c()
 { uint32_t s[3]; }
 
 // @ 0x0041f320
-template <> Vec<Elem7c>& Vec<Elem7c>::operator=(const Vec& x)
+template <> Vec<Tmp7c>& Vec<Tmp7c>::operator=(const Vec& x)
 {
     if (&x != this) {
         size_t n = x.mpEnd - x.mpBegin;
         if (n > (size_t)(mpCapacity - mpBegin)) {
-            Elem7c* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            Tmp7c* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             PadN<11>();
             Destroy(mpBegin, mpEnd);
             DoFreeRange(mpBegin, mpCapacity - mpBegin);
@@ -795,7 +794,7 @@ template <> Vec<Elem7c>& Vec<Elem7c>::operator=(const Vec& x)
             PadN<10>();
             UninitializedCopy124(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
         } else {
-            Elem7c* pos;
+            Tmp7c* pos;
             PadN<2>();
             pos = Copy(x.mpBegin, x.mpEnd, mpBegin);
             PadN<5>();
@@ -807,14 +806,14 @@ template <> Vec<Elem7c>& Vec<Elem7c>::operator=(const Vec& x)
 }
 
 // @ 0x0041f650
-template <> void Vec<Elem7c>::push_back(const Elem7c& v)
+template <> void Vec<Tmp7c>::push_back(const Tmp7c& v)
 {
-    if (mpEnd < mpCapacity) { new (mpEnd++) Elem7c(v); PadN<18>(); }
+    if (mpEnd < mpCapacity) { new (mpEnd++) Tmp7c(v); PadN<18>(); }
     else DoInsertValue(mpEnd, v);
 }
 
 // @ 0x0041f6c0
-template <> Vec<Elem20>::Vec(const Vec& o)
+template <> Vec<RecordEntry>::Vec(const Vec& o)
 {
     size_t n = o.mpEnd - o.mpBegin;
     uint32_t s[13];
@@ -825,13 +824,13 @@ template <> Vec<Elem20>::Vec(const Vec& o)
 }
 
 // @ 0x0041f760
-template <> Vec<Elem20>::~Vec()
+template <> Vec<RecordEntry>::~Vec()
 { Destroy(mpBegin, mpEnd); DoFree(); }
 
 // @ 0x0041f7d0
-template <> void Vec<Elem20>::push_back(const Elem20& v)
+template <> void Vec<RecordEntry>::push_back(const RecordEntry& v)
 {
-    if (mpEnd < mpCapacity) { new (mpEnd++) Elem20(v); PadN<1>(); }
+    if (mpEnd < mpCapacity) { new (mpEnd++) RecordEntry(v); PadN<1>(); }
     else DoInsertValue(mpEnd, v);
 }
 
@@ -851,7 +850,7 @@ template <> Vec<Elem8c>::~Vec()
 { uint32_t s1[9]; Destroy(mpBegin, mpEnd); DoFree(); }
 
 // @ 0x0041f940
-Owner::~Owner()
+cSectionEntry::~cSectionEntry()
 {
 }
 
@@ -905,7 +904,7 @@ HInsertResult HashTableA::Insert(const Key64& value, InsertTag tag)
     HNode* pNode = DoFindNode(mBuckets[n], k);
     if (!pNode) {
         RehashResult rehash;
-        mPolicy.Needed(&rehash, mBucketCount, mElemCount, 1);
+        mPolicy.GetRehashRequired((unsigned char *)&rehash, mBucketCount, mElemCount, 1);
         HNode* pNodeNew = AllocNode(value);
         if (rehash.doRehash) {
             n = c % rehash.newBucketCount;
@@ -928,7 +927,7 @@ HInsertResult HashTableB::Insert(const Key64& value, InsertTag tag)
     HNode* pNode = DoFindNode(mBuckets[n], k);
     if (!pNode) {
         RehashResult rehash;
-        mPolicy.Needed(&rehash, mBucketCount, mElemCount, 1);
+        mPolicy.GetRehashRequired((unsigned char *)&rehash, mBucketCount, mElemCount, 1);
         HNode* pNodeNew = AllocNode(value);
         if (rehash.doRehash) {
             n = c % rehash.newBucketCount;

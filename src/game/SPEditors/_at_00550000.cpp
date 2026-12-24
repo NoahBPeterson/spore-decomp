@@ -10,6 +10,10 @@
 #include "SP/EditorUtils/ExportContainers.h"
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/PropertyHelpers.h"
+void operator delete[](void*);
+namespace SP { class cTelemetry; cTelemetry* Telemetry(); }
+struct BasicString;
 
 // ---- items of slice s005580e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -143,7 +147,6 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 struct Key_s554250 { uint32_t mInstance; uint32_t mType; uint32_t mGroup; };
 inline bool operator==(const Key_s554250& a, const Key_s554250& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
 namespace eastl {
-void EASTLFree(void* p);
 }
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);
 namespace eastl {
@@ -152,7 +155,7 @@ class allocator_s554170 { public:
     void* allocate(uint32_t n, int flags = 0) {
         return new ("EASTL", flags, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209) char[n];
     }
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
 void* allocate_memory(allocator_s554170& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 extern "C" void* memset(void* p, int c, unsigned int n);
@@ -445,7 +448,7 @@ inline OutputIterator copy(InputIterator first, InputIterator last, OutputIterat
 struct sp_vector_allocator_s554170 {
     const char* mpName;
     uint32_t mFlags;
-    static void FreeBlock(void* p) { void* const pMemory = p; EASTLFree(pMemory); }
+    static void FreeBlock(void* p) { void* const pMemory = p; operator delete[](pMemory); }
     void deallocate(void* p, uint32_t) {
         if (*((uint32_t*)p - 1))
             FreeBlock(p);
@@ -454,7 +457,7 @@ struct sp_vector_allocator_s554170 {
 struct vector_allocator {
     const char* mpName;
     uint32_t mFlags;
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
 template <class A> inline void EASTLFreeN(A& a, void* p, uint32_t n) { a.deallocate(p, n); }
 
@@ -759,7 +762,6 @@ struct __declspec(align(8)) PollenRecordNode_s554690 {
     PollenRecordKey_s554690 value;
     PollenRecordNode_s554690* next;
 };
-extern void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct PollenRecordTable_s554690 {
     uint32_t pad0;
     PollenRecordNode_s554690** buckets;
@@ -773,7 +775,7 @@ struct PollenRecordTable_s554690 {
     inline void DoFreeBuckets(PollenRecordNode_s554690** b, unsigned n) {
         if (n > 1) {
             PollenRecordNode_s554690** allocation = b;
-            EASTL_allocator_deallocate(allocation);
+            operator delete[](allocation);
         }
     }
 };
@@ -798,15 +800,14 @@ void PollenRecordTable_s554690::DoRehash(unsigned n)
 }
 
 // ---- items of slice s005550a0 / s005554e0 begin ----
-struct C_00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); };
-struct C_0047d390 { void FUN_0047d390(unsigned int, unsigned int); };
+struct C_00454cb0 { BasicString *FUN_00454cb0(char const *, char const *); };
+struct MapStr { void RangeAssign(unsigned int, unsigned int); };
 struct C_00530670 { int FUN_00530670(); };
 extern "C" int __cdecl FUN_005554e0(int a4, int a8, int a12);
 extern "C" void __cdecl FUN_00555aa0(...);
 extern "C" void __cdecl FUN_00555b40(...);
-extern "C" void __cdecl FUN_00f47380(...);
-struct D_005550a0 { void FUN_005550a0(int a4, int a8, int a12); };
-struct C_00429410 { void FUN_00429410(unsigned int); };
+struct C_005550a0 { void FUN_005550a0(int a4, int a8, int a12); };
+struct Elem24 { Elem24 *Destruct(unsigned int); };
 extern "C" int __cdecl FUN_00555bc0(...);
 #pragma pack(push, 1)
 struct Fr0_005554e0 {
@@ -828,7 +829,7 @@ struct Fr0_005554e0 {
 // ---- items of slice s005550a0 / s005554e0 end ----
 
 // @ 0x005550a0
-void D_005550a0::FUN_005550a0(int a4, int a8, int a12)
+void C_005550a0::FUN_005550a0(int a4, int a8, int a12)
 {
     int v_l44_f;
     int v_l40_h;
@@ -884,7 +885,7 @@ void D_005550a0::FUN_005550a0(int a4, int a8, int a12)
             v_l24 = 0;
             v_l20_q = 0;
             v_l16_i = 0;
-            ((C_0047d390*)(int)&v_l24)->FUN_0047d390((unsigned int)(int)*(int*)(char*)a12, (unsigned int)(int)*(int*)((char*)a12 + 4));
+            ((MapStr*)(int)&v_l24)->RangeAssign((unsigned int)(int)*(int*)(char*)a12, (unsigned int)(int)*(int*)((char*)a12 + 4));
             v_l28_g = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) >> 4);
             v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
             if ((unsigned int)a8 < (unsigned int)v_l28_g) {
@@ -905,13 +906,13 @@ void D_005550a0::FUN_005550a0(int a4, int a8, int a12)
                     v_l88_m = v_l88_m - 16;
                     v_l92 = v_l92 - 16;
                     if (v_l88_m != v_l92) {
-                        ((C_00454cb0*)v_l92)->FUN_00454cb0((unsigned int)(int)*(int*)(char*)v_l88_m, (unsigned int)(int)*(int*)((char*)v_l88_m + 4));
+                        ((C_00454cb0*)v_l92)->FUN_00454cb0((const char *)((unsigned int)(int)*(int*)(char*)v_l88_m), (const char *)((unsigned int)(int)*(int*)((char*)v_l88_m + 4)));
                     }
                 }
                 v_l96_a = a4;
                 for (; v_l96_a != (a8 << 4) + a4; v_l96_a = v_l96_a + 16) {
                     if ((int)&v_l24 != v_l96_a) {
-                        ((C_00454cb0*)v_l96_a)->FUN_00454cb0((unsigned int)v_l24, (unsigned int)v_l20_q);
+                        ((C_00454cb0*)v_l96_a)->FUN_00454cb0((const char *)((unsigned int)v_l24), (const char *)((unsigned int)v_l20_q));
                     }
                 }
             } else {
@@ -930,7 +931,7 @@ void D_005550a0::FUN_005550a0(int a4, int a8, int a12)
                 v_l144 = a4;
                 for (; v_l144 != v_l8; v_l144 = v_l144 + 16) {
                     if ((int)&v_l24 != v_l144) {
-                        ((C_00454cb0*)v_l144)->FUN_00454cb0((unsigned int)v_l24, (unsigned int)v_l20_q);
+                        ((C_00454cb0*)v_l144)->FUN_00454cb0((const char *)((unsigned int)v_l24), (const char *)((unsigned int)v_l20_q));
                     }
                 }
             }
@@ -951,7 +952,7 @@ void D_005550a0::FUN_005550a0(int a4, int a8, int a12)
         if (v_l256 != 0) {
             if ((int)*(int*)((char*)v_l256 - 4) != 0) {
                 v_l252 = v_l256;
-                FUN_00f47380((unsigned int)v_l252);
+                operator delete[]((void*)((unsigned int)v_l252));
             }
         }
         *(int*)(char*)(int)this = v_l44_f;
@@ -971,7 +972,7 @@ extern "C" int __cdecl FUN_005554e0(int a4, int a8, int a12)
     fb.v_l40 = a12;
     fb.v_l36 = a4;
     for (; fb.v_l36 != a8; fb.v_l36 = fb.v_l36 + 16, fb.v_l40 = fb.v_l40 + 16) {
-        ((C_00429410*)fb.v_l36)->FUN_00429410((unsigned int)0);
+        ((Elem24*)fb.v_l36)->Destruct((unsigned int)0);
     }
     return fb.v_l8;
 }
@@ -1062,7 +1063,6 @@ public:
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, SP::cPropertyList** dst);
     virtual void GetGlobalProperty(uint32_t id, SP::cPropertyList** dst);
 };
-bool GetPropertyAsKeyInstance(SP::cPropertyList* pProp, uint32_t id, uint32_t* pOut);
 bool GetPropertyVector(SP::cPropertyList* pProp, uint32_t id, uint32_t* pCount, void** pData);
 
 class ResourceObject_s555cc0 {
@@ -1092,7 +1092,7 @@ class Meta_s555cc0 {
 public:
     virtual int AddRef();
     virtual int Release();
-    int NumEntries();
+    int GetZCount();
     uint32_t Entry(uint32_t index);
     bool HasEntry(void* pKey);
     void AddEntry(int hash);
@@ -1108,7 +1108,6 @@ public:
     uint32_t mPad00[0x58 / 4];
     AssetDir_s555cc0* mpAssetDir;
 };
-cAssetManager_s555cc0* GetAssetManager();
 
 struct VecAllocTag_s555cc0 { VecAllocTag_s555cc0() {} };
 struct VecAlloc_s555cc0 { VecAlloc_s555cc0(const VecAllocTag_s555cc0& tag); };
@@ -1139,7 +1138,7 @@ namespace SP { namespace W1G2_55 {
 // @ 0x00555cc0
 void cModelPartSummary_s555cc0::SaveAssetDir(uint32_t arg)
 {
-    cAssetManager_s555cc0* mgr = GetAssetManager();
+    cAssetManager_s555cc0* mgr = ((cAssetManager_s555cc0*)::SP::Telemetry());
     AssetDir_s555cc0* dir = mgr->mpAssetDir;
     dir->Save();
 }
@@ -1159,7 +1158,7 @@ uint32_t GetPartPropertyId(uint32_t instance)
     uint32_t result = 0;
     AutoRef_s555cc0<SP::cPropertyList> pProp;
     if (SP::PropertyManager()->GetPropertyList(instance, 0xf865c777, pProp.AsPPTypeParam()))
-        GetPropertyAsKeyInstance(pProp.get(), 0x54d95164, &result);
+        SP::GetPropertyAsKeyInstance(pProp.get(), 0x54d95164, &result);
     return result;
 }
 
@@ -1192,7 +1191,7 @@ void SummarizeVehiclePart(Key* key, uint32_t partID)
         uint32_t unused;
         if (res.get()) {
             SimpleVectorU32_s555cc0 matchingEntries = { 0, 0, 0, VecAllocTag_s555cc0() };
-            for (int i = 0, num = res.get()->NumEntries(); i < num; ++i) {
+            for (int i = 0, num = res.get()->GetZCount(); i < num; ++i) {
                 uint32_t entry = res.get()->Entry(i);
                 if (GetPartPropertyId(entry) == id)
                     matchingEntries.push_back(entry);
@@ -1219,7 +1218,7 @@ uint32_t FindModelPart(Key* key, uint32_t partID)
     if (key->mType == 0x2b978c46 || key->mType == 0x3d97a8e4) {
         AutoRef_s555cc0<Meta_s555cc0> res(GetModelMeta(key));
         if (res.get()) {
-            for (int i = 0, num = res.get()->NumEntries(); i < num; ++i) {
+            for (int i = 0, num = res.get()->GetZCount(); i < num; ++i) {
                 uint32_t entry = res.get()->Entry(i);
                 if (GetPartPropertyId(entry) == partID) {
                     result = entry;
@@ -1251,7 +1250,7 @@ void KeyResetAxis(Key* key, uint32_t partID)
         uint32_t unused;
         if (res.get()) {
             SimpleVectorU32_s555cc0 matchingEntries = { 0, 0, 0, VecAllocTag_s555cc0() };
-            for (int i = 0, num = res.get()->NumEntries(); i < num; ++i) {
+            for (int i = 0, num = res.get()->GetZCount(); i < num; ++i) {
                 uint32_t entry = res.get()->Entry(i);
                 if (GetPartPropertyId(entry) == partID)
                     matchingEntries.push_back(entry);

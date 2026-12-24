@@ -147,9 +147,9 @@ bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vecto
                        Vector3* tris, uint32_t numVerts, float radius, int flags,
                        cSweepResult_s00af_7c60* result2);                                    // 0x00af5400
 struct __declspec(align(16)) Vector4 { float x, y, z, w; };
-struct hkTransform_s00af_7c60 { uint32_t mData[0x40 / 4]; };
-struct hkVector4_s00af_7c60 : Vector4 {
-    void setTransformedInversePos(const hkTransform_s00af_7c60* xf, const Vector4* pos);   // 0x010813d0
+class hkTransform_s00b6_5b10 { public: uint32_t mData[0x40 / 4]; };
+struct hkVector4_s00b6_5b10 : Vector4 {
+    void setTransformedInversePos(const hkTransform_s00b6_5b10* xf, const Vector4* pos);   // 0x010813d0
 };
 class D961;   // entity tracked by a proxy (also an hkEntity)
 struct cContactRecord {
@@ -179,7 +179,7 @@ struct cProxySource {
 };
 struct cEntityHolder {
     uint32_t    pad00[4];   // +0x00
-    hkTransform_s00af_7c60 mTransform; // +0x10
+    hkTransform_s00b6_5b10 mTransform; // +0x10
 };
 class D961 {
 public:
@@ -206,8 +206,8 @@ public:
     void*     m_listenerVtbl; // +0x60  embedded hkEntityListener
     uint32_t  pad64;
     D961*     mpEntity;       // +0x68
-    hkVector4_s00af_7c60 m_vec70;        // +0x70  world position
-    hkVector4_s00af_7c60 m_vec80;        // +0x80  local position
+    hkVector4_s00b6_5b10 m_vec70;        // +0x70  world position
+    hkVector4_s00b6_5b10 m_vec80;        // +0x80  local position
     uint32_t  pad90[(0x9c - 0x90) / 4];
     void*     mpCtx9c;        // +0x9c
     uint32_t  padA0[(0xa8 - 0xa0) / 4];

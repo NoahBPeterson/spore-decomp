@@ -8,10 +8,10 @@
 extern "C" int  g_sQuality[];                  // 0x154f514
 extern "C" void* g_vec1c0[];                   // 0x166b1c0 (eastl vector<bool>)
 extern "C" void* g_vec1d4[];                   // 0x166b1d4 (eastl vector<GlyphLayoutInfo>)
-extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>::DoInsertValue
 #include <math.h>
 #include "sse_helpers.h"
 #include "EA/Text/GlyphLayoutInfo.h"
+#include <string.h>
 struct vbvec {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void resize(unsigned int);  // 0x006eea80
 };
@@ -23,7 +23,6 @@ double __cdecl iat_floor(double x);   // 0x011e0906 (jumps to the CRT floor)
 extern "C" int  g_sQuality[];                  // 0x154f514
 extern "C" void* g_vec1c0[];                   // 0x166b1c0 (eastl vector<bool>)
 extern "C" void* g_vec1d4[];                   // 0x166b1d4 (eastl vector<GlyphLayoutInfo>)
-extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>::DoInsertValue
 struct ShadowDesc {
     unsigned f00;   // +0x00 mode/quality
     unsigned f04;   // +0x04 detail level
@@ -273,7 +272,7 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
 {
     ((vbvec*)g_vec1c0)->resize(count);
     ((GlyphVec*)g_vec1d4)->resize(count);
-    FUN_011e0744(g_vec1c0[0], a, count * 2);
+    memcpy(g_vec1c0[0], a, count * 2);
     {
         struct G32 { unsigned d[8]; };
         G32* dst = (G32*)g_vec1d4[0];

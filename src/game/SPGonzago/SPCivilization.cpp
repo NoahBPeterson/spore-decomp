@@ -50,6 +50,7 @@ using EA::AutoRefCount;
 #include "SP/LoadSaveHelp.h"
 #include "SP/cEditorModelParser.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Random/RandomLinearCongruential.h"
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT * CreateGameDataVector();
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -70,7 +71,7 @@ struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct Owner;
 struct Src;
-void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
+extern "C" void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
 struct Empire_s00bc_e4c0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00bce4c0();  // 0x00bce4c0
 };
@@ -127,9 +128,7 @@ struct cCommunityEditor {  // defined in SPGonzago/_at_00bf0000.cpp
 };
 namespace EA {
 namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
+ } }
 struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
     void FUN_00b23560(cInteractable*);  // 0x00b23560
 };
@@ -177,7 +176,7 @@ struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
 };
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
-    int FUN_0104bde0();  // 0x0104bde0
+    int GetCooldown();  // 0x0104bde0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cRelationshipManager; }
@@ -316,7 +315,6 @@ extern "C" char g_civAttributes_s00bf_1ba0[];                             // 0x0
 int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
 struct RandomLCG { };   // 0x00a68fb0
-extern RandomLCG sMathRandom;                                          // 0x01601760
 struct SPTimer
 {
     unsigned __int64 GetElapsedTime();   // 0x00bc3190
@@ -465,10 +463,10 @@ struct PlanetMdl
 {
     int   GetContinent(const Vector3* p);                    // 0x00b88590
 };
-struct CommMgr
+namespace Ns00ae8390 { struct Host
 {
     int  FUN_00ae9390();                                  // 0x00ae9390
-};
+}; } using ::Ns00ae8390::Host;
 struct cVarListSerializer
 {
     cVarListSerializer(cCivilization* self, const void* attributes, unsigned id);   // 0x00692f90 (ret 0xc)
@@ -529,7 +527,7 @@ public:
 };
 struct LivingUniverse { StarCtx* mpCtx; };                        // +0x13c
 struct WTextRef   { void* p; };
-LivingUniverse* FUN_01021260();                                   // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                   // 0x01021260
 extern "C" void* GetSystemAT() throw(...);                                              // 0x00a206f0
 int   EA_IO_WriteUint32(void* s, const void* v, int a, int b);    // 0x0093aa70
 typedef void* (__fastcall* VFP)(void*);
@@ -636,51 +634,49 @@ extern char    DAT_0168caf0[];      // table of 0x1c-byte records
 extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
 extern wchar_t gEmptyString16[];    // 0x01667bac
 extern "C" wchar_t g_1667bae[];   // 0x01667bae
-extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
 extern "C" int    FUN_00b6e050() throw(...);                         // 0x00b6e050
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
-void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActivePlanet
 void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
 extern "C" void*  FUN_00b26930() throw(...);                         // 0x00b26930
 void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (callee pops)
 extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b) throw(...);  // 0x00829110
 extern "C" void   Fn_00d3d420() throw(...);
 extern "C" void   FUN_00b1e500() throw(...);
-void   FUN_00ae5ea0();
+extern "C" void   FUN_00ae5ea0();
 extern "C" void   FUN_00bf6d80() throw(...);
 class cCity_s00bf_78d0;
 class cCivilization_s00bf_78d0;
 class cGameData_s00bf_78d0;
 class cGameNounManager_s00bf_78d0;
-class BaseV { public: virtual void b0(); };
+class BaseV { public: virtual void b0() = 0; };
 class ObjectBase {
 public:
-    virtual void AddRef();          // 0x00
-    virtual void Release();         // 0x04
-    virtual void vdtor();           // 0x08
-    virtual void Cast();            // 0x0c
+    virtual void AddRef() = 0;          // 0x00
+    virtual void Release() = 0;         // 0x04
+    virtual void vdtor() = 0;           // 0x08
+    virtual void Cast() = 0;            // 0x0c
     virtual void Write();           // 0x10
-    virtual void Read();            // 0x14
-    virtual void func18h();         // 0x18
-    virtual void WriteToXML();      // 0x1c
-    virtual int  GetNounID();       // 0x20
+    virtual void Read() = 0;            // 0x14
+    virtual void func18h() = 0;         // 0x18
+    virtual void WriteToXML() = 0;      // 0x1c
+    virtual int  GetNounID() = 0;       // 0x20
 };
 class cGameData_s00bf_78d0 : public ObjectBase, public BaseV {
 public:
-    virtual void SetDefinitionID();             // 0x24
-    virtual void SetGameDataOwner();            // 0x28
-    virtual bool IsDestroyed();                 // 0x2c
-    virtual void* GetGameDataOwner();           // 0x30
-    virtual void SetGameDataOwner2();           // 0x34
-    virtual void* GetCastID();                  // 0x38
+    virtual void SetDefinitionID() = 0;             // 0x24
+    virtual void SetGameDataOwner() = 0;            // 0x28
+    virtual bool IsDestroyed() = 0;                 // 0x2c
+    virtual void* GetGameDataOwner() = 0;           // 0x30
+    virtual void SetGameDataOwner2() = 0;           // 0x34
+    virtual void* GetCastID() = 0;                  // 0x38
     virtual char cGameData_func3Ch(int param);  // 0x3c
     virtual void func40h();                     // 0x40 0x00bf23d0
     virtual void RemoveOwner();                 // 0x44
     virtual void SetPoliticalID(int id);        // 0x48 0x00804820
-    virtual int  GetPoliticalID();              // 0x4c
-    virtual void WriteAsText();                 // 0x50
+    virtual int  GetPoliticalID() = 0;              // 0x4c
+    virtual void WriteAsText() = 0;                 // 0x50
 
     char FUN_00bd7c60(int owner);    // 0x00bd7c60
 
@@ -691,25 +687,25 @@ public:
     char mPad34[0x214 - 0x34];
     cGameData_s00bf_78d0* m214;                 // +0x214
 };
-class Base34 { public: virtual void b0(); };
+class Base34 { public: virtual void b0() = 0; };
 class IMessageListener {
 public:
-virtual void m00();
-virtual void m04();
-virtual void m08();
-virtual void m0c();
-virtual void m10();
-virtual void m14();
-virtual void m18();
-virtual void m1c();
-virtual void m20();
-virtual void m24();
-virtual void m28();
-virtual void m2c();
+virtual void m00() = 0;
+virtual void m04() = 0;
+virtual void m08() = 0;
+virtual void m0c() = 0;
+virtual void m10() = 0;
+virtual void m14() = 0;
+virtual void m18() = 0;
+virtual void m1c() = 0;
+virtual void m20() = 0;
+virtual void m24() = 0;
+virtual void m28() = 0;
+virtual void m2c() = 0;
 };
 class Base3C {
 public:
-    virtual void b0();
+    virtual void b0() = 0;
     void FUN_00c2e4e0();             // 0x00c2e4e0
 };
 class TreeAnchor {
@@ -791,7 +787,7 @@ public:
 };
 class SomeAE {
 public:
-    char FUN_00ae3600();                     // 0x00ae3600
+    unsigned char PickLowest();                     // 0x00ae3600
 };
 class PlanetStub {
 public:
@@ -1096,6 +1092,7 @@ struct VehicleCountSpatialView {
     virtual bool GetIsSelected() const; // retail slot 0x50
 };
 typedef char VehicleCountSpatialLayout[(sizeof(VehicleCountSpatialView) == 4 && __alignof(VehicleCountSpatialView) == 4 && offsetof(cNounEntity, mSpatial34) == 0x34) ? 1 : -1];
+namespace SP { cPlanetModel* PlanetModel(); }
 
 // @ 0x00bf0c60
 int cCivilization::FUN_00bf0c60(int spec, int continent, int flag, bool zero) const
@@ -1267,6 +1264,7 @@ void cCivilization::FUN_00bf1170()
         }
     }
 }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x00bf1270
 void cCivilization::FUN_00bf1270()
@@ -1294,7 +1292,7 @@ void cCivilization::FUN_00bf1270()
         if (((int)(o->mCitiesEnd - o->mCitiesBegin) & 0xfffffffc) <= 4) continue;
         if (!o->FUN_00bf0db0((void*)GetPlayerEmpireOrMinus1())) continue;
         if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPoliticalID())) continue;
-        int r = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(100);
+        int r = SP::sMathRandom.RandomUint32Uniform(100);
         if (o->mNemesisCiv == this) r += 100;
         if (r > bestScore) { bestScore = r; best = o; }
     }
@@ -1302,13 +1300,13 @@ void cCivilization::FUN_00bf1270()
     cNounEntity* target = best->mCitiesBegin[0];
     if (target == 0) return;
     if (mTimer208.GetElapsedTime() <= 50000) return;
-    if (((CommMgr*)SP::GetCommManager())->FUN_00ae9390()) { ((SP::cSPTimer*)&mTimer208)->Restart(); return; }
+    if (((Host*)SP::GetCommManager())->FUN_00ae9390()) { ((SP::cSPTimer*)&mTimer208)->Restart(); return; }
     unsigned lim = 1;
     int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) lim = 12; else if (t == 1) lim = 9; else if (t == 2) lim = 6;
-    if (((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(lim) == 0) {
-        CommMgr* cm = (CommMgr*)SP::GetCommManager();
-        LivingUniverse* lu = FUN_01021260();
+    if (SP::sMathRandom.RandomUint32Uniform(lim) == 0) {
+        Host* cm = (Host*)SP::GetCommManager();
+        LivingUniverse* lu = (LivingUniverse *)SP::GetActivePlanet();
         int cc = (int)lu->mpCtx->mField184;
         ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x1aa5bff0, cc, 0);
     }
@@ -1345,7 +1343,7 @@ void cCivilization::FUN_00bf14b0()
         if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPoliticalID())) continue;
         if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPlayerEmpireOrMinus1())) continue;
         if (!o->FUN_00bf0130(mode) && !FUN_00bf0130(mode)) continue;
-        int r = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(100);
+        int r = SP::sMathRandom.RandomUint32Uniform(100);
         if (o->mNemesisCiv == this) r += 100;
         if (r > bestScore) { bestScore = r; best = o; }
     }
@@ -1353,13 +1351,13 @@ void cCivilization::FUN_00bf14b0()
     cNounEntity* target = best->mCitiesBegin[0];
     if (target == 0) return;
     if (mTimer228.GetElapsedTime() <= 60000) return;
-    if (((CommMgr*)SP::GetCommManager())->FUN_00ae9390()) { ((SP::cSPTimer*)&mTimer228)->Restart(); return; }
+    if (((Host*)SP::GetCommManager())->FUN_00ae9390()) { ((SP::cSPTimer*)&mTimer228)->Restart(); return; }
     unsigned lim = 1;
     int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) lim = 16; else if (t == 1) lim = 12; else if (t == 2) lim = 8;
-    if (((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(lim) == 0) {
-        CommMgr* cm = (CommMgr*)SP::GetCommManager();
-        LivingUniverse* lu = FUN_01021260();
+    if (SP::sMathRandom.RandomUint32Uniform(lim) == 0) {
+        Host* cm = (Host*)SP::GetCommManager();
+        LivingUniverse* lu = (LivingUniverse *)SP::GetActivePlanet();
         int cc = (int)lu->mpCtx->mField184;
         ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x18371572, cc, 0);
     }
@@ -1372,7 +1370,7 @@ int cCivilization::SuperweaponOnCooldown(int w)
     if (mSuperweaponCooldown[w].IsRunning()) {
         SPTimer* timer = &mSuperweaponCooldown[w];
         SP::cSPSpaceToolData_s0104_bcc0* data = (SP::cSPSpaceToolData_s0104_bcc0*)mpField470[w];
-        unsigned __int64 limit = data->FUN_0104bde0();
+        unsigned __int64 limit = data->GetCooldown();
         if (timer->GetElapsedTime() < limit)
             return 1;
     }
@@ -1386,7 +1384,7 @@ float cCivilization::GetSuperweaponCooldown(int w)
     SPTimer* timer = mSuperweaponCooldown + w;
     SP::cSPSpaceToolData_s0104_bcc0* data = (SP::cSPSpaceToolData_s0104_bcc0*)mpField470[w];
     float elapsed = (float)timer->GetElapsedTime();
-    float total = (float)data->FUN_0104bde0();
+    float total = (float)data->GetCooldown();
     return elapsed / total;
 }
 
@@ -1604,6 +1602,8 @@ char cCivilization_s00bf_78d0::cGameData_func3Ch(int param)
     ((AI*)this)->FUN_00bf6ee0();
     return result;
 }
+namespace SP { void* GetActivePlanet(); }
+extern char g_cityNounTypeId[];
 
 // @ 0x00bf8170
 void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int key, char flag)
@@ -1611,7 +1611,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     cGameNounManager_s00bf_78d0* pNounManager = (cGameNounManager_s00bf_78d0*)SP::NounManager();
     pNounManager->GetCivilizationList();
     pNounManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-        (void*)&FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
+        (void*)&FUN_00acdff0, (void*)FUN_00b1e500, &g_cityNounTypeId);
 
     if (m88)
         return;
@@ -1644,13 +1644,13 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     SetPoliticalID(ownerId);
     if (!playerOwned) {
         if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
-            if (FUN_01021260_s00bf_78d0() == 0
-                || ((PlanetStub*)FUN_01021260_s00bf_78d0())->m13C != (int)FUN_01021370()) {
+            if (SP::GetActivePlanet() == 0
+                || ((PlanetStub*)SP::GetActivePlanet())->m13C != (int)FUN_01021370()) {
                 gNextRecordIndex = 1;
                 m6C.FUN_00bf3460(&DAT_0168cb0c);
             } else {
                 int index;
-                if (flag && ((SomeAE*)FUN_00b26930())->FUN_00ae3600()) {
+                if (flag && ((SomeAE*)FUN_00b26930())->PickLowest()) {
                     index = 1;
                     gNextRecordIndex = 1;
                 } else {
@@ -1763,7 +1763,7 @@ struct CivHelper_s00bf9300 {
     void FUN_00bf30b0(int key, Tri_s00bf9300* out);     // 0x00bf30b0
     void FUN_00bf8ff0(ConstraintVector_s00bf9300* vec, int key, Bits3_s00bf9300* out); // 0x00bf8ff0
 };
-struct Civ_s00bf9300 {
+struct Civ_s00cf_7dc0 {
     char pad0[0x6c];
     CivHelper_s00bf9300 mHelper;                        // +0x6c
     char pad6c[0x89 - 0x6c - sizeof(CivHelper_s00bf9300)];
@@ -1790,7 +1790,7 @@ struct Civ_s00bf9300 {
 };
 
 // @ 0x00bf9790
-void Civ_s00bf9300::FUN_00bf9790()
+void Civ_s00cf_7dc0::FUN_00bf9790()
 {
     Bits3_s00bf9300* p = mHelper.FUN_00bf9700(0x4e3f7777);
     if (p->a == 0 && p->b == 0 && p->c == 0)
@@ -1831,7 +1831,6 @@ public:
     float DistanceBetweenPoints(const Vec3_s00bf9820* a, const Vec3_s00bf9820* b); // 0x00b81470
     float FUN_00b7e4d0();                                 // 0x00b7e4d0
 };
-cPlanetModel_s00bf9820* PlanetModel_s00bf9820();         // 0x00b3d350
 class cCity_s00bf9820 {
 public:
     char pad0[0x120];
@@ -1852,11 +1851,10 @@ struct PtrVector_s00bf9820 { void** mpBegin; void** mpEnd; };
 class cGameNounManager_s00bf9820 {
 public:
     GameDataVector_s00bf9820* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type); // 0x00b21340
-    class Civ_s00bf9820* GetPlayerCivilization();          // 0x00b25fb0
+    class cSPSimulatorSpaceGame_s00bf_1ba0* GetPlayerCivilization();          // 0x00b25fb0
     PtrVector_s00bf9820* FUN_00b25ca0();                  // 0x00b25ca0
     void* GetCurrentTerrainSphere();                      // 0x00f67d90
 };
-cGameNounManager_s00bf9820* NounManager_s00bf9820();      // 0x00b3d300
 class cSPTerrainSphere_s00bf9820 {
 public:
     int FUN_00c75420();                                   // 0x00c75420
@@ -1864,7 +1862,7 @@ public:
 extern "C" int FUN_00c9e6d0(int spec, int flag);
 extern Vec3_s00bf9820 g_invalidPos;                       // 0x0168c514
 extern float g_radiusScale;                               // 0x0156f89c
-class Civ_s00bf9820 {
+class cSPSimulatorSpaceGame_s00bf_1ba0 {
 public:
     char pad0[0x6c];
     CivHelper_s00bf9300 mHelper;                          // +0x6c
@@ -1893,12 +1891,12 @@ public:
     char FUN_00beff90(const Vec3_s00bf9820* pos, int flag); // 0x00beff90
     int FUN_00bf0c60(int spec, int continent, int flag, int zero); // 0x00bf0c60
     float FUN_00bf2170(int spec, int flag);               // 0x00bf2170
-    int SpaceTelemetry_Add(int spec);                     // 0x00bf2100
+    int SpaceTelemetry_Add(unsigned int spec);                     // 0x00bf2100
     void SpendMoney(float amount);                        // 0x00bef710
 };
 
 // @ 0x00bf9820
-void Civ_s00bf9820::FUN_00bf9820()
+void cSPSimulatorSpaceGame_s00bf_1ba0::FUN_00bf9820()
 {
     if (!(((char*)mCitiesEnd - (char*)mCitiesBegin) & 0xfffffffc))
         return;
@@ -1906,10 +1904,10 @@ void Civ_s00bf9820::FUN_00bf9820()
     if (!capital)
         return;
 
-    Civ_s00bf9820* player = NounManager_s00bf9820()->GetPlayerCivilization();
+    cSPSimulatorSpaceGame_s00bf_1ba0* player = ((cGameNounManager_s00bf9820*)SP::NounManager())->GetPlayerCivilization();
     if (player)
     {
-        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)NounManager_s00bf9820()->GetCurrentTerrainSphere();
+        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)((cGameNounManager_s00bf9820*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere->FUN_00c75420() <= 0)
         {
             int a = player->FUN_00bf7150();
@@ -1939,7 +1937,7 @@ void Civ_s00bf9820::FUN_00bf9820()
     mFlag93 = false;
     cUFO_s00bf9820* best = 0;
     float bestScore = 0.0f;
-    GameDataVector_s00bf9820* ufos = NounManager_s00bf9820()->GetGameDataVector(
+    GameDataVector_s00bf9820* ufos = ((cGameNounManager_s00bf9820*)SP::NounManager())->GetGameDataVector(
         (void*)CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c);
     void** it = ufos->mpBegin;
     void** end = ufos->mpEnd;
@@ -1951,7 +1949,7 @@ void Civ_s00bf9820::FUN_00bf9820()
         bool candidate = false;
         if (mLevel >= 1)
         {
-            if (FUN_00bf00a0(PlanetModel_s00bf9820()->GetContinent(u->mSpatial.GetPosition()), -1))
+            if (FUN_00bf00a0(((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(u->mSpatial.GetPosition()), -1))
                 candidate = true;
         }
         if (!candidate)
@@ -1962,14 +1960,14 @@ void Civ_s00bf9820::FUN_00bf9820()
                 continue;
         }
         int count = 0;
-        PtrVector_s00bf9820* civs = NounManager_s00bf9820()->FUN_00b25ca0();
+        PtrVector_s00bf9820* civs = ((cGameNounManager_s00bf9820*)SP::NounManager())->FUN_00b25ca0();
         void** cit = civs->mpBegin;
         void** cend = civs->mpEnd;
         if (cit != cend)
         {
             for (; cit != cend; ++cit)
             {
-                Civ_s00bf9820* other = (Civ_s00bf9820*)*cit;
+                cSPSimulatorSpaceGame_s00bf_1ba0* other = (cSPSimulatorSpaceGame_s00bf_1ba0*)*cit;
                 if (other != this && other->mTargetUFO == u)
                 {
                     if (other->mFlag8a)
@@ -1986,8 +1984,8 @@ void Civ_s00bf9820::FUN_00bf9820()
             w = 200.0f;
         const Vec3_s00bf9820* uPos = u->mSpatial.GetPosition();
         const Vec3_s00bf9820* capPos = capital->mSpatial.GetPosition();
-        float dist = PlanetModel_s00bf9820()->DistanceBetweenPoints(capPos, uPos);
-        float radius = PlanetModel_s00bf9820()->FUN_00b7e4d0();
+        float dist = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->DistanceBetweenPoints(capPos, uPos);
+        float radius = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->FUN_00b7e4d0();
         float score = (((2.0f - dist / (radius * g_radiusScale)) * w) * 8.0f) / (count + 1);
         if (score > bestScore)
         {
@@ -2007,7 +2005,7 @@ void Civ_s00bf9820::FUN_00bf9820()
             bool ok = false;
             if (mLevel >= 1)
             {
-                if (city->FUN_00bd8210() == PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition()))
+                if (city->FUN_00bd8210() == ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition()))
                     ok = true;
             }
             if (!ok)
@@ -2017,14 +2015,14 @@ void Civ_s00bf9820::FUN_00bf9820()
                 const Vec3_s00bf9820* p = city->FUN_00fa0e00();
                 if (*p == g_invalidPos)
                     continue;
-                int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
-                if (PlanetModel_s00bf9820()->GetContinent(city->FUN_00fa0e00()) != cu)
+                int cu = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition());
+                if (((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(city->FUN_00fa0e00()) != cu)
                     continue;
             }
             const Vec3_s00bf9820* uPos = best->mSpatial.GetPosition();
             const Vec3_s00bf9820* cPos = city->mSpatial.GetPosition();
-            float dist = PlanetModel_s00bf9820()->DistanceBetweenPoints(cPos, uPos);
-            float radius = PlanetModel_s00bf9820()->FUN_00b7e4d0();
+            float dist = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->DistanceBetweenPoints(cPos, uPos);
+            float radius = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->FUN_00b7e4d0();
             float score = (2.0f - dist / (radius * g_radiusScale)) * 100.0f;
             if (score > bestScore)
             {
@@ -2042,8 +2040,8 @@ void Civ_s00bf9820::FUN_00bf9820()
                 const Vec3_s00bf9820* p = bestCity->FUN_00fa0e00();
                 if (!(*p == g_invalidPos))
                 {
-                    int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
-                    if (PlanetModel_s00bf9820()->GetContinent(bestCity->FUN_00fa0e00()) == cu)
+                    int cu = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition());
+                    if (((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(bestCity->FUN_00fa0e00()) == cu)
                     {
                         flag = 1;
                         go = true;
@@ -2054,7 +2052,7 @@ void Civ_s00bf9820::FUN_00bf9820()
             {
                 if (mLevel >= 1)
                 {
-                    int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
+                    int cu = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition());
                     if (bestCity->FUN_00bd8210() == cu)
                     {
                         flag = 0;
@@ -2065,7 +2063,7 @@ void Civ_s00bf9820::FUN_00bf9820()
             if (go)
             {
                 const Vec3_s00bf9820* pos = best->mSpatial.GetPosition();
-                int cont = PlanetModel_s00bf9820()->GetContinent(pos);
+                int cont = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(pos);
                 if (!FUN_00bf0c60(bestCity->GetVehicleSpecialty(), cont, flag, 0))
                 {
                     if (bestCity->FUN_00bdb930(bestCity->GetVehicleSpecialty(), flag))
@@ -2105,7 +2103,6 @@ void Civ_s00bf9820::FUN_00bf9820()
 // items of slice s00bfb020 needed by 0x00bfb020 (moved from _at_00bf0000.cpp)
 struct Vec3 { float x, y, z; };
 extern const float kRadiusScale;              // 0x156f89c
-struct Rand { unsigned RandomUint32Uniform(unsigned n); };  // 0xa68fb0
 struct Key_s00bf_b020 { uint32_t a, b, c; };
 struct Pos_s00bf_b020 {
 virtual void s0();
@@ -2122,11 +2119,11 @@ virtual void s9();
     virtual Vec3* GetPos();            // slot 11 (+0x2c)
 };
 struct Inter_s00bf_b020 {
-    struct Entity_s00bf_b020* target;             // +0x00
+    struct VehicleExt_s00cab550* target;             // +0x00
     char pad[0xc];
     int type;                          // +0x10
 };
-struct Entity_s00bf_b020 {
+struct VehicleExt_s00cab550 {
     char pad00[0x34];
     Pos_s00bf_b020 pos34;                         // +0x34
     char pad38[0x120 - 0x38];
@@ -2136,20 +2133,20 @@ struct Entity_s00bf_b020 {
     int mState;                        // +0xb20
 
     Inter_s00bf_b020* GetInter();                         // 0x00ca71d0
-    bool CanTargetCity(Entity_s00bf_b020* c);             // 0x00c9fe40
-    void Order(Entity_s00bf_b020* target, int type, int z); // 0x00cac000
-    bool CanTarget(Entity_s00bf_b020* t);                 // 0x00ca8340
+    bool CanTargetCity(VehicleExt_s00cab550* c);             // 0x00c9fe40
+    void Order(VehicleExt_s00cab550* target, int type, int z); // 0x00cac000
+    bool CanTarget(VehicleExt_s00cab550* t);                 // 0x00ca8340
     void MoveTo(Vec3 p, int z);                // 0x00cac0e0
     float FUN_00bfdea0();                      // 0x00bfdea0 (ret 0)
     int GetVehicleSpecialty();                 // 0x00bd81d0
-    bool FUN_00bd9260(Entity_s00bf_b020* other);          // 0x00bd9260 (ret 4)
+    bool FUN_00bd9260(VehicleExt_s00cab550* other);          // 0x00bd9260 (ret 4)
     int FUN_00bd8210();                        // 0x00bd8210 (ret 0)
     Vec3* FUN_00fa0e00();                      // 0x00fa0e00 (ret 0; position)
     bool FUN_00bdb930(int a, int b);           // 0x00bdb930 (ret 8)
     void GetPoint(Vec3* out, unsigned id);     // 0x00bdca30 (ret 8)
-    Entity_s00bf_b020* FUN_00bddda0(int specialty, int index, Key_s00bf_b020 key, bool spaceStage); // 0x00bddda0 (ret 0x18)
+    VehicleExt_s00cab550* FUN_00bddda0(int specialty, int index, Key_s00bf_b020 key, bool spaceStage); // 0x00bddda0 (ret 0x18)
 };
-struct Rel { float FUN_00ceee30(Entity_s00bf_b020* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
+struct Rel { float FUN_00ceee30(VehicleExt_s00cab550* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
 extern Rel g_Rel;                      // 0x0169c254
 struct Reg {
     uint32_t pad[12];
@@ -2160,25 +2157,23 @@ struct PlanetMdl_s00bf_b020 {
     float GetRadius();                               // 0x00b7e4d0
     int GetContinent(Vec3* p);                       // 0x00b88590 (ret 4)
 };
-extern Rand sMathRandom_s00bf_b020;               // 0x01601760
 extern Vec3 g_ZeroVec;                 // 0x0168c514
 struct Game;
 struct PairVec_s00bf_b020 { Game** begin; Game** end; };
 struct NounMgr_s00bf_b020 { PairVec_s00bf_b020* GetEmpires(); };         // 0x00b25ca0
-NounMgr_s00bf_b020* NounManager_s00bf_b020();                            // 0x00b3d300
 uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0: vehicle type of (specialty, index)
 struct Game {
     char pad00[0x6c];
     Reg mReg;                          // +0x6c
-    Entity_s00bf_b020** mCitiesBegin;             // +0x9c
-    Entity_s00bf_b020** mCitiesEnd;               // +0xa0
+    VehicleExt_s00cab550** mCitiesBegin;             // +0x9c
+    VehicleExt_s00cab550** mCitiesEnd;               // +0xa0
     uint32_t pada4[3];
-    Entity_s00bf_b020** mUfoBegin;                // +0xb0
-    Entity_s00bf_b020** mUfoEnd;                  // +0xb4
+    VehicleExt_s00cab550** mUfoBegin;                // +0xb0
+    VehicleExt_s00cab550** mUfoEnd;                  // +0xb4
     uint32_t padb8[52];
     SP::cSPTimer mTimer;                      // +0x188
     uint32_t pad1a8[175];
-    Entity_s00bf_b020* mpTargetCity;              // +0x464
+    VehicleExt_s00cab550* mpTargetCity;              // +0x464
     uint32_t pad468[18];
     float mBudget;                     // +0x4b0
 
@@ -2186,9 +2181,9 @@ struct Game {
     float GetMoney();                  // 0x00bef6d0 (ret 0)
     int SpaceTelemetry_Add(int flag);  // 0x00bf2100 (ret 4)
     float FUN_00bf2170(int specialty, int index);   // 0x00bf2170 (ret 8): vehicle cost
-    __forceinline void Buy(Entity_s00bf_b020* city, int index, float cost);
+    __forceinline void Buy(VehicleExt_s00cab550* city, int index, float cost);
 };
-__forceinline void Game::Buy(Entity_s00bf_b020* city, int index, float cost)
+__forceinline void Game::Buy(VehicleExt_s00cab550* city, int index, float cost)
 {
     int type = RadiusTableValue(2, index);
     Key_s00bf_b020* pKey = mReg.FUN_00bf9700(type);
@@ -2200,9 +2195,9 @@ __forceinline void Game::Buy(Entity_s00bf_b020* city, int index, float cost)
 // @ 0x00bfb020
 void Game::Tick()
 {
-    Entity_s00bf_b020* u;
-    Entity_s00bf_b020** end = mUfoEnd;
-    Entity_s00bf_b020** it = mUfoBegin;
+    VehicleExt_s00cab550* u;
+    VehicleExt_s00cab550** end = mUfoEnd;
+    VehicleExt_s00cab550** it = mUfoBegin;
     bool foundTarget = false;
     if (mpTargetCity) {
         for (; it != end; ++it) {
@@ -2238,22 +2233,22 @@ void Game::Tick()
     if (mTimer.GetElapsedTime() > 60000ull) {
         if (SpaceTelemetry_Add(2) > 0) {
             PlanetMdl_s00bf_b020* pm = (PlanetMdl_s00bf_b020 *)SP::PlanetModel();
-            Entity_s00bf_b020* best = 0;
+            VehicleExt_s00cab550* best = 0;
             int bestScore = 0;
-            Entity_s00bf_b020** cit = mCitiesBegin;
-            Entity_s00bf_b020** cend = mCitiesEnd;
+            VehicleExt_s00cab550** cit = mCitiesBegin;
+            VehicleExt_s00cab550** cend = mCitiesEnd;
             for (; cit != cend; ++cit) {
-                Entity_s00bf_b020* city = *cit;
+                VehicleExt_s00cab550* city = *cit;
                 if (city->GetVehicleSpecialty() == 2) {
-                    int score = sMathRandom_s00bf_b020.RandomUint32Uniform(100);
-                    PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
+                    int score = SP::sMathRandom.RandomUint32Uniform(100);
+                    PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
                     Game** e = emp->begin;
                     Game** eEnd = emp->end;
                     for (; e != eEnd; ++e) {
                         Game* g = *e;
                         if (g != this) {
-                            Entity_s00bf_b020** c = g->mCitiesBegin;
-                            Entity_s00bf_b020** ce = g->mCitiesEnd;
+                            VehicleExt_s00cab550** c = g->mCitiesBegin;
+                            VehicleExt_s00cab550** ce = g->mCitiesEnd;
                             for (; c != ce; ++c) {
                                 if (*c != city && (*c)->FUN_00bd9260(city))
                                     score += 10;
@@ -2270,17 +2265,17 @@ void Game::Tick()
                 int same = 0;
                 int contin = 0;
                 int total = 0;
-                PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
+                PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
                 Game** eit = emp->begin;
                 Game** eend = emp->end;
                 for (; eit != eend; ++eit) {
                     Game* g = *eit;
                     if (g == this)
                         continue;
-                    Entity_s00bf_b020** c = g->mCitiesBegin;
-                    Entity_s00bf_b020** ce = g->mCitiesEnd;
+                    VehicleExt_s00cab550** c = g->mCitiesBegin;
+                    VehicleExt_s00cab550** ce = g->mCitiesEnd;
                     for (; c != ce; ++c) {
-                        Entity_s00bf_b020* c2 = *c;
+                        VehicleExt_s00cab550* c2 = *c;
                         if (c2->FUN_00bd9260(best) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
                             if (c2->FUN_00bd8210() == best->FUN_00bd8210())
                                 ++same;
@@ -2327,32 +2322,32 @@ void Game::Tick()
 
     // Idle UFOs: pick a (own city, rival city) pair to attack.
     {
-        Entity_s00bf_b020** ue = mUfoEnd;
-        for (Entity_s00bf_b020** ui = mUfoBegin; ui != ue; ++ui) {
+        VehicleExt_s00cab550** ue = mUfoEnd;
+        for (VehicleExt_s00cab550** ui = mUfoBegin; ui != ue; ++ui) {
             u = *ui;
             if (u && u->mState == 2 && u->GetInter()->type == 0) {
-                Entity_s00bf_b020* bestA = 0;
-                Entity_s00bf_b020* bestB = 0;
+                VehicleExt_s00cab550* bestA = 0;
+                VehicleExt_s00cab550* bestB = 0;
                 int bestScore = 0;
-                Entity_s00bf_b020** cit = mCitiesBegin;
-                Entity_s00bf_b020** cend = mCitiesEnd;
+                VehicleExt_s00cab550** cit = mCitiesBegin;
+                VehicleExt_s00cab550** cend = mCitiesEnd;
                 for (; cit != cend; ++cit) {
-                    Entity_s00bf_b020* city = *cit;
+                    VehicleExt_s00cab550* city = *cit;
                     if (u->CanTarget(city)) {
-                        PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
+                        PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
                         Game** eit = emp->begin;
                         Game** eend = emp->end;
                         for (; eit != eend; ++eit) {
                             Game* g = *eit;
                             if (g == this)
                                 continue;
-                            Entity_s00bf_b020** c = g->mCitiesBegin;
-                            Entity_s00bf_b020** ce = g->mCitiesEnd;
+                            VehicleExt_s00cab550** c = g->mCitiesBegin;
+                            VehicleExt_s00cab550** ce = g->mCitiesEnd;
                             for (; c != ce; ++c) {
-                                Entity_s00bf_b020* c2 = *c;
+                                VehicleExt_s00cab550* c2 = *c;
                                 if (u->CanTarget(c2)) {
                                     if (c2->FUN_00bd9260(city) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
-                                        int score = sMathRandom_s00bf_b020.RandomUint32Uniform(100);
+                                        int score = SP::sMathRandom.RandomUint32Uniform(100);
                                         if (c2->FUN_00bd9260(city))
                                             score += 10;
                                         if (score > bestScore) {
@@ -2378,15 +2373,15 @@ void Game::Tick()
 
     // Still-idle UFOs: fly toward the nearest own city when it is far away.
     {
-        Entity_s00bf_b020** ue = mUfoEnd;
-        for (Entity_s00bf_b020** ui = mUfoBegin; ui != ue; ++ui) {
+        VehicleExt_s00cab550** ue = mUfoEnd;
+        for (VehicleExt_s00cab550** ui = mUfoBegin; ui != ue; ++ui) {
             u = *ui;
             if (u && u->mState == 2 && u->GetInter()->type == 0) {
                 int n = (int)(mCitiesEnd - mCitiesBegin);
-                Entity_s00bf_b020* bestC = 0;
+                VehicleExt_s00cab550* bestC = 0;
                 float bestScore = 0.0f;
                 for (int i = 0; i < n; ++i) {
-                    Entity_s00bf_b020* c = mCitiesBegin[i];
+                    VehicleExt_s00cab550* c = mCitiesBegin[i];
                     if (u->CanTarget(c)) {
                         Vec3* pu = u->pos34.GetPos();
                         Vec3* pc = c->pos120.GetPos();
@@ -2444,6 +2439,10 @@ void __cdecl InitSerializerList()
     local.mField08 = 0;
     g_smDataSerializerList_cCultureSet = local;
 }
+extern "C" void FUN_00ac8750();
+struct SerObj;
+extern "C" bool FUN_00ac8780(SerObj* p, char* pValue);
+extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 
 // 0x01330060
 namespace Simulator
@@ -2561,47 +2560,21 @@ bool ToXml_00f29650(void* pData, const char* pName, int depth);  // 0x00f29650
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it.
 void Row0_00befb00();
-void Webb2_00c2e4e0();
 void Row0_00bf1cb0();
 void Row0_00bf1c70();
 void Row1_00b1fbf0();
-void Row1_00ac8780();
-void Row1_00ac8750();
 void Row2_00b1fbf0();
-void Row2_00ac8780();
-void Row2_00ac8750();
 void Row3_00b1fbf0();
-void Row3_00ac8780();
-void Row3_00ac8750();
 void Row4_00b1fbf0();
-void Row4_00ac8780();
-void Row4_00ac8750();
 void Row5_00b1fbf0();
-void Row5_00ac8780();
-void Row5_00ac8750();
 void Row6_00b1fbf0();
-void Row6_00ac8780();
-void Row6_00ac8750();
 void Row7_00b1fbf0();
-void Row7_00ac8780();
-void Row7_00ac8750();
 void Row8_00b1fbf0();
-void Row8_00ac8780();
-void Row8_00ac8750();
 void Row9_00b1fbf0();
-void Row9_00ac8780();
-void Row9_00ac8750();
 void Row10_00b1fbf0();
-void Row10_00ac8780();
-void Row10_00ac8750();
 void Row11_00b1fbf0();
-void Row11_00ac8780();
-void Row11_00ac8750();
 void Row12_00b1fbf0();
-void Row12_00ac8780();
-void Row12_00ac8750();
 void Row13_00b1fbf0();
-void Row13_00ac88f0();
 void Row14_00c6c390();
 void Row14_00b6f860();
 void Row14_00aca730();
@@ -2675,17 +2648,13 @@ void Row46_00b6f550();
 void Row46_00bca960();
 void Row46_00ae9e30();
 void Row47_00b1fbf0();
-void Row47_00ac88f0();
 void Row48_00b1fbf0();
-void Row48_00ac88f0();
 void Row49_00b1fbf0();
 void Row50_00b1fbf0();
 void Row51_00b1fbf0();
 void Row52_00b1fbf0();
 void Row53_00b1fbf0();
 void Row54_00b1fbf0();
-void Row54_00ac8780();
-void Row54_00ac8750();
 void Row55_00b1fbf0();
 void Row56_00f29650();
 void Row56_00bf1d50();
@@ -2698,103 +2667,103 @@ void InitCivilizationAttributes()
 {
     {
         Attribute a("mCultureSet", 0x03acc625, 0x06c,
-        (Simulator::ReadFunction_t)&Row0_00bf1c70, (Simulator::WriteFunction_t)&Row0_00bf1cb0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row0_00bf1c70, (Simulator::WriteFunction_t)&Row0_00bf1cb0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row0_00befb00, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[0] = a;
     }
     {
         Attribute a("mInitialized", 0x023922cc, 0x088,
-        (Simulator::ReadFunction_t)&Row1_00ac8750, (Simulator::WriteFunction_t)&Row1_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[1] = a;
     }
     {
         Attribute a("mIsPlayerOwned", 0x0417adaa, 0x089,
-        (Simulator::ReadFunction_t)&Row2_00ac8750, (Simulator::WriteFunction_t)&Row2_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[2] = a;
     }
     {
         Attribute a("mIsNeutral", 0x045abb43, 0x08a,
-        (Simulator::ReadFunction_t)&Row3_00ac8750, (Simulator::WriteFunction_t)&Row3_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row3_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[3] = a;
     }
     {
         Attribute a("mCommNotifiedFirstCityCapture", 0x046a8e8c, 0x08b,
-        (Simulator::ReadFunction_t)&Row4_00ac8750, (Simulator::WriteFunction_t)&Row4_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[4] = a;
     }
     {
         Attribute a("mCommNotifiedWarning", 0x047645bf, 0x08c,
-        (Simulator::ReadFunction_t)&Row5_00ac8750, (Simulator::WriteFunction_t)&Row5_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[5] = a;
     }
     {
         Attribute a("mHasDeveloped", 0x047fbc25, 0x08d,
-        (Simulator::ReadFunction_t)&Row6_00ac8750, (Simulator::WriteFunction_t)&Row6_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[6] = a;
     }
     {
         Attribute a("mAttackedByMilitary", 0x047fbc26, 0x08e,
-        (Simulator::ReadFunction_t)&Row7_00ac8750, (Simulator::WriteFunction_t)&Row7_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[7] = a;
     }
     {
         Attribute a("mAttackedByReligion", 0x047fbc27, 0x08f,
-        (Simulator::ReadFunction_t)&Row8_00ac8750, (Simulator::WriteFunction_t)&Row8_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[8] = a;
     }
     {
         Attribute a("mSurrendered", 0x047fbc28, 0x090,
-        (Simulator::ReadFunction_t)&Row9_00ac8750, (Simulator::WriteFunction_t)&Row9_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[9] = a;
     }
     {
         Attribute a("mTargetMinerals", 0x047fbc29, 0x092,
-        (Simulator::ReadFunction_t)&Row10_00ac8750, (Simulator::WriteFunction_t)&Row10_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row10_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[10] = a;
     }
     {
         Attribute a("mFirstMinerals", 0x05500838, 0x093,
-        (Simulator::ReadFunction_t)&Row11_00ac8750, (Simulator::WriteFunction_t)&Row11_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row11_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[11] = a;
     }
     {
         Attribute a("mFirstBudget", 0x05dfc2b8, 0x094,
-        (Simulator::ReadFunction_t)&Row12_00ac8750, (Simulator::WriteFunction_t)&Row12_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row12_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[12] = a;
     }
     {
         Attribute a("mWealth", 0x023922cd, 0x098,
-        (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row13_00ac88f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseFloat, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatFloat,
+        (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseFloat, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatFloat,
         (Simulator::ValidateFunction_t)&Row13_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         *(Attribute*)&cCivilization_sAttributes[13] = a;
     }
     {
         Attribute a("mCities", 0x023922d0, 0x09c,
-        (Simulator::ReadFunction_t)&Row14_00bf3ea0, (Simulator::WriteFunction_t)&Row14_00aca730, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row14_00bf3ea0, (Simulator::WriteFunction_t)&Row14_00aca730, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row14_00b6f860, (Simulator::ToXmlFunction_t)&Row14_00c6c390);
         *(Attribute*)&cCivilization_sAttributes[14] = a;
     }
     {
         Attribute a("mVehicles", 0x023922d2, 0x0b0,
-        (Simulator::ReadFunction_t)&Row15_00be0810, (Simulator::WriteFunction_t)&Row15_00aca730, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row15_00be0810, (Simulator::WriteFunction_t)&Row15_00aca730, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row15_00b6f860, (Simulator::ToXmlFunction_t)&Row15_00c6c390);
         *(Attribute*)&cCivilization_sAttributes[15] = a;
     }
     {
         Attribute a("mPrimaryColor", 0x0417adeb, 0x0c4,
-        (Simulator::ReadFunction_t)&Simulator::ReadInt32x3, (Simulator::WriteFunction_t)&Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadInt32x3, (Simulator::WriteFunction_t)&Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row16_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[16] = a;
     }
@@ -2806,7 +2775,7 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mSelectableObjectVector", 0x023922d3, 0x0d4,
-        (Simulator::ReadFunction_t)&Row18_00bf50f0, (Simulator::WriteFunction_t)&Row18_00c43790, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row18_00bf50f0, (Simulator::WriteFunction_t)&Row18_00c43790, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row18_00b6f860, (Simulator::ToXmlFunction_t)&Row18_00c6c390);
         *(Attribute*)&cCivilization_sAttributes[18] = a;
     }
@@ -2818,13 +2787,13 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mDistanceToCityMap", 0x023922d5, 0x410,
-        (bool (__cdecl*)(ISerializerReadStream*, void*))&(Simulator::ReadFunction_t)&Row20_00bf3f80, (bool (__cdecl*)(ISerializerWriteStream*, void*))&(Simulator::WriteFunction_t)&Row20_00bf2ce0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (bool (__cdecl*)(ISerializerReadStream*, void*))&(Simulator::ReadFunction_t)&Row20_00bf3f80, (bool (__cdecl*)(ISerializerWriteStream*, void*))&(Simulator::WriteFunction_t)&Row20_00bf2ce0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row20_00bf2670, (Simulator::ToXmlFunction_t)&Row20_00d02570);
         *(Attribute*)&cCivilization_sAttributes[20] = a;
     }
     {
         Attribute a("mCityMusic", 0x0424ea0e, 0x274,
-        (bool (__cdecl*)(ISerializerReadStream*, void*))&(Simulator::ReadFunction_t)&Row21_00bf26b0, (Simulator::WriteFunction_t)&Row21_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (bool (__cdecl*)(ISerializerReadStream*, void*))&(Simulator::ReadFunction_t)&Row21_00bf26b0, (Simulator::WriteFunction_t)&Row21_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row21_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[21] = a;
     }
@@ -2866,133 +2835,133 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mpCurrentCommSource", 0x0472a93a, 0x2a4,
-        (Simulator::ReadFunction_t)&Row27_00aca060, (Simulator::WriteFunction_t)&Row27_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row27_00aca060, (Simulator::WriteFunction_t)&Row27_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row27_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[27] = a;
     }
     {
         Attribute a("mpCurrentCommTargetCity", 0x0472a93b, 0x2a8,
-        (Simulator::ReadFunction_t)&Row28_00ae9e00, (Simulator::WriteFunction_t)&Row28_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row28_00ae9e00, (Simulator::WriteFunction_t)&Row28_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row28_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[28] = a;
     }
     {
         Attribute a("mHumanAttackTimer", 0x0589ec5f, 0x0e8,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row29_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[29] = a;
     }
     {
         Attribute a("mHumanProposeTimer", 0x042ca8cb, 0x108,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row30_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[30] = a;
     }
     {
         Attribute a("mProposeRouteTimer", 0x042ca8cc, 0x128,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row31_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[31] = a;
     }
     {
         Attribute a("mBuildMilitaryUnitsTimer", 0x050e1dc9, 0x148,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row32_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[32] = a;
     }
     {
         Attribute a("mBuildReligionUnitsTimer", 0x050e1dca, 0x168,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row33_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[33] = a;
     }
     {
         Attribute a("mBuildEconUnitsTimer", 0x042ca8cd, 0x188,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row34_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[34] = a;
     }
     {
         Attribute a("mExpansionMineralTimer", 0x051df47b, 0x1a8,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row35_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[35] = a;
     }
     {
         Attribute a("mClaimMineralTimer", 0x0552a010, 0x1c8,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row36_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[36] = a;
     }
     {
         Attribute a("mDemandTimer", 0x042ca8cf, 0x1e8,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row37_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[37] = a;
     }
     {
         Attribute a("mEmbargoTimer", 0x05ad8b2f, 0x208,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row38_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[38] = a;
     }
     {
         Attribute a("mAllianceTimer", 0x0508a5c4, 0x228,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row39_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[39] = a;
     }
     {
         Attribute a("mNemesisTimer", 0x0577663a, 0x248,
-        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Simulator::ReadTimer, (Simulator::WriteFunction_t)&Simulator::WriteTimer, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row40_00ae3310, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[40] = a;
     }
     {
         Attribute a("mMilitaryExpansionCity", 0x050f3c3a, 0x458,
-        (Simulator::ReadFunction_t)&Row41_00ae9e00, (Simulator::WriteFunction_t)&Row41_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row41_00ae9e00, (Simulator::WriteFunction_t)&Row41_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row41_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[41] = a;
     }
     {
         Attribute a("mReligiousExpansionCity", 0x050f3c3b, 0x45c,
-        (Simulator::ReadFunction_t)&Row42_00ae9e00, (Simulator::WriteFunction_t)&Row42_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row42_00ae9e00, (Simulator::WriteFunction_t)&Row42_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row42_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[42] = a;
     }
     {
         Attribute a("mDiploAttackCity", 0x05ac6450, 0x460,
-        (Simulator::ReadFunction_t)&Row43_00ae9e00, (Simulator::WriteFunction_t)&Row43_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row43_00ae9e00, (Simulator::WriteFunction_t)&Row43_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row43_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[43] = a;
     }
     {
         Attribute a("mExpansionMineral", 0x050f3c3c, 0x464,
-        (Simulator::ReadFunction_t)&Row44_00bf26e0, (Simulator::WriteFunction_t)&Row44_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row44_00bf26e0, (Simulator::WriteFunction_t)&Row44_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row44_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[44] = a;
     }
     {
         Attribute a("mClaimMineral", 0x050f3c3d, 0x468,
-        (Simulator::ReadFunction_t)&Row45_00bf26e0, (Simulator::WriteFunction_t)&Row45_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row45_00bf26e0, (Simulator::WriteFunction_t)&Row45_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row45_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[45] = a;
     }
     {
         Attribute a("mNemesisCiv", 0x057764e2, 0x46c,
-        (Simulator::ReadFunction_t)&Row46_00ae9e30, (Simulator::WriteFunction_t)&Row46_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row46_00ae9e30, (Simulator::WriteFunction_t)&Row46_00bca960, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row46_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCivilization_sAttributes[46] = a;
     }
     {
         Attribute a("mDomesticBudget", 0x05de699b, 0x4ac,
-        (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row47_00ac88f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseFloat, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatFloat,
+        (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseFloat, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatFloat,
         (Simulator::ValidateFunction_t)&Row47_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         *(Attribute*)&cCivilization_sAttributes[47] = a;
     }
     {
         Attribute a("mExpansionBudget", 0x05de69a0, 0x4b0,
-        (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row48_00ac88f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseFloat, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatFloat,
+        (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&FUN_00ac88f0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseFloat, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatFloat,
         (Simulator::ValidateFunction_t)&Row48_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         *(Attribute*)&cCivilization_sAttributes[48] = a;
     }
@@ -3028,7 +2997,7 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mbLauncedIWinWeapon", 0x0670bf56, 0x4cc,
-        (Simulator::ReadFunction_t)&Row54_00ac8750, (Simulator::WriteFunction_t)&Row54_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
+        (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&ParseULong, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&FormatBool8,
         (Simulator::ValidateFunction_t)&Row54_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         *(Attribute*)&cCivilization_sAttributes[54] = a;
     }
@@ -3040,7 +3009,7 @@ void InitCivilizationAttributes()
     }
     {
         Attribute a("mSuperweaponCooldown", 0x0643efbd, 0x490,
-        (Simulator::ReadFunction_t)&Row56_00bf77d0, (Simulator::WriteFunction_t)&Row56_00bf1cf0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&Webb2_00c2e4e0, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
+        (Simulator::ReadFunction_t)&Row56_00bf77d0, (Simulator::WriteFunction_t)&Row56_00bf1cf0, (void (__cdecl*)(const string8_s0133_0060&, void*))&(Simulator::ReadTextFunction_t)&NoOp, (void (__cdecl*)(char*, void*))&(Simulator::WriteTextFunction_t)&ClearBuffer,
         (Simulator::ValidateFunction_t)&Row56_00bf1d50, (Simulator::ToXmlFunction_t)&Row56_00f29650);
         *(Attribute*)&cCivilization_sAttributes[56] = a;
     }
@@ -3050,3 +3019,8 @@ void InitCivilizationAttributes()
 
 // globals this file uses, with the values the game starts with
 float g_civConst1 = 0.0f;  // 0x01485378
+
+// Globals this file owns
+float g_radiusScale = 3.1415927f;   // 0x0156f89c
+char DAT_0168cb0c[28];   // 0x0168cb0c
+extern "C" char g_civAttributes_s00bf_1ba0[60] = {0};   // 0x0156faa8

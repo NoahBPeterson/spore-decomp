@@ -17,6 +17,7 @@
 #include "cSPUILayout.h"
 #include "sse_helpers.h"
 #include "EA/Hash/HashString.h"
+extern const wchar_t kEmptyString16[];
 float CeilToFloat(float);  // 0x0083ce70
 
 struct Rect4 {
@@ -64,7 +65,6 @@ int kWinChildPoolBase = -4;       // 0x01440aec
 int kDefaultScrollTimeLimit = 0; // 0x0164dd8c
 extern unsigned int kDefaultKeyVal; // 0x0164dc58
 unsigned int kScrollWheelCount = 0; // 0x0164dd9c
-extern int kEmptyWString;           // 0x013ec468
 extern void Mark1();
 extern void Mark2();
 extern void Mark3();
@@ -299,10 +299,10 @@ struct IWindowBase {
   virtual void Slot18();
 };
 
-struct PopupButtonBase {
-  void Construct(); // 0x00966f90
+namespace EA { namespace UTFWinControls { class WinButton { public:
+  EA::UTFWinControls::WinButton *Construct(); // 0x00966f90
   void Destruct();  // 0x00966e40
-};
+}; }} using ::EA::UTFWinControls::WinButton;
 
 struct ChildListNode {
   ChildListNode* next;
@@ -326,10 +326,10 @@ struct MenuSizeMeasurer {
   virtual void Measure(float* out, int, int); // +0x18
 };
 
-struct CopyHelper {
+namespace SP { namespace Pollen { struct PropChangeNotifier {
   void DoCopy(void*);
-};
-extern CopyHelper kPopupMenuCopyHelper; // 0x01546030
+}; }} using ::SP::Pollen::PropChangeNotifier;
+extern PropChangeNotifier kPopupMenuCopyHelper; // 0x01546030
 
 struct MenuMouseUpMessage {
   int d00;
@@ -604,7 +604,7 @@ void cSPUIPopupMenuItemWin::SomeFunc() {
 
 // @ 0x0081ae90
 cSPUIPopupMenuScrollButton* cSPUIPopupMenuScrollButton::Ctor() {
-  reinterpret_cast<PopupButtonBase*>(this)->Construct();
+  reinterpret_cast<WinButton*>(this)->Construct();
   vtblWindow = kScrollBtnVtbl_Window;
   iWindow = reinterpret_cast<IWindowOps*>(kScrollBtnVtbl_IWindow);
   *reinterpret_cast<void**>(&drawableHolder) = kScrollBtnVtbl_IWinButton;
@@ -645,7 +645,7 @@ struct PopupWinCtor : cSPUIPopupMenuWin {
 
 // @ 0x0081b000
 PopupWinCtor* PopupWinCtor::Ctor() {
-  reinterpret_cast<PopupButtonBase*>(this)->Construct();
+  reinterpret_cast<WinButton*>(this)->Construct();
   float zero = 0.0f;
   vtblWindow = reinterpret_cast<void*>(&Mark1);
   iWindow = reinterpret_cast<IWindowOps*>(&Mark2);
@@ -689,7 +689,7 @@ cSPUIPopupMenuWin::~cSPUIPopupMenuWin() {
   if (mpRefs[2]) mpRefs[2]->Release();
   if (mpRefs[1]) mpRefs[1]->Release();
   if (mpRefs[0]) mpRefs[0]->Release();
-  reinterpret_cast<PopupButtonBase*>(this)->Destruct();
+  reinterpret_cast<WinButton*>(this)->Destruct();
 }
 
 // @ 0x0081b240
@@ -987,8 +987,8 @@ void* GetUIAllocator();                                                   // 0x0
 void* AllocAligned(unsigned size, unsigned align, const char* name, void* a);  // 0x009512d0
 struct NewWindow_s81c030 : PMBase0_s81c030, PMWin_s81c030 { NewWindow_s81c030* Ctor(); }; // 0x00962a10
 struct ScrollBtnNew_s81c030 { ScrollBtnNew_s81c030* Ctor(); char pad[0x8a8]; bool mIsUp; }; // 0x0081ae90
-struct KeysWP0_s81c030 { virtual void kw0(); };
-struct KeysRC_s81c030 { virtual void kr0(); int ref; KeysRC_s81c030() : ref(0) {} };
+struct KeysWP0_s81c030 { virtual void kw0() = 0; };
+struct KeysRC_s81c030 { virtual void kr0() = 0; int ref; KeysRC_s81c030() : ref(0) {} };
 struct KeysWinProc_s81c030 : KeysWP0_s81c030, KeysRC_s81c030 {
   void* owner;
   KeysWinProc_s81c030(void* o) : owner(o) { ((void (__thiscall*)(void*))VTSLOT81(o, 0))(o); }
@@ -1609,7 +1609,7 @@ void cSPUIPopupMenuWin::ResetMenu() {
       AsIWindow()->ChildRemove(c ? c->AsIWindowPtr() : 0);
     } while (h->prev != h);
   }
-  AsIWindow()->SetText(&kEmptyWString);
+  AsIWindow()->SetText(((int*)kEmptyString16));
   UpdateLayout();
   mNumItemChildren = 0;
   mSelectedItemIndex = 0;
@@ -1737,3 +1737,12 @@ void init_1546064() {
   *reinterpret_cast<int*>(kPropInfo1Offset) = 0x890;
   *reinterpret_cast<int*>(kPropInfo1Flags) = 1;
 }
+
+// Globals this file owns
+float g_164dd7c;   // 0x0164dd7c
+extern "C" unsigned char g_0164dd80[4] = {0};   // 0x0164dd80
+extern "C" unsigned char g_0164dd84[4] = {0};   // 0x0164dd84
+extern "C" unsigned char g_0164dd88[4] = {0};   // 0x0164dd88
+extern "C" unsigned char g_0164dd90[4] = {0};   // 0x0164dd90
+extern "C" unsigned char g_0164dd94[4] = {0};   // 0x0164dd94
+extern "C" unsigned char g_0164dd98[4] = {0};   // 0x0164dd98

@@ -5,9 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00aca730();
 extern "C" void FUN_00b6f550();
-extern "C" void FUN_00b6f860();
 extern "C" void FUN_00bca960();
-extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c43790();
 extern "C" void FUN_00c6c390();
 extern "C" void FUN_00c85460();
@@ -59,6 +57,12 @@ extern "C" char g_1579e2c[];
 #include "SP/GameMode.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cILocomotion.h"
+extern float const kOne;
+extern "C" char g_13ec458[];
+struct ARCObj; namespace Simulator { bool Valid_00b6f860(unsigned int, ARCObj**); }
+void NoOp(void);
+extern "C" char vtbl_cEditorResource[];
+struct cGameObject;
 struct IHost;
 struct IRelease;
 bool ReleaseAndRegister(IHost *, IRelease **);
@@ -503,27 +507,27 @@ float g_f01579d60 = 1.0f;                                       // 0x01579d60
 #define PAD4 PAD1 PAD1 PAD1 PAD1
 #define PAD8 PAD4 PAD4
 #define PAD16 PAD8 PAD8
-struct WString {                            // eastl::basic_string<wchar_t>
+namespace n00bb9950 { struct String16 {                            // eastl::basic_string<wchar_t>
     wchar_t* mpBegin;                       // +0x00
     wchar_t* mpEnd;                         // +0x04
     wchar_t* mpCap;                         // +0x08
     void*    mpPad0c;                       // +0x0c
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
-};
+}; } using ::n00bb9950::String16;
 struct cString_s00c8_4d60 {                            // SP::cString
     uint8_t mData[0x14];
     cString_s00c8_4d60(uint32_t a, uint32_t b, const wchar_t* text);     // 0x006b5770
     const wchar_t* GetText();                                 // 0x006b55c0
     ~cString_s00c8_4d60();                                               // 0x006b5240
 };
-extern WString* __cdecl PathJoin(WString* out, WString* name, const wchar_t* text);  // 0x0057cba0
-struct WString;
-struct cGameData_s00c8_4d60 {                          // star-system description shared by the solar system
+extern String16* __cdecl PathJoin(String16* out, String16* name, const wchar_t* text);  // 0x0057cba0
+namespace n00bb9950 { struct String16; } 
+struct Obj48 {                          // star-system description shared by the solar system
     uint8_t  pad00[0x34];                   // +0x00 .. +0x33
     int      mpStarA;                       // +0x34
     int      mpStarB;                       // +0x38
-    bool  IsBinary();                       // 0x00c8b7e0
-    WString* GetName();                     // 0x00c8b540
+    bool IsBinary() const;                       // 0x00c8b7e0
+    String16* GetName();                     // 0x00c8b540
 };
 struct cAvatar {
     uint8_t pad00[0xc0];                    // +0x00 .. +0xbf
@@ -562,7 +566,7 @@ struct cCelestialBody_s00c8_4d60 {
     uint8_t   pad68[0x38];                  // +0x68 .. +0x9f
     Vector3   mVelocityA0;                  // +0xa0
     float     mRotationAc;                  // +0xac
-    WString   mName;                        // +0xb0
+    String16   mName;                        // +0xb0
     uint8_t   padc0[0x08];                  // +0xc0 .. +0xc7
     float     mRadiusC8;                    // +0xc8
 };
@@ -586,15 +590,15 @@ public:
 };
 }
 namespace SP {
-class cSolarSystem_s00c8_4d60 {
+class SolarSystem {
 public:
     void UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt);               // 0x00c84d60
     void UpdatePlanets(float dt);                               // 0x00c85380
-    void InitBinarySystem(WString* name);                       // 0x00c85200
+    void InitBinarySystem(String16* name);                       // 0x00c85200
     void GetBinarySuffix();                                     // 0x00c85540
 
     uint8_t  pad00[0x0c];                                       // +0x00
-    cGameData_s00c8_4d60* mpGameData;                                      // +0x0c
+    Obj48* mpGameData;                                      // +0x0c
     cPlanet_s00c8_4d60** mpPlanetsBegin;                                   // +0x10
     cPlanet_s00c8_4d60** mpPlanetsEnd;                                     // +0x14
     uint8_t  pad18[0x0c];                                       // +0x18
@@ -622,7 +626,6 @@ extern float kPi;                                          // 0x01579d48
 extern float kTwoPi;                                       // 0x01694c6c
 float gStarCache[13] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };                                     // 0x01579d10 (-1.0 = not yet computed)
 extern float gBodyColorR, gBodyColorG, gBodyColorB;                // 0x01694c94/98/9c
-extern const float kOne;                                           // 0x01485720
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 namespace SP { struct cDataSerializerGeneric; }
@@ -635,7 +638,7 @@ class RandomLinearCongruential_s00c8_5a30 : public RandomLinearCongruential { pu
 };
 }
 }
-extern EA::Random::RandomLinearCongruential_s00c8_5a30 gRandom;            // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 struct Vec3c { float x, y, z; };
 extern Vec3c kAxisX;                                       // 0x01579d4c (1,0,0)
 extern Vec3c kAxisZ;                                       // 0x01579d58 (0,0,1)
@@ -699,10 +702,10 @@ struct cStar_s00c8_5a30
     char     pad0[0x48];
     cStarManager_s00c8_5a30* mpPlanetManager;               // +0x48
 };
-class cPlanet_s00c8_5a30;
+class CPlanet;
 struct cBodyVisual;
 struct cBodyEffect;
-struct cCelestialBody_s00c8_5a30;
+struct cCelestialBody_s00bd_5ea0;
 template <typename T> struct AutoRefCount {
     T* mpObject;
     AutoRefCount(T* p) : mpObject(p) { mpObject->AddRef(); }
@@ -728,7 +731,7 @@ struct cEllipticalOrbit_s00c8_5a30 {
     char  pad[0x68 - 0x24];
     void  Update();                                              // 0x00fe8450
 };
-struct cCelestialBody_s00c8_5a30 {
+struct cCelestialBody_s00bd_5ea0 {
     virtual int AddRef();
     virtual int Release();
     char             pad0[0x34 - 4];
@@ -740,7 +743,7 @@ struct cCelestialBody_s00c8_5a30 {
     cBodyVisual*     mpVisual;                                   // +0xc0
     cBodyEffect*     mpEffect;                                   // +0xc4
     float            mHitSphereSize;                             // +0xc8
-    cCelestialBody_s00c8_5a30(int type);                                    // 0x00bd6410
+    cCelestialBody_s00bd_5ea0(int type);                                    // 0x00bd6410
     void Setup();                                                // 0x00bd6300
     void SetBrightness(float value);                             // 0x00bd6590
 };
@@ -755,14 +758,14 @@ template <typename T> struct vector {
             DoInsertValue(mpEnd, value);
     }
 };
-struct cSolarSystem_s00c8_5a30 {
+struct cStar_s0100_77e0 {
     char    pad0[0xc];
     cStar_s00c8_5a30*  mpStar;                                              // +0x0c
-    vector<AutoRefCount<cPlanet_s00c8_5a30> > mPlanets;                     // +0x10
+    vector<AutoRefCount<CPlanet> > mPlanets;                     // +0x10
     char    pad1[0x24 - 0x1c];
-    vector<AutoRefCount<cCelestialBody_s00c8_5a30> > mCelestialBodies;      // +0x24
+    vector<AutoRefCount<cCelestialBody_s00bd_5ea0> > mCelestialBodies;      // +0x24
     char    pad2[0x38 - 0x30];
-    AutoRefCount<cCelestialBody_s00c8_5a30> mStarBody;                      // +0x38
+    AutoRefCount<cCelestialBody_s00bd_5ea0> mStarBody;                      // +0x38
     float FUN_00c84d40(int index);                                            // 0x00c84d40
     void InitComets();  // 0x00c85a30 (cSolarSystem::InitComets)
     static void InitTuning();                                    // 0x00c86640
@@ -771,7 +774,7 @@ struct cSolarSystem_s00c8_5a30 {
 };
 __forceinline double RandomRange(double lo, double hi)
 {
-    double v = gRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    double v = (*(EA::Random::RandomLinearCongruential_s00c8_5a30*)&SP::sMathRandom).RandomDoubleUniform() * (hi - lo) + lo;
     if (v < hi) {
         if (v >= lo)
             return v;
@@ -779,7 +782,7 @@ __forceinline double RandomRange(double lo, double hi)
     }
     return hi;
 }
-class cPlanet_s00c8_5a30
+class CPlanet
 {
 public:
 virtual void v000();
@@ -835,13 +838,13 @@ virtual void v0b8();
     int32_t m_flags;                             // +0x2c
     float   GetValue(int index);                 // 0x00c70f90
 };
-struct cStarPlanet { cPlanet_s00c8_5a30* mpPlanet; };
+struct cStarPlanet { CPlanet* mpPlanet; };
 class cStarManager_s00c8_5a30
 {
 public:
-    cPlanet_s00c8_5a30* GetOrActivatePlanet();              // 0x00bb59b0
+    CPlanet* GetOrActivatePlanet();              // 0x00bb59b0
 };
-cStarManager_s00c8_5a30* __cdecl SP_StarManager(cStarPlanet* pRecord, cPlanet_s00c8_5a30** out);
+cStarManager_s00c8_5a30* __cdecl SP_StarManager(cStarPlanet* pRecord, CPlanet** out);
 struct cPlanetVector
 {
     cStarPlanet* mpBegin;
@@ -856,7 +859,7 @@ public:
     virtual void f0();
     virtual void Release();                      // +0x04
 };
-struct RefPtrProperty
+namespace mig_42ab80 { struct RefPtr_ab80
 {
     PropertyObject* mpObject;
     void release()
@@ -867,26 +870,26 @@ struct RefPtrProperty
             p->Release();
         }
     }
-};
-struct StarPropertyVector                            // EA vector<RefPtr<Property>> @ 0x01694c54
+}; } using ::mig_42ab80::RefPtr_ab80;
+namespace mig_42ab80 { struct RefPtrVec_ab80                            // EA vector<RefPtr<Property>> @ 0x01694c54
 {
-    RefPtrProperty* mpBegin;                         // 0x01694c54
-    RefPtrProperty* mpEnd;                           // 0x01694c58
-    RefPtrProperty* mpCapacity;                      // 0x01694c5c
+    RefPtr_ab80* mpBegin;                         // 0x01694c54
+    RefPtr_ab80* mpEnd;                           // 0x01694c58
+    RefPtr_ab80* mpCapacity;                      // 0x01694c5c
 
-    void DoInsertValues(RefPtrProperty* position, int count, const RefPtrProperty& value);  // 0x0042aeb0
-    void erase(RefPtrProperty* first, RefPtrProperty* last);                               // 0x00533500
+    void DoInsertValues(mig_42ab80::RefPtr_ab80 *position, unsigned int count, mig_42ab80::RefPtr_ab80 const &value);  // 0x0042aeb0
+    void erase(RefPtr_ab80* first, RefPtr_ab80* last);                               // 0x00533500
     void resize(uint32_t n)
     {
         uint32_t count = (uint32_t)(mpEnd - mpBegin);
         if (n > count) {
-            RefPtrProperty empty = { 0 };
+            RefPtr_ab80 empty = { 0 };
             DoInsertValues(mpEnd, (int)(n - count), empty);
         } else {
             erase(mpBegin + n, mpEnd);
         }
     }
-};
+}; } using ::mig_42ab80::RefPtrVec_ab80;
 struct cSPMatrix3_s00c8_5a30 { void Assign(const void* pSource); };          // 0x0041cb40
 class cViewer_s00c8_5a30 : public SP::cViewer
 {
@@ -902,7 +905,7 @@ virtual void v1c();
 };
 void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vtable +0x50
 void* __cdecl SP_LivingUniverse_Context();                         // 0x01021080
-void* __cdecl FUN_01021260();                                      // 0x01021260
+namespace SP { void* GetActivePlanet(); }                                      // 0x01021260
 float __cdecl FUN_01034630(int a, float b, int c);                 // 0x01034630
 void __cdecl UpdateCometVisuals(void* pSystem, float value);       // 0x00c85380
 struct cBodyVisual
@@ -923,8 +926,8 @@ extern cSPMatrix3_s00c8_5a30 gBodyOrientation;                                //
 float __cdecl GetStarRadius(int type);                             // 0x00c84120
 void  __cdecl InitStarBodyHelper(void* pSystem);                   // 0x00c85540
 extern Vector3 gSunPosition;                                    // 0x01694c10/14/18
-extern StarPropertyVector gStarPropertySlots;    // 0x01694c54 (same block as gStarProperties)
-extern RefPtrProperty     gDefaultStarProperty;  // 0x01694c68
+extern RefPtrVec_ab80 gStarPropertySlots;    // 0x01694c54 (same block as gStarProperties)
+extern RefPtr_ab80     gDefaultStarProperty;  // 0x01694c68
 // ---- items of slice s00c85a30 end
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1193,17 +1196,16 @@ extern float __cdecl FUN_01034630(void* pSizeSource, float fDistance,
 extern float gBodyColorR;                                       // 0x01694c94
 extern float gBodyColorG;                                       // 0x01694c98
 extern float gBodyColorB;                                       // 0x01694c9c
-extern float g_f01485720;                                       // 0x01485720 (default body radius)
 struct cSPMatrix3_s00c8_4950 {                                 // 36-byte 3x3 matrix
     float m[9];
     void Assign(const void* pSource);               // 0x0041cb40
 };
-struct cPlanet_s00c8_4950;
+struct SimPlanet;
 namespace SP {
 class cSPLivingUniverse_s00c8_4950 {
 public:
     static int      GetUniverseContext();           // 0x01021080 (1 = galaxy view)
-    static cPlanet_s00c8_4950* GetActivePlanet();              // 0x01021260
+    static SimPlanet* GetActivePlanet();              // 0x01021260
 };
 }
 struct ICameraPoint {                               // object reached through the view
@@ -1216,11 +1218,11 @@ struct IUniverseView {                              // object behind 0x0067dd10(
     virtual ICameraPoint* GetCamera();              // vtable +0x50
 };
 struct IRenderer;
-struct cPlanet_s00c8_4950 {
+struct SimPlanet {
     PAD8 PAD1 PAD1 PAD1                             // slots 0..10 (0x00..0x28)
     virtual const Vector3& GetPosition();           // vtable +0x2c
     virtual void*          GetTransform();          // vtable +0x30
-    int GetPlanetType();                            // 0x00c70880
+    int GetPlanetType() const;                            // 0x00c70880
     uint8_t   pad04[0x16c];                         // +0x04 .. +0x16f
     IRenderer** mpBodies170;                        // +0x170
     IRenderer** mpBodies174;                        // +0x174
@@ -1243,7 +1245,7 @@ struct IRenderer {
     PAD1                                            // slot 5
     virtual void SetItem(RenderItem* pItem);        // vtable +0x18
 };
-extern void* __cdecl FUN_01034680(cPlanet_s00c8_4950* planet);             // 0x01034680 (body size source)
+extern void* __cdecl FUN_01034680(SimPlanet* planet);             // 0x01034680 (body size source)
 extern void  __cdecl FUN_0059c190(cSPMatrix3_s00c8_4950* pOut, void* pTransform);   // 0x0059c190
 extern cSPMatrix3_s00c8_4950 g_mtx01694c70;                                // 0x01694c70 (identity basis)
 // ---- items of slice s00c84950 end
@@ -1597,7 +1599,7 @@ float __cdecl GetStarRotationRate(int type)
 // @ 0x00c84310
 float __cdecl GetStarTemperature(unsigned cls)
 {
-    float t = g_f01485720;
+    float t = kOne;
     switch (cls) {
     case 4:
     case 5:
@@ -1675,7 +1677,7 @@ float __cdecl StarSpanRadius(int type)
 }
 
 // @ 0x00c84950
-void __stdcall FUN_00c84950(cPlanet_s00c8_4950* planet)
+void __stdcall FUN_00c84950(SimPlanet* planet)
 {
     // Reference point the body is positioned against: in the galaxy view the camera focus,
     // otherwise the planet the player is currently on.
@@ -1711,7 +1713,7 @@ void __stdcall FUN_00c84950(cPlanet_s00c8_4950* planet)
     item.mColor.x = gBodyColorR;
     item.mColor.y = gBodyColorG;
     item.mColor.z = gBodyColorB;
-    item.mRadius = g_f01485720;
+    item.mRadius = kOne;
     item.mMatrix.Assign(&g_mtx01694c70);
 
     item.mAnchor = anchor;
@@ -1758,11 +1760,8 @@ cSolarSystem::cSolarSystem()
 
 // ---- items of slice s00c84be0 begin (stand-ins sized to retail; the live Simulator::cSolarSystem
 //      stand-in above has a different star/model slot order, so Destroy keeps its own layout)
-extern "C" char g_13eb938[];
-extern "C" char g_13ec458[];
 extern "C" char g_1473478[];
 extern "C" char g_147349c[];
-void __cdecl FreeVectorMemory(void* p);   // 0x00f47380
 
 namespace Simulator {
 struct RefCountedObject_s00c84be0 {
@@ -1828,7 +1827,7 @@ void Simulator::cSolarSystem_s00c84be0::Destroy()
     void** begin = models.mpBegin;
 
     if (begin && *((int*)begin - 1) != 0) {
-        FreeVectorMemory(begin);
+        operator delete[](begin);
     }
 
     if (mpStar2) {
@@ -1842,7 +1841,7 @@ void Simulator::cSolarSystem_s00c84be0::Destroy()
     mCelestialBodies.Destroy();
     mPlanets.Destroy();
 
-    mpVtable1 = (void*)g_13eb938;
+    mpVtable1 = (void*)vtbl_cEditorResource;
     mpVtable0 = (void*)g_13ec458;
 }
 
@@ -1871,13 +1870,13 @@ float __cdecl FUN_00c84c60(int type, int zone)
 }
 
 // @ 0x00c84d40
-float cSolarSystem_s00c8_5a30::FUN_00c84d40(int index)
+float cStar_s0100_77e0::FUN_00c84d40(int index)
 {
     return FUN_00c84c60(mpStar->GetType(), index);
 }
 
 // @ 0x00c84d60
-void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt)
+void SP::SolarSystem::UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt)
 {
     cPlanet_s00c8_4d60* active = cSPLivingUniverse::GetActivePlanet();
     int ctx = cSPLivingUniverse::GetUniverseContext();
@@ -1954,7 +1953,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
 }
 
 // @ 0x00c85200
-void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
+void SP::SolarSystem::InitBinarySystem(String16* name)
 {
     if (mpGameData->IsBinary()) {
         wchar_t* pLast = name->mpEnd;
@@ -1966,9 +1965,9 @@ void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
                 cString_s00c8_4d60 text(0x2db6dad3, (alpha ? 1 : 0) * 2 + 0x5d66e7c, 0);
                 suffix = text.GetText();
             }
-            WString tmp;
+            String16 tmp;
             cCelestialBody_s00c8_4d60* primary = mpPrimary;
-            WString* joined = PathJoin(&tmp, name, suffix);
+            String16* joined = PathJoin(&tmp, name, suffix);
             if (joined != &primary->mName)
                 primary->mName.assign(joined->mpBegin, joined->mpEnd);
             if ((int)(((uint32_t)((uint8_t*)tmp.mpCap - (uint8_t*)tmp.mpBegin)) & 0xfffffffeu) > 2 &&
@@ -1982,9 +1981,9 @@ void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
                 cString_s00c8_4d60 text(0x2db6dad3, (alpha ? 3 : 0) + 0x5d66e7d, 0);
                 suffix = text.GetText();
             }
-            WString tmp;
+            String16 tmp;
             cCelestialBody_s00c8_4d60* secondary = mpSecondary;
-            WString* joined = PathJoin(&tmp, name, suffix);
+            String16* joined = PathJoin(&tmp, name, suffix);
             if (joined != &secondary->mName)
                 secondary->mName.assign(joined->mpBegin, joined->mpEnd);
             if ((int)(((uint32_t)((uint8_t*)tmp.mpCap - (uint8_t*)tmp.mpBegin)) & 0xfffffffeu) > 2 &&
@@ -1998,7 +1997,7 @@ void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
 }
 
 // @ 0x00c85380
-void SP::cSolarSystem_s00c8_4d60::UpdatePlanets(float dt)
+void SP::SolarSystem::UpdatePlanets(float dt)
 {
     cCelestialBody_s00c8_4d60** it;
     int count = (int)(mpPlanetsEnd - mpPlanetsBegin);
@@ -2032,7 +2031,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanets(float dt)
 }
 
 // @ 0x00c85540
-void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
+void SP::SolarSystem::GetBinarySuffix()
 {
     int alpha = iswctype((wint_t)mpGameData->GetName()->mpEnd[-1], 4);
 
@@ -2144,21 +2143,21 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
 }
 
 // @ 0x00c85a30
-void cSolarSystem_s00c8_5a30::InitComets()
+void cStar_s0100_77e0::InitComets()
 {
-    AutoRefCount<cCelestialBody_s00c8_5a30>* it = mCelestialBodies.mpBegin;
-    AutoRefCount<cCelestialBody_s00c8_5a30>* end = mCelestialBodies.mpEnd;
+    AutoRefCount<cCelestialBody_s00bd_5ea0>* it = mCelestialBodies.mpBegin;
+    AutoRefCount<cCelestialBody_s00bd_5ea0>* end = mCelestialBodies.mpEnd;
     for (; it != end; ++it)
         if (it->mpObject->mType == 2)
             return;
 
-    int nComets = (int)gRandom.RandomUint32Uniform(4) + 3;
+    int nComets = (int)(*(EA::Random::RandomLinearCongruential_s00c8_5a30*)&SP::sMathRandom).RandomUint32Uniform(4) + 3;
     if (nComets > 0) do {
-        cCelestialBody_s00c8_5a30* pRaw = new("Simulator/cCelestialBody", 0, 0, 0, 0) cCelestialBody_s00c8_5a30(2);
-        cCelestialBody_s00c8_5a30* body = pRaw;
+        cCelestialBody_s00bd_5ea0* pRaw = new("Simulator/cCelestialBody", 0, 0, 0, 0) cCelestialBody_s00bd_5ea0(2);
+        cCelestialBody_s00bd_5ea0* body = pRaw;
 
         // orientation: tilt about X by a clamped angle, then spin about Z by a random angle
-        float angle = (float)(gRandom.RandomDoubleUniform() * kTwoPi);
+        float angle = (float)((*(EA::Random::RandomLinearCongruential_s00c8_5a30*)&SP::sMathRandom).RandomDoubleUniform() * kTwoPi);
         double lim = kPi * 0.25f;
         double tilt = RandomRange(-lim, lim) * 0.5f;
         double st = sin(tilt);
@@ -2218,19 +2217,19 @@ void cSolarSystem_s00c8_5a30::InitComets()
         }
         body->mHitSphereSize = 2.0f;
 
-        AutoRefCount<cCelestialBody_s00c8_5a30> ref(body);
+        AutoRefCount<cCelestialBody_s00bd_5ea0> ref(body);
         mCelestialBodies.push_back(ref);
     } while (--nComets != 0);
 }
 
 // @ 0x00c86390
-void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
+void cStar_s0100_77e0::UpdateBodies(float value)
 {
-    AutoRefCount<cCelestialBody_s00c8_5a30>* it = mCelestialBodies.mpBegin;
-    AutoRefCount<cCelestialBody_s00c8_5a30>* end = mCelestialBodies.mpEnd;
+    AutoRefCount<cCelestialBody_s00bd_5ea0>* it = mCelestialBodies.mpBegin;
+    AutoRefCount<cCelestialBody_s00bd_5ea0>* end = mCelestialBodies.mpEnd;
     if (it != end) {
         do {
-            cCelestialBody_s00c8_5a30* pBody = it->mpObject;
+            cCelestialBody_s00bd_5ea0* pBody = it->mpObject;
             pBody->SetBrightness(value);
 
             float bright = kOne;
@@ -2241,7 +2240,7 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
                     cViewer_s00c8_5a30* pViewer = (cViewer_s00c8_5a30*)SP_App_GetViewer(pApp);
                     pViewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
                 } else {
-                    cSPVector3* pPos = (cSPVector3*)FUN_01021260();
+                    cSPVector3* pPos = (cSPVector3*)SP::GetActivePlanet();
                     cameraPos = *pPos;
                 }
                 float dx = cameraPos.x - pBody->mPosition.x;
@@ -2296,18 +2295,18 @@ void SP::cSolarSystem::InitTuning()
 }
 
 // @ 0x00c86760
-void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
+void cStar_s0100_77e0::InitStar(cStar_s00c8_5a30* pStar)
 {
     mpStar = pStar;
     if (pStar->IsKnown()) {
         InitStarBodyHelper(this);
     } else {
         if (!mStarBody.mpObject) {
-            cCelestialBody_s00c8_5a30* pRaw = new("Simulator/cCelestialBody", 0, 0, 0, 0) cCelestialBody_s00c8_5a30(0);
+            cCelestialBody_s00bd_5ea0* pRaw = new("Simulator/cCelestialBody", 0, 0, 0, 0) cCelestialBody_s00bd_5ea0(0);
             mStarBody = pRaw;
-            mCelestialBodies.push_back(AutoRefCount<cCelestialBody_s00c8_5a30>(pRaw));
+            mCelestialBodies.push_back(AutoRefCount<cCelestialBody_s00bd_5ea0>(pRaw));
         }
-        cCelestialBody_s00c8_5a30* pBody = mStarBody.mpObject;
+        cCelestialBody_s00bd_5ea0* pBody = mStarBody.mpObject;
         pBody->mOrbit.mNullOrbit = true;
         pBody->mPosition = gSunPosition;
         pBody->mRotationRate = GetStarRotationRate(pStar->GetType());
@@ -2331,12 +2330,12 @@ void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
     cPlanetVector* pPlanets = cStarManager_planets(pStar->mpPlanetManager);
     const int numPlanets = (int)(pPlanets->mpEnd - pPlanets->mpBegin);
     for (int i = 0; i < numPlanets; ++i) {
-        cPlanet_s00c8_5a30* pPlanet = 0;
+        CPlanet* pPlanet = 0;
         cStarManager_s00c8_5a30* pManager = SP_StarManager(&pPlanets->mpBegin[i], &pPlanet);
         pManager->GetOrActivatePlanet();
 
         if (pPlanet) {
-            mPlanets.push_back(AutoRefCount<cPlanet_s00c8_5a30>(pPlanet));
+            mPlanets.push_back(AutoRefCount<CPlanet>(pPlanet));
         }
 
         float size = pPlanet ? pPlanet->GetValue(1) : 0.0f;
@@ -2450,7 +2449,7 @@ void cSolarSystem_s00c8_6aa0::ActivateGraphics(bool activate)
 // ---- items of slice s00c86e50 begin (lifted byte-exact source)
 struct C_005f3680_s00c86e50 { int FUN_005f3680(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_005f4e10_s00c86e50(unsigned int, unsigned int, unsigned int);  // 0x005f4e10
-struct C_00b48e40_s00c86e50 { void FUN_00b48e40(unsigned int, unsigned int); };
+struct cSpatialVec { cGameObject **FUN_00b48e40(cGameObject **, cGameObject **); };
 struct C_00c86c70_s00c86e50 { void FUN_00c86c70(unsigned int); };
 struct C_00e25bd0_s00c86e50 { void FUN_00e25bd0(unsigned int, unsigned int); };
 struct il2c_vc1_s00c86e50 { virtual void s0(); virtual void s1(); };
@@ -2502,7 +2501,7 @@ extern "C" void __fastcall FUN_00c86e50(char* self, int edx_unused)
     t1022 = (int)(*(int*)((char*)(t1004_r) + 20));
     t1023 = (int)(*(int*)((char*)(t1004_r) + 16));
     t1024 = (int)(t1004_r + (int)16);
-    ((C_00b48e40_s00c86e50*)(t1024))->FUN_00b48e40((unsigned int)(t1023), (unsigned int)(t1022));
+    ((cSpatialVec*)(t1024))->FUN_00b48e40((cGameObject **)((unsigned int)(t1023)), (cGameObject **)((unsigned int)(t1022)));
     *(int*)((char*)(t1004_r) + 12) = (int)((int)0);
     t1028 = (int)(*(int*)((char*)(t1004_r) + 56));
     if (t1028 != (int)0) {
@@ -2541,9 +2540,9 @@ void FUN_013526b0(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c86560;
     d.mFn28 = (void*)FUN_00c43790;
-    d.mFn2C = (void*)FUN_00c2e4e0;
+    d.mFn2C = (void*)NoOp;
     d.mFn30 = (void*)ClearBuffer;
-    d.mFn34 = (void*)FUN_00b6f860;
+    d.mFn34 = (void*)Simulator::Valid_00b6f860;
     d.mFn38 = (void*)FUN_00c6c390;
     d.mType = 0x10;
     *(PropDesc*)&g_1579d78 = d;
@@ -2555,9 +2554,9 @@ void FUN_013526b0(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)FUN_00c85460;
     d.mFn28 = (void*)FUN_00aca730;
-    d.mFn2C = (void*)FUN_00c2e4e0;
+    d.mFn2C = (void*)NoOp;
     d.mFn30 = (void*)ClearBuffer;
-    d.mFn34 = (void*)FUN_00b6f860;
+    d.mFn34 = (void*)Simulator::Valid_00b6f860;
     d.mFn38 = (void*)FUN_00c6c390;
     d.mType = 0x24;
     *(PropDesc*)g_1579db4 = d;
@@ -2569,7 +2568,7 @@ void FUN_013526b0(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)ReleaseAndRegister;
     d.mFn28 = (void*)FUN_00bca960;
-    d.mFn2C = (void*)FUN_00c2e4e0;
+    d.mFn2C = (void*)NoOp;
     d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
@@ -2583,10 +2582,19 @@ void FUN_013526b0(void)
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)ReleaseAndRegister;
     d.mFn28 = (void*)FUN_00bca960;
-    d.mFn2C = (void*)FUN_00c2e4e0;
+    d.mFn2C = (void*)NoOp;
     d.mFn30 = (void*)ClearBuffer;
     d.mFn34 = (void*)FUN_00b6f550;
     d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
     d.mType = 0x3c;
     *(PropDesc*)g_1579e2c = d;
 }
+
+// Globals this file owns
+float g_147346c = 3.402823466e+38f;   // 0x0147346c
+float g_f01579d58;   // 0x01579d58
+int* g_p01694c68;   // 0x01694c68
+float gBodyColorR;   // 0x01694c94
+float gBodyColorG;   // 0x01694c98
+extern "C" char g_1579db4[60] = {0};   // 0x01579db4
+extern "C" char g_1579df0[60] = {0};   // 0x01579df0

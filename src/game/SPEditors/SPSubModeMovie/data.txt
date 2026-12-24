@@ -1,1 +1,3 @@
 01524440 gYTPropName
+016c7aa4 gpGlobalUI
+013eb938 vtbl_cEditorResource

@@ -1,0 +1,3 @@
+013eb938 vtbl_cEditorResource
+013ef094 kRefCountBaseVtbl
+016f65a0 g_vertexDescriptor

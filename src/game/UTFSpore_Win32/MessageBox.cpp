@@ -24,6 +24,10 @@ extern const wchar_t g_Cancel[] = L"Cancel";    // 0x0144399c
 #include <intrin.h>
 #include "EA/UTFWinControls/WinGrid.h"
 #include <math.h>
+namespace EA { namespace UTFWinControls { class WinDialog; }}
+void __fastcall WinDialog_Shutdown(EA::UTFWinControls::WinDialog *);
+namespace EA { namespace UTFWinControls { class WinDialog; }}
+void __fastcall WinDialog_UpdateLayoutAndSerialize(EA::UTFWinControls::WinDialog *);
 
 // ---- items of slice s0096d2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
@@ -289,7 +293,6 @@ PV(27);
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool __fastcall WinDialog_DoMessage(void* self, void* unused, int* msg);   // 0x0096c430  __thiscall ret 4
-void __fastcall Sub_b380(void* self);                                      // 0x0096b380
 #define VT(o, i) ((*(void***)(o))[i])
 #define VCALL0(R, o, i)        (((R(__thiscall*)(void*))VT(o, i))(o))
 #define VCALL1(R, o, i, A, a)  (((R(__thiscall*)(void*, A))VT(o, i))(o, a))
@@ -700,7 +703,7 @@ void WinMessageBox_s0097_e1f0::SerUpdate()
     MsgBoxSub* sub = &mSub;
     VCALL0(void, sub, 0x80 / 4);
     VCALL0(void, sub, 0x88 / 4);
-    Sub_b380(this);
+    WinDialog_UpdateLayoutAndSerialize((EA::UTFWinControls::WinDialog *)this);
 }
 
 // @ 0x0097ed30  IWinMessageBox sub-object type setter
@@ -1017,17 +1020,15 @@ bool WinMessageBox::Refresh()
 // These keep that slice's exact stand-in layouts so they compile to retail's bytes; they live in their own
 // namespace because this file's other WinMessageBox stand-ins (used by the non-matching Refresh above) have a
 // different layout.
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_1443910[];
 extern "C" char g_14439c8[];
 extern "C" char g_1443a58[];
 extern "C" char g_1443ac8[];
 extern "C" char g_1443be8[];
-extern "C" char g_154df28[];
-extern "C" char g_1667bac[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+extern wchar_t gEmptyString16[];
 extern "C" char g_1667bae[];
-void FreeMem(void* p);                                          // 0x00f47380
-void __fastcall WinDialog_Shutdown(void* p);                     // 0x0096bd00
 
 namespace s0097f390 {
 
@@ -1184,15 +1185,15 @@ WinMessageBox::~WinMessageBox()
                                 (char*)mTail.msMessageText.mpBegin);
         n &= ~1u;
         if ((int)n > 2 && mTail.msMessageText.mpBegin)
-            FreeMem((void*)mTail.msMessageText.mpBegin);
+            operator delete[]((void*)mTail.msMessageText.mpBegin);
     }
     EaHashtable* h = &mTail.mKeyList;
     h->DoFreeBuckets(h->mpBucketArray, h->mnBucketCount);
     h->mnElementCount = 0;
     if (h->mnBucketCount > 1)
-        FreeMem(h->mpBucketArray);
+        operator delete[](h->mpBucketArray);
     mTail.mButtons.DestroyVector();
-    mTail.mpVtbl = (void*)g_13eb938;
+    mTail.mpVtbl = (void*)vtbl_cEditorResource;
     Destroy();
 }
 
@@ -1244,10 +1245,10 @@ WinMessageBox::WinMessageBox()
     VS_I(mTail.mKeyList.mnBucketCount, 1);
     VS_I(mTail.mKeyList.mnElementCount, 0);
     VS_I(mTail.m074, 0);
-    VS_P(mTail.mKeyList.mpBucketArray, (int)g_154df28);
+    VS_P(mTail.mKeyList.mpBucketArray, (int)(char*)eastl::gpEmptyBucketArray);
     VS_P(mTail.msMessageText.mpCapacity, (int)g_1667bae);
-    VS_P(mTail.msMessageText.mpBegin, (int)g_1667bac);
-    VS_P(mTail.msMessageText.mpEnd, (int)g_1667bac);
+    VS_P(mTail.msMessageText.mpBegin, (int)(char*)gEmptyString16);
+    VS_P(mTail.msMessageText.mpEnd, (int)(char*)gEmptyString16);
     VS_I(mTail.m08c, 0);
     VS_I(mTail.m090, 0);
     VS_P(mTail.mpMessageText, 0);
@@ -1272,7 +1273,7 @@ void WinMessageBox::Shutdown()
         mTail.mpButtonDrawable = 0;
         p->Release();
     }
-    WinDialog_Shutdown(this);
+    WinDialog_Shutdown((EA::UTFWinControls::WinDialog *)this);
 }
 
 // @ 0x0097ff70

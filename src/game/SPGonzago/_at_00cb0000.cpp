@@ -143,7 +143,6 @@ struct Goal {
     unsigned Count();         // FUN_00ac15f0
 };
 struct Loco {                 // SP::cLocomotiveObject sub-object (at owner + 0x34)
-    bool IsNearGoal();        // 0xc42e20
 };
 struct Mesh {
     char pad00[0x40];
@@ -153,7 +152,7 @@ struct Mesh {
 };
 struct MeshRef {
 };
-struct Obj {                  // spatial object seen through the entity's component
+struct SpatialObjS_s00b308f0 {                  // spatial object seen through the entity's component
     void LocalToWorldTransform(Transform* xf);     // 0xc897e0
 };
 struct Creature {
@@ -471,7 +470,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
         for (unsigned i = 0; i < (unsigned)sCount; ++i) {
             void* ent = sHits.mpBegin[i].first;
             void* comp;
-            Obj* obj;
+            SpatialObjS_s00b308f0* obj;
             float scale, rad;
             bool noB71, flag13, moving, flagB;
             Vec3 hitVec, velV, hp, tmp1, tmp2, tmp3, acc;
@@ -484,7 +483,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             if (AT(void*, ent, 0x64) == 0) continue;
             comp = AT(void*, ent, 0x64);
             if (comp == 0) continue;
-            obj = (Obj*)((FnPtr1)VT(comp)[3])(comp, 0x1186577);
+            obj = (SpatialObjS_s00b308f0*)((FnPtr1)VT(comp)[3])(comp, 0x1186577);
             if (obj == 0 || AT(char, obj, 0x70) == 0) continue;
             if (AT(char, obj, 0x75) == 0) continue;
             if (AT(unsigned, obj, 0x50) & 0x190) continue;
@@ -560,7 +559,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     }
                     if (!sweepNeeded) {
                         Goal* g = ((Goal*)((Spatial*)loco2)->GetContext());
-                        if (g->mActive != 0 && !loco2->IsNearGoal()) {
+                        if (g->mActive != 0 && !((SP::cLocomotiveObject*)loco2)->IsNearGoal()) {
                             float sx = pos->x, sy = pos->y, sz = pos->z;
                             acc.x = g->target.x - sx;
                             acc.y = g->target.y - sy;

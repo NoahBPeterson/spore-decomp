@@ -113,8 +113,8 @@ extern "C" IAudioSystem* __cdecl GetSystemAT() throw(...);  // 0xa206f0 EA::Audi
 
 struct __declspec(novtable) EmIface0 {
     virtual void e0();
-    virtual void Release();
-    virtual void SetGain(float a, float b);
+    virtual void Release() = 0;
+    virtual void SetGain(float a, float b) = 0;
 };
 
 struct EmRC {
@@ -189,7 +189,7 @@ struct ResponseCurveInline {
 class EmitterModelSoundView;
 
 struct EmBase4 {
-    virtual void f0();
+    virtual void f0() = 0;
     // the slots of IAudioEmitter, as far as the view overrides them here
     virtual void Slot04() = 0;
     virtual void Slot08() = 0;
@@ -238,8 +238,8 @@ public:
     virtual bool Create();                 // 0xa38a50
     bool CreateEmitter(uint32_t key, void* p, IAudioEmitter** out); // 0xa38900
     virtual bool Start(double time);       // 0xa38080
-    virtual void e0();
-    virtual void f0();
+    virtual void e0() = 0;
+    virtual void f0() = 0;
 };
 
 __forceinline EmitterModelSoundView* EmBase4::Owner()

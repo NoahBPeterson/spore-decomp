@@ -36,6 +36,8 @@
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
 #include "eastl/fixed_vector.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" char const kEastlAllocFile[];
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 namespace SP { struct cMeshData; }
@@ -55,19 +57,15 @@ extern int gActivePrimType;                                                     
 extern unsigned gSoftStateUpdated;                                              // @ 0x016f9110
 extern void* g_bspNodeFreeList;                                                 // @ 0x0162b1f0
 
-extern "C" void* __cdecl EA_New(unsigned size, const char* name, int f, int df, const char* file, int line); // @ 0x00f473a0
-void __cdecl EA_Free(void* p);                                                  // @ 0x00f47380
-void __cdecl EA_FreeNoThrow(void* p) throw();                                   // @ 0x00f47380
 void operator delete[](void* p);                                                // @ 0x00f47380
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
-    return EA_New((unsigned)size, pName, flags, (int)dbg, file, line);
+    return operator new[]((unsigned int)((unsigned)size), pName, flags, (unsigned int)((int)dbg), file, line);
 }
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 extern "C" void __cdecl ConstructRange48(void* buf, int n, void* scratch, int count); // @ 0x0042f0a0
 extern "C" void* __cdecl AllocElementBuffer(int size);                          // @ 0x00720010
-extern "C" void __cdecl MemCopy(void* dst, const void* src, unsigned size);     // @ 0x011e0744
 extern "C" void __cdecl CallSlot0(void* obj);
 extern "C" void __cdecl ReleaseObject(void* p);                                 // @ 0x00761170
 extern "C" void __cdecl CompiledStateBegin(void* cs, void* unused);             // @ 0x011fd7b0
@@ -170,7 +168,7 @@ struct FixedSmallVector {
     }
     ~FixedSmallVector() {
         if (mpBegin && mpBegin != mpPoolBegin)
-            EA_FreeNoThrow(mpBegin);
+            operator delete[]((void*)mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -189,8 +187,8 @@ struct FixedSmallVector {
 template<> __declspec(noalias) void FixedSmallVector<uint32_t, 16>::DoInsertValue(uint32_t* position, const uint32_t& value);
 
 struct IRefObject {
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
 };
 
 struct DataAccessor {
@@ -470,7 +468,7 @@ void __cdecl DestroyBuildState(BuildState* bs);                                 
 void __cdecl SetShaderData(EmbeddedState* state);                               // @ 0x00777b50
 bool __cdecl VertexDescriptorAreEqual(VertexDescription* a, VertexDescription* b); // @ 0x011f2e70
 void __cdecl SetVertexDescriptor(VertexDescription* vd);                        // @ 0x007611a0
-extern VertexDescription* gActiveVertexDesc;                                    // @ 0x016f65a0
+extern "C" VertexDescription* g_vertexDescriptor;                                    // @ 0x016f65a0
 
 template <typename T> void AddOutput(PointerVector<T>* vec, T* val) { if (vec) vec->push_back(val); }
 template <typename T> inline T* AddOutput_b630(PointerVector<T>* vec, T* val) {
@@ -695,9 +693,9 @@ struct SpanHolder {
     SpanHolder* Init(const int* span);                          // @ 0x0072ac10
 };
 
-struct RefObjTracerBase { virtual void Slot0(); ~RefObjTracerBase() {} };
+struct RefObjTracerBase { virtual void Slot0() = 0; ~RefObjTracerBase() {} };
 struct RefObjCountBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     volatile long mRef;
     RefObjCountBase() { volatile long* r = &mRef; _InterlockedExchange(r, 0); }
     ~RefObjCountBase() {}
@@ -751,13 +749,12 @@ struct cAABBoxVector {
 };
 struct FillTag_s006a4770 { FillTag_s006a4770() {} };
 extern const char kVectorName[];                                        // 0x013ebc58 "App"
-extern const char kVectorFile[];                                        // 0x013ebb38 EASTL allocator.h
 void __cdecl UninitializedFillN_s006a4770(cAABBox* pFirst, unsigned n, const cAABBox& value, FillTag_s006a4770 tag); // 0x00511990
 
 // @ 0x006a4770
 cAABBoxVector::cAABBoxVector(int n, const cAppAllocTag& tag)
 {
-    mpBegin = n ? (cAABBox*)EA_New((unsigned)(n * sizeof(cAABBox)), kVectorName, 0, 0, kVectorFile, 0xd1) : 0;
+    mpBegin = n ? (cAABBox*)operator new[]((unsigned int)((unsigned)(n * sizeof(cAABBox))), kVectorName, 0, (unsigned int)0, kEastlAllocFile, 0xd1) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + n;
     cAABBox value;
@@ -815,7 +812,6 @@ template <typename T> static __forceinline void FillWordsNForInsert(T* first, un
 }
 
 extern const char gAllocName_13eb8a4[];                                 // 0x013eb8a4 "Graphics"
-extern const char gAllocFile_13ebb38[];                                 // 0x013ebb38 EASTL allocator.h
 
 // @ 0x00766950
 template <typename T, int N>
@@ -843,13 +839,13 @@ void KDLocalFixedVector<T,N>::DoInsertValues(T* position, unsigned int n, const 
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        T* const pNewData = nNewSize ? (T*)EA_New(nNewSize * sizeof(T), gAllocName_13eb8a4, 0, 0, gAllocFile_13ebb38, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[]((unsigned int)(nNewSize * sizeof(T)), gAllocName_13eb8a4, 0, (unsigned int)0, kEastlAllocFile, 0xd1) : 0;
         T* pNewEnd = UninitCopyWordsForInsert(mpBegin, position, pNewData);
         FillWordsNForInsert(pNewEnd, n, value);
         pNewEnd += n;
         pNewEnd = UninitCopyWordsForInsert(position, mpEnd, pNewEnd);
         if (mpBegin && mpBegin != mpPoolBegin)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -1082,7 +1078,7 @@ struct FixedBoolVec {
     FixedBoolVec(int n, const char& value);                     // @ 0x0072c1e0
     ~FixedBoolVec() {
         if (mpBegin && mpBegin != mpFixed)
-            EA_FreeNoThrow(mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 
@@ -1403,7 +1399,7 @@ void* LockVertexBufferData(VBi* p1, void* p2, void** p3)
         return 0;
     }
     void* out = (char*)seg + 0xc;
-    MemCopy(out, locked, size);
+    memcpy(out, locked, (unsigned int)size);
     *p3 = seg;
     ((IRefObject*)seg)->AddRef();
     p1->Unlock();
@@ -1428,7 +1424,7 @@ void* LockIndexBufferData(IBuf* p1, void* p2, void** p3)
         void* seg = AllocElementBuffer(size);
         if (seg != 0) {
             rb = (char*)seg + 0xc;
-            MemCopy(rb, lh.mpPtr, (unsigned)size);
+            memcpy(rb, lh.mpPtr, (unsigned int)((unsigned)size));
             *p3 = seg;
             ((IRefObject*)seg)->AddRef();
         }
@@ -1556,14 +1552,14 @@ void __fastcall ReleaseSmallVector(int* self)
 {
     int* p = (int*)self[0];
     if (p != 0 && p != (int*)self[4])
-        EA_Free(p);
+        operator delete[](p);
 }
 
 // @ 0x0072a1a0
 SpanAlloc* SpanAlloc::Init(int n, int* other)
 {
     stride = other[1];
-    int* p = n ? (int*)EA_New(n * 4, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    int* p = n ? (int*)operator new[]((unsigned int)(n * 4), "Graphics", 0, (unsigned int)0, kEastlAllocatorFile, 0xd1) : 0;
     mpBegin = p;
     mpEnd = p;
     mpCap = p + n;
@@ -1707,7 +1703,7 @@ EAArray* EAArray::Init(int n, int reserved)
 {
     (void)reserved;
     Scratch48 scratch;
-    void* buf = n ? EA_New(n * 0x30, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    void* buf = n ? operator new[]((unsigned int)(n * 0x30), "Graphics", 0, (unsigned int)0, kEastlAllocatorFile, 0xd1) : 0;
     mpCap = (char*)buf + n * 0x30;
     mpBegin = buf;
     mpEnd = buf;
@@ -1739,7 +1735,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
 
     int count = (int)(mpEnd - mpBegin);
     int newCap = count ? count * 2 : 1;
-    int* buf = newCap ? (int*)EA_New((unsigned)(newCap * 4), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    int* buf = newCap ? (int*)operator new[]((unsigned int)((unsigned)(newCap * 4)), "Graphics", 0, (unsigned int)0, kEastlAllocatorFile, 0xd1) : 0;
 
     int* out = buf;
     for (int* p = mpBegin; p != pos; ++p) {
@@ -1753,7 +1749,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
         if (writePos) *writePos = *rd;
     }
     if (mpBegin && mpBegin != mpPool)
-        EA_Free(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = buf;
     mpEnd = writePos;
     mpCap = buf + newCap;
@@ -1872,9 +1868,9 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
             if (extraPush)
                 extraPush->Push();
             gActivePrimType = primType;
-            if (!gActiveVertexDesc || !VertexDescriptorAreEqual(gActiveVertexDesc, vd))
+            if (!g_vertexDescriptor || !VertexDescriptorAreEqual(g_vertexDescriptor, vd))
                 gSoftStateUpdated |= 0x100000;
-            gActiveVertexDesc = vd;
+            g_vertexDescriptor = vd;
             vd->Refresh();
             SetVertexDescriptor(vd);
             D3D9Sync();
@@ -2193,7 +2189,6 @@ extern "C" void BuildMeshListWithBounds(int* vec, int base, void* p3, void* p4) 
 }
 
 // ---- declarations used by 0x0072c1e0 (moved from _at_00720000.cpp) ----
-extern "C" void FUN_0011e0744(void* a, void* b, int c);
 struct FixedBoolVectorBase_0072c1e0 {
     char* mpBegin;                       // +0x00
     char* mpEnd;                         // +0x04
@@ -2225,7 +2220,7 @@ FixedBoolVector::FixedBoolVector(unsigned count, int value)
         return;
     }
     char* dst = pos + count;
-    FUN_0011e0744(dst, pos, (int)(mpEnd - pos));
+    memcpy(dst, pos, (unsigned int)((int)(mpEnd - pos)));
     mpEnd += (dst - pos);
 }
 
@@ -2578,7 +2573,7 @@ struct GmePtrVec {
         } else {
             const unsigned int size = (unsigned int)(mpEnd - mpBegin);
             const unsigned int capacity = size ? size * 2 : 1;
-            GmePtr* const data = (GmePtr*)EA_New(capacity * sizeof(GmePtr), "Graphics", 0, 0, 0, 0);
+            GmePtr* const data = (GmePtr*)operator new[]((unsigned int)(capacity * sizeof(GmePtr)), "Graphics", 0, (unsigned int)0, 0, 0);
             GmePtr* end = data;
             for (GmePtr* p = mpBegin; p != position; ++p, ++end)
                 new (end) GmePtr(*p);
@@ -2740,3 +2735,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
 
 // @ 0x01210fa0 __unwindfunclet$?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0072d6a0)
+
+// vtables the callers share (zero storage until the classes are written)
+extern "C" { extern char vtbl_cEditorResource[]; }                  // 0x013eb938
+extern "C" void* const kRefCountBaseVtbl[];          // 0x013ef094

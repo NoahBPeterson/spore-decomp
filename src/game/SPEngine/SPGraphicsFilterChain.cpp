@@ -18,6 +18,13 @@
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }  // 0x0067dd40
+namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void BeginThumbRenderPass();
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
@@ -31,7 +38,7 @@ using SP::cViewer;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 void __cdecl operator delete[](void* p) throw();                  // 0x00f47380 (EA::Allocator::global delete[])
-extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
+
 struct cSPTransform; // 0x007c40f0 cViewer::GetTransform arg
 
 // Real names of the accessors defined in SPAccessor.cpp (extern "C").
@@ -55,22 +62,18 @@ float g_MotionMax = 20.0f;     // 0x013eecd8 (20.0f)
 float g_MotionFalloff = 0.02f; // 0x013ef580 (0.02f)
 float g_MotionBias = 1.15f;    // 0x013f56a4 (1.15f)
 float g_MotionMin = 0.15f;     // 0x013ef74c (0.15f)
-extern char  g_EmptyBuckets[]; // 0x0154df28
-extern char  g_013ef094;       // 0x013ef094
+
+
 extern char  g_0140b778;       // 0x0140b778
 extern char  g_014188c0;       // 0x014188c0
 
 // ---- declarations carried over from the functions migrated from _at_006f0000.cpp ----
-void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                    // 0x00f47380
-void* __cdecl FUN_00f473a0(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-void  __cdecl FUN_00f47380(void* p);                                                                // 0x00f47380
 void* __cdecl operator_new_graphics(unsigned n, const char* name, int a, int b, const char* file, int line);
 void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);                 // 0x011e0744
+
 void  __cdecl FUN_00ac4440(int a, int b, int c);
-void  __cdecl operator_delete_(void* p) throw();
-void* __cdecl FUN_0067dd60();                                                                 // 0x0067dd60
-void* __cdecl FUN_0067dd40();                                                                 // 0x0067dd40
+
+
 extern "C" float DAT_01485720;                                                                // 0x01485720
 extern "C" unsigned g_16f9230;    // 0x016f9230
 extern "C" unsigned g_16f922c;    // 0x016f922c
@@ -87,7 +90,7 @@ extern "C" char __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
 void  __cdecl FUN_006ddd10(int a, void* b);
 extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
 extern "C" char  g_13eb8a4[];                                                                  // 0x013eb8a4
-extern "C" char  g_13ebb38[];                                                                  // 0x013ebb38
+extern "C" char  kEastlAllocFile[];                                                                  // 0x013ebb38
 EA::Text::AnalysisInfo* CopyAnalysisRange(EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dest); // 0x00b84c80
 VectorCopy::CopyIterator<EA::Text::AnalysisInfo> ConstructAnalysisRange(VectorCopy::CopyIterator<EA::Text::AnalysisInfo> first, VectorCopy::CopyIterator<EA::Text::AnalysisInfo> last, VectorCopy::CopyIterator<EA::Text::AnalysisInfo> dest, VectorCopy::Tag); // 0x00951740
 
@@ -185,7 +188,7 @@ struct cState_s006f_6430 {
     void F54a0(unsigned long long flags, int p3, int p4, int p5, void* ptr, int count, int p6, int p7);  // 0x6f54a0
 };
 struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
-    void FUN_0077ca20(unsigned int, float, float, float, float);  // 0x0077ca20
+    void FUN_0077ca20(unsigned short, float, float, float, float);  // 0x0077ca20
 };
 
 typedef unsigned long long u64;
@@ -445,7 +448,7 @@ struct SlotHash {
     {
         if (nBucketCount < 2) {
             mCount = 1;
-            mArray = (SlotNode**)g_EmptyBuckets;
+            mArray = (SlotNode**)eastl::gpEmptyBucketArray;
             mField18 = 0;
             mPolicy.mNextResize = 0;
         } else {
@@ -496,7 +499,7 @@ struct KeyHash {
     {
         if (nBucketCount < 2) {
             mCount = 1;
-            mArray = (HtNode**)g_EmptyBuckets;
+            mArray = (HtNode**)eastl::gpEmptyBucketArray;
             mField18 = 0;
             mPolicy.mNextResize = 0;
         } else {
@@ -559,7 +562,6 @@ struct cMsgSrv {
     virtual void Register(void* who, int msgId);                                    // +0x20
 };
 
-void*    __cdecl GetSvc3();         // 0x0067dd40
 cMsgSrv* __cdecl GetMessageServer(); // 0x0067dcc0
 
 struct cScreenFilter {
@@ -917,7 +919,7 @@ void** FUN_006f4450(void** first, void** last, void** destEnd)
 // @ 0x006f44c0
 bool __stdcall FUN_006f44c0(void* a, void* b, cImageHost* host)
 {
-    void* mgr = FUN_0067dd60();
+    void* mgr = ((void*)SP::TextureManager());
     int r = (*(int (__thiscall**)(void*, void*, void*, int))(vtbl(mgr) + 8))(mgr, a, b, 0);
     if (r != 0) {
         host->GetImageResource((void*)r);
@@ -931,19 +933,19 @@ bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
 {
     (void)unused;
     if (id == 0x0F19D8D5) {
-        void* mgr = FUN_0067dd40();
+        void* mgr = ((void*)SP::GraphicsSystem());
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[30])(mgr);
         host->GetImageResource(r);
         return true;
     }
     if (id == 0xFD9802C7) {
-        void* mgr = FUN_0067dd40();
+        void* mgr = ((void*)SP::GraphicsSystem());
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[31])(mgr);
         host->GetImageResource(r);
         return true;
     }
     if (id == 0x9B304161) {
-        void* mgr = FUN_0067dd40();
+        void* mgr = ((void*)SP::GraphicsSystem());
         void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[29])(mgr);
         host->GetImageResource(r);
         return true;
@@ -1097,19 +1099,19 @@ void __fastcall FUN_006f51b0(char* self)
     VecBase* vec = (VecBase*)(self + 0x78);
     vec->DestroyRange((void**)vec->mpBegin, (void**)vec->mpEnd);
     void* p = vec->mpBegin;
-    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    if (p && ((int*)p)[-1]) operator delete[](p);
     p = *(void**)(self + 0x60);
-    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    if (p && ((int*)p)[-1]) operator delete[](p);
     p = *(void**)(self + 0x4c);
-    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    if (p && ((int*)p)[-1]) operator delete[](p);
     ResourceHashtable* res = (ResourceHashtable*)(self + 0x2c);
     res->DoFreeNodes(res->mpBucketArray, res->mnBucketCount);
     res->mnElementCount = 0;
-    if (res->mnBucketCount > 1) EASTL_allocator_deallocate((void*)res->mpBucketArray);
+    if (res->mnBucketCount > 1) operator delete[]((void*)res->mpBucketArray);
     WideHashtable* wide = (WideHashtable*)(self + 0xc);
     wide->DoFreeNodes(wide->mpBucketArray, wide->mnBucketCount);
     wide->mnElementCount = 0;
-    if (wide->mnBucketCount > 1) EASTL_allocator_deallocate((void*)wide->mpBucketArray);
+    if (wide->mnBucketCount > 1) operator delete[]((void*)wide->mpBucketArray);
 }
 
 // @ 0x006f54a0
@@ -1289,7 +1291,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
                         HtNode* node2 = it2.mpNode;
                         TexRef* t = (TexRef*)filter->mTex.mpBegin[node2->mIdx2];
                         if (!(t->mFlags & 1)) {
-                            void* tmgr = GetTextureManager();
+                            void* tmgr = ((void*)SP::TextureManager());
                             VC(tmgr, 0x34, FnMgr34, t);
                         }
                         st->SetRaster(k + 1, (const Raster*)t->mpRaster);
@@ -1321,16 +1323,16 @@ void cVecU16::Insert(unsigned short* pos, const unsigned short& value)
     unsigned n = (unsigned)(end - begin);
     if (n == 0) n = 1;
     else n *= 2;
-    unsigned short* p = n ? (unsigned short*)FUN_00f473a0(n * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    unsigned short* p = n ? (unsigned short*)operator new[](n * 2, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
     int nHead = (int)((char*)pos - (char*)begin);
-    unsigned short* dest = (unsigned short*)FUN_011e0744(p, begin, nHead);
+    unsigned short* dest = (unsigned short*)memcpy(p, begin, nHead);
     dest += nHead >> 1;
     if (dest) *dest = value;
     int nTail = (int)((char*)end - (char*)pos);
-    unsigned short* tail = (unsigned short*)FUN_011e0744(dest + 1, pos, nTail);
+    unsigned short* tail = (unsigned short*)memcpy(dest + 1, pos, nTail);
     tail += nTail >> 1;
     if (begin != 0 && ((int*)begin)[-1] != 0)
-        FUN_00f47380(begin);
+        operator delete[](begin);
     begin = p;
     end = tail;
     cap = p + n;
@@ -1340,7 +1342,7 @@ void cVecU16::Insert(unsigned short* pos, const unsigned short& value)
 Vec0C& Vec0C::Assign(const Vec0C* src)
 {
     return VectorCopy::assign(*this, *src, &Vec0C::AllocCopy,
-                              CopyAnalysisRange, ConstructAnalysisRange, operator_delete_);
+                              CopyAnalysisRange, ConstructAnalysisRange, operator delete[]);
 }
 
 // @ 0x006f5e00
@@ -1354,7 +1356,7 @@ Vec8& Vec8::Assign(const Vec8* x)
         if (n > unsigned(mpCapacity - mpBegin)) {
             Elem8* data = AllocCopy(n, x->mpBegin, x->mpEnd);
             if (VectorCopy::ownsStorage(mpBegin))
-                operator_delete_(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = data;
             mpCapacity = data + n;
         } else if (n > unsigned(mpEnd - mpBegin)) {
@@ -1452,13 +1454,13 @@ struct cHashtable {
 void __fastcall FUN_006f66d0(int* self)
 {
     void* p;
-    p = (void*)self[0x19]; if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
-    p = (void*)self[0x14]; if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
-    p = (void*)self[0xf];  if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
-    p = (void*)self[10];   if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
-    p = (void*)self[5];    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[0x19]; if (p && ((int*)p)[-1]) operator delete[](p);
+    p = (void*)self[0x14]; if (p && ((int*)p)[-1]) operator delete[](p);
+    p = (void*)self[0xf];  if (p && ((int*)p)[-1]) operator delete[](p);
+    p = (void*)self[10];   if (p && ((int*)p)[-1]) operator delete[](p);
+    p = (void*)self[5];    if (p && ((int*)p)[-1]) operator delete[](p);
     ((cHashtable*)self)->FreeNodes((void*)self[0], (void*)self[1]);
-    p = (void*)self[0];    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[0];    if (p && ((int*)p)[-1]) operator delete[](p);
 }
 
 struct cByteVec {
@@ -1471,7 +1473,7 @@ struct cByteVec {
     const unsigned char* end() const { return mpEnd; }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     unsigned capacity() const { return (unsigned)(mpCap - mpBegin); }
-    static void DoFree(unsigned char* p) { if (p && ((int*)p)[-1]) operator_delete_(p); }
+    static void DoFree(unsigned char* p) { if (p && ((int*)p)[-1]) operator delete[](p); }
     unsigned char* DoAllocateAndCopy(unsigned n, const unsigned char* f, const unsigned char* l);   // 0x426950
     void DoInsertValue(unsigned char* pos, const unsigned char& v);                                  // 0x426730
     cByteVec& Assign(const cByteVec& x);           // operator= (named so the checker can find it)
@@ -1617,7 +1619,7 @@ bool cFilterChain::Init() {
     mColor = Vec3(255.0f, 255.0f, 255.0f);
     mAlpha = 255.0f;
     mp164 = GraphicsSystem_0067dda0();
-    mp168 = GetSvc3();
+    mp168 = SP::GraphicsSystem();
     NEW_VIEWER(mViewers[0]);
     NEW_VIEWER(mViewers[1]);
     NEW_VIEWER(mViewers[2]);
@@ -1970,8 +1972,6 @@ void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) 
     }
 }
 
-void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, int b,
-                                       const char* file, int line); // 0x00f473a0
 
 struct ByteVector_006f8710 {
     uint8_t* mpBegin;   // +0x00
@@ -1986,7 +1986,7 @@ struct ByteVector_006f8710 {
     {
         uint8_t* result = 0;
         if (count != 0)
-            result = (uint8_t*)EASTL_allocator_allocate(count, "Graphics", 0, 0,
+            result = (uint8_t*)operator new[](count, "Graphics", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         return result;
     }
@@ -2312,7 +2312,7 @@ extern "C" char g_140b7a8[];   // 0x0140b7a8
 extern "C" char g_140b798[];   // 0x0140b798
 extern "C" char g_13ec458[];   // 0x013ec458
 extern "C" char g_13eb394[];   // 0x013eb394
-extern "C" char g_13eb938[];   // 0x013eb938
+
 struct FilterDesc78 {
     FilterElem28* mBegin;     // +0x00
     FilterElem28* mEnd;       // +0x04
@@ -2334,9 +2334,9 @@ cFilterChain::~cFilterChain()
   vtbl2 = (void*)g_140b798;
   _ReadWriteBarrier();
 
-  if (mArrBegin != 0 && *((int*)mArrBegin - 1) != 0) EASTL_allocator_deallocate(mArrBegin);
-  if (mBitsBegin != 0 && *((int*)mBitsBegin - 1) != 0) EASTL_allocator_deallocate(mBitsBegin);
-  if (mFilters.mpBegin != 0 && *((int*)mFilters.mpBegin - 1) != 0) EASTL_allocator_deallocate(mFilters.mpBegin);
+  if (mArrBegin != 0 && *((int*)mArrBegin - 1) != 0) operator delete[](mArrBegin);
+  if (mBitsBegin != 0 && *((int*)mBitsBegin - 1) != 0) operator delete[](mBitsBegin);
+  if (mFilters.mpBegin != 0 && *((int*)mFilters.mpBegin - 1) != 0) operator delete[](mFilters.mpBegin);
 
   uint8_t* p = (uint8_t*)mDescBegin;
   uint8_t* e = (uint8_t*)mDescEnd;
@@ -2344,11 +2344,11 @@ cFilterChain::~cFilterChain()
     ((FilterDesc78*)p)->Destroy();
     p += 0x78;
   }
-  if (mDescBegin != 0 && *((int*)mDescBegin - 1) != 0) EASTL_allocator_deallocate(mDescBegin);
+  if (mDescBegin != 0 && *((int*)mDescBegin - 1) != 0) operator delete[](mDescBegin);
 
   vtbl2 = (void*)g_13ec458;
   vtbl1 = (void*)g_13eb394;
-  vtbl0 = (void*)g_13eb938;
+  vtbl0 = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x006f9020
@@ -2375,7 +2375,7 @@ void cFilterChain::RemoveAt(int idx) {
         RtTarget* obj = 0;
         if (p != 0) {
             p->mCount = 0;
-            p->mRefVtbl = (void*)&g_013ef094;
+            p->mRefVtbl = (void*)&kRefCountBaseVtbl;
             p->mVtbl = (void*)&g_0140b778;
             p->mRefVtbl = (void*)&g_014188c0;
             obj = p;
@@ -2608,11 +2608,10 @@ static __forceinline FilterElem28* UninitCopyNoTag(const FilterElem28* first, co
   return i.base();
 }
 void* EASTL_allocate_aligned(unsigned n, unsigned alignment, unsigned offset, int flags);
-void* EASTL_allocate_(unsigned n, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0
 struct GfxAlloc {
   void* allocate(unsigned n, int flags = 0)
   {
-    return EASTL_allocate_(n, "Graphics", flags, 0,
+    return operator new[](n, "Graphics", flags, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0) { return EASTL_allocate_aligned(n, alignment, offset, flags); }
@@ -2680,10 +2679,10 @@ static __forceinline FDElemB* FDUninitCopyPtr(const FDElemB* first, const FDElem
                                                                   FDGenIter<FDElemB*>(result), tag));
   return i.base();
 }
-extern "C" void* __cdecl FDMemmove(void* dest, const void* src, size_t n);   // 0x011e0744 (memmove thunk)
+
 template <typename T> static __forceinline T* FDCopyTrivial(const T* first, const T* last, T* result)
 {
-  return (T*)FDMemmove(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+  return (T*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
 }
 template <typename T> static __forceinline FDGenIter<T*> FDUninitCopyTriv(FDGenIter<const T*> first, FDGenIter<const T*> last, FDGenIter<T*> result)
 {
@@ -2762,7 +2761,6 @@ struct Vec78 {
   Elem78* cap;
   Elem78* erase(Elem78* first, Elem78* last);  // 0x006f9a50
 };
-extern "C" void  __cdecl EASTL_deallocate_(void* p);            // 0x00f47380 (allocator free)
 // @ 0x006f9910
 Elem78& Elem78::operator=(const Elem78& o)
 {
@@ -2856,14 +2854,14 @@ void CFilterChain::Notify2(int a, int b)
     } else {
       n += n;
     }
-    Elem78* nb = (Elem78*)EASTL_allocate_((unsigned)(n * 0x78), (const char*)0x013ebb38,
+    Elem78* nb = (Elem78*)operator new[]((unsigned)(n * 0x78), (const char*)0x013ebb38,
                                           0, 0, (const char*)0x013eb8a4, 0xd1);
     Elem78* pos = CopyRange78(nb, self->begin, where);      // copy [begin, where)
     AssignRange78(pos, where, self->end);                    // copy [where, end)
     // destroy the old records and free the old buffer
     Destroy78(self->begin, self->end);
     if (self->begin != 0 && *((int*)self->begin - 1) != 0)
-      EASTL_deallocate_(self->begin);
+      operator delete[](self->begin);
     self->end = (Elem78*)((char*)nb + ((char*)self->end - (char*)self->begin));
     self->begin = nb;
     self->cap = (Elem78*)((char*)nb + n * 0x78);

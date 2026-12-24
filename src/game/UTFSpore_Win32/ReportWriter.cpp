@@ -475,7 +475,7 @@ struct Disassembler_0091f400 {
         char mDetail[447];   // +0x031
     };
     int mData;
-    void Init();   // 0x0091b5d0
+    void *Init();   // 0x0091b5d0
     void Shutdown();   // 0x0091b6b0
     unsigned int Disassemble(unsigned int address, unsigned int end, Line& line, int flags, unsigned int base, int context);   // 0x0091b6d0
 };
@@ -728,3 +728,6 @@ bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, uns
     WriteText("Stack pointer appears to point to invalid memory.\r\n", 0);
     return true;
 }
+
+// Globals this file owns
+DWORD g_pageSize;   // 0x01667b80

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
+extern "C" void* const kRefCountBaseVtbl[];
 // shared blank 2x2 pixel block a failed map load points at (one object; the second user starts one pixel in)
 extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include <math.h>
@@ -51,7 +52,7 @@ struct MapInfoMid : IRefObj, B4 {    // 0x40 bytes
     bool     mB3c;
     MapInfoMid() { mB1c = false; mI20 = 0; mI24 = 0; mF28 = 1.0f; mF2c = 1.0f; mI30 = 0;
                    mOwnsItem = false; mpItem = 0; mB3c = false; }
-    virtual void Apply();
+    virtual void Apply() = 0;
     // @ 0x00a77f50  (deleting dtor of MapInfoMid)
     virtual ~MapInfoMid() { if (mpItem && mOwnsItem) mpItem->v7(mI30); }
 };
@@ -1124,7 +1125,6 @@ float* cMapInfo_s00a7_5dd0::SampleVec3(float* out, uint32_t a)
 }}
 
 // @ 0x00a76cf0
-extern "C" char g_13ef094[];    // 0x013ef094 GmeRefCount vtable
 extern "C" char g_1457620[];    // 0x01457620 Swarm::MapInfo vtable
 extern "C" char g_145761c[];    // 0x0145761c Swarm::MapInfo second vtable pointer
 
@@ -1158,7 +1158,7 @@ float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
 
 MapInfo::MapInfo()
 {
-    *(void* volatile*)((char*)this + 4) = g_13ef094;   // GmeRefCount base subobject
+    *(void* volatile*)((char*)this + 4) = ((char*)kRefCountBaseVtbl);   // GmeRefCount base subobject
     m08 = 0;
     *(void* volatile*)this = g_1457620;
     *(void* volatile*)((char*)this + 4) = g_145761c;
@@ -1816,3 +1816,12 @@ void Add(MapDescription* d, IContext* ctx)
     }
     if (result.p) ctx->AddEntry(d->mA8, d->mAC, result.p);
 }
+
+// Globals this file owns
+extern "C" float g_1676d7c = 0;   // 0x01676d7c
+extern "C" float g_1676d80 = 0;   // 0x01676d80
+extern "C" float g_1676d84 = 0;   // 0x01676d84
+extern "C" float g_1676da0 = 0;   // 0x01676da0
+extern "C" float g_1676da4 = 0;   // 0x01676da4
+extern "C" float g_1676da8 = 0;   // 0x01676da8
+extern "C" float g_1676dac = 0;   // 0x01676dac

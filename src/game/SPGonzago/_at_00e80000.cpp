@@ -18,6 +18,7 @@ using SP::cSpatialObject;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "EA/UTFWin/CustomWinProc.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 struct cUIElement_s0081_2d90 {  // defined in Spui/SmallFunctions.cpp
     bool FUN_00812d90();  // 0x00812d90
 };
@@ -27,12 +28,10 @@ using SP::cAnimatingCreature;
 
 // unnamed retail callees and globals (address in the comment)
 extern int* gListSentinel;        // 0x016b44f0
-extern int* gField_15fd918;               // 0x015fd918
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* gListSentinel;        // 0x016b44f0
 struct C006a17e0 { void FUN_006a17e0(int a, int b); };
-extern int* gField_15fd918;               // 0x015fd918
 // ---- items of slice s00e819b0 end
 
 // ---- items of slice s00e84850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -58,7 +57,6 @@ public:
 // ---- items of slice s00e855e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl ComputeCenterOfMass(int n, const Vector3* positions, const float* masses,
                                  Vector3* center);
-void* __cdecl FUN_011e073e(void* dst, int value, unsigned size);
 // ---- items of slice s00e855e0 end
 
 // ---- items of slice s00e85dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -184,7 +182,7 @@ struct EffTree {
 void  FUN_00e86930(SphereTree* t, Node* n);                                     // 0x00e86930
 void  FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float aR, const Vector3_s00e8_5dc0* b, float bR,
                    Vector3_s00e8_5dc0* out, float* outR);                       // 0x00e86bb0
-bool  IntersectRaySphere(const float* a, const float* b, const float* c,
+bool  IntersectRaySphere_s00b82470(const float* a, const float* b, const float* c,
                          float r, float* out);                                  // 0x005a9c40
 
 // ---- items of slice s00e86d40 end
@@ -236,7 +234,7 @@ public:
 // @ 0x00e82500
 void FUN_00e82500(int a)
 {
-    ((C006a17e0*)gField_15fd918)->FUN_006a17e0(0x28, a);
+    ((C006a17e0*)((int*)SP::sAppProperties))->FUN_006a17e0(0x28, a);
 }
 
 // @ 0x00e85190
@@ -363,7 +361,7 @@ void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centr
         centred[i].z = pts[i].z - centre->z;
     }
 
-    FUN_011e073e(aqq, 0, 0x144);
+    memset(aqq, 0, (unsigned int)0x144);
 
     // aqq = sum_i m_i * q_i q_i^T for the centred particles, laid out row-major as
     //   [ xx xy xz ]
@@ -745,7 +743,7 @@ void collectSphereRec(EffRec* n, const float* a, const float* b, void** out, int
     float dz = n->mCenter[2] - a[2];
     if (!(dx * dx + dy * dy + dz * dz <= n->mRadius * n->mRadius)) {
         float hit;
-        if (!IntersectRaySphere(a, b, n->mCenter, n->mRadius, &hit))
+        if (!IntersectRaySphere_s00b82470(a, b, n->mCenter, n->mRadius, &hit))
             return;
         if (hit > segLen)
             return;
@@ -862,3 +860,6 @@ cNestView::cNestView()
 
 // globals this file uses, with the values the game starts with
 extern "C" { cObjectPool g_16c45b4; }  // 0x016c45b4
+
+// Globals this file owns
+cEffectWindow g_EffectWindow;   // 0x016c45b4

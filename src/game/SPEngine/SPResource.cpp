@@ -788,7 +788,7 @@ InsAE* __cdecl InsACopyBackward(InsAE* first, InsAE* last, InsAE* resultEnd);   
 void __cdecl InsAFill(InsAE* first, InsAE* last, const InsAE& value);           // 0x00a52da0
 void __cdecl InsAFillN(InsAE* first, unsigned int n, const InsAE& value);    // 0x006ac440
 InsAE* __cdecl InsAUninitCopy(InsAE* first, InsAE* last, InsAE* dest);             // 0x0099efa0
-void* __cdecl InsAAlloc(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 inline void InsAFillNInline(InsAIt<InsAE*> first, unsigned int n, const InsAE& value, InsATag)
 {
     InsAIt<InsAE*> currentDest(first);
@@ -827,7 +827,7 @@ struct InsAVec {
             const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
             const unsigned int nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const unsigned int nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-            InsAE* const pNewData = nNewSize ? (InsAE*)InsAAlloc(nNewSize * 8, "Graphics", 0, 0,
+            InsAE* const pNewData = nNewSize ? (InsAE*)operator new[](nNewSize * 8, "Graphics", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
             InsAE* pNewEnd = InsAUninitCopy(mpBegin, position, pNewData);
             InsAFillNInline(InsAIt<InsAE*>(pNewEnd), n, value, InsATag());
@@ -1414,7 +1414,7 @@ void FUN_006adb40()
 // Deleting destructor of the resource registry (0x006adbf0): the destructor clears the global registry pointer, the
 // key/resource map at +0xc is destroyed (0x6ad0f0), the base restores its vtable, then the zone object is freed.
 struct RegistryMap_6adbf0 { char d[4]; ~RegistryMap_6adbf0(); };   // 0x6ad0f0
-struct RegistryBase_6adbf0 { virtual void v0(); ~RegistryBase_6adbf0() { (void)this; } };
+struct RegistryBase_6adbf0 { virtual void v0() = 0; ~RegistryBase_6adbf0() { (void)this; } };
 struct RegistryView_6adbf0 : RegistryBase_6adbf0 {
     char pad04[8];
     RegistryMap_6adbf0 mMap;      // +0x0c
@@ -1520,3 +1520,6 @@ void SP::AddRegistrationCallback(unsigned key, void* cb)
 void* g_pRegistry = 0;  // 0x01603118
 char g_caches[3696];  // 0x016032a8
 char g_cachesEnd[1472];  // 0x01604118
+
+// Globals this file owns
+CbTable gCbTable;   // 0x0152f79c

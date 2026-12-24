@@ -26,6 +26,10 @@
 #include "SPUIBehavior/cMessage.h"
 #include "SP/SlotMessage.h"
 #include "EA/UTFWin/AllocAligned.h"
+extern "C" char vtbl_IHandlerRC[];
+extern "C" char vtbl_SlotMessage[];
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern float const kOne;
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 int Strlen16(wchar_t const *);
@@ -60,7 +64,7 @@ struct S_00a16a20 {  // defined in SPAudio/SmallFunctions.cpp
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct MsgRefInit {  // defined in SPGonzago/SPFruitManager.cpp
-    MsgRefInit* Ctor();  // 0x0040fd50
+    MsgRefInit* Base2Init();  // 0x0040fd50
 };
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
@@ -128,7 +132,6 @@ extern void* vtblPredicateRef;
 extern void* vtblWinProcBaseA;
 extern void* vtblWinProcRefBase;
 extern void* vtblWinProcHandlerBaseA;
-extern void* vtblWinProcHandlerBaseB;
 extern void* vtblWinProcPrimary;
 extern void* vtblWinProcSerializable;
 extern void* vtblWinProcRef;
@@ -136,7 +139,6 @@ extern void* vtblWinProcHandler;
 extern ActionBaseVtable vtblActionBaseA;
 extern void* vtblActionRefBase;
 extern void* vtblActionHandlerBaseA;
-extern void* vtblActionHandlerBaseB;
 extern ActionBaseVtable vtblActionPrimary;
 extern void* vtblActionRef;
 extern void* vtblActionHandler;
@@ -145,8 +147,6 @@ extern void* vtblEventBaseDtorB;
 extern void* vtblEventBaseDtorC;
 extern void* vtblEventBaseDtorD;
 extern void* vtblEventBaseDtorE;
-extern BehaviorMsgVtable vtblBehaviorMsgBaseA;
-extern BehaviorMsgVtable vtblBehaviorMsgBaseB;
 extern BehaviorMsgVtable vtblBehaviorMsgPrimary;
 extern BehaviorMsgVtable vtblBehaviorMsgDtor;
 
@@ -321,7 +321,7 @@ struct TimeFunctionObj {
   bool IsExpired();                                           // 0x007fad40
   void* GetParameterVar(int paramId);                         // 0x007fad90
   float Ease(float t);                                        // 0x007fae90
-  void* Ctor();                                               // 0x007fb880
+  void* Base2Init();                                               // 0x007fb880
 };
 
 struct DampedTimeFunction : TimeFunctionObj {
@@ -338,7 +338,7 @@ struct ValueInterpolatorObj {
 
   void* AsInterface(int id);        // 0x007f9800
   void Dtor();                      // 0x007fb000
-  void* Ctor();                     // 0x007fba00
+  void* Base2Init();                     // 0x007fba00
 };
 
 // ---- cSPUIBehaviorPredicateBase (0x18 bytes matching cSPUIBehaviorPredicateBase.h)
@@ -360,7 +360,7 @@ struct PredicateBaseObj {
   void* AsInterface(int id);                             // 0x007f99e0
   void GetSerializationInfo(EA::UTFWin::SerInfo* info);  // 0x007fb250
   void Dtor();                                           // 0x007fb290
-  void* Ctor();                                          // 0x007fbb20
+  void* Base2Init();                                          // 0x007fbb20
 };
 
 // ---- cSPUIBehaviorActionBase (0x3c bytes matching cSPUIBehaviorActionBase.h)
@@ -401,7 +401,7 @@ struct ActionBaseObj {
   void GetSerializationInfo(EA::UTFWin::SerInfo* info);  // 0x007fb2e0
   void Dtor();                                           // 0x007fb320
   bool Activate(unsigned char active);                   // 0x007fb3b0
-  void* Ctor();                                          // 0x007fbbc0
+  void* Base2Init();                                          // 0x007fbbc0
 };
 
 // ---- cSPUIBehaviorActionWinInterpolator (0x60 bytes)
@@ -556,7 +556,7 @@ struct WinProcObj {
   void* AsIHandlerRC();            // 0x007f9860
   void* AsInterface(int id);       // 0x007f9890
   void Dtor();                     // 0x007fb110
-  void* Ctor();                    // 0x007fba80
+  void* Base2Init();                    // 0x007fba80
 };
 
 struct EventBaseIfaceSubobject {
@@ -869,7 +869,7 @@ struct BehaviorMsg {
   EA::COM::IRefCount* GetUnknown(int index);          // 0x007fa690
   bool SetUnknown(int index, EA::COM::IRefCount* p);  // 0x007fa6d0
   void Dtor();                                        // 0x007fbce0
-  void* Ctor();                                       // 0x007fc2a0
+  void* Base2Init();                                       // 0x007fc2a0
 };
 typedef char BehaviorMsgSize[sizeof(BehaviorMsg) == sizeof(SPUIBehavior::cMessage) ? 1 : -1];
 
@@ -1058,7 +1058,6 @@ void TimeFunctionObj::SerUpdate()
 }
 
 extern "C" float g_01485378;  // 0x01485378 (0.0f)
-extern "C" float g_01485720;  // 0x01485720 (1.0f)
 extern "C" float g_014154a4;  // 0x014154a4 (1.0e9f)
 
 // @ 0x007f9550
@@ -1069,9 +1068,9 @@ bool TimeFunctionObj::BaseEval()
   if (g_01485378 > mParamPreDelayFactor) mParamPreDelayFactor = g_01485378;
   if (g_01485378 > mParamPostDelayFactor) mParamPostDelayFactor = g_01485378;
   if (mParamPreDelayFactor >= g_01485378 || mParamPostDelayFactor >= g_01485378) {
-    if (mParamPreDelayFactor > g_01485720) mParamPreDelayFactor = g_01485720;
-    if (mParamPreDelayFactor + mParamPreDelayFactor > g_01485720)
-      mParamPostDelayFactor = g_01485720 - mParamPreDelayFactor;
+    if (mParamPreDelayFactor > kOne) mParamPreDelayFactor = kOne;
+    if (mParamPreDelayFactor + mParamPreDelayFactor > kOne)
+      mParamPostDelayFactor = kOne - mParamPreDelayFactor;
   } else {
     mParamPostDelayFactor = g_01485378;
     mParamPreDelayFactor = g_01485378;
@@ -1079,16 +1078,16 @@ bool TimeFunctionObj::BaseEval()
   if (g_01485378 > mParamEaseInTimeFactor) mParamEaseInTimeFactor = g_01485378;
   if (g_01485378 > mParamEaseOutTimeFactor) mParamEaseOutTimeFactor = g_01485378;
   if (mParamEaseInTimeFactor >= g_01485378 || mParamEaseOutTimeFactor >= g_01485378) {
-    if (mParamEaseInTimeFactor > g_01485720) mParamEaseInTimeFactor = g_01485720;
-    if (mParamEaseInTimeFactor + mParamEaseInTimeFactor > g_01485720)
-      mParamEaseOutTimeFactor = g_01485720 - mParamEaseInTimeFactor;
+    if (mParamEaseInTimeFactor > kOne) mParamEaseInTimeFactor = kOne;
+    if (mParamEaseInTimeFactor + mParamEaseInTimeFactor > kOne)
+      mParamEaseOutTimeFactor = kOne - mParamEaseInTimeFactor;
   } else {
     mParamEaseOutTimeFactor = g_01485378;
     mParamEaseInTimeFactor = g_01485378;
   }
   if (g_01485378 > mParamDuration) mParamDuration = g_014154a4;
   mWorkTimeFrom = mParamDuration * mParamPreDelayFactor;
-  mWorkTimeTo = (g_01485720 - mParamPostDelayFactor) * mParamDuration;
+  mWorkTimeTo = (kOne - mParamPostDelayFactor) * mParamDuration;
   if (g_01485378 > mParamFrequency) mParamFrequency = g_01485378;
   return true;
 }
@@ -1986,7 +1985,7 @@ void ShutdownBehaviorWorld(IWorldHost* host)
 }
 
 // @ 0x007fb880
-void* TimeFunctionObj::Ctor()
+void* TimeFunctionObj::Base2Init()
 {
   ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblTimeFunctionBaseA;
@@ -2016,7 +2015,7 @@ void* TimeFunctionObj::Ctor()
 }
 
 // @ 0x007fba00
-void* ValueInterpolatorObj::Ctor()
+void* ValueInterpolatorObj::Base2Init()
 {
   ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblValueInterpBaseA;
@@ -2029,7 +2028,7 @@ void* ValueInterpolatorObj::Ctor()
 }
 
 // @ 0x007fba80
-void* WinProcObj::Ctor()
+void* WinProcObj::Base2Init()
 {
   ((::Obj0059a180*)this)->init();
   mpVtblPrimary = &vtblWinProcBaseA;
@@ -2040,7 +2039,7 @@ void* WinProcObj::Ctor()
   a->mRefCount = 0;
   HandlerBaseSubobject* b = &mHandlerBase;
   b->mpVtbl = &vtblWinProcHandlerBaseA;
-  b->mpVtbl = &vtblWinProcHandlerBaseB;
+  b->mpVtbl = ((void**)vtbl_IHandlerRC);
   mpVtblPrimary = &vtblWinProcPrimary;
   mSerBase.mpVtbl = &vtblWinProcSerializable;
   mRefCountBase.mpVtbl = &vtblWinProcRef;
@@ -2051,7 +2050,7 @@ void* WinProcObj::Ctor()
 }
 
 // @ 0x007fbb20
-void* PredicateBaseObj::Ctor()
+void* PredicateBaseObj::Base2Init()
 {
   ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblPredicateBaseA;
@@ -2067,7 +2066,7 @@ void* PredicateBaseObj::Ctor()
 }
 
 // @ 0x007fbbc0
-void* ActionBaseObj::Ctor()
+void* ActionBaseObj::Base2Init()
 {
   ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblActionBaseA;
@@ -2076,7 +2075,7 @@ void* ActionBaseObj::Ctor()
   refBase->mRefCount = 0;
   HandlerBaseSubobject* handlerBase = &mHandlerBase;
   handlerBase->mpVtbl = &vtblActionHandlerBaseA;
-  handlerBase->mpVtbl = &vtblActionHandlerBaseB;
+  handlerBase->mpVtbl = ((void**)vtbl_IHandlerRC);
   mpVtblPrimary = &vtblActionPrimary;
   mRefCountBase.mpVtbl = &vtblActionRef;
   mHandlerBase.mpVtbl = &vtblActionHandler;
@@ -2213,9 +2212,9 @@ struct Fr0_007fbf40 {
 };
 #pragma pack(pop)
 
-struct D_007fbf40 { int FUN_007fbf40(); };
+struct WinEvent { int BaseCtor(); };
 // @ 0x007fbf40
-int D_007fbf40::FUN_007fbf40()
+int WinEvent::BaseCtor()
 {
   Fr0_007fbf40 fb;
   ((C_007fba80*)(int)this)->FUN_007fba80();
@@ -2292,15 +2291,15 @@ void D_007fc200::FUN_007fc200()
 }
 
 // @ 0x007fc2a0
-void* BehaviorMsg::Ctor()
+void* BehaviorMsg::Base2Init()
 {
   // Retain the reserved local from the inlined base construction at /Od.
   ScratchSlots<1>();
   BehaviorMsgBasic* p = &mBasic;
   p->mId = 0;
-  ((MsgRefInit*)this)->Ctor();
-  mpVtbl = &vtblBehaviorMsgBaseA;
-  mpVtbl = &vtblBehaviorMsgBaseB;
+  ((MsgRefInit*)this)->Base2Init();
+  mpVtbl = ((BehaviorMsgVtable*)vtbl_UI_BehaviorMessage);
+  mpVtbl = ((BehaviorMsgVtable*)vtbl_SlotMessage);
   mRCFlags = 0;
   mpVtbl = &vtblBehaviorMsgPrimary;
   mUnknownsAll = 0;
@@ -2309,13 +2308,13 @@ void* BehaviorMsg::Ctor()
 
 void  f_883870(void* p);                               // 0x00883870
 void* f_6abeb0(unsigned int size);                     // 0x006abeb0
-void* f_9512c0();                                      // 0x009512c0
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
 void* f_7fb700(void* p);                               // 0x007fb700
 extern unsigned char g_164b1f0;                        // 0x0164b1f0
 extern void* g_164b410;                                // 0x0164b410
 struct Srv7fc330 { void* Server(); };                  // 0x00884a20
 struct Ev7fc330  { void* SetGlobal(); };               // 0x007fa350
-struct C_7fba80  { void* Ctor(); };                    // 0x007fba80
+struct C_7fba80  { void* Base2Init(); };                    // 0x007fba80
 extern char ppv_a[], ppv_b[], ppv_c[], ppv_d[];
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 
@@ -2331,9 +2330,9 @@ void f_7fc330(void* param_1)
     f_883870(p30);
     g_164b1f0 = 1;
     cap = ((void* (__thiscall*)(void*))((void**)*(void***)param_1)[1])(param_1);
-    len = AllocAligned(0x18, 4, "PluginProc", (EA::Allocator::ICoreAllocator *)f_9512c0());
+    len = AllocAligned(0x18, 4, "PluginProc", (EA::Allocator::ICoreAllocator *)EA::UTFWin::GetDefaultAllocator());
     if (len) {
-      ((C_7fba80*)len)->Ctor();
+      ((C_7fba80*)len)->Base2Init();
       *(void**)((char*)len + 0x0) = (void*)ppv_a;
       *(void**)((char*)len + 0x4) = (void*)ppv_b;
       *(void**)((char*)len + 0x8) = (void*)ppv_c;
@@ -2486,7 +2485,7 @@ int SetEventStateString(EventActivateSubobject* self, const wchar_t* text)
   const wchar_t* end = text + Strlen16(text);
   WideStringAssign(&self->mStateString, text, end);
   BehaviorMsg msg;
-  msg.Ctor();
+  msg.Base2Init();
   BehaviorMsg* filled = InitBehaviorMessage(&msg, 0x24f6efb);
   EventActivateFull* full = static_cast<EventActivateFull*>(self);
   for (int i = 0; i < 4; i++) {
@@ -2508,7 +2507,7 @@ int SetEventStateInt(EventActivateSubobject* self, int value)
   self->mStateInt = value;
   (void)old;
   BehaviorMsg msg;
-  msg.Ctor();
+  msg.Base2Init();
   BehaviorMsg* filled = InitBehaviorMessage(&msg, 0x24f6efa);
   EventActivateFull* full = static_cast<EventActivateFull*>(self);
   for (int i = 0; i < 4; i++) {
@@ -2587,7 +2586,7 @@ bool EventDispatchHandler::Dispatch(int msg, void* arg)
 }
 
 // @ 0x007fcc40
-void CreateBehaviorMessage(BehaviorMsg** out, uint32_t msgId)
+void CreateBehaviorMsg(BehaviorMsg** out, uint32_t msgId)
 {
   *out = new ("UI/BehaviorMessage", 0, 0, 0, 0) BehaviorMsg();
   InitBehaviorMessage(*out, msgId);
@@ -2927,16 +2926,16 @@ bool __cdecl SerMarshaller_ActionRead(const EA::UTFWin::SerItem* dstItem,
 // The retail relocation masks hide which vtable each constructor installs, so only
 // the vtable slot indices and the member offsets matter here.
 struct PrimBase_s007fd460 {
-  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-  virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-  virtual void v12(bool); virtual void v13(); virtual bool v14(); virtual bool v15();
-  virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-  virtual void v20(); virtual void v21(); virtual float v22(float); virtual void v23();
-  virtual bool v24(); virtual float v25(float);
+  virtual void v00() = 0; virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0;
+  virtual void v04() = 0; virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0;
+  virtual void v08() = 0; virtual void v09() = 0; virtual void v10() = 0; virtual void v11() = 0;
+  virtual void v12(bool); virtual void v13() = 0; virtual bool v14() = 0; virtual bool v15();
+  virtual void v16() = 0; virtual void v17() = 0; virtual void v18() = 0; virtual void v19() = 0;
+  virtual void v20() = 0; virtual void v21() = 0; virtual float v22(float); virtual void v23() = 0;
+  virtual bool v24(); virtual float v25(float) = 0;
 };
 struct RefCountBase_s007fd460 {
-  virtual long AddRef(); virtual long Release(); virtual long GetRefCount();
+  virtual long AddRef() = 0; virtual long Release() = 0; virtual long GetRefCount() = 0;
   int mRefCount;
 };
 struct cSPUIBehaviorTimeFunction_s007fd460 : PrimBase_s007fd460, RefCountBase_s007fd460 {
@@ -2960,9 +2959,9 @@ struct cSPUIBehaviorTimeFunction_s007fd460 : PrimBase_s007fd460, RefCountBase_s0
   float Ease(float t);
   void SetParams(float duration, float pre, float post);
   cSPUIBehaviorTimeFunction_s007fd460();
-  virtual void v12(bool);
-  virtual bool v15();
-  virtual bool v24();
+  virtual void v12(bool) = 0;
+  virtual bool v15() = 0;
+  virtual bool v24() = 0;
   virtual float v22(float);
 };
 struct cSPUIBehaviorTimeFunctionRamp : cSPUIBehaviorTimeFunction_s007fd460 {
@@ -3180,7 +3179,7 @@ bool SerReadA(SerItem* out, void* src)
 // @ 0x007fdab0
 WinInterpolatorAction::WinInterpolatorAction()
 {
-  ActionBaseObj::Ctor();
+  ActionBaseObj::Base2Init();
   StopwatchWordView* sw = &mStopwatch;
   mpVtblPrimary = &vtblWinInterpolatorAction;
   mRefCountBase.mpVtbl = &vtblWinInterpolatorRefCount;
@@ -3294,3 +3293,25 @@ void InitBehaviorEventSerProps()
   sBehaviorEventProps[7].offset = 0x58;
   sBehaviorEventProps[7].count = 1;
 }
+
+// Globals this file owns
+extern "C" float g_014154a4 = 1e+09f;   // 0x014154a4
+extern "C" char g_154273c[4] = {0};   // 0x0154273c
+extern "C" char g_1542740[4] = {0};   // 0x01542740
+extern "C" char g_1542744[4] = {0};   // 0x01542744
+extern "C" char g_1542748[4] = {0};   // 0x01542748
+extern "C" char g_154274c[4] = {0};   // 0x0154274c
+extern "C" char g_1542750[4] = {0};   // 0x01542750
+extern "C" char g_1542754[4] = {0};   // 0x01542754
+extern "C" char g_1542758[4] = {0};   // 0x01542758
+extern "C" char g_154275c[4] = {0};   // 0x0154275c
+extern "C" char g_1542760[4] = {0};   // 0x01542760
+extern "C" char g_1542764[4] = {0};   // 0x01542764
+extern "C" char g_1542768[4] = {0};   // 0x01542768
+extern "C" char g_154276c[4] = {0};   // 0x0154276c
+extern "C" char g_1542770[4] = {0};   // 0x01542770
+extern "C" char g_1542774[4] = {0};   // 0x01542774
+extern "C" char g_1542778[4] = {0};   // 0x01542778
+extern "C" char g_154277c[4] = {0};   // 0x0154277c
+extern "C" char g_1542780[4] = {0};   // 0x01542780
+extern "C" char g_1542784[4] = {0};   // 0x01542784

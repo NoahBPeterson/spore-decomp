@@ -14,6 +14,9 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "SP/Accessor.h"
+extern wchar_t gEmptyString16[];
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -22,7 +25,6 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strings)
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(strlen)
 
@@ -31,7 +33,6 @@ extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strin
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strings)
 namespace eastl {
 class allocator_s0060_87b0 { public:
   allocator_s0060_87b0() {}
@@ -58,7 +59,7 @@ struct basic_string_s0060_87b0 {
   A mAllocator;
 
   basic_string_s0060_87b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)((char*)gEmptyString16);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -137,7 +138,7 @@ struct basic_string_s0060_87b0 {
     return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)((char*)gEmptyString16);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -214,7 +215,6 @@ class IMessageServer {
 }
 namespace EA {
 namespace Messaging {
-IMessageServer* GetServer();  // 0x00883860
 }
 }
 namespace SP {
@@ -391,7 +391,7 @@ bool cBuddyModeFilter::Init()
 {
   if (!mbInited) {
     UpdateHeaderString();
-    EA::IMessageServer* pServer = EA::Messaging::GetServer();
+    EA::IMessageServer* pServer = (EA::IMessageServer *)EA::Messaging::GetServer();
     if (pServer) {
       pServer->AddListener(this, 0x5de7b4a);
       pServer->AddListener(this, 0x238de9c);
@@ -408,7 +408,7 @@ bool cBuddyModeFilter::HandleMessage(uint32_t messageID, void* pMessage)
 {
   switch (messageID) {
     case 0x238de9c: {
-      EA::IMessageServer* pServer = EA::Messaging::GetServer();
+      EA::IMessageServer* pServer = (EA::IMessageServer *)EA::Messaging::GetServer();
       if (pServer) {
         pServer->RemoveListener(static_cast<EA::Messaging::IHandler_s0060_87b0*>(this), 0x5de7b4a, -9999);
         pServer->RemoveListener(static_cast<EA::Messaging::IHandler_s0060_87b0*>(this), 0x238de9c, -9999);

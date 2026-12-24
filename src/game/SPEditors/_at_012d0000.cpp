@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 #include "EA/Hash/HashString.h"
 #include "EA/Allocator/GlobalOperators.h"
+extern float const kOne;
 extern "C" void FUN_006fafe0();
 extern "C" void FUN_006fb040();
 extern "C" void FUN_006fe7f0();
@@ -39,7 +40,6 @@ struct StackAllocator {
 };
 
 // ---- globals referenced by name ---------------------------------------------
-extern float DAT_01485720;                  // 0x01485720  common "1.0" scale
 extern float DAT_014853e0;                  // 0x014853e0  reciprocal scale
 
 // x87 fsqrt (double) -- /fp:fast inlines sqrt; the single-precision store truncates.
@@ -146,5 +146,43 @@ void __cdecl SetRecipSqrt_1()
 // @ 0x012dde20
 void __cdecl SetOneMinus()
 {
-    *(float*)g_162f0e8 = DAT_01485720 - *(float*)g_1538130;
+    *(float*)g_162f0e8 = kOne - *(float*)g_1538130;
 }
+
+// Globals this file owns
+extern "C" char g_1628b98[8] = {0};   // 0x01628b98
+extern "C" char g_16299f4[4] = {0};   // 0x016299f4
+
+// Globals this file owns
+uint DAT_01618f88;   // 0x01618f88
+uint DAT_01618f8c;   // 0x01618f8c
+uint DAT_01618f90;   // 0x01618f90
+uint DAT_01618f94;   // 0x01618f94
+uint DAT_01618f98;   // 0x01618f98
+uint DAT_01618f9c;   // 0x01618f9c
+uint DAT_01618fa0;   // 0x01618fa0
+uint DAT_01618fa4;   // 0x01618fa4
+uint DAT_01618fa8;   // 0x01618fa8
+uint DAT_01618fac;   // 0x01618fac
+uint DAT_01618fb0;   // 0x01618fb0
+uint DAT_01618fb4;   // 0x01618fb4
+uint DAT_01618fb8;   // 0x01618fb8
+uint DAT_01618fbc;   // 0x01618fbc
+uint DAT_01618fc0;   // 0x01618fc0
+uint DAT_01618fc4;   // 0x01618fc4
+uint DAT_01618fc8;   // 0x01618fc8
+uint DAT_01618fcc;   // 0x01618fcc
+uint DAT_01618fd0;   // 0x01618fd0
+uint DAT_01618fd4;   // 0x01618fd4
+uint DAT_01618fd8;   // 0x01618fd8
+uint DAT_01618fdc;   // 0x01618fdc
+uint DAT_01618fe0;   // 0x01618fe0
+uint DAT_01618fe4;   // 0x01618fe4
+uint DAT_01618fe8;   // 0x01618fe8
+uint DAT_01618fec;   // 0x01618fec
+uint DAT_01618ff0;   // 0x01618ff0
+uint DAT_01618ff4;   // 0x01618ff4
+uint DAT_01618ff8;   // 0x01618ff8
+uint DAT_01618ffc;   // 0x01618ffc
+uint DAT_01619000;   // 0x01619000
+uint DAT_01619004;   // 0x01619004

@@ -9,6 +9,7 @@
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
 #include <intrin.h>
+int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
@@ -53,10 +54,8 @@ struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
     void FUN_00ff46e0();  // 0x00ff46e0
 };
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
 };
@@ -287,8 +286,7 @@ struct cHerdEntryList {
 class cHerdEntryTable {
 public:
 };
-int32_t GetUniverseContext();
-void* GetActivePlanet();
+namespace SP { void* GetActivePlanet(); }
 void* GetTargetPlanet(void* pMission);
 void* NounManager();
 void* SpaceGameGet();
@@ -323,7 +321,6 @@ void ShowDialogue(void* pKey);
 class cRandom {
 public:
 };
-extern cRandom gMathRandom;                      // 0x01601760
 struct MissionTargetBinding {
 };
 // Flight101's retail slot 0x18c is the no-argument bool setup method.
@@ -486,7 +483,7 @@ void cSPMissionFlight101::OnSubMissionAccept()
 
     PlayMissionEvent(0x50c80446);
     void* pTarget = GetTargetPlanet();
-    if (GetActivePlanet() == pTarget && GetUniverseContext() == 0)
+    if (SP::GetActivePlanet() == pTarget && GetUniverseContext() == 0)
         SetupEradicateObjects();
 }
 
@@ -530,7 +527,7 @@ void cSPMissionFlight101::ValidateHerds()
 {
     if (GetUniverseContext() != 0)
         return;
-    if (GetActivePlanet() != GetTargetPlanet())
+    if (SP::GetActivePlanet() != GetTargetPlanet())
         return;
 
     if (mHerds.mpBegin == mHerds.mpEnd)
@@ -559,7 +556,7 @@ void cSPMissionFlight101::ValidateHerds()
     _ReadWriteBarrier();
 
     int32_t nCount = (int32_t)(mHerds.mpEnd - pBegin);
-    uint32_t nIndex = ((EA::Random::RandomLinearCongruential*)&gMathRandom)->RandomUint32Uniform((uint32_t)nCount);
+    uint32_t nIndex = SP::sMathRandom.RandomUint32Uniform((uint32_t)nCount);
     cHerd** pBeginNow = mHerds.mpBegin;
     cSubMission* pMission = mpEradicateMission;
     cHerd* pHerd = pBeginNow[nIndex];
@@ -679,13 +676,13 @@ void cSPMissionFlight101::HandleMessage(int nMessage, void* pParam)
 {
     if (nMessage != 0x2489760) {
         if (nMessage == 0x5e37a53) {
-            if (GetActivePlanet() == MissionFromHandler()->GetTargetPlanet() &&
+            if (SP::GetActivePlanet() == MissionFromHandler()->GetTargetPlanet() &&
                 GetUniverseContext() == 0 && *(int32_t*)((uint8_t*)this + 0x1d0) > 0) {
                 MissionFromHandler()->SetupEradicateObjects();
             }
         }
     } else {
-        if (GetActivePlanet() == MissionFromHandler()->GetTargetPlanet() &&
+        if (SP::GetActivePlanet() == MissionFromHandler()->GetTargetPlanet() &&
             GetUniverseContext() == 0) {
             MissionFromHandler()->CollectMissionHerds();
         }
@@ -701,7 +698,7 @@ void cSPMissionFlight101::OnSubMissionComplete()
         return;
     if (pCurr->HasKey(0x2f9998c) == nullptr)
         return;
-    if (GetActivePlanet() != GetTargetPlanet())
+    if (SP::GetActivePlanet() != GetTargetPlanet())
         return;
     if (GetUniverseContext() != 0)
         return;

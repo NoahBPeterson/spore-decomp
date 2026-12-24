@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?FUN_008d4a10@@YAPADPBD@Z  008d4a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?push@SmallVec@@QAEXPAX@Z  008d48d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?toLower@ByteRange@@QAEXXZ  008d4aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?make_lower@ByteRange@@QAEXXZ  008d4aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4ad0  008d4ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4b30  008d4b30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4cd0  008d4cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

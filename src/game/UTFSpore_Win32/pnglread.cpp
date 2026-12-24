@@ -10,6 +10,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void __cdecl abort(void);
 #include <setjmp.h>
+struct PngInfo;
+struct PngStruct;
+void png_handle_tIME(PngStruct *, PngInfo *, unsigned int);
 #ifndef NULL
 #endif
 
@@ -193,7 +196,6 @@ extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop, png_uint_32);   
 extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop, png_uint_32);                            // 0x00874180
 extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop, png_uint_32);                            // 0x00874340
 extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop, png_uint_32);                            // 0x008753c0
-extern "C" void __cdecl png_handle_tIME(png_structp, png_infop, png_uint_32);                            // 0x008752b0
 extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);                            // 0x008745a0
 extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
 extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
@@ -255,7 +257,6 @@ extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop, png_uint_32);   
 extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop, png_uint_32);                            // 0x00874180
 extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop, png_uint_32);                            // 0x00874340
 extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop, png_uint_32);                            // 0x008753c0
-extern "C" void __cdecl png_handle_tIME(png_structp, png_infop, png_uint_32);                            // 0x008752b0
 extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);                            // 0x008745a0
 extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
 extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
@@ -548,7 +549,7 @@ void __cdecl png_read_info(png_structp png_ptr, png_infop info_ptr)
         }
         else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tIME))
         {
-            png_handle_tIME(png_ptr, info_ptr, length);
+            png_handle_tIME((PngStruct *)png_ptr, (PngInfo *)info_ptr, length);
             continue;
         }
         else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tRNS))

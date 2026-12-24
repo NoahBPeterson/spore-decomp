@@ -10,6 +10,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+int GetUniverseContext();                           // 0x01021080
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_f169f394;                      // 0x0169f394
@@ -17,7 +18,7 @@ extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
 extern const float g_f169f3a0;                      // 0x0169f3a0
 extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
-extern "C" float g_1485720;                         // 0x01485720 = 1.0f
+extern float g_1485720;                         // 0x01485720 = 1.0f
 #include <new>
 #include <math.h>
 #include "SP/cCombatant.h"
@@ -40,12 +41,11 @@ typedef unsigned int       u32;
 typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 extern "C" void* __cdecl FUN_00b3d510() throw(...);                      // 0x00b3d510: returns a global
-void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
 void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
-Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
+struct cVec3; struct cQuat; cVec3 Vector3_Rotate(cVec3 const&, cQuat const&);
 extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
@@ -741,7 +741,7 @@ struct ObjR_s00da84f0 { u8 pad_00[0x08]; i32 mField08; };
 extern RandomLCG g_MathRandom;
 void* FUN_00c9cec0(void* p);
 void* FUN_00d99a10(u32 h);
-TriggerMgr* FUN_00b3d4d0();
+namespace SP { TriggerMgr* TribeRelationshipManager(); } using ::SP::TribeRelationshipManager;
 // ---- items of slice s00da7780 end
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -811,14 +811,14 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
     q.w = cq;
 
     Vec3 v;
-    FUN_0059aed0(&v, pOut + 1, &q);
+    ((Vec3* (__cdecl *)(Vec3* out, void* v, void* q))&Vector3_Rotate)(&v, pOut + 1, &q);
     pOut[1] = v.x;
     pOut[2] = v.y;
     pOut[3] = v.z;
 
     Vec3  dir = *hres->GetDir();
     Vec3  r2;
-    FUN_0059aed0(&r2, pOut + 1, hres->GetDir());
+    ((Vec3* (__cdecl *)(Vec3* out, void* v, void* q))&Vector3_Rotate)(&r2, pOut + 1, hres->GetDir());
 
     Vec3  pos = *hres->GetPos();
     float px = r2.x + pos.x;
@@ -839,7 +839,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
 
     if ((float)sqrt(dx * dx + dy * dy + dz * dz) > 1.5258789e-05f) {
         if ((float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z) > 1.5258789e-05f) {
-            if (FUN_01021080() == 0) {
+            if (GetUniverseContext() == 0) {
                 Vec3 f = *hres->GetPos();
                 float n = 1.0f / (float)sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
                 dir.x = f.x * n;
@@ -859,7 +859,7 @@ bool FUN_00da7af0(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         Obj0xc0* o = &p->mObjC0;
-        if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
+        if (TribeRelationshipManager()->FUN_00adb360(o) == 0) {
             o->V_ec();
             p->FUN_00c14750(0);
         }
@@ -870,7 +870,7 @@ bool FUN_00da7af0(Creature* p)
 // @ 0x00da7b40
 bool FUN_00da7b40()
 {
-    return FUN_00b3d4d0()->mField2c == 2;
+    return TribeRelationshipManager()->mField2c == 2;
 }
 
 // @ 0x00da7b60

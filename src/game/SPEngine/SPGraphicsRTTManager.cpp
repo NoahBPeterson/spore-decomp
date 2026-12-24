@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsRTTManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -14,7 +15,7 @@
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+struct C20Obj {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void AddNode(int, int);  // 0x007b0fa0
     void Reap(int);  // 0x007b0e60
 };
@@ -415,7 +416,6 @@ struct CaptureJobMsg {
 
 struct Vec20 { void Construct(int count, void* tag); };  // 0x0076e200
 struct VecF  { void Construct(int count, void* tag); };  // 0x004aa350
-void* eastl_DoInsertValue_11e0744(void*, void*, int);    // 0x011e0744
 
 struct Cheat {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -513,7 +513,7 @@ bool cRTTManager::ReleasePage(int index, void* arg)
     if (index >= 0 && index < (int)(mTexturePages.mEnd - mTexturePages.mBegin)) {
         PageInfo* p = mTexturePages.mBegin + index;
         if (p->mRefCount > 0) {
-            ((::C20*)p)->Reap((int)(arg));
+            ((::C20Obj*)p)->Reap((int)(arg));
             --p->mRefCount;
             return true;
         }
@@ -678,7 +678,7 @@ PageRecord* __cdecl CopyPageRecords(PageRecord* first, PageRecord* last, PageRec
 }
 
 struct JobInterface_0076dee0 {
-    virtual int AddRef();
+    virtual int AddRef() = 0;
     virtual int Release();
     virtual void Slot08();
     virtual void Slot0c();
@@ -805,7 +805,7 @@ bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* pag
         pg->mRefCount = 0;
         pg->mA = w;
         pg->mB = h;
-        ((C20*)pg)->AddNode(w, h);
+        ((C20Obj*)pg)->AddNode(w, h);
         return true;
     }
     return false;
@@ -902,7 +902,6 @@ Obj2c* __cdecl CreateObj2c()
     return 0;
 }
 
-extern "C" void* __cdecl memcpy(void* destination, const void* source, size_t size);
 struct Record_0076e670 {
     int mData[8];
 };
@@ -1273,3 +1272,6 @@ void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, in
     *out = idx2;
     out[1] = slot;
 }
+
+// Globals this file owns
+extern "C" char g_140e2d0[] = "RTTDump";   // 0x0140e2d0

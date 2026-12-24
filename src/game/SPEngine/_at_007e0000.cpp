@@ -12,6 +12,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
 #include "SP/cString.h"
+struct string8;
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -98,7 +101,6 @@ extern const Matrix33 gIdentity33;   // 0x01639100
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_v2c, g_v30, g_v38, g_v3c, g_v40;
 extern const float g_mat3[9];
-extern void  CopyBack24(void* first, void* last, void* dst);     // 0x00cc8b50
 float g_v15407b4 = 3.402823466e+38f;         // 0x015407b4  FLT_MAX
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 struct KeyFrame {
@@ -143,10 +145,10 @@ struct PQ {
   void DoInsertValue(void* position, const HeapNode& v);
   void Push(const HeapNode& v);
 };
-struct VBaseA { virtual void va(); };
-struct VBaseB { virtual void vb(); int mB; VBaseB() : mB(0) {} };
+struct VBaseA { virtual void va() = 0; };
+struct VBaseB { virtual void vb() = 0; int mB; VBaseB() : mB(0) {} };
 struct MidBase : VBaseA, VBaseB { virtual ~MidBase() throw() {} };
-struct VBaseC { virtual void vc(); };
+struct VBaseC { virtual void vc() = 0; };
 struct Buf {
   void* begin;  // +0
   void* end;    // +4
@@ -325,8 +327,8 @@ void cSplitControllerEffect::UpdateInstances(int unused)
 }
 
 // the destructor's view of cSplitControllerEffect: same layout, with the base and member destructors retail runs
-struct SplitDtorBase0 { virtual void e0(); virtual void e1(); };
-struct SplitDtorBase1 { virtual void w0(); virtual void w1(); virtual void w2(); };
+struct SplitDtorBase0 { virtual void e0() = 0; virtual void e1() = 0; };
+struct SplitDtorBase1 { virtual void w0() = 0; virtual void w1() = 0; virtual void w2() = 0; };
 struct SplitDtorMid : SplitDtorBase0, SplitDtorBase1 { ~SplitDtorMid() {} };
 struct SplitStateObj {
     virtual ~SplitStateObj() {}
@@ -381,10 +383,6 @@ void MyVector8::resize(unsigned n)
 // ---- items of slice s007ec220 begin (screen filter/length commands, text font commands)
 // @ 0x007ECBB0  cScreenLengthCommand::Execute
 struct ScreenEffect_007ecbb0 { char pad[0x50]; };
-struct ScreenLengthArgs_007ecbb0 {
-  void** MainArguments(int n);       // 0x00838320
-  bool HasFlag(const char* name);    // 0x008380b0
-};
 struct ScreenLengthParser_007ecbb0 {
   virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
   virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
@@ -406,8 +404,8 @@ struct cScreenLengthCommand {
   void Execute(EA::ArgScript::cArguments* args);
 };
 void cScreenLengthCommand::Execute(EA::ArgScript::cArguments* args) {
-  ScreenLengthArgs_007ecbb0* a = (ScreenLengthArgs_007ecbb0*)args;
-  void** p = a->MainArguments(1);
+  EA::ArgScript::cArguments* a = (EA::ArgScript::cArguments*)args;
+  void** p = (void **)(a->MainArguments(1));
   float f = mpParser->ToFloat((const char*)*p);
   if (f > 1e-06f)
     *(float*)((char*)mpFx + 0x48) = 1.0f / f;
@@ -543,7 +541,7 @@ struct string8 {
   char* mpEnd;        // +0x04
   char* mpCapacity;   // +0x08
   uint32_t mAllocator; // +0x0c
-  void assign(const char* first, const char* last);   // 0x00454CB0
+  string8 *assign(char const *first, char const *last);   // 0x00454CB0
 };
 struct CommandBaseA_s007ed1b0 {
   void* mIface;        // +0x04
@@ -557,7 +555,7 @@ struct CommandBaseB_s007ed1b0 {
   virtual void Execute(EA::ArgScript::cArguments* args);
   CommandBaseB_s007ed1b0();      // 0x0083C800
 };
-struct EffectsParser {
+struct DescInstaller {
   EffectDesc* GetInheritedDescription(char** args, int count, int flag); // 0x00A6F090
   void RegisterInherited(const char* name, int flag, EffectDesc* desc);  // 0x00A6F9C0
 };
@@ -693,7 +691,7 @@ void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
   mParserCopy = mParser;
   if (count > 1) {
     EffectDesc* inherited =
-        ((EffectsParser*)mParser)->GetInheritedDescription((char**)list, count, 0x2f);
+        ((DescInstaller*)mParser)->GetInheritedDescription((char**)list, count, 0x2f);
     if (inherited != 0)
       mDesc.CopyFrom(*inherited);
   }
@@ -705,7 +703,7 @@ void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
 void TextEffectCommand::SyncInherited(char flag) {
   if (flag == 0) {
     EffectDesc* cloned = new ("Swarm", 0, 0, 0, 0) EffectDesc(mDesc);
-    ((EffectsParser*)mParser)->RegisterInherited(mString.mpBegin, 0x2f, cloned);
+    ((DescInstaller*)mParser)->RegisterInherited(mString.mpBegin, 0x2f, cloned);
   }
 }
 
@@ -720,12 +718,12 @@ void VcallHolder::SetFromVcall(void* a, void* b, void* c) {
 }
 
 // @ 0x007EDC70  set an enable flag
-struct FlagSub_s007ed1b0 {  // object at [this+0x10]
-  void Recv(uint32_t a, uint32_t v);
+struct Host3 {  // object at [this+0x10]
+  void Recv(int a, unsigned char v);
 };
 struct FlagHolder {
   char pad[0x10];
-  FlagSub_s007ed1b0* f10;
+  Host3* f10;
   uint8_t f14;
   uint8_t f15;
   uint32_t f18;
@@ -737,8 +735,8 @@ void FlagHolder::SetFlag(uint32_t v) {
 }
 
 // @ 0x007EDC90  destructor
-struct EOI0_7edc90 { virtual void i0(); };
-struct EOI1_7edc90 { virtual void i1(); };
+struct EOI0_7edc90 { virtual void i0() = 0; };
+struct EOI1_7edc90 { virtual void i1() = 0; };
 struct EOBase_7edc90 : EOI0_7edc90, EOI1_7edc90 { ~EOBase_7edc90() {} };
 struct EORef_7edc90 { virtual void v0(); virtual void Release(); };
 struct EffectObjectView_7edc90 : EOBase_7edc90 {
@@ -855,8 +853,8 @@ void EffectObject::Update() {
 extern float gEffectExtent[3];              // 0x01639c18
 // The object as its constructor builds it: two interfaces and a reference count in a base whose destructor is
 // 0x00537d60, then the fields, with the string at +0x30 built by 0x006b5060.
-struct __declspec(novtable) EOI0_7edde0 { virtual void i0(); };
-struct EOI1_7edde0 { virtual void i1(); };
+struct __declspec(novtable) EOI0_7edde0 { virtual void i0() = 0; };
+struct EOI1_7edde0 { virtual void i1() = 0; };
 struct EORefCount_7edde0 : EOI1_7edde0 {
   int mRef;                                 // +0x08
   EORefCount_7edde0() : mRef(0) {}
@@ -959,10 +957,6 @@ struct EffectHost_s007ee060 {
   void Method79b0(int index, float f2, float f3, float f4, float f5, float f6, float f7,
                   float f8, float f9, float f10, float f11);  // 0x006E79B0
 };
-struct EffectString_s007ee060 {
-  char mData[0x14];
-  const wchar_t* GetText();  // 0x006B55C0
-};
 struct FloatCurve_s007ee060 {
   float* mpBegin;
   float* mpEnd;
@@ -1013,7 +1007,7 @@ struct EffectObject_s007ee060 {
   float mScale;
   float mPos[3];
   float mTime;
-  EffectString_s007ee060 mName;
+  SP::cString mName;
   void* mRecord;
 };
 static inline float SampleFloatCurve_s007ee060(const FloatCurve_s007ee060& c, float t) {
@@ -1043,7 +1037,7 @@ void EffectObject_s007ee060::Update(float dt, int unused1, int unused2) {
   float scale = mScale;
   if (mpDesc->mScale.mpBegin != mpDesc->mScale.mpEnd)
     scale = SampleFloatCurve_s007ee060(mpDesc->mScale, mTime) * scale;
-  if (mRecord == 0 && (mpDesc->mMaskLo & mpDesc->mMaskHi) != 0xffffffff) mName.GetText();
+  if (mRecord == 0 && (mpDesc->mMaskLo & mpDesc->mMaskHi) != 0xffffffff) mName.c_str();
 
   float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
   if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd) {
@@ -1349,7 +1343,7 @@ void Vec24::insert(char* pos, const char* value)
       *(void**)(e + 0x10) = *(void**)(e - 0x18 + 0x10);
       *(void**)(e + 0x14) = *(void**)(e - 0x18 + 0x14);
     }
-    CopyBack24(pos, e - 0x18, e);
+    CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(e - 0x18), (Vertex3D *)e);
     *(void**)(pos + 0) = *(void**)(value + 0);
     *(void**)(pos + 4) = *(void**)(value + 4);
     *(void**)(pos + 8) = *(void**)(value + 8);
@@ -1550,3 +1544,12 @@ void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexV
 
 // @ 0x01216fe0 __unwindfunclet$?SetupCommands@Font@@QAEXPAXPAD@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007eccd0)
+
+// Globals this file owns
+float gEffectExtent[3];   // 0x01639c18
+void* g_1676498;   // 0x01676498
+void* g_167649c;   // 0x0167649c
+
+// Globals this file owns
+uint32_t g_16764a8;   // 0x016764a8
+uint32_t g_16764ac;   // 0x016764ac

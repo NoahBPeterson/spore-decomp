@@ -30,7 +30,7 @@ virtual void m09();
 virtual void m10();
     virtual void Unregister(uint a, uint b, IUnk** slot);   // +0x2c
 };
-struct C010297e0 {
+struct cInitC {
     char pad[8];
     IUnk* mRef;
     void f();
@@ -38,7 +38,7 @@ struct C010297e0 {
 // ---- items of slice s010297e0 end
 
 // @ 0x010297e0
-void C010297e0::f()
+void cInitC::f()
 {
     PropertyMgr* pm = (PropertyMgr*)SP::PropertyManager();
     IUnk* old = mRef;

@@ -7,6 +7,7 @@
 #include "cSPUILayoutManager.h"
 #include "cSPUIPropertyLayout.h"
 #include <new>
+class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 struct CPL {  // defined in Spui/_at_00820000.cpp
     CPL();  // 0x008286d0, defined in Spui/SPUIPropertyLayout.cpp
     ~CPL();  // 0x00828670, defined in Spui/SPUIPropertyLayout.cpp
@@ -30,7 +31,6 @@ class cRefObj3 {
   virtual void Release();  // +0x08
 };
 
-cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager();          // 0x00805070
 void operator delete(void*);
 extern "C" char g_13f9854[];   // 0x013f9854 vtable
 extern "C" char g_13f9844[];   // 0x013f9844 second vtable
@@ -150,7 +150,7 @@ uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
     mFieldAc = (int)layout->FindWindowByID(0x440b6b8, 1);
 
     if (vslot<int (__thiscall*)(void*)>(mWinPrice, 0x10)(mWinPrice) == 0) {
-      void* world = SPUIHelpers_GetLayoutManager()->GetWorldMainWindow(0x5b598f6);
+      void* world = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f6);
       vslot<void (__thiscall*)(void*, void*)>(world, 0xd8)(world, mWinPrice);
     }
 

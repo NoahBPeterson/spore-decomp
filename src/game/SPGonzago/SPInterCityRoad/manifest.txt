@@ -10,6 +10,6 @@
 ../src/game/SPGonzago/SPInterCityRoad.cpp  ?Dtor_00c41040@cInterCityRoad@@QAEXXZ  00c41040  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPInterCityRoad.cpp  ?push_back_default@SpVecCurve@@QAEXXZ  00c410e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPInterCityRoad.cpp  ?insert_00c41190@SpVecCurve@@QAEPAUcCurvePoint_s00c410e0@@PAU2@ABU2@@Z  00c41190  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPInterCityRoad.cpp  ?FUN_00c41210@@YAXPAXPAUSpVec3@@@Z  00c41210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPInterCityRoad.cpp  ?Read_00c41210@@YAXPAXPAUSpVec3@@@Z  00c41210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPInterCityRoad.cpp  ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@$$BY02M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$BY02$$CBM@0@@Z  00c41b00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPInterCityRoad.cpp  ?FUN_0133a0f0@@YAXXZ  0133a0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

@@ -2,6 +2,18 @@
 // Dynamic initializers and global-config writers.  Each function keeps its '// @ 0xVA' marker.
 
 // ---- items of slice s012b4a70 (SetColor_* globals) ----
+struct Matrix3_s00401490;
+Matrix3_s00401490 * Matrix3_SetIdentity(Matrix3_s00401490 *);
+struct Matrix3_s00401490;
+Matrix3_s00401490 * Matrix3_SetZero(Matrix3_s00401490 *);
+struct Matrix4_s004015f0;
+Matrix4_s004015f0 * Matrix4_SetIdentity(Matrix4_s004015f0 *);
+struct Matrix4_s004015f0;
+Matrix4_s004015f0 * Matrix4_SetZero(Matrix4_s004015f0 *);
+struct Vector2_s00401160;
+Vector2_s00401160 * Vector2_SetOne(Vector2_s00401160 *);
+struct Vector2_s00401160;
+Vector2_s00401160 * Vector2_SetZero(Vector2_s00401160 *);
 extern "C" char g_164b200[];
 extern "C" char g_164b204[];
 extern "C" char g_164b208[];
@@ -58,7 +70,7 @@ struct DefaultVector4_s012b4a70 {
     DefaultVector4_s012b4a70* Self();         // 0x00572590, returns this
 };
 extern DefaultVector4_s012b4a70 g_DefaultColor_0164b2a4;  // 0x0164b2a4
-extern float DAT_01471064;                  // 0x01471064
+extern "C" float g_fHalf;                  // 0x01471064
 
 // ---- items of slice s012f64e0 (init_* globals) ----
 extern "C" char g_154df28[];
@@ -112,12 +124,6 @@ struct GlobalLock {
 };
 
 // Opaque constructors writing into a caller-provided buffer.
-extern void Vector2_SetZero(void* out);      // 0x00401160
-extern void Vector2_SetOne(void* out);       // 0x00401190
-extern void Matrix3_SetIdentity(void* out);  // 0x00401490
-extern void Matrix3_SetZero(void* out);      // 0x00401540
-extern void Matrix4_SetIdentity(void* out);  // 0x004015f0
-extern void Matrix4_SetZero(void* out);      // 0x00401720
 
 struct Vector2f { float x, y; };
 struct Vector4f {
@@ -142,13 +148,13 @@ extern float g_13eb18c;
 
 extern "C" int atexit(void (__cdecl*)());
 
-extern void FUN_013c0300(void);
+extern void f_013c0300();
 extern void FUN_013c08c0(void);
 extern void FUN_013c0930(void);
 extern void FUN_013c0940(void);
-extern void FUN_013c0ba0(void);
-extern void FUN_013c0c00(void);
-extern void FUN_013c0c50(void);
+extern void f_013c0ba0(void);
+extern void f_013c0c00(void);
+extern void f_013c0c50(void);
 
 extern void* EAAlloc(unsigned int size, void* name, int a, int b, const char* file, int line);
 extern void* GetDefaultAllocator0();
@@ -282,7 +288,7 @@ void __cdecl SetColor_9()
 {
     ((UintArray*)g_164b2c4)->Self();
     *(float*)g_164b2c4 = DAT_01485720;
-    *(float*)g_164b2c8 = DAT_01471064;
+    *(float*)g_164b2c8 = g_fHalf;
     *(float*)g_164b2cc = 0.0f;
 }
 
@@ -418,7 +424,7 @@ void init_164b4e8()
 void init_164b4e0()
 {
     Vector2f v;
-    Vector2_SetZero(&v);
+    Vector2_SetZero((Vector2_s00401160 *)&v);
     ((GlobalLock*)g_164b4e0)->bootstrap();
     *(float*)g_164b4e0 = v.x;
     *(float*)g_164b4e4 = v.y;
@@ -428,7 +434,7 @@ void init_164b4e0()
 void init_164b45c()
 {
     Vector2f v;
-    Vector2_SetOne(&v);
+    Vector2_SetOne((Vector2_s00401160 *)&v);
     ((GlobalLock*)g_164b45c)->bootstrap();
     *(float*)g_164b45c = v.x;
     *(float*)g_164b460 = v.y;
@@ -438,7 +444,7 @@ void init_164b45c()
 void init_164b3a0()
 {
     Mat3 m;
-    Matrix3_SetIdentity(&m);
+    Matrix3_SetIdentity((Matrix3_s00401490 *)&m);
     ((GlobalLock*)g_164b3a0)->bootstrapMatrix();
     *(Mat3*)g_164b3a0 = m;
 }
@@ -447,7 +453,7 @@ void init_164b3a0()
 void init_164b210()
 {
     Mat3 m;
-    Matrix3_SetZero(&m);
+    Matrix3_SetZero((Matrix3_s00401490 *)&m);
     ((GlobalLock*)g_164b210)->bootstrapMatrix();
     *(Mat3*)g_164b210 = m;
 }
@@ -456,7 +462,7 @@ void init_164b210()
 void init_164b468()
 {
     Mat4 m;
-    Matrix4_SetIdentity(&m);
+    Matrix4_SetIdentity((Matrix4_s004015f0 *)&m);
     ((GlobalLock*)g_164b468)->bootstrapMatrix();
     *(Mat4*)g_164b468 = m;
 }
@@ -465,7 +471,7 @@ void init_164b468()
 void init_164b2d0()
 {
     Mat4 m;
-    Matrix4_SetZero(&m);
+    Matrix4_SetZero((Matrix4_s004015f0 *)&m);
     ((GlobalLock*)g_164b2d0)->bootstrapMatrix();
     *(Mat4*)g_164b2d0 = m;
 }
@@ -474,7 +480,7 @@ void init_164b2d0()
 void init_164b410()
 {
     *(int*)g_164b410 = 0;
-    atexit(&FUN_013c0300);
+    atexit(&f_013c0300);
 }
 
 // @ 0x012fdc00
@@ -538,7 +544,7 @@ void init_16519ac()
     g_16519ac.p00 = g_154df28;
     g_16519ac.n08 = 0;
     g_16519ac.n14 = 0;
-    atexit(&FUN_013c0c00);
+    atexit(&f_013c0c00);
 }
 
 // @ 0x012fff90
@@ -550,12 +556,99 @@ void init_1651994()
     g_1651994.capacity = 0;
     g_1651994.allocator = a;
     g_1651994.state = 0;
-    atexit(&FUN_013c0ba0);
+    atexit(&f_013c0ba0);
 }
 
 // @ 0x012fffc0
 void init_16679d0()
 {
     InitializeCriticalSection((void*)g_16679d0);
-    atexit(&FUN_013c0c50);
+    atexit(&f_013c0c50);
 }
+
+// Globals this file owns
+float g_13eb180 = 0.114f;   // 0x013eb180
+float g_13eb184 = 0.587f;   // 0x013eb184
+float g_13eb188 = 0.299f;   // 0x013eb188
+float g_13eb18c = 0.082f;   // 0x013eb18c
+float g_13eb190 = 0.6094f;   // 0x013eb190
+float g_13eb194 = 0.3086f;   // 0x013eb194
+DefaultVector3_s012b4a70 g_DefaultVector_0164b298;   // 0x0164b298
+DefaultVector4_s012b4a70 g_DefaultColor_0164b2a4;   // 0x0164b2a4
+extern "C" char g_164b200[4] = {0};   // 0x0164b200
+extern "C" char g_164b204[4] = {0};   // 0x0164b204
+extern "C" char g_164b208[8] = {0};   // 0x0164b208
+extern "C" char g_164b210[36] = {0};   // 0x0164b210
+extern "C" char g_164b25c[4] = {0};   // 0x0164b25c
+extern "C" char g_164b260[4] = {0};   // 0x0164b260
+extern "C" char g_164b264[4] = {0};   // 0x0164b264
+extern "C" char g_164b268[4] = {0};   // 0x0164b268
+extern "C" char g_164b26c[4] = {0};   // 0x0164b26c
+extern "C" char g_164b270[4] = {0};   // 0x0164b270
+extern "C" char g_164b274[4] = {0};   // 0x0164b274
+extern "C" char g_164b278[4] = {0};   // 0x0164b278
+extern "C" char g_164b28c[4] = {0};   // 0x0164b28c
+extern "C" char g_164b290[4] = {0};   // 0x0164b290
+extern "C" char g_164b294[4] = {0};   // 0x0164b294
+extern "C" char g_164b2c4[4] = {0};   // 0x0164b2c4
+extern "C" char g_164b2c8[4] = {0};   // 0x0164b2c8
+extern "C" char g_164b2cc[4] = {0};   // 0x0164b2cc
+extern "C" char g_164b2d0[64] = {0};   // 0x0164b2d0
+extern "C" char g_164b330[4] = {0};   // 0x0164b330
+extern "C" char g_164b334[4] = {0};   // 0x0164b334
+extern "C" char g_164b338[4] = {0};   // 0x0164b338
+extern "C" char g_164b33c[4] = {0};   // 0x0164b33c
+extern "C" char g_164b35c[4] = {0};   // 0x0164b35c
+extern "C" char g_164b360[4] = {0};   // 0x0164b360
+extern "C" char g_164b364[4] = {0};   // 0x0164b364
+extern "C" char g_164b368[4] = {0};   // 0x0164b368
+extern "C" char g_164b378[4] = {0};   // 0x0164b378
+extern "C" char g_164b37c[4] = {0};   // 0x0164b37c
+extern "C" char g_164b380[4] = {0};   // 0x0164b380
+extern "C" char g_164b384[4] = {0};   // 0x0164b384
+extern "C" char g_164b388[4] = {0};   // 0x0164b388
+extern "C" char g_164b38c[4] = {0};   // 0x0164b38c
+extern "C" char g_164b390[4] = {0};   // 0x0164b390
+extern "C" char g_164b394[4] = {0};   // 0x0164b394
+extern "C" char g_164b398[4] = {0};   // 0x0164b398
+extern "C" char g_164b39c[4] = {0};   // 0x0164b39c
+extern "C" char g_164b3a0[36] = {0};   // 0x0164b3a0
+extern "C" char g_164b3e4[4] = {0};   // 0x0164b3e4
+extern "C" char g_164b3e8[4] = {0};   // 0x0164b3e8
+extern "C" char g_164b3ec[4] = {0};   // 0x0164b3ec
+extern "C" char g_164b3f0[4] = {0};   // 0x0164b3f0
+extern "C" char g_164b400[4] = {0};   // 0x0164b400
+extern "C" char g_164b404[4] = {0};   // 0x0164b404
+extern "C" char g_164b408[4] = {0};   // 0x0164b408
+extern "C" char g_164b40c[4] = {0};   // 0x0164b40c
+extern "C" char g_164b42c[4] = {0};   // 0x0164b42c
+extern "C" char g_164b430[4] = {0};   // 0x0164b430
+extern "C" char g_164b434[4] = {0};   // 0x0164b434
+extern "C" char g_164b438[4] = {0};   // 0x0164b438
+extern "C" char g_164b448[4] = {0};   // 0x0164b448
+extern "C" char g_164b44c[4] = {0};   // 0x0164b44c
+extern "C" char g_164b450[4] = {0};   // 0x0164b450
+extern "C" char g_164b454[8] = {0};   // 0x0164b454
+extern "C" char g_164b45c[4] = {0};   // 0x0164b45c
+extern "C" char g_164b460[8] = {0};   // 0x0164b460
+extern "C" char g_164b468[64] = {0};   // 0x0164b468
+extern "C" char g_164b4b8[4] = {0};   // 0x0164b4b8
+extern "C" char g_164b4bc[4] = {0};   // 0x0164b4bc
+extern "C" char g_164b4c0[4] = {0};   // 0x0164b4c0
+extern "C" char g_164b4c4[4] = {0};   // 0x0164b4c4
+extern "C" char g_164b4c8[4] = {0};   // 0x0164b4c8
+extern "C" char g_164b4cc[4] = {0};   // 0x0164b4cc
+extern "C" char g_164b4d0[4] = {0};   // 0x0164b4d0
+extern "C" char g_164b4d4[4] = {0};   // 0x0164b4d4
+extern "C" char g_164b4d8[4] = {0};   // 0x0164b4d8
+extern "C" char g_164b4dc[4] = {0};   // 0x0164b4dc
+extern "C" char g_164b4e0[4] = {0};   // 0x0164b4e0
+extern "C" char g_164b4e4[4] = {0};   // 0x0164b4e4
+extern "C" char g_164b4e8[3] = {0};   // 0x0164b4e8
+extern "C" char g_164b4ec[4] = {0};   // 0x0164b4ec
+extern "C" char g_164b4f0[4] = {0};   // 0x0164b4f0
+extern "C" char g_164b504[4] = {0};   // 0x0164b504
+extern "C" char g_164b508[4] = {0};   // 0x0164b508
+extern "C" char g_164b50c[4] = {0};   // 0x0164b50c
+extern "C" char g_164f018[34] = {0};   // 0x0164f018
+extern "C" char g_164f03c[32] = {0};   // 0x0164f03c

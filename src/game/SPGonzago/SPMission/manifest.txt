@@ -14,8 +14,8 @@
 ../src/game/SPGonzago/SPMission.cpp  ?GetPlanetClueType@cSPMission_s00c44f10@SP@@QBE?AW4ePlanetClueType@2@XZ  00c44f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ValidateProgressEvent@cSPMission@SP@@QAEXXZ  00c44f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?InitStringTable@@YAXXZ  00c44f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?RegisterStarClueSerialization@SP@@YA_NPAVcSerializationInfoBuilder@1@I@Z  00c45100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMission.cpp  ?RegisterPlanetClueSerialization@SP@@YA_NPAVcSerializationInfoBuilder@1@I@Z  00c45120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?RegisterStarClueSerialization@SP@@YA_NPAUProfileParent@@I@Z  00c45100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?RegisterPlanetClueSerialization@SP@@YA_NPAUProfileParent@@I@Z  00c45120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ctor@C45140_s00c45140@@QAEXXZ  00c45140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?IsListeningForMessage@cSPMission_s00c451a0@SP@@QAE_NI@Z  00c451a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetRewardProfit@cSPMission_s00c453b0@@QBEMXZ  00c453b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

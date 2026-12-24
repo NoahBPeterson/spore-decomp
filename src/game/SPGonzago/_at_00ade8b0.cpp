@@ -13,7 +13,6 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
     return operator_new(n, name, a, b, c, d);
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
-void __cdecl operator_delete_arr(void*);                                // 0xf47380 (operator delete[])
 
 namespace ArgScript {
 struct cCommandBase {
@@ -214,7 +213,7 @@ struct string16f {
     }
     ~string16f() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
-            operator_delete_arr(mpBegin);
+            operator delete[](mpBegin);
     }
     void append(const wchar_t* first, const wchar_t* last);   // 0x68cc10
 };
@@ -443,7 +442,7 @@ void cCinematicManager::SetEnabled(bool enabled)
                 queue.mpBegin = next;
             } else {
                 if (queue.mpCurrentBlock)
-                    operator_delete_arr(queue.mpCurrentBlock);
+                    operator delete[](queue.mpCurrentBlock);
                 tQueueData** map = queue.mppMap + 1;
                 queue.mppMap = map;
                 queue.mpCurrentBlock = *map;

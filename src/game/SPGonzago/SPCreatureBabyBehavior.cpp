@@ -31,7 +31,7 @@ struct ContextInfo;
 struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
     void* FUN_00c04590();  // 0x00c04590
 };
-struct cSPCreatureCitizen_s00c0_b970 {  // defined in SPGonzago/SmallFunctions.cpp
+struct cCreature {  // defined in SPGonzago/SmallFunctions.cpp
     void SetInteractionTarget(float);  // 0x00c0b970
 };
 struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
@@ -1009,7 +1009,7 @@ bool LEARN_ABILITIES_Activate(cSPCreatureBase_s00d626d0* self, int, int, int, in
     else
         st->mState = 2;
 
-    ((cSPCreatureCitizen_s00c0_b970*)self)->SetInteractionTarget(0.0f);
+    ((cCreature*)self)->SetInteractionTarget(0.0f);
     return true;
 }
 

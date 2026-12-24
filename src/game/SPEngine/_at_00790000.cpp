@@ -107,7 +107,6 @@ struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart
 
 // ---- items of slice s0079b020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_IndexMask[];          // 0x0140f544: mask per index-format code
-extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 static inline void* DoAlloc(size_t n)
 {
@@ -2637,8 +2636,6 @@ extern float DAT_01634514;
 extern float DAT_01634518;
 extern float DAT_01634650[9];
 extern int FUN_00f473a0(...);
-extern void FUN_00f47380(void *block);
-extern int FUN_011e0744(...);
 extern void __stdcall FUN_01023030(void *begin, void *end);
 extern void FUN_00799290(int **, int *, int *, int *);
 extern void FUN_007992e0(int *, int *, int *);
@@ -2744,7 +2741,7 @@ static __forceinline void ReleaseShared(SharedObject *object)
 static __forceinline void FreeDebugBlock(void *block)
 {
     if ((block != 0) && (((const int *)block)[-1] != 0)) {
-        FUN_00f47380(block);
+        operator delete[](block);
     }
 }
 struct Pair8_a9d0 { int mA, mB; };

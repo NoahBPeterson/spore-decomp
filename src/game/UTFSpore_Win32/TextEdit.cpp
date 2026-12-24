@@ -25,6 +25,8 @@
 #include "SP/GameNounManagerHelpers.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" char vtbl_cEditorResource[];
 bool LanguageEquals(void const *, wchar_t const *);
 namespace EA { namespace Text { class FontServer; }}
 namespace EA { namespace Text { EA::Text::FontServer * GetFontServer(bool); }}
@@ -42,11 +44,13 @@ struct UIMessage;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
-struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
-    bool HandleMessage(UIMessage*);  // 0x00950bb0
+struct cSPUIPosseItem_s00e2_4700 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool CustomWindowDoMessage(UIMessage*);  // 0x00950bb0
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
+    virtual void SetFlag(unsigned int, bool);  // 0x00961760
+    virtual bool Shutdown();  // 0x00961e80
 };
 void operator delete[](void*);  // 0x00f47380
 struct IData_s0092_abb0;
@@ -67,13 +71,6 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 double iat_floor(double);  // 0x011e0906
 
-// These three scan helpers are spelled void-returning above (they discard the SnapIndex
-// result); MoveCursor needs that index, so reach the same retail functions with this view.
-struct WinTextEditCursorOps_s0098ec70 {
-    unsigned LineNext(unsigned pos);   // 0x0098a820
-    unsigned LinePrev(unsigned pos);   // 0x0098a910
-    unsigned ParaNext(unsigned pos);   // 0x0098a9f0
-};
 
 #pragma intrinsic(sqrt)
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
@@ -88,7 +85,6 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t*
 extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                                                   // 0x009512c0
-void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
 CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
@@ -96,7 +92,7 @@ extern "C" uint32_t kSerTypeTable[];                                            
 
 #define VSLOT_CAT2(a, b) a##b
 #define VSLOT_CAT(a, b) VSLOT_CAT2(a, b)
-#define VSLOT1 virtual void VSLOT_CAT(_vs, __COUNTER__)();
+#define VSLOT1 virtual void VSLOT_CAT(_vs, __COUNTER__)() = 0;
 #define VSLOT2 VSLOT1 VSLOT1
 #define VSLOT4 VSLOT2 VSLOT2
 #define VSLOT8 VSLOT4 VSLOT4
@@ -150,7 +146,7 @@ public:
     unsigned SetPosition(unsigned pos);                                                                        // 0x00888220
 };
 
-class CharBreakIter : public BreakIterBase {
+class CharacterBreakIterator : public BreakIterBase {
 public:
     unsigned GetNextCharBreak();                                                                               // 0x00888240
     unsigned GetPrevCharBreak();                                                                               // 0x008884b0
@@ -178,6 +174,13 @@ int LineLayoutHitTest(LineLayout* layout, float x, float y, int a, int b, int* o
 }  // namespace Text
 }  // namespace EA
 
+namespace EA { namespace Text {
+class FontSelection {  // defined in UTFSpore_Win32/EATextLayout.cpp
+public:
+    struct Node;
+    void DoNukeSubtree(Node* node);                                                                            // 0x0088fda0
+};
+} }
 struct FontSelectionTree {
     uint32_t mCompare;
     void*    mpSentinel;
@@ -186,8 +189,9 @@ struct FontSelectionTree {
     uint32_t mCount;
     uint32_t mUnused[51];
     FontSelectionTree();                                                                                       // 0x0089a570
-    void DoNukeSubtree(void* root);                                                                            // 0x0088fda0
-    ~FontSelectionTree() { DoNukeSubtree(mpRoot); }
+    ~FontSelectionTree() {
+        static_cast<EA::Text::FontSelection*>(static_cast<void*>(this))->DoNukeSubtree(static_cast<EA::Text::FontSelection::Node*>(mpRoot));
+    }
 };
 typedef char sizeof_check_FontSelectionTree[(sizeof(FontSelectionTree) == 0xe0) ? 1 : -1];
 
@@ -357,35 +361,35 @@ struct WindowMgrIface {
 };
 
 struct WindowIface {
-    virtual int AddRef();                                                                                      // 0x00
-    virtual int Release();                                                                                     // 0x04
+    virtual int AddRef() = 0;                                                                                      // 0x00
+    virtual int Release() = 0;                                                                                     // 0x04
     virtual ~WindowIface();                                                                                    // 0x08
-    virtual void* AsInterface(uint32_t iid);                                                                   // 0x0c
-    virtual WindowIface* GetParent();                                                                          // 0x10
-    virtual WindowMgrIface* GetManager();                                                                      // 0x14
+    virtual void* AsInterface(uint32_t iid) = 0;                                                                   // 0x0c
+    virtual WindowIface* GetParent() = 0;                                                                          // 0x10
+    virtual WindowMgrIface* GetManager() = 0;                                                                      // 0x14
     VSLOT2
-    virtual uint32_t GetId();                                                                                  // 0x20
-    virtual uint32_t GetCursor();                                                                              // 0x24
-    virtual uint32_t GetFlags();                                                                               // 0x28
+    virtual uint32_t GetId() = 0;                                                                                  // 0x20
+    virtual uint32_t GetCursor() = 0;                                                                              // 0x24
+    virtual uint32_t GetFlags() = 0;                                                                               // 0x28
     VSLOT8 VSLOT4 VSLOT1
-    virtual void SetArea(const EA::RectT<float>* area);                                                        // 0x60
+    virtual void SetArea(const EA::RectT<float>* area) = 0;                                                        // 0x60
     VSLOT4 VSLOT1
-    virtual void SetCursor(uint32_t cursor);                                                                   // 0x78
-    virtual void SetFlag(uint32_t flag, bool value);                                                           // 0x7c
-    virtual void SetText(const wchar_t* text);                                                                 // 0x80
-    virtual void SetTextStyle(uint32_t styleId);                                                               // 0x84
+    virtual void SetCursor(uint32_t cursor) = 0;                                                                   // 0x78
+    virtual void SetFlag(uint32_t flag, bool value) = 0;                                                           // 0x7c
+    virtual void SetText(const wchar_t* text) = 0;                                                                 // 0x80
+    virtual void SetTextStyle(uint32_t styleId) = 0;                                                               // 0x84
     void SetBaseStyle(uint32_t id);                                                                            // 0x0095fa40
     VSLOT2
-    virtual void Invalidate();                                                                                 // 0x90
+    virtual void Invalidate() = 0;                                                                                 // 0x90
     VSLOT16 VSLOT1
-    virtual bool ChildAdd(void* child);                                                                        // 0xd8
-    virtual void ChildRemove(void* child);                                                                     // 0xdc
-    virtual void ChildDelete(void* child);                                                                     // 0xe0
+    virtual bool ChildAdd(void* child) = 0;                                                                        // 0xd8
+    virtual void ChildRemove(void* child) = 0;                                                                     // 0xdc
+    virtual void ChildDelete(void* child) = 0;                                                                     // 0xe0
     VSLOT4 VSLOT2
-    virtual bool HasFocus(int context);                                                                        // 0xfc
-    virtual bool HasCapture(int context);                                                                      // 0x100
+    virtual bool HasFocus(int context) = 0;                                                                        // 0xfc
+    virtual bool HasCapture(int context) = 0;                                                                      // 0x100
     VSLOT4
-    virtual void Notify(void* msg);                                                                            // 0x114
+    virtual void Notify(void* msg) = 0;                                                                            // 0x114
 };
 
 struct Batch2DCanvas {
@@ -506,7 +510,7 @@ struct UIntVector {
     uint32_t mAllocator;                                                                                       // +0x0c
     UIntVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
     uint32_t* erase(uint32_t* first, uint32_t* last) {
-        VectorClear(first, last, (void*)((char*)mpEnd - (char*)last));
+        memcpy(first, (const void*)(last), (unsigned int)((void*)((char*)mpEnd - (char*)last)));
         mpEnd -= (last - first);
         return first;
     }
@@ -559,8 +563,6 @@ wchar_t g_EmptyString16[2];                                                     
 
 struct WindowOps {
     void Ctor();                                                                                               // 0x00962a10
-    void Shutdown();                                                                                           // 0x00961e80
-    void SetFlag(unsigned flag, char on);                                                                      // 0x00961760
     void SetCursor(unsigned id);                                                                               // 0x00960020
 };
 
@@ -573,7 +575,7 @@ struct TextStyleOps {
 };
 
 struct RetailWindowV0 {
-    virtual void _windowV0();                                                                                  // +0x000 (vptr)
+    virtual void _windowV0() = 0;                                                                                  // +0x000 (vptr)
 };
 
 // Retail EA::UTFWin::Window base (0x20c bytes vs dev header 0x1f8).
@@ -812,9 +814,9 @@ public:
     unsigned FindWordStartPrev(unsigned pos);                                                                  // 0x0098a570
     unsigned FindNonWordEnd(unsigned pos);                                                                     // 0x0098a660
     unsigned FindNonWordStartPrev(unsigned pos);                                                               // 0x0098a730
-    void FindSentenceEnd(unsigned pos);                                                                        // 0x0098a820
-    void FindWordStart(unsigned pos);                                                                          // 0x0098a910
-    void FindLineEnd(unsigned pos);                                                                            // 0x0098a9f0
+    unsigned FindSentenceEnd(unsigned pos);                                                                        // 0x0098a820
+    unsigned FindWordStart(unsigned pos);                                                                          // 0x0098a910
+    unsigned FindLineEnd(unsigned pos);                                                                            // 0x0098a9f0
     unsigned FindLineStart(unsigned pos);                                                                      // 0x0098aa80
     void SelectWordAt(unsigned pos);                                                                           // 0x0098ab40
     bool OnKeyDown(int context, int key, unsigned mods);                                                       // 0x0098ad40
@@ -1328,7 +1330,7 @@ bool EA::UTFWinControls::WinTextEdit::DoMessage(void* msg)
 {
     TextMsg* m = static_cast<TextMsg*>(msg);
     if (m->type != 0x8ef0c8dd)
-        return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
+        return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)msg);
     Point2 pt;
     pt.x = mScroll.mScrollbars[0].scrollbar ? static_cast<float>(mScroll.mScrollbars[0].scrollbar->GetValue()) : 0.0f;
     pt.y = mScroll.mScrollbars[1].scrollbar ? static_cast<float>(mScroll.mScrollbars[1].scrollbar->GetValue()) : 0.0f;
@@ -1527,7 +1529,7 @@ unsigned EA::UTFWinControls::WinTextEdit::SnapIndex(unsigned pos, int* out)
     EA::Text::TextRun run;
     run.length = GetTextLength();
     run.text = text;
-    EA::Text::CharBreakIter it;
+    EA::Text::CharacterBreakIterator it;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
     it.mBreakState = 0;
     it.SetPosition(pos);
@@ -1555,7 +1557,7 @@ unsigned EA::UTFWinControls::WinTextEdit::FindWordEnd(unsigned pos)
     uint32_t len = GetTextLength();
     run.text = text;
     run.length = len;
-    EA::Text::CharBreakIter it;
+    EA::Text::CharacterBreakIterator it;
     it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
     it.mBreakState = 0;
     it.SetPosition(pos);
@@ -1567,7 +1569,7 @@ unsigned EA::UTFWinControls::WinTextEdit::FindWordEnd(unsigned pos)
 unsigned EA::UTFWinControls::WinTextEdit::FindWordStartPrev(unsigned pos)
 {
     EA::Text::TextRun run;
-    EA::Text::CharBreakIter it;
+    EA::Text::CharacterBreakIterator it;
     bool word = true;
     while (pos > 0) {
         pos--;
@@ -1615,7 +1617,7 @@ unsigned EA::UTFWinControls::WinTextEdit::FindNonWordEnd(unsigned pos)
         uint32_t len = GetTextLength();
         run.text = text;
         run.length = len;
-        EA::Text::CharBreakIter it;
+        EA::Text::CharacterBreakIterator it;
         it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
         it.mBreakState = 0;
         it.SetPosition(pos);
@@ -1629,7 +1631,7 @@ unsigned EA::UTFWinControls::WinTextEdit::FindNonWordEnd(unsigned pos)
 unsigned EA::UTFWinControls::WinTextEdit::FindNonWordStartPrev(unsigned pos)
 {
     EA::Text::TextRun run;
-    EA::Text::CharBreakIter it;
+    EA::Text::CharacterBreakIterator it;
     bool word = true;
     while (pos > 0) {
         pos--;
@@ -1660,7 +1662,7 @@ unsigned EA::UTFWinControls::WinTextEdit::FindNonWordStartPrev(unsigned pos)
 }
 
 // @ 0x0098a820
-void EA::UTFWinControls::WinTextEdit::FindSentenceEnd(unsigned pos)
+unsigned EA::UTFWinControls::WinTextEdit::FindSentenceEnd(unsigned pos)
 {
     unsigned n = TextLength();
     int state = 0;
@@ -1678,34 +1680,31 @@ void EA::UTFWinControls::WinTextEdit::FindSentenceEnd(unsigned pos)
         case 0x3b:
         case 0x3f:
             if (state == 3) {
-                SnapIndex(pos - 1, 0);
-                return;
+                return SnapIndex(pos - 1, 0);
             }
             state = 2;
             break;
         default:
             if (state == 3) {
-                SnapIndex(pos - 1, 0);
-                return;
+                return SnapIndex(pos - 1, 0);
             }
             if (iswctype(c, 8)) {
                 if (state == 2)
                     state = 1;
             } else {
                 if (state == 1) {
-                    SnapIndex(pos - 1, 0);
-                    return;
+                    return SnapIndex(pos - 1, 0);
                 }
                 state = 0;
             }
             break;
         }
     }
-    SnapIndex(pos, 0);
+    return SnapIndex(pos, 0);
 }
 
 // @ 0x0098a910
-void EA::UTFWinControls::WinTextEdit::FindWordStart(unsigned pos)
+unsigned EA::UTFWinControls::WinTextEdit::FindWordStart(unsigned pos)
 {
     unsigned wasWord = 0;
     int found = -1;
@@ -1715,8 +1714,7 @@ void EA::UTFWinControls::WinTextEdit::FindWordStart(unsigned pos)
         case 10:
         case 0xd:
             if (found != -1) {
-                SnapIndex(found, 0);
-                return;
+                return SnapIndex(found, 0);
             }
             wasWord = 0;
             break;
@@ -1726,8 +1724,7 @@ void EA::UTFWinControls::WinTextEdit::FindWordStart(unsigned pos)
         case 0x3b:
         case 0x3f:
             if (found != -1 && wasWord == 1) {
-                SnapIndex(found, 0);
-                return;
+                return SnapIndex(found, 0);
             }
             wasWord = 0;
             break;
@@ -1741,32 +1738,29 @@ void EA::UTFWinControls::WinTextEdit::FindWordStart(unsigned pos)
             break;
         }
     }
-    SnapIndex(pos, 0);
+    return SnapIndex(pos, 0);
 }
 
 // @ 0x0098a9f0
-void EA::UTFWinControls::WinTextEdit::FindLineEnd(unsigned pos)
+unsigned EA::UTFWinControls::WinTextEdit::FindLineEnd(unsigned pos)
 {
     unsigned n = TextLength();
     if (pos < n) {
         do {
             const wchar_t c = mText.mpBegin[pos];
             if (c == 10) {
-                SnapIndex(pos + 1, 0);
-                return;
+                return SnapIndex(pos + 1, 0);
             }
             if (c == 0xd) {
                 if (pos + 1 < n && mText.mpBegin[pos + 1] == 10) {
-                    SnapIndex(pos + 2, 0);
-                    return;
+                    return SnapIndex(pos + 2, 0);
                 }
-                SnapIndex(pos + 1, 0);
-                return;
+                return SnapIndex(pos + 1, 0);
             }
             pos++;
         } while (pos < n);
     }
-    SnapIndex(n, 0);
+    return SnapIndex(n, 0);
 }
 
 // @ 0x0098aa80
@@ -1786,7 +1780,7 @@ unsigned EA::UTFWinControls::WinTextEdit::FindLineStart(unsigned pos)
                         EA::Text::TextRun run;
                         run.text = text;
                         run.length = GetTextLength();
-                        EA::Text::CharBreakIter it;
+                        EA::Text::CharacterBreakIterator it;
                         it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
                         it.mBreakState = 0;
                         it.SetPosition(pos);
@@ -1837,7 +1831,7 @@ void EA::UTFWinControls::WinTextEdit::SelectWordAt(unsigned pos)
         EA::Text::TextRun run;
         run.text = text;
         run.length = len;
-        EA::Text::CharBreakIter it;
+        EA::Text::CharacterBreakIterator it;
         it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
         it.mBreakState = 0;
         it.SetPosition(start);
@@ -2148,7 +2142,7 @@ void eastl::DequePtrBase::DoReallocPtrArray(unsigned nAdditionalCapacity, Side a
 const EA::UTFWinControls::Paragraph* EA::UTFWinControls::WinTextEdit::FindParagraphByTextIndex(unsigned idx)
 {
     TextIndexComparator cmp = { 0 };
-    return UpperBoundIndex(mParagraphs.mpBegin, mParagraphs.mpEnd, idx, cmp) - 1;
+    return eastl::upper_bound(mParagraphs.mpBegin, mParagraphs.mpEnd, idx, cmp) - 1;
 }
 
 // @ 0x0098b940
@@ -2523,7 +2517,7 @@ EA::UTFWinControls::WinTextEdit::WinTextEdit()
         p->Release();
     }
     mScroll.mScrollbars[0].enabled = 0;
-    AsIWindowOps()->SetFlag(8, 1);
+    static_cast<WindowLayout*>(static_cast<void*>(AsIWindowOps()))->WindowLayout::SetFlag(8, true);
     AsIWindowOps()->SetCursor(0x1004);
     unsigned dt = GetDoubleClickTime();
     mDoubleClickInterval = static_cast<float>(dt) * g_MillisToSeconds;
@@ -2569,7 +2563,7 @@ void EA::UTFWinControls::WinTextEdit::Shutdown()
         p->Release();
     }
     mInited = false;
-    AsWindowOps()->Shutdown();
+    static_cast<WindowLayout*>(static_cast<void*>(this))->WindowLayout::Shutdown();
 }
 
 // @ 0x0098c5a0
@@ -2803,9 +2797,7 @@ struct UndoTextEdit_0098c880 : EditControl_0098c880, EditInterface_0098c880 {
     ActionDeque_0098c880 mUndoList;   // +0x528
     unsigned int mUndoAllocator;   // +0x550
     ActionDeque_0098c880 mRedoList;   // +0x554
-    void ApplyUndoRedo(void* action);   // 0x0098bc80
-    void ApplyRedo(void* action);   // 0x0098bd00
-    void NotifyTextChanged();   // 0x009899b0
+    EA::UTFWinControls::WinTextEdit* Host() { return static_cast<EA::UTFWinControls::WinTextEdit*>(static_cast<void*>(this)); }
     virtual bool UndoEdit();   // 0x0098c880
     virtual bool RedoEdit();   // 0x0098c9d0
 };
@@ -2815,7 +2807,7 @@ bool UndoTextEdit_0098c880::UndoEdit()
     if (!mUndoList.empty()) {
         void* action = mUndoList.front();
         mUndoList.pop_front();
-        ApplyUndoRedo(action);
+        Host()->ApplyUndoRedo(static_cast<EA::UTFWinControls::TextUndoAction*>(action));
         mRedoList.push_front(action);
 
         mnDirtyFlags |= 7;
@@ -2826,7 +2818,7 @@ bool UndoTextEdit_0098c880::UndoEdit()
         msg.length = SseTruncToInt(static_cast<float>((unsigned int)(mpTextEnd - mpTextBegin)));
         msg.text = mpTextBegin;
         Notify(&msg);
-        NotifyTextChanged();
+        Host()->NotifyTextChanged();
         return true;
     }
     return false;
@@ -2838,7 +2830,7 @@ bool UndoTextEdit_0098c880::RedoEdit()
     if (!mRedoList.empty()) {
         void* action = mRedoList.front();
         mRedoList.pop_front();
-        ApplyRedo(action);
+        Host()->ApplyRedoUndo(static_cast<EA::UTFWinControls::TextUndoAction*>(action));
         mUndoList.push_front(action);
 
         mnDirtyFlags |= 7;
@@ -2849,7 +2841,7 @@ bool UndoTextEdit_0098c880::RedoEdit()
         msg.length = SseTruncToInt(static_cast<float>((unsigned int)(mpTextEnd - mpTextBegin)));
         msg.text = mpTextBegin;
         Notify(&msg);
-        NotifyTextChanged();
+        Host()->NotifyTextChanged();
         return true;
     }
     return false;
@@ -2878,15 +2870,12 @@ void EA::UTFWinControls::ParagraphVector::push_back(const Paragraph& v)
 extern "C" char g_014459c0[];                                                                                  // 0x014459c0
 extern "C" char g_014458a0[];                                                                                  // 0x014458a0
 extern "C" char g_014457a8[];                                                                                  // 0x014457a8
-extern "C" char g_013eb938[];                                                                                  // 0x013eb938
 struct ReleaseIface_s0098cbb0 {
     virtual void s0();
     virtual void Release();                                                                                    // slot 1
 };
-struct ShutdownHost_s0098cbb0 { void Shutdown(); };                                                            // 0x0098c520
 struct DestroyHost_s0098cbb0 { void Destroy(); };                                                             // 0x0098b5e0
 struct WindowBaseHost_s0098cbb0 { void WindowDtor(); };                                                       // 0x00962740
-extern "C" void __cdecl FUN_00f47380(...);                                                                     // 0x00f47380
 
 // @ 0x0098cbb0
 extern "C" void __fastcall FUN_0098cbb0(char* self, int edx_unused)
@@ -2906,7 +2895,7 @@ extern "C" void __fastcall FUN_0098cbb0(char* self, int edx_unused)
     *(int*)((char*)(t1002) + 4) = (int)((int)g_014458a0);
     *(int*)((char*)(t1002) + 524) = (int)((int)g_014457a8);
     if ((unsigned char)*(unsigned char*)((char*)(t1002) + 528) != (unsigned char)0) {
-        ((ShutdownHost_s0098cbb0*)((int)(self)))->Shutdown();
+        static_cast<EA::UTFWinControls::WinTextEdit*>(static_cast<void*>(self))->Shutdown();
     }
     t1008 = (int)(t1002 + (int)1448);
     t1009 = (int)((int)1);
@@ -2929,16 +2918,16 @@ extern "C" void __fastcall FUN_0098cbb0(char* self, int edx_unused)
     t1030 = (int)(*(int*)((char*)(t1002) + 1292));
     if (t1030 != (int)0) {
         if ((int)*(int*)((char*)(t1030) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1030));
+            operator delete[]((void*)((unsigned int)(t1030)));
         }
     }
     t1036 = (int)(*(int*)((char*)(t1002) + 636));
     if (t1036 != (int)0) {
         if ((int)*(int*)((char*)(t1036) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1036));
+            operator delete[]((void*)((unsigned int)(t1036)));
         }
     }
-    *(int*)((char*)(t1002) + 524) = (int)((int)g_013eb938);
+    *(int*)((char*)(t1002) + 524) = (int)((int)vtbl_cEditorResource);
     t1040 = (int)(t1002);
     ((WindowBaseHost_s0098cbb0*)(t1040))->WindowDtor();
     return;
@@ -3132,7 +3121,7 @@ int EA::UTFWinControls::WinTextEdit::Pick(float x, float y, bool clamp)
         return clamp ? static_cast<int>(TextLength()) : -1;
     float pt[2];
     pt[0] = y;
-    const Paragraph* p = UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, pt[0], YPosComparator()) - 1;
+    const Paragraph* p = eastl::upper_bound(mParagraphs.mpBegin, mParagraphs.mpEnd, pt[0], YPosComparator()) - 1;
     SetParagraphCache(p);
     pt[0] = x;
     pt[1] = y;
@@ -3463,7 +3452,7 @@ void EA::UTFWinControls::WinTextEdit::RecalculateCursorPosition()
         RecalculateLineBreaks();
     uint32_t cursor = mCursorIndex;
     mDirtyFlags &= ~1u;
-    const Paragraph* para = UpperBoundIndex(mParagraphs.mpBegin, mParagraphs.mpEnd, cursor, TextIndexComparator()) - 1;
+    const Paragraph* para = eastl::upper_bound(mParagraphs.mpBegin, mParagraphs.mpEnd, cursor, TextIndexComparator()) - 1;
     SetParagraphCache(para);
     uint32_t rel = mCursorIndex - para->mTextIndex;
     const uint32_t* lb = mLineBreaks.mpBegin;
@@ -3543,7 +3532,7 @@ bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uin
         EA::Text::TextRun run;
         run.text = te->mText.mpBegin;
         run.length = GetTextLength();
-        EA::Text::CharBreakIter it;
+        EA::Text::CharacterBreakIterator it;
         it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
         it.mBreakState = 0;
         it.SetPosition(mCursorIndex);
@@ -3623,7 +3612,7 @@ bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uin
                 --n;
                 if (te->TextLength() <= mCursorIndex)
                     break;
-                AsIWinTextEdit()->SetCursorIndex(((WinTextEditCursorOps_s0098ec70*)te)->LineNext(mCursorIndex), extend != 0);
+                AsIWinTextEdit()->SetCursorIndex(te->FindSentenceEnd(mCursorIndex), extend != 0);
             } while (n != 0);
         } else if (amount < 0) {
             int n = amount;
@@ -3631,7 +3620,7 @@ bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uin
                 ++n;
                 if (mCursorIndex == 0)
                     break;
-                AsIWinTextEdit()->SetCursorIndex(((WinTextEditCursorOps_s0098ec70*)te)->LinePrev(mCursorIndex), extend != 0);
+                AsIWinTextEdit()->SetCursorIndex(te->FindWordStart(mCursorIndex), extend != 0);
             } while (n != 0);
         }
         return true;
@@ -3642,7 +3631,7 @@ bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uin
                 --n;
                 if (te->TextLength() <= mCursorIndex)
                     break;
-                AsIWinTextEdit()->SetCursorIndex(((WinTextEditCursorOps_s0098ec70*)te)->ParaNext(mCursorIndex), extend != 0);
+                AsIWinTextEdit()->SetCursorIndex(te->FindLineEnd(mCursorIndex), extend != 0);
             } while (n != 0);
         } else if (amount < 0) {
             int n = amount;

@@ -1,3 +1,3 @@
-../src/game/Havok/hkEntityCallbackUtil.cpp  ?fireContactPointRemovedInternal@hkEntityCallbackUtil@@SAXPAVhkEntity_s0109_e8e0@@AAUhkContactPointRemovedEvent@@@Z  0109e8e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/hkEntityCallbackUtil.cpp  ?fireContactProcessInternal@hkEntityCallbackUtil@@SAXPAVhkEntity_s0109_e8e0@@AAUhkContactProcessEvent@@@Z  0109e970  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/hkEntityCallbackUtil.cpp  ?fireEntityRemoved@hkEntityCallbackUtil@@SAXPAVhkEntity_s0109_e8e0@@@Z  0109ea00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkEntityCallbackUtil.cpp  ?fireContactPointRemovedInternal@hkEntityCallbackUtil@@SAXPAVhkRigidBody_s00ae_f610@@AAUhkContactPointRemovedEvent@@@Z  0109e8e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkEntityCallbackUtil.cpp  ?fireContactProcessInternal@hkEntityCallbackUtil@@SAXPAVhkRigidBody_s00ae_f610@@AAUhkContactProcessEvent@@@Z  0109e970  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkEntityCallbackUtil.cpp  ?fireEntityRemoved@hkEntityCallbackUtil@@SAXPAVhkRigidBody_s00ae_f610@@@Z  0109ea00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

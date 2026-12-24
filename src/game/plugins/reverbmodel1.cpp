@@ -20,9 +20,9 @@ struct AllPassFilter_s0114_e210 {  // defined in cmn/MoreSmallFunctions.cpp
     void FUN_0114e210(float, float);  // 0x0114e210
 };
 namespace rw { namespace audio { namespace core {
-class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
+class TimerHandle_01138ec0 {  // defined in plugins/sndplayer1.cpp
 public:
-    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+    rw::audio::core::TimerHandle_01138ec0* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 
 extern "C" char g_14bc0fc[];              // 0x014bc0fc
@@ -42,11 +42,14 @@ namespace rw {
 namespace audio {
 namespace core {
 class DelayLine { public:
-    int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
+    bool Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
     void FUN_0114d730();                 // 0x0114d730  ctor
     void FUN_0114d770();                 // 0x0114d770  Release
     void Reset(int);              // 0x0114d9d0  Reset, ret 4
     bool Resize(int);                    // 0x0114d840  DelayLine::Resize
+ public:                 // 0x0114d770  Release
+    void FUN_0114d9d0(int);              // 0x0114d9d0  Reset, ret 4
+    int  FUN_0114d840(int);
 };
 }
 }
@@ -73,9 +76,9 @@ class AllPassFilter { public:
 namespace rw {
 namespace audio {
 namespace core {
-struct TimerMgr {
+}}} struct TimerMgr {
     char AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
-};
+}; namespace rw { namespace audio { namespace core { using ::TimerMgr;
 }
 }
 }
@@ -212,7 +215,7 @@ RevObj* RevObj::F_e10()
     *(void**)p = g_14b3dd4;
     for (int i = 0; i < 3; i++) new ((AllPassFilter*)((char*)p + 0x40 + i * 0x18)) AllPassFilter();
     for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d730();
-    ((rw::audio::core::PlugIn_s0112_ce20*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
+    ((rw::audio::core::TimerHandle_01138ec0*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
     for (int i = 0; i < 6; i++) new ((CombFilter*)((char*)p + 0x1dc + i * 0x24)) CombFilter();
     for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d730();
     return this;
@@ -245,20 +248,13 @@ void NoOp();
 namespace rw {
 namespace audio {
 namespace core {
-class DelayLine_s0113_99e0 { public:
-    int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
-    void FUN_0114d730();                 // 0x0114d730  ctor
-    void FUN_0114d770();                 // 0x0114d770  Release
-    void FUN_0114d9d0(int);              // 0x0114d9d0  Reset, ret 4
-    int  FUN_0114d840(int);              // 0x0114d840  Resize, ret 4
-};
 }}}
 
 namespace rw {
 namespace audio {
 namespace core {
 // A delay line as a member: its destructor releases the sample buffer.
-struct ReverbDelayLine_01139eb0 : public DelayLine_s0113_99e0 {
+struct ReverbDelayLine_01139eb0 : public DelayLine {
     ~ReverbDelayLine_01139eb0() { FUN_0114d770(); }
     char mState[0x3c];
 };
@@ -330,10 +326,10 @@ struct ReverbComb_01139fe0 {
     char mPad00[0x24];
     void SetGains(float a, float b, float c, float d);   // 0x0114dcb0
 };
-struct ReverbAllPass_01139fe0 {
+}}} struct ReverbAllPass_01139fe0 {
     char mPad00[0x18];
     void SetGains(float gain, float damping);   // 0x0114e210
-};
+}; namespace rw { namespace audio { namespace core { using ::ReverbAllPass_01139fe0;
 struct ReverbModel_01139fe0 {
     char mPad00[0x21];
     unsigned char mnChannels;        // +0x21

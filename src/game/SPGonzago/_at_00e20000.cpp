@@ -12,7 +12,6 @@
 #include "SP/EastlStandIns.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern wchar_t gEmptyWString[];     // 0x013ec468
 #include <new>
 #include "cSPUILayout.h"
 #include <math.h>
@@ -26,7 +25,10 @@ using SP::cSPAssetData;
 #include "SP/cTerrainEditor.h"
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
-struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern const wchar_t kEmptyString16[];
+extern "C" char kMapDescriptionVtable[];
+struct cUIMissionCardPanel_s00e1_d020 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTitle(int);  // 0x00e18890
 };
 struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -326,7 +328,7 @@ struct TestWin {
 extern "C" TribeStrategy* TribeModeStrategy() throw(...);                    // 0x00cd40b0
 Target* GetDefaultTarget();                        // 0x00e5c4f0
 struct Key64 { uint32 lo, hi; };
-Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
+Key64 __cdecl MakeItemId(uint32 hi, uint32 lo);   // 0x00593980
 const uint32* __cdecl LookupKeyTriple(uint32 i);   // 0x00c9cec0
 extern "C" void __cdecl SetWindowImage_00807bb0(Window* w, void* img, int idx) throw(...);  // 0x00807bb0
 struct Dispatcher {
@@ -427,7 +429,7 @@ void TestWin::Refresh()
             Item* item = ((Item*)((::cSPPalettePage_s005c_7f00*)sub)->GetItem(j));
             if (!item) continue;
             if (holder->ref) {
-                Key64 key = MakeKey(item->c, item->a);
+                Key64 key = MakeItemId(item->c, item->a);
                 uint32 idx = 0;
                 PLink* l = list.next;
                 for (; l != &list; l = l->next) {
@@ -557,7 +559,6 @@ struct WBlob {
         }
     }
 };
-extern wchar_t gEmptyWString[];     // 0x013ec468
 typedef void* HMODULE;
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HMODULE h);
 struct PatchElem {
@@ -662,7 +663,6 @@ void  __cdecl FUN_00478db0(void*);   // 0x00478db0
 void* __cdecl FUN_0080fac0(void*, void*, int);  // 0x0080fac0 cSPUILayeredObject::MethodFAC0
 void  __cdecl FUN_004099b0(float);   // 0x004099b0 EA::Swarm::cTransform::PreRotateY
 void  __cdecl FUN_00537dc0(void*, const void*);    // 0x00537dc0 cSPTransformOps::Assign
-extern "C" char g_1453948[];     // 0x01453948 vtbl_Swarm::MapDescription
 static inline void RefPtr_Assign(void* slot, void* p) { ((void(__thiscall*)(void*, void*))FUN_00478db0)(slot, p); }
 static inline void Transform_Assign(void* dst, const void* src) { ((void*(__thiscall*)(void*, const void*))FUN_00537dc0)(dst, src); }
 void  __cdecl FUN_006bac90(void*, void*);          // 0x006bac90
@@ -1148,7 +1148,7 @@ void TestWinEx::UpdateSlot(uint32 v)
         else
             str.Load(0x8b96f855, 0x625b1b0, L"*Accessories unlocked*");
     }
-    ((::cUIMissionCardPanel_s00e1_8890*)this)->SetTitle((int)(str.c_str()));
+    ((::cUIMissionCardPanel_s00e1_d020*)this)->SetTitle((int)(str.c_str()));
     if (checks != 0) {
         uint32 nNodes = 0;
         for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;
@@ -1241,10 +1241,10 @@ PatchMgr::PatchMgr()
 {
     WBlob* s = &str44;
     s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
-    ((cWString*)s)->RangeInitialize(gEmptyWString);
+    ((cWString*)s)->RangeInitialize(((wchar_t*)kEmptyString16));
     s = &str2068;
     s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
-    ((cWString*)s)->RangeInitialize(gEmptyWString);
+    ((cWString*)s)->RangeInitialize(((wchar_t*)kEmptyString16));
     *(uint32*)((char*)this + 0x08) = 0;
     *(uint32*)((char*)this + 0x0c) = 0;
     *(uint32*)((char*)this + 0x38) = 0;
@@ -1537,7 +1537,7 @@ void __cdecl FUN_00e210b0(void* effect)
   if (md) {
     md->w4 = 0x206;
     md->w6 = 0x100;
-    md->vtbl = (void**)g_1453948;   // vtbl_Swarm::MapDescription
+    md->vtbl = (void**)kMapDescriptionVtable;   // vtbl_Swarm::MapDescription
     md->p8 = (char*)md + 0xc;
   }
   float* f = (float*)((char*)md + 0xc);
@@ -1702,12 +1702,12 @@ struct AssetCardEntry_e2fda0 {
 struct AssetCardMap_e2fda0 {
     AssetCardEntry_e2fda0* DoAllocateNode(const AssetCardValue_e2fda0& v);
 };
-static const char g_simulatorName_13f09b4[] = "Simulator";   // 0x013f09b4 "Simulator"
+static const char g_13f09b4[] = "Simulator";   // 0x013f09b4 "Simulator"
 static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 EASTL allocator.h path
 AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
     AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator new[](
-        0x18, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
+        0x18, g_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
     AssetCardValue_e2fda0* value = &node->mValue;
     if (value != nullptr) {          // copy-construct the value: both references are taken
         value->mAssetId = v.mAssetId;
@@ -1765,7 +1765,6 @@ struct C_0067dcc0_s00e2_fe10 { int FUN_0067dcc0(); };
 extern "C" int __cdecl FUN_0067dcc0(...);
 struct C_007f83e0_s00e2_fe10 { int FUN_007f83e0(); };
 struct C_00e2f980_s00e2_fe10 { int FUN_00e2f980(); };
-extern "C" int __cdecl FUN_00f473a0(...);
 // ---- items of slice s00e2fe10 end
 
 // @ 0x00e2fe10
@@ -1814,7 +1813,7 @@ extern "C" int __fastcall FUN_00e2fe10(char* self, int edx_unused)
     t1034 = (int)(t1002);
     t1035 = (int)((C_00e2f980_s00e2_fe10*)(t1034))->FUN_00e2f980();
     if ((int)*(int*)((char*)(t1002) + 92) == (int)0) {
-        t1038 = (int)FUN_00f473a0((unsigned int)((int)32), (unsigned int)((int)g_014818a4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1038 = (int)((int)operator new[]((unsigned int)((int)32), (const char*)((unsigned int)((int)g_014818a4)), (unsigned int)((int)0), (unsigned int)((int)0), (const char*)((unsigned int)((int)0)), (unsigned int)((int)0)));
         if (t1038 != (int)0) {
             t1041 = (int)(t1038);
             t1042 = (int)((C_007f83e0_s00e2_fe10*)(t1041))->FUN_007f83e0();

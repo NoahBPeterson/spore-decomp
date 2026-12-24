@@ -6,25 +6,18 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_01582786, g_169defc;  // 0x0169defc
-extern "C" void fn_00692ca0();
 extern "C" void fn_00ac8050();
 extern "C" void fn_00572840();
 extern "C" void fn_00693090();
-extern "C" void fn_00694f00();
 extern "C" void fn_00b1fbf0();
 extern "C" void fn_00675ca0();
 extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_006930b0();
-extern "C" void fn_00694fc0();
 extern "C" void fn_00acbb80();
-extern "C" void fn_00692ff0();
-extern "C" void fn_00694ee0();
 extern "C" void fn_00aff840();
 extern "C" void fn_00aff870();
 extern "C" void ParseInt64_00692fd0() throw(...);
-extern "C" void fn_00694ec0();
 extern "C" void fn_00595a70();
 extern "C" void fn_00c143c0();
 extern "C" void fn_00c143e0();
@@ -60,6 +53,7 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 #include "SP/GameNounManagerHelpers.h"
 #include "Simulator/Serialization.h"
 #include "EA/Hash/HashString.h"
+void NoOp(void);
 class tHeldStim;
 bool AddAlphaFade(tHeldStim *, float);
 class tHeldStim;
@@ -84,7 +78,7 @@ extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, Fe
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 // Stand-ins shared with the defining files so the decorated names match (local types there).
 struct WString_00694c80;
-void __cdecl FUN_00694c80(const WString_00694c80* src, WString_00694c80* dst);        // 0x00694c80
+void __cdecl F_01397890_12_2(char const *src, void *dst);        // 0x00694c80
 namespace SP { class cIObjectDatabaseOStream; }
 class tRBTree;
 void __cdecl FUN_00de4c80(SP::cIObjectDatabaseOStream* pSer, tRBTree* pTree);         // 0x00de4c80
@@ -100,7 +94,7 @@ extern "C" void FUN_00de4d10();
 extern "C" void FUN_00de4d50();
 extern "C" void FUN_00de70a0();
 static const float kStimulusMaxRange = 3.4028234663852886e+38f;                      // 0x0147c030 FLT_MAX
-extern void        FUN_013c5790();                         // 0x013c5790 atexit destructor
+extern void        f_013c5790();                         // 0x013c5790 atexit destructor
 float g_halfPi = 1.5707964f;                                     // 0x015a303c
 float g_negativeHalfPi = 0.0f;                             // 0x015a3078
 float g_positiveHalfPi = 0.0f;                             // 0x015a307c
@@ -190,7 +184,7 @@ void FUN_01364240()
     g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32);
     g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseULong, (fp)&FormatInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlUint32);
     g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, FUN_00ac88f0, (fp)&ParseFloat, (fp)&FormatFloat, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlFloat);
-    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (fp)&Info_AddOffset, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, fn_00694ec0, (fp)&SP::AlwaysTrue, fn_00595a70);
+    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (fp)&Info_AddOffset, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, (fp)&FormatUInt64, (fp)&SP::AlwaysTrue, fn_00595a70);
     g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (fp)&Info_AddOffset, fn_00c143c0, fn_00c143e0, (fp)&NoOp, (fp)&ClearBuffer, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlObjectPtr);
 }
 
@@ -211,7 +205,7 @@ void init_169f0f0()
     ((State44*)&g_heardSirenSongStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)AddHeldObject,
                                          (unsigned int)AddAlphaFade, (unsigned int)"HeardSirenSong");
     ((State44*)&g_wasMotherStimulus)->SetupAction(kStimulusMaxRange, 0, 0, 0, (unsigned int)"WasMother");
-    atexit(&FUN_013c5790);
+    atexit(&f_013c5790);
 }
 
 // @ 0x0136bb60
@@ -309,12 +303,7 @@ void init_15a3078()
 
 // Rows name their own callback instance: retail's per-type instances are folded by the linker (ICF) and only
 // the offset getter is shared, so only it is kept in a register.
-void Row0_00c2e4e0();
-void Row1_00b1fbf0();
-void Row2_00b1fbf0();
-void Row3_00b1fbf0();
 void Row4_00b1fbf0();
-void Row5_00c2e4e0();
 
 // @ 0x0136d9c0
 void FUN_0136d9c0() { g_016a13fc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
@@ -333,7 +322,7 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
-    a.mpFn2c   = (void*)&Row0_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de70a0;
@@ -347,9 +336,9 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00ac87c0;
     a.mpFn28   = (void*)&FUN_00ac87f0;
-    a.mpFn2c   = (void*)&FUN_00694c80;
+    a.mpFn2c   = (void*)&F_01397890_12_2;
     a.mpFn30   = (void*)&AssignVariantString8;
-    a.mpFn34   = (void*)&Row1_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&Simulator::ToXmlInt32x4;
     a.mLocation = 0xd0;
     g_spaceGameDataAttributes[1] = a;
@@ -363,7 +352,7 @@ void init_15a38b8()
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseLong;
     a.mpFn30   = (void*)&FormatUInt32;
-    a.mpFn34   = (void*)&Row2_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&Simulator::ToXmlInt32;
     a.mLocation = 0xe0;
     g_spaceGameDataAttributes[2] = a;
@@ -377,7 +366,7 @@ void init_15a38b8()
     a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&Row3_00b1fbf0;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&Simulator::ToXmlUint32;
     a.mLocation = 0x1f8;
     g_spaceGameDataAttributes[3] = a;
@@ -403,7 +392,7 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de4d10;
     a.mpFn28   = (void*)&FUN_00de4d50;
-    a.mpFn2c   = (void*)&Row5_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00de46a0;
     a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
@@ -488,3 +477,40 @@ T g_01582a6c;  // 0x01582a6c
 T g_01582aa8;  // 0x01582aa8
 Attribute g_spaceGameDataAttributes[6];  // 0x015a38b8
 Attribute g_scenarioTerrainAttributes[4];  // 0x015a3a60
+
+// Globals this file owns
+cStimulus g_loudnessStimulus;   // 0x0169f0f0
+
+// Globals this file owns
+unsigned char g_01582786 = 1u;   // 0x01582786
+T g_01582ae4;   // 0x01582ae4
+unsigned int g_0169d578;   // 0x0169d578
+unsigned int g_0169d57c;   // 0x0169d57c
+unsigned int g_0169d5dc;   // 0x0169d5dc
+unsigned int g_0169d5e0;   // 0x0169d5e0
+unsigned int g_0169e2dc;   // 0x0169e2dc
+unsigned int g_0169e2e0;   // 0x0169e2e0
+unsigned int g_016a0ca0;   // 0x016a0ca0
+unsigned int g_016a0ca4;   // 0x016a0ca4
+unsigned int g_016a13fc;   // 0x016a13fc
+unsigned int g_016a1400;   // 0x016a1400
+unsigned int g_016a15ec;   // 0x016a15ec
+unsigned int g_016a15f0;   // 0x016a15f0
+extern "C" unsigned char g_016a0e7c[4] = {0};   // 0x016a0e7c
+extern "C" unsigned char g_016a0e80[4] = {0};   // 0x016a0e80
+extern "C" unsigned char g_016a0e84[4] = {0};   // 0x016a0e84
+extern "C" unsigned char g_016a0f0c[4] = {0};   // 0x016a0f0c
+extern "C" unsigned char g_016a0f10[4] = {0};   // 0x016a0f10
+extern "C" unsigned char g_016a0f14[4] = {0};   // 0x016a0f14
+extern "C" unsigned char g_016a0f18[4] = {0};   // 0x016a0f18
+extern "C" unsigned char g_016a0fac[4] = {0};   // 0x016a0fac
+extern "C" unsigned char g_016a0fb0[4] = {0};   // 0x016a0fb0
+extern "C" unsigned char g_016a0fb4[4] = {0};   // 0x016a0fb4
+extern "C" unsigned char g_016a0fb8[4] = {0};   // 0x016a0fb8
+extern "C" unsigned char g_016a0fbc[4] = {0};   // 0x016a0fbc
+extern "C" unsigned char g_016a0fc0[4] = {0};   // 0x016a0fc0
+extern "C" unsigned char g_016a0fc4[4] = {0};   // 0x016a0fc4
+extern "C" unsigned char g_016a0fc8[4] = {0};   // 0x016a0fc8
+extern "C" unsigned char g_016a107c[4] = {0};   // 0x016a107c
+extern "C" unsigned char g_016a1080[4] = {0};   // 0x016a1080
+extern "C" unsigned char g_016a1084[4] = {0};   // 0x016a1084

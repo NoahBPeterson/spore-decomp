@@ -397,7 +397,7 @@ namespace SP {
 cSPVector3* FUN_0059aed0(const cSPVector3* pAxis, const cSPVector3* pPos, cSPVector3* pOut); // 0x0059aed0
 }
 namespace SP {
-struct cStar_s0105_d790 { int GetType(); };                                               // 0x00c8b550
+struct cStar_s00c8_5a30 { int GetType(); };                                               // 0x00c8b550
 }
 namespace SP {
 class cSubsystem {
@@ -771,7 +771,7 @@ void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
                   (kUnit.z * t - up.z) * c1 + up.z);
     p->SetUp(&newUp);
 
-    float sign = (((cStar_s0105_d790*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
+    float sign = (((cStar_s00c8_5a30*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
     float angle = (((1.0f - c2) * (kSpinMin * kSpinMax - kSpinMax) + kSpinMax) * mag * sign) * kHalf;
 
     float s = sinf(angle);

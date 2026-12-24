@@ -11,6 +11,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/IO/StreamAdapter.h"
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
@@ -295,13 +296,13 @@ extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(..
 // ---- items of slice s00a76cf0 end
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kEastlAllocFile[];  // ".../EASTL/allocator.h"
+extern "C" const char kEastlAllocFile[];  // ".../EASTL/allocator.h"
 extern const float kRadScale;   // 0x015549dc
 extern void* g_MapInfoFns[8];   // 0x01675a00
 extern void* g_MaterialFns[8];   // 0x01675a24
 extern const float kSineScale;       // 0x016770d8
 extern const float kSineStep;        // 0x01677160
-extern const float kSineTable[];     // 0x01677840
+extern "C" float gSinCosTable[];
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
@@ -324,7 +325,7 @@ struct MapDescriptionBase {
     MapDescriptionBase() : mField4(0) {}
 };
 struct MapDescription : MapDescriptionBase {
-    virtual void d0();
+    virtual void d0() = 0;
     uint32_t mA8, mAC;         // +8, +0xc  (read as one 64-bit id)
     uint32_t mFlags;           // +0x10
     uint32_t mKind;            // +0x14
@@ -443,7 +444,6 @@ extern "C" double __cdecl asin(double);                          // 0x011e08bc l
 float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
 float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
 float gSwarmTwoPi = 0.0f;                                            // 0x01677174 2pi
-extern "C" float gSinCosTable[32];                                     // 0x01677840 {sin, cos} of i * period
 float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
@@ -492,8 +492,7 @@ virtual void v11();
     virtual void v13();
     virtual bool Write(const void* data, uint32 size);            // +0x38
 };
-bool WriteUint32(IStream_s00a7_8ce0* s, const uint32* p, uint32 count, int endian); // 0x0093aa70
-inline bool WriteFloat32(IStream_s00a7_8ce0* s, float value) { return WriteUint32(s, (uint32*)&value, 1, 0); }
+inline bool WriteFloat32(IStream_s00a7_8ce0* s, float value) { return ((bool (*)(IStream_s00a7_8ce0* s, const uint32* p, uint32 count, int endian))&EA::IO::WriteUint32)(s, (uint32*)&value, 1, 0); }
 static __forceinline double Clamp(double v, double lo, double hi)
 {
     if (v < hi) {
@@ -549,7 +548,7 @@ struct CountedBase {
     CountedBase() { _InterlockedExchange(&mRef, 0); }
 };
 struct CountedBase2 {
-    virtual void AddRef();
+    virtual void AddRef() = 0;
     virtual void Release();
     virtual ~CountedBase2() {}
     long mRef;
@@ -563,7 +562,7 @@ struct IRefA { virtual void AddRef(); virtual void Release(); };   // slot 0 Add
 struct CollectionBase : CountedBase2 {
     uint32_t mVec[3];                         // +8
     CollectionBase() { mVec[0] = 0; mVec[1] = 0; mVec[2] = 0; }
-    virtual void AddRef();
+    virtual void AddRef() = 0;
     virtual void Release();
 };
 struct CollectionResource : CollectionBase {  // 0x18 bytes
@@ -1022,7 +1021,7 @@ void ParamVec::resize(uint32_t n)
 // @ 0x00a78b30
 struct A_00a78b30;
 struct V_00a78b30 { char* p; void __thiscall R(unsigned n); };
-void Q_00a78b30(A_00a78b30* a, unsigned* n, int x, int y);
+namespace EA { namespace IO { bool ReadInt32(IStream*, int*, unsigned int, int); } }
 void C_00a78b30(A_00a78b30* a, char* e);
 
 // Declarations the functions below use (from s00a77c80.cpp).
@@ -1098,7 +1097,7 @@ void MaterialParams::Clear()
 A_00a78b30* FUN_00a78b30(A_00a78b30* a, V_00a78b30* v)
 {
     unsigned n;
-    Q_00a78b30(a, &n, 1, 0);
+    EA::IO::ReadInt32((IStream*)a, (int*)&n, 1, 0);
     v->R(n);
     for (unsigned i = 0; i < n; ++i)
         C_00a78b30(a, v->p + i * 24);
@@ -1139,7 +1138,7 @@ __declspec(noinline) inline float FastSine(float x)
     uint32_t idx = (bits & 0xf) * 2;
     int k = (int)(bits - 0x4b400000);
     float r = x - (float)k * kSineStep;
-    float a = kSineTable[idx], b = kSineTable[idx + 1];
+    float a = gSinCosTable[idx], b = gSinCosTable[idx + 1];
     return a + (b - a * r * 0.5f) * r;
 }
 
@@ -1837,7 +1836,7 @@ Halton3::Halton3(int index)
 
 // ---- items of slice s00a7c630 begin
 extern const float kNegEps5_s00a7c630;    // 0x01457c8c  (-1e-5f)
-extern const float kPoint8_s00a7c630;     // 0x01486374  (0.8f)
+extern const float gkSettleTime;
 extern const float kNegPoint8_s00a7c630;  // 0x01457c90  (-0.8f)
 extern const float g_13f11c8;             // 0x013f11c8  (1e-6f)
 
@@ -2057,13 +2056,13 @@ bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)
         dir[0] = inv * x;
         dir[1] = y * inv;
         dir[2] = z * inv;
-        p[0] = dir[0] * rr - kPoint8_s00a7c630;
+        p[0] = dir[0] * rr - gkSettleTime;
         p[1] = dir[1] * rr;
         p[2] = dir[2] * rr;
         moved = true;
     }
 
-    x = p[0] - kPoint8_s00a7c630;
+    x = p[0] - gkSettleTime;
     y = p[1];
     z = p[2] + g_13f11c8;
     r = sqrtf(z * z + y * y + x * x);
@@ -2072,7 +2071,7 @@ bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)
         dir[0] = inv * x;
         dir[1] = y * inv;
         dir[2] = z * inv;
-        p[0] = dir[0] * rr + kPoint8_s00a7c630;
+        p[0] = dir[0] * rr + gkSettleTime;
         p[1] = dir[1] * rr;
         p[2] = dir[2] * rr;
         return true;
@@ -2378,16 +2377,15 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoi
 }
 
 // ---- items of slice s00a7f2e0 begin
-extern "C" unsigned char g_013ebb38[];   // 0x013ebb38
-extern "C" unsigned char g_013f2150[];   // 0x013f2150
+extern "C" char const kEastlAllocFile[];
+extern "C" char const kEastlTag[];
 extern "C" int __cdecl FUN_00a7d5e0(...);   // 0x00a7d5e0
 extern "C" void __cdecl FUN_00a7d640(...);  // 0x00a7d640
 extern "C" void __cdecl FUN_00a7eb60(...);  // 0x00a7eb60
 extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
-extern "C" int __cdecl FUN_00f473a0(...);   // 0x00f473a0
-extern "C" void __cdecl FUN_0093a780(void*, void*, int, int); // 0x0093a780
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" void __cdecl FUN_0093a800(void*, void*, int, int); // 0x0093a800
-extern "C" void __cdecl FUN_007ed920(void*, void*);           // 0x007ed920
+extern "C" void __cdecl ReadVec3Vec(void*, void*);           // 0x007ed920
 extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
 extern float DAT_0167764c;      // 0x0167764c
 extern float DAT_01677650;      // 0x01677650
@@ -2540,7 +2538,7 @@ extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int 
         t1035 = (int)(t1034 + t1034);
         t1036 = (int)(t1035 + t1035);
         t1037 = (int)(t1036 + t1036);
-        t1073 = (int)FUN_00f473a0((unsigned int)(t1037), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1073 = (int)::operator new[]((unsigned int)((unsigned int)(t1037)), (const char*)((unsigned int)((int)kEastlTag)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)kEastlAllocFile)), (int)((unsigned int)((int)209)));
     } else {
         t1073 = (int)((int)0);
     }
@@ -2815,17 +2813,17 @@ void __cdecl FUN_00a7fc10(IObjC_s00a7fc10* param_1, Src58_s00a7fc10** param_2,
 void __cdecl FUN_00a7fd60(void* stream, unsigned int* out)
 {
     unsigned int local;
-    FUN_0093a780(stream, &local, 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)&local, 1, 0);
     out[0] = local & 0x3fff;
     FUN_0093a800(stream, out + 2, 1, 0);
-    FUN_0093a780(stream, out + 4, 1, 0);
-    FUN_0093a780(stream, out + 5, 1, 0);
-    FUN_0093a780(stream, out + 6, 1, 0);
-    FUN_0093a780(stream, out + 7, 1, 0);
-    FUN_0093a780(stream, out + 8, 1, 0);
-    FUN_0093a780(stream, out + 0xe, 1, 0);
-    FUN_0093a780(stream, out + 0xf, 1, 0);
-    FUN_007ed920(stream, out + 0x10);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 4), 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 5), 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 6), 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 7), 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 8), 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 0xe), 1, 0);
+    EA::IO::ReadInt32((IStream*)stream, (int*)(out + 0xf), 1, 0);
+    ReadVec3Vec(stream, out + 0x10);
 }
 
 // globals this file uses, with the values the game starts with

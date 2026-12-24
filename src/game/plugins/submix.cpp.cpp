@@ -9,10 +9,11 @@ extern "C" char g_014ab19c[];  // 0x014ab19c "rw::audio::core::SubMix::mpSubMixB
 #include "game/types.h"
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/System.h"
+#include <string.h>
 
 // unnamed retail callees (address in the comment)
 extern "C" int  FUN_011373e0(int);                              // 0x011373e0
-extern "C" void* operator_new_arr(void*, int, unsigned);        // 0x011e073e (CRT memset thunk)
+
 
 // @ 0x01137590  rw::audio::core::SubMix::CreateInstance
 bool __cdecl FUN_01137590(int* param_1, int* param_2)
@@ -44,7 +45,7 @@ bool __cdecl FUN_01137590(int* param_1, int* param_2)
 	param_1[9] = (int)buf;
 	if (buf == 0)
 		return 0;
-	operator_new_arr(buf, 0, size);
+	memset(buf, 0, size);
 	int iVar2 = param_1[1];
 	int* p = (int*)(*(int*)(iVar2 + 0x20) + *(int*)(iVar2 + 0xb4));
 	*(int*)(iVar2 + 0xb4) += 8;

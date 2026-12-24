@@ -1741,4 +1741,10 @@ int Vsscanf16(wchar_t const * pString, wchar_t const * pFormat, char * arguments
         return 0;
     }
 }
-}  // namespace 
+}  // namespace
+
+// Globals this file owns
+extern "C" ScanfFn gpScanfFn;   // 0x0166994c
+
+// Globals this file owns
+extern "C" ScanfFn gpScanfFn;   // 0x0166994c

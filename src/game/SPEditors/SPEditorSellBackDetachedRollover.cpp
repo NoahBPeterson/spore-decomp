@@ -65,7 +65,7 @@ class cSPUISellBackRollover : public cSPUIPropertyLayout_s005c_b060 {
  public:
   cSPUISellBackRollover();
   virtual ~cSPUISellBackRollover();
-  virtual void OnLayout();
+  virtual void OnLayout() = 0;
   uint32_t mField78, mField7c, mField80, mField84, mField88, mField8c, mField90;
   short mShort94;     // +0x94
   bool mbVisible;     // +0x96

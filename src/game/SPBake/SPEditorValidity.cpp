@@ -32,6 +32,16 @@ using eastl::rbtree_node_base;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/PropertyHelpers.h"
+namespace EA { namespace ResourceMan { struct Key; } } void SortKeys(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);
+extern const wchar_t kEmptyString16[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+namespace SP {
+bool GetPropertyAsIntArray(SP::cPropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
+}
+using SP::GetPropertyAsIntArray;
+void * SP_GetSaveArea(unsigned int);
+int GetSetting1();
 struct PriorityEntry;
 int FindLowestPriority(PriorityEntry *, PriorityEntry *, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -44,8 +54,8 @@ struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
 struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
     int GetField78();  // 0x00414e10
 };
-struct cSPBoundingBox_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
-    void Add(cSPBoundingBox_s0043_e3f0 const&);  // 0x0043f050
+struct BoundsBox {  // defined in SPBake/SPEditorBlock.cpp
+    void Add(BoundsBox const&);  // 0x0043f050
 };
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -62,9 +72,7 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
 };
 struct Vector3_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
-struct Mat3Target;
 struct Matrix3;
-extern "C" Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*) throw(...);  // 0x0041ded0
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 struct Flags128;
@@ -79,9 +87,6 @@ namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned 
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
-struct cSPVector3_s0049_ecf0;
-struct cSomeTracker;
-void FUN_49ef80(cSomeTracker*, cSPVector3_s0049_ecf0*);  // 0x0049ef80
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 struct Model;
 struct ValidityBits_s004e_e9b0;
@@ -136,7 +141,6 @@ struct PropMgrG4f {
     virtual void GetList(int first, int second, PropListG4f** out);   // +0x2c
     virtual bool GetListByKey(uint32_t key, PropListG4f** out);        // +0x30
 };
-PropMgrG4f* GetPropMgrG4f();                 // 0x0067de30
 struct EntryG4f {                            // one 0x1d8-byte model entry (SP::cSerializedEditorBlock)
     int mKeyA;                               // +0x00 group
     int mKeyB;                               // +0x04 instance
@@ -205,7 +209,6 @@ virtual void m21();
     virtual void* Find(int a, int b); // +0x58
 };
 struct Vec { };
-void* GetMgr401010();                                            // 0x00401010
 bool GetPropertyAsKeyArray(void* holder, int key, int* count, void** array); // 0x006a0ae0
 void* operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct Iface {
@@ -213,13 +216,13 @@ struct Iface {
     virtual void AddRef();   // +4
     virtual void Release();  // +8
 };
-struct PaletteIter : Iface {
+namespace SP { struct cSPPaletteCursor : Iface {
     char pad[0x1c];
-    PaletteIter();
+    cSPPaletteCursor();
     void SetPalette(void* p);              // 0x005c7bc0
-    void* GetFirst(int, int, int, int);    // 0x005c7e80
-    void* GetNext(int, int, int, int);     // 0x005c7e20
-};
+    int GetFirst(void *, int *, int *, int *);    // 0x005c7e80
+    int GetNext(void *, int *, int *, int *);     // 0x005c7e20
+}; } using ::SP::cSPPaletteCursor;
 struct cSPPalette : Iface {
     char pad[0x3c];
     cSPPalette();
@@ -256,22 +259,18 @@ struct FlagWord {
 void operator delete[](void* p);
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 struct Alloc { Alloc() {} };
-struct ResourceKey {
-    uint32_t instance, type, group;
-    ResourceKey() : instance(0), type(0), group(0) {}
-};
 struct VectorBase {
-    ResourceKey* mpBegin;
-    ResourceKey* mpEnd;
-    ResourceKey* mpCapacity;
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
     uint32_t mAllocator;
     ~VectorBase()
     {
         if (mpBegin) {
-            unsigned n = (mpCapacity - mpBegin) * sizeof(ResourceKey);
-            ResourceKey* p = mpBegin;
+            unsigned n = (mpCapacity - mpBegin) * sizeof(EA::ResourceMan::Key);
+            EA::ResourceMan::Key* p = mpBegin;
             if (((int*)p)[-1] != 0) {
-                ResourceKey* q = p;
+                EA::ResourceMan::Key* q = p;
                 operator delete[](q);
             }
         }
@@ -280,11 +279,11 @@ struct VectorBase {
 struct VSet : VectorBase {
     uint32_t mPadding;
     VSet(const Alloc& a = Alloc());   // 0x00540470
-    ~VSet() { for (ResourceKey* p = mpBegin; p < mpEnd; ++p) {} }
-    ResourceKey* begin() { ResourceKey* it = mpBegin; return it; }
+    ~VSet() { for (EA::ResourceMan::Key* p = mpBegin; p < mpEnd; ++p) {} }
+    EA::ResourceMan::Key* begin() { EA::ResourceMan::Key* it = mpBegin; return it; }
     int size() { return mpEnd - mpBegin; }
-    ResourceKey* data() { return mpBegin; }
-    ResourceKey* end() { ResourceKey* it = mpEnd; return it; }
+    EA::ResourceMan::Key* data() { return mpBegin; }
+    EA::ResourceMan::Key* end() { EA::ResourceMan::Key* it = mpEnd; return it; }
 };
 struct Iface_s004e_a310 {  // Release at +4
     virtual void v0();
@@ -311,13 +310,13 @@ struct Variant {
     unsigned short mnFlags;
     unsigned short mnType;
     // Key-array property (type 0x20), by reference/copy depending on `byCopy`.
-    __forceinline Variant(const ResourceKey* data, unsigned count, unsigned short base = 0x80, bool byCopy = true)
+    __forceinline Variant(const EA::ResourceMan::Key* data, unsigned count, unsigned short base = 0x80, bool byCopy = true)
         : mnFlags(0), mnType(0)
     {
         if (byCopy)
-            Set(0x20, base | 0x10 | 8, data, sizeof(ResourceKey), count);
+            Set(0x20, base | 0x10 | 8, data, sizeof(EA::ResourceMan::Key), count);
         else
-            Set(0x20, base | 0x20, data, sizeof(ResourceKey), count);
+            Set(0x20, base | 0x20, data, sizeof(EA::ResourceMan::Key), count);
     }
     ~Variant() { if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false); }
     void Set(unsigned short type, int flags, const void* data, unsigned size, unsigned count);   // 0x0093dd80
@@ -347,27 +346,14 @@ struct ListRef {
     cPropertyList* get() { return mpObject; }
     cPropertyList* operator->() { return mpObject; }
 };
-struct ResMgr {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void Write(cPropertyList* list, int a, int area, int b, int c);   // +0x20
-};
-ResMgr* GetResourceMgr();                       // 0x0067dcd0
-int GetSaveArea(int id);                        // 0x006b1f90 (cdecl)
-void FUN_004e9fc0(const ResourceKey* key, VSet* out, int kind);   // 0x004e9fc0
+void FUN_004e9fc0(const EA::ResourceMan::Key* key, VSet* out, int kind);   // 0x004e9fc0
 void FUN_004ea190(int id, VSet* out, int flag);                    // 0x004ea190
 void AddSpecialPaints(int id, VSet* out, int flag);                // 0x004ea310
 namespace eastl {
-void sort(ResourceKey* first, ResourceKey* last);                  // 0x004f6b70
+
 }
 namespace eastl {
-ResourceKey* unique(ResourceKey* first, ResourceKey* last);        // 0x004f6830
+EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);        // 0x004f6830
 }
 static inline uint32_t MakeFlags(unsigned a, unsigned b, unsigned c)
 {
@@ -482,25 +468,10 @@ struct KeyMap {                            // eastl::map<uint32_t, vector<Resour
 struct cDirectPropertyList;
 template <int N> inline void ScratchSlots_s004e_be20() { uint32_t s[N]; }
 namespace SP {
-}
-namespace SP {
-}
-namespace SP {
-}
-namespace SP {
-bool GetPropertyAsIntArray(SP::cPropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
-}
-namespace SP {
-}
-namespace SP {
 extern cDirectPropertyList* sAppProperties;                                            // 0x015fd918
 }
 namespace SP {
 inline void CheckAppProperties() { cDirectPropertyList* pAppProps = sAppProperties; }
-}
-namespace SP {
-namespace Editor {
-}
 }
 namespace SP {
 namespace EditorValidity {
@@ -509,7 +480,7 @@ void ReadKeysFromFile(uint32_t instanceID, KeyVector& dst);                     
 }
 namespace SP {
 namespace EditorValidity {
-void ExpandValidity(ValidityBits* bits);                                               // 0x004eba00
+}} void ExpandValidity(ValidityBits* bits); namespace SP { namespace EditorValidity { using ::ExpandValidity;                                               // 0x004eba00
 }
 }
 namespace SP {
@@ -590,7 +561,7 @@ extern KeyMap sLegalPaints;                // 0x015da884
 // ---- items of slice s004ebe20 end
 
 // ---- items of slice s004eda30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t kReservedName[];     // 0x13ec468
+
 #pragma intrinsic(wcscmp)
 struct Flags128 {
     uint32_t mWord[4];
@@ -618,7 +589,7 @@ struct ResPtr {
     IRef** GetAddr();          // 0x41d870
     IRef** operator&() { return GetAddr(); }
 };
-struct ResEntry { int a; int b; uint32_t rest[(0x1d8 - 8) / 4]; ResEntry(const ResEntry& src); };   // 0x4721e0 copy ctor
+struct cSerializedBlockPOD { int a; int b; uint32_t rest[(0x1d8 - 8) / 4]; cSerializedBlockPOD(const cSerializedBlockPOD& src); };   // 0x4721e0 copy ctor
 struct PropMgr {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03();
     virtual void m04(); virtual void m05(); virtual void m06(); virtual void m07();
@@ -639,7 +610,7 @@ struct Property {
     uint16_t mType;                 // +0x12 (1 = bool, 0xd = float)
     bool* GetBool();                // 0x0041e920
 };
-struct PropertyList_s004e_e9b0 {
+class cPropertyList_s00dd_85c0 { public:
     virtual int Release_();         // 0
     virtual int Release();          // +4
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
@@ -647,7 +618,7 @@ struct PropertyList_s004e_e9b0 {
     virtual bool GetProperty(uint32_t id, Property*& out);   // +0x24
 };
 struct PropListRef_s004e_e9b0 {
-    PropertyList_s004e_e9b0* mp;
+    cPropertyList_s00dd_85c0* mp;
     PropListRef_s004e_e9b0() : mp(0) { if (mp) mp->Release_(); }
     ~PropListRef_s004e_e9b0() { if (mp) mp->Release(); }
     PropListRef_s004e_e9b0* operator&();       // 0x0041d870 (releases old, returns this)
@@ -658,7 +629,7 @@ struct EntryOwner {
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void v20(); virtual void v21();
-    virtual PropertyList_s004e_e9b0* GetPropertyList(uint32_t instance, uint32_t group);   // +0x58
+    virtual cPropertyList_s00dd_85c0* GetPropertyList(uint32_t instance, uint32_t group);   // +0x58
 };
 struct Vec3f {
     float v[3];
@@ -700,12 +671,12 @@ struct ValidityBits_s004e_e9b0 {               // bitset<128>
     }
 };
 EntryOwner* FUN_00401010();                                         // 0x00401010
-PropertyList_s004e_e9b0* FUN_004ee930(int idx, Model* model);                   // 0x004ee930
-void GetBoolProperty(PropertyList_s004e_e9b0* pl, uint32_t id, bool& dst);      // 0x00407190
+cPropertyList_s00dd_85c0* FUN_004ee930(int idx, Model* model);                   // 0x004ee930
+void GetBoolProperty(cPropertyList_s00dd_85c0* pl, uint32_t id, bool& dst);      // 0x00407190
 // ---- items of slice s004ee9b0 end
 
 // ---- items of slice s004ef880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_ProfileTick;                          // 0x015fd918
+
 struct ValidityBits_s004e_f880 {
     uint32_t mWord[4];
     uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
@@ -731,11 +702,14 @@ template<class T> struct AutoRefCount {
     T** GetAddress();               // @ 0x0041d870
     T** AsPPointer() { return GetAddress(); }
 };
-struct Property_s004e_f880 {
+namespace EA {
+struct PropertyValue {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool)
     bool* GetBool();                // @ 0x0041e920
 };
+}  // namespace EA
+using EA::PropertyValue;
 struct cPropertyList_s004e_f880 : RefCounted {
 virtual void v2();
 virtual void v3();
@@ -744,15 +718,15 @@ virtual void v5();
 virtual void v6();
 virtual void v7();
 virtual void v8();
-    virtual bool GetProperty(uint32_t id, Property_s004e_f880*& out);   // +0x24
+    virtual bool GetProperty(uint32_t id, PropertyValue*& out);   // +0x24
 };
 struct ProfileScope {
     void* mTick;
     ProfileScope(void* t) : mTick(t) {}
 };
-inline void TouchProfileTick() { ProfileScope scope(g_ProfileTick); }   // value read, then discarded
+inline void TouchProfileTick() { ProfileScope scope(((void*)SP::sAppProperties)); }   // value read, then discarded
 inline void GetPropertyBool(cPropertyList_s004e_f880* pList, uint32_t id, bool& dst) {
-    Property_s004e_f880* prop;
+    PropertyValue* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == 1)
         dst = *prop->GetBool();
 }
@@ -1127,8 +1101,6 @@ struct cPropertyManager_s004f_3de0 {
 };
 }
 namespace SP {
-}
-namespace SP {
 struct cEditorModel_s004f_3de0 {
     uint32_t pad0[2];
     EA::ResourceMan::Key mKey;                               // +0x08
@@ -1137,7 +1109,7 @@ struct cEditorModel_s004f_3de0 {
     uint32_t GetModelType() const { return mModelType; }
 };
 }
-extern SP::cPropertyList_s004f_3de0* sAppProperties_s004f_3de0;                    // 0x15fd918
+
 uint32_t kMinBlockCount = 0;                              // 0x15da6e0
 namespace SP {
 struct cSPEditorModelValidity_s004f_3de0 {
@@ -1192,7 +1164,7 @@ void TestVehicleStatsInRange(SP::cEditorModel_s004f_3de0* model, ValidityBits_s0
 void TestBudget(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4f2210
 void TestFloatingParts(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);        // @ 0x4f3650
 void TestEndEffectors(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);         // @ 0x4f31c0
-inline SP::cPropertyList_s004f_3de0* AppProperties() { return sAppProperties_s004f_3de0; }
+inline SP::cPropertyList_s004f_3de0* AppProperties() { return ((SP::cPropertyList_s004f_3de0*)SP::sAppProperties); }
 using SP::cSPEditorModelValidity_s004f_3de0;
 // ---- items of slice s004f3de0 end
 
@@ -1295,13 +1267,13 @@ struct KeyMap_s004f_56f0 { Elem16Vec_s004f_56f0* operator[](const uint32_t& k); 
 extern KeyMap_s004f_56f0 g_Map1_s004f_56f0;                      // 0x015da960
 extern KeyMap_s004f_56f0 g_Map2_s004f_56f0;                      // 0x015da884
 uint32_t kGroupEditorPaints = 0;        // 0x015da880
-struct UIntVec {
+struct UIntVecOut {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCap;
     uint32_t* begin() { return mpBegin; }
     uint32_t* end() { return mpEnd; }
-    void erase(uint32_t* b, uint32_t* e);          // 0x004769b0
+    unsigned int *erase(unsigned int *b, unsigned int *e);          // 0x004769b0
     void push_back(const uint32_t& v);             // 0x00454860
 };
 struct KeyVec {
@@ -1315,7 +1287,6 @@ struct KeyPred {
     uint32_t f0, f1;
     bool operator()(const Key* k) const { return k->c == f0 && k->a == f1; }
 };
-ResourceManager* ResourceManager_Get();            // 0x0067dcd0
 int FindKeyIndex(Elem16_s004f_56f0* b, Elem16_s004f_56f0* e, Obj k);     // 0x004f68f0
 inline void GetBoolInline(PropertyList_s004f_56f0* pl, uint32_t id, bool& dst)
 {
@@ -1354,7 +1325,6 @@ inline Key* FindIfPred(Key* first, Key* last, KeyPred pred)
 
 // ---- items of slice s004f6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl EASTL_Allocate(void* alloc, size_t n, size_t align, size_t offset);  // 0x0042DEE0
-void  __cdecl EASTL_allocator_deallocate(void* p);                                 // 0x00F47380
 template <int N> inline void ScratchSlots_s004f_6630() { uint32_t s[N]; }
 namespace EA {
 namespace ResourceMan {
@@ -1399,7 +1369,7 @@ struct Elem16Vector {
     inline void deallocate(void* p, size_t n) {
         if (((uint32_t*)p)[-1]) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
     inline void DoFree(Elem16_s004f_6630* p, size_t n) {
@@ -1469,7 +1439,6 @@ struct UIntMap {
     MapIterator lower_bound(const uint32_t& key);      // 0x004B5E90
     MapIterator end() { return MapIterator(&mAnchor); }
     InsertResult insert(MapIterator position, const value_type& value);  // 0x004F6B30
-    MapIterator DoInsertValueImpl(rbtree_node_base* pNodeParent, const value_type& value, bool bForceToLeft);  // 0x004F7180
     InsertResult DoInsertValue(const value_type& value, true_type);    // 0x004F76C0
     MapIterator DoInsertValue(MapIterator position, const value_type& value, true_type);
     InsertResult insert_unique(const value_type& value) { return DoInsertValue(value, true_type()); }
@@ -1525,24 +1494,24 @@ inline bool operator==(const PriorityEntry& e, const GroupTypeKey& k) { return (
 // ---- items of slice s004f6630 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct LimbVectorData {
+struct LimbVectorValue {
     float x, y, z;
-    LimbVectorData() {}
+    LimbVectorValue() {}
     // @ 0x004098a0
-    LimbVectorData(const LimbVectorData& v) { x = v.x; y = v.y; z = v.z; }
+    LimbVectorValue(const LimbVectorValue& v) { x = v.x; y = v.y; z = v.z; }
     float& operator[](int i) { return (&x)[i]; }
 };
-struct LimbVectorValue : LimbVectorData {       // what the vector operators return
-    LimbVectorValue(float px, float py, float pz) { x = px; y = py; z = pz; }
+struct Vec3_s00cb2770 : LimbVectorValue {       // what the vector operators return
+    Vec3_s00cb2770(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
-struct LimbVector : LimbVectorData {
+namespace mig5ac950 { struct LimbVector : LimbVectorValue {
     LimbVector() {}
-    LimbVector(const LimbVectorData& v) { x = v.x; y = v.y; z = v.z; }
-    LimbVector(const LimbVector& v) : LimbVectorData(v) {}
-    LimbVector& operator=(const LimbVectorData& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
+    LimbVector(const LimbVectorValue& v) { x = v.x; y = v.y; z = v.z; }
+    LimbVector(const LimbVector& v) : LimbVectorValue(v) {}
+    LimbVector& operator=(const LimbVectorValue& v) { x = v.x; y = v.y; z = v.z; return *this; }
+}; } using ::mig5ac950::LimbVector;
 struct LimbMatrixData {
-    LimbVectorData xAxis, yAxis, zAxis;
+    LimbVectorValue xAxis, yAxis, zAxis;
 };
 struct LimbMatrixValue : LimbMatrixData {       // what the matrix operators return
     LimbMatrixValue() {}
@@ -1554,24 +1523,24 @@ struct LimbMatrix : LimbMatrixData {
 struct LimbTransform {                          // cSPTransform, 0x38 bytes
     uint16_t       mFlags;                      // +0x00
     uint16_t       mModificationCount;          // +0x02
-    LimbVectorData mTranslation;                // +0x04
+    LimbVectorValue mTranslation;                // +0x04
     float          mScale;                      // +0x10
     LimbMatrixData mRotation;                   // +0x14
 };
-struct LimbTriangle {                           // the surface triangle a limb sits on
+struct Anchor {                           // the surface triangle a limb sits on
     virtual void AddRef();                      // +0x00
     virtual void Release();                     // +0x04
     virtual void v08();
     virtual void GetVertices(LimbVector* out);  // +0x0c
 };
 struct LimbTrianglePtr {
-    LimbTriangle* mpObject;
-    LimbTriangle* get() const { LimbTriangle* p = mpObject; return p; }
-    LimbTriangle* operator->() const { return mpObject; }
-    LimbTrianglePtr& operator=(LimbTriangle* p)
+    Anchor* mpObject;
+    Anchor* get() const { Anchor* p = mpObject; return p; }
+    Anchor* operator->() const { return mpObject; }
+    LimbTrianglePtr& operator=(Anchor* p)
     {
         if (p != mpObject) {
-            LimbTriangle* old = mpObject;
+            Anchor* old = mpObject;
             if (p) p->AddRef();
             mpObject = p;
             if (old) old->Release();
@@ -1579,7 +1548,7 @@ struct LimbTrianglePtr {
         return *this;
     }
 };
-struct RenderObj {
+struct ModelData {
     void*         mpVtbl;       // +0x00
     uint32_t      mPad04[3];    // +0x04
     void*         mp10;         // +0x10
@@ -1600,18 +1569,18 @@ extern LimbMatrix g_015da458; // 0x015da458
 extern LimbVector g_15da588;  // 0x015da588
 inline const LimbMatrix& IdentityMatrix() { return g_015da458; }
 inline const LimbVector& ZeroVector() { return g_15da588; }
-LimbVectorValue operator-(const LimbVectorData& a, const LimbVectorData& b);                // 0x0041db10
-LimbVectorValue operator+(const LimbVectorData& a, const LimbVectorData& b);                // 0x0041dc10
-LimbVectorValue operator*(const LimbVectorData& v, const float& s);                         // 0x0041dca0
-LimbVectorValue operator/(const LimbVectorData& v, const float& s);                         // 0x00453880
-LimbVectorValue operator*(const LimbVectorData& v, const LimbMatrixData& m);                // 0x0041daf0
+Vec3_s00cb2770 operator-(const LimbVectorValue& a, const LimbVectorValue& b);                // 0x0041db10
+Vec3_s00cb2770 operator+(const LimbVectorValue& a, const LimbVectorValue& b);                // 0x0041dc10
+Vec3_s00cb2770 operator*(const LimbVectorValue& v, const float& s);                         // 0x0041dca0
+Vec3_s00cb2770 operator/(const LimbVectorValue& v, const float& s);                         // 0x00453880
+Vec3_s00cb2770 operator*(const LimbVectorValue& v, const LimbMatrixData& m);                // 0x0041daf0
 LimbMatrixValue operator*(const LimbMatrixData& a, const LimbMatrixData& b);                // 0x0041de20
 LimbMatrixValue Transpose(const LimbMatrixData& m);                                         // 0x0041ded0
 LimbVector BarycentricWeights(LimbVector a, LimbVector b, LimbVector c, LimbVector p);      // 0x00499b40
 LimbMatrix TriangleOrientation(LimbVector a, LimbVector b, LimbVector c);                   // 0x00499f10
 void TransformVertices(const LimbTransform& transform, LimbVector* vertices);               // 0x0049ef80
 struct RWXform {
-    RenderObj*      mp00;    // +0x00  (render object)
+    ModelData*      mp00;    // +0x00  (render object)
     LimbTrianglePtr mp04;    // +0x04
     LimbVector      mVec08;  // +0x08  (offset from the triangle, in its frame)
     LimbVector      mVec14;  // +0x14  (barycentric weights)
@@ -1620,14 +1589,14 @@ struct RWXform {
     char            mChar48; // +0x48
 
     RWXform();                                                                              // @ 0x004e8f70
-    void Build(RenderObj* block, LimbTriangle* triangle, LimbVector position, LimbVector* skinPoint, LimbMatrix* rotation);  // @ 0x004e9050
-    char Attach(RenderObj* a0, int a1, char a2);                                            // @ 0x004e9500
+    void Build(ModelData* block, Anchor* triangle, LimbVector position, LimbVector* skinPoint, LimbMatrix* rotation);  // @ 0x004e9050
+    char Call(ModelData* a0, int a1, char a2);                                            // @ 0x004e9500
     void GetPlacement(LimbVector& outPos, LimbMatrix& outMat);                              // @ 0x004e95e0
 };
 // ---- items of slice s004e88a0 end
 
 // @ 0x004e9050
-void RWXform::Build(RenderObj* block, LimbTriangle* triangle, LimbVector position, LimbVector* skinPoint, LimbMatrix* rotation)
+void RWXform::Build(ModelData* block, Anchor* triangle, LimbVector position, LimbVector* skinPoint, LimbMatrix* rotation)
 {
     mp00 = block;
     mp04 = triangle;
@@ -1722,16 +1691,16 @@ struct Builder_4e9500 {
     virtual void slot108();
     virtual void slot10c();
     virtual void slot110();
-    virtual bool Build(void* a, int b, LimbTriangle** out, unsigned char c);   // +0x114
+    virtual bool Build(void* a, int b, Anchor** out, unsigned char c);   // +0x114
 };
-inline void* BuilderOf_4e9500(RenderObj* o) { return o->mp18; }
-inline Builder_4e9500* TypedBuilderOf_4e9500(RenderObj* o) { return (Builder_4e9500*)BuilderOf_4e9500(o); }
-inline void* SourceOf_4e9500(RenderObj* o) { return o->mp10; }
+inline void* BuilderOf_4e9500(ModelData* o) { return o->mp18; }
+inline Builder_4e9500* TypedBuilderOf_4e9500(ModelData* o) { return (Builder_4e9500*)BuilderOf_4e9500(o); }
+inline void* SourceOf_4e9500(ModelData* o) { return o->mp10; }
 
-inline LimbTriangle** ResetSlot_4e9500(LimbTrianglePtr& slot)
+inline Anchor** ResetSlot_4e9500(LimbTrianglePtr& slot)
 {
     if (slot.mpObject != 0) {
-        LimbTriangle* old = slot.mpObject;
+        Anchor* old = slot.mpObject;
         slot.mpObject = 0;
         old->Release();
     }
@@ -1739,7 +1708,7 @@ inline LimbTriangle** ResetSlot_4e9500(LimbTrianglePtr& slot)
 }
 
 // @ 0x004e9500
-char RWXform::Attach(RenderObj* a0, int a1, char a2)
+char RWXform::Call(ModelData* a0, int a1, char a2)
 {
     mp00 = a0;
     if (mp00 != 0 && SourceOf_4e9500(mp00) != 0 && BuilderOf_4e9500(mp00) != 0) {
@@ -1774,7 +1743,7 @@ void RWXform::GetPlacement(LimbVector& outPos, LimbMatrix& outMat)
 // @ 0x004e9950
 void Collect9950(DeclareParam param, Vec* out)
 {
-    void* mgr = GetMgr401010();
+    void* mgr = (void *)GetSetting1();
     void* holder = ((Manager*)mgr)->Find(param.key, param.b);
     if (holder == 0)
         return;
@@ -1827,7 +1796,7 @@ void AddPaintKeys(DeclareParam param, Vec* out)
     elem = 0xbd110a25;
     mid = 0xdee3d8a8;
     p9 = 0xb0e066a7;
-    p40 = GetMgr401010();
+    p40 = (void *)GetSetting1();
     s = ((Manager*)p40)->Find(param.key, param.b);
     if (s != 0) {
         n5 = 0;
@@ -1855,7 +1824,7 @@ void UpgradeParts(DeclareParam param, Vec* out)
     int key;                      // ebp-0xc   hole
     const int n28 = 0xf45f59d7;   // ebp-8     key constant
     int p30;                      // ebp-4     holder
-    hi = (int)GetMgr401010();
+    hi = (int)GetSetting1();
     p30 = (int)((Manager*)hi)->Find(param.key, param.b);
     if (p30 != 0) {
         if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)p30, 0xf45f59d7, (EA::ResourceMan::Key*)&param))
@@ -1935,7 +1904,7 @@ void FUN_004e9ca0(Vec* out)
                             void* props;
                             {
                             DeclareParam d = node->param;
-                            props = ((Manager*)GetMgr401010())->Find(d.key, d.b);
+                            props = ((Manager*)GetSetting1())->Find(d.key, d.b);
                             if (props) {
                                 UpgradeParts(d, out);
                                 if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props, 0x3a3b9d21, (EA::ResourceMan::Key*)&d))
@@ -1962,17 +1931,17 @@ void FUN_004e9fc0(int modelType, Vec* out, int kind)
     AutoRefCount<cSPPalette> pal(new ("Editor", 0, 0, 0, 0) cSPPalette());
     if (pal.mpObject != 0) {
         if (((cSPPalette*)pal)->Init((void*)modelType, -1, 0, 0, 0, 0, 0)) {
-            AutoRefCount<PaletteIter> it(new ("Editor", 0, 0, 0, 0) PaletteIter());
+            AutoRefCount<cSPPaletteCursor> it(new ("Editor", 0, 0, 0, 0) cSPPaletteCursor());
             if (it.mpObject != 0) {
-                ((PaletteIter*)it)->SetPalette((cSPPalette*)pal);
-                void* node = ((PaletteIter*)it)->GetFirst(0, 0, 0, 0);
+                ((cSPPaletteCursor*)it)->SetPalette((cSPPalette*)pal);
+                void* node = (void *)(((cSPPaletteCursor*)it)->GetFirst(0, 0, 0, 0));
                 while (node != 0) {
                     DeclareParam d = *(DeclareParam*)((char*)node + 0xc);
                     if (kind == 0)
                         Collect9950(d, out);
                     else if (kind == 1)
                         AddPaintKeys(d, out);
-                    node = ((PaletteIter*)it)->GetNext(0, 0, 0, 0);
+                    node = (void *)(((cSPPaletteCursor*)it)->GetNext(0, 0, 0, 0));
                 }
             }
         }
@@ -2158,7 +2127,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     for (unsigned i = 0; i < (unsigned)(d.mpEnd - d.mpBegin); ++i)
         FUN_004e9fc0(&d.mpBegin[i], &next, 0);
     FUN_004ea190(modelType, &next, param3);
-    eastl::sort(next.begin(), next.end());
+    SortKeys(next.begin(), next.end());
     ((::Vec12*)&next)->erase((T12*)(eastl::unique(next.begin(), next.end())), (T12*)(next.end()));
     ScratchSlots<4>();
 
@@ -2180,7 +2149,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     for (unsigned it = 0, len = size.mpEnd - size.mpBegin; it < len; ++it)
         FUN_004e9fc0(&size.mpBegin[it], &n4, 1);
     AddSpecialPaints(modelType, &n4, param3);
-    eastl::sort(n4.begin(), n4.end());
+    SortKeys(n4.begin(), n4.end());
     ((::Vec12*)&n4)->erase((T12*)(eastl::unique(n4.begin(), n4.end())), (T12*)(n4.end()));
     ScratchSlots<4>();
 
@@ -2189,10 +2158,10 @@ void FUN_004ea920(int modelType, int instance, int param3)
     if (param3 != 0)
         other = param3;
     ((PaletteMgr*)SP::PropertyManager())->GetConfig(other, gEditorConfigGroup, (int*)&src);
-    ResourceKey t15;
+    EA::ResourceMan::Key t15;
     if (src.mpObject)
         SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)src.mpObject, 0xf5cbe065, (EA::ResourceMan::Key*)&t15);
-    ResourceKey buf;
+    EA::ResourceMan::Key buf;
     if (src.mpObject)
         SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)src.mpObject, 0x7a926123, (EA::ResourceMan::Key*)&buf);
     const uint32_t alloc = 0x53878d0;
@@ -2204,13 +2173,13 @@ void FUN_004ea920(int modelType, int instance, int param3)
     Variant pos(n4.data(), n4.size());
     p29->AddProperty(alloc, &pos);
 
-    uint32_t result = MakeFlags(t15.instance, 0x7b, 0x6b);
-    uint32_t n8 = MakeFlags(buf.instance, 0x7b, 0x6b);
+    uint32_t result = MakeFlags(t15.mInstance, 0x7b, 0x6b);
+    uint32_t n8 = MakeFlags(buf.mInstance, 0x7b, 0x6b);
     int p19 = instance;
     ((PaletteMgr*)SP::PropertyManager())->StoreProperties(v39.mpObject, p19, result);
     ((PaletteMgr*)SP::PropertyManager())->StoreProperties(p29.mpObject, p19, n8);
-    GetResourceMgr()->Write(v39.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
-    GetResourceMgr()->Write(p29.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
+    SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)v39.get(), 0, (EA::ResourceMan::Database *)(SP_GetSaveArea(0x11ac19e)), 0, 0);
+    SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)p29.get(), 0, (EA::ResourceMan::Database *)(SP_GetSaveArea(0x11ac19e)), 0, 0);
 }
 
 // ---- supporting declarations for SP::EditorValidity::ReadKeysFromFile (0x004eb270)
@@ -2275,8 +2244,8 @@ struct IPropMgr_s004eb270 {                                    // slot 0x2c = Ge
     virtual void s08(); virtual void s09(); virtual void s0a();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, void** pDst);
 };
-struct PtrVec_s004eb270 { int* At(int i); };                   // 0x007db620
-PtrVec_s004eb270* FUN_0067dea0();                              // global table, cdecl
+struct PtrVec { void *At(int i); };                   // 0x007db620
+PtrVec* FUN_0067dea0();                              // global table, cdecl
 
 union GroupBits_s004eb270 {                                    // 0x40 6b 7b <id>
     struct { uint32_t b0 : 8; uint32_t b1 : 8; uint32_t b2 : 8; uint32_t b3 : 6; uint32_t b4 : 2; } f;
@@ -2325,7 +2294,7 @@ void ReadKeysFromFile(uint32_t id, KeyVector& dst)
             const uint32_t kKeysB = 0x769eeee;
             const uint32_t kExtraId = 0x1b8716d6;
             (void)kExtraId;
-            int* pDef = FUN_0067dea0()->At(0);
+            int* pDef = (int *)(FUN_0067dea0()->At(0));
             int extra = pDef ? *pDef : 1;
             extra = GetIntProp_s004eb270(pl.mp, extra);
 
@@ -2384,7 +2353,7 @@ extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw
 }
 
 // @ 0x004eb980
-void FUN_004eb980(void)
+void DumpPalettes(void)
 {
     int v33 = 1;
     int n40 = 0;
@@ -2619,7 +2588,7 @@ bool FUN_004ed320(int a, Flags128* flags)
         bool unusedFlag;
         {
         bool linkedOnly;
-        props = ((Manager*)GetMgr401010())->Find((*vec)[i].mKeyB, (*vec)[i].mKeyA);
+        props = ((Manager*)GetSetting1())->Find((*vec)[i].mKeyB, (*vec)[i].mKeyA);
         if (props == 0) {
             if (flags)
                 flags->set(6, true);
@@ -2694,7 +2663,7 @@ bool FUN_004eda30(char* res, int need, Flags128* flags)
         int size = (int)(p15->mpEnd - p15->mpBegin) / 0x1d8;
         for (; iEntry < size; iEntry++) {
             ScratchSlots<1>();
-            ResEntry entry(*(ResEntry*)(p15->mpBegin + iEntry * 0x1d8));
+            cSerializedBlockPOD entry(*(cSerializedBlockPOD*)(p15->mpBegin + iEntry * 0x1d8));
             bool ok;
             ResPtr pp(0);
             ((PropMgr*)SP::PropertyManager())->GetResource(entry.b, entry.a, &pp);
@@ -2736,7 +2705,7 @@ extern "C" bool FUN_004edeb0(int unused, Flags128* flags) throw(...)
 extern "C" bool FUN_004edf40(const wchar_t* name, Flags128* flags) throw(...)
 {
     wchar_t ch = *name;
-    if (wcscmp(name, kReservedName) == 0) {
+    if (wcscmp(name, kEmptyString16) == 0) {
         if (flags) {
             flags->set(20, true);
             flags->set(4, true);
@@ -2768,7 +2737,7 @@ extern "C" bool FUN_004ee3b0(char* res, Flags128* flags) throw(...)
     int iEntry = 0;
     int size = (int)(p15->mpEnd - p15->mpBegin) / 0x1d8;
     for (; iEntry < size; iEntry++) {
-        Manager* n35 = (Manager*)GetMgr401010();
+        Manager* n35 = (Manager*)GetSetting1();
         char* p12 = p15->mpBegin + iEntry * 0x1d8;
         char* v18 = p15->mpBegin + iEntry * 0x1d8;
         if (!n35->Find(*(int*)(v18 + 4), *(int*)p12)) {
@@ -2792,7 +2761,7 @@ extern "C" bool FUN_004ee560(char* res, Flags128* flags) throw(...)
     for (; iEntry < size; iEntry++) {
         PVSlot tmp;
         PVSlot t1;
-        Manager* lower = (Manager*)GetMgr401010();
+        Manager* lower = (Manager*)GetSetting1();
         char* pp = p15->mpBegin + iEntry * 0x1d8;
         char* pRes = p15->mpBegin + iEntry * 0x1d8;
         IRef* pvMin = (IRef*)lower->Find(*(int*)(pRes + 4), *(int*)pp);
@@ -2829,7 +2798,7 @@ int FUN_004ee930(unsigned int index, int res)
     p15 = res + 0x98;
     if (index >= (unsigned int)((*(int*)(p15 + 4) - *(int*)p15) / 0x1d8))
         return 0;
-    n35 = (int)GetMgr401010();
+    n35 = (int)GetSetting1();
     p12 = *(int*)p15 + (int)index * 0x1d8;
     v18 = *(int*)p15 + (int)index * 0x1d8;
     return (int)((Manager*)n35)->Find(*(int*)(v18 + 4), *(int*)p12);
@@ -2853,7 +2822,7 @@ bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags)
     int i = 0;
     int n = pv->size();
     for (; i < n; i++) {
-        PropertyList_s004e_e9b0* pl = FUN_00401010()->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
+        cPropertyList_s00dd_85c0* pl = FUN_00401010()->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
         if (!pl) {
             if (flags) flags->set(27, true);
             return false;
@@ -2862,7 +2831,7 @@ bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags)
         GetBoolProperty(pl, 0x4ff31eec, b);
         if (b) {
             int parent = (*pv)[i].parent;
-            PropertyList_s004e_e9b0* pp = FUN_004ee930(parent, model);
+            cPropertyList_s00dd_85c0* pp = FUN_004ee930(parent, model);
             if (!pp) {
                 if (flags) flags->set(27, true);
                 return false;
@@ -2889,7 +2858,7 @@ bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags)
                 bool ok = true;
                 for (unsigned j = 0; j < (unsigned)n; j++) {
                     if ((*pv)[j].parent == i) {
-                        PropertyList_s004e_e9b0* cp = FUN_004ee930(j, model);
+                        cPropertyList_s00dd_85c0* cp = FUN_004ee930(j, model);
                         bool ca = false;
                         if (cp) {
                             Property* p1;
@@ -2937,15 +2906,15 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
     }
     float maxRadius, maxZ, minZ;
     if (cfg.mp) {
-        PropertyList_s004e_e9b0* c1 = cfg.mp;
+        cPropertyList_s00dd_85c0* c1 = cfg.mp;
         Property* p1;
         if (c1 && c1->GetProperty(0x700db77d, p1) && p1->mType == 0xd)
             maxRadius = *((EA::Variant*)p1)->GetFloat();
-        PropertyList_s004e_e9b0* c2 = cfg.mp;
+        cPropertyList_s00dd_85c0* c2 = cfg.mp;
         Property* p2;
         if (c2 && c2->GetProperty(0x2704959d, p2) && p2->mType == 0xd)
             maxZ = *((EA::Variant*)p2)->GetFloat();
-        PropertyList_s004e_e9b0* c3 = cfg.mp;
+        cPropertyList_s00dd_85c0* c3 = cfg.mp;
         Property* p3;
         if (c3 && c3->GetProperty(0x44c7f29f, p3) && p3->mType == 0xd)
             minZ = *((EA::Variant*)p3)->GetFloat();
@@ -2954,7 +2923,7 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
         int n = pv->size();
         for (; i < n; i++) {
             bool flag = false;
-            PropertyList_s004e_e9b0* pl = FUN_00401010()->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
+            cPropertyList_s00dd_85c0* pl = FUN_00401010()->GetPropertyList((*pv)[i].instance, (*pv)[i].group);
             if (!pl) {
                 if (flags) flags->set(8, true);
                 return false;
@@ -3156,7 +3125,7 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
                 t.SetScale(block.mScale);
                 ScratchSlots<36>();
                 blockBox.TransformBy(t);
-                ((::cSPBoundingBox_s0043_e3f0*)&base)->Add((*(cSPBoundingBox_s0043_e3f0 const*)&(blockBox)));
+                ((::BoundsBox*)&base)->Add((*(BoundsBox const*)&(blockBox)));
             } else {
                 ok = false;
             }
@@ -3329,7 +3298,7 @@ float FUN_004f1ff0(int a)
     for (; i < count; i++) {
         EntryG4f staged(vec->mBegin[i]);
         PropListPtrG4f list(0);
-        GetPropMgrG4f()->GetList(staged.mKeyB, staged.mKeyA, &list);
+        ((PropMgrG4f*)::SP::PropertyManager())->GetList(staged.mKeyB, staged.mKeyA, &list);
         if (list.mp) {
             if (GetIntProp(list.mp, 0x2166464u, value)) {
                 int idx = vec->mBegin[i].mGroupIndex;
@@ -3385,7 +3354,7 @@ extern "C" bool FUN_004f2210(int a, Flags128* flags) throw(...)
     EntryVecG4f* pItems = &((ModelG4f*)a)->mEntries;
     int value = 0;
     PropListPtrG4f pList(0);
-    GetPropMgrG4f()->GetList(SP::Editor::GetConfigFromModelType(typeId), g_15daa00, &pList);
+    ((PropMgrG4f*)::SP::PropertyManager())->GetList(SP::Editor::GetConfigFromModelType(typeId), g_15daa00, &pList);
     if (pList.mp)
         GetInt32G4f(pList.mp, 0xb1b76a19u, value);
     bool ok = FUN_004f21e0(a, value);
@@ -3437,7 +3406,7 @@ extern "C" bool FUN_004f2610(int a, Flags128* flags) throw(...)
     for (; fczr < bj; fczr++) {
         EntryG4f* hp = &zq05->mBegin[fczr];
         PropListPtrG4f au(0);
-        GetPropMgrG4f()->GetList(hp->mKeyB, hp->mKeyA, au.Out());
+        ((PropMgrG4f*)::SP::PropertyManager())->GetList(hp->mKeyB, hp->mKeyA, au.Out());
         if (!au.mp) {
             if (flags)
                 flags->set(12, true);
@@ -3461,7 +3430,7 @@ extern "C" bool FUN_004f2610(int a, Flags128* flags) throw(...)
     const uint32_t bhbre = 0xb6a5c63du;
     const uint32_t zq15 = 0x55962f7u;
     const uint32_t qfv = 0x5596301u;
-    bool pln = GetPropMgrG4f()->GetListByKey(bhbre, &ig);
+    bool pln = ((PropMgrG4f*)::SP::PropertyManager())->GetListByKey(bhbre, &ig);
     if (pln) {
         GetFloatPropG4f((IRef*)ig.mp, zq15, &gh);
         GetFloatPropG4f((IRef*)ig.mp, qfv, &ujp);
@@ -3599,7 +3568,7 @@ extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags) throw(...)
     int i = 0;
     int n = pv->size();
     for (; i < n; i++) {
-        PropertyList_s004e_e9b0* pl = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[i].mKeyB, (uint32_t)(*pv)[i].mKeyA);
+        cPropertyList_s00dd_85c0* pl = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[i].mKeyB, (uint32_t)(*pv)[i].mKeyA);
         if (!pl) {
             if (flags) flags->set(19, false);
             return false;
@@ -3616,7 +3585,7 @@ extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags) throw(...)
         uint32_t idx = (uint32_t)(*pv)[i].mGroupIndex;
         if (idx >= (uint32_t)n)
             continue;
-        PropertyList_s004e_e9b0* pl2 = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[idx].mKeyB, (uint32_t)(*pv)[idx].mKeyA);
+        cPropertyList_s00dd_85c0* pl2 = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[idx].mKeyB, (uint32_t)(*pv)[idx].mKeyA);
         if (!pl2) {
             if (flags) flags->set(19, false);
             return false;
@@ -3646,7 +3615,7 @@ extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags) throw(...)
     int i = 0;
     int n = pv->size();
     for (; i < n; i++) {
-        PropertyList_s004e_e9b0* pl = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[i].mKeyB, (uint32_t)(*pv)[i].mKeyA);
+        cPropertyList_s00dd_85c0* pl = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[i].mKeyB, (uint32_t)(*pv)[i].mKeyA);
         if (!pl) {
             if (flags) flags->set(13, false);
             return false;
@@ -3661,7 +3630,7 @@ extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags) throw(...)
         uint32_t idx = (uint32_t)(*pv)[i].mParent;
         if (idx >= (uint32_t)n)
             continue;
-        PropertyList_s004e_e9b0* pl2 = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[idx].mKeyB, (uint32_t)(*pv)[idx].mKeyA);
+        cPropertyList_s00dd_85c0* pl2 = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[idx].mKeyB, (uint32_t)(*pv)[idx].mKeyA);
         if (!pl2) {
             if (flags) flags->set(13, false);
             return false;
@@ -3827,11 +3796,6 @@ namespace EA { namespace ResourceMan {
 struct ResourceObject : ::RefCounted { virtual void* Cast(uint32_t); };
 }}
 typedef AutoRefCount_s004f_3de0<EA::ResourceMan::ResourceObject> ResObjPtr3de0;
-struct ResMgr3de0 {
-    virtual void _v00(); virtual void _v01(); virtual void _v02();
-    virtual bool GetResource(const EA::ResourceMan::Key&, EA::ResourceMan::ResourceObject**, int, int, int, int);
-};
-ResMgr3de0* GetResMgr3de0();              // @ 0x67dcd0
 extern "C" cEditorResource* QueryB(ResObjPtr3de0&) throw(...);   // @ 0x421f60
 ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity(cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0 tests, bool bStopOnFirstFailure)
 {
@@ -3924,7 +3888,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         EA::ResourceMan::Key nameKey = model->mKey;
         nameKey.mType = 0x030bdee3;
         ResObjPtr3de0 resource(0);
-        if (GetResMgr3de0()->GetResource(nameKey, resource.AsPPointer(), 0, 0, 0, 0)) {
+        if (SP::ResourceManager()->GetResource(nameKey, (EA::ResourceMan::Resource **)resource.AsPPointer(), 0, 0, 0, 0)) {
             ::cEditorResource* pResource = QueryB(resource);
             TestName(((void*)((::EditorObject*)pResource)->GetField78()), validity);
         } else {
@@ -3975,7 +3939,7 @@ extern "C" bool FUN_004f56f0(wchar_t c) throw(...)
 }
 
 // @ 0x004f5720
-extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
+extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVecOut* out) throw(...)
 {
     struct IdBox {
         uint32_t v;
@@ -4101,7 +4065,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
     ((::Vec12*)parts)->erase((T12*)parts->mpBegin, (T12*)parts->mpEnd);
     ((::Vec12*)paints)->erase((T12*)paints->mpBegin, (T12*)paints->mpEnd);
     MRef ref;
-    if (ResourceManager_Get()->GetResource(modelKey, H::OutRef(ref), 0, 0, 0, 0)) {
+    if (SP::ResourceManager()->GetResource(*(const EA::ResourceMan::Key*)modelKey, (EA::ResourceMan::Resource **)(H::OutRef(ref)), 0, 0, 0, 0)) {
         Model_s004f_56f0* model = ref.mp;
         if (model) {
             uint32_t type = model->modelType;
@@ -4338,3 +4302,9 @@ namespace SP { namespace EditorValidity { ValidityBits sBitsb94; } }  // 0x015da
 DeclareParam g_15dabcc;  // 0x015dabcc
 namespace SP { namespace EditorValidity { ValidityBits sBitsc10; } }  // 0x015dac10
 DeclareParam g_15dacc8;  // 0x015dacc8
+
+// Globals this file owns
+extern "C" char g_15dabd0[4] = {0};   // 0x015dabd0
+extern "C" char g_15dabd4[8] = {0};   // 0x015dabd4
+extern "C" char g_15daccc[4] = {0};   // 0x015daccc
+extern "C" char g_15dacd0[4] = {0};   // 0x015dacd0

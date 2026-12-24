@@ -30,13 +30,13 @@ extern char gEmptyString[];  // 0x01667bac
 #include "SP/cPollinator.h"
 #include "SP/cPollinatorCheat.h"
 #include "eastl/list.h"
-struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
+struct List {  // defined in SPEditors/SmallFunctions.cpp
     void clear_0060c4a0();  // 0x0060c4a0
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetResize(int, float);  // 0x0093bb40
 }; } }
 using eastl::ListNodeBase;
 
@@ -176,18 +176,18 @@ namespace EA {
 namespace Internet {
 class IHTTPPostBodyStream_s0060_b730 : public IO::IStream_s0060_b730 {
  public:
-  virtual void pv3c();
+  virtual void pv3c() = 0;
   virtual bool GetContentTypeString(string8& sContentType) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::GetContentTypeString(AsRealString8(sContentType)); }  // +0x40
   virtual bool Finalize();                                    // +0x44
   virtual bool SetBoundary(const char* pBoundary) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::SetBoundary(pBoundary); }            // +0x48
-  virtual const char* GetBoundary() const;                    // +0x4c
-  virtual void pv50();
-  virtual bool AddFormData(const char* pName, const char* pValue);  // +0x54
+  virtual const char* GetBoundary() const = 0;                    // +0x4c
+  virtual void pv50() = 0;
+  virtual bool AddFormData(const char* pName, const char* pValue) = 0;  // +0x54
   virtual bool AddFormDataXML(const char* pXML);                    // +0x58
-  virtual void pv5c();
-  virtual void WriteToStream(const char* pText, IO::IStream_s0060_b730* pStream);  // +0x60
+  virtual void pv5c() = 0;
+  virtual void WriteToStream(const char* pText, IO::IStream_s0060_b730* pStream) = 0;  // +0x60
   virtual bool WriteEndBoundary();                                      // +0x64
-  virtual bool pv68();
+  virtual bool pv68() = 0;
 };
 }
 }
@@ -205,7 +205,7 @@ struct IStreamList {
     mNode.mpNext = &mNode;
     mNode.mpPrev = &mNode;
   }
-  ~IStreamList() { ((list_0060c4a0*)this)->clear_0060c4a0(); }
+  ~IStreamList() { ((List*)this)->clear_0060c4a0(); }
   ListNodeBase mNode;
   uint32_t mAllocator;
 };
@@ -251,24 +251,24 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
   HTTPMultipartRelatedPostBodyStream_s0060_b730();
   ~HTTPMultipartRelatedPostBodyStream_s0060_b730();
 
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   virtual uint32_t GetType() const;  // 0x0060c630 (EA::Internet::HTTPMultipartRelatedPostBodyStream::GetType)
-  virtual int GetAccessFlags() const;
-  virtual int GetState() const;
-  virtual bool Close();
-  virtual uint32_t GetSize() const;
+  virtual int GetAccessFlags() const = 0;
+  virtual int GetState() const = 0;
+  virtual bool Close() = 0;
+  virtual uint32_t GetSize() const = 0;
   virtual bool SetSize(uint32_t size) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::SetSize(size); }  // 0x00946800 (EA::Internet::HTTPMultipartRelatedPostBodyStream::SetSize)
   virtual int GetPosition(int positionType) const { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::GetPosition(EA::IO::PositionType(positionType)); }  // 0x0060c0b0 (EA::Internet::HTTPMultipartRelatedPostBodyStream::GetPosition)
   virtual bool SetPosition(int position, int positionType);  // 0x00946b30 (EA::Internet::HTTPMultipartRelatedPostBodyStream::SetPosition)
-  virtual uint32_t GetAvailable() const;
+  virtual uint32_t GetAvailable() const = 0;
   virtual uint32_t Read(void* pData, uint32_t nSize);  // 0x0060c3f0 (EA::Internet::HTTPMultipartRelatedPostBodyStream::Read)
   virtual bool Flush() { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::Flush(); }  // 0x0060c140 (EA::Internet::HTTPMultipartRelatedPostBodyStream::Flush)
   virtual bool Write(const void* pData, uint32_t nSize) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::Write(pData, nSize); }  // 0x0060c150 (EA::Internet::HTTPMultipartRelatedPostBodyStream::Write)
   virtual bool GetContentTypeString(string8& sContentType) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::GetContentTypeString(AsRealString8(sContentType)); }  // 0x0060c730 (EA::Internet::HTTPMultipartRelatedPostBodyStream::GetContentTypeString)
   virtual bool Finalize();  // 0x0060c160 (EA::Internet::HTTPMultipartRelatedPostBodyStream::Finalize)
   virtual bool SetBoundary(const char* pBoundary) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::SetBoundary(pBoundary); }  // 0x0060c6d0 (EA::Internet::HTTPMultipartRelatedPostBodyStream::SetBoundary)
-  virtual const char* GetBoundary() const;
+  virtual const char* GetBoundary() const = 0;
   virtual bool AddFormData(const char* pName, const char* pValue);
   virtual bool AddFormDataXML(const char* pXML);  // 0x0060c290 (EA::Internet::HTTPMultipartRelatedPostBodyStream::AddFormDataXML)
   virtual void WriteToStream(const char* pText, IO::IStream_s0060_b730* pStream);
@@ -665,9 +665,9 @@ HTTPMultipartRelatedPostBodyStream_s0060_b730::HTTPMultipartRelatedPostBodyStrea
       mnTextStart(0) {
   mReadItr = (IStreamNode*)&mFormDataList;
   mpMemStream = new ("Pollinator", 0, 0, 0, 0) IO::MemoryStream_s0060_b730(0, 0, "UTF/MemoryStream");
-  ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream.mpObject)->SetProperty(1, 1.0f);
-  ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream.mpObject)->SetProperty(2, 0.0f);
-  ((EA::IO::GraphicsFactoryAsyncRequest*)mpMemStream.mpObject)->SetProperty(3, 1024.0f);
+  ((EA::IO::MemoryStreamOps*)mpMemStream.mpObject)->SetResize(1, 1.0f);
+  ((EA::IO::MemoryStreamOps*)mpMemStream.mpObject)->SetResize(2, 0.0f);
+  ((EA::IO::MemoryStreamOps*)mpMemStream.mpObject)->SetResize(3, 1024.0f);
 }
 }}  // namespace EA::Internet
 

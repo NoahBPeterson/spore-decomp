@@ -22,9 +22,7 @@ namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 namespace EA { namespace Thread { struct MutexParameters; } }
 namespace EA {
 namespace Thread {
-struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
-    bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
-}; } }
+ } }
 
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA { namespace CallbackSystem {
@@ -57,11 +55,13 @@ struct MutexParameters {
 namespace EA { namespace CallbackSystem { bool Init(); }}  // 0x0092a020 (defined below; used by a stub's inline body)
 namespace EA {
 namespace Thread {
-struct Mutex_s0092_9a70 {
+struct Mutex_s0092_15c0 {
     unsigned __int64 data[6];
-    Mutex_s0092_9a70() {}
-    Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
-    ~Mutex_s0092_9a70();                                              // 0x922130
+    Mutex_s0092_15c0() {}
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);        // 0x9222a0
+    ~Mutex_s0092_15c0();                                              // 0x922130
+ public:  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    bool Init(EA::Thread::MutexParameters const*);
 };
 }
 }
@@ -216,7 +216,7 @@ struct CallbackProcessor : EA::Thread::IRunnable {
     int mLast1;                           // +0x34
     int mNextDue0;                        // +0x38
     int mNextDue1;                        // +0x3c
-    EA::Thread::Mutex_s0092_9a70 mMutex;             // +0x40
+    EA::Thread::Mutex_s0092_15c0 mMutex;             // +0x40
     EA::Thread::Thread_s0092_9a70* mpThread;         // +0x70
 
     CallbackProcessor(int* ca, int* cb, EA::Stopwatch* sw, bool threaded);   // 0x929f80

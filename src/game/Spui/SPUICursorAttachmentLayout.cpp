@@ -7,14 +7,15 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char ca_a[], ca_b[], ca_c[];
+extern "C" char vtbl_cEditorResource[];
+extern char ca_a[], ca_b[];
 extern char cl_a[], cl_b[], cl_c[], cl_d[];
 #include <new>
 #include <intrin.h>
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-extern char ca_a[], ca_b[], ca_c[];
+extern char ca_a[], ca_b[];
 extern char cl_a[], cl_b[], cl_c[], cl_d[];
 struct cSPUIPropertyLayoutBase { void BaseDtor(); };
 struct C_8011f0 : cSPUIPropertyLayoutBase { void Dtor(); };
@@ -27,7 +28,7 @@ void C_8011f0::Dtor()
 {
   *(void**)this = (void*)ca_a;
   *(void**)((char*)this + 4) = (void*)ca_b;
-  *(void**)((char*)this + 0x78) = (void*)ca_c;
+  *(void**)((char*)this + 0x78) = (void*)vtbl_cEditorResource;
   BaseDtor();
 }
 

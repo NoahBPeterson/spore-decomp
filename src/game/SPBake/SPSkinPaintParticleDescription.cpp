@@ -23,6 +23,11 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern const float g_zero;
+extern float const kOne;
+extern wchar_t gEmptyString16[];
+namespace eastl { template <typename T> struct vector_s004c_d1b0 { void resize(unsigned int); }; }
 struct D_00455ae0 {  // defined in SPBake/_at_00455ae0.cpp
     int FUN_00455ae0(int, int);  // 0x00455ae0
 };
@@ -31,8 +36,8 @@ struct D_00548690 {  // defined in SPBake/_at_00548690.cpp
 };
 namespace EA {
 namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedA(int, int, void*);  // 0x00a6f090
+struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
 }; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
@@ -48,7 +53,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern const char* kAlphaNames[];                                           // 0x013f2ed0
 extern const char* kInheritNames[];                                         // 0x013f2e78 (19)
 extern const char* kParticleKeyword;                                        // 0x013f2ec8
-extern char gEmptyString[];                                                 // 0x01667bac
 extern void* g_vtbl_PaintCommandInit;                                       // 0x013f1ffc
 extern void* g_vtbl_PaintAddDescCommand;                                    // 0x013f332c
 extern void* g_vtbl_PaintCompatCommand;                                     // 0x013f2424
@@ -288,14 +292,14 @@ struct PaintCompatA {
 
 namespace EA {
 namespace ArgScript {
-class PaintVarModifierBase : public cICommand {
+}} using namespace ::EA::ArgScript; class PaintVarModifierBase : public cICommand {
 public:
     ArgScriptParserRetail* mParser;                                         // +0x04
     int mRefCount;                                                          // +0x08
     cState* mChildState;                                                    // +0x0c
     char mCommands[0x20];                                                   // +0x10
     PaintVarModifierBase();                                                 // 0x0083cdd0
-};
+}; namespace EA { namespace ArgScript { using ::PaintVarModifierBase;
 
 class PaintVarModifier : public PaintVarModifierBase {
 public:
@@ -395,7 +399,6 @@ void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value,
 // ---- Byte-exact slice migrations (s00537f40, s00539ed0, s0053b210, s0053b5a0, s0053bc90) ----
 // These stand-ins keep the slices' spelling: names carry addresses where the originals were
 // anonymous, and local structs use _s<address> names so no generated header class is redefined.
-extern "C" char g_13ef094[];                                                // 0x013ef094
 extern "C" char g_13f2f58[];                                                // 0x013f2f58
 extern "C" char g_13f2f54[];                                                // 0x013f2f54
 extern "C" char g_13f2f44[];                                                // 0x013f2f44
@@ -454,19 +457,17 @@ struct C_0053cd20 { int FUN_0053cd20(unsigned int, unsigned int, unsigned int); 
 struct S5_s53b5a0 { int m0; int m1; int m2; int m3; int m4; };
 struct D_0053b5a0 { int FUN_0053b5a0(int a4); };
 
-struct C_004cd3c0 { void FUN_004cd3c0(unsigned int); };                     // 0x004cd3c0
+                     // 0x004cd3c0
 #pragma pack(push, 1)
 struct Fr0_0053bc90 { int* v_l44; int dead0[7]; int v_l12; int v_l8; };
 #pragma pack(pop)
 
 // ---- Byte-exact lifts moved here from match/slices (s00539f90 .. s0053d230) ----
 // Machine-shaped stand-ins keep the slices' spelling so the lifted code compiles to retail's bytes.
-// g_01667bac (0x01667bac) is the same byte block the file declares above as gEmptyString.
-extern "C" unsigned char g_01667bac[];                                       // 0x01667bac
+// gEmptyString16 (0x01667bac) is the same byte block the file declares above as ((char*)gEmptyString16).
 extern "C" unsigned char g_013f25d0[];                                       // 0x013f25d0
 extern "C" unsigned char g_013f3394[];                                       // 0x013f3394
 extern "C" unsigned char g_01485378[];                                       // 0x01485378
-extern "C" unsigned char g_01485720[];                                       // 0x01485720
 extern "C" unsigned char g_013f2424[];                                       // 0x013f2424
 extern "C" unsigned char g_013f2b7c[];                                       // 0x013f2b7c
 extern "C" unsigned char g_013f2ba4[];                                       // 0x013f2ba4
@@ -487,7 +488,7 @@ extern "C" unsigned char g_013f340c[];                                       // 
 
 struct C_0083cdd0 { void FUN_0083cdd0(); };                                 // 0x0083cdd0
 struct C_0053b160 { int FUN_0053b160(unsigned int); };                       // 0x0053b160
-struct C_00a6f9c0 { void FUN_00a6f9c0(unsigned int, unsigned int, unsigned int); }; // 0x00a6f9c0
+struct DescInstaller { void InstallA(char const *, int, int); }; // 0x00a6f9c0
 struct C_004afc80 { void FUN_004afc80(unsigned int); };                     // 0x004afc80
 struct C_0053b520 { void FUN_0053b520(unsigned int); };                     // 0x0053b520
 struct C_0053b8a0 { void FUN_0053b8a0(unsigned int); };                     // 0x0053b8a0
@@ -627,9 +628,9 @@ Desc538_s538200* CreateDesc538_s538200(void* stream, void* name)
 // @ 0x00538260
 Desc538_s538200::Desc538_s538200()
 {
-    m0 = (void*)g_13ef094;
+    m0 = (void*)kRefCountBaseVtbl;
     m4 = 0;
-    m0 = (void*)g_13ef094;
+    m0 = (void*)kRefCountBaseVtbl;
     struct CtorLocals538200 { PaintBlock538_s538200* sub; int pad[3]; U32VecHead538* vec; int tail; };
     CtorLocals538200 L;
     L.sub = (PaintBlock538_s538200*)((char*)this + 8);
@@ -940,7 +941,7 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
 }
 
 // @ 0x00539ed0
-extern "C" void __cdecl FUN_00539ed0(int a4, int a8)
+extern "C" void __cdecl SWARM_SPSkinPaintParticleAddCommands(int a4, int a8)
 {
     Fr0_00539ed0 fb;
     fb.v_l8 = (int)(int)FUN_00f473a0((unsigned int)84, (unsigned int)(int)g_013f3368, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
@@ -987,7 +988,7 @@ void SWARM_SPSkinPaintParticleAddCommands(EA::ArgScript::cIBlockCommand* blockRe
 cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand()
     : EA::ArgScript::cState(0x2c96c27), mCurrentModifier(0), mpEvalList(0)
 {
-    mName.mpBegin = gEmptyString;
+    mName.mpBegin = ((char*)gEmptyString16);
     mName.mpEnd = mName.mpBegin;
     mName.mpCapacity = mName.mpBegin + 1;
     mpDesc = 0;
@@ -1007,7 +1008,7 @@ int D_00539f90::FUN_00539f90()
     *(int*)(char*)fb.v_l16 = 0;
     *(int*)((char*)fb.v_l16 + 4) = 0;
     *(int*)((char*)fb.v_l16 + 8) = 0;
-    *(int*)(char*)fb.v_l16 = (int)g_01667bac;
+    *(int*)(char*)fb.v_l16 = (int)gEmptyString16;
     *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
     *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
     fb.v_l20 = (int)this + 72;
@@ -1043,7 +1044,7 @@ void cSPSkinPaintParticleEffectBlockCommand::Parse(EA::ArgScript::cArguments& ar
     mpEvalList = &mpDesc->mEvalList;
 
     if (count > 1) {
-        cSPSkinPaintParticleDescription* inh = ((cSPSkinPaintParticleDescription*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mState)->GetInheritedA((int)(argv), count, (void*)(0x26)));
+        cSPSkinPaintParticleDescription* inh = ((cSPSkinPaintParticleDescription*)((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedDescription((int)(argv), count, (void*)(0x26)));
         if (inh)
             CopyInherited(mpDesc, inh);
     }
@@ -1065,7 +1066,7 @@ void D_0053a1a0::FUN_0053a1a0(int a4)
     if ((int)(unsigned char)a4 == 0) {
         fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 72);
         fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 56);
-        ((C_00a6f9c0*)(int)*(int*)((char*)(int)this + 48))->FUN_00a6f9c0((unsigned int)fb.v_l12, (unsigned int)38, (unsigned int)fb.v_l8);
+        ((DescInstaller*)(int)*(int*)((char*)(int)this + 48))->InstallA((const char *)((unsigned int)fb.v_l12), (unsigned int)38, (unsigned int)fb.v_l8);
     }
     ((C_0053b160*)((int)this + 72))->FUN_0053b160((unsigned int)0);
     return;
@@ -1164,17 +1165,17 @@ void D_0053a530::FUN_0053a530()
     *(unsigned char*)((char*)(int)this + 45) = (unsigned char)0;
     fb.v_l8 = (int)this + 48;
     *(float*)(char*)fb.v_l8 = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)((unsigned char*)&kOne);
     *(float*)((char*)fb.v_l8 + 8) = (float)*(float*)g_01485378;
     *(unsigned char*)((char*)(int)this + 46) = (unsigned char)0;
     fb.v_l12 = (int)this + 60;
     *(float*)(char*)fb.v_l12 = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)((unsigned char*)&kOne);
     *(float*)((char*)fb.v_l12 + 8) = (float)*(float*)g_01485378;
     *(unsigned char*)((char*)(int)this + 47) = (unsigned char)0;
     fb.v_l16 = (int)this + 72;
     *(float*)(char*)fb.v_l16 = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)((unsigned char*)&kOne);
     *(float*)((char*)fb.v_l16 + 8) = (float)*(float*)g_01485378;
     *(float*)((char*)(int)this + 84) = (float)*(float*)g_01485378;
     *(float*)((char*)(int)this + 92) = (float)*(float*)g_01485378;
@@ -1184,7 +1185,7 @@ void D_0053a530::FUN_0053a530()
     fb.v_l20 = (int)this + 32;
     *(float*)(char*)fb.v_l20 = (float)*(float*)g_01485378;
     *(float*)((char*)fb.v_l20 + 4) = (float)*(float*)g_01485378;
-    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)((unsigned char*)&kOne);
     *(unsigned char*)((char*)(int)this + 44) = (unsigned char)255;
     *(unsigned char*)((char*)(int)this + 168) = (unsigned char)0;
     *(unsigned char*)((char*)(int)this + 169) = (unsigned char)0;
@@ -1927,7 +1928,7 @@ extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* a4, int a8)
 {
     Fr0_0053bc90 fb;
     EA::IO::ReadInt32(a4, &fb.v_l8, 1, 0);
-    ((C_004cd3c0*)a8)->FUN_004cd3c0((unsigned int)fb.v_l8);
+    ((eastl::vector_s004c_d1b0<void *>*)a8)->resize((unsigned int)fb.v_l8);
     fb.v_l12 = 0;
     for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
         fb.v_l44 = (int*)((int)*(int*)(char*)a8 + (fb.v_l12 << 2));
@@ -2370,8 +2371,6 @@ public:
     void Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count);
 };
 extern float kDefaultColor[3];
-extern float _HK_REAL_ZERO;
-extern float _HK_REAL_ONE;
 inline EntryVec* PaintState(cPaintVarCommand* self)
 {
     return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
@@ -2443,10 +2442,10 @@ void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** a
     int w = (int)p->mEntries.size();
     p->mEntries.push_back(a);
     Entry20 h;
-    h.m[0] = _HK_REAL_ZERO;
-    h.m[1] = _HK_REAL_ZERO;
-    h.m[2] = _HK_REAL_ZERO;
-    h.m[3] = _HK_REAL_ZERO;
+    h.m[0] = g_zero;
+    h.m[1] = g_zero;
+    h.m[2] = g_zero;
+    h.m[3] = g_zero;
     h.mA = mSlot;
     h.mB = (uint8_t)w;
     h.mC = 2;
@@ -2456,12 +2455,12 @@ void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** a
     if (args.HasFlag("scaleNorm")) {
         if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
             do { } while (0);
-        h.m[0] = _HK_REAL_ONE;
+        h.m[0] = kOne;
     }
     if (args.HasFlag("scalePos")) {
         if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
             do { } while (0);
-        h.m[1] = _HK_REAL_ONE;
+        h.m[1] = kOne;
     }
     p->mMods.push_back(h);
 }
@@ -2631,4 +2630,10 @@ extern "C" void __cdecl FUN_0053d230(int a4, int a8, int a12)
         }
     }
     return;
+}
+
+// Globals this file owns
+namespace ns53b930 {
+float kAxis[3];   // 0x015e21e4
+float kDefaultColor[3];   // 0x015e24bc
 }

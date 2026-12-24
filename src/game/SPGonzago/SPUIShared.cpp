@@ -21,7 +21,7 @@ namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 char g_szStripLayout[] = "UI/cSPUIRelationshipStripLayout";        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
 wchar_t g_szStripName[] = L"RelationshipStrip";         // 0x01481814 L"RelationshipStrip"
 extern void*  g_stripDtorVtable[];      // 0x01481858 the panel's vtable while it tears itself down
-extern void*  g_summarizerVtable[];     // 0x013ec458 Simulator::cContentValidationSummarizer
+extern "C" char g_13ec458[];
 extern uint32_t g_uiImageKey;           // 0x00ef3c47cf
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -151,7 +151,7 @@ struct tVisitMsg {
     void*    mp04;                  // +0x04 value pushed into the window
     bool     mb08;                  // +0x08 result the visitor returns
 };
-extern "C" char   __cdecl FUN_00806230(tIWindow* pWindow, void** ppImage, char cA, int nB, int nC) throw(...); // 0x00806230
+extern "C" char   __cdecl CreateImageFromResource2(tIWindow* pWindow, void** ppImage, char cA, int nB, int nC) throw(...); // 0x00806230
 extern "C" bool   __cdecl VisitWindowTreeDepthFirst(tIWindow* pWindow, bool (*pFn)(tIWindow*, tVisitMsg*), void* pContext) throw(...); // 0x00807d30
 struct tWindowSpec {
     uint32_t  mn00;                 // +0x00 window id
@@ -567,7 +567,7 @@ void cRelationshipPanel::FUN_00e2f160()
         mp0c->mWindow.v04();
     if (mp08 != 0)
         ((cSPUILayout_s00e2_e6e0*)mp08)->v08();
-    mpVtable = (uint32_t)g_summarizerVtable;
+    mpVtable = (uint32_t)g_13ec458;
 }
 
 // @ 0x00e2f1c0
@@ -786,7 +786,7 @@ extern "C" void __cdecl SetImageFromKey(tIWindow* pWindow, uint32_t* pImageKey) 
                 pImage = 0;
                 pImage->v04();
             }
-            FUN_00806230(pWindow, (void**)&pImage, 0, -1, -1);
+            CreateImageFromResource2(pWindow, (void**)&pImage, 0, -1, -1);
             pImage2->v14(pImage);
         }
         else

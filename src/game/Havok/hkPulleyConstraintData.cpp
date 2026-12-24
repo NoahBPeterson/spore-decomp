@@ -58,7 +58,7 @@ struct hkRefCountedObject {
     ushort m_memSizeAndFlags;                  // +4
     ushort m_referenceCount;                   // +6
 };
-class hkMemory {
+class hkMemory { public: static hkMemory* s_instance; private:
 public:
     virtual void v0() = 0;
     virtual void v1() = 0;
@@ -67,7 +67,6 @@ public:
     virtual void v4() = 0;
     virtual void deallocate(void *p, uint size, int align) = 0;   // +0x14
 };
-extern hkMemory *g_hkMemory;                   // 0x016e4178
 extern int vtbl_014a1aa8;
 extern int vtbl_013ef094;
 struct hkConstraintAtomBase {

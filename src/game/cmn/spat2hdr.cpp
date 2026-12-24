@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 int F_0113fca0(void*);  // 0x0113fca0
 
 // unnamed retail callees and globals (address in the comment)
@@ -21,7 +22,6 @@ struct SndParser {           // SNDI tag stream parser context
 extern "C" void SNDMEMI_alloc(void*, int) throw(...);                       // 0x113ec90
 int  FUN_01156bb0(SndParser*);                        // 0x1156bb0
 void FUN_01156c40(int, void*, void*, void*, void*);   // 0x1156c40
-void* FUN_011e0744(void*, const void*, uint32_t);     // 0x11e0744  (memcpy thunk)
 namespace rw { namespace audio { namespace core {
 void FUN_0112e980(void*, int);                        // 0x112e980 -- System::Alloc wrapper (cmn/_at_01120000.cpp)
 }}}
@@ -98,27 +98,27 @@ extern "C" void SNDI_patchtohdr(int base, const char* data, void* formatData, vo
             header->mAngles[5] = (short)item.mnValue;
         } else if (item.mnTag == 0x98) {
             header->mpStretch[0] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 0", item.mnSize);
-            FUN_011e0744(header->mpStretch[0], item.mpData, item.mnSize);
+            memcpy(header->mpStretch[0], item.mpData, item.mnSize);
             header->mStretchSizes[0] = item.mnSize;
         } else if (item.mnTag == 0x99) {
             header->mpStretch[1] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 1", item.mnSize);
-            FUN_011e0744(header->mpStretch[1], item.mpData, item.mnSize);
+            memcpy(header->mpStretch[1], item.mpData, item.mnSize);
             header->mStretchSizes[1] = item.mnSize;
         } else if (item.mnTag == 0x9a) {
             header->mpStretch[2] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 2", item.mnSize);
-            FUN_011e0744(header->mpStretch[2], item.mpData, item.mnSize);
+            memcpy(header->mpStretch[2], item.mpData, item.mnSize);
             header->mStretchSizes[2] = item.mnSize;
         } else if (item.mnTag == 0x9b) {
             header->mpStretch[3] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 3", item.mnSize);
-            FUN_011e0744(header->mpStretch[3], item.mpData, item.mnSize);
+            memcpy(header->mpStretch[3], item.mpData, item.mnSize);
             header->mStretchSizes[3] = item.mnSize;
         } else if (item.mnTag == 0xa4) {
             header->mpStretch[4] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 4", item.mnSize);
-            FUN_011e0744(header->mpStretch[4], item.mpData, item.mnSize);
+            memcpy(header->mpStretch[4], item.mpData, item.mnSize);
             header->mStretchSizes[4] = item.mnSize;
         } else if (item.mnTag == 0xa5) {
             header->mpStretch[5] = ((FUN_0112e980_Ret)&rw::audio::core::FUN_0112e980)("Time Stretch Data Chan 5", item.mnSize);
-            FUN_011e0744(header->mpStretch[5], item.mpData, item.mnSize);
+            memcpy(header->mpStretch[5], item.mpData, item.mnSize);
             header->mStretchSizes[5] = item.mnSize;
         } else if (item.mnTag == 0x80) {
             header->mBytes[6] = (unsigned char)item.mnValue;

@@ -195,7 +195,7 @@ namespace EA { namespace Messaging { class Server; class IHandler; bool RemoveHa
 extern "C" void __fastcall FUN_00e9fe90(char* self, int edx, void* wnd);   // 0x00e9fe90 (SP::Audio::cWindowPulse::SetWindow)
 void __fastcall FUN_00eb0120(void* self);                                   // 0x00eb0120 (SPAudioPlayerCityMusic.cpp)
 void __fastcall FUN_00eb0460(void* self);                                   // 0x00eb0460 (SPAudioPlayerCityMusic.cpp)
-extern "C" char  FUN_00806230(void* a, void** b, char c, int d, int e) throw(...); // 0x00806230
+extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e) throw(...); // 0x00806230
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
 extern char vtbl_CityMusicEditor_08[];   // 0x014871e0
@@ -203,7 +203,7 @@ extern char vtbl_Reporter_00[];          // 0x014871c4
 extern char vtbl_Reporter_04[];          // 0x014871b4
 extern char vtbl_ContentValidationSummarizer[];
 extern char vtbl_PaintSystem[];
-extern char vtbl_ITracerBase[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char DAT_015a8ba8;                // layout resource key 0x015a8ba8
 extern "C" char DAT_0148730c;                // handler key 0x0148730c
 typedef unsigned int u32;
@@ -1254,14 +1254,14 @@ template <class T, class Ref> struct EditorPtr_00ea0ea0 {
     }
 };
 struct __declspec(novtable) EditorWindowProc_00ea0ea0 {
-    virtual void v0();
+    virtual void v0() = 0;
 };
 struct EditorUnknown_00ea0ea0 {
-    virtual void v0();
+    virtual void v0() = 0;
 };
 struct EditorListener_00ea0ea0 {
     __forceinline EditorListener_00ea0ea0() : mnRefCount(0) {}
-    virtual void v0();
+    virtual void v0() = 0;
     int mnRefCount;
 };
 struct EditorVector_00ea0ea0 {
@@ -1324,7 +1324,7 @@ void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
                 int idx = node->v1c();
                 ImageEntry* e = &images[idx - 1];
                 void* image = 0;
-                FUN_00806230(e, &image, 0, -1, -1);
+                CreateImageFromResource2(e, &image, 0, -1, -1);
                 IObject* obj = (IObject*)created->va8();
                 if (obj)
                     obj = (IObject*)obj->o0c(0x103c1908);
@@ -1459,7 +1459,7 @@ void __fastcall FUN_00ea1470(cCityMusicEditor_s00ea_0910* self)
         operator delete[](self->mpArray40);
     self->mpVtbl_08 = (void*)vtbl_ContentValidationSummarizer;
     self->mpVtbl_04 = (void*)vtbl_PaintSystem;
-    self->mpVtbl_00 = (void*)vtbl_ITracerBase;
+    self->mpVtbl_00 = (void*)vtbl_cEditorResource;
 }
 
 // @ 0x00ea1570

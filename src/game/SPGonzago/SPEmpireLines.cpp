@@ -1,3 +1,4 @@
+#include <string.h>
 #include "game/types.h"
 #include <stddef.h>
 #include <math.h>
@@ -7,6 +8,7 @@
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { void* GetUFOSimulator(); }
 namespace SP { class cSPCreatureAnimal; }
 struct cTribeList;
 struct cCivilization_s00be_f6c0 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -19,7 +21,7 @@ namespace SP { class cIMaterialManager; }
 namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-struct IUniverseCtx { bool FUN_010449e0(); };
+struct IUniverseCtx { bool IsSlotSet(); };
 IUniverseCtx* __stdcall FUN_01046fc0(int which);          // 0x01046fc0
 struct ViewerHolder {
     void* mpUnk0;          // +0x00
@@ -42,7 +44,7 @@ struct COps
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
-    u8  FUN_010449e0(u32 arg);             // 0x010449e0
+    u8  IsSlotSet(u32 arg);             // 0x010449e0
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
     void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00bef6c0();                  // 0x00bef6c0
@@ -67,13 +69,11 @@ struct QuadVert
 
 // ---- items of slice s00feb120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned __int64   u64;
-#define MOPS_s00fe_b120(p) ((COps_s00fe_b120*)(p))
-void* FUN_00ffbe50();                                  // 0x00ffbe50
+#define MOPS_s00fe_b120(p) ((cStarMap_s0104_4360*)(p))
 void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
-void* __cdecl   memcpy(void* d, const void* s, unsigned int n);    // 0x011e0744
-struct COps_s00fe_b120
+namespace SP { struct cStarMap_s0104_4360
 {
     u8  FUN_00bb9c00();                    // 0x00bb9c00
     void* FUN_00bfc5f0();                  // 0x00bfc5f0
@@ -83,7 +83,7 @@ struct COps_s00fe_b120
     u8  FUN_00e18c70();                    // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
-    u8  FUN_010449e0(u32 arg);             // 0x010449e0
+    bool IsSlotSet(int arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
@@ -99,7 +99,7 @@ struct COps_s00fe_b120
     float FUN_00ffbfd0();                  // 0x00ffbfd0
     double FUN_009360d0();                 // 0x009360d0
     u64  FUN_00bc3190();                   // 0x00bc3190
-};
+}; } using ::SP::cStarMap_s0104_4360;
 void FUN_013ca260(void);                   // 0x013ca260
 void FUN_013ca240(void);                   // 0x013ca240
 class cEmpireLayer_s00fe_b120
@@ -136,9 +136,9 @@ void __fastcall FUN_00feb060(ViewerHolder* self)
 bool __stdcall FUN_00feb0b0(uint32_t empireID)
 {
     SP::GetPlayerEmpireID();
-    if (((IUniverseCtx*)FUN_01046fc0(1))->FUN_010449e0())
+    if (((IUniverseCtx*)FUN_01046fc0(1))->IsSlotSet())
         return true;
-    if (((IUniverseCtx*)FUN_01046fc0(0))->FUN_010449e0()) {
+    if (((IUniverseCtx*)FUN_01046fc0(0))->IsSlotSet()) {
         if (empireID == (uint32_t)(size_t)SP::GetPlayerEmpire())
             return true;
     }
@@ -361,7 +361,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     box.e = *(float*)0x13eb1bc;
     box.f = *(float*)0x13eb1bc;
     box.g = 0;
-    box.e = MOPS_s00fe_b120(FUN_00ffbe50())->FUN_00ffbfd0();
+    box.e = MOPS_s00fe_b120(SP::GetUFOSimulator())->FUN_00ffbfd0();
 
     MOPS_s00fe_b120((void*)0x16dabfc)->FUN_00e25bd0((void*)*(u32*)0x16dac00,
                                          (void*)*(u32*)0x16dabfc);
@@ -422,9 +422,9 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
         SP::GetPlayerEmpireID();
 
         bool draw = false;
-        if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1) != 0)
+        if (MOPS_s00fe_b120(FUN_01046fc0())->IsSlotSet(1) != 0)
             draw = true;
-        else if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(id) != 0 &&
+        else if (MOPS_s00fe_b120(FUN_01046fc0())->IsSlotSet(id) != 0 &&
                  SP::GetPlayerEmpire() == emp)
             draw = true;
 

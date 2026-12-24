@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/Havok/SmallFunctions.cpp  ?setLinearVelocity@hkMotion_s0109_60e0@@UAEXABVhkVector4_s0109_60e0@@@Z  01088360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/SmallFunctions.cpp  ?setAngularVelocity@hkMotion_s0109_60e0@@UAEXABVhkVector4_s0109_60e0@@@Z  01088390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?setLinearVelocity@hkBoxMotion_s0109_8120@@UAEXABVhkVector4_s00ae_f610@@@Z  01088360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?setAngularVelocity@hkBoxMotion_s0109_8120@@UAEXABVhkVector4_s00ae_f610@@@Z  01088390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/SmallFunctions.cpp  ?GetShipList@cEmpire_s0108_db30@@QAEPAXXZ  0108db30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/Havok/SmallFunctions.cpp  ?getStackTrace@hkStackTracer@@QAEHPAKH@Z  01097300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/SmallFunctions.cpp  ?getStackTrace@hkStackTracer_s0107@@QAEHPAKH@Z  01097300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/SmallFunctions.cpp  ?setFlag@hkCollisionDispatcherOps_s010c_cbc0@@QAEXVhkBool_s010c_cbc0@@@Z  010ccbc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

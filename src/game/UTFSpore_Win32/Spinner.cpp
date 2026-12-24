@@ -10,6 +10,7 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include <math.h>
+extern "C" char vtbl_cEditorResource[];
 struct Batch2D;
 struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
@@ -80,7 +81,7 @@ class SpinnerDrawable { public:
 
 // ---- items of slice s009873a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
-namespace EA { namespace UTFWin { class MultiHeapObject_s0095_0bb0 { public: static void operator_delete(void*); }; } }  // 0x951330 operator delete
+#include "EA/UTFWin/MultiHeapObject.h"
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
 extern "C" const wchar_t g_13f01bc[];                             // 0x13f01bc
@@ -789,7 +790,6 @@ void* WinSpinner::Ctor()
     return self;
 }
 
-extern "C" char g_13eb938[];
 
 // @ 0x00987470
 void* WinSpinner::ScalarDtor(unsigned flags)
@@ -802,10 +802,10 @@ void* WinSpinner::ScalarDtor(unsigned flags)
     void* p = self->mText;
     if (p)
         (*(void(__thiscall**)(void*))((char*)*(void**)p + 4))(p);
-    *(void**)((char*)self + 0x20c) = g_13eb938;
+    *(void**)((char*)self + 0x20c) = vtbl_cEditorResource;
     ((WinBase*)self)->dtor962740();
     if (flags & 1)
-        EA::UTFWin::MultiHeapObject_s0095_0bb0::operator_delete(self);
+        EA::UTFWin::MultiHeapObject::operator delete(self);
     return self;
 }
 

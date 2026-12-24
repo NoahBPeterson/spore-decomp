@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
 extern "C" char g_1494390[];
 extern "C" char g_14943c0[];
 extern "C" char g_14943d0[];
@@ -49,14 +48,13 @@ char gBrushVarListTable[0xec];
 #include "SP/GameNounManagerHelpers.h"
 #include "Spui/SPUIHelpers.h"
 #include "EA/Locale/EALocale.h"
+#include "SP/Accessor.h"
+int GetUniverseContext();                           // 0x01021080
 void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0, real 4-arg overload
 void RefreshNumbers_72b0();  // 0x00fe72b0
 bool c8b520(int);  // 0x00c8b520
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int32_t     __cdecl GetUniverseContext();                  // 0x01021080
-void*       __cdecl GetActivePlanet();                     // 0x01021260
-void*       __cdecl SpaceGameGet();                        // 0x01002bd0
 struct tRBNode;
 tRBNode*    __cdecl RBTreeIncrement(tRBNode* pNode);       // 0x00921580
 struct tRBNode {                        // eastl::rbtree_node_base
@@ -170,7 +168,6 @@ extern "C" void* __stdcall FUN_00401090(void*, void*);
 void*  __cdecl FUN_010666a0(void);                               // 0x010666a0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { EA::Messaging::Server* __cdecl MessageServer(); }  // 0x0067dcc0
-void*  __cdecl FUN_00fd9c60(void);                               // 0x00fd9c60
 void*  __cdecl FUN_00c028b0(void* a, int b);                     // 0x00c028b0
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
@@ -296,13 +293,10 @@ extern "C" unsigned int DAT_015da7c4;   // 0x15da7c4
 extern "C" unsigned int DAT_015da7c8;   // 0x15da7c8
 extern "C" unsigned int DAT_015da7cc;   // 0x15da7cc
 extern "C" unsigned int DAT_015da7d0;   // 0x15da7d0
-extern "C" char         DAT_013ebc58[]; // 0x13ebc58  "App"
-extern "C" unsigned int DAT_016c7aa4;   // 0x16c7aa4  Simulator singleton
 namespace SP { void* GetCommGraphicsManager(void); }                                              // 0xb3d490
-void* FUN_010212a0(void);                                              // 0x10212a0
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }                                              // 0x10212a0
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
 
-void* SP_App(void);                                                    // 0x67dd10
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
 void __cdecl RefreshPips_74a0();  // 0xfe74a0
@@ -513,8 +507,6 @@ struct CBr {
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float RaySphereIntersect(const float* a, const float* b, const float* c);  // 0x006994a0
-extern "C" void* GetTriggerMgr();                    // 0x00b3d4d0
-extern "C" void* SP_SpaceGameGet();                  // 0x01002bd0
 #define NOINLINE __declspec(noinline)
 typedef unsigned int   u32;
 struct Brush_s00fe_8630;                       // fwd (the rule-set is shared with the brush code)
@@ -735,18 +727,20 @@ static inline bool IsParkedAtCityCentre(cNearNoun* pNoun)
         && pPosition->z == gCityCentrePosition.z;
 }
 }
+namespace SP { void* GetActivePlanet(); }
 // ---- items of slice s00feff80 end
 
 // @ 0x00fe3b10
 bool FUN_00fe3b10(cGalaxyPlanet* pPlanet)
 {
     if (GetUniverseContext() == 0) {
-        void* pActive = GetActivePlanet();
+        void* pActive = SP::GetActivePlanet();
         if (pPlanet != 0 && pActive == pPlanet)
             return true;
     }
     return false;
 }
+extern "C" void* SpaceGameGet();
 
 // @ 0x00fe3b30
 bool FUN_00fe3b30(cGalaxyPlanet* pPlanet)
@@ -759,7 +753,7 @@ bool FUN_00fe3b30(cGalaxyPlanet* pPlanet)
     case 2:
         return true;
     case 0:
-        if (((cGalaxyPlanet*)GetActivePlanet())->mpOwner13c == pPlanet)
+        if (((cGalaxyPlanet*)SP::GetActivePlanet())->mpOwner13c == pPlanet)
             return true;
         return false;
     case 1: {
@@ -808,13 +802,14 @@ struct MsgSrv_7210 {
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual void RemoveListener(uint32_t h, uint32_t msg, uint32_t prio); // +0x2c
 };
+extern "C" void* AppModeSpace();
 // @ 0x00fe7210
 bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
 {
     if (msg == 0xcc0bf723u && mbFieldB8 != 0) {
         switch (*arg) {
         case 2: {
-            void* a = FUN_00fd9c60();
+            void* a = AppModeSpace();
             ((MC*)a)->f_00fdf5f0();
             break;
         }
@@ -976,6 +971,7 @@ cSimOwner::cSimOwner()
         }
     }
 }
+extern "C" char vtbl_cEditorResource[];
 
 // @ 0x00fe7680
 void* cSimOwner::Destroy(int flags)
@@ -988,11 +984,12 @@ void* cSimOwner::Destroy(int flags)
         ((void(__thiscall*)(void*))VF(o, 8))(o);
     }
     mpVtbl2 = (void*)g_13eb394;
-    mpVtbl  = (void*)g_13eb938;
+    mpVtbl  = (void*)vtbl_cEditorResource;
     if (flags & 1)
         operator delete[](this);
     return this;
 }
+extern "C" void* gpGlobalUI;
 
 // @ 0x00fe76d0
 void CBr::f76d0(int p)
@@ -1028,7 +1025,7 @@ void CBr::f76d0(int p)
 
     IWinL* wA = (IWinL*)lay->FindWindowByID(0x7cf6498, 1);
     if (wA != 0) {
-        unsigned char* ed = (unsigned char*)*(void**)((char*)DAT_016c7aa4 + 0x7c);
+        unsigned char* ed = (unsigned char*)*(void**)((char*)gpGlobalUI + 0x7c);
         *(unsigned*)(ed + 0x14) = empire[0];
         *(unsigned*)(ed + 0x18) = empire[1];
         *(unsigned*)(ed + 0x1c) = empire[2];
@@ -1112,11 +1109,12 @@ void CBr::f76d0(int p)
         }
     }
 }
+extern "C" const char kAppZoneName[];
 
 // @ 0x00fe7b80
 void* CBr::f7b80()
 {
-    void* mem = operator new[](0x9c, DAT_013ebc58, 0, 0, 0, 0);
+    void* mem = operator new[](0x9c, kAppZoneName, 0, 0, 0, 0);
     void* obj = mem ? ((Fns*)mem)->g5a9080() : 0;
     if (obj != 0)
         ((NewObj*)obj)->n04();
@@ -1247,7 +1245,7 @@ char CBr::f7e60(unsigned p2, void** msg)
         }
         case 0x5e4f788: {
             f7d70();
-            void* planet = FUN_010212a0();
+            void* planet = SP::GetActivePlanetRecord();
             if (planet == 0)
                 break;
             void* x = ((Fns*)planet)->b8d9b0();
@@ -1260,7 +1258,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             ctx[2] = DAT_015b444c;
             fbc = 1;
             ((MsgSrv*)SP::MessageServer())->v20((char*)this + 4, 0xcc0bf723);
-            void* ec = *(void**)((char*)DAT_016c7aa4 + 0x1c);
+            void* ec = *(void**)((char*)gpGlobalUI + 0x1c);
             char r = ((Fns*)ec)->ec5a60(ctx, 0, 0);
             if (r != 0)
                 break;
@@ -1272,7 +1270,7 @@ char CBr::f7e60(unsigned p2, void** msg)
         case 0x5e4f770:
         case 0x75dd100: {
             f7d70();
-            AppV* app = (AppV*)SP_App();
+            AppV* app = (AppV*)SP::App();
             void* c = app->a50();
             void* ic = EA_COM_interface_cast(((AppCam*)c)->c38());
             ((AppCam*)ic)->c64(1);
@@ -1502,16 +1500,17 @@ void Brush_f88d0(Brush_s00fe_8630* self, SpVectorV3* out, int count)
 }
 
 inline bool IsGrowthMode(int mode) { if (mode == 1) return true; if (mode == 2) return true; return false; }
+namespace SP { void* TribeRelationshipManager(); }
 // @ 0x00fe8990
 bool GrowthState::ShouldGrow()
 {
-    TriggerMgr* mgr = (TriggerMgr*)GetTriggerMgr();
+    TriggerMgr* mgr = (TriggerMgr*)SP::TribeRelationshipManager();
     if (IsGrowthMode(mgr->mode))
         return true;
     bool result;
     if (b48 != 0 || b49 != 0) {
         result = true;
-        void* game = SP_SpaceGameGet();
+        void* game = SpaceGameGet();
         if (game != 0) {
             void* tribe = ((SP::cGameNounManager*)game)->GetPlayerTribe();
             result = ((TribeState*)tribe)->GetStage() < 2u;
@@ -1680,3 +1679,8 @@ void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, ui
         operator delete[](candidates.mpBegin);
 }
 }  // namespace SP
+
+// Globals this file owns
+namespace SP {
+Vec3 gCityCentrePosition;   // 0x016daccc
+}

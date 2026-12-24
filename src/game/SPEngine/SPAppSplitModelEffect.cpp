@@ -11,10 +11,11 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/ArgScript/cError.h"
 #include <new>
 #include <xmmintrin.h>
+#include "EA/Swarm/cTransform.h"
+extern float const kOne;
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 extern const float gZero3[3];        // 0x01638f7c
-extern const float gOne;             // 0x01485720
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mat3 { };
@@ -34,15 +35,15 @@ struct cSPTransform_s007e_06b0 {
     cSPTransform_s007e_06b0& operator=(const cSPTransform_s007e_06b0& o);   // 0x00537dc0
 };
 struct SplitEffectBase1 {             // GmeRefCount-style base at +0x04
-    virtual void w0();
-    virtual void w1();
-    virtual void w2();
+    virtual void w0() = 0;
+    virtual void w1() = 0;
+    virtual void w2() = 0;
     int   mnRefCount;                   // +0x08 (object +0x08)
     SplitEffectBase1() : mnRefCount(0) {}
 };
 struct SplitEffectBase0 {
-    virtual void e0();
-    virtual void e1();
+    virtual void e0() = 0;
+    virtual void e1() = 0;
 };
 struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
     void* mpOwner;              // +0x0c
@@ -66,11 +67,7 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
     char HandleMessage(int type, VtblObj* b);                    // 007e1580
 };
 extern const float gZero3[3];        // 0x01638f7c
-extern const float gOne;             // 0x01485720
 extern "C" const Matrix33 gIdentity33_1639100;   // 0x01639100
-struct cTransformOps {   // this = the transform in ecx
-    void PreTransformBy(const void* p);   // 0x00537f40
-};
 struct cLabelOps {   // this = the label ops in ecx
     void Propagate(const void* p);   // 0x0079a0d0
 };
@@ -146,7 +143,7 @@ cSplitControllerEffect::cSplitControllerEffect(void* owner)
     mTransform.mTranslation[0] = gZero3[0];
     mTransform.mTranslation[1] = gZero3[1];
     mTransform.mTranslation[2] = gZero3[2];
-    mTransform.mScale = gOne;
+    mTransform.mScale = kOne;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&mTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(gIdentity33_1639100)));
 }
 
@@ -164,7 +161,7 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     local.mScale = src->mScale;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
 
-    ((cTransformOps*)&local)->PreTransformBy((const void*)a);
+    ((EA::Swarm::cTransform*)&local)->PreTransformBy(*(const EA::Swarm::cTransform*)((const void*)a));
     *t = local;
 
     Matrix33& rot = t->mRotation;

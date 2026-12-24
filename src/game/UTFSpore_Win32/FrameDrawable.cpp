@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13fa72c[];
+extern "C" void* kWinProcBaseVtbl[];
 extern "C" char g_14424bc[];
 extern "C" char g_14424d4[];
 extern "C" char DAT_01485720[];  // 0x01485720
@@ -163,7 +163,7 @@ namespace EA { namespace UTFWinControls {
 FrameDrawable::FrameDrawable()
 {
     const float one = *(const float*)DAT_01485720;
-    *(void* volatile*)((char*)this + 4) = (void*)g_13fa72c;
+    *(void* volatile*)((char*)this + 4) = (void*)kWinProcBaseVtbl;
     *(void**)((char*)this + 0) = (void*)g_14424d4;
     *(void* volatile*)((char*)this + 4) = (void*)g_14424bc;
     _ReadWriteBarrier();

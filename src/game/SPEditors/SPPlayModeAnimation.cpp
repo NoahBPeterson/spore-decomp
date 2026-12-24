@@ -19,9 +19,9 @@
 #include "EA/UTFWin/AllocAligned.h"
 using EA::UTFWin::IWindow;
 using SP::cSPPlayModeUI;
-struct IP_005c8480;
-struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
-    void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
+struct SpRefSlot;
+struct SpHandlerVec {  // defined in SPEditors/SmallFunctions.cpp
+    void f(SpRefSlot*, SpRefSlot const&);  // 0x005c8480
 };
 namespace SP { class cString; }
 namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
@@ -513,7 +513,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadAnimInfo(cSPPlayModeAnimPanelInfo* pan
           info->AddRef();
         }
       } else {
-        ((::V_005c8480*)&v)->f((IP_005c8480*)(v.mpEnd), (*(IP_005c8480 const*)&(ref)));
+        ((::SpHandlerVec*)&v)->f((SpRefSlot*)(v.mpEnd), (*(SpRefSlot const*)&(ref)));
       }
     }
     if (ref != 0) ref->Release();
@@ -580,7 +580,7 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
             panel->AddRef();
           }
         } else {
-          ((::V_005c8480*)&panels)->f((IP_005c8480*)(panels.mpEnd), (*(IP_005c8480 const*)&(ref)));
+          ((::SpHandlerVec*)&panels)->f((SpRefSlot*)(panels.mpEnd), (*(SpRefSlot const*)&(ref)));
         }
       }
     }

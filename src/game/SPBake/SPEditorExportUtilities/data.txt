@@ -1,0 +1,3 @@
+013ef094 kRefCountBaseVtbl
+013ef0a0 kRefCountBaseVtbl
+01485378 g_zero

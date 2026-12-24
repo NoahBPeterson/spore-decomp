@@ -75,14 +75,14 @@ struct Vec4 {
   void resize(unsigned n);
   void sub_50d4e0(const Vec4& other);                   // assign (0x0050d4e0)
 };
-struct VecU {
+struct SpUIntVector {
   uint32_t* b;  // +0
   uint32_t* e;  // +4
   uint32_t* c;  // +8
-  VecU() : b(0), e(0), c(0) {}
+  SpUIntVector() : b(0), e(0), c(0) {}
   void SlowPush(uint32_t* end, const uint32_t* v);
   void push_back(const uint32_t& v);   // 0x007f2a40
-  void sub_50d4e0(const VecU& other);                   // assign (0x0050d4e0)
+  void sub_50d4e0(const SpUIntVector& other);                   // assign (0x0050d4e0)
 };
 struct ArithCode {
   uint32_t op;   // +0x0
@@ -127,10 +127,10 @@ struct PairVec {
 struct VMContext {
   Vec4 fs;         // +0x00  float operand stack
   char pad0c[8];   // +0x0c .. +0x14
-  VecU us;         // +0x14  integer / return-address stack
+  SpUIntVector us;         // +0x14  integer / return-address stack
   uint32_t Execute(const ArithCodeVec* code, float* mem, int start, int end);
 };
-struct VarMap {
+struct VarMap_s00b2f870 {
   char pad0[0x18];      // +0x00 .. +0x18
   ENameVec mNames;      // +0x18  token-name strings (0x10-byte elements)
   char pad24[8];        // +0x24 .. +0x2c
@@ -632,7 +632,7 @@ struct TokenTable {
 };
 
 // @ 0x007f2340
-unsigned VarMap::GetTokenIndex(const char* name)
+unsigned VarMap_s00b2f870::GetTokenIndex(const char* name)
 {
     TokenTable& self = *(TokenTable*)this;
     for (unsigned i = 0; i < self.mNames.size(); ++i) {
@@ -645,11 +645,11 @@ unsigned VarMap::GetTokenIndex(const char* name)
 }
 
 // @ 0x007f2500
-extern "C" void __fastcall ArithReset(VarMap* self) throw(...)
+extern "C" void __fastcall ArithReset(VarMap_s00b2f870* self) throw(...)
 {
   Vec4 emptyF;
   emptyF.b = emptyF.e = emptyF.c = 0;
-  VecU emptyU;
+  SpUIntVector emptyU;
   emptyU.b = emptyU.e = emptyU.c = 0;
   self->mVM.fs.sub_50d4e0(emptyF);
   self->mVM.us.sub_50d4e0(emptyU);
@@ -657,7 +657,7 @@ extern "C" void __fastcall ArithReset(VarMap* self) throw(...)
 }
 
 // @ 0x007f2590
-float VarMap::GetVar(const char* name)
+float VarMap_s00b2f870::GetVar(const char* name)
 {
   unsigned i = GetTokenIndex(name);
   if (i <= (unsigned)(mVariables.e - mVariables.b))
@@ -666,7 +666,7 @@ float VarMap::GetVar(const char* name)
 }
 
 // @ 0x007f25c0
-void VarMap::SetVar(const char* name, float v)
+void VarMap_s00b2f870::SetVar(const char* name, float v)
 {
   unsigned i = GetTokenIndex(name);
   Vec4* mv = &mVariables;
@@ -676,7 +676,7 @@ void VarMap::SetVar(const char* name, float v)
 }
 
 // @ 0x007f2600
-bool VarMap::LoadProgram(const uint32_t* const* program)
+bool VarMap_s00b2f870::LoadProgram(const uint32_t* const* program)
 {
   const uint32_t* p = *program;
   if (p[0] != 0x41525448 || p[1] != 1)
@@ -774,7 +774,7 @@ bool __cdecl ArithReadThing(void* self, void* reader)
   EA::IO::ReadInt32((EA::IO::IStream*)reader, &count, 1, 0);
   uint32_t* buf = (uint32_t*)operator new[](count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
   ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
-  ((VarMap*)self)->LoadProgram((const uint32_t* const*)&buf);
+  ((VarMap_s00b2f870*)self)->LoadProgram((const uint32_t* const*)&buf);
   operator delete[](buf);
   return true;
 }
@@ -799,7 +799,7 @@ void Vec4::push_back(const float& v) {
 }
 
 // @ 0x007f2a40
-void VecU::push_back(const uint32_t& v) {
+void SpUIntVector::push_back(const uint32_t& v) {
   uint32_t* p = e;
   if (p < c) {
     e = p + 1;
