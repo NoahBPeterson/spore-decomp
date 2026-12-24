@@ -1,5 +1,4 @@
 # slice s0085d930 nonmatching functions (complete semantics, not byte-exact)
-008502a0 25 jinit_huff_encoder: x87 fld1/fstp and stack-cleanup schedule differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0085e800 0 migrate: byte-exact in s0085e800/jdpostct.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_dpost (full source present).
 0085e900 0 migrate: byte-exact in s0085e800/jdpostct.cpp, not yet in src/game: /TC-to-/TP codegen differs in jinit_d_post_controller (full source present).
 0085e9a0 0 migrate: byte-exact in s0085e800/jdsample.cpp, not yet in src/game: /TC-to-/TP codegen differs in start_pass_upsample (full source present).

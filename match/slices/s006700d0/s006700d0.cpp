@@ -1,0 +1,77 @@
+// 0x006700d0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s0066f9f0/s0066f9f0.cpp, src/game/SPEngine/_at_00670000.cpp.
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_01400864[];
+extern "C" unsigned char g_01400874[];
+extern "C" unsigned char g_01400880[];
+extern "C" unsigned char g_01400888[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+
+extern "C" int __fastcall FUN_006700d0(char* self, int edx_unused)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1007;
+    t1001 = (int)((int)(self));
+    *(volatile int*)((char*)(t1001) + 4) = (int)((int)g_013eb394);
+    *(volatile int*)((char*)(t1001) + 12) = (int)((int)g_013ec458);
+    t1002 = (int)((int)0);
+    *(volatile int*)((char*)(t1001) + 16) = (int)(t1002);
+    *(volatile int*)((char*)(t1001)) = (int)((int)g_01400888);
+    *(volatile int*)((char*)(t1001) + 4) = (int)((int)g_01400880);
+    *(volatile int*)((char*)(t1001) + 8) = (int)((int)g_01400874);
+    *(volatile int*)((char*)(t1001) + 12) = (int)((int)g_01400864);
+    *(volatile int*)((char*)(t1001) + 20) = (int)(t1002);
+    t1003 = (int)((int)(-1));
+    *(volatile int*)((char*)(t1001) + 24) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 28) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 32) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 36) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 48) = (int)((int)g_01667bae);
+    t1005 = (int)((int)g_01667bac);
+    *(volatile int*)((char*)(t1001) + 40) = (int)(t1005);
+    *(volatile int*)((char*)(t1001) + 44) = (int)(t1005);
+    *(volatile int*)((char*)(t1001) + 64) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 68) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 72) = (int)(t1003);
+    *(volatile int*)((char*)(t1001) + 76) = (int)(t1003);
+    *(volatile unsigned char*)((char*)(t1001) + 56) = (unsigned char)((int)1);
+    *(volatile int*)((char*)(t1001) + 88) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 80) = (int)(t1005);
+    *(volatile int*)((char*)(t1001) + 84) = (int)(t1005);
+    t1006 = (int)(*(volatile int*)((char*)(t1001) + 80));
+    t1007 = (int)(t1006 + (int)2);
+    *(volatile int*)((char*)(t1001) + 88) = (int)(t1007);
+    *(volatile unsigned char*)((char*)(t1001) + 96) = (unsigned char)((int)1);
+    *(volatile int*)((char*)(t1001) + 104) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 108) = (int)(t1002);
+    *(volatile unsigned char*)((char*)(t1001) + 112) = (unsigned char)((unsigned char)(t1002));
+    *(volatile int*)((char*)(t1001) + 116) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 120) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 124) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 128) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 132) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 136) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 140) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 144) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 148) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 152) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 156) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 160) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 164) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 168) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 172) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 176) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 180) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 184) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 188) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 192) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 196) = (int)(t1002);
+    *(volatile int*)((char*)(t1001) + 200) = (int)(t1002);
+    return (int)(t1001);
+}

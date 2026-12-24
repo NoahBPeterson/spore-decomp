@@ -1,7 +1,6 @@
 01102fc0 338 hkBool is a class (returned via a hidden pointer), so the signature/symbol now matches; the container is loaded only after the n>0 check [equiv: PASS 332 valid inputs, 100.0% coverage]
 01103140 281 havok-equivalent
 01103670 271 havok-equivalent
-01103850 171 havok-equivalent
 01103930 180 havok-equivalent
 01103a10 117 havok-equivalent
 01103aa0 67 havok-equivalent

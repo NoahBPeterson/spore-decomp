@@ -1,2 +1,0 @@
-00502f60  204  Ed8 copy-ctor: complete; /Od frame + inlined element-copy slot layout differ
-00503a50  190  Ed8 operator=: complete; same uninitialised-bool fix for the inlined fixed-vector assign (third stack arg 0xCC); the matrix blocks are the original's (three VecA copies + two 9-dword rep movsd); only the /Od frame size (0x28 vs 0x10) and register picks differ [equiv PASS 332 valid, 100% cov]

@@ -1,3 +1,2 @@
 010df160 166 havok-equivalent
 010df6b0 164 havok-equivalent
-010e0020 72 schedule: havok-equivalent 12-18: aligning hkTransformedChildBody to 16 fixes the frame; left is the order of the child body field loads and stores (all 24 source orders tried).

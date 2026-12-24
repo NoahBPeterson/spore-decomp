@@ -18,12 +18,10 @@
 #                array.  Complete reconstruction (394 vs 427 bytes); the two SetDestination overloads
 #                share the inlined tail and the original build keeps the subobject address in ebp
 #                where ours keeps it in edi.  equiv PASS: 366/400 inputs valid, 92.5% coverage.
-00c3c190  399  SetDestination(cPlanet*): same mRef760 swap, then mRef75C = pPlanet, mInt764 = 0,
 #                mDestination = *pPlanet->vtbl[0x2c](), mByte74c = 0, unconditional Stop(mTimer648)
 #                and the shared parameter-block tail.  Complete reconstruction (394 vs 454 bytes);
 #                differs only in callee-saved register allocation and the folded member offsets.
 #                equiv WEAK: 154/400 inputs valid, 93.2% coverage.
-00c3c360  277  SetDestinationFromCities(int): releases mRef75C, sets mRef760 = mRef75C (now null),
 #                mInt764 = param, mDestination = *cCivData::GetCities(), mByte74c = 0, unconditional
 #                Stop(mTimer648) and the shared parameter-block tail.  Complete reconstruction
 #                (356 vs 367 bytes); the destination vector copy is scheduled slightly differently

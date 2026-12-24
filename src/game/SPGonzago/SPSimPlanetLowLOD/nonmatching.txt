@@ -1,5 +1,4 @@
 # <va> <diff-bytes> <reason>
-00c7e370 286 FUN_00c7e370: complete; species/resource-key comparisons approximated; size 315 vs 287; equiv: WEAK (171 valid inputs, 16.2% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00c7e5d0 174 CS::FUN_00c7e5d0: complete; cube-neighbour callback walk, callee arg shape approximated; equiv: UNSUPPORTED (0/400 inputs valid: fake-arity 329) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00c7e780 292 CS::FUN_00c7e780: complete; cube face/side callback sweep; equiv: UNSUPPORTED (0/400 inputs valid: fake-arity 400) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00c7ee50 423 CS::FUN_00c7ee50: complete; terraform bullseye check (x87 geometry), size 585 vs 520; equiv: FAIL (clobbers xmm2, untouched by the original) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

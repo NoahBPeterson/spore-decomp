@@ -8,7 +8,5 @@
 # notification calls and the transform stores differently (sizes differ by a handful of bytes).
 
 00a93ee0 26 FUN_00a93ee0: regalloc: complete; the id==1 guard uses id-1 (add eax,-1 + je), the saved command key at +0x17c is compared and stored as one long long (so c2 emits retail's cdq / cmp / cmp pair) and the descriptor-word vcall now passes (words.w[0], words.w[1], byte) with the byte zero-extended; the remaining diff is register naming in four places (m180 in edx vs ecx, the m20 vtable call temporaries, the notify call), a reload of +0x180 that c2 hoists above the 8-dword copy (329 vs 328 B) and the byte argument of the second vcall read as a dword instead of movzx.
-00a94220 310 FUN_00a94220: complete; the property dispatch jump-table shape differs (MSVC lays the cases out in a different order), 367 vs 384 B.
 00a94470 566 FUN_00a94470: complete; the constructor seeds the same fields and registers the same vtable, difference is the inline base-ctor expansion and store ordering, 787 vs 820 B.
-00a94800 290 FUN_00a94800: complete; Init binds the owner, seeds the fields and registers, difference is the call ordering around the manager registration, 310 vs 318 B.
 00a94940 469 regalloc: 2026-12-19: 47 differing lines left. Earlier: FUN_00a94940: complete; UpdateTransform assigns the transforms and derives the world position, difference is the matrix copy scheduling, 505 vs 558 B.

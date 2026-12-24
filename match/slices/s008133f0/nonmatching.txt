@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008141b0  73 complete; cSPUIMainWin constructor: Window base ctor, vptr stores, Stopwatch ctor(5,0), +0x240..+0x2a4 zeroing, list block at +0x2a8..+0x2dc, FUN_008a7790 callbacks, inline Stopwatch::Start (rdtsc/QPC), GetManager(1) handoff. Size exact 453: only vptr-store/Stopwatch-arg-push scheduling and FUN_008a7790/FUN_00805510 push placement differ. [equiv: PASS 400/400, 95.8% cov]

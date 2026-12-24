@@ -1,1 +1,2 @@
 01601760 SP::gMathRandom
+01572070 SP::kPartyWalkSpeedA

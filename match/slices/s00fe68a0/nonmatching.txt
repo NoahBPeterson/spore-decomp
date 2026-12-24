@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00fe6bc0  437  complete nearby-empire star rebuild: two vector erases, set reset, FUN_01021230 guard, radius virtual query via slot 0x24, StarManager f_00c8b360 query struct and the f_00bb1080 tail are all reconstructed; frame layout, the query-struct addressing and the virtual-call shaping differ throughout (255 vs 501); equiv UNSUPPORTED (unresolved `?g_3f10658@@3IA`)
-00fe6e40  214  complete player-colony rebuild: planet-list walk, loyalty/bio-protected counters over the 0x2c-strided records, the nearby-star f_00b1fdb0 -> f_00a17a70 tail and the double f_00b962d0 active-empire sync are all reconstructed; block layout and register allocation differ (355 vs 362); equiv UNSUPPORTED (unresolved `?g_3f10658@@3IA`)
