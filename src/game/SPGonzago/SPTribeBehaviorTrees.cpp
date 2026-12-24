@@ -12296,127 +12296,31 @@ char EatState_s00db_0e30::FUN_00db1030()
     return FUN_00da6270_s00db_0e30(st->mOwner, 0xe);
 }
 
-// @ 0x00db10d0
-int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st, ParamObj_s00db_10d0* prm)
-{
-    if (st != 0) {
-        st->mp0c = 0;
-        st->mp10 = 0;
-        st->mp14 = 0;
-        st->mp18 = 0;
-    }
-    st->m08 = 0;
-    st->m30 = -1;
-    st->mf1c = 0.0f;
-    st->mf34 = 0.0f;
-
-    int anim = (int)c->mpOrderMgr->mStimuli.Play(0x100000, 0);
-    if (prm != 0) {
-        IRef* o = (prm->mp8 != 0) ? prm->mp8->Query0c(0x4ffcdeda) : 0;
-        IRef* old = st->mp14;
-        if (o != old) {
-            if (o) o->AddRef();
-            st->mp14 = o;
-            if (old) old->Release();
-        }
-    } else if (anim != 0) {
-        IRef* o = (IRef*)QueryStimulus((cStimulusContext*)anim, 0x4ffcdeda);
-        IRef* old = st->mp14;
-        if (o != old) {
-            if (o) o->AddRef();
-            st->mp14 = o;
-            if (old) old->Release();
-        }
-        if (*(Tribe_s00db_10d0**)(anim + 0xc) == ((Tribe_s00db_10d0*)((SP::cSPCreatureCitizen*)c)->GetTribe()))
-            aa &= 8;
-    }
-
-    bool bTargetAdopted = false;
-    if (st->mp14 != 0) {
-        VAny* mr = (VAny*)st->mp0c;
-        int got = mr ? (int)mr->Query14(0x135b1e8) : 0;
-        bool bRejected = false;
-        if (got != (int)((cGroundEditorRes_00ac79d0*)((Mgr*)SP::BundleManager()))->getContainer() && st->mp0c != 0) {
-            if (((VAny*)st->mp0c)->Query14(0x4f396a66) != 0)
-                bRejected = true;
-        }
-        if (!bRejected) {
-            bTargetAdopted = true;
-            const cSPVector3* p = ((VSpatial*)((char*)st->mp14 + 0x34))->GetPosition();
-            st->vec24 = *p;
-
-            IRef* o = *(IRef**)((char*)st->mp14 + 0x128);
-            IRef* old = st->mp0c;
-            if (o != old) {
-                if (o) ((VAny*)o)->AddRef18();
-                st->mp0c = o;
-                if (old) ((VAny*)old)->Rel1c();
-            }
-
-            char* v = (char*)st->mp14;
-            if (*(int*)(v + 0x12c) == 5) {
-                Citizen_s00db_10d0* prev = *(Citizen_s00db_10d0**)(v + 0x120);
-                if (prev != c) {
-                    ((VAny*)c)->AddRef0();
-                    *(Citizen_s00db_10d0**)(v + 0x120) = c;
-                    if (prev) ((VAny*)prev)->Rel4();
-                }
-            }
-        }
-    }
-
-    if (!bTargetAdopted && c->mBundle.Get() == 0) {
-        IRef* o = (IRef*)((cGroundEditorRes_00ac79d0*)((Mgr*)SP::BundleManager()))->getContainer();
-        IRef* old = st->mp0c;
-        if (o != old) {
-            if (o) ((VAny*)o)->AddRef18();
-            st->mp0c = o;
-            if (old) ((VAny*)old)->Rel1c();
-        }
-    }
-
-    if (aa & 2) {
-        c->SetStealthed(1, 0);
-        if (c->FUN_00c23750() != 0) {
-            const cSPVector3* p = c->mLoco.GetPosition();
-            if (st->mf34 == 0.0f)
-                st->mf34 = FUN_00bc2240(*(void**)((char*)SP::TribeModeStrategy() + 0x1c8), p->x, p->y, p->z);
-        }
-    }
-    st->mp04 = c;
-    st->mb20 = 0;
-    st->m00 = 0;
-    if (c->mBundle.Get() != 0) {
-        if (aa & 2) {
-            void* b = c->mBundle.Get();
-            if (*(int*)((char*)b + 0x12c) != 7) {
-                ((Mgr*)SP::BundleManager())->FUN_00ac7de0(((cGroundEditorRes_00ac79d0*)((Mgr*)SP::BundleManager()))->getContainer(), b);
-                return 1;
-            }
-        }
-        st->m00 = 9;
-    }
-    return 1;
-}
 
 struct cFacing_00db1390 {
     float x, y, z;
+    cFacing_00db1390() {}
     cFacing_00db1390(const cFacing_00db1390& o) : x(o.x), y(o.y), z(o.z) {}
 };
 extern const cFacing_00db1390 g_169f3b8_00db1390;          // 0x0169f3b8
 struct cBundle_00db1390;
+struct cLoco_00db1390;
 struct cBundleContainer_00db1390 {
     cBundle_00db1390* mpBundle;
 };
 struct cBundle_00db1390 {
-    char pad000[0x134];
+    char pad000[0x12c];
+    int  mState;                                            // +0x12c
+    char pad130[4];
     float mf134;
 };
 struct cSoundSlots_00db1390 {
+    int  Play(void* tool, cSPVector3 position);             // 0x00bc2240
     void Stop(int id);                                     // 0x00bc2180
 };
 struct cSoundHandle_00db1390 {
     cSoundSlots_00db1390* mp;
+    cSoundSlots_00db1390* operator->() const { return mp; }
     void Stop(const int& id) { mp->Stop(id); }
 };
 struct cStrategy_00db1390 {
@@ -12424,6 +12328,7 @@ struct cStrategy_00db1390 {
     cSoundHandle_00db1390 mSounds;                          // +0x1c8
 };
 struct cBundleManager_00db1390 {
+    void Move(cBundle_00db1390* b, cLoco_00db1390* pTo);    // 0x00ac7de0
     void Cleanup(cBundle_00db1390* b, cBundleContainer_00db1390* c);  // 0x00ac79e0
 };
 struct cCitizen_00db1390;
@@ -12439,6 +12344,7 @@ struct cRefObj_00db1390 {
 };
 template <class T> struct cRefPtr_00db1390 {
     T* mp;
+    cRefPtr_00db1390() : mp(0) {}
     T* operator->() const { return mp; }
     operator T*() const { return mp; }
     cRefPtr_00db1390& operator=(T* p) {
@@ -12453,11 +12359,16 @@ template <class T> struct cRefPtr_00db1390 {
 };
 struct cLoco_00db1390 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v10(); virtual void* AsInterface(uint32_t id); virtual void AddRef(); virtual void Release();
 };
 struct cHeld_00db1390 : cRefObj_00db1390 {
-    char pad004[0x120 - 4];
+    char pad004[0x34 - 4];
+    VSpatial mSpatial;                                      // +0x34
+    char pad038[0x120 - 0x38];
     cRefPtr_00db1390<cCitizen_00db1390> mpOwner;            // +0x120
+    char pad124[4];
+    cLoco_00db1390* mpContainer;                            // +0x128
+    int mState;                                             // +0x12c
 };
 struct cCitizenBase_00db1390 {
     virtual void AddRef();
@@ -12465,6 +12376,10 @@ struct cCitizenBase_00db1390 {
     char pad004[0x34 - 4];
 };
 struct cCitizen_00db1390 : cCitizenBase_00db1390, cBundleContainer_00db1390 {
+    char pad038[0xc0 - 0x38];
+    VLoco mLoco;                                            // +0xc0
+    char pad180[0xb4c - 0x180];
+    OrderMgr* mpOrderMgr;                                   // +0xb4c
     __forceinline bool GetBundleAttach() { return (bool)((SP::cSPCreatureCitizen*)this)->GetBundleAttach(); }  // 0x00c22850
     void SetFacing(cFacing_00db1390 v);                    // 0x00c227f0
     __forceinline void SetOrdersLocked(bool b) { ((::Citizen_s00c2_2860*)this)->SetOrdersLocked(b); }  // 0x00c22860
@@ -12478,17 +12393,80 @@ struct cEatState_00db1390 {
     int m00;
     cCitizen_00db1390* mp04;
     int m08;
-    cLoco_00db1390* mp0c;                                  // +0x0c
-    cRefObj_00db1390* mp10;                                // +0x10
+    cRefPtr_00db1390<cLoco_00db1390> mp0c;                  // +0x0c
+    cRefPtr_00db1390<cRefObj_00db1390> mp10;                // +0x10
     cRefPtr_00db1390<cHeld_00db1390> mp14;                  // +0x14
-    cTribe_00db1390* mp18;                                 // +0x18
+    cRefPtr_00db1390<cTribe_00db1390> mp18;                 // +0x18
     float mf1c;
     bool mb20;
-    float mvec24[3];
+    cFacing_00db1390 mvec24;
     int m30;                                               // +0x30
     int mnSound;                                           // +0x34
 };
 
+struct cBundleStimulus {
+    char            pad000[8];
+    VAny*           mpInterface;                            // +0x08
+    cTribe_00db1390* mpTribe;                               // +0x0c
+};
+__forceinline void StartToolSound(int& sound, void* tool, const cSPVector3& position)
+{
+    if (!sound)
+        sound = ((cStrategy_00db1390*)SP::TribeModeStrategy())->mSounds->Play(tool, position);
+}
+// SP::TRIBE_SAVE_BUNDLE_Activate: picks up the bundle to save, adopts it and starts the stealth sound.
+// @ 0x00db10d0
+bool __cdecl TRIBE_SAVE_BUNDLE_Activate(cCitizen_00db1390* c, int, int, int, int flags, void* pState, cBundleStimulus* prm)
+{
+    cEatState_00db1390* st = (cEatState_00db1390*)pState;
+    new (st) cEatState_00db1390;
+    st->m08 = 0;
+    st->m30 = -1;
+    st->mf1c = 0.0f;
+    st->mnSound = 0;
+
+    cBundleStimulus* stimulus = (cBundleStimulus*)c->mpOrderMgr->mStimuli.Play(0x100000, 0);
+    if (prm) {
+        VAny* object = prm->mpInterface;
+        st->mp14 = object ? (cHeld_00db1390*)object->Query0c(0x4ffcdeda) : 0;
+    } else if (stimulus) {
+        st->mp14 = (cHeld_00db1390*)QueryStimulus((cStimulusContext*)stimulus, 0x4ffcdeda);
+        if (stimulus->mpTribe == (cTribe_00db1390*)((SP::cSPCreatureCitizen*)c)->GetTribe())
+            flags &= 8;
+    }
+
+    if (st->mp14 &&
+        ((st->mp0c ? st->mp0c->AsInterface(0x135b1e8) : 0) == ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer() ||
+         !st->mp0c || !st->mp0c->AsInterface(0x4f396a66))) {
+        st->mvec24 = *(const cFacing_00db1390*)st->mp14->mSpatial.GetPosition();
+        st->mp0c = st->mp14->mpContainer;
+        if (st->mp14->mState == 5)
+            st->mp14->mpOwner = c;
+    } else if (!((const SP::cGameBundleContainer_s00cee330*)&c->mpBundle)->GetBundle()) {
+        st->mp0c = (cLoco_00db1390*)((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer();
+    }
+
+    if (flags & 2) {
+        c->SetStealthed(true, false);
+        void* tool = (void*)((::Citizen_s00db_10d0*)c)->GetCreatureToolInteraction();
+        if (tool)
+            StartToolSound(st->mnSound, tool, *c->mLoco.GetPosition());
+    }
+
+    st->mp04 = c;
+    st->mb20 = false;
+    st->m00 = 0;
+    if (((const SP::cGameBundleContainer_s00cee330*)&c->mpBundle)->GetBundle()) {
+        if ((flags & 2) && ((cBundle_00db1390*)((const SP::cGameBundleContainer_s00cee330*)&c->mpBundle)->GetBundle())->mState != 7) {
+            ((cBundleManager_00db1390*)SP::BundleManager())->Move(
+                (cBundle_00db1390*)((const SP::cGameBundleContainer_s00cee330*)&c->mpBundle)->GetBundle(),
+                (cLoco_00db1390*)((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
+            return true;
+        }
+        st->m00 = 9;
+    }
+    return true;
+}
 // @ 0x00db1390
 void __cdecl FUN_00db1390(cCitizen_00db1390* c, int, int, int, int ea, cEatState_00db1390* st)
 {
@@ -12509,7 +12487,7 @@ void __cdecl FUN_00db1390(cCitizen_00db1390* c, int, int, int, int ea, cEatState
         st->mnSound = 0;
     }
     if (st->mp18 != 0 && st->m30 != -1)
-        ((SP::cTribe_s00c9_82a0*)st->mp18)->FindSpot(0xd, st->m30);
+        ((SP::cTribe_s00c9_82a0*)(cTribe_00db1390*)st->mp18)->FindSpot(0xd, st->m30);
     if (c->GetTribe() != 0)
         ((cTribe_s00c9_7220*)c->GetTribe())->UpdateRegionSlot(0xd, (unsigned int*)c);
     ((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c25f80();
@@ -12524,7 +12502,7 @@ void __cdecl FUN_00db1390(cCitizen_00db1390* c, int, int, int, int ea, cEatState
     if (st->mp18) st->mp18->Release();
     if (st->mp14) st->mp14->Release();
     if (st->mp10) st->mp10->Release();
-    if (st->mp0c) st->mp0c->v1c();
+    if (st->mp0c) st->mp0c->Release();
 }
 
 // @ 0x00db1520
