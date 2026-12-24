@@ -2568,25 +2568,34 @@ virtual void vbc();
     virtual void       ReleaseGameData();                   // +0xc0
 
 };
-struct cSpatialVtbl {
-    void*    mpSlots00[0xb];                                // +0x00 .. +0x2b
-    Vector3* (*pGetPosition)(void* pThis, const Vector4* pParams);   // +0x2c
-    void*    mpSlots30[2];                                  // +0x30 .. +0x37
-    void     (*pSetPosition)(void* pThis, const Vector3* pValue);     // +0x38
-    void     (*pSetOrientation)(void* pThis, const Quaternion* pValue);  // +0x3c
-    void*    mpSlots40[6];                                  // +0x40 .. +0x57
-    void*    (*pGetPlanetPosition)(void* pThis, void* pOut);   // +0x58
-    void*    mpSlots5C[1];                                  // +0x5c
-};
 struct cSpatialObject_s00bd_a190 {
-    cSpatialVtbl* mVtbl;                                    // +0x00
+    virtual void     v00();
+    virtual void     v04();
+    virtual void     v08();
+    virtual void     v0c();
+    virtual void     v10();
+    virtual void     v14();
+    virtual void     v18();
+    virtual void     v1c();
+    virtual void     v20();
+    virtual void     v24();
+    virtual void     v28();
+    virtual Vector3* GetPosition();                         // +0x2c
+    virtual void     v30();
+    virtual void     v34();
+    virtual void     SetPosition(const Vector3* pValue);    // +0x38
+    virtual void     SetOrientation(const Quaternion* pValue);   // +0x3c
+    virtual void     v40();
+    virtual void     v44();
+    virtual void     v48();
+    virtual void     v4c();
+    virtual void     v50();
+    virtual void     v54();
+    virtual cSPVector3 GetPlanetPosition() const;           // +0x58
+    virtual void     v5c();
 
     __forceinline int32_t GetObjectCount() { return DamageStateOf(this); }                              // 0x008e7f80
     void     DestroyBase();                                 // 0x00c8a420 (~cSpatialObject)
-    Vector3* GetPosition(const Vector4* pParams) { return mVtbl->pGetPosition(this, pParams); }
-    void     SetPosition(const Vector3* pValue) { mVtbl->pSetPosition(this, pValue); }
-    void     SetOrientation(const Quaternion* pValue) { mVtbl->pSetOrientation(this, pValue); }
-    void*    GetPlanetPosition(void* pOut) { return mVtbl->pGetPlanetPosition(this, pOut); }
 };
 struct cPlanetObjectVtbl {
     void*    mpSlots00[0xb];                                // +0x00 .. +0x2b
@@ -2653,7 +2662,8 @@ struct cCulturalTarget_s00bd_a190 {
     char           mPad004[0x34];                           // +0x004 .. +0x037
     cCombatant_s00bd_a190     mCombatant;                              // +0x038
     char           mPad03c[0xc4];                           // +0x03c .. +0x0ff
-    char           mPad100[0xd4];                           // +0x100 .. +0x1d3
+    cSpatialObject_s00bd_a190 mSpatial;                                // +0x100
+    char           mPad104[0xd0];                           // +0x104 .. +0x1d3
     int8_t         mGateIndex;                              // +0x1d4
     char           mPad1d5[3];                              // +0x1d5
     int32_t        mAttackState;                            // +0x1d8
@@ -2666,8 +2676,6 @@ struct cCulturalTarget_s00bd_a190 {
     float          mLastDancingCrowdFraction;               // +0x20c
     float          mLastAngryCrowdFraction;                 // +0x210
     int32_t        mAngerLevel;                             // +0x214
-
-    cSpatialObject_s00bd_a190* GetSpatial() { return (cSpatialObject_s00bd_a190*)((char*)this + 0x100); }
 
     ~cCulturalTarget_s00bd_a190();                                     // 0x00bdace0
     bool RemoveAttacker(cGameData_s00bd_a190* pTarget);                // 0x00bdad60
@@ -2754,6 +2762,11 @@ struct cCityWalls_s00bd_a190 {
 
     void  FillPoints(void* pOut);                           // 0x00bed3c0
 };
+// eastl::vector<cSPVector3, eastl::sp_vector_allocator>, constructed and destroyed in line
+struct cPositionVec : cVec<cSPVector3> {
+    cPositionVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~cPositionVec() { if (mpBegin && ((int32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
 struct cSimObject {
     char           mPad000[0x120];                          // +0x000 .. +0x11f
     cSpatialObject_s00bd_a190 mSpatial120;                             // +0x120
@@ -2765,7 +2778,7 @@ struct cSimObject {
     cCityHall*     mpCityHall;                              // +0x320
     cCityWalls_s00bd_a190*    mpCityWalls;                             // +0x324
     char           mPad328[0x304];                          // +0x328 .. +0x62b
-    cCulturalTarget_s00bd_a190* mCulturalTargets[4];                   // +0x62c .. +0x63b
+    cVec<cCulturalTarget_s00bd_a190*> mCulturalTargets;     // +0x62c
 
     void UpdateAggregationRadius();                         // 0x00bdaea0
     void FillCulturalTargetPoints();                        // 0x00bdaf50
@@ -8760,7 +8773,7 @@ cCulturalTarget_s00bd_a190::cCulturalTarget_s00bd_a190()
 cCulturalTarget_s00bd_a190::~cCulturalTarget_s00bd_a190()
 {
     cCombatant_s00bd_a190* pCombatant = &mCombatant;
-    cSpatialObject_s00bd_a190* pSpatial = (cSpatialObject_s00bd_a190*)((char*)this + 0x100);
+    cSpatialObject_s00bd_a190* pSpatial = &mSpatial;
     cGameData_s00bd_a190* pHitSphere = mpHitSphere;
     if (pHitSphere)
         pHitSphere->Release();
@@ -8842,39 +8855,21 @@ void cSimObject::UpdateAggregationRadius()
     ((cCityHall_s00be_bdb0*)mpCityHall)->GetHallTarget()->mRadius = fWallRadius[1];
 }
 
+static inline cSPVector3 Normalized_bdaf50(const Vector3& v)
+{
+    float inverseLength = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190);
+    return cSPVector3(v.x * inverseLength, v.y * inverseLength, v.z * inverseLength);
+}
 // @ 0x00bdaf50
 void cSimObject::FillCulturalTargetPoints()
 {
-    cPtrVec points;
-    points.mpBegin = 0;
-    points.mpEnd = 0;
-    points.mpCapacity = 0;
+    cPositionVec points;
     mpCityWalls->FillPoints(&points);
-    uint32_t nOffset = 0;
-    uint32_t nIndex = 0;
-    do {
-        cCulturalTarget_s00bd_a190* pTarget = mCulturalTargets[nIndex];
-        Vector3* pPoint = (Vector3*)((char*)points.mpBegin + nOffset);
-        pTarget->GetSpatial()->SetPosition(pPoint);
-        Vector3 planetPosition;
-        mSpatial120.GetPlanetPosition(&planetPosition);
-        float fDeltaX = pPoint->x - planetPosition.x;
-        float fDeltaY = pPoint->y - planetPosition.y;
-        float fDeltaZ = pPoint->z - planetPosition.z;
-        float fInvLen = 1.0f / sqrtf((fDeltaY * fDeltaY + fDeltaZ * fDeltaZ) + fDeltaX * fDeltaX + kSqrtEpsilon_s00bd_a190);
-        Vector3 direction;
-        direction.x = fInvLen * fDeltaX;
-        direction.y = fInvLen * fDeltaY;
-        direction.z = fInvLen * fDeltaZ;
-        cCulturalTarget_s00bd_a190* pTarget2 = mCulturalTargets[nIndex];
+    for (uint32_t i = 0; i < 4; ++i) {
+        mCulturalTargets[i]->mSpatial.SetPosition(&points[i]);
         Quaternion orientation;
-        PlanetModel_s00bd_a190()->BuildSurfaceOrientation2(&orientation, pPoint, &direction);
-        pTarget2->GetSpatial()->SetOrientation(&orientation);
-        nOffset += 0xc;
-        ++nIndex;
-    } while (nIndex < 4);
-    if (points.mpBegin && ((int32_t*)points.mpBegin)[-1] != 0)
-        operator delete[](points.mpBegin);
+        mCulturalTargets[i]->mSpatial.SetOrientation(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&Normalized_bdaf50(Difference_bd94a0(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition()))));
+    }
 }
 
 // @ 0x00bdb0b0
