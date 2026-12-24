@@ -2370,6 +2370,7 @@ extern "C" int __cdecl FUN_00a1ad10();                                          
 extern "C" char __cdecl FUN_006a0ae0(void* p, unsigned model, void* a, void* b);            // 0x6a0ae0
 extern "C" unsigned __cdecl GetPlayerEmpireID();                                            // 0x1021090
 extern "C" wchar_t g_1667bac[2];                                                            // eastl's empty string16
+extern "C" const float g_1470f1c;                                                           // radius of the totem pole reservation
 extern "C" const float g_147b9f0;                                                           // radius of a hut reservation
 struct WString_s00c9_9140 {
     wchar_t* mpBegin;   // +0x00
@@ -2513,8 +2514,23 @@ struct TribeHut {
     float    mf14C;              // +0x14c
     void __thiscall RefreshModelProps();   // 0xc9c680
 };
-struct TribeTool {
-    char          mPad000[0x34];
+// The start of SP::cGameData's vtable.
+struct cGameDataVirtuals_s00c9_9140 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void slot2();
+    virtual void slot3();
+    virtual void slot4();
+    virtual void slot5();
+    virtual void slot6();
+    virtual void slot7();
+    virtual void slot8();
+    virtual void slot9();
+    virtual void SetGameDataOwner(struct cTribe_s00c9_9140* owner);   // +0x28
+};
+struct TribeTool : public cGameDataVirtuals_s00c9_9140 {
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
+    char          mPad004[0x30];
     VtblObj       mSpatial;      // +0x34
     char          mPad038[0xa5 - 0x38];
     unsigned char mbA5;          // +0xa5
@@ -2539,7 +2555,8 @@ struct ReservationGrid {
 };
 struct cPlanetModel_s00c9_9140 {
     void* mpVtbl;
-    float* __thiscall DirectionToSurfacePosition(Vec3* out, const Vec3* dir);   // 0xb815a0
+    cSPVector3 DirectionToSurfacePosition(const cSPVector3& dir);                                      // 0xb815a0
+    cSPQuaternion BuildSurfaceOrientation(const cSPVector3& position, const cSPVector3& facing);       // 0xb7f250
     void   __thiscall BuildSurfaceOrientation(Vec3* out, const Vec3* a,
                                               const Vec3* b);                  // 0xb7f250
 };
@@ -2608,6 +2625,7 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
     char     mPad0004[0x30];
     cCommunityName_s00c9_9140 mName;   // +0x34
     char     mPad0038[0x120 - 0x38];
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mQueue120; }
     VtblObj  mQueue120;          // +0x120
     char     mPad0124[0x230 - 0x124];
     cIdentity_s00c9_9140 mIdentity;     // +0x230
@@ -2633,7 +2651,7 @@ struct cTribe_s00c9_9140 : public cTribeVirtuals_s00c9_9140 {
     TribeTool* mpTool19C4;       // +0x19c4
     TribeTool* mpTool19C8;       // +0x19c8
     char       mPad19CC[0x19d0 - 0x19cc];
-    TribeTool* mpTotem19D0;      // +0x19d0
+    EA::AutoRefCount<TribeTool> mpTotem19D0;   // +0x19d0
 
     bool __thiscall SetupTotemPole();  // 0x00c99140 (cTribe::SetupTotemPole)
     void __thiscall UpdateGridAndHutArea(int unused);  // 0x00c99550 (cTribe::UpdateGridAndHutArea)
@@ -6084,6 +6102,7 @@ inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
     z = v.z;
     return *this;
 }
+inline RwVector3 Negated(const RwVector3& v) { return MakeVector3(-v.x, -v.y, -v.z); }
 inline RwVector3 operator/(const RwVector3& v, float divisor)
 {
     const float inverse = 1.0f / divisor;
@@ -9078,77 +9097,35 @@ extern "C" void* __cdecl FUN_00f473a0(int size, const char* file, int a, int b,
 // @ 0x00c99140
 bool __thiscall cTribe_s00c9_9140::SetupTotemPole()
 {
-    if (this->mpTool2d4 == 0 || this->mpTotem19D0 != 0)
-        return false;
+    const void* const kTotemReservation = (const void*)0x55cee70;
 
-    Vec3 pos;
-    if (GetPropertyAsVector3(this->mpTool2d4, 0x55cea88, &pos)) {
-        VtblObj* queue = &this->mQueue120;
-        void* handle = ((TFnP)VSLOT(queue, 0x30))(queue);
-        Vec3 dir;
-        float* d = (float*)FUN_0059aed0(&dir, &pos, (const Quaternion*)handle);
-        dir.x = d[0];
-        dir.y = d[1];
-        dir.z = d[2];
-        float* base = (float*)((TFnP)VSLOT(queue, 0x2c))(queue);
-        pos.x = base[0] + dir.x;
-        pos.y = base[1] + dir.y;
-        pos.z = base[2] + dir.z;
-    } else {
-        VtblObj* spatial = &this->mpHut368->mSpatial;
-        Vec3 scratch;
-        float* d = (float*)((TFnPP)VSLOT(spatial, 0x5c))(spatial, &scratch);
-        Vec3 off;
-        off.x = d[0] * 20.0f;
-        off.y = d[1] * 20.0f;
-        off.z = d[2] * 20.0f;
-        float* base = (float*)((TFnP)VSLOT(spatial, 0x2c))(spatial);
-        pos.x = base[0] + off.x;
-        pos.y = base[1] + off.y;
-        pos.z = base[2] + off.z;
+    if (mpTool2d4 && !mpTotem19D0) {
+        cSPVector3 position;
+        if (SP::GetPropertyAsVector3((const SP::cPropertyList*)mpTool2d4, 0x55cea88, &position)) {
+            cSPVector3 rotated;
+            position = *(RwVector3*)FUN_0059aed0(&rotated, &position, (const Quaternion*)&AsSpatial()->GetOrientation());
+            position += AsSpatial()->GetPosition();
+        } else {
+            TribeHut* hut = mpHut368;
+            position = hut->AsSpatial()->GetPosition() + hut->AsSpatial()->GetFacing() * 20.0f;
+        }
+
+        mpTotem19D0 = (TribeTool*)NounManager_s00c9_9140()->CreateNoun(0x55cf865);
+        mpTotem19D0->SetGameDataOwner(this);
+        position = PlanetModel_s00c9_9140()->DirectionToSurfacePosition(position);
+        mpTotem19D0->AsSpatial()->SetPosition(position);
+        const RwVector3 facing = Negated(mpHut368->AsSpatial()->GetFacing());
+        const cSPQuaternion orientation = PlanetModel_s00c9_9140()->BuildSurfaceOrientation(position, facing);
+        mpTotem19D0->AsSpatial()->SetOrientation(orientation);
+        mpTotem19D0->mbA5 = 1;
+
+        ReservationGrid& grid = mRGrid558;
+        grid.RemoveReservedByID(grid.GetReservedList(), kTotemReservation);
+        grid.AddReserved(grid.GetReservedList(), (const Vec3*)&position, g_1470f1c, kTotemReservation);
+        FinishTask(0xd);
+        return true;
     }
-
-    void* noun = NounManager_s00c9_9140()->CreateNoun(0x55cf865);
-    if (noun != this->mpTotem19D0) {
-        if (noun != 0)
-            ((TFnV)VSLOT(noun, 0))(noun);
-        TribeTool* old = this->mpTotem19D0;
-        this->mpTotem19D0 = (TribeTool*)noun;
-        if (old != 0)
-            ((TFnV)VSLOT(old, 4))(old);
-    }
-    TribeTool* totem = this->mpTotem19D0;
-    ((TFnVP)VSLOT(totem, 0x28))(totem, this);
-
-    Vec3 surface;
-    cPlanetModel_s00c9_9140* pm = PlanetModel_s00c9_9140();
-    float* s = (float*)pm->DirectionToSurfacePosition(&surface, &pos);
-    pos.x = s[0];
-    pos.y = s[1];
-    pos.z = s[2];
-    ((TFnVP)VSLOT(&totem->mSpatial, 0x38))(&totem->mSpatial, &pos);
-
-    VtblObj* hutSpatial = &this->mpHut368->mSpatial;
-    Vec3 hutScratch;
-    float* hd = (float*)((TFnPP)VSLOT(hutSpatial, 0x5c))(hutSpatial, &hutScratch);
-    Vec3 neg;
-    neg.x = -hd[0];
-    neg.y = -hd[1];
-    neg.z = -hd[2];
-    Vec3 orient;
-    Vec3 basis;
-    pm = PlanetModel_s00c9_9140();
-    pm->BuildSurfaceOrientation(&orient, &neg, &surface);
-    ((TFnVP)VSLOT(&totem->mSpatial, 0x3c))(&totem->mSpatial, &orient);
-    totem->mbA5 = 1;
-
-    ReservationGrid* grid = &this->mRGrid558;
-    grid->RemoveReservedByID(grid->GetReservedList(), (const void*)0x55cee70);
-    grid->AddReserved(grid->GetReservedList(), &pos, *(float*)0x01470f1c,
-                      (const void*)0x55cee70);
-
-    this->FinishTask(0xd);
-    return true;
+    return false;
 }
 
 // @ 0x00c993f0

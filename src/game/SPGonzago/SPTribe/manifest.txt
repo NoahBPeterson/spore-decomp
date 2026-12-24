@@ -114,3 +114,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?PartitionPositions@@YAPAUPoint_c940d0@@PAU1@0U1@UNearerTo_c940d0@@@Z  00c940d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ??1cTribe_s00c9_7220@@QAE@XZ  00c97de0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?CreatePlayerTribe@@YAPAUcTribe_s00c9_9140@@ABUcSPVector3@@HHPAUcSpeciesProfile_s00c9_9140@@@Z  00c99dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?SetupTotemPole@cTribe_s00c9_9140@@QAE_NXZ  00c99140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
