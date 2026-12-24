@@ -22,17 +22,17 @@ namespace DOM {
 class IFormControlMgr : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 11 retail slots, 11 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual int AddRef() = 0;                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual int Release() = 0;                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
   // virtual ~IFormControlMgr();                                         // slot 2, inherited from EA::COM::IRefCount
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void CreateFormControl(EA::XHTML::DOM::FormControl *);         // slot 4, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void DestroyFormControl(EA::XHTML::DOM::FormControl *);        // slot 5, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void GetFormControlValue(EA::XHTML::DOM::FormControl *, eastl::basic_string<wchar_t, eastl::allocator> &); // slot 6, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void SetFormControlValue(EA::XHTML::DOM::FormControl *, wchar_t const *); // slot 7, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void SetFormControlStyle(EA::XHTML::DOM::FormControl *, EA::XHTML::Style::StyleState &); // slot 8, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
-  virtual void slot_9_GetFormControlSize();                              // slot 9, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML); UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void GetFormControlSize(EA::XHTML::DOM::FormControl *, EA::Point2DT<float> &);
-  virtual void SetFormControlArea(EA::XHTML::DOM::FormControl *, EA::RectT<float> const &); // slot 10, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                      // slot 3, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void CreateFormControl(EA::XHTML::DOM::FormControl *) = 0;         // slot 4, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void DestroyFormControl(EA::XHTML::DOM::FormControl *) = 0;        // slot 5, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void GetFormControlValue(EA::XHTML::DOM::FormControl *, eastl::basic_string<wchar_t, eastl::allocator> &) = 0; // slot 6, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void SetFormControlValue(EA::XHTML::DOM::FormControl *, wchar_t const *) = 0; // slot 7, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void SetFormControlStyle(EA::XHTML::DOM::FormControl *, EA::XHTML::Style::StyleState &) = 0; // slot 8, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
+  virtual void slot_9_GetFormControlSize() = 0;                              // slot 9, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML); UNDECLARABLE (names EA::Point2DT, which no header defines): virtual void GetFormControlSize(EA::XHTML::DOM::FormControl *, EA::Point2DT<float> &);
+  virtual void SetFormControlArea(EA::XHTML::DOM::FormControl *, EA::RectT<float> const &) = 0; // slot 10, (no retail slot), pure (name from EA::UTFWinExtras::WinXHTML)
 
   IFormControlMgr() {}                                                   // dev only
 
