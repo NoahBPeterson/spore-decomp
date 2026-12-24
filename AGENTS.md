@@ -239,6 +239,12 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   `tools/ci/no_copies.txt` lists them, and the check fails a pull request that adds a copy of one to `src/game`
   (`tools/ci/copy_check.py`); a renamed copy (`cCity_s00be_6310` of `cCity`) counts too. Include the header; if it lacks a member you need, add the member to the header (with
   its `overrides` entry, below).
+- Call a function by the name `src/game` defines it by, or the game cannot link: declare it from its header, or exactly
+  as its definition is written (class, parameter types, calling convention), not as a stand-in (`FUN_00abcdef`,
+  `Foo_s0052_88f0::Bar`). The check fails a pull request that adds a wrong name for a function `src/game` already
+  defines (`tools/ci/name_check.py`); wrong names that are already there may stay. Run it first:
+  `.venv/bin/python tools/ci/name_check.py` lists each one with the file and line of the definition. If a caller only
+  matches retail with another signature, say so in the pull request and a maintainer adds `wrong-name-ok`.
 - A function's note goes in `nonmatching.txt` only when its body is a real decompilation of the whole function. A
   placeholder (`{}`, `{ return a; }`, a stub that skips calls the original makes) goes in `partial.txt`: it needs
   source, not codegen levers. `check.py` prints `STUB:` when it sees one.
