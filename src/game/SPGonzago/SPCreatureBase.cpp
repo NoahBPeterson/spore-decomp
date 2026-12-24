@@ -5202,7 +5202,9 @@ struct cTarget
 class cSPCreatureBase_s00c1_2310
 {
 public:
-    uint32_t vptr;                                           // +0x00
+    PV8 PV8 PV8 PV8 PV8 PV4
+    virtual uint32_t GetAbilityCount();                      // +0xb0
+    virtual cTarget* GetAbility(uint32_t index);             // +0xb4
     char     pad04[0xb54 - 0x04];
     cAnimCreature* mpAnimCreature;                           // +0xb54
     uint32_t mFlags;                                         // +0xb58
@@ -5215,8 +5217,9 @@ public:
     int      mCurrentAnim;                                   // +0xe8c
 
     uint32_t InterruptAnimation(uint32_t animID, int slotArg, char pausePlayback);  // 0x00c12310 (cSPCreatureBase::InterruptAnimation)
-    uint32_t FUN_00c12410(const uint32_t* pMask, float range, char a3,
-                          char a4, char a5, char a6, char a7);
+    // SP::cSPCreatureBase::GetBestAttack (0x00c12410): the index of the best ability to use at `range`, or -1.
+    int GetBestAttack(const AbilityBits* typeBits, float range, bool ignoreCharge, bool ignoreCurrentAnim,
+                      bool ignoreMinRange, bool ignoreMaxRange, bool preferCloserRange);
 };
 // ---- items of slice s00c12310 end
 
@@ -10756,90 +10759,57 @@ uint32_t cSPCreatureBase_s00c1_2310::InterruptAnimation(uint32_t animID, int slo
 }
 
 // @ 0x00c12410
-uint32_t cSPCreatureBase_s00c1_2310::FUN_00c12410(const uint32_t* pMask, float range, char a3, char a4, char a5, char a6, char a7)
+int cSPCreatureBase_s00c1_2310::GetBestAttack(const AbilityBits* typeBits, float range, bool ignoreCharge,
+                                              bool ignoreCurrentAnim, bool ignoreMinRange, bool ignoreMaxRange,
+                                              bool preferCloserRange)
 {
-    float    scale;
-    float    bestDist;
-    uint32_t bestIndex;
-    float    limit;
-    float    dist;
-    uint32_t count;
-    float    bestScore;
+    if (!ignoreCurrentAnim && mCurrentAnim != -1)
+        return -1;
 
-    if (a4 == 0 && mCurrentAnim != -1)
-        return 0xffffffff;
+    const float rangeScale = FUN_00d38a30(0, this);
+    const uint32_t abilityCount = GetAbilityCount();
+    float bestScore = gNegOne;
+    int bestIndex = -1;
+    float bestDistance = gFLTMax;
+    for (uint32_t i = 0; i < abilityCount; ++i) {
+        const TargetSlot& state = mTargetSlots[i];
+        cTarget* ability = GetAbility(i);
+        if (typeBits != 0 && !typeBits->test(ability->mType))
+            continue;
+        if (ability->mState != 1 || ability->mFlag114)
+            continue;
+        if (!(ability->mMaxRange <= 0.0f || mMaxDistance >= ability->mMaxRange))
+            continue;
+        if (!(ignoreCharge || state.mValue >= gOne))
+            continue;
+        if (!(ignoreMaxRange || (ability->mRadiusB + ability->mRadiusA) * rangeScale >= range))
+            continue;
+        if (!ignoreMinRange) {
+            const float reach = gZeroPointTwo + range;
+            const bool upper = (mFlags >> 9) & 1;
+            if (!(reach >= ((TuningObj*)ability)->GetBound(upper)))
+                continue;
+        }
 
-    scale = FUN_00d38a30(0, this);
-    count = ((uint32_t (__thiscall*)(cSPCreatureBase_s00c1_2310*))
-             ((*(void***)(void*)this)[0xb0 / 4]))(this);
-    bestScore = gNegOne;
-    bestIndex = 0xffffffff;
-    bestDist = gFLTMax;
-
-    if (count > 0) {
-        uint32_t offset = 0;
-        uint32_t i = 0;
-        do {
-            TargetSlot* slot = (TargetSlot*)((char*)mTargetSlots + offset);
-            cTarget* target = ((cTarget* (__thiscall*)(cSPCreatureBase_s00c1_2310*, uint32_t))
-                               ((*(void***)(void*)this)[0xb4 / 4]))(this, i);
-
-            bool consider = true;
-            if (pMask) {
-                uint32_t type = (uint32_t)target->mType;
-                consider = type < 0x58 && (pMask[type >> 5] & (1u << (type & 31))) != 0;
+        const float score = ability->mScore;
+        if (score > 0.0f || ability->mType == 0x20) {
+            const float distance = Max(range - (ability->mRadiusB + ability->mRadiusA) * rangeScale, 0.0f);
+            bool better = false;
+            if (preferCloserRange) {
+                if (distance < bestDistance)
+                    better = true;
+                else if (distance - bestDistance < gEpsilon && score > bestScore)
+                    better = true;
+            } else if (score > bestScore) {
+                better = true;
             }
-            if (consider && target->mState != 1)
-                consider = false;
-            if (consider && target->mFlag114)
-                consider = false;
-            if (consider && !(0.0f >= target->mMaxRange) && !(mMaxDistance >= target->mMaxRange))
-                consider = false;
-            if (consider && a3 == 0 && !(slot->mValue >= gOne))
-                consider = false;
-            if (consider && a6 == 0 && !((target->mRadiusB + target->mRadiusA) * scale >= range))
-                consider = false;
-            if (consider && a5 == 0) {
-                limit = gZeroPointTwo;
-                limit += range;
-                bool flags = ((mFlags >> 9) & 1) != 0;
-                float reach = ((TuningObj*)target)->GetBound(flags);
-                if (limit < reach)
-                    consider = false;
+            if (better) {
+                bestDistance = distance;
+                bestIndex = i;
+                bestScore = score;
             }
-
-            if (consider) {
-                float score = target->mScore;
-                if (score > 0.0f || target->mType == 0x20) {
-                    float zero = 0.0f;
-                    dist = range - (target->mRadiusB + target->mRadiusA) * scale;
-                    float* pClamped = &zero;
-                    if (!(zero > dist))
-                        pClamped = &dist;
-                    float clamped = *pClamped;
-
-                    bool update = false;
-                    if (a7 != 0) {
-                        if (bestDist > clamped)
-                            update = true;
-                        else if (gEpsilon > clamped - bestDist && score > bestScore)
-                            update = true;
-                    } else if (score > bestScore) {
-                        update = true;
-                    }
-                    if (update) {
-                        bestDist = clamped;
-                        bestIndex = i;
-                        bestScore = score;
-                    }
-                }
-            }
-
-            offset += 0x10;
-            i++;
-        } while (i < count);
+        }
     }
-
     return bestIndex;
 }
 
