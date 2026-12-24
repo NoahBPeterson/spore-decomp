@@ -2,3 +2,4 @@
 ../src/game/SPAudio/eapdacoustics.cpp  ?control_objects_init@Eapd@Audio@EA@@YA_NXZ  00a51f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdacoustics.cpp  ?audio_objects_init@Eapd@Audio@EA@@YA_NXZ  00a52000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdacoustics.cpp  ?mtof@Eapd@Audio@EA@@YANM@Z  00a52020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdacoustics.cpp  ?x_acoustics_setup@Eapd@Audio@EA@@YA_NXZ  00a52570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

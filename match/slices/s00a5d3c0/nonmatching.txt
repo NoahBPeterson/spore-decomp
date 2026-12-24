@@ -1,5 +1,4 @@
 00a5d7f0 15 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; only the callee-saved register holding the object differs (ebx vs esi); replay rejects on the GetCurrentProcess import
-00a5d840 153 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same 64-bit elapsed-time arithmetic, outlet fan-out is scheduled differently (size 197 vs 183); replay rejects on the GetCurrentProcess import
 00a5dae0 176 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; outlet-count register (eax vs ecx) and the early load of the hung note are scheduled differently (size 194 vs 226); outlet_float/clock_free/freebytes unresolved
 00a5dbd0 166 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same flow, the two outlet loops and the tick allocation block are scheduled differently (size 253 vs 278); outlet_float/getbytes/clock_new/clock_delay unresolved
 00a5dcf0 132 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; same release loop, counter register and reload positions differ (size 184 vs 200); outlet_float/clock_free/freebytes unresolved

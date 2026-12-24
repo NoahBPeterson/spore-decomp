@@ -96,8 +96,8 @@ uint32 g_1675490;                // 0x01675490
 void __cdecl fx_array_resize_and_set(FXTableBase* self, uint32 a, uint32 b, int nf, const void* src);  // 0x00a62080
 void __cdecl fx_array_dump(FXTableBase* self);     // 0x00a620b0
 void __cdecl fx_array_fill(FXTableBase* self, float v);  // 0x00a620e0
-float __cdecl fx_array_max_abs(FXTableBase* self);  // 0x00a62120
-float __cdecl fx_array_sum_pos(FXTableBase* self);  // 0x00a62270
+void __cdecl fx_array_max_abs(FXTableBase* self, float f);  // 0x00a62120
+void __cdecl fx_array_sum_pos(FXTableBase* self);  // 0x00a62270
 void __cdecl fx_set_accum(FXTableBase* self, float v);  // 0x00a623f0
 // ---- items of slice s00a61f50 end
 
@@ -186,50 +186,43 @@ bool __cdecl fx_register_decal()
 }
 
 // @ 0x00a627d0
-static const float g_1485720 = 1.0f;      // 0x01485720 (1.0f)
-static const float g_13eb95c = 3.0f;      // 0x013eb95c (3.0f)
-extern const double g_14554f8;      // 0x014554f8 (1/6)
-
-static __forceinline void fx_decal_send(FXTableBase* self, float v)
+struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
+struct t_outlet_s { void* o_owner; void* o_next; t_outconnect* o_connections; };
+// Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
+static __forceinline void SendFloat(t_outlet_s* x, float f)
 {
-    void* p = *(void**)((char*)self + 0xc);
-    ++g_outletCount_167545c;
-    if (g_outletCount_167545c < 1000) {
-        for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
-            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)it + 4)), v);
-    }
+    if (++g_outletCount_167545c < 1000)
+        for (t_outconnect* oc = x->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);      // pd_float: sends f to the object
     --g_outletCount_167545c;
 }
 
-void __cdecl fx_decal_update(FXTableBase* self, float v)
+// Pure Data's tabread4_float: reads a table at a fractional index with four-point interpolation
+void __cdecl fx_decal_update(FXTableBase* self, float f)
 {
     FXTableBase* tbl = (FXTableBase*)EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&self->nameA, (EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c);
-    if (tbl == 0)
+    if (!tbl)
         return;
-    int n = tbl->count;
-    if (n < 4) {
-        fx_decal_send(self, 0.0f);
-        return;
+    const int npoints = tbl->count;
+    if (npoints < 4)
+        SendFloat(*(t_outlet_s**)&self->pad00[0xc], 0);
+    else if (f <= 1)
+        SendFloat(*(t_outlet_s**)&self->pad00[0xc], tbl->elems[1].value);
+    else if (f >= npoints - 2)
+        SendFloat(*(t_outlet_s**)&self->pad00[0xc], tbl->elems[npoints - 2].value);
+    else {
+        int n = (int)f;
+        if (n >= npoints - 2)
+            n = npoints - 3;
+        const FXElem* fp = tbl->elems + n;
+        const float frac = f - n;
+        const float a = fp[-1].value;
+        const float b = fp[0].value;
+        const float c = fp[1].value;
+        const float d = fp[2].value;
+        const float cminusb = c - b;
+        SendFloat(*(t_outlet_s**)&self->pad00[0xc], b + frac * (cminusb - 0.1666667f * (1. - frac) * ((d - a - 3.0f * cminusb) * frac + (d + 2.0f * a - 3.0f * b))));
     }
-    if (g_1485720 >= v) {
-        fx_decal_send(self, tbl->elems[1].value);
-        return;
-    }
-    int last = n - 2;
-    if (v >= (float)last) {
-        fx_decal_send(self, tbl->elems[last].value);
-        return;
-    }
-    int i = (int)v;
-    if (i >= last)
-        i = n - 3;
-    float t = v - (float)i;
-    float a = tbl->elems[i - 1].value;
-    float b = tbl->elems[i].value;
-    float d = tbl->elems[i + 2].value;
-    float e = tbl->elems[i + 1].value - b;
-    float r = b + t * (e - (1.0f - t) * (d + a * 2.0f - g_13eb95c * b + t * (d - a - g_13eb95c * e)) * g_14554f8);
-    fx_decal_send(self, r);
 }
 
 // @ 0x00a62a10

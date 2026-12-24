@@ -29,7 +29,7 @@ struct IAudioEmitter {
     virtual bool Init() = 0;                                      // +0x08
     virtual void Slot0C() = 0;                                    // +0x0c
     virtual bool Bind() = 0;                                      // +0x10
-    virtual bool Start(uint32_t a, uint32_t b) = 0;               // +0x14
+    virtual bool Start(double time) = 0;                          // +0x14
     virtual void Stop() = 0;                                      // +0x18
     virtual void SetPaused(char b) = 0;                           // +0x1c
     virtual void Slot20() = 0;                                    // +0x20
@@ -69,6 +69,16 @@ struct IAudioConfig {
     virtual bool GetRecords(uint32_t key, uint32_t* count, const AudioEmitterIdRecord** records) = 0;   // +0x4c
 };
 
+struct AudioModelSource {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void* CreateModel();                                  // +0xb8
+};
+
 struct IAudioSystem {
     void* vtbl;
     template <typename Fn>
@@ -86,7 +96,7 @@ struct IAudioSystem {
     }
     __forceinline void* CreateModel()
     {
-        return Slot<void*(__thiscall*)(void*)>(0xb8)(this);
+        return reinterpret_cast<AudioModelSource*>(this)->CreateModel();
     }
     __forceinline void SendMsg(uint32_t id, void* arg, uint32_t a, uint32_t b, uint32_t c)
     {
@@ -118,6 +128,15 @@ struct EmRef {
     T* p;
     EmRef() : p(0) {}
     ~EmRef() { if (p) p->Release(); }
+    T** AsParam()
+    {
+        if (p) {
+            T* const t = p;
+            p = 0;
+            t->Release();
+        }
+        return &p;
+    }
     void Reset()
     {
         T* t = p;
@@ -137,6 +156,7 @@ struct LerpChannel {
     float desired;
     float current;
     float rate;
+    void Reset(float f) { desired = current = f; rate = 0; }
 };
 
 void __cdecl opDelete(void* p) throw();  // 0xf47380 operator delete
@@ -170,11 +190,16 @@ class EmitterModelSoundView;
 
 struct EmBase4 {
     virtual void f0();
+    // the slots of IAudioEmitter, as far as the view overrides them here
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0C() = 0;
+    virtual bool Create() = 0;                                     // +0x10
+    virtual bool Start(double time) = 0;                           // +0x14
     __forceinline EmitterModelSoundView* Owner();
     bool Init();                                                  // 0xa37f20
     bool Shutdown();                                              // 0xa37fe0
     bool SetPaused(char b);                                       // 0xa38030
-    bool Start(uint32_t a, uint32_t b);                           // 0xa38080
     bool Stop();                                                  // 0xa381d0
     void SetFlags(uint32_t v);                                    // 0xa38290
     void SetConfiguration(IAudioConfig* cfg);                     // 0xa382c0
@@ -182,8 +207,6 @@ struct EmBase4 {
     bool SetData(uint32_t a, uint32_t b, uint32_t c);             // 0xa383b0
     void ReadTuningValues();                                      // 0xa383f0
     int  ShouldTick();                                            // 0xa38490
-    bool CreateEmitter(uint32_t key, void* p, IAudioEmitter** out); // 0xa38900
-    bool Create();                                                // 0xa38a50 (no stack arguments; the ids come from the configuration)
 };
 
 class EmitterModelSoundView : public EmIface0, public EmBase4, public EmRC {
@@ -212,6 +235,9 @@ public:
     EmitterModelSoundView();               // 0xa38c70
     virtual ~EmitterModelSoundView();      // 0xa38b30
     void Tick(uint32_t a, float dt);       // 0xa384d0 (this is the view itself, not EmBase4)
+    virtual bool Create();                 // 0xa38a50
+    bool CreateEmitter(uint32_t key, void* p, IAudioEmitter** out); // 0xa38900
+    virtual bool Start(double time);       // 0xa38080
     virtual void e0();
     virtual void f0();
 };
@@ -313,44 +339,43 @@ bool EmBase4::SetPaused(char b)
 }
 }}  // namespace SP::Audio
 
+namespace SP { namespace Audio {
+// Has the audio system call Tick, and notes that it does
+static __forceinline void StartTicking(EmitterModelSoundView* p)
+{
+    IAudioSystem* const at = GetSystemAT();
+    if (at) {
+        at->RegisterTickable(p);
+        p->mStateFlags |= 2;
+    }
+}
+} }
+
 // @ 0x00a38080
 namespace SP { namespace Audio {
-bool EmBase4::Start(uint32_t a, uint32_t b)
+bool EmitterModelSoundView::Start(double time)
 {
-    EmitterModelSoundView* self = Owner();
-    if (static_cast<uint8_t>(self->mStateFlags) & 0x40) {
-        char r = 1;
-        if (self->mEmitter1.p) r = self->mEmitter1.p->Start(a, b);
-        if (self->mEmitter2.p) {
-            if (self->mEmitter2.p->Start(a, b) && r) return true;
-            r = 0;
-        }
-        return r != 0;
+    if ((uint8_t)mStateFlags & 0x40) {
+        bool bStarted = true;
+        if (mEmitter1.p)
+            bStarted = mEmitter1.p->Start(time);
+        if (mEmitter2.p)
+            bStarted = mEmitter2.p->Start(time) && bStarted;
+        return bStarted;
     }
-    self->mStateFlags |= 0x40;
-    IAudioSystem* at = GetSystemAT();
-    if (at) {
-        at->RegisterTickable(self);
-        self->mStateFlags |= 2;
-    }
-    self->e0();
-    self->mLerp1A.desired = 0.0f;
-    self->mLerp1A.current = 0.0f;
-    self->mLerp1A.rate = 0.0f;
-    self->mLerp1B.desired = 0.0f;
-    self->mLerp1B.current = 0.0f;
-    self->mLerp1B.rate = 0.0f;
-    self->mLerp2A.desired = 0.0f;
-    self->mLerp2A.current = 0.0f;
-    self->mLerp2A.rate = 0.0f;
-    self->mLerp2B.desired = 0.0f;
-    self->mLerp2B.current = 0.0f;
-    self->mLerp2B.rate = 0.0f;
-    float c = gDefaultGain;
-    self->SetGain(c, c);
-
-    if (self->mEmitter1.p && !self->mEmitter1.p->Start(a, b)) return false;
-    if (self->mEmitter2.p && !self->mEmitter2.p->Start(a, b)) return false;
+    mStateFlags |= 0x40;
+    StartTicking(this);
+    e0();
+    mLerp1A.Reset(0);
+    mLerp1B.Reset(0);
+    mLerp2A.Reset(0);
+    mLerp2B.Reset(0);
+    const float f = 1000000.0f;
+    SetGain(f, f);
+    if (mEmitter1.p && !mEmitter1.p->Start(time))
+        return false;
+    if (mEmitter2.p && !mEmitter2.p->Start(time))
+        return false;
     return true;
 }
 }}  // namespace SP::Audio
@@ -532,9 +557,8 @@ void EmitterModelSoundView::Tick(uint32_t a, float dt)
 
 // @ 0x00a38900
 namespace SP { namespace Audio {
-bool EmBase4::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
+bool EmitterModelSoundView::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
 {
-    EmitterModelSoundView* self = Owner();
     IAudioSystem* sys;
     if (!out || !(sys = GetSystemAT())) return false;
 
@@ -546,12 +570,12 @@ bool EmBase4::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
     desc[1] = reinterpret_cast<void*>(0x1a527db);
     desc[2] = reinterpret_cast<void*>(0x21407ee);
     lref.p->SetDescriptor(desc);
-    void* ext = *reinterpret_cast<void**>(&self->mTuning.f3c);
-    lref.p->SetConfiguration(ext);
+    IAudioConfig* const pConfig = mConfig.p;
+    lref.p->SetConfiguration(pConfig);
     lref.p->SetFlagsOrModel(reinterpret_cast<uint32_t>(p));
     if (!lref.p->Init()) return false;
     if (!lref.p->Bind()) return false;
-    lref.p->SetLooping((*reinterpret_cast<uint32_t*>(&self->mConfig.p) & 0x100) == 0x100);
+    lref.p->SetLooping((mStateFlags & 0x100) == 0x100);
     lref.p->AddRef();
     *out = lref.p;
     return true;
@@ -560,28 +584,20 @@ bool EmBase4::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
 
 // @ 0x00a38a50
 namespace SP { namespace Audio {
-bool EmBase4::Create()
+bool EmitterModelSoundView::Create()
 {
-    EmitterModelSoundView* self = Owner();
     uint32_t count;
     const AudioEmitterIdRecord* records;
-    if (!self->mConfig.p->GetRecords(0x701ed91e, &count, &records))
+    if (!mConfig.p->GetRecords(0x701ed91e, &count, &records))
         return false;
-    if (count == 0) return false;
-
-    IAudioSystem* at = GetSystemAT();
-    self->mModel1 = at->CreateModel();
-    if (self->mEmitter1.p)
-        self->mEmitter1.Reset();
-    if (!CreateEmitter(records[0].mId, self->mModel1, &self->mEmitter1.p))
+    if (count == 0)
         return false;
-
+    mModel1 = GetSystemAT()->CreateModel();
+    if (!CreateEmitter(records[0].mId, mModel1, mEmitter1.AsParam()))
+        return false;
     if (count == 2) {
-        at = GetSystemAT();
-        self->mModel2 = at->CreateModel();
-        if (self->mEmitter2.p)
-            self->mEmitter2.Reset();
-        if (!CreateEmitter(records[1].mId, self->mModel2, &self->mEmitter2.p))
+        mModel2 = GetSystemAT()->CreateModel();
+        if (!CreateEmitter(records[1].mId, mModel2, mEmitter2.AsParam()))
             return false;
     }
     return true;

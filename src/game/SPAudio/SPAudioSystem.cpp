@@ -139,8 +139,8 @@ void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   
 void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
 void    __fastcall EA_CommandLine_dtor(void* self);                             // 0x005d7450 (EA::CommandLine::~CommandLine)
 bool    __fastcall cSystem_InitAT(void* self);                                  // 0x00a31170
-long    atol(const char*);
-char*   strchr(const char*, int);
+__declspec(dllimport) long  atol(const char*);
+__declspec(dllimport) char* strchr(const char*, int);
 void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 // 0x0094e920
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
@@ -160,7 +160,7 @@ inline void __cdecl operator delete(void*, void*) {}
 void  operator delete(void*);
 // matching placement delete (EASTL/EA new): lets a throwing constructor free the block
 void  operator delete(void*, const char*, int, int, int, int);
-void  operator delete[](void*);
+void  operator delete[](void*) throw();
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
@@ -367,7 +367,7 @@ struct AudioHashTable {
     PrimeRehashPolicy mRehashPolicy;
     uint32_t mAllocator;
 
-    void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
+    __declspec(noalias) void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
     void find(AudioHashIterator* out, const void* pKey);                 // 0x00645ed0
     AudioHashIterator hashFind(const uint32_t& key);                     // 0x00b41b30
     AudioHashIterator end() { return AudioHashIterator(mpBucketArray + mnBucketCount); }
@@ -464,7 +464,7 @@ struct FixedStringBase {
     int   mAllocator;
     char* mpLocal;
     FixedStringBase(char* buf) : mpLocal(buf) {}
-    ~FixedStringBase() { ((eastl::String8*)this)->assignRange(0, 0); }
+    ~FixedStringBase() { if (mpCapEnd - mpBegin > 1 && mpBegin && mpBegin != mpLocal) operator delete[](mpBegin); }
 };
 
 struct FixedString : FixedStringBase {
@@ -900,7 +900,7 @@ struct SoundMap {
     uint8_t      mRehashPolicy[0x0c];
     uint8_t      mAllocator[0x08];
 
-    iterator find(const unsigned int* pName) const;                   // 0x00b41b30
+    __declspec(noalias) iterator find(const unsigned int* pName) const;                   // 0x00b41b30
     iterator erase(iterator position);                                // 0x00a443c0
     bool isEnd(const iterator& it) const {
         return mpBucketArray[mnBucketCount] == it.mpNode;
@@ -1648,21 +1648,27 @@ struct SymData {
     uint16_t  mLength;     // +0x12
 };
 
-struct AudioListNode {
+struct AudioListLink {
+    AudioListLink* mpNext;
+    AudioListLink* mpPrev;
+};
+
+struct AudioListBase {
     virtual void vs0(); virtual void vs1(); virtual void vs2(); virtual void vs3();
     virtual void vs4(); virtual void vs5(); virtual void vs6(); virtual void vs7();
     virtual bool Vfn8(uint32_t a, uint32_t b);             // vtable +0x20
     virtual void vs9(); virtual void vs10(); virtual void vs11(); virtual void vs12();
     virtual void vs13(); virtual void vs14(); virtual void vs15(); virtual void vs16();
     virtual uint32_t Vfn17();                              // vtable +0x44
+    char            pad04[0x10 - 4];                       // +0x4..+0xf
+};
+
+struct AudioListNode : AudioListBase, AudioListLink {      // link at +0x10
     bool     Predicate();                                  // 0x00ef6410, thiscall
     float    ReadValueA();                                 // 0x00a1af70
     uint32_t ReadValueB();                                 // 0x00a1ad80
     uint32_t ReadValueC();                                 // 0x00a1ad90
     float    ReadValueD();                                 // 0x00a1adb0
-    char            pad04[0x10 - 4];                       // +0x4..+0xf
-    AudioListNode*  mpListEnd;                             // +0x10
-    AudioListNode*  mpNext;                                // +0x14
 };
 
 struct AudioPrimitive {
@@ -1675,6 +1681,24 @@ struct PrimHashNode {
     uint32_t        mKey;                                  // +0x0
     AudioPrimitive* mpValue;                               // +0x4
     PrimHashNode*   mpNext;                                // +0x8
+};
+
+struct PrimMapIter {
+    PrimHashNode*  mpNode;
+    PrimHashNode** mpBucket;
+    explicit PrimMapIter(PrimHashNode** b) : mpNode(*b), mpBucket(b) {}
+    void IncrementBucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    PrimMapIter& operator++() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; return *this; }
+    PrimHashNode* operator->() const { return mpNode; }
+    bool operator!=(const PrimMapIter& o) const { return mpNode != o.mpNode; }
+};
+
+struct PrimMap {
+    uint32_t       mPolicy;                                // +0x0
+    PrimHashNode** mpBucketArray;                          // +0x4
+    uint32_t       mnBucketCount;                          // +0x8
+    PrimMapIter begin() { PrimMapIter i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    PrimMapIter end() { return PrimMapIter(mpBucketArray + mnBucketCount); }
 };
 
 struct PrimHashIter { PrimHashNode* mpNode; PrimHashNode** mpBucket; };
@@ -1796,13 +1820,12 @@ struct cSystemTuning {                          // SP::Audio::cSystem
     uint32_t mIndex200;                         // +0x200
     char   pad204[0x210 - 0x204];
     float  mFloat210;                           // +0x210
-    char   pad214[0x23e8 - 0x214];
-    PrimHashNode** mpTable23e8;                     // +0x23e8
-    uint32_t mTableIdx23ec;                     // +0x23ec
+    char   pad214[0x23e4 - 0x214];
+    PrimMap mPolyphony;                         // +0x23e4
     char   pad23f0[0x119bb8 - 0x23f0];
     PrimHashTable mGlyphHash119bb8;             // +0x119bb8
-    char   pad119bc4[0x157428 - 0x119bc4];
-    AudioListNode mList157428;                  // +0x157428
+    char   pad119bc4[0x157438 - 0x119bc4];
+    AudioListLink mSounds;                      // +0x157438
     char   pad157440[0x157c60 - 0x157440];
     AudioListNode mObj157c60;                   // +0x157c60
     char   pad157c78[0x158f48 - 0x157c78];
@@ -1954,43 +1977,47 @@ void SP::cSystemTuning::NotifyTimeChange(float a, float b) {
     FUN_00a32f20(a, b);
 }
 
+namespace SP {
+// The object that holds a list link, or null for a null link
+static __forceinline AudioListNode* ToNode(AudioListLink* p) { return static_cast<AudioListNode*>(p); }
+}
+
 // @ 0x00a43190
 bool SP::cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
-    if (out == 0) return false;
-    float best = 0.0f;
+    if (!out)
+        return false;
+    float best = 0;
     float cur = sel->m10;
     AudioListNode* found = 0;
-    AudioListNode* node = &mList157428;
-    AudioListNode* end = mList157428.mpListEnd;
-    if (node != end) {
-        do {
-            node = node->mpNext;
-            if (node->Predicate()) continue;
-            if (node->Vfn8(0xffffffff, 0)) continue;
-            if (node->ReadValueA() > sel->m10) continue;
-            if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14) continue;
-            if (!(sel->m28 < sel->m2c) && node->Vfn17() != sel->m14) continue;
-            if (!(sel->m34 < sel->m38) && node->ReadValueB() != sel->m30) continue;
-            if (!(sel->m40 < sel->m44) && node->ReadValueC() != sel->m3c) continue;
-            float f = node->ReadValueD();
-            if (f < best) {
-                if (cur <= node->ReadValueA()) continue;
-            } else {
-                if (cur < node->ReadValueA()) {
-                    if (cur <= node->ReadValueA()) continue;
-                }
-            }
+    AudioListNode* node = ToNode(&mSounds);
+    AudioListNode* const first = ToNode(mSounds.mpNext);
+    while (node != first) {
+        node = ToNode(node->mpPrev);
+        if (node->Predicate())
+            continue;
+        if (node->Vfn8(0xffffffff, 0))
+            continue;
+        if (node->ReadValueA() > sel->m10)
+            continue;
+        if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14)
+            continue;
+        if (sel->m28 >= sel->m2c && node->Vfn17() != sel->m14)
+            continue;
+        if (sel->m34 >= sel->m38 && node->ReadValueB() != sel->m30)
+            continue;
+        if (sel->m40 >= sel->m44 && node->ReadValueC() != sel->m3c)
+            continue;
+        if ((node->ReadValueD() >= best && node->ReadValueA() <= cur) || node->ReadValueA() < cur) {
             best = node->ReadValueD();
             cur = node->ReadValueA();
             found = node;
-        } while (node != end);
+        }
     }
-    if (found != 0) {
-        *out = found;
-        found->vs0();
-        return true;
-    }
-    return false;
+    if (!found)
+        return false;
+    *out = found;
+    found->vs0();
+    return true;
 }
 
 // @ 0x00a43300
@@ -2179,25 +2206,11 @@ void SP::cSystemTuning::SetProperty(uint32_t id, float v) {
 
 // @ 0x00a439b0
 void SP::cSystemTuning::ApplyPolyphonySettings() {
-    EAPDSystemTuning* sys = EAPDSystemTuning::GetSingletonPtr();
-    if (!sys) return;
-    PrimHashNode** bucket = mpTable23e8;
-    PrimHashNode* node = *bucket;
-    if (node == 0) {
-        do {
-            ++bucket;
-        } while (*bucket == 0);
-        node = *bucket;
-    }
-    PrimHashNode* end = (PrimHashNode*)mpTable23e8[mTableIdx23ec];
-    while (node != end) {
-        AudioPrimitive* p = node->mpValue;
-        float f = p->vfn7();
-        sys->vfn17(node->mKey, f);
-        node = node->mpNext;
-        while (node == 0) {
-            ++bucket;
-            node = *bucket;
+    EAPDSystemTuning* const sys = EAPDSystemTuning::GetSingletonPtr();
+    if (sys) {
+        for (PrimMapIter it = mPolyphony.begin(), itEnd = mPolyphony.end(); it != itEnd; ++it) {
+            const uint32_t id = it->mKey;
+            sys->vfn17(id, it->mpValue->vfn7());
         }
     }
 }
@@ -2604,37 +2617,38 @@ void EapdSystemData::SetListener(const EapdGroupParam* pGroup)
     }
 }
 
+// The value of a curve at x, linear between its points
+static __forceinline float Interpolate(float* const& pValues, const int& nValues, double x)
+{
+    double dIntPart;
+    const double dFraction = modf(x, &dIntPart);
+    const int nIndex = (int)dIntPart;
+    if (nIndex < nValues - 1)
+        return (float)(pValues[nIndex] + (pValues[nIndex + 1] - pValues[nIndex]) * dFraction);
+    return pValues[nValues - 1];
+}
+
 // @ 0x00a44290
 float EapdSystemData::GetCurveValue(unsigned int name)
 {
-    SoundMap::iterator it = mCurves.find(&name);
-    if (mCurves.isEnd(it))
-        return 0.0f;
-
-    SoundMap::Node* pNode = it.mpNode;
+    SoundMap& map = mCurves;
+    SoundMap::Node* pNode;
+    {
+        const SoundMap::iterator it = map.find(&name);
+        pNode = it.mpNode;
+    }
+    if (pNode == map.mpBucketArray[map.mnBucketCount])
+        return 0;
     if (!pNode->mpConfig)
-        return 0.0f;
-
+        return 0;
     float* pValues;
     int nValues;
     if (!SP::GetPropertyAsFloatArray(pNode->mpConfig, 0xe888e2af, &nValues, &pValues))
-        return 0.0f;
-
-    double dIntPart;
-    double dFraction = modf((EA::Audio::GetCurrentVolume() - pNode->mf10) * pNode->mf18,
-                            &dIntPart);
-    int nIndex = (int)dIntPart;
-
-    float fValue;
-    if (nIndex < nValues - 1)
-        fValue = (float)(pValues[nIndex] +
-                         (pValues[nIndex + 1] - pValues[nIndex]) * dFraction);
-    else
-        fValue = pValues[nValues - 1];
-
-    if (pNode->mf20 != 0.0f)
-        fValue = pNode->mf20 * fValue;
-    if (pNode->mf1c != 0.0f)
+        return 0;
+    float fValue = Interpolate(pValues, nValues, (EA::Audio::GetCurrentVolume() - pNode->mf10) * pNode->mf18);
+    if (pNode->mf20 != 0)
+        fValue *= pNode->mf20;
+    if (pNode->mf1c != 0)
         fValue = (float)pow(fValue, pNode->mf1c);
     return fValue;
 }
@@ -3215,47 +3229,51 @@ bool AudioEngineAT_00a45130::InitAT()
     return true;
 }
 
+// AutoRefCount::AsPPVoidParam: releases the object, then gives its address to be filled in
+static __forceinline void** AsParam(NodeObject*& p)
+{
+    if (p) {
+        NodeObject* const pOld = p;
+        p = 0;
+        pOld->Release();
+    }
+    return (void**)&p;
+}
+
+// Reads a property of the given type, leaving the value alone when it is missing
+static __forceinline void ReadUint(NodeObject* p, uint32_t id, uint32_t& value)
+{
+    PropertyValue* prop;
+    if (p && p->GetProperty(id, (void**)&prop) && prop->mType == 10)
+        value = *((EA::Variant*)prop)->GetUint32();
+}
+
+static __forceinline void ReadFloat(NodeObject* p, uint32_t id, float& value)
+{
+    PropertyValue* prop;
+    if (p && p->GetProperty(id, (void**)&prop) && prop->mType == 0xd)
+        value = *((EA::Variant*)prop)->GetFloat();
+}
+
 // @ 0x00a45610
 void cAudioSystem::UpdateCurve(int a, int b)
 {
     AudioHashTable& t = mSystem.mPlaying;
     AudioHashIterator it;
     t.hashFind(&it, &a);
-    SoundNode* node = (SoundNode*)it.mpNode;
+    SoundNode* const node = (SoundNode*)it.mpNode;
     if (node != (SoundNode*)t.mpBucketArray[t.mnBucketCount]) {
         node->mValue08 = b;
         node->mTimestamp10 = FUN_00a41fc0();
-        int keybuf[3];
-        keybuf[0] = node->mValue08;
-        keybuf[1] = 0xb1b104;
-        keybuf[2] = 0x61ad433;
-        DbgObject* dbg = Eapd_Debug_ObjectError();
-        NodeObject* old = node->mpObject;
-        if (old) {
-            node->mpObject = 0;
-            old->Release();
-        }
-        bool ok = dbg->CreateObject(keybuf, (void**)&node->mpObject, 0, 0, 0, 0);
-        if (!ok) {
-            UnregisterCurve(a);
-        } else {
+        const EA::ResourceMan::Key key(node->mValue08, 0xb1b104, 0x61ad433);
+        if (Eapd_Debug_ObjectError()->CreateObject((int*)&key, AsParam(node->mpObject), 0, 0, 0, 0)) {
             uint32_t n = 0x46;
-            PropertyValue* prop = 0;
-            if (node->mpObject &&
-                node->mpObject->GetProperty(0x332c289d, (void**)&prop) &&
-                prop->mType == 10)
-                n = *((EA::Variant*)prop)->GetUint32();
-            float f = (float)n;
-            node->mRate = 1.0f / (f * 0.001f);
-            if (node->mpObject &&
-                node->mpObject->GetProperty(0xf61ba344, (void**)&prop) &&
-                prop->mType == 0xd)
-                node->mPitch = *((EA::Variant*)prop)->GetFloat();
-            if (node->mpObject &&
-                node->mpObject->GetProperty(0xce5935c5, (void**)&prop) &&
-                prop->mType == 0xd)
-                node->mVolume = *((EA::Variant*)prop)->GetFloat();
-        }
+            ReadUint(node->mpObject, 0x332c289d, n);
+            node->mRate = 1.0f / (n * 0.001f);
+            ReadFloat(node->mpObject, 0xf61ba344, node->mPitch);
+            ReadFloat(node->mpObject, 0xce5935c5, node->mVolume);
+        } else
+            UnregisterCurve(a);
     }
 }
 
@@ -3313,25 +3331,34 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
     ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
 }
 
+extern "C" unsigned int strlen(const char*);
+#pragma intrinsic(strlen)
+
+// htons
+static __forceinline uint16_t Swap16(const uint16_t& x) { return (uint16_t)((x << 8) | (x >> 8)); }
+
+// An IPv4 address in the space of a sockaddr_in6; the port is in network order
+struct SocketAddress {
+    uint16_t mFamily;
+    uint16_t mPort;
+    uint32_t mAddress;
+    uint32_t mReserved[5];
+    SocketAddress(uint32_t a, uint16_t p) : mFamily(2), mPort(p), mAddress(a) {}
+};
+
 // @ 0x00a458b0
 void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
 {
-    if (mSystem.mpSocket == 0) return;
-    char* colon = strchr(hostPort, ':');
-    if (!colon || colon == hostPort || colon[1] == 0) return;
-    FixedString str(hostPort, (int)(colon - hostPort));
-    uint32_t addr = Sockets_LookupName(str.mpBegin, -1);
-    long port = atol(colon + 1);
-    struct { uint16_t family; uint16_t port; uint32_t addr; } sa;
-    sa.family = 2;
-    sa.port = (uint16_t)(((uint16_t)port << 8) | ((uint16_t)port >> 8));
-    sa.addr = addr;
-    int n = 0;
-    while (msg[n]) n++;
-    mSystem.mpSocket->mSub80.SendTo(msg, n + 1, &sa, 0);
-    if (str.mpBegin != 0 && (int)(str.mpCapEnd - str.mpBegin) > 1 && str.mpBegin != str.mBuf) {
-        operator delete[](str.mpBegin);
-    }
+    DatagramSocketObj* const pSocket = mSystem.mpSocket;
+    if (!pSocket)
+        return;
+    char* const colon = strchr(hostPort, ':');
+    if (!colon || colon == hostPort || !colon[1])
+        return;
+    FixedString str(hostPort, colon - hostPort);
+    const uint32_t nAddress = Sockets_LookupName(str.mpBegin, -1);
+    const SocketAddress address(nAddress, Swap16((uint16_t)atol(colon + 1)));
+    mSystem.mpSocket->mSub80.SendTo(msg, strlen(msg), (void*)&address, 0);
 }
 
 struct Zero_00a459d0 {

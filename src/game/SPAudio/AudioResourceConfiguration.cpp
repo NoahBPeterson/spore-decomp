@@ -256,6 +256,14 @@ static __forceinline bool KeyLess(const EA::ResourceMan::Key& a, const EA::Resou
     return a.mType < b.mType;
 }
 
+// eastl::copy
+template <typename T> static __forceinline T* CopyRange(T* first, T* last, T* result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+
 // Scoped helpers matching retail RAII idioms.
 struct ScopedMutexLock {
     EA::Thread::Mutex* mpMutex;
@@ -847,56 +855,47 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
 }
 
 // @ 0x00a18470
-void SetDifferenceKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
-                       EA::ResourceMan::Key* first2, EA::ResourceMan::Key* last2,
-                       EA::ResourceMan::Key* out)
+// eastl::set_difference: the keys of the first sorted range that are not in the second
+EA::ResourceMan::Key* SetDifferenceKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
+                                        EA::ResourceMan::Key* first2, EA::ResourceMan::Key* last2,
+                                        EA::ResourceMan::Key* result)
 {
     while (first1 != last1 && first2 != last2) {
         if (KeyLess(*first1, *first2)) {
-            *out = *first1;
+            *result = *first1;
             ++first1;
-            ++out;
-        } else {
-            if (!KeyLess(*first2, *first1)) ++first1;
+            ++result;
+        } else if (KeyLess(*first2, *first1))
+            ++first2;
+        else {
+            ++first1;
             ++first2;
         }
     }
-    while (first1 != last1) {
-        *out = *first1;
-        ++first1;
-        ++out;
-    }
+    return CopyRange(first1, last1, result);
 }
 
 // @ 0x00a18520
-void SetUnionKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
-                  EA::ResourceMan::Key* first2, EA::ResourceMan::Key* last2,
-                  EA::ResourceMan::Key* out)
+// eastl::set_union: the keys of two sorted ranges, those in both once
+EA::ResourceMan::Key* SetUnionKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
+                                   EA::ResourceMan::Key* first2, EA::ResourceMan::Key* last2,
+                                   EA::ResourceMan::Key* result)
 {
     while (first1 != last1 && first2 != last2) {
         if (KeyLess(*first1, *first2)) {
-            *out = *first1;
+            *result = *first1;
             ++first1;
         } else if (KeyLess(*first2, *first1)) {
-            *out = *first2;
+            *result = *first2;
             ++first2;
         } else {
-            *out = *first1;
+            *result = *first1;
             ++first1;
             ++first2;
         }
-        ++out;
+        ++result;
     }
-    while (first1 != last1) {
-        *out = *first1;
-        ++first1;
-        ++out;
-    }
-    while (first2 != last2) {
-        *out = *first2;
-        ++first2;
-        ++out;
-    }
+    return CopyRange(first2, last2, CopyRange(first1, last1, result));
 }
 
 struct PropPairRange_local {

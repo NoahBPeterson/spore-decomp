@@ -7,6 +7,7 @@ extern "C" char g_1403934[];
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
+#include <math.h>
 #include <string.h>
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -84,10 +85,10 @@ namespace Eapd {
 extern t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
-EA::Audio::Eapd::t_class* gpTableClass;            // 0x01675838
+EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x01675838
 }
 namespace Eapd {
-EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x0167583c
+EA::Audio::Eapd::t_class* gpTableClass;            // 0x0167583c
 }
 namespace Eapd {
 extern t_symbol gEmptySymbol;            // 0x0167589c
@@ -105,7 +106,7 @@ namespace Eapd {
 t_symbol sRandWeighted;           // 0x01675854
 }
 namespace Eapd {
-uint     gOutletCount;            // 0x0167545c
+int      gOutletCount;            // 0x0167545c
 }
 namespace Eapd {
 const float kfOne    = 1.0f;      // 0x01485720
@@ -164,7 +165,8 @@ namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
 }
 namespace Eapd {
-int   menu_float(TX* x, float f);                                     // 0x00a619e0
+struct t_menu;
+bool  menu_float(t_menu* x, float f);                                 // 0x00a619e0
 }
 namespace Eapd {
 bool  menu_list(TX* x, t_symbol s, int argc, t_atom* argv);           // 0x00a61ad0
@@ -176,7 +178,8 @@ namespace Eapd {
 void  menu_clear(TX* x);                                              // 0x00a61b50
 }
 namespace Eapd {
-void* table_new(void* a, void* b, int argc, t_atom* argv);            // 0x00a61c20
+struct t_menuatom;
+void* table_new(t_symbol s, int argc, t_menuatom* argv);            // 0x00a61c20
 }
 namespace Eapd {
 void  table_free(void* x);                                            // 0x00a61e50
@@ -1013,39 +1016,42 @@ void menu_free(TX* x)
 
 // @ 0x00a619e0
 namespace Eapd {
-int menu_float(TX* x, float f)
+struct t_menuatom { int a_type; float a_float; const char* a_name; };      // 12 bytes: a float, or a symbol's hash and name
+struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
+struct t_menuoutlet { void* o_owner; void* o_next; t_outconnect* o_connections; };
+struct t_menu {
+    char          pad00[0x28];
+    t_menuoutlet* x_outatom;      // +0x28: the chosen atom
+    t_menuoutlet* x_outindex;     // +0x2c: its index
+    int           x_natoms;       // +0x30
+    int           x_size;         // +0x34
+    t_menuatom*   x_atoms;        // +0x38
+};
+
+// Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
+static __forceinline void SendFloat(t_menuoutlet* x, float f)
 {
-    int idx = (int)f;
-    byte ok = 0;
-    if (idx < 0)
-        return ok;
-    if (*(int*)((char*)x + 0x30) <= idx)
-        return ok;
-    void** o = (void**)*(void**)((char*)x + 0x2c);
-    gOutletCount++;
-    if (gOutletCount < 1000) {
-        while (o != 0) {
-            outlet_float((t_outlet*)o[1], (float)idx);
-            o = (void**)*o;
-        }
+    if (++gOutletCount < 1000)
+        for (t_outconnect* oc = x->o_connections; oc; oc = oc->oc_next)
+            outlet_float((t_outlet*)oc->oc_to, f);      // pd_float: sends f to the object
+    --gOutletCount;
+}
+
+// Sends the index, then the atom stored there
+bool menu_float(t_menu* x, float f)
+{
+    bool bOk = false;
+    const int i = (int)f;
+    if (i >= 0 && x->x_natoms > i) {
+        SendFloat(x->x_outindex, (float)i);
+        t_menuatom& a = x->x_atoms[i];
+        if (a.a_type == 1)
+            SendFloat(x->x_outatom, a.a_float);
+        else
+            EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)x->x_outatom, *(EA::Audio::Eapd::t_symbol*)&a.a_float);
+        bOk = true;
     }
-    gOutletCount--;
-    char* e = (char*)(*(int*)((char*)x + 0x38) + idx * 0xc);
-    if (*(int*)e == 1) {
-        float v = *(float*)(e + 4);
-        void** s = (void**)*(void**)((char*)x + 0x28);
-        gOutletCount++;
-        if (gOutletCount < 1000) {
-            while (s != 0) {
-                outlet_float((t_outlet*)s[1], v);
-                s = (void**)*s;
-            }
-        }
-        gOutletCount--;
-        return 1;
-    }
-    EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)*(void**)((char*)x + 0x28), *(EA::Audio::Eapd::t_symbol*)(e + 4));
-    return 1;
+    return bOk;
 }
 }  // namespace Eapd
 
@@ -1093,82 +1099,62 @@ void menu_clear(TX* x)
 
 // @ 0x00a61c20
 namespace Eapd {
-void* table_new(void* a1, void* a2, int argc, t_atom* argv)
+struct t_table {
+    char        pad00[0x28];
+    t_symbol    x_name;           // +0x28
+    int         x_size;           // +0x30
+    int         x_maxsize;        // +0x34
+    t_menuatom* x_atoms;          // +0x38
+    EA::Random::RandomLinearCongruential x_random;      // +0x3c: only a weighted random table has it
+};
+
+static __forceinline void Unbind(void* x, t_symbol s) { sys_vgui_00a671b0((uint)x, s.mHash, (uint)s.mpName); }
+
+// A named table of atoms, all 0 at first; also answers to the shared table symbol
+void* table_new(t_symbol s, int argc, t_menuatom* argv)
 {
-    if (argc > 3)
-        return 0;
-    bool randW = (a1 == (void*)sRandWeighted.mHash);
-    t_symbol sym7 = gEmptySymbol;
-    int val1 = 1;
-    int val2 = 1;
-    t_symbol symC = gEmptySymbol;
-    if (argc > 0) {
-        if (*(int*)argv == 2) {
-            sym7 = *(t_symbol*)((char*)argv + 8);
-            symC = *(t_symbol*)((char*)argv + 4);
+    t_table* x = 0;
+    if (argc <= 3) {
+        const bool bWeighted = s.mHash == sRandWeighted.mHash;
+        t_symbol name = gEmptySymbol;
+        int size = 1, maxsize = 1, i = 0;
+        // optional arguments: a name, the size, and the maximum size (the size if missing)
+        if (i < argc && argv[i].a_type == 2)
+            name = *(const t_symbol*)&argv[i++].a_float;
+        if (i < argc && argv[i].a_type == 1) {
+            const float f = argv[i++].a_float;
+            size = maxsize = (int)(f < kfOne ? kfOne : f);
         }
-        int k = (*(int*)argv == 2) ? 1 : 0;
-        if (k < argc) {
-            int* e = (int*)((char*)argv + k * 0xc);
-            if (*e == 1) {
-                float f = *(float*)((char*)argv + k * 0xc + 4);
-                k++;
-                if (f < kfOne)
-                    f = kfOne;
-                val1 = (int)f;
-            }
-            if (k < argc) {
-                e = (int*)((char*)argv + k * 0xc);
-                if (*e == 1) {
-                    float f = *(float*)((char*)argv + k * 0xc + 4);
-                    k++;
-                    if (f < kfOne)
-                        f = kfOne;
-                    val2 = (int)f;
+        if (i < argc && argv[i].a_type == 1) {
+            const float f = argv[i++].a_float;
+            maxsize = (int)(f < kfOne ? kfOne : f);
+        }
+        if (i >= argc && (gEmptySymbol.mHash == name.mHash || !EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&name, gpTableClass)) && size <= maxsize) {
+            t_menuatom* atoms = (t_menuatom*)EA::Audio::Eapd::getbytes(maxsize * sizeof(t_menuatom), "EAPd/t_table_atoms");
+            if (atoms) {
+                for (int k = 0; k < maxsize; k++) {
+                    atoms[k].a_type = 1;
+                    atoms[k].a_float = 0;
                 }
-                if (k < argc)
-                    return 0;
+                x = (t_table*)(bWeighted ? EA::Audio::Eapd::pd_new(gpRandWeightedClass) : EA::Audio::Eapd::pd_new(gpTableClass));
+                if (x && outlet_new(x, gFloatSymbol)) {
+                    x->x_name = name;
+                    x->x_size = size;
+                    x->x_maxsize = maxsize;
+                    x->x_atoms = atoms;
+                    if (bWeighted)
+                        x->x_random.SetSeed(GetRandomSeed());
+                    if (gEmptySymbol.mHash != x->x_name.mHash)
+                        pd_bind(x, x->x_name);
+                    void* pThing = EapdBindRemove(sHashA);
+                    if (pThing)
+                        Unbind(pThing, sHashA);
+                    pd_bind(x, sHashA);
+                } else
+                    EA::Audio::Eapd::freebytes(atoms, maxsize * 4);
             }
         }
     }
-    if (sym7.mHash != gEmptySymbol.mHash) {
-        if (EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&sym7, gpTableClass) != 0)
-            return 0;
-    }
-    if (val1 > val2)
-        return 0;
-    void* buf = EA::Audio::Eapd::getbytes(val2 * 0xc, "EAPd/t_table_atoms");
-    if (buf == 0)
-        return 0;
-    char* p = (char*)buf;
-    for (int i = val2; i > 0; i--) {
-        *(int*)p = 1;
-        *(float*)(p + 4) = 0.0f;
-        p += 0xc;
-    }
-    EA::Audio::Eapd::t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
-    TX* x = (TX*)EA::Audio::Eapd::pd_new(cls);
-    if (x == 0) {
-        EA::Audio::Eapd::freebytes(buf, val2 * 4);
-        return x;
-    }
-    if (outlet_new(x, gFloatSymbol) == 0) {
-        EA::Audio::Eapd::freebytes(buf, val2 * 4);
-        return x;
-    }
-    *(t_symbol*)((char*)x + 0x28) = sym7;
-    *(t_symbol*)((char*)x + 0x2c) = symC;
-    *(int*)((char*)x + 0x30) = val1;
-    *(int*)((char*)x + 0x34) = val2;
-    *(void**)((char*)x + 0x38) = buf;
-    if (randW)
-        ((EA::Random::RandomLinearCongruential*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
-    if (sym7.mHash != gEmptySymbol.mHash)
-        pd_bind(x, *(t_symbol*)((char*)x + 0x28));
-    void* r = EapdBindRemove(sHashA);
-    if (r != 0)
-        sys_vgui_00a671b0((uint)r, sHashA.mHash, (uint)sHashA.mpName);
-    pd_bind(x, sHashA);
     return x;
 }
 }  // namespace Eapd
@@ -1222,21 +1208,17 @@ void table_float(TX* x, float f)
 }  // namespace Eapd
 
 // @ 0x00a61f50
-void __cdecl fx_array_set_range(FXTableBase* self, int start, int end, const void* src)
+// Copies count atoms into the table from index start; anything that is not a float becomes 0
+void __cdecl fx_array_set_range(FXTableBase* self, int start, int count, const void* src)
 {
-    int count = end - start;
-    if (start < 0)
-        return;
-    if (self->count < end)
-        return;
-    FUN_011e0744((char*)self->elems + start * 0xc, src, count * 0xc);
-    if (start >= end)
-        return;
-    for (int i = start; i < end; ++i) {
-        FXElem* e = (FXElem*)((char*)self->elems + i * 0xc);
-        if (e->state != 1) {
-            e->state = 1;
-            e->value = 0.0f;
+    const int end = start + count;
+    if (start >= 0 && self->count >= end) {
+        FUN_011e0744(&self->elems[start], src, count * sizeof(FXElem));
+        for (int i = start; i < end; i++) {
+            if (self->elems[i].state != 1) {
+                self->elems[i].state = 1;
+                self->elems[i].value = 0;
+            }
         }
     }
 }
@@ -1271,62 +1253,47 @@ void __cdecl fx_array_fill(FXTableBase* self, float v)
 }
 
 // @ 0x00a62120
-float __cdecl fx_array_max_abs(FXTableBase* self)
+// The table's "normalize" message: scales the values so that the largest magnitude becomes f
+void __cdecl fx_array_max_abs(FXTableBase* self, float f)
 {
-    float best = 0.0f;
-    int i = 0;
-    int n = self->count;
-    for (; i + 4 <= n; i += 4) {
-        float a0 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 0) * 0xc + 4));
-        float a1 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 1) * 0xc + 4));
-        float a2 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 2) * 0xc + 4));
-        float a3 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 3) * 0xc + 4));
-        if (best <= a0) best = a0;
-        if (best <= a1) best = a1;
-        if (best <= a2) best = a2;
-        if (best <= a3) best = a3;
+    float fMax = 0;
+    for (int i = 0; i < self->count; i++) {
+        const float a = fabsf(self->elems[i].value);
+        if (a > fMax)
+            fMax = a;
     }
-    for (; i < n; ++i) {
-        float a = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + i * 0xc + 4));
-        if (best <= a) best = a;
-    }
-    self->accum = best;
-    return best;
+    const float fScale = fabsf(f) / fMax;
+    for (int i = 0; i < self->count; i++)
+        self->elems[i].value *= fScale;
 }
 
 // @ 0x00a62270
-float __cdecl fx_array_sum_pos(FXTableBase* self)
+struct UnitRandom { float Next(); };      // 0x00a68fe0: the random generator's next number, 0 to 1
+
+// The weighted random table's bang: sends an index picked with its value as weight, or any index when no value is positive
+void __cdecl fx_array_sum_pos(FXTableBase* self)
 {
-    float total = 0.0f;
-    int i = 0;
-    int n = self->count;
-    for (; i + 4 <= n; i += 4) {
-        float v0 = *(float*)((char*)self->elems + (i + 0) * 0xc + 4);
-        float v1 = *(float*)((char*)self->elems + (i + 1) * 0xc + 4);
-        float v2 = *(float*)((char*)self->elems + (i + 2) * 0xc + 4);
-        float v3 = *(float*)((char*)self->elems + (i + 3) * 0xc + 4);
-        if (v0 > 0.0f) total += v0;
-        if (v1 > 0.0f) total += v1;
-        if (v2 > 0.0f) total += v2;
-        if (v3 > 0.0f) total += v3;
+    float fTotal = 0;
+    float f = -1;
+    for (int i = 0; i < self->count; i++) {
+        if (self->elems[i].value > 0)
+            fTotal += self->elems[i].value;
     }
-    for (; i < n; ++i) {
-        float v = *(float*)((char*)self->elems + i * 0xc + 4);
-        if (v > 0.0f) total += v;
-    }
-    if (total > 0.0f) {
-        total = FUN_00a68fe0(self, total);
-        total = total * *(float*)&self;  // scaled by the component's rate
-        if (total >= 0.0f) {
-            ++g_refDepth_167545c;
-            if (g_refDepth_167545c < 1000) {
-                for (void* it = *(void**)((char*)self + 8); it != 0; it = *(void**)it)
-                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)it, total);
+    if (fTotal > 0) {
+        float r = ((UnitRandom*)&self->accum)->Next() * fTotal;
+        for (int i = 0; i < self->count; i++) {
+            const float v = self->elems[i].value;
+            if (v > r) {
+                f = (float)i;
+                break;
             }
-            --g_refDepth_167545c;
+            if (v > 0)
+                r -= v;
         }
-    }
-    return total;
+    } else
+        f = (float)((EA::Random::RandomLinearCongruential*)&self->accum)->RandomUint32Uniform(self->count);
+    if (!(f < 0))
+        Eapd::SendFloat(*(Eapd::t_menuoutlet**)((char*)self + 0xc), f);
 }
 
 // @ 0x00a623f0
@@ -2953,7 +2920,20 @@ struct Vec12 {
     Vec12& assign(const Vec12& src);
 };
 struct VecRec84 { char* b; char* e; char* cap; VecRec84& assign(const VecRec84& o); };
-struct IntVec { int* b; int* e; int* cap; void* mAlloc; void reserve(unsigned n, void** alloc); };
+// eastl::uninitialized_copy_ptr for elements that can be copied with memcpy
+template <class T> static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)SporeMemcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+struct IntVec {
+    int* b; int* e; int* cap; void* mAlloc;
+    void reserve(unsigned n, void** alloc);
+    __forceinline IntVec(const IntVec& o)
+    {
+        reserve((unsigned)(o.e - o.b), (void**)&o.mAlloc);
+        e = CopyWords(o.b, o.e, b);
+    }
+};
 struct T8 { unsigned lo; unsigned hi; };
 struct Vec8_s00a6a2f0 { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void resize(unsigned n); };
 struct SlotVec { char* b; char* e; char* cap; SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
@@ -2993,37 +2973,51 @@ Rec84::Rec84(const Rec84& o)
 {
 }
 
-// @ 0x00a6a400
-Slot20** __cdecl CopySlots20(Slot20** dstRef, Slot20* first, Slot20* last, Slot20* init, Slot20* unused)
-{
-    *dstRef = init;
-    while (first != last) {
-        Slot20* p = *dstRef;
-        if (p != 0) {
-            int n = (int)(first->e - first->b);
-            int* buf = 0;
-            if (n != 0)
-                buf = (int*)operator_new(n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-            p->b = buf;
-            p->e = buf;
-            p->cap = buf + n;
-            int* s = first->b;
-            int* se = first->e;
-            for (; s != se; ++s) {
-                if (buf != 0) {
-                    int v = *s;
-                    *buf = v;
-                    if (v != 0)
-                        ++*(int*)(v + 4);
-                }
-                ++buf;
-            }
-            p->e = buf;
-        }
-        first = (Slot20*)((char*)first + 0x14);
-        *dstRef = (Slot20*)((char*)*dstRef + 0x14);
+#include "eastl/memory.h"
+
+// eastl::uninitialized_copy_impl for vectors of counted pointers: the iterators are classes, passed by value
+struct CountedPtr_00a6a400 {
+    RefObject_s00a6_a2f0* mp;
+    CountedPtr_00a6a400(const CountedPtr_00a6a400& o) : mp(o.mp)
+    {
+        if (mp)
+            ++mp->mnRefCount;
     }
-    return dstRef;
+};
+struct SlotBase_00a6a400 {                 // eastl::VectorBase
+    CountedPtr_00a6a400 *mpBegin, *mpEnd, *mpCapacity;
+    unsigned             mAllocator[2];
+    static CountedPtr_00a6a400* DoAllocate(unsigned n)
+    {
+        return n ? (CountedPtr_00a6a400*)operator_new(n * sizeof(CountedPtr_00a6a400), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    __forceinline SlotBase_00a6a400(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct Slot_00a6a400 : SlotBase_00a6a400 {  // eastl::vector
+    __forceinline Slot_00a6a400(const Slot_00a6a400& x) : SlotBase_00a6a400((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = eastl::uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+inline void* operator new(unsigned, Slot_00a6a400* p) { return p; }
+struct SlotIterator_00a6a400 {              // eastl::generic_iterator
+    Slot_00a6a400* mIterator;
+    SlotIterator_00a6a400(const SlotIterator_00a6a400& x) : mIterator(x.mIterator) {}
+    Slot_00a6a400& operator*() const { return *mIterator; }
+    SlotIterator_00a6a400& operator++() { ++mIterator; return *this; }
+};
+// @ 0x00a6a400
+SlotIterator_00a6a400 __cdecl CopySlots20(SlotIterator_00a6a400 first, SlotIterator_00a6a400 last, SlotIterator_00a6a400 dest)
+{
+    SlotIterator_00a6a400 currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        new (&*currentDest) Slot_00a6a400(*first);
+    return currentDest;
 }
 
 // @ 0x00a6a4c0
@@ -3450,23 +3444,9 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
 
 // @ 0x00a6b290
 BigRec::BigRec(const BigRec& o)
+ : i0(o.i0), i4(o.i4), i8(o.i8), f0c(o.f0c), f10(o.f10), f14(o.f14), c18(o.c18), mV(o.mV),
+   f30(o.f30), f34(o.f34), f38(o.f38), f3c(o.f3c), i40(o.i40)
 {
-    i0 = o.i0;
-    i4 = o.i4;
-    i8 = o.i8;
-    f0c = o.f0c;
-    f10 = o.f10;
-    f14 = o.f14;
-    c18 = o.c18;
-    unsigned n = (unsigned)(((char*)o.mV.e - (char*)o.mV.b) >> 2);
-    mV.reserve(n, (void**)&o.mV.mAlloc);
-    int* p = (int*)SporeMemcpy(mV.b, o.mV.b, n * 4);
-    mV.e = p + n;
-    f30 = o.f30;
-    f34 = o.f34;
-    f38 = o.f38;
-    f3c = o.f3c;
-    i40 = o.i40;
     mRecs.assign(o.mRecs);
 }
 
@@ -4240,93 +4220,46 @@ extern "C" void FUN_00a78c10();
 extern "C" void FUN_00a78560();
 
 // @ 0x00a6c7a0
-void __cdecl EmitRanges(unsigned* r, char flag, int* count, unsigned** out, int* remain)
-{
-    if (flag != 0) {
-        unsigned lo = r[0];
-        unsigned hi = r[1];
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 2;
-                *out = (unsigned*)((char*)*out + 0x10);
-                --*remain;
-            }
-        }
-        unsigned l6 = r[6];
-        unsigned h6 = r[7];
-        if (*((char*)r + 9) == 0x0f) {
-            if ((l6 & h6) == 0xffffffff)
-                return;
-            ++*count;
-            if (*remain <= 0)
-                return;
-            unsigned* p = *out;
-            p[0] = l6;
-            p[1] = h6;
-            *(unsigned*)(p + 2) = 1;
-            *out = (unsigned*)((char*)*out + 0x10);
-            --*remain;
-            return;
-        }
-        if ((l6 & h6) == 0xffffffff)
-            return;
-        ++*count;
-        if (*remain <= 0)
-            return;
-        unsigned* p = *out;
-        p[0] = l6;
-        p[1] = h6;
-        *(unsigned*)(p + 2) = 0;
-        *out = (unsigned*)((char*)*out + 0x10);
-        --*remain;
-        return;
-    }
+struct IdEntry {                 // 16 bytes
+    unsigned __int64 id;
+    int              kind;       // +0x08
+    int              pad0c;
+};
+struct IdRange {
+    unsigned __int64 first;
+    char             pad08;
+    char             kind;       // +0x09
+    char             pad0a[14];
+    unsigned __int64 last;       // +0x18
+};
 
-    unsigned lo = r[0];
-    unsigned hi = r[1];
-    bool emitted = false;
-    if (*((char*)r + 9) == 0x0f) {
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 1;
-                emitted = true;
-            }
+// Counts an id that is set (not -1), and stores it while there is room
+static __forceinline void Emit(unsigned __int64 id, int kind, int& count, IdEntry*& out, int& remain)
+{
+    if (id != (unsigned __int64)-1) {
+        ++count;
+        if (remain > 0) {
+            out->id = id;
+            out->kind = kind;
+            ++out;
+            --remain;
         }
+    }
+}
+
+void __cdecl EmitRanges(const IdRange* r, bool flag, int* count, IdEntry** out, int* remain)
+{
+    if (flag) {
+        Emit(r->first, 2, *count, *out, *remain);
+        if (r->kind == 15)
+            Emit(r->last, 1, *count, *out, *remain);
+        else
+            Emit(r->last, 0, *count, *out, *remain);
     } else {
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 0;
-                emitted = true;
-            }
-        }
-    }
-    if (emitted) {
-        *out = (unsigned*)((char*)*out + 0x10);
-        --*remain;
-    }
-    unsigned l6 = r[6];
-    unsigned h6 = r[7];
-    if ((l6 & h6) != 0xffffffff) {
-        ++*count;
-        if (*remain > 0) {
-            unsigned* p = *out;
-            p[0] = l6;
-            p[1] = h6;
-            *(unsigned*)(p + 2) = 0;
-            *out = (unsigned*)((char*)*out + 0x10);
-            --*remain;
-        }
+        if (r->kind == 15)
+            Emit(r->first, 1, *count, *out, *remain);
+        else
+            Emit(r->first, 0, *count, *out, *remain);
+        Emit(r->last, 0, *count, *out, *remain);
     }
 }

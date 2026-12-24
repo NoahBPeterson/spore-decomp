@@ -717,14 +717,14 @@ static inline uint32_t gobj_flags(t_gobj_s00a4_e2e0* x)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void graph_objvis(t_gobj_s00a4_e2e0* z, int flag);                                  // 0xa4e2e0
+static void graph_objvis(t_glist* x, int vis);                                         // 0xa4e2e0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void graph_vis(t_gobj_s00a4_e2e0* x, t_glist_s00a4_e2e0* glist, int selected);                 // 0xa4e390
+void graph_vis(t_gobj* gr, t_glist* parent_glist, int vis);                 // 0xa4e390
 }
 }
 }
@@ -1236,62 +1236,59 @@ float glist_dpixtody(t_glist* x, float dypix)
 
 // @ 0x00a4e2e0
 namespace EA { namespace Audio { namespace Eapd {
-void graph_objvis(t_gobj_s00a4_e2e0* z, int flag)
+// Shows or hides the objects of a graph that lie inside its rectangle (static: the graph comes in edi)
+static void graph_objvis(t_glist* x, int vis)
 {
-    t_glist_s00a4_e2e0* x = (t_glist_s00a4_e2e0*)z;
     int gx1, gy1, gx2, gy2;
     int x1, y1, x2, y2;
-
-    graph_graphrect(z, x->gl_owner, &gx1, &gy1, &gx2, &gy2);
-    for (t_gobj_s00a4_e2e0* y = x->gl_list; y; y = y->g_next) {
-        gobj_getrect(y, x->gl_owner, &x1, &y1, &x2, &y2);
+    graph_graphrect((t_gobj*)x, x->gl_owner, &gx1, &gy1, &gx2, &gy2);
+    for (t_gobj* y = x->gl_list; y; y = y->g_next) {
+        gobj_getrect(y, x, &x1, &y1, &x2, &y2);
         if (x1 >= gx1 && x1 <= gx2 && x2 >= gx1 && x2 <= gx2 &&
             y1 >= gy1 && y1 <= gy2 && y2 >= gy1 && y2 <= gy2)
-            FUN_00a4c6d0((t_gobj*)y, (t_glist*)x->gl_owner, flag);
+            FUN_00a4c6d0(y, x, vis);
     }
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a4e390
 namespace EA { namespace Audio { namespace Eapd {
-void graph_vis(t_gobj_s00a4_e2e0* z, t_glist_s00a4_e2e0* glist, int vis)
+void graph_vis(t_gobj* gr, t_glist* parent_glist, int vis)
 {
-    t_glist_s00a4_e2e0* x = (t_glist_s00a4_e2e0*)z;
-    char tag[52];
+    t_glist* x = (t_glist*)gr;
+    char tag[50];
     int x1, y1, x2, y2;
-
-    if (!(x->gl_flags & GL_ISGRAPH)) {
-        ((void (*)(t_gobj_s00a4_e2e0*, t_glist_s00a4_e2e0*, int))g_text_widgetbehavior[5])(z, glist, vis);
+    // an ordinary subpatch looks like a text object
+    if (!x->gl_isgraph) {
+        text_widgetbehavior.w_visfn(gr, parent_glist, vis);
         return;
     }
     sprintf(tag, "graph%lx", x);
-    if (vis == 0) {
-        rtext_erase((t_rtext_s00a4_e2e0*)glist_findrtext_00a4efb0((t_glist*)glist, (t_text*)z));
-        glist_eraseiofor(glist, (t_text_s00a4_e2e0*)z, tag);
+    if (!vis) {
+        rtext_erase((t_rtext_s00a4_e2e0*)glist_findrtext_00a4efb0(parent_glist, &x->gl_obj));
+        glist_eraseiofor(parent_glist, (t_gobj*)x, tag);
         SetSerializer(".x%lx.c delete %s\n", glist_getcanvas(x->gl_owner), tag);
-        if (!(x->gl_flags & GL_GOPRECT)) {
-            graph_objvis(z, 0);
-            canvas_create_editor(x, 0);
-            return;
+        if (!x->gl_havewindow) {
+            graph_objvis(x, 0);
+            canvas_create_editor((t_glist_s00a4_e2e0*)x, 0);
         }
     } else {
-        graph_getrect(z, glist, &x1, &y1, &x2, &y2);
-        if (!(x->gl_flags & GL_GOPRECT)) {
+        graph_getrect(gr, parent_glist, &x1, &y1, &x2, &y2);
+        // opened in its own window: only a gray rectangle marks its place
+        if (x->gl_havewindow)
             SetSerializer(".x%lx.c create polygon %d %d %d %d %d %d %d %d %d %d"
-                          " -tags %s -fill white -outline black \n",
-                          glist_getcanvas(x->gl_owner),
-                          x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
-            canvas_create_editor(x, 1);
-            graph_objvis(z, 1);
-        } else {
+                " -tags %s -fill gray -outline black \n",
+                glist_getcanvas(x->gl_owner), x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
+        else {
             SetSerializer(".x%lx.c create polygon %d %d %d %d %d %d %d %d %d %d"
-                          " -tags %s -fill gray -outline black \n",
-                          glist_getcanvas(x->gl_owner),
-                          x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
+                " -tags %s -fill white -outline black \n",
+                glist_getcanvas(x->gl_owner), x1, y1, x1, y2, x2, y2, x2, y1, x1, y1, tag);
+            canvas_create_editor((t_glist_s00a4_e2e0*)x, 1);
+            graph_objvis(x, 1);
         }
         if (canvas_showtext(x))
-            EA::Audio::Eapd::rtext_draw((EA::Audio::Eapd::t_rtext*)glist_findrtext_00a4efb0((EA::Audio::Eapd::t_glist*)glist, (EA::Audio::Eapd::t_text*)z));
-        glist_drawiofor(glist, (t_text_s00a4_e2e0*)z, 1, tag, x1, y1, x2, y2);
+            EA::Audio::Eapd::rtext_draw(glist_findrtext_00a4efb0(parent_glist, &x->gl_obj));
+        glist_drawiofor((t_glist_s00a4_e2e0*)parent_glist, (t_text_s00a4_e2e0*)x, 1, tag, x1, y1, x2, y2);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1328,8 +1325,8 @@ void glist_redraw(t_glist_s00a4_e2e0* x)
             canvas_drawredrect(x, 1);
     }
     if (x->gl_owner && glist_isvisible(x->gl_owner)) {
-        graph_vis((t_gobj_s00a4_e2e0*)x, x->gl_owner, 0);
-        graph_vis((t_gobj_s00a4_e2e0*)x, x->gl_owner, 1);
+        graph_vis((t_gobj*)x, (t_glist*)x->gl_owner, 0);
+        graph_vis((t_gobj*)x, (t_glist*)x->gl_owner, 1);
     }
 }
 }}}  // namespace EA::Audio::Eapd

@@ -1,1 +1,0 @@
-009a7f10 487 complete nSPCreatureAnim::HandleAnimationEvents; iterates animation event entries, masks against a 64-bit (1<<param3[3]) flag, dispatches to HandleEvents; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (181 valid, 19.1% coverage: most inputs fault-read on the event arrays); not byte-exact

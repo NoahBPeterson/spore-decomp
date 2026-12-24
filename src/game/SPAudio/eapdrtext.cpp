@@ -567,58 +567,56 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
 
 // @ 0x00a4ee20
 namespace EA { namespace Audio { namespace Eapd {
+// Finds the end of the decimals in buf; false without a decimal point or with fewer than wantreduce decimals
+static __forceinline bool DecimalsEnd(char* buf, const char* ebuf, int wantreduce, char*& nextchar)
+{
+    char* decimal;
+    for (decimal = buf; decimal < ebuf; decimal++)
+        if (*decimal == '.')
+            break;
+    if (decimal >= ebuf)
+        return false;
+    for (nextchar = decimal + 1; nextchar < ebuf; nextchar++)
+        if (*nextchar < '0' || *nextchar > '9')
+            break;
+    if (nextchar - decimal - 1 < wantreduce)
+        return false;
+    return true;
+}
+
 void rtext_retext(t_rtext* x)
 {
-    int dummyh = 0;
-    int dummyc = 0;
-    int dummyw = 0;
-    t_text* ob = x->rt_owner;
-    int len;
-
+    int w = 0, h = 0, indx;
+    t_text* text = x->rt_owner;
     EA::Audio::Eapd::freebytes(x->rt_buf, x->rt_bufsize);
-    EA::Audio::Eapd::binbuf_gettext(ob->te_binbuf, &x->rt_buf, &x->rt_bufsize);
-    if ((short)ob->te_width >= 1 && (ob->te_type & 3) == 3 &&
-        x->rt_bufsize > (short)ob->te_width) {
-        len = x->rt_bufsize;
-        {
-            int* atoms = binbuf_getvec(ob->te_binbuf);
-            int natom = binbuf_getnatom(ob->te_binbuf);
-            int limit = len - (short)ob->te_width;
-
-            if (natom == 1 && atoms[0] == 1) {
-                /* A single float: keep only a signed mantissa. */
-                char* p = x->rt_buf;
-                char* end = p + len;
-                while (p < end && *p != '.')
-                    p++;
-                if (p < end) {
-                    char* q = p + 1;
-                    while (q < end && *q >= '0' && *q <= '9')
-                        q++;
-                    if ((int)(q - 1 - p) < limit) {
-                        x->rt_buf[0] = (0.0f < (float)atoms[1]) ? '+' : '-';
-                        x->rt_buf = (char*)resizebytes(x->rt_buf, len, 1, "EAPd/char");
-                        len = 1;
-                    } else {
-                        char* dst = q - limit;
-                        char* src = q;
-                        while (src < end)
-                            *dst++ = *src++;
-                        x->rt_buf = (char*)resizebytes(x->rt_buf, len,
-                                                       (short)ob->te_width, "EAPd/char");
-                        len = (short)ob->te_width;
-                    }
-                }
-            } else if ((short)ob->te_width < len) {
-                x->rt_buf[(short)ob->te_width - 1] = '>';
-                x->rt_buf = (char*)resizebytes(x->rt_buf, len,
-                                               (short)ob->te_width, "EAPd/char");
-                len = (short)ob->te_width;
+    EA::Audio::Eapd::binbuf_gettext(text->te_binbuf, &x->rt_buf, &x->rt_bufsize);
+    if (text->te_width > 0 && (text->te_type & 3) == 3 && x->rt_bufsize > text->te_width) {
+        int* atomp = binbuf_getvec(text->te_binbuf);
+        int natom = binbuf_getnatom(text->te_binbuf);
+        int bufsize = x->rt_bufsize;
+        if (natom == 1 && atomp[0] == 1) {
+            // a number box: drop decimals until the number fits, or show only its sign
+            int wantreduce = bufsize - text->te_width;
+            char *ebuf = x->rt_buf + bufsize, *s1, *s2;
+            char* nextchar;
+            if (!DecimalsEnd(x->rt_buf, ebuf, wantreduce, nextchar)) {
+                x->rt_buf[0] = (*(float*)&atomp[1] < 0 ? '-' : '+');
+                x->rt_buf = (char*)resizebytes(x->rt_buf, bufsize, 1, "EAPd/char");
+                bufsize = 1;
+            } else {
+                for (s1 = nextchar - wantreduce, s2 = s1 + wantreduce; s2 < ebuf; s1++, s2++)
+                    *s1 = *s2;
+                x->rt_buf = (char*)resizebytes(x->rt_buf, bufsize, text->te_width, "EAPd/char");
+                bufsize = text->te_width;
             }
-            x->rt_bufsize = len;
-        }
-    }
-    rtext_senditup(x, 2, &dummyw, &dummyh, &dummyc);
+} else if (bufsize > text->te_width) {
+ x->rt_buf[text->te_width - 1] = '>';
+ x->rt_buf = (char*)resizebytes(x->rt_buf, bufsize, text->te_width, "EAPd/char");
+ bufsize = text->te_width;
+}
+ x->rt_bufsize = bufsize;
+ }
+ rtext_senditup(x, 2, &w, &h, &indx);
 }
 }}}  // namespace EA::Audio::Eapd
 

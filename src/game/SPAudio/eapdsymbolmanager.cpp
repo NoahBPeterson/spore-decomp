@@ -186,19 +186,24 @@ struct AnimEventTrigger {
 };
 
 struct AnimChannelDesc {
-    uint32_t mLayerMaskLo;
-    uint32_t mLayerMaskHi;
+    uint64_t mLayerMask;
     uint32_t mReserved8;
-    int8_t   mTrackIdx;
+    uint8_t  mTrackIdx;
     uint8_t  mChannelId;
     uint8_t  mBoneIdx;
     uint8_t  mFlags;
 };
 
+template <class T> struct AnimVector {
+    T* mpBegin;
+    T* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+};
+
 struct AnimChannelList {
     uint32_t         mReserved[7];
-    AnimChannelDesc* mpBegin;
-    AnimChannelDesc* mpEnd;
+    AnimVector<AnimChannelDesc> mChannels;   // +0x1c
 };
 
 struct AnimEventTrackSpan {
@@ -243,8 +248,7 @@ struct AnimEventEvalContext {
     uint32_t          mReserved18[0x2a];
     int               mCurrentTick;     // +0xc0
     int               mSkipFlag;        // +0xc4
-    AnimEventTrigger* mpTriggersBegin;  // +0xc8
-    AnimEventTrigger* mpTriggersEnd;    // +0xcc
+    AnimVector<AnimEventTrigger> mTriggers;  // +0xc8
 };
 
 struct IMessageServer {
@@ -993,39 +997,29 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
 
 // @ 0x009a7f10
 extern "C" void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* owner,
-                        AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime) throw(...)
+    AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime) throw(...)
 {
-    uint64_t layerBit = 1ull << evalState->mLayerIndex;
-    uint32_t triggerCount = evalState->mpTriggersEnd - evalState->mpTriggersBegin;
-    int channelCount = evalState->mpChannels->mpEnd - evalState->mpChannels->mpBegin;
-    uint8_t scratchCtx[1024];
-
-    for (uint32_t triggerIdx = 0; triggerIdx < triggerCount; ++triggerIdx) {
-        uint32_t frameIdx = evalState->mpTriggersBegin[triggerIdx].mFrameIdx;
-        uint32_t triggerChannel = evalState->mpTriggersBegin[triggerIdx].mChannelId;
-        int matchIdx = 0;
-
-        for (int chIdx = 0; chIdx < channelCount; ++chIdx) {
-            AnimChannelDesc* ch = &evalState->mpChannels->mpBegin[chIdx];
-            bool layerMatch = ((ch->mLayerMaskLo & static_cast<uint32_t>(layerBit)) != 0) ||
-                              ((ch->mLayerMaskHi & static_cast<uint32_t>(layerBit >> 32)) != 0);
-            if (!layerMatch || (ch->mFlags & 4) != 0)
-                continue;
-
-            int bodyFlags = ch->mTrackIdx == -1 ? 0 : ch->mTrackIdx;
-            int boneFilter = ch->mBoneIdx == 0xff ? -1 : ch->mBoneIdx;
-            if (triggerChannel == ch->mChannelId) {
-                AnimTrackSlot* slot = &evalState->mpTrackSlots[triggerChannel];
-                AnimEventTrackSpan* span = FUN_0099d2b0(slot->mpHeader, 0, -1);
-                uint8_t* framePtr = slot->mpHeader->mpEventTrackBase + span->mDataOffset +
-                                    span->mFrameStride * frameIdx;
-                AnimTrackFrameHeader* frame = reinterpret_cast<AnimTrackFrameHeader*>(framePtr);
-                slot->mpLastTriggerTicks[frameIdx] = evalState->mCurrentTick;
-                ProcessEventList(&evalState->mpAsset->mpEvents[frame->mFirstEventIdx],
-                                 frame->mEventCount, manager, owner, bodyFlags, boneFilter,
-                                 slot, matchIdx, evalState->mEffectKey, evalState->mSkipFlag,
-                                 eventMask, currentTime, scratchCtx);
-                ++matchIdx;
+    const uint64_t layerBit = 1ull << evalState->mLayerIndex;
+    const uint32_t channelCount = evalState->mpChannels->mChannels.size();
+    uint8_t scratch[1024];
+    for (uint32_t i = 0, triggerCount = evalState->mTriggers.size(); i < triggerCount; ++i) {
+        const AnimEventTrigger& trigger = evalState->mTriggers[i];
+        const uint32_t frame = trigger.mFrameIdx;
+        const uint32_t channel = trigger.mChannelId;
+        int nMatch = 0;
+        for (uint32_t c = 0; c < channelCount; ++c) {
+            AnimChannelDesc& ch = evalState->mpChannels->mChannels[c];
+            if ((ch.mLayerMask & layerBit) != 0 && !(ch.mFlags & 4)) {
+                const int body = ch.mTrackIdx == 0xff ? 0 : ch.mTrackIdx;
+                const int bone = ch.mBoneIdx == 0xff ? -1 : ch.mBoneIdx;
+                if (channel == ch.mChannelId) {
+                    AnimTrackSlot* const slot = &evalState->mpTrackSlots[channel];
+                    const AnimEventTrackSpan* const span = FUN_0099d2b0(slot->mpHeader, 0, -1);
+                    const AnimTrackFrameHeader* const header = (const AnimTrackFrameHeader*)(slot->mpHeader->mpEventTrackBase + span->mDataOffset + span->mFrameStride * frame);
+                    slot->mpLastTriggerTicks[frame] = evalState->mCurrentTick;
+                    ProcessEventList(&evalState->mpAsset->mpEvents[header->mFirstEventIdx], header->mEventCount, manager, owner, body, bone, slot, nMatch, evalState->mEffectKey, evalState->mSkipFlag, eventMask, currentTime, scratch);
+                    ++nMatch;
+                }
             }
         }
     }
@@ -1657,18 +1651,23 @@ bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eap
 }
 
 // @ 0x00a67570
+// The end() node of the symbol table: the sentinel after its last bucket
+static __forceinline HashNode* EndNode(Hashtable& t) { return t.mpBucketArray[t.mnBucketCount]; }
+
 bool SymbolManager::GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbol* out)
 {
-    uint32_t h = mHashFunction(name);
-    HashIter it = mSymbols.find(h);
-    if (mSymbols.mpBucketArray[mSymbols.mnBucketCount] != it.mpNode) {
-        out->mHash = h;
-        out->mpName = static_cast<const char*>(it.mpNode->mValue);
-        if (_stricmp(out->mpName, name) == 0)
-            return true;
-        return false;
-    }
-    return InsertSymbol(h, name, out);
+    bool bResult;
+    uint32_t hash = mHashFunction(name);
+    const uint32_t key = hash;
+    HashIter it = mSymbols.find(key);
+    if (EndNode(mSymbols) != it.mpNode) {
+        const char* pName = (const char*)it.mpNode->mValue;
+        out->mHash = hash;
+        out->mpName = pName;
+        bResult = _stricmp(out->mpName, name) == 0;
+    } else
+        bResult = InsertSymbol(hash, name, out);
+    return bResult;
 }
 
 // @ 0x00a675f0

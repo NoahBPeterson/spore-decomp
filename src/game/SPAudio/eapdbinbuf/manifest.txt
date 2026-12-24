@@ -7,3 +7,9 @@
 ../src/game/SPAudio/eapdbinbuf.cpp  ?glob_evaltext@Eapd@Audio@EA@@YAPAXPBDH@Z  00a47c00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_add@Eapd@Audio@EA@@YAXPAUt_binbuf@123@HPBUt_atom@123@@Z  00a471a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_realizedollsym@Eapd@Audio@EA@@YADUt_symbol@123@HPBUt_atom@123@HPAU4123@@Z  00a477a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_addv@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PBDZZ  00a47220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_gettext@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PAPADPAH@Z  00a47080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_addbinbuf@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PBU4123@@Z  00a47350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_addtext@Eapd@Audio@EA@@YAXPAUt_binbuf@123@HPBUt_atom@123@@Z  00a47570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_text@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PBDH@Z  00a46cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_eval@Eapd@Audio@EA@@YAXPAUt_binbuf_s00a4_78b0@123@PAPAUt_class@123@HPAUt_atom_s00a4_78b0@123@@Z  00a478b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

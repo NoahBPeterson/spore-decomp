@@ -7,3 +7,5 @@
 ../src/game/SPAudio/SPAudioMixModeManager.cpp  ??0cSummaryHandler@SP@@QAE@XZ  00eaa7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixModeManager.cpp  ?Destroy@cSummaryHandler@SP@@QAEXXZ  00eaa850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioMixModeManager.cpp  ??AKeyModeMap@SP@@QAEPAIABI@Z  00eaa910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixModeManager.cpp  ?RegisterSound@cMixModeManagerImpl@Audio@SP@@QAEXI@Z  00ea9b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioMixModeManager.cpp  ?Shutdown@cMixModeManagerImpl@Audio@SP@@QAEXXZ  00ea9c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -171,34 +171,36 @@ void cputime_bang(void* x)
 }
 
 // @ 0x00a5d840
-void cputime_bang2(void* x, float f)
+struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
+struct t_outlet_s { void* o_owner; void* o_next; t_outconnect* o_connections; };
+struct t_cputime {
+    char             pad00[0xc];
+    t_outlet_s*      ob_outlet;         // +0x0c
+    char             pad10[0x18];
+    unsigned __int64 x_kerneltime;      // +0x28
+    unsigned __int64 x_usertime;        // +0x30
+};
+
+// Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
+static __forceinline void SendFloat(t_outlet_s* x, float f)
 {
-    _FILETIME creation;
-    _FILETIME exit;
-    _FILETIME kernel;
-    _FILETIME user;
+    if (++g_outletCount_167545c < 1000)
+        for (t_outconnect* oc = x->o_connections; oc; oc = oc->oc_next)
+            outlet_float(oc->oc_to, f);      // pd_float: sends f to the object
+    --g_outletCount_167545c;
+}
 
-    if (!GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user))
-    {
-        f = 0.0f;
-    }
+// Processor time used since the last bang, in milliseconds
+void cputime_bang2(void* self, float f)
+{
+    t_cputime* x = (t_cputime*)self;
+    float elapsedcpu;
+    FILETIME ignorethis, ignorethat, kerneltime, usertime;
+    if (GetProcessTimes(GetCurrentProcess(), &ignorethis, &ignorethat, &kerneltime, &usertime))
+        elapsedcpu = (float)(__int64)(*(unsigned __int64*)&kerneltime - x->x_kerneltime - x->x_usertime + *(unsigned __int64*)&usertime) * 0.0001f;
     else
-    {
-        u64 kernelTime = ((u64)kernel.dwHighDateTime << 32) | kernel.dwLowDateTime;
-        u64 userTime = ((u64)user.dwHighDateTime << 32) | user.dwLowDateTime;
-        u64 elapsed = kernelTime - *(u64*)((char*)x + 0x30)
-                                 - *(u64*)((char*)x + 0x28) + userTime;
-        f = (float)(__int64)elapsed * 0.0001f;
-    }
-
-    if (g_outletCount_167545c + 1 > 999)
-        return;
-    g_outletCount_167545c++;
-
-    for (void** o = *(void***)(*(int*)((char*)x + 0xc) + 8); o != 0; o = (void**)*o)
-        outlet_float(o[1], f);
-
-    g_outletCount_167545c--;
+        elapsedcpu = 0;
+    SendFloat(x->ob_outlet, elapsedcpu);
 }
 
 // @ 0x00a5d900

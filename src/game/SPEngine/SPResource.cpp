@@ -678,43 +678,69 @@ bool Registry::Lookup(const uint32_t* key, IObj** out)
     return Find_006ac840(table, key, out);
 }
 
+namespace port_006ac8d0 {
+// AutoRefCount to a resource object
+struct ObjectPtr {
+    IObj* mpObject;
+    ObjectPtr() : mpObject(0) {}
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        IObj* const pObject = x.mpObject;
+        if (pObject != mpObject) {
+            IObj* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+
+// eastl::list of resource objects
+struct ObjectListNode {
+    ObjectListNode* mpNext;
+    ObjectListNode* mpPrev;
+    ObjectPtr mValue;
+    void insert(ObjectListNode* pNext)
+    {
+        mpNext = pNext;
+        mpPrev = pNext->mpPrev;
+        pNext->mpPrev->mpNext = this;
+        pNext->mpPrev = this;
+    }
+};
+struct ObjectList {
+    ObjectListNode* mpNext;
+    ObjectListNode* mpPrev;
+    ObjectListNode* DoCreateNode(const ObjectPtr& value)
+    {
+        return (ObjectListNode*)((ResNodeList_6ac3c0*)this)->DoCreateNode((const ResNodeRef_6ac3c0&)value);
+    }
+    __forceinline ObjectPtr& push_back()
+    {
+        DoCreateNode(ObjectPtr())->insert((ObjectListNode*)this);
+        return mpPrev->mValue;
+    }
+};
+}  // namespace port_006ac8d0
+
 // @ 0x006ac8d0
 int Registry::Enumerate(void* list, IFilter* f)
 {
-    ReadGuard g(this);
-    int matched = 0;
-    RegNode** pb = table.buckets;
-    RegNode* n = *pb;
-    if (!n) {
-        do { ++pb; n = *pb; } while (!n);
-    }
-    RegNode* end = table.buckets[table.bucketCount];
-    while (n != end) {
-        if (!f || f->Accept(n)) {
-            matched++;
-            if (list) {
-                IObj* tmp = 0;
-                ListNode* head = (ListNode*)list;
-                ListNode* nn = ((ListNodeList*)list)->allocListNode(&tmp);
-                nn->next = head;
-                nn->prev = head->prev;
-                head->prev->next = nn;
-                head->prev = nn;
-                tmp = nn->value;
-                IObj* v = n->value;
-                if (v != tmp) {
-                    if (v) v->AddRef();
-                    nn->value = v;
-                    if (tmp) tmp->Release();
-                }
-            }
-        }
-        n = n->next;
-        if (!n) {
-            do { ++pb; n = *pb; } while (!n);
+    SharedLock_006ac840 guard(&lock);
+    port_006ac8d0::ObjectList* const pList = (port_006ac8d0::ObjectList*)list;
+    int nCount = 0;
+    for (port_006ac7d0::Iterator it = ((port_006ac7d0::EntryMap&)table).begin(), itEnd = ((port_006ac7d0::EntryMap&)table).end(); it != itEnd; ++it) {
+        if (!f || f->Accept((RegNode*)it.mpNode)) {
+            ++nCount;
+            if (pList)
+                pList->push_back() = *(const port_006ac8d0::ObjectPtr*)&it->second;
         }
     }
-    return matched;
+    return nCount;
 }
 
 // @ 0x006aca20

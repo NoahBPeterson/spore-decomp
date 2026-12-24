@@ -170,15 +170,6 @@ class PrimitiveAggregate_s00a3_5d20 { public:
 };
 }
 }
-namespace EA {
-namespace Audio {
-static float ElemValue(void* base, int i)
-{
-    void* e = *(void**)((char*)base + i * 4);
-    return ((float(__thiscall*)(void*))VFN(e, 0x1c))(e);
-}
-}
-}
 struct S106 {
     char pad[0x100];
     void pushPair(void** v);            // 0xa35ef0
@@ -400,38 +391,56 @@ bool Agg::PushBack(IPrimitive* p)
     mbDirty = true;
     return true;}
 
+namespace EA { namespace Audio {
+struct Valued {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual float GetValue();       // +0x1c
+};
+} }
+
 // @ 0x00a367a0
 namespace EA { namespace Audio {
 float PrimitiveAggregate_s00a3_5d20::CalculateAggregate()
 {
-    int n = (int)(mpEnd - mpBegin);
-    if (n <= 0) return 0.0f;
-    if (n == 1) return ElemValue(mpBegin, 0);
-
-    float acc = 0.0f;
-    int i;
+    const int n = (int)(mpEnd - mpBegin);
+    if (n <= 0)
+        return 0;
+    if (n == 1)
+        return ((Valued**)mpBegin)[0]->GetValue();
+    float acc = 0;
     switch (mMode) {
-    case 0x467e1ea3:                             // minimum
-        acc = ElemValue(mpBegin, 0);
-        for (i = 1; i < n; ++i) { float v = ElemValue(mpBegin, i); if (acc > v) acc = v; }
+    case 0x3e7e124d: // maximum
+        acc = ((Valued**)mpBegin)[0]->GetValue();
+        for (int i = 1; i < n; ++i) {
+            const float v = ((Valued**)mpBegin)[i]->GetValue();
+            if (v > acc)
+                acc = v;
+        }
         break;
-    case 0x3e7e124d:                             // maximum
-        acc = ElemValue(mpBegin, 0);
-        for (i = 1; i < n; ++i) { float v = ElemValue(mpBegin, i); if (acc < v) acc = v; }
+    case 0x3b83da79: // first
+        acc = ((Valued**)mpBegin)[0]->GetValue();
         break;
-    case 0xd256aaba:                             // product
-        acc = ElemValue(mpBegin, 0);
-        for (i = 1; i < n; ++i) acc *= ElemValue(mpBegin, i);
+    case 0x1d3454e5: // last
+        acc = ((Valued**)mpEnd)[-1]->GetValue();
         break;
-    case 0xf524f3a6:                             // average
-        for (i = 0; i < n; ++i) acc += ElemValue(mpBegin, i);
-        if (n > 1) acc = acc / (float)n;
+    case 0x467e1ea3: // minimum
+        acc = ((Valued**)mpBegin)[0]->GetValue();
+        for (int i = 1; i < n; ++i) {
+            const float v = ((Valued**)mpBegin)[i]->GetValue();
+            if (v < acc)
+                acc = v;
+        }
         break;
-    case 0x1d3454e5:                             // last
-        acc = ElemValue(mpEnd - 1, 0);
+    case 0xf524f3a6: // average
+        for (int i = 0; i < n; ++i)
+            acc += ((Valued**)mpBegin)[i]->GetValue();
+        if (n > 1)
+            acc /= n;
         break;
-    case 0x3b83da79:                             // first
-        acc = ElemValue(mpBegin, 0);
+    case 0xd256aaba: // product
+        acc = ((Valued**)mpBegin)[0]->GetValue();
+        for (int i = 1; i < n; ++i)
+            acc *= ((Valued**)mpBegin)[i]->GetValue();
         break;
     }
     return acc;

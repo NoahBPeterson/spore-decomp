@@ -31,3 +31,5 @@
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?Alloc@EapdSystemOverflow@@QAEPAXI@Z  00a66900  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?Free@EapdSystemOverflow@@QAEXPAX@Z  00a66930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  _EapdHashString  00a66970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?GetSymbolFromName@SymbolManager@@QAE_NPBDPAUt_symbol@Eapd@Audio@EA@@@Z  00a67570  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  _EvaluateAnimEvents  009a7f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

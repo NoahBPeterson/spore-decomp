@@ -38,4 +38,5 @@
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?Flush@cTelemetry@SP@@QAEXI@Z  007ebce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?SetDataSize@cTelemetryItem@SP@@QAEXH@Z  007eb820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  ?DoInsertValues@IntVecBase@SP@@QAEXPAHIABH@Z  007eb430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppTelemetry.cpp  ?PrepareFlush@cTelemetry@SP@@QAEXPAVMemoryStream@IO@EA@@I@Z  007ebba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppTelemetry.cpp  __unwindfunclet$?Flush@cTelemetry@SP@@QAEXI@Z$0  01216ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

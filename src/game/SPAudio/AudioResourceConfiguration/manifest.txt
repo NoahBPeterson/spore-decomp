@@ -26,4 +26,6 @@
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?GetPropertyMut@ConfigurationInterface@@UAE_NIPAPAUVariant@EA@@@Z  00a18620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?GetProperty@ConfigurationInterface@@UAE_NIPAPBUVariant@EA@@@Z  00a18850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?ReadResource@FactoryConfiguration@Audio@EA@@UAE_NPAVRecord@ResourceMan@3@PAVResource@53@PAXI@Z  00a19fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetDifferenceKeys@@YAPAVKey@ResourceMan@EA@@PAV123@0000@Z  00a18470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetUnionKeys@@YAPAVKey@ResourceMan@EA@@PAV123@0000@Z  00a18520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioResourceConfiguration.cpp  ?SetProperty@ConfigurationInterface@@UAEXIPBUVariant@EA@@@Z  00a19600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

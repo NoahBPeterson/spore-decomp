@@ -91,6 +91,11 @@ struct SoundIterator {
     SoundNode** mpBucket;
     SoundIterator() {}
     SoundIterator(SoundNode* n, SoundNode** b) : mpNode(n), mpBucket(b) {}
+    SoundIterator(const SoundIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    explicit SoundIterator(SoundNode** b) : mpNode(*b), mpBucket(b) {}
+    void IncrementBucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    SoundIterator& operator++() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; return *this; }
+    bool operator!=(const SoundIterator& o) const { return mpNode != o.mpNode; }
     SoundNode* operator->() const { return mpNode; }
 };
 }
@@ -104,8 +109,10 @@ struct SoundMap {                      // 0x20 bytes
     u32          mnElementCount;       // +0x0c
     char         mAllocator[0x10];     // +0x10
     SoundIterator find(const u32& key) const;  // 0x00db4780
+    SoundIterator begin() { SoundIterator i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    SoundIterator end() { return SoundIterator(mpBucketArray + mnBucketCount); }
     SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
-    SoundIterator erase(SoundIterator it);     // 0x00b4f930
+    __declspec(noalias) SoundIterator erase(SoundIterator it);     // 0x00b4f930
     void insert(SoundIterator* sret, const void* value, u32 flag);  // 0x00ad9370
     void DoFreeNodes(SoundNode** bucketArray, u32 bucketCount);  // 0x007611f0
 };
@@ -205,43 +212,45 @@ bool __stdcall IsMixableKey(u32 obj)
 }
 }}  // namespace SP::Audio
 
+namespace SP { namespace Audio {
+static __forceinline void KillEffects(u32 id)
+{
+    void* const sys = GetSystemAT();
+    if (sys) {
+        ((Fn1u) VT(sys, 0x38))(sys, 0x347536bu);
+        ((Fn2u) VT(sys, 0x40))(sys, 0x3475385u, id);
+        ((Fn2u) VT(sys, 0x40))(sys, 0x34753a0u, 0);
+        ((Fn0) VT(sys, 0x58))(sys);
+    }
+}
+
+// Gives a sound handle back to the audio system
+static __forceinline void ReleaseSound(u32 id)
+{
+    void* const sys = GetSystemAT();
+    if (sys)
+        ((Fn1u) VT(sys, 0x2c))(sys, id);
+}
+} }
+
 // @ 0x00ea9880
 namespace SP { namespace Audio {
 void cMixModeManager_s00ea_8f90::UpdateSounds(float dt)
 {
-    SoundNode** bucket = mSounds.mpBucketArray;
-    SoundNode* node = *bucket;
-    while (node == 0)
-        node = *++bucket;
-    SoundNode* last = mSounds.mpBucketArray[mSounds.mnBucketCount];
-    while (node != last) {
-        if (node->refCount == 0) {
-            node->fSecsSinceStop += dt;
-            if (node->fSecsSinceStop > 0.5f) {
-                void* sys = GetSystemAT();
-                if (sys != 0) {
-                    ((Fn1u) VT(sys, 0x38))(sys, 0x347536bu);
-                    ((Fn2u) VT(sys, 0x40))(sys, 0x3475385u, node->instanceId);
-                    ((Fn2u) VT(sys, 0x40))(sys, 0x34753a0u, 0);
-                    ((Fn0)  VT(sys, 0x58))(sys);
-                }
-                u32 inst = node->instanceId;
-                sys = GetSystemAT();
-                if (sys != 0)
-                    ((Fn1u) VT(sys, 0x2c))(sys, inst);
-                SoundIterator next = mSounds.erase(SoundIterator(node, bucket));
-                node = next.mpNode;
-                bucket = next.mpBucket;
-            } else {
-                node = node->mpNext;
-                while (node == 0)
-                    node = *++bucket;
-            }
-        } else {
-            node = node->mpNext;
-            while (node == 0)
-                node = *++bucket;
-        }
+    SoundIterator it = mSounds.begin();
+    const SoundIterator itEnd = mSounds.end();
+    while (it != itEnd) {
+        if (it->refCount == 0) {
+            SoundNode& node = *it.mpNode;
+            node.fSecsSinceStop += dt;
+            if (node.fSecsSinceStop > 0.5f) {
+                KillEffects(it->instanceId);
+                ReleaseSound(it->instanceId);
+                it = mSounds.erase(it);
+            } else
+                ++it;
+        } else
+            ++it;
     }
 }
 }}  // namespace SP::Audio
