@@ -34,7 +34,7 @@ namespace Simulator { struct tGameDataVectorT; }  // defined in SPGonzago/SPTrib
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();  // 0x00cd7d10
 
 // unnamed retail callees and globals (address in the comment)
-struct VehicleExt_s00cab550 { static void DebugChangeWeapons(unsigned int); };  // 0x00cac1a0  cVehicle::DebugChangeWeapons (SPVehicle.cpp)
+struct VehicleObject { static void DebugChangeWeapons(unsigned int weaponIndex); };  // 0x00cac1a0  defined in SPGonzago/SPVehicle.cpp
 extern "C" void *FUN_00b21340();  // 0x00b21340  cGameNounManager::GetGameDataVector (ecx, 5)
 extern "C" void *FUN_00b25c30();  // 0x00b25c30  (ecx = noun manager)
 extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
@@ -120,7 +120,7 @@ void cCommandSetVehicleWeapons::Execute(void *args)
         void **vt = *(void ***)m_parser;
         char const *pName = (*pArgs)[1];
         void *pResult = ((void *(__thiscall *)(void *, void *))vt[0x9c / 4])(m_parser, (void *)pName);
-        ((void(__cdecl *)(void *))VehicleExt_s00cab550::DebugChangeWeapons)(pResult);
+        VehicleObject::DebugChangeWeapons((unsigned int)pResult);
     }
 }
 

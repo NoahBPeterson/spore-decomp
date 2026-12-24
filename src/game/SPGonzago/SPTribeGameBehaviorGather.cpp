@@ -52,8 +52,10 @@ struct cFruitGroupSlots {  // defined in SPGonzago/SPPlanet.cpp
 struct SimObj {  // defined in SPGonzago/SPPlanet.cpp
     void* curEntry();  // 0x00b058a0
 };
-struct Proximity {  // defined in SPGonzago/SPPlanet.cpp
-    void F06bd0(Vector3*, float, RefVec*);  // 0x00b06bd0
+struct cSPVector3;
+struct PaintItemRefs;
+struct PaintMgr {  // defined in SPGonzago/SPPlanet.cpp
+    void GatherItemsInRadius(const cSPVector3* center, float radius, PaintItemRefs* out);  // 0x00b06bd0
 };
 struct Mgr {  // defined in SPGonzago/SPPlanet.cpp
     Scatter* PlaceIndexed(Scatter*, unsigned int, unsigned int);  // 0x00b09b80
@@ -870,7 +872,7 @@ cGameObject* SP_GetClosestGroundFruit(cGameObject* a1, float radius)
     arr.mpCap   = arr.mBuf + 64;
     arr.mpAlloc = 0;
 
-    ((Proximity*)SP::FruitManager())->F06bd0((Vector3*)(a1->mLoco_c0.pv11()), radius, (RefVec*)&arr);
+    ((PaintMgr*)SP::FruitManager())->GatherItemsInRadius((const cSPVector3*)a1->mLoco_c0.pv11(), radius, (PaintItemRefs*)&arr);
 
     for (void** it = arr.mpBegin; it != arr.mpEnd; it++)
     {
