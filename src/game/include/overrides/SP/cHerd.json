@@ -1,0 +1,10 @@
+{
+  "SP::cHerd": {
+    "remove": [
+      "mEvolvedSpeciesUsedFallback",
+      "mbUsedArchetypeFallback",
+      "mPersonalityData"
+    ],
+    "evidence": "The retail attribute table built at 0x0134d380 (byte-exact in SPGonzago/SPNest.cpp) registers no attribute for these three members and leaves no room for them: mEvolvedSpeciesProfileKeys 0x0a8, mGeneration 0x0f0, mTargetHerdSize 0x0f4, mInitialShortfall 0x0f8, mbEggStatusChanged 0x0fc, mNumGuards 0x100, mTerritoryRadius 0x108, mScaleMultiplier 0x150, mCreaturePersonality 0x15c, mpNest 0x160, mpHerdMom 0x164, mpEggLayer 0x194, mbEnabled 0x218. FUN_00d40cc0 copies mArchetype (+0x88) and mGeneration (+0xf0) and clears mScheduleIndex (+0x90)."
+  }
+}

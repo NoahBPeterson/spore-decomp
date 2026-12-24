@@ -9,7 +9,6 @@
 #   ?GetWaterOrHeight@cTribeToolView@SP@@QAEMXZ   0x00c91c80  ( 25 bytes)  MATCH
 #
 # Nonmatching row:
-00c91b60  245  (size 282 vs 285)  ?ChooseNewHutModel@cTribeToolView@SP@@QAEPAXXZ
 #   Full reconstruction with the recovered control flow (definition IsActive
 #   gate at +0x120 slot 0x58; hut-model-id selection from the +0x18cc state's
 #   flags +0x608/+0x60c -> 0x654e036 / 0x654e034 / 0x654e035; a PropertyManager
