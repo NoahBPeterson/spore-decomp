@@ -3339,7 +3339,8 @@ static __declspec(noinline) void sResampleNodes(void* tree, unsigned int cellId,
       for (int j = 0; j < group->numFromNodes; ++j) {
         const SP::FluidIndex node = nodes[total];
         sAccumulate(position[i], ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->position[node]);
-        sAccumulate(velocity[i], ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[node]);
+        Vector3& groupVelocity = velocity[i];
+        sAccumulate(groupVelocity, ((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles)->velocity[node]);
         FUN_00e4ec30((SP::cSPFluidParticles*)gspCellGame->mpFluidParticles, node);
         nodes[total++] = SP::kFluidIndexNone;
       }
