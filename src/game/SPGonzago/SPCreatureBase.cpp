@@ -1857,12 +1857,14 @@ public:
 };
 class AnimatedCreature {
 public:
-    uint8_t mPad00[0x88];           // 0x00
+    uint8_t mPad00[0x10];           // 0x00
+    RwQuaternion mOrientation;      // 0x10
+    uint8_t mPad20[0x68];           // 0x20
     uint32_t mFlags;                // 0x88
     uint8_t mPad8c[0xc8];           // 0x8c
     uint32_t mState;                // 0x154
-    Vec3 mOrientation;              // 0x158
-    Vec3 mPosition;                 // 0x164
+    uint8_t mPad158[0xc];           // 0x158
+    cSPVector3 mLookAt;             // 0x164: the point the creature looks at
     uint8_t mPad170[0x10];
     void __thiscall SetVisible(bool bVisible);   // 0x00a02b00
 };
@@ -1873,9 +1875,16 @@ struct cCombatantSlot {
     cCombatant* mpCombatant;        // 0x20
 };
 RandomLinearCongruential RandomGet();
-void CreatureUpdateTransform(const Vec3* pPosition, int bFlag);
-Vec3* RotateVectorAround(Vec3* pOut, const Vec3* pVector, const Vec3* pAxis);
-bool IsVectorValid(const Vec3* pVector);
+cSPVector3 RotateVector(const cSPVector3& v, const RwQuaternion& q);   // 0x0059aed0
+bool IsVectorValid(const cSPVector3& v);                               // 0x0059ab70: every component is finite
+extern const cSPVector3 gLookAtRestAxis;   // 0x0168db60
+extern float gLookAtBlend;                 // 0x01572044: 0.75, weight of the previous look-at point
+extern float gLookAtDistance;              // 0x01572048: 10
+extern float gLookAtMinDistance;           // 0x0157204c: 0.1
+struct LookAtTarget {                      // the object the creature turns its head to
+    uint8_t    mPad00[0x14];
+    cSPVector3 mPosition;                  // 0x14
+};
 extern uint8_t gGameModeCity;
 void CreatureAddRelation(cCombatant* pTarget);
 uint32_t GetOwnPoliticalID(cSpatialObject* pObject);
@@ -1914,7 +1923,7 @@ public:
     IRefCounted* mpSteeringTarget;  // 0xe7c
     uint8_t mPadE80[0x1c0];         // 0xe80
 
-    void SteerTowards(const Vec3* pTarget, int nDelta);        // 0x00c0eae0
+    void UpdateLookAt(const LookAtTarget& target);              // 0x00c0eae0
     void SetCreatureTarget(cCombatant* pTarget, bool bFlag, int nIntention);  // 0x00c0ed60
     void* GetTargetAsCreature();                                // 0x00c0ee70
     void* ApplyCombatTarget();                                  // 0x00c0ee90
@@ -9343,38 +9352,48 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
     }
 }
 
-// @ 0x00c0eae0
-void Simulator_cCreatureBase::SteerTowards(const Vec3* pTarget, int nDelta)
+// Assigns component by component, as cSPVector3::operator=(const RwVector3&) does.
+static inline void SetVector(cSPVector3& out, const RwVector3& v)
 {
-    (void)nDelta;
-    Vec3* pPosition = GetPosition();
-    Vec3 direction;
-    direction.mX = pTarget->mX - pPosition->mX;
-    direction.mY = pTarget->mY - pPosition->mY;
-    direction.mZ = pTarget->mZ - pPosition->mZ;
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+static __forceinline RwVector3 Scaled(cSPVector3 v, float s)
+{
+    RwVector3 scaled;
+    scaled.x = v.x * s;
+    scaled.y = v.y * s;
+    scaled.z = v.z * s;
+    return scaled;
+}
 
-    float fDistance = direction.mX * direction.mX + direction.mY * direction.mY +
-                      direction.mZ * direction.mZ;
-    fDistance = (float)__builtin_sqrtf(fDistance);
-
-    if (fDistance <= 0.0001f) {
-        Vec3 local;
-        local.mX = -1.0f;
-        local.mY = 0.0f;
-        local.mZ = 0.0f;
-        Vec3* pRotated = RotateVectorAround(&local, &local, &mpAnimatedCreature->mOrientation);
-        if (!IsVectorValid(&local))
-            (void)pRotated;
+// @ 0x00c0eae0
+// Turns the head towards the target: blends the point the creature looks at with one along the new direction.
+void Simulator_cCreatureBase::UpdateLookAt(const LookAtTarget& target)
+{
+    const cSPVector3 position = SpatialOf((const SP::cSPCreatureBase*)this)->GetPosition();
+    RwVector3 direction = target.mPosition - position;
+    const float distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    if (distance > gLookAtMinDistance) {
+        direction = ToSPVector3(Scaled(direction, 1.0f / distance));
     } else {
-        float fInv = 1.0f / fDistance;
-        direction.mX *= fInv;
-        direction.mY *= fInv;
-        direction.mZ *= fInv;
+        // too close: look along the body's rest axis
+        const float x = -gLookAtRestAxis.x;
+        const float y = -gLookAtRestAxis.y;
+        const float z = -gLookAtRestAxis.z;
+        cSPVector3 facing(x, y, z);
+        SetVector(facing, RotateVector(facing, mpAnimatedCreature->mOrientation));
+        if (!IsVectorValid(facing))
+            SetVector(facing, cSPVector3(x, y, z));
+        direction = facing;
     }
 
-    if (mpAnimatedCreature != nullptr) {
-        CreatureUpdateTransform(&direction, 1);
-    }
+    const float blend = gLookAtBlend;
+    AnimatedCreature* anim = mpAnimatedCreature;
+    const cSPVector3 lookAt = anim->mLookAt * blend + (direction * gLookAtDistance + position) * (1.0f - blend);
+    if (anim != 0)
+        ((cAnimatingCreature_s00a0_27a0*)mpAnimatedCreature)->SetMode((const int*)&lookAt, true);
 }
 
 // @ 0x00c0ed60
