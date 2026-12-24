@@ -1151,14 +1151,12 @@ namespace EA { namespace Swarm {
 __declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos)
 {
     float scaled = g_SinFreq * angle + 12582912.0f;
-    unsigned idx = *(unsigned*)&scaled & 0xf;
-    int ip = *(int*)&scaled + (int)0xB4C00000u;
-    float frac = angle - (float)ip * g_SinPeriod;
-    float* e = &gSinCosTable[idx * 2];
-    float& a = e[0];
-    float& b = e[1];
-    *outSin = (b - (a * frac) * 0.5f) * frac + a;
-    *outCos = b - ((b * frac) * 0.5f + a) * frac;
+    int bits = *(int*)&scaled;       // 0x4B400000 is the bit pattern of 12582912.0f
+    int i = (bits & 0xf) * 2;
+    float frac = angle - (float)(bits - 0x4B400000) * g_SinPeriod;
+    // table pairs are {sin, cos}
+    *outSin = (gSinCosTable[i + 1] - (gSinCosTable[i] * frac) * 0.5f) * frac + gSinCosTable[i];
+    *outCos = gSinCosTable[i + 1] - ((gSinCosTable[i + 1] * frac) * 0.5f + gSinCosTable[i]) * frac;
 }
 } }
 

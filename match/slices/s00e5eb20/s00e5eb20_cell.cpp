@@ -63,6 +63,9 @@ void  __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
 float __cdecl FUN_01041cd0(float lo, float hi, float t);                     // 0x01041cd0
 void  __cdecl FUN_00e56870();                                                // 0x00e56870
 int   __cdecl FUN_00e58ef0(int* level, float* a, float* b, float* c);        // 0x00e58ef0
+struct cHandleRef;
+struct cAdvectTable;
+const cAdvectTable* __cdecl FUN_00e4cc40(int handle, cHandleRef* ref);      // 0x00e4cc40
 int   __cdecl FUN_00e58e30();                                                // 0x00e58e30
 void  __cdecl LoadAdvectMap(int level, cAdvectMap** out);                    // 0x00e4cc50
 void  __cdecl PreloadAdvectMap(int level);                                   // 0x00e4ced0
@@ -81,8 +84,15 @@ struct cLevelInfo {
   int  mStage;                    // +0x1c
 };
 
+// The reference-counted slot that holds the current advect map (EA::AutoRefCount shape).
+struct cAdvectMapRef {
+  cAdvectMap* mpObject;
+  // Drops the held reference and hands out the slot for a loader to fill.
+  cAdvectMap** AsPPTypeParam();
+};
+
 struct cCellGame {
-  cAdvectMap* mpAdvectMap;        // +0x0000
+  cAdvectMapRef mpAdvectMap;      // +0x0000
   float       mLevelScale;        // +0x0004
   char        mReserved08[4];
   float       mAdvect0c;          // +0x000c
@@ -172,6 +182,30 @@ struct cAdvectMap {
   int  mLevel;                    // +0x08
 };
 
+inline cAdvectMap** cAdvectMapRef::AsPPTypeParam() {
+  if (mpObject) {
+    cAdvectMap* const temp = mpObject;
+    mpObject = 0;
+    temp->Release();
+  }
+  return &mpObject;
+}
+
+struct cAdvectEntry {
+  int   mAdvectLevel;             // +0x00
+  int   mStage;                   // +0x04
+  float mField08;                 // +0x08
+  float mField0c;                 // +0x0c
+  float mField10;                 // +0x10
+  int   mResult;                  // +0x14
+};
+
+struct cAdvectTable {
+  int           mReserved[2];
+  int           mCount;           // +0x08
+  cAdvectEntry* mpEntries;        // +0x0c
+};
+
 struct cCellSpawnParams {
   char  mReserved[0x1c];
   float mField1c;                 // +0x1c
@@ -212,6 +246,49 @@ static __forceinline int CeilF(float v) {
           mov i, eax }
   if ((float)i < v) i = i + 1;
   return i;
+}
+
+// 0x00e58ef0 (not matched; its row belongs to s00e58730). Retail has it in this translation
+// unit, and sRecalcAdvectMap needs its body in view: c2 then knows the four out pointers are not
+// kept, and orders the loads and stores around them as retail does.
+__declspec(noinline) int __cdecl FUN_00e58ef0(int* level, float* a, float* b, float* c) {
+  int result = 0;
+  cHandleRef ref;
+  const cAdvectTable* table = FUN_00e4cc40(gspCellGame->mField4114, &ref);
+  const int stage = gspCellGame->mpLevelInfo->mStage;
+  const int* pStage;
+  if (stage == 1000) {
+    pStage = &gKLevelTable[147];
+  } else {
+    int n = 0;
+    if (stage >= 0) {
+      const int* p = gKLevelTable + 8;
+      do {
+        p += 7;
+        ++n;
+      } while (stage >= *p);
+    }
+    pStage = &gKLevelTable[n * 7];
+  }
+  const int key = *pStage;
+  for (int i = 0; i < table->mCount; ++i) {
+    const cAdvectEntry& e = table->mpEntries[i];
+    if (e.mStage == key) {
+      *level = e.mAdvectLevel;
+      *a = e.mField08;
+      *b = e.mField0c;
+      *c = e.mField10;
+      return e.mResult;
+    }
+    if (e.mStage == -1) {
+      *level = e.mAdvectLevel;
+      *a = e.mField08;
+      *b = e.mField0c;
+      *c = e.mField10;
+      result = e.mResult;
+    }
+  }
+  return result;
 }
 
 namespace SP {
@@ -407,18 +484,13 @@ void __cdecl sRecalcAdvectMap() {
   const int cur = FUN_00e58e30();
   if (want) {
     gspCellGame->mLevelScale = gKLevelSize[level] / gspCellGame->mCellSize;
-    gspCellGame->mAdvect0c = f1 * gKTwo;
-    gspCellGame->mAdvect10 = f2 * gKTwo;
+    gspCellGame->mAdvect0c = f1 * 2.0f;
+    gspCellGame->mAdvect10 = f2 * 2.0f;
     gspCellGame->mAdvect14 = f3;
     gspCellGame->mAdvect18 = 0.0f;
-  }
-  cAdvectMap* map = gspCellGame->mpAdvectMap;
-  if (map == 0 || map->mLevel != want) {
-    if (map) {
-      gspCellGame->mpAdvectMap = 0;
-      map->Release();
-    }
-    LoadAdvectMap(want, &gspCellGame->mpAdvectMap);
+    cAdvectMap* map = gspCellGame->mpAdvectMap.mpObject;
+    if (map == 0 || map->mLevel != want)
+      LoadAdvectMap(want, gspCellGame->mpAdvectMap.AsPPTypeParam());
   }
   if (want != cur)
     PreloadAdvectMap(cur);
@@ -458,17 +530,19 @@ static void sPull(int handle, float time, float maxTime, const Vector3* target) 
   cObjectPool& cells = gspCellGame->mCells;
   cCell* cell = (cCell*)cells.Get(handle);
   const float t = FUN_01041cd0(0.0f, maxTime, time);
+  // The step is computed before pos is filled: cl 15 orders the operands of each addition by the
+  // order in which the two locals are first referenced.
+  Vector3 step;
+  step.x = (target->x - cell->mPosition.x) * t;
+  step.y = (target->y - cell->mPosition.y) * t;
+  step.z = (target->z - cell->mPosition.z) * t;
   Vector3 from;
   from.x = cell->mPosition.x;
   from.y = cell->mPosition.y;
   from.z = cell->mPosition.z;
-  Vector3 to;
-  to.x = target->x;
-  to.y = target->y;
-  to.z = target->z;
-  from.x += (to.x - from.x) * t;
-  from.y += (to.y - from.y) * t;
-  from.z += (to.z - from.z) * t;
+  from.x += step.x;
+  from.y += step.y;
+  from.z += step.z;
   Vector3 pos;
   pos.x = from.x;
   pos.y = from.y;
@@ -569,6 +643,22 @@ static int sBlockExtentFill(int a, int b, int flags, cBlockRef* out) {
   return (o2 - o0) * (o3 - o1);
 }
 
+// @ 0x00e5fa80
+// Lists the block records around a level: with flags 0 for level + 2 down to level - 1, then with
+// flags 1 for level + 4 down to level. Retail passes `out` in edi, so this is a static of the same
+// unit as sBlockExtentFill.
+static __declspec(noinline) int sBlockExtentFillAll(int level, cBlockRef* out) {
+  int n = sBlockExtentFill(level, 2, 0, out);
+  n += sBlockExtentFill(level, 1, 0, out + n);
+  n += sBlockExtentFill(level, 0, 0, out + n);
+  n += sBlockExtentFill(level, -1, 0, out + n);
+  n += sBlockExtentFill(level, 4, 1, out + n);
+  n += sBlockExtentFill(level, 3, 1, out + n);
+  n += sBlockExtentFill(level, 2, 1, out + n);
+  n += sBlockExtentFill(level, 1, 1, out + n);
+  return n + sBlockExtentFill(level, 0, 1, out + n);
+}
+
 // Keeps the register-convention statics above emitted (they are called once each here).
 bool __cdecl sCellHelpersAnchor(int handle, float dist, int flags, int level,
                                 cCellSpawnParams* params, int handleB, const Vector3* target) {
@@ -583,6 +673,7 @@ bool __cdecl sCellHelpersAnchor(int handle, float dist, int flags, int level,
   sCalcBoxExtents(flags, level, &p1, &p2, &p3, &p4);
   cBlockRef refs[256];
   r = sBlockExtentFill(flags, level, p1, refs) != 0 || r;
+  r = sBlockExtentFillAll(level, refs) != 0 || r;
   return sCellSetTargetAndCamera(handle, handleB, params, dist) || r;
 }
 

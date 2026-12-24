@@ -279,7 +279,8 @@ RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
 void    RBTreeDoInsertValueImpl(RBTree* pTree, RBNode* pNode, bool bLeft, const Key& key, const void* pValue);
 void    RBTreeNukeSubtree(RBTree* pTree, RBNode* pNode);
 void    KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6d90
-void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
+struct FalseTag {};  // eastl::false_type, the by-value dispatch tag of list::DoInsert
+void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, FalseTag isIntegral); // 0x008d65e0
 void    ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
 void    ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, const eastl::string16* pKey); // 0x008d69f0
 
@@ -906,32 +907,46 @@ bool ObjectOwner::SetListed(Object* pObject, bool bListed)
 }
 }
 
-// @ 0x008d6970
 namespace EA { namespace ResourceMan {
+namespace {
+// eastl::basic_string copy construction: RangeInitialize over CharStringUninitializedCopy.
+inline wchar_t* CharStringUninitializedCopy_8d6970(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
+{
+    memcpy(pDestination, pSource, static_cast<size_t>(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+}
+
+inline void RangeInitialize_8d6970(eastl::string16& dest, const wchar_t* pBegin, const wchar_t* pEnd)
+{
+    reinterpret_cast<S16Alloc_8d6580&>(dest).AllocateSelf(static_cast<unsigned int>(pEnd - pBegin) + 1);
+    dest.mpEnd = CharStringUninitializedCopy_8d6970(pBegin, pEnd, dest.mpBegin);
+    *dest.mpEnd = 0;
+}
+
+// eastl::list copy construction: an empty anchor, then DoInsert of [first, last) before it.
+inline void ListCopyConstruct_8d6970(ListAnchor* pList, const ListAnchor& src)
+{
+    pList->mpNext = pList;
+    pList->mpPrev = pList;
+    ListRefAppend(pList,
+                  static_cast<ListRefNode*>(src.mpNext),
+                  static_cast<ListRefNode*>(const_cast<ListAnchor*>(&src)),
+                  FalseTag());
+}
+}
+
+// @ 0x008d6970
 DDFRecordListData* DDFRecordListData::Construct(const DDFRecordListData* pSrc)
 {
     mName.mpBegin    = 0;
     mName.mpEnd      = 0;
     mName.mpCapacity = 0;
-
-    ptrdiff_t nChars = pSrc->mName.mpEnd - pSrc->mName.mpBegin;
-    WStrAllocateSelf(&mName, 0, static_cast<unsigned int>(nChars + 1));
-
-    wchar_t* pDst = mName.mpBegin;
-    memcpy(pDst, pSrc->mName.mpBegin, static_cast<size_t>(nChars) * sizeof(wchar_t));
-    pDst[nChars] = 0;
-    mName.mpEnd = pDst + nChars;
+    RangeInitialize_8d6970(mName, pSrc->mName.mpBegin, pSrc->mName.mpEnd);
 
     mnTimeHigh = pSrc->mnTimeHigh;
     mnTimeLow  = pSrc->mnTimeLow;
 
-    ListAnchor* pList = &mRecords;
-    pList->mpNext = pList;
-    pList->mpPrev = pList;
-    ListRefAppend(pList,
-                  static_cast<ListRefNode*>(const_cast<ListAnchor*>(pSrc->mRecords.mpNext)),
-                  static_cast<ListRefNode*>(const_cast<ListAnchor*>(&pSrc->mRecords)),
-                  false);
+    ListCopyConstruct_8d6970(&mRecords, pSrc->mRecords);
 
     return this;
 }

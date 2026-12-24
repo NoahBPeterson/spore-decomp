@@ -47,3 +47,4 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  _SP_RegisterImagesAsTexture  007b10d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  __unwindfunclet$?CreateMipmapChainJob@@YA_NPAUImg@@PAPAUCJob@@D@Z$0  01214650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?Push@TexPreload@@QAEXPAVcTextureInstance@SP@@@Z  007b1af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?DownsampleRgba2x2@@YAXPAIH0HHH@Z  007acef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

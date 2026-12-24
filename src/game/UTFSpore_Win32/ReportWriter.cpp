@@ -111,7 +111,8 @@ extern "C" __declspec(dllimport) BOOL __stdcall VerQueryValueA(const void*, LPCS
 // ---- items of slice s0091e650 end
 
 // ---- items of slice s0091f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-unsigned long __cdecl __readfsdword(unsigned);
+extern "C" unsigned long __cdecl __readfsdword(unsigned long);
+#pragma intrinsic(__readfsdword)
 struct MODULEINFO {
     void*    lpBaseOfDll;   // +0
     uint32_t SizeOfImage;   // +4
@@ -710,18 +711,32 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
 }
 
 // @ 0x0091fe60
+namespace {
+    // Address range of the current thread's stack, read from the thread information block.
+    struct StackRange {
+        unsigned mLimit;   // lowest address
+        unsigned mBase;    // one past the highest address
+    };
+    // volatile: retail keeps the default stores that the reads then overwrite
+    inline void ReadStackRange(volatile StackRange* pRange)
+    {
+        pRange->mLimit = 0;
+        pRange->mBase = 0xffffffff;
+        pRange->mBase = __readfsdword(4);
+        pRange->mLimit = __readfsdword(8);
+    }
+    inline const unsigned& Max(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
+    inline const unsigned& Min(const unsigned& a, const unsigned& b) { return (b < a) ? b : a; }
+}
+
 bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, unsigned int len)
 {
+    StackRange stack;
+    ReadStackRange(&stack);
     unsigned lo_v = (unsigned)lo;
-    unsigned stackLo = __readfsdword(4);
-    unsigned stackHi = __readfsdword(8);
-    unsigned a = lo_v - len;
-    unsigned start = (a <= stackHi) ? stackHi : a;
-    unsigned b = lo_v + len;
-    unsigned end = (stackLo <= b) ? stackLo : b;
-    start &= 0xfffffff0;
-    end = (end + 0xf) & 0xfffffff0;
-    if (stackHi <= lo_v && lo_v < stackLo && start < end) {
+    unsigned start = Max(stack.mLimit, lo_v - len) & 0xfffffff0;
+    unsigned end = (Min(stack.mBase, lo_v + len) + 0xf) & 0xfffffff0;
+    if (lo_v >= stack.mLimit && lo_v < stack.mBase && start < end) {
         WriteMemoryView((uint8_t*)start, (end - start), (uint8_t*)lo_v, 0);
         return true;
     }

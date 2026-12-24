@@ -747,26 +747,30 @@ void DownsampleAlphaRow(uint8_t* dest, int destStride, uint8_t* src, int srcStri
     } while (--n);
 }
 
+// Per-channel average of two RGBA pixels, rounding up, without unpacking.
+inline uint32_t AverageRgba(uint32_t a, uint32_t b)
+{
+    return (a | b) - (((a ^ b) >> 1) & 0x7f7f7f7f);
+}
 // @ 0x007acef0
 void DownsampleRgba2x2(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int width, int height)
 {
     uint32_t* d = dest;
     uint32_t* s2 = (uint32_t*)((char*)src + srcStride);
-    int step = (srcStride - width * 4) * 2;
-    int pad = destStride - width * 4;
+    // From here on the strides are the distances from the end of one row to the start of the next.
+    srcStride = (srcStride - width * 4) * 2;
+    destStride -= width * 4;
     do {
         int n = width;
         do {
-            uint32_t a = (src[1] | src[0]) - (((src[1] ^ src[0]) >> 1) & 0x7f7f7f7f);
-            uint32_t b = (s2[1] | s2[0]) - (((s2[1] ^ s2[0]) >> 1) & 0x7f7f7f7f);
-            *d = (a | b) - (((a ^ b) >> 1) & 0x7f7f7f7f);
+            *d = AverageRgba(AverageRgba(s2[1], s2[0]), AverageRgba(src[1], src[0]));
             d++;
             src += 2;
             s2 += 2;
         } while (--n);
-        d = (uint32_t*)((char*)d + pad);
-        src = (uint32_t*)((char*)src + step);
-        s2 = (uint32_t*)((char*)s2 + step);
+        d = (uint32_t*)((char*)d + destStride);
+        src = (uint32_t*)((char*)src + srcStride);
+        s2 = (uint32_t*)((char*)s2 + srcStride);
     } while (--height);
 }
 

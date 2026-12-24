@@ -10,3 +10,4 @@
 ../src/game/UTFSpore_Win32/URL.cpp  ?IsURLRelative@URL@@SA_NPBD@Z  0094ba30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?Fn94baa0@URL@@QAEHXZ  0094baa0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?GetPart@URL@@QAEPAUBasicString@@H@Z  0094baf0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/URL.cpp  ?ParseUsernameAndPassword@RetailURL@Internet@EA@@QAE_NPAU?$basic_string_s0094_9cc0@D@eastl@@@Z  0094a9f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

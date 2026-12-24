@@ -91,6 +91,30 @@ struct Map100 {
     ReservedPair* DoReallocateFromIterator(u32 n, ReservedPair* first, eastl::random_access_iterator_tag tag); // 0x00cc7bf0
     unsigned eraseKey(const u32& key);                                   // 0x00cc7e60
 };
+// eastl::lower_bound over the sorted pairs (0x00612db0). The body has to be visible: cl then sees it writes
+// nothing, and FilterRCluster's two finds share one call.
+template <typename T>
+T* LowerBoundPairs(T* first, T* last, const u32& key, bool compare) {
+    int d = last - first;
+    while (d > 0) {
+        int h = d >> 1;
+        if (first[h].mKey < key) {
+            first += h + 1;
+            d -= h + 1;
+        } else {
+            d = h;
+        }
+    }
+    return first;
+}
+
+// An iterator pair, as equal_range returns one.
+struct ReservedRange {
+    ReservedPair* first;
+    ReservedPair* second;
+    ReservedRange(ReservedPair* a, ReservedPair* b) : first(a), second(b) {}
+};
+
 struct Map121 {
     ReservedPair* mpBegin; // +0x000
     ReservedPair* mpEnd;   // +0x004  one past the last live pair
@@ -103,6 +127,27 @@ struct Map121 {
     ReservedPair* insert(ReservedPair* pos, const ReservedPair& value); // 0x00cc7f30
     void erase(ReservedPair* it);
     void clear();
+
+    // The inline vector_map lookups FilterRCluster expands.
+    ReservedRange EqualRange(const u32& key) {
+        ReservedPair* const itLower = LowerBoundPairs(mpBegin, mpEnd, key, mCompare);
+        if (itLower == mpEnd || key < itLower->mKey)
+            return ReservedRange(itLower, itLower);
+        ReservedPair* itUpper = itLower;
+        return ReservedRange(itLower, ++itUpper);
+    }
+    ReservedPair* FindKey(const u32& key) {
+        const ReservedRange range(EqualRange(key));
+        return (range.first != range.second) ? range.first : mpEnd;
+    }
+    unsigned EraseKey(const u32& key) {
+        ReservedPair* const it = FindKey(key);
+        if (it != mpEnd) {
+            erase(it);
+            return 1;
+        }
+        return 0;
+    }
 };
 extern "C" void __fastcall FUN_00cc7d20(Map100* self, int, ReservedPair* first, ReservedPair* last, u32 tag);
 
@@ -431,13 +476,10 @@ unsigned Map100::eraseKey(const u32& key)
 // @ 0x00cc7fa0
 void __stdcall FilterRCluster(Map121* dst, const Map100* src)
 {
-    ReservedPair* p = src->mpBegin;
-    ReservedPair* const srcEnd = src->mpEnd;
-    while (p != srcEnd) {
-        u32 key = p->mKey;
-        if (dst->find(key) != dst->mpEnd)
-            dst->erase(dst->find(key));
-        ++p;
+    for (ReservedRange entries(src->mpBegin, src->mpEnd); entries.first != entries.second; ++entries.first) {
+        u32 key = entries.first->mKey;
+        if (dst->FindKey(key) != dst->mpEnd)
+            dst->EraseKey(key);
     }
 }
 
