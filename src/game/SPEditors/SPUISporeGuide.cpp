@@ -29,9 +29,9 @@ struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList { public:  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
+}; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
 };
@@ -49,9 +49,11 @@ typedef void* (__thiscall *FnV0i)(void*, int);
 inline void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
 inline void ReleaseObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[1])(p); }
 
+namespace eastl { struct string16_s006b_5770; }
+namespace App { class cStringDetokenizer { public: virtual bool ProcessString(unsigned short const*, eastl::string16_s006b_5770&); }; }   // SPEngine/SPStringDetokenizer.cpp
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
-  void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
+  __forceinline void Assign(unsigned short* a, unsigned short* b) { ((Str16*)this)->f((wchar_t const*)a, (wchar_t const*)b); }   // 0x00672750
   void Detok8f40();
   long long Find(unsigned short* sub, int pos);
   EString* AssignFrom(EString* other);
@@ -76,7 +78,7 @@ struct Detokenizer {
   void token_action_copy(void* a, unsigned short* b);
 };
 struct DetokSink {
-  bool ProcessString(const unsigned short* a, void* b);   // 0x006b5bd0
+  __forceinline bool ProcessString(const unsigned short* a, void* b) { return ((App::cStringDetokenizer*)this)->App::cStringDetokenizer::ProcessString(a, *(eastl::string16_s006b_5770*)b); }   // 0x006b5bd0
 };
 // ---- items of slice s00671840 end
 
@@ -102,15 +104,15 @@ struct EStrVec {
 };
 struct FillVec {
     unsigned* FillInsert(unsigned count, unsigned value);
-    void append_n_char(unsigned count, unsigned value);  // 0x0042d2e0
 };
+struct WString;
 struct Detokenizer_s0067_3c50 {
     void Ctor();
 };
 // ---- items of slice s00673c50 end
 
 // ---- items of slice s00674640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyWStr[];                              // 0x01667bac (shared empty eastl string)
+extern wchar_t gEmptyString16[];                          // 0x01667bac (shared empty eastl string)
 #pragma intrinsic(strlen, wcscmp, wcslen)
 struct WString {                       // eastl::basic_string<wchar_t, eastl::allocator>
     wchar_t* mpBegin;
@@ -119,7 +121,7 @@ struct WString {                       // eastl::basic_string<wchar_t, eastl::al
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
-    WString &append_n(unsigned int n, unsigned short c);             // 0x0042d2e0
+    WString& append(unsigned int n, unsigned short c);             // 0x0042d2e0
 };
 struct TWStrLocal : WString {
     ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
@@ -138,7 +140,7 @@ struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 
     int      mAlloc;
     wchar_t* mpInline;
     wchar_t  mBuf[32];
-    void Construct(const wchar_t* s);                 // 0x006743f0
+    void Construct(const wchar_t* src);   // 0x006743f0
 };
 struct TFStrLocal : TFStr32 {
     ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) operator delete[](mpBegin); }
@@ -184,8 +186,6 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     int          mAlloc[2];
     ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
-struct TPropList { };   // 0x006a25a0
-extern TPropList* g_pAppProperties;                       // [0x015fd918]
 struct TString {                     // SP::cString, 0x14 bytes
     unsigned mData[5];
     TString();                                            // 0x006b5060
@@ -251,7 +251,7 @@ public:
         T mBuffer[N];
     } mAllocator;
 
-    void assign(const T* first, const T* last); // 0x00672750
+    __forceinline void assign(const T* first, const T* last) { ((::Str16*)this)->f((wchar_t const*)first, (wchar_t const*)last); } // 0x00672750
 
     __forceinline fixed_string(const fixed_string& source)
     {
@@ -448,8 +448,8 @@ void* FUN_00672910(void* first, void* last, void* dst)
   return dst;
 }
 
-struct cVectorBase { void Dtor(); };    // 0x005c7f10
-struct Sub24 { void BaseDtor(); }; // 0x005725a0
+struct cVectorBase { void DtorSharedLibVec(); };    // 0x005c7f10
+struct Sub24 { void f(); __forceinline void BaseDtor() { f(); } }; // 0x005725a0
 struct CDetok_s0067_2960 {
     void* vt;          // +0x00
     char  pad4[0x18];  // +0x04
@@ -470,7 +470,7 @@ void CDetok_s0067_2960::Destroy()
         if ((int)((cap - beg) & 0xfffffffe) > 2 && beg)
             operator delete[](beg);
     }
-    ((cVectorBase*)((char*)this + 8))->Dtor();
+    ((cVectorBase*)((char*)this + 8))->DtorSharedLibVec();
     ((Sub24*)this)->BaseDtor();
 }
 
@@ -528,13 +528,11 @@ bool Detokenizer::detokenize()
 // @ 0x00672b50
 void Detokenizer::token_action_copy(void* a, unsigned short* b)
 {
-    extern wchar_t g_emptyStr;     // 0x1667bac
-    extern wchar_t g_emptyCap;     // 0x1667bae
     (void)a;
     unsigned short* local[4];
-    local[0] = (unsigned short*)&g_emptyStr;
-    local[1] = (unsigned short*)&g_emptyStr;
-    local[2] = (unsigned short*)&g_emptyCap;
+    local[0] = (unsigned short*)gEmptyString16;
+    local[1] = (unsigned short*)gEmptyString16;
+    local[2] = (unsigned short*)(gEmptyString16 + 1);
     ((DetokSink*)this)->ProcessString(*(unsigned short**)b, local);
     DetokSink* sink = (DetokSink*)*(void**)((char*)this + 0x94);
     unsigned short* e = local[0];
@@ -571,7 +569,7 @@ struct FixedStringBase32_s0067_2db0 {
 };
 struct FixedString32_s0067_2db0 : FixedStringBase32_s0067_2db0 {
     wchar_t  mBuffer[32];  // +0x14
-    void __thiscall Assign(const wchar_t* b, const wchar_t* e);   // 0x00672750
+    __forceinline void Assign(const wchar_t* b, const wchar_t* e) { ((::Str16*)this)->f(b, e); }   // 0x00672750
     FixedString32_s0067_2db0(const FixedString32_s0067_2db0& x) : FixedStringBase32_s0067_2db0(mBuffer) {
         mpBegin = mpEnd = mBuffer;
         mpCapacity = mpBegin + 32;
@@ -614,7 +612,7 @@ struct Detokenizer_s0067_2f70 {
     char pad0[0x84];                    // vptr, base padding, props, state, temp, scratch
     TWStr_s0067_2f70 mText;             // +0x84
     void*             mpTextResult;     // +0x94
-    void Detokenize(const wchar_t* text, void* out);   // 0x006b5bd0
+    __forceinline void Detokenize(const wchar_t* text, void* out) { ((App::cStringDetokenizer*)this)->App::cStringDetokenizer::ProcessString((const unsigned short*)text, *(eastl::string16_s006b_5770*)out); }   // 0x006b5bd0
     void token_action_replace(TVar* var, const wchar_t* const* args);
 };
 struct EmptyStr_s0067_2f70 {
@@ -624,9 +622,9 @@ struct EmptyStr_s0067_2f70 {
     int      mAllocator;
     EmptyStr_s0067_2f70()
     {
-        mpBegin    = gEmptyWStr;
-        mpEnd      = gEmptyWStr;
-        mpCapacity = gEmptyWStr + 1;
+        mpBegin    = gEmptyString16;
+        mpEnd      = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
     }
     ~EmptyStr_s0067_2f70()
     {
@@ -640,7 +638,7 @@ struct VarStr_s0067_2f70 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    void append(const wchar_t* first, const wchar_t* last);   // 0x00672750
+    __forceinline void append(const wchar_t* first, const wchar_t* last) { ((::Str16*)this)->f(first, last); }   // 0x00672750
 };
 
 // @ 0x00672f70
@@ -663,6 +661,7 @@ void Detokenizer_s0067_2f70::token_action_replace(TVar* var, const wchar_t* cons
     Detokenize(mText.mpBegin, mpTextResult);
 }
 
+struct TrivialTag_6731e0 { TrivialTag_6731e0() {} };
 struct DetokString_s0067_31e0 { char data[0x54]; };
 struct DetokStringVector_s0067_31e0 {
     DetokString_s0067_31e0* mpBegin;
@@ -685,13 +684,11 @@ struct cActionVector_s0067_3570 {
     void DoDestroyValues(cAction_s0067_3570* first, cAction_s0067_3570* last);                                       // 0x00672d30
     void DoAssignFromIterator(const cAction_s0067_3570* first, const cAction_s0067_3570* last, int tag);
 };
-struct TrivialTag_6731e0 { TrivialTag_6731e0() {} };
 template <class P> struct GenIt_6731e0 {
     P mIterator;
     explicit GenIt_6731e0(P p) : mIterator(p) {}
 };
 extern "C" void* __cdecl FUN_00672c90(void* first, void* last, void* dest);
-extern "C" void __cdecl FUN_00f47380(...);   // 0x00f47380
 GenIt_6731e0<DetokString_s0067_31e0*> __cdecl FUN_00672c30(GenIt_6731e0<const DetokString_s0067_31e0*> first, GenIt_6731e0<const DetokString_s0067_31e0*> last, GenIt_6731e0<DetokString_s0067_31e0*> dest, TrivialTag_6731e0);   // 0x00672c30
 GenIt_6731e0<cAction_s0067_3570*> __cdecl FUN_00672f00(GenIt_6731e0<const cAction_s0067_3570*> first, GenIt_6731e0<const cAction_s0067_3570*> last, GenIt_6731e0<cAction_s0067_3570*> dest, TrivialTag_6731e0);   // 0x00672f00
 inline DetokString_s0067_31e0* UCP_6731e0(const DetokString_s0067_31e0* first, const DetokString_s0067_31e0* last, DetokString_s0067_31e0* result)
@@ -713,7 +710,7 @@ void DetokStringVector_s0067_31e0::DoAssignFromIterator(const DetokString_s0067_
         DetokString_s0067_31e0* const pNewData = DoRealloc(n, first, last);
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && mpBegin != mpPoolBegin)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewData + n;
         mpCapacity = mpEnd;
@@ -736,7 +733,7 @@ void cActionVector_s0067_3570::DoAssignFromIterator(const cAction_s0067_3570* fi
         cAction_s0067_3570* const pNewData = DoRealloc(n, first, last);
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && mpBegin != mpPoolBegin)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewData + n;
         mpCapacity = mpEnd;
@@ -980,13 +977,11 @@ __declspec(noinline) detok_s0067_3870::cVar::cVar(const cVar& x)
 }
 
 extern "C" unsigned char g_013eb430[];
-extern "C" unsigned char g_013ebb38[];
+extern "C" char const kEastlAllocFile[];          // 0x013ebb38
 extern "C" void __cdecl FUN_00673670(...);
-struct C_00673870_s0067_3b00 { void FUN_00673870(unsigned int); };
 struct C_00673940_s0067_3b00 { void FUN_00673940(unsigned int); };
 extern "C" int __cdecl FUN_006739d0(...);
 extern "C" void __cdecl FUN_00673a50(...);
-extern "C" int __cdecl FUN_00f473a0(...);
 
 struct il2c_m1_00673b00 {
     __forceinline void f() {
@@ -994,7 +989,7 @@ struct il2c_m1_00673b00 {
         t1064 = (int)(*(int*)((char*)this));
         if (t1064 != (int)0) {
             if (t1064 != (int)*(int*)((char*)this + 16)) {
-                FUN_00f47380((unsigned int)(t1064));
+                operator delete[]((void*)(t1064));
             }
         }
     }
@@ -1035,7 +1030,7 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
         }
         if (t1004 != (int)0) {
             t1009 = (int)(t1004 + (int)(-1596));
-            ((C_00673870_s0067_3b00*)(t1004))->FUN_00673870((unsigned int)(t1009));
+            ((detok_s0067_3870::cVar*)(t1004))->detok_s0067_3870::cVar::cVar(*(const detok_s0067_3870::cVar*)(t1009));
         }
         t1013 = (int)(*(int*)((char*)(t1003) + 4));
         t1014 = (int)(t1013 + (int)(-1596));
@@ -1054,7 +1049,7 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     }
     if (t1069 != (int)0) {
         t1035 = (int)(t1069 * (int)1596);
-        t1070 = (int)FUN_00f473a0((unsigned int)(t1035), (unsigned int)((int)g_013eb430), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1070 = (int)operator new[]((unsigned int)(t1035), (char const*)g_013eb430, 0, 0, kEastlAllocFile, 209);
     } else {
         t1070 = (int)((int)0);
     }
@@ -1064,7 +1059,7 @@ extern "C" void __fastcall FUN_00673b00(char* self, int edx_unused, int a4, int 
     FUN_00673670((unsigned int)(t1042), (unsigned int)((int)(a4)), (unsigned int)(t1070));
     if (t1047 != (int)0) {
         t1052 = (int)(t1047);
-        ((C_00673870_s0067_3b00*)(t1052))->FUN_00673870((unsigned int)((int)(a8)));
+        ((detok_s0067_3870::cVar*)(t1052))->detok_s0067_3870::cVar::cVar(*(const detok_s0067_3870::cVar*)((int)(a8)));
     }
     t1057 = (int)(t1047 + (int)1596);
     t1056 = (int)(*(int*)((char*)(t1003) + 4));
@@ -1120,7 +1115,7 @@ int __stdcall FindRange(int* p, unsigned short* key)
 }
 
 // @ 0x00674230
-unsigned* FillVec::FillInsert(unsigned count, unsigned value)
+__declspec(noinline) unsigned* FillVec::FillInsert(unsigned count, unsigned value)
 {
     unsigned short** p = (unsigned short**)this;
     if (count <= (unsigned)(p[1] - p[0])) {
@@ -1142,7 +1137,7 @@ unsigned* FillVec::FillInsert(unsigned count, unsigned value)
         for (unsigned short* it = begin; it < end; ++it) {
             *it = (unsigned short)value;
         }
-        append_n_char(count - (p[1] - p[0]), value);
+        ((WString*)this)->append(count - (p[1] - p[0]), (unsigned short)value);
     }
     return (unsigned*)p;
 }
@@ -1194,7 +1189,7 @@ EStr* DestroyValues(EStr* first, EStr* last, EStr* dst)
 }
 
 // @ 0x006743f0
-EStr* EStr::Construct(const unsigned short* src)
+__declspec(noinline) EStr* EStr::Construct(const unsigned short* src)
 {
     unsigned short* inl = (unsigned short*)((char*)this + 0x14);
     mpInline = inl;
@@ -1216,7 +1211,7 @@ void EStrVec::DoInsertValueSkeleton(EStr* pos, const EStr* v)
 }
 
 // @ 0x006745d0
-void EStrVec::push_back(const EStr& v)
+__declspec(noinline) void EStrVec::push_back(const EStr& v)
 {
     EStr* e = mpEnd;
     if (e < mpCapacity) {
@@ -1248,7 +1243,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
         return true;
     }
     if (wcscmp(token, L"save_path") == 0) {
-        if (((SP::cDirectPropertyList*)g_pAppProperties)->BoolProp(0x61b67b6)) {
+        if (SP::sAppProperties->BoolProp(0x61b67b6)) {
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x5ca8d97, L"My Spore Creations");
@@ -1256,16 +1251,16 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
             out.append(buf);
         } else {
             TWStrLocal path;
-            path.mpBegin = gEmptyWStr;
-            path.mpEnd = gEmptyWStr;
-            path.mpCap = gEmptyWStr + 1;
+            path.mpBegin = gEmptyString16;
+            path.mpEnd = gEmptyString16;
+            path.mpCap = gEmptyString16 + 1;
             GetDirString(0xa0214b, &path, 0);
             out.append(path.mpBegin);
         }
         return true;
     }
     if (wcscmp(token, L"mac_save_append") == 0) {
-        if (((SP::cDirectPropertyList*)g_pAppProperties)->BoolProp(0x61b67b6)) {
+        if (SP::sAppProperties->BoolProp(0x61b67b6)) {
             TString s;
             wchar_t buf[260];
             s.Load(0x19f76d11, 0x61b68c1, L"***");
@@ -1355,7 +1350,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, WString& out)
     }
     out.assign_n(1, L'~');
     ((UrlString_s0059_9bb0*)&out)->AppendString(token);
-    out.append_n(1, L'~');
+    out.append(1, (unsigned short)L'~');
     return true;}
 
 // @ 0x00674d30
