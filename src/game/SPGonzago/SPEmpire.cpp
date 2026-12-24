@@ -1024,32 +1024,25 @@ void cEmpire::FUN_00c309b0(uint arg)
 // @ 0x00c309e0
 extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self) throw(...)
 {
-    cRewardTierOwner* rels = ((cRewardTierOwner*)::SP::RelationshipManager());
+    RelBook* rels = (RelBook*)::SP::RelationshipManager();
     uint player = (uint)SP::GetPlayerEmpireID();
     if (self->mEmpireID == player)
         return false;
-    uint myId = self->mEmpireID;
-    if (myId == (uint)((C_00885c90*)((cRewardTierOwner*)SP::StarManager()))->Get()) {
-        if (((RelBook*)rels)->A1f20(myId, player))
+    if (self->mEmpireID == (uint)((C_00885c90*)((cRewardTierOwner*)SP::StarManager()))->Get()) {
+        if (rels->A1f20(self->mEmpireID, player))
             return true;
-        if (((cRewardTierOwner*)0x16dc798)->GetRewardTier(myId) >= 3)
-            if (!((bool(__thiscall*)(void*, int, int))FUN_00d01fb0)(rels, myId, player))
-                return true;
+        return ((cRewardTierOwner*)gSimUniverse)->GetRewardTier(self->mEmpireID) >= 3 &&
+               !((bool(__thiscall*)(void*, int, int))FUN_00d01fb0)(rels, self->mEmpireID, player);
+    }
+    if (rels->A1b80(self->mEmpireID, player, 0x5b6ce81) > 0.0f &&
+        rels->GetRel(self->mEmpireID, player, 0) >=
+            ((cSpaceRelationshipTuning_s0104_0860*)GetSpaceRelationshipTuning())->TuningGetThreshold())
         return false;
-    }
-    if (((RelBook*)rels)->A1b80(myId, player, 0x5b6ce81) > 0.0f) {
-        float f = ((RelBook*)rels)->GetRel(myId, player, 0);
-        if (f >= ((cSpaceRelationshipTuning_s0104_0860*)GetSpaceRelationshipTuning())->TuningGetThreshold())
-            return false;
-    }
-    if (((RelBook*)rels)->A1f20(myId, player))
+    if (rels->A1f20(self->mEmpireID, player))
         return true;
-    if (((cRewardTierOwner*)0x16dc798)->GetRewardTier(myId) >= 3) {
-        float f = ((RelBook*)rels)->GetRel(myId, player, 0);
-        if (f <= ((::Obj_s0097_eeb0*)GetSpaceRelationshipTuning())->m_0097eeb0())
-            return true;
-    }
-    return false;
+    return ((cRewardTierOwner*)gSimUniverse)->GetRewardTier(self->mEmpireID) >= 3 &&
+           rels->GetRel(self->mEmpireID, player, 0) <=
+               ((::Obj_s0097_eeb0*)GetSpaceRelationshipTuning())->m_0097eeb0();
 }
 
 // @ 0x00c30b40

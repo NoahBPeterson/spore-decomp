@@ -5,7 +5,7 @@ name: Link report
 on:
   schedule:
     - cron: "41 8 * * *"          # 2:41 AM US Central
-  # so the list of what main defines, which dup_check.py compares pull requests with, stays current
+  # so the lists of what main defines, which dup_check.py and name_check.py compare pull requests with, stay current
   push:
     branches: [main]
     paths: ["src/game/**"]
@@ -41,7 +41,8 @@ jobs:
           # the nightly and manual runs also run the linker itself (the real count, and the alias list); a push to main skips it
           extra=""
           if [ "$GITHUB_EVENT_NAME" != push ]; then extra="--link --aliases $RUNNER_TEMP/aliases.txt"; fi
-          python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4 --list "$RUNNER_TEMP/unresolved.tsv" --defs "$RUNNER_TEMP/definitions.txt" $extra
+          python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4 --list "$RUNNER_TEMP/unresolved.tsv" --defs "$RUNNER_TEMP/definitions.txt" \
+            --names "$RUNNER_TEMP/names.txt" $extra
       - name: The list of references that do not resolve
         uses: actions/upload-artifact@v4
         with:
@@ -57,8 +58,8 @@ jobs:
           cd "$RUNNER_TEMP"
           rm -rf pub && mkdir pub && cd pub
           git init -q -b link-report
-          cp ../link_report.json ../definitions.txt .
-          git add link_report.json definitions.txt
+          cp ../link_report.json ../definitions.txt ../names.txt .
+          git add link_report.json definitions.txt names.txt
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "What stops src/game from linking"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" link-report

@@ -322,7 +322,27 @@ jobs:
         run: |
           set -o pipefail
           curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/definitions.txt" -o "$RUNNER_TEMP/definitions.txt" || true
-          python3 tools/ci/dup_check.py --defs "$RUNNER_TEMP/definitions.txt" --from-file "$RUNNER_TEMP/changed.txt" --jobs 4 | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/ci/dup_check.py --defs "$RUNNER_TEMP/definitions.txt" --from-file "$RUNNER_TEMP/changed.txt" --jobs 4 \
+            --objects "$RUNNER_TEMP/link_objects" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A caller must use the name src/game defines a function by, or the link does not find it (tools/ci/name_check.py,
+      # 2026-12-24). Wrong names that are already there may stay; no file may gain one.
+      # `wrong-name-ok`: a maintainer's label for a caller that only matches retail with another name or signature.
+      - name: No new wrong name for a function src/game defines
+        if: ${{ !cancelled() && steps.affected.outputs.tools == '1' }}
+        env:
+          ACCEPTED: ${{ contains(github.event.pull_request.labels.*.name, 'wrong-name-ok') }}
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/names.txt" -o "$RUNNER_TEMP/names.txt" || true
+          rc=0
+          python3 tools/ci/name_check.py --base "${{ steps.refs.outputs.base }}" --from-file "$RUNNER_TEMP/changed.txt" \
+            --names "$RUNNER_TEMP/names.txt" --objects "$RUNNER_TEMP/link_objects" --jobs 4 > "$RUNNER_TEMP/wrong_names.txt" || rc=$?
+          { echo '```'; cat "$RUNNER_TEMP/wrong_names.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/wrong_names.txt"
+          if [ "$rc" = 1 ] && [ "$ACCEPTED" = "true" ]; then
+            echo "wrong-name-ok: a maintainer read these; not failing."; exit 0
+          fi
+          exit $rc
 
       - name: Nothing to compile
         if: steps.affected.outputs.count == '0'

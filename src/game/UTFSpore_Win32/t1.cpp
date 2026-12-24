@@ -618,29 +618,27 @@ static int DecryptData(uint8* data, int len)
 // @ 0x008b6e90
 extern "C" char* tsi_T1Find(T1Class* blob, const char* needle, int start, int limit)
 {
-    const char* p = needle;
-    while (*p++)
-        ;
-    int len = (int)(p - needle) - 1;
-    if (limit <= start)
-        return 0;
+    char* found = 0;
     char* base = reinterpret_cast<char*>(blob->base);
-    do {
-        char* hay = base + start;
-        if (*needle == *hay) {
-            int k = 1;
-            if (len <= 1)
-                return base + start + k;
-            while (hay[k] == needle[k]) {
-                ++k;
-                if (len <= k)
-                    return base + start + k;
+    unsigned int len = strlen(needle);
+    char first = needle[0];
+    for (int i = start; i < limit; ++i) {
+        if (first == base[i]) {
+            bool same = true;
+            unsigned int k;
+            for (k = 1; k < len; ++k) {
+                if ((base + i)[k] != needle[k]) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) {
+                found = &base[i + k];
+                break;
             }
         }
-        ++start;
-        if (limit <= start)
-            return 0;
-    } while (1);
+    }
+    return found;
 }
 
 // @ 0x008b6f00
@@ -1413,49 +1411,30 @@ void GetT1FontMatrix(T1Class* t)
 }
 
 // @ 0x008b87e0
+// Returns a copy of the "/FamilyName" (kind 3) or "/FullName" (kind 4) string, or 0.
 extern "C" char* GetT1NameProperty(T1Class* t, int unused, int16 kind)
 {
-    const char* name;
+    char* out = 0;
+    const char* name = 0;
     if (kind == 3)
         name = "/FamilyName";
     else if (kind == 4)
         name = "/FullName";
-    else
-        return 0;
-    char* s = tsi_T1Find(t, name, 0, t->limit);
-    if (s == 0)
-        return 0;
-    if (*s != '(') {
-        ++s;
-        if (*s != '(') {
+    if (name) {
+        char* s = tsi_T1Find(t, name, 0, t->limit);
+        // The string is in parentheses; the '(' is among the next four characters.
+        if (s != 0 && (*s == '(' || *++s == '(' || *++s == '(' || *++s == '(')) {
             ++s;
-            if (*s != '(') {
-                ++s;
-                if (*s != '(')
-                    return 0;
-            }
+            int n = 0;
+            while (s[n] != ')' && n < 0x50)
+                ++n;
+            out = static_cast<char*>(tsi_AllocMem(t->mem, n + 1));
+            int k;
+            for (k = 0; k < n; ++k)
+                out[k] = s[k];
+            out[k] = 0;
         }
     }
-    ++s;
-    int n = 0;
-    while (*s != ')' && n < 0x50) {
-        ++n;
-        if (s[n] == ')')
-            break;
-    }
-    char* out = static_cast<char*>(tsi_AllocMem(t->mem, n + 1));
-    int k = 0;
-    if (n > 0) {
-        char* dst = out;
-        char* src = s;
-        k = n;
-        do {
-            *dst = *src;
-            ++dst;
-            --n;
-        } while (n != 0);
-    }
-    out[k] = 0;
     return out;
 }
 
