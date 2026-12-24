@@ -8,6 +8,7 @@
 0157c998 gMovePointPropDesc
 0157c9d4 gPlayerIDPropDesc
 0157d288 kMinPowerForWeapon
+01601760 SP::sMathRandom
 01699b08 gVehicleInvalidPosition
 01699ce0 kToolBribe
 0169a0c4 kFXIdentity3

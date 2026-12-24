@@ -399,8 +399,10 @@ struct WeaponTool {
     float mRangeMultiplier;  // +0x148
     float mProjectileScale;  // +0x14c
     bool mbGroundToGround;  // +0x150
+    bool IsInUse();                                          // 0x0104bd50
 };
 struct WeaponToolManager {
+    void UseToolStop(WeaponTool* pTool);                     // 0x0104fa90
     bool CreateToolFromToolID(const EA::ResourceMan::Key& id, WeaponTool** ppTool);   // 0x0104e340
 };
 struct VStub {
@@ -2465,6 +2467,7 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
     void PopToNearestValidSpot();                        // 0x00ca72a0
     bool NeedsPathPlan(const cSPVector3& goal);          // 0x00ca0170
+    static void DebugChangeWeapons(uint32_t weaponIndex);   // 0x00cac1a0
     void MoveWithinRangeInternal(const cSPVector3& point, float minRange, float maxRange, bool setSpeed);   // 0x00ca81d0
 
     uint8_t mPad110[0x1dc - 0x110];
@@ -8349,7 +8352,6 @@ struct VehicleExt_s00cab550 {
     void FUN_00cabe70();
     void FUN_00cac000(IRefV_s00cab550* p2, int p3, int p4);
     void FUN_00cac0e0(Vec3_s00cab550 position, uint32_t p5);
-    static void DebugChangeWeapons(uint32_t param);  // 0x00cac1a0 (cdecl, no this)
 };
 extern "C" void __cdecl FUN_00caa0c0_s00cab550(CombatantV_s00cab550** begin, CombatantV_s00cab550** end, Vec4_s00cab550 v); // 0xcaa0c0
 
@@ -8827,99 +8829,46 @@ void VehicleExt_s00cab550::FUN_00cac0e0(Vec3_s00cab550 position, uint32_t p5)
     FUN_00c9f7c0();
 }
 
-struct ToolObj_s00cab550 {
-    virtual void t0();
-    virtual void t1();                          // +0x04
-    virtual void t2();                          // +0x08
-    char pad04[0x144 - 0x04];                    // vptr at +0, data starts at +4
-    float f144;
-    float f148;
-    float f14c;
-    bool f150;
-    bool FUN_0104bd50();  // 0x0104bd50 (retail tests al)
+struct VehicleVector {                                    // eastl::vector<SP::cVehicle*>
+    VehicleObject** mpBegin;
+    VehicleObject** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    VehicleObject* operator[](int i) const { return mpBegin[i]; }
 };
-struct ToolRef_s00cab550 { ToolObj_s00cab550* mp; };
-struct ToolDesc_s00cab550 { uint32_t a, b, c; };
-struct GameDataObj_s00cab550 {
-    char pad00[0xb1c];
-    int f_b1c;
-    int f_b20;
-    char padb24[0xb60 - 0xb24];
-    ToolObj_s00cab550* tool;
+struct VehicleDataVector {                                // SP::cGameNounManager::tGameDataVector
+    uint32_t mType;                                       // +0x00
+    VehicleVector mObjects;                               // +0x04
 };
-struct VecGameData_s00cab550 {
-    char pad00[4];
-    GameDataObj_s00cab550** begin;
-    GameDataObj_s00cab550** end;
+struct VehicleNounManager {
+    VehicleDataVector* GetGameDataVector(void (__cdecl* create)(), void (__cdecl* destroy)(), void (__cdecl* add)(),
+                                         void (__cdecl* matches)(), uint32_t type);   // 0x00b21340
 };
-struct RandomLCG_s00cab550 : EA::Random::RandomLinearCongruential {};
-struct cGameNounManager_s00cab550 {
-    VecGameData_s00cab550* FUN_00b21340(void* f1, void* f2, void* f3, void* f4, void* f5);
-};
-struct cSPToolManager_s00cab550 {
-    bool FUN_0104e340(void* desc, ToolObj_s00cab550** out);
-    void FUN_0104fa90(ToolObj_s00cab550* tool);
-};
-extern cGameNounManager_s00cab550* FUN_00b3d300_s00cab550();
-extern cSPToolManager_s00cab550* FUN_00b3d390_s00cab550();
-extern RandomLCG_s00cab550 g_1601760_s00cab550;
-extern ToolDesc_s00cab550 g_169a1a8_s00cab550[];  // 0x0169a1a8 weapon tool descriptors, 12 bytes each
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 
 // @ 0x00cac1a0
-void VehicleExt_s00cab550::DebugChangeWeapons(uint32_t param)
+// Gives every military vehicle the weapon with the given index, or a random one when the index is out of range.
+void VehicleObject::DebugChangeWeapons(uint32_t weaponIndex)
 {
-    cGameNounManager_s00cab550* nm = FUN_00b3d300_s00cab550();
-    VecGameData_s00cab550* v = nm->FUN_00b21340((void*)0x00cd7d10, (void*)0x00d3d420,
-                                       (void*)0x00ae72d0, (void*)0x00b1e500,
-                                       (void*)0x018c6de8);
-    int count = (int)(v->end - v->begin);
-    int i = 0;
-    ToolRef_s00cab550 local;
-    local.mp = 0;
-    if (count > 0) {
-        do {
-            local.mp = 0;
-            if (v->begin[i]->f_b20 == 0) {
-                uint32_t idx = param;
-                if (param >= 0x30)
-                    idx = g_1601760_s00cab550.RandomUint32Uniform(0x30);
-
-                ToolDesc_s00cab550 desc;
-                const ToolDesc_s00cab550* src = &g_169a1a8_s00cab550[idx];
-                desc.a = src->a;
-                desc.b = src->b;
-                desc.c = src->c;
-                ToolObj_s00cab550* prevLocal = local.mp;
-                if (prevLocal != 0) {
-                    local.mp = 0;
-                    prevLocal->t2();
-                }
-
-                if (FUN_00b3d390_s00cab550()->FUN_0104e340(&desc, &local.mp)) {
-                    ToolObj_s00cab550* old = v->begin[i]->tool;
-                    if (old != 0) old->t1();
-                    if (old->FUN_0104bd50()) {
-                        FUN_00b3d390_s00cab550()->FUN_0104fa90(old);
-                    }
-
-                    local.mp->f144 = old->f144;
-                    local.mp->f148 = old->f148;
-                    local.mp->f14c = old->f14c;
-                    local.mp->f150 = (v->begin[i]->f_b1c != 2);
-                    GameDataObj_s00cab550* obj = v->begin[i];
-                    ToolObj_s00cab550* prev = obj->tool;
-                    ToolObj_s00cab550* fresh = local.mp;
-                    if (fresh != prev) {
-                        fresh->t1();
-                        obj->tool = fresh;
-                        if (prev != 0) prev->t2();
-                    }
-                    old->t2();
-                }
-                if (local.mp != 0) local.mp->t2();
+    // 0x30 in retail: the count of words in the table, not of its 16 entries
+    const uint32_t kNumWeapons = sizeof(gVehicleIdTableB) / sizeof(uint32_t);
+    VehicleNounManager* nounManager = (VehicleNounManager*)SP::NounManager();
+    const VehicleVector& vehicles = nounManager->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, fnC, fnD, 0x018c6de8)->mObjects;
+    for (int i = 0, count = vehicles.size(); i < count; ++i) {
+        EA::AutoRefCount<WeaponTool> weapon;
+        if (vehicles[i]->mPurpose == 0) {
+            uint32_t index = weaponIndex < kNumWeapons ? weaponIndex : SP::sMathRandom.RandomUint32Uniform(kNumWeapons);
+            EA::ResourceMan::Key id = (const EA::ResourceMan::Key&)gVehicleIdTableB[index];
+            if (((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(id, weapon.AsPPTypeParam())) {
+                EA::AutoRefCount<WeaponTool> previous = vehicles[i]->mpWeapon;
+                if (previous->IsInUse())
+                    ((WeaponToolManager*)SP::ToolManager())->UseToolStop(previous);
+                weapon->mDamageMultiplier = previous->mDamageMultiplier;
+                weapon->mRangeMultiplier = previous->mRangeMultiplier;
+                weapon->mProjectileScale = previous->mProjectileScale;
+                weapon->mbGroundToGround = vehicles[i]->mLocomotion != 2;
+                vehicles[i]->mpWeapon = weapon;
             }
-            i++;
-        } while (i < count);
+        }
     }
 }
 // ---- items of slice s00cab550 end
