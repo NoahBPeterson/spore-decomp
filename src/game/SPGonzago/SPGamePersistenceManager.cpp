@@ -387,13 +387,28 @@ namespace Simulator {
 }
 // ---- items of slice s01318c70 end
 
+// retail functions behind the attribute callbacks, under the names that define them
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);                  // 0x00572840
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);      // 0x00693090
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);   // 0x00693150
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);     // 0x00694f00
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);     // 0x00692fb0
+void NoOp();                                                               // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }                                        // 0x00b1fbf0
+namespace Simulator {
+bool ReadInt32(Simulator::ISerializerReadStream*, void*);                  // 0x00572810
+bool ToXmlUint32(void*, char const*, int);                                 // 0x00675ca0
+}
+namespace s00b25c30 { void SetDefault_00b269d0(Simulator::Attribute*); }   // 0x00b269d0
+
 // @ 0x0131b210
 namespace Simulator {
 void InitGameSnapshotAttributes()
 {
-    ADD_SNAP(0, "mFileVersionMajor", 0x4162d88, 0xc, Read4i<0>, Write4i<0>, ReadTexti<0>, WriteTexti<0>, AlwaysValidi<0>, ToXmli<0>)
+    ADD_SNAP(0, "mFileVersionMajor", 0x4162d88, 0xc, Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (Simulator::WriteTextFunction_t)&::FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32)
     ADD_SNAP(1, "mFileVersionMinor", 0x4162d89, 0x10, Read4i<1>, Write4i<1>, ReadTexti<1>, WriteTexti<1>, AlwaysValidi<1>, ToXmli<1>)
-    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, ReadTexti<2>, WriteTexti<2>, Validate_00d011e0, (ToXmlFunction_t)&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >)
+    ADD_SNAP(2, "mObjectCountMap", 0x4162d8a, 0x14, FUN_00bab620, (bool (__cdecl*)(ISerializerWriteStream*, void*))&FUN_00ba7590, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer, Validate_00d011e0, (ToXmlFunction_t)&ContainerWriter::WriteTree<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >)
     ADD_SNAP(3, "mTimeStamp", 0x4162d8b, 0x30, Simulator::ReadGameTime, WriteGameTime, ReadTexti<3>, WriteTexti<3>, AlwaysValidi<3>, Simulator::ToXmlObjectPtr)
     {
         Attribute a;
@@ -412,8 +427,8 @@ void InitGameSnapshotAttributes()
         a.offset = 0x54;
         *(Attribute*)&GameSnapshot_sAttributes[4] = a;
     }
-    ADD_SNAP(5, "mbSnapshot", 0x64bc1cf, 0x58, FUN_00ac8750, FUN_00ac8780, ReadTexti<5>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValidi<5>, Simulator::ToXmlBool, SetDefault_00b269d0)
-    ADD_SNAP(6, "mCurrentPlanetKey", 0x64be534, 0x5c, ReadKey_00ae3430, Simulator::WriteKey, ReadText_00693150, (Simulator::WriteTextFunction_t)&FormatColorRGB, AlwaysValidi<6>, Simulator::ToXmlResourceKey)
+    ADD_SNAP(5, "mbSnapshot", 0x64bc1cf, 0x58, FUN_00ac8750, FUN_00ac8780, ReadTexti<5>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValidi<5>, Simulator::ToXmlBool, s00b25c30::SetDefault_00b269d0)
+    ADD_SNAP(6, "mCurrentPlanetKey", 0x64be534, 0x5c, ReadKey_00ae3430, Simulator::WriteKey, (Simulator::ReadTextFunction_t)&::ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB, AlwaysValidi<6>, Simulator::ToXmlResourceKey)
     g_0167e068 = 0;
 }
 }  // namespace Simulator
