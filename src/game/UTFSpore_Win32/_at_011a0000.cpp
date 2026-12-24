@@ -121,7 +121,7 @@ int   __cdecl FUN_011a0770(char* s, int type, const void* buf, int len); // 0x01
 int   __cdecl FUN_011a0d80(char* s, int type, const void* p, int a, int b); // 0x011a0d80
 int   __cdecl FUN_011a1cf0(char* s, int a);                              // 0x011a1cf0
 void  __cdecl FUN_011a0930(char* s, int a, int b);                       // 0x011a0930
-void  __cdecl ERR_put_error(int lib, int fn, int reason, const char* file, int line);
+void  __cdecl ERR_put_error(int lib, int fn, int reason, const char* file, int line); // 0x01180d50
 }
 
 

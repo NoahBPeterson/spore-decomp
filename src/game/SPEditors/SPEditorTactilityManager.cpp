@@ -350,6 +350,35 @@ T& map_s005d_87a0<K, T>::operator[](const key_type& key)
     return itLower.mpNode->mValue.second;
 }
 }
+namespace eastl {
+// @ 0x005d9800 ??A?$map_s005d_87a0@V?$AutoRefCount_s005d_87a0@UcMWModel_s005d_87a0@SP@@@EA@@V?$AutoRefCount_s005d_87a0@VcIModelWorld_s005d_87a0@SP@@@2@@eastl@@QAEAAV?$AutoRefCount_s005d_87a0@VcIModelWorld_s005d_87a0@SP@@@EA@@ABV?$AutoRefCount_s005d_87a0@UcMWModel_s005d_87a0@SP@@@3@@Z
+template <>
+__declspec(noinline) EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0>&
+map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0> >::operator[](const key_type& key)
+{
+    // lower_bound(key), inlined
+    node_type* pLower = (node_type*)&mAnchor;
+    node_type* pNode = (node_type*)mAnchor.mpNodeParent;
+    while (pNode) {
+        if (!(pNode->mValue.first.mpObject < key.mpObject)) {
+            pLower = pNode;
+            pNode = (node_type*)pNode->mpNodeLeft;
+        } else {
+            pNode = (node_type*)pNode->mpNodeRight;
+        }
+    }
+    iterator it(pLower);
+    if (it.mpNode == (node_type*)&mAnchor || key.mpObject < it.mpNode->mValue.first.mpObject) {
+        struct PODValue_9800 {
+            EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0> first;
+            void* second;
+            PODValue_9800(const EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>& k) : first(k), second(0) {}
+        } value(key);
+        it = insert(it, *(const value_type*)&value);
+    }
+    return it.mpNode->mValue.second;
+}
+}
 namespace SP {
 enum eEditorTactileType { kTactileTypeNone = 0 };
 }
@@ -442,7 +471,7 @@ template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<EA::UTFWin::IWindow_s0
 }
 namespace eastl {
 // @ 0x005d92b0 map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::DoNukeSubtree
-// @ 0x005d9800 map<AutoRefCount<cMWModel>, AutoRefCount<cIModelWorld>>::operator[]
+// (0x005d9800 operator[] is the explicit specialization above)
 template class map_s005d_87a0<EA::AutoRefCount_s005d_87a0<SP::cMWModel_s005d_87a0>, EA::AutoRefCount_s005d_87a0<SP::cIModelWorld_s005d_87a0> >;
 }
 namespace eastl {
