@@ -902,6 +902,11 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+// The map is one bit per texel, m44 bytes per row. SampleBit only matches with the row passed by reference.
+static inline bool GetMapBit(const cMapInfo_s00a7_5dd0& map, int x, const int& y)
+{
+    return (((const uint8_t*)map.mpPixels40)[map.m44 * y + (x >> 3)] >> (x & 7)) & 1;
+}
 // @ 0x00a764c0
 float cMapInfo_s00a7_5dd0::SampleBit(const float* p)
 {
@@ -909,20 +914,9 @@ float cMapInfo_s00a7_5dd0::SampleBit(const float* p)
     float fx, fy;
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int stride = m44;
-    int row0 = stride * cy;
-    int row1 = stride * (cy + 1);
-
-    float A = (float)((q[row0 + (cx >> 3)] >> (cx & 7)) & 1);
-    float B = (float)((q[row1 + (cx >> 3)] >> (cx & 7)) & 1);
-    int c1 = cx + 1;
-    float C = (float)((q[row0 + (c1 >> 3)] >> (c1 & 7)) & 1);
-    float D = (float)((q[row1 + (c1 >> 3)] >> (c1 & 7)) & 1);
-
-    float R = (B - A) * fx + A;
-    float S = (D - C) * fx + C;
-    return ((S - R) * fy + R) > 0.5f ? 1.0f : 0.0f;
+    float top = Lerp_a75960((float)GetMapBit(*this, cx, cy), (float)GetMapBit(*this, cx, cy + 1), fx);
+    float bot = Lerp_a75960((float)GetMapBit(*this, cx + 1, cy), (float)GetMapBit(*this, cx + 1, cy + 1), fx);
+    return Lerp_a75960(top, bot, fy) > 0.5f ? 1.0f : 0.0f;
 }
 }}
 

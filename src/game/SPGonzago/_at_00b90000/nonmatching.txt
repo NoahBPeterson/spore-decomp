@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00b97720  0  other: moved from match/slices/s00b97280/s00b97280.cpp
 00b99420  0  other: moved from match/slices/s00b99070/s00b99070.cpp
-00b99760  189  complete; two passes over SimSingleton city entries (stride 0x64, +0x24/+0x25 flags), FindPlaceholder + FUN_00b94150(pos,+0x28,+0x31,1) + FUN_00ae38f0, stores obj+0x234 into entry+0x44; size 291 vs 305, inlined lazy SimSingleton getters and Vec3 argument marshalling differ; moved from match/slices/s00b99070/s00b99070.cpp
 00b998a0  1156  complete; register roles differ (mine keeps mgr/city/civ in esi/ebx, original also uses edi and spills city), frame 0xb8 vs 0xb4, size 1574 vs 1581; moved from match/slices/s00b99070/s00b99070.cpp
 00b9c2f0  0  other: moved from match/slices/s00b9bed0/s00b9bed0.cpp
 00b9c450  0  other: moved from match/slices/s00b9bed0/s00b9bed0.cpp

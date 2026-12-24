@@ -17,3 +17,4 @@
 ../src/game/SPTerrain/_at_00f90000.cpp  ?RegisterTerrainOverlays@@YAXXZ  00f96110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  ?Start@cTerrainOverlay@@QAEDXZ  00f96310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  ?UnpackColor_s00f95ac0@@YA?AUVec4_s00f9_5ac0@@I@Z  00f95ac0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00f90000.cpp  ?DrawTerrainOverlay@@YAXHHH@Z  00f95b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

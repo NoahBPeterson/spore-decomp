@@ -1929,26 +1929,32 @@ void EA::UTFWinControls::TreeNode::CalcVisibleLines()
     }
 }
 
+// By reference, like std::min: retail picks the address of the smaller value, then loads through it.
+static inline const unsigned int& CollectMin(const unsigned int& a, const unsigned int& b)
+{
+    return a < b ? a : b;
+}
+
 // @ 0x009912e0
 int EA::UTFWinControls::TreeNode::CollectVisible(TreeNode** out, unsigned int count)
 {
     int total = 0;
     if (mpParent != 0 && (mFlags & 1) != 0) {
         total = 1;
-        if (count != 0) {
-            --count;
+        if (count > 0) {
             *out = this;
+            --count;
         }
     }
-    TreeNode* it = static_cast<TreeNode*>(mChildren.mAnchor.mpNext);
-    TreeNode* end = static_cast<TreeNode*>(&mChildren.mAnchor);
+    PickListIter end = PickListEnd(mChildren);
+    PickListIter it = PickListBegin(mChildren);
     while (it != end) {
         unsigned int k = it->CollectVisible(out, count);
-        unsigned int take = count < k ? count : k;
+        unsigned int take = CollectMin(count, k);
         total += k;
         count -= take;
         out += take;
-        it = static_cast<TreeNode*>(it->mpNext);
+        ++it;
     }
     return total;
 }

@@ -1779,9 +1779,9 @@ struct RegVec {               // eastl vector of RegElem (0x14 bytes)
     int      alloc0;          // +0x0c
     int      alloc1;          // +0x10
 
-    void FUN_00aca9d0(const RegVec* src);   // 0x00aca9d0 (copy-construct)
-    void FUN_00acbd90(const RegVec* src);   // 0x00acbd90 (copy-assign)
-    void FUN_00ac8ec0();                    // 0x00ac8ec0 (destructor)
+    void FUN_00aca9d0(const RegVec* src) throw();   // 0x00aca9d0 (copy-construct)
+    void FUN_00acbd90(const RegVec* src);           // 0x00acbd90 (copy-assign)
+    void FUN_00ac8ec0() throw();                    // 0x00ac8ec0 (destructor)
 };
 struct RegList {              // record payload, starts at element+4
     void*   vt;               // +0x04  (0x0145a164)
@@ -1803,7 +1803,7 @@ struct ElemVec {              // sorted registry vector header (0x18 bytes)
     char    pad15[3];         // +0x15
 
     RegList* get(int* key);   // 0x00ad0ca0
-    Elem20* FUN_00ad0890(Elem20* pos, Elem20* val);  // 0x00ad0890 (insert)
+    Elem20* FUN_00ad0890(Elem20* pos, Elem20* val) throw();  // 0x00ad0890 (insert)
 };
 struct AutoRef {              // 0x04-byte intrusive reference
     void* p;
@@ -4518,39 +4518,42 @@ void __fastcall FUN_00ad0bd0(cCastingManager* self, int)
     self->mFieldA0 = -1;
 }
 
+// The record types with their constructors and destructors, as ElemVec::get builds them.
+struct RegVecObj : RegVec {
+    RegVecObj() { begin = 0; end = 0; cap = 0; }
+    RegVecObj(const RegVecObj& src) { FUN_00aca9d0(&src); }
+    ~RegVecObj() { FUN_00ac8ec0(); }
+};
+struct RegListObj {
+    void*     vt;
+    u8        b8;
+    u8        b9;
+    RegVecObj vec;
+    RegListObj() : vt(g_145a164) {}
+    RegListObj(const RegListObj& src) : vt(g_145a164), b8(src.b8), b9(src.b9), vec(src.vec) {}
+    ~RegListObj() { vt = g_145a164; }
+};
+struct RegPair {
+    int        key;
+    RegListObj list;
+    RegPair(int k, const RegListObj& l) : key(k), list(l) {}
+};
+
 // @ 0x00ad0ca0
 RegList* ElemVec::get(int* key)
 {
     Elem20* last = end;
     Elem20* it = FUN_00aca1f0_s00ad_0510(begin, last, key, less);
     if (it == last || *key < it->key) {
-        RegVec empty;
-        empty.begin = 0;
-        empty.end   = 0;
-        empty.cap   = 0;
-
-        Elem20 value;
-        value.key     = *key;
-        value.list.vt = (void*)0x0145a164;
-        value.list.b8 = 0;
-        value.list.b9 = 0;
-        value.list.vec.FUN_00aca9d0(&empty);
-
+        RegListObj empty;
+        RegPair value(*key, empty);
         Elem20* e = end;
-        Elem20* lo;
-        Elem20* hi;
-        if (it != e && value.key < it->key) {
-            lo = begin;
-            hi = it;
-        } else {
-            lo = it;
-            hi = e;
-        }
-        it = FUN_00aca1f0_s00ad_0510(lo, hi, &value.key, less);
-        if (it == end || value.key < it->key)
-            it = FUN_00ad0890(it, &value);
-        value.list.vec.FUN_00ac8ec0();
-        empty.FUN_00ac8ec0();
+        if (it != e && value.key < it->key)
+            it = FUN_00aca1f0_s00ad_0510(begin, it, &value.key, less);
+        else
+            it = FUN_00aca1f0_s00ad_0510(it, e, &value.key, less);
+        if (it == e || value.key < it->key)
+            it = FUN_00ad0890(it, (Elem20*)&value);
     }
     return &it->list;
 }

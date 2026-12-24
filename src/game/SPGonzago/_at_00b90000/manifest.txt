@@ -79,3 +79,4 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FindRange16@@YA?AUGlobal16Range@@PAUGlobal16Record@@0ABUGlobal16Key_s00b97280@@UGlobal16Compare@@@Z  00b96220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b96aa0@@YAXH@Z  00b96aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?EraseGlobal16@mig_s00b97280@@YAXPAX00I@Z  00b97600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b99760@mig_s00b99070@@YAXXZ  00b99760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

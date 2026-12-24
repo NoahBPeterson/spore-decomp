@@ -302,3 +302,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?F_e170@UI2@@QAEPAXPAH@Z  00dfe170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_e000a0@cEditorModeUI_s00df_f790@@QAEXPAH@Z  00e000a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de10a0@cGalaxyGameEntryImpl@@QAE_NIPAI@Z  00de10a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de0910@cGalaxyGameEntryImpl@@QAEII@Z  00de0910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

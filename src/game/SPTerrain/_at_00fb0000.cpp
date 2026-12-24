@@ -4,12 +4,12 @@
 #include <string.h>
 #include "sse_helpers.h"
 #include "rw/graphics/CompiledState.h"
+#include "SP/cTerrainMapSet.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // Functions whose source lives in other slices (kept as markers until moved):
 // @ 0x00fb06b0
 // @ 0x00fb0730
-// @ 0x00fb0bd0
 // @ 0x00fb1c10
 // @ 0x00fb2400
 // @ 0x00fb2550
@@ -30,6 +30,8 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 #include "types.h"
 #include <new>
 extern int DAT_016d664c;                           // 0x016d664c
+
+__declspec(noinline) double __fastcall FUN_00fb9aa0(int self);   // 0x00fb9aa0
 
 // ---- migrated from match/slices/s00fb0100/s00fb0100.cpp ----
 namespace s00fb0100 {
@@ -71,28 +73,14 @@ __forceinline void Vertex28Body::copyFrom(const Vertex28* o) {
 }
 
 // --------------------------------------------------------- forward interfaces
-// The scene object owned by *[this+0], and the two objects the scene hands back
-// through its vtable slots 3 and 4.
-struct QuadRange;            // result of vtable slot 3
-struct QuadDrawState;        // result of vtable slot 4
+// The scene object owned by *[this+0]: vtable slot 3 returns its map set, slot 4 the object
+// FUN_00fb9aa0 takes (as its address).
 struct QuadScene {
     virtual void vf0();
     virtual void vf1();
     virtual void vf2();
-    virtual QuadRange*     GetRange();
-    virtual QuadDrawState* GetDrawState();
-};
-
-// Range/state objects only reached through their known members/methods.
-struct QuadRange {
-    char  pad00[0x34];
-    float mBase0;            // +0x34
-    float mBase1;            // +0x38
-    float mMinSpan;          // +0x3c
-    void ComputeSpan(int level, int id, int x0, int y0, float* outA, float* outB);
-};
-struct QuadDrawState {
-    float ComputeBias();
+    virtual SP::cTerrainMapSet* GetMapSet();
+    virtual int                 GetDrawState();
 };
 
 // Ribbon source/vertex records: 0x30-byte source (three edge/tangent vectors and
@@ -185,6 +173,38 @@ struct QuadPoint
 };
 __forceinline QuadPoint operator+(const QuadPoint& a, const QuadPoint& b) { return QuadPoint(a.x + b.x, a.y + b.y); }
 __forceinline QuadPoint operator*(const QuadPoint& a, float s) { return QuadPoint(a.x * s, a.y * s); }
+
+// @ 0x00fb0bd0
+void cTerrainSphereQuad_s00fb0100::UpdateBoundsAndDraw(int mode)
+{
+    SP::cTerrainMapSet* mapSet = mScene->GetMapSet();
+    int                 draw   = mScene->GetDrawState();
+
+    float radius    = mapSet->mRadius;
+    float maxHeight = mapSet->mMaxHeight;
+
+    if (mSubdivided) {
+        float scale = (float)(FUN_00fb9aa0(draw) * maxHeight + radius);
+        ExpandBounds(scale, scale);
+        return;
+    }
+
+    float invWidth = 1.0f / (mMaxX - mMinX);
+    int   n  = SseRoundToInt(invWidth);
+    int   x  = SseRoundToInt(mMinX * invWidth);
+    int   y  = SseRoundToInt(mMinY * invWidth);
+    int   level = 0;
+    for (; n > 1; n /= 2)
+        ++level;
+
+    float minHeight, height;
+    mapSet->GetHeightRange(level, mId, x, y, &minHeight, &height);
+
+    if (mapSet->mWaterHeight > height)
+        height = mapSet->mWaterHeight;
+
+    ExpandBounds(minHeight * maxHeight + radius, height * maxHeight + radius);
+}
 
 // @ 0x00fb0d20
 void cTerrainSphereQuad_s00fb0100::TraverseSubdivided(int id, float* rect)

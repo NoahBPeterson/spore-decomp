@@ -852,12 +852,28 @@ struct HashNode {                       // 0x6c bucket-chain node at this+0xc4
     uchar       mPad60[8];              // +0x60
     HashNode*   mpNext;                 // +0x68
 };
+struct StageObject {                    // the vtable slots of a stage object this file uses
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual uint GetClassId() const;    // +0x20
+};
 struct StageList {                      // 0x18 block in the vector at this+0xa8
     void*   mpOwner;                    // +0x00
-    void**  mpBegin;                    // +0x04
-    void**  mpEnd;                      // +0x08
-    void**  mpCap;                      // +0x0c
-    uchar   mPad10[8];                  // +0x10
+    struct Vec {                        // +0x04
+        void**  mpBegin;
+        void**  mpEnd;
+        void**  mpCap;
+        uchar   mPad0c[8];
+        void**  begin() { return mpBegin; }
+        void**  end() { return mpEnd; }
+        void    FUN_00e25bd0(void** first, void** last);   // erase(first, last), 0x00e25bd0
+    } mStages;
+};
+struct StageListVec {                   // vector of the blocks
+    StageList* mpBegin;
+    StageList* mpEnd;
+    StageList* mpCap;
+    uint size() const { return (uint)(mpEnd - mpBegin); }
 };
 struct CountMap {
     uchar mOpaque[4];                   // map at this+0xe0; only its address is used
@@ -866,9 +882,7 @@ struct CountMap {
 };
 typedef void  (__thiscall *VoidFn)(void*);
 typedef void* (__thiscall *PtrFn)(void*);
-typedef int   (__thiscall *IntFn)(void*);
 typedef void  (__thiscall *Void2IntFn)(void*, void*, int);
-static int   objType(void* o)                 { return ((IntFn)vc(o, 0x20))(o); }
 static void  objRelease(void* o)              { ((VoidFn)vc(o, 0x04))(o); }
 static void* vcall0p(void* o, int slot)       { return ((PtrFn)vc(o, slot))(o); }
 static void  vcall2i(void* o, int slot, void* a, int b)  { ((Void2IntFn)vc(o, slot))(o, a, b); }
@@ -935,9 +949,8 @@ struct VO_s00ac_c140 {
     uchar  mPad90[0x0c];           // +0x90
     uchar  mMapMode;               // +0x9c
     uchar  mPad9d[0x0b];           // +0x9d
-    StageList* mpListsBegin;       // +0xa8
-    StageList* mpListsEnd;         // +0xac
-    uchar  mPadB0[0x14];           // +0xb0
+    StageListVec mLists;           // +0xa8
+    uchar  mPadB4[0x10];           // +0xb4
     HashNode** mpBuckets;          // +0xc4
     uint   mBucketEnd;             // +0xc8
     uchar  mPadCC[0x14];           // +0xcc
@@ -2050,19 +2063,34 @@ float __cdecl DistanceByHeight(uint a, uint b)
     return sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight2();
 }
 
+// Packed planet cell, passed by value: column in bits 0-7, row in bits 8-15, cube face from bit 17.
+struct PlanetCellCode {
+    uint mCode;
+    __forceinline int Face() const   { return (int)(mCode >> 0x11); }
+    __forceinline int Column() const { return (int)(mCode & 0xff); }
+    __forceinline int Row() const    { return (int)((mCode >> 8) & 0xff); }
+    __forceinline uint Index() const { return ((Row() + Face() * 128) << 7) + Column(); }
+};
+
 // @ 0x00ac2d00
-float __cdecl SurfaceGapByPos2(const Vec3Plain_s2310* v, uint code)
+float __cdecl SurfaceGapByPos2(const Vec3Plain_s2310* v, PlanetCellCode cell)
 {
     ModelHolder_s2310* holder = PlanetModel_s2310();
-    if ((holder->mCells[CellIndex_s2310(code)] & 0x20000000) != 0)
+    if ((holder->mCells[cell.Index()] & 0x20000000) != 0)
         return gMaxValue;
-    float x = v->x, y = v->y, z = v->z;
-    float inv = 1.0f / sqrtf(z * z + (y * y + x * x));
-    float nx = x * inv, ny = y * inv, nz = z * inv;
-    float na[4];
-    SampleSurfaceNormal(CodeFace_s2310(code), CodeU_s2310(code), CodeV_s2310(code), na);
-    float dx = na[0] - nx, dy = na[1] - ny, dz = na[2] - nz;
-    return sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight2();
+    float z = v->z, y = v->y, x = v->x;
+    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
+    Vec3Plain_s2310 dir;
+    dir.x = v->x * inv;
+    dir.y = v->y * inv;
+    dir.z = v->z * inv;
+    Vec3Plain_s2310 normal;
+    SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &normal.x);
+    Vec3Plain_s2310 gap;
+    gap.x = normal.x - dir.x;
+    gap.y = normal.y - dir.y;
+    gap.z = normal.z - dir.z;
+    return sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x) * holder->GetWaterHeight2();
 }
 
 // @ 0x00ac2e20
@@ -6361,34 +6389,39 @@ void VO_s00ac_c140::FUN_00acc390()
     }
 }
 
+// eastl::find and eastl::remove over the block's vector; retail keeps remove_copy out of line.
+extern "C" void** __cdecl FUN_00b6f4f0(void** first, void** last, void** result, void* const& value);
+
+static __forceinline void** Find_s00ac_c610(void** first, void** last, void* const& value)
+{
+    while (first != last && !(*first == value)) ++first;
+    return first;
+}
+static __forceinline void** Remove_s00ac_c610(void** first, void** last, void* const& value)
+{
+    first = Find_s00ac_c610(first, last, value);
+    if (first != last) {
+        void** next = first;
+        return FUN_00b6f4f0(++next, last, first, value);
+    }
+    return first;
+}
+
 // @ 0x00acc610
 void VO_s00ac_c140::FUN_00acc610(void* p)
 {
     if (!p) return;
-    if (objType(p) != 0x18eb4b7) return;
-    int n = (int)(mpListsEnd - mpListsBegin);
-    if (n <= 0) return;
-
-    StageList* b = mpListsBegin;
-    for (int i = 0; i < n; i++, b++) {
-        void** a = b->mpBegin;
-        void** e = b->mpEnd;
-        while (a != e && *a != p) a++;
-        if (a == e) continue;
-
-        // remove every occurrence of p; the tail is then released
-        void** out = a;
-        for (void** s = a + 1; s != e; s++) {
-            if (*s != p) {
-                *out = *s;
-                out++;
-            }
+    if (((StageObject*)p)->GetClassId() != 0x18eb4b7) return;
+    void* value = p;
+    int n = (int)mLists.size();
+    for (int i = 0; i < n; i++) {
+        StageList* b = &mLists.mpBegin[i];
+        StageList::Vec& stages = b->mStages;
+        if (Find_s00ac_c610(stages.begin(), stages.end(), value) != stages.end()) {
+            b->mStages.FUN_00e25bd0(Remove_s00ac_c610(b->mStages.begin(), b->mStages.end(), value), b->mStages.end());
+            vcall2i(b->mpOwner, 0x9c, p, 1);
+            return;
         }
-        for (void** s = out; s != e; s++)
-            if (*s) objRelease(*s);
-        b->mpEnd = out;
-        vcall2i(b->mpOwner, 0x9c, p, 1);
-        return;
     }
 }
 

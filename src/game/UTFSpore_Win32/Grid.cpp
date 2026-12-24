@@ -2815,6 +2815,15 @@ static inline RBNode* FindInt(RBTree_s0097_3dd0* t, int key)
 }
 // ---- items of slice s00973dd0 end
 
+namespace EA {
+namespace Text {
+class StyleManager {
+public:
+    const TextStyle* GetStyle(unsigned int styleId, TextStyle* pIn) const;
+};
+StyleManager* GetStyleManager(bool bArg);
+}
+}
 // ---- items of slice s00974c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV_s0097_4c60(n) virtual void pv##n()
 namespace EA {
@@ -3187,7 +3196,7 @@ class WinGrid_s0097_4c60 { public:
     bool DisposeOfCellData(int col, int row, CellData_s0097_4c60* pData, bool bDelete);  // 0x00975c50 (EA::UTFWinControls::WinGrid::DisposeOfCellData)
     void DoWindowRemoval(int col, int row, void* pWin);  // 0x00974a60 (EA::UTFWinControls::WinGrid::DoWindowRemoval)
     float CalculateCellHeight(int col, int row, CellData_s0097_4c60** ppData);  // 0x00974fc0 (EA::UTFWinControls::WinGrid::CalculateCellHeight)
-    float CalculateCellWidth(int col, int row, CellData_s0097_4c60** ppData);  // 0x00975180 (EA::UTFWinControls::WinGrid::CalculateCellWidth)
+    float CalculateCellWidth(int col, int row, CellData_s0097_4c60* pData);  // 0x00975180 (EA::UTFWinControls::WinGrid::CalculateCellWidth)
     bool TestForPossibleScrollBarAdditionOrRemoval();
     bool SearchCellsForText(const unsigned short* pText, int textLen,
                             int colStart, int colSpan, int rowStart, int rowSpan,
@@ -6931,37 +6940,54 @@ float EA::UTFWinControls::WinGrid_s0097_4c60::CalculateCellHeight(int col, int r
 }
 
 // @ 0x00975180
-float EA::UTFWinControls::WinGrid_s0097_4c60::CalculateCellWidth(int col, int row, EA::UTFWinControls::CellData_s0097_4c60** ppData)
+float EA::UTFWinControls::WinGrid_s0097_4c60::CalculateCellWidth(int col, int row, EA::UTFWinControls::CellData_s0097_4c60* pData)
 {
     float result = mColumnGridThickness;
-    EA::UTFWinControls::CellData_s0097_4c60* pData = ppData ? *ppData : 0;
 
     if (pData == 0) {
-        void** pOut = 0;
-        if (!EA::UTFWinControls::CellMatrix(this)->GetCellPtr(col, row, &pOut))
-            return Grid()->mVisibleGridAreaHeight + Grid()->mRowHeadingWidth + result;
-        pData = (EA::UTFWinControls::CellData_s0097_4c60*)pOut;
-        if (pData == 0)
-            return Grid()->mVisibleGridAreaHeight + Grid()->mRowHeadingWidth + result;
+        void** ppData;
+        if (EA::UTFWinControls::CellMatrix(this)->GetCellPtr(col, row, &ppData))
+            pData = (EA::UTFWinControls::CellData_s0097_4c60*)*ppData;
     }
 
-    if (pData->mType == 1) {
-        if (pData->mpText) {
-            EA::UTFWinControls::RectF* pRect = (EA::UTFWinControls::RectF*)(*(void*(**)(void*))(*(unsigned*)pData->mpText + 0x38))(pData->mpText);
-            result = pRect->right - pRect->left;
+    if (pData) {
+        switch (pData->mType) {
+        case 1:
+            if (EA::UTFWin::IWindow* pWindow = (EA::UTFWin::IWindow*)pData->mpText) {
+                const EA::RectT<float>& area = pWindow->GetPhysicalArea();
+                result = area.mRight - area.mLeft;
+            }
+            break;
+        case 2: {
+            EA::UTFWinControls::CellString_s0097_4c60* pText = (EA::UTFWinControls::CellString_s0097_4c60*)pData->mpText;
+            if (pText && pText->mpEnd - pText->mpBegin != 0) {
+                EA::UTFWinControls::IWinGrid::CellFormat format;
+                EA::UTFWinControls::IWinGrid* pGrid = (EA::UTFWinControls::IWinGrid*)Grid();
+                if (pGrid->GetCellFormat(col, row, format)) {
+                    ::EA::Text::StyleManager* pMgr = ::EA::Text::GetStyleManager(true);
+                    if (pMgr) {
+                        const ::EA::Text::TextStyle* pStyle = pMgr->GetStyle(format.nTextStyle, 0);
+                        if (pStyle) {
+                            ::EA::Text::LineLayout& lineLayout = *(::EA::Text::LineLayout*)mLineLayout;
+                            lineLayout.Clear(true);
+                            ((::EA::Text::Typesetter*)mTypesetter)->LayoutParagraph(
+                                pText->mpBegin, pText->mpEnd - pText->mpBegin, 0.0f, 0.0f, mColumnGridThickness, mRowGridThickness,
+                                pStyle, lineLayout, 0);
+                            result = ((::EA::Text::LineLayout*)mLineLayout)->mLineMetrics.mfSpace;
+                        }
+                    }
+                }
+            }
+            break;
         }
-    }
-    else if (pData->mType == 2) {
-        void* pText = pData->mpText;
-        if (pText && ((*(int*)((char*)pText + 4) - *(int*)pText) & 0xfffffffe) != 0) {
-            result = *(float*)((char*)this + 0xa4c);
+        case 4:
+            if (pData->mpText)
+                result = (float)((EA::UTFWinControls::Bitmap*)pData->mpText)->mnWidth;
+            break;
         }
-    }
-    else if (pData->mType == 4 && pData->mpText) {
-        result = (float)*(int*)((char*)pData->mpText + 0x1c);
     }
 
-    return Grid()->mVisibleGridAreaHeight + Grid()->mRowHeadingWidth + result;
+    return mCellGutterRight + mCellGutterLeft + result;
 }
 
 // @ 0x00975300
