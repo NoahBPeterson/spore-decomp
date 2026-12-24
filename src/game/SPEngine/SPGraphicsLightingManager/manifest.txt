@@ -90,3 +90,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?RemoveLight@cRetailLightingWorld@@UAEXI@Z  007085a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?SetLightingState@cLightingWorld_s0070_9cf0@@QAEXPAX@Z  0070a560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?InsertValuesAt@?$SpVector@USseVec4@@@@QAEXPAUSseVec4@@IABU2@@Z  00707b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Trim@LightMemPool@@QAEHI@Z  00926db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

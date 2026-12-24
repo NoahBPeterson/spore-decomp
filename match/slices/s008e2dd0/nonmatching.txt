@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-008e3660  328  Document::GetStylesheets: recursive element walk (Style=7 push-back into mStylesheets, Link=8 rel/type attr check), child list via named fields (mpSiblingLink@0x04, mpParent@0x14, mChildHead@0x18, mElementType@0x28, Node::Type@0xfc7e50); size 396 vs 383; equiv FAIL (5/5 valid inputs, execution)
 008e3100  269  Document::LoadResource: provider guard (mpResourceProvider@0x34), ResolveRelativeURL@0x8e3fa0 (base URI @0x48 else document URI @0x4c), StackAllocator 0x18-byte node (@0x08, AllocateNewBlock@0x928ba0), resource-table push-front (mResourceTableBegin/End@0x100), provider Load() vtable slot 1 + operator_delete__; size 211 vs 297; equiv FAIL (5/5 valid inputs, esp)

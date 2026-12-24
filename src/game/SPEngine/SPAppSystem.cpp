@@ -1192,10 +1192,16 @@ LRESULT __stdcall SuppressAppSwitchProc(int code, WPARAM wParam, LPARAM lParam)
 {
     if (code == 0) {
         KBDLLHOOKSTRUCT_* kb = (KBDLLHOOKSTRUCT_*)lParam;
-        SHORT ctrl = GetAsyncKeyState(0x11);
-        if ((kb->vkCode == 0x1b && ctrl < 0) ||
-            (kb->vkCode == 9 && (kb->flags & 0x20)) ||
-            (kb->vkCode == 0x1b && (kb->flags & 0x20))) {
+        int ctrl = GetAsyncKeyState(0x11) >> 15;
+        if (kb->vkCode == 0x1b && ctrl) {
+            SP_AppSystem()->v60();
+            return 1;
+        }
+        if (kb->vkCode == 9 && (kb->flags & 0x20)) {
+            SP_AppSystem()->v60();
+            return 1;
+        }
+        if (kb->vkCode == 0x1b && (kb->flags & 0x20)) {
             SP_AppSystem()->v60();
             return 1;
         }

@@ -1560,32 +1560,28 @@ float __stdcall FUN_00ffc490(ICiv* a, ICiv* b)
     return *(f > one ? &f : &one);}
 
 // @ 0x00ffc4e0
-void __stdcall FUN_00ffc4e0(ICiv* self, void* nounMgr)
+int __stdcall FUN_00ffc4e0(ICiv* self, void* nounMgr)
 {
-    void*  empire = SP::GetPlayerEmpire();
-    float  discount;
+    cEmpire* empire = (cEmpire*)SP::GetPlayerEmpire();
+    float discount;
     if (empire != 0) {
-        if (((cEmpire*)empire)->FUN_00c31470((cCivData*)nounMgr)) {
-            discount = ((SP::cSPSpaceEconomyTuning*)(FUN_0102f810()))->GetColonyTravelDiscount();
-        } else if ((int)((SP::cSPEditorVerbIcon*)nounMgr)->GetState() == 5) {
-            void* avatar = ((SP::cGameNounManager*)nounMgr)->GetAvatar();
-            if (((IEmpire*)empire)->HasAvatar(avatar))
+        if (!empire->FUN_00c31470((cCivData*)nounMgr)) {
+            if ((int)((SP::cSPEditorVerbIcon*)nounMgr)->GetState() == 5 && ((IEmpire*)empire)->HasAvatar(((SP::cGameNounManager*)nounMgr)->GetAvatar()))
                 discount = ((SP::cSPSpaceEconomyTuning*)(FUN_0102f810()))->GetAllianceTravelDiscount();
             else
-                discount = DAT_01485720;
+                discount = 1.0f;
         } else {
-            discount = DAT_01485720;
+            discount = ((SP::cSPSpaceEconomyTuning*)(FUN_0102f810()))->GetColonyTravelDiscount();
         }
     } else {
-        discount = DAT_01485720;
+        discount = 1.0f;
     }
-
     void* cities2 = ((ICiv*)nounMgr)->GetCities();
-    void* cities1 = self->GetCities();
-    float dist    = FUN_010434e0(cities1, cities2);
-    float chosen  = dist > DAT_01485720 ? dist : DAT_01485720;
-    float product = FUN_0102fcf0(FUN_0102f810()) * discount * chosen;
-    FUN_011e0810(product);
+    float dist = FUN_010434e0(self->GetCities(), cities2);
+    float one = 1.0f;
+    float* chosen = dist > one ? &dist : &one;
+    float rate = FUN_0102fcf0(FUN_0102f810());
+    return (int)(rate * discount * *chosen);
 }
 
 // @ 0x00ffc5b0

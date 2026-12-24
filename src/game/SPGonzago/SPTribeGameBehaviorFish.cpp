@@ -35,6 +35,7 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/SPUILayoutHelpers.h"
 #include "SPGonzago/LayoutTables.h"
 #include "cSPVector3.h"
+#include "EA/Variant.h"
 struct cSPVector3;
 void GetHotSpotValues(cSPVector3 const *, float *, float *, unsigned char *);
 struct cFishingHotSpot;
@@ -267,19 +268,33 @@ class cInteractionAgent_s00d7_1f80;
 }
 namespace SP {
 struct AgentInfoMap {
-    void*    field_00;      // +0x00
-    void*    mAnchorLeft;   // +0x04  (anchor, self-referential)
-    void*    mAnchorParent; // +0x08
-    void*    mAllocName;    // +0x0c
-    uint32_t mAllocBytes;   // +0x10
-    uint32_t mnSize;        // +0x14
+    void*    mCompare;                 // +0x00
+    eastl::rbtree_node_base mAnchor;   // +0x04
+    uint32_t mnSize;                   // +0x14
+    void*    mAllocator;               // +0x18
+
+    AgentInfoMap() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
     void* InsertNode(void** out, void* parent, uint32_t* key, char side);  // 0x00d72d50
-    void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAllocName); }                           // inlined ~rbtree body
+    void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }                           // inlined ~rbtree body
 };
 }
 namespace SP {
-class cTribeGameBehaviorFish {
-public:
+struct SPExt {
+    void Nuke(void* node);        // 0x009a9600  DoNukeSubtree
+    void BaseCtor();              // 0x00abf320  cTribeGameInteraction ctor
+};
+extern void* SP_vtbl_Fish;    // 0x0147be30
+extern void* SP_vtbl_Fish1;   // 0x0147be1c
+// The cInteraction part: the shared constructor, then this class's own vtables.
+struct FishInteractionBase {
     void**    vtbl0;                                       // +0x00
     void**    vtbl1;                                       // +0x04
     char      pad08[0x04];                                 // +0x08
@@ -287,8 +302,22 @@ public:
     char      pad10[0x14];                                 // +0x10..+0x23
     uint32_t  mTargetIndex;                                // +0x24
     char      pad28[0x4c];                                 // +0x28..+0x73
-    AgentInfoMap mAgentInfoMap;                            // +0x74  (0x18 bytes)
-    float     mTotalFoodFished;                            // +0x8c
+    FishInteractionBase()
+    {
+        reinterpret_cast<SPExt*>(this)->BaseCtor();
+        vtbl0 = reinterpret_cast<void**>(&SP_vtbl_Fish);
+        vtbl1 = reinterpret_cast<void**>(&SP_vtbl_Fish1);
+    }
+};
+// The hot spot the tribe fishes at (the key findHotSpot takes) and the cell in it; -1 is none.
+struct HotSpotRef {
+    unsigned int mKey;                                     // +0x00
+    int mCell;                                             // +0x04
+    void Clear() { mKey = ~0u; mCell = -1; }
+};
+class cTribeGameBehaviorFish : public FishInteractionBase {
+public:
+    AgentInfoMap mAgentInfoMap;                            // +0x74  (0x1c bytes)
     uint32_t  field_90;                                    // +0x90
     float     mWaterCheckDistance;                         // +0x94
     byte      field_98;                                    // +0x98
@@ -297,13 +326,10 @@ public:
     float     mTimeToLook;                                 // +0x9c
     float     mLuckiness;                                  // +0xa0
     float     mEatingBoost;                                // +0xa4
-    float     mFoodEaten;                                  // +0xa8
-    float     mFishIdleMin;                                // +0xac
-    float     mFishIdleVar;                                // +0xb0
-    float     mFishPerSecond;                              // +0xb4
-    float     mFoodPerFish;                                // +0xb8
-    void*     mpTribe;                                     // +0xbc  AutoRefCount<cTribe>
-    unsigned long long mLastTime;                          // +0xc0
+    long long mLastActionTime;                             // +0xa8
+    cSPVector3 mFishingSpot;                               // +0xb0
+    SP::cTribe* mpTribe;                                   // +0xbc  AutoRefCount<cTribe>
+    HotSpotRef mHotSpot;                                   // +0xc0
     cSPVector3 mClosestLand;                               // +0xc8
 
     bool CanJoin(cInteractionAgent_s00d7_1f80* a, void* b);           // 0x00d72c30
@@ -320,10 +346,6 @@ public:
 };
 }
 namespace SP {
-struct SPExt {
-    void Nuke(void* node);        // 0x009a9600  DoNukeSubtree
-    void BaseCtor();              // 0x00abf320  cTribeGameInteraction ctor
-};
 }
 namespace SP {
 extern void* SP_vtbl_Fish;    // 0x0147be30
@@ -337,7 +359,7 @@ extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, i
 namespace SP {
 class cSPCreatureCitizen_s00d7_1f80 : public cTribeMember {
 public:
-    char  pad_b4c[0xb4c - 0xc0 - 0x3e0];
+    char  pad_b4c[0xb4c - 0xc0 - 0x3e4];
     void* mpOrderManager;   // +0xb4c
 };
 }
@@ -913,37 +935,54 @@ byte* SP_CopyCells(byte* first, byte* last, byte* dest)
     return dest;
 }
 
+// What a creature does next, as far as fishing reads it.
+#pragma pack(push, 1)
+struct FishOrder {
+    unsigned int mType;                                    // +0x00
+    char pad04[0x35];                                      // +0x04
+    EA::Variant mTargetPosition;                           // +0x39
+};
+#pragma pack(pop)
+// The place a fish target stands at (interface 0xe69e1e).
+struct FishTargetPlace {
+    char pad00[0x24];                                      // +0x00
+    cSPVector3 mPosition;                                  // +0x24
+};
+struct FishTarget {
+    virtual void AddRef();                                 // +0x00
+    virtual FishTargetPlace* FindPlace(unsigned int id);   // +0x04
+};
+// One entry of the interaction's target list, kept in blocks of 128.
+struct FishTargetEntry {
+    unsigned int mNext;                                    // +0x00
+    FishTarget* mpTarget;                                  // +0x04
+};
+
 // @ 0x00d72c30
 bool SP::cTribeGameBehaviorFish::CanJoin(SP::cInteractionAgent_s00d7_1f80* agent, void*)
 {
-    if (agent == 0)
-        return false;
-    ::SP::cSPCreatureCitizen* creature = agent->FindCreature(0x4f176642);
-    if (creature == 0)
-        return false;
-    void* tribe = this->mpTribe;
-    if (creature->GetTribe() != (SP::cTribe*)tribe && this->mpTribe != 0)
-        return false;
-    if (this->mTargetIndex == 0x3fffffff)
-        return true;
-    void* block = this->mTargetBlocks[this->mTargetIndex >> 7];
-    void* slot = *(void**)((char*)block + (this->mTargetIndex & 0x7f) * 8 + 4);
-    if (slot == 0)
-        return true;
-    void* node = (*(void*(**)(void*, int))slot)(slot, 0xe69e1e);
-    if (node == 0)
-        return true;
-    void* pending = ((cAgentOrderManager*)*(void**)((char*)creature + 0xb4c))->FirstPending();
-    if (pending == 0 || *(int*)pending != 1)
-        return true;
-    if (*(unsigned short*)((char*)pending + 0x4b) == 0)
-        return true;
-    SP::cSPVector3* p = (SP::cSPVector3*)FUN_00cce910((S00cce910*)((char*)pending + 0x39));
-    float dx = *(float*)((char*)node + 0x24) - p->x;
-    float dy = *(float*)((char*)node + 0x28) - p->y;
-    float dz = *(float*)((char*)node + 0x2c) - p->z;
-    if (dz * dz + dy * dy + dx * dx < kOneF)
-        return true;
+    ::SP::cSPCreatureCitizen* const creature = agent ? agent->FindCreature(0x4f176642) : 0;
+    if (creature != 0) {
+        const void* const tribe = mpTribe;
+        if (creature->GetTribe() == tribe || mpTribe == 0) {
+            if (mTargetIndex != 0x3fffffff) {
+                FishTarget* const target = reinterpret_cast<FishTargetEntry**>(mTargetBlocks)[mTargetIndex >> 7][mTargetIndex & 0x7f].mpTarget;
+                const FishTargetPlace* const place = target ? target->FindPlace(0xe69e1e) : 0;
+                if (place != 0) {
+                    cAgentOrderManager* const orders = static_cast<cAgentOrderManager*>(reinterpret_cast<cSPCreatureCitizen_s00d7_1f80*>(creature)->mpOrderManager);
+                    const FishOrder* const order = reinterpret_cast<const FishOrder*>(orders->FirstPending());
+                    if (order != 0 && order->mType == 1 && order->mTargetPosition.mTypeId != 0) {
+                        const ::cSPVector3 spot = *order->mTargetPosition.GetVector3();
+                        const float dx = place->mPosition.x - spot.x;
+                        const float dy = place->mPosition.y - spot.y;
+                        const float dz = place->mPosition.z - spot.z;
+                        return dz * dz + dy * dy + dx * dx < 1.0f;
+                    }
+                }
+            }
+            return true;
+        }
+    }
     return false;
 }
 
@@ -972,33 +1011,19 @@ void* SP::AgentInfoMap::InsertNode(void** out, void* parent, uint32_t* key, char
 // @ 0x00d72e70
 SP::cTribeGameBehaviorFish::cTribeGameBehaviorFish()
 {
-    ((SPExt*)this)->BaseCtor();                            // 0x00abf320
-    this->vtbl0 = (void**)&SP::SP_vtbl_Fish;               // 0x0147be30
-    this->vtbl1 = (void**)&SP::SP_vtbl_Fish1;              // 0x0147be1c
-    this->mAgentInfoMap.mAnchorParent = 0;
-    this->mAgentInfoMap.mAllocName = 0;
-    this->mAgentInfoMap.mAllocBytes = 0;
-    _ReadWriteBarrier();
-    this->mAgentInfoMap.mAllocName = 0;
-    this->mAgentInfoMap.mAllocBytes = 0;
-    this->mAgentInfoMap.mnSize = 0;
-    void* anchor = (char*)&this->mAgentInfoMap + 0x04;
-    this->mAgentInfoMap.mAnchorParent = anchor;
-    this->mAgentInfoMap.mAnchorLeft = anchor;
-    this->mWaterCheckDistance = 0.0f;
-    this->mLuckiness = 0.0f;
-    this->field_90 = 0;
-    this->field_98 = 0;
-    this->field_99 = 0;
-    this->mTimeToLook = kHundredF;
-    this->mEatingBoost = kEatBoostF;
-    this->mFoodEaten = 0.0f;
-    this->mFishIdleMin = 0.0f;
-    this->mFishIdleVar = kFishA;
-    this->mFishPerSecond = kFishB;
-    this->mFoodPerFish = kFishC;
-    this->mpTribe = 0;
-    this->mLastTime = ~0ULL;
+    field_90 = 0;
+    mWaterCheckDistance = 0.0f;
+    field_98 = false;
+    field_99 = false;
+    mTimeToLook = 100.0f;
+    mLuckiness = 0.0f;
+    mEatingBoost = kEatBoostF;
+    mLastActionTime = 0;
+    mFishingSpot.x = DAT_0169eee0;
+    mFishingSpot.y = DAT_0169eee4;
+    mFishingSpot.z = DAT_0169eee8;
+    mpTribe = 0;
+    mHotSpot.Clear();
 }
 
 // @ 0x00d72f50
@@ -1324,7 +1349,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     if (spot != -1) {
                         int gpkey = toolCitizen->HasSpecializedTool(8)
                                         ? (int)0x5f956f3cu : (int)0x1c079d85u;
-                        pRec[7] = (int)SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, gpkey, 0.07f);
+                        pRec[7] = (int)SP::GetPropertyFloat((SP::cPropertyList const*)gPropertyManager, gpkey, kEatBoostF);
                     }
                     pRec[0] = (B8(pRec, 0x29) == 0) * 2 + 6;
                     break; }

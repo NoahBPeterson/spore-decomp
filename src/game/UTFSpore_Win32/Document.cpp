@@ -123,6 +123,14 @@ static void FreeWCStr(char* begin, char* capacity)
 extern "C" char const kEastlAllocFile[];
 extern "C" char g_13f2150[] = "EASTL";   // "EASTL"
 
+// A counted reference that is taken from a pointer already known to be set
+struct SheetRef {
+    Stylesheet* mpObject;
+    __forceinline SheetRef(Stylesheet* object) { mpObject = object; if (object) object->AddRef(); }
+    SheetRef(const SheetRef& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SheetRef() { if (mpObject) mpObject->Release(); }
+};
+
 // The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
 struct StylesheetVector {
     Stylesheet** mpBegin;       // 0x00
@@ -1023,6 +1031,18 @@ struct CSSParserHere {
     bool Parse(EA::XHTML::Style::Stylesheet *sheet);                            // 0x008f9220
 };
 
+namespace EA { namespace XHTML { namespace DOM {
+static __forceinline bool AttributeIs(Element* element, const wchar_t* name, const wchar_t* expected)
+{
+    const wchar_t* const value = element->GetAttrValue(name);
+    if (value == expected)
+        return true;
+    if (value != 0 && expected != 0)
+        return _wcsicmp(value, expected) == 0;
+    return false;
+}
+}}}
+
 static __forceinline bool StrEqI(const wchar_t* a, const wchar_t* b)
 {
     if (a == b)
@@ -1140,67 +1160,41 @@ void DocumentExt::FetchResourcesRoot(void* arg)
 // @ 0x008e3660
 void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
 {
-    Element* e = elem;
-
-    if (e->mElementType == 7) {
-        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0(e);
-        if (q == 0)
-            return;
-        Stylesheet* s = q->resolve(0x23faacf);
-        if (s == 0)
-            return;
-        s->AddRef();
-        StylesheetVector* sheets = (StylesheetVector*)&mStylesheets;
-        Stylesheet** end = sheets->mpEnd;
-        if (end < sheets->mpCapacity) {
-            sheets->mpEnd = end + 1;
-            if (end != 0) {
-                *end = s;
-                s->AddRef();
+    if (elem->mElementType == 7) {
+        StylesheetProvider* const provider = (StylesheetProvider*)Fn8e42d0(elem);
+        if (provider) {
+            Stylesheet* object = provider->resolve(0x23faacf);
+            if (object) {
+                Stylesheet* held = object;
+                object->AddRef();
+                StylesheetVector* const sheets = (StylesheetVector*)&mStylesheets;
+                if (sheets->mpEnd < sheets->mpCapacity) {
+                    ::new (sheets->mpEnd++) SheetRef(object);
+                } else {
+                    sheets->DoInsertValue(sheets->mpEnd, &held);
+                    object = held;
+                }
+                if (object)
+                    object->Release();
             }
-        } else {
-            sheets->DoInsertValue(end, &s);
         }
-        if (s != 0)
-            s->Release();
-        return;
-    }
-
-    if (e->mElementType == 8) {
-        wchar_t* v = e->GetAttrValue(STR_rel_13f36a8);
-        bool ok;
-        if (v == STR_stylesheet_1436e34)
-            ok = true;
-        else if (v != 0 && _wcsicmp(v, STR_stylesheet_1436e34) == 0)
-            ok = true;
-        else {
-            v = e->GetAttrValue(STR_type_13f36bc);
-            if (v == STR_textcss_1436e68)
-                ok = true;
-            else if (v == 0)
-                ok = false;
-            else
-                ok = (_wcsicmp(v, STR_textcss_1436e68) == 0);
+    } else if (elem->mElementType == 8) {
+        if (AttributeIs(elem, STR_rel_13f36a8, STR_stylesheet_1436e34) || AttributeIs(elem, STR_type_13f36bc, STR_textcss_1436e68)) {
+            StylesheetProvider* const provider = (StylesheetProvider*)Fn8e42d0(elem);
+            if (provider) {
+                Stylesheet* const object = provider->resolve(0x23faacf);
+                if (object) {
+                    SheetRef sheet(object);
+                    ((::W008e3620*)&mStylesheets)->FUN_008e3620(*(P const*)&sheet);
+                }
+            }
         }
-        if (!ok)
-            return;
-        StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0(e);
-        if (q == 0)
-            return;
-        Stylesheet* s = q->resolve(0x23faacf);
-        if (s == 0)
-            return;
-        s->AddRef();
-        ((::W008e3620*)&mStylesheets)->FUN_008e3620((*(P const*)(&s)));
-        if (s != 0)
-            s->Release();
-        return;
-    }
-
-    Node* stop = (Node*)&e->mpParent;
-    for (Node* child = ListNext((Node*)&e->mpParent); child != stop; child = ListNext(child)) {
-        if (((int)((::cSPUILayeredObject*)child)->GetWindow()) == 1)
-            GetStylesheets((Element*)child);
+    } else {
+        void* const end = &((Node*)&elem->mpParent)->link0;
+        for (Node* child = ListNext((Node*)&elem->mpParent); child != ListEndP(end); child = ListNext(child)) {
+            if ((int)((::cSPUILayeredObject*)child)->GetWindow() == 1)
+                GetStylesheets((Element*)child);
+        }
     }
 }
 

@@ -1,3 +1,2 @@
 00fa9300 764 diff; complete; difftest WEAK (400 valid, 4.4% coverage); big switch handler, x87/SSE float math; register allocation differs (orig edi=this/ebp=0, else-branch placement); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00fa9840 142 diff; complete; difftest WEAK (189 valid, 100.0% coverage); push edi scheduling + mU/AssignRange arg register allocation differ (orig p in eax, reloads [esp+0xc] for &o); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00fa9b50 364 diff; complete; difftest UNSUPPORTED (0/400 valid; writes through this); function prologue allocates this in ebp (orig esi) and Vec4 t copy uses integer movs (orig movss x4); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

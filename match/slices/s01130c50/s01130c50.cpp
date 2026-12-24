@@ -253,36 +253,38 @@ void Mp3Player_processFrame(void* data, Mp3Player* self)
     self->mState = 3;
 }
 
+// SNDPKTPLAY packet: the second word holds the sample count and the first-packet bit.
+struct SndPlayPacket {
+    int      mSample;
+    union {
+        uint32_t mWord;
+        struct { uint32_t mSize : 31; uint32_t mFirst : 1; };
+    };
+    int      mOffset;
+    void*    mpChannel[6];
+};
+
 // @ 0x01130f40
-// Submit one stream chunk: lazily create the packet player, then hand the chunk to it.
 void Mp3Player_submitChunk(Chunk* chunk, Mp3Player* self)
 {
     int len = chunk->size;
-    SndPacket pkt;
-    pkt.field0 = 0;
-    pkt.field8 = 0;
-    pkt.channel[0] = chunk->data;
-    unsigned size = ((unsigned)self->mField1c & 0x7fffffffu) | 0x80000000u;
-    pkt.size = size;
+    SndPlayPacket pkt = {};
+    pkt.mpChannel[0] = chunk->data;
+    pkt.mWord |= 0x80000000u;
+    pkt.mWord ^= (pkt.mWord ^ self->mField1c) & 0x7fffffffu;
 
     if (self->mStartHandle == -1) {
-        unsigned char channels = self->mChannels;
-        const uint8_t* gains = g_014cafd2 + (unsigned)channels * 6;
-        int i = 0;
-        if (channels != 0) {
-            do {
-                self->m34.gain[i] = (uint16_t)((uint16_t)gains[i] << 8);
-                ++i;
-            } while (i < (int)(unsigned)self->mChannels);
-        }
+        const uint8_t* gains = g_014cafd2 + self->mChannels * 6;
+        for (int i = 0; i < self->mChannels; ++i)
+            self->m34.gain[i] = (uint16_t)(gains[i] << 8);
         self->mStartHandle = FUN_0113f250(self->mHandle, &self->mSampleRate, &self->m34, &self->m24);
-        pkt.size &= 0x7fffffffu;
+        pkt.mFirst = 0;
         if (self->mState == 1)
             FUN_0113fba0(self->mStartHandle, 0);
     }
     SNDPKTPLAY_submit(self->mHandle, &pkt);
     self->mPending++;
-    self->mBytes += pkt.size & 0x7fffffffu;
+    self->mBytes += pkt.mSize;
     self->mPosition += len;
 }
 

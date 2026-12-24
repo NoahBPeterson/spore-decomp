@@ -390,8 +390,13 @@ struct StreamSub_s006c0220 {
     void* mpReadBuffer;        // +0x04
     int   mnBufferOffset;      // +0x08
     MemoryStreamOps mStreamMemory; // +0x0c
-    u32   mnChunkOffsetLo;     // +0x30
-    u32   mnChunkOffsetHi;     // +0x34
+    union {
+        struct {
+            u32   mnChunkOffsetLo;     // +0x30
+            u32   mnChunkOffsetHi;     // +0x34
+        };
+        unsigned __int64 mnChunkOffset;
+    };
     u32   mnCompressedSize;    // +0x38
     u32   mnSizeDecompressed;  // +0x3c
     union {
@@ -534,46 +539,49 @@ u32 StreamSub_s006c0220::GetRemaining()
     return 0;
 }
 
+struct IParentAlloc_006c0290 {
+    virtual void v00(); virtual void v04(); virtual void* Alloc(u32 size, const char* name, int flags);
+};
+struct IParent_006c0290 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17();
+    virtual IParentAlloc_006c0290* GetAllocator();
+    bool ReadFileSpan(void* dst, unsigned __int64 offset, u32 size);
+};
 // @ 0x006c0290  PFRecordRead::ReadAt
 bool PFRecordRead_s006c0220::ReadAt(void* dst, u32 off, u32 n)
 {
     u32 cached = (u32)stream.mnBufferOffset;
     if (cached <= off && off < cached + 0x200) {
-        u32 size = 0x200 - (off - cached);
-        void* src = (char*)stream.mpReadBuffer + (off - cached);
+        u32 offset = off - cached;
+        u32 size = 0x200 - offset;
         if (n <= size) {
-            memcpy(dst, (const void*)(src), n);
+            memcpy(dst, (char*)stream.mpReadBuffer + offset, n);
             return true;
         }
-        memcpy(dst, (const void*)(src), size);
+        memcpy(dst, (char*)stream.mpReadBuffer + offset, size);
         dst = (char*)dst + size;
         off += size;
         n -= size;
     }
     if (n < 0x200 && off + n < stream.mnSize) {
         stream.mnBufferOffset = -1;
-        if (stream.mpReadBuffer == 0) {
-            void* alloc = ((void*(__thiscall*)(void*))(*(void***)mpParent)[0x48 / 4])(mpParent);
-            stream.mpReadBuffer = ((void*(__thiscall*)(void*, u32, const char*, int))
-                (*(void***)alloc)[8 / 4])(alloc, 0x200, "Resource/PFReadBuffer", 0);
-        }
+        if (stream.mpReadBuffer == 0)
+            stream.mpReadBuffer = ((IParent_006c0290*)mpParent)->GetAllocator()->Alloc(0x200, "Resource/PFReadBuffer", 0);
         if (stream.mpReadBuffer != 0) {
             u32 count = 0x200;
             if (stream.mnSize < off + 0x200)
                 count = stream.mnSize - off;
-            u32 chunkLo = off + stream.mnChunkOffsetLo;
-            u32 chunkHi = stream.mnChunkOffsetHi + (chunkLo < off ? 1u : 0u);
-            bool ok = mpParent->ReadFileSpan((u32)stream.mpReadBuffer, chunkLo, chunkHi, count);
-            if (!ok)
+            if (!((IParent_006c0290*)mpParent)->ReadFileSpan(stream.mpReadBuffer, stream.mnChunkOffset + off, count))
                 return false;
             stream.mnBufferOffset = off;
-            memcpy(dst, (const void*)(stream.mpReadBuffer), n);
+            memcpy(dst, stream.mpReadBuffer, n);
             return true;
         }
     }
-    u32 spanLo = off + stream.mnChunkOffsetLo;
-    u32 spanHi = stream.mnChunkOffsetHi + (spanLo < off ? 1u : 0u);
-    return mpParent->ReadFileSpan((u32)dst, spanLo, spanHi, n);
+    return ((IParent_006c0290*)mpParent)->ReadFileSpan(dst, stream.mnChunkOffset + off, n);
 }
 
 // @ 0x006c03c0  PFRecordRead::LoadOnDemand

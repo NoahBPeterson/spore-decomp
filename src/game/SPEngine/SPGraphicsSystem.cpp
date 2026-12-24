@@ -771,25 +771,11 @@ struct BakeRectGraphics {
 // @ 0x007a49e0
 bool __cdecl CheckD3D9FormatSupport(unsigned int format)
 {
-    D3DCaps9_007a49e0* caps1 = GetD3DCaps9();
-    if (g_D3D9->CheckDeviceFormat(
-            GetD3DCaps9()->AdapterOrdinal,
-            caps1->DeviceType,
-            g_D3D9AdapterFormat,
-            1,
-            3,
-            format) >= 0)
-    {
-        D3DCaps9_007a49e0* caps2 = GetD3DCaps9();
-        if (g_D3D9->CheckDepthStencilMatch(
-                GetD3DCaps9()->AdapterOrdinal,
-                caps2->DeviceType,
-                g_D3D9AdapterFormat,
-                format,
-                g_D3D9DepthStencilFormat) >= 0)
-        {
+    int hr = g_D3D9->CheckDeviceFormat(GetD3DCaps9()->AdapterOrdinal, GetD3DCaps9()->DeviceType, g_D3D9AdapterFormat, 1, 3, format);
+    if (hr >= 0) {
+        hr = g_D3D9->CheckDepthStencilMatch(GetD3DCaps9()->AdapterOrdinal, GetD3DCaps9()->DeviceType, g_D3D9AdapterFormat, format, g_D3D9DepthStencilFormat);
+        if (hr >= 0)
             return true;
-        }
     }
     return false;
 }

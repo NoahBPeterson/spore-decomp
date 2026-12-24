@@ -4316,7 +4316,8 @@ struct Blob110 {
     Tail50 mTail;                             // +0xc0 .. +0x110
     Blob110(const Blob110& o);
     Blob110& operator=(const Blob110& o);
-    void AssignRange(const Elem20* first, const Elem20* last, const Blob110* src);   // 0x00fa26e0
+    struct Tag { Tag() {} };                          // eastl's empty tag argument
+    void AssignRange(const Elem20* first, const Elem20* last, Tag tag);              // 0x00fa26e0
     void AssignFrom(const Blob110& o);                                               // 0x00fa90e0
 };
 struct cITerrainSphere {
@@ -6733,7 +6734,7 @@ namespace s00f9ee90 {
 
 struct LockInfo { void* data; int rest[6]; };
 struct Surface {
-    bool Lock(int flags, int zero, LockInfo* out);   // 0x011ef750 ret 0xc
+    int  Lock(int flags, int zero, LockInfo* out);   // 0x011ef750 ret 0xc
     void Unlock(LockInfo* out);                      // 0x011ef880 ret 4
 };
 struct SrcImage { char pad0[8]; int width; char pad1[4]; char* data; };
@@ -6896,53 +6897,49 @@ void __fastcall FUN_00f9f1a0_moved(void* self_)
 }
 
 // @ 0x00f9f360
-bool __cdecl FUN_00f9f360(s00f9ee90::Surface* a1, const s00f9ee90::SrcImage* p2, int p3, const float* p4)
+bool __cdecl FUN_00f9f360(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
 {
+    bool bCopied = false;
     s00f9ee90::LockInfo lock;
-    if (!a1->Lock(2, 0, &lock)) return false;
-    int w = p2->width; float fw = (float)w;
-    int left = SseFloorToInt(p4[0] * fw), right = SseFloorToInt(p4[2] * fw);
-    int top = SseFloorToInt(p4[1] * fw), bottom = SseFloorToInt(p4[3] * fw);
-    int* srcBase = (int*)p2->data + w * w * p3;
-    int* dstBase = (int*)lock.data;
-    if (top < bottom) {
-        int* dst = dstBase + top * w + left;
-        int rows = bottom - top;
-        do {
-            if (left < right) {
-                int* d = dst; int* s = srcBase; int n = right - left;
-                do { *d++ = *s++; } while (--n != 0);
-            }
-            dst += w; --rows;
-        } while (rows != 0);
+    if (pSurface->Lock(2, 0, &lock)) {
+        const int nWidth = pImage->width;
+        const int nLeft = SseFloorToInt((float)nWidth * pRect[0]);
+        const int nRight = SseFloorToInt((float)nWidth * pRect[2]);
+        const int nTop = SseFloorToInt((float)nWidth * pRect[1]);
+        const int nBottom = SseFloorToInt((float)nWidth * pRect[3]);
+        int* pTarget = (int*)lock.data;
+        const int* pSource = (const int*)pImage->data + pImage->width * pImage->width * nFace;
+        for (int y = nTop; y < nBottom; y++) {
+            for (int x = nLeft; x < nRight; x++)
+                pTarget[y * nWidth + x] = pSource[y * nWidth + x];
+        }
+        pSurface->Unlock(&lock);
+        bCopied = true;
     }
-    a1->Unlock(&lock);
-    return true;
+    return bCopied;
 }
 
 // @ 0x00f9f4c0
-bool __cdecl FUN_00f9f4c0(s00f9ee90::Surface* a1, const s00f9ee90::SrcImage* p2, int p3, const float* p4)
+bool __cdecl FUN_00f9f4c0(s00f9ee90::Surface* pSurface, const s00f9ee90::SrcImage* pImage, int nFace, const float* pRect)
 {
+    bool bCopied = false;
     s00f9ee90::LockInfo lock;
-    if (!a1->Lock(2, 0, &lock)) return false;
-    int w = p2->width; float fw = (float)w;
-    int left = SseFloorToInt(p4[0] * fw), right = SseFloorToInt(p4[2] * fw);
-    int top = SseFloorToInt(p4[1] * fw), bottom = SseFloorToInt(p4[3] * fw);
-    char* srcBase = p2->data + w * w * p3;
-    char* dstBase = (char*)lock.data;
-    if (top < bottom) {
-        char* dst = dstBase + top * w + left;
-        int rows = bottom - top;
-        do {
-            if (left < right) {
-                char* d = dst; char* s = srcBase; int n = right - left;
-                do { *d++ = *s++; } while (--n != 0);
-            }
-            dst += w; --rows;
-        } while (rows != 0);
+    if (pSurface->Lock(2, 0, &lock)) {
+        const int nWidth = pImage->width;
+        const int nLeft = SseFloorToInt((float)nWidth * pRect[0]);
+        const int nRight = SseFloorToInt((float)nWidth * pRect[2]);
+        const int nTop = SseFloorToInt((float)nWidth * pRect[1]);
+        const int nBottom = SseFloorToInt((float)nWidth * pRect[3]);
+        char* pTarget = (char*)lock.data;
+        const char* pSource = pImage->data + pImage->width * pImage->width * nFace;
+        for (int y = nTop; y < nBottom; y++) {
+            for (int x = nLeft; x < nRight; x++)
+                pTarget[y * nWidth + x] = pSource[y * nWidth + x];
+        }
+        pSurface->Unlock(&lock);
+        bCopied = true;
     }
-    a1->Unlock(&lock);
-    return true;
+    return bCopied;
 }
 
 // @ 0x00f9f7b0
@@ -12802,8 +12799,8 @@ Blob110::Blob110(const Blob110& o)
     mpInline = mBuffer;
     mpEnd = mBuffer;
     mpBegin = mBuffer;
-    mpCapacity = (Elem20*)((char*)mBuffer + 0x8c);
-    AssignRange(o.mpBegin, o.mpEnd, &o);
+    mpCapacity = mpBegin + 7;
+    AssignRange(o.mpBegin, o.mpEnd, Tag());
     mU = o.mU;
     mB0 = o.mB0;
     mB4 = o.mB4;

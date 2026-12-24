@@ -1309,7 +1309,7 @@ public:
     T& operator[](size_t n) { return mpBegin[n]; }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void resize(size_t n, const T& value);              // 0x004746C0 (int instance)
-    T* DoInsertValue(T* position, const T& value);      // 0x00454EE0 (AutoRefCount<cSPEditorBlock> instance)
+    __declspec(noalias) T* DoInsertValue(T* position, const T& value);      // 0x00454EE0 (AutoRefCount<cSPEditorBlock> instance)
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)

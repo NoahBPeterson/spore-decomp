@@ -6190,42 +6190,34 @@ void creature_instance_data_s009b_b360::UpdateHitWiggles(int nSteps, float dt, f
 namespace nSPCreatureAnim {
 void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
 {
-    if (!wiggles_enabled) return;
-    if (t == 0.0f) return;
+    if (!wiggles_enabled || t == 0.0f)
+        return;
     wiggle_timer += dt;
-    const float& m = wiggle_timer > gWiggleTimerMax ? gWiggleTimerMax : wiggle_timer;
-    float clamped = m;
-    wiggle_timer = clamped;
+    const float& timer = wiggle_timer > gWiggleTimerMax ? gWiggleTimerMax : wiggle_timer;
+    const float elapsed = timer;
+    wiggle_timer = elapsed;
     int count;
     float step;
-    if (0.0f < dt) {
-        if (gWiggleTickInterval <= clamped) {
-            step = gWiggleTickInterval;
-            count = (int)(clamped / gWiggleTickInterval);
-            wiggle_timer = (float)fmod((double)clamped, (double)gWiggleTickInterval);
-        } else {
-            step = clamped;
-            count = 1;
-            wiggle_timer = 0.0f;
-        }
-    } else {
+    if (dt <= 0.0f) {
         step = 0.0f;
         count = 0;
+    } else if (elapsed < gWiggleTickInterval) {
+        step = elapsed;
+        count = 1;
+        wiggle_timer = 0.0f;
+    } else {
+        step = gWiggleTickInterval;
+        count = (int)(elapsed / step);
+        wiggle_timer = fmodf(elapsed, step);
     }
     float weight = 1.0f;
-    if (0.0f < hit_time && hit_time < gHitWiggleFadeWindow)
+    if (hit_time > 0.0f && hit_time < gHitWiggleFadeWindow)
         weight = 1.0f - (gHitWiggleFadeWindow - hit_time) / gHitWiggleFadeWindow;
     UpdateHitWiggles(count, step, t, weight);
-    if (static_data->dead) return;
-    if (hit_time <= 0.0f) return;
-    int n = (int)((char*)states_end - (char*)states_begin) / 0x2c;
-    if (n != 0) {
-        int left = n;
-        unsigned int off = 0;
-        do {
-            UpdateGoalSpring((goal_state_s009b_b360*)((char*)states_begin + off), count, step, t, weight);
-            off += 0x2c;
-        } while (--left);
+    if (!static_data->dead && hit_time > 0.0f) {
+        const unsigned n = states_end - states_begin;
+        for (unsigned i = 0; i < n; ++i)
+            UpdateGoalSpring(&states_begin[i], count, step, t, weight);
     }
 }
 }  // namespace nSPCreatureAnim

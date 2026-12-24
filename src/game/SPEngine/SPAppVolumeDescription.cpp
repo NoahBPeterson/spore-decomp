@@ -52,6 +52,7 @@ struct VolumeCorner {
   Vector3 mPos;    // +0x0
   Vector3 mNormal; // +0xc
 };
+struct V3_s007ee540 : Vector3 { V3_s007ee540() {} V3_s007ee540(float a, float b, float c) { x = a; y = b; z = c; } };
 namespace EA {
 namespace Swarm {
 struct cDescription_s007e_e060 {
@@ -64,9 +65,9 @@ struct cDescription_s007e_e060 {
 namespace SP {
 struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
   // Retail vtable 0x01453948 (folded with other description types).
-  Vector3 mSeedPoint;               // +0x8
+  V3_s007ee540 mSeedPoint;
   union { float mSliceSpacing; int32_t mSliceSpacingBits; }; // +0x14
-  Vector3 mColor;                   // +0x18
+  V3_s007ee540 mColor;
   float mAlpha;                   // +0x24
   uint64_t mResourceID;           // +0x28
   VolumeCorner mCorners[8];       // +0x30
@@ -190,16 +191,8 @@ struct cVolumeSetCommand {
 
 // @ 0x007ee540
 SP::cVolumeDescription::cVolumeDescription()
+  : mSeedPoint(0.0f, 0.0f, 0.0f), mSliceSpacing(0.25f), mColor(1.0f, 1.0f, 1.0f), mAlpha(1.0f), mResourceID(0x554771e5)
 {
-  mSeedPoint.x = 0.0f;
-  mSeedPoint.y = 0.0f;
-  mSeedPoint.z = 0.0f;
-  mSliceSpacing = 0.25f;
-  mColor.x = 1.0f;
-  mColor.y = 1.0f;
-  mColor.z = 1.0f;
-  mAlpha = 1.0f;
-  mResourceID = 0x554771e5;
   for (int u = 0; u < 8; ++u) {
     mCorners[u].mPos.x = (u & 1) ? 1.0f : -1.0f;
     mCorners[u].mPos.y = (u & 2) ? 1.0f : -1.0f;

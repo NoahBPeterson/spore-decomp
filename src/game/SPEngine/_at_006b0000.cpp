@@ -1292,6 +1292,8 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
     }
 }
 
+#include <new>
+#include <stdarg.h>
 // A growable list of argument pointers that starts in a 32-entry local buffer and moves to the heap past it.
 struct WStrArgVec {
     const wchar16_s006b_b1c0** mpBegin;
@@ -1301,32 +1303,36 @@ struct WStrArgVec {
     const wchar16_s006b_b1c0** mpFixed;
     void* mReserved;
     const wchar16_s006b_b1c0* mBuf[32];
-    WStrArgVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
-    ~WStrArgVec() { if (mpBegin && mpBegin != mBuf) operator delete[](mpBegin); }
-    void DoInsertValue(const wchar16_s006b_b1c0** pos, const wchar16_s006b_b1c0* const& v);   // 0x00690c90
-    void push_back(const wchar16_s006b_b1c0* v) {
-        if (mpEnd < mpCap) *mpEnd++ = v;
-        else DoInsertValue(mpEnd, v);
+    WStrArgVec() { mpFixed = mBuf; mpBegin = mpEnd = mBuf; mpCap = mpBegin + 32; }
+    ~WStrArgVec() { if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin); }
+    __declspec(noalias) void DoInsertValue(const wchar16_s006b_b1c0** pos, const wchar16_s006b_b1c0* const& v);   // 0x00690c90
+    void push_back(const wchar16_s006b_b1c0* const& value) {
+        if (mpEnd < mpCap)
+            ::new((void*)mpEnd++) const wchar16_s006b_b1c0*(value);
+        else
+            DoInsertValue(mpEnd, value);
     }
 };
 
 // @ 0x006bb4b0
-bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
+bool __cdecl FUN_006bb4b0(const wchar16_s006b_b1c0* path, ...)
 {
-    (void)a; (void)b;
-    wchar16_s006b_b1c0 buf[256];
+    wchar16_s006b_b1c0 buf[260];
     if (!WideSearchEnvironmentPath(path, buf, 0))
         return false;
 
     WStrArgVec args;
-    args.push_back(path);
-    const wchar16_s006b_b1c0** ap = (const wchar16_s006b_b1c0**)&path + 1;
-    const wchar16_s006b_b1c0* v;
-    while ((v = *ap++) != 0)
+    const wchar16_s006b_b1c0* v = path;
+    args.push_back(v);
+    va_list list;
+    va_start(list, path);
+    do {
+        v = va_arg(list, const wchar16_s006b_b1c0*);
         args.push_back(v);
+    } while (v);
+    va_end(list);
 
-    int r = WideSpawn(buf, args.mpBegin, 0);
-    return r == 0;
+    return WideSpawn(buf, args.mpBegin, false) == 0;
 }
 
 // @ 0x006bbb60

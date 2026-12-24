@@ -207,7 +207,7 @@ struct cMapInfo {
     uint32_t    m6c;         // +0x6c
 
     float  Get1c();                                          // 0x00a75010
-    void   MapToCell(float rx, float ry, int* px, int* py,
+    __declspec(noalias) void MapToCell(float rx, float ry, int* px, int* py,
                      float* fx, float* fy);                  // 0x00a75020
     void   Normalize();                                      // 0x00a75120
     void   NormalizeNoWrap();                                // 0x00a751a0
@@ -641,6 +641,7 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+static inline float Lerp_a75960(float a, float b, float t) { return a + (b - a) * t; }
 // @ 0x00a75960
 float cMapInfo::SampleBilinear(const float* p)
 {
@@ -650,16 +651,10 @@ float cMapInfo::SampleBilinear(const float* p)
 
     int stride = m44;
     int sh = m48;
-    uint8_t* px = (uint8_t*)mpPixels40;
-
-    float v00 = (float)px[stride * cy + (cx << sh)];
-    float v10 = (float)px[stride * (cy + 1) + (cx << sh)];
-    float top = v00 + (v10 - v00) * fx;
-    int c1 = cx + 1;
-    float v01 = (float)px[stride * cy + (c1 << sh)];
-    float v11 = (float)px[stride * (cy + 1) + (c1 << sh)];
-    float bot = v01 + (v11 - v01) * fx;
-    return (top + (bot - top) * fy) * (1.0f / 255.0f);
+    const uint8_t* px = (const uint8_t*)mpPixels40;
+    float top = Lerp_a75960(((const uint8_t*)mpPixels40)[m44 * cy + (cx << m48)], ((const uint8_t*)mpPixels40)[m44 * (cy + 1) + (cx << m48)], fx);
+    float bot = Lerp_a75960(((const uint8_t*)mpPixels40)[m44 * cy + ((cx + 1) << m48)], ((const uint8_t*)mpPixels40)[m44 * (cy + 1) + ((cx + 1) << m48)], fx);
+    return Lerp_a75960(top, bot, fy) * (1.0f / 255.0f);
 }
 }}
 

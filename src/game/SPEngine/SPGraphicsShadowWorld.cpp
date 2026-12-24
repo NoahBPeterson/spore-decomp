@@ -1001,17 +1001,18 @@ void ShadowCtx::FUN_0077f510(int v)
     f218 = v;
 }
 
+struct Delta_77f5a0 {
+    float x, y, z;
+    Delta_77f5a0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    float LengthSquared() const { float s = x * x; s += y * y; s += z * z; return s; }
+};
+static __forceinline Delta_77f5a0 Sub_77f5a0(const Vector3& p, const Vector3& q) { return Delta_77f5a0(p.x - q.x, p.y - q.y, p.z - q.z); }
 // @ 0x0077f5a0
 void ShadowCtx::FUN_0077f5a0(float* a, float* b)
 {
-    char* th = (char*)this;
-    float dx = a[0] - *(float*)(th + 0x17c);
-    float dy = a[1] - *(float*)(th + 0x180);
-    float dz = a[2] - *(float*)(th + 0x184);
-    float r = *(float*)(th + 0x208);
-    if (r * r < (dx * dx + dy * dy) + dz * dz) {
-        *(Vector3*)(th + 0x17c) = *(Vector3*)a;
-        *(Vector3*)(th + 0x188) = *(Vector3*)b;
+    if (Sub_77f5a0(*(Vector3*)a, mTargetLocation).LengthSquared() > mTargetSnap * mTargetSnap) {
+        mTargetLocation = *(Vector3*)a;
+        mTargetUp = *(Vector3*)b;
     }
 }
 

@@ -958,15 +958,19 @@ void TryCreateAlliance(int empireId)
 }
 
 // @ 0x0102cf10
+static inline void ClearRelEvents_s0102cf10(int a, int b) { ((RelBook*)relationshipManager())->ClearEvents(a, b); }
+static inline void RecordRelEvent_s0102cf10(int a, int b, int key, float f) { relationshipManager()->m_d06240(a, b, key, f); }
 void TryPeaceOffer(int empireId, int price)
 {
     PaintSystemHost* empire = ((PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));
     int basePrice = ((cPlayer_s00c7_5e70*)((TerrainPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->GetPeacePriceForPlayer((cPlayer_s00c7_5e70*)empire);
     int commKey = 0x1273c3f6;
+    bool good = false;
     uint eventKey = 0x5661a77;
-    bool good = (price == ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceOfferPrice(4, (SP::cEmpire*)((SP::cEmpire*)empire)));
-    if (good)
+    if (price == ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceOfferPrice(4, (SP::cEmpire*)((SP::cEmpire*)empire))) {
         commKey = 0x6c5f070e;
+        good = true;
+    }
     int delta = price - basePrice;
     if (delta > ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceGoodOfferDelta((SP::cEmpire*)empire)) {
         commKey = 0x38c512e1;
@@ -982,16 +986,17 @@ void TryPeaceOffer(int empireId, int price)
     ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x77893b39, 1);
     player->m_c31a00(-price);
     if (good) {
-        ((RelBook*)relationshipManager())->ClearEvents(empireId, ((PlayerObj*)player)->empire_id);
+        ClearRelEvents_s0102cf10(empireId, ((PlayerObj*)player)->empire_id);
         ((SP::cPlayer_s00c7_b120*)((TerrainPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->SetWarFlag20(empireId, 0);
         empire->m_c322f0(1);
         ((SP::cRelationshipManager*)relationshipManager())->StartPeace((SP::cEmpire*)empire, (SP::cEmpire*)player);
         if (commKey == 0x38c512e1)
             eventKey = 0x5661a7c;
     }
-    relationshipManager()->m_d06240(empireId, ((PlayerObj*)player)->empire_id, eventKey, 1.0f);
+    RecordRelEvent_s0102cf10(empireId, ((PlayerObj*)player)->empire_id, eventKey, 1.0f);
     Planet_s0102_cd90* pl = ((Planet_s0102_cd90*)SP::GetActivePlanet());
-    ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)pl->emp)->GetCommContext()), (int)0xc8fbf7d7,
+    ::cStarRecordRef_s00ce_6950* ref = (::cStarRecordRef_s00ce_6950*)pl->emp;
+    ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(empireId, ((int)ref->GetCommContext()), (int)0xc8fbf7d7,
                             (int)commKey, 0, 0);
 }
 
