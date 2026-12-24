@@ -10292,8 +10292,10 @@ void FUN_00e7b240(int h, float t)
 // @ 0x00e7b280
 bool FUN_00e7b280(void* m, float t)
 {
-    void* pa = cells_s00e7_b0a0()->GetSafe(I(m, 0x28));
-    void* pb = cells_s00e7_b0a0()->GetSafe(I(m, 0x2c));
+    int attacker = I(m, 0x28);
+    void* pa = cells_s00e7_b0a0()->GetSafe(attacker);
+    int target = I(m, 0x2c);
+    void* pb = cells_s00e7_b0a0()->GetSafe(target);
     if (pa == 0)
         return false;
     if (pb == 0)
