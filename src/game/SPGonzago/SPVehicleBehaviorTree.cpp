@@ -473,7 +473,6 @@ struct cTicker {
 Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
 void __cdecl operator delete(void*);                               // 0x00f47380
 extern "C" void Start3dSoundByName_00571f80(void* name, void* sys, float x, float y, float z) throw(...);   // 0x00571f80
-void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
 extern "C" void* __cdecl GetSystemAT() throw(...);                              // 0x00a206f0
 int  __cdecl PlayIdleAnim(void* creature, int a, int b);           // 0x00bc96a0
 void* __cdecl FUN_00c420d0(void* loco);                            // 0x00c420d0
@@ -4523,102 +4522,54 @@ void Node7130(int, int, int, int, int, cRefObj** pp)
         (*pp)->Release();
 }
 
+// SP::tNavigationGoal with its inlined default constructor and destructor (the header declares them only).
+struct MoveGoal_dc7150 {
+    SP::tNavigationWaypoint* mpPathBegin;
+    SP::tNavigationWaypoint* mpPathEnd;
+    SP::tNavigationWaypoint* mpPathCapacity;
+    uint32_t mPathAllocator[2];
+    Vector3  mDestination;
+    float    mStopDistance;
+    uint32_t mWaypointType;
+    float    mTriangle[9];
+    uint8_t  mWaypointFlags;
+    Vector3  mFacing;
+    uint32_t mMovementMode;
+    float    mAcceptableStopDistance;
+    float    mStopFacing;
+    float    mCachedDistanceToGoal;
+    float    mNoProgressTime;
+    uint32_t mMovementFlags;
+
+    MoveGoal_dc7150()
+        : mpPathBegin(0), mpPathEnd(0), mpPathCapacity(0), mDestination(g_169fa68), mStopDistance(1.0f),
+          mWaypointType(0), mWaypointFlags(0), mFacing(0.0f, 0.0f, 0.0f), mMovementMode(0),
+          mAcceptableStopDistance(2.0f), mStopFacing(0.9f), mCachedDistanceToGoal(FLT_MAX),
+          mNoProgressTime(0.0f), mMovementFlags(0) {}
+    ~MoveGoal_dc7150() { if (mpPathBegin && ((int*)mpPathBegin)[-1] != 0) operator delete[](mpPathBegin); }
+};
+extern "C" uint32_t g_147c438[3];                                 // 0x0147c438 stop sound per vehicle locomotion type
+extern "C" uint32_t g_147c42c[3];                                 // 0x0147c42c UI sound per vehicle locomotion type
+void Start3dSoundByName(unsigned int name, unsigned int context, float x, float y, float z);   // 0x00571f80
+void RecordEvent2(unsigned int name, unsigned int context);        // 0x00435ed0
+inline unsigned int GetAudioContext_dc7150()
+{
+    void* audio = GetSystemAT();
+    return audio ? (unsigned int)VCall1(audio, 0x20) : 0;
+}
+
 // @ 0x00dc7150
-bool Node7150(cVehicle* self, int, NodeState7150* st)
+bool Node7150(cVehicle* self, int, int, int, int, NodeState7150* st)
 {
     st->mf0 = 0.0f;
     st->mb4 = false;
     self->mLoco.Stop(0.0f, 0);
-    {
-        struct BigTemp {
-            uint32_t m0;
-            uint32_t m4;
-            uint32_t m8;
-            uint32_t mc;
-            uint32_t m10;
-            float    m14;
-            float    m18;
-            float    m1c;
-            float    m20;
-            float    m24;
-            float    m28;
-            float    m2c;
-            uint32_t m30;
-            uint32_t m34;
-            uint32_t m38;
-            uint32_t m3c;
-            uint32_t m40;
-            uint32_t m44;
-            uint32_t m48;
-            uint32_t m4c;
-            uint32_t m50;
-            uint32_t m54;
-            uint8_t  m5c;
-            uint8_t  m5d;
-            uint8_t  m5e;
-            uint8_t  m5f;
-            float    m60;
-            float    m64;
-            float    m68;
-            uint32_t m6c;
-            float    m70;
-            float    m74;
-            float    m78;
-            float    m7c;
-            uint32_t m80;
-        } temp;
-        temp.m0 = 0;
-        temp.m4 = 0;
-        temp.m8 = 0;
-        temp.mc = 0;
-        temp.m10 = 0;
-        temp.m14 = 0.0f;
-        temp.m18 = 0.0f;
-        temp.m1c = 0.0f;
-        temp.m20 = g_169fa68.x;
-        temp.m24 = g_169fa68.y;
-        temp.m28 = g_169fa68.z;
-        temp.m2c = *(float*)0x1485720;
-        temp.m30 = 0;
-        temp.m34 = 0;
-        temp.m38 = 0;
-        temp.m3c = 0;
-        temp.m40 = 0;
-        temp.m44 = 0;
-        temp.m48 = 0;
-        temp.m4c = 0;
-        temp.m50 = 0;
-        temp.m54 = 0;
-        temp.m5c = 0;
-        temp.m5d = 0;
-        temp.m5e = 0;
-        temp.m5f = 0;
-        temp.m60 = 0.0f;
-        temp.m64 = 0.0f;
-        temp.m68 = 0.0f;
-        temp.m6c = 0;
-        temp.m70 = *(float*)0x13ec4b4;
-        temp.m74 = 0.0f;
-        temp.m78 = *(float*)0x147c3a0;
-        temp.m7c = 0.0f;
-        temp.m80 = 0;
-        self->mLoco.Vdc(&temp);
-        uint32_t* p0 = (uint32_t*)temp.m0;
-        if (p0 && *(int*)((char*)p0 - 4) != 0)
-            operator delete(p0);
-    }
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode == 0x1654c10) {
-        const Vector3& p = self->mLoco.GetPosition();
-        void* sys = GetSystemAT();
-        void* h = sys ? VCall1(sys, 0x20) : 0;
-        Start3dSoundByName_00571f80(*(void**)(&((void**)0x147c438)[self->mState]), h, p.x, p.y, p.z);
-    } else {
-        if (((cSpatialObject*)&self->mLoco)->Vf58()) {
-            void* sys = GetSystemAT();
-            void* h = sys ? VCall1(sys, 0x20) : 0;
-            KillSetiEffects((void*)self->mState, ((void**)0x147c42c)[self->mState], h);
-        }
+    self->mLoco.Vdc(&MoveGoal_dc7150());
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        const Vector3& pos = self->mLoco.GetPosition();
+        Start3dSoundByName(g_147c438[self->mState], GetAudioContext_dc7150(), pos.x, pos.y, pos.z);
+    } else if (self->mLoco.Vf58()) {
+        RecordEvent2(g_147c42c[self->mState], GetAudioContext_dc7150());
     }
     if (self->mD04)
         self->FUN_00ca03a0((void*)0x2481db4);
