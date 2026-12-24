@@ -1,3 +1,12 @@
+// real functions defined elsewhere in src/game
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }
+namespace port_006f2710 { void ApplyStateFromProperty(void*, float); }
+namespace SP { class cTerrainSphere; }
+namespace SP { ::SP::cTerrainSphere* ActiveTerrainSphere(); }
+namespace ns_f4ef20 { namespace SP { float lerpAngle(float, float, float); } }
+struct TerrainSphere;
+float __fastcall FUN_00f987f0(TerrainSphere*, void*);
 // src/game/SPEngine/_at_00f50000.cpp -- migrated from the SPEngine slices in match/slices/.
 // Each function keeps its '// @ 0xVA' marker.  Support types are kept in a private namespace
 // per source slice so the slices' small stand-in structs cannot collide with each other.
@@ -13,6 +22,15 @@
 #include "cSPVector3.h"
 #include "EA/Messaging/Server.h"
 #include "SP/EditorBaseHelpers.h"
+void operator delete[](void*);
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* g_13eb394[];
+extern const float g_zero;
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" char vtbl_SlotMessage[];
+extern EA::Random::RandomLinearCongruential sRandom;
+extern "C" float gSinCosTable[];
+extern const float C_13f9428;
 float * cConfigManagerUnnamedBE0(float *, void *);
 struct HKeyVec;
 struct HState;
@@ -41,13 +59,10 @@ namespace s00f5dbb0 { void WriteParticleQuadsHeight(EmitterContext_s00f5dbb0 *, 
 // ---------------------------------------------------------------------------------------------
 namespace s00f4fe50 {
 
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
+extern "C" char kRefCountBaseVtbl[];
 extern "C" char g_148e7f8[];
 extern "C" char g_148e7fc[];
 extern "C" char g_148e810[];
-extern "C" void  FUN_00f47380(void* p);
 
 struct cVec3 { float x, y, z; cVec3() {} };
 struct cVec4 {
@@ -63,7 +78,7 @@ struct cSub {
     unsigned char mPad04[0x10];
     void Release() {
         int* p = (int*)mpData;
-        if (p != 0 && p[-1] != 0) FUN_00f47380(p);
+        if (p != 0 && p[-1] != 0) operator delete[](p);
     }
 };
 
@@ -106,9 +121,9 @@ void cContainer::Destroy()
     mSubs[11].Release(); mSubs[10].Release(); mSubs[9].Release(); mSubs[8].Release();
     mSubs[7].Release();  mSubs[6].Release();  mSubs[5].Release(); mSubs[4].Release();
     mSubs[3].Release();  mSubs[2].Release();  mSubs[1].Release(); mSubs[0].Release();
-    mvp08 = (void*)g_13ef094;
-    mvp04 = (void*)g_13eb394;
-    mvp00 = (void*)g_13eb938;
+    mvp08 = (void*)kRefCountBaseVtbl;
+    mvp04 = (void*)((char*)::g_13eb394);
+    mvp00 = (void*)::vtbl_cEditorResource;
 }
 
 // @ 0x00f501d0
@@ -223,9 +238,9 @@ public:
     float GetHeightAt(const cSPVector3_s00f502b0& pos);   // 0x00F927C0
 };
 class cPlanetModel_s00f502b0 { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual cTerrainMapSet_s00f502b0* GetTerrain(); };   // +0xc
-cPlanetModel_s00f502b0* GetActivePlanetModel();   // 0x00F48AA0 (returns the global at 0x016C8EBC)
 
-float CameraApproach(float current, float target, float factor);   // 0x00F4EF40
+
+
 
 extern float kYawInterpolationTime;   // 0x015B0A80 (= 0.2f; name guessed)
 extern float kRestingDamping;         // 0x015B0A7C (= 0.95f; name guessed)
@@ -295,8 +310,8 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
     // 1 - 2^(-dt / halfLife)
     float rotateFactor = 1.0f - expf(deltaTime / mOrientationInterpolationTime * -0.30103f);
     float distanceFactor = 1.0f - expf(deltaTime / mDistanceInterpolationTime * -0.30103f);
-    mCurrentCameraPreRotateX = CameraApproach(mCurrentCameraPreRotateX, mTargetCameraPreRotateX, rotateFactor);
-    mCurrentCameraPreRotateZ = CameraApproach(mCurrentCameraPreRotateZ, mTargetCameraPreRotateZ, rotateFactor);
+    mCurrentCameraPreRotateX = ::ns_f4ef20::SP::lerpAngle(mCurrentCameraPreRotateX, mTargetCameraPreRotateX, rotateFactor);
+    mCurrentCameraPreRotateZ = ::ns_f4ef20::SP::lerpAngle(mCurrentCameraPreRotateZ, mTargetCameraPreRotateZ, rotateFactor);
 
     float time = -1.0f;
     if (!mBallisticMotion)
@@ -479,7 +494,7 @@ void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
         float end = mCameraAnchorRadius.end;
         if (!mBallisticMotion)
         {
-            float ground = GetActivePlanetModel()->GetTerrain()->GetHeightAt(mCameraAnchorDirection.current);
+            float ground = ((::s00f502b0::SP::cPlanetModel_s00f502b0*)::SP::ActiveTerrainSphere())->GetTerrain()->GetHeightAt(mCameraAnchorDirection.current);
             end = eastl::max(ground, end);
         }
         float prev = mCameraAnchorRadius.current;
@@ -528,7 +543,7 @@ struct Vec4 {
 extern "C" Vec3 g_15b0aac;   // 0x015b0aac
 extern "C" Vec4 g_15b0ab8;   // 0x015b0ab8
 
-extern "C" char g_13eb384[], g_13ef094[], g_148e810[], g_148e7fc[], g_148e7f8[], g_16c9174[];
+extern "C" char g_13eb384[], g_148e810[], g_148e7fc[], g_148e7f8[], g_16c9174[]; extern "C" char kRefCountBaseVtbl[];
 struct VCtor3 { void FUN_00f4f5a0(Vec3 v); };     // 0x00f4f5a0
 struct VCtor4 { void FUN_00f4fe50(Vec4 v); };     // 0x00f4fe50
 struct MCtor  { void FUN_0041cb40(void* src); };  // rw::math::fpu::Matrix33Template<float,0>::Matrix33Template 0x0041cb40
@@ -549,7 +564,7 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
 
     // --- inlined base constructor: GB1 / GameRefCount vtable slots ---
     *(volatile int*)(self + 4) = (int)g_13eb384;
-    *(volatile int*)(self + 8) = (int)g_13ef094;
+    *(volatile int*)(self + 8) = (int)kRefCountBaseVtbl;
     *(int*)(self + 0xc) = 0;
     // --- derived vtable ---
     *(int*)(self + 0) = (int)g_148e810;
@@ -730,7 +745,6 @@ namespace s00f523a0 {
 
 typedef unsigned int u32;
 struct EmitColourEntry { const char* m_name; void* m_value; };
-extern EmitColourEntry g_mapEmitColour[];
 struct cLocalInputState_s00f523a0 { u32 OnMouseWheel(int a, float b, float c, int d); };
 struct cViewer_s00f523a0;
 struct cGameCameraController {
@@ -749,9 +763,9 @@ struct cGameCameraController {
     u32 MoveCamera(float a, float b, float c, float d);
     bool FUN_00f52af0(int a, float b, float c, int d);
     void FUN_00f526c0(int ms, cViewer_s00f523a0* viewer);   // 0x00f526c0
-    void FUN_00f4fb80(float dt);                            // 0x00f4fb80
+    void DragUpdate(float dt);                            // 0x00f4fb80
     void FUN_00f502b0(float dt);                            // 0x00f502b0
-    void FUN_00f4fb00();                                    // 0x00f4fb00
+    void UpdateBrushSize();                                    // 0x00f4fb00
 };
 
 // ---- transform-update support (from the s00f523a0 slice) ----
@@ -803,26 +817,19 @@ struct cTerrainSphere_s00f523a0 {
 struct cTerrainMapSet_s00f523a0 {
     float GetHeightAt();   // 0x00f927c0
 };
-cTerrainSphere_s00f523a0* __cdecl GetActiveTerrainSphere();           // 0x00f48aa0
-float __fastcall FUN_00f987f0(cTerrainSphere_s00f523a0* sphere, int unused);   // 0x00f987f0 (this in ecx)
-void __cdecl FUN_006f32e0(int, float);                                // 0x006f32e0
 
-namespace SP {
-EA::Messaging::Server* MessageServer();                            // 0x0067dcc0
-}
+
+static __forceinline void __cdecl ApplyStateFromProperty(int value0, float value1) { ::port_006f2710::ApplyStateFromProperty((void*)value0, value1); }
+
 
 struct cViewer_s00f523a0 {
     void SetBasis(void* xform);      // 0x007c4d00
-    void FUN_007c4ba0(float v);      // 0x007c4ba0
-    void FUN_007c4bc0(float v);      // 0x007c4bc0
+    void SetNearClip(float v);      // 0x007c4ba0
+    void SetFarClip(float v);      // 0x007c4bc0
 };
 
-extern float g_13f9428;   // 0x013f9428  0.001f
 extern float g_1488874;   // 0x01488874  0.1f
-extern float g_1485378;   // 0x01485378  0.0f
 extern float g_13fec70;   // 0x013fec70  zoom message limit
-extern char g_13eb90c[];  // 0x013eb90c  RefBase vtable
-extern char g_13eb844[];  // 0x013eb844  zoom message vtable
 
 struct SlotMessage_s00f523a0 {
     void* vtbl;
@@ -914,13 +921,13 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
 {
     char* base = (char*)this;
 
-    float dt = (float)(unsigned)ms * g_13f9428;
+    float dt = (float)(unsigned)ms * ::C_13f9428;
     float cap = g_1488874;
     const float* sel0 = &dt;
     if (!(g_1488874 > dt)) sel0 = &cap;
     dt = *sel0;
 
-    FUN_00f4fb80(dt);
+    DragUpdate(dt);
 
     float fVar10 = DAT_016c9170;
     float* pfVar7 = (float*)(base + 0x154);
@@ -945,17 +952,17 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
         *pfVar1 -= fVar10;
     }
 
-    if (g_1485378 < dt) FUN_00f502b0(dt);
+    if (::g_zero < dt) FUN_00f502b0(dt);
 
-    cTerrainSphere_s00f523a0* sphere = GetActiveTerrainSphere();
+    cTerrainSphere_s00f523a0* sphere = ((::s00f523a0::cTerrainSphere_s00f523a0*)::SP::ActiveTerrainSphere());
     if (sphere != 0) {
         float a = *(float*)(base + 0x2d0);
         float b = *(float*)(base + 0x2d4);
         float c = *(float*)(base + 0x2d8);
         float len = (float)sqrt((double)(a * a + b * b + c * c));
-        float h = FUN_00f987f0(sphere, 0);
+        float h = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
         *(float*)(base + 0x274) = len - h;
-        FUN_006f32e0(*(int*)(base + 0x30c), len - h);
+        ApplyStateFromProperty(*(int*)(base + 0x30c), len - h);
     }
 
     FUN_00f523a0((int)this);
@@ -965,7 +972,7 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
 
     if (*(char*)(base + 0x31a) != 0) {
         *(char*)(base + 0x31a) = 0;
-        FUN_00f4fb00();
+        UpdateBrushSize();
     }
 
     if (sphere != 0) {
@@ -974,7 +981,7 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
         pos[1] = *(float*)(base + 0x2d4);
         pos[2] = *(float*)(base + 0x2d8);
         float hv = sphere->GetMapSet(pos)->GetHeightAt();
-        float hz = FUN_00f987f0(sphere, 0);
+        float hz = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
         float* sel = &hz;
         if (hz <= hv) sel = &hv;
         float radius = *(float*)(base + 0x2b4) + *sel;
@@ -993,8 +1000,8 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
                 *(float*)(base + 0x2c) = d;
                 *(float*)(base + 0x28) = d;
                 *(float*)(base + 0x24) = d;
-                *(float*)(base + 0x34) = d * g_1485378;
-                *(float*)(base + 0x38) = d * g_1485378;
+                *(float*)(base + 0x34) = d * ::g_zero;
+                *(float*)(base + 0x38) = d * ::g_zero;
                 *(char*)(base + 0x18) = 0;
                 *(char*)(base + 0x19) = 0;
             }
@@ -1017,19 +1024,19 @@ void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
     }
 
     viewer->SetBasis(base + 0x2cc);
-    viewer->FUN_007c4ba0(*(float*)(base + 0x310));
-    viewer->FUN_007c4bc0(*(float*)(base + 0x314));
+    viewer->SetNearClip(*(float*)(base + 0x310));
+    viewer->SetFarClip(*(float*)(base + 0x314));
 
-    EA::Messaging::Server* server = SP::MessageServer();
+    EA::Messaging::Server* server = ::SP::MessageServer();
     if (server != 0) {
         SlotMessage_s00f523a0 msg;
         msg.m38 = 0;
-        msg.vtbl = g_13eb90c;
+        msg.vtbl = ::vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mRef, 0);
         msg.m30 = 0;
         msg.mZoom = *(float*)(base + 0x10c);
         msg.mLimit = g_13fec70;
-        msg.vtbl = g_13eb844;
+        msg.vtbl = ::vtbl_SlotMessage;
         server->MessageSend(0x60e4e46e, &msg, 0);
         msg.Destruct();
     }
@@ -2568,7 +2575,6 @@ public:
 };
 
 struct SinCosEntry_s00f5bba0 { float s, c; };
-extern SinCosEntry_s00f5bba0 gSinCosTable[16];   // 0x01677840
 extern float gSinCosInvStep;                     // 0x016c940c
 extern float gSinCosStep;                        // 0x016c9408
 extern float gDegToRad;                          // 0x016c949c
@@ -2618,8 +2624,8 @@ static __forceinline void FastSinCos_s00f5bba0(float angle, float& s, float& c)
     uint32_t bits = *(uint32_t*)&k;
     uint32_t idx = bits & 0xf;
     float r = angle - (float)(int)(bits - 0x4b400000) * gSinCosStep;
-    float s0 = gSinCosTable[idx].s;
-    float c0 = gSinCosTable[idx].c;
+    float s0 = ((SinCosEntry_s00f5bba0*)gSinCosTable)[idx].s;
+    float c0 = ((SinCosEntry_s00f5bba0*)gSinCosTable)[idx].c;
     s = (c0 - s0 * r * 0.5f) * r + s0;
     c = c0 - (c0 * r * 0.5f + s0) * r;
 }
@@ -3572,8 +3578,8 @@ struct cParticleStub { float age, life, x, y, z, vx, vy, vz; };
 struct cParticlesEffect {
     void* mpDescription;
     void InitParticleQuadTables(bool b);
-    void FUN_00f5eb80(cParticleStub* p, float t);
-    void FUN_00f5f6a0(cParticleStub* p);
+    void Emit(cParticleStub* p, float t);
+    void Kill(cParticleStub* p);
 };
 
 extern "C" void* g_016c9478;
@@ -3684,7 +3690,6 @@ namespace SP { extern Random::RandomLinearCongruential_s00f5e910 sMathRandom; } 
 
 namespace Swarm {
 
-extern Random::RandomLinearCongruential_s00f5e910 sRandom;    // 0x016778dc
 extern uint32_t kSurfaceEmitFlags;                  // 0x015b0c60 (0xe0)  (name guessed)
 extern uint32_t kSurfacePinFlags;                   // 0x015b0c3c (0x0e)  (name guessed)
 
@@ -3784,7 +3789,7 @@ struct IEffectMap
     virtual ColorRGBA ColorAlpha(const Vector3_s00f5e910& position) = 0;
 };
 
-struct cTransform_s00f5e910                   // 0x38
+struct GroundCoverTransform                   // 0x38
 {
     uint16_t mFlags;                // +0x00 (bit 1: has rotation)
     uint16_t mPad;
@@ -3792,7 +3797,7 @@ struct cTransform_s00f5e910                   // 0x38
     float    mScale;                // +0x10
     float    mRotation[3][3];       // +0x14 (row vectors)
 
-    void Transform(Vector3_s00f5e910& v) const;   // 0x007cdee0 (name guessed)
+    void TransformVectorByMatrix(Vector3_s00f5e910& v) const;   // 0x007cdee0 (name guessed)
 
     Vector3_s00f5e910 Rotate(const Vector3_s00f5e910& v) const
     {
@@ -3860,8 +3865,8 @@ public:
     uint32_t               mPad28[3];
     cGlobalParams_s00f5e910*         mGlobalParams;       // +0x34
     uint32_t               mPad38[38];
-    cTransform_s00f5e910             mSourceTransform;    // +0xd0
-    cTransform_s00f5e910             mRigidTransform;     // +0x108
+    GroundCoverTransform             mSourceTransform;    // +0xd0
+    GroundCoverTransform             mRigidTransform;     // +0x108
     uint32_t               mPad140[10];
     float                  mEmitVelocityScale;  // +0x168
     uint32_t               mPad16c[7];
@@ -3889,8 +3894,8 @@ public:
 
     bool PlaceParticleOnSurface(cParticle* particle);   // 0x00f59e40 (name guessed)
     bool InitParticle(cParticle* particle);             // 0x00f5ebf0 (name guessed)
-    void FUN_00f5eb80(cParticle* particle, float dt);   // 0x00f5eb80 (name guessed)
-    void FUN_00f5f6a0(cParticle* particle);             // 0x00f5f6a0 (name guessed)
+    void Emit(cParticle* particle, float dt);   // 0x00f5eb80 (name guessed)
+    void Kill(cParticle* particle);             // 0x00f5f6a0 (name guessed)
     void FUN_00f5f770(cParticle* particle);             // 0x00f5f770 (name guessed)
 };
 
@@ -3967,9 +3972,9 @@ bool cParticlesEffect::InitParticle(cParticle* particle)
     if (mDesc->mFrameRandom > 0)
     {
         if (mDesc->mFrameStride > 0)
-            particle->mFrame += (uint8_t)(sRandom.RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
+            particle->mFrame += (uint8_t)(reinterpret_cast<Random::RandomLinearCongruential_s00f5e910&>(::sRandom).RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
         else
-            particle->mFrame += (uint8_t)sRandom.RandomUint32Uniform(mDesc->mFrameRandom);
+            particle->mFrame += (uint8_t)reinterpret_cast<Random::RandomLinearCongruential_s00f5e910&>(::sRandom).RandomUint32Uniform(mDesc->mFrameRandom);
     }
 
     bool onPath = false;
@@ -4030,8 +4035,8 @@ bool cParticlesEffect::InitParticle(cParticle* particle)
         Vector3_s00f5e910 p = particle->mBase.mPosition;
         if (mEmitColorMapInWorldSpace)
         {
-            mSourceTransform.Transform(p);
-            mRigidTransform.Transform(p);
+            mSourceTransform.TransformVectorByMatrix(p);
+            mRigidTransform.TransformVectorByMatrix(p);
         }
         if (mEmitColorMap->PointInMap(p))
         {
@@ -4124,7 +4129,7 @@ void InitParticleQuadTables(bool init)
 }
 
 // @ 0x00f5eb80
-void cParticlesEffect::FUN_00f5eb80(cParticle* particle, float dt)
+void cParticlesEffect::Emit(cParticle* particle, float dt)
 {
     if (g_particleAdvanceTable[mDesc->mField128] != 0) {
         ((void (*)(cParticle*, float, cParticlesDescription*, cParticlesEffect*))g_particleAdvanceTable[mDesc->mField128])(particle, dt, mDesc, this);
@@ -4148,7 +4153,7 @@ struct ParticleNode_s00f5f6a0 { ParticleNode_s00f5f6a0* mpNext; ParticleNode_s00
 struct ManagerView_s00f5f6a0 { uint32_t mPad00[2]; PoolInterface_s00f5f6a0 mPool; uint32_t mPad0c[3]; ParticleNode_s00f5f6a0 mList; uint32_t mCount; cParticlesDescription* mDesc; };
 static __forceinline double RandomRange_s00f5f6a0(const Vector2_s00f5e910 range) { return RandomRange(range.x, range.y); }
 // @ 0x00f5f6a0
-void cParticlesEffect::FUN_00f5f6a0(cParticle* particle)
+void cParticlesEffect::Kill(cParticle* particle)
 {
     cParticlesDescription* desc = ((ManagerView_s00f5f6a0*)mManager)->mDesc;
     particle->mBase.mAge = 0.0f;
@@ -4181,7 +4186,7 @@ namespace s00f5f770 {
 
 struct il2c_vc0_s00f5f770 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
 extern "C" unsigned char g_016c9478[];
-struct C_00f5f6a0_s00f5f770 { void FUN_00f5f6a0(unsigned int); };
+struct C_00f5f6a0_s00f5f770 { void Kill(unsigned int); };
 
 // @ 0x00f5f770
 extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
@@ -4215,7 +4220,7 @@ extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
             }
             if (il2c_f1 == 0) {
                 t1008 = (int)(t1003);
-                ((C_00f5f6a0_s00f5f770*)(t1008))->FUN_00f5f6a0((unsigned int)(t1000));
+                ((C_00f5f6a0_s00f5f770*)(t1008))->Kill((unsigned int)(t1000));
                 t1000 = (int)(*(int*)((char*)(t1003) + 560));
                 if (t1000 == (int)0) {
                     break;
@@ -4449,3 +4454,39 @@ void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
 }
 
 } // namespace s00f5f7e0
+
+// Globals this file owns
+namespace s00f4fe50 {
+cVec3 g_scratchDirection;   // 0x016c91b4
+}
+namespace s00f502b0 {
+namespace SP {
+float kRestingDamping = 0.95f;   // 0x015b0a7c
+float kYawInterpolationTime = 0.2f;   // 0x015b0a80
+}}
+namespace s00f523a0 {
+float g_13fec70 = 1500.0f;   // 0x013fec70
+float DAT_016c9170;   // 0x016c9170
+Matrix33_s00f523a0 DAT_016c9174;   // 0x016c9174
+unsigned DAT_016c91c0;   // 0x016c91c0
+}
+namespace s00f5e910_swarm {
+namespace EA {
+namespace Swarm {
+uint32_t kSurfacePinFlags = 14u;   // 0x015b0c3c
+uint32_t kSurfaceEmitFlags = 224u;   // 0x015b0c60
+}}}
+namespace s00f5f7e0 {
+Matrix3_s00f5f7e0 g_Identity3;   // 0x016c9440
+}
+
+// Globals this file owns
+namespace s00f523a0 {
+float DAT_016c905c;   // 0x016c905c
+float DAT_016c9060;   // 0x016c9060
+float DAT_016c91a4;   // 0x016c91a4
+float DAT_016c91a8;   // 0x016c91a8
+float DAT_016c91ac;   // 0x016c91ac
+float DAT_016c91b8;   // 0x016c91b8
+float DAT_016c91bc;   // 0x016c91bc
+}

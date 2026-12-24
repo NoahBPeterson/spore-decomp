@@ -1,16 +1,16 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyGT@@YAXPAH0@Z  006de3a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyLT@@YAXPAH0@Z  006de440  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FillElem16@@YAXPAUElem16@@0PBU1@@Z  006defe0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FillElem16@@YAXPAUcEltArrayRef_s0047c400@@0PBU1@@Z  006defe0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyGT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@USortKeyGreater@@@Z  006df420  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyLT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@ABUSortKeyLess@@@Z  006df4e0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?DestroyRange58@@YGXPAUElem58@@0@Z  006df9d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0UcRectAreaSort@@@Z  006dfd00  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyGT@@YAXPAPAUSortKeyObj@@0HUSortKeyGreater@@@Z  006df770  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplKeyLT@@YAXPAPAUSortKeyObj@@0HABUSortKeyLess@@@Z  006df830  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyElem16@@YAPAUElem16@@PAU1@00@Z  006df2d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyElem16@@YAPAUcEltArrayRef_s0047c400@@PAU1@00@Z  006df2d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _CopyRefPtr  006df700  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyBackwardElem16@@YAPAUElem16@@PAU1@00@Z  006df340  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?CopyBackwardElem16@@YAPAUcEltArrayRef_s0047c400@@PAU1@00@Z  006df340  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _ChartUninitCopy  006de850  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _ChartFillN  006de8f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?Elem16VecEraseRange@Elem16Vector@@QAEHHH@Z  006dfca0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

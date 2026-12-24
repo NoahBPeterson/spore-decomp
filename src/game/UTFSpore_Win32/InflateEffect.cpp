@@ -28,7 +28,7 @@ const char* __stdcall FUN_0097e590(int) { return "InflateEffect"; }
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Sink33_s0097e5e0 {
-    void Apply(float* v);                       // 0x0095ea30
+    void Scale(float* v);                       // 0x0095ea30
 };
 struct BiStateEffect_s0097e5e0 {
     void* mVptr;                                // +0
@@ -57,7 +57,7 @@ struct InflateEffect_s0097e690 {
 // BiStateEffect / effect helpers
 // ---------------------------------------------------------------------------
 struct Sink33 {                                  // 3x4-ish matrix sink at 0x95ea30 (ret 4)
-    void Apply(float* v);                        // 0x0095ea30
+    void Scale(float const *v);                        // 0x0095ea30
 };
 
 struct BiStateEffect {                           // UI::InflateEffect / GlideEffect base region
@@ -85,7 +85,7 @@ void BiStateEffect::func88h(int unused, Sink33* sink, float t)
     vec[0] = v;
     vec[1] = v;
     vec[2] = 1.0f;
-    sink->Apply(vec);
+    sink->Scale(vec);
 }
 
 
@@ -123,7 +123,6 @@ InflateEffect::InflateEffect()
 
 // Declarations the functions below use (from s0097e1f0.cpp).
 extern "C" {
-int    __cdecl FUN_009512c0();
 }
 
 extern "C" {
@@ -133,6 +132,7 @@ extern "C" {
 struct BasicFactory_Inflate { void* CreateInstance(int unused, int grp); };
 
 extern const float g_kOne;
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
 
 // @ 0x0097e710
 void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
@@ -140,7 +140,7 @@ void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
     char* p;
 
     if (grp == 0)
-        grp = FUN_009512c0();
+        grp = ((int)EA::UTFWin::GetDefaultAllocator());
     p = (char*)AllocAligned(0xb8, 8, (const char*)g_14435bc, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
         FadeEffect_Ctor(p);

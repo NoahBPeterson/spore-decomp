@@ -87,11 +87,11 @@ extern "C"
 }
 typedef int16_t hkInt16;
 typedef uint16_t hkUint16;
-class hkBool_s0107_e670
+class hkSbBool
 {
 public:
-	hkBool_s0107_e670() {}
-	hkBool_s0107_e670(bool b) : m_bool(b ? 1 : 0) {}
+	hkSbBool() {}
+	hkSbBool(bool b) : m_bool(b ? 1 : 0) {}
 	operator bool() const { return m_bool != 0; }
 private:
 	char m_bool;
@@ -189,12 +189,12 @@ class hkStreamWriter : public hkReferencedObject_s0107_e670
 public:
 	enum SeekWhence { STREAM_SET = 0, STREAM_CUR = 1, STREAM_END = 2 };
 
-	virtual hkBool_s0107_e670 isOk() const = 0;                              // 2
+	virtual hkSbBool isOk() const = 0;                              // 2
 	virtual int write(const void* buf, int nbytes) = 0;           // 3
-	virtual void flush();                                         // 4
-	virtual hkBool_s0107_e670 seekTellSupported() const;                     // 5
-	virtual hkResult seek(int offset, SeekWhence whence);         // 6
-	virtual int tell() const;                                     // 7
+	virtual void flush() = 0;                                         // 4
+	virtual hkSbBool seekTellSupported() const = 0;                     // 5
+	virtual hkResult seek(int offset, SeekWhence whence) = 0;         // 6
+	virtual int tell() const = 0;                                     // 7
 };
 typedef struct _iobuf FILE;
 class hkStdioStreamWriter : public hkStreamWriter
@@ -202,7 +202,7 @@ class hkStdioStreamWriter : public hkStreamWriter
 public:
 	hkStdioStreamWriter(const char* name);                        // 0x0107E890
 	virtual ~hkStdioStreamWriter();                               // 0x0107E9A0 (deleting)
-	virtual hkBool_s0107_e670 isOk() const;                                  // 0x0107E950
+	virtual hkSbBool isOk() const;                                  // 0x0107E950
 	virtual int write(const void* buf, int nbytes);
 	virtual void flush();
 	virtual hkResult seek(int offset, SeekWhence whence);
@@ -210,13 +210,13 @@ public:
 	void close();                                                 // 0x0107E910
 
 	FILE* m_file;                                                 // 0x08
-	hkBool_s0107_e670 m_ownsFile;                                            // 0x0c
+	hkSbBool m_ownsFile;                                            // 0x0c
 	void* scalar_deleting_dtor(unsigned char flags);              // 0x0107E9A0
 };
 class hkOstream_s0107_e670 : public hkReferencedObject_s0107_e670
 {
 public:
-	hkOstream_s0107_e670(void* buf, int bufSize, hkBool_s0107_e670 nullTerminate);      // 0x0107EF80
+	hkOstream_s0107_e670(void* buf, int bufSize, hkSbBool nullTerminate);      // 0x0107EF80
 	virtual ~hkOstream_s0107_e670();                                         // 0x0107EFD0 (deleting 0x0107F000)
 	hkOstream_s0107_e670& operator<<(char c);                                // 0x0107EE10
 	hkOstream_s0107_e670& operator<<(const char* s);                         // 0x0107EE30

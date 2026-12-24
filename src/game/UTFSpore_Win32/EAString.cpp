@@ -10,14 +10,14 @@
 #include "EA/EAString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 #include <intrin.h>
 #include <new>
+#include <string.h>
 void operator delete[](void*);  // 0x00f47380
 
+namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
 namespace EA {
 namespace Text {
-int ConvertEncoding(const void* src, size_t srcCount, int srcEnc, void* dst, int* dstLen, int dstEnc); // 0x0093c950
 }
 }
 
@@ -41,7 +41,7 @@ eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_
         EA::Text::ConvertEncoding(src, count, 0x10, heap, &len, 8);
         out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
         char* data = (char*)operator new[]((size_t)len + 1, 0, 0, 0, 0, 0);
-        MemCpyThunk(data, heap, len);
+        memcpy(data, heap, len);
         data[len] = 0;
         out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
         operator delete[](heap);
@@ -49,7 +49,7 @@ eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_
     }
     out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
     char* data = (char*)operator new[]((size_t)len + 1, 0, 0, 0, 0, 0);
-    MemCpyThunk(data, buf, len);
+    memcpy(data, buf, len);
     data[len] = 0;
     out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
     return pOut;
@@ -81,7 +81,7 @@ eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_
     if (count <= n) {
         out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
         wchar_t* data = (wchar_t*)operator new[](((size_t)len + 1) * 2, 0, 0, 0, 0, 0);
-        MemCpyThunk(data, buf, (size_t)len * 2);
+        memcpy(data, buf, (size_t)len * 2);
         data[len] = 0;
         out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
         return pOut;
@@ -91,7 +91,7 @@ eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_
     EA::Text::ConvertEncoding(src, count, 8, heap, &len, 0x10);
     out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
     wchar_t* data = (wchar_t*)operator new[](((size_t)len + 1) * 2, 0, 0, 0, 0, 0);
-    MemCpyThunk(data, heap, (size_t)len * 2);
+    memcpy(data, heap, (size_t)len * 2);
     data[len] = 0;
     out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
     operator delete[](heap);

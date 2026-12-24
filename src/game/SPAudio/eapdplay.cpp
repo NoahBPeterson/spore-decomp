@@ -10,6 +10,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
 struct S_00a47f90;
 extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
@@ -557,7 +558,6 @@ extern PgSymbol gEmptySymbol;     // 0x167589c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gBangSymbol;      // 0x16758b4
 }
 }
 }
@@ -891,7 +891,7 @@ t_play* play_new(PgSymbol s, int argc, PgAtomArg* argv)
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
         return 0;
     }
-    x->pDoneOutlet = outlet_new(x, gBangSymbol);
+    x->pDoneOutlet = outlet_new(x, reinterpret_cast<PgSymbol&>(::EA::Audio::Eapd::gBangSymbol));
     if (!x->pDoneOutlet) {
         EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
         return 0;

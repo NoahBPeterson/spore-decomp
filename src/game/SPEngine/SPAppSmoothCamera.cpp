@@ -29,6 +29,7 @@
 #include "cSPVector3.h"
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern float const g_13ec4b8;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 #pragma intrinsic(_ReadWriteBarrier)
@@ -39,7 +40,6 @@ namespace EA { namespace IO { class IStream; } }
 extern const float kFlagellaTurnSpeed;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
-extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
 bool g_cameraDebug = false;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
 extern const float g_kPiOver6; // 0x0153f194 (0.5235988)

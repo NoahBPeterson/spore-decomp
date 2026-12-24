@@ -37,6 +37,7 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+extern wchar_t gEmptyString16[];
 bool LanguageEquals(void const *, wchar_t const *);
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
     float* TransformPoint4(float*, float const*);  // 0x0095f1c0
@@ -48,7 +49,7 @@ struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
 struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
     int Erase(unsigned int*);  // 0x00b6faa0
 };
-struct RetailWindow;  // defined in UTFSpore_Win32/manager2.cpp
+class RetailWindow;  // defined in UTFSpore_Win32/manager2.cpp
 struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
   void LinkTickable(RetailWindow* w);  // 0x009592a0
 };
@@ -69,7 +70,7 @@ extern "C" EA::UTFWin::IWinProc sDeletedWinProcSentinel;                        
 extern "C" UserDataNode* sEmptyUserDataBuckets[];                                       // 0x0154df28
 extern "C" ChildCacheNode* sEmptyChildCacheBuckets[];                                   // 0x0154df28
 extern "C" ChildCacheNode sEndBucketSentinel;                                           // sentinel -1
-extern "C" wchar_t sEmptyStringBuf[];                                                   // 0x01667bac
+
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
@@ -343,7 +344,7 @@ static inline void SetPointer(T*& pointer, T* object) {
     pointer->AddRef();
 }
 static inline void ClearText(eastl::string16& text) {
-  text.mpBegin = sEmptyStringBuf;
+  text.mpBegin = gEmptyString16;
   text.mpEnd = text.mpBegin;
   text.mpCapacity = text.mpBegin + 1;
 }
@@ -404,7 +405,7 @@ struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
   virtual int AddRef();                                   // 0x0095f990
   virtual int Release();                                  // 0x0095f9a0
   virtual ~WindowLayout();                                // 0x00962740
-  virtual bool Init();                                    // slot 6
+  virtual bool Init() = 0;                                    // slot 6
   virtual bool Shutdown();                                // 0x00961e80
   virtual bool DoMessage();                               // 0x00960410
   virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
@@ -1121,13 +1122,13 @@ struct WinHashtable_9605a0 {
   unsigned int mnAllocFlags;                // +0x20
   void DoRehash(unsigned int nNewBucketCount);
 };
-extern "C" void* __cdecl memset_9605a0(void* p, int c, unsigned n);  // 0x011e073e (memset thunk)
+
 // @ 0x009605a0 ?DoRehash@WinHashtable_9605a0@@QAEXI@Z
 void WinHashtable_9605a0::DoRehash(unsigned int nNewBucketCount)
 {
   WinHashNode_9605a0** const pNewBucketArray =
       (WinHashNode_9605a0**)mpCoreAllocator->Alloc((nNewBucketCount + 1) * sizeof(void*), 0, mnAllocFlags);
-  memset_9605a0(pNewBucketArray, 0, nNewBucketCount * sizeof(void*));
+  memset(pNewBucketArray, 0, nNewBucketCount * sizeof(void*));
   pNewBucketArray[nNewBucketCount] = (WinHashNode_9605a0*)~0u;
   for (unsigned int i = 0; i < mnBucketCount; ++i) {
     WinHashNode_9605a0* pNode;

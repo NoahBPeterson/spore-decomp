@@ -14,7 +14,7 @@ struct PollenBucketAllocator {
 inline unsigned HashLowWord(unsigned k) { return k; }
 inline unsigned BucketIndex(unsigned r, unsigned n) { return r % n; }
 
-struct PollenKeySet {
+struct AssetIdSetInsertTable {
     unsigned pad0;
     PollenKeyNode** mpBucketArray;
     unsigned mnBucketCount;
@@ -29,7 +29,7 @@ struct PollenKeySet {
 };
 
 // @ 0x005545c0
-void __thiscall PollenKeySet::DoRehash(unsigned nNewBucketCount)
+void __thiscall AssetIdSetInsertTable::DoRehash(unsigned nNewBucketCount)
 {
     PollenKeyNode** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
     PollenKeyNode* pNode;

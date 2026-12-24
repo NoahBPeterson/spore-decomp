@@ -53,8 +53,6 @@ unsigned int FUN_006b8ca0(unsigned int);  // 0x006b8ca0
 using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
-extern "C" char  DAT_013ebc58[];                    // 0x013ebc58 "App"
 extern "C" char  kEastlAllocFile[];                   // 0x013ebb38
 extern "C" void __cdecl ReadInt32(void*, void*, int, int);        // 0x093a780
 
@@ -543,17 +541,18 @@ WFixed* WFixed::Append(const wchar_t* s)
     }
     return this;
 }
+extern "C" const char kAppZoneName[];
 
 // @ 0x00686430
 int* VecBuf::Init(uint32_t n, void* tag)
 {
     (void)tag;
-    void* p = n ? operator new[](n, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    void* p = n ? operator new[](n, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
     b = (int*)p;
     e = (int*)p;
     c = (int*)((char*)p + n);
     if (n > 0)
-        MemsetT(p, 0, n);
+        memset(p, 0, n);
     e = (int*)((char*)b + n);
     return (int*)this;
 }
@@ -678,7 +677,7 @@ static __forceinline void DoInsertValues(V* self, T* position, uint32_t n, const
         const uint32_t nPreviousSize = (uint32_t)(self->e - self->b);
         const uint32_t nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const uint32_t nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
         T* pNewEnd = UninitReloc28(self->b, position, pNewData);
         DestroyRange28(self->b, position, pNewData);
         UninitFillN28(pNewEnd, n, &value, tag);
@@ -699,7 +698,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
     DoInsertValues(this, position, n, value);
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreePath_006872f0(void* memory);   // 0x00f47380
+extern "C++" __declspec(nothrow) void __cdecl ::operator delete[](void* memory);   // 0x00f47380
 static inline size_t Length_006872f0(const wchar_t* text)
 {
     const wchar_t* end = text;
@@ -724,7 +723,7 @@ struct PathString_006872f0 {
     ~PathString_006872f0()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
-            FreePath_006872f0(mpBegin);
+            ::operator delete[](mpBegin);
     }
     void clear()
     {
@@ -882,7 +881,7 @@ extern "C" void IteratePackages(void* param)
     }
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreeText_00687610(void* memory);   // 0x00f47380
+extern "C++" __declspec(nothrow) void __cdecl ::operator delete[](void* memory);   // 0x00f47380
 template <typename T>
 struct Ref_00687610 {
     T* mpObject;
@@ -919,7 +918,7 @@ struct TextW_00687610 {
     ~TextW_00687610()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            FreeText_00687610(mpBegin);
+            ::operator delete[](mpBegin);
     }
     const wchar_t* c_str() const { return mpBegin; }
     __declspec(noalias) void RangeInitialize(const wchar_t* text);   // 0x00579a90
@@ -949,7 +948,7 @@ struct TextList_00687610 {
     {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FreeText_00687610(mpBegin);
+            ::operator delete[](mpBegin);
     }
     __declspec(nothrow) void DestroyRange(TextW_00687610* first, TextW_00687610* last);   // 0x0084aad0
     __declspec(noalias) void push_back(const TextW_00687610& text);   // 0x00553f10

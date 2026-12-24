@@ -17,7 +17,7 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Node;
-struct Element;
+struct FormElement;
 struct Attr;
 struct Node {                 // sizeof 0x18
     void* vftable;            // 0x00
@@ -25,16 +25,16 @@ struct Node {                 // sizeof 0x18
     void* link1;              // 0x08
     u32   mnType;             // 0x0c
     void* mpDocument;         // 0x10  Document*
-    void* mpParent;           // 0x14  Element*
+    void* mpParent;           // 0x14  FormElement*
     int      Type();                                // 0x00fc7e50
-    Element* AsElement();                           // 0x008e52f0
+    FormElement* AsElement();                           // 0x008e52f0
     void*    Init(void* doc, int type);             // 0x008e52b0
 };
 struct IntList {
     void* link0;              // this+0 : first link
     void* link1;              // this+4 : last link
 };
-struct Link {                 // 0x14, Element::mpLink
+struct Link {                 // 0x14, FormElement::mpLink
     const u16* mpURI;         // 0x00
     const u16* mpName;        // 0x04
     u32        mLinkType;     // 0x08
@@ -42,7 +42,7 @@ struct Link {                 // 0x14, Element::mpLink
     u8         mbVisited;     // 0x10
     u8         _pad11[3];     // 0x11
 };
-struct Element : Node {       // sizeof 0x44
+struct FormElement : Node {       // sizeof 0x44
     IntList mChildNodes;      // 0x18
     IntList mAttributes;      // 0x20
     union {
@@ -75,10 +75,10 @@ struct Element : Node {       // sizeof 0x44
     };
 
     __declspec(noinline) void HandleEvent(void* ev, int phase); // 0x008e4310
-    void    AppendChild(Element* child);               // 0x008e4350
+    void    AppendChild(FormElement* child);               // 0x008e4350
     void*   AppendAttr(Attr* attr);                    // 0x008e4380
     void*   ScalarDeletingDtor(u8 flags);              // 0x008e4450
-    Element* FindChildNodeByName(const u16* name);     // 0x008e4480
+    FormElement* FindChildNodeByName(const u16* name);     // 0x008e4480
     Attr*   GetAttr(const u16* name);                  // 0x008e4530
     __declspec(noinline) u16* GetAttrValue(const u16* name); // 0x008e45b0
     int     SetAttrValue(const u16*, const u16*, u8);  // 0x008e45d0
@@ -95,8 +95,8 @@ struct Element : Node {       // sizeof 0x44
     void    Dtor2();                                   // 0x008e4ba0
     void    Dtor1();                                   // 0x008e4bd0
     void    GatherValues(void* a, void* b);            // 0x008e4f00
-    Element* Ctor1(void* doc, const u16* tag);         // 0x008e4940
-    Element* Ctor2(void* doc, void* tag);              // 0x008e4400
+    FormElement* Ctor1(void* doc, const u16* tag);         // 0x008e4940
+    FormElement* Ctor2(void* doc, void* tag);              // 0x008e4400
 };
 struct Attr {                 // sizeof 0x20
     void* vftable;            // 0x00
@@ -111,8 +111,8 @@ struct Attr {                 // sizeof 0x20
 // ---- items of slice s008e4310 end
 
 // @ 0x008e52f0
-Element* Node::AsElement()
+FormElement* Node::AsElement()
 {
     Node* self = this;
-    return self->mnType == 1 ? (Element*)self : 0;
+    return self->mnType == 1 ? (FormElement*)self : 0;
 }

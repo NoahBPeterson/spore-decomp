@@ -6,7 +6,7 @@
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
 #include <new>
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
+#include "EA/Allocator/GlobalOperators.h"
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -77,7 +77,7 @@ class sp_vector_s005b_eaf0 {
   sp_vector_s005b_eaf0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector_s005b_eaf0() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }

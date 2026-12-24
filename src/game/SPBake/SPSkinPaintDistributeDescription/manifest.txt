@@ -10,8 +10,8 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeSpacingCommand@?A0x5954f80a@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052f330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeLimitCommand@?A0x5954f80a@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052f3a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  _ReadString_005302b0  005302b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?resize@ParticleSelectVector@@QAEXI@Z  00530b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?erase@ParticleSelectVector@@QAEPAUParticleSelectEntry@@PAU2@0@Z  00530c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?resize@ScriptQueueVec@@QAEXI@Z  00530b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?erase@ScriptQueueVec@@QAEPAUParticleSelectEntry@@PAU2@0@Z  00530c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@QAE@XZ  0052f7c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??4cSPSkinPaintDistributeDescription@@QAEAAU0@ABU0@@Z  0052fb20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeRegionCommand@?A0x5954f80a@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052f3f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
@@ -22,9 +22,9 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?OnEndParse@cSPSkinPaintDistributeParticlesCommand@?A0x5954f80a@@QAEX_N@Z  0052f170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?OnEndBlock@cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@UAEX_N@Z  0052f9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  _SPSkinPaintDistributeAddCommands  0052f6b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0ParticleSelectVector@@QAE@ABU0@@Z  00530770  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0ScriptQueueVec@@QAE@ABU0@@Z  00530770  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??4IntPairVector@@QAEAAU0@ABU0@@Z  00530870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
-../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?DoInsertValues@ParticleSelectVector@@QAEXPAUParticleSelectEntry@@IABU2@@Z  00530db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?DoInsertValues@ScriptQueueVec@@QAEXPAUParticleSelectEntry@@IABU2@@Z  00530db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?uninitialized_copy@@YA?AUPairIter@@U1@00@Z  005311a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??1cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@QAE@XZ  0052fd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  __unwindfunclet$?OnRegister@cSPSkinPaintDistributeEffectCommand@?A0x7f21409e@@QAEXPAVcIParser@ArgScript@EA@@PAUArgScriptStateBase@@@Z$0  0120bd30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

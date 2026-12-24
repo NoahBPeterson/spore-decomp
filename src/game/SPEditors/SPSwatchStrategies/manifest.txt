@@ -6,18 +6,18 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?GetDouble94@cSPSwatchPlanner@SP@@QAEMXZ  005f2310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Contains@cSPSwatchPlanner@SP@@QAEHPBM@Z  005f2350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?GetBuffer@cSPSwatchPlanner@SP@@QAEHXZ  005f2740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?HandleMessage@cSPSwatch_s005f_2780@SP@@UAE_NIPAX@Z  005f2780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateSwatchPosition@cSPSwatch_s005f_2780@SP@@QAEXI@Z  005f2bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?Show3DModel@cSPSwatch_s005f_2780@SP@@QAEXXZ  005f2e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?Hide3DModel@cSPSwatch_s005f_2780@SP@@QAEXXZ  005f2eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?StartModelEffects@cSPSwatch_s005f_2780@SP@@QAEXXZ  005f2ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?IsAnimating@cSPSwatch_s005f_2780@SP@@QAE_NXZ  005f2f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?TakeCapture@cSPSwatch_s005f_2780@SP@@QAE_NXZ  005f2fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?EndInteraction@cSPSwatch_s005f_2780@SP@@QAEXXZ  005f3040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?HasCapture@cSPSwatch_s005f_2780@SP@@QAE_NXZ  005f3060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?HandleMessage@cSPSwatch_s0066_daf0@SP@@UAE_NIPAX@Z  005f2780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateSwatchPosition@cSPSwatch_s0066_daf0@SP@@QAEXI@Z  005f2bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?Show3DModel@cSPSwatch_s0066_daf0@SP@@QAEXXZ  005f2e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?Hide3DModel@cSPSwatch_s0066_daf0@SP@@QAEXXZ  005f2eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?StartModelEffects@cSPSwatch_s0066_daf0@SP@@QAEXXZ  005f2ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?IsAnimating@cSPSwatch_s0066_daf0@SP@@QAE_NXZ  005f2f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?TakeCapture@cSPSwatch_s0066_daf0@SP@@QAE_NXZ  005f2fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?EndInteraction@cSPSwatch_s0066_daf0@SP@@QAEXXZ  005f3040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?HasCapture@cSPSwatch_s0066_daf0@SP@@QAE_NXZ  005f3060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?OnRolloverEnd@cSPPaletteSwatch_s005f_2780@SP@@QAEXXZ  005f30b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?IsBusy@cSPSwatch_s005f_2780@SP@@QAEHXZ  005f3150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateViewport@cSPSwatch_s005f_2780@SP@@QAEXI@Z  005f31a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?IsBusy@cSPSwatch_s0066_daf0@SP@@QAEHXZ  005f3150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateViewport@cSPSwatch_s0066_daf0@SP@@QAEXI@Z  005f31a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?IsMouseOutside@cSPPaletteSwatch_s005f_2780@SP@@QAE_NXZ  005f3320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?IsItemAvailable@cSPPaletteSwatch_s005f_2780@SP@@QAE_NXZ  005f33c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateCursor@cSPPaletteSwatch_s005f_2780@SP@@QAEXXZ  005f3600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -48,7 +48,7 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecdcc0@@YIXH@Z  00ecdcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed1550@@YIXPAX@Z  00ed1550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed1880@@YI_NPAUContainer@@PAHPAX@Z  00ed1880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@cSPSwatch_s005f_2780@SP@@UAE_NPAVIWindow_s005f_2780@UTFWin@EA@@ABUMessage_s005f_2780@45@@Z  005f27c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@cSPSwatch_s0066_daf0@SP@@UAE_NPAVIWindow_s005f_2780@UTFWin@EA@@ABUMessage_s005f_2780@45@@Z  005f27c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??1cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@UAE@XZ  005f6df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??0cSPAnimatedSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@QAE@XZ  005f7380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ??1cSPAnimatedSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@UAE@XZ  005f7400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -71,7 +71,7 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ece8c0@@YIXPAH@Z  00ece8c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ece8f0@@YIHH@Z  00ece8f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ece920@@YAXXZ  00ece920  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ece870@SwatchItem_ece870@@QAEPAV1@PBUSwatchItemSrc_ece870@@@Z  00ece870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?Wrap@SwatchItem_ece870@@QAEPAV1@PBUSwatchItemSrc_ece870@@@Z  00ece870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ece990@@YIPAHPAH@Z  00ece990  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecf320@SwatchMsgHandler@@QAEXHHHH@Z  00ecf320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?Update@cEditorPage@@QAEXH@Z  00ed0030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
@@ -86,12 +86,12 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed1030@@YAXXZ  00ed1030  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?f@Obj1120@@QAEPAXHHHHHHH@Z  00ed1120  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed0b70@@YIXPAX@Z  00ed0b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?f@Obj1180@@QAEXH@Z  00ed1180  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?f@NotifierStub@@QAEXH@Z  00ed1180  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ed13e0@@YI_NPAXHHM@Z  00ed13e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  @FUN_00ed0c60@16  00ed0c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?M_00ecf910@SwatchRecvUI@@QAEXHH@Z  00ecf910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecf6d0@SwatchMsgHandler_s00eceab0@@QAE_NHHH@Z  00ecf6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetImage@cSPSwatch_s005f_2780@SP@@QAEII_N@Z  005f2d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetImage@cSPSwatch_s0066_daf0@SP@@QAEII_N@Z  005f2d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?RenderFrame@cSwatch3DView_s005f_36d0@SP@@QAEXI@Z  005f3810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateBakingTransform@cSPSwatch_s005f_36d0@SP@@QAEXXZ  005f40b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FrameModel@cSPSwatch_s005f_36d0@SP@@QAEXXZ  005f3cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

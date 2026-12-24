@@ -16,6 +16,9 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct RefObj;
 struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
     void SetStream(RefObj*);  // 0x00836480
@@ -36,7 +39,7 @@ struct ParticleSelectEntry;
 struct ResourceRequest;
 struct RetailHTTPRequest;
 namespace EA { namespace Internet {
-struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cpp
+struct INetFileCache_s0094_7d50 {  // defined in UTFSpore_Win32/INetFileCache.cpp
     bool RemoveCachedData(char const*);  // 0x00949530
     bool CommitNewCachedDataStream(IStream*, char const*, unsigned int, bool, char const*, unsigned int);  // 0x00949620
     bool GetCachedDataStream(char const*, IStream**, char const**);  // 0x009498c0
@@ -52,12 +55,12 @@ struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
-struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetResize(int, float);  // 0x0093bb40
 }; } }
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool FindHeaderByField(int, void*, int);  // 0x009420e0
@@ -105,9 +108,9 @@ struct HTTPy {
     EStr mEnc;          // +0x17c
     void SetAcceptEncoding(const char* s);
 };
-struct BaseA2 { virtual void a(); ~BaseA2() {} };
+struct BaseA2 { virtual void a() = 0; ~BaseA2() {} };
 struct BaseB2 {
-    virtual void b();
+    virtual void b() = 0;
     int m4;
     BaseB2() { m4 = 0; }
     ~BaseB2() {}
@@ -142,26 +145,17 @@ struct HTTPz {
 };
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 struct MsgObj { virtual void v0(int); virtual void v1(); virtual void v2(); };
-struct MsgServer {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
-    virtual void Post(unsigned id, MsgObj* o, int a, int b);        // +0x18
-    virtual void s7(); virtual void s8();
-    virtual void Register(void* h, unsigned id);                    // +0x24
-    virtual void s10();
-    virtual void Unregister(void* h, unsigned id, int pri);         // +0x2c
-};
-MsgServer* __cdecl GetServer();
 extern char gEmptyStr[2];                  // 0x01667bac
-struct EStr16 {
+struct cString8 {
     char* b; char* e; char* c; int al;
     void RangeInit(unsigned n);                                     // 0x00475ab0 eastl RangeInitialize (thiscall)
-    EStr16()
+    cString8()
     {
         b = gEmptyStr;
         e = gEmptyStr;
         c = gEmptyStr + 1;
     }
-    EStr16(const char* p, unsigned n)
+    cString8(const char* p, unsigned n)
     {
         b = 0;
         e = 0;
@@ -191,21 +185,21 @@ struct IProtocolHandler {
     int prov;           // +8
     IProtocolHandler() : rc(0), prov(0) {}
     virtual ~IProtocolHandler() {}
-    virtual void ph1();
+    virtual void ph1() = 0;
 };
 struct IMsgHandler {
     IMsgHandler() {}
     virtual ~IMsgHandler() {}
-    virtual void mh1();
+    virtual void mh1() = 0;
 };
 struct HttpHandler : IProtocolHandler, IMsgHandler {
     HClient client;     // +0x10
     bool inited;        // +0x178
-    EStr16 ua;          // +0x17c
-    EStr16 accept;      // +0x18c
-    EStr16 charset;     // +0x19c
-    EStr16 enc;         // +0x1ac
-    EStr16 lang;        // +0x1bc
+    cString8 ua;          // +0x17c
+    cString8 accept;      // +0x18c
+    cString8 charset;     // +0x19c
+    cString8 enc;         // +0x1ac
+    cString8 lang;        // +0x1bc
     int m1cc;           // +0x1cc
     uint8_t mb1d0;      // +0x1d0
     float mf1d4;        // +0x1d4
@@ -227,7 +221,7 @@ inline void RelNA(RCObj* p)
         }
     }
 }
-inline void StrFree(EStr16& s)
+inline void StrFree(cString8& s)
 {
     if (s.c - s.b > 1 && s.b)
         operator delete[](s.b);
@@ -401,7 +395,7 @@ struct JobMap {
     bool mbFlag;                // +0x14
     char pad2[3];
     unsigned erase(const unsigned& key);            // 0x8fdca0
-    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
+    void clear() { ((ScriptQueueVec*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     JobPair* find(const unsigned& key)
     {
         JobPair* e = mpEnd;
@@ -483,12 +477,6 @@ struct AutoRefAtomic {
     RCAtomic* mp;
     ~AutoRefAtomic();                               // 0x60d210
 };
-struct MsgServer2 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
-    virtual void Register(void* h, unsigned id);                    // +0x24
-};
-MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
 void __cdecl HandlerMsgCb(void*, EA::Internet::HTTPClient*, unsigned id, EA::Internet::HTTPClient::Job* job, EA::Internet::HTTPClient::JobUpdate*)
 {
@@ -678,7 +666,7 @@ void DestroyD2e0(D2e0* p)
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m)
 {
     if (id == 0x700af301) {
-        MsgServer* srv = GetServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         MsgObj* o = m->f28;
         if (o)
             o->v1();
@@ -686,7 +674,7 @@ void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m)
         ((int*)o)[4] = m->f4;
         ((AutoRef*)((char*)o + 0x14))->operator=(m->f1c);
         ((AutoRef*)((char*)o + 0x18))->operator=(m->f24);
-        srv->Post(0x338cd0e, o, 0, 0);
+        srv->MessagePost(0x338cd0e, (EA::Messaging::IMessageRC *)o, 0, 0);
         o->v2();
     }
 }
@@ -696,9 +684,9 @@ HttpHandler::~HttpHandler()
 {
     if (inited) {
         client.v()->c5();
-        MsgServer* srv = GetServer();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
-            srv->Unregister((IMsgHandler*)this, 0x338cd0e, -9999);
+            srv->RemoveHandler((EA::Messaging::IHandler *)((IMsgHandler*)this), 0x338cd0e, -9999);
             inited = true;
         }
     }
@@ -854,9 +842,9 @@ bool HttpHandler2::CheckInit()
         client.v()->c4();
         client.hc()->SetNotificationTarget(HandlerMsgCb, 0);
         client.hc()->SetUserAgent(ua.b);
-        MsgServer2* srv = GetServer2();
+        EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
-            srv->Register(static_cast<IHandlerBase_008fdb70*>((HandlerDerived_008fdb70*)this), 0x338cd0e);
+            srv->AddHandler((EA::Messaging::IHandler *)(static_cast<IHandlerBase_008fdb70*>((HandlerDerived_008fdb70*)this)), 0x338cd0e);
             inited = true;
         } else
             client.v()->c5();
@@ -915,8 +903,8 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             MemStream("XHTML/Resource/HTTPHandler/MemoryStream");
         if (ms)
             ms->AddRef();
-        ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
-        ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, 2.0f);
+        ((EA::IO::MemoryStreamOps*)ms)->SetResize(1, 1.0f);
+        ((EA::IO::MemoryStreamOps*)ms)->SetResize(2, 2.0f);
         ms->Open(0, 0);
         if ((IUnk*)ms != stream.p) {
             IUnk* old = stream.p;
@@ -928,11 +916,11 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
         ms->Release();
     } else {
         if (bForce)
-            ((EA::Internet::INetFileCache_s0094_8de0*)cache)->RemoveCachedData(url.b);
+            ((EA::Internet::INetFileCache_s0094_7d50*)cache)->RemoveCachedData(url.b);
         if (cache->Exists(url.b)) {
             const char* mime = 0;
             IStreamLike* cached = 0;
-            EA::Internet::INetFileCache_s0094_8de0* c = (EA::Internet::INetFileCache_s0094_8de0*)cache;
+            EA::Internet::INetFileCache_s0094_7d50* c = (EA::Internet::INetFileCache_s0094_7d50*)cache;
             if (c->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
                 SetRequestTypeInfo(req, mime);
                 ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)cached);
@@ -1008,9 +996,9 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             if (((HttpHandler2*)((char*)this - 0xc))->cache) {
                 long timeout = ((HttpHandler2*)((char*)this - 0xc))->CalculateCacheTimeout(&resp->hdrs);
                 if (timeout > 0) {
-                    ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, (char const*)hdr, (int)timeout);
+                    ((EA::Internet::INetFileCache_s0094_7d50*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, (char const*)hdr, (int)timeout);
                 } else {
-                    ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, 0, 1, 0, -1);
+                    ((EA::Internet::INetFileCache_s0094_7d50*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, 0, 1, 0, -1);
                     req->mb2c = false;
                 }
             } else {
@@ -1038,7 +1026,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
                 }
             }
             if (((HttpHandler2*)((char*)this - 0xc))->cache)
-                ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
+                ((EA::Internet::INetFileCache_s0094_7d50*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
             if (req->mpListener) {
                 WStrE ws;
                 ws.sprintf(L"Server Message: \"%hs\"", resp->message);

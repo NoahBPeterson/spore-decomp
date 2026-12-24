@@ -7,6 +7,7 @@
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/CompiledState.h"
+extern unsigned int g_softStateUpdated;
 
 inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
 
@@ -73,8 +74,8 @@ struct AppPropertiesState {
 // unnamed retail callees and globals (address in the comment)
 extern ID3D9Device* g_d3d9Device;                                             // _m_d3d9Device_ActiveState
 extern ID3D9Shader* g_shader;                                                 // _m_shader_ActiveState
-extern int g_softStateUpdated;                                                // _m_softStateUpdated
-extern rw::graphics::VertexDescriptor* g_activeVertexDesc;                    // _m_vertexDescriptor_ActiveState
+
+extern "C" rw::graphics::VertexDescriptor* g_vertexDescriptor;                    // _m_vertexDescriptor_ActiveState
 StreamSourceCache gStream0Source;                                             // stream 0's last SetStreamSource arguments
 void* gActiveIndexBuffer;                                                     // last buffer passed to SetIndices
 StreamSourceCache gStreamSourceCache[3];                                      // retail 0x016f9144, streams 1..3
@@ -149,9 +150,9 @@ rw::graphics::VertexBuffer* LockVertexBatch(
 // @ 0x006dd2a0
 void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* desc)
 {
-  if (!g_activeVertexDesc || !rw::graphics::VertexDescriptor::AreEqual(g_activeVertexDesc, desc))
+  if (!g_vertexDescriptor || !rw::graphics::VertexDescriptor::AreEqual(g_vertexDescriptor, desc))
     g_softStateUpdated |= 0x100000;
-  g_activeVertexDesc = desc;
+  g_vertexDescriptor = desc;
   desc->D3D9Set();
 }
 
@@ -403,7 +404,7 @@ extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4)
 }
 
 // @ 0x006ddde0
-void FUN_006ddde0(int param_1, int param_2) // @ 0x006ddde0
+void SetPrimitive(int param_1, int param_2) // @ 0x006ddde0
 {
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;

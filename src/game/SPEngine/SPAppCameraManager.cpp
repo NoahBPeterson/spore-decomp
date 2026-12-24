@@ -21,6 +21,8 @@
 #include "cSPColorRGBA.h"
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 struct cSPColorRGBA;
 struct V4_;
 struct Viewer_s007c_3d00 {  // defined in SPEngine/SmallFunctions.cpp
@@ -38,7 +40,6 @@ namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int,
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
@@ -86,7 +87,6 @@ struct cCameraManager {
     bool SetActiveControllerByID(int id);        // 0x7c66b0
     void* Controller(int id);                    // 0x7c6700
 };
-extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
@@ -221,7 +221,7 @@ float cViewer_s007c3ba0::FUN_007c3c90()
 void cCameraManager::SetActiveController(void* name)
 {
     int key[3] = {0, 0, 0};
-    SPKeyFromName(key, name, 0, 0);
+    SPKeyFromNameW((EA::ResourceMan::Key *)key, (const wchar_t *)name, 0, 0);
     void* vt = vftable;
     ((void(__thiscall*)(void*, int))((void**)vt)[0x34 / 4])(this, key[0]);
 }
@@ -282,19 +282,19 @@ void SP::cCameraManager::UpdateFromControllerProperties()
 }
 
 // @ 0x007c6370
-extern "C" char g_13ef094[];   // GmeRefCount vtable
+extern "C" char kRefCountBaseVtbl[];   // GmeRefCount vtable
 extern "C" char g_13eb394[];   // IHandler vtable
-extern "C" char g_13eb938[];   // GmeEditorResBase vtable
 struct Obj6370 {
     void* mVtbls[3];
     void** Destroy6370(int flags);
 };
+extern "C" char vtbl_cEditorResource[];
 void** Obj6370::Destroy6370(int flags)
 {
     void** p = (void**)this;
-    p[2] = g_13ef094;
+    p[2] = kRefCountBaseVtbl;
     p[1] = g_13eb394;
-    *p = g_13eb938;
+    *p = vtbl_cEditorResource;
     if (flags & 1) operator delete[](p);
     return p;
 }
@@ -522,9 +522,9 @@ struct cControllerName : public eastl::string16 {
 namespace EA {
 __declspec(noalias) cControllerName ConvertToString16(const char* text, int length) throw();   // 0x0093c5a0
 }
+extern const unsigned int kDefaultUInt32Value;
 
 // The value of a variant when it holds (or points at) a T, else the default T.
-extern const unsigned int g_defaultUInt;                // 0x015d1164
 static inline const unsigned int* VariantUint32(const EA::Variant& v)
 {
     const unsigned short type = v.mTypeId;
@@ -536,7 +536,7 @@ static inline const unsigned int* VariantUint32(const EA::Variant& v)
             value = type ? (const void*)&v : 0;
         return (const unsigned int*)value;
     }
-    return &g_defaultUInt;
+    return &kDefaultUInt32Value;
 }
 static inline const eastl::string16* VariantString16(const EA::Variant& v)
 {
@@ -735,8 +735,8 @@ void SP::cCameraManager::ClearControllers()
 struct cInlineHandlerRC {
     virtual ~cInlineHandlerRC();
     virtual bool HandleMessage(unsigned int id, void* message);
-    virtual int AddRef();
-    virtual int Release();
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
 };
 // The controller of kNullControllerID: does nothing.
 class cNullCameraController : public EA::COM::IUnknown32, public cInlineHandlerRC, public EA::RefCountTemplate<int> {
@@ -806,7 +806,7 @@ void SP::cCameraManager::RegisterController(unsigned int id, SP::cICameraControl
 
 // @ 0x007c74a0
 extern "C" void FUN_00f47380(void*);   // 0x00f47380 (C-linkage deallocator, does not throw)
-struct IMsgHandlerBase_s007c74a0 { virtual ~IMsgHandlerBase_s007c74a0() {} virtual void h1(); };
+struct IMsgHandlerBase_s007c74a0 { virtual ~IMsgHandlerBase_s007c74a0() {} virtual void h1() = 0; };
 struct GmeRefCountBase_s007c74a0 {
     GmeRefCountBase_s007c74a0() : mRefCount(0) {}
     virtual ~GmeRefCountBase_s007c74a0() {}
@@ -820,7 +820,7 @@ struct CheatStr_s007c74a0 {
     ~CheatStr_s007c74a0() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
     void assign(const char* first, const char* last);   // 0x00454cb0 (thiscall, ret 8)
 };
-struct HTStr_s007c74a0 {
+struct HTStr {
     u8    mEmpty[4];
     int   mpBucketArray;
     u32   mnBucketCount;
@@ -830,13 +830,13 @@ struct HTStr_s007c74a0 {
     int   mnUnk18;
     int   mnUnk1c;
     void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x007c7050 (thiscall, ret 8)
-    ~HTStr_s007c74a0() {
+    ~HTStr() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1) FUN_00f47380((void*)mpBucketArray);
     }
 };
-struct HTPlain_s007c74a0 {
+struct VMHash {
     u8    mEmpty[4];
     int   mpBucketArray;
     u32   mnBucketCount;
@@ -846,7 +846,7 @@ struct HTPlain_s007c74a0 {
     int   mnUnk18;
     int   mnUnk1c;
     void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x00693230 (thiscall, ret 8)
-    ~HTPlain_s007c74a0() {
+    ~VMHash() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1) FUN_00f47380((void*)mpBucketArray);
@@ -861,23 +861,23 @@ struct RefVec_s007c74a0 {
     void Destroy();   // 0x00a23920 (thiscall)
     void AddControllerRef(void** controller);   // 0x007e9350 (thiscall, ret 4)
 };
-struct NamesVec_s007c74a0 {
+struct WStringVectorLayout {
     int*  mpBegin;
     void* mpEnd;
     void* mpCapacity;
     u32   mAlloc;
-    void DoDestroyValues(void* first, void* last);   // 0x0084aad0 (thiscall, ret 8)
+    void DestroyValues(void* first, void* last);   // 0x0084aad0 (thiscall, ret 8)
     void push_back(const void* item);   // 0x00553f10 (thiscall, ret 4)
 };
 struct cCameraManager_s007c74a0 : public IMsgHandlerBase_s007c74a0, public GmeRefCountBase_s007c74a0 {
     bool mInitialized;
     u8   pad0d[3];
     CheatStr_s007c74a0 mCheatName;
-    HTStr_s007c74a0 mControllerNameIDMap;
-    HTPlain_s007c74a0 mControllerTypeIDMap;
-    HTPlain_s007c74a0 mControllerIDMap;
+    HTStr mControllerNameIDMap;
+    VMHash mControllerTypeIDMap;
+    VMHash mControllerIDMap;
     RefVec_s007c74a0 mControllers;
-    NamesVec_s007c74a0 mControllerNames;
+    WStringVectorLayout mControllerNames;
     int  mUnkA4;
     int  mIndexA8;
     int  mUnkAC;
@@ -887,7 +887,7 @@ struct cCameraManager_s007c74a0 : public IMsgHandlerBase_s007c74a0, public GmeRe
 };
 cCameraManager_s007c74a0::~cCameraManager_s007c74a0()
 {
-    mControllerNames.DoDestroyValues(mControllerNames.mpBegin, mControllerNames.mpEnd);
+    mControllerNames.DestroyValues(mControllerNames.mpBegin, mControllerNames.mpEnd);
     int* names = mControllerNames.mpBegin;
     if (names && names[-1])
         FUN_00f47380(names);
@@ -895,7 +895,6 @@ cCameraManager_s007c74a0::~cCameraManager_s007c74a0()
 }
 
 extern char gEmptyStr8_007c75e0[];
-extern void* gEmptyBucket_007c75e0[];
 
 struct Base0_007c75e0 {
     virtual ~Base0_007c75e0();
@@ -924,6 +923,7 @@ struct Rehash_007c75e0 {
     Rehash_007c75e0(float maxLoad = 1.0f, float growth = 2.0f)
         : mfMaxLoadFactor(maxLoad), mfGrowthFactor(growth), mnNextResize(0) {}
 };
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 struct HT_007c75e0 {
     u32 mFunctors;
     void** mpBucketArray;
@@ -935,7 +935,7 @@ struct HT_007c75e0 {
     HT_007c75e0(u32 nBucketCount = 0) : mRehashPolicy() {
         if (nBucketCount < 2) {
             mnBucketCount = 1;
-            mpBucketArray = gEmptyBucket_007c75e0;
+            mpBucketArray = eastl::gpEmptyBucketArray;
             mnElementCount = 0;
             mRehashPolicy.mnNextResize = 0;
         } else {

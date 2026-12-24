@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_004f0000.cpp  ?FindLowestPriority@@YAHPAUPriorityEntry@@0I@Z  004f69e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004f0000.cpp  ?find@string16@@QBEI_WI@Z  004f6ab0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?find@WString16@@QBEI_WI@Z  004f6ab0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?adjacent_find@@YAPAVKey@ResourceMan@EA@@PAV123@0@Z  004f6c30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ??0Elem16Vector@@QAE@ABU0@@Z  004f6cc0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?DoInsertValue@UIntMap@@QAE?AUMapIterator@@U2@ABUvalue_type@@Utrue_type@@@Z  004f6d60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
@@ -25,9 +25,9 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?Determinant@@YAMPBM@Z  004fc680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?InvertMatrix@@YAPAV?$Matrix33Template@M$0A@@fpu@math@rw@@PAV1234@PBM@Z  004fc700  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Insert@PtrVector_s004fc720@@QAEXPAIPBI@Z  004fc720  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/_at_004f0000.cpp  ??1Ability_s004fcae0@@QAE@XZ  004fcb90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004f0000.cpp  ?Add@Ability_s004fcae0@@QAEHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMH@Z  004fcc20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004f0000.cpp  ?Add2@Ability_s004fcae0@@QAEHPAX0M0@Z  004fcca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ??1Mixer@@QAE@XZ  004fcb90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Add@Mixer@@QAEHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMH@Z  004fcc20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Link@Mixer@@QAEHPAX0M0@Z  004fcca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?FUN_004fd380@D_004fd380@@QAEXH@Z  004fd380  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?FUN_004fd520@D_004fd520@@QAEXXZ  004fd520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?push_back@Vec16_s004fcae0@@QAEXPBX@Z  004fd5e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

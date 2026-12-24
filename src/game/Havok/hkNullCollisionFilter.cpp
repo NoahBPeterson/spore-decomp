@@ -85,19 +85,19 @@ struct hkBroadPhase; class hkCollisionFilter_s0108_2350; struct hkProcessCollisi
 struct hkProcessCollisionInput_s0108_2350 { char pad[0x20]; void* m_config; };
 class hkCollidableCollidableFilter_s0108_2350
 { public:
-    virtual void s0();
+    virtual void s0() = 0;
     virtual hkBool_s0108_2350 isCollisionEnabled(const class hkLinkedCollidable_s0108_2350& a, const class hkLinkedCollidable_s0108_2350& b) const = 0;   // slot 1
 };
 class hkShapeCollectionFilter_s0108_2350 {
-    public: virtual void s0();
+    public: virtual void s0() = 0;
     virtual hkBool_s0108_2350 isCollisionEnabled(const void* a, const void* b, const void* bContainer, uint32_t bKey) const = 0;
 };
 class hkRayShapeCollectionFilter_s0108_2350 {
-    public: virtual void s0();
+    public: virtual void s0() = 0;
     virtual hkBool_s0108_2350 isCollisionEnabled(const void* input, const void* collection, uint32_t key) const = 0;
 };
 class hkRayCollidableFilter_s0108_2350 {
-    public: virtual void s0();
+    public: virtual void s0() = 0;
     virtual hkBool_s0108_2350 isCollisionEnabled(const void* input, const hkLinkedCollidable_s0108_2350& c) const = 0;
 };
 class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, public hkCollidableCollidableFilter_s0108_2350, public hkShapeCollectionFilter_s0108_2350, public hkRayShapeCollectionFilter_s0108_2350, public hkRayCollidableFilter_s0108_2350 { public:
@@ -106,7 +106,7 @@ class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, publi
 struct hkNullCollisionFilter : hkCollisionFilter_s0108_2350
 {
     hkNullCollisionFilter();                                                                    // 0x01082D20
-    virtual hkBool_s0108_2350 isCollisionEnabled(const hkLinkedCollidable_s0108_2350& a, const hkLinkedCollidable_s0108_2350& b) const;
+    virtual hkBool_s0108_2350 isCollisionEnabled(const hkLinkedCollidable_s0108_2350& a, const hkLinkedCollidable_s0108_2350& b) const = 0;
 };
 // ---- items of slice s01082350 end
 

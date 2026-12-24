@@ -1,0 +1,3 @@
+01471064 g_fHalf
+013eecd8 g_kTwenty
+01485378 g_zero

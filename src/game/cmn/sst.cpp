@@ -5,8 +5,10 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
-void FUN_01133460();  // 0x01133460
-void FUN_01133450();  // 0x01133450
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+extern "C" char g_voices[];
+void AudioUnlock();  // 0x01133460
+void AudioLock();  // 0x01133450
 extern "C" int F_0113f750(int) throw(...);  // 0x0113f750
 int F_0113f6c0(int);  // 0x0113f6c0
 void FUN_011406e0(int);  // 0x011406e0
@@ -37,7 +39,7 @@ struct SndChunk {
     SndChunkData* data;
 };
 
-struct Stream {
+}}} using namespace ::rw::audio::core; struct Stream {
     SndChunk* GetChunk();                 // 0x011e6b50
     int   GetBufferedBytes();             // 0x011e6bf0
     int   GetStatus();                    // 0x011e6c40
@@ -45,9 +47,8 @@ struct Stream {
     void  ReleaseChunk(void* chunk);      // 0x011e7c70
     void  Close();                        // 0x011e7b70
     void  Destroy();                      // 0x011e7cf0
-};
+}; namespace rw { namespace audio { namespace core { using ::Stream;
 
-extern System* g_pSystem;                 // 0x016e61a8
 
 struct SndLineNode {
     SndLineNode* next;                    // +0x00
@@ -269,7 +270,6 @@ struct Stream_01132090 {
     char mPad110[0x20];
     StreamChannel_01132090 mChannels[6];    // +0x130
 };
-extern Voice_01132090* gVoices_01132090;                    // 0x016e7c78
 extern int gSendCount_01132090;                      // 0x015bfe38
 extern signed char gChannelOrder_01132090[7][6];     // 0x015ba5fe
 extern unsigned char gChannelPans_01132090[7][6];    // 0x014cafd2
@@ -280,8 +280,8 @@ void SndStream_startStream(SndStreamState* self)
     stream->mnVoice = (int)F_0113f250(stream->mnStream, &stream->mnFormat, stream->mHeader, stream->mParams);
     const int voice = FUN_01141150(stream->mnVoice);
     for (unsigned int i = 0; i < stream->mnChannels; ++i) {
-        const int link = gVoices_01132090[voice].mLinks[i];
-        Voice_01132090& linked = gVoices_01132090[link];
+        const int link = reinterpret_cast<Voice_01132090*&>(::g_voices)[voice].mLinks[i];
+        Voice_01132090& linked = reinterpret_cast<Voice_01132090*&>(::g_voices)[link];
         const StreamChannel_01132090& channel = stream->mChannels[gChannelOrder_01132090[stream->mnChannels][i]];
         for (int j = 0; j < gSendCount_01132090; ++j)
             linked.mpSends[j] = stream->mpSends[j];
@@ -291,8 +291,8 @@ void SndStream_startStream(SndStreamState* self)
     if (!stream->mbFixedPan) {
         const unsigned char* const pans = gChannelPans_01132090[stream->mnChannels];
         for (unsigned int i = 0; i < stream->mnChannels; ++i) {
-            const int link = gVoices_01132090[voice].mLinks[i];
-            Voice_01132090& linked = gVoices_01132090[link];
+            const int link = reinterpret_cast<Voice_01132090*&>(::g_voices)[voice].mLinks[i];
+            Voice_01132090& linked = reinterpret_cast<Voice_01132090*&>(::g_voices)[link];
             const StreamChannel_01132090& channel = stream->mChannels[gChannelOrder_01132090[stream->mnChannels][i]];
             if (channel.mfPan == -1000000.0f) {
                 linked.mnPan = (short)(pans[i] << 8);
@@ -619,12 +619,12 @@ extern "C" int SndStream_purge(int index) throw(...)
 {
     if (!g_streamInitialized)
         return -10;
-    FUN_01133450();
+    AudioLock();
     Stream_01132660* stream = 0;
     if (index < g_streamCount && index >= 0)
         stream = gStreams_01132660[index];
     if (!stream) {
-        FUN_01133460();
+        AudioUnlock();
         return -8;
     }
     if (stream->mnVoice >= 0)
@@ -634,7 +634,7 @@ extern "C" int SndStream_purge(int index) throw(...)
         stream->mpStream->Close();
     if (stream->mNextHeader.mpChannels[0]) {
         for (int i = 0; i < stream->mnNextChannels; ++i)
-            g_pSystem->Free(stream->mNextHeader.mpChannels[i], 0);
+            ::rw::audio::core::gSystem->Free(stream->mNextHeader.mpChannels[i], 0);
     }
     while (ReturnLine_01132660(stream)) {
     }
@@ -644,7 +644,7 @@ extern "C" int SndStream_purge(int index) throw(...)
     SNDMEMI_alloc(&stream->mnNextFormat, 4);
     SNDMEMI_alloc(&stream->mHeader, sizeof(Header_01132660));
     SNDMEMI_alloc(&stream->mNextHeader, sizeof(Header_01132660));
-    FUN_01133460();
+    AudioUnlock();
     return 0;
 }
 
@@ -732,7 +732,7 @@ extern Stream_011328c0* gStreams_011328c0[];       // 0x016e61e0
 // @ 0x011328c0
 void SndStream_parseChunk()
 {
-    FUN_01133450();
+    AudioLock();
     for (int i = 0; i < g_streamCount; ++i) {
         Stream_011328c0* const stream = gStreams_011328c0[i];
         if (stream && stream->mnLines) {
@@ -781,7 +781,7 @@ void SndStream_parseChunk()
             }
         }
     }
-    FUN_01133460();
+    AudioUnlock();
 }
 
 // @ 0x01132a10
@@ -789,12 +789,12 @@ extern "C" int SndStream_destroy(int index) throw(...)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;
-    FUN_01133450();
+    AudioLock();
     SndStreamState* s = 0;
     if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0)
         s = g_streamStates[index];
     if (s == 0) {
-        FUN_01133460();
+        AudioUnlock();
         return 0xfffffff8;
     }
     SndStream_purge(index);
@@ -809,7 +809,7 @@ extern "C" int SndStream_destroy(int index) throw(...)
     }
     F_0113f750(s->streamHandle);
     g_streamStates[index] = 0;
-    FUN_01133460();
+    AudioUnlock();
     if (*(volatile unsigned char*)&s->isExternalStream == 0)
         s->stream->Destroy();
     return 0;

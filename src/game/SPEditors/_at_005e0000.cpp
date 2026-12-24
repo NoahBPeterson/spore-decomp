@@ -50,6 +50,8 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/Accessor.h"
 #include "Spui/SPUIHelpers.h"
+#include "SP/PropertyHelpers.h"
+extern wchar_t gEmptyString16[];
 using EA::AutoRefCount;
 using SP::cPropertyList;
 using SP::cString;
@@ -82,7 +84,6 @@ class cSPUILayout {
 };
 }
 namespace SP {
-void operator delete[](void* p);  // 0x00f47380
 }
 namespace SP {
 template <class T>
@@ -296,7 +297,6 @@ virtual void m24();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** out);  // +0x2c
 };
 IPropertyManager* PropertyManager();                                       // 0x0067de30
-bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
 extern "C" bool GetPropertyAsText(void* list, uint32_t id, void* out) throw(...);   // 0x006a1360
 class IEditorWidget {
@@ -1035,19 +1035,18 @@ template <typename T>
 inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
 }
 namespace eastl {
-extern wchar_t gEmptyString16[1];  // 0x01667bac
 }
 namespace eastl {
-class string16_s005e_d750 {   // eastl::basic_string<wchar_t>
+} using namespace ::eastl; class WideStr {   // eastl::basic_string<wchar_t>
  public:
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     const char* mpName;
-    string16_s005e_d750() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
-    ~string16_s005e_d750() { DeallocateSelf(); }
+    WideStr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    ~WideStr() { DeallocateSelf(); }
     void DeallocateSelf();  // 0x00933960
-};
+}; namespace eastl { using ::WideStr;
 }
 namespace EA {
 namespace UTFWin {
@@ -1146,7 +1145,6 @@ class cString_s005e_d750 {   // retail size 0x14
 }
 // GetPropertyAsText is declared globally with C linkage (0x006a1360).
 namespace SP {
-bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, uint32_t* out);  // 0x006a12a0
 }
 extern "C" bool TryGetUIntProperty(void* list, uint32_t id, int* out) throw(...);   // 0x00410370
 struct ImageInfo {
@@ -1159,7 +1157,7 @@ class cSPUILayout_s005e_d750 {
     uint32_t mData[3];
 };
 namespace SPUIHelpers {
-ImageInfo* GetImageFromId(uint32_t instanceId);                              // 0x00458de0
+} ImageInfo* GetImageFromId(uint32_t instanceId); namespace SPUIHelpers { using ::GetImageFromId;                              // 0x00458de0
 }
 namespace SPUIHelpers {
 extern "C" ImageInfo* GetImageFromLayout_008061c0(cSPUILayout_s005e_d750* layout, uint32_t imageKey) throw(...);       // 0x008061c0
@@ -1231,16 +1229,16 @@ struct PropertyListPtr {
         return &mpObject;
     }
 };
-class cSPUIPropertyLayout_s005e_d750 {
+class cSPUIPropertyLayout_s00d0_e170 {
  public:
     uint32_t mHeader[3];          // +0x00 (IWinProc, RefCount)
     cSPUILayout_s005e_d750 mLayout;          // +0x0c
     uint32_t mBase[0x60 / 4];     // +0x18 .. +0x78
-    void SetFlag(int flag);               // 0x00828020
+    void SetFlag(bool flag);               // 0x00828020
     void ForceVisibleLocation();          // 0x00828110
 };
 namespace SP {
-class cSPPaletteItemRollover_s005e_d750 : public cSPUIPropertyLayout_s005e_d750 {
+class cSPPaletteItemRollover_s005e_d750 : public cSPUIPropertyLayout_s00d0_e170 {
  public:
     IWindow_s005e_d750* mWinRoot;                 // +0x78
     IWindow_s005e_d750* mWinBackgroundStandard;   // +0x7c
@@ -1336,7 +1334,7 @@ class Key_s005e_e480 { public:
 }
 using EA::AutoRefCount_s005e_e480;
 using EA::ResourceMan::Key_s005e_e480;
-class cSPUIPropertyLayout_s005e_e480;
+class SpaceInv;
 namespace SP {
 class cSPEditorEconomy_s005e_e480;
 }
@@ -1379,7 +1377,7 @@ class cSPEditorVehicleAbilities {
   uint32_t mData[24];
 };
 }
-class cSPUIPropertyLayout_s005e_e480 {
+class SpaceInv {
  public:
   void SetItem(SP::cSPPaletteItem_s005e_e480* item, SP::cSPPaletteInfo_s005e_e480* info, SP::cSPEditorVehicleAbilities* content,
                bool show);
@@ -1506,13 +1504,13 @@ class SPSpineCollisionFilter : public hkCollisionFilter_s005e_f440 {
  public:
   SPSpineCollisionFilter();
   virtual ~SPSpineCollisionFilter();
-  virtual hkBool_s005e_f440 isCollisionEnabled(const hkpCollidable& a, const hkpCollidable& b) const;
+  virtual hkBool_s005e_f440 isCollisionEnabled(const hkpCollidable& a, const hkpCollidable& b) const = 0;
   virtual hkBool_s005e_f440 isCollisionEnabled(const hkpCollisionInput& input, const hkpCdBody& a,
                                     const hkpCdBody& b, const hkpShapeContainer& bContainer,
-                                    hkUint32 bKey) const;
+                                    hkUint32 bKey) const = 0;
   virtual hkBool_s005e_f440 isCollisionEnabled(const hkpShapeRayCastInput& aInput,
-                                    const hkpShapeContainer& bContainer, hkUint32 bKey) const;
-  virtual hkBool_s005e_f440 isCollisionEnabled(const hkpWorldRayCastInput& a, const hkpCollidable& collidableB) const;
+                                    const hkpShapeContainer& bContainer, hkUint32 bKey) const = 0;
+  virtual hkBool_s005e_f440 isCollisionEnabled(const hkpWorldRayCastInput& a, const hkpCollidable& collidableB) const = 0;
   hkBool_s005e_f440 isCollisionEnabled(hkUint32 infoA, hkUint32 infoB) const;
   void enableCollisionsBetween(int layerA, int layerB);
   void disableCollisionsUsingBitfield(hkUint32 layerBitsA, hkUint32 layerBitsB);
@@ -1666,7 +1664,7 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
         bAvailable = true;
     bool bLocked = locked || state == 7;
 
-    eastl::string16_s005e_d750 unused;
+    eastl::WideStr unused;
     const wchar_t* name = L"";
     cString_s005e_d750 nameText;
     if (GetPropertyAsText(propList.mpObject, 0x8f6fc401, &nameText))
@@ -1674,7 +1672,7 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
     mWinName->SetCaption(name);
 
     uint32_t iconId = 0;
-    GetPropertyAsKeyInstance(propList.mpObject, 0x666b54e, &iconId);
+    SP::GetPropertyAsKeyInstance(propList.mpObject, 0x666b54e, &iconId);
     if (iconId == 0 || mWinIcon) {
         ImageInfo* image = 0;
         if (iconId != 0)
@@ -1855,7 +1853,7 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
 }  // namespace SP
 
 // @ 0x005ee480
-void cSPUIPropertyLayout_s005e_e480::SetItem(SP::cSPPaletteItem_s005e_e480* item, SP::cSPPaletteInfo_s005e_e480* info, SP::cSPEditorVehicleAbilities* content, bool show)
+void SpaceInv::SetItem(SP::cSPPaletteItem_s005e_e480* item, SP::cSPPaletteInfo_s005e_e480* info, SP::cSPEditorVehicleAbilities* content, bool show)
 {
   if (item && info) {
     mpPaletteInfo = info;

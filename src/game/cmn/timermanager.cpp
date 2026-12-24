@@ -48,7 +48,7 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-class TimerHandle_s0112_ce20
+}}} class TimerHandle_0113cbf0
 { public:
     void* mpItemHandleNode;         // +0x0  ItemHandle::pNode
     void* mpCallback;               // +0x4
@@ -57,25 +57,25 @@ class TimerHandle_s0112_ce20
     unsigned int mCpuTicks;         // +0x10
     unsigned char mStage;           // +0x14
     unsigned char mTimerVisibility; // +0x15
-};
+}; namespace rw { namespace audio { namespace core { using ::TimerHandle_0113cbf0;
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-class TimerManager_s0112_ce20
+class TimerManager_s00a168c0
 { public:
     Collection_s0112_ce20 maCollections[2]; // +0x0
     float mfCallbackTime;        // +0x38
-    TimerHandle_s0112_ce20* mpCurrentHandle;// +0x3c
+    TimerHandle_0113cbf0* mpCurrentHandle;// +0x3c
     int miCurrentCollection;     // +0x40
     Collection_s0112_ce20::Node* mpDeferredRemoveNode; // +0x44
 
-    TimerManager_s0112_ce20();                            // 0x0112da90
-    bool AddTimer(TimerHandle_s0112_ce20* handle, void* callback, void* context, const char* name,
+    TimerManager_s00a168c0();                            // 0x0112da90
+    bool AddTimer(TimerHandle_0113cbf0* handle, void* callback, void* context, const char* name,
                   int collectionIndex, unsigned char visibility); // 0x0112d8e0
-    void RemoveTimer(TimerHandle_s0112_ce20* handle);     // 0x0112d940
+    void RemoveTimer(TimerHandle_0113cbf0* handle);     // 0x0112d940
     void ExecuteTimers(int collectionIndex);   // 0x0112d9b0
     void Defragment();                         // 0x0112da30
     void Release();                            // 0x0112da60
@@ -87,7 +87,7 @@ class TimerManager_s0112_ce20
 
 // @ 0x0112d8e0
 namespace rw { namespace audio { namespace core {
-bool TimerManager_s0112_ce20::AddTimer(TimerHandle_s0112_ce20* handle, void* callback, void* context, const char* name, int collectionIndex, unsigned char visibility)
+bool TimerManager_s00a168c0::AddTimer(TimerHandle_0113cbf0* handle, void* callback, void* context, const char* name, int collectionIndex, unsigned char visibility)
 {
     Collection_s0112_ce20* pCollection = &maCollections[collectionIndex];
     if (pCollection->mCapacity == 0)

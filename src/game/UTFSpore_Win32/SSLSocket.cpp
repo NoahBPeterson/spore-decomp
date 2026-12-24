@@ -24,6 +24,7 @@ extern "C" int   __cdecl Fn0117b4a0(void* ssl, void* buf, int n);          // 0x
 extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x0117CCD0
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 struct SocketISocketView {  // defined in UTFSpore_Win32/Socket_imp.cpp
     bool ShutdownRaw(int);  // 0x0094d470
     void* AsInterfaceStream(unsigned int);  // 0x0094e340
@@ -58,7 +59,7 @@ struct Ext_s0094_fb80 {
     int   Lock(const void* nm);             // 0x009221B0 Mutex::Lock
     void  fixedvec_resize(unsigned n);      // 0x0089CB60 fixed_vector::resize
     void* faf0(void* out, void* value, void* b);   // 0x0094FAF0 map::insert(pair<iterator,bool>* out, const value_type* v, bool)
-    int*  resize(unsigned n);               // 0x00837310 RawFixed::Resize
+    void resize(unsigned int n);               // 0x00837310 RawFixed::Resize
     int   e650(int a, int b, int c);        // 0x0094E650
     int   e4b0(int a, int b);               // 0x0094E4B0
     void  nuke(void* node);                 // 0x00D3B370 DoNukeSubtree
@@ -111,7 +112,7 @@ virtual void b28();
 virtual void b2c();
     virtual void b30(int a);
 };
-struct FixedStr {
+struct VecD {
     char* begin;   // +0
     char* end;     // +4
     char* cap;     // +8
@@ -124,7 +125,7 @@ struct Sock {
     char Accept(int a, int b, int c);                     // 0x009503C0
     int Read(int buf, int len, unsigned char flag);           // 0x00950450
     int Write(int buf, int len, unsigned char flag);          // 0x009504D0
-    int* Sprintf(const char* fmt, void* ap);                  // 0x00950650
+    int* AppendVSprintf(const char* fmt, void* ap);                  // 0x00950650
     char GetSessionName(void* out);                           // 0x00950920
     void SetStr(char* str);                                   // 0x00950AD0
     char DoPostConnectionCheck(char* out, int a);             // 0x00950B10
@@ -390,16 +391,15 @@ int __fastcall Fn00950610(int* p)
     return 0;
 }
 
-extern "C" char gEmptyString8[];   // 0x01667bac
 struct StrView { char* mpBegin; char* mpEnd; char* mpCapacity; };
 template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ? a : b; }
 // @ 0x00950650
-int* Sock::Sprintf(const char* fmt, void* ap)
+int* Sock::AppendVSprintf(const char* fmt, void* ap)
 {
     StrView* self = (StrView*)this;
     int len = self->mpEnd - self->mpBegin;
     int n;
-    if (self->mpBegin == gEmptyString8) {
+    if (self->mpBegin == ((char*)gEmptyString16)) {
         n = Vsnprintf8(self->mpEnd, 0, fmt, ap);
     } else {
         unsigned cap = self->mpCapacity - self->mpEnd;
@@ -466,19 +466,19 @@ struct PeerName_950870 {
 namespace EA { namespace SSL {
 class StreamSSLSocket : public EA::Sockets::StreamSocket, public IStreamSSLSocket {
 public:
-  virtual EA::Sockets::ISocket* AsISocket();
-  virtual EA::Sockets::IStreamSocket* AsIStreamSocket();
-  virtual void* AsInterface(EA::COM::InterfaceId);
-  virtual int AddRef();
-  virtual int Release();
-  virtual bool GetSSLEnabled() const;
-  virtual void SetSSLEnabled(bool);
-  virtual void* GetContext() const;
-  virtual bool SetContext(void*);
-  virtual char const* GetPeerDNSName() const;
-  virtual void SetPeerDNSName(char const*);
-  virtual SSLManager* GetSSLManager() const;
-  virtual bool SetSSLManager(SSLManager*);
+  virtual EA::Sockets::ISocket* AsISocket() = 0;
+  virtual EA::Sockets::IStreamSocket* AsIStreamSocket() = 0;
+  virtual void* AsInterface(EA::COM::InterfaceId) = 0;
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual bool GetSSLEnabled() const = 0;
+  virtual void SetSSLEnabled(bool) = 0;
+  virtual void* GetContext() const = 0;
+  virtual bool SetContext(void*) = 0;
+  virtual char const* GetPeerDNSName() const = 0;
+  virtual void SetPeerDNSName(char const*) = 0;
+  virtual SSLManager* GetSSLManager() const = 0;
+  virtual bool SetSSLManager(SSLManager*) = 0;
   bool mbSSLEnabled;
   bool mbConnected;
   int mpSSL;
@@ -560,7 +560,7 @@ char __fastcall StreamSSLSocket_SaveClientSession(void* self)
 // @ 0x00950ad0
 void Sock::SetStr(char* str)
 {
-    FixedStr* fs = (FixedStr*)(B(this) + 0x18);
+    VecD* fs = (VecD*)(B(this) + 0x18);
     char* begin = fs->begin;
     if (begin != str) {
         if (begin != fs->end) {

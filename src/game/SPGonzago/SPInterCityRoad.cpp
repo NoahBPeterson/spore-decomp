@@ -43,7 +43,7 @@ struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
 };
-struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+struct ColorPanel_841a0 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
     void AddResourceNodes();  // 0x00b8bba0
 };
 namespace EA { namespace IO { class IStream; } }
@@ -89,9 +89,7 @@ typedef unsigned int     u32;
 typedef signed   int     i32;
 typedef unsigned char    u8;
 typedef float            f32;
-extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" wchar_t g_1667bac;        // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
 struct cObjectCastBase { };
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
@@ -245,6 +243,7 @@ struct SpVecSP3 {
 extern "C" f32 g_168e690;            // 0x0168e690  (g_DefaultPosition.x)
 extern "C" f32 g_168e694;            // 0x0168e694  (g_DefaultPosition.y)
 extern "C" f32 g_168e698;            // 0x0168e698  (g_DefaultPosition.z)
+extern float const kOne;
 struct cCurvePoint_s00c410e0 {          // 0x3c bytes, the cCurvePoint of slice s00c404c0
     f32 m0;                                                   // +0x00
     f32 m4;                                                   // +0x04
@@ -254,7 +253,7 @@ struct cCurvePoint_s00c410e0 {          // 0x3c bytes, the cCurvePoint of slice 
     u8  pad_14[0x38 - 0x14];                                  // +0x14
     u8  m38;                                                  // +0x38
     cCurvePoint_s00c410e0()
-        : m0(g_168e690), m4(g_168e694), m8(g_168e698), m12(g_1485720), m10(0), m38(0) {}
+        : m0(g_168e690), m4(g_168e694), m8(g_168e698), m12(kOne), m10(0), m38(0) {}
     void CopyFrom(const cCurvePoint_s00c410e0* src);          // 0x00ac1ff0
 };
 struct SpVecCurve {
@@ -268,9 +267,7 @@ struct SpVecCurve {
 // ---- items of slice s00c404c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
-extern "C" wchar_t g_1667bac;        // 0x01667bac  eastl gEmptyString16
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_RoadDefaultScale = 0.0f;             // 0x0169cb58
@@ -432,7 +429,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
 bool __stdcall FUN_00c40d20(void* unused)
 {
     if (SP::PlanetModel() != 0)
-        ((cPlanetModel_s00b8_bb70*)SP::PlanetModel())->AddResourceNodes();
+        ((ColorPanel_841a0*)SP::PlanetModel())->AddResourceNodes();
     return true;
 }
 
@@ -514,20 +511,21 @@ namespace EA { namespace Text { inline unsigned int Strlen(const wchar_t* pStrin
 extern "C" void* g_146ce68[];
 extern "C" void* g_146ce54[];
 extern "C" void* g_146cd90[];
+extern wchar_t gEmptyString16[];
 
 // @ 0x00c40f10
 cInterCityRoad::cInterCityRoad()
 {
     cSpatialObject* sp = &mSpatial;
     sp->Ctor_00c89630();
-    f32 one = g_1485720;
+    f32 one = kOne;
     eastl::string16* s = &mStr_108;
     mVtbl_00 = (void*)g_146ce68;
     mVtbl_04 = (void*)g_146ce54;
     sp->mVtbl_00 = (void*)g_146cd90;
-    s->mpBegin = &g_1667bac;
-    s->mpEnd = &g_1667bac;
-    s->mpCapacity = &g_1667bac + 1;
+    s->mpBegin = &(*(wchar_t*)&gEmptyString16);
+    s->mpEnd = &(*(wchar_t*)&gEmptyString16);
+    s->mpCapacity = &(*(wchar_t*)&gEmptyString16) + 1;
     mByte_118 = 0;
     mpRef_11c = 0;
     mpRef_120 = 0;
@@ -592,7 +590,7 @@ struct Vector3_s00c41210 {
 };
 
 // @ 0x00c41210
-void __cdecl FUN_00c41210(void* stream, SpVec3* vec)
+void __cdecl Read_00c41210(void* stream, SpVec3* vec)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
     typedef StreamSub* (__thiscall* GetSubMethod)(void*);
@@ -762,10 +760,6 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
 }
 
 // Callback addresses installed into the road's serializer attribute table (0x0133a0f0).
-void __cdecl FUN_00692ca0();
-void __cdecl FUN_00ac88f0_0();
-void __cdecl FUN_00ae9e00_0();
-void __cdecl FUN_00ae9e00_1();
 void __cdecl FUN_00b1fbf0_0();
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00b1fbf0_2();
@@ -773,12 +767,13 @@ void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00b6f550_1();
 void __cdecl FUN_00bca960_0();
 void __cdecl FUN_00bca960_1();
-void __cdecl FUN_00c2e4e0_0();
-void __cdecl FUN_00c2e4e0_1();
-void __cdecl FUN_00c2e4e0_2();
 void __cdecl FUN_00c40e80_0();
 void __cdecl FUN_00c41210_0();
 void __cdecl FUN_00c41b00_0();
+void NoOp(void);
+void* Info_AddOffset(SP::cDataSerializerGeneric*);
+extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
+namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream*, void*); }
 
 // @ 0x0133a0f0
 void FUN_0133a0f0()
@@ -786,10 +781,10 @@ void FUN_0133a0f0()
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mpCity1"; a.mId = 0x0418d5cc;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::Read_00ae9e00_s01357f40;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
       a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_0;
       a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
@@ -798,10 +793,10 @@ void FUN_0133a0f0()
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mpCity2"; a.mId = 0x0418d5cd;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_1;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::Read_00ae9e00_s01357f40;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_1;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_1;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
       a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_1;
       a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
@@ -810,7 +805,7 @@ void FUN_0133a0f0()
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mRoadType"; a.mId = 0x0418d5ce;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
       a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))WriteUint32Value;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ParseLong;
@@ -822,9 +817,9 @@ void FUN_0133a0f0()
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mWidth"; a.mId = 0x0418d5cf;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
       a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32;
-      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0_0;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ParseFloat;
       a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FormatFloat;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_1;
@@ -834,10 +829,10 @@ void FUN_0133a0f0()
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mPathData"; a.mId = 0x0418d5d0;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
-      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
+      a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))Info_AddOffset;
       a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00c41210_0;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00c40e80_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_2;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))NoOp;
       a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_2;
       a.mpReserved38 = (void*)FUN_00c41b00_0;
@@ -847,3 +842,7 @@ void FUN_0133a0f0()
 
 // globals this file uses, with the values the game starts with
 PodVec3 g_DefaultPosition;  // 0x0168e690
+
+// Globals this file owns
+extern "C" f32 g_168e694 = 0;   // 0x0168e694
+extern "C" f32 g_168e698 = 0;   // 0x0168e698

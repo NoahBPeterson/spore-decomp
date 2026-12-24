@@ -1,3 +1,4 @@
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 // Functions near 0x00806230 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual void s0();
@@ -27,9 +28,8 @@ struct il2c_vc2 {
 
 extern "C" unsigned char g_014178f4[];
 extern "C" unsigned char g_0147d84e[];
-extern "C" int __cdecl FUN_0067dd60(...);
 struct C_007f54d0 { int Get(); };
-struct C_00833790 { void FUN_00833790(); };
+struct ImageAux { ImageAux *FUN_00833790(); };
 struct TexMgr { void Dtor(); };
 struct TextureLoaderStub { bool UpdateCounterInt(void*, int, void*, int, int); };
 extern "C" bool __cdecl UpdateTextureCounter(void*, int, void*, int, int);
@@ -79,7 +79,7 @@ extern "C" bool __cdecl CreateImageFromResource2(int a4, int a8, int a12, int a1
     t1007 = (int)((int)&v_l12);
     (*(int*)&v_l36[1]) = (int)(t1005);
     (*(int*)&v_l36[2]) = (int)(t1006);
-    ((C_00833790*)(t1007))->FUN_00833790();
+    ((ImageAux*)(t1007))->FUN_00833790();
     (*(int*)&v_l24[1]) = (int)(t1003);
     (*(int*)&v_l24[0]) = (int)((int)g_014178f4);
     (*(int*)&v_l24[2]) = (int)((int)1);
@@ -119,7 +119,7 @@ extern "C" bool __cdecl CreateImageFromResource2(int a4, int a8, int a12, int a1
             t1037 = (int)(t1034);
             t19 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1037) + 4) & (unsigned char)1);
             if (t19 == (unsigned char)0) {
-                t1038 = (int)FUN_0067dd60();
+                t1038 = (int)SP::TextureManager();
                 t1042 = (int)(t1038);
                 ((il2c_vc2*)(t1042))->s13((int)(t1037));
             }

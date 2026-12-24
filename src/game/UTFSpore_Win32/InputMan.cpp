@@ -175,14 +175,14 @@ namespace EA {
 namespace Input {
 class InputMan { public:
     virtual ~InputMan();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void OnControllerAvailability(Controller* c, bool bAvailable);   // +0x20
+    virtual void v1() = 0;
+    virtual void v2() = 0;
+    virtual void v3() = 0;
+    virtual void v4() = 0;
+    virtual void v5() = 0;
+    virtual void v6() = 0;
+    virtual void v7() = 0;
+    virtual void OnControllerAvailability(Controller* c, bool bAvailable) = 0;   // +0x20
 
     void* mpDeviceChangeCallback;
     void* mpDeviceChangeCallbackContext;
@@ -228,11 +228,11 @@ typedef uint8_t u8;
 typedef uint32_t u32;
 struct EAlloc { void* p; EAlloc(void* x) : p(x) {} };
 struct Node { Node* next; Node* prev; };
-struct V2 {
+struct Point2F {
     float x, y;
-    V2() {}
-    V2(float a, float b) : x(a), y(b) {}
-    V2(const V2& o) : x(o.x), y(o.y) {}
+    Point2F() {}
+    Point2F(float a, float b) : x(a), y(b) {}
+    Point2F(const Point2F& o) : x(o.x), y(o.y) {}
 };
 struct Msg;
 struct IWin;
@@ -287,10 +287,10 @@ struct IWin {
     virtual void i36(); virtual void i37(); virtual void i38(); virtual void i39();
     virtual void i40(); virtual void i41(); virtual void i42(); virtual void i43();
     virtual void i44(); virtual void i45(); virtual void i46();
-    virtual bool vHitLocal(V2 p);                      // vtbl+0xbc (47)
+    virtual bool vHitLocal(Point2F p);                      // vtbl+0xbc (47)
     virtual void i48();
-    virtual V2 vToLocal(V2 p);                         // vtbl+0xc4 (49)
-    virtual bool vHit(V2 p, V2* out);                  // vtbl+0xc8 (50)
+    virtual Point2F vToLocal(Point2F p);                         // vtbl+0xc4 (49)
+    virtual bool vHit(Point2F p, Point2F* out);                  // vtbl+0xc8 (50)
     virtual void i51(); virtual void i52(); virtual void i53(); virtual void i54();
     virtual void i55(); virtual void i56(); virtual void i57();
     virtual void vSetOwner(IWin* w);                   // vtbl+0xe8 (58)
@@ -298,7 +298,7 @@ struct IWin {
     virtual bool vAccepts(IWin* w);                    // vtbl+0xf8 (62)
 };
 struct Base0 { virtual void b0(); virtual void Release(); };
-struct Win : Base0, IWin {
+struct RetailWindow : Base0, IWin {
     Node n8;            // +8 child-list link
     u32  f10;
     u32  f14;
@@ -307,7 +307,7 @@ struct Win : Base0, IWin {
     u32  flags;         // +0x2c
     u8   b30, b31, b32, b33;
     u32  f34;
-    Win* parent;        // +0x38
+    RetailWindow* parent;        // +0x38
     Node children;      // +0x3c
     u8   pad44[0x78 - 0x44];
     u32  f78;
@@ -346,8 +346,8 @@ template <class T> struct Ref {
     operator T*() const { return p; }
 };
 struct ListHead { Node n; ListHead() { n.prev = &n; n.next = &n; } ~ListHead(); };      // dtor 0x620230
-struct WM {
-    virtual ~WM();
+struct RetailWindowMgr {
+    virtual ~RetailWindowMgr();
     virtual void s01();
     virtual void s02(int a, int b);
     virtual void s03();
@@ -371,25 +371,25 @@ struct WM {
     // @ 0x958bb0
     void __thiscall DestroyDisplayList(Node* head);
     // @ 0x958a70
-    Win* __thiscall HitTest(Win* w, V2* pt, const V2& p3, V2* outLocal);
+    RetailWindow* __thiscall HitTest(RetailWindow* w, Point2F* pt, const Point2F& p3, Point2F* outLocal);
     // @ 0x958b60
-    void __thiscall MarkTree(Win* w);
+    void __thiscall MarkTree(RetailWindow* w);
     // @ 0x958c60
     bool __thiscall IsFocusWindow(IWin* w);
     // @ 0x958cf0
-    WM();
+    RetailWindowMgr();
     // @ 0x958fa0
     bool __thiscall SendModifiedMsg(IWin* w, IWin* src, Msg* m);
     // @ 0x959050
-    IWin* __thiscall UpdateCursorWindow(V2* out, bool flag);
+    IWin* __thiscall UpdateCursorWindow(Point2F* out, bool flag);
     // @ 0x959230
-    IWin* __thiscall FindWindowAt(const V2* pt);
+    IWin* __thiscall FindWindowAt(const Point2F* pt);
     // @ 0x9592a0
-    void __thiscall LinkTickable(Win* w);
+    void __thiscall LinkTickable(RetailWindow* w);
     // @ 0x9592e0
     bool __thiscall DispatchTree(Msg* m, bool flag);
     // @ 0x9593d0
-    bool __thiscall DispatchUp(Win* w, Msg* m, bool flag);
+    bool __thiscall DispatchUp(RetailWindow* w, Msg* m, bool flag);
     // @ 0x9594b0
     bool __thiscall PopFocus(IWin* w, IWin* arg);
     // @ 0x959640
@@ -400,16 +400,16 @@ struct WM {
     // @ 0x95b310
     void __thiscall UpdateVisuals();
     // external (other slices)
-    void __thiscall UpdateRenderState(Win* w, int a, int b);              // 0x95a140
-    void __thiscall BuildDisplayList(Node* out, Win* w, void* tmp);       // 0x95a580
-    void __thiscall RenderWindow(Win* w, void* ctx);                      // 0x95a510
-    void __thiscall ComputeClip(void* out, Win* w);                       // 0x958150
+    void __thiscall UpdateRenderState(RetailWindow* w, int a, int b);              // 0x95a140
+    void __thiscall BuildDisplayList(Node* out, RetailWindow* w, void* tmp);       // 0x95a580
+    void __thiscall RenderWindow(RetailWindow* w, void* ctx);                      // 0x95a510
+    void __thiscall ComputeClip(void* out, RetailWindow* w);                       // 0x958150
     void __thiscall ResetChildWindowCache();                              // 0x962be0
     void __thiscall FlushMessageQueue();                                  // 0x95b290
-    bool __thiscall DispatchMsgToWindow(Win* w, Msg* m, int f);  // 0x9589f0 (not in slice)
-    void __thiscall F9587d0(Win* w);                               // 0x9587d0 (not in slice)
+    bool __thiscall DispatchMsgToWindow(RetailWindow* w, Msg* m, int f);  // 0x9589f0 (not in slice)
+    void __thiscall F9587d0(RetailWindow* w);                               // 0x9587d0 (not in slice)
 
-    Ref<Win> mainWin;    // +4
+    Ref<RetailWindow> mainWin;    // +4
     ListHead lA;         // +8
     ListHead lB;         // +0x10 (tickable windows)
     ListHead lC;         // +0x18
@@ -434,9 +434,9 @@ struct WM {
     Mutex  mxC;          // +0x658
     u32    f688;
     u8     pad68c[0x6b4 - 0x68c];
-    Win*   f6b4;
+    RetailWindow*   f6b4;
     u32    f6b8;
-    Win*   f6bc;
+    RetailWindow*   f6bc;
     u8     pad_6c0[0x81c - 0x6c0];
     FocusList focusList; // +0x81c
     IWin*  cur;          // +0x82c
@@ -447,7 +447,6 @@ struct WM {
 
 // ---- items of slice s008d1b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" wchar_t* StrIStrW(wchar_t* hay, wchar_t* needle);
-extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
 struct IDirectInput8W__s008d_1b30 {
     virtual long __stdcall QueryInterface(void*, void**);
     virtual long __stdcall AddRef();
@@ -717,7 +716,7 @@ bool EA::Input::InputMan::Init()
                 c->mAxisMapping[2] = 3;
                 c->mAxisMapping[3] = 4;
                 DIObjectInstance_s008d1df0 oi;
-                MemsetT(oi.body, 0, 0x23c);
+                memset(oi.body, 0, 0x23c);
                 oi.dwSize = 0x240;
                 if (dev->GetObjectInfo(&oi, 0xc, 1) < 0 || dev->GetObjectInfo(&oi, 0x10, 1) < 0) {
                     if (dev->GetObjectInfo(&oi, 8, 1) < 0 || dev->GetObjectInfo(&oi, 0x14, 1) < 0) {
@@ -905,7 +904,7 @@ void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, Devic
         return;
 
     unsigned char caps[0x448];
-    MemsetT(caps, 0, 0x448);
+    memset(caps, 0, 0x448);
     *(unsigned*)(caps + 4) = 0x44c;
     if (c->mpDIController->GetCapabilities(caps) < 0)
         return;
@@ -917,7 +916,7 @@ void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, Devic
         return;
     }
     unsigned char fmt[0x23c];
-    MemsetT(fmt, 0, 0x23c);
+    memset(fmt, 0, 0x23c);
     *(unsigned*)(fmt + 4) = 0x240;
     if (c->mpDIController->SetDataFormat(fmt) < 0 ||
         c->mpDIController->SetProperty((void*)0x0, (void*)0x10) < 0) {
@@ -1355,23 +1354,23 @@ bool EA::Input::Keyboard::IsKeyDown(unsigned vk, unsigned modifiers)
 }
 
 // @ 0x00959050
-IWin* __thiscall WM::UpdateCursorWindow(V2* out, bool flag)
+IWin* __thiscall RetailWindowMgr::UpdateCursorWindow(Point2F* out, bool flag)
 {
-    V2 loc(g_1440738, g_1440738);
+    Point2F loc(g_1440738, g_1440738);
     float q[4];
     q[0] = g_13eb1bc; q[1] = mx; q[2] = my; q[3] = 0.0f;
-    Win* hit = HitTest(mainWin, (V2*)&q[1], V2(0.0f, 0.0f), &loc);
+    RetailWindow* hit = HitTest(mainWin, (Point2F*)&q[1], Point2F(0.0f, 0.0f), &loc);
     IWin* hw = hit;
     if (cur == 0 || cur->vAccepts(hw)) {
         SetFocus(1, hw);
     } else {
         SetFocus(1, cur);
-        loc = cur->vToLocal(V2(mx, my));
+        loc = cur->vToLocal(Point2F(mx, my));
     }
-    Win* f = f6b4;
+    RetailWindow* f = f6b4;
     if (f6bc) {
         IWin* b = f6bc;
-        loc = b->vToLocal(V2(mx, my));
+        loc = b->vToLocal(Point2F(mx, my));
     }
     if (!f6bc && f && flag) {
         IWin* par = f->parent;
@@ -1388,3 +1387,6 @@ IWin* __thiscall WM::UpdateCursorWindow(V2* out, bool flag)
 
 // globals this file uses, with the values the game starts with
 float g_1440738 = -1000.0f;  // 0x01440738
+
+// Globals this file owns
+bool g_bXInputInitialized;   // 0x01667a71

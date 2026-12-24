@@ -49,6 +49,13 @@
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPCasual_Path.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+namespace EA { namespace Random { class RandomLinearCongruential; } }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
+extern "C" char const kEditorAllocName[];
+namespace SP { class cStringTokenTranslator; extern cStringTokenTranslator* gTokenTranslator; }
 struct cSPVector3_s0059_c4c0;
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
@@ -178,7 +185,6 @@ public:
 }
 }
 namespace SP {
-extern EA::Random::RandomLinearCongruential sMathRandomA;   // 0x1601760
 }
 namespace SP {
 class cSPPlayMode_s0062_7d50 {
@@ -325,7 +331,7 @@ struct CreatureStruct {
   float f4c;          // +0x4c
   float f50;          // +0x50
 };
-struct DanceSub { bool IsDancingAnim(uint32_t anim, int flag); };  // header declares SP::cSPPlayModeSubModeDance, definer is global
+struct DanceSub { bool IsDancingAnim(unsigned int anim, bool flag); };  // header declares SP::cSPPlayModeSubModeDance, definer is global
 struct ActionSub { };
 struct BabyVec {
   Baby* mpBegin;
@@ -351,7 +357,7 @@ struct CreatureMgr {
 };
 struct cCreatureCameraBase_s0062_6db0 { void GetCurrentCameraPosition(float* position); };   // 0x00626db0
 namespace SP { struct cAppModeEditorBase_s0058_2fe0 { bool RunSkinPaintOnEditorModel(int a, void* b); }; }   // 0x00582fe0
-struct Editor {
+namespace SP { struct cAppModeEditorBasePhoto {
   uint32_t pad0[0x21];
   void* mParam84;              // +0x84
   uint32_t pad0b[0x2b - 0x22];
@@ -363,12 +369,12 @@ struct Editor {
   uint32_t momId;              // +0x364
   uint32_t pad2;
   BabyVec babies;              // +0x36c
-  void FUN_00574110(uint32_t id, int a, float b, float c);
+  void EmitEmotion(uint32_t id, int a, float b, float c);
   void FUN_005dbbb0(int v);
   cCreatureCameraBase_s0062_6db0* GetPlayModeCamera();      // 0x00572400
   void SetCreatureGroups(eastl::bitset<64>& env, eastl::bitset<64>& render, eastl::bitset<64>& shadow);   // 0x00572450
-};
-static inline Editor* RetailEditor(SP::cAppModeEditorBase* editor) { return (Editor*)editor; }
+}; } using ::SP::cAppModeEditorBasePhoto;
+static inline cAppModeEditorBasePhoto* RetailEditor(SP::cAppModeEditorBase* editor) { return (cAppModeEditorBasePhoto*)editor; }
 struct SubMode { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
   virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
   virtual bool HandleButton(uint32_t id); };   // +0x2c
@@ -388,7 +394,7 @@ class cSPPlayMode {
   uint32_t pad2[(0x3588 - 0xd8) / 4];
   Animator mAnimator;                       // +0x3588
   uint32_t pad3[(0x3614 - 0x358c) / 4];
-  Editor* mEditor;                          // +0x3614
+  cAppModeEditorBasePhoto* mEditor;                          // +0x3614
   ButtonState mButtons;                     // +0x3618
   uint8_t pad4[0x36d0 - 0x3619];
   uint8_t mNumBabies;                       // +0x36d0
@@ -446,11 +452,9 @@ struct cSPPlayModeUI_s0063_54c0 {
   void SetEnableRecordMovieButton(bool b);         // 0x00635680
 };
 }
-extern cPlayModeTokenTranslator* gTokenTranslator;   // 0x015f7cf4
-extern const char kEditorAllocName[];                // 0x013eb430 ?kEditorAllocName@@3QBDB
 struct cSPPlayModeAnimation_s0062_9c50 {         // the animator embedded at +0x3588
   virtual void slot0();
-  virtual void Init(Editor* editor, cSPPlayModeUI_s0063_4490* ui);   // slot 1
+  virtual void Init(cAppModeEditorBasePhoto* editor, cSPPlayModeUI_s0063_4490* ui);   // slot 1
 };
 struct cSubModeInit_s0062_9c50 {                 // the sub-mode embedded at +0x1e8 (cSPPlayModeSubModeAction)
   virtual void slot0();
@@ -473,16 +477,16 @@ struct cSPPlayMode_s0062_9c50 {
   char pad5[0xc8 - 0xc0];
   void* mSubModes[4];                              // +0xc8
   char pad6[0xdc - 0xd8];
-  Editor* mSubModeEditorDc;                        // +0xdc
+  cAppModeEditorBasePhoto* mSubModeEditorDc;                        // +0xdc
   char pad7[0x1e8 - 0xe0];
   cSubModeInit_s0062_9c50 mSubModeSlot1;           // +0x1e8 (vptr), editor copy at +0x1ec
-  Editor* mSubModeEditor1ec;                       // +0x1ec
+  cAppModeEditorBasePhoto* mSubModeEditor1ec;                       // +0x1ec
   char pad8[0x11b4 - 0x1f0];
-  Editor* mEditor11b4;                             // +0x11b4
+  cAppModeEditorBasePhoto* mEditor11b4;                             // +0x11b4
   char pad9[0x3588 - 0x11b8];
   cSPPlayModeAnimation_s0062_9c50 mAnimator;       // +0x3588
   char pad10[0x3614 - 0x358c];
-  Editor* mEditor;                                 // +0x3614
+  cAppModeEditorBasePhoto* mEditor;                                 // +0x3614
   char pad11[0x3664 - 0x3618];
   unsigned mSubModeId3664;                         // +0x3664
   char pad12[0x36d8 - 0x3668];
@@ -523,7 +527,7 @@ struct Vector12 {                // eastl vector (3 pointers)
   ~Vector12();
 };
 struct cSPPlayModeAnimation {
-  virtual void slot0();
+  virtual void slot0() = 0;
   void* mEditorBase;             // 0x4
   unsigned int mCurrAnimID;      // 0x8
   Vector12 mAnimPanelInfo;       // 0xc
@@ -826,7 +830,7 @@ unsigned cSPPlayMode_s0062_7d50::GetRandomEnvironmentReactionAnim()
 {
     unsigned anim;
     do {
-        switch (((::EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomUint32Uniform(6)) {
+        switch (((::EA::Random::RandomLinearCongruential*)&::SP::sMathRandom)->RandomUint32Uniform(6)) {
         case 0:
             anim = 0x431df93;
             break;
@@ -891,7 +895,7 @@ float cSPPlayMode_s0062_7d50::SetMomCelebrationAnim(bool* pOut)
     *pOut = false;
     unsigned anim = 0x4335859;
     if (mLevel > 1) {
-        if (((::EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomUint32Uniform(100) < 40) {
+        if (((::EA::Random::RandomLinearCongruential*)&::SP::sMathRandom)->RandomUint32Uniform(100) < 40) {
             anim = 0x4346928;
             *pOut = true;
         }
@@ -988,7 +992,7 @@ namespace SP {
 void cPreloadOwner::EnsurePreload()
 {
     if (!mpPreload) {
-        SP::cTexturePreload* pNew = new ("Editor", 0, 0, 0, 0) SP::cTexturePreload(-1);
+        SP::cTexturePreload* pNew = new ("cAppModeEditorBasePhoto", 0, 0, 0, 0) SP::cTexturePreload(-1);
         SP::cTexturePreload* pOld = mpPreload;
         if (pNew != pOld) {
             if (pNew)
@@ -1082,7 +1086,7 @@ bool cSPPlayMode::HandleButton(int id)
     uint32_t anim = ((SP::cSPPlayMode_s0062_7d50*)this)->GetRandomEnvironmentReactionAnim();
     mAnimator.Play(mEditor->momId, anim, 0, 1, 0);
     mAnimator.Play(mEditor->momId, 0x4330667, 1, 0, 0);
-    mEditor->FUN_00574110(0x70842ef6, -1, 1.0f, 0.0f);
+    mEditor->EmitEmotion(0x70842ef6, -1, 1.0f, 0.0f);
     switch (id) {
       case 0x445b018: mEditor->FUN_005dbbb0(0); return true;
       case 0x445b318: mEditor->FUN_005dbbb0(1); return true;
@@ -1119,7 +1123,7 @@ void cSPPlayMode::SetMomToFaceBaby(uint32_t baby)
 // @ 0x00629110
 uint32_t cSPPlayMode::GetLatestBabyID()
 {
-  Editor* e = mEditor;
+  cAppModeEditorBasePhoto* e = mEditor;
   BabyVec& v = e->babies;
   int n = v.size();
   if (n == 0) return 0xffffffff;
@@ -1130,14 +1134,14 @@ uint32_t cSPPlayMode::GetLatestBabyID()
 // @ 0x00629150
 int cSPPlayMode::GetLatestBabyIndex()
 {
-  Editor* e = mEditor;
+  cAppModeEditorBasePhoto* e = mEditor;
   return e->babies.ssize() - 1;
 }
 
 // @ 0x00629180
 uint32_t cSPPlayMode::GetAnimatedBabyIndex(uint32_t id)
 {
-  Editor* e = mEditor;
+  cAppModeEditorBasePhoto* e = mEditor;
   BabyVec& v = e->babies;
   uint32_t n = v.size();
   Baby* b = v.mpBegin;
@@ -1150,7 +1154,7 @@ uint32_t cSPPlayMode::GetAnimatedBabyIndex(uint32_t id)
 // @ 0x006291d0
 uint32_t cSPPlayMode::FUN_006291d0(uint32_t index)
 {
-  Editor* e = mEditor;
+  cAppModeEditorBasePhoto* e = mEditor;
   BabyVec& v = e->babies;
   uint32_t n = v.size();
   Baby* b = v.mpBegin;
@@ -1161,7 +1165,7 @@ uint32_t cSPPlayMode::FUN_006291d0(uint32_t index)
 
 // @ 0x00629220
 void cSPPlayMode::SetAllBabySitUp()
-{  Editor* e = mEditor;
+{  cAppModeEditorBasePhoto* e = mEditor;
   int d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0;
   BabyVec& v = e->babies;
   uint32_t n = v.size();
@@ -1176,7 +1180,7 @@ void cSPPlayMode::SetAllBabySitUp()
 // @ 0x006292b0
 void cSPPlayMode::SetAllOtherBabiesToIdle(uint32_t id, uint32_t anim, float f)
 {
-  Editor* e = mEditor;
+  cAppModeEditorBasePhoto* e = mEditor;
   BabyVec* pv = &e->babies;
   BabyVec& v = *pv;
   uint32_t idx = GetAnimatedBabyIndex(id);
@@ -1201,7 +1205,7 @@ void cSPPlayMode::SetBabySpawned(uint32_t index, uint8_t value)
 // @ 0x006293d0
 void cSPPlayMode::SetBabySocialCallState(uint32_t id, uint32_t anim, float f)
 {
-  Editor* e = mEditor;
+  cAppModeEditorBasePhoto* e = mEditor;
   BabyVec& v = e->babies;
   uint32_t idx = GetAnimatedBabyIndex(id);
   if (idx < v.size() && v[idx].callState == 1) {
@@ -1283,7 +1287,7 @@ void cSPPlayMode::ForceBabiesToIdle(int param)
   bool flag = false;
   if (mNumBabies > 0) {
     do {
-      Editor* e = mEditor;
+      cAppModeEditorBasePhoto* e = mEditor;
       BabyVec& v = e->babies;
       uint32_t n = v.size();
       Baby* b = v.mpBegin;
@@ -1556,20 +1560,20 @@ bool cSPPlayMode_s0062_9c50::HasActivePath(int creatureID)
 // @ 0x0062a3d0
 void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
 {
-  Editor* editor = (Editor*)editorBase;
+  cAppModeEditorBasePhoto* editor = (cAppModeEditorBasePhoto*)editorBase;
   mEditor = editor;
   mFlag370a = flag;
 
-  void* memTranslator = operator new[](0x60, kEditorAllocName, 0, 0, 0, 0);
+  void* memTranslator = operator new[](0x60, ((const char*)kEditorAllocName), 0, 0, 0, 0);
   cPlayModeTokenTranslator* pTranslator = memTranslator ? new (memTranslator) cPlayModeTokenTranslator() : 0;
-  cPlayModeTokenTranslator* pOldTranslator = gTokenTranslator;
+  cPlayModeTokenTranslator* pOldTranslator = reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator);
   if (pTranslator != pOldTranslator) {
     if (pTranslator) pTranslator->AddRef();
-    gTokenTranslator = pTranslator;
+    reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator) = pTranslator;
     if (pOldTranslator) pOldTranslator->Release();
   }
 
-  void* memUI = operator new[](0x70, kEditorAllocName, 0, 0, 0, 0);
+  void* memUI = operator new[](0x70, ((const char*)kEditorAllocName), 0, 0, 0, 0);
   cSPPlayModeUI_s0063_4490* pUI = memUI ? new (memUI) cSPPlayModeUI_s0063_4490() : 0;
   cSPPlayModeUI_s0063_4490* pOldUI = mpUI;
   if (pUI != pOldUI) {
@@ -1791,11 +1795,11 @@ void SP::cSPPlayMode::BabyStartSocialCallEffect(unsigned int babyIndex, unsigned
   }
 }
 
-inline SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* CreatureManagerOf_0062aa90(Editor* editor) { return (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)editor->mgr; }
+inline SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* CreatureManagerOf_0062aa90(cAppModeEditorBasePhoto* editor) { return (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)editor->mgr; }
 // @ 0x0062aa90
 void cSPPlayMode_s0062_9c50::SetBabySitState(uint32_t index)
 {
-  Editor* ed = mEditor;
+  cAppModeEditorBasePhoto* ed = mEditor;
   uint32_t id = mEditor->babies.IDAt(index);
   if (ed->babies[index].mEffectHandle != -1) {
     Creature* creature = ((Creature*)CreatureManagerOf_0062aa90(mEditor)->GetCreature(id));
@@ -1936,21 +1940,19 @@ cSPPlayModeAnimation::~cSPPlayModeAnimation()
 }
 
 
-extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
 static inline void InitWStr(eastl::string16& s) {
-  s.mpBegin = gEmptyWStr_01667bac;
-  s.mpEnd = gEmptyWStr_01667bac;
-  s.mpCapacity = gEmptyWStr_01667bac + 1;
+  s.mpBegin = gEmptyString16;
+  s.mpEnd = gEmptyString16;
+  s.mpCapacity = gEmptyString16 + 1;
 }
 static inline void DestroyWStr(eastl::string16& s) {
   if (((s.mpCapacity - s.mpBegin) > 1) && s.mpBegin) operator delete[](s.mpBegin);
 }
 // ---- helpers of the SP::cSPPlayMode members below (constructor, destructor, collision creatures)
 // The inline members of the engine vector that the canonical eastl::vector only declares or lacks.
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
 static inline unsigned int* CopyRange(unsigned int* first, unsigned int* last, unsigned int* dest)
 {
-  return (unsigned int*)EASTL_memmove(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+  return (unsigned int*)memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
 }
 template <class T> static inline T* CopyRange(T* first, T* last, T* dest)
 {
@@ -2037,7 +2039,7 @@ inline SP::SubModeParams_t::SubModeParams_t() {}
 struct TableString16 : eastl::string16 {
   __forceinline TableString16()
   {
-    mpBegin = gEmptyWStr_01667bac;
+    mpBegin = gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -2091,7 +2093,6 @@ struct LocalString16 : eastl::string16 {
   ~LocalString16() { DestroyWStr(*this); }
 };
 extern "C" LocalString16 __cdecl FUN_0093c5a0(const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
-extern SP::cDirectPropertyList* gPropList;   // 0x015fd918
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {
   wchar_t mBuf[0x208];
@@ -2117,10 +2118,10 @@ struct PlayModeTokens {                             // the translator fields thi
   char pad1[0x58 - 0x44];
   const wchar_t* movieNamePrefix;                   // +0x58
 };
-static inline PlayModeTokens* Tokens() { return (PlayModeTokens*)gTokenTranslator; }
-struct EditorEffectsView {                          // SP::cSPEditorEffects, which has no header
+static inline PlayModeTokens* Tokens() { return (PlayModeTokens*)reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator); }
+struct cSwarmManager {                          // SP::cSPEditorEffects, which has no header
   void* Get(uint32_t effectID);                     // 0x0045b210
-  void Destroy(uint32_t effectID);                  // 0x0045b150
+  void Destroy(int effectID);                  // 0x0045b150
 };
 
 // @ 0x0062b5c0
@@ -2139,7 +2140,7 @@ bool SP::cSPPlayMode::HandleMessage(unsigned int nMessageID, void* pMsgData)
       LocalString16 captureGIFName;
       const char* pName = msg->mpFirst->mpNarrow;
       captureGIFName.sprintf(L"%s", FUN_0093c5a0(pName, -1).c_str());
-      if (gPropList->BoolProp(0x61b67b6)) {
+      if (::SP::sAppProperties->BoolProp(0x61b67b6)) {
         ::EA::IO::FilePath_s0093_0180 path;
         path.SetPath(captureGIFName.c_str());
         cString prefixText;
@@ -2183,8 +2184,8 @@ bool SP::cSPPlayMode::HandleMessage(unsigned int nMessageID, void* pMsgData)
       break;
     }
     case kMsgChangeEnvironment:
-      if (((EditorEffectsView*)SP::EditorEffects())->Get(mCrossFadeEffectID))
-        ((EditorEffectsView*)SP::EditorEffects())->Destroy(mCrossFadeEffectID);
+      if (((cSwarmManager*)SP::EditorEffects())->Get(mCrossFadeEffectID))
+        ((cSwarmManager*)SP::EditorEffects())->Destroy(mCrossFadeEffectID);
       mBackGroundMgr.ChangeEnvironment();
       return true;
   }
@@ -2352,7 +2353,7 @@ void PM::FUN_0062bdb0()
         if (ids[j] == *d) {
           int* next = d + 1;
           if (next < e)
-            EASTL_memmove(d, next, (unsigned int)((char*)e - (char*)next));
+            memcpy(d, next, (unsigned int)((char*)e - (char*)next));
           --*(int**)(s + 0x68);
           break;
         }
@@ -2433,7 +2434,7 @@ void SP::cSPPlayMode::Start(unsigned int iTestModeEntryEffectID)
     server->AddHandler(this, 0x58b8059);
     server->AddHandler(this, 0x5b053b5);
   }
-  LocaleManager()->StringDetokenizer()->AddTranslator(gTokenTranslator);
+  LocaleManager()->StringDetokenizer()->AddTranslator(reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator));
   mUI->Init(mEditorBaseMode, this);
   mUI->SetUIGroupVisible(0x3fbfa5c, true);
   mUI->SetUIGroupVisible(0x4446a98, true);
@@ -2609,7 +2610,7 @@ struct C_00629110 { int FUN_00629110(); };
 struct C_006298b0 { int FUN_006298b0(unsigned int); };
 struct C_0062f6c0 { int FUN_0062f6c0(); };
 struct C_0063b570 { int FUN_0063b570(unsigned int, unsigned int); };
-struct C_00a04a90 { void FUN_00a04a90(unsigned int); };
+struct cCreature_s00a0_4a90 { void SetVisible(int); };
 
 // @ 0x0062c7e0
 extern "C" bool __fastcall FUN_0062c7e0(char* self, int edx_unused, int a4, int a8)
@@ -2680,7 +2681,7 @@ extern "C" bool __fastcall FUN_0062c7e0(char* self, int edx_unused, int a4, int 
                 t1033 = (int)(*(int*)((char*)(t1032) + 864));
                 t1036 = (int)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)(t1033))->GetCreature((unsigned int)(t1013));
                 t1037 = (int)(t1036);
-                ((C_00a04a90*)(t1037))->FUN_00a04a90((unsigned int)((int)1));
+                ((cCreature_s00a0_4a90*)(t1037))->SetVisible((unsigned int)((int)1));
                 t1041 = (int)(t1002);
                 ((C_00628f10*)(t1041))->FUN_00628f10((unsigned int)(t1013));
                 t1045 = (int)((int)(a4));
@@ -2764,9 +2765,9 @@ extern "C" void __fastcall FUN_0062c910(char* self, int edx_unused)
     ((il2c_vc1*)(t1015))->s2();
     *(int*)((char*)(t1002) + 204) = (int)(t1005);
     ((il2c_vc2*)((t1002 + (int)(13704))))->s2();
-    t1027 = (int)((int)(gTokenTranslator));
+    t1027 = (int)((int)(reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator)));
     if (t1027 != t1005) {
-        *(int*)&gTokenTranslator = (int)(t1005);
+        *(int*)&reinterpret_cast<cPlayModeTokenTranslator*&>(::SP::gTokenTranslator) = (int)(t1005);
         ((il2c_vc3*)(t1027))->s2();
     }
     t1032 = (int)(*(int*)((char*)(t1002) + 12));

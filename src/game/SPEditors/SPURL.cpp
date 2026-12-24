@@ -7,11 +7,11 @@
 #include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char  gEmptyString[];        // @ 0x1667bac
 #include <wchar.h>
 #include "cSPUILayout.h"
 #include <ctype.h>
 #include <string.h>
+extern wchar_t gEmptyString16[];
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -26,7 +26,7 @@ void SanitizeURL(unsigned int, char*);  // 0x00621540
 int*   LowerBound(int* first, int* last, unsigned int* key, char cmp);
 struct MapStr {                      // eastl::basic_string<wchar_t> inside a map value
     int  data[3];
-    MapStr* Ctor(const wchar_t* first, const wchar_t* last);  // 0x0047d390
+    MapStr* RangeInitialize(const wchar_t* first, const wchar_t* last);  // 0x0047d390
 };
 struct EStrRaw { char* b; char* e; char* c; int pad; };
 struct MapValue {                    // eastl::pair<unsigned, MapStr>
@@ -35,7 +35,6 @@ struct MapValue {                    // eastl::pair<unsigned, MapStr>
     void     Destroy();              // 0x005477e0
 };
 struct MapValueW { MapValue mv; int pad[2]; };
-extern char  gEmptyString[];        // @ 0x1667bac
 struct Obj42 {
     int* mBegin; int* mEnd; char mPad0[0xc]; char mCmp; char mPad[0x200 - 0x15];
     int* FUN_00546630();                       // ctor
@@ -56,7 +55,6 @@ uint8_t gMapACmp = 0;     // 0x15f5bd0
 uint32_t* gMapB = 0;        // 0x15f5bd4
 uint32_t* gMapBEnd = 0;     // 0x15f5bd8
 uint8_t gMapBCmp = 0;     // 0x15f5be8
-extern char gEmptyString16[];                 // 0x01667bac
 extern const char gSchemeSeparators[];        // 0x013fce5c ":/\"
 extern const wchar_t gURLFormat[];  // 0x13f3da0
 uint32_t* __cdecl eastl_lower_bound(uint32_t* first, uint32_t* last,
@@ -105,11 +103,11 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
     v112 = mEnd;
     if (v64 == v112 || (unsigned char)(int)(*key < *(unsigned int*)v64)) {
         v66.b = 0; v66.e = 0; v66.c = 0;
-        v66.b = gEmptyString; v66.e = v66.b; v66.c = v66.b + 1;
+        v66.b = ((char*)gEmptyString16); v66.e = v66.b; v66.c = v66.b + 1;
         v128.mv.key = *key;
         v68 = &v128.mv.str;
         v68->data[0] = 0; v68->data[1] = 0; v68->data[2] = 0;
-        v68->Ctor((const wchar_t*)v66.b, (const wchar_t*)v66.e);
+        v68->RangeInitialize((const wchar_t*)v66.b, (const wchar_t*)v66.e);
         v64 = InsertMap(v64, &v128.mv);
         v128.mv.Destroy();
         if (v66.c - v66.b > 1) {
@@ -182,8 +180,8 @@ void SanitizeURL(uint32_t key, char* url)
   size_t len = strlen(url);
   String8 text;
   if (len + 1 <= 1) {
-    text.mpBegin = gEmptyString16;
-    text.mpCapacity = gEmptyString16 + 1;
+    text.mpBegin = ((char*)gEmptyString16);
+    text.mpCapacity = ((char*)gEmptyString16) + 1;
   } else {
     text.mpBegin = (char*)operator new[]((unsigned)(len + 1), "Editor", 0, 0,
                                       "EASTL/allocator.h", 0xd1);

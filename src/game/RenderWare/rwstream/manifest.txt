@@ -1,29 +1,29 @@
 # source  symbol  va  flags
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6600@@YAXHH@Z  011e6600  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e66d0@@YAXHH@Z  011e66d0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6730@@YAXHPAD@Z  011e6730  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwstream.cpp  ?opencallback@@YAXPAX@Z  011e67a0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?openstream@@YAXPAX@Z  011e6840  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?startnextrequest@@YAXPAXI@Z  011e6870  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?Stream_QueueFile@@YIIPAXHPBD_KII@Z  011e69d0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?Stream_QueueMem@@YIIPAXHIHII@Z  011e6aa0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  @FUN_011e6b50@8  011e6b50  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  @FUN_011e6c00@12  011e6c00  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?GetRequestState@StreamPrefix@@QBEIXZ  011e6c40  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6c50@@YIIPAXH@Z  011e6c50  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6c70@@YIHPAXH@Z  011e6c70  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6c80@Stream_s011e6870@core@audio@rw@@QAEHH@Z  011e6c80  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6cc0@@YI_KPAXH@Z  011e6cc0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  @FUN_011e6cd0@12  011e6cd0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?FUN_011e6d20@@YAPAXI@Z  011e6d20  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?parsechunks@@YAIPAX@Z  011e6d70  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?readcallback@@YAXPAX@Z  011e6fc0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?fn_011e70f0@@YAHPAUS@@@Z  011e70f0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ??0StreamState@@QAE@HPADHHPAXI@Z  011e7410  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?Stream_Create@@YAPAXIIIIII@Z  011e7910  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/rwstream.cpp  ?Stream_ListPushBack@@YIXPAXHIII@Z  011e7950  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwstream.cpp  ?Stream_ListAppend@@YIPAXPAXH@Z  011e79f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/rwstream.cpp  ?CancelRequest@Stream@@QAEXI@Z  011e7a40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/rwstream.cpp  ?Kill@Stream@@QAEXXZ  011e7b70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/rwstream.cpp  ?Stream_ReleaseChunk@@YIXPAXHPAD@Z  011e7c70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/RenderWare/rwstream.cpp  ?Stream_Destroy@@YIXPAXH@Z  011e7cf0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e6600@@YAXHH@Z  011e6600  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e66d0@@YAXHH@Z  011e66d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e6730@@YAXHPAD@Z  011e6730  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?opencallback@@YAXPAX@Z  011e67a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?openstream@@YAXPAX@Z  011e6840  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?startnextrequest@@YAXPAXI@Z  011e6870  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_QueueFile@@YIIPAXHPBD_KII@Z  011e69d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_QueueMem@@YIIPAXHIHII@Z  011e6aa0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  @FUN_011e6b50@8  011e6b50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  @FUN_011e6c00@12  011e6c00  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?GetRequestState@StreamPrefix@@QBEIXZ  011e6c40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e6c50@@YIIPAXH@Z  011e6c50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e6c70@@YIHPAXH@Z  011e6c70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e6c80@Stream_s011e6870@core@audio@rw@@QAEHH@Z  011e6c80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?FUN_011e6cc0@@YI_KPAXH@Z  011e6cc0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  @FUN_011e6cd0@12  011e6cd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?StreamImpl_new@@YAPAXI@Z  011e6d20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?parsechunks@@YAIPAX@Z  011e6d70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?readcallback@@YAXPAX@Z  011e6fc0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?fn_011e70f0@@YAHPAUS@@@Z  011e70f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ??0StreamState@@QAE@HPADHHPAXI@Z  011e7410  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_Create@@YAPAXIIIIII@Z  011e7910  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_ListPushBack@@YIXPAXHIII@Z  011e7950  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_ListAppend@@YIPAXPAXH@Z  011e79f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?CancelRequest@Stream@@QAEXI@Z  011e7a40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Kill@Stream@@QAEXXZ  011e7b70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_ReleaseChunk@@YIXPAXHPAD@Z  011e7c70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?Stream_Destroy@@YIXPAXH@Z  011e7cf0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

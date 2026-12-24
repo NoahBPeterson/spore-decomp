@@ -87,7 +87,7 @@ struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, char);  // 0x00c1c310
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
-struct cLocomotiveObject_s00c4_4610 {  // defined in SPGonzago/SPLocomotiveObject.cpp
+struct cLocomotiveObject_s00d8_a2a0 {  // defined in SPGonzago/SPLocomotiveObject.cpp
     void UpdateSteeringForMovementStyle();  // 0x00c44610
 };
 struct cSPVector3;
@@ -101,9 +101,9 @@ struct Vec3_s00c289b0;
 struct Vec4_s00c289b0;
 Vec4_s00c289b0* f_00c293f0(Vec4_s00c289b0*, void*, Vec3_s00c289b0 const*);  // 0x00c293f0
 struct Body_s00c289b0;
-struct C_s00c289b0;
+struct cCreatureFactory;
 struct Timing_s00c289b0;
-void f_00c289b0(Timing_s00c289b0*, C_s00c289b0*, Body_s00c289b0*, char, float);  // 0x00c289b0
+void f_00c289b0(Timing_s00c289b0*, cCreatureFactory*, Body_s00c289b0*, char, float);  // 0x00c289b0
 class cCreatureBase;
 void FUN_00c28290(cCreatureBase*, void*, void*);  // 0x00c28290
 struct SimPanel;
@@ -334,7 +334,7 @@ virtual void v14();
 	virtual void v1c();                             // +0x1c
 	virtual void GetXform(XformMsg_s00c289b0* m);   // +0x20
 };
-struct C_s00c289b0 {
+struct cCreatureFactory {
 	char     _pad000[0x110];
 	unsigned m110;           // +0x110
 	char     _pad114[0x137 - 0x114];
@@ -1451,7 +1451,7 @@ extern "C" u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos,
 }
 
 // @ 0x00c289b0
-void __cdecl f_00c289b0(Timing_s00c289b0* timing, C_s00c289b0* self, Body_s00c289b0* body, char flag, float thresh)
+void __cdecl f_00c289b0(Timing_s00c289b0* timing, cCreatureFactory* self, Body_s00c289b0* body, char flag, float thresh)
 {
 	if (thresh < body->m68 && (*(unsigned char*)((char*)self + 0x330) & 0xb) == 0)
 	{
@@ -1495,7 +1495,7 @@ void __cdecl f_00c289b0(Timing_s00c289b0* timing, C_s00c289b0* self, Body_s00c28
 }
 
 // @ 0x00c28b40
-extern "C" bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0* dir3, char param4) throw(...)
+extern "C" bool __cdecl f_00c28b40(Motion_s00c28b40* p1, cCreatureFactory* self, Vec3_s00c289b0* dir3, char param4) throw(...)
 {
 	bool bVar3 = false;
 	Pm_s00c289b0* pm = (Pm_s00c289b0*)SP::PlanetModel();
@@ -1657,7 +1657,7 @@ extern "C" bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3
 }
 
 // @ 0x00c290d0
-float* C_s00c289b0::PathAverage(float* out, Path_s00c290d0* path, const float* inEAX)
+float* cCreatureFactory::PathAverage(float* out, Path_s00c290d0* path, const float* inEAX)
 {
 	out[0] = inEAX[0];
 	out[1] = inEAX[1];
@@ -1860,7 +1860,7 @@ extern "C" float __cdecl f_00c29880(const Vec3_s00c289b0* p1, const Vec3_s00c289
 }
 
 // @ 0x00c29940
-extern "C" void __cdecl f_00c29940(C_s00c289b0* self) throw(...)
+extern "C" void __cdecl f_00c29940(cCreatureFactory* self) throw(...)
 {
 	bool b = (self->m110 & 0x1000) == 0x1000;
 	self->SetFlagPair(b, 0x2775920e, 0x48021ef);
@@ -2985,7 +2985,7 @@ void __stdcall F00c2d220(Ctx* ctx)
             if (style >= 0 && style <= 1)
                 arrived = F(uint8_t, c, 0xf90) != 0;
         }
-        f_00c289b0((Timing_s00c289b0*)ctx, (C_s00c289b0*)c, (Body_s00c289b0*)st, near_, dist);
+        f_00c289b0((Timing_s00c289b0*)ctx, (cCreatureFactory*)c, (Body_s00c289b0*)st, near_, dist);
         bool limitScale = true;
         do {
             if (near_) {
@@ -3037,7 +3037,7 @@ void __stdcall F00c2d220(Ctx* ctx)
     Vector3 tmp;
     float retSpeed;
     bool reached;
-    ((cLocomotiveObject_s00c4_4610*)ctx->obj)->UpdateSteeringForMovementStyle();
+    ((cLocomotiveObject_s00d8_a2a0*)ctx->obj)->UpdateSteeringForMovementStyle();
     ctx->obj->F44080(&dir);
     {
         float len = (float)sqrt(dir.y * dir.y + dir.z * dir.z + dir.x * dir.x);
@@ -3253,3 +3253,6 @@ float g_13eb1bc = -1.0f;  // 0x013eb1bc
 Vec3 g_168dd78;  // 0x0168dd78
 float g_169e384 = 0.0f;  // 0x0169e384
 extern "C" char g_168de1c = 0;  // 0x0168de1c
+
+// Globals this file owns
+ConstraintTable g_1572460;   // 0x01572460

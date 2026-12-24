@@ -5,5 +5,5 @@
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?lower_bound@PickingContext@Layout@XHTML@EA@@SAPAUTranslationEntry@234@PAU5234@0PBH@Z  008edfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?PickTextItem@PickingContext@Layout@XHTML@EA@@QAEXPAXH@Z  008ee400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?Flush@PickingContext@Layout@XHTML@EA@@QAEDPAX@Z  008ee010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/PickingContext.cpp  ?SetContextRectRelative@PickingContext@Layout@XHTML@EA@@QAEXURectF@234@@Z  008edeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/PickingContext.cpp  ?SetContextRectRelative@PickingContext@Layout@XHTML@EA@@QAEXUFloatRectArg@234@@Z  008edeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?FlushAll@PickingContext@Layout@XHTML@EA@@QAEDPAX@Z  008ee4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

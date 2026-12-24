@@ -15,7 +15,7 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FindWindowByID@GlobalUI@@QAEPAXPAX@Z  00e012b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?SetVisibility@GlobalUI@@QAEXPAX@Z  00e01350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?IsVisible@GlobalUI@@QAEDXZ  00e01380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUI.cpp  ?Enable@cSPUIGlobalOptions@@QAEXD@Z  00e018c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?Enable@cOwned@@QAEXD@Z  00e018c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FindWin@GlobalOpts2@@QAEPAVIWindow@UTFWin@EA@@I@Z  00e01ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02900@UIThing@@QAEXXZ  00e02900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02950@UIThing@@QAEXXZ  00e02950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -25,7 +25,7 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02cc0@@YAPAUElem24@@PAU1@00@Z  00e02cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02d30@@YAPAUElem24@@PAU1@00@Z  00e02d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02da0@@YAPAUElem24@@PAU1@00@Z  00e02da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02e80@UIThing@@QAEXXZ  00e02e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?OnClick2@UIThing@@QAEXXZ  00e02e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?SetText@BanContent@@QAEXHPB_WPBX@Z  00e03590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?Dtor@BanContent@@QAEXXZ  00e03930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?OnMessage@CivPauseUI@@QAE_NHH@Z  00e03a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -27,7 +27,7 @@
 ../src/game/SPGonzago/MemoryMan.cpp  ?NextToken@XmlTextReader@@QAE_NXZ  009013e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f46c00@cOnlineTab@@QAEXXZ  00f46c00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?Handler@MsgProc@ns_f46560@@QAEDHH@Z  00f46cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f46cf0@cOnlineTab_s00f46560@ns_f46560@@QAEXHHHH@Z  00f46cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f46cf0@IObj20@ns_f46560@@QAEXHHHH@Z  00f46cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f46d60@cScreen@ns_f46560@@QAE_NHPAH@Z  00f46d60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f46e30@cScreen@ns_f46560@@QAEXXZ  00f46e30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f47040@cScreen@ns_f46560@@QAE_NXZ  00f47040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

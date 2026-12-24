@@ -3,14 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
-extern "C" char g_13ef094[];
-extern "C" char g_13fa72c[];
 extern "C" char g_1446834[];
 extern "C" char g_1446838[];
 extern "C" char g_1446a8c[];
 extern "C" char g_1446a90[];
-extern "C" char g_154df28[];
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -29,6 +25,12 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+extern const float g_zero;
+extern "C" void* kWinProcBaseVtbl[];
 namespace nSPCreatureAnim { void MirrorSagittalContextTarget(unsigned int *, unsigned int *); }
 struct DecalCell;
 struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
@@ -41,12 +43,10 @@ using EA::ResourceMan::KeyFilter;
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* __cdecl GetManager(); } }  // 0x8de1a0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
 // ---- items of slice s00996f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 struct FrameSet {
     void* CreateFrame(void* src);                                         // 0x9973e0
@@ -60,7 +60,6 @@ struct VecPB {
     unsigned* mCap;     // +8
     __declspec(noinline) void push_back(unsigned* v);
 };
-extern "C" char g_vtbl_GmeRefCount[];   // 0x013ef094 ??_7GmeRefCount@@6B@
 extern "C" char g_vtbl_1446838[];       // 0x01446838 Obj33 primary vtable
 extern "C" char g_vtbl_1446834[];       // 0x01446834 Obj33 vtable at +4
 struct Obj33 {
@@ -92,16 +91,16 @@ struct HIter { HNode* node; HNode** bucket; };
 struct false_type {};   // eastl::false_type (has_unique_keys_type of a multi-hashtable), passed by value as 1 byte
 struct HRange { HNode* first; HNode** fb; HNode* last; HNode** lb; };
 struct RehashRes { char need; unsigned n; };
-struct HashPolicy {
+struct PoolRehashPolicy {
     float maxLoad, growth; unsigned nextResize;
-    void __thiscall GetRehash(RehashRes* out, unsigned bcount, unsigned ecount, int n);  // 0x921440
+    void __thiscall GetRehashRequired(unsigned char *out, int bcount, int ecount, int n);  // 0x921440
 };
 struct KeyHT {            // eastl::hashtable<Key, pair<Key,int>> (multi); member at SerAutoUpdate+0xc
     char alloc[4];
     HNode** buckets;      // +4
     unsigned bcount;      // +8
     unsigned count;       // +0xc
-    HashPolicy policy;    // +0x10
+    PoolRehashPolicy policy;    // +0x10
     HRange* equal_range(HRange* out, const Key3* k);       // 0x998920
     HIter* insert(HIter* out, const KV* v, false_type);    // 0x9989d0 DoInsertValue(value, false_type)
     void __thiscall DoRehash(unsigned n);                  // 0x998870
@@ -114,7 +113,7 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
     HNode** buckets;
     unsigned bcount;
     unsigned count;
-    HashPolicy policy;
+    PoolRehashPolicy policy;
     HIter* __thiscall insert(HIter* out, const Key3* k, char flag);   // 0x8dfcd0
     HIter* __thiscall insert(HIter* out, const Key3* k, false_type);  // 0x8dfcd0
     void __thiscall DoFreeNodes(HNode** b, unsigned n);               // 0x93dc70
@@ -216,7 +215,7 @@ void VecPB::push_back(unsigned* v)
 // @ 0x00997b60
 Obj33* Obj33::ctor()
 {
-    *(void* volatile*)((char*)this + 4) = g_vtbl_GmeRefCount;
+    *(void* volatile*)((char*)this + 4) = ((char*)kRefCountBaseVtbl);
     *(unsigned*)((char*)this + 8) = 0;
     *(void**)((char*)this + 0) = g_vtbl_1446838;
     *(void**)((char*)this + 4) = g_vtbl_1446834;
@@ -238,7 +237,7 @@ void Obj33::clear()
     }
     Obj33Item** first = b0;
     Obj33Item** last = e0;
-    FUN_011e0744(first, last, (unsigned)((char*)e0 - (char*)last));
+    memcpy(first, (const void*)(last), (unsigned)((char*)e0 - (char*)last));
     e0 = e0 - (last - first);
 }
 
@@ -288,8 +287,8 @@ void* Obj33::ScalarDtor(unsigned flags)
     int p = *(int*)((char*)this + 0xc);
     if (p != 0 && *(int*)(p - 4) != 0)
         operator delete[]((void*)p);
-    *(void**)((char*)this + 4) = (void*)g_13ef094;
-    *(void**)((char*)this + 0) = (void*)g_13eb938;
+    *(void**)((char*)this + 4) = (void*)((char*)kRefCountBaseVtbl);
+    *(void**)((char*)this + 0) = (void*)vtbl_cEditorResource;
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -341,7 +340,7 @@ HRange* KeyHT::equal_range(HRange* out, const Key3* k)
 HIter* KeyHT::insert(HIter* out, const KV* v, false_type)
 {
     RehashRes rr;
-    policy.GetRehash(&rr, bcount, count, 1);
+    policy.GetRehashRequired((unsigned char *)&rr, bcount, count, 1);
     if (rr.need)
         DoRehash(rr.n);
     unsigned idx = (v->k.a ^ v->k.c) % bcount;
@@ -403,8 +402,8 @@ void __cdecl OnResourceChanged(int a, Key3* key, SerAutoUpdate* self)
 // @ 0x00998df0
 SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
 {
-    *(void**)((char*)this + 0) = (void*)g_13fa72c;
-    *(void**)((char*)this + 4) = (void*)g_13ef094;
+    *(void**)((char*)this + 0) = (void*)((char*)kWinProcBaseVtbl);
+    *(void**)((char*)this + 4) = (void*)((char*)kRefCountBaseVtbl);
     _InterlockedExchange((volatile long*)&mRefCount, 0);
     *(void**)((char*)this + 0) = (void*)g_1446a90;
     *(void**)((char*)this + 4) = (void*)g_1446a8c;
@@ -413,11 +412,11 @@ SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
     mFiles.bcount = 1;
     mFiles.count = 0;
     mFiles.policy.nextResize = 0;
-    mFiles.buckets = (HNode**)g_154df28;
+    mFiles.buckets = (HNode**)((char*)::eastl::gpEmptyBucketArray);
     mChanged.policy.maxLoad = 1.0f;
     mChanged.policy.growth = 2.0f;
     mChanged.bcount = 1;
-    mChanged.buckets = (HNode**)g_154df28;
+    mChanged.buckets = (HNode**)((char*)::eastl::gpEmptyBucketArray);
     mChanged.count = 0;
     mChanged.policy.nextResize = 0;
     mListeners.b = 0;
@@ -500,7 +499,6 @@ void StringManMgr::Open()
 
 // ---- items of slice s0099bf80 / s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-extern "C" void operator_delete(void*);  // 0x00f47380
 extern "C" __declspec(dllimport) double modf(double, double*);
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
@@ -509,7 +507,6 @@ extern "C" double sin(double);
 #pragma intrinsic(acos, sin)
 extern const float g_eps;    // 0x013ebca0  0.0001f
 extern const float g_one;    // 0x01485720  1.0f
-extern const float g_zero;   // 0x01485378  0.0f
 extern const float g_two;    // 0x01470f1c  2.0f
 extern const float g_negone; // 0x013eb1bc
 
@@ -540,7 +537,7 @@ struct S99c470 {
 extern bool (*g_chanTable[])(int);   // 0x01550bd8
 extern "C" int FUN_009b2340(void* buf, int mask, void* p4, void* rec, void* param, int zero);
 struct S99c7b0Rec { char pad0[0x88]; uint8_t mFlags; char pad1[0x03]; uint8_t mKey[0x10]; uint32_t mCtx; int mCtx2; };
-struct S99c7b0 {
+namespace nSPCreatureAnim { struct bind_record_helper {
   int*  mpOwner;         // +0x00 (array of record pointers at +0x148)
   void* mpP4;            // +0x04
   char  pad0[0x908];
@@ -549,10 +546,10 @@ struct S99c7b0 {
   int   mResult;         // +0xd10
   int   mOther;          // +0xd14
   uint8_t mMatch;        // +0xd18
-};
+}; } using ::nSPCreatureAnim::bind_record_helper;
 extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
 #pragma intrinsic(memcmp)
-struct S99c910Ctx {
+struct dependency_sort {
   int*   mpCounts;     // +0x00
   uint8_t* mpOut;      // +0x04
   int*   mpRemaining;  // +0x08
@@ -592,7 +589,7 @@ void ListHead::f(RefNode* node) {
     RefNode* next = node->mpRight;
     if (node->mpRef != 0)
       node->mpRef->Release();
-    operator_delete(node);
+    operator delete[](node);
     node = next;
   }
 }
@@ -619,7 +616,7 @@ Vec4* Vec4::Normalize(float* out) {
 int FUN_0099c600(unsigned __int64 x);  // moved to animation.cpp
 
 // @ 0x0099c7b0
-static void __stdcall InitChannel99(S99c7b0* self, int index, void* param) {
+static void __stdcall InitChannel(bind_record_helper* self, int index, void* param) {
   S99c7b0Rec** tab = *(S99c7b0Rec***)((char*)self->mpOwner + 0x148);
   self->mpRec = tab[index];
   self->mResult = 0;
@@ -641,10 +638,10 @@ static void __stdcall InitChannel99(S99c7b0* self, int index, void* param) {
     }
   }
 }
-void KeepInitChannel99(S99c7b0* self, int index, void* param) { InitChannel99(self, index, param); }
+void KeepInitChannel99(bind_record_helper* self, int index, void* param) { InitChannel(self, index, param); }
 
 // @ 0x0099c910
-static void __stdcall FUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) {
+static void __stdcall RemoveEdges(dependency_sort* ctx, uint8_t* p, uint8_t last) {
   uint8_t b = *p;
   if (b != 0xff) {
     do {
@@ -659,7 +656,7 @@ static void __stdcall FUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) {
     ctx->mpTable[last * ctx->mStride] = 0xff;
   }
 }
-void KeepFUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) { FUN_0099c910(ctx, p, last); }
+void KeepFUN_0099c910(dependency_sort* ctx, uint8_t* p, uint8_t last) { RemoveEdges(ctx, p, last); }
 
 int FUN_0099c990(char* arr, uint count, uint type, int key);  // moved to animation.cpp
 

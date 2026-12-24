@@ -23,8 +23,20 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 
 #include "sse_helpers.h"
 #include "types.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace ArgScript { class cArguments; }}
+namespace EA { namespace ArgScript { struct cArgScriptParser; }}
+namespace EA { namespace Swarm { struct cParticlesDescription; }}
+void ParseParticleState(EA::ArgScript::cArguments *, EA::Swarm::cParticlesDescription *, EA::ArgScript::cArgScriptParser *);
+namespace EA { namespace ArgScript { class cBlockCommandBase; }}
+namespace EA { namespace Swarm { void RegisterPathCommand(EA::ArgScript::cBlockCommandBase *, int, bool *, int); }}
+struct Vec3Vec;
+void ScaleVec3Vec(float, Vec3Vec *);
 struct Vec28 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     Vec28* Construct(int, int);  // 0x00a05830
+};
+struct FloatVec {  // defined in UTFSpore_Win32/instantiate.cpp
+    FloatVec& operator=(FloatVec const&);  // 0x0050d4e0
 };
 struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
     Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
@@ -151,9 +163,6 @@ class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
 }  // namespace ArgScript
 }  // namespace EA
 
-namespace SP {
-void BitDoInsertFloat(float* begin, float* end, int count);         // 0x011e0744
-}
 
 namespace EA {
 namespace Swarm {
@@ -225,7 +234,7 @@ struct SimpleVectorF {
     }
     float* erase(float* first, float* last)
     {
-        SP::BitDoInsertFloat(first, last, reinterpret_cast<char*>(mpEnd) - reinterpret_cast<char*>(last));
+        memcpy(first, last, (size_t)(reinterpret_cast<char*>(mpEnd) - reinterpret_cast<char*>(last)));
         mpEnd -= (last - first);
         return first;
     }
@@ -511,7 +520,6 @@ struct cGroupParticlesCommand : EA::ArgScript::cCommandBase {
     cGroupParticlesCommand(int flags) : mFlags(flags) {}
 };
 
-void RegisterPathCommand(void* owner, void* a, void* b, void* c);   // 0x00a7a8d0, cdecl
 extern "C" void ParseSurfaceOptions(const char* arg0, EA::ArgScript::cArguments* args,
                                     cSurfaceElement* opts, cEffectsParser* parser); // 0x00a7d280
 extern "C" cSurfaceElement* __cdecl CopySurfaceRange(cSurfaceElement* first, cSurfaceElement* last,
@@ -563,13 +571,11 @@ extern const char* kKeywordParticlePhysics;         // 0x01565564
 
 static const char kResetFlagLiteral[] = "reset";              // 0x014119cc ("reset")
 static const float HK_REAL_ONE = 1.0f;                     // 0x01485720
-extern const float gShapeDefault[3];                // 0x016792c4
 
 extern "C" float __cdecl ParseRangedFloat(void* parser, const char* text, float lo, float hi); // 0x00840d50
 extern "C" float* __cdecl ParseRangedVector3(float* out, void* parser, const char* text,
                                              float lo, float hi);   // 0x00840e10
 void __stdcall ScaleCurve(void* dst, const void* src);              // 0x007ed1b0
-void __cdecl ScaleVec3Vec(float scale, SimpleVectorV3* curves);     // 0x007ecc30
 
 float kPiOver180 = 0.017453292f;                    // 0x01679348
 float kTimeScale = 1.0f;                            // 0x016792c0
@@ -1257,7 +1263,7 @@ GObj* GObj::ctor(int a, int b)
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+extern "C" char kRefCountBaseVtbl[];
 
 extern "C" char g_13f21d4[];
 
@@ -1267,18 +1273,25 @@ extern "C" char g_1458c3c[];
 
 typedef void (__thiscall* VFn)(void*);
 
-struct Vec250   { void destroy(); void erase(void* a, void* b); };
+namespace eastl {
+struct StoredList_00a66170 {
+    void* mpNext; void* mpPrev; int mCount;
+    ~StoredList_00a66170();                  // 0x00620230
+};
+}
+using eastl::StoredList_00a66170;
+
+struct RefVecObj   { void destroy(); void erase(void* a, void* b); };
 
 struct SpVec    { void destroy(); void clear(int a, int b); };
 
-struct ListHead { void destroy(); };
 
 // @ 0x00aa04a0
 void GObj::dtor()
 {
     at<int>(this, 0) = (int)g_1458c3c;
     at<int>(this, 4) = (int)g_1458c38;
-    ((Vec250*)op(this, 0x250))->destroy();
+    ((RefVecObj*)op(this, 0x250))->destroy();
     void* p;
     p = at<void*>(this, 0x248);
     if (p != 0)
@@ -1308,9 +1321,9 @@ void GObj::dtor()
     p = at<void*>(this, 0x194);
     if (p != 0)
         ((VFn)((void**)*(void**)p)[4 / 4])(p);
-    ((ListHead*)op(this, 0x24))->destroy();
+    ((StoredList_00a66170*)op(this, 0x24))->~StoredList_00a66170();
     at<int>(this, 0) = (int)g_13f21d4;
-    at<int>(this, 4) = (int)g_13ef094;
+    at<int>(this, 4) = (int)kRefCountBaseVtbl;
 }
 
 // @ 0x00aa0600
@@ -1340,7 +1353,7 @@ void GObj::compact()
             i++;
         } while (i < (unsigned)((vec[1] - vec[0]) >> 2));
     }
-    ((Vec250*)vec)->erase((void*)((int*)vec[0] + j), (void*)vec[1]);
+    ((RefVecObj*)vec)->erase((void*)((int*)vec[0] + j), (void*)vec[1]);
 }
 
 // Declarations the functions below use (from _at_00aa0000.cpp).
@@ -1421,7 +1434,6 @@ struct cVec3_s00aa0ba0 {
     float x, y, z;
     bool operator!=(const cVec3_s00aa0ba0& o) const { return x != o.x || y != o.y || z != o.z; }
 };
-extern const cVec3_s00aa0ba0 gZeroVector_1678f44;   // 0x01678f44
 
 struct cIParam_s00aa0ba0 {
     virtual void AddRef();
@@ -1444,7 +1456,6 @@ struct cParamFactory_s00aa0ba0 {
     virtual cIParam_s00aa0ba0* CreateParam(uint32_t idA, uint32_t idB);   // +0x8c
 };
 struct cSurfaceParam_s00aa0ba0;
-void* __cdecl MemMove_011e0744(void* dst, const void* src, size_t n);   // 0x011e0744 (memmove thunk)
 
 // A parameter's 64-bit id; all ones means "not bound".
 struct cParamID_s00aa0ba0 {
@@ -1487,18 +1498,18 @@ struct cByteVector_s00aa0ba0 {
     int mAllocator[3];
     char* erase(char* first, char* last)
     {
-        MemMove_011e0744(first, last, (size_t)(mpEnd - last));
+        memcpy(first, last, (size_t)(mpEnd - last));
         mpEnd -= (last - first);
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
-    void resize(uint32_t n);                  // 0x004c0410
+    void resize(uint32_t n) { ((D_004c0410*)this)->FUN_004c0410(n); }   // 0x004c0410
 };
 void __cdecl SphericalDirection_00a78fd0(const cVec3_s00aa0ba0& direction, float* theta, float* phi);   // 0x00a78fd0
 void __cdecl BuildSurfaceRecs_00a7fc10(cParamFactory_s00aa0ba0* mgr, cParamVector_s00aa0ba0* params,
                                        cRefVector_s00aa0ba0* recs, int* size0, int* size1, bool* dirty);  // 0x00a7fc10
 
-struct cParticlesCore_s00aa0ba0 {
+struct cTimedState {
     char pad0[0xc];
     cDesc_s00aa0ba0* mDesc;                   // +0x0c
     char pad10[0xc0 - 0x10];
@@ -1546,7 +1557,7 @@ static __forceinline void AssignParam_s00aa0ba0(cIParam_s00aa0ba0*& slot, cParam
 }
 
 // @ 0x00aa0ba0
-void cParticlesCore_s00aa0ba0::BindDescription(cParamFactory_s00aa0ba0* mgr)
+void cTimedState::BindDescription(cParamFactory_s00aa0ba0* mgr)
 {
     const float minRate = 1.0f / 1000000.0f;
     const float& rate = mDesc->mRateCurveTime > minRate ? mDesc->mRateCurveTime : minRate;
@@ -1557,7 +1568,7 @@ void cParticlesCore_s00aa0ba0::BindDescription(cParamFactory_s00aa0ba0* mgr)
     col[1] = dsc[1];
     col[0] = dsc[0];
 
-    mHasDirection = mDesc->mDirection != gZeroVector_1678f44;
+    mHasDirection = mDesc->mDirection != *(const cVec3_s00aa0ba0*)g_axis_x;   // 0x01678f44
     if (mHasDirection)
         SphericalDirection_00a78fd0(mDesc->mDirection, &mDirectionTheta, &mDirectionPhi);
 
@@ -1680,8 +1691,8 @@ void* CreateParticlesEffectCommand(int flags)
     return 0;
 }
 
-extern "C" unsigned char g_013ef094[];                                        // 0x013ef094
 struct C_00a87300 { void FUN_00a87300(unsigned int, unsigned int); };          // 0x00a87300
+
 extern "C" int __cdecl FUN_00f47380(...);                                     // 0x00f47380
 
 // @ 0x00aa32f0
@@ -1709,19 +1720,19 @@ extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
     t1003 = (int)(*(int*)((char*)(t1002) + 604));
     if (t1003 != (int)0) {
         if ((int)*(int*)((char*)(t1003) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1003));
+            operator delete[]((void*)(t1003));
         }
     }
     t1007 = (int)(*(int*)((char*)(t1002) + 576));
     if (t1007 != (int)0) {
         if ((int)*(int*)((char*)(t1007) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1007));
+            operator delete[]((void*)(t1007));
         }
     }
     t1011 = (int)(*(int*)((char*)(t1002) + 540));
     if (t1011 != (int)0) {
         if ((int)*(int*)((char*)(t1011) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1011));
+            operator delete[]((void*)(t1011));
         }
     }
     t1015 = (int)(*(int*)((char*)(t1002) + 432));
@@ -1732,55 +1743,55 @@ extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
     t1023 = (int)(*(int*)((char*)(t1018)));
     if (t1023 != (int)0) {
         if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1023));
+            operator delete[]((void*)(t1023));
         }
     }
     t1027 = (int)(*(int*)((char*)(t1002) + 408));
     if (t1027 != (int)0) {
         if ((int)*(int*)((char*)(t1027) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1027));
+            operator delete[]((void*)(t1027));
         }
     }
     t1032 = (int)(*(int*)((char*)(t1002) + 388));
     if (t1032 != (int)0) {
         if ((int)*(int*)((char*)(t1032) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1032));
+            operator delete[]((void*)(t1032));
         }
     }
     t1036 = (int)(*(int*)((char*)(t1002) + 364));
     if (t1036 != (int)0) {
         if ((int)*(int*)((char*)(t1036) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1036));
+            operator delete[]((void*)(t1036));
         }
     }
     t1040 = (int)(*(int*)((char*)(t1002) + 244));
     if (t1040 != (int)0) {
         if ((int)*(int*)((char*)(t1040) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1040));
+            operator delete[]((void*)(t1040));
         }
     }
     t1044 = (int)(*(int*)((char*)(t1002) + 212));
     if (t1044 != (int)0) {
         if ((int)*(int*)((char*)(t1044) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1044));
+            operator delete[]((void*)(t1044));
         }
     }
     t1048 = (int)(*(int*)((char*)(t1002) + 184));
     if (t1048 != (int)0) {
         if ((int)*(int*)((char*)(t1048) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1048));
+            operator delete[]((void*)(t1048));
         }
     }
     t1052 = (int)(*(int*)((char*)(t1002) + 160));
     if (t1052 != (int)0) {
         if ((int)*(int*)((char*)(t1052) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1052));
+            operator delete[]((void*)(t1052));
         }
     }
     t1056 = (int)(*(int*)((char*)(t1002) + 136));
     if (t1056 != (int)0) {
         if ((int)*(int*)((char*)(t1056) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1056));
+            operator delete[]((void*)(t1056));
         }
     }
     t1060 = (int)(*(int*)((char*)(t1002) + 104));
@@ -1789,7 +1800,7 @@ extern "C" int __fastcall FUN_00aa32f0(char* self, int edx_unused)
             t1060 = (int)FUN_00f47380((unsigned int)(t1060));
         }
     }
-    *(int*)((char*)(t1002)) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1002)) = (int)((int)kRefCountBaseVtbl);
     return (int)(t1060);
 }
 
@@ -1915,9 +1926,9 @@ void cParticleSourceCommand::Execute(EA::ArgScript::cArguments& args)
 
     float dy_top = 0.0f;
     cParticleBBox box;
-    float x0 = gShapeDefault[0];
-    float y0 = gShapeDefault[1];
-    float z0 = gShapeDefault[2];
+    float x0 = kDefaultGravity[0];
+    float y0 = kDefaultGravity[1];
+    float z0 = kDefaultGravity[2];
     mState->mDesc.mFlags &= ~0x10u;
     box.mMin.x = x0;
     box.mMin.y = y0;
@@ -2025,9 +2036,9 @@ void cParticleEmitCommand::Execute(EA::ArgScript::cArguments& args)
     if (a != 0) {
         Vec3 d = mParser->ParseVector3(a[0]);
         Vec3 e;
-        e.x = gShapeDefault[0];
-        e.y = gShapeDefault[1];
-        e.z = gShapeDefault[2];
+        e.x = kDefaultGravity[0];
+        e.y = kDefaultGravity[1];
+        e.z = kDefaultGravity[2];
         if (n > 1)
             e = mParser->ParseVector3(a[1]);
 
@@ -2385,45 +2396,45 @@ void cParticleEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::Arg
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     SetChildState(&mChildState.mState);
     mChildState.mpParser = mState;
-    AddCommand(kKeywordParticleColor, new ("ArgScript/ParticleColor", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeywordParticleColor255, new ("ArgScript/ParticleColor255", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeywordParticleColour, new ("ArgScript/ParticleColour", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeywordParticleColour255, new ("ArgScript/ParticleColour255", 0, 0, 0, 0) cParticleCmdT<0>());
-    AddCommand(kKeywordParticleAlpha, new ("ArgScript/ParticleAlpha", 0, 0, 0, 0) cParticleCmdT<1>());
-    AddCommand(kKeywordParticleAlpha255, new ("ArgScript/ParticleAlpha255", 0, 0, 0, 0) cParticleCmdT<1>());
-    AddCommand(kKeywordParticleSize, new ("ArgScript/ParticleSize", 0, 0, 0, 0) cParticleCmdT<2>());
-    AddCommand(kKeywordParticleAspect, new ("ArgScript/ParticleAspect", 0, 0, 0, 0) cParticleCmdT<3>());
-    AddCommand(kKeywordParticleRotate, new ("ArgScript/ParticleRotate", 0, 0, 0, 0) cParticleCmdT<4>());
-    AddCommand(kKeywordParticleSource, new ("ArgScript/ParticleSource", 0, 0, 0, 0) cParticleCmdT<5>());
-    AddCommand(kKeywordParticleEmit, new ("ArgScript/ParticleEmit", 0, 0, 0, 0) cParticleCmdT<6>());
-    AddCommand(kKeywordParticleForce, new ("ArgScript/ParticleForce", 0, 0, 0, 0) cParticleCmdT<7>());
-    AddCommand(kKeywordParticleWarp, new ("ArgScript/ParticleWarp", 0, 0, 0, 0) cParticleCmdT<8>());
-    AddCommand(kKeywordParticleDirectedWalk, new ("ArgScript/ParticleDirectedWalk", 0, 0, 0, 0) cParticleCmdT<9>());
-    AddCommand(kKeywordParticleRandomWalk, new ("ArgScript/ParticleRandomWalk", 0, 0, 0, 0) cParticleCmdT<10>());
+    AddCommand(kKeywordParticleColor, new ("ArgScript/ParticleColor", 0, 0, 0, 0) cParticleColorCommand);
+    AddCommand(kKeywordParticleColor255, new ("ArgScript/ParticleColor255", 0, 0, 0, 0) cParticleColorCommand);
+    AddCommand(kKeywordParticleColour, new ("ArgScript/ParticleColour", 0, 0, 0, 0) cParticleColorCommand);
+    AddCommand(kKeywordParticleColour255, new ("ArgScript/ParticleColour255", 0, 0, 0, 0) cParticleColorCommand);
+    AddCommand(kKeywordParticleAlpha, new ("ArgScript/ParticleAlpha", 0, 0, 0, 0) cParticleAlphaCommand);
+    AddCommand(kKeywordParticleAlpha255, new ("ArgScript/ParticleAlpha255", 0, 0, 0, 0) cParticleAlphaCommand);
+    AddCommand(kKeywordParticleSize, new ("ArgScript/ParticleSize", 0, 0, 0, 0) cParticleSizeCommand);
+    AddCommand(kKeywordParticleAspect, new ("ArgScript/ParticleAspect", 0, 0, 0, 0) cParticleAspectCommand);
+    AddCommand(kKeywordParticleRotate, new ("ArgScript/ParticleRotate", 0, 0, 0, 0) cParticleRotateCommand);
+    AddCommand(kKeywordParticleSource, new ("ArgScript/ParticleSource", 0, 0, 0, 0) cParticleSourceCommand);
+    AddCommand(kKeywordParticleEmit, new ("ArgScript/ParticleEmit", 0, 0, 0, 0) cParticleEmitCommand);
+    AddCommand(kKeywordParticleForce, new ("ArgScript/ParticleForce", 0, 0, 0, 0) cParticleForceCommand);
+    AddCommand(kKeywordParticleWarp, new ("ArgScript/ParticleWarp", 0, 0, 0, 0) cParticleWarpCommand);
+    AddCommand(kKeywordParticleDirectedWalk, new ("ArgScript/ParticleDirectedWalk", 0, 0, 0, 0) cParticleDirectedWalkCommand);
+    AddCommand(kKeywordParticleRandomWalk, new ("ArgScript/ParticleRandomWalk", 0, 0, 0, 0) cParticleRandomWalkCommand);
     AddCommand(kKeywordParticleStretch, new ("ArgScript/ParticleStretch", 0, 0, 0, 0) cParticleCmdT<11>());
-    AddCommand(kKeywordParticleLife, new ("ArgScript/ParticleLife", 0, 0, 0, 0) cParticleCmdT<12>());
+    AddCommand(kKeywordParticleLife, new ("ArgScript/ParticleLife", 0, 0, 0, 0) cParticleLifeCommand);
     AddCommand(kKeywordParticleRate, new ("ArgScript/ParticleRate", 0, 0, 0, 0) cParticleCmdT<13>());
     AddCommand(kKeywordParticleInject, new ("ArgScript/ParticleInject", 0, 0, 0, 0) cParticleCmdT<14>());
-    AddCommand(kKeywordParticleMaintain, new ("ArgScript/ParticleMaintain", 0, 0, 0, 0) cParticleCmdT<15>());
-    AddCommand(kKeywordParticleMaterial, new ("ArgScript/ParticleMaterial", 0, 0, 0, 0) cParticleCmdT<16>());
-    AddCommand(kKeywordParticleTexture, new ("ArgScript/ParticleTexture", 0, 0, 0, 0) cParticleCmdT<17>());
-    AddCommand(kKeywordParticleModel, new ("ArgScript/ParticleModel", 0, 0, 0, 0) cParticleCmdT<18>());
-    AddCommand(kKeywordParticleFrames, new ("ArgScript/ParticleFrames", 0, 0, 0, 0) cParticleCmdT<19>());
+    AddCommand(kKeywordParticleMaintain, new ("ArgScript/ParticleMaintain", 0, 0, 0, 0) cParticleMaintainCommand);
+    AddCommand(kKeywordParticleMaterial, new ("ArgScript/ParticleMaterial", 0, 0, 0, 0) cParticleMaterialCommand);
+    AddCommand(kKeywordParticleTexture, new ("ArgScript/ParticleTexture", 0, 0, 0, 0) cParticleTextureCommand);
+    AddCommand(kKeywordParticleModel, new ("ArgScript/ParticleModel", 0, 0, 0, 0) cParticleModelCommand);
+    AddCommand(kKeywordParticleFrames, new ("ArgScript/ParticleFrames", 0, 0, 0, 0) cParticleFramesCommand);
     AddCommand(kKeywordParticleAlignment, new ("ArgScript/ParticleAlignment", 0, 0, 0, 0) cParticleCmdT<20>());
     AddCommand(kKeywordParticleLoopBoxColor, new ("ArgScript/ParticleLoopBoxColor", 0, 0, 0, 0) cParticleCmdT<21>());
     AddCommand(kKeywordParticleLoopBoxColor255, new ("ArgScript/ParticleLoopBoxColor255", 0, 0, 0, 0) cParticleCmdT<21>());
     AddCommand(kKeywordParticleLoopBoxAlpha, new ("ArgScript/ParticleLoopBoxAlpha", 0, 0, 0, 0) cParticleCmdT<22>());
     AddCommand(kKeywordParticleLoopBoxAlpha255, new ("ArgScript/ParticleLoopBoxAlpha255", 0, 0, 0, 0) cParticleCmdT<22>());
-    AddCommand(kKeywordParticleSurface, new ("ArgScript/ParticleSurface", 0, 0, 0, 0) cParticleCmdT<23>());
-    AddCommand(kKeywordParticleMapEmit, new ("ArgScript/ParticleMapEmit", 0, 0, 0, 0) cParticleCmdT<24>());
+    AddCommand(kKeywordParticleSurface, new ("ArgScript/ParticleSurface", 0, 0, 0, 0) cParticleSurfaceCommand);
+    AddCommand(kKeywordParticleMapEmit, new ("ArgScript/ParticleMapEmit", 0, 0, 0, 0) cParticleMapEmitCommand);
     AddCommand(kKeywordParticleMapEmitColor, new ("ArgScript/ParticleMapEmitColor", 0, 0, 0, 0) cParticleCmdT<25>());
     AddCommand(kKeywordParticleMapEmitColour, new ("ArgScript/ParticleMapEmitColour", 0, 0, 0, 0) cParticleCmdT<25>());
-    AddCommand(kKeywordParticleMapCollide, new ("ArgScript/ParticleMapCollide", 0, 0, 0, 0) cParticleCmdT<26>());
-    AddCommand(kKeywordParticleMapRepel, new ("ArgScript/ParticleMapRepel", 0, 0, 0, 0) cParticleCmdT<27>());
-    AddCommand(kKeywordParticleMapAdvect, new ("ArgScript/ParticleMapAdvect", 0, 0, 0, 0) cParticleCmdT<28>());
-    AddCommand(kKeywordParticleMapForce, new ("ArgScript/ParticleMapForce", 0, 0, 0, 0) cParticleCmdT<29>());
-    AddCommand(kKeywordParticlePhysics, new ("ArgScript/ParticlePhysics", 0, 0, 0, 0) cParticleCmdT<30>());
-    EA::Swarm::RegisterPathCommand(this, &mPathFlagA, &mPathFlagB, &mChildState.mDesc.mCurve25c);
+    AddCommand(kKeywordParticleMapCollide, new ("ArgScript/ParticleMapCollide", 0, 0, 0, 0) cParticleMapCollideCommand);
+    AddCommand(kKeywordParticleMapRepel, new ("ArgScript/ParticleMapRepel", 0, 0, 0, 0) cParticleMapRepelCommand);
+    AddCommand(kKeywordParticleMapAdvect, new ("ArgScript/ParticleMapAdvect", 0, 0, 0, 0) cParticleMapAdvectCommand);
+    AddCommand(kKeywordParticleMapForce, new ("ArgScript/ParticleMapForce", 0, 0, 0, 0) cParticleMapForceCommand);
+    AddCommand(kKeywordParticlePhysics, new ("ArgScript/ParticlePhysics", 0, 0, 0, 0) cParticlePhysicsCommand);
+    EA::Swarm::RegisterPathCommand(this, (int)&mPathFlagA, (bool *)&mPathFlagB, (int)&mChildState.mDesc.mCurve25c);
 }
 
 static __forceinline void ClearColorCurve(SimpleVectorV3* vec)
@@ -2465,14 +2476,14 @@ void cParticleColorCommand::Execute(EA::ArgScript::cArguments& args)
     }
     const char* name = args[0];
     if (strstr(name, "255"))
-        ScaleVec3Vec(0.0039215689f, &mState->mDesc.mColorCurve);
+        ScaleVec3Vec(0.0039215689f, (Vec3Vec *)&mState->mDesc.mColorCurve);
 }
 
 static __forceinline void ClearFloatCurve(SimpleVectorF* vec)
 {
     float* begin = vec->mpBegin;
     float* end   = vec->mpEnd;
-    SP::BitDoInsertFloat(begin, end, static_cast<int>(reinterpret_cast<const char*>(vec->mpEnd) - reinterpret_cast<const char*>(end)));
+    memcpy(begin, end, (size_t)(static_cast<int>(reinterpret_cast<const char*>(vec->mpEnd) - reinterpret_cast<const char*>(end))));
     vec->mpEnd -= (end - begin);
 }
 
@@ -2861,11 +2872,10 @@ template <class T> struct SpVector {
   void DoInsertValue(T* end, const T& v) { (void)end; (void)v; }
 };
 
-void FUN_00aa3040(EA::ArgScript::cArguments*, int, void*);
 void FUN_004aa350(int n, int vec);
 void FUN_004afc80(int n);
 void FUN_007ecc30(uint32_t scale, int vec);
-struct DescInstaller { void Install(void* a, int b, void* desc); };
+struct DescInstaller { void InstallA(const char* name, int index, int arg); };
 uint32_t g_descKeep1 = 0xff1e599d;   // 0x01679394
 uint32_t g_descKeep2 = 0xff1a579e;   // 0x01679398
 void FUN_006f50f0(void*);
@@ -2873,7 +2883,6 @@ void FUN_00a87920(void*);
 void FUN_00a9a310(void*);
 void FUN_00a9a370(void*);
 void FUN_00a9a7f0(void*);
-void* operator_new(unsigned size, const char* tag, int a, int b, int c, int d);
 void* FUN_00aa2fe0(void* out, void* eval, void* a, void* b);
 
 struct Desc {
@@ -2898,7 +2907,7 @@ struct Desc {
     uint8_t* b = p + off;
     float* begin = *(float**)(b + 0);
     float* end   = *(float**)(b + 4);
-    SP::BitDoInsertFloat(begin, end, 0);
+    memcpy(begin, end, (size_t)0);
     int n = (int)end - (int)begin;
     *(int*)(b + 4) = (int)end + (-((n >> 2) * 4));
   }
@@ -2928,7 +2937,7 @@ struct FloatCurve
   void DoInsertValue(float* position, const float& value);
   __forceinline void erase(float* first, float* last)
   {
-    SP::BitDoInsertFloat(first, last, (char*)mpEnd - (char*)last);
+    memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
     mpEnd += -(last - first);
   }
   __forceinline void push_back(const float& value)
@@ -2954,7 +2963,7 @@ void cCommand::ExecuteColorList(EA::ArgScript::cArguments* args)
       ((FloatCurve*)(mDesc->p + 0x70))->push_back(value);
     }
   }
-  FUN_00aa3040(args, (int)(mDesc->p + 8), mEval);
+  ParseParticleState(args, (EA::Swarm::cParticlesDescription *)((int)(mDesc->p + 8)), (EA::ArgScript::cArgScriptParser *)mEval);
 }
 
 struct LoopBoxColorCurve
@@ -2971,8 +2980,7 @@ struct LoopBoxColorCurve
     else Insert(p, value);
   }
 };
-extern float g_13eecd4; // 0x013eecd4: 1.0f / 255.0f
-void ScaleLoopBoxColors(float scale, LoopBoxColorCurve* curve);
+extern float kByteToUnitFloat; // 0x013eecd4: 1.0f / 255.0f
 
 // @ 0x00aa6960
 void cCommand::ExecuteLoopBoxColor(EA::ArgScript::cArguments* args)
@@ -2985,7 +2993,7 @@ void cCommand::ExecuteLoopBoxColor(EA::ArgScript::cArguments* args)
     ((LoopBoxColorCurve*)(mDesc->p + 0x18c))->push_back(mEval->EvaluateColor(main[i]));
   const char* text = (*args)[0];
   if (strstr(text, "255"))
-    ScaleLoopBoxColors(g_13eecd4, (LoopBoxColorCurve*)(mDesc->p + 0x18c));
+    ScaleVec3Vec(kByteToUnitFloat, (Vec3Vec *)((LoopBoxColorCurve*)(mDesc->p + 0x18c)));
   mDesc->at<uint32_t>(0x10) |= 0x40000000;
   args->HasFlag("orient");
 }
@@ -3013,7 +3021,7 @@ void cCommand::ExecuteMetaLoopBoxColor(EA::ArgScript::cArguments* args)
 }
 
 extern "C" char g_1458dfc[];      // 0x01458dfc ParticleEffect command vftable
-extern char gEmptyString16[];     // 0x01667bac eastl empty string sentinel
+extern wchar_t gEmptyString16[];
 extern char gEmptyString16Cap[];  // 0x01667bad (sentinel + 1)
 // @ 0x00aa6bf0
 struct AppPropsFields { char m[0x34]; AppPropsFields(); };
@@ -3029,7 +3037,7 @@ struct ParticleEffectCommand : AppPropsFields {
 };
 void* CreateParticlesDescriptionCommand(void* param_1)
 {
-  ParticleEffectCommand* p = (ParticleEffectCommand*)operator_new(0x2d0, "ArgScript/ParticleEffect", 0, 0, 0, 0);
+  ParticleEffectCommand* p = (ParticleEffectCommand*)operator new[](0x2d0, "ArgScript/ParticleEffect", 0, 0, 0, 0);
   if (p) {
     p->AppPropsFields::AppPropsFields();
     *(void**)p = g_1458dfc;
@@ -3037,7 +3045,7 @@ void* CreateParticlesDescriptionCommand(void* param_1)
     _ReadWriteBarrier();
     p->mid38.tag38 = 0xeba93c76;
     p->sub40.Ctor();
-    uint32_t tag = (uint32_t)gEmptyString16;
+    uint32_t tag = (uint32_t)(char*)gEmptyString16;
     p->tag2b8 = tag;
     p->tag2bc = tag;
     p->tag2c0 = (uint32_t)gEmptyString16Cap;
@@ -3060,13 +3068,11 @@ struct PDVec12 {
   unsigned m[5];
   PDVec12* CopyFrom(const PDVec12* src);
 };
-struct PDRecVec1 {
-  unsigned m[5];
-  PDRecVec1* reserveFill(const PDRecVec1* src);
+struct PDRecVec1 : RecVec {
+  unsigned mAllocator[2];
 };
-struct PDRecVec2 {
-  unsigned m[5];
-  PDRecVec2* reserveFill2(const PDRecVec2* src);
+struct PDRecVec2 : RecVec {
+  unsigned mAllocator[2];
 };
 struct PDVecAssigner {
   unsigned m[5];
@@ -3200,7 +3206,7 @@ void cCommand::ExecuteSingleColor(EA::ArgScript::cArguments* args)
   mDesc->at<float>(0x84) = 0.01f;
   _ReadWriteBarrier();
   mDesc->at<uint16_t>(0x88) = 1;
-  FUN_00aa3040(args, (int)(mDesc->p + 8), mEval);
+  ParseParticleState(args, (EA::Swarm::cParticlesDescription *)((int)(mDesc->p + 8)), (EA::ArgScript::cArgScriptParser *)mEval);
 }
 
 // The pair of floats an option like "delay 1 0.5" gives; returned in memory.
@@ -3209,6 +3215,7 @@ struct FloatPair {
   FloatPair() {}
   FloatPair(const FloatPair& other) : mLow(other.mLow), mHigh(other.mHigh) {}
 };
+
 FloatPair ParseDelayRange(EA::ArgScript::cIParser* parser, const char* const* const& arguments, int count);   // 0x00aa2fe0
 
 // @ 0x00aa72a0
@@ -3279,9 +3286,9 @@ void cCommand::BuildDescription(bool force)
       else if ((*(const ParticleFlags*)&self->mDesc.m08 & *(const ParticleFlags*)&g_descKeep1).any())
         self->mDesc.b130[0] = 1;
     }
-    ParticlesDescription* desc = (ParticlesDescription*)operator_new(0x270, "Swarm/ParticlesDescription", 0, 0, 0, 0);
+    ParticlesDescription* desc = (ParticlesDescription*)operator new[](0x270, "Swarm/ParticlesDescription", 0, 0, 0, 0);
     desc = ::new (desc) ParticlesDescription(self->mDesc);
-    self->mpCollection->Install(self->mNameBegin, self->mComponentType, desc);
+    self->mpCollection->InstallA(self->mNameBegin, self->mComponentType, (int)desc);
   }
   if (self->mNameBegin != self->mNameEnd) {
     *self->mNameBegin = 0;
@@ -3289,11 +3296,6 @@ void cCommand::BuildDescription(bool force)
   }
 }
 
-struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
-struct C_006f5cd0 { void FUN_006f5cd0(unsigned int); };
-struct C_00a87b90 { void FUN_00a87b90(unsigned int); };
-struct C_00a9a3d0 { void FUN_00a9a3d0(unsigned int); };
-struct C_00a9a500 { void FUN_00a9a500(unsigned int); };
 
 // @ 0x00aa7470
 extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
@@ -3441,27 +3443,27 @@ extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
     t1029 = (int)(t1004 + (int)104);
     *(float*)((char*)(t1002_r) + 100) = (float)(*(float*)((char*)(t1004) + 100));
     t1030 = (int)(t1002_r + (int)104);
-    ((C_0050d4e0*)(t1030))->FUN_0050d4e0((unsigned int)(t1029));
+    ((FloatVec*)(t1030))->operator=(*(const FloatVec*)(t1029));
     *(float*)((char*)(t1002_r) + 124) = (float)(*(float*)((char*)(t1004) + 124));
     t1034 = (unsigned short)(*(unsigned short*)((char*)(t1004) + 128));
     *(unsigned short*)((char*)(t1002_r) + 128) = (unsigned short)(t1034);
     t1035 = (int)(t1004 + (int)136);
     *(float*)((char*)(t1002_r) + 132) = (float)(*(float*)((char*)(t1004) + 132));
     t1036 = (int)(t1002_r + (int)136);
-    ((C_0050d4e0*)(t1036))->FUN_0050d4e0((unsigned int)(t1035));
+    ((FloatVec*)(t1036))->operator=(*(const FloatVec*)(t1035));
     t1040 = (int)(t1004 + (int)160);
     *(float*)((char*)(t1002_r) + 156) = (float)(*(float*)((char*)(t1004) + 156));
     t1041 = (int)(t1002_r + (int)160);
-    ((C_0050d4e0*)(t1041))->FUN_0050d4e0((unsigned int)(t1040));
+    ((FloatVec*)(t1041))->operator=(*(const FloatVec*)(t1040));
     t1045 = (int)(t1004 + (int)184);
     *(float*)((char*)(t1002_r) + 180) = (float)(*(float*)((char*)(t1004) + 180));
     t1046 = (int)(t1002_r + (int)184);
-    ((C_0050d4e0*)(t1046))->FUN_0050d4e0((unsigned int)(t1045));
+    ((FloatVec*)(t1046))->operator=(*(const FloatVec*)(t1045));
     *(float*)((char*)(t1002_r) + 204) = (float)(*(float*)((char*)(t1004) + 204));
     t1050 = (int)(t1004 + (int)212);
     t1051 = (int)(t1002_r + (int)212);
     *(float*)((char*)(t1002_r) + 208) = (float)(*(float*)((char*)(t1004) + 208));
-    ((C_006f5cd0*)(t1051))->FUN_006f5cd0((unsigned int)(t1050));
+    ((Vec0C*)(t1051))->Assign((const Vec0C*)(t1050));
     t1055 = (int)(*(int*)((char*)(t1004) + 232));
     *(int*)((char*)(t1002_r) + 232) = (int)(t1055);
     t1056 = (int)(*(int*)((char*)(t1004) + 236));
@@ -3470,7 +3472,7 @@ extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
     t1058 = (int)(t1004 + (int)244);
     t1059 = (int)(t1002_r + (int)244);
     *(int*)((char*)(t1002_r) + 240) = (int)(t1057);
-    ((C_0050d4e0*)(t1059))->FUN_0050d4e0((unsigned int)(t1058));
+    ((FloatVec*)(t1059))->operator=(*(const FloatVec*)(t1058));
     *(float*)((char*)(t1002_r) + 264) = (float)(*(float*)((char*)(t1004) + 264));
     t1063 = (int)(t1004 + (int)272);
     t1064 = (int)(t1002_r + (int)272);
@@ -3512,7 +3514,7 @@ extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
     *(float*)((char*)(t1002_r) + 356) = (float)(*(float*)((char*)(t1004) + 356));
     t1084 = (int)(t1002_r + (int)364);
     *(float*)((char*)(t1002_r) + 360) = (float)(*(float*)((char*)(t1004) + 360));
-    ((C_00a9a3d0*)(t1084))->FUN_00a9a3d0((unsigned int)(t1083));
+    ((RecVec*)(t1084))->assign(*(const RecVec*)(t1083));
     t1088 = (int)(*(unsigned char*)((char*)(t1004) + 384));
     *(unsigned char*)((char*)(t1002_r) + 384) = (unsigned char)((unsigned char)(t1088));
     t1089 = (int)(*(unsigned char*)((char*)(t1004) + 385));
@@ -3523,13 +3525,13 @@ extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
     t1092 = (int)(t1004 + (int)388);
     t1093 = (int)(t1002_r + (int)388);
     *(unsigned char*)((char*)(t1002_r) + 387) = (unsigned char)((unsigned char)(t1091));
-    ((C_006f5cd0*)(t1093))->FUN_006f5cd0((unsigned int)(t1092));
+    ((Vec0C*)(t1093))->Assign((const Vec0C*)(t1092));
     t1097 = (int)(t1004 + (int)408);
     t1098 = (int)(t1002_r + (int)408);
-    ((C_0050d4e0*)(t1098))->FUN_0050d4e0((unsigned int)(t1097));
+    ((FloatVec*)(t1098))->operator=(*(const FloatVec*)(t1097));
     t1102 = (int)(t1004 + (int)428);
     t1103 = (int)(t1002_r + (int)428);
-    ((C_00a87b90*)(t1103))->FUN_00a87b90((unsigned int)(t1102));
+    ((SimVector58*)(t1103))->Assign((SimVector58*)(t1102));
     *(float*)((char*)(t1002_r) + 448) = (float)(*(float*)((char*)(t1004) + 448));
     *(float*)((char*)(t1002_r) + 452) = (float)(*(float*)((char*)(t1004) + 452));
     *(float*)((char*)(t1002_r) + 456) = (float)(*(float*)((char*)(t1004) + 456));
@@ -3566,7 +3568,7 @@ extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
     *(float*)((char*)(t1002_r) + 532) = (float)(*(float*)((char*)(t1004) + 532));
     t1120 = (int)(t1002_r + (int)540);
     *(float*)((char*)(t1002_r) + 536) = (float)(*(float*)((char*)(t1004) + 536));
-    ((C_0050d4e0*)(t1120))->FUN_0050d4e0((unsigned int)(t1119));
+    ((FloatVec*)(t1120))->operator=(*(const FloatVec*)(t1119));
     t1124 = (int)(*(unsigned char*)((char*)(t1004) + 560));
     *(unsigned char*)((char*)(t1002_r) + 560) = (unsigned char)((unsigned char)(t1124));
     t1125 = (int)(*(int*)((char*)(t1004) + 564));
@@ -3578,12 +3580,12 @@ extern "C" int __fastcall FUN_00aa7470(char* self, int edx_unused, int a4)
     t1128 = (int)(t1004 + (int)576);
     t1129 = (int)(t1002_r + (int)576);
     t1130 = (int)(t1129);
-    ((C_0050d4e0*)(t1130))->FUN_0050d4e0((unsigned int)(t1128));
+    ((FloatVec*)(t1130))->operator=(*(const FloatVec*)(t1128));
     t1134 = (int)(t1004 + (int)604);
     *(float*)((char*)(t1129) + 20) = (float)(*(float*)((char*)(t1128) + 20));
     t1135 = (int)(t1002_r + (int)604);
     *(float*)((char*)(t1129) + 24) = (float)(*(float*)((char*)(t1128) + 24));
-    ((C_00a9a500*)(t1135))->FUN_00a9a500((unsigned int)(t1134));
+    ((RecVec*)(t1135))->assignMove(*(const RecVec*)(t1134));
     t1141 = (int)(t1002_r);
     return (int)(t1141);
 }
@@ -3765,7 +3767,6 @@ extern void* gComponentBaseTable[];
 
 namespace EA {
 namespace Swarm {
-extern void* gRefCountBaseTable[];
 }}
 
 namespace EA {
@@ -3823,10 +3824,8 @@ struct CountedParticleBuffer_s00ab0590 {
 
 namespace EA {
 namespace Swarm {
-struct ParticleList_s00ab0590 {
-    void* mpNext; void* mpPrev; int mCount;
-    ~ParticleList_s00ab0590();                  // 0x00620230
-};
+}}
+namespace EA { namespace Swarm { using eastl::StoredList_00a66170;
 }}
 
 namespace EA {
@@ -3904,7 +3903,7 @@ struct IStoppable {
     int   mRefCount;
     ~IStoppable() {
         *(void***)this = gComponentBaseTable;
-        mpRefCountTable = gRefCountBaseTable;
+        mpRefCountTable = kRefCountBaseVtbl;
     }
 };
 }}
@@ -3946,7 +3945,7 @@ public:
     bool                   mStarted;                        // +0x14
     bool                   mDelayedStopActive;              // +0x15
     unsigned char          mPad16[2];
-    ParticleList_s00ab0590 mParticles;                      // +0x18
+    StoredList_00a66170 mParticles;                      // +0x18
     cParticlesDescription_s00ab0590* mDesc;                 // +0x24
     void*                  mpOwner;                         // +0x28
     IAudioSource_s00ab0590* mpAudioSource;                  // +0x2c
@@ -4137,16 +4136,15 @@ public:
 
 namespace EA {
 namespace Swarm {
-void* __cdecl SwarmAllocDebug(unsigned size, const char* pName, int, int, const char*, int);
 }}
 
 namespace EA {
 namespace Swarm {
 // @ 0x00ab17e0
-cComponentBase_s00ab1400* __cdecl CreateParticlesEffect(unsigned a, unsigned b)
+cComponentBase_s00ab1400* __cdecl CreateRibbonComponent(unsigned a, unsigned b)
 {
     cParticlesEffect_s00ab1400* pEffect =
-        (cParticlesEffect_s00ab1400*)SwarmAllocDebug(0x240, (const char*)g_13f1fdc, 0, 0, 0, 0);
+        (cParticlesEffect_s00ab1400*)operator new[](0x240, (const char*)g_13f1fdc, 0, 0, 0, 0);
     if (pEffect != 0) {
         pEffect = pEffect->ConstructInPlace(a, b);
         if (pEffect != 0)

@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { class _class; }}}
+namespace EA { namespace Audio { namespace Eapd { void gfxstub_new(EA::Audio::Eapd::_class **, void *, char const *); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; }}}
 namespace EA { namespace Audio { namespace Eapd { void canvas_fixlinesfor(EA::Audio::Eapd::t_glist *, void *); }}}
 namespace EA { namespace Audio { namespace Eapd { void rtext_measures(int*, int*, int*); } } }  // 0x00a4e9a0
@@ -374,7 +376,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int canvas_getindex(t_glist* x, t_gobj* y);
+int canvas_getindex(EA::Audio::Eapd::t_glist *x, void *y);
 }
 }
 }
@@ -590,7 +592,7 @@ inline int glist_getindex(t_glist* x, t_gobj* y) {
 // ---- items of slice s00a4c300 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-namespace EA { namespace Audio { namespace Eapd { void gfxstub_new(t_gobj* owner, void* key, const char* cmd); }}}  // 0x00a4c470 (stays in the slice: not this object's)
+namespace EA { namespace Audio { namespace Eapd {  }}}  // 0x00a4c470 (stays in the slice: not this object's)
 
 // ---- items of slice s00a4d340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -894,7 +896,7 @@ void canvas_properties(t_glist* x)
                 -EA::Audio::Eapd::glist_dpixtody(x, 1.0f), 0, 0.0, -1.0, 1.0, 1.0, x->gl_pixwidth, x->gl_pixheight,
                 x->gl_xmargin, x->gl_ymargin);
     }
-    gfxstub_new(x, x, buf);
+    EA::Audio::Eapd::gfxstub_new((EA::Audio::Eapd::_class **)x, x, buf);
 }
 }}}  // namespace EA::Audio::Eapd
 

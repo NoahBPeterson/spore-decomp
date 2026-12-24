@@ -33,9 +33,14 @@ extern "C" char g_1499a30[];
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cEditorModelParser.h"
-struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
-    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
-};
+#include "SP/cSPUIEventLog.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cRelationshipManager.h"
+namespace SP { class cStarRecord; cStarRecord* GetActiveStarRecord(); }
+namespace SP { namespace cStarMap { void* Instance(); } }
+namespace SP { cRelationshipManager* RelationshipManager(); }
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
@@ -71,9 +76,7 @@ struct Vec3 {
     float mY;
     float mZ;
 };
-inline void* operator new(size_t, void* pMemory) {
-    return pMemory;
-}
+
 class cCivData {
 public:
     const Vec3* GetCities();                                    // 0x005c65e0
@@ -109,7 +112,6 @@ public:
 class cVarListSerializer {
 public:
     cVarListSerializer(const void* pObject, const void* pList, int nVersion);   // 0x00692f90
-    bool SerializeOut(cStreamHandle* pStream);                  // 0x00692900
     bool SerializeIn(cStreamHandle* pStream);                   // 0x00693e10
 
     void* mpVtable;                                             // 0x000
@@ -119,9 +121,6 @@ void EA_IO_WriteUint32(void* pStream, const uint32_t* pValue,
                        int nCount, int nFlags);                 // 0x0093aa70
 struct cSerializerList {
     uint32_t mnVersion;                                         // 0x00
-};
-class cSerializerContext {
-public:
 };
 void* cRouteNode_Alloc(size_t nSize, const char* pName, int nA, int nB,
                        const char* pFile, int nLine);           // 0x00f473a0
@@ -228,26 +227,6 @@ extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 
 // ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-struct IRefSlot { VSLOT(0) virtual int Release(); };
-struct MessageBase0 { virtual ~MessageBase0() {} };
-struct MessageBase1 : MessageBase0 {
-    volatile long mnRefCount;
-    MessageBase1() { _InterlockedExchange((long*)&mnRefCount, 0); }
-};
-struct TradeMessage : MessageBase1 {
-    struct Slot { IRefSlot* p; uint32_t pad; } mSlots[5];
-    uint32_t mMessageID;                                                     // +0x30
-    uint32_t pad34;
-    uint32_t mRefMask;                                                       // +0x38
-    TradeMessage(uint32_t id) { mMessageID = id; mRefMask = 0; }
-    ~TradeMessage()
-    {
-        for (int i = 0; i < 32; ++i)
-            if ((mRefMask & (1u << i)) && mSlots[i].p)
-                mSlots[i].p->Release();
-    }
-    void SetValue(int i, uint32_t v) { *(uint32_t*)&mSlots[i].p = v; }
-};
 struct cSpatialEntity {
     const Vector3& GetPosition();                                            // 0x005c65e0
 };
@@ -255,9 +234,6 @@ struct cStarRecord_s0103_93a0 : cSpatialEntity {
     uint32_t pad00[0x70 / 4];
     uint32_t mKey;                                                           // +0x70
 };
-namespace SP {
-cSpatialEntity* GetActivePlanet();                                           // 0x01021230
-}
 struct cTradeRouteData_s0103_93a0 {
     virtual ~cTradeRouteData_s0103_93a0() {}
     virtual bool Write(void* stream);  // 0x01037ae0 (cTradeRouteData::Write)
@@ -295,7 +271,6 @@ struct TradeRouteMap {
 
     TradeRouteNode* end() { return (TradeRouteNode*)&mAnchor; }
     void Find(TradeRouteNode** pOut, const TradeKey& key);                   // 0x00d00f80
-    TradeRouteNode* Insert(const TradeKey& key);                             // 0x010392f0
 };
 struct cSpaceTradeRouteManager_s0103_93a0 {
     virtual ~cSpaceTradeRouteManager_s0103_93a0();
@@ -817,15 +792,16 @@ struct cStarRecord_s01038410 {
     CommVector& GetCommEntries();                     // 0xbba790
 };
 
-struct cEmpire_s01038410 {
+struct Mission {
     uint32_t pad00[0x50 / 4];
     uint32_t mFlags;                                  // +0x50
     uint32_t pad54[12];
     uint32_t mPoliticalID;                            // +0x84
     bool IsAIControlled() const { return (mFlags >> 6) & 1; }
     bool HasRelationshipWarning();                    // 0xc30890
-    void SetRelationshipWarning(bool b);              // 0xc30860
+    void SetRelationshipWarning(int b);              // 0xc30860
 };
+static __forceinline Mission* GetPlayerEmpireOps() { return (Mission*)::SP::GetPlayerEmpire(); }
 
 struct cPlanetRecord_s01038410;
 struct cPlanet_s01038410 {
@@ -852,10 +828,9 @@ cPlanetRecord_s01038410* __cdecl GetPlanetRecordForStar(cStarRecord_s01038410* s
 
 struct cStarManager_s01038410 {
     cStarRecord_s01038410* GetStarRecord(uint32_t starID);                                // 0xba6d80
-    cEmpire_s01038410* GetEmpire(uint32_t politicalID);                                   // 0xba9370
+    Mission* GetEmpire(uint32_t politicalID);                                   // 0xba9370
     bool GetOrActivatePlanet(cPlanetRecord_s01038410* record, cPlanetPtr_s01038410& dst); // 0xbb59b0
 };
-namespace SP { cStarManager_s01038410* StarManager_s01038410(); }                                  // 0xb3d2a0
 
 struct cLocomotion_s01038410 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -877,24 +852,20 @@ struct cSPGameDataUFO_s01038410 : cGameDataBase_s01038410, cLocomotion_s01038410
     void SetDestinationPos(const Vector3_s01038410& pos);          // 0xc3bfe0
     void PopToDestination();                                  // 0xc37e60
 };
-cSPGameDataUFO_s01038410* __cdecl CreateUFOForSolarOrGalaxy(int type, cEmpire_s01038410* empire);   // 0x102ac50
-struct cSpaceGame_s01038410 { void AddUFO(cSPGameDataUFO_s01038410* ufo); };                         // 0x1009a40
-namespace SP { cSpaceGame_s01038410* SpaceGameGet_s01038410(); }                                     // 0x1002bd0
+cSPGameDataUFO_s01038410* __cdecl CreateUFOForSolarOrGalaxy(int type, Mission* empire);   // 0x102ac50
+namespace SP { SP::cSPSimulatorSpaceGame* SpaceGameGet_s01038410(); }                                     // 0x1002bd0
 
-struct cRelationshipManager_s01038410 {
-    float GetRelationship(uint32_t polA, uint32_t polB, int flags);               // 0xd00a10
-    float RecordEvent(uint32_t polA, uint32_t polB, uint32_t eventID, float scale);   // 0xd06240
+struct RelBook {
+    float GetRel(uint32_t polA, uint32_t polB, int flags);               // 0xd00a10
 };
-namespace SP { cRelationshipManager_s01038410* RelationshipManager_s01038410(); }                    // 0xb3d2c0
+namespace SP {  }                    // 0xb3d2c0
 
-struct cSPUIEventLog_s01038410 { void PostFeedbackEvent(uint32_t id, uint32_t group, int a, int b, int c, int d); };   // 0xdd8640
-namespace SP { cSPUIEventLog_s01038410* EventLog_s01038410(); }                                      // 0xb3d3e0
 
 struct cSpaceTokenTranslator_s01038410 {
     uint32_t pad00[4];
     cStarRecord_s01038410* mpStar;                              // +0x10
     uint32_t pad14[2];
-    cEmpire_s01038410* mpEmpire;                                // +0x1c
+    Mission* mpEmpire;                                // +0x1c
 };
 extern cSpaceTokenTranslator_s01038410* gpSpaceTokenTranslator_s01038410;                           // 0x16e0d08
 
@@ -915,16 +886,11 @@ namespace SP { cSpaceRelationshipTuning_s01038410* GetSpaceRelationshipTuning_s0
 
 namespace SP {
 int GetUniverseContext_s01038410();                             // 0x1021080
-cEmpire_s01038410* GetPlayerEmpire_s01038410();                           // 0x1021300
-cStarRecord_s01038410* GetActiveStarRecord_s01038410();                   // 0x1021240
 }
 
-struct cPlanetTrade_s01038410 { void Exchange(cPlanetRecord_s01038410* a, cPlanetRecord_s01038410* b); };     // 0x103af90
-cPlanetTrade_s01038410* __cdecl PlanetTrade_s01038410();                                             // 0xb3d3d0
+struct TSx { void Exchange(void *a, void *b); };     // 0x103af90
 struct cStarMap_s01038410 { void FilterHelperRebuild(int flags); };                        // 0x1048c10
-cStarMap_s01038410* __cdecl StarMap_s01038410();                                                     // 0x1046fc0
 struct cCommManager_s01038410 { void ShowCommEvent(uint32_t polID, cStarRecord_s01038410* star, int ctx, uint32_t id, uint32_t group, int a, int b, int c); };   // 0xaeb3e0
-cCommManager_s01038410* __cdecl CommManager_s01038410();                                             // 0xb3d4a0
 
 extern const int kMerchantSchedule_s01038410[10];                                          // 0x14999e0
 
@@ -948,13 +914,12 @@ struct cStreamHandle_s01038410 {
     }
 };
 
-void EA_IO_ReadInt32(void* pStream, uint32_t* pValue, int nCount, int nFlags);   // 0x93a780
 
 // Reads one uint32 through the stream handle's interface (the per-field pattern).
 static __forceinline void ReadUint32FromStream(cStreamHandle_s01038410* pStream, uint32_t* pValue)
 {
     void* pRaw = pStream->GetStreamInterface()->GetRawStream();
-    EA_IO_ReadInt32(pRaw, pValue, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)pRaw, (int32_t *)pValue, 1, 0);
 }
 
 struct cTradeRouteData_s01038410 {
@@ -1095,8 +1060,8 @@ struct cSpaceTradeRouteManager_s01038410 {
     virtual ~cSpaceTradeRouteManager_s01038410()
     {
     }
-    virtual bool Write(SP::cIObjectDatabaseOStream& stream) const;
-    virtual bool Read(SP::cIObjectDatabaseIStream& stream);
+    virtual bool Write(SP::cIObjectDatabaseOStream& stream) const = 0;
+    virtual bool Read(SP::cIObjectDatabaseIStream& stream) = 0;
     TradeRouteMap_s01038410 mTradeRoutes;      // +0x04
     uint32_t mLastStarID;            // +0x20
 
@@ -1131,13 +1096,13 @@ struct TradeRouteInserter_s01038410 {
 void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
 {
     bool starChanged = false;
-    uint32_t starID = SP::GetActiveStarRecord_s01038410()->mKey;
+    uint32_t starID = ((cStarRecord_s01038410*)::SP::GetActiveStarRecord())->mKey;
     if (mLastStarID != starID) {
         mLastStarID = starID;
         starChanged = true;
     }
-    cStarManager_s01038410* starMgr = SP::StarManager_s01038410();
-    cStarRecord_s01038410* activeStar = SP::GetActiveStarRecord_s01038410();
+    cStarManager_s01038410* starMgr = (cStarManager_s01038410 *)SP::StarManager();
+    cStarRecord_s01038410* activeStar = ((cStarRecord_s01038410*)::SP::GetActiveStarRecord());
     const Vector3_s01038410& activePos = activeStar->GetPosition();
     bool inGalaxy = SP::GetUniverseContext_s01038410() == 2;
     bool inSolar = SP::GetUniverseContext_s01038410() == 1;
@@ -1154,13 +1119,13 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
         cStarRecord_s01038410* starB = starMgr->GetStarRecord(route.mStarID2);
         bool removeRoute = starA->GetPoliticalID() != route.mPoliticalID1 || starB->GetPoliticalID() != route.mPoliticalID2;
 
-        cEmpire_s01038410* empireA = 0;
-        cEmpire_s01038410* empireB = 0;
+        Mission* empireA = 0;
+        Mission* empireB = 0;
         bool involvesPlayer = false;
         if (!removeRoute) {
             empireA = starMgr->GetEmpire(route.mPoliticalID1);
             empireB = starMgr->GetEmpire(route.mPoliticalID2);
-            if (empireA == SP::GetPlayerEmpire_s01038410() || empireB == SP::GetPlayerEmpire_s01038410())
+            if (empireA == GetPlayerEmpireOps() || empireB == GetPlayerEmpireOps())
                 involvesPlayer = true;
             else
                 involvesPlayer = false;
@@ -1172,23 +1137,23 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 if (empireA->IsAIControlled())
                     relationA = 10.0f;
                 else
-                    relationA = SP::RelationshipManager_s01038410()->GetRelationship(route.mPoliticalID1, route.mPoliticalID2, 0);
+                    relationA = ((RelBook*)::SP::RelationshipManager())->GetRel(route.mPoliticalID1, route.mPoliticalID2, 0);
                 float relationB;
                 if (empireB->IsAIControlled())
                     relationB = 10.0f;
                 else
-                    relationB = SP::RelationshipManager_s01038410()->GetRelationship(route.mPoliticalID2, route.mPoliticalID1, 0);
+                    relationB = ((RelBook*)::SP::RelationshipManager())->GetRel(route.mPoliticalID2, route.mPoliticalID1, 0);
 
                 if (route.mPoliticalID1 == playerID || route.mPoliticalID2 == playerID) {
-                    cEmpire_s01038410* other = route.mPoliticalID1 == playerID ? empireB : empireA;
+                    Mission* other = route.mPoliticalID1 == playerID ? empireB : empireA;
                     if (relationA < breakThreshold || relationB < breakThreshold) {
                         gpSpaceTokenTranslator_s01038410->mpEmpire = other;
-                        SP::EventLog_s01038410()->PostFeedbackEvent(0xbcbbca05, 0x131a9f54, 0, 0, 1, 0);
+                        SP::EventLog()->PostFeedbackEvent(0xbcbbca05, 0x131a9f54, 0, 0, 1, 0);
                         other->SetRelationshipWarning(false);
                     } else if (relationA < warnThreshold || relationB < warnThreshold) {
                         if (!other->HasRelationshipWarning()) {
                             gpSpaceTokenTranslator_s01038410->mpEmpire = other;
-                            SP::EventLog_s01038410()->PostFeedbackEvent(0x2c4840c4, 0x131a9f54, 0, 0, 1, 0);
+                            SP::EventLog()->PostFeedbackEvent(0x2c4840c4, 0x131a9f54, 0, 0, 1, 0);
                             other->SetRelationshipWarning(true);
                         }
                     } else {
@@ -1214,7 +1179,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
             route.mTimeSinceLastUFOMS = 0;
             if (route.mLastMerchantVoyage == 10)
                 route.mLastMerchantVoyage = 0;
-            cEmpire_s01038410* owner;
+            Mission* owner;
             cStarRecord_s01038410* from = starA;
             cStarRecord_s01038410* to = starB;
             bool haveGalaxyUFO = true;
@@ -1247,7 +1212,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 ufo->SetSpeedScale(1.0f / 65536.0f);
                 ufo->SetDestinationStar(to);
                 OrientTowardDestination(ufo);
-                SP::SpaceGameGet_s01038410()->AddUFO(ufo);
+                SP::SpaceGameGet_s01038410()->AddNPC_UFO((SP::cSPGameDataUFO *)ufo);
             }
         }
 
@@ -1261,7 +1226,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 route.mLastMerchantVoyage++;
                 if (route.mLastMerchantVoyage == 10)
                     route.mLastMerchantVoyage = 0;
-                cEmpire_s01038410* owner;
+                Mission* owner;
                 cPlanet_s01038410* fromPlanet = 0;
                 cPlanet_s01038410* toPlanet = 0;
                 bool haveSolarUFO = true;
@@ -1306,7 +1271,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                     else
                         ufo->SetDestinationPos(offscreen);
                     OrientTowardDestination(ufo);
-                    SP::SpaceGameGet_s01038410()->AddUFO(ufo);
+                    SP::SpaceGameGet_s01038410()->AddNPC_UFO((SP::cSPGameDataUFO *)ufo);
                 }
             }
         }
@@ -1318,11 +1283,11 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 cPlanetRecord_s01038410* recordA = GetPlanetRecordForStar(starA);
                 cPlanetRecord_s01038410* recordB = GetPlanetRecordForStar(starB);
                 if (recordA && recordB)
-                    PlanetTrade_s01038410()->Exchange(recordA, recordB);
+                    ((TSx*)::SP::SpaceTrading())->Exchange(recordA, recordB);
                 if (starA->GetPoliticalID() == playerID)
-                    SP::RelationshipManager_s01038410()->RecordEvent(starB->GetPoliticalID(), starA->GetPoliticalID(), 0x667af08, 1.0f);
+                    ((SP::cRelationshipManager*)(((RelBook*)::SP::RelationshipManager())))->RecordEvent(starB->GetPoliticalID(), starA->GetPoliticalID(), (SP::eRelationshipEvents)0x667af08, 1.0f);
                 else if (starB->GetPoliticalID() == playerID)
-                    SP::RelationshipManager_s01038410()->RecordEvent(starA->GetPoliticalID(), starB->GetPoliticalID(), 0x667af08, 1.0f);
+                    ((SP::cRelationshipManager*)(((RelBook*)::SP::RelationshipManager())))->RecordEvent(starA->GetPoliticalID(), starB->GetPoliticalID(), (SP::eRelationshipEvents)0x667af08, 1.0f);
             }
         }
 
@@ -1340,7 +1305,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
             if (route.mTradeRouteProgress > 100.0f)
                 route.mTradeRouteProgress = 100.0f;
             if (route.mTradeRouteProgress >= 100.0f && !wasCaptured) {
-                StarMap_s01038410()->FilterHelperRebuild(1);
+                ((cStarMap_s01038410*)::SP::cStarMap::Instance())->FilterHelperRebuild(1);
                 uint32_t player = SP::GetPlayerEmpireID();
                 cStarRecord_s01038410* other = 0;
                 if (starA->GetPoliticalID() == player)
@@ -1349,7 +1314,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                     other = starA;
                 if (other) {
                     gpSpaceTokenTranslator_s01038410->mpStar = other;
-                    cEmpire_s01038410* empire = starMgr->GetEmpire(other->GetPoliticalID());
+                    Mission* empire = starMgr->GetEmpire(other->GetPoliticalID());
                     gpSpaceTokenTranslator_s01038410->mpEmpire = empire;
                     int commContext = -1;
                     cStarRecord_s01038410::CommVector& entries = other->GetCommEntries();
@@ -1358,7 +1323,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                         if (entries.mpBegin[i]->GetType() == 5)
                             commContext = entries.mpBegin[i]->GetCommContext();
                     }
-                    CommManager_s01038410()->ShowCommEvent(empire->mPoliticalID, other, commContext, 0x95bbbbfc, 0xdd33319c, 1, 0, 0);
+                    ((cCommManager_s01038410*)::SP::GetCommManager())->ShowCommEvent(empire->mPoliticalID, other, commContext, 0x95bbbbfc, 0xdd33319c, 1, 0, 0);
                 }
             }
         }
@@ -1467,7 +1432,7 @@ struct AtomicInt_010393a0 {
     AtomicInt_010393a0(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct MessageInterface_010393a0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void AddRef();
     virtual void Release();
     AtomicInt_010393a0 mnRefCount;   // +0x04
@@ -1487,7 +1452,7 @@ struct Vec3_010393a0 {
     Vec3_010393a0(const Vec3_010393a0& v) : x(v.x), y(v.y), z(v.z) {}
 };
 inline Vec3_010393a0 operator-(const Vec3_010393a0& a, const Vec3_010393a0& b) { return Vec3_010393a0(a.x - b.x, a.y - b.y, a.z - b.z); }
-struct Star_010393a0 {
+struct Rec1021230 {
     const Vec3_010393a0& GetGalaxyPosition();       // 0x00c8b360
 };
 struct StarRecord_010393a0 {
@@ -1495,7 +1460,6 @@ struct StarRecord_010393a0 {
     uint32_t mKey;                            // +0x70
     const Vec3_010393a0& GetRecordPosition();             // 0x005c65e0
 };
-Star_010393a0* GetActiveStar_010393a0();                  // 0x01021230
 struct TradeKey_010393a0 {
     uint32_t mFirst, mSecond;
     TradeKey_010393a0(uint32_t a, uint32_t b) : mFirst(a), mSecond(b) {}
@@ -1563,7 +1527,7 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
         const Vec3_010393a0& position1 = ((StarRecord_010393a0*)pStar1)->GetRecordPosition();
         const Vec3_010393a0 d = position1 - position2;
         route->mRouteLength = (float)sqrt((double)((d.z * d.z + d.y * d.y) + d.x * d.x));
-        ((RouteManager_010393a0*)this)->UpdateRouteLength(route, GetActiveStar_010393a0()->GetGalaxyPosition());
+        ((RouteManager_010393a0*)this)->UpdateRouteLength(route, ((Rec1021230*)::SP::GetActiveStarID())->GetGalaxyPosition());
 
         SlotMessage_010393a0 message(0xf46092d1);
         message.SetUint(0, star1);
@@ -1574,37 +1538,13 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
     }
 }
 
-void FUN_00572810();
-void FUN_00572840();
-void FUN_00675ca0();
-void FUN_00693090();
-void FUN_006930b0();
-void FUN_00694f00();
-void FUN_00694fc0();
-void FUN_00ac88f0();
-void FUN_00acbb80();
-void FUN_00b1fbf0();
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Shared1_00b1fbf0();
-void Row0_00694f00();
-void Row0_00693090();
-void Row1_00694f00();
-void Row1_00693090();
-void Row2_00694f00();
-void Row2_00693090();
-void Row3_00694f00();
-void Row3_00693090();
-void Row4_00694f00();
-void Row4_00693090();
-void Row5_00694f00();
-void Row5_00693090();
 void Shared3_00b1fbf0();
-void Row6_00694fc0();
 void Row6_00ac88f0();
 void Row6_00572810();
-void Row7_00694fc0();
 void Row7_00ac88f0();
 void Row7_00572810();
 
@@ -1620,8 +1560,8 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Simulator::ReadInt32;
     rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&Row0_00693090;
-    rec.mpFn30     = (void*)&Row0_00694f00;
+    rec.mpFn2c     = (void*)&ParseULong;
+    rec.mpFn30     = (void*)&FormatInt32;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 4;
@@ -1634,8 +1574,8 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Simulator::ReadInt32;
     rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&Row1_00693090;
-    rec.mpFn30     = (void*)&Row1_00694f00;
+    rec.mpFn2c     = (void*)&ParseULong;
+    rec.mpFn30     = (void*)&FormatInt32;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 8;
@@ -1648,8 +1588,8 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Simulator::ReadInt32;
     rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&Row2_00693090;
-    rec.mpFn30     = (void*)&Row2_00694f00;
+    rec.mpFn2c     = (void*)&ParseULong;
+    rec.mpFn30     = (void*)&FormatInt32;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0xc;
@@ -1662,8 +1602,8 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Simulator::ReadInt32;
     rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&Row3_00693090;
-    rec.mpFn30     = (void*)&Row3_00694f00;
+    rec.mpFn2c     = (void*)&ParseULong;
+    rec.mpFn30     = (void*)&FormatInt32;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x10;
@@ -1676,8 +1616,8 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Simulator::ReadInt32;
     rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&Row4_00693090;
-    rec.mpFn30     = (void*)&Row4_00694f00;
+    rec.mpFn2c     = (void*)&ParseULong;
+    rec.mpFn30     = (void*)&FormatInt32;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x1c;
@@ -1690,8 +1630,8 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Simulator::ReadInt32;
     rec.mpFn28     = (void*)&WriteUint32Value;
-    rec.mpFn2c     = (void*)&Row5_00693090;
-    rec.mpFn30     = (void*)&Row5_00694f00;
+    rec.mpFn2c     = (void*)&ParseULong;
+    rec.mpFn30     = (void*)&FormatInt32;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x20;
@@ -1705,7 +1645,7 @@ void FUN_013a5c20(void)
     rec.mpFn24     = (void*)&Row6_00572810;
     rec.mpFn28     = (void*)&Row6_00ac88f0;
     rec.mpFn2c     = (void*)&ParseFloat;
-    rec.mpFn30     = (void*)&Row6_00694fc0;
+    rec.mpFn30     = (void*)&FormatFloat;
     rec.mpFn34     = (void*)&Shared3_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x14;
@@ -1719,7 +1659,7 @@ void FUN_013a5c20(void)
     rec.mpFn24     = (void*)&Row7_00572810;
     rec.mpFn28     = (void*)&Row7_00ac88f0;
     rec.mpFn2c     = (void*)&ParseFloat;
-    rec.mpFn30     = (void*)&Row7_00694fc0;
+    rec.mpFn30     = (void*)&FormatFloat;
     rec.mpFn34     = (void*)&Shared3_00b1fbf0;
     rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x24;

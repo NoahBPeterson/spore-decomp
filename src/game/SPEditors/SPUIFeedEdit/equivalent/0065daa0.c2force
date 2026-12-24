@@ -1,6 +1,6 @@
 # 0x0065daa0: c2's choices that make cl 15.00 build retail's bytes from SPUIFeedEdit.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-reg ??0FeedEditObj@@QAE@XZ init edx
-order ??0FeedEditObj@@QAE@XZ 0 49 < 50 < 53
-order ??0FeedEditObj@@QAE@XZ 0 55 < 56 < 60
-order ??0FeedEditObj@@QAE@XZ 0 61 < 64
+reg ??0FeedEdit@@QAE@XZ init edx
+order ??0FeedEdit@@QAE@XZ 0 49 < 50 < 53
+order ??0FeedEdit@@QAE@XZ 0 55 < 56 < 60
+order ??0FeedEdit@@QAE@XZ 0 61 < 64

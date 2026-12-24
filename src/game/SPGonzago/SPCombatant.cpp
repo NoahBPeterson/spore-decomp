@@ -4,8 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14698f0[];
-extern "C" char g_1464450[];
-extern "C" char g_1465d54[];
+extern "C" unsigned short const* const g_grobTable[];
+extern "C" unsigned short const* const g_grobBaseTable[];
 
 #include "SP/Accessor.h"
 #include "EA/Messaging/Server.h"
@@ -39,7 +39,7 @@ extern "C" bool  FUN_00b187d0(void* obj) throw(...);                            
 extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
 extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
 extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
-extern void* GetUFOSimulator();                                      // 0x00ffbe50
+namespace SP { void* GetUFOSimulator(); }
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
 #include <stddef.h>
@@ -75,7 +75,7 @@ struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
 };
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
-    int FUN_0104bde0();  // 0x0104bde0
+    int GetCooldown();  // 0x0104bde0
 }; }
 class cSPCreatureBase;
 struct cStimulusContext;
@@ -98,7 +98,6 @@ extern "C" bool  FUN_00b187d0(void* obj) throw(...);                            
 extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
 extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
 extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
-extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 struct Timer {
     char body[0x20];                                   // +0x000 (only the head is addressed)
@@ -292,7 +291,8 @@ struct ThisCall {
 };
 extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
 extern "C" void   fn24b30(void* o) throw(...);                                   // 0x00F24B30
-void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350
+namespace SP { class cPlanetModel; }
+namespace SP { cPlanetModel* PlanetModel(); }
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up); // 0x0069B440
 struct RcSlot {                                                 // a released effect handle
@@ -580,7 +580,7 @@ static bool TrikeCheck(VtObj* self, int arg)
             AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
             if (o != 0 && (FUN_00b187d0(self) || FUN_00b18870(self) || FUN_00b18760(self))) {
                 if (arg == SP::GetPlayerEmpireID()
-                    || o == ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
+                    || o == ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)SP::GetUFOSimulator()))->F_bddd10())
                     return true;
             }
         }
@@ -620,18 +620,18 @@ struct ModeMgr_00bfcb10 {
     char pad78[0xcc - 0x78];
     int mMode;
 };
-extern ModeMgr_00bfcb10* g_16c7aa4; // 0x016c7aa4
+extern "C" ModeMgr_00bfcb10* gpGlobalUI; // 0x016c7aa4
 
 // @ 0x00bfcb10
 double Sim::SimValue()
 {
     float saved = this->m_02c;
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        ModeMgr_00bfcb10* mgr = g_16c7aa4;
+        ModeMgr_00bfcb10* mgr = gpGlobalUI;
         if (mgr->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
             int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
-            if (g && ((Obj*)g)->fn25330() && g_16c7aa4->p74->F_f3f950(o))
+            if (g && ((Obj*)g)->fn25330() && gpGlobalUI->p74->F_f3f950(o))
                 return F_eec5c0(o);
         } else if (mgr->mMode == 1) {
             return this->m_038;
@@ -793,12 +793,12 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
                 void* inv = ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
                     ThisCall* tool = (ThisCall*)((ThisCall*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
-                    int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
+                    int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->GetCooldown();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
                         int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
-                            void* sim = ((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList();
+                            void* sim = ((cEmpire_s0108_db30*)SP::GetUFOSimulator())->GetShipList();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
                             if (emp != SP::GetPlayerEmpireID()) {
@@ -918,8 +918,8 @@ struct SlotMsg_s00bfd0d0 {
     int mPad3c;
 };
 extern "C" char __cdecl FUN_00b18740(void* obj);              // 0x00b18740 IsDestroyedCheck
-extern "C" char g_13eb90c[];                                  // 0x013eb90c
-extern "C" char g_13eb844[];                                  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" char vtbl_SlotMessage[];
 void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
 {
     if (GetValue() > mValue && !bSuppress && !FUN_00b18740(GetOwner())) {
@@ -931,9 +931,9 @@ void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
     if (old != mFlag) {
         SlotMsg_s00bfd0d0 msg;
         msg.mF30 = 0;
-        msg.vptr = g_13eb90c;
+        msg.vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mRefs, 0);
-        msg.vptr = g_13eb844;
+        msg.vptr = vtbl_SlotMessage;
         msg.mF38 = 0;
         msg.mpOwner = this;
         msg.mF10 = 0;
@@ -952,7 +952,7 @@ struct AtomicInt_00bfd1a0 {
     AtomicInt_00bfd1a0(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct MessageInterface_00bfd1a0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void AddRef();
     virtual void Release();
     AtomicInt_00bfd1a0 mnRefCount;   // +0x04
@@ -1021,7 +1021,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     a = ((GetAccessor)(*(void***)self)[2])(self);
     Vector3* dir = (Vector3*)((GetVector)(*(void***)a)[0xb])(a);
     Vector3 normal;
-    PlanetModelGet(&normal, dir);
+    SP::PlanetModel();
     Vector3 side;
     OrthogonalVector(&side, &normal);
     Matrix3 basis;
@@ -1041,7 +1041,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
 // @ 0x00bfd3e0
 extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntry* src) throw(...)
 {
-    self->vftable = (void*)g_1465d54;
+    self->vftable = (void*)(char*)g_grobBaseTable;
     self->mRefCount4 = 0;
     self->mField08 = src->mField08;
     self->mField0c = src->mField0c;
@@ -1049,7 +1049,7 @@ extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const 
     self->mField14 = src->mField14;
     self->mByte18 = src->mByte18;
     self->mField1c = src->mField1c;
-    self->vftable = (void*)g_1464450;
+    self->vftable = (void*)(char*)g_grobTable;
     self->mField20 = src->mField20;
     return self;
 }
@@ -1059,7 +1059,7 @@ extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEn
 {
     while (first != last) {
         if (out != 0) {
-            out->vftable = (void*)g_1465d54;
+            out->vftable = (void*)(char*)g_grobBaseTable;
             out->mRefCount4 = 0;
             out->mField08 = first->mField08;
             out->mField0c = first->mField0c;
@@ -1067,7 +1067,7 @@ extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEn
             out->mField14 = first->mField14;
             out->mByte18 = first->mByte18;
             out->mField1c = first->mField1c;
-            out->vftable = (void*)g_1464450;
+            out->vftable = (void*)(char*)g_grobTable;
             out->mField20 = first->mField20;
         }
         ++first;

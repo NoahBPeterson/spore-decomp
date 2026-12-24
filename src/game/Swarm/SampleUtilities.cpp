@@ -4,16 +4,15 @@
 
 #include "game/types.h"
 #include <math.h>
+extern "C" float gSinCosTable[];
 
 // ---- items of slice s00a7c630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kCenterX   = 1.0f;    // 0x01677520
 static const float kCenterY   = 1.0f;    // 0x01677524
 struct SinCos { float sinv, cosv; };
-extern "C" const SinCos gSinCosTable[16];    // 0x01677840
 // ---- items of slice s00a7c630 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" const SinCos gSinCosTable[16];    // 0x01677840
 
 // @ 0x00a7c630
 extern "C" void __cdecl SquareToCircle(float* out, float a, float b) throw(...)
@@ -45,8 +44,8 @@ extern "C" void __cdecl SquareToCircle(float* out, float a, float b) throw(...)
 
   float s = 2.54647899f * t + 12582912.0f;        // bias to integer range
   unsigned e = (unsigned&)s & 0xf;
-  float cs = gSinCosTable[e].sinv;
-  float sn = gSinCosTable[e].cosv;
+  float cs = ((const SinCos*)gSinCosTable)[e].sinv;
+  float sn = ((const SinCos*)gSinCosTable)[e].cosv;
   float q  = t - (float)((int)s + (int)0xb4c00000) * 0.392699093f;
 
   out[0] = (sn - ((sn * q) * 0.5f + cs) * q) * r;

@@ -40,9 +40,6 @@ struct PropertyDesc {
 extern "C" void FUN_00693090();   // 0x00693090
 extern "C" void FUN_006930b0();   // 0x006930b0
 extern "C" void FUN_006930f0();   // 0x006930f0
-extern "C" void FUN_00694fa0();   // 0x00694fa0
-extern "C" void FUN_00694fc0();   // 0x00694fc0
-extern "C" void FUN_00695010();   // 0x00695010
 extern "C" char g_14943f0[] = "mPeriod";
 extern "C" char g_14943f8[] = "mPerihelion";
 extern "C" char g_1494404[] = "mEccentricity";
@@ -58,7 +55,6 @@ extern PropertyDesc g_15b4568[5];   // 0x015b4568
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared0_00692ca0();
 void Row0_00b1fbf0();
 void Row1_00b1fbf0();
 void Row2_00b1fbf0();
@@ -73,7 +69,7 @@ void init_15b4568()
     d.hash = 0x374176b;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)Info_AddOffset;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
     d.fn5 = (const void*)ParseULong;
@@ -86,7 +82,7 @@ void init_15b4568()
     d.hash = 0x3741796;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)Info_AddOffset;
     d.fn3 = (const void*)Simulator::ReadInt32x3;
     d.fn4 = (const void*)Simulator::WriteInt32x3;
     d.fn5 = (const void*)ParseVector3;
@@ -99,7 +95,7 @@ void init_15b4568()
     d.hash = 0x3741811;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)Info_AddOffset;
     d.fn3 = (const void*)Simulator::ReadInt32;
     d.fn4 = (const void*)FUN_00ac88f0;
     d.fn5 = (const void*)ParseFloat;
@@ -112,7 +108,7 @@ void init_15b4568()
     d.hash = 0x374181f;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)Info_AddOffset;
     d.fn3 = (const void*)Simulator::ReadInt32x3;
     d.fn4 = (const void*)Simulator::WriteInt32x3;
     d.fn5 = (const void*)ParseVector3;
@@ -125,7 +121,7 @@ void init_15b4568()
     d.hash = 0x374182d;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn2 = (const void*)Info_AddOffset;
     d.fn3 = (const void*)Simulator::ReadInt32;
     d.fn4 = (const void*)FUN_00ac88f0;
     d.fn5 = (const void*)ParseFloat;

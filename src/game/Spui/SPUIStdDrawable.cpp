@@ -16,6 +16,7 @@
 #include <string.h>
 #include <math.h>
 #include "sse_helpers.h"
+struct IRenderMode;
 double iat_floor(double);  // 0x011e0906
 
 using EA::COM::AutoRefCount;
@@ -321,9 +322,9 @@ struct DrawableSecond_00830950 {
 struct DrawableThird_00830950 {
     virtual void Slot0();
 };
-struct Drawable_00830950 : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
+struct RetailStdDrawable : DrawableFirst_00830950, DrawableSecond_00830950, DrawableThird_00830950 {
     char mData[0x6c];
-    Drawable_00830950();   // 0x00988420
+    RetailStdDrawable();   // 0x00988420
 };
 struct ImageInfo_00830950 {
     virtual void AddRef();
@@ -366,7 +367,7 @@ struct Params_00830950 {
         mColor = 0xffffffff;
     }
 };
-struct StdDrawable_00830950 : Drawable_00830950 {
+struct StdDrawable_00830950 : RetailStdDrawable {
     ImageInfo_00830950 mDefaultImage;   // +0x7c
     ImageRef_00830950 mImages[8];   // +0x114
     bool mbHasUserDefaults;   // +0x134
@@ -907,7 +908,7 @@ void SPUIStdDrawable::SetImageIcon(unsigned int index, Image *img)
 }
 
 // ---- helpers for cSPUIStdDrawable::Draw (lifted from s00831810) ----
-struct Canvas_s00831810 { virtual void v0(); virtual void SetValue(int v); };   // Begin2D result, slot 1 = 0x4
+struct Batch2D { virtual void v0(); virtual void SetValue(int v); };   // Begin2D result, slot 1 = 0x4
 struct RefImage_s00831810 { virtual void AddRef(); virtual void Release(); };
 struct ARef_s00831810 {
     RefImage_s00831810 *p;
@@ -939,7 +940,7 @@ inline int FloatToInt_s00831810(float f)
     return (int)X87RoundToInt64(f);
 }
 
-struct RenderContext_s00831810 { Canvas_s00831810 *Begin2D(int flag); };   // 0x95bc10
+struct RenderCtx { Batch2D *Begin2D(IRenderMode *flag); };   // 0x95bc10
 struct DrawParams_s00831810 { uint32_t flags; uint32_t f4; uint32_t color; uint32_t fc; };
 struct RectF_s00831810 {
     float l, t, r, b;
@@ -949,8 +950,8 @@ struct RectF_s00831810 {
     RectF_s00831810 &operator=(const RectF_s00831810 &o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
 };
 
-extern "C" void __cdecl DrawStdButton(Canvas_s00831810 *c, const RectF_s00831810 *r, uint32_t color, uint32_t state, float thickness); // 0x95d780
-extern "C" void __cdecl DrawFocusRect(Canvas_s00831810 *c, const RectF_s00831810 *r, uint32_t color, float w);  // 0x95da40
+extern "C" void __cdecl DrawStdButton(Batch2D *c, const RectF_s00831810 *r, uint32_t color, uint32_t state, float thickness); // 0x95d780
+extern "C" void __cdecl DrawFocusRect(Batch2D *c, const RectF_s00831810 *r, uint32_t color, float w);  // 0x95da40
 
 struct DrawLayerPass_s00831810 {
     StdImageInfo_s00831810 *info;
@@ -969,14 +970,14 @@ struct StdDrawable_s00831810 {
     RectF_s00831810 mDrawArea;            // +0x148
     float mOOWidth, mOOHeight;  // +0x158
     void FillInfo(uint32_t flags, StdImageInfo_s00831810 *out);                                    // 0x831410
-    void DrawLayer(Canvas_s00831810 *c, const RectF_s00831810 *r, StdImageInfo_s00831810 *info, uint32_t color, uint32_t isIcon); // 0x830d90
-    void Draw(RenderContext_s00831810 *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
+    void DrawLayer(Batch2D *c, const RectF_s00831810 *r, StdImageInfo_s00831810 *info, uint32_t color, uint32_t isIcon); // 0x830d90
+    void Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params);
 };
 
 // @ 0x00831810
-void StdDrawable_s00831810::Draw(RenderContext_s00831810 *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params)
+void StdDrawable_s00831810::Draw(RenderCtx *ctx, const RectF_s00831810 *area, const DrawParams_s00831810 *params)
 {
-    Canvas_s00831810 *canvas = ctx->Begin2D(0);
+    Batch2D *canvas = ctx->Begin2D(0);
     canvas->SetValue(-1);
     mDrawParams = *params;
     StdImageInfo_s00831810 info;

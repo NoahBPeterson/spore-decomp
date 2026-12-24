@@ -32,7 +32,7 @@ inline void operator delete(void* p, FontServerAllocation,
 }
 
 // @ 0x008859f0
-int FUN_008859f0(const float* a, const float* b)
+int IsLess(const float* a, const float* b)
 {
     if (a[0] != b[0]) return b[0] > a[0];
     if (a[1] != b[1]) return b[1] > a[1];

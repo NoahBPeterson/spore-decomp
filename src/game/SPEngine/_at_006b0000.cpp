@@ -29,6 +29,7 @@ using EA::AutoRefCount;
 struct Matrix3_s005b_5110;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { struct WStr; } }
+namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
 namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
 int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60
 struct Matrix3;
@@ -246,14 +247,18 @@ inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s00
 
 // ---- items of slice s006b8680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include <math.h>
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct ResKey;
+bool SPKeyFromName(ResKey *, char const *, unsigned int, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern float DAT_016062b8, DAT_016062bc, DAT_016062c0;
+extern float DAT_016062b8;
+extern float DAT_016062bc;
+extern float DAT_016062c0;
 extern const char DAT_015311fc;
 typedef unsigned int DWORD;
 typedef unsigned int LCID;
 extern "C" __declspec(dllimport) int __stdcall CompareStringW(LCID, DWORD, const wchar_t*, int, const wchar_t*, int);
 extern "C" __declspec(dllimport) int __stdcall LCMapStringW(LCID, DWORD, const wchar_t*, int, wchar_t*, int);
-int __cdecl ConvertEncoding6(const char*, int, int, void*, int*, int);   // 0x93c950
 bool __cdecl FUN_0087da90(void*, const void*);
 int __cdecl FUN_WriteUint32(void*, void*, int, int);   // 0x93aa70
 extern "C" int __cdecl FUN_006980c0(void*, void*) throw(...);               // 0x6980c0
@@ -311,7 +316,7 @@ struct Basis3 {
     rw::math::fpu::Vector3Template<float, 0> xAxis;        // +0x14
     rw::math::fpu::Vector3Template<float, 0> yAxis;        // +0x20
     rw::math::fpu::Vector3Template<float, 0> zAxis;        // +0x2c
-    void Normalize(const Matrix44Rows& source);
+    void SetFromMatrix(const Matrix44Rows& source);
 };
 // ---- items of slice s006b8680 end
 
@@ -488,7 +493,6 @@ extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 #pragma intrinsic(memcmp)
 typedef wchar_t wchar16_s006b_b1c0;
 int   __cdecl Sprintf8(char* buf, const char* fmt, ...);                            // 0x00938470
-bool  __cdecl SPKeyFromName(void* key, const char* name, unsigned t, unsigned g);   // 0x0068d5a0
 void* __cdecl EA_ConvertToString16Impl(void* dst, const char* src, unsigned len);   // 0x0093c5a0
 wchar16_s006b_b1c0* __cdecl eastl_search_w(wchar16_s006b_b1c0* f, wchar16_s006b_b1c0* l, const wchar16_s006b_b1c0* sf, const wchar16_s006b_b1c0* sl); // 0x005e8ff0
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
@@ -555,45 +559,42 @@ extern "C" {
     __declspec(dllimport) int  __stdcall RegisterDragDrop(void*, void*);
     __declspec(dllimport) unsigned __stdcall DragQueryFileW(void* hdrop, unsigned iFile, wchar16* buf, unsigned cch);
 }
-void* __cdecl EA_New6(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-void  __cdecl EA_Free2(void* p);                                                    // 0x00f47380
 void  __cdecl VecWStrInsert(void* end, const void* val);                            // 0x00690c90
 extern void*       g_vtbl_140a05c;       // 0x0140a05c cFileDropWin32 vtable
-extern char        g_emptyStr_1667bac[]; // 0x01667bac empty string16 sentinel
-extern void*       g_vtbl_13eb918;       // 0x013eb918 BaseA2 vtable
 
 struct BaseA2 { virtual ~BaseA2() {} };
-struct Str16 {
+extern wchar_t gEmptyString16[];
+struct WString_s00849f70 {
     wchar16* mpBegin;
     wchar16* mpEnd;
     wchar16* mpCapacity;
     int mAlloc;
     void assign(const wchar16* first, const wchar16* last);   // 0x00423650
-    Str16()
+    WString_s00849f70()
     {
-        mpBegin    = (wchar16*)g_emptyStr_1667bac;
-        mpEnd      = (wchar16*)g_emptyStr_1667bac;
-        mpCapacity = (wchar16*)(g_emptyStr_1667bac + 2);
+        mpBegin    = (wchar16*)gEmptyString16;
+        mpEnd      = (wchar16*)gEmptyString16;
+        mpCapacity = (wchar16*)(gEmptyString16 + 2);
     }
 };
-struct Str16Vec {
-    Str16* mpBegin;
-    Str16* mpEnd;
-    Str16* mpCapacity;
+struct WStringVector {
+    WString_s00849f70* mpBegin;
+    WString_s00849f70* mpEnd;
+    WString_s00849f70* mpCapacity;
     void Reserve(unsigned count);                          // 0x006953b0
-    void DoDestroyValues(Str16* first, Str16* last);       // 0x0084aad0
+    void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);       // 0x0084aad0
     void push_back()
     {
         if (mpEnd < mpCapacity) {
-            Str16* e = mpEnd;
+            WString_s00849f70* e = mpEnd;
             mpEnd = e + 1;
             if (e) {
-                e->mpBegin    = (wchar16*)g_emptyStr_1667bac;
-                e->mpEnd      = (wchar16*)g_emptyStr_1667bac;
-                e->mpCapacity = (wchar16*)(g_emptyStr_1667bac + 2);
+                e->mpBegin    = (wchar16*)gEmptyString16;
+                e->mpEnd      = (wchar16*)gEmptyString16;
+                e->mpCapacity = (wchar16*)(gEmptyString16 + 2);
             }
         } else {
-            Str16 tmp;
+            WString_s00849f70 tmp;
             VecWStrInsert(mpEnd, &tmp);
         }
     }
@@ -603,15 +604,15 @@ struct DropSource {
     void*  mpUnknown0;      // +0x00
     void*  mHDrop;          // +0x04
 };
-struct FileVec : Str16Vec {
+struct FileVec : WStringVector {
     FileVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~FileVec();
 };
 FileVec::~FileVec()
 {
-    DoDestroyValues(mpBegin, mpEnd);
+    DestroyValues(mpBegin, mpEnd);
     if (mpBegin && ((VecBlockPrefix*)mpBegin)[-1].mField0 != 0)
-        EA_Free2(mpBegin);
+        operator delete[](mpBegin);
 }
 struct FileListMsg : BaseA2 {
     FileVec  mFiles;        // +0x04
@@ -728,19 +729,19 @@ int __cdecl FUN_006b8d60(const char* src, wchar_t* dst, int dstLen)
     if (n == 0) return 0;
     int len = (int)strlen(src);
     n = n - 1;
-    ConvertEncoding6(src, len, 8, dst, &n, 0x10);
+    EA::Text::ConvertEncoding(src, len, 8, dst, &n, 0x10);
     *(uint16_t*)(dst + n) = 0;
     return n;
 }
 
 // @ 0x006b8db0
-int __cdecl FUN_006b8db0(const wchar_t* src, char* dst, int dstLen)
+int __cdecl WideToNarrow(const wchar_t* src, char* dst, int dstLen)
 {
     int n = dstLen;
     if (n == 0) return 0;
     int len = (int)wcslen(src);
     n = n - 1;
-    ConvertEncoding6((const char*)src, len, 0x10, dst, &n, 8);
+    EA::Text::ConvertEncoding((const char*)src, len, 0x10, dst, &n, 8);
     dst[n] = 0;
     return n;
 }
@@ -876,7 +877,7 @@ inline void DivideAxis(AxisVector& v, float length)
     v.z *= inverse;
 }
 // @ 0x006b92d0
-void Basis3::Normalize(const Matrix44Rows& source)
+void Basis3::SetFromMatrix(const Matrix44Rows& source)
 {
     xAxis = source.Row(0);
     yAxis = source.Row(1);
@@ -1248,7 +1249,7 @@ extern "C" void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2
     }
 
     unsigned key[3] = { 0, 0, 0 };
-    SPKeyFromName(key, pName, 0, 0);
+    SPKeyFromName((ResKey *)key, pName, 0, 0);
 
     char conv[12];
     void* r = EA_ConvertToString16Impl(conv, src, 0xffffffff);
@@ -1329,10 +1330,10 @@ bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path
 }
 
 // @ 0x006bbb60
-void __cdecl FUN_006bbb60(void* hwnd, void** ppOut)
+void __cdecl SetDropTargetSlot(void* hwnd, void** ppOut)
 {
     OleInitialize(0);
-    char* q = (char*)EA_New6(0x30, "App", 0, 0, 0, 0);
+    char* q = (char*)operator new[](0x30, "App", 0, 0, 0, 0);
     char* p;
     if (q) {
         *(void**)(q + 0x00)          = &g_vtbl_140a05c;
@@ -1355,7 +1356,7 @@ void __cdecl FUN_006bbb60(void* hwnd, void** ppOut)
 }
 
 // @ 0x006bbbf0
-__declspec(noinline) void __fastcall FUN_006bbbf0(Str16Vec* vec)
+__declspec(noinline) void __fastcall FUN_006bbbf0(WStringVector* vec)
 {
     vec->push_back();
 }
@@ -1371,7 +1372,7 @@ FileListMsg::FileListMsg(DropSource* src)
     for (unsigned i = 0; i < count; ++i) {
         DragQueryFileW(src->mHDrop, i, buf, 0x208);
         FUN_006bbbf0(&mFiles);
-        Str16* last = mFiles.mpEnd - 1;
+        WString_s00849f70* last = mFiles.mpEnd - 1;
         const wchar16* p = buf;
         while (*p)
             ++p;
@@ -1379,16 +1380,17 @@ FileListMsg::FileListMsg(DropSource* src)
         last->assign(buf, buf + len);
     }
 }
+extern "C" char vtbl_cLocaleChangeMessage[];
 
 // @ 0x006bbd80
 FileListMsg* FileListMsg::Destroy(char flags)
 {
-    mFiles.DoDestroyValues(mFiles.mpBegin, mFiles.mpEnd);
+    mFiles.DestroyValues(mFiles.mpBegin, mFiles.mpEnd);
     if (mFiles.mpBegin && ((VecBlockPrefix*)mFiles.mpBegin)[-1].mField0 != 0)
-        EA_Free2(mFiles.mpBegin);
-    *(void**)this = &g_vtbl_13eb918;
+        operator delete[](mFiles.mpBegin);
+    *(void**)this = &vtbl_cLocaleChangeMessage;
     if (flags & 1)
-        EA_Free2(this);
+        operator delete[](this);
     return this;
 }
 

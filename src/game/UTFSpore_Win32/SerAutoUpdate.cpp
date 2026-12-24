@@ -27,19 +27,17 @@ typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void  FUN_00f47380(void* p);                                 // operator delete
-extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
 extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
 // ---- items of slice s00996f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  FUN_00f47380(void* p);                                 // operator delete
-extern "C" void* FUN_011e0744(void* dst, void* src, unsigned n);        // vector<bool>::DoInsertValue
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 extern "C" void* FUN_008de1a0(void);   // 0x8de1a0
 // ---- items of slice s00996f10 end
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_011e0744_(void* a, void* b, int c);
+
 extern "C" const char g_mutexName_1446a78[];
 struct Key3 { unsigned a, b, c; };
 struct KV   { Key3 k; unsigned v; };
@@ -161,7 +159,7 @@ void SerAutoUpdate::ProcessChanges()
 {
     void** first = mListeners.b;
     void** last = mListeners.e;
-    FUN_011e0744_(first, last, (int)((char*)mListeners.e - (char*)last));
+    memcpy(first, last, (int)((char*)mListeners.e - (char*)last));
     mListeners.e = mListeners.e - (last - first);
 
     if (mChanged.count != 0) {

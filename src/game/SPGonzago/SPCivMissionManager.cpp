@@ -3,6 +3,7 @@
 // is not available from a header.  Each function keeps its '// @ 0xVA' marker.
 
 #include "types.h"
+#include "EA/IO/StreamAdapter.h"
 
 #define PV(n) virtual void s##n();
 
@@ -13,7 +14,6 @@ extern char g_vtbl_01478c90[];
 extern char g_str_01581ec8[];
 extern void* g_0169d3cc;                 // 0x00169d3cc
 
-void __cdecl op_delete(void* p);
 void __fastcall base_ctor_00b70820(void* p);
 void __fastcall base_dtor_00b705a0(void* p);
 
@@ -39,7 +39,6 @@ public:
 
 namespace EA { namespace IO {
     bool WriteUint32(void* stream, const void* value, int count, int flags);
-    bool ReadInt32(void* stream, void* value, int count, int flags);
 }}
 
 static __forceinline bool WriteVersion32(void* s, unsigned v)
@@ -103,7 +102,7 @@ cMissionManagerFactory* cMissionManagerFactory::Destroy(unsigned char flags)
     g_0169d3cc = 0;
     base_dtor_00b705a0(this);
     if (flags & 1)
-        op_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -125,7 +124,7 @@ bool cSPCivMissionManager::Read(void* stream)
     cSaveStreamObject* w = ((cSaveStream*)stream)->GetWriter();
     void* s = w->GetStream();
     int value;
-    EA::IO::ReadInt32(s, &value, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)s, &value, 1, 0);
     bool ok = cSPMissionManagerBase::Read(stream);
     cVarListSerializer_s00d00600 ser((char*)this - 8, g_str_01581ec8, 0x1a80d26);
     if (ok && ser.Read(stream))

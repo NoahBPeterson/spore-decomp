@@ -3,6 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace s008cfd50 { struct sfntClass; }
+namespace s008cfd50 { struct sfnt_DirectoryEntry; }
+namespace s008cfd50 { s008cfd50::sfnt_DirectoryEntry * GetTableDirEntry_sfntClass(s008cfd50::sfntClass *, int); }
+namespace s008cfd50 { struct sfntClass; }
+namespace s008cfd50 { unsigned short GetUPEM(s008cfd50::sfntClass *); }
 struct InputStream;
 unsigned int ReadDeltaXYValue(InputStream *, short *, short *);
 struct GlyphClass;
@@ -432,14 +437,12 @@ extern InputStream* New_InputStream2(tsiMemObject_s008c_aba0* mem, InputStream* 
 extern "C" void Seek_InputStream(InputStream* in, uint32 pos) throw(...);                   // 0x008cc580
 extern "C" uint32 Tell_InputStream(InputStream* in) throw(...);                             // 0x008cc5b0
 extern int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
-extern uint8* GetTableDirEntry_sfntClass(T2KSFont* font, uint32 tag);        // 0x008cebe0
 extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d) throw(...); // 0x008b0480
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
 extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...);
 extern "C" void Delete_InputStream(InputStream* in, int* errCode);            // 0x008cc5d0
-extern "C" uint16 GetUPEM(T2KSFont* t);                                       // 0x008ceb70
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 {
@@ -1207,7 +1210,7 @@ InputStream* GetGlyphStream(T2KSFont* font, int glyphIndex, int* len)
 {
     InputStream* stream = 0;
     int length = 0;
-    uint8* dir = GetTableDirEntry_sfntClass(font, 0x676c7966);   // 'glyf'
+    uint8* dir = (uint8 *)(s008cfd50::GetTableDirEntry_sfntClass((s008cfd50::sfntClass *)font, 0x676c7966));   // 'glyf'
     void* sloc = font->sloc;
     if (dir != 0 && sloc != 0 && glyphIndex >= 0 && glyphIndex < font->numGlyphs) {
         uint32 savedPos = Tell_InputStream(font->in);
@@ -1458,7 +1461,7 @@ GlyphClass* BuildGlyphT2KS(T2KSFont* font, GlyphClass* g, int glyphIndex, uint16
         g->ymax = g->ymax << 3;
     }
 
-    int upem = GetUPEM(font) & 0xffff;
+    int upem = s008cfd50::GetUPEM((s008cfd50::sfntClass *)font) & 0xffff;
     uint16 aw = font->GetAdvance(font->userData, glyphIndex);
     int16 ymaxSaved = g->ymax;
     int16 xminSaved = g->xmin;

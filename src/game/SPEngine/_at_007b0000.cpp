@@ -11,6 +11,9 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+int WriteImageFile(char *, void *);
 void operator delete[](void*);  // 0x00f47380
 void ConvertDXT3ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ab0
 void ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ee0
@@ -42,7 +45,6 @@ struct RasterHdr {
 #define FORMAT_DXT3 0x33545844
 #define FORMAT_DXT5 0x35545844
 void __cdecl InitViewportDesc(void* out, void* data, int width, int height, int depth);  // 0x007C5A40
-int  __cdecl WriteImageFile(const char* path, void* desc);                               // 0x007C5F00
 struct D3DSurf;
 struct D3DTex;
 struct D3DTex {                          // IDirect3DTexture9-ish
@@ -122,8 +124,6 @@ virtual void d34();
 virtual void d35();
     virtual void __stdcall CreateOffscreenPlainSurface(int w, int h, unsigned format, int pool, D3DSurf** out, int shared);  // +0x90
 };
-extern D3DDevice* g_d3d9Device;                    // 0x016f89d0
-void __cdecl DoInsertValue(void* dst, void* src, unsigned size);   // 0x011e0744 (memcpy-like)
 struct RasterFace {
     unsigned char  m_format[4];     // +0x00
     unsigned int   m_flags;         // +0x04
@@ -142,7 +142,6 @@ extern "C" const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
 // ---- items of slice s007b19c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern D3DDevice* g_d3d9Device;                    // 0x016f89d0
 extern "C" const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
 
 // @ 0x007b1f40
@@ -203,10 +202,10 @@ void* FUN_007b1f40(RasterHdr* r)
 
             tex->GetSurfaceLevel(r->m_face, 0, &surf);
             surf->GetDesc(&desc);
-            g_d3d9Device->CreateOffscreenPlainSurface(r->m_width, r->m_height, desc.format, 2, &off, 0);
-            g_d3d9Device->GetRenderTargetData(surf, off);
+            reinterpret_cast<D3DDevice*&>(g_d3dDevice)->CreateOffscreenPlainSurface(r->m_width, r->m_height, desc.format, 2, &off, 0);
+            reinterpret_cast<D3DDevice*&>(g_d3dDevice)->GetRenderTargetData(surf, off);
             off->Lock(&lr, 0, 0x10);
-            DoInsertValue(p, lr.bits, r->m_height * lr.pitch);
+            memcpy(p, (const void*)(lr.bits), r->m_height * lr.pitch);
             off->Unlock();
             off->Release();
             surf->Release();
@@ -312,7 +311,7 @@ bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
         struct ViewportDescBuf { unsigned char b0, b1, kind, b3; int w[7]; } desc;
         InitViewportDesc(&desc, dst, (int)pitch, (int)rows, (int)depth);
         desc.kind = (unsigned char)((depth == 8) + 2);
-        bool ok = WriteImageFile(name, &desc) == 0;
+        bool ok = WriteImageFile((char *)name, &desc) == 0;
         operator delete[](dst);
         return ok;
     }
@@ -321,7 +320,7 @@ bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
     struct ViewportDescBuf { unsigned char b0, b1, kind, b3; int w[7]; } desc;
     InitViewportDesc(&desc, src, (int)width, (int)height, (int)depth);
     desc.kind = (unsigned char)((depth == 8) + 2);
-    bool ok = WriteImageFile(name, &desc) == 0;
+    bool ok = WriteImageFile((char *)name, &desc) == 0;
     operator delete[](src);
     return ok;
 }

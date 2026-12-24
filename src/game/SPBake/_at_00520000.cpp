@@ -5,11 +5,13 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "nSPSkinner/cRTTBuffer.h"
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #pragma intrinsic(_InterlockedIncrement)
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 #include "SP/EditorUtils/ExportContainers.h"
+struct Vector3_s0041ddb0;
 int GetSetting8();
 namespace s00736b00 { struct Mesh; }
 namespace s00736b00 { bool GenerateMeshTangents(s00736b00::Mesh *); }
@@ -30,7 +32,7 @@ struct B_004c5e70 {  // defined in SPBake/SmallFunctions.cpp
 };
 namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
 struct ParticleSelectEntry;
-struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+struct ScriptQueueVec {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 void operator delete[](void*);  // 0x00f47380
@@ -172,7 +174,7 @@ struct PoolPtr2 {
     PoolPtr2() : mp(0) {}
     PoolPtr2(const PoolPtr2& o) : mp(o.mp) { if (mp) mp->AddRef(); }
 };
-struct Elem38_s0052_66f0 {                 // 0x38 bytes
+struct cPaintParticleElem {                 // 0x38 bytes
     uint32_t m00;               // +0x00
     Vec2f v04;                  // +0x04
     Vec3f v0c;                  // +0x0c
@@ -181,12 +183,12 @@ struct Elem38_s0052_66f0 {                 // 0x38 bytes
     ObjPtr mpObj;               // +0x2c
     uint32_t m30;               // +0x30
     PoolPtr2 mpPooled;          // +0x34
-    Elem38_s0052_66f0() {}
-    Elem38_s0052_66f0(const Elem38_s0052_66f0& x);            // 0x00527440
-    Elem38_s0052_66f0& operator=(const Elem38_s0052_66f0&);   // 0x005218e0
-    ~Elem38_s0052_66f0();                          // 0x00526660
+    cPaintParticleElem() {}
+    cPaintParticleElem(const cPaintParticleElem& x);            // 0x00527440
+    cPaintParticleElem& operator=(const cPaintParticleElem&);   // 0x005218e0
+    ~cPaintParticleElem();                          // 0x00526660
 };
-Elem38_s0052_66f0* UninitCopy38(Elem38_s0052_66f0* first, Elem38_s0052_66f0* last, Elem38_s0052_66f0* dest);      // 0x005279c0
+cPaintParticleElem* UninitCopy38(cPaintParticleElem* first, cPaintParticleElem* last, cPaintParticleElem* dest);      // 0x005279c0
 template <typename T> struct VectorBase_s0052_66f0 {
     T* mpBegin;
     T* mpEnd;
@@ -221,14 +223,14 @@ template <class Bi1, class Bi2> __forceinline Bi2 copy_backward(Bi1 first, Bi1 l
     bool bIsPod = false;
     return copy_backward_impl(first, last, result);
 }
-struct VectorElem38 : VectorBase_s0052_66f0<Elem38_s0052_66f0> {
-    typedef Elem38_s0052_66f0 value_type;
+struct ParticleVector : VectorBase_s0052_66f0<cPaintParticleElem> {
+    typedef cPaintParticleElem value_type;
     typedef uint32_t size_type;
-    Elem38_s0052_66f0* erase(Elem38_s0052_66f0* first, Elem38_s0052_66f0* last);                                  // 0x005266f0
-    void DoInsertValue(Elem38_s0052_66f0* position, const Elem38_s0052_66f0& value);                   // 0x005267c0
-    void DoInsertValues(Elem38_s0052_66f0* position, size_type n, const Elem38_s0052_66f0& value);     // 0x00527570
-    void insert(Elem38_s0052_66f0* position, size_type n, const Elem38_s0052_66f0& value) { DoInsertValues(position, n, value); }
-    VectorElem38& operator=(const VectorElem38& x);
+    cPaintParticleElem* erase(cPaintParticleElem* first, cPaintParticleElem* last);                                  // 0x005266f0
+    void DoInsertValue(cPaintParticleElem* position, const cPaintParticleElem& value);                   // 0x005267c0
+    void DoInsertValues(cPaintParticleElem* position, size_type n, const cPaintParticleElem& value);     // 0x00527570
+    void insert(cPaintParticleElem* position, size_type n, const cPaintParticleElem& value) { DoInsertValues(position, n, value); }
+    ParticleVector& operator=(const ParticleVector& x);
 };
 struct Elem18 {
     uint32_t data[6];
@@ -249,12 +251,7 @@ struct VectorElem1c : VectorBase_s0052_66f0<Elem1c> {
     VectorElem1c& operator=(const VectorElem1c& x);
 };
 Elem40* UninitCopy40(Elem40* first, Elem40* last, Elem40* dest);      // 0x00528330
-struct VectorElem40_s0052_66f0 : VectorBase_s0052_66f0<Elem40> {
-    typedef Elem40 value_type;
-    typedef uint32_t size_type;
-    VectorElem40_s0052_66f0(const VectorElem40_s0052_66f0& x);                              // 0x00527150
-};
-struct DequeElem48 {
+struct BrushHitDeque {
     Elem40** mpPtrArray;
     uint32_t mnPtrArraySize;
     struct Iterator {
@@ -336,20 +333,20 @@ struct VectorElem40_s0052_7a70 : VectorBase_s0052_7a70<Elem40_s0052_7a70> {
 };
 void* __fastcall FixedAlloc8(void* self, int, uint32_t n, void* first, void* last);  // 0x0056a0e0 (thiscall, ret 0xc)
 void* FixedUninit8(void* first, void* last, void* dest);     // 0x004d0960
-struct FixedVec8_s0052_7a70 {
+struct IntPairVector_s00568d10 {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     Alloc4 mAllocator;
     void* mpInlineBuffer;    // +0x10
-    void* AllocAndCopy8(uint32_t n, void* first, void* last);  // 0x0056a0e0
+    void *AllocCopy(int n, unsigned int first, unsigned int last);  // 0x0056a0e0
     // retail pops three dwords (ret 0xc) but only ever reads [ebp+8] and [ebp+0xc]
     void assign(void* first, void* last, void* unused);   // 0x005283d0
 };
 // ---- items of slice s00527a70 end
 
 // ---- items of slice s005296b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float* Vector3Scale(float* out, float* a, float* b);                   // 0x0041de40
+Vector3_s0041ddb0 *Vector3_Scale(Vector3_s0041ddb0 *out, float const *a, Vector3_s0041ddb0 const *b);                   // 0x0041de40
 // ---- items of slice s005296b0 end
 
 // ---- items of slice s0052a400 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -365,7 +362,6 @@ extern "C" bool  SelectStreams(void* mesh, int, int*, int*, int, int*, int) thro
 extern "C" bool  MatchingIndices(void* mesh, int limit = 0, const int* keys = 0, int* out = 0) throw(...); // 0x0071e230
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
-void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
 struct Raster_s0052a400 {
     int Fill(int);                                                 // 0x011f0000
@@ -379,25 +375,25 @@ struct TexMgr_s0052a400 {
     virtual void v16(); virtual void v17(); virtual void v18();
     virtual void* v19(int, int, void*, int);
 };
-struct cTextureInstance_s0052a400 {
+struct AtomicRefCounted {
     uint32_t pad[2];
     volatile long mRefCount;
-    void Release();                                                // 0x00402420
+    int Release();                                                // 0x00402420
 };
 struct TextureRefLocal_s0052a400 {
-    cTextureInstance_s0052a400* mp;
+    AtomicRefCounted* mp;
     TextureRefLocal_s0052a400() : mp(0) {}
     ~TextureRefLocal_s0052a400() { if (mp) mp->Release(); }
-    void Assign(cTextureInstance_s0052a400* p) {
+    void Assign(AtomicRefCounted* p) {
         if (p != mp) {
-            cTextureInstance_s0052a400* old = mp;
+            AtomicRefCounted* old = mp;
             if (p) _InterlockedIncrement(&p->mRefCount);
             mp = p;
             if (old) old->Release();
         }
     }
-    cTextureInstance_s0052a400* Detach() {
-        cTextureInstance_s0052a400* p = mp;
+    AtomicRefCounted* Detach() {
+        AtomicRefCounted* p = mp;
         mp = 0;
         return p;
     }
@@ -471,7 +467,7 @@ struct PairVec {
     uint32_t mFlags[2];
     void insert(PairIF* position, uint32_t n, const PairIF& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void resize(uint32_t n, const PairIF& value);
+    void resize(unsigned int n, PairIF const &value);
 };
 // ---- items of slice s0052a400 end
 
@@ -812,8 +808,8 @@ PoolPtr::~PoolPtr()
         mp->Release();
 }
 
-static __forceinline Elem38_s0052_66f0* CopyForErase38(
-    Elem38_s0052_66f0* first, Elem38_s0052_66f0* last, Elem38_s0052_66f0* result)
+static __forceinline cPaintParticleElem* CopyForErase38(
+    cPaintParticleElem* first, cPaintParticleElem* last, cPaintParticleElem* result)
 {
     const bool bIsMove = false;
     const bool bCanMemmove = false;
@@ -823,9 +819,9 @@ static __forceinline Elem38_s0052_66f0* CopyForErase38(
 }
 
 // @ 0x005266f0
-Elem38_s0052_66f0* VectorElem38::erase(Elem38_s0052_66f0* first, Elem38_s0052_66f0* last)
+cPaintParticleElem* ParticleVector::erase(cPaintParticleElem* first, cPaintParticleElem* last)
 {
-    Elem38_s0052_66f0* const position = CopyForErase38(last, mpEnd, first);
+    cPaintParticleElem* const position = CopyForErase38(last, mpEnd, first);
     ScratchSlots_s0052_66f0<3>();
     destruct(position, mpEnd);
     mpEnd -= (last - first);
@@ -833,13 +829,13 @@ Elem38_s0052_66f0* VectorElem38::erase(Elem38_s0052_66f0* first, Elem38_s0052_66
 }
 
 // @ 0x005267c0
-void VectorElem38::DoInsertValue(Elem38_s0052_66f0* position, const Elem38_s0052_66f0& value)
+void ParticleVector::DoInsertValue(cPaintParticleElem* position, const cPaintParticleElem& value)
 {
     if (mpEnd != mpCapacity) {
-        const Elem38_s0052_66f0* pValue = &value;
+        const cPaintParticleElem* pValue = &value;
         if (pValue >= position && pValue < mpEnd)
             ++pValue;
-        ::new (mpEnd) Elem38_s0052_66f0(*(mpEnd - 1));
+        ::new (mpEnd) cPaintParticleElem(*(mpEnd - 1));
         ScratchSlots_s0052_66f0<1>();
         copy_backward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
@@ -847,9 +843,9 @@ void VectorElem38::DoInsertValue(Elem38_s0052_66f0* position, const Elem38_s0052
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Elem38_s0052_66f0* const pNewData = DoAllocate(nNewSize);
-        Elem38_s0052_66f0* pNewEnd = UninitCopy38(mpBegin, position, pNewData);
-        ::new (pNewEnd) Elem38_s0052_66f0(value);
+        cPaintParticleElem* const pNewData = DoAllocate(nNewSize);
+        cPaintParticleElem* pNewEnd = UninitCopy38(mpBegin, position, pNewData);
+        ::new (pNewEnd) cPaintParticleElem(value);
         ++pNewEnd;
         pNewEnd = UninitCopy38(position, mpEnd, pNewEnd);
         ScratchSlots_s0052_66f0<30>();
@@ -922,7 +918,7 @@ VectorElem18& VectorElem18::operator=(const VectorElem18& x)
 }
 
 // @ 0x00527110
-void DequeElem48::DoPopFront()
+void BrushHitDeque::DoPopFront()
 {
     FreeNode(mItBegin.mpBegin);
     mItBegin.DoFreeMap((char*)mItBegin.mpCurrentArrayPtr + 4);
@@ -930,7 +926,7 @@ void DequeElem48::DoPopFront()
 }
 
 // @ 0x00527150
-VectorElem40_s0052_66f0::VectorElem40_s0052_66f0(const VectorElem40_s0052_66f0& x)
+VectorElem40::VectorElem40(const VectorElem40& x)
 {
     ScratchSlots_s0052_66f0<15>();
     uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
@@ -941,7 +937,7 @@ VectorElem40_s0052_66f0::VectorElem40_s0052_66f0(const VectorElem40_s0052_66f0& 
 }
 
 // @ 0x00527440
-Elem38_s0052_66f0::Elem38_s0052_66f0(const Elem38_s0052_66f0& x)
+cPaintParticleElem::cPaintParticleElem(const cPaintParticleElem& x)
 : m00(x.m00), v04(x.v04), v0c(x.v0c), v18(x.v18),
       m1c(x.m1c), m20(x.m20), m24(x.m24), m28(x.m28),
       mpObj(x.mpObj), m30(x.m30), mpPooled(x.mpPooled)
@@ -955,7 +951,6 @@ struct C_005218e0 { void FUN_005218e0(unsigned int); };         // 0x005218e0 (E
 extern "C" int __cdecl FUN_005279c0(...);                       // 0x005279c0 (UninitCopy38)
 extern "C" void __cdecl FUN_005287a0(...);                      // 0x005287a0
 extern "C" void __cdecl FUN_00528820(...);                      // 0x00528820
-extern "C" void __cdecl FUN_00f47380(...);                      // 0x00f47380 (operator delete[])
 
 struct D_00527570 { void FUN_00527570(int a4, int a8, int a12); };
 // @ 0x00527570
@@ -1070,7 +1065,7 @@ void D_00527570::FUN_00527570(int a4, int a8, int a12)
         if (v_l304 != 0) {
             if ((int)*(int*)((char*)v_l304 - 4) != 0) {
                 v_l300 = v_l304;
-                FUN_00f47380((unsigned int)v_l300);
+                operator delete[]((void*)((unsigned int)v_l300));
             }
         }
         *(int*)(char*)(int)this = v_l84;
@@ -1197,7 +1192,7 @@ int D_00527c70::FUN_00527c70(int a4)
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
-                    FUN_00f47380((unsigned int)v_l60_g);
+                    operator delete[]((void*)((unsigned int)v_l60_g));
                 }
             }
             *(int*)(char*)(int)this = v_l12_40;
@@ -1311,7 +1306,7 @@ void VectorElem40_s0052_7a70::DoInsertValues(Elem40_s0052_7a70* position, size_t
 }
 
 // @ 0x005283d0
-void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
+void IntPairVector_s00568d10::assign(void* first, void* last, void* unused)
 {
     struct Elem8 { uint32_t a, b; };
     struct H {
@@ -1332,7 +1327,7 @@ void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
             const bool bIsPod = false;
             return CopyImpl(f, l, r);
         }
-        static __forceinline void DoFree(FixedVec8_s0052_7a70* self, void* p, uint32_t) {
+        static __forceinline void DoFree(IntPairVector_s00568d10* self, void* p, uint32_t) {
             if (p && p != self->mpInlineBuffer) {
                 void* q = p;
                 operator delete[](q);
@@ -1342,7 +1337,7 @@ void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
     (void)unused;
     const uint32_t n = (uint32_t)((const Elem8*)last - (const Elem8*)first);
     if (n > (uint32_t)((Elem8*)mpCapacity - (Elem8*)mpBegin)) {
-        void* const pNewData = AllocAndCopy8(n, first, last);
+        void* const pNewData = AllocCopy(n, (unsigned int)first, (unsigned int)last);
         H::Pad10();
         H::Destruct((Elem8*)mpBegin, (Elem8*)mpEnd);
         H::DoFree(this, mpBegin, (uint32_t)((Elem8*)mpCapacity - (Elem8*)mpBegin));
@@ -1436,37 +1431,37 @@ extern "C" float* HSVtoRGB(float* out, float param_2, float param_3) throw(...)
     default: {
         float v[3] = { 1.0f, p, q };
         float result[3];
-        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        H::Copy3(out, (float *)(Vector3_Scale((Vector3_s0041ddb0 *)result, &(*(HSV*)&param_2)[2], (const Vector3_s0041ddb0 *)v)));
         return out;
     }
     case 0: {
         float v[3] = { 1.0f, t, p };
         float result[3];
-        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        H::Copy3(out, (float *)(Vector3_Scale((Vector3_s0041ddb0 *)result, &(*(HSV*)&param_2)[2], (const Vector3_s0041ddb0 *)v)));
         return out;
     }
     case 1: {
         float v[3] = { q, 1.0f, p };
         float result[3];
-        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        H::Copy3(out, (float *)(Vector3_Scale((Vector3_s0041ddb0 *)result, &(*(HSV*)&param_2)[2], (const Vector3_s0041ddb0 *)v)));
         return out;
     }
     case 2: {
         float v[3] = { p, 1.0f, t };
         float result[3];
-        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        H::Copy3(out, (float *)(Vector3_Scale((Vector3_s0041ddb0 *)result, &(*(HSV*)&param_2)[2], (const Vector3_s0041ddb0 *)v)));
         return out;
     }
     case 3: {
         float v[3] = { p, q, 1.0f };
         float result[3];
-        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        H::Copy3(out, (float *)(Vector3_Scale((Vector3_s0041ddb0 *)result, &(*(HSV*)&param_2)[2], (const Vector3_s0041ddb0 *)v)));
         return out;
     }
     case 4: {
         float v[3] = { t, p, 1.0f };
         float result[3];
-        H::Copy3(out, Vector3Scale(result, &(*(HSV*)&param_2)[2], v));
+        H::Copy3(out, (float *)(Vector3_Scale((Vector3_s0041ddb0 *)result, &(*(HSV*)&param_2)[2], (const Vector3_s0041ddb0 *)v)));
         return out;
     }
     }
@@ -1494,12 +1489,12 @@ bool CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float*
     Raster_s0052a400* r = (Raster_s0052a400*)SP_CreateRaster(2, 2, 0, 8, 0x15);
     if (r && r->Fill(0) == 0x10) {
         r->SetMipLevelData(buf, 0);
-        t1.Assign((cTextureInstance_s0052a400*)((TexMgr_s0052a400*)TextureManager())->v19(a, b, r, 0));
+        t1.Assign((AtomicRefCounted*)((TexMgr_s0052a400*)SP::TextureManager())->v19(a, b, r, 0));
     }
     r = (Raster_s0052a400*)SP_CreateRaster(2, 2, 0, 8, 0x15);
     if (r && r->Fill(0) == 0x10) {
         r->SetMipLevelData(DAT_013f1f10, 0);
-        t2.Assign((cTextureInstance_s0052a400*)((TexMgr_s0052a400*)TextureManager())->v19(a, c, r, 0));
+        t2.Assign((AtomicRefCounted*)((TexMgr_s0052a400*)SP::TextureManager())->v19(a, c, r, 0));
     }
     if (out1) *out1 = (int)t1.Detach();
     if (out2) *out2 = (int)t2.Detach();
@@ -1684,7 +1679,7 @@ void PairVec::resize(uint32_t n, const PairIF& value)
         insert(mpEnd, n - size(), value);
         ScratchSlots<6>();
     } else {
-        ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)(mpBegin + n)), (ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd));
+        ((ScriptQueueVec*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)(mpBegin + n)), (ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd));
     }
 }
 
@@ -1893,7 +1888,7 @@ extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int 
     H::InitPV(cand);
 
     for (unsigned p = 0; p < nPoints; ++p) {
-        ((ParticleSelectVector*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
+        ((ScriptQueueVec*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
         Vec3* pt = &pts->ptBegin[p];
         ((::ForceGrid*)src)->Apply((*(Vector3 const*)(pt)), (FieldAccumulator*)(&cand));
         segWeight.resize(segN);
@@ -2177,7 +2172,7 @@ namespace EA {
 template <typename T> class RefCountTemplate_s0052_e1f0 { public:
     RefCountTemplate_s0052_e1f0() : mRefCount(0) {}
     ~RefCountTemplate_s0052_e1f0() {}
-    virtual int AddRef();
+    virtual int AddRef() = 0;
     virtual int Release();
     T mRefCount;
 };
@@ -2185,15 +2180,15 @@ template struct RefCountTemplate_s0052_e1f0<int>;
 namespace Swarm {
 class cIComponent_s0052_e1f0 { public:
     cIComponent_s0052_e1f0() {}
-    virtual void v00();
-    virtual void v01();
-    virtual void v02();
-    virtual void Stop(int immediate);       // +0x0c
+    virtual void v00() = 0;
+    virtual void v01() = 0;
+    virtual void v02() = 0;
+    virtual void Stop(int immediate) = 0;       // +0x0c
 };
 class cComponentBase_s0052_e1f0 : public cIComponent_s0052_e1f0, public RefCountTemplate_s0052_e1f0<int> { public:
     cComponentBase_s0052_e1f0() {}
     virtual ~cComponentBase_s0052_e1f0() {}
-    virtual int AddRef();
+    virtual int AddRef() = 0;
     virtual int Release();
 };
 // @ 0x0052e980
@@ -2232,14 +2227,14 @@ struct cSPVector3_s0052_e1f0 {
     float x, y, z;
     cSPVector3_s0052_e1f0(const ColorRGB_s0052_e1f0& c) : x(c.r), y(c.g), z(c.b) {}
 };
-class cRTTBuffer_s0052_e1f0 { public:
+} using namespace ::nSPSkinner; class D_005292d0 { public:
     bool Begin();                                   // 0x00528e90
     void SetClearColor(const cSPVector3_s0052_e1f0& color, float alpha);   // 0x005292d0
     void BeginDraw();                               // 0x00529bf0
-};
+}; namespace nSPSkinner { using ::D_005292d0;
 class cPaintMaterial_s0052_e1f0 : public EA::RefCountTemplate_s0052_e1f0<int> { public:
     uint32_t pad08[2];
-    cRTTBuffer_s0052_e1f0* mComponents[3];     // +0x10
+    D_005292d0* mComponents[3];     // +0x10
     uint32_t mDimension;            // +0x1c
     float mGlossFactor;             // +0x20
     float mPhongFactor;             // +0x24
@@ -2273,7 +2268,7 @@ class cSPSkinPaintClearEffect_s0052_e1f0 : public EA::Swarm::cComponentBase_s005
     virtual void Unbind(void* a);
     virtual void Start(void* a);
     virtual void Update(void* a, void* b, void* c);
-    virtual void Stop(int immediate);
+    virtual void Stop(int immediate) = 0;
 };
 
 // @ 0x0052e520
@@ -2355,3 +2350,7 @@ void cSPSkinPaintClearEffect_s0052_e1f0::Update(void* a, void* b, void* c)
 signed char DAT_013f18d0[3] = { 1, 1, -2 };  // 0x013f18d0
 signed char DAT_013f18d8[3] = { 2, -1, -1 };  // 0x013f18d8
 uint8_t DAT_013f1f10[64] = { 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127 };  // 0x013f1f10
+
+// Globals this file owns
+int g_15deff0;   // 0x015deff0
+int g_15deff4;   // 0x015deff4

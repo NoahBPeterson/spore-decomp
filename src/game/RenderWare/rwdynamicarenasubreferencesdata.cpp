@@ -10,7 +10,7 @@ struct RwArenaSubrefsData
 	void growRec(unsigned int requested);   // 0x011eb1d0
 	void growDict(unsigned int requested);  // 0x011eb2f0
 	int* ctor(int arg);                     // 0x011eb410
-	unsigned int addNew();                  // 0x011eb490
+	unsigned int AddNewSubreference();                  // 0x011eb490
 };
 
 // A growable table whose storage comes from an arena allocator. Growing takes the
@@ -141,7 +141,7 @@ struct ArenaSubreferences
 	RwArenaTable<SubrefDictEntry> mDictionary;   // +0x20
 };
 
-unsigned int RwArenaSubrefsData::addNew()
+unsigned int RwArenaSubrefsData::AddNewSubreference()
 {
 	ArenaSubreferences& self = *(ArenaSubreferences*)this;
 	const unsigned int index = self.mRecords.Append(SubrefRecord());

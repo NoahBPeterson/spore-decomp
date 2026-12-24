@@ -3,7 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "SP/Accessor.h"
-#include "EA/Allocator/GlobalOperators.h"
+#include <stddef.h>
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include <new>
@@ -50,6 +51,19 @@ typedef SP::cThumbnailManager::cGameThumbJobInfo cGameThumbJobInfo;
 #include "rw/graphics/GlobalState.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cIModelManager.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* const kRefCountBaseVtbl[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern "C" char g_13ec458[];
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
+namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }
+extern float const g_13ec4b8;
+namespace SP { void* ThumbnailManager(); }
+namespace SP { extern "C" cIGraphicsSystem* GraphicsSystem_0067dda0(); }
+void FUN_00777ae0(unsigned short, void*, char);
+extern int gRS_Mode;
+extern const float kFloatHundredth;
+extern "C" unsigned int g_16f9218;
 void pushShaderDataNull();
 void FUN_00777c10();  // 0x00777c10
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
@@ -107,8 +121,7 @@ struct D2890 : B2890 {
     virtual int AddRef();
     virtual ~D2890();
 };
-extern void* g_vtblB2900;                           // 0x13ef094
-struct B2900 { virtual int AddRef(); virtual int Release(); ~B2900() { *(void**)this = &g_vtblB2900; } };
+struct B2900 { virtual int AddRef(); virtual int Release(); ~B2900() { *(void**)this = &(*(void**)kRefCountBaseVtbl); } };
 struct D2900 : B2900 {
     char pad[0x20];
     void* mObj;                                     // +0x24
@@ -136,7 +149,6 @@ struct PropList {
     virtual void v8();
     virtual bool v9(int hash, PropHandle** out);    // +0x24
 };
-extern PropList* g_sAppProperties;                  // 0x015FD918
 struct W3a30 {
     char pad[0x3c];
     void set(int idx, float* v);
@@ -152,8 +164,6 @@ struct W39d0 {
 
 // ---- items of slice s007b3a70 begin
 extern int   g_renderFlags;      // 0x16fa38c
-extern int   g_activeTexStage;   // 0x016f9218
-extern int   g_activeBlendMode;  // 0x016f923c
 extern float g_halfTexelOffsetX; // 0x016077c4
 extern float g_halfTexelOffsetY; // 0x016077c8
 extern float g_unitScale;        // 0x01485720 (1.0f)
@@ -196,7 +206,6 @@ struct IMaterialMgr {
     virtual void slot_8(); virtual void slot_9();
     virtual void* GetMaterial(int id);                                        // +0x28
 };
-int   GetTextureProvider();   // 0x0067dda0
 void  BeginThumbRenderPass(); // 0x00761dc0
 void* MaterialManager();
 bool  AllocDynamicVertices(int primType, int count, void** out, void* state); // 0x006ddcc0
@@ -337,9 +346,6 @@ struct Blitter {                    // FUN_0067dda0
     virtual void v11();
     virtual void Blit(int a, int b, int c);                                 // +0x30
 };
-TargetFactory* GetTargetFactory();  // 0067dd60
-SizeSource* GetSizeSource();        // 0067ddb0
-Blitter* GetBlitter();              // 0067dda0
 struct RtParams {
     char pad0[0x0c];
     int f0c, f10;
@@ -364,10 +370,10 @@ static __forceinline void UploadTargetA(TargetObj* obj)
         int wh[2];
         wh[0] = -1;
         wh[1] = -1;
-        GetSizeSource()->GetSize(wh);
-        GetBlitter()->Blit(wh[0], wh[1], (int)info.data);
+        ((SizeSource*)::SP::ThumbnailManager())->GetSize(wh);
+        ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.data);
         if (!(obj->flags & 1))
-            GetTargetFactory()->Register(obj);
+            ((TargetFactory*)::SP::TextureManager())->Register(obj);
         obj->tex->Unlock(&info);
     }
 }
@@ -379,8 +385,8 @@ static __forceinline void UploadTargetB(TargetObj* obj)
         int wh[2];
         wh[0] = -1;
         wh[1] = -1;
-        GetSizeSource()->GetSize(wh);
-        GetBlitter()->Blit(wh[0], wh[1], (int)info.data);
+        ((SizeSource*)::SP::ThumbnailManager())->GetSize(wh);
+        ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.data);
         t->Unlock(&info);
     }
 }
@@ -579,15 +585,7 @@ struct cFrustumCull {
     void Setup(const float* viewProj);                          // 006ffe00
     unsigned FrustumTestSphere(const float* a, const float* b, int c);   // 00700120
 };
-struct FitViewer {
-    char pad0[0xc0];
-    float viewProj[16];             // +0xc0
-    void SetFov(float f);           // 007c4b50
-    void SetXForm(XForm* x);        // 007c40f0
-    void SetViewAngleY(float a);    // 007c53d0
-    void SetNear(float n);          // 007c4ba0
-    void ApplyXForm(XForm* x);      // 007c4d00
-};
+typedef ::SP::cViewer FitViewer;
 struct FitScene {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
@@ -610,7 +608,6 @@ struct FitApp {
     virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19();
     virtual FitDevice* GetDevice();                         // +0x50
 };
-FitApp* GetApp();                   // 0067dd10 (SP::App)
 extern const Matrix3 g_identityBasis;       // 01635788
 struct Mat16 { float m[16]; };
     void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
@@ -622,12 +619,10 @@ extern float g_1485720;
 int g_16f8b10[16];
 extern int g_16f8c70[16];
 float kAvoidDistanceScale = 0.9f;                              // 0x013ec4b4
-extern float kVectorEpsilon;                                   // 0x013ec4b8
 float kFitPaddingScale = 0.010000001f;                                 // 0x0140ffc8
-extern float kFitNearPlane;                                    // 0x013eb960
 float kMaxFitIterations = 5000.0f;                                // 0x0140f7ac
 extern float kHalf;                                            // 0x01471064
-struct Tgt3; struct Tgt3Q; struct Tgt3P; struct cViewer_s007b_6570;
+struct Tgt3; struct Tgt3Q; struct Tgt3P; typedef ::SP::cViewer cViewer_s007b_6570;
 struct GfxA {
     virtual void v00();
     virtual void v01();
@@ -926,30 +921,9 @@ struct Obj0c {
     virtual void f3(int a, int b, void* p, int d);
 };
 struct ViewerRef { int viewer; int z0, z1, z2; };      // {viewer,0,0,0} context handed to job callbacks
-struct cViewer_s007b_6570 {
-    char pad0[0xc0];
-    float viewProj[16];                    // +0xc0
-    void Copy(int a, int b, int c);        // 0x7c50b0
-    void F4b50(float v);                   // 0x7c4b50
-    void SetRaster(const int* r, int a);   // 0x7c4be0
-    void F3c20(const float* v);            // 0x7c3c20
-    void F3c50(int a);                     // 0x7c3c50
-    void F4a60(int* rect);                 // 0x7c4a60
-    bool Update();                         // 0x7c4fd0
-    void F3c10();                          // 0x7c3c10
-    void SetViewAngleY(float a);           // 0x7c53d0
-    void F40f0(void* xf);                  // 0x7c40f0
-    void F4d00(void* xf);                  // 0x7c4d00
-    float F40a0();                         // 0x7c40a0
-    void F4ba0(float a);                   // 0x7c4ba0
-};
-GfxA*      __cdecl Gfx_67dd40();
-GfxB*      __cdecl Gfx_67ddb0();
-void*      __cdecl Gfx_67dda0();
-App*       __cdecl SP_App();                 // 0x67dd10
+typedef ::SP::cViewer cViewer_s007b_6570;
 
 Mgr67dd50* __cdecl Mgr_67dd50();
-void __cdecl shader(int id, const void* data, int on);   // 0x777ae0
 struct AtomicInt32 {
     volatile long mn;
     void Set(long v) { _InterlockedExchange(&mn, v); }
@@ -1039,14 +1013,13 @@ struct ItemList2 {
     void Other();
     void Fn(int a, int b, int c, int d);
 };
-void __cdecl operator_delete__(void* p) throw();     // 0xf47380
 struct IRef2 { virtual void s0(); virtual void s1(); virtual void Release2(); };
 struct VBase {
     IRef2** mBegin;
     IRef2** mEnd;
     ~VBase() {
         if (mBegin && ((int*)mBegin)[-1])
-            operator_delete__(mBegin);
+            operator delete[](mBegin);
     }
 };
 struct ReleaseRefVector : VBase {
@@ -1068,7 +1041,7 @@ struct Str16 {
     unsigned short* mCap;
     ~Str16() {
         if ((((int)mCap - (int)mBegin) & ~1) > 2 && mBegin)
-            operator_delete__(mBegin);
+            operator delete[](mBegin);
     }
 };
 struct Base0 {
@@ -1130,7 +1103,7 @@ FitMatrix3& FitMatrix3::Assign(const FitMatrix3& m)
         *(const ::rw::math::fpu::Matrix33Template<float, 0>*)&m);
     return *this;
 }
-struct FitXForm {                                     // flags, change counter, position, scale, basis
+struct XForm2 {                                     // flags, change counter, position, scale, basis
     unsigned short flags;                             // +0
     unsigned short rev;                               // +2
     FitVec3 pos;                                      // +4
@@ -1197,21 +1170,9 @@ struct __declspec(align(16)) RenderRwMatrix {
 extern const RenderMatrix3 g_identityBasisRender; // 0x01635788
 extern const RenderVec3 g_defaultPos;             // 0x01635648
 inline float DegreesToRadians(float degrees) { return degrees * g_Pi * g_OneOver180; }
-void SetShaderData(int index, uint32_t value, int flag);                 // 0x00777ae0
 void SphericalFromCartesian(RenderVec3 pos, float* theta, float* phi, float* radius); // 0x007b2600
 RenderVec3 OrthogonalVector(const RenderVec3& v);                          // 0x006985b0
-struct RenderViewer7ac0 {
-    void SetRaster(int* handle, bool setViewport);                       // 0x007c4be0
-    void SetClearColor(const cSPVector4* color);                         // 0x007c3c20
-    void SetClearFlags(int flags);                                       // 0x007c3c50
-    void SetNear(float n);                                               // 0x007c4ba0
-    void SetFar(float f);                                                // 0x007c4bc0
-    void SetXForm(RenderXForm* x);                                       // 0x007c40f0
-    void ApplyXForm(RenderXForm* x);                                     // 0x007c4d00
-    void SetCameraToWorldFromBasis(RenderRwMatrix* m);                   // 0x007c4d20
-    void SetViewportRectArgs(unsigned short x, unsigned short y,
-                             unsigned short w, unsigned short h);        // 0x007c5310
-};
+typedef ::SP::cViewer RenderViewer7ac0;
 struct RenderInfo {
     RenderViewer7ac0* viewer;
     int a, b, c;
@@ -1242,9 +1203,6 @@ struct IBlitter {                   // 0x0067dda0
     PV8 PV
     virtual void MeasureSomething(int w, int h, int* o0, int* o1, int* o2, int* o3); // +0x24
 };
-IRasterSource* GetRasterSource();   // 0x0067dd40
-ICapture* GetCapture();             // 0x0067ddb0
-IBlitter* GetRenderBlitter();       // 0x0067dda0
 struct BehaviorMessage {
     virtual int slot_0();
     virtual int AddRef();           // +4
@@ -1283,14 +1241,11 @@ struct RenderPropertyList {
     PV8 PV2
     virtual RenderProperty* GetProperty(uint32_t id);                    // +0x28
     int GetIntProperty(uint32_t id);                                     // 0x006a2660
-    bool GetBoolProperty(uint32_t id);                                   // 0x006a25a0
-    void SetBoolProperty(uint32_t id, bool value);                       // 0x006a17e0
 };
 int RenderPropertyList::GetIntProperty(uint32_t id)
 {
     return ((const ::SP::cDirectPropertyList*)this)->GetIntProperty(id);
 }
-extern RenderPropertyList* g_sAppPropertiesRender; // 0x015fd918
 static __forceinline const float* GetVector3Value(RenderProperty* p)
 {
     unsigned short type = p->type;
@@ -1412,12 +1367,7 @@ struct cFilterRes {
     char md8;
     cFilterRes* Ctor();
 };
-struct cViewer_s007b_87f0 {
-    char pad[0x174];
-    cViewer_s007b_87f0();                          // 007c3f70
-    void Init(int);                     // 007c4dd0
-    void Fn3cc0(int);                   // 007c3cc0
-};
+typedef ::SP::cViewer cViewer_s007b_87f0;
 static __forceinline cViewer_s007b_87f0* NewViewer()
 {
     return new ("Graphics", 0, 0, 0, 0) cViewer_s007b_87f0();
@@ -1505,15 +1455,7 @@ struct cCSAJobParams {
     void* m54;                          // +0x54
 };
 struct cTileSink { char pad[0xc]; int** mpData; void Flush(int, int, void*, int);   /* 007b49f0 */ };
-struct cTileViewer {
-    void Copy(int, int, int);                       // 007c50b0
-    void Fn3c20(void*);                             // 007c3c20
-    void Fn40c0(float*, float*);                    // 007c40c0
-    void Fn4b00(float, float);                      // 007c4b00
-    void SetPos(float, float);                      // 007c4ad0
-    void SetRaster(void*, int);                     // 007c4be0
-    void Fn3c50(int);                               // 007c3c50
-};
+typedef ::SP::cViewer cTileViewer;
 struct cImageObj {
     virtual void AddRef();
     virtual void Release();
@@ -1528,7 +1470,6 @@ struct WStr {
 };
 void  WStr_Format(WStr*, const wchar_t*, ...);                // 0041e050
 void* GetRTTManager();                                        // 0067dda0
-void* GetRenderer();                                          // 0067dd50
 void* GetResourceMan();                                       // 0067dcd0
 void  AsyncSave(cImageObj*, void*, int, ResKey*);             // 006b4b60
 struct cCSAThumbnailJob {
@@ -1610,7 +1551,6 @@ struct AmbOccMessageServer {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
     virtual void Send(int id, AmbOccBehaviorMessage* msg, int a); // +0x14
 };
-extern "C" AmbOccMessageServer* __cdecl GetAmbOccMessageServer(); // 0x0067dcc0
 struct AmbOccThumbnailMgr {
     char reserved[0x10c8];
     AmbOccModelObj*    mModel;        // +0x10c8
@@ -1658,9 +1598,7 @@ struct DilatePropertyList {
     virtual void slot_2(); virtual void slot_3(); virtual void slot_4(); virtual void slot_5();
     virtual void slot_6(); virtual void slot_7(); virtual void slot_8(); virtual void slot_9();
     virtual DilateProperty* GetProperty(uint32_t id);          // slot 10 (+0x28)
-    bool GetDescription(uint32_t id);                          // 0x6a25a0
 };
-extern DilatePropertyList* g_sAppPropertiesDilate;             // 0x15fd918
 struct DilatePostMsg;
 struct DilateFilterChain;
 struct IDilateLayerMgr {
@@ -1690,7 +1628,6 @@ struct IDilateRttMgr {
     virtual void slot_51(); virtual void slot_52(); virtual void slot_53(); virtual void slot_54(); virtual void slot_55();
     virtual void GetRectE0(SP::cRenderTargetRectID* out, int index); // slot 56 (+0xe0)
 };
-IDilateRttMgr* __cdecl GetDilateRttMgr();                      // 0x67dd40
 struct DilateChainBaseA {
     virtual int AddRef();
     virtual int Release();
@@ -1905,24 +1842,7 @@ struct cTextureInstance {                          // refcount at +8, non-virtua
             mRefCount.GetValue();
     }
 };
-struct cViewer_s007b_ced0 {
-    void FUN_007c3ba0()                            // 0x007c3ba0
-    {
-        ((::SP::cViewer*)this)->Shutdown();
-    }
-    void FUN_007c4000();                           // 0x007c4000
-    void Copy(const cViewer_s007b_ced0* src, int a, int b);   // 0x007c50b0 (SP::cViewer::Copy)
-    void SetClearColor(const Vec4_s007b_ced0& c);            // 0x007c3c20
-    void Flush(int mode);                          // 0x007c3c50
-    void SetRaster(const RectID* r, int a);        // 0x007c4be0
-    void GetViewWindow(float* a, float* b)        // 0x007c40c0
-    {
-        ((::SP::cViewer*)this)->GetViewWindow(a, b);
-    }
-    void SetViewWindow(float a, float b);          // 0x007c4b00
-    void SetViewOffset(float a, float b);          // 0x007c4ad0
-    void SetViewportRect(int x, int y, int w, int h);   // 0x007c5310
-};
+typedef ::SP::cViewer cViewer_s007b_ced0;
 struct DrawCtx {                                   // argument 3 of DrawLayer
     cViewer_s007b_ced0* viewer;
     int a, b, c;
@@ -2110,14 +2030,10 @@ struct cThumbnailManager_s007b_ced0 {
     char pad[0x10d0];
     bool mCurrentlyCapturingAO;                    // +0x10d0
 
-    void DilateWithoutAODone(DilateMsg* msg);  // 0x007bd4c0 (cThumbnailManager::DilateWithoutAODone)
+    void DilateWithoutAODone(DilateMsg *msg);  // 0x007bd4c0 (cThumbnailManager::DilateWithoutAODone)
     void DilateWithoutAOStart(struct DilateReq_s007b_ced0* req);                // 0x007bced0
 };
 void operator delete(void* p);                                                         // 0x00f47380
-struct cPropertyList_s007b_ced0 {
-    bool GetDescription(unsigned id);                          // 0x006a25a0
-};
-extern cPropertyList_s007b_ced0* sAppProperties_s007b_ced0;                          // 0x015fd918
 struct IMgr_s007b_ced0 {                                                  // 0x0067dd50
 virtual void s00();
 virtual void s01();
@@ -2211,7 +2127,6 @@ virtual void s54();
 virtual void s55();
     virtual void GetRectE0(RectID* out, int index);            // +0xe0
 };
-IRtt_s007b_ced0* __cdecl GetRtt_s007b_ced0();                                        // 0x0067dd40
 struct cJobPostFilter_s007b_ced0 {
     virtual int AddRef();                          // +0x00
     virtual int Release();                         // +0x04
@@ -2274,10 +2189,10 @@ struct cJobPostFilter_s007b_ced0 {
     {
         if (mInitialized) {
             if (mViewer) {
-                mViewer->FUN_007c3ba0();
+                mViewer->Shutdown();
                 cViewer_s007b_ced0* v = mViewer;
                 if (v) {
-                    v->FUN_007c4000();
+                    v->~cViewer();
                     operator delete(v);
                 }
                 mViewer = 0;
@@ -2334,14 +2249,7 @@ float g_fVecX = 0.0f;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
 struct Vec3_s007b_de20 { float x, y, z; Vec3_s007b_de20(const float& a, const float& b, const float& c) { x = a; y = b; z = c; } Vec3_s007b_de20() {} };
-struct cViewer_s007b_de20
-{
-    uint32_t pad[0x5d];
-    cViewer_s007b_de20();             // 0x7c3f70
-    ~cViewer_s007b_de20();            // 0x7c4000
-    void Shutdown();       // 0x7c3ba0
-    void Init(int arg);    // 0x7c4dd0
-};
+typedef ::SP::cViewer cViewer_s007b_de20;
 struct cMessageServer
 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -2383,7 +2291,6 @@ struct cSporeManager2  // FUN_0067dd50's return value: slot 30 (0x78) takes the 
     virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void Dispatch(void* handle);  // slot 30
 };
-cSporeManager1* GetManager1();        // 0x67dd40
 cSporeManager2* GetManager2();        // 0x67dd50
 template <class T> struct RefPtrL  // an AutoRefCount-style local
 {
@@ -2534,7 +2441,7 @@ bool cThumbnailManager_s007b_de20::Shutdown()
         ms->UnregisterHandler(static_cast<IHandler*>(this), 0x7b240a0, -10000);
         ms->UnregisterHandler(static_cast<IHandler*>(this), 0x238de9c, -10000);
     }
-    GetManager1()->Flush();
+    ((cSporeManager1*)::SP::GraphicsSystem())->Flush();
 
     if (mSplatterViewer)
     {
@@ -2774,8 +2681,6 @@ struct cPaletteRequest
     float m4c;             // +0x4c
     float m50;             // +0x50
 };
-struct cPropertyList_s007b_de20 { bool GetDescription(unsigned id); };  // 0x6a25a0
-extern cPropertyList_s007b_de20* g_sAppProperties_s007b_de20;                       // [0x15fd918]
 struct cPaletteImageRequest
 {
     uint32_t pad00[2];
@@ -2802,7 +2707,6 @@ struct DoneMsg {
     char pad2[4];
     void* mJob;                                                // +0x18
 };
-extern wchar_t g_emptyString16[];                                // 0x01667bac
 extern const wchar_t g_thumbNameFmt[];                           // 0x013f5c04
 struct RectID_s007b_edb0 { int mPageID; int mAllocID; bool IsValid() const { return mAllocID != -1; } };
 struct cRTTManager_s007b_edb0;
@@ -2823,7 +2727,6 @@ virtual void v0c();
     virtual void v10();
     virtual void Free(int page, int alloc);                   // +0x14
 };
-void* __cdecl FUN_0067dda0_s007b_edb0();
 struct DoneMsg_s007b_edb0 {
     char pad0[8];
     int m8;                                                    // +0x08
@@ -2887,10 +2790,6 @@ struct SetterBlock {
 };
 struct Vec4f { float x, y, z, w; Vec4f(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} };
 struct ScreenDims { int width, height; };
-struct cPropertyList_s007b_edb0 {
-    bool GetDescription(unsigned id);  // 0x006a25a0 (cPropertyList::GetDescription)
-};
-extern cPropertyList_s007b_edb0* gAppProperties;                            // 0x015fd918
 struct cRTTManager_s007b_edb0 {
 virtual void r0();
 virtual void r1();
@@ -2957,7 +2856,6 @@ struct cRenderer {
 #undef PV
 };
 cSporeManager2_s007b_edb0* GetSporeManager2();     // 0x0067dd50
-cRenderer*      GetRenderer_s007b_edb0();          // 0x0067dd40
 struct Ref0 { virtual int AddRef(); virtual int Release(); };
 struct Ref1 { virtual void rDummy(); virtual int AddRef(); virtual int Release(); };
 struct Base2 { virtual void bDummy(); };    // secondary vptr at +4
@@ -2988,7 +2886,7 @@ struct cThumbJob : Ref1 {
     cThumbJob() : m04(0), m08(-1), m0c(-1), m10(-1), m14(-1), m18(-1), m1c(-1),
                   m20(0), m24(0), m28(0), m2c(0), m30(0), m34(0), m38(0), m3c(false),
                   m40(0), m50(0), m54(0)
-    { mName.begin = g_emptyString16; mName.end = g_emptyString16; mName.capEnd = g_emptyString16 + 2; }
+    { mName.begin = gEmptyString16; mName.end = gEmptyString16; mName.capEnd = gEmptyString16 + 2; }
 };
 struct cThumbEffect_s007b_edb0 : Ref0, Base2 {
 virtual void e2();
@@ -3070,8 +2968,6 @@ extern int32_t  g_transformType;                       // 0x16f96a0
 extern void*    g_currentTransform;                    // 0x16fa380
 extern __declspec(align(16)) float g_transformBuffer[16]; // 0x16fa4f0
 extern uint32_t g_renderStateDirty;                    // 0x16fa38c
-extern int32_t  g_activeTexStageAO;                    // 0x16f9218
-extern int32_t  g_activeBlendModeAO;                   // 0x16f923c
 extern "C" void SetBlendMode(int);                     // 0x011f1340
 extern "C" void __fastcall PushShaderDataState(void* state); // 0x007789d0
 extern "C" void StreamMeshToRw(void*, void*, void*, void*, int, void*); // 0x0072ace0
@@ -3081,12 +2977,7 @@ struct IntMap {                                        // 0x18 bytes
     int m00, m04, m08, m0C, m10, m14;
     int& operator[](const int* key);                   // 0x004210f0
 };
-struct RenderViewer {
-    void SetRaster(RectID* rect, bool flag);           // 0x007c4be0
-    bool Update();                                     // 0x007c4fd0
-    void Clear(int flags);                             // 0x007c3c50
-    void FlushEnd();                                   // 0x007c3c10
-};
+typedef ::SP::cViewer RenderViewer;
 struct MeshStreamEntry {                               // 0x38 bytes
     int   mField00;                                    // +0x00
     float mTranslation[3];                             // +0x04
@@ -3137,14 +3028,7 @@ inline float InvLength(float x, float y, float z) { float l2 = x * x + y * y + z
 __declspec(align(16)) struct CameraMatrix { cSPVector4 mUp, mRight, mBack, mPosition; };
 cSPVector3 OrthogonalVector(const cSPVector3& v);              // 0x006985B0 (cdecl)
 extern const cSPVector3 kAODirections[];                       // 0x0155BBD8
-struct cAOViewer {
-    void SetClearColor(const cSPVector4* color);               // 0x007C3C20
-    void SetRenderMode(int mode, int flags);                   // 0x007C3CE0
-    void SetNearPlane(float n);                                // 0x007C4BA0
-    void SetFarPlane(float f);                                 // 0x007C4BC0
-    void SetCameraTransform(const CameraMatrix* m);            // 0x007C4D20
-    void SetViewWindow(float w, float h);                      // 0x007C5440
-};
+typedef ::SP::cViewer cAOViewer;
 }
 namespace AO {
 struct IRenderTargetManager {
@@ -3284,7 +3168,6 @@ struct IPropManager {
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyListPtr& dst); // +0x2C
 };
 IPropManager* PropertyManager();                               // 0x0067DE30
-void* AllocGraphics(size_t size, const char* name, int a, int b, int c, int d); // 0x00F473A0
 
 IPropManager* PropertyManager()
 {
@@ -3413,7 +3296,7 @@ inline void GetPropInt(PropertyList* pl, uint32_t id, int& dst)
 }
 inline void* operator new(size_t size, const char* name, int a, int b, int c, int d)
 {
-    return AO::AllocGraphics(size, name, a, b, c, d);
+    return ::operator new[](size, name, a, b, (const char*)c, d);
 }
 // ---- items of slice s007bfaa0 end
 
@@ -3444,7 +3327,6 @@ struct RefCountVBase {
     RefCountVBase() : mnRefCount(0) {}
     virtual ~RefCountVBase() {}
 };
-void __cdecl SpFree(void* p) throw();                               // 0xf47380
 struct RefVec_s007c_0780 {                     // dtor out of line (0x41eb80)
     void* mpBegin; void* mpEnd; void* mpCapacity; unsigned mA0, mA1;
     RefVec_s007c_0780() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
@@ -3458,12 +3340,12 @@ struct Elem24Vec {                  // dtor out of line (0x421230)
 struct FreeVec {                    // inlined dtor: free the buffer
     void* mpBegin; void* mpEnd; void* mpCapacity; unsigned mA0, mA1;
     FreeVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~FreeVec() throw() { if (mpBegin) SpFree(mpBegin); }
+    ~FreeVec() throw() { if (mpBegin) operator delete[](mpBegin); }
 };
 struct PoolVec {                    // inlined dtor: free non-pool blocks only
     void* mpBegin; void* mpEnd; void* mpCapacity; unsigned mA0, mA1;
     PoolVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~PoolVec() throw() { if (mpBegin && ((int*)mpBegin)[-1] != 0) SpFree(mpBegin); }
+    ~PoolVec() throw() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct IPtr60 { virtual void s0(); virtual void s1(); };
 struct IPtr90 { virtual void s0(); virtual void s1(); virtual void s2(); };
@@ -3516,10 +3398,6 @@ struct Xform {
         mScale = kOne;
         mBasis.Assign(kMat3Src);
     }
-};
-struct cSplatViewer {
-    void SetBasis(Xform* x);                                    // 0x007C4D00
-    void SetRenderMode(int mode, int flags);                    // 0x007C3CE0
 };
 struct XformSource { void GetXform(Xform* out); };              // 0x007C40F0 (thiscall, ret 4)
 struct IScene {
@@ -3683,14 +3561,14 @@ struct cSplatJob {
     char reserved04[0x90 - 0x04];
     DrvPtr mEffect;                                             // +0x90
     void Reset();                                               // 0x007B39D0
-    void Init(int c1, int c2, int c3, int c4, int c5, const SP::cRenderTargetRectID* c6, cSplatViewer* viewer, int c8,
+    void Init(int c1, int c2, int c3, int c4, int c5, const SP::cRenderTargetRectID* c6, SP::cViewer* viewer, int c8,
               cSplatFilterChainJob* chain);                     // 0x007C1B70 (ret 0x24)
 };
 struct cThumbnailManagerSplat {
     char reserved0[0x78];
-    cSplatViewer* mSplatterViewer;                              // +0x78
-    cSplatViewer* mBakeInfoSplatterViewer;                      // +0x7C
-    cSplatViewer* mNMapSpecSplatterViewer;                      // +0x80
+    SP::cViewer* mSplatterViewer;                              // +0x78
+    SP::cViewer* mBakeInfoSplatterViewer;                      // +0x7C
+    SP::cViewer* mNMapSpecSplatterViewer;                      // +0x80
     char reserved84[0x10e4 - 0x84];
     cSplatJob* mJob0;                                           // +0x10E4
     cSplatJob* mJob1;                                           // +0x10E8
@@ -3742,8 +3620,6 @@ __declspec(noinline) void cThumbnailManager::cJobPostFilter::SetOverrideViewport
 {
     mViewX = x; mViewY = y; mViewW = w; mOverrideViewport = true; mViewH = h; mQuadrant = q;
 }
-cTextureManager* TextureManager();                                             // 0x0067dd60
-cRenderer* Renderer();                                                         // 0x0067dd40
 struct GraphicsSystemSlot57 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -3766,7 +3642,6 @@ static inline void Renderer_GetCurrentRenderTarget(cRenderer* r, cRenderTargetRe
 {
     reinterpret_cast<GraphicsSystemSlot57*>(r)->GetCurrentRenderTarget(out);
 }
-void* AllocGraphics(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 }
 // ---- items of slice s007ba350 end
 
@@ -3813,13 +3688,13 @@ struct XformVector {
 }
 namespace SPL {
 struct SplatParams {
-    struct V {
+    struct IntPairVector_s00568d10 {
         void* mpBegin;      // +0x00
         void* mpEnd;        // +0x04
         void* mpCapacity;   // +0x08
         int   mAlloc0;      // +0x0c
         int   mAlloc1;      // +0x10
-        V& operator=(const V& rhs);                     // 0x004269B0
+        IntPairVector_s00568d10& operator=(const IntPairVector_s00568d10& rhs);                     // 0x004269B0
     } mVec;                 // +0x00
     bool mFlag;             // +0x14
 };
@@ -4193,9 +4068,8 @@ inline cFilterRes_s007c_13f0* NewFilterRes()
 // ---- items of slice s007c13f0 end
 
 // @ 0x005725a0
-extern char g_013ec458[];
-struct S_005725a0 { int v; void f(); };
-void S_005725a0::f() { v = (int)g_013ec458; }
+struct Sub24 { int v; void f(); };
+void Sub24::f() { v = (int)g_13ec458; }
 
 // @ 0x007b2600
 void SphericalFromCartesian(RenderVec3 pos, float* theta, float* phi, float* radius)
@@ -4345,8 +4219,6 @@ struct TargetManager_007b3090 {
     virtual void ReadPixels(int page, int id, void* data);   // +0x30
 };
 Renderer_007b3090* __cdecl GetRenderer_007b3090();               // 0x0067dd50
-TextureManager_007b3090* __cdecl GetTextureManager_007b3090();   // 0x0067dd60
-TargetManager_007b3090* __cdecl GetTargetManager_007b3090();     // 0x0067dda0
 struct ThumbnailInfo_007b3090 {
     char mPad00[0x10];
     int mnPage;                      // +0x10
@@ -4367,15 +4239,15 @@ void ThumbnailJob_007b3090::Finish()
 {
     const ScreenSize_007b3090* const screen = GetRenderer_007b3090()->GetScreenInfo();
     const int height = SseRoundToInt((float)screen->mnHeight / (float)screen->mnWidth * (float)mpInfo->mnWidth);
-    Texture_007b3090* const texture = GetTextureManager_007b3090()->CreateTexture(mpInfo->mnGroup, mpInfo->mnInstance, mpInfo->mnWidth, height, 1, 8, 0x15, 8);
+    Texture_007b3090* const texture = ((TextureManager_007b3090*)::SP::TextureManager())->CreateTexture(mpInfo->mnGroup, mpInfo->mnInstance, mpInfo->mnWidth, height, 1, 8, 0x15, 8);
     if (!(texture->mFlags & 1))
-        GetTextureManager_007b3090()->Stall(texture);
+        ((TextureManager_007b3090*)::SP::TextureManager())->Stall(texture);
     LockedRaster_007b3090 locked;
     RasterView_007b3090* const raster = (RasterView_007b3090*)texture->mpRaster;
     if (raster->Lock(2, 0, &locked)) {
-        GetTargetManager_007b3090()->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.mpData);
+        ((TargetManager_007b3090*)::SP::GraphicsSystem_0067dda0())->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.mpData);
         if (!(texture->mFlags & 1))
-            GetTextureManager_007b3090()->Stall(texture);
+            ((TextureManager_007b3090*)::SP::TextureManager())->Stall(texture);
         ((RasterView_007b3090*)texture->mpRaster)->Unlock(&locked);
     }
 }
@@ -4420,14 +4292,14 @@ static __forceinline void SetZTest(bool enable)
 {
     g_renderStateDirty |= 0x10000;
     if (enable)
-        g_activeBlendModeAO = 4;
+        reinterpret_cast<int32_t&>(gRS_Mode) = 4;
     else
-        g_activeBlendModeAO = 8;
+        reinterpret_cast<int32_t&>(gRS_Mode) = 8;
 }
 static __forceinline void SetZWrite(unsigned int enable)
 {
     g_renderStateDirty |= 0x80;
-    g_activeTexStageAO = enable;
+    reinterpret_cast<int32_t&>(g_16f9218) = enable;
 }
 
 // @ 0x007b3820
@@ -4445,19 +4317,19 @@ void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const
 
     const int blendMode = rw::graphics::GlobalState::GetBlendMode();
     SetBlendMode(0x10002);
-    const unsigned int zWrite = g_activeTexStageAO;
-    const unsigned int zTest = g_activeBlendModeAO == 4;
+    const unsigned int zWrite = reinterpret_cast<int32_t&>(g_16f9218);
+    const unsigned int zTest = reinterpret_cast<int32_t&>(gRS_Mode) == 4;
     SetZTest(false);
     SetZWrite(0);
 
     pushShaderDataNull();
-    SP::RenderViewer* const viewer = reinterpret_cast<SP::RenderViewer*>(pViewer);
-    viewer->SetRaster(const_cast<SP::cRenderTargetRectID*>(&rectID), true);
-    if (viewer->Update()) {
+    SP::RenderViewer* const viewer = pViewer;
+    viewer->SetRenderTarget(*(SP::cRenderTargetRectID*)const_cast<SP::cRenderTargetRectID*>(&rectID), true);
+    if (viewer->BeginUpdate()) {
         viewer->Clear(7);
         for (unsigned int i = 0; i < mMeshes.size(); ++i)
             StreamMeshToRw(mMeshes.mpBegin[i].mpObject, pStats, 0, 0, 0, 0);
-        viewer->FlushEnd();
+        viewer->EndUpdate();
     }
     FUN_00777c10();
     SetBlendMode(blendMode);
@@ -4472,7 +4344,7 @@ void W39d0::f()
         return;
     m78 = 1;
     m74 = 0x10;
-    PropList* p = g_sAppProperties;
+    PropList* p = reinterpret_cast<PropList*&>(::SP::sAppProperties);
     if (p) {
         PropHandle* h;
         if (p->v9(0x67c8be6, &h) && h->type == 9)
@@ -4502,7 +4374,7 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
     bool simpleView = (!m_b83 && !m_ba8);
     m_viewer->SetView(&m_destX, simpleView);
 
-    ITextureProvider* texProvider = reinterpret_cast<ITextureProvider*>(GetTextureProvider());
+    ITextureProvider* texProvider = reinterpret_cast<ITextureProvider*>(((int)::SP::GraphicsSystem_0067dda0()));
 
     if (m_b83)
         m_viewer->SetRects(m_w84, m_w88, m_w8c, m_w90);
@@ -4571,10 +4443,10 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
     }
 
     g_renderFlags |= 0x10080;
-    int savedTexStage = g_activeTexStage;
-    int savedBlendMode = g_activeBlendMode;
-    g_activeTexStage = 0;
-    g_activeBlendMode = 8;
+    int savedTexStage = reinterpret_cast<int&>(g_16f9218);
+    int savedBlendMode = gRS_Mode;
+    reinterpret_cast<int&>(g_16f9218) = 0;
+    gRS_Mode = 8;
     embeddedState->Dispatch();
     GlobalState_D3D9Sync();
 
@@ -4683,8 +4555,8 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
     }
 
     g_renderFlags |= 0x10080;
-    g_activeTexStage = savedTexStage;
-    g_activeBlendMode = savedBlendMode;
+    reinterpret_cast<int&>(g_16f9218) = savedTexStage;
+    gRS_Mode = savedBlendMode;
     m_viewer->End();
 }
 
@@ -4871,11 +4743,11 @@ void SP::cThumbnailManager::FrameBoundingBoxPalette(const cSPBoundingBox& captur
     FitViewer* const viewer = reinterpret_cast<FitViewer*>(pViewer);
     if (!viewer)
         return;
-    FitDevice* cameras = GetApp()->GetDevice();
+    FitDevice* cameras = ((FitApp*)::SP::App())->GetDevice();
     int previousID = cameras->GetCurrent();
     if (!cameras->Select(cameraID))
         return;
-    viewer->SetFov(aspectRatio);
+    viewer->SetAspectRatio(aspectRatio);
     cameras->GetScene()->Attach(0, viewer);
     cameras->Select(previousID);
     XForm camXForm;
@@ -4886,16 +4758,16 @@ void SP::cThumbnailManager::FrameBoundingBoxPalette(const cSPBoundingBox& captur
     camXForm.pos.z = g_defaultPosZ;
     camXForm.scale = 1.0f;
     camXForm.m.Assign(g_identityBasis);
-    viewer->SetXForm(&camXForm);
+    viewer->GetTransform((cSPTransform*)&camXForm);
     Vector3_s007b_55f0 camPos = camXForm.pos;
     Matrix3 camRot;
     camRot.Assign(camXForm.m);
     float inv = sqrtf(camRot.row1.z * camRot.row1.z + camRot.row1.y * camRot.row1.y + camRot.row1.x * camRot.row1.x + 1e-8f);
     inv = 1.0f / inv;
     Vector3_s007b_55f0 camAt(camRot.row1.x * inv, camRot.row1.y * inv, camRot.row1.z * inv);
-    viewer->SetFov(aspectRatio);
+    viewer->SetAspectRatio(aspectRatio);
     viewer->SetViewAngleY(50.0f);
-    viewer->SetNear(0.01f);
+    viewer->SetNearClip(0.01f);
     const Vector3_s007b_55f0 size = Sub(bounds.mx, bounds.mn);
     const float diagonal = sqrtf(size.x * size.x + size.y * size.y + size.z * size.z);
     const float camZoom = diagonal * zoomValue;
@@ -4907,7 +4779,7 @@ void SP::cThumbnailManager::FrameBoundingBoxPalette(const cSPBoundingBox& captur
     camXForm.flags |= 4;
     camXForm.rev++;
     camXForm.pos = camPos;
-    viewer->ApplyXForm(&camXForm);
+    viewer->SetBasisPtr(&camXForm);
 }
 
 // @ 0x007b55f0
@@ -4915,11 +4787,11 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
 {
     if (!v)
         return;
-    FitDevice* dev = GetApp()->GetDevice();
+    FitDevice* dev = ((FitApp*)::SP::App())->GetDevice();
     int prev = dev->GetCurrent();
     if (!dev->Select(target))
         return;
-    v->SetFov(1.0f);
+    v->SetAspectRatio(1.0f);
     dev->GetScene()->Attach(0, v);
     dev->Select(prev);
     XForm xf;
@@ -4930,7 +4802,7 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
     xf.pos.z = g_defaultPosZ;
     xf.scale = 1.0f;
     xf.m.Assign(g_identityBasis);
-    v->SetXForm(&xf);
+    v->GetTransform((cSPTransform*)&xf);
     xf.PreRotateY(yaw);
     Vector3_s007b_55f0 np = xf.pos;
     Matrix3 m2;
@@ -4938,9 +4810,9 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
     float len = sqrtf(m2.row1.z * m2.row1.z + m2.row1.y * m2.row1.y + m2.row1.x * m2.row1.x + 1e-8f);
     float inv = 1.0f / len;
     Vector3_s007b_55f0 dir(m2.row1.x * inv, m2.row1.y * inv, m2.row1.z * inv);
-    v->SetFov(1.0f);
+    v->SetAspectRatio(1.0f);
     v->SetViewAngleY(50.0f);
-    v->SetNear(0.01f);
+    v->SetNearClip(0.01f);
     float ex = b[3] - b[0];
     float ey = b[4] - b[1];
     float ez = b[5] - b[2];
@@ -4955,9 +4827,9 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
     np.y = cy - dir.y * r;
     np.z = cz - dir.z * r;
     xf.pos = np;
-    v->ApplyXForm(&xf);
+    v->SetBasisPtr(&xf);
     for (unsigned k = 0; k < 5000; k++) {
-        Mat16 vp = *(const Mat16*)v->viewProj;
+        Mat16 vp = *(const Mat16*)&v->mWorldToClipTransform;
         cFrustumCull cull;
         cull.Setup(vp.m);
         unsigned res = cull.FrustumTestSphere(b, b + 3, 0);
@@ -4991,7 +4863,7 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
         xf.flags |= 4;
         xf.rev++;
         xf.pos = np;
-        v->ApplyXForm(&xf);
+        v->SetBasisPtr(&xf);
     }
 }
 
@@ -5060,7 +4932,7 @@ void __stdcall MeshBoundingSphere(MeshVec* v, Vector3_s007b_55f0* outCenter, flo
 // @ 0x007b5e20
 void FrameJob::Fit()
 {
-    GetBlitter()->Blit(a18, b1c, (int)data);
+    ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(a18, b1c, (int)data);
     int minI = h;
     int maxI = 0;
     int minJ = w;
@@ -5076,7 +4948,7 @@ void FrameJob::Fit()
         }
     }
     int o0, o1, o2, o3;
-    GetBlitter()->MeasureSomething(sc->w8, sc->hc, &o0, &o1, &o2, &o3);
+    ((Blitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(sc->w8, sc->hc, &o0, &o1, &o2, &o3);
     float fMinI = (float)minI;
     float dI = (float)fabs(maxI - fMinI);
     float fMinJ = (float)minJ;
@@ -5108,18 +4980,18 @@ struct TargetRef_007b63b0 {
 // @ 0x007b6010
 void RtJobA::Run()
 {
-    TargetFactory* f = GetTargetFactory();
+    TargetFactory* f = ((TargetFactory*)::SP::TextureManager());
     TargetObj* obj = f->Create(p->f20, p->f24, p->f18, p->f1c, 1, 0x208, 0x15, 8);
     TargetRef_007b63b0 ref(obj);
     if (!(obj->flags & 1))
-        GetTargetFactory()->Register(obj);
+        ((TargetFactory*)::SP::TextureManager())->Register(obj);
     UploadTargetA(obj);
 }
 
 // @ 0x007b6160
 void FrameJob::FitAspect()
 {
-    GetBlitter()->Blit(a18, b1c, (int)data);
+    ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(a18, b1c, (int)data);
     int minI = h;
     int maxI = 0;
     int minJ = w;
@@ -5135,7 +5007,7 @@ void FrameJob::FitAspect()
         }
     }
     int o0, o1, o2, o3;
-    GetBlitter()->MeasureSomething(sc->w8, sc->hc, &o0, &o1, &o2, &o3);
+    ((Blitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(sc->w8, sc->hc, &o0, &o1, &o2, &o3);
     FrameScene* s = sc;
     float fMinI = (float)minI;
     float dI = (float)fabs(maxI - fMinI);
@@ -5167,11 +5039,11 @@ void FrameJob::FitAspect()
 // @ 0x007b63b0
 void RtJobB::Run()
 {
-    TargetFactory* f = GetTargetFactory();
+    TargetFactory* f = ((TargetFactory*)::SP::TextureManager());
     TargetObj* obj = f->Create(p->f10, p->f0c, p->f1c, p->f20, 1, 0x208, 0x15, 8);
     TargetRef_007b63b0 ref(obj);
     if (!(obj->flags & 1))
-        GetTargetFactory()->Register(obj);
+        ((TargetFactory*)::SP::TextureManager())->Register(obj);
     UploadTargetB(obj);
 }
 
@@ -5194,24 +5066,24 @@ void __fastcall RefHolder_Reset(RefHolder* h)
 
 // @ 0x007b6570
 void ThumbA::Run6570(int a1, int a2, int* a3, int a4)
-{    viewer->Copy(*a3, 0, 0);
-    viewer->F4b50(1.0f);
+{    viewer->Copy((const SP::cViewer*)*a3, 0, 0);
+    viewer->SetAspectRatio(1.0f);
     MsgRef mr(new("Graphics", 0, 0, 0, 0) Msg());
     Msg* m = mr.p;
     int a[2] = { -1, -1 };
-    Gfx_67dd40()->f57(a);
+    ((GfxA*)::SP::GraphicsSystem())->f57(a);
     int b[2] = { -1, -1 };
-    Gfx_67ddb0()->f6(b);
-    viewer->SetRaster(a, 1);
+    ((GfxB*)::SP::ThumbnailManager())->f6(b);
+    viewer->SetRenderTarget(*(SP::cRenderTargetRectID*)a, true);
     float col[4] = { 0.0f, 0.0f, 0.0f, g_1485720 };
-    viewer->F3c20(col);
-    viewer->F3c50(7);
-    m->f8 = SP_App()->f20()->f7();
+    viewer->SetClearColor(*(cSPColorRGBA*)col);
+    viewer->Clear(7);
+    m->f8 = ((struct App*)::SP::App())->f20()->f7();
     SP::MessageServer()->MessageSend(0x12d74a2, m, 0);
     Obj14* p = p14;
     ViewerRef ctx = { (int)viewer, 0, 0, 0 };
     p->o->f3(a1, a2, &ctx, a4);
-    Gfx_67ddb0()->f22(a, b, a4, 1.0f);
+    ((GfxB*)::SP::ThumbnailManager())->f22(a, b, a4, 1.0f);
     Fn35a0();
 }
 
@@ -5220,44 +5092,44 @@ void ThumbB::Run6730(int a1, int a2, int a3, int a4)
 {
     {
         int rect[4] = { 0, 0, 0x200, 0x200 };
-        viewerA->F4a60(rect);
+        viewerA->SetViewport(*(EA::RectT<int>*)rect);
     }
-    if (viewerA->Update()) {
+    if (viewerA->BeginUpdate()) {
         memcpy(m14, g_16f8b10, sizeof(m14));
         memcpy(m54, g_16f8c70, sizeof(m54));
-        shader(0x20a, m14, 1);
-        shader(0x20b, m54, 1);
-        viewerA->F3c10();
+        FUN_00777ae0(0x20a, (void*)(m14), 1);
+        FUN_00777ae0(0x20b, (void*)(m54), 1);
+        viewerA->EndUpdate();
     }
-    GfxB* g = Gfx_67ddb0();
-    Gfx_67dda0();
+    GfxB* g = ((GfxB*)::SP::ThumbnailManager());
+    ::SP::GraphicsSystem_0067dda0();
     if (bd8) {
         Fn3820(viewerA, r94, a4);
     } else {
-        viewerA->SetRaster(r94, 1);
-        viewerA->F3c50(7);
+        viewerA->SetRenderTarget(*(SP::cRenderTargetRectID*)r94, true);
+        viewerA->Clear(7);
         ViewerRef ctx = { (int)viewerA, 0, 0, 0 };
         oa8->f79()->f3(1, a2, &ctx, a4);
     }
     if (bd8) {
         Fn3820(viewerB, r9c, a4);
     } else {
-        viewerB->SetRaster(r9c, 1);
-        viewerB->F3c50(7);
+        viewerB->SetRenderTarget(*(SP::cRenderTargetRectID*)r9c, true);
+        viewerB->Clear(7);
         ViewerRef ctx = { (int)viewerB, 0, 0, 0 };
         oa8->f79()->f3(a1, a2, &ctx, a4);
     }
-    shader(0x20a, 0, 0);
-    shader(0x20b, 0, 0);
+    FUN_00777ae0(0x20a, (void*)(0), 0);
+    FUN_00777ae0(0x20b, (void*)(0), 0);
     g->f25((int)oc0, a1, a2, a3, a4);
 }
 
 // @ 0x007b68f0
 void ThumbC::Run68f0(int flag, int a2, int a3, int a4, int a5)
 {
-    viewer->SetRaster(raster, 1);
+    viewer->SetRenderTarget(*(SP::cRenderTargetRectID*)raster, true);
     if (flag == 0)
-        viewer->F3c50(7);
+        viewer->Clear(7);
     ViewerRef ctx = { (int)viewer, 0, 0, 0 };
     next->Fn49f0(a2, a3, &ctx, a5);
 }
@@ -5322,7 +5194,7 @@ AbilityA::~AbilityA()
 AbilityB::~AbilityB()
 {
     if (mCap - mBegin > 1 && mBegin)
-        operator_delete__(mBegin);
+        operator delete[](mBegin);
 }
 
 // @ 0x007b6d50
@@ -5331,10 +5203,10 @@ char FitJob::FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const floa
     (void)c;
     float fv = *fov;
     Sphere6 s;
-    FitXForm xf;
+    XForm2 xf;
     vw->SetViewAngleY(fv);
     FitFrustumCull cull1;
-    Mat16 vp1 = *reinterpret_cast<Mat16*>(vw->viewProj);
+    Mat16 vp1 = *reinterpret_cast<Mat16*>(&vw->mWorldToClipTransform);
     cull1.Setup(vp1.m);
     int n = static_cast<int>(v->end - v->begin);
     const FitVec3* offVec = reinterpret_cast<const FitVec3*>(off);
@@ -5350,18 +5222,18 @@ char FitJob::FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const floa
             xf.m.row0 = FitVec3(g_identityBasisFit.row0.x, g_identityBasisFit.row0.y, g_identityBasisFit.row0.z);
             xf.m.row1 = FitVec3(g_identityBasisFit.row1.x, g_identityBasisFit.row1.y, g_identityBasisFit.row1.z);
             xf.m.row2 = FitVec3(g_identityBasisFit.row2.x, g_identityBasisFit.row2.y, g_identityBasisFit.row2.z);
-            vw->F40f0(&xf);
+            vw->GetTransform((cSPTransform*)&xf);
             xf.pos = xf.pos - *offVec;
             xf.flags |= 4;
             xf.rev++;
-            vw->F4d00(&xf);
+            vw->SetBasisPtr(&xf);
             return 0;
         }
     }
     float scaled = fv * kAvoidDistanceScale;
     vw->SetViewAngleY(scaled);
     FitFrustumCull cull2;
-    Mat16 vp2 = *reinterpret_cast<Mat16*>(vw->viewProj);
+    Mat16 vp2 = *reinterpret_cast<Mat16*>(&vw->mWorldToClipTransform);
     cull2.Setup(vp2.m);
     n = static_cast<int>(v->end - v->begin);
     bool all = true;
@@ -5381,11 +5253,11 @@ char FitJob::FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const floa
     xf.m.row0 = FitVec3(g_identityBasisFit.row0.x, g_identityBasisFit.row0.y, g_identityBasisFit.row0.z);
     xf.m.row1 = FitVec3(g_identityBasisFit.row1.x, g_identityBasisFit.row1.y, g_identityBasisFit.row1.z);
     xf.m.row2 = FitVec3(g_identityBasisFit.row2.x, g_identityBasisFit.row2.y, g_identityBasisFit.row2.z);
-    vw->F40f0(&xf);
+    vw->GetTransform((cSPTransform*)&xf);
     xf.flags |= 4;
     xf.rev++;
     xf.pos += (*offVec) * kHalf;
-    vw->F4d00(&xf);
+    vw->SetBasisPtr(&xf);
     return 0;
 }
 
@@ -5394,9 +5266,9 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
 {
     if (!vw)
         return;
-    FitDevice_s007b_6570* dev = SP_App()->f20();
+    FitDevice_s007b_6570* dev = ((struct App*)::SP::App())->f20();
     {
-        FitXForm xf;
+        XForm2 xf;
         xf.flags = 0;
         xf.rev = 0;
         xf.pos.x = g_defaultPosX;
@@ -5404,20 +5276,20 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
         xf.pos.z = g_defaultPosZ;
         xf.scale = kOne;
         xf.m.Assign(g_identityBasisFit);
-        vw->F4d00(&xf);
+        vw->SetBasisPtr(&xf);
     }
     if (target) {
         int prev = dev->GetCurrent();
         if (!dev->Select(target))
             return;
-        vw->F4b50(1.0f);
+        vw->SetAspectRatio(1.0f);
         dev->GetScene()->Attach(0, vw);
         dev->Select(prev);
     } else {
-        vw->F4b50(1.0f);
+        vw->SetAspectRatio(1.0f);
         dev->GetScene()->Attach(0, vw);
     }
-    FitXForm xf2;
+    XForm2 xf2;
     xf2.flags = 0;
     xf2.rev = 0;
     xf2.pos.x = g_defaultPosX;
@@ -5425,26 +5297,26 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
     xf2.pos.z = g_defaultPosZ;
     xf2.scale = kOne;
     xf2.m.Assign(g_identityBasisFit);
-    vw->F40f0(&xf2);
+    vw->GetTransform((cSPTransform*)&xf2);
     xf2.PreRotateY(yaw);
     xf2.pos.x = c[0];
     xf2.pos.y = c[1];
     xf2.pos.z = c[2];
     xf2.flags |= 4;
     xf2.rev++;
-    vw->F4d00(&xf2);
+    vw->SetBasisPtr(&xf2);
     FitMatrix3 m2;
     m2.Assign(xf2.m);
-    float inv = 1.0f / static_cast<float>(sqrt(static_cast<double>(m2.row1.x * m2.row1.x + m2.row1.y * m2.row1.y + m2.row1.z * m2.row1.z + kVectorEpsilon)));
+    float inv = 1.0f / static_cast<float>(sqrt(static_cast<double>(m2.row1.x * m2.row1.x + m2.row1.y * m2.row1.y + m2.row1.z * m2.row1.z + g_13ec4b8)));
     float s = k * kFitPaddingScale;
     float off[3];
     off[0] = m2.row1.x * inv * s;
     off[1] = m2.row1.y * inv * s;
     off[2] = m2.row1.z * inv * s;
     dev->GetScene()->s19();
-    vw->F4b50(1.0f);
-    float fov = vw->F40a0();
-    vw->F4ba0(kFitNearPlane);
+    vw->SetAspectRatio(1.0f);
+    float fov = vw->GetFieldOfView();
+    vw->SetNearClip(kFloatHundredth);
     int i = 0;
     do {
         if (FitBoundsToFrustum(v, vw, c, off, &fov))
@@ -5478,7 +5350,7 @@ void partial_007b7a20(void)
 void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
 {
     uint32_t savedShaderData = g_shaderData223;
-    SetShaderData(0x223, 0, 1);
+    FUN_00777ae0(0x223, (void*)(0), 1);
     ThumbMessage* rawMsg = new ("Graphics", 0, 0, 0, 0) ThumbMessage;
     SmartP<ThumbMessage> msg(rawMsg);
 
@@ -5486,13 +5358,13 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
         int target[2];
         target[0] = -1;
         target[1] = -1;
-        GetRasterSource()->GetTargetRaster(target);
+        ((IRasterSource*)::SP::GraphicsSystem())->GetTargetRaster(target);
         int source[2];
         source[0] = -1;
         source[1] = -1;
-        GetCapture()->GetSize(source);
-        mpViewer->SetRaster(target, true);
-        mpViewer->SetClearFlags(7);
+        ((ICapture*)::SP::ThumbnailManager())->GetSize(source);
+        mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)target, true);
+        mpViewer->Clear(7);
         rawMsg->mpViewer = mpViewer;
         MessageServer()->PostMessage(0x12d74a2, rawMsg, 0);
         RenderInfo info;
@@ -5501,38 +5373,38 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
         info.b = 0;
         info.c = 0;
         mpSettings->mpRenderer->Render(p1, p2, &info, p4);
-        GetCapture()->Capture(target, source, p4, 0.0f);
+        ((ICapture*)::SP::ThumbnailManager())->Capture(target, source, p4, 0.0f);
         FinishSingle();
     } else if (mpSettings->mMode == 1) {
-        int tilesPerRow = g_sAppPropertiesRender->GetIntProperty(0x5893ee8);
-        int tileSize = g_sAppPropertiesRender->GetIntProperty(0x5893ed4);
+        int tilesPerRow = ::SP::sAppProperties->GetIntProperty(0x5893ee8);
+        int tileSize = ::SP::sAppProperties->GetIntProperty(0x5893ed4);
         unsigned int tileCount = tilesPerRow * tilesPerRow;
-        const float* bg = GetVector3Value(g_sAppPropertiesRender->GetProperty(0x5d2c54b));
+        const float* bg = GetVector3Value((RenderProperty*)&::SP::sAppProperties->GetProperty(0x5d2c54b));
         cSPVector4 color(bg[0], bg[1], bg[2], 1.0f);
         int tileRaster[2];
         tileRaster[0] = -1;
         tileRaster[1] = -1;
-        GetRasterSource()->GetTargetRaster(tileRaster);
+        ((IRasterSource*)::SP::GraphicsSystem())->GetTargetRaster(tileRaster);
         int captureRaster[2];
         captureRaster[0] = -1;
         captureRaster[1] = -1;
-        GetRasterSource()->GetCaptureRaster(captureRaster);
+        ((IRasterSource*)::SP::GraphicsSystem())->GetCaptureRaster(captureRaster);
         float step = DegreesToRadians(360.0f / static_cast<float>(tileCount));
 
         for (unsigned int i = 0; i < tileCount; i++) {
-            mpViewer->SetRaster(tileRaster, true);
-            mpViewer->SetClearColor(&color);
-            mpViewer->SetNear(10.0f);
-            mpViewer->SetFar(10000.0f);
-            mpViewer->SetClearFlags(7);
+            mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)tileRaster, true);
+            mpViewer->SetClearColor(*(cSPColorRGBA*)&color);
+            mpViewer->SetNearClip(10.0f);
+            mpViewer->SetFarClip(10000.0f);
+            mpViewer->Clear(7);
 
-            bool b4f4edc94 = g_sAppPropertiesRender->GetBoolProperty(0x4f4edc94);
-            bool bddca437d = g_sAppPropertiesRender->GetBoolProperty(0xddca437d);
-            bool bab73e4f9 = g_sAppPropertiesRender->GetBoolProperty(0xab73e4f9);
-            bool b5016cc22 = g_sAppPropertiesRender->GetBoolProperty(0x5016cc22);
-            bool b5dee2437 = g_sAppPropertiesRender->GetBoolProperty(0x5dee2437);
-            bool b05a3dc9e = g_sAppPropertiesRender->GetBoolProperty(0x5a3dc9e);
-            g_sAppPropertiesRender->SetBoolProperty(0x4f4edc94, false);
+            bool b4f4edc94 = ::SP::sAppProperties->BoolProp(0x4f4edc94);
+            bool bddca437d = ::SP::sAppProperties->BoolProp(0xddca437d);
+            bool bab73e4f9 = ::SP::sAppProperties->BoolProp(0xab73e4f9);
+            bool b5016cc22 = ::SP::sAppProperties->BoolProp(0x5016cc22);
+            bool b5dee2437 = ::SP::sAppProperties->BoolProp(0x5dee2437);
+            bool b05a3dc9e = ::SP::sAppProperties->BoolProp(0x5a3dc9e);
+            ::SP::sAppProperties->SetBoolProperty(0x4f4edc94, false);
 
             rawMsg->mpViewer = mpViewer;
             MessageServer()->PostMessage(0x12d74a2, rawMsg, 0);
@@ -5542,32 +5414,32 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             info.a = ri->a;
             info.b = ri->b;
             info.c = ri->c;
-            g_sAppPropertiesRender->SetBoolProperty(0xddca437d, true);
-            g_sAppPropertiesRender->SetBoolProperty(0xab73e4f9, false);
-            g_sAppPropertiesRender->SetBoolProperty(0x5016cc22, false);
-            g_sAppPropertiesRender->SetBoolProperty(0x5dee2437, false);
-            g_sAppPropertiesRender->SetBoolProperty(0x5a3dc9e, false);
+            ::SP::sAppProperties->SetBoolProperty(0xddca437d, true);
+            ::SP::sAppProperties->SetBoolProperty(0xab73e4f9, false);
+            ::SP::sAppProperties->SetBoolProperty(0x5016cc22, false);
+            ::SP::sAppProperties->SetBoolProperty(0x5dee2437, false);
+            ::SP::sAppProperties->SetBoolProperty(0x5a3dc9e, false);
             mpSettings->mpRenderer->Render(p1, p2, &info, p4);
-            g_sAppPropertiesRender->SetBoolProperty(0xddca437d, bddca437d);
-            g_sAppPropertiesRender->SetBoolProperty(0xab73e4f9, bab73e4f9);
-            g_sAppPropertiesRender->SetBoolProperty(0x5016cc22, b5016cc22);
-            g_sAppPropertiesRender->SetBoolProperty(0x5dee2437, b5dee2437);
-            g_sAppPropertiesRender->SetBoolProperty(0x5a3dc9e, b05a3dc9e);
+            ::SP::sAppProperties->SetBoolProperty(0xddca437d, bddca437d);
+            ::SP::sAppProperties->SetBoolProperty(0xab73e4f9, bab73e4f9);
+            ::SP::sAppProperties->SetBoolProperty(0x5016cc22, b5016cc22);
+            ::SP::sAppProperties->SetBoolProperty(0x5dee2437, b5dee2437);
+            ::SP::sAppProperties->SetBoolProperty(0x5a3dc9e, b05a3dc9e);
             mpSettings->mpRenderer->Render(p1, p2, &info, p4);
-            g_sAppPropertiesRender->SetBoolProperty(0x4f4edc94, b4f4edc94);
+            ::SP::sAppProperties->SetBoolProperty(0x4f4edc94, b4f4edc94);
 
-            mpViewer->SetRaster(captureRaster, true);
+            mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)captureRaster, true);
             int x, y, w, h;
-            GetRenderBlitter()->MeasureSomething(captureRaster[0], captureRaster[1], &x, &y, &w, &h);
+            ((IBlitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(captureRaster[0], captureRaster[1], &x, &y, &w, &h);
             x = (i % tilesPerRow) * tileSize;
             y = (i / tilesPerRow) * tileSize;
             w = tileSize;
             h = tileSize;
-            mpViewer->SetViewportRectArgs(static_cast<unsigned short>(x), static_cast<unsigned short>(y),
+            mpViewer->SetViewport(static_cast<unsigned short>(x), static_cast<unsigned short>(y),
                                           static_cast<unsigned short>(w), static_cast<unsigned short>(h));
-            mpViewer->SetClearColor(&color);
-            mpViewer->SetClearFlags(7);
-            GetCapture()->CaptureTile(mpViewer, tileRaster, captureRaster, p4, color.w);
+            mpViewer->SetClearColor(*(cSPColorRGBA*)&color);
+            mpViewer->Clear(7);
+            ((ICapture*)::SP::ThumbnailManager())->CaptureTile(mpViewer, tileRaster, captureRaster, p4, color.w);
 
             RenderXForm xf;
             xf.flags = 0;
@@ -5575,7 +5447,7 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             xf.pos = g_defaultPos;
             xf.scale = 1.0f;
             xf.m = g_identityBasisRender;
-            mpViewer->SetXForm(&xf);
+            mpViewer->GetTransform((cSPTransform*)&xf);
 
             float theta, phi, radius;
             SphericalFromCartesian(xf.pos, &theta, &phi, &radius);
@@ -5585,7 +5457,7 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             float sinTheta = sinf(theta);
             RenderVec3 pos(sinTheta * cosf(phi) * radius, sinTheta * sinf(phi) * radius, cosf(theta) * radius);
             xf.pos = pos;
-            mpViewer->ApplyXForm(&xf);
+            mpViewer->SetBasisPtr(&xf);
 
             float len = sqrtf(pos.z * pos.z + pos.y * pos.y + pos.x * pos.x + 1e-8f);
             float inv = 1.0f / len;
@@ -5603,11 +5475,11 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             m.up = RenderVec3(uinv * up.x, uinv * up.y, uinv * up.z);
             m.at = RenderVec3(-dir.x, -dir.y, -dir.z);
             m.pos = pos;
-            mpViewer->SetCameraToWorldFromBasis(&m);
+            mpViewer->SetCameraToWorldFromBasis((float*)&m);
         }
         FinishTiled(tileSize);
     }
-    SetShaderData(0x223, savedShaderData, 1);
+    FUN_00777ae0(0x223, (void*)(savedShaderData), 1);
 }
 
 // @ 0x007b8550
@@ -5748,17 +5620,17 @@ cFilterResObj::~cFilterResObj()
 void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
 {
     cCSAJobParams* P = mP;
-    mViewer->Copy(*a2, 0, 0);
+    mViewer->Copy((const SP::cViewer*)*a2, 0, 0);
     int rect[4] = { 0, 0, 0, 0 };
-    mViewer->Fn3c20(rect);
+    mViewer->SetClearColor((const cSPColorRGBA&)rect);
 
     unsigned int n = P->mTileCount;
     float s1, s2;
-    mViewer->Fn40c0(&s1, &s2);
+    mViewer->GetViewWindow(&s1, &s2);
     float inv = 1.0f / (float)n;
     s1 = s1 * inv;
     s2 = s2 * inv;
-    mViewer->Fn4b00(s1, s2);
+    mViewer->SetViewWindow(s1, s2);
 
     int dA, dB, tw, th;
     typedef void (__thiscall* QueryFn)(void*, int, int, int*, int*, int*, int*);
@@ -5780,9 +5652,9 @@ void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
             for (unsigned int j = 0; j < n; j++) {
                 float x = (nm1 - (float)i * 2.0f) * s1;
                 float y = -(nm1 - (float)j * 2.0f) * s2;
-                mViewer->SetPos(x, y);
-                mViewer->SetRaster(&P->m8, 1);
-                mViewer->Fn3c50(7);
+                mViewer->SetViewOffset(x, y);
+                mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&P->m8, true);
+                mViewer->Clear(7);
 
                 struct { cTileViewer* v; int z0, z1, z2; } q = { mViewer, 0, 0, 0 };
                 typedef void* (__thiscall* GetLayerFn)(void*);
@@ -5795,7 +5667,7 @@ void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
                     ((DrawFn)VSLOT(P->m54, 3))(P->m54, a0, a1, &q, a3);
 
                 typedef void (__thiscall* RenderFn)(void*, int, int, int, void*, int, int);
-                void* rd = GetRenderer();
+                void* rd = ((void*)::SP::GraphicsSystem_0067dda0());
                 ((RenderFn)VSLOT(rd, 0x40 / 4))(rd, a3, 0x12, 0x12, &q, 1, 0);
 
                 if (i == n - 1 && j == n - 1 && P->mSink) {
@@ -5897,9 +5769,9 @@ void cJobPostFilter::Init(bool b)
     if (m_flag)
         return;
     cViewer_s007b_87f0* v = NewViewer();
-    m_viewer = (SP::cViewer*)v;
+    m_viewer = v;
     v->Init(0);
-    ((cViewer_s007b_87f0*)m_viewer)->Fn3cc0(0);
+    m_viewer->SetDepthRaster(0);
     m_b81 = b;
     if (!m_vec.empty())
         m_vec.clear();
@@ -5919,9 +5791,9 @@ void cJobPostFilter::Init(int a, const int* p, const int* q, bool b)
     if (m_flag)
         return;
     cViewer_s007b_87f0* v = NewViewer();
-    m_viewer = (SP::cViewer*)v;
+    m_viewer = v;
     v->Init(0);
-    ((cViewer_s007b_87f0*)m_viewer)->Fn3cc0(0);
+    m_viewer->SetDepthRaster(0);
     int* me = (int*)this;
     me[3] = a;
     me[4] = p[0];
@@ -6154,7 +6026,7 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
     if (type == 6 || type == 7 || type == 8 || type == 9) {
         if (!enable)
             return;
-        Renderer_GetCurrentRenderTarget(Renderer(), &srcRect);
+        Renderer_GetCurrentRenderTarget(((cRenderer*)::SP::GraphicsSystem()), &srcRect);
 
         JobPostFilterRef filter(NewJobPostFilter());
         filter->Init(false);
@@ -6269,7 +6141,7 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
         }
     } else if (type == 1) {
         JobPostFilterRef filter(NewJobPostFilter());
-        cTextureInstance* pTexture = TextureManager()->GetTexture(0x918c362c, 0x40607300, static_cast<cITextureManager::tUseFlags>(0));
+        cTextureInstance* pTexture = ::SP::TextureManager()->GetTexture(0x918c362c, 0x40607300, static_cast<cITextureManager::tUseFlags>(0));
         if (pTexture) {
             rw::graphics::Raster* pRaster = pTexture->GetRaster();
             filter->Init(false);
@@ -6565,10 +6437,8 @@ struct IRtt {                                        // 0x0067dd40
     virtual void s54(); virtual void s55();
     virtual void GetRectE0(RectID* out, int index);  // +0xe0
 };
-IRtt* __cdecl GetRtt();                              // 0x0067dd40
 
 using SP::cPropertyList;
-extern cPropertyList* sAppProperties;                // 0x015fd918
 
 struct cThumbnailManager_s007b_b670 {
     void __thiscall DilateSetup(int arg);            // 0x007bb670
@@ -6577,7 +6447,7 @@ struct cThumbnailManager_s007b_b670 {
 void __thiscall cThumbnailManager_s007b_b670::DilateSetup(int arg)
 {
     IMgr* mgr = GetMgr();
-    IRtt* rtt = GetRtt();
+    IRtt* rtt = ((IRtt*)::SP::GraphicsSystem());
     RectID sizeId;
     sizeId.mPageID = -1;
     sizeId.mAllocID = -1;
@@ -6604,8 +6474,8 @@ void __thiscall cThumbnailManager_s007b_b670::DilateSetup(int arg)
     RectID pA, pB;
     pA.mPageID = -1; pA.mAllocID = -1;
     pB.mPageID = -1; pB.mAllocID = -1;
-    GetRtt()->GetRectE0(&pA, 0);
-    GetRtt()->GetRectE0(&pB, 1);
+    ((IRtt*)::SP::GraphicsSystem())->GetRectE0(&pA, 0);
+    ((IRtt*)::SP::GraphicsSystem())->GetRectE0(&pB, 1);
     f0->InitBlur(0xe7, sizeId, pA, 0);
     f0->mAdditionalRectIDs.push_back(sizeId);
     f0->mCustomParams[0].x = 1.0f;
@@ -6624,14 +6494,14 @@ void __thiscall cThumbnailManager_s007b_b670::DilateSetup(int arg)
     f5->SetClearColor(Vec4(0.0f, 0.0f, 0.0f, 0.0f));
     f5->mAdditionalRectIDs.push_back(sizeId);
 
-    cPropertyList* props = sAppProperties;
-    if (props->GetDescription(0x1a91189c)) {
+    SP::cDirectPropertyList* props = ::SP::sAppProperties;
+    if (props->BoolProp(0x1a91189c)) {
         f6->Initialize(0);
         f6->mMaterialId = 0x28;
         f6->mSrcRectID = rectB;
         t.mPageID = -1;
         t.mAllocID = -1;
-        GetRtt()->GetRectC8(&t);
+        ((IRtt*)::SP::GraphicsSystem())->GetRectC8(&t);
         f6->mDestRectID = t;
         f6->mCustomParams[0].x = 1.0f;
         f6->mCustomParams[0].y = 1.0f;
@@ -6652,7 +6522,7 @@ void __thiscall cThumbnailManager_s007b_b670::DilateSetup(int arg)
     cs->AddFilter(f3.mpObject);
     cs->AddFilter(f4.mpObject);
     cs->AddFilter(f5.mpObject);
-    if (props->GetDescription(0x1a91189c))
+    if (props->BoolProp(0x1a91189c))
         cs->AddFilter(f6.mpObject);
 
     cs->m24 = 1;
@@ -6716,7 +6586,7 @@ void AmbOccThumbnailMgr::AmbOccDone(AmbOccDoneMsg* msg)
         bm->mGatherAllocID = gatherAllocID;
         bm->mGatherPageID = gatherPageID;
         bm->mPropListID = propListID;
-        GetAmbOccMessageServer()->Send(0x21d7528, bm, 0);
+        ((AmbOccMessageServer*)::SP::MessageServer())->Send(0x21d7528, bm, 0);
         if (bm) bm->Release();
     }
 }
@@ -6737,12 +6607,12 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
     srcRect.mAllocID = static_cast<int>(srcAllocID);
     srcRect.mPageID = static_cast<int>(srcPageID);
     IDilateLayerMgr* mgr = GetDilateLayerMgr();
-    IDilateRttMgr* rtt = GetDilateRttMgr();
+    IDilateRttMgr* rtt = ((IDilateRttMgr*)::SP::GraphicsSystem());
     SP::cRenderTargetRectID sizeId;
     sizeId.mPageID = -1;
     sizeId.mAllocID = -1;
     rtt->GetRectB0(&sizeId);
-    DilatePropertyList* appProps = g_sAppPropertiesDilate;
+    SP::cDirectPropertyList* appProps = ::SP::sAppProperties;
 
     ScopedRef<DilateFilterChain> cs(new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) DilateFilterChain());
     if (!cs.mpObject->mStarted) {
@@ -6765,8 +6635,8 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
     SP::cRenderTargetRectID pA, pB;
     pA.mPageID = -1; pA.mAllocID = -1;
     pB.mPageID = -1; pB.mAllocID = -1;
-    GetDilateRttMgr()->GetRectE0(&pA, 0);
-    GetDilateRttMgr()->GetRectE0(&pB, 1);
+    ((IDilateRttMgr*)::SP::GraphicsSystem())->GetRectE0(&pA, 0);
+    ((IDilateRttMgr*)::SP::GraphicsSystem())->GetRectE0(&pB, 1);
     j1.mpObject->Connect(0xe7, &pB, &pA, 0);
     j1.mpObject->mClearColor = cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f);
     j1.mpObject->mClearBeforeDraw = 1;
@@ -6847,10 +6717,10 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
             j7.mpObject->mClearBeforeDraw = 1;
             j7.mpObject->mAdditionalRectIDs.push_back(pC);
         }
-        if (appProps->GetDescription(0x1a91189c)) {
+        if (appProps->BoolProp(0x1a91189c)) {
             SP::cRenderTargetRectID pD;
             pD.mPageID = -1; pD.mAllocID = -1;
-            GetDilateRttMgr()->GetRectC8(&pD);
+            ((IDilateRttMgr*)::SP::GraphicsSystem())->GetRectC8(&pD);
             j12.mpObject->Init(0);
             j12.mpObject->mMaterialId = 0x88549f64;
             j12.mpObject->mSrcRectID = srcRect;
@@ -6895,7 +6765,7 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
         cs.mpObject->AddJob(j6.mpObject);
         cs.mpObject->AddJob(j9.mpObject);
         cs.mpObject->AddJob(j7.mpObject);
-        if (appProps->GetDescription(0x1a91189c))
+        if (appProps->BoolProp(0x1a91189c))
             cs.mpObject->AddJob(j12.mpObject);
     } else {
         cs.mpObject->AddJob(j3.mpObject);
@@ -6922,7 +6792,7 @@ void cThumbnailManager_s007b_ced0::DilateWithoutAOStart(DilateReq_s007b_ced0* re
     RectID sizeId;
     sizeId.mPageID = -1;
     sizeId.mAllocID = -1;
-    GetRtt_s007b_ced0()->GetRectAC(&sizeId);
+    ((IRtt_s007b_ced0*)::SP::GraphicsSystem())->GetRectAC(&sizeId);
 
     EA::AutoRefCount_s007b_ced0<cFilterChainJob_s007b_ced0> cs(new ("Graphics", 0, 0, 0, 0) cFilterChainJob_s007b_ced0());
     if (!cs.mpObject->mInitialized) {
@@ -6939,8 +6809,8 @@ void cThumbnailManager_s007b_ced0::DilateWithoutAOStart(DilateReq_s007b_ced0* re
     RectID pA, pB;
     pA.mPageID = -1; pA.mAllocID = -1;
     pB.mPageID = -1; pB.mAllocID = -1;
-    GetRtt_s007b_ced0()->GetRectE0(&pA, 0);
-    GetRtt_s007b_ced0()->GetRectE0(&pB, 1);
+    ((IRtt_s007b_ced0*)::SP::GraphicsSystem())->GetRectE0(&pA, 0);
+    ((IRtt_s007b_ced0*)::SP::GraphicsSystem())->GetRectE0(&pB, 1);
     f0.mpObject->InitBlur(0xe7, sizeId, pA, 0);
     f0.mpObject->SetClearColor(Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f));
     f0.mpObject->mAdditionalRectIDs.push_back(sizeId);
@@ -7010,10 +6880,10 @@ void cPaletteThumbnailJob::Shutdown()
             mInfo = 0;
         }
         if (mViewer != 0) {
-            mViewer->FUN_007c3ba0();
+            mViewer->Shutdown();
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
-                viewer->FUN_007c4000();
+                viewer->~cViewer();
                 operator delete[](viewer);
             }
             mViewer = 0;
@@ -7047,10 +6917,10 @@ void cEditorThumbnailJob::Shutdown()
             mInfo = 0;
         }
         if (mViewer != 0) {
-            mViewer->FUN_007c3ba0();
+            mViewer->Shutdown();
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
-                viewer->FUN_007c4000();
+                viewer->~cViewer();
                 operator delete[](viewer);
             }
             mViewer = 0;
@@ -7072,19 +6942,19 @@ void cCSAThumbnailJob_s007b_ced0::Shutdown()
             mInfo = 0;
         }
         if (mViewer != 0) {
-            mViewer->FUN_007c3ba0();
+            mViewer->Shutdown();
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
-                viewer->FUN_007c4000();
+                viewer->~cViewer();
                 operator delete[](viewer);
             }
             mViewer = 0;
         }
         if (mFilterViewer != 0) {
-            mFilterViewer->FUN_007c3ba0();
+            mFilterViewer->Shutdown();
             cViewer_s007b_ced0* filterViewer = mFilterViewer;
             if (filterViewer != 0) {
-                filterViewer->FUN_007c4000();
+                filterViewer->~cViewer();
                 operator delete[](filterViewer);
             }
             mFilterViewer = 0;
@@ -7098,10 +6968,10 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
 {
     mViewer->Copy(ctx->viewer, 0, 0);
     Vec4_s007b_ced0 clear(0.0f, 0.0f, 0.0f, 0.0f);
-    mViewer->SetClearColor(clear);
-    if (!sAppProperties_s007b_ced0->GetDescription(0x5c8af84)) {
-        mViewer->SetRaster(&mInfo.mpObject->mSmallRectId, 1);
-        mViewer->Flush(7);
+    mViewer->SetClearColor((const cSPColorRGBA&)clear);
+    if (!::SP::sAppProperties->BoolProp(0x5c8af84)) {
+        mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo.mpObject->mSmallRectId, true);
+        mViewer->Clear(7);
         DrawCtx c;
         c.viewer = mViewer;
         c.a = 0;
@@ -7120,7 +6990,7 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
         }
     } else {
         mFilterViewer->Copy(mViewer, 0, 0);
-        mFilterViewer->Flush(7);
+        mFilterViewer->Clear(7);
         unsigned tileW = mInfo.mpObject->mResSmall;
         int* screen = GetMgr_s007b_ced0()->GetScreenSize();
         unsigned tileH = (unsigned)RoundToInt((float)screen[1] / (float)screen[0] * (float)mInfo.mpObject->mResSmall) >> 1;
@@ -7137,8 +7007,8 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
             unsigned xo = i * tileW;
             for (unsigned j = 0; j < 2; j++) {
                 mViewer->SetViewOffset(rowF * v1, -(1.0f - (float)j * 2.0f) * v2);
-                mViewer->SetRaster(&mInfo.mpObject->mAntiAliasRectId, 1);
-                mViewer->Flush(7);
+                mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo.mpObject->mAntiAliasRectId, true);
+                mViewer->Clear(7);
                 DrawCtx c;
                 c.viewer = mViewer;
                 c.a = 0;
@@ -7155,8 +7025,8 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
                     first->mDestRectID = mInfo.mpObject->mAntiAliasRectId;
                     mInfo.mpObject->mPostProcessLayer.mpObject->DrawLayer(a0, layer, &c, a3);
                 }
-                mFilterViewer->SetRaster(&mInfo.mpObject->mSmallRectId, 1);
-                mFilterViewer->SetViewportRect(xo, j * tileH, tileW, tileH);
+                mFilterViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo.mpObject->mSmallRectId, true);
+                mFilterViewer->SetViewport(xo, j * tileH, tileW, tileH);
                 FilterPtr filter(new ("Graphics", 0, 0, 0, 0) cJobPostFilter_s007b_ced0());
                 filter.mpObject->Initialize(0);
                 filter.mpObject->mMaterialId = 0x88549f64;
@@ -7193,10 +7063,10 @@ void cGameThumbnailJob::Shutdown()
             mInfo = 0;
         }
         if (mViewer != 0) {
-            mViewer->FUN_007c3ba0();
+            mViewer->Shutdown();
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
-                viewer->FUN_007c4000();
+                viewer->~cViewer();
                 operator delete[](viewer);
             }
             mViewer = 0;
@@ -7223,7 +7093,7 @@ void __fastcall FUN_007bdde0(void* p)
 // @ 0x007be430
 void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(SP::cIModelWorld* ctx, cPaletteRequest* req)
 {
-    bool hasDesc = g_sAppProperties_s007b_de20->GetDescription(0x5cb6033);
+    bool hasDesc = ::SP::sAppProperties->BoolProp(0x5cb6033);
     SetupThumbnailRTTs(req->m08, 1);
 
     RefPtrL<cThumbEffect> effect(new ("Graphics", 0, 0, 0, 0) cThumbEffect);
@@ -7239,7 +7109,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(SP::cIModelWorld* ctx
     RefPtrL<cThumbTarget> tgt(tgtRaw);
 
     cMessageHandle h = { -1, -1 };
-    GetManager1()->GetHandle(&h.a);
+    ((cSporeManager1*)::SP::GraphicsSystem())->GetHandle(&h.a);
     tgt->mHandleA = h.a;
     tgt->mHandleB = h.b;
     if (tgt->mEffect != effect.p)
@@ -7331,7 +7201,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteImageThumbnail(SP::cIModelWorld
     RefPtrL<cThumbTargetB> tgt(new ("Graphics", 0, 0, 0, 0) cThumbTargetB);
 
     cMessageHandle h = { -1, -1 };
-    GetManager1()->GetHandle(&h.a);
+    ((cSporeManager1*)::SP::GraphicsSystem())->GetHandle(&h.a);
     tgt->mHandleA = h.a;
     tgt->mHandleB = h.b;
     if (tgt->mEffect != effect.p)
@@ -7404,7 +7274,7 @@ void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(CSARequest* req)
     mCSASmallRectID = id;
     mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "CSASmallRTT");
 
-    if (gAppProperties->GetDescription(0x5c8af84)) {
+    if (::SP::sAppProperties->BoolProp(0x5c8af84)) {
         id = mRTTMgr->AllocateRTT(800, 600, 0x15, 0, -1, 0);
         mCSAAntiAliasRectID = id;
         mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "CSAAntiAliasRTT");
@@ -7497,7 +7367,7 @@ void cThumbnailManager_s007b_edb0::SetupCSARTTs(CSARequest* req)
     RectID_s007b_edb0 cur;
     cur.mPageID = -1;
     cur.mAllocID = -1;
-    GetRenderer_s007b_edb0()->GetCurrentRenderTarget(&cur);
+    ((cRenderer*)::SP::GraphicsSystem())->GetCurrentRenderTarget(&cur);
     job->m14 = cur.mPageID;
     job->m18 = cur.mAllocID;
 
@@ -7546,7 +7416,7 @@ void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
     case 3: ((cGameThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown();
     }
     SP::MessageServer()->MessageSend(u, 0, 0);
-    RTTFree* r = (RTTFree*)FUN_0067dda0_s007b_edb0();
+    RTTFree* r = (RTTFree*)((void*)::SP::GraphicsSystem_0067dda0());
     if (mThumbRectID.mAllocID != invalidID)
         r->Free(mThumbRectID.mPageID, mThumbRectID.mAllocID);
     if (mBlurThumbRectID1.mAllocID != invalidID)
@@ -7701,11 +7571,11 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
 
         int savedBlend = rw::graphics::GlobalState::GetBlendMode();
         SetBlendMode(0x10002);
-        int savedTexStage = g_activeTexStageAO;
-        bool was4 = (g_activeBlendModeAO == 4);
-        g_activeBlendModeAO = 8;
+        int savedTexStage = reinterpret_cast<int32_t&>(g_16f9218);
+        bool was4 = (reinterpret_cast<int32_t&>(gRS_Mode) == 4);
+        reinterpret_cast<int32_t&>(gRS_Mode) = 8;
         g_renderStateDirty |= 0x10080;
-        g_activeTexStageAO = 0;
+        reinterpret_cast<int32_t&>(g_16f9218) = 0;
 
         int count = static_cast<int>(mMeshEnd - mMeshBegin);
         int start = mIndex70;
@@ -7716,8 +7586,8 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
         }
 
         pushShaderDataNull();
-        mpViewer->SetRaster(&mRect64, true);
-        if (mpViewer->Update()) {
+        mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mRect64, true);
+        if (mpViewer->BeginUpdate()) {
             if (mIndex70 == 0)
                 mpViewer->Clear(7);
             for (int i = mIndex70; i < end; ++i) {
@@ -7753,7 +7623,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
                 StreamMeshToRw(mMeshBegin[i], stats, 0, mapPtr, 0, 0);
                 FUN_00777c10();
             }
-            mpViewer->FlushEnd();
+            mpViewer->EndUpdate();
         }
         FUN_00777c10();
         SetBlendMode(savedBlend);
@@ -7762,8 +7632,8 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
         _mm_store_ps(&g_transformBuffer[4],  _mm_load_ps(&ident[4]));
         _mm_store_ps(&g_transformBuffer[8],  _mm_load_ps(&ident[8]));
         _mm_store_ps(&g_transformBuffer[12], _mm_load_ps(&ident[12]));
-        g_activeBlendModeAO = was4 ? 4 : 8;
-        g_activeTexStageAO = savedTexStage;
+        reinterpret_cast<int32_t&>(gRS_Mode) = was4 ? 4 : 8;
+        reinterpret_cast<int32_t&>(g_16f9218) = savedTexStage;
         g_transformType = 4;
         g_currentTransform = g_transformBuffer;
         mIndex70 = end;
@@ -7821,7 +7691,7 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
 
     RenderTargetManager()->SetFlag(0);
     RenderTargetManager()->SetFlag(1);
-    mAmbOccSplatterViewer->SetRenderMode(9, 0);
+    mAmbOccSplatterViewer->SetRenderType(9, 0);
     ILayerManager* layerManager = LayerManager();
 
     RectID shadowMapRect;
@@ -7852,7 +7722,7 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
         if (propList->HasProperty(0x5b99de4)) passCount = *propList->GetProperty(0x5b99de4)->GetInt();
     }
 
-    mAmbOccGatherViewer->SetRenderMode(0, 0);
+    mAmbOccGatherViewer->SetRenderType(0, 0);
     FilterPtr filter(new("Graphics", 0, 0, 0, 0) cJobPostFilter());
     RectID splatRect;
     splatRect.mPageID = -1;
@@ -7891,9 +7761,9 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
 
         cAOViewer* viewer = mAmbOccShadowViewers[i];
         const cSPVector3 view(dir.x, dir.y, z);
-        viewer->SetViewWindow(radius, radius);
-        viewer->SetNearPlane(0.1f);
-        viewer->SetFarPlane(farPlane);
+        viewer->SetOrthoView(radius, radius);
+        viewer->SetNearClip(0.1f);
+        viewer->SetFarClip(farPlane);
 
         const cSPVector3 ortho = OrthogonalVector(view);
         const float invUp = InvLength(ortho.x, ortho.y, ortho.z);
@@ -7916,15 +7786,15 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
         camera.mPosition.x = dir.x * radius + center.x;
         camera.mPosition.y = dir.y * radius + center.y;
         camera.mPosition.z = z * radius + center.z;
-        viewer->SetCameraTransform(&camera);
+        viewer->SetCameraToWorldFromBasis((float*)&camera);
 
-        viewer->SetRenderMode(2, 0);
+        viewer->SetRenderType(2, 0);
         cSPVector4 clearColor;
         clearColor.x = 1.0f;
         clearColor.y = 0.0f;
         clearColor.z = 0.0f;
         clearColor.w = 0.0f;
-        viewer->SetClearColor(&clearColor);
+        viewer->SetClearColor(*(cSPColorRGBA*)&clearColor);
 
         cAOPassMessage* msg = new("Graphics", 0, 0, 0, 0) cAOPassMessage();
         LayerInfo info;
@@ -7972,7 +7842,7 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusion(uint32_t instanceID, uint32_t 
     RenderTargetManager()->AllocRect(&shadowRect);
     RenderTargetManager()->SetFlag(0);
     RenderTargetManager()->SetFlag(1);
-    mAmbOccSplatterViewer->SetRenderMode(9, 1);
+    mAmbOccSplatterViewer->SetRenderType(9, 1);
     ILayerManager* layerManager = LayerManager();
 
     const cSPVector3 center((bbox.mMax.x + bbox.mMin.x) * 0.5f,
@@ -8002,7 +7872,7 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusion(uint32_t instanceID, uint32_t 
     }
     const float viewSize = scale * radius;
 
-    mAmbOccGatherViewer->SetRenderMode(0, 0);
+    mAmbOccGatherViewer->SetRenderType(0, 0);
     RectID splatRect;
     splatRect.mPageID = -1;
     splatRect.mAllocID = -1;
@@ -8040,9 +7910,9 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusion(uint32_t instanceID, uint32_t 
 
         cAOViewer* viewer = mAmbOccShadowViewers[i];
         const cSPVector3 view(dir.x, dir.y, z);
-        viewer->SetViewWindow(viewSize, viewSize);
-        viewer->SetNearPlane(0.1f);
-        viewer->SetFarPlane(radius * 2.0f);
+        viewer->SetOrthoView(viewSize, viewSize);
+        viewer->SetNearClip(0.1f);
+        viewer->SetFarClip(radius * 2.0f);
 
         const cSPVector3 ortho = OrthogonalVector(view);
         const float invUp = InvLength(ortho.x, ortho.y, ortho.z);
@@ -8065,19 +7935,19 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusion(uint32_t instanceID, uint32_t 
         camera.mPosition.x = dir.x * radius + center.x;
         camera.mPosition.y = dir.y * radius + center.y;
         camera.mPosition.z = z * radius + center.z + heightOffset;
-        viewer->SetCameraTransform(&camera);
+        viewer->SetCameraToWorldFromBasis((float*)&camera);
 
         RectID shadowMapRect;
         shadowMapRect.mPageID = -1;
         shadowMapRect.mAllocID = -1;
         RenderTargetManager()->SelectRect(&shadowMapRect);
-        viewer->SetRenderMode(2, 0);
+        viewer->SetRenderType(2, 0);
         cSPVector4 clearColor;
         clearColor.x = 0.0f;
         clearColor.y = 0.0f;
         clearColor.z = 0.0f;
         clearColor.w = 0.0f;
-        viewer->SetClearColor(&clearColor);
+        viewer->SetClearColor(*(cSPColorRGBA*)&clearColor);
 
         cAOPassMessage* msg = new("Graphics", 0, 0, 0, 0) cAOPassMessage();
         LayerInfo info;
@@ -8252,15 +8122,15 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
 
     Xform xf;
     scene->GetTransform()->GetXform(&xf);
-    mSplatterViewer->SetBasis(&xf);
-    mSplatterViewer->SetRenderMode(3, 0);
+    mSplatterViewer->SetBasisPtr(&xf);
+    mSplatterViewer->SetRenderType(3, 0);
     ILayerManager* layerManager = LayerManager();
     mJob0->Reset();
     mJob0->Init(a3, a8, a4, a5, a6, a2, mSplatterViewer, a12, 0);
 
     if (haveRect1) {
-        mBakeInfoSplatterViewer->SetBasis(&xf);
-        mBakeInfoSplatterViewer->SetRenderMode(3, 1);
+        mBakeInfoSplatterViewer->SetBasisPtr(&xf);
+        mBakeInfoSplatterViewer->SetRenderType(3, 1);
         ChainPtr chain(new("Graphics", 0, 0, 0, 0) cSplatFilterChainJob());
         chain.mpObject->Start();
         SplatFilterPtr f1(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
@@ -8288,8 +8158,8 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
     if (haveRect2) {
         ChainPtr chain(new("Graphics", 0, 0, 0, 0) cSplatFilterChainJob());
         chain.mpObject->Start();
-        mNMapSpecSplatterViewer->SetBasis(&xf);
-        mNMapSpecSplatterViewer->SetRenderMode(3, 2);
+        mNMapSpecSplatterViewer->SetBasisPtr(&xf);
+        mNMapSpecSplatterViewer->SetRenderType(3, 2);
         SplatFilterPtr f1(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         SplatFilterPtr f2(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         SplatFilterPtr f3(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
@@ -8332,3 +8202,10 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
 
 // @ 0x01215230 __unwindfunclet$?SetupSplat@cThumbnailManagerSplat@SPL@@QAEXHPBUcRenderTargetRectID@SP@@HHHHHHH00H@Z$1
 // (the unwind funclet the compiler emits for the function at 0x007c1c10)
+
+// Globals this file owns
+float g_fFltMax = 3.402823466e+38f;   // 0x0140fd1c
+float g_fVecY;   // 0x01635644
+float g_defaultPosX;   // 0x01635648
+float g_defaultPosY;   // 0x0163564c
+float g_defaultPosZ;   // 0x01635650

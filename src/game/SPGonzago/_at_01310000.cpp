@@ -112,3 +112,9 @@ extern "C" uint32_t g_15673a4 = 50000;  // 0x015673a4
 extern "C" { char g_1679394[8]; }  // 0x01679394
 extern "C" { char g_1679564[8]; }  // 0x01679564
 extern "C" { char g_167946c[8]; }  // 0x0167946c
+
+// Globals this file owns
+uint32_t g_0167c2e8;   // 0x0167c2e8
+uint32_t g_0167c2ec;   // 0x0167c2ec
+uint32_t g_0167e978;   // 0x0167e978
+uint32_t g_0167e97c;   // 0x0167e97c

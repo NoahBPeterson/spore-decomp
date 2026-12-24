@@ -181,7 +181,6 @@ struct cPlanetModel {
     float __thiscall GetRadiusAt(const Vector3* p);               // 0xb7ef70
     Vector3* __thiscall ToSurface(Vector3* out, const Vector3* in);     // 0xb81630
 };
-cPlanetModel* SP_PlanetModel();  // 0xb3d350
 void __cdecl FUN_00af1610(void* a, cPlanetModel* pm, Vector3* p0, Vector3* p1, Vector3* p2, Vector3* p3, Vector3* p4, float f);
 void __cdecl FUN_00af1570(void* a, cPlanetModel* pm, Vector3* p0, Vector3* p1, float f, int z0, int z1);
 static __forceinline int CubeIndex(float x, float y, float z, int dim, int dimSq, float half) {
@@ -505,7 +504,7 @@ struct ObjectList {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
-    int size() const { return (int)(mpEnd - mpBegin); }
+    int size() const { return mpEnd - mpBegin; }
     cSpatialObject*& operator[](int i) { return mpBegin[i]; }
 };
 struct cObjectManager {
@@ -513,7 +512,6 @@ struct cObjectManager {
     int GetObjectsInCapsule(const Vector3* start, const Vector3* end, float radius, ObjectList* out, int flags); // 0x00b7a4a0
     cCollisionMesh* GetCollisionMesh(cSpatialObject* obj);                                                       // 0x00b7c480
 };
-cObjectManager* ObjectManager();   // 0x00b3d3c0
 bool RaySphere(const Vector3* origin, const Vector3* dirScaled, float lenSq, const Vector3* center,
                float radius, float* t);                                          // 0x00af16f0
 bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vector3* pos, const Vector3* center,
@@ -540,7 +538,7 @@ struct cGameDataArray {
     void*    mpBegin;                          // +0x04
 };
 namespace SP { cGameNounManager* NounManager(); }                           // 0x00b3d300
-void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0x00ac9310
+extern "C" cNounGameData* FUN_00ac9310(void* list, const Vector3* pos, int flag);           // 0x00ac9310
 // ---- items of slice s00af7c60 end
 
 // @ 0x00af1570
@@ -1298,7 +1296,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
 {
   if (1.52587890625e-05f > *tMax) return false;
   bool found = false;
-  cPlanetModel* pm = SP_PlanetModel();
+  cPlanetModel* pm = (cPlanetModel *)SP::PlanetModel();
   float water = pm->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
   uint16_t* heights = map->height->data;
@@ -1415,7 +1413,7 @@ bool FUN_00af4870(const Vector3* origin, const Vector3* dir, float t0, float ste
 {
   if (1.52587890625e-05f > *tMax) return false;
   bool found = false;
-  cPlanetModel* pm = SP_PlanetModel();
+  cPlanetModel* pm = (cPlanetModel *)SP::PlanetModel();
   float water = pm->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
   uint16_t* heights = map->height->data;
@@ -1838,7 +1836,7 @@ bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* move
         Vector3 prev = s->verts[0];
         int n = s->vertCount;
         for (int i = 1; i < n; ++i) {
-            const Vector3* cur = (const Vector3*)((char*)s->verts + i * 12);
+            const Vector3* cur = s->verts + i;
             float d = SegmentDistance(&w, &prev, cur);
             if (d < best) {
                 best = d;
@@ -2377,7 +2375,7 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
         return false;
 
     bool bHit = false;
-    cObjectManager* mgr = ObjectManager();
+    cObjectManager* mgr = (cObjectManager *)SP::ObstacleManager();
     cSweepResult_s00af_7c60 hit;
 
     float ox = pos->x, oy = pos->y, oz = pos->z;
@@ -2501,7 +2499,7 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
                                                 (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00acdff0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500,
                                                 0x018c43e8);
     int flag = 0;
-    cNounGameData* data = (cNounGameData*)FindNounGameData(&vec->mpBegin, pos, flag);
+    cNounGameData* data = FUN_00ac9310(&vec->mpBegin, pos, flag);
     if (data != 0)
     {
         cGameDataObject* obj = data->mpObject;
@@ -2545,3 +2543,13 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
 
 // Default 3x3 basis a freshly initialised shape transform copies in.
 f32 gDefaultTransformBasis[9];
+
+// Globals this file owns
+Vector3 gInvalidVec;   // 0x0167ae24
+extern "C" f32 DAT_0167ae78_s00af_4da0 = 0;   // 0x0167ae78
+extern "C" f32 DAT_0167ae7c_s00af_4da0 = 0;   // 0x0167ae7c
+extern "C" f32 DAT_0167ae80_s00af_4da0 = 0;   // 0x0167ae80
+
+// Globals this file owns
+extern "C" u32 g_default38 = 0;   // 0x0167ae28
+extern "C" u32 g_default3c = 0;   // 0x0167ae2c

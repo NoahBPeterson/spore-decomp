@@ -1,4 +1,5 @@
 // Functions near 0x00837820 whose own source file is not known yet.
+#include <string.h>
 #include "types.h"
 #include "EA/ArgScript/cError.h"
 using EA::ArgScript::cError;
@@ -10,11 +11,10 @@ extern "C" __declspec(dllimport) int __cdecl isspace(int);
 extern "C" __declspec(dllimport) int __cdecl isalpha(int);
 
 #pragma intrinsic(strlen)
-void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 struct cOptionArgInfo;
 cOptionArgInfo* __cdecl CopyOptionArgInfo(const cOptionArgInfo* first, const cOptionArgInfo* last, cOptionArgInfo* dest);   // 0x00705250
 inline void CopyElems(const char** first, const char** last, const char** dest) {
-    EASTL_memmove(dest, first, (unsigned)((char*)last - (char*)first));
+    memcpy(dest, first, (unsigned)((char*)last - (char*)first));
 }
 inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInfo* dest) {
     CopyOptionArgInfo(first, last, dest);

@@ -6,6 +6,7 @@
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
 #include <math.h>
+struct KeyPair; KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* value);
 #pragma intrinsic(fabs)
 
 // ---- items of slice s004098a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,7 +79,7 @@ typedef eastl::pair_s0056_5760<uint32_t, uint32_t> UIntPair;
 extern const float DAT_01471064;   // 0x01471064 0.5f
 
 struct Pair8 { uint32_t a; uint32_t b; };
-Pair8* __cdecl LowerBoundPair(Pair8* first, Pair8* last, const Pair8* key);   // 0x005701b0
+
 struct EmptyCmp { uint8_t c; };
 typedef Pair8* (__cdecl *LowerBound4)(Pair8*, Pair8*, const void*, EmptyCmp);
 
@@ -775,26 +776,26 @@ template deque<Pod4>::iterator deque<Pod4>::begin();
 // ---- small functions migrated from slices s00564f70, s00564f90 and s00564fb0 ----
 void FUN_005672d0();                                 // 0x005672d0 (the callback)
 void FUN_00567310();                                 // 0x00567310 (the callback)
-struct HandlerFunctor_00564f70 {
+struct cJob_s55ec70 {
     void (*mFn)();
     unsigned int mOwner;
-    void Init(unsigned int owner);
+    void SetOwner(unsigned int owner);
 };
 
 // @ 0x00564f70
-void HandlerFunctor_00564f70::Init(unsigned int owner)
+void cJob_s55ec70::SetOwner(unsigned int owner)
 {
     mFn = FUN_005672d0;
     mOwner = owner;
 }
 
-struct CallbackRegistry_00564f90 {
+struct Job {
     void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
     void RegisterX(unsigned int arg);
 };
 
 // @ 0x00564f90
-void CallbackRegistry_00564f90::RegisterX(unsigned int arg) { Register(FUN_00567310, arg); }
+void Job::RegisterX(unsigned int arg) { Register(FUN_00567310, arg); }
 
 struct CallbackRegistry_00564fb0 {
     void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
@@ -804,14 +805,14 @@ struct CallbackRegistry_00564fb0 {
 // @ 0x00564fb0
 void CallbackRegistry_00564fb0::RegisterX(unsigned int arg) { Register(FUN_005672d0, arg); }
 
-// HandlerFunctor_00564f70::Init (0x00564f70), CallbackRegistry_00564f90::RegisterX
+// cJob_s55ec70::SetOwner (0x00564f70), Job::RegisterX
 // (0x00564f90) and CallbackRegistry_00564fb0::RegisterX (0x00564fb0) stay defined in
 // src/game/SPEditors/_at_00560000.cpp; the declarations above are enough for callers here.
 
 namespace l5650b0 {
 
-struct C_00422c50 { void FUN_00422c50(); };
-struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
+struct RbIter { void Inc(); };
+struct UIntVecOut { void FUN_004769b0(unsigned int, unsigned int); };
 struct C_00564f50 { int FUN_00564f50(); };
 struct C_005659e0 { void FUN_005659e0(unsigned int, unsigned int, unsigned int); };
 struct C_00565df0 { void FUN_00565df0(unsigned int); };
@@ -856,8 +857,8 @@ struct D_005650b0 { void FUN_005650b0(int a4, int a8, int a12, int a16); };
 
 namespace l565210 {
 
-struct C_00422c50 { void FUN_00422c50(); };
-struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
+struct RbIter { void Inc(); };
+struct UIntVecOut { void FUN_004769b0(unsigned int, unsigned int); };
 struct C_00564f50 { int FUN_00564f50(); };
 struct C_00565a30 { void FUN_00565a30(unsigned int, float, float); };
 struct C_00565df0 { void FUN_00565df0(unsigned int); };
@@ -908,14 +909,14 @@ void D_00565210::FUN_00565210(int a4, float a8, float a12, int a16)
     Fr1_00565210 fa;
     ((C_00565a30*)a16)->FUN_00565a30((unsigned int)(int)&fb.v_l16, (float)a8, (float)a12);
     ((C_005673e0*)(int)&fb.v_l8)->FUN_005673e0((unsigned int)(int)&fb.v_l16);
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((C_00422c50*)(int)&fb.v_l8)->FUN_00422c50()) {
+    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((RbIter*)(int)&fb.v_l8)->Inc()) {
         fb.v_l36 = ((C_00564f50*)(int)&fb.v_l8)->FUN_00564f50() + 4;
         fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
         fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
         fb.v_l32 = (int)(int)*(int*)(char*)a4;
         fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
         fb.v_l88 = (int)this + 348;
-        ((C_004769b0*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
+        ((UIntVecOut*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
         fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
         ((C_00565f50*)((int)this + 348))->FUN_00565f50((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
         fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
@@ -940,14 +941,14 @@ void D_005650b0::FUN_005650b0(int a4, int a8, int a12, int a16)
     Fr1_005650b0 fa;
     ((C_005659e0*)a16)->FUN_005659e0((unsigned int)(int)&fb.v_l16, (unsigned int)a8, (unsigned int)a12);
     ((C_005673e0*)(int)&fb.v_l8)->FUN_005673e0((unsigned int)(int)&fb.v_l16);
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((C_00422c50*)(int)&fb.v_l8)->FUN_00422c50()) {
+    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((RbIter*)(int)&fb.v_l8)->Inc()) {
         fb.v_l36 = ((C_00564f50*)(int)&fb.v_l8)->FUN_00564f50() + 4;
         fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
         fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
         fb.v_l32 = (int)(int)*(int*)(char*)a4;
         fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
         fb.v_l88 = (int)this + 348;
-        ((C_004769b0*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
+        ((UIntVecOut*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
         fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
         ((C_00565f50*)((int)this + 348))->FUN_00565f50((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
         fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
@@ -1750,7 +1751,7 @@ namespace SP { namespace FunctionalMatch {
 }}
 using SP::FunctionalMatch::Constraint_s00565760;
 
-struct VecSetMember { uint32_t d[7]; VecSetMember(); ~VecSetMember(); };     // ctor 0x571640, dtor 0x564470
+} struct VecSetMember { uint32_t d[7]; VecSetMember(); ~VecSetMember(); }; namespace m57 { using ::VecSetMember;     // ctor 0x571640, dtor 0x564470
 struct VecPairMember {                                                     // dtor 0x553fb0
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAlloc[2]; uint32_t mExtra[4];
     VecPairMember() : mpBegin(0), mpEnd(0), mpCapacity(0) {}

@@ -150,3 +150,48 @@ void FUN_0127f440() { g_015e7bec = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 void FUN_0127fa80() { g_015e7ecc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0127faa0
 void FUN_0127faa0() { g_015e7e64 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// Globals this file owns
+unsigned int g_15e4f54;   // 0x015e4f54
+unsigned int g_15e4fbc;   // 0x015e4fbc
+unsigned int g_015e51d4;   // 0x015e51d4
+unsigned int g_015e523c;   // 0x015e523c
+unsigned int g_015e544c;   // 0x015e544c
+unsigned int g_015e54b4;   // 0x015e54b4
+unsigned int g_015e56c4;   // 0x015e56c4
+unsigned int g_015e572c;   // 0x015e572c
+unsigned int g_015e593c;   // 0x015e593c
+unsigned int g_015e59a4;   // 0x015e59a4
+unsigned int g_015e5bc8;   // 0x015e5bc8
+unsigned int g_015e5c30;   // 0x015e5c30
+unsigned int g_015e5e44;   // 0x015e5e44
+unsigned int g_015e5eac;   // 0x015e5eac
+unsigned int g_015e60bc;   // 0x015e60bc
+unsigned int g_015e6124;   // 0x015e6124
+unsigned int g_015e6334;   // 0x015e6334
+unsigned int g_015e639c;   // 0x015e639c
+unsigned int g_015e65ac;   // 0x015e65ac
+unsigned int g_015e6614;   // 0x015e6614
+unsigned int g_015e6824;   // 0x015e6824
+unsigned int g_015e688c;   // 0x015e688c
+unsigned int g_015e6a9c;   // 0x015e6a9c
+unsigned int g_015e6b04;   // 0x015e6b04
+unsigned int g_015e6d1c;   // 0x015e6d1c
+unsigned int g_015e6d84;   // 0x015e6d84
+unsigned int g_015e6f94;   // 0x015e6f94
+unsigned int g_015e6ffc;   // 0x015e6ffc
+unsigned int g_015e720c;   // 0x015e720c
+unsigned int g_015e7274;   // 0x015e7274
+unsigned int g_015e7484;   // 0x015e7484
+unsigned int g_015e74ec;   // 0x015e74ec
+unsigned int g_015e76fc;   // 0x015e76fc
+unsigned int g_015e7764;   // 0x015e7764
+unsigned int g_015e7974;   // 0x015e7974
+unsigned int g_015e79dc;   // 0x015e79dc
+unsigned int g_015e7bec;   // 0x015e7bec
+unsigned int g_015e7c54;   // 0x015e7c54
+unsigned int g_015e7e64;   // 0x015e7e64
+unsigned int g_015e7ecc;   // 0x015e7ecc
+extern "C" char g_15e3f18[4] = {0};   // 0x015e3f18
+extern "C" char g_15e3f1c[4] = {0};   // 0x015e3f1c
+extern "C" char g_15e3f20[4] = {0};   // 0x015e3f20

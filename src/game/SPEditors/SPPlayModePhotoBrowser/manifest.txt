@@ -30,7 +30,7 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ResetPhotoMap@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NXZ  00632e40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00631dc0@@YIXPAX@Z  00631dc0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?IsPhotosWriting@cSPPlayModePhotoBrowser@@QAEHXZ  00630470  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckGuidAndType@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUwstring16_s0063_2780@@IH0@Z  00632780  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckGuidAndType@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUWStr6@@IH0@Z  00632780  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetHeaderInfo@@YGHPAXH@Z  0062fee0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetPhotoAt@cSPPlayModePhotoBrowser@@QAEPAUcPlayModePhoto@@I_N@Z  00630060  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  _FUN_006309e0  006309e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -52,8 +52,8 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633f90@@YIXPAX@Z  00633f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?SetSelectedPhoto@cSPPlayModePhotoBrowser_s0063_2780@@QAEXI@Z  00634380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633ea0@PhotoBrowser@@QAEXXZ  00633ea0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CompareGuidAndTypeWithHeader@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NPAUHeaderInfo@@IHUwstring16_s0063_2780@@@Z  00631810  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetCreatureNameFromPhotoGUID@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NIPAUwstring16_s0063_2780@@@Z  00631e50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CompareGuidAndTypeWithHeader@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NPAUHeaderInfo@@IHUWStr6@@@Z  00631810  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetCreatureNameFromPhotoGUID@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NIPAUWStr6@@@Z  00631e50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?RemovePhoto@cSPPlayModePhotoBrowser@SP@@QAEXI_N@Z  006320d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?LoadThumbnail_@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NAAVcJob@SP@@@Z  00633560  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?HandleMessage@cSPPlayModePhotoBrowser@SP@@UAE_NIPAX@Z  00634140  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -63,4 +63,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?PhotoCountChanged@cSPPlayModePhotoBrowser_s0063_2780@@QAEIXZ  00631b30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ShowSendEmailWindow@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?UpdatePhotoCountText@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630d10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckFilenameFormat@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUWStrByValue@@PAIPAHPAUwstring16_s0063_2780@@@Z  006312f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckFilenameFormat@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUWStrByValue@@PAIPAHPAUWStr6@@@Z  006312f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

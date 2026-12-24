@@ -160,50 +160,50 @@ struct SpinnerMsg_s0098_5ad0 { uint32_t w0, w1, type, src; int from, to; uint32_
 
 // IWindow secondary (at window+4): slots 0x00..0x114
 struct SpinnerIWin_s0098_5ad0 {
-    virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
-    virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c();
-    virtual void w20(); virtual void w24();
-    virtual uint8_t GetFlags();                         // 0x28
-    virtual void w2c(); virtual void w30(); virtual void w34();
-    virtual void w38(); virtual void w3c(); virtual void w40(); virtual void w44();
-    virtual void w48(); virtual void w4c(); virtual void w50(); virtual void w54();
-    virtual void w58(); virtual void w5c(); virtual void w60(); virtual void w64();
-    virtual void w68(); virtual void w6c(); virtual void w70(); virtual void w74();
-    virtual void w78(); virtual void w7c(); virtual void w80(); virtual void w84();
-    virtual void w88(); virtual void w8c();
-    virtual void Invalidate();                          // 0x90
-    virtual void w94(); virtual void w98(); virtual void w9c(); virtual void wa0();
-    virtual void wa4(); virtual void wa8(); virtual void wac();
-    virtual void SetDrawable(void* d);                  // 0xb0
-    virtual void wb4(); virtual void wb8(); virtual void wbc(); virtual void wc0();
-    virtual void wc4(); virtual void wc8(); virtual void wcc(); virtual void wd0();
-    virtual void wd4(); virtual void wd8(); virtual void wdc(); virtual void we0();
-    virtual void we4(); virtual void we8(); virtual void wec(); virtual void wf0();
-    virtual void wf4(); virtual void wf8(); virtual void wfc();
-    virtual void w100(); virtual void w104(); virtual void w108(); virtual void w10c();
-    virtual void w110();
-    virtual void SendMessage(SpinnerMsg_s0098_5ad0* m); // 0x114
+    virtual void w00() = 0; virtual void w04() = 0; virtual void w08() = 0; virtual void w0c() = 0;
+    virtual void w10() = 0; virtual void w14() = 0; virtual void w18() = 0; virtual void w1c() = 0;
+    virtual void w20() = 0; virtual void w24() = 0;
+    virtual uint8_t GetFlags() = 0;                         // 0x28
+    virtual void w2c() = 0; virtual void w30() = 0; virtual void w34() = 0;
+    virtual void w38() = 0; virtual void w3c() = 0; virtual void w40() = 0; virtual void w44() = 0;
+    virtual void w48() = 0; virtual void w4c() = 0; virtual void w50() = 0; virtual void w54() = 0;
+    virtual void w58() = 0; virtual void w5c() = 0; virtual void w60() = 0; virtual void w64() = 0;
+    virtual void w68() = 0; virtual void w6c() = 0; virtual void w70() = 0; virtual void w74() = 0;
+    virtual void w78() = 0; virtual void w7c() = 0; virtual void w80() = 0; virtual void w84() = 0;
+    virtual void w88() = 0; virtual void w8c() = 0;
+    virtual void Invalidate() = 0;                          // 0x90
+    virtual void w94() = 0; virtual void w98() = 0; virtual void w9c() = 0; virtual void wa0() = 0;
+    virtual void wa4() = 0; virtual void wa8() = 0; virtual void wac() = 0;
+    virtual void SetDrawable(void* d) = 0;                  // 0xb0
+    virtual void wb4() = 0; virtual void wb8() = 0; virtual void wbc() = 0; virtual void wc0() = 0;
+    virtual void wc4() = 0; virtual void wc8() = 0; virtual void wcc() = 0; virtual void wd0() = 0;
+    virtual void wd4() = 0; virtual void wd8() = 0; virtual void wdc() = 0; virtual void we0() = 0;
+    virtual void we4() = 0; virtual void we8() = 0; virtual void wec() = 0; virtual void wf0() = 0;
+    virtual void wf4() = 0; virtual void wf8() = 0; virtual void wfc() = 0;
+    virtual void w100() = 0; virtual void w104() = 0; virtual void w108() = 0; virtual void w10c() = 0;
+    virtual void w110() = 0;
+    virtual void SendMessage(SpinnerMsg_s0098_5ad0* m) = 0; // 0x114
     void SetFlag(uint32_t flag, uint8_t on);            // 00961760
 };
 
 // 39-slot primary window vtable stub
 struct SpinnerPrim_s0098_5ad0 {
-    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
-    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
-    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
-    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
-    virtual void p40(); virtual void p44(); virtual void p48(); virtual void p4c();
-    virtual void p50(); virtual void p54(); virtual void p58(); virtual void p5c();
-    virtual void p60(); virtual void p64(); virtual void p68(); virtual void p6c();
-    virtual void p70(); virtual void p74(); virtual void p78(); virtual void p7c();
-    virtual void p80(); virtual void p84(); virtual void p88();
-    virtual void Refresh();                             // 0x8c
-    virtual void RenderComponent(int g, uint32_t idx);  // 0x90
-    virtual int  PickComponent(float x, float y);       // 0x94
-    virtual void p98();
+    virtual void p00() = 0; virtual void p04() = 0; virtual void p08() = 0; virtual void p0c() = 0;
+    virtual void p10() = 0; virtual void p14() = 0; virtual void p18() = 0; virtual void p1c() = 0;
+    virtual void p20() = 0; virtual void p24() = 0; virtual void p28() = 0; virtual void p2c() = 0;
+    virtual void p30() = 0; virtual void p34() = 0; virtual void p38() = 0; virtual void p3c() = 0;
+    virtual void p40() = 0; virtual void p44() = 0; virtual void p48() = 0; virtual void p4c() = 0;
+    virtual void p50() = 0; virtual void p54() = 0; virtual void p58() = 0; virtual void p5c() = 0;
+    virtual void p60() = 0; virtual void p64() = 0; virtual void p68() = 0; virtual void p6c() = 0;
+    virtual void p70() = 0; virtual void p74() = 0; virtual void p78() = 0; virtual void p7c() = 0;
+    virtual void p80() = 0; virtual void p84() = 0; virtual void p88() = 0;
+    virtual void Refresh() = 0;                             // 0x8c
+    virtual void RenderComponent(int g, uint32_t idx) = 0;  // 0x90
+    virtual int  PickComponent(float x, float y) = 0;       // 0x94
+    virtual void p98() = 0;
 };
 
-struct Window_s0098_5ad0 : SpinnerPrim_s0098_5ad0, SpinnerIWin_s0098_5ad0 {
+}} using namespace ::EA::UTFWinControls; struct WindowLayout : SpinnerPrim_s0098_5ad0, SpinnerIWin_s0098_5ad0 {
     uint32_t p08[(0x34 - 0x08) / 4];        // +0x008
     void* mgr;                              // +0x034
     uint32_t p38[(0x80 - 0x38) / 4];        // +0x038
@@ -213,8 +213,8 @@ struct Window_s0098_5ad0 : SpinnerPrim_s0098_5ad0, SpinnerIWin_s0098_5ad0 {
     uint32_t state0, state1;                // +0x1d8, +0x1dc
     void* drawable;                         // +0x1e0
     uint32_t p1e4[(0x20c - 0x1e4) / 4];     // +0x1e4
-    Window_s0098_5ad0();                    // 00962A10
-};
+    WindowLayout();                    // 00962A10
+}; namespace EA { namespace UTFWinControls { using ::WindowLayout;
 
 #pragma pack(push, 4)
 struct Stopwatch_s0098_5ad0 {
@@ -227,19 +227,19 @@ struct Stopwatch_s0098_5ad0 {
 
 // the interface subobject at window+0x20c
 class IWinSpinner_s0098_5ad0 { public:
-    virtual void i00(); virtual void i04(); virtual void i08(); virtual void i0c();
-    virtual void i10();
+    virtual void i00() = 0; virtual void i04() = 0; virtual void i08() = 0; virtual void i0c() = 0;
+    virtual void i10() = 0;
     virtual void SetValue(int v, char notify);          // 0x14
-    virtual void i18(); virtual void i1c(); virtual void i20(); virtual void i24();
-    virtual void i28();
+    virtual void i18() = 0; virtual void i1c() = 0; virtual void i20() = 0; virtual void i24() = 0;
+    virtual void i28() = 0;
     virtual void SetMinimumValue(int v, int notify);    // 0x2c
-    virtual void i30();
+    virtual void i30() = 0;
     virtual void SetMaximumValue(int v, int notify);    // 0x34
-    virtual void i38();
+    virtual void i38() = 0;
     virtual void SetMode(int v);                        // 0x3c
-    virtual void i40();
-    virtual void SetComponentDrawable(void* p);         // 0x44
-    virtual void i48();
+    virtual void i40() = 0;
+    virtual void SetComponentDrawable(void* p) = 0;         // 0x44
+    virtual void i48() = 0;
     virtual void SetDrawable(void* d);                  // 0x4c
     virtual void* GetDrawable();                        // 0x50
     int current;                            // +0x04
@@ -261,7 +261,7 @@ class IWinSpinner_s0098_5ad0 { public:
     SpinnerIWin_s0098_5ad0* iw() { return (SpinnerIWin_s0098_5ad0*)((char*)this - 0x208); }
 };
 
-class WinSlider_s0098_5ad0 : public Window_s0098_5ad0, public IWinSpinner_s0098_5ad0 { public:
+class WinSlider_s0098_5ad0 : public WindowLayout, public IWinSpinner_s0098_5ad0 { public:
     WinSlider_s0098_5ad0();                 // 00985ad0
 };
 

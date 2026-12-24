@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/_at_00930000.cpp  ?EnsureTrailingBackslash@@YA_NPAUWString@@@Z  00931770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?EnsureTrailingBackslash@@YA_NPAUWStr6@@@Z  00931770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?Create@File@@YA_NPB_W_N@Z  00931f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?CRC64@@YA_KPBEH_K_N@Z  00932df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?GetApplicationPath@@YAXPA_W@Z  00935d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -10,8 +10,8 @@
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?SetSeed@RandomMersenneTwister_s0093_6090@Random@EA@@QAEPAV123@I@Z  00936300  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?StreamCopy@IO@EA@@YAIPAVIStream@12@0I@Z  0093a610  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?Release@FixedMemoryStream@IO@EA@@UAEHXZ  0093b8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00930000.cpp  ?GetProperty@GraphicsFactoryAsyncRequest@IO@EA@@QAEMH@Z  0093bab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00930000.cpp  ?SetProperty@GraphicsFactoryAsyncRequest@IO@EA@@QAEXHM@Z  0093bb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?GetProperty@MemoryStreamOps@IO@EA@@QAEMH@Z  0093bab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?SetResize@MemoryStreamOps@IO@EA@@QAEXHM@Z  0093bb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?ReadBuffer@MemoryStream_s0093_b9e0@IO@EA@@QAEHPAXI@Z  0093bbf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?FUN_0093c3f0@@YIHPAPAX@Z  0093c3f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?FUN_0093c430@@YIPAXPAPAX@Z  0093c430  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

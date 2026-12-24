@@ -13,6 +13,7 @@ extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp; retail
 #include <math.h>
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 void GrowScratch(void **, int *, int, int);
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
@@ -1075,16 +1076,16 @@ struct C_01149fd0_s01149f70 { void FUN_01149fd0(); };
 struct C_0114a160_s0114a70 { void FUN_0114a160(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_0114a470(int a4, int a8)
 {
-    int t1000 = (int)(a8);
+    int t1000 = a8;
     int t1001 = (int)(*(int*)((char*)(t1000) + 196620));
-    int t1003 = (int)(a4);
-    int t1004 = (int)(t1003);
-    ((C_0114a160_s0114a70*)(t1004))->FUN_0114a160((unsigned int)(t1001), (unsigned int)((int)256));
-    int t1008 = (int)(t1003);
+    int t1003 = a4;
+    int t1004 = t1003;
+    ((C_0114a160_s0114a70*)(t1004))->FUN_0114a160(t1001, (unsigned int)((int)256));
+    int t1008 = t1003;
     ((C_01149fd0_s01149f70*)(t1008))->FUN_01149fd0();
     int t1012 = (int)((int)1);
     *(unsigned char*)((char*)(t1003) + 332) = (unsigned char)((unsigned char)(t1012));
-    return (int)(t1012);
+    return t1012;
 }
 
 // @ 0x0114a4a0
@@ -2609,7 +2610,6 @@ extern "C" void  FUN_011741b0(void*);                        // 0x11741b0
 extern "C" void  SNDMEMI_alloc(void*, int);                  // 0x113ec90
 extern "C" void  FUN_0113f8f0(void*, unsigned char, int);    // 0x113f8f0
 extern "C" int   FUN_0113f780(void*, unsigned char, int*, int*); // 0x113f780
-extern "C" void* FUN_011e0744(void*, const void*, unsigned int); // 0x11e0744
 
 typedef void (*CbFn_s011416b0)();
 struct SndCbRegistry_s011416b0 {
@@ -2647,12 +2647,11 @@ struct SndFilter_s01141780 {
 };
 struct Codec {
     int  FUN_01156df0(void** out, int n);          // 0x1156df0
-    void FUN_01156dd0();                           // 0x1156dd0
+    int FUN_01156dd0();                           // 0x1156dd0
     void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
     void FUN_01157410();                           // 0x1157410
-    void FUN_01157430();                           // 0x1157430
+    int FUN_01157430();                           // 0x1157430
 };
-extern "C" rw::audio::core::System* g_system;          // 0x16e61a8
 struct MethodHolder_s01141740 { void FUN_011e6cd0(int a); }; // 0x11e6cd0
 struct PopNode_s01141200 { PopNode_s01141200* next; PopNode_s01141200* prev; };
 struct PopList_s01141200 { PopNode_s01141200* head; PopNode_s01141200* tail; int count; };
@@ -2773,7 +2772,7 @@ extern "C" int FUN_01141780(SndFilter_s01141780* f, int n, int unused, int buf)
                         GrowScratch((void **)&dec->f04, &dec->f08, c, 4);
                 }
             } else if (f->b34 < 3) {
-                FUN_011e0744((void*)(buf + base * 4),
+                memcpy((void*)(buf + base * 4),
                              (const void*)(*(int*)((char*)dec + 4) + (unsigned int)dec->w0e * 4),
                              cnt * 4);
                 copied = true;
@@ -2813,10 +2812,10 @@ extern "C" void FUN_01141920(SndFilter_s01141780* f)
             }
             void* p = (void*)f->decoder->f04;
             if (p != 0) {
-                g_system->Free(p, 0);
+                rw::audio::core::gSystem->Free(p, 0);
                 f->decoder->f04 = 0;
             }
-            g_system->Free(f->decoder, 0);
+            rw::audio::core::gSystem->Free(f->decoder, 0);
             f->decoder = 0;
         }
     }
@@ -2879,52 +2878,52 @@ extern "C" int __cdecl FUN_01141a90(int a4, Il2cP_s01141a90 p_s)
     if (t34 > (int)0) {
         do {
             do {
-                if ((unsigned char)*(unsigned char*)((char*)((int)(a4)) + 26) != (unsigned char)0) {
-                    if ((int)*(int*)((char*)((int)(a4)) + 36) <= (int)2) {
-                        t1008 = (int)(*(int*)((char*)((int)(a4)) + 28));
-                        memcpy((void*)((unsigned int)(t33)), (const void*)((unsigned int)(((int)(((int)(*(int*)((char*)(t1008) + 4))) + ((int)(((int)(*(unsigned short*)((char*)(t1008) + 14))) << (int)2)))))), (unsigned int)((unsigned int)(((int)(((int)(t34 << (int)2)))))));
-                        t1016 = (int)(t34);
-                        t32 = (int)(t34);
+                if ((unsigned char)*(unsigned char*)((char*)(a4) + 26) != (unsigned char)0) {
+                    if ((int)*(int*)((char*)(a4) + 36) <= (int)2) {
+                        t1008 = (int)(*(int*)((char*)(a4) + 28));
+                        memcpy((void*)(t33), (const void*)((unsigned int)(((int)(((int)(*(int*)((char*)(t1008) + 4))) + ((int)(((int)(*(unsigned short*)((char*)(t1008) + 14))) << (int)2)))))), (unsigned int)((unsigned int)(((int)(((int)(t34 << (int)2)))))));
+                        t1016 = t34;
+                        t32 = t34;
                         t34 = (int)((int)0);
                         break;
                     }
-                } else if ((int)*(int*)((char*)((int)(a4)) + 36) == (int)2) {
-                    t1017 = (int)(*(int*)((char*)((int)(a4)) + 28));
+                } else if ((int)*(int*)((char*)(a4) + 36) == (int)2) {
+                    t1017 = (int)(*(int*)((char*)(a4) + 28));
                     t1019 = (int)(((int)(*(unsigned short*)((char*)(t1017) + 12))) + t34);
                     t1020 = (int)(t1017 + (int)8);
                     if (t1019 > (int)*(int*)((char*)(t1017) + 8)) {
-                        GrowScratch((void **)((unsigned int)(((int)(t1017 + (int)4)))), (int *)((unsigned int)(t1020)), (unsigned int)(t1019), (unsigned int)((int)4));
+                        GrowScratch((void **)((unsigned int)(((int)(t1017 + (int)4)))), (int *)(t1020), t1019, (unsigned int)((int)4));
                     }
                 }
-                (*(int*)&v_l8[0]) = (int)(t33);
-                if ((int)*(int*)((char*)((int)(a4)) + 36) == (int)2) {
-                    t1025 = (int)(*(int*)((char*)((int)(a4)) + 28));
+                (*(int*)&v_l8[0]) = t33;
+                if ((int)*(int*)((char*)(a4) + 36) == (int)2) {
+                    t1025 = (int)(*(int*)((char*)(a4) + 28));
                     (*(int*)&v_l8[1]) = (int)(((int)(((int)(*(int*)((char*)(t1025) + 4))) + ((int)(((int)(*(unsigned short*)((char*)(t1025) + 12))) << (int)2)))));
                 }
-                t1032 = (int)((CodecLift_s01141a90*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 28)))))))))->FUN_01156df0((unsigned int)(((int)((int)&v_l8))), (unsigned int)(t34));
-                t1016 = (int)(t1032);
-                *(int*)((char*)((int)(a4)) + 32) += t1016;
+                t1032 = (int)((CodecLift_s01141a90*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(a4) + 28)))))))))->FUN_01156df0((unsigned int)(((int)((int)&v_l8))), t34);
+                t1016 = t1032;
+                *(int*)((char*)(a4) + 32) += t1016;
                 t32 = (int)(t32 + t1016);
             } while (0);
             t33 = (int)(t33 + ((int)(t1016 << (int)2)));
-            if ((int)*(int*)((char*)((int)(a4)) + 36) <= (int)2) {
-                *(unsigned short*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 28)))) + (((int)(*(unsigned char*)((char*)((int)(a4)) + 26))))*2 + 12) += (unsigned short)(t1016);
-                t1038 = (int)(*(int*)((char*)((int)(a4)) + 28));
+            if ((int)*(int*)((char*)(a4) + 36) <= (int)2) {
+                *(unsigned short*)((char*)(((int)(*(int*)((char*)(a4) + 28)))) + (((int)(*(unsigned char*)((char*)(a4) + 26))))*2 + 12) += (unsigned short)(t1016);
+                t1038 = (int)(*(int*)((char*)(a4) + 28));
                 if (((unsigned short)(*(unsigned short*)((char*)(t1038) + 12))) == (unsigned short)*(unsigned short*)((char*)(t1038) + 14)) {
                     *(unsigned short*)((char*)(t1038) + 12) = (unsigned short)((unsigned short)(((int)((int)0))));
-                    *(unsigned short*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 28)))) + 14) = (unsigned short)((unsigned short)(((int)((int)0))));
+                    *(unsigned short*)((char*)(((int)(*(int*)((char*)(a4) + 28)))) + 14) = (unsigned short)((unsigned short)(((int)((int)0))));
                 }
             }
             if (t1016 < t34) {
-                t1044 = (int)(*(int*)((char*)((int)(a4)) + 28));
-                *(int*)((char*)((int)(a4)) + 32) = (int)(((int)(*(int*)((char*)((int)(a4)) + 40))));
+                t1044 = (int)(*(int*)((char*)(a4) + 28));
+                *(int*)((char*)(a4) + 32) = (int)(((int)(*(int*)((char*)(a4) + 40))));
                 ((CodecLift_s01141a90*)(((int)(*(int*)((char*)(t1044))))))->FUN_01156dd0();
-                ((CodecLift_s01141a90*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(a4)) + 28)))))))))->FUN_01156d70((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 48)))), (unsigned int)((int)2147483647), (unsigned int)(((int)(((int)(((int)(*(int*)((char*)((int)(a4)) + 44))) - (int)*(int*)((char*)((int)(a4)) + 40))) + (int)1))));
+                ((CodecLift_s01141a90*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(a4) + 28)))))))))->FUN_01156d70((unsigned int)(((int)(*(int*)((char*)(a4) + 48)))), (unsigned int)((int)2147483647), (unsigned int)(((int)(((int)(((int)(*(int*)((char*)(a4) + 44))) - (int)*(int*)((char*)(a4) + 40))) + (int)1))));
             }
             t34 = (int)(t34 - t1016);
         } while (t34 > (int)0);
     }
-    return (int)(t32);
+    return t32;
 }
 
 // @ 0x01141bc0
@@ -2940,10 +2939,10 @@ extern "C" void FUN_01141bc0(SndFilter_s01141a90* f)
             }
             void* p = (void*)f->decoder->f04;
             if (p != 0) {
-                g_system->Free(p, 0);
+                rw::audio::core::gSystem->Free(p, 0);
                 f->decoder->f04 = 0;
             }
-            g_system->Free(f->decoder, 0);
+            rw::audio::core::gSystem->Free(f->decoder, 0);
             f->decoder = 0;
         }
     }
@@ -3178,9 +3177,8 @@ extern "C" void __cdecl FUN_01134260(void* dst, void* src, float scale, unsigned
 extern "C" void __cdecl FUN_01160300(void* dst, int src, float a, float b, unsigned int n);
 extern "C" void __cdecl FUN_011600e0(void* dst, int src, float a, float b, unsigned int n);
 extern "C" double __cdecl iat_floor(double);
-extern "C" void __cdecl eastl_insert(void* vec, void* pos, int value);
 
-struct cLightFilter_s0114f870
+struct cLightFilter
 {
     char           _pad00[0x28];
     float          m28;            // +0x28  source scale
@@ -3211,7 +3209,7 @@ struct cLightFilter_s0114f870
 };
 
 // @ 0x0114f870
-void cLightFilter_s0114f870::F870(int param_1, float* param_2, float* param_3, float param_4, float* param_5)
+void cLightFilter::F870(int param_1, float* param_2, float* param_3, float param_4, float* param_5)
 {
     unsigned int uVar1 = (unsigned int)(long long)((1.0f - param_4) * 65536.0f);
     unsigned int local = (unsigned int)(long long)(*param_3 * 65536.0f);
@@ -3234,15 +3232,15 @@ void cLightFilter_s0114f870::F870(int param_1, float* param_2, float* param_3, f
 }
 
 // @ 0x0114f9d0
-void cLightFilter_s0114f870::F9D0(int a, float b, float c, void* vec, void* vec2)
+void cLightFilter::F9D0(int a, float b, float c, void* vec, void* vec2)
 {
     float t = (float)a - b;
     int i1 = (int)floor((double)t);
     int i2 = (int)floor((double)(t - c * 256.0f + 256.0f)) + 1;
     if (i1 < 0 && i2 > 0)
     {
-        eastl_insert(vec, (char*)m90 + (ma8 + i1) * 4, -i1 * 4);
-        eastl_insert((char*)vec - i1 * 4, (void*)m90, i2 * 4 + 4);
+        memcpy(vec, (char*)m90 + (ma8 + i1) * 4, -i1 * 4);
+        memcpy((char*)vec - i1 * 4, (void*)m90, i2 * 4 + 4);
         return;
     }
     if (i2 <= 0)
@@ -3250,12 +3248,12 @@ void cLightFilter_s0114f870::F9D0(int a, float b, float c, void* vec, void* vec2
         i1 += ma8;
         i2 += ma8;
     }
-    eastl_insert(vec, (char*)m90 + i1 * 4, (i2 - i1) * 4 + 4);
+    memcpy(vec, (char*)m90 + i1 * 4, (i2 - i1) * 4 + 4);
     (void)vec2;
 }
 
 // @ 0x0114fe20
-void cLightFilter_s0114f870::FE20(int param_2, int param_3)
+void cLightFilter::FE20(int param_2, int param_3)
 {
     float v = m28 * 0.707f;
     void* src = *(void**)(param_3 + 4);
@@ -3270,7 +3268,7 @@ void cLightFilter_s0114f870::FE20(int param_2, int param_3)
 }
 
 // @ 0x0114ff00
-void cLightFilter_s0114f870::F900(void* param_1, float param_2)
+void cLightFilter::F900(void* param_1, float param_2)
 {
     float* p = (float*)param_1;
     if (param_2 < 0.001f)
@@ -3293,7 +3291,7 @@ void cLightFilter_s0114f870::F900(void* param_1, float param_2)
 }
 
 // @ 0x0114ffd0
-void cLightFilter_s0114f870::FFD0(float* p, float param_2, float param_3)
+void cLightFilter::FFD0(float* p, float param_2, float param_3)
 {
     if (param_3 < 0.001f && -0.001f < param_3)
     {
@@ -3584,8 +3582,6 @@ int __cdecl PauseProcess_s0114e990(Pause_s0114e990* self, AudioProcessContext_s0
 // ---- items of slice s0114e990 end
 
 // ---- items of slice s0114ae60 begin
-extern "C" void* __cdecl MemCopy_s0114ae60(void*, const void*, unsigned int);           // 0x011e0744
-extern "C" void* __cdecl MemSet_s0114ae60(void*, int, unsigned int);                    // 0x011e073e
 extern "C" void __cdecl MixFilter_s0114ae60(void* buf, void* filter, int channels, int size);  // 0x0115cfb0
 
 struct OutBuf_s0114ae60 {
@@ -3779,13 +3775,13 @@ int MixFlush_s0114ae60(MixVoice_s0114ae60* v, AudioCtx_s0114ae60* ctx)
 
     if (v->mPending != 0) {
         for (unsigned c = 0; c < v->mChannels; c++)
-            MemCopy_s0114ae60(prev->data + prev->stride * c,
+            memcpy(prev->data + prev->stride * c,
                     (char*)v->mpMixBuf + c * 0x400, 0x400);
         v->mPending = 0;
     }
     else {
         for (unsigned c = 0; c < v->mChannels; c++)
-            MemSet_s0114ae60(prev->data + prev->stride * c, 0, 0x400);
+            memset(prev->data + prev->stride * c, 0, 0x400);
     }
 
     if (v->mReset != 0) {
@@ -3793,7 +3789,7 @@ int MixFlush_s0114ae60(MixVoice_s0114ae60* v, AudioCtx_s0114ae60* ctx)
         v->mReset = 0;
     }
 
-    MemSet_s0114ae60(v->mpMixBuf, 0, v->mChannels << 10);
+    memset(v->mpMixBuf, 0, v->mChannels << 10);
     return 1;
 }
 
@@ -3852,8 +3848,6 @@ int MixSetPending_s0114ae60(MixVoice_s0114ae60* v, int a2, int a3, uint16_t n)
 // ---- items of slice s0114ae60 end
 
 // ---- items of slice s0114bce0 begin
-extern "C" void* FUN_011e073e(void* dst, int value, unsigned int count);          // 0x011e073e memset
-extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned int count);    // 0x011e0744 memcpy
 
 namespace rw
 {
@@ -4267,7 +4261,7 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
                     count = pVoice->mMaxSamples;
                 MixBuffer* pBuf = pMix->mpMixOut;
                 for (int i = 0; i < pRegion->mSourceChannel; ++i)
-                    FUN_011e073e(pBuf->mpData + pBuf->mStride * i, 0, count * 4);
+                    memset(pBuf->mpData + pBuf->mStride * i, 0, count * 4);
                 pMix->SwapBuffers();
                 pMix->mFrames = (int)count;
                 pMix->mChannels = pRegion->mSourceChannel;
@@ -4411,12 +4405,12 @@ struct VibratoBuffers
 int CopyVibratoBuffers(VibratoBuffers* pVoice, MixTarget* pMix)
 {
     MixBuffer* pBuf = pMix->mpMixOut;
-    FUN_011e0744(pBuf->mpData, pVoice->mpPlane5, 0x400);
-    FUN_011e0744(pBuf->mpData + pBuf->mStride, pVoice->mpPlane0, 0x400);
-    FUN_011e0744(pBuf->mpData + pBuf->mStride * 2, pVoice->mpPlane1, 0x400);
-    FUN_011e0744(pBuf->mpData + pBuf->mStride * 3, pVoice->mpPlane3, 0x400);
-    FUN_011e0744(pBuf->mpData + pBuf->mStride * 4, pVoice->mpPlane4, 0x400);
-    FUN_011e0744(pBuf->mpData + pBuf->mStride * 5, pVoice->mpPlane2, 0x400);
+    memcpy(pBuf->mpData, pVoice->mpPlane5, 0x400);
+    memcpy(pBuf->mpData + pBuf->mStride, pVoice->mpPlane0, 0x400);
+    memcpy(pBuf->mpData + pBuf->mStride * 2, pVoice->mpPlane1, 0x400);
+    memcpy(pBuf->mpData + pBuf->mStride * 3, pVoice->mpPlane3, 0x400);
+    memcpy(pBuf->mpData + pBuf->mStride * 4, pVoice->mpPlane4, 0x400);
+    memcpy(pBuf->mpData + pBuf->mStride * 5, pVoice->mpPlane2, 0x400);
     pMix->SwapBuffers();
     return 1;
 }
@@ -4471,6 +4465,7 @@ int RenderLfo(LfoVoice* pVoice, MixTarget* pMix)
 } // namespace core
 } // namespace audio
 } // namespace rw
+void NoOp(void);
 // ---- items of slice s0114bce0 end
 
 // ---- items of slice s0114cb60 begin (continuation: Send/Scp0/Route/Reverb/DelayLine)
@@ -4808,7 +4803,6 @@ int Route_s0114cb60::Process(Route_s0114cb60* self, AudioProcessContext* ctx, ch
     return 1;
 }
 
-void* AllPassFilterReset(AllPassFilter* self); // 0x00c2e4e0
 
 #define KI_REVERB_SCRATCH_SAMPLES_s0114cb60 0x300
 
@@ -4857,7 +4851,7 @@ int ReverbModel1_s0114cb60::Process(ReverbModel1_s0114cb60* self, AudioProcessCo
     }
     for (int i = 0; i < self->mbAllPassCount; ++i) {
         self->mAllPass[i].mpApplyFunc = (void*)&AllPassFilterApply;
-        self->mAllPass[i].mpResetFunc = (void*)&AllPassFilterReset;
+        self->mAllPass[i].mpResetFunc = (void*)&NoOp;
         self->mAllPassDelay[i].SetFilter(&self->mAllPass[i]);
         self->mAllPassDelay[i].SetLocalBuffer(pLocalBuffer, KI_REVERB_SCRATCH_SAMPLES_s0114cb60);
     }
@@ -4944,3 +4938,9 @@ void DelayLine::Release()
 } // namespace audio
 } // namespace rw
 // ---- items of slice s0114cb60 end
+
+// Globals this file owns
+unsigned char gChannelCount_01140650;   // 0x016e7be4
+Mix_01140650* gMixes_01140650;   // 0x016e804c
+float g_16e8280_s01148050[32];   // 0x016e8280
+char g_16e8300_s0114e990[12288];   // 0x016e8300

@@ -1,6 +1,7 @@
 // Functions near 0x00426430 whose own source file is not known yet.
 #include "types.h"
 #include "SP/EditorUtils/ExportContainers.h"
+char * UninitCopyChar(char *, char *, char *);
 
 extern "C" void* __cdecl memcpy(void*, const void*, uint32_t);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint32_t);
@@ -141,11 +142,10 @@ inline char* UninitializedMove(char* first, char* last, char* result)
     UninitMoveDone(r, TagD());
     return r;
 }
-char* __cdecl UninitializedCopyBytes(const char* first, const char* last, char* dest);   // FUN_00475bd0
 inline char* uninitialized_copy(const char* first, const char* last, char* dest)
 {
     ScratchSlots<17>();
-    return UninitializedCopyBytes(first, last, dest);
+    return UninitCopyChar((char *)first, (char *)last, dest);
 }
 
 struct ByteVector

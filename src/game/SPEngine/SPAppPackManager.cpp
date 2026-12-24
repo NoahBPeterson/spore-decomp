@@ -170,7 +170,7 @@ void* PtrVec::At(int index)
 
 void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct MessageFilter_007db650 {
-    virtual bool Accept(const void* key);
+    virtual bool Accept(const void* key) = 0;
     inline MessageFilter_007db650() {}
     inline ~MessageFilter_007db650() {}
 };

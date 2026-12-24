@@ -27,7 +27,7 @@ struct cSteerConfig_s00c3_7480 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void FUN_00664390(float, float, float, float);  // 0x00664390
-    void FUN_00663ef0(int);  // 0x00663ef0
+    void FUN_00663ef0(unsigned int);  // 0x00663ef0
     void FUN_00664440();  // 0x00664440
     FeedItem* FUN_00664640(int);  // 0x00664640
     FeedItem* FUN_00664680(int);  // 0x00664680
@@ -154,7 +154,7 @@ extern int gVtC;   // 0x0140016c (equiv t2)
 extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
 extern int gVtF;   // 0x013eb394 (equiv t3)
-extern int gVtG;   // 0x013eb938 (equiv t3)
+extern "C" int vtbl_cEditorResource;   // 0x013eb938 (equiv t3)
 extern "C" int   GetSetting4();                          // 0x00401040
 namespace SP { cSPUIAssetBrowser* SporeGuide(); }        // 0x00401040
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                         // 0x009512c0 (UI heap)
@@ -583,7 +583,7 @@ void* cSPUIFeedList::Ctor()
     return p;
 }
 
-struct FeedEntryVec_s005c9c30 { void FUN_005c9c30(); };   // 0x005c9c30 vector destructor
+struct C_005c9c30 { void Run(); };   // 0x005c9c30 vector destructor
 // @ 0x006630e0
 void cSPUIFeedList::Dtor()
 {
@@ -600,7 +600,7 @@ void cSPUIFeedList::Dtor()
     a = *(void**)(p + 0x50); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x4c); if (a) (*(FnP)Vslot(a, 0xc))(a);
     // vector dtor at 0x38
-    ((FeedEntryVec_s005c9c30*)(p + 0x38))->FUN_005c9c30();
+    ((C_005c9c30*)(p + 0x38))->Run();
     a = *(void**)(p + 0x34); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x30); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x2c); if (a) (*(FnP)Vslot(a, 4))(a);
@@ -609,7 +609,7 @@ void cSPUIFeedList::Dtor()
     a = *(void**)(p + 0x20); if (a) (*(FnP)Vslot(a, 8))(a);
     *(void**)(p + 8) = &gVtB;
     *(void**)(p + 4) = &gVtF;
-    *(void**)(p + 0) = &gVtG;
+    *(void**)(p + 0) = &vtbl_cEditorResource;
 }
 
 // @ 0x006631c0

@@ -1,5 +1,7 @@
 // Functions near 0x01035900 whose own source file is not known yet.
 #include <stddef.h>
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
 typedef unsigned char uint8_t;
 
@@ -51,8 +53,6 @@ public:
     void FUN_010367e0(char v);                                   // 0x010367e0
 };
 
-extern void* RBTreeIncrement(void* node);                        // 0x00921580
-extern void* RBTreeIncrement(void* node);                        // 0x0921580
 
 #define GAME_MODE_TAG 0x1654c05
 
@@ -78,6 +78,6 @@ void cSPSpaceGfx::FUN_010367e0(char v)
             ((void(__thiscall*)(void*, void*, int))((void**)*(void**)o)[0x16c / 4])(o, pp, 1);
         else
             ((void(__thiscall*)(void*, void*, int))((void**)*(void**)o)[0x16c / 4])(o, pp, 0);
-        node = (GfxNode*)RBTreeIncrement(node);
+        node = (GfxNode*)RBTreeIncrement((RBNode *)node);
     }
 }

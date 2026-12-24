@@ -5,19 +5,13 @@
 #include "game/types.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Window.h"
+#include "EA/UTFWin/MultiHeapObject.h"
 #include <intrin.h>
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace UTFWin {
-class MultiHeapObject_s0095_0bb0 { public:
-    static void operator_delete(void* p);
-};
-}
-}
 namespace EA {
 namespace UTFWin {
 struct MemPoolObj { };
@@ -32,7 +26,7 @@ extern MemPoolObj* g_pool16c8b44;
 
 // @ 0x00951330
 namespace EA { namespace UTFWin {
-void MultiHeapObject_s0095_0bb0::operator_delete(void* p)
+void MultiHeapObject::operator delete(void* p)
 {
     if (p) {
         int* alloc = *(int**)((char*)p - 8);
@@ -40,7 +34,7 @@ void MultiHeapObject_s0095_0bb0::operator_delete(void* p)
         if (alloc) {
             ((void(__thiscall*)(void*, void*, int))((void**)*(void**)alloc)[3])(alloc, p, 0);
         } else {
-            ((::MemPool*)g_pool16c8b44)->Release((int)(p));
+            ((::LightMemPool*)g_pool16c8b44)->Release((int)(p));
         }
     }
 }

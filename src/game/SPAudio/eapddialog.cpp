@@ -8,6 +8,10 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet * outlet_new(EA::Audio::Eapd::t_object *, EA::Audio::Eapd::t_symbol); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
 namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 struct S_00a47f10;
@@ -244,7 +248,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* x, t_symbol s);
 }
 }
 }
@@ -484,7 +487,7 @@ int openpanel_new()
         *(uint32_t*)((char*)x + 0x28) = *(uint32_t*)&p->s_name;
         *(uint32_t*)((char*)x + 0x2c) = (uint32_t)(size_t)p->s_thing;
         pd_bind((void*)x, *(uint32_t*)&p->s_name, p->s_thing);
-        outlet_new((void*)x, gSymbolSymbol);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)((void*)x), gSymbolSymbol);
     }
     return x;
 }
@@ -537,7 +540,7 @@ void* savepanel_new()
         x->x_s_a = s->s_name;
         x->x_s_b = s->s_thing;
         pd_bind(x, *s);
-        outlet_new(x, gSymbolSymbol);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, gSymbolSymbol);
     }
     return x;
 }

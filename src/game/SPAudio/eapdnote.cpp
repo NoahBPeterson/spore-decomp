@@ -6,6 +6,7 @@
 #include <windows.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/t_symbol.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -36,7 +37,6 @@ void* g_stripnoteClass_16756b0;
 void* g_makenoteClass_16756b8;
 t_symbol_s00a5d3c0 g_floatSymbol_16758c4;         // "float"
 extern int g_outletCount_167545c;
-extern "C" const float g_1485378;                  // 0.0f @ 0x01485378
 byte makenote_setup();
 byte stripnote_setup();
 void* makenote_new(float f1, float f2);
@@ -59,17 +59,13 @@ struct t_class;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_symbol_s00a5_e0f0 {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
-};
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-inline bool operator==(const t_symbol_s00a5_e0f0& a, const t_symbol_s00a5_e0f0& b) { return a.mHash == b.mHash; }
+
 }
 }
 }
@@ -104,8 +100,8 @@ struct t_outlet {             // 0x1c
     t_object*     o_owner;        // +0x00
     t_outlet*     o_next;         // +0x04
     t_outconnect* o_connections;  // +0x08
-    t_symbol_s00a5_e0f0      o_symfrom;      // +0x0c
-    t_symbol_s00a5_e0f0      o_symto;        // +0x14
+    EA::Audio::Eapd::t_symbol      o_symfrom;      // +0x0c
+    EA::Audio::Eapd::t_symbol      o_symto;        // +0x14
 };
 }
 }
@@ -130,7 +126,7 @@ extern "C" int gOutletCount;                    // 0x167545c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol_s00a5_e0f0 gFloatSymbol;               // 0x16758c4
+extern EA::Audio::Eapd::t_symbol gFloatSymbol;               // 0x16758c4
 }
 }
 }
@@ -183,7 +179,7 @@ void* floatinlet_new(void* owner, void* dest);                           // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* owner, t_symbol_s00a5_e0f0 s);                              // 0xa49d30
+void* outlet_new(void* owner, EA::Audio::Eapd::t_symbol s);                              // 0xa49d30
 }
 }
 }
@@ -300,12 +296,13 @@ void* stripnote_new()
     }
     return x;
 }
+extern const float g_zero;
 
 // @ 0x00a5df10
 void stripnote_float(void* x, float f)
 {
     float velocity = *(float*)((char*)x + 0x28);
-    if (velocity != g_1485378)
+    if (velocity != g_zero)
     {
         EA::Audio::Eapd::outlet_cnt(*(EA::Audio::Eapd::t_outlet**)((char*)x + 0x30), velocity);
         EA::Audio::Eapd::outlet_cnt(*(EA::Audio::Eapd::t_outlet**)((char*)x + 0x2c), f);
@@ -458,7 +455,7 @@ void poly_doaddfloat(char* x, float f)
 
 // @ 0x00a5e630
 namespace EA { namespace Audio { namespace Eapd {
-void poly_list(char* x, int argc, t_symbol_s00a5_e0f0 s, t_atom* argv)
+void poly_list(char* x, int argc, EA::Audio::Eapd::t_symbol s, t_atom* argv)
 {
     static const float fOne = 1.0f;   // 0x1485720
     t_poly* pelts;

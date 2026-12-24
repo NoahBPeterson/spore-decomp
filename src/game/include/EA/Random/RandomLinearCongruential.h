@@ -19,6 +19,7 @@ class RandomLinearCongruential {
   double RandomDoubleUniform(double);                                    // dev only
   unsigned int operator()(unsigned int);                                 // dev only
   RandomLinearCongruential(unsigned int);                                // dev only
+  RandomLinearCongruential() {}                                          // the global sMathRandom is zero storage
   unsigned int GetSeed() const;                                          // dev only
 
  public:  // data (retail offsets)

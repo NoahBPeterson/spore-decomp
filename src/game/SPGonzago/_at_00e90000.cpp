@@ -113,35 +113,35 @@ struct cCreature;
 struct cEffectsViewBase
 {
     cEffectsViewBase();            // 0x00e92af0
-    virtual void bv0();
-    virtual void bv1();
-    virtual void bv2();
-    virtual void bv3();
-    virtual void bv4();
-    virtual void bv5();
-    virtual void bv6();
-    virtual void bv7();
-    virtual void bv8();
-    virtual void bv9();
-    virtual void bv10();
+    virtual void bv0() = 0;
+    virtual void bv1() = 0;
+    virtual void bv2() = 0;
+    virtual void bv3() = 0;
+    virtual void bv4() = 0;
+    virtual void bv5() = 0;
+    virtual void bv6() = 0;
+    virtual void bv7() = 0;
+    virtual void bv8() = 0;
+    virtual void bv9() = 0;
+    virtual void bv10() = 0;
     char mPad04[0x34 - 4];
 };
-class cCreatureCameraEffects : public cEffectsViewBase
+class cGfx_e972e0 : public cEffectsViewBase
 {
 public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void v10();
-    virtual void* GetModel();                   // +0x2c
-    virtual void  OnImpostorAdded(void*, void*);  // +0x30
+virtual void v0() = 0;
+virtual void v1() = 0;
+virtual void v2() = 0;
+virtual void v3() = 0;
+virtual void v4() = 0;
+virtual void v5() = 0;
+virtual void v6() = 0;
+virtual void v7() = 0;
+virtual void v8() = 0;
+virtual void v9() = 0;
+    virtual void v10() = 0;
+    virtual void* GetModel() = 0;                   // +0x2c
+    virtual void  OnImpostorAdded(void*, void*) = 0;  // +0x30
 
     cCreature*    mpCreature;      // +0x34
     EffectList    mEffectsA;       // +0x38
@@ -149,7 +149,7 @@ virtual void v9();
     RefPtr        mSelectedEffect; // +0x60
     RefPtr        mHiddenEffect;   // +0x64
 
-    cCreatureCameraEffects();
+    cGfx_e972e0();
     void ClearEffects(EffectList* list);
     void AddModelGroupImpostors();      // 0x00e97350
     void UpdateSelectionEffect();       // 0x00e978e0
@@ -254,7 +254,7 @@ bool IsIdInRange(uint64_t v)
 }
 
 // @ 0x00e972e0
-cCreatureCameraEffects::cCreatureCameraEffects()
+cGfx_e972e0::cGfx_e972e0()
 : mpCreature(0)
 {
 }

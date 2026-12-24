@@ -47,7 +47,7 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ?insert@VariantMap_s006a2c50@@QAEPAUInsertResult_s006a2c50@@PAU2@ABUVariantPair_s006a2c50@@@Z  006a2c50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  @FUN_006a2f10@12  006a2f10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  @FUN_006a30c0@16  006a30c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPPropertyList.cpp  ?reserve@PVec_s006a84f0@@QAEXI@Z  006a84f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?reserve@PropVec@@QAEXI@Z  006a84f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ??0cPropertyBag@mig_00612270@@QAE@II@Z  00612f00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?erase@Elem16Vector@mig_00612270@@QAEPAUElem16@2@PAU32@0@Z  006130e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?DoInsertValue@Elem16Vector@mig_00613240@@QAEXPAUElem16@2@ABU32@@Z  006133b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -5,9 +5,11 @@
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 #include "EA/Audio/System.h"
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 void GrowScratch(void **, int *, int, int);
 using EA::Audio::System;
-void FUN_01133450();  // 0x01133450
+void AudioLock();  // 0x01133450
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_mixvoices;     // 0x16e8174
@@ -40,7 +42,6 @@ extern "C" void* g_16e8140[];     // 0x16e8140  mixer output buffers (aligned)
 extern "C" int* g_16e8084;        // 0x16e8084
 extern "C" int* g_16f16fc;        // 0x16f16fc
 extern "C" int g_16e8178;         // 0x16e8178
-extern "C" System* g_system;      // 0x16e61a8
 struct Dec19 {               // EALayer3 decoder node
     void*    codec;          // +0x00
     int      f04;            // +0x04
@@ -70,7 +71,7 @@ struct Codec {               // decoder instance (this = Dec19::codec)
     void FUN_01156dd0();                           // 0x1156dd0
     void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
     void FUN_01157410();                           // 0x1157410
-    void FUN_01157430();                           // 0x1157430
+    int FUN_01157430();                           // 0x1157430
 };
 struct MixVoice {            // 0x5c bytes
     uint8_t state;           // +0x00
@@ -88,16 +89,14 @@ struct MixVoice {            // 0x5c bytes
     int     f54;             // +0x54
     int     f58;             // +0x58
 };
-void* FUN_011e0744(void*, const void*, uint32_t);// 0x11e0744  (memcpy thunk)
 extern "C" void  SNDMEMI_alloc(void*, int) throw(...);                   // 0x113ec90
 extern "C" void  FUN_011741b0(void*) throw(...);                         // 0x11741b0
 void  FUN_01156780(void);                          // 0x1156780
-void  FUN_01133460(void);                          // 0x1133460
+void  AudioUnlock(void);                          // 0x1133460
 extern "C" void FUN_01142270(float, float, float*, float*);  // 0x1142270
 // ---- items of slice s01141a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" System* g_system;      // 0x16e61a8
 
 // @ 0x01141dd0
 struct Layer3State_01141dd0 {
@@ -137,7 +136,7 @@ extern "C" int FUN_01141dd0(SndFilter* f, int n, int unused, void* buf)
             outputs[1] = (float*)filter->mpState->mnSamples + filter->mpState->mPositions[0];
             filter->mpState->mpCodec->FUN_01156df0(outputs, n);
         } else {
-            FUN_011e0744(buf, (float*)filter->mpState->mnSamples + filter->mpState->mPositions[1], n * 4);
+            memcpy(buf, (float*)filter->mpState->mnSamples + filter->mpState->mPositions[1], n * 4);
             filter->mpState->mnPosition += n;
         }
     } else {
@@ -177,10 +176,10 @@ extern "C" void FUN_01141f20(SndFilter* f)
             }
             void* p = (void*)f->decoder->f04;
             if (p != 0) {
-                ((rw::audio::core::System*)g_system)->Free(p, 0);
+                ((rw::audio::core::System*)::rw::audio::core::gSystem)->Free(p, 0);
                 f->decoder->f04 = 0;
             }
-            ((rw::audio::core::System*)g_system)->Free(f->decoder, 0);
+            ((rw::audio::core::System*)::rw::audio::core::gSystem)->Free(f->decoder, 0);
             f->decoder = 0;
         }
     }
@@ -274,39 +273,39 @@ extern "C" int FUN_01142470(MixVoice* v)
 // @ 0x01142650
 extern "C" void* FUN_01142650(int size)
 {
-    return ((rw::audio::core::System*)g_system)->Alloc(size, "New Dummy ID", 0x10, 0);
+    return ((rw::audio::core::System*)::rw::audio::core::gSystem)->Alloc(size, "New Dummy ID", 0x10, 0);
 }
 
 // @ 0x01142670
 extern "C" void FUN_01142670(void* p)
 {
-    ((rw::audio::core::System*)g_system)->Free(p, 0);
+    ((rw::audio::core::System*)::rw::audio::core::gSystem)->Free(p, 0);
 }
 
 // @ 0x01142690
 extern "C" void FUN_01142690(void)
 {
-    FUN_01133450();
+    AudioLock();
     FUN_01156780();
     if (g_mixvoices != 0) {
-        ((rw::audio::core::System*)g_system)->Free(g_mixvoices, 0);
+        ((rw::audio::core::System*)::rw::audio::core::gSystem)->Free(g_mixvoices, 0);
         g_mixvoices = 0;
     }
     void** p = &g_16e8118;
     do {
         if (*p != 0) {
-            ((rw::audio::core::System*)g_system)->Free(*p, 0);
+            ((rw::audio::core::System*)::rw::audio::core::gSystem)->Free(*p, 0);
             *p = 0;
         }
         p++;
     } while ((int)p < (int)&g_16e8120);
     for (int i = 0; i < (int)g_numOutputs; i++) {
         if (g_16e8128[i] != 0) {
-            ((rw::audio::core::System*)g_system)->Free(g_16e8128[i], 0);
+            ((rw::audio::core::System*)::rw::audio::core::gSystem)->Free(g_16e8128[i], 0);
             g_16e8128[i] = 0;
         }
     }
-    FUN_01133460();
+    AudioUnlock();
 }
 
 // @ 0x01142730

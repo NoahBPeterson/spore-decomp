@@ -10,9 +10,9 @@ template <class T> struct is_integral : public false_type {};
 
 template<class T> inline const T& mx(const T& a, const T& b){ return (a<b)?b:a; }
 
-struct V { unsigned a,b,c,d; V(){} V(const V&o):a(o.a),b(o.b),c(o.c),d(o.d){} };
+struct MessageDequeIter { unsigned a,b,c,d; MessageDequeIter(){} MessageDequeIter(const MessageDequeIter&o):a(o.a),b(o.b),c(o.c),d(o.d){} };
 
-void __cdecl callee(void* r, V x, V y, V z);
+void __cdecl callee(void* r, MessageDequeIter x, MessageDequeIter y, MessageDequeIter z);
 
 struct Y { unsigned a, b, c, d; Y(const Y& o) : a(o.a), b(o.b), c(o.c), d(o.d) {} };
 
@@ -32,7 +32,6 @@ struct P { RC* p; P(const P& o) : p(o.p) { if (p) p->AddRef(); } };
 
 typedef unsigned int size_t;
 
-void EASTL_allocator_deallocate(void* p);
 
 struct GlobalObj { void Method(); };
 
@@ -65,8 +64,8 @@ struct C_004778c0 { void __thiscall ext(int, int, int, char); void __thiscall w(
 void C_004778c0::w(int a, int b, int c, int d) { char v; char u; ext(a, b, c, u); }
 
 // @ 0x0050e5c0
-struct SkinVecU32_s0050_e5c0 { void __thiscall ext(int, int, int, char); void __thiscall insert(int a, int b, int c); };
-void SkinVecU32_s0050_e5c0::insert(int a, int b, int c) { char u[4]; ext(a, b, c, u[0]); }
+struct SkinVecU32 { void __thiscall ext(int, int, int, char); void __thiscall insert(int a, int b, int c); };
+void SkinVecU32::insert(int a, int b, int c) { char u[4]; ext(a, b, c, u[0]); }
 
 // @ 0x0050e5f0
 struct Al_0050e5f0 { int nm; void* pool; Al_0050e5f0(void* p) { pool = p; } Al_0050e5f0(const Al_0050e5f0& o) { pool = o.pool; } };
@@ -74,8 +73,8 @@ struct VB_0050e5f0 { int* b; int* e; int* c; Al_0050e5f0 al; int pad; VB_0050e5f
   int* begin() const { return b; } int* end() const { return e; }
   void DoAssign(int* f, int* l, false_type);
   void assign(int* f, int* l) { false_type unused; DoAssign(f, l, is_integral<int*>()); } };
-struct FV_0050e5f0 : VB_0050e5f0 { char buf[64]; FV_0050e5f0(const FV_0050e5f0& o); };
-FV_0050e5f0::FV_0050e5f0(const FV_0050e5f0& o) : VB_0050e5f0(Al_0050e5f0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 64);
+struct ChartRowBase : VB_0050e5f0 { char buf[64]; ChartRowBase(const ChartRowBase& o); };
+ChartRowBase::ChartRowBase(const ChartRowBase& o) : VB_0050e5f0(Al_0050e5f0(buf)) { e = (int*)buf; b = e; c = (int*)((char*)b + 64);
   assign(o.begin(), o.end()); }
 
 // @ 0x0050e750
@@ -143,7 +142,7 @@ void FUN_0086d850();
 extern "C" void FUN_0086aa20() throw(...) { FUN_0086d850(); }
 
 // @ 0x0087fab0
-struct S_0087fab0 {
+struct PackText_0068d480 {
   unsigned short *b, *e, *c;
   void grow(unsigned n);
   void reserve(unsigned n) {
@@ -152,7 +151,7 @@ struct S_0087fab0 {
   }
   void f(unsigned short ch);
 };
-void S_0087fab0::f(unsigned short ch) {
+void PackText_0068d480::f(unsigned short ch) {
   if (e + 1 == c) {
     const unsigned prev = (unsigned)(e - b);
     const unsigned tot = prev + 1;
@@ -164,8 +163,8 @@ void S_0087fab0::f(unsigned short ch) {
 }
 
 // @ 0x00884ed0
-struct MessageDequeIter_s0088_4ed0 { V v; void* moveForward(void* r, const V* a, const V* b, int u); };
-void* MessageDequeIter_s0088_4ed0::moveForward(void* r, const V* a, const V* b, int u) { callee(r, *a, *b, v); return r; }
+struct MessageDequeIter_s0088_4ed0 { MessageDequeIter v; void* moveForward(void* r, const MessageDequeIter* a, const MessageDequeIter* b, int u); };
+void* MessageDequeIter_s0088_4ed0::moveForward(void* r, const MessageDequeIter* a, const MessageDequeIter* b, int u) { callee(r, *a, *b, v); return r; }
 
 // @ 0x00884f40
 Y __cdecl EXT_00884f40(Y, Y, Y);
@@ -225,7 +224,7 @@ struct W008e3620 { int pad; P* b; P* e;
 void W008e3620::FUN_008e3620(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }
 
 // @ 0x008e3f10
-struct S_008e3f10 {
+struct string16_s00d18860 {
   unsigned short *b, *e, *c;
   void grow(unsigned n);
   void reserve(unsigned n) {
@@ -234,7 +233,7 @@ struct S_008e3f10 {
   }
   void f(unsigned short ch);
 };
-void S_008e3f10::f(unsigned short ch) {
+void string16_s00d18860::f(unsigned short ch) {
   if (e + 1 == c) {
     const unsigned prev = (unsigned)(e - b);
     const unsigned tot = prev + 1;
@@ -246,7 +245,7 @@ void S_008e3f10::f(unsigned short ch) {
 }
 
 // @ 0x008e5d10
-struct S_008e5d10 {
+struct WideFixedStr {
   unsigned short *b, *e, *c;
   void grow(unsigned n);
   void reserve(unsigned n) {
@@ -255,7 +254,7 @@ struct S_008e5d10 {
   }
   void f(unsigned short ch);
 };
-void S_008e5d10::f(unsigned short ch) {
+void WideFixedStr::f(unsigned short ch) {
   if (e + 1 == c) {
     const unsigned prev = (unsigned)(e - b);
     const unsigned tot = prev + 1;
@@ -268,18 +267,18 @@ void S_008e5d10::f(unsigned short ch) {
 
 // @ 0x008ebbe0
 struct node_008ebbe0 { unsigned int pad[158]; node_008ebbe0* mpNext; };
-struct pool_008ebbe0 {
+struct TextStyleHashtable {
     unsigned int p0[7]; void* mpHead; unsigned int p1[1]; char* mpBegin; char* mpEnd; unsigned int p2; void* mpSkip;
-    void FUN_008ebbe0(node_008ebbe0** p, size_t n);
+    void DoFreeNodes(node_008ebbe0** p, size_t n);
 };
-void pool_008ebbe0::FUN_008ebbe0(node_008ebbe0** p, size_t n) {
+void TextStyleHashtable::DoFreeNodes(node_008ebbe0** p, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         node_008ebbe0* pNode = p[i];
         while (pNode) {
             node_008ebbe0* pCur = pNode; pNode = pNode->mpNext;
             if (pCur != (node_008ebbe0*)mpSkip) {
                 if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) { *(void**)pCur = mpHead; mpHead = pCur; }
-                else EASTL_allocator_deallocate(pCur);
+                else operator delete[](pCur);
             }
         }
         p[i] = 0;
@@ -331,13 +330,13 @@ extern "C" void FUN_00962be0() throw(...) { g_0166b190.Method(); }
 // @ 0x009755a0
 struct T_009755a0 {
   int pad; Anc2 a; unsigned size;
-  N* Copy(N* n, Anc2* p);
+  N* DoCopySubtree_40(N* n, Anc2* p);
   T_009755a0(const T_009755a0& o);
 };
 T_009755a0::T_009755a0(const T_009755a0& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
-    a.parent = Copy(o.a.parent, &a);
+    a.parent = DoCopySubtree_40(o.a.parent, &a);
     a.right = Min(a.parent);
     a.left = Max(a.parent);
     size = o.size; }
@@ -346,13 +345,13 @@ T_009755a0::T_009755a0(const T_009755a0& o) : a() {
 // @ 0x00975610
 struct T_00975610 {
   int pad; Anc2 a; unsigned size;
-  N* Copy(N* n, Anc2* p);
+  N* DoCopySubtree_40(N* n, Anc2* p);
   T_00975610(const T_00975610& o);
 };
 T_00975610::T_00975610(const T_00975610& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
-    a.parent = Copy(o.a.parent, &a);
+    a.parent = DoCopySubtree_40(o.a.parent, &a);
     a.right = Min(a.parent);
     a.left = Max(a.parent);
     size = o.size; }
@@ -424,3 +423,10 @@ void V_00999fb0::FUN_00999fb0(unsigned n) {
   if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
   else { unsigned* f = b + n; unsigned* l = e; memcpy(f, l, (char*)e - (char*)l); e -= (l - f); }
 }
+
+// Globals this file owns
+unsigned int g_016514ec;   // 0x016514ec
+unsigned int g_0166889c;   // 0x0166889c
+char* g_01668e9c;   // 0x01668e9c
+char* g_01668ea4;   // 0x01668ea4
+unsigned int g_0166b224;   // 0x0166b224

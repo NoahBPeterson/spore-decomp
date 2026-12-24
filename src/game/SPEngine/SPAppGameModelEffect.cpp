@@ -24,6 +24,7 @@
 #include <math.h>
 #include <string.h>
 #include "EA/Messaging/Server.h"
+extern EA::Random::RandomLinearCongruential sRandom;
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct Tc {  // defined in SPEngine/SPGraphicsSplitModel.cpp
@@ -158,7 +159,6 @@ struct cSwarmTransform {  // size 0x38, POD-compatible with EA::Swarm::cTransfor
 
 struct cSPTransformOps { cSPTransformOps* Assign(const void* src); };  // 0x00537dc0
 struct cLabelOps { void Propagate(const void* txf); };                 // 0x0079a0d0
-struct ElemPart { void Init(void* a); };                               // 0x00537f40
 
 struct Elem40 {
     uint16_t a, b;
@@ -210,21 +210,21 @@ struct AutoModelRef {
 };
 
 struct GmeIComponent {
-    virtual void Initialize(void* world, void* manager, void* params);   // +0x00
-    virtual void Dispose();                                              // +0x04
-    virtual void w2();
-    virtual void w3();
-    virtual void w4();
-    virtual void w5();
-    virtual void SetTransforms(const cSwarmTransform& source, const cSwarmTransform& rigid);  // +0x18
-    virtual void w7();
-    virtual void w8();
-    virtual void w9();
-    virtual void w10();
-    virtual void w11();
-    virtual void w12();
-    virtual void AddRef();                                               // +0x34
-    virtual void Release();                                              // +0x38
+    virtual void Initialize(void* world, void* manager, void* params) = 0;   // +0x00
+    virtual void Dispose() = 0;                                              // +0x04
+    virtual void w2() = 0;
+    virtual void w3() = 0;
+    virtual void w4() = 0;
+    virtual void w5() = 0;
+    virtual void SetTransforms(const cSwarmTransform& source, const cSwarmTransform& rigid) = 0;  // +0x18
+    virtual void w7() = 0;
+    virtual void w8() = 0;
+    virtual void w9() = 0;
+    virtual void w10() = 0;
+    virtual void w11() = 0;
+    virtual void w12() = 0;
+    virtual void AddRef() = 0;                                               // +0x34
+    virtual void Release() = 0;                                              // +0x38
     ~GmeIComponent() {}
 };
 
@@ -1044,7 +1044,7 @@ extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...)
     *(float*)(s + 0xc) = *(const float*)(o + 0xc);
     *(float*)(s + 0x10) = *(const float*)(o + 0x10);
     ((rw::math::fpu::Matrix33Template<float, 0>*)(s + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const Matrix33*)(o + 0x14))));
-    ((ElemPart*)s)->Init(a);
+    ((EA::Swarm::cTransform*)s)->PreTransformBy(*(const EA::Swarm::cTransform*)a);
     return self;
 }
 
@@ -1233,7 +1233,7 @@ cAnimationInfo* __cdecl AnimUninitCopy(cAnimationInfo* first, cAnimationInfo* la
 void __cdecl AnimCopyBackward(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* destEnd);          // 0xabced0
 void __cdecl AnimFill(cAnimationInfo* first, cAnimationInfo* last, const cAnimationInfo* v);                  // 0xa177f0
 extern "C" void __cdecl FillFloat3N(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v) throw(...);                      // 0x6e5760
-extern "C" char g_13ebb38[];                          // 0x013ebb38 EASTL allocator.h path
+extern "C" char kEastlAllocFile[];                          // 0x013ebb38 EASTL allocator.h path
 struct AnimVec {                                      // eastl::vector<cAnimationInfo, sp_vector_allocator>
     cAnimationInfo* mpBegin;
     cAnimationInfo* mpEnd;
@@ -1266,7 +1266,7 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
         unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         unsigned nGrow = nPrevSize ? nPrevSize * 2 : 1;
         unsigned nNewSize = nGrow > nPrevSize + n ? nGrow : nPrevSize + n;
-        cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, g_13ebb38, 0xd1) : 0;
+        cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
         cAnimationInfo* pNewEnd = AnimUninitCopy(mpBegin, position, pNewData);
         FillFloat3N(pNewEnd, n, value);
         pNewEnd = AnimUninitCopy(position, mpEnd, pNewEnd + n);
@@ -1579,7 +1579,7 @@ cEffectParams_s007d_67e0& cEffectParams_s007d_67e0::operator=(const cEffectParam
 }
 
 using EA::Random::RandomLinearCongruential;
-extern RandomLinearCongruential g_sRandom;   // 0x016778dc (EA::Swarm::sRandom)
+
 void      ResizeFloatVector(void* vec, int n);                                      // 0x007d65a0
 int       Sub_79ac10(int a, int b, int c);                                          // 0x0079ac10
 struct RecRef {
@@ -1713,14 +1713,14 @@ void cSwarmThis::Sub_7d6c10(int arg)
                 float* p = (float*)((char*)params->mV30 + off);
                 float lo = p[0];
                 float hi = p[1];
-                double r = g_sRandom.RandomDoubleUniform();
+                double r = sRandom.RandomDoubleUniform();
                 float v = (float)(r * (double)(hi - lo) + (double)lo);
                 if (v >= hi) v = hi;
                 else if (v < lo) v = lo;
                 if (v <= 0.0f) out[i + 1] = 0.0f;
                 else out[i + 1] = 1.0f / v;
                 float c = *(float*)((char*)params->mV30 + off + 0x1c);
-                double r2 = g_sRandom.RandomDoubleUniform();
+                double r2 = sRandom.RandomDoubleUniform();
                 float upper = c + 1.0f;
                 float lower = 1.0f - c;
                 float v2 = (float)(r2 * (double)(upper - lower) + (double)lower);

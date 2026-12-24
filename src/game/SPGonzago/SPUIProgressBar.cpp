@@ -14,6 +14,7 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/cTribe.h"
 #include "EA/COM/IRefCount.h"
+extern wchar_t gEmptyString16[];
 using SP::cPropertyList;
 using EA::Variant;
 struct cAnimationTimer {                            // cSPUIAnimator::cAnimationTimer, 8 bytes
@@ -29,7 +30,7 @@ using EA::UTFWin::IWindow;
 #include "SP/SPUISpaceFuncs.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern wchar_t gEmptyWString[2];                                    // 0x01667bac
+
 extern bool  gMaterialFlag;                                         // 0x016ac514
 extern float gShadeFadeDuration;                                    // 0x016ac524
 extern float gShadeSecondDelay;                                     // 0x016ac534
@@ -96,14 +97,14 @@ namespace SPUIHelpers {
     float GetElapsedSeconds();                                                            // 0x00805080
 }
 uint32_t ColorRGBToU32(const ColorRGB& c);                                                // 0x00458a40
-extern wchar_t gEmptyWString[2];                                    // 0x01667bac
+
 void __cdecl EASTLFreeArray(void* p);                               // 0x00f47380 (operator delete[])
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+    WString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~WString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTLFreeArray(mpBegin); }
     const wchar_t* c_str() const { return mpBegin; }
 };
@@ -180,7 +181,6 @@ struct cSPUIAnimationSequence_s00e2_9c80 {
 struct IWindow_s00e2_9c80;
 class cSPUIAnimator_s00e2_9c80 { public:
     cSPUIAnimator_s00e2_9c80();                                                           // 0x007f83e0 (ctor)
-    void Construct();                                                          // 0x007f83e0 (ctor)
     void Update();                                                             // 0x007f63b0
     void AddAnimation(cAnimation_s00e2_9c80& anim, IWindow_s00e2_9c80* obj, unsigned int type);      // 0x007f8d10
     void RemoveAnimation(IWindow_s00e2_9c80* obj, unsigned int type);                     // 0x007f6210
@@ -261,7 +261,7 @@ struct WString_s00e2_9c80 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    WString_s00e2_9c80() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+    WString_s00e2_9c80() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~WString_s00e2_9c80() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTLFreeArray(mpBegin); }
     void assign(const wchar_t* first, const wchar_t* last);         // 0x00423650 (ret 8)
     const wchar_t* c_str() const { return mpBegin; }
@@ -338,7 +338,7 @@ void* operator new(size_t size, const char* name, int a, int b, int c, int d);  
 // ---- items of slice s00e29c80 end
 
 // ---- items of slice s00e282d0 (moved from _at_00e20000.cpp)
-struct cPropertyDoc_s00e2_82d0 {
+struct Svc28a80 {
     void* mVtbl;                     // +0x00
     unsigned int mField4;            // +0x04
     void* mRef8;                     // +0x08
@@ -350,12 +350,12 @@ struct cPropertyDoc_s00e2_82d0 {
     unsigned int mField30;           // +0x30
     int   mField34;                  // +0x34
 
-    void DtorBody();                 // 0x00e28a80
+    void Call();                 // 0x00e28a80
 };
 
 // Stand-in EA::Variant slot (the canonical EA::Variant in EA/Variant.h has the same +0x10 flags /
 // +0x12 type-id layout; this local shape keeps the slice's typed setters).
-struct Variant_s00e2_82d0 {
+struct Variant_s00430e70 {
     unsigned int  mValue0;           // +0x00
     unsigned char mPad04[0xc];
     unsigned char mFlagsField;       // +0x10
@@ -363,7 +363,7 @@ struct Variant_s00e2_82d0 {
     unsigned short mKindField;       // +0x12
 
     void SetIntValue(unsigned int* v);   // 0x00427fd0
-    void SetFloatValue(float* v);        // 0x00428060
+    Variant_s00430e70 *SetFloat(float const *v);        // 0x00428060
 };
 
 extern int   g_variantDefaultInt_15d1164;     // 0x015d1164
@@ -375,14 +375,14 @@ extern "C" unsigned int ColorRGBToU32(Vec3_s00e2_82d0* v);                      
 extern "C" unsigned int __cdecl Color_Lerp(unsigned int a, unsigned int b, float t); // 0x007f5eb0
 
 // The UI style setters are thiscall methods of the bound object (ecx = param_1).
-struct cUIPropTarget_s00e2_82d0 {
-    void  SetStyleFloatInt(float v, unsigned int target);            // 0x0082e340
+struct LayerWinProc {
+    void  SetFloat(float v, unsigned int target);            // 0x0082e340
     void  SetStyleColor(const void* v, unsigned int target, int n);  // 0x0082e380
-    float GetStyleFloat(unsigned int v);                             // 0x0082e360
+    float GetFloat(unsigned int v);                             // 0x0082e360
     Vec3_s00e2_82d0* GetStyleColorVec(unsigned int v);                // 0x0082e3f0
 };
 
-static inline const unsigned int* GetVariantIntPtr_00e28(Variant_s00e2_82d0* v)
+static inline const unsigned int* GetVariantIntPtr_00e28(Variant_s00430e70* v)
 {
     void* p;
     unsigned short k = v->mKindField;
@@ -392,7 +392,7 @@ static inline const unsigned int* GetVariantIntPtr_00e28(Variant_s00e2_82d0* v)
         else
             p = (void*)((k != 0) ? (unsigned int)v : 0);
     } else {
-        p = (void*)&g_variantDefaultInt_15d1164;
+        p = &g_variantDefaultInt_15d1164;
     }
     return (const unsigned int*)p;
 }
@@ -436,7 +436,7 @@ void FUN_00e28920(float position, unsigned int* weights, int* pIndex, unsigned i
 }
 
 // @ 0x00e28a80
-void cPropertyDoc_s00e2_82d0::DtorBody()
+void Svc28a80::Call()
 {
     if (mRef10 != 0) {
         ((void(__thiscall*)(void*, int))(*(void**)(*(char**)mRef10 + 0)))(mRef10, 1);
@@ -457,7 +457,7 @@ void cPropertyDoc_s00e2_82d0::DtorBody()
 }
 
 // @ 0x00e28b20
-void FUN_00e28b20(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Variant_s00e2_82d0* p4, float p5)
+void FUN_00e28b20(void* p1, Variant_s00430e70* p2, Variant_s00430e70* p3, Variant_s00430e70* p4, float p5)
 {
     if (p1 == 0)
         return;
@@ -498,23 +498,23 @@ void FUN_00e28b20(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Vari
         f4 = *p;
     }
 
-    ((cUIPropTarget_s00e2_82d0*)p1)->SetStyleFloatInt((f4 - f3) * p5 + f3, value2);
+    ((LayerWinProc*)p1)->SetFloat((f4 - f3) * p5 + f3, value2);
 }
 
 // @ 0x00e28be0
-void FUN_00e28be0(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3)
+void FUN_00e28be0(void* p1, Variant_s00430e70* p2, Variant_s00430e70* p3)
 {
     if (p1 == 0)
         return;
 
     unsigned int uValue = *GetVariantIntPtr_00e28(p2);
 
-    float f = ((cUIPropTarget_s00e2_82d0*)p1)->GetStyleFloat(uValue);
-    p3->SetFloatValue(&f);
+    float f = ((LayerWinProc*)p1)->GetFloat(uValue);
+    p3->SetFloat(&f);
 }
 
 // @ 0x00e28c40
-void FUN_00e28c40(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Variant_s00e2_82d0* p4, float p5)
+void FUN_00e28c40(void* p1, Variant_s00430e70* p2, Variant_s00430e70* p3, Variant_s00430e70* p4, float p5)
 {
     if (p1 == 0)
         return;
@@ -525,18 +525,18 @@ void FUN_00e28c40(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Vari
     unsigned int uCol = Color_Lerp(value3, *pValue4, p5);
     ColorRGB_s00e28c40 rgb;
     rgb = UnpackRGB_00e28c40(uCol);
-    ((cUIPropTarget_s00e2_82d0*)p1)->SetStyleColor(&rgb, value2, 3);
+    ((LayerWinProc*)p1)->SetStyleColor(&rgb, value2, 3);
 }
 
 // @ 0x00e28d60
-void FUN_00e28d60(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3)
+void FUN_00e28d60(void* p1, Variant_s00430e70* p2, Variant_s00430e70* p3)
 {
     if (p1 == 0)
         return;
 
     unsigned int uValue = *GetVariantIntPtr_00e28(p2);
 
-    Vec3_s00e2_82d0* pv = ((cUIPropTarget_s00e2_82d0*)p1)->GetStyleColorVec(uValue);
+    Vec3_s00e2_82d0* pv = ((LayerWinProc*)p1)->GetStyleColorVec(uValue);
     Vec3_s00e2_82d0 rgb;
     rgb.x = pv->x;
     rgb.y = pv->y;
@@ -850,3 +850,14 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
     }
 }
 }  // namespace SP
+
+// Globals this file owns
+SoundSet gSoundForward;   // 0x016ac324
+SoundSet gSoundBackward;   // 0x016ac33c
+float gBoundaryRampDuration;   // 0x016ac354
+TunedShade gShadeIncrease;   // 0x016ac428
+TunedShade gShadeDecrease;   // 0x016ac438
+bool gMaterialFlag;   // 0x016ac514
+float gShadeFadeDuration;   // 0x016ac524
+float gShadeSecondDelay;   // 0x016ac534
+float gShadeSecondDuration;   // 0x016ac544

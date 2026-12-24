@@ -12,7 +12,7 @@ extern "C" char g_14ce590[];
 namespace rw {
 namespace audio {
 namespace core {
-struct CMpegLayer3Base_s0114_6ca0 {  // defined in ealayer31/mpegl3base.cpp
+struct MpegLayer3Base_s01135a30 {  // defined in ealayer31/mpegl3base.cpp
     int AllocateHybrid(int);  // 0x01146d20
 }; } } }
 #pragma function(memcpy)
@@ -30,11 +30,11 @@ namespace rw {
 namespace audio {
 namespace core {
 // 0x1146ca0: the inherited base. It installs its own vftable and calls itself this constructor's first callee.
-class CMpegBase {
+}}} class CMpegBase {
 public:
     virtual ~CMpegBase();                 // vftable at +0x00
-    void AllocateSynth(int n);            // 0x1148cf0
-};
+    int AllocateSynth(int n);            // 0x1148cf0
+}; namespace rw { namespace audio { namespace core { using ::CMpegBase;
 
 class CMpegLayer3Base : public CMpegBase {
 public:
@@ -82,6 +82,6 @@ EALayer3Core::EALayer3Core(int n)
     // 0x1148cf0: CMpegBase::AllocateSynth(n), inherited from the base class
     AllocateSynth(n);
     // 0x1146d20: CMpegLayer3Base::AllocateHybrid(n), inherited
-    ((rw::audio::core::CMpegLayer3Base_s0114_6ca0*)this)->AllocateHybrid(n);
+    ((rw::audio::core::MpegLayer3Base_s01135a30*)this)->AllocateHybrid(n);
 }
 }}}  // namespace rw::audio::core

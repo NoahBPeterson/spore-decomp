@@ -1,2 +1,4 @@
 01526cb0 kFeedLayoutGroupID
 015fa6e4 gAssetViewDetachCount
+016c7aa4 gpGlobalUI
+013f6b3c kAllocNameUI

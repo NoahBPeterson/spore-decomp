@@ -53,22 +53,22 @@ namespace SP {
 enum eAnimatedEvent { kAnimatedEvent0 = 0 };
 }
 namespace SP {
-struct cSPEditorBlock_s0059_d300 { char pad[0x10]; };
+} struct RWXform { char pad[0x10]; }; namespace SP { using ::RWXform;
 }
 namespace SP {
 struct cSPEditorModel_s0059_d300 { char pad[0x10]; };
 }
 namespace SP {
-class cSPEditorAnimatedEventInfo_s0059_d300 : public IMessageRC, public EA::RefCountVTemplate_s0059_d300<int> {
+class AnimEventInfo : public IMessageRC, public EA::RefCountVTemplate_s0059_d300<int> {
 public:
-    virtual ~cSPEditorAnimatedEventInfo_s0059_d300() {}
+    virtual ~AnimEventInfo() {}
 
-    void MessageSend(eAnimatedEvent event, cSPEditorBlock_s0059_d300* block, cSPEditorModel_s0059_d300* model,
+    void MessageSend(eAnimatedEvent event, RWXform* block, cSPEditorModel_s0059_d300* model,
                      uint32_t creatureID, bool isBaby, float delayTime, bool doLoop,
                      uint32_t animID, float animSpeed);
 
     uint32_t        mAnimatedCreatureID;   // +0xc
-    cSPEditorBlock_s0059_d300* mSourceBlock;          // +0x10
+    RWXform* mSourceBlock;          // +0x10
     cSPEditorModel_s0059_d300* mSourceModel;          // +0x14
     eAnimatedEvent  mEvent;                // +0x18
     bool            mIsBaby;               // +0x1c
@@ -129,7 +129,7 @@ void SP::cSPEditorAnimatedEventInfo::MessagePost(SP::cSPEditorAnimatedEventInfo:
 }
 
 // @ 0x0059d8b0
-void SP::cSPEditorAnimatedEventInfo_s0059_d300::MessageSend(SP::eAnimatedEvent event, SP::cSPEditorBlock_s0059_d300* block, SP::cSPEditorModel_s0059_d300* model, uint32_t creatureID, bool isBaby, float delayTime, bool doLoop, uint32_t animID, float animSpeed)
+void SP::AnimEventInfo::MessageSend(SP::eAnimatedEvent event, SP::RWXform* block, SP::cSPEditorModel_s0059_d300* model, uint32_t creatureID, bool isBaby, float delayTime, bool doLoop, uint32_t animID, float animSpeed)
 {
     SP::IMessageServer* server = (SP::IMessageServer*)SP::MessageServer();
     if (server) {

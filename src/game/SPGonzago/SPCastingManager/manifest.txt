@@ -20,13 +20,13 @@
 ../src/game/SPGonzago/SPCastingManager.cpp  ?Assign@FixedUIntVec@@QAEAAU1@ABU1@@Z  004c2740  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?sprintf_va_list@BasicString16@@QAEPAU1@PB_WPAD@Z  004c09e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?resize@BasicString16@@QAEXI@Z  004c1c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c2100@D_004c2100_s004c_2100@@QAEXH@Z  004c2100  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?SwapIn@C_004c2100_s0042bfa0@@QAEXH@Z  004c2100  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c2ad0@D_004c2ad0_s004c_2ad0@@QAEXH@Z  004c2ad0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  _FUN_004c0600  004c0600  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0680@D_004c0680@@QAEHHH@Z  004c0680  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0680@C_004c0680@@QAEHHH@Z  004c0680  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0730@D_004c0730@@QAEHHH@Z  004c0730  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c07e0@@YAXPAUElem18@@0UCompare18@@@Z  004c07e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0bd0@D_004c0bd0@@QAEXHHH@Z  004c0bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0bd0@C_004c0bd0@@QAEXHHH@Z  004c0bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c1520@D_004c1520@@QAEXHHH@Z  004c1520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?make_heap@eastl@@YAXPAUElem18@1@0UCompare18@1@@Z  004c2460  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0570@D_004c0570@@QAEHHH@Z  004c0570  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

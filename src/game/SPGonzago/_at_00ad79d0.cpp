@@ -265,3 +265,8 @@ extern "C" void** __cdecl FUN_00ad81b0(void** begin, void** end, void** dst, cha
     } \
 } while (0)
 
+// Globals this file owns
+char S_stopCurrent[] = "stopCurrentCinematic";   // 0x0145b338
+float KF_167a548;   // 0x0167a548
+float KF_167a54c;   // 0x0167a54c
+float KF_167a550;   // 0x0167a550

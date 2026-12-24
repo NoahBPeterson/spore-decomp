@@ -159,4 +159,6 @@ void SetSamplerState(int index, int sampler, unsigned int value)
     g_samplerState[sampler + index * 14] = value;
 }
 
-
+// Globals this file owns
+int g_softStateDirty;   // 0x016f9528
+unsigned int g_samplerState[1024];   // 0x016f9fc8

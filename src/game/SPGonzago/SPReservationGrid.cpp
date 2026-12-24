@@ -9,14 +9,15 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlanetModel.h"
 #include "SP/EastlStandIns.h"
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { struct cDualEdge; }
+void UninitCopyDual18(SP::cDualEdge **, SP::cDualEdge const *, SP::cDualEdge const *, SP::cDualEdge *);
 int SP_WrapCubeFace(int, unsigned int *, unsigned int *, int *, int *, int *);
 struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
-void operator_delete(void* p);                            // 0x00f47380
-void* Copy3DBackward(void* first, void* last, void* result); // 0x00cc8b50
 void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
-void UninitCopyDual(void* dst, void* first, void* last, void* result); // 0x00720d70
-void* __cdecl EASTL_allocator_allocate(unsigned int n, const char* pName, unsigned int a, unsigned int b, const char* pFile, unsigned int line); // 0x00f473a0
 void __cdecl operator delete(void* p);
 struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
 struct C_00cc7080 { int FUN_00cc7080(unsigned int); };
@@ -323,7 +324,7 @@ void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
             pValue += 1;
         if (mpEnd)
             *mpEnd = mpEnd[-1];
-        Copy3DBackward(pos, mpEnd - 1, mpEnd);
+        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(mpEnd - 1), (Vertex3D *)mpEnd);
         *pos = *pValue;
         mpEnd += 1;
         return;
@@ -331,7 +332,7 @@ void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
 
     u32 n = (u32)(mpEnd - mpBegin);
     u32 cap = n ? n * 2 : 1;
-    ReservedPair* newBuf = (ReservedPair*)EASTL_allocator_allocate(
+    ReservedPair* newBuf = (ReservedPair*)operator new[](
         cap * 24, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
@@ -340,7 +341,7 @@ void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
         *pNew = value;
     pNew = (ReservedPair*)UninitCopy20200(pos, mpEnd, pNew + 1);
     if (mpBegin && mpBegin != mpInline)
-        operator_delete(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = newBuf;
     mpEnd = pNew;
     mpCapacity = newBuf + cap;
@@ -350,9 +351,9 @@ void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
 cReservationGrid::~cReservationGrid()
 {
     if (mKeepClearSpots.mpBegin && mKeepClearSpots.mpBegin != mKeepClearSpots.mpInline)
-        operator_delete(mKeepClearSpots.mpBegin);
+        operator delete[](mKeepClearSpots.mpBegin);
     if (mReservedSpots.mpBegin && mReservedSpots.mpBegin != mReservedSpots.mpInline)
-        operator_delete(mReservedSpots.mpBegin);
+        operator delete[](mReservedSpots.mpBegin);
 }
 
 // @ 0x00cc7c90
@@ -381,7 +382,7 @@ ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* la
     {
         ReservedPair* pNew = DoReallocateFromIterator(n, first, tag);
         if (mpBegin && mpBegin != mpInline)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         ReservedPair* e = pNew + n;
         mpBegin = pNew;
         mpEnd = e;
@@ -397,7 +398,7 @@ ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* la
     }
     ReservedPair* mid = first + cur;
     CopyVertex3D((Vertex3D*)first, (Vertex3D*)mid, (Vertex3D*)mpBegin);
-    UninitCopyDual(&mpEnd, mid, last, mpEnd);
+    UninitCopyDual18((SP::cDualEdge **)&mpEnd, (const SP::cDualEdge *)mid, (const SP::cDualEdge *)last, (SP::cDualEdge *)mpEnd);
     return mpEnd;
 }
 
@@ -796,3 +797,6 @@ void __stdcall RemoveReservedByID(Map100* map, u32 id)
     if (temp.mpBegin && temp.mpBegin != temp.mpInline)
         operator delete(temp.mpBegin);
 }
+
+// Globals this file owns
+const float kHugeDist = 1e+07f;   // 0x01476a5c

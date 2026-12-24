@@ -1,8 +1,10 @@
 // Functions near 0x00423110 whose own source file is not known yet.
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" char vtbl_cLocaleChangeMessage[];
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
-extern "C" unsigned char g_013eb90c[];
-extern "C" unsigned char g_013eb918[];
+
+
 #pragma pack(push, 1)
 struct Fr0_00423110 {
     int v_l12;
@@ -19,11 +21,11 @@ static int Ctor_00423110(int self, int a4)
     Fr0_00423110 fb;
     fb.v_l8 = self + 8;
     *(int*)((char*)fb.v_l8 + 40) = a4;
-    *(int*)(char*)self = (int)g_013eb918;
-    *(int*)(char*)self = (int)g_013eb90c;
+    *(int*)(char*)self = (int)vtbl_cLocaleChangeMessage;
+    *(int*)(char*)self = (int)vtbl_UI_BehaviorMessage;
     fb.v_l12 = self + 4;
     _InterlockedExchange((long volatile*)(fb.v_l12), (long)(0));
-    *(int*)(char*)self = (int)g_013eb90c;
+    *(int*)(char*)self = (int)vtbl_UI_BehaviorMessage;
     return self;
 }
 
@@ -34,11 +36,11 @@ int D_00423110::FUN_00423110(int a4)
     Fr0_00423110 fb;
     fb.v_l8 = (int)this + 8;
     *(int*)((char*)fb.v_l8 + 40) = a4;
-    *(int*)(char*)(int)this = (int)g_013eb918;
-    *(int*)(char*)(int)this = (int)g_013eb90c;
+    *(int*)(char*)(int)this = (int)vtbl_cLocaleChangeMessage;
+    *(int*)(char*)(int)this = (int)vtbl_UI_BehaviorMessage;
     fb.v_l12 = (int)this + 4;
     _InterlockedExchange((long volatile*)(fb.v_l12), (long)(0));
-    *(int*)(char*)(int)this = (int)g_013eb90c;
+    *(int*)(char*)(int)this = (int)vtbl_UI_BehaviorMessage;
     return (int)this;
 }
 
@@ -52,8 +54,8 @@ MsgBase_s0040_a590::MsgBase_s0040_a590(unsigned int id) { Ctor_00423110((int)thi
 namespace ResetSel { struct Msg_s0041_11e0 { Msg_s0041_11e0(unsigned int id); }; }
 ResetSel::Msg_s0041_11e0::Msg_s0041_11e0(unsigned int id) { Ctor_00423110((int)this, (int)id); }
 
-struct Msg_s0041_57d0 { Msg_s0041_57d0(unsigned int id); };
-Msg_s0041_57d0::Msg_s0041_57d0(unsigned int id) { Ctor_00423110((int)this, (int)id); }
+struct MsgRefInit { MsgRefInit(unsigned int id); };
+MsgRefInit::MsgRefInit(unsigned int id) { Ctor_00423110((int)this, (int)id); }
 
 namespace Resource_s0040_4660 { class ThreadedObject_s0040_4660 { public: ThreadedObject_s0040_4660(int refCount); }; }
 Resource_s0040_4660::ThreadedObject_s0040_4660::ThreadedObject_s0040_4660(int refCount) { Ctor_00423110((int)this, refCount); }

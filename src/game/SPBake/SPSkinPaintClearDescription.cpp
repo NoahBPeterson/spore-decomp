@@ -14,6 +14,7 @@
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/IO/IStream.h"
+extern wchar_t gEmptyString16[];
 int Vsnprintf8(char *, unsigned int, char const *, char *);
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -123,7 +124,7 @@ virtual void v05();
 }
 struct cCommandStateT_cEffectsParser : ArgScript::cCommandBase {
     cCommandStateT_cEffectsParser() {}
-    virtual void AddRef();
+    virtual void AddRef() = 0;
 };
 struct cCommandT_cEffectsParser : cCommandStateT_cEffectsParser {
     cCommandT_cEffectsParser() {}
@@ -152,7 +153,7 @@ namespace EA {
 template <typename T> class RefCountTemplate_s0052_e1f0 { public:
     RefCountTemplate_s0052_e1f0() : mRefCount(0) {}
     ~RefCountTemplate_s0052_e1f0() {}
-    virtual int AddRef();
+    virtual int AddRef() = 0;
     virtual int Release();
     T mRefCount;
 };
@@ -201,7 +202,6 @@ struct cSPSkinPaintClearDescription_s0052_e1f0 : EA::Swarm::cDescription_s0052_e
 
 // ---- items of slice s0052d460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char gFormatScratch[0x800];
-extern void*   DAT_01667bac;
 struct EastlString {
 };
 
@@ -412,7 +412,7 @@ extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...)
     out[0] = 0;
     out[1] = 0;
     out[2] = 0;
-    out[0] = (int)&DAT_01667bac;
+    out[0] = (int)&reinterpret_cast<void*&>(gEmptyString16);
     out[1] = out[0];
     out[2] = out[0] + 1;
     va_list ap;
@@ -422,20 +422,20 @@ extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...)
     return out;}
 
 // ---- items moved from slice s0052d460 begin (stand-in with a slice-address name)
-struct SVec3_s0052_dfe0 {
+struct MapStr {
     void* p0;
     void* p1;
     void* p2;
-    void RangeAssign(void* first, void* last);   // 0x0047d390
-    SVec3_s0052_dfe0(void** range);              // 0x0052dfe0
+    void RangeInitialize(char const *first, char const *last);   // 0x0047d390
+    MapStr(void** range);              // 0x0052dfe0
 };
 // @ 0x0052dfe0
-SVec3_s0052_dfe0::SVec3_s0052_dfe0(void** range)
+MapStr::MapStr(void** range)
 {
     p0 = 0;
     p1 = 0;
     p2 = 0;
-    RangeAssign(range[0], range[1]);
+    RangeInitialize((const char *)range[0], (const char *)range[1]);
 }
 // ---- items moved from slice s0052d460 end
 
@@ -493,3 +493,7 @@ void WriteClearDescription(EA::IO::IStream* s, cSPSkinPaintClearDescription_s005
 
 // @ 0x0120bcb0 __unwindfunclet$?Execute@cSPSkinPaintClearCommand_s0052d460@@UAEXAAVcArguments@ArgScript@EA@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0052d460)
+
+// Globals this file owns
+float g_SPPi;   // 0x015e0350
+float kDefaultHairAngle;   // 0x015e0574

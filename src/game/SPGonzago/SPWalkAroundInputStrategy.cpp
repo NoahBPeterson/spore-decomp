@@ -48,15 +48,14 @@ struct Vec3
     uint32_t y;
     uint32_t z;
 };
-struct CNoun;
+class CToolManager;
 struct CTool;
 struct CPlanet;
 struct CIntVector;
 struct CToolManager;
-struct CUIEventLog;
 struct CSpaceTokenTranslator;
-struct CNoun
-{
+class CToolManager
+{ public:
     virtual void vfn00();   // slot 0
     virtual void vfn01();   // slot 1  (Release)
     virtual void vfn02();   // slot 2
@@ -68,6 +67,8 @@ struct CNoun
     /* 658h */ uint32_t mField_658;     // pending interaction kind (4/5/other)
     /* 65ch */ uint8_t mPad_65c[0x660 - 0x65c];
     /* 660h */ float    mField_660;     // pending interaction timer
+ public:
+    void CollectSpicePile(void *nA, CToolManager *pNoun);
 };
 struct CTool
 {
@@ -128,10 +129,6 @@ struct CToolRef
 {
     CTool* mpTool;
 };
-struct CToolManager
-{
-    void CollectSpicePile(int nA, CNoun* pNoun);                   // 0x0103fe90 (thiscall, ret 8)
-};
 struct CPlanet
 {
     /* 000h */ uint8_t mPad_000[0x13c];
@@ -144,14 +141,10 @@ struct CSpaceTokenTranslator
     /* 018h */ uint8_t  mPad_018[0x3c - 0x18];
     /* 03ch */ uint32_t mField_3c;
 };
-struct CUIEventLog
-{
-    void PostFeedbackEvent(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);   // 0x00dd8640 (thiscall, ret 24)
-};
 struct cWalkAroundInputStrategy
 {
     /* 000h */ uint8_t mPad_000[0x11c];
-    /* 11ch */ CNoun*  mField_11c;      // the noun currently tracked
+    /* 11ch */ CToolManager*  mField_11c;      // the noun currently tracked
 
     void HandleSimulationUpdate(int nDelta);
 };
@@ -159,10 +152,10 @@ Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
 extern "C" SP::cSPSimulatorSpaceGame* SpaceGameGet() throw(...);              // 0x01002bd0
-CPlanet*       GetActivePlanet();                       // 0x01021260
+namespace SP { void* GetActivePlanet(); }
 extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut) throw(...);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
-static inline CUIEventLog* EventLog() { return (CUIEventLog*)SP::EventLog(); }
+static inline SP::cSPUIEventLog* EventLog() { return (SP::cSPUIEventLog*)SP::EventLog(); }
 
 // Cross-file definitions, spelled exactly as the files that define them do.
 struct W3 { int x, y, z; };
@@ -176,7 +169,6 @@ struct cDescTree { void Free(cDescNode* pNode); };     // 0x00e4b990, defined in
 extern char g_BoolVecBuf[2];      // 0x01667bac: static storage of a fixed_vector<bool,1>
 extern char g_BoolVecDefault[];   // 0x013ec47c: default (empty) vector<bool> prototype
 extern char g_ConnName[];      // 0x0149c750
-extern "C" void* __cdecl FUN_011e0744(void*, const void*, unsigned);
 void __cdecl operator delete[](void*);
 struct BoolVec
 {
@@ -229,7 +221,7 @@ static inline void MakeA(BoolVec& v)
 {
     char* p = g_BoolVecBuf;
     v.b = p; v.cap = p + 1;
-    FUN_011e0744(p, g_BoolVecDefault, 0);
+    memcpy(p, g_BoolVecDefault, (size_t)0);
     *(v.e = g_BoolVecBuf) = 0;
 }
 static inline void MakeB(BoolVec& v)
@@ -388,6 +380,7 @@ public:
 
 #include <math.h>
 #include "EA/Messaging/Server.h"
+#include "SP/cSPUIEventLog.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 #pragma intrinsic(sqrt)
@@ -499,7 +492,7 @@ cWalkAroundInputStrategy_s0107_b260::~cWalkAroundInputStrategy_s0107_b260()
 // @ 0x0107c1e0
 void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
 {
-    CNoun* pNoun = mField_11c;
+    CToolManager* pNoun = mField_11c;
     if (pNoun != 0)
     {
         pNoun->mField_660 = pNoun->mField_660 - (float)(uint32_t)nDelta * 0.001f;
@@ -556,7 +549,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 }
             }
 
-            CPlanet* pPlanet = GetActivePlanet();
+            CPlanet* pPlanet = (CPlanet*)SP::GetActivePlanet();
             if (pPlanet != 0)
             {
                 Vec3 pos = mField_11c->mVec_64c;
@@ -565,7 +558,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
 
             SP::NounManager()->RemoveNoun((SP::cGameData*)mField_11c);
 
-            CNoun* pOld = mField_11c;
+            CToolManager* pOld = mField_11c;
             if (pOld != 0)
             {
                 mField_11c = 0;

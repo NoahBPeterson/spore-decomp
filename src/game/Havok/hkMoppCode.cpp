@@ -2,16 +2,16 @@
 // Flags: /vc71 /O2 /MD /Gy /TP.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
 extern "C" char g_14a59b4[];
 
 #include "game/types.h"
 #include <stddef.h>
 #include "hkThreadMemory.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern unsigned long g_hkThreadMemoryTlsIndex;
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-extern uint32_t g_hkThreadMemoryTls; // 0x016e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 
 
@@ -47,8 +47,8 @@ hkMoppCode::~hkMoppCode()
     m_vtable = (void*)g_14a59b4;
     _ReadWriteBarrier();
     if ((m_data.m_capacityAndFlags & 0x80000000u) == 0) {
-        hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
         memory->deallocateChunk(m_data.m_data, m_data.m_capacityAndFlags & 0x3fffffff, 0x14);
     }
-    m_vtable = (void*)g_13ef094;
+    m_vtable = (void*)kRefCountBaseVtbl;
 }

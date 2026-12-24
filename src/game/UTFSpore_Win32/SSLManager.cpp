@@ -28,8 +28,8 @@ struct EVP_PKEY;
 struct X509_PUBKEY;
 EVP_PKEY * X509_PUBKEY_get(X509_PUBKEY *);
 namespace EA { namespace Thread { void * GetThreadId(); }}
-struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+struct FixedVec11Obj {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void resize(unsigned int);  // 0x0089cb60
 };
 void DynLockDestroy(EA::Thread::Mutex*);  // 0x0094f850
 namespace EA { namespace Thread { class Mutex; } }
@@ -57,7 +57,6 @@ extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
-void* __cdecl memcpy_impl(void* dst, const void* src, unsigned n); // 0x011e0744
 
 struct bio_method_st;
 
@@ -153,7 +152,6 @@ extern "C" {
     void    __cdecl CRYPTO_free(void* addr);                                               // 0x011835c0
     int     __cdecl CRYPTO_new_ex_data(int class_id, void* obj, void* ad);                 // 0x01184260
     void    __cdecl OpenSSLDie(const char* file, int line, const char* msg);               // 0x01181510
-    void    __cdecl operator_new_arr(void* dst, int val, int size);                        // 0x011e073e
 
     void    __cdecl CRYPTO_set_id_callback(void* fn);                                      // 0x011812f0
     void    __cdecl CRYPTO_set_locking_callback(void* fn);                                 // 0x011812e0
@@ -431,7 +429,7 @@ void* __cdecl SetSSLManagerGlobal(void* m)
 
 struct Mutex {
     void Lock(unsigned int timeout);   // 0x009221b0
-    void Unlock();                     // 0x00922270
+    int Unlock();                     // 0x00922270
 };
 struct MutexTable {
     char pad[0x154];
@@ -503,7 +501,7 @@ void* SSL_Realloc(void* oldp, unsigned int size)
             void* base = (char*)oldp - 8;
             if (asz >= size)
                 asz = size;
-            memcpy_impl((void*)dst, src, asz);
+            memcpy((void*)dst, src, asz);
             g_spSSLManager->mpCoreAllocator->Free(base, 0);
         }
         return dst;
@@ -706,7 +704,7 @@ int THREAD_cleanup()
     EA::SSL::SSLManager* const mgr = g_spSSLManager;
     EA::Thread::Mutex** const first = mgr->mMutexPtrArray.mpBegin;
     EA::Thread::Mutex** const last = mgr->mMutexPtrArray.mpEnd;
-    memcpy_impl(first, last, (unsigned)((char*)mgr->mMutexPtrArray.mpEnd - (char*)last));
+    memcpy(first, last, (unsigned)((char*)mgr->mMutexPtrArray.mpEnd - (char*)last));
     mgr->mMutexPtrArray.mpEnd -= (last - first);
     return 1;
 }
@@ -786,7 +784,7 @@ int __cdecl THREAD_setup()
 {
     EA::Allocator::ICoreAllocator* alloc = g_spSSLManager->mpCoreAllocator;
     unsigned n = CRYPTO_num_locks();
-    ((V_0089cb60*)&g_spSSLManager->mMutexPtrArray)->FUN_0089cb60(n);
+    ((FixedVec11Obj*)&g_spSSLManager->mMutexPtrArray)->resize(n);
     for (unsigned i = 0; i < n; ++i) {
         EA::Thread::Mutex* m = (EA::Thread::Mutex*)alloc->Alloc(sizeof(EA::Thread::Mutex), g_szUTFUp, 0, 8, 0);
         EA::Thread::Mutex* r;
@@ -1794,7 +1792,7 @@ ssl_st* SSL_new(ssl_ctx_st* ctx)
     s = (ssl_st*)CRYPTO_malloc(sizeof(ssl_st), ".\\ssl\\ssl_lib.c", 0xfe);
     if (s != 0) {
         do {
-            operator_new_arr(s, 0, sizeof(ssl_st));
+            memset(s, 0, sizeof(ssl_st));
             s->options = ctx->options;
             s->mode = ctx->mode;
             s->max_cert_list = ctx->max_cert_list;

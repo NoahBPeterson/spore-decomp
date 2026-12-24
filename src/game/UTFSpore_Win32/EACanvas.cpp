@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -25,7 +26,7 @@ struct WString {
     uint32_t mAllocPad;    // +c
     WString& assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
-struct Canvas;
+struct AppCanvas;
 struct CanvasEventData { uint32_t v[4]; };
 struct InputPayload {
     uint32_t        mCode;       // +0x00 1, or 0x11 while in a moving/sizing loop
@@ -33,10 +34,10 @@ struct InputPayload {
 };
 struct CanvasEvent {
     uint32_t        mCommand;    // +0x00
-    Canvas*         mpSender;    // +0x04
+    AppCanvas*         mpSender;    // +0x04
     void*           mpData;      // +0x08
 };
-struct Canvas {
+struct AppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
@@ -72,10 +73,10 @@ struct Canvas {
     int      m8c, m90, m94;       // +0x8c
 
 
-    Canvas();                              // @ 0x00849a40
+    AppCanvas();                              // @ 0x00849a40
     void OnInput(int, int, int);           // @ 0x008491a0
     void SetStyle(int style);              // @ 0x00849d20
-    Canvas* ScalarDtor(unsigned flags);    // @ 0x00849da0
+    AppCanvas* ScalarDtor(unsigned flags);    // @ 0x00849da0
     void SetCaption(const wchar_t* cap);   // @ 0x00849df0
 };
 // ---- items of slice s008491a0 end
@@ -207,32 +208,32 @@ virtual void v14();
     int      mMouseTrails;        // +0x90
     int      mMouseSonar;         // +0x94
 
-    void LockUpdate(bool bLock);  // 0x00847970 (Canvas::LockUpdate)
-    void Update();  // 0x008479c0 (Canvas::Update)
-    void Clear();  // 0x008479f0 (Canvas::Clear)
-    void SetOptions(unsigned opts);  // 0x00847a40 (Canvas::SetOptions)
-    bool IsActive();  // 0x00847a70 (Canvas::IsActive)
-    void SetActive(bool bActive);  // 0x00847a90 (Canvas::SetActive)
-    bool GetVisible();  // 0x00847ab0 (Canvas::GetVisible)
-    void SetVisible(bool bVisible);  // 0x00847ad0 (Canvas::SetVisible)
-    bool IsMinimized();  // 0x00847af0 (Canvas::IsMinimized)
-    bool IsMaximized();  // 0x00847b10 (Canvas::IsMaximized)
+    void LockUpdate(bool bLock);  // 0x00847970 (AppCanvas::LockUpdate)
+    void Update();  // 0x008479c0 (AppCanvas::Update)
+    void Clear();  // 0x008479f0 (AppCanvas::Clear)
+    void SetOptions(unsigned opts);  // 0x00847a40 (AppCanvas::SetOptions)
+    bool IsActive();  // 0x00847a70 (AppCanvas::IsActive)
+    void SetActive(bool bActive);  // 0x00847a90 (AppCanvas::SetActive)
+    bool GetVisible();  // 0x00847ab0 (AppCanvas::GetVisible)
+    void SetVisible(bool bVisible);  // 0x00847ad0 (AppCanvas::SetVisible)
+    bool IsMinimized();  // 0x00847af0 (AppCanvas::IsMinimized)
+    bool IsMaximized();  // 0x00847b10 (AppCanvas::IsMaximized)
     unsigned short GetClassAtom();
-    HMONITOR GetActiveMonitor();  // 0x00847b50 (Canvas::GetActiveMonitor)
+    HMONITOR GetActiveMonitor();  // 0x00847b50 (AppCanvas::GetActiveMonitor)
     int  OnEraseBackground(HWND hwnd, HDC hdc);
-    void OnMouseEnter(HWND hwnd);  // 0x00847bb0 (Canvas::OnMouseEnter)
+    void OnMouseEnter(HWND hwnd);  // 0x00847bb0 (AppCanvas::OnMouseEnter)
     void FUN_00847c70(int, int);
     void OnSizing(HWND hwnd, int edge, RECT* rc);
     void FUN_00847da0(int, unsigned flag, int);
     void FUN_00847e20(unsigned short lcid);
-    void SendCanvasEvent(CanvasEvent_s0084_7200* ev);  // 0x00847e70 (Canvas::SendCanvasEvent)
-    void SetSystemCursorVisible(bool bVisible);  // 0x00847ef0 (Canvas::SetSystemCursorVisible)
-    void SetSystemCursorPosition(unsigned short x, unsigned short y);  // 0x00847f10 (Canvas::SetSystemCursorPosition)
-    void SetSystemCursorShape(LPARAM shape);  // 0x00847f40 (Canvas::SetSystemCursorShape)
-    bool Shutdown();  // 0x00848020 (Canvas::Shutdown)
-    unsigned* GetMinClientArea(unsigned* out);  // 0x00848100 (Canvas::GetMinClientArea)
-    void SetMinClientArea(unsigned w, unsigned h);  // 0x00848120 (Canvas::SetMinClientArea)
-    void GetClientArea(long* out);  // 0x00848190 (Canvas::GetClientArea)
+    void SendCanvasEvent(CanvasEvent_s0084_7200* ev);  // 0x00847e70 (AppCanvas::SendCanvasEvent)
+    void SetSystemCursorVisible(bool bVisible);  // 0x00847ef0 (AppCanvas::SetSystemCursorVisible)
+    void SetSystemCursorPosition(unsigned short x, unsigned short y);  // 0x00847f10 (AppCanvas::SetSystemCursorPosition)
+    void SetSystemCursorShape(LPARAM shape);  // 0x00847f40 (AppCanvas::SetSystemCursorShape)
+    bool Shutdown();  // 0x00848020 (AppCanvas::Shutdown)
+    unsigned* GetMinClientArea(unsigned* out);  // 0x00848100 (AppCanvas::GetMinClientArea)
+    void SetMinClientArea(unsigned w, unsigned h);  // 0x00848120 (AppCanvas::SetMinClientArea)
+    void GetClientArea(long* out);  // 0x00848190 (AppCanvas::GetClientArea)
 };
 // ---- items of slice s00847200 end
 
@@ -277,7 +278,6 @@ extern "C" __declspec(dllimport) void __stdcall SetLastError(DWORD);
 extern "C" __declspec(dllimport) BOOL __stdcall EnumDisplayMonitors(HDC, const RECT*, void*, LPARAM);
 namespace EA {
 namespace Thread {
-void ThreadSleep(const int* milliseconds);
 }
 }
 struct Canvas_s0084_8210;
@@ -375,35 +375,35 @@ virtual void v38();
     int      mMouseTrails;                // +0x90
     int      mMouseSonar;                 // +0x94
 
-    char Tick();  // 0x00848210 (Canvas::Tick)
-    void OnPaint(HWND hwnd);  // 0x00848340 (Canvas::OnPaint)
-    void SetClientRect();  // 0x00848450 (Canvas::SetClientRect)
-    void TrackClientRect();  // 0x008484f0 (Canvas::TrackClientRect)
-    void OnKeyDown(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848540 (Canvas::OnKeyDown)
-    void OnKeyUp(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848620 (Canvas::OnKeyUp)
-    void OnWChar(HWND, unsigned short, unsigned short);  // 0x008486f0 (Canvas::OnWChar)
-    void OnMouseMove(HWND, int, int, unsigned);  // 0x00848750 (Canvas::OnMouseMove)
-    void OnMouseLeave(HWND);  // 0x008487f0 (Canvas::OnMouseLeave)
-    void OnMouseWheel(HWND, unsigned, int);  // 0x00848870 (Canvas::OnMouseWheel)
-    void OnMouseButtonChange(int, unsigned char, unsigned, int, int, unsigned);  // 0x00848960 (Canvas::OnMouseButtonChange)
-    void OnLButtonDown(HWND, unsigned, int, int, unsigned);  // 0x008489e0 (Canvas::OnLButtonDown)
-    void OnMButtonDown(HWND, unsigned, int, int, unsigned);  // 0x00848a20 (Canvas::OnMButtonDown)
-    void OnRButtonDown(HWND, unsigned, int, int, unsigned);  // 0x00848a60 (Canvas::OnRButtonDown)
-    void OnLButtonUp(HWND, int, int, unsigned);  // 0x00848aa0 (Canvas::OnLButtonUp)
-    void OnMButtonUp(HWND, int, int, unsigned);  // 0x00848ae0 (Canvas::OnMButtonUp)
-    void OnRButtonUp(HWND, int, int, unsigned);  // 0x00848b20 (Canvas::OnRButtonUp)
-    void OnClose(HWND);  // 0x00848b60 (Canvas::OnClose)
-    void OnSize(HWND, int, int, int);  // 0x00848c20 (Canvas::OnSize)
-    void OnExitSizeMove(int);  // 0x00848cb0 (Canvas::OnExitSizeMove)
-    void OnActivate(int, int);  // 0x00848d40 (Canvas::OnActivate)
-    void SetFullscreen(char, int, int);  // 0x00848fe0 (Canvas::SetFullscreen)
-    void Show();  // 0x008490d0 (Canvas::Show)
-    void FUN_00848bb0(unsigned, int*);  // 0x00848bb0 (Canvas::FUN_00848bb0)
-    void FUN_00848d70(int, int, int, int);  // 0x00848d70 (Canvas::FUN_00848d70)
-    void FUN_00848de0(int, int, int);  // 0x00848de0 (Canvas::FUN_00848de0)
-    void FUN_00848e10(int, int, int, int);  // 0x00848e10 (Canvas::FUN_00848e10)
-    void FUN_00848e40(int, HWND);  // 0x00848e40 (Canvas::FUN_00848e40)
-    void FUN_00848ed0(int, int, int, int, int);  // 0x00848ed0 (Canvas::FUN_00848ed0)
+    char Tick();  // 0x00848210 (AppCanvas::Tick)
+    void OnPaint(HWND hwnd);  // 0x00848340 (AppCanvas::OnPaint)
+    void SetClientRect();  // 0x00848450 (AppCanvas::SetClientRect)
+    void TrackClientRect();  // 0x008484f0 (AppCanvas::TrackClientRect)
+    void OnKeyDown(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848540 (AppCanvas::OnKeyDown)
+    void OnKeyUp(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848620 (AppCanvas::OnKeyUp)
+    void OnWChar(HWND, unsigned short, unsigned short);  // 0x008486f0 (AppCanvas::OnWChar)
+    void OnMouseMove(HWND, int, int, unsigned);  // 0x00848750 (AppCanvas::OnMouseMove)
+    void OnMouseLeave(HWND);  // 0x008487f0 (AppCanvas::OnMouseLeave)
+    void OnMouseWheel(HWND, unsigned, int);  // 0x00848870 (AppCanvas::OnMouseWheel)
+    void OnMouseButtonChange(int, unsigned char, unsigned, int, int, unsigned);  // 0x00848960 (AppCanvas::OnMouseButtonChange)
+    void OnLButtonDown(HWND, unsigned, int, int, unsigned);  // 0x008489e0 (AppCanvas::OnLButtonDown)
+    void OnMButtonDown(HWND, unsigned, int, int, unsigned);  // 0x00848a20 (AppCanvas::OnMButtonDown)
+    void OnRButtonDown(HWND, unsigned, int, int, unsigned);  // 0x00848a60 (AppCanvas::OnRButtonDown)
+    void OnLButtonUp(HWND, int, int, unsigned);  // 0x00848aa0 (AppCanvas::OnLButtonUp)
+    void OnMButtonUp(HWND, int, int, unsigned);  // 0x00848ae0 (AppCanvas::OnMButtonUp)
+    void OnRButtonUp(HWND, int, int, unsigned);  // 0x00848b20 (AppCanvas::OnRButtonUp)
+    void OnClose(HWND);  // 0x00848b60 (AppCanvas::OnClose)
+    void OnSize(HWND, int, int, int);  // 0x00848c20 (AppCanvas::OnSize)
+    void OnExitSizeMove(int);  // 0x00848cb0 (AppCanvas::OnExitSizeMove)
+    void OnActivate(int, int);  // 0x00848d40 (AppCanvas::OnActivate)
+    void SetFullscreen(char, int, int);  // 0x00848fe0 (AppCanvas::SetFullscreen)
+    void Show();  // 0x008490d0 (AppCanvas::Show)
+    void FUN_00848bb0(unsigned, int*);  // 0x00848bb0 (AppCanvas::FUN_00848bb0)
+    void FUN_00848d70(int, int, int, int);  // 0x00848d70 (AppCanvas::FUN_00848d70)
+    void FUN_00848de0(int, int, int);  // 0x00848de0 (AppCanvas::FUN_00848de0)
+    void FUN_00848e10(int, int, int, int);  // 0x00848e10 (AppCanvas::FUN_00848e10)
+    void FUN_00848e40(int, HWND);  // 0x00848e40 (AppCanvas::FUN_00848e40)
+    void FUN_00848ed0(int, int, int, int, int);  // 0x00848ed0 (AppCanvas::FUN_00848ed0)
 };
 int  __cdecl FUN_00847f60(void* hmon, HDC hdc, RECT* rc, void* data);
 int  __cdecl FUN_00847f90(unsigned char flags);
@@ -784,7 +784,7 @@ char Canvas_s0084_8210::Tick()
     if (mnOptionFlags & 8) {
         if (v23()) {
             int t = 200;
-            EA::Thread::ThreadSleep(&t);
+            EA::Thread::ThreadSleep(*(const unsigned int*)&t);
         } else {
             mbEnablePaint = true;
             if (mnUpdateLockCount == 0)
@@ -819,7 +819,7 @@ void Canvas_s0084_8210::OnPaint(HWND hwnd)
 {
     if (!v17() && (mnOptionFlags & 4)) {
         int t = 15;
-        EA::Thread::ThreadSleep(&t);
+        EA::Thread::ThreadSleep(*(const unsigned int*)&t);
     }
     PAINTSTRUCT ps;
     HDC hdc = BeginPaint(hwnd, &ps);
@@ -1319,7 +1319,7 @@ void Canvas_s0084_8210::Show()
 }
 
 // @ 0x008491a0
-void Canvas::OnInput(int, int, int)
+void AppCanvas::OnInput(int, int, int)
 {
     uint32_t code = 1;
     if (b0e) {
@@ -1348,7 +1348,7 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x00849a40
-Canvas::Canvas()
+AppCanvas::AppCanvas()
 {
     mStyle = 0xf;
     m08 = 0x2a;
@@ -1383,7 +1383,7 @@ void __cdecl FUN_00849b10()
 {}
 
 // @ 0x00849d20
-void Canvas::SetStyle(int style)
+void AppCanvas::SetStyle(int style)
 {
     if (style != -1)
         mStyle = style;
@@ -1404,10 +1404,10 @@ void Canvas::SetStyle(int style)
         ((Canvas_s0084_8210*)this)->Show();
 }
 
-extern "C" char g_141ca70[];   // 0x0141ca70 Canvas vftable
+extern "C" char g_141ca70[];   // 0x0141ca70 AppCanvas vftable
 
 // @ 0x00849da0
-Canvas* Canvas::ScalarDtor(unsigned flags)
+AppCanvas* AppCanvas::ScalarDtor(unsigned flags)
 {
     *(void**)this = g_141ca70;   // vftable
     ((Canvas_s0084_7200*)this)->Shutdown();
@@ -1420,7 +1420,7 @@ Canvas* Canvas::ScalarDtor(unsigned flags)
 }
 
 // @ 0x00849df0
-void Canvas::SetCaption(const wchar_t* cap)
+void AppCanvas::SetCaption(const wchar_t* cap)
 {
     msCaption.assign(cap, cap + EAStrLenW(cap));
     SetWindowTextW(mhWndParent, cap);

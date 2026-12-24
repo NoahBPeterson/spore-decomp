@@ -8,6 +8,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
 
+#include <new>
 #include "sse_helpers.h"
 #include "game/types.h"
 
@@ -663,7 +664,6 @@ void cSurfaceDecalManager::SortDecals(const cVector3* pPosition, cIntVector* pOr
 
 }
 
-extern "C" void __cdecl FUN_00f47380(void* p);   // operator delete[]
 struct cDecalOrder : public eastl::fixed_vector<int32_t, 64, true> {
     cDecalOrder() {
         int32_t* pBuffer = mBuffer;
@@ -671,7 +671,7 @@ struct cDecalOrder : public eastl::fixed_vector<int32_t, 64, true> {
     }
     ~cDecalOrder() {
         if (mpBegin != 0 && mpBegin != (int32_t*)mpPoolBegin)
-            FUN_00f47380(mpBegin);
+            ::operator delete[](mpBegin);
     }
     void resize(uint32_t n);                                                       // 0x00454b80
 };

@@ -13,6 +13,7 @@ extern "C" char g_14422f8[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include "EA/Text/GlyphLayoutInfo.h"
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 void GlobalState_D3D9Sync();
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -21,9 +22,8 @@ using EA::Text::GlyphLayoutInfo;
 // unnamed retail callees and globals (address in the comment)
 extern int  FUN_011f2e70(void*, void*);
 extern int   g_16f8afc;
-extern void* g_16f89d0;         // d3d device object pointer
-extern void* g_16f65a0;         // active vertex descriptor
-extern int   g_16f9110;         // soft-state dirty flags
+extern "C" void* g_vertexDescriptor;         // active vertex descriptor
+extern unsigned int   g_softStateUpdated;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
 extern int   g_16f9140;
@@ -36,7 +36,7 @@ extern int   g_16f8afc;
 struct S962da0c {
   void f();                            // 0x00962da0
 };
-struct S11f36a0 {
+struct VertexBufferRaw {
   void f();                            // 0x011f36a0
   unsigned FUN_011f3620(unsigned char flags, unsigned a, unsigned b);  // 0x011f3620
 };
@@ -45,16 +45,14 @@ struct Vtbl1a0 { char pad[0x1a0]; int (__stdcall *fn)(void*, int); };
 struct Vtbl144 { char pad[0x144]; void (__stdcall *fn)(void*, int, int, int); };
 struct Vtbl148 { char pad[0x148]; void (__stdcall *fn)(void*, int, int, int, int, int, int); };
 struct S962d10 { void f(); };
-struct S962da0 { bool f(); };
+struct BlobObj { bool f(); };
 struct S962e80 { unsigned f(unsigned, unsigned); };
 struct S962f00 { void f(); };
 struct Cln_e { void f(); };
 struct Cln_4e { void f(); };
 struct Cln_35 { void f(); };
 struct Cln_31 { void f(); };
-extern void* g_16f89d0;         // d3d device object pointer
-extern void* g_16f65a0;         // active vertex descriptor
-extern int   g_16f9110;         // soft-state dirty flags
+extern unsigned int   g_softStateUpdated;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
 extern int   g_16f9140;
@@ -70,11 +68,11 @@ static inline const uint32_t& max_u32(const uint32_t& a, const uint32_t& b)
 {
     return a < b ? b : a;
 }
-struct S_967690 { void     __thiscall m(); };
-struct S_9676a0 { uint32_t __thiscall m(uint32_t, uint32_t); };
-struct S_9676f0 { void     __thiscall m(uint32_t, const char*); };
-struct S_967770 { uint32_t __thiscall m(uint32_t); };
-struct S_9677d0 { uint32_t* __thiscall m(uint32_t); };
+struct S_967690 { void     __thiscall AllocBlock(); };
+struct PtrDel { uint32_t __thiscall AllocBlock(uint32_t, uint32_t); };
+struct S_9676f0 { void     __thiscall AllocBlock(uint32_t, const char*); };
+struct S_967770 { uint32_t __thiscall AllocBlock(uint32_t); };
+struct S_9677d0 { uint32_t* __thiscall AllocBlock(uint32_t); };
 // ---- items of slice s00966b20 end
 
 // ---- items of slice s00968da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -140,7 +138,7 @@ struct GlyphVec {
 struct Obj96 {
     char pad[0x1c];
     int  f1c;
-    bool m(void* sink, void* arg2);   // 0x96ecf0
+    bool AllocBlock(void* sink, void* arg2);   // 0x96ecf0
 };
 struct FadeEffect {
     void* v0; void* v1; void* v2[2];
@@ -160,14 +158,14 @@ void S962d10::f()
 }
 
 // @ 0x00962da0
-bool S962da0::f()
+bool BlobObj::f()
 {
   char* self = (char*)this;
-  void* dev = g_16f89d0;
+  void* dev = ((void*)g_d3dDevice);
   void* vd = *(void**)(self + 8);
-  if (g_16f65a0 == 0 || !FUN_011f2e70(g_16f65a0, vd))
-    g_16f9110 |= 0x100000;
-  g_16f65a0 = vd;
+  if (g_vertexDescriptor == 0 || !FUN_011f2e70(g_vertexDescriptor, vd))
+    g_softStateUpdated |= 0x100000;
+  g_vertexDescriptor = vd;
   ((S962da0c*)vd)->f();
   int a = *(int*)(*(int*)(self + 0x18) + 4);
   unsigned s = *(unsigned char*)(*(int*)(self + 8) + 0xf);
@@ -214,20 +212,20 @@ unsigned S962e80::f(unsigned a, unsigned b)
   if (b == 0)
     n = (unsigned)p[3];
   VDesc* desc = (VDesc*)p[0];
-  return ((S11f36a0*)p)->FUN_011f3620((unsigned char)flags, (unsigned)(p[2] + old) * desc->GetStride(),
+  return ((VertexBufferRaw*)p)->FUN_011f3620((unsigned char)flags, (unsigned)(p[2] + old) * desc->GetStride(),
                                      (unsigned)desc->GetStride() * n);}
 
 // @ 0x00962f00
 void S962f00::f()
 {
   char* self = (char*)this;
-  ((S11f36a0*)*(void**)(self + 0x18))->f();
-  void* dev = g_16f89d0;
+  ((VertexBufferRaw*)*(void**)(self + 0x18))->f();
+  void* dev = ((void*)g_d3dDevice);
   GlobalState_D3D9Sync();
   void* shader = gRendererFns;
   int (*sfn)(int) = *(int(**)(int))((char*)shader + 0x14);
   if (!sfn(*(int*)(self + 0x20))) return;
-  g_16f9110 = 0;
+  g_softStateUpdated = 0;
   int idx = 0;
   if (*(int*)(self + 0xc) == 2) idx = *(int*)*(int**)(self + 0x1c);
   if (g_16f8afc != idx) {
@@ -278,7 +276,7 @@ void* __fastcall FadeEffect_Ctor(void* self)
 }
 
 // @ 0x00967690
-void S_967690::m()
+void S_967690::AllocBlock()
 {
     uint32_t* this_ = (uint32_t*)this;
     this_[3] = this_[0];
@@ -286,27 +284,27 @@ void S_967690::m()
 }
 
 // @ 0x009676a0
-uint32_t S_9676a0::m(uint32_t param_2, uint32_t param_3)
+uint32_t PtrDel::AllocBlock(uint32_t param_2, uint32_t param_3)
 {
     uint32_t* this_ = (uint32_t*)this;
-    uint32_t m = ~(((param_3 - 1) | 7) + 1 - 1);
+    uint32_t AllocBlock = ~(((param_3 - 1) | 7) + 1 - 1);
     uint32_t cur = this_[2];
     uint32_t last = this_[3];
     uint32_t a;
     if (cur > last) {
-        a = (cur - param_2) & m;
+        a = (cur - param_2) & AllocBlock;
         if (a <= last) {
             return 0;
         }
         this_[2] = a;
         return a;
     }
-    a = (cur - param_2) & m;
+    a = (cur - param_2) & AllocBlock;
     if (a >= this_[0]) {
         this_[2] = a;
         return a;
     }
-    a = (this_[1] - param_2) & m;
+    a = (this_[1] - param_2) & AllocBlock;
     if (a <= last) {
         return 0;
     }
@@ -315,7 +313,7 @@ uint32_t S_9676a0::m(uint32_t param_2, uint32_t param_3)
 }
 
 // @ 0x009676f0
-void S_9676f0::m(uint32_t param_2, const char* param_3)
+void S_9676f0::AllocBlock(uint32_t param_2, const char* param_3)
 {
     uint32_t* this_ = (uint32_t*)this;
     uint32_t base = this_[0];
@@ -340,24 +338,24 @@ void S_9676f0::m(uint32_t param_2, const char* param_3)
 }
 
 // @ 0x00967770
-uint32_t S_967770::m(uint32_t param_2)
+uint32_t S_967770::AllocBlock(uint32_t param_2)
 {
     uint32_t* this_ = (uint32_t*)this;
     uint32_t align = ((param_2 - 1) | 7) + 1;
     uint32_t cur = this_[2];
     uint32_t last = this_[3];
     if (cur <= last) {
-        uint32_t m = ~(align - 1);
-        uint32_t b = this_[1] - ((last + align) & m);
-        uint32_t a = cur - ((this_[0] + align - 1) & m);
+        uint32_t AllocBlock = ~(align - 1);
+        uint32_t b = this_[1] - ((last + align) & AllocBlock);
+        uint32_t a = cur - ((this_[0] + align - 1) & AllocBlock);
         return max_u32(a, b);
     }
-    uint32_t m = ~(align - 1);
-    return cur - ((last + align) & m);
+    uint32_t AllocBlock = ~(align - 1);
+    return cur - ((last + align) & AllocBlock);
 }
 
 // @ 0x009677d0
-uint32_t* S_9677d0::m(uint32_t param_2)
+uint32_t* S_9677d0::AllocBlock(uint32_t param_2)
 {
     uint32_t* this_ = (uint32_t*)this;
     this_[0] = 0;
@@ -377,7 +375,7 @@ uint32_t* S_9677d0::m(uint32_t param_2)
 }
 
 // @ 0x0096ecf0
-bool Obj96::m(void* sink, void* arg2)
+bool Obj96::AllocBlock(void* sink, void* arg2)
 {
     if (f1c != 0) {
         (*(void(__thiscall**)(void*, void*, int))((char*)*(void**)sink + 0x4c))(sink, arg2, f1c);

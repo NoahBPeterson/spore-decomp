@@ -23,6 +23,8 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "cSPVector3.h"
 #include "SP/EditorAccessors.h"
+#include <string.h>
+int GetUniverseContext();                           // 0x01021080
 int GetSetting1();
 struct WStr {                                              // eastl::basic_string<wchar_t>
     const wchar_t* mpBegin;
@@ -55,7 +57,7 @@ struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
-struct cSPMissionManager_s00fe_c590 {  // defined in SPGonzago/SPMissionManager.cpp
+struct C_00fec590_s01012910 {  // defined in SPGonzago/SPMissionManager.cpp
     cSPMission* CreateMissionFromID(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00fec590
 };
 struct cSPUISpace_s0106_a0a0 {  // defined in SPGonzago/SPUISpace.cpp
@@ -68,7 +70,7 @@ struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
 struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
 };
-struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int FUN_00c70e00();  // 0x00c70e00
 };
 struct S_00c8b770 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -105,7 +107,6 @@ struct S_004df400 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x004df400
 };
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
-namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
 struct cFillEntry;
 struct cStarRecord_s0103_93a0;
@@ -270,10 +271,7 @@ struct cRewardReceiver {
 };
 struct cSpaceGameSub {
 };
-void* SpaceGameGet();
-void* SpaceGameGet(uint32_t nA, int nB);
 void* ResolveNoun(void* pNoun);
-void* GetActivePlanet();
 void* GetPlayerEmpire();
 extern "C" void* GetSpaceRelationshipTuning() throw(...);
 extern "C" void* __stdcall FUN_00dd1ca0(uint32_t nId) throw(...);
@@ -291,7 +289,6 @@ void AddAchievementScore(int nValue);
 void ApplyRelationshipChange(void* pA, uint32_t nId, uint32_t nValue);
 void* CreateWantedMission(void* pPlanet, void* pKey);
 void* SetMissionResult(void* pA, void* pB);
-void* GetSpiceManager();
 void* __stdcall GetRewardReceiver(uint32_t nId);
 void SetSpeakerText(void* pText);
 void SetResponseCount(uint32_t nCount);
@@ -365,14 +362,14 @@ struct EvtData {
     void m_ad79d0(const Vector3* p, const Quaternion* q);   // 0x00ad79d0 (constructor)
 };
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
-Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
+                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
 extern "C" Obj* GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 Obj* GetPlayerEmpire_s0102_df20();                    // SP::cSPLivingUniverse::GetPlayerEmpire
-int GetUniverseContext();                  // 0x01021080
 extern "C" Obj* FUN_01021240() throw(...);
 Obj* Fn_01021230();
 Obj* RelationshipManager();
 Obj* NounManager_s0102_df20();
+extern "C" void* SpaceGameGet();
 Obj* SpaceGameGet_s0102_df20();
 Obj* GetUFOSimulator();
 Obj* Fn_0102f810();                        // SP::GetSpaceEconomyTuning
@@ -432,8 +429,8 @@ struct Quat_s0102_cd90 {
     Quat_s0102_cd90() {}
     Quat_s0102_cd90(const Quat_s0102_cd90& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
-struct Obj_s0102_cd90;
-struct PtrVec_s0102_cd90 { Obj_s0102_cd90** b; Obj_s0102_cd90** e; Obj_s0102_cd90** c; };
+struct PaintSystemHost;
+struct PtrVec_s0102_cd90 { PaintSystemHost** b; PaintSystemHost** e; PaintSystemHost** c; };
 struct Tuning {
     int m_102ffc0();                  // GetTradeCaptureGoodOfferDelta
     int m_102ff40();                  // GetTradeCaptureBadOfferDelta
@@ -446,19 +443,19 @@ struct TradeMgr {
     int m_1037e40(int sysId, int empId);              // GetPlayerProgressOnTradeRoute
 };
 struct StarMgr {
-    Obj_s0102_cd90* m_ba9370(int id);                            // cStarManager::GetEmpireByID
+    PaintSystemHost* m_ba9370(int id);                            // cStarManager::GetEmpireByID
     TradeMgr* m_ba6490();                             // trade route manager
-    void m_bb59b0(Obj_s0102_cd90* p, Obj_s0102_cd90** outPlanet);           // GetOrActivatePlanet
-    Obj_s0102_cd90* m_ba6dc0(Obj_s0102_cd90* planet);                       // banner / planet lookup
+    void m_bb59b0(PaintSystemHost* p, PaintSystemHost** outPlanet);           // GetOrActivatePlanet
+    PaintSystemHost* m_ba6dc0(PaintSystemHost* planet);                       // banner / planet lookup
 };
-struct Obj_s0102_cd90 {
+struct PaintSystemHost {
     int m_bba990();
-    Obj_s0102_cd90* m_bbaa60(int i);
+    PaintSystemHost* m_bbaa60(int i);
     int m_c70c00();                   // planet: sim active?
     void m_c71e70();                  // cPlanet::PlanetSimActivate
     int m_c70e00();
-    Obj_s0102_cd90* m_c8b770();                  // cStar::GetSolarSystem
-    void m_b1dee0(Obj_s0102_cd90* a);                // 0x00b1dee0
+    PaintSystemHost* m_c8b770();                  // cStar::GetSolarSystem
+    void SetTransitionData(PaintSystemHost* a);                // 0x00b1dee0
     void m_c31a00(int amount);
     void m_ae9140(int id);
     void m_aea230(void* strVec);
@@ -466,11 +463,11 @@ struct Obj_s0102_cd90 {
     int m_ce6950();
     float m_d06240(int a, int b, int key, float f);   // cRelationshipManager::RecordEvent
     void m_676e90(uint id, int x);    // Achievements::Controller::AutoTest
-    int  m_d01e30(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::EndAlliance
-    void m_d06920(Obj_s0102_cd90* empire, Obj_s0102_cd90* player);           // cRelationshipManager::StartAlliance
+    int  m_d01e30(PaintSystemHost* empire, PaintSystemHost* player);           // cRelationshipManager::EndAlliance
+    void m_d06920(PaintSystemHost* empire, PaintSystemHost* player);           // cRelationshipManager::StartAlliance
     void m_aea210();                                   // cCommManager::CloseCommEvent
-    Obj_s0102_cd90* m_b8de30();                                   // cBioElemSort::SortBanners
-    Obj_s0102_cd90* m_b1fdb0();                                   // cGameNounManager::GetAvatar
+    PaintSystemHost* m_b8de30();                                   // cBioElemSort::SortBanners
+    PaintSystemHost* m_b1fdb0();                                   // cGameNounManager::GetAvatar
     int  m_c30c80();
     void m_60d860(uint id, int v);                     // cPollinator::UpdateProperty
     void m_c322f0(int v);
@@ -513,8 +510,8 @@ struct U32Vec {
 };
 struct SpaceGame {
     uint32_t pad_000[6];
-    Obj_s0102_cd90*     trading;                                  // +0x18
-    Obj_s0102_cd90*& GetTrading() { return trading; }
+    PaintSystemHost*     trading;                                  // +0x18
+    PaintSystemHost*& GetTrading() { return trading; }
 };
 
 struct LaunchKey { uint32_t mInstance, mType, mGroup; };
@@ -572,8 +569,8 @@ struct RelTuning {
 };
 struct RandomGlobal {
 };
-struct Planet_s0102_cd90 { uint pad[79]; Obj_s0102_cd90* emp; };           // +0x13c
-inline uint& nounField_s0102_cd90(Obj_s0102_cd90* n, int off) { return *(uint*)((char*)n + off); }
+struct Planet_s0102_cd90 { uint pad[79]; PaintSystemHost* emp; };           // +0x13c
+inline uint& nounField_s0102_cd90(PaintSystemHost* n, int off) { return *(uint*)((char*)n + off); }
 struct EvtData_s0102_cd90 {
     char pad[0x1c];
     float f1c;
@@ -582,30 +579,24 @@ struct EvtData_s0102_cd90 {
     ~EvtData_s0102_cd90();                              // 0x00ad7ad0 cActionTarget::~cActionTarget
 };
 struct Z3_s0102_cd90 { int a, b, c, d; Z3_s0102_cd90() : a(0), b(0), c(0) {} };
-Planet_s0102_cd90* GetActivePlanet_s0102_cd90();                 // 0x01021260
-static inline Obj_s0102_cd90* playerEmpire() {
-    return (Obj_s0102_cd90*)SP::GetPlayerEmpire();
+static inline PaintSystemHost* playerEmpire() {
+    return (PaintSystemHost*)SP::GetPlayerEmpire();
 }
-Obj_s0102_cd90* Fn_01021230_s0102_cd90();
-static __forceinline Obj_s0102_cd90* relationshipManager() {
-    return (Obj_s0102_cd90*)SP::RelationshipManager();
+PaintSystemHost* Fn_01021230_s0102_cd90();
+static __forceinline PaintSystemHost* relationshipManager() {
+    return (PaintSystemHost*)SP::RelationshipManager();
 }
-Obj_s0102_cd90* SpaceGameGet_s0102_cd90();                       // 0x01002bd0
-Obj_s0102_cd90* GetUFOSimulator_s0102_cd90();                    // 0x00ffbe50
 extern "C" Tuning* GetSpaceEconomyTuning() throw(...);                     // SP::GetSpaceEconomyTuning
-Obj_s0102_cd90* Fn_00b3d4a0_s0102_cd90();                        // CommManager
-Obj_s0102_cd90* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
-extern "C" Obj_s0102_cd90* GetController_00675250() throw(...);                        // Achievements::Controller::Get
-void Fn_00c705c0(Obj_s0102_cd90* p, int v);
-extern "C" void FUN_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero) throw(...);
-void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
-void  __cdecl StrCopy(void* dst, const void* src, uint n);                     // 0x011e0744 (memcpy)
+PaintSystemHost* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
+extern "C" PaintSystemHost* GetController_00675250() throw(...);                        // Achievements::Controller::Get
+void Fn_00c705c0(PaintSystemHost* p, int v);
+extern "C" void FUN_00c8ce40(PaintSystemHost* sort, float r3, int one1, float r2, int one2, float r1, int zero) throw(...);
+void Fn_00e39ab0(int key, PaintSystemHost* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
-extern "C" Obj_s0102_cd90*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
-char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
-Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
-extern Obj_s0102_cd90**  g_attackRequestPlanets;          // 0x016decac (vector begin)
-Obj_s0102_cd90** g_attackRequestPlanetsEnd = 0;       // 0x016decb0 (vector end)
+extern "C" PaintSystemHost*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
+unsigned char IsWorldLayoutFlagSet(int flag);  // 0x00685520
+extern PaintSystemHost**  g_attackRequestPlanets;          // 0x016decac (vector begin)
+PaintSystemHost** g_attackRequestPlanetsEnd = 0;       // 0x016decb0 (vector end)
 inline RandomGlobal* randomGlobal() { return (RandomGlobal*)0x01601760; }
 template <class R, class A, class B, class C, class D> inline R vc4(void* o, int off, A a, B b, C c, D d) {
     typedef R(__thiscall * F)(void*, A, B, C, D);
@@ -621,10 +612,10 @@ static __forceinline void PostCommString(const char* s, uint n) {
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     v.c = p + n + 1;
     v.b = p;
-    StrCopy(p, s, n);
+    memcpy(p, s, n);
     v.e = p + n;
     *v.e = 0;
-    Fn_00b3d4a0_s0102_cd90()->m_aea230(&v);
+    ((PaintSystemHost*)SP::GetCommManager())->m_aea230(&v);
     if ((v.c - v.b) > 1 && v.b) operator delete[](v.b);
 }
 struct IRel { virtual void v0(); virtual void Release(); };
@@ -667,7 +658,6 @@ void U32Vec::push_back(uint32_t v) {
 // ---- items of slice s0102cd90 end
 
 // ---- items of slice s0102daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void __cdecl FUN_01000660(void** begin, void** end,
                                      float x, float y, float z); // 0x01000660
 struct SPVectorU {
@@ -702,7 +692,6 @@ struct cStarRecordRef {
 struct cUFOSimulator {
     float GetMaxTravelDistance(); // 0x00ffbfc0  returns [this+0x48]
 };
-extern "C" void*        __cdecl GetUFOSimulator_s0102_daa0();     // 0x00ffbe50
 struct tStarSearchCriteria {
     uint  mFlags;       // +0x00 = 0x1fff
     uint  mMode;        // +0x04 = 0x20
@@ -774,17 +763,19 @@ extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pP
     }
 
     void* pLookup = ((cStarRecordRef_s00ce_6950*)pKey)->GetCommContext();
-    ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720((int)(pPlanet), (int)(pLookup), nKeyA, nKeyB, (int)(pMission), 0);
+    ((::SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720((int)(pPlanet), (int)(pLookup), nKeyA, nKeyB, (int)(pMission), 0);
 }
+namespace SP { void* GetUFOSimulator(); }
 
 // @ 0x0102caa0
 extern "C" void CollectSpice(void* pPlanet, cMissionData* pData) throw(...)
 {
-    cSpiceManager* pManager = (cSpiceManager*)GetSpiceManager();
+    cSpiceManager* pManager = (cSpiceManager*)SP::GetUFOSimulator();
     pManager->AutoAddSpiceToCargo(pData);
-    ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720((int)(pPlanet), (int)(((cStarRecordRef_s00ce_6950*)pData->mpMissionKey)->GetCommContext()), 0xc8fbf7d7,
+    ((::SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720((int)(pPlanet), (int)(((cStarRecordRef_s00ce_6950*)pData->mpMissionKey)->GetCommContext()), 0xc8fbf7d7,
                        0x2ea8fb98, 0, 0);
 }
+namespace SP { void* GetActivePlanet(); }
 
 // @ 0x0102cae0
 void GiveGift(void* pPlanet, uint32_t nGiftType)
@@ -827,10 +818,10 @@ void GiveGift(void* pPlanet, uint32_t nGiftType)
     int nAfter = GetRelationshipValue(pPlanet, *(void**)((uint8_t*)pEmpire + 0x84));
     uint32_t nResult;
     if ((float)nBefore == (float)nAfter) {
-        GetActivePlanet();
+        SP::GetActivePlanet();
         nResult = 0x661d5b89;
     } else {
-        GetActivePlanet();
+        SP::GetActivePlanet();
         nResult = 0x8efa19dc;
     }
 
@@ -928,39 +919,40 @@ void CloseCommScreenToSpace()
 // @ 0x0102cd90
 void TryBreakAlliance(int empireId)
 {
-    Obj_s0102_cd90* empire = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));
-    Obj_s0102_cd90* player = playerEmpire();
+    PaintSystemHost* empire = ((PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));
+    PaintSystemHost* player = playerEmpire();
     relationshipManager()->m_d01e30(empire, player);
     int pid = ((PlayerObj*)player)->empire_id;
     relationshipManager()->m_d06240(empireId, pid, 0x526e521, 1.0f);
     vc4<void>(SP::MessageServer(), 0x18, 0x43f2585, 0, 0, 0);
-    Planet_s0102_cd90* pl = GetActivePlanet_s0102_cd90();
-    Obj_s0102_cd90* emp = pl->emp;
-    ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext()), (int)0xc8fbf7d7,
+    Planet_s0102_cd90* pl = ((Planet_s0102_cd90*)SP::GetActivePlanet());
+    PaintSystemHost* emp = pl->emp;
+    ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)emp)->GetCommContext()), (int)0xc8fbf7d7,
                             (int)0x20534e67, 0, 0);
 }
+namespace EA { namespace Random { class RandomLinearCongruential; } }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
 // @ 0x0102ce30
 void TryCreateAlliance(int empireId)
 {
-    Obj_s0102_cd90* empire = ((StarMgr*)SP::StarManager())->m_ba9370(empireId);
-    SpaceGameGet_s0102_cd90();
-    Obj_s0102_cd90* player = playerEmpire();
+    PaintSystemHost* empire = ((StarMgr*)SP::StarManager())->m_ba9370(empireId);
+    SpaceGameGet();
+    PaintSystemHost* player = playerEmpire();
     float rel = ((RelBook*)SP::RelationshipManager())->GetRel(empireId, ((PlayerObj*)player)->empire_id, 0);
     float threshold = ((cSpaceTuning*)Fn_010407c0())->FUN_01040820(rel);
-    extern RandomGlobal g_1601760; // 0x01601760
-    double r = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform();
+    double r = SP::sMathRandom.RandomDoubleUniform();
     if (threshold < (float)r) {
-        Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
-        ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
+        PaintSystemHost* emp = ((Planet_s0102_cd90*)SP::GetActivePlanet())->emp;
+        ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
                                 (int)0xb1519e40, 0, 0);
     } else {
         relationshipManager()->m_d06920(empire, player);
         int v = empire->m_c30c80() + 0x504;
         uint id = 0x5ba499af;
         Pollinator_0067cb30()->m_60d860(id, v);
-        Obj_s0102_cd90* emp = GetActivePlanet_s0102_cd90()->emp;
-        ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
+        PaintSystemHost* emp = ((Planet_s0102_cd90*)SP::GetActivePlanet())->emp;
+        ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
                                 (int)0x12510968, 0, 0);
     }
 }
@@ -968,7 +960,7 @@ void TryCreateAlliance(int empireId)
 // @ 0x0102cf10
 void TryPeaceOffer(int empireId, int price)
 {
-    Obj_s0102_cd90* empire = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));
+    PaintSystemHost* empire = ((PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId));
     int basePrice = ((cPlayer_s00c7_5e70*)((TerrainPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->GetPeacePriceForPlayer((cPlayer_s00c7_5e70*)empire);
     int commKey = 0x1273c3f6;
     uint eventKey = 0x5661a77;
@@ -986,7 +978,7 @@ void TryPeaceOffer(int empireId, int price)
         int v = ((cSPSpaceEconomyTuning*)GetSpaceEconomyTuning())->GetPeaceVeryBadOfferDelta((SP::cEmpire*)empire);
         commKey = ((delta <= v) - 1 & 0xa612289f) + 0x1273c3f6;
     }
-    Obj_s0102_cd90* player = playerEmpire();
+    PaintSystemHost* player = playerEmpire();
     ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x77893b39, 1);
     player->m_c31a00(-price);
     if (good) {
@@ -998,8 +990,8 @@ void TryPeaceOffer(int empireId, int price)
             eventKey = 0x5661a7c;
     }
     relationshipManager()->m_d06240(empireId, ((PlayerObj*)player)->empire_id, eventKey, 1.0f);
-    Planet_s0102_cd90* pl = GetActivePlanet_s0102_cd90();
-    ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)pl->emp)->GetCommContext()), (int)0xc8fbf7d7,
+    Planet_s0102_cd90* pl = ((Planet_s0102_cd90*)SP::GetActivePlanet());
+    ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(empireId, ((int)((::cStarRecordRef_s00ce_6950*)pl->emp)->GetCommContext()), (int)0xc8fbf7d7,
                             (int)commKey, 0, 0);
 }
 
@@ -1008,13 +1000,13 @@ extern "C" void AttackPlanet(int param1, int param2) throw(...)
 {
     if (!param2)
         return;
-    Obj_s0102_cd90* empire = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(param1));
-    Obj_s0102_cd90* avatar = ((Obj_s0102_cd90*)((::cBioElemSort*)param2)->SortBanners())->m_b1fdb0();
-    Obj_s0102_cd90* empire2 = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((int)avatar));
-    Obj_s0102_cd90* mission = ((Obj_s0102_cd90*)((::cSPMissionManager_s00fe_c590*)SP::GetMissionManager())->CreateMissionFromID(0xbbae6b99, param2, (unsigned int)(empire2), 0));
+    PaintSystemHost* empire = ((PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(param1));
+    PaintSystemHost* avatar = ((PaintSystemHost*)((::cBioElemSort*)param2)->SortBanners())->m_b1fdb0();
+    PaintSystemHost* empire2 = ((PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((int)avatar));
+    PaintSystemHost* mission = ((PaintSystemHost*)((::C_00fec590_s01012910*)SP::GetMissionManager())->CreateMissionFromID(0xbbae6b99, param2, (unsigned int)(empire2), 0));
     if (!mission)
         return;
-    Obj_s0102_cd90* raid = vc1<Obj_s0102_cd90*>(mission, 0xc, 0x3960c0a);
+    PaintSystemHost* raid = vc1<PaintSystemHost*>(mission, 0xc, 0x3960c0a);
     if (!raid)
         return;
     ((cRaidEvent*)raid)->SetTargetEmpire((SP::cEmpire*)empire);
@@ -1029,7 +1021,7 @@ int GetAttackRequestResponse(int param)
 {
     int ret = 0xec3ae04;
     int idx = g_targetPlanetIndex;
-    Obj_s0102_cd90* banners = ((Obj_s0102_cd90*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0((unsigned int)(g_attackRequestPlanets[idx])));
+    PaintSystemHost* banners = ((PaintSystemHost*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0((unsigned int)(g_attackRequestPlanets[idx])));
     int local;
     if (((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->IsPlanetARaidTarget(banners, (unsigned int*)&local)) {
         if (local == param)
@@ -1041,7 +1033,7 @@ int GetAttackRequestResponse(int param)
 }
 
 // @ 0x0102d1b0
-void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
+void TryPurchaseOffer(int arg, PaintSystemHost* sort, int price)
 {
     int basePrice = sort->m_bba990();
     uint key = 0x92a95b57;
@@ -1068,7 +1060,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         ((StarMgr*)SP::StarManager())->m_ba6490()->m_1037e40(nounField_s0102_cd90(sort, 0x70), arg);
     }
     if (capture) {
-        Obj_s0102_cd90* emp = ((Obj_s0102_cd90*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(arg));
+        PaintSystemHost* emp = ((PaintSystemHost*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(arg));
         Z3_s0102_cd90 a, b, c, d;
         Fn_00e39ab0(0xfdd30461, emp, &d, &c, (int)nounField_s0102_cd90(sort, 0x70), 0, &b, &a);
         FUN_00c8ce40(sort, GetSpaceEconomyTuning()->m_1030560(), 1, GetSpaceEconomyTuning()->m_10305b0(), 1,
@@ -1076,15 +1068,15 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         ((cSpaceTradeRouteManager*)((StarMgr*)SP::StarManager())->m_ba6490())->RemoveAllTradeRoutesFromSystem(sort);
         int count = *(unsigned char*)((char*)sort + 0xac);
         for (int i = 0; i < count; i++) {
-            Obj_s0102_cd90* p = sort->m_bbaa60(i);
+            PaintSystemHost* p = sort->m_bbaa60(i);
             if (((SimCivObject_c7_s00b8_dab0*)p)->GetRecordType() == 5) {
-                Obj_s0102_cd90* planet;
+                PaintSystemHost* planet;
                 ((StarMgr*)SP::StarManager())->m_bb59b0(p, &planet);
                 if (!planet->m_c70c00()) planet->m_c71e70();
                 Fn_00c705c0(p, 0x7fffffff);
             }
         }
-        Fn_00b3d4a0_s0102_cd90()->m_ae9140((int)nounField_s0102_cd90(sort, 0x70));
+        ((PaintSystemHost*)SP::GetCommManager())->m_ae9140((int)nounField_s0102_cd90(sort, 0x70));
         int ctx = GetUniverseContext();
         switch (ctx) {
         case 0:
@@ -1093,16 +1085,16 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
             PostCommString("SPG_SystemSurrender_Diplomatic_Planet", 0x25);
             break;
         case 1: {
-            Obj_s0102_cd90* sys = ((Obj_s0102_cd90*)((::S_00c8b770*)Fn_01021230_s0102_cd90())->Get());
+            PaintSystemHost* sys = ((PaintSystemHost*)((::S_00c8b770*)Fn_01021230_s0102_cd90())->Get());
             PtrVec_s0102_cd90* list = (PtrVec_s0102_cd90*)((char*)sys + 0x10);
-            Obj_s0102_cd90* best = 0;
-            Obj_s0102_cd90* inv = ((Obj_s0102_cd90*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator_s0102_cd90())->GetPlayerInventory());
+            PaintSystemHost* best = 0;
+            PaintSystemHost* inv = ((PaintSystemHost*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
             cSPVector3* pp = vc0<cSPVector3*>((char*)inv + 0x34, 0x2c);
             cSPVector3 P = *pp;
             int n = list->e - list->b;
             for (int i = 0; i < n; i++) {
-                Obj_s0102_cd90* it = list->b[i];
-                if (((::VPlanet*)it)->FUN_00c70e00() == 5) {
+                PaintSystemHost* it = list->b[i];
+                if (((::cPlanet_s00c8_30f0*)it)->FUN_00c70e00() == 5) {
                     cSPVector3* q = vc0<cSPVector3*>(list->b[i], 0x2c);
                     float dx = P.x - q->x, dy = P.y - q->y, dz = P.z - q->z;
                     if (dx * dx + dz * dz + dy * dy < 3.40282346e+38f) best = list->b[i];
@@ -1123,19 +1115,19 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         }
         }
         ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xd3f14a26, 1);
-        ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s0102_cd90())->GetPlayerTribe())->FUN_00fe5430(0x1a, 1);
+        ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x1a, 1);
         playerEmpire()->m_c31a00(-price);
         UIMessage m(0xf46092d2, (int)nounField_s0102_cd90(sort, 0x70));
         ((MsgServer*)SP::MessageServer())->Post(0xf46092d2, &m, 0);
     }
-    Planet_s0102_cd90* pl = GetActivePlanet_s0102_cd90();
-    ((SpaceTool*)Fn_00b3d4a0_s0102_cd90())->FUN_00aeb720(arg, ((int)((::cStarRecordRef_s00ce_6950*)pl->emp)->GetCommContext()), (int)0xc8fbf7d7, (int)key, 0, 0);
+    Planet_s0102_cd90* pl = ((Planet_s0102_cd90*)SP::GetActivePlanet());
+    ((SpaceTool*)((PaintSystemHost*)SP::GetCommManager()))->FUN_00aeb720(arg, ((int)((::cStarRecordRef_s00ce_6950*)pl->emp)->GetCommContext()), (int)0xc8fbf7d7, (int)key, 0, 0);
 }
 
 // eastl::vector<cPlanetRecord*>::erase(first, last) on the attack-request list, inlined
-static inline void EraseAttackRequests(Obj_s0102_cd90** first, Obj_s0102_cd90** last)
+static inline void EraseAttackRequests(PaintSystemHost** first, PaintSystemHost** last)
 {
-    StrCopy(first, last, (uint)((char*)g_attackRequestPlanetsEnd - (char*)last));
+    memcpy(first, last, (uint)((char*)g_attackRequestPlanetsEnd - (char*)last));
     g_attackRequestPlanetsEnd = g_attackRequestPlanetsEnd - (last - first);
 }
 
@@ -1145,16 +1137,17 @@ void ClearAttackRequest(void)
     EraseAttackRequests(g_attackRequestPlanets, g_attackRequestPlanetsEnd);
     g_targetPlanetIndex = -1;
 }
+namespace SP { cGameModeManager* GameModeManager(); }
 
 // @ 0x0102d820
 void Shutdown(void)
 {
-    Obj_s0102_cd90** trading = &((SpaceGame*)SpaceGameGet_s0102_cd90())->trading;
+    PaintSystemHost** trading = &((SpaceGame*)SpaceGameGet())->trading;
     if ((*trading)->m_1075500()) {
-        trading = &((SpaceGame*)SpaceGameGet_s0102_cd90())->trading;
+        trading = &((SpaceGame*)SpaceGameGet())->trading;
         ((cSPUISpaceTrading*)*trading)->Deactivate();
     }
-    Fn_00b3d4a0_s0102_cd90()->m_aea210();
+    ((PaintSystemHost*)SP::GetCommManager())->m_aea210();
     if (IsWorldLayoutFlagSet(2)) {
         void* const memory = operator new[](sizeof(LaunchData), "App", 0, 0, 0, 0);
         LaunchData* const launch = memory ? new (memory) LaunchData : 0;
@@ -1188,7 +1181,7 @@ void Shutdown(void)
         launch->mAlternateName = ((PlayerObj*)playerEmpire())->mCommText.Find(0x11);
         launch->mb3d = true;
         launch->mb64 = true;
-        Fn_00b3d320()->m_b1dee0((Obj_s0102_cd90*)launch);
+        ((PaintSystemHost*)SP::GameModeManager())->SetTransitionData((PaintSystemHost*)launch);
         launch->Release();
     }
 }
@@ -1197,7 +1190,7 @@ void Shutdown(void)
 extern "C" void FUN_0102daa0(cGameNounManager* param_1) throw(...)
 {
     // ---- Phase 0: erase(begin, end) of the global requested-planets vector.
-    FUN_011e0744(g_requestedPlanets.begin, g_requestedPlanets.end, 0);
+    memcpy(g_requestedPlanets.begin, g_requestedPlanets.end, 0);
     g_requestedPlanets.end = g_requestedPlanets.begin;
 
     // ---- Phase 1: gather the star records around the player's position.
@@ -1218,7 +1211,7 @@ extern "C" void FUN_0102daa0(cGameNounManager* param_1) throw(...)
     star.cap = 0;
 
     float* cities = param_1->GetCities();
-    float maxDistance = ((cUFOSimulator*)GetUFOSimulator_s0102_daa0())->GetMaxTravelDistance();
+    float maxDistance = ((cUFOSimulator*)SP::GetUFOSimulator())->GetMaxTravelDistance();
     criteria.mMaxDistance = maxDistance;
 
     cStarManager* starMgr = (cStarManager*)SP::StarManager();
@@ -1337,7 +1330,7 @@ extern "C" void FUN_0102daa0(cGameNounManager* param_1) throw(...)
 // @ 0x0102df20
 void DoSpaceCommAction(int* msg, int arg, Obj* mission)
 {
-    Planet* planet = GetActivePlanet_s0102_df20();
+    Planet* planet = (Planet *)SP::GetActivePlanet();
 
     Obj* at = GetSystemAT();
     int v = at ? vc0<int>(at, 0x20) : 0;
@@ -1680,13 +1673,13 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
 }
 
 // Declarations the functions below use (from _at_01020000.cpp).
-extern char g_013ef094[];
 
 struct Triple { uint a, b, c; };
+extern "C" void* const kRefCountBaseVtbl[];
 
 class cPoolRefCount_s0102_f0d0 {                 // subobject at +0x004
 public:
-    cPoolRefCount_s0102_f0d0() : mpVtbl(g_013ef094), mRefs(0) {}
+    cPoolRefCount_s0102_f0d0() : mpVtbl(((char*)kRefCountBaseVtbl)), mRefs(0) {}
 
     void*   mpVtbl;                                 // +0x000
     int32_t mRefs;                                  // +0x004
@@ -1769,7 +1762,6 @@ extern char g_014996a8[];
 
 extern char g_014996a4[];
 
-extern char g_013eb394[];
 
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);
 
@@ -1818,6 +1810,7 @@ virtual void d38();
 virtual void d3c();
     virtual void d40(uint id);
 };
+extern "C" void* g_13eb394[];
 
 
 // @ 0x0102f220
@@ -1849,8 +1842,8 @@ void cSlotPool_s0102_f0d0::Reset()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mHandlerArgs[0], (unsigned int const*)mHandlerArgs[1],
                                    mHandlerArgs[2], mHandlerArgs[3]);
     }
-    mRef.mpVtbl = g_013ef094;
-    mpVtbl = g_013eb394;
+    mRef.mpVtbl = ((char*)kRefCountBaseVtbl);
+    mpVtbl = g_13eb394;
 }
 
 // Declarations the functions below use (from _at_01020000.cpp).

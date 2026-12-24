@@ -4,18 +4,31 @@
 #include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Key.h"
 #include "cSPUILayout.h"
+#include "SP/Accessor.h"
+extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
 
 using EA::AutoRefCount;
 
 extern "C" void FUN_00422c80();
 
-struct Budget2 {
+struct Singleton {
     void* InitLayoutWidget();             // 0x00458c00
 };
 
 // ---- functions at 0x00453630..0x00457540, migrated from the s00453250 / s00454330 / s004553b0 / s00456360 slice families ----
 #include <string.h>
 #include <math.h>
+#include "SP/EditorUtils/ExportContainers.h"
+struct RefObj;
+RefObj ** copy_ref_backward(RefObj **, RefObj **, RefObj **);
+namespace s00736b00 { struct Mesh; }
+namespace s00736b00 { bool GenerateMeshTangents(s00736b00::Mesh *); }
+struct Vec3_s004565f0;
+Vec3_s004565f0 * Vec3_Scale(Vec3_s004565f0 *, Vec3_s004565f0 const *, float);
+struct RefObj;
+RefObj ** copy_ref_forward(RefObj **, RefObj **, RefObj **);
+struct Vec3_s004565f0;
+float Vec3_InvLength(Vec3_s004565f0 const *);
 
 __forceinline void* operator new(unsigned int, void* p) { return p; }
 extern "C" void __cdecl FUN_00f47380(...);
@@ -98,12 +111,11 @@ void D_00453e20::FUN_00453e20(int a4)
 namespace SP { struct cSPEditorBlock_s004541f0 { virtual void v0(); virtual int AddRef(); virtual int Release(); }; }
 namespace eastl {
 typedef EA::AutoRefCount<SP::cSPEditorBlock_s004541f0> BlockRef;
-BlockRef* copy_impl(BlockRef* first, BlockRef* last, BlockRef* result);              // 0x4571d0
 inline BlockRef* copy(BlockRef* first, BlockRef* last, BlockRef* result)
 {
     const bool b = false, a = false, c = false;
     ScratchSlots<2>();
-    return copy_impl(first, last, result);
+    return (eastl::BlockRef *)(copy_ref_forward((RefObj **)first, (RefObj **)last, (RefObj **)result));
 }
 struct BlockVectorBase { BlockRef* mpBegin; BlockRef* mpEnd; BlockRef* mpCapacity; sp_vector_allocator mAllocator; ~BlockVectorBase(); };  // 0x425990
 struct BlockVector : BlockVectorBase {
@@ -133,7 +145,6 @@ struct il2c_vc0_s00454330 {
     virtual void s2();
 };
 
-extern "C" void __cdecl FUN_004571d0(...);
 #pragma pack(push, 1)
 struct Fr0_00454330 {
     int v_l24;
@@ -156,7 +167,7 @@ int D_00454330::FUN_00454330(int a4)
         fb.v_l6 = (unsigned char)0;
         fb.v_l5 = (unsigned char)0;
         fb.v_l7 = (unsigned char)0;
-        FUN_004571d0((unsigned int)(a4 + 4), (unsigned int)fb.v_l20, (unsigned int)a4);
+        copy_ref_forward((RefObj **)((unsigned int)(a4 + 4)), (RefObj **)((unsigned int)fb.v_l20), (RefObj **)((unsigned int)a4));
     }
     *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - 4);
     fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -177,7 +188,6 @@ void* __fastcall SlotInit_Wrapper(void* self)
     return self;
 }
 
-extern "C" int __cdecl FUN_0042dee0(...);
 extern "C" void __cdecl FUN_004554f0(...);
 #pragma pack(push, 1)
 struct Fr0_00454640 {
@@ -190,13 +200,13 @@ struct Fr0_00454640 {
 };
 #pragma pack(pop)
 
-struct D_00454640 { void FUN_00454640(int a4); };
+struct UIntMap { void FUN_00454640(int a4); };
 // @ 0x00454640
-void D_00454640::FUN_00454640(int a4)
+void UIntMap::FUN_00454640(int a4)
 {
     Fr0_00454640 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 3)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 3), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 << 3), (unsigned int)4, (unsigned int)0) : 0);
         FUN_004554f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
         fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 3);
         fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
@@ -316,7 +326,7 @@ float __cdecl Vec3_AngleBetween(void* a, void* b)
     return (float)acos((double)d);
 }
 
-int __cdecl  WStr_FindFirst(void* b, void* e, const void* nb, const void* ne);      // 0x455f50
+extern "C" int __cdecl  FindFirst_00455f50(void* b, void* e, const void* nb, const void* ne) throw(...);      // 0x455f50
 struct WVec   { char* mpBegin; char* mpEnd; char* mpCapacity;      // 2-byte elements (addressed as bytes)
     int find(const wchar_t* needle, unsigned pos, int count); };
 // wide string find: returns the element index of the first match, or -1
@@ -326,7 +336,7 @@ int WVec::find(const wchar_t* needle, unsigned pos, int count)
     if (pos < (unsigned)((mpEnd - mpBegin) >> 1)) {
         char* first = mpBegin + pos * 2;
         {
-            char* p = (char*)WStr_FindFirst(first, mpEnd, needle, needle + count);
+            char* p = (char*)FindFirst_00455f50(first, mpEnd, needle, needle + count);
             if (p != mpEnd) {
                 return (int)(p - mpBegin) >> 1;
             }
@@ -381,9 +391,9 @@ struct il2c_vc0_s00454e90 {
     virtual void s2();
 };
 
-struct D_00454e90 { void FUN_00454e90(int a4, int a8); };
+struct ObjectVector { void DestroyRange(int a4, int a8); };
 // @ 0x00454e90
-void D_00454e90::FUN_00454e90(int a4, int a8)
+void ObjectVector::DestroyRange(int a4, int a8)
 {
     for (; (unsigned int)a4 < (unsigned int)a8; *(int*)&a4 = a4 + 4) {
         if ((int)*(int*)(char*)a4 != 0) {
@@ -400,9 +410,6 @@ struct cRefCounted {
     virtual void Release();
 };
 void* __cdecl  EASTL_Allocate(void* alloc, unsigned n, unsigned align, unsigned off); // 0x42dee0
-void* __cdecl  Ptr_Move(void* first, void* last, void* destEnd);                      // 0x4574c0
-void  __cdecl  Operator_Delete(void* p);                                              // 0xf47380
-extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);        // 0x011e0744
 // vector<intrusive_ptr>::DoInsertValue(position, value)
 struct RefPtrVec { cRefCounted** mpBegin; cRefCounted** mpEnd; cRefCounted** mpCapacity; int mAlloc;
     void DoInsertValue(cRefCounted** position, cRefCounted** value);
@@ -435,12 +442,12 @@ inline void CopyBackward(T* first, T* last, T* dest)
     const bool bIsPointer = false;
     const bool bIsTrivial = false;
     ScratchSlots<2>();
-    Ptr_Move(first, last, dest);
+    copy_ref_backward((RefObj **)first, (RefObj **)last, (RefObj **)dest);
 }
 template <typename T>
 inline T* UninitCopyImpl(const T* first, const T* last, T* dest)
 {
-    return (T*)FUN_11e0744_memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+    return (T*)memcpy(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
 }
 template <typename T>
 inline T* UninitCopyTrivial(T* first, T* last, T* dest)
@@ -455,7 +462,7 @@ inline T* UninitCopyTrivial(T* first, T* last, T* dest)
 inline void FreeBlock(void* p, unsigned)
 {
     void* pBlock = p;
-    Operator_Delete(pBlock);
+    operator delete[](pBlock);
 }
 }  // namespace ip_454ee0
 inline void RefPtrVec::DoFree(cRefCounted** p, unsigned n)
@@ -521,8 +528,8 @@ int D_004552e0::FUN_004552e0(int a4, int a8)
 
 extern int   FUN_00456410(int a, int b, int* c, unsigned char d);
 extern void* FUN_005701b0(void* a, void* b, void* c, unsigned char d);
-struct Iter_s004553b0;
-struct HT {
+struct PaintMapEntry;
+struct PaintRegionMap {
     int* mpBegin;              // +0
     int* mpEnd;                // +4
     char pad8[0x98 - 8];
@@ -532,16 +539,16 @@ struct HT {
     int* begin() { return mpBegin; }
     int* end() { return mpEnd; }
     static bool less(const int& a, const int& b) { return a < b; }
-    Iter_s004553b0* Find(Iter_s004553b0* out, int* key);
+    PaintMapEntry* Find(PaintMapEntry* out, int* key);
     int* Insert(int* pos, int* value);
     int* BeginI() { return mpBegin; }
     int* EndI() { return mpEnd; }
     int* FUN_00533740(int* node, int* value);   // 0x00533740, thiscall
 };
-struct Iter_s004553b0 { int* first; int* second; };
+struct PaintMapEntry { int* first; int* second; };
 
 // @ 0x004553b0
-Iter_s004553b0* HT::Find(Iter_s004553b0* out, int* key) {
+PaintMapEntry* PaintRegionMap::Find(PaintMapEntry* out, int* key) {
     int* next;
     int* ret = (int*)FUN_00456410((int)begin(), (int)end(), key, mField118);
     if (ret == end() || less(*key, *ret)) {
@@ -580,7 +587,7 @@ void D_004554a0::FUN_004554a0(int a4)
 inline bool LessU(const unsigned& a, const unsigned& b) { return a < b; }
 template<int N> inline void ScratchSlots_455590() { unsigned s[N]; }
 // @ 0x00455590
-int* HT::Insert(int* pos, int* value) {
+int* PaintRegionMap::Insert(int* pos, int* value) {
     int* it;
     if (pos != EndI() && LessU(*(unsigned*)value, *(unsigned*)pos))
         it = (int*)FUN_005701b0(BeginI(), pos, value, mField98);
@@ -592,19 +599,17 @@ int* HT::Insert(int* pos, int* value) {
     return it;
 }
 
-extern float FUN_004565f0(int s);
-extern void  FUN_00456650(void* out, int s, float f);
 // @ 0x00455c00
 void* ParseVec3(void* out, const char* s) {
     float local[3];
-    FUN_00456650(local, (int)s, (FUN_004565f0((int)s)));
+    Vec3_Scale((Vec3_s004565f0 *)local, (const Vec3_s004565f0 *)((int)s), (Vec3_InvLength((const Vec3_s004565f0 *)((int)s))));
     ((float*)out)[0] = local[0];
     ((float*)out)[1] = local[1];
     ((float*)out)[2] = local[2];
     return out;
 }
-struct Vec3_s00455c50 { float x, y, z; };
-float Dot3(const Vec3_s00455c50* a, const Vec3_s00455c50* b);
+struct Vec3_s00cb2770 { float x, y, z; };
+float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);
 // clamps its value to [-1, 1]; each early `return` leaves the inlined body through a jump
 struct ClampBox_s00455c50 {
     float d;
@@ -622,18 +627,17 @@ struct ClampBox_s00455c50 {
     }
 };
 // @ 0x00455c50
-float ClampDot(const Vec3_s00455c50* a, const Vec3_s00455c50* b) {
+float ClampDot(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
     ClampBox_s00455c50 c;
-    c.d = Dot3(a, b);
+    c.d = Dot3_s00cb2770(a, b);
     c.Clamp();
     return c.d;
 }
 // @ 0x00455cc0
-float Dot3(const Vec3_s00455c50* a, const Vec3_s00455c50* b) {
+float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-extern "C" int __cdecl FUN_0042dee0(...);
 struct C_0044d960 { void FUN_0044d960(unsigned int); };
 extern "C" void __cdecl FUN_00456c10(...);
 extern "C" int __cdecl FUN_00456cb0(...);
@@ -728,7 +732,7 @@ void D_00455fa0::FUN_00455fa0(int a4, int a8, int a12)
         v_l56_a = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 5);
         v_l64_z = (int)(int)((unsigned int)v_l56_a > (unsigned int)0 ? v_l56_a << 1 : 1);
         v_l48 = (int)(int)((unsigned int)v_l64_z > (unsigned int)(v_l56_a + a8) ? v_l64_z : v_l56_a + a8);
-        v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
+        v_l60_f = (int)(int)(v_l48 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(v_l48 << 5), (unsigned int)4, (unsigned int)0) : 0);
         v_l52_w = (int)(int)FUN_00456cb0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l60_f);
         v_l224_19 = v_l52_w;
         v_l220_32 = v_l224_19;
@@ -750,7 +754,6 @@ void D_00455fa0::FUN_00455fa0(int a4, int a8, int a12)
 }
 
 void* EASTL_Allocate(void* alloc, uint32_t size, uint32_t align, uint32_t flags); // FUN_0042dee0
-void  EASTL_Free(void* p);                                                         // operator delete[] // 0x00f47380
 
 // 28-byte payload that follows the 4-byte key in a 0x20 element.
 struct SubObj {
@@ -909,7 +912,7 @@ struct GenericIterator {   // eastl::generic_iterator<uint32_t*>
     explicit GenericIterator(uint32_t* const& x) : mIterator(x) {}
 };
 GenericIterator CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);   // 0x004d1240
-GenericIterator FillNGeneric(GenericIterator first, uint32_t n, const uint32_t& value);            // 0x004ab450
+extern "C" GenericIterator FillU32(GenericIterator first, uint32_t n, const uint32_t& value) throw(...);            // 0x004ab450
 inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
 {
     const bool bInputIsPointer = true;
@@ -926,7 +929,7 @@ inline void uninitialized_copy(uint32_t* first, uint32_t* last, uint32_t* result
 }
 inline void uninitialized_fill_n_impl(GenericIterator first, uint32_t n, const uint32_t& value, true_type_)
 {
-    FillNGeneric(first, n, value);
+    FillU32(first, n, value);
 }
 inline void uninitialized_fill_n_ptr(uint32_t* first, uint32_t n, const uint32_t& value)
 {
@@ -960,7 +963,7 @@ inline uint32_t* UninitCopyTrivial(uint32_t* first, uint32_t* last, uint32_t* de
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_Free(pBlock);
+    operator delete[](pBlock);
 }
 }  // namespace u4_4566e0
 inline void U32Vector::DoFree(uint32_t* p, uint32_t n)
@@ -1024,7 +1027,7 @@ void* RangeOwner::DeletingDtor(uint32_t flags)
     for (; l.p < l.sub->mpEnd; l.p += 8) {}
     l.sub->Body();
     if (flags & 1)
-        EASTL_Free(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1078,7 +1081,7 @@ inline Elem32* uninitialized_relocate(Elem32* first, Elem32* last, Elem32* dest)
 inline void FreeBlock(void* p, uint32_t)
 {
     void* pBlock = p;
-    EASTL_Free(pBlock);
+    operator delete[](pBlock);
 }
 inline void DoFree(ElemVector* v, Elem32* p, uint32_t n)
 {
@@ -1250,7 +1253,7 @@ extern "C" void __cdecl FUN_00457450(int a4, int a8, int a12)
     return;
 }
 
-struct C_00440ff0 { void FUN_00440ff0(unsigned int); };
+struct D_00440ff0 { int FUN_00440ff0(int); };
 #pragma pack(push, 1)
 struct Fr0_00457540 {
     int v_l40;
@@ -1276,7 +1279,7 @@ extern "C" int __cdecl FUN_00457540(int a4, int a8, int a12)
         fb.v_l12 = fb.v_l36;
         if (fb.v_l12 != 0) {
             *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l32;
-            ((C_00440ff0*)(fb.v_l12 + 4))->FUN_00440ff0((unsigned int)(fb.v_l32 + 4));
+            ((D_00440ff0*)(fb.v_l12 + 4))->FUN_00440ff0((unsigned int)(fb.v_l32 + 4));
             fb.v_l40 = fb.v_l12;
         } else {
             fb.v_l40 = 0;
@@ -1287,14 +1290,9 @@ extern "C" int __cdecl FUN_00457540(int a4, int a8, int a12)
 
 // @ 0x004575d0
 // lifted from retail; stand-in names avoid collision with other migrated helpers
-extern "C" unsigned char g_013eb384[];
-extern "C" unsigned char g_013eb394[];
-extern "C" unsigned char g_013eb938[];
-extern "C" unsigned char g_013ec458[];
 extern "C" unsigned char g_013ec564[];
 extern "C" unsigned char g_013ec574[];
 extern "C" unsigned char g_013ec584[];
-extern "C" unsigned char g_013f1ab0[];
 extern "C" unsigned char g_015d2998[];
 extern "C" unsigned char g_015d299c[];
 extern "C" unsigned char g_015d29a0[];
@@ -1304,6 +1302,11 @@ struct il2c_vc1 { virtual void s0(); };
 struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
 #pragma pack(pop)
 struct D_004575d0 { int FUN_004575d0(); };
+extern "C" char vtbl_cEditorResource[];
+extern "C" char g_13ec458[];
+extern "C" void* g_13eb394[];
+extern "C" char vtbl_IHandlerRC[];
+extern "C" char vtbl_cILayer[];
 int D_004575d0::FUN_004575d0()
 {
     int v_l24;
@@ -1318,13 +1321,13 @@ int D_004575d0::FUN_004575d0()
     int v_l48_y;
     int v_l44_e;
     int v_l40;
-    *(int*)(char*)(int)this = (int)g_013eb394;
-    *(int*)(char*)(int)this = (int)g_013eb384;
+    *(int*)(char*)(int)this = (int)g_13eb394;
+    *(int*)(char*)(int)this = (int)vtbl_IHandlerRC;
     v_l12_40 = (int)this + 4;
-    *(int*)(char*)v_l12_40 = (int)g_013eb938;
-    *(int*)(char*)v_l12_40 = (int)g_013f1ab0;
+    *(int*)(char*)v_l12_40 = (int)vtbl_cEditorResource;
+    *(int*)(char*)v_l12_40 = (int)vtbl_cILayer;
     v_l16_i = (int)this + 8;
-    *(int*)(char*)v_l16_i = (int)g_013ec458;
+    *(int*)(char*)v_l16_i = (int)g_13ec458;
     *(int*)((char*)v_l16_i + 4) = 0;
     *(int*)(char*)(int)this = (int)g_013ec584;
     *(int*)((char*)(int)this + 4) = (int)g_013ec574;
@@ -1374,7 +1377,7 @@ int D_004575d0::FUN_004575d0()
 
 // @ 0x00458c00
 typedef void (__thiscall* Fn_00422c80)(void* self, void* out);
-void* Budget2::InitLayoutWidget() {
+void* Singleton::InitLayoutWidget() {
     int* p = (int*)((char*)this + 0x14);
     char local[4];
     int r;
@@ -1407,7 +1410,7 @@ bool SPUIHelpers::PreloadLayout(unsigned int param) {
 }
 
 // @ 0x00458d80
-void FUN_00458d80() {
+void ShutdownEditorParts() {
     if (g_layout != 0) {
         g_layout->Shutdown(true);
         g_layout = 0;
@@ -1415,10 +1418,10 @@ void FUN_00458d80() {
 }
 
 // @ 0x00458de0
-extern void SPUIHelpers_GetImageFromLayout(void* layout, unsigned int param);
-void FUN_00458de0(unsigned int param) {
+extern "C" void GetImageFromLayout_008061c0(void* layout, unsigned int param) throw(...);
+void GetImageKey(unsigned int param) {
     void* p = g_layout;
-    SPUIHelpers_GetImageFromLayout(p, param);
+    GetImageFromLayout_008061c0(p, param);
 }
 
 // @ 0x00458e00
@@ -1444,7 +1447,7 @@ int FUN_00458e00(int id) {
 }
 
 // @ 0x00458eb0
-int FUN_00458eb0(int id) {
+int RemapId(int id) {
     int r = 0x11b78a72;
     switch (id) {
         case 0x8f963dcb:
@@ -1479,7 +1482,6 @@ struct T_0045aab0 : Base_0045aab0 {
 };
 
 // ---- s0045aa70 shared types ----------------------------------------------
-extern "C" char g_13ec458[];
 extern "C" char g_13ecc8c[];
 
 struct IEffect {
@@ -1524,7 +1526,6 @@ struct EffectsMgr {
     virtual void v8(); virtual void v9(); virtual void v10();
     virtual bool CreateEffect(unsigned long long id, IEffect** out);
 };
-EffectsMgr* SP_EffectsManager();
 struct EffectPtr {
     IEffect* mpObject;
     __forceinline ~EffectPtr() { if (mpObject) mpObject->Release(); }
@@ -1563,12 +1564,12 @@ struct HTable {
 };
 struct TableCtorApi { void FUN_005640f0(char* tag); };
 struct TableDtorApi { void FUN_0045b380(); };
-struct cContentValidationSummarizer {
+struct cSwarmManager {
     void* vtbl;
     int f4;
     HTable table;
-    cContentValidationSummarizer();
-    ~cContentValidationSummarizer();
+    cSwarmManager();
+    ~cSwarmManager();
     void ClearAll();
     IEffect* Play(int key, int mode, void* msg, int key2);
     IEffect* Find(int key);
@@ -1584,11 +1585,11 @@ struct cContentValidationSummarizer {
 };
 
 // @ 0x0045aa70
-cContentValidationSummarizer::cContentValidationSummarizer()
+cSwarmManager::cSwarmManager()
 {
-    vtbl = (void*)g_13ec458;
+    vtbl = g_13ec458;
     f4 = 0;
-    vtbl = (void*)g_13ecc8c;
+    vtbl = g_13ecc8c;
     uint32_t pos[1];
     char tag;
     ((TableCtorApi*)&table)->FUN_005640f0(&tag);
@@ -1603,12 +1604,12 @@ int T_0045aab0::ReleaseThunk()
 }
 
 // @ 0x0045ab00
-cContentValidationSummarizer::~cContentValidationSummarizer()
+cSwarmManager::~cSwarmManager()
 {
-    vtbl = (void*)g_13ecc8c;
+    vtbl = g_13ecc8c;
     uint32_t pos[3];
     ((TableDtorApi*)&table)->FUN_0045b380();
-    vtbl = (void*)g_13ec458;
+    vtbl = g_13ec458;
     (void)pos;
 }
 
@@ -1625,7 +1626,7 @@ struct It : ItBase {
     bool operator!=(const It& o) const { return node != o.node; }
 };
 inline IEffect*& ValueOf(const It& i) { Node* node = i.node; return node->value.mpObject; }
-struct Tbl : HTable {
+struct HashTable : HTable {
     It Begin();
     It End() { return It(buckets + nbuckets); }
     It Erase(It pos);
@@ -1634,17 +1635,17 @@ struct Tbl : HTable {
 }
 
 // @ 0x0045ab30
-void cContentValidationSummarizer::ClearAll()
+void cSwarmManager::ClearAll()
 {
     using namespace sc_45ab30;
     ScratchSlots<6>();
-    It it = static_cast<Tbl*>(&table)->Begin();
-    while (it != static_cast<Tbl*>(&table)->End()) {
+    It it = static_cast<HashTable*>(&table)->Begin();
+    while (it != static_cast<HashTable*>(&table)->End()) {
         IEffect* pEffect = ValueOf(it);
         pEffect->Stop(1);
-        it = static_cast<Tbl*>(&table)->Erase(it);
+        it = static_cast<HashTable*>(&table)->Erase(it);
     }
-    static_cast<Tbl*>(&table)->Clear();
+    static_cast<HashTable*>(&table)->Clear();
 }
 
 namespace pl_45ac20 {
@@ -1677,18 +1678,18 @@ struct It : ItBase {
     It(Node** pb) : ItBase(*pb, pb) {}
     bool operator==(const It& o) const { return node == o.node; }
 };
-struct Tbl : HTable {
+struct HashTable : HTable {
     It Find(const int& key);
     It End() { return It(buckets + nbuckets); }
 };
 }
 
 // @ 0x0045ac20
-IEffect* cContentValidationSummarizer::Play(int key, int mode, void* msg, int key2)
+IEffect* cSwarmManager::Play(int key, int mode, void* msg, int key2)
 {
     using namespace pl_45ac20;
     EffPtr eff;
-    if (SP_EffectsManager()->CreateEffect((unsigned int)key, &eff)) {
+    if (((EffectsMgr*)SP::EffectsManager())->CreateEffect((unsigned int)key, &eff)) {
         ScratchSlots<12>();
         eff->SetTransform(msg);
         eff->Start(0);
@@ -1698,8 +1699,8 @@ IEffect* cContentValidationSummarizer::Play(int key, int mode, void* msg, int ke
             break;
         case 1:
             if (key2 != 0) key = key2;
-            It it = static_cast<Tbl*>(&table)->Find(key);
-            if (it == static_cast<Tbl*>(&table)->End()) {
+            It it = static_cast<HashTable*>(&table)->Find(key);
+            if (it == static_cast<HashTable*>(&table)->End()) {
                 ScratchSlots<27>();
                 *(EffPtr*)table.at(&key) = eff;
             }
@@ -1710,7 +1711,7 @@ IEffect* cContentValidationSummarizer::Play(int key, int mode, void* msg, int ke
 }
 
 // @ 0x0045ae40
-void cContentValidationSummarizer::PlayFrom(int key, int mode, char* src, int key2)
+void cSwarmManager::PlayFrom(int key, int mode, char* src, int key2)
 {
     XformMsg m;
     ScratchSlots<10>();
@@ -1722,7 +1723,7 @@ void cContentValidationSummarizer::PlayFrom(int key, int mode, char* src, int ke
 }
 
 // @ 0x0045aed0
-void cContentValidationSummarizer::PlayPosMat(int key, int mode, const Vector3_s0045aa70* pos, const Matrix3* mat)
+void cSwarmManager::PlayPosMat(int key, int mode, const Vector3_s0045aa70* pos, const Matrix3* mat)
 {
     XformMsg m;
     ScratchSlots<12>();
@@ -1732,7 +1733,7 @@ void cContentValidationSummarizer::PlayPosMat(int key, int mode, const Vector3_s
 }
 
 // @ 0x0045af60
-void cContentValidationSummarizer::PlayPos(int key, int mode, const Vector3_s0045aa70* pos)
+void cSwarmManager::PlayPos(int key, int mode, const Vector3_s0045aa70* pos)
 {
     XformMsg m;
     ScratchSlots<12>();
@@ -1741,28 +1742,28 @@ void cContentValidationSummarizer::PlayPos(int key, int mode, const Vector3_s004
 }
 
 // @ 0x0045afc0
-void cContentValidationSummarizer::Start(int key)
+void cSwarmManager::Start(int key)
 {
     IEffect* e = Find(key);
     if (e) e->Start(1);
 }
 
 // @ 0x0045b000
-void cContentValidationSummarizer::Stop(int key)
+void cSwarmManager::Stop(int key)
 {
     IEffect* e = Find(key);
     if (e) e->Stop(1);
 }
 
 // @ 0x0045b040
-void cContentValidationSummarizer::SetXform(int key, void* msg)
+void cSwarmManager::SetXform(int key, void* msg)
 {
     IEffect* e = Find(key);
     if (e) e->SetTransform(msg);
 }
 
 // @ 0x0045b080
-void cContentValidationSummarizer::SetXformFrom(int key, const TransformSource* src)
+void cSwarmManager::SetXformFrom(int key, const TransformSource* src)
 {
     XformMsg m;
     ScratchSlots<10>();
@@ -1774,7 +1775,7 @@ void cContentValidationSummarizer::SetXformFrom(int key, const TransformSource* 
 }
 
 // @ 0x0045b110
-void cContentValidationSummarizer::SetEnabled(int key, bool b)
+void cSwarmManager::SetEnabled(int key, bool b)
 {
     IEffect* e = Find(key);
     if (e) e->SetIsHidden(!b);
@@ -1793,7 +1794,7 @@ struct It : ItBase {
     bool operator!=(const It& o) const { return node != o.node; }
 };
 inline IEffect*& ValueOf(const It& i) { Node* node = i.node; return node->value.mpObject; }
-struct Tbl : HTable {
+struct HashTable : HTable {
     It Find(const int& key);
     It End() { return It(buckets + nbuckets); }
     It Erase(It pos);
@@ -1801,20 +1802,20 @@ struct Tbl : HTable {
 }
 
 // @ 0x0045b150
-void cContentValidationSummarizer::Remove(int key)
+void cSwarmManager::Remove(int key)
 {
     using namespace rm_45b150;
     ScratchSlots<14>();
-    It it = static_cast<Tbl*>(&table)->Find(key);
-    if (it != static_cast<Tbl*>(&table)->End()) {
+    It it = static_cast<HashTable*>(&table)->Find(key);
+    if (it != static_cast<HashTable*>(&table)->End()) {
         IEffect* pEffect = ValueOf(it);
         pEffect->Stop(1);
-        static_cast<Tbl*>(&table)->Erase(it);
+        static_cast<HashTable*>(&table)->Erase(it);
     }
 }
 
 // @ 0x0045b210
-IEffect* cContentValidationSummarizer::Find(int key)
+IEffect* cSwarmManager::Find(int key)
 {
     Iter it;
     table.find(&it, &key);
@@ -1917,11 +1918,10 @@ int D_0045b3e0::FUN_0045b3e0(int a4, int a8, int a12)
     return a4;
 }
 
-extern void* Alloc(void* allocator, int size, int align, int flags);
 // @ 0x0045b660
 Node* HTable::allocNode(void* pairv)
 {
-    Node* n = (Node*)Alloc((char*)this + 0x1c, 0xc, 4, 0);
+    Node* n = (Node*)EASTL_Allocate((char*)this + 0x1c, 0xc, 4, 0);
     new (n) NodeValue_45b660(*(const NodeValue_45b660*)pairv);
     n->next = 0;
     return n;
@@ -1990,27 +1990,16 @@ ColladaExport::ColladaExport()
 }
 
 // ---- s0045bc20 free-list unlink -------------------------------------------
-struct FreeList { char pad[0xec]; int* next; void Unlink(int index); };
 
 // ---- s0045c0f0 lifted finalize --------------------------------------------
-struct C_0045d790 { void FUN_0045d790(unsigned int); };
 extern "C" int __cdecl FUN_0045da80(...);
-extern "C" int __cdecl FUN_0045daa0(...);
 #pragma pack(push, 1)
-struct Fr0_0045c0f0 {
-    int v_l260, v_l256, v_l252, v_l248, v_l244, v_l240, v_l236, v_l232, v_l228, v_l224, v_l220, v_l216;
-    int v_l212[16]; int v_l148[16]; int v_l84[16];
-    int v_l20, v_l16, v_l12, v_l8;
-};
-struct Fr1_0045c0f0 { int v_l264; };
 #pragma pack(pop)
 struct S16 { int m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15; };
-struct D_0045c0f0 { void FUN_0045c0f0(); };
 
 // ---- s0045c350 writers ----------------------------------------------------
 #include <string.h>
-extern "C" int Sprintf8(char* buf, const char* fmt, ...);
-extern "C" void WriterFmt(int out, const char* fmt, ...);
+extern "C" void FUN_0045cd90(int out, const char* fmt, ...);
 void WriterStr(int out, const char* s);
 void WriteVec3Array(int out, const char* name, const float* data, unsigned int count);
 void WriteVec2Array(int out, const char* name, const float* data, unsigned int count);
@@ -2041,27 +2030,18 @@ void WriteVec2Array(int out, const char* name, const float* data, unsigned int c
 // @ 0x0045cfe0
 void WriteNameArray(int out, const char* name, const int* data, unsigned int count)
 {
-    WriterFmt(out, "    <source id=\"%s\">\n      <Name_array id=\"%s-array\" count=\"%d\">\n        ",
+    FUN_0045cd90(out, "    <source id=\"%s\">\n      <Name_array id=\"%s-array\" count=\"%d\">\n        ",
               name, name, count);
     for (unsigned int i = 0; i < count; i = i + 1) {
-        WriterFmt(out, "%s%d ", data[i], i);
+        FUN_0045cd90(out, "%s%d ", data[i], i);
     }
-    WriterFmt(out,
+    FUN_0045cd90(out,
         "\n      </Name_array>\n      <technique_common>\n        <accessor source=\"#%s-array\" count=\"%d\" stride=\"1\">\n          <param name=\"JOINT\" type=\"Name\"/>\n        </accessor>\n      </technique_common>\n    </source>\n",
         name, count);
     return;
 }
 
 // ---- s0045cd90 lifted formatted writer -----------------------------------
-struct il2c_vc0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual int s14(int, int);
-};
-struct C_00429300 { int FUN_00429300(); };
-struct C_0045d6f0 { void FUN_0045d6f0(); };
-struct C_0045da50 { void FUN_0045da50(unsigned int, unsigned int); };
 
 // ---- s0045d2c0 writers ----------------------------------------------------
 extern "C" void* RecallocCore(void* m, unsigned int count, unsigned int size, unsigned int align, unsigned int offset, unsigned int a6, unsigned int a7);
@@ -2198,16 +2178,16 @@ int D_0045d790::FUN_0045d790(int a4)
 // @ 0x0045d2c0
 void WriteFloatArray(int out, const char* name, const float* data, unsigned int count)
 {
-    WriterFmt(out, "    <source id=\"%s\">\n      <float_array id=\"%s-array\" count=\"%d\">\n        ",
+    FUN_0045cd90(out, "    <source id=\"%s\">\n      <float_array id=\"%s-array\" count=\"%d\">\n        ",
               name, name, count);
     unsigned int i = 0;
     for (; i + 3 < count; i = i + 4) {
-        WriterFmt(out, "%f %f %f %f ", data[i], data[i + 1], data[i + 2], data[i + 3]);
+        FUN_0045cd90(out, "%f %f %f %f ", data[i], data[i + 1], data[i + 2], data[i + 3]);
     }
     for (; i < count; i = i + 1) {
-        WriterFmt(out, "%f ", data[i]);
+        FUN_0045cd90(out, "%f ", data[i]);
     }
-    WriterFmt(out,
+    FUN_0045cd90(out,
         "\n      </float_array>\n      <technique_common>\n        <accessor source=\"#%s-array\" count=\"%d\" stride=\"1\">\n          <param name=\"WEIGHT\" type=\"float\"/>\n        </accessor>\n      </technique_common>\n    </source>\n",
         name, count);
     return;
@@ -2215,43 +2195,7 @@ void WriteFloatArray(int out, const char* name, const float* data, unsigned int 
 
 // ---- s0045c350 top-level writer -------------------------------------------
 void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);
-void WriteWeightArray(int out, const char* name, const void* data, unsigned int count);
-void WriteJointNodes(int out, const void* names, const void* parents, const void* xforms, unsigned int count);
 template <typename T>
-struct ExportVector {
-    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
-    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-    T* data() { return mpBegin; }
-    T& operator[](unsigned int i) { return mpBegin[i]; }
-};
-struct ExportString16 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    const wchar_t* c_str() const { return mpBegin; }
-};
-struct ExportVec2 { float x, y; };
-struct ExportVec3 { float x, y, z; };
-struct ExportVec4 { float x, y, z, w; };
-struct ExportMatrix4 { float m[16]; };
-struct ExportBoneIndices { int16_t j[4]; };
-struct cColladaExporter {
-    ExportString16 mName;
-    ExportVector<ExportVec3> mPositions;
-    ExportVector<ExportVec3> mNormals;
-    ExportVector<ExportVec2> mTexCoords;
-    ExportVector<ExportVec3> mTangents;
-    ExportVector<ExportVec3> mBitangents;
-    ExportVector<ExportBoneIndices> mBoneIndices;
-    ExportVector<ExportVec4> mBoneWeights;
-    ExportVector<int> mPosIndices;
-    ExportVector<int> mNormalIndices;
-    ExportVector<int> mTexIndices;
-    ExportVector<const char*> mJointNames;
-    ExportVector<int> mJointParents;
-    ExportVector<int> mUnused100;
-    ExportVector<ExportMatrix4> mInvBindPoses;
-    ExportVector<ExportMatrix4> mJointXforms;
-    bool Write(int out);
-};
 
 void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);  // moved to SPCinematicManager.cpp
 
@@ -2259,18 +2203,8 @@ void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int 
 struct Matrix44_s0045d2c0 { float m[16]; Matrix44_s0045d2c0() {} };
 
 // ---- s0045bc20 influence compaction (nonmatching) -------------------------
-struct Infl { int16_t j0, j1, j2, j3; };
-struct Weights { float w0, w1, w2, w3; };
-struct Skel {
-    char pad0[0x74];
-    Infl* infl[2];
-    char pad1[0x0c];
-    Weights* weights;
-    void Compact();
-};
 
 // ---- s0045d2c0 vector helpers ----------------------------------------------
-extern char g_table;                                 // first dword == 0x01667bac
 
 // @ 0x0045dac0
 struct TwoPtr {
@@ -2279,9 +2213,10 @@ struct TwoPtr {
     void* f8;
     void Init();
 };
+extern wchar_t gEmptyString16[];
 void TwoPtr::Init()
 {
-    vt = &g_table;
+    vt = &gEmptyString16;
     f4 = vt;
     f8 = (char*)vt + 2;
     return;
@@ -2332,7 +2267,7 @@ void RawVec64::dealloc()
 }
 
 // ---- s0045f0e0 -------------------------------------------------------------
-struct C_0045f140 { int FUN_0045f140(unsigned int); };
+struct D_0045f140 { void FUN_0045f140(int); };
 #pragma pack(push, 1)
 struct Fr0_0045f0e0 {
     int dead0[16];
@@ -2354,7 +2289,7 @@ void D_0045f0e0::FUN_0045f0e0(int a4)
     fb.v_l12 = (int)(int)((unsigned int)a4 < (unsigned int)fb.v_l8 ? (int)&fb.v_l8 : (int)&a4);
     *(int*)&a4 = (int)(int)((int)*(int*)(char*)fb.v_l12 + 1);
     if ((unsigned int)a4 > (unsigned int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this)) {
-        ((C_0045f140*)(int)this)->FUN_0045f140((unsigned int)a4);
+        ((D_0045f140*)(int)this)->FUN_0045f140((unsigned int)a4);
     }
     return;
 }
@@ -2403,7 +2338,7 @@ struct MeshEntry {
 };
 struct ModelType {              // 0x48 bytes at Cluster+0x44
     unsigned char raw[0x8c - 0x44];
-    bool __thiscall GetResourceTypeFromModelType();  // 0x00526430
+    bool __thiscall GetResourceTypeFromModelType() const;  // 0x00526430
 };
 struct Cluster {                 // 0x8c bytes
     StreamDesc indices;          // +0
@@ -2458,19 +2393,17 @@ struct Xform {
 void __cdecl FUN_00733ed0(MeshDesc*);
 void __cdecl CreateClustersAndEdges(MeshDesc*, int);     // 0x00735470 SP::cMeshClusterer::CreateClustersAndEdges
 int  __cdecl FUN_0071ddc0(MeshDesc*, int, int, int, int);
-void __cdecl FUN_00736b00(MeshDesc*);
 bool __cdecl FUN_0071ded0(MeshDesc*, int, int*, int*, int, int*, int);
-bool __cdecl FUN_0071e230(void*, int, int*, int);
+extern "C" bool __cdecl MatchingIndices(void*, int, int*, int) throw(...);
 Matrix3_s0045f5e0 operator*(const Matrix3_s0045f5e0& m, const float& s);    // 0x00475550
 Vector3_s0045f5e0 operator*(const Vector3_s0045f5e0& v, const Matrix3_s0045f5e0& m);  // 0x0041daf0
 Vector3_s0045f5e0 operator+(const Vector3_s0045f5e0& a, const Vector3_s0045f5e0& b);  // 0x0041dc10
 Vec3 operator/(const Vec3& v, const float& s);           // 0x00453880
-extern const float kNormEpsilon;                        // 0x013ec4b8
 float SqrtF(float x);
 // SP::normalized_safe, inline in its header: cl declines it here and calls its COMDAT (0x00449c20)
 inline Vec3 normalized_safe(const Vec3& v)
 {
-    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z + kNormEpsilon;
+    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8;
     float len = SqrtF(lenSq);
     Vec3 r = v / len;
     return r;
@@ -2486,7 +2419,7 @@ bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
         if (mesh->clusters.mpBegin[c].Bad()) return false;
     }
     if (FUN_0071ddc0(mesh, 3, -1, 3, 0xe) < 0)
-        FUN_00736b00(mesh);
+        s00736b00::GenerateMeshTangents((s00736b00::Mesh *)mesh);
 
     int vp[4] = { 1, 2, 3, 8 };        // wanted formats
     int vj[4] = { 3, 3, 3, 2 };        // wanted component counts
@@ -2544,7 +2477,7 @@ bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
 
     for (unsigned int c = 0, n = mesh->clusters.size(); c < n; c++) {
         Cluster* cl = mesh->GetCluster(c);
-        if (FUN_0071e230(cl->formats, 4, vc, 0)) {
+        if (MatchingIndices(cl->formats, 4, vc, 0)) {
             StreamDesc* nt = &cl->indices;   // index stream
             unsigned int udf = out->indices.size();
             out->indices.resize(udf + nt->GetCount());
@@ -2555,3 +2488,8 @@ bool FUN_0045f5e0(MeshDesc* mesh, MeshOut* out, Xform* xf)
     }
     return true;
 }
+
+// Globals this file owns
+AutoRefCount<cSPUILayout> g_layout;   // 0x015d2dbc
+extern "C" unsigned char g_015d299c[4] = {0};   // 0x015d299c
+extern "C" unsigned char g_015d29a0[4] = {0};   // 0x015d29a0

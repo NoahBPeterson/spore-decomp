@@ -11,7 +11,7 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?HasTokens@cStringDetokenizer@App@@UAE_NPBG@Z  006b5810  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?func14h@ITokenTranslator@App@@UAEXH@Z  006b5840  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b8d60@@YAHPBDPA_WH@Z  006b8d60  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b8db0@@YAHPB_WPADH@Z  006b8db0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?WideToNarrow@@YAHPB_WPADH@Z  006b8db0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b8e10@@YAHPB_WH0HI@Z  006b8e10  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b8ea0@@YAXPB_W0I@Z  006b8ea0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006b8f00@@YAHPBDPAH@Z  006b8f00  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
@@ -20,7 +20,7 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetB@MatOwner@@QAEXHH@Z  006ba840  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  _FUN_006bae50  006bae50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ??0LogManager@@QAE@PAX@Z  006badd0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include /GS-
-../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006bbb60@@YAXPAXPAPAX@Z  006bbb60  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?SetDropTargetSlot@@YAXPAXPAPAX@Z  006bbb60  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ??0FileListMsg@@QAE@PAUDropSource@@@Z  006bbc90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?Destroy@FileListMsg@@QAEPAU1@D@Z  006bbd80  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?Apply@XForm2@@QAEXPBM@Z  006ba870  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -29,4 +29,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?PreRotateX@XForm2@@QAEXM@Z  006ba940  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?PreRotateY@XForm2@@QAEXM@Z  006baa70  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?Rotate@MatX@@QAEXM@Z  006b9050  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006b0000.cpp  ?Normalize@Basis3@@QAEXABUMatrix44Rows@@@Z  006b92d0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?SetFromMatrix@Basis3@@QAEXABUMatrix44Rows@@@Z  006b92d0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

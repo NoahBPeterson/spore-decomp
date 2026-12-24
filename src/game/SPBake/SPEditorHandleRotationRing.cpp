@@ -47,19 +47,19 @@ extern void* g_ringVtbl1;
 
 namespace SP {
 
-struct Vector3F {
+} using namespace ::SP; struct Vector3F {
     float x, y, z;
     Vector3F() {}
     Vector3F(const Vector3F& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
-};
+}; namespace SP { using ::Vector3F;
 
-struct Vector3C : Vector3F {
+} using namespace ::SP; struct Vector3C : Vector3F {
     Vector3C() {}
     Vector3C(const Vector3F& v) : Vector3F(v) {}
     Vector3C& operator=(const Vector3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
+}; namespace SP { using ::Vector3C;
 
 struct Vector3Copy : Vector3F {
     Vector3Copy(const Vector3F& v);  // 0x004098a0
@@ -89,12 +89,12 @@ struct TransformF {
 };
 
 // Trivial bounding box (cSPBoundingBox.h declares a non-inline dev-only default ctor).
-struct BoundingBoxF {
+} using namespace ::SP; struct BoundingBoxF {
     Vector3C mMin;
     Vector3C mMax;
 
     bool IsEmpty() const { return mMin[0] > mMax[0]; }
-};
+}; namespace SP { using ::BoundingBoxF;
 
 extern "C" const Vector3C kZeroVec_15d5a38;     // 0x015d5a38
 extern "C" const Vector3C kAxisA;       // 0x015d58d0
@@ -217,7 +217,7 @@ struct IModelManager {
 };
 
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mScale (+0x1d8).
-struct RetailEditorBlock {
+} using namespace ::SP; struct RetailEditorBlock {
     uint8_t mPad0[0x18];
     ModelAutoRef<RetailModelWorld> mModelWorld;  // +0x18
     uint8_t mPad1c[0x0c];
@@ -238,7 +238,7 @@ struct RetailEditorBlock {
     float GetScale() const { return mScale; }
     float GetModelScale();                       // 0x00435c00
     BoundingBoxF GetBBox(int mode, bool a, bool b);  // 0x0044ae00
-};
+}; namespace SP { using ::RetailEditorBlock;
 
 struct cAnimManager {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2();

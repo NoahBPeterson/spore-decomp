@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e99010@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PIAV1234@PAVcNounVector@@PIBV1234@@Z  00e99010  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e991b0@@YA_NPAVcPropertyObject@@@Z  00e991b0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?Init@cSPUFOGfx_s00e9_a7c0@@QAEXPAX@Z  00e9b1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?GetUniverseContext@@YAHXZ  01021080  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

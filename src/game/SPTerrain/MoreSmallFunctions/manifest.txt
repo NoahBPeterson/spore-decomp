@@ -5,5 +5,5 @@
 ../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00f94dd0  00f94dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00f95400  00f95400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00fa23a0  00fa23a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?Get@C_00fb8db0@@QAE?AUW3@@XZ  00fb8db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  ?GetPosition@cPlanetCenter_s00fe0f40@@QAE?AUVector3_s00fe0f40@s00fe0f40@@XZ  00fb8db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00fc1e10  00fc1e10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

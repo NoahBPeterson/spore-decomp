@@ -9,6 +9,7 @@
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
+void NoOp();  // 0x00c2e4e0
 namespace Simulator { class ISerializerWriteStream; }
 namespace Simulator { bool WriteTimer(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3490
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
@@ -175,13 +176,10 @@ namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 extern "C" bool FUN_00ae3310_00ae3310() throw(...);
@@ -269,14 +267,14 @@ namespace Simulator {
     WriteText_00694f00_##R, Validate_00b1fbf0_##V, ToXml_00675ca0_##TX
 }
 namespace Simulator {
-#define INT_ATTR(S) Read_00572810_##S, Write_00572840_##S, ReadText_00692ff0_##S, WriteText_00694ee0, \
+#define INT_ATTR(S) Read_00572810_##S, Write_00572840_##S, ReadText_00692ff0_##S, (Simulator::WriteTextFunction_t)&FormatUInt32, \
     Validate_00b1fbf0_##S, Simulator::ToXmlInt32
 }
 namespace Simulator {
-#define BOOL_ATTR(S) FUN_00ac8750, FUN_00ac8780, ReadText_00693090_##S, WriteText_00694fa0, Validate_00b1fbf0_##S, Simulator::ToXmlBool
+#define BOOL_ATTR(S) FUN_00ac8750, FUN_00ac8780, ReadText_00693090_##S, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0_##S, Simulator::ToXmlBool
 }
 namespace Simulator {
-#define PTR_ATTR(R, W, V)  R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, Simulator::ToXmlObjectPtr
+#define PTR_ATTR(R, W, V)  R, W, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, V, Simulator::ToXmlObjectPtr
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCommodityNode_sAttributes[IDX] = a; }
@@ -318,11 +316,9 @@ void InitCommodityNodeAttributes()
 
 // Dynamic initializer of a 2-record serializer attribute table (0x3c-byte stride).
 // The callbacks live outside this file and are named by their addresses.
-void __cdecl FUN_00692ca0();
 void __cdecl FUN_00b1fbf0_0();
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00b1fbf0_2();
-void __cdecl FUN_00c2e4e0_0();
 void __cdecl FUN_00c7e9f0_0();
 void __cdecl FUN_00cd44e0_0();
 typedef bool (__cdecl* SerReadFn)(SP::cIObjectDatabaseIStream&, void*);
@@ -337,7 +333,7 @@ void FUN_01333010()
 {
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = "mOwner"; a.mId = 0x052aae6b;
-      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)FUN_00692ca0;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)Info_AddOffset;
       a.mpReadFunc = (SerReadFn)Simulator::ReadInt32; a.mpWriteFunc = (SerWriteFn)WriteUint32Value;
       a.mpReadStringFunc = (SerStringFn)ParseULong; a.mpWriteStringFunc = (SerStringFn)FormatInt32;
       a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_0; a.mpReserved38 = (void*)Simulator::ToXmlUint32;
@@ -345,9 +341,9 @@ void FUN_01333010()
       g_1570e20[0] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = "mMineState"; a.mId = 0x052aae70;
-      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)FUN_00692ca0;
+      a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)Info_AddOffset;
       a.mpReadFunc = (SerReadFn)FUN_00c7e9f0_0; a.mpWriteFunc = (SerWriteFn)FUN_00cd44e0_0;
-      a.mpReadStringFunc = (SerStringFn)FUN_00c2e4e0_0; a.mpWriteStringFunc = (SerStringFn)ClearBuffer;
+      a.mpReadStringFunc = (SerStringFn)NoOp; a.mpWriteStringFunc = (SerStringFn)ClearBuffer;
       a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_1; a.mpReserved38 = (void*)FUN_00b1fbf0_2;
       a.mData[0] = 0x4;
       g_1570e20[1] = a; }

@@ -160,7 +160,7 @@ public:
 	                                                              const ClosestPointTriangleCache& cache,
 	                                                              ClosestPointTriangleResult& result);           // 0x01106010
 };
-extern hkReal g_triBaryLimit0;             // 0x016e42d0
+extern "C" hkVector4 hkVector4_zero;
 hkReal g_triBaryLimit1;             // 0x016e42d4
 hkReal g_triBaryLimit2;             // 0x016e42d8
 hkReal g_triBaryLimit3;             // 0x016e42dc
@@ -403,7 +403,7 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 
 	unsigned int region = ((g_triBaryLimit2 < b0) << 1) |
 	                      ((g_triBaryLimit1 < b1) << 2) |
-	                      (((g_triBaryLimit0 < b2 + 0.001f) ? 8u : 0u) & 0xe) |
+	                      ((((*(hkReal*)&hkVector4_zero) < b2 + 0.001f) ? 8u : 0u) & 0xe) |
 	                      (g_triBaryLimit3 < 0.001f ? 1u : 0u);
 	region &= 0xe;
 

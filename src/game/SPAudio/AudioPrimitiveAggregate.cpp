@@ -12,7 +12,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_freeList_6d900;
 extern "C" char  g_alloc_166d8f0;
-extern "C" char paVtbl0, paVtbl1, paVtbl2, paBaseVtbl0, paBaseVtbl1, paBaseVtbl2;
+extern "C" char paVtbl0, paVtbl1, paVtbl2, vtbl_cEditorResource, vtbl_cEditorResource, kRefCountBaseVtbl;
 extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
@@ -103,7 +103,7 @@ struct Agg {
     bool   RemoveElement(IPrimitive* p);        // 00a16b80
     bool   PushBack(IPrimitive* p);             // 00a16e20
 };
-extern "C" char paVtbl0, paVtbl1, paVtbl2, paBaseVtbl0, paBaseVtbl1, paBaseVtbl2;
+extern "C" char paVtbl0, paVtbl1, paVtbl2, vtbl_cEditorResource, vtbl_cEditorResource, kRefCountBaseVtbl;
 extern "C" float g_aggDefault;     // 0x01552ba0
 struct PA_Prim { virtual void p0() {} virtual int p1() { return 0; } };
 struct PA_Agg  { virtual void a0() {} };
@@ -153,7 +153,6 @@ char c_013f2150[] = "EASTL";       // 0x13f2150 "EASTL"
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void   __fastcall DestroyAutoRefVec(void* self);                                    // 0x7c80c0
 void   __cdecl    copyImpl(void* a, void* b, void* c);                              // 0x6782c0
-void*  __cdecl    VecDoInsertValue(void* self, void* src, int nbytes);              // 0x11e0744
 namespace EA {
 namespace Audio {
 class PrimitiveAggregate_s00a3_5d20 { public:
@@ -178,9 +177,9 @@ struct S106 {
 };
 // the destructor's view of S106: three bases (vtables restored to 0x13eb938, 0x13eb938 and 0x13ef094 at +0, +4, +8)
 // and the auto-ref vector at +0x10, destroyed by its out-of-line destructor (0x007c80c0)
-struct S106Base0 { virtual void Slot0(); ~S106Base0() {} };
-struct S106Base1 { virtual void Slot0(); ~S106Base1() {} };
-struct S106Base2 { virtual void Slot0(); ~S106Base2() {} };
+struct S106Base0 { virtual void Slot0() = 0; ~S106Base0() {} };
+struct S106Base1 { virtual void Slot0() = 0; ~S106Base1() {} };
+struct S106Base2 { virtual void Slot0() = 0; ~S106Base2() {} };
 struct S106AutoRefVec { void* mBegin; void* mEnd; void* mCap; ~S106AutoRefVec(); };
 struct S106Obj : S106Base0, S106Base1, S106Base2 {
     void* m0c;
@@ -323,9 +322,9 @@ void* PAgg::Destroy(u8 flags)
     void* p = (void*)mpBegin;
     if (p != 0 && p != m20)
         operator delete[](p);
-    vtbl2 = &paBaseVtbl2;
-    vtbl1 = &paBaseVtbl1;
-    vtbl0 = &paBaseVtbl0;
+    vtbl2 = &kRefCountBaseVtbl;
+    vtbl1 = &vtbl_cEditorResource;
+    vtbl0 = &vtbl_cEditorResource;
     if (flags & 1) {
         vtbl0 = g_freeList_6d900;
         g_freeList_6d900 = this;
@@ -504,7 +503,6 @@ struct ElementVector {
     int      mAllocator;    // +0x0c
     Element* mpPoolBegin;   // +0x10
 };
-extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
 {
     return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
@@ -580,11 +578,11 @@ struct __declspec(novtable) AggIface_00a36d60 {
     virtual ~AggIface_00a36d60();
 };
 struct AggPrimitive_00a36d60 {
-    virtual void b0();
+    virtual void b0() = 0;
     virtual ~AggPrimitive_00a36d60();
 };
 struct AggRefCount_00a36d60 {
-    virtual void c0();
+    virtual void c0() = 0;
     virtual ~AggRefCount_00a36d60();
     int mnRefCount;   // +0x0c
     AggRefCount_00a36d60() : mnRefCount(0) {}
@@ -612,9 +610,9 @@ struct Aggregate_00a36d60 : AggIface_00a36d60, AggPrimitive_00a36d60, AggRefCoun
     bool  mb64;          // +0x64
     int   m68;           // +0x68
     Aggregate_00a36d60(int arg);
-    virtual void a0();
-    virtual void b0();
-    virtual void c0();
+    virtual void a0() = 0;
+    virtual void b0() = 0;
+    virtual void c0() = 0;
 };
 
 // @ 0x00a36d60

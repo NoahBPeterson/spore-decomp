@@ -19,15 +19,15 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
 extern "C" cAudioSys* GetSystemAT() throw(...);                                               // 0x00A206F0
-class cEditorMode2 {
+namespace SP { class cAppModeEditorBasePhoto {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual char* GetSaveInfo();   // +0x40
     void SaveModel(char* p, bool b);                                    // 0x0057F6C0
-    void FUN_00574110(uint32_t id, int a, float b, float c);            // 0x00574110
+    void EmitEmotion(uint32_t id, int a, float b, float c);            // 0x00574110
     void OnLayout(int a, int b);                                        // 0x00B267F0
-};
+}; } using ::SP::cAppModeEditorBasePhoto;
 class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0
 class cSPPlayMode : public SP::cSPPlayMode {
 public:
@@ -47,7 +47,7 @@ public:
     virtual void v0();
     void Init(void* params);                                            // 0x0063B270 (called out of line from other TUs; body below as InitCopy)
     void InitCopy(void* params);
-    cEditorMode2* mEditorBaseMode;                                      // +0x4
+    cAppModeEditorBasePhoto* mEditorBaseMode;                                      // +0x4
     cSPPlayModeAnimation2* mAnim;                                       // +0x8
     void* mSubModeParams;                                               // +0xc
     cSPPlayMode* mPlayMode;                                             // +0x10
@@ -79,7 +79,7 @@ public:
             mPlayMode->ClearMomStates(); \
             mAnim->PlayAnimation(*(uint32_t*)((char*)mEditorBaseMode + 0x364), guid, 1, 1, 0); \
             if (evt != (uint32_t)-1) \
-                mEditorBaseMode->FUN_00574110(evt, -1, 1.0f, 0.0f); \
+                mEditorBaseMode->EmitEmotion(evt, -1, 1.0f, 0.0f); \
         } \
         return true; \
     }

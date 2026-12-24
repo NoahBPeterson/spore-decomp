@@ -72,10 +72,10 @@ void __cdecl FUN_011f59c0();     // 0x011f59c0 restore helper
 void __cdecl FUN_011f6270();     // 0x011f6270 restore helper
 void __cdecl FUN_011f7800();     // 0x011f7800 restore helper
 void __cdecl FUN_011f68f0();     // 0x011f68f0 restore helper
-int  __cdecl FUN_011f5ac0();     // 0x011f5ac0 start helper
-int  __cdecl FUN_011f5220();     // 0x011f5220 start helper
+unsigned int __cdecl FUN_011f5ac0();     // 0x011f5ac0 start helper
+unsigned int __cdecl FUN_011f5220();     // 0x011f5220 start helper
 int  __cdecl FUN_011f6180();     // 0x011f6180 start helper
-int  __cdecl FUN_011f5a40();     // 0x011f5a40 start helper
+unsigned int __cdecl FUN_011f5a40();     // 0x011f5a40 start helper
 
 // Raster::Initialize writes `raster` into the first field of its output record.
 struct RasterInit {
@@ -85,9 +85,9 @@ struct RasterInit {
 int __cdecl FUN_011efeb0(RasterInit* init, u16 width, u16 height, int a, int b, int c);
 
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(void* counter);
-// FUN_011eff60 is a thiscall with no stack arguments (plain `ret`); VC7.1 cannot spell __thiscall
+// D3D9ReleaseResources is a thiscall with no stack arguments (plain `ret`); VC7.1 cannot spell __thiscall
 // in a pointer cast, so it is declared as a member of a receiver stub class.
-struct RasterReceiver { void FUN_011eff60(); };
+namespace rw { namespace graphics { struct RasterReceiver { void D3D9ReleaseResources(); }; }} using ::rw::graphics::RasterReceiver;
 int  __cdecl FUN_011f7d00(int* p);
 int  __cdecl FUN_011f7b20(void* s);
 
@@ -235,8 +235,8 @@ void __cdecl FUN_011f7f10(void)
         g_shader1 = 0;
     }
     FUN_011f3900();
-    ((RasterReceiver*)g_rasterA)->FUN_011eff60();
-    ((RasterReceiver*)g_rasterB)->FUN_011eff60();
+    ((RasterReceiver*)g_rasterA)->D3D9ReleaseResources();
+    ((RasterReceiver*)g_rasterB)->D3D9ReleaseResources();
     void* d = g_d3d9dev;
     ((void(__stdcall*)(void*))VTD(d)[2])(d);
     g_d3d9dev = 0;
@@ -311,7 +311,7 @@ void __cdecl FUN_011f8070(void* hwnd, u16 w, u16 h)
 
 // @ 0x011f8120
 // ---------------------------------------------------------------------------
-void __cdecl FUN_011f8120(int param_1)
+void __cdecl ShowRaster(int param_1)
 {
     int* p = *(int**)(param_1 + 0x18);
     int r;
@@ -330,7 +330,7 @@ void __cdecl FUN_011f8120(int param_1)
 
 // @ 0x011f8160
 // ---------------------------------------------------------------------------
-int __cdecl FUN_011f8160(void)
+int __cdecl ResetVertexShader(void)
 {
     u32 u = (u32)g_171247c;
     if (u <= 2 && g_shaders[u] != 0) {
@@ -376,10 +376,10 @@ extern "C" void __cdecl FUN_011f81d0(void)
 
 // @ 0x011f8270
 // ---------------------------------------------------------------------------
-struct DisplayMode_s011f8270 { int a, b, c, d; };
-DisplayMode_s011f8270 __cdecl FUN_011f8270()
+struct DispMode { int a, b, c, d; };
+DispMode __cdecl D3D9GetDesktopDisplayMode()
 {
-    return *(DisplayMode_s011f8270*)&g_171241c;
+    return *(DispMode*)&g_171241c;
 }
 
 // @ 0x011f82a0  (lifted from retail's machine code, byte-exact)
@@ -717,3 +717,22 @@ int __cdecl FUN_011f8680(int* p)
     return 1;
 }
 
+// Globals this file owns
+char DAT_01711fd0;   // 0x01711fd0
+char DAT_017121d0;   // 0x017121d0
+void* g_171242c;   // 0x0171242c
+void* g_1712430;   // 0x01712430
+void* g_1712434;   // 0x01712434
+int g_adapterCount;   // 0x01712438
+int g_state;   // 0x0171243c
+int g_params[15];   // 0x01712444
+int g_1712470;   // 0x01712470
+int g_1712474;   // 0x01712474
+int g_1712478;   // 0x01712478
+int g_171247c;   // 0x0171247c
+
+// Globals this file owns
+int g_171241c;   // 0x0171241c
+int g_1712420;   // 0x01712420
+int g_1712424;   // 0x01712424
+int g_1712428;   // 0x01712428

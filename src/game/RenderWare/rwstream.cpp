@@ -907,7 +907,7 @@ struct MemDescSet {
     MemDescSet(const u32& size, const u32& alignment) { base[0] = MemDesc(size, alignment); }
 };
 // @ 0x011e6d20
-void* FUN_011e6d20(u32 sz)
+void* StreamImpl_new(u32 sz)
 {
     MemDescSet req(sz, 4);
     struct { u32 p, q, r, t; } out;
@@ -1191,15 +1191,15 @@ StreamState::StreamState(int numRequests, char* buffer, int size, int minimumRea
 }
 
 // ===========================================================================
-// rw::core::filesys -- Stream / StreamImpl / AsyncOp_s011e76b0
+// rw::core::filesys -- Stream / StreamImpl / AsyncOp_s011e8640
 // ===========================================================================
 // Same RenderWare 4 core range (/GL + /LTCG, symbols/renderware4_core.txt):
 // equivalence-only.  Every function below is a complete behavioural
 // reconstruction using the literal object offsets seen in the disassembly;
-// the two small leaf helpers (AsyncOp_s011e76b0 ctor / Reset) are byte-exact.
+// the two small leaf helpers (AsyncOp_s011e8640 ctor / Reset) are byte-exact.
 struct Mutex {
     void Lock(void* name);      // 0x011ec170
-    void Unlock();              // 0x011ec230
+    int Unlock();              // 0x011ec230
     void Destroy();             // 0x011ec0f0
 };
 
@@ -1234,14 +1234,14 @@ struct Stream {
 void  DecBufferUsage(void* impl, u32 n);                                              // 0x011e6600, impl in esi
 void  DecBufferUsage(u32 n);                                                          // 0x011e6600
 void* GetFsManager();                                                                 // 0x011e58f0
-void  ThreadSleep(void* name);                                                        // 0x011ec7e0
+void ThreadSleep(unsigned long *name);                                                        // 0x011ec7e0
 void  NoOpCallback(void* op);                                                         // 0x011fb220
 
-struct AsyncOp_s011e76b0;
+struct AsyncOp_s011e8640;
 struct Device {
     char pad[0x120];
     void* mDriver;                      // 0x120
-    int InsertOp(AsyncOp_s011e76b0* op);          // 0x011e6340
+    int InsertOp(AsyncOp_s011e8640* op);          // 0x011e6340
 };
 struct StreamIo {
     virtual void s00();
@@ -1274,7 +1274,7 @@ struct IoStream {
     u64       mWritePos;                // 0x18
 };
 
-struct AsyncOp_s011e76b0 {
+struct AsyncOp_s011e8640 {
     void* next;                       // 0x00
     int   mStatus;                    // 0x04
     bool  mCancelled;                 // 0x08
@@ -1282,7 +1282,7 @@ struct AsyncOp_s011e76b0 {
     int   mPriority;                  // 0x0c
     void* mFileHandle;                // 0x10
     void* mContext;                   // 0x14
-    void (*mCallbackFunc)(AsyncOp_s011e76b0*);  // 0x18
+    void (*mCallbackFunc)(AsyncOp_s011e8640*);  // 0x18
     u64   mValue;                     // 0x20
     u64   mAmount;                    // 0x28
     void* mData;                      // 0x30
@@ -1290,11 +1290,11 @@ struct AsyncOp_s011e76b0 {
     void* mDevice;                    // 0x40
     void* mExecFunc;                  // 0x44
 
-    AsyncOp_s011e76b0();
+    AsyncOp_s011e8640();
     void Reset();
     void SetPriority(int prio);                                        // 0x011e8710
     int  GetStatus(const u32& wait);                                   // 0x011e8740
-    void Close(IoStream* stream, void* cb, void* ctx, int prio);       // 0x011e89e0
+    void Reopen(IoStream* stream, void* cb, void* ctx, int prio);       // 0x011e89e0
 };
 
 // ---------------------------------------------------------------------------
@@ -1387,7 +1387,7 @@ void __fastcall StreamImpl_ClearLists(void* implPtr, int)
     *(u32*)(s + 0x98) = 0;
     *(u32*)(s + 0xa0) = 0;
     *(u32*)(s + 0x1a4) = 0;
-    ((AsyncOp_s011e76b0*)(s + 0x1b0))->Reset();
+    ((AsyncOp_s011e8640*)(s + 0x1b0))->Reset();
 
     // --- null the residual chains (lists are empty by now; mirrors the retail epilogue) ---
     node = *(char**)(s + 0x50);
@@ -1586,7 +1586,7 @@ static __forceinline void ReduceBufferUsage(char* impl, u32 amount)
     {
         *(u8*)(impl + 0x78) = 1;
         if (*(u32*)(impl + 0x68) == 1)
-            ((AsyncOp_s011e76b0*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
+            ((AsyncOp_s011e8640*)(impl + 0x1b0))->SetPriority(*(int*)(impl + 0x70));
     }
 }
 struct RequestNode;
@@ -1664,13 +1664,17 @@ void __fastcall Stream_Destroy(void* self, int)
     char* impl = *(char**)((char*)self + 4);
     ((StreamKill*)self)->Kill();
     while (*(u32*)(impl + 0x68) == 1)
-        ThreadSleep(g_fsSleepName);
+        ThreadSleep((unsigned long *)g_fsSleepName);
     *(u32*)impl = 0;
     if (*(void**)(impl + 0x1a4) != 0)
     {
-        ((AsyncOp_s011e76b0*)(impl + 0x1b0))->Close(*(IoStream**)(impl + 0x1a4), 0, 0, 0);
-        ((AsyncOp_s011e76b0*)(impl + 0x1b0))->GetStatus(*(const u32*)g_fsWaitName);
+        ((AsyncOp_s011e8640*)(impl + 0x1b0))->Reopen(*(IoStream**)(impl + 0x1a4), 0, 0, 0);
+        ((AsyncOp_s011e8640*)(impl + 0x1b0))->GetStatus(*(const u32*)g_fsWaitName);
     }
     ((StreamLists*)impl)->Clear();
     FreeBlock((RAllocator*)g_rwFsAllocator, impl);
 }
+
+// Globals this file owns
+char g_fsSleepName[4];   // 0x014f6554
+const int g_timeout_14f6558 = -1;   // 0x014f6558

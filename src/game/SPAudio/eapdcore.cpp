@@ -112,7 +112,7 @@ extern t_symbol    gAnythingSym;    // 0x167589c / a0   ("anything")
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol    gListSym2;       // 0x16758ac / b0   ("list", used by pd_list)
+extern t_symbol    gListSymbol;       // 0x16758ac / b0   ("list", used by pd_list)
 }
 }
 }
@@ -308,6 +308,6 @@ extern "C" void pd_list(t_gobj* x, t_symbol s, int n, void* argv) throw(...)
 {
     void* c = *(void**)x;
     typedef void (*Fn)(void*, t_symbol, int, void*);
-    ((Fn)(*(void**)((char*)c + 0x34)))(x, gListSym2, n, argv);
+    ((Fn)(*(void**)((char*)c + 0x34)))(x, gListSymbol, n, argv);
 }
 }}}  // namespace EA::Audio::Eapd

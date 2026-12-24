@@ -6,7 +6,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
-extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
+
 
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -14,7 +14,7 @@ extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl Instance() throw(...);                                                        // 0xbc30b0
-extern "C" extern const float g_zero;           // 0x01485378
+
 extern "C" extern const float g_one;            // 0x01485720
 extern "C" extern const float g_1470f1c;            // 0x01470f1c
 extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
@@ -23,8 +23,8 @@ extern "C" extern const float g_13ec5b4;       // 0x013ec5b4 (1000.0f)
 extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
 extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
 extern "C" extern const float g_eps_145c190;            // 0x0145c190 (1.5258789e-05f)
-extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
-extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
+
+
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
@@ -52,6 +52,10 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/EditorAccessors.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern "C" char const kEastlAllocFile[];
+extern "C" char g_13f09b4[];
+extern const float g_zero;
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct Vector3; }
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
@@ -222,7 +226,7 @@ extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
 extern "C" extern u32 g_default38;              // 0x0167ae28
 extern "C" extern u32 g_default3c;              // 0x0167ae2c
-extern "C" extern const float g_zero;           // 0x01485378
+
 extern "C" extern const float g_one;            // 0x01485720
 extern "C" extern const float g_1470f1c;            // 0x01470f1c
 extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
@@ -231,8 +235,8 @@ extern "C" extern const float g_13ec5b4;       // 0x013ec5b4 (1000.0f)
 extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
 extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
 extern "C" extern const float g_eps_145c190;            // 0x0145c190 (1.5258789e-05f)
-extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
-extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
+
+
 union LI { struct { u32 lo; int hi; } s; u64 q; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 typedef u32 (__thiscall* VCall1)(void* self, void* arg);
@@ -500,7 +504,7 @@ void __thiscall LayoutTableManager::BuildTables()
                         }
                         if (parent != base && slot >= parent->key)
                             side = 1;
-                        Node* nn = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+                        Node* nn = (Node*)operator new[](0x20, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
                         if (&nn->key)
                         {
                             nn->key = slot;
@@ -528,7 +532,7 @@ LayoutTableManager* __cdecl CreateLayoutManager()
     LayoutTableManager* cur = g_singleton_167ad74;
     if (cur != 0)
         return cur;
-    LayoutTableManager* m = (LayoutTableManager*)operator new[](0x44, g_allocName, 0, 0, 0, 0);
+    LayoutTableManager* m = (LayoutTableManager*)operator new[](0x44, g_13f09b4, 0, 0, 0, 0);
     if (m != 0)
     {
         float one = g_one;
@@ -541,7 +545,7 @@ LayoutTableManager* __cdecl CreateLayoutManager()
         *t1Size = 0;
         *t1Unk = 0;
         t1->bucketCount = 1;
-        t1->buckets = (LayoutHashNode**)g_154df28;
+        t1->buckets = (LayoutHashNode**)eastl::gpEmptyBucketArray;
         LayoutHashTable* t2 = &m->t2;
         t2->f10 = one;
         t2->f14 = two;
@@ -550,7 +554,7 @@ LayoutTableManager* __cdecl CreateLayoutManager()
         *t2Size = 0;
         *t2Unk = 0;
         t2->bucketCount = 1;
-        t2->buckets = (LayoutHashNode**)g_154df28;
+        t2->buckets = (LayoutHashNode**)eastl::gpEmptyBucketArray;
         m->mbInit = 0;
     }
     else

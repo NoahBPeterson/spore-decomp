@@ -1,20 +1,20 @@
 // src/game/RenderWare/rwgdrvrast.cpp -- rw::graphics::Raster, the D3D9 texture/surface raster (0x011ef710 .. 0x011f06c0),
 // moved from match/slices/s011eec00 and match/slices/s011efb60.  The first six functions (0x011ef710 .. 0x011efb20) are
-// the Raster_s011e_ec00 of s011eec00 (its Locked-based Lock/Unlock); the rest are the rw::graphics::Raster_s011e_fb60 of s011efb60.
+// the Raster_s011e_ec00 of s011eec00 (its Locked-based Lock/Unlock); the rest are the rw::graphics::RasterReceiver of s011efb60.
 // Rows carry their own flags: VS2008 (/arch:SSE /GS-) for 0x011ef710 and 0x011efb20, VC .NET 2003 (/vc71) for the others.
 #include <string.h>
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 
 typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 
-namespace rw { namespace graphics { class Raster_s011e_fb60; } }
+namespace rw { namespace graphics { class RasterReceiver; } }
 
 // addresses retail relocates here, named by address
-extern void*                 g_16f89d0;       // IDirect3DDevice9*
 extern void*                 g_16f5c58[17];   // raster bound to each sampler stage
-extern rw::graphics::Raster_s011e_fb60* g_16f5c0c;       // head of the unmanaged raster list
-extern rw::graphics::Raster_s011e_fb60* g_15d083c;       // default Z-buffer raster
+extern rw::graphics::RasterReceiver* g_16f5c0c;       // head of the unmanaged raster list
+extern rw::graphics::RasterReceiver* g_15d083c;       // default Z-buffer raster
 
 // ---------------------------------------------------------------------------
 // The Raster_s011e_ec00 of s011eec00
@@ -66,9 +66,9 @@ void Raster_s011e_ec00::D3D9AddToUnmanagedList()
     }
     if (g_16f5c0c != 0) {
         m_nextParent = (Raster_s011e_ec00*)g_16f5c0c;
-        g_16f5c0c = (rw::graphics::Raster_s011e_fb60*)this;
+        g_16f5c0c = (rw::graphics::RasterReceiver*)this;
     } else {
-        g_16f5c0c = (rw::graphics::Raster_s011e_fb60*)this;
+        g_16f5c0c = (rw::graphics::RasterReceiver*)this;
         m_nextParent = 0;
     }
 }
@@ -355,7 +355,7 @@ void Raster_s011e_ec00::D3D9ReleaseResources()
     while (r != 0) {
         for (unsigned int i = 0; i < 17; ++i) {
             if (g_16f5c58[i] == r)
-                ((RasterD3DDevice*)g_16f89d0)->SetTexture(i, 0);
+                ((RasterD3DDevice*)((void*)g_d3dDevice))->SetTexture(i, 0);
         }
         const int type = r->m_type;
         if (type & 0x1000) {
@@ -390,7 +390,7 @@ void Raster_s011e_ec00::D3D9RemoveFromUnmanagedList() const
     while (p != 0) {
         if (p == this) {
             if (p == (Raster_s011e_ec00*)g_16f5c0c) {
-                g_16f5c0c = (rw::graphics::Raster_s011e_fb60*)p->m_nextParent;
+                g_16f5c0c = (rw::graphics::RasterReceiver*)p->m_nextParent;
                 return;
             }
             if (prev != 0)
@@ -405,13 +405,13 @@ void Raster_s011e_ec00::D3D9RemoveFromUnmanagedList() const
 
 namespace rw { namespace graphics {
 
-// Caller-provided storage for a Raster_s011e_fb60; only its pointer is read here.
+// Caller-provided storage for a RasterReceiver; only its pointer is read here.
 struct MemoryResource
 {
 	void* ptr;
 };
 
-// What Raster_s011e_fb60::Lock fills in (D3DLOCKED_RECT / D3DLOCKED_BOX plus the locked extent).
+// What RasterReceiver::Lock fills in (D3DLOCKED_RECT / D3DLOCKED_BOX plus the locked extent).
 struct RasterLockInfo
 {
 	unsigned char* bits;        // +0x00
@@ -423,7 +423,7 @@ struct RasterLockInfo
 	unsigned int   depth;       // +0x18 volume slices
 };
 
-class Raster_s011e_fb60
+class RasterReceiver
 {
 public:
 	typedef unsigned int Format;
@@ -445,7 +445,7 @@ public:
 	unsigned char  m_numMipLevels;  // +0x11
 	unsigned char  m_face;          // +0x12
 	unsigned char  m_pad;           // +0x13
-	Raster_s011e_fb60*        m_nextParent;    // +0x14
+	RasterReceiver*        m_nextParent;    // +0x14
 	void*          m_swapChain;     // +0x18
 	void*          m_window;        // +0x1c
 
@@ -476,15 +476,15 @@ public:
 	unsigned int D3D9GetStreamedMipLevelPitch(unsigned char level);
 	unsigned int D3D9GetMipLevelSize(unsigned char level);
 
-	static Raster_s011e_fb60* Initialize(const MemoryResource& resource, unsigned short width, unsigned short height,
+	static RasterReceiver* Initialize(const MemoryResource& resource, unsigned short width, unsigned short height,
 	                          unsigned char numMipLevels, int type, Format format);
 };
 
 // @ 0x011efeb0
-Raster_s011e_fb60* Raster_s011e_fb60::Initialize(const MemoryResource& resource, unsigned short width, unsigned short height,
+RasterReceiver* RasterReceiver::Initialize(const MemoryResource& resource, unsigned short width, unsigned short height,
                            unsigned char numMipLevels, int type, Format format)
 {
-	Raster_s011e_fb60* r = (Raster_s011e_fb60*)resource.ptr;
+	RasterReceiver* r = (RasterReceiver*)resource.ptr;
 	r->m_format = format;
 	r->m_type = type;
 	r->m_d3dTexture = 0;
@@ -528,7 +528,7 @@ Raster_s011e_fb60* Raster_s011e_fb60::Initialize(const MemoryResource& resource,
 
 // @ 0x011efe30
 // Bytes per row of mip level `level`; DXT formats count rows of 4x4 blocks (8 bytes each for DXT1, 16 otherwise).
-unsigned int Raster_s011e_fb60::D3D9GetStreamedMipLevelPitch(unsigned char level)
+unsigned int RasterReceiver::D3D9GetStreamedMipLevelPitch(unsigned char level)
 {
 	unsigned int width = m_width >> level;
 	if (width == 0)
@@ -543,8 +543,8 @@ unsigned int Raster_s011e_fb60::D3D9GetStreamedMipLevelPitch(unsigned char level
 }
 
 // @ 0x011f0000
-// Bytes in mip level `level`. The dev PDB labels this address Raster_s011e_fb60::Fill; the code is the level size.
-unsigned int Raster_s011e_fb60::D3D9GetMipLevelSize(unsigned char level)
+// Bytes in mip level `level`. The dev PDB labels this address RasterReceiver::Fill; the code is the level size.
+unsigned int RasterReceiver::D3D9GetMipLevelSize(unsigned char level)
 {
 	unsigned int height = m_height >> level;
 	if (height == 0)
@@ -570,8 +570,8 @@ unsigned int Raster_s011e_fb60::D3D9GetMipLevelSize(unsigned char level)
 // @ 0x011f0270
 // Uploads one mip level: lock it, copy the caller's tightly packed data in (row by row when the locked
 // pitch differs; slice by slice for volume textures, type flag 0x2000), unlock. The dev PDB labels this
-// address Raster_s011e_fb60::D3D9GetStreamedMipLevelSize.
-int Raster_s011e_fb60::SetMipLevelData(const void* src, unsigned char level)
+// address RasterReceiver::D3D9GetStreamedMipLevelSize.
+int RasterReceiver::SetMipLevelData(const void* src, unsigned char level)
 {
 	RasterLockInfo info;
 	if (!Lock((m_type & 0x10) ? 0xa : 2, level, &info))
@@ -712,7 +712,7 @@ struct GraphicsHolder
 };
 
 // Texture-stage rebind helper (0x011f12e0), called as cdecl with (stage, raster).
-extern void D3D9SetTextureStage(unsigned int stage, const Raster_s011e_fb60* raster);
+extern void D3D9SetTextureStage(unsigned int stage, const RasterReceiver* raster);
 
 extern void*             g_16f89c8;               // 0x016f89c8 IDirect3D9*
 extern void*             g_16f658c;               // 0x016f658c HWND
@@ -729,8 +729,8 @@ extern "C" __declspec(dllimport) int __stdcall GetClientRect(void* hWnd, RECT* l
 
 // @ 0x011efb60
 // Creates the D3D9 object selected by the low nibble of m_type and registers the raster with
-// the unmanaged list.  The dev PDB labels this address Raster_s011e_fb60::D3D9CreateSurface.
-int Raster_s011e_fb60::D3D9Create()
+// the unmanaged list.  The dev PDB labels this address RasterReceiver::D3D9CreateSurface.
+int RasterReceiver::D3D9Create()
 {
 	unsigned int t = (unsigned int)m_type;
 	switch (t & 0xf)
@@ -742,17 +742,17 @@ int Raster_s011e_fb60::D3D9Create()
 	{
 		RECT rect;
 		GetClientRect(g_16f658c, &rect);
-		Raster_s011e_fb60* def = g_15d083c;
+		RasterReceiver* def = g_15d083c;
 		if ((rect.right != (long)m_width || rect.bottom != (long)m_height) && def->m_d3dTexture != 0)
 		{
 			{
 				typedef long (__stdcall *Fn)(void*);
-				(*(Fn*)(*(unsigned int*)g_16f89d0 + 0x14))(g_16f89d0);   // EvictManagedResources
+				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x14))(((void*)g_d3dDevice));   // EvictManagedResources
 			}
 			{
 				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 				                             unsigned int, unsigned int, void*, void**, void*);
-				(*(Fn*)(*(unsigned int*)g_16f89d0 + 0x74))(g_16f89d0, m_width, m_height,
+				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x74))(((void*)g_d3dDevice), m_width, m_height,
 					g_16f8bc4, g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
 			}
 			D3D9AddToUnmanagedList();
@@ -770,7 +770,7 @@ int Raster_s011e_fb60::D3D9Create()
 		{
 			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 			                             unsigned int, unsigned int, void**, void*);
-			long hr = (*(Fn*)(*(unsigned int*)g_16f89d0 + 0x64))(g_16f89d0, m_width, 1, 1,
+			long hr = (*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x64))(((void*)g_d3dDevice), m_width, 1, 1,
 			                                                       m_format, 0, &m_d3dTexture, 0);
 			if (hr < 0)
 				return 0;
@@ -780,7 +780,7 @@ int Raster_s011e_fb60::D3D9Create()
 		{
 			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 			                             unsigned int, unsigned int, unsigned int, void**, void*);
-			long hr = (*(Fn*)(*(unsigned int*)g_16f89d0 + 0x5c))(g_16f89d0, m_width, m_height,
+			long hr = (*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height,
 				1, 1, m_format, 0, &m_d3dTexture, 0);
 			if (hr < 0)
 				return 0;
@@ -792,7 +792,7 @@ int Raster_s011e_fb60::D3D9Create()
 	{
 		typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 		                             unsigned int, unsigned int, unsigned int, void**, void*);
-		if ((*(Fn*)(*(unsigned int*)g_16f89d0 + 0x5c))(g_16f89d0, m_width, m_height, 1, 2,
+		if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height, 1, 2,
 		                                                  m_format, 0, &m_d3dTexture, 0) < 0)
 			return 0;
 		D3D9AddToUnmanagedList();
@@ -833,7 +833,7 @@ int Raster_s011e_fb60::D3D9Create()
 		{
 			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
 			                             unsigned int, int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)g_16f89d0 + 0x5c))(g_16f89d0, m_width, m_height,
+			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height,
 			        m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
 		}
@@ -841,7 +841,7 @@ int Raster_s011e_fb60::D3D9Create()
 		{
 			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
 			                             unsigned int, unsigned int, int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)g_16f89d0 + 0x60))(g_16f89d0, m_width, m_width,
+			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x60))(((void*)g_d3dDevice), m_width, m_width,
 			        (unsigned int)m_typeParts.m_typeHigh, m_numMipLevels, usage, m_format, pool,
 			        &m_d3dTexture, 0) < 0)
 				return 0;
@@ -850,7 +850,7 @@ int Raster_s011e_fb60::D3D9Create()
 		{
 			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
 			                             int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)g_16f89d0 + 0x64))(g_16f89d0, m_width, m_numMipLevels,
+			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x64))(((void*)g_d3dDevice), m_width, m_numMipLevels,
 			        usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
 		}
@@ -876,7 +876,7 @@ struct D3DObject
 };
 
 // @ 0x011eff60
-void Raster_s011e_fb60::D3D9ReleaseResources()
+void RasterReceiver::D3D9ReleaseResources()
 {
 	if (m_d3dTexture != 0)
 	{
@@ -930,7 +930,7 @@ void Raster_s011e_fb60::D3D9ReleaseResources()
 // @ 0x011f00a0
 // Walks the unmanaged list and re-creates the D3D9 object of every raster that lost it, then
 // re-binds the sampler stages that point at those rasters.
-void Raster_s011e_fb60::D3D9RestoreResources()
+void RasterReceiver::D3D9RestoreResources()
 {
 	typedef long (__stdcall *Fn0)(void*);
 	typedef long (__stdcall *FnRT)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
@@ -939,7 +939,7 @@ void Raster_s011e_fb60::D3D9RestoreResources()
 	typedef long (__stdcall *FnBackBuf)(void*, unsigned int, unsigned int, void**);
 	typedef long (__stdcall *FnSetTex)(void*, unsigned int, void*);
 
-	for (Raster_s011e_fb60* it = g_16f5c0c; it != 0; it = it->m_nextParent)
+	for (RasterReceiver* it = g_16f5c0c; it != 0; it = it->m_nextParent)
 	{
 		if (it->m_d3dTexture != 0)
 			continue;
@@ -955,8 +955,8 @@ void Raster_s011e_fb60::D3D9RestoreResources()
 			}
 			else
 			{
-				(*(Fn0*)(*(unsigned int*)g_16f89d0 + 0x14))(g_16f89d0);
-				(*(FnRT*)(*(unsigned int*)g_16f89d0 + 0x74))(g_16f89d0, it->m_width,
+				(*(Fn0*)(*(unsigned int*)((void*)g_d3dDevice) + 0x14))(((void*)g_d3dDevice));
+				(*(FnRT*)(*(unsigned int*)((void*)g_d3dDevice) + 0x74))(((void*)g_d3dDevice), it->m_width,
 					it->m_height, g_16f8bc4, g_16f8bac, g_16f8bb0, 0,
 					&it->m_d3dTexture, 0);
 			}
@@ -972,7 +972,7 @@ void Raster_s011e_fb60::D3D9RestoreResources()
 			pp.EnableAutoDepthStencil = 0;
 
 			void* sc;
-			if ((*(FnSwap*)(*(unsigned int*)g_16f89d0 + 0x34))(g_16f89d0, &pp, &sc) >= 0)
+			if ((*(FnSwap*)(*(unsigned int*)((void*)g_d3dDevice) + 0x34))(((void*)g_d3dDevice), &pp, &sc) >= 0)
 			{
 				it->m_swapChain = sc;
 				void* bb;
@@ -988,7 +988,7 @@ void Raster_s011e_fb60::D3D9RestoreResources()
 
 		for (unsigned int i = 0; i < 0x11; ++i)
 			if (g_16f5c58[i] == it)
-				(*(FnSetTex*)(*(unsigned int*)g_16f89d0 + 0x104))(g_16f89d0, i,
+				(*(FnSetTex*)(*(unsigned int*)((void*)g_d3dDevice) + 0x104))(((void*)g_d3dDevice), i,
 					it->m_d3dTexture);
 	}
 }
@@ -1018,7 +1018,7 @@ ResourceDescriptor_s011f_0220 FUN_011f0220()
 // Copies one mip level of this raster into dst.  The streaming form (m_type bit 0) locks the
 // level and copies it (or its rows one at a time when the locked pitch differs).  The
 // surface/cube form reads the render target back through an offscreen system-memory surface.
-bool Raster_s011e_fb60::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level)
+bool RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level)
 {
 	(void)rowHint;
 
@@ -1102,10 +1102,10 @@ bool Raster_s011e_fb60::FillSpriteTexture(void* dst, unsigned int rowHint, unsig
 		(*(FnDesc*)(*(unsigned int*)surf + 0x30))(surf, &desc);
 
 		void* offscreen = 0;
-		if ((*(FnOff*)(*(unsigned int*)g_16f89d0 + 0x90))(g_16f89d0, m_width, m_height,
+		if ((*(FnOff*)(*(unsigned int*)((void*)g_d3dDevice) + 0x90))(((void*)g_d3dDevice), m_width, m_height,
 		        desc.Format, 2, &offscreen, 0) >= 0)
 		{
-			if ((*(FnGetRT*)(*(unsigned int*)g_16f89d0 + 0x80))(g_16f89d0, surf,
+			if ((*(FnGetRT*)(*(unsigned int*)((void*)g_d3dDevice) + 0x80))(((void*)g_d3dDevice), surf,
 			        offscreen) >= 0)
 			{
 				D3DLockedRect lr;
@@ -1139,7 +1139,7 @@ bool Raster_s011e_fb60::FillSpriteTexture(void* dst, unsigned int rowHint, unsig
 // @ 0x011f06c0
 // Resolves the raster's arena id, creates its D3D9 object and uploads every mip of every cube
 // face from the arena data.  Free function: both parameters arrive on the stack.
-int RasterFixup(Raster_s011e_fb60* x, GraphicsHolder* holder)
+int RasterFixup(RasterReceiver* x, GraphicsHolder* holder)
 {
 	MemoryArena* const arena = holder->m_arena;
 	const unsigned int id = (unsigned int)x->m_window;
@@ -1218,3 +1218,11 @@ int RasterFixup(Raster_s011e_fb60* x, GraphicsHolder* holder)
 }
 
 }}   // namespace rw::graphics
+
+// Globals this file owns
+rw::graphics::RasterReceiver* g_16f5c0c;   // 0x016f5c0c
+namespace rw {
+namespace graphics {
+unsigned int g_16f8bac;   // 0x016f8bac
+unsigned int g_16f8bb0;   // 0x016f8bb0
+}}

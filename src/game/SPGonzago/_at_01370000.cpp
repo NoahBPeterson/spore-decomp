@@ -97,7 +97,7 @@ extern cSPUILayout g_spuiLayout;            // 0x015a51bc
 bool g_spuiLayoutInitialized = false;         // 0x015a51d4
 
 // atexit destructors (addresses in the comments).
-extern void FUN_013c72d0();                            // 0x013c72d0
+extern void f_013c72d0();                            // 0x013c72d0
 extern void FUN_013c75c0();                            // 0x013c75c0
 extern void FUN_013c75d0();                            // 0x013c75d0
 extern void FUN_013c78d0();                            // 0x013c78d0
@@ -259,7 +259,7 @@ void init_15a51bc()
 {
     new (&g_spuiLayout) cSPUILayout();
     g_spuiLayoutInitialized = false;
-    atexit(&FUN_013c72d0);
+    atexit(&f_013c72d0);
 }
 
 // @ 0x01370530
@@ -801,3 +801,76 @@ void FUN_0137ed20() { g_016b3c84 = EA::Hash::FNV1_String8("electric_recharge_vs_
 void FUN_0137fd90() { g_016b4548 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0137fdb0
 void FUN_0137fdb0() { g_016b454c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// Globals this file owns
+cSPUILayout g_spuiLayout;   // 0x015a51bc
+unsigned int g_016ac1d0;   // 0x016ac1d0
+unsigned int g_016ac1d4;   // 0x016ac1d4
+char g_16ad4b0[44];   // 0x016ad4b0
+char g_16b0be4[44];   // 0x016b0be4
+float gRadiusCb;   // 0x016b3c38
+unsigned int g_016b3c84;   // 0x016b3c84
+unsigned int g_016b4548;   // 0x016b4548
+unsigned int g_016b454c;   // 0x016b454c
+extern "C" unsigned char g_016accd4[4] = {0};   // 0x016accd4
+extern "C" unsigned char g_016accd8[4] = {0};   // 0x016accd8
+extern "C" unsigned char g_016accdc[4] = {0};   // 0x016accdc
+extern "C" unsigned char g_016acce0[4] = {0};   // 0x016acce0
+extern "C" unsigned char g_016acce4[4] = {0};   // 0x016acce4
+extern "C" unsigned char g_016acce8[4] = {0};   // 0x016acce8
+extern "C" unsigned char g_016accec[4] = {0};   // 0x016accec
+extern "C" unsigned char g_016accf0[4] = {0};   // 0x016accf0
+extern "C" unsigned char g_016accf4[4] = {0};   // 0x016accf4
+extern "C" unsigned char g_016accf8[4] = {0};   // 0x016accf8
+extern "C" unsigned char g_016accfc[4] = {0};   // 0x016accfc
+extern "C" unsigned char g_016acd00[4] = {0};   // 0x016acd00
+extern "C" unsigned char g_016acd04[4] = {0};   // 0x016acd04
+extern "C" unsigned char g_016acd08[4] = {0};   // 0x016acd08
+extern "C" unsigned char g_016acd0c[4] = {0};   // 0x016acd0c
+extern "C" unsigned char g_016acd10[4] = {0};   // 0x016acd10
+extern "C" unsigned char g_016acd14[4] = {0};   // 0x016acd14
+extern "C" unsigned char g_016acd18[4] = {0};   // 0x016acd18
+extern "C" unsigned char g_016acd1c[4] = {0};   // 0x016acd1c
+extern "C" unsigned char g_016acd20[4] = {0};   // 0x016acd20
+extern "C" unsigned char g_016acd24[4] = {0};   // 0x016acd24
+extern "C" unsigned char g_016acd28[4] = {0};   // 0x016acd28
+extern "C" unsigned char g_016acd2c[4] = {0};   // 0x016acd2c
+extern "C" unsigned char g_016acd30[4] = {0};   // 0x016acd30
+extern "C" unsigned char g_016acd34[4] = {0};   // 0x016acd34
+extern "C" unsigned char g_016acd38[4] = {0};   // 0x016acd38
+extern "C" unsigned char g_016acd3c[4] = {0};   // 0x016acd3c
+extern "C" unsigned char g_016acd40[4] = {0};   // 0x016acd40
+extern "C" unsigned char g_016acd44[4] = {0};   // 0x016acd44
+extern "C" unsigned char g_016acd48[4] = {0};   // 0x016acd48
+extern "C" unsigned char g_016acd4c[4] = {0};   // 0x016acd4c
+extern "C" unsigned char g_016acd50[4] = {0};   // 0x016acd50
+extern "C" unsigned char g_016acd54[4] = {0};   // 0x016acd54
+extern "C" unsigned char g_016acd58[4] = {0};   // 0x016acd58
+extern "C" unsigned char g_016acd5c[4] = {0};   // 0x016acd5c
+extern "C" unsigned char g_016acd60[4] = {0};   // 0x016acd60
+extern "C" unsigned char g_016acd64[4] = {0};   // 0x016acd64
+extern "C" unsigned char g_016acd68[4] = {0};   // 0x016acd68
+extern "C" unsigned char g_016acd6c[4] = {0};   // 0x016acd6c
+extern "C" unsigned char g_016acd70[4] = {0};   // 0x016acd70
+extern "C" unsigned char g_016acd84[4] = {0};   // 0x016acd84
+extern "C" unsigned char g_016acd88[4] = {0};   // 0x016acd88
+extern "C" unsigned char g_016acd8c[4] = {0};   // 0x016acd8c
+extern "C" unsigned char g_016acd94[4] = {0};   // 0x016acd94
+extern "C" unsigned char g_016acd98[4] = {0};   // 0x016acd98
+extern "C" unsigned char g_016acd9c[4] = {0};   // 0x016acd9c
+extern "C" unsigned char g_016acda4[4] = {0};   // 0x016acda4
+extern "C" unsigned char g_016acda8[4] = {0};   // 0x016acda8
+extern "C" unsigned char g_016acdac[4] = {0};   // 0x016acdac
+extern "C" unsigned char g_016acdb4[4] = {0};   // 0x016acdb4
+extern "C" unsigned char g_016acdb8[4] = {0};   // 0x016acdb8
+extern "C" unsigned char g_016acdbc[4] = {0};   // 0x016acdbc
+extern "C" unsigned char g_016acdc4[4] = {0};   // 0x016acdc4
+extern "C" unsigned char g_016acdc8[4] = {0};   // 0x016acdc8
+extern "C" unsigned char g_016acdcc[4] = {0};   // 0x016acdcc
+extern "C" unsigned char g_016acf20[4] = {0};   // 0x016acf20
+extern "C" unsigned char g_016acf24[4] = {0};   // 0x016acf24
+extern "C" unsigned char g_016acf28[4] = {0};   // 0x016acf28
+extern "C" unsigned char g_016acf40[4] = {0};   // 0x016acf40
+extern "C" unsigned char g_016acf44[4] = {0};   // 0x016acf44
+extern "C" unsigned char g_016acf48[4] = {0};   // 0x016acf48
+extern "C" unsigned char g_016acf4c[4] = {0};   // 0x016acf4c

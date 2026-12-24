@@ -14,6 +14,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 #ifndef S00946DC0_H
 #endif
 #include <intrin.h>
+struct EasyString8 { ~EasyString8(); };
 namespace EA { namespace Internet { unsigned int WeekdayStringToInteger(char const*, bool); } }  // 0x00947480
 
 // ---- items of slice s00946dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -58,7 +59,6 @@ struct StrStub {
 }
 namespace eastl {
 struct StrDtor {
-    void Destroy();                              // 0x00530670
 };
 inline void StrStubRelease(StrStub* s) {
     if (s->mpCapacity - s->mpBegin > 1 && s->mpBegin)
@@ -163,10 +163,10 @@ int GetDateTypeFromString(const eastl::StrStub* s)
                     tmp.mpBegin[0xb] = ' ';
                     tmp.mpBegin[7] = ' ';
                     if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5]) != 6) {
-                        ((eastl::StrDtor*)&tmp)->Destroy();
+((EasyString8*)((eastl::StrDtor*)&tmp))->~EasyString8();
                         return 0;
                     }
-                    ((eastl::StrDtor*)&tmp)->Destroy();
+((EasyString8*)((eastl::StrDtor*)&tmp))->~EasyString8();
                 }
                 return 1;
             }
@@ -293,7 +293,7 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
             *hour = atoi(b[4]);
             *min = atoi(b[5]);
             *sec = atoi(b[6]);
-            ((eastl::StrDtor*)&tmp)->Destroy();
+((EasyString8*)((eastl::StrDtor*)&tmp))->~EasyString8();
             return true;
         }
         if (type == 4) {
@@ -332,7 +332,7 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
                 }
                 *yday = kMonthDayOffset[*month] + leap + 1 + *day;
             }
-            ((eastl::StrDtor*)&tmp)->Destroy();
+((EasyString8*)((eastl::StrDtor*)&tmp))->~EasyString8();
             return true;
         }
     } while (0);

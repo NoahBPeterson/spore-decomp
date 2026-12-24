@@ -2,7 +2,7 @@
 #include "EA/Variant.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
-#include <string.h>
+#include <String.h>
 struct cArguments {  // defined in Spui/_at_00837820.cpp
     bool HasArgument(char const*);  // 0x00837ee0
 };
@@ -164,7 +164,7 @@ public:
 }
 }
 namespace EA {
-struct Variant_s0054_2980 {
+struct VariantE {
     struct Generic { unsigned int mData[4]; };
     struct Pointer { const void* mpData; unsigned int mnSize; unsigned int mnCount; };
     enum { kFlagUnsized = 2, kFlagAllocated = 4, kFlagNoCopy = 8, kFlagPointer = 0x30 };
@@ -177,21 +177,21 @@ struct Variant_s0054_2980 {
     unsigned short mFlags;          // +0x10
     unsigned short mTypeId;         // +0x12
 
-    Variant_s0054_2980() : mFlags(0), mTypeId(0) {}
-    ~Variant_s0054_2980() {
+    VariantE() : mFlags(0), mTypeId(0) {}
+    ~VariantE() {
         if (mFlags & kFlagAllocated)
             ((EA::Variant*)this)->Destruct(false);  // 0x0093db80 (EA::Variant::Destruct)
     }
-    Variant_s0054_2980& operator=(const Variant_s0054_2980& x);                          // 0x00542b80
-    template <typename T> Variant_s0054_2980& operator=(const T& x);        // 0x00422eb0 <int>, 0x00428060 <float>
-    void Construct(const Variant_s0054_2980& x, unsigned short flags);  // 0x0093dd80 (EA::Variant::Construct)
+    VariantE& operator=(const VariantE& x);                          // 0x00542b80
+    template <typename T> VariantE& operator=(const T& x);        // 0x00422eb0 <int>, 0x00428060 <float>
+    void Construct(const VariantE& x, unsigned short flags);  // 0x0093dd80 (EA::Variant::Construct)
     void Construct(unsigned short typeId, unsigned short flags, const void* pData, unsigned int nSize,
                    unsigned int nCount);                           // 0x0093dd80
 };
 }
 namespace EA {
 struct VariantCopyAssign {
-    Variant_s0054_2980& Assign(const Variant_s0054_2980& x);                              // 0x00542b80
+    VariantE& Assign(const VariantE& x);                              // 0x00542b80
 };
 }
 namespace SP {
@@ -207,7 +207,7 @@ namespace Feed {
 struct Link {
     string16 mName;                 // +0x00
     string16 mType;                 // +0x10
-    EA::Variant_s0054_2980 mValue;             // +0x20
+    EA::VariantE mValue;             // +0x20
 };
 }
 }
@@ -363,7 +363,7 @@ public:
 };
 }
 namespace eastl {
-class string {
+struct String {
 public:
   typedef unsigned int size_type;
 
@@ -372,16 +372,16 @@ public:
   char* mpCapacity;
   allocator_s00b1_c8d0 mAllocator;
 
-  string() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
-  string(const char* p, const allocator_s00b1_c8d0& a = allocator_s00b1_c8d0("EASTL basic_string")) : mAllocator(a) { RangeInitialize(p); }
-  ~string() { DeallocateSelf(); }
+  String() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+  String(const char* p, const allocator_s00b1_c8d0& a = allocator_s00b1_c8d0("EASTL basic_string")) : mAllocator(a) { RangeInitialize(p); }
+  ~String() { DeallocateSelf(); }
 
   const char* c_str() const { return mpBegin; }
 
-  string& assign(const char* pBegin, const char* pEnd);  // 0x00454cb0
-  string& assign(const char* p) { return assign(p, p + strlen(p)); }
+  String& assign(const char* pBegin, const char* pEnd);  // 0x00454cb0
+  String& assign(const char* p) { return assign(p, p + strlen(p)); }
 
-  string& operator=(const string& x) {
+  String& operator=(const String& x) {
     if (this != &x) assign(x.mpBegin, x.mpEnd);
     return *this;
   }
@@ -429,7 +429,7 @@ public:
 };
 }
 namespace eastl {
-bool operator==(const string& a, const char* p);  // 0x00555020
+bool operator==(const String& a, const char* p);  // 0x00555020
 }
 namespace EA {
 namespace ArgScript {
@@ -495,10 +495,10 @@ struct RBNodeBase {
   RBNodeBase* mpNodeParent;
   char mColor;
 };
-struct StringIntPair {  // eastl::pair<const eastl::string, int>
-  const eastl::string first;
+struct StringIntPair {  // eastl::pair<const eastl::String, int>
+  const eastl::String first;
   int second;
-  StringIntPair(const eastl::string& a, const int& b);  // 0x006a3f40
+  StringIntPair(const eastl::String& a, const int& b);  // 0x006a3f40
 };
 struct StringIntNode : RBNodeBase {
   StringIntPair mValue;  // +0x10
@@ -524,10 +524,10 @@ struct StringIntMap {
     it.mpNode = (StringIntNode*)&mAnchor;
     return it;
   }
-  iterator find(const eastl::string& key);                                                // 0x00b20930
+  iterator find(const eastl::String& key);                                                // 0x00b20930
   insert_return_type DoInsertValue(const StringIntPair& value, eastl::true_type);           // 0x00b1aba0
   insert_return_type insert(const StringIntPair& value) { return DoInsertValue(value, eastl::true_type()); }
-  int& operator[](const eastl::string& key);                                              // 0x00b1c220
+  int& operator[](const eastl::String& key);                                              // 0x00b1c220
 };
 extern StringIntMap gMessageNames;  // 0x015682ec
 extern StringIntMap gMenuNames;     // 0x015680cc
@@ -536,14 +536,14 @@ struct StateTable {  // state-name container searched by FindState
   uint32_t mData[4];
 };
 int __cdecl FindState(StateTable* states, const char* name);  // 0x00b19b10
-int __cdecl GetEventType(const eastl::string& s);             // 0x00b19a90
-int __cdecl GetEventMessage(const eastl::string& s);          // 0x00b1a250
-int __cdecl GetEventKey(const eastl::string& s);              // 0x00b19ef0
-int __cdecl GetKeyModifier(const eastl::string& s);           // 0x00b19a50
-int __cdecl GetObjectType(const eastl::string& s);            // 0x00b1a290
-int __cdecl GetObjectFlag(const eastl::string& s);            // 0x00b19ad0
+int __cdecl GetEventType(const eastl::String& s);             // 0x00b19a90
+int __cdecl GetEventMessage(const eastl::String& s);          // 0x00b1a250
+int __cdecl GetEventKey(const eastl::String& s);              // 0x00b19ef0
+int __cdecl GetKeyModifier(const eastl::String& s);           // 0x00b19a50
+namespace port_00b1a290 { int __cdecl GetObjectType(const eastl::String& s); } using ::port_00b1a290::GetObjectType;            // 0x00b1a290
+int __cdecl GetObjectFlag(const eastl::String& s);            // 0x00b19ad0
 struct Transition {          // 0x38 bytes
-  eastl::string mComment;    // +0x00
+  eastl::String mComment;    // +0x00
   int mToState;              // +0x10
   int mObjectFlags;          // +0x14
   int mMessageParam;         // +0x18
@@ -649,7 +649,7 @@ public:
   void DeclareState(int index, const char* name);    // 0x00b1c080
   void AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object, int objectFlags,
                      int messageId, int messageParam, int toState, int longMouseMove,
-                     const eastl::string& comment, int stackOp);  // 0x00b1c8d0
+                     const eastl::String& comment, int stackOp);  // 0x00b1c8d0
   void ResetAndLoad(const char* name);               // 0x00b1caa0
   void SetTransitions(const Transitions* pTransitions, int a, int b);  // 0x00b1cc00
 
@@ -660,7 +660,7 @@ public:
   int m60;                      // +0x60
   int m64;                      // +0x64
   uint32_t pad68[0x1d];         // +0x68
-  eastl::string mName;          // +0xdc
+  eastl::String mName;          // +0xdc
   uint32_t padEc[4];            // +0xec
   uint32_t* mPendingBegin;      // +0xfc
   uint32_t* mPendingEnd;        // +0x100
@@ -688,7 +688,7 @@ namespace SP { namespace Feed {
 void AtomParser_s0054_2980::EndLink()
 {
     if (mpCurLink) {
-        ((EA::VariantCopyAssign*)&mpCurLink->mValue)->Assign(EA::Variant_s0054_2980());
+        ((EA::VariantCopyAssign*)&mpCurLink->mValue)->Assign(EA::VariantE());
         if (wcscmp(mpCurLink->mType.c_str(), L"int") == 0) {
             int value;
             if (swscanf(mCharacterData.c_str(), L"%d", &value) == 1)
@@ -721,7 +721,7 @@ EA::Variant & EA::Variant::operator=(EA::Variant const & x)
 
 // @ 0x00542c30
 namespace EA {
-void Variant_s0054_2980::Construct(const Variant_s0054_2980& x, unsigned short flags)
+void VariantE::Construct(const VariantE& x, unsigned short flags)
 {
     if (x.mFlags & kFlagPointer)
         Construct(x.mTypeId, x.mFlags | flags, x.mPointer.mpData, x.mPointer.mnSize, x.mPointer.mnCount);
@@ -736,20 +736,20 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
   int numArgs = ((EA::ArgScript::cArguments*)&args)->NumArguments();
   if (numArgs <= 0) return;
 
-  eastl::string command(args[0]);
+  eastl::String command(args[0]);
 
   if ((command == "IncludeMachine") && (numArgs > 1)) LoadStateMachine(args[1]);
 
   if (command == "DeclareState") {
     if (numArgs > 1) {
-      eastl::string name(args[1]);
+      eastl::String name(args[1]);
       DeclareState(gNextStateIndex, name.c_str());
       ++gNextStateIndex;
     }
   } else if (command == "DeclareMessage") {
     if (numArgs > 2) {
       int id = gScriptParser->ParseInt(args[2]);
-      eastl::string name(args[1]);
+      eastl::String name(args[1]);
       gMessageNames.insert(StringIntPair(name, id));
     }
   } else if (command == "DeclareMenu") {
@@ -767,7 +767,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     p = args.OptionArguments("FromState", 1);
     if (p) fromState = FindState(&mpInfo->mStates, p[0]);
 
-    eastl::string comment;
+    eastl::String comment;
     p = args.OptionArguments("Comment", 1);
     if (p) comment.assign(p[0]);
 
@@ -780,10 +780,10 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     p = args.OptionArguments("Event", &count, 1, 2);
     int eventMessage = 0;
     if (p) {
-      eastl::string eventName(p[0]);
+      eastl::String eventName(p[0]);
       eventType = GetEventType(eventName);
       if (count > 1) {
-        eastl::string valueName(p[1]);
+        eastl::String valueName(p[1]);
         if (eventType == 9)
           eventValue = eventMessage = GetEventMessage(valueName);
         else
@@ -796,7 +796,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     if (p) {
       do {
         --count;
-        eastl::string modName(p[count]);
+        eastl::String modName(p[count]);
         keyMod |= GetKeyModifier(modName);
       } while (count > 0);
     }
@@ -804,7 +804,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     int object = -1;
     p = args.OptionArguments("Object", 1);
     if (p) {
-      eastl::string objectName(p[0]);
+      eastl::String objectName(p[0]);
       object = GetObjectType(objectName);
     }
 
@@ -812,7 +812,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     p = args.OptionArguments("ObjectFlags", &count, 1, 4);
     if (p) {
       for (int i = 0; i < count; ++i) {
-        eastl::string flagName(p[i]);
+        eastl::String flagName(p[i]);
         objectFlags |= GetObjectFlag(flagName);
       }
     }
@@ -826,7 +826,7 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     bool knownMessage = true;
     p = args.OptionArguments("Message", &count, 1, 2);
     if (p) {
-      eastl::string messageName(p[0]);
+      eastl::String messageName(p[0]);
       StringIntMap::iterator it = gMessageNames.find(messageName);
       if (it == gMessageNames.end()) {
         knownMessage = false;  // unknown message: no transition
@@ -854,3 +854,8 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     }
   }
 }
+
+// Globals this file owns
+StringIntMap gMenuNames;   // 0x015680cc
+StringIntMap gMessageNames;   // 0x015682ec
+int gNextStateIndex;   // 0x0167be94

@@ -1,0 +1,5 @@
+016c7aa4 gpGlobalUI
+013f6b3c kAllocNameUI
+015ad328 gScenarioTutorials
+016065f8 g_bEditorMode
+016c7d90 g_pActiveUIState

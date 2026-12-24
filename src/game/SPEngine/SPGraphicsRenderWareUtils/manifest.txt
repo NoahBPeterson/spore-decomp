@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761280@@YA?AUD1@@H@Z  00761280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761280@@YA?AUResourceDesc8@@H@Z  00761280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_007612c0@@YA?AUD2@@H@Z  007612c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  _VectorDescr  00761650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_007616f0@@YAPAXHH@Z  007616f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -10,7 +10,7 @@
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761500@@YAPAXHHHHPAUKDTreeDesc@@@Z  00761500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761300@@YA?AUD3@@XZ  00761300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761340@@YA?AUD4_s0076@@XZ  00761340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761380@@YAIXZ  00761380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?GetCamera@@YAIXZ  00761380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ?FUN_00761cc0@@YGXPAPAX@Z  00761cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ??0Obj62250@@QAE@PBHPAURefCountedAt8@SP@@@Z  00762250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderWareUtils.cpp  ??1Obj62250@@QAE@XZ  007622e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

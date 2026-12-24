@@ -1,0 +1,12 @@
+{
+  "EA::Random::RandomLinearCongruential": {
+    "decl_overrides": [
+      {
+        "decl": "RandomLinearCongruential(unsigned int)",
+        "replace": "RandomLinearCongruential(unsigned int); RandomLinearCongruential() {}",
+        "evidence": "SP::sMathRandom (0x01601760) lies in zero-initialised data; the definition needs a default constructor that emits no code"
+      }
+    ],
+    "evidence": "SP::sMathRandom (0x01601760) is defined in SPEditors/SPNameGenerator.cpp"
+  }
+}

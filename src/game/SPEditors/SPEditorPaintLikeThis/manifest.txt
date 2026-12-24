@@ -3,9 +3,9 @@
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?OnSelected@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c0c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?OnRollover@cSPEditorPaintLikeThis@SP@@UAEXXZ  005c0c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?OffRollover@cSPEditorPaintLikeThis@SP@@UAEXXZ  005c0c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?OnLeftMouseUp@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c0ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Show@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c0ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?LaunchSporepedia@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c0cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??1cSPPaletteItemUIOneClickPaint_s005c_0c00@SP@@UAE@XZ  005c0e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??1cSPPaletteItemUIOneClickPaint_s005e_e480@SP@@UAE@XZ  005c0e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??0cSPEditorPaintLikeThis_s005c_0c00@SP@@QAE@I@Z  005c0f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??1cSPEditorPaintLikeThis_s005c_0c00@SP@@UAE@XZ  005c1050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Shutdown@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXXZ  005c1130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -15,5 +15,5 @@
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??0cPaletteItemMessage@SP@@QAE@XZ  005c1280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??1cPaletteItemMessage@SP@@UAE@XZ  005c12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?SetModel@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXABUKey_s005c_0c00@ResourceMan@EA@@@Z  005c1570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Init@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXPAVcSPPaletteInfo_s005c_0c00@2@PAVIWindow_s005c_0c00@UTFWin@EA@@HPAX@Z  005c1960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Init@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXPAVcSPPaletteInfo_s005c_0c00@2@PAVIWindow_s005e_e480@UTFWin@EA@@HPAX@Z  005c1960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Cast@cSPPaletteItemUISelectable_s005c6a70@SP@@UBEPAXI@Z  005c6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include <string.h>
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Util { void WriteToBigEndian(void*, unsigned int, int); } }  // 0x0092c2d0
 
@@ -12,11 +13,11 @@ extern "C" int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, 
 extern "C" unsigned short __cdecl _byteswap_ushort(unsigned short);
 extern "C" void __cdecl __stosd(unsigned long*, unsigned long, unsigned);
 extern "C" int   __cdecl ReadBigEndian(void*, int);       // 0x0092c270
-extern "C" void* __cdecl EastlInsert(void*, const void*, unsigned); // 0x011e0744
+
 #pragma intrinsic(_byteswap_ushort)
 #pragma intrinsic(__stosd)
 typedef unsigned short ushort;
-void* __cdecl memset_thunk(void*, int, unsigned);          // 0x011e073e (memset)
+
 int __cdecl Refpack_iCompress(int, int, int, int, int, int);
 void operator delete[](void*);                                      // 0x00f47380
 // ---- items of slice s0092c510 end
@@ -57,7 +58,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
     uint32_t lit = 0;
     uint32_t remain = (uint32_t)(srcLen - 4);
 
-    memset_thunk(hashT, -1, 0x40000);
+    memset(hashT, -1, 0x40000);
     for (;;) {
         if ((int)remain < 0) {
             uint32_t n = lit + 4 + remain;
@@ -67,7 +68,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
                 n -= chunk;
                 if (dst != 0) {
                     *out = (uint8_t)((chunk >> 2) - 0x21);
-                    EastlInsert(out + 1, _Src, chunk);
+                    memcpy(out + 1, _Src, chunk);
                 }
                 _Src += chunk;
                 out += chunk + 1;
@@ -75,7 +76,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
             if (dst != 0) *out = (uint8_t)(n - 4);
             out += 1;
             if (n != 0) {
-                if (dst != 0) EastlInsert(out, _Src, n);
+                if (dst != 0) memcpy(out, _Src, n);
                 out += n;
             }
             return (int)(out - (uint8_t*)dst);
@@ -129,7 +130,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
                     lit -= chunk;
                     if (dst != 0) {
                         *out = (uint8_t)((chunk >> 2) - 0x21);
-                        EastlInsert(out + 1, _Src, chunk);
+                        memcpy(out + 1, _Src, chunk);
                     }
                     _Src += chunk;
                     out += chunk + 1;
@@ -165,7 +166,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
                     }
                 }
                 if (lit != 0) {
-                    if (dst != 0) EastlInsert(out, _Src, lit);
+                    if (dst != 0) memcpy(out, _Src, lit);
                     out += lit;
                 }
                 lit = 0;

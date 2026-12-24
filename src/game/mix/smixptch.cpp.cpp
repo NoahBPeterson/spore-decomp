@@ -8,7 +8,7 @@ using rw::audio::core::System;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_mixvoices;        // 0x016e8174
-extern "C" System* g_system;         // 0x016e61a8
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 extern "C" unsigned char g_16e807c;  // 0x016e807c
 extern "C" unsigned char g_16e7c23;  // 0x016e7c23
 extern "C" char g_strResampleFilter[] = "Resample Filter State";  // 0x014ce7d4
@@ -31,7 +31,7 @@ void MIX_setpitch(int param_1, int param_2)
     if (param_2 > 0x40000)
         param_2 = 0x40000;
     if (*(void**)(v + 0x50) == 0) {
-        char* st = (char*)g_system->Alloc(0x3c, g_strResampleFilter, 0x10, 0);
+        char* st = (char*)rw::audio::core::gSystem->Alloc(0x3c, g_strResampleFilter, 0x10, 0);
         *(void**)(v + 0x50) = st;
         int b = (g_16e807c >= 0x32) ? 1 : 0;
         *(int*)(st + 4) = 0;

@@ -1,4 +1,4 @@
-struct string {  // defined in SPGonzago/InteractionAgent.cpp
+struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
     void RangeInitialize(char const*, char const*);  // 0x0047d390
 };
 // Functions near 0x00555b40 whose own source file is not known yet.
@@ -24,7 +24,7 @@ extern "C" void __cdecl FUN_00555b40(int a4, int a8, int a12)
             *(int*)(char*)fb.v_l12 = 0;
             *(int*)((char*)fb.v_l12 + 4) = 0;
             *(int*)((char*)fb.v_l12 + 8) = 0;
-            ((::string*)fb.v_l12)->RangeInitialize((char const*)((unsigned int)(int)*(int*)(char*)a12), (char const*)((unsigned int)(int)*(int*)((char*)a12 + 4)));
+            ((::MapStr*)fb.v_l12)->RangeInitialize((char const*)((unsigned int)(int)*(int*)(char*)a12), (char const*)((unsigned int)(int)*(int*)((char*)a12 + 4)));
             fb.v_l20 = fb.v_l12;
         } else {
             fb.v_l20 = 0;

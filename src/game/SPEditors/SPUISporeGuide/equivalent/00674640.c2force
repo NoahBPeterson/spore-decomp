@@ -1,2 +1,2 @@
 # 0x00674640: c2's choices that make cl 15.00 build retail's bytes from SPUISporeGuide.cpp (tools/c2force/c2force.py)
-scratch ?TranslateToken@Detokenizer_s0067_4640@@QAE_NPB_WAAUTWStr@@@Z t702 eax
+scratch ?TranslateToken@Detokenizer_s0067_4640@@QAE_NPB_WAAUWString@@@Z t702 eax

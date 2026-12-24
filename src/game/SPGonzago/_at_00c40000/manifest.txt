@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00c40000.cpp  ?AddPoint_s00c4_4940@@YAXUcSPVector3@@@Z  00c44940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c40000.cpp  ?AddPoint_s00c44940@@YAXUcSPVector3@@@Z  00c44940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?FUN_00c4bda0@SP@@YIXPAVcSPMissionEradicate@1@HPAX@Z  00c4bda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?ReportEventLate@cSPMissionBiosphere@@QAEXXZ  00c4d830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c40000.cpp  ?ReportEventEarly@cSPMissionBiosphere@@QAEXXZ  00c4d920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

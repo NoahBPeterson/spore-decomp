@@ -11,6 +11,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
+struct BasicString;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm {
 struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
@@ -56,7 +57,7 @@ extern "C" void* __cdecl eastl_vector_insert(void* dst, const void* src, uint32 
 
 // ---- declarations for functions migrated in from slices ----
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-extern "C" char g_13ef094[];                                        // 0x013ef094  GmeRefCount vtable (brush state dtor)
+extern "C" void* const kRefCountBaseVtbl[];
 // s00f49cf0: brush-effect registrar vtables and command-name globals
 extern "C" char kVtblBrushRibbon_s00f49cf0[];       // 0x0148def0
 extern "C" char kVtblBrushIntensity_s00f49cf0[];    // 0x0148df3c
@@ -94,9 +95,8 @@ extern "C" void* g15b09a0;       // 0x015b09a0
 extern "C" void* g15b09a4;       // 0x015b09a4
 extern "C" void* g15b09a8;       // 0x015b09a8
 extern "C" char kGroupBrushCmdVtbl[];     // 0x0148deb0
-void ReadRaw8_s00f4adf0(EA::IO::IStream* s, void* dst, int a, int b);  // 0x0093a800
 void ReadInt32_s00f4adf0(EA::IO::IStream* s, void* dst, int a, int b); // 0x0093a780
-void ReadBool_s00f4adf0(EA::IO::IStream* s, void* dst);                // 0x0093ac80
+namespace EA { namespace IO { void ReadBool8(EA::IO::IStream* s, void* dst); }} using ::EA::IO::ReadBool8;                // 0x0093ac80
 void ReadFloat2_s00f4adf0(EA::IO::IStream* s, void* dst);              // 0x007d27d0
 
 struct BrushString {
@@ -406,9 +406,9 @@ struct cBrushEffectRegistrar_s00f49cf0 : cCommandBase_s00f49cf0 {
 };
 
 // s00f4aaf0: brush-effect command / read helpers
-struct NString_s00f4aaf0 {
+struct BasicString {
     void* mpBegin;  void* mpEnd;  void* mpCapacity;  uint32 mAlloc;
-    void assign(const void* first, const void* last);      // 0x00454cb0
+    BasicString *assign(char const *first, char const *last);      // 0x00454cb0
 };
 struct AppPropsFields_s00f4aaf0 {
     void* vtbl;                  // +0x00
@@ -428,7 +428,7 @@ struct cBrushEffectCommand_s00f4aaf0 : cBrushEffectBase_s00f4aaf0 {
     cTerrainBrushDescription mDesc;  // +0x40
     void* pad148;                    // +0x148
     uint32 pad14c;                   // +0x14c
-    NString_s00f4aaf0 mDescName;     // +0x150
+    BasicString mDescName;     // +0x150
     void Execute(cArguments*);       // 0x00f4aaf0
     void Build(char whenZero);       // 0x00f4abc0
 };
@@ -453,7 +453,7 @@ cTerrainBrushState_s00f48b00::~cTerrainBrushState_s00f48b00()
     ReleaseBlock_s00f48b00(field88);
     ReleaseBlock_s00f48b00(field40);
     ReleaseBlock_s00f48b00(field2c);
-    *(void**)this = (void*)g_13ef094;
+    *(void**)this = (void*)(char*)kRefCountBaseVtbl;
 }
 
 // @ 0x00f48b80
@@ -548,7 +548,7 @@ struct Angles_00f49040 {
 struct DescriptionBase_00f49040 {
     int mnRefCount;   // +0x04
     DescriptionBase_00f49040() : mnRefCount(0) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct BrushDescription_00f49040 : DescriptionBase_00f49040 {
     Point_00f49040 mLocation;   // +0x08
@@ -599,7 +599,7 @@ struct BrushDescription_00f49040 : DescriptionBase_00f49040 {
     int mfc;   // +0xfc
     bool m100;   // +0x100
     BrushDescription_00f49040();
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x00f49040
 BrushDescription_00f49040::BrushDescription_00f49040()
@@ -1167,14 +1167,14 @@ void ReadTerrainBrushDesc(EA::IO::IStream* stream, int, void* obj)
 {
     char* p = (char*)obj;
     stream->Read(p + 0x08, 0x0c);
-    ReadRaw8_s00f4adf0(stream, p + 0x18, 1, 0);
+    EA::IO::ReadUint64(stream, (uint64_t *)(p + 0x18), 1, 0);
     EA::IO::ReadBytes(stream, p + 0x20, 1);
-    ReadBool_s00f4adf0(stream, p + 0x21);
+    ReadBool8(stream, p + 0x21);
     ReadInt32_s00f4adf0(stream, p + 0x24, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0x28, 1, 0);
     ReadFloat2_s00f4adf0(stream, p + 0x2c);
     ReadFloat2_s00f4adf0(stream, p + 0x40);
-    ReadBool_s00f4adf0(stream, p + 0x54);
+    ReadBool8(stream, p + 0x54);
     ReadInt32_s00f4adf0(stream, p + 0x58, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0x5c, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0x60, 1, 0);
@@ -1184,8 +1184,8 @@ void ReadTerrainBrushDesc(EA::IO::IStream* stream, int, void* obj)
     ReadInt32_s00f4adf0(stream, p + 0x74, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0x78, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0x7c, 1, 0);
-    ReadBool_s00f4adf0(stream, p + 0x80);
-    ReadBool_s00f4adf0(stream, p + 0x81);
+    ReadBool8(stream, p + 0x80);
+    ReadBool8(stream, p + 0x81);
     EA::IO::ReadBytes(stream, p + 0x82, 1);
     EA::IO::ReadBytes(stream, p + 0x83, 1);
     ReadInt32_s00f4adf0(stream, p + 0x84, 1, 0);
@@ -1203,13 +1203,13 @@ void ReadTerrainBrushDesc(EA::IO::IStream* stream, int, void* obj)
     EA::IO::ReadBytes(stream, p + 0xc4, 1);
     ReadInt32_s00f4adf0(stream, p + 0xc8, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xcc, 1, 0);
-    ReadBool_s00f4adf0(stream, p + 0xd0);
+    ReadBool8(stream, p + 0xd0);
     stream->Read(p + 0xd4, 0x0c);
     stream->Read(p + 0xe0, 0x0c);
-    ReadBool_s00f4adf0(stream, p + 0xec);
+    ReadBool8(stream, p + 0xec);
     ReadInt32_s00f4adf0(stream, p + 0xf0, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xf4, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xf8, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xfc, 1, 0);
-    ReadBool_s00f4adf0(stream, p + 0x100);
+    ReadBool8(stream, p + 0x100);
 }

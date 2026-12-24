@@ -31,8 +31,8 @@ extern "C" void* FUN_00c6fe00(void* p);                                         
 extern "C" void* FUN_0102f810(void* p);                                                        // 0x0102f810
 extern "C" float FUN_0102f8c0(void* p);                                                        // 0x0102f8c0
 extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
-extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
-extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
+namespace SP { void* GetActivePlanet() throw(); }                                                               // 0x01021260 GetActivePlanet
+namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord() throw(); }                                                               // 0x010212a0 GetActivePlanetRecord
 extern "C" void* FUN_01021370();                                                               // 0x01021370 GetPlayerHomePlanet
 extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0

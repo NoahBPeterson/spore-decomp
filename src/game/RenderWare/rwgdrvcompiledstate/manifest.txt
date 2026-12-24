@@ -1,15 +1,15 @@
 # source  symbol  va  flags /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?EmbeddedState_SetDeviceState@@YAPAXXZ  006e6600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?SetMaterialColor@EmbeddedState@graphics@rw@@QAEXABURwRGBARealTag@@@Z  011eda00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?GetMaterialColor@EmbeddedStateRetail@@QAEPAXXZ  011eda90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?GetDeviceState@EmbeddedStateRetail@@QAEXII@Z  011edab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?GetMaterialColor@EmbeddedStateView@@QAEPAXXZ  011eda90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?GetDeviceState@EmbeddedStateView@@QAEXII@Z  011edab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9SetTransform@EmbeddedState@graphics@rw@@QAEXPBVMatrix44Affine@vpu@math@3@W4MatrixType@563@I@Z  011edc10  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?SetVertexDescriptor@EmbeddedStateRetail@@QAEIXZ  011edcd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?SetVertexDescriptor@EmbeddedStateView@@QAEIXZ  011edcd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9GetShaderData@EmbeddedState@graphics@rw@@QBEPBXG@Z  011edcf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9RenderStateDispatch@CompiledState@graphics@rw@@QBEPBEPBE@Z  011ee2f0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9Palette_Raster_TSS_Samp_Dispatch@CompiledState@graphics@rw@@QBEPBEPBE@Z  011ee380  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?Dispatch@CompiledState@graphics@rw@@QAEXXZ  011ee580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?SetRaster@EmbeddedState@graphics@rw@@QAEXIPBVRaster@23@@Z  011ee6b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9GetTextureStageState@EmbeddedStateRetail@@QAEHH@Z  011ee870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9HasTextureStageState@EmbeddedStateRetail@@QAEXHHH@Z  011eea30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9GetTextureStageState@EmbeddedStateView@@QAEHH@Z  011ee870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?D3D9HasTextureStageState@EmbeddedStateView@@QAEXHHH@Z  011eea30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvcompiledstate.cpp  ?CompiledState_D3D9InitializePair@@YAXPAX0@Z  011ef6f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

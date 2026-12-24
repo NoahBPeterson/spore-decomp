@@ -279,7 +279,6 @@ extern void EnsureDirectoryExists(const wchar_t* dir);           // 0x00932ae0
 extern void ReadExtensionMappingsFromPropFile(uint32_t group, void* db);   // 0x006b2110
 static const float g_13eb95c = 3.0f;                                          // 0x013eb95c
 extern bool CreateDirectorySave(uint32_t id, const wchar_t* a, void* b, void* c);   // 0x006b2620
-extern const wchar_t kEmpty13ec468[];                            // 0x0013ec468
 struct RefVt5 { virtual void AddRef(); virtual void Release(); };
 struct RefA5 { uint32_t pad0; RefVt5 ref; };
 struct RefB5 { virtual void AddRef(); virtual void Release(); };
@@ -395,7 +394,7 @@ void __cdecl operator delete(void*, const char*, int, int, int, int);   // place
 char g_editorMode6 = 0;         // 0x16046d8
 char g_serverMode6 = 1;         // 0x152fbcc
 char g_gfxMode6 = 1;            // 0x152fbcd
-extern const char g_dir13ec468[];  // 0x13ec468
+extern const wchar_t kEmptyString16[];
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 void operator delete[](void* p);   // 0x00f47380
 struct IRef6_s006b_37d0 {
@@ -408,8 +407,6 @@ struct Ref6b { IRef6_s006b_37d0* p; Ref6b() : p(0) {} ~Ref6b() { if (p) p->Relea
 struct cString6 {
   cString6();   // 0x006b5060
   ~cString6();   // 0x006b5240
-  void Load(uint32_t tableId, uint32_t instId, const wchar_t* dflt);   // 0x006b54b0
-  const wchar_t* GetText();   // 0x006b55c0
   char data[8];
 };
 bool CreateDirectorySave(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key);   // 0x006b2620
@@ -970,7 +967,7 @@ extern "C" bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, 
     if (package) {
         LStr_006b3430 path(name);
         ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)(L".package")), (unsigned short const*)((unsigned short const*)(WStrEnd(L".package"))));
-        return cDirectoriesCheat_Execute(id, kEmpty13ec468, path.mpBegin, out);
+        return cDirectoriesCheat_Execute(id, kEmptyString16, path.mpBegin, out);
     }
     return CreateDirectorySave(id, name, out, extra);
 }
@@ -1031,18 +1028,18 @@ void SP_CreateDefaultSaveAreas()
   SaveObj6* s;
   bool ok;
 
-  str.Load(0x19f76d11, 0x5ca8d99, L"Pictures");
-  ok = CreateDirectorySave(0xa0214b, str.GetText(), &out.p, 0x11ac196);
+  ((SP::cString*)&str)->Load(0x19f76d11, 0x5ca8d99, L"Pictures");
+  ok = CreateDirectorySave(0xa0214b, ((SP::cString*)&str)->c_str(), &out.p, 0x11ac196);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x11ac196, s, 0);
-  str.Load(0x19f76d11, 0x5ca8d98, L"Movies");
+  ((SP::cString*)&str)->Load(0x19f76d11, 0x5ca8d98, L"Movies");
   REL6(s);
-  ok = CreateDirectorySave(0xa0214b, str.GetText(), &out.p, 0x11ac197);
+  ok = CreateDirectorySave(0xa0214b, ((SP::cString*)&str)->c_str(), &out.p, 0x11ac197);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x11ac197, s, 0);
-  str.Load(0x19f76d11, 0x5ca8d9a, L"Animations");
+  ((SP::cString*)&str)->Load(0x19f76d11, 0x5ca8d9a, L"Animations");
   REL6(s);
-  ok = CreateDirectorySave(0xa0214b, str.GetText(), &out.p, 0x11ac198);
+  ok = CreateDirectorySave(0xa0214b, ((SP::cString*)&str)->c_str(), &out.p, 0x11ac198);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x11ac198, s, 0);
   REL6(s);
@@ -1097,10 +1094,10 @@ void SP_CreateDefaultSaveAreas()
   } else {
     if (g_appProps6->desc->flag118 == 0) {
       REL6(s);
-      ok = SP_CreatePackageSave(0xa02151, kEmpty13ec468, L"Pollination.package", (IRef6**)&out.p);
+      ok = SP_CreatePackageSave(0xa02151, kEmptyString16, L"Pollination.package", (IRef6**)&out.p);
     } else {
       REL6(s);
-      ok = cDirectoriesCheat_Execute(0xa02151, kEmpty13ec468, L"ServerCache.package", (IRef6**)&out.p);
+      ok = cDirectoriesCheat_Execute(0xa02151, kEmptyString16, L"ServerCache.package", (IRef6**)&out.p);
     }
     s = out.p;
     if (ok) {
@@ -1129,10 +1126,10 @@ void SP_CreateDefaultSaveAreas()
       ok = SP_cAppSystem_CreateHTTPServer(0xa02151, L"GraphicsCache", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3, 0x11ac1ac);
     } else if (((SP::cDirectPropertyList*)g_appProps6)->BoolProp(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
       REL6(s);
-      ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)g_dir13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
+      ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)kEmptyString16, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
     } else {
       REL6(s);
-      ok = OpenPreCommitFile(0xa02151, kEmpty13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
+      ok = OpenPreCommitFile(0xa02151, kEmptyString16, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
     }
   }
   if (ok) SP_RegisterSaveArea(0x11ac1ac, out.p, out2.p);
@@ -1189,3 +1186,6 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
   if (strm) strm->Release();
   return false;
 }
+
+// Globals this file owns
+SaveMap5 g_m5;   // 0x0152fdc4

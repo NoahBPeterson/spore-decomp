@@ -25,6 +25,7 @@
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+struct Der4f;
 void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 int FUN_009033d0(char*, int);  // 0x009033d0
@@ -66,7 +67,7 @@ struct DomElement {
     DomElement*  Parent();                      // 0x00ff0420
 };
 
-struct FixedWString256 {
+}}} struct WideFixedStr {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
@@ -74,8 +75,8 @@ struct FixedWString256 {
     wchar_t* mpPoolBegin;
     wchar_t  mInlineBuffer[256];
 
-    void push_back(wchar_t ch);                 // 0x008e5d10
-};
+    void push_back(unsigned short ch);                 // 0x008e5d10
+}; namespace EA { namespace XHTML { namespace DOM { using ::WideFixedStr;
 
 }  // namespace DOM
 }  // namespace XHTML
@@ -117,9 +118,9 @@ extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHand
 // ---- items of slice s008efad0 end
 
 // ---- items of slice s008e5930 begin (lift source stand-ins by address) ----
-struct C_008e2770 { int FUN_008e2770(unsigned int, unsigned int, unsigned int); };
+struct DocumentExt { Der4f *CreateDer4f(wchar_t const *, int, bool); };
 
-struct C_008e4350 { void FUN_008e4350(unsigned int); };
+struct FormOps { FormOps *FUN_008e4350(FormOps *); };
 
 extern "C" int __cdecl FUN_00904680(...);
 
@@ -133,8 +134,8 @@ extern "C" void __cdecl FUN_008e5930(int a4, int a8)
     t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
     t1006 = (int)((int)(a8));
     t1010 = (int)wcslen((const wchar_t*)(t1006));
-    t1011 = (int)((C_008e2770*)(t1003))->FUN_008e2770((unsigned int)((int)(a8)), (unsigned int)(t1010), (unsigned int)((int)1));
-    ((C_008e4350*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((unsigned int)(t1011));
+    t1011 = (int)((DocumentExt*)(t1003))->CreateDer4f((const wchar_t *)((unsigned int)((int)(a8))), (unsigned int)(t1010), (unsigned int)((int)1));
+    ((FormOps*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((FormOps *)((unsigned int)(t1011)));
     FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
     _ReadWriteBarrier();
     return;
@@ -145,7 +146,7 @@ namespace EA {
 namespace XHTML {
 namespace DOM {
 
-__declspec(noinline) wchar_t LookupStandardHTMLEntity(int entity);              // 0x008e5580
+__declspec(noinline) wchar_t LookupStandardHTMLEntity(wchar_t const *entity);              // 0x008e5580
 void CommentHandler(void* user, const wchar_t* s);                              // 0x008e5930
 extern "C" void Fn8e5980(void* self, short* p, int n) throw(...);                               // 0x008e5980
 
@@ -153,7 +154,7 @@ class XmlParser {
 public:
     void*           mpVtbl;             // +0x000
     Document*       mpDocument;         // +0x004
-    FixedWString256 mTextBuffer;        // +0x008 .. +0x21b
+    WideFixedStr mTextBuffer;        // +0x008 .. +0x21b
     DomElement*     mpCurrentElement;   // +0x21c
     void*           mpExpatParser;      // +0x220
     unsigned char   mbInWhitespace;     // +0x224
@@ -468,7 +469,7 @@ void XmlParser::CharacterDataHandler(XmlParser* parser, wchar_t* data, int count
 void XmlParser::SkippedEntityHandler(XmlParser* parser, int name, unsigned int isparam)
 {
     if (isparam == 0) {
-        wchar_t ch = LookupStandardHTMLEntity(name);
+        wchar_t ch = LookupStandardHTMLEntity((const wchar_t *)name);
         if (ch != 0) {
             parser->AppendCharacterData(&ch, 1);
         }

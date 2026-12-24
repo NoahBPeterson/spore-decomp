@@ -203,16 +203,16 @@ struct WinMgr {
 struct WinProcBase {
   WinProcBase() {}
   ~WinProcBase() {}
-  virtual int AddRef();  // +0x0
-  virtual int Release();  // +0x4
-  virtual void s2(); 
-  virtual void* Cast(unsigned id);  // +0xc
-  virtual void s4(); 
-  virtual unsigned GetEventMask();  // +0x14
-  virtual bool DoMessage(int, void*);  // +0x18
-  virtual bool Init();  // +0x1c
-  virtual void func20h();  // +0x20
-  virtual bool func24h();  // +0x24
+  virtual int AddRef() = 0;  // +0x0
+  virtual int Release() = 0;  // +0x4
+  virtual void s2() = 0; 
+  virtual void* Cast(unsigned id) = 0;  // +0xc
+  virtual void s4() = 0; 
+  virtual unsigned GetEventMask() = 0;  // +0x14
+  virtual bool DoMessage(int, void*) = 0;  // +0x18
+  virtual bool Init() = 0;  // +0x1c
+  virtual void func20h() = 0;  // +0x20
+  virtual bool func24h() = 0;  // +0x24
 };
 typedef UIObj IWindow;
 
@@ -257,10 +257,10 @@ struct ElemVec {
 struct RefCountBase {
   RefCountBase() : mRefCount(0) {}
   ~RefCountBase() {}
-virtual int rc0();
-virtual int rc1();
-virtual int rc2();
-virtual int rc3();
+virtual int rc0() = 0;
+virtual int rc1() = 0;
+virtual int rc2() = 0;
+virtual int rc3() = 0;
   int mRefCount;              // +0x8
 };
 struct CPL : WinProcBase, RefCountBase {
@@ -810,3 +810,5 @@ int cSPUIPropertyLayout::AddRef()
     return next;
 }
 
+// Globals this file owns
+extern "C" float kDefaultFloatValue = 0;   // 0x015d1168

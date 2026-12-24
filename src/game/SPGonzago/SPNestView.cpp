@@ -444,7 +444,7 @@ struct cSpatialObjectView_s00e8_e0d0 : cGameDataView {
 
     cSpatialObjectView_s00e8_e0d0();
     virtual ~cSpatialObjectView_s00e8_e0d0();
-    virtual void HandleSimulationUpdate(void* a, void* b);   // 0xe92ca0
+    virtual void HandleSimulationUpdate(void* a, void* b) = 0;   // 0xe92ca0
     void StartEffect(float scale, int a);                    // 0xc88f?? 0x00c88980
 };
 struct cEggView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {

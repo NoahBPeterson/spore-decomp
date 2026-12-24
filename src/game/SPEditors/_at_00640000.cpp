@@ -13,6 +13,11 @@
 #include "EA/Stopwatch.h"
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Messaging/HandlerHelpers.h"
+namespace SP { namespace W1G2_55 { struct ResKey3; }}
+namespace SP { namespace W1G2_55 {}} unsigned int FindModelPart(SP::W1G2_55::ResKey3 *, unsigned int); namespace SP { namespace W1G2_55 { using ::FindModelPart; }}
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct IItem;
 struct Params;
 struct T12;
@@ -153,42 +158,42 @@ struct cSPUIAssetGridRaw {
 // ---- support for the cXX job-manager helpers (slice s006404f0) -------------
 int FUN_00552300(void* p);   // 0x00552300
 struct cIJobManager_s006412a0 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
-    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08();
-    virtual uint32_t GetType();               // +0x24 (index 9)
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24();
-    virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
-    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34();
-    virtual void v35();
-    virtual bool v36(uint32_t* out);          // +0x90 (index 36)
-    virtual void v37(); virtual void v38(); virtual void v39();
-    virtual void v40(uint32_t a, int b);      // +0xA0 (index 40)
-    virtual void v41(uint32_t a);             // +0xA4 (index 41)
-    virtual void v42();                       // +0xA8 (index 42)
-    virtual void v43(uint32_t a);             // +0xAC (index 43)
+    virtual void v00() = 0; virtual void v01() = 0; virtual void v02() = 0; virtual void v03() = 0; virtual void v04() = 0;
+    virtual void v05() = 0; virtual void v06() = 0; virtual void v07() = 0; virtual void v08() = 0;
+    virtual uint32_t GetType() = 0;               // +0x24 (index 9)
+    virtual void v10() = 0; virtual void v11() = 0; virtual void v12() = 0; virtual void v13() = 0; virtual void v14() = 0;
+    virtual void v15() = 0; virtual void v16() = 0; virtual void v17() = 0; virtual void v18() = 0; virtual void v19() = 0;
+    virtual void v20() = 0; virtual void v21() = 0; virtual void v22() = 0; virtual void v23() = 0; virtual void v24() = 0;
+    virtual void v25() = 0; virtual void v26() = 0; virtual void v27() = 0; virtual void v28() = 0; virtual void v29() = 0;
+    virtual void v30() = 0; virtual void v31() = 0; virtual void v32() = 0; virtual void v33() = 0; virtual void v34() = 0;
+    virtual void v35() = 0;
+    virtual bool v36(uint32_t* out) = 0;          // +0x90 (index 36)
+    virtual void v37() = 0; virtual void v38() = 0; virtual void v39() = 0;
+    virtual void v40(uint32_t a, int b) = 0;      // +0xA0 (index 40)
+    virtual void v41(uint32_t a) = 0;             // +0xA4 (index 41)
+    virtual void v42() = 0;                       // +0xA8 (index 42)
+    virtual void v43(uint32_t a) = 0;             // +0xAC (index 43)
     uint32_t f4;   // +0x04
     uint32_t f8;   // +0x08
     uint32_t fc;   // +0x0C
     ~cIJobManager_s006412a0() {}
 };
 struct cEditorResource_s006412a0 {
-    virtual void e0();
+    virtual void e0() = 0;
     ~cEditorResource_s006412a0() {}
 };
 struct cContentValidationSummarizer_s006412a0 {
-    virtual void s0();
-    virtual void s1();
+    virtual void s0() = 0;
+    virtual void s1() = 0;
     int mRefCount;   // +0x1C
     int mFlags;      // +0x20
     ~cContentValidationSummarizer_s006412a0() {}
 };
-struct cXX_s006412a0 : cIJobManager_s006412a0, cEditorResource_s006412a0, cContentValidationSummarizer_s006412a0 {
+struct cLayerKeyProvider : cIJobManager_s006412a0, cEditorResource_s006412a0, cContentValidationSummarizer_s006412a0 {
     char pad20[0x26 - 0x20];
     uint8_t f26;   // +0x26
-    ~cXX_s006412a0();
-    void FUN_006412c0(uint32_t* src);
+    ~cLayerKeyProvider();
+    void LayerInit(uint32_t* src);
     void FUN_00641340(uint32_t a);
     void FUN_00641360(uint32_t a);
     void FUN_00641380(uint32_t* src, uint32_t a);
@@ -199,10 +204,10 @@ struct cXX_s006412a0 : cIJobManager_s006412a0, cEditorResource_s006412a0, cConte
 };
 
 // @ 0x006412a0
-cXX_s006412a0::~cXX_s006412a0() {}
+cLayerKeyProvider::~cLayerKeyProvider() {}
 
 // @ 0x006412c0
-void cXX_s006412a0::FUN_006412c0(uint32_t* src)
+void cLayerKeyProvider::LayerInit(uint32_t* src)
 {
     if (src[3] != 0) {
         f8 = ((uint32_t*)((uint32_t*)src[3])[3])[1];
@@ -216,13 +221,13 @@ void cXX_s006412a0::FUN_006412c0(uint32_t* src)
 }
 
 // @ 0x00641340
-void cXX_s006412a0::FUN_00641340(uint32_t a) { v40(a, 0); }
+void cLayerKeyProvider::FUN_00641340(uint32_t a) { v40(a, 0); }
 
 // @ 0x00641360
-void cXX_s006412a0::FUN_00641360(uint32_t a) { v40(a, 1); }
+void cLayerKeyProvider::FUN_00641360(uint32_t a) { v40(a, 1); }
 
 // @ 0x00641380
-void cXX_s006412a0::FUN_00641380(uint32_t* src, uint32_t a)
+void cLayerKeyProvider::FUN_00641380(uint32_t* src, uint32_t a)
 {
     f4 = src[0];
     f8 = src[1];
@@ -233,7 +238,7 @@ void cXX_s006412a0::FUN_00641380(uint32_t* src, uint32_t a)
 }
 
 // @ 0x006413d0
-void cXX_s006412a0::FUN_006413d0()
+void cLayerKeyProvider::FUN_006413d0()
 {
     v41(0);
     v42();
@@ -241,7 +246,7 @@ void cXX_s006412a0::FUN_006413d0()
 }
 
 // @ 0x00641410
-char cXX_s006412a0::FUN_00641410()
+char cLayerKeyProvider::FUN_00641410()
 {
     if (GetType() == 0xbcd73e89 || GetType() == 0xb8669ec9 ||
         GetType() == 0x37148141 || GetType() == 0x04f684a4)
@@ -250,13 +255,13 @@ char cXX_s006412a0::FUN_00641410()
 }
 
 // @ 0x00641470
-char cXX_s006412a0::FUN_00641470()
+char cLayerKeyProvider::FUN_00641470()
 {
     return FUN_00552300((char*)this + 4) != 0;
 }
 
 // @ 0x00641490
-char cXX_s006412a0::FUN_00641490()
+char cLayerKeyProvider::FUN_00641490()
 {
     if (FUN_00552300((char*)this + 4) == 2) {
         uint32_t local[2];
@@ -275,13 +280,13 @@ struct ResourceKey {
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
 struct IRefCounted { virtual int AddRef(); virtual int Release(); };
-struct cAssetMetadata_s006414e0 : IRefCounted {
+namespace s0100_b890 { struct cThumbnail : IRefCounted {
     uint64_t* FUN_005507a0();     // 0x005507A0
     uint64_t* FUN_00550840();     // 0x00550840
     uint64_t* FUN_00550860();     // 0x00550860
     uint64_t  FUN_005508a0();     // 0x005508A0
-    bool      FUN_00550970();     // 0x00550970
-};
+    bool      FUN_004c4630();     // 0x00550970
+}; } using ::s0100_b890::cThumbnail;
 template <class T>
 struct AutoRef {
     T* mpObject;
@@ -331,7 +336,7 @@ struct cSPAssetDataOTDB : cSPAssetData_s006414e0 {
     uint32_t mTypeID;            // +8
     uint32_t mKeyGroup;          // +0xC
     uint32_t pad10[3];
-    cAssetMetadata_s006414e0* mMetadata;   // +0x1C
+    cThumbnail* mMetadata;   // +0x1C
     ResourceKey* GetKey(ResourceKey* out);
     int FUN_00641780();
     bool GetMetadataKey(uint64_t* out);
@@ -339,7 +344,7 @@ struct cSPAssetDataOTDB : cSPAssetData_s006414e0 {
     uint64_t FUN_00641870();
     uint64_t FUN_00641890();
     bool FUN_006418b0();
-    int FUN_006418e0();
+    int IsLocalAsset();
 };
 
 // @ 0x006414e0
@@ -407,13 +412,13 @@ bool cSPAssetDataOTDB::FUN_006418b0()
     if (mMetadata) {
         if (mTypeID == 0x3d97a8e4 || mTypeID == 0x04f684a4)
             return false;
-        return mMetadata->FUN_00550970();
+        return mMetadata->FUN_004c4630();
     }
     return false;
 }
 
 // @ 0x006418e0
-int cSPAssetDataOTDB::FUN_006418e0()
+int cSPAssetDataOTDB::IsLocalAsset()
 {
     if (mMetadata) {
         uint64_t v = mMetadata->FUN_005508a0();
@@ -431,35 +436,35 @@ bool GetCreatorTypeEx(const ResourceKey* key)
     spRes = 0;
     ResourceKey k(key->instanceID, 0x30bdee3, key->groupID);
     if (mgr->GetResource(&k, &spRes, 0, 0, 0, 0)) {
-        AutoRef<cAssetMetadata_s006414e0> md;
-        md.mpObject = spRes.mpObject ? (cAssetMetadata_s006414e0*)spRes.mpObject->Cast(0x30bdee3) : 0;
+        AutoRef<cThumbnail> md;
+        md.mpObject = spRes.mpObject ? (cThumbnail*)spRes.mpObject->Cast(0x30bdee3) : 0;
         if (md.mpObject)
             md.mpObject->AddRef();
         md.mpObject->FUN_005507a0();
         uint64_t* p = md.mpObject->FUN_005507a0();
-        if (*p == (uint64_t)-1 && md.mpObject->FUN_00550970())
+        if (*p == (uint64_t)-1 && md.mpObject->FUN_004c4630())
             return true;
     }
     return false;
 }
 
 // ---- support for the timeline-sporepedia card data ------------------------
-struct cColor4 { uint32_t a, b, c, d; };
+struct EditorValidityBits { uint32_t a, b, c, d; };
 struct cRecordList { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; };
 struct cRecordSource : IRefCounted { cRecordList* FUN_005507a0x(); };
-struct cBlueprintB : IRefCounted {
+struct EditorResourceValidity : IRefCounted {
     uint32_t pad[5];
     uint32_t mField18;                                  // +0x18
-    void FUN_004babe0(cColor4* out, int a);             // 0x004BABE0
+    EditorValidityBits *GetValidity(EditorValidityBits *out, bool a);             // 0x004BABE0
 };
 struct TmpVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
     TmpVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~TmpVec() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
-bool FUN_004f5720(cBlueprintB* b, TmpVec* out);
-bool FUN_004f3d60(cColor4 a, cColor4 b);
-extern cColor4 g_15da8e0, g_15dab18, g_15da80c;
+bool FUN_004f5720(EditorResourceValidity* b, TmpVec* out);
+bool FUN_004f3d60(EditorValidityBits a, EditorValidityBits b);
+extern EditorValidityBits g_15da8e0, g_15dab18, g_15da80c;
 void* FUN_0067dea0();
 struct cInfoRec { uint32_t pad; int mValue; };
 struct cInfoMgr { cInfoRec* FUN_007db5e0(uint32_t x); };
@@ -467,21 +472,21 @@ void* operator new[](size_t);
 void operator delete[](void* p);
 
 struct __declspec(novtable) cCardBaseA {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
-    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
-    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void s24(); virtual void s25(); virtual bool Slot68(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
-    virtual bool Slot90(uint32_t* out); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40();
-    virtual void s41(); virtual void s42(); virtual void s43(); virtual void Slot0xb0(IRefCounted* p);
-    virtual void Slot0xb4(uint32_t p);
+    virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0; virtual void s4() = 0; virtual void s5() = 0;
+    virtual void s6() = 0; virtual void s7() = 0; virtual void s8() = 0; virtual void s9() = 0; virtual void s10() = 0; virtual void s11() = 0;
+    virtual void s12() = 0; virtual void s13() = 0; virtual void s14() = 0; virtual void s15() = 0; virtual void s16() = 0; virtual void s17() = 0;
+    virtual void s18() = 0; virtual void s19() = 0; virtual void s20() = 0; virtual void s21() = 0; virtual void s22() = 0; virtual void s23() = 0;
+    virtual void s24() = 0; virtual void s25() = 0; virtual bool Slot68() = 0; virtual void s27() = 0; virtual void s28() = 0; virtual void s29() = 0;
+    virtual void s30() = 0; virtual void s31() = 0; virtual void s32() = 0; virtual void s33() = 0; virtual void s34() = 0; virtual void s35() = 0;
+    virtual bool Slot90(uint32_t* out) = 0; virtual void s37() = 0; virtual void s38() = 0; virtual void s39() = 0; virtual void s40() = 0;
+    virtual void s41() = 0; virtual void s42() = 0; virtual void s43() = 0; virtual void Slot0xb0(IRefCounted* p) = 0;
+    virtual void Slot0xb4(uint32_t p) = 0;
     uint32_t mKey[3];                // +4: instance, type, group
     cCardBaseA() { mKey[0] = 0; mKey[1] = 0; mKey[2] = 0; }
     ~cCardBaseA();                   // 0x006412A0
 };
-struct cCardBaseB { virtual void b0(); };
-struct cCardBaseC { virtual void c0(); uint32_t mC4; cCardBaseC() : mC4(0) {} };
+struct cCardBaseB { virtual void b0() = 0; };
+struct cCardBaseC { virtual void c0() = 0; uint32_t mC4; cCardBaseC() : mC4(0) {} };
 struct FixedVec5 {
     void** mpBegin;       // +0x00
     void** mpEnd;         // +0x04
@@ -636,9 +641,9 @@ void cTimelineSporepediaCardData::FUN_00641e40(bool arg)
     }
 }
 
-struct cThumbOwner { char pad[0x5c]; struct cThumbMgr* pMgr; };
-struct cThumbMgr {
-    bool FUN_00613860(uint32_t type);                                             // 0x00613860
+struct cThumbOwner { char pad[0x5c]; struct cListenerSet* pMgr; };
+struct cListenerSet {
+    bool contains(uint32_t type);                                             // 0x00613860
     bool FUN_00612f50(uint32_t a, uint32_t b, AutoRef<IRefCounted>* out, int c);  // 0x00612F50
 };
 cThumbOwner* FUN_0067cb30();   // 0x0067CB30
@@ -650,9 +655,9 @@ IRefCounted* cTimelineSporepediaCardData::FUN_00641fd0()
         return mRes3c.mpObject;
     uint32_t id[2] = {0xffffffff, 0xffffffff};
     if (Slot90(id)) {
-        cThumbMgr* m = FUN_0067cb30()->pMgr;
+        cListenerSet* m = FUN_0067cb30()->pMgr;
         if (m) {
-            if (m->FUN_00613860(mKey[1])) {
+            if (m->contains(mKey[1])) {
                 AutoRef<IRefCounted> tmp;
                 if (m->FUN_00612f50(id[0], id[1], &tmp, 0))
                     return tmp.mpObject;
@@ -676,20 +681,20 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
 {
     mField2c = 2;
     mVec.clear();
-    AutoRef<cAssetMetadata_s006414e0> aRef;
-    AutoRef<cBlueprintB> bRef;
+    AutoRef<cThumbnail> aRef;
+    AutoRef<EditorResourceValidity> bRef;
     if (res) {
-        aRef.mpObject = (cAssetMetadata_s006414e0*)res->Cast(0x670da17);
+        aRef.mpObject = (cThumbnail*)res->Cast(0x670da17);
         if (aRef.mpObject)
             aRef.mpObject->AddRef();
-        bRef.mpObject = (cBlueprintB*)res->Cast(0x3c609f8);
+        bRef.mpObject = (EditorResourceValidity*)res->Cast(0x3c609f8);
         if (bRef.mpObject)
             bRef.mpObject->AddRef();
         if (!aRef.mpObject) {
             if (bRef.mpObject) {
                 mField28 = bRef.mpObject->mField18;
-                cColor4 col;
-                bRef.mpObject->FUN_004babe0(&col, 1);
+                EditorValidityBits col;
+                bRef.mpObject->GetValidity(&col, 1);
                 mb25 = FUN_004f3d60(col, g_15da8e0);
                 mb24 = FUN_004f3d60(col, g_15dab18);
                 mb26 = FUN_004f3d60(col, g_15da80c);
@@ -731,11 +736,9 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
 }
 
 // ---- support for the editor resource hub (slice s00642530) -----------------
-void* EASTL_allocator_allocate(size_t, const char*, int, int, const char*, int); // 0x00f473a0
-void EASTL_allocator_deallocate(void*); // 0x00f47380
 inline void operator delete(void*, void*) {}
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-static inline void* NodeAlloc(size_t n) { return EASTL_allocator_allocate(n, "Editor", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
+static inline void* NodeAlloc(size_t n) { return operator new[](n, "Editor", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
 struct IRC { virtual void AddRef(); virtual void Release(); };
 struct Key3;
 struct RCObj {
@@ -760,7 +763,7 @@ struct Key3 {
         return b < o.b;
     }
 };
-struct Entry { uint32_t a, b, c, d; };
+struct QueryKey { uint32_t a, b, c, d; };
 namespace eastl {
 eastl::rbtree_node_base* RBTreeIncrement(eastl::rbtree_node_base*);
 void RBTreeErase(eastl::rbtree_node_base*, eastl::rbtree_node_base*);
@@ -796,8 +799,6 @@ struct MsgServer {
     virtual void Send(uint32_t id, void* data, int); virtual void v6(); virtual void v7(); virtual void v8();
     virtual void Register(void* listener, uint32_t id);
 };
-MsgServer* MessageServer();
-uint32_t HashKey(void* h, uint32_t id);
 template <class T> struct VecT {
     T* mpBegin; T* mpEnd; T* mpCap;
     void DoInsertValue(T* pos, const T& v);
@@ -816,7 +817,7 @@ typedef VecT<uint32_t> VecU;
 struct Target { void Set(const void* p); };
 
 // @ 0x642530
-struct Ctl {
+struct CExt_s00ec30e0 {
     char pad0[0x24];
     bool f24, f25, f26;
     char pad1;
@@ -828,7 +829,7 @@ struct Ctl {
     Target tgt;
     void HandleMessage(const uint32_t* m);
 };
-void Ctl::HandleMessage(const uint32_t* m) {
+void CExt_s00ec30e0::HandleMessage(const uint32_t* m) {
     switch (m[0]) {
     case 0x2dc9d1e:
         if (m[1] == 0x2e1a75d) m28 = m[2];
@@ -872,7 +873,7 @@ void Ctl::HandleMessage(const uint32_t* m) {
     }
 }
 
-struct Hub {
+struct GridHelper {
     char pad[0x10];
     bool GetEventIDs(VecU* v);
     void Init();
@@ -886,14 +887,14 @@ struct Hub {
 };
 
 // @ 0x642700
-bool Hub::GetEventIDs(VecU* v) {
+bool GridHelper::GetEventIDs(VecU* v) {
     if (AT(uint32_t, 8) == 0x2b978c46) {
         void* h = &AT(uint32_t, 4);
-        v->push_back(HashKey(h, 0xa426730b));
-        v->push_back(HashKey(h, 0xad56080c));
-        v->push_back(HashKey(h, 0xf71fa311));
-        v->push_back(HashKey(h, 0xbeb528cb));
-        v->push_back(HashKey(h, 0x2db6dad3));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xa426730b));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xad56080c));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xf71fa311));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xbeb528cb));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0x2db6dad3));
         return true;
     }
     return false;
@@ -901,14 +902,14 @@ bool Hub::GetEventIDs(VecU* v) {
 
 // @ 0x642860
 extern void* g_vtbl_13ff74c[];
-struct Reg {
+struct AssetPreview {
     char pad[0x64];
     MsgServer* server; void* sub; void* kind; uint32_t one; uint32_t zero;
     void Init();
 };
-void Reg::Init() {
+void AssetPreview::Init() {
     void* p = this ? (char*)this + 4 : 0;
-    MsgServer* s = MessageServer();
+    MsgServer* s = (MsgServer *)SP::MessageServer();
     server = s;
     sub = p;
     kind = (void*)&g_vtbl_13ff74c;
@@ -925,7 +926,7 @@ RCRef& RCRef::Assign(RCObj* p) {
 }
 
 // @ 0x642910
-int Hub::IsEmpty() {
+int GridHelper::IsEmpty() {
     if (AT(uint32_t, 0x78) == AT(uint32_t, 0x7c) && AT(uint32_t, 0x8c) == (uint32_t)&AT(uint32_t, 0x8c))
         return 1;
     return 0;
@@ -951,38 +952,38 @@ __declspec(noinline) void* __stdcall AllocKVNode(const KV* src) {
 }
 
 // @ 0x642c10
-RCObj* Hub::FindA(uint32_t k) {
+RCObj* GridHelper::FindA(uint32_t k) {
     eastl::rbtree_node_base* n = AT(EvTree, 0x10).find(k).n;
     if (n != (eastl::rbtree_node_base*)&AT(char, 0x14)) return ((EvNode*)n)->val.mp;
     return 0;
 }
 
 // @ 0x642c40
-RCObj* Hub::FindB(uint32_t k) {
+RCObj* GridHelper::FindB(uint32_t k) {
     eastl::rbtree_node_base* n = AT(EvTree, 0x2c).find(k).n;
     if (n != (eastl::rbtree_node_base*)&AT(char, 0x30)) return ((EvNode*)n)->val.mp;
     return 0;
 }
 
-// ---- helpers called by vector<Entry> / rbtree ----
-void MoveUninit(Entry** out, Entry* first, Entry* last, Entry* dest, Entry* extra);
-Entry* CopyBackward(Entry* first, Entry* last, Entry* destEnd);
-void FillRange(Entry* first, Entry* last, const Entry* v);
-void FillN(Entry* dest, uint32_t n, const Entry* v, Entry* extra);
-Entry* UCopy(Entry* first, Entry* last, Entry* dest);
-Entry* CopyRange(Entry* first, Entry* last, Entry* dest);
-struct InsertIter16 { Entry* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+// ---- helpers called by vector<QueryKey> / rbtree ----
+void MoveUninit(QueryKey** out, QueryKey* first, QueryKey* last, QueryKey* dest, QueryKey* extra);
+QueryKey* CopyBackward(QueryKey* first, QueryKey* last, QueryKey* destEnd);
+void FillRange(QueryKey* first, QueryKey* last, const QueryKey* v);
+void FillN(QueryKey* dest, uint32_t n, const QueryKey* v, QueryKey* extra);
+QueryKey* UCopy(QueryKey* first, QueryKey* last, QueryKey* dest);
+QueryKey* CopyRange(QueryKey* first, QueryKey* last, QueryKey* dest);
+struct InsertIter16 { QueryKey* mpCurrent; InsertIter16() : mpCurrent(0) {} };
 struct InsertTag16 {};
-InsertIter16 InsertUninitCopy(const Entry* first, const Entry* last, Entry* dest, InsertTag16);
-void InsertUninitFillN(Entry* dest, unsigned n, const Entry* value, InsertTag16);
-static __forceinline Entry* UninitCopyTail(Entry* first, Entry* last, Entry* dest)
+InsertIter16 InsertUninitCopy(const QueryKey* first, const QueryKey* last, QueryKey* dest, InsertTag16);
+void InsertUninitFillN(QueryKey* dest, unsigned n, const QueryKey* value, InsertTag16);
+static __forceinline QueryKey* UninitCopyTail(QueryKey* first, QueryKey* last, QueryKey* dest)
 {
     InsertTag16 tag;
     const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
     return i.mpCurrent;
 }
-static __forceinline Entry* CopyTail(Entry* first, Entry* last, Entry* dest) { return (Entry*)UCopy(first, last, dest); }
-static __forceinline void UninitFillTail(Entry* dest, unsigned n, const Entry* value)
+static __forceinline QueryKey* CopyTail(QueryKey* first, QueryKey* last, QueryKey* dest) { return (QueryKey*)UCopy(first, last, dest); }
+static __forceinline void UninitFillTail(QueryKey* dest, unsigned n, const QueryKey* value)
 {
     InsertTag16 tag;
     InsertUninitFillN(dest, n, value, tag);
@@ -990,12 +991,12 @@ static __forceinline void UninitFillTail(Entry* dest, unsigned n, const Entry* v
 
 // @ 0x642ec0
 template <>
-void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value) {
+void VecT<QueryKey>::DoInsertValues(QueryKey* position, uint32_t n, const QueryKey& value) {
     if (n <= (unsigned)(mpCap - mpEnd)) {
         if (n > 0) {
-            const Entry temp = value;
+            const QueryKey temp = value;
             const unsigned nExtra = (unsigned)(mpEnd - position);
-            Entry* const pEnd = mpEnd;
+            QueryKey* const pEnd = mpEnd;
             if (n < nExtra) {
                 UninitCopyTail(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
@@ -1013,12 +1014,12 @@ void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        Entry* const pNewData = nNewSize ? (Entry*)NodeAlloc(nNewSize * sizeof(Entry)) : 0;
-        Entry* pNewEnd = CopyTail(mpBegin, position, pNewData);
+        QueryKey* const pNewData = nNewSize ? (QueryKey*)NodeAlloc(nNewSize * sizeof(QueryKey)) : 0;
+        QueryKey* pNewEnd = CopyTail(mpBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((const int*)mpBegin)[-1] != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCap = pNewData + nNewSize;
@@ -1026,7 +1027,7 @@ void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value
 }
 
 // @ 0x643060
-int Hub::PendingCount() {
+int GridHelper::PendingCount() {
     int n = 0;
     for (uint32_t* p = (uint32_t*)AT(uint32_t, 0x8c); p != &AT(uint32_t, 0x8c); p = (uint32_t*)*p) ++n;
     return n;
@@ -1038,7 +1039,7 @@ void KTree::erase(Iter* out, KNode* n) {
     eastl::rbtree_node_base* nx = eastl::RBTreeIncrement(n);
     eastl::RBTreeErase(n, &anchor);
     if (n->val.mp) n->val.mp->Release();
-    EASTL_allocator_deallocate(n);
+    operator delete[](n);
     out->n = nx;
 }
 
@@ -1082,7 +1083,7 @@ struct HubB {
 };
 
 // @ 0x006435e0
-void Hub::Remove(const Key3* k) {
+void GridHelper::Remove(const Key3* k) {
     KTree& t = AT(KTree, 0x48);
     Iter it = t.find(*k);
     if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
@@ -1107,15 +1108,15 @@ void Hub::Remove(const Key3* k) {
             return;
         }
     }
-    VecT<Entry>& v = AT(VecT<Entry>, 0x78);
-    Entry* e = v.mpBegin;
-    Entry* end = v.mpEnd;
+    VecT<QueryKey>& v = AT(VecT<QueryKey>, 0x78);
+    QueryKey* e = v.mpBegin;
+    QueryKey* end = v.mpEnd;
     if (e != end) {
         while (e->a != k->a || e->b != k->b || e->c != k->c) {
             e = e + 1;
             if (e == end) return;
         }
-        Entry* src = e + 1;
+        QueryKey* src = e + 1;
         if (src < end) {
             do { *e = *src; ++src; ++e; } while (src != end);
         }
@@ -1123,7 +1124,7 @@ void Hub::Remove(const Key3* k) {
     }
 }
 
-template struct VecT<Entry>;
+template struct VecT<QueryKey>;
 
 struct Hub2 {
     char pad[0xa2c];
@@ -1289,7 +1290,7 @@ struct ItemList {
     }
     void clear() { erase(mpBegin, mpEnd); }
 };
-struct Hub {
+struct GridHelper {
     int         mnData00[18];
     ObjectMap   mObjects;           // +0x48
     int         mnData60[6];
@@ -1347,19 +1348,18 @@ extern "C" char g_13ef094[];
 extern "C" char g_13ff7fc[];
 extern "C" char g_13ff800[];
 
-void RemoveHandler(void* obj, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00571db0
-Entry* UMoveEntries(Entry* first, Entry* last, Entry* dest);                      // FUN_00c7ea30
-void UMoveExtra(Entry** out, Entry* first, Entry* last, Entry* dest, uint32_t extra);// FUN_007f1890
-Entry* CopyEntries(Entry* first, Entry* last, Entry* dest);                       // FUN_00705250
+QueryKey* UCopy(QueryKey* first, QueryKey* last, QueryKey* dest);                      // FUN_00c7ea30
+void UMoveExtra(QueryKey** out, QueryKey* first, QueryKey* last, QueryKey* dest, uint32_t extra);// FUN_007f1890
+QueryKey* CopyEntries(QueryKey* first, QueryKey* last, QueryKey* dest);                       // FUN_00705250
 void* Alloc6(size_t, const char*, int, int, int, int);                            // EASTL_allocator_allocate
 
 struct Profiler_s00644040 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void Begin(); virtual void End(); };
 Profiler_s00644040* GetProfiler();                                                 // FUN_0068f4d0
 
-typedef VecT<Entry> VecE;
-template <> void VecT<Entry>::Reserve(uint32_t n);                       // 0x00642c70
-template <> void VecT<Entry>::DoInsertValue(Entry* pos, const Entry& v); // 0x006431b0
+typedef VecT<QueryKey> VecE;
+template <> void VecT<QueryKey>::Reserve(uint32_t n);                       // 0x00642c70
+template <> void VecT<QueryKey>::DoInsertValue(QueryKey* pos, const QueryKey& v); // 0x006431b0
 struct UUNode : eastl::rbtree_node_base { uint32_t key; uint32_t val; };
 struct MapUU {
     uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
@@ -1369,24 +1369,24 @@ struct MapUU {
 struct HubC { void Clear(); };   // 0x00643940
 
 struct Tag_00643b50 { uint32_t v; Tag_00643b50() {} };
-struct Iter_00643b50 { Entry* p; Iter_00643b50(Entry* x) : p(x) {} };
-Iter_00643b50 UMoveExtra_00643b50(Entry* first, Entry* last, Entry* dest, uint32_t tag); // FUN_007f1890
-static inline Entry* DoUninitCopy_00643b50(Entry* first, Entry* last, Entry* dest, uint32_t tag) {
+struct Iter_00643b50 { QueryKey* p; Iter_00643b50(QueryKey* x) : p(x) {} };
+Iter_00643b50 UMoveExtra_00643b50(QueryKey* first, QueryKey* last, QueryKey* dest, uint32_t tag); // FUN_007f1890
+static inline QueryKey* DoUninitCopy_00643b50(QueryKey* first, QueryKey* last, QueryKey* dest, uint32_t tag) {
     Iter_00643b50 r = UMoveExtra_00643b50(first, last, dest, tag);
     return r.p;
 }
 struct VecBase_00643b50 {
-    Entry* mpBegin; Entry* mpEnd; Entry* mpCap; uint32_t mAlloc[2];
+    QueryKey* mpBegin; QueryKey* mpEnd; QueryKey* mpCap; uint32_t mAlloc[2];
     VecBase_00643b50(uint32_t n, void* alloc);
-    ~VecBase_00643b50() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+    ~VecBase_00643b50() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct VecE_00643b50 : VecBase_00643b50 {
-    VecE_00643b50(const VecT<Entry>& x)
+    VecE_00643b50(const VecT<QueryKey>& x)
         : VecBase_00643b50((uint32_t)(x.mpEnd - x.mpBegin), (char*)&x + 0xc)
     {
         Tag_00643b50 tag;
-        Entry* last = x.mpEnd;
-        Entry* first = x.mpBegin;
+        QueryKey* last = x.mpEnd;
+        QueryKey* first = x.mpBegin;
         uint32_t tv = *(volatile uint32_t*)&tag;
         mpEnd = DoUninitCopy_00643b50(first, last, mpBegin, tv);
     }
@@ -1394,30 +1394,30 @@ struct VecE_00643b50 : VecBase_00643b50 {
 
 // @ 0x00643b50
 template <>
-void VecT<Entry>::set_capacity_impl(uint32_t n) {
+void VecT<QueryKey>::set_capacity_impl(uint32_t n) {
     if ((n == 0xffffffff) || (n <= (uint32_t)(mpEnd - mpBegin))) {
         if (n < (uint32_t)(mpEnd - mpBegin)) resize(n);
         VecE_00643b50 temp(*this);
         swap(*(VecE*)&temp);
     } else {
-        Entry* pNew = n ? (Entry*)NodeAlloc(n * 16) : 0;
-        UMoveEntries(mpBegin, mpEnd, pNew);
-        if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
-        Entry* newEnd = pNew + (mpEnd - mpBegin);
-        Entry* newCap = pNew + n;
+        QueryKey* pNew = n ? (QueryKey*)NodeAlloc(n * 16) : 0;
+        UCopy(mpBegin, mpEnd, pNew);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+        QueryKey* newEnd = pNew + (mpEnd - mpBegin);
+        QueryKey* newCap = pNew + n;
         mpBegin = pNew;
         mpCap = newCap;
         mpEnd = newEnd;
     }
 }
 
-struct Hub3 {
+struct cBrowserConfig {
     char pad[0x10];
-    ~Hub3();
+    ~cBrowserConfig();
     void ClearAll();
     bool Create(uint32_t type, RCObj** out);
     void AddResource(const Key3* key, RCObj* obj);
-    void Request(const Entry* e, char flag);
+    void SetQuery(const QueryKey* e, char flag);
     void Update(VecT<Key3>* out);
     bool Want(const Key3* k);
     void Load(VecT<Key3>* v, char b);
@@ -1426,11 +1426,11 @@ struct Hub3 {
 extern void* const g_vtbl_13ff768; extern void* const g_vtbl_13ff760; extern void* const g_vtbl_13ff750;
 
 // @ 0x00643d30
-void Hub3::ClearAll() {
+void cBrowserConfig::ClearAll() {
     void* h = (void*)AT(uint32_t, 0x64);
     if (h) {
         AT(uint32_t, 0x64) = 0;
-        RemoveHandler(h, AT(uint32_t, 0x68), AT(uint32_t, 0x6c), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)h, (EA::Messaging::IHandler *)(AT(uint32_t, 0x68)), (const unsigned int *)(AT(uint32_t, 0x6c)), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
     }
     EvTree* t0 = &AT(EvTree, 0x10);
     t0->DoNukeSubtree(t0->anchor.mpNodeParent);
@@ -1454,13 +1454,13 @@ struct CardDataObj { CardDataObj* Construct(); };
 typedef RCObj* (*FactoryFn)();
 
 // @ 0x00643db0
-bool Hub3::Create(uint32_t type, RCObj** out) {
+bool cBrowserConfig::Create(uint32_t type, RCObj** out) {
     RCRef ref;
     ref.mp = 0;
     RCObj* p = 0;
     switch (type) {
     case 0x2399be55: case 0x24682294: case 0x2b978c46: case 0x3d97a8e4: case 0x438f6347: case 0x476a98c7: {
-        void* mem = EASTL_allocator_allocate(0x78, "Sporepedia/AssetData/cSPAssetDataOTDB", 0, 0, 0, 0);
+        void* mem = operator new[](0x78, "Sporepedia/AssetData/cSPAssetDataOTDB", 0, 0, 0, 0);
         if (mem) {
             p = (RCObj*)((CardDataObj*)mem)->Construct();
             if (p) p->AddRef();
@@ -1502,7 +1502,7 @@ struct ResourceRef : RCRef {
 
 typedef RCObj* (*ConvertResourceFn)(RCObj* pResource);
 // @ 0x00643e70
-void Hub3::AddResource(const Key3* key, RCObj* obj) {
+void cBrowserConfig::AddResource(const Key3* key, RCObj* obj) {
     if (obj) {
         ResourceRef resource(obj);
         uint32_t type = resource.mp->v9();
@@ -1519,7 +1519,7 @@ void Hub3::AddResource(const Key3* key, RCObj* obj) {
 }
 
 // @ 0x00643f70
-void Hub3::Request(const Entry* e, char flag) {
+void cBrowserConfig::SetQuery(const QueryKey* e, char flag) {
     RCObj* obj = 0;
     if (AT(KTree, 0x48).find(*(const Key3*)e).n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
         Iter it2 = AT(KTree, 0xa14).find(*(const Key3*)e);
@@ -1562,7 +1562,7 @@ static inline void ListPush(PoolList& l, const Key3& k, RCObj* o) {
 }
 
 // @ 0x00644040
-void Hub3::Update(VecT<Key3>* out) {
+void cBrowserConfig::Update(VecT<Key3>* out) {
     int skipped = 0;
     PoolList& l = AT(PoolList, 0x8c);
     LNode* p = l.next;
@@ -1601,7 +1601,7 @@ void Hub3::Update(VecT<Key3>* out) {
     GetProfiler()->Begin();
     VecE& v = AT(VecE, 0x78);
     while (v.mpBegin != v.mpEnd && budget > 0) {
-        Entry* e = v.mpEnd - 1;
+        QueryKey* e = v.mpEnd - 1;
         RCObj* o = 0;
         Create(e->b, &o);
         if (o) {
@@ -1626,7 +1626,7 @@ void Hub3::Update(VecT<Key3>* out) {
 }
 
 // @ 0x006442e0
-bool Hub3::Want(const Key3* k) {
+bool cBrowserConfig::Want(const Key3* k) {
     Iter it = AT(KTree, 0x48).find(*k);
     if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x4c)) return true;
     PoolList& l = AT(PoolList, 0x8c);
@@ -1634,15 +1634,15 @@ bool Hub3::Want(const Key3* k) {
         if (p->val.mp && p->key.a == k->a && p->key.b == k->b && p->key.c == k->c) return true;
     }
     VecE& v = AT(VecE, 0x78);
-    Entry* e = v.mpBegin;
+    QueryKey* e = v.mpBegin;
     if (e != v.mpEnd) {
         do {
             if (e->a == k->a && e->b == k->b && e->c == k->c) {
                 int n = 0;
                 for (LNode* q = l.next; q != (LNode*)&l; q = q->next) ++n;
                 if (n >= 100) {
-                    Entry* d = e;
-                    Entry* s = e + 1;
+                    QueryKey* d = e;
+                    QueryKey* s = e + 1;
                     if (s < v.mpEnd) { do { *d = *s; ++s; ++d; } while (s != v.mpEnd); }
                     v.mpEnd -= 1;
                     v.push_back(*e);
@@ -1667,24 +1667,24 @@ bool Hub3::Want(const Key3* k) {
 }
 
 // @ 0x00644550
-void Hub3::Load(VecT<Key3>* v, char b) {    AT(uint8_t, 0xa10) = 0;
+void cBrowserConfig::Load(VecT<Key3>* v, char b) {    AT(uint8_t, 0xa10) = 0;
     ((HubC*)this)->Clear();
     if (v) {
         if (!b) AT(VecE, 0x78).Reserve((uint32_t)(((char*)v->mpEnd - (char*)v->mpBegin) >> 4));
         else AT(VecE, 0x78).set_capacity_impl(0xffffffff);
         int n = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 4);
         for (int i = 0; i < n; ++i) {
-            Request((Entry*)v->mpBegin + i, b);
+            SetQuery((QueryKey*)v->mpBegin + i, b);
         }
     }}
 
 // @ 0x006445c0
-void Hub3::Load2(VecT<Key3>* src) {
+void cBrowserConfig::Load2(VecT<Key3>* src) {
     VecE tmp;
     tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.mpCap = 0;
     tmp.Reserve((uint32_t)(src->mpEnd - src->mpBegin));
     for (uint32_t i = 0; i < (uint32_t)(src->mpEnd - src->mpBegin); ++i) {
-        Entry e;
+        QueryKey e;
         e.a = src->mpBegin[i].a; e.b = src->mpBegin[i].b; e.c = src->mpBegin[i].c; e.d = 0;
         tmp.push_back(e);
     }
@@ -1693,7 +1693,7 @@ void Hub3::Load2(VecT<Key3>* src) {
     int n = (int)(tmp.mpEnd - tmp.mpBegin);
     VecE& v = AT(VecE, 0x78);
     v.Reserve(n);
-    Entry* e = tmp.mpBegin;
+    QueryKey* e = tmp.mpBegin;
     while (n > 0) {
         Iter it = AT(KTree, 0x48).find(*(Key3*)e);
         if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
@@ -1711,13 +1711,13 @@ void Hub3::Load2(VecT<Key3>* src) {
         (void)0;
     }
     AT(uint8_t, 0xa10) = 1;
-    if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1]) EASTL_allocator_deallocate(tmp.mpBegin);
+    if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1]) operator delete[](tmp.mpBegin);
 }
 
 // @ 0x006448e0
 uint8_t GetFlag() {
     uint8_t b = 0;
-    MessageServer()->Send(0x12a93f05, &b, 0);
+    SP::MessageServer()->MessageSend(0x12a93f05, &b, 0);
     return b;
 }
 

@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?FUN_00838740@@YAXH@Z  00838740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?ParseFloat8@@YAXH@Z  00838740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?StrEqualI@@YA_NPBD0@Z  00838760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?StrNEqualI@@YA_NPBD0I@Z  00838780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?StrEqualI2@@YA_NPAPBDPBD@Z  008387a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -10,9 +10,9 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?CopyEnumSpecFwd@@YAPAURetailEnumSpec@@PAU1@00@Z  00838ff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?CopyBackwardEnumSpecs@@YAPAURetailEnumSpec@@PAU1@00@Z  00839040  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?AddEnumDocs@@YAXPAV?$basic_string@DVallocator@eastl@@@eastl@@PBDPAURetailEnumVec@@H@Z  008393a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@?$SimpleVec@UVec2@@@@QAEXPAUVec2@@ABU2@@Z  008399d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@?$SimpleVec@UFloatPair@@@@QAEXPAUFloatPair@@ABU2@@Z  008399d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DoInsertValue@?$SimpleVec@UVec4@@@@QAEXPAUVec4@@ABU2@@Z  00839ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?push_back@?$SimpleVec@UVec2@@@@QAEXABUVec2@@@Z  00839d80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?push_back@?$SimpleVec@UFloatPair@@@@QAEXABUFloatPair@@@Z  00839d80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?push_back@?$SimpleVec@UVec4@@@@QAEXABUVec4@@@Z  00839dc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?HelpString@cArgumentSpec@ArgScript@EA@@QBEPBDPBDW4tHelpType@23@@Z  0083a2f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?DestroyOptionsRange@@YAPAUcOptionsSpec@ArgScript@EA@@PAU123@00@Z  0083a310  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -24,7 +24,7 @@
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ??0ArgStr@@QAE@ABU0@II@Z  008389f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Find@ArgStr@@QAEHPBDI@Z  00838a60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?AddDocString@@YAXPAV?$basic_string@DVallocator@eastl@@@eastl@@PBDULocalStr@@@Z  008392b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?UninitCopyVec2@@YAPAUVec2@@PAU1@00@Z  00838b90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?UninitCopyVec2@@YAPAUFloatPair@@PAU1@00@Z  00838b90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?Parse@cArgumentSpec@ArgScript@EA@@QAEXPAVcArguments@23@PAVcIParser@23@@Z  0083b9d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ?UninitCopyEnumSpecs@@YAPAURetailEnumSpec@@PAU1@00@Z  00838cd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ArgumentSpec.cpp  ??0OptionsSpecCopy@@QAE@ABU0@@Z  00839e00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

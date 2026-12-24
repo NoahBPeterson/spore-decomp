@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+extern wchar_t gEmptyString16[];
 struct Rec_s00a0_bcf0;
 struct ItemVec_s00a0_bcf0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void DoInsertValues(Rec_s00a0_bcf0*, unsigned int, Rec_s00a0_bcf0 const&);  // 0x00a0be60
@@ -23,7 +24,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsig
 
 // ---- items of slice s00a0d2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-extern wchar_t gEmptyString16[];                                     // 0x01667bac
 struct WideStr {                                                     // DynamicString, 16 bytes
     uint16_t* begin;                                                 // +0x00
     uint16_t* end;                                                   // +0x04

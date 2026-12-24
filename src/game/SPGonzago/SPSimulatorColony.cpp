@@ -3,6 +3,9 @@
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cCombatant.h"
+struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
+namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
+extern char g_cityNounTypeId[];
 struct H_01029b50 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     unsigned int f();  // 0x01029b50
 };
@@ -42,11 +45,11 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 // unnamed retail callees and globals (address in the comment)
 struct VObj;  // forward declaration (full stand-in below)
 struct cLogHolder;  // forward declaration for the noun-filter callback
-extern char g_18c43e8[];    // [0x018c43e8] game-data selection key
+
 extern char g_00cd7d10[];   // [0x00cd7d10] game-data selector
 extern "C" void Fn_00d3d420(cLogHolder*) throw(...);  // 0x00d3d420 noun-filter callback (C linkage)
-extern char g_00acdff0[];   // [0x00acdff0] game-data selector
-extern "C" bool FUN_00b1e500(VObj*, int);  // 0x00b1e500 noun-filter callback (C linkage)
+
+
 extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
 extern void* g_vtbl_cContentValidation;  // [0x013ec458]
 
@@ -293,8 +296,8 @@ void* __thiscall cColonySimulator::scalarDeletingDtor(char flags)
 void __thiscall cColonySimulator::OnTick(int a, int b, int c)
 {
     CNounManagerB* nm = (CNounManagerB*)SP::NounManager();
-    int* vecBase = (int*)nm->GetGameDataVector(g_00cd7d10, (void*)Fn_00d3d420, g_00acdff0,
-                                               (void*)FUN_00b1e500, g_18c43e8);
+    int* vecBase = (int*)nm->GetGameDataVector(g_00cd7d10, (void*)Fn_00d3d420, FUN_00acdff0,
+                                               (void*)IsGameDataType, g_cityNounTypeId);
     int* vec = vecBase + 1;
 
     CCombatTuning* tuning = (CCombatTuning*)GetSpaceCombatTuning();

@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_00688ed0_b.cpp  ?GetPath@cGridProvider@@QAEPAXH@Z  00688ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00688ed0_b.cpp  ?GetPath@cConfigMessage@@QAEPAXH@Z  00688ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

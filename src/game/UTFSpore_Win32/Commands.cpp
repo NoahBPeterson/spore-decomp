@@ -25,6 +25,7 @@ extern void* vtbl_SPSkinPaintDistributeParticles[];
 #pragma intrinsic(strlen)
 
 // ---- items of slice s0083b810 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern wchar_t gEmptyString16[];
 extern void* vtbl_SPSkinPaintClear[];
 extern void* vtbl_SPSkinPaintDistributeParticles[];
 struct cMetaCommandBase {
@@ -35,7 +36,6 @@ struct cMetaCommandBase {
 // ---- items of slice s0083b810 end
 
 // ---- items of slice s0083c900 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gEmptyString[];
 extern void* vtbl_AppProps;   // 0x0141b5e4 (equiv t3)
 typedef unsigned int   uint32;
 static const char g_allocFile[] =
@@ -47,7 +47,7 @@ struct allocator_s0083_c900 { unsigned char pad[4]; };
 namespace eastl {
 struct string8_s0083_c900 {
     char* mpBegin; char* mpEnd; char* mpCapacity; allocator_s0083_c900 mAllocator;
-    string8_s0083_c900() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    string8_s0083_c900() { mpBegin = ((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     void assign(const char* first, const char* last);   // 0x00454cb0
     void assign(const char* p);                         // 0x006a4380
     void RangeInitialize(unsigned n);                   // 0x00475ab0
@@ -115,12 +115,12 @@ struct cIParser_s535880 {
 } }
 
 struct cSPSkinPaintFloodDescription_s535880;
-struct cEffectsParser_s535880 {
+namespace EA { namespace Swarm { struct cEffectsParser_s535880 {
     virtual ~cEffectsParser_s535880();
     unsigned char mData[8];
     cSPSkinPaintFloodDescription_s535880* GetInheritedDescription(const char* const* args, unsigned numArgs, int type);  // 0x00a6f090
     void SetDescription(const char* name, int type, cSPSkinPaintFloodDescription_s535880* desc);  // 0x00a6f9c0
-};
+}; }} using ::EA::Swarm::cEffectsParser_s535880;
 
 struct cSPSkinPaintFloodDescription_s535880 {
     virtual ~cSPSkinPaintFloodDescription_s535880();  // +0x00 vptr
@@ -196,9 +196,11 @@ void cSPSkinPaintFloodEffectBlockCommand_s535880::OnEndBlock(bool cancelled)
 }
 
 // @ 0x0083c750
-extern char g_0141b5ac[];
-struct S_0083c750 { int v; void f(); };
-void S_0083c750::f() { v = (int)g_0141b5ac; }
+namespace EA { namespace ArgScript {
+cCommandBase::~cCommandBase()
+{
+}
+} }
 
 // @ 0x0083c760
 int EA::ArgScript::cCommandBase::Release()
@@ -328,7 +330,7 @@ void* HashFindExprValue(void* self, const char* key)
     while (*p) ++p;
     unsigned len = (unsigned)(p - key) + 1;
     char* buf; char* cap;
-    if (len < 2) { buf = gEmptyString; cap = gEmptyString + 1; }
+    if (len < 2) { buf = ((char*)gEmptyString16); cap = ((char*)gEmptyString16) + 1; }
     else { buf = (char*)operator new[](len, g_allocName, 0, 0, g_allocFile, 0xd1); cap = buf + len; }
     char* end = buf + (p - key);
     for (const char* s = key; s < p; ++s) *buf++ = *s;
@@ -444,17 +446,17 @@ struct FileNotifyHashNode {
 }
 
 namespace port_0083cb70 {
-struct FileNotifyIter_83ff30 {
+} namespace HT_007e2ea0 { struct iterator {
     int node;
     int bucket;
-    FileNotifyIter_83ff30() {}
-    FileNotifyIter_83ff30(int n, int b) : node(n), bucket(b) {}
-};
+    iterator() {}
+    iterator(int n, int b) : node(n), bucket(b) {}
+}; } namespace port_0083cb70 { using ::HT_007e2ea0::iterator;
 }
 
 namespace port_0083cb70 {
 struct FileNotifyPair_83ff30 {
-    FileNotifyIter_83ff30 first;
+    iterator first;
     bool second;
 };
 }
@@ -464,15 +466,15 @@ struct HashTag_83ff30 {};
 }
 
 namespace port_0083cb70 {
-struct HashmapFileNotifyThis_83ff30 {
+struct HT_007e2ea0 {
     int  mPad0;       // +0x00
     int* mpBuckets;   // +0x04
     int  mnBuckets;   // +0x08
-    FileNotifyIter_83ff30 FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
+    iterator FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
     __declspec(noalias) FileNotifyPair_83ff30 FUN_0083c900(const FileNotifyHashNode& value, HashTag_83ff30 tag);  // 0x0083c900 thiscall, ret 0xc
-    FileNotifyIter_83ff30 end() {
+    iterator end() {
         int* b = mpBuckets + mnBuckets;
-        return FileNotifyIter_83ff30(*b, (int)b);
+        return iterator(*b, (int)b);
     }
     FileNotifyPair_83ff30 insert(const FileNotifyHashNode& value) {
         return FUN_0083c900(value, HashTag_83ff30());
@@ -485,9 +487,9 @@ namespace port_0083cb70 {
 int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
 {
     struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
-    HashmapFileNotifyThis_83ff30* m = (HashmapFileNotifyThis_83ff30*)self;
+    HT_007e2ea0* m = (HT_007e2ea0*)self;
     {
-        FileNotifyIter_83ff30 it = m->FUN_007e2ea0((const void*)key);
+        iterator it = m->FUN_007e2ea0((const void*)key);
         if (it.node != m->end().node)
             return it.node + 0x10;
     }
@@ -543,4 +545,22 @@ extern "C" int __fastcall FUN_0083ce20(char* self, int edx_unused, int a4)
     }
     int t1018 = t1003;
     return (int)t1018;
+}
+
+// @ 0x0083c7f0
+void EA::ArgScript::cCommandBase::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState*)
+{
+    mParser = parser;
+}
+
+// The base reference count and help text. Retail has no body of their own for these (identical functions were folded);
+// Release 0x0083c760 counts the same member at +0x8 down.
+int EA::ArgScript::cCommandBase::AddRef()
+{
+    return ++mRefCount;
+}
+
+const char* EA::ArgScript::cCommandBase::Description(EA::ArgScript::tHelpType) const
+{
+    return 0;
 }

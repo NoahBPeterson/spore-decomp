@@ -11,8 +11,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
 #include "Spui/SPUIHelpers.h"
-struct cSPPaletteUI_s005c_ae30 {  // defined in SPEditors/SmallFunctions.cpp
-    int GetCategory(int);  // 0x005cae30
+struct PaletteCtrl {  // defined in SPEditors/SmallFunctions.cpp
+    int GetCategoryUI(int);  // 0x005cae30
 };
 struct UIWindowInterface;
 UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface*);  // 0x008064c0
@@ -166,16 +166,16 @@ struct Vector2 {
 extern "C" IWinButton* SPUIHelpers_SetButtonImages(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent) throw(...);  // 0x00808930
 IWindow_s005c_a070* CreateChildImageWindow(IWindow_s005c_a070* parent);                         // 0x00806370
 class cSPPaletteCategory;
-class cSPPaletteCategoryUI {
+namespace SP { class PaletteHolder {
  public:
   virtual int pvIHandler0();
   virtual int pvIHandler1();
   virtual int AddRef();   // +8
   virtual int Release();  // +0xc
-  cSPPaletteCategoryUI();                                                   // 0x005c3e00
+  PaletteHolder();                                                   // 0x005c3e00
   void Init(cSPPaletteCategory* data, IWindow_s005c_a070* parent, unsigned int arg3);  // 0x005c53c0
   void SetVisibility(bool visible);                                         // 0x005c2960
-};
+}; } using ::SP::PaletteHolder;
 class cString {
  public:
   const wchar_t* GetText();  // 0x006b55c0
@@ -200,7 +200,7 @@ class cSPPaletteSubCategoryUI : public IWinProc_s005c_a070 {
   eastl::sp_vec<IWinButton*> mButtons;                   // +0x30
   eastl::sp_vec<IWindow_s005c_a070*> mArrows;            // +0x44
   eastl::sp_vec<IWindow_s005c_a070*> mSubWindows;        // +0x58
-  eastl::sp_vec<ARC<cSPPaletteCategoryUI> > mCategoryUIs;  // +0x6c
+  eastl::sp_vec<ARC<PaletteHolder> > mCategoryUIs;  // +0x6c
   eastl::sp_vec<float> mTargetAlphas;                    // +0x80
 
   void Init(IWindow_s005c_a070* parent, cSPPaletteCategory* data, unsigned int arg3);  // 0x005ca070
@@ -272,15 +272,15 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     float alpha = (i == 0) ? 1.0f : 0.0f;
     mTargetAlphas.push_back(alpha);
 
-    ARC<cSPPaletteCategoryUI> cat(new ("Editor", 0, 0, 0, 0) cSPPaletteCategoryUI());
-    cat->Init(((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i)), subWin, arg3);
+    ARC<PaletteHolder> cat(new ("Editor", 0, 0, 0, 0) PaletteHolder());
+    cat->Init(((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i)), subWin, arg3);
     cat->SetVisibility(true);
     mCategoryUIs.push_back(cat);
 
     IWindow_s005c_a070* label = (IWindow_s005c_a070*)CreateDefaultTextWindow((UIWindowInterface*)btnWin);
     if (label) {
       label->SetTextFontID(0x535e94ca);
-      const wchar_t* caption = ((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mCategoryName.GetText();
+      const wchar_t* caption = ((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i))->mCategoryName.GetText();
       label->SetCaption(caption);
       label->SetFlag(2, false);
       label->SetFlag(0x10, true);
@@ -308,8 +308,8 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
       arrow->SetArea(c);
     }
 
-    if (((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey.mInstance != 0) {
-      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindow(&((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey, 0.0f, 0.0f, reinterpret_cast<UIWindowInterface*>(btnWin)));
+    if (((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i))->mButtonImageKey.mInstance != 0) {
+      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindow(&((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i))->mButtonImageKey, 0.0f, 0.0f, reinterpret_cast<UIWindowInterface*>(btnWin)));
       if (icon) {
         const Rect& ir = icon->GetArea();
         float h = ir.mBottom - ir.mTop;

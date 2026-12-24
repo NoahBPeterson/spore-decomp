@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -21,6 +21,11 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+void ParseSurfaceOptions(void *, void *, unsigned int *, int *);
+struct ElemVec;
+void * SerializeElems(void *, ElemVec *);
+struct Elem1CVec;
+void * Elem1C_write_vector2(void *, Elem1CVec *);
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec *);
 namespace EA { namespace ArgScript { class cBlockCommandBase; }}
@@ -29,8 +34,8 @@ struct Elem1CVec;
 void * Elem1C_write_vector(void *, Elem1CVec *);
 namespace EA {
 namespace Swarm {
-struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedA(int, int, void*);  // 0x00a6f090
+struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
 }; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -86,7 +91,7 @@ float g_fUnset = 3.402823466e+38f;                 // 0x015b0be8
 static const float g_fEpsilon = 1e-08f;               // 0x013ec4b8
 Vector3 g_cloudDir;             // 0x016c9234
 extern const char* kCloudCommandName;  // 0x015b0af4  ("cloud")
-extern uint16_t    gEmptyString16[];   // 0x01667bac
+extern wchar_t gEmptyString16[];
 static const char kTerrain[] = "terrain";         // 0x01455e4c  ("terrain")
 static const char kWater[] = "water";           // 0x01455e44  ("water")
 
@@ -107,9 +112,7 @@ extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* t
 
 // Keep const-qualified wrapper for cPinCommand/cScoutCommand/cStrengthCommand/cStrengthExCommand/cCloudAlphaCommand
 // (EA/ArgScript/cArguments.h has non-const HasFlag/OptionArguments, and 00f54c00.c2force keys on cArguments_s00f5_4af0).
-struct cArguments_s00f5_4af0 {
-    const char* operator[](int index) const;                                  // 0x00837f20
-};
+struct cArguments_s00f5_4af0 : EA::ArgScript::cArguments {};
 }
 }
 
@@ -300,6 +303,7 @@ struct FloatVec {
         }
     }
     void push_back_slow(float* end, const float& value); // 0x00455660
+    FloatVec& operator=(const FloatVec& x);              // 0x0050d4e0
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     float& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -362,6 +366,7 @@ struct SphereSurface {
     float    mOffsetY;  // +0x44
 };
 
+struct DescInstaller { void InstallA(const char*, int, int); };  // Swarm/EffectsParser.cpp
 namespace EA {
 namespace Swarm {
 struct EString {
@@ -405,12 +410,11 @@ public:
 
     long long EffectsMapID(const char* s);                                              // 0x00a6e600
     int       MapFindA(const char* s);                                                  // 0x00a6eaf0
-    int       MapFindB(const char* s, int idx);                                         // 0x00a6eb60
+    int       FindComponent(const char* s, int idx);                                         // 0x00a6eb60
     int       MapFindC(const char* s, int idx);                                         // 0x00a6ebd0
-    long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
-    long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
+    __declspec(noinline) long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
-    void      Set(const char* name, int a, void* obj);                                  // 0x00a6f9c0
+    void      Set(const char* name, int a, void* obj) { ((::DescInstaller*)this)->InstallA(name, a, (int)obj); }  // 0x00a6f9c0
 };
 }
 }
@@ -438,6 +442,15 @@ struct EffectParams {
     float    m_speedScale;  // +0x80
 };
 
+struct ElemVec;
+struct RecVec {                       // Swarm/ParticlesDescription.cpp
+    RecVec* assign(RecVec const&);      // 0x00a9a3d0
+    RecVec* assignMove(RecVec const&);  // 0x00a9a500
+    RecVec* reserveFill(RecVec const*); // 0x00a9a310
+};
+struct VecAssigner { VecAssigner* Assign(ElemVec*); };  // 0x00a87920, Swarm/DistributeEffect.cpp
+struct SimVector58 { SimVector58* Assign(SimVector58*); };  // 0x00a87b90, Swarm/DistributeEffect.cpp
+
 namespace SP {
 template <class T> struct SimpleVector {
     T*       mpBegin;       // +0x00
@@ -445,7 +458,7 @@ template <class T> struct SimpleVector {
     T*       mpCapacity;    // +0x08
     uint32_t mAllocator[2]; // +0x0c
 
-    void operator=(const SimpleVector& src);            // 0x0050d4e0
+    void operator=(const SimpleVector& src) { *(FloatVec*)this = *(const FloatVec*)&src; }  // 0x0050d4e0
     void DoInsertValue(T* pos, const T& value);         // 0x00455660
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void push_back(const T& value) {
@@ -455,9 +468,9 @@ template <class T> struct SimpleVector {
             DoInsertValue(mpEnd, value);
     }
     void AssignFromA(const SimpleVector& s);            // 0x006f50f0
-    void AssignFromB(const SimpleVector& s);            // 0x00a9a310
-    void AssignFromC(const SimpleVector& s);            // 0x00a87920
-    void AssignFromD(const SimpleVector& s);            // 0x00a9a500
+    void AssignFromB(const SimpleVector& s) { ((RecVec*)this)->reserveFill((const RecVec*)&s); }          // 0x00a9a310
+    void AssignFromC(const SimpleVector& s) { ((VecAssigner*)this)->Assign((ElemVec*)&s); }              // 0x00a87920
+    void AssignFromD(const SimpleVector& s) { ((RecVec*)this)->assignMove(*(const RecVec*)&s); }          // 0x00a9a500
     void clear() { mpEnd = mpBegin; }
 };
 
@@ -467,7 +480,7 @@ template <class T> struct Vector {
     T*       mpCapacity;    // +0x08
     uint32_t mAllocator[2]; // +0x0c
 
-    void DoInsertValue(T* pos, const T& value);         // 0x007ed1b0
+    void DoInsertValue(T* pos, const T& value) { ((Vec3Vec*)this)->ScaleCurve((Vector3*)pos, (Vector3*)&value); }  // 0x007ed1b0
     void AssignFrom(const Vector& s);                   // 0x006f50f0
     void push_back(const T& value) {
         if (mpEnd < mpCapacity)
@@ -610,7 +623,7 @@ struct SurfacePointVector {
     }
 };
 
-struct SurfaceInfo {
+struct SwarmElem {
     uint32_t mFlags;                // +0x00
     uint32_t m04;                   // +0x04
     uint32_t mShape;                // +0x08
@@ -630,30 +643,31 @@ struct SurfaceInfo {
     SurfacePointVector mPoints;     // +0x40
     uint32_t m54;                   // +0x54
 
-    SurfaceInfo()
+    SwarmElem()
         : mFlags(0), mShape(0xffffffff), mKind(0xffffffff), mBounce(1.0f), mFrameBounce(1.0f), mSlide(0.0f), mRadius(0.0f),
           mDeath(0.0f), mScout(1.0f), mVertical(0.0f), mKillHeight(0.0f), mHeightRange(0.0f), mLifetime(-1e9f),
           mCollideEffect(0xffffffff), mDeathEffect(0xffffffff) {}
-    SurfaceInfo(const SurfaceInfo& other);  // 0x00a87280
+    SwarmElem(const SwarmElem& other);  // 0x00a87280
 };
-SurfaceInfo* __cdecl CopySurfaces(SurfaceInfo* first, SurfaceInfo* last, SurfaceInfo* dest); // 0x00a87470
+extern "C" SwarmElem* __cdecl FUN_00a87470(SwarmElem*, SwarmElem*, SwarmElem*);  // Swarm/SmallFunctions3.cpp
+inline SwarmElem* CopySurfaces(SwarmElem* first, SwarmElem* last, SwarmElem* dest) { return FUN_00a87470(first, last, dest); }
 
 struct SurfaceVector {
-    SurfaceInfo* mpBegin;       // +0x00
-    SurfaceInfo* mpEnd;         // +0x04
-    SurfaceInfo* mpCapacity;    // +0x08
+    SwarmElem* mpBegin;       // +0x00
+    SwarmElem* mpEnd;         // +0x04
+    SwarmElem* mpCapacity;    // +0x08
     uint32_t     mAllocator[2]; // +0x0c
 
-    void DoInsertValue(SurfaceInfo* pos, const SurfaceInfo& value); // 0x00a87d20
-    void DestroyRange(SurfaceInfo* first, SurfaceInfo* last);       // 0x00a87300
-    void push_back(const SurfaceInfo& value) {
+    void DoInsertValue(SwarmElem* pos, const SwarmElem& value); // 0x00a87d20
+    void DestroyRange(SwarmElem* first, SwarmElem* last);       // 0x00a87300
+    void push_back(const SwarmElem& value) {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) SurfaceInfo(value);
+            ::new (mpEnd++) SwarmElem(value);
         else
             DoInsertValue(mpEnd, value);
     }
-    SurfaceInfo* erase(SurfaceInfo* first, SurfaceInfo* last) {
-        SurfaceInfo* newEnd = CopySurfaces(last, mpEnd, first);
+    SwarmElem* erase(SwarmElem* first, SwarmElem* last) {
+        SwarmElem* newEnd = CopySurfaces(last, mpEnd, first);
         DestroyRange(newEnd, mpEnd);
         mpEnd -= last - first;
         return first;
@@ -826,8 +840,6 @@ void __cdecl ReadSubC  (Archive* ar, void* v);                          // 0x00a
 extern "C" void __cdecl FUN_00a85b00  (Archive* ar, void* v) throw(...);                          // 0x00a85b00
 void __cdecl ReadSubF  (Archive* ar, void* v);                          // 0x00a9a8d0
 
-void __cdecl ParseSurfaceOptions(const char* name, EA::ArgScript::cArguments* args,
-                                 SurfaceInfo* out, EA::Swarm::cEffectsParser* parser); // 0x00a7d280
 
 struct cCloudSurfaceCommand {
     void*               mVtbl;   // +0x00
@@ -1022,14 +1034,12 @@ void BattleCommand::FloatListParentCommand(EA::ArgScript::cArguments* args)
         float value = ((cArgParser*)mIface)->ToFloat(list[i]);
         mDesc->mParentVec.push_back(value);
     }
-    if (args->HasFlag("parentScale"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("parentScale"))
         mDesc->mFlags |= 1;
 }
 
 // ---- items of slice s007ed740 begin
-struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };
-struct C_0050d4e0 { void FUN_0050d4e0(unsigned int); };
-struct C_006f5cd0 { void FUN_006f5cd0(unsigned int); };
+struct Vec0C { Vec0C& Assign(Vec0C const*); };  // 0x006f5cd0, SPGraphicsFilterChain.cpp
 // @ 0x007ed740
 extern "C" int __fastcall FUN_007ed740(char* self, int edx_unused, int a4)
 {
@@ -1062,7 +1072,7 @@ extern "C" int __fastcall FUN_007ed740(char* self, int edx_unused, int a4)
     if (t1006 != t1007) {
         t1008 = (int)(*(int*)((char*)(t1006) + 4));
         t1009 = (int)(*(int*)((char*)(t1006)));
-        ((C_00423650*)(t1007))->FUN_00423650((unsigned int)(t1009), (unsigned int)(t1008));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)(t1007))->assign((const wchar_t*)(t1009), (const wchar_t*)(t1008));
     }
     t1013 = (int)(*(int*)((char*)(t1002) + 32));
     *(int*)((char*)(t1005) + 32) = (int)(t1013);
@@ -1080,13 +1090,13 @@ extern "C" int __fastcall FUN_007ed740(char* self, int edx_unused, int a4)
     *(int*)((char*)(t1005) + 60) = (int)(t1018);
     *(float*)((char*)(t1005) + 64) = (float)(*(float*)((char*)(t1002) + 64));
     t1020 = (int)(t1005 + (int)68);
-    ((C_006f5cd0*)(t1020))->FUN_006f5cd0((unsigned int)(t1019));
+    ((Vec0C*)(t1020))->Assign((const Vec0C*)(t1019));
     t1024 = (int)(t1002 + (int)88);
     t1025 = (int)(t1005 + (int)88);
-    ((C_0050d4e0*)(t1025))->FUN_0050d4e0((unsigned int)(t1024));
+    *(FloatVec*)(t1025) = *(const FloatVec*)(t1024);
     t1029 = (int)(t1002 + (int)108);
     t1030 = (int)(t1005 + (int)108);
-    ((C_0050d4e0*)(t1030))->FUN_0050d4e0((unsigned int)(t1029));
+    *(FloatVec*)(t1030) = *(const FloatVec*)(t1029);
     t1035 = (int)(t1005);
     return (int)(t1035);
 }
@@ -1275,7 +1285,7 @@ struct EffectNameNode {
     int     mValue;     // +0x10
 };
 
-struct EffectNameMap {
+struct HT_007e2ea0 {
     uint32_t         mHash;              // +0x00
     EffectNameNode** mpBucketArray;      // +0x04
     uint32_t         mnBucketCount;      // +0x08
@@ -1284,7 +1294,7 @@ struct EffectNameMap {
         EffectNameNode** mpBucket;
         iterator() {}
     };
-    iterator find(const EA::Swarm::EString& key);   // 0x007e2ea0
+    HT_007e2ea0::iterator find(char const *const &key);   // 0x007e2ea0
 };
 
 namespace EA {
@@ -1296,8 +1306,8 @@ int cEffectsParser::MapFindA(const char* s)
     EString& name = *(EString*)((char*)this + 0x3c4);
     ((BasicString*)&name)->assign(s, end);
     MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    EffectNameMap& map = *(EffectNameMap*)((char*)this + 0x24);
-    EffectNameMap::iterator it = map.find(name);
+    HT_007e2ea0& map = *(HT_007e2ea0*)((char*)this + 0x24);
+    HT_007e2ea0::iterator it = map.find((const char *const &)name);
     if (it.mpNode != map.mpBucketArray[map.mnBucketCount])
         return it.mpNode->mValue;
     return -1;
@@ -1330,7 +1340,7 @@ struct EffectNameMap_00a6eb60 {
 namespace EA {
 namespace Swarm {
 // @ 0x00a6eb60
-int cEffectsParser::MapFindB(const char* s, int idx)
+int cEffectsParser::FindComponent(const char* s, int idx)
 {
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
@@ -1452,11 +1462,11 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, EffectParams& o
         if (count > 1) out.m_7c = eval.ToUShort(p[1]); else out.m_7c = 1;
     }
 
-    if (args->HasFlag("sizeScale"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("sizeScale"))
         out.m_flags |= 0x100;
-    if (args->HasFlag("areaScale"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("areaScale"))
         out.m_flags |= 0x200;
-    if (args->HasFlag("volumeScale"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("volumeScale"))
         out.m_flags |= 0x400;
 
     if ((p = args->OptionArguments("speedScale", 1)) != 0)
@@ -1494,9 +1504,6 @@ struct IStream_s00f52df0 {
     virtual void v13();
     virtual bool Write(const void* data, uint32_t size);          // +0x38
 };
-bool WriteUint16(IStream_s00f52df0* s, const uint16_t* p, uint32_t count, int endian);  // 0x0093a9d0
-bool WriteUint32(IStream_s00f52df0* s, const uint32_t* p, uint32_t count, int endian);  // 0x0093aa70
-bool WriteUint64(IStream_s00f52df0* s, const uint64_t* p, uint32_t count, int endian);  // 0x0093ab10
 
 struct Vec2 { float x, y; };
 struct FloatVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; };  // 0x14 bytes
@@ -1507,16 +1514,17 @@ struct SubB { uint32_t d[8]; };                                        // 0x20 b
 struct SubC { uint32_t d[5]; };                                        // 0x14 bytes
 struct SubD { uint32_t d[5]; };                                        // 0x14 bytes
 struct SubE { uint32_t d[5]; };                                        // 0x14 bytes
-struct SubF { uint32_t d[13]; };                                       // 0x34 bytes
-struct SubG { uint32_t d[7]; };                                        // 0x1c bytes
+} struct PathCmdStream { uint32_t d[13]; }; namespace s00f52df0 { using ::PathCmdStream;                                       // 0x34 bytes
+} struct PathCmdTail { uint32_t d[7]; }; namespace s00f52df0 { using ::PathCmdTail;                                        // 0x1c bytes
 struct SubH { uint32_t d[5]; };                                        // 0x14 bytes
-IStream_s00f52df0* WriteFloatVector(IStream_s00f52df0* s, const FloatVector* v);           // 0x007d0250
-IStream_s00f52df0* WriteSubA(IStream_s00f52df0* s, const SubA* v);                         // 0x007ec580
+} void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);             // 0x007d0250
+extern "C" void* WriteVec3Vec(void*, const void*);                                           // 0x007ec580
+namespace s00f52df0 {
+inline IStream_s00f52df0* WriteFloatVector(IStream_s00f52df0* s, const FloatVector* v) { return (IStream_s00f52df0*)::Ser250((EA::IO::IStream*)s, (const eastl::vector<float, eastl::allocator>*)v); }
+inline IStream_s00f52df0* WriteSubA(IStream_s00f52df0* s, const SubA* v) { return (IStream_s00f52df0*)WriteVec3Vec(s, v); }
 void     WriteSubB(IStream_s00f52df0* s, const SubB* v);                         // 0x00a85a20
-IStream_s00f52df0* WriteSubD(IStream_s00f52df0* s, const SubD* v);                         // 0x00a871e0
-void     WriteSubF(IStream_s00f52df0* s, const SubF* v);                         // 0x00a7a3b0
-IStream_s00f52df0* WriteSubG(IStream_s00f52df0* s, const SubG* v);                         // 0x00a7a450
-IStream_s00f52df0* WriteSubH(IStream_s00f52df0* s, const SubH* v);                         // 0x00a992f0
+} void WriteSubF(void *s, PathCmdStream *v); namespace s00f52df0 { using ::WriteSubF;                         // 0x00a7a3b0
+} void WriteSubG(void *s, PathCmdTail *v); namespace s00f52df0 { using ::WriteSubG;                         // 0x00a7a450
 
 struct Settings {
     uint32_t pad00[2];
@@ -1561,17 +1569,17 @@ struct Settings {
     float f1bc, f1c0, f1c4, f1c8, f1cc, f1d0, f1d4;
     Vec2 v1d8;
     uint64_t q1e0, q1e8, q1f0;
-    SubF sub1f8;             // +0x1f8
+    PathCmdStream sub1f8;             // +0x1f8
     Vec3 v22c;
-    SubG sub238;             // +0x238
+    PathCmdTail sub238;             // +0x238
     SubH sub254;             // +0x254
 };
 
 // Scalar writers: the value is a by-value parameter whose address is passed on.
-inline void PutU32(IStream_s00f52df0* s, uint32_t v) { WriteUint32(s, &v, 1, 0); }
-inline void PutF32(IStream_s00f52df0* s, float v) { WriteUint32(s, (const uint32_t*)&v, 1, 0); }
-inline void PutU16(IStream_s00f52df0* s, uint16_t v) { WriteUint16(s, &v, 1, 0); }
-inline void PutU64(IStream_s00f52df0* s, uint64_t v) { WriteUint64(s, &v, 1, 0); }
+inline void PutU32(IStream_s00f52df0* s, uint32_t v) { ((bool (*)(IStream_s00f52df0* s, const uint32_t* p, uint32_t count, int endian))&EA::IO::WriteUint32)(s, &v, 1, 0); }
+inline void PutF32(IStream_s00f52df0* s, float v) { ((bool (*)(IStream_s00f52df0* s, const uint32_t* p, uint32_t count, int endian))&EA::IO::WriteUint32)(s, (const uint32_t*)&v, 1, 0); }
+inline void PutU16(IStream_s00f52df0* s, uint16_t v) { EA::IO::WriteUint16((EA::IO::IStream *)s, &v, 1, 0); }
+inline void PutU64(IStream_s00f52df0* s, uint64_t v) { EA::IO::WriteUint64((EA::IO::IStream *)s, &v, 1, 0); }
 inline void PutBool(IStream_s00f52df0* s, bool v) { EA::IO::StreamWrite((EA::IO::IStream *)s, &v, 1); }
 
 // @ 0x00f52df0
@@ -1632,7 +1640,7 @@ void WriteSettings(IStream_s00f52df0* s, const Settings* o)
     PutBool(s, o->b17b);
     WriteSubA(s, &o->sub180);
     WriteFloatVector(s, &o->vec194);
-    WriteSubD(s, &o->sub1a8);
+    SerializeElems(s, (ElemVec *)&o->sub1a8);
     PutF32(s, o->f1bc);
     PutF32(s, o->f1c0);
     PutF32(s, o->f1c4);
@@ -1644,10 +1652,10 @@ void WriteSettings(IStream_s00f52df0* s, const Settings* o)
     PutU64(s, o->q1e0);
     PutU64(s, o->q1e8);
     PutU64(s, o->q1f0);
-    WriteSubF(s, &o->sub1f8);
+    WriteSubF(s, (s00f52df0::PathCmdStream *)&o->sub1f8);
     s->Write(&o->v22c, 0xc);
-    WriteSubG(s, &o->sub238);
-    WriteSubH(s, &o->sub254);
+    WriteSubG(s, (s00f52df0::PathCmdTail *)&o->sub238);
+    Elem1C_write_vector2(s, (Elem1CVec *)&o->sub254);
 }
 
 } // namespace s00f52df0
@@ -1670,7 +1678,7 @@ cCloudDescription::~cCloudDescription()
     FreeCounted(v9c.mpBegin);
     FreeCounted(v84.mpBegin);
     FreeCounted(v64.mpBegin);
-    mVtbl = (void*)gCreatureAbilityVtable;
+    mVtbl = (void*)kRefCountBaseVtbl;
 }
 
 // @ 0x00f53590
@@ -1809,7 +1817,7 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     bounds.mMax.y = y;
     bounds.mMax.z = z;
 
-    if (!args->HasFlag("point")) {
+    if (!((EA::ArgScript::cArguments*)args)->HasFlag("point")) {
         const char* const* a;
         if ((a = args->OptionArguments("square", 1)) != 0) {
             const float half = TypedParser(mParser)->ParseFloat(a[0]);
@@ -1856,9 +1864,9 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     position->mMax = source->mMax;
     position->mMin = source->mMin;
 
-    if (args->HasFlag("scaleCloud"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("scaleCloud"))
         mParams->mFlags |= 0x800u;
-    if (args->HasFlag("resetIncoming"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("resetIncoming"))
         mParams->mFlags |= 0x4000000u;
 }
 
@@ -1898,9 +1906,9 @@ void cCloudSourceCommand::Speed(EA::ArgScript::cArguments* args)
         mParams->mDirection.Inflate(extent, unset);
     }
 
-    if (args->HasFlag("base"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("base"))
         mParams->mFlags |= 0x8u;
-    if (args->HasFlag("scaleExisting"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("scaleExisting"))
         mParams->mFlags |= 0x2000000u;
 }
 
@@ -1943,7 +1951,7 @@ void cCloudSourceCommand::Delay(EA::ArgScript::cArguments* args)
     if (a != 0)
         mParams->mMix = EA::ArgScript::ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
 
-    if (args->HasFlag("wait"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("wait"))
         mParams->mFlags |= 0x100000u;
 }
 
@@ -1973,7 +1981,7 @@ void cCloudSourceCommand::SetCount(EA::ArgScript::cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 0, 1);
     if (n > 0)
-        mParams->mDrawInfoId = mParams->mpEffectsParser->ParseDrawInfoRes(1, a[0]);
+        mParams->mDrawInfoId = mParams->mpEffectsParser->LookupRes(1, a[0]);
     mParams->mDrawInfoType = 0x0f;
     const char* const* p = args->OptionArguments("overrideSet", 1);
     if (p) {
@@ -1991,7 +1999,7 @@ void cCloudSourceCommand::Tile(EA::ArgScript::cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 0, 1);
     if (n > 0)
-        mParams->mDrawInfoId = mParams->mpEffectsParser->ParseDrawInfoRes(0, a[0]);
+        mParams->mDrawInfoId = mParams->mpEffectsParser->LookupRes(0, a[0]);
     const char* const* t = args->OptionArguments("tile", &n, 1, 2);
     if (t) {
         mParams->mTileU = (*(FN_BOOL*)((char*)(*(void**)mParser) + 0xa0))(mParser, t[0]);
@@ -2006,7 +2014,7 @@ void cCloudSourceCommand::Tile(EA::ArgScript::cArguments* args)
         mParams->mOverrideSet = (*(FN_BOOL*)((char*)(*(void**)mParser) + 0xa0))(mParser, p[0]);
     else
         mParams->mOverrideSet = 0;
-    bool accept = args->HasFlag("acceptComposite");
+    bool accept = ((EA::ArgScript::cArguments*)args)->HasFlag("acceptComposite");
     u32& flags = mParams->mFlags;
     if (accept) flags |= 0x400000u;
     else        flags &= 0xffbfffffu;
@@ -2018,11 +2026,11 @@ void cCloudSourceCommand::Material(EA::ArgScript::cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 0, 1);
     if (n > 0)
-        mParams->mDrawInfoId = mParams->mpEffectsParser->ParseDrawInfoRes(2, a[0]);
+        mParams->mDrawInfoId = mParams->mpEffectsParser->LookupRes(2, a[0]);
     mParams->mFlags |= 0x200000u;
     const char* const* m = args->OptionArguments("material", 1);
     if (m) {
-        mParams->mMaterialId = mParams->mpEffectsParser->ParseDrawInfoRes(1, m[0]);
+        mParams->mMaterialId = mParams->mpEffectsParser->LookupRes(1, m[0]);
         mParams->mDrawInfoType = 0x0f;
     }
     const char* const* p = args->OptionArguments("overrideSet", 1);
@@ -2061,7 +2069,7 @@ void cCloudSourceCommand::HeightRange(EA::ArgScript::cArguments* args)
     const char* const* a = args->MainArguments(1);
     mParams->mHeightMapId = mParams->mpEffectsParser->EffectsMapID(a[0]);
 
-    if (args->HasFlag("pinToSurface"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("pinToSurface"))
         mParams->mFlags |= 0x20u;
 
     const char* const* p = args->OptionArguments("belowHeight", 1);
@@ -2084,7 +2092,7 @@ void cCloudSourceCommand::HeightRange(EA::ArgScript::cArguments* args)
         d = &mParams->mBelowHeight;
         *d = (*(FN_FLOAT*)((char*)(*(void**)mParser) + 0x98))(mParser, p[1]);
     }
-    if (args->HasFlag("density"))
+    if (((EA::ArgScript::cArguments*)args)->HasFlag("density"))
         mParams->mFlags |= 0x80u;
 }
 
@@ -2107,7 +2115,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mId = 0;
     }
     mEffect->mFlags |= 0x2000;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("pinToMap")) {
+    if (((EA::ArgScript::cArguments*)((EA::ArgScript::cArguments*)&args))->HasFlag("pinToMap")) {
         mEffect->mFlags |= 0x40000;
         mEffect->mPinDistance = 0.0f;
     } else {
@@ -2115,7 +2123,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
         if (option)
             mEffect->mPinDistance = mParser->ToFloat(option[0]);
     }
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)((EA::ArgScript::cArguments*)&args))->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
     const char** death = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("death", 1));
     if (death)
@@ -2149,7 +2157,7 @@ void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
     const char** killHeight = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("killHeight", 1));
     if (killHeight)
         mEffect->mKillHeight = mParser->ToFloat(killHeight[0]);
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)((EA::ArgScript::cArguments*)&args))->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -2166,7 +2174,7 @@ void cStrengthCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)((EA::ArgScript::cArguments*)&args))->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -2183,7 +2191,7 @@ void cStrengthExCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (((EA::ArgScript::cArguments*)((EA::ArgScript::cArguments*)&args))->HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 }} // namespace EA::ArgScript
@@ -2196,7 +2204,7 @@ struct Vc_s00f54ef0 {
 struct C_0083c780_s00f54ef0 { void FUN_0083c780(unsigned int, unsigned int); };
 struct C_0083c800_s00f54ef0 { void FUN_0083c800(); };
 struct C_00fd9450_s00f54ef0 { void FUN_00fd9450(unsigned int); };
-extern "C" int __cdecl FUN_00f473a0(...);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" unsigned char
     g_0148e938[], g_0148e950[], g_0148e968[], g_0148e980[], g_0148e998[], g_0148e9b0[],
     g_0148e9d4[], g_0148e9ec[], g_0148ea04[], g_0148ea1c[], g_0148ea34[], g_0148ea4c[],
@@ -2479,11 +2487,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     ((C_00fd9450*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
     t1016 = (int)(*(int*)((char*)(t1002) + 48));
     *(int*)((char*)(t1002) + 680) = (int)(t1016);
-    t1019 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148efcc), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1019 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148efcc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1020 = (int)(t1019);
     if (t1020 != (int)0) {
         t1021 = (int)(t1020);
-        ((C_0083c800*)(t1021))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1021))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1020)) = (int)((int)g_0148e938);
     } else {
         t1020 = (int)((int)0);
@@ -2491,11 +2499,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1025 = (int)((int)(*(int*)g_015b0af8));
     t1028 = (int)(t1002);
     ((il2c_vc0*)(t1028))->s6((int)(t1025), (int)(t1020));
-    t1034 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148efb4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1034 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148efb4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1035 = (int)(t1034);
     if (t1035 != (int)0) {
         t1036 = (int)(t1035);
-        ((C_0083c800*)(t1036))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1036))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1035)) = (int)((int)g_0148e938);
     } else {
         t1035 = (int)((int)0);
@@ -2503,11 +2511,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1040 = (int)((int)(*(int*)g_015b0b00));
     t1043 = (int)(t1002);
     ((il2c_vc1*)(t1043))->s6((int)(t1040), (int)(t1035));
-    t1049 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef9c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1049 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef9c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1050 = (int)(t1049);
     if (t1050 != (int)0) {
         t1051 = (int)(t1050);
-        ((C_0083c800*)(t1051))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1051))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1050)) = (int)((int)g_0148e938);
     } else {
         t1050 = (int)((int)0);
@@ -2515,11 +2523,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1055 = (int)((int)(*(int*)g_015b0afc));
     t1058 = (int)(t1002);
     ((il2c_vc2*)(t1058))->s6((int)(t1055), (int)(t1050));
-    t1064 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef80), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1064 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef80)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1065 = (int)(t1064);
     if (t1065 != (int)0) {
         t1066 = (int)(t1065);
-        ((C_0083c800*)(t1066))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1066))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1065)) = (int)((int)g_0148e938);
     } else {
         t1065 = (int)((int)0);
@@ -2527,11 +2535,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1070 = (int)((int)(*(int*)g_015b0b04));
     t1073 = (int)(t1002);
     ((il2c_vc3*)(t1073))->s6((int)(t1070), (int)(t1065));
-    t1079 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef68), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1079 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef68)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1080 = (int)(t1079);
     if (t1080 != (int)0) {
         t1081 = (int)(t1080);
-        ((C_0083c800*)(t1081))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1081))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1080)) = (int)((int)g_0148e950);
     } else {
         t1080 = (int)((int)0);
@@ -2539,11 +2547,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1085 = (int)((int)(*(int*)g_015b0b08));
     t1088 = (int)(t1002);
     ((il2c_vc4*)(t1088))->s6((int)(t1085), (int)(t1080));
-    t1094 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef50), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1094 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef50)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1095 = (int)(t1094);
     if (t1095 != (int)0) {
         t1096 = (int)(t1095);
-        ((C_0083c800*)(t1096))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1096))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1095)) = (int)((int)g_0148e950);
     } else {
         t1095 = (int)((int)0);
@@ -2551,11 +2559,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1100 = (int)((int)(*(int*)g_015b0b0c));
     t1103 = (int)(t1002);
     ((il2c_vc5*)(t1103))->s6((int)(t1100), (int)(t1095));
-    t1109 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef3c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1109 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef3c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1110 = (int)(t1109);
     if (t1110 != (int)0) {
         t1111 = (int)(t1110);
-        ((C_0083c800*)(t1111))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1111))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1110)) = (int)((int)g_0148e968);
     } else {
         t1110 = (int)((int)0);
@@ -2563,11 +2571,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1115 = (int)((int)(*(int*)g_015b0b10));
     t1118 = (int)(t1002);
     ((il2c_vc6*)(t1118))->s6((int)(t1115), (int)(t1110));
-    t1124 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef24), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1124 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef24)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1125 = (int)(t1124);
     if (t1125 != (int)0) {
         t1126 = (int)(t1125);
-        ((C_0083c800*)(t1126))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1126))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1125)) = (int)((int)g_0148e980);
     } else {
         t1125 = (int)((int)0);
@@ -2575,11 +2583,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1130 = (int)((int)(*(int*)g_015b0b14));
     t1133 = (int)(t1002);
     ((il2c_vc7*)(t1133))->s6((int)(t1130), (int)(t1125));
-    t1139 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ef0c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1139 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ef0c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1140 = (int)(t1139);
     if (t1140 != (int)0) {
         t1141 = (int)(t1140);
-        ((C_0083c800*)(t1141))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1141))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1140)) = (int)((int)g_0148e998);
     } else {
         t1140 = (int)((int)0);
@@ -2587,11 +2595,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1145 = (int)((int)(*(int*)g_015b0b18));
     t1148 = (int)(t1002);
     ((il2c_vc8*)(t1148))->s6((int)(t1145), (int)(t1140));
-    t1154 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148eef4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1154 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eef4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1155 = (int)(t1154);
     if (t1155 != (int)0) {
         t1156 = (int)(t1155);
-        ((C_0083c800*)(t1156))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1156))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1155)) = (int)((int)g_0148e9b0);
     } else {
         t1155 = (int)((int)0);
@@ -2599,11 +2607,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1160 = (int)((int)(*(int*)g_015b0b1c));
     t1163 = (int)(t1002);
     ((il2c_vc9*)(t1163))->s6((int)(t1160), (int)(t1155));
-    t1169 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148eee0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1169 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eee0)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1170 = (int)(t1169);
     if (t1170 != (int)0) {
         t1171 = (int)(t1170);
-        ((C_0083c800*)(t1171))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1171))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1170)) = (int)((int)g_0148e9d4);
     } else {
         t1170 = (int)((int)0);
@@ -2611,11 +2619,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1175 = (int)((int)(*(int*)g_015b0b20));
     t1178 = (int)(t1002);
     ((il2c_vc10*)(t1178))->s6((int)(t1175), (int)(t1170));
-    t1184 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148eec8), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1184 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eec8)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1185 = (int)(t1184);
     if (t1185 != (int)0) {
         t1186 = (int)(t1185);
-        ((C_0083c800*)(t1186))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1186))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1185)) = (int)((int)g_0148e9ec);
     } else {
         t1185 = (int)((int)0);
@@ -2623,11 +2631,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1190 = (int)((int)(*(int*)g_015b0b24));
     t1193 = (int)(t1002);
     ((il2c_vc11*)(t1193))->s6((int)(t1190), (int)(t1185));
-    t1199 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148eeb4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1199 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eeb4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1200 = (int)(t1199);
     if (t1200 != (int)0) {
         t1201 = (int)(t1200);
-        ((C_0083c800*)(t1201))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1201))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1200)) = (int)((int)g_0148ea04);
     } else {
         t1200 = (int)((int)0);
@@ -2635,11 +2643,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1205 = (int)((int)(*(int*)g_015b0b28));
     t1208 = (int)(t1002);
     ((il2c_vc12*)(t1208))->s6((int)(t1205), (int)(t1200));
-    t1214 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee98), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1214 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee98)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1215 = (int)(t1214);
     if (t1215 != (int)0) {
         t1216 = (int)(t1215);
-        ((C_0083c800*)(t1216))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1216))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1215)) = (int)((int)g_0148ea1c);
     } else {
         t1215 = (int)((int)0);
@@ -2647,11 +2655,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1220 = (int)((int)(*(int*)g_015b0b2c));
     t1223 = (int)(t1002);
     ((il2c_vc13*)(t1223))->s6((int)(t1220), (int)(t1215));
-    t1229 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee7c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1229 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee7c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1230 = (int)(t1229);
     if (t1230 != (int)0) {
         t1231 = (int)(t1230);
-        ((C_0083c800*)(t1231))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1231))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1230)) = (int)((int)g_0148ea34);
     } else {
         t1230 = (int)((int)0);
@@ -2659,11 +2667,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1235 = (int)((int)(*(int*)g_015b0b30));
     t1238 = (int)(t1002);
     ((il2c_vc14*)(t1238))->s6((int)(t1235), (int)(t1230));
-    t1244 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee64), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1244 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee64)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1245 = (int)(t1244);
     if (t1245 != (int)0) {
         t1246 = (int)(t1245);
-        ((C_0083c800*)(t1246))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1246))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1245)) = (int)((int)g_0148ea4c);
     } else {
         t1245 = (int)((int)0);
@@ -2671,11 +2679,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1250 = (int)((int)(*(int*)g_015b0b34));
     t1253 = (int)(t1002);
     ((il2c_vc15*)(t1253))->s6((int)(t1250), (int)(t1245));
-    t1259 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee50), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1259 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee50)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1260 = (int)(t1259);
     if (t1260 != (int)0) {
         t1261 = (int)(t1260);
-        ((C_0083c800*)(t1261))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1261))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1260)) = (int)((int)g_0148ea64);
     } else {
         t1260 = (int)((int)0);
@@ -2683,11 +2691,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1265 = (int)((int)(*(int*)g_015b0b38));
     t1268 = (int)(t1002);
     ((il2c_vc16*)(t1268))->s6((int)(t1265), (int)(t1260));
-    t1274 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee3c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1274 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee3c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1275 = (int)(t1274);
     if (t1275 != (int)0) {
         t1276 = (int)(t1275);
-        ((C_0083c800*)(t1276))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1276))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1275)) = (int)((int)g_0148ea7c);
     } else {
         t1275 = (int)((int)0);
@@ -2695,11 +2703,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1280 = (int)((int)(*(int*)g_015b0b3c));
     t1283 = (int)(t1002);
     ((il2c_vc17*)(t1283))->s6((int)(t1280), (int)(t1275));
-    t1289 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee24), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1289 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee24)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1290 = (int)(t1289);
     if (t1290 != (int)0) {
         t1291 = (int)(t1290);
-        ((C_0083c800*)(t1291))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1291))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1290)) = (int)((int)g_0148ea94);
     } else {
         t1290 = (int)((int)0);
@@ -2707,11 +2715,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1295 = (int)((int)(*(int*)g_015b0b40));
     t1298 = (int)(t1002);
     ((il2c_vc18*)(t1298))->s6((int)(t1295), (int)(t1290));
-    t1304 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ee0c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1304 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ee0c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1305 = (int)(t1304);
     if (t1305 != (int)0) {
         t1306 = (int)(t1305);
-        ((C_0083c800*)(t1306))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1306))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1305)) = (int)((int)g_0148eaac);
     } else {
         t1305 = (int)((int)0);
@@ -2719,11 +2727,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1310 = (int)((int)(*(int*)g_015b0b44));
     t1313 = (int)(t1002);
     ((il2c_vc19*)(t1313))->s6((int)(t1310), (int)(t1305));
-    t1319 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148edf4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1319 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edf4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1320 = (int)(t1319);
     if (t1320 != (int)0) {
         t1321 = (int)(t1320);
-        ((C_0083c800*)(t1321))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1321))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1320)) = (int)((int)g_0148eac4);
     } else {
         t1320 = (int)((int)0);
@@ -2731,11 +2739,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1325 = (int)((int)(*(int*)g_015b0b50));
     t1328 = (int)(t1002);
     ((il2c_vc20*)(t1328))->s6((int)(t1325), (int)(t1320));
-    t1334 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148eddc), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1334 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eddc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1335 = (int)(t1334);
     if (t1335 != (int)0) {
         t1336 = (int)(t1335);
-        ((C_0083c800*)(t1336))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1336))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1335)) = (int)((int)g_0148eadc);
     } else {
         t1335 = (int)((int)0);
@@ -2743,11 +2751,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1340 = (int)((int)(*(int*)g_015b0b48));
     t1343 = (int)(t1002);
     ((il2c_vc21*)(t1343))->s6((int)(t1340), (int)(t1335));
-    t1349 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148edc4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1349 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edc4)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1350 = (int)(t1349);
     if (t1350 != (int)0) {
         t1351 = (int)(t1350);
-        ((C_0083c800*)(t1351))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1351))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1350)) = (int)((int)g_0148eaf4);
     } else {
         t1350 = (int)((int)0);
@@ -2755,11 +2763,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1355 = (int)((int)(*(int*)g_015b0b4c));
     t1358 = (int)(t1002);
     ((il2c_vc22*)(t1358))->s6((int)(t1355), (int)(t1350));
-    t1364 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148edac), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1364 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148edac)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1365 = (int)(t1364);
     if (t1365 != (int)0) {
         t1366 = (int)(t1365);
-        ((C_0083c800*)(t1366))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1366))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1365)) = (int)((int)g_0148eb0c);
     } else {
         t1365 = (int)((int)0);
@@ -2767,11 +2775,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1370 = (int)((int)(*(int*)g_015b0b54));
     t1373 = (int)(t1002);
     ((il2c_vc23*)(t1373))->s6((int)(t1370), (int)(t1365));
-    t1379 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ed90), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1379 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed90)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1380 = (int)(t1379);
     if (t1380 != (int)0) {
         t1381 = (int)(t1380);
-        ((C_0083c800*)(t1381))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1381))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1380)) = (int)((int)g_0148eb24);
     } else {
         t1380 = (int)((int)0);
@@ -2779,11 +2787,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1385 = (int)((int)(*(int*)g_015b0b58));
     t1388 = (int)(t1002);
     ((il2c_vc24*)(t1388))->s6((int)(t1385), (int)(t1380));
-    t1394 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ed74), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1394 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed74)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1395 = (int)(t1394);
     if (t1395 != (int)0) {
         t1396 = (int)(t1395);
-        ((C_0083c800*)(t1396))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1396))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1395)) = (int)((int)g_0148eb3c);
     } else {
         t1395 = (int)((int)0);
@@ -2791,11 +2799,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1400 = (int)((int)(*(int*)g_015b0b5c));
     t1403 = (int)(t1002);
     ((il2c_vc25*)(t1403))->s6((int)(t1400), (int)(t1395));
-    t1409 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ed54), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1409 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed54)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1410 = (int)(t1409);
     if (t1410 != (int)0) {
         t1411 = (int)(t1410);
-        ((C_0083c800*)(t1411))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1411))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1410)) = (int)((int)g_0148eb3c);
     } else {
         t1410 = (int)((int)0);
@@ -2803,11 +2811,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1415 = (int)((int)(*(int*)g_015b0b64));
     t1418 = (int)(t1002);
     ((il2c_vc26*)(t1418))->s6((int)(t1415), (int)(t1410));
-    t1424 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ed38), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1424 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed38)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1425 = (int)(t1424);
     if (t1425 != (int)0) {
         t1426 = (int)(t1425);
-        ((C_0083c800*)(t1426))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1426))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1425)) = (int)((int)g_0148eb54);
     } else {
         t1425 = (int)((int)0);
@@ -2815,11 +2823,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1430 = (int)((int)(*(int*)g_015b0b60));
     t1433 = (int)(t1002);
     ((il2c_vc27*)(t1433))->s6((int)(t1430), (int)(t1425));
-    t1439 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ed18), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1439 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed18)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1440 = (int)(t1439);
     if (t1440 != (int)0) {
         t1441 = (int)(t1440);
-        ((C_0083c800*)(t1441))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1441))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1440)) = (int)((int)g_0148eb54);
     } else {
         t1440 = (int)((int)0);
@@ -2827,11 +2835,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1445 = (int)((int)(*(int*)g_015b0b68));
     t1448 = (int)(t1002);
     ((il2c_vc28*)(t1448))->s6((int)(t1445), (int)(t1440));
-    t1454 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ed00), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1454 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ed00)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1455 = (int)(t1454);
     if (t1455 != (int)0) {
         t1456 = (int)(t1455);
-        ((C_0083c800*)(t1456))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1456))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1455)) = (int)((int)g_0148eb6c);
     } else {
         t1455 = (int)((int)0);
@@ -2839,11 +2847,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1460 = (int)((int)(*(int*)g_015b0b6c));
     t1463 = (int)(t1002);
     ((il2c_vc29*)(t1463))->s6((int)(t1460), (int)(t1455));
-    t1469 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ece8), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1469 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ece8)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1470 = (int)(t1469);
     if (t1470 != (int)0) {
         t1471 = (int)(t1470);
-        ((C_0083c800*)(t1471))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1471))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1470)) = (int)((int)g_0148eb84);
     } else {
         t1470 = (int)((int)0);
@@ -2851,11 +2859,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1475 = (int)((int)(*(int*)g_015b0b70));
     t1478 = (int)(t1002);
     ((il2c_vc30*)(t1478))->s6((int)(t1475), (int)(t1470));
-    t1484 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148eccc), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1484 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148eccc)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1485 = (int)(t1484);
     if (t1485 != (int)0) {
         t1486 = (int)(t1485);
-        ((C_0083c800*)(t1486))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1486))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1485)) = (int)((int)g_0148eb9c);
     } else {
         t1485 = (int)((int)0);
@@ -2863,11 +2871,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1490 = (int)((int)(*(int*)g_015b0b74));
     t1493 = (int)(t1002);
     ((il2c_vc31*)(t1493))->s6((int)(t1490), (int)(t1485));
-    t1499 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ecac), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1499 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ecac)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1500 = (int)(t1499);
     if (t1500 != (int)0) {
         t1501 = (int)(t1500);
-        ((C_0083c800*)(t1501))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1501))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1500)) = (int)((int)g_0148eb9c);
     } else {
         t1500 = (int)((int)0);
@@ -2875,11 +2883,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1505 = (int)((int)(*(int*)g_015b0b78));
     t1508 = (int)(t1002);
     ((il2c_vc32*)(t1508))->s6((int)(t1505), (int)(t1500));
-    t1514 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ec90), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1514 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec90)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1515 = (int)(t1514);
     if (t1515 != (int)0) {
         t1516 = (int)(t1515);
-        ((C_0083c800*)(t1516))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1516))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1515)) = (int)((int)g_0148ebb4);
     } else {
         t1515 = (int)((int)0);
@@ -2887,11 +2895,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1520 = (int)((int)(*(int*)g_015b0b7c));
     t1523 = (int)(t1002);
     ((il2c_vc33*)(t1523))->s6((int)(t1520), (int)(t1515));
-    t1529 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ec78), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1529 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec78)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1530 = (int)(t1529);
     if (t1530 != (int)0) {
         t1531 = (int)(t1530);
-        ((C_0083c800*)(t1531))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1531))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1530)) = (int)((int)g_0148ebcc);
     } else {
         t1530 = (int)((int)0);
@@ -2899,11 +2907,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1535 = (int)((int)(*(int*)g_015b0b80));
     t1538 = (int)(t1002);
     ((il2c_vc34*)(t1538))->s6((int)(t1535), (int)(t1530));
-    t1544 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ec5c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1544 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec5c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1545 = (int)(t1544);
     if (t1545 != (int)0) {
         t1546 = (int)(t1545);
-        ((C_0083c800*)(t1546))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1546))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1545)) = (int)((int)g_0148ebe4);
     } else {
         t1545 = (int)((int)0);
@@ -2911,11 +2919,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1550 = (int)((int)(*(int*)g_015b0b84));
     t1553 = (int)(t1002);
     ((il2c_vc35*)(t1553))->s6((int)(t1550), (int)(t1545));
-    t1559 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ec44), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1559 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec44)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1560 = (int)(t1559);
     if (t1560 != (int)0) {
         t1561 = (int)(t1560);
-        ((C_0083c800*)(t1561))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1561))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1560)) = (int)((int)g_0148ebfc);
     } else {
         t1560 = (int)((int)0);
@@ -2923,11 +2931,11 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1565 = (int)((int)(*(int*)g_015b0b88));
     t1568 = (int)(t1002);
     ((il2c_vc36*)(t1568))->s6((int)(t1565), (int)(t1560));
-    t1574 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_0148ec2c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1574 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), (const char*)((unsigned int)((int)g_0148ec2c)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
     t1575 = (int)(t1574);
     if (t1575 != (int)0) {
         t1576 = (int)(t1575);
-        ((C_0083c800*)(t1576))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1576))->EA::ArgScript::cCommandBase::cCommandBase();
         *(int*)((char*)(t1575)) = (int)((int)g_0148ec14);
     } else {
         t1575 = (int)((int)0);
@@ -3090,12 +3098,12 @@ cCloudDescription& cCloudDescription::operator=(const cCloudDescription& src)
 void cCloudSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
 {
     const char* const* argv = args.MainArguments(1);
-    SurfaceInfo info;
+    SwarmElem info;
 
-    if (args.HasFlag("reset"))
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("reset"))
         mState->mSurfaces.clear();
 
-    ParseSurfaceOptions(argv[0], &args, &info, mState->mpEffectsParser);
+    ParseSurfaceOptions((void *)argv[0], &args, (unsigned int *)&info, (int *)mState->mpEffectsParser);
     mState->mSurfaces.push_back(info);
     mState->mFlags |= 0x1000;
 }
@@ -3117,7 +3125,7 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
     mFlag2c0 = 0;
     mFlag2c1 = 0;
     if (count > 1) {
-        const char* inh = (const char*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mOwner)->GetInheritedA((int)((const char**)argv), count, (void*)(0x2b));
+        const char* inh = (const char*)((EA::Swarm::cEffectsParser_s535880*)mOwner)->GetInheritedDescription((int)((const char**)argv), count, (void*)(0x2b));
         if (inh)
             mCmd = *(const cCloudDescription*)inh;
     }
@@ -3207,14 +3215,15 @@ void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590*
 
 // ==================== migrated command family from slice s00f559e0 ====================
 #include "sse_helpers.h"
-extern "C" float ParseRangedFloat_00840d50(void* parser, const char* text, float lo, float hi); // 0x00840d50
+using EA::ArgScript::ParseRangedFloat;
 extern float g_016c9230;          // 0x016c9230
 extern float g_016c92b8;          // 0x016c92b8
 extern float g_016c92cc;          // 0x016c92cc
-extern float g_01677840[];        // 0x01677840
-#define ParseRangedFloat ParseRangedFloat_00840d50
+extern "C" float gSinCosTable[];
 #define strstr StrStr
 
+struct cElem;
+struct cElemVec { __declspec(noalias) void push_back(cElem const*); };  // 0x00a9a7a0
 namespace Mig559e0 {
 struct Vec3 {
     float x, y, z;
@@ -3234,13 +3243,11 @@ struct IParser {
 };
 #undef PV
 
-struct Arguments {
-    const char** MainArguments(int* count, int minCount, int maxCount);                    // 0x00838020
-    void         MainArguments(int count);                                                 // 0x00838320
-    const char** OptionArguments(const char* name, int count);                             // 0x00838330
-    const char** OptionArguments(const char* name, int* count, int minCount, int maxCount); // 0x00838130
-    bool         HasFlag(const char* flag);                                                // 0x008380b0
-    const char*  operator[](int index);                                                    // 0x00837f20
+struct Arguments : EA::ArgScript::cArguments {
+    const char** MainArguments(int* count, int minCount, int maxCount) { return const_cast<const char**>(cArguments::MainArguments(count, minCount, maxCount)); }
+    void         MainArguments(int count) { cArguments::MainArguments(count); }
+    const char** OptionArguments(const char* name, int count) { return const_cast<const char**>(cArguments::OptionArguments(name, count)); }
+    const char** OptionArguments(const char* name, int* count, int minCount, int maxCount) { return const_cast<const char**>(cArguments::OptionArguments(name, count, minCount, maxCount)); }
 };
 
 struct ICommand { virtual void AddRef(); virtual void Release(); virtual void Cast(); };
@@ -3267,7 +3274,7 @@ template <class T> struct SimpleVector {
 
 template <class T> struct KeyVector {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
-    __declspec(noalias) void push_back(const T& value);    // 0x00a9a7a0
+    __forceinline void push_back(const T& value) { ((::cElemVec*)this)->push_back((const ::cElem*)&value); }  // 0x00a9a7a0
 };
 
 struct WiggleKey { float f0, f1, f2, f3, f4, f5, f6; };
@@ -3412,7 +3419,7 @@ static inline void NormalizeDirection(Vec3& out, const Vec3& v)
 void ForceCommand::Execute(Arguments& args)
 {
     args.MainArguments(0);
-    if (args.HasFlag("reset"))
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("reset"))
         mState->mGravity = *(Vec3*)&g_cloudDir;
 
     const char** opt = args.OptionArguments("gravity", 1);
@@ -3514,8 +3521,8 @@ void WarpCommand::Execute(Arguments& args)
             bits.f = g_016c9230 * theta + 12582912.0f;
             uint32_t index = (bits.i & 0xf) * 2;
             float frac = theta - (bits.i - 0x4b400000) * g_016c92b8;
-            float s = g_01677840[index];
-            float c = g_01677840[index + 1];
+            float s = gSinCosTable[index];
+            float c = gSinCosTable[index + 1];
             PhaseSinCos p((c - (s * frac) * 0.5f) * frac + s, c - ((c * frac) * 0.5f + s) * frac);
             key.mOffset.y = -(p.mSin * amplitude);
             key.mOffset.x = p.mCos * amplitude;
@@ -3585,19 +3592,18 @@ void WalkCommand::Execute(Arguments& args)
         mState->mTurnMax = 0.0f;
     }
     mState->mWalkMode = 2;
-    if (args.HasFlag("sustain")) mState->mWalkMode = 1;
-    if (args.HasFlag("loop")) mState->mWalkMode = 0;
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("sustain")) mState->mWalkMode = 1;
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("loop")) mState->mWalkMode = 0;
     opt = args.OptionArguments("mix", 1);
     if (opt) mState->mMix = ParseRangedFloat(mParser, opt[0], 0.0f, 1.0f);
-    if (args.HasFlag("wait")) mState->mFlags |= 0x100000;
+    if (((EA::ArgScript::cArguments*)&args)->HasFlag("wait")) mState->mFlags |= 0x100000;
 }
 #undef strstr
-#undef ParseRangedFloat
 
 // ==================== migrated command family from slice s00f56950 ====================
-extern "C" void FUN_00f52b80_00f52b80(void*, void*, void*);       // 0x00f52b80
 extern "C" char g_0148e910[];                                      // 0x0148e910 (vtable)
 
+struct AutoRefVector { void Resize4F(unsigned int); };  // 0x004afc80, SPBake/_at_004a0000.cpp
 namespace Mig569e0 {
 // The pair of floats an option like "delay 1 0.5" gives; returned in memory.
 struct FloatPair {
@@ -3619,13 +3625,11 @@ struct IParser {
 };
 #undef PV
 
-struct Arguments569e0 {
-    const char** MainArguments(int* count, int minCount, int maxCount);                    // 0x00838020
-    const char** MainArguments(int count);                                                 // 0x00838320
-    const char** OptionArguments(const char* name, int count);                             // 0x00838330
-    const char** OptionArguments(const char* name, int* count, int minCount, int maxCount); // 0x00838130
-    bool         HasFlag(const char* flag);                                                // 0x008380b0
-    const char*  operator[](int index);                                                    // 0x00837f20
+struct Arguments569e0 : EA::ArgScript::cArguments {
+    const char** MainArguments(int* count, int minCount, int maxCount) { return const_cast<const char**>(cArguments::MainArguments(count, minCount, maxCount)); }
+    const char** MainArguments(int count) { return const_cast<const char**>(cArguments::MainArguments(count)); }
+    const char** OptionArguments(const char* name, int count) { return const_cast<const char**>(cArguments::OptionArguments(name, count)); }
+    const char** OptionArguments(const char* name, int* count, int minCount, int maxCount) { return const_cast<const char**>(cArguments::OptionArguments(name, count, minCount, maxCount)); }
 };
 
 struct ICommand { virtual void AddRef(); virtual void Release(); virtual void Cast(); };
@@ -3639,7 +3643,7 @@ template <class T> struct SimpleVector {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
     void DoInsertValue(T* pos, const T& value);             // 0x00455660
     void AllocateCopy(int count, const void* allocator);    // 0x004aa350
-    void resize(int count);                                 // 0x004afc80
+    void resize(int count) { ((AutoRefVector*)this)->Resize4F(count); }  // 0x004afc80
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void push_back(const T& value) {
         if (mpEnd < mpCapacity) ::new (mpEnd++) T(value);
@@ -3655,7 +3659,7 @@ template <class T> struct SimpleVector {
 
 template <class T> struct Vector {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
-    void DoInsertValue(T* pos, const T& value);  // 0x007ed1b0
+    void DoInsertValue(T* pos, const T& value) { ((Vec3Vec*)this)->ScaleCurve((Vector3*)pos, (Vector3*)&value); }  // 0x007ed1b0
     T* erase(T* first, T* last);                 // 0x009e0480
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void push_back(const T& value) {
@@ -3724,7 +3728,7 @@ void LoopCommand::Execute(Arguments569e0& args)
         for (int i = 0; i < count; ++i)
             mState->mCurve.push_back(mParser->GetFloat(argv[i]));
     }
-    FUN_00f52b80_00f52b80(&args, (char*)mState + 8, mParser);
+    ParseEffectLifetimeOptions(&args, *(EffectParams*)((char*)mState + 8), *(cArgParser*)mParser);
 }
 
 // @ 0x00f56a30
@@ -3739,7 +3743,7 @@ void BoxColorCommand::Execute(Arguments569e0& args)
     if (strstr(s, "255"))
         ScaleVec3Vec(0.00392156862745098f, (Vec3Vec *)&mState->mBoxColor);
     mState->mFlags |= 0x40000000;
-    args.HasFlag("orient");
+    ((EA::ArgScript::cArguments*)&args)->HasFlag("orient");
 }
 
 // @ 0x00f56b30
@@ -3757,7 +3761,7 @@ void CurveCommand::Execute(Arguments569e0& args)
             v->mpBegin[i] *= 0.00392156862745098f;
     }
     mState->mFlags |= 0x40000000;
-    args.HasFlag("orient");
+    ((EA::ArgScript::cArguments*)&args)->HasFlag("orient");
 }
 
 // @ 0x00f57280
@@ -3770,7 +3774,7 @@ void SpeedCommand::Execute(Arguments569e0& args)
     mState->mFlags |= 1;
     mState->mScale = 0.01f;
     mState->mMode = 1;
-    FUN_00f52b80_00f52b80(&args, (char*)mState + 8, mParser);
+    ParseEffectLifetimeOptions(&args, *(EffectParams*)((char*)mState + 8), *(cArgParser*)mParser);
 }
 
 FloatPair ParseDelayRange(Mig569e0::IParser* parser, const char** const& arguments, int count); // 0x00aa2fe0
@@ -3868,9 +3872,6 @@ struct Il2cVc_s00f57ba0 {
     virtual void s32() {} virtual void s33() {} virtual void s34() {}
     virtual int s35(int);
 };
-struct C_00454cb0_s00f57ba0 { void FUN_00454cb0(unsigned int, unsigned int); };
-struct C_00a6f090_s00f57ba0 { int FUN_00a6f090(unsigned int, unsigned int, unsigned int); };
-struct C_00f53420_s00f57ba0 { void FUN_00f53420(); };
 struct C_00f53590_s00f57ba0 { int FUN_00f53590(); };
 struct C_00f57590_s00f57ba0 { void FUN_00f57590(unsigned int); };
 
@@ -3909,20 +3910,20 @@ extern "C" void __fastcall FUN_00f57ba0(char* self, int edx_unused, int a4)
     t1016 = (int)strlen((const char*)(t1012));
     t1017 = (int)(t1016 + t1011);
     t1018 = (int)(t1005 + (int)688);
-    ((C_00454cb0_s00f57ba0*)(t1018))->FUN_00454cb0((unsigned int)(t1011), (unsigned int)(t1017));
+    ((BasicString*)(t1018))->assign((const char*)(t1011), (const char*)(t1017));
     t1022 = (int)((int)&v_l616);
     t1023 = (int)(t1005 + (int)64);
     t1026 = (int)((C_00f53590_s00f57ba0*)(t1022))->FUN_00f53590();
     t1027 = (int)(t1023);
     ((C_00f57590_s00f57ba0*)(t1027))->FUN_00f57590((unsigned int)(t1026));
     t1031 = (int)((int)&v_l616);
-    ((C_00f53420_s00f57ba0*)(t1031))->FUN_00f53420();
+    ((cCloudDescription*)(t1031))->~cCloudDescription();
     t1035 = (int)(v_l620);
     *(unsigned char*)((char*)(t1005) + 704) = (unsigned char)((int)0);
     *(unsigned char*)((char*)(t1005) + 705) = (unsigned char)((int)0);
     if (t1035 > (int)1) {
         t1036 = (int)(*(int*)((char*)(t1005) + 48));
-        t1039 = (int)((C_00a6f090_s00f57ba0*)(t1036))->FUN_00a6f090((unsigned int)(t1010), (unsigned int)(t1035), (unsigned int)((int)43));
+        t1039 = (int)((EA::Swarm::cEffectsParser_s535880*)(t1036))->GetInheritedDescription((int)(t1010), (int)(t1035), (void*)43);
         if (t1039 != (int)0) {
             t1040 = (int)(t1023);
             ((C_00f57590_s00f57ba0*)(t1040))->FUN_00f57590((unsigned int)(t1039));
@@ -3935,9 +3936,6 @@ extern "C" void __fastcall FUN_00f57ba0(char* self, int edx_unused, int a4)
 
 // ==================== lifted assignment thunk from slice s00f57590 ====================
 // C_0050d4e0 and C_006f5cd0 are declared above, before FUN_007ed740.
-struct C_00a87b90 { void FUN_00a87b90(unsigned int); };
-struct C_00a9a3d0 { void FUN_00a9a3d0(unsigned int); };
-struct C_00a9a500 { void FUN_00a9a500(unsigned int); };
 
 // @ 0x00f57590
 extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
@@ -4083,27 +4081,27 @@ extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
     *(float*)((char*)(t1002_r) + 96) = (float)(*(float*)((char*)(t1004) + 96));
     t1028 = (int)(t1004 + (int)100);
     t1029 = (int)(t1002_r + (int)100);
-    ((C_0050d4e0*)(t1029))->FUN_0050d4e0((unsigned int)(t1028));
+    *(FloatVec*)(t1029) = *(const FloatVec*)(t1028);
     *(float*)((char*)(t1002_r) + 120) = (float)(*(float*)((char*)(t1004) + 120));
     t1033 = (unsigned short)(*(unsigned short*)((char*)(t1004) + 124));
     *(unsigned short*)((char*)(t1002_r) + 124) = (unsigned short)(t1033);
     t1034 = (int)(t1004 + (int)132);
     *(float*)((char*)(t1002_r) + 128) = (float)(*(float*)((char*)(t1004) + 128));
     t1035 = (int)(t1002_r + (int)132);
-    ((C_0050d4e0*)(t1035))->FUN_0050d4e0((unsigned int)(t1034));
+    *(FloatVec*)(t1035) = *(const FloatVec*)(t1034);
     t1039 = (int)(t1004 + (int)156);
     *(float*)((char*)(t1002_r) + 152) = (float)(*(float*)((char*)(t1004) + 152));
     t1040 = (int)(t1002_r + (int)156);
-    ((C_0050d4e0*)(t1040))->FUN_0050d4e0((unsigned int)(t1039));
+    *(FloatVec*)(t1040) = *(const FloatVec*)(t1039);
     t1044 = (int)(t1004 + (int)180);
     *(float*)((char*)(t1002_r) + 176) = (float)(*(float*)((char*)(t1004) + 176));
     t1045 = (int)(t1002_r + (int)180);
-    ((C_0050d4e0*)(t1045))->FUN_0050d4e0((unsigned int)(t1044));
+    *(FloatVec*)(t1045) = *(const FloatVec*)(t1044);
     *(float*)((char*)(t1002_r) + 200) = (float)(*(float*)((char*)(t1004) + 200));
     t1049 = (int)(t1004 + (int)208);
     *(float*)((char*)(t1002_r) + 204) = (float)(*(float*)((char*)(t1004) + 204));
     t1050 = (int)(t1002_r + (int)208);
-    ((C_006f5cd0*)(t1050))->FUN_006f5cd0((unsigned int)(t1049));
+    ((Vec0C*)(t1050))->Assign((const Vec0C*)(t1049));
     t1054 = (int)(*(int*)((char*)(t1004) + 228));
     *(int*)((char*)(t1002_r) + 228) = (int)(t1054);
     t1055 = (int)(*(int*)((char*)(t1004) + 232));
@@ -4112,7 +4110,7 @@ extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
     t1057 = (int)(t1004 + (int)240);
     t1058 = (int)(t1002_r + (int)240);
     *(int*)((char*)(t1002_r) + 236) = (int)(t1056);
-    ((C_0050d4e0*)(t1058))->FUN_0050d4e0((unsigned int)(t1057));
+    *(FloatVec*)(t1058) = *(const FloatVec*)(t1057);
     *(float*)((char*)(t1002_r) + 260) = (float)(*(float*)((char*)(t1004) + 260));
     t1062 = (int)(t1004 + (int)264);
     t1063 = (int)(t1002_r + (int)264);
@@ -4154,7 +4152,7 @@ extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
     *(float*)((char*)(t1002_r) + 348) = (float)(*(float*)((char*)(t1004) + 348));
     t1083 = (int)(t1002_r + (int)356);
     *(float*)((char*)(t1002_r) + 352) = (float)(*(float*)((char*)(t1004) + 352));
-    ((C_00a9a3d0*)(t1083))->FUN_00a9a3d0((unsigned int)(t1082));
+    ((RecVec*)(t1083))->assign(*(const RecVec*)(t1082));
     t1087 = (int)(*(unsigned char*)((char*)(t1004) + 376));
     *(unsigned char*)((char*)(t1002_r) + 376) = (unsigned char)((unsigned char)(t1087));
     t1088 = (int)(*(unsigned char*)((char*)(t1004) + 377));
@@ -4167,13 +4165,13 @@ extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
     t1092 = (int)(t1004 + (int)384);
     t1093 = (int)(t1002_r + (int)384);
     *(unsigned char*)((char*)(t1002_r) + 380) = (unsigned char)((unsigned char)(t1091));
-    ((C_006f5cd0*)(t1093))->FUN_006f5cd0((unsigned int)(t1092));
+    ((Vec0C*)(t1093))->Assign((const Vec0C*)(t1092));
     t1097 = (int)(t1004 + (int)404);
     t1098 = (int)(t1002_r + (int)404);
-    ((C_0050d4e0*)(t1098))->FUN_0050d4e0((unsigned int)(t1097));
+    *(FloatVec*)(t1098) = *(const FloatVec*)(t1097);
     t1102 = (int)(t1004 + (int)424);
     t1103 = (int)(t1002_r + (int)424);
-    ((C_00a87b90*)(t1103))->FUN_00a87b90((unsigned int)(t1102));
+    ((SimVector58*)(t1103))->Assign((SimVector58*)(t1102));
     *(float*)((char*)(t1002_r) + 444) = (float)(*(float*)((char*)(t1004) + 444));
     *(float*)((char*)(t1002_r) + 448) = (float)(*(float*)((char*)(t1004) + 448));
     *(float*)((char*)(t1002_r) + 452) = (float)(*(float*)((char*)(t1004) + 452));
@@ -4210,7 +4208,7 @@ extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
     *(float*)((char*)(t1002_r) + 524) = (float)(*(float*)((char*)(t1004) + 524));
     t1120 = (int)(t1002_r + (int)532);
     *(float*)((char*)(t1002_r) + 528) = (float)(*(float*)((char*)(t1004) + 528));
-    ((C_0050d4e0*)(t1120))->FUN_0050d4e0((unsigned int)(t1119));
+    *(FloatVec*)(t1120) = *(const FloatVec*)(t1119);
     t1124 = (int)(*(unsigned char*)((char*)(t1004) + 552));
     *(unsigned char*)((char*)(t1002_r) + 552) = (unsigned char)((unsigned char)(t1124));
     t1125 = (int)(*(int*)((char*)(t1004) + 556));
@@ -4222,12 +4220,130 @@ extern "C" int __fastcall FUN_00f57590(char* self, int edx_unused, int a4)
     t1128 = (int)(t1004 + (int)568);
     t1129 = (int)(t1002_r + (int)568);
     t1130 = (int)(t1129);
-    ((C_0050d4e0*)(t1130))->FUN_0050d4e0((unsigned int)(t1128));
+    *(FloatVec*)(t1130) = *(const FloatVec*)(t1128);
     t1134 = (int)(t1004 + (int)596);
     *(float*)((char*)(t1129) + 20) = (float)(*(float*)((char*)(t1128) + 20));
     t1135 = (int)(t1002_r + (int)596);
     *(float*)((char*)(t1129) + 24) = (float)(*(float*)((char*)(t1128) + 24));
-    ((C_00a9a500*)(t1135))->FUN_00a9a500((unsigned int)(t1134));
+    ((RecVec*)(t1135))->assignMove(*(const RecVec*)(t1134));
     t1141 = (int)(t1002_r);
     return (int)(t1141);
 }
+
+// Globals this file owns
+float g_016c9230;   // 0x016c9230
+float g_016c92b8;   // 0x016c92b8
+float g_016c92cc;   // 0x016c92cc
+
+// Data this file owns: command vtables, allocation names and command-name pointers (filled in by the image).
+extern "C" char g_0148e910[];            // 0x0148e910
+extern "C" unsigned char g_0148e938[];   // 0x0148e938
+extern "C" unsigned char g_0148e950[];   // 0x0148e950
+extern "C" unsigned char g_0148e968[];   // 0x0148e968
+extern "C" unsigned char g_0148e980[];   // 0x0148e980
+extern "C" unsigned char g_0148e998[];   // 0x0148e998
+extern "C" unsigned char g_0148e9b0[];   // 0x0148e9b0
+extern "C" unsigned char g_0148e9d4[];   // 0x0148e9d4
+extern "C" unsigned char g_0148e9ec[];   // 0x0148e9ec
+extern "C" unsigned char g_0148ea04[];   // 0x0148ea04
+extern "C" unsigned char g_0148ea1c[];   // 0x0148ea1c
+extern "C" unsigned char g_0148ea34[];   // 0x0148ea34
+extern "C" unsigned char g_0148ea4c[];   // 0x0148ea4c
+extern "C" unsigned char g_0148ea64[];   // 0x0148ea64
+extern "C" unsigned char g_0148ea7c[];   // 0x0148ea7c
+extern "C" unsigned char g_0148ea94[];   // 0x0148ea94
+extern "C" unsigned char g_0148eaac[];   // 0x0148eaac
+extern "C" unsigned char g_0148eac4[];   // 0x0148eac4
+extern "C" unsigned char g_0148eadc[];   // 0x0148eadc
+extern "C" unsigned char g_0148eaf4[];   // 0x0148eaf4
+extern "C" unsigned char g_0148eb0c[];   // 0x0148eb0c
+extern "C" unsigned char g_0148eb24[];   // 0x0148eb24
+extern "C" unsigned char g_0148eb3c[];   // 0x0148eb3c
+extern "C" unsigned char g_0148eb54[];   // 0x0148eb54
+extern "C" unsigned char g_0148eb6c[];   // 0x0148eb6c
+extern "C" unsigned char g_0148eb84[];   // 0x0148eb84
+extern "C" unsigned char g_0148eb9c[];   // 0x0148eb9c
+extern "C" unsigned char g_0148ebb4[];   // 0x0148ebb4
+extern "C" unsigned char g_0148ebcc[];   // 0x0148ebcc
+extern "C" unsigned char g_0148ebe4[];   // 0x0148ebe4
+extern "C" unsigned char g_0148ebfc[];   // 0x0148ebfc
+extern "C" unsigned char g_0148ec14[];   // 0x0148ec14
+extern "C" unsigned char g_0148ec2c[];   // 0x0148ec2c
+extern "C" unsigned char g_0148ec44[];   // 0x0148ec44
+extern "C" unsigned char g_0148ec5c[];   // 0x0148ec5c
+extern "C" unsigned char g_0148ec78[];   // 0x0148ec78
+extern "C" unsigned char g_0148ec90[];   // 0x0148ec90
+extern "C" unsigned char g_0148ecac[];   // 0x0148ecac
+extern "C" unsigned char g_0148eccc[];   // 0x0148eccc
+extern "C" unsigned char g_0148ece8[];   // 0x0148ece8
+extern "C" unsigned char g_0148ed00[];   // 0x0148ed00
+extern "C" unsigned char g_0148ed18[];   // 0x0148ed18
+extern "C" unsigned char g_0148ed38[];   // 0x0148ed38
+extern "C" unsigned char g_0148ed54[];   // 0x0148ed54
+extern "C" unsigned char g_0148ed74[];   // 0x0148ed74
+extern "C" unsigned char g_0148ed90[];   // 0x0148ed90
+extern "C" unsigned char g_0148edac[];   // 0x0148edac
+extern "C" unsigned char g_0148edc4[];   // 0x0148edc4
+extern "C" unsigned char g_0148eddc[];   // 0x0148eddc
+extern "C" unsigned char g_0148edf4[];   // 0x0148edf4
+extern "C" unsigned char g_0148ee0c[];   // 0x0148ee0c
+extern "C" unsigned char g_0148ee24[];   // 0x0148ee24
+extern "C" unsigned char g_0148ee3c[];   // 0x0148ee3c
+extern "C" unsigned char g_0148ee50[];   // 0x0148ee50
+extern "C" unsigned char g_0148ee64[];   // 0x0148ee64
+extern "C" unsigned char g_0148ee7c[];   // 0x0148ee7c
+extern "C" unsigned char g_0148ee98[];   // 0x0148ee98
+extern "C" unsigned char g_0148eeb4[];   // 0x0148eeb4
+extern "C" unsigned char g_0148eec8[];   // 0x0148eec8
+extern "C" unsigned char g_0148eee0[];   // 0x0148eee0
+extern "C" unsigned char g_0148eef4[];   // 0x0148eef4
+extern "C" unsigned char g_0148ef0c[];   // 0x0148ef0c
+extern "C" unsigned char g_0148ef24[];   // 0x0148ef24
+extern "C" unsigned char g_0148ef3c[];   // 0x0148ef3c
+extern "C" unsigned char g_0148ef50[];   // 0x0148ef50
+extern "C" unsigned char g_0148ef68[];   // 0x0148ef68
+extern "C" unsigned char g_0148ef80[];   // 0x0148ef80
+extern "C" unsigned char g_0148ef9c[];   // 0x0148ef9c
+extern "C" unsigned char g_0148efb4[];   // 0x0148efb4
+extern "C" unsigned char g_0148efcc[];   // 0x0148efcc
+extern "C" unsigned char g_015b0af8[];   // 0x015b0af8
+extern "C" unsigned char g_015b0afc[];   // 0x015b0afc
+extern "C" unsigned char g_015b0b00[];   // 0x015b0b00
+extern "C" unsigned char g_015b0b04[];   // 0x015b0b04
+extern "C" unsigned char g_015b0b08[];   // 0x015b0b08
+extern "C" unsigned char g_015b0b0c[];   // 0x015b0b0c
+extern "C" unsigned char g_015b0b10[];   // 0x015b0b10
+extern "C" unsigned char g_015b0b14[];   // 0x015b0b14
+extern "C" unsigned char g_015b0b18[];   // 0x015b0b18
+extern "C" unsigned char g_015b0b1c[];   // 0x015b0b1c
+extern "C" unsigned char g_015b0b20[];   // 0x015b0b20
+extern "C" unsigned char g_015b0b24[];   // 0x015b0b24
+extern "C" unsigned char g_015b0b28[];   // 0x015b0b28
+extern "C" unsigned char g_015b0b2c[];   // 0x015b0b2c
+extern "C" unsigned char g_015b0b30[];   // 0x015b0b30
+extern "C" unsigned char g_015b0b34[];   // 0x015b0b34
+extern "C" unsigned char g_015b0b38[];   // 0x015b0b38
+extern "C" unsigned char g_015b0b3c[];   // 0x015b0b3c
+extern "C" unsigned char g_015b0b40[];   // 0x015b0b40
+extern "C" unsigned char g_015b0b44[];   // 0x015b0b44
+extern "C" unsigned char g_015b0b48[];   // 0x015b0b48
+extern "C" unsigned char g_015b0b4c[];   // 0x015b0b4c
+extern "C" unsigned char g_015b0b50[];   // 0x015b0b50
+extern "C" unsigned char g_015b0b54[];   // 0x015b0b54
+extern "C" unsigned char g_015b0b58[];   // 0x015b0b58
+extern "C" unsigned char g_015b0b5c[];   // 0x015b0b5c
+extern "C" unsigned char g_015b0b60[];   // 0x015b0b60
+extern "C" unsigned char g_015b0b64[];   // 0x015b0b64
+extern "C" unsigned char g_015b0b68[];   // 0x015b0b68
+extern "C" unsigned char g_015b0b6c[];   // 0x015b0b6c
+extern "C" unsigned char g_015b0b70[];   // 0x015b0b70
+extern "C" unsigned char g_015b0b74[];   // 0x015b0b74
+extern "C" unsigned char g_015b0b78[];   // 0x015b0b78
+extern "C" unsigned char g_015b0b7c[];   // 0x015b0b7c
+extern "C" unsigned char g_015b0b80[];   // 0x015b0b80
+extern "C" unsigned char g_015b0b84[];   // 0x015b0b84
+extern "C" unsigned char g_015b0b88[];   // 0x015b0b88
+extern "C" unsigned char g_015b0b8c[];   // 0x015b0b8c
+extern "C" uint32_t DAT_015b0bfc;            // 0x015b0bfc
+const char* kCloudCommandName = "cloud";         // 0x015b0af4
+extern const float kDefaultAxisX;         // 0x016c9234

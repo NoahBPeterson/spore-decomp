@@ -2,9 +2,9 @@
 ../src/game/SPBake/_at_004a0000.cpp  ?GetUnmatchedSpine@cSPEditorModel_s004a_c610@SP@@QAEPAVcSPEditorBlock_s004a_c610@2@XZ  004ac710  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?RemoveBlock@cSPEditorModel_s004a_c610@SP@@QAEXPAVcSPEditorBlock_s004a_c610@2@_N1@Z  004ac8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?DeleteBlock@cSPEditorModel_s004a_c610@SP@@QAE_NPAVcSPEditorBlock_s004a_c610@2@_N@Z  004acab0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?GetBoundingBox@cSPEditorModel_s004a_d550@SP@@QAE?AUcSPBoundingBox_s004a_d550@@_N@Z  004ad550  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?GetBlockBoundingBoxes@cSPEditorModel_s004a_d550@SP@@QAEXAAU?$vector_s004a_d550@UcSPBoundingBox_s004a_d550@@@@@Z  004ad6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?SetBBoxesOverride@cSPEditorModel_s004a_d550@SP@@QAEXABU?$vector_s004a_d550@UcSPBoundingBox_s004a_d550@@@@@Z  004ada40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?GetBoundingBox@cSPEditorModel_s004a4d60@SP@@QAE?AUcSPBoundingBox_s004a_d550@@_N@Z  004ad550  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?GetBlockBoundingBoxes@cSPEditorModel_s004a4d60@SP@@QAEXAAU?$vector_s004a_d550@UcSPBoundingBox_s004a_d550@@@@@Z  004ad6f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?SetBBoxesOverride@cSPEditorModel_s004a4d60@SP@@QAEXABU?$vector_s004a_d550@UcSPBoundingBox_s004a_d550@@@@@Z  004ada40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?GetSkinEffect@cSPEditorModel@SP@@QBEII@Z  004adc60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?GetSkinEffectSeed@cSPEditorModel@SP@@QBEII@Z  004adc80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?GetSkinColor@cSPEditorModel@SP@@QBE?AUcSPColorRGB@@I@Z  004adca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -14,7 +14,7 @@
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyM36Range@@YAPAUM36@@PAU1@00@Z  004ab280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyItems@@YAPAUItem@@PAU1@00@Z  004ab5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004a0000.cpp  ?CopyBig34Range@@YAPAUBig34@@PAU1@00@Z  004ab530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?ClearHighlights@cSPEditorModel_s004a_d550@SP@@QAEXXZ  004ae040  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?SetHighlights@cSPEditorModel_s004a_d550@SP@@QAEXH@Z  004ae090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?SnapBlocks@cSPEditorModel_s004a_d550@SP@@QAE_NXZ  004ae0f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004a0000.cpp  ?LoadBlocks@cSPEditorModel_s004a_d550@SP@@QAE_NPAXPAVcSPEditorPhysicsWorld_s004a_d550@2@_N2@Z  004ae260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?ClearHighlights@cSPEditorModel_s004a4d60@SP@@QAEXXZ  004ae040  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?SetAllNodeStates@cSPEditorModel_s004a4d60@SP@@QAEXH@Z  004ae090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?SnapBlocks@cSPEditorModel_s004a4d60@SP@@QAE_NXZ  004ae0f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004a0000.cpp  ?LoadBlocks@cSPEditorModel_s004a4d60@SP@@QAE_NPAXPAVcSPEditorPhysicsWorld_s004a_d550@@_N2@Z  004ae260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

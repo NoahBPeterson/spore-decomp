@@ -8,9 +8,10 @@
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/XHTML/Style/Stylesheet.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 
@@ -28,7 +29,7 @@ public:
     {
         size = (size + 7) & ~7u;
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin - size) < 0) {
-            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
+            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -48,7 +49,7 @@ public:
 inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator_s008f_9220* a) {
     nSize = (nSize + 7) & ~7u;
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin - nSize) < 0) {
-        if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(nSize))
+        if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(nSize))
             return 0;
     }
     char* p = a->mpCurrentObjectBegin;
@@ -225,7 +226,6 @@ NameListProp* CreateNameListPropertyFunc(EA::Allocator::StackAllocator_s008f_922
 // ---- items of slice s008f9220 end
 
 // ---- items of slice s008fa050 begin (stand-ins carry the _s008fa050 suffix)
-void* FUN_00f473a0(unsigned int size, const char* name, int flags, int debugFlags, int file, int line);  // 0x00f473a0 EAAllocate
 
 namespace EA {
 namespace Allocator {
@@ -278,8 +278,8 @@ enum Units_s008fa050 {
 
 enum EdgeIndex_s008fa050 { Edge_Top = 0, Edge_Right = 1, Edge_Bottom = 2, Edge_Left = 3, Edge_All = 4 };
 
-struct Length_s008fa050 {  // size 0x8
-    Length_s008fa050(float value, Units_s008fa050 units) : mValue(value), mUnits(units) {}
+struct Length {  // size 0x8
+    Length(float value, Units_s008fa050 units) : mValue(value), mUnits(units) {}
     float mValue;  // +0x0
     Units_s008fa050 mUnits;  // +0x4
 };
@@ -332,13 +332,13 @@ public:
     void SetFontWeight(unsigned int weight);                        // 0x008f2760
     void SetColor(unsigned int color);                              // 0x008f27e0
     void SetBackgroundColor(unsigned int color);                    // 0x008f27f0
-    void SetTextDecoration(uint16_t flags, uint16_t mask);          // 0x008f28c0
-    void SetLineHeight(Length_s008fa050 len);                       // 0x008f2990
-    void SetMargin(Length_s008fa050 len, EdgeIndex_s008fa050 edge); // 0x008f29b0
-    void SetPadding(Length_s008fa050 len, EdgeIndex_s008fa050 edge);// 0x008f2a20
-    void SetBorderWidth(Length_s008fa050 len, EdgeIndex_s008fa050 edge); // 0x008f2a90
+    void SetDecorationFlags(uint16_t flags, uint16_t mask);          // 0x008f28c0
+    void SetLineHeight(Length len);                       // 0x008f2990
+    void SetMargin(Length len, EdgeIndex_s008fa050 edge); // 0x008f29b0
+    void SetPadding(Length len, EdgeIndex_s008fa050 edge);// 0x008f2a20
+    void SetBorderWidth(Length len, EdgeIndex_s008fa050 edge); // 0x008f2a90
     void SetBorderStyle(unsigned int style, EdgeIndex_s008fa050 edge);   // 0x008f2b40
-    void SetBorderSpacing(Length_s008fa050 len);                    // 0x008f2bc0
+    void SetBorderSpacing(Length len);                    // 0x008f2bc0
     void SetDisplay(unsigned int display);                          // 0x008f2c90
     void SetWhitespace(unsigned int mode);                          // 0x008f2ca0
     void SetListStyleType(unsigned int type);                       // 0x008f2cb0
@@ -347,14 +347,14 @@ public:
 };
 
 Property_s008fa050* FUN_008f33a0(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int), unsigned int v);                    // 0x008f33a0
-Property_s008fa050* FUN_008f3170(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050, EdgeIndex_s008fa050), Length_s008fa050 v, EdgeIndex_s008fa050 e);        // 0x008f3170
-Property_s008fa050* FUN_008f3090(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050), Length_s008fa050 v);                                // 0x008f3090
+Property_s008fa050* FUN_008f3170(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length, EdgeIndex_s008fa050), Length v, EdgeIndex_s008fa050 e);        // 0x008f3170
+Property_s008fa050* FUN_008f3090(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length), Length v);                                // 0x008f3090
 Property_s008fa050* FUN_008f3100(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(uint16_t, uint16_t), uint16_t v, uint16_t m);      // 0x008f3100
 Property_s008fa050* FUN_008f3410(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int, EdgeIndex_s008fa050), unsigned int v, EdgeIndex_s008fa050 e);  // 0x008f3410
 Property_s008fa050* FUN_008f3410(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(const wchar_t*, int), const wchar_t* v, int n);    // 0x008f3410
 inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int), unsigned int v) { return FUN_008f33a0(a, f, v); }
-inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050, EdgeIndex_s008fa050), Length_s008fa050 v, EdgeIndex_s008fa050 e) { return FUN_008f3170(a, f, v, e); }
-inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length_s008fa050), Length_s008fa050 v) { return FUN_008f3090(a, f, v); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length, EdgeIndex_s008fa050), Length v, EdgeIndex_s008fa050 e) { return FUN_008f3170(a, f, v, e); }
+inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(Length), Length v) { return FUN_008f3090(a, f, v); }
 inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(uint16_t, uint16_t), uint16_t v, uint16_t m) { return FUN_008f3100(a, f, v, m); }
 inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(unsigned int, EdgeIndex_s008fa050), unsigned int v, EdgeIndex_s008fa050 e) { return FUN_008f3410(a, f, v, e); }
 inline Property_s008fa050* CreatePropertyFunc_s008fa050(StackAllocator_s008fa050* a, void (StyleState_s008fa050::*f)(const wchar_t*, int), const wchar_t* v, int n) { return FUN_008f3410(a, f, v, n); }
@@ -543,7 +543,7 @@ NameListProp* CreateNameListPropertyFunc(EA::Allocator::StackAllocator_s008f_922
 // @ 0x008fa050
 namespace EA { namespace XHTML { namespace Style {
 Stylesheet_s008fa050* CreateDefaultStylesheet() {
-    void* pMem = FUN_00f473a0(0x70, "XHTML/Style/CreateDefaultStylesheet", 0, 0, 0, 0);
+    void* pMem = operator new[](0x70, "XHTML/Style/CreateDefaultStylesheet", 0, 0, 0, 0);
     Stylesheet_s008fa050* pSS = pMem ? new (pMem) Stylesheet_s008fa050(0) : 0;
     StackAllocator_s008fa050* pAlloc = &pSS->mAllocator;
     pSS->AddRef();
@@ -552,8 +552,8 @@ Stylesheet_s008fa050* CreateDefaultStylesheet() {
 
     pRule = pSS->AddRule(L"body", NULL);
     pRule->AddProperty(CreateNameListPropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontFamilies, L"web-default"));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_All));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetLineHeight, Length_s008fa050(1.1f, Unit_Number)));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetLineHeight, Length(1.1f, Unit_Number)));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBackgroundColor, 0xffffffffu));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xff000000u));
 
@@ -599,40 +599,40 @@ Stylesheet_s008fa050* CreateDefaultStylesheet() {
     pSS->AddRule(L"nowrap", pPC);
 
     pRule = pSS->AddRule(L"h1", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Bottom));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontSizeKeyword, 6u));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
 
     pRule = pSS->AddRule(L"h2", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Bottom));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontSizeKeyword, 5u));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
 
     pRule = pSS->AddRule(L"h3", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Bottom));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontSizeKeyword, 4u));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontStyle, 2u));
 
     pRule = pSS->AddRule(L"h4", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Bottom));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
 
     pRule = pSS->AddRule(L"h5", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontStyle, 2u));
 
     pRule = pSS->AddRule(L"h6", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
 
     pRule = pSS->AddRule(L"p", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Bottom));
 
     pPC = new (*pAlloc) PropertyCollection_s008fa050;
     pPC->mpProperties[0].Add(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
@@ -657,10 +657,10 @@ Stylesheet_s008fa050* CreateDefaultStylesheet() {
     pSS->AddRule(L"samp", pPC);
 
     pRule = pSS->AddRule(L"u", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDecorationFlags, (uint16_t)1, (uint16_t)0));
 
     pRule = pSS->AddRule(L"strike", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)2, (uint16_t)0));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDecorationFlags, (uint16_t)2, (uint16_t)0));
 
     pRule = pSS->AddRule(L"nowrap", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetWhitespace, 3u));
@@ -669,8 +669,8 @@ Stylesheet_s008fa050* CreateDefaultStylesheet() {
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetWhitespace, 1u));
 
     pRule = pSS->AddRule(L"blockquote", NULL);
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(3.0f, Unit_Ems), Edge_Left));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(3.0f, Unit_Ems), Edge_Right));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(3.0f, Unit_Ems), Edge_Left));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(3.0f, Unit_Ems), Edge_Right));
 
     pRule = pSS->AddRule(L"ul", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetListStyleType, 1u));
@@ -687,38 +687,38 @@ Stylesheet_s008fa050* CreateDefaultStylesheet() {
 
     pRule = pSS->AddRule(L"li", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 5u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(5.0f, Unit_Ems), Edge_Left));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(0.6f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(0.6f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(5.0f, Unit_Ems), Edge_Left));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(0.6f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(0.6f, Unit_Ems), Edge_Bottom));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetCounterIncrement, L"list", 1));
 
     pRule = pSS->AddRule(L"a", NULL);
     pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(3));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xff0000ffu));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDecorationFlags, (uint16_t)1, (uint16_t)0));
 
     pRule = pSS->AddRule(L"a", NULL);
     pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(4));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xffff0000u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDecorationFlags, (uint16_t)1, (uint16_t)0));
 
     pRule = pSS->AddRule(L"a", NULL);
     pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(6));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xff00ff00u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDecorationFlags, (uint16_t)1, (uint16_t)0));
 
     pRule = pSS->AddRule(L"a", NULL);
     pRule->AppendSelector(new (*pAlloc) PseudoClassSelector_s008fa050(5));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetColor, 0xffffff00u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetTextDecoration, (uint16_t)1, (uint16_t)0));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDecorationFlags, (uint16_t)1, (uint16_t)0));
 
     pRule = pSS->AddRule(L"table", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 6u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderSpacing, Length_s008fa050(1.0f, Unit_Pixels)));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderWidth, Length_s008fa050(0.0f, Unit_Pixels), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderSpacing, Length(1.0f, Unit_Pixels)));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderWidth, Length(0.0f, Unit_Pixels), Edge_All));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderStyle, 8u, Edge_All));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Top));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length_s008fa050(1.0f, Unit_Ems), Edge_Bottom));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Top));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetMargin, Length(1.0f, Unit_Ems), Edge_Bottom));
 
     pRule = pSS->AddRule(L"tr", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 8u));
@@ -740,12 +740,12 @@ Stylesheet_s008fa050* CreateDefaultStylesheet() {
 
     pRule = pSS->AddRule(L"td", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 14u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetPadding, Length_s008fa050(1.0f, Unit_Pixels), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetPadding, Length(1.0f, Unit_Pixels), Edge_All));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderStyle, 7u, Edge_All));
 
     pRule = pSS->AddRule(L"th", NULL);
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetDisplay, 14u));
-    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetPadding, Length_s008fa050(1.0f, Unit_Pixels), Edge_All));
+    pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetPadding, Length(1.0f, Unit_Pixels), Edge_All));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetBorderStyle, 7u, Edge_All));
     pRule->AddProperty(CreatePropertyFunc_s008fa050(pAlloc, &StyleState_s008fa050::SetFontWeight, 700u));
 

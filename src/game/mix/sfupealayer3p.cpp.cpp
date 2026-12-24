@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 int FindStream(int);
 using rw::audio::core::System;
 
@@ -12,7 +13,6 @@ struct SndDecoder;
 struct SndFilter;
 struct SndPatch;
 struct Codec;
-extern "C" System* g_system;          // 0x16e61a8
 extern "C" SndDecoder* g_16e8060;     // 0x16e8060  current EALayer3 decoder node
 
 struct SndDecoder {          // 0x1c bytes
@@ -51,7 +51,7 @@ struct SndPatch {            // argument to SFILTER_unpackealayer3pinit
 struct Codec {               // object stored in SndDecoder::codec
     void FUN_01157430();             // 0x1157430
     void FUN_01157410();             // 0x1157410
-    void FUN_01156dd0();             // 0x1156dd0
+    int FUN_01156dd0();             // 0x1156dd0
     void FUN_01156d70(void* p, int n, void* q); // 0x1156d70
     void FUN_01156df0(void** out, int n);       // 0x1156df0
 };
@@ -73,7 +73,7 @@ extern "C" void SFILTER_unpackealayer3pinit(SndFilter* f, SndPatch* patch)
         f->decoder = g_16e8060;
         g_16e8060->refcnt = 2;
     } else {
-        g_16e8060 = (SndDecoder*)g_system->Alloc(0x1c, "ealayer3pdecode", 0x10, 0);
+        g_16e8060 = (SndDecoder*)rw::audio::core::gSystem->Alloc(0x1c, "ealayer3pdecode", 0x10, 0);
         f->decoder = g_16e8060;
 
         void* d = FUN_011402c0(0x1d8);
@@ -102,3 +102,6 @@ extern "C" void SFILTER_unpackealayer3pinit(SndFilter* f, SndPatch* patch)
     f->f28 = 0;
     f->b35 = FUN_01140a20(patch->f18);
 }
+
+// Globals this file owns
+extern "C" SndDecoder* g_16e8060 = 0;   // 0x016e8060

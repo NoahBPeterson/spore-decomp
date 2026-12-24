@@ -67,9 +67,7 @@ struct VObj;
 extern "C" void* FUN_00ac86d0(VObj*) throw(...);  // 0x00ac86d0
 struct WKey;
 struct cCommunity_s00fe_2ec0;
-struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void f();  // 0x0083c750
-};
+#include "EA/ArgScript/cCommandBase.h"
 struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Destroy();  // 0x00ad92d0
 };
@@ -2770,7 +2768,7 @@ void CityInputStrategy::Init()
     if (menu != 0)
         menu = menu->Ctor();
     mp68 = menu;
-    ((S_0083c750*)&local)->f();
+    ((EA::ArgScript::cCommandBase*)&local)->EA::ArgScript::cCommandBase::~cCommandBase();
 }
 
 // @ 0x00cf4c00
@@ -2807,7 +2805,7 @@ void CityInputStrategy::Reset(u32 mode)
         break;
     }
     local.Finish();
-    ((S_0083c750*)&local)->f();
+    ((EA::ArgScript::cCommandBase*)&local)->EA::ArgScript::cCommandBase::~cCommandBase();
 }
 
 // @ 0x00cf4ca0

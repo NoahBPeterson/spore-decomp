@@ -87,10 +87,10 @@ struct RefObj {
     void Release();     // Resource::ThreadedObject::Release, 0x00404f90
     inline void AddRef() { int pad[3]; _InterlockedIncrement((long*)&refCount); }
 };
-struct IntrusivePtr {
+struct RefPtrEntry {
     RefObj* mp;
-    inline IntrusivePtr& operator=(const IntrusivePtr& x) { return Assign(x.mp); }
-    inline IntrusivePtr& Assign(RefObj* p) {
+    inline RefPtrEntry& operator=(const RefPtrEntry& x) { return Assign(x.mp); }
+    inline RefPtrEntry& Assign(RefObj* p) {
         if (p != mp) {
             RefObj* const pTemp = mp;
             if (p) p->AddRef();
@@ -101,23 +101,23 @@ struct IntrusivePtr {
     }
 };
 
-inline void fill_impl(IntrusivePtr* first, IntrusivePtr* last, const IntrusivePtr& v) {
+inline void fill_impl(RefPtrEntry* first, RefPtrEntry* last, const RefPtrEntry& v) {
     for (; first != last; ++first) *first = v;
 }
 // @ 0x0042d430
-void FillIntrusivePtrs(IntrusivePtr* first, IntrusivePtr* last, const IntrusivePtr& v) {
+void FillIntrusivePtrs(RefPtrEntry* first, RefPtrEntry* last, const RefPtrEntry& v) {
     fill_impl(first, last, v);
 }
 
-inline IntrusivePtr* copy_ptrs_impl(const IntrusivePtr* first, const IntrusivePtr* last, IntrusivePtr* result) {
+inline RefPtrEntry* copy_ptrs_impl(const RefPtrEntry* first, const RefPtrEntry* last, RefPtrEntry* result) {
     for (; first != last; ++result, ++first) *result = *first;
     return result;
 }
 // @ 0x0042d4a0
-extern "C" IntrusivePtr* CopyIntrusivePtrs(const IntrusivePtr* first, const IntrusivePtr* last, IntrusivePtr* result) throw(...) {
+extern "C" RefPtrEntry* CopyIntrusivePtrs(const RefPtrEntry* first, const RefPtrEntry* last, RefPtrEntry* result) throw(...) {
     bool b = false;
     return copy_ptrs_impl(first, last, result);
 }
 
-struct PtrIter { const IntrusivePtr* p; inline PtrIter(const IntrusivePtr* q) : p(q) {} };
+struct PtrIter { const RefPtrEntry* p; inline PtrIter(const RefPtrEntry* q) : p(q) {} };
 

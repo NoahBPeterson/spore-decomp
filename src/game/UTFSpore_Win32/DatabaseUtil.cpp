@@ -330,7 +330,7 @@ struct WStr16 {
     wchar_t* mpEndCap;   // +0x08
     void*    mpAllocName;// +0x0c (left uninitialised by the stack-string constructor)
 };
-extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
+extern wchar_t gEmptyString16[];
 extern const wchar_t g_14369d8[] = L"0x%08x!0x%08x.%ls";                 // 0x014369d8 L"0x%08x!0x%08x.%ls"
 extern const wchar_t g_14369ac[] = L"0x%08x!0x%08x.0x%08x";                 // 0x014369ac L"0x%08x!0x%08x.0x%08x"
 extern "C" const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
@@ -355,9 +355,9 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
     }
 
     WStr16 text;
-    text.mpBegin = g_1667bac;
-    text.mpEnd = g_1667bac;
-    text.mpEndCap = g_1667bac + 1;
+    text.mpBegin = gEmptyString16;
+    text.mpEnd = gEmptyString16;
+    text.mpEndCap = gEmptyString16 + 1;
     if (typeName != 0)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->sprintf(g_14369d8, key.mGroup, key.mInstance, typeName);
     else

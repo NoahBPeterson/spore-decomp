@@ -4,7 +4,7 @@
 // pointer vectors and a 0x7c-byte record vector.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
+extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char g_140c460[];
 extern "C" char g_140c464[];
 extern "C" char g_13ebcdc[];
@@ -17,6 +17,8 @@ extern "C" char g_13ebcdc[];
 #include <new>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/IO/StreamAdapter.h"
+extern "C" char vtbl_cEditorResource[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
@@ -29,7 +31,6 @@ extern "C" RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*) throw(...);  // 0x006df
 const unsigned kDestroyFreeThis = 1;
 
 // Unnamed retail callees (address in the comment).
-void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
 void  __cdecl DestroyVertexBufferEntry(void* p);                   // 0x00762a00
 extern "C" void  __cdecl DestroyIndexBufferEntry(int a) throw(...);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
@@ -163,7 +164,7 @@ CellArrayT_s007003a0::CellArrayT_s007003a0(const SpCellRecord* src, unsigned n)
     vt = (void*)g_140c460;
     data = (SpCellRecord*)new (0x10, 0, "Graphics", 0, 0, 0, 0) CellPod_s007003a0[n];
     count = n;
-    FUN_011e073e(data, 0, n * 0xa0);
+    memset(data, 0, n * 0xa0);
     for (int i = 0; i < (int)n; i++)
         data[i].SpCellRecord::SpCellRecord(src[i]);
 }
@@ -174,7 +175,7 @@ void* CellArray::Destroy(unsigned flags)
 {
     vt = (void*)g_140c460;      // CellArray vtable
     operator delete[](data);
-    vt = (void*)g_13ef094;      // base vtable
+    vt = (void*)kRefCountBaseVtbl;      // base vtable
     if (flags & kDestroyFreeThis)
         operator delete[](this);
     return this;
@@ -389,7 +390,7 @@ void cCellList::Clear()
 // fixed byte vectors and a pointer vector whose heap blocks are freed, two record vectors destroyed out of line
 // (0x41eb80, 0x41f270) and the two object references; the body clears the cells first
 struct cCellListBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     volatile long  f004;      // 0x004
     int            f008, f00c, f010, f014;
     ~cCellListBase() {}
@@ -441,13 +442,13 @@ void __thiscall PropStub::Get(int* a, int* b, int* c)
 }
 
 // @ 0x007043d0
-extern "C" char g_vtblA[], g_vtblB[], g_vtblC[];
+extern "C" char g_vtblA[], g_vtblB[], vtbl_cEditorResource[];
 void __fastcall PropDtor(void* self)
 {
     *(void**)self = g_vtblA;
     *(void**)((char*)self + 0x18) = g_vtblB;
     operator delete(*(void**)((char*)self + 0x28));
-    *(void**)self = g_vtblC;
+    *(void**)self = vtbl_cEditorResource;
 }
 
 // @ 0x00704400
@@ -461,8 +462,7 @@ struct ImageData {
 };
 struct Stream { void* mVtbl; };
 typedef char (__thiscall *StreamWriteFn)(void* self, void* data, unsigned count);
-char __cdecl ReadInt32(void* stream, void* dst, int count, int flag);     // 0x0093a780
-char __cdecl WriteUint32(void* stream, void* src, int count, int flag);   // 0x0093aa70
+namespace EA { namespace IO { bool ReadInt32(IStream*, int*, unsigned int, int); } }
 char __cdecl ReadBlocks(void* stream, int n, int flag);                   // 0x0093a890
 char __cdecl ReadInto(void* stream, void* dst, int n);                    // 0x0093a6c0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
@@ -471,15 +471,15 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 bool __cdecl Image_Read(void* stream, ImageData* d)
 {
     unsigned v;
-    if (!ReadInt32(stream, &v, 1, 0) || v > 0)
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &v, 1, 0) || v > 0)
         return false;
-    if (!ReadInt32(stream, &d->mWidth, 1, 0)) return false;
-    if (!ReadInt32(stream, &d->mHeight, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &d->mWidth, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &d->mHeight, 1, 0)) return false;
     int flags;
-    if (!ReadInt32(stream, &flags, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &flags, 1, 0)) return false;
     d->mFlags = flags;
     int n;
-    if (!ReadInt32(stream, &n, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &n, 1, 0)) return false;
     if (!ReadBlocks(stream, n, 1)) return false;
     if (d->mData)
         operator delete(d->mData);
@@ -491,15 +491,15 @@ bool __cdecl Image_Read(void* stream, ImageData* d)
 bool __cdecl Image_Write(void* stream, ImageData* d, unsigned count)
 {
     unsigned v = 0;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = (unsigned)d->mWidth;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = (unsigned)d->mHeight;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = (unsigned)d->mFlags;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     v = count;
-    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    if (!((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &v, 1, 0)) return false;
     return ((StreamWriteFn)(*(void**)((char*)((Stream*)stream)->mVtbl + 0x38)))(stream, d->mData, count);
 }
 
@@ -508,7 +508,7 @@ bool __cdecl Image_ReadV2(void* stream, ImageData* d)
 {
     if (!Image_Read(stream, d))
         return false;
-    return ReadInt32(stream, &d->mPitch, 1, 0);
+    return ((char (__cdecl *)(void* stream, void* dst, int count, int flag))&EA::IO::ReadInt32)(stream, &d->mPitch, 1, 0);
 }
 
 // @ 0x00704620
@@ -518,7 +518,7 @@ bool __cdecl Image_WriteV1(void* stream, ImageData* d)
     if (!Image_Write(stream, d, n))
         return false;
     unsigned pitch = (unsigned)d->mPitch;
-    return WriteUint32(stream, &pitch, 1, 0);
+    return ((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &pitch, 1, 0);
 }
 
 // @ 0x00704670
@@ -528,7 +528,7 @@ bool __cdecl Image_WriteV2(void* stream, ImageData* d)
     if (!Image_Write(stream, d, n))
         return false;
     unsigned pitch = (unsigned)d->mPitch;
-    return WriteUint32(stream, &pitch, 1, 0);
+    return ((char (__cdecl *)(void* stream, void* src, int count, int flag))&EA::IO::WriteUint32)(stream, &pitch, 1, 0);
 }
 
 // @ 0x007046c0
@@ -631,7 +631,7 @@ bool  sub_704400(void*, void*);
 int   sub_704620(void*, void*);
 int   sub_704670(void*, void*);
 int   sub_7046c0(void*, void*);
-void* sub_f473a0(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 struct Res4950 {
     virtual void r0();
     virtual void r1();   // +0x04  AddRef
@@ -667,7 +667,7 @@ bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int 
 }
 
 struct Base0 {
-    virtual void b0();
+    virtual void b0() = 0;
     virtual void b1();
     virtual void b2();
     volatile int mRef;              // +0x04
@@ -675,26 +675,26 @@ struct Base0 {
     Base0();
 };
 struct Base1 {
-    virtual void s0();
+    virtual void s0() = 0;
     virtual void s1();
     int f1c, f20, f24, f28;         // +0x1c
     Base1();
 };
 struct Base1n {                     // secondary base with an empty ctor
-    virtual void s0();
-    virtual void s1();
+    virtual void s0() = 0;
+    virtual void s1() = 0;
     int f1c, f20, f24, f28;
     Base1n();
 };
 struct Base1f {                     // secondary base that pre-initialises all four
-    virtual void s0();
+    virtual void s0() = 0;
     virtual void s1();
     int f1c, f20, f24, f28;
     Base1f();
 };
 struct DerA : Base0, Base1n {
-    virtual void b0();
-    virtual void s0();
+    virtual void b0() = 0;
+    virtual void s0() = 0;
     DerA();
 };
 struct DerB : Base0, Base1 {
@@ -730,13 +730,13 @@ struct DerG : Base0, Base1f {
     DerG();
 };
 struct RBase {
-    virtual void r0();
-    virtual void r1();
+    virtual void r0() = 0;
+    virtual void r1() = 0;
     volatile int mRef;              // +0x04
     RBase();
 };
 struct RDer : RBase {
-    virtual void r0();
+    virtual void r0() = 0;
     RDer();
 };
 Base0::Base0() { _InterlockedExchange((volatile long*)&mRef, 0); f08 = 0; f0c = 0; f10 = 0; f14 = 0; }
@@ -778,37 +778,37 @@ bool W4f60::CreateAsset(void** out, int type, int param_3)
     void* p = 0;
     switch (type + 0xfc1bde17) {
     case 0: {
-        DerB* q = (DerB*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        DerB* q = (DerB*)::operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerB();
         p = q;
         break;
     }
     case 1: {
-        DerC* q = (DerC*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerC* q = (DerC*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerC();
         p = q;
         break;
     }
     case 2: {
-        DerD* q = (DerD*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerD* q = (DerD*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerD();
         p = q;
         break;
     }
     case 3: {
-        DerE* q = (DerE*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerE* q = (DerE*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerE();
         p = q;
         break;
     }
     case 4: {
-        DerF* q = (DerF*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        DerF* q = (DerF*)::operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerF();
         p = q;
         break;
     }
     case 6: {
-        DerG* q = (DerG*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        DerG* q = (DerG*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
         if (q) new (q) DerG();
         p = q;
         break;

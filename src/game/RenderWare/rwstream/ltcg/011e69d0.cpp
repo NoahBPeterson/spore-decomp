@@ -8,7 +8,7 @@ typedef unsigned int u32;
 struct EAMutex
 {
     void Lock(const int* pTimeout);                      // 0x011ec170
-    void Unlock();                                       // 0x011ec230
+    int Unlock();                                       // 0x011ec230
 };
 extern const int g_timeout_14f6558;
 extern u32 g_requestIdCounter;                           // 0x016f4b14

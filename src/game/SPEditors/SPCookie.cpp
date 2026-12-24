@@ -16,6 +16,8 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/COM/AutoRefCount.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern wchar_t gEmptyString16[];
 void operator delete[](void*);  // 0x00f47380
 struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool FindHeaderByField(int, void*, int);  // 0x009420e0
@@ -28,7 +30,6 @@ extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void* cs);
-extern char gEmptyString[];  // 0x01667bac
 #pragma intrinsic(strlen)
 #pragma intrinsic(_InterlockedExchange)
 
@@ -38,8 +39,6 @@ extern "C" __declspec(dllimport) char* __cdecl strchr(const char*, int);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void* cs);
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);  // 0x00f47380
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #pragma intrinsic(memcpy)
 // @ 0x00609d90
@@ -96,7 +95,7 @@ struct basic_string_s0060_a720 {
   A mAllocator;
 
   basic_string_s0060_a720() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -225,9 +224,9 @@ class AutoFutex_s0060_a720 { public:
 }
 namespace EA {
 namespace Internet {
-class HTTPHeaders_s0060_a720 { public:
-  void RemoveHeaderEntry(int fieldID, int index);                        // 0x00944ac0
-  bool SetHeaderEntry(int fieldID, const char* pValue);                  // 0x00944db0
+class HeaderMap { public:
+  bool RemoveHeaderEntry(int fieldID, int index);                        // 0x00944ac0
+  bool AddHeaderEntryFieldV(int fieldID, const char* pValue);                  // 0x00944db0
 };  // namespace Internet
 }
 }
@@ -239,7 +238,7 @@ struct FixedString512 {
   void* mpPoolBegin;
   char mBuffer[512];
   typedef unsigned int size_type;
-  char* DoAllocate(size_type n) { return (char*)EASTL_allocator_allocate(n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1); }
+  char* DoAllocate(size_type n) { return (char*)operator new[](n, "Editor", 0, 0, "EASTL/allocator.h", 0xd1); }
   void DoFree(char* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
   static size_type GetNewCapacity(size_type c) { return (c > 8) ? (2 * c) : 8; }
@@ -268,7 +267,7 @@ struct FixedCookieVector {
   void* mpPoolBegin;
   uint32_t pad;
   T mBuffer[32];
-  T* DoAllocate(size_type n) { return n ? (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1) : 0; }
+  T* DoAllocate(size_type n) { return n ? (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1) : 0; }
   void DoFree(T* p, size_type) { if (p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); } }
   static size_type GetNewCapacity(size_type c) { return (c > 0) ? (2 * c) : 1; }
   __declspec(noinline) void DoInsertValue(T* position, T const& value);  // 0x0060a600
@@ -319,7 +318,7 @@ struct HTTPRequest {
   uint32_t pad0[12];
   cURLParts mURL;                        // +0x30
   char pad1[0x2f4 - 0x30 - sizeof(cURLParts)];
-  EA::Internet::HTTPHeaders_s0060_a720 mHeaders;    // +0x2f4
+  EA::Internet::HeaderMap mHeaders;    // +0x2f4
 };
 }
 }
@@ -329,7 +328,7 @@ struct HTTPResponse {
   uint32_t pad0[2];
   const char* mpURL;                     // +0x8
   char pad1[0x4a4 - 0xc];
-  EA::Internet::HTTPHeaders_s0060_a720 mHeaders;    // +0x4a4
+  EA::Internet::HeaderMap mHeaders;    // +0x4a4
 };
 }
 }
@@ -438,7 +437,7 @@ struct basic_string_s0060_9790 {
   A mAllocator;
 
   basic_string_s0060_9790() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)gEmptyString16;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -633,7 +632,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
           }
         }
       }
-      pRequest->mHeaders.SetHeaderEntry(0x36, header.mpBegin);
+      pRequest->mHeaders.AddHeaderEntryFieldV(0x36, header.mpBegin);
       if ((header.mpCapacity - header.mpBegin) > 1 && header.mpBegin && header.mpBegin != header.mpPoolBegin)
         operator delete[](header.mpBegin);
     }
@@ -712,7 +711,7 @@ extern const char* kCookieDomain;   // 0x0151eb8c ("domain")
 extern const char* kCookieMaxAge;   // 0x0151eb90 ("max-age")
 extern const char* kCookiePath;     // 0x0151eb94 ("path")
 extern const char* kCookieVersion;  // 0x0151eb98 ("version")
-char* Strtok(char* str, const char* delims, char** context);  // 0x0092cd20
+}} char* Strtok(char* str, const char* delims, char** context); namespace SP { namespace Pollen { using ::Strtok;  // 0x0092cd20
 }}
 
 // @ 0x00609cc0

@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_01060000.cpp  ?f01062e60@UFCmd_s01062ce0@@QAEXH@Z  01062e60  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_01060000.cpp  ?f01062e70@UFCmd_s01062ce0@@QAEXHPBMM@Z  01062e70  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_01060000.cpp  ?f01062ea0@UFCmd_s01062ce0@@QAE_NPAHPAM1@Z  01062ea0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_01060000.cpp  ?f01062ee0@UFCmd_s01062ce0@@QAEPAU1@XZ  01062ee0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_01060000.cpp  ?f01062e60@CReactionTarget@@QAEXH@Z  01062e60  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_01060000.cpp  ?f01062e70@CReactionTarget@@QAEXHPBMM@Z  01062e70  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_01060000.cpp  ?f01062ea0@CReactionTarget@@QAE_NPAHPAM1@Z  01062ea0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_01060000.cpp  ?f01062ee0@CReactionTarget@@QAEPAU1@XZ  01062ee0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

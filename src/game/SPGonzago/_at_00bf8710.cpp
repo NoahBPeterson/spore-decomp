@@ -115,3 +115,6 @@ static void ConstraintVectorPushBack(ConstraintVector* vec, Constraint* value)
 }
 
 void __stdcall ConstraintVectorFindOrInsert(ConstraintVector* vec, uint key, Constraint* out);
+
+// Globals this file owns
+char g_bd6c;   // 0x0168bd6c

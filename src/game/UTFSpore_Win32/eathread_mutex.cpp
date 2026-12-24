@@ -16,6 +16,7 @@
 #include "EA/Thread/Thread.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 
 // ---- items of slice s009215c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -25,7 +26,6 @@ extern "C" unsigned FUN_0094d340() throw(...);              // 0x0094d340 (jmp G
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(unsigned* pMilliseconds);
 }
 }
 namespace EA {
@@ -305,7 +305,7 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
                 unsigned now = FUN_0094d340();
                 if (now >= timeout) return -2;
                 unsigned one = 1;
-                ThreadSleep(&one);
+                EA::Thread::ThreadSleep(*(const unsigned int*)&one);
                 if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
             }
         }
@@ -361,7 +361,7 @@ RWMutex::~RWMutex()
 
 // @ 0x00922330
 namespace EA { namespace Thread {
-struct ThreadName_s00922330 {
+struct ThreadName {
     unsigned char mFlag;   // +0x00
     char          mName[0x10];  // +0x01
     char* Set(unsigned char flag, const char* pName);  // 0x00921e00
@@ -369,10 +369,10 @@ struct ThreadName_s00922330 {
 bool RWMutex::Init(const RWMutexParameters* pParameters)
 {
     if (pParameters) {
-        ThreadName_s00922330 tn;
+        ThreadName tn;
         tn.Set(pParameters->mbIntraProcess, 0);
         mRWMutexData.mMutex.Init((const MutexParameters*)&tn);
-        ThreadName_s00922330 tn2;
+        ThreadName tn2;
         tn2.Set(pParameters->mbIntraProcess, 0);
         mRWMutexData.mReadCondition.Init((const ConditionParameters*)&tn2);
         mRWMutexData.mWriteCondition.Init((const ConditionParameters*)&tn2);

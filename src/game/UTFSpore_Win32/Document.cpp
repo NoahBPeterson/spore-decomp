@@ -36,7 +36,7 @@ struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };
 namespace EA { namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct RCObj;
@@ -77,12 +77,11 @@ extern "C" const wchar_t STR_textcss_1436e68[] = L"text/css";     // 0x01436e68
 extern "C" const wchar_t STR_stylesheet_1436e34[] = L"stylesheet";  // 0x01436e34
 extern "C" const wchar_t STR_src_1436bf8[] = L"src";         // 0x01436bf8
 extern "C" const wchar_t STR_head_1436e7c[] = L"head";        // 0x01436e7c
-extern "C" wchar_t        gEmptyString16_1667bac[];  // 0x01667bac
+extern wchar_t gEmptyString16[];
 
 void __cdecl operator_delete(void* p);
 extern "C" void* operator_new(int);
 extern "C" void* memcpy(void*, const void*, unsigned int);
-void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);                      // 0x011e0744
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
@@ -121,7 +120,7 @@ static void FreeWCStr(char* begin, char* capacity)
         operator delete[](begin);
 }
 
-extern "C" char kEastlAllocFile[];   // EASTL allocator.h source path  // 0x013ebb38
+extern "C" char const kEastlAllocFile[];
 extern "C" char g_13f2150[] = "EASTL";   // "EASTL"
 
 // The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
@@ -141,7 +140,7 @@ struct StackAllocHelper : public StackAllocator {
 inline void* RawAlloc(StackAllocator* a, unsigned n)
 {
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)n < 0) {
-        if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n))
+        if (!((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(n))
             return 0;
     }
     char* p = a->mpCurrentObjectBegin;
@@ -230,7 +229,7 @@ struct Der4f : Base24 {
 struct DNodeA { __declspec(noinline) DNodeA(void*, void*, void*); }; // 0x008e55d0
 
 struct B29 {
-    virtual void v();
+    virtual void v() = 0;
     uint32_t mFields[16];
     B29(void*, void*);
 };
@@ -252,7 +251,7 @@ struct C2b0 {
 };
 
 struct B2b6 {
-    virtual void v();
+    virtual void v() = 0;
     B2b6(void*, int, void*);
 };
 
@@ -443,7 +442,7 @@ extern const void* gListStyleDefs[];      // 0x154c490 static definition table (
 extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 struct M10 { void Remove(void*); };
 struct Base46 {
-    virtual void v();
+    virtual void v() = 0;
     virtual ~Base46();
 };
 struct Node46 : Base46 {
@@ -529,7 +528,7 @@ wchar_t* DocumentExt::AppendWStr(const wchar_t* s, int len)
         len = (int)wcslen(s);
     unsigned nbytes = (unsigned)len * 2;
     char* p = (char*)RawAlloc(&mAllocator, (nbytes + 9) & ~7u);
-    CopyMemoryImpl(p, s, nbytes);
+    memcpy(p, s, (size_t)nbytes);
     ((uint16_t*)p)[len] = 0;
     return (wchar_t*)p;
 }
@@ -744,7 +743,7 @@ D2b6::D2b6(void* a, void* b)
 }
 
 // @ 0x008e2b90
-extern "C" unsigned char g_013eb938[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" unsigned char g_01436ddc[];
 // The file's ResetStackAllocator/DestroyIntrusiveList are __cdecl; retail calls 0x00928dc0 and
 // 0x00620230 with thiscall, so keep two minimal thiscall stand-ins (named for their addresses).
@@ -789,7 +788,7 @@ extern "C" void __fastcall FUN_008e2b90(char* self, int edx_unused)
     ((FixedPtrVec*)(t1031))->Free();
     t1035 = (int)(t1014);
     ((C_00928dc0_s008e2b90*)(t1035))->FUN_00928dc0();
-    *(int*)((char*)(t1003)) = (int)((int)g_013eb938);
+    *(int*)((char*)(t1003)) = (int)((int)(unsigned char*)vtbl_cEditorResource);
     return;
 }
 
@@ -921,7 +920,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
             const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
             const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-            Stylesheet** const pNewData = nNewSize ? (Stylesheet**)operator new[](nNewSize * 4, (char const*)g_13f2150, 0, 0, (char const*)kEastlAllocFile, 0xd1) : 0;
+            Stylesheet** const pNewData = nNewSize ? (Stylesheet**)operator new[](nNewSize * 4, (char const*)g_13f2150, 0, 0, (char const*)(char*)kEastlAllocFile, 0xd1) : 0;
             Stylesheet** pNewEnd = CIMovePtr(mpBegin, pos, pNewData);
             pNewEnd = CIUninitCopy(first, last, pNewEnd);
             pNewEnd = CIMovePtr(pos, mpEnd, pNewEnd);
@@ -1020,8 +1019,8 @@ struct CSSParserHere {
     uint32_t mG58;
     uint32_t mG5c;
     uint32_t mG60;
-    void  Init(void* sheetBase, wchar_t* a, wchar_t* b); // 0x008f3900
-    char  Parse(void* sheet);                            // 0x008f9220
+    void *Init(EA::Allocator::cStackAllocator *sheetBase, wchar_t *a, wchar_t *b); // 0x008f3900
+    bool Parse(EA::XHTML::Style::Stylesheet *sheet);                            // 0x008f9220
 };
 
 static __forceinline bool StrEqI(const wchar_t* a, const wchar_t* b)
@@ -1066,9 +1065,9 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
             return;
 
         StrTriple str;
-        str.a = gEmptyString16_1667bac;
-        str.b = gEmptyString16_1667bac;
-        str.c = gEmptyString16_1667bac + 1;
+        str.a = gEmptyString16;
+        str.b = gEmptyString16;
+        str.c = gEmptyString16 + 1;
         ((ElemSlot2*)e)->Slot2(&str);
 
         SheetBlob* blob = (SheetBlob*)operator new[](sizeof(Stylesheet), (char const*)STR_ssfactory_1436e4c, 0, 0, 0, 0);
@@ -1083,7 +1082,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         }
 
         CSSParserHere parser;
-        parser.Init((char*)sheet + 8, str.a, str.b);
+        parser.Init((EA::Allocator::cStackAllocator *)((char*)sheet + 8), str.a, str.b);
         parser.mpErrorListener = mpErrorListener;
         if (parser.Parse(sheet)) {
             ((StylesheetQueue*)e)->Fn8e42e0(sheet);
@@ -1314,7 +1313,7 @@ struct Element_008e4940 : Node_008e4940 {
     void* mpIdValue;   // +0x38
     void* mpNameValue;   // +0x3c
     void* mpLink;   // +0x40
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     Element_008e4940(void* document, const uint16_t* tag);
 };
 // @ 0x008e4940

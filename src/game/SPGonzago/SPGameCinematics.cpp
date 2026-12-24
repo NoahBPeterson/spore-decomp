@@ -1,9 +1,5 @@
 #include <intrin.h>
-extern "C" float g_1486374;
 extern "C" float g_1471064;
-extern "C" char g_14426a0[];
-extern "C" char g_13f1ab0[];
-extern "C" char g_13eb384[];
 // src/game/SPGonzago/SPGameCinematics.cpp -- migrated from slice(s) s00eb1e80 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPGameCinematics.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -14,6 +10,13 @@ extern "C" char g_13eb384[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/GonzagoSystems.h"
+extern "C" void* g_14426a0[];
+extern "C" void* g_13eb394[];
+extern "C" char g_13ec458[];
+extern const float gkSettleTime;
+extern "C" char vtbl_cILayer[];
+extern "C" char vtbl_IHandlerRC[];
+extern "C" char vtbl_cEditorResource[];
 struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
     void goStop();  // 0x00ad7dc0
     void goExit();  // 0x00ad7df0
@@ -38,7 +41,7 @@ extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
 extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
 extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
-extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  Renderer_0067dd50() throw(...);                          // 0x0067dd50
@@ -52,7 +55,6 @@ extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
 extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
 extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
-extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 struct IVtbl10 {
 virtual void v0();
 virtual void v1();
@@ -183,9 +185,6 @@ extern "C" char g_14885a0[];
 extern "C" char g_1488590[];
 extern "C" char g_1488580[];
 extern "C" char g_1488570[];
-extern "C" char g_13ec458[];
-extern "C" char g_13eb394[];
-extern "C" char g_13eb938[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -207,10 +206,10 @@ void cGameCinematicsAppMode::DtorBody()
     void* p18 = *(void**)(s + 0x18);
     if (p18) ((FV0)VT(p18)[1])(p18);
     *(unsigned*)(s + 0x10) = (unsigned)g_13ec458;
-    *(unsigned*)(s + 0x0c) = (unsigned)g_13eb394;
-    *(unsigned*)(s + 0x08) = (unsigned)g_13eb938;
-    *(unsigned*)(s + 0x04) = (unsigned)g_13eb938;
-    *(unsigned*)(s + 0x00) = (unsigned)g_13eb938;
+    *(unsigned*)(s + 0x0c) = (unsigned)((char*)g_13eb394);
+    *(unsigned*)(s + 0x08) = (unsigned)vtbl_cEditorResource;
+    *(unsigned*)(s + 0x04) = (unsigned)vtbl_cEditorResource;
+    *(unsigned*)(s + 0x00) = (unsigned)vtbl_cEditorResource;
 }
 }  // namespace SP
 
@@ -272,7 +271,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         return (unsigned)u & 0xffffff00u;
     }
     if (msg == 0x4065b23) {
-        FUN_006a1910(g_015fd918, 0, 0x13d7382, *(float*)((char*)this + 0x38));
+        FUN_006a1910((*(void**)&SP::sAppProperties), 0, 0x13d7382, *(float*)((char*)this + 0x38));
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
         int u = Renderer_0067dd50();
@@ -287,9 +286,9 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         return (unsigned)uv & 0xffffff00u;
     }
     if (msg == 0x48a74e4) {
-        float f = ((SP::cDirectPropertyList*)g_015fd918)->GetFloatProperty(0x13d7382);
+        float f = ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->GetFloatProperty(0x13d7382);
         *(float*)((char*)this + 0x38) = f;
-        FUN_006a1910(g_015fd918, 0, 0x13d7382, *(float*)0x13ec4d0);
+        FUN_006a1910((*(void**)&SP::sAppProperties), 0, 0x13d7382, *(float*)0x13ec4d0);
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
         void* t = (void*)((FPf)VT(obj)[0x10 / 4])(obj, *(float*)0x13ef480);
@@ -353,13 +352,13 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
 namespace SP {
 cGameCinematicsAppMode* cGameCinematicsAppMode::CtorBody()
 {
-    float initialFade = g_1486374;
+    float initialFade = gkSettleTime;
     _ReadWriteBarrier();
     float initialScale = g_1471064;
     _ReadWriteBarrier();
-    mpResourceVtable = g_14426a0;
-    mpInterfaceVtable = g_13f1ab0;
-    mpHandlerVtable = g_13eb384;
+    mpResourceVtable = ((char*)g_14426a0);
+    mpInterfaceVtable = vtbl_cILayer;
+    mpHandlerVtable = vtbl_IHandlerRC;
     mpAppHandlerVtable = g_13ec458;
     _ReadWriteBarrier();
     mRefCount = 0;

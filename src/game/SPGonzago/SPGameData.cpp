@@ -9,6 +9,9 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/EditorBaseHelpers.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/LoadSaveHelp.h"
 namespace SP { class cIObjectDatabaseOStream; }
 
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
@@ -61,9 +64,9 @@ namespace SP {
 class cGameData_s00b1_81d0;
 }
 namespace SP {
-struct cDefTable {
+} struct cDefTable {
   unsigned Lookup(unsigned id);  // 0x00f3e8a0 (ret 4)
-};
+}; namespace SP { using ::cDefTable;
 }
 namespace SP {
 class cApp { public:
@@ -82,7 +85,7 @@ namespace SP {
 extern void* vtbl_cGameData1;  // 0x0145d050
 }
 namespace SP {
-extern void* vtbl_Base0;       // 0x013eb938
+extern "C" void* vtbl_cEditorResource;       // 0x013eb938
 }
 namespace SP {
 extern void* vtbl_Base1;       // 0x013ec458
@@ -91,7 +94,7 @@ namespace SP {
 int gGameDataCount = 0;     // 0x0167be2c
 }
 namespace SP {
-extern cApp* gApp;             // 0x016c7aa4
+extern "C" cApp* gpGlobalUI;             // 0x016c7aa4
 }
 namespace SP {
 extern char gVarTable[];       // 0x01567e48
@@ -150,7 +153,6 @@ namespace Simulator {
 class ISerializerReadStream;
 }
 namespace Simulator {
-class ISerializerWriteStream;
 }
 namespace Simulator {
 struct Attribute;
@@ -159,7 +161,7 @@ namespace Simulator {
 typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializer*, void*);
 }
 namespace Simulator {
 typedef void  (*ReadTextFunction_t)(const string8_s0131_8c70&, void*);
@@ -251,7 +253,7 @@ namespace Simulator {
 template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);     // 0x00572810
 }
 namespace Simulator {
-template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);   // 0x00572840
+template<typename T> bool Write4(ISerializer* pStream, void* pData);   // 0x00572840
 }
 namespace Simulator {
 template<typename T> void ReadTextInt(const string8_s0131_8c70& text, void* pData);          // 0x00693090
@@ -310,40 +312,39 @@ namespace Simulator {
 bool Read_00bab620(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00b02570(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b02570(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00b02630(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b02630(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00b035b0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b035b0(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00b26990(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b26990(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00b1fbf0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b1fbf0(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);
+bool Write_00aca730(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ba7590(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ba7590(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ba94e0(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
+extern "C" bool FUN_00bca960(ISerializer* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
+extern "C" bool FUN_00ac8780(ISerializer* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ae3450(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0131_8c70& text, void* pData);
 }
 namespace Simulator {
 void ReadText_00693150(const string8_s0131_8c70& text, void* pData);
@@ -353,14 +354,12 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 }
 namespace Simulator {
 }
 namespace Simulator {
-void WriteText_00695080(char* pBuffer, void* pData);
 }
 struct IRefLite;  // global, defined in SP/MissionMgr.h
 namespace Simulator {
@@ -418,7 +417,7 @@ namespace Simulator {
 extern AttrSlot GameData_sAttributes[5];               // 0x01567e48
 }
 namespace Simulator {
-#define INT_ATTR      Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0
+#define INT_ATTR      Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, ToXml_0057cde0
 }
 namespace Simulator {
 #define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0
@@ -475,7 +474,7 @@ namespace Simulator {
 #define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00ac8050
 }
 namespace Simulator {
-#define PLANETKEY_ATTR Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<int>, ToXml_00ae5720
+#define PLANETKEY_ATTR Read_00ae3430, Write_00ae3450, ReadText_00693150, (Simulator::WriteTextFunction_t)&FormatColorRGB, AlwaysValid<int>, ToXml_00ae5720
 }
 // ---- items of slice s01318c70 end
 
@@ -536,7 +535,7 @@ void cGameData_s00b1_81d0::DtorBody()
   if (mpOwner)
     mpOwner->Release();
   mRC.vtbl1 = &vtbl_Base1;
-  vtbl0 = &vtbl_Base0;
+  vtbl0 = &vtbl_cEditorResource;
 }
 
 // @ 0x00b18530
@@ -544,7 +543,7 @@ unsigned cGameData_s00b1_81d0::GetDefinition()
 {
   if (mDefinitionID == 0xffffffff)
     return 0;
-  cDefTable* t = SP::gApp->mpDefs;
+  cDefTable* t = SP::gpGlobalUI->mpDefs;
   return t->Lookup(mDefinitionID);
 }
 
@@ -578,7 +577,6 @@ void cGameData_s00b1_81d0::Write(IStreamB* s)
 // @ 0x00b18600
 struct Obj2_00b18600 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* v6(); };
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2_00b18600* v8(); };
-void __cdecl ScopeInit(void* o, void* local, int a, int b);
 extern const char g_01567e48;
 struct R_00b18600 { R_00b18600(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned pad[645]; };
 struct C_00b18600 { void Read(Strm* x); };
@@ -586,7 +584,7 @@ void C_00b18600::Read(Strm* x)
 {
     unsigned l;
     void* o = x->v8()->v6();
-    ScopeInit(o, &l, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)o, (int32_t *)&l, 1, 0);
     R_00b18600 r(this, &g_01567e48, (const wchar_t*)0x01a80d26);
     r.Read(x);
 }

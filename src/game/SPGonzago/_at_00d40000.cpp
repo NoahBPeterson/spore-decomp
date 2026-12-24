@@ -65,15 +65,15 @@ public:
     void GetUiName(WString* out);            // 0x004da330 (ret 4)
 };
 
-class cCivTokenTranslator
+class CommSingletonBase
 {
 public:
-    cCivTokenTranslator();                                           // 0x00b32470
+    CommSingletonBase();                                           // 0x00b32470
     virtual bool TranslateToken(const wchar_t* token, WString* out); // 0x00b324f0 (ret 8)
     uint32_t pad04[2];                                               // +0x04 .. +0x0b
 };
 
-class cCreatureTokenTranslator : public cCivTokenTranslator
+class cCreatureTokenTranslator : public CommSingletonBase
 {
 public:
     cCreatureTokenTranslator();                                      // 0x00d486f0

@@ -37,6 +37,11 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
 #include "hkThreadMemory.h"
+#include <string.h>
+extern "C" char vtbl_cILayer[];
+extern "C" char g_13ec458[];
+namespace SP { struct EditorBlock; }
+namespace SP { class cSPEditorBlock_s0048_8600; }
 class hkRotation;
 void AlignRotationAlongAxis(hkRotation &, int);
 struct Vec2f_s0069b650;
@@ -59,12 +64,12 @@ hkGenericConstraintData* CreateAxialConstraintData(int);  // 0x005ce0c0
 namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
 void FUN_010c25a0(void*);  // 0x010c25a0
 namespace SP { int AddTwo(int); }  // 0x005efd70
-void HavokAlignedRoutine(void*, void*);  // 0x004a92c0
+void GetHavokRotationFromMatrix(void*, void*);  // 0x004a92c0
 namespace SP { int AddTwo(int); }  // 0x005efd70
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-class hkMemory {
+class hkMemory { public: static hkMemory* s_instance; private:
  public:
   virtual void* slot0();
   virtual void* slot1();
@@ -72,7 +77,6 @@ class hkMemory {
   virtual void* slot3();
   virtual void* allocate(int size, int memClass);  // vtable +0x10
 };
-extern hkMemory* g_hkMemory;  // 0x016e4178
 #define PV(n) virtual void pv##n();
 class cRefCounted {
  public:
@@ -112,7 +116,7 @@ inline void CopyVector(hkVector4& to, const hkVector4& from) { to.set(from.x, fr
 // Havok's allocation: the object remembers its size, and removeReference frees it only when that is set.
 inline void* AllocateHavokObject(unsigned int size, int memClass)
 {
-  hkReferencedObject* object = (hkReferencedObject*)g_hkMemory->allocate(size, memClass);
+  hkReferencedObject* object = (hkReferencedObject*)hkMemory::s_instance->allocate(size, memClass);
   object->m_memSizeAndFlags = (unsigned short)size;
   return object;
 }
@@ -129,11 +133,11 @@ class hkConvexShape : public hkShape {
     }
   }
 };
-class hkCapsuleShape : public hkConvexShape {
+class hkCapsuleShape_s010c19a0 : public hkConvexShape {
  public:
   hkVector4 m_vertexA;  // +0x10
   hkVector4 m_vertexB;  // +0x20
-  hkCapsuleShape(const hkVector4& vertexA, const hkVector4& vertexB, float radius);  // 0x010c2730
+  hkCapsuleShape_s010c19a0(const hkVector4& vertexA, const hkVector4& vertexB, float radius);  // 0x010c2730
 };
 class __declspec(align(16)) hkConvexTranslateShape : public hkConvexShape {
  public:
@@ -239,10 +243,10 @@ class cInterp {
 // ---- items of slice s005ccc90 end
 
 // ---- items of slice s005cdd00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct __declspec(align(16)) hkVector4_s005c_dd00 {
+struct __declspec(align(16)) hkVector4_s0108_8960 {
   float x, y, z, w;
-  hkVector4_s005c_dd00() {}
-  hkVector4_s005c_dd00(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+  hkVector4_s0108_8960() {}
+  hkVector4_s0108_8960(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
 };
 struct hkTransform_s005c_dd00 {
   char pad[0x40];
@@ -268,9 +272,9 @@ class hkConstraintConstructionKit {
  public:
   char pad[0x1c];
   void begin(hkGenericConstraintData* data);
-  int setPivotA(const hkVector4_s005c_dd00& v);
-  int setPivotB(const hkVector4_s005c_dd00& v);
-  int setLinearDofWorld(const hkVector4_s005c_dd00& v, int dof);
+  int setPivotA(const hkVector4_s0108_8960& v);
+  int setPivotB(const hkVector4_s0108_8960& v);
+  int setLinearDofWorld(const hkVector4_s0108_8960& v, int dof);
   void constrainLinearDof(int dof);
   void setAngularBasisABodyFrame();
   void setAngularBasisBBodyFrame();
@@ -279,7 +283,7 @@ class hkConstraintConstructionKit {
 };
 
 namespace SP {
-class cSPEditorSpine_s005c_dd00 {
+class s005b_df70_Spine {
  public:
   char pad00[0x14];
   hkWorld_s005c_dd00* mpWorld;            // +0x14
@@ -364,7 +368,7 @@ namespace SP {
 struct Vec2 { float x, y; };
 }
 namespace SP {
-struct V3 { float x, y, z; };
+} struct Vector3_s00b43d50 { float x, y, z; }; namespace SP { using ::Vector3_s00b43d50;
 }
 namespace SP {
 struct Hit;
@@ -432,7 +436,6 @@ namespace SP {
 struct Block {
   uint32_t pad[10];
   KeyHolder* holder;       // +0x28
-  int GetSymmetryIndex();  // 0x0044F220
 };
 }
 namespace SP {
@@ -448,9 +451,9 @@ struct SpineHandle {
 };
 }
 namespace SP { namespace EditorUtils { float* GetSkinCenterFromVertebra(void* out, SP::SpineNode* n); } }
-void FUN_0049d6b0(SP::Block* b, SP::V3 c, SP::V3 d, int a4, int flag, float mx);
+void FUN_49d6b0(SP::Block* b, SP::Vector3_s00b43d50 c, SP::Vector3_s00b43d50 d, int a4, int flag, float mx);
 __declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
-int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::V3 circ, float* out4);
+int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::Vector3_s00b43d50 circ, float* out4);
 template <class T> inline const T& MaxRef(const T& a, const T& b) { return (b < a) ? a : b; }
 template <class T> inline const T& MinRef(const T& a, const T& b) { return (a < b) ? a : b; }
 // ---- items of slice s005ce9b0 end
@@ -486,7 +489,7 @@ void GetAllLimbs(void* manager, LimbVector* out, int flag);  // 0x004a0020
 }
 namespace SP {
 namespace EditorUtils {
-void* GetFirstFootBlock(void* leg);                          // 0x004a9840
+SP::EditorBlock *GetFirstFootBlock(SP::EditorBlock *leg);                          // 0x004a9840
 }
 }
 namespace SP {
@@ -518,15 +521,15 @@ struct Elem24 {
 }
 namespace SP {
 typedef rw::math::fpu::Vector2Template<float, 0> SpineCoords;  // x runs along the spine
-struct cSPEditorBlock_s005d_12c0;
+struct cSPEditorBlock_s004a_c610;
 struct ChildBlockVector_s005d_12c0 {
-  EA::AutoRefCount<cSPEditorBlock_s005d_12c0>* mpBegin;     // +0x00
-  EA::AutoRefCount<cSPEditorBlock_s005d_12c0>* mpEnd;       // +0x04
-  EA::AutoRefCount<cSPEditorBlock_s005d_12c0>* mpCapacity;  // +0x08
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610>* mpBegin;     // +0x00
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610>* mpEnd;       // +0x04
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610>* mpCapacity;  // +0x08
   unsigned mAllocator[2];                                   // +0x0c
 };
 // The members of SP::cSPEditorBlock the spine reads, at their retail offsets (the header's sit elsewhere).
-struct cSPEditorBlock_s005d_12c0 {
+struct cSPEditorBlock_s004a_c610 {
   virtual void v0();
   virtual int AddRef();
   virtual int Release();
@@ -549,7 +552,7 @@ struct cSPEditorBlock_s005d_12c0 {
 };
 // A copy of a child list with room for 8 blocks (eastl::fixed_vector).
 struct FixedBlockVector_s005d_12c0 : ChildBlockVector_s005d_12c0 {
-  typedef EA::AutoRefCount<cSPEditorBlock_s005d_12c0> value_type;
+  typedef EA::AutoRefCount<cSPEditorBlock_s004a_c610> value_type;
   unsigned mOverflow;     // +0x14
   void* mBuffer[8];       // +0x18
   FixedBlockVector_s005d_12c0() {
@@ -570,14 +573,14 @@ struct FixedBlockVector_s005d_12c0 : ChildBlockVector_s005d_12c0 {
   FixedBlockVector_s005d_12c0& Assign(const ChildBlockVector_s005d_12c0& src);  // 0x00453f20 (operator=)
 };
 // eastl::vector<cSPEditorBlock*>.
-struct BlockPointerVector_s005d_12c0 {
-  typedef cSPEditorBlock_s005d_12c0* value_type;
-  cSPEditorBlock_s005d_12c0** mpBegin;     // +0x00
-  cSPEditorBlock_s005d_12c0** mpEnd;       // +0x04
-  cSPEditorBlock_s005d_12c0** mpCapacity;  // +0x08
+struct SpUIntVector {
+  typedef cSPEditorBlock_s004a_c610* value_type;
+  cSPEditorBlock_s004a_c610** mpBegin;     // +0x00
+  cSPEditorBlock_s004a_c610** mpEnd;       // +0x04
+  cSPEditorBlock_s004a_c610** mpCapacity;  // +0x08
   unsigned mAllocator[2];                  // +0x0c
-  BlockPointerVector_s005d_12c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~BlockPointerVector_s005d_12c0() {
+  SpUIntVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~SpUIntVector() {
     value_type* last = mpEnd;
     for (value_type* it = mpBegin; it < last; ++it)
       it->~value_type();
@@ -585,14 +588,14 @@ struct BlockPointerVector_s005d_12c0 {
       operator delete[](mpBegin);
   }
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-  cSPEditorBlock_s005d_12c0*& operator[](unsigned i) { return mpBegin[i]; }
-  void push_back(cSPEditorBlock_s005d_12c0* const& value) {
+  cSPEditorBlock_s004a_c610*& operator[](unsigned i) { return mpBegin[i]; }
+  void push_back(cSPEditorBlock_s004a_c610* const& value) {
     if (mpEnd < mpCapacity)
-      ::new (mpEnd++) (cSPEditorBlock_s005d_12c0*)(value);
+      ::new (mpEnd++) (cSPEditorBlock_s004a_c610*)(value);
     else
-      DoInsertValue(mpEnd, value);
+      DoInsertValue((unsigned int *)mpEnd, (const unsigned int &)value);
   }
-  __declspec(noalias) void DoInsertValue(cSPEditorBlock_s005d_12c0** position, cSPEditorBlock_s005d_12c0* const& value);  // 0x004558a0
+  __declspec(noalias) void DoInsertValue(unsigned int *position, unsigned int const &value);  // 0x004558a0
 };
 E20* CopyE20Range(E20* first, E20* last, E20* dest);  // 0x00951bf0
 typedef VectorCopy::CopyIterator<E20> E20CopyIter;
@@ -834,10 +837,10 @@ struct LimbVec {
   void Grow(void** pos, void* const* value);   // 0x00630b30
 };
 // the limb structure the spine builds for each limb (0x54 bytes in retail)
-class cSpineLimb {
+class cSPEditorLimbStructure_s0048_8600 {
  public:
-  cSpineLimb* Ctor();                                            // 0x00488850 (constructs in place, returns this)
-  void* BuildLimb(void* block, void* joint, bool flag);          // 0x004891a0
+  cSPEditorLimbStructure_s0048_8600* Ctor();                                            // 0x00488850 (constructs in place, returns this)
+  void BuildLimb(SP::cSPEditorBlock_s0048_8600 *block, bool joint, bool flag);          // 0x004891a0
   char mData[0x54];
 };
 void FUN_004a0020(void* head, LimbVec* out, bool unique);   // 0x004a0020 (EditorUtils::GetAllLimbs, cdecl)
@@ -899,7 +902,7 @@ class cSpine76 {
   cSpine76* Construct();                             // 0x005d0ea0 (the constructor)
   void LoadStaticTuning();                           // 0x005cf830
   bool UpdateBlockCoordinates();                     // 0x005d1640
-  SpineCoords* CalcSpineCoordinates(SpineCoords* result, cSPEditorBlock_s005d_12c0* block);  // 0x005cf110
+  SpineCoords* CalcSpineCoordinates(SpineCoords* result, cSPEditorBlock_s004a_c610* block);  // 0x005cf110
   void EnableBody();                                 // 0x005d1530
   __declspec(noinline) void FUN_005d2480(int key);   // 0x005d2480
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
@@ -923,9 +926,10 @@ using SP::hkTransform_s005d_1f30;
 
 // ---- items of slice s005d27e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long idx);
-extern unsigned long g_tlsThreadMem;                 // 0x016e4174
+extern unsigned long g_hkThreadMemoryTlsIndex;
 extern char vtbl_collector[];                       // 0x013ef55c
-extern char vtbl_13f89d4[], vtbl_13f89c4[], vtbl_cEditorResource[], vtbl_cContentValidationSummarizer[];
+extern "C" char vtbl_cEditorResource[];
+extern char vtbl_13f89d4[], vtbl_13f89c4[], g_13ec458[];
 extern float g_hkContactLinearErrorRecoveryVelocity, g_hkContactExponentialErrorRecoveryVelocity;
 struct RefObj {
     virtual void v0();
@@ -983,7 +987,7 @@ struct RbNode {
 struct VertVal { void* body; void* pad4; void* constraint; void* pad12; };
 struct VIter { RbNode* node; };
 RbNode* RBTreeIncrement(RbNode* n);                  // 0x00921580 (cdecl)
-void RBTreeErase(RbNode* n, RbNode* anchor);         // 0x00921880 (cdecl)
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
 struct VMap {                       // eastl::map<unsigned, VertVal> at spine+0xcc
     int pad0;
     RbNode* anchorRight;            // +0xd0 anchor node base
@@ -1179,9 +1183,9 @@ class hkReferencedObject_s005d_36e0 { public:
     }
   }
 };
-class hkMouseSpringAction_s005d_36e0 : public hkReferencedObject_s005d_36e0 { public:
+class hkAction_s0108_69e0 : public hkReferencedObject_s005d_36e0 { public:
   uint32_t pad[0x12];
-  hkMouseSpringAction_s005d_36e0* Construct(const hkVector4& posInRb, const hkVector4& mousePos, float damping,
+  hkAction_s0108_69e0* Construct(const hkVector4& posInRb, const hkVector4& mousePos, float damping,
                                  float elasticity, float maxForce, class hkRigidBody_s005d_36e0* rb);  // @ 0x011278b0
   void setMaxRelativeForce(float f);  // @ 0x00c87bc0 (ICF'd as SetMaxCargoAmount)
 };
@@ -1197,9 +1201,9 @@ class hkRigidBody_s005d_36e0 { public:
   void addCollisionListener(void* l);          // @ 0x01088c90
   void removeReference();                      // @ 0x0109ae60
 };
-class hkWorld_s005d_36e0 { public:
-  void removeAction(hkMouseSpringAction_s005d_36e0* a);  // @ 0x01086f40
-  void addAction(hkMouseSpringAction_s005d_36e0* a);     // @ 0x01085e60
+class hkWorld_s010a07c0 { public:
+  void removeAction(hkAction_s0108_69e0* a);  // @ 0x01086f40
+  void addAction(hkAction_s0108_69e0* a);     // @ 0x01085e60
   hkRigidBody_s005d_36e0* addEntity(hkRigidBody_s005d_36e0* e, int a);  // @ 0x01082ee0
 };
 #define AT(T, p, off) (*(T*)((char*)(p) + (off)))
@@ -1219,7 +1223,7 @@ struct cSPEditorBlock {
   bool BuildBlock(uint32_t instance, uint32_t group, void* pWorld, void* pParent, float field30,
                   bool a, bool b, bool c);  // @ 0x00441440, ret 0x20
   void Shutdown2();                          // @ 0x00451400
-  void SetPosition(const float* v, int flag);  // @ 0x00448e90
+  void SetPosition(cSPVector3 const &v, bool flag);  // @ 0x00448e90
   void LinkNext(cSPEditorBlock* o);           // @ 0x00438700
 };
 struct cSPEditorHandleSpine {
@@ -1250,7 +1254,7 @@ struct cBlockList {
   uint32_t Count();                    // @ 0x004accf0
   cSPEditorBlock* At(uint32_t i);      // @ 0x004accb0
 };
-struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
+struct cPhysWorldHolder { hkWorld_s010a07c0* World(); };  // @ 0x004b91c0
 struct cEditorCtx {
   void FUN_004ad280();
   float FUN_004adaa0();
@@ -1262,14 +1266,14 @@ struct cEditorCtx {
 extern Mat3 g_BasisMat;  // @ 0x015ee4dc
 struct cSPEditorSpine {
   uint32_t pad0[5];
-  hkWorld_s005d_36e0* world;                // +0x14
+  hkWorld_s010a07c0* world;                // +0x14
   void* listener;                // +0x18
   uint32_t pad0b;
   float wallX0, wallZ0, wallX1, wallZ1;  // +0x20..0x2c
   bool wallsCreated;             // +0x30
   uint8_t pad0c[3];
   uint32_t pad1[2];
-  hkMouseSpringAction_s005d_36e0* spring;   // +0x3c
+  hkAction_s0108_69e0* spring;   // +0x3c
   float f40, f44;                // +0x40, +0x44
   uint32_t pad2[0x1a];
   float springDamping;           // +0xb0
@@ -1328,7 +1332,7 @@ struct cSPEditorSpine {
   bool FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, float c, float d, float e, float f);
   void FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk);
   void FUN_005d36e0(struct cEditorCtx* ctx, cSPEditorBlock* sceneWorld, uint32_t n);
-  void CreateWallBoxAndAddToWorld(const float* halfExt, const float* pos, hkWorld_s005d_36e0* w);  // @ 0x005cdbf0
+  void CreateWallBoxAndAddToWorld(const float* halfExt, const float* pos, hkWorld_s010a07c0* w);  // @ 0x005cdbf0
   void FUN_005d1e70();
   void FUN_005d2480(cSPEditorBlock* b);
   void FUN_005d1f30();
@@ -1548,7 +1552,6 @@ char FindEnd(CircleVec_s005d_4630* v, RwVector2* dir, Circle_s005d_4630* from, c
 // ---- items of slice s005d4630 end
 
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744
 extern float kTwoPi;  // 0x015ee798
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vector2 {
@@ -1630,7 +1633,7 @@ class cPathShape {
 };
 class cPathSegment {
  public:
-  virtual float GetLength();
+  virtual float GetLength() = 0;
 };
 class cArcSegment : public cPathSegment {
  public:
@@ -1733,7 +1736,7 @@ hkConvexShape* cSPEditorSpine::CreateVertebraShape(float scale)
   hkAlignedVector4 halfExtents(padding + skinRadius, skinRadius, padding + skinRadius, 0.0f);
   hkAlignedVector4 centerOffset(0.0f, 0.0f, scale * -0.15993178f, 0.0f);
 
-  hkCapsuleShape* capsule = new hkCapsuleShape(hkAlignedVector4(-halfExtents.x, 0.0f, 0.0f, 0.0f),
+  hkCapsuleShape_s010c19a0* capsule = new hkCapsuleShape_s010c19a0(hkAlignedVector4(-halfExtents.x, 0.0f, 0.0f, 0.0f),
                                                hkAlignedVector4(halfExtents.x, 0.0f, 0.0f, 0.0f), halfExtents.z);
   hkConvexTranslateShape* shape = new hkConvexTranslateShape(capsule, centerOffset);
   capsule->removeReference();
@@ -1847,7 +1850,7 @@ hkRigidBody* cSPEditorSpine::CreateVertebraBody(float scale, const hkTransform& 
 }  // namespace SP
 
 // @ 0x005ce060
-int* SP::cSPEditorSpine_s005c_dd00::AddVertebraBody(int* out, float scale, hkTransform_s005c_dd00* transform)
+int* SP::s005b_df70_Spine::AddVertebraBody(int* out, float scale, hkTransform_s005c_dd00* transform)
 {
   int pOut = (int)out;
   int zero = 0;
@@ -1874,22 +1877,22 @@ int* SP::cSPEditorSpine_s005c_dd00::AddVertebraBody(int* out, float scale, hkTra
 // @ 0x005ce0c0
 hkGenericConstraintData* CreateAxialConstraintData(int dof)
 {
-  void* mem = g_hkMemory->allocate(0x4c, 0x29);
+  void* mem = hkMemory::s_instance->allocate(0x4c, 0x29);
   *(unsigned short*)((char*)mem + 4) = 0x4c;
   hkGenericConstraintData* data = new (mem) hkGenericConstraintData();
   hkConstraintConstructionKit kit;
   kit.begin(data);
-  hkVector4_s005c_dd00 zeroA;
+  hkVector4_s0108_8960 zeroA;
   zeroA.x = 0.0f; zeroA.y = 0.0f; zeroA.z = 0.0f; zeroA.w = 0.0f;
   kit.setPivotA(zeroA);
-  hkVector4_s005c_dd00 zeroB;
+  hkVector4_s0108_8960 zeroB;
   zeroB.x = 0.0f; zeroB.y = 0.0f; zeroB.z = 0.0f; zeroB.w = 0.0f;
   kit.setPivotB(zeroB);
-  hkVector4_s005c_dd00 axisX;
+  hkVector4_s0108_8960 axisX;
   axisX.x = 1.0f; axisX.y = 0.0f; axisX.z = 0.0f; axisX.w = 0.0f;
-  hkVector4_s005c_dd00 axisY;
+  hkVector4_s0108_8960 axisY;
   axisY.x = 0.0f; axisY.y = 1.0f; axisY.z = 0.0f; axisY.w = 0.0f;
-  hkVector4_s005c_dd00 axisZ;
+  hkVector4_s0108_8960 axisZ;
   axisZ.x = 0.0f; axisZ.y = 0.0f; axisZ.z = 1.0f; axisZ.w = 0.0f;
   kit.setLinearDofWorld(axisX, 0);
   kit.setLinearDofWorld(axisY, 1);
@@ -2068,7 +2071,7 @@ struct cVertebraShape {
 };
 
 // @ 0x005ce680
-void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, unsigned char* shape, float* out)
+void SP::s005b_df70_Spine::CalcVertebraPhysicsBoundingBox(float scale, unsigned char* shape, float* out)
 {
   struct LocalVec3 {
     float x, y, z;
@@ -2079,12 +2082,12 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
   cVertebraShape* vs = (cVertebraShape*)shape;
   float offset = SP::EditorUtils::GetExactSkinRadiusFromVertebra(scale) +
                  (mVertebraHalfWidth + mVertebraHalfWidth) * mSpineVertebraMaxMassProportion * 0.25f;
-  hkVector4_s005c_dd00 p;
+  hkVector4_s0108_8960 p;
   p.z = scale * -0.15993178f;
   p.x = 0.0f;
   p.y = 0.0f;
   if (vs->mFlags & 2) {
-    hkVector4_s005c_dd00 r(
+    hkVector4_s0108_8960 r(
         vs->mRow0X * p.x + vs->mRow1X * p.y + vs->mRow2X * p.z,
         vs->mRow0Y * p.x + vs->mRow1Y * p.y + vs->mRow2Y * p.z,
         vs->mRow0Z * p.x + vs->mRow1Z * p.y + vs->mRow2Z * p.z,
@@ -2097,7 +2100,7 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
   p.x *= s;
   p.y *= s;
   p.z *= s;
-  hkVector4_s005c_dd00 c(vs->mCenterX + p.x, vs->mCenterY + p.y, vs->mCenterZ + p.z, 0.0f);
+  hkVector4_s0108_8960 c(vs->mCenterX + p.x, vs->mCenterY + p.y, vs->mCenterZ + p.z, 0.0f);
   LocalVec3(c.x - offset, c.y - offset, c.z - offset).store(out);
   LocalVec3(c.x + offset, c.y + offset, c.z + offset).store(out + 3);
 }
@@ -2229,7 +2232,7 @@ int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px
       for (uint32_t k = 0; k < (uint32_t)(v->end - v->begin); ++k) {
         if (k != cur->id) {
           SP::Circle* o = v->begin + k;
-          SP::V3 oc;
+          SP::Vector3_s00b43d50 oc;
           oc.x = o->x;
           oc.y = o->y;
           oc.z = o->r;
@@ -2340,16 +2343,16 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
   float r1 = sqrtf(ex * ex + ey * ey);
   float hx = dx * 0.5f, hy = dy * 0.5f;
   float r = sqrtf(hx * hx + hy * hy);
-  SP::V3 C;
+  SP::Vector3_s00b43d50 C;
   if (n1->param > t) {
     float tmp[3];
     float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, n1);
-    C = *(SP::V3*)p;
+    C = *(SP::Vector3_s00b43d50*)p;
     r = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)n1);
   } else if (t > n2->param) {
     float tmp[3];
     float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, n2);
-    C = *(SP::V3*)p;
+    C = *(SP::Vector3_s00b43d50*)p;
     r = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)n2);
   } else {
     C.x = 0.0f;
@@ -2359,13 +2362,13 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
   float res;
   if (r1 < r - 1.5258789e-05f) res = sqrtf(r * r - r1 * r1);
   else res = 0.0f;
-  float o = (float)blk->GetSymmetryIndex() * res;
+  float o = (float)((SP::cSPEditorBlock*)blk)->GetSymmetrySign() * res;
   int flag = blk->holder->key != 0xdfad9f51;
-  SP::V3 D;
+  SP::Vector3_s00b43d50 D;
   D.x = o - C.x;
   D.y = qx - C.y;
   D.z = qy - C.z;
-  FUN_0049d6b0(blk, C, D, a4, flag, FLT_MAX);
+  FUN_49d6b0(blk, C, D, a4, flag, FLT_MAX);
 }
 
 // @ 0x005cf7a0
@@ -2490,8 +2493,8 @@ void cSPEditorSpine::MoveVertebraChildBlocksRecursive(cSPEditorBlock* editorBloc
                                                       cSPMatrix3& deltaRootRot, cSPVector3& outermostOffset, int mode,
                                                       bool isOutermost)
 {
-  cSPEditorBlock_s005d_12c0* block = (cSPEditorBlock_s005d_12c0*)editorBlock;
-  const cSPEditorBlock_s005d_12c0* rootBlock = (const cSPEditorBlock_s005d_12c0*)editorRootBlock;
+  cSPEditorBlock_s004a_c610* block = (cSPEditorBlock_s004a_c610*)editorBlock;
+  const cSPEditorBlock_s004a_c610* rootBlock = (const cSPEditorBlock_s004a_c610*)editorRootBlock;
   cSPVector3 offset(block->mPosition - oldRootPos);
   cSPVector3 blockOffset(offset);
   if (isOutermost)
@@ -2515,7 +2518,7 @@ void cSPEditorSpine::MoveVertebraChildBlocksRecursive(cSPEditorBlock* editorBloc
 
   int n = block->mChildBlockList.mpEnd - block->mChildBlockList.mpBegin;
   for (int i = 0; i < n; ++i) {
-    cSPEditorBlock_s005d_12c0* child = block->mChildBlockList.mpBegin[i].get();
+    cSPEditorBlock_s004a_c610* child = block->mChildBlockList.mpBegin[i].get();
     int childMode = mode;
     if (isOutermost && child->TestFlag(11))
       childMode = 0;
@@ -2555,7 +2558,7 @@ namespace eastl { rbtree_node_base* RBTreeIncrement(const rbtree_node_base* node
 namespace SP {
 void cSPEditorSpine::UpdateSpineBlocksFromPhysics()
 {
-  typedef cSPEditorBlock_s005d_12c0 Block;
+  typedef cSPEditorBlock_s004a_c610 Block;
   Block* const& firstVertebra = (Block* const&)mFirstVertebra;
   bool usingSymmetry = false;
   if (firstVertebra && firstVertebra->mEditorModel) {
@@ -2600,7 +2603,7 @@ void cSPEditorSpine::UpdateSpineBlocksFromPhysics()
 }
 }  // namespace SP
 
-class hkRigidBody_s005d_07f0 : public hkRigidBody {
+class hkRigidBody_s00ae_f610 : public hkRigidBody {
  public:
   void activate();                                                         // 0x01088ae0 (hkEntity)
   void setMotionType(int motionType, int activation, int updateFilter);    // 0x01087520
@@ -2617,13 +2620,14 @@ class hkRigidBody_s005d_07f0 : public hkRigidBody {
     GetMotion()->setAngularVelocity(velocity);
   }
 };
-class hkWorld_s005d_07f0 {
+class hkWorld_s00ae_f610 {
  public:
-  void stepDeltaTime(float seconds);  // 0x01082a90
+  int stepDeltaTime(float seconds);  // 0x01082a90
 };
-struct cSPEditorLimbStructure_s005d_07f0 {
+struct D_00489ae0 {
+public:
+    void FUN_00489ae0();
   void Refresh(bool);   // 0x004890e0
-  void FixAllJoints();  // 0x00489ae0
 };
 inline void SetIdentity(hkTransform& transform)
 {
@@ -2658,7 +2662,7 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
   if (mLapseTime > kSpineMaxLapseSeconds)
     mLapseTime = kSpineMaxLapseSeconds;
   while (mLapseTime >= kSpineStepSeconds) {
-    ((hkWorld_s005d_07f0*)mpHavokWorld)->stepDeltaTime(kSpineStepSeconds);
+    ((hkWorld_s00ae_f610*)mpHavokWorld)->stepDeltaTime(kSpineStepSeconds);
     mLapseTime -= kSpineStepSeconds;
   }
 
@@ -2667,25 +2671,25 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
     for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != listEnd; iter = (Node*)eastl::RBTreeIncrement(iter)) {
       hkAlignedVector4 zero;
       zero.setZero4();
-      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setLinearVelocity(zero);
-      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setAngularVelocity(zero);
-      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setMotionType(hkMotion::MOTION_KEYFRAMED, 1, 0);
+      ((hkRigidBody_s00ae_f610*)iter->mValue.second.mpRigidBody)->setLinearVelocity(zero);
+      ((hkRigidBody_s00ae_f610*)iter->mValue.second.mpRigidBody)->setAngularVelocity(zero);
+      ((hkRigidBody_s00ae_f610*)iter->mValue.second.mpRigidBody)->setMotionType(hkMotion::MOTION_KEYFRAMED, 1, 0);
     }
     for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != listEnd; iter = (Node*)eastl::RBTreeIncrement(iter)) {
-      cSPEditorBlock_s005d_12c0* block = (cSPEditorBlock_s005d_12c0*)iter->mValue.first;
+      cSPEditorBlock_s004a_c610* block = (cSPEditorBlock_s004a_c610*)iter->mValue.first;
       __declspec(align(16)) hkTransform havokTransform;
       SetIdentity(havokTransform);
       cSPVector3 position(block->mPosition);
       havokTransform.m_translation.set(position.x, position.y, position.z, 0.0f);
-      HavokAlignedRoutine(&block->mOrientation, &havokTransform);
+      GetHavokRotationFromMatrix(&block->mOrientation, &havokTransform);
       AlignRotationAlongAxis(havokTransform.m_rotation, 0);
-      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setTransform(havokTransform);
+      ((hkRigidBody_s00ae_f610*)iter->mValue.second.mpRigidBody)->setTransform(havokTransform);
     }
     return;
   }
 
   for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != (Node*)&mVertebrae.mAnchor; iter = (Node*)eastl::RBTreeIncrement(iter)) {
-    hkRigidBody_s005d_07f0* body = (hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody;
+    hkRigidBody_s00ae_f610* body = (hkRigidBody_s00ae_f610*)iter->mValue.second.mpRigidBody;
     hkAlignedVector4 velocity;
     AssignVector(velocity, body->GetMotion()->m_linearVelocity);
     float velocitySqLen = velocity.lengthSquared3();
@@ -2711,8 +2715,8 @@ void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
   model->ToggleSymmetry(false);
   int numLimbs = mLimbCache.size();
   for (int i = 0; i < numLimbs; ++i) {
-    ((cSPEditorLimbStructure_s005d_07f0*)mLimbCache[i])->Refresh(true);
-    ((cSPEditorLimbStructure_s005d_07f0*)mLimbCache[i])->FixAllJoints();
+    ((D_00489ae0*)mLimbCache[i])->Refresh(true);
+((D_00489ae0*)((D_00489ae0*)mLimbCache[i]))->FUN_00489ae0();
   }
   model->ToggleSymmetry(usingSymmetry);
   if (mFirstSpineHandle.mpObject && mLastSpineHandle.mpObject) {
@@ -2731,7 +2735,7 @@ Leg* cSPEditorSpine_s005d_02d0::GetFirstLeg()
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
-    if (EditorUtils::GetFirstFootBlock(leg) != 0) {
+    if (EditorUtils::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
       if (best == 0 || leg->mFieldDC0 < best->mFieldDC0)
         best = leg;
     }
@@ -2749,7 +2753,7 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
   Leg* best = 0;
   for (unsigned int i = 0; i < limbs.size(); ++i) {
     Leg* leg = limbs[i];
-    if (EditorUtils::GetFirstFootBlock(leg) != 0) {
+    if (EditorUtils::GetFirstFootBlock((SP::EditorBlock *)leg) != 0) {
       if (best == 0 || leg->mFieldDC0 > best->mFieldDC0)
         best = leg;
     }
@@ -2767,7 +2771,6 @@ float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
 float g_15ba104 = 0.05f;   // 0x015ba104
 float g_13f893c = 0.01f;   // 0x013f893c
 static void* g_15180ac = (void*)0x40626000;   // 0x015180ac (3.537109375f; file-local, so cl hoists its load as retail does)
-extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4
 class cHavokMemory {
  public:
@@ -2778,12 +2781,12 @@ class cHavokMemory {
   virtual void* Allocate(int size, int type);   // +0x10
 };
 extern cHavokMemory* g_16e4178;   // 0x016e4178 hkMemory::s_instance
-struct hkWorldCinfoSpine {
-  hkWorldCinfoSpine();                  // 0x010880e0
+} struct HKWorldCinfo {
+  HKWorldCinfo();                  // 0x010880e0
   void setBroadPhaseWorldSize(float);   // 0x010881d0
   char data[0xa0];
-};
-typedef __declspec(align(16)) hkWorldCinfoSpine hkWorldCinfoSpineAligned;
+}; namespace SP { using ::HKWorldCinfo;
+typedef __declspec(align(16)) HKWorldCinfo hkWorldCinfoSpineAligned;
 struct hkRigidBodyCinfoSpine {
   hkRigidBodyCinfoSpine();              // 0x01087ed0
   char data[0xb4];
@@ -2816,7 +2819,7 @@ struct hkRigidBodySpine : hkReferencedSpine {
 };
 struct SPSpineCollisionFilter : hkReferencedSpine {
   SPSpineCollisionFilter();                                   // 0x005effe0
-  void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
+  void disableCollisionsUsingBitfield(unsigned int a, unsigned int b);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
 extern "C" void* FUN_006abeb0(int size) throw(...);             // 0x006abeb0 (cdecl)
@@ -2826,7 +2829,7 @@ cSpine76* cSpine76::Construct()
 {
   char* base = (char*)this;
   *(volatile int*)(base + 0x04) = 0;
-  *(char* volatile*)(base + 0x08) = g_13f1ab0;
+  *(char* volatile*)(base + 0x08) = vtbl_cILayer;
   *(volatile float*)(base + 0x40) = 1.0f;
   *(float*)(base + 0x44) = 1.0f;
   *(float*)(base + 0xc8) = 0.0f;
@@ -3003,9 +3006,9 @@ void cSpine76::EnableBody()
   for (i = 0; i < count; ++i) {
     LimbVec* lv = &mLimbs;
     void* memory = operator new[](0x54, kEditorAllocName, 0, 0, 0, 0);
-    cSpineLimb* limb = memory ? ((cSpineLimb*)memory)->Ctor() : 0;
+    cSPEditorLimbStructure_s0048_8600* limb = memory ? ((cSPEditorLimbStructure_s0048_8600*)memory)->Ctor() : 0;
     void* growVal = limb;
-    limb->BuildLimb(limbs.mpBegin[i], 0, false);
+    limb->BuildLimb((SP::cSPEditorBlock_s0048_8600 *)limbs.mpBegin[i], 0, false);
     if (lv->mpEnd < lv->mpCapacity) {
       void** slot = lv->mpEnd;
       lv->mpEnd = slot + 1;
@@ -3046,19 +3049,19 @@ bool cSpine76::UpdateBlockCoordinates()
   if (!mpCurve120 || !mpCurve124)
     return false;
 
-  cSPEditorBlock_s005d_12c0* vertebra = (cSPEditorBlock_s005d_12c0*)mFirstVertebra;
+  cSPEditorBlock_s004a_c610* vertebra = (cSPEditorBlock_s004a_c610*)mFirstVertebra;
   while (vertebra) {
     FixedBlockVector_s005d_12c0 children;
     children.Assign(vertebra->mChildBlockList);
     for (unsigned i = 0; i < children.size(); ++i) {
-      EA::AutoRefCount<cSPEditorBlock_s005d_12c0> child(children[i]);
+      EA::AutoRefCount<cSPEditorBlock_s004a_c610> child(children[i]);
       if (!child->TestFlag(7)) {
         SpineCoords coords;
         CalcSpineCoordinates(&coords, child.get());
         child->mSpineCoords = coords;
       }
     }
-    vertebra = (cSPEditorBlock_s005d_12c0*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
+    vertebra = (cSPEditorBlock_s004a_c610*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
   }
   return true;
 }
@@ -3070,26 +3073,26 @@ bool cSpine76::UpdateBlockCoordinates()
 namespace SP {
 void cSPEditorSpine::StretchArea(eastl::vector<float, eastl::sp_vector_allocator>& from, eastl::vector<float, eastl::sp_vector_allocator>& to)
 {
-  BlockPointerVector_s005d_12c0 blocks;
+  SpUIntVector blocks;
   if (!mTopRoute || !mBottomRoute)
     return;
 
   float first = from[0];
   float last = from[from.size() - 1];
-  cSPEditorBlock_s005d_12c0* vertebra = (cSPEditorBlock_s005d_12c0*)mFirstVertebra.get();
+  cSPEditorBlock_s004a_c610* vertebra = (cSPEditorBlock_s004a_c610*)mFirstVertebra.get();
   while (vertebra) {
     FixedBlockVector_s005d_12c0 children;
     children.Assign(vertebra->mChildBlockList);
     for (unsigned i = 0; i < children.size(); ++i) {
-      EA::AutoRefCount<cSPEditorBlock_s005d_12c0> child(children[i]);
+      EA::AutoRefCount<cSPEditorBlock_s004a_c610> child(children[i]);
       if (!child->TestFlag(7) && child->mSpineCoords.x >= first && child->mSpineCoords.x < last)
         blocks.push_back(child.get());
     }
-    vertebra = (cSPEditorBlock_s005d_12c0*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
+    vertebra = (cSPEditorBlock_s004a_c610*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
   }
 
   for (unsigned i = 0; i < blocks.size(); ++i) {
-    cSPEditorBlock_s005d_12c0* block = blocks[i];
+    cSPEditorBlock_s004a_c610* block = blocks[i];
     float position = block->mSpineCoords.x;
     unsigned interval = 0;
     while (position > from[interval + 1])
@@ -3108,24 +3111,24 @@ void cSPEditorSpine::StretchArea(eastl::vector<float, eastl::sp_vector_allocator
 namespace SP {
 void cSPEditorSpine::RepinArea(float first, float last, cSPEditorSkinManager* skinManager)
 {
-  BlockPointerVector_s005d_12c0 blocks;
+  SpUIntVector blocks;
   if (!mTopRoute || !mBottomRoute)
     return;
 
-  cSPEditorBlock_s005d_12c0* vertebra = (cSPEditorBlock_s005d_12c0*)mFirstVertebra.get();
+  cSPEditorBlock_s004a_c610* vertebra = (cSPEditorBlock_s004a_c610*)mFirstVertebra.get();
   while (vertebra) {
     FixedBlockVector_s005d_12c0 children;
     children.Assign(vertebra->mChildBlockList);
     for (unsigned i = 0; i < children.size(); ++i) {
-      EA::AutoRefCount<cSPEditorBlock_s005d_12c0> child(children[i]);
+      EA::AutoRefCount<cSPEditorBlock_s004a_c610> child(children[i]);
       if (!child->TestFlag(7) && child->mSpineCoords.x >= first && child->mSpineCoords.x <= last)
         blocks.push_back(child.get());
     }
-    vertebra = (cSPEditorBlock_s005d_12c0*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
+    vertebra = (cSPEditorBlock_s004a_c610*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
   }
 
   for (unsigned i = 0; i < blocks.size(); ++i) {
-    cSPEditorBlock_s005d_12c0* block = blocks[i];
+    cSPEditorBlock_s004a_c610* block = blocks[i];
     SpineCoords coords;
     coords.x = block->mSpineCoords.x;
     coords.y = block->mSpineCoords.y;
@@ -3358,7 +3361,7 @@ void cSpine76::FUN_005d2480(int key)
 
   float f = block->mField1d8;
 
-  HavokAlignedRoutine(&block->mOrientation60[0], &xf);
+  GetHavokRotationFromMatrix(&block->mOrientation60[0], &xf);
   AlignRotationAlongAxis((hkRotation&)xf, 0);
 
   int out[4];
@@ -3486,7 +3489,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     xf.rot[2][0] = 0.0f; xf.rot[2][1] = 0.0f; xf.rot[2][2] = 1.0f; xf.rot[2][3] = 0.0f;
     xf.pos[0] = pos[0]; xf.pos[1] = pos[1]; xf.pos[2] = pos[2]; xf.pos[3] = 0.0f;
     Mat3 m9c = m9;
-    HavokAlignedRoutine(&m9c, &xf);
+    GetHavokRotationFromMatrix(&m9c, &xf);
     AlignRotationAlongAxis(*(hkRotation*)&xf, 0);
 
     HkRef* shape = CreateVertebraShape(scale);
@@ -3566,7 +3569,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     }
     col.vt = vtbl_collector;
     if ((int)col.capFlags >= 0) {
-        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_tlsThreadMem);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
         tm->deallocateChunk(col.data, (col.capFlags & 0x3fffffff) * 0x30, 0x14);
     }
     return nb;
@@ -3762,7 +3765,7 @@ void Spine::FUN_005d3300(BlockT* b)
             if (it != m.Anchor()) {
                 m.size--;
                 RBTreeIncrement(it);
-                RBTreeErase(it, m.Anchor());
+                ((void (*)(RbNode* n, RbNode* anchor))&eastl::RBTreeErase)(it, m.Anchor());
                 operator delete[](it);
                 return 1;
             }
@@ -3798,7 +3801,7 @@ void Spine::FUN_005d35c0()
     if (firstVertebra.mp) firstVertebra.mp->Release();
     vertebrae.~VMap();
     vt8 = vtbl_cEditorResource;
-    vt0 = vtbl_cContentValidationSummarizer;
+    vt0 = g_13ec458;
 }
 
 // @ 0x005d36e0
@@ -3866,7 +3869,7 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
     blk->BuildBlock(keyInstance, keyGroup, sceneBlock, ctx->FUN_004ad450()->World(), f30, true, true, true);
     float V[3];
     V[0] = 0.0f; V[1] = off; V[2] = third;
-    blk->SetPosition(V, 0);
+    blk->SetPosition((const cSPVector3 &)V, 0);
     VInfo* info = vertebrae.subscript(blk);
     info->body = rb; info->a = 0; info->b = 0; info->c = 0;
     ctx->FUN_004abaf0(blk, 1);
@@ -3910,7 +3913,7 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
       T.rot[4] = 0.0f; T.rot[5] = 1.0f; T.rot[6] = 0.0f; T.rot[7] = 0.0f;
       T.rot[8] = 0.0f; T.rot[9] = 0.0f; T.rot[10] = 1.0f; T.rot[11] = 0.0f;
       T.trans[0] = blk->pos[0]; T.trans[1] = blk->pos[1]; T.trans[2] = blk->pos[2]; T.trans[3] = 0.0f;
-      HavokAlignedRoutine(blk->xform, &T);
+      GetHavokRotationFromMatrix(blk->xform, &T);
       AlignRotationAlongAxis(*(hkRotation*)&T, 0);
       hkRigidBody_s005d_36e0* rb = CreateVertebraBody(scale, &T);
       world->addEntity(rb, 1);
@@ -3988,7 +3991,7 @@ bool cSPEditorSpine::FUN_005d43d0(cSPEditorBlock** pBlock, float a, float b, flo
             world->removeAction(spring);
             spring->removeReference();
           }
-          hkMouseSpringAction_s005d_36e0* act = (hkMouseSpringAction_s005d_36e0*)g_hkMemory_s005d_36e0->allocate(0x50, 0x26);
+          hkAction_s0108_69e0* act = (hkAction_s0108_69e0*)g_hkMemory_s005d_36e0->allocate(0x50, 0x26);
           act->memSizeAndFlags = 0x50;
           act = act->Construct(local, mouse, springDamping, springElasticity, 1.0f, info->body);
           spring = act;
@@ -4517,7 +4520,7 @@ cPathSegmentList::~cPathSegmentList()
   {
     cPathSegment** first = mSegments.mpBegin;
     cPathSegment** last = mSegments.mpEnd;
-    EASTL_memmove(first, last, (unsigned int)((char*)mSegments.mpEnd - (char*)last));
+    memcpy(first, last, (unsigned int)((char*)mSegments.mpEnd - (char*)last));
     mSegments.mpEnd -= (last - first);
   }
   if (mSegments.mpBegin && ((int*)mSegments.mpBegin)[-1] != 0)
@@ -4598,7 +4601,7 @@ void cPathShape::IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape*
 
 // globals this file uses, with the values the game starts with
 namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
-namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
+float g_1485720 = 1.0f;  // 0x01485720
 float g_hkContactLinearErrorRecoveryVelocity = 1.0f;  // 0x015ba0d0
 float g_hkContactExponentialErrorRecoveryVelocity = 0.05f;  // 0x015ba0d4
 
@@ -4729,3 +4732,9 @@ Value& Map::operator[](const unsigned& key)
     return it->second;
 }
 }  // namespace port_00632e90
+
+// Globals this file owns
+namespace SP {
+unsigned int g_spinePropertyListOwner = 0x40600100u;   // 0x01517fd4
+bool kSpineHavokMetricsEnabled;   // 0x015ee380
+}

@@ -25,6 +25,7 @@
 #include "sse_helpers.h"
 #include <new>
 #include <string.h>
+struct cStarRecordVector { void Destroy(); };
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* CopyElem38(void*, void*, void const*) throw(...);  // 0x007d5590
 
@@ -49,7 +50,6 @@ using rw::math::fpu::Matrix44Template;
 using rw::math::fpu::Vector2Template;
 using rw::math::fpu::Vector3Template;
 
-extern "C" void* __cdecl memmove_nd(void* dst, const void* src, unsigned n);    // 0x11e0744
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
 
 // The element-copy callback retail hands to ehvec_ctor is RefPtr::assign (0x00ac8980),
@@ -63,20 +63,20 @@ bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     
 
 extern char gEmptyString;                                                       // 0x01667BAC
 extern "C" char g_1667bad;                                                    // 0x01667BAD
-extern int  gGmeRefCountVtbl;                                                   // 0x13ef094
+extern "C" void* const kRefCountBaseVtbl[];
 extern int  gWorldVtblA;                                                        // 0x1455fb8
 extern int  gWorldVtblB;                                                        // 0x1455fb4
 float gDescF4 = 0.0f;                                                           // 0x1676b2c
 float gDescF8 = 0.0f;                                                           // 0x1676b30
 float gDescFC = 0.0f;                                                           // 0x1676b34
 extern Matrix33Template<float, 0> gDescM33;                                     // 0x1676bd8
-extern RandomLinearCongruential g_sRandom;                                      // 0x016778dc
+extern EA::Random::RandomLinearCongruential sRandom;
 
 struct Matrix44Ops : public Matrix44Template<float, 0> {
     void Ctor(const Matrix44Template<float, 0>* src);                           // 0x45dca0
 };
 
-struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
+struct SpUIntVector : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
     void DoInsertValue(int* pos, const int& v);                                 // 0x4558a0
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     // The real template's fourth argument is an empty eastl::forward_iterator_tag;
@@ -105,7 +105,7 @@ struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
     }
     void EraseAdd(int* first, int* last)
     {
-        memmove_nd(first, last, (char*)mpEnd - (char*)last);
+        ((void* (__cdecl *)(void* dst, const void* src, unsigned n))&memcpy)(first, last, (char*)mpEnd - (char*)last);
         mpEnd -= last - first;
     }
     void Clear()
@@ -124,7 +124,7 @@ struct IntVecView : public eastl::vector<int, eastl::sp_vector_allocator> {
     {
         CtorGrow(static_cast<int>(other.mpEnd - other.mpBegin), &other.mAllocatorSlot);
         unsigned int bytes = (char*)other.mpEnd - (char*)other.mpBegin;
-        mpEnd = (int*)memmove_nd(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
+        mpEnd = (int*)((void* (__cdecl *)(void* dst, const void* src, unsigned n))&memcpy)(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
     }
 };
 
@@ -140,7 +140,7 @@ struct FloatVecOps : public eastl::vector<float, eastl::sp_vector_allocator> {
     {
         CtorGrow(static_cast<int>(other.mpEnd - other.mpBegin), &other.mAllocatorSlot);
         unsigned int bytes = (char*)other.mpEnd - (char*)other.mpBegin;
-        mpEnd = (float*)memmove_nd(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
+        mpEnd = (float*)((void* (__cdecl *)(void* dst, const void* src, unsigned n))&memcpy)(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
     }
 };
 
@@ -164,7 +164,7 @@ struct StringOps : public eastl::string8 {
     __declspec(noalias) void Assign(const char* first, const char* last);                           // 0x00454cb0
 };
 
-void EastlSprintf(void* str, const char* fmt, ...);                             // 0x00472fe0
+void StrSprintf(void* str, const char* fmt, ...);                             // 0x00472fe0
 
 // Plain stand-in for a cEffectInfo temporary: retail inlines its init and cleanup by hand.
 struct EffectInfoStrings {
@@ -187,7 +187,6 @@ struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec
 
 struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocator> {
     void DoInsertValue(cVisualEffect** pos, cVisualEffect* const& v); // 0xa0a360
-    void Dtor();                                                                // 0xae6970
     void erase(cVisualEffect** first, cVisualEffect** last);        // 0xe25bd0
     void clear() { erase(mpBegin, mpEnd); }
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -275,7 +274,7 @@ struct cEffectsManagerView {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void* Resolve(int type, int name, int page);                        // +0x70
-    int ResolveName(int type, int name);                                        // 0x00a6d7b0
+    unsigned int ResolveName(int type, int name);                                        // 0x00a6d7b0
     char mPad04[0x2c - 0x04];
     EffectDescTable** mpTables;                                                 // +0x2c
     char mPad30[0x4c - 0x30];
@@ -293,21 +292,21 @@ struct EffectTypeEntry {                                                        
 extern "C" EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
 
 struct GmeRefCount {
-    virtual void AddRef();
-    virtual void Release();
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
     int mnRefCount;
     GmeRefCount() : mnRefCount(0) {}
 };
 
 struct IWorldVtbl {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c(int code);
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c(void*, void*, int);
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c(int code) = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c(void*, void*, int) = 0;
 };
 
 typedef eastl::vector<cIEffectsManager::cEffectInfo, eastl::sp_vector_allocator> EffectInfoVector;
@@ -336,7 +335,7 @@ struct EffectInfoVectorOps : public eastl::vector<cIEffectsManager::cEffectInfo,
     __declspec(noalias) void Insert(cIEffectsManager::cEffectInfo* pos, const EffectInfoTemp* src); // 0x00a6b150
 };
 
-struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
+struct cDistributeWorldExt_00a92d90 : public IWorldVtbl, public GmeRefCount {
     bool mInitialized;                                                          // +0x0c
     int m10;                                                                    // +0x10
     cEffectsManagerView* mManager;                                              // +0x14
@@ -347,9 +346,9 @@ struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     int m28;                                                                    // +0x28
     unsigned int mFlags;                                                        // +0x2c
     VEVec mVE;                                                                  // +0x30
-    IntVecOps mPending;                                                         // +0x44
-    IntVecOps mActive;                                                          // +0x58
-    IntVecOps mNew;                                                             // +0x6c
+    SpUIntVector mPending;                                                         // +0x44
+    SpUIntVector mActive;                                                          // +0x58
+    SpUIntVector mNew;                                                             // +0x6c
     int m80;                                                                    // +0x80
     int m84;                                                                    // +0x84
     float m88;                                                                  // +0x88
@@ -361,8 +360,8 @@ struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     void ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode); // 0x00a70370
     static void __stdcall UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
     void UpdateComponentLODsCall(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index); // 0x00a70400
-    cEffectsWorld(unsigned flags, const void* params);                          // 0x00a70780
-    ~cEffectsWorld();                                                           // 0x00a70870
+    cDistributeWorldExt_00a92d90(unsigned flags, const void* params);                          // 0x00a70780
+    ~cDistributeWorldExt_00a92d90();                                                           // 0x00a70870
     bool Teardown();                                                            // 0x00a709e0
     void DeactivateUnusedVisualEffects();                                       // 0x00a70a40
     void DeactivateAll();                                                       // 0x00a70af0
@@ -372,7 +371,7 @@ struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     void CreateComponentFromDescription(cVisualEffectDescription::cDescriptionRec* desc, cVisualEffect::cComponentRec* slot, cIComponent** out, cEffectParams* params, unsigned int name); // 0x00a70fd0
     void ActivateNewVisualEffects(int tag);                                     // 0x00a711c0
     bool CreateEffectForDescription(int type, int name, cVisualEffect** out); // 0x00a71360
-    cVisualEffect* CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params); // 0x00a71410
+    cVisualEffect* Make(unsigned int name, int page, const cEffectParams* params); // 0x00a71410
     cIComponent* ResolveEffect(int type, int name, int page, cEffectParams* params); // 0x00a714f0
     void GetActiveEffectInfo(EffectInfoVector* out, const char* filter, int level); // 0x00a71580
     void ReleaseEffectInfo(cVisualEffect* effect);                        // 0x00a71910
@@ -500,7 +499,7 @@ void ParamUpdate::Apply()
 }
 
 // @ 0x00a70330
-void cEffectsWorld::StopStopped()
+void cDistributeWorldExt_00a92d90::StopStopped()
 {
     mUpdating = true;
     int* it = mActive.mpBegin;
@@ -516,7 +515,7 @@ void cEffectsWorld::StopStopped()
 }
 
 // @ 0x00a70370
-void cEffectsWorld::ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode)
+void cDistributeWorldExt_00a92d90::ForEachActive(void (*fn)(cVisualEffect*, void*), void* user, int mode)
 {
     int count = mActive.mpEnd - mActive.mpBegin;
     unsigned i = 0;
@@ -536,7 +535,7 @@ void cEffectsWorld::ForEachActive(void (*fn)(cVisualEffect*, void*), void* user,
 }
 
 // @ 0x00a70400
-void __stdcall cEffectsWorld::UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index)
+void __stdcall cDistributeWorldExt_00a92d90::UpdateComponentLODs(cVisualEffectDescription::cDescriptionRec* self, cVisualEffect::cComponentRec* rec, int index)
 {
     cVisualEffectDescription::cLODScales* const p = self->mLODScales.mpBegin;
     if (p == self->mLODScales.mpEnd)
@@ -638,7 +637,7 @@ cVisualEffect::cComponentRec* CopyRange(cVisualEffect::cComponentRec* first, cVi
 }
 
 // @ 0x00a70780
-cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
+cDistributeWorldExt_00a92d90::cDistributeWorldExt_00a92d90(unsigned flags, const void* params)
 {
     float one = 1.0f;
     mInitialized = false;
@@ -680,7 +679,7 @@ cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
 }
 
 // @ 0x00a70870
-cEffectsWorld::~cEffectsWorld()
+cDistributeWorldExt_00a92d90::~cDistributeWorldExt_00a92d90()
 {
     *(int*)((char*)this + 0) = (int)&gWorldVtblA;
     *(int*)((char*)this + 4) = (int)&gWorldVtblB;
@@ -702,10 +701,10 @@ cEffectsWorld::~cEffectsWorld()
         if (p != 0 && *(p - 1) != 0)
             operator delete[](p);
     }
-    mVE.Dtor();
+    ((cStarRecordVector*)&mVE)->Destroy();
     if (mpRenderer != 0)
         mpRenderer->Release();
-    *(int*)((char*)this + 4) = (int)&gGmeRefCountVtbl;
+    *(int*)((char*)this + 4) = (int)&kRefCountBaseVtbl;
 }
 
 // @ 0x00a70910
@@ -740,7 +739,7 @@ void __stdcall DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::
 }
 
 // @ 0x00a709e0
-bool cEffectsWorld::Teardown()
+bool cDistributeWorldExt_00a92d90::Teardown()
 {
     if (!mInitialized)
         return true;
@@ -762,7 +761,7 @@ bool cEffectsWorld::Teardown()
 }
 
 // @ 0x00a70a40
-void cEffectsWorld::DeactivateUnusedVisualEffects()
+void cDistributeWorldExt_00a92d90::DeactivateUnusedVisualEffects()
 {
     int* src = mActive.mpBegin;
     int* dst = src;
@@ -787,7 +786,7 @@ void cEffectsWorld::DeactivateUnusedVisualEffects()
 }
 
 // @ 0x00a70af0
-void cEffectsWorld::DeactivateAll()
+void cDistributeWorldExt_00a92d90::DeactivateAll()
 {
     for (cVisualEffect** it = mVE.mpBegin; it != mVE.mpEnd; ++it) {
         (*it)->Stop(cIVisualEffect::kHardTransition);
@@ -806,7 +805,7 @@ void cEffectsWorld::DeactivateAll()
 }
 
 // @ 0x00a70bb0
-cVisualEffect* cEffectsWorld::NewVisualEffect()
+cVisualEffect* cDistributeWorldExt_00a92d90::NewVisualEffect()
 {
     if (!mNew.empty()) {
         mPending.push_back(mNew.back());
@@ -854,14 +853,14 @@ cVisualEffect::cComponentRec::cComponentRec(const cVisualEffect::cComponentRec& 
         unsigned int* dst = v->mpBegin;
         _ReadWriteBarrier();
         int nBytes = last - first;
-        unsigned int* p = static_cast<unsigned int*>(memmove_nd(dst, first, nBytes));
+        unsigned int* p = static_cast<unsigned int*>(((void* (__cdecl *)(void* dst, const void* src, unsigned n))&memcpy)(dst, first, nBytes));
         unsigned int* end = p + (nBytes >> 2);
         *(unsigned int* volatile*)&v->mpEnd = end;
     }
 }
 
 // @ 0x00a70da0
-void cEffectsWorld::SetRenderer(GmeRefCount* renderer)
+void cDistributeWorldExt_00a92d90::SetRenderer(GmeRefCount* renderer)
 {
     if (mpRenderer != 0)
         DeactivateAll();
@@ -890,7 +889,7 @@ cEffectParams* cEffectParamsOps::Clone(const cEffectParams* src)
 }
 
 // @ 0x00a70ec0
-void* cEffectsWorld::CreateInternalEffect(unsigned a, unsigned b, const void* params)
+void* cDistributeWorldExt_00a92d90::CreateInternalEffect(unsigned a, unsigned b, const void* params)
 {
     int index = mManager->ResolveName(a, b);
     if (index < 0)
@@ -933,7 +932,7 @@ cVisualEffect::cComponentRec& cVisualEffect::cComponentRec::operator=(const cVis
 }
 
 // @ 0x00a70fd0
-void cEffectsWorld::CreateComponentFromDescription(cVisualEffectDescription::cDescriptionRec* desc, cVisualEffect::cComponentRec* slot, cIComponent** out, cEffectParams* params, unsigned int name)
+void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectDescription::cDescriptionRec* desc, cVisualEffect::cComponentRec* slot, cIComponent** out, cEffectParams* params, unsigned int name)
 {
     const int type = desc->mCmptType;
     const int page = static_cast<int>(name) >> 24;
@@ -993,7 +992,7 @@ void cEffectsWorld::CreateComponentFromDescription(cVisualEffectDescription::cDe
 }
 
 // @ 0x00a711c0
-void cEffectsWorld::ActivateNewVisualEffects(int tag)
+void cDistributeWorldExt_00a92d90::ActivateNewVisualEffects(int tag)
 {
     (void)tag;
     if (mUpdating)
@@ -1063,7 +1062,7 @@ cVisualEffect::cComponentRec* CopyTransformBackward(cVisualEffect::cComponentRec
 }
 
 // @ 0x00a71360
-bool cEffectsWorld::CreateEffectForDescription(int type, int name, cVisualEffect** out)
+bool cDistributeWorldExt_00a92d90::CreateEffectForDescription(int type, int name, cVisualEffect** out)
 {
     if (out == 0 || mState == 5)
         return false;
@@ -1088,7 +1087,7 @@ bool cEffectsWorld::CreateEffectForDescription(int type, int name, cVisualEffect
 }
 
 // @ 0x00a71410
-cVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int page, const cEffectParams* params)
+cVisualEffect* cDistributeWorldExt_00a92d90::Make(unsigned int name, int page, const cEffectParams* params)
 {
     if ((name & 0xff000000) == 0x7f000000) {
         NamePair* const pairs = mManager->mpTables[page]->mpNamePairs;
@@ -1115,10 +1114,10 @@ cVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int
 }
 
 // @ 0x00a714f0
-cIComponent* cEffectsWorld::ResolveEffect(int type, int name, int page, cEffectParams* params)
+cIComponent* cDistributeWorldExt_00a92d90::ResolveEffect(int type, int name, int page, cEffectParams* params)
 {
     if (type == 0) {
-        cVisualEffect* const effect = CreateInternalEffectByIndex(static_cast<unsigned int>(name), page, params);
+        cVisualEffect* const effect = Make(static_cast<unsigned int>(name), page, params);
         return effect ? static_cast<cIComponent*>(effect) : 0;
     }
     cIComponent* found = 0;
@@ -1132,7 +1131,7 @@ cIComponent* cEffectsWorld::ResolveEffect(int type, int name, int page, cEffectP
 }
 
 // @ 0x00a71580
-void cEffectsWorld::GetActiveEffectInfo(EffectInfoVector* out, const char* filter, int level)
+void cDistributeWorldExt_00a92d90::GetActiveEffectInfo(EffectInfoVector* out, const char* filter, int level)
 {
     StringOps name;
     name.Init();
@@ -1165,7 +1164,7 @@ void cEffectsWorld::GetActiveEffectInfo(EffectInfoVector* out, const char* filte
         else
             table = mManager->mpTables[desc >> 24];
         if (!table->UseCollision(desc_lo, &name)) {
-            EastlSprintf(&name, "0x%08x", mVE.mpBegin[id]->mEffectID);
+            StrSprintf(&name, "0x%08x", mVE.mpBegin[id]->mEffectID);
         }
         if (filter != 0 && !WildcardMatch(name.mpBegin, filter, false))
             continue;
@@ -1229,7 +1228,7 @@ void ComponentRecVectorOps::Insert(cVisualEffect::cComponentRec* pos, const cVis
 }
 
 // @ 0x00a71910
-void cEffectsWorld::ReleaseEffectInfo(cVisualEffect* effect)
+void cDistributeWorldExt_00a92d90::ReleaseEffectInfo(cVisualEffect* effect)
 {
     ComponentRecVectorOps* const vec = static_cast<ComponentRecVectorOps*>(&effect->mComponentRecs);
     int count = vec->mpEnd - vec->mpBegin;
@@ -1254,7 +1253,7 @@ void cEffectsWorld::ReleaseEffectInfo(cVisualEffect* effect)
 }
 
 // @ 0x00a719c0
-void cEffectsWorld::SelectEffects(int type)
+void cDistributeWorldExt_00a92d90::SelectEffects(int type)
 {
     int* it = mActive.mpBegin;
     if (it == mActive.mpEnd)
@@ -1270,7 +1269,7 @@ void cEffectsWorld::SelectEffects(int type)
 #pragma warning(push)
 #pragma warning(disable: 4701)
 // @ 0x00a71a00
-void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
+void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
 {
     unsigned int handle = static_cast<unsigned int>(effect->mDescID);
     if (static_cast<int>(handle) >= 0) {
@@ -1353,7 +1352,7 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                     if (def->mSelectionGroup > 0) {
                         unsigned int acc;
                         if (def->mSelectionGroup != prevThresh) {
-                            randThresh = g_sRandom.RandomUint32Uniform(0x10000);
+                            randThresh = sRandom.RandomUint32Uniform(0x10000);
                             acc = 0;
                         } else {
                             acc = probAcc;
@@ -1432,7 +1431,7 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
 #pragma warning(pop)
 
 // @ 0x00a71f90
-void cEffectsWorld::ResetVisualEffectDescription(cVisualEffect* effect)
+void cDistributeWorldExt_00a92d90::ResetVisualEffectDescription(cVisualEffect* effect)
 {
     unsigned __int64 id = effect->mEffectID;
     int a = static_cast<int>(id);
@@ -1455,7 +1454,7 @@ void cEffectsWorld::ResetVisualEffectDescription(cVisualEffect* effect)
 }
 
 // @ 0x00a72010
-void cEffectsWorld::ResetVisualEffectDescriptions(int type)
+void cDistributeWorldExt_00a92d90::ResetVisualEffectDescriptions(int type)
 {
     int* p = mActive.mpBegin;
     if (p != mActive.mpEnd) {
@@ -1470,7 +1469,7 @@ void cEffectsWorld::ResetVisualEffectDescriptions(int type)
 }
 
 // @ 0x00a72060
-void cEffectsWorld::RecreateActiveVisualEffects(int type)
+void cDistributeWorldExt_00a92d90::RecreateActiveVisualEffects(int type)
 {
     int* p = mActive.mpBegin;
     if (p != mActive.mpEnd) {
@@ -1487,7 +1486,7 @@ void cEffectsWorld::RecreateActiveVisualEffects(int type)
 }
 
 // @ 0x00a720b0
-void cEffectsWorld::SetState(int state)
+void cDistributeWorldExt_00a92d90::SetState(int state)
 {
     if (state == mState)
         return;

@@ -1,1 +1,7 @@
 01601760 SP::sMathRandom
+01471064 g_fHalf
+015d1164 kDefaultUInt32Value
+015d255c kZeroVec
+01688890 g_starPos
+016888e8 gCityRandom
+0169ecbc SP::kZeroVec

@@ -13,7 +13,7 @@
 namespace rw { namespace audio { namespace core { int FUN_0112e700(int param); }}}  // 0x0112e700 (stays in the slice: not this object's)
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*   g_sysObj;                  // 0x016e61a8  Snd9 system object
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
 class SndSysObj
 {
@@ -78,7 +78,7 @@ bool __cdecl FUN_011330e0(void)
 // @ 0x011330f0
 int __cdecl FUN_011330f0(void)
 {
-	SndSysObj* sys = (SndSysObj*)g_sysObj;
+	SndSysObj* sys = (SndSysObj*)(*(void**)&rw::audio::core::gSystem);
 	sys->Lock();
 	((rw::audio::core::Voice*)g_voice)->Release();
 	sys->Unlock();

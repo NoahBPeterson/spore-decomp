@@ -195,8 +195,6 @@ bool __stdcall FUN_00fc19a0(int unused)
 
 // Declarations shared by the cTerrainSystem destructor (0x00fc1ae0) and
 // constructor (0x00fc1c00).
-extern "C" char g_13eb938[];   // 0x013eb938
-extern "C" char g_13ef094[];   // 0x013ef094
 extern "C" char g_1491318[];   // 0x01491318
 extern "C" char g_1491314[];   // 0x01491314
 namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
@@ -248,6 +246,8 @@ inline int ReleaseTerrainReference(RefCounted_s00fc1ae0* object)
     }
     return result;
 }
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* const kRefCountBaseVtbl[];
 
 // @ 0x00fc1ae0
 void __fastcall FUN_00fc1ae0(int* p) {
@@ -262,9 +262,9 @@ void __fastcall FUN_00fc1ae0(int* p) {
         ReleaseTerrainReference(rc);
     }
     if (s->mObj0c) s->mObj0c->v3();
-    s->mVtable0 = (int)g_13eb938;
+    s->mVtable0 = (int)vtbl_cEditorResource;
     _ReadWriteBarrier();
-    s->mVtable1 = (int)g_13ef094;
+    s->mVtable1 = (int)kRefCountBaseVtbl;
 }
 
 // @ 0x00fc1b60
@@ -292,7 +292,7 @@ void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
 int* __fastcall FUN_00fc1c00(int* p) {
     cTerrainSystem_s00fc1d0* s = (cTerrainSystem_s00fc1d0*)p;
     SP::cDirectPropertyList* props;
-    *(int volatile*)&s->mVtable1 = (int)g_13ef094;
+    *(int volatile*)&s->mVtable1 = (int)kRefCountBaseVtbl;
     s->mField08 = 0;
     s->mVtable0 = (void*)g_1491318;
     s->mVtable1 = (void*)g_1491314;

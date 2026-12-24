@@ -14,7 +14,7 @@
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?GetTokenCount@XmlReader@@QAEHXZ  009006a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?GetEntryA@XmlReader@@QAEHH@Z  009006c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?GetEntryB@XmlReader@@QAEHH@Z  009006f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00901440@XmlTextReader@XML@EA@@QAEXHH@Z  00901440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00900000.cpp  ?SetSource@XmlTextReader@XML@EA@@QAEXHH@Z  00901440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?FUN_00901480@XmlTextReader@XML@EA@@QAEXHHH@Z  00901480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?doctype5@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090aff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00900000.cpp  ?prolog0@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

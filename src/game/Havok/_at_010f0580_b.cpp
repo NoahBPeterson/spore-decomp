@@ -53,7 +53,7 @@ public:
 	char* m_stackEnd;       // +0x2c
 };
 
-struct hkArrayUtil
+struct hkArrayUtil_s0107
 {
 	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
 	static void _reserveMore(void* arrayBase, int elemSize);                   // 0x0107f530
@@ -77,14 +77,14 @@ public:
 	__forceinline void pushBack(const T& t)
 	{
 		if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
-			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
 		m_data[m_size] = t;
 		m_size++;
 	}
 	__forceinline T& expandOne()
 	{
 		if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
-			hkArrayUtil::_reserveMore(this, (int)sizeof(T));
+			hkArrayUtil_s0107::_reserveMore(this, (int)sizeof(T));
 		return m_data[m_size++];
 	}
 };

@@ -1,0 +1,2 @@
+016c6934 ZERO
+016c6934 kZeroVec

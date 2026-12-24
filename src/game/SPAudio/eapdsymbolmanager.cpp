@@ -21,6 +21,9 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
 namespace EA { namespace Audio { namespace Eapd { struct InitAllocator; } } }
 namespace EA {
 namespace Audio {
@@ -38,7 +41,7 @@ namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
-int FUN_00921340(unsigned int);  // 0x00921340
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
 extern "C" void FUN_00e82690(int, float) throw(...);  // 0x00e82690
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
@@ -394,10 +397,7 @@ CppRandom gCreatureEventRandom;                                      // 0x0166b4
 
 extern "C" {
 extern EA::Audio::Eapd::t_symbol gEmptySymbol;                              // 0x0167589c
-extern EA::Audio::Eapd::t_symbol gFloatSymbol;                              // 0x016758c4
 extern EA::Audio::Eapd::t_symbol gSymbolSymbol;                             // 0x01675894
-extern EA::Audio::Eapd::t_symbol gBangSymbol;                               // 0x016758b4
-extern EA::Audio::Eapd::t_symbol gListSymbol;                               // 0x016758ac
 extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0x016758cc
 extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
 extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
@@ -1124,7 +1124,7 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
     if (buckets < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(buckets) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(buckets) + 1;
     if (mnBucketCount * 4 == 0xc)
         ok = ((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a + 1, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)));
     else if (((EA::Audio::Eapd::FixedPool*)this)->Init(0xc, a, (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(b)), (EA::Audio::Eapd::InitAllocator*)(reinterpret_cast<void*>(c)))) {
@@ -1702,10 +1702,10 @@ bool SymbolManager::Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_
     bool r = ((EapdSystemOverflow*)this)->Init(c, d, e) & 1;
     r &= mSymbols.Init(b, d, e);
     r &= mBindings.Init(a, d, e);
-    r &= GetSymbolFromName("float", &gFloatSymbol);
+    r &= GetSymbolFromName("float", &EA::Audio::Eapd::s_float);
     r &= GetSymbolFromName("symbol", &gSymbolSymbol);
-    r &= GetSymbolFromName("bang", &gBangSymbol);
-    r &= GetSymbolFromName("list", &gListSymbol);
+    r &= GetSymbolFromName("bang", &EA::Audio::Eapd::gBangSymbol);
+    r &= GetSymbolFromName("list", &EA::Audio::Eapd::gListSymbol);
     r &= GetSymbolFromName("anything", &gAnythingSymbol);
     r &= GetSymbolFromName("#N", &gHashNSymbol);
     r &= GetSymbolFromName("#X", &gHashXSymbol);

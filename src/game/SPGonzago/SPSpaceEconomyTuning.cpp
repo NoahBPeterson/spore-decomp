@@ -13,6 +13,8 @@ extern "C" char g_14996d4[];
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+struct SimCivObject_c7;
+void GetTurretAndBuildingCounts(SimCivObject_c7 *, int *, int *);
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 void operator delete[](void*);  // 0x00f47380
@@ -68,7 +70,6 @@ struct cSPSpaceEconomyTuning {
     void* f010308d0(char flags);                          // 0x010308d0
     float f0102f8c0(int index);                           // 0x0102f8c0
 };
-void  GetTurretAndBuildingCounts(int placeBits, int* turrets, int* buildings);   // 0x00c70380
 void* __stdcall GetStarManagerForEmpire(cEmpire* e);     // 0x00b3d2a0, ret 4
 struct StarManagerObj { void* GetHomeStar(); };          // 0x00baf700, thiscall(ecx=mgr)
 extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...);        // 0x010307a0
@@ -188,7 +189,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
 {
     int turrets = 0;
     int buildings = 0;
-    GetTurretAndBuildingCounts(placeBits, &turrets, &buildings);
+    GetTurretAndBuildingCounts((SimCivObject_c7 *)placeBits, &turrets, &buildings);
 
     float turretMul = DAT_01485720;
     cPropertyList* pl = mPropList;

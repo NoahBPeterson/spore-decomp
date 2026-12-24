@@ -4,7 +4,6 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1667bac[];
 extern "C" char g_1667bad[];
 
 #include "game/types.h"
@@ -13,6 +12,7 @@ extern "C" char g_1667bad[];
 #include "EA/Sockets/Address.h"
 #include "EA/Sockets/NameLookup.h"
 #include "EA/Thread/Mutex.h"
+extern wchar_t gEmptyString16[];
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 
 // unnamed retail callees and globals (address in the comment)
@@ -134,7 +134,6 @@ inline URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
 extern "C" __declspec(dllimport) unsigned long __stdcall inet_addr(const char* cp);          // wsock32!inet_addr
 extern "C" __declspec(dllimport) int   __cdecl tolower(int c);                        // msvcr90
 extern "C" __declspec(dllimport) int __stdcall closesocket(unsigned s);               // wsock32
-extern char g_eastlEmptyString[];                            // 0x01667bac
 struct CacheNode {
     CacheNode* left;      // +0x00
     CacheNode* right;     // +0x04
@@ -172,15 +171,15 @@ struct NameLookupCacheMap_s0094cac0 : eastl::map<eastl::basic_string<char, eastl
     }
 };
 struct LayoutTree;
-struct LayoutCache {
+struct NameLookupResolve {
     int        m0;               // +0x00
     unsigned   mDefaultTimeout;  // +0x04
     unsigned   mSetTimeout;      // +0x08
     NameLookupCacheMap_s0094cac0 mCacheEntryMap; // +0x0c, 0x1c bytes
     MutexLike  mMutex;           // +0x28
 
-    LayoutCache();                                                                // 0x0094d230
-    ~LayoutCache();                                                               // 0x0094cf40
+    NameLookupResolve();                                                                // 0x0094d230
+    ~NameLookupResolve();                                                               // 0x0094cf40
     unsigned int  Resolve(const char* name);                                       // 0x0094d270
     unsigned int* FindCached(const char* name);                            // 0x0094d0e0 cached address of name, or 0
     void          AddToCache(const char* name, unsigned int addr, int flags);    // 0x0094cf60 add to the cache
@@ -189,10 +188,9 @@ struct LayoutCache {
 extern "C" char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
 void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
 void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
-void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
 void* __cdecl operator_new(unsigned size);                   // 0x00f473a0
 struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
-// eastl::rbtree<string,...> embedded at LayoutCache+0x0c.
+// eastl::rbtree<string,...> embedded at NameLookupResolve+0x0c.
 struct LayoutTree {
     struct InsertResult { CacheNode* mpNode; bool mbInserted;
         InsertResult(CacheNode* p, bool b) : mpNode(p), mbInserted(b) {} };
@@ -218,9 +216,6 @@ struct Owner {                   // the owning Socket seen from -8
 // Mutex used by the SSL stream helpers (EA::Thread::Mutex at 0x9221b0/0x922270).
 // Unlock (0x922270) is inherited from the real EA::Thread::Mutex; this derived
 // name is kept for the exported Fn0094eb50 signature and its by-pointer Lock.
-struct Mutex94_s0094eb50 : public EA::Thread::Mutex {
-    int Lock(const void* p);                        // 0x009221b0
-};
 extern "C" int g_lockArg;                           // 0x0143fe18
 
 // @ 0x009413d0
@@ -319,16 +314,16 @@ void StrVec::PushEmpty()
     if (end < mpCapacity) {
         mpEnd = end + 0x10;
         if (end) {
-            *(char**)end = (char*)g_1667bac;
-            *(char**)(end + 4) = (char*)g_1667bac;
+            *(char**)end = (char*)((char*)gEmptyString16);
+            *(char**)(end + 4) = (char*)((char*)gEmptyString16);
             *(char**)(end + 8) = (char*)g_1667bad;
         }
         return;
     }
     {
         char tmp[16];
-        *(char**)tmp = (char*)g_1667bac;
-        *(char**)(tmp + 4) = (char*)g_1667bac;
+        *(char**)tmp = (char*)((char*)gEmptyString16);
+        *(char**)(tmp + 4) = (char*)((char*)gEmptyString16);
         *(char**)(tmp + 8) = (char*)g_1667bad;
         DoInsertValue(end, tmp);
         if (*(char**)(tmp + 8) - *(char**)tmp > 1 && *(char**)tmp)
@@ -382,7 +377,7 @@ static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const c
     const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
 }
-void* __cdecl eastl_RBTreeDecrement(void* node);      // 0x009215c0
+namespace eastl { void* __cdecl RBTreeDecrement(void* node); } using ::eastl::RBTreeDecrement;      // 0x009215c0
 bool  __cdecl FUN_00812210(void* keyA, void* keyB);   // 0x00812210
 
 // @ 0x0094ce40
@@ -403,7 +398,7 @@ LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
     CacheNode* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != mpBegin)
-            pLowerBound = static_cast<CacheNode*>(eastl_RBTreeDecrement(pLowerBound));
+            pLowerBound = static_cast<CacheNode*>(RBTreeDecrement(pLowerBound));
         else {
             const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
             return InsertResult(it.mpNode, true);
@@ -417,13 +412,13 @@ LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
 }
 
 // @ 0x0094cf40
-LayoutCache::~LayoutCache()
+NameLookupResolve::~NameLookupResolve()
 {
 }
 
 // @ 0x0094cf60
 // Insert (or refresh) the lower-cased name in the cache with a deadline.
-void LayoutCache::AddToCache(const char* name, unsigned int value, int flags)
+void NameLookupResolve::AddToCache(const char* name, unsigned int value, int flags)
 {
     unsigned timeout = (unsigned)flags;
     mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
@@ -437,10 +432,10 @@ void LayoutCache::AddToCache(const char* name, unsigned int value, int flags)
 
     char* dst;
     if (len + 1 < 2)
-        dst = g_eastlEmptyString;
+        dst = ((char*)gEmptyString16);
     else
         dst = (char*)operator_new(len + 1);
-    eastl_DoInsertValue(dst, name, len);
+    memcpy(dst, name, len);
     char* mid = dst + (e - name);
     *mid = 0;
 
@@ -461,7 +456,7 @@ void LayoutCache::AddToCache(const char* name, unsigned int value, int flags)
 
 // @ 0x0094d0e0
 // Look up a live cache entry; expired entries are erased.
-unsigned int* LayoutCache::FindCached(const char* name)
+unsigned int* NameLookupResolve::FindCached(const char* name)
 {
     mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
     const char* e = name;
@@ -470,10 +465,10 @@ unsigned int* LayoutCache::FindCached(const char* name)
 
     char* dst;
     if (len + 1 < 2)
-        dst = g_eastlEmptyString;
+        dst = ((char*)gEmptyString16);
     else
         dst = (char*)operator_new(len + 1);
-    eastl_DoInsertValue(dst, name, len);
+    memcpy(dst, name, len);
     char* mid = dst + (e - name);
     *mid = 0;
     for (char* p = dst; p < mid; ++p)
@@ -493,14 +488,14 @@ unsigned int* LayoutCache::FindCached(const char* name)
 }
 
 // @ 0x0094d230
-LayoutCache::LayoutCache()
+NameLookupResolve::NameLookupResolve()
     : m0(0), mDefaultTimeout(0x2710), mSetTimeout(0x1b7740), mCacheEntryMap(), mMutex(0, true)
 {
 }
 
 // @ 0x0094d270
 // a dotted address is parsed directly; a host name is looked up once and then served from the cache
-unsigned int LayoutCache::Resolve(const char* name)
+unsigned int NameLookupResolve::Resolve(const char* name)
 {
     if (Sockets_IPIsValid(name))
         return Sockets_ParseAddress((char*)name);
@@ -590,13 +585,19 @@ extern "C" void __cdecl Socket_CloseRaw(unsigned s) throw(...)
 
 // @ 0x0094eb50
 // Lock the mutex when flag has bit 0 set, otherwise unlock it.
-int __cdecl Fn0094eb50(int flag, Mutex94_s0094eb50* m)
+int __cdecl Fn0094eb50(int flag, EA::Thread::Mutex* m)
 {
     if (flag & 1)
-        return m->Lock(&g_lockArg);
+        return m->Lock(*(const unsigned int*)&g_lockArg);
     return m->Unlock();
 }
 
 // globals this file uses, with the values the game starts with
 extern "C" { char g_1667bad[1]; }  // 0x01667bad
 extern "C" { void* g_variantOps[1024]; }  // 0x016699c0
+
+// Globals this file owns
+extern "C" VariantMap g_variantMap;   // 0x0154eb4c
+
+// Globals this file owns
+extern "C" VariantMap g_variantMap;   // 0x0154eb4c

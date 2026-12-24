@@ -276,7 +276,7 @@ static inline void ReadFloatDeg(SP::cPropertyList* list, uint32_t id, float& dst
       dst = *p->GetFloat() * kDegToRad;
   }
 }
-struct cVec3 { float x, y, z; };
+namespace SP { struct cVec3 { float x, y, z; }; } using ::SP::cVec3;
 struct cQuat { float x, y, z, w; };
 typedef rw::math::fpu::Matrix33Template<float, 0> cMat33;
 struct cTransform {
@@ -337,7 +337,7 @@ public:
   void SetCurrentPolarCoords(float theta, float phi, float distance);  // 0x00625560
 };
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(void* out, const void* facing, const void* up) throw(...);  // 0x69b600
-cVec3 QuatRotate(const cVec3& v, const cQuat& q);   // 0x0059AED0 (hidden return pointer, cdecl)
+struct cVec3; struct cQuat; cVec3 Vector3_Rotate(cVec3 const&, cQuat const&);
 // ---- items of slice s00625e70 end
 
 // ---- items of slice s00626db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -365,11 +365,11 @@ struct cVec3Base_00627000 {
 struct cVec3Ret_00627000 : cVec3Base_00627000 {
   cVec3Ret_00627000(const cVec3Base_00627000& v) : cVec3Base_00627000(v.x, v.y, v.z) {}
 };
-struct IUnknown32S { virtual void u0(); virtual void u1(); ~IUnknown32S() {} };
-struct IHandlerS { virtual void h0(); };
-struct IHandlerRCS : IHandlerS { virtual void h0(); ~IHandlerRCS() {} };
+struct IUnknown32S { virtual void u0() = 0; virtual void u1() = 0; ~IUnknown32S() {} };
+struct IHandlerS { virtual void h0() = 0; };
+struct IHandlerRCS : IHandlerS { virtual void h0() = 0; ~IHandlerRCS() {} };
 struct cICameraControllerS : IUnknown32S, IHandlerRCS { ~cICameraControllerS() {} };
-struct RefCountVS { virtual void r0(); int mRefCount; RefCountVS() : mRefCount(0) {} ~RefCountVS() {} };
+struct RefCountVS { virtual void r0() = 0; int mRefCount; RefCountVS() : mRefCount(0) {} ~RefCountVS() {} };
 struct cCreatureCameraBase_s0062_6db0;
 struct cCreatureCameraBase_s0062_6db0 : cICameraControllerS, RefCountVS {
   float avatarX;               // +0x10
@@ -1029,7 +1029,7 @@ void cCreatureCameraBase::InterpolateCameraPose()
   q.y = up.y * sh;
   q.z = up.z * sh;
   q.w = (float)cos(half);
-  cVec3 r = QuatRotate(diff, q);
+  cVec3 r = Vector3_Rotate(diff, q);
   float d = r.z * up.z + r.y * up.y + r.x * up.x;
   float vx = r.x - d * up.x;
   float vy = r.y - up.y * d;
@@ -1724,3 +1724,29 @@ void cCreatureCameraDepends_s0062_7d50::SetTargetOffset(Vector3Copy v, bool snap
         mActualCameraPositionOffset = (const RwVector3&)v;
 }
 }  // namespace SP
+
+// Globals this file owns
+extern const float kVelocityAccel;   // 0x0152187c
+extern const float kVelocityRate;   // 0x01521880
+float gA0 = 57.0f;   // 0x01521894
+float gA1 = 28.6f;   // 0x01521898
+float gA2 = 6.0f;   // 0x0152189c
+float gCameraTurnRate = 1.5707964f;   // 0x015219dc
+uint32_t gCameraTuningGroup = 0x40600100u;   // 0x01521b5c
+float sRotateRateCache;   // 0x015f65cc
+unsigned int sRotateRateGuard;   // 0x015f65d0
+cVec3 gCamLocalPos;   // 0x015f65fc
+float gT1;   // 0x015f6600
+float gT2;   // 0x015f6604
+float gUpX;   // 0x015f66f8
+float gUpY;   // 0x015f66fc
+float gUpZ;   // 0x015f6700
+cVec3 gCamRight;   // 0x015f6720
+char gMat3;   // 0x015f672c
+cVec3 gCamForward;   // 0x015f6774
+
+// Globals this file owns
+float gTune_1521884 = 0.3f;   // 0x01521884
+float gTune_1521888 = 0.5f;   // 0x01521888
+float gTune_152188c = 0.5f;   // 0x0152188c
+float gTune_1521890 = 1.0f;   // 0x01521890

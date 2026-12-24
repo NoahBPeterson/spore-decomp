@@ -24,3 +24,7 @@ void FUN_011f60c0(void)
     if (++g_cur66 >= 2)
         g_cur66 = 0;
 }
+
+// Globals this file owns
+unsigned g_cur65;   // 0x0170a83c
+unsigned g_cur66;   // 0x0170a840

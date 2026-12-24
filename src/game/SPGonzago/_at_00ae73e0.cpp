@@ -5,6 +5,7 @@ extern "C" char g_145bdcc[];
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "cSPUIModelsAndEffectsRenderer.h"
+extern float const kMinusOne;
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Attach(int);  // 0x00a02ab0
 };
@@ -23,7 +24,7 @@ struct SlotHolder {
     uint32_t pad34[2];
     void*   mpPrimary[2];                   // +0x3c (index 0) / +0x40 (index 1)
     void*   mpSecondary[2];                 // +0x44 (index 0) / +0x48 (index 1)
-    void FUN_00ae7e10(void* a, void* b, int slot, char flag);  // 0x00ae7e10
+    void SetSlider(void* a, void* b, int slot, char flag);  // 0x00ae7e10
 };
 
 struct RenderObj {                          // object stored in the mpPrimary/mpSecondary slots
@@ -40,9 +41,8 @@ struct RenderObj {                          // object stored in the mpPrimary/mp
 };
 
 // @ 0x00ae7e10
-extern const float g_minusOne_13eb1bc;   // 0x013eb1bc  -1.0f
 
-void SlotHolder::FUN_00ae7e10(void* a, void* b, int slot, char flag)
+void SlotHolder::SetSlider(void* a, void* b, int slot, char flag)
 {
     // the creature pointer is read again before every call (the calls may replace it)
     Comp* creature = (Comp*)mpCreature[slot];
@@ -69,7 +69,7 @@ void SlotHolder::FUN_00ae7e10(void* a, void* b, int slot, char flag)
         ((RenderObj*)mpCreature[slot])->Slot10(mpSecondary[slot], 1);
         ((RenderObj*)mpCreature[slot])->Slot18(mpSecondary[slot]);
         ((RenderObj*)mpCreature[slot])->Slot20(mpSecondary[slot], 1);
-        ((RenderObj*)mpCreature[slot])->Slot24(mpSecondary[slot], g_minusOne_13eb1bc);
+        ((RenderObj*)mpCreature[slot])->Slot24(mpSecondary[slot], kMinusOne);
     }
 }
 
@@ -139,11 +139,11 @@ static void AssignUiSlot(void** slot, void* v)
         ((RefCountTemplate*)old)->Release();       // slot +0x04
 }
 
-static void ReleaseMode(eGameMode* m)
+static void ReleaseMode(eGameMode* IsSomething)
 {
-    void* owner = (void*)m->mpVtbl;
+    void* owner = (void*)IsSomething->mpVtbl;
     void** vt = *(void***)owner;
-    ((void(__thiscall*)(void*, eGameMode*, bool))vt[0x170 / 4])(owner, m, ((m->mWord4 >> 31) & 1) != 0);
+    ((void(__thiscall*)(void*, eGameMode*, bool))vt[0x170 / 4])(owner, IsSomething, ((IsSomething->mWord4 >> 31) & 1) != 0);
 }
 
 // ---- integration: alternate spellings of the two retail functions above ----
@@ -151,15 +151,15 @@ static void ReleaseMode(eGameMode* m)
 // definitions here under those exact decorated names so every reference resolves to
 // the same code.  Each body is the same operation as the function above.
 
-struct S_00a02b20 { char pad[388]; void* f; void m(void*); };  // 0x00a02b20 real definition (SmallFunctions.cpp)
+struct S_00a02b20 { char pad[388]; void* f; void IsSomething(void*); };  // 0x00a02b20 real definition (SmallFunctions.cpp)
 
 __declspec(noinline) bool Comp::FUN_00a02b20(void* secondary)
 {
-    ((S_00a02b20*)this)->m(secondary);
+    ((S_00a02b20*)this)->IsSomething(secondary);
     return true;
 }
 
-// Each body below is the same operation as SlotHolder::FUN_00ae7e10 above.
+// Each body below is the same operation as SlotHolder::SetSlider above.
 #define SWAP_SLOT_BODY(AA, BB, SLOT, FLAG)                                                 \
     SlotHolder* self = (SlotHolder*)this;                                                  \
     Comp* creature = (Comp*)self->mpCreature[SLOT];                                        \
@@ -186,7 +186,7 @@ __declspec(noinline) bool Comp::FUN_00a02b20(void* secondary)
         ((RenderObj*)self->mpCreature[SLOT])->Slot10(self->mpSecondary[SLOT], 1);          \
         ((RenderObj*)self->mpCreature[SLOT])->Slot18(self->mpSecondary[SLOT]);             \
         ((RenderObj*)self->mpCreature[SLOT])->Slot20(self->mpSecondary[SLOT], 1);          \
-        ((RenderObj*)self->mpCreature[SLOT])->Slot24(self->mpSecondary[SLOT], g_minusOne_13eb1bc); \
+        ((RenderObj*)self->mpCreature[SLOT])->Slot24(self->mpSecondary[SLOT], kMinusOne); \
     }
 
 struct cUICommHost { void Flush(unsigned int a, unsigned int b, unsigned int c, unsigned int d); };  // 0x00ae7e10

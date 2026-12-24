@@ -166,7 +166,7 @@ struct DequeIter {
     bool operator!=(const DequeIter& other) const { return mpCurrent != other.mpCurrent; }
     Entry& operator*() const { return *mpCurrent; }
 };
-struct Deque {
+namespace mig_42ab80 { struct Deque_ab80 {
     Entry**         mpPtrArray;      // +0x00
     unsigned        mnPtrArraySize;  // +0x04
     DequeIter       mItBegin;        // +0x08
@@ -177,14 +177,14 @@ struct Deque {
     void DoInit(unsigned n);            // 0x005f8840
     void InitAlloc(ICoreAllocator* a);  // 0x005f9680
     void Destroy();                     // 0x005f96c0
-};
+}; } using ::mig_42ab80::Deque_ab80;
 struct DirectoryIterator {
     uint32_t mnListSize;            // +0x00
     int      mnRecursionIndex;      // +0x04
     wchar_t* mpBaseDirectory;       // +0x08
     uint32_t mBaseDirectoryLength;  // +0x0c
 
-    unsigned Read(const wchar_t* dir, Deque* list, const wchar_t* pattern,   // 0x0092ef40
+    unsigned Read(const wchar_t* dir, Deque_ab80* list, const wchar_t* pattern,   // 0x0092ef40
                   unsigned flags, unsigned maxCount, bool wantTimes);
 };
 
@@ -472,7 +472,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 {
     DirectoryIterator it = {};
     ICoreAllocator* alloc = GetDefaultAllocatorX();
-    Deque list;
+    Deque_ab80 list;
     list.mpPtrArray = 0;
     list.mnPtrArraySize = 0;
     list.mItBegin = DequeIter();

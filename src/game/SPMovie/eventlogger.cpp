@@ -18,12 +18,12 @@ extern "C" size_t FUN_011e8c40(const char* s);                                //
 namespace rw {
 namespace core {
 namespace filesys {
-struct AsyncOp_s00fc_8450
+}}} struct AsyncOp_s011e8640
 {
     uint8_t mData[0x48];
 
-    AsyncOp_s00fc_8450();                                                          // 0x11e84f0
-    ~AsyncOp_s00fc_8450();                                                         // 0x11e8530
+    AsyncOp_s011e8640();                                                          // 0x11e84f0
+    ~AsyncOp_s011e8640();                                                         // 0x11e8530
     int32_t Open(const char* lpcPath, uint32_t luFlags, void* lpfnComplete,
                  uint32_t luUserData, int32_t liPriority);            // 0x11e8a40
     int32_t Write(void* lpStream, void* lpBuffer, uint64_t lu64Position, uint64_t lu64Count,
@@ -32,8 +32,8 @@ struct AsyncOp_s00fc_8450
                   int32_t liPriority);                                  // 0x11e89e0
     void*    GetResultHandle();                                         // 0x11e8770
     uint64_t GetResultSize();                                           // 0x11e87a0
-    int32_t  GetStatus(const int32_t* lpbWantWait);                     // 0x11e8740
-};  // namespace filesys
+    int GetStatus(unsigned int const &lpbWantWait);                     // 0x11e8740
+}; namespace rw { namespace core { namespace filesys { using ::AsyncOp_s011e8640;  // namespace filesys
 }  // namespace core
 }
 }
@@ -91,7 +91,7 @@ public:
 }
 extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
 static const int32_t kWaitForCompletion = -1;  // 0x149184c
-using rw::core::filesys::AsyncOp_s00fc_8450;
+using rw::core::filesys::AsyncOp_s011e8640;
 #define LOG_LINE(fmt, text)                                                       \
     do {                                                                          \
         FUN_00c2e4e0(fmt, text);                                                  \
@@ -109,7 +109,7 @@ static const char kCapacity[] = "**Entries log capacity reached.  Increase numbe
 // @ 0x00fc8660
 void rw::movie::EventLogger::Dump()
 {
-    AsyncOp_s00fc_8450 op;
+    AsyncOp_s011e8640 op;
     char buffer[256];
 
     op.Open("EventLog.txt", 7, 0, 0, 0);
@@ -229,5 +229,5 @@ void rw::movie::EventLogger::Dump()
     }
 
     op.Close(handle, 0, 0, 0);
-    op.GetStatus(&kWaitForCompletion);
+    op.GetStatus(*(const unsigned int*)&kWaitForCompletion);
 }

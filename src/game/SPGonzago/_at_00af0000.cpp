@@ -352,30 +352,30 @@ struct IRefCounted_s00af_c640 {
     virtual void Release();                     // vtable +4
 };
 
-struct PointElem_s00af_c640 {
+class tSlot { public:
     bool mFlag;
     IRefCounted_s00af_c640* mpRef;
     int mId;
     cSPVector3 mPos;
-    PointElem_s00af_c640(bool f, IRefCounted_s00af_c640* r, int id, const cSPVector3& p)
+    tSlot(bool f, IRefCounted_s00af_c640* r, int id, const cSPVector3& p)
         : mFlag(f), mpRef(r), mId(id), mPos(p) {}
-    ~PointElem_s00af_c640() { if (mpRef) mpRef->Release(); }
+    ~tSlot() { if (mpRef) mpRef->Release(); }
 };
 
-struct PointVector_s00af_c640 {
-    PointElem_s00af_c640* mpBegin;
-    PointElem_s00af_c640* mpEnd;
-    PointElem_s00af_c640* mpCapacity;
-    void erase(PointElem_s00af_c640* first, PointElem_s00af_c640* last);           // 0x00afc0d0
-    void DoInsertValue(PointElem_s00af_c640* pos, const PointElem_s00af_c640& v);  // 0x00afc150
-    void push_back(const PointElem_s00af_c640& v) {
+struct cSlotVec {
+    tSlot* mpBegin;
+    tSlot* mpEnd;
+    tSlot* mpCapacity;
+    tSlot *EraseRange(tSlot *first, tSlot *last);           // 0x00afc0d0
+    void DoInsertValue(tSlot* pos, const tSlot& v);  // 0x00afc150
+    void push_back(const tSlot& v) {
         if (mpEnd < mpCapacity) {
-            ::new((void*)mpEnd++) PointElem_s00af_c640(v);
+            ::new((void*)mpEnd++) tSlot(v);
         } else {
             DoInsertValue(mpEnd, v);
         }
     }
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { EraseRange(mpBegin, mpEnd); }
 };
 
 struct cHexPointGenerator_s00af_c640 {
@@ -387,7 +387,7 @@ struct cHexPointGenerator_s00af_c640 {
     int mCount;                     // +0x24
     bool mbFlat;                    // +0x28 flat plane instead of the planet surface
     char pad29[0x50 - 0x29];
-    PointVector_s00af_c640 mPoints; // +0x50
+    cSlotVec mPoints; // +0x50
 
     void Generate(float startDist);
     void GenerateRing(int ringCount);
@@ -453,7 +453,7 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
     int first;
     cSPVector3 cur;
     if (startDist == 0.0f) {
-        mPoints.push_back(PointElem_s00af_c640(false, 0, 0, center));
+        mPoints.push_back(tSlot(false, 0, 0, center));
         first = 1;
         cur = center;
     } else {
@@ -491,7 +491,7 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
                         pt.z = surf.z + sd.z;
                         p = &pt;
                     }
-                    mPoints.push_back(PointElem_s00af_c640(false, 0, 0, *p));
+                    mPoints.push_back(tSlot(false, 0, 0, *p));
                     cur.x = d.x + cur.x;
                     cur.y = d.y + cur.y;
                     cur.z = d.z + cur.z;
@@ -581,7 +581,7 @@ void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
                         pt.z = surf.z + sd.z;
                         p = &pt;
                     }
-                    mPoints.push_back(PointElem_s00af_c640(false, 0, 0, *p));
+                    mPoints.push_back(tSlot(false, 0, 0, *p));
                     cur.x = d.x + cur.x;
                     cur.y = d.y + cur.y;
                     cur.z = d.z + cur.z;
@@ -600,3 +600,6 @@ uint32_t SmearBits(uint32_t nValue)
     nValue |= nValue >> 8;
     return nValue | (nValue >> 16);
 }
+
+// Globals this file owns
+extern "C" XStopwatch g_stopwatch;   // 0x0167adf0

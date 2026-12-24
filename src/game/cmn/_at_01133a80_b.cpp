@@ -3,6 +3,7 @@
 #include "rw/audio/core/Collection.h"
 #include <xmmintrin.h>
 #include "rw/audio/core/System.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw {
 namespace audio {
@@ -21,7 +22,6 @@ namespace core {
 // @ 0x01133c30  
 
 // @ 0x01133c90  shrink: release fully-used blocks
-extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
 bool __fastcall FUN_01133c90(rw::audio::core::Collection* c)
 {
 	typedef rw::audio::core::Collection::ItemNode ItemNode;
@@ -120,7 +120,7 @@ bool __fastcall FUN_01133c90(rw::audio::core::Collection* c)
 			c->mNodeBlocks.entries--;
 		}
 		c->mCapacity -= blk->size;
-		((rw::audio::core::System*)g_sys)->Free(blk, 0);
+		((rw::audio::core::System*)((void*)rw::audio::core::gSystem))->Free(blk, 0);
 		r = 1;
 	}
 	return r;
@@ -225,11 +225,11 @@ struct BitReader {
     uint8_t  pad24[8];
     uint32_t mBits;
     int      mCnt;
-    uint32_t ReadBits(int n);
+    uint32_t GetBitsB(int n);
 };
 
 // @ 0x01134a60
-uint32_t BitReader::ReadBits(int n)
+uint32_t BitReader::GetBitsB(int n)
 {
     while (mCnt < n) {
         uint8_t b = *mRead;

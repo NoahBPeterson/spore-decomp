@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <intrin.h>
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 unsigned int FUN_00922bf0();  // 0x00922bf0
 unsigned int FUN_009227f0();  // 0x009227f0
 using EA::Allocator::ICoreAllocator;
@@ -40,8 +41,7 @@ struct Thread
 };
 struct ThreadFactory { static Thread* ConstructThread(void* mem); }; // 0x00922c00
 Semaphore* MakeSemaphore(void* mem);                               // 0x009228c0
-int FUN_00922920();                                                // 0x00922920
-void ThreadSleep(const int* pTime);                                // 0x00921df0
+}} unsigned int GetDefaultAffinity(); namespace EA { namespace Thread { using ::GetDefaultAffinity;                                                // 0x00922920
 } }
 
 extern const unsigned int kInfiniteWaitTimeout = 0xffffffff;   // the infinite wait timeout
@@ -348,12 +348,12 @@ void MovieDecoder::PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, voi
         params.Ctor();
         params.mName = "VideoDecodeThread";
         mVideoDecodeThread->Begin((void*)&VideoDecodeThreadFn, this, &params,
-                                  EA::Thread::FUN_00922920());
+                                  EA::Thread::GetDefaultAffinity());
         mVideoDecodeThread->SetPriority(a7);
 
         bool anyDecoded = false;
         while (!anyDecoded) {
-            EA::Thread::ThreadSleep(&g_videoDecodeThreadPause);
+            EA::Thread::ThreadSleep(*(const unsigned int*)&g_videoDecodeThreadPause);
             if (((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->GetEmptyListSize() == 0) {
                 uint32_t filled = ((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->GetFilledListSize();
                 uint32_t used = ((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->GetDecoderListSize();
@@ -373,3 +373,6 @@ void MovieDecoder::PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, voi
 }
 
 } }
+
+// Globals this file owns
+int g_videoDecodeThreadPause;   // 0x01491ad4

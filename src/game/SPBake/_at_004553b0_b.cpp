@@ -1,4 +1,5 @@
 // Functions near 0x004553b0 whose own source file is not known yet.
+#include <string.h>
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -12,9 +13,7 @@ extern void* EASTL_allocator_deallocate(void* p, int n); // 0x00f47380
 extern float FUN_004565f0(int s);
 extern void  FUN_00456650(void* out, int s, float f);
 extern void* FUN_11e0744_alloc(unsigned int n);
-extern void  FUN_11e0744_copy(void* dst, void* src, int n);
 
-extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);   // 0x011e0744
 
 void __cdecl FUN_00f47380_dealloc(void* block);                                  // 0x00f47380
 
@@ -46,12 +45,11 @@ extern float FUN_004565f0(int s);
 extern void  FUN_00456650(void* out, int s, float f);
 
 extern void* FUN_11e0744_alloc(unsigned int n);
-extern void  FUN_11e0744_copy(void* dst, void* src, int n);
 
 template <typename T>
 inline T* eastl_copy(const T* first, const T* last, T* result) // copy_impl<true,RA>::do_copy (memcpy path)
 {
-    return (T*)FUN_11e0744_memcpy(result, first, (unsigned)last - (unsigned)first) + (last - first);
+    return (T*)memcpy(result, first, (unsigned)last - (unsigned)first) + (last - first);
 }
 
 template <typename T>

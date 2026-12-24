@@ -14,6 +14,8 @@
 #include "EA/Swarm/cIRenderer.h"
 #include "EA/Swarm/cITextureParticleRenderer.h"
 #include "EA/Swarm/tDecalType.h"
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" float gSinCosTable[];
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 void operator delete[](void*);  // 0x00f47380
 
@@ -56,7 +58,6 @@ extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in) throw(...);  // 
 float gSinCosAngleScale = 0.0f;         // 0x01677804
 float gDecalSinCosInvStep = 0.0f;            // 0x01677768
 float gDecalSinCosStep = 0.0f;               // 0x016777f0
-extern "C" float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
 extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
 static const float kFloatTwo = 2.0f;           // 0x01470f1c (2.0f)
@@ -70,7 +71,6 @@ extern void* g_154df28;            // 0x0154df28 (one-element static bucket arra
 extern void* gVtblSurfaceDecals;        // 0x01457d58
 extern void* gVtblSurfaceDecalsEx;      // 0x01457d64
 extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
-extern void* gVtblIEventModifier;       // 0x013ef094
 
 
 extern Matrix33 gIdentity33;         // 0x01677818
@@ -630,7 +630,7 @@ void cSurfaceDecalManager::Destroy()
     mRenderer->Release();
   if (mSurface != 0)
     mSurface->Release();
-  mVtbl4 = &gVtblIEventModifier;
+  mVtbl4 = &(*(void**)kRefCountBaseVtbl);
 }
 
 static inline DecalCell** CopyDecalPtrs(DecalCell** first, DecalCell** last, DecalCell** dst)

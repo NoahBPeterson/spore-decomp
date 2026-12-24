@@ -275,3 +275,6 @@ struct Job_s00f97750 {
     virtual char Run(void* owner, int flags);   // +0x04
 };
 
+// Globals this file owns
+extern "C" char g_16c9e44[24] = {0};   // 0x016c9e44
+extern "C" char g_16c9e68[4] = {0};   // 0x016c9e68

@@ -30,7 +30,7 @@ extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
 inline void __cdecl operator delete(void*, void*) throw() {}
-extern wchar16 gEmptyStringRep[2];   // 0x01667bac: eastl empty-string rep
+extern wchar_t gEmptyString16[];
 namespace eastl {
 struct string16_s006b_5770 {
     wchar16* mpBegin;      // +0
@@ -56,9 +56,9 @@ struct string16_s006b_5770 {
 namespace eastl {
 struct LocalString16 : string16_s006b_5770 {
     LocalString16() {
-        mpBegin = gEmptyStringRep;
-        mpEnd = gEmptyStringRep;
-        mpCapacity = gEmptyStringRep + 1;
+        mpBegin = ((wchar16*)gEmptyString16);
+        mpEnd = ((wchar16*)gEmptyString16);
+        mpCapacity = ((wchar16*)gEmptyString16) + 1;
     }
     ~LocalString16();
 };
@@ -66,9 +66,9 @@ struct LocalString16 : string16_s006b_5770 {
 namespace eastl {
 struct HeapString16 : string16_s006b_5770 {
     HeapString16() {
-        mpBegin = gEmptyStringRep;
-        mpEnd = gEmptyStringRep;
-        mpCapacity = gEmptyStringRep + 1;
+        mpBegin = ((wchar16*)gEmptyString16);
+        mpEnd = ((wchar16*)gEmptyString16);
+        mpCapacity = ((wchar16*)gEmptyString16) + 1;
     }
     static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
 };
@@ -275,7 +275,6 @@ __declspec(noinline) App::TranslatorVectorD::~TranslatorVectorD()
 // ---- items of slice s006b5770 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern wchar16 gEmptyStringRep[2];   // 0x01667bac: eastl empty-string rep
 
 // @ 0x006b5880
 bool App::cStringDetokenizer::FindTokenTranslation(const wchar16* pToken, eastl::string16_s006b_5770& dst)

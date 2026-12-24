@@ -17,6 +17,8 @@
 #include <xmmintrin.h>
 #include <new>
 #include "SP/SPUILayoutHelpers.h"
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
+extern "C" unsigned char g_14bc0fc[];
 namespace eastl { struct rbtree_node_base; }
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -161,7 +163,7 @@ virtual void q38();
 // the destructor's view of Ability: an interface at +0 (no destructor), a base at +4 whose destructor restores
 // vtable 0x13ef094, and the two children, released through vtable slot 1 in reverse order
 struct AbilityIface { virtual void Slot0(); };
-struct AbilityBase { virtual void Slot0(); ~AbilityBase() {} };
+struct AbilityBase { virtual void Slot0() = 0; ~AbilityBase() {} };
 struct AbilityChildRef {
     IChild* mp;
     ~AbilityChildRef() { if (mp) mp->Release(); }
@@ -174,8 +176,8 @@ struct __declspec(novtable) AbilityObj : AbilityIface, AbilityBase {
 };
 // the two-child constructor's view of Ability: an interface at +0, a base at +4 (vtable 0x13ef094), and the two
 // children, each referenced as it is stored; a throw while referencing the second releases the first
-struct AbilityCtorIface { virtual void Slot0(); };
-struct AbilityCtorBase { AbilityCtorBase() : ref(0) {} virtual void Slot0(); int ref; ~AbilityCtorBase() {} };
+struct AbilityCtorIface { virtual void Slot0() = 0; };
+struct AbilityCtorBase { AbilityCtorBase() : ref(0) {} virtual void Slot0() = 0; int ref; ~AbilityCtorBase() {} };
 struct AbilityChildHold {
     IChild* mp;
     AbilityChildHold(IChild* p) : mp(p) { if (p) p->AddRef(); }
@@ -210,7 +212,6 @@ void* gFreeNodeList;
 
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kFloat16 = 16.0f;    // 16.0f
-extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
 extern "C" const float g_13f0620 = 10000.0f;   // 0x013f0620 (10000.0f)
 struct SoundList {
@@ -256,9 +257,9 @@ tDelayLine::~tDelayLine()
 {
 }
 struct AudioEffect {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
     virtual ~AudioEffect() {}
     char mData[0x20];           // +0x04 .. +0x24
 };
@@ -676,7 +677,7 @@ Group_00a14380::~Group_00a14380()
 template FixedHash::FixedHashMap<50, 12>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 struct Mixable_00a145c0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Counted_00a145c0 {
     int mnRefCount;   // +0x04
@@ -691,7 +692,7 @@ struct Group_00a145c0 : Mixable_00a145c0, Counted_00a145c0 {
     MixeeTable_00a145c0 mMixees;   // +0x14
     RegisterTable_00a145c0 mRegisters;   // +0x1004
     RegisterTable_00a145c0 mAggregates;   // +0x143c
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     Group_00a145c0(u32 id);
     virtual ~Group_00a145c0();
 };
@@ -790,7 +791,7 @@ int __cdecl FUN_00a14810(MixSource* src, MixCtx* ctx)
 bool __cdecl FUN_00a14940(void* p)
 {
     if (p != 0)
-        *(void**)p = &gType_14bc0fc;
+        *(void**)p = ((char*)((char*)g_14bc0fc));
     float* pf = (float*)((char*)p + 0x28);
     *pf = kFloat16;
     *(void**)((char*)p + 0x0c) = pf;
@@ -830,8 +831,6 @@ struct System {
     void* Alloc(uint32_t size, const char* name, uint32_t align, uint32_t flags);   // 0x0112c820
     void Free(void* p, uint32_t flags);                                             // 0x0112c850
 };
-extern "C" System* gSystem;   // 0x016e61a8
-extern "C" char g_14bc0fc[];  // 0x014bc0fc, shared base vtable
 extern "C" void FUN_00a15c80(void* obj, int count);   // 0x00a15c80
 
 // @ 0x00a150e0
@@ -873,7 +872,7 @@ extern "C" void __fastcall FUN_00a151a0(void* ecx_p, void* edx_unused)
 {
     int v = *(int*)ecx_p;
     if (v != 0)
-        gSystem->Free((void*)v, 0);
+        ((System*)rw::audio::core::gSystem)->Free((void*)v, 0);
 }
 
 // Shared audio effect storage: six 0xc-byte delay-buffer owners at +0x24.
@@ -1511,20 +1510,19 @@ struct GuiMember { ~GuiMember(); };               // 0x00c2e4e0
 struct GuiBase {
     void* vtbl;
     uint8_t pad[0x20];
-    ~GuiBase() { vtbl = &g_14bc0fc; }
+    ~GuiBase() { vtbl = (char*)g_14bc0fc; }
 };
 struct SysGui : GuiBase {
     GuiMember mMember;                            // +0x24
     __forceinline ~SysGui() {}
     void* ScalarDeletingDtor(unsigned flags);
 };
-void __cdecl op_delete_nothrow_a168c0(void*) throw();   // 0x00f47380
 // @ 0x00a168c0
 void* SysGui::ScalarDeletingDtor(unsigned flags)
 {
     this->~SysGui();
     if (flags & 1)
-        op_delete_nothrow_a168c0(this);
+        operator delete[]((void*)this);
     return this;
 }
 
@@ -1634,15 +1632,14 @@ void PResp::SetModificationSource(float value, int mod)
 // Destruction view of PResp (0x00a17360, PResp::Destroy): the two interface bases reset their
 // vtables last; the response curve frees its table unless it is the inline buffer; the primitive
 // ref is released first.
-void __cdecl op_delete_nothrow_a17360(void*) throw();   // 0x00f47380
-struct PRD_Prim_a17360 { virtual int p0(); ~PRD_Prim_a17360() {} };
-struct PRD_RC_a17360 { virtual int r0(); ~PRD_RC_a17360() {} int mRefCount; };
+struct PRD_Prim_a17360 { virtual int p0() = 0; ~PRD_Prim_a17360() {} };
+struct PRD_RC_a17360 { virtual int r0() = 0; ~PRD_RC_a17360() {} int mRefCount; };
 struct PRD_Curve_a17360 {
     void* mpBuf;            // +0x00 (+0x0c)
     uint8_t pad04[0x10 - 4];
     void* mpInline;         // +0x10 (+0x1c)
     uint8_t pad14[0x364 - 0x14];
-    ~PRD_Curve_a17360() { if (mpBuf && mpBuf != mpInline) op_delete_nothrow_a17360(mpBuf); }
+    ~PRD_Curve_a17360() { if (mpBuf && mpBuf != mpInline) operator delete[]((void*)mpBuf); }
 };
 struct PRD_Ref_a17360 {
     struct Obj { virtual void v0(); virtual void Release(); };
@@ -1743,3 +1740,7 @@ void* __thiscall CAudioDispatch::Dispatch(bool flag) {
     VObj* obj = (VObj*)sys;
     return ((FnVp1)obj->vt[0x1a0 / 4])(sys, this);
 }
+
+// Globals this file owns
+extern "C" char g_alloc_166d938 = 0;   // 0x0166d938
+extern "C" void* g_freeList_6d948 = 0;   // 0x0166d948

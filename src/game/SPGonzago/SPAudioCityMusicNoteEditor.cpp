@@ -13,7 +13,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern void* vtEditorMain[];      // 0x014872c0
 extern void* vtEditorRefCount[];  // 0x014872b0
-extern void* vtEditorBase[];      // 0x013eb938
+extern "C" void* vtbl_cEditorResource[];      // 0x013eb938
 extern void* vtRefCountBase[];    // 0x013ec458
 #include <string.h>
 #include <stddef.h>
@@ -52,7 +52,6 @@ struct cUILayoutCtor : cUILayout {
 };
 void*  __cdecl operator new(unsigned int size);
 void*  __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // tagged operator new
-void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
 extern "C" void __cdecl FUN_01022c60(RefElem* first, RefElem* last, RefElem* dst) throw(...);  // 0x01022c60
 extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* dst) throw(...);           // 0x005c1dc0
 extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem& value) throw(...);            // 0x00657f20
@@ -481,7 +480,7 @@ void cCityMusicNoteEditor::Destroy()
   if (mpMusic_10)
     mpMusic_10->Release();
   mpVtblRefCount_04 = vtRefCountBase;
-  mpVtbl_00 = vtEditorBase;
+  mpVtbl_00 = vtbl_cEditorResource;
 }
 
 // @ 0x00ea3b50

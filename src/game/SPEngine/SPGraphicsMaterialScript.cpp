@@ -7,13 +7,13 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/cPropertyList.h"
+extern "C" char const kEastlAllocFile[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" char kEastlAllocFile;                 // 0x013ebb38
 
 // ---- items of slice s010409b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -23,7 +23,6 @@ class IMessageServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
-extern "C" char kEastlAllocFile;                 // 0x013ebb38
 namespace SP {
 struct cTuningEntry {
   int mn00, mn04, mn08, mn0c, mn10;     // +0x00  zeroed
@@ -145,7 +144,7 @@ void cTuningEntryVector::Insert(cTuningEntry* pPos, const cTuningEntry& value)
   int nNewCap = (nCount != 0) ? (nCount * 2) : 1;
   cTuningEntry* pNew = (nNewCap != 0)
                            ? (cTuningEntry*)operator new[](nNewCap * (int)sizeof(cTuningEntry),
-                                                          "Simulator", 0, 0, &kEastlAllocFile, 0xd1)
+                                                          "Simulator", 0, 0, &(*(char*)kEastlAllocFile), 0xd1)
                            : 0;
   cTuningEntry* oldBegin = mpBegin;
   cTuningEntry* pNewEnd = CopyEntries(oldBegin, pPos, pNew);
@@ -190,7 +189,6 @@ void cTuningEntrySet::Release()
 }  // namespace SP
 
 // ---- items of slice s010414c0 begin ----------------------------------
-void operator_delete__(void* p);   // 0x00f47380
 
 struct RefCounted_s010414c0 {
     virtual int AddRef();
@@ -238,7 +236,7 @@ struct UIntVector_s010414c0 {
     UIntVector_s010414c0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~UIntVector_s010414c0() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 

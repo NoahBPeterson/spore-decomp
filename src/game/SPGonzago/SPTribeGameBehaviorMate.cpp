@@ -10,10 +10,10 @@ struct ListEntry;
 struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
     unsigned int CurrentId();  // 0x00bc9b10
 };
-struct RawList {  // defined in SPGonzago/_at_00bc0000.cpp
+struct VignetteList {  // defined in SPGonzago/_at_00bc0000.cpp
     ListEntry* Insert(char const*, unsigned int, int, int);  // 0x00bcb0b0
 };
-struct cSPCreatureCitizen_s00c0_b970 {  // defined in SPGonzago/SmallFunctions.cpp
+struct cCreature {  // defined in SPGonzago/SmallFunctions.cpp
     void SetInteractionTarget(float);  // 0x00c0b970
 };
 bool FUN_00d773c0(void*, void*);  // 0x00d773c0
@@ -113,7 +113,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
     void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)&FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
-        void* n2 = ((::RawList*)GetOrderManager())->Insert((char const*)(0x4e3feef), 2, 0x18eb4b7, (int)("Mate"));
+        void* n2 = ((::VignetteList*)GetOrderManager())->Insert((char const*)(0x4e3feef), 2, 0x18eb4b7, (int)("Mate"));
         node = n2;
         ((Node*)node)->m1A4 = 0.0f;
         ebp = self;
@@ -126,7 +126,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
         ((OrderMgr*)self->mOrderMgr)->Func_bcb480(node, self, holder, (void*)&FUN_00d773c0);
         ((void (__thiscall*)(VtblObj*, int))self->mVec.mVtbl[0x54 / 4])(&self->mVec, 0);
         holder->m0 = 1;
-        ((cSPCreatureCitizen_s00c0_b970*)self)->SetInteractionTarget(0.0f);
+        ((cCreature*)self)->SetInteractionTarget(0.0f);
         ((CCB_s00c0_ce80*)self)->d0c0(6, 1);
         self->SetCurrentToolEffect(0, -1);
         ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d460(0x9005e011, 0x9005e011);

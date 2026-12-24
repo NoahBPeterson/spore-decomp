@@ -15,6 +15,8 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+extern "C" char const kEastlAllocFile[];
+extern "C" char const kEditorAllocName[];
 void operator delete[](void*);  // 0x00f47380
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
@@ -35,8 +37,6 @@ static inline uint64_t GetStopwatchCycleInline()
 // ---- items of slice s006755c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gpEmptyBucketArray[2];   // 0x0154DF28
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
-extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
-extern "C" const char kEastlAllocFile[];   // ".../EASTL/allocator.h"  // 0x013ebb38
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04
@@ -173,7 +173,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     RehashResult rehashResult;
     ((PrimeRehashPolicy*)(void*)((char*)this + 0x10))->GetNextBucketCount(&rehashResult, nBucketCount, mnElementCount, 1);
 
-    uint32_t* pNew = (uint32_t*)operator new[](8, g_editorAllocName_13eb430, 0, 0, kEastlAllocFile, 0xd1);
+    uint32_t* pNew = (uint32_t*)operator new[](8, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
     if (pNew != 0)
         pNew[0] = *pKey;     // read again after the call
     pNew[1] = 0;
@@ -246,7 +246,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     unsigned nNewSize = (nSize != 0) ? nSize * 2 : 1;
     Elem16*  pNewBegin = 0;
     if (nNewSize != 0)
-        pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
+        pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, kEditorAllocName, 0, 0,
                                         kEastlAllocFile, 0xd1);
 
     Elem16* pMid = (Elem16*)FUN_00c7ea30((int*)mpBegin, (int*)pPos, (int*)pNewBegin);

@@ -13,6 +13,7 @@
 #include <math.h>
 #include <new>
 #include "EA/Hash/HashString.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct RBNode;
 RBNode * RBTreeIncrement(RBNode *);
 struct Track;
@@ -218,7 +219,7 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099e110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim { int LoadAnimationStaticDataFromResource(int) throw(...); }
 extern void FUN_11e073e(void*, int, int);
-extern void __stdcall FUN_401930(void*, int, int, void*);
+extern void __stdcall vector_ctor_iterator_00401930(void*, int, int, void*);
 extern void FUN_0099cf50();
 int gNextAnimationSerial = 1;
 extern "C" __declspec(dllimport) void* __cdecl fopen(const char*, const char*);
@@ -233,9 +234,9 @@ struct S99ece0 {
 void operator delete(void* p);                                                        // 0xf47380
 void EA_Log(const char* fmt, ...);                                                    // 0xc2e4e0
 char UpdateAnimationStaticDataVersion(void* data, unsigned int size);                   // 0x9a86b0
-void DisableUnusedDeforms(void* data);                                                  // 0x99d2e0
+void DisableUnusedDeforms(nSPCreatureAnim::latest_version::animation_static_data *data);                                                  // 0x99d2e0
 void VecBoolInsert(void* dst, const void* src, unsigned int n);                         // 0x11e0744
-struct stream_wrapper {
+struct saStreamWrapper {
     virtual void vt0();                                      // 0x0099cf70
     virtual void vt1();                                      // 0x0099cf90
     virtual void vRead(char* buf, unsigned int n);           // 0x0099cfb0 (slot 2)
@@ -469,7 +470,7 @@ extern "C" void* __cdecl _alloca(unsigned int);
 extern "C" char* __cdecl strcpy(char*, const char*);
 #pragma intrinsic(memset, memcpy, strcpy)
 namespace nSPCreatureAnim {
-struct animation_body_bind_record_s009a_1ee0                     // 0x10 bytes
+struct RunInfo                     // 0x10 bytes
 {
     enum flags { CREATURE_STATE = 1, MIRROR_SAGITTAL = 2, ROOT_SCALE_HACK = 4, EVENTS_ONLY = 8,
                  TARGET_UNRESOLVED = 0x10, TARGET_POS = 0x20 };
@@ -500,7 +501,7 @@ template <typename T> inline const T& min(const T& a, const T& b)
 namespace nSPCreatureAnim {
 struct BindRecordVector
 {
-    typedef animation_body_bind_record_s009a_1ee0 value_type;
+    typedef RunInfo value_type;
 
     value_type* mpBegin;
     value_type* mpEnd;
@@ -649,7 +650,7 @@ struct variant_helper
 };
 }
 namespace nSPCreatureAnim {
-struct dependency_sort
+} struct dependency_sort
 {
     uint*    counts;        // per body: number of bodies it still waits for
     uint8_t* ready;         // stack of bodies whose count dropped to zero
@@ -657,13 +658,13 @@ struct dependency_sort
     uint8_t* edges;         // numBodies x numBodies, 0xff-terminated rows
     uint     stride;
     uint*    num_ready;
-};
+}; namespace nSPCreatureAnim { using ::dependency_sort;
 }
 namespace nSPCreatureAnim {
 bool CheckBranchPredicates(creature_static_data_s009a_1ee0* creature, uint mask, uint match);   // 0x0099c710
 }
 namespace nSPCreatureAnim {
-void InitChannel(bind_record_helper* helper, uint channel, uint pass);               // 0x0099c7b0
+void InitChannel(nSPCreatureAnim::bind_record_helper *helper, int channel, void *pass);               // 0x0099c7b0
 }
 namespace nSPCreatureAnim {
 uint FindTargetBodies(uint* out, uint max, creature_static_data_s009a_1ee0* creature, void* context,
@@ -680,7 +681,7 @@ namespace nSPCreatureAnim {
 uint GenerateVariants(variant_helper* helper, uint pass);                            // 0x009a1a60
 }
 namespace nSPCreatureAnim {
-void RemoveEdges(dependency_sort* sort, uint8_t* row, uint8_t body);                 // 0x0099c910
+} void RemoveEdges(dependency_sort *sort, unsigned char *row, unsigned char body); namespace nSPCreatureAnim { using ::RemoveEdges;                 // 0x0099c910
 }
 namespace nSPCreatureAnim {
 void AnimWarning(const char* fmt, ...);                                              // 0x00c2e4e0
@@ -1963,7 +1964,7 @@ S99ece0* S99ece0::f()
   }
   p = self + 0xd0;
   for (int i = 5; i >= 0; i--) {
-    FUN_401930(p, 0x10, 2, (void*)FUN_0099cf50);
+    vector_ctor_iterator_00401930(p, 0x10, 2, (void*)FUN_0099cf50);
     p += 0x28;
   }
   FUN_11e073e(self, 0, 0x1b8);
@@ -1973,7 +1974,7 @@ S99ece0* S99ece0::f()
 }
 
 // @ 0x0099ed90
-void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const char* name, unsigned int instanceId)
+void* __cdecl ReadAnimationStaticDataFromStreamWrapper(saStreamWrapper* s, const char* name, unsigned int instanceId)
 {
     void* data = 0;
     int size = s->vSize();
@@ -2031,7 +2032,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
                     *(unsigned int*)((char*)data + 0x114) = 0;
                     *(unsigned int*)((char*)data + 0x12c) = gNextAnimationSerial++;
                     *(unsigned int*)((char*)data + 0x130) = version;
-                    DisableUnusedDeforms(data);
+                    DisableUnusedDeforms((nSPCreatureAnim::latest_version::animation_static_data *)data);
                     continue;
                 }
             }
@@ -2081,7 +2082,7 @@ int FUN_0099efd0(char* name, int arg)
       struct { void* vt; void* fp; } local;
       local.vt = &g_vt_01446dd8;
       local.fp = file;
-      result = (int)(size_t)ReadAnimationStaticDataFromStreamWrapper((stream_wrapper*)&local, name, arg);
+      result = (int)(size_t)ReadAnimationStaticDataFromStreamWrapper((saStreamWrapper*)&local, name, arg);
       fclose(file);
     }
   } else if (arg != 0) {
@@ -2606,7 +2607,6 @@ bool EvaluateTrack(float time, int upper, Track* trk, u32* out, int* outIndex)
 
 // ---- items of slice s009a0d60 begin (byte-exact; stand-ins kept verbatim)
 extern "C" char* FUN_0099f110(void* a, void* b);
-extern "C" void operator_delete(void*);
 struct IBlobSink {
   virtual void v0();
   virtual void v1();
@@ -2641,7 +2641,7 @@ bool FUN_009a0d60(void* a, void* b, IBlobSink* sink) {
       }
     }
   }
-  if (blob != 0) operator_delete(blob);
+  if (blob != 0) operator delete[](blob);
   return ok;
 }
 
@@ -2925,14 +2925,14 @@ SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
     memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
     t->mList.mpEnd -= (lastp - firstp);
     int* p = first->mList.mpBegin;
-    if (p != 0 && p[-1] != 0) operator_delete(p);
+    if (p != 0 && p[-1] != 0) operator delete[](p);
   }
   return dest;
 }
 
 // Declarations the functions below use (from _at_009a0000.cpp).
 
-struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
+struct VecP8 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
   U64Pair* mpBegin;    // +0
   U64Pair* mpEnd;      // +4
   U64Pair* mpCap;      // +8
@@ -2945,7 +2945,7 @@ struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLighti
 // @ 0x009a1ad0  clear active flag and the time list, then notify
 void FUN_009a1ad0(char* obj) {
   obj[0xac] = 0;
-  ((Vec8b_s009a1770*)(obj + 0xc8))->resize(0);
+  ((VecP8*)(obj + 0xc8))->resize(0);
   RefreshCreatureEffects((CreatureEffectContext *)obj);
 }
 
@@ -2962,7 +2962,7 @@ void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
       memcpy(firstp, lastp, (char*)first->mList.mpEnd - (char*)lastp);
       first->mList.mpEnd = first->mList.mpEnd - (lastp - firstp);
       int* p = first->mList.mpBegin;
-      if (p != 0 && p[-1] != 0) operator_delete(p);
+      if (p != 0 && p[-1] != 0) operator delete[](p);
       ++first;
     } while (first < last);
   }
@@ -2974,7 +2974,7 @@ void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
 namespace nSPCreatureAnim {
 bool CreateAnimationBindRecords(animation_static_data* animation, creature_static_data_s009a_1ee0* creature, animation_bind_data_s009a_1ee0* bind)
 {
-    typedef animation_body_bind_record_s009a_1ee0 record;
+    typedef RunInfo record;
 
     bind->Flags = 0;
     bind->Records.resize(0);
@@ -3049,7 +3049,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             }
             else
             {
-                InitChannel(&helper, i, pass);
+                InitChannel(&helper, i, (void *)pass);
                 uint n = FindTargetBodies(bidxs, 0xff, creature, channel->Context, pass, 0);
                 if (n != 0)
                 {
@@ -3452,7 +3452,6 @@ __declspec(noinline) bool FUN_009a2cc0(void* self_, int p2) {
 // Declarations the functions below use (from _at_009a0000.cpp).
 void FUN_f47380(void*);
 
-void* __cdecl operator_new(int, const char*, int, int, const char*, int);
 
 struct S9a2d50 { void f(int, int, int); };
 
@@ -3531,7 +3530,7 @@ static __forceinline void InsertAnims(InsertAnimVec* v, InsertAnim* position, un
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        InsertAnim* const pNewData = nNewSize ? (InsertAnim*)operator_new((int)(nNewSize * sizeof(InsertAnim)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertAnim* const pNewData = nNewSize ? (InsertAnim*)operator new[]((int)(nNewSize * sizeof(InsertAnim)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         InsertAnim* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
@@ -3696,9 +3695,6 @@ struct SBindObj {
 struct S999dd0_s009a3220 { void resize(int*, int, int*); };  // 0x999dd0
 struct SAddRef_s009a3220 { void f(); };                      // 0xa17060
 struct S9c26a0_s009a3220 { void f(); };                      // 0x9c26a0
-struct S9a2fd0_s009a3220 { void f(unsigned); };              // 0x9a2fd0
-extern "C" void* __cdecl operator_new_s009a3220(unsigned size, const char* name,
-                                                int a, int b, const char* file, int line); // 0xf473a0
 extern void FUN_009a1ee0(void*, int, void*);            // 0x9a1ee0
 struct S9a3220 { bool f(void*, void*, int); };
 
@@ -3724,7 +3720,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
   _ReadWriteBarrier();
   if ((unsigned)(((char*)self->vEnd - (char*)self->vBegin) / 0x1f0) < src->count) {
     int** vec = &self->vBegin;
-    ((S9a2fd0_s009a3220*)vec)->f(src->count);
+    ((S9a2fd0*)vec)->f(src->count);
   }
   self->f14 = (int)(size_t)self->vBegin;
   unsigned i = 0;
@@ -3766,7 +3762,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
   _ReadWriteBarrier();
   if (p3 == 0) {
     if (self->rec == 0) {
-      SBindRec* nrec = (SBindRec*)operator_new_s009a3220(
+      SBindRec* nrec = (SBindRec*)operator new[](
           0x38, "Anim/abd/struct", 0, 0, 0, 0);
       if (nrec) {
         nrec->f00 = 0; nrec->f04 = 0; nrec->f08 = 0; nrec->f0c = 0;
@@ -3874,7 +3870,7 @@ __declspec(noinline) void FUN_009a36a0(int* arr, int start, int pos, int item, i
 }
 
 // Declarations the functions below use (from _at_009a0000.cpp).
-void __cdecl FUN_9216a0(void*, void*, void*, int);
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);
 
 struct S99c660 { void f(); };
 
@@ -3885,7 +3881,7 @@ __declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char p
   int b;
   if (param5 == 0 && node != (char*)this + 4 && *key >= *(unsigned*)(node + 0x10)) b = 1;
   else b = 0;
-  char* n = (char*)operator_new(
+  char* n = (char*)operator new[](
       0x18, "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
@@ -3896,7 +3892,7 @@ __declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char p
     value[1] = v;
     if (v) ((S99c660*)(size_t)v)->f();
   }
-  FUN_9216a0(n, node, (char*)this + 4, b);
+  RBTreeInsert_009216a0(n, node, (char*)this + 4, b);
   *(int*)((char*)this + 0x14) += 1;
   *out = (int)(size_t)n;
   return out;
@@ -3970,15 +3966,15 @@ struct AnimBindRec_s009a3c80 {
   void AddRef();         // 0x99c980
   void Release();        // 0x99f0b0
 };
-struct AnimCacheMgr_s009a3c80 {
+} struct BakedAnimManager {
   unsigned FUN_009aba80(void*, unsigned);   // 0x9aba80
-  unsigned FUN_009ab540(void*, unsigned);   // 0x9ab540
-};
+  unsigned int FUN_009ab540(int, unsigned int);   // 0x9ab540
+}; namespace nSPCreatureAnim { using ::BakedAnimManager;
 struct TreeAFinder_s009a3c80 { void Find(void**, unsigned*); };
 struct BindRecordCtor_s009a3c80 { void* Construct(); };
 extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
 extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
-extern AnimCacheMgr_s009a3c80* g_animCacheMgr;  // 0x166c084
+extern BakedAnimManager* g_animCacheMgr;  // 0x166c084
 extern unsigned g_animByteCount;                // 0x166c060
 extern "C" void __cdecl FUN_00921880(AnimNode_s009a3c80*, AnimNode_s009a3c80*);
 extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
@@ -3996,7 +3992,7 @@ void AnimTree_s009a3c80::FUN_009a3c80(void* node)
             (*(AnimBindRec_s009a3c80**)((char*)node + 0x18))->Release();
         if (*(void**)((char*)node + 0x10) != 0)
             (*(CreatureStatic_s009a3c80**)((char*)node + 0x10))->Release();
-        operator_delete(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -4021,7 +4017,7 @@ unsigned FUN_009a3f50(int key, unsigned limit)
                         ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
                     if (node->mpOwner != 0)
                         ((CreatureStatic_s009a3c80*)node->mpOwner)->Release();
-                    operator_delete(node);
+                    operator delete[](node);
                     count += 1;
                     if (count == limit)
                         break;
@@ -4048,7 +4044,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
                 ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
             if (node->mpOwner != 0)
                 ((CreatureStatic_s009a3c80*)node->mpOwner)->Release();
-            operator_delete(node);
+            operator delete[](node);
             return next;
         }
         static __forceinline AnimNodeA_s009a3c80* EraseA(AnimTree_s009a3c80* tree, AnimNodeA_s009a3c80* node) {
@@ -4057,14 +4053,14 @@ unsigned FUN_009a4020(int data, unsigned limit)
             FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimStatic_s009a3c80*)node->mpValue)->Release();
-            operator_delete(node);
+            operator delete[](node);
             return next;
         }
     };
     unsigned count = 0;
     if (data != 0) {
         if (g_animCacheMgr != 0)
-            count = g_animCacheMgr->FUN_009ab540((void*)data, limit);
+            count = g_animCacheMgr->FUN_009ab540((int)((void*)data), limit);
 
         if ((g_animTreeB != 0) && (count < limit)) {
             AnimNodeB_s009a3c80* const head = (AnimNodeB_s009a3c80*)&g_animTreeB->mAnchor;
@@ -4165,7 +4161,7 @@ int FUN_009a4550(CreatureStatic_s009a3c80* data, AnimRecord_s009a3c80* record)
 
     if (!bFound) {
         AnimBindRec_s009a3c80* created =
-            (AnimBindRec_s009a3c80*)operator_new_s009a3220(0x38, "Anim/abd/struct", 0, 0, 0, 0);
+            (AnimBindRec_s009a3c80*)operator new[](0x38, "Anim/abd/struct", 0, 0, 0, 0);
         if (created != 0)
             created = (AnimBindRec_s009a3c80*)((BindRecordCtor_s009a3c80*)created)->Construct();
 
@@ -4213,3 +4209,9 @@ int FUN_009a4550(CreatureStatic_s009a3c80* data, AnimRecord_s009a3c80* record)
 // globals this file uses, with the values the game starts with
 int g_adjustFrames = 1;  // 0x01550a74
 float g_hitBodyScale = 1.5f;  // 0x01550ac4
+
+// Globals this file owns
+namespace nSPCreatureAnim {
+AnimTree_s009a3c80* g_animTreeB;   // 0x0166c05c
+BakedAnimManager* g_animCacheMgr;   // 0x0166c084
+}

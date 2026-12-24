@@ -14,6 +14,7 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+extern "C" void* const kRefCountBaseVtbl[];
 struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
     void FUN_00a6f010(unsigned int);  // 0x00a6f010
 };
@@ -48,7 +49,6 @@ extern "C" const double g_neg_one;        // 0x1454410
 extern const float g_one;                                                              // 0x01485720 1.0f
 extern float g_identityMatrix[9];                                                // 0x01679250
 extern char g_vtbl_GmeIComponent[];                                               // 0x013f21d4
-extern char g_vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern char g_vtbl_cModelEffect[];                                                // 0x01458ce8
 extern char g_vtbl_cModelEffectRefCount[];                                        // 0x01458ce4
 Vector3 g_defaultTranslation;                                             // 0x016791a4
@@ -467,7 +467,7 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
 cModelEffect::cModelEffect(cModelDescription* desc)
 {
     float one = g_one;
-    *(char* volatile*)&mpRefCountVtbl = g_vtbl_GmeRefCount;
+    *(char* volatile*)&mpRefCountVtbl = ((char*)kRefCountBaseVtbl);
     *(volatile int*)&mRefCount = 0;
     mpVtbl = g_vtbl_cModelEffect;
     mpRefCountVtbl = g_vtbl_cModelEffectRefCount;
@@ -513,7 +513,7 @@ void* cModelEffect::Destroy(uint32_t flags)
         mRenderer->Release();
     _ReadWriteBarrier();
     mpVtbl = g_vtbl_GmeIComponent;
-    mpRefCountVtbl = g_vtbl_GmeRefCount;
+    mpRefCountVtbl = ((char*)kRefCountBaseVtbl);
     if (flags & 1)
         operator delete[](this);
     return this;

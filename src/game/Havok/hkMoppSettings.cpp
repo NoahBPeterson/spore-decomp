@@ -70,7 +70,7 @@ struct hkMoppArena {                                     // 16 bytes
     uint8_t* m_begin; uint8_t* m_mid; uint8_t* m_end; uint32_t m_counter;
     void init(int bytes);                                // FUN_0111eab0
 };
-struct hkMoppArenaCounter { void* getRecord(); };        // FUN_0111eef0 (called on &arena.m_counter)
+struct hkMoppArenaCounter { void* getCode(); };        // FUN_0111eef0 (called on &arena.m_counter)
 struct hkMoppObj2Sub {                                   // at hkMoppObj2 + 0x20
     uint8_t m_data[0x3c];
     void finalize();                                     // FUN_0111fbd0
@@ -142,12 +142,12 @@ inline hkVector4 operator-(const hkVector4& a, const hkVector4& b)
 // ---- items of slice s0110e510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s0110e510 end
 
-// the arena counter proper is 0x14 bytes after the three block pointers; init, the builder and getRecord all work on it
+// the arena counter proper is 0x14 bytes after the three block pointers; init, the builder and getCode all work on it
 struct hkMoppCounter_01103670
 {
     uint32_t m_data[5];
-    void init(int bytes);                                // 0x0111eab0
-    void* getRecord();                                   // 0x0111eef0
+    hkMoppCounter_01103670 *init(int bytes);                                // 0x0111eab0
+    void* getCode();                                   // 0x0111eef0
 };
 struct hkMoppArena_01103670
 {
@@ -177,7 +177,7 @@ struct hkMoppCompilerSettings_01103670
 struct hkMoppCompiler_01103670
 {
     uint32_t m_data[15];
-    void finalize();                                     // 0x0111fbd0
+    hkMoppCompiler_01103670 *finalize();                                     // 0x0111fbd0
     void* compile(hkMoppSource* src, hkMoppCompilerSettings_01103670* settings, hkMoppAssembler_01103670* assembler, const hkMoppSettingsPartA* a, hkMoppArena_01103670* arena);   // 0x011202d0
     void destroy();                                      // 0x005725f0
 };
@@ -207,7 +207,7 @@ void* hkMoppSettings::build(hkMoppSource* src, void* buffer, int bufferSize)
     if (mem != buffer)
         hkMemory::s_instance->deallocate(mem);
     m_result = code;
-    void* const record = counter.getRecord();
+    void* const record = counter.getCode();
     hkMoppAssembler_01103670& assembler = obj3;
     assembler.attach(code, (char*)record + 0x10);
     obj3.destroy();

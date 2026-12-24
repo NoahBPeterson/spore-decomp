@@ -12,6 +12,7 @@
 #include <intrin.h>
 #include <string.h>
 #include "eastl/map.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
@@ -68,13 +69,10 @@ void* operator new[](size_t size, const char* name, int flags, unsigned debugFla
 extern void* vtbl_14094d0;
 extern void* vtbl_14094cc;
 struct XRBTree { void DoNukeSubtree(void* n); };
-struct Mutex2 : EA::Thread::Mutex {   // Lock is the stand-in; Unlock is the real EA::Thread::Mutex::Unlock
-    void Lock(void* name);     // 0x9221b0
-};
 // the 0x006aebd0 object: two bases (vtables 0x13eb938 / 0x13ef094 restored on exit), the mutex at +0x10 and the
 // tree at +0x40, nuked from its root at +0x4c
-struct RCacheB0 { virtual void Slot0(); ~RCacheB0() {} };
-struct RCacheB1 { virtual void Slot0(); ~RCacheB1() {} };
+struct RCacheB0 { virtual void Slot0() = 0; ~RCacheB0() {} };
+struct RCacheB1 { virtual void Slot0() = 0; ~RCacheB1() {} };
 struct RCacheTree {
     void* mAnchor[3];
     void* mpRoot;          // +0x0c
@@ -181,8 +179,8 @@ void __fastcall FUN_006ae110(void** p)
         q->Release();
 }
 
-struct Base_6ae210_0 { virtual void v0(); ~Base_6ae210_0() {} };
-struct Base_6ae210_1 { virtual void v1(); ~Base_6ae210_1() {} };
+struct Base_6ae210_0 { virtual void v0() = 0; ~Base_6ae210_0() {} };
+struct Base_6ae210_1 { virtual void v1() = 0; ~Base_6ae210_1() {} };
 struct IRefRel_6ae120 { virtual void v0(); virtual void v1(); virtual void Release(); };
 struct RefPtr_6ae120 {
     IRefRel_6ae120* p;
@@ -200,7 +198,7 @@ Holder_6ae120::~Holder_6ae120()
 {
 }
 
-struct Base_6ae190 { virtual void v0(); ~Base_6ae190() {} };
+struct Base_6ae190 { virtual void v0() = 0; ~Base_6ae190() {} };
 struct __declspec(novtable) Holder_6ae190 : Base_6ae190 {
     void* m4;
     RefPtr_6ae120 m8;
@@ -261,12 +259,12 @@ struct AsyncRefCount_006ae2a0 {
     }
 };
 struct AsyncReq_006ae2a0 : AsyncReqBase_006ae2a0, AsyncRefCount_006ae2a0 {};
-struct IntrusivePtr_006ae2a0 {
+struct SharedRef {
     AsyncReq_006ae2a0* mpObj;
-    IntrusivePtr_006ae2a0& Assign(AsyncReq_006ae2a0* p);
+    SharedRef& Assign(AsyncReq_006ae2a0* p);
 };
 // @ 0x006ae2a0
-IntrusivePtr_006ae2a0& IntrusivePtr_006ae2a0::Assign(AsyncReq_006ae2a0* p)
+SharedRef& SharedRef::Assign(AsyncReq_006ae2a0* p)
 {
     AsyncReq_006ae2a0* old = mpObj;
     if (p == old)
@@ -327,9 +325,9 @@ bool Self::Get(void** out)
 
 // Construction view of the async resource request (0x006ae510): the request base, then the atomic refcount base
 // (count zeroed by an interlocked exchange), each with an unwind state; the job ref member adds a reference.
-struct AsyncReqBase_6ae510 { virtual void v0(); ~AsyncReqBase_6ae510() { (void)this; } };
+struct AsyncReqBase_6ae510 { virtual void v0() = 0; ~AsyncReqBase_6ae510() { (void)this; } };
 struct AsyncRefCount_6ae510 {
-    virtual void r0();
+    virtual void r0() = 0;
     volatile long mRefCount;                 // +0x08
     AsyncRefCount_6ae510() { volatile long* r = &mRefCount; _InterlockedExchange(r, 0); }
     ~AsyncRefCount_6ae510() { (void)this; }
@@ -341,7 +339,7 @@ struct AsyncJobRef_6ae510 {
 struct AsyncReqView_6ae510 : AsyncReqBase_6ae510, AsyncRefCount_6ae510 {
     AsyncJobRef_6ae510 mJob;                 // +0x0c
     AsyncReqView_6ae510(const AsyncJobRef_6ae510& job);
-    virtual void v0();
+    virtual void v0() = 0;
 };
 
 // @ 0x006ae510
@@ -487,8 +485,8 @@ AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode*
 // cAsyncResourceManager::cAsyncResourceManager(): the retail build inlines the two base-class vptr stores and
 // emits the member ctors (Mutex, eastl::fixed_map) with an EH frame that unwinds the constructed members.
 struct CtorBase1 {                                   // EA::COM::IUnknown32 / EA::ResourceMan::IAsync
-    virtual void slot_0();
-    virtual void slot_1();
+    virtual void slot_0() = 0;
+    virtual void slot_1() = 0;
     virtual ~CtorBase1();
     CtorBase1() {}
 };
@@ -509,14 +507,14 @@ struct CtorMap {
     ~CtorMap();
     unsigned int mData[0x84c / 4];
 };
-struct CtorResMgr : CtorBase1, CtorBase2 {
+struct AsyncResourceManager : CtorBase1, CtorBase2 {
     CtorMutex mMutex;                                  // +0x10
     CtorMap mMap;                                      // +0x40
-    CtorResMgr();
+    AsyncResourceManager();
 };
 
 // @ 0x006aedc0
-CtorResMgr::CtorResMgr()
+AsyncResourceManager::AsyncResourceManager()
 {
 }
 
@@ -589,7 +587,6 @@ char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
 // eastl map vocabulary for 0x006af080, with the signatures the original template instantiates.
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace mig_006af080 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
@@ -671,7 +668,7 @@ __declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& 
 __declspec(noinline) eastl::rbtree_node_base* Map::DoInsertValueImpl(eastl::rbtree_node_base* pNodeParent, const Pair& value, bool bForceToLeft)
 {
     const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
-    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    ValueNode* const pNodeNew = (ValueNode*)operator new[](sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
     if (&pNodeNew->mValue)
         new (&pNodeNew->mValue) Pair(value);
     RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
@@ -729,8 +726,8 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47380
 extern char g_MutexLockArg_01409448;    // 0x01409448, the argument every Mutex::Lock call here passes
 struct AsyncLock_6af150 {
-    Mutex2* mpMutex;
-    __forceinline AsyncLock_6af150(Mutex2* m) : mpMutex(m) { mpMutex->Lock(&g_MutexLockArg_01409448); }
+    EA::Thread::Mutex* mpMutex;
+    __forceinline AsyncLock_6af150(EA::Thread::Mutex* m) : mpMutex(m) { mpMutex->Lock(*(const unsigned int*)&g_MutexLockArg_01409448); }
     __forceinline ~AsyncLock_6af150() { mpMutex->Unlock(); }
 };
 struct AsyncRequestPtr_6af150 {
@@ -742,7 +739,7 @@ struct AsyncRequestPtr_6af150 {
 // @ 0x006af150
 char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* ctorArg)
 {
-    AsyncLock_6af150 lock((Mutex2*)((char*)self + 0x10));
+    AsyncLock_6af150 lock((EA::Thread::Mutex*)((char*)self + 0x10));
     AsyncRequestPtr_6af150 request(new("Resource/Async", 0, 0, 0, 0) AsyncRequest_6af150(ctorArg));
     AsyncRequest_6af150*& slot = *(AsyncRequest_6af150**)((AsyncMap_6af150*)((char*)self + 0x40))->FindOrEmplace(key);
     AsyncRequest_6af150* p = request.mpObj;

@@ -42,7 +42,7 @@ extern "C" __declspec(dllimport) int _getdrive(void);
 typedef unsigned int uint32;
 namespace EA {
 namespace IO {
-void SplitPathPtrs(const wchar_t* path, const wchar_t** pDir, const wchar_t** pName, const wchar_t** pExt);
+}} void SplitPathPtrs(const wchar_t* path, const wchar_t** pDir, const wchar_t** pName, const wchar_t** pExt); namespace EA { namespace IO { using ::SplitPathPtrs;
 }
 }
 namespace EA {

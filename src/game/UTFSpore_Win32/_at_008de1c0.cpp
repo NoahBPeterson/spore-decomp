@@ -12,3 +12,6 @@ void FUN_008de1c0(int a, V_008de1c0* p)
 {
     p->F2(a, g_1436abc, 1);
 }
+
+// Globals this file owns
+char g_1436abc[] = "Resource/Mgr";   // 0x01436abc

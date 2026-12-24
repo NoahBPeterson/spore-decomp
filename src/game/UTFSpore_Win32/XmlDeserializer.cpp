@@ -43,7 +43,7 @@ struct PropInfo;
 struct SerItem;
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
     void Reset(void*);  // 0x00928c40
 }; } }
@@ -94,7 +94,7 @@ struct ImageBinder {                                        // cSPUIImageToTextu
     virtual void Bind(void* desc, int kind, void* key);    // +0x10
     virtual void End();                                    // +0x14
 };
-struct DeserializeHelper {
+struct cSPUIDeserializeHelper {
     IStream* mpStream;                      // +0x000
     SerCollection* mpOutput;                // +0x004
     ObjectList mObjects;                    // +0x008 (fixed_vector<AutoRefCount<IUnknown32>,128>)
@@ -105,8 +105,8 @@ struct DeserializeHelper {
     ImageBinder mImageBinder;               // +0x264
     char mTail[0x270 - 0x268];                // retail size is 0x270
 
-    DeserializeHelper(IStream* stream, void* output);       // @ 0x82C770 (second argument is not the output collection pointer)
-    ~DeserializeHelper();                                   // @ 0x82C550
+    cSPUIDeserializeHelper(IStream* stream, void* output);       // @ 0x82C770 (second argument is not the output collection pointer)
+    ~cSPUIDeserializeHelper();                                   // @ 0x82C550
     bool ProcessStream();                                   // @ 0x82CD30
     bool ProcessProperty(SerDesc* desc);                    // @ 0x82B310
 };
@@ -223,7 +223,7 @@ class XmlReaderState { public:
     void  Splice(void* param_2);
 
     bool ReadObjectArray(int param_2);                                  // 0x99a4c0
-    bool ReadStructArray(int* param_2, unsigned param_3);               // 0x99a7c0
+    bool ReadStructArray(int *param_2, unsigned int param_3);               // 0x99a7c0
     bool ParsePropertyValue(double* param_2, unsigned param_3, wchar_t* param_4);  // 0x99aa20
     bool ReadPropertyValueArray(void* param_2);                         // 0x99ac80
 
@@ -354,7 +354,7 @@ struct RefObj {
   virtual void Release();
 };
 struct S962100b { };        // eastl hash_map<unsigned,AutoRefCount<...>>::operator[]
-struct S693230 { void f(void*, unsigned); }; // hashtable bucket dealloc/copy helper
+struct VMHash { void f(void **, unsigned int); }; // hashtable bucket dealloc/copy helper
 struct S620230b { void f(); };               // intrusive_list_base::~intrusive_list_base
 struct S928dc0 { void f(); };                // allocator reset
 struct S928cd0 {
@@ -522,7 +522,7 @@ struct XmlReaderState_s0099_afe0 {
 static inline void ReleaseTemp(StackAlloc* a, char* p)
 {
   if (p > a->blk && p < a->blkEnd) { a->objBegin = p; a->objEnd = p; }
-  else ((EA::Allocator::StackAllocator_s0092_8b00*)a)->Reset(p);
+  else ((EA::Allocator::LinearAllocator*)a)->Reset(p);
 }
 struct IStreamX {
 virtual void v0();
@@ -554,7 +554,7 @@ uint32_t cSPUIDeserializer::Read(IStream* stream, int a1, void* output, int a3, 
     uint32_t magic = 0;
     if (stream->Read(&magic, 4) == 4 && magic == 0xE3FE3FB8) {
         stream->SetPosition(pos, 0);
-        DeserializeHelper helper(stream, output);       // 0x274 bytes on the stack
+        cSPUIDeserializeHelper helper(stream, output);       // 0x274 bytes on the stack
         if (!helper.ProcessStream())
             return 0x2FC50006;
         return 0;
@@ -765,7 +765,7 @@ void* XmlReaderState::StrDup(const wchar_t* s)
     EA::Allocator::StackAllocator* a = (EA::Allocator::StackAllocator*)((char*)this + 4);
     char* dst;
     if ((int)((int)a->mpCurrentBlockEnd - (int)size - (int)a->mpCurrentObjectBegin) < 0 &&
-        !((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock((int)size)) {
+        !((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock((int)size)) {
         dst = 0;
     } else {
         dst = a->mpCurrentObjectBegin;
@@ -1048,7 +1048,7 @@ LazyReference* XmlReaderState_s0099_afe0::CreateLazyReference(SerItem* base, Pro
   LazyReference* obj;
   do {
     if ((int)(pool->blkEnd - pool->objBegin - 0x38) >= 0 ||
-        ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x38)) {
+        ((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(0x38)) {
       char* mem = pool->objBegin;
       pool->objBegin = mem + 0x38;
       pool->objEnd = mem + 0x38;
@@ -1071,7 +1071,7 @@ LazyReference* XmlReaderState_s0099_afe0::CreateLazyReference(SerItem* base, Pro
     unsigned bytes = count * 4;
     unsigned rounded = (bytes + 7) & ~7u;
     if ((int)(pool->blkEnd - pool->objBegin - rounded) < 0) {
-      if (!((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(rounded)) {
+      if (!((EA::Allocator::LinearAllocator*)pool)->AllocateNewBlock(rounded)) {
         obj->ids = 0;
         return obj;
       }
@@ -1181,7 +1181,7 @@ void S99b5e0::f()
   char* self = (char*)this;
   char* ht = self + 0x64;
   *(int*)self = (int)g_1446c44;
-  ((S693230*)ht)->f(*(void**)(ht + 4), *(unsigned*)(ht + 8));
+  ((VMHash*)ht)->f((void **)(*(void**)(ht + 4)), *(unsigned*)(ht + 8));
   *(int*)(ht + 0xc) = 0;
   if (*(unsigned*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   ((S620230b*)(self + 0x5c))->f();

@@ -4,6 +4,10 @@
 #include <intrin.h>
 #include <stddef.h>
 #include "types.h"
+void operator delete[](void*);
+extern unsigned int g_softStateUpdated;
+extern "C" char g_13ec47c[];
+void * BuildStateLookupShader(unsigned int);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -416,7 +420,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_fixup(ArenaSectionSubReferences* section, Ar
 uint32 __cdecl rw_ArenaSectionManifest_Fixup(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);  // 0x011e52b0
 uint32 __cdecl rw_ArenaSectionAtoms_serialize(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena); // 0x011e5610
 uint32 __cdecl rw_ArenaSectionAtoms_Fixup(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);     // 0x011e4d70
-Arena_s011e4a20* __cdecl FUN_011e4970(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);                 // 0x011e4970
+Arena_s011e4a20* __cdecl Arena_FUN_011e4970(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);                 // 0x011e4970
 Arena_s011e4a20* __cdecl FUN_011e4670(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);                 // 0x011e4670
 void   __cdecl FUN_011e4680(ArenaSection_s011e4a20* section, uint32 param, Arena_s011e4a20* arena);   // 0x011e4680
 void __cdecl rw_section_manifest_walk(ArenaSection_s011e4a20* section, uint32 param, Arena_s011e4a20* arena);  // 0x011e5170
@@ -440,7 +444,7 @@ void __cdecl rw_register_section_fixups(void)
 void __cdecl rw_register_section_writers(void)
 {
     ArenaTypeReg* type = FUN_011e22c0(0x10004);
-    type->getDescriptor = FUN_011e4970;
+    type->getDescriptor = Arena_FUN_011e4970;
     type->write = rw_section_manifest_walk;
     type = FUN_011e22c0(0x10005);
     type->getDescriptor = rw_section_types_advance;
@@ -950,9 +954,7 @@ struct SYSTEM_INFO
 #define EXCEPTION_EXECUTE_HANDLER 1
 
 void* FUN_006abeb0(unsigned int);                    // 0x006abeb0  thread-record allocator
-void  operator_del(void*);                           // 0x00f47380
 
-extern "C" char g_13ec47c[];
 extern "C" char g_16f4eb0[];   // 0x016f4eb0, table of thread records (stride 0x64)
 extern "C" char g_16f5b30[];   // 0x016f5b30, end of the table
 extern "C" char g_16f5b40[];   // 0x016f5b40, 0x20 lock words
@@ -1007,7 +1009,7 @@ struct Semaphore
     __declspec(noinline) Semaphore* ctor0(int a, char b);   // 0x011ed5d0
 };
 
-// A spawned thread's control block (returned by the allocator, owned by ThreadObj::mRecord).
+// A spawned thread's control block (returned by the allocator, owned by ThreadStarter::mRecord).
 struct ThreadRecord
 {
     void*        mHandle;       // +0x00  OS thread handle
@@ -1022,7 +1024,7 @@ struct ThreadRecord
     char         mName[0x40];   // +0x24  name buffer (terminator at +0x63)
 };
 
-// The descriptor a caller passes to ThreadObj::createThread.
+// The descriptor a caller passes to ThreadStarter::createThread.
 struct ThreadDesc
 {
     int         mField00;     // +0x00
@@ -1036,7 +1038,7 @@ struct ThreadDesc
 // The scheduler condition object: a count @+0, waiter count @+4, spin count @+8,
 // two semaphores @+0xc/@+0x1c, an embedded Mutex @+0x2c, and a thread table
 // (32 handles @+0x0, its critical section @+0x80).
-struct ThreadObj
+struct ThreadStarter
 {
     ThreadRecord* mField0;    // +0x00  the thread record this object owns
     int   mField4;            // +0x04
@@ -1044,7 +1046,7 @@ struct ThreadObj
     char  pad0C[0x80 - 0x0c]; // +0x0c .. +0x7f
     char  mCrit[0x18];        // +0x80
 
-    __declspec(noinline) ThreadObj* ctor(int a, char b);          // 0x011ec390
+    __declspec(noinline) ThreadStarter* ctor(int a, char b);          // 0x011ec390
     __declspec(noinline) char ctorStream(const char* name);       // 0x011ec2f0
     __declspec(noinline) void threadCleanup(char force);          // 0x011ec5d0
     __declspec(noinline) void threadAdd(void* handle, char add);  // 0x011ec650
@@ -1054,10 +1056,10 @@ struct ThreadObj
     __declspec(noinline) void* createThread(int ctx, int arg, ThreadDesc* desc, int start);  // 0x011ecc20
 };
 
-extern ThreadObj g_016f4e18;                         // 0x016f4e18
+extern ThreadStarter g_016f4e18;                         // 0x016f4e18
 
 // @ 0x011ec5d0
-void ThreadObj::threadCleanup(char force)
+void ThreadStarter::threadCleanup(char force)
 {
     void* cs = (char*)this + 0x80;
     EnterCriticalSection(cs);
@@ -1077,7 +1079,7 @@ void ThreadObj::threadCleanup(char force)
 }
 
 // @ 0x011ec650
-void ThreadObj::threadAdd(void* handle, char add)
+void ThreadStarter::threadAdd(void* handle, char add)
 {
     if (!handle) return;
     EnterCriticalSection((void*)((char*)this + 0x80));
@@ -1154,7 +1156,7 @@ __declspec(noinline) void f_011ec750(void* p, char c)
 }
 
 // @ 0x011ec7e0
-void f_011ec7e0(unsigned long* p)
+void ThreadSleep(unsigned long* p)
 {
     SleepEx(*p, 1);
 }
@@ -1172,7 +1174,7 @@ int* __fastcall f_011ec800(int* p)
 int* __fastcall f_011ec830(int* p) { *p = 0; return p; }
 
 // @ 0x011ec840
-char ThreadObj::setPriority(int prio)
+char ThreadStarter::setPriority(int prio)
 {
     if (mField0 != 0) {
         bool ok = SetThreadPriority(*(void**)mField0, prio) != 0;
@@ -1194,7 +1196,7 @@ char ThreadObj::setPriority(int prio)
 // @ 0x011ec8c0
 // Set the thread name: copy the requested name into the thread record and, if the thread is running,
 // hand it to the debugger with the usual SetThreadName exception (ignored when no debugger is attached).
-void ThreadObj::setName(const char* name)
+void ThreadStarter::setName(const char* name)
 {
     if (mField0 != 0 && name != 0)
     {
@@ -1222,7 +1224,7 @@ void ThreadObj::setName(const char* name)
 // Pick the processor for this thread: initialise the processor-count word from
 // GetSystemInfo on first use, map the requested index (negative wraps to 0x20) into it,
 // and hand it to SetThreadIdealProcessor.
-void ThreadObj::setIdealProcessor(int value)
+void ThreadStarter::setIdealProcessor(int value)
 {
     if (mField0 == 0) return;
     if (g_016f5bc4 & 1)
@@ -1291,7 +1293,7 @@ void f_011eca90(int* p)
     if (p != 0)
     {
         if (*p != 0) CloseHandle((void*)*p);
-        operator_del(p);
+        operator delete[](p);
     }
 }
 
@@ -1380,7 +1382,7 @@ __forceinline void ReleaseRecord(ThreadRecord* record)
 // Create the render thread: release the previous record, take a refcounted record, fill
 // in its start routine/arguments, spawn it with _beginthreadex, then set the thread
 // name, priority and processor from the descriptor before resuming it.
-void* ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int start)
+void* ThreadStarter::createThread(int ctx, int arg, ThreadDesc* desc, int start)
 {
     ThreadRecord* const old = mField0;
     if (old != 0 && _InterlockedDecrement(&old->mRefCount) == 0)
@@ -1555,7 +1557,6 @@ uint* rw::core::stdc::Memset32(uint* dst, uint value, uint size)
     return dst;
 }
 
-char* BuildStateLookupShader(char* p);                                // 0x011fa000
 ushort MapShaderHandle(void* arena, ushort h);                        // 0x011f42c0
 extern "C" void __cdecl EmbeddedState_Fixup(void* a, char* b);        // 0x011f2e10
 
@@ -1573,7 +1574,7 @@ struct EmbeddedArena {
 void EmbeddedStateFixup(char* state, void* arena)
 {
     if (*(void**)(state + 0x18) != 0) {
-        *(void**)(state + 0x18) = BuildStateLookupShader(*(char**)(state + 0x18));
+        *(void**)(state + 0x18) = BuildStateLookupShader((unsigned int)(*(char**)(state + 0x18)));
     }
     uint flags = *(uint*)(state + 8);
     char* p = (char*)(((uint)(state + 0x2b)) & 0xfffffff0u);
@@ -1661,7 +1662,6 @@ struct ShaderBlock
 
 extern "C" void __fastcall EmbeddedState_DestroyShader(void* p);   // 0x011f3130
 
-extern uint  g_softStateUpdated;        // 0x016f9110
 extern uint  g_shaderDataDirty[];       // 0x016f89f8  one bit per shader constant
 extern void* g_shaderData[];            // 0x016f65a8  current values of each shader constant
 
@@ -1694,7 +1694,7 @@ void __fastcall EmbeddedStateCleanupShaders(char* state)
                 p += block->m_offset;
                 if (g_shaderData[block->m_handle] == p) {
                     g_shaderData[block->m_handle] = 0;
-                    g_softStateUpdated |= 8;
+                    reinterpret_cast<uint&>(g_softStateUpdated) |= 8;
                     SetDirtyBit(g_shaderDataDirty, block->m_handle);
                 }
                 p += block->m_size;
@@ -1705,3 +1705,14 @@ void __fastcall EmbeddedStateCleanupShaders(char* state)
         }
     }
 }
+
+// Globals this file owns
+int g_015d0694 = -2;   // 0x015d0694
+void* g_atomListHead;   // 0x016f4af4
+ThreadStarter g_016f4e18;   // 0x016f4e18
+int g_016f5b38;   // 0x016f5b38
+long g_016f5bc0;   // 0x016f5bc0
+int g_016f5bc4;   // 0x016f5bc4
+extern "C" char g_16f4eb0[3200] = {0};   // 0x016f4eb0
+extern "C" char g_16f5b30[8] = {0};   // 0x016f5b30
+extern "C" char g_16f5b40[128] = {0};   // 0x016f5b40

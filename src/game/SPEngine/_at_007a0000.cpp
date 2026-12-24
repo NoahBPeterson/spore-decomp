@@ -642,7 +642,7 @@ struct GlyphVec {
 // ---- items of slice s007a7d50 end
 
 // ---- items of slice s007a8a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_0067dd60();
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 struct TextureItemVector {
     int** mpBegin;               // +0x00
     int** mpEnd;                 // +0x04
@@ -676,17 +676,17 @@ struct TextureListOwner {
 extern "C" char g_15d07b0[];                         // buffer allocator argument 0x015d07b0
 extern "C" void* __cdecl FUN_00762c60(void* alloc, int a, int b, int c, int d, void* e); // 0x00762c60
 struct LockedData_s007a4910 { unsigned short* mpData; int pad[2]; };
-struct IndexBuffer_s007a4910 {
+struct IBuf {
     LockedData_s007a4910* Lock(unsigned flags, LockedData_s007a4910& locked); // 0x011f4f20
 };
-struct cStaticBuffer_s007a4910 {
+struct Ext {
     char pad0[8];
     int mCapVerts;            // +0x08
     char pad0c[4];
     int mUsedVerts;           // +0x10
     char pad14[0x24 - 0x14];
     int mCapIndices;          // +0x24
-    IndexBuffer_s007a4910* mpIndexBuf;  // +0x28
+    IBuf* mpIndexBuf;  // +0x28
     int mUsedIndices;         // +0x2c
     int mField30;             // +0x30
     LockedData_s007a4910 mLocked;       // +0x34
@@ -699,9 +699,9 @@ struct cStaticBuffer_s007a4910 {
 // ---- items of slice s007a4910 end
 
 // @ 0x007a4910
-bool cStaticBuffer_s007a4910::Reserve(unsigned nVerts, unsigned* pA, unsigned* pB, int nIndices, unsigned short** ppIndices)
+bool Ext::Reserve(unsigned nVerts, unsigned* pA, unsigned* pB, int nIndices, unsigned short** ppIndices)
 {
-    cStaticBuffer_s007a4910* s = (cStaticBuffer_s007a4910*)gStaticBufferDraw;
+    Ext* s = (Ext*)gStaticBufferDraw;
     LockedData_s007a4910* pLocked = &s->mLocked;
     if ((int)nVerts > 0x7fff || nIndices > 0x10000)
         return false;
@@ -710,7 +710,7 @@ bool cStaticBuffer_s007a4910::Reserve(unsigned nVerts, unsigned* pA, unsigned* p
     GetVertexBuffer(nVerts, pA, pB);
     if (!s->mpIndexBuf) {
         s->mCapIndices = nIndices;
-        s->mpIndexBuf = (IndexBuffer_s007a4910*)FUN_00762c60(g_15d07b0, nIndices / 3, nIndices, 8, 4, 0);
+        s->mpIndexBuf = (IBuf*)FUN_00762c60(g_15d07b0, nIndices / 3, nIndices, 8, 4, 0);
         s->mUsedIndices = 0;
         s->mField30 = 0;
         if (!s->mpIndexBuf->Lock(6, *pLocked))
@@ -905,7 +905,7 @@ unsigned int SP::cTextRenderer_s007a9280::CreateGlyphCacheTexture(void* p)
 {
     *(int*)((char*)p + 0x44) = 3;
 
-    void* mgr = FUN_0067dd60();
+    void* mgr = SP::TextureManager();
     unsigned int seed = (unsigned int)(*(unsigned char*)0x01634c78) | 0x40222900u;
     unsigned int h = EA::Hash::FNV1_String8("GlyphCache", 0x811c9dc5, 1);
     int param48 = *(int*)((char*)p + 0x48);
@@ -926,7 +926,7 @@ unsigned int SP::cTextRenderer_s007a9280::CreateGlyphCacheTexture(void* p)
     }
 
     if (((*(unsigned char*)((char*)tex + 4)) & 1) == 0) {
-        void* mgr2 = FUN_0067dd60();
+        void* mgr2 = SP::TextureManager();
         ((void(__thiscall*)(void*, void*))((void**)mgr2)[0x34 / 4])(mgr2, (void*)tex);
     }
 

@@ -37,6 +37,14 @@ using SP::cSpeciesProfile;
 #include "SP/cSPCreatureBase.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
+namespace SP { namespace Achievements { void* GetController(); } }
+extern float kFloat100;
+namespace SP { void* TribeRelationshipManager(); }
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
+struct FixedPool { void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int); };
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }
+extern "C" float g_fHalf;
 using SP::cGameNounManager;
 using SP::cSPUIEventLog;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
@@ -83,7 +91,7 @@ struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-int FUN_00921340(unsigned int);  // 0x00921340
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }  // 0x00921340
 void RefreshUITooltips();  // 0x00b6c280
 using SP::cString;
 using rw::math::vpu::Vector3;
@@ -423,7 +431,7 @@ void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
 extern "C" void SetWindowImage_00807bb0(void* pWindow, int32_t nImage) throw(...);     // 0x00807bb0
-extern "C" int32_t FUN_00806230(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC) throw(...); // 0x00806230
+extern "C" int32_t CreateImageFromResource2(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC) throw(...); // 0x00806230
 extern "C" void __fastcall FUN_00c0b950(void* pAvatar) throw(...);   // 0x00c0b950
 void FUN_00d49450(void* pA);
 extern "C" void SetCreatureDisplayMode() throw(...);
@@ -452,10 +460,9 @@ struct cCreatureModeTuning {
     uint8_t mPad000[0xb4];
     void* mpProperties;
 };
-extern cCreatureModeTuning* g_CreatureModeStrategy; // 0x0169e294
 static inline void* CreatureTuningProperties()
 {
-    void* properties = g_CreatureModeStrategy->mpProperties;
+    void* properties = (*(cCreatureModeTuning**)&SP::g_CreatureModeStrategy)->mpProperties;
     // Finish the singleton lookup before the output-address setup.
     _ReadWriteBarrier();
     return properties;
@@ -498,8 +505,6 @@ struct cMessageServer {
 namespace SP {
 struct cFixedPoolHead {
     void*    mpHead;                                         // +0x00
-    void init(void* memory, uint32_t blockSize, uint32_t blockCount,
-              uint32_t alignment, uint32_t flags);           // 0x00921260
 };
 struct cFixedPoolBase : cFixedPoolHead {
     uint32_t mPad04[5];                                      // +0x04
@@ -1055,7 +1060,6 @@ struct cPosseUIState_s00d2aec0 {
     uint8_t pad00[0xdc];
     uint8_t mVisibleFlag;                                               // +0xdc
 };
-extern cPosseUIState_s00d2aec0* g_pPosseUIState;                        // 0x0169e294
 
 struct cCreatureDisplayStrategyA_s00d2aec0 {
     uint8_t pad00[0x58];
@@ -1071,7 +1075,6 @@ struct cTriggerMgrState_s00d2aec0 {
     uint8_t pad00[0x2c];
     int32_t mState;                                                     // +0x2c
 };
-cTriggerMgrState_s00d2aec0* FUN_00b3d4d0();                             // 0x00b3d4d0
 struct IToggleWindow_s00d2aec0 {
     virtual void V00(); virtual void V04();
     virtual void Show(int animate);                                     // +0x08
@@ -1155,10 +1158,8 @@ struct cPosseSimulator_s00d2aec0 {
     static cPosseSimulator_s00d2aec0* Instance();                       // 0x00d539d0
     uint32_t GetMemberCount();                                          // 0x00d52e10
 };
-void* FUN_009512c0_s00d2aec0();                                         // 0x009512c0
 void* FUN_009512d0_s00d2aec0(int size, int align, const char* pName, void* pAlloc); // 0x009512d0
 extern "C" const char g_0147a458[];                                     // 0x0147a458
-extern "C" const float g_013ec4d0;                                      // 0x013ec4d0
 struct cCreatureDisplayStrategyE_s00d2aec0 {
     uint8_t pad00[0x5c];
     cSPUIPosse_s00d2aec0* mpPosse;                                      // +0x5c
@@ -1185,14 +1186,12 @@ struct cAchievementsController_s00d2b5f0 {
     bool HasAchievement(uint32_t id);                               // 0x006766f0
     void AutoTest(uint32_t id, int value);                          // 0x00676e90
 };
-cAchievementsController_s00d2b5f0* GetAchievementsController_s00d2b5f0();  // 0x00675250
 struct ITerrainSphere_s00d2b5f0 {
     int32_t GetSurfaceKind();                                       // 0x00c75420
 };
 struct cNounManagerTerrain_s00d2b5f0 {
     ITerrainSphere_s00d2b5f0* GetCurrentTerrainSphere();            // 0x00f67d90
 };
-cNounManagerTerrain_s00d2b5f0* GetNounManagerTerrain_s00d2b5f0();   // 0x00b3d300
 
 struct cPosseMessage_s00d2b8c0 {
     uint8_t pad00[8];
@@ -1240,9 +1239,7 @@ struct cSPUILayoutFull_s00d2bac0 {
     bool Init(const wchar_t* pName, uint32_t a, int b, uint32_t c); // 0x00812160
     cUIWindow_s00d2aec0* FindWindowByIDPair(uint32_t id, int a);    // 0x008105b0
 };
-void* FUN_00f473a0(int size, const char* pTag, int a, int b, int c, int d);  // 0x00f473a0
 Vec4_s00d2aec0* SPUIHelpers_GetMainWindowArea(Vec4_s00d2aec0* pOut); // 0x00805ea0
-extern const float g_01471064;                                      // 0x01471064
 struct cTimerBarFull_s00d2bac0 {
     uint8_t          mVisible;                                      // +0x00
     uint8_t          pad01[3];
@@ -1271,7 +1268,7 @@ struct cCreatureTimerBar_s00d2bc60 {
 // @ 0x00d2b5f0
 void AwardCreatureAchievements()
 {
-    cAchievementsController_s00d2b5f0* ctrl = GetAchievementsController_s00d2b5f0();
+    cAchievementsController_s00d2b5f0* ctrl = ((cAchievementsController_s00d2b5f0 *)SP::Achievements::GetController());
     ctrl->AwardAchievement(0x8f5e1285u);
     if (ctrl->HasAchievement(0x6e36e67fu))
         ctrl->AwardAchievement(0x6e36e67fu);
@@ -1282,7 +1279,7 @@ void AwardCreatureAchievements()
     if (ctrl->HasAchievement(0x838a3cf4u))
         ctrl->AwardAchievement(0x838a3cf4u);
     ctrl->AutoTest(0x8baf77deu, 1);
-    if (GetNounManagerTerrain_s00d2b5f0()->GetCurrentTerrainSphere()->GetSurfaceKind() == 2)
+    if (((cNounManagerTerrain_s00d2b5f0 *)SP::NounManager())->GetCurrentTerrainSphere()->GetSurfaceKind() == 2)
         ctrl->AwardAchievement(0x24545cdfu);
 }
 
@@ -1302,7 +1299,7 @@ void cCreatureDisplayStrategyA_s00d2aec0::SetPosseWindowState(uint32_t id, bool 
         return;
     w->SetSelected(true, visible);
     if (id == 0x6455b55u)
-        g_pPosseUIState->mVisibleFlag = (uint8_t)visible;
+        (*(cPosseUIState_s00d2aec0**)&SP::g_CreatureModeStrategy)->mVisibleFlag = (uint8_t)visible;
 }
 
 // @ 0x00d2b720
@@ -1310,7 +1307,7 @@ void cCreatureDisplayStrategyC_s00d2aec0::UpdateTimerVisibility(cTimerVisTarget_
 {
     if (pTarget->mSuppressed == 0)
     {
-        cTriggerMgrState_s00d2aec0* pTrig = FUN_00b3d4d0();
+        cTriggerMgrState_s00d2aec0* pTrig = ((cTriggerMgrState_s00d2aec0 *)SP::TribeRelationshipManager());
         if (pTrig->mState != 1 && pTrig->mState != 2 && !FUN_00809970())
         {
             cSimBlob_s00d2aec0* pSim = &pTarget->mSim;
@@ -1391,7 +1388,7 @@ void cTimerBarFull_s00d2bac0::Init()
     if (mpLayout)
         return;
 
-    void* pMem = FUN_00f473a0(0x18, "Simulator", 0, 0, 0, 0);
+    void* pMem = operator new[](0x18, "Simulator", 0, 0, 0, 0);
     cSPUILayoutFull_s00d2bac0* pNew = pMem ? ((cSPUILayoutFull_s00d2bac0*)pMem)->ctor() : 0;
     cSPUILayoutFull_s00d2bac0* pOld = mpLayout;
     if (pNew != pOld)
@@ -1412,7 +1409,7 @@ void cTimerBarFull_s00d2bac0::Init()
     placement.x = height;
     Vec4_s00d2aec0 area;
     SPUIHelpers_GetMainWindowArea(&area);
-    placement.y = (area.z - area.x) * g_01471064 - height * g_01471064;
+    placement.y = (area.z - area.x) * g_fHalf - height * g_fHalf;
     placement.z = pRect->y;
     placement.w = placement.y + height;
     pWin->SetRect(&placement);
@@ -1438,7 +1435,7 @@ void cCreatureDisplayStrategyE_s00d2aec0::UpdatePosseItemGhosts()
             cPosseMemberObj_s00d2aec0* pMember = (cPosseMemberObj_s00d2aec0*)*it;
             cPosseItem_s00d2aec0* pItem = (cPosseItem_s00d2aec0*)mpPosse->FindItem(pMember);
             if (pItem)
-                pItem->SetGhostState(0x3d99162, pMember->mSim.NodeRatio() * g_013ec4d0, 1, 1);
+                pItem->SetGhostState(0x3d99162, pMember->mSim.NodeRatio() * kFloat100, 1, 1);
             ++it;
         } while (it != end);
     }
@@ -1446,7 +1443,7 @@ void cCreatureDisplayStrategyE_s00d2aec0::UpdatePosseItemGhosts()
     if (mpPosse->mItems.Size() >= cPosseSimulator_s00d2aec0::Instance()->GetMemberCount())
         return;
 
-    void* pMem = FUN_009512d0_s00d2aec0(0x14c, 4, g_0147a458, FUN_009512c0_s00d2aec0());
+    void* pMem = FUN_009512d0_s00d2aec0(0x14c, 4, g_0147a458, EA::UTFWin::GetDefaultAllocator());
     cPosseItem_s00d2aec0* pNew = pMem ? ((cPosseItem_s00d2aec0*)pMem)->Init((unsigned)g_15a5538) : 0;
     mpPosse->AddItem(pNew);
     mpPosse->SetSelectedItem((void*)1);
@@ -1585,7 +1582,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     SetWindowImage_00807bb0(pWindow, 1);
 
     void* pImage = nullptr;
-    if (FUN_00806230(pItemId, &pImage, 0, 0, 0) != 0)
+    if (CreateImageFromResource2(pItemId, &pImage, 0, 0, 0) != 0)
         SetWindowImage_00807bb0(pWindow, (int32_t)pImage);
 
     bool bFirst = ((SP::cSPCreatureBase*)((Simulator::cCreatureBase*)pAvatar))->IsCarnivore();
@@ -1682,7 +1679,6 @@ struct cPosseList_00d2c2e0 {
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual void SetActive(int32_t nActive);          // +0xc0
 };
-void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
 extern const char gPosseItemTag_00d2c2e0[];                                               // 0x01476a7c
 extern "C" uint8_t gPosseItemParam_00d2c2e0[];                                                // 0x015a552c
 
@@ -1698,7 +1694,7 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
 
     ((cStrategyHelper_00d2c2e0*)this)->FUN_00d2b8f0_this(0);
 
-    void* pMem = AllocAligned(sizeof(cPosseItem_00d2c2e0), 4, gPosseItemTag_00d2c2e0, (EA::Allocator::ICoreAllocator*)(FUN_009512c0_00d2c2e0()));
+    void* pMem = AllocAligned(sizeof(cPosseItem_00d2c2e0), 4, gPosseItemTag_00d2c2e0, (EA::Allocator::ICoreAllocator*)(EA::UTFWin::GetDefaultAllocator()));
     cPosseItem_00d2c2e0* pItemUI = pMem ? ((cPosseItem_00d2c2e0*)((::cSPUIPosseItem2_s00e2_5710*)pMem)->ctor((int)(pItem), (int)(gPosseItemParam_00d2c2e0))) : nullptr;
 
     ((cPosseList_00d2c2e0*)mpEventList)->AddItem(pItemUI);
@@ -1708,7 +1704,7 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
     key.typeID = 0x2f7d0004;
 
     cRefCounted* pImage = nullptr;
-    FUN_00806230(&key, (void**)&pImage, 0, -1, -1);
+    CreateImageFromResource2(&key, (void**)&pImage, 0, -1, -1);
     if (pImage != nullptr)
         pItemUI->SetImage(pImage, 0);
     if (pImage != nullptr)
@@ -2081,13 +2077,13 @@ SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
     uint8_t* nodes = mNodes;
-    allocator.init(nodes, sizeof(mNodes), 0x18, 4, 0);
+    ((FixedPool*)&allocator)->init(nodes, sizeof(mNodes), 0x18, 4, 0);
     allocator.mpPoolBegin = nodes;
     nodes += sizeof(mNodes);
     allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0x18;
     allocator.mpBucketBuffer = mBuckets;
-    uint32_t bucketCount = (uint32_t)FUN_00921340(8);
+    uint32_t bucketCount = (uint32_t)FixedHash::GetPrevBucketCount(8);
     Base(bucketCount, hash, &equal, &(&hash)[1], equal, &equal, &allocator);
   }
   {
@@ -2202,13 +2198,13 @@ SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
     uint8_t* nodes = mNodes;
-    allocator.init(nodes, sizeof(mNodes), 0xc, 4, 0);
+    ((FixedPool*)&allocator)->init(nodes, sizeof(mNodes), 0xc, 4, 0);
     allocator.mpPoolBegin = nodes;
     nodes += sizeof(mNodes);
     allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0xc;
     allocator.mpBucketBuffer = mBuckets;
-    uint32_t bucketCount = (uint32_t)FUN_00921340(0x11);
+    uint32_t bucketCount = (uint32_t)FixedHash::GetPrevBucketCount(0x11);
     Base(bucketCount, hash, &equal, &(&hash)[1], equal, &equal, &allocator);
   }
   {
@@ -2441,3 +2437,10 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
 
     FUN_010829f0((void*)param_2);
 }
+
+// Globals this file owns
+extern "C" const char g_0147a458[] = "UI/PosseItemGhostShell";   // 0x0147a458
+namespace SP {
+namespace DisplayTeardown_00d2cea0 {
+NounMap gDisplayNouns_0169dfe0;   // 0x0169dfe0
+}}

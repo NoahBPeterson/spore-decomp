@@ -14,15 +14,15 @@ void System_s0112_dad0::RemoveTimer() { m.FUN_0112d940(); }
 
 // @ 0x01133450
 extern GlobalObj* g_016e61a8;
-void FUN_01133450() { g_016e61a8->Method(); }
-// alias used by sdriver/ssysinit, same retail function as FUN_01133450
-void __cdecl Sub_1133450(void) { FUN_01133450(); }
+void AudioLock() { g_016e61a8->Method(); }
+// alias used by sdriver/ssysinit, same retail function as AudioLock
+void __cdecl Sub_1133450(void) { AudioLock(); }
 
 // @ 0x01133460
 extern GlobalObj* g_016e61a8;
-void FUN_01133460() { g_016e61a8->Method(); }
-// alias used by sdriver/ssysinit, same retail function as FUN_01133460
-void __cdecl Sub_1133460(void) { FUN_01133460(); }
+void AudioUnlock() { g_016e61a8->Method(); }
+// alias used by sdriver/ssysinit, same retail function as AudioUnlock
+void __cdecl Sub_1133460(void) { AudioUnlock(); }
 
 // @ 0x011402c0
 extern void (*g_016f16ec)();

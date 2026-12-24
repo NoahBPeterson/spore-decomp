@@ -137,7 +137,7 @@ extern "C" __declspec(dllimport) int   __stdcall UnDecorateSymbolName(const char
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-struct EStr {
+struct EAString {
     char* mpBegin;   // 0
     char* mpEnd;     // 4
     char* mpCap;     // 8
@@ -145,7 +145,7 @@ struct EStr {
     void StrAppend(const char* b, const char* e);     // 0x00455d60
 };
 int UndecorateName(const char* in, char* out, unsigned outSize, int flags); // 0x0091b840
-struct MapFile {
+struct DbgSection {
     u8    mOpened;          // 0x00
     u32   mKind;            // 0x04
     void* mpStream;         // 0x08
@@ -261,7 +261,7 @@ struct ExceptionHandlerWin32 {
     int GetExceptionString(char* buf, unsigned n);            // 0x0091d950
 };
 struct SymbolEngine {
-    virtual void s0();
+    virtual void s0() = 0;
     void* mHandle;       // +0x04
     unsigned mLo;        // +0x08
     unsigned mHi;        // +0x0c
@@ -675,7 +675,7 @@ int UndecorateName(const char* in, char* out, unsigned outSize, int flags)
 }
 
 // @ 0x0091ba90
-EStr* StrConcat3(EStr* out, EStr* pre, const char* mid, const char* suffix)
+EAString* StrConcat3(EAString* out, EAString* pre, const char* mid, const char* suffix)
 {
     (void)suffix;
     u32 nMid = (u32)strlen(mid);
@@ -738,7 +738,7 @@ struct ElfHeader64_0091bb00 {
     u16 mNameIndex;
 };
 // @ 0x0091bb00
-u8 MapFile::Parse(u8* buf)
+u8 DbgSection::Parse(u8* buf)
 {
     ElfHeader64_0091bb00* const header = (ElfHeader64_0091bb00*)buf;
     if (!((ElfStream_0091bb00*)mpStream)->SetPosition(0, 0))
@@ -791,7 +791,7 @@ struct MapRecord64_0091bc30 {
     u32 g, h;
     unsigned __int64 i, j;
 };
-u8 MapFile::ReadRecord(u8* dst)
+u8 DbgSection::ReadRecord(u8* dst)
 {
     if (mOpened == 0)
         return 0;
@@ -824,7 +824,7 @@ u8 MapFile::ReadRecord(u8* dst)
 }
 
 // @ 0x0091bce0
-u8 MapFile::CompareName(const char* other)
+u8 DbgSection::CompareName(const char* other)
 {
     char c;
     ((MapStream_0091bce0*)mpStream)->Read(&c, 1);
@@ -839,7 +839,7 @@ u8 MapFile::CompareName(const char* other)
 }
 
 // @ 0x0091bd40
-u8 MapFile::Open(void* source)
+u8 DbgSection::Open(void* source)
 {
     if (mOpened == 0) {
         mpStream = source;
@@ -849,7 +849,7 @@ u8 MapFile::Open(void* source)
 }
 
 // @ 0x0091bd70
-u8 MapFile::ReadSymbolBytes(int idx, u8* dst)
+u8 DbgSection::ReadSymbolBytes(int idx, u8* dst)
 {    int count = (mOpened != 0 && *(unsigned __int64*)&mBase38 != 0 && mStride != 0) ? (int)mCount : 0;
     if (idx < count) {
         if (((EA::IO::IStream*)mpStream)->SetPosition((long)(mBase38 + mStride * idx), EA::IO::kPositionTypeBegin)) {
@@ -860,7 +860,7 @@ u8 MapFile::ReadSymbolBytes(int idx, u8* dst)
 }
 
 // @ 0x0091bdd0
-u8 MapFile::FindByAddress(u8* dst, u32 addr)
+u8 DbgSection::FindByAddress(u8* dst, u32 addr)
 {
     if (mOpened == 0)
         return 0;

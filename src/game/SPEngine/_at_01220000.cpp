@@ -13,14 +13,14 @@ extern "C" char g_15d2dbc[];
 
 extern "C" int atexit(void (__cdecl*)());
 
-struct Singleton { void ctor(); };
+struct Singleton { void *InitLayoutWidget(); };
 
 // @ 0x01225310
 void FUN_01225310()
 {
     char pad[12];
     (void)pad;
-    ((Singleton*)g_15d2c60)->ctor();
+    ((Singleton*)g_15d2c60)->InitLayoutWidget();
     atexit((void (__cdecl*)())FUN_013bc9f0);
 }
 
@@ -29,7 +29,7 @@ void FUN_01225340()
 {
     char pad[12];
     (void)pad;
-    ((Singleton*)g_15d29c8)->ctor();
+    ((Singleton*)g_15d29c8)->InitLayoutWidget();
     atexit((void (__cdecl*)())FUN_013bca10);
 }
 
@@ -38,7 +38,7 @@ void FUN_01225370()
 {
     char pad[12];
     (void)pad;
-    ((Singleton*)g_15d2964)->ctor();
+    ((Singleton*)g_15d2964)->InitLayoutWidget();
     atexit((void (__cdecl*)())FUN_013bca30);
 }
 
@@ -48,3 +48,8 @@ void FUN_01226f30()
     *(uint32_t*)g_15d2dbc = 0;
     atexit((void (__cdecl*)())FUN_013bca50);
 }
+
+// Globals this file owns
+extern "C" char g_15d2964[52] = {0};   // 0x015d2964
+extern "C" char g_15d29c8[52] = {0};   // 0x015d29c8
+extern "C" char g_15d2c60[56] = {0};   // 0x015d2c60

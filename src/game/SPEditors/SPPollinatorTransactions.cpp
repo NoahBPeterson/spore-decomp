@@ -15,7 +15,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern wchar_t gEmptyString16[];   // 0x01667bac
-extern void* kVtbl13f1ab0[]; extern void* kVtbl140b5a0[]; extern void* kVtbl13ef094[];
+extern void* kVtbl13f1ab0[]; extern void* kVtbl140b5a0[]; extern "C" void* kRefCountBaseVtbl[];
 extern void* kVtbl13fc4d4[]; extern void* kVtbl13fc4d0[]; extern void* kVtbl13fc4cc[];
 extern void* kVtbl13fc52c[];
 #include <intrin.h>
@@ -64,6 +64,9 @@ using SP::Pollen::cAssetMetadata;
 #include "EA/Messaging/Server.h"
 #include "EA/Hash/HashString.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+namespace ImportRead { struct IStream_s005f_b430; }
+namespace ImportRead { struct ImportInfoData; }
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 namespace EA { namespace Messaging { class Server; }}
@@ -71,7 +74,7 @@ namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 int Vsnprintf8(char *, unsigned int, char const *, char *);
 using SP::Feed::FeedDescription;
 namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
-namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan {  } }
 struct PollinatorAssetMetadata_s0055_08c0 {  // defined in SPBake/SmallFunctions.cpp
     unsigned int GetSummary();  // 0x005508c0
 };
@@ -80,17 +83,11 @@ struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
 };
 namespace SP {
 namespace Pollen {
-struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    bool GetServerId(EA::ResourceMan::Key const&, unsigned __int64*, bool) const;  // 0x0054e530
-    void SetPending(unsigned __int64 id, bool pending);         // 0x54e7b0
-    bool IsPending(unsigned __int64 id) const;                  // 0x54e740
-    void SetAuthorB(unsigned id, unsigned __int64 value);       // 0x54e970
-    unsigned __int64 GetAuthorA(unsigned int id);               // 0x54e8f0
-}; } }
+ } }
 struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
     bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
 };
-struct O_00572620;
+struct CSpuiLayout;
 struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x005507a0
 };
@@ -103,14 +100,14 @@ struct S_00550800 {  // defined in SPBake/SmallFunctions.cpp
 struct S_00550820 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x00550820
 };
-struct cAssetMetadata_s0055_0a30 {  // defined in SPBake/SmallFunctions.cpp
+struct cAssetMetadata_s005f_9920 {  // defined in SPBake/SmallFunctions.cpp
     int GetTraitCount();  // 0x00550a30
 };
 struct cListenerSet {  // defined in SPEngine/_at_00613240.cpp
     bool contains(unsigned int);  // 0x00613860
 };
-struct P_00572620 {  // defined in SPGonzago/SmallFunctions.cpp
-    P_00572620& assign(O_00572620*);  // 0x00572620
+struct LayoutStreamRefOps {  // defined in SPGonzago/SmallFunctions.cpp
+    LayoutStreamRefOps& assign(CSpuiLayout*);  // 0x00572620
 };
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
@@ -124,30 +121,22 @@ struct cImportExportView {  // defined in SPEditors/SPThumbnailImportExport.cpp
 };
 namespace SP {
 namespace Pollen {
-struct cServerResponse_s0061_4050 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
-    wchar_t const* GetField(wchar_t const*);  // 0x00614e50
-}; } }
+ } }
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP { namespace Pollen {
-class PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-public:
-    wchar_t const* GetTag(unsigned int);  // 0x005509e0
-    unsigned int GetConsequenceTrait(unsigned int);  // 0x00550a60
-    void SetParentAssetID(unsigned __int64);  // 0x00551b60
-    void SetOriginalParentAssetID(unsigned __int64);  // 0x00551b80
-}; } }
+ } }
 namespace EA { namespace Allocator {
 struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
     bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
 }; } }
 namespace EA { namespace IO {
-struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetProperty(int, float);  // 0x0093bb40
+struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetResize(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct String8;
 extern "C" bool MapLookup(unsigned int, String8*) throw(...);  // 0x00621460
-namespace SP { namespace Pollen { class PollinatorAssetMetadata; } }
+namespace SP { namespace Pollen {  } }
 namespace SP { namespace Pollen { bool GetParentServerID(SP::Pollen::PollinatorAssetMetadata*, unsigned __int64*, unsigned __int64*); } }  // 0x00552080
 extern "C" bool FUN_006ad010(char*) throw(...);  // 0x006ad010
 struct CacheHolder;
@@ -166,13 +155,13 @@ void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 #pragma intrinsic(wcscmp)
 
 // ---- items of slice s00614f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* kVtbl13eb938[]; extern void* kVtbl13fc4e4[]; extern void* kVtbl13fc508[];
+extern "C" void* vtbl_cEditorResource[]; extern void* kVtbl13fc4e4[]; extern void* kVtbl13fc508[];
 typedef unsigned int size_type;
 typedef int off_type;
 typedef unsigned __int64 u64;
 struct XML_ParserStruct_s0061_4f20;
 typedef XML_ParserStruct_s0061_4f20* XML_Parser;
-inline void* operator new(unsigned int, void* p) { return p; }
+
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EASTL allocate)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; ResourceKey() : instanceID(0), typeID(0), groupID(0) {} };
 inline size_type CharStrlen(const wchar_t* s) {
@@ -181,7 +170,6 @@ inline size_type CharStrlen(const wchar_t* s) {
     return (size_type)(p - s);
 }
 template <typename T> inline const T& emin(const T& a, const T& b) { return (b < a) ? b : a; }
-void* MemCopy(void* d, const void* s, size_type n);   // 0x011e0744 (memcpy thunk)
 int StringCompare(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);  // 0x005e9260
 const wchar_t* RFindFirstNotOf(const wchar_t* pEnd, const wchar_t* pBegin, const wchar_t* pSet, const wchar_t* pSetEnd);  // 0x00549840
 struct string16 {
@@ -199,7 +187,7 @@ struct string16 {
         }
     }
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pResult) {
-        MemCopy(pResult, pFirst, (pLast - pFirst) * 2);
+        memcpy(pResult, pFirst, (pLast - pFirst) * 2);
         return pResult + (pLast - pFirst);
     }
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
@@ -314,7 +302,7 @@ public:
 };
 namespace SP {
 namespace Pollen {
-class cServerResponse_s0061_4f20 : public RefCountVBase, public EA::IO::IStream_s0061_4f20 {
+class cServerResponse_s0061_4050 : public RefCountVBase, public EA::IO::IStream_s0061_4f20 {
 public:
     int mnReturnCode;                 // +0xc (Code: 0 success, 1 failure, 2 error)
     StrMap mFieldDict;                // +0x10
@@ -345,8 +333,8 @@ public:
     int mParseStatus;                 // +0x58
     int mnBytesRead;                  // +0x5c
 
-    cServerResponse_s0061_4f20();                // 0x00615790
-    virtual ~cServerResponse_s0061_4f20();       // 0x00615380
+    cServerResponse_s0061_4050();                // 0x00615790
+    virtual ~cServerResponse_s0061_4050();       // 0x00615380
     virtual int AddRef();
     virtual int Release();
     virtual unsigned int GetType() const;
@@ -370,9 +358,11 @@ public:
     void DefaultEndTag(const wchar_t* tag);                              // 0x00615180
     void IDListElement();                                                // 0x00615520
     static void SetupDict();                                             // 0x006155f0
-    static void CharacterData(cServerResponse_s0061_4f20* self, const wchar_t* s, int len);  // 0x00614da0 (SP::Pollen::cServerResponse::CharacterData)
-    static void StartElement(cServerResponse_s0061_4f20* self, const wchar_t* name);  // 0x00614ed0 (SP::Pollen::cServerResponse::StartElement)
-    static void EndElementHandler(cServerResponse_s0061_4f20* self, const wchar_t* name);   // 0x00615330
+    static void CharacterData(cServerResponse_s0061_4050* self, const wchar_t* s, int len);  // 0x00614da0 (SP::Pollen::cServerResponse::CharacterData)
+    static void StartElement(cServerResponse_s0061_4050* self, const wchar_t* name);  // 0x00614ed0 (SP::Pollen::cServerResponse::StartElement)
+    static void EndElementHandler(cServerResponse_s0061_4050* self, const wchar_t* name);   // 0x00615330
+ public:  // defined in SPEditors/SPPollinatorServerResponse.cpp
+    wchar_t const* GetField(wchar_t const*);
 };
 }
 }
@@ -414,7 +404,7 @@ struct cTransactionBase {
     virtual ~cTransactionBase() {}
     virtual int AddRef();
     virtual int Release();
-    virtual bool HandleResult(int err, struct cHttpResult* r, struct cTransactionQueue_s0061_4f20* q);
+    virtual bool HandleResult(int err, struct cHttpResult* r, struct cTransactionQueue_s0061_4f20* q) = 0;
     int mnRefCount;
     cTransactionBase() : mnRefCount(0) {}
 };
@@ -423,7 +413,7 @@ struct cTransactionQueue_s0061_4f20 {
 };
 struct cHttpResult {
     char pad[0xf3c];
-    SP::Pollen::cServerResponse_s0061_4f20* mpResponse_unused;
+    SP::Pollen::cServerResponse_s0061_4050* mpResponse_unused;
 };
 void* AllocTransaction(unsigned size);   // 0x00615810 (operator new wrapper)
 struct cAssetUploadTransaction : cTransactionBase {
@@ -866,21 +856,10 @@ virtual int s20();
 virtual int s21();
     virtual IDb* FindDatabaseByKey(const ResourceKey_s0061_7130* key);                        // +0x58
 };
-struct cAssetDirectory_s0061_7130 {
-    bool GetServerId(const ResourceKey_s0061_7130* key, uint32_t* out, bool b);   // 0x0054e530
-    bool GetLocalKey(u64 id, ResourceKey_s0061_7130* out);      // 0x0054e460
-    void Fn54e7b0(uint32_t lo, uint32_t hi, int a);                    // 0x0054e7b0
-    void Fn54e8c0(uint32_t a, u64 t);                                  // 0x0054e8c0
-    u64 Fn54e8f0(uint32_t a);                                          // 0x0054e8f0
-    void Fn54eb10(const ResourceKey_s0061_7130* key, int a);                      // 0x0054eb10
-};
-struct cPollinatorDir_s0061_7130 { char pad[0x58]; cAssetDirectory_s0061_7130* mpAssetDirectory; };
+struct cPollinatorDir_s0061_7130 { char pad[0x58]; SP::Pollen::PollinatorAssetDirectory* mpAssetDirectory; };
 cPollinatorDir_s0061_7130* GetPollinatorDir_s0061_7130();     // 0x0067cb30
 struct cPollinatorNotify { virtual int s0(); virtual int Notify(uint32_t id, void* data); };
 cPollinatorNotify* GetPollinatorNotify();   // 0x0067cb30 (same object)
-struct cMeta {                          // SP::Pollen::cAssetMetadata (only RemoveFeedURI used)
-    bool RemoveFeedURI(const string8_s0061_7130* uri);     // 0x00551ff0
-};
 void CreateDownloadJob(IObj* pDb, void* pOwner, const ResourceKey_s0061_7130* pKey);   // 0x00616d60 (defined in s00614f20/s00616360)
 struct cHttpResult_s0061_7130 {
     char pad[0xf3c];
@@ -911,8 +890,8 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
     ObjPtr p;
     IResMgr* m = (IResMgr*)SP::ResourceManager();
     if (m->GetResource(&k, (void**)p.GetAddressOf(), 0, 0, 0, 0)) {
-        cMeta* meta = p.mp ? (cMeta*)p.mp->Cast(0x30bdee3) : 0;
-        if (meta->RemoveFeedURI(uri)) {
+        SP::Pollen::PollinatorAssetMetadata* meta = p.mp ? (SP::Pollen::PollinatorAssetMetadata*)p.mp->Cast(0x30bdee3) : 0;
+        if (meta->RemoveFeedURI(*(const SP::Pollen::PollenString8*)uri)) {
             *(ResourceKey_s0061_7130*)((char*)p.mp + 8) = k;
             void* area = SP_GetSaveArea(0x11ac19d);
             FUN_006ac0a0(10, (CacheHolder*)p.mp);
@@ -974,7 +953,7 @@ struct HTTPRequest {                    // EA::Internet::HTTPRequest (refcount a
 };
 struct StreamObj { StreamObj* Ctor(); };                       // 0x0093c430 (thiscall ctor)
 bool __cdecl CreateHTTPGetRequest(const char* url, void* stream, HTTPRequest** ppOut);   // 0x00944450
-struct HttpReqRef {
+namespace SP { struct HttpReqRef {
     HTTPRequest* mp;
     void Dtor();                                  // 0x0060d210 (out of line release)
     HTTPRequest** GetAddressOutOfLine();          // 0x0060d240
@@ -987,7 +966,7 @@ struct HttpReqRef {
         }
         return &mp;
     }
-};
+}; } using ::SP::HttpReqRef;
 struct cFeedGetTx {
     void** vtbl; int mnRef;
     string8_s0061_7130 mUri;                         // +8
@@ -1059,7 +1038,7 @@ virtual int s19();
     virtual bool AddFile(const char* field, void* data, const char* contentType, const char* fileName, int flags);   // +0x50
     virtual bool AddField(const char* field, const char* value);                                                    // +0x54
 };
-struct cImageRequest {                      // Graphics::GraphicsFactoryAsyncRequest
+struct cImageRequest {                      // Graphics::MemoryStreamOps
     cImageRequest* Ctor(int a, int b, const char* name);       // 0x0093c270
 };
 struct IDbStream { virtual int s0(); virtual int s1(); virtual int ReleaseSlot2(); virtual int s3(); virtual int s4(); virtual int s5(); virtual void* GetStream(); };
@@ -1080,7 +1059,6 @@ bool __cdecl CreateHTTPPostRequest(const char* url, void* body, void* image, HTT
 
 // ---- items of slice s00618150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char*);
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern char gEmptyString[];  // 0x01667bac (shared "" for char strings)
 #pragma intrinsic(memcpy)
 #pragma intrinsic(strlen)
@@ -1168,7 +1146,7 @@ struct basic_string_s0061_8150 {
 };
 }
 typedef eastl::basic_string_s0061_8150<char> string8_s0061_8150;
-namespace EA { namespace Internet { class HTTPRequest_s0061_96c0; } }
+namespace EA { namespace Internet { class UTFHTTPRequest; } }
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s0061_8150 {
@@ -1232,7 +1210,7 @@ class cYouTubeVideoUploadTransaction_s0061_8150 : public cITransaction_s0061_815
   uint32_t mVideoKey[3];         // +0x58
   string8_s0061_8150 mXMLRequest;           // +0x64
   virtual ~cYouTubeVideoUploadTransaction_s0061_8150();
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061b620
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061b620
 };
 }
 }
@@ -1288,7 +1266,7 @@ struct MultipartBody : HttpRequestBody {  // 0x48 bytes, ctor 0x00946dc0
 }
 namespace SP {
 namespace Pollen {
-struct AsyncRequest {  // Graphics::GraphicsFactoryAsyncRequest, 0x24 bytes
+struct AsyncRequest {  // Graphics::MemoryStreamOps, 0x24 bytes
   uint32_t pad[9];
   AsyncRequest(int a, int b, const char* typeName); // 0x0093c270
 };
@@ -1379,8 +1357,8 @@ struct CountedPtr_00618670 {
     }
   }
 };
-struct UploadRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
-  virtual ~UploadRequest();
+struct RetailHTTPRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
+  virtual ~RetailHTTPRequest();
   long mRefCount;  // +4
   uint32_t pad[0x2f4 / 4 - 2];
   uint32_t mHeaders[1];  // +0x2f4
@@ -1388,7 +1366,7 @@ struct UploadRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
   CountedPtr_00618670 mpBody;   // +0xd8c
   CountedPtr_00618670 mpAsync;  // +0xd90
   uint32_t mCallbackVtbl;  // +0xd94
-  UploadRequest();
+  RetailHTTPRequest();
   void SetMethod(int m);               // 0x009438c0
   void SetURL(const char* url);        // 0x00942f70
   void AddHeader(int id, const char* v);  // 0x00944db0 (on mHeaders)
@@ -1405,9 +1383,9 @@ struct UploadRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
 }
 namespace SP {
 namespace Pollen {
-struct HeaderMap {
-  void Add(int id, const char* v);  // 0x00944db0
-};
+}} namespace EA { namespace Internet { struct HeaderMap {
+  bool AddHeaderEntryFieldV(int id, char const *v);  // 0x00944db0
+}; }} namespace SP { namespace Pollen { using ::EA::Internet::HeaderMap;
 }
 }
 namespace SP {
@@ -1769,7 +1747,7 @@ bool CreateHTTPGetRequest(const char* url, void* stream, HTTPRequest_s0061_8150*
 namespace SP {
 namespace Pollen {
 struct HTTPRequestEx : HTTPRequest_s0061_8150 {
-  void SetProperty(string8_s0061_8150* name, void* value);  // 0x00944a10
+  void SetResize(string8_s0061_8150* name, void* value);  // 0x00944a10
 };
 }
 }
@@ -1831,9 +1809,6 @@ class cITransaction_s0061_9150 : public EA::RefCountVTemplate_s0061_9150<int> {
 }
 namespace SP {
 namespace Pollen {
-struct Key {
-  uint32_t a, b, c;
-};
 }
 }
 namespace SP {
@@ -1878,13 +1853,13 @@ namespace SP {
 namespace Pollen {
 class cSnapshotUploadTransaction_s0061_9150 : public cITransaction_s0061_9150 {
  public:
-  Key mKey;                          // +0x8
+  EA::ResourceMan::Key mKey;                          // +0x8
   string8_s0061_9150 mMyEmailAddress;           // +0x14
   string8_s0061_9150 mDestinationEmailAddress;  // +0x24
   string8_s0061_9150 mMessageText;              // +0x34
   string8_s0061_9150 mLocale;                   // +0x44
   virtual ~cSnapshotUploadTransaction_s0061_9150() {}
-  cSnapshotUploadTransaction_s0061_9150(const Key& key, const char* myEmail, const char* destEmail,
+  cSnapshotUploadTransaction_s0061_9150(const EA::ResourceMan::Key& key, const char* myEmail, const char* destEmail,
                              const char* message, const char* locale);
 };
 }
@@ -1912,11 +1887,11 @@ class cYouTubeVideoUploadTransaction_s0061_9150 : public cITransaction_s0061_915
   string8_s0061_9150 mAuthenticationToken;  // +0x28
   string8_s0061_9150 mDeveloperKey;         // +0x38
   string8_s0061_9150 mVideoFilename;        // +0x48
-  Key mVideoKey;                 // +0x58
+  EA::ResourceMan::Key mVideoKey;                 // +0x58
   string8_s0061_9150 mXMLRequest;           // +0x64
   virtual ~cYouTubeVideoUploadTransaction_s0061_9150() {}
   cYouTubeVideoUploadTransaction_s0061_9150(const char* username, const char* clientID, const char* authToken,
-                                 const char* devKey, const char* videoFilename, Key videoKey,
+                                 const char* devKey, const char* videoFilename, EA::ResourceMan::Key videoKey,
                                  const char* xmlRequest);
 };
 }
@@ -2087,10 +2062,10 @@ struct RequestHeaders {  // EA::Internet::HTTPHeaders
   bool AddHeaderEntry(const char* name, const string8_s0061_8150& value);      // 0x00944cb0
   bool AddHeaderEntry(HTTPHeaderField field, const string8_s0061_8150& value);  // 0x00944d50
 };
-class HTTPRequest_s0061_96c0 {
+class UTFHTTPRequest {
  public:
-  HTTPRequest_s0061_96c0();  // 0x009442e0
-  virtual ~HTTPRequest_s0061_96c0();
+  UTFHTTPRequest();  // 0x009442e0
+  virtual ~UTFHTTPRequest();
   int mRefCount;      // +4
   void AddRef() { _InterlockedIncrement((volatile long*)&mRefCount); }
   void Release() {
@@ -2108,23 +2083,23 @@ class HTTPRequest_s0061_96c0 {
   const void* mpCallbacks;                          // +0xd94
   void SetURL(const char* url);                              // 0x00942f70
   void SetMethod(HTTPMethod method);                         // 0x009438c0
-  bool SetField(const char* name, const char* value);        // 0x00944660
+  bool AddRequestParameter(const char* name, const char* value);        // 0x00944660
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
                                     struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
   static bool CreateHTTPPostRequest(const char* url, IHTTPPostBodyStream* body, SP::Pollen::AsyncRequest* responseStream,
-                                    HTTPRequest_s0061_96c0** ppRequest);  // 0x00945b20 (cdecl)
-  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, HTTPRequest_s0061_96c0** ppRequest);  // 0x00944450 (cdecl)
+                                    UTFHTTPRequest** ppRequest);  // 0x00945b20 (cdecl)
+  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, UTFHTTPRequest** ppRequest);  // 0x00944450 (cdecl)
 };
 }
 }
 namespace EA {
 namespace Internet {
 struct HTTPRequestRef {
-  HTTPRequest_s0061_96c0* p;
+  UTFHTTPRequest* p;
   HTTPRequestRef() : p(0) {}
   HTTPRequestRef* Reset() {
-    HTTPRequest_s0061_96c0* o = p;
+    UTFHTTPRequest* o = p;
     if (o) {
       p = 0;
       if (_InterlockedExchangeAdd((volatile long*)&o->mRefCount, -1) == 1) delete o;
@@ -2176,10 +2151,10 @@ namespace ResourceMan {
 }
 }
 namespace Graphics {
-class GraphicsFactoryAsyncRequest : public EA::RefCountVTemplate_s0061_96c0<int> {
+class MemoryStreamOps : public EA::RefCountVTemplate_s0061_96c0<int> {
  public:
-  GraphicsFactoryAsyncRequest(int a, int b, const char* name);  // 0x0093c270
-  void SetProperty(int id, float v);                             // 0x0093bb40
+  MemoryStreamOps(int a, int b, const char* name);  // 0x0093c270
+  void SetResize(int id, float v);                             // 0x0093bb40
   virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
   virtual void v8(); virtual void v9();
   virtual void Start(int a, int b);  // slot 10
@@ -2187,7 +2162,7 @@ class GraphicsFactoryAsyncRequest : public EA::RefCountVTemplate_s0061_96c0<int>
 }
 struct ResourceReadRequest {  // 0x008e2380 ctor / 0x008e2350 dtor
   uint32_t pad[9];
-  ResourceReadRequest(int a, Graphics::GraphicsFactoryAsyncRequest* gfar, const ResKey* key, bool f1, bool f2);  // 0x008e2380
+  ResourceReadRequest(int a, Graphics::MemoryStreamOps* gfar, const ResKey* key, bool f1, bool f2);  // 0x008e2380
   ~ResourceReadRequest();  // 0x008e2350
 };
 namespace SP {
@@ -2238,7 +2213,7 @@ class cModelUploadTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
   uint64_t mnNextAssetID;          // +0x20
   bool mbSlurp;                    // +0x28
   bool mbBound;                    // +0x29
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x006196c0 (SP::Pollen::cModelUploadTransaction::ConstructRequest)
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x006196c0 (SP::Pollen::cModelUploadTransaction::ConstructRequest)
 };
 }
 }
@@ -2510,17 +2485,17 @@ struct OpType_0061a970 {
   int v;
   OpType_0061a970(int x) : v(x) {}
 };
-class cFeedStateTransaction;
+struct AtomDocument_s005419c0;
 class cEditFeedTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
-  cFeedStateTransaction* mpFeed;  // +0x8
+  AtomDocument_s005419c0* mpFeed;  // +0x8
   OpType_0061a970 mOpType; // +0xc
   string8_s0061_a650 mFeedURI;        // +0x10
   string8_s0061_a650 mFeedDescription;  // +0x20
   hash_set_u64_s0061_a650 mAssetsToAdd;     // +0x30
   hash_set_u64_s0061_a650 mAssetsToRemove;  // +0x50
   cEditFeedTransaction_s0061_a650(int opType);
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d960
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061d960
 };
 }
 }
@@ -2541,10 +2516,10 @@ typedef eastl::VectorBase<SP::Feed::FeedDescription, eastl::sp_vector_allocator>
 struct HandshakeDataRetail : public SP::Feed::HandshakeData {  // retail adds one field to the development build's record
   int mnField20;  // +0x20
 };
-class HandshakeParserRetail : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // see SPBake/SPFeedXml.cpp
+}} namespace s00545220 { namespace SP { namespace Feed { using namespace ::SP::Pollen; class HandshakeParser_s00545220 : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // see SPBake/SPFeedXml.cpp
  public:
-  HandshakeParserRetail();  // 0x005453c0
-  virtual ~HandshakeParserRetail();
+  HandshakeParser_s00545220();  // 0x005453c0
+  virtual ~HandshakeParser_s00545220();
   virtual int AddRef();
   virtual int Release();
   virtual unsigned int GetType() const;
@@ -2562,7 +2537,7 @@ class HandshakeParserRetail : public EA::RefCountVTemplate<int>, public EA::IO::
   bool SetLists(FeedList* pMyFeeds, FeedList* pSubscriptions, FeedList* pList28, HandshakeDataRetail* pData);  // 0x00545620
   bool Open();                                                                                               // 0x00545710
   uint32_t mParserState[16];
-};
+}; }}} namespace SP { namespace Pollen { using ::s00545220::SP::Feed::HandshakeParser_s00545220;
 class cHandshakeTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
   FeedList* mpMyFeeds;                 // +0x08
@@ -2575,7 +2550,7 @@ class cHandshakeTransaction_s0061_a650 : public cITransaction_s0061_a650 {
   string8_s0061_8150 mUser;            // +0x78
   string8_s0061_8150 mPass;            // +0x88
   string8_s0061_8150 mProductCode;     // +0x98
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061ad70
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061ad70
 };
 // the installed add-on packs: their ids and names
 template <typename T>
@@ -2696,7 +2671,7 @@ struct U64VecHeader {  // fixed_vector_u64: begin/end/capacity pointers
 }
 namespace SP {
 namespace Pollen {
-void VectorCopyBytes(void* dst, const void* src, unsigned int nbytes);          // 0x011e0744
+
 }
 }
 namespace SP {
@@ -2992,10 +2967,10 @@ struct FixedPtrVector_s0061_c350 {
 }
 namespace SP {
 namespace Pollen {
-class cFeedStateTransaction;
+struct AtomDocument_s005419c0;
 class cFeedTransactionBase_s0061_c350 : public cITransaction_s0061_c350 {
  public:
-  cFeedStateTransaction* mpFeed;  // +0x8
+  AtomDocument_s005419c0* mpFeed;  // +0x8
   uint32_t mFeedType;      // +0xc
   uint32_t mnIntParam;     // +0x10
   uint32_t mnCount;        // +0x14
@@ -3015,7 +2990,7 @@ class cGetAssetFeedTransaction_s0061_c350 : public cFeedTransactionBase_s0061_c3
  public:
   cGetAssetFeedTransaction_s0061_c350(const FixedPtrVector_s0061_c350& assets);
   virtual ~cGetAssetFeedTransaction_s0061_c350();
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d380
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061d380
   bool HandleResult(int code, void* result, struct Deque* queue);  // 0x0061cf60 (SP::Pollen::cGetAssetFeedTransaction::HandleResult)
 };
 }
@@ -3050,19 +3025,10 @@ namespace Pollen {
 }
 namespace SP {
 namespace Pollen {
-struct Key3 { unsigned a; unsigned b; unsigned c; };   // 12-byte resource key (instance, type, group order as stored)
 }
 }
 namespace SP {
 namespace Pollen {
-class cAssetDirectory_s0061_c350 { public:
-  bool GetLocalKey(unsigned a, unsigned b, Key3* out);        // 0x54e460
-  bool GetLocalKey(uint64_t nAssetID, Key3* pLocalKey);       // 0x54e460
-  void AddMapping(unsigned a, unsigned b, Key3* k);           // 0x54e250
-  void FUN_0054e7b0(unsigned a, unsigned b, int flag);        // 0x54e7b0
-  bool FUN_0054e740(unsigned a, unsigned b);                  // 0x54e740
-  void FUN_0054e970(int tag, unsigned lo, unsigned hi);       // 0x54e970
-};
 }
 }
 namespace SP {
@@ -3078,7 +3044,7 @@ struct cPollenMgr {
   virtual void v0();
   virtual void Notify(unsigned id, void* data);               // +4
   char pad[0x54];
-  cAssetDirectory_s0061_c350* mpDirectory;                               // +0x58
+  SP::Pollen::PollinatorAssetDirectory* mpDirectory;                               // +0x58
   cAssetCache* mpCache;                                       // +0x5c
 };
 }
@@ -3169,7 +3135,7 @@ class cAssetMetadata_s0061_c350 { public:
   virtual void AddRef();
   virtual void Release();
   bool UpdateFromEntry(void* entry, void* feedInfo);                   // 0x551ba0
-  bool GetCreatureName(Key3* out, void* entry, void* feedInfo);        // 0x550da0
+  bool GetCreatureName(EA::ResourceMan::Key* out, void* entry, void* feedInfo);        // 0x550da0
   int FUN_005508e0();                                                  // 0x5508e0
 };
 }
@@ -3181,12 +3147,12 @@ extern "C" bool IsBakeableType(void* list, int a) throw(...);                   
 }
 namespace SP {
 namespace Pollen {
-struct TxA { TxA* Init(Key3 key, cAssetMetadata_s0061_c350* md, void* feed, void* entry, int flag); };   // 0x6163e0 (thiscall, key by value)
+struct TxA { TxA* Init(EA::ResourceMan::Key key, cAssetMetadata_s0061_c350* md, void* feed, void* entry, int flag); };   // 0x6163e0 (thiscall, key by value)
 }
 }
 namespace SP {
 namespace Pollen {
-struct TxB { TxB* Init(Key3* key, void* feed, void* entry); };         // 0x616300
+struct TxB { TxB* Init(EA::ResourceMan::Key* key, void* feed, void* entry); };         // 0x616300
 }
 }
 namespace SP {
@@ -3211,7 +3177,7 @@ extern "C" void* FUN_006158b0(unsigned size) throw(...);                        
 }
 namespace SP {
 namespace Pollen {
-void RemoveFeedFromAll(void* a, void* b);                              // 0x6175c0 cdecl
+}} void RemoveFeedFromAll(void* a, void* b); namespace SP { namespace Pollen { using ::RemoveFeedFromAll;                              // 0x6175c0 cdecl
 }
 }
 namespace SP {
@@ -3234,7 +3200,7 @@ struct AtomEntryVec_s0061_d240 {
     if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
   }
 };
-class cFeedStateTransaction : public cITransaction_s0061_c350 {
+struct AtomDocument_s005419c0 : public cITransaction_s0061_c350 {
  public:
   string8_s0061_c350 mS8;            // +0x08
   uint32_t pad18;
@@ -3248,8 +3214,8 @@ class cFeedStateTransaction : public cITransaction_s0061_c350 {
   uint32_t pad6c, pad70;
   uint8_t m74;
   string16_s0061_c350 mS78;          // +0x78
-  cFeedStateTransaction();
-  virtual ~cFeedStateTransaction();
+  AtomDocument_s005419c0();
+  virtual ~AtomDocument_s005419c0();
 };
 }
 }
@@ -3333,7 +3299,7 @@ class cHandshakeTransaction_s0061_d240 : public cITransaction_s0061_d240 {
 namespace SP {
 namespace Pollen {
 // Feed documents carry an intrusive reference count that is not atomic.
-static inline int ReleaseFeed(cFeedStateTransaction* pDocument) {
+static inline int ReleaseFeed(AtomDocument_s005419c0* pDocument) {
   const int nRefCount = pDocument->mRefCount;
   pDocument->mRefCount = nRefCount - 1;
   if (nRefCount - 1 == 0) {
@@ -3343,24 +3309,24 @@ static inline int ReleaseFeed(cFeedStateTransaction* pDocument) {
   return nRefCount;
 }
 // Points a transaction at a new feed document.
-static inline void SetFeed(cFeedStateTransaction*& feed, cFeedStateTransaction* pDocument) {
+static inline void SetFeed(AtomDocument_s005419c0*& feed, AtomDocument_s005419c0* pDocument) {
   if (pDocument != feed) {
-    cFeedStateTransaction* const pOld = feed;
+    AtomDocument_s005419c0* const pOld = feed;
     if (pDocument) ++pDocument->mRefCount;
     feed = pDocument;
     if (pOld) ReleaseFeed(pOld);
   }
 }
-class AtomParserStream : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // SP::Feed::AtomParser
+}} namespace s005419c0 { namespace SP { namespace Feed { using namespace ::SP::Pollen; class AtomParserStream : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // SP::Feed::AtomParser
  public:
   AtomParserStream();  // 0x00541d10
   virtual ~AtomParserStream();
   virtual int AddRef();
   virtual int Release();
-  bool SetDocument(cFeedStateTransaction* pDocument);  // 0x00541fc0
+  bool SetDocument(AtomDocument_s005419c0* pDocument);  // 0x00541fc0
   bool Open();                                         // 0x005420c0
   uint32_t mParserState[13];
-};
+}; }}} namespace SP { namespace Pollen { using ::s005419c0::SP::Feed::AtomParserStream;
 class IConfigValues {  // SP::cIConfigManager, as far as it is used here
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
@@ -3373,7 +3339,7 @@ class RequestTime {  // EA::DateTime::DateTime with the constructors retail inli
   explicit RequestTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
   int GetParameter(EA::DateTime::Parameter parameter) const;  // 0x0092df80
   void Set(EA::DateTime::TimeFrame timeFrame);                // 0x0092e3d0
-  void Add(EA::DateTime::Parameter parameter, int amount);    // 0x0092e470
+  void AddHeaderEntryFieldV(EA::DateTime::Parameter parameter, int amount);    // 0x0092e470
 };
 template <int kCapacity>
 struct FixedText {  // eastl::fixed_string<char, kCapacity>
@@ -3450,7 +3416,7 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
         if (pRef->p) ((void (__thiscall*)(void*))(*(void***)pRef->p)[6])(pRef->p);
     } else {
         pRef = (RefPtr<IFactory>*)((char*)r + 0xf3c);
-        SP::Pollen::cServerResponse_s0061_4f20* o = pRef->p ? (SP::Pollen::cServerResponse_s0061_4f20*)((char*)pRef->p - 8) : 0;
+        SP::Pollen::cServerResponse_s0061_4050* o = pRef->p ? (SP::Pollen::cServerResponse_s0061_4050*)((char*)pRef->p - 8) : 0;
         EA::IO::IStream_s0061_4f20* s = (EA::IO::IStream_s0061_4f20*)((char*)o + 8);
         int state = s->GetState();
         s->Close();
@@ -3514,7 +3480,7 @@ cTripleObj* cTripleObj::Init()
 {
     v0 = kVtbl13f1ab0;
     v4 = kVtbl140b5a0;
-    v8 = kVtbl13ef094;
+    v8 = kRefCountBaseVtbl;
     _InterlockedExchange(&mnRef, 0);
     v0 = kVtbl13fc4d4;
     v4 = kVtbl13fc4d0;
@@ -3536,8 +3502,8 @@ cTripleObj* cTripleObj::Destroy(unsigned flags)
     _ReadWriteBarrier();
     if (m14) m14->sub.ReleaseSub();
     if (m10) ((ReleasableIface*)m10)->ReleaseRef();
-    v8 = kVtbl13ef094;
-    v0 = kVtbl13eb938;
+    v8 = kRefCountBaseVtbl;
+    v0 = vtbl_cEditorResource;
     if (flags & 1) operator delete[](this);
     return this;
 }
@@ -4049,8 +4015,8 @@ struct IStreamObj_s0061_7130 {
     virtual int s7(); virtual int s8();
     virtual void Close24();               // +0x24
 };
-struct cIDGen_s0061_7130 { bool ReadImportInfo(const void* data, void* pInfo, void** ppStream); };  // 0x005fbb00
-cIDGen_s0061_7130* __cdecl GetIDGen_s0061_7130();  // 0x005f7930
+struct cImportExportEmbedded { bool ReadImportInfo(void const *data, ImportRead::ImportInfoData *pInfo, ImportRead::IStream_s005f_b430 **ppStream); };  // 0x005fbb00
+cImportExportEmbedded* __cdecl GetIDGen_s0061_7130();  // 0x005f7930
 struct cResourceReader_s0061_7130 : IObj {  // 0x24 bytes
   uint32_t mData[8];
   static void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00926020
@@ -4109,15 +4075,15 @@ template <typename T> struct AutoRefCount1 {
 bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
 {
   bool succeeded = false;
-  cAssetDirectory_s0061_7130* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+  SP::Pollen::PollinatorAssetDirectory* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
   uint64_t assetID = ~(uint64_t)0;
-  if (directory->GetServerId(&mKey, (uint32_t*)&assetID, false))
+  if (directory->GetServerId(*(const EA::ResourceMan::Key*)&mKey, (uint64_t *)((uint32_t*)&assetID), false))
     ((SP::Pollen::PollinatorAssetDirectory*)directory)->SetPending(assetID, false);
   bool failed = false;
   if (err == 0) {
     if (mb8 && mp24) {
       EA::AutoRefCount2<IObj> stream;
-      if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, (void**)&stream.mpObject)) {
+      if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, (ImportRead::IStream_s005f_b430 **)((void**)&stream.mpObject))) {
         IDb* const database = (IDb*)((IResMgr*)SP::ResourceManager())->FindDatabase(mKey.typeID, -1);
         EA::AutoRefCount2<IObj> record(new ("Pollinator", 0, 0, 0, 0) cResourceReader_s0061_7130(0, stream.mpObject, &mKey, 0, 0));
         EA::AutoRefCount1<IObj4> resource;
@@ -4139,8 +4105,8 @@ bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
       EA::Messaging::GetServer()->MessageSend(0x1a7f758, &mKey, 0);
       if (mb9) {
         const uint64_t entryTime = (uint64_t)mpFeed->mpTable[mnIndex].mTime;
-        if (directory->Fn54e8f0(mpFeed->mId) < entryTime)
-          directory->Fn54e8c0(mpFeed->mId, entryTime);
+        if (directory->GetAuthorA(mpFeed->mId) < entryTime)
+          directory->SetAuthorA(mpFeed->mId, entryTime);
       }
       succeeded = true;
     } else {
@@ -4148,7 +4114,7 @@ bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
     }
   }
   CloseStream();
-  if (!succeeded && !failed) directory->Fn54eb10(&mKey, 1);
+  if (!succeeded && !failed) directory->PurgeAssetByKey(*(const EA::ResourceMan::Key*)&mKey, 1);
   return succeeded;
 }
 
@@ -4236,7 +4202,7 @@ struct AssetIDSet {
 // @ 0x006175c0
 void __cdecl RemoveFeedFromAll(AssetIDSet& assets, const string8_s0061_7130& feedID)
 {
-  cAssetDirectory_s0061_7130* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+  SP::Pollen::PollinatorAssetDirectory* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
   if (directory) {
     sFeedMsg message;
     message.key.instanceID = 0;
@@ -4247,14 +4213,14 @@ void __cdecl RemoveFeedFromAll(AssetIDSet& assets, const string8_s0061_7130& fee
     message.minusOne = 0xffffffffu;
     for (AssetIDIterator it = assets.begin(), itEnd = assets.end(); it != itEnd; ++it) {
       ResourceKey_s0061_7130 assetKey = { 0, 0, 0 };
-      if (directory->GetLocalKey(*it, &assetKey)) {
+      if (directory->GetLocalKey(*it, (EA::ResourceMan::Key *)&assetKey)) {
         ResourceKey_s0061_7130 recordKey = assetKey;
         recordKey.typeID = 0x30bdee3;
         EA::AutoRefCount1<IObj4> resource;
         IResMgr* const manager = (IResMgr*)SP::ResourceManager();
         if (manager->GetResource(&recordKey, (void**)resource.AsPPTypeParam(), 0, 0, 0, 0)) {
-          cMeta* const metadata = resource.mpObject ? (cMeta*)resource.mpObject->Cast(0x30bdee3) : 0;
-          if (metadata->RemoveFeedURI(&feedID)) {
+          SP::Pollen::PollinatorAssetMetadata* const metadata = resource.mpObject ? (SP::Pollen::PollinatorAssetMetadata*)resource.mpObject->Cast(0x30bdee3) : 0;
+          if (metadata->RemoveFeedURI(*(const SP::Pollen::PollenString8*)&feedID)) {
             *(ResourceKey_s0061_7130*)((char*)resource.mpObject + 8) = recordKey;
             void* const area = SP_GetSaveArea(0x11ac19d);
             FUN_006ac0a0(10, (CacheHolder*)resource.mpObject);
@@ -4423,7 +4389,7 @@ bool cSnapshotUploadTransaction::ConstructRequest(HTTPRequest** ppOut)
     if (body.p) {
         void* mem2 = operator new(0x24, "Pollinator", 0, 0, 0, 0);
         cImageRequest* img = mem2 ? ((cImageRequest*)mem2)->Ctor(0, 0, "UTF/MemoryStream") : 0;
-        ((EA::IO::GraphicsFactoryAsyncRequest*)img)->SetProperty(1, 1.0f);
+        ((EA::IO::MemoryStreamOps*)img)->SetResize(1, 1.0f);
         const char* sLoc = mLocale.mpBegin;
         if (!body.p->AddField("locale", sLoc)) return false;
         const char* sMy = mMyEmailAddress.mpBegin;
@@ -4473,7 +4439,7 @@ bool cYouTubeAuthenticationTransaction_s0061_8150::ConstructRequest(void** ppReq
   Ref<UrlEncodedBody> body(new ("Pollinator", 0, 0, 0, 0) UrlEncodedBody());
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)async)->SetResize(1, 1.0f);
     const char* const s0 = mUsername.mpBegin;
     if (!body->AddField("Email", s0)) return false;
     const char* const s1 = mPassword.mpBegin;
@@ -4515,7 +4481,7 @@ bool cYouTubeVideoURLTransaction_s0061_8150::ConstructRequest(void** ppRequest)
   Ref<MultipartBody> body(new ("Pollinator", 0, 0, 0, 0) MultipartBody());
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)async)->SetResize(1, 1.0f);
     const char* const s0 = mLocale.mpBegin;
     if (!body->AddField("locale", s0)) return false;
     const char* const s1 = mMyEmailAddress.mpBegin;
@@ -4546,7 +4512,7 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
   if (mpStream) {
     string8_s0061_8150 url;
     MapLookup(0x5ffeebf, (String8*)&url);
-    Ref<UploadRequest> req(new ("Pollinator", 0, 0, 0, 0) UploadRequest());
+    Ref<RetailHTTPRequest> req(new ("Pollinator", 0, 0, 0, 0) RetailHTTPRequest());
     req->SetMethod(4);
     req->SetURL(url.mpBegin);
     Obj8* o = new ("Pollinator", 0, 0, 0, 0) Obj8();
@@ -4556,8 +4522,8 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
     if (n != -1) {
       uint32_t buf[16];
       Sprintf8((char*)buf, "%d", n);
-      ((HeaderMap*)req->mHeaders)->Add(0x26, (char*)buf);
-      ((HeaderMap*)req->mHeaders)->Add(0x2a, "text/xml");
+      ((HeaderMap*)req->mHeaders)->AddHeaderEntryFieldV(0x26, (char*)buf);
+      ((HeaderMap*)req->mHeaders)->AddHeaderEntryFieldV(0x2a, "text/xml");
       req->AddRef();
       req->mCallbackVtbl = (uint32_t)kVtbl15206f0;
       *ppRequest = req.mpObject;
@@ -4685,7 +4651,7 @@ cMsgString8::~cMsgString8()
 
 // @ 0x00618c70
 struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };  // eastl::basic_string<wchar_t>::assign
-struct C_00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); };  // eastl::basic_string<char>::assign
+struct BasicString { void FUN_00454cb0(unsigned int, unsigned int); };  // eastl::basic_string<char>::assign
 extern "C" int __cdecl FUN_005419c0(...);  // 0x005419c0 (GetFeedTypeFromURI)
 extern "C" int __cdecl FUN_00618c70(int a4, int a8)
 {
@@ -4730,7 +4696,7 @@ extern "C" int __cdecl FUN_00618c70(int a4, int a8)
     t1008 = (int)(*(int*)((char*)(t1006) + 4));
     t1009 = (int)(*(int*)((char*)(t1006)));
     t1010 = (int)(t1007);
-    ((C_00454cb0*)(t1010))->FUN_00454cb0((unsigned int)(t1009), (unsigned int)(t1008));
+    ((BasicString*)(t1010))->FUN_00454cb0((unsigned int)(t1009), (unsigned int)(t1008));
   }
   t1014 = (int)(*(int*)((char*)(t1007)));
   t1017 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1014)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
@@ -4760,7 +4726,7 @@ extern "C" int __cdecl FUN_00618c70(int a4, int a8)
   if (t1035 != t1036) {
     t1037 = (int)(*(int*)((char*)(t1035) + 4));
     t1038 = (int)(*(int*)((char*)(t1035)));
-    ((C_00454cb0*)(t1036))->FUN_00454cb0((unsigned int)(t1038), (unsigned int)(t1037));
+    ((BasicString*)(t1036))->FUN_00454cb0((unsigned int)(t1038), (unsigned int)(t1037));
   }
   t1042 = (int)(*(int*)((char*)(t1006)));
   t1045 = (int)FUN_005419c0((unsigned int)(t1042));
@@ -4869,7 +4835,7 @@ cFeedUnsubscribeTransaction_s0061_9150::cFeedUnsubscribeTransaction_s0061_9150(c
 
 // @ 0x00619250
 namespace SP { namespace Pollen {
-cSnapshotUploadTransaction_s0061_9150::cSnapshotUploadTransaction_s0061_9150(const Key& key, const char* myEmail, const char* destEmail, const char* message, const char* locale)
+cSnapshotUploadTransaction_s0061_9150::cSnapshotUploadTransaction_s0061_9150(const EA::ResourceMan::Key& key, const char* myEmail, const char* destEmail, const char* message, const char* locale)
 : mKey(key),
       mMyEmailAddress(myEmail),
       mDestinationEmailAddress(destEmail),
@@ -4885,7 +4851,7 @@ cYouTubeAuthenticationTransaction_s0061_9150::cYouTubeAuthenticationTransaction_
 
 // @ 0x00619390
 namespace SP { namespace Pollen {
-cYouTubeVideoUploadTransaction_s0061_9150::cYouTubeVideoUploadTransaction_s0061_9150(const char* username, const char* clientID, const char* authToken, const char* devKey, const char* videoFilename, Key videoKey, const char* xmlRequest)
+cYouTubeVideoUploadTransaction_s0061_9150::cYouTubeVideoUploadTransaction_s0061_9150(const char* username, const char* clientID, const char* authToken, const char* devKey, const char* videoFilename, EA::ResourceMan::Key videoKey, const char* xmlRequest)
 : mUsername(username),
       mClienID(clientID),
       mAuthenticationToken(authToken),
@@ -4941,7 +4907,7 @@ extern "C" FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s
 
 // @ 0x006196c0
 namespace SP { namespace Pollen {
-bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   mnNextAssetID = *((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f());
   if (mpAssetMetadata) {
@@ -5003,7 +4969,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
         }
       }
 
-      unsigned traitCount = ((cAssetMetadata_s0055_0a30*)mpAssetMetadata)->GetTraitCount();
+      unsigned traitCount = ((cAssetMetadata_s005f_9920*)mpAssetMetadata)->GetTraitCount();
       if (traitCount > 0) {
         string8_s0061_96c0 traits;
         string8_s0061_96c0::sprintf(&traits, "0x%08x", ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->GetConsequenceTrait(0));
@@ -5023,15 +4989,15 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
         return false;
       }
 
-      EA::RefPtr_s0061_96c0<Graphics::GraphicsFactoryAsyncRequest> gfar;
+      EA::RefPtr_s0061_96c0<Graphics::MemoryStreamOps> gfar;
       {
-        Graphics::GraphicsFactoryAsyncRequest* g =
-            new ("Pollinator", 0, 0, 0, 0) Graphics::GraphicsFactoryAsyncRequest(0, 0, "UTF/MemoryStream");
+        Graphics::MemoryStreamOps* g =
+            new ("Pollinator", 0, 0, 0, 0) Graphics::MemoryStreamOps(0, 0, "UTF/MemoryStream");
         gfar.assign(g);
       }
-      Graphics::GraphicsFactoryAsyncRequest* gf = gfar.p;
-      gf->SetProperty(1, 1.0f);
-      gf->SetProperty(2, 2.0f);
+      Graphics::MemoryStreamOps* gf = gfar.p;
+      gf->SetResize(1, 1.0f);
+      gf->SetResize(2, 2.0f);
       gf->Start(0, 0);
 
       void* ready = 0;
@@ -5100,7 +5066,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
       string8_s0061_96c0 url;
       MapLookup(0x5387572, (String8*)&url);
       EA::Internet::HTTPRequestRef request;
-      if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPPostRequest(url.mpBegin, stream, 0, request.Reset())) {
+      if (!EA::Internet::UTFHTTPRequest::CreateHTTPPostRequest(url.mpBegin, stream, 0, request.Reset())) {
         stream->Abort();
         // locals unwind (request, url, ...), then the common failure tail below
       } else {
@@ -5127,12 +5093,12 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
             if (ie) ((cImportExportView*)ie)->UpdateExportThumb(&mKey);
           }
         }
-        request.p->SetField("slurp", mbSlurp ? "1" : "0");
-        if (mbBound) request.p->SetField("bound", "1");
+        request.p->AddRequestParameter("slurp", mbSlurp ? "1" : "0");
+        if (mbBound) request.p->AddRequestParameter("bound", "1");
 
         cServerResponse_s0061_96c0* resp = new ("Pollinator", 0, 0, 0, 0) cServerResponse_s0061_96c0;
         EA::RefPtr_s0061_96c0<cServerResponse_s0061_96c0> respPtr(resp);
-        ((SP::Pollen::cServerResponse_s0061_4f20*)resp)->Open();
+        ((SP::Pollen::cServerResponse_s0061_4050*)resp)->Open();
         request.p->mpHandler.assign(resp ? &resp->mHandler : 0);
         request.p->mpCallbacks = (const void*)kResponseCallbacks;
         *ppRequest = request.p;
@@ -5149,23 +5115,23 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
 namespace eastl { template <typename T> class basic_string_s005f_8fe0 { public: basic_string_s005f_8fe0<T>* append_sprintf(const char* fmt, ...); }; }  // 0x005f9450
 #define FUN_005f9450(q, ...) ((eastl::basic_string_s005f_8fe0<char>*)(q))->append_sprintf(__VA_ARGS__)
 namespace SP { namespace Pollen {
-typedef EA::AutoRefCount<EA::Internet::HTTPRequest_s0061_96c0> HTTPRequestPtr;
+typedef EA::AutoRefCount<EA::Internet::UTFHTTPRequest> HTTPRequestPtr;
 // asks the server for the feed of one asset: the asset id goes into the request URL
 class cAssetFeedGetTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
  public:
   uint32_t mPad08[3];
   cAssetMetadata_s0061_96c0* mpAssetMetadata;  // +0x14
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061a650
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061a650
 };
-bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   string8_s0061_96c0 url;
   MapLookup(0x68cb17d, (String8*)&url);
   FUN_005f9450(&url, "%lld", *((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f()));
   HTTPRequestPtr request;
-  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, &request.mpObject)) {
+  if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, 0, &request.mpObject)) {
     EA::AutoRefCount<cServerResponse_s0061_96c0> response(new ("Pollinator", 0, 0, 0, 0) cServerResponse_s0061_96c0);
-    ((SP::Pollen::cServerResponse_s0061_4f20*)response.mpObject)->Open();
+    ((SP::Pollen::cServerResponse_s0061_4050*)response.mpObject)->Open();
     request->mpHandler.Set(response ? &response->mHandler : 0);
     request->mpCallbacks = (const void*)kResponseCallbacks;
     request->AddRef();
@@ -5232,22 +5198,22 @@ class cAssetRatingTransaction : public cITransaction_s0061_96c0 {
  public:
   uint64_t mnAssetID;  // +0x8
   bool mbRating;       // +0x10
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061aa00
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061aa00
 };
-bool cAssetRatingTransaction::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cAssetRatingTransaction::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   string8_s0061_96c0 url;
   MapLookup(0xf8671bdb, (String8*)&url);
   HTTPRequestPtr request;
   Obj8* const pStream = new ("Pollinator", 0, 0, 0, 0) Obj8();
-  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.AsPPTypeParam())) {
+  if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, pStream, request.AsPPTypeParam())) {
     request->mpCallbacks = (const void*)kResponseCallbacks;
     string8_s0061_a650 assetId(string8_s0061_a650::CtorSprintf(), "%I64u", mnAssetID);
-    request->SetField("assetId", assetId.mpBegin);
+    request->AddRequestParameter("assetId", assetId.mpBegin);
     if (mbRating)
-      request->SetField("rating", "1");
+      request->AddRequestParameter("rating", "1");
     else
-      request->SetField("rating", "0");
+      request->AddRequestParameter("rating", "0");
     request->AddRef();
     *ppRequest = request;
     return true;
@@ -5262,16 +5228,16 @@ namespace SP { namespace Pollen {
 class cUserLookupTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
  public:
   uint64_t mUserID;  // +0x8
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061abf0
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061abf0
 };
-bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   string8_s0061_96c0 url;
   MapLookup(0x5efa12b, (String8*)&url);
   FUN_005f9450(&url, "%llu", mUserID);
   HTTPRequestPtr request;
   Obj8* const pStream = new ("Pollinator", 0, 0, 0, 0) Obj8();
-  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.AsPPTypeParam())) {
+  if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, pStream, request.AsPPTypeParam())) {
     request->mpCallbacks = (const void*)kResponseCallbacks;
     request->AddRef();
     *ppRequest = request;
@@ -5285,10 +5251,10 @@ extern "C" bool __cdecl URL_ConvertPathToEncodedForm(const char* path, void* out
 
 // @ 0x0061ad70
 namespace SP { namespace Pollen {
-bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   if (mpMyFeeds && mpSubscriptions) {
-    EA::AutoRefCount<HandshakeParserRetail> parser(new ("Pollinator", 0, 0, 0, 0) HandshakeParserRetail());
+    EA::AutoRefCount<HandshakeParser_s00545220> parser(new ("Pollinator", 0, 0, 0, 0) HandshakeParser_s00545220());
     mHandshakeData.mnField20 = 15;
     parser->SetLists(&mLocalMyFeeds, &mLocalSubscriptions, &mLocalThirdFeeds, &mHandshakeData);
     parser->Open();
@@ -5297,7 +5263,7 @@ bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPReques
     MapLookup(0x539f4e1, (String8*)&url);
     HTTPRequestPtr request;
     EA::IO::IStream* const responseStream = parser.mpObject;
-    if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+    if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
       request->mpCallbacks = (const void*)kResponseCallbacks;
       request->AddRef();
       URL_ConvertPathToEncodedForm(mUser.c_str(), &mUser, 0);
@@ -5315,7 +5281,7 @@ bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPReques
         const int count = addOnNames.mpEnd - addOnNames.mpBegin;
         for (int i = 1; i < count; ++i)
           addOnKeys.append_sprintf(",0x%08x=%ls", addOnIDs[i], addOnNames[i]);
-        request->SetField("AddOnKeys", addOnKeys.mpBegin);
+        request->AddRequestParameter("AddOnKeys", addOnKeys.mpBegin);
       }
       *ppRequest = request;
       return true;
@@ -5336,7 +5302,7 @@ class cThrottleObj : public IResponseHandler {  // see UTFSpore_Win32/ListItem.c
 // @ 0x0061b0e0
 bool SP::Pollen::cTelemetryUploadTransaction::ConstructRequest(EA::Internet::HTTPRequest ** ppRequest)
 {
-  HTTPRequestPtr request(new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPRequest_s0061_96c0());
+  HTTPRequestPtr request(new ("Pollinator", 0, 0, 0, 0) EA::Internet::UTFHTTPRequest());
   if (request) {
     string8_s0061_8150 url;
     MapLookup(0x539f953, (String8*)&url);
@@ -5433,11 +5399,11 @@ bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int re
 
 namespace SP { namespace Pollen {
 struct HTTPRequestHolder {  // EA::AutoRefCount<HTTPRequest> with its out-of-line members
-  EA::Internet::HTTPRequest_s0061_96c0* mpObject;
+  EA::Internet::UTFHTTPRequest* mpObject;
   HTTPRequestHolder() : mpObject(0) {}
   ~HTTPRequestHolder();                                     // 0x0060d210
-  EA::Internet::HTTPRequest_s0061_96c0** AsPPTypeParam();  // 0x0060d240
-  EA::Internet::HTTPRequest_s0061_96c0* operator->() const { return mpObject; }
+  EA::Internet::UTFHTTPRequest** AsPPTypeParam();  // 0x0060d240
+  EA::Internet::UTFHTTPRequest* operator->() const { return mpObject; }
 };
 struct VideoRecordPtr {  // the resource record that holds the captured movie
   IRecordLite* mpObject;
@@ -5448,13 +5414,13 @@ struct VideoRecordPtr {  // the resource record that holds the captured movie
 
 // @ 0x0061b620
 namespace SP { namespace Pollen {
-bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   EA::AutoRefCount<EA::Internet::HTTPMultipartRelatedPostBodyStream> body(
       new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPMultipartRelatedPostBodyStream());
   if (body) {
     AsyncRequest* const async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
+    ((EA::IO::MemoryStreamOps*)async)->SetResize(1, 1.0f);
     const char* const xmlRequest = mXMLRequest.mpBegin;
     if (!body->AddFormDataXML(xmlRequest)) return false;
 
@@ -5471,9 +5437,9 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::H
     FUN_005f9450(&url, "/%s/uploads", mUsername.mpBegin);
     HTTPRequestHolder request;
     const char* const urlStr = url.mpBegin;
-    if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPPostRequest(urlStr, body, async, request.AsPPTypeParam())) {
+    if (EA::Internet::UTFHTTPRequest::CreateHTTPPostRequest(urlStr, body, async, request.AsPPTypeParam())) {
       request->AddRef();
-      request->SetField("client", mClienID.mpBegin);
+      request->AddRequestParameter("client", mClienID.mpBegin);
       CopiedString8 credential("GoogleLogin auth=");
       request->mRequestHeaders.AddHeaderEntry("Authorization", credential + mAuthenticationToken);
       credential.clear();
@@ -5482,8 +5448,8 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::H
       request->mRequestHeaders.AddHeaderEntry("Slug", mVideoFilename);
 
       EA::AutoRefCount<cServerResponse_s0061_96c0> response(new ("Pollinator", 0, 0, 0, 0) cServerResponse_s0061_96c0);
-      ((SP::Pollen::cServerResponse_s0061_4f20*)response.mpObject)->Open();
-      ((P_00572620*)&request->mpHandler)->assign((O_00572620*)(response ? &response->mHandler : 0));
+      ((SP::Pollen::cServerResponse_s0061_4050*)response.mpObject)->Open();
+      ((LayoutStreamRefOps*)&request->mpHandler)->assign((CSpuiLayout*)(response ? &response->mHandler : 0));
       request->mpCallbacks = (const void*)kResponseCallbacks;
       *ppRequest = request.mpObject;
       return true;
@@ -5634,13 +5600,13 @@ class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
   cGetFeedEntryImageTransaction(AtomDocument* pFeed, uint32_t nEntryIndex, const uint32_t& nImageIndex, ResourceKey_s0061_6360 assetKey)
       : mpFeed(pFeed), mnEntryIndex(nEntryIndex), mnImageIndex(nImageIndex), mAssetKey(assetKey), mpRecord() {
   }
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061bcf0
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x0061bcf0
 };
 }}  // namespace SP::Pollen
 
 // @ 0x0061bcf0
 namespace SP { namespace Pollen {
-bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
   if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
@@ -5655,7 +5621,7 @@ bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s
         IRecordLite* const record = mpRecord.mpObject;
         const char* const url = image->second.mpBegin;
         HTTPRequestHolder request;
-        if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, record->GetStream(), request.AsPPTypeParam())) {
+        if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url, record->GetStream(), request.AsPPTypeParam())) {
           request.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
           request.mpObject->AddRef();
           *ppRequest = request.mpObject;
@@ -5679,12 +5645,12 @@ class cGetFeedEntryThumbnailTransactionRetail : public cITransaction_s0061_96c0 
   ResourceKey_s0061_6360 mAssetKey;   // +0x14
   void* mpMetadata;                   // +0x20
   ImageRecordPtr mpRecord;            // +0x24
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x00617010
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x00617010
 };
 }}  // namespace SP::Pollen
 
 // @ 0x00617010
-bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
   if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
@@ -5698,7 +5664,7 @@ bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::I
         IRecordLite* const record = mpRecord.mpObject;
         const char* const url = feedEntry.mThumbnailURL;
         HTTPRequestHolder pHTTPRequest;
-        if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, record->GetStream(), pHTTPRequest.AsPPTypeParam())) {
+        if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url, record->GetStream(), pHTTPRequest.AsPPTypeParam())) {
           pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
           pHTTPRequest.mpObject->AddRef();
           *ppRequest = pHTTPRequest.mpObject;
@@ -5711,12 +5677,12 @@ bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::I
 }
 
 namespace SP { namespace Pollen {
-struct EditorResource {  // SP::cEditorResource, 0xac bytes
+}} namespace s004b9960 { class EdSettingsResource_9960 { public:  // SP::cEditorResource, 0xac bytes
   uint32_t mReserved0[2];
   ResourceKey_s0061_6360 mKey;  // +0x8
   uint32_t mReserved1[(0xac - 0x14) / 4];
-  EditorResource();  // 0x004b9c70
-};
+  EdSettingsResource_9960();  // 0x004b9c70
+}; } namespace SP { namespace Pollen { using ::s004b9960::EdSettingsResource_9960;
 struct EditorResourceStreamBase {
   virtual int AddRef();
   uint32_t mReserved;
@@ -5724,11 +5690,11 @@ struct EditorResourceStreamBase {
 struct EditorResourceStream : EditorResourceStreamBase, IStreamLite {  // SP::cSPEditorResourceStream, 0x42d0 bytes
   uint32_t mData[(0x42d0 - 0xc) / 4];
   EditorResourceStream();              // 0x005cbec0
-  bool Open(EditorResource* pModel);   // 0x005cbd30
+  bool Open(EdSettingsResource_9960* pModel);   // 0x005cbd30
 };
 struct EditorResourcePtr {  // EA::AutoRefCount<SP::cEditorResource>
-  EditorResource* mpObject;
-  EditorResourcePtr& operator=(EditorResource* pModel);  // 0x00b5f950
+  EdSettingsResource_9960* mpObject;
+  EditorResourcePtr& operator=(EdSettingsResource_9960* pModel);  // 0x00b5f950
 };
 struct EditorResourceStreamPtr {  // EA::AutoRefCount<SP::cSPEditorResourceStream>
   EditorResourceStream* mpObject;
@@ -5742,18 +5708,18 @@ class cGetFeedEntryAssetTransactionRetail : public cITransaction_s0061_96c0 {
   ResourceKey_s0061_6360 mAssetKey;       // +0x10
   EditorResourceStreamPtr mpModelStream;  // +0x1c
   EditorResourcePtr mpModel;              // +0x20
-  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x00618f60
+  bool ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest);  // 0x00618f60
 };
 }}  // namespace SP::Pollen
 
 // @ 0x00618f60
-bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
   if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
     AtomEntry& feedEntry = GetEntryList(feed)[mnEntryIndex];
     if (SP_GetSaveArea(0x11ac19d)) {
-      mpModel = new ("Pollinator", 0, 0, 0, 0) EditorResource();
+      mpModel = new ("Pollinator", 0, 0, 0, 0) EdSettingsResource_9960();
       mpModelStream = new ("Pollinator", 0, 0, 0, 0) EditorResourceStream();
       mpModelStream.mpObject->Open(mpModel.mpObject);
       mpModel.mpObject->mKey = mAssetKey;
@@ -5761,7 +5727,7 @@ bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Inter
       void* stream = mpModelStream.mpObject;
       stream = static_cast<IStreamLite*>(static_cast<EditorResourceStream*>(stream));
       const char* const url = feedEntry.mURL;
-      if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, stream, pHTTPRequest.AsPPTypeParam())) {
+      if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url, stream, pHTTPRequest.AsPPTypeParam())) {
         pHTTPRequest.mpObject->AddRef();
         pHTTPRequest->SetFieldStr((const string8_s0061_96c0&)CopiedString8("context"), (const string8_s0061_96c0&)mpFeed->mID);
         pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
@@ -5922,13 +5888,13 @@ FixedPtrVector_s0061_c350& FixedPtrVector_s0061_c350::operator=(const FixedPtrVe
   }
   const unsigned int have = (unsigned int)((uint64_t*)mpEnd - pBegin);
   if (have < n) {
-    VectorCopyBytes(pBegin, pSrcBegin, have * 8);
+    memcpy(pBegin, pSrcBegin, have * 8);
     uint64_t* const pRest = pSrcBegin + have;
-    VectorCopyBytes(mpEnd, pRest, (unsigned int)((char*)pSrcEnd - (char*)pRest));
+    memcpy(mpEnd, pRest, (unsigned int)((char*)pSrcEnd - (char*)pRest));
     mpEnd = (void**)((uint64_t*)mpBegin + n);
     return *this;
   }
-  VectorCopyBytes(pBegin, pSrcBegin, (unsigned int)((char*)pSrcEnd - (char*)pSrcBegin));
+  memcpy(pBegin, pSrcBegin, (unsigned int)((char*)pSrcEnd - (char*)pSrcBegin));
   mpEnd = (void**)(pBegin + n);
   return *this;
 }
@@ -6012,13 +5978,13 @@ bool SP::Pollen::cAssetFeedTransaction::HandleResult(unsigned nResult, void* pRe
   bool succeeded = false;
   if (nResult == 0) {
     cPollenMgr* const pollinator = Pollinator_0067cb30();
-    cAssetDirectory_s0061_c350* const directory = pollinator->mpDirectory;
+    SP::Pollen::PollinatorAssetDirectory* const directory = pollinator->mpDirectory;
     AtomEntry* const itBegin = ((AtomDocument*)mpFeed)->mpEntriesBegin;
     AtomEntry* const itEnd = ((AtomDocument*)mpFeed)->mpEntriesEnd;
     for (AtomEntry* it = itBegin; it != itEnd; ++it) {
       const uint64_t assetID = it->mnAssetID;
       ResourceKey_s0061_6360 assetKey = { 0, 0, 0 };
-      if (assetID == mnAssetID && directory && directory->GetLocalKey(assetID, (Key3*)&assetKey)) {
+      if (assetID == mnAssetID && directory && directory->GetLocalKey(assetID, (EA::ResourceMan::Key*)&assetKey)) {
         ImageURLMap::iterator image = it->mImageURLs.begin();
         const ImageURLMap::iterator imageEnd = it->mImageURLs.end();
         for (; image != imageEnd; ++image) {
@@ -6389,12 +6355,12 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int nResult, void* pRespo
     }
     unsigned maxCount = 0xffffffff;
     if (mFeedType == 0) maxCount = mnCount;
-    cFeedStateTransaction* const feed = mpFeed;
+    AtomDocument_s005419c0* const feed = mpFeed;
     const unsigned requested = RequestAssetsFromFeed((AtomDocument*)feed, maxCount, *transactionQueue, mFlag);
     const RequestTime now(EA::DateTime::kTimeFrameUTC);
     const __int64 viewed = now.mnSeconds;
     cPollenMgr* const pollinator = Pollinator_0067cb30();
-    ((PollinatorAssetDirectory*)pollinator->mpDirectory)->SetAuthorB(feedDescription.mnIDHash, viewed);
+    ((SP::Pollen::PollinatorAssetDirectory*)pollinator->mpDirectory)->SetAuthorB(feedDescription.mnIDHash, viewed);
     if (mFeedType == 0 && requested < mnCount && !GetEntryList((AtomDocument*)mpFeed).empty()) {
       TxC* const memory = (TxC*)FUN_006158b0(0xf0);
       transactionQueue->Push(memory ? memory->Init(0, mnIntParam, mnCount - requested, (void*)(mUnk18 + 1)) : 0, 0);
@@ -6436,13 +6402,13 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
 
 // @ 0x0061d1c0
 namespace SP { namespace Pollen {
-cFeedStateTransaction::cFeedStateTransaction()
+AtomDocument_s005419c0::AtomDocument_s005419c0()
 : m40(0), m44(0), m48(0xffffffff), m4c(0), m74(0) {}
 }}  // namespace SP::Pollen
 
 // @ 0x0061d240
 namespace SP { namespace Pollen {
-cFeedStateTransaction::~cFeedStateTransaction()
+AtomDocument_s005419c0::~AtomDocument_s005419c0()
 {
   _ReadWriteBarrier();
   AtomDocument* const pDoc = m4c.mp;
@@ -6455,9 +6421,9 @@ cFeedStateTransaction::~cFeedStateTransaction()
 
 // @ 0x0061d380
 namespace SP { namespace Pollen {
-bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
-  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) cFeedStateTransaction());
+  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) AtomDocument_s005419c0());
   EA::AutoRefCount<AtomParserStream> parser(new ("Pollinator", 0, 0, 0, 0) AtomParserStream());
   parser->SetDocument(mpFeed);
   parser->Open();
@@ -6477,7 +6443,7 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
 
   HTTPRequestPtr request;
   EA::IO::IStream* const responseStream = parser.mpObject;
-  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+  if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
     request->mpCallbacks = (const void*)kResponseCallbacks;
     uint64_t since = 0;
     switch (mFeedType) {
@@ -6485,7 +6451,7 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
       case kRefillFeed:
         if (((IConfigValues*)SP::ConfigManager())->GetValue(0x685a785)) {
           RequestTime oldest(EA::DateTime::kTimeFrameUTC);
-          oldest.Add(EA::DateTime::kParameterDayOfMonth, -((IConfigValues*)SP::ConfigManager())->GetValue(0x685a821));
+          oldest.AddHeaderEntryFieldV(EA::DateTime::kParameterDayOfMonth, -((IConfigValues*)SP::ConfigManager())->GetValue(0x685a821));
           since = oldest.mnSeconds;
         }
         break;
@@ -6496,15 +6462,15 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
       case kCityMatchFeed: {
         NumberText function;
         function.sprintf("%u", mnIntParam);
-        added = request->SetField("asset.function", function.mpBegin);
+        added = request->AddRequestParameter("asset.function", function.mpBegin);
         NumberText page;
         page.sprintf("%u", mUnk18);
-        added = request->SetField("page", page.mpBegin) || added;
+        added = request->AddRequestParameter("page", page.mpBegin) || added;
         break;
       }
       case kRecentFeed: {
         const char* const uri = mStringParam.mpBegin;
-        added = request->SetField("uri", uri);
+        added = request->AddRequestParameter("uri", uri);
         if (since != 0) {
           RequestTime time(since);
           TimeText text;
@@ -6512,12 +6478,12 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
                        time.GetParameter(EA::DateTime::kParameterMonth), time.GetParameter(EA::DateTime::kParameterDayOfMonth),
                        time.GetParameter(EA::DateTime::kParameterHour), time.GetParameter(EA::DateTime::kParameterMinute),
                        time.GetParameter(EA::DateTime::kParameterSecond));
-          added = request->SetField("since", text.mpBegin) || added;
+          added = request->AddRequestParameter("since", text.mpBegin) || added;
         }
         break;
       }
       case kRefillFeed: {
-        PollinatorAssetDirectory* const directory = (PollinatorAssetDirectory*)((::cPollinatorDir*)Pollinator_0067cb30())->mpAssetDirectory;
+        SP::Pollen::PollinatorAssetDirectory* const directory = (SP::Pollen::PollinatorAssetDirectory*)((::cPollinatorDir*)Pollinator_0067cb30())->mpAssetDirectory;
         uint64_t updated = directory->GetAuthorA(mnIntParam);
         if (updated < since) updated = since;
         RequestTime time(updated);
@@ -6526,7 +6492,7 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
                      time.GetParameter(EA::DateTime::kParameterMonth), time.GetParameter(EA::DateTime::kParameterDayOfMonth),
                      time.GetParameter(EA::DateTime::kParameterHour), time.GetParameter(EA::DateTime::kParameterMinute),
                      time.GetParameter(EA::DateTime::kParameterSecond));
-        added = request->SetField("since", text.mpBegin);
+        added = request->AddRequestParameter("since", text.mpBegin);
         break;
       }
       case kFeedLinkBased:
@@ -6534,7 +6500,7 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
           const uint64_t id = mAssets[i];
           if (id != ~(uint64_t)0 && id != 0) {
             string8_s0061_a650 text(string8_s0061_a650::CtorSprintf(), "%I64u", id);
-            request->SetField("id", text.mpBegin);
+            request->AddRequestParameter("id", text.mpBegin);
           }
         }
         break;
@@ -6551,9 +6517,9 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
 
 // @ 0x0061d960
 namespace SP { namespace Pollen {
-bool cEditFeedTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+bool cEditFeedTransaction_s0061_a650::ConstructRequest(EA::Internet::UTFHTTPRequest** ppRequest)
 {
-  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) cFeedStateTransaction());
+  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) AtomDocument_s005419c0());
   EA::AutoRefCount<AtomParserStream> parser(new ("Pollinator", 0, 0, 0, 0) AtomParserStream());
   parser->SetDocument(mpFeed);
   parser->Open();
@@ -6567,33 +6533,33 @@ bool cEditFeedTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest
 
   HTTPRequestPtr request;
   EA::IO::IStream* const responseStream = parser.mpObject;
-  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+  if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
     request->mpCallbacks = (const void*)kResponseCallbacks;
-    request->SetField("scDesc", mFeedDescription.mpBegin);
+    request->AddRequestParameter("scDesc", mFeedDescription.mpBegin);
     bool added;
     switch (mOpType.v) {
       case 0: {
         FeedText text;
-        added = request->SetField("scName", mFeedURI.c_str());
+        added = request->AddRequestParameter("scName", mFeedURI.c_str());
         AssetIDIterator it = mAssetsToAdd.begin();
         for (AssetIDNode* const pEnd = mAssetsToAdd.end_node(); it.mpNode != pEnd; ++it) {
           text.sprintf("%lld", *it);
-          added = request->SetField("asset", text.mpBegin);
+          added = request->AddRequestParameter("asset", text.mpBegin);
         }
         break;
       }
       case 1: {
         FeedText text;
-        added = request->SetField("scId", mFeedURI.c_str());
+        added = request->AddRequestParameter("scId", mFeedURI.c_str());
         AssetIDIterator it = mAssetsToAdd.begin();
         for (AssetIDNode* const pEnd = mAssetsToAdd.end_node(); it.mpNode != pEnd; ++it) {
           text.sprintf("%lld", *it);
-          added = request->SetField("scAdd", text.mpBegin);
+          added = request->AddRequestParameter("scAdd", text.mpBegin);
         }
         AssetIDIterator itRemove = mAssetsToRemove.begin();
         for (AssetIDNode* const pEnd = mAssetsToRemove.end_node(); itRemove.mpNode != pEnd; ++itRemove) {
           text.sprintf("%lld", *itRemove);
-          added = request->SetField("scRemove", text.mpBegin);
+          added = request->AddRequestParameter("scRemove", text.mpBegin);
         }
         break;
       }

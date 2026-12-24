@@ -82,6 +82,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "Simulator/cSpatialObject.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* gPropertyManager;
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT * CreateGameDataVector();
 struct IStreamB;
@@ -101,7 +103,7 @@ struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
 struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
     void Read(Strm*);  // 0x00b18600
 };
-struct cSpatialObject_s00c8_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
+struct SpatialObjPart {  // defined in SPGonzago/SmallFunctions.cpp
     void Read(Strm*);  // 0x00c88b00
 };
 struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -116,7 +118,7 @@ struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct Owner;
 struct Src;
-struct Obj;
+struct cRewardTierOwner;
 void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -227,7 +229,7 @@ public:
     uint32_t mCommContext;    // +0xb4
 
     bool Remove(void* planet);       // 0x00c35810
-    void SetHomePlanet(Obj* planet);        // 0x00c316c0
+    void SetHomePlanet(cRewardTierOwner* planet);        // 0x00c316c0
     bool RemoveStar(void* star, bool b);     // 0x00c34ee0
 };
 class cGameBundle {
@@ -534,13 +536,12 @@ typedef void   (__thiscall *TFv0)(void*);
 typedef void   (__thiscall *TFv1)(void*, u32);
 typedef void*  (__thiscall *TFmix)(void*, float, void*, void*, void*, void*);
 extern u8          g_b168df34;     // 0x0168df34
-extern void*       g_p158128c;     // 0x0158128c
 float  __cdecl GetPropFloat(void* src, u32 key, float def);
 u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
-extern "C" void   __cdecl FUN_00b1e500() throw(...);
+namespace SP { class cGameData; } bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
 struct GDVec {
   u32  pad00;
   u32* mBegin;                 // +0x004
@@ -852,7 +853,7 @@ bool cEmpire::Remove(void* planet)
     if (found != 0)
     {
         if (mCommContext == (uint32_t)-1)
-            SetHomePlanet((Obj*)(uint32_t)found);
+            SetHomePlanet((cRewardTierOwner*)(uint32_t)found);
         return true;
     }
     return RemoveStar((void*)found, true);
@@ -1003,7 +1004,7 @@ void cGameBundle::Write(uint32_t s)
 void cGameBundle::Read(uint32_t s)
 {
     char buf[0xa14];
-    ((::cSpatialObject_s00c8_8b00*)mSpatial)->Read((Strm*)s);
+    ((::SpatialObjPart*)mSpatial)->Read((Strm*)s);
     ((::cGameData_s00b1_8600*)this)->Read((Strm*)s);
     ((SerObj*)buf)->Ctor(this, &g_p1573038, 0x1a80d26);
     ((SerObj*)buf)->Read(s);
@@ -1388,7 +1389,6 @@ bool FUN_00c36870(cGameObj64* a, void* b)
 
 void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 // ---- serializer profile tree: the hash_map<uint32_t, ProfileNode*> of every serialized object at 0x0152d69c
-extern wchar_t gEmptyString16[];                          // 0x01667bac
 struct ProfileString {                                    // eastl::wstring
     wchar_t* mpBegin;                                     // +0x00
     wchar_t* mpEnd;                                       // +0x04
@@ -1452,7 +1452,7 @@ struct ProfileMap {
     ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
     __declspec(noalias) ProfileMapIterator find(const uint32_t& key);   // 0x00645ed0
 };
-extern ProfileMap gProfileNodes;                          // 0x0152d69c
+ProfileMap gProfileNodes;                                 // 0x0152d69c
 extern "C" uint32_t g_smDataSerializerList_cGameData[];             // 0x01567e48
 
 struct ProfileTreeNode : ProfileParent {
@@ -1493,14 +1493,14 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
   (void)dummy;
   self->f58 -= dt;
   if (self->f58 > 0.0f) return;
-  self->f58 = GetPropFloat(g_p158128c, 0x5aac320eu, 1.0f);
+  self->f58 = GetPropFloat(gPropertyManager, 0x5aac320eu, 1.0f);
 
   u32 count = FUN_00cee370();
   if (count == 0) return;
 
-  u32 a = FUN_00ac8fa0((int*)g_p158128c, 0xfccc22aeu, 5);
-  float radius = GetPropFloat(g_p158128c, 0x1d3a528u, 50.0f);
-  u32 b = FUN_00ac8fa0((int*)g_p158128c, 0xfd23371du, 5);
+  u32 a = FUN_00ac8fa0((int*)gPropertyManager, 0xfccc22aeu, 5);
+  float radius = GetPropFloat(gPropertyManager, 0x1d3a528u, 50.0f);
+  u32 b = FUN_00ac8fa0((int*)gPropertyManager, 0xfd23371du, 5);
   u32 limit = (b < 0x11) ? b : 16u;
 
   if (count <= self->idx5c) self->idx5c = 0;
@@ -1515,7 +1515,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       u32 found = 0;
       NounMgr* nm = (NounMgr*)SP::NounManager();
       GDVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                         (void*)&FUN_00ace0f0, (void*)&FUN_00b1e500,
+                                         (void*)&FUN_00ace0f0, (void*)&IsGameDataType,
                                          (void*)&g_b168df34);
       for (u32* it = vec->mBegin; it != vec->mEnd; ++it) {
         if (found >= limit) break;
@@ -1695,7 +1695,7 @@ struct GamePlantObject : PlantGameData, PlantLocomotive, PlantInteractionTarget,
     float      mField674;
     float      mField678;
     GamePlantObject();
-    virtual void Slot00();
+    virtual void Slot00() = 0;
 };
 
 // @ 0x00c3e510
@@ -1975,3 +1975,10 @@ float g_f168df40 = 0.0f;  // 0x0168df40
 extern "C" void* gInteractableSpatialSerializerList = 0;  // 0x0157a1f8
 extern "C" void* g_p15816b8 = 0;  // 0x015816b8
 extern "C" void* g_p1573038 = 0;  // 0x01573038
+
+// Globals this file owns
+float g_f168df28;   // 0x0168df28
+float g_f168df2c;   // 0x0168df2c
+float g_f168df30;   // 0x0168df30
+PlantColor g_168e5b0;   // 0x0168e5b0
+extern "C" char g_168df04[4] = {0};   // 0x0168df04

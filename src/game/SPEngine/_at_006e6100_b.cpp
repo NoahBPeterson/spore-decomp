@@ -6,7 +6,7 @@ struct Manager {
     void* vtbl;
 };
 
-extern "C" void* FUN_0067dd60();
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 
 typedef int(__thiscall* VirtualFn1)(void*, int);
 typedef void(__thiscall* VirtualFn2)(void*, int, int);
@@ -15,7 +15,7 @@ typedef void(__thiscall* VirtualFn3)(void*, int, int, int);
 // @ 0x006e65e0
 void __stdcall CallManager3(int a, int b)
 {
-    Manager* m = (Manager*)FUN_0067dd60();
+    Manager* m = (Manager*)SP::TextureManager();
     VirtualFn3 fn = (VirtualFn3)((void**)m->vtbl)[0x20 / 4];
     fn(m, a, b, 0);
 }

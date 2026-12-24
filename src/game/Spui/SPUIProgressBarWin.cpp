@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
-extern "C" char g_13ec458[];
 extern "C" char g_13f6b3c[];
 extern "C" char g_140af70[];
 extern "C" char g_1418e50[];
@@ -34,6 +33,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
+extern "C" char g_13ec458[];
 struct Batch2D;
 struct IRenderMode;
 

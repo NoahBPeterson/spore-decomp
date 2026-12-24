@@ -33,7 +33,7 @@ extern "C" bool FUN_00a5ec80() throw(...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a5c7c0();
+bool x_connective_setup();
 }
 }
 }
@@ -162,7 +162,7 @@ bool control_objects_init()
     bool ok = true;
     ok &= x_acoustics_setup();
     ok &= FUN_00a5ec80();
-    ok &= FUN_00a5c7c0();
+    ok &= x_connective_setup();
     ok &= EA::Audio::Eapd::x_time_setup();
     ok &= x_arithmetic_setup();
     ok &= EA::Audio::Eapd::x_misc_setup();

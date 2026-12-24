@@ -208,12 +208,12 @@ class TelemetryRefCountView {
 
 class cISerializableCtorView {
  public:
-  virtual void v0();
-  virtual void v1();
-  virtual void v2();
-  virtual void v3();
-  virtual void v4();
-  virtual void v5();
+  virtual void v0() = 0;
+  virtual void v1() = 0;
+  virtual void v2() = 0;
+  virtual void v3() = 0;
+  virtual void v4() = 0;
+  virtual void v5() = 0;
   virtual ~cISerializableCtorView() {}
 };
 
@@ -260,13 +260,13 @@ struct TelemetryMapDtorView {
 };
 
 struct TelemetryRefBaseDtorView {
-  virtual void a0();
+  virtual void a0() = 0;
   int mRefCount;
   virtual ~TelemetryRefBaseDtorView() {}
 };
 
 struct TelemetrySerBaseDtorView {
-  virtual void b0();
+  virtual void b0() = 0;
   virtual ~TelemetrySerBaseDtorView() {}
 };
 
@@ -2161,3 +2161,6 @@ uint FUN_01192190(int param_1)
 
 // @ 0x01216ee0 __unwindfunclet$?Flush@cTelemetry@SP@@QAEXI@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007ebce0)
+
+// Globals this file owns
+extern "C" const DSA_METHOD* g_default_DSA_method = 0;   // 0x016f20f0

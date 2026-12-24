@@ -1,3 +1,7 @@
+// real functions defined elsewhere in src/game
+namespace SP { void* TerrainEditor(); }
+void FUN_00f52b70(int, char const*);
+float __fastcall QuadOneMinusSplit(int);
 // src/game/SPTerrain/SPWeatherManager.cpp -- migrated from slice(s) s00ff3190, s00fc7430, s00fc6640, s00fc3000, s00fc2080, s00fc31f0 by tools/migrate/rewrite.py
 // Object file: SPTerrain/SPWeatherManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -24,6 +28,10 @@
 #include "cSPVector3.h"
 #include "sse_helpers.h"
 #include "SP/cIModelManager.h"
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+extern "C" void* const kRefCountBaseVtbl[];
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern "C" void* g_13eb394[];
 namespace SP { void * TerrainEditor(); }
 class cProperty;
 struct cWatcherBase {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
@@ -48,11 +56,9 @@ extern "C" char kVtblJetStreamMapRef[];                              // 0x014915
 extern "C" char kVtblJetStreamMapIMap[];                             // 0x014915c4
 extern int      kVtblTerraRef0;                                      // 0x01491590
 extern int      kVtblTerraRef4;                                      // 0x0149158c
-extern int      kVtblGmeRefCount;                                    // 0x013ef094
 extern void*    kVtblIHandlerRC;                                     // 0x013eb384
 extern void*    kVtblWeatherManagerIHandler;                         // 0x014915f4
 extern void*    kVtblWeatherManagerRefCount;                         // 0x01491604
-extern void*    gWeatherPropList;                                    // 0x015fd918
 
 extern "C" const int      kDefaultInt32Value;                            // 0x015d1160
 extern const uint32_t kDefaultUInt32Value;                           // 0x015d1164
@@ -219,7 +225,7 @@ class cTerrainEditor;
 class cTerrainStateMgr;
 bool __fastcall IsCapturingImpostor(cTerrainEditor* editor);         // 0x00f678a0
 float __fastcall GetStateTemperature(cTerrainStateMgr* mgr);         // 0x00fb8a00
-float __fastcall GetStateAtmoScore(cTerrainStateMgr* mgr);           // 0x00fb7b90
+
 float __fastcall GetStateWaterLevel(cTerrainStateMgr* mgr);          // 0x00fd9400
 cSPVector3* normalized_safe(cSPVector3* out, const cSPVector3* in);  // 0x00449c20
 }  // namespace SP
@@ -251,22 +257,8 @@ extern "C" float            gRandomSphereRange[];                        // 0x01
 unsigned char gWeatherCheatRegistered = 0;                     // 0x016d70ec
 
 // ---- items of slice s00fc6640 begin (local stand-ins for the weather manager) ----
-extern "C" const float g_013eb8c8;
-extern "C" const float g_0141b034;
-extern "C" const float g_014471ec;
-extern "C" const float g_01486f6c;
-extern "C" const float g_014914fc;
-extern "C" const float g_01491508;
-extern "C" const float g_01485720;
-extern void* g_vtbl_013eb384;
-extern void* g_vtbl_014915f4;
-extern void* g_vtbl_01491604;
-extern void* g_propList_015fd918;
 extern void* g_013eb844;
 extern void* g_013eb90c;
-extern "C" const float g_016d70f8;
-extern "C" const float g_016d70fc;
-extern "C" const float g_016d7100;
 extern "C" const float g_016d7104;
 extern "C" const float g_015b1724;
 extern "C" const float g_015b1728;
@@ -281,7 +273,7 @@ struct IRefCounted {
     virtual int AddRef();
     virtual int Release();
 };
-IRefCounted** CopyPtrs(IRefCounted** first, IRefCounted** last, IRefCounted** result);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted** first, IRefCounted** last, IRefCounted** result);  // 0x0042f530
 extern "C" void EASTL_allocator_deallocate(void* p);                                   // 0x00f47380
 
 class cRefObj_s00fc6640 {
@@ -399,12 +391,12 @@ public:
     void BindB(void* pList);   // 0x007e6720
 };
 
-class cVec170_s00fc6640 {
+class PtrVec {
 public:
     cRefObj_s00fc6640** mpBegin;
     cRefObj_s00fc6640** mpEnd;
     cRefObj_s00fc6640** mpCapacity;
-    void Deallocate(cRefObj_s00fc6640** pBegin, cRefObj_s00fc6640** pEnd);   // 0x00533500
+    EA::Swarm::cIVisualEffect **erase(EA::Swarm::cIVisualEffect **pBegin, EA::Swarm::cIVisualEffect **pEnd);   // 0x00533500
     void Insert(cRefObj_s00fc6640** where, cRefObj_s00fc6640** value);      // 0x00a0a360
 };
 
@@ -468,7 +460,7 @@ public:
     uint8_t  m16C;
     uint8_t  m16D;
     uint8_t  m16E, m16F;
-    cVec170_s00fc6640 mEffects;
+    PtrVec mEffects;
     uint32_t m17C;
     uint32_t m180;
     uint32_t mRndSeed;
@@ -572,7 +564,7 @@ cTerraRefOwner::~cTerraRefOwner()
             reinterpret_cast<void (__thiscall*)(EA::RefCountTemplate<int>*, int)>(WVT(p)[0])(p, 1);
         }
     }
-    mpVtbl4 = &kVtblGmeRefCount;
+    mpVtbl4 = ((int*)kRefCountBaseVtbl);
 }
 
 struct RefAssigner_fc3000 {
@@ -758,7 +750,7 @@ struct MapUV_s00fc_3e30 { int x, y, face; };
 
 namespace SP {
 struct cTerrainEditor_s00fc_3e30 { void GetCurrentTerrainSphere(); };   // 0x00f67d90 (dead in 0x00fc4ae0)
-cTerrainEditor_s00fc_3e30* TerrainEditor_s00fc_3e30();                 // 0x00f48a70
+
 }
 
 // cTerrainMap<T>: vtable, refcount, face size, mod count, then the texel vector.
@@ -868,7 +860,7 @@ struct cControlMaps_s00fc_3e30 {
     cControlMapB_s00fc_3e30* mp20;                                 // +0x20
 };
 
-struct cWeatherManager_s00fc_3e30 {
+struct O210 {
     void GetCloudColor(ColorRGB_s00fc_3e30* out, float phase);            // 0x00fc3e30
     void SetWeatherOn(bool on);                                            // 0x00fc3f00
     void UpdateTerraformState();          // 0x00fc3f30
@@ -949,7 +941,7 @@ struct cWeatherManager_s00fc_3e30 {
 };
 
 // @ 0x00fc3e30
-void cWeatherManager_s00fc_3e30::GetCloudColor(ColorRGB_s00fc_3e30* out, float phase)
+void O210::GetCloudColor(ColorRGB_s00fc_3e30* out, float phase)
 {
     if (phase < 0.1f) {
         out->r = mIceCloudColor.r;
@@ -988,7 +980,7 @@ public:
 };
 
 // @ 0x00fc3f00
-void cWeatherManager_s00fc_3e30::SetWeatherOn(bool on)
+void O210::SetWeatherOn(bool on)
 {
     cOnOffTarget_s00fc_3e30* target = (cOnOffTarget_s00fc_3e30*)mpField0C;
     if (!target)
@@ -1000,7 +992,7 @@ void cWeatherManager_s00fc_3e30::SetWeatherOn(bool on)
 }
 
 // @ 0x00fc3f30
-void cWeatherManager_s00fc_3e30::UpdateTerraformState()
+void O210::UpdateTerraformState()
 {
     mPreviousState13C = mCurrentState140;
 
@@ -1080,7 +1072,7 @@ void cWeatherManager_s00fc_3e30::UpdateTerraformState()
 }
 
 // @ 0x00fc42a0
-void cWeatherManager_s00fc_3e30::RebuildControlMaps(void* arg)
+void O210::RebuildControlMaps(void* arg)
 {
     if (!mEffectsStarted)
         return;
@@ -1100,14 +1092,14 @@ void cWeatherManager_s00fc_3e30::RebuildControlMaps(void* arg)
 }
 
 // @ 0x00fc4380
-float cWeatherManager_s00fc_3e30::GetTerrainFloat(const Vec3_s00fc_3e30& dir)
+float O210::GetTerrainFloat(const Vec3_s00fc_3e30& dir)
 {
     MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<float>());
     return GetTerrainMap<float>()->GetCubeValue(uv);
 }
 
 // @ 0x00fc4540
-void cWeatherManager_s00fc_3e30::GetTerrainColor(Vector4_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
+void O210::GetTerrainColor(Vector4_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
 {
     MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<float>());
     float value = GetTerrainMap<float>()->GetCubeValue(uv);
@@ -1118,7 +1110,7 @@ void cWeatherManager_s00fc_3e30::GetTerrainColor(Vector4_s00fc_3e30& out, const 
 }
 
 // @ 0x00fc4730
-float cWeatherManager_s00fc_3e30::GetTerrainMagnitude(const Vec3_s00fc_3e30& dir)
+float O210::GetTerrainMagnitude(const Vec3_s00fc_3e30& dir)
 {
     MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<Vec3_s00fc_3e30>());
     const Vec3_s00fc_3e30& texel = GetTerrainMap<Vec3_s00fc_3e30>()->GetCubeValue(uv);
@@ -1127,7 +1119,7 @@ float cWeatherManager_s00fc_3e30::GetTerrainMagnitude(const Vec3_s00fc_3e30& dir
 }
 
 // @ 0x00fc4900
-void cWeatherManager_s00fc_3e30::GetTerrainVector(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
+void O210::GetTerrainVector(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
 {
     MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<Vec3_s00fc_3e30>());
     const Vec3_s00fc_3e30& texel = GetTerrainMap<Vec3_s00fc_3e30>()->GetCubeValue(uv);
@@ -1142,9 +1134,9 @@ void cWeatherManager_s00fc_3e30::GetTerrainVector(Vec3_s00fc_3e30& out, const Ve
 }
 
 // @ 0x00fc4ae0
-void cWeatherManager_s00fc_3e30::GetTerrainVectorDead(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
+void O210::GetTerrainVectorDead(Vec3_s00fc_3e30& out, const Vec3_s00fc_3e30& dir)
 {
-    SP::TerrainEditor_s00fc_3e30()->GetCurrentTerrainSphere();
+    ((::SP::cTerrainEditor_s00fc_3e30*)::SP::TerrainEditor())->GetCurrentTerrainSphere();
     MapUV_s00fc_3e30 uv = DirToMapUV_s00fc_3e30(dir, GetTerrainMap<Vec3_s00fc_3e30>());
     const Vec3_s00fc_3e30& texel = GetTerrainMap<Vec3_s00fc_3e30>()->GetCubeValue(uv);
     Vector4_s00fc_3e30 t;
@@ -1249,7 +1241,7 @@ public:
 };
 
 // An 0x18-byte manager member torn down by an out-of-line routine (0x004b5440).
-struct cObj170_s00fc_4cd0 {
+struct RefVecObj {
     uint32_t pad[6];
     void Clear();                                                        // 0x004b5440
 };
@@ -1288,15 +1280,13 @@ public:
     uint32_t padDC[0x22];                                                // +0xdc .. +0x163
     cRefCount_s00fc_4cd0* mp164;                                         // +0x164
     uint32_t pad168[2];                                                  // +0x168 .. +0x16f
-    cObj170_s00fc_4cd0 m170;                                             // +0x170
+    RefVecObj m170;                                             // +0x170
     cRefObj_s00fc_4cd0* mp188;                                           // +0x188
 };
 
 // vtable sentinels (address in comment)
 extern void* g_vftblCWeatherA_1491604;                                  // 0x01491604
 extern void* g_vftblCWeatherB_14915f4;                                  // 0x014915f4
-extern void* g_vftblGmeRefCount_13ef094;                                // 0x013ef094
-extern void* g_vftblIMsgHandler_13eb394;                                // 0x013eb394
 
 // @ 0x00fc4cd0
 void cWeatherManager_s00fc_4cd0::GetTerrainVector4(Vector4_s00fc_4cd0& out, const Vec3_s00fc_4cd0& dir)
@@ -1319,7 +1309,7 @@ struct il2c_S3 { int m[3]; };
 extern "C" unsigned char g_01491578[];
 extern "C" unsigned char g_016d714c[];
 extern "C" unsigned char g_016d7150[];
-struct C_007cdee0_s00fc4eb0 { void FUN_007cdee0(unsigned int); };
+struct GroundCoverTransform { void TransformVectorByMatrix(float *); };
 extern "C" int __cdecl FUN_00a79500(unsigned int, unsigned int, float, unsigned int);
 struct C_00aa88c0_s00fc4eb0 { int FUN_00aa88c0(unsigned int, unsigned int); };
 struct C_00aa9050_s00fc4eb0 { int FUN_00aa9050(unsigned int, float); };
@@ -1594,7 +1584,7 @@ extern "C" bool __cdecl FUN_00fc4eb0(int a4, float a8, int a12, int a16)
         v_l8 = (float)(t1076);
         t1078 = (float)(*(float*)((char*)((int)(a4)) + 24));
         v_l4 = (float)(t1078);
-        ((C_007cdee0_s00fc4eb0*)(((int)(t1011 + (int)256))))->FUN_007cdee0((unsigned int)(t1077));
+        ((GroundCoverTransform*)(((int)(t1011 + (int)256))))->TransformVectorByMatrix((float *)((unsigned int)(t1077)));
         t1083 = (int)((int)(*(int*)g_016d714c));
         t1084 = (float)(v_l4);
         t1085 = (float)(v_l8);
@@ -1892,17 +1882,15 @@ void cWeatherManager_s00fc_4cd0::Reset()
         mp10->vf04();
     if (mp0C)
         mp0C->vf04();
-    *(void* volatile*)&mpVtbl0 = (void*)&g_vftblGmeRefCount_13ef094;
-    *(void* volatile*)&mpVtbl8 = (void*)&g_vftblIMsgHandler_13eb394;
+    *(void* volatile*)&mpVtbl0 = (void*)kRefCountBaseVtbl;
+    *(void* volatile*)&mpVtbl8 = (void*)g_13eb394;
 }
 
 // ---- stand-ins migrated from slice s00fc5900/weather.cpp (0x00fc5900) ----
 extern "C" void FUN_00fc5480();                                 // 0x00fc5480 (coriolis cloud callback)
 extern void SetKeywordName(int idx, const char* name);          // 0x00aa2fd0
 extern void RegKeywordFunc(int idx, void* fn);                  // 0x00aa7fa0
-extern void SetCloudKeyword(int idx, const char* name);         // 0x00f52b70
-extern void* AllocMap(int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-extern void* s_pAppProperties;                                  // 0x015fd918
+
 extern float s_fMapLo;                                          // 0x01440738
 extern float s_fMapHi;                                          // 0x013ec5b4
 extern float s_fGlobal0, s_fGlobal1, s_fGlobal2, s_fGlobal3, s_fGlobal4, s_fGlobal5;
@@ -2046,12 +2034,12 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     m14c = 0;
 
     SP::CheatManager();
-    if (!((PropListObj_s00fc5900*)s_pAppProperties)->GetDescription(0xd8349603)) {
+    if (!((PropListObj_s00fc5900*)((void*)SP::sAppProperties))->GetDescription(0xd8349603)) {
         SetKeywordName(6, "writeForce");
         RegKeywordFunc(6, (void*)FUN_00fc4eb0);
     }
-    if (!((PropListObj_s00fc5900*)s_pAppProperties)->GetDescription(0xc8cf2af5)) {
-        SetCloudKeyword(3, "coriolis");
+    if (!((PropListObj_s00fc5900*)((void*)SP::sAppProperties))->GetDescription(0xc8cf2af5)) {
+        ::FUN_00f52b70(3, "coriolis");
         SetCloudGlobal(3, (int)(void*)FUN_00fc5480);
     }
 
@@ -2087,7 +2075,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     if (pm->p2c(0x12e95823, 0x243ad2b, &mpLoopBoxAmbientEffect))
         ((SP::cWeatherManager*)this)->UpdateProperties();
 
-    MapObject_s00fc5900* pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cJetStreamMap", 0, 0, 0, 0);
+    MapObject_s00fc5900* pMap = (MapObject_s00fc5900*)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cJetStreamMap", 0, (unsigned int)0, (const char*)0, 0);
     if (pMap != 0) {
         pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
         pMap->field18 = s_fMapHi; pMap->field1c = s_fMapHi; pMap->field20 = s_fMapHi;
@@ -2096,7 +2084,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     pMap->SetValuesPressure(mEffectsHelper1, s_fGlobal0, s_fGlobal1);
     ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal0, s_fGlobal1, pMap);
 
-    pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cPressureMap", 0, 0, 0, 0);
+    pMap = (MapObject_s00fc5900*)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cPressureMap", 0, (unsigned int)0, (const char*)0, 0);
     if (pMap != 0) {
         pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
         pMap->field18 = s_fMapHi; pMap->field1c = s_fMapHi; pMap->field20 = s_fMapHi;
@@ -2105,7 +2093,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     pMap->SetValues(mEffectsHelper1, s_fGlobal2, s_fGlobal3);
     ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal2, s_fGlobal3, pMap);
 
-    pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cCloudEmitMap", 0, 0, 0, 0);
+    pMap = (MapObject_s00fc5900*)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cCloudEmitMap", 0, (unsigned int)0, (const char*)0, 0);
     if (pMap != 0) {
         pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
         pMap->field18 = s_fMapHi; pMap->field1c = s_fMapHi; pMap->field20 = s_fMapHi;
@@ -2126,7 +2114,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
         if (pOldWorld != 0) pOldWorld->Release();
     }
 
-    IRef_s00fc5900* pMidRes = (IRef_s00fc5900*)AllocMap(0x24, "Terrain/WeatherManager/mJetStreamMidRes", 0, 0, 0, 0);
+    IRef_s00fc5900* pMidRes = (IRef_s00fc5900*)operator new[]((unsigned int)0x24, "Terrain/WeatherManager/mJetStreamMidRes", 0, (unsigned int)0, (const char*)0, 0);
     if (pMidRes != 0) {
         ((MapInitObj_s00fc5900*)pMidRes)->Init();
         *(void**)pMidRes = (void*)g_14904e8;
@@ -2216,7 +2204,7 @@ struct cWeatherManager_f80 {
 };
 static inline SVec3_f80* GetCloudColorF(cWeatherManager_f80* self, SVec3_f80* out, float temperature)
 {
-    ((cWeatherManager_s00fc_3e30*)self)->GetCloudColor((ColorRGB_s00fc_3e30*)out, temperature);
+    ((O210*)self)->GetCloudColor((ColorRGB_s00fc_3e30*)out, temperature);
     return out;
 }
 static inline SVec3_f80* Addr(SVec3_f80& r) { return &r; }
@@ -2437,7 +2425,7 @@ cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
     self->mEffectsStarted = false;
     self->mIsInitialized = false;
 
-    void* pList = gWeatherPropList;
+    void* pList = ((void*)SP::sAppProperties);
 
     cWeatherPropInt* propLevel = reinterpret_cast<cWeatherPropInt*>(self->mWeatherLevel);
     propLevel->mValue = 2;
@@ -2449,7 +2437,7 @@ cWeatherManager* __fastcall ConstructWeatherManager(cWeatherManager* self)
     if (pList != 0)
         ((PropWatcher*)propLevel)->Read(pList);
 
-    pList = gWeatherPropList;
+    pList = ((void*)SP::sAppProperties);
 
     cWeatherPropBool* propOn = reinterpret_cast<cWeatherPropBool*>(self->mWeatherOn);
     propOn->mValue = 1;
@@ -2545,7 +2533,7 @@ void cWeatherManager_s00fc6640::UpdateStormPhase(int32_t dt)
         cRefObj_s00fc6640* effect = *it;
         if (effect == 0 || !effect->vf10()) {
             if (next < mEffects.mpEnd)
-                CopyPtrs((IRefCounted**)next, (IRefCounted**)mEffects.mpEnd, (IRefCounted**)it);
+                CopyPtrs_0042f530((IRefCounted**)next, (IRefCounted**)mEffects.mpEnd, (IRefCounted**)it);
             --mEffects.mpEnd;
             cRefObj_s00fc6640* tail = *mEffects.mpEnd;
             if (tail != 0)
@@ -2680,8 +2668,8 @@ void cWeatherManager_s00fc6640::ResetEffects()
     p = (cRefObj_s00fc6640*)mp30; if (p) { mp30 = 0; p->vf04(); }
     p = (cRefObj_s00fc6640*)mp34; if (p) { mp34 = 0; p->vf04(); }
 
-    cVec170_s00fc6640* vec = &mEffects;
-    vec->Deallocate(vec->mpBegin, vec->mpEnd);
+    PtrVec* vec = &mEffects;
+    vec->erase((EA::Swarm::cIVisualEffect **)vec->mpBegin, (EA::Swarm::cIVisualEffect **)vec->mpEnd);
 
     mAC = 0;
     m150 = 5;
@@ -2968,7 +2956,7 @@ void cWeatherManager::Update(unsigned int arg)
                     flag = true;
                 }
                 float a = GetStateTemperature(mStateMgr);
-                float b = GetStateAtmoScore(mStateMgr);
+                float b = ::QuadOneMinusSplit((int)mStateMgr);
                 float c = GetStateWaterLevel(mStateMgr);
                 if (a != mTemperature || b != mAtmoScore || c != mWaterLevel || flag) {
                     mPreviousAtmo = mAtmoScore;
@@ -3004,3 +2992,15 @@ int __fastcall ImageModifierContainsPoint(ImageModifier* self, void* /*edx*/, co
     }
     return 0;
 }
+
+// Globals this file owns
+extern const uint32_t kDefaultUInt32Value;   // 0x015d1164
+extern "C" float gWeatherFloat_s015b1714 = 2.0f;   // 0x015b1714
+extern "C" const float g_015b1724;   // 0x015b1724
+extern "C" const float g_015b1728;   // 0x015b1728
+extern "C" const float g_015b172c;   // 0x015b172c
+extern "C" const float g_015b1730;   // 0x015b1730
+extern "C" const float g_015b1734;   // 0x015b1734
+extern "C" const float g_015b1738;   // 0x015b1738
+extern "C" const int kDefaultInt32Value;   // 0x015d1160
+extern "C" const float g_016d7104;   // 0x016d7104

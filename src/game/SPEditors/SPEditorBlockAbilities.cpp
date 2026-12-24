@@ -25,6 +25,10 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cLocalInputState.h"
 #include <math.h>
 #include "SP/Accessor.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* const kRefCountBaseVtbl[];
+namespace EA { namespace UTFWin { class Image; }}
+EA::UTFWin::Image * GetImageFromTexture(int, int, int, int);
 struct VerbObject;
 int GetVerbCategory(VerbObject *);
 struct RBTree {  // defined in SPBake/SPEditorStats.cpp
@@ -165,7 +169,6 @@ public:
     cSPEditorVehicleAbilities(ResourceKey vehicleKey, uint32_t abilityListPropID, uint32_t typeInstance,
                               uint32_t modelType, bool showStats);
     virtual ~cSPEditorVehicleAbilities();
-    void SetVehicle(ResourceKey vehicleKey, uint32_t modelType);
 
     ResourceKey       mVehicleKey;          // +0xc
     ResourceKey       mTypeKey;             // +0x18
@@ -348,8 +351,6 @@ T* uninitialized_relocate_commit(T* first, T* last, T* dest)
 }
 struct ResourceKey_s0059_e360__b { uint32_t instanceID, typeID, groupID; };
 namespace SP {
-}
-namespace SP {
 class cPropertyList_s0059_e360__b {
 public:
     virtual int AddRef();
@@ -418,7 +419,6 @@ template SP::cSPUILayout* eastl::vector_s0059_e360__b<SP::cSPUILayout>::erase(SP
 extern char vtbl_BlockAbilities0[];      // 0x013f6914
 extern char vtbl_BlockAbilities1[];      // 0x013f6910
 extern char vtbl_BlockAbilitiesBase0[];  // 0x013f68c4
-extern char vtbl_BlockAbilitiesBase1[];  // 0x013ef094
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class cSPUILayout_s0059_f510 { public:
     char pad[0x18];
@@ -534,7 +534,7 @@ struct Property {
 };
 }
 namespace SP {
-class cPropertyList_s0059_f510 {
+class cPropertyList_s005e_5470 {
 public:
     virtual int AddRef();
     virtual int Release();
@@ -598,15 +598,15 @@ struct wstring16 {
 }
 }
 namespace SP {
-class cSPEditorVerbIconData_s0059_f510 : public EA::COM::IUnknown32_s0059_f510, public EA::RefCountVTemplate_s0059_f510<int> {
+class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s0059_f510, public EA::RefCountVTemplate_s0059_f510<int> {
 public:
-    cSPEditorVerbIconData_s0059_f510();                                // 0x005e5a70
-    cSPEditorVerbIconData_s0059_f510(const cSPEditorVerbIconData_s0059_f510&);    // 0x0059f2a0
-    cSPEditorVerbIconData_s0059_f510& operator=(const cSPEditorVerbIconData_s0059_f510&);  // 0x0059f0e0
+    cSPEditorVerbIconData_s005e_4db0();                                // 0x005e5a70
+    cSPEditorVerbIconData_s005e_4db0(const cSPEditorVerbIconData_s005e_4db0&);    // 0x0059f2a0
+    cSPEditorVerbIconData_s005e_4db0& operator=(const cSPEditorVerbIconData_s005e_4db0&);  // 0x0059f0e0
     virtual int AddRef();
     virtual int Release();
-    virtual ~cSPEditorVerbIconData_s0059_f510() {}
-    void Init(cPropertyList_s0059_f510* pList);                        // 0x005e5470
+    virtual ~cSPEditorVerbIconData_s005e_4db0() {}
+    void Init(cPropertyList_s005e_5470* pList);                        // 0x005e5470
 
     bool        mUseDescription;      // +0xc
     bool        mShowLevel;           // +0xd
@@ -631,35 +631,34 @@ public:
     int         mPreSpecifiedArrayIndex;  // +0x7c
     uint32_t    mKeys[12];                // +0x80..0xb0
     uint32_t    mB0, mB4, mB8, mBC;
-    AutoRefCount<cPropertyList_s0059_f510> mPropList;    // +0xc0
+    AutoRefCount<cPropertyList_s005e_5470> mPropList;    // +0xc0
 };
 }
 namespace SP {
 struct VerbIconVec {
-    cSPEditorVerbIconData_s0059_f510* mpBegin;
-    cSPEditorVerbIconData_s0059_f510* mpEnd;
-    cSPEditorVerbIconData_s0059_f510* mpCapacity;
+    cSPEditorVerbIconData_s005e_4db0* mpBegin;
+    cSPEditorVerbIconData_s005e_4db0* mpEnd;
+    cSPEditorVerbIconData_s005e_4db0* mpCapacity;
     uint32_t mAlloc[2];
     int size() const { const int n = (int)(mpEnd - mpBegin); return n; }
-    cSPEditorVerbIconData_s0059_f510& operator[](unsigned n) { cSPEditorVerbIconData_s0059_f510* p = mpBegin + n; return *p; }
-    void DoInsertValue(cSPEditorVerbIconData_s0059_f510* pos, const cSPEditorVerbIconData_s0059_f510& v);   // 0x0059fb10
-    void push_back(const cSPEditorVerbIconData_s0059_f510& v)
+    cSPEditorVerbIconData_s005e_4db0& operator[](unsigned n) { cSPEditorVerbIconData_s005e_4db0* p = mpBegin + n; return *p; }
+    void DoInsertValue(cSPEditorVerbIconData_s005e_4db0* pos, const cSPEditorVerbIconData_s005e_4db0& v);   // 0x0059fb10
+    void push_back(const cSPEditorVerbIconData_s005e_4db0& v)
     {
         if (mpEnd < mpCapacity) {
-            cSPEditorVerbIconData_s0059_f510* p = mpEnd;
+            cSPEditorVerbIconData_s005e_4db0* p = mpEnd;
             mpEnd = p + 1;
-            if (p) new (p) cSPEditorVerbIconData_s0059_f510(v);
+            if (p) new (p) cSPEditorVerbIconData_s005e_4db0(v);
         } else {
             DoInsertValue(mpEnd, v);
         }
     }
-    int EraseRange(cSPEditorVerbIconData_s0059_f510* first, cSPEditorVerbIconData_s0059_f510* last);   // 0x0059faa0
+    int EraseRange(cSPEditorVerbIconData_s005e_4db0* first, cSPEditorVerbIconData_s005e_4db0* last);   // 0x0059faa0
 };
 }
 // ---- items of slice s0059f510 end
 
 // ---- items of slice s005a0510 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyString16[];   // 0x01667bac, EASTL's shared empty string
 float kAbilityMargin = 2.0f;     // 0x0150f16c (2.0)
 float kAbilityLevelPad = 16.0f;   // 0x0150f170 (16.0)
 float kAbilityIconPad = 8.0f;    // 0x0150f174 (8.0)
@@ -777,14 +776,6 @@ struct cString_s005a_0510 {
     const wchar_t* GetText();                                            // 0x006b55c0
 };
 }
-namespace SP {
-}
-namespace SP {
-}
-namespace SP {
-}
-namespace SP {
-}
 struct string16 : eastl::basic_string<wchar_t> {
     string16() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
     ~string16() {
@@ -878,24 +869,21 @@ struct cSPUILayoutVector {   // eastl::vector<cSPUILayout, sp_vector_allocator>
     cSPUILayout_s005a_0510& operator[](int i) { return mpBegin[i]; }
 };
 
-struct RBIterator {
+struct IntRbIter {
     RBNodeBase* mpNode;
-    RBIterator() : mpNode(0) {}
-    RBIterator(RBNodeBase* n) : mpNode(n) {}
-    RBIterator(const RBIterator& x) : mpNode(x.mpNode) {}
-    bool operator==(const RBIterator& x) const { return mpNode == x.mpNode; }
+    IntRbIter() : mpNode(0) {}
+    IntRbIter(RBNodeBase* n) : mpNode(n) {}
+    IntRbIter(const IntRbIter& x) : mpNode(x.mpNode) {}
+    bool operator==(const IntRbIter& x) const { return mpNode == x.mpNode; }
 };
 struct VerbCategoryMap {   // eastl::map<eVerbIconCategory, ...>
     uint32_t mCompare;
     RBNodeBase mAnchor;
-    RBIterator find(const int& key);                                // 0x00e39fb0 (folded)
-    RBIterator end() { return RBIterator(&mAnchor); }
+    IntRbIter find(const int& key);                                // 0x00e39fb0 (folded)
+    IntRbIter end() { return IntRbIter(&mAnchor); }
 };
 namespace SPUIHelpers {
-Image* GetImageFromTexture(uint32_t instance, uint32_t group, int a, int b);    // 0x008060d0
-}
-namespace SPUIHelpers {
-Image* GetImageByID(uint32_t imageID);                                    // 0x00458de0
+} Image* GetImageByID(uint32_t imageID); namespace SPUIHelpers { using ::GetImageByID;                                    // 0x00458de0
 }
 namespace SPUIHelpers {
 char SetDrawableImage(IWindow* w, Image* img, int index);                       // 0x008068d0
@@ -1062,8 +1050,6 @@ virtual void v14();
     virtual void v24();                                                  // +0x24
     virtual VariantBytes* GetProperty(uint32_t id);                      // +0x28
 };
-}
-namespace SP {
 }
 namespace SP {
 class cSPEditorVerbIconData_s005a_1920 { public:
@@ -1291,7 +1277,7 @@ void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilitie
             int category = (*categories)[(*abilities)[j].mType];
             int nextCategory = (*categories)[(*abilities)[j + 1].mType];
             if (nextCategory < category) {
-                SP::cSPEditorVerbIconData_s0059_f510 temp((*abilities)[j]);
+                SP::cSPEditorVerbIconData_s005e_4db0 temp((*abilities)[j]);
                 (*abilities)[j] = (*abilities)[j + 1];
                 (*abilities)[j + 1] = temp;
                 bSwapped = true;
@@ -1356,7 +1342,7 @@ void* cSPEditorBlockAbilities_s0059_f510::ScalarDeletingDtor(unsigned char flags
     ShutdownLayouts();
     mVerbCategoryMap.~VerbCategoryMap_s0059_f510();
     mLayouts.~UILayoutVector();
-    *(void**)((char*)this + 4) = vtbl_BlockAbilitiesBase1;
+    *(void**)((char*)this + 4) = ((char*)kRefCountBaseVtbl);
     *(void**)this = vtbl_BlockAbilitiesBase0;
     if (flags & 1)
         operator delete[](this);
@@ -1384,19 +1370,12 @@ int AbilityVector::EraseRange(AbilityRec* first, AbilityRec* last)
 // @ 0x0059fc60
 // (types and external declarations for BlockGetAbilities, named with _s0059_fc60)
 namespace SP {
-class IPropertyManager_s0059_fc60 {
-public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual void v28();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s0059_f510** result);  // +0x2c, 0x006a60b0
-};
 uint32_t GetPropIDForAbility_s0059_fc60(uint32_t ability, int level);  // 0x00459370 (cdecl)
 bool IsDietCategory_s0059_fc60(uint32_t category);  // 0x004e5910 (cdecl)
-bool FUN_006a0ae0(cPropertyList_s0059_f510* list, uint32_t id, int* count, ResourceKey** keys);  // 0x006a0ae0 (cdecl)
+bool FUN_006a0ae0(cPropertyList_s005e_5470* list, uint32_t id, int* count, ResourceKey** keys);  // 0x006a0ae0 (cdecl)
 extern const uint32_t gAbilityIds[95];  // 0x013f6748
 
-static inline int GetIntProperty_s0059_fc60(cPropertyList_s0059_f510* list, uint32_t id)
+static inline int GetIntProperty_s0059_fc60(cPropertyList_s005e_5470* list, uint32_t id)
 {
     int value = 0;
     Property* prop;
@@ -1413,7 +1392,7 @@ static inline int GetIntProperty_s0059_fc60(cPropertyList_s0059_f510* list, uint
 // (falling back to a keyed list of icons, then to Speed/Defense/Power summary entries).
 void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
 {
-    AutoRefCount<cPropertyList_s0059_f510> props;
+    AutoRefCount<cPropertyList_s005e_5470> props;
     SP::PropertyManager()->GetPropertyList(key->instanceID, key->groupID, (SP::cPropertyList **)props.GetAddress());
     out->EraseRange(out->mpBegin, out->mpEnd);
     bool bA = false, bB = false, bC = false, bD = false;
@@ -1424,7 +1403,7 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
             int level = GetIntProperty_s0059_fc60(props.mpObject, gAbilityIds[i]);
             uint32_t propId = GetPropIDForAbility_s0059_fc60(gAbilityIds[i], level);
             if (propId != 0) {
-                AutoRefCount<cPropertyList_s0059_f510> icon;
+                AutoRefCount<cPropertyList_s005e_5470> icon;
                 SP::PropertyManager()->GetPropertyList(propId, 0xdd91ac58, (SP::cPropertyList **)icon.GetAddress());
                 if (icon.mpObject == 0) {
                     SP::PropertyManager()->GetPropertyList(propId, 0x1b68db4, (SP::cPropertyList **)icon.GetAddress());
@@ -1433,7 +1412,7 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
                 }
                 uint32_t cat = GetVerbCategory((VerbObject *)icon.mpObject);
                 if (!IsDietCategory_s0059_fc60(cat)) {
-                    cSPEditorVerbIconData_s0059_f510 d;
+                    cSPEditorVerbIconData_s005e_4db0 d;
                     d.Init(icon.mpObject);
                     d.mLevel = (float)level;
                     if (d.mLevel < 0.0f)
@@ -1462,12 +1441,12 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
         ResourceKey* keys;
         if (FUN_006a0ae0(props.mpObject, listId, &count, &keys)) {
             for (int i = 0; i < count; i++) {
-                AutoRefCount<cPropertyList_s0059_f510> icon;
+                AutoRefCount<cPropertyList_s005e_5470> icon;
                 if (SP::PropertyManager()->GetPropertyList(keys[i].instanceID, keys[i].groupID, (SP::cPropertyList **)icon.GetAddress())
                     || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0x1b68db4, (SP::cPropertyList **)icon.GetAddress())
                     || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xdd91ac58, (SP::cPropertyList **)icon.GetAddress())
                     || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xc85c1f8b, (SP::cPropertyList **)icon.GetAddress())) {
-                    cSPEditorVerbIconData_s0059_f510 d;
+                    cSPEditorVerbIconData_s005e_4db0 d;
                     d.Init(icon.mpObject);
                     out->push_back(d);
                 }
@@ -1477,19 +1456,19 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
             int defense = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a71);
             int power = GetIntProperty_s0059_fc60(props.mpObject, 0x11b78a72);
             if (speed > 0) {
-                cSPEditorVerbIconData_s0059_f510 d;
+                cSPEditorVerbIconData_s005e_4db0 d;
                 d.mName = cString_s0059_f510(0xd1726890, 0x4bf5d41, L"Speed");
                 d.mLevel = (float)speed;
                 out->push_back(d);
             }
             if (defense > 0) {
-                cSPEditorVerbIconData_s0059_f510 d;
+                cSPEditorVerbIconData_s005e_4db0 d;
                 d.mName = cString_s0059_f510(0xd1726890, 0x4bf5d42, L"Defense");
                 d.mLevel = (float)defense;
                 out->push_back(d);
             }
             if (power > 0) {
-                cSPEditorVerbIconData_s0059_f510 d;
+                cSPEditorVerbIconData_s005e_4db0 d;
                 d.mName = cString_s0059_f510(0xd1726890, 0x4bf5d43, L"Power");
                 d.mLevel = (float)power;
                 out->push_back(d);
@@ -1507,9 +1486,9 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
             id = bB ? GetPropIDForAbility_s0059_fc60(0x22e785c, 0) : GetPropIDForAbility_s0059_fc60(0x4d192a2, 0);
         else
             id = (uint32_t)prop;
-        AutoRefCount<cPropertyList_s0059_f510> icon;
+        AutoRefCount<cPropertyList_s005e_5470> icon;
         SP::PropertyManager()->GetPropertyList(id, grp, (SP::cPropertyList **)icon.GetAddress());
-        cSPEditorVerbIconData_s0059_f510 d;
+        cSPEditorVerbIconData_s005e_4db0 d;
         d.Init(icon.mpObject);
         d.mLevel = 0.0f;
         d.mShowLevel = false;
@@ -1580,7 +1559,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 key.typeID = 0;
                 key.groupID = 0;
                 SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)a.mpPropList, 0x6669c51, (EA::ResourceMan::Key*)&key);
-                img = SPUIHelpers::GetImageFromTexture(key.instanceID, key.groupID, -1, -1);
+                img = (Image *)(GetImageFromTexture(key.instanceID, key.groupID, -1, -1));
                 bTexture = true;
             } else if (a.mpPropList->HasProperty(0x668b0a0)) {
                 uint32_t imageID = 0;
@@ -1777,7 +1756,6 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                     } else {
                         cString_s005a_0510 text;
                         g_pLocalizationParams->mNumber = (uint32_t)a.mVerbIconLevel;
-                        intrusive_ptr<cPropertyList_s005a_0510> propList(a.mpPropList);
                         SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x62d00e7, (SP::cString*)&text);
                         levelWin->SetCaption(text.GetText());
                     }

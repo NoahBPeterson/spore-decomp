@@ -28,6 +28,9 @@
 #include "cSPUILayeredObject.h"
 #include "cSPVector3.h"
 #include "EA/UTFWin/AllocAligned.h"
+extern wchar_t gEmptyString16[];
+extern const wchar_t kEmptyString16[];
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
 typedef cSPVector3 Vector3;
 class cSPUIPopupMenuItemWin;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -36,9 +39,9 @@ public:
     void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
 };
 struct Element;
-struct RefObj;
-struct RegElement_s008e_4b60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    void SetControl(RefObj*);  // 0x008e4b60
+struct WindowIface;
+struct DomFormControl {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetControl(WindowIface*);  // 0x008e4b60
 };
 struct WinTextEditObj_s0098_96c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void SetMode(int);  // 0x009896c0
@@ -60,7 +63,6 @@ extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int 
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern char gEmptyString[];  // 0x01667bac (shared "" for char and wchar_t strings)
 extern "C" __declspec(dllimport) double __cdecl wcstod(const wchar_t*, wchar_t**);
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 extern const wchar_t* gAttrType;      // 0x01521294
@@ -115,7 +117,7 @@ struct basic_string_s0062_2f20 {
   A mAllocator;
 
   basic_string_s0062_2f20() : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)((char*)gEmptyString16);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -195,7 +197,7 @@ struct basic_string_s0062_2f20 {
     return (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
-    mpBegin = (T*)gEmptyString;
+    mpBegin = (T*)((char*)gEmptyString16);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
@@ -485,14 +487,14 @@ struct XListInit_00623be0 : XList {
 namespace SP {
 namespace Pollen {
 struct WXBase0 {
-  virtual void wx0();
+  virtual void wx0() = 0;
 };
 }
 }
 namespace SP {
 namespace Pollen {
 struct WXBase1 {  // the window part (IWindow-like)
-  virtual void wx1();
+  virtual void wx1() = 0;
   void SetHoverHandler(void* p);  // 0x00961fc0
   uint32_t pad[0x204 / 4];
 };
@@ -501,14 +503,14 @@ struct WXBase1 {  // the window part (IWindow-like)
 namespace SP {
 namespace Pollen {
 struct WXBase2 {
-  virtual void wx2();
+  virtual void wx2() = 0;
 };
 }
 }
 namespace SP {
 namespace Pollen {
 struct WXBase3 {
-  virtual void wx3();
+  virtual void wx3() = 0;
   uint32_t pad[(0x23c - 0x214) / 4];
 };
 }
@@ -724,7 +726,6 @@ struct cSPUIPopupMenuWin {
 // ---- items of slice s00622f20 end
 
 // ---- items of slice s00623f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyWString[];   // shared empty-string storage (0x1667bac)
 extern const wchar_t* gAttrValue;      // 0x1521298  L"value"
 extern const wchar_t* gAttrLabel;      // 0x152129c  L"label"
 extern const wchar_t* gAttrDisabled;   // 0x15212a0  L"disabled"
@@ -738,7 +739,6 @@ extern const wchar_t* gValText;        // 0x15212c4  L"text"
 static const float gTextMarginUnit = 4.0f;    // 0x14853e0
 extern const float kDelayShort; // 0x15f6154
 extern const float kDelayLong;  // 0x15f627c
-extern const wchar_t gEmptyCaption[];   // L"" (0x13ec468)
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;   // eastl::basic_string<wchar_t>
 };
@@ -747,7 +747,7 @@ struct WStringLocal {   // eastl::basic_string<wchar_t> local with an inline def
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
     const wchar_t* mpCapacity;
-    WStringLocal() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+    WStringLocal() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~WStringLocal();   // 0x933960 (SP::QualifyNameWithGroup in the name table: really the string dtor)
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -979,7 +979,7 @@ struct WinTextEditObj {
 struct FormControlRefBase_s0062_3f90 {
     int mnRefCount;
     FormControlRefBase_s0062_3f90() : mnRefCount(0) {}
-    virtual void vf0();
+    virtual void vf0() = 0;
 };
 struct FormControlRef_s0062_3f90 : FormControlRefBase_s0062_3f90 {   // 12-byte ref object stored as a window property
     FormControl* mpControl;
@@ -1205,7 +1205,7 @@ void cXHTMLWin::DestroyFormControl(DomElement* e)
     IWindow_s0062_2f20* w = h->GetWindow(0xeeee8218);
     if (w) {
       if (w->GetParent()) mpFormHost->DisposeWindowFamily(w);
-      ((RegElement_s008e_4b60*)e)->SetControl(0);
+      ((DomFormControl*)e)->SetControl(0);
     }
   }
 }
@@ -1523,10 +1523,9 @@ bool cXHTMLWin::OnKeyDown(int a, int key, int c)
 
 // @ 0x00623f40
 extern "C" unsigned char g_013fdd3c[];  // 0x013fdd3c
-struct C_00621bf0 { void FUN_00621bf0(unsigned int); };
+struct cXHTMLControlAppearance { void Apply(unsigned int); };
 extern "C" int __cdecl FUN_00621c70(...);  // 0x00621c70
 struct C_00623be0 { int FUN_00623be0(); };
-extern "C" int __cdecl FUN_009512c0(...);  // 0x009512c0
 extern "C" int __cdecl FUN_00623f40(void)
 {
     int t1004;
@@ -1537,7 +1536,7 @@ extern "C" int __cdecl FUN_00623f40(void)
     int t1015;
     int t1016;
     int t1020;
-    t1004 = (int)FUN_009512c0();
+    t1004 = (int)((int)::EA::UTFWin::GetDefaultAllocator());
     t1007 = (int)AllocAligned((unsigned int)((int)43256), (unsigned int)((int)8), (const char *)((unsigned int)((int)g_013fdd3c)), (EA::Allocator::ICoreAllocator *)((unsigned int)(t1004)));
     if (t1007 != (int)0) {
         t1008 = (int)(t1007);
@@ -1549,7 +1548,7 @@ extern "C" int __cdecl FUN_00623f40(void)
     t1015 = (int)FUN_00621c70();
     if (t1015 != (int)0) {
         t1016 = (int)(t1015);
-        ((C_00621bf0*)(t1016))->FUN_00621bf0((unsigned int)(t1012));
+        ((cXHTMLControlAppearance*)(t1016))->Apply((unsigned int)(t1012));
     }
     t1020 = (int)(t1012);
     return (int)(t1020);
@@ -1623,7 +1622,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 if (pValue)
                     win.mp->SetCaption(pValue);
                 else
-                    win.mp->SetCaption(gEmptyCaption);
+                    win.mp->SetCaption(kEmptyString16);
             }
         } else if (_wcsicmp(pType, gValSubmit) == 0) {
             if (CreateXHTMLButton(win.AsPPTypeParam())) {
@@ -1761,7 +1760,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
         IFontRef* pFontBody = mpFontBody;
         if (pFontBody)
             pText->SetFont(0, pFontBody->GetFont());
-        ((RegElement_s008e_4b60*)pCtl)->SetControl((RefObj*)win.mp);
+        ((DomFormControl*)pCtl)->SetControl((WindowIface*)win.mp);
         FormControlRef_s0062_3f90* pRef = new("FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);
         if (pDisabled)
@@ -1775,7 +1774,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
     }
 
     if (win.mp) {
-        ((RegElement_s008e_4b60*)pCtl)->SetControl((RefObj*)win.mp);
+        ((DomFormControl*)pCtl)->SetControl((WindowIface*)win.mp);
         FormControlRef_s0062_3f90* pRef = new("UI/FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);
         if (pCtl->GetAttrValue(gAttrDisabled))

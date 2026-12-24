@@ -1,7 +1,7 @@
 // src/game/UTFSpore_Win32/CascadeEffect.cpp
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
+extern "C" char vtbl_cEditorResource[];
 
 #include "game/types.h"
 
@@ -35,7 +35,7 @@ struct S_967320 { void     __thiscall m(float); };
 struct S_9675c0 { void*    __thiscall m(); };
 struct S_9673b0 { uint32_t __thiscall m(void*, uint8_t*); };
 
-void MultiHeapDelete(void* p);   // 0x00951330
+#include "EA/UTFWin/MultiHeapObject.h"
 
 namespace EA {
 namespace UTFWinControls {
@@ -210,12 +210,12 @@ void* S_9675c0::m()
 namespace EA { namespace UTFWinControls {
 CascadeEffect* CascadeEffect::Destroy(uint8_t flags)
 {
-    static const uint32_t kVtable = (int)g_13eb938;   // Destroy/Release vtable (address from retail)
+    static const uint32_t kVtable = (int)vtbl_cEditorResource;   // Destroy/Release vtable (address from retail)
     m0c = (void*)kVtable;
     m04 = (void*)kVtable;
     m00 = (void*)kVtable;
     if (flags & 1)
-        MultiHeapDelete(this);
+        EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
 }}  // namespace EA::UTFWinControls

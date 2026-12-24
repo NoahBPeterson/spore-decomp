@@ -40,8 +40,8 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 struct UIMessage;
-struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
-    bool HandleMessage(UIMessage*);  // 0x00950bb0
+struct cSPUIPosseItem_s00e2_4700 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool CustomWindowDoMessage(UIMessage*);  // 0x00950bb0
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
@@ -909,7 +909,7 @@ bool WinDialog::DoMessage(void* msg)
 {
     int* pMsg = (int*)msg;
     if (!IsDialogCloseMessage_0096c430(pMsg))
-        return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
+        return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)msg);
     if (mpWinParent != 0) {
         MsgArg local;
         local.mType = 0x8f4d1282;

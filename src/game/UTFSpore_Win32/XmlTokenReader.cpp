@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/XmlTokenReader.cpp
 // Object file: UTFSpore_Win32/XmlTokenReader.obj.
 
+#include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ContextCoreAllocator.h"
@@ -16,7 +17,7 @@
 struct cSPPlayerInventory;
 namespace EA {
 namespace Allocator {
-struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+struct LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 void operator delete[](void*);  // 0x00f47380
@@ -29,7 +30,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsig
 
 extern "C" size_t wcslen(const wchar_t*);
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned int c, int type);
-extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        // 0x11e073e
 
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }     // 0x925cb0
 void StackFreeCallback();                                                                   // 0x925c20
@@ -102,7 +102,7 @@ struct Hashtable {
 
     static int g_emptyBucket;    // 0x154df28
 
-    void DoAllocateBuckets(void* bucket, unsigned count); // 0x693230
+    void DoAllocateBuckets(void **bucket, unsigned int count); // 0x693230
     void InitEmpty() {
         mpBucket                = (void**)&g_emptyBucket;
         mnBucketCount           = 1;
@@ -126,7 +126,7 @@ struct HashB : Hashtable {
     InsertRet DoInsertValue(const IdStrPair& v, InsertTag t);                         // 0x902290
 };
 
-struct FixedWStr256 {
+struct BasicString16 {
     wchar_t* mpBegin;     // +0x00
     wchar_t* mpEnd;       // +0x04
     wchar_t* mpCapacity;  // +0x08
@@ -134,7 +134,7 @@ struct FixedWStr256 {
     wchar_t* mpPoolBegin; // +0x10
     wchar_t  mBuf[256];   // +0x14
 
-    FixedWStr256()
+    BasicString16()
     {
         mpBegin = mBuf;
         mpPoolBegin = mBuf;
@@ -142,13 +142,13 @@ struct FixedWStr256 {
         mpCapacity = mBuf + 256;
         mBuf[0] = 0;
     }
-    ~FixedWStr256()
+    ~BasicString16()
     {
         if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin != 0 && mpBegin != mpPoolBegin) {
             operator delete[](mpBegin);
         }
     }
-    void Reset(int n);                                      // 0x4c1c80
+    void resize(unsigned int n);                                      // 0x4c1c80
 };
 
 namespace EA {
@@ -172,12 +172,12 @@ public:
     StackAllocator(unsigned, unsigned, unsigned, unsigned, unsigned);
 
     void Init(unsigned defBlockSize, void* a, void* b, void* c, void* d); // 0x928b00
-    void Reset();
+    void resize();
 
     __forceinline void* Allocate(unsigned n) {
         n = (n + 7) & ~7u;
         if (mpCurrentBlockEnd - mpCurrentObjectBegin - (int)n < 0) {
-            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(n)) return 0;
+            if (!((EA::Allocator::LinearAllocator*)this)->AllocateNewBlock(n)) return 0;
         }
         char* p = mpCurrentObjectBegin;
         mpCurrentObjectBegin = p + n;
@@ -231,7 +231,7 @@ public:
     unsigned mData[0x22];
     XmlTextReader(EA::Allocator::ICoreAllocator* alloc); // 0x900b30
     ~XmlTextReader();                                    // 0x900b70
-    bool       Begin(EA::IO::IStream* s, int flags);     // 0x901440
+    bool       SetSource(EA::IO::IStream* s, int flags);     // 0x901440
 };
 
 class XmlReader {
@@ -247,7 +247,7 @@ public:
 
     XmlReader(EA::Allocator::ICoreAllocator* alloc);
     ~XmlReader();
-    bool BeginRead(const void* a, const void* b);                  // 0x900a30
+    char BeginRead(EA::IO::IStream *a, unsigned short const *b);                  // 0x900a30
     bool BeginRead2(const void* a, const void* b, const void* c);  // 0x900610
 };
 
@@ -267,7 +267,7 @@ extern const unsigned short g_tokenListVersion; // 0x143a2bc
 bool     IsWhiteSpace(const wchar_t* s);                                                       // 0x901e60
 wchar_t* DuplicateTokenString(const wchar_t* str, TokenIOContext* ctx);                        // 0x902380
 bool     WriteString(EA::IO::IStream* s, const wchar_t* str, TokenIOContext* ctx);             // 0x902640
-bool     ReadString(EA::IO::IStream* s, FixedWStr256* out, TokenIOContext* ctx);               // 0x9027b0
+bool     ReadString(EA::IO::IStream* s, BasicString16* out, TokenIOContext* ctx);               // 0x9027b0
 bool     ReadToken(EA::IO::IStream* s, TokenNode** ppOut, TokenIOContext* ctx);                // 0x902950
 int      WriteToken(EA::IO::IStream* s, TokenNode* p, TokenIOContext* ctx);                    // 0x902c20
 bool     ReadTokenList(EA::IO::IStream* s, TokenNode** ppOut, unsigned flags, TokenIOContext* ctx); // 0x902d40
@@ -310,7 +310,7 @@ void HashA::DoRehash(unsigned int nBucketCount)
     void* pDst = operator new[](size + 4, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
-    MemSet(pDst, 0, size);
+    memset(pDst, 0, size);
     *(unsigned int*)((char*)pDst + size) = 0xffffffffu;
     for (unsigned int i = 0; i < mnBucketCount; ++i) {
         HashNode* n = (HashNode*)mpBucket[i];
@@ -550,9 +550,9 @@ bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOC
 }
 
 // @ 0x009027b0
-bool EA::XML::ReadString(EA::IO::IStream* pStream, FixedWStr256* out, TokenIOContext* ctx)
+bool EA::XML::ReadString(EA::IO::IStream* pStream, BasicString16* out, TokenIOContext* ctx)
 {
-    out->Reset(0);
+    out->resize(0);
     unsigned remaining = 0;
     EA::IO::ReadInt32(pStream, (int32_t*)&remaining, 1, 0);
     if ((int)remaining < 0) {
@@ -625,7 +625,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
         return false;
     }
 
-    FixedWStr256 str;
+    BasicString16 str;
     ReadString(pStream, &str, ctx);
     n->msName = DuplicateTokenString(str.mpBegin, ctx);
     ReadString(pStream, &str, ctx);
@@ -745,7 +745,7 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         // text XML fallback: parse with XmlTextReader and round-trip every token through a MemoryStream
         pStream->SetPosition(pos, EA::IO::kPositionTypeBegin);
         XmlTextReader tr(0);
-        if (!tr.Begin(pStream, 0))
+        if (!tr.SetSource(pStream, 0))
             return false;
         unsigned int data[0x20];
         LocalMemoryStream ms(data, 0x80, true, false, 0, "XML/TokenReader");
@@ -823,8 +823,8 @@ TokenIOContext::~TokenIOContext()
     _ReadWriteBarrier();
     ClearHashtable(mStringsB);
     mStringsB = 0;
-    mAllocator.Reset();
-    mAllocator.Reset();
+    mAllocator.resize();
+    mAllocator.resize();
 }
 
 // @ 0x009031a0
@@ -841,7 +841,7 @@ XmlTokenReader::~XmlTokenReader()
 // @ 0x009031f0
 bool XmlTokenReader::Read(const wchar_t* a, const wchar_t* b)
 {
-    if (BeginRead(a, b)) {
+    if (BeginRead((EA::IO::IStream *)a, (const unsigned short *)b)) {
         EA::IO::IStream* stream = mpStream;
         mTokenState = 0;
         mTokenCursor = 0;

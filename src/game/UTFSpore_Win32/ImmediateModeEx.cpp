@@ -19,7 +19,7 @@ void* g_pfnIndexBuffer = 0;                                         // 0x16f4ae4
 extern "C" void* __cdecl FUN_011f36d0(int*, int, int, int);            // 0x11f36d0
 extern "C" void* __cdecl FUN_011f34a0(int* a, int b, int c);      // 0x011f34a0
 struct IBuf {
-    IBuf* Lock(unsigned mode, int* out);    // 0x011f4f20 (ret 8)
+    unsigned int Lock(unsigned int mode, void *out);    // 0x011f4f20 (ret 8)
     void  Unlock(int* out);                 // 0x011f4fd0 (ret 4)
 };
 extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e50
@@ -273,3 +273,6 @@ bool BlobObj::InitWithTag(void* p2, int p3)
     ((void (__cdecl*)(BuildState*))g_pfnFree)(bs);
     return 1;
 }
+
+// Globals this file owns
+char g_166b1b6;   // 0x0166b1b6

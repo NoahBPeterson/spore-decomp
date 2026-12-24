@@ -26,6 +26,10 @@
 #include "EA/AutoRefCount.h"
 #include "SP/cDirectPropertyList.h"
 #include "EA/UTFWin/AllocAligned.h"
+#include "Spui/SPUIHelpers.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow*, EA::UTFWin::IModalWindowCallback*, bool); }
+void * SP_GetSaveArea(unsigned int);
 bool EnsureDirectoryExists(wchar_t const *);
 using EA::AutoRefCount;
 
@@ -470,9 +474,9 @@ class cEncryptedStream : public EA::IO::IStream_s0060_9790, public EA::COM::RefC
  public:
   cEncryptedStream(EA::IO::IStream_s0060_9790* pStream);
   virtual ~cEncryptedStream();
-  virtual int AddRef();
-  virtual int Release();
-  virtual uint32_t GetType() const;
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual uint32_t GetType() const = 0;
   virtual int GetAccessFlags() const;
   virtual int GetState() const;
   virtual bool Close();
@@ -582,10 +586,8 @@ class cSPUILayout_s0060_a720 {
   char pad[0x18];
 };
 namespace SPUIHelpers {
-void BeginModal(UTFWin::IWindow* pWindow, void* pWinProc, int);  // 0x008099a0
 }
 namespace SPUIHelpers {
-void EndModal(UTFWin::IWindow* pWindow, uint32_t result, int);          // 0x00809c50
 }
 extern "C" void AutoSizeWindowForText_00806e40(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
 extern "C" void* GetDefaultAllocator_009512c0();                                     // 0x009512c0
@@ -653,10 +655,10 @@ class cContentValidationSummarizer {  // +0xc
  public:
   cContentValidationSummarizer() : mField(0) {}
   ~cContentValidationSummarizer() {}
-  virtual void d0();
-  virtual void d1();
-  virtual void d2();
-  virtual void d3();
+  virtual void d0() = 0;
+  virtual void d1() = 0;
+  virtual void d2() = 0;
+  virtual void d3() = 0;
   uint32_t mField;  // +0x10
 };
 }
@@ -835,9 +837,9 @@ class cEditorResourceB {  // +0x4
  public:
   cEditorResourceB() {}
   ~cEditorResourceB() {}
-  virtual void b0();
-  virtual void b1();
-  virtual void b2();
+  virtual void b0() = 0;
+  virtual void b1() = 0;
+  virtual void b2() = 0;
 };
 }
 namespace UI {
@@ -861,10 +863,10 @@ class cContentValidationSummarizer_s0060_b730 {  // +0x10
  public:
   cContentValidationSummarizer_s0060_b730() : mField(0) {}
   ~cContentValidationSummarizer_s0060_b730() {}
-  virtual void e0();
-  virtual void e1();
-  virtual void e2();
-  virtual void e3();
+  virtual void e0() = 0;
+  virtual void e1() = 0;
+  virtual void e2() = 0;
+  virtual void e3() = 0;
   uint32_t mField;  // +0x14
 };
 }
@@ -903,25 +905,25 @@ class InsertDisc : public IEditorDialogA_s0060_b730,
  public:
   InsertDisc();
   ~InsertDisc();
-  virtual void Cast();
-  virtual bool Init();
+  virtual void Cast() = 0;
+  virtual bool Init() = 0;
   __declspec(noinline) virtual bool Shutdown();
   virtual void Show();
   virtual void OnWinProcEvent(UTFWin::IWindow* pWindow, uint32_t controlID);
   virtual bool HandleMessage(uint32_t messageID, void* pData);
-  virtual void b0();
-  virtual void b1();
-  virtual void b2();
-  virtual void d0();
-  virtual void c0();
-  virtual void c2();
-  virtual void a0();
-  virtual void a1();
-  virtual void a2();
-  virtual void e0();
-  virtual void e1();
-  virtual void e2();
-  virtual void e3();
+  virtual void b0() = 0;
+  virtual void b1() = 0;
+  virtual void b2() = 0;
+  virtual void d0() = 0;
+  virtual void c0() = 0;
+  virtual void c2() = 0;
+  virtual void a0() = 0;
+  virtual void a1() = 0;
+  virtual void a2() = 0;
+  virtual void e0() = 0;
+  virtual void e1() = 0;
+  virtual void e2() = 0;
+  virtual void e3() = 0;
   DialogRef<IRefCounted> mpDialog;  // +0x18
   bool mbFlag1c;                    // +0x1c
   bool mbFlag1d;                    // +0x1d
@@ -1070,13 +1072,13 @@ class IObjectTemplateDB_s006068c0 {
   virtual void RemoveObject(const ResourceKey* key, int flags);      // +0x78
 };
 IObjectTemplateDB_s006068c0* ObjectTemplateDB_s006068c0();          // 0x67cb40
-class cAssetFiles_s006068c0 {
+} namespace s0100_b890 { class cThumbnail {
  public:
-  void Load_00550970();                                              // 0x00550970
+  unsigned char Load_00550970();                                              // 0x00550970
   uint32_t GetFileCount();                                           // 0x5508e0
   const wchar_t* GetFile(uint32_t i);                                // 0x550910
-};
-void DeleteAssetFile_s006068c0(const wchar_t* path);                 // 0x5419c0
+}; } namespace SP { using ::s0100_b890::cThumbnail;
+} namespace s005419c0 { namespace SP { namespace Feed { void GetFeedTypeFromURI(const wchar_t* path); }}} namespace SP { using ::s005419c0::SP::Feed::GetFeedTypeFromURI;                 // 0x5419c0
 class IDatabase_s006068c0 { public: void GetTotalSize(uint64_t& size); };  // 0x6bc370
 class ISaveAreaInterface_s006068c0 {
  public:
@@ -1087,8 +1089,6 @@ struct cSaveArea_s006068c0 {
   uint32_t pad0;
   ISaveAreaInterface_s006068c0 mInterface;                           // +0x4
 };
-cSaveArea_s006068c0* GetSaveArea_s006068c0(const void* id);          // 0x6b1f90
-extern SP::cDirectPropertyList* sAppProperties_s006068c0;     // 0x15fd918
 }  // namespace SP
 // ---- items of slice s006068c0 end
 
@@ -1107,20 +1107,20 @@ bool PurgeDownloadedContent()
     WStr archivePath = {};
     if (archive) GetArchiveFolder(archivePath);
     for (ResourceKey* key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key) {
-      SP::cAssetFiles_s006068c0* files = (SP::cAssetFiles_s006068c0*)GetResourceAs30bdee3(*key);
+      SP::cThumbnail* files = (SP::cThumbnail*)GetResourceAs30bdee3(*key);
       files->Load_00550970();
       uint32_t count = files->GetFileCount();
-      for (uint32_t i = 0; i < count; i++) SP::DeleteAssetFile_s006068c0(files->GetFile(i));
+      for (uint32_t i = 0; i < count; i++) SP::GetFeedTypeFromURI(files->GetFile(i));
       SP::ObjectTemplateDB_s006068c0()->DeleteObject(key);
     }
   }
-  SP::cSaveArea_s006068c0* area = SP::GetSaveArea_s006068c0((const void*)0x11ac19c);
+  SP::cSaveArea_s006068c0* area = (SP::cSaveArea_s006068c0 *)(SP_GetSaveArea((unsigned int)((const void*)0x11ac19c)));
   if (area) {
     SP::IDatabase_s006068c0* db = area->mInterface.Cast(0x6492c5f);
     if (db) {
       uint64_t size;
       db->GetTotalSize(size);
-      uint64_t maxSize = (int64_t)SP::sAppProperties_s006068c0->GetIntProperty(0x685c490) * 0x100000;
+      uint64_t maxSize = (int64_t)::SP::sAppProperties->GetIntProperty(0x685c490) * 0x100000;
       if (maxSize) {
         SP::IObjectTemplateDB_s006068c0* otdb = SP::ObjectTemplateDB_s006068c0();
         bool more;
@@ -1356,7 +1356,7 @@ bool cDBCheckDialog::Close(void* pCause)
     SP::MessageServer()->MessageSend(0x8085c4c, 0, 0);
     UTFWin::IWindow* const pWindow = mLayout.FindWindowByID(0x431e538, 1);
     if (pWindow) {
-      SPUIHelpers::EndModal(pWindow, ((UTFWin::IWindow*)pCause)->GetControlID(), 1);
+      SPUIHelpers::EndModal((EA::UTFWin::IWindow *)pWindow, ((UTFWin::IWindow*)pCause)->GetControlID(), 1);
       pWindow->RemoveWinProc(this);
     }
     mLayout.Shutdown(1);
@@ -1398,7 +1398,7 @@ void DBCheck::Show()
     IEditorDialogB* const pWinProc = this;
     cDBCheckDialog* const pDialog = (cDBCheckDialog*)mpDialog.mpObject;
     UTFWin::IWindow* const pWindow = pDialog->mLayout.FindWindowByID(0x431e538, 1);
-    if (pWindow) SPUIHelpers::BeginModal(pWindow, pWinProc, 1);
+    if (pWindow) ::SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)(pWindow), (EA::UTFWin::IModalWindowCallback*)(pWinProc), 1);
   } else if (SP::MessageServer()) {
     SP::MessageServer()->MessageSend(0x8085c4c, 0, 0);
   }
@@ -1502,7 +1502,7 @@ void cInsertDiscDialog::Show(void* pWinProc, uint32_t captionInstanceID)
       text.Load(0x91eecf98, captionInstanceID, 0);
       pCaption->SetCaption(text.c_str());
     }
-    SPUIHelpers::BeginModal(pFrame, pWinProc, 1);
+    ::SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)(pFrame), (EA::UTFWin::IModalWindowCallback*)(pWinProc), 1);
   }
 }
 }  // namespace UI
@@ -1602,7 +1602,7 @@ bool cInsertDiscDialog_s0060_b730::HandleUIMessage(void*, void* pMessage)
       pServer->MessagePost(0x153c326, 0, 0, 0);
       UTFWin::IWindow* const pWindow = mLayout.FindWindowByID(0x7f86a40, 1);
       if (pWindow) {
-        SPUIHelpers::EndModal(pWindow, pMsg->mpSource->GetControlID(), 1);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow *)pWindow, pMsg->mpSource->GetControlID(), 1);
         pWindow->RemoveWinProc(this);
       }
       mLayout.Shutdown(1);
@@ -1656,7 +1656,7 @@ struct AtomicInt_0060bae0 {
     AtomicInt_0060bae0(long value) { _InterlockedExchange(&mnValue, value); }
 };
 struct MessageInterface_0060bae0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void AddRef();
     virtual void Release();
     AtomicInt_0060bae0 mnRefCount;   // +0x04

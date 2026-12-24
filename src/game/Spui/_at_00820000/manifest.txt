@@ -11,5 +11,5 @@
 ../src/game/Spui/_at_00820000.cpp  ?GetFloat@LayerWinProc@@QAEMI@Z  0082e360  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?BeginRender@@YAPAVcRender2D@@PAVRenderContext@UTFWin@EA@@PAVIProv@@PAPAVcWrap@@@Z  00828e30  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00820000.cpp  ?Index@ObjectBindingMap@@QAEAAHABQAUSerObject@@@Z  0082db80  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?Set@Cursor@@QAEXI@Z  0082aa50  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/_at_00820000.cpp  ?Next@Cursor@@QAEXXZ  0082aa70  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/_at_00820000.cpp  ?Set@LinearAllocator@@QAEXI@Z  0082aa50  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/_at_00820000.cpp  ?Next@LinearAllocator@@QAEXXZ  0082aa70  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include

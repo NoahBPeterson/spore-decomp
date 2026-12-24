@@ -17,14 +17,12 @@
 #include "SP/cString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -53,8 +51,8 @@ class RefCountVTemplate_s005c_1d70 {
  public:
   RefCountVTemplate_s005c_1d70() : mRefCount(0) {}
   virtual ~RefCountVTemplate_s005c_1d70() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   T mRefCount;
 };
 }
@@ -63,8 +61,8 @@ namespace COM {
 class IUnknown32_s005c_1d70 {
  public:
   ~IUnknown32_s005c_1d70() {}
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
 };
 }
 }
@@ -103,7 +101,7 @@ class sp_vector {
   }
   T* insert(T* position, const T& value);
   T* erase(T* first, T* last) {  // trivially copyable T
-    EASTL_memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+    memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
     mpEnd -= (last - first);
     return first;
   }
@@ -195,8 +193,8 @@ class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<in
 
   cSPPaletteCategory_s005c_1d70();
   ~cSPPaletteCategory_s005c_1d70();
-  virtual int AddRef();
-  virtual int Release();
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
   cSPPaletteCategory_s005c_1d70* FindSubCategory(uint32_t categoryID);
   bool Init(const EA::ResourceMan::Key_s005c_1d70& key, unsigned int layoutInstanceID);  // 0x005c1e20 (SP::cSPPaletteCategory::Init)
   void Shutdown();

@@ -40,7 +40,7 @@
 ../src/game/SPEditors/_at_00560000.cpp  ??4Record50@m69@@QAEAAU01@ABU01@@Z  00567970  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??4Elem28@m69@@QAEAAU01@ABU01@@Z  00567a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?DoInsertValue@Vec12Stub@@QAEXPAXH0@Z  00567a90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?InsertOne@Vec8Stub@@QAEXPAX0@Z  00567e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00560000.cpp  ?InsertOne@IdMap@@QAEXPAX0@Z  00567e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?FUN_005680a0@@YAPAURangeRecord80@@PAU1@00@Z  005680a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??0RBTreeIntStub@@QAE@ABU0@@Z  00568110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??0RBTreeFloatStub@@QAE@ABU0@@Z  00568320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

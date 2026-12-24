@@ -8,13 +8,13 @@
 extern "C" int atexit(void (__cdecl*)());
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* module, const char* name);
-extern void FUN_013c0f40(void);
+extern void f_013c0f40(void);
 
 // ---- items of slice s01300280 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int atexit(void (__cdecl*)());
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* module, const char* name);
-extern void FUN_013c0f40(void);
+extern void f_013c0f40(void);
 // ---- items of slice s01300280 end
 
 // @ 0x01300280
@@ -28,7 +28,7 @@ void init_1668f1c()
         gFileNotificationProc = GetProcAddress(h, "ReadDirectoryChangesW");
     else
         gFileNotificationProc = 0;
-    atexit(&FUN_013c0f40);
+    atexit(&f_013c0f40);
 }
 
 // globals this file uses, with the values the game starts with

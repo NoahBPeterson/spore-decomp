@@ -25,7 +25,7 @@ extern uint16_t g_waveFormatTag; // 0x01491838
 namespace rw {
 namespace core {
 namespace timer {
-class Stopwatch
+}}} class Stopwatch
 { public:
     void* vftable;        // +0x00
     void* mCallback;      // +0x04
@@ -38,7 +38,7 @@ class Stopwatch
     float mScale;         // +0x20
     Stopwatch* Ctor(int units, int a);   // 0x011e82d0
     void Stop();                         // 0x011e83a0
-};
+}; namespace rw { namespace core { namespace timer { using ::Stopwatch;
 }
 }
 }

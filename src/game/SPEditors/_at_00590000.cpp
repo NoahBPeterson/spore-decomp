@@ -1067,6 +1067,8 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
 
 // ---------------------------------------------------------------------------------------------
 #include "write_typed_value.h"
+#include "SP/cSPEditorEconomy.h"
+#include "SP/Accessor.h"
 
 // @ 0x00595320 ??$WriteTypedValue@U?$ValueType@E@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBEPB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint8Type::Value*, const wchar_t*);
@@ -1139,12 +1141,12 @@ struct fixed_pool_base {
     void* mpBucketBuffer;  // +0x14
     void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset);  // 0x00921260
 };
-struct prime_rehash_policy_ex {
+} struct PoolRehashPolicy {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
     uint32_t mnNextResize;
-    uint32_t GetBucketCount(uint32_t nElementCount) const;   // 0x009213C0
-};
+    int GetBucketCount(int nElementCount);   // 0x009213C0
+}; namespace SP { using ::PoolRehashPolicy;
 
 template <int kNodeSize, int kNodeCount, int kBucketCount, int kPoolOffset>
 struct fixed_hash_map_storage {
@@ -1152,7 +1154,7 @@ struct fixed_hash_map_storage {
     void** mpBucketArray;
     uint32_t mnBucketCount;
     uint32_t mnElementCount;
-    prime_rehash_policy_ex mRehashPolicy;
+    PoolRehashPolicy mRehashPolicy;
     struct alloc_t { void* mpHead; void* mpNext; void* mpPoolBegin; void* mpCapacity; uint32_t mnNodeSize; void* mpBucketBuffer; } mAllocator;
     void* mBucketBuffer[kBucketCount + 1];   // +0x34
 
@@ -1166,7 +1168,7 @@ fixed_hash_map_storage<kNodeSize, kNodeCount, kBucketCount, kPoolOffset>::fixed_
 {
     union PoolOrPolicy {
         fixed_pool_base pool;
-        prime_rehash_policy_ex policy;
+        PoolRehashPolicy policy;
     } temp;
     char* const poolBegin = (char*)this + kPoolOffset;
     const size_t alignment = (kNodeSize % 8 == 0) ? 8 : 4;
@@ -1227,7 +1229,6 @@ public:
     virtual void _v0(); virtual void _v1(); virtual void _v2();
     virtual bool GetResource(const ResourceKey& key, EA::AutoRefCount<cItemTable>* pResource, int, int, int, int);
 };
-cResourceManager* GetManager();   // 0x0067DCD0
 
 class cCollectableItems_s0059_5320 {
 public:
@@ -1246,7 +1247,7 @@ void cCollectableItems_s0059_5320::RebuildItemLevels(const ResourceKey& key)
     levels.mnElementCount = 0;
 
     EA::AutoRefCount<cItemTable> table;
-    if (GetManager()->GetResource(key, &table, 0, 0, 0, 0)) {
+    if (((SP::cResourceManager*)::SP::ResourceManager())->GetResource(key, &table, 0, 0, 0, 0)) {
         EA::AutoRefCount<cItemTable> rows(table);
         const uint32_t count = (uint32_t)(rows->mRowsEnd - rows->mRowsBegin);
         for (uint32_t i = 0; i < count; ++i) {
@@ -1346,7 +1347,6 @@ public:
     virtual void AddBlockValue(cSPEditorBlock59e360*);
     virtual void DeductBlockValue(cSPEditorBlock59e360*);
     virtual void DeductBlockPileValue(cSPEditorBlock59e360*, int);
-    void SendChangedMessage();   // 0x005A7840
     bool CanAfford(const ResourceKey59e360&);
     vector59e360<int> mBalances;     // +0x8
     vector59e360<int> mBalanceCaps;  // +0x1c
@@ -1402,7 +1402,7 @@ void cSPEditorAppEconomy59e360::AdjustWealth(int type, int delta)
     if (delta) {
         mBalances[type] += delta;
         EnforceBalanceCap(type);
-        SendChangedMessage();
+        ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
     }
 }
 
@@ -1412,7 +1412,7 @@ void cSPEditorAppEconomy59e360::SetWealth(int type, int value)
     if (mBalances[type] != value) {
         mBalances[type] = value;
         EnforceBalanceCap(type);
-        SendChangedMessage();
+        ((SP::cSPEditorEconomy*)this)->SendChangedMessage();
     }
 }
 
@@ -1544,7 +1544,7 @@ AnimatingCreatureRef59acb0& AnimatingCreatureRef59acb0::operator=(cAnimatingCrea
 }
 
 extern char gAnimVtblA59acb0[];   // 0x013f64b4
-extern char gAnimVtblB59acb0[];   // 0x013ef094
+extern "C" char kRefCountBaseVtbl[];   // 0x013ef094
 
 class cAnimatedData59acb0 {
 public:
@@ -1562,17 +1562,17 @@ void* cAnimatedData59acb0::FUN_0059b0b0(char flags)
     _ReadWriteBarrier();
     if (mpCreature)
         mpCreature->Release();
-    *(void**)this = (void*)gAnimVtblB59acb0;
+    *(void**)this = (void*)kRefCountBaseVtbl;
     if (flags & 1)
         operator delete(this);
     return this;
 }
 
 namespace port59aed0 {
-struct Vector3_s0059aed0 { float x, y, z; Vector3_s0059aed0() {} Vector3_s0059aed0(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Quaternion_s0059aed0 { float x, y, z, w; };
+}} namespace SP {} using namespace ::SP; struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} }; namespace SP { using ::cVec3; } namespace mig59acb0 { namespace port59aed0 { using ::SP::cVec3;
+}} struct cQuat { float x, y, z, w; }; namespace mig59acb0 { namespace port59aed0 { using ::cQuat;
 // @ 0x0059aed0
-Vector3_s0059aed0 __cdecl Rotate(const Vector3_s0059aed0& v, const Quaternion_s0059aed0& q)
+cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q)
 {
     const float xx = q.x * q.x;
     const float yy = q.y * q.y;
@@ -1583,7 +1583,7 @@ Vector3_s0059aed0 __cdecl Rotate(const Vector3_s0059aed0& v, const Quaternion_s0
     const float wx = q.w * q.x;
     const float wy = q.w * q.y;
     const float wz = q.w * q.z;
-    return Vector3_s0059aed0(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+    return cVec3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
                    2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
 }

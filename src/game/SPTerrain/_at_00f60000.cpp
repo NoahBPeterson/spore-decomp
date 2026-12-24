@@ -17,6 +17,7 @@ extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+extern "C" void* const kRefCountBaseVtbl[];
 struct BoundsVec3;
 struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
     void Extend(BoundsVec3 const&);  // 0x0041bd50
@@ -425,10 +426,10 @@ void __cdecl BuildBasisMode2_s00f600a0(const Vector3_s00f600a0* dir, Matrix3_s00
 void __cdecl BuildBasisMode3_s00f600a0(const Vector3_s00f600a0* dir, Matrix3_s00f600a0* out);   // 0x00a818f0
 void __cdecl BuildBasisMode4_s00f600a0(const Vector3_s00f600a0* dir, Matrix3_s00f600a0* out);   // 0x00a81b80
 
-struct cSwarmParticle_s00f600a0
+struct cListLink
 {
-    cSwarmParticle_s00f600a0* mpNext;        // +0x00
-    cSwarmParticle_s00f600a0** mppPrev;      // +0x04
+    cListLink* mpNext;        // +0x00
+    cListLink** mppPrev;      // +0x04
     uint32_t mPad08[2];            // +0x08
     Vector3_s00f600a0 mField10;              // +0x10
     uint32_t mPad1C[7];            // +0x1C
@@ -437,9 +438,9 @@ struct cSwarmParticle_s00f600a0
 
 struct cSwarmParticleList_s00f600a0
 {
-    cSwarmParticle_s00f600a0* mpHead;        // +0x00
-    cSwarmParticle_s00f600a0* mpTail;        // +0x04
-    cSwarmParticle_s00f600a0** Remove(cSwarmParticle_s00f600a0** out, cSwarmParticle_s00f600a0* node);   // 0x00aa8ea0
+    cListLink* mpHead;        // +0x00
+    cListLink* mpTail;        // +0x04
+    cListLink** Remove(cListLink** out, cListLink* node);   // 0x00aa8ea0
 };
 
 struct cSwarmInfo_s00f600a0
@@ -472,13 +473,13 @@ struct cSwarmWorld_s00f600a0
 };
 
 // Particle helpers are members of the complete effect object (this - 8).
-struct cSwarmEffectCore_s00f600a0
+struct cSwarmField
 {
-    cSwarmParticle_s00f600a0* AllocParticle();                          // 0x00f5a1c0
-    bool InitParticle(cSwarmParticle_s00f600a0* p);                     // 0x00f5ebf0
-    void F58620(cSwarmParticle_s00f600a0* p);                           // 0x00f58620
-    void DestroyParticle(cSwarmParticle_s00f600a0* p);                  // 0x00f5f770
-    void SetPath(const float* data);                          // 0x00f58b70
+    cListLink* AllocParticle();                          // 0x00f5a1c0
+    bool InitParticle(cListLink* p);                     // 0x00f5ebf0
+    void AddNode(cListLink* p);                           // 0x00f58620
+    void DestroyParticle(cListLink* p);                  // 0x00f5f770
+    void SetPoint(const float* data);                          // 0x00f58b70
 };
 
 struct cSwarmParamView_s00f600a0
@@ -557,21 +558,21 @@ bool cSwarmParamView_s00f600a0::SetParameter(int opcode, const float* data, int 
     }
     case 6:
     {
-        cSwarmEffectCore_s00f600a0* core = (cSwarmEffectCore_s00f600a0*)((char*)this - 8);
+        cSwarmField* core = (cSwarmField*)((char*)this - 8);
         const int target = count / 3;
 
         while (mParticleCount < target)
         {
-            cSwarmParticle_s00f600a0* p = core->AllocParticle();
+            cListLink* p = core->AllocParticle();
             if (core->InitParticle(p))
-                core->F58620(p);
+                core->AddNode(p);
         }
 
-        cSwarmParticle_s00f600a0* p = mParticles.mpHead;
+        cListLink* p = mParticles.mpHead;
         while (mParticleCount > target)
         {
-            cSwarmParticle_s00f600a0** pp = p->mppPrev;
-            cSwarmParticle_s00f600a0* next = p->mpNext;
+            cListLink** pp = p->mppPrev;
+            cListLink* next = p->mpNext;
             *pp = next;
             next->mppPrev = pp;
             p->mpNext = 0;
@@ -603,7 +604,7 @@ bool cSwarmParamView_s00f600a0::SetParameter(int opcode, const float* data, int 
         return true;
     case 7:
         mField1E0 = data;
-        ((cSwarmEffectCore_s00f600a0*)((char*)this - 8))->SetPath(data);
+        ((cSwarmField*)((char*)this - 8))->SetPoint(data);
         return true;
     case 9:
         mField8C = *(const Vector3_s00f600a0*)data;
@@ -652,18 +653,18 @@ bool cSwarmParamView_s00f600a0::SetParameter(int opcode, const float* data, int 
             return true;
         }
 
-        cSwarmEffectCore_s00f600a0* core = (cSwarmEffectCore_s00f600a0*)((char*)this - 8);
+        cSwarmField* core = (cSwarmField*)((char*)this - 8);
         while (mParticleCount < target)
         {
-            cSwarmParticle_s00f600a0* p = core->AllocParticle();
+            cListLink* p = core->AllocParticle();
             if (core->InitParticle(p))
-                core->F58620(p);
+                core->AddNode(p);
         }
 
-        cSwarmParticle_s00f600a0* p = mParticles.mpHead;
+        cListLink* p = mParticles.mpHead;
         while (mParticleCount > target)
         {
-            cSwarmParticle_s00f600a0* next;
+            cListLink* next;
             mParticles.Remove(&next, p);
             --mParticleCount;
             core->DestroyParticle(p);
@@ -697,7 +698,7 @@ bool cSwarmParamView_s00f600a0::SetParameter(int opcode, const float* data, int 
 extern "C" void* g_particleFreeList;                                     // 0x016c9478
 
 struct Allocator_s00f60630   { bool __thiscall AddCore(void* block, u32 size); };   // 0x016c9468 (0x926650)
-struct ParticleCtx_s00f60630 { bool __thiscall Init(void* node);                   // 0x00f5ebf0
+struct cParticlesEffect { bool __thiscall Init(void* node);                   // 0x00f5ebf0
                      bool __thiscall Emit(void* node, float dt);         // 0x00f5eb80
                      void __thiscall Kill(void* node); };                // 0x00f5f6a0
 struct RefCounted_s00f60630 { void* vt; int refs;                       // refcounted object (+4 = strong count)
@@ -709,7 +710,6 @@ struct SpVectorRefVertex_s00f60630 { void __thiscall Destroy(); };              
 struct IntrusiveList_s00f60630     { void __thiscall Destroy(); };                 // 0x00620230
 struct Matrix34_s00f60630          { void __thiscall Assign(const void* src); };   // 0x0041cb40
 
-extern void __cdecl operator_delete_s00f60630(void* p);
 typedef int  (__thiscall *TFnVI)(void*, int);
 #define VFN(p, slot) ((*(void***)(p))[(slot) / 4])
 
@@ -921,7 +921,7 @@ void __thiscall Swarm_s00f60630::FUN_00f60630(float dt)
             if (!((Allocator_s00f60630*)0x016c9468)->AddCore(0, 0))
                 break;
         }
-        if (((ParticleCtx_s00f60630*)this)->Init(node) && ((ParticleCtx_s00f60630*)this)->Emit(node, dt)) {
+        if (((cParticlesEffect*)this)->Init(node) && ((cParticlesEffect*)this)->Emit(node, dt)) {
             Node_s00f60630* cur = node;
             Node_s00f60630* tail = this->tail;
             cur->prev = tail;
@@ -941,7 +941,7 @@ void __thiscall Swarm_s00f60630::FUN_00f60630(float dt)
             if (z > fbc) fbc = z;
         } else if (p230 != 0 &&
                    (node->a >= node->b || ((char)(*(uint32_t*)((uint8_t*)ctx24 + 8) >> 27) & 1))) {
-            ((ParticleCtx_s00f60630*)this)->Kill(node);
+            ((cParticlesEffect*)this)->Kill(node);
             if (p230 != 0 && count == 0 && b15 != 0) {
                 void* obj = (uint8_t*)p230 + 8;
                 ((VFn2)VFN(obj, 3))(obj, 0);
@@ -971,7 +971,7 @@ void __fastcall Swarm_s00f60630::FUN_00f60810()
         node = next;
         if (p230 != 0
             && (cur->a >= cur->b || ((char)(*(uint32_t*)((uint8_t*)ctx24 + 8) >> 27) & 1))) {
-            ((ParticleCtx_s00f60630*)this)->Kill(cur);
+            ((cParticlesEffect*)this)->Kill(cur);
             if (p230 != 0 && count == 0 && b15 != 0) {
                 void* obj = (uint8_t*)p230 + 8;
                 ((TFnVI)VFN(obj, 0xc))(obj, 0);
@@ -1136,7 +1136,6 @@ extern void* const vtbl_Swarm1_00f60d80[];        // @ 0x0148f0dc
 extern void* const vtbl_Swarm2_00f60d80[];        // @ 0x0148f0a0
 extern void* const vtbl_Swarm3_00f60d80[];        // @ 0x0148f09c
 extern void* const vtbl_GmeIComponent_00f60d80[]; // @ 0x013f21d4
-extern void* const vtbl_GmeRefCount_00f60d80[];   // @ 0x013ef094
 
 // @ 0x00f60d80
 void __fastcall Swarm_s00f60630::FUN_00f60d80()
@@ -1153,9 +1152,9 @@ void __fastcall Swarm_s00f60630::FUN_00f60d80()
     }
 
     if (p21c != 0 && *(int*)((uint8_t*)p21c - 4) != 0)
-        operator_delete_s00f60630(p21c);
+        operator delete[](p21c);
     if (p204 != 0 && *(int*)((uint8_t*)p204 - 4) != 0)
-        operator_delete_s00f60630(p204);
+        operator delete[](p204);
 
     ((SpVectorRefVertex_s00f60630*)((uint8_t*)this + 0x1ec))->Destroy();
 
@@ -1185,7 +1184,7 @@ void __fastcall Swarm_s00f60630::FUN_00f60d80()
     ((IntrusiveList_s00f60630*)((uint8_t*)this + 0x18))->Destroy();
 
     vtbl2 = (void*)vtbl_GmeIComponent_00f60d80;
-    vtbl3 = (void*)vtbl_GmeRefCount_00f60d80;
+    vtbl3 = (void*)kRefCountBaseVtbl;
 }
 
 // @ 0x00f60e60
@@ -1234,7 +1233,7 @@ struct Vector3_s00f61b40 {
 struct BoundingBox_s00f61b40 {
     Vector3_s00f61b40 lower;
     Vector3_s00f61b40 upper;
-    void Transform(const struct Transform_s00f61b40& t);             // 0x006e95a0
+    void Transform(const struct GroundCoverTransform& t);             // 0x006e95a0
     void AddPoint(const Vector3_s00f61b40& p)
     {
         if (lower.x > p.x) lower.x = p.x;
@@ -1246,13 +1245,13 @@ struct BoundingBox_s00f61b40 {
     }
 };
 
-struct Transform_s00f61b40 {                                         // size 0x38
+struct GroundCoverTransform {                                         // size 0x38
     uint16_t mFlags;
     uint16_t mRefCount;
     Vector3_s00f61b40 mOffset;
     float mfScale;
     float mRotation[9];
-    void TransformVector(Vector3_s00f61b40& v) const;                // 0x007cdee0
+    void TransformVectorByMatrix(Vector3_s00f61b40& v) const;                // 0x007cdee0
     void Rotate(Vector3_s00f61b40& v) const;                         // 0x00a78e90
     void InverseTransformPoint(Vector3_s00f61b40& v) const;          // 0x007cda70
 };
@@ -1428,7 +1427,7 @@ struct cEffectsWorld_s00f61b40 {
 struct IAttachment_s00f61b40 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void Attach(int id, const Transform_s00f61b40* a, const Transform_s00f61b40* b, char* data);  // 0x20
+    virtual void Attach(int id, const GroundCoverTransform* a, const GroundCoverTransform* b, char* data);  // 0x20
 };
 
 struct cAttachment_s00f61b40 {                                       // size 0x18
@@ -1533,8 +1532,8 @@ public:
     BoundingBox_s00f61b40 mBounds;                                   // +0xa0
     float mfMaxParticleSize;                               // +0xb8
     uint32_t padbc[3];
-    Transform_s00f61b40 mTransform;                                  // +0xc8
-    Transform_s00f61b40 mWorldTransform;                             // +0x100
+    GroundCoverTransform mTransform;                                  // +0xc8
+    GroundCoverTransform mWorldTransform;                             // +0x100
     Vector3_s00f61b40 mLastPosition;                                 // +0x138
     uint16_t mnSpawned;                                    // +0x144
     uint16_t mnCounted;                                    // +0x146
@@ -1662,7 +1661,7 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
 
     if (((uint8_t*)&desc->mFlags)[3] & 1) {
         mDirection = desc->mDirection;
-        mTransform.TransformVector(mDirection);
+        mTransform.TransformVectorByMatrix(mDirection);
         mfDirectionW = 1.0f;
     }
 
@@ -2356,3 +2355,9 @@ void __stdcall FUN_00f6eb40(AABox* box)
 
 // the map itself
 // ---- items of slice s00f6edc0 end
+
+// Globals this file owns
+float g_fMaxFloat_s00f61b40 = 3.402823466e+38f;   // 0x015b0c34
+float g_fMinMoveSquared_s00f61b40 = 1225.0f;   // 0x015b0c58
+
+extern "C" { extern char vtbl_GmeIComponent[]; }                    // 0x013f21d4

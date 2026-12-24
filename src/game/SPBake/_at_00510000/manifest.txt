@@ -1,8 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_00510000.cpp  ?FastAcos@@YAMM@Z  00513930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ??0MeshView_s513930@@QAE@ABUMeshData_s513930@@@Z  005139f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ?GetOppositePrev@MeshView_s513930@@QAE?AUEdgeQuery_s513930@@I@Z  00513a90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ?EdgeTest@@YA_NABUVector2_s513930@@0@Z  00513ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ??0MeshAccessor@@QAE@ABUMeshData_s513930@@@Z  005139f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ?GetOppositePrev@MeshAccessor@@QAE?AUHalfEdge@@I@Z  00513a90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ?IsEdgeInside@@YA_NABUVector2_s513930@@0@Z  00513ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?push_back@?$vector_s513930@UElem18_s513930@eastl@@@eastl@@QAEXXZ  00513d20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?push_back@?$vector_s513930@UElem18_s513930@eastl@@@eastl@@QAEXABUElem18_s513930@2@@Z  00513d90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??1?$deque_s513930@UElem48_s513930@eastl@@@eastl@@QAE@XZ  00513e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -16,11 +16,11 @@
 ../src/game/SPBake/_at_00510000.cpp  ??0Elem48_s513930@eastl@@QAE@ABU01@@Z  005147d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?DoInsertValues@Vec28_s514910@@QAEXPAUElem28_s514910@@IABU2@@Z  00514910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?DoAllocateSubarray@?$DequeBase_s514910@UElem48_s514910@@@@QAEPAUElem48_s514910@@XZ  00514e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ?DoReallocPtrArray@DequeBase_s514e40@@QAEXIH@Z  00514e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ?DoReallocPtrArray@Alloc2@@QAEXIH@Z  00514e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??F?$DequeIter_s514910@UElem48_s514910@@@@QAEAAU0@XZ  00515100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?SetSubarray@?$DequeIter_s514910@UElem48_s514910@@@@QAEXPAPAUElem48_s514910@@@Z  00515170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?Fill7_s514910@@YAPAPAUElem28_s514910@@PAPAU1@PAU1@IABU1@@Z  005155f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ??0ThreadedResObj@@QAE@XZ  0051df40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ??0SkinObj@@QAE@XZ  0051df40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?dtor@ThreadedRes@@QAEXXZ  0051e100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?AddRef@RefHolder@@QAEHXZ  0051e340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??0Bitmap@@QAE@HHH@Z  0051d690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

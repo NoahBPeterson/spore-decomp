@@ -88,9 +88,9 @@ struct hkShape_s010c_2890
 
 	void setTypeInfo(void* target);                                    // 0x010c3730
 };
-struct hkSphereShape : public hkShape_s010c_2890
+struct hkSphereShape_s010c3770 : public hkShape_s010c_2890
 {
-	hkSphereShape(hkReal radius);                                      // 0x010c3770
+	hkSphereShape_s010c3770(hkReal radius);                                      // 0x010c3770
 
 	virtual void getSupportingVertex(const hkVector4_s010c_2890& dir, hkVector4_s010c_2890& vertex) const;   // 0x010c3790
 	virtual void convertVertexIdsToVertices(const unsigned short* ids, int numIds,
@@ -100,7 +100,7 @@ struct hkSphereShape : public hkShape_s010c_2890
 	virtual hkBool_s010c_2890 castRay(const hkShapeRayCastInput& input,
 	                       hkShapeRayCastOutput& output) const;                        // 0x010c3880
 };
-struct hkCapsuleShape : public hkSphereShape
+struct hkCapsuleShape : public hkSphereShape_s010c3770
 {
 	hkVector4_s010c_2890 m_vertexA;   // +0x10
 	hkVector4_s010c_2890 m_vertexB;   // +0x20
@@ -411,7 +411,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 			const hkVector4_s010c_2890& c = (along <= 0.0f) ? A : B;
 			sin.m_from.x = from.x - c.x; sin.m_from.y = from.y - c.y; sin.m_from.z = from.z - c.z; sin.m_from.w = from.w - c.w;
 			sin.m_to.x = to.x - c.x; sin.m_to.y = to.y - c.y; sin.m_to.z = to.z - c.z; sin.m_to.w = to.w - c.w;
-			hkSphereShape sphere(m_radius);
+			hkSphereShape_s010c3770 sphere(m_radius);
 			hkTimerCommand(g_hkTimerEndTag1);
 			return sphere.castRay(sin, output);
 		}

@@ -27,7 +27,7 @@ struct ZoneAllocWrap {
     unsigned mLimit;                             // +0x14
     int w18;                                     // +0x18
     int mFallbackCount;                          // +0x1c
-    void* Inner(unsigned size, int a, int b, int c, int d);  // 0x00925dc0
+    void* Shutdown(unsigned size, int a, int b, int c, int d);  // 0x00925dc0
     void* Alloc(unsigned size, int a, int b);                // 0x00925f90
 };
 }
@@ -55,7 +55,7 @@ C25f30* C25f30::F(int a2, int a3, int a4)
 namespace EA { namespace Trace {
 void* ZoneAllocWrap::Alloc(unsigned size, int a, int b)
 {
-    if (size <= mLimit) return Inner(size, a, b, 0, 0);
+    if (size <= mLimit) return Shutdown(size, a, b, 0, 0);
     ++mFallbackCount;
     return mpFallback->Alloc(size, (char const*)a, b, 0, 0);
 }

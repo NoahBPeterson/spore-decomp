@@ -288,9 +288,9 @@ public:
 namespace EA {
 namespace XHTML {
 namespace Style {
-class Stylesheet_s008f_9220 : public StylesheetBase {
+class Stylesheet5 : public StylesheetBase {
 public:
-    Stylesheet_s008f_9220(void* p);
+    Stylesheet5(void* p);
     void AddRule(const wchar_t* pName, void* pDecl);  // 0x008f9cd0
     void AddRule2(Selector* pSel, void* pDecl);       // 0x008f9c20
     void AppendNode(void* pNode);                     // 0x008f9bf0
@@ -507,13 +507,13 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
-struct HTTPx {
+struct HTTPlang {
     char pad0[0x1d0];
     uint8_t mb1d0;      // +0x1d0
     char pad1[3];
     float  mf1d4;       // +0x1d4
 
-    void SetFlagBool(bool b, float f);
+    void EnableLastModifiedHeuristic(bool b, float f);
 };
 // ---- items of slice s008fc670 end
 
@@ -692,7 +692,7 @@ float Length::ToPixelsNonNeg(float fRelative, const LengthContext* pCtx) const
 
 // @ 0x008f9bf0
 namespace EA { namespace XHTML { namespace Style {
-void Stylesheet_s008f_9220::AppendNode(void* pNode)
+void Stylesheet5::AppendNode(void* pNode)
 {
     *(void**)pNode = 0;
     if (mpLast != 0) {
@@ -736,7 +736,7 @@ public:
 }  // namespace EA
 
 // @ 0x008fd050
-void HTTPx::SetFlagBool(bool b, float f)
+void HTTPlang::EnableLastModifiedHeuristic(bool b, float f)
 {
     mb1d0 = b;
     mf1d4 = f;

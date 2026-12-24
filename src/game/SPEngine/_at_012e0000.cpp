@@ -86,3 +86,27 @@ void __cdecl SetRecipSqrt_3()
 {
     *(float*)g_16340e0 = (float)sqrt(1.0 / (double)(*(float*)g_163411c * DAT_014853e0));
 }
+
+// Globals this file owns
+extern "C" char g_1634100[4] = {0};   // 0x01634100
+
+// Globals this file owns
+unsigned int DAT_016304cc;   // 0x016304cc
+unsigned int DAT_016304d0;   // 0x016304d0
+unsigned int DAT_016304d8;   // 0x016304d8
+unsigned int DAT_016304dc;   // 0x016304dc
+unsigned int DAT_0163105c;   // 0x0163105c
+unsigned int DAT_01631060;   // 0x01631060
+unsigned int DAT_01631064;   // 0x01631064
+unsigned int DAT_01631068;   // 0x01631068
+unsigned int DAT_0163106c;   // 0x0163106c
+unsigned int DAT_01631070;   // 0x01631070
+unsigned int DAT_01631074;   // 0x01631074
+unsigned int DAT_01631078;   // 0x01631078
+unsigned int DAT_0163107c;   // 0x0163107c
+__m128 M1632ca0;   // 0x01632ca0
+__m128 M1632cb0;   // 0x01632cb0
+__m128 M1632cc0;   // 0x01632cc0
+unsigned int DAT_01633e38;   // 0x01633e38
+unsigned int DAT_01633e3c;   // 0x01633e3c
+unsigned int DAT_01633e40;   // 0x01633e40

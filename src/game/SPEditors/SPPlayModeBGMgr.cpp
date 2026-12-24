@@ -30,6 +30,8 @@ using SP::cString;
 #include "SP/GonzagoSystems.h"
 #include "SP/cIAppStateManager.h"
 #include "SP/cPropertyList.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct D_0045ae10 {  // defined in SPBake/_at_0045ae10.cpp
     void FUN_0045ae10(int, int);  // 0x0045ae10
 };
@@ -55,9 +57,9 @@ struct GlobalPageInfo { uint32_t pad[8]; uint32_t page; uint32_t pageCount; };  
 extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 struct BGInfoVector { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAllocator; };
 struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mType; uint32_t mLightID; };   // +8, +0x10, +0x14
-struct FxObj {
+struct cSwarmManager {
   int FUN_0045b210(uint32_t id);
-  void FUN_0045b150(uint32_t id);
+  void Remove(int id);
 };
 struct ILightingWorld {
 virtual void v0();
@@ -191,7 +193,6 @@ struct ResourceManager_ {
     virtual int a10(); virtual int a11(); virtual int a12(); virtual int a13();
     virtual void GetKeys(KeyArray* out, KeyFilterBase* filter, int flag);   // +0x38
 };
-ResourceManager_* GetResourceManager();   // 0x008de1a0
 struct cSPPlayModeBGMgr_s0062_f6e0 {
     virtual void v0();
     SPVec<AutoRef<cSPPlayModeBGInfo> > mBG;      // +0x04
@@ -216,7 +217,7 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     void Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint8_t e);  // 0x0062fc90 (cSPPlayModeBGMgr::Init)
 };
 struct SharedLibList {
-    virtual void v0();
+    virtual void v0() = 0;
     SPVec<AutoRef<IRefCount> > mLibs;
     SharedLibList();
     ~SharedLibList();
@@ -480,7 +481,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
         BGInfo* info = (BGInfo*)mBackGroundInfo.mpBegin[next];
         if (info != 0) {
           if (info->mType == 4) {
-            ((FxObj*)SP::EditorEffects())->FUN_0045b150(mLastBkgEffectID);
+            ((cSwarmManager*)SP::EditorEffects())->Remove(mLastBkgEffectID);
             mCrossFadeEffectID = mLastBkgEffectID;
             mLastBkgEffectID = 0;
             mLightingWorld->SetLighting(0xf1fac055);
@@ -690,7 +691,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
 // @ 0x0062fbc0
 void cSPPlayModeBGMgr_s0062_f6e0::LoadAllBGInfoFromGroup(uint8_t group)
 {
-    ResourceManager_* rm = GetResourceManager();
+    ResourceManager_* rm = (ResourceManager_ *)EA::ResourceMan::GetManager();
     KeyArray keys;
     KeyFilter filter(group);
     ResourceKey copy;

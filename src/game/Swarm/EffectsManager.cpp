@@ -12,6 +12,8 @@
 #include "types.h"
 #include <new>
 #include "assign_vector_range.h"
+struct BasicString;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void InitializeSwarmFactories();
 void InitMaterialTable();
 void InitMapInfoTable();
@@ -33,9 +35,7 @@ using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" char  vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
-extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
 struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void v0a360(void* pos, void* value);  // 0x00a0a360
@@ -69,7 +69,7 @@ extern const float kZero;            // 0x01485378
 extern "C" const float k1488874;          // 0x01488874
 static const float kPoint9 = 0.9f;          // 0x013ec4b4
 static const float kPoint4 = 0.4f;          // 0x013ec434
-extern char  gEmptyString16[];       // 0x01667bac
+extern wchar_t gEmptyString16[];
 extern char  kVtA2c[];               // 0x01455a2c
 extern char  kVtA64[];               // 0x01455a64
 extern char  kVtA98[];               // 0x01455a98
@@ -187,8 +187,8 @@ struct Ctx {
     void ForEachRegB(uint32_t arg); // 0x00a69380
 };
 
-struct cEffectsWorld {
-    cEffectsWorld* ctor(void* mgr, float* density); // 0x00a70780
+struct cDistributeWorldExt_00a92d90 {
+    cDistributeWorldExt_00a92d90* ctor(void* mgr, float* density); // 0x00a70780
     void SelectEffects(int);  // 0x00a719c0
     void ResetVisualEffectDescriptions(int);  // 0x00a72010
     void RecreateActiveVisualEffects(int);  // 0x00a72060
@@ -412,7 +412,7 @@ struct CompRef {
         return *this;
     }
 };
-class cEffectsManager {
+class cEffectsManagerView {
 public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -497,12 +497,12 @@ public:
     int         GetEffectParam(int a, int b, int c, int d);       // 0x00a6d5a0
     const char* GetStatsString();                                 // 0x00a6d640
     bool        GetEffectInfo(int a, const char* name);           // 0x00a6d730
-    unsigned    FindEffectDescID(int a, int b);                   // 0x00a6d7b0
+    unsigned    ResolveName(int a, int b);                   // 0x00a6d7b0
     unsigned    GetWorldByName(const char* s);                    // 0x00a6d840
     bool        Shutdown();                                       // 0x00a6d950
     bool        DestroyWorld(unsigned key);                       // 0x00a6da80
     bool        UseCollision(int a, int b, unsigned c);           // 0x00a6db00
-    ~cEffectsManager();                                           // 0x00a6db40
+    ~cEffectsManagerView();                                           // 0x00a6db40
     bool        Init();                                           // 0x00a6dc60
     void        SetRenderer(ISwarmRenderer* p);                   // 0x00a6ded0
     IWorld*     CreateWorld(unsigned id, unsigned b);             // 0x00a6df30
@@ -516,7 +516,7 @@ public:
 } // namespace Swarm
 } // namespace EA
 
-using EA::Swarm::cEffectsManager;
+using EA::Swarm::cEffectsManagerView;
 
 // @ 0x00a69310
 void Ctx::ForEachRegA(uint32_t arg)
@@ -585,7 +585,7 @@ struct InsertResult {
     uint8_t  mbInserted;    // +0x08
 };
 
-struct EString_s00a6_a2f0 { char* b; char* e; char* cap; void* alloc; void assign(const char* first, const char* last); };
+struct EString_s00a6_a2f0 { char* b; char* e; char* cap; void* alloc; BasicString *assign(char const *first, char const *last); };
 
 struct HTNode { EString_s00a6_a2f0 mKey; unsigned mHash; HTNode* mpNext; HTNode* init(const EString_s00a6_a2f0* keyp); };
 
@@ -721,11 +721,11 @@ struct RefVec_s00a6_a2f0 {
     void DestroyRange(RefObject_s00a6_a2f0** first, RefObject_s00a6_a2f0** last);
     void insert(RefObject_s00a6_a2f0** pos, RefObject_s00a6_a2f0** value);
     void insert_n(RefObject_s00a6_a2f0** pos, unsigned n, RefObject_s00a6_a2f0** value);
-    void resize(unsigned n);
+    void Resize(unsigned n);
 };
 
 // @ 0x00a6ae70
-void RefVec_s00a6_a2f0::resize(unsigned n)
+void RefVec_s00a6_a2f0::Resize(unsigned n)
 {
     unsigned have = (unsigned)(e - b);
     if (n > have) {
@@ -741,11 +741,10 @@ void RefVec_s00a6_a2f0::resize(unsigned n)
 }
 
 // Declarations the functions below use (from _at_00a60000.cpp).
-void* __cdecl operator_new(size_t, const char*, int, int, const char*, int);
 
-extern const char kEastlAllocFile[];
+extern "C" const char kEastlAllocFile[];
 
-extern const char kEastlTag[];
+extern "C" char const kEastlTag[];
 
 struct M33 { float m[9]; M33(const M33& o); };
 
@@ -770,7 +769,7 @@ VecRec84& VecRec84::assign(const VecRec84& o)
     struct Iter { const void* p; Iter(const void* ptr) : p(ptr) {} };
     typedef char* (__cdecl* UninitializedCopyFn)(char**, Iter, Iter, Iter, Tag_00a6af10);
     const int n = (int)((Rec84*)o.e - (Rec84*)o.b);
-    char* buf = n ? (char*)operator_new(n * sizeof(Rec84), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    char* buf = n ? (char*)operator new[](n * sizeof(Rec84), (const char*)kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
     b = buf;
     e = buf;
     cap = buf + n * sizeof(Rec84);
@@ -782,14 +781,13 @@ VecRec84& VecRec84::assign(const VecRec84& o)
 }
 
 // Declarations the functions below use (from _at_00a60000.cpp).
-void* __cdecl SporeMemcpy(void*, const void*, unsigned);
 
 struct T8 { unsigned lo; unsigned hi; };
 
-struct Vec8_s00a6a2f0 { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void resize(unsigned n); };
+struct U64Vec { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void Resize(unsigned n); };
 
 // @ 0x00a6b080
-void Vec8_s00a6a2f0::resize(unsigned n)
+void U64Vec::Resize(unsigned n)
 {
     unsigned have = (unsigned)(e - b);
     if (n > have) {
@@ -798,13 +796,12 @@ void Vec8_s00a6a2f0::resize(unsigned n)
     } else {
         T8* first = b + n;
         T8* last = e;
-        SporeMemcpy(first, last, (unsigned)((char*)e - (char*)last));
+        memcpy(first, last, (size_t)((unsigned)((char*)e - (char*)last)));
         e -= last - first;
     }
 }
 
 // Declarations the functions below use (from _at_00a60000.cpp).
-void  __cdecl operator_delete__(void*);
 
 struct SlotVec { char* b; char* e; char* cap; SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
 
@@ -817,7 +814,7 @@ struct SlotRecord {                        // a vector of counted pointers
         RefObject_s00a6_a2f0** const pBegin = mpBegin;
         ((RefVec_s00a6_a2f0*)this)->DestroyRange(pBegin, mpEnd);
         if (pBegin && ((int*)pBegin)[-1] != 0)
-            operator_delete__(pBegin);
+            operator delete[](pBegin);
     }
 };
 
@@ -885,12 +882,12 @@ static __forceinline void SlotInsert(SlotRecVec* v, SlotRecord* position, unsign
         const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        SlotRecord* const pNewData = nNewSize ? (SlotRecord*)operator_new(nNewSize * sizeof(SlotRecord), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        SlotRecord* const pNewData = nNewSize ? (SlotRecord*)operator new[](nNewSize * sizeof(SlotRecord), (const char*)kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         SlotRecord* pNewEnd = SlotMove(v->mpBegin, position, pNewData);
         SlotFillTail(pNewEnd, n, &value);
         pNewEnd = SlotMove(position, v->mpEnd, pNewEnd + n);
         if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
-            operator_delete__(v->mpBegin);
+            operator delete[](v->mpBegin);
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;
         v->mpCapacity = pNewData + nNewSize;
@@ -910,13 +907,13 @@ const float kfOne    = 1.0f;
 
 // ---- slice s00a6b650: effect database ------------------------------------
 // lifted destructor (s00a6b650_lift.cpp) -- machine-shaped on purpose
-extern "C" unsigned char g_013ef094[];
+extern "C" void* const kRefCountBaseVtbl[];
 
 extern "C" unsigned char g_0145594c[];
 
 extern "C" unsigned char g_01455950[];
 
-struct C_006a85b0 { void FUN_006a85b0(unsigned int, unsigned int); };
+struct HTable { void FUN_006a85b0(unsigned int, unsigned int); };
 
 struct C_007611f0 { void FUN_007611f0(unsigned int, unsigned int); };
 
@@ -924,7 +921,6 @@ struct C_00a6a0e0 { int FUN_00a6a0e0(unsigned int, unsigned int); };
 
 struct C_00a6a940 { void FUN_00a6a940(unsigned int, unsigned int); };
 
-extern "C" int __cdecl FUN_00f47380(...);
 
 struct il2c_m1_00a6b650 {
     __forceinline void f() {
@@ -935,7 +931,7 @@ struct il2c_m1_00a6b650 {
         *(int*)((char*)((int)this) + 12) = (int)((int)0);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
             t1015 = (int)(*(int*)((char*)((int)this) + 4));
-            FUN_00f47380((unsigned int)(t1015));
+            ::operator delete[]((void*)((unsigned int)(t1015)));
         }
     }
 };
@@ -945,11 +941,11 @@ struct il2c_m2_00a6b650 {
         int t1019; int t1020; int t1026;
         t1019 = (int)(*(int*)((char*)this + 8));
         t1020 = (int)(*(int*)((char*)this + 4));
-        ((C_006a85b0*)((int)this))->FUN_006a85b0((unsigned int)(t1020), (unsigned int)(t1019));
+        ((HTable*)((int)this))->FUN_006a85b0((unsigned int)(t1020), (unsigned int)(t1019));
         *(int*)((char*)((int)this) + 12) = (int)((int)0);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
             t1026 = (int)(*(int*)((char*)((int)this) + 4));
-            FUN_00f47380((unsigned int)(t1026));
+            ::operator delete[]((void*)((unsigned int)(t1026)));
         }
     }
 };
@@ -993,7 +989,7 @@ struct il2c_m6_00a6b650 {
         t1003 = (int)(*(int*)((char*)this));
         if (t1003 != (int)0) {
             if ((int)*(int*)((char*)(t1003) - 4) != (int)0) {
-                FUN_00f47380((unsigned int)(t1003));
+                ::operator delete[]((void*)((unsigned int)(t1003)));
             }
         }
     }
@@ -1016,23 +1012,23 @@ extern "C" void __fastcall FUN_00a6b650(char* self, int edx_unused)
     t1037 = ((il2c_m3_00a6b650*)((int)(t1002 + (int)52)))->f();
     if (t1037 != (int)0) {
         if ((int)*(int*)((char*)(t1037) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1037));
+            ::operator delete[]((void*)((unsigned int)(t1037)));
         }
     }
     t1048 = ((il2c_m4_00a6b650*)((int)(t1002 + (int)32)))->f();
     if (t1048 != (int)0) {
         if ((int)*(int*)((char*)(t1048) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1048));
+            ::operator delete[]((void*)((unsigned int)(t1048)));
         }
     }
     t1059 = ((il2c_m5_00a6b650*)((int)(t1002 + (int)12)))->f();
     if (t1059 != (int)0) {
         if ((int)*(int*)((char*)(t1059) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1059));
+            ::operator delete[]((void*)((unsigned int)(t1059)));
         }
     }
     int* vp2 = (int*)((char*)(t1002) + 4);
-    *vp2 = (int)((int)g_013ef094);
+    *vp2 = (int)((int)(unsigned char*)kRefCountBaseVtbl);
     return;
 }
 
@@ -1094,7 +1090,7 @@ template <class T, class CALLS> struct EastlVectorAssign_s00a6_b650 {
 struct Calls_00a6b9a0 {
     static __forceinline Rec84_s00a6_b650* Realloc(void* v, unsigned n, const Rec84_s00a6_b650* first, const Rec84_s00a6_b650* last) { return ((Rec84Vec_s00a6_b650*)v)->AllocCopy84(n, (Rec84_s00a6_b650*)first, (Rec84_s00a6_b650*)last); }
     static __forceinline void DestroyValues(void* v, Rec84_s00a6_b650* first, Rec84_s00a6_b650* last) { ((Rec84Vec_s00a6_b650*)v)->DestroyRange(first, last); }
-    static __forceinline void Free(Rec84_s00a6_b650* p) { operator_delete__(p); }
+    static __forceinline void Free(Rec84_s00a6_b650* p) { operator delete[](p); }
     static __forceinline Rec84_s00a6_b650* Copy(const Rec84_s00a6_b650* first, const Rec84_s00a6_b650* last, Rec84_s00a6_b650* dest) { return ((Rec84_s00a6_b650*(__cdecl*)(const Rec84_s00a6_b650*, const Rec84_s00a6_b650*, Rec84_s00a6_b650*))Copy84)(first, last, dest); }
     static __forceinline void* UninitializedCopy() { return (void*)UninitCopy84; }
 };
@@ -1148,11 +1144,11 @@ struct SlotVec_s00a6_b650 {
     void insert_n(Slot20_s00a6_b650* pos, unsigned count, const Slot20_s00a6_b650* value);
     void erase(Slot20_s00a6_b650* first, Slot20_s00a6_b650* last);
     void DestroySlots(Slot20_s00a6_b650* first, Slot20_s00a6_b650* last);
-    void resize(unsigned n);
+    void Resize(unsigned n);
 };
 
 // @ 0x00a6baf0
-void SlotVec_s00a6_b650::resize(unsigned n)
+void SlotVec_s00a6_b650::Resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
         Slot20_s00a6_b650 value;
@@ -1320,14 +1316,14 @@ void __stdcall FreeRecs58Std(unsigned p, unsigned end);
 struct Rec58Vec_s00a6_b650 {
     BigRec_s00a6_b650* mpBegin; BigRec_s00a6_b650* mpEnd; BigRec_s00a6_b650* mpCap; void* mAlloc[2];
     void insert_n(BigRec_s00a6_b650* pos, unsigned count, const BigRec_s00a6_b650* value);
-    void resize(unsigned n);
+    void Resize(unsigned n);
     void erase(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last);
     void FreeRecs58Std(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last);
     unsigned Append(const BigRec_s00a6_b650& value);
 };
 
 // @ 0x00a6c030
-void Rec58Vec_s00a6_b650::resize(unsigned n)
+void Rec58Vec_s00a6_b650::Resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
         BigRec_s00a6_b650 value;
@@ -1335,10 +1331,10 @@ void Rec58Vec_s00a6_b650::resize(unsigned n)
         Rec84_s00a6_b650* b2 = value.mV2.mpBegin;
         value.mV2.DestroyRange(b2, value.mV2.mpEnd);
         if (b2 != 0 && ((int*)b2)[-1] != 0)
-            operator_delete__(b2);
+            operator delete[](b2);
         float* b1 = value.mV1.mpBegin;
         if (b1 != 0 && ((int*)b1)[-1] != 0)
-            operator_delete__(b1);
+            operator delete[](b1);
     } else {
         erase(mpBegin + n, mpEnd);
     }
@@ -1397,7 +1393,7 @@ unsigned EffectDb_s00a6_b650::AppendEffect(const BigRec_s00a6_b650& value)
 {
     Rec58Vec_s00a6_b650* vec = &mRecs;
     unsigned idx = (unsigned)(vec->mpEnd - vec->mpBegin);
-    vec->resize(idx + 1);
+    vec->Resize(idx + 1);
     vec->mpBegin[idx] = value;
     return idx;
 }
@@ -1431,7 +1427,7 @@ extern "C" void FUN_00abb5b0();
 
 
 // @ 0x00a6c750
-void __cdecl InitEffectsSubsystem()
+void __cdecl InitCodecH()
 {
     FUN_00ab2910();
     FUN_00aa1bb0();
@@ -1451,13 +1447,13 @@ void __cdecl InitEffectsSubsystem()
 }
 
 // @ 0x00a6c8f0
-void cEffectsManager::DoUpdate(unsigned a, unsigned b)
+void cEffectsManagerView::DoUpdate(unsigned a, unsigned b)
 {
     v16((float)a * kMilli, (float)b * kMilli);
 }
 
 // @ 0x00a6c940
-void cEffectsManager::SetFlag(int index, char value)
+void cEffectsManagerView::SetFlag(int index, char value)
 {
     if (index < 0x20) {
         unsigned mask = 1u << index;
@@ -1469,7 +1465,7 @@ void cEffectsManager::SetFlag(int index, char value)
 }
 
 // @ 0x00a6c970
-bool cEffectsManager::GetFlag(int index)
+bool cEffectsManagerView::GetFlag(int index)
 {
     if (index < 0x20)
         return (m68 & (1u << index)) != 0;
@@ -1477,7 +1473,7 @@ bool cEffectsManager::GetFlag(int index)
 }
 
 // @ 0x00a6c9b0
-void cEffectsManager::SetParams(const FXParams* p)
+void cEffectsManagerView::SetParams(const FXParams* p)
 {
     m58 = p->f0;
     m5c = p->f8;
@@ -1490,7 +1486,7 @@ void cEffectsManager::SetParams(const FXParams* p)
 }
 
 // @ 0x00a6ca10
-void cEffectsManager::SetResources(ICollBase* p)
+void cEffectsManagerView::SetResources(ICollBase* p)
 {
     ICollBase* prevRes = m44;
     if (p != prevRes) {
@@ -1521,7 +1517,7 @@ void cEffectsManager::SetResources(ICollBase* p)
 }
 
 // @ 0x00a6ca90
-void cEffectsManager::SetComponent(ICollBase* p, int type)
+void cEffectsManagerView::SetComponent(ICollBase* p, int type)
 {
     if (type >= 0) {
         ICollBase* old = m1f4Base[type];
@@ -1546,7 +1542,7 @@ void cEffectsManager::SetComponent(ICollBase* p, int type)
 }
 
 // @ 0x00a6cb10
-void* cEffectsManager::GetComponent(int type)
+void* cEffectsManagerView::GetComponent(int type)
 {
     if (type >= 0) {
         void* r = m1f4[type];
@@ -1557,27 +1553,27 @@ void* cEffectsManager::GetComponent(int type)
 }
 
 // @ 0x00a6cb30
-void cEffectsManager::Comp8(int a, int b, int c)
+void cEffectsManagerView::Comp8(int a, int b, int c)
 {
     mWorldComp->q08(a, b, c);
     _ReadWriteBarrier();
 }
 
 // @ 0x00a6cb70
-void cEffectsManager::Comp14(float f, int i)
+void cEffectsManagerView::Comp14(float f, int i)
 {
     mWorldComp->q14(f, i);
 }
 
 // @ 0x00a6cba0
-void cEffectsManager::ResetState()
+void cEffectsManagerView::ResetState()
 {
     mDensity = m58;
     mWorldComp->q40();
 }
 
 // @ 0x00a6cbc0
-void cEffectsManager::SetComponent244(IComp* p)
+void cEffectsManagerView::SetComponent244(IComp* p)
 {
     if (p != 0)
         mWorldComp = p;
@@ -1586,7 +1582,7 @@ void cEffectsManager::SetComponent244(IComp* p)
 }
 
 // @ 0x00a6cc20
-void* cEffectsManager::LookupA(int a, int idx, int type)
+void* cEffectsManagerView::LookupA(int a, int idx, int type)
 {
     LookupObject** table = (LookupObject**)mCollectionsBegin;
     LookupSlot* e = &table[type]->slotsA[a];
@@ -1596,7 +1592,7 @@ void* cEffectsManager::LookupA(int a, int idx, int type)
 }
 
 // @ 0x00a6cc50
-void* cEffectsManager::LookupB(int a, int idx, int type)
+void* cEffectsManagerView::LookupB(int a, int idx, int type)
 {
     LookupObject** table = (LookupObject**)mCollectionsBegin;
     LookupSlot* e = &table[type]->slotsB[a];
@@ -1606,21 +1602,21 @@ void* cEffectsManager::LookupB(int a, int idx, int type)
 }
 
 // @ 0x00a6cc80
-void cEffectsManager::Decal30(int a, int b, int c)
+void cEffectsManagerView::Decal30(int a, int b, int c)
 {
     ((IDecal*)m44)->d30(a, b, c);
     _ReadWriteBarrier();
 }
 
 // @ 0x00a6cca0
-void cEffectsManager::Decal28(int a, int b)
+void cEffectsManagerView::Decal28(int a, int b)
 {
     ((IDecal*)m44)->d28(a, b);
     _ReadWriteBarrier();
 }
 
 // @ 0x00a6ccc0
-void cEffectsManager::Coll10(int a, int b, int c, int d)
+void cEffectsManagerView::Coll10(int a, int b, int c, int d)
 {
     IColl7* p = (IColl7*)m48;
     if (p) {
@@ -1630,21 +1626,21 @@ void cEffectsManager::Coll10(int a, int b, int c, int d)
 }
 
 // @ 0x00a6cd10
-void cEffectsManager::Decal34(int a, int b, int c)
+void cEffectsManagerView::Decal34(int a, int b, int c)
 {
     ((IDecal*)m44)->d34(a, b, c);
     _ReadWriteBarrier();
 }
 
 // @ 0x00a6cd30
-void cEffectsManager::Decal2c(int a, int b)
+void cEffectsManagerView::Decal2c(int a, int b)
 {
     ((IDecal*)m44)->d2c(a, b);
     _ReadWriteBarrier();
 }
 
 // @ 0x00a6cd50
-void cEffectsManager::Coll14(int a, int b, int c)
+void cEffectsManagerView::Coll14(int a, int b, int c)
 {
     IColl7* p = (IColl7*)m48;
     if (p) {
@@ -1654,7 +1650,7 @@ void cEffectsManager::Coll14(int a, int b, int c)
 }
 
 // @ 0x00a6cd70
-long long cEffectsManager::GetS1c(int t)
+long long cEffectsManagerView::GetS1c(int t)
 {
     IColl7* p = (IColl7*)m48;
     if (p)
@@ -1677,10 +1673,10 @@ bool __stdcall RangeNotEmpty(RangeDesc* range)
 }
 
 // @ 0x00a6cdb0
-extern "C" unsigned char g_013eb1bc[];
+extern float const kMinusOne;
 extern "C" unsigned char g_013ec5b4[];
-extern "C" unsigned char g_01485720[];
-extern "C" unsigned char g_01488874[];
+extern float const kOne;
+extern "C" float g_1488874;
 extern "C" unsigned char g_016768c4[];
 extern "C" unsigned char g_016768c8[];
 extern "C" unsigned char g_016768cc[];
@@ -1719,7 +1715,7 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     float t1033;
     unsigned char t1034;
     int t1035;
-    t1000 = (float)((float)(*(float*)g_01485720));
+    t1000 = (float)((float)(*(float*)(unsigned char*)&kOne));
     t1004 = (int)((int)(self));
     t1005 = (int)((int)0);
     *(float*)((char*)(t1004)) = (float)(t1000);
@@ -1746,7 +1742,7 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     *(float*)((char*)(t1004) + 160) = (float)(t1015);
     *(float*)((char*)(t1004) + 164) = (float)(t1015);
     *(float*)((char*)(t1004) + 168) = (float)(t1015);
-    t1016 = (float)((float)(*(float*)g_01485720));
+    t1016 = (float)((float)(*(float*)(unsigned char*)&kOne));
     *(float*)((char*)(t1004) + 172) = (float)(t1016);
     *(unsigned char*)((char*)(t1004) + 176) = (unsigned char)((unsigned char)(t1005));
     *(int*)((char*)(t1004) + 180) = (int)(t1005);
@@ -1764,7 +1760,7 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     *(float*)((char*)(t1004) + 208) = (float)(t1021);
     t1022 = (float)((float)(*(float*)g_016768f4));
     *(float*)((char*)(t1004) + 212) = (float)(t1022);
-    t1023 = (float)((float)(*(float*)g_013eb1bc));
+    t1023 = (float)((float)(*(float*)(unsigned char*)&kMinusOne));
     *(float*)((char*)(t1004) + 216) = (float)(t1015);
     *(float*)((char*)(t1004) + 220) = (float)(t1015);
     *(float*)((char*)(t1004) + 224) = (float)(t1023);
@@ -1788,7 +1784,7 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     *(float*)((char*)(t1004) + 264) = (float)(t1031);
     t1032 = (float)((float)(*(float*)g_016768cc));
     *(float*)((char*)(t1004) + 268) = (float)(t1032);
-    t1033 = (float)((float)(*(float*)g_01488874));
+    t1033 = (float)((float)(*(float*)(unsigned char*)&g_1488874));
     t1034 = (unsigned char)((int)1);
     *(unsigned char*)((char*)(t1004) + 272) = (unsigned char)((unsigned char)(t1005));
     *(unsigned char*)((char*)(t1004) + 273) = (unsigned char)((unsigned char)(t1005));
@@ -1865,7 +1861,7 @@ cGlobalParams::cGlobalParams()
 // @ 0x00a6d000
 int GmeRefCount::ScalarDeletingDestructor(unsigned flags)
 {
-    mpRefVtbl = vtbl_GmeRefCount;
+    mpRefVtbl = (char*)kRefCountBaseVtbl;
     if (flags & 1)
         operator delete[](this);
     return (int)this;
@@ -1873,7 +1869,7 @@ int GmeRefCount::ScalarDeletingDestructor(unsigned flags)
 
 // @ 0x00a6d020
 namespace EA { namespace Swarm {
-void cEffectsManager::DoUpdate(float a, float b)
+void cEffectsManagerView::DoUpdate(float a, float b)
 {
     if (mTimer.mnUnits == 1) {
         mTimer.mnStartTime = __rdtsc();
@@ -1884,7 +1880,7 @@ void cEffectsManager::DoUpdate(float a, float b)
         mTimer.mnStartTime = (unsigned __int64)ctr;
     }
     mTimer.mnTotalElapsedTime = 0;
-    MemSet(&mResInfo, 0, sizeof(mResInfo));
+    memset(&mResInfo, 0, (size_t)sizeof(mResInfo));
     mResInfo.f38 = m54;
 
     int count = (int)(mCollectionsEnd - mCollectionsBegin);
@@ -1895,7 +1891,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
+                ((cDistributeWorldExt_00a92d90*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             coll->v0c();
@@ -1903,7 +1899,7 @@ void cEffectsManager::DoUpdate(float a, float b)
             node = HashFirst(bucket);
             end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((cEffectsWorld*)node->mValue)->ResetVisualEffectDescriptions(i);
+                ((cDistributeWorldExt_00a92d90*)node->mValue)->ResetVisualEffectDescriptions(i);
                 HashNext(bucket, node);
             }
         }
@@ -1964,7 +1960,7 @@ void cEffectsManager::DoUpdate(float a, float b)
 
 // @ 0x00a6d3b0
 namespace EA { namespace Swarm {
-bool cEffectsManager::RemoveCollection(ICollection* p)
+bool cEffectsManagerView::RemoveCollection(ICollection* p)
 {
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
     for (int i = 0; i < n; ++i) {
@@ -1980,7 +1976,7 @@ bool cEffectsManager::RemoveCollection(ICollection* p)
             HashNode* node = HashFirst(bucket);
             HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
             while (node != end) {
-                ((cEffectsWorld*)node->mValue)->SelectEffects(i);
+                ((cDistributeWorldExt_00a92d90*)node->mValue)->SelectEffects(i);
                 HashNext(bucket, node);
             }
             p->Release();
@@ -1993,7 +1989,7 @@ bool cEffectsManager::RemoveCollection(ICollection* p)
 
 // @ 0x00a6d480
 namespace EA { namespace Swarm {
-void cEffectsManager::ClearAllEffects()
+void cEffectsManagerView::ClearAllEffects()
 {
     HashNode** bucket = mHash.mpBucketArray;
     _ReadWriteBarrier();
@@ -2008,7 +2004,7 @@ void cEffectsManager::ClearAllEffects()
 
 // @ 0x00a6d4e0
 namespace EA { namespace Swarm {
-bool cEffectsManager::HasEffect(int a, int b)
+bool cEffectsManagerView::HasEffect(int a, int b)
 {
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
     for (int i = 0; i < n; ++i) {
@@ -2030,7 +2026,7 @@ bool cEffectsManager::HasEffect(int a, int b)
 // @ 0x00a6d5a0
 namespace EA { namespace Swarm {
 struct ParamSearch { PairKey key; CompIter it; };
-int cEffectsManager::GetEffectParam(int a, int b, int c, int d)
+int cEffectsManagerView::GetEffectParam(int a, int b, int c, int d)
 {
     ParamSearch search;
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
@@ -2063,7 +2059,7 @@ int cEffectsManager::GetEffectParam(int a, int b, int c, int d)
 
 // @ 0x00a6d640
 namespace EA { namespace Swarm {
-const char* cEffectsManager::GetStatsString()
+const char* cEffectsManagerView::GetStatsString()
 {
     char buf[2048];
     sprintf(buf, kStatsFmt, (double)mDampedSimTimeInMS,
@@ -2081,7 +2077,7 @@ const char* cEffectsManager::GetStatsString()
 
 // @ 0x00a6d730
 namespace EA { namespace Swarm {
-bool cEffectsManager::GetEffectInfo(int a, const char* name)
+bool cEffectsManagerView::GetEffectInfo(int a, const char* name)
 {
     mName.assign(name, name + strlen(name));
     MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&mName);
@@ -2104,7 +2100,7 @@ namespace EA { namespace Swarm {
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 struct FindFrame { PairKey key; CompIter it; };
-unsigned cEffectsManager::FindEffectDescID(int a, int b)
+unsigned cEffectsManagerView::ResolveName(int a, int b)
 {
     FindFrame fr;
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
@@ -2136,7 +2132,7 @@ unsigned cEffectsManager::FindEffectDescID(int a, int b)
 
 // @ 0x00a6d840
 namespace EA { namespace Swarm {
-unsigned cEffectsManager::GetWorldByName(const char* s)
+unsigned cEffectsManagerView::GetWorldByName(const char* s)
 {
     if (s == 0)
         return (unsigned)(size_t)mWorld;
@@ -2181,7 +2177,7 @@ CopyRec* CopyEffectInfos(CopyRec* first, CopyRec* last, CopyRec* dest)
 
 // @ 0x00a6d950
 namespace EA { namespace Swarm {
-bool cEffectsManager::Shutdown()
+bool cEffectsManagerView::Shutdown()
 {
     if (!mInitialized)
         return true;
@@ -2378,9 +2374,9 @@ bool System::Remove(unsigned nId)
 
 // @ 0x00a6db00
 namespace EA { namespace Swarm {
-bool cEffectsManager::UseCollision(int a, int b, unsigned c)
+bool cEffectsManagerView::UseCollision(int a, int b, unsigned c)
 {
-    unsigned r = FindEffectDescID(a, b);
+    unsigned r = ResolveName(a, b);
     if ((int)r < 0)
         return false;
     ICollection* coll = mCollectionsBegin[(int)r >> 24];
@@ -2390,7 +2386,7 @@ bool cEffectsManager::UseCollision(int a, int b, unsigned c)
 
 namespace EA { namespace Swarm {
 struct IEffectsManager_00a6db40 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct CountedBase_00a6db40 {
     int mnRefCount;   // +0x08
@@ -2487,12 +2483,12 @@ struct ManagerView_00a6dc60 {
     virtual void SetParams(const FXParams& params);   // +0xa8
 };
 struct Surface_00a6dc60 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct SurfaceCount_00a6dc60 {
     int mnRefCount;   // +0x08
     SurfaceCount_00a6dc60() : mnRefCount(0) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct AssetSurface_00a6dc60 : Surface_00a6dc60, SurfaceCount_00a6dc60 {
     AssetSurface_00a6dc60() {}
@@ -2529,11 +2525,11 @@ struct HandlerB_00a6dc60 {
 
 // @ 0x00a6dc60
 namespace EA { namespace Swarm {
-bool cEffectsManager::Init()
+bool cEffectsManagerView::Init()
 {
     if (!mInitialized) {
         mInitialized = true;
-        MemSet(&mResInfo, 0, sizeof(mResInfo));
+        memset(&mResInfo, 0, (size_t)sizeof(mResInfo));
 
         FXParams params;
         params.f0 = 1.0f;
@@ -2568,7 +2564,7 @@ bool cEffectsManager::Init()
         {
             void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
             if (mem != 0)
-                w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
+                w = (IWorld*)((cDistributeWorldExt_00a92d90*)mem)->ctor(this, &mDensity);
             else
                 w = 0;
         }
@@ -2601,7 +2597,7 @@ bool cEffectsManager::Init()
 
 // @ 0x00a6ded0
 namespace EA { namespace Swarm {
-void cEffectsManager::SetRenderer(ISwarmRenderer* p)
+void cEffectsManagerView::SetRenderer(ISwarmRenderer* p)
 {
     ISwarmRenderer* old = mRenderer;
     if (p != old) {
@@ -2621,14 +2617,14 @@ void cEffectsManager::SetRenderer(ISwarmRenderer* p)
 
 // @ 0x00a6df30
 namespace EA { namespace Swarm {
-IWorld* cEffectsManager::CreateWorld(unsigned id, unsigned b)
+IWorld* cEffectsManagerView::CreateWorld(unsigned id, unsigned b)
 {
     (void)b;
     IWorld* w;
     {
         void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
         if (mem != 0)
-            w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
+            w = (IWorld*)((cDistributeWorldExt_00a92d90*)mem)->ctor(this, &mDensity);
         else
             w = 0;
     }
@@ -2649,7 +2645,7 @@ IWorld* cEffectsManager::CreateWorld(unsigned id, unsigned b)
 
 // @ 0x00a6dfc0
 namespace EA { namespace Swarm {
-void cEffectsManager::GetWorldIDs(UIntVec* vec)
+void cEffectsManagerView::GetWorldIDs(UIntVec* vec)
 {
     vec->reserve((unsigned)mHash.mnElementCount);
 
@@ -2673,7 +2669,7 @@ void cEffectsManager::GetWorldIDs(UIntVec* vec)
 
 // @ 0x00a6e050
 namespace EA { namespace Swarm {
-bool cEffectsManager::AddCollection(ICollection* coll)
+bool cEffectsManagerView::AddCollection(ICollection* coll)
 {
     int count = (int)(mCollectionsEnd - mCollectionsBegin);
     for (int i = 0; i < count; ++i) {
@@ -2721,7 +2717,7 @@ bool cEffectsManager::AddCollection(ICollection* coll)
     HashNode* node = HashFirst(bucket);
     HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
     while (node != end) {
-        ((cEffectsWorld*)node->mValue)->RecreateActiveVisualEffects(-1);
+        ((cDistributeWorldExt_00a92d90*)node->mValue)->RecreateActiveVisualEffects(-1);
         HashNext(bucket, node);
     }
     return true;
@@ -2730,12 +2726,12 @@ bool cEffectsManager::AddCollection(ICollection* coll)
 
 namespace EA { namespace Swarm {
 struct ManagerObject_00a6e1a0 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct ManagerCount_00a6e1a0 {
     int mnRefCount;   // +0x08
     ManagerCount_00a6e1a0() : mnRefCount(0) {}
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct ManagerWatch_00a6e1a0 {
     int mData[6];
@@ -2755,7 +2751,7 @@ struct ManagerString_00a6e1a0 {
     int mAllocator;
     ManagerString_00a6e1a0() : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
-        mpBegin = (char*)gEmptyString16;
+        mpBegin = (char*)(char*)gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -2842,7 +2838,7 @@ struct EffectsManager_00a6e1a0 : ManagerObject_00a6e1a0, ManagerCount_00a6e1a0 {
     Ref_00a6e1a0 mpWorld;   // +0x244
     ManagerString_00a6e1a0 mName;   // +0x248
     EffectsManager_00a6e1a0();
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x00a6e1a0
 EffectsManager_00a6e1a0::EffectsManager_00a6e1a0()
@@ -2865,7 +2861,7 @@ EffectsManager_00a6e1a0::EffectsManager_00a6e1a0()
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a6e320 ?GetEffectInfoList@cEffectsManager@Swarm@EA@@QAEXPAUVecBase@23@PAX1@Z
+// @ 0x00a6e320 ?GetEffectInfoList@cEffectsManagerView@Swarm@EA@@QAEXPAUVecBase@23@PAX1@Z
 namespace EA { namespace Swarm {
 struct HashIterObj {
     HashNode* mpNode;
@@ -2889,7 +2885,7 @@ struct HashIterObj {
     bool operator!=(const HashIterObj& rhs) const { return mpNode != rhs.mpNode; }
 };
 
-void cEffectsManager::GetEffectInfoList(VecBase* vec, void* b, void* c)
+void cEffectsManagerView::GetEffectInfoList(VecBase* vec, void* b, void* c)
 {
     vec->clear();
 
@@ -2903,7 +2899,7 @@ void cEffectsManager::GetEffectInfoList(VecBase* vec, void* b, void* c)
 
 // @ 0x00a6e3e0
 namespace EA { namespace Swarm {
-void cEffectsManager::FindEffects(VecBase* vec, void* b)
+void cEffectsManagerView::FindEffects(VecBase* vec, void* b)
 {
     vec->clear();
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
@@ -2919,3 +2915,10 @@ void cEffectsManager::FindEffects(VecBase* vec, void* b)
 RegRec24 g_RegA[32];  // 0x01675a00
 extern "C" int gTblBEnd = 0;  // 0x016766b0
 extern "C" int gTblAEnd = 0;  // 0x01675e78
+
+// Globals this file owns
+float gRec30;   // 0x01675928
+float gRec34;   // 0x0167592c
+float gRec38;   // 0x01675930
+extern "C" unsigned char g_01676930[4] = {0};   // 0x01676930
+extern "C" unsigned char g_01676998[4] = {0};   // 0x01676998

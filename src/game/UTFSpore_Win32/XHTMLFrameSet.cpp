@@ -12,6 +12,8 @@
 #include <intrin.h>
 #include <new>
 #include "SP/EditorBaseHelpers.h"
+namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
+extern "C" char vtbl_cEditorResource[];
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
     void AppendString(wchar_t const*);  // 0x00599bb0
 };
@@ -45,7 +47,6 @@ static const EA::COM::InterfaceId kIID_FrameWinProc = (EA::COM::InterfaceId)0xcf
 static const EA::COM::InterfaceId kIID_IWindow      = (EA::COM::InterfaceId)0xeeee8218;
 
 // Retail vtable symbols referenced by destructor/deleting destructor
-extern "C" char g_vftableWinProcBase[];       // 0x013eb938
 extern "C" char g_vftableSerializableBase[];  // 0x013ec458
 extern "C" char g_vftableFrameSetSer[];       // 0x014467ac
 extern "C" char g_vftableFrameSet[];          // 0x014467bc
@@ -182,8 +183,7 @@ struct FormOps {
     void GatherFormData(void (*callback)(const wchar_t*, const wchar_t*, void*), WString* outQuery); // 0x008e4f00
 };
 
-extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" IResourceProvider* FUN_008fe480(void) throw(...);                                                     // 0x008fe480
+extern "C" IResourceProvider* GetResourceProvider(void) throw(...);                                                     // 0x008fe480
 extern "C" void               FUN_00997720(void) throw(...);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 // Defined in UTFSpore_Win32/EAMessage.cpp as MessageDeque::grow (0x00883de0).
@@ -337,7 +337,7 @@ __thiscall cXHTMLFrameSet::~cXHTMLFrameSet()
     if (mFrameMap.mpBegin != 0)
         operator delete[](mFrameMap.mpBegin);
     mVftable2 = g_vftableSerializableBase;
-    mVftable = g_vftableWinProcBase;
+    mVftable = vtbl_cEditorResource;
 }
 
 // @ 0x009968f0
@@ -374,7 +374,7 @@ void* __thiscall cXHTMLFrameSet::DeletingDestructor(uint8_t flags)
     if (mFrameMap.mpBegin != 0)
         operator delete[](mFrameMap.mpBegin);
     mVftable2 = g_vftableSerializableBase;
-    mVftable = g_vftableWinProcBase;
+    mVftable = vtbl_cEditorResource;
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -530,7 +530,7 @@ static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first,
 // @ 0x00997140
 bool cXHTMLFrameSet::Reset()
 {
-    IResourceProvider* provider = FUN_008fe480();
+    IResourceProvider* provider = GetResourceProvider();
     if (provider != 0) {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -629,7 +629,7 @@ WindowOps* cXHTMLFrameSet::ReplaceWithXHTML(WindowOps* src)
     EA::UTFWinExtras::WinXHTML* win;
     FrameFactoryFn factory = mpFrameFactory;
     if (factory == 0) {
-        void* mem = AllocAligned(0xa8e8, 8, (char const*)("XHTML/FrameSet/WinXHTML"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator()));
+        void* mem = AllocAligned(0xa8e8, 8, (char const*)("XHTML/FrameSet/WinXHTML"), (EA::Allocator::ICoreAllocator*)(EA::UTFWin::GetDefaultAllocator()));
         if (mem)
             win = ::new (mem) EA::UTFWinExtras::WinXHTML();
         else
@@ -703,7 +703,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
         if (it != end)
             win = it->window;
     }
-    IResourceProvider* prov = FUN_008fe480();
+    IResourceProvider* prov = GetResourceProvider();
     if (win == 0 || prov == 0)
         return false;
     WinXHTMLControl* ctrl = (WinXHTMLControl*)win;

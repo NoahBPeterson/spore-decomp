@@ -4,8 +4,8 @@
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009b4310  009b4310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009be710  009be710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bedb0@@YAPAUR009bedb0@@PAU1@UI009bedb0@@1PAUS009bedb0@@@Z  009bedb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bedf0@@YAPAUR009bedf0@@PAU1@UI009bedf0@@1PAUS009bedf0@@@Z  009bedf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf540@@YAPAUS_009bf540@@PAU1@00@Z  009bf540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bedf0@@YAPAUR009bedf0@@PAU1@UI009bedf0@@1PAUBody2bc@@@Z  009bedf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf540@@YAPAUCopy108@@PAU1@00@Z  009bf540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf5c0@@YAPAUS_009bf5c0@@PAU1@00@Z  009bf5c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf600@@YAPAUS_009bf600@@PAU1@00@Z  009bf600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf640@@YAPAUS_009bf640@@PAU1@00@Z  009bf640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -19,7 +19,7 @@
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009d9ce0  009d9ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009da730  009da730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009da800  009da800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?CopyPosKeysImpl@@YAPAUS_009dc230@@PAU1@00@Z  009dc230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?CopyPosKeysImpl@@YAPAUGaitPosKey@@PAU1@00@Z  009dc230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?CopyRotKeysImpl@@YAPAUS_009dc270@@PAU1@00@Z  009dc270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009fc390  009fc390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?saUninitCopyImpl@@YAPAUR00a09560@@PAU1@UI00a09560@@1PAUS00a09560@@@Z  00a09560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?saUninitCopyImpl@@YAPAUCursorRec@@PAU1@UI00a09560@@1PAUS00a09560@@@Z  00a09560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

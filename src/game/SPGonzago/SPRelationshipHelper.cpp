@@ -36,7 +36,7 @@ struct Vector3;
 
 // ---- moved from slice s00ff4d50: 0x00ff51f0 --------------------------------
 struct CReactionTarget {
-    void __thiscall FUN_01062e70(int type, const Vector3& value, float fallback); // 0x01062e70
+    void __thiscall f01062e70(int type, const Vector3& value, float fallback); // 0x01062e70
 };
 
 // @ 0x00ff51f0
@@ -45,22 +45,22 @@ void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3) 
         return;
     CReactionTarget* target = (CReactionTarget*)param_1;
     if (param_2 > 1.0f) {
-        target->FUN_01062e70(0, param_3, -1.0f);
+        target->f01062e70(0, param_3, -1.0f);
         return;
     }
     if (param_2 > 0.0f) {
-        target->FUN_01062e70(1, param_3, -1.0f);
+        target->f01062e70(1, param_3, -1.0f);
         return;
     }
     if (param_2 == 0.0f) {
-        target->FUN_01062e70(2, param_3, -1.0f);
+        target->f01062e70(2, param_3, -1.0f);
         return;
     }
     if (param_2 > -1.0f) {
-        target->FUN_01062e70(3, param_3, -1.0f);
+        target->f01062e70(3, param_3, -1.0f);
         return;
     }
-    target->FUN_01062e70(4, param_3, -1.0f);
+    target->f01062e70(4, param_3, -1.0f);
 }
 
 // @ 0x00ff5270

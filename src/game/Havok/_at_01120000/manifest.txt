@@ -34,10 +34,10 @@
 ../src/game/Havok/_at_01120000.cpp  ?computeGeometryVolumeMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@PBUhkGeometry@2@MAAUhkMassProperties@2@@Z  011251e0  /vc71 /O2 /MD /Gy /TP
 ../src/game/Havok/_at_01120000.cpp  ?computeShapeVolumeMassProperties@s01126f80@@YAXPBVhkShape_s01126f80@1@MPAUhkMassProperties@1@@Z  01127680  /vc71 /O2 /MD /Gy /TP
 ../src/game/Havok/_at_01120000.cpp  ?constructMouseSpringAction@s01126f80@@YAXPAVhkMouseSpringAction_s01126f80@1@@Z  01127830  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@PAVhkEntity_s01126f80@1@@Z  01127850  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@ABVhkVector4_s01126f80@1@0MMMPAVhkEntity_s01126f80@1@@Z  011278b0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkMouseSpringAction_s01126f80@s01126f80@@UAEXPAVhkEntity_s01126f80@2@@Z  01127920  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getAxis@hkQuaternion_s01126f80@s01126f80@@QBEXAAVhkVector4_s01126f80@2@@Z  01127dc0  /vc71 /O2 /MD /Gy /TP
+../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@PAVhkAction_s0120ae50@@@Z  01127850  /vc71 /O2 /MD /Gy /TP
+../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@ABVhkVector4_s01126f80@1@0MMMPAVhkAction_s0120ae50@@@Z  011278b0  /vc71 /O2 /MD /Gy /TP
+../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkMouseSpringAction_s01126f80@s01126f80@@UAEXPAVhkAction_s0120ae50@@@Z  01127920  /vc71 /O2 /MD /Gy /TP
+../src/game/Havok/_at_01120000.cpp  ?getAxis@hkQuaternion_s01209f50@s01126f80@@QBEXAAVhkVector4_s01126f80@2@@Z  01127dc0  /vc71 /O2 /MD /Gy /TP
 ../src/game/Havok/_at_01120000.cpp  ??0AccelerationInfo@hkKeyFrameUtility@s01126f80@@QAE@XZ  01127e90  /vc71 /O2 /MD /Gy /TP
 ../src/game/Havok/_at_01120000.cpp  @FUN_011285f0@20  011285f0  /O2 /MD /Gy /EHsc /TP /fp:fast
 ../src/game/Havok/_at_01120000.cpp  ?applyAction@hkSpringAction@s01127ee0@@QAEXABVhkStepInfo_s01127ee0@2@@Z  01128640  /vc71 /O2 /MD /Gy /TP

@@ -6,16 +6,16 @@
 #include "EA/IO/IStream.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);   // 0x011e0744 (memcpy thunk)
 #include <intrin.h>
-struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+#include <string.h>
+struct SPMemPoolStub { void* LockedAlloc(unsigned int, int, int, int, int, int); };
+struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 
 // ---- items of slice s0093a9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
 typedef unsigned int size_type;
-extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);   // 0x011e0744 (memcpy thunk)
 namespace EA {
 namespace IO {
 struct CoreAllocator;
@@ -29,7 +29,6 @@ extern CoreAllocator* gpCoreAllocator;                                // 0x016c8
 namespace EA {
 namespace IO {
 struct CoreAllocator {
-    void* Alloc(size_type size, int a, int b, int c, int d, int e);   // 0x009289f0 (equiv t2)
     void* Realloc(void* p, size_type size, int a);
 };
 }
@@ -39,20 +38,20 @@ namespace IO {
 class IStream_s0093_a9d0 {
 public:
     virtual             ~IStream_s0093_a9d0() {}                 // +00 dtor
-    virtual int         AddRef();                    // +04
+    virtual int         AddRef() = 0;                    // +04
     virtual int         Release();                   // +08
-    virtual uint32      GetType() const;             // +0c
-    virtual int         GetAccessFlags() const;      // +10
-    virtual int         GetState() const;            // +14
-    virtual bool        Close();                     // +18
-    virtual size_type   GetSize() const;             // +1c
-    virtual bool        SetSize(size_type size);      // +20
-    virtual int         GetPosition(int type) const; // +24
-    virtual bool        SetPosition(int distance, int type); // +28
-    virtual int         GetAvailable() const;        // +2c
-    virtual int         Read(void* pData, size_t nSize);     // +30
-    virtual bool        Flush();                     // +34
-    virtual bool        Write(const void* pData, size_t nSize); // +38
+    virtual uint32      GetType() const = 0;             // +0c
+    virtual int         GetAccessFlags() const = 0;      // +10
+    virtual int         GetState() const = 0;            // +14
+    virtual bool        Close() = 0;                     // +18
+    virtual size_type   GetSize() const = 0;             // +1c
+    virtual bool        SetSize(size_type size) = 0;      // +20
+    virtual int         GetPosition(int type) const = 0; // +24
+    virtual bool        SetPosition(int distance, int type) = 0; // +28
+    virtual int         GetAvailable() const = 0;        // +2c
+    virtual int         Read(void* pData, size_t nSize) = 0;     // +30
+    virtual bool        Flush() = 0;                     // +34
+    virtual bool        Write(const void* pData, size_t nSize) = 0; // +38
 };
 }
 }
@@ -68,9 +67,9 @@ public:
     void GetBufferSizes(size_type& read, size_type& write) const { read = mnReadBufferSize; write = mnWriteBufferSize; }
     bool SetBufferSizes(size_type nReadBufferSize, size_type nWriteBufferSize);
 
-    virtual int       AddRef();
+    virtual int       AddRef() = 0;
     virtual int       Release();
-    virtual uint32    GetType() const;
+    virtual uint32    GetType() const = 0;
     virtual int       GetAccessFlags() const;
     virtual int       GetState() const;
     virtual bool      Close();
@@ -200,7 +199,7 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
         mnReadBufferUsed = 0;
     }
     char* oldRead = mpReadBuffer;
-    char* newRead = oldRead == 0 ? (char*)gpCoreAllocator->Alloc(readSize, 0, 0, 0, 0, 0)
+    char* newRead = oldRead == 0 ? (char*)((SPMemPoolStub*)gpCoreAllocator)->LockedAlloc(readSize, 0, 0, 0, 0, 0)
                                  : (char*)gpCoreAllocator->Realloc(oldRead, readSize, 0);
     mpReadBuffer = newRead;
     if (newRead != 0)
@@ -218,7 +217,7 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
     if (writeSize < mnWriteBufferSize)
         FlushWriteBuffer();
     char* oldWrite = mpWriteBuffer;
-    char* newWrite = oldWrite == 0 ? (char*)gpCoreAllocator->Alloc(writeSize, 0, 0, 0, 0, 0)
+    char* newWrite = oldWrite == 0 ? (char*)((SPMemPoolStub*)gpCoreAllocator)->LockedAlloc(writeSize, 0, 0, 0, 0, 0)
                                    : (char*)gpCoreAllocator->Realloc(oldWrite, writeSize, 0);
     mpWriteBuffer = newWrite;
     if (newWrite != 0)
@@ -310,7 +309,7 @@ int StreamBuffer::Read(void* pData, size_t nSize)
         size_type take = (size_type)nSize;
         if (avail < take)
             take = avail;
-        MemCpyThunk(pDst, mpReadBuffer + (mnPositionExternal - mnReadBufferStartPosition), take);
+        memcpy(pDst, mpReadBuffer + (mnPositionExternal - mnReadBufferStartPosition), take);
         pDst += take;
         remaining -= take;
         mnPositionExternal += take;
@@ -349,7 +348,7 @@ int StreamBuffer::Read(void* pData, size_t nSize)
         size_type take = (size_type)remaining;
         if (mnReadBufferUsed < take)
             take = mnReadBufferUsed;
-        MemCpyThunk(pDst, mpReadBuffer, take);
+        memcpy(pDst, mpReadBuffer, take);
         mnPositionExternal += take;
         remaining -= take;
         pDst += take;
@@ -379,7 +378,7 @@ bool StreamBuffer::FillWriteBuffer(const char* pData, size_type nSize)
         if (mnWriteBufferUsed == 0)
             mnWriteBufferStartPosition = mnPositionInternal;
         if ((mnWriteBufferUsed + nSize) <= mnWriteBufferSize) {
-            MemCpyThunk(mpWriteBuffer + mnWriteBufferUsed, pData, (size_t)nSize);
+            memcpy(mpWriteBuffer + mnWriteBufferUsed, pData, (size_t)nSize);
             mnWriteBufferUsed += nSize;
         } else {
             while (nSize && bReturnValue) {
@@ -387,7 +386,7 @@ bool StreamBuffer::FillWriteBuffer(const char* pData, size_type nSize)
                     (mnWriteBufferSize - mnWriteBufferUsed < nSize)
                         ? (mnWriteBufferSize - mnWriteBufferUsed) : nSize;
                 if (nSizeToBuffer) {
-                    MemCpyThunk(mpWriteBuffer + mnWriteBufferUsed, pData, (size_t)nSizeToBuffer);
+                    memcpy(mpWriteBuffer + mnWriteBufferUsed, pData, (size_t)nSizeToBuffer);
                     mnWriteBufferUsed += nSizeToBuffer;
                     pData += nSizeToBuffer;
                     nSize -= nSizeToBuffer;
@@ -514,8 +513,8 @@ StreamBuffer::~StreamBuffer()
         mpStream = 0;
     }
     if (mpReadBuffer != 0)
-        ((::MemPool*)gpCoreAllocator)->Release((int)(mpReadBuffer));
+        ((::LightMemPool*)gpCoreAllocator)->Release((int)(mpReadBuffer));
     if (mpWriteBuffer != 0)
-        ((::MemPool*)gpCoreAllocator)->Release((int)(mpWriteBuffer));
+        ((::LightMemPool*)gpCoreAllocator)->Release((int)(mpWriteBuffer));
 }
 }}  // namespace EA::IO

@@ -32,10 +32,10 @@ using EA::ResourceMan::Key;
 
 void operator delete[](void* pBlock);
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+namespace eastl { extern void* gpEmptyBucketArray[]; }
 
 namespace SP {
 extern char g_vtblBackgroundLoading[]; // 0x013effb8 (Anim::BackgroundLoading vtable)
-extern void* gEmptyBucketArray[]; // 0x0154df28
 
 struct StrategyHashMap {
     uint32_t mHashCode;
@@ -53,7 +53,7 @@ struct StrategyHashMap {
         mnBucketCount = 1;
         mnElementCount = 0;
         mnResizeCount = 0;
-        mpBucketArray = gEmptyBucketArray;
+        mpBucketArray = eastl::gpEmptyBucketArray;
     }
     ~StrategyHashMap() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -78,7 +78,7 @@ struct KeyCountHashMap {
         mfMaxLoadFactor = 1.0f;
         mfGrowthFactor = 2.0f;
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBucketArray;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mnResizeCount = 0;
     }
@@ -93,14 +93,14 @@ struct KeyCountHashMap {
 
 class PaintSystemBase { // vtable 0x013eb394
 public:
-    virtual void Paint();
+    virtual void Paint() = 0;
     virtual ~PaintSystemBase() {}
 };
 
 class cValidationSummarizer { // vtable 0x013ec458
 public:
     cValidationSummarizer() : mpObject(0) {}
-    virtual void Summarize();
+    virtual void Summarize() = 0;
     virtual ~cValidationSummarizer() {}
     void* mpObject;
 };
@@ -170,7 +170,6 @@ struct cGameState {
 KeyModeMap sMessageModes1;        // 0x016c7144
 KeyModeMap sMessageModes2;        // 0x016c715c
 KeyModeMap sMessageModes3;        // 0x016c7174
-extern cGameState* gGameState;           // 0x016c7aa4
 extern const uint32_t kHandlerIds[0x35]; // 0x01488108
 
 } // namespace Audio
@@ -561,6 +560,7 @@ void cMixModeManagerImpl::Shutdown()
     RemoveAutoHandler(mAutoHandler);
 }
 }} // namespace SP::Audio
+extern "C" void* gpGlobalUI;
 
 // @ 0x00ea9dd0
 namespace SP { namespace Audio {
@@ -581,9 +581,9 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
         if (mbFlag68 || key != 0x2ccd1d2 || mode != 0xf9fe9926)
             StartMode(mode);
         if (mode == 0xa7cf8068) {
-            if (!gGameState)
+            if (!(*(cGameState**)&gpGlobalUI))
                 return true;
-            if (gGameState->mValueD0 == 0) {
+            if ((*(cGameState**)&gpGlobalUI)->mValueD0 == 0) {
                 if (IsModeActive(0x2d329d5f))
                     StopMode(0x2d329d5f, false);
                 StartMode(0x1a27f146);

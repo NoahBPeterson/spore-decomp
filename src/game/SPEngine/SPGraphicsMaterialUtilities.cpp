@@ -11,13 +11,14 @@
 #include "SP/cMaterialScriptState.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void** gD3DDevice;                                  // 0x016F89D0 (IDirect3DDevice9*)
 extern void* gVertexShaderOut;                             // 0x0162A218
 extern void* gPixelShaderOut;                              // 0x0162A21C
 #include <new>
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+extern "C" void* const kRefCountBaseVtbl[];
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 void * BuildStateLookupShader(unsigned int);
 
 // ---- items of slice s00712e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -27,7 +28,6 @@ struct ID3DXBufferLite {
     virtual void Release();                // +8
     virtual void* GetBufferPointer();      // +0xC
 };
-extern void** gD3DDevice;                                  // 0x016F89D0 (IDirect3DDevice9*)
 extern void* gVertexShaderOut;                             // 0x0162A218
 extern void* gPixelShaderOut;                              // 0x0162A21C
 const char* __stdcall D3DXGetVertexShaderProfile(void* dev);  // 0x011E1FE0
@@ -50,10 +50,8 @@ typedef int(__stdcall* CreateShaderFn)(void* dev, const void* code, void** out);
 // ---- items of slice s00712e10 end
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13ef094[];
 extern "C" char g_140cca0[];
 extern "C" char g_140cca4[];
-extern void*    g_spRenderDevice;                       // 0x16F89D0
 uint32_t g_spVSShader = 0;                           // 0x162A218
 uint32_t g_spVSShaderCur = 0;                        // 0x16F6564
 extern uint32_t g_spPSShader;                           // 0x162A21C
@@ -64,9 +62,9 @@ float g_spTimeScale = 3.1415927f;                          // 0x15362C8
 extern float    g_spClipMatrixB[16];                    // 0x16F8BE0
 int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
 float* __stdcall D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6 (d3dx9 import thunk, WINAPI)
-void __cdecl FUN_11f7850();                             // 0x11F7850
-void __cdecl FUN_11f6920();                             // 0x11F6920
-void __cdecl FUN_11f4440(void* self, int a, int b, int c, int d, int e, int f, int g, int h); // 0x11F4440
+void __cdecl FUN_011f7850();                             // 0x11F7850
+void __cdecl FUN_011f6920();                             // 0x11F6920
+void __cdecl ShaderConstruct(void* self, int a, int b, int c, int d, int e, int f, int g, int h); // 0x11F4440
 void __fastcall FUN_11f44f0(void* self);                // 0x11F44F0
 void __fastcall FUN_435480(void* self);                 // 0x435480
 struct Adapter20 {
@@ -75,12 +73,12 @@ struct Adapter20 {
     uint32_t m8, mC, m10, m14;
     void* Init();
 };
-struct ADI0_713fd0 { virtual void a0(); ~ADI0_713fd0() { (void)this; } };
-struct ADI1_713fd0 { virtual void b0(); ~ADI1_713fd0() { (void)this; } };
-struct ADSub_713fd0 { void* d[6]; ~ADSub_713fd0(); };   // 0xa23920
+struct ADI0_713fd0 { virtual void a0() = 0; ~ADI0_713fd0() { (void)this; } };
+struct ADI1_713fd0 { virtual void b0() = 0; ~ADI1_713fd0() { (void)this; } };
+struct RefVec { void* d[6]; ~RefVec(); };   // 0xa23920
 struct AdapterBaseView_713fd0 : ADI0_713fd0, ADI1_713fd0 {
     uint32_t m8;
-    ADSub_713fd0 mSub;    // +0x0c
+    RefVec mSub;    // +0x0c
     ~AdapterBaseView_713fd0();
 };
 extern "C" char g_spIndexObj;                               // 0x162A2E8
@@ -95,28 +93,28 @@ bool __cdecl CompileVertexAndPixelShaders()
     ID3DXBufferLite* shader;
     ID3DXBufferLite* errors;
 
-    const char* profile = D3DXGetVertexShaderProfile(gD3DDevice);
+    const char* profile = D3DXGetVertexShaderProfile(((void**)g_d3dDevice));
     int hr = D3DXCompileShader(kVertexShaderSource, (uint32_t)strlen(kVertexShaderSource), 0, 0,
                                "main", profile, 0, &shader, &errors, 0);
     if (errors)
         errors->Release();
     if (hr >= 0) {
-        CreateShaderFn create = (CreateShaderFn)(*(void***)gD3DDevice)[0x16c / 4];
-        hr = create(gD3DDevice, shader->GetBufferPointer(), &gVertexShaderOut);
+        CreateShaderFn create = (CreateShaderFn)(*(void***)((void**)g_d3dDevice))[0x16c / 4];
+        hr = create(((void**)g_d3dDevice), shader->GetBufferPointer(), &gVertexShaderOut);
         if (shader)
             shader->Release();
         if (hr < 0)
             return false;
     }
 
-    profile = D3DXGetPixelShaderProfile(gD3DDevice);
+    profile = D3DXGetPixelShaderProfile(((void**)g_d3dDevice));
     hr = D3DXCompileShader(kPixelShaderSource, (uint32_t)strlen(kPixelShaderSource), 0, 0,
                            "main", profile, 0, &shader, &errors, 0);
     if (errors)
         errors->Release();
     if (hr >= 0) {
-        CreateShaderFn create = (CreateShaderFn)(*(void***)gD3DDevice)[0x1a8 / 4];
-        hr = create(gD3DDevice, shader->GetBufferPointer(), &gPixelShaderOut);
+        CreateShaderFn create = (CreateShaderFn)(*(void***)((void**)g_d3dDevice))[0x1a8 / 4];
+        hr = create(((void**)g_d3dDevice), shader->GetBufferPointer(), &gPixelShaderOut);
         if (shader)
             shader->Release();
         if (hr < 0)
@@ -140,8 +138,8 @@ int __cdecl InvalidMaterialDispatchCallback()
 {
     uint32_t vs = g_spVSShader;
     if (g_spVSShaderCur != g_spVSShader) {
-        void** vt = *(void***)g_spRenderDevice;
-        ((void(__stdcall*)(void*, uint32_t))vt[0x170 / 4])(g_spRenderDevice, g_spVSShader);
+        void** vt = *(void***)((void*)g_d3dDevice);
+        ((void(__stdcall*)(void*, uint32_t))vt[0x170 / 4])(((void*)g_d3dDevice), g_spVSShader);
         g_spVSShaderCur = vs;
     }
 
@@ -155,7 +153,7 @@ int __cdecl InvalidMaterialDispatchCallback()
     float y = x * g_spTimeScale;
     float sn = (float)sin((double)y + (double)y);
     float s = (float)(((double)sn + 1.0) * DAT_01471064);
-    void* dev = g_spRenderDevice;
+    void* dev = ((void*)g_d3dDevice);
     consts.mTime = x;
     consts.mZero0 = zero;
     consts.mZero1 = zero;
@@ -163,12 +161,12 @@ int __cdecl InvalidMaterialDispatchCallback()
     ((void(__stdcall*)(void*, uint32_t, void*, uint32_t))(*(void***)dev)[0x178 / 4])(dev, 0, consts.mClip, 5);
     uint32_t ps = g_spPSShader;
     if (g_spPSShaderCur != g_spPSShader) {
-        void** vt2 = *(void***)g_spRenderDevice;
-        ((void(__stdcall*)(void*, uint32_t))vt2[0x1AC / 4])(g_spRenderDevice, g_spPSShader);
+        void** vt2 = *(void***)((void*)g_d3dDevice);
+        ((void(__stdcall*)(void*, uint32_t))vt2[0x1AC / 4])(((void*)g_d3dDevice), g_spPSShader);
         g_spPSShaderCur = ps;
     }
-    FUN_11f7850();
-    FUN_11f6920();
+    FUN_011f7850();
+    FUN_011f6920();
     return 1;
 }
 
@@ -180,7 +178,7 @@ extern "C" void RegisterInvalidShader() throw(...)
         return;
     if (!CompileVertexAndPixelShaders_s0071_3e40())
         return;
-    FUN_11f4440(&g_spIndexObj, 0x7ffffffe, 0, 0, 0,
+    ShaderConstruct(&g_spIndexObj, 0x7ffffffe, 0, 0, 0,
                 (int)0xfffe0101, (int)0xfffe0200, (int)0xffff0100, (int)0xffff0200);
     FUN_11f44f0(&g_spIndexObj);
     g_spDispatchCallback = (void*)&InvalidMaterialDispatchCallback;
@@ -195,7 +193,7 @@ void* Adapter20::Init()
     // pair of stores lets MSVC drop the first as dead. The volatile qualifier pins it.
     void* self = this;
     void* v = 0;
-    *(void* volatile*)((char*)self + 4) = (void*)g_13ef094;
+    *(void* volatile*)((char*)self + 4) = (void*)kRefCountBaseVtbl;
     *(void**)((char*)self + 8) = v;
     *(void**)self = (void*)g_140cca4;
     *(void**)((char*)self + 4) = (void*)g_140cca0;
@@ -215,3 +213,6 @@ void* gVertexShaderOut = 0;  // 0x0162a218
 uint32_t g_spPSShader = 0;  // 0x0162a21c
 float g_spClipMatrixB[16];  // 0x016f8be0
 extern "C" char g_spIndexObj = 0;  // 0x0162a2e8
+
+// Globals this file owns
+char g_spAdapterObj;   // 0x0162a3a0

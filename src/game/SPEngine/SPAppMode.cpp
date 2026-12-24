@@ -14,6 +14,8 @@ extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
 #include "EA/Messaging/Server.h"
+extern wchar_t gEmptyString16[];
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 void operator delete[](void*);  // 0x00f47380
@@ -118,7 +120,6 @@ struct CheatCmd : CmdBase {
 IAppViewer* CreateCameraManager();      // 0x007c7700
 void ErrorNoSuchMode(const char* fmt);
 void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest); // 0x007d8890
-void* __cdecl StaticMemmove(void* dst, const void* src, unsigned n);     // 0x011e0744
 
 struct Str16 {
     char* mpBegin;                      // +0x00
@@ -148,16 +149,15 @@ struct AppModeVec {
     void InsertAppMode(SP::cAppModeInfo* position, const SP::cAppModeInfo& value); // @ 0x007d8e40 (vector::DoInsertValue)
 };
 
-extern char gEmptyString[];             // 0x1667bac
 
 struct InfoE {                          // size 0x18
     IAppMode* mpMode;                   // +0x00
     unsigned  mID;                      // +0x04
     Str16     mName;                    // +0x08
     InfoE() : mpMode(0) {
-        mName.mpBegin = gEmptyString;
-        mName.mpEnd = gEmptyString;
-        mName.mpCapacity = gEmptyString + 1;
+        mName.mpBegin = ((char*)gEmptyString16);
+        mName.mpEnd = ((char*)gEmptyString16);
+        mName.mpCapacity = ((char*)gEmptyString16) + 1;
     }
     __forceinline ~InfoE() {
         if ((int)(mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0) operator delete[](mName.mpBegin);
@@ -187,17 +187,17 @@ struct RefInit {
 
 static __forceinline char* CopyText(const char* first, const char* last, char* destination)
 {
-    StaticMemmove(destination, first, last - first);
+    memcpy(destination, first, last - first);
     return destination + (last - first);
 }
 
-struct StrD {
+struct cString8 {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     int   mAlloc;
-    StrD() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    StrD(const StrD& s) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    cString8() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    cString8(const cString8& s) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         RangeInitialize(s.mpBegin, s.mpEnd);
     }
@@ -208,14 +208,14 @@ struct StrD {
         mpEnd = CopyText(first, last, mpBegin);
         *mpEnd = 0;
     }
-    ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
-    void RangeInitialize(unsigned n);   // @ 0x00475ab0 (thiscall)
+    ~cString8() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
+    void RangeInitialize(int n);   // @ 0x00475ab0 (thiscall)
 };
 
 struct cAppModeInfoC {
     RefInit  mpMode;
     unsigned mID;
-    StrD     mName;
+    cString8     mName;
     cAppModeInfoC(const cAppModeInfoC& src); // @ 0x007d8740
 };
 
@@ -475,13 +475,13 @@ struct BasicMessage_007d8470 : MessageValues_007d8470 {
     BasicMessage_007d8470() { mnId = 0; }
 };
 struct MessageInterface_007d8470 {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     virtual void Slot1();
 };
 struct CountedMessage_007d8470 : MessageInterface_007d8470 {
     volatile long mnRefCount;   // +0x04
     CountedMessage_007d8470() { _InterlockedExchange(&mnRefCount, 0); }
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 struct Message_007d8470 : BasicMessage_007d8470, CountedMessage_007d8470 {
     unsigned int mnFlags;   // +0x38

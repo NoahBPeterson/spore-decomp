@@ -39,8 +39,8 @@
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?Destroy@HTTPClientEx@Internet@EA@@QAEXXZ  00944570  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ReadRawBody@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@PAD@Z  00942290  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddRequestParameterStr@UTFHTTPRequest@Internet@EA@@QAE_NABU?$basic_string_s00944660@D@eastl@23@0@Z  00944a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/HTTPClient.cpp  ?RemoveHeaderEntry@HTTPHeaders_s00944ac0@Internet@EA@@QAE_NHH@Z  00944ac0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddHeaderEntryFieldV@HTTPHeaders_s00944ac0@Internet@EA@@QAE_NHPBD@Z  00944db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?RemoveHeaderEntry@HeaderMap@Internet@EA@@QAE_NHH@Z  00944ac0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddHeaderEntryFieldV@HeaderMap@Internet@EA@@QAE_NHPBD@Z  00944db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?push_back@String_00944250@Internet@EA@@QAEXD@Z  00944250  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AddRequestParameter@UTFHTTPRequest@Internet@EA@@QAE_NPBD0@Z  00944660  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?DoJobFinalization@HTTPClientImpl@@QAEHPAURetailWorkerThreadInfo@@@Z  00945a10  /O2 /MD /Gy /TP /GS- /Isrc/game/include

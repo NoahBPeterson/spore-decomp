@@ -10,6 +10,7 @@
 #include "SP/Accessor.h"
 #include "SP/PropertyHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern "C" char g_01654c02;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 namespace SP { class cTerrainSphere; }
 namespace eastl { struct rbtree_node_base; }
@@ -157,7 +158,6 @@ extern "C" bool GetPropertyAsVector2(SP::cPropertyList* pl, uint32_t id, Vector2
 class cTerrainEditor { };   // 0x00f67d90
 class cPropertyList_s00ce_6af0 : public SP::cPropertyList {};  // keeps Fn1's retail-mangled return type; upcasts to SP::cPropertyList*
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
-extern const char kTribeTuningKey[];                                   // 0x01654c02
 namespace eastl {
     template <typename T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
@@ -314,7 +314,7 @@ void cTribeTuningData::Init()
 {
     cPropertyManager_s00ce_6af0* pPropManager = (cPropertyManager_s00ce_6af0*)SP::PropertyManager();
     bool bSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
-    mpTribeTuningPropList = ((TerrainMgr*)SP::GameModeManager())->Fn1(kTribeTuningKey, bSphere);
+    mpTribeTuningPropList = ((TerrainMgr*)SP::GameModeManager())->Fn1(&g_01654c02, bSphere);
     mpTribePropList = mpTribeTuningPropList;
     pPropManager->GetPropertyList(0x6b3f727b /*CommunityEditor*/, 0, mpCommunityEditorPropList);
     pPropManager->GetPropertyList(0xe289a5f1, 0, mpTribeHitHutPropList);

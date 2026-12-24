@@ -5,13 +5,13 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cString.h"
+#include <new>
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(long*);
-void __cdecl EASTL_dealloc(void*) throw();
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
@@ -45,7 +45,7 @@ struct WStr16 {            // eastl::basic_string<wchar_t>: begin, end, capacity
     }
     ~WStr16()
     {
-        if ((int)(((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin);
+        if ((int)(((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) ::operator delete[](mpBegin);
     }
 };
 class DebugMessage_s006b_b1c0 : public BaseA2 { public:

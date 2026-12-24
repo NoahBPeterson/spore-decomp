@@ -7,6 +7,7 @@
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // ---- items of slice s00a14a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -52,7 +53,6 @@ struct System_s00a1_4a60 {
 namespace rw {
 namespace audio {
 namespace core {
-extern System_s00a1_4a60* gSystem;                          // 0x016e61a8
 }
 }
 }
@@ -203,7 +203,7 @@ int MultiDelay::Process(MultiDelay* fx, MixCtx* ctx)
             vp++;
             uint32_t size = (uint32_t)((ctx->cfg->rate * ctx->tempo) * delay);
             if (s->mpBuffer && (uint32_t)s->mSize != size) {
-                ((rw::audio::core::System*)gSystem)->Free(s->mpBuffer, 0);
+                ((rw::audio::core::System*)rw::audio::core::gSystem)->Free(s->mpBuffer, 0);
                 s->mpBuffer = 0;
             }
             if (size == 0) {
@@ -211,7 +211,7 @@ int MultiDelay::Process(MultiDelay* fx, MixCtx* ctx)
                 continue;
             }
             if (!s->mpBuffer) {
-                s->mpBuffer = (float*)((rw::audio::core::System*)gSystem)->Alloc(size * 4, "rw::audio::core::MultiDelay::DelayBuffer", 4, 0);
+                s->mpBuffer = (float*)((rw::audio::core::System*)rw::audio::core::gSystem)->Alloc(size * 4, "rw::audio::core::MultiDelay::DelayBuffer", 4, 0);
                 if (s->mpBuffer) {
                     Memset32((unsigned int*)s->mpBuffer, 0, size);
                     s->mpPos = s->mpBuffer;

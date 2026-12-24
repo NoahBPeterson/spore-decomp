@@ -47,8 +47,6 @@ typedef unsigned int u32;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_RegVtbl;
-extern char gEmptyString[];                                                   // 0x01667bac
-extern "C" char gA[];                                                         // 0x01667bac
 extern "C" char g_1667bae[];                                                         // 0x01667bae
 extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
@@ -58,7 +56,6 @@ __declspec(noinline) void* GetRegManager();                                   //
 
 __declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
 
-extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 
@@ -157,7 +154,7 @@ Str16::Str16(const Str16& src) {
   begin = 0; end = 0; cap = 0;
   int n = (int)(src.end - src.begin);
   ((cWString*)this)->RangeInitialize(0);
-  Str_DoInsertValue(begin, src.begin, n);
+  memcpy(begin, src.begin, n);
   end = begin + n;
   *end = 0;
 }
@@ -224,11 +221,12 @@ inline size_t CharStrlen(const char* p) {
   return (size_t)(pCurrent - p - 1);
 }
 }  // namespace eastl
+extern wchar_t gEmptyString16[];
 
 struct CharStringBuf : eastl::string8 {
   CharStringBuf() { AllocateSelf(); }
   ~CharStringBuf() { DeallocateSelf(); }
-  void AllocateSelf() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+  void AllocateSelf() { mpBegin = ((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
   }
@@ -318,7 +316,7 @@ struct Vec60b {
 
 struct WStr {
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; eastl::allocator mAllocator;
-  WStr() { mpBegin = (wchar_t*)gEmptyString; mpEnd = mpBegin; mpCapacity = (wchar_t*)(gEmptyString + 2); }
+  WStr() { mpBegin = (wchar_t*)((char*)gEmptyString16); mpEnd = mpBegin; mpCapacity = (wchar_t*)(((char*)gEmptyString16) + 2); }
   ~WStr() {
     if ((int)(((unsigned)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
       delete[] (char*)mpBegin;
@@ -449,7 +447,7 @@ struct cSerializerLazy {
     char mPad00[8];
     void* mpContext;        // +0x08
     bool mbDone;            // +0x0c
-    bool Resolve();
+    bool Initialize();
 };
 
 // @ 0x00692800
@@ -467,7 +465,7 @@ unsigned char cSerializerDispatcher::Dispatch(void* a, void* b)
 }
 
 // @ 0x00692850
-bool cSerializerLazy::Resolve()
+bool cSerializerLazy::Initialize()
 {
     if (!mbDone) {
         void* p = (void*)FUN_00920090();
@@ -1081,7 +1079,7 @@ static __forceinline char* CopyText_006940d0(const char* first, const char* last
     memcpy(destination, first, (size_t)(last - first));
     return destination + (last - first);
 }
-struct String_006940d0 {
+struct cString8 {
     char* mpBegin;   // +0x00
     char* mpEnd;   // +0x04
     char* mpCapacity;   // +0x08
@@ -1094,8 +1092,8 @@ struct String_006940d0 {
         mpEnd = CopyText_006940d0(first, last, mpBegin);
         *mpEnd = 0;
     }
-    __forceinline String_006940d0(const String_006940d0& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
-    ~String_006940d0();
+    __forceinline cString8(const cString8& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+    ~cString8();
 };
 struct SaveHeader_006940d0 {
     int mData[15];
@@ -1103,8 +1101,8 @@ struct SaveHeader_006940d0 {
 struct SaveRecord_006940d0 {
     SaveHeader_006940d0 mHeader;   // +0x00
     int mnVersion;   // +0x3c
-    String_006940d0 mName;   // +0x40
-    String_006940d0 mPath;   // +0x50
+    cString8 mName;   // +0x40
+    cString8 mPath;   // +0x50
     SaveRecord_006940d0(const SaveRecord_006940d0& other);
 };
 // @ 0x006940d0
@@ -1205,14 +1203,14 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     case 13: bResult = ok && ReadUint32Val(io, v, endian); break;
     case 14: bResult = ok && ReadUint64Val(io, v, endian); break;
     case 18:
-      ((void**)v)[0] = gA;
-      ((void**)v)[1] = gA;
-      ((void**)v)[2] = gA + 1;
+      ((void**)v)[0] = ((char*)gEmptyString16);
+      ((void**)v)[1] = ((char*)gEmptyString16);
+      ((void**)v)[2] = ((char*)gEmptyString16) + 1;
       bResult = ok && ReadString8IO(io, v);
       break;
     case 19:
-      ((void**)v)[0] = gA;
-      ((void**)v)[1] = gA;
+      ((void**)v)[0] = ((char*)gEmptyString16);
+      ((void**)v)[1] = ((char*)gEmptyString16);
       ((void**)v)[2] = g_1667bae;
       bResult = ok && ReadString16IO(io, v);
       break;
@@ -1253,16 +1251,16 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
         case 14: bResult = bResult && ReadUint64Val(io, p, endian); break;
         case 18:
           if (p) {
-            ((void**)p)[0] = gA;
-            ((void**)p)[1] = gA;
-            ((void**)p)[2] = gA + 1;
+            ((void**)p)[0] = ((char*)gEmptyString16);
+            ((void**)p)[1] = ((char*)gEmptyString16);
+            ((void**)p)[2] = ((char*)gEmptyString16) + 1;
           }
           bResult = bResult && ReadString8IO(io, p);
           break;
         case 19:
           if (p) {
-            ((void**)p)[0] = gA;
-            ((void**)p)[1] = gA;
+            ((void**)p)[0] = ((char*)gEmptyString16);
+            ((void**)p)[1] = ((char*)gEmptyString16);
             ((void**)p)[2] = g_1667bae;
           }
           bResult = bResult && ReadString16IO(io, p);
@@ -1377,9 +1375,9 @@ Big2* Big2::init(void* a)
   f0 = (u32)a;
   f4 = 0; f8 = 0; fc = 0;
   f18 = 0; f1c = 0; f20 = 0;
-  f2c = gA; f30 = gA; f34 = g_1667bae;
-  f3c = gA; f40 = gA; f44 = g_1667bae;
-  f4c = gA; f50 = gA; f54 = g_1667bae;
+  f2c = ((char*)gEmptyString16); f30 = ((char*)gEmptyString16); f34 = g_1667bae;
+  f3c = ((char*)gEmptyString16); f40 = ((char*)gEmptyString16); f44 = g_1667bae;
+  f4c = ((char*)gEmptyString16); f50 = ((char*)gEmptyString16); f54 = g_1667bae;
   f5c = 0; f60 = 0; f64 = 0;
   f70 = 0;
   return this;

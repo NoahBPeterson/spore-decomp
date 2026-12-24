@@ -36,7 +36,7 @@ static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p 
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }
 static inline float&    F(void* p, unsigned o) { return *(float*)((char*)p + o); }
 static inline void*&    P(void* p, unsigned o) { return *(void**)((char*)p + o); }
-struct Ctx {
+struct SlotPool {
     uint8_t b[0x800];
 
     // callees (other TUs) - declared, mapped by address
@@ -46,7 +46,7 @@ struct Ctx {
     void     SysLock();                      // 0x112c600
     void     SysUnlock();                    // 0x112c620
     void*    DecoderFactory(void*, uint8_t, int, void*); // 0x1133fc0
-    uint32_t SubFeed(void*, int, int, int, int, int); // 0x114c8c0
+    uint32_t AddSlot(void*, int, int, int, int, int); // 0x114c8c0
     void     Ctor1153b00();                  // 0x1153b00
     void     Ctor11546f0();                  // 0x11546f0
     void     Ctor11547b0();                  // 0x11547b0
@@ -74,7 +74,7 @@ struct Ctx {
 // ---- items of slice s0113baf0 end
 
 // @ 0x0113bb30
-void Ctx::FUN_0113bb30()
+void SlotPool::FUN_0113bb30()
 {
     uint8_t* pc = (uint8_t*)this + 0x55;
     int n = 0x14;
@@ -101,7 +101,7 @@ void Ctx::FUN_0113bb30()
 }
 
 // @ 0x0113bb90
-bool Ctx::FUN_0113bb90(int param_2)
+bool SlotPool::FUN_0113bb90(int param_2)
 {
     bool result = false;
     if (W(this, 0x140) == 0)
@@ -129,7 +129,7 @@ bool Ctx::FUN_0113bb90(int param_2)
         uint8_t* slot = (uint8_t*)((char*)this + 0x4c + (uint32_t)cur * 0xc);
         W(slot, 4) = 0;
         B(slot, 9) = 1;
-        uint8_t ok = (uint8_t)((Ctx*)W(this, 0x148))->SubFeed((void*)W(got, 8), W(got, 0),
+        uint8_t ok = (uint8_t)((SlotPool*)W(this, 0x148))->AddSlot((void*)W(got, 8), W(got, 0),
                                                               param_2 != 1, 0, 0, 0);
         B(slot, 8) = ok;
         W(feed, 0) += W(got, 0);
@@ -166,10 +166,10 @@ struct PlayerDecoder_0113bc60 {
     void* GetSystem() const { return mpSystem; }
 };
 // @ 0x0113bc60
-bool Ctx::FUN_0113bc60()
+bool SlotPool::FUN_0113bc60()
 {
     PlayerDecoder_0113bc60* const player = (PlayerDecoder_0113bc60*)this;
-    Ctx* const system = (Ctx*)player->mpSystem;
+    SlotPool* const system = (SlotPool*)player->mpSystem;
     Feed_0113bc60* const feed = player->mpFeed;
     bool ok = false;
     system->SysLock();
@@ -224,7 +224,7 @@ void FUN_0113bd60(uint8_t* p)
 {
     if (B((uint8_t*)P(p, 8), 0x47) == 2)
         return;
-    ((Ctx*)p)->FUN_0113bb30();
+    ((SlotPool*)p)->FUN_0113bb30();
     uint8_t st = B(p, 0x152);
     if (st == 4 || st == 0) {
         *(double*)(p + 0x28) = 0.0;
@@ -238,7 +238,7 @@ void FUN_0113bd60(uint8_t* p)
         if (*(uint8_t*)((char*)p + 0x55 + (uint32_t)B(p, 0x167) * 0xc) != 0)
             return;
         if (c == 1) {
-            if (!((Ctx*)p)->FUN_0113bc60())
+            if (!((SlotPool*)p)->FUN_0113bc60())
                 return;
             B(p, 0x152) = 2;
         } else if (c != 2) {
@@ -246,24 +246,24 @@ void FUN_0113bd60(uint8_t* p)
         }
         if (*(uint8_t*)((char*)p + 0x55 + (uint32_t)B(p, 0x167) * 0xc) != 0)
             return;
-        if (!((Ctx*)p)->FUN_0113bb90(0))
+        if (!((SlotPool*)p)->FUN_0113bb90(0))
             return;
     }
 }
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct TimerHandle_0113be10 {
+class TimerHandle_0113cbf0 { public:
     int mData[6];
-    TimerHandle_0113be10();   // 0x0112dbb0
+    TimerHandle_0113cbf0();   // 0x0112dbb0
 };
-struct Scheduler_0113be10 {
+struct TimerManager_s00a168c0 {
     int mnField00;
-    bool AddTimer(TimerHandle_0113be10* handle, void* callback, void* user, const char* name, int first, int second);   // 0x0112d8e0
+    bool AddTimer(TimerHandle_0113cbf0 *handle, void *callback, void *user, char const *name, int first, unsigned char second);   // 0x0112d8e0
 };
 struct System_0113be10 {
     char mPad00[0x60];
-    Scheduler_0113be10 mScheduler;   // +0x60
+    TimerManager_s00a168c0 mScheduler;   // +0x60
     char mPad64[0x5c];
     float mfRate;                    // +0xc0
 };
@@ -291,7 +291,7 @@ struct PacketPlayer_0113be10 {
     unsigned char mnChannels;        // +0x21
     int mnField24;
     Attribute_0113be10 mAttributes[1];      // +0x28
-    TimerHandle_0113be10 mTimer;            // +0x30
+    TimerHandle_0113cbf0 mTimer;            // +0x30
     void* mpRequests;                // +0x48
     Packet_0113be10 mPackets[20];           // +0x4c
     char mPad13c[4];

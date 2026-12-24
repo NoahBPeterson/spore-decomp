@@ -17,6 +17,7 @@
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
 #include "SP/SPUILayoutHelpers.h"
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace eastl { struct rbtree_node_base; }
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void* FindLower(void**, unsigned int*);  // 0x00a05730
@@ -119,7 +120,6 @@ struct MemStreamNew {
 
 struct CachePropList {
 };
-extern CachePropList* g_pDirectPropertyList; // 0x015fd918
 
 struct CacheJobManager {
     virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc();
@@ -386,15 +386,15 @@ struct ResCacheOwnerRef {
     char* mp;
     ~ResCacheOwnerRef() { if (mp) ((IResCacheRel*)(mp + 4))->Release1(); }
 };
-struct ResCacheBase { virtual void Slot0(); ~ResCacheBase() {} };
+struct ResCacheBase { virtual void Slot0() = 0; ~ResCacheBase() {} };
 struct CacheRecordProxy : ResCacheBase {
     char pad04[8];
     ResCacheOwnerRef mOwner;   // +0x0c
     ResCacheRef2     mRes;     // +0x10
     ~CacheRecordProxy();
 };
-struct ResCacheB0 { virtual void Slot0(); ~ResCacheB0() {} };
-struct ResCacheB1 { virtual void Slot0(); };
+struct ResCacheB0 { virtual void Slot0() = 0; ~ResCacheB0() {} };
+struct ResCacheB1 { virtual void Slot0() = 0; };
 struct ResCacheMid : ResCacheB0, ResCacheB1 { ~ResCacheMid() {} };
 struct CacheRecordProxyEx : ResCacheMid {
     char pad08[4];
@@ -667,7 +667,7 @@ void ResourceCache::FlushStream()
 }
 
 struct __declspec(novtable) CacheRcRefBase {
-    virtual void Slot0();
+    virtual void Slot0() = 0;
     volatile long mRefs; // +0x04
     CacheRcRefBase()
     {
@@ -1263,8 +1263,8 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
 }
 
 // Destruction view of ResourceCache (0x006b1ab0)
-struct CacheMgrBaseA { virtual void a0(); ~CacheMgrBaseA() {} };
-struct CacheMgrBaseB { virtual void b0(); ~CacheMgrBaseB() {} uint32_t m08; };
+struct CacheMgrBaseA { virtual void a0() = 0; ~CacheMgrBaseA() {} };
+struct CacheMgrBaseB { virtual void b0() = 0; ~CacheMgrBaseB() {} uint32_t m08; };
 struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)m0c); } };
 void EAFreeNothrow(void* p) throw(); // 0x00f47380
@@ -1326,7 +1326,7 @@ void ResourceCache::Update()
       Notify(&ev);
     } while (sub.Pop(&ev));
   }
-  int limit = ((SP::cDirectPropertyList*)g_pDirectPropertyList)->GetIntProperty(m10);
+  int limit = ((SP::cDirectPropertyList*)SP::sAppProperties)->GetIntProperty(m10);
   mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
   if (mLimit != 0) {
     do {

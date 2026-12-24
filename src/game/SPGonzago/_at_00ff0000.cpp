@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ef094[];
 extern "C" char g_1494cd4[];
 extern "C" char g_1494d04[];
 extern "C" char g_1494d08[];
@@ -38,6 +37,7 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cPropertyList.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+extern "C" void* const kRefCountBaseVtbl[];
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
     void* GetPanel();  // 0x01067e60
@@ -211,7 +211,7 @@ struct VecU32
     void* mBegin;                       // +0x00
     void* mEnd;                         // +0x04
     void* mCap;                         // +0x08
-    void InsertSlow(void* pos, const void* val);    // 0x00ff19c0 (ret 8)
+    void DoInsertValue(void* pos, const void* val);    // 0x00ff19c0 (ret 8)
 };
 struct cCityData
 {
@@ -576,7 +576,7 @@ extern "C" void __cdecl FUN_00ff3090(SerHostV_ff3090* host, VecU32* vec) throw(.
                 *pos = *(u32*)&val;
             }
         } else {
-            vec->InsertSlow(pos, &val);
+            vec->DoInsertValue(pos, &val);
         }
     }
 
@@ -824,7 +824,7 @@ ImageModifier* __fastcall FUN_00ff3810(ImageModifier* ecx_this, void* edx, cCube
 {
     float lo = g_1440738;
     void** vt = &ecx_this->mpVtbl1;
-    *vt = (void*)g_13ef094;
+    *vt = (void*)((char*)kRefCountBaseVtbl);
     ecx_this->mField08 = 0;
     ecx_this->mMinX = lo;
     ecx_this->mMinY = lo;
@@ -862,7 +862,7 @@ void __fastcall FUN_00ff38a0(ImageModifier* ecx_this)
         }
     }
     ecx_this->mpVtbl0 = (void*)g_1494cd4;
-    ecx_this->mpVtbl1 = (void*)g_13ef094;
+    ecx_this->mpVtbl1 = (void*)((char*)kRefCountBaseVtbl);
 }
 
 #include "sse_helpers.h"
@@ -919,7 +919,7 @@ ImageModifier* __fastcall FUN_00ff3ab0(ImageModifier* ecx_this, void* edx, u8 fl
         }
     }
     ecx_this->mpVtbl0 = (void*)g_1494cd4;
-    ecx_this->mpVtbl1 = (void*)g_13ef094;
+    ecx_this->mpVtbl1 = (void*)((char*)kRefCountBaseVtbl);
     if ((flags & 1) != 0) {
         operator delete[](ecx_this);
     }
@@ -928,3 +928,6 @@ ImageModifier* __fastcall FUN_00ff3ab0(ImageModifier* ecx_this, void* edx, u8 fl
 
 // globals this file uses, with the values the game starts with
 u32 g_16dad10 = 0;  // 0x016dad10
+
+// Globals this file owns
+extern "C" char g_15b5458[60] = {0};   // 0x015b5458

@@ -18,7 +18,7 @@ typedef unsigned char hkBool;
 typedef int hkShapeType;
 class hkStatisticsCollector;
 class hkpContactMgrFactory;
-class hkCollisionDispatcher_s010c_ca60;
+class hkCollisionDispatcher_s010cca60;
 struct hkRefCounted
 {
 	void** m_vptr;                          // 0x000
@@ -149,7 +149,7 @@ struct InitCollisionQualityInfo
 	hkBool m_enableNegativeManifoldTims;            // 0x19
 	hkBool m_enableNegativeToleranceToCreateNon4dContacts; // 0x1a
 };
-class hkCollisionDispatcher_s010c_ca60
+class hkCollisionDispatcher_s010cca60
 {
 public:
 	void** m_vptr;                                          // 0x000
@@ -194,15 +194,15 @@ public:
 	void registerCollisionAgent(AgentFuncs& funcs, hkShapeType typeA, hkShapeType typeB);
 	int registerAgent3(Agent3Funcs& funcs, hkShapeType typeA, hkShapeType typeB);
 	void registerAlternateShapeType(hkShapeType typeA, hkShapeType typeB);
-	hkCollisionDispatcher_s010c_ca60* init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory);
-	~hkCollisionDispatcher_s010c_ca60();
+	hkCollisionDispatcher_s010cca60* init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory);
+	~hkCollisionDispatcher_s010cca60();
 };
 const char* hkShapeType_toString(int type);                         // 0x010E7E30
 int hkString_snprintf(char* buf, int size, const char* fmt, ...);   // 0x0107F390
 // ---- items of slice s010cca60 end
 
 // @ 0x010ccd60
-void hkCollisionDispatcher_s010c_ca60::internalRegisterCollisionAgent( unsigned char (*agentTypes)[32], int agentType, hkShapeType typeA, hkShapeType typeB, hkShapeType typeAReg, hkShapeType typeBReg, DebugEntry (*debugTable)[32][32], int level)
+void hkCollisionDispatcher_s010cca60::internalRegisterCollisionAgent( unsigned char (*agentTypes)[32], int agentType, hkShapeType typeA, hkShapeType typeB, hkShapeType typeAReg, hkShapeType typeBReg, DebugEntry (*debugTable)[32][32], int level)
 {
 	m_collisionAgentRegistered = 1;
 
@@ -277,7 +277,7 @@ extern char g_hkCollisionDispatcherVtbl[];   // 0x014a4360
 
 class hkBool_010cd700 { char m_bool; public: hkBool_010cd700& operator=(bool b) { m_bool = (char)b; return *this; } };
 // @ 0x010cd700
-hkCollisionDispatcher_s010c_ca60* hkCollisionDispatcher_s010c_ca60::init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory)
+hkCollisionDispatcher_s010cca60* hkCollisionDispatcher_s010cca60::init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory)
 {
 	m_defaultCollisionAgent = defaultCollisionAgent;
 	m_referenceCount = 1;

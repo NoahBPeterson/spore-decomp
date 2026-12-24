@@ -48,6 +48,7 @@ void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int,
 // The text engine pointer used by the Draw2D text path is an EA::Text::Typesetter.
 // Declare its real methods here so calls use the definer's decorated names.
 #include "EA/Text/Typesetter.h"
+int SetupGrad(float const *, float const *, int, float *, int);
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPool::LockedAlloc
@@ -251,8 +252,6 @@ uint32_t ModulateARGB32(uint32_t a, uint32_t b);  // 0x0095f8c0
 }
 namespace EA {
 namespace UTFWin {
-uint32_t ClipPolygon2D(const RectT_s0095_4a00<float>* pRect, const Drawing::Vertex2D_s0095_4a00* pIn, uint32_t nIn,
-                       Drawing::Vertex2D_s0095_4a00* pOut, uint32_t nOutMax);
 }
 }
 namespace EA {
@@ -285,7 +284,7 @@ class Draw2D_s0095_4a00 : public IDrawContext {
   }
   __forceinline void AddVert(const Point2D& p, uint32_t c) { mpRenderable->AddVertexInline(p, c); }
   __forceinline void AddClippedTri(const Drawing::Vertex2D_s0095_4a00* verts, Drawing::Vertex2D_s0095_4a00* clipped) {
-    const uint32_t n = ClipPolygon2D(&mClipRect, verts, 3, clipped, 8);
+    const uint32_t n = SetupGrad((const float *)&mClipRect, (const float *)verts, 3, (float *)clipped, 8);
     if (n) {
       mpRenderable->BeginPart(1, 0);
       for (uint32_t i = 2; i < n; ++i) {
@@ -496,7 +495,7 @@ struct TextLayout {                        // EA::Text::Layout
     int LayoutTextLine(const wchar_t* text, int len, float a, float b, float c, float d, const void* style,
                        GlyphDisplayEntry* out, unsigned int cap, void* extra);                    // 0x890830
     void Assign(const void* pSrc);                                                                // 0x0089d300
-    void UpdateFontSelection(const void* pTextStyle, void* pFontSelection, void* pFontServer);    // 0x0088ffa0
+    void SetLayoutFonts(const void* pTextStyle, void* pFontSelection, void* pFontServer);    // 0x0088ffa0
 };
 extern TextLayout g_defaultTextLayout;     // 0x166aaf8
 struct GlyphRenderer {
@@ -832,14 +831,14 @@ struct ImageData {
   char pad[0x24];
   uint32_t mFlags;  // +0x24
 };
-struct SkinOut {
+struct cPrimitive {
   int mPrimType;                 // +0x0
   uint32_t mCount;               // +0x4
   uint32_t mFlags;               // +0x8
   void* mpVerts;                 // +0xc
   EA::UTFWin::Image_s0095_2390* mpImage;    // +0x10
 };
-struct SkinBuilder {
+struct cPrimitiveIterator {
   int m0;            // +0x0
   SkinPart* mpPartsCur;  // +0x4
   SkinPart* mpPartsEnd;  // +0x8
@@ -850,7 +849,7 @@ struct SkinBuilder {
   uint8_t* mpVertsEnd;   // +0x1c
   bool BuildSkinVertices(int arg);  // 0x00951e10 (thiscall, ret 4)
 
-  bool FUN_009528d0(SkinOut* out, int arg);  // 0x009528d0
+  bool GetNext(cPrimitive* out, int arg);  // 0x009528d0
 };
 struct Rec40_s0095_2390 {
   uint32_t m[10];  // 0x28
@@ -865,12 +864,12 @@ struct Vec40Vector {
 };
 namespace EA {
 namespace Text {
-struct FontTree {
+}} struct FontSelection {
   void DoNukeSubtree(void* pNode);  // 0x0088fda0
-};  // namespace Text
+}; namespace EA { namespace Text { using ::FontSelection;  // namespace Text
 }
 }
-EA::Text::FontTree g_fontTree;  // 0x0166ab0c
+EA::Text::FontSelection g_fontTree;  // 0x0166ab0c
 struct TextLayoutObj {
   char pad[0x248];
   uint32_t mKind;  // +0x248
@@ -1292,8 +1291,6 @@ class Renderable2DBuilder_s0095_41d0 { public:
 }
 namespace EA {
 namespace UTFWin {
-uint32_t ClipPolygon2D(const RectT_s0095_41d0<float>* pRect, const Drawing::Vertex2D_s0095_41d0* pIn, uint32_t nIn,
-                       Drawing::Vertex2D_s0095_41d0* pOut, uint32_t nOutMax);
 }
 }
 namespace EA {
@@ -1564,7 +1561,7 @@ void __cdecl InitFontSystem()
         g_defaultLineSpacing = 0;
         g_defaultTextLayout.Assign(GetDefaultLayout(true));
         g_textStyleDirty = true;
-        g_defaultTextLayout.UpdateFontSelection(g_defaultTextStyle, 0, 0);
+        g_defaultTextLayout.SetLayoutFonts(g_defaultTextStyle, 0, 0);
     }
 }
 
@@ -1836,7 +1833,7 @@ Renderable2D* Renderable2DPool::AcquireRenderable()
 }}  // namespace EA::UTFWin
 
 // @ 0x009528d0
-bool SkinBuilder::FUN_009528d0(SkinOut* out, int arg)
+bool cPrimitiveIterator::GetNext(cPrimitive* out, int arg)
 {
   SkinPart* pPart = mpPartsCur;
   if (pPart == mpPartsEnd) return false;
@@ -2243,7 +2240,6 @@ void Draw2D_s0095_3430::DrawQuadUV(float x0, float y0, float x1, float y1)
 }
 }}  // namespace EA::UTFWin
 
-uint32_t __cdecl ClipPolygon2D(const void* pRect, const void* pIn, uint32_t nIn, void* pOut, uint32_t nOutMax);  // 0x00917e10
 
 // @ 0x009539c0
 namespace EA { namespace UTFWin {
@@ -2283,7 +2279,7 @@ void Draw2D_s0095_3430::FillQuad(const Point2D* p0, const Point2D* p1, const Poi
   SetVert(verts[2], *p2, mColor);
   SetVert(verts[3], *p3, mColor);
 
-  const uint32_t n = ::ClipPolygon2D(&mClipRect, verts, 4, clipped, 8);
+  const uint32_t n = SetupGrad((const float *)&mClipRect, (const float *)verts, 4, (float *)clipped, 8);
   if (n == 0) return;
 
   mpRenderable->BeginPart(1, 0);
@@ -2373,7 +2369,7 @@ void Draw2D_s0095_41d0::FillTriGrad(const Point2D_s0095_41d0& p0, uint32_t color
     in[2].x = p2.x; in[2].y = p2.y; in[2].c = ModulateARGB32(mColor, color2); in[2].u = 0.0f; in[2].v = 0.0f;
 
     Drawing::Vertex2D_s0095_41d0 out[8];
-    const uint32_t n = ClipPolygon2D(&mClipRect, in, 3, out, 8);
+    const uint32_t n = SetupGrad((const float *)&mClipRect, (const float *)in, 3, (float *)out, 8);
     if (n == 0) return;
 
     mpRenderable->BeginPart(1, 0);
@@ -3026,7 +3022,7 @@ void* UIRes::Dtor(unsigned char flags)
     return self;
 }
 
-// ---- items of slice s00fb2ac0 (Vec200::erase) ----
+// ---- items of slice s00fb2ac0 (Fb39b0Ops::erase) ----
 namespace s00fb2ac0 {
 struct E200Head {
     float f0, f1, f2;
@@ -3105,7 +3101,7 @@ struct E200 {
         return *this;
     }
 };
-struct Vec200 {
+struct Fb39b0Ops {
     E200* begin;
     E200* end;
     E200* cap;
@@ -3127,7 +3123,7 @@ static inline void Destruct200Raw(E200* first, E200* last)
 
 // @ 0x00fb3240   (__thiscall, callee pops the two pointer arguments)
 namespace s00fb2ac0 {
-E200* Vec200::erase(E200* first, E200* last)
+E200* Fb39b0Ops::erase(E200* first, E200* last)
 {
     E200* const position = Copy200Raw(last, end, first);
     Destruct200Raw(position, end);

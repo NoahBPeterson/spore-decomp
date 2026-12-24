@@ -12,33 +12,33 @@ namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_float;       // 0x16758c4
+}
+}
+}
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
+namespace EA {
+namespace Audio {
+namespace Eapd {
+}
+}
+}
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }
+namespace EA {
+namespace Audio {
+namespace Eapd {
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol s_bang;        // 0x16758b4
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_symbol s_list;        // 0x16758ac
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern t_symbol s_symbol;      // 0x1675894
+extern t_symbol gSymbolSymbol;      // 0x1675894
 }
 }
 }
@@ -176,20 +176,14 @@ namespace Eapd {
 }
 namespace EA {
 namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
 }
 }
 namespace EA {
 namespace Audio {
-namespace Eapd {
 }
+}
+namespace EA {
+namespace Audio {
 }
 }
 namespace EA {
@@ -415,22 +409,22 @@ void pd_typedmess(t_pd* x, t_symbol s, int argc, t_atom* argv)
 {
     t_class* c = *x;
 
-    if (s == s_float) {
+    if (s == EA::Audio::Eapd::s_float) {
         if (!argc)
             c->c_floatmethod(x, 0.0f);
         else if (argv->a_type == A_FLOAT)
             c->c_floatmethod(x, argv->a_w.w_float);
         return;
     }
-    if (s == s_bang) {
+    if (s == EA::Audio::Eapd::gBangSymbol) {
         c->c_bangmethod(x);
         return;
     }
-    if (s == s_list) {
+    if (s == EA::Audio::Eapd::gListSymbol) {
         c->c_listmethod(x, s, argc, argv);
         return;
     }
-    if (s == s_symbol) {
+    if (s == gSymbolSymbol) {
         if (argc && argv->a_type == A_SYMBOL)
             c->c_symbolmethod(x, argv->a_w.w_symbol);
         else
@@ -612,11 +606,11 @@ extern "C" void class_addfloat(void* x, float f) throw(...)
     if (c->c_listmethod != pd_defaultlist) {
         at.a_type = A_FLOAT;
         at.a_w.w_float = f;
-        (*(t_messgimme volatile*)&c->c_listmethod)(px, s_list, 1, &at);
+        (*(t_messgimme volatile*)&c->c_listmethod)(px, EA::Audio::Eapd::gListSymbol, 1, &at);
     } else {
         at.a_type = A_FLOAT;
         at.a_w.w_float = f;
-        c->c_anymethod(px, s_float, 1, &at);
+        c->c_anymethod(px, EA::Audio::Eapd::s_float, 1, &at);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -660,13 +654,13 @@ bool class_addcreator(void* fn, t_symbol sel, const int* types)
     t_class* c = pd_objectmaker;
     bool bOk = false;
     if (c) {
-        if (sel == s_bang)
+        if (sel == EA::Audio::Eapd::gBangSymbol)
             bOk = SetBangMethod(c, fn);
-        else if (sel == s_float)
+        else if (sel == EA::Audio::Eapd::s_float)
             bOk = SetFloatMethod(c, fn);
-        else if (sel == s_symbol)
+        else if (sel == gSymbolSymbol)
             bOk = SetSymbolMethod(c, fn);
-        else if (sel == s_list)
+        else if (sel == EA::Audio::Eapd::gListSymbol)
             bOk = class_addlist(c, fn);
         else if (sel == s_anything)
             bOk = class_addanything(c, fn);

@@ -20,7 +20,7 @@ extern "C" void* _AddressOfReturnAddress(void);
 #pragma intrinsic(_AddressOfReturnAddress)
 typedef double hkX87Real;
 typedef float hkReal;
-class hkMemory { public:
+class hkMemory { public: static hkMemory* s_instance; private: public:
     virtual void* allocateChunk(int nbytes, int memClass);
 virtual void s1();
 virtual void s2();
@@ -32,7 +32,6 @@ virtual void s3();
     int m_pad2[3];
     int m_stat28;   // +0x28
 };
-extern hkMemory* g_hkMemory; // 0x016e4178
 struct hkSolverInfo_s0108_2350 {
     float m_one;                       // +0x00
     float m_tau;                       // +0x04

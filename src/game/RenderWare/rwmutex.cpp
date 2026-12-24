@@ -1,5 +1,5 @@
 // src/game/RenderWare/rwmutex.cpp -- RenderWare 4 core threading: rw::core::thread::Mutex and the condition object
-// ThreadObj (0x011ec0b0 .. 0x011ec4e0), moved from match/slices/s011ebf70 (and the single-function slices of
+// EAWaitObj (0x011ec0b0 .. 0x011ec4e0), moved from match/slices/s011ebf70 (and the single-function slices of
 // 0x011ec0f0, 0x011ec230 and 0x011ec2f0).  Built with VC .NET 2003 (cl 13.10): flags /vc71 /O2 /MD /Gy /EHsc /TP.
 
 // addresses retail relocates here, named so the build relocates them too
@@ -73,23 +73,23 @@ struct Semaphore
     int  mWaiters;        // +8
     char mIntra;          // +0xc
 
-    __declspec(noinline) char Init(const void* name);   // 0x011ed400
-    __declspec(noinline) int  Wait(unsigned int* timeout);   // 0x011ed470
-    __declspec(noinline) int  Post(int count);      // 0x011ed520
-    __declspec(noinline) Semaphore* ctor0(int a, char b);   // 0x011ed5d0
+    __declspec(noinline) unsigned char Init(void const *name);   // 0x011ed400
+    __declspec(noinline) unsigned int Wait(unsigned int *timeout);   // 0x011ed470
+    __declspec(noinline) unsigned int Post(int count);      // 0x011ed520
+    __declspec(noinline) Semaphore *ctor0(StreamName const *a, bool b);   // 0x011ed5d0
 };
 
 struct StreamList { void teardown(); };
 
 // The scheduler condition object: a count @+0, waiter count @+4, spin count @+8,
 // two semaphores @+0xc/@+0x1c and an embedded Mutex @+0x2c.
-struct ThreadObj
+struct EAWaitObj
 {
     int   mField0;            // +0x00
     int   mField4;            // +0x04
     int   mField8;            // +0x08
 
-    __declspec(noinline) ThreadObj* ctor(int a, char b);          // 0x011ec390
+    __declspec(noinline) EAWaitObj* ctor(int a, char b);          // 0x011ec390
     __declspec(noinline) char ctorStream(const char* name);       // 0x011ec2f0
     __declspec(noinline) int  condWait(Mutex* m, unsigned int* timeout);  // 0x011ec410
     __declspec(noinline) char condSignal(char all);               // 0x011ec4e0
@@ -222,7 +222,7 @@ void __fastcall f_011ec2d0(char* self)
 }
 
 // @ 0x011ec2f0
-char ThreadObj::ctorStream(const char* name)
+char EAWaitObj::ctorStream(const char* name)
 {
     if (name) {
         const char* nm = name[1] ? name + 1 : 0;
@@ -246,7 +246,7 @@ char ThreadObj::ctorStream(const char* name)
 }
 
 // @ 0x011ec390
-ThreadObj* ThreadObj::ctor(int a, char b)
+EAWaitObj* EAWaitObj::ctor(int a, char b)
 {    _InterlockedExchange((volatile long*)this, 0);
     this->mField4 = 0;
     this->mField8 = 0;
@@ -269,7 +269,7 @@ ThreadObj* ThreadObj::ctor(int a, char b)
 }
 
 // @ 0x011ec410
-int ThreadObj::condWait(Mutex* m, unsigned int* timeout)
+int EAWaitObj::condWait(Mutex* m, unsigned int* timeout)
 {
     _InterlockedExchangeAdd((volatile long*)this, 1);
     int r = m->Unlock();
@@ -299,7 +299,7 @@ int ThreadObj::condWait(Mutex* m, unsigned int* timeout)
 }
 
 // @ 0x011ec4e0
-char ThreadObj::condSignal(char all)
+char EAWaitObj::condSignal(char all)
 {
     Mutex* const mutex = (Mutex*)((char*)this + 0x2c);
     if (mutex->Lock(&g_014f70f8) < 0)
@@ -360,3 +360,5 @@ char ThreadObj::condSignal(char all)
     return 1;
 }
 
+// Globals this file owns
+unsigned int g_014f70f8 = 0xffffffffu;   // 0x014f70f8

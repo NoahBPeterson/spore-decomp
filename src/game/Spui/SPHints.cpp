@@ -12,12 +12,13 @@
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+#include "SP/PropertyHelpers.h"
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
 void operator delete[](void*);  // 0x00f47380
-struct WString {  // defined in SPGonzago/_at_00420000.cpp
-    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+struct WStr6 {  // defined in SPGonzago/_at_00420000.cpp
+    WStr6& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
@@ -33,23 +34,21 @@ using SP::cString;
 
 extern "C" {
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
-void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int); // 0x011e0744 (memcpy thunk, direct call)
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
 }
 
 extern char kHintVtbl[];             // 0x014014ec
-extern char kHintBaseVtbl[];         // 0x013ef094
-extern char kHintMgrTempVtbl[];      // 0x014426a0
+extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* g_14426a0[];
 extern char kHintMgrVtbl0[];         // 0x01401510
 extern char kHintMgrVtbl8[];         // 0x014014f4
 extern char kKillAllHintsCmdVtbl[];  // 0x014014b4
 char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
-extern wchar_t kEmptyWideRep[];      // 0x01667bac
-extern "C" char g_13eb938[];         // 0x013eb938
+extern wchar_t gEmptyString16[];
+extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];         // 0x013ec458
-extern "C" char g_13eb430[];         // 0x013eb430 allocation debug tag
-extern "C" char g_13ebb38[];         // 0x013ebb38 allocation debug file
+extern "C" char const kEditorAllocName[];
+extern "C" char kEastlAllocFile[];         // 0x013ebb38 allocation debug file
 extern "C" void _ReadWriteBarrier(void);  // compiler intrinsic
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -95,7 +94,7 @@ struct WStr {
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   int mAlloc;
-  WStr() { mpBegin = kEmptyWideRep; mpEnd = kEmptyWideRep; mpCapacity = kEmptyWideRep + 1; }
+  WStr() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
   ~WStr() {
     int n = static_cast<int>(reinterpret_cast<char*>(mpCapacity) - reinterpret_cast<char*>(mpBegin)) & ~1;
     if (n > 2 && mpBegin) operator delete[](mpBegin);
@@ -266,7 +265,7 @@ struct KillAllHintsCmd : CmdBase {
   KillAllHintsCmd() { *reinterpret_cast<void**>(this) = kKillAllHintsCmdVtbl; }
 };
 
-struct ICheatManagerOps {
+namespace SP { class cICheatManager { public:
   virtual void s0();
   virtual void s1();
   virtual void s2();
@@ -275,7 +274,7 @@ struct ICheatManagerOps {
   virtual void s5();
   virtual void AddCommand(const char* name, CmdBase* cmd, int flag); // +0x18
   virtual void RemoveCommand(const char* name);                      // +0x1c
-};
+}; } using ::SP::cICheatManager;
 
 struct IConfigManagerOps {
   virtual void s00();
@@ -302,14 +301,13 @@ struct IMessageServerOps {
   virtual void PostMsg(int, int, int); // +0x14
 };
 
-extern IPropManagerOps* __cdecl GetPropManager();     // 0x0067de30
-extern ICheatManagerOps* __cdecl GetCheatManager();   // 0x0067de20
-extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
+namespace SP { cIPropertyManager* PropertyManager(); }
+namespace SP { extern cICheatManager* __cdecl CheatManager(); } using ::SP::CheatManager;   // 0x0067de20
+namespace SP { class cHintManager; cHintManager* HintManager(); }
 
 extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out) throw(...);          // 0x006a1360
-extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
-extern "C" void __cdecl FUN_00806230(Key* key, void** ppOut, int a, int b, int c) throw(...);        // 0x00806230
+extern "C" void __cdecl CreateImageFromResource2(Key* key, void** ppOut, int a, int b, int c) throw(...);        // 0x00806230
 
 template <class T>
 inline void ReadProp(PropertyListRef& plr, unsigned int id, unsigned short type, T* out) {
@@ -518,7 +516,7 @@ bool cUIHints::CheckConditions(cHint* pHint) {
 
 template <class T> static inline const T& MaxAlt(const T& a, const T& b) { return a < b ? b : a; }
 static inline wchar_t* UninitializedCopy_67b030(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest) {
-  FUN_11e0744_memcpy(pDest, pFirst, static_cast<unsigned>(pLast - pFirst) * sizeof(wchar_t));
+  memcpy(pDest, pFirst, static_cast<unsigned>(pLast - pFirst) * sizeof(wchar_t));
   return pDest + (pLast - pFirst);
 }
 
@@ -538,7 +536,7 @@ char* Vec16::insert(char* pos, unsigned short v) {
     const unsigned nNewCapacity = nOldCapacity > 8 ? nOldCapacity * 2 : 8;
     const unsigned nLength = MaxAlt(nNewCapacity, nOldSize + 1) + 1;
     wchar_t* const pNewBegin = reinterpret_cast<wchar_t*>(
-        new (g_13eb430, 0, 0, g_13ebb38, 0xd1) char[nLength * sizeof(wchar_t)]);
+        new (kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1) char[nLength * sizeof(wchar_t)]);
     wchar_t* pNewEnd = pNewBegin;
     pNewEnd = UninitializedCopy_67b030(begin, position, pNewEnd);
     pNewPosition = pNewEnd;
@@ -590,7 +588,7 @@ struct cHint_0067b150 : HintCount_0067b150 {
     int mState;   // +0x90
     float mTimer;   // +0x94
     cHint_0067b150();
-    virtual void Slot0();
+    virtual void Slot0() = 0;
 };
 // @ 0x0067b150
 cHint_0067b150::cHint_0067b150()
@@ -622,13 +620,13 @@ void cHint::dtor() {
   if (mPresentList.mpBegin && reinterpret_cast<int*>(mPresentList.mpBegin)[-1] != 0) {
     operator delete[](mPresentList.mpBegin);
   }
-  mpVtable = kHintBaseVtbl;
+  mpVtable = ((char*)kRefCountBaseVtbl);
 }
 
 // @ 0x0067b270
 cHintManager* cHintManager::init() {
   f4 = 0;
-  vt8 = kHintMgrTempVtbl;
+  vt8 = g_14426a0;
   vt0 = kHintMgrVtbl0;
   vt8 = kHintMgrVtbl8;
   p0c = 0;
@@ -663,25 +661,24 @@ struct cHintManager_s0067b2f0 {
   int* p24;
   int* p28;
 };
-struct VecHM_s0067b2f0 {
+struct RefVec {
   void clear(int* begin, int* end);   // 0x00a693f0
   int* begin;
   int* end;
   int* cap;
 };
-extern "C" void* __cdecl EASTL_deallocate_s0067b2f0(void*);  // 0x00f47380
 
 // @ 0x0067b2f0
 void cHintManager::dtor() {
   cHintManager_s0067b2f0* self = reinterpret_cast<cHintManager_s0067b2f0*>(this);
-  VecHM_s0067b2f0* v = reinterpret_cast<VecHM_s0067b2f0*>(&self->p20);
+  RefVec* v = reinterpret_cast<RefVec*>(&self->p20);
   self->vt0 = kHintMgrVtbl0;
   self->vt8 = kHintMgrVtbl8;
   _ReadWriteBarrier();
   v->clear(v->begin, v->end);
-  if (self->p20 && reinterpret_cast<int*>(self->p20)[-1] != 0) EASTL_deallocate_s0067b2f0(self->p20);
-  if (self->p0c && reinterpret_cast<int*>(self->p0c)[-1] != 0) EASTL_deallocate_s0067b2f0(self->p0c);
-  self->vt8 = g_13eb938;
+  if (self->p20 && reinterpret_cast<int*>(self->p20)[-1] != 0) operator delete[](self->p20);
+  if (self->p0c && reinterpret_cast<int*>(self->p0c)[-1] != 0) operator delete[](self->p0c);
+  self->vt8 = vtbl_cEditorResource;
   self->vt0 = g_13ec458;
 }
 
@@ -699,7 +696,6 @@ CountedRef_67b370** CopyBackwardCounted_67b370(
     CountedRef_67b370** first, CountedRef_67b370** last, CountedRef_67b370** destEnd); // 0x00a690d0
 void* __cdecl operator_new_67b370(size_t n, const char* pName, int flags, int debugFlags,
                                   const char* pFile, int line); // 0x00f473a0
-void __cdecl operator_delete_67b370(void* p); // 0x00f47380
 static __forceinline void ReleaseRef_67b370(CountedRef_67b370* o) {
   int n = (o->mnRefCount += -1);
   if (n == 0) {
@@ -743,12 +739,12 @@ static __forceinline void InsertCounted_67b370(
   CountedRef_67b370** nb;
   if (newCap)
     nb = static_cast<CountedRef_67b370**>(
-        operator_new_67b370(newCap * 4, g_13eb430, 0, 0, g_13ebb38, 0xd1));
+        operator_new_67b370(newCap * 4, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1));
   else
     nb = 0;
   int bytes = static_cast<int>(reinterpret_cast<char*>(pos) - reinterpret_cast<char*>(v->mpBegin));
   CountedRef_67b370** p = static_cast<CountedRef_67b370**>(
-      FUN_11e0744_memcpy(nb, v->mpBegin, bytes));
+      memcpy(nb, v->mpBegin, bytes));
   p = p + (bytes >> 2);
   if (p) {
     CountedRef_67b370* t = *val;
@@ -758,10 +754,10 @@ static __forceinline void InsertCounted_67b370(
   }
   int bytes2 = static_cast<int>(reinterpret_cast<char*>(v->mpEnd) - reinterpret_cast<char*>(pos));
   CountedRef_67b370** q = static_cast<CountedRef_67b370**>(
-      FUN_11e0744_memcpy(p + 1, pos, bytes2));
+      memcpy(p + 1, pos, bytes2));
   CountedRef_67b370** ne = q + (bytes2 >> 2);
   if (v->mpBegin && reinterpret_cast<int*>(v->mpBegin)[-1] != 0)
-    operator_delete_67b370(v->mpBegin);
+    operator delete[](v->mpBegin);
   v->mpBegin = nb;
   v->mpEnd = ne;
   v->mpCapacity = nb + newCap;
@@ -787,7 +783,7 @@ char cUIHints::ParseHints() {
   ids.mpBegin = 0;
   ids.mpEnd = 0;
   ids.mpCapacity = 0;
-  GetPropManager()->GetIds(0x522de06, &ids);
+  ((IPropManagerOps* (__cdecl *)())&SP::PropertyManager)()->GetIds(0x522de06, &ids);
   int n = static_cast<int>(ids.mpEnd - ids.mpBegin);
   vec->Reserve(n);
   for (int i = 0; i < n; i++) {
@@ -796,7 +792,7 @@ char cUIHints::ParseHints() {
     PropertyListRef pl;
     unsigned count = 0;
     Key* data = 0;
-    IPropManagerOps* pm = GetPropManager();
+    IPropManagerOps* pm = ((IPropManagerOps* (__cdecl *)())&SP::PropertyManager)();
     pl.Reset();
     pm->GetList(ids.mpBegin[i], 0x522de06, &pl);
     h->mTriggerID = pl.p->mId;
@@ -831,8 +827,8 @@ char cUIHints::ParseHints() {
     ReadProp(pl, 0x522de0d, 9, &h->mPriority);
 
     h->mbHasText = GetPropertyAsText(pl.p, 0x522de0e, &h->mText);
-    GetPropertyAsKeyInstance(pl.p, 0x522de11, &h->mFlashInstance);
-    GetPropertyAsKeyInstance(pl.p, 0x5234ce1, &h->mTypeInstance);
+    SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)pl.p, 0x522de11, &h->mFlashInstance);
+    SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)pl.p, 0x5234ce1, &h->mTypeInstance);
     if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&h->mIcon)) h->mIcon.mType = 0x2f7d0004;
     ReadProp(pl, 0x522de12, 0xa, &h->mTextColor);
     h->mState = (h->mTypeInstance != 0x1f9e21e8);
@@ -874,7 +870,7 @@ void cUIHints::InitHints() {
   }
   mState = 0;
   KillAllHintsCmd* cmd = new ("cCommand", 0, 0, 0, 0) KillAllHintsCmd();
-  GetCheatManager()->AddCommand(kKillAllHintsName, cmd, 0);
+  CheatManager()->AddCommand(kKillAllHintsName, cmd, 0);
 }
 
 // @ 0x0067bb80
@@ -888,7 +884,7 @@ void cUIHints::Destroy2() {
     }
     mpLayout = 0;
   }
-  GetCheatManager()->RemoveCommand(kKillAllHintsName);
+  CheatManager()->RemoveCommand(kKillAllHintsName);
 }
 
 // @ 0x0067bbf0
@@ -952,8 +948,8 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
     if (pos != static_cast<unsigned>(-1)) {
       s2.Assign(s1.mpBegin, s1.mpEnd);
       bSplit = (s2.mpBegin[0] == 0xffff);
-      ((WString*)&s1)->Erase(pos, static_cast<unsigned>(s1.mpEnd - s1.mpBegin));
-      ((WString*)&s2)->Erase(0, pos + 10);
+      ((WStr6*)&s1)->Erase(pos, static_cast<unsigned>(s1.mpEnd - s1.mpBegin));
+      ((WStr6*)&s2)->Erase(0, pos + 10);
       if (bSplit) s2.Insert(reinterpret_cast<int>(s2.mpBegin), 0xffff);
       bSplit = true;
     }
@@ -985,7 +981,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
       IWindowOps* p = w5->GetChildImage();
       IWindowOps* y = p ? p->Find(0xef3c47cf) : 0;
       if (h->mIcon.mInstance != 0) {
-        FUN_00806230(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
+        CreateImageFromResource2(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
         y->SetImage(img.p);
       }
       w5->InvalidateLayout();
@@ -1194,7 +1190,7 @@ void cUIHints::UpdateHintTimers(float dt) {
 
 // @ 0x0067c790
 void __stdcall DisableAllHints(int /*unused*/) {
-  cUIHints* pThis = GetUIHints();
+  cUIHints* pThis = ((class cUIHints* (*)())&SP::HintManager)();
   if (pThis->mState <= 2) {
     cHint* pVisible = pThis->mCur;
     pThis->mState = 2;
@@ -1205,7 +1201,7 @@ void __stdcall DisableAllHints(int /*unused*/) {
     }
     pThis->mCur = 0;
   }
-  pThis = GetUIHints();
+  pThis = ((class cUIHints* (*)())&SP::HintManager)();
   pThis->mState = 3;
   ((IConfigManagerOps*)SP::ConfigManager())->SetBool(0x4ea96cb, 0);
   ((IMessageServerOps*)SP::MessageServer())->PostMsg(0x670eccd, 0, 0);

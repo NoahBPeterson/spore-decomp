@@ -27,6 +27,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GonzagoAccessor.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
     V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
@@ -411,7 +412,7 @@ virtual void v18();
     virtual void Vf20();
     char pad[0x74];
 };
-class cSPUIRolloverCivRelationship_s00e2_d6a0 : public cSPUIPropertyLayout_s00e2_d6a0 { public:
+struct cSPUIRolloverCivRelationship_s00e2_d6a0 : public cSPUIPropertyLayout_s00e2_d6a0 { public:
     cString mTooManyCities;       // +0x78
     cString mTooClose;            // +0x8c
     cString mNemesis;             // +0xa0
@@ -908,7 +909,7 @@ struct cSPUILayoutManager
 };
 }
 namespace civroll {
-cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager_s00e2_b9d0();   // 0x00805070
+cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager();   // 0x00805070
 }
 namespace civroll {
 struct WStr_s00e2_b9d0
@@ -1322,8 +1323,6 @@ cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b
 
 // ---- eastl vector insert, same code as 0x00b84e90 (slice s00e2b9d0) ----
 namespace port_00e2c2f0 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct Element {
@@ -1388,12 +1387,12 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
         if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
-            Deallocate(self->mpBegin);
+            operator delete[](self->mpBegin);
         self->mpBegin = pNewData;
         self->mpEnd = pNewEnd;
         self->mpCapacity = pNewData + nNewSize;
@@ -1545,7 +1544,7 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 {
     if (mFlag44)
     {
-        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)SPUIHelpers_GetLayoutManager_s00e2_b9d0())->GetWorldMainWindow(0x5b598f6);
+        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)SPUIHelpers_GetLayoutManager())->GetWorldMainWindow(0x5b598f6);
         world->DisposeWindow(GetRootWindow());
     }
     RBTree_s00e2_b9d0* tree = &mMapDC;

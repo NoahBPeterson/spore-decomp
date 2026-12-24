@@ -3242,3 +3242,19 @@ extern "C" void vp6_filter_row(u8* p1, u8* p2, s16* dst, int stride, int fA, int
     else if (diff != stride + 1) return;
     vp6_filter_block(p1, dst, stride, &g_vp6_filter[fA][0], &g_vp6_filter[fB][0]);
 }
+
+// Globals this file owns
+extern const unsigned int DAT_01492b3c;   // 0x01492b3c
+extern const unsigned int DAT_01492b40;   // 0x01492b40
+extern const unsigned int DAT_01492b44;   // 0x01492b44
+const unsigned short DAT_01492b48 = 58598u;   // 0x01492b48
+extern const unsigned int DAT_01492b4c;   // 0x01492b4c
+extern const unsigned int DAT_01492b50;   // 0x01492b50
+extern const unsigned int DAT_01492b54;   // 0x01492b54
+extern const unsigned int DAT_01492b58;   // 0x01492b58
+const unsigned short DAT_01492b5c = 42146u;   // 0x01492b5c
+const unsigned short DAT_01492b60 = 32896u;   // 0x01492b60
+int** DAT_016d9404;   // 0x016d9404
+extern "C" unsigned __int64 g_15b3bb0 = 0x8080808080808080u;   // 0x015b3bb0
+extern "C" int g_vp6_mode = 0;   // 0x016d940c
+extern "C" int g_vp6_scratch[72] = {0};   // 0x016d9420

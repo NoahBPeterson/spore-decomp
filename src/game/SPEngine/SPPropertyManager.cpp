@@ -105,7 +105,6 @@ extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m
 extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
 extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
-extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
 
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -125,7 +124,7 @@ extern "C" const cSPColorRGBA kDefaultColorRGBA;   // 0x0152f0d0
 static const float g_one = 1.0f;               // 0x01485720 (1.0f)
 extern const float g_zeroMatrix3[9] = { 0 };    // 0x01602b10 (zero matrix)
 
-extern char gEmptyStr[];                       // 0x01667bac
+extern wchar_t gEmptyString16[];
 extern const char* gCmdName_Property;          // 0x0152ee54
 extern const char* gCmdName_PropertyGroup;     // 0x0152ef9c
 extern const char* gCmdName_PropertyList;      // 0x0152ef98
@@ -563,7 +562,6 @@ public:
     uint32_t mData[5];
     cLocalizedStringView();                    // 0x006b5060
     ~cLocalizedStringView();                   // 0x006b5240
-    const wchar_t* GetText();                  // 0x006b55c0
 };
 }
 
@@ -680,7 +678,7 @@ IPropertyManager* __cdecl PropertyManager();                        // 0x0067de3
 
 struct MsgData { unsigned v, t; };
 struct MsgBase {
-    virtual void m0();
+    virtual void m0() = 0;
     long mRefCount;
     MsgData d[5];
     MsgBase() { _InterlockedExchange(&mRefCount, 0); }
@@ -758,7 +756,7 @@ struct ICheatMgr {
 };
 IResMgr* __cdecl GetResourceManager_Res();               // 0x0067dcd0
 ICheatMgr* __cdecl CheatManager();                       // 0x0067de20
-IParser* __cdecl CreateParser();                         // 0x008408d0
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }
 IFileParser* __cdecl CreateFileParser();                 // 0x00840940
 
 struct HashHolder {
@@ -1325,7 +1323,7 @@ Vec38* Vec38::Init(int n, const void* alloc)
 
 struct EmptyStr16 {
     char* mpBegin; char* mpEnd; char* mpCapacity; void* mAlloc;
-    EmptyStr16() { char* const p = gEmptyStr; mpBegin = p; mpEnd = p; mpCapacity = gEmptyStr + 1; }
+    EmptyStr16() { char* const p = ((char*)gEmptyString16); mpBegin = p; mpEnd = p; mpCapacity = ((char*)gEmptyString16) + 1; }
     ~EmptyStr16() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct ArgParserView {
@@ -1916,8 +1914,8 @@ bool cPropertyManager::GetGroupIDFromName(const char* name, unsigned int* out)
     char* p;
     unsigned cap;
     if (n < 2) {
-        p = gEmptyStr;
-        cap = (unsigned)(size_t)(gEmptyStr + 1);
+        p = ((char*)gEmptyString16);
+        cap = (unsigned)(size_t)(((char*)gEmptyString16) + 1);
     } else {
         p = (char*)operator new[](n, "App", 0, 0, kAllocPath, 0xd1);
         cap = (unsigned)(size_t)(p + n);
@@ -2581,7 +2579,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     case 0x22: {
         SP::cLocalizedStringView text;
         SP::LoadFromTextProperty((SP::ResourceKey*)(prop->GetValueText()), (SP::cString*)&text);
-        out->sprintf("%ls", text.GetText());
+        out->sprintf("%ls", ((SP::cString*)&text)->c_str());
         return;
     }
     case 0x30: {
@@ -2687,7 +2685,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
         SP::cLocalizedStringView text;
         for (int i = 0; i < count; i++) {
             SP::LoadFromTextProperty((SP::ResourceKey*)(((Property*)&texts[i])->GetValueText()), (SP::cString*)&text);
-            EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", text.GetText());
+            EA::ArgScript::SprintfAppend((eastl::string8*)out, "\n   %ls", ((SP::cString*)&text)->c_str());
         }
         out->append("\nend");
         return;
@@ -2981,7 +2979,7 @@ bool cPropertyManager::Init()
     }
 
     IParser*& parser = *(IParser**)&mParser;
-    ((AutoRef<IParser>*)&mParser)->operator=(CreateParser());
+    ((AutoRef<IParser>*)&mParser)->operator=(((IParser* (__cdecl *)())&EA::ArgScript::CreateParser)());
     if (mbUseFileParser) {
         IFileParser*& fp = *(IFileParser**)&mFileParser;
         ((AutoRef<IFileParser>*)&mFileParser)->operator=(CreateFileParser());
@@ -3319,20 +3317,20 @@ bool cPropertyManager::Shutdown()
         VecU32* ids = (VecU32*)&mPropertyGroupIDs;
         uint32_t* first = ids->mpBegin;
         uint32_t* last = ids->mpEnd;
-        MemcpyThunk_011e0744(first, last, (unsigned)((char*)ids->mpEnd - (char*)last));
+        memcpy(first, last, (unsigned)((char*)ids->mpEnd - (char*)last));
         ids->mpEnd -= (last - first);
     }
     return true;
 }
 
 extern "C" char g_13f662c[];
-extern "C" char g_13eb394[];
+extern "C" void* g_13eb394[];
 
 // @ 0x006aa910
 bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<unsigned int, eastl::sp_vector_allocator>* out)
 {
     VecU32* v = (VecU32*)out;
-    MemcpyThunk_011e0744(v->mpBegin, v->mpEnd, 0);
+    memcpy(v->mpBegin, v->mpEnd, 0);
     {
         uint32_t ep = (uint32_t)(size_t)v->mpEnd;
         uint32_t bp = (uint32_t)(size_t)v->mpBegin;
@@ -3492,8 +3490,7 @@ bool cPropertyCommand::Parse(const char** param_2)
 extern "C" extern char g_vtbl_14091e8[];   // 0x014091e8
 extern "C" extern char g_vtbl_14091b0[];   // 0x014091b0
 extern "C" extern char g_vtbl_14091a0[];   // 0x014091a0
-extern "C" extern char g_vtbl_13eb394[];   // 0x013eb394
-extern "C" extern char g_vtbl_13effb8[];   // 0x013effb8
+extern "C" void* const g_vtblBackgroundLoading[];
 struct DestroyDtStr {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
     ~DestroyDtStr() { if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
@@ -3531,8 +3528,8 @@ struct DestroyDtTree : VMap {
     ~DestroyDtTree() { DoNukeSubtree(aParent); }
 };
 struct DestroyDtBaseA { void* vt; };
-struct DestroyDtBaseB { void* vt; uint32_t rc; ~DestroyDtBaseB() { vt = (void*)g_vtbl_13effb8; } };
-struct DestroyDtH { void* volatile vt; ~DestroyDtH() { vt = (void*)g_vtbl_13eb394; } };
+struct DestroyDtBaseB { void* vt; uint32_t rc; ~DestroyDtBaseB() { vt = (void*)g_vtblBackgroundLoading; } };
+struct DestroyDtH { void* volatile vt; ~DestroyDtH() { vt = (void*)g_13eb394; } };
 
 struct DestroyDtMgr : DestroyDtBaseA, DestroyDtBaseB {
     DestroyDtH mH;

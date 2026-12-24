@@ -2,8 +2,6 @@
 // Object file: UTFSpore_Win32/Navigator.obj.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
-extern "C" char g_13fa72c[];
 extern "C" char g_1443f38[];
 extern "C" char g_1443f5c[];
 extern "C" char g_1443f78[];
@@ -11,6 +9,8 @@ extern "C" char g_1444434[];
 
 #include "game/types.h"
 #include <intrin.h>
+extern "C" char vtbl_cEditorResource[];
+extern "C" void* kWinProcBaseVtbl[];
 #pragma intrinsic(_ReadWriteBarrier)
 
 // Interface classes with the vtable layout the original calls through.
@@ -18,9 +18,9 @@ extern "C" char g_1444434[];
 // The constructor and destructor write interface/vtable pointers into their
 // members.  Those addresses are named after the interface they identify; the
 // names are guesses from usage, the values are exact.
-#define kNavigatorBaseVtbl ((int)g_13fa72c)   // Navigator +0x04 while constructing
+#define kNavigatorBaseVtbl ((int)((char*)kWinProcBaseVtbl))   // Navigator +0x04 while constructing
 #define kNavigatorVtbl ((int)g_1444434)   // Navigator +0x0c while constructing
-#define kNavigatorDtorVtbl ((int)g_13eb938)   // all members once destroyed
+#define kNavigatorDtorVtbl ((int)vtbl_cEditorResource)   // all members once destroyed
 #define kExplicitNavSelfVtbl ((int)g_1443f78)   // ExplicitNavigator +0x00
 #define kExplicitNavVtbl04 ((int)g_1443f5c)   // ExplicitNavigator +0x04
 #define kExplicitNavVtbl0c ((int)g_1443f38)   // ExplicitNavigator +0x0c

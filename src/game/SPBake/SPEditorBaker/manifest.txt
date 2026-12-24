@@ -17,7 +17,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?AddRef@GameSystem@@UAEHXZ  004036a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0KeyedRecord@@QAE@XZ  004036e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1GameSystem@@UAE@XZ  004037b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Flush@PendingBatch@@QAE_NXZ  004039f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?RemoveHandler@PendingBatch@@QAE_NXZ  004039f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1SlotArray8@@QAE@XZ  00403aa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?AddListeners@@YAXPAVServer@Messaging@EA@@PAUIMessageListener@@PBII@Z  004043f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_GPaintSystem@Skinner@@UAEPAXI@Z  00404430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -32,21 +32,21 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??4EditorSnapshot@@QAEAAU0@ABU0@@Z  00406ac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?TestAny@IPredicateTarget@@QAE_NPAX@Z  00406e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?IsFlagged@ResourceFlagQuery@@QAE_NABUResourceKey@@_N@Z  00406ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?GetBoolProperty@@YA_NPAVPropertyList_s0040_6ac0@@IAA_N@Z  00407190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?GetBoolProperty_s00dd_85c0@@YA_NPAVcPropertyList_s00dd_85c0@@IAA_N@Z  00407190  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Apply@KeyRemapper@@QAEXAAU?$vector_s0040_6ac0@UKeyPair@@@@UResourceKey@@@Z  004071e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ??0Vector3Copyable@@QAE@ABU0@@Z  004098a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?MulMatrixAssign@@YAAAUVector3@@AAU1@ABUMatrix3@@@Z  004098e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0Vec3_s00cb2770@@QAE@ABU0@@Z  004098a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?MulMatrixAssign@@YAAAUV3u@@AAU1@ABUMatrix3@@@Z  004098e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0Transform@@QAE@XZ  00409930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?RotateY@Transform@@QAEXM@Z  004099b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Scale@Transform@@QAEXM@Z  00409b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?GetCenter@BoundingBox@@QBEAAUVector3@@AAU2@@Z  00409b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?GetCenter@BoundingBox@@QBEAAUV3u@@AAU2@@Z  00409b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Reset@BoundingBox@@QAEXXZ  00409c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?SetCenterRadius@BoundingBox@@QAEXABUVector3@@M@Z  00409ce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?SetCenterRadius@BoundingBox@@QAEXABUV3u@@M@Z  00409ce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  _VectorLength  0040ae50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0ColorKey_s0040_ccb0@@QAE@XZ  0040cf60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0CreatureAbility_s0040_ccb0@@QAE@GGPAX@Z  0040cfd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ??0SlotAbility_s0040_ccb0@@QAE@XZ  0040d010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ??0ListAbility_s0040_ccb0@@QAE@XZ  0040d160  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0EffectObject_0077d710@@QAE@XZ  0040d010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0cMeshGroupObj@@QAE@XZ  0040d160  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Handle@Dispatcher@@QAE_NIH@Z  0040e800  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?OnClear@Obj@@QAE_NH@Z  0040e9c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?OnReset@Obj@@QAE_NH@Z  0040eab0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -60,7 +60,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?Advance@ClipPlayer@@QAE_NPAUClip@@M_N@Z  004142e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Rewind@ClipPlayer@@QAEXH@Z  004143e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Step@ClipPlayer@@QAE_NPAUClip@@M@Z  00414420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Start@ClipPlayer@@QAE_NPAUClip@@MPAPAULoadHandle_s0041_3cc0@@@Z  00414470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Start@ClipPlayer@@QAE_NPAUClip@@MPAPAUHolderC@@@Z  00414470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?SetItem@PaletteEditor@@QAE_NPAUItemBase@@@Z  004145c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?AddEntry@PaletteEditor@@QAE_NPAUDefRef@@PAUExtraInfo@@PAUIRefCounted_s0041_45c0@@@Z  004147b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?GetField78@EditorObject@@QAEHXZ  00414e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -76,16 +76,16 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?CountPending@EditorPanel_s0041_6990@@QAEHXZ  00416eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CountWithId@EditorPanel_s0041_6990@@QAEHH@Z  00416f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?GetActiveKey@EditorPanel_s0041_6990@@QAE_NPAUResourceKey_s0041_6990@@@Z  00416fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?GetSlotArea@EditorBlockData_s0041_7600@@QAEPADXZ  00417cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?CreateEditorBlockData@@YAPAUEditorBlockData_s0041_7600@@XZ  00417d10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?GetSlotArea@EditorBlockData@@QAEPADXZ  00417cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?CreateEditorBaker@@YAPAVEditorBlockData@@XZ  00417d10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CheckMatchingProps@@YA_NPAUcMeshData@SP@@@Z  00418440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?CreateEditorResource@@YAPAUEditorResource@@PAUEditorSource@@PAIPAPAULoadHandle_s0041_86c0@@@Z  004186c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?CreateEditorResource@@YAPAUEditorResource@@PAUEditorSource@@PAIPAPAUFunctorA@@@Z  004186c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0EditorResource@@QAE@XZ  00418870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_GEditorResource@@UAEPAXI@Z  00418960  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1EditorResource@@UAE@XZ  00418990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1SubObject@@QAE@XZ  00418a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?NotifyA@EditorResource@@QAEXPAULoadHandle_s0041_86c0@@@Z  00418f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?NotifyB@EditorResource@@QAE_NPAULoadHandle_s0041_86c0@@@Z  00418fd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?NotifyA@EditorResource@@QAEXPAUFunctorA@@@Z  00418f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?NotifyB@EditorResource@@QAE_NPAUFunctorA@@@Z  00418fd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Dispatch@Updater@@QAEXPAX@Z  00419ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0D@@QAE@XZ  0041a980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Destroy@D@@UAEPAXI@Z  0041a9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -111,7 +111,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??0BakeSpritesResource@@QAE@XZ  004301e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_GBakeSpritesResource@@UAEPAXI@Z  004302f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?FUN_00405000@D_s0040_5000@@QAEHH@Z  00405000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ??_GSlotAbility_s0040_ccb0@@UAEPAXI@Z  0040d0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??_GEffectObject_0077d710@@UAEPAXI@Z  0040d0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?FUN_0040d230@D_s0040_d230@@QAEHH@Z  0040d230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?FUN_0040d260@D_s0040_d260@@QAEXXZ  0040d260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?FUN_00417150@D_s0041_7150@@QAEMH@Z  00417150  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -131,7 +131,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?LoadAll@Loader@@QAEXHH@Z  00418500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Refresh@NearbyObjectList@@QAEXPAX@Z  0040ac70  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Update@BlockLoader@@QAEXXZ  00402cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?Setup@EditorResource@@QAE_NPAULoadHandle_s0041_86c0@@@Z  00418ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?Setup@EditorResource@@QAE_NPAUFunctorA@@@Z  00418ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?ParseLine@BakerCommand_s0040_4660@@UAEXAAVLine@ArgScript@@@Z  00404660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?CancelAll@Baker_s0040_5000@@QAEXXZ  004051e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?OnA@Obj@@QAE_NH@Z  0040e5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -157,12 +157,12 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?BuildRope@Builder@A@@QAEHPAUNode@2@HHIIIH@Z  00412900  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Run@LoadTask@@QAEDPAUFinisher@@@Z  00419000  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?HandleMessage@Handler_s0041_57d0@@QAE_NPBUMsgKey@@PBUMsgArgs@@@Z  004157d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?ProcessSkipped@Editor_s0040_aeb0@@QAEXPAX@Z  0040d2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?ProcessCurrentPart@Editor_s0040_aeb0@@QAEXPAX@Z  0040aeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?BuildGraphicsProperties@SettingsBuilder@@QAEXPAUResourceKey_s0040_7280@@@Z  00407280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?ProcessSkipped@HandlerA@@QAEXPAX@Z  0040d2d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?ProcessCurrentPart@HandlerA@@QAEXPAX@Z  0040aeb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?BuildGraphicsProperties@SettingsBuilder@@QAEXPAUTriple_004e19a0@@@Z  00407280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?DumpBlockDescriptions@@YAXHH@Z  0041c1d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??FDequeIter@@QAEAAU0@XZ  0042f840  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ??0PropertyRecord_s00401b80@@QAE@ABU0@@Z  00401b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0cEltDesc@@QAE@ABU0@@Z  00401b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0ResourceKeyAbility_s00401e40@@QAE@XZ  00401e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1ResourceKeyAbility_s00401e40@@UAE@XZ  00401ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0WString_s0042f160@mig_s0042f160@@QAE@ABU01@@Z  0042f7e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

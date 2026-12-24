@@ -1242,10 +1242,10 @@ class IScrollbarDrawable_s009838a0 : public IUnknown32_s009838a0 { public:
     virtual IDrawable_s009838a0* AsIDrawable() = 0;
     virtual void SetComponentImage(unsigned int, const Image_s009838a0*) = 0;
 };
-class ScrollbarDrawableView : public CustomDrawable_s009838a0, public IScrollbarDrawable_s009838a0 { public:
+class ScrollbarDrawable : public CustomDrawable_s009838a0, public IScrollbarDrawable_s009838a0 { public:
     virtual int AddRef(); // 0x00980320
     virtual int Release(); // 0x009800e0
-    virtual ~ScrollbarDrawableView(); // 0x00982710
+    virtual ~ScrollbarDrawable(); // 0x00982710
     virtual void* AsInterface(unsigned int); // 0x009817c0
     virtual void CreateRenderables(RenderContext_s009838a0&, const RectF_s009838a0&, const DrawParams_s009838a0&); // 0x00982780
     virtual bool HitTest(const RectF_s009838a0&, const PointI_s009838a0&, const DrawParams_s009838a0&) const; // 0x005ac970
@@ -1256,12 +1256,12 @@ class ScrollbarDrawableView : public CustomDrawable_s009838a0, public IScrollbar
     virtual IDrawable_s009838a0* AsIDrawable(); // 0x0096ff50
     virtual void SetComponentImage(unsigned int, const Image_s009838a0*); // 0x00981860
     Image_s009838a0* mpImages[7];
-    ScrollbarDrawableView();
+    ScrollbarDrawable();
 };
-typedef char ScrollbarDrawableViewSize_s009838a0[(sizeof(ScrollbarDrawableView) == 0x2c) ? 1 : -1];
+typedef char ScrollbarDrawableSize_s009838a0[(sizeof(ScrollbarDrawable) == 0x2c) ? 1 : -1];
 
 // @ 0x009838a0
-ScrollbarDrawableView::ScrollbarDrawableView() {
+ScrollbarDrawable::ScrollbarDrawable() {
     mpImages[0] = 0; mpImages[1] = 0; mpImages[2] = 0; mpImages[3] = 0;
     mpImages[4] = 0; mpImages[5] = 0; mpImages[6] = 0;
 }
