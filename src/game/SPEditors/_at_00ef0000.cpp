@@ -467,7 +467,6 @@ struct RayB;
 struct RayA {
     uint pad00[0x60 / 4];
     uint mField60;                                     // +0x60
-    uint pad64;
     RayB* mpB;                                         // +0x64
 };
 struct RayOwner {
@@ -484,17 +483,31 @@ struct RayB {
 struct RayObj {
     uint pad04[(0xb54 - 4) / 4];
     RayOwner* mpOwner;                                 // +0xb54
-    uint mFlags;                                       // +0xb58
+    uint mFlagsLow : 9;                                // +0xb58
+    uint mbNoRayCast : 1;                              // +0xb58 bit 9
+    __forceinline bool IsRayCastDisabled() const { return mbNoRayCast; }
     V8
     virtual uint v20();                                // +0x20
 };
+// The ray query's vector: retail copies it float by float.
+struct RayVector3 : cSPVector3 {
+    __forceinline RayVector3() {}
+    __forceinline RayVector3(float px, float py, float pz) : cSPVector3(px, py, pz) {}
+    __forceinline RayVector3(const RayVector3& v) : cSPVector3(v) {}
+    __forceinline RayVector3& operator=(const RayVector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline RayVector3 operator-(const RayVector3& a, const RayVector3& b)
+{
+    return RayVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 struct RaySource {
     RayA* mpA;                                         // +0x00
     uint pad04;
-    float m08, m0c, m10, m14, m18, m1c;
+    RayVector3 mStart;                                 // +0x08
+    RayVector3 mEnd;                                   // +0x14
 };
 struct Vec3 { float x, y, z; };
-bool RayCastParts(const float* org, const float* dir, RayOwner* owner,
+bool RayCastParts(const float* org, const float* dir, void* world,
                   uint* pIndex, float* pT, float* pHit, float* pNormal, int extra); // 0x009B6450
 void RemoveHandler(void* server, uint handler, uint msg, uint prio, uint flags); // 0x00571DB0
 // ---- items of slice s00eef810 end
@@ -3491,34 +3504,27 @@ bool FUN_00ef00d0()
 bool FUN_00ef00e0(RaySource* s)
 {
     RayA* a = s->mpA;
-    if (!a->mpB)
-        return true;
-    RayObj* obj = a->mpB->v0c(0x17f243b);
-    if (!obj)
-        return true;
-    if (obj->v20() != 0x18eb45e)
-        return true;
-    if (a->mField60 == 0x2e72cae)
-        return true;
-    RayOwner* owner = obj->mpOwner;
-    if (!owner)
-        return true;
-    if (!owner->mpField17c)
-        return true;
-    if (obj->mFlags & 0x200)
-        return false;
-    Vec3 origin;
-    origin.x = s->m08;
-    origin.y = s->m0c;
-    origin.z = s->m10;
-    Vec3 dir;
-    dir.x = s->m14 - s->m08;
-    dir.y = s->m18 - s->m0c;
-    dir.z = s->m1c - s->m10;
-    Vec3 norm;
-    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&norm, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
-    uint index = 0;
-    return RayCastParts(&origin.x, &norm.x, owner, &index, 0, 0, 0, 0);
+    RayB* b = a->mpB;
+    if (b) {
+        RayObj* obj = b->v0c(0x17f243b);
+        if (obj && obj->v20() == 0x18eb45e && s->mpA->mField60 != 0x2e72cae) {
+            RayOwner* owner = obj->mpOwner;
+            if (owner && owner->mpField17c) {
+                if (obj->IsRayCastDisabled())
+                    return false;
+                RayVector3 origin = s->mStart;
+                uint index = 0;
+                RayVector3 dir;
+                dir = s->mEnd - s->mStart;
+                RayVector3 result;
+                dir = *(RayVector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&result,
+                                                        (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
+                void* world = owner->mpField17c;
+                return RayCastParts(&origin.x, &dir.x, world, &index, 0, 0, 0, 0);
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00ef0220
@@ -9931,25 +9937,46 @@ static void __cdecl ClampToRadius_00efcbe0(void* self, int arg)
     ((cTerrainCameraController_b137d0*)edi)->FUN_00b13bb0((Quat_b137d0 *)&v.x, arg);
 }
 
-// @ 0x00efccd0
-void __fastcall FUN_00efccd0(char* p)
+// 0x00efccd0 is static in retail: it takes the object in EAX. File-local views of the vector, the box and the two
+// virtuals it calls; cSPVector3's float-wise copy constructor is what retail's copy of the position shows.
+static __forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 {
-    if (p != 0) {
-        float vx, vy, vz;
-        float* f = ((FN0_fp)((*(void***)p)[0x2c / 4]))(p);
-        vx = f[0];
-        vy = f[1];
-        vz = f[2];
-        if (g_16c7d18 != 0) {
-            float* m = ((FN1_fp)((*(void***)p)[0x6c / 4]))(p, &vx);
-            vx = (m[0] + m[3]) * g_1471064;
-            vy = (m[4] + m[1]) * g_1471064;
-            vz = (m[5] + m[2]) * g_1471064;
-        }
-        float v[3];
-        v[0] = vx; v[1] = vy; v[2] = vz;
-        ClampToRadius_00efcbe0(v, 0);
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline cSPVector3 operator*(const cSPVector3& a, float s)
+{
+    return cSPVector3(a.x * s, a.y * s, a.z * s);
+}
+struct BoundingBox_efccd0 {
+    cSPVector3 lower, upper;
+    __forceinline cSPVector3 GetCenter() const { return (lower + upper) * 0.5f; }
+};
+struct SpatialObject_efccd0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();   // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68();
+    virtual BoundingBox_efccd0 GetBoundingBox();   // +0x6c
+};
+
+// @ 0x00efccd0
+static void FUN_00efccd0(SpatialObject_efccd0* object)
+{
+    if (object != 0) {
+        cSPVector3 position = object->GetPosition();
+        if (g_16c7d18 != 0)
+            position = object->GetBoundingBox().GetCenter();
+        ClampToRadius_00efcbe0(&position, 0);
     }
+}
+// Stands for no retail function: it only keeps the static function above in the object file.
+void Keep_00efccd0(SpatialObject_efccd0* object)
+{
+    FUN_00efccd0(object);
 }
 
 // @ 0x00efcd90

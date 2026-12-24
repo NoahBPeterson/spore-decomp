@@ -49,6 +49,7 @@ extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "SP/StimulusUtil.h"
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT * CreateGameDataVector();
@@ -905,30 +906,57 @@ bool FUN_00dc0410(char* self)
     return true;
 }
 
-// @ 0x00dc0550
-bool FUN_00dc0550(char* self)
-{
-    void* best = GetBestUFOTarget(self, 0, 1);
-    if (best == 0) return false;
-    void* info = (*(void* (__thiscall**)(void*, unsigned))((char*)*(void**)best + 0x5c))(best, 0xb033b403);
-    if (info == 0) return false;
-    if (*(void**)(self + 0x68c) == info) return false;
-    void* old = *(void**)(self + 0x68c);
-    if (info != old) {
-        (*(void (__thiscall**)(void*))(*(void**)info))(info);
-        *(void**)(self + 0x68c) = info;
-        if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+// The target slot at +0x68c: an intrusive smart pointer.
+struct IRefTarget_dc0550 { virtual void AddRef(); virtual void Release(); };
+struct RefTargetPtr_dc0550 {
+    IRefTarget_dc0550* mpObject;
+    __forceinline RefTargetPtr_dc0550& operator=(IRefTarget_dc0550* pObject)
+    {
+        if (pObject != mpObject) {
+            IRefTarget_dc0550* pOld = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pOld) pOld->Release();
+        }
+        return *this;
     }
-    *(int*)(self + 0x6b0) = (int)SP::sMathRandom.RandomUint32Uniform(2);
-    double f = SP::sMathRandom.RandomDoubleUniform() * 50.0;
-    if (f > 50.0) f = 50.0;
+};
+// cSPVector3 with a user-written operator=, so cl builds and stores it through xmm registers.
+struct ShipVector3 : cSPVector3 {
+    ShipVector3() {}
+    ShipVector3(float a, float b, float c) : cSPVector3(a, b, c) {}
+    ShipVector3& operator=(const ShipVector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline ShipVector3 operator*(const ShipVector3& a, float s) { return ShipVector3(a.x * s, a.y * s, a.z * s); }
+inline ShipVector3 operator+(const ShipVector3& a, const ShipVector3& b) { return ShipVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+// EA's RandomDoubleUniform(nLimit), written out here (the retail header lists it as dev only).
+inline double RandomDoubleBelow_dc0550(double limit)
+{
+    double f = SP::sMathRandom.RandomDoubleUniform() * limit;
+    if (f >= limit) f = limit;
     else if (f < 0.0) f = 0.0;
-    float v = (float)f - 25.0f;
-    *(float*)(self + 0x694) = g_fA24 * v + g_fA18 * kSpawnOffsetMin;
-    *(float*)(self + 0x698) = g_fA28 * v + g_fA1c * kSpawnOffsetMin;
-    *(float*)(self + 0x69c) = g_fA2c * v + g_fA20 * kSpawnOffsetMin;
-    *(float*)(self + 0x6ac) = RandomSigned(kFlagellaTurnSpeed);
-    return true;
+    return f;
+}
+
+// @ 0x00dc0550
+bool FUN_00dc0550(char* ufo)
+{
+    char* self = ufo;   // the copy frees the argument slot, which then holds v
+    void* best = GetBestUFOTarget(self, 0, 1);
+    if (best != 0) {
+        void* info = (*(void* (__thiscall**)(void*, unsigned))((char*)*(void**)best + 0x5c))(best, 0xb033b403);
+        if (info != 0 && *(void**)(self + 0x68c) != info) {
+            *(RefTargetPtr_dc0550*)(self + 0x68c) = (IRefTarget_dc0550*)info;
+            *(int*)(self + 0x6b0) = (int)SP::sMathRandom.RandomUint32Uniform(2);
+            float v = (float)RandomDoubleBelow_dc0550(50.0) - 25.0f;
+            *(ShipVector3*)(self + 0x694) =
+                *(const ShipVector3*)&g_fA18 * kSpawnOffsetMin + *(const ShipVector3*)&g_fA24 * v;
+            *(float*)(self + 0x6ac) = RandomSigned(kFlagellaTurnSpeed);
+            return true;
+        }
+    }
+    return false;
 }
 
 struct TargetInfo_dc06a0 {
@@ -1330,36 +1358,49 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
     return 1;
 }
 
+// The spatial subobject at +0x34 of a game object.
+struct Spatial_dc1060 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const ShipVector3* GetPosition();   // +0x2c
+    virtual const float* GetOrientation();         // +0x30
+};
+// The targeted ship: the spatial interface sits at +0x34 and the base the locomotion interface takes at +0x508.
+// A call through the ship adjusts `this` to +0x34; handing it to SetTarget converts to the +0x508 base (null-checked).
+struct ShipHead_dc1060 { virtual void h00(); char mData[0x30]; };
+struct ShipBody_dc1060 { char mData[0x508 - 0x38]; };
+struct TargetBase_dc1060 { int mData; };
+struct Target_dc1060 : ShipHead_dc1060, Spatial_dc1060, ShipBody_dc1060, TargetBase_dc1060 {};
+struct Locomotion_dc1060 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void SetTarget(TargetBase_dc1060* pTarget);   // +0x50
+};
+
 // @ 0x00dc1060
 bool __cdecl FUN_00dc1060(void* p1)
 {
     char* s = (char*)p1;
-    if (*(int*)(s + 0x68c) == 0)
-        return 0;
-    int obj = *(int*)(s + 0x68c);
-    int uVar3 = (*(int(__thiscall*)(int))(VTOBJ(obj + 0x34)[0x30 / 4]))(obj + 0x34);
-    float fStack[3];
-    float* pf4 = (float*)FUN_0059aed0(fStack, (const float*)0x169fa18, (const float*)uVar3);
-    float* pd = (float*)(s + 0x694);
-    float c = *(float*)0x14000fc;
-    pd[0] = pf4[0] * c;
-    pd[1] = pf4[1] * c;
-    pd[2] = pf4[2] * c;
-    long double fVar7 = ((cSpaceShip_s00c3_7120*)*(int*)(s + 0x68c))->GetReach();
-    ((UFO*)s)->func3daa0((float)(fVar7 + (long double)*(float*)(s + 0x6ac)));
-    int iVar6 = *(int*)(s + 0x68c);
-    int uVar3b = (*(int(__thiscall*)(int))(VTOBJ(iVar6 + 0x34)[0x30 / 4]))(iVar6 + 0x34);
-    float* pf4b = (float*)FUN_0059aed0(fStack, (float*)(s + 0x694), (const float*)uVar3b);
-    float* pf5 = (float*)(*(int(__thiscall*)(int))(VTOBJ(iVar6 + 0x34)[0x2c / 4]))(iVar6 + 0x34);
-    float v[3];
-    v[0] = pf5[0] + pf4b[0];
-    v[1] = pf5[1] + pf4b[1];
-    v[2] = pf5[2] + pf4b[2];
-    UfoData(s)->SetHeading((const cSPVector3*)(v));
+    if (*(Target_dc1060**)(s + 0x68c) == 0)
+        return false;
+    ShipVector3 v;
+    const ShipVector3* pRotated = (const ShipVector3*)FUN_0059aed0(
+        &v.x, &g_fA18, (*(Target_dc1060**)(s + 0x68c))->GetOrientation());
+    *(ShipVector3*)(s + 0x694) = *pRotated * -50.0f;
+    ((UFO*)s)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(s + 0x68c))->GetReach() + *(float*)(s + 0x6ac));
+    Target_dc1060* pTarget = *(Target_dc1060**)(s + 0x68c);
+    ShipVector3 offset;
+    const ShipVector3* pOffset =
+        (const ShipVector3*)FUN_0059aed0(&offset.x, (float*)(s + 0x694), pTarget->GetOrientation());
+    v = *pTarget->GetPosition() + *pOffset;
+    UfoData(s)->SetHeading((const cSPVector3*)&v);
     *(uint8_t*)(s + 0x624) = 1;
-    int arg = (*(int*)(s + 0x68c) == 0) ? 0 : *(int*)(s + 0x68c) + 0x508;
-    (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, arg);
-    return 1;
+    ((Locomotion_dc1060*)(s + 0x508))->SetTarget(*(Target_dc1060**)(s + 0x68c));
+    return true;
 }
 
 // @ 0x00dc1190

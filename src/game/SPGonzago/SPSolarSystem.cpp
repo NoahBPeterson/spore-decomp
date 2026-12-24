@@ -1449,26 +1449,22 @@ cCelestialBody* cSolarSystem_s00c8_30f0::GetStar(bool primary)
 }
 
 // @ 0x00c83cf0
-void sStartStarEffect(EA::AutoRefCount_s00c8_30f0<EA::Swarm::cIVisualEffect_s00c8_30f0>* effect, cStarEffectHost* target, uint32_t type)
+void sStartStarEffect(EA::AutoRefCount_s00c8_30f0<EA::Swarm::cIVisualEffect_s00c8_30f0>* effect, intrusive_ptr<cStarEffectHost> target, uint32_t type)
 {
     if (effect->mpObject) {
         if (!effect->mpObject->IsRunning())
             effect->mpObject->Start(0);
-        if (target)
-            target->Release();
         return;
     }
     switch (type) {
-    case 1: target->StartEffect(0x3d6ef7b, 0, effect->AsPPTypeParam()); break;
     case 2: target->StartEffect(0x3d6eef6, 0, effect->AsPPTypeParam()); break;
     case 3: target->StartEffect(0x3d6ef40, 0, effect->AsPPTypeParam()); break;
     case 4: target->StartEffect(0x3d6ef4d, 0, effect->AsPPTypeParam()); break;
     case 5: target->StartEffect(0x3d6ef59, 0, effect->AsPPTypeParam()); break;
     case 6: target->StartEffect(0x3d6ef67, 0, effect->AsPPTypeParam()); break;
+    case 1: target->StartEffect(0x3d6ef7b, 0, effect->AsPPTypeParam()); break;
     }
     effect->mpObject->Start(0);
-    if (target)
-        target->Release();
 }
 
 // @ 0x00c83e40

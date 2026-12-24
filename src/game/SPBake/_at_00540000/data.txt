@@ -7,6 +7,7 @@
 013f39ac SP::Feed::kAggregatorPath
 013f39b0 SP::Feed::kUserPath
 013f39b4 SP::Feed::kTagPath
+013f39b8 SP::Feed::kAssetPath
 013f39bc SP::Feed::kRandomCityPath
 013f39c0 SP::Feed::kRandomAssetPath
 013f39c4 SP::Feed::kCreatureMatchPath

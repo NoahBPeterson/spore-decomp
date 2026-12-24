@@ -4,3 +4,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialUtilities.cpp  ?Init@Adapter20@@QAEPAXXZ  00713f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialUtilities.cpp  ??1AdapterBaseView_713fd0@@QAE@XZ  00713fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialUtilities.cpp  ?InvalidMaterialDispatchCallback@@YAHXZ  00713e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialUtilities.cpp  ?CompileVertexAndPixelShaders@@YAHXZ  00713cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

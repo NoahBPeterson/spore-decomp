@@ -1467,17 +1467,27 @@ virtual void v4c();
     void SetTargetWindow(void* w);          // 0x00834fa0
     cTextZoomName* Construct();             // 0x008345c0
 };
-struct Node_s0106_ea40 {
-    Node_s0106_ea40* mpNext;       // +0x00
-    Node_s0106_ea40* mpPrev;       // +0x04
+// eastl::list<u32>, as far as FUN_0106ea40 uses it
+struct ToolNodeBase {
+    ToolNodeBase* mpNext;       // +0x00
+    ToolNodeBase* mpPrev;       // +0x04
+};
+struct ToolNode : ToolNodeBase {
     u32   mValue;       // +0x08
 };
+struct FalseType {};
 struct ToolList {
-    Node_s0106_ea40* mpHead;       // +0x00  (sentinel next, points at itself when empty)
-    Node_s0106_ea40* mpTail;       // +0x04  (sentinel prev)
+    ToolNodeBase mNode;         // +0x00  sentinel
+    char mAllocator;            // +0x08  eastl::allocator (empty)
 
-    ToolList() { Node_s0106_ea40* s = (Node_s0106_ea40*)this; s->mpNext = s; s->mpPrev = s; }
-    void assign(const ToolList& self, Node_s0106_ea40* first, Node_s0106_ea40* last, u32 flags);  // 0x0106b950
+    ToolList(const ToolList& x) : mNode()
+    {
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+        FUN_0106b950(&mNode, x.mNode.mpNext, &x.mNode, FalseType());
+    }
+    ~ToolList() { destroy(); }
+    void FUN_0106b950(ToolNodeBase* pos, const ToolNodeBase* first, const ToolNodeBase* last, FalseType);  // 0x0106b950
     void pushBack(const u32& v);                                           // 0x00c58360
     void destroy();                                                        // 0x00700f90
 };
@@ -1535,6 +1545,8 @@ struct U32Vec3 {
 struct U32Vec2 {
     u32* mpBegin;
     u32* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    u32& operator[](u32 i) { return *(mpBegin + i); }
 };
 struct PtrVec {
     void** mpBegin;
@@ -6238,20 +6250,21 @@ void RecordEvent2(uint32_t a, uint32_t b)
 namespace EA {
 namespace UTFWin {
 namespace Color {
+inline int LerpChannel(int from, int to, float t)
+{
+    return (int)((float)(to - from) * t + (float)from);
+}
+
 unsigned int Lerp(unsigned int c1, unsigned int c2, float t)
 {
-    uint32_t a1 = c1 >> 0x18;
-    uint32_t r1 = (c1 >> 0x10) & 0xff;
-    uint32_t g1 = (c1 >> 8) & 0xff;
-    uint32_t b1 = c1 & 0xff;
-    uint32_t res;
-    res = (uint32_t)(int)((float)(int)((c2 >> 0x10 & 0xff) - r1) * t + (float)(int)r1) & 0xff;
-    res |= ((uint32_t)(int)((float)(int)((c2 >> 0x18) - a1) * t + (float)(int)a1) & 0xff) << 8;
-    res = (res << 8) |
-          ((uint32_t)(int)((float)(int)((c2 >> 8 & 0xff) - g1) * t + (float)(int)g1) & 0xff);
-    res = (res << 8) |
-          ((uint32_t)(int)((float)(int)((c2 & 0xff) - b1) * t + (float)(int)b1) & 0xff);
-    return res;
+    int b1 = (uint8_t)c1;
+    int g1 = (uint8_t)(c1 >> 8);
+    int r1 = (uint8_t)(c1 >> 16);
+    uint32_t a1 = c1 >> 24;
+    return (((((LerpChannel(a1, (uint8_t)(c2 >> 24), t) << 8)
+             | (LerpChannel(r1, (uint8_t)(c2 >> 16), t) & 0xff)) << 8)
+             | (LerpChannel(g1, (uint8_t)(c2 >> 8), t) & 0xff)) << 8)
+             | (LerpChannel(b1, (uint8_t)c2, t) & 0xff);
 }
 }
 }
@@ -10067,37 +10080,29 @@ void cSPUISpace_s0106_da70::FUN_0106e940(uint32_t index)
 // @ 0x0106ea40
 void cSPUISpace_s0106_ea40::FUN_0106ea40(u32 index)
 {
-    if (index >= 3)
+    if (index > 2)
         return;
-    if ((int)index >= (int)(mIdArray.mpEnd - mIdArray.mpBegin))
+    if (mIdArray.size() <= (int)index)
         return;
 
-    u32* pValue = &mIdArray.mpBegin[index];
+    u32& value = mIdArray[index];
 
     UFO* ufo = (UFO*)SP_GetUFOSimulator();
-    ToolList* src = (ToolList*)ufo->GetToolListPtr();
+    ToolList lst(*(ToolList*)ufo->GetToolListPtr());
 
-    ToolList lst;
-    lst.assign(lst, src->mpHead, (Node_s0106_ea40*)src, 0);
+    lst.pushBack(SP_GetPlayerEmpireID());
 
-    u32 empire = SP_GetPlayerEmpireID();
-    lst.pushBack(empire);
-
-    Node_s0106_ea40* head = lst.mpHead;
-    Node_s0106_ea40* p = head;
-    while (p != (Node_s0106_ea40*)&lst) {
-        if (p->mValue == *pValue)
-            break;
+    ToolNodeBase* p = lst.mNode.mpNext;
+    while (p != &lst.mNode && !(((ToolNode*)p)->mValue == value))
         p = p->mpNext;
-    }
-    if (p != (Node_s0106_ea40*)&lst) {
-        if (p->mValue == head->mValue)
-            *pValue = lst.mpTail->mValue;
+
+    if (p != &lst.mNode) {
+        if (((ToolNode*)p)->mValue == ((ToolNode*)lst.mNode.mpNext)->mValue)
+            value = ((ToolNode*)lst.mNode.mpPrev)->mValue;
         else
-            *pValue = p->mpPrev->mValue;
-        FUN_0106dd10(index, *pValue);
+            value = ((ToolNode*)p->mpPrev)->mValue;
+        FUN_0106dd10(index, value);
     }
-    lst.destroy();
 }
 
 // @ 0x0106eb40

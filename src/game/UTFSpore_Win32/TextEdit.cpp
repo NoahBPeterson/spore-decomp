@@ -1766,34 +1766,29 @@ unsigned EA::UTFWinControls::WinTextEdit::FindLineEnd(unsigned pos)
 // @ 0x0098aa80
 unsigned EA::UTFWinControls::WinTextEdit::FindLineStart(unsigned pos)
 {
-    if (pos != 0) {
+    if (pos > 0) {
         const wchar_t* text = mText.mpBegin;
         if (text[pos - 1] == 10)
             pos--;
-        if (pos != 0) {
+        if (pos > 0) {
             if (text[pos - 1] == 0xd)
                 pos--;
-            if (pos != 0) {
-                const wchar_t* p = text + pos - 1;
-                do {
-                    if (*p == 0xd || *p == 10) {
-                        EA::Text::TextRun run;
-                        run.text = text;
-                        run.length = GetTextLength();
-                        EA::Text::CharacterBreakIterator it;
-                        it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
-                        it.mBreakState = 0;
-                        it.SetPosition(pos);
-                        it.GetNextCharBreak();
-                        return it.GetPrevCharBreak();
-                    }
-                    if (pos != 0 && *p == 0xd) {
-                        pos--;
-                        p--;
-                    }
+            while (pos > 0) {
+                // The barrier emits no code; it makes the second test read the character again, as retail does.
+                if (text[pos - 1] == 0xd || (_ReadWriteBarrier(), text[pos - 1] == 10)) {
+                    EA::Text::TextRun run;
+                    run.length = GetTextLength();
+                    run.text = text;
+                    EA::Text::CharacterBreakIterator it;
+                    it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+                    it.mBreakState = 0;
+                    it.SetPosition(pos);
+                    it.GetNextCharBreak();
+                    return it.GetPrevCharBreak();
+                }
+                if (pos > 0 && text[pos - 1] == 0xd)
                     pos--;
-                    p--;
-                } while (pos != 0);
+                pos--;
             }
         }
     }

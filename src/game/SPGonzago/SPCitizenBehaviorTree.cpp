@@ -298,10 +298,15 @@ struct Vec3f { f32 x, y, z; };
 struct C0Sub { void* mpVtbl; };                            // +0x00
 struct LaneNode { Vec3f v; u8 mPad0C[0x14]; };
 struct LaneInfo { LaneNode* mpBegin; LaneNode* mpEnd; };
+struct NodeList {
+    cSPVector3*  mpBegin;
+    cSPVector3*  mpEnd;
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    cSPVector3& operator[](u32 i) { return mpBegin[i]; }
+};
 struct FB8Obj {
-    u8      mPad000[0x144];                                // +0x000
-    Vec3f*  mpBegin;                                       // +0x144
-    Vec3f*  mpEnd;                                         // +0x148
+    u8       mPad000[0x144];                               // +0x000
+    NodeList mNodes;                                       // +0x144
 };
 struct B54Obj { u8 mPad00[0x80]; f32 mf80; };
 struct Creature {
@@ -2141,6 +2146,15 @@ bool __cdecl FUN_00d91f30(Creature_s00d91f30* pCreature, int, int, int, int, Pat
     return true;
 }
 
+static __forceinline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline f32 LengthSquared(const cSPVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
 // @ 0x00d91fb0
 bool FUN_00d91fb0(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
 {
@@ -2148,17 +2162,14 @@ bool FUN_00d91fb0(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
     if (out != 0)
         *out = 0xffffffff;
 
-    FB8Obj* p = (FB8Obj*)c->mpFB8;
-    f32 best = *(f32*)0x147c0f4;
+    f32 best = g147c0f4;
     u32 idx = 0xffffffff;
+    NodeList& nodes = ((FB8Obj*)c->mpFB8)->mNodes;
 
-    for (u32 i = 0; i < (u32)(p->mpEnd - p->mpBegin); ++i) {
-        Vec3f* node = p->mpBegin + i;
-        Vec3f* pos = (Vec3f*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
-        f32 dx = pos->x - node->x;
-        f32 dz = pos->z - node->z;
-        f32 dy = pos->y - node->y;
-        f32 d = dx * dx + dz * dz + dy * dy;
+    for (u32 i = 0; i < nodes.size(); ++i) {
+        cSPVector3* node = &nodes[i];
+        cSPVector3* pos = (cSPVector3*)((FnP)((void**)c->mC0.mpVtbl)[0x2c / 4])(&c->mC0);
+        f32 d = LengthSquared(Subtract(*pos, *node));
         if (d < best) {
             best = d;
             idx = i;
@@ -2167,7 +2178,7 @@ bool FUN_00d91fb0(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, u32* out)
 
     if (idx != 0xffffffff) {
         ((Interrupt*)c)->isDisabled(0x2481db0, 0xffffffff, 0);
-        ((MoveTo*)c)->isDisabled(3, p->mpBegin + idx, 1.0f, 6.0f);
+        ((MoveTo*)c)->isDisabled(3, &nodes[idx], 1.0f, 6.0f);
         *out = idx;
         return true;
     }

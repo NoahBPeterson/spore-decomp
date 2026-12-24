@@ -2244,7 +2244,6 @@ public:
     __forceinline void LoadLevel(bool b);  // 0x00d15c00
     __forceinline void Copy();  // 0x00d19460
     __forceinline void SetButtonHighlight(HighlightArg arg);  // 0x00d18860
-    cGameEditInputStrategyForConstruction* ConstructFields();                                          // 0x00d1bb60
     void DestroyFields();                                                               // 0x00d1bcc0
     __forceinline void MarkEditorActive();  // 0x00d1bf10
     bool ActivateEditor();                                                              // 0x00d1bf20
@@ -5837,66 +5836,77 @@ bool cGameEditInputStrategy::HandleMessage(uint32_t messageID, void* pMessage)
 }
 }  // namespace port_00d1afe0
 
-// @ 0x00d1bb60
-cGameEditInputStrategyForConstruction* cGameEditInputStrategyForConstruction::ConstructFields()
+// The base-class constructors retail inlines into 0x00d1bb60 (the dev build declares them, retail has no body of them).
+namespace EA { namespace Messaging {
+inline IHandler::IHandler() {}
+inline IHandlerRC::IHandlerRC() {}
+inline AutoHandler::AutoHandler() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+}}
+namespace EA { namespace UTFWin { inline IWinProc::IWinProc() {} } }
+inline cSPQuaternion::cSPQuaternion() {}
+
+// EASTL's rbtree constructor: value-initialized anchor, then reset().
+template <typename Tree>
+__forceinline void ConstructTree(Tree& tree)
 {
-    const uint32_t base = reinterpret_cast<uint32_t>(this);
+    memset(&tree.mAnchor, 0, sizeof(tree.mAnchor));
+    tree.mAnchor.mpNodeRight = &tree.mAnchor;
+    tree.mAnchor.mpNodeLeft = &tree.mAnchor;
+    tree.mAnchor.mpNodeParent = 0;
+    tree.mAnchor.mColor = 0;
+    tree.mnSize = 0;
+}
 
-    mListCount10 = 0;
-    mListAlloc14 = 0;
-    mListAux18 = 0;
-    mListHead08 = base + 8;
-    mListTail0c = mListHead08;
-    mListCount10 = 0;
-    mListAux18 = 0;
+namespace SP {
+inline tGonzagoInputControllerStateMachine::tGonzagoInputControllerStateMachine()
+{
+    ConstructTree(stateTransitions);
+    ConstructTree(names);
+}
+inline cInputStrategy::cInputStrategy() {}
+}
 
-    mpEditorMode24 = (IObject*)(base + 0x24);
-    mpEditorAux28 = (IObject*)(base + 0x24);
-    mField2c = 0;
-    mField30 = 0;
-    mField34 = 0;
+// The constructor's view of SP::cGameEditInputStrategy. It cannot be the header class: the shared eastl::vector has no
+// constructor, and retail zeroes mPlanetKeys between the grid lists and the gameplay marker windows.
+struct cPlanetKeyVector : public eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> {
+    cPlanetKeyVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+};
+class cGameEditInputStrategyFields : public SP::cInputStrategy, public EA::Messaging::IHandlerRC,
+                                     public EA::UTFWin::IWinProc, public EA::RefCountVTemplate<int> {
+public:
+    cGameEditInputStrategyFields();                                                          // 0x00d1bb60
+    virtual ~cGameEditInputStrategyFields();
 
-    // Provisional base/subobject vtables, then the final cGameEditInputStrategy ones.
-    IMessageHandler::SetVtable((void*)0x13eb384);
-    mpVtable40 = (void*)0x14426a0;
-    mpVtable44 = (void*)0x13ec458;
-    mField48 = 0;
-    cInputStrategyBaseForConstruction::SetVtable((void*)0x1479e0c);
-    IMessageHandler::SetVtable((void*)0x1479dfc);
-    mpVtable40 = (void*)0x1479de0;
-    mpVtable44 = (void*)0x1479dd0;
+    EA::AutoRefCount<SP::cSpatialObject> mpSelectedObject;                     // +0x4c
+    EA::AutoRefCount<SP::cSpatialObject> mpHoverObject;                        // +0x50
+    SP::cRotationRing* mpSelectedObjectManipulator;                            // +0x54
+    SP::cGonzagoTimer mHoverTimer;                                             // +0x58
+    EA::AutoRefCount<EA::UTFWinControls::IWinTextEdit> mLevelNameTextEdit;     // +0x78
+    EA::AutoRefCount<EA::UTFWinControls::IWinTextEdit> mPlanetNameTextEdit;    // +0x7c
+    EA::AutoRefCount<EA::UTFWin::IWindow> mLoadDialogWindow;                   // +0x80
+    EA::AutoRefCount<EA::UTFWin::IWindow> mLoadPlanetDialogWindow;             // +0x84
+    EA::AutoRefCount<EA::UTFWinControls::IWinGrid> mGridFileList;              // +0x88
+    EA::AutoRefCount<EA::UTFWinControls::IWinGrid> mPlanetGridFileList;        // +0x8c
+    cPlanetKeyVector mPlanetKeys;                                              // +0x90
+    EA::AutoRefCount<EA::UTFWin::IWindow> mGameplayMarkerRoot;                 // +0xa4
+    EA::AutoRefCount<EA::UTFWin::IWindow> mGameplayMarkerArea;                 // +0xa8
+    EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar> mGameplayMarkerScrollbar; // +0xac
+    EA::AutoRefCount<EA::UTFWinControls::IWinComboBox> mpVisibilityCombo;      // +0xb0
+    EA::AutoRefCount<EA::UTFWin::IWindow> mRuleOptions;                        // +0xb4
+    EA::AutoRefCount<EA::UTFWinControls::IWinComboBox> mRuleOptionsList;       // +0xb8
+    EA::AutoRefCount<EA::UTFWin::IWindow> mTemplateOptions;                    // +0xbc
+    EA::AutoRefCount<EA::UTFWinControls::IWinComboBox> mTemplateOptionsList;   // +0xc0
+    cSPVector3 mRotationAnchor;                                                // +0xc4
+    cSPQuaternion mAnchorQuaternion;                                           // +0xd0
+    cSPUILayout mLayout;                                                       // +0xe0
+    EA::ResourceMan::Key mPlanetKey;                                           // +0xf8
+    EA::Messaging::AutoHandler mAutoHandler;                                   // +0x104
+};
 
-    mpSelectedObject.mpObject = 0;
-    mpField50 = 0;
-    mField54 = 0;
-    mSubobject58.Construct();
-
-    mpField78 = 0;
-    mpField7c = 0;
-    mpField80 = 0;
-    mpField84 = 0;
-    mpField88 = 0;
-    mpField8c = 0;
-    mpField90 = 0;
-    mpField94 = 0;
-    mpField98 = 0;
-
-    mGameplayMarkerRoot = 0;
-    mGameplayMarkerArea = 0;
-    mGameplayMarkerScrollbar = 0;
-    padb0 = 0;
-    mRuleOptionsList = 0;
-    mTemplateOptions = 0;
-    mTemplateOptionsList = 0;
-    mPlanetNameEdit = 0;
-
-    mLayout.Construct();
-    mTransitionHandle = 0;
-    mTransition108 = 0;
-    mTransition10c = 0;
-    mTransition110 = 0;
-    mTransition114 = 0;
-    return this;
+// @ 0x00d1bb60
+cGameEditInputStrategyFields::cGameEditInputStrategyFields()
+    : EA::RefCountVTemplate<int>(0), mpSelectedObjectManipulator(0)
+{
 }
 
 // @ 0x00d1bcc0

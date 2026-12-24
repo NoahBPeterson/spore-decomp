@@ -17,15 +17,26 @@ extern void* gVertexShaderOut;                             // 0x0162A218
 #include <intrin.h>
 #include <math.h>
 extern "C" void* const kRefCountBaseVtbl[];
-struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+struct IDirect3DDevice9;
+// The vtable slots of IDirect3DDevice9 used here (d3d9.h clashes with the generated D3D enum headers).
+struct IDirect3DDevice9Vtbl {
+    void* mOtherMethods0[91];
+    long (__stdcall* CreateVertexShader)(IDirect3DDevice9* device, const void* code, void** shader);   // +0x16C
+    void* mOtherMethods1[14];
+    long (__stdcall* CreatePixelShader)(IDirect3DDevice9* device, const void* code, void** shader);    // +0x1A8
+};
+struct IDirect3DDevice9 {
+    IDirect3DDevice9Vtbl* lpVtbl;
+};
+extern IDirect3DDevice9* g_d3dDevice;
 void * BuildStateLookupShader(unsigned int);
 
 // ---- items of slice s00712e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct ID3DXBufferLite {
-    virtual void QueryInterface();
-    virtual void AddRef();
-    virtual void Release();                // +8
-    virtual void* GetBufferPointer();      // +0xC
+struct ID3DXBuffer {
+    virtual long __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;       // +8
+    virtual void* __stdcall GetBufferPointer() = 0;      // +0xC
 };
 extern void* gVertexShaderOut;                             // 0x0162A218
 extern uint32_t g_spPSShader;                              // 0x0162A21C
@@ -33,9 +44,9 @@ const char* __stdcall D3DXGetVertexShaderProfile(void* dev);  // 0x011E1FE0
 const char* __stdcall D3DXGetPixelShaderProfile(void* dev);   // 0x011E1FDA
 int __stdcall D3DXCompileShader(const char* src, uint32_t len, const void* defines,
                                 const void* include, const char* fn, const char* profile,
-                                uint32_t flags, ID3DXBufferLite** shader,
-                                ID3DXBufferLite** errors, void** constants);   // 0x011E1FD4
-static const char* const kVertexShaderSource =
+                                uint32_t flags, ID3DXBuffer** shader,
+                                ID3DXBuffer** errors, void** constants);   // 0x011E1FD4
+static char kVertexShaderSource[] =
     "float4x4 clipSpaceMatrix : register(c0);float4   frameTime       : register(c4);"
     "struct tVertexIn{    float3 position   : POSITION0;};"
     "struct tVertexOut{    float4 clipPosition  : POSITION;    float4 color         : COLOR0;};"
@@ -43,9 +54,8 @@ static const char* const kVertexShaderSource =
     "float4 hPos = float4(vertIn.position, 1);    "
     "vertOut.clipPosition = mul(hPos, clipSpaceMatrix);    "
     "vertOut.color = float4(frac(frameTime[0]), 0, 0, 1);    return vertOut;}";
-static const char* const kPixelShaderSource =
+static char kPixelShaderSource[] =
     "struct tFrag{    float4 color : COLOR0;};tFrag main(tFrag fragIn){    return fragIn;}";
-typedef int(__stdcall* CreateShaderFn)(void* dev, const void* code, void** out);
 // ---- items of slice s00712e10 end
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -85,43 +95,42 @@ struct AdapterBaseView_713fd0 : ADI0_713fd0, ADI1_713fd0 {
 extern "C" char g_spIndexObj;                               // 0x162A2E8
 extern char g_spAdapterObj;                             // 0x162A3A0
 void* g_spDispatchCallback = 0;                      // 0x162A2FC
-bool __cdecl CompileVertexAndPixelShaders();            // 0x713CB0
+int __cdecl CompileVertexAndPixelShaders();             // 0x713CB0
 // ---- items of slice s00713e40 end
 
 // @ 0x00713cb0
-bool __cdecl CompileVertexAndPixelShaders()
+int __cdecl CompileVertexAndPixelShaders()
 {
-    ID3DXBufferLite* shader;
-    ID3DXBufferLite* errors;
+    ID3DXBuffer* shader;
+    ID3DXBuffer* errors;
 
-    const char* profile = D3DXGetVertexShaderProfile(((void**)g_d3dDevice));
+    const char* profile = D3DXGetVertexShaderProfile(g_d3dDevice);
     int hr = D3DXCompileShader(kVertexShaderSource, (uint32_t)strlen(kVertexShaderSource), 0, 0,
                                "main", profile, 0, &shader, &errors, 0);
     if (errors)
         errors->Release();
     if (hr >= 0) {
-        CreateShaderFn create = (CreateShaderFn)(*(void***)((void**)g_d3dDevice))[0x16c / 4];
-        hr = create(((void**)g_d3dDevice), shader->GetBufferPointer(), &gVertexShaderOut);
+        hr = g_d3dDevice->lpVtbl->CreateVertexShader(g_d3dDevice, shader->GetBufferPointer(), &gVertexShaderOut);
         if (shader)
             shader->Release();
         if (hr < 0)
-            return false;
+            return 0;
     }
 
-    profile = D3DXGetPixelShaderProfile(((void**)g_d3dDevice));
+    profile = D3DXGetPixelShaderProfile(g_d3dDevice);
     hr = D3DXCompileShader(kPixelShaderSource, (uint32_t)strlen(kPixelShaderSource), 0, 0,
                            "main", profile, 0, &shader, &errors, 0);
     if (errors)
         errors->Release();
     if (hr >= 0) {
-        CreateShaderFn create = (CreateShaderFn)(*(void***)((void**)g_d3dDevice))[0x1a8 / 4];
-        hr = create(((void**)g_d3dDevice), shader->GetBufferPointer(), reinterpret_cast<void**>(&g_spPSShader));
+        hr = g_d3dDevice->lpVtbl->CreatePixelShader(g_d3dDevice, shader->GetBufferPointer(),
+                                                reinterpret_cast<void**>(&g_spPSShader));
         if (shader)
             shader->Release();
         if (hr < 0)
-            return false;
+            return 0;
     }
-    return true;
+    return 1;
 }
 
 // @ 0x00713e20

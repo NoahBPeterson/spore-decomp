@@ -437,38 +437,57 @@ void cString12::Assign_01064d80(const void* begin, const void* end)
     *p = 0;
 }
 
+// EASTL basic_string<char16_t>::append(pBegin, pEnd) and the helpers it inlines.
+inline const uint32_t& StringMaxAlt_01064df0(const uint32_t& a, const uint32_t& b)
+{
+    return a < b ? b : a;
+}
+inline uint32_t StringNewCapacity_01064df0(uint32_t current)
+{
+    return (current > 8) ? (2 * current) : 8;
+}
+inline uint16_t* StringAllocate_01064df0(uint32_t n)
+{
+    return 0;
+}
+inline uint16_t* StringCopy_01064df0(const uint16_t* pSource, const uint16_t* pSourceEnd, uint16_t* pDestination)
+{
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(*pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+
 // @ 0x01064df0
 cString12* cString12::InsertRange_01064df0(const void* begin, const void* end)
 {
-    if (begin != end)
+    const uint16_t* pBegin = (const uint16_t*)begin;
+    const uint16_t* pEnd = (const uint16_t*)end;
+
+    if (pBegin != pEnd)
     {
-        char* b = (char*)begin;
-        char* e = (char*)end;
-        char* src = (char*)mpBegin;
-        int added = ((int)e - (int)b) >> 1;
-        unsigned capLeft = (unsigned)(((int)mpCap - (int)src) >> 1) - 1;
-        unsigned need = (unsigned)(((int)mpEnd - (int)src) >> 1) + (unsigned)added;
+        const uint32_t nOldSize = (uint32_t)((uint16_t*)mpEnd - (uint16_t*)mpBegin);
+        const uint32_t n = (uint32_t)(pEnd - pBegin);
+        const uint32_t nCapacity = (uint32_t)(((uint16_t*)mpCap - (uint16_t*)mpBegin) - 1);
 
-        if (capLeft < need)
+        if ((nOldSize + n) > nCapacity)
         {
-            unsigned newCap = (capLeft < 9) ? 8u : capLeft * 2;
-            unsigned finalCap = (newCap < need) ? need : newCap;
-            char* tail = (char*)(((int)mpEnd - (int)src) >> 1);
-            memcpy(0, src, (unsigned)(int)tail);
-            memcpy(tail, b, (unsigned)(added * 2));
-            char* endPos = tail + added * 2;
-            *(uint16_t*)endPos = 0;
-            mpBegin = 0;
-            mpEnd = endPos;
-            mpCap = (void*)(finalCap * 2 + 2);
-            return this;
-        }
+            const uint32_t& nLength = StringMaxAlt_01064df0(StringNewCapacity_01064df0(nCapacity), nOldSize + n);
 
-        memcpy((char*)mpEnd + 2, b + 2,
-                       (unsigned)(((int)e - ((int)b + 2)) >> 1) * 2);
-        *(uint16_t*)((char*)mpEnd + added * 2) = 0;
-        *(uint16_t*)mpEnd = *(uint16_t*)b;
-        mpEnd = (char*)mpEnd + added * 2;
+            uint16_t* pNewBegin = StringAllocate_01064df0(nLength + 1);
+            uint16_t* pNewEnd = StringCopy_01064df0((uint16_t*)mpBegin, (uint16_t*)mpEnd, pNewBegin);
+            pNewEnd = StringCopy_01064df0(pBegin, pEnd, pNewEnd);
+            *pNewEnd = 0;
+
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCap = pNewBegin + (nLength + 1);
+        }
+        else
+        {
+            StringCopy_01064df0(pBegin + 1, pEnd, (uint16_t*)mpEnd + 1);
+            ((uint16_t*)mpEnd)[n] = 0;
+            *(uint16_t*)mpEnd = *pBegin;
+            mpEnd = (uint16_t*)mpEnd + n;
+        }
     }
     return this;
 }

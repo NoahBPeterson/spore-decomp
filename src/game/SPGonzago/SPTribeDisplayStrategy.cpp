@@ -4321,9 +4321,48 @@ struct cCam_s00cc_dc30 {
     float* FUN_00b10200();                    // 0x00b10200
 };
 struct tLocal3_s00cc_dc30 { int a, b, c; };
-struct cNounMgr_s00cc_dc30 { void* SetGameDataOwner2(); };        // 0x00bfc5f0
 struct cTribe_s00cc_dc30 {
-    u8 pad00[0xa4];
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
     virtual void* v0a4();                     // +0xa4
 };
 struct cSphere_s00cc_dc30 {
@@ -4332,6 +4371,7 @@ struct cSphere_s00cc_dc30 {
     float mB;                                 // +0x10f4
 };
 struct cTerrainEditor_s00cc_dc30 { cSphere_s00cc_dc30* GetCurrentTerrainSphere(); };  // 0x00f67d90
+inline const float& Min_s00cc_dc30(const float& a, const float& b) { return b < a ? b : a; }
 void VerbTray_Update(float f);                // 0x00d4a930
 void* GetCameraCtl();                         // 0x00b3d280
 
@@ -4342,26 +4382,22 @@ void cTribeDisplayStrategy_s00cc_d050::DrawLayer(void* p2, unsigned p3, unsigned
     VerbTray_Update(f * 0.0001f);
 
     cCam_s00cc_dc30* cam = (cCam_s00cc_dc30*)GetCameraCtl();
-    if (cam != 0 && m70 != 0) {
-        tLocal3_s00cc_dc30 local_c;
-        void* a = cam->FUN_00b13900(&local_c);
-        float* b = cam->FUN_00b10200();
-        m70->FUN_00e0c490(b, a);
+    if (cam != 0) {
+        c70Obj* effects = m70;
+        if (effects != 0) {
+            tLocal3_s00cc_dc30 local_c;
+            effects->FUN_00e0c490(cam->FUN_00b10200(), cam->FUN_00b13900(&local_c));
+        }
     }
 
-    cNounMgr_s00cc_dc30* nm = (cNounMgr_s00cc_dc30*)NounManager_s00cc_d050();
-    cTribe_s00cc_dc30* tribe = (cTribe_s00cc_dc30*)nm->SetGameDataOwner2();
+    cTribe_s00cc_dc30* tribe = (cTribe_s00cc_dc30*)((SP::cGameNounManager*)NounManager_s00cc_d050())->GetPlayerTribe();
     if (tribe != 0) {
         cTerrainEditor_s00cc_dc30* te = (cTerrainEditor_s00cc_dc30*)NounManager_s00cc_d050();
         cSphere_s00cc_dc30* s = te->GetCurrentTerrainSphere();
-        float* q = &s->mA;
-        if (s->mA > s->mB)
-            q = &s->mB;
-        float ratio = *q / s->mB;
-        if (mb0 != 0) {
-            void* v = tribe->v0a4();
-            mb0->Update(ratio, v);
-        }
+        float ratio = Min_s00cc_dc30(s->mA, s->mB) / s->mB;
+        cProgressBar* bar = mb0;
+        if (bar != 0)
+            bar->Update(ratio, tribe->v0a4());
         FUN_00ccc640();
         FUN_00ccd3a0();
         FUN_00cc9890();
