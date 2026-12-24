@@ -6079,16 +6079,17 @@ int cTribeModeStrategy::F_cd5750()
 {
     void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     if (!tribe)
-        return 0;
+        return false;
     float f = gTokenValue;
     if (mb_3a3) {
         unsigned char noKey = TerrainNotHasKey();
         if (!noKey) {
-            if ((int)f <= ((int(__thiscall*)(void*))(*(void***)tribe)[0xa4 / 4])(tribe)) {
+            int required = SseTruncToInt(f);
+            if (((int(__thiscall*)(void*))(*(void***)tribe)[0xa4 / 4])(tribe) >= required) {
                 uint32_t pop = ((cTribe*)tribe)->GetAdultPopulation();
                 uint32_t max = ((cTribe*)tribe)->GetMaxPopulation();
                 if (pop < max)
-                    return 1;
+                    return true;
             }
         }
     }

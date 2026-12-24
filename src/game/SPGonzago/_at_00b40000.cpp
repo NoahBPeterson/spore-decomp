@@ -6550,7 +6550,8 @@ void __fastcall FUN_00b4c170(void* self, int /*edx*/, int mode)
     case 0x01654c00:
     case 0x01654c04:
     case 0x01654c05:
-    case 0x01654c06:
+        sim->mMode = 2;
+        break;
     default:
         sim->mMode = 2;
         break;
@@ -8229,8 +8230,10 @@ void __cdecl PairCleanup(void* key, void* value)
     if (!value)
         return;
     if (key) {
+        __declspec(align(16)) hkVector4 bounds[2];
         Aabb box;
-        __declspec(align(16)) hkVector4 lo, hi;
+        hkVector4& lo = bounds[0];
+        hkVector4& hi = bounds[1];
         ((Loco_s00b4_ed50*)key)->GetAabb(&box);
         const float margin = kAabbMargin;
         box.v[0] = box.v[0] - margin;

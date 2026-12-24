@@ -1478,6 +1478,13 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
 }
 }  // namespace civroll
 
+namespace civroll {
+struct FeedbackItem { uint32_t key; FeedbackEvent event; };
+struct FeedbackResult { FeedbackNode* node; bool inserted; };
+struct FeedbackFlag { bool replace; };
+struct FeedbackInsert { void FUN_00e2c200(FeedbackResult*, const FeedbackItem*, FeedbackFlag); };
+}
+
 // @ 0x00e2c840
 namespace civroll {
 bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
@@ -1486,31 +1493,33 @@ bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
     if (!(page > 0))
         page = 1;
 
-    FeedbackNode* node;
-    mMap.Find(&node, &key);
+    FeedbackResult result;
+    mMap.Find(&result.node, &key);
+    const uint32_t id = key;
+    FeedbackNode* node = result.node;
     if ((void*)node == (void*)&mMap.mpAnchor)
     {
-        FeedbackEvent value;
-        value.mField00 = 0;
-        value.mField04 = 0;
-        value.mField08 = 0;
-        value.mField0c = 0;
-        value.mField08 = (int)key;
-        const uint32_t maskedKey = key & 0xffffff00u;
-        mMap.Insert(&node, &value, maskedKey);
-        if (key != (uint32_t)mField9c)
-            node->mValue.mField08 = ++mCounter94;
-        else
-            node->mValue.mField08 = 0;
+        FeedbackItem value;
+        value.event.mField00 = 0;
+        value.event.mField04 = 0;
+        value.event.mField08 = 0;
+        value.event.mField0c = 0;
+        FeedbackFlag& flag = *(FeedbackFlag*)&key;
+        flag.replace = false;
+        value.key = id;
+        ((FeedbackInsert*)&mMap)->FUN_00e2c200(&result, &value, flag);
+        node = result.node;
+        int index = id != (uint32_t)mField9c ? ++mCounter94 : 0;
+        node->mValue.mField08 = index;
     }
 
     node->mValue.mField04 = page;
     node->mValue.mField0c = b;
     node->mValue.mField00 = a;
 
-    if (key == (uint32_t)mField9c &&
+    if (id == (uint32_t)mField9c &&
         (node->mValue.mField08 > 0 || mField98 != b))
-        ((cSPUIRolloverCivCityHall*)this)->SetPrimaryPopulationGroupId(key);
+        ((cSPUIRolloverCivCityHall*)this)->SetPrimaryPopulationGroupId(id);
     return true;
 }
 }  // namespace civroll
@@ -1638,17 +1647,31 @@ bool cSPUIRolloverCivRelationship::Init()
 // @ 0x00e2cce0
 cRelationshipValues& cRelationshipValues::Read(uint32_t nFrom, uint32_t nTo)
 {
-    Reset();
+    struct Node {
+        Node* left;
+        Node* right;
+        Node* parent;
+        unsigned char color;
+    };
+    Node* anchor = (Node*)m_pad004;
+    anchor->right = 0;
+    anchor->parent = 0;
+    *(unsigned*)&anchor->color = 0;
+    anchor->left = anchor;
+    ((Node**)this)[2] = anchor;
+    ((Node**)this)[3] = 0;
+    *(uint8_t*)&m_nSize = 0;
+    ((unsigned*)this)[5] = 0;
 
     cEventVector* pEvents = (cEventVector*)GetRelationshipEvents();
     for (uint32_t* pEvent = pEvents->m_pBegin; pEvent != pEvents->m_pEnd; ++pEvent) {
         uint32_t nEvent = *pEvent;
         float fValue;
-        if (nFrom == nTo)
-            fValue = 0.0f;
+        if (nFrom != nTo)
+            fValue = ((cRelationshipManager_s00e2_cb00*)SP::RelationshipManager())->CalculateRelationshipEvent(nFrom, nTo, nEvent);
         else
-            fValue = RelationshipManager_s00e2_cb00()->CalculateRelationshipEvent(nFrom, nTo, nEvent);
-        *((IntMap*)this)->GetOrInsert((int const*)nEvent) = fValue;
+            fValue = 0.0f;
+        *((RelMap*)this)->Find(&nEvent) = fValue;
     }
     return *this;
 }
@@ -1845,38 +1868,48 @@ void RelationshipPartialSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pM
 }
 
 // @ 0x00e2d520
-void RelationshipIntrosortLoop(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast, int32_t nDepthLimit)
+void RelationshipIntrosortLoop(uint32_t* pFirst, uint32_t* pLast, int32_t nDepthLimit, RelMap less)
 {
+    uint32_t* RelationshipMedianOfThree(uint32_t*, uint32_t*, uint32_t*, RelMap); // 0x00e2ced0
+    uint32_t* RelationshipPartition(uint32_t*, uint32_t*, uint32_t, RelMap); // 0x00e2d0a0
+    void RelationshipPartialSort(uint32_t*, uint32_t*, uint32_t*, RelMap); // 0x00e2d430
+
     while ((int32_t)(pLast - pFirst) > 0x1c && nDepthLimit > 0) {
-        uint32_t* pMiddle = pFirst + (pLast - pFirst) / 2;
-        uint32_t* pMedian = RelationshipMedianOfThree(less, pFirst, pMiddle, pLast - 1);
-        uint32_t nPivot = *pMedian;
-        uint32_t* pCut = RelationshipPartition(less, pFirst, pLast, nPivot);
-        --nDepthLimit;
-        RelationshipIntrosortLoop(less, pCut, pLast, nDepthLimit);
+        uint32_t* pCut = RelationshipPartition(pFirst, pLast,
+            *RelationshipMedianOfThree(pFirst, pFirst + (pLast - pFirst) / 2, pLast - 1, less), less);
+        RelationshipIntrosortLoop(pCut, pLast, --nDepthLimit, less);
         pLast = pCut;
     }
     if (nDepthLimit == 0)
-        RelationshipPartialSort(less, pFirst, pLast, pLast);
+        RelationshipPartialSort(pFirst, pLast, pLast, less);
 }
 
 // @ 0x00e2d5f0
-extern "C" void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast) throw(...)
+void SortEvents(uint32_t* pFirst, uint32_t* pLast, RelMap less)
 {
+    void RelationshipInsertionSort(uint32_t*, uint32_t*, RelMap); // 0x00e2cd70
+    void RelationshipInsertionSortTail(uint32_t*, uint32_t*, RelMap); // 0x00e2ce30
+
     if (pFirst == pLast)
         return;
 
+    struct Depth {
+        static __forceinline int32_t Limit(int32_t length) {
+            int32_t depth = 0;
+            while (length) {
+                length >>= 1;
+                ++depth;
+            }
+            return depth * 2 - 2;
+        }
+    };
+    RelationshipIntrosortLoop(pFirst, pLast, Depth::Limit(pLast - pFirst), less);
     int32_t nLength = (int32_t)(pLast - pFirst);
-    int32_t nDepth = 0;
-    for (int32_t nRemaining = nLength; nRemaining != 0; nRemaining >>= 1)
-        ++nDepth;
-
-    RelationshipIntrosortLoop(less, pFirst, pLast, nDepth * 2 - 2);
     if (nLength > 0x1c) {
-        RelationshipInsertionSort(less, pFirst, pFirst + 0x1c);
-        RelationshipInsertionSortTail(less, pFirst + 0x1c, pLast);
+        RelationshipInsertionSort(pFirst, pFirst + 0x1c, less);
+        RelationshipInsertionSortTail(pFirst + 0x1c, pLast, less);
     } else {
-        RelationshipInsertionSort(less, pFirst, pLast);
+        RelationshipInsertionSort(pFirst, pLast, less);
     }
 }
 

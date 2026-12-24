@@ -6705,6 +6705,12 @@ void __fastcall FUN_00d57ef0(CityVis* self, void* /*edx*/, void* arg)
   }
 }
 
+struct CityTaskTarget {
+    void FUN_00c12310(u32, int, int);
+    void FUN_00c1c1d0(int, void*);
+};
+struct CityHallSource { void* FUN_00bd9b40(); };
+
 // @ 0x00d57f80
 void __fastcall FUN_00d57f80(void* self, void* /*edx*/, void* arg)
 {
@@ -6712,29 +6718,33 @@ void __fastcall FUN_00d57f80(void* self, void* /*edx*/, void* arg)
   char* lst = (char*)arg;
   int n = (*(int*)(lst + 0xc) - *(int*)(lst + 8)) >> 2;
   for (int i = 0; i < n; ++i) {
-    void** slot = (void**)(*(int*)(lst + 8) + i * 4);
+    int offset = i * 4;
+    void** slot = (void**)(*(int*)(lst + 8) + offset);
+    _ReadWriteBarrier();
     void* o = *slot;
     void* q = o ? (*(void* (__thiscall**)(void*, u32))(*(void***)o + 0xc / 4))(o, 0x4f176642) : 0;
-    if (q == 0) {
-      void* o2 = *(void**)(*(int*)(lst + 8) + i * 4);
+    if (q) {
+      ((Stimuli*)(*(char**)((char*)q + 0xb4c) + 8))->Add(0x800, 0, 3.402823466e38f, 0);
+    } else {
+      slot = (void**)(*(int*)(lst + 8) + offset);
+      _ReadWriteBarrier();
+      void* o2 = *slot;
       if (o2 != 0) {
         void* c = (*(void* (__thiscall**)(void*, u32))(*(void***)o2 + 0xc / 4))(o2, 0xd0036e08);
         if (c != 0) {
-          ((void(__thiscall*)(void*, u32, s32, u32))0x00c12310)(c, 0x2481db0, -1, 0);
+          ((CityTaskTarget*)c)->FUN_00c12310( 0x2481db0, -1, 0);
           void** vc = (void**)(p + 0xaf0);
           void* pi = *vc;
           if (pi != 0 &&
               (*(u8(__thiscall**)(void*))(*(void***)pi + 0x2c / 4))(pi) == 0) {
-            void* hall = (void*)((void*(__thiscall*)(void*))0x00bd9b40)(pi);
+            void* hall = ((CityHallSource*)*vc)->FUN_00bd9b40();
             float f = 2.0f;
             float g = 1.0f;
             void* pt = (*(void* (__thiscall**)(void*, float, float))(*(void***)hall + 0x8c / 4))(hall, g, f);
-            ((void(__thiscall*)(void*, int, void*, float, float))0x00c1c1d0)(c, 2, pt, g, f);
+            ((CityTaskTarget*)c)->FUN_00c1c1d0(2, pt);
           }
         }
       }
-    } else {
-      ((Stimuli*)(*(char**)((char*)q + 0xb4c) + 8))->Add(0x800, 0, 3.402823466e38f, 0);
     }
   }
 }
@@ -6933,16 +6943,15 @@ void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, 
   float dot = pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2];
   if (dot > 0.0f) {
     float* o = (float*)(*(float*(__thiscall**)(void*))(*(void***)obj + 0x2c / 4))(obj);
-    float dz = pos[2] - o[2];
     float dx = pos[0] - o[0];
     float dy = pos[1] - o[1];
-    float d2 = dz * dz + dy * dy + dx * dx;
+    float dz = pos[2] - o[2];
+    float dir[3];
+    dir[0] = dx; dir[1] = dy; dir[2] = dz;
+    float d2 = dx * dx + dy * dy + dz * dz;
     if (d2 > 0.0f) {
-      float dir[3];
-      dir[0] = dx; dir[1] = dy; dir[2] = dz;
-      float* o2 = (float*)(*(float*(__thiscall**)(void*, float*))(*(void***)obj + 0x2c / 4))(obj, dir);
-      void* pm = FUN_00b3d350();
-      ((ThisCall*)pm)->FUN_00b7f250(out, o2, dir);
+      ((ThisCall*)FUN_00b3d350())->FUN_00b7f250(out,
+          (*(float*(__thiscall**)(void*))(*(void***)obj + 0x2c / 4))(obj), dir);
       return (void**)out;
     }
   }
@@ -8191,12 +8200,11 @@ int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue)
 {
     RefPtr* first = vec->mpBegin;
     RefPtr* last = vec->mpEnd;
-    RefCounted* target = pValue->mpObject;
     if (first != last)
     {
         do
         {
-            if (first->mpObject == target)
+            if (first->mpObject == pValue->mpObject)
                 break;
             ++first;
         } while (first != last);
@@ -8207,18 +8215,25 @@ int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue)
     {
         do
         {
-            if (first->mpObject != pValue->mpObject)
-                *newEnd++ = *first;
+            RefCounted* next = first->mpObject;
+            if (next != pValue->mpObject) {
+                RefPtr* dest = newEnd++;
+                RefCounted* old = dest->mpObject;
+                if (next != old) {
+                    if (next)
+                        next->AddRef();
+                    dest->mpObject = next;
+                    if (old)
+                        old->Release();
+                }
+            }
             ++first;
         } while (first != last);
-
-        if (newEnd != last)
-        {
-            vec->erase(newEnd, last);
-            return (int)(last - newEnd);
-        }
     }
-    return 0;
+    if (newEnd == last)
+        return 0;
+    vec->erase(newEnd, last);
+    return (int)(last - newEnd);
 }
 
   // holds a Vector3 (memberwise copy)

@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/_at_00b30000.cpp  ?Drive@HashHolder@@QAEXI@Z  00b36bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
