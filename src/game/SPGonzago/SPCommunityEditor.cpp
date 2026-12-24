@@ -7007,25 +7007,26 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   }
 }
 
+static inline cSPVector3 SnapPointToPlanetIfNecessary(cSPVector3 position, Any* object)
+{
+  cSPVector3 out;
+  if (object && VCALL1(void*, unsigned, object, 0xb8, 0x436f315)) {
+    out.x = position.x;
+    out.y = position.y;
+    out.z = position.z;
+  } else {
+    PlanetModel_s00d0_fcc0()->DirectionToSurfacePosition(&out, &position);
+  }
+  return out;
+}
+
 // @ 0x00d10720
 void CE_s00d0_fcc0::HandleSwapObject()
 {
   if (swapObject == 0)
     return;
-  Vector3& p = actionCircle->mSlots[curSlotIndex].mPos;
-  Vector3 pos;
-  pos.x = p.x;
-  pos.y = p.y;
-  pos.z = p.z;
-  Vector3 out;
-  if (VCALL1(void*, unsigned, swapObject, 0xb8, 0x436f315)) {
-    out.x = pos.x;
-    out.y = pos.y;
-    out.z = pos.z;
-  } else {
-    PlanetModel_s00d0_fcc0()->DirectionToSurfacePosition(&out, &pos);
-  }
-  *swapMap.FindOrAdd(swapObject) = out;
+  int index = curSlotIndex;
+  *swapMap.FindOrAdd(swapObject) = SnapPointToPlanetIfNecessary(actionCircle->mSlots[index].mPos, swapObject);
   actionCircle->mSlots[curSlotIndex].Reserve(
       (cGameData*)(swapObject ? VCALL1(void*, unsigned, swapObject, 0xb8, 0x17f243b) : 0));
   swapObject = 0;

@@ -16,3 +16,7 @@
 ../src/game/SPGonzago/SPOrnament.cpp  @FUN_00c8deb0@8  00c8deb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  @FUN_00c8df60@8  00c8df60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnament.cpp  ?FUN_01339a30@@YAXXZ  01339a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?SetNextDestructedState@cInteractiveOrnament@SP@@QAE_NXZ  00c40200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ??0cInteractiveOrnament@SP@@QAE@XZ  00c404c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?SetLifetime@cInteractiveOrnament@SP@@QAEXM_N@Z  00c40830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnament.cpp  ?Update@cInteractiveOrnament@SP@@QAEXI@Z  00c408f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

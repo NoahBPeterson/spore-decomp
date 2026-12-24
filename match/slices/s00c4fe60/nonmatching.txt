@@ -1,4 +1,3 @@
 00c50300 311 complete: cSPMissionEradicate::GetClosestDiseasedAnimal herd walk; not byte-exact (frame/loop shape) flags /O2 /MD /Gy /EHsc /TP
 00c50600 281 complete: cSPMissionEradicate::OnPlanetActivate; not byte-exact (frame/inline schedule) flags /O2 /MD /Gy /EHsc /TP
 00c50740 468 complete: cSPMissionEradicate::HandleMessage dispatch; not byte-exact (frame/EH layout) flags /O2 /MD /Gy /EHsc /TP
-00c50d20 190 complete: find visited-city record within 100 units; not byte-exact (reg/schedule) flags /O2 /MD /Gy /EHsc /TP

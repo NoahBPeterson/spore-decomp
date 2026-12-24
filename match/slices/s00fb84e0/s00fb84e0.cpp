@@ -192,21 +192,28 @@ void BuildPaintTexture(void* p1, void* p2, void* p3, void* p4,
 
 // =============================================================== colour ramp
 
+// the two factors of the ramp's range, read out of the document
+struct PlanetRampSource {
+    u8    pad00[0x38];
+    float mScale;         // +0x38
+    float mRatio;         // +0x3c
+    float GetTop() const { return mScale; }
+    float GetBase() const { return mRatio * mScale; }
+    float GetBaseR() const { return mScale * mRatio; }
+};
+
+template <typename T> inline const T& min_of(const T& a, const T& b) { return a < b ? a : b; }
+template <typename T> inline const T& max_of(const T& a, const T& b) { return a > b ? a : b; }
+
 // @ 0x00fb8830
 float PlanetColor::SampleRampScaled(float t, float scale)
 {
-    void* o = *(void**)((u8*)this + 4);
-    float f1 = *(float*)((u8*)o + 0x38);
-    float f2 = *(float*)((u8*)o + 0x3c);
-    float fm = f1 * f2;
-    float x = (((1.0f - (f1 + fm) / (f1 * 2.0f)) * this->f124 + this->f120)
-               / (f1 - fm)) * (t - fm) * scale;
-    if (x > 0.0f) {
-        if (x < 1.0f)
-            return x;
-        return 1.0f;
-    }
-    return 0.0f;
+    const PlanetRampSource* source = static_cast<const PlanetRampSource*>(mpDoc);
+    const float& top = source->mScale;
+    const float base = source->mRatio * source->mScale;
+    t = ((1.0f - (top + base) / (top * 2.0f)) * f124 + f120) / (top - base) * (t - base) * scale;
+    const float lo = 0.0f, hi = 1.0f;
+    return min_of(max_of(t, lo), hi);
 }
 
 extern "C" float g_15b15c0, g_16d66f4, g_15b15bc, g_16d66f0, g_15b15b8, g_15b15b4, g_15b15b0, g_15b15ac, g_15b15a8, g_15b15a4, g_15b15a0, g_15b159c;

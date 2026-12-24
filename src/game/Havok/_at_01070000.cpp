@@ -1472,116 +1472,111 @@ hkPoolMemory_s0107::hkPoolMemory_s0107()
 // Pops one block from size class `row`, refilling the row from a fresh 0x2040-byte page when its free list is empty.
 __forceinline void* hkPoolMemory_s0107::_allocateFromRow(int row)
 {
-	m_rowCounts[row] = m_rowCounts[row] + 1;
-	m_stats.m_inUseBytes = m_stats.m_inUseBytes + m_rowSizes[row];
+	m_rowCounts[row]++;
+	m_stats.m_inUseBytes += m_rowSizes[row];
 	void** head = (void**)m_freeLists[row];
-	void* result;
 	if (head != 0)
 	{
 		m_freeLists[row] = *head;
-		result = head;
+		return head;
+	}
+	const int sz = m_rowSizes[row];
+	if (row < 0xd)
+	{
+		int off = sz;
+		if (m_pageCur + sz > m_pageEnd)
+		{
+			hkUint8_s0107* page = (hkUint8_s0107*)_aligned_malloc(0x2040, 0x40);
+			*(hkUint8_s0107**)page = m_pageList;
+			m_pageList = page;
+			m_pageStart = page + 0x40;
+			m_pageCur = m_pageStart;
+			m_pageEnd = m_pageCur + 0x2000;
+			m_stats.m_numPages++;
+		}
+		void* result = m_pageCur;
+		m_pageCur += sz;
+		const int saved = m_rowCounts[row];
+		for (hkUint8_s0107* p = m_pageCur; off < 0x100 && p + sz < m_pageEnd; p = m_pageCur)
+		{
+			m_rowCounts[row]--;
+			*(void**)p = m_freeLists[row];
+			m_freeLists[row] = p;
+			m_pageCur += sz;
+			off += sz;
+		}
+		m_rowCounts[row] = saved;
+		return result;
 	}
 	else
 	{
-		int sz = m_rowSizes[row];
-		if (row < 0xd)
+		hkUint8_s0107* page = (hkUint8_s0107*)_aligned_malloc(0x2040, 0x40);
+		if (m_pageList != 0)
 		{
-			int off = sz;
-			if ((hkUlong_s0107)(m_pageCur + sz) > (hkUlong_s0107)m_pageEnd)
-			{
-				hkUint8_s0107* page = (hkUint8_s0107*)_aligned_malloc(0x2040, 0x40);
-				*(hkUint8_s0107**)page = m_pageList;
-				m_pageList = page;
-				hkUint8_s0107* start = page + 0x40;
-				m_pageStart = start;
-				m_pageCur = start;
-				m_pageEnd = start + 0x2000;
-				m_stats.m_numPages = m_stats.m_numPages + 1;
-			}
-			result = m_pageCur;
-			hkUint8_s0107* p = (hkUint8_s0107*)result + sz;
-			m_pageCur = p;
-			int saved = m_rowCounts[row];
-			while (off < 0x100 && (hkUlong_s0107)(p + sz) < (hkUlong_s0107)m_pageEnd)
-			{
-				m_rowCounts[row] = m_rowCounts[row] - 1;
-				*(void**)p = m_freeLists[row];
-				m_freeLists[row] = p;
-				p = m_pageCur + sz;
-				off += sz;
-				m_pageCur = p;
-			}
-			m_rowCounts[row] = saved;
+			*(hkUint8_s0107**)page = *(hkUint8_s0107**)m_pageList;
+			*(hkUint8_s0107**)m_pageList = page;
 		}
 		else
 		{
-			hkUint8_s0107* page = (hkUint8_s0107*)_aligned_malloc(0x2040, 0x40);
-			if (m_pageList != 0)
-			{
-				*(hkUint8_s0107**)page = *(hkUint8_s0107**)m_pageList;
-				*(hkUint8_s0107**)m_pageList = page;
-			}
-			else
-			{
-				*(hkUint8_s0107**)page = 0;
-				m_pageList = page;
-			}
-			m_stats.m_numPages = m_stats.m_numPages + 1;
-			int saved = m_rowCounts[row];
-			result = page + 0x40;
-			hkUint8_s0107* p = (hkUint8_s0107*)result + sz;
-			if (sz < 0x2000)
-			{
-				int off = (int)(p - (hkUint8_s0107*)result);
-				do
-				{
-					m_rowCounts[row] = m_rowCounts[row] - 1;
-					*(void**)p = m_freeLists[row];
-					m_freeLists[row] = p;
-					off += sz;
-					p += sz;
-				} while (off < 0x2000);
-			}
-			m_rowCounts[row] = saved;
+			*(hkUint8_s0107**)page = 0;
+			m_pageList = page;
 		}
+		m_stats.m_numPages++;
+		const int saved = m_rowCounts[row];
+		hkUint8_s0107* result = page + 0x40;
+		hkUint8_s0107* p = result + sz;
+		for (int off = sz; off < 0x2000; off += sz)
+		{
+			m_rowCounts[row]--;
+			*(void**)p = m_freeLists[row];
+			m_freeLists[row] = p;
+			p += sz;
+		}
+		m_rowCounts[row] = saved;
+		return result;
 	}
-	return result;
 }
+
+// holds the pool's critical section for a scope
+class hkCriticalSectionLock_s0107
+{
+public:
+	hkCriticalSectionLock_s0107(CritSec* section) : m_section(section) { m_section->enter(); }
+	~hkCriticalSectionLock_s0107() { m_section->leave(); }
+private:
+	CritSec* m_section;
+};
 
 // @ 0x0107fbe0
 void* hkPoolMemory_s0107::allocateChunk(int nbytes, int cl)
 {
-	m_lock.enter();
+	hkCriticalSectionLock_s0107 lock(&m_lock);
 	void* result;
-	if (nbytes < 0x2001)
+	if (nbytes <= 0x2000)
 	{
 		int row;
-		if (nbytes < 0x201)
-			row = (int)m_sizeToRow[nbytes];
+		if (nbytes <= 0x200)
+			row = m_sizeToRow[nbytes];
 		else
 			row = m_bigSizeToRow[(nbytes - 1) >> 10];
 		result = _allocateFromRow(row);
 	}
 	else
 	{
-		int total = m_stats.m_bigBlockBytes + nbytes;
-		m_stats.m_numBigBlocks = m_stats.m_numBigBlocks + 1;
-		m_stats.m_bigBlockBytes = total;
-		if (m_stats.m_peakBigBlockBytes < total)
-			m_stats.m_peakBigBlockBytes = total;
-		result = _aligned_malloc(nbytes, 0x40);
+	m_stats.m_numBigBlocks++;
+	m_stats.m_bigBlockBytes += nbytes;
+	if (m_stats.m_bigBlockBytes > m_stats.m_peakBigBlockBytes)
+		m_stats.m_peakBigBlockBytes = m_stats.m_bigBlockBytes;
+	result = _aligned_malloc(nbytes, 0x40);
 	}
-	m_lock.leave();
 	return result;
 }
 
 // @ 0x0107fdd0
 void* hkPoolMemory_s0107::allocateChunkByRow(int row, int cl)
 {
-	m_lock.enter();
-	void* result = _allocateFromRow(row);
-	m_lock.leave();
-	return result;
+	hkCriticalSectionLock_s0107 lock(&m_lock);
+	return _allocateFromRow(row);
 }
 
 // @ 0x0107ff60

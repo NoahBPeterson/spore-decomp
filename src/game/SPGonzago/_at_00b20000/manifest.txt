@@ -81,3 +81,4 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2f7e0@SpaceTool@s00b2e940@@QAEXH@Z  00b2f7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ??1cTerrainDistributeInfo_s00b2afb0@SP@s00b2a8d0@@UAE@XZ  00b2afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?equal_range@DistributionMultiMap@s00b2a8d0@@QAE?AUDistributionRange@2@AB_K@Z  00b2b600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ??1cMarkerSubsystem@port_00b2cc40@s00b2c980@@UAE@XZ  00b2cc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

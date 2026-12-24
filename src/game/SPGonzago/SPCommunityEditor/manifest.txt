@@ -49,3 +49,4 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetTribeValue@C103@@QAEXHH@Z  00d07e10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetMaxCameraAnchorDistanceFromCommunityCenter@cCommunityEditor_s00d0_b090@@QAEMXZ  00d0b090  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetDefaultCameraDistance@cCommunityEditor_s00d0_b090@@QAEMXZ  00d0b220  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?HandleSwapObject@CE_s00d0_fcc0@@QAEXXZ  00d10720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -27,6 +27,7 @@ using EA::Swarm::cEffectParams;
 #include "EA/Swarm/SerializeHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "SP/cPropertyList.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
@@ -580,9 +581,23 @@ struct Mat3f { float m[9]; };
 struct TransformTemp {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
-    Vector3          mTranslation;        // +0x04
+    cSPVector3     mTranslation;        // +0x04
     float          mScale;              // +0x10
-    Mat3f          mRotation;           // +0x14
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x14
+
+    TransformTemp(const TransformTemp& other)
+        : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation),
+          mScale(other.mScale)
+    {
+        mRotation.Assign(other.mRotation);
+    }
+    // Transform by `parent` first.
+    void PreTransformBy(const void* parent) { ((EA::Swarm::cTransform*)this)->PreTransformBy(*(const EA::Swarm::cTransform*)parent); }
+};
+// The manager of the abilities' effects.
+struct IAbilityEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void SetPosition(int id, const cSPVector3& position);   // +0x10
 };
 struct cAbilityCmd {
     void** mBaseVtbl;     // +0x00
@@ -592,7 +607,7 @@ struct cAbilityCmd {
     void*  mIface;        // +0x10
     unsigned char mActive;// +0x14
     char   pad15[3];
-    float  mx, my, mz;    // +0x18,+0x1c,+0x20
+    Vector3 mPosition; // +0x18
     int    mId;           // +0x24
 
     void SetIface(int, int, int);
@@ -1612,9 +1627,9 @@ void cAbilityCmd::Activate(int arg)
         pos[1] = desc->mPosition[1];
         pos[2] = desc->mPosition[2];
         float p[3];
-        p[0] = mx;
-        p[1] = my;
-        p[2] = mz;
+        p[0] = mPosition.x;
+        p[1] = mPosition.y;
+        p[2] = mPosition.z;
         float radius = *desc->mRadius;
         void** vt = *(void***)mIface;
         int r = ((int(__thiscall*)(void*, float*, float*, float, float))
@@ -1648,9 +1663,9 @@ cAbilityCmd* AbilityCmdNew(void* arg)
         p->mDesc = arg;
         p->mIface = 0;
         p->mActive = 0;
-        p->mx = 0.0f;
-        p->my = 0.0f;
-        p->mz = 0.0f;
+        p->mPosition.x = 0.0f;
+        p->mPosition.y = 0.0f;
+        p->mPosition.z = 0.0f;
         p->mId = -1;
         return p;
     }
@@ -1669,26 +1684,12 @@ void AbilityRegister()
 // @ 0x007d7f60
 void cAbilityCmd::SetTransform(void* xformA, const TransformTemp* desc)
 {
-    TransformTemp t;
-    t.mFlags = desc->mFlags;
-    t.mModificationCount = desc->mModificationCount;
-    t.mTranslation = desc->mTranslation;
-    t.mScale = desc->mScale;
-    ((Matrix3Helper*)&t.mRotation)->Matrix3_Assign(&desc->mRotation);
-    ((EA::Swarm::cTransform*)&t)->PreTransformBy(*(const EA::Swarm::cTransform*)xformA);
-    float tx = t.mTranslation.x;
-    float ty = t.mTranslation.y;
-    float tz = t.mTranslation.z;
-    if (mx != tx || my != ty || mz != tz) {
-        mx = tx;
-        my = ty;
-        mz = tz;
-        if (mId != -1) {
-            float p[3];
-            p[0] = mx; p[1] = my; p[2] = mz;
-            void** vt = *(void***)mIface;
-            ((void(__thiscall*)(void*, int, float*))vt[0x10 / 4])(mIface, mId, p);
-        }
+    TransformTemp transform(*desc);
+    transform.PreTransformBy(xformA);
+    if (mPosition.x != transform.mTranslation.x || mPosition.y != transform.mTranslation.y || mPosition.z != transform.mTranslation.z) {
+        mPosition = transform.mTranslation;
+        if (mId != -1)
+            ((IAbilityEffects*)mIface)->SetPosition(mId, cSPVector3(mPosition));
     }
 }
 

@@ -526,11 +526,10 @@ extern "C" AnimationTimerStorage* __cdecl FUN_007f6170(
 void cSPUIAnimator::RemoveAnimation(EA::COM::IRefCount* obj, unsigned int type)
 {
     if (obj != 0) {
-        for (uint32_t i = 0; i < static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin); ++i) {
-            cAnimationInfo* entry = &mAnimationInfos.mpBegin[i];
+        for (uint32_t i = 0; i < mAnimationInfos.size(); ++i) {
+            cAnimationInfo* entry = &mAnimationInfos[i];
             if (entry->mpObject.mpObject == obj && (static_cast<unsigned int>(entry->mType) == type || type == 0xffffffffu)) {
-                AnimationActionFn fn = reinterpret_cast<AnimationActionFn>(entry->mAnimation.mActionFunc);
-                fn(reinterpret_cast<AnimationStorage*>(&entry->mAnimation), 0.0f, 0.0f, cAnimation::kShutdown, 0);
+                entry->mAnimation.mActionFunc(&entry->mAnimation, 0.0f, 0.0f, cAnimation::kShutdown, 0);
                 EA::COM::IRefCount* old = entry->mpObject.mpObject;
                 if (old) {
                     entry->mpObject.mpObject = 0;

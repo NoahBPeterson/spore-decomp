@@ -1828,26 +1828,27 @@ bool cModelAnimData::SetActive(int key, int groupIdx, bool animating, float t, b
 namespace SP {
 bool cModelAnimData::UpdateBinding(cAnimBinding* b, float dt)
 {
-    const bool zero = false;
+    bool updated = false;
     cAnimBlender* bl = b->mBlender;
-    if (bl != (cAnimBlender*)zero && b->mActive != zero) {
+    if (bl && b->mActive) {
         if (mFlags8 & 0x20) {
             if (bl->AnyAnimating()) {
                 cAnimBlender* c = b->mBlender;
                 ((void(__thiscall*)(cAnimBlender*, float))c->mVptr4[0])(c, dt);
-                return true;
+                updated = true;
             }
         } else {
             float len = bl->mDef->mLength;
-            if (b->mLoop && len <= bl->mTime + dt) {
-                dt = len - bl->mTime;
+            float time = bl->mTime;
+            if (b->mLoop && time + dt >= len) {
+                dt = len - time;
                 b->mActive = false;
             }
             ((void(__thiscall*)(cAnimBlender*, float))bl->mVptr4[0])(bl, dt);
-            return true;
+            updated = true;
         }
     }
-    return false;
+    return updated;
 }
 }  // namespace SP
 
@@ -2003,20 +2004,19 @@ void cModelAnimData::SetWeight(int key, int grp, float w)
 namespace SP {
 bool cModelAnimData::GetAnimationRange(int key, int grp, float* pMin, float* pMax)
 {
-    if (grp >= 0 && grp < (int)(mAnimGroups.mpEnd - mAnimGroups.mpBegin)) {
-        cAnimGroupInfo* g = mAnimGroups.mpBegin + grp;
-        int first = g->mAnimOffset;
-        int last = g->mAnimCount + first;
-        float mx = 0.0f;
-        for (int i = first; i < last; i++) {
-            if (mEntryBegin[i].mKey == key && mx < mEntryBegin[i].mDef->mLength)
-                mx = mEntryBegin[i].mDef->mLength;
-        }
-        *pMin = 0.0f;
-        *pMax = mx;
-        return mx > 0.0f;
+    if (!IsValidGroup(grp))
+        return false;
+    cAnimGroupInfo* g = &mAnimGroups.mpBegin[grp];
+    int first = g->mAnimOffset;
+    int last = g->mAnimCount + first;
+    float mx = 0.0f;
+    for (int i = first; i < last; i++) {
+        if (mEntryBegin[i].mKey == key && mx < mEntryBegin[i].mDef->mLength)
+            mx = mEntryBegin[i].mDef->mLength;
     }
-    return false;
+    *pMin = 0.0f;
+    *pMax = mx;
+    return mx > 0.0f;
 }
 }  // namespace SP
 

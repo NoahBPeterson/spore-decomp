@@ -4778,10 +4778,11 @@ void FUN_00ebecc0(float* out, int resource)
 
 struct Simulator_cCreatureBase { void __thiscall Hide(); void __thiscall Show(); }; // 0x00c0f280 / 0x00c0f2b0
 
-// @ 0x00ebed50
-void FUN_00ebed50(int enable)
+// @ 0x00ebed50 ?FUN_00ebed50@@YAXPAXH@Z
+void* __cdecl f_00eec0d0(void* p);
+static __declspec(noinline) void FUN_00ebed50(void* owner, int enable)
 {
-    int* mgr = FUN_00eec0d0();
+    int* mgr = (int*)f_00eec0d0(owner);
     if (mgr == 0)
         return;
     int* creature = (*(int* (__thiscall*)(void*, unsigned))(*(void***)mgr)[3])(mgr, 0xce9f6639);
@@ -4945,7 +4946,7 @@ void FUN_00ebf160()
 void FUN_00ebf290(int obj, int* cursor)
 {
     int rating = FUN_00efe6a0((void*)obj);
-    FUN_00ebed50(rating == 0);
+    FUN_00ebed50((void*)obj, rating == 0);
     if (rating != 1)
         return;
     int* target = FUN_00efc910();

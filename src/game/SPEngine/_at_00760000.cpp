@@ -572,11 +572,11 @@ struct cSPTransform_s0076_acd0 {
 };
 struct CaptureCam76 {
 };
-struct RasterLocked76 { void* mpData; int mPitch; int mPad[2]; };
+struct RasterLocked76 { void* mpData; int mPitch; int mPad[5]; };
 struct Raster76 {
     char mPad[0x12];
     char mFace;                         // +0x12
-    bool Lock(int level, int flags, RasterLocked76* out);   // 0x011ef750
+    int Lock(int level, int flags, RasterLocked76* out);   // 0x011ef750
     void Unlock(RasterLocked76* locked);                    // 0x011ef880
 };
 struct RTTCapture {
@@ -903,6 +903,7 @@ struct E28Vec {
     E28_s0076_cc00* mBegin;   // +0
     E28_s0076_cc00* mEnd;     // +4
     E28_s0076_cc00* mCap;     // +8
+    bool empty() const { return mBegin == mEnd; }
 
     void insert(E28_s0076_cc00* position, const E28_s0076_cc00* value);   // @ 0x0076cc00
     void push_back(const E28_s0076_cc00& v)
@@ -2136,38 +2137,119 @@ E28& E28::operator=(const E28& o)
     return *this;
 }
 
+struct cColor_0076b240 {
+    float x, y, z;
+    cColor_0076b240(const cColor_0076b240& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cCubeSource_0076b240 {                                 // +0x6c
+    virtual void v0_0076b240();
+    virtual void v1_0076b240();
+    virtual void v2_0076b240();
+    virtual void v3_0076b240();
+    virtual void v4_0076b240();
+    virtual void SetSize(int w, int h);                        // +0x14
+    virtual void v6_0076b240();
+    virtual void v7_0076b240();
+    virtual void v8_0076b240();
+    virtual void v9_0076b240();
+    virtual void v10_0076b240();
+    virtual void v11_0076b240();
+    virtual void Render(int w, int h, void* data);             // +0x30
+};
+struct cCubeTexture_0076b240 {                                // +0x70
+    virtual void v0_0076b240();
+    virtual void v1_0076b240();
+    virtual void v2_0076b240();
+    virtual void v3_0076b240();
+    virtual void v4_0076b240();
+    virtual void v5_0076b240();
+    virtual void v6_0076b240();
+    virtual void v7_0076b240();
+    virtual void v8_0076b240();
+    virtual void v9_0076b240();
+    virtual void v10_0076b240();
+    virtual void v11_0076b240();
+    virtual void v12_0076b240();
+    virtual void v13_0076b240();
+    virtual void v14_0076b240();
+    virtual void v15_0076b240();
+    virtual void v16_0076b240();
+    virtual void SetActive(int n);                             // +0x44
+    virtual void v18_0076b240();
+    virtual void v19_0076b240();
+    virtual void v20_0076b240();
+    virtual void v21_0076b240();
+    virtual void v22_0076b240();
+    virtual void v23_0076b240();
+    virtual void v24_0076b240();
+    virtual void v25_0076b240();
+    virtual void v26_0076b240();
+    virtual void v27_0076b240();
+    virtual void v28_0076b240();
+    virtual void v29_0076b240();
+    virtual void v30_0076b240();
+    virtual void v31_0076b240();
+    virtual void* GetRaster();                                 // +0x80
+    virtual void v33_0076b240();
+    virtual void v34_0076b240();
+    virtual void v35_0076b240();
+    virtual void v36_0076b240();
+    virtual void SetRaster(Raster76* raster);                  // +0x94
+};
+struct cCubeServer_0076b240 {
+    virtual void v0_0076b240();
+    virtual void v1_0076b240();
+    virtual void v2_0076b240();
+    virtual void v3_0076b240();
+    virtual void v4_0076b240();
+    virtual void v5_0076b240();
+    virtual void Post(void* id, int a, int b, int c);          // +0x18
+};
+void SP_SHFromCubeMap_0076b240(Raster76* raster, int size, unsigned char flags, int order, unsigned char clamp, cColor_0076b240 color);  // 0x006e51b0
+struct cCubeMap_0076b240 {
+    char pad000[0xc];
+    int mnWidth;                                               // +0x0c
+    int mnHeight;                                              // +0x10
+    char pad014[0x44 - 0x14];
+    cColor_0076b240 mColor;                                    // +0x44
+    int mnSize;                                                // +0x50
+    unsigned char mnFlags;                                     // +0x54
+    char pad055[3];
+    int mnOrder;                                               // +0x58
+    unsigned char mnClamp;                                     // +0x5c
+    bool mbSH;                                                 // +0x5d
+    char pad05e[2];
+    void* mpMessage;                                           // +0x60
+    char pad064[0x6c - 0x64];
+    cCubeSource_0076b240* mpSource;                            // +0x6c
+    cCubeTexture_0076b240* mpTexture;                          // +0x70
+    void Refresh(int unused);
+};
 // @ 0x0076b240
-bool __fastcall RefreshCubeMap(void* self, int, int unused)
+void cCubeMap_0076b240::Refresh(int)
 {
-    (void)unused;
-    char* s = (char*)self;
-    void* v = *(void**)(s + 0x70);
-    int r = ((int(__thiscall**)(void*))*(void***)v)[0x80 / 4](v);
-    if (r)
-        FUN_00761110((void*)r);
-    Raster76* raster = (Raster76*)SP_CreateRaster(*(int*)(s + 0x50), *(int*)(s + 0x50), 1, 0x1208, 0x15);
-    for (int i = 0; i < 6; i++) {
-        RasterLocked76 locked = {0};
+    void* old = mpTexture->GetRaster();
+    if (old)
+        FUN_00761110(old);
+    Raster76* raster = (Raster76*)SP_CreateRaster(mnSize, mnSize, 1, 0x1208, 0x15);
+    for (unsigned i = 0; i < 6; i++) {
+        RasterLocked76 locked;
         raster->mFace = (char)i;
         if (raster->Lock(2, 0, &locked)) {
-            void* m = *(void**)(s + 0x6c);
-            ((void(__thiscall**)(void*, int, int, void*))*(void***)m)[0xc](m, *(int*)(s + 0xc), *(int*)(s + 0x10), locked.mpData);
+            mpSource->Render(mnWidth, mnHeight, locked.mpData);
             raster->Unlock(&locked);
         }
     }
-    void* m2 = *(void**)(s + 0x70);
-    ((void(__thiscall**)(void*, void*))*(void***)m2)[0x94 / 4](m2, raster);
-    void* m3 = *(void**)(s + 0x6c);
-    ((void(__thiscall**)(void*, char*, char*))*(void***)m3)[5](m3, s + 0xc, s + 0x10);
-    if (*(char*)(s + 0x5d))
-        SP_SHFromCubeMap(raster, *(void**)(s + 0x50), *(unsigned char*)(s + 0x5c), *(int*)(s + 0x58), 0);
-    if (*(void**)(s + 0x60) && SP::MessageServer()) {
-        void* ms = SP::MessageServer();
-        ((void(__thiscall**)(void*, void*, int, int, int))*(void***)ms)[6](ms, *(void**)(s + 0x60), 0, 0, 0);
+    mpTexture->SetRaster(raster);
+    mpSource->SetSize(mnWidth, mnHeight);
+    if (mbSH)
+        SP_SHFromCubeMap_0076b240(raster, mnSize, mnFlags, mnOrder, mnClamp, mColor);
+    if (mpMessage) {
+        cCubeServer_0076b240* server = (cCubeServer_0076b240*)SP::MessageServer();
+        if (server)
+            server->Post(mpMessage, 0, 0, 0);
     }
-    void* m4 = *(void**)(s + 0x70);
-    ((void(__thiscall**)(void*, int))*(void***)m4)[0x44 / 4](m4, 0);
-    return true;
+    mpTexture->SetActive(0);
 }
 
 struct Object_0076b350 {
@@ -2763,37 +2845,38 @@ void E28Vec::insert(E28_s0076_cc00* position, const E28_s0076_cc00* value)
     mCap = newData + newCap;
 }
 
+struct cCaptureVec_0076cd30 {
+    float x, y, z;
+    cCaptureVec_0076cd30(const cCaptureVec_0076cd30& o) : x(o.x), y(o.y), z(o.z) {}
+};
+void CaptureSceneViews(int, SP::cViewer**, float, cCaptureVec_0076cd30, int, char, int, int, int);  // 0x006e3100
 // @ 0x0076cd30
 void SnapshotWrap::Update(int unused)
 {
     (void)unused;
-    if (mField80) {
-        ContinueThunk* jobMgr = ((CaptureHost*)mField80)->mJob;
-        if (jobMgr) {
-            int state = (int)((SP::cJob*)jobMgr)->GetStatus();
-            if ((unsigned)(state - 7) <= 1) {
-                ((Slot48Obj*)mField70)->Slot48(0);
-                ResetRefs76bs(mField80);
-                if (mField80) {
-                    ReleaseObj* old = (ReleaseObj*)mField80;
-                    mField80 = 0;
-                    old->Release();
-                }
-                MsgServer* ms = (MsgServer*)SP::MessageServer();
-                if (mField84 && ms)
-                    ms->Post((uint32_t)(size_t)mField84, 0, 0);
-                mField84 = 0;
+    CaptureHost* host = (CaptureHost*)mField80;
+    if (host && host->mJob) {
+        int state = (int)((SP::cJob*)((CaptureHost*)mField80)->mJob)->GetStatus();
+        if ((unsigned)(state - 7) <= 1) {
+            ((Slot48Obj*)mField70)->Slot48(0);
+            ResetRefs76bs(mField80);
+            if (mField80) {
+                ReleaseObj* old = (ReleaseObj*)mField80;
+                mField80 = 0;
+                old->Release();
             }
+            MsgServer* ms = (MsgServer*)SP::MessageServer();
+            if (mField84 && ms)
+                ms->Post((uint32_t)(size_t)mField84, 0, 0);
+            mField84 = 0;
         }
     }
-    if (mJobs.mBegin != mJobs.mEnd && mField68 == 0) {
-        E28_s0076_cc00 job;
-        ((E28*)&job)->operator=(*(const E28*)mJobs.mBegin);
+    if (!mJobs.empty() && mField68 == 0) {
+        E28 job;
+        job = *(const E28*)mJobs.mBegin;
         mField68 = 1;
-        CaptureSceneViews(job.a0, (SP::cViewer**)((char*)this + 0x2c),
-                          job.f8, job.fc, job.f10, job.f14,
-                          *(unsigned short*)&job.a4, (char)job.b19,
-                          job.i1c, job.i20, job.i24);
+        CaptureSceneViews(job.a0, (SP::cViewer**)((char*)this + 0x2c), job.f14, *(const cCaptureVec_0076cd30*)&job.f8,
+                          job.a4, (char)job.b19, job.i1c, job.i20, job.i24);
         ((EraseThunk*)&mJobs)->FUN_0076cbb0(mJobs.mBegin);
     }
 }

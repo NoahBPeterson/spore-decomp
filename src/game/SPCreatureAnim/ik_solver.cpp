@@ -4625,6 +4625,12 @@ void __thiscall IKContext::Update(Body* p)
     }
 }
 
+struct SplineVec_9f2970 {
+    SplineCtx* mpBegin;
+    SplineCtx* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    SplineCtx& operator[](int i) const { return mpBegin[i]; }
+};
 // @ 0x009f2970
 static void __stdcall IKContext_WriteParticles(IKContext* self, BodyStatic** ppBody)
 {
@@ -4632,15 +4638,11 @@ static void __stdcall IKContext_WriteParticles(IKContext* self, BodyStatic** ppB
     for (uint32_t i = 0; i < count; ++i)
         self->UpdateBone(&self->creature->bodies[(*ppBody)->first_child_bidx + i]);
 
-    int n = (int)(self->creature->splineCtxEnd - self->creature->splineCtxBegin);
-    if (n != 0) {
-        int idx = 0;
-        do {
-            SplineCtx* ctx = self->creature->splineCtxBegin + idx;   // re-read: the callee may grow the array
-            if (ctx->flags & 1)
-                ReconstructSpineSpline((ScaleOwner*)self, ctx);
-            ++idx;
-        } while (--n != 0);
+    SplineVec_9f2970& ctxs = *(SplineVec_9f2970*)&self->creature->splineCtxBegin;
+    for (uint32_t i = 0, n = ctxs.size(); i < n; ++i) {
+        SplineCtx* ctx = self->creature->splineCtxBegin + i;
+        if (ctx->flags & 1)
+            ReconstructSpineSpline((ScaleOwner*)self, ctx);
     }
 }
 

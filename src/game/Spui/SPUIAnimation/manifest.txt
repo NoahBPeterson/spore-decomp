@@ -55,3 +55,4 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?erase@Vec8c@@QAEPAUAInfo8c@@PAU2@@Z  007f87e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?AnimatorAdvance@@YA_NHHHH@Z  007f9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?WindowTargetSizeUpdate@@YA_NPAU?$AnimationInstance@UWindowPositionAnimData@@@@MMH@Z  007f67f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?RemoveAnimation@cSPUIAnimator@@QAEXPAVIRefCount@COM@EA@@I@Z  007f6210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

@@ -493,6 +493,22 @@ int cRenderQueue::FUN_00b0e920()
     return 0x3fffffff;
 }
 
+struct Job_00b0ea30 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void Shutdown(); };
+struct JobPayload_00b0ea30 { virtual void AddRef(); virtual void Release(); };
+struct JobOwner_00b0ea30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void RemoveObject(void* object);
+};
+struct JobSlot_00b0ea30 { unsigned int mFlags; void* mpObject; };
+struct JobSlots_00b0ea30 {
+    JobSlot_00b0ea30* mpSlots;
+    char mPad04[0x14 - 4];
+    unsigned int mnFirst;
+    bool empty() const { return mnFirst == 0x3fffffffu; }
+    void* front() const { return mpSlots[mnFirst].mpObject; }
+};
+struct JobPtr_00b0ea30 { JobPayload_00b0ea30* mpObject; ~JobPtr_00b0ea30() { if (mpObject) mpObject->Release(); } };
+struct JobNode_00b0ea30 { JobNode_00b0ea30* mpNext; JobNode_00b0ea30* mpPrev; JobPtr_00b0ea30 mValue; };
 // @ 0x00b0ea30
 // Destroys the per-frame jobs and empties the manager.
 void cRenderQueue::FUN_00b0ea30()
@@ -500,14 +516,12 @@ void cRenderQueue::FUN_00b0ea30()
     RenderQueueView* q = (RenderQueueView*)this;
 
     // 1) notify every entry of the +0x24 job vector
-    uint32_t n = (uint32_t)(q->mpJobEnd - q->mpJobBegin);
-    for (uint32_t i = 0; i < n; ++i)
-        vcall0<void>(q->mpJobBegin[i], 0x34);
+    for (uint32_t i = 0; i < (uint32_t)(q->mpJobEnd - q->mpJobBegin); ++i)
+        ((Job_00b0ea30*)q->mpJobBegin[i])->Shutdown();
 
     // 2) drop every live slot of the +0x44 vector
-    SlotVector* va = &q->mVecA;   // +0x44
-    while (va->mBegin != SlotVector::kNil)
-        vcall1<void, void*>(this, 0x18, va->slotData(va->mBegin));
+    while (!((JobSlots_00b0ea30*)&q->mVecA)->empty())
+        ((JobOwner_00b0ea30*)this)->RemoveObject(((JobSlots_00b0ea30*)&q->mVecA)->front());
 
     // 3) drain the +0x60 and +0x7c vectors
     while (q->mVecB.mBegin != SlotVector::kNil || q->mVecC.mBegin != SlotVector::kNil)
@@ -518,17 +532,15 @@ void cRenderQueue::FUN_00b0ea30()
 
     // 4) tear down the +0x38 intrusive list
     JobListNode* sentinel = &q->mJobList;
-    JobListNode* it = sentinel->mpNext;
-    while (it != sentinel)
+    for (JobListNode* it = sentinel->mpNext; it != sentinel; )
     {
-        JobListNode* next = it->mpNext;
-        if (it->mpPayload != 0)
-            vcall0<void>(it->mpPayload, 0x4);
-        destructor_00f47380(it);
-        it = next;
+        JobNode_00b0ea30* node = (JobNode_00b0ea30*)it;
+        it = it->mpNext;
+        node->~JobNode_00b0ea30();
+        destructor_00f47380(node);
     }
-    sentinel->mpPrev = sentinel;
     sentinel->mpNext = sentinel;
+    sentinel->mpPrev = sentinel;
 }
 
 // lower_bound probe of the ordered map embedded at InteractionAgentView::+0x50
