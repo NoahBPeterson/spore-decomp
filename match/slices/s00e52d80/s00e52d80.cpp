@@ -17,7 +17,6 @@ extern "C" {
   int      __cdecl FUN_00e4fd30(char*);
   int      __cdecl FUN_00e530e0();
   void     __cdecl FUN_00e53340();
-  void     __cdecl FUN_00e53660(int, int);
   void     __cdecl FUN_00e53b40();
   void     __cdecl FUN_00e569b0();
   void     __cdecl FUN_00e82d10(int);
@@ -42,6 +41,7 @@ extern "C" {
   void     __cdecl FUN_00e3c6f0(bool, int);
   void     __cdecl SetTooltipText(void* w, const wchar_t* text, int a, int b);   // 0x00806de0
 }
+void FUN_00e53660(int flag, bool enable);
 
 extern char g_16b3c04[];
 extern char g_16b3c0c[];
@@ -390,7 +390,7 @@ void FUN_00e538b0(char flag) {
     ((cMessageServer_00e538b0*)SP_MessageServer())->MessageSend(0x5120264, 0, 0);
     void* w = SubWindow(FindWin(0x447060c));
     Vis(w, 1);
-    FUN_00e53660(2, 1);
+    FUN_00e53660(2, true);
   } else {
     ((cMessageServer_00e538b0*)SP_MessageServer())->MessageSend(0x574f0a6, 0, 0);
   }
@@ -399,8 +399,8 @@ void FUN_00e538b0(char flag) {
 // @ 0x00e53920
 void FUN_00e53920() {
   cCellGame17* pGame = CellGame17();
-  if (((char*)pGame)[0x515c] & 1) FUN_00e53660(1, 0);
-  else FUN_00e53660(1, 1);
+  if (((char*)pGame)[0x515c] & 1) FUN_00e53660(1, false);
+  else FUN_00e53660(1, true);
 }
 
 struct CellModeScreen { void Close(); }; // 0x00e19010
@@ -413,7 +413,7 @@ void FUN_00e53950(char flag) {
     (*(cSPUILayout17**)(*(char**)g_16b3c0c + 0x90))->SetVisibility(0);
     void* o = FUN_00b3d3f0_get();
     ((CellModeScreen*)o)->Close();
-    FUN_00e53660(2, 1);
+    FUN_00e53660(2, true);
   }
 }
 
@@ -425,7 +425,7 @@ void FUN_00e539c0() {
   (*(cSPUILayout17**)(*(char**)g_16b3c0c + 0x90))->SetVisibility(0);
   void* o = FUN_00b3d3f0_get();
   ((CellModeScreen*)o)->Close();
-  FUN_00e53660(2, 1);
+  FUN_00e53660(2, true);
 }
 
 // @ 0x00e53a20
@@ -448,8 +448,8 @@ void FUN_00e53a80() {
 
 // @ 0x00e53ad0
 void FUN_00e53ad0() {
-  if (FUN_00e00ac0()) FUN_00e53660(2, 1);
-  else FUN_00e53660(2, 0);
+  if (FUN_00e00ac0()) FUN_00e53660(2, true);
+  else FUN_00e53660(2, false);
 }
 
 // @ 0x00e53b00

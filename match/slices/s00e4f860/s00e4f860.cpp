@@ -626,22 +626,24 @@ static void FUN_00e50400(void* self, char flag) {
 extern "C" void FUN_00e50400_standin(void* self, char flag) { FUN_00e50400(self, flag); }
 // @ 0x00e5d7b0  a mission is complete: advance the level's progress, mark the slot and refresh the cards
 // (kept here, beside the static 0x00e4fac0 it calls: cl passes that one its first argument in edi)
+void FUN_00e53660(int reason, bool pause);                    // 0x00e53660 SP::sSetPause
+namespace SP {
+  void* MissionUI();                                          // 0x00b3d3f0
+  void FUN_00e82d10(unsigned id);                             // 0x00e82d10
+}
 extern "C" {
-  void      __cdecl FUN_00e53660(int reason, bool pause);     // 0x00e53660 SP::sSetPause
   void      __cdecl FUN_00e50450(int key, void* value);       // 0x00e50450
   void      __cdecl FUN_00e82690(int id, float volume);       // 0x00e82690
   int       __cdecl FUN_00e82620(const char* name, void* b);  // 0x00e82620 SP::PatchSoundStart
   void      __cdecl FUN_00e51580();                           // 0x00e51580
   int       __cdecl FUN_00e530e0();                           // 0x00e530e0 number of missions left
-  void      __cdecl FUN_00e82d10(int id);                     // 0x00e82d10
-  void*     __cdecl FUN_00b3d3f0();                           // 0x00b3d3f0
   extern char g_15a8434[];                                    // 0x015a8434
 }
 struct cSlotKey16 { int mSlot; int mKey; };
 extern "C" cSlotKey16 g_1483e98[12];                          // 0x01483e98
 struct cAreaKey16 { int mId; int mGroup; void* mInstance; };
 struct cMissionCards16 { void SetPanelArea(cAreaKey16 key); void Refresh(); };   // 0x00e14d00 / 0x00e17df0
-struct cPanel16 { void FUN_00e19350(int a, int b); };         // 0x00e19350
+struct cPanel { void FUN_00e19350(unsigned a, int b); };       // 0x00e19350
 
 struct cProgress16 {                       // the level progress inside the saved cell data
   int   mState;                            // +0x00
@@ -725,10 +727,10 @@ void FUN_00e5d7b0(int slot) {
   ((cMissionCards16*)FUN_00b3d400())->SetPanelArea(area);
   FUN_00e51580();
   if (FUN_00e530e0() <= 0)
-    FUN_00e82d10(0x83932384);
+    SP::FUN_00e82d10(0x83932384);
 
   FUN_00e4fac0(CellGame16()->mpCollectibles, CellGame16()->mpSerializableData->mSlotStates);
-  ((cPanel16*)FUN_00b3d3f0())->FUN_00e19350(-0xf, key);
+  ((cPanel*)SP::MissionUI())->FUN_00e19350(-0xf, key);
 
   if (FUN_00b3d400())
     ((cMissionCards16*)FUN_00b3d400())->Refresh();
