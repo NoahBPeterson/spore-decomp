@@ -8656,16 +8656,17 @@ void PB_s00f1_ae10::Release(void* a, void* ev)
             if (ag == (void*)av) {
                 int id = ((Ctr*)ev)->f1c;
                 if (id != -1) {
-                    for (PBEl* e = begin; e != end; ++e) {
+                    PBEl* last = end;
+                    for (PBEl* e = begin; e != last; ++e) {
                         if (e->type == 8 && e->id == id) {
                             if (e->count == 1) {
-                                if (e->flag1) Remove(e, (char*)ag + 0xc0);
+                                if (e->flag1) Remove(e, ag ? (char*)ag + 0xc0 : 0);
                             } else {
                                 --e->count;
                             }
                         }
                         if (e->type == 9 && e->id == id && !e->disabled)
-                            ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->Apply(0, 1);
+                            Apply(0, 1);
                     }
                 }
             }

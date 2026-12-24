@@ -2386,7 +2386,8 @@ struct PSetOwner {
 struct PtrVec {
     ResSub** begin; ResSub** end; ResSub** cap;      // +0x00/+0x04/+0x08
     void DoInsertValue(ResSub** pos, ResSub* const& v);   // 0x006ec4a0
-    void push_back(ResSub* v) { if (end < cap) *end++ = v; else DoInsertValue(end, v); }
+    int size() const { return (int)(end - begin); }
+    void push_back(ResSub* const& v) { if (end < cap) ::new((void*)end++) ResSub*(v); else DoInsertValue(end, v); }
     void erase(ResSub** first, ResSub** last)
     {
         memcpy(first, last, (char*)end - (char*)last);
@@ -2396,6 +2397,9 @@ struct PtrVec {
 };
 struct IntVec {
     int* begin; int* end; int* cap;
+    bool empty() const { return begin == end; }
+    int back() const { return end[-1]; }
+    void pop_back() { --end; }
     void erase(int* first, int* last)
     {
         memcpy(first, last, (char*)end - (char*)last);
@@ -8401,24 +8405,24 @@ void* cEffectsResources::FindEntry(unsigned key, unsigned)
 // @ 0x006f2310
 bool cEffectsResources::InsertEntry(unsigned index, unsigned b, unsigned c, int* out)
 {
-    if ((b & c) == 0xffffffff)
-        return false;
     ResSub* obj = 0;
-    if (!LookupAndUse(b, c, &obj, index))
-        return false;
+    if ((b & c) != 0xffffffff)
+        LookupAndUse(b, c, &obj, index);
     if (!obj)
         return false;
 
-    if (mFreeVec.begin != mFreeVec.end)
+    if (mFreeVec.empty())
     {
-        int slot = mFreeVec.end[-1];
-        mFreeVec.end -= 1;
+        mObjVec.push_back(obj);
+        *out = mObjVec.size() - 1;
+    }
+    else
+    {
+        int slot = mFreeVec.back();
+        mFreeVec.pop_back();
         mObjVec.begin[slot] = obj;
         *out = slot;
-        return true;
     }
-    mObjVec.push_back(obj);
-    *out = (int)(mObjVec.end - mObjVec.begin) - 1;
     return true;
 }
 

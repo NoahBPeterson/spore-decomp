@@ -1,3 +1,2 @@
 008aed30 324 regalloc: fnt_MD (the measure-distance routine): rewritten goto-free; the final projection now reads the original coordinates (+0/+4) like retail; register allocation and fixed-point scheduling still differ.
 008aeeb0 517 regalloc: fnt_MIRP: rewritten goto-free; fixed the cut-in field (+0x5c), the stores into zp2's original coordinates, the 0x8ac360 and 0x10cca50 shortcuts follow retail; register allocation still differs.
-008af3d0 161 other: fnt_DeltaEngine: retail takes ctx in esi (TU-local convention) and three stack arguments; ours is a plain cdecl (ctx, fn, rp0, shift) called by the six DELTA wrappers in this file, no inline asm. Logic checked instruction by instruction against retail.

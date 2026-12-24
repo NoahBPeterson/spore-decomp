@@ -464,7 +464,8 @@ typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
 extern "C" void   FUN_00e168d0(void *card, u32 mission, u32 b);  // 0x00e168d0
-extern "C" void   FUN_00e18050(void **a, void **b, u32 c);    // 0x00e18050
+struct CardCompare_e18050 { };
+extern "C" void   FUN_00e18050(void **a, void **b, CardCompare_e18050 compare);    // 0x00e18050
 extern "C" bool   FUN_00febe50(void *mgr, void *mission, u32 b); // 0x00febe50
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 struct cUIMissionCard {
@@ -5532,45 +5533,43 @@ void *cUIMissionCardPanel_s00e1_7c10::AddMissionCard(u32 mission)
     return card;
 }
 
+struct NewCard_00e18200 {
+    char mBody[0xa0];
+    NewCard_00e18200();        // 0x00e141a0
+};
+// intrusive pointer to the unlock panel (reference count in vtable slots 8 / 0xc)
+struct UnlockPanelRef_00e18200 {
+    SP::IRefObjB* mpObject;
+    UnlockPanelRef_00e18200& operator=(SP::IRefObjB* pObject) {
+        if (pObject != mpObject) {
+            SP::IRefObjB* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
 // @ 0x00e18200
 void *cUIMissionCardPanel_s00e1_7c10::SetupMissionCard(void *mission, u32 a, u32 b, char c)
 {
-    void *raw = operator new[](0xa0, (char const*)0x13f6b3c, 0, 0, 0, 0);
-    void *card = 0;
-    if (raw != 0) {
-        card = ((void *(__thiscall *)(void *))FUN_00e141a0)(raw);
-    }
-    void *addref = card;
-    if (card != 0) {
-        ((void (__thiscall *)(void *))(*(void ***)card)[0])(card);
-    }
-    mCards.PushBack(addref);
-    if (addref != 0) {
-        ((void (__thiscall *)(void *))(*(void ***)addref)[1])(addref);
+    NewCard_00e18200* const card = new (g_allocName_13f6b3c, 0, 0, 0, 0) NewCard_00e18200;
+    {
+        CardRef_00e18150 ref((CountedCard_00e18150*)card);
+        ((CardRefVector_00e18150*)&mCards)->push_back(ref);
     }
     ((cUIMissionCard *)card)->Setup(mission, (char)a, (char)b);
-    ((void (__thiscall *)(void **, void **, u32))FUN_00e18050)(mCards.mpBegin, mCards.mpEnd, b);
+    CardCompare_e18050 compare;
+    FUN_00e18050(mCards.mpBegin, mCards.mpEnd, compare);
     ((void (__thiscall *)(void *))FUN_00e14b70)(this);
     if (c != 0) {
-        if (m_field3c != 0) {
-            ((void (__thiscall *)(void *, void *))FUN_00e49360)(m_field3c, card);
-        } else {
-            void *rawObj = operator new[](0xa4, (char const*)0x13f09b4, 0, 0, 0, 0);
-            void *obj = 0;
-            if (rawObj != 0) {
-                obj = ((void *(__thiscall *)(void *))FUN_00e4a6e0)(rawObj);
-            }
-            void *old = m_field3c;
-            if (obj != old) {
-                if (obj != 0) {
-                    ((void (__thiscall *)(void *))(*(void ***)obj)[2])(obj);
-                }
-                m_field3c = obj;
-                if (old != 0) {
-                    ((void (__thiscall *)(void *))(*(void ***)old)[3])(old);
-                }
-            }
+        if (m_field3c == 0) {
+            void *raw = operator new[](0xa4, g_13f09b4, 0, 0, 0, 0);
+            *(UnlockPanelRef_00e18200 *)&m_field3c =
+                raw != 0 ? (SP::IRefObjB *)((void *(__thiscall *)(void *))FUN_00e4a6e0)(raw) : 0;
             ((void (__thiscall *)(void *, void *))FUN_00e49a40)(m_field3c, card);
+        } else {
+            ((void (__thiscall *)(void *, void *))FUN_00e49360)(m_field3c, card);
         }
     }
     return card;

@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/Selector.cpp  ?Match@AttrEqualsSelector@Style@XHTML@EA@@UAE_NPAVNode@DOM@34@_N@Z  008f99c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Selector.cpp  ?Match@AttrIncludesSelector@Style@XHTML@EA@@UAE_NPAVNode@DOM@34@_N@Z  008f9a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Selector.cpp  ?Match@AttrDashSelector@Style@XHTML@EA@@UAE_NPAVNode@DOM@34@_N@Z  008f9aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Selector.cpp  ?Match@PseudoSelector@Style@XHTML@EA@@UAE_NPAVNode@DOM@34@_N@Z  008f9b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

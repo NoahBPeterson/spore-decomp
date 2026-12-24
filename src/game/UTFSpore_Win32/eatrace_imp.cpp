@@ -520,7 +520,7 @@ void SetTraceDialogEnabled(bool b)
 // @ 0x00925100
 namespace EA {
 namespace Trace {
-int DisplayTraceDialog(char const * msg, char const * a2)
+int DisplayTraceDialog(char const * title, char const * msg)
 {
     if (g_01668ea0->field == 1) {
         char buf[0x200];
@@ -530,7 +530,7 @@ int DisplayTraceDialog(char const * msg, char const * a2)
         if (0x200 - len >= 0x45) memcpy(buf + len, g_dialogTail_143e008, 0x45);
         unsigned args[3];
         args[0] = (unsigned)buf;
-        args[1] = (unsigned)msg;
+        args[1] = (unsigned)title;
         args[2] = 0;
         HANDLE h = CreateThread(0, 0x10000, (LPTHREAD_START_ROUTINE)MessageBoxThreadStart, args, 0, 0);
         if (h) {

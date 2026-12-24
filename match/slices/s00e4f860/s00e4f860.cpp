@@ -427,15 +427,16 @@ static float FUN_00e4f9d0(int handle) {
 extern "C" float FUN_00e4f9d0_standin(int h) { return FUN_00e4f9d0(h); }
 
 // @ 0x00e4fac0  configure collectable items for the current state
-void FUN_00e4fac0(char* self, int* table) {
+static void FUN_00e4fac0(char* self, int* table) {
   cCollectableItems16* items = (cCollectableItems16*)self;
   items->FUN_00597a20();
   items->FUN_00599440(0, 0, g_150d6d8);
   self[0xc] = 0;
   int* p = (int*)g_1483e9c;
   do {
+    int kind = p[-1];
     items->FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
-    int v = table[p[-1]];
+    int v = table[kind];
     if (v == 1) items->UnlockItem(FUN_00593980(g_150d6d8, p[0]), 0);
     else if (v == 0) items->ResetItem(FUN_00593980(g_150d6d8, p[0]));
     p += 2;
@@ -447,6 +448,7 @@ void FUN_00e4fac0(char* self, int* table) {
     p += 2;
   } while ((int)p < (int)g_1483efc);
 }
+extern "C" void FUN_00e4fac0_standin(char* self, int* table) { FUN_00e4fac0(self, table); }
 
 struct cUIMissionCardPanel16 {
   bool HasMissionCard(void* mission);       // 0x00e15cd0

@@ -1,4 +1,3 @@
 # va diff flags difftest
-01005c60 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL external callee ABI, 5/15 inputs (0x0040cf27)
 01006370 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL memory-pool 1-ulp diff (register-ABI external callee)
 010066e0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast PASS behaviourally equivalent, not byte-exact

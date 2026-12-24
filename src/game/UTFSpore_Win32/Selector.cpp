@@ -14,14 +14,23 @@ namespace EA {
 namespace XHTML {
 namespace DOM {
 
+struct ElementData {
+    char _pad0[8];
+    int mType;  // +0x8
+    int mTag;   // +0xc
+};
+
 // Non-polymorphic DOM node (layout only).
 class Node {
 public:
     Node* Parent();                                    // 0x00ff0420
+    // The child list holds each node's address + 4. The reference local matters for codegen.
+    Node* FirstChild() { const int& v = mFirstChildLink; return v != 0 ? (Node*)(v - 4) : 0; }
 
     char _pad0[0x14];
     Node* mpParent;              // +0x14
-    char _pad1[0x18];            // +0x18..0x2f
+    int mFirstChildLink;         // +0x18
+    char _pad1[0x14];            // +0x1c..0x2f
     int mField30;                // +0x30
     const wchar_t* mpTagName;    // +0x34
     const wchar_t* mpId;         // +0x38
@@ -275,42 +284,37 @@ bool AttrDashSelector::Match(Node* pNode, bool bDeep)
 // @ 0x008f9b00
 bool PseudoSelector::Match(Node* pNode, bool bDeep)
 {
+    DOM::ElementData* d = (DOM::ElementData*)pNode->mpField40;
     if (bDeep)
         return true;
-    void* d = pNode->mpField40;
     switch (mKind) {
     case 0:
         return Selector::Match(pNode, false);
-    case 1:
-        return false;
-    case 2: {
-        Node* par = pNode->Parent();
-        int v = *(int*)((char*)par + 0x18);
-        if (v != 0 && (Node*)(v - 4) == pNode)
+    case 2:
+        if (pNode->Parent()->FirstChild() == pNode)
             return Selector::Match(pNode, false);
         return false;
-    }
     case 3:
-        if (d != 0 && *(int*)((char*)d + 8) == 1)
+        if (d != 0 && d->mType == 1)
             return Selector::Match(pNode, false);
-        return false;
+        break;
     case 4:
-        if (d != 0 && *(int*)((char*)d + 8) == 1 && *(int*)((char*)d + 0xc) == 3)
+        if (d != 0 && d->mType == 1 && d->mTag == 3)
             return Selector::Match(pNode, false);
-        return false;
+        break;
     case 5:
-        if (d != 0 && *(int*)((char*)d + 8) == 1 && *(int*)((char*)d + 0xc) == 4)
+        if (d != 0 && d->mType == 1) {
+            if (d->mTag == 4)
+                return Selector::Match(pNode, false);
+        } else if (pNode->mField30 == 1)
             return Selector::Match(pNode, false);
-        if (pNode->mField30 == 1)
-            return Selector::Match(pNode, false);
-        return false;
+        break;
     case 6:
-        if (d != 0 && *(int*)((char*)d + 8) == 1 && *(int*)((char*)d + 0xc) == 2)
+        if (d != 0 && d->mType == 1 && d->mTag == 2)
             return Selector::Match(pNode, false);
-        return false;
-    default:
-        return false;
+        break;
     }
+    return false;
 }
 
 }}}  // namespace EA::XHTML::Style

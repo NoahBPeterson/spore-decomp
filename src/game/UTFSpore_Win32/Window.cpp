@@ -1626,11 +1626,11 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
 extern const float g_13eb1bc;   // -1.0f
 extern const float g_1440ad8;   // +epsilon
 extern const float g_1432208;   // -epsilon
-// @ 0x00961150
+// @ 0x00961150 ?ScreenToWindow@WindowLayout@@UAE_NU?$Point2DT@M@EA@@AAU23@@Z
 bool WindowLayout::ScreenToWindow(Point2F pt, Point2F& out)
 {
+  WindowLayout* cur = this;
   if (mpWinMgr != 0) {
-    WindowLayout* cur = this;
     WindowLayout* dirty = 0;
     do {
       if ((cur->mStateBits0 & 0x20) != 0)
@@ -1640,19 +1640,22 @@ bool WindowLayout::ScreenToWindow(Point2F pt, Point2F& out)
     if (dirty != 0)
       mpWinMgr->UpdateWindowCachedTransforms(dirty->AsCanonicalWindow());
   }
-  float inPoint[3] = { pt.x, pt.y, 0.0f };
+  float point[3] = { pt.x, pt.y, 0.0f };
   float nearPt[3];
-  mInvGlobalXform.TransformPoint3(nearPt, inPoint);
-  float rayDir[3] = { 0.0f, 0.0f, g_13eb1bc };
+  mInvGlobalXform.TransformPoint3(nearPt, point);
+  point[0] = 0.0f;
+  point[1] = 0.0f;
+  point[2] = g_13eb1bc;
   float rayVec[3];
-  mInvGlobalXform.TransformPoint3NoTrans(rayVec, rayDir);
+  mInvGlobalXform.TransformPoint3NoTrans(rayVec, point);
   if (g_1440ad8 >= rayVec[2] && rayVec[2] >= g_1432208) {
     out.x = 0.0f;
     out.y = 0.0f;
     return false;
   }
-  out.x = nearPt[0] - rayVec[0] * (nearPt[2] / rayVec[2]);
-  out.y = nearPt[1] - rayVec[1] * (nearPt[2] / rayVec[2]);
+  float t = nearPt[2] / rayVec[2];
+  Point2F offset(rayVec[0] * t, rayVec[1] * t);
+  out = Point2F(nearPt[0] - offset.x, nearPt[1] - offset.y);
   return true;
 }
 

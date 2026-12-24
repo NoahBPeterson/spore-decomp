@@ -26,3 +26,5 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?CountFlags@cCivilization_s00be_eb70@SP@@QAEHXZ  00befab0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1070@cCivilization@@QAEXXZ  00bf1070  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf19c0@cCivilization@@QAE_NPAV1@@Z  00bf19c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1170@cCivilization@@QAEXXZ  00bf1170  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1880@cCivilization@@QAEMI@Z  00bf1880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

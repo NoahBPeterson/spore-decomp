@@ -1152,7 +1152,8 @@ struct ObjVec74 {
     void* b; void* e; void* c;
     void insertGrow(void* pos, void* val);                 // 0x00e65200
 };
-struct XForm { char d[0x38]; __forceinline void assign(const void* src) { *(cSPTransform*)this = *(const cSPTransform*)src; } }; // 0x00537dc0
+struct XForm { u16 mFlags, mModificationCount; Vector3 mTranslation; float mScale; float mRotation[9];
+               __forceinline void assign(const void* src) { *(cSPTransform*)this = *(const cSPTransform*)src; } }; // 0x00537dc0 cSPTransform::operator=
 struct RbTree {
     void find(void** out, const unsigned* key);            // 0x00e5c780
     void* operatorIndex(const int* key);                   // 0x00badea0 eastl::map<K,int>::operator[]
@@ -1162,7 +1163,6 @@ extern "C" void FUN_00e66280(int a, int b) throw(...);
 void FUN_00e663b0(int map, int key);
 void FUN_00e665c0(int map, int id);
 struct EffEntry { int a, b, type; int pad; };
-struct EffDesc { u16 a, b; Vector3 pos; float scale; float m[9]; };
 // ---- items of slice s00e65ad0 end
 
 // ---- items of slice s00e66980 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1275,7 +1275,7 @@ struct MapTree   { void* Find(void* out, int* key); }; // 0x00e39fb0
 struct RbTree_s00e6_7890    { int   Insert(int* key); };          // 0x00e67940
 namespace SP { int   sGetSizeRatio(int a, int b); }
 bool  FUN_00e50540(int a);
-int*  FUN_00e66840(int cell, u32 id);
+struct cIVisualEffect; cIVisualEffect* FUN_00e66840(int cell, u32 id);
 struct CellKey { int a, b, c; };
 int   FUN_00e679e0(CellKey key);
 static __forceinline const CellKey& KeyAt(const void* p) { return *(const CellKey*)p; }
@@ -5139,14 +5139,14 @@ static void FUN_00e5a1a0(char* cell)
       *(int*)(cell + 0x35c) != *(int*)(gCellGame + 0x4100)) {
     float f = *(float*)(cell + 0x58);
     int lvl;
-    if (f < SP::kFlTwo) {
-      if (f < kf1485720) {
-        lvl = (f < kf13eb8c8) ? 0 : 1;
-      } else {
-        lvl = 2;
-      }
-    } else {
+    if (f >= SP::kFlTwo) {
       lvl = 3;
+    } else if (f >= kf1485720) {
+      lvl = 2;
+    } else if (f >= kf13eb8c8) {
+      lvl = 1;
+    } else {
+      lvl = 0;
     }
     if (*(int*)(cell + 0x24c) != lvl) {
       char o1[4];
@@ -5165,6 +5165,7 @@ static void FUN_00e5a1a0(char* cell)
     }
   }
 }
+void keep_00e5a1a0(char* cell) { FUN_00e5a1a0(cell); }
 
 // @ 0x00e5a2a0
 float FUN_00e5a2a0(float* a, float* b, float d)
@@ -6108,50 +6109,53 @@ void FUN_00e666f0(void)
     }
 }
 
+// The 0x74-byte element of the object vector at gspCellGfx + 0x161dc; FUN_00e619a0 is its constructor.
+struct EffObject_s00e6_6840 {
+    XForm mWorld;               // +0x00
+    XForm mLocal;               // +0x38
+    cIVisualEffect* mpEffect;   // +0x70
+    ~EffObject_s00e6_6840() { if (mpEffect) mpEffect->Release(); }
+};
+
 // @ 0x00e66840
-__declspec(noinline) int* FUN_00e66840(int cell, u32 id)
+__declspec(noinline) cIVisualEffect* FUN_00e66840(int cell, u32 id)
 {
     char* wp = (I(cell, 0x35c) == gspCellGame->midPlayerCell)
              ? (gspCellGfx + 0x161c8)
              : (gspCellGfx + 0x161bc);
     void* world = *(void**)wp;
 
-    EffDesc d;
+    EffObject_s00e6_6840 d;
     FUN_00e619a0(&d);
-    XForm xf;
-    xf.assign((void*)(cell + 0x48));
+    d.mLocal.assign((void*)(cell + 0x48));
 
-    d.pos = gCellWorldCenter;
-    d.scale = kOne;
-    memcpy(&d.m, gCellIdentityRotation, 36);
-    d.a = 0;
-    d.b = 0;
+    memcpy(d.mWorld.mRotation, gCellIdentityRotation, 36);
+    d.mWorld.mTranslation = gCellWorldCenter;
+    d.mWorld.mScale = kOne;
+    d.mWorld.mFlags = 0;
+    d.mWorld.mModificationCount = 0;
 
-    int* effect;                 // original reads this uninitialised local before the create
-    int* old = effect;
-    if (old != 0) {
-        effect = 0;
-        ((PFN_v)VT(old)[4 / 4])(old);
+    if (d.mpEffect != 0) {
+        cIVisualEffect* old = d.mpEffect;
+        d.mpEffect = 0;
+        old->Release();
     }
-    SP::CreateEffectSafe(world, id, 0, &effect);
+    SP::CreateEffectSafe(world, id, 0, &d.mpEffect);
 
-    // append to the object vector at gspCellGfx + 0x161dc (0x74-byte elements)
-    char* g = gspCellGfx;
-    char* pos = *(char**)(g + 0x161e0);
-    if (pos < *(char**)(g + 0x161e4)) {
-        *(char**)(g + 0x161e0) = pos + 0x74;
+    // append to the object vector at gspCellGfx + 0x161dc
+    ObjVec74* objects = (ObjVec74*)(gspCellGfx + 0x161dc);
+    char* pos = (char*)objects->e;
+    if (pos < (char*)objects->c) {
+        objects->e = pos + 0x74;
         if (pos != 0)
             ((Obj74*)pos)->ctor(&d);
     } else {
-        ((ObjVec74*)(g + 0x161dc))->insertGrow(pos, &d);
+        objects->insertGrow(pos, &d);
     }
 
-    ((PFN_vp)VT(effect)[0x18 / 4])(effect, (void*)(cell + 0x48));
-    ((PFN_i)VT(effect)[8 / 4])(effect, 0);
-    int* ret = effect;
-    if (effect != 0)
-        ((PFN_v)VT(effect)[4 / 4])(effect);
-    return ret;
+    d.mpEffect->SetTransform((void*)(cell + 0x48));
+    d.mpEffect->Start(0);
+    return d.mpEffect;
 }
 
 // @ 0x00e66980

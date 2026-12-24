@@ -98,7 +98,43 @@ struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
 struct cRefCountedObj {
     virtual void AddRef();                                 // slot 0
     virtual void Release();                                        // slot 1
-    void InitPlanet(int, int, int, int, int);              // 0x00f9b8c0
+};
+
+// Retail vtable of the terrain sphere (only the slots used here are named).
+struct cTerrainSphereLike : cRefCountedObj {
+    virtual void vf08(); virtual void vf0c();
+    virtual void vf10(); virtual void vf14(); virtual void vf18(); virtual void vf1c();
+    virtual void vf20(); virtual void vf24(); virtual void vf28(); virtual void vf2c();
+    virtual void vf30(); virtual void vf34(); virtual void vf38(); virtual void vf3c();
+    virtual void vf40(); virtual void vf44(); virtual void vf48(); virtual void vf4c();
+    virtual void vf50(); virtual void vf54(); virtual void vf58(); virtual void vf5c();
+    virtual void vf60(); virtual void vf64(); virtual void vf68(); virtual void vf6c();
+    virtual void vf70(); virtual void vf74(); virtual void vf78(); virtual void vf7c();
+    virtual void vf80(); virtual void vf84(); virtual void vf88(); virtual void vf8c();
+    virtual void vf90(); virtual void vf94(); virtual void vf98(); virtual void vf9c();
+    virtual void vfa0();                                    // +0xa0
+    virtual void vfa4(); virtual void vfa8(); virtual void vfac();
+    virtual void vfb0(); virtual void vfb4(); virtual void vfb8(); virtual void vfbc();
+    virtual void vfc0(); virtual void vfc4(); virtual void vfc8(); virtual void vfcc();
+    virtual void vfd0(); virtual void vfd4(); virtual void vfd8(); virtual void vfdc();
+    virtual void vfe0(); virtual void vfe4(); virtual void vfe8(); virtual void vfec();
+    virtual void vff0(); virtual void vff4(); virtual void vff8(); virtual void vffc();
+    virtual void vf100(); virtual void vf104(); virtual void vf108(); virtual void vf10c();
+    virtual void vf110();
+    virtual void SetDefinition(cPropertyList*);             // +0x114
+    virtual void vf118(); virtual void vf11c(); virtual void vf120(); virtual void vf124();
+    virtual void vf128();                                   // +0x128
+
+    void InitPlanet(int, int, bool, int, float);            // 0x00f9b8c0
+
+    char pad004[0x1c8];
+    unsigned int mSeed;                                     // +0x1cc
+    char pad1d0[0x3c];
+    cTerrainStateMgr* mpStateMgr;                           // +0x20c
+};
+
+struct Property {
+    unsigned int* GetUInt();                                // 0x0041ea00
 };
 
 namespace TE {
@@ -143,9 +179,9 @@ struct SpVector {
 struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     ~cTerrainResourceManager();                            // 0x00f93420
     void  GetVector(void* key, float* out);                // 0x00f931f0
-    void* Create(cPropertyList*, int, int, float);         // 0x00f932f0
+    void* Create(cPropertyList*, bool, int, float);        // 0x00f932f0
     int   GetCount(int);                                   // 0x00f933f0
-    bool  GetPlanet(void*, int, int, int, float);          // 0x00f93490
+    bool  GetPlanet(void*, bool, int, int, float);         // 0x00f93490
     void* Get(int*);                                       // 0x00f93560
     bool  ClearVectors();                                  // 0x00f93c00
 
@@ -188,34 +224,30 @@ void cTerrainResourceManager::GetVector(void* key, float* out)
 }
 
 // @ 0x00f932f0
-void* cTerrainResourceManager::Create(cPropertyList* props, int a3, int a4, float a5)
+void* cTerrainResourceManager::Create(cPropertyList* props, bool bDefer, int a4, float a5)
 {
-    int v1 = *(int*)((char*)props + 0x10);
-    int v2 = *(int*)((char*)props + 8);
-    const EA::Variant* propVal = 0;
-    bool ok = props->GetProperty(0x2a907b7, &propVal);
-    if (ok && propVal->mTypeId == EA::Variant::kTypeUint32) {
-        int* r = (int*)SP::CreateTerrainSphere();
-        v2 = *r;
-    }
-    void* sphere = SP::CreateTerrainSphere();
+    Key key = props->mKey;
+    unsigned int seed = key.mInstance;
+    const EA::Variant* propVal;
+    if (props->GetProperty(0x2a907b7, &propVal) && propVal->mTypeId == EA::Variant::kTypeUint32)
+        seed = *((Property*)propVal)->GetUInt();
+
+    cTerrainSphereLike* sphere = (cTerrainSphereLike*)SP::CreateTerrainSphere();
     if (sphere != 0)
-        ((cRefCountedObj*)sphere)->AddRef();
+        sphere->AddRef();
+
     void* stateMem = operator new[](0xc40, "Terrain/ResourceManager/cTerrainStateMgr", 0, 0, 0, 0);
     cTerrainStateMgr* state = (stateMem != 0) ? new (stateMem) cTerrainStateMgr((SP::cTerrainSphere*)sphere) : 0;
-    *(cTerrainStateMgr**)((char*)sphere + 0x20c) = state;
-    reinterpret_cast<cPlanetLike*>(state)->Reset(0);
-    *(int*)((char*)sphere + 0x1cc) = v2;
-    void** mvt = *(void***)sphere;
-    ((void(__thiscall*)(void*, void*))mvt[0x114 / 4])(sphere, this);
-    ((void(__thiscall*)(void*))mvt[0x128 / 4])(sphere);
-    ((void(__thiscall*)(void*))mvt[0xa0 / 4])(sphere);
-    SP::SetEffectSeed((unsigned int)v2);
-    int cond = (propVal == 0) ? 1 : 0;
-    ((cRefCountedObj*)sphere)->InitPlanet(0, 0, cond, a3, a4);
-    ((void(__thiscall*)(void*))mvt[1])(sphere);
-    (void)v1;
-    (void)a5;
+    sphere->mpStateMgr = state;
+    reinterpret_cast<cPlanetLike*>(state)->Reset(false);
+
+    sphere->mSeed = seed;
+    sphere->SetDefinition(props);
+    sphere->vf128();
+    sphere->vfa0();
+    SP::SetEffectSeed(seed);
+    sphere->InitPlanet(0, 0, !bDefer, a4, a5);
+    sphere->Release();
     return sphere;
 }
 
@@ -250,7 +282,7 @@ cTerrainResourceManager::~cTerrainResourceManager()
 }
 
 // @ 0x00f93490
-bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float a6)
+bool cTerrainResourceManager::GetPlanet(void* out, bool a3, int a4, int a5, float a6)
 {
     TE::cEditorObj* editor = (TE::cEditorObj*)SP::TerrainEditor();
     if (!editor->QuadQueueEmpty()) {

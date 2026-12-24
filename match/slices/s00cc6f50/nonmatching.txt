@@ -1,2 +1,1 @@
 00cc7240  1347  cReservationGrid::ComputeGridSpread: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest FAIL (memory pool); size 1389 vs 1514; six inlined GridSample points with mixed SSE/x87; register allocation and spill schedule differ throughout
-00cc78f0  172  cReservationGrid::PosFromRCoord: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest FAIL (eax); size 206 vs 220; helper inlining and frame layout differ from retail

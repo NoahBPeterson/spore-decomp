@@ -761,9 +761,9 @@ struct IRefCounted_s00e3_4290 {
     virtual void     v0c();
     virtual void     v10();
     virtual void     v14();
-    virtual void     v18();                                  // +0x18
+    virtual void     v18(const struct SwatchTransform_00e34310& transform);  // +0x18
     virtual void     v1c();
-    virtual void     v20();                                  // +0x20
+    virtual void     v20(struct SwatchTransform_00e34310& transform);        // +0x20
     virtual void     v24();                                  // +0x24
 };
 struct RefBlock;
@@ -911,7 +911,7 @@ struct cSPSwatchView : ITracerBase, CVSBase, PaintBase {
     IRefCounted_s00e3_4290* mpExtra;                                   // +0x190
 
     ~cSPSwatchView();                                       // 0x00e34290
-    void Update(int32_t delta);                             // 0x00e34310
+    void Update(uint32_t delta);                            // 0x00e34310
     void InitSwatch(const ViewRecord& key, const ViewRecord& outer,
                     uint32_t a, uint32_t b, uint32_t c);    // 0x00e34540
 };
@@ -1946,32 +1946,46 @@ cSPSwatchView::~cSPSwatchView()
     }
 }
 
+extern float g_16ac604;                                     // 0x016ac604
+extern float g_16ac614;                                     // 0x016ac614
+extern float g_16ac660;                                     // 0x016ac660
+extern cSPVector3 g_16ac654;                                // 0x016ac654
+extern rw::math::fpu::Matrix33Template<float, 0> g_16ac630; // 0x016ac630
+// cSPTransform as this object file builds it: the constructor is inline here.
+struct SwatchTransform_00e34310 {
+    uint16_t   mFlags;
+    uint16_t   mModificationCount;
+    cSPVector3 mTranslation;
+    float      mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    SwatchTransform_00e34310() : mFlags(0), mModificationCount(0), mTranslation(g_16ac654), mScale(1.0f) {
+        mRotation.Assign(g_16ac630);
+    }
+};
+
 // @ 0x00e34310
-void cSPSwatchView::Update(int32_t delta)
+void cSPSwatchView::Update(uint32_t delta)
 {
-    CVSBase::Update(delta);
-    float angle = (float)delta / 1000.0f * 360.0f;
+    reinterpret_cast<SP::cSPSwatch*>(this)->SP::cSPSwatch::Update(delta);
+    float time = (float)delta;
+    float angle = time / g_16ac604;
+    angle *= g_16ac660;
     cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
     if (pModel) {
         FUN_00e20f10(pModel, DAT_016ac5ec);
         ((cSPTransform*)&pModel->mTransform)->PreRotateY(angle);
     }
-    cSPSwatchModel* pSwatch = (cSPSwatchModel*)mpSwatchRef;
-    if (pSwatch) {
-        FUN_00e20f10(pSwatch, DAT_016ac5ec);
-        ((cSPTransform*)&pSwatch->mTransform)->PreRotateY(angle);
+    if (mpSwatchRef) {
+        FUN_00e20f10(mpSwatchRef, DAT_016ac5ec);
+        ((cSPTransform*)&((cSPSwatchModel*)mpSwatchRef)->mTransform)->PreRotateY(angle);
     }
     if (mpTarget) {
-        uint32_t color[4];
-        color[0] = 0;
-        color[1] = 0;
-        color[2] = 0;
-        color[3] = 0x3f800000;
-        rw::math::fpu::Matrix33Template<float, 0> xform;
-        xform.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&color[0]);
-        mpTarget->v20();
-        ((SP::cTransform*)&xform)->RotateZ(angle);
-        mpTarget->v18();
+        float targetAngle = time / g_16ac614;
+        targetAngle *= g_16ac660;
+        SwatchTransform_00e34310 transform;
+        mpTarget->v20(transform);
+        ((SP::cTransform*)&transform)->RotateZ(targetAngle);
+        mpTarget->v18(transform);
     }
 }
 

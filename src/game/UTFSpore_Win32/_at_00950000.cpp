@@ -16,6 +16,7 @@ extern "C" char g_154edec[];
 #include "EA/SSL/SSLManager.h"
 #include "EA/Sockets/Socket.h"
 #include <intrin.h>
+#include "eastl/fixed_vector.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/Image.h"
@@ -316,10 +317,39 @@ struct DispEntry {                                                   // 0x100
     Chunk chunks;                                                    // +0x18 (0x30)
     RenderData data[2];                                              // +0x48
 };
-struct EVec {                                                        // eastl::fixed_vector<DispEntry*,64> header
-    DispEntry** begin; DispEntry** end; DispEntry** cap; u32 pad; DispEntry** buf;
-    void __thiscall Overflow(DispEntry** pos, DispEntry** val);      // 0x899480
+// eastl::fixed_vector<DispEntry*,64> with the inline members RenderBatch uses
+struct EntryVector : eastl::fixed_vector<DispEntry*, 64> {
+    EntryVector() {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 64;
+    }
+    ~EntryVector() {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete(mpBegin);
+    }
+    void __thiscall DoInsertValue(DispEntry** pos, DispEntry* const& value);   // 0x00899480
+    void push_back(DispEntry* const& value) {
+        if (mpEnd < mpCapacity) {
+            DispEntry** p = mpEnd++;
+            if (p)
+                *p = value;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
 };
+// eastl::intrusive_list<DisplayListEntry>::iterator
+struct DisplayListIterator {
+    DispEntry* mpNode;
+    DisplayListIterator(Node* n) : mpNode((DispEntry*)n) {}
+    DispEntry* operator->() const { return mpNode; }
+    DisplayListIterator& operator++() {
+        mpNode = (DispEntry*)mpNode->link.next;
+        return *this;
+    }
+};
+inline bool operator!=(const DisplayListIterator& a, const DisplayListIterator& b) { return a.mpNode != b.mpNode; }
+
 struct RenderCtx {
     Xform* xf;          // 0
     u32    shade;       // 4
@@ -344,7 +374,7 @@ struct RenderCtx {
     // @ 0x95bc10
     Batch2D* __thiscall Begin2D(IRenderMode* m);
     // @ 0x95bc40
-    Node** __thiscall RenderBatch(Node** pIt, DispEntry* head, int flag);
+    DisplayListIterator __thiscall RenderBatch(DisplayListIterator head, int flag);
     // @ 0x95bd60
     void __thiscall RenderList(Node* lst, const RectF* r);
 };
@@ -892,44 +922,29 @@ void* __stdcall Fn00957ac0(int a, int b)
 }
 
 // @ 0x0095bc40
-Node** __thiscall RenderCtx::RenderBatch(Node** pIt, DispEntry* head, int flag)
+DisplayListIterator __thiscall RenderCtx::RenderBatch(DisplayListIterator head, int flag)
 {
-    DispEntry* buf[64];
-    EVec vec;
-    vec.begin = buf; vec.end = buf; vec.cap = buf + 64; vec.buf = buf;
-    DispEntry* first = head;
+    DisplayListIterator it = head;
+    DisplayListIterator end(list);
     u32 depth = head->depth;
-    Node* anchor = list;
-    *pIt = &head->link;
-    if (&head->link != anchor) {
-        do {
-            DispEntry* cur = (DispEntry*)*pIt;
-            int lowest = cur->lowest;
-            if (!(lowest > (int)(depth + 1))) {
-                if (cur != head && lowest <= (int)depth)
-                    break;
-                DispEntry* v = cur;
-                if (vec.end < vec.cap) {
-                    DispEntry** p = vec.end;
-                    vec.end = p + 1;
-                    if (p)
-                        *p = v;
-                } else {
-                    vec.Overflow(vec.end, &v);
-                }
-            }
-            *pIt = (*pIt)->next;
-        } while (*pIt != anchor);
+    DispEntry* first = head.mpNode;
+    EntryVector vec;
+    for (; it != end; ++it) {
+        DispEntry* cur = it.mpNode;
+        if (!(cur->lowest > (int)(depth + 1))) {
+            if (cur != head.mpNode && cur->lowest <= (int)depth)
+                break;
+            DispEntry* v = cur;
+            vec.push_back(v);
+        }
     }
     Xform* savedMat = mat;
     u32 savedCol = colorMod;
-    int n = (int)(vec.end - vec.begin);
-    first->renderer->RenderBatch(first->data[first->bSecond].rdata, this, (Node**)vec.begin, n, flag);
+    first->renderer->RenderBatch(first->data[first->bSecond].rdata, this, (Node**)vec.mpBegin,
+                                 (int)vec.size(), flag);
     mat = savedMat;
     colorMod = savedCol;
-    if (vec.begin && vec.begin != vec.buf)
-        operator delete(vec.begin);
-    return pIt;
+    return it;
 }
 
 // @ 0x0095bd60
@@ -972,8 +987,7 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
         for (; it != first; it = it->prev) {
             DispEntry* e = (DispEntry*)it->prev;
             if (e->renderer && e->renderer->NeedsPrepass()) {
-                Node* tmp;
-                RenderBatch(&tmp, e, 1);
+                RenderBatch(DisplayListIterator((Node*)e), 1);
             }
         }
     }
@@ -1014,9 +1028,7 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
                 curMode->End();
                 curMode = 0;
             }
-            Node* it2;
-            Node** res = RenderBatch(&it2, cur, 0);
-            cur = (DispEntry*)*res;
+            cur = RenderBatch(DisplayListIterator((Node*)cur), 0).mpNode;
         } else {
             for (Chunk* c = &cur->chunks; c; c = c->next) {
                 int cnt = c->count;

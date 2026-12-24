@@ -1683,29 +1683,32 @@ char SetWindowIconImage(UIWindowInterface* w, int idx, void* img)
 }
 
 // @ 0x00806b20
+// param2 is the address of param3 colors (at most 8 are read); states past the last color reuse the first.
+static __forceinline const int& MinRef(const int& a, const int& b)
+{
+    return b < a ? b : a;
+}
+
 char SetWindowIconStyles(UIWindowInterface* w, int param2, int param3)
 {
-    if (w == 0 || param3 == 0) return 0;
-    UIWindowInterface* d = w->GetDrawable();
-    if (d == 0) return 0;
-    StdDraw* sd = static_cast<StdDraw*>(d->Cast(0x53eb526));
-    if (sd == 0) return 0;
-    int count = param3;
-    int tmp = 8;
-    int* arr = (count > 8) ? &tmp : &param2;
-    param2 = *arr;
-    int changed = 0;
-    int* values = reinterpret_cast<int*>(w);
-    for (int i = 0, u = 0; i < 8; i++, u++) {
-        int v = values[(count <= u) ? 0 : u];
-        int cur = sd->GetIconStyle(i);
-        if (cur != v) {
-            changed = 1;
-            ((SPUIStdDrawable*)sd)->SetImageIconColor(i, v);
+    if (w != 0 && param3 != 0) {
+        UIWindowInterface* d = w->GetDrawable();
+        StdDraw* sd = d ? static_cast<StdDraw*>(d->Cast(0x53eb526)) : 0;
+        if (sd == 0) return 0;
+        param3 = MinRef(param3, 8);
+        bool changed = false;
+        const int* values = reinterpret_cast<const int*>(param2);
+        for (int i = 0, u = 0; i < 8; i++, u++) {
+            int v = values[(u < param3) ? u : 0];
+            if (sd->GetIconStyle(i) != v) {
+                changed = true;
+                ((SPUIStdDrawable*)sd)->SetImageIconColor(i, v);
+            }
         }
+        if (changed) w->Invalidate();
+        return 1;
     }
-    if (changed) w->Invalidate();
-    return 1;
+    return 0;
 }
 
 // @ 0x00806bf0

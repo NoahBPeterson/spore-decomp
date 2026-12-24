@@ -3615,34 +3615,37 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
 // @ 0x01005c60
 float __stdcall FUN_01005c60(u32 selector)
 {
-  void* pm = SP::PropertyManager();
-  void* holder = 0;
+  float value;
   {
-    void* mgr = pm;
-    ((void(__thiscall*)(void*, u32, u32, void**))(*(void***)mgr)[0x2c / 4])(
-        mgr, 0x8da597e4, 0x2ae0c7e, &holder);
+    EA::AutoRefCount<SP::cPropertyList> propList;
+    ((SP::cIPropertyManager*)SP::PropertyManager())
+        ->GetPropertyList(0x8da597e4, 0x2ae0c7e, propList.AsPPTypeParam());
+    value = kOne;
+    switch (selector) {
+    case 0x3:
+      SdfGetFloatProperty(propList, 0x2f5c9502, &value);
+      break;
+    case 0x0:
+      SdfGetFloatProperty(propList, 0xdc13b0ec, &value);
+      break;
+    case 0xa:
+      SdfGetFloatProperty(propList, 0x7492aef4, &value);
+      break;
+    case 0x1: case 0x2: case 0x6: case 0x8:
+      SdfGetFloatProperty(propList, 0xee6cc96d, &value);
+      break;
+    case 0x5:
+      SdfGetFloatProperty(propList, 0x97b7d5cb, &value);
+      break;
+    case 0x9:
+      SdfGetFloatProperty(propList, 0x2da66ec8, &value);
+      break;
+    case 0xb:
+      SdfGetFloatProperty(propList, 0x7c945213, &value);
+      break;
+    }
   }
-  u32 propId;
-  switch (selector) {
-  case 0x3:  propId = 0x2f5c9502; break;
-  case 0x0:  propId = 0xdc13b0ec; break;
-  case 0xa:  propId = 0x7492aef4; break;
-  case 0x1: case 0x2: case 0x6: case 0x8:
-             propId = 0xee6cc96d; break;
-  case 0x5:  propId = 0x97b7d5cb; break;
-  case 0x9:  propId = 0x2da66ec8; break;
-  case 0xb:  propId = 0x7c945213; break;
-  default:   propId = 0; break;
-  }
-  if (propId != 0) {
-    float value = 1.0f;
-    SP::GetFloatProperty((const SP::cPropertyList*)0x2ae0c7e, propId, value);
-    (void)value;
-  }
-  if (holder != 0) {
-    ((void(__thiscall*)(void*))(*(void***)holder)[4 / 4])(holder);
-  }
-  return kOne;
+  return value;
 }
 
 // @ 0x01005d80
