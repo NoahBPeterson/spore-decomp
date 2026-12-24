@@ -44,11 +44,16 @@ void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 extern "C" void* __cdecl   AppModeSpace() throw(...);                         // 0x00fd9c60
-void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
+namespace EA { template <class T> class AutoRefCount; namespace COM { class IUnknown32; } }
+struct CopyImpl { static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first, const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest); };  // 0x006782c0
+static __forceinline void copy_impl(void* first, void* last, void* dst)
+{
+    CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)first, (const EA::AutoRefCount<EA::COM::IUnknown32>*)last, (EA::AutoRefCount<EA::COM::IUnknown32>*)dst);
+}
 extern "C" void*  __cdecl  SpaceGameGet(int a) throw(...);                 // 0x01002bd0 (ret 4)
 extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) throw(...); // 0x00b76d20 (ret 0x14)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
-void*  __cdecl   FUN_00c04590();                        // 0x00c04590
+struct COps_s00c0_4590 { void* FUN_00c04590(); };  // 0x00c04590
 struct Mat3 {
 };
 struct TriggerMgr {
@@ -63,12 +68,13 @@ struct AvatarHandle {
     u8   pad_00[0x80];
     float mFloat_80;                    // +0x80
 };
+namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 { void SetPlanetDestination(float* dest, unsigned char a, unsigned char b, unsigned char c, unsigned char d); }; }
 struct UFOInv {
     void FUN_00c3daa0(float f);              // 0x00c3daa0 ret 4
     void PopToDestination();                 // 0x00c37e60
     void FUN_00c37120();                     // 0x00c37120
     void StartPlayerDeathSequence();         // 0x00c3c520
-    void SetPlanetDestination(void* dest);   // 0x00ffc350 ret 0x14
+    __forceinline void SetPlanetDestination(void* dest, u8 a, u8 b, u8 c, u8 d) { ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination((float*)dest, a, b, c, d); }  // 0x00ffc350
     float mCollisionTimer_540;               // +0x540
     u8    mFlag_74c;                         // +0x74c
 };
@@ -123,6 +129,7 @@ struct ObstacleData_s0101_6540 {
     void FUN_00b73de0(int a);                          // 0x00b73de0 ret 4
     void FUN_00b73e70_desc(void* out);                 // 0x00b73e70 ret 4
 };
+void* __fastcall GetTransform(int self);                // 0x00b73e70
 struct Plant {
     void* mpVtbl;                                      // +0x00
     u8  pad_04[0x30];
@@ -132,7 +139,7 @@ struct Plant {
     u8  mFlag_54;                                      // +0x54
     u8  pad_55[0x27];
     void* mpKey_7c;                                    // +0x7c
-    void* GetDesc();                                   // 0x00b73e70 ret 4 (thiscall)
+    __forceinline void* GetDesc() { return GetTransform((int)this); }  // 0x00b73e70
 };
 struct AvatarFields {
     u8    pad_00[0xb54];
@@ -423,9 +430,8 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
             mBeamingState = 2;
             if (mpAvatar != 0 && SP_GetUFOSimulator() != 0) {
                 void* o = (char*)mpAvatar + 0xc0;
-                (**(void(__thiscall**)(void*))(*(void***)o + 0xb))(o);
-                void* res = (**(void*(__thiscall**)(void*, int, int, int, int))(*(void***)o + 0xb))(o, 0, 1, 0, 0);
-                ((UFOInv*)((void*(__thiscall*)(void*))(*(void***)SP_GetUFOSimulator() + 0x10))(SP_GetUFOSimulator()))->SetPlanetDestination(res);
+                void* res = (**(void*(__thiscall**)(void*))(*(void***)o + 0xb))(o);
+                ((UFOInv*)((void*(__thiscall*)(void*))(*(void***)SP_GetUFOSimulator() + 0x10))(SP_GetUFOSimulator()))->SetPlanetDestination(res, 0, 1, 0, 0);
             }
         }
     } else if (state == 2) {
@@ -436,9 +442,8 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                 if (inv->mFlag_74c == 0) {
                     if (mpAvatar != 0) {
                         void* o = (char*)mpAvatar + 0xc0;
-                        (**(void(__thiscall**)(void*))(*(void***)o + 0xb))(o);
-                        void* res = (**(void*(__thiscall**)(void*, int, int, int, int))(*(void***)o + 0xb))(o, 0, 1, 0, 0);
-                        inv->SetPlanetDestination(res);
+                        void* res = (**(void*(__thiscall**)(void*))(*(void***)o + 0xb))(o);
+                        inv->SetPlanetDestination(res, 0, 1, 0, 0);
                     }
                 } else {
                     (tm)->Restart();
@@ -465,7 +470,7 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                             void* a = ((void*(__stdcall*)(int))SP::ObstacleManager)(0x1654c05);
                             (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
                         }
-                        SP::cHerd* u = (SP::cHerd*)FUN_00c04590();
+                        SP::cHerd* u = (SP::cHerd*)((COps_s00c0_4590*)mpAvatar)->FUN_00c04590();
                         SP::NounManager()->RemoveHerd(u);
                         void* pi = mpAvatar;
                         if (pi != 0) {
