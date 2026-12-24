@@ -2825,7 +2825,7 @@ namespace SP { void  sNormalizeOffscreenPopulation(void); }                     
 extern "C" float FUN_00e52b70(void);                                // 0x00e52b70
 extern "C" void  FUN_00e648d0(void* self);                          // 0x00e648d0 empty stub
 extern "C" void  FUN_00e51650(void);                                // 0x00e51650 emit
-extern "C" void  FUN_00e53460(void);                                // 0x00e53460 mission
+void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 namespace SP { void  sUIShowHealth(void* cell, int v); }                   // 0x00e62340
 namespace SP { void  sPoisonNova_Start(float dt); }                            // 0x00e77d50
 extern "C" int   FUN_00e5fa80(void* self, float* out);              // 0x00e5fa80 collect
@@ -10857,86 +10857,88 @@ void FUN_00e7ce10(int add, char flag)
 }
 
 // @ 0x00e7d070
+// Whether eating this definition shows the plant growth effect (an item without a definition does).
+static __forceinline bool IsPlantFood(const SP::cSPCellData* definition, int kind)
+{
+    if (definition == 0)
+        return true;
+    if (definition->flags & 1) {
+        switch (kind) {
+        case 2: return false;
+        case 3: return true;
+        case 4: return false;
+        }
+    }
+    return definition->cellType == SP::kLiquid;
+}
+
 void FUN_00e7d070(int handle, int kind, float arg)
 {
     if (gspCellGame->mAvatarCellIndex == 0)
         return;
-    char* cell = gspCellGame->mCellPool.Get(gspCellGame->mAvatarCellIndex);
+    char* cell = gspCellGame->Cells().Get(gspCellGame->mAvatarCellIndex);
     char ref[4];
     FUN_00743b50(ref);
-    char* ent = 0;
+    const SP::cSPCellData* definition = 0;
     if (handle != g_keyDefaultFood)
-        ent = (char*)FUN_00e4cc40(handle, ref);
-    if (ent != 0) {
-        if (B(ent, 0x314) != 0)
+        definition = (const SP::cSPCellData*)FUN_00e4cc40(handle, ref);
+    if (definition != 0) {
+        if (definition->eat.bomb)
             FUN_00e671c0(cell);
-        if (B(ent, 0x315) != 0)
+        if (definition->eat.poisonNova)
             SP::sPoisonNova_Start(arg);
     }
-    int* pi = (int*)(cell + 0x244);
-    int v = *pi;
-    if (v < 6) {
-        if (ent == 0) {
+    int* hp = (int*)(cell + 0x244);
+    if (*hp < 6) {
+        if (definition != 0) {
+            if (definition->eat.hpValue > 0) {
+                if (gspCellGame->mAvatarCellIndex == I(cell, 0))
+                    SP::sUIShowHealth(cell, *hp);
+                if (gspCellGame->mpSerializableData->mMode == 0)
+                    *hp += definition->eat.hpValue * 2;
+                else
+                    *hp += definition->eat.hpValue;
+            }
+        } else {
             if (gspCellGame->mAvatarCellIndex == I(cell, 0))
-                SP::sUIShowHealth(cell, v);
-            *pi += 2;
-        } else if (I(ent, 0x310) > 0) {
-            if (gspCellGame->mAvatarCellIndex == I(cell, 0))
-                SP::sUIShowHealth(cell, v);
-            char* lvl = *(char**)(gCellGame + 0x5190);
-            if (I(lvl, 0x7c) == 0)
-                *pi += I(ent, 0x310) * 2;
-            else
-                *pi += I(ent, 0x310);
+                SP::sUIShowHealth(cell, *hp);
+            *hp += 2;
         }
     }
-    int six = 6;
-    if (*pi < 6) six = *pi;
-    *pi = six;
-    int a;
-    if (ent == 0) {
-        a = 10;
-    } else {
-        a = I(ent, 0x30c);
-        if (a == 0) {
+    *hp = MinI(6, *hp);
+    int food;
+    if (definition != 0) {
+        const int value = definition->eat.foodValue;
+        if (value == 0) {
             FUN_00e82130(ref);
             return;
         }
+        food = value;
+    } else {
+        food = 10;
     }
-    B(*(char**)(gCellGame + 0x5190), 0xe1) = 1;
+    B(gspCellGame->mpSerializableData, 0xe1) = 1;
     FUN_00e51650();
-    char* lvl = *(char**)(gCellGame + 0x5190);
-    if (B(lvl, 0x69) == 0 && I(lvl, 0x1c) > 0x95) {
-        F(gCellGame, 0x51d0) = g_147b9f0;
-        B(lvl, 0x69) = 1;
+    if (B(gspCellGame->mpSerializableData, 0x69) == 0 && gspCellGame->mpSerializableData->mLevel >= 0x96) {
+        F(gspCellGame, 0x51d0) = g_147b9f0;
+        B(gspCellGame->mpSerializableData, 0x69) = 1;
     }
-    lvl = *(char**)(gCellGame + 0x5190);
-    if (I(lvl, 0x80) == 1) {
-        int* pi2 = (int*)(lvl + 0x84);
-        if (*pi2 != 5) {
-            *pi2 += 1;
-            int cap = 5;
-            if (*pi2 < 6) cap = *pi2;
-            *pi2 = cap;
-            if (cap == 5)
-                FUN_00e53460();
+    cCellSerializableData* data = gspCellGame->mpSerializableData;
+    if (I(data, 0x80) == 1) {
+        int* step = &I(data, 0x84);
+        const int last = 5;
+        if (*step != last) {
+            *step += 1;
+            *step = MinI(*step, last);
+            if (*step == last)
+                FUN_00e53460(0);
         }
     }
-    int first;
-    if (ent == 0) first = 1;
-    else if ((B(ent, 0xb0) & 1) == 0) first = (I(ent, 0xb4) == 3) ? 1 : 0;
-    else if (kind == 2) first = 0;
-    else if (kind == 3) first = 1;
-    else if (kind == 4) first = 0;
-    else first = (I(ent, 0xb4) == 3) ? 1 : 0;
-    FUN_00e7ce10(a, (char)first);
-    char* lvl2 = *(char**)(gCellGame + 0x5190);
-    int buf[10];
-    for (int i = 0; i < 10; ++i) buf[i] = 0;
-    if (first)
-        FUN_00e394f0(0x9ef61113, lvl2 + 0x10, buf + 7, buf + 4, buf + 1);
+    FUN_00e7ce10(food, IsPlantFood(definition, kind));
+    if (IsPlantFood(definition, kind))
+        FUN_00e394f0(0x9ef61113, gspCellGame->mpSerializableData->mCreatureKey, &CellMessageKey(), &CellMessageKey(), &CellMessageKey());
     else
-        FUN_00e394f0(0xac7161b5, lvl2 + 0x10, buf + 1, buf + 4, buf + 7);
+        FUN_00e394f0(0xac7161b5, gspCellGame->mpSerializableData->mCreatureKey, &CellMessageKey(), &CellMessageKey(), &CellMessageKey());
     FUN_00e82130(ref);
 }
 

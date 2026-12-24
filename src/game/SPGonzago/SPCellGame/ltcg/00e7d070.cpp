@@ -1,0 +1,33 @@
+// Link-time setup for 0x00e7d070 (tools/matching/ltcg.py).
+#pragma comment(linker, "/EXPORT:?FUN_00e7df40@@YAXHHHM@Z")
+
+// The original stores the address of this global elsewhere, so a store through a pointer may change it.
+struct CellGame;
+extern CellGame* gspCellGame;
+void keep_address_globals(void** out)
+{
+#pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
+    out[0] = &gspCellGame;
+}
+__declspec(noinline) void FUN_00e53460(int state)
+{
+    void Pulse_00e53460(int state);
+    Pulse_00e53460(state);
+}
+void keep_alive_00e53460(int* state)
+{
+#pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
+    FUN_00e53460(*state);
+}
+
+// Some functions of the original's link have 16-byte aligned locals. With one in the link the compiler passes no
+// argument in ebx, so that a1 stays on the stack.
+struct __declspec(align(16)) AlignedVector { float v[4]; };
+void FillAlignedVector(AlignedVector* out);
+float keep_alignment()
+{
+#pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
+    AlignedVector vector;
+    FillAlignedVector(&vector);
+    return vector.v[0];
+}
