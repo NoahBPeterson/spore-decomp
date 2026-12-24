@@ -1,4 +1,3 @@
 00931460 749 CheckPathName: fixed_string locals init/ordering, shared cleanup block and register allocation differ
 009318f0 317 FileStream::Open: register allocation of the access/share/attribute temporaries
 00931c10 1 GetPosition: tail layout 2 bytes
-009322e0 108 Directory::Create: reserved 0x208 local buffer reproduced, register allocation (edi vs edx/esi) differs

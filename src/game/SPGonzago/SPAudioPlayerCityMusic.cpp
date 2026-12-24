@@ -2776,6 +2776,9 @@ template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const char*, 
 }  // namespace ContainerWriter
 
 struct MusicRingCursor { char** ring; char* position;
+    MusicRingCursor() {}
+    MusicRingCursor(char** r, char* p) : ring(r), position(p) {}
+    MusicRingCursor(const MusicRingCursor& x) : ring(x.ring), position(x.position) {}
     MusicRingCursor& operator++() { position += 0x6c; if (position == ring[1]) position = ring[0]; return *this; }
 };
 
@@ -3235,44 +3238,27 @@ void cPlayerCityMusic_s00ea_0910::Redo()
 // @ 0x00eb0cb0
 cRingIter cMusicRing::erase(cRingIter aFirst, cRingIter aLast)
 {
-    u32** self = (u32**)this;
-    void* dCont = aFirst.mpRing;
-    char* dCur  = (char*)aFirst.mpState;
-    void* sCont = aLast.mpRing;
-    char* sCur  = (char*)aLast.mpState;
-    u32   count = 0;
-    if (dCur != sCur)
+    MusicRingCursor last((char**)aLast.mpRing, (char*)aLast.mpState);
+    u32 count = 0;
+    for (cResourceCityMusic* p = aFirst.mpState; p != (cResourceCityMusic*)last.position; )
     {
-        char* p = dCur;
-        do
-        {
-            p += 0x6c;
-            ++count;
-            if (p == *(char**)((char*)dCont + 4))
-                p = *(char**)dCont;
-        } while (p != sCur);
+        ++p;
+        ++count;
+        if (p == aFirst.mpRing->mpEnd)
+            p = aFirst.mpRing->mpBegin;
     }
-    char local[8];
-    FUN_00eb0050((void**)local, sCont, sCur, self, (char*)self[6], dCont, dCur);
-    if (count != 0)
+    MusicRingCursor result;
+    ::FUN_00eb0050(&result, last, MusicRingCursor((char**)this, (char*)mpTail),
+                   MusicRingCursor((char**)aFirst.mpRing, (char*)aFirst.mpState));
+    while (count != 0)
     {
-        char* p = (char*)self[6];
-        u32   n = (u32)self[7];
-        do
-        {
-            --count;
-            if (p == (char*)self[0])
-                p = (char*)self[1];
-            p -= 0x6c;
-            --n;
-        } while (count != 0);
-        self[6] = (u32*)p;
-        self[7] = (u32*)n;
+        --count;
+        if (mpTail == mpBegin)
+            mpTail = mpEnd;
+        --mpTail;
+        --mnWrap;
     }
-    cRingIter result;
-    result.mpRing = (cMusicRing*)dCont;
-    result.mpState = (cResourceCityMusic*)dCur;
-    return result;
+    return aFirst;
 }
 
 // byte-exact source lifted from match/slices/s00eb0d60/s00eb0d60.cpp

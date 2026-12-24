@@ -54,3 +54,4 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004bad50@D_004bad50@@QAEXXZ  004bad50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004b8900@s004b7b80@@YANAAVRandomLinearCongruential@Random@EA@@NN@Z  004b8900  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ??0EdSettingsResource_9960@s004b9960@@QAE@XZ  004b9c70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?SetEqFromRoots@DerivedCmp@s004b7b80@@QAEPAEPAEHHHHH@Z  004b89c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
