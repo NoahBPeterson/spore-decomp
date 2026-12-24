@@ -3019,17 +3019,25 @@ VelOwner* __cdecl FUN_00b53940(cSpatialObject* s);     // 0x00b53940
 bool __cdecl FUN_00b54200(cSpatialObject* s);          // 0x00b54200
 Vector3 __cdecl normalized_safe(const Vector3& v);     // 0x00449c20
 Vector3 __cdecl Normalize(const Vector3& v);           // 0x00436ce0
+struct ItemRefVector                                   // eastl::vector<EA::AutoRefCount<Item>>
+{
+    typedef AutoRefCount<Item_s00b0_8670> value_type;
+    value_type* mpBegin;
+    value_type* mpEnd;
+    value_type* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    value_type& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; mpEnd->~value_type(); }
+};
 struct ItemManager
 {
+    typedef ItemRefVector::value_type ItemRef;
     char pad000[0x1b8f44];
-    Item_s00b0_8670** mpPendingBegin;                             // +0x1b8f44
-    Item_s00b0_8670** mpPendingEnd;                               // +0x1b8f48
-    char pad18f4c[0x1b905c - 0x1b8f4c];
-    Item_s00b0_8670** mpBegin;                                    // +0x1b905c
-    Item_s00b0_8670** mpEnd;                                      // +0x1b9060
-    Item_s00b0_8670** mpCap;                                      // +0x1b9064
-    Item_s00b0_8670** FUN_00b06a40(Item_s00b0_8670** it, bool erase);        // 0x00b06a40 (ret 8)
-    Item_s00b0_8670*  FUN_00b08e90();                             // 0x00b08e90
+    ItemRefVector mPooledItems;                        // +0x1b8f44
+    char pad18f50[0x1b905c - 0x1b8f50];
+    ItemRefVector mActiveItems;                        // +0x1b905c
+    ItemRef* RemoveItem(ItemRef* it, bool toPool);     // 0x00b06a40 (ret 8)
+    Item_s00b0_8670* AcquireItem();                    // 0x00b08e90
     void Update(uint32_t dt);
 };
 void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
@@ -3038,8 +3046,8 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
     Vector3 refPos;
     FUN_00b3d240()->GetPos(&refPos, 1, g_167af5c);
 
-    Item_s00b0_8670** it = mpBegin;
-    if (it != mpEnd)
+    ItemRef* it = mActiveItems.mpBegin;
+    if (it != mActiveItems.mpEnd)
     {
         do
         {
@@ -3209,13 +3217,13 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
                 break;
             }
             case 5:
-                it = FUN_00b06a40(it, true);
+                it = RemoveItem(it, true);
                 break;
             default:
                 ++it;
                 break;
             }
-        } while (it != mpEnd);
+        } while (it != mActiveItems.mpEnd);
     }
 }
 struct Data9 { uint32_t d[9]; };
@@ -8208,21 +8216,14 @@ bool Mgr_s00b0_7980::FUN_00b08260(uint32_t eventId, SimEvent* ev)
 }
 
 // @ 0x00b08e90
-Item_s00b0_8670* ItemManager::FUN_00b08e90()
+// Takes an item from the pool; when the pool is empty, reuses the active item farthest from the camera.
+Item_s00b0_8670* ItemManager::AcquireItem()
 {
-    Item_s00b0_8670* result = 0;
-    if ((uint32_t)(mpPendingEnd - mpPendingBegin) > 0)
+    ItemRef result;
+    if (mPooledItems.size() > 0)
     {
-        Item_s00b0_8670* item = mpPendingEnd[-1];
-        if (item)
-        {
-            item->AddRef();
-            result = item;
-        }
-        --mpPendingEnd;
-        Item_s00b0_8670* popped = *mpPendingEnd;
-        if (popped)
-            popped->Release();
+        result = mPooledItems.back();
+        mPooledItems.pop_back();
     }
     else
     {
@@ -8231,47 +8232,36 @@ Item_s00b0_8670* ItemManager::FUN_00b08e90()
         Vector3 camUp = g_167af5c;
         if (cam)
             cam->GetCameraLocationInfo(&camPos, &camUp, 0, 0);
-        Item_s00b0_8670** end = mpEnd;
-        Item_s00b0_8670** best = end;
-        float bestDist = 0.0f;
-        for (Item_s00b0_8670** it = mpBegin; it != end; ++it)
+        ItemRef* farthest = mActiveItems.mpEnd;
+        float farthestDistSq = 0.0f;
+        for (ItemRef *it = mActiveItems.mpBegin, *end = mActiveItems.mpEnd; it != end; ++it)
         {
             Item_s00b0_8670* item = *it;
-            if (!item)
-                continue;
-            if (item->mState == 3)
-                continue;
-            if (item->mFlags148 & 1)
-                continue;
-            if (item->mpEffect)
-                continue;
-            const Vector3* p = item->mSpatial.GetPosition();
-            const float dy = p->y - camPos.y;
-            const float dx = p->x - camPos.x;
-            const float dz = p->z - camPos.z;
-            const float d = dz * dz + dy * dy + dx * dx;
-            if (d > bestDist)
+            if (item && item->mState != 3 && !(item->mFlags148 & 1) && !item->mpEffect)
             {
-                best = it;
-                bestDist = d;
+                const Vector3* pos = item->mSpatial.GetPosition();
+                float dx = pos->x - camPos.x;
+                float dy = pos->y - camPos.y;
+                float dz = pos->z - camPos.z;
+                float distSq = dx * dx + dy * dy + dz * dz;
+                if (distSq > farthestDistSq)
+                {
+                    farthest = it;
+                    farthestDistSq = distSq;
+                }
             }
         }
-        if (best == end)
-            return 0;
-        Item_s00b0_8670* item = *best;
-        if (item)
+        if (farthest != mActiveItems.mpEnd)
         {
-            item->AddRef();
-            result = item;
+            result = *farthest;
+            RemoveItem(farthest, false);
         }
-        FUN_00b06a40(best, false);
     }
     if (result)
     {
         result->mSpatial.SetF40(1.0f);
         if (SP::GonzagoPhysics())
             SP::GonzagoPhysics()->FUN_00b453a0(&result->mSpatial);
-        result->Release();
     }
     return result;
 }

@@ -197,3 +197,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ??0PaintMgr@@QAE@XZ  00b0bdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ??1PaintMgr@@UAE@XZ  00b0bb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GatherItemsInRadius@PaintMgr@@QAEXPBUcSPVector3@@MPAUPaintItemRefs@@@Z  00b06bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?AcquireItem@ItemManager@@QAEPAUItem_s00b0_8670@@XZ  00b08e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
