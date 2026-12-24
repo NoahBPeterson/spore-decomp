@@ -67,6 +67,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include <float.h>
 #include "nSPCreatureAnim/creature_instance_data.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include <stdlib.h>
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
@@ -192,11 +193,6 @@ struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureA
     bool Detach(int);  // 0x00a02b00
     void SetMode(int const*, unsigned char);  // 0x00a02bf0
 };
-namespace nSPCreatureAnim {
-struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
-    void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
-    nSPCreatureAnim::CreatureEffect* FindFirstEffect(unsigned long);  // 0x009cab60
-}; }
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool FUN_00a04990(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
@@ -234,10 +230,6 @@ struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
 namespace CA {
 struct Creature {  // defined in SPCreatureAnim/creature.cpp
     CA::Vec3* get_workspace_origin(CA::Vec3*, unsigned int);  // 0x009b61f0
-}; }
-namespace nSPCreatureAnim {
-struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
-    void Init(EA::Swarm::cIVisualEffect*, unsigned long, unsigned long);  // 0x009caa40
 }; }
 namespace nSPCreatureAnim {
 struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
@@ -530,7 +522,7 @@ struct F_a048a0 { float* __thiscall f(); };                // 0x00a048a0
 struct F_c0c080 { };              // 0x00c0c080
 struct F_c88670 { };           // 0x00c88670
 struct F_d9030 {
-    int* __thiscall f(void*);                              // 0x004d9030
+    const eastl::vector<unsigned long, eastl::sp_vector_allocator>& __thiscall f(SP::cAnimatingCreature*) const;   // 0x004d9030
 };
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
 #define G32(a)  (*(uint32_t*)(a))
@@ -548,7 +540,6 @@ struct CCB_s00c0_ce80 : SP::cSPCreatureBase {
     float* __thiscall d310(float*, int);
     void  __thiscall d340(int);  // 0x00c0d340 (CCB::d340)
     void  __thiscall UpdateHunger(float);
-    void  __thiscall d660(float*);
     void  __thiscall d950(char);
     void  __thiscall d970(float*);
     void  __thiscall d9b0();
@@ -573,7 +564,6 @@ struct CCB : SP::cSPCreatureBase {
     float* __thiscall d310(float*);
     void  __thiscall d340(int);
     void  __thiscall UpdateHunger(float);
-    void  __thiscall d660(float*);
     void  __thiscall d950(char);
     void  __thiscall d970(float*);
     void  __thiscall d9b0();
@@ -8327,7 +8317,7 @@ static inline float BasePerception(const SP::cSPCreatureBase* creature)
     return gF_150c8b4;
 }
 
-static inline RwVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+static inline RwVector3 operator+(const RwVector3& a, const RwVector3& b)
 {
     RwVector3 sum;
     sum.x = a.x + b.x;
@@ -8339,15 +8329,23 @@ static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
     return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-static inline cSPVector3 operator*(const cSPVector3& v, float s)
+static inline RwVector3 operator*(const RwVector3& v, float s)
 {
-    return cSPVector3(v.x * s, v.y * s, v.z * s);
+    RwVector3 scaled;
+    scaled.x = v.x * s;
+    scaled.y = v.y * s;
+    scaled.z = v.z * s;
+    return scaled;
 }
 // v / sqrt(|v|^2 + 1e-8), safe for a zero vector (SP::normalized_safe, inlined).
-static inline cSPVector3 NormalizedSafe(const cSPVector3& v)
+static __forceinline RwVector3 NormalizedSafe(const RwVector3& v)
 {
     float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+    RwVector3 unit;
+    unit.x = v.x * scale;
+    unit.y = v.y * scale;
+    unit.z = v.z * scale;
+    return unit;
 }
 
 // The retail position of the cSpatialObject base (the generated header's bases are 8 bytes short).
@@ -8664,42 +8662,53 @@ bool SP::cSPCreatureBase::CanHear(const SP::cSPCreatureBase* other, float scale,
     return false;
 }
 
-// @ 0x00c0d660
-void __thiscall CCB_s00c0_ce80::d660(float* outPos)
+static inline float HeightOf(const cSPBoundingBox& box)
 {
-    int* pi = ((F_d9030*)mProfile)->f(mAnimCreature);
-    if (pi[0] == pi[1]) {
-        void* self = (char*)this + 0xc0;
-        char* eax = (char*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x68 / 4]))(self);
-        float fv = (GF(eax + 0x14) - GF(eax + 8)) * GF(0x13ec4b0);
-        float fwd[3];
-        (*(void(__thiscall*)(void*, float*))((*(void***)self)[0x5c / 4]))(self, fwd);
-        float* p1 = (float*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x2c / 4]))(self);
-        float inv = 1.0f / sqrtf(p1[0] * p1[0] + p1[1] * p1[1] + p1[2] * p1[2] + GF(0x13ec4b8));
-        float* p2 = (float*)(*(void*(__thiscall*)(void*))((*(void***)self)[0x2c / 4]))(self);
-        outPos[0] = p2[0] + (p1[0] * inv) * fv + fwd[0] * GF(0x13ec4b0);
-        outPos[1] = p2[1] + (p1[1] * inv) * fv + fwd[1] * GF(0x13ec4b0);
-        outPos[2] = p2[2] + (p1[2] * inv) * fv + fwd[2] * GF(0x13ec4b0);
-    } else {
-        int animDataBefore = *(int*)((char*)mAnimCreature.get() + 0x17c);
-        int* pu = ((F_d9030*)mProfile)->f(mAnimCreature);
-        int animDataAfter = *(int*)((char*)mAnimCreature.get() + 0x17c);
-        float tmpPos[3];
-        float* pf = FUN_0099c1a0(tmpPos, (void*)(animDataAfter + 0x3c),
-                                  (void*)(*(int*)(*pu) * 0x2bc + *(int*)(animDataAfter + 0x2e4) + 0x10));
-        outPos[0] = pf[0] + GF(animDataBefore + 0x18);
-        outPos[1] = pf[1] + GF(animDataBefore + 0x1c);
-        outPos[2] = pf[2] + GF(animDataBefore + 0x20);
+    return box.mMax.z - box.mMin.z;
+}
+
+// Copies the three components as a block, as the implicit Vector3Template copy does.
+static inline cSPVector3 ToSPVector3(const RwVector3& v)
+{
+    cSPVector3 result;
+    RwVector3* components = &result;
+    *components = v;
+    return result;
+}
+
+// v rotated by orientation (rw::math::fpu::QuaternionVectorTransform).
+cSPVector3 __cdecl FUN_0099c1a0(const RwQuaternion& orientation, const RwVector3& v);   // 0x0099c1a0
+
+// The creature's instance data; retail keeps it at +0x17c of cAnimatingCreature (the header has the dev offset).
+static inline const nSPCreatureAnim::RetailCreatureInstanceData* InstanceOf(SP::cAnimatingCreature* animCreature)
+{
+    return *(const nSPCreatureAnim::RetailCreatureInstanceData**)((char*)animCreature + 0x17c);
+}
+
+// @ 0x00c0d660
+cSPVector3 SP::cSPCreatureBase::GetHeadPosition() const
+{
+    if (((const F_d9030*)mProfile)->f(mAnimCreature).empty()) {
+        // no mouth part: a point above and in front of the body
+        const SP::cSpatialObject* spatial = SpatialOf(this);
+        float height = HeightOf(spatial->GetLocalExtents()) * 0.6f;
+        return spatial->GetPosition() + NormalizedSafe(spatial->GetPosition()) * height + spatial->GetFacing() * 0.6f;
     }
+    const nSPCreatureAnim::RetailCreatureInstanceData* root = InstanceOf(mAnimCreature);
+    const int mouthIndex = ((const F_d9030*)mProfile)->f(mAnimCreature)[0];
+    const nSPCreatureAnim::RetailCreatureInstanceData* instance = InstanceOf(mAnimCreature);
+    const nSPCreatureAnim::RetailCreatureBone& mouth = instance->mBonesBegin[mouthIndex];
+    const RwQuaternion& orientation = instance->rot;
+    return ToSPVector3(FUN_0099c1a0(orientation, mouth.pos) + root->pos);
 }
 
 // @ 0x00c0d860
 cSPVector3 SP::cSPCreatureBase::GetOverheadPosition() const
 {
     const cSPVector3& position = *(const cSPVector3*)((F_a048a0*)mAnimCreature.get())->f();
-    cSPVector3 up = NormalizedSafe(position);
+    RwVector3 up = NormalizedSafe(position);
     const cSPVector3& top = SpatialOf(this)->GetLocalExtents().mMax;
-    cSPVector3 offset = up * (top.z + 0.2f);
+    RwVector3 offset = up * (top.z + 0.2f);
     return position + offset;
 }
 
@@ -11020,8 +11029,7 @@ void __fastcall FUN_00c133d0(CCreature* self, void* edx, float dt, cSPVector3* t
     if (offset.x == gZeroVec.x && offset.y == gZeroVec.y && offset.z == gZeroVec.z) {
         offset = *target;
     } else {
-        cSPVector3 bodySpace;
-        ((CCB_s00c0_ce80*)self)->d660((float*)&bodySpace);
+        cSPVector3 bodySpace = ((SP::cSPCreatureBase*)self)->GetHeadPosition();
         cSPVector3* v = (cSPVector3*)((M*)loco)->FUN_00d20610();
         offset.x = v->x * dt + offset.x;
         offset.y = v->y * dt + offset.y;
