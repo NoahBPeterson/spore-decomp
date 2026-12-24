@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs are chk.py best-symbol estimates)
-00e50810  145  other: W4 12-16: 43 lines. Retail receives p in esi (no push esi, no stack load; sub esp,8 frame), the LTCG custom-convention signature. Needs an ltcg/00e50810.cpp build (see tools/matching/ltcg.py). Body order otherwise matches closely
 00e50a10  191  slide/clamp step: complete branch structure; x87 vs SSE scheduling differs; equiv FAIL ecx (original preserves ecx via push/pop, nothing we write); register ecx

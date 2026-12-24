@@ -50,7 +50,7 @@ extern CellZoomState* gState_16b3c0c;   // cell-mode state object
 extern void*  gCellGame_16b3c04;
 extern float  gHalf_15a7c24;    // 180.0f (half period)
 extern float  gPeriod_16b3dd0;  // 360.0f
-extern float  gK_1473c70, gK_13f46c8, gK_13f46c8b;
+extern float  gK_13f46c8b;
 extern float  gTable_1483e7c[];
 extern int    gTable_1483c14[];
 extern float  gOne_1485720, gNegOne_13eb1bc, gK_13eecd8, gK_14007f4, gK_1457e0c;
@@ -126,29 +126,35 @@ struct cLocalInputState {
 extern "C" void* __cdecl FUN_00b3d3f0();
 
 // @ 0x00e50810
-void FUN_00e50810(float* p) {
-  gBox_16b3c88 = p[0] - gK_1473c70;
-  gBox_16b3c94 = p[0] + gK_1473c70;
-  gBox_16b3c8c = p[1] - gK_13f46c8;
-  gBox_16b3c98 = p[1] + gK_13f46c8;
+// Sets the two boxes around the camera's look-at position: the fluid grid's extents (20 x 15) and the same grown by
+// the world data's value at +0x68; then rebuilds the view frustum.
+static __declspec(noinline) void FUN_00e50810(const float* center) {
+  gBox_16b3c88 = center[0] - 10.0f;
+  gBox_16b3c94 = center[0] + 10.0f;
+  gBox_16b3c8c = center[1] - 7.5f;
+  gBox_16b3c98 = center[1] + 7.5f;
   gBox_16b3c90 = 0.0f;
   gBox_16b3c9c = 0.0f;
-  float local[1];
-  FUN_00743b50(local);
-  void* r = FUN_00e4ce40(local);
-  float v = *(float*)((char*)r + 0x68);
-  FUN_00e82130(local);
-  float f = v * 0.06666667f + 1.0f;
-  float w = (f * 20.0f) * 0.5f;
-  gBox_16b3ca0 = p[0] - w;
-  gBox_16b3cac = w + p[0];
-  float h = (f * 15.0f) * 0.5f;
-  gBox_16b3ca4 = p[1] - h;
-  gBox_16b3cb0 = h + p[1];
+  float margin;
+  {
+    void* handle;
+    FUN_00743b50(&handle);
+    margin = *(float*)((char*)FUN_00e4ce40(&handle) + 0x68);
+    FUN_00e82130(&handle);
+  }
+  float scale = margin * (1.0f / 15.0f) + 1.0f;
+  float width = scale * 20.0f;
+  float height = scale * 15.0f;
+  gBox_16b3ca0 = center[0] - width * 0.5f;
+  gBox_16b3cac = center[0] + width * 0.5f;
+  gBox_16b3ca4 = center[1] - height * 0.5f;
+  gBox_16b3cb0 = center[1] + height * 0.5f;
   gBox_16b3ca8 = 0.0f;
   gBox_16b3cb4 = 0.0f;
   ((SP::FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
 }
+// Stands in for its caller 0x00e7f3a0 (sUpdateGame, another slice): cl passes `center` in esi only to a static function.
+void keep_00e50810(const float* center) { FUN_00e50810(center); }
 
 struct ScreenStub { void setModal(int); };   // 0xad7e40
 
