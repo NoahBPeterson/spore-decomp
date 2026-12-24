@@ -203,3 +203,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Hover@cSPCreatureBase@SP@@QAE_N_N@Z  00c13a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetBestAttack@cSPCreatureBase_s00c1_2310@@QAEHPBUAbilityBits@@M_N1111@Z  00c12410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetBodyPartPosition@cSPCreatureBase_s00c1_7350@@QAE_NAAUcSPVector3@@I_NH@Z  00c17a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?TraceTo@Simulator_cCreatureBase@@QAE_NPBUVec3@@0PAU2@@Z  00c0f2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

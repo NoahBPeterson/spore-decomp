@@ -1882,7 +1882,10 @@ uint32_t GetOwnPoliticalID(cSpatialObject* pObject);
 void CreaturePlayAttackAnimation();
 void HideCreature(bool bHide);
 void CreatureMoveStep(const Vec3* pDelta, int bFlag);
-bool TraceTerrain(const Vec3* pFrom, const Vec3* pDirection, void* pWorld, float* pOut, int a, int b);
+// The first body part a ray hits (defined in SPCreatureAnim/creature.cpp).
+bool RayCastParts(const cSPVector3& origin, const cSPVector3& direction,
+                  const nSPCreatureAnim::RetailCreatureInstanceData* instance, uint32_t* partIndex, float* distance,
+                  RwVector3* hit, RwVector3* normal, int flags);   // 0x009b6450
 class Simulator_cCreatureBase : public cSpatialObject {
 public:
     uint8_t mPad04[0xbc];           // 0x04
@@ -8382,7 +8385,7 @@ static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
     return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-static inline RwVector3 operator*(const RwVector3& v, float s)
+static __forceinline RwVector3 operator*(const RwVector3& v, float s)
 {
     RwVector3 scaled;
     scaled.x = v.x * s;
@@ -8399,6 +8402,17 @@ static __forceinline RwVector3 NormalizedSafe(const RwVector3& v)
     unit.y = v.y * scale;
     unit.z = v.z * scale;
     return unit;
+}
+
+// SP::normalized_safe through the scaling operator.
+static __forceinline RwVector3 SafeUnitVector(const RwVector3& v)
+{
+    return v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+}
+static inline float Distance(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 delta = a - b;
+    return sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
 }
 
 // The retail position of the cSpatialObject base (the generated header's bases are 8 bytes short).
@@ -9502,35 +9516,19 @@ void Simulator_cCreatureBase::Show()
 // @ 0x00c0f2e0
 bool Simulator_cCreatureBase::TraceTo(const Vec3* pFrom, const Vec3* pTo, Vec3* pOut)
 {
-    Vec3 direction;
-    direction.mX = pTo->mX - pFrom->mX;
-    direction.mY = pTo->mY - pFrom->mY;
-    direction.mZ = pTo->mZ - pFrom->mZ;
+    const cSPVector3& from = *(const cSPVector3*)pFrom;
+    const cSPVector3& to = *(const cSPVector3*)pTo;
+    cSPVector3& out = *(cSPVector3*)pOut;
 
-    float fLen = direction.mX * direction.mX + direction.mY * direction.mY +
-                 direction.mZ * direction.mZ;
-    float fInv = 1.0f / (float)__builtin_sqrtf(fLen + 1e-08f);
-    direction.mX *= fInv;
-    direction.mY *= fInv;
-    direction.mZ *= fInv;
-
-    Vec3 hit;
-    hit.mX = 0.0f;
-    hit.mY = 0.0f;
-    hit.mZ = 0.0f;
-
-    if (!TraceTerrain(pFrom, &direction, nullptr, &hit.mX, 0, 0))
-        return false;
-
-    *pOut = hit;
-
-    float fToHit = (pFrom->mX - pOut->mX) * (pFrom->mX - pOut->mX) +
-                   (pFrom->mY - pOut->mY) * (pFrom->mY - pOut->mY) +
-                   (pFrom->mZ - pOut->mZ) * (pFrom->mZ - pOut->mZ);
-    float fToEnd = (pFrom->mX - pTo->mX) * (pFrom->mX - pTo->mX) +
-                   (pFrom->mY - pTo->mY) * (pFrom->mY - pTo->mY) +
-                   (pFrom->mZ - pTo->mZ) * (pFrom->mZ - pTo->mZ);
-    return __builtin_sqrtf(fToHit) <= __builtin_sqrtf(fToEnd);
+    const cSPVector3 direction = SafeUnitVector(to - from);
+    const cSPVector3 origin = from;
+    nSPCreatureAnim::ZeroVec3 hit;
+    if (RayCastParts(origin, direction, InstanceOf((SP::cAnimatingCreature*)mpAnimatedCreature), 0, 0, &hit, 0, 0)) {
+        (RwVector3&)out = hit;
+        if (Distance(from, out) <= Distance(from, to))
+            return true;
+    }
+    return false;
 }
 
 struct il2c_vc0 {
