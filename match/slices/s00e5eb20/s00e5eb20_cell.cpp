@@ -435,36 +435,42 @@ bool __cdecl sCellSetTargetAndCamera(int handleA, int handleB, cCellSpawnParams*
     a = (cCell*)cells.GetSafe(handleA);
   }
   if (!a) {
-    if (params->mField1c > gKEight)
-      params->mField1c = gKEight;
+    if (params->mField1c > 8.0f)
+      params->mField1c = 8.0f;
   }
   cCell* b;
   {
     cObjectPool& cells = gspCellGame->mCells;
     b = (cCell*)cells.GetSafe(handleB);
   }
-  cCell* cam = (cCell*)gspCellGame->mCells.GetSafe(gspCellGame->mCell516c);
+  cObjectPool* cells = &gspCellGame->mCells;
+  cCell* cam = (cCell*)cells->GetSafe(gspCellGame->mCell516c);
   if (cam) {
     gspCellGfx->mFieldE0 = gspCellGame->mCell516c;
-    gspCellGfx->mFieldF4 = gKFive;
-    gspCellGfx->mField80 = gKTen;
+    gspCellGfx->mFieldF4 = 5.0f;
+    gspCellGfx->mField80 = 10.0f;
     if (b) {
-      const float dx = b->mPosition.x - cam->mPosition.x;
-      const float dy = b->mPosition.y - cam->mPosition.y;
-      const float dz = b->mPosition.z - cam->mPosition.z;
-      const float s =
-          (float)(1.0 / sqrt((double)(dz * dz + dy * dy + dx * dx + gKEpsilon)));
-      b->mTargetY = b->mPosition.y + dy * s * gKTen;
-      b->mTargetX = b->mPosition.x + dx * s * gKTen;
-      b->mTargetZ = b->mPosition.z + dz * s * gKTen;
+      const Vector3& from = b->mPosition;
+      Vector3 delta = {from.x - cam->mPosition.x, from.y - cam->mPosition.y, from.z - cam->mPosition.z};
+      const float s = (float)(1.0 / sqrt((double)(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z + 1e-8f)));
+      const float dirX = delta.x * s;
+      const float dirY = delta.y * s;
+      const float dirZ = delta.z * s;
+      const float targetY = b->mPosition.y + dirY * 10.0f;
+      const float targetZ = b->mPosition.z + dirZ * 10.0f;
+      const float targetX = b->mPosition.x + dirX * 10.0f;
+      b->mTargetZ = targetZ;
+      b->mTargetX = targetX;
+      b->mTargetY = targetY;
       Vector3 pos;
-      pos.x = b->mPosition.x + dx * s * gKTwo * speed;
-      pos.y = b->mPosition.y + dy * s * gKTwo * speed;
-      pos.z = b->mPosition.z + dz * s * gKTwo * speed;
+      pos.x = b->mPosition.x + dirX * 2.0f * speed;
+      pos.y = b->mPosition.y + dirY * 2.0f * speed;
+      pos.z = b->mPosition.z + dirZ * 2.0f * speed;
       sCellSetPosition(b, &pos);
     }
   }
-  cCell* player = (cCell*)gspCellGame->mCells.GetSafe(gspCellGame->mPlayerCell);
+  cells = &gspCellGame->mCells;
+  cCell* player = (cCell*)cells->GetSafe(gspCellGame->mPlayerCell);
   if (player) {
     player->mOwner = handleA;
     player->mFlag178 = 1;
