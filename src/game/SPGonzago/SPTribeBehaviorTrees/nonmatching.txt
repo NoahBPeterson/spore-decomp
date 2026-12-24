@@ -43,7 +43,6 @@
 00daee00 0 other: moved from match/slices/s00dae980/s00dae980.cpp
 00dba630 1039 /O2 /MD /Gy /TP /arch:SSE /fp:fast: schedule: complete source (region lookup, move-to-point, tool-slot reservation and action-circle approach); same calls/branches as retail, 1001 vs 103
 00da9020 40 frame: flags: /O2 /MD /Gy /TP /arch:SSE2 /fp:fast. same calls, stores and branches; retail keeps the radius difference in the stack slot of the first radius (frame 0xc) and sums dz*dz first, ours uses a 0x10 frame and spills the difference elsewhere (310 bytes vs 314)
-00daafb0 266 large tick: branch layout/polarity + integer register roles differ; distance math now stack-spilled as in original (576 vs 570)
 00d9d1e0 261 SWARM member state machine (switch on +0x14: 0 approach, 1 IsNearGoal, 2 InterruptAnimation, 3 AnimationFinished countdown); 376 vs 562 bytes (the original keeps each case's cold block out of line) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d9d5b0 592 SP::TRIBE_RESET_TOOL_Tick: PlayIdleAnimation(0x1000) + resolve, notify 0x5a8, clear the other members' agent orders and behavior stimuli, then either PlayAnimation(0x2c39200)/PlayAnimation(0x4ffb325) or the targeted move at the summed facing speed; 633 vs 588 bytes flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d9d8d0  0  other: restored from match/slices/s00d9cd90/s00d9cd90.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

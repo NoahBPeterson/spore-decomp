@@ -1338,7 +1338,7 @@ struct Creature_s00da_a530 {
     cBehaviorTreeData_s00da_a530*   mpB4C;                  // +0xb4c
 
     __forceinline Tribe* GetTribe() { return (Tribe*)((SP::cSPCreatureCitizen*)this)->GetTribe(); }  // 0x00c22f50
-    int32_t FUN_00c12400(uint32_t id);           // 0x00c12400 AnimationFinished
+    bool    FUN_00c12400(uint32_t id);           // 0x00c12400 AnimationFinished
     __forceinline int32_t FUN_00c12190(uint32_t id, int32_t a, int32_t b);  // 0x00c12190 PlayAnimation
     __forceinline int32_t FUN_00c22a70() { return (int32_t)((SP::cSPCreatureCitizen*)this)->GetCurrentToolEffect(); }  // 0x00c22a70
     __forceinline int32_t FUN_00c22dc0() { return (int32_t)((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }  // 0x00c22dc0
@@ -9550,87 +9550,64 @@ uint8_t __cdecl FUN_00daaf60(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, S
     return 1;
 }
 
+struct ToolAnims_s00da_afb0 { char pad00[0x28]; int32_t mIdleAnim; int32_t mAltIdleAnim; };
 __forceinline void* FUN_00cee330_s00da_afb0(void* p) { return ((const SP::cGameBundleContainer_s00cee330*)p)->GetBundle(); }  // 0x00cee330
 __forceinline int32_t FUN_00c9cec0_s00da_afb0(uint32_t a) { return (int32_t)::FUN_00c9cec0((int)a); }  // 0x00c9cec0
-struct StateB0 { int32_t m00; float m04; float m08; };
+struct IdleInPlaceState { int32_t mAnim; float mElapsed; float mNextAnimDelay; };
 struct CommCtx_s00da_afb0 {
     float   FUN_00ce6900();   // 0x00ce6900
     __forceinline int32_t FUN_00ce6950() { return (int32_t)((::cStarRecordRef_s00ce_6950*)this)->GetCommContext(); }  // 0x00ce6950
     int32_t FUN_005f33f0();   // 0x005f33f0
 };
-extern CommCtx_s00da_afb0* gCommCtx_s00da_afb0;   // 0x01581208
+extern CommCtx_s00da_afb0 g_1581208_s00da_afb0;   // 0x01581208
+namespace SP {
 // @ 0x00daafb0
-uint8_t __cdecl FUN_00daafb0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, uint32_t,
-                             StateB0* out, uint32_t, float dt)
+bool __cdecl IDLE_IN_PLACE_Tick(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, uint32_t,
+                                void* pState, uint32_t, float dt)
 {
+    IdleInPlaceState* st = (IdleInPlaceState*)pState;
     c->mpB4C->mStimuli.Play(0, 0x20);
-    out->m04 += dt;
+    st->mElapsed += dt;
 
-    Tribe* piVar13 = c->GetTribe();
-    Vec3* pfVar11 = piVar13->mObj120.v2c();
-    Vec3* pfVar12 = c->mC0.v2c();
-    Vec3 dv;
-    dv.x = pfVar12->x - pfVar11->x;
-    dv.y = pfVar12->y - pfVar11->y;
-    dv.z = pfVar12->z - pfVar11->z;
-    float fVar16 = c->GetTribe()->v60();
-    float dist2 = (dv.z * dv.z + dv.x * dv.x) + dv.y * dv.y;
+    Vec3* pTribePos = c->GetTribe()->mObj120.v2c();
+    Vec3* pPos = c->mC0.v2c();
+    Vec3 d;
+    d.x = pPos->x - pTribePos->x;
+    d.y = pPos->y - pTribePos->y;
+    d.z = pPos->z - pTribePos->z;
+    float radius = c->GetTribe()->v60();
+    float distSq = d.y * d.y + (d.x * d.x + d.z * d.z);
+    bool bInside = distSq < radius * radius;
+    if (bInside || c->FUN_00c0ba30() || !(char)c->mC0.v58()) {
+        if (st->mElapsed > g_1581208_s00da_afb0.FUN_00ce6900() || (bInside && FUN_00cee330_s00da_afb0((char*)c + 0x34)))
+            return false;
+    }
 
-    uint8_t bVar8;
-    char cVar9;
-    bool bSkipTimeout = false;
-    if (dist2 >= fVar16 * fVar16) {
-        bVar8 = 0;
-        cVar9 = c->FUN_00c0ba30();
-        if (cVar9 == 0) {
-            cVar9 = (char)c->mC0.v58();
-            if (cVar9 != 0)
-                bSkipTimeout = true;
-        }
-    } else {
-        bVar8 = 1;
-    }
-    if (!bSkipTimeout) {
-        if (out->m04 > gCommCtx_s00da_afb0->FUN_00ce6900()) return 0;
-        if (bVar8 != 0 && (char)FUN_00cee330_s00da_afb0((char*)c + 0x34) != 0) return 0;
-    }
-    if (out->m00 != 0 && c->FUN_00c12400((uint32_t)out->m00) == 0) {
-    } else {
-        out->m08 -= dt;
-    }
-    if (out->m08 >= 0.0f) return 1;
-    {
-        int32_t iVar10 = gCommCtx_s00da_afb0->FUN_00ce6950();
-        float f1 = (float)iVar10 * g_13f9428;
-        int32_t iVar12 = gCommCtx_s00da_afb0->FUN_005f33f0();
-        out->m08 = RandomRange((float)iVar12 * g_13f9428, f1);
-    }
-    {
-        int32_t iVar10 = 0x27844ad;
-        if (c->FUN_00c22a70() == 0) {
-            if ((char)FUN_00cee330_s00da_afb0((char*)c + 0x34) != 0) iVar10 = 0x5f0f5c8;
-        } else {
-            int32_t iVar14 = c->FUN_00c22dc0();
-            if (iVar14 != 0) {
-                iVar14 = FUN_00c9cec0_s00da_afb0((uint32_t)iVar14);
-                iVar10 = *(int32_t*)(iVar14 + 0x28);
-                if (iVar10 != 0) {
-                    if (*(int32_t*)(iVar14 + 0x2c) != 0) {
-                        double dd = sMathRandom.RandomDoubleUniform();
-                        if (dd <= 0.5) iVar10 = *(int32_t*)(iVar14 + 0x2c);
-                        else iVar10 = *(int32_t*)(iVar14 + 0x28);
-                    }
-                } else {
-                    iVar10 = 0x27844ad;
-                    if (*(int32_t*)(iVar14 + 0x2c) != 0) iVar10 = *(int32_t*)(iVar14 + 0x2c);
-                }
+    if (st->mAnim == 0 || c->FUN_00c12400(st->mAnim))
+        st->mNextAnimDelay -= dt;
+    if (st->mNextAnimDelay < 0.0f) {
+        st->mNextAnimDelay = RandomRange(g_1581208_s00da_afb0.FUN_005f33f0() * 0.001f, g_1581208_s00da_afb0.FUN_00ce6950() * 0.001f);
+
+        int32_t anim = 0x27844ad;
+        if (c->FUN_00c22a70()) {
+            int32_t tool = c->FUN_00c22dc0();
+            if (tool) {
+                ToolAnims_s00da_afb0* pTool = (ToolAnims_s00da_afb0*)FUN_00c9cec0_s00da_afb0(tool);
+                if (pTool->mIdleAnim && pTool->mAltIdleAnim)
+                    anim = (float)sMathRandom.RandomDoubleUniform() > 0.5f ? pTool->mIdleAnim : pTool->mAltIdleAnim;
+                else if (pTool->mIdleAnim)
+                    anim = pTool->mIdleAnim;
+                else if (pTool->mAltIdleAnim)
+                    anim = pTool->mAltIdleAnim;
             }
+        } else if (FUN_00cee330_s00da_afb0((char*)c + 0x34)) {
+            anim = 0x5f0f5c8;
         }
-        iVar10 = c->FUN_00c12190((uint32_t)iVar10, 1, 0xffffffff);
-        out->m00 = iVar10;
-        return 1;
+        st->mAnim = c->FUN_00c12190(anim, 1, -1);
     }
+    return true;
 }
+}  // namespace SP
 
 // @ 0x00dab1f0
 namespace SP {
