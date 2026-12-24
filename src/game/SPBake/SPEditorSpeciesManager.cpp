@@ -17,6 +17,7 @@
 #include "EA/Audio/Group.h"
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "SP/cCreatureAbility.h"
+#include "SP/StrWriter.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cSpeciesCheat.h"
 #include "EA/IO/FileStream.h"
@@ -327,7 +328,7 @@ inline bool GetUInt32_s004d_06e0(const PropertyList_s004d_06e0* pPropList, uint3
     ScratchSlots<1>();
     Property_s004d_06e0* prop;
     if (pPropList && pPropList->GetProperty(propertyID, prop) && prop->mnType == 9) {
-        value = *prop->GetValueUInt32();
+        value = *((const EA::Variant*)prop)->GetInt();
         return true;
     }
     return false;
@@ -414,7 +415,7 @@ inline bool GetUInt32(PropertyList* pList, uint32_t propertyID, uint32_t& dst)
     Property* prop;
     if (pList && pList->GetProperty(propertyID, prop) && prop->mnType == 10) {
         ScratchSlots<1>();
-        dst = *prop->GetValueUInt32();
+        dst = *((const EA::Variant*)prop)->GetUint32();
         return true;
     }
     return false;
@@ -503,7 +504,7 @@ struct cSpeciesManager {
     eastl::hashtable_s004d_15c0<SpeciesNode> mSpecies;  // +0xb0
     eastl::hashtable_s004d_15c0<SpeciesNode>& GetSpecies() { return mSpecies; }
 };
-cSpeciesManager* GetSpeciesManagerInstance();  // 0x00401090
+namespace SP { cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cCreatureSummary {
     uint32_t pad000[0x504 / 4];
     EA::ResourceMan::Key mKey;  // +0x504
@@ -634,28 +635,28 @@ inline void ReadPropertyUInt32(PropertyList_s004d_2450* pList, uint32_t id, uint
 {
     Property_s004d_2450* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32)
-        dst = *prop->GetUInt();
+        dst = *((const EA::Variant*)prop)->GetUint32();
 }
 inline void ReadPropertyFloat(PropertyList_s004d_2450* pList, uint32_t id, float& dst)
 {
     Property_s004d_2450* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropFloat)
-        dst = *prop->GetFloat();
+        dst = *((const EA::Variant*)prop)->GetFloat();
 }
 inline void ReadPropertyBool(PropertyList_s004d_2450* pList, uint32_t id, bool& dst)
 {
     Property_s004d_2450* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropBool)
-        dst = *prop->GetBool();
+        dst = *((const EA::Variant*)prop)->GetBool();
 }
 namespace SP {
 IPropManager* PropertyManager();                                                        // 0x0067DE30
 }
 namespace SP {
-bool GetPropertyAsFloat(PropertyList_s004d_2450* p, uint32_t id, float* pOut);                     // 0x0040CF10
+
 }
 namespace SP {
-bool GetPropertyAsUint32(PropertyList_s004d_2450* p, uint32_t id, uint32_t* pOut);                 // 0x004AF210
+
 }
 namespace SP {
 extern "C" bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, RwVector2* pOut);                 // 0x006A10C0
@@ -663,6 +664,7 @@ extern "C" bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, Rw
 namespace SP {
 bool GetPropertyAsFloatArray(PropertyList_s004d_2450* p, uint32_t id, int* pCount, float** ppData);      // 0x006A08B0
 }
+namespace SP { class cPropertyList; bool GetFloatProperty(cPropertyList const* p, uint32_t id, float& out); bool GetPropertyAsUint32(cPropertyList const* p, uint32_t id, uint32_t* pOut); }
 namespace SP {
 bool GetPropertyAsVector3Array(PropertyList_s004d_2450* p, uint32_t id, int* pCount, Vector3** ppData);  // 0x006A0AE0
 }
@@ -1722,8 +1724,8 @@ struct Elem34 {
     FixedU32Vector mValues;                           // 0x0C
     uint32_t mPad[5];
     Elem34() { ScratchSlots<3>(); }
-    Elem34& operator=(const Elem34& x) { ScratchSlots<5>(); return Assign(x); }
-    Elem34& Assign(const Elem34& x);                  // 0x004D1030
+    Elem34& operator=(const Elem34& x) { ScratchSlots<5>(); return (Elem34&)((FixedVecEntry*)this)->operator=((const FixedVecEntry&)x); }
+
     static void operator delete(void* p) { EASTLFree(p); }
 };
 }
@@ -1955,13 +1957,9 @@ extern void* MovePtr8(void* first, void* last, void* dst);                      
 extern void  MoveTail8(int* holder, void* first, void* last, void* dst, int flag);   // @ 0x00541450
 extern void  E34_dtorA(void* p);                                                     // @ 0x004098a0
 extern void  E34_dtorB(void* p);                                                     // @ 0x004d08c0
-extern void* E34_MoveHead(void* first, void* pos, void* dst);                        // @ 0x004d0a40
 extern void  E34_FillN(void* dst, unsigned int n, void* value, int* flag);           // @ 0x004d0d40
-extern void* E34_MoveStart(void* pos, void* end, void* dst);                         // @ 0x004d10b0
-extern void  E34_MoveCommit(void* pos, void* end, void* dst);                        // @ 0x004d1130
 extern void  E34_MoveTail(void* holder, void* first, void* last, void* dst, int flag); // @ 0x004d0c90
 extern void* E34_MoveBack(void* first, void* last, void* dst);                       // @ 0x004d0a00
-extern void  E34_Assign(void* dst, void* src);                                       // @ 0x004d1030
 extern void  E34_SubDtor(void* p);                                                   // @ 0x0041d140
 struct Elem8 {
     int a;              // +0x00
@@ -2366,7 +2364,7 @@ struct FixedPool_s004c_f770 {
     void* mpPoolBegin;
     void* mpCapacity;
     uint32_t mnNodeSize;
-    void* allocate();                                // 0x004CE850
+
 };
 }
 namespace eastl {
@@ -2377,7 +2375,7 @@ struct FixedHashtableAllocator_s004c_f770 {
     {
         uint32_t unused[3];
         if (n == sizeof(HashNode_s004c_f770))
-            return mPool.allocate();
+            return ((::FixedPool*)&mPool)->allocate();
         return mpBucketBuffer;
     }
 };
@@ -2398,6 +2396,8 @@ public:
 // ---- items of slice s004cf770 end
 
 // ---- items of slice s004cc190 begin (stand-ins for GetBlockAt; the real classes live in src/game/include)
+extern "C" float VectorLength(const void* v) throw(...);                              // 0x0040ae50
+namespace SP { struct cSPEditorBlock_s004a_5970; namespace EditorUtils { float GetSkinRadius(cSPEditorBlock_s004a_5970* block); } }  // 0x004a5c40
 namespace skinpart_s004ccb70 {
 
 template <int N> struct Bits_s004ccb70 {
@@ -2419,14 +2419,14 @@ struct Vector3_s004ccb70 {
 };
 Vector3_s004ccb70 operator-(const Vector3_s004ccb70& a, const Vector3_s004ccb70& b);  // 0x0041DB10
 Vector3_s004ccb70 normalized_safe(const Vector3_s004ccb70& v);                          // 0x00449C20
-float VectorLength(const Vector3_s004ccb70& v);                                          // 0x0040AE50
+
 
 struct Block_s004ccb70 {
     char pad0[0xDC8];
     Bits_s004ccb70<60> mFlags;                       // 0xDC8
 };
 Vector3_s004ccb70 GetBlockCenter(Block_s004ccb70* block);    // 0x004A5D10
-float GetBlockRadius(Block_s004ccb70* block);                // 0x004A5C40
+
 
 template <class T> struct Vec_s004ccb70 {
     T* mpBegin;
@@ -2519,9 +2519,9 @@ Block_s004ccb70* SkinPart_s004ccb70::GetBlockAt(Vector3_s004ccb70 pos)
             P1::S();
             if (block->mFlags.test(10) && block->mFlags.test(7)) {
                 Vector3_s004ccb70 center = GetBlockCenter(block);
-                float radius = GetBlockRadius(block);
+                float radius = ::SP::EditorUtils::GetSkinRadius((::SP::cSPEditorBlock_s004a_5970*)block);
                 struct V3Box { Vector3_s004ccb70 v; __forceinline V3Box(const Vector3_s004ccb70& a) : v(a) {} __forceinline operator const Vector3_s004ccb70&() const { return v; } };
-                float distance = VectorLength(V3Box(center - pos)) - radius;
+                float distance = ::VectorLength(&V3Box(center - pos)) - radius;
                 if (distance < minDistance) {
                     pBest = block;
                     minDistance = distance;
@@ -2537,7 +2537,7 @@ Block_s004ccb70* SkinPart_s004ccb70::GetBlockAt(Vector3_s004ccb70 pos)
 }  // namespace skinpart_s004ccb70
 
 // @ 0x004cd0c0
-struct C_004cd790 { void FUN_004cd790(unsigned int); };
+
 #pragma pack(push, 1)
 struct Fr0_004cd0c0 {
     int dead0[9];
@@ -2560,7 +2560,7 @@ int D_004cd0c0::FUN_004cd0c0(int a4)
     *(int*)((char*)(int)this + 4) = (int)this + 24;
     *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
     *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 256);
-    ((C_004cd790*)(int)this)->FUN_004cd790((unsigned int)a4);
+    ((eastl::vector_s004c_d1b0<eastl::Word32>*)(int)this)->resize((unsigned int)a4);
     return (int)this;
 }
 
@@ -2980,10 +2980,11 @@ void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
     }
 }
 
+namespace eastl { void* allocate_memory(FixedHashtableAllocator_s004c_f770& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset); }  // 0x004d04a0
 // @ 0x004ce770
 HashNode_s004c_e770* Hashtable::DoAllocateNode(const HashValue& value)
 {
-    HashNode_s004c_e770* const pNode = (HashNode_s004c_e770*)allocate_memory(mAllocator, sizeof(HashNode_s004c_e770), 4, 0);
+    HashNode_s004c_e770* const pNode = (HashNode_s004c_e770*)eastl::allocate_memory((eastl::FixedHashtableAllocator_s004c_f770&)mAllocator, sizeof(HashNode_s004c_e770), 4, 0);
     ::new(&pNode->mValue) HashValue(value);
     pNode->mpNext = 0;
     return pNode;
@@ -3219,6 +3220,10 @@ void VecE8::DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value
     }
 }
 
+namespace eastl {
+template <class ForwardIterator, class ForwardIteratorDest>
+ForwardIteratorDest uninitialized_move_s004d_06e0(ForwardIterator first, ForwardIterator last, ForwardIteratorDest dest);  // 0x004d0a40
+}
 #pragma function(memcpy)   // the slice calls memcpy out of line here; the file-wide intrinsic would inline the 12-byte copy
 // 0x004cf2c0: hand-written reconstruction (not byte-exact); the byte-exact lifted version is below
 void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem34_s004c_e310 const& value)
@@ -3234,12 +3239,12 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
         else
             pNewData = (Elem34_s004c_e310*)EASTL_Allocate(&mAlloc, nWant * 0x34, 4, 0);
 
-        Elem34_s004c_e310* p = (Elem34_s004c_e310*)E34_MoveHead(mpBegin, position, pNewData);
+        Elem34_s004c_e310* p = (Elem34_s004c_e310*)eastl::uninitialized_move_s004d_06e0((eastl::FixedVecEntry*)mpBegin, (eastl::FixedVecEntry*)position, (eastl::FixedVecEntry*)pNewData);
         E34_FillN(p, n, (void*)&value, 0);
         Elem34_s004c_e310* mid = &p[n];
         Elem34_s004c_e310* end = mpEnd;
-        Elem34_s004c_e310* pNewEnd = (Elem34_s004c_e310*)E34_MoveStart(position, end, mid);
-        E34_MoveCommit(position, end, mid);
+        Elem34_s004c_e310* pNewEnd = (Elem34_s004c_e310*)eastl::uninitialized_move_impl<false, eastl::FixedVecEntry*, eastl::FixedVecEntry*>::do_move_start((eastl::FixedVecEntry*)position, (eastl::FixedVecEntry*)end, (eastl::FixedVecEntry*)mid);
+        eastl::uninitialized_move_impl<false, eastl::FixedVecEntry*, eastl::FixedVecEntry*>::do_move_commit((eastl::FixedVecEntry*)position, (eastl::FixedVecEntry*)end, (eastl::FixedVecEntry*)mid);
 
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
@@ -3272,7 +3277,7 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
             --s;
         }
         for (Elem34_s004c_e310* it = position; it != position + n; ++it) {
-            E34_Assign(it, (void*)&value);
+            *(eastl::FixedVecEntry*)it = *(const eastl::FixedVecEntry*)&value;
         }
     } else {
         E34_FillN(mpEnd, n - tail, (void*)&value, 0);
@@ -3280,7 +3285,7 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
         E34_MoveBack(position, end, mpEnd);
         mpEnd = mpEnd + tail;
         for (Elem34_s004c_e310* it = position; it != end; ++it) {
-            E34_Assign(it, (void*)&value);
+            *(eastl::FixedVecEntry*)it = *(const eastl::FixedVecEntry*)&value;
         }
     }
 
@@ -3289,23 +3294,33 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
 #pragma intrinsic(memcpy)
 
 // ---- items of slice s004cf2c0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
-struct C_004098a0 { void FUN_004098a0(unsigned int); };
-struct C_0041d140 { void FUN_0041d140(unsigned int); };
-extern "C" int __cdecl FUN_0042dee0(...);
-struct C_004c0b80 { int FUN_004c0b80(); };
+
+
+struct Vec3_s00cb2770 { float x, y, z; Vec3_s00cb2770(const Vec3_s00cb2770& o); };  // 0x004098a0
+struct RangeOwner { RangeOwner& Assign(const RangeOwner& o); };                     // 0x0041d140
+namespace eastl {
+template <class ForwardIterator, class ForwardIteratorDest>
+ForwardIteratorDest uninitialized_move_s004d_06e0(ForwardIterator first, ForwardIterator last, ForwardIteratorDest dest);
+template <class ForwardIterator, class ForwardIteratorDest>
+ForwardIteratorDest uninitialized_move_start_s004d_06e0(ForwardIterator first, ForwardIterator last, ForwardIteratorDest dest);
+}
+
 struct C_004d08c0 { void FUN_004d08c0(unsigned int); };
 extern "C" void __cdecl FUN_004d0a00(...);
-extern "C" int __cdecl FUN_004d0a40(...);
+
 extern "C" void __cdecl FUN_004d0c90(...);
 extern "C" void __cdecl FUN_004d0d40(...);
-struct C_004d1030 { void FUN_004d1030(unsigned int); };
-extern "C" int __cdecl FUN_004d10b0(...);
-extern "C" void __cdecl FUN_004d1130(...);
+
+
+
 extern "C" void __cdecl FUN_00f47380(...);
 struct S3 { int m0; int m1; int m2; };
 struct D_004cf2c0 { void FUN_004cf2c0(int a4, int a8, int a12); };
 // ---- items of slice s004cf2c0 end
 
+extern "C" int __cdecl FUN_004d0a40(...);
+extern "C" int __cdecl FUN_004d10b0(...);
+extern "C" void __cdecl FUN_004d1130(...);
 // @ 0x004cf2c0
 void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
 {
@@ -3367,7 +3382,7 @@ void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
     int v_l332;
     if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 52)) {
         if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_004098a0*)(int)&v_l60_f)->FUN_004098a0((unsigned int)a12);
+            ((Vec3_s00cb2770*)(int)&v_l60_f)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)a12);
             ((C_004d08c0*)(int)&v_l48)->FUN_004d08c0((unsigned int)(a12 + 12));
             v_l64_z = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 52);
             v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -3389,11 +3404,11 @@ void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
                     v_l124_c = v_l124_c - 52;
                     v_l128_22 = v_l128_22 - 52;
                     *(S3*)v_l128_22 = *(S3*)v_l124_c;
-                    ((C_0041d140*)(v_l128_22 + 12))->FUN_0041d140((unsigned int)(v_l124_c + 12));
+                    ((RangeOwner*)(v_l128_22 + 12))->Assign(*(const RangeOwner*)(v_l124_c + 12));
                 }
                 v_l148_47 = a4;
                 for (; v_l148_47 != a8 * 52 + a4; v_l148_47 = v_l148_47 + 52) {
-                    ((C_004d1030*)v_l148_47)->FUN_004d1030((unsigned int)(int)&v_l60_f);
+                    ((eastl::FixedVecEntry*)v_l148_47)->operator=(*(const eastl::FixedVecEntry*)&v_l60_f);
                 }
             } else {
                 v_l160_38 = (int)(int)*(int*)((char*)(int)this + 4);
@@ -3404,20 +3419,20 @@ void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
                 *(int*)((char*)(int)this + 4) = (int)(int)(v_l64_z * 52 + (int)*(int*)((char*)(int)this + 4));
                 v_l228 = a4;
                 for (; v_l228 != v_l8; v_l228 = v_l228 + 52) {
-                    ((C_004d1030*)v_l228)->FUN_004d1030((unsigned int)(int)&v_l60_f);
+                    ((eastl::FixedVecEntry*)v_l228)->operator=(*(const eastl::FixedVecEntry*)&v_l60_f);
                 }
             }
             v_l248_35 = (int)&v_l48;
             v_l232_10 = (int)(int)*(int*)(char*)v_l248_35;
             for (; (unsigned int)v_l232_10 < (unsigned int)*(int*)((char*)v_l248_35 + 4); v_l232_10 = v_l232_10 + 4) {
             }
-            ((C_004c0b80*)v_l248_35)->FUN_004c0b80();
+            ((StrWriter*)v_l248_35)->Free();
         }
     } else {
         v_l76_107 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 52);
         v_l84 = (int)(int)((unsigned int)v_l76_107 > (unsigned int)0 ? v_l76_107 << 1 : 1);
         v_l68_i = (int)(int)((unsigned int)v_l84 > (unsigned int)(v_l76_107 + a8) ? v_l84 : v_l76_107 + a8);
-        v_l80_20 = (int)(int)(v_l68_i != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l68_i * 52), (unsigned int)4, (unsigned int)0) : 0);
+        v_l80_20 = (int)(int)(v_l68_i != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l68_i * 52), (unsigned int)4, (unsigned int)0) : 0);
         v_l72_l = (int)(int)FUN_004d0a40((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l80_20);
         v_l292 = v_l72_l;
         v_l288 = v_l292;
@@ -3487,15 +3502,17 @@ template <> void vector_s004c_f770<Rec14>::DoInsertValues(Rec14* position, uint3
 
 // ---- items of slice s004cf770 begin (byte-exact lifted body; callee call shapes kept as in the lift)
 extern "C" void __cdecl FUN_004d0a80(...);
-extern "C" int __cdecl FUN_004d0ac0(...);
+
 extern "C" void __cdecl FUN_004d0dd0(...);
 extern "C" void __cdecl FUN_004d0e90(...);
-extern "C" int __cdecl FUN_004d0f30(...);
+
 struct C_00501290 { void FUN_00501290(unsigned int); };
 struct S5 { int m0; int m1; int m2; int m3; int m4; };
 struct D_004cf770 { void FUN_004cf770(int a4, int a8, int a12); };
 // ---- items of slice s004cf770 end
 
+extern "C" int __cdecl FUN_004d0ac0(...);
+extern "C" int __cdecl FUN_004d0f30(...);
 // @ 0x004cf770
 void D_004cf770::FUN_004cf770(int a4, int a8, int a12)
 {
@@ -3593,7 +3610,7 @@ void D_004cf770::FUN_004cf770(int a4, int a8, int a12)
         v_l44_f = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 20);
         v_l52_w = (int)(int)((unsigned int)v_l44_f > (unsigned int)0 ? v_l44_f << 1 : 1);
         v_l36_c = (int)(int)((unsigned int)v_l52_w > (unsigned int)(v_l44_f + a8) ? v_l52_w : v_l44_f + a8);
-        v_l48 = (int)(int)(v_l36_c != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l36_c * 20), (unsigned int)4, (unsigned int)0) : 0);
+        v_l48 = (int)(int)(v_l36_c != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(v_l36_c * 20), (unsigned int)4, (unsigned int)0) : 0);
         v_l40_h = (int)(int)FUN_004d0ac0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l48);
         v_l212 = v_l40_h;
         v_l208 = v_l212;
@@ -3663,6 +3680,7 @@ template <> void vector_s004c_f770<Vec4_s004c_f770>::DoInsertValues(Vec4_s004c_f
 }
 }  // namespace eastl
 
+unsigned int* CopyDestruct4(unsigned int* first, unsigned int* last, unsigned int* dest);  // 0x00477200
 // @ 0x004d0080
 namespace eastl {
 void fixed_word_vector::DoInsertValues(Word32* position, uint32_t n, const Word32& value)
@@ -3691,10 +3709,10 @@ void fixed_word_vector::DoInsertValues(Word32* position, uint32_t n, const Word3
         const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         Word32* const pNewData = DoAllocate(nNewSize);
-        Word32* pNewEnd = uninitialized_copy_ool2(mpBegin, position, pNewData);
+        Word32* pNewEnd = (Word32*)::CopyDestruct4((unsigned int*)mpBegin, (unsigned int*)position, (unsigned int*)pNewData);
         ScratchSlots<8>();
         uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = uninitialized_copy_ool2(position, mpEnd, pNewEnd + n);
+        pNewEnd = (Word32*)::CopyDestruct4((unsigned int*)position, (unsigned int*)mpEnd, (unsigned int*)(pNewEnd + n));
         ScratchSlots<8>();
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
@@ -3732,12 +3750,13 @@ void* allocate_memory(FixedHashtableAllocator_s004c_f770& a, uint32_t n, uint32_
 }  // namespace eastl
 
 // @ 0x004d04f0
+namespace mig_s0042dee0 { struct IntVector_s00568d10 { unsigned int* AllocCopyB(unsigned int n, unsigned int* first, unsigned int* last); }; }  // 0x0042e5b0
 namespace eastl {
 template <> template <> void vector_s004c_f770<Word32>::DoAssignFromIterator<const Word32*>(const Word32* first, const Word32* last, random_access_iterator_tag)
 {
     const uint32_t n = (uint32_t)(last - first);
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        Word32* const pNewData = DoRealloc(n, first, last);
+        Word32* const pNewData = (Word32*)((::mig_s0042dee0::IntVector_s00568d10*)this)->AllocCopyB(n, (unsigned int*)first, (unsigned int*)last);
         ScratchSlots<14>();
         eastl::destruct_s004c_f770(mpBegin, mpEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -3856,7 +3875,9 @@ template <class T> class vector_s004d_06e0 { public:
     template <class II> void DoAssignFromIterator(II first, II last, random_access_iterator_tag);
 };
 
-uint8_t* uninitialized_copy_ptr_u8_s004d_06e0(const uint8_t* first, const uint8_t* last, uint8_t* result);   // 0x00475BD0
+}  // namespace eastl
+char* UninitCopyChar(char* first, char* last, char* dest);  // 0x00475bd0
+namespace eastl {
 
 template <class T> __forceinline void destruct_s004d_06e0(T* first, T* last)
 {
@@ -3874,12 +3895,13 @@ __forceinline uint8_t* copy_u8_s004d_06e0(const uint8_t* first, const uint8_t* l
 }  // namespace eastl
 
 // @ 0x004d06e0
+struct ByteVector { char* DoAllocateAndCopy(unsigned int n, const char* first, const char* last); };  // 0x00426950
 namespace eastl {
 template <> template <> void vector_s004d_06e0<uint8_t>::DoAssignFromIterator<const uint8_t*>(const uint8_t* first, const uint8_t* last, random_access_iterator_tag)
 {
     const uint32_t n = (uint32_t)(last - first);
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        uint8_t* const pNewData = DoRealloc(n, first, last);
+        uint8_t* const pNewData = (uint8_t*)((::ByteVector*)this)->DoAllocateAndCopy(n, (const char*)first, (const char*)last);
         ScratchSlots<14>();   // frame of the out-of-line DoRealloc
         eastl::destruct_s004d_06e0(mpBegin, mpEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -3893,7 +3915,7 @@ template <> template <> void vector_s004d_06e0<uint8_t>::DoAssignFromIterator<co
     } else {
         const uint8_t* position = first + (mpEnd - mpBegin);
         eastl::copy_u8_s004d_06e0(first, position, mpBegin);
-        mpEnd = eastl::uninitialized_copy_ptr_u8_s004d_06e0(position, last, mpEnd);
+        mpEnd = (uint8_t*)UninitCopyChar((char*)position, (char*)last, (char*)mpEnd);
         ScratchSlots<17>();   // frame of the out-of-line uninitialized_copy_ptr
     }
 }
@@ -4080,7 +4102,7 @@ void BuildParameters(cCreatureSummary* pSummary, eastl::sp_vector<DeclareParam>&
     if (bArchetypes) {
         EA::ResourceMan::ResourceObject* pDB = 0;
         ScratchSlots<8>();
-        eastl::hashtable_s004d_15c0<SpeciesNode>& species = GetSpeciesManagerInstance()->GetSpecies();
+        eastl::hashtable_s004d_15c0<SpeciesNode>& species = ((cSpeciesManager*)::SP::GetSpeciesManagerInstance())->GetSpecies();
         eastl::hashtable_s004d_15c0<SpeciesNode>::iterator it = species.begin();
         eastl::hashtable_s004d_15c0<SpeciesNode>::iterator last = species.end();
         for (; it != last; ++it) {
@@ -4238,11 +4260,11 @@ void LoadSpeciesTuning(bool force)
             ReadPropertyFloat(propList.mpObject, 0xa597b8c2, sTuning_150c8f0);
             ReadPropertyFloat(propList.mpObject, 0xa597b8c5, sTuning_150c8f4);
             ReadPropertyFloat(propList.mpObject, 0xa597b8c4, sTuning_150c8f8);
-            GetPropertyAsFloat(propList.mpObject, 0xa597b8c7, &sTuning_150c8fc);
-            GetPropertyAsFloat(propList.mpObject, 0x81275d0a, &sTuning_150c8d0);
-            GetPropertyAsUint32(propList.mpObject, 0x32ca0de1, &sTuning_150c8d8);
+            ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList.mpObject, 0xa597b8c7, sTuning_150c8fc);
+            ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList.mpObject, 0x81275d0a, sTuning_150c8d0);
+            ::SP::GetPropertyAsUint32((const ::SP::cPropertyList*)propList.mpObject, 0x32ca0de1, &sTuning_150c8d8);
             sTuning_150c8d8 *= 1000;
-            GetPropertyAsFloat(propList.mpObject, 0x3e7cf53b, &sTuning_150c8dc);
+            ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList.mpObject, 0x3e7cf53b, sTuning_150c8dc);
 
             int numItems = 0;
             float* vectors = 0;
@@ -4252,9 +4274,9 @@ void LoadSpeciesTuning(bool force)
                     sTuning_15d976c.mpBegin[i] = vectors[i];
             }
 
-            GetPropertyAsUint32(propList.mpObject, 0x0435d996, &sTuning_150c8e0);
+            ::SP::GetPropertyAsUint32((const ::SP::cPropertyList*)propList.mpObject, 0x0435d996, &sTuning_150c8e0);
             sTuning_150c8e0 *= 1000;
-            GetPropertyAsFloat(propList.mpObject, 0x5c74d18b, &sTuning_150c904);
+            ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList.mpObject, 0x5c74d18b, sTuning_150c904);
 
             int numVectors;
             Vector3* source;
@@ -4493,12 +4515,17 @@ cSpeciesProfile::cSpeciesProfile(const ResKey& key, bool flag)
 }
 
 // ---- items of slice s004d44e0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }                  // 0x00425990
+template <class T> struct PodVec_s0042_73f0;
+struct Block56_s0042_7440;
+void __fastcall DestroyVector56(PodVec_s0042_73f0<Block56_s0042_7440>* v);          // 0x00427440
+namespace mig_s004e3210 { struct RefPtr_s004e3210; struct cIntVector { void DestroyRange(RefPtr_s004e3210* first, RefPtr_s004e3210* last); }; }  // 0x004e3210
 struct C_004237d0 { void FUN_004237d0(); };
-struct C_00425990 { void FUN_00425990(); };
-struct C_00427440 { void FUN_00427440(); };
+
+
 struct C_00432d60 { void FUN_00432d60(); };
 struct C_004e0a60 { int FUN_004e0a60(); };
-struct C_004e3210 { void FUN_004e3210(unsigned int, unsigned int); };
+
 #pragma pack(push, 1)
 struct Fr0_004d44e0 {
     int dead0[10];
@@ -4537,41 +4564,41 @@ void D_004d44e0::FUN_004d44e0()
     fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l12;
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l12 + 4); fb.v_l8 = fb.v_l8 + 4) {
     }
-    ((C_00425990*)fb.v_l12)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l12)->Free();
     fb.v_l20 = (int)this + 2376;
     fb.v_l16 = (int)(int)*(int*)(char*)fb.v_l20;
     for (; (unsigned int)fb.v_l16 < (unsigned int)*(int*)((char*)fb.v_l20 + 4); fb.v_l16 = fb.v_l16 + 4) {
     }
-    ((C_00425990*)fb.v_l20)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l20)->Free();
     fb.v_l28 = (int)this + 2272;
     fb.v_l24 = (int)(int)*(int*)(char*)fb.v_l28;
     for (; (unsigned int)fb.v_l24 < (unsigned int)*(int*)((char*)fb.v_l28 + 4); fb.v_l24 = fb.v_l24 + 4) {
     }
-    ((C_00425990*)fb.v_l28)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l28)->Free();
     fb.v_l36 = (int)this + 2168;
     fb.v_l32 = (int)(int)*(int*)(char*)fb.v_l36;
     for (; (unsigned int)fb.v_l32 < (unsigned int)*(int*)((char*)fb.v_l36 + 4); fb.v_l32 = fb.v_l32 + 4) {
     }
-    ((C_00425990*)fb.v_l36)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l36)->Free();
     fb.v_l44 = (int)this + 2064;
     fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l44;
     for (; (unsigned int)fb.v_l40 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l40 = fb.v_l40 + 4) {
     }
-    ((C_00425990*)fb.v_l44)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l44)->Free();
     fb.v_l52 = (int)this + 1956;
     fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l52;
     for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l52 + 4); fb.v_l48 = fb.v_l48 + 4) {
     }
-    ((C_00425990*)fb.v_l52)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l52)->Free();
     fb.v_l56 = (int)this + 1852;
-    ((C_004e3210*)fb.v_l56)->FUN_004e3210((unsigned int)(int)*(int*)(char*)fb.v_l56, (unsigned int)(int)*(int*)((char*)fb.v_l56 + 4));
-    ((C_00425990*)fb.v_l56)->FUN_00425990();
+    ((mig_s004e3210::cIntVector*)fb.v_l56)->DestroyRange((mig_s004e3210::RefPtr_s004e3210*)*(int*)(char*)fb.v_l56, (mig_s004e3210::RefPtr_s004e3210*)*(int*)((char*)fb.v_l56 + 4));
+    ((mig_s00425240::ObjectVector*)fb.v_l56)->Free();
     ((C_00432d60*)((int)this + 1748))->FUN_00432d60();
     fb.v_l84 = (int)this + 1720;
     fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 56) {
     }
-    ((C_00427440*)fb.v_l84)->FUN_00427440();
+    DestroyVector56((PodVec_s0042_73f0<Block56_s0042_7440>*)fb.v_l84);
     ((C_004237d0*)((int)this + 1324))->FUN_004237d0();
     ((C_004237d0*)((int)this + 1308))->FUN_004237d0();
     ((C_004e0a60*)(int)this)->FUN_004e0a60();
@@ -4615,10 +4642,10 @@ void SpeciesDB_Op2(void* self)
 // ---- items of slice s004d4ad0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
 extern "C" unsigned char g_01601760[];
 struct C_00454860 { void FUN_00454860(unsigned int); };
-struct C_004746a0 { int FUN_004746a0(); };
-struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
+template <class T, int N> struct vector_s0047_3e40 { unsigned int size() const; };  // 0x004746a0
+
 struct C_004e07d0 { void FUN_004e07d0(); };
-struct C_004e1bf0 { int FUN_004e1bf0(); };
+struct C_004e1bf0 { void FUN_004e1bf0(); };
 struct C_00540470 { void FUN_00540470(unsigned int); };
 struct C_00a68fb0 { int FUN_00a68fb0(unsigned int); };
 #pragma pack(push, 1)
@@ -4682,7 +4709,7 @@ void D_004d4ad0::FUN_004d4ad0()
     (*((int*)((char*)&fb + 40))) = (*((int*)((char*)&fb + 172))) - (*((int*)((char*)&fb + 168))) >> 2;
     (*((int*)((char*)&fb + 36))) = (int)((C_00a68fb0*)(int)g_01601760)->FUN_00a68fb0((unsigned int)((*((int*)((char*)&fb + 40))) - 1));
     *(int*)((char*)(int)this + 1568) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 168))) + (*((int*)((char*)&fb + 36))) * 4);
-    ((C_004769b0*)(int)((int*)((char*)&fb + 168)))->FUN_004769b0((unsigned int)(*((int*)((char*)&fb + 168))), (unsigned int)(*((int*)((char*)&fb + 172))));
+    ((UIntVecOut*)(int)((int*)((char*)&fb + 168)))->erase((unsigned int*)(*((int*)((char*)&fb + 168))), (unsigned int*)(*((int*)((char*)&fb + 172))));
     if ((int)*(int*)((char*)(int)this + 1492) == (*((int*)((char*)&fb + 276)))) {
         (*((int*)((char*)&fb + 148))) = 30;
         ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 148)));
@@ -4700,7 +4727,7 @@ void D_004d4ad0::FUN_004d4ad0()
         ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 136)));
     }
     if ((unsigned int)((*((int*)((char*)&fb + 172))) - (*((int*)((char*)&fb + 168))) >> 2) > (unsigned int)0) {
-        (*((int*)((char*)&fb + 0))) = ((C_004746a0*)(int)((int*)((char*)&fb + 168)))->FUN_004746a0() - 1;
+        (*((int*)((char*)&fb + 0))) = ((vector_s0047_3e40<unsigned int, 4>*)(int)((int*)((char*)&fb + 168)))->size() - 1;
         (*((int*)((char*)&fa + 0))) = (int)((C_00a68fb0*)(int)g_01601760)->FUN_00a68fb0((unsigned int)(*((int*)((char*)&fb + 0))));
         *(int*)((char*)(int)this + 1572) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 168))) + (*((int*)((char*)&fa + 0))) * 4);
     } else {
@@ -4753,6 +4780,10 @@ bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
 
 // SP::cSpeciesProfile::Update: complete /Od reconstruction; stand-ins live in this namespace
 // so they cannot collide with the canonical classes used by the rest of the file.
+struct PropertyHolder;
+extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue) throw(...);       // 0x004e1c30
+extern "C" bool TryGetUIntProperty(cPropertyList_s00dd_85c0* list, uint32_t id, uint32_t& value) throw(...);  // 0x00410370
+namespace SP { float GetPropertyFloat(cPropertyList const* p, uint32_t id, float def); }                 // 0x004e1c70
 namespace s004d5020 {
 #define Vector3 Vector3_s004d5020
 #define PropertyListSource PropertyListSource_s004d5020
@@ -4784,7 +4815,7 @@ Vector3 V3MulMatrix(const Vector3& v, const Matrix3& m);            // 0x0041DAF
 Vector3 V3Negate(const Vector3& v);                                 // 0x00422020  -v
 Vector3 V3Min(const Vector3& a, const Vector3& b);                  // 0x0041C0C0
 Vector3 V3Max(const Vector3& a, const Vector3& b);                  // 0x0041BFB0
-float   V3Length(const Vector3& v);                                 // 0x0040AE50
+
 
 template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
@@ -4857,11 +4888,11 @@ PropertyListSource* GetPropertyListSource();                           // 0x0040
 void* PropertyManager();                                                // 0x0067DE30
 
 namespace SP { namespace cTribeTool {
-int GetTutorialToolPrice(PropertyList* pProp, uint32_t id, int flags);  // 0x004E1C30
+
 } }
-bool GetBoolProperty(PropertyList* p, uint32_t id, bool* pOut);         // 0x00407190
-bool TryGetIntProperty(PropertyList* p, uint32_t id, int* pOut);        // 0x00410370
-float GetPropertyFloat(PropertyList* p, uint32_t id, float def);        // 0x004E1C70 GetPropertyT<float>
+
+
+
 bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006A0840
 bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData);  // 0x006A0920
 bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut); // 0x006A10C0
@@ -4881,12 +4912,7 @@ template<class T> struct AutoRefCount {
 };
 
 // eastl::vector stubs (out-of-line members are the shared instances).
-struct UIntVector {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    void push_back(const uint32_t& v);                                  // 0x00454860
-    uint32_t* erase(uint32_t* first, uint32_t* last);                   // 0x004769B0
+struct UIntVector : ::UIntVecOut {
     UIntVector& operator=(const UIntVector& x);                         // 0x0050D4E0
     void clear() { erase(mpBegin, mpEnd); }
 };
@@ -5187,24 +5213,24 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         float blockScale = 1.0f;
         if (pProp) {
             if (pBlock->mSymmetryIndex == -1 || pBlock->mSymmetryIndex > blockIdx) {
-                int price = SP::cTribeTool::GetTutorialToolPrice(pProp, kToolPriceProperty, 0);
+                int price = ::GetTutorialToolPrice((PropertyHolder*)pProp, kToolPriceProperty, 0);
                 costToMakeCreature = costToMakeCreature + price;
             }
             bool bIgnore = false;
-            if (GetBoolProperty(pProp, 0x040FB917, &bIgnore) && bIgnore)
+            if (GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProp, 0x040FB917, bIgnore) && bIgnore)
                 continue;
             if (!mHasMass) {
                 const uint32_t kMassProperty = 0x0D8800EB;
-                GetBoolProperty(pProp, kMassProperty, &mHasMass);
+                GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProp, kMassProperty, mHasMass);
             }
             int stealth = 0;
-            if (TryGetIntProperty(pProp, kStealthProperty, &stealth)) {
+            if (TryGetUIntProperty((cPropertyList_s00dd_85c0*)pProp, kStealthProperty, *(uint32_t*)&stealth)) {
                 float fStealth = (float)stealth;
                 stealth_time = Max(stealth_time, fStealth);
                 stealthCount += (stealth > 0) ? 1.0f : 0.0f;
                 stealthSum = (float)stealth + stealthSum;
             }
-            blockScale = GetPropertyFloat(pProp, kScaleProperty, 1.0f);
+            blockScale = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)pProp, kScaleProperty, 1.0f);
         }
 
         Vector3* pPosition = &pBlock->mPosition;
@@ -5219,7 +5245,7 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         Vector3 center = V3Add(*pPosition,
                                V3MulMatrix(V3ScalarMul(halfB, V3Add(scaledMax, scaledMin)),
                                            *pRotation));
-        float radius = V3Length(halfExtents);
+        float radius = ::VectorLength(&halfExtents);
         Vector3 radiusVec(radius, radius, radius);
         Vector3 lo = V3Sub(center, radiusVec);
         boundsMin = V3Min(boundsMin, lo);
@@ -5792,16 +5818,16 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
     }
 
     GetUInt32_s004d_92b0(propList, 0x4a3b2f8, ability->mRushingAnimationID);
-    GetPropertyAsFloat(propList, 0x4a3b36c, &ability->mRushingRange);
-    GetPropertyAsFloat(propList, 0x4ab0daf, &ability->mRushingSpeed);
-    GetPropertyAsBool(propList, 0x6400f3f, &ability->mbRushingTargetedCharge);
-    GetPropertyAsBool(propList, 0x642607a, &ability->mbRushingDoDamage);
-    GetPropertyAsFloat(propList, 0x1c291d8, &ability->mEnergyCost);
-    GetPropertyAsFloat(propList, 0x3601c39, &ability->mSpeed);
-    GetPropertyAsUint32(propList, 0x73561a8f, &ability->mSpeedGear);
-    GetPropertyAsFloat(propList, 0x39f727c, &ability->mDNAPoints);
-    GetPropertyAsFloat(propList, 0xf96c61b7, &ability->mLevelMultiplier);
-    GetPropertyAsBool(propList, 0x74163bdf, &ability->mbUseForBabyGame);
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList, 0x4a3b36c, ability->mRushingRange);
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList, 0x4ab0daf, ability->mRushingSpeed);
+    GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)propList, 0x6400f3f, ability->mbRushingTargetedCharge);
+    GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)propList, 0x642607a, ability->mbRushingDoDamage);
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList, 0x1c291d8, ability->mEnergyCost);
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList, 0x3601c39, ability->mSpeed);
+    ::SP::GetPropertyAsUint32((const ::SP::cPropertyList*)propList, 0x73561a8f, &ability->mSpeedGear);
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList, 0x39f727c, ability->mDNAPoints);
+    ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList, 0xf96c61b7, ability->mLevelMultiplier);
+    GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)propList, 0x74163bdf, ability->mbUseForBabyGame);
 
     switch (ability->mType) {
     case 0x1e:
@@ -5936,7 +5962,7 @@ inline bool GetPropertyInt32(PropertyList* pList, uint32_t id, int32_t& dst)
 {
     Property* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropInt32) {
-        dst = *prop->GetInt();
+        dst = *((const EA::Variant*)prop)->GetInt();
         return true;
     }
     return false;
@@ -5946,7 +5972,7 @@ inline bool GetPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
 {
     Property* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32) {
-        dst = *prop->GetUInt();
+        dst = *((const EA::Variant*)prop)->GetUint32();
         return true;
     }
     return false;
@@ -5956,7 +5982,7 @@ inline void ReadPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
 {
     Property* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32)
-        dst = *prop->GetUInt();
+        dst = *((const EA::Variant*)prop)->GetUint32();
 }
 
 bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut);
@@ -5979,10 +6005,7 @@ struct IPropManager_s004dd060 {
 
 struct allocator_s004dd060 { allocator_s004dd060() {} };
 
-struct UIntVector_s004dd060 {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
+struct UIntVector_s004dd060 : ::UIntVecOut {
     uint32_t mAllocator;
     UIntVector(const allocator& a = allocator());
     ~UIntVector()
@@ -5995,8 +6018,6 @@ struct UIntVector_s004dd060 {
     uint32_t* end() { return mpEnd; }
     uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
     void reserve(uint32_t n);
-    void push_back(const uint32_t& v);
-    uint32_t* erase(uint32_t* first, uint32_t* last);
     void clear() { erase(mpBegin, mpEnd); }
 };
 
@@ -7237,7 +7258,7 @@ int AddToIntProperty(App::PropertyList_s005b_eaf0* list, uint32_t id, int delta)
 {  int value = 0;
   Property_s005b_eaf0* prop;
   if (list && list->GetProperty(id, prop) && prop->mType == 9)
-    value = *prop->GetInt();
+    value = *((const EA::Variant*)prop)->GetInt();
   value += delta;
   {
     EA::Variant_s005b_eaf0 v;
