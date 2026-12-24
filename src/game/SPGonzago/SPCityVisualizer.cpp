@@ -1552,7 +1552,7 @@ struct VO {
     void  FUN_00acc390();
     bool  FUN_00accf80(void* p);
     void  FUN_00acd210();
-    void  FUN_00acd2d0(CStage* p);
+    void  FUN_00acd2d0(void* object);
     void  FUN_00acd410(struct CStage* p);
     int*  FUN_00acbd90(int* other);   // 0x00acbd90 (vector copy-assign; `this` is the vector)
     void* FUN_00acb490(int*);  // 0x00acb490
@@ -3054,8 +3054,9 @@ __forceinline EA::AutoRefCount<CStage>* FindStage(EA::AutoRefCount<CStage>* firs
 
 // @ 0x00acd2d0
 // Counts a staged object of the first kind; adds one of the second kind to the list whose owner already holds it.
-void VO::FUN_00acd2d0(CStage* p)
+void VO::FUN_00acd2d0(void* object)
 {
+    CStage* p = (CStage*)object;
     switch (p->GetType()) {
     case 0x18eb45e: {
         int key = p->mKey24;
@@ -9458,7 +9459,9 @@ struct cArtifactList {                          // what GetGameDataVector return
     uint32_t mPad00;                            // +0x00
     SpVec<EA::AutoRefCount<cArtifact_s00d5_de40> > mArtifacts;  // +0x04
 };
-void F_ad4930();                                // 0x00ad4930, the artifact filter
+struct Owner;
+struct Src;
+void FUN_00ad4930(Owner* list, Src* noun);      // 0x00ad4930, adds an artifact to the list
 static inline float DistanceBetween(const Vector3& a, const Vector3& b)
 {
     float dx = a.x - b.x;
@@ -9484,7 +9487,7 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
 
     struct NounManager* pNounManager = GetNounManager();
     SpVec<EA::AutoRefCount<cArtifact_s00d5_de40> >& artifacts = ((cArtifactList*)pNounManager->GetGameDataVector(
-        F_cd7d10, F_d3d420, F_ad4930, F_b1e500, 0x2dd8c42))->mArtifacts;
+        F_cd7d10, F_d3d420, (void (*)())FUN_00ad4930, F_b1e500, 0x2dd8c42))->mArtifacts;
     int32_t nCount = artifacts.mpEnd - artifacts.mpBegin;
     for (int32_t i = 0; i < nCount; ++i) {
         cArtifact_s00d5_de40* pArtifact = artifacts.mpBegin[i].mpObject;

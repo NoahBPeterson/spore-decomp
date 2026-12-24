@@ -183,6 +183,7 @@ namespace EA { namespace IO { class IStream; bool ReadInt32(IStream*, int*, unsi
 __forceinline void ReadInt32At(void* s, void* p, unsigned int n, int endian) { EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)p, n, endian); }
 void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ec0
 struct cAnimatingCreature_s00a0_4c80 { void SetTurnRate(int); };  // 0x00a04c80
+struct cAnimatingCreature_s00a0_3da0 { void FUN_00a047d0(unsigned char); };  // 0x00a047d0
 namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }  // 0x00ae09b0
 struct CamInfo { void* getPtr(); };  // 0x00ad7b70
 struct AnalysisVec;
@@ -876,7 +877,7 @@ virtual void v3c();
     int   ThreeWayB();                                  // 0x00bd8b10
     int   WealthAmount();                               // 0x00bd8b80
     void  UpdateVisitEffects();                         // 0x00bd8bd0
-    bool  FUN_00c004c0(int which);                      // 0x00c004c0
+    __forceinline bool FUN_00c004c0(int which) { return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(this, which); }   // 0x00c004c0
     void  GetAmount(float* out, int* n);                // 0x00bd85c0
     char  AnyTwo();                                     // 0x00bd8f30
     char  AnyThree();                                   // 0x00bd8f60
@@ -1381,7 +1382,7 @@ struct cCityCreature {
     __forceinline int AddRef() { return ((S_00a02c30*)this)->f(); }
     __forceinline int Release() { return ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
     __forceinline void SetTurnRate(int rate) { ((cAnimatingCreature_s00a0_4c80*)this)->SetTurnRate(rate); }
-    void FUN_00a047d0(u8 a);                           // 0x00a047d0
+    __forceinline void FUN_00a047d0(u8 a) { ((cAnimatingCreature_s00a0_3da0*)this)->FUN_00a047d0(a); }   // 0x00a047d0
     __forceinline void SetColor(const CreatureColor& color) { mColor.r = color.r; mColor.g = color.g; mColor.b = color.b; mColor.a = 1.0f; }
     static __forceinline CreatureColor Opaque(const float* rgb) { return CreatureColor(rgb[0], rgb[1], rgb[2], 1.0f); }
 };

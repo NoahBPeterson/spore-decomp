@@ -464,6 +464,7 @@ extern const int kAdventureWeaponByLocomotionTable[];             // 0x01474934 
 extern "C" const int kWeaponByLocomotionTable[];   // 0x01474968 weapon index by locomotion and power
 extern float kMinPowerForWeapon[4];           // 0x0157d288
 // SP::cSPSpaceToolData as a vehicle weapon: the fields a vehicle sets on it.
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 { unsigned int IsInUse(); }; }  // 0x0104bd50, defined in SPGonzago/SPToolManager.cpp
 struct WeaponTool {
     virtual void v00();
     virtual int AddRef();                                    // +0x04
@@ -473,7 +474,7 @@ struct WeaponTool {
     float mRangeMultiplier;  // +0x148
     float mProjectileScale;  // +0x14c
     bool mbGroundToGround;  // +0x150
-    bool IsInUse();                                          // 0x0104bd50
+    __forceinline bool IsInUse() { return (char)((SP::cSPSpaceToolData_s0104_bcc0*)this)->IsInUse() != 0; }   // 0x0104bd50
 };
 struct WeaponToolManager {
     bool CreateToolFromToolID(const EA::ResourceMan::Key& id, WeaponTool** ppTool);   // 0x0104e340
@@ -1339,7 +1340,6 @@ __forceinline bool FUN_00c43c10(void* self, void* stream) { return ((SP::cLocomo
 __forceinline void cVarListSerializer_Ctor(void* self, cGameData_s00ca_3030* data, SP::cDataSerializerGeneric* schema, uint32_t id)   // 0x00692f90
 { ::new (self) SP::cVarListSerializer(data, schema, id); }
 bool cVarListSerializer_Read(void* self, void* stream);         // 0x00693e10
-void FUN_00ca2e80(cGameData_s00ca_3030* self);                             // 0x00ca2e80
 __forceinline void FUN_00c9f7c0(cGameData_s00ca_3030* self) { ((CStub*)self)->FUN_00c9f7c0(); }   // 0x00c9f7c0
 struct cSPTransform_s00ca_3030 {
     uint16_t mFlags;                    // +0x00
@@ -1734,7 +1734,7 @@ struct cCity {
     cSPVector3 GetVehicleSpawnPoint(int locomotion);                 // 0x00bdca30
 };
 struct NearestObjectTag { bool mUnused; NearestObjectTag() : mUnused(false) {} };
-cCity* __cdecl FUN_00ac9310(const NounContainer* objects, const cSPVector3& position, NearestObjectTag tag);  // 0x00ac9310
+extern "C" cCity* __cdecl FUN_00ac9310(const NounContainer* objects, const cSPVector3& position, NearestObjectTag tag);  // 0x00ac9310
 struct Timer {
     unsigned __int64 __thiscall GetElapsedTime();        // 0x00bc3190
     void __thiscall Restart();                           // 0x00bc3130
@@ -2446,11 +2446,12 @@ struct NeighborVector {                                  // eastl::vector<EA::Au
     VehicleSpatial** mpEnd;                              // +0x04
 };
 namespace Simulator { class cFlyLocoPrimaryBase; }
+namespace SP { struct cLocomotiveObject_s00c4_32e0 { void InsertUnique(uint32_t value); }; }  // 0x00c43fe0, defined in SPGonzago/SPLocomotiveObject.cpp
 struct VehicleSpatial {
     const NavigationGoal& GetGoal() const;               // 0x00c41ec0 (SP::cLocomotiveObject)
     const NeighborVector& GetNeighbors() const;          // 0x00c420d0 (SP::cLocomotiveObject)
-    void SetLocomotion(Simulator::cFlyLocoPrimaryBase* locomotion);   // 0x00c421b0 (SP::cLocomotiveObject)
-    void FUN_00c43fe0(void (__cdecl* callback)());       // 0x00c43fe0 (SP::cLocomotiveObject)
+    __forceinline void SetLocomotion(Simulator::cFlyLocoPrimaryBase* locomotion) { ((LocoPart_s00c4_21b0*)this)->SetLocomotion((RefObj3*)locomotion); }   // 0x00c421b0 (SP::cLocomotiveObject)
+    __forceinline void AddStrategy(void (__cdecl* strategy)(void*)) { ((SP::cLocomotiveObject_s00c4_32e0*)this)->InsertUnique((uint32_t)strategy); }   // 0x00c43fe0 (SP::cLocomotiveObject)
     PV8 PV2 PV
     virtual const cSPVector3& GetPosition() const;       // +0x2c
     virtual const Quaternion& GetOrientation() const;    // +0x30
@@ -5579,7 +5580,7 @@ __declspec(noinline) void CStub_s00c9_ef20::CreateDefaultTool()
 extern float g_169a268;                                  // 0x0169a268 turn rate, locomotion 0
 extern float g_169a26c;                                  // 0x0169a26c turn rate, locomotion 1
 extern float g_169a270;                                  // 0x0169a270 turn rate, locomotion 0 with mFieldD04 set
-extern "C" void __cdecl FUN_00b493e0();                  // 0x00b493e0
+void __cdecl FUN_00b493e0(void* object);                 // 0x00b493e0
 namespace Simulator {
 class cPathAndTurnLocomotion : public cFlyLocoPrimaryBase, public RefCountVTemplateInt {
 public:
@@ -5616,7 +5617,7 @@ void VehicleObject::InitLocomotionByPurpose()
         break;
     case 2:
         mMovementType = 5;
-        VehicleSpatial::FUN_00c43fe0(FUN_00b493e0);
+        AddStrategy(FUN_00b493e0);
         turnRate = adventure ? kHalfPi : g_RateA;
         mpAttach->mFlagsView.mFlags |= 0x20;
         break;
@@ -5840,7 +5841,7 @@ uint8_t cGameData_s00ca_3030::FUN_00ca3660(SP::cIObjectDatabaseIStream* stream)
     uint8_t result = 0;
     if (cVarListSerializer_Read(serializer, stream) && ok)
         result = 1;
-    FUN_00ca2e80(this);
+    ((VehicleObject*)this)->InitLocomotionByPurpose();
     FUN_00dc4b70((Obj*)this);
     *(uint32_t*)(mpFlagHolder + 0x5fc) &= 0xfffffcff;
     if (mMode == 0)

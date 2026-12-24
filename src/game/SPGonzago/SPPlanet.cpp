@@ -2674,7 +2674,7 @@ struct EffectOwner {
 };
 struct RangeScan;
 struct TearDown {
-    void** F06a40(void** slot, int flag);
+    void** RemoveItem(void** slot, int flag);
 };
 struct ModelList {
     void F06cd0();
@@ -3102,7 +3102,7 @@ struct ItemManager
     ItemRefVector mPooledItems;                        // +0x1b8f44
     char pad18f50[0x1b905c - 0x1b8f50];
     ItemRefVector mActiveItems;                        // +0x1b905c
-    ItemRef* RemoveItem(ItemRef* it, bool toPool);     // 0x00b06a40 (ret 8)
+    __forceinline ItemRef* RemoveItem(ItemRef* it, bool toPool) { return (ItemRef*)((TearDown*)this)->RemoveItem((void**)it, toPool); }   // 0x00b06a40 (ret 8)
     Item_s00b0_8670* AcquireItem();                    // 0x00b08e90
     void Update(uint32_t dt);
 };
@@ -3908,13 +3908,14 @@ struct PaintPoolA {                                      // fixed_map with an in
     ~PaintPoolA() { ReleaseChain(mpChain); }
     __forceinline void ReleaseChain(void* chain) { ((PoolOwner*)this)->release_node_chain(chain); }  // 0x00b04350 (ret 4)
 };
+extern "C" void __fastcall FUN_00b04420(char* self, int edx_unused, int a4);
 struct PaintPoolB {                                      // fixed_map with an inline node pool
     char   mData[0xc];                                   // +0x00
     void*  mpChain;                                      // +0x0c
     char   mNodes[0xe068 - 0x10];                        // +0x10
     PaintPoolB();                                        // 0x00b05ae0
     ~PaintPoolB() { WalkChain(mpChain); }
-    void WalkChain(void* chain);                         // 0x00b04420 (ret 4)
+    __forceinline void WalkChain(void* chain) { ((void (__thiscall*)(void*, void*))FUN_00b04420)(this, chain); }  // 0x00b04420 (ret 4)
 };
 struct __declspec(align(8)) Scatter_s00b0_b3d0 {
     char mData[0x19a0];                                  // +0x0000
@@ -3967,12 +3968,14 @@ struct Elem24Vec {
     __forceinline void DestroyRange(Elem24* first, Elem24* last) { ((PoolVec*)this)->erase((PoolElem_s00b0_a590*)first, (PoolElem_s00b0_a590*)last); }  // 0x00b0aee0 (ret 8)
     void Clear() { DestroyRange(mpBegin, mpEnd); }
     void Resize(unsigned int n);                         // 0x00b0bd10 (ret 4)
+    void DestroyStorage();                               // 0x00b002a0 (MoreSmallFunctions.cpp)
 };
 struct PaintItemVec : Elem24Vec {
     char    mPad0c[8];                                   // +0x000c
     PaintItemVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    ~PaintItemVec();                                     // 0x00b002a0
+    ~PaintItemVec() { DestroyStorage(); }
 };
+struct cStarRecordVector_s00ae_6970 { void Destroy(); };  // 0x00ae6970, defined in SPGonzago/SmallFunctions.cpp
 template <int N>
 struct RefVec_s00b0_b3d0 {                               // inline vector of N references
     void** mpBegin;                                      // +0x00
@@ -3987,7 +3990,7 @@ struct RefVec_s00b0_b3d0 {                               // inline vector of N r
         mpEnd = p;
         mpCap = p + N;
     }
-    ~RefVec_s00b0_b3d0();                                // 0x00ae6970
+    ~RefVec_s00b0_b3d0() { ((cStarRecordVector_s00ae_6970*)this)->Destroy(); }
 };
 struct SpatialVec {
     void*    mpBegin;                                    // +0x00
@@ -7609,7 +7612,7 @@ void RangeScan::F068c0(void* range, uint64_t key)
 }
 
 // @ 0x00b06a40
-void** TearDown::F06a40(void** slot, int flag)
+void** TearDown::RemoveItem(void** slot, int flag)
 {
     void* obj = *slot;
     if (obj != 0) {
