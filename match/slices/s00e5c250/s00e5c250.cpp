@@ -459,16 +459,23 @@ void* __fastcall FUN_00e5cac0(void* self, int, int) {
   return self;
 }
 
+// A random unit direction in the XY plane, written over the caller's vector.
+struct PlaneDirection {
+    float x, y, z;
+    PlaneDirection(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+
 // @ 0x00e5cae0
-float* FUN_00e5cae0(float* v) {
-  SP_GetRandomDirection3(v);
-  float x = v[0], y = v[1];
-  float s = 1.0f / sqrtf(x * x + y * y + gK_13ec4b8);
-  v[0] = x * s;
-  v[1] = y * s;
-  v[2] = s * 0.0f;
-  return v;
+static __declspec(noinline) PlaneDirection* FUN_00e5cae0(PlaneDirection* v) {
+    SP_GetRandomDirection3(&v->x);
+    float x = v->x, y = v->y;
+    float s = 1.0f / sqrtf(x * x + y * y + gK_13ec4b8);
+    *v = PlaneDirection(x * s, y * s, s * 0.0f);
+    return v;
 }
+
+// Its callers have the vector in a register, which is where cl then passes it.
+PlaneDirection* RandomPlaneDirection(PlaneDirection* v) { return FUN_00e5cae0(v); }
 
 // @ 0x00e5cb60
 // 404-byte fluid ray/AABB cast driver.

@@ -192,6 +192,10 @@ struct cBlockRef {
   int mPad10;                     // +0x10
 };
 
+struct cBounds {
+  Vector3 mMin, mMax;
+};
+
 static __forceinline int FloorF(float v) {
   int i;
   __asm { movss xmm0, v
@@ -480,31 +484,34 @@ bool __cdecl sCellIsBehind(cCell* cell, const float* point) {
 
 // @ 0x00e5f610
 static __declspec(noinline) void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
-  float v1, v2, v3, v4;
+  cBounds box;
   if (flags == 0) {
-    const float m2 = (gCellBox[4] + gCellBox[1]) * gKHalf;
-    const float m1 = (gCellBox[5] + gCellBox[2]) * gKHalf;
-    const float m3 = (gCellBox[3] + gCellBox[0]) * gKHalf;
-    const float u1 = gCellBox[3] - gCellBox[0];
-    const float u2 = gCellBox[4] - gCellBox[1];
-    (void)m1;
-    v1 = m3 - u1;
-    v2 = m2 - u2;
-    v3 = u1 + m3;
-    v4 = u2 + m2;
+    const cBounds& src = *reinterpret_cast<const cBounds*>(gCellBox);
+    Vector3 c, e;
+    c.x = (src.mMax.x + src.mMin.x) * gKHalf;
+    c.y = (src.mMax.y + src.mMin.y) * gKHalf;
+    c.z = (src.mMax.z + src.mMin.z) * gKHalf;
+    e.x = src.mMax.x - src.mMin.x;
+    e.y = src.mMax.y - src.mMin.y;
+    e.z = src.mMax.z - src.mMin.z;
+    box.mMin = c;
+    box.mMax = c;
+    box.mMin.x -= e.x;
+    box.mMin.y -= e.y;
+    box.mMin.z -= e.z;
+    box.mMax.x += e.x;
+    box.mMax.y += e.y;
+    box.mMax.z += e.z;
   } else {
-    v1 = gCellBgBox[0];
-    v2 = gCellBgBox[1];
-    v3 = gCellBgBox[3];
-    v4 = gCellBgBox[4];
+    box = *reinterpret_cast<const cBounds*>(gCellBgBox);
   }
   const float scale = (gKLevelSize[level] / gspCellGame->mCellSize) *
                       (sGetBoxSizeMultiplier2(level, flags) * gKBoxScale);
   const float inv = gKOne / scale;
-  *p1 = FloorF(inv * v1);
-  *p2 = FloorF(inv * v2);
-  *p3 = CeilF(inv * v3);
-  *p4 = CeilF(inv * v4);
+  *p1 = FloorF(inv * box.mMin.x);
+  *p2 = FloorF(inv * box.mMin.y);
+  *p3 = CeilF(inv * box.mMax.x);
+  *p4 = CeilF(inv * box.mMax.y);
 }
 
 // @ 0x00e5f810
@@ -529,24 +536,24 @@ bool __cdecl sBlockIsInRange(const cBlock* box) {
     return false;
   int o1, o2, o3, o4;
   sCalcBoxExtents(box->mFlags, box->mIdx, &o1, &o2, &o3, &o4);
-  const int row = box->mRow;
-  const int col = box->mCol;
-  return o1 <= row && row < o3 && o2 <= col && col < o4;
+  bool r = true;
+  if (o1 > box->mRow || o3 <= box->mRow || o2 > box->mCol || o4 <= box->mCol)
+    r = false;
+  return r;
 }
 
 // @ 0x00e5fa00
 static int sBlockExtentFill(int a, int b, int flags, cBlockRef* out) {
   const int level = a + b;
-  cBlockRef* rec = out;
   int o0, o1, o2, o3;
   sCalcBoxExtents(flags, level, &o0, &o1, &o2, &o3);
   for (int i = o0; i < o2; ++i) {
     for (int j = o1; j < o3; ++j) {
-      rec->mX = i;
-      rec->mY = j;
-      rec->mIdx = level;
-      rec->mFlags = flags;
-      ++rec;
+      out->mX = i;
+      out->mY = j;
+      out->mIdx = level;
+      out->mFlags = flags;
+      ++out;
     }
   }
   return (o2 - o0) * (o3 - o1);
@@ -558,6 +565,10 @@ bool __cdecl sCellHelpersAnchor(int handle, float dist, int flags, int level,
   bool r = sCellBeginSpawn(handle);
   r = sCellSpawn44(handle, dist) || r;
   sPull(handle, dist, dist, dist, target);
+  // A 16-byte aligned local anywhere in the file makes cl 15 stop passing static helpers' arguments in
+  // ebx (docs/codegen.md section 18). Retail's sCalcBoxExtents takes its four out pointers on the stack.
+  __declspec(align(16)) Quaternion orient = {0.0f, 0.0f, 0.0f, 1.0f};
+  sCellSetOrientationHandle(handle, &orient);
   int p1, p2, p3, p4;
   sCalcBoxExtents(flags, level, &p1, &p2, &p3, &p4);
   cBlockRef refs[256];

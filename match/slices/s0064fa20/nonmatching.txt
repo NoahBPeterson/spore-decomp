@@ -1,1 +1,0 @@
-0064ff90  90  CompareGridKeys (__stdcall entry comparator): complete; equiv PASS (398 valid, 100.0% cov); 16-dword __stdcall, prologue/register allocation differs
