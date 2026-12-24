@@ -1781,7 +1781,10 @@ void cFilterChain::Wrapper200(FilterTables* t, FilterOp* op, int a, int b, int c
 // @ 0x006f79a0
 void cFilterChain::Dispatch(FilterTables* t, FilterOp* op, int a, int b, int c, int d, int e) {
     float lo, hi;
-    float f[12] = { 0 };
+    float f[12];
+    f[0] = 0.0f; f[1] = 0.0f; f[2] = 0.0f; f[3] = 0.0f;
+    f[4] = 0.0f; f[5] = 0.0f; f[6] = 0.0f; f[7] = 0.0f;
+    f[8] = 0.0f; f[9] = 0.0f; f[10] = 0.0f; f[11] = 0.0f;
     u64 mode = 0;
     const unsigned char* s = op->s;
     unsigned short i = s[0];
@@ -1806,10 +1809,14 @@ void cFilterChain::Dispatch(FilterTables* t, FilterOp* op, int a, int b, int c, 
     mCustomSD.SetCustomParam(1, f[4], f[5], f[6], f[7]);
     mCustomSD.SetCustomParam(3, f[8], f[9], f[10], f[11]);
     FixedVec64 v;
-    for (int slot = 1; slot <= 4; ++slot) {
-        i = op->s[slot];
-        if (i != 0xff) { u64 k = t->keys[i]; v.push_back(k); }
-    }
+    i = op->s[1];
+    if (i != 0xff) { u64 k = t->keys[i]; v.push_back(k); }
+    i = op->s[2];
+    if (i != 0xff) { u64 k = t->keys[i]; v.push_back(k); }
+    i = op->s[3];
+    if (i != 0xff) { u64 k = t->keys[i]; v.push_back(k); }
+    i = op->s[4];
+    if (i != 0xff) { u64 k = t->keys[i]; v.push_back(k); }
     if (op->s[0xd]) {
         m184 = 1;
         s = op->s;
@@ -2486,6 +2493,7 @@ struct FilterChainMsgSink_s006f9cf0 {
 struct Elem14 { char pad[0x14]; Elem14& operator=(const Elem14&); ~Elem14(); };
 struct Elem78 {
   Elem14 m0, m1, m2, m3, m4, m5;
+  Elem78(const Elem78& o);
   Elem78& operator=(const Elem78&);
 };
 struct Vec78 {
@@ -2857,42 +2865,50 @@ struct CFilterChain {
   void SubSF(int a, int b);                     // 0x006f9c70
 };
 struct Vec78Ins { Elem78* begin; Elem78* end; Elem78* cap; };
-Elem78* __cdecl CopyRange78(Elem78* dst, const Elem78* first, const Elem78* last);   // 0x006f9880
-Elem78* __cdecl AssignRange78(Elem78* dst, const Elem78* first, const Elem78* last); // 0x006f8100
+Elem78* __cdecl CopyRange78(Elem78* first, Elem78* last, Elem78* dest);   // 0x006f9880  uninitialized_copy(srcFirst, srcLast, dest) -> destEnd
+Elem78* __cdecl AssignRange78(Elem78* first, Elem78* last, Elem78* dest); // 0x006f8100  copy(srcFirst, srcLast, dest) -> destEnd
 void  __cdecl Destroy78(Elem78* first, Elem78* last);                                // 0x006f5170
+// uninitialized_move: copy-construct the range into dest, then destroy the source.
+static __forceinline Elem78* UninitMove78(Elem78* first, Elem78* last, Elem78* dest) {
+    Elem78* const r = CopyRange78(first, last, dest);
+    AssignRange78(first, last, dest);
+    return r;
+}
+
 // @ 0x006f9ac0
 void CFilterChain::Notify2(int a, int b)
 {
-  Vec78Ins* self = (Vec78Ins*)&m120;     // begin @+0x120, end @+0x124, cap @+0x128
-  Elem78* where = (Elem78*)(void*)a;     // insertion position
-  Elem78* src   = (Elem78*)(void*)b;     // element to copy
-  if (self->end == self->cap) {
-    // no spare capacity: reallocate
-    int n = (int)((char*)self->end - (char*)self->begin) / 0x78;
-    if (n == 0) {
-      n = 1;
-    } else {
-      n += n;
-    }
-    Elem78* nb = (Elem78*)operator new[]((unsigned)(n * 0x78), (const char*)0x013ebb38,
-                                          0, 0, (const char*)0x013eb8a4, 0xd1);
-    Elem78* pos = CopyRange78(nb, self->begin, where);      // copy [begin, where)
-    AssignRange78(pos, where, self->end);                    // copy [where, end)
-    // destroy the old records and free the old buffer
-    Destroy78(self->begin, self->end);
-    if (self->begin != 0 && *((int*)self->begin - 1) != 0)
-      operator delete[](self->begin);
-    self->end = (Elem78*)((char*)nb + ((char*)self->end - (char*)self->begin));
-    self->begin = nb;
-    self->cap = (Elem78*)((char*)nb + n * 0x78);
+  // 'this' is the element vector: begin/end/capacity at +0/+4/+8.
+  Vec78* self = (Vec78*)this;
+  Elem78* position = (Elem78*)(void*)a;
+  const Elem78& value = *(const Elem78*)(void*)b;
+  if (self->end != self->cap) {
+    const Elem78* pValue = &value;
+    if (pValue >= position && pValue < self->end)
+      ++pValue;
+    ::new ((void*)self->end) Elem78(*(self->end - 1));
+    copy_backward79(position, self->end - 1, self->end);
+    *position = *pValue;
+    ++self->end;
   } else {
-    // spare capacity: shift the tail by one and copy the element in
-    Elem78* newLast = (Elem78*)((char*)self->end + 0x78);
-    copy_backward79(where, self->end, newLast);
-    AssignRange78(where, src, (const Elem78*)((const char*)src + 0x78));
-    self->end = (Elem78*)((char*)self->end + 0x78);
+    const unsigned nPreviousSize = (unsigned)(self->end - self->begin);
+    const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+    Elem78* pNewData;
+    if (nNewSize) {
+      const unsigned nBytes = nNewSize * sizeof(Elem78);
+      pNewData = (Elem78*)operator new[](nBytes, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1);
+    } else {
+      pNewData = 0;
+    }
+    Elem78* pNewEnd = UninitMove78(self->begin, position, pNewData);
+    ::new ((void*)pNewEnd) Elem78(value);
+    pNewEnd = UninitMove78(position, self->end, pNewEnd + 1);
+    if (self->begin && ((int*)self->begin)[-1])
+      operator delete[](self->begin);
+    self->begin = pNewData;
+    self->end = pNewEnd;
+    self->cap = pNewData + nNewSize;
   }
-  m224 = 0;
 }
 
 // @ 0x006f9e20

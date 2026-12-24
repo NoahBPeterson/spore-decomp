@@ -2564,6 +2564,28 @@ int D_004cd0c0::FUN_004cd0c0(int a4)
     return (int)this;
 }
 
+// Declarations 0x004cd1b0 uses (from _at_004c0000.cpp).
+namespace eastl {
+template <int N> inline void ScratchSlots_s004c_d1b0() { uint32_t s[N]; }
+class fixed_hash_map : public hash_map_s004c_d1b0 {
+public:
+    fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, const equal_to_s004c_d1b0<uint32_t>& predicate);
+    void* mBucketBuffer[18];                         // 0x34
+    char mNodeBuffer[0x100];                         // 0x7C
+};
+}
+
+// @ 0x004cd1b0
+namespace eastl {
+fixed_hash_map::fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, const equal_to_s004c_d1b0<uint32_t>& predicate)
+: hash_map_s004c_d1b0(prime_rehash_policy_s004c_d1b0::GetPrevBucketCountOnly(17), hashFunction, predicate,
+               fixed_hashtable_allocator_s004c_d1b0(mNodeBuffer, mBucketBuffer))
+{
+    ScratchSlots_s004c_d1b0<6>();
+    set_max_load_factor(10000.f);
+}
+}  // namespace eastl
+
 // @ 0x004cd240
 namespace eastl {
 MappedPair& hash_map_s004c_d1b0::operator[](const uint32_t& key)
