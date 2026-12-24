@@ -237,7 +237,7 @@ pure regenerate after a generator fix gets a maintainer's `header-regenerated` l
   the counter cannot see (a rename, a wrong type), say so in the description and a maintainer adds `cleanup-approved`.
 - A class a generated header defines has one definition, that header: never define it again in a source file.
   `tools/ci/no_copies.txt` lists them, and the check fails a pull request that adds a copy of one to `src/game`
-  (`tools/ci/copy_check.py`). Include the header; if it lacks a member you need, add the member to the header (with
+  (`tools/ci/copy_check.py`); a renamed copy (`cCity_s00be_6310` of `cCity`) counts too. Include the header; if it lacks a member you need, add the member to the header (with
   its `overrides` entry, below).
 - A function's note goes in `nonmatching.txt` only when its body is a real decompilation of the whole function. A
   placeholder (`{}`, `{ return a; }`, a stub that skips calls the original makes) goes in `partial.txt`: it needs

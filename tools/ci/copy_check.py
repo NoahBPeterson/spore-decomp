@@ -2,7 +2,8 @@
 """List the copies of real classes a pull request adds: a struct / class / union that a src/game file defines at
 namespace scope although tools/ci/no_copies.txt names it. Each listed class has one definition, its generated header in
 src/game/include: a file that needs the class includes that header, and a member the header lacks is added there (with
-its src/game/include/overrides entry, AGENTS.md "Everything else is fair game").
+its src/game/include/overrides entry, AGENTS.md "Everything else is fair game"). A copy under a stand-in's name counts
+too: cCity_s00be_6310 is a copy of cCity.
 
 usage: copy_check.py BASE_REF HEAD_REF     prints each added copy (file: name, and its header); exit 1 if any
        copy_check.py --update               rewrites tools/ci/no_copies.txt from the headers
@@ -13,7 +14,7 @@ a copy, and a copy that a pull request only moves between files is not new. Copi
 removes them (the site's Burndown counts them); this check stops new ones. Decided 2026-12-12: copies kept coming back
 after each cleanup.
 """
-import collections, os, subprocess, sys
+import collections, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "site"))
@@ -62,9 +63,22 @@ def listed():
     return dict(l.rstrip("\n").split("\t") for l in open(LIST) if l.strip() and not l.startswith("#"))
 
 
+# a listed class under a stand-in's name: cGraph_s00d8_3230, cGraph_s535880, cGraph_00bdc350
+# (a hex word without a digit, cFoo_face, is part of the name)
+SUFFIX = re.compile(r"_(?=\w*\d)s?[0-9a-f]{4,8}(?:_?[0-9a-f]{4,8})*$")
+
+
+def real(name, where):
+    """the listed class a definition copies: its own name, or the name without the address suffix; None if neither"""
+    if name in where:
+        return name
+    base = SUFFIX.sub("", name)
+    return base if base != name and base in where else None
+
+
 def copies(text, where):
-    """the listed classes a source file defines at namespace scope"""
-    return [n for n in BD.top_level(BD.RD._strip(text)) if n in where]
+    """the listed classes a source file defines at namespace scope, renamed copies included"""
+    return [n for n in (real(n, where) for n in BD.top_level(BD.RD._strip(text))) if n]
 
 
 def main():
@@ -85,7 +99,7 @@ def main():
     new = sorted(n for n in after if after[n] > before[n])
     for n in new:
         for p in found[n]:
-            print("%s: %s (defined in src/game/include/%s)" % (p, n, where[n]))
+            print("%s: %s, or a renamed copy of it such as %s_s0052_88f0 (defined in src/game/include/%s)" % (p, n, n, where[n]))
     return 1 if new else 0
 
 
