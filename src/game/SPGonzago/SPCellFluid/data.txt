@@ -1,2 +1,3 @@
+01483bb4 kCellRadiusEpsilon
 015a7b9c gInvCellSizeX
 015a7ba0 gInvCellSizeY

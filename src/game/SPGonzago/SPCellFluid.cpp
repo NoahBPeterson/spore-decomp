@@ -376,6 +376,7 @@ void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4,
 // ---- items of slice s00e4e340 begin
 extern const float gExtentXMax;  // 0x016b3c94
 extern const float gExtentYMax;  // 0x016b3c98
+extern const float kCellRadiusEpsilon;  // 0x01483bb4  1/65536: keeps an exact multiple from rounding up a cell
 
 // @ 0x00e4e230
 // Writes the indices of the grid cells within one smoothing radius of `cell`, and returns how many.
@@ -385,12 +386,12 @@ static __declspec(noinline) int __cdecl SP_sCellIndexGetNeighbors(int cell, int*
     float height = gExtentYMax - g_cellY;
     int x = cell % 20;
     int y = cell / 20;
-    int rx = SseCeilToInt(width * invRadius * (1.0f / 20.0f) - 1.0f / 65536.0f);
-    int ry = SseCeilToInt(height * invRadius * (1.0f / 15.0f) - 1.0f / 65536.0f);
+    int rx = SseCeilToInt(width * invRadius * (1.0f / 20.0f) - kCellRadiusEpsilon);
+    int ry = SseCeilToInt(height * invRadius * (1.0f / 15.0f) - kCellRadiusEpsilon);
     int count = 0;
     for (int i = x - rx; i <= x + rx; ++i)
         for (int j = y - ry; j <= y + ry; ++j)
-            if ((unsigned)i <= 19 && (unsigned)j <= 14)
+            if (i >= 0 && i < 20 && j >= 0 && j < 15)
                 out[count++] = j * 20 + i;
     return count;
 }
