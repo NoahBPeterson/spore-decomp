@@ -35,3 +35,4 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15440@cGameEditInputStrategyForRotate@SP@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d15440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?GetGameplayMarkerClassId@@YAII@Z  00d15b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??RcStrCmp@@QAE_NII@Z  00d16760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??0cGameEditInputStrategyFields@@QAE@XZ  00d1bb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

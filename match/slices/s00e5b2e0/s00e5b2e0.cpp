@@ -398,26 +398,34 @@ void FUN_00e5bd30(unsigned short* s)
 // ---------------------------------------------------------------- 0x00e5be80
 // Camera follow distance: lerp between a near and a far distance based on the gap between the
 // avatar and the tracked cell, then return the larger of that and a second lerp.
+// The cell pool's typed lookup, an inline front of cObjectPool::GetSafe.
+struct cCellPool : cObjectPool { char* Get(int id) { return (char*)GetSafe(id); } };
+
+// The smaller of two values by reference (retail selects through a pointer).
+inline const float& MinRef(const float& a, const float& b) { return a < b ? a : b; }
+
 // @ 0x00e5be80
 float FUN_00e5be80(void)
 {
-    char* a = (char*)((cObjectPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x51b0));
-    char* b = (char*)((cObjectPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
+    char* a = ((cCellPool*)(gCellGame + 0x1c))->Get(*(int*)(gCellGame + 0x51b0));
+    char* b = ((cCellPool*)(gCellGame + 0x1c))->Get(*(int*)(gCellGame + 0x411c));
     if (a == 0 || b == 0) return 0.0f;
 
     float dx = *(float*)(a + 0x4c) - *(float*)(b + 0x4c);
     float dy = *(float*)(a + 0x50) - *(float*)(b + 0x50);
     float dz = *(float*)(a + 0x54) - *(float*)(b + 0x54);
-    float dist = (float)(double)sqrt((double)(dy * dy + (dz * dz + dx * dx)));
+    float dist = (float)sqrt((double)(dy * dy + (dz * dz + dx * dx)));
 
     float r1, r2;
-    if (dist <= gK_1483f64) {
-        r1 = FUN_00e513d0(1.0f, gK_1483f64, dist, 1.0f, gD_1485544);
-    } else {
+    if (dist > gK_1483f64) {
         r1 = FUN_00e513d0(gK_1483f64, gD_13ebc5c, dist, gD_1485544, gD_1488874);
+    } else {
+        r1 = FUN_00e513d0(1.0f, gK_1483f64, dist, 1.0f, gD_1485544);
     }
-    r2 = FUN_00e513d0(gD_1486110, 0.0f, *(float*)(gCellGame + 0x51b8), 1.0f, 0.0f);
-    return (r1 > r2) ? r1 : r2;
+    // Named constant: a second literal 1.0f here makes cl hoist the load above the branch.
+    static const float kOne = 1.0f;
+    r2 = FUN_00e513d0(gD_1486110, 0.0f, *(float*)(gCellGame + 0x51b8), kOne, 0.0f);
+    return MinRef(r1, r2);
 }
 
 // ---------------------------------------------------------------- 0x00e5bfa0

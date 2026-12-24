@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?InsertDynamicTag@cAmbienceLayerManager_s00e9_ed80@@QAEXPAPAPAUcAmbienceTag_s00e9_ed80@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@I@Z  00e9f3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

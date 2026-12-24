@@ -46,3 +46,4 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?InitDispatchers@CommandServerImpl@@QAE_NXZ  0068b760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?GetPos@VarMap@@QAEPAUVariantView@@PAI@Z  0068bf20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?RegisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z  0068aae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@CMessageCommandDispatcher_s6899d0@@UAEHIPAUParamSetObj_s6899d0@@0@Z  006899d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

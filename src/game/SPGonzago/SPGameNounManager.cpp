@@ -2144,27 +2144,34 @@ void* New_cMissionHappinessEvent()
     return 0;
 }
 
+// Links pNode at the tail of the list anchored at pAnchor (pPrev is pNode's own previous link, pLast the old tail).
+// With this spelling only c2's register picks and one instruction order differ from retail (c2force-equivalent).
+inline void LinkTail(ListNode2_s00b1_d870* pNode, ListNode2_s00b1_d870* pAnchor, ListNode2_s00b1_d870*& pPrev,
+                     ListNode2_s00b1_d870* pLast)
+{
+    pNode->mpNext = pAnchor;
+    pPrev = pLast;
+    pAnchor->mpPrev = pNode;
+    pPrev->mpNext = pNode;
+}
+
 // @ 0x00b1fc80
 void InitStateOwner::Load(IReader* pReader)
 {
     int nCount;
-    EA::IO::ReadInt32(pReader->r08()->s06(), &nCount, 1, 0);
+    EA::IO::IStream* pStream = pReader->r08()->s06();
+    EA::IO::ReadInt32(pStream, &nCount, 1, 0);
     for (int i = 0; i < nCount; ++i) {
         ListEntry* pEntry = 0;
         pReader->r10(0x017f243b, (void**)&pEntry, 0);
         if (pEntry != 0) {
-            ListNode2_s00b1_d870* pNode = &pEntry->mNode;
-            ListNode2_s00b1_d870* pPrev = mLoading.mpPrev;
-            pNode->mpNext = &mLoading;
-            pNode->mpPrev = pPrev;
-            mLoading.mpPrev = pNode;
-            pPrev->mpNext = pNode;
+            LinkTail(&pEntry->mNode, &mLoading, pEntry->mNode.mpPrev, mLoading.mpPrev);
             pEntry->AddRef();
             if (pEntry != 0)
                 pEntry->Release();
         }
     }
-    cVarListSerializer serializer(SerializerOwner(this), (void*)0x015685a8, 0x1a80d26);
+    cVarListSerializer serializer(SerializerOwner(this), &gSigInfo, 0x1a80d26);
     serializer.Read(pReader);
 }
 

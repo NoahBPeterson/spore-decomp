@@ -34,6 +34,7 @@ extern const char* kTagURIPrefix;               // 0x013f39a8
 extern const char* kAggregatorPath;             // 0x013f39ac
 extern const char* kUserPath;                   // 0x013f39b0
 extern const char* kTagPath;                    // 0x013f39b4
+extern const char* kAssetPath;                  // 0x013f39b8
 extern const char* kRandomCityPath;             // 0x013f39bc
 extern const char* kRandomAssetPath;            // 0x013f39c0
 extern const char* kCreatureMatchPath;          // 0x013f39c4
@@ -159,26 +160,47 @@ void Obj::Widen(int* value)
         FUN_00540560(reinterpret_cast<int*>(mpEnd), value);
 }
 
+// 8-byte open-addressing slot: the top byte of the key is 0xff while the slot is free
+struct HashSlot8 {
+    int mKey;
+    int mValue;
+};
+inline void HashProbeScratch() { int s[1]; }
+struct HashSlotMap8 {
+    HashSlot8* mpSlots;
+    bool IsFree(unsigned int idx) const {
+        const HashSlot8* slot = &mpSlots[idx];
+        return ((const unsigned char*)&slot->mKey)[3] == 0xff;
+    }
+    bool HasKey(unsigned int idx, int key) const {
+        const HashSlot8* slot = &mpSlots[idx];
+        return slot->mKey == key;
+    }
+};
+
 // @ 0x00540340
 unsigned int Obj::FUN_00540340(int key)
 {
-    int* map = (int*)this;
+    HashProbeScratch();
     unsigned int h = HashWord(key);
     unsigned int idx = h & 0x3fff;
-    if (*(char*)(*map + idx * 8 + 3) != (char)-1
-        && *(int*)(*map + idx * 8) != key) {
-        unsigned int n = 1;
-        do {
-            idx = idx + (h >> 0x10 & 0x3fff | 1) & 0x3fff;
-            n = n + 1;
-            if (*(int*)(*map + idx * 8) == key)
-                return idx;
-            if (*(char*)(*map + idx * 8 + 3) == (char)-1)
-                return idx;
-        } while (n < 0x4001);
-        idx = 0xffffffff;
+    if (((HashSlotMap8*)this)->IsFree(idx))
+        return idx;
+    if (((HashSlotMap8*)this)->HasKey(idx, key))
+        return idx;
+    unsigned int step = ((h >> 16 | h << 16) | 1) & 0x3fff;
+    unsigned int n = 1;
+    while (1) {
+        idx = (idx + step) & 0x3fff;
+        n = n + 1;
+        if (((HashSlotMap8*)this)->HasKey(idx, key))
+            return idx;
+        if (((HashSlotMap8*)this)->IsFree(idx))
+            return idx;
+        if (n > 0x4000)
+            break;
     }
-    return idx;
+    return 0xffffffff;
 }
 
 // @ 0x00540470
@@ -641,32 +663,21 @@ void FUN_00541660(int a)
     g_pLocalLight->Release(a);
 }
 
-extern unsigned char gParsePrefixA[];  // @ 0x13f34dc
-extern unsigned char gParsePrefixB[];  // @ 0x13f34b8
+inline bool MatchPrefix(const char*& p, const char* prefix) {
+    for (; *prefix && *p == *prefix; ++prefix, ++p) {}
+    return *prefix == 0;
+}
 
 namespace s00542980 { namespace SP { namespace Feed {
 // @ 0x005418c0
 unsigned __int64 ParseSporeAssetIDFromURI(const char* uri)
 {
-    unsigned char* s = (unsigned char*)uri;
-    unsigned char* local_8 = s;
-    if (s != 0) {
-        unsigned char* c = gParsePrefixA;
-        for (; *c != 0 && *local_8 == *c; local_8 = local_8 + 1)
-            c = c + 1;
-        if (*c == 0) {
-            if (isdigit(*local_8)) {
-                unsigned __int64 v = FUN_0092d6f0(local_8, 0, 10);
-                return v;
-            }
-            unsigned char* c2 = gParsePrefixB;
-            for (; *c2 != 0 && *local_8 == *c2; local_8 = local_8 + 1)
-                c2 = c2 + 1;
-            if (*c2 == 0) {
-                unsigned __int64 v = FUN_0092d6f0(local_8, 0, 10);
-                return v;
-            }
-        }
+    const char* p = uri;
+    if (p && MatchPrefix(p, ::SP::Feed::kTagURIPrefix)) {
+        if (isdigit((unsigned char)*p))
+            return FUN_0092d6f0((const unsigned char*)p, 0, 10);
+        else if (MatchPrefix(p, ::SP::Feed::kAssetPath))
+            return FUN_0092d6f0((const unsigned char*)p, 0, 10);
     }
     return 0xffffffffffffffffULL;
 }
@@ -887,11 +898,6 @@ enum FeedType {
     kFeedTypeAssembledContent = 9,
     kFeedTypeImportedContent = 10
 };
-
-inline bool MatchPrefix(const char*& p, const char* prefix) {
-    for (; *prefix && *p == *prefix; ++prefix, ++p) {}
-    return *prefix == 0;
-}
 
 // @ 0x005419c0
 FeedType GetFeedTypeFromURI(const char* uri) {

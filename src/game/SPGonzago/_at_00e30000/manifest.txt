@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/_at_00e30000.cpp  ??0cUITimedTooltip@@QAE@XZ  00e36480  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?ReloadTooltip@@YAXPAXPAVcSPUILayout@@_N@Z  00e368e0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e30000.cpp  ?UpdateLayout@cUITimedTooltip@@QAEXXZ  00e369f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e30000.cpp  ?Update@cSPSwatchView@@QAEXI@Z  00e34310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

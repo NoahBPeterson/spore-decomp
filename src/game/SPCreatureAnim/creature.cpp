@@ -417,6 +417,8 @@ struct goal_pos_rot_s009b_a4c0 {                    // size 0x24
 };
 }
 namespace nSPCreatureAnim {
+// Tests one bit of a body's goal flag words.
+inline bool GoalFlagBit(uint32_t flags, int bit) { return (flags >> bit) & 1; }
 struct creature_body_static_data_s009b_a4c0 {
     uint32_t pad_000[0x10c / 4];
     checkerlib::vector_3_s009b_a4c0 rest_center__SCALABLE;      // +0x10c
@@ -2240,6 +2242,8 @@ struct AniDyn {                                         // receiver of the 0x9d3
 };
 }
 namespace nSPCreatureAnim {
+// A by-value wrapper: retail takes this argument on the stack, where a plain pointer would arrive in a register.
+struct TurnGainsRef_s009b_8720 { const vector_3* mpGains; };
 struct creature_instance_data_s009b_8720 {
     // 0x000..0x058 : requested rot + scale + actual rot block
     uint32_t pad_000[6];                         // 0x000
@@ -2320,7 +2324,8 @@ struct creature_instance_data_s009b_8720 {
     void FUN_009b8f40(float param_2);            // 0x009b8f40
     void FUN_009b8fd0(float* out_a, float* out_b); // 0x009b8fd0
     void FUN_009b9090();                         // 0x009b9090
-    float* FUN_009b9250(float* out, float* p);   // 0x009b9250
+    // Turn-rate vector from a planar velocity. Retail passes out in esi and vel in edi (link-time code generation).
+    static float* FUN_009b9250(float* out, const float* vel, TurnGainsRef_s009b_8720 gains);   // 0x009b9250
     void FUN_009b95d0(void* inst, int owner, float scale, float one); // 0x009b95d0
     void FUN_009b9ac0(void* inst, int owner, float scale);            // 0x009b9ac0
 };
@@ -3541,7 +3546,7 @@ static inline float ClampUnit(float v)
 }
 
 // @ 0x009b3970
-float FUN_009b3970(float distance)
+__declspec(noinline) float FUN_009b3970(float distance)
 {
     float t = ClampUnit(distance / gFalloffRange);
     static float limit = DegreesToRadians(10.0f);
@@ -5525,32 +5530,31 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9090()
 }
 
 // @ 0x009b9250
-float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* param_2, float* param_3)
+float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* out, const float* vel, TurnGainsRef_s009b_8720 gains)
 {
-    float py = param_3[1];
-    float px = param_3[0];
-    param_2[2] = 0.0f;
-    param_2[1] = 0.0f;
-    param_2[0] = 0.0f;
+    float py = vel[1];
+    float px = vel[0];
+    out[2] = 0.0f;
+    out[1] = 0.0f;
+    out[0] = 0.0f;
     float len = (float)sqrt(px * px + py * py);
-    if (len <= CA::kWorkspaceDirEps) {
-        param_2[0] = 0.0f;
-        param_2[1] = 0.0f;
-        param_2[2] = 0.0f;
-        return param_2;
+    if (len > CA::kWorkspaceDirEps) {
+        float bend = FUN_009b3970(len);
+        float s = (float)sin(bend);
+        float c = (float)cos(bend);
+        float vy = vel[1];
+        float k = vy < 0.0f ? 1.0f : gAniDynGains.lateralGain;
+        float g = gains.mpGains->z;
+        float inv = 1.0f / len;
+        out[0] = (inv * g) * vel[0] * gAniDynGains.lateralGain * s;
+        out[1] = (g / len * vy) * k * s;
+        out[2] = (c - 1.0f) * g;
+    } else {
+        out[0] = 0.0f;
+        out[1] = 0.0f;
+        out[2] = 0.0f;
     }
-    float bend = FUN_009b3970(len);
-    float s = (float)sin(bend);
-    float c = (float)cos(bend);
-    float k = gAniDynGains.lateralGain;
-    if (param_3[1] < 0.0f)
-        k = *(float*)&DAT_01485720;
-    float f1 = *(float*)&DAT_01485720;
-    float inv = f1 / len;
-    param_2[0] = (inv * param_3[0]) * gAniDynGains.lateralGain * s;
-    param_2[1] = (inv * param_3[1] * k) * s;
-    param_2[2] = (c - f1) * inv;
-    return param_2;
+    return out;
 }
 
 // @ 0x009b9340
@@ -5938,41 +5942,38 @@ void GoalStateInit(creature_instance_data_s009b_a4c0* c, goal_state* st, char fl
 
 // @ 0x009ba8d0
 namespace nSPCreatureAnim {
+// Walks the parent chain from body `bidx` up to the goal's parent body.
+__forceinline bool GoalChainIsFree(creature_instance_data_s009b_a4c0* c, goal_state* st, int bidx)
+{
+    creature_body_instance_data_s009b_a4c0* body = &c->Bodies.mpBegin[bidx];
+    int parent = st->def->parent_bidx;
+    if (parent != -1) {
+        while (bidx != -1 && bidx != parent) {
+            if (g_GoalUseAltFlags ? GoalFlagBit(body->static_data->flags_150, 3)
+                                  : GoalFlagBit(body->static_data->flags_154, 3))
+                return true;
+            if (body->goal_blend > 0.0f)
+                return false;
+            if (body->goal_time > 0.0f && !st->reset)
+                return false;
+            bidx = body->static_data->parent_bidx;
+            body = &c->Bodies.mpBegin[bidx];
+        }
+    }
+    return true;
+}
+
 bool GoalStateIsActive(creature_instance_data_s009b_a4c0* c, goal_state* st, float t)
 {
-    goal_def* def = st->def;
-    unsigned bidx = def->bidx;
-    creature_body_instance_data_s009b_a4c0* body = &c->Bodies.mpBegin[(int)bidx];
+    int bidx = (int)st->def->bidx;
+    creature_body_instance_data_s009b_a4c0* body = &c->Bodies.mpBegin[bidx];
 
-    if (!st->reset) {
-        if (body->goal_time >= t)
+    if (st->reset || (t > body->goal_time && !GoalFlagBit(body->static_data->flags_154, 2))) {
+        if (!GoalChainIsFree(c, st, bidx))
             return false;
-        if ((body->static_data->flags_154 >> 2) & 1)
-            return false;
+        return true;
     }
-
-    int parent = def->parent_bidx;
-    if (parent == -1)
-        return true;
-    if ((int)bidx == -1)
-        return true;
-    if ((int)bidx == parent)
-        return true;
-
-    for (;;) {
-        uint32_t flags = g_GoalUseAltFlags ? body->static_data->flags_150
-                                           : body->static_data->flags_154;
-        if ((flags >> 3) & 1)
-            return true;
-        if (body->goal_blend > 0.0f)
-            return false;
-        if (body->goal_time > 0.0f && !st->reset)
-            return false;
-        bidx = (unsigned)body->static_data->parent_bidx;
-        body = &c->Bodies.mpBegin[(int)bidx];
-        if ((int)bidx == -1)
-            return true;
-    }
+    return false;
 }
 }  // namespace nSPCreatureAnim
 

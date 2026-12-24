@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/Spui/SPUIHelpers.cpp  ?ComputeWindowScreenRect@@YAPAUWindowAreaVec4@@PAU1@PAUUIWindowInterface@@@Z  00805fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?UpdateVertical@ScrollFrame@port_0082a500@@QAEX_N@Z  0082a500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SetWindowIconStyles@@YADPAUUIWindowInterface@@HH@Z  00806b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

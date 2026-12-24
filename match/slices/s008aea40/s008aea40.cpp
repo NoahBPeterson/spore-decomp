@@ -87,7 +87,10 @@ struct fnt_State {
     int32       codeBase[6];  // +0x9c start of each code block
     uint16      padB4;        // +0xb4
     uint8       grayscale;    // +0xb6 non-zero for grayscale (unscaled) rendering
-    uint8       padB7[0x12];  // +0xb7
+    uint8       padB7;        // +0xb7
+    int32       xStretch;     // +0xb8
+    int32       yStretch;     // +0xbc
+    uint8       padC0[0x09];  // +0xc0
     uint8       defaultZone;  // +0xc9 code-block index used by FDEF/SHZ
     uint16      numDefs;      // +0xca number of entries in zones
 };
@@ -136,7 +139,6 @@ int32 fnt_OldProject(fnt_Ctx* ctx, int32 x, int32 y);    // 0x010cca50
 int32 fnt_RoundToGridX(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac0b0
 int32 fnt_RoundToGrid(fnt_Ctx* ctx, int32 d, int32 c);   // 0x008ac040
 int32 fnt_Super45Round(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac100
-int32 fnt_GetCVTScale(fnt_Ctx* ctx);                     // 0x008ac370
 void  fnt_ChangeCvt(fnt_Ctx* ctx, fnt_Zone* unused, int32 idx, int32 delta); // 0x008ac460
 void  fnt_SetRoundValues(fnt_Ctx* ctx, int32 period, int flag);   // 0x008ad190 (link /LTCG: ctx in eax, period in edx, flag on stack)
 __declspec(noreturn) fnt_FuncDef* fnt_Error(fnt_Ctx* ctx); // 0x008abf90
@@ -579,40 +581,54 @@ void fnt_SetRp1(fnt_Ctx* ctx)
     ctx->state->round.rp1 = (uint16)ctx->stackTop[0];
 }
 
-// Applies a DELTAP/DELTAC nibble run.  Retail passes ctx in esi; every caller is in this file, so a plain call is equivalent.
-// @ 0x008af3d0
-static __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
+// Scale applied to CVT values along the projection vector.  A file-local copy: retail's compiler saw this
+// body and passes ctx to it in eax.
+// @ 0x008ac370
+static int32 fnt_GetCVTScale(fnt_Ctx* ctx)
 {
+    int32 x = ctx->vecX;
     fnt_State* state = ctx->state;
-    ctx->stackTop--;
-    int32  n     = ctx->stackTop[0];
-    uint32 count = (uint32)(n * 2);
-    ctx->stackTop = ctx->stackTop - n * 2;
-    uint32 coord = (uint32)state->cvtCount;
+    int32 y = ctx->vecY;
+    if (y == 0) return state->xStretch;
+    if (x == 0) return state->yStretch;
+    int32 a = util_ShortFracMul(state->yStretch, (y * y + 0x2000) >> 14);
+    int32 b = util_ShortFracMul(state->xStretch, (x * x + 0x2000) >> 14);
+    return b + a;
+}
+
+// Applies a DELTAP/DELTAC nibble run.  Static, so the compiler passes ctx in esi as retail does.
+// @ 0x008af3d0
+static __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int16 rp0, int16 shift)
+{
+    int32 count = *--ctx->stackTop * 2;
+    ctx->stackTop -= count;
+    fnt_State* state = ctx->state;
+    int32 x = state->cvtCount;  // reused below as the search index
     if (state->grayscale == 0) {
-        coord = (uint32)((util_FixMul((int32)(coord * 2), fnt_GetCVTScale(ctx)) + 1) >> 1);
+        int32 scale = fnt_GetCVTScale(ctx);
+        x = (util_FixMul(x * 2, scale) + 1) >> 1;
     }
-    int32 delta = (int32)(coord - (uint32)(int32)(int16)rp0);
-    if ((uint32)delta < 0x10) {
-        int32 key = delta * 0x10;
-        int32 x   = 0;
-        int32 step = ((int32)count >> 1) & 0xfffffffe;
+    x -= rp0;
+    int32 key = x;
+    if ((uint32)key <= 0xf) {
+        int32 step = (count >> 1) & ~1;
+        key <<= 4;
+        x = 0;
         while (step > 2) {
-            if ((int32)((uint32)ctx->stackTop[step + x] & 0xfffffff0) < key) {
-                x = step + x;
+            if ((int32)(ctx->stackTop[x + step] & 0xfffffff0) < key) {
+                x += step;
             }
-            step = (step >> 1) & 0xfffffffe;
+            step = (step >> 1) & ~1;
         }
-        for (; x < (int32)count; x = x + 2) {
-            uint32 v = (uint32)ctx->stackTop[x] & 0xfffffff0;
-            if ((int32)v == key) {
+        for (; x < count; x += 2) {
+            int32 v = ctx->stackTop[x] & 0xfffffff0;
+            if (v == key) {
                 int32 point = ctx->stackTop[x + 1];
-                int32 nib   = (int32)((uint32)ctx->stackTop[x] & 0xf);
-                nib = nib - (nib < 8 ? 8 : 7);
-                int32 d = (nib << 6) >> shift;
-                moveFunc(ctx, ctx->zp1, point, d);
+                int32 nib   = ctx->stackTop[x] & 0xf;
+                nib -= nib < 8 ? 8 : 7;
+                moveFunc(ctx, ctx->zp1, point, (nib << 6) >> shift);
             }
-            else if (key < (int32)v) {
+            else if (v > key) {
                 return;
             }
         }

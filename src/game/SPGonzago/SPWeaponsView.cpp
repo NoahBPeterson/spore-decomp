@@ -704,6 +704,9 @@ extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);
 extern const char kEaAllocFile[];                    // 0x013ebb38, Swarm/GlobalConstants.cpp
 // ---- items of slice s00cc4160 end
 
+struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
+struct EffectOwner { void* CreateAndStartEffect(void* effect, EffectFlags attach, void* id); };   // 0x00c8b130, the flags travel as a one-word class
+
 // @ 0x00cc2980
 cSpatialObjectView* __stdcall MakeDefaultToolProjectileView(void* pObject)
 {
@@ -768,25 +771,27 @@ cSpatialObjectView* __stdcall MakeDeepSpaceProjectileView(void* pObject)
     } else {
         pView = nullptr;
     }
-    if (pObject == nullptr)
-        return (cSpatialObjectView*)pView;
-
-    cViewSourceData* pData = (cViewSourceData*)((IRefCounted*)pObject)->Query((const void*)0x24270c6);
-    if (pData == nullptr)
-        return (cSpatialObjectView*)pView;
-
-    VT_24_1(pView, pObject);
-    cSpatialObject* pObj = (cSpatialObject*)pView->mpObject;
-    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0()), 0, 0);
-    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf00*)pData->mpTool)->FUN_0104bf00()), 0, (void*)(1));
-    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pData->mpTool)->GetEffectId()), 0, (void*)(2));
-    ((Simulator::cSpatialObject*)pObj)->CreateAndStartEffect((void*)(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50()), 0, (void*)(3));
-    ((Simulator::cSpatialObject*)pObj)->F00(0, g_14767c8);
-    ((Simulator::cSpatialObject*)pObj)->F00(1, g_14767c8);
-    ((Simulator::cSpatialObject*)pObj)->F00(2, g_14767c8);
-    ((Simulator::cSpatialObject*)pObj)->F00(3, g_14767c8);
+    if (pObject) {
+        cViewSourceData* pData = (cViewSourceData*)((IRefCounted*)pObject)->Query((const void*)0x24270c6);
+        if (pData) {
+            VT_24_1(pView, pObject);
+            void* pEffect0 = (void*)(((cProjectileQuery_s00c9_c2b0*)pData->mpTool)->FUN_00c9c2b0());
+            ((EffectOwner*)pView->mpObject)->CreateAndStartEffect(pEffect0, EffectFlags(), (void*)0);
+            void* pEffect1 = (void*)(((cProjectileQuery_s0104_bf00*)pData->mpTool)->FUN_0104bf00());
+            ((EffectOwner*)pView->mpObject)->CreateAndStartEffect(pEffect1, EffectFlags(), (void*)1);
+            void* pEffect2 = (void*)(((cSpaceToolData_s0105_54c0__tools_s0104_bf40*)pData->mpTool)->GetEffectId());
+            ((EffectOwner*)pView->mpObject)->CreateAndStartEffect(pEffect2, EffectFlags(), (void*)2);
+            void* pEffect3 = (void*)(((cProjectileQuery_s0104_bf50*)pData->mpTool)->FUN_0104bf50());
+            ((EffectOwner*)pView->mpObject)->CreateAndStartEffect(pEffect3, EffectFlags(), (void*)3);
+            ((Simulator::cSpatialObject*)pView->mpObject)->F00(0, g_14767c8);
+            ((Simulator::cSpatialObject*)pView->mpObject)->F00(1, g_14767c8);
+            ((Simulator::cSpatialObject*)pView->mpObject)->F00(2, g_14767c8);
+            ((Simulator::cSpatialObject*)pView->mpObject)->F00(3, g_14767c8);
+        }
+    }
     return (cSpatialObjectView*)pView;
 }
+
 
 // @ 0x00cc2c90
 cSpaceDefenseMissileView::cSpaceDefenseMissileView()
@@ -1086,8 +1091,6 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     h->v44(4, &fr, 1);
 }
 
-struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
-struct EffectOwner { void* CreateAndStartEffect(void* effect, EffectFlags attach, void* id); };   // 0x00c8b130, the flags travel as a one-word class
 // @ 0x00cc3570
 void* cSpaceDefenseMissileViewFactory::MakeView(cSpatialObject* p)
 {

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
 00efc6e0  132  located-object test: type-id predicate chain + gSimulator bit tests complete; branch layout/register allocation differs; equiv PASS (337 valid, 93.8% cov)
 00efcb40  151  sound scale: type switch + max(base, soft) complete; `this` arrives in ESI in retail (unrepresentable); equiv UNSUPPORTED (0/400 valid inputs)
-00efccd0  152  average of two points: vtable[0x2c] copy + optional vtable[0x6c] midpoint complete; `this` arrives in EAX in retail (unrepresentable); equiv UNSUPPORTED (custom register ABI)

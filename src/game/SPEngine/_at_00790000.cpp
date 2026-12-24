@@ -749,7 +749,7 @@ struct PtrFixedVec64 {
 // definitions in SPEngine/SPGraphicsModelInstance.cpp and SPGonzago/_at_00b40000.cpp; only the name
 // matters here (bodies reach the data through casts), one canonical definition lives in each caller.
 struct cBoundTransform { uint8_t mFlags; char mPad01[0xf]; float mScale; char mPad14[0x2c]; };
-struct cBoundTransformB { uint8_t mFlags; char mPad01[0xf]; float mScale; char mPad14[0x24]; };
+struct cBoundTransformB { uint8_t mFlags; char mPad01[3]; float mOffset[3]; float mScale; float mRotation[3][3]; };
 struct cResSlot { void* mpObj; void* mpDispatch; void* mpAux; void Reset(); void Commit(); };
 struct Vec4f { float x, y, z, w; };
 
@@ -838,28 +838,19 @@ void cResSlot::Reset()
 }
 
 // @ 0x007966f0
+// Each row is (x, y, z, x): the scaled rotation rows, then the offset.
 void BuildTransformA(cBoundTransformB *pT)
 {
-    int pMatrix = (int)pT;
-    float s = *(float *)(pMatrix + 0x10);
-    float *m = (float *)pMatrix;
-    gPoseTransform[0] = m[5] * s;
-    gPoseTransform[4] = m[8] * s;
-    gPoseTransform[8] = m[11] * s;
-    gPoseTransform[1] = m[6] * s;
-    gPoseTransform[2] = m[7] * s;
-    gPoseTransform[3] = gPoseTransform[0];
-    gPoseTransform[5] = m[9] * s;
-    gPoseTransform[6] = m[10] * s;
-    gPoseTransform[7] = gPoseTransform[4];
-    gPoseTransform[9] = m[12] * s;
-    gPoseTransform[10] = m[13] * s;
-    gPoseTransform[11] = gPoseTransform[8];
-    gPoseTransform[12] = m[1];
-    gPoseTransform[13] = m[2];
-    gPoseTransform[14] = m[3];
-    gPoseTransform[15] = m[1];
-    return;
+    float s = pT->mScale;
+    float r00 = pT->mRotation[0][0] * s, r01 = pT->mRotation[0][1] * s, r02 = pT->mRotation[0][2] * s;
+    float r10 = pT->mRotation[1][0] * s, r11 = pT->mRotation[1][1] * s, r12 = pT->mRotation[1][2] * s;
+    float r20 = pT->mRotation[2][0] * s, r21 = pT->mRotation[2][1] * s, r22 = pT->mRotation[2][2] * s;
+    float x = pT->mOffset[0], y = pT->mOffset[1], z = pT->mOffset[2];
+    __m128* pDst = (__m128*)gPoseTransform;
+    pDst[0] = _mm_set_ps(r00, r02, r01, r00);
+    pDst[1] = _mm_set_ps(r10, r12, r11, r10);
+    pDst[2] = _mm_set_ps(r20, r22, r21, r20);
+    pDst[3] = _mm_set_ps(x, z, y, x);
 }
 
 // @ 0x00796800

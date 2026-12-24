@@ -456,7 +456,7 @@ struct TagNode
 struct TagTree
 {
     TagNode* mpAnchor;                                   // +0x00
-    TagNode* mpEnd;                                      // +0x04
+    TagNode* mAnchor;                                    // +0x04 (end() is its address)
     void find(TagNode** pOut, const uint32_t* pKey);     // 0x00e5c780 (ret 8)
 };
 struct ResponseCurve
@@ -612,24 +612,19 @@ struct EAStopwatch
 };
 static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
 {
-    cAmbienceTag_s00e9_ed80* tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
-    while (tag == 0)
+    do
     {
-        if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_tagAllocator)->AddCore(0, 0))
+        cAmbienceTag_s00e9_ed80* tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
+        if (tag != 0)
         {
-            tag = 0;
-            break;
+            gTagFreeListHead = (cAmbienceTag*)tag->mFlags;
+            tag->mFlags = 0;
+            tag->mType = 0;
+            tag->mInstanceId = 0;
+            return tag;
         }
-        tag = (cAmbienceTag_s00e9_ed80*)gTagFreeListHead;
-    }
-    if (tag != 0)
-    {
-        gTagFreeListHead = (cAmbienceTag*)tag->mFlags;
-        tag->mFlags = 0;
-        tag->mType = 0;
-        tag->mInstanceId = 0;
-    }
-    return tag;
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&g_tagAllocator)->AddCore(0, 0));
+    return 0;
 }
 struct PtrVec100
 {
@@ -1877,9 +1872,10 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
 // @ 0x00e9f9c0
 bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y, float z, uint32_t id)
 {
+    uint32_t tagKey = key;
     TagNode* pNode;
-    mIdToTagMap.find(&pNode, &key);
-    if (pNode != mIdToTagMap.mpEnd && pNode->mpValue != 0)
+    mIdToTagMap.find(&pNode, &tagKey);
+    if (pNode != (TagNode*)&mIdToTagMap.mAnchor && pNode->mpValue != 0)
         return false;
 
     cAmbienceTag_s00e9_ed80* tag = AcquireTag();

@@ -105,3 +105,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?me90@S8@@QAEXHPAH0@Z  006ece90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?md210@S8@@QAEXH@Z  006ed210  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?RemoveParticleSet@cEffectsRenderer@@QAEXH@Z  006ed340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?InsertEntry@cEffectsResources@@QAE_NIIIPAH@Z  006f2310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

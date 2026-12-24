@@ -9,6 +9,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlanetModel.h"
 #include "SP/EastlStandIns.h"
+#include "SP/cCubeMapIndex.h"
 struct Vertex3D;
 Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -319,17 +320,25 @@ float cReservationGrid::ComputeGridResolution(float a, float b)
     return fRes;
 }
 
+// The dev build's default constructor is empty; the header only declares it.
+inline SP::cCubeMapIndex::cCubeMapIndex() {}
+
 // @ 0x00cc78f0
 __declspec(noinline) cVector3* cReservationGrid::PosFromRCoord(cVector3& out, u32 rcoord)
 {
+    // rcoord packs the column (bits 0-15), the row (bits 16-28) and the signed face (bits 29-31).
+    SP::cCubeMapIndex cell;
+    cell.mCol = rcoord & 0xffff;
+    cell.mRow = (rcoord >> 16) & 0x1fff;
+    cell.mFace = rcoord >> 29;
     float inv = 1.0f / (float)(int)mGridRes;
-    float f1 = ((float)(rcoord & 0xffff) + 0.5f) * inv * 2.0f - 1.0f;
-    float f2 = ((float)((rcoord >> 16) & 0x1fff) + 0.5f) * inv * 2.0f - 1.0f;
-    float s = 1.0f / (float)sqrt((double)(f2 * f2 + f1 * f1 + 1.0f));
-    float negs = (rcoord & 0x20000000u) ? -s : s;
-    const u8* axis = kFaceAxis + ((rcoord >> 30) * 4);
-    out[axis[0]] = negs * f2;
-    out[axis[1]] = s * f1;
+    float v = ((float)cell.mRow + 0.5f) * inv * 2.0f - 1.0f;
+    float u = ((float)cell.mCol + 0.5f) * inv * 2.0f - 1.0f;
+    float s = 1.0f / sqrtf(u * u + v * v + 1.0f);
+    const u8* axis = kFaceAxis + (cell.mFace >> 1) * 4;
+    float negs = (cell.mFace & 1) ? -s : s;
+    out[axis[0]] = negs * v;
+    out[axis[1]] = s * u;
     out[axis[2]] = negs;
     return &out;
 }
