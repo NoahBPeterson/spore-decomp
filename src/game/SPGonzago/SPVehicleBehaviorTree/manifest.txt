@@ -128,3 +128,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?OfferToBuyCityOrder_Activate@@YA_NPAUcVehicle@@HHHHPAUOfferToBuyState_s00dcce90@@@Z  00dcce90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?IsOpportunityTarget@@YA_NPAUcVehicle@@PAUcInteractable@@1_N2@Z  00dc67d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7150@@YA_NPAUcVehicle@@HHHHPAUNodeState7150@@@Z  00dc7150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?AttemptRepark@@YAXPAUcVehicle_s00dc9430@@@Z  00dc9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

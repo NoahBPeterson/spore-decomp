@@ -5348,6 +5348,8 @@ inline Delta_s00dc9430 SubCopy_s00dc9430(const Vec3_s00dc9430& a, const Vec3_s00
     return r;
 }
 
+inline cTransform_s00dc9430* Loco(cVehicle_s00dc9430* pVeh) { return &pVeh->mTransform; }
+
 // @ 0x00dc9430
 void AttemptRepark(cVehicle_s00dc9430* pVeh)
 {
@@ -5374,26 +5376,19 @@ void AttemptRepark(cVehicle_s00dc9430* pVeh)
     {
         pVeh->GetWanderPoint(wander);
         cTransform_s00dc9430* pXform = &pVeh->mTransform;
-        cVehicleList_s00dc9430* pList = (cVehicleList_s00dc9430*)pXform->GetPositionTable();
-        cQueryable_s00dc9430** it = pList->mpBegin;
-        cQueryable_s00dc9430** pEnd = pList->mpEnd;
-        for (; it != pEnd; ++it)
+        cVehicleList_s00dc9430 nearby = *(cVehicleList_s00dc9430*)pXform->GetPositionTable();
+        for (; nearby.mpBegin != nearby.mpEnd; ++nearby.mpBegin)
         {
-            cQueryable_s00dc9430* pObj = *it;
+            cQueryable_s00dc9430* pObj = *nearby.mpBegin;
             if (!pObj)
                 continue;
             cVehicle_s00dc9430* pOther = pObj->QueryInterface(g_137e8e0_s00dc9430);
             if (!pOther)
                 continue;
             cTransform_s00dc9430* pOtherXform = &pOther->mTransform;
-            const Vec3_s00dc9430* pPos = pOtherXform->GetPosition();
-            Delta_s00dc9430 d = SubCopy_s00dc9430(*pPos, wander);
-            float sq = d.z * d.z;
-            sq += d.y * d.y;
-            sq += d.x * d.x;
-            volatile float dist = sqrtf(sq);
-            float r = pOtherXform->GetRadius();
-            if (pXform->GetRadius() + r > dist)
+            Delta_s00dc9430 d = SubCopy_s00dc9430(*pOtherXform->GetPosition(), wander);
+            float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            if (dist < Loco(pOther)->GetRadius() + Loco(pVeh)->GetRadius())
                 pOther->PlaySomething();
         }
     }
