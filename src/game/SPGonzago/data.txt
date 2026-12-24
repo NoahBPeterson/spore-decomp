@@ -1,2 +1,8 @@
 0167e908 sBaseTimer
 01687a0c kMadMax
+016df2f4 gAbductBehaviorId
+016e1bd4 gToolKeyPlaceColony
+016e1d9c gToolKeyCreatureEdit
+016e1e08 gToolKeyZoo
+016e1e14 gToolKeyEradicate
+016e1e20 gToolKeyEpicize

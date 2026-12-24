@@ -431,10 +431,10 @@ public:
 void AppendScanResult(void* pList, int* pOut);              // 0x01052880
 void __stdcall GetMouseRay(Vec3* pOut);                     // 0x01052f90
 void ShowScanEventLog(int a, int b, int c, int pCallback, int nDuration);
-int ScanSpecies(cPlanet* pPlanet);                          // 0x01053240
-int ScanTribe(cPlanet* pPlanet);                            // 0x01053320
-int ScanColony(cSPSimulatorSpaceGame* pGame);               // 0x010533d0
-int ScanAllSpecies(cPlanet* pPlanet);                       // 0x010534c0
+bool ScanSpecies(cPlanet* pPlanet);
+bool ScanTribe(cPlanet* pPlanet);
+bool ScanColony(cSPSimulatorSpaceGame* pGame);
+bool ScanAllSpecies(cPlanet* pPlanet);
 void AddToolCharge(int nAmount);
 int gSpaceToolFlags[8];
 // Retail view: the generated InterfaceId enum only contains -1, 0 and 1,
@@ -797,10 +797,9 @@ cPlanetModel* __cdecl PlanetModel(Vector3* pPosition);              // 0x00ba0cc
 float __fastcall GetRadiusAt(cPlanetModel* pModel, void*,
                              const Vector3* pPosition);             // 0x00ba0cc0
 Vector3* __cdecl OrthogonalVector(Vector3* pOut, const Vector3* pIn);  // 0x006985b0
-bool __stdcall BaseCanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bArg,
-                              int32_t* pOut);                       // 0x01056160
-void __cdecl SetErrorEvent(cSPPlaceObjectToolStrategy* pSelf, int32_t nId,
-                           bool bArg);                              // 0x010527f0
+int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12);             // 0x010527f0 SetErrorEvent
+__forceinline int SetErrorEvent(void* pTool, int nEventType, bool bShow)
+{ return ((int (__cdecl*)(void*, int, bool))&FUN_010527f0_s010527f0)(pTool, nEventType, bShow); }
 void __cdecl AppendScanResult(int32_t nId, int32_t* pOut);          // 0x01052880
 cScanIterator* __cdecl EraseScanItem(int32_t nIndex);               // 0x00b3d390
 void* __cdecl FUN_01021260();                                       // 0x01021260
@@ -842,7 +841,7 @@ void* __cdecl Text_GetText(void* strObj);                                  // 0x
 
 // ---- items of slice s01058b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gEmptyBubbleFade = 1000.0f;                                      // 0x013ec5b4
-extern const void* gDataFilter;                                     // 0x018c43e8
+extern char g_cityNounTypeId[];                                       // 0x018c43e8
 extern "C" const void* DAT_018c6d19;                                // 0x018c6d19
 inline void* operator new(unsigned int, void* pWhere) { return pWhere; }
 float sqrtf_c(float fValue);
@@ -917,7 +916,6 @@ int  ToolStrategy_GetCount();                                       // 0x00c8b5a
 int  ToolStrategy_GetOwner();                                       // 0x00c8b5b0
 int  ToolStrategy_GetLimit();                                       // 0x00bbe470
 int  cSPLivingUniverse_GetActivePlanetRecord();                     // 0x01021260
-void ToolStrategy_Fail(uint32_t nArg1, uint32_t nReason, uint32_t nArg2);  // 0x010527f0
 uint32_t ToolStrategy_MakeResult(uint32_t nReason);                 // 0x0104c4f0
 float ToolStrategy_GetRadius();                                     // 0x0104bdc0
 int  ToolStrategy_GetTargetId();                                    // 0x0104bd80
@@ -1271,6 +1269,8 @@ virtual void v11c();
     uint8_t pad12c[0x170 - 0x12c];
     uint32_t mLastErrorID;                     // +0x170
 };
+class cSpaceToolData_s0105_93e0; struct Vector3_s0105_93e0;
+namespace SP { bool __stdcall DefaultAoEOnHit(cSpaceToolData_s0105_93e0*, const Vector3_s0105_93e0*, int, int); }  // 0x0105a050
 class cSPToolStrategy_s0105_a110 {
 public:
     virtual bool DoToolAction(cSpaceToolData* pTool, const Vector3& position, int a3, int a4);
@@ -1329,12 +1329,7 @@ void* __cdecl FUN_01015fa0(void* pPlant);                         // 0x01015fa0
 void* __cdecl FUN_00c3e1e0(cCreature* pCreature, void* pOut);     // 0x00c3e1e0
 extern "C" IAudioSystem* __cdecl GetSystemAT() throw(...);                              // 0x00a206f0
 void __cdecl KillSetiEffects(uint32_t id, void* pAudio);          // 0x00435ed0
-int __cdecl SetErrorEvent(cSpaceToolData* pTool, uint32_t eventID, bool post);  // 0x010527f0
-bool __cdecl ScanBuilding(void* pBuilding);                       // 0x01058680
-bool __cdecl ScanAllSpecies(void* pPlanet);                       // 0x010534c0
-bool __cdecl ScanTribe(void* pTribe);                             // 0x01053320
-bool __cdecl ScanSpecies(void* pPlanet);                          // 0x01053240
-bool __cdecl ScanColony(void* pColony);                           // 0x010533d0
+extern "C" bool __cdecl ScanBuilding(cSPCreatureBase* pObject);     // 0x01058680
 // ---- items of slice s0105a110 end
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1405,10 +1400,8 @@ inline void* operator new(size_t n, const char* name, int flags, int debugFlags,
     return operator new[](n, name, flags, debugFlags, (char const*)file, line);
 }
 extern "C" void UpdateSpaceGrid(const Vector3& position, float radius) throw(...);             // 0x00fdc340
-void FUN_010527f0(cSpaceToolData_s0105_b960* pTool, uint32_t errorID, int show);  // 0x010527f0
 extern "C" class cSpaceCombatTuning* GetSpaceCombatTuning() throw(...);                     // 0x01029940
 extern "C" cGameObject_s0105_b960* FUN_00ac9310(void** begin, const Vector3& position, bool) throw(...);  // 0x00ac9310
-bool FUN_0105a050(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3, int a4);  // 0x0105a050
 namespace SP { void CreateToolObject(void* impact, const Vector3& position, float health) throw(...); }  // 0x00ff8560
 namespace SP { void AddHighLODUberTurretUFO(void* impact, const Vector3& position) throw(...); }             // 0x0102b780
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
@@ -1710,7 +1703,8 @@ virtual void v03();
 };
 class cSPPlaceObjectToolStrategy_s0105_b960 : public cSPPlaceObjectStrategy {
 public:
-    bool CanUseToolAction(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3);  // 0x01053980
+    __forceinline char CanUseToolAction(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3)  // 0x01053980
+    { return ((cSPToolStrategy*)this)->CanUseToolAtLocation((int)pTool, (int)&position, a3); }
     bool CanUseToolAtLocation(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3);  // 0x0105ba00 (cSPPlaceObjectToolStrategy::CanUseToolAtLocation)
 };
 class cSPArtilleryWeaponStrategy : public cSPToolStrategy_s0105_b960 {
@@ -1773,7 +1767,7 @@ namespace Simulator_s0105_54c0 {
 
 // ---- items of slice s01056160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* g_16e2090 = 0;
-extern void* g_13f94d4;
+extern char g_13f94d4;
 void* g_16e1f94 = 0;
 void* g_16e1f98 = 0;
 void* g_16e1f9c = 0;
@@ -1921,6 +1915,8 @@ public:
 };
 bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, int* pOut);
 bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, int nFlags);
+__forceinline bool BaseCanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bArg, int32_t* pOut)  // 0x01056160
+{ return ((bool (__stdcall*)(cSPPlaceObjectToolStrategy*, bool, int32_t*))&CanUseTool_56160)(pSelf, bArg, pOut); }
 int __stdcall SetErrorEvent_527f0(cSPToolStrategy_s0105_6160* self, int nEventType, int bPost);
 void __stdcall AppendScanResult_52880(void* pList, int* pOut);
 int __fastcall GetTextAt_4c4f0(void* node);
@@ -2479,6 +2475,8 @@ public:
     cBeamTarget* mBeamTarget;                                       // +0x124
 };
 }
+__forceinline char cSPToolStrategy_s0105_b960::OnHit(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int hitType, int zero)
+{ return ((SP::cSPToolStrategy_s0105_93e0*)this)->OnHit((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0&)position, hitType, zero); }
 namespace SP {
 class cSPDefaultBeamTool_s0105_93e0 {
 public:
@@ -2505,7 +2503,8 @@ virtual void v44();
 };
 }
 namespace SP {
-bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_93e0* self, const Vector3_s0105_93e0& position, int flags);  // 0x010568b0
+__forceinline bool StartTool_568b0(cSPToolStrategy_s0105_93e0* self, const Vector3_s0105_93e0& position, int flags)  // 0x010568b0
+{ return ((bool (__stdcall*)(cSPToolStrategy_s0105_93e0*, const Vector3_s0105_93e0&, int))&::StartTool_568b0)(self, position, flags); }
 }
 namespace SP {
 void __cdecl CreatePanicBubbleForTool(cSPToolStrategy_s0105_93e0* self, Vector3_s0105_93e0 position);           // 0x01059170
@@ -2657,13 +2656,13 @@ struct Cursor {
 struct GameDataVec { char pad[4]; void** mBegin; void** mEnd; };
 bool __stdcall OnHit(void* self, void* a2, int a3, int zero);          // cSPToolStrategy::OnHit, 0x010593e0
 struct cSPToolStrategy_0105b0f0 {
-    bool OnHit(Strategy* self, void* a2, int a3, int zero);            // 0x010593e0
+    __forceinline bool OnHit(Strategy* self, void* a2, int a3, int zero)   // 0x010593e0
+    { return ((SP::cSPToolStrategy_s0105_93e0*)this)->OnHit((cSpaceToolData_s0105_93e0*)self, *(const Vector3_s0105_93e0*)a2, a3, zero); }
 };
 struct cSPEnergyRepairToolStrategy_0105b0f0 : cSPToolStrategy_0105b0f0 {
     bool DoToolAction(Strategy* self, void* a2, int a3, void* a4);     // 0x0105b0f0
 };
 bool __stdcall CanUseToolBase(void* self, Vector3* pos, int a3);          // 0x01053980 cSPToolStrategy::CanUseToolAtLocation
-int SetErrorEvent(void* self, int key, int flag);                      // 0x010527f0 cSPToolStrategy::SetErrorEvent
 Planet* PlanetModel_s0105_aa50();                                                 // 0x00b3d350
 extern "C" WalkAround* GetHud() throw(...);                                                // 0x01015df0
 WM* WindowManager();                                                   // 0x0067caa0
@@ -2834,7 +2833,7 @@ struct C_00dd7620_s010527f0 { void FUN_00dd7620(); };
 struct C_00dd8640_s010527f0 { int FUN_00dd8640(); };
 
 // @ 0x010527f0
-int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12)
+__declspec(noinline) int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12)
 {
     int t1000;
     int t1001;
@@ -2879,7 +2878,7 @@ int __cdecl FUN_010527f0_s010527f0(int a4, int a8, int a12)
 struct C_0104c4f0_s01052880 { int FUN_0104c4f0(); };
 
 // @ 0x01052880
-void __cdecl FUN_01052880_s01052880(int a4, int a8)
+__declspec(noinline) void __cdecl AppendScanResult(int a4, int* a8)
 {
     int t1001;
     int t1002;
@@ -3088,7 +3087,7 @@ void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
 }
 
 // @ 0x01053240
-int ScanSpecies(cPlanet* pPlanet)
+__declspec(noinline) bool ScanSpecies(cPlanet* pPlanet)
 {
     gSpaceToolFlags[10] = (int)pPlanet;
     cPlanetSpecies* pSpecies = pPlanet->GetSpecies();
@@ -3096,14 +3095,14 @@ int ScanSpecies(cPlanet* pPlanet)
     if (!pSpecies->IsSpeciesScanned()) {
         pSpecies->SetSpeciesAsScanned();
         ShowScanEventLog(pSpecies != nullptr ? 1 : 0, 0, 0, (int)pSpecies, 0);
-        return 1;
+        return true;
     }
     ShowScanEventLog(pSpecies != nullptr ? 1 : 0, 0, 0, (int)pSpecies, 0);
-    return 0;
+    return false;
 }
 
 // @ 0x01053320
-int ScanTribe(cPlanet* pPlanet)
+__declspec(noinline) bool ScanTribe(cPlanet* pPlanet)
 {
     gSpaceToolFlags[11] = (int)pPlanet;
     cPlanetSpecies* pTribe = pPlanet->GetTribe();
@@ -3111,17 +3110,17 @@ int ScanTribe(cPlanet* pPlanet)
     if (!pTribe->IsTribeScanned()) {
         pTribe->SetTribeAsScanned();
         ShowScanEventLog(pTribe != nullptr ? 1 : 0, 0, 0, (int)pTribe, 0);
-        return 1;
+        return true;
     }
     ShowScanEventLog(pTribe != nullptr ? 1 : 0, 0, 0, (int)pTribe, 0);
-    return 0;
+    return false;
 }
 
 // @ 0x010533d0
-int ScanColony(cSPSimulatorSpaceGame* pGame)
+__declspec(noinline) bool ScanColony(cSPSimulatorSpaceGame* pGame)
 {
     if (pGame->mPad00[0] == 1 && pGame->mPad00[1] == 0x714)
-        return 0;
+        return false;
 
     gSpaceToolFlags[12] = (int)pGame;
 
@@ -3135,14 +3134,14 @@ int ScanColony(cSPSimulatorSpaceGame* pGame)
     if (pColony != nullptr && !pColony->IsColonyScanned()) {
         pColony->SetColonyScanned();
         ShowScanEventLog(1, 0, 0, (int)pColony, 0);
-        return 1;
+        return true;
     }
     ShowScanEventLog(pColony != nullptr ? 1 : 0, 0, 0, (int)pColony, 0);
-    return 0;
+    return false;
 }
 
 // @ 0x010534c0
-int ScanAllSpecies(cPlanet* pPlanet)
+__declspec(noinline) bool ScanAllSpecies(cPlanet* pPlanet)
 {
     cPlanetModel* pModel = PlanetModel();
     (void)pModel;
@@ -3153,10 +3152,10 @@ int ScanAllSpecies(cPlanet* pPlanet)
     if (!pSpecies->IsSpeciesScanned()) {
         pSpecies->SetSpeciesAsScanned();
         ShowScanEventLog(1, 0, 0, (int)pSpecies, 0);
-        return 1;
+        return true;
     }
     ShowScanEventLog(pSpecies != nullptr ? 1 : 0, 0, 0, nullptr, 0);
-    return 0;
+    return false;
 }
 
 // @ 0x01053590
@@ -3189,7 +3188,7 @@ bool cSPToolStrategy::StopTool(cSPToolStrategy_s0105_6160* pTool)
 }
 
 // @ 0x010536e0
-void* CastToAnimalCargoInfo(IItemHolder* pHolder)
+__declspec(noinline) void* CastToAnimalCargoInfo(IItemHolder* pHolder)
 {
     RetailCargo::cSPSpaceInventoryItem* item = pHolder->mpItem;
     if (item) {
@@ -3199,7 +3198,7 @@ void* CastToAnimalCargoInfo(IItemHolder* pHolder)
 }
 
 // @ 0x01053700
-void* CastToPlantCargoInfo(IItemHolder* pHolder)
+__declspec(noinline) void* CastToPlantCargoInfo(IItemHolder* pHolder)
 {
     RetailCargo::cSPSpaceInventoryItem* item = pHolder->mpItem;
     if (item) {
@@ -3209,7 +3208,7 @@ void* CastToPlantCargoInfo(IItemHolder* pHolder)
 }
 
 // @ 0x010537e0
-bool cSPToolStrategy::ActivateTool(int nToolId)
+__declspec(noinline) bool cSPToolStrategy::ActivateTool(int nToolId)
 {
     if (mpActiveObject != nullptr && !mpActiveObject->IsAlive()) {
         IRefCounted* pOld = mpActiveObject;
@@ -3225,7 +3224,7 @@ bool cSPToolStrategy::ActivateTool(int nToolId)
 }
 
 // @ 0x01053980
-char cSPToolStrategy::CanUseToolAtLocation(int nToolId, int nTarget, int a3)
+__declspec(noinline) char cSPToolStrategy::CanUseToolAtLocation(int nToolId, int nTarget, int a3)
 {
     (void)a3;
     bool bResult = CanUseToolAt(nToolId, nTarget, 0);
@@ -3258,7 +3257,7 @@ char cSPToolStrategy::CanUseToolAtLocation(int nToolId, int nTarget, int a3)
 void cSPToolStrategy::UpdatePassive()
 {
     if (mpActiveObject != nullptr && !mpActiveObject->IsAlive())
-        ((TextView*)NounManager())->GetLineCount(this, mpActiveObject);
+        ((ToolStrategy2*)NounManager())->StopTool(this, mpActiveObject);
 }
 
 // ---- lifted byte-exact source from match/slices/s01053bb0/s01053bb0.cpp ----
@@ -3556,7 +3555,8 @@ extern "C" bool __stdcall FUN_01053ff0(int a4)
 // The scan strategy's UseTool works on the tool passed in and forwards `this` (ecx)
 // untouched to the base CanUseToolAtLocation (0x01053980).
 struct cSPScanToolCheck_s0105_4080 {
-    char CanUseToolAtLocation(cSPToolStrategy_s0105_6160* pTool, int nToolId, int nTarget);  // 0x01053980
+    __forceinline char CanUseToolAtLocation(cSPToolStrategy_s0105_6160* pTool, int nToolId, int nTarget)  // 0x01053980
+    { return ((cSPToolStrategy*)this)->CanUseToolAtLocation((int)pTool, nToolId, nTarget); }
     bool UseTool(cSPToolStrategy_s0105_6160* pTool, int nToolId, int nTarget);               // 0x01054080
 };
 
@@ -3574,15 +3574,11 @@ bool cSPGetOutOfUFOToolStrategy::CanUseToolAtLocation(int nToolId, int nTarget, 
     return cSPToolStrategy::CanUseToolAtLocation(nToolId, nTarget, a3);
 }
 
-// Declaration-only view keeps the retail base activation call out of line.
-struct ToolActivationBase {
-    bool ActivateTool(int nToolId); // 0x010537e0
-};
 
 // @ 0x010540d0
 bool cSPGetOutOfUFOToolStrategy::ActivateTool(int nToolId)
 {
-    if (reinterpret_cast<ToolActivationBase*>(this)->ActivateTool(nToolId)) {
+    if (cSPToolStrategy::ActivateTool(nToolId)) {
         ShowToolEventLog(nToolId, (const void*)&gZeroVector, 3, 0);
         return true;
     }
@@ -3692,7 +3688,7 @@ char __stdcall FUN_010542a0(int param_1)
 }
 
 // @ 0x01054350
-void ToolStrategy2::StopTool(void* param_2, void* param_3)
+__declspec(noinline) void ToolStrategy2::StopTool(void* param_2, void* param_3)
 {
     Obj* self = (Obj*)this;
     Obj* p2 = (Obj*)param_2;
@@ -4088,7 +4084,7 @@ void RegisterStaticRegistrations()
 }  // namespace Simulator_s0105_54c0
 
 // @ 0x01056160
-bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, int* pOut)
+__declspec(noinline) bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, int* pOut)
 {
     if (self == nullptr)
         return false;
@@ -4114,7 +4110,7 @@ bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, i
 }
 
 // @ 0x010568b0
-bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, int nFlags)
+__declspec(noinline) bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, int nFlags)
 {
     void* key;
     // Stop the charge timer on the held item.
@@ -4757,8 +4753,8 @@ struct Resolved_s0105_8460 : Ref_s0105_8460 {
     char* mpEnd;       // 0x9c
 };
 extern char __cdecl FUN_004bafc0_s01058460(void* key, Resolved_s0105_8460** out);   // 0x004bafc0
-struct RandomLCG_s0105_8460 { unsigned int RandomUint32Uniform(unsigned int n); };   // 0x00a68fb0
-extern RandomLCG_s0105_8460 sMathRandom_s01058460;                                   // 0x01601760
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct ItemsPtr_s0105_8460 {
     Items_s0105_8460* mp;
     ItemsPtr_s0105_8460() : mp(0) {}
@@ -4786,7 +4782,7 @@ struct U64FixedVec_s0105_8460 {
 };
 
 // @ 0x01058460
-void __cdecl FUN_01058460_s01058460(void* key)
+__declspec(noinline) void __cdecl NotifyScannedCreatureSpecies(void* key, i32 flag)
 {
     Sphere_s0105_8460* sphere = (Sphere_s0105_8460*)FUN_00b3d300_s01058460()->GetCurrentTerrainSphere();
     Items_s0105_8460* items = (sphere ? sphere->mItems : ItemsPtr_s0105_8460()).mp;
@@ -4811,7 +4807,7 @@ void __cdecl FUN_01058460_s01058460(void* key)
         U64Vec_s0105_8460 list;
         items->GetUnlockable(&list, 0xa0325a4f);
         if (list.mpBegin != list.mpEnd) {
-            unsigned int r = sMathRandom_s01058460.RandomUint32Uniform(list.mpEnd - list.mpBegin);
+            unsigned int r = SP::sMathRandom.RandomUint32Uniform(list.mpEnd - list.mpBegin);
             items->Unlock(list.mpBegin[r], 0);
         }
     }
@@ -4856,10 +4852,10 @@ struct TokenTranslator_s01058680 {
 };
 inline void SetToken_s01058680(TokenTranslator_s01058680* tok, SpeciesProfile_s01058680* p) { tok->mField14 = 0; tok->mpSpecies = p; }
 void FUN_01052fd0();                                                   // 0x01052fd0 (event-log callback)
-void __cdecl ShowScanEventLog(SpeciesKey_s01058680 key, void (*pCallback)(), const wchar_t* pText);  // 0x010531b0
+typedef void (__cdecl* ShowScanEventLogByKey_s01058680)(SpeciesKey_s01058680, void (*)(), const wchar_t*);  // 0x010531b0
 
 // @ 0x01058680
-extern "C" bool __cdecl ScanBuilding(cSPCreatureBase* pObject)
+extern "C" __declspec(noinline) bool __cdecl ScanBuilding(cSPCreatureBase* pObject)
 {
     Creature_s01058680* creature = (Creature_s01058680*)pObject;
     void* pCast = creature ? creature->Cast(0xd0036e08) : 0;
@@ -4870,11 +4866,11 @@ extern "C" bool __cdecl ScanBuilding(cSPCreatureBase* pObject)
         SetToken_s01058680(*(TokenTranslator_s01058680**)g_16e0d08, species);
         if (!planet->SetSpeciesAsScanned(species->mKey)) {
             planet->ResetSpecies(species->mKey, true, true);
-            ShowScanEventLog(key, FUN_01052fd0, ((ScanStrings_s01058680*)FUN_010666a0())->mNewSpecies.GetText());
+            ((ShowScanEventLogByKey_s01058680)(void (*)(int, int, int, int, int))&ShowScanEventLog)(key, FUN_01052fd0, ((ScanStrings_s01058680*)FUN_010666a0())->mNewSpecies.GetText());
             ScanBuildingSpecies(creature, 1);
             return true;
         }
-        ShowScanEventLog(key, 0, ((ScanStrings_s01058680*)FUN_010666a0())->mKnownSpecies.GetText());
+        ((ShowScanEventLogByKey_s01058680)(void (*)(int, int, int, int, int))&ShowScanEventLog)(key, 0, ((ScanStrings_s01058680*)FUN_010666a0())->mKnownSpecies.GetText());
     }
     return false;
 }
@@ -4909,9 +4905,9 @@ struct il2c_vc6_s01058950 {
     virtual void s5(int, int, int);
 };
 struct il2c_vc7_s01058950 { virtual void s0(); virtual void s1(); };
-extern "C" unsigned char g_013eb844_s01058950[];
-extern "C" unsigned char g_013eb90c_s01058950[];
-extern "C" unsigned char g_016df2f4_s01058950[];
+extern "C" char vtbl_SlotMessage[];
+int gAbductBehaviorId;                                                // 0x016df2f4
+extern "C" char vtbl_UI_BehaviorMessage[];
 struct C_00421cf0_s01058950 { void FUN_00421cf0(); };
 struct C_006e87e0_s01058950 { int FUN_006e87e0(); };
 struct C_00883860_s01058950 { int FUN_00883860(); };
@@ -5130,7 +5126,7 @@ bool __cdecl FUN_01058950_s01058950(int a4)
                         } else {
                             t1035 = (int)((int)0);
                         }
-                        t1038 = (int)(*(int*)g_016df2f4_s01058950);
+                        t1038 = (int)(gAbductBehaviorId);
                         t1039 = (int)(t1019);
                         ((il2c_vc3_s01058950*)(t1039))->s3((int)(t1038), (int)(t1035), (int)(t1007));
                         t1045 = (int)(t1019);
@@ -5180,11 +5176,11 @@ bool __cdecl FUN_01058950_s01058950(int a4)
                             if (t1084 != (int)0) {
                                 t1085 = (int)((int)0);
                                 (*(int*)&v_l60[11]) = (int)(t1085);
-                                int v_l64 = (int)((int)g_013eb90c_s01058950);
+                                int v_l64 = (int)((int)vtbl_UI_BehaviorMessage);
                                 t1086 = (int)((int)0);
                                 t1087 = (int)((int)&v_l60);
                                 t1088 = (int)_InterlockedExchange((long volatile*)(t1087), (long)(t1086));
-                                v_l64 = (int)((int)g_013eb844_s01058950);
+                                v_l64 = (int)((int)vtbl_SlotMessage);
                                 (*(int*)&v_l60[13]) = (int)(t1085);
                                 (*(int*)&v_l60[11]) = (int)((int)51027995);
                                 (*(int*)&v_l60[1]) = (int)(t1084);
@@ -5228,11 +5224,11 @@ bool cSPPlaceColonyToolStrategy::CanUseTool(uint32_t nArg1, uint32_t nArg2, uint
     }
     cGameNounManager_s0105_8b60* pNounManager = NounManager_s0105_8b60();
     cGameDataList* pData = (cGameDataList*)pNounManager->GetGameDataVector(
-        0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, &gDataFilter);
+        0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, g_cityNounTypeId);
     int nCount = (int)((char*)pData->mpEnd - (char*)pData->mpBegin) >> 2;
     int nLimit = ToolStrategy_GetLimit();
     if (nCount >= 1 && nCount >= nLimit) {
-        ToolStrategy_Fail(nArg1, 0xc4a882d7, nArg2);
+        SetErrorEvent((void*)nArg1, 0xc4a882d7, nArg2 != 0);
         if (pnResult != 0)
             *pnResult = ToolStrategy_MakeResult(0x19);
         return false;
@@ -5253,9 +5249,8 @@ typedef void (il2c_gm0::*il2c_gp0)(unsigned int);
 struct il2c_vc1 {
     virtual void s0(int);
 };
-extern "C" unsigned char g_016dc798[];
-extern "C" unsigned char g_016e1bd4[];
-extern "C" unsigned char g_018c43e8[];
+class cRewardTierOwner; extern cRewardTierOwner* gSimUniverse;       // 0x016dc798
+int gToolKeyPlaceColony[3];                                           // 0x016e1bd4
 struct C_005c65e0 { int FUN_005c65e0(); };
 struct C_00885c90 { int FUN_00885c90(); };
 extern "C" int __cdecl FUN_00921580(...);
@@ -5286,7 +5281,7 @@ extern "C" int __cdecl FUN_01021090(...);
 extern "C" int __cdecl FUN_01021230(...);
 extern "C" int __cdecl FUN_010212a0(...);
 extern "C" void __cdecl FUN_01041d50(...);
-struct C_01067e60 { int FUN_01067e60(); };
+struct MinimapHost_s0106_7e60 { void* GetPanel(); };              // 0x01067e60
 
 // @ 0x01058c90
 extern "C" int __cdecl FUN_01058c90(int a4)
@@ -5441,18 +5436,18 @@ extern "C" int __cdecl FUN_01058c90(int a4)
             *(int*)((char*)(t1120) + 188) = (int)(t1118);
             *(int*)((char*)(t1120) + 192) = (int)(t1007);
         }
-        t1131 = (int)((C_00ff3bb0*)((int)((C_00a1ad60*)((int)FUN_01002bd0()))->FUN_00a1ad60()))->FUN_00ff3bb0((unsigned int)((int)g_016e1bd4));
+        t1131 = (int)((C_00ff3bb0*)((int)((C_00a1ad60*)((int)FUN_01002bd0()))->FUN_00a1ad60()))->FUN_00ff3bb0((unsigned int)((int)gToolKeyPlaceColony));
         if ((unsigned char)(t1131) != (unsigned char)0) {
             t1134 = (int)(v_l116);
             ((C_010050d0*)(t1134))->FUN_010050d0((unsigned int)((int)1));
         }
         t1138 = (int)FUN_010666a0();
         t1141 = (int)(t1138);
-        t1142 = (int)((C_01067e60*)(t1141))->FUN_01067e60();
+        t1142 = (int)((MinimapHost_s0106_7e60*)(t1141))->GetPanel();
         FUN_01041d50((unsigned int)(t1051), (unsigned int)(t1142));
         t1148 = (int)FUN_00b3d300();
         t1151 = (int)(t1148);
-        t1152 = (int)((C_00b21340*)(t1151))->FUN_00b21340((unsigned int)((int)&FUN_00cd7d10), (unsigned int)((int)&FUN_00d3d420), (unsigned int)((int)&FUN_00acdff0), (unsigned int)((int)&FUN_00b1e500), (unsigned int)((int)g_018c43e8));
+        t1152 = (int)((C_00b21340*)(t1151))->FUN_00b21340((unsigned int)((int)&FUN_00cd7d10), (unsigned int)((int)&FUN_00d3d420), (unsigned int)((int)&FUN_00acdff0), (unsigned int)((int)&FUN_00b1e500), (unsigned int)((int)g_cityNounTypeId));
         t1003 = (int)(t1152 + (int)4);
         t1156 = (int)(((int)(*(int*)((char*)(t1003) + 4))) - (int)*(int*)((char*)(t1003)));
         t1157 = (int)(t1156 & (int)(-4));
@@ -5470,7 +5465,7 @@ extern "C" int __cdecl FUN_01058c90(int a4)
             t1164 = (int)FUN_00b3d2a0();
             t1167 = (int)(t1164);
             t1168 = (int)((C_00885c90*)(t1167))->FUN_00885c90();
-            t1171 = (int)((int)(*(int*)g_016dc798));
+            t1171 = (int)((int)(int)gSimUniverse);
             t1172 = (float)(*(float*)((char*)(t1171) + 336));
             v_l104 = (int)(t1168);
             t1173 = (int)((int)0);
@@ -5565,7 +5560,7 @@ bool cSPPlaceColonyToolStrategy::StartTool(uint32_t nArg1, uint32_t nArg2, uint3
     if (cSPToolStrategy_s0105_8b60::StartTool(nArg1, nArg2, pnResult)) {
         cGameNounManager_s0105_8b60* pNounManager = NounManager_s0105_8b60();
         cGameDataList* pData = (cGameDataList*)pNounManager->GetGameDataVector(
-            0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, &gDataFilter);
+            0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, g_cityNounTypeId);
         int nCount = (int)(pData->mpEnd - pData->mpBegin);
         for (unsigned int i = 0; i < (unsigned int)nCount; ++i) {
             cGameObject* pObject = (cGameObject*)pData->mpBegin[i];
@@ -5584,13 +5579,13 @@ bool cSPPlaceColonyToolStrategy::StartTool(uint32_t nArg1, uint32_t nArg2, uint3
 }
 
 // @ 0x01059170
-void CreatePanicBubbleForTool(uint32_t nTool, float fX, float fY, float fZ)
+__declspec(noinline) void CreatePanicBubbleForTool(uint32_t nTool, float fX, float fY, float fZ)
 {
     if (ToolStrategy_GetRadius() <= 0.0f)
         return;
     cGameNounManager_s0105_8b60* pNounManager = NounManager_s0105_8b60();
     cGameDataList* pData = (cGameDataList*)pNounManager->GetGameDataVector(
-        0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, &gDataFilter);
+        0x00cd7d10, 0x00d3d420, 0x00acdff0, 0x00b1e500, g_cityNounTypeId);
     int nCount = (int)((char*)pData->mpEnd - (char*)pData->mpBegin) >> 2;
     for (int i = 0; i < nCount; ++i) {
         cGameObject* pObject = (cGameObject*)pData->mpBegin[i];
@@ -5628,7 +5623,7 @@ void CreatePanicBubbleForTool(uint32_t nTool, float fX, float fY, float fZ)
 
 namespace SP {
 // @ 0x010593e0
-bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int)
+__declspec(noinline) bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int)
 {
     if (!pTool || !pTool->mbEnabled)
         return true;
@@ -5818,7 +5813,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
 
 // @ 0x01059f20
 namespace SP {
-bool cSPDefaultBeamTool_s0105_93e0::StartTool(cSPToolStrategy_s0105_93e0* self, const Vector3_s0105_93e0& position, int flags)
+__declspec(noinline) bool cSPDefaultBeamTool_s0105_93e0::StartTool(cSPToolStrategy_s0105_93e0* self, const Vector3_s0105_93e0& position, int flags)
 {
     if (!StartTool_568b0(self, position, flags))
         return true;
@@ -5847,7 +5842,7 @@ bool cSPDefaultBeamTool_s0105_93e0::StartTool(cSPToolStrategy_s0105_93e0* self, 
 
 // @ 0x0105a050
 namespace SP {
-bool __stdcall DefaultAoEOnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0* position, int hitType, int)
+__declspec(noinline) bool __stdcall DefaultAoEOnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0* position, int hitType, int)
 {
     if (OnHitTool(pTool, *position, hitType, 0)) {
         if (pTool->Get02() > 0.0f) {
@@ -6140,7 +6135,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
         if (pSpatial) {
             void* pBuilding = pSpatial->Cast(0xce9f6639);
             if (pBuilding) {
-                bResult = ScanBuilding(pBuilding);
+                bResult = ScanBuilding((cSPCreatureBase*)pBuilding);
                 break;
             }
 
@@ -6148,7 +6143,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
             if (pPlanet) {
                 uint32_t nType = *(uint32_t*)((uint8_t*)pPlanet + 0x88);
                 if (nType == 0 || nType == 1 || nType == 2) {
-                    bResult = ScanAllSpecies((uint8_t*)pPlanet + 0x7c);
+                    bResult = ScanAllSpecies((cPlanet*)((uint8_t*)pPlanet + 0x7c));
                     break;
                 }
             }
@@ -6156,19 +6151,19 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
 
         void* pTribe = FUN_00ae6760(pSpatial);
         if (pTribe) {
-            bResult = ScanTribe(pTribe);
+            bResult = ScanTribe((cPlanet*)pTribe);
             break;
         }
 
         void* pBuilding2 = FUN_00b67720(pSpatial);
         if (pBuilding2) {
-            bResult = ScanSpecies(pBuilding2);
+            bResult = ScanSpecies((cPlanet*)pBuilding2);
             break;
         }
 
         void* pColony = FUN_00b67740(pSpatial);
         if (pColony) {
-            bResult = ScanColony(pColony);
+            bResult = ScanColony((cSPSimulatorSpaceGame*)pColony);
             break;
         }
 
@@ -6354,7 +6349,8 @@ struct Game_s0105_aa50 {
 };
 
 struct BeamToolX_s0105_aa50 {
-    bool Base(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2, int a3);  // 0x01059f20 (cSPDefaultBeamTool::StartTool, ret 0xc)
+    __forceinline bool Base(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2, int a3)  // 0x01059f20 (cSPDefaultBeamTool::StartTool, ret 0xc)
+    { return ((SP::cSPDefaultBeamTool_s0105_93e0*)this)->StartTool((SP::cSPToolStrategy_s0105_93e0*)self, *(const Vector3_s0105_93e0*)a2, a3); }
     bool StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2, int a3);
 };
 Game_s0105_aa50* GetSpaceGame_s0105_aa50();                   // 0x01002bd0
@@ -6366,13 +6362,10 @@ Nm_s0105_aa50* GetNounManager_s0105_aa50();                   // 0x00b3d300
 Planet_s0105_aa50* GetActivePlanet_s0105_aa50();              // 0x01021260
 Y_s0105_aa50* FindY_s0105_aa50(void* v);                      // 0x00c0c380
 Vec3_s0105_aa50* normalized_safe_s0105_aa50(Vec3_s0105_aa50* out, const Vec3_s0105_aa50* in);  // 0x00449c20
-Cargo_s0105_aa50* CastAnimal_s0105_aa50(void** p);            // 0x010536e0
-Cargo_s0105_aa50* CastPlant_s0105_aa50(void** p);             // 0x01053700
 Abducted_s0105_aa50* CastAbducted_s0105_aa50(void* i);        // 0x010536a0
 void* CastPlantUnk_s0105_aa50(Plant_s0105_aa50* p);           // 0x007fe970
 ProfSrc_s0105_aa50* GetSetting9_s0105_aa50();                 // 0x00401090 (no arguments)
 void Spawn_s0105_aa50(int pf, int type, int dirv, int x, int one, Vec3_s0105_aa50 pos, int z);  // 0x00c731a0
-extern int g_behId_s0105_aa50;                                // 0x016df2f4
 
 static inline void* TargetOf_s0105_aa50(Beam_s0105_aa50* b) { return b ? (char*)b + 0x11c : 0; }
 
@@ -6433,7 +6426,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                     if (y) {
                         y->Place(0, 0, 1, a2);
                         y->Apply(item->f20);
-                        Cargo_s0105_aa50* ac = CastAnimal_s0105_aa50((void**)&held);
+                        Cargo_s0105_aa50* ac = (Cargo_s0105_aa50*)CastToAnimalCargoInfo((IItemHolder*)&held);
                         if (ac) {
                             Profile_s0105_aa50* pr = GetSetting9_s0105_aa50()->GetProfile(((CargoA_s0105_aa50*)ac)->GetN());
                             if (pr) y->ApplyProfile(pr);
@@ -6443,7 +6436,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                         self->held.Assign(y);
                         GetBehaviorManager_s0105_aa50()->Register((char*)y + 0x58);
                         void* tgt = TargetOf_s0105_aa50(self->beam);
-                        Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                        Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(gAbductBehaviorId, 0, tgt, 0));
                         if (ab) {
                             ab->SetFlag(1);
                             ab->Attach((char*)y + 0x58);
@@ -6453,7 +6446,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
             } else if (bAnimal) {
                 M2_s0105_aa50* m2 = GetM2_s0105_aa50();
                 if (m2 && !self->held.ptrValue()) {
-                    Cargo_s0105_aa50* ac = CastAnimal_s0105_aa50((void**)&held);
+                    Cargo_s0105_aa50* ac = (Cargo_s0105_aa50*)CastToAnimalCargoInfo((IItemHolder*)&held);
                     if (ac) {
                         Profile_s0105_aa50* pr = GetSetting9_s0105_aa50()->GetProfile(((CargoA_s0105_aa50*)ac)->GetN());
                         if (pr) {
@@ -6464,7 +6457,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                                 self->held.Assign(w);
                                 *(uint32_t*)(w->extra + 0x5fc) |= 0x800000;
                                 void* tgt = TargetOf_s0105_aa50(self->beam);
-                                Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                                Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(gAbductBehaviorId, 0, tgt, 0));
                                 if (ab) {
                                     ab->SetFlag(1);
                                     ab->Attach((char*)w + 0x58);
@@ -6474,7 +6467,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                     }
                 }
             } else if (bPlant) {
-                Cargo_s0105_aa50* pc = CastPlant_s0105_aa50((void**)&held);
+                Cargo_s0105_aa50* pc = (Cargo_s0105_aa50*)CastToPlantCargoInfo((IItemHolder*)&held);
                 if (pc) {
                     Profile_s0105_aa50* pr = GetSetting9_s0105_aa50()->GetPlantProfile(((CargoA_s0105_aa50*)pc)->GetN());
                     if (pr) {
@@ -6485,7 +6478,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                         self->held.Assign(CastPlantUnk_s0105_aa50(pl));
                         GetBehaviorManager_s0105_aa50()->Register((char*)pl + 0x5e8);
                         void* tgt = TargetOf_s0105_aa50(self->beam);
-                        Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                        Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(gAbductBehaviorId, 0, tgt, 0));
                         if (ab) {
                             ab->SetFlag(1);
                             ab->Attach((char*)pl + 0x5e8);
@@ -6501,7 +6494,7 @@ bool BeamToolX_s0105_aa50::StartTool(Tool_s0105_aa50* self, Vec3_s0105_aa50* a2,
                     self->held.Assign(art);
                     GetBehaviorManager_s0105_aa50()->Register((char*)art + 0x5d0);
                     void* tgt = TargetOf_s0105_aa50(self->beam);
-                    Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(g_behId_s0105_aa50, 0, tgt, 0));
+                    Abducted_s0105_aa50* ab = CastAbducted_s0105_aa50(GetBehaviorManager_s0105_aa50()->Find(gAbductBehaviorId, 0, tgt, 0));
                     if (ab) {
                         ab->SetFlag(1);
                         ab->Attach((char*)art + 0x5d0);
@@ -6644,33 +6637,34 @@ CreatureEdit_s0105b350* AchievementsController_s0105b350();          // 0x006752
 TF_s0105b350* TerraformingMgr_s0105b350();                            // 0x00b3d390
 Pollinator_s0105b350* GetPollinator_s0105b350();                      // 0x0067cb30
 Vector3* RandomDirection3_s0105b350(Vector3* out);                    // 0x00b7e560
-extern Tok_s0105b350* g_spaceTokenTranslator_s0105b350;              // 0x016e0d08
-extern float g_relEventAmount_s0105b350;                              // 0x013ef568
-extern int g_keyZoo_s0105b350[3];                                     // 0x016e1e08
-extern int g_keyEradicate_s0105b350[3];                               // 0x016e1e14
-extern int g_keyEpicize_s0105b350[3];                                 // 0x016e1e20
-extern int g_keyCreatureEdit_s0105b350[3];                            // 0x016e1d9c
+struct TokenTranslator; extern TokenTranslator* g_pTokenTranslator;   // 0x016e0d08
+extern float g_013ef568;                                              // 0x013ef568
+int gToolKeyZoo[3];                                     // 0x016e1e08
+int gToolKeyEradicate[3];                                     // 0x016e1e14
+int gToolKeyEpicize[3];                                     // 0x016e1e20
+int gToolKeyCreatureEdit[3];                                     // 0x016e1d9c
 Empire* GetPlayerEmpire_s0105b350();                                  // 0x01021300
-void CreatePanicBubbleForTool_s0105b350(void* self, Vector3 pos);     // 0x01059170
+__forceinline void CreatePanicBubbleForTool_s0105b350(void* self, Vector3 pos)     // 0x01059170
+{ ((void (__cdecl*)(void*, Vector3))&CreatePanicBubbleForTool)(self, pos); }
 
 // @ 0x0105b350
 bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vector3* pos, int a3, TargetC_s0105b350* a4)
 {
     if (!OnHit(self, pos, a3, 0)) return false;
     int* k1 = (int*)self->GetKey();
-    if (k1[0] == g_keyZoo_s0105b350[0] && k1[1] == g_keyZoo_s0105b350[1] && k1[2] == g_keyZoo_s0105b350[2]) {
+    if (k1[0] == gToolKeyZoo[0] && k1[1] == gToolKeyZoo[1] && k1[2] == gToolKeyZoo[2]) {
         PlanetRecord_s0105b350* rec = (PlanetRecord_s0105b350*)GetActivePlanetRecord();
         rec->f2c |= 0x800;
         void* av = SpaceGameGet_s0105_aa50()->GetAvatar();
         if (av) ((Msg_s0105b350*)av)->Fff6380();
         MessageServer_s0105b350()->Slot18(0x490d429, 0, 0, 0);
-        g_spaceTokenTranslator_s0105b350->f0c = GetActivePlanetRecord();
+        ((Tok_s0105b350*)g_pTokenTranslator)->f0c = GetActivePlanetRecord();
         AchievementsController_s0105b350()->AutoTest(0xcfc6c8ee, 1);
         ((UFOSim_s0105b350*)GetUFOSimulator_s0105_93e0())->f18 = 0;
     }
     int* k2 = (int*)self->GetKey();
-    if (k2[0] == g_keyEradicate_s0105b350[0] && k2[1] == g_keyEradicate_s0105b350[1]
-        && k2[2] == g_keyEradicate_s0105b350[2] && a3 == 0) {
+    if (k2[0] == gToolKeyEradicate[0] && k2[1] == gToolKeyEradicate[1]
+        && k2[2] == gToolKeyEradicate[2] && a3 == 0) {
         if (a4) {
             Creature_s0105b350* cr = (Creature_s0105b350*)a4->SlotC(0xd0036e08);
             if (cr) {
@@ -6683,14 +6677,14 @@ bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vec
                 Empire* e = ((Planet*)GetActivePlanet())->F00c71e30();
                 if (e && e != GetPlayerEmpire_s0105b350()) {
                     ((RelationshipMgr_s0105b350*)SP::RelationshipManager())->RecordEvent(e->f84, (int)SP::GetPlayerEmpireID(),
-                                                       0x526e531, g_relEventAmount_s0105b350);
+                                                       0x526e531, g_013ef568);
                 }
             }
         }
     }
     int* k3 = (int*)self->GetKey();
-    if (k3[0] == g_keyEpicize_s0105b350[0] && k3[1] == g_keyEpicize_s0105b350[1]
-        && k3[2] == g_keyEpicize_s0105b350[2] && a3 == 0 && a4) {
+    if (k3[0] == gToolKeyEpicize[0] && k3[1] == gToolKeyEpicize[1]
+        && k3[2] == gToolKeyEpicize[2] && a3 == 0 && a4) {
         Creature_s0105b350* cr = (Creature_s0105b350*)a4->SlotC(0xd0036e08);
         if (cr) {
             Vector3 p = *cr->GetVec3();
@@ -6699,8 +6693,8 @@ bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vec
         }
     }
     int* k4 = (int*)self->GetKey();
-    if (k4[0] == g_keyCreatureEdit_s0105b350[0] && k4[1] == g_keyCreatureEdit_s0105b350[1]
-        && k4[2] == g_keyCreatureEdit_s0105b350[2]) {
+    if (k4[0] == gToolKeyCreatureEdit[0] && k4[1] == gToolKeyCreatureEdit[1]
+        && k4[2] == gToolKeyCreatureEdit[2]) {
         ((UFOSim_s0105b350*)GetUFOSimulator_s0105_93e0())->F00ffc0b0();
         ((UFOSim_s0105b350*)GetUFOSimulator_s0105_93e0())->f18 = 0;
         if (a3 == 0 && a4) {
@@ -6728,7 +6722,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vector3* pos, int
     if (!CanUseToolBase(self, pos, a3)) return false;
     Planet* pm = PlanetModel_s0105_aa50();
     if (pm && pm->Fb7e3e0(pos)) {
-        SetErrorEvent(self, 0xd7ff4c0b, a3);
+        SetErrorEvent(self, 0xd7ff4c0b, a3 != 0);
         return false;
     }
     Cursor* cur = (Cursor*)SP_GetGameTerrainCursor();
@@ -6747,7 +6741,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vector3* pos, int
         if (!e->Slot2c()) {
             int z = ((int)((::CColonyEntry_s00bd_9e30*)e)->GetCity());
             if (z && self->Slot64((void*)z)) {
-                SetErrorEvent(self, 0x147e3c98, a3);
+                SetErrorEvent(self, 0x147e3c98, a3 != 0);
                 obj->Slot1();
                 return false;
             }
@@ -6763,7 +6757,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vector3* pos, int
         Vector3* p = (Vector3*)(*it2)->sub.Slot2c();
         if ((pos->y - p->y) * (pos->y - p->y) + (pos->z - p->z) * (pos->z - p->z)
             + (pos->x - p->x) * (pos->x - p->x) <= 14400.0f) {
-            SetErrorEvent(self, 0x1458fe70, a3);
+            SetErrorEvent(self, 0x1458fe70, a3 != 0);
             obj->Slot1();
             return false;
         }
@@ -6773,7 +6767,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vector3* pos, int
             found = true;
         }
     }
-    if (!found) SetErrorEvent(self, 0xc18c8011, a3);
+    if (!found) SetErrorEvent(self, 0xc18c8011, a3 != 0);
     obj->Slot1();
     return found;
 }
@@ -6790,6 +6784,8 @@ bool cSPCityMarkerStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, const
     return false;
 }
 
+extern float g_01473c70;                                        // 0x01473c70
+
 // @ 0x0105ba00
 bool cSPPlaceObjectToolStrategy_s0105_b960::CanUseToolAtLocation(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3)
 {
@@ -6797,7 +6793,7 @@ bool cSPPlaceObjectToolStrategy_s0105_b960::CanUseToolAtLocation(cSpaceToolData_
         return false;
     cPlanetModel_s0105_b960* model = PlanetModel_s0105_b960();
     if (model && model->FUN_00b7e3e0(position)) {
-        FUN_010527f0(pTool, 0xcebd3c75, a3);
+        SetErrorEvent(pTool, 0xcebd3c75, a3 != 0);
         return false;
     }
 
@@ -6814,7 +6810,7 @@ bool cSPPlaceObjectToolStrategy_s0105_b960::CanUseToolAtLocation(cSpaceToolData_
         cSpaceCity* city = (cSpaceCity*)*it;
         float dist = Distance(*city->mLocation.GetPosition(), *obj->mLocation.GetPosition());
         if (dist < obj->mLocation.GetRadius() + city->mLocation.GetRadius()) {
-            FUN_010527f0(pTool, 0x9ad55101, a3);
+            SetErrorEvent(pTool, 0x9ad55101, a3 != 0);
             if (obj)
                 obj->Release();
             return false;
@@ -6828,8 +6824,8 @@ bool cSPPlaceObjectToolStrategy_s0105_b960::CanUseToolAtLocation(cSpaceToolData_
     for (cGameObject_s0105_b960** it = others->mpBegin; it != otherEnd; ++it) {
         cGameObject_s0105_b960* other = *it;
         float dist = Distance(*other->mLocation.GetPosition(), *obj->mLocation.GetPosition());
-        if (dist < obj->mLocation.GetRadius() + g_radius10) {
-            FUN_010527f0(pTool, 0x90ab2881, a3);
+        if (dist < obj->mLocation.GetRadius() + g_01473c70) {
+            SetErrorEvent(pTool, 0x90ab2881, a3 != 0);
             if (obj)
                 obj->Release();
             return false;
@@ -6865,7 +6861,7 @@ bool cSPArtilleryWeaponStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, 
 // @ 0x0105bd20
 bool cSPMindEraseToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, const Vector3& position, int a3, int a4)
 {
-    if (FUN_0105a050(pTool, position, a3, 0) && pTool->mpOwnerObject) {
+    if (SP::DefaultAoEOnHit((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0*)&position, a3, 0) && pTool->mpOwnerObject) {
         float height = pTool->Get02();
         cGameDataVector* cities = (cGameDataVector*)NounManager_s0105_b960()->GetGameDataVector(
             (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00acdff0, (void*)0x00b1e500,
