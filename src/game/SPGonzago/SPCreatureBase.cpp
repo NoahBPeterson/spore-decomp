@@ -1203,7 +1203,9 @@ struct Quat {
     float x, y, z, w;
 };
 struct PartData {
-    char  mPad000[0x138];
+    char  mPad000[0x10c];
+    Vec3f mRestCenter;              // +0x10c
+    char  mPad118[0x138 - 0x118];
     float mRadiusX;                 // +0x138
     float mRadiusY;                 // +0x13c
     float mRadiusZ;                 // +0x140
@@ -4100,7 +4102,9 @@ public:
     uint8_t  mb0xB67;            // +0xb67
     uint8_t  mPadB68[0xbbc - 0xb68];
     float    mf0xBBC;            // +0xbbc
-    uint8_t  mPadBC0[0xe70 - 0xbc0];
+    uint8_t  mPadBC0[0xe40 - 0xbc0];
+    cCurvePointVector mItemInventory;    // +0xe40
+    uint8_t  mPadE50[0xe70 - 0xe50];
     int      mn0xE70;            // +0xe70
     int      mn0xE74;            // +0xe74
     uint8_t  mPadE78[0xe80 - 0xe78];
@@ -4137,6 +4141,7 @@ public:
     void  FUN_00c0bc20Write(void* pStream);              // 0x00c0bc20  cSPCreatureBase::Write
 
     // ---- sliced members ----
+    void  FUN_00c21090();                                // 0x00c21090
     void  FUN_00c22210(int nAge);                        // 0x00c22210
     void  FUN_00c22240();                                // 0x00c22240
     void  FUN_00c222f0(cSpeciesProfile_s00c2_2010* pNew);           // 0x00c222f0
@@ -15661,6 +15666,72 @@ void cCreatureFactory::FUN_00c20210(void* enableArg, void* objectKey)
     FUN_00c201a0((char)enableArg, objectKey, objectKey);
 }
 
+static inline cCurvePoint* FindSlot(cCurvePoint* first, cCurvePoint* last, const int& index)
+{
+    while (first != last && first->mIndex != index)
+        ++first;
+    return first;
+}
+
+// @ 0x00c21090
+// Rebuilds the item inventory with one slot per grasper, or per mouth for a creature without graspers.
+void cSPCreatureBase_s00c2_2010::FUN_00c21090()
+{
+    ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c19940(false);
+
+    cCurvePointVector& inventory = mItemInventory;
+    cCurvePoint* begin = inventory.mpBegin;
+    cCurvePoint* end = inventory.mpEnd;
+    void* kept = FUN_00c0ff80(end, end, begin);
+    inventory.FUN_00c144b0(kept, inventory.mpEnd);
+    inventory.mpEnd -= end - begin;
+
+    if (mpSpeciesProfile == 0)
+        return;
+    const float graspers = mpSpeciesProfile->mf0590;
+    if (!(graspers > 0.0f || mpSpeciesProfile->mf0594 > 0.0f))
+        return;
+
+    uint32_t capability = 'psrg';
+    if (!(graspers > 0.0f))
+        capability = 'tuom';
+    cAnimatingCreature* anim = mp0xB54;
+    const UIntVector* parts;
+    if (graspers > 0.0f)
+        parts = (const UIntVector*)mpSpeciesProfile->FUN_004d9050(anim);
+    else
+        parts = (const UIntVector*)mpSpeciesProfile->FUN_004d9030(anim);
+    const uint32_t count = (uint32_t)(parts->mpEnd - parts->mpBegin);
+    inventory.FUN_00c19aa0(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        inventory.PushBackDefault();
+        cCurvePoint& slot = mItemInventory.mpEnd[-1];
+        slot.mIndex = (int)parts->mpBegin[i];
+        const PartData* part = (const PartData*)InstanceOf((SP::cAnimatingCreature*)mp0xB54)->mBonesBegin[slot.mIndex].mpStatic;
+        slot.mByte18 = (part->mRadiusZ + part->mRadiusY + part->mRadiusX) * 0.15f >= part->mRestCenter.x ? 1 : 0;
+    }
+
+    if (count > 1) {
+        cBodyPartQuery query;
+        query.mPad08 = 0;
+        query.mPad0c = 0;
+        query.mName = capability;
+        query.mRootOnly = 0x4000;
+        int found[255];
+        void* staticData = InstanceOf((SP::cAnimatingCreature*)mp0xB54)->static_data;
+        if (FUN_009b2340_s00c2_2010(found, 255, staticData, &query, 0, 0) == 1) {
+            // put the slot of the preferred part first
+            cCurvePoint* slot = inventory.mpBegin;
+            for (; slot != mItemInventory.mpEnd; ++slot) {
+                if (slot->mIndex == found[0])
+                    break;
+            }
+            if (slot != mItemInventory.mpEnd)
+                FUN_00c0fea0((int*)inventory.mpBegin, (int*)slot);
+        }
+    }
+}
+
 // @ 0x00c22010
 int cCombatant_s00c2_2010::FUN_00c22010()
 {
@@ -16745,7 +16816,6 @@ void cSPCreatureBase::FUN_00c213d0(int nElapsed)
 // @ 0x00c1a270  (source: match/slices/s00c1a270/s00c1a270.cpp)
 // @ 0x00c19e30  (source: match/slices/s00c19b60/s00c19b60.cpp)
 // @ 0x00c1e750  (source: match/slices/s00c1e750/s00c1e750.cpp)
-// @ 0x00c21090  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c21260  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c213d0  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c214a0  (source: match/slices/s00c21090/s00c21090.cpp)
