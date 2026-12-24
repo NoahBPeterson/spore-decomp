@@ -2993,14 +2993,18 @@ struct cProperty {
     unsigned short mType;                                       // +0x12
     int* GetInt();                                              // 0x0041e990
 };
-extern "C" void __cdecl Fn_00d3bc40(cEntry* pBegin, cEntry* pEnd, void* pContext); // 0x00d3bc40
+struct cEntryIdLess {
+    cEntryIdLess() {}
+    bool operator()(const cEntry& a, const cEntry& b) const { return a.mId < b.mId; }
+};
+void SortEntries(cEntry* pBegin, cEntry* pEnd, cEntryIdLess compare);   // 0x00d3bc40, eastl::sort
 static __forceinline void ImportIntProperty(cPropertyObject* pObj,
                                             unsigned int nPropId,
-                                            unsigned int nEntryId,
-                                            cProperty** ppProp)
+                                            unsigned int nEntryId)
 {
-    if (pObj->GetProperty(nPropId, ppProp) && (*ppProp)->mType == 9) {
-        int nValue = *(*ppProp)->GetInt();
+    cProperty* pProp;
+    if (pObj->GetProperty(nPropId, &pProp) && pProp->mType == 9) {
+        int nValue = *pProp->GetInt();
         cEntry* e = g_pEntries;
         while (e != g_pEntriesEnd && e->mId != nEntryId)
             ++e;
@@ -6888,17 +6892,16 @@ cIntVector* cIntVector::Assign(cIntVector* pOther)
 // @ 0x00d3ca90
 extern "C" void Fn_00d3ca90(cPropertyObject* pObj) throw(...)
 {
-    cProperty* pProp;
     if (pObj) {
-        ImportIntProperty(pObj, 0x816e292, 0x887c91bb, &pProp);
-        ImportIntProperty(pObj, 0xdda63aed, 0x9d62e363, &pProp);
-        ImportIntProperty(pObj, 0xc77a6c53, 0x91ca5e8c, &pProp);
-        ImportIntProperty(pObj, 0xda7e582a, 0xde8f240b, &pProp);
-        ImportIntProperty(pObj, 0xd0780e75, 0x228d8f36, &pProp);
-        ImportIntProperty(pObj, 0x261fa6b9, 0x7f466450, &pProp);
-        ImportIntProperty(pObj, 0x80b1e465, 0xa0325a4f, &pProp);
+        ImportIntProperty(pObj, 0x816e292, 0x887c91bb);
+        ImportIntProperty(pObj, 0xdda63aed, 0x9d62e363);
+        ImportIntProperty(pObj, 0xc77a6c53, 0x91ca5e8c);
+        ImportIntProperty(pObj, 0xda7e582a, 0xde8f240b);
+        ImportIntProperty(pObj, 0xd0780e75, 0x228d8f36);
+        ImportIntProperty(pObj, 0x261fa6b9, 0x7f466450);
+        ImportIntProperty(pObj, 0x80b1e465, 0xa0325a4f);
     }
-    Fn_00d3bc40(g_pEntries, g_pEntriesEnd, pProp);
+    SortEntries(g_pEntries, g_pEntriesEnd, cEntryIdLess());
 }
 
 // @ 0x00d3cd00

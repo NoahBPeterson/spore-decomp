@@ -99,3 +99,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CreatureModeCollisionCallback@@YAXPAUcCollisionEvent_s00d3a0d0@@@Z  00d3a450  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ??0cCreatureModeStrategyObject@@QAE@XZ  00d3b9b0  /O2 /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Load@cVarListSerializer_s00d2_dd20@@QAE_NI@Z  00d2e9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _Fn_00d3ca90  00d3ca90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
