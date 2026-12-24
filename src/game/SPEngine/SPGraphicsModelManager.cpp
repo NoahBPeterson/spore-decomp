@@ -19,6 +19,7 @@
 #include <float.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "SPGonzago/SPBlobShadow.h"
 #include "SP/cJob.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/ArgScript/cIParser.h"
@@ -46,12 +47,43 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct CtrlObj;
 struct cBBoxPOD;
 struct cTransformData;
+struct cDeformHandle;
+struct cRefCountedInterlocked;
+struct cTransformData;
+struct cSkinBinding;
+struct cIRefCount;
+struct cRefVecL;
 namespace SP {
 struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     int GetAnimationMoveToTimes(int, int*, char);  // 0x0073abb0
+    bool SetActive(int, int, bool, float, bool);  // 0x0073ac20
+    void Animate(float);  // 0x0073afb0
+    void MoveToTime(int, int, float);  // 0x0073b190
+    bool GetAnimationRange(int, int, float*, float*);  // 0x0073b6d0
+    int GetNumBones();  // 0x0073b7e0
+    void SetBoneTable(int, struct cMDBoneTransform const*);  // 0x0073b800
+    int GetBoneIDs(unsigned int*);  // 0x00740740
+    void SetWeight(int, int, float);  // 0x0073b530
+    void SetAnimationGroupTransform(int, ::cTransformData const&);  // 0x0073f4b0
+    ::cSkinBinding* SetBoneCallback(int, void*, void*, void*);  // 0x0073b840
+    int GetBoneTransforms(struct cMDBoneTransform*);  // 0x00740550
+    void ConstructFromGameModelResource(char*);  // 0x00742db0
+    int GetBoneParents(int*);  // 0x00743030
 }; }
 namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    void SetDynamicDraw(void*, bool);  // 0x0073b8e0
+    int GetPoseTransforms(struct cMDBoneTransform*, bool);  // 0x0073d6b0
+    bool PickLineWithHit(float const*, float const*, ::cTransformData*, float*);  // 0x0073e080
+    bool CreateBinding(unsigned int, ::cIRefCount**);  // 0x007407d0
+    bool GetBakedMeshes(::cTransformData*, ::cRefVecL*);  // 0x00743270
+    int Dispatch(int, int);  // 0x0073fd20
+    int GetArenaResource();  // 0x0073d160
+    int GetDeformationHandles(struct ::cDeformHandle*, int);  // 0x0073d1e0
+    void SetRegionMaterialInfo(int, struct ::cRefCountedInterlocked*);  // 0x00743150
+    bool UpdatePickMesh(float*);  // 0x007434b0
+    void* GetRegionMaterialInfo(int);  // 0x00741150
+    bool GetMeshes(void*);  // 0x0073eb90
     bool PickLine(float const*, float, cTransformData const*, bool);  // 0x0073f540
     bool IntersectsSphere(cBBoxPOD const*, cTransformData const*, bool);  // 0x0073f910
 }; }
@@ -74,6 +106,35 @@ void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 void pushShaderDataNull();  // 0x00777bf0
 void* translateTransform(void*, void*, void*);  // 0x006271a0
 void FUN_00777c10();  // 0x00777c10
+struct Transform;
+struct BoundingBox { void TransformBy(const Transform&); };  // 0x00409dd0
+struct RefPtr { void Release(); };  // 0x0073a820
+struct S_0073aba0 { int Count() const; };  // 0x0073aba0
+struct AutoRefVector { void Resize4F(unsigned int); };  // 0x004afc80
+struct FixedVec4 { void DoInsertValue(unsigned int*, const unsigned int&); };  // 0x006c1570
+struct S8 { void m4a0(int*, int*); };  // 0x006ec4a0
+extern "C" void FUN_00747340(int) throw(...);  // 0x00747340
+namespace port_00702500 { struct OwnedVector { ~OwnedVector(); }; }  // 0x00702500
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }  // 0x0069b1c0
+struct PickSrc {
+    unsigned short f0, f1; float a, b, c; int d; float rot[9];
+    void Accumulate(const PickSrc& xf);   // 0x0040ccb0
+};
+struct MapUU { unsigned int* operator_idx(const unsigned int*); };  // 0x00643a40
+namespace EA { namespace ResourceMan { class Manager; } namespace Swarm { class cIEffectsManager; } }
+namespace SP {
+class cTextureManager; class cIPropertyManager; class cIJobManager; class cPropertyList;
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+cTextureManager* TextureManager();  // 0x0067dd60
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cIJobManager* GetJobManager();  // 0x0068f4d0
+bool GetPropertyAsFloatArray(cPropertyList const*, unsigned int, int*, float**);  // 0x006a08b0
+bool LineIntersectsBox(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&, cSPBoundingBox const&, float*);  // 0x006989d0
+}
+extern "C" bool GetPropertyAsKey_006a1250(void*, unsigned int, void*);
+void* __fastcall VariantTypeTraits_Key_GetTPTR(EA::Variant*);  // 0x00454b10
+bool SegmentIntersectsSphere(cSPVector3 const&, cSPVector3 const&, cSPVector3 const&, float, float*);  // 0x00700c80
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new (moved out of the s00743b20 block by hand: rewrite.py drops it as a <new> duplicate)
 
@@ -133,19 +194,19 @@ struct Model {
     void*    mpField90;               // +0x90  (abs 0x98 in cMWModelInternal)
 };
 struct cModelInstance {
-    int  GetAnimationIDs();                              // 0x0073aba0
-    int  GetAnimIDs(uint32_t* dst, int g, int h);        // 0x0073abb0
-    int  GetNumBones();                                  // 0x0073b7e0
+    __forceinline int  GetAnimationIDs() { return ((S_0073aba0*)this)->Count(); }                              // 0x0073aba0
+    __forceinline int  GetAnimIDs(uint32_t* dst, int g, int h) { return ((SP::cModelAnimData*)this)->GetAnimationMoveToTimes((int)dst, (int*)g, (char)h); }        // 0x0073abb0
+    __forceinline int  GetNumBones() { return ((SP::cModelAnimData*)this)->GetNumBones(); }                                  // 0x0073b7e0
     int  GetPoseTransforms(void* dst, int original);     // 0x0073d6b0
-    int  GetBoneTransforms(void* dst);                   // 0x00740550
-    int  GetBoneIDs(void* dst);                          // 0x00740740
-    int  GetBoneParents(void* dst);                      // 0x00743030
-    bool GetAnimationRange(int a, float& d, int b, float& c);  // 0x0073b6d0
-    bool SetActive(int a, int b, bool c, float d, bool e);  // 0x0073ac20
-    void MoveToTime(int a, int b, float c);
-    void SetWeight(int a, int b, float c);
+    __forceinline int  GetBoneTransforms(void* dst) { return ((SP::cModelAnimData*)this)->GetBoneTransforms((SP::cMDBoneTransform*)dst); }                   // 0x00740550
+    __forceinline int  GetBoneIDs(void* dst) { return ((SP::cModelAnimData*)this)->GetBoneIDs((unsigned int*)dst); }                          // 0x00740740
+    __forceinline int  GetBoneParents(void* dst) { return ((SP::cModelAnimData*)this)->GetBoneParents((int*)dst); }                      // 0x00743030
+    __forceinline bool GetAnimationRange(int a, float& d, int b, float& c) { return ((SP::cModelAnimData*)this)->GetAnimationRange(a, (int)&d, (float*)b, &c); }  // 0x0073b6d0
+    __forceinline bool SetActive(int a, int b, bool c, float d, bool e) { return ((SP::cModelAnimData*)this)->SetActive(a, b, c, d, e); }  // 0x0073ac20
+    __forceinline void MoveToTime(int a, int b, float c) { ((SP::cModelAnimData*)this)->MoveToTime(a, b, c); }
+    __forceinline void SetWeight(int a, int b, float c) { ((SP::cModelAnimData*)this)->SetWeight(a, b, c); }
 };
-bool __cdecl LineClip(const void*, const void*, int, int);  // 0x006989d0
+__forceinline bool LineClip(const void* a, const void* b, int c, int d) { return SP::LineIntersectsBox(*(const Vector3*)a, *(const Vector3*)b, *(const cSPBoundingBox*)c, (float*)d); }  // 0x006989d0
 struct cSPMatrix3_s0074_3b20 { float m[9]; };
 struct cSPTransform_s0074_3b20 {
     uint16_t   mFlags;         // +0x00
@@ -167,7 +228,7 @@ struct cMWModelInternal : intrusive_node, Model {
     char    pad_cc[0x138 - 0xcc];
     uint32_t mFlags138;               // +0x138
 };
-struct cLoadQueue_s0074_3b20 { void StallUntilLoaded(uint32_t); };
+struct cLoadQueue_s0074_3b20 { void StallUntilLoaded(struct SpUIntVector*); };
 struct cModelWorld;
 struct IModelWorld {
     virtual int   AddRef();                              // +0x00
@@ -273,7 +334,7 @@ struct EffectInner {
 struct Prop {
     char pad[0x12];
     uint16_t mType;                 // +0x12
-    float* GetFloat();
+    __forceinline float* GetFloat() { return ((EA::Variant*)this)->GetFloat(); }
 };
 struct PropHolder {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
@@ -293,7 +354,7 @@ void* __cdecl EA_New(unsigned, const char*, int, int, const char*, int);
 void  __cdecl EA_Free(void*);       // 0x00f47380
 void  __cdecl MemMove(void*, const void*, unsigned); // 0x13cc480 msvcr90!memmove
 int   __cdecl VecDoInsertValue();   // 0x011e0744
-void  __cdecl PropertyGetFloatArray(void*, const char*, void*, void*); // 0x006a08b0
+__forceinline void PropertyGetFloatArray(void* list, const char* key, void* count, void* out) { SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list, (unsigned int)key, (int*)count, (float**)out); } // 0x006a08b0
 bool  __cdecl RuntimeModelBuilder_GetRuntimeMeshes(cModelInstance_s0074_4ad0*, int, int, int, int); // 0x007763b0
 struct Model_s0074_4ad0 {
     void*    mpWorld;                 // +0x00
@@ -303,24 +364,24 @@ struct Model_s0074_4ad0 {
     char     pad44[0x94 - 0x44];      // +0x44
 };
 struct cModelInstance_s0074_4ad0 {
-    void SetBoneTable(int a, int b);  // 0x0073b800 (cModelInstance::SetBoneTable)
-    void SetBoneCallback(int a, int b, int c, int d);  // 0x0073b840 (cModelInstance::SetBoneCallback)
-    void SetAnimationGroupTransform(int a, int b);  // 0x0073f4b0 (cModelInstance::SetAnimationGroupTransform)
-    int  GetRegionMaterialInfo(int region);  // 0x00741150 (cModelInstance::GetRegionMaterialInfo)
-    void SetDynamicDraw(void* a, bool b);  // 0x0073b8e0 (cModelInstance::SetDynamicDraw)
-    int  GetDeformationHandles(void* a, void* b);  // 0x0073d1e0 (cModelInstance::GetDeformationHandles)
-    int  GetArenaResource();  // 0x0073d160 (cModelInstance::GetArenaResource)
-    bool SelectMesh(int a, int b);
-    bool UpdatePickMesh(float* box);  // 0x007434b0 (cModelInstance::UpdatePickMesh)
-    bool PickLineWithHit(const float* a, const float* b, void* xf, float* out);  // 0x0073e080 (cModelInstance::PickLineWithHit)
+    __forceinline void SetBoneTable(int a, int b) { ((SP::cModelAnimData*)this)->SetBoneTable(a, (const SP::cMDBoneTransform*)b); }  // 0x0073b800 (cModelInstance::SetBoneTable)
+    __forceinline void SetBoneCallback(int a, int b, int c, int d) { ((SP::cModelAnimData*)this)->SetBoneCallback(a, (void*)b, (void*)c, (void*)d); }  // 0x0073b840 (cModelInstance::SetBoneCallback)
+    __forceinline void SetAnimationGroupTransform(int a, int b) { ((SP::cModelAnimData*)this)->SetAnimationGroupTransform(a, *(const ::cTransformData*)b); }  // 0x0073f4b0 (cModelInstance::SetAnimationGroupTransform)
+    __forceinline int  GetRegionMaterialInfo(int region) { return (int)((SP::cModelInstanceRetail*)this)->GetRegionMaterialInfo(region); }  // 0x00741150 (cModelInstance::GetRegionMaterialInfo)
+    __forceinline void SetDynamicDraw(void* a, bool b) { ((SP::cModelInstanceRetail*)this)->SetDynamicDraw(a, b); }  // 0x0073b8e0 (cModelInstance::SetDynamicDraw)
+    __forceinline int  GetDeformationHandles(void* a, void* b) { return ((SP::cModelInstanceRetail*)this)->GetDeformationHandles((cDeformHandle*)a, (int)b); }  // 0x0073d1e0 (cModelInstance::GetDeformationHandles)
+    __forceinline int  GetArenaResource() { return ((SP::cModelInstanceRetail*)this)->GetArenaResource(); }  // 0x0073d160 (cModelInstance::GetArenaResource)
+    __forceinline bool SelectMesh(int a, int b) { return ((SP::cModelInstanceRetail*)this)->CreateBinding((unsigned int)a, (::cIRefCount**)b); }
+    __forceinline bool UpdatePickMesh(float* box) { return ((SP::cModelInstanceRetail*)this)->UpdatePickMesh(box); }  // 0x007434b0 (cModelInstance::UpdatePickMesh)
+    __forceinline bool PickLineWithHit(const float* a, const float* b, void* xf, float* out) { return ((SP::cModelInstanceRetail*)this)->PickLineWithHit(a, b, (::cTransformData*)xf, out); }  // 0x0073e080 (cModelInstance::PickLineWithHit)
     cModelInstance_s0074_4ad0* Init();
     void SetFlags(int a, int b);
     void Method742cf0(void* a);
-    void ConstructFromGameModelResource(void* a);  // 0x00742db0 (cModelInstance::ConstructFromGameModelResource)
-    int  GetAnimationIDs();  // 0x0073aba0 (cModelInstance::GetAnimationIDs)
-    bool SetActive(int a, int b, int c, float d, int e);  // 0x0073ac20 (cModelInstance::SetActive)
-    void MoveToTime(int a, int b, float c);  // 0x0073b190 (cModelInstance::MoveToTime)
-    void SetWeight(int a, int b, float c);  // 0x0073b530 (cModelInstance::SetWeight)
+    __forceinline void ConstructFromGameModelResource(void* a) { ((SP::cModelAnimData*)this)->ConstructFromGameModelResource((char*)a); }  // 0x00742db0 (cModelInstance::ConstructFromGameModelResource)
+    __forceinline int  GetAnimationIDs() { return ((S_0073aba0*)this)->Count(); }  // 0x0073aba0 (cModelInstance::GetAnimationIDs)
+    __forceinline bool SetActive(int a, int b, int c, float d, int e) { return ((SP::cModelAnimData*)this)->SetActive(a, b, c != 0, d, e != 0); }  // 0x0073ac20 (cModelInstance::SetActive)
+    __forceinline void MoveToTime(int a, int b, float c) { ((SP::cModelAnimData*)this)->MoveToTime(a, b, c); }  // 0x0073b190 (cModelInstance::MoveToTime)
+    __forceinline void SetWeight(int a, int b, float c) { ((SP::cModelAnimData*)this)->SetWeight(a, b, c); }  // 0x0073b530 (cModelInstance::SetWeight)
 };
 struct cMWModelInternal_s0074_4ad0 : intrusive_node, Model_s0074_4ad0 {
     void*    mpField9c;               // abs +0x9c
@@ -432,7 +493,7 @@ struct cSPTransform_s0074_5ac0;
 struct cSPBoundingBox_s0074_5ac0 {
     Vector3 mMin;   // +0x00
     Vector3 mMax;   // +0x0c
-    void Transform(const cSPTransform_s0074_5ac0& xf);   // 0x00409dd0
+    __forceinline void Transform(const cSPTransform_s0074_5ac0& xf) { ((::BoundingBox*)this)->TransformBy(*(const ::Transform*)&xf); }   // 0x00409dd0
     void CopyFrom(const void* src);                      // 0x00511140
 };
 struct cSPTransform_s0074_5ac0 {
@@ -441,14 +502,15 @@ struct cSPTransform_s0074_5ac0 {
     Vector3 mTranslation;                 // +0x04
     float mScale;                      // +0x10
     float mRotation[9];                // +0x14
-    void AssignFrom(const cSPTransform_s0074_5ac0* src); // 0x00537dc0
+    __forceinline void AssignFrom(const cSPTransform_s0074_5ac0* src) { ((cSPTransform*)this)->operator=(*(const cSPTransform*)src); } // 0x00537dc0
 };
 // Thiscall-only callees (MSVC rejects __thiscall on free functions).
 struct Matrix33 {
-    void Assign(const void* src);              // 0x0041cb40
+    __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); }              // 0x0041cb40
 };
 struct VertexCtx {
     int TestClip2(float const*, float);   // 0x006ffbd0
+    void SubClip(float);                  // 0x006ffa80
 };
 struct FrustumCull {
     int TestSphere(const void* box, const void* p, unsigned flags); // 0x00700120
@@ -470,11 +532,11 @@ extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc, g_f140d674;
 extern float g_m162ec4c;                                             // 0x0162ec4c
 // retail's Matrix33 / cSPTransform assignments are thiscall (this in ecx, source popped by the callee)
 struct Matrix3Raw {
-    void Assign(const void* src);   // 0x0041cb40
+    __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); }   // 0x0041cb40
 };
 static __forceinline void Matrix3_Assign(void* dst, const void* src) { ((Matrix3Raw*)dst)->Assign(src); }
 struct SPTransformRaw {
-    void Assign(const void* src);   // 0x00537dc0
+    __forceinline void Assign(const void* src) { ((cSPTransform*)this)->operator=(*(const cSPTransform*)src); }   // 0x00537dc0
 };
 static __forceinline void cSPTransform_Assign(void* dst, const void* src) { ((SPTransformRaw*)dst)->Assign(src); }
 void BoundingBox_TransformBy(cSPBoundingBox_s0074_5ac0* box, const cSPTransform_s0074_5ac0* xf); // 0x00409dd0
@@ -544,8 +606,8 @@ struct CullModel {
     cSPBoundingBox_s0074_5ac0 mBox;    // +0x78
     unsigned char pad90[0x94 - 0x90];
 };
-struct SlotObj { void F(int idx, void* info); };
-struct ObjD8 { void G(void* info); };
+struct SlotObj { __forceinline void F(int idx, void* info) { ((SP::cModelInstanceRetail*)this)->SetRegionMaterialInfo(idx, (cRefCountedInterlocked*)info); } };
+struct ObjD8 { __forceinline void G(void* info) { ((ThreadedRef*)this)->Assign((BlobShadowThreadedObject*)info); } };
 struct MWInternal {
     unsigned char pad0[0x9c];
     SlotObj* mSlots[4];      // +0x9c
@@ -631,7 +693,7 @@ struct CModelWorld {
 struct VViewer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
                  virtual void v8(); };
-struct Mat3 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
+struct Mat3 { float m[9]; __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } };   // 0x0041cb40
 struct Rec48 {
     int a, b, c;      // +0 +4 +8
     short d;          // +0xc
@@ -649,8 +711,6 @@ struct Stub00747270 { void F(); };
 
 // ---- hand-kept items of s00747920 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
 struct FKP;
-void  FUN_00745e00(void* first, int top, int size, int pos, FKP value, uint32_t cmp);  // adjust_heap (greater)
-void  FUN_00745e80(void* first, int top, int size, int pos, FKP value, uint32_t cmp);  // adjust_heap (less)
 static inline void RelObj(RCObj* o)
 {
     if (o && --o->mRefCount == 0) {
@@ -684,6 +744,8 @@ typedef bool (__cdecl* OccluderCmp)(const Occluder&, const Occluder&);
 void AdjustHeapOccluder(Occluder* first, int top, int size, int pos, Occluder value, OccluderCmp cmp);
 struct Occluder4 { float a, b, c, d, e, f; };
 struct FKP { float x, y; };  // passed by value as a plain 8-byte copy
+void  FUN_00745e00(void* first, int top, int size, int pos, FKP value, uint32_t cmp);  // adjust_heap (greater)
+void FUN_00745e80(void* first, int top, int size, int pos, FKP value, uint32_t cmp);  // adjust_heap (less)
 struct CmpGt { bool operator()(const FKP& a, const FKP& b) const { return a.y > b.y; } };
 struct CmpLt { bool operator()(const FKP& a, const FKP& b) const { return a.y < b.y; } };
 // 0x3c-byte POD element: dword key, two words, then 13 floats (+8..+0x38)
@@ -731,11 +793,11 @@ struct cSPBoundingBox_s0074_8800 {
     Vector3 mMin; Vector3 mMax;
     cSPBoundingBox_s0074_8800() {}
     cSPBoundingBox_s0074_8800(const cSPBoundingBox_s0074_8800& o);           // 0x00511140
-    void Transform(const void* xf);                                          // 0x00409dd0
-    bool Intersects(const cSPBoundingBox_s0074_8800& o) const;               // 0x00490330
+    __forceinline void Transform(const void* xf) { ((::BoundingBox*)this)->TransformBy(*(const ::Transform*)xf); }                                          // 0x00409dd0
+    __forceinline bool Intersects(const cSPBoundingBox_s0074_8800& o) const { return ((const cSPBoundingBox*)this)->Intersects(*(const cSPBoundingBox*)&o); }               // 0x00490330
 };
 struct cModelInstanceQ {
-    bool PickLineWithHit(const void* a, const void* b, const void* xf, void* out);     // 0x0073e080
+    __forceinline bool PickLineWithHit(const void* a, const void* b, const void* xf, void* out) { return ((SP::cModelInstanceRetail*)this)->PickLineWithHit((const float*)a, (const float*)b, (::cTransformData*)xf, (float*)out); }     // 0x0073e080
 };
 static __forceinline int cModelInstance_IntersectsSphere(void* inst, const float* pos, const void* xf, bool b)
 {
@@ -816,9 +878,9 @@ struct QNode {
     unsigned char mXf[0x38];             // 0xe4
 };
 struct QCollection {
-    int Query(int a, int b, float f, int cap, QNode** out);   // 0x00702860
+    __forceinline int Query(int a, int b, float f, int cap, QNode** out) { return ((SP::cHierGrid*)this)->LineQuery(*(const cSPVector3*)a, *(const cSPVector3*)b, f, cap, (void**)out); }   // 0x00702860
 };
-bool FUN_00700c80(int a, int b, Vector3* pos, float radius, float* outDist);
+__forceinline bool FUN_00700c80(int a, int b, Vector3* pos, float radius, float* outDist) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)pos, radius, (float*)outDist); }
 bool FUN_00744050(int a, int b, QXform* xf, float* box, float* outDist);
 __forceinline void ConsiderModel(QNode* m, int a, int b, QueryArg* q, float& best, QNode*& bestM)
 {
@@ -881,7 +943,7 @@ struct cSPTransform_s0074_9370 {
     unsigned short mFlags; unsigned short mModificationCount;
     Vector3 mTranslation; float mScale; float mRotation[9];
 };
-int   FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out);
+__forceinline bool FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)p, r, (float*)out); }
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
 static __forceinline int cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b)
 {
@@ -915,7 +977,7 @@ struct FilterArg {
 };
 struct Matrix3_s0074_9370 {
     float m[9];
-    Matrix3_s0074_9370(const Matrix3_s0074_9370& src);                         // 0x0041cb40
+    __forceinline Matrix3_s0074_9370(const Matrix3_s0074_9370& src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&src); }                         // 0x0041cb40
 };
 extern const Matrix3_s0074_9370 kIdentityRot_s0074_9370;                       // 0x0162ec4c
 struct ZeroVec3_s0074_9370 : Vector3 {
@@ -967,10 +1029,10 @@ struct CMWNode_s0074_9370 {
 };
 #pragma pack(pop)
 struct SpatialIndex_s0074_9370 {
-    int Query(const float* a, const float* b, float r, int maxCount, CMWNode_s0074_9370** out);   // 0x00702860
+    __forceinline int Query(const float* a, const float* b, float r, int maxCount, CMWNode_s0074_9370** out) { return ((SP::cHierGrid*)this)->LineQuery(*(const cSPVector3*)a, *(const cSPVector3*)b, r, maxCount, (void**)out); }   // 0x00702860
 };
-void* __cdecl translateXform_s0074_9370(void* out, const Xf_s0074_9370* a, const Xf_s0074_9370* b);   // 0x006271a0
-bool  __cdecl SegmentSphere_s0074_9370(const float* a, const float* b, const float* center, float radius, float* t);   // 0x00700c80
+__forceinline void* __cdecl translateXform_s0074_9370(void* out, const Xf_s0074_9370* a, const Xf_s0074_9370* b) { return (void*)translateTransform((void*)out, (void*)a, (void*)b); }   // 0x006271a0
+__forceinline bool  __cdecl SegmentSphere_s0074_9370(const float* a, const float* b, const float* center, float radius, float* t) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)center, radius, (float*)t); }   // 0x00700c80
 bool  __cdecl SegmentBox_s0074_9370(const float* a, const float* b, const Xf_s0074_9370* xf, const float* box, float* t);  // 0x00744050
 struct cModelWorld_s0074_9370 {
     uint8_t pad000[0x118];
@@ -1001,8 +1063,8 @@ struct cSPTransform_s0074_a290 {
 };
 extern cSPTransform_s0074_a290 translateTransform(const void* xform, const void* src);
 struct cModelInstance_s0074_a290 {
-    bool BuildBaked(cSPTransform_s0074_a290* t, void* arg);   // FUN_00743270
-    bool GetMeshesX(void* arg);       // FUN_0073eb90
+    __forceinline bool BuildBaked(cSPTransform_s0074_a290* t, void* arg) { return ((SP::cModelInstanceRetail*)this)->GetBakedMeshes((::cTransformData*)t, (::cRefVecL*)arg); }   // FUN_00743270
+    __forceinline bool GetMeshesX(void* arg) { return ((SP::cModelInstanceRetail*)this)->GetMeshes(arg); }       // FUN_0073eb90
 };
 namespace SP {
 struct cModelWorld_s0074_a290 {
@@ -1052,11 +1114,11 @@ struct cModelWorld_s0074_b170 {
 namespace SP {
 struct cLoadingModel_s0074_b170 {  // 0x50 bytes
     uint32_t pad[0x14];
-    ~cLoadingModel_s0074_b170();
+    __forceinline ~cLoadingModel_s0074_b170();
 };
 }
 namespace SP {
-struct LoadDeque { ~LoadDeque(); };
+struct LoadDeque { __forceinline ~LoadDeque(); };
 }
 namespace SP {
 struct cLoadQueue {
@@ -1104,7 +1166,7 @@ struct Property {
     uint16_t mnFlags;       // +0x10
     uint16_t mnType;        // +0x12
 
-    float* GetFloat();      // 0x0041ea70
+    __forceinline float* GetFloat() { return ((EA::Variant*)this)->GetFloat(); }      // 0x0041ea70
     BBoxf* GetBBox();       // 0x005f2320
     __forceinline void* Items()
     {
@@ -1141,9 +1203,9 @@ struct IPropList {
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
     virtual bool Get(uint32_t id, Property** out);       // +0x24
 };
-bool __cdecl GetPropertyAsFloatArray(IPropList* pl, uint32_t id, int* count, float** arr);   // 0x006a08b0
+__forceinline bool GetPropertyAsFloatArray(IPropList* pl, uint32_t id, int* count, float** arr) { return SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pl, id, count, arr); }   // 0x006a08b0
 struct BBoxMember : BBoxf {
-    void TransformBy(XForm* t);             // 0x00409dd0 (cSPBoundingBox::Transform)
+    __forceinline void TransformBy(XForm* t) { ((::BoundingBox*)this)->TransformBy(*(const ::Transform*)t); }             // 0x00409dd0 (cSPBoundingBox::Transform)
 };
 struct ModelRec {                               // model record passed to UpdateFromPropList
     char pad0[0xc];
@@ -1395,7 +1457,7 @@ typedef bool (__cdecl *OccCmp)(const cOccluder_s0074_c260&, const cOccluder_s007
 struct ModelKey { uint32_t inst, type, group; };
 struct PropListW { bool GetDescription(uint32_t hash); };
 extern PropListW* g_appProps_s0074_c260;   // 0x15fd918
-bool __cdecl GetPropertyAsKey(void* props, uint32_t id, ModelKey* out);   // 0x6a1250
+__forceinline bool GetPropertyAsKey(void* props, uint32_t id, ModelKey* out) { return GetPropertyAsKey_006a1250(props, id, out); }   // 0x6a1250
 #define V(n) virtual void v##n();
 struct ResMgrW {
     V(0) V(1) V(2)
@@ -1407,15 +1469,15 @@ struct ResMgrW {
     V(15) V(16) V(17) V(18) V(19) V(20) V(21)
     virtual int Error58(ModelKey* key);                                                    // 0x58
 };
-ResMgrW* __cdecl GetResMgrW();    // 0x67dcd0
-ResMgrW* __cdecl GetResMgrW2();   // 0x67dd60
+__forceinline ResMgrW* GetResMgrW() { return (ResMgrW*)SP::ResourceManager(); }    // 0x67dcd0
+__forceinline ResMgrW* GetResMgrW2() { return (ResMgrW*)SP::TextureManager(); }   // 0x67dd60
 struct TmpVec {
     uint32_t* b; uint32_t* e; void* owner; uint32_t pad[3]; uint32_t prefix; uint32_t buf[32];
     TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
 };
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
 extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn) throw(...);   // 0x7141e0
-void __fastcall DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e); // 0x70f520
+__forceinline void DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e) { ((VecBase*)v)->DestroyRange((void**)b, (void**)e); } // 0x70f520
 struct LoadReq {
     uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
     ~LoadReq() { if (model) model->Release(); }
@@ -1440,12 +1502,12 @@ struct cModelWorld_s0074_c260 {
 
 struct JobW { char pad[0x20]; RefCounted* res; };
 struct cJobW {
-    void Wait();        // 0x6926b0
-    void GetStatus();   // 0x690120
-    void Run6913c0(struct JobW* j);              // 0x6913c0
-    bool Continuation(void* fn, void* arg);      // 0x68f9f0
+    __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }        // 0x6926b0
+    __forceinline void GetStatus() { ((SP::cJob*)this)->Release(); }   // 0x690120
+    __forceinline void Run6913c0(struct JobW* j) { ((SP::cJob*)this)->AddWeakDependency((SP::cJob*)j); }              // 0x6913c0
+    __forceinline bool Continuation(void* fn, void* arg) { return ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, arg); }      // 0x68f9f0
 };
-struct ResListW { void Fill(TmpVec* out, void* fn); };   // 0x73bd60 (thiscall on the resource)
+struct ResListW { void Collect(void*, void*); __forceinline void Fill(TmpVec* out, void* fn) { Collect(out, fn); } };   // 0x73bd60 (thiscall on the resource)
 struct PropOwner { char pad[0x10]; uint32_t flags; };
 extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags) throw(...);
 struct LoadJob {
@@ -1483,7 +1545,8 @@ inline E14::E14(const E14& x)
         new (v) E14V(*(const E14V*)x.v);
 }
 E14* __cdecl copy_backward14(E14* first, E14* last, E14* dest);          // 0x745f40
-E14* __cdecl uninit_copy14(E14* first, E14* last, E14* dest);            // 0x745bb0
+extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest) throw(...);
+__forceinline E14* uninit_copy14(E14* first, E14* last, E14* dest) { return (E14*)Copy20_00745bb0((E20*)first, (E20*)last, (E20*)dest); }   // 0x745bb0
 void* __cdecl operator_new_dbg(unsigned size, const char* name, int a, int b, const char* file, int line);
 struct VecE14 {
     E14* mBegin; E14* mEnd; E14* mCap;
@@ -1544,7 +1607,7 @@ virtual void pv9();
 virtual void pv10();
   virtual bool GetPropertyList(uint32_t id, uint32_t group, IRefObj** out);   // +0x2c
 };
-IPropMgr* __cdecl PropertyManager();                                          // 0x0067de30
+__forceinline IPropMgr* PropertyManager() { return (IPropMgr*)SP::PropertyManager(); }                                          // 0x0067de30
 struct cCookie {
   virtual void* DeletingDtor(int flags);
   int mRefCount;
@@ -1554,7 +1617,7 @@ struct cCookie {
   float mScale;          // +0xc0
   char padc4[0xcc - 0xc4];
   uint8_t mFlagCC;       // +0xcc
-  bool UpdatePickMesh(float* box);   // 0x007434b0
+  __forceinline bool UpdatePickMesh(float* box) { return ((SP::cModelInstanceRetail*)this)->UpdatePickMesh(box); }   // 0x007434b0
   bool QueryAllocator(void** a, void** b, void** c, void** d, void** e, void** f, void** g);   // 0x0073b980
 };
 struct CookieRef {
@@ -1575,7 +1638,7 @@ struct CookieRef {
 struct cB4Obj {
   uint32_t first;
   char pad[0x18 - 4];
-  void* FUN_007454f0();           // 0x007454f0
+  __forceinline void* FUN_007454f0() { return ((AutoRef*)this)->Release(); }   // 0x007454f0
 };
 struct cModelWorld_s0074_d4b0;
 #pragma pack(push, 4)   // retail puts the 64-bit mask at +0x4c
@@ -1658,7 +1721,7 @@ struct cGlobalA { char pad[0x3c]; cAppProps* sub; };
 extern cGlobalA* g_015fd918;    // 0x015fd918 (SP::sAppProperties)
 bool __cdecl CreateModelInstance(uint32_t a, uint32_t b, CookieRef* out, uint32_t lod);   // 0x00754ba0 SP::CreateModelInstance
 uint32_t __cdecl FUN_007453d0(void* a, cCookie* c, uint32_t flags);                        // 0x007453d0
-struct cModelWorldQuery { int FUN_00702860(const float* p0, const float* p1, float radius, int max, cModelNode** out); };  // 0x00702860
+struct cModelWorldQuery { __forceinline int FUN_00702860(const float* p0, const float* p1, float radius, int max, cModelNode** out) { return ((SP::cHierGrid*)this)->LineQuery(*(const cSPVector3*)p0, *(const cSPVector3*)p1, radius, max, (void**)out); } };  // 0x00702860
 struct cModelWorld_s0074_d4b0 {
   char pad0[0x1e];
   uint8_t mbFallback;                  // +0x1e
@@ -1699,7 +1762,7 @@ struct IntVec {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     int size() const { return (int)(mpEnd - mpBegin); }
     int& operator[](int i) { return mpBegin[i]; }
-    void DoInsertValue(int* pos, const int& v);   // 0x006ec4a0 (eastl::vector<int>::DoInsertValue, grow path)
+    __forceinline void DoInsertValue(int* pos, const int& v) { ((S8*)this)->m4a0(pos, (int*)&v); }   // 0x006ec4a0 (eastl::vector<int>::DoInsertValue, grow path)
     void push_back(const int& x)
     {
         if (mpEnd < mpCapacity) {
@@ -1720,7 +1783,7 @@ struct ModelVec {                              // eastl::vector<cMWModelInternal
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
-    void DoInsertValue(void** position, void* const& value);   // 0x006c1570
+    __forceinline void DoInsertValue(void** position, void* const& value) { ((FixedVec4*)this)->DoInsertValue((unsigned int*)position, *(const unsigned int*)&value); }   // 0x006c1570
     void erase(void** first, void** last)
     {
         memcpy(first, last, (char*)mpEnd - (char*)last);
@@ -1746,10 +1809,10 @@ struct HierGrid {
     void** mGridsBegin;                        // +0x24 (retail grid at world+0x118)
     void** mGridsEnd;
     char pad1[0x78 - 0x2c];
-    int QuerySphere(const void* center, const void* radius, int max, Node** out);   // 0x007027e0
-    int QueryFrustum(const void* frustum, int max, Node** out);                      // 0x007026d0
-    int QueryShape(float f, const void* p, int max, Node** out);                     // 0x00702760
-    int QueryRay(const void* start, const void* end, float radius, int max, Node** out);  // 0x00702860
+    __forceinline int QuerySphere(const void* center, const void* radius, int max, Node** out) { return ((SP::cHierGrid*)this)->BoxRangeQuery(*(const cSPVector3*)center, *(const cSPVector3*)radius, max, (void**)out); }   // 0x007027e0
+    __forceinline int QueryFrustum(const void* frustum, int max, Node** out) { return ((SP::cHierGrid*)this)->FrustumQuery(*(SP::cFrustumCull*)frustum, max, (void**)out); }                      // 0x007026d0
+    __forceinline int QueryShape(float f, const void* p, int max, Node** out) { return ((SP::cHierGrid*)this)->SphereRangeQuery(f, *(const cSPVector3*)p, max, (void**)out); }                     // 0x00702760
+    __forceinline int QueryRay(const void* start, const void* end, float radius, int max, Node** out) { return ((SP::cHierGrid*)this)->LineQuery(*(const cSPVector3*)start, *(const cSPVector3*)end, radius, max, (void**)out); }  // 0x00702860
 };
 bool __cdecl FilterModelSphere(Node* item, const void* sphere, void* ctx);    // 0x00748800 (anonymous ns)
 bool __cdecl FilterModelFrustum(Node* item, const void* frustum, void* ctx);  // 0x007460b0 (anonymous ns)
@@ -1992,12 +2055,12 @@ struct ModelItem : Node {             // cMWModelInternal (intrusive list node f
     char pad5[0xac - 0xa0];
     LODData* mpLOD2;                  // +0xac
 };
-bool __cdecl RaySphereHit(const cSPVector3* start, const cSPVector3* end, const cSPVector3* center, float radius, float* pDist);  // 0x00700c80
+__forceinline bool __cdecl RaySphereHit(const cSPVector3* start, const cSPVector3* end, const cSPVector3* center, float radius, float* pDist) { return SegmentIntersectsSphere(*(const cSPVector3*)start, *(const cSPVector3*)end, *(const cSPVector3*)center, radius, (float*)pDist); }  // 0x00700c80
 bool __cdecl RayModelLOD(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, const float* bounds, const Matrix33_s0074_e2b0* basis,
                          ModelItem* item, int variant, float* pDist, float radius);   // 0x00748ad0
 bool __cdecl RayBox(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, float x0, float y0, float z0, float x1, float y1, float z1,
                     float* pDist, float radius);                                      // 0x007442c0
-Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const cSPVector3* dir, const cSPVector3* up);         // 0x0069b1c0
+__forceinline Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const cSPVector3* dir, const cSPVector3* up) { return (Matrix33_s0074_e2b0*)SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::Vector3Template<float, 0>*)dir, *(const rw::math::fpu::Vector3Template<float, 0>*)up); }         // 0x0069b1c0
 // ---- items of slice s0074e2b0 end
 
 // ---- items of slice s0074f200 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2049,8 +2112,12 @@ struct cOccluder_s0074_f200 {
 };
 typedef bool(__cdecl* OccluderCompare)(const cOccluder_s0074_f200&, const cOccluder_s0074_f200&);
 void quick_sort_impl(cOccluder_s0074_f200* first, cOccluder_s0074_f200* last, int kDepthLimit, OccluderCompare compare);   // 0x0074d190
-void insertion_sort(cOccluder_s0074_f200* first, cOccluder_s0074_f200* last, OccluderCompare compare);                       // 0x007459c0
-void insertion_sort_unguarded(cOccluder_s0074_f200* first, cOccluder_s0074_f200* last, OccluderCompare compare);             // 0x00745ac0
+struct ModelSortRec;
+void InsertionSort_7459c0(ModelSortRec* first, ModelSortRec* last, bool (__cdecl* compare)(const ModelSortRec&, const ModelSortRec&));
+__forceinline void insertion_sort(cOccluder_s0074_f200* first, cOccluder_s0074_f200* last, OccluderCompare compare) { InsertionSort_7459c0((ModelSortRec*)first, (ModelSortRec*)last, (bool (__cdecl*)(const ModelSortRec&, const ModelSortRec&))compare); }
+struct ModelSortRec;
+void Sort24(ModelSortRec* first, ModelSortRec* last, bool (__cdecl* compare)(const ModelSortRec&, const ModelSortRec&));
+__forceinline void insertion_sort_unguarded(cOccluder_s0074_f200* first, cOccluder_s0074_f200* last, OccluderCompare compare) { Sort24((ModelSortRec*)first, (ModelSortRec*)last, (bool (__cdecl*)(const ModelSortRec&, const ModelSortRec&))compare); }
 template <typename Size>
 inline Size Log2(Size n)
 {
@@ -2064,9 +2131,11 @@ struct Elem1C {
     Elem1C(const Elem1C& o);                 // 0x00743b60
     Elem1C& operator=(const Elem1C& o);      // 0x00747190
 };
-Elem1C* ext_copy_range(Elem1C* first, Elem1C* last, Elem1C* dest);        // 0x00743d90 (returns end of dest)
+extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...);
+__forceinline Elem1C* ext_copy_range(Elem1C* first, Elem1C* last, Elem1C* dest) { return (Elem1C*)UninitCopy_00743d90((const Elem28*)first, (const Elem28*)last, (Elem28*)dest); }        // 0x00743d90 (returns end of dest)
 void ext_copy_range_tail(Elem1C* first, Elem1C* last, Elem1C* dest);      // 0x00745f00
-Elem1C* ext_copy_backward(Elem1C* first, Elem1C* last, Elem1C* dest);     // 0x00748470
+extern "C" struct RCElemV_748470* FUN_00748470(struct RCElemV_748470* first, struct RCElemV_748470* last, struct RCElemV_748470* dst) throw(...);
+__forceinline Elem1C* ext_copy_backward(Elem1C* first, Elem1C* last, Elem1C* dest) { return (Elem1C*)FUN_00748470((RCElemV_748470*)first, (RCElemV_748470*)last, (RCElemV_748470*)dest); }     // 0x00748470
 static __forceinline Elem1C* uninit_move1C(Elem1C* first, Elem1C* last, Elem1C* dest)
 {
     Elem1C* const result = ext_copy_range(first, last, dest);
@@ -2098,7 +2167,8 @@ struct ModelInfo {
         return *this;
     }
 };
-ModelInfo* ext_mi_copy(ModelInfo* first, ModelInfo* last, ModelInfo* dest);                                              // 0x00748170
+extern "C" struct ModelInfoElem* FUN_00748170(struct ModelInfoElem* first, struct ModelInfoElem* last, struct ModelInfoElem* dst) throw(...);
+__forceinline ModelInfo* ext_mi_copy(ModelInfo* first, ModelInfo* last, ModelInfo* dest) { return (ModelInfo*)FUN_00748170((ModelInfoElem*)first, (ModelInfoElem*)last, (ModelInfoElem*)dest); }   // 0x00748170
 void ext_mi_fill_n(ModelInfo* dest, uint32_t n, const ModelInfo* value, uint32_t nAgain);                                // 0x00747c90
 void ext_mi_copy_ex(ModelInfo** pResult, ModelInfo* first, ModelInfo* last, ModelInfo* dest, ModelInfo* firstAgain);     // 0x00747b70
 ModelInfo* ext_mi_copy_backward(ModelInfo* first, ModelInfo* last, ModelInfo* dest);                                     // 0x007484f0
@@ -2113,7 +2183,7 @@ struct VecModelInfo {
 struct ShaderRef {              // intrusive ref (refcount at +4, deleting dtor in slot 0)
     void* vtbl;
     int mnRefCount;
-    int DrawBatch(void* arg, uint32_t drawArg);   // 0x0073fd20
+    __forceinline int DrawBatch(void* arg, uint32_t drawArg) { return ((SP::cModelInstanceRetail*)this)->Dispatch((int)arg, (int)drawArg); }   // 0x0073fd20
 };
 struct ShaderRefPtr {
     ShaderRef* mp;
@@ -2175,7 +2245,7 @@ struct cModelWorld_s0074_f200 {
     int mnDrawnOpaque;       // +0x8a4
     int mnDrawnAlpha;        // +0x8a8
     int mnDrawnTotal;        // +0x8ac
-    void SetViewport(uint8_t* pVariant);       // 0x00745140 (thiscall on the world)
+    __forceinline void SetViewport(uint8_t* pVariant) { ((cModelWorld_s0074_4ad0*)this)->FillColor((int*)pVariant); }       // 0x00745140 (thiscall on the world)
     void DrawLayer(bool bAlpha, DrawList* pList, uint32_t flags, void* pArg, Camera* pCamera);
 };
 static inline bool Differs(const Float4& a, const Float4& b)
@@ -2231,7 +2301,7 @@ struct SlotTree {
 };
 struct SlotIndexTree {
     uint32_t mpad;
-    uint32_t& operator[](const uint32_t& key);                       // 0x00643a40 (map<uint,uint>::operator[])
+    __forceinline uint32_t& operator[](const uint32_t& key) { return *((MapUU*)this)->operator_idx(&key); }                       // 0x00643a40 (map<uint,uint>::operator[])
 };
 struct SlotAllocator {
     char pad0[0x28];
@@ -2247,15 +2317,15 @@ struct IJobManager {
     virtual void Lock();                               // slot 8 (0x20)
     virtual void Unlock();                             // slot 9 (0x24)
 };
-IJobManager* GetJobManager();                          // 0x0068f4d0
+__forceinline IJobManager* GetJobManager() { return (IJobManager*)SP::GetJobManager(); }                          // 0x0068f4d0
 struct cJob {
     void (*mpCallback)(void*);                         // +0x00
     void* mpCallbackData;                              // +0x04
     char pad08[0x10];
     uint32_t mFlags;                                   // +0x18
-    void SetDependency(cJob* pOther);                  // 0x00691380 (this = dependent)
-    void Start();                                      // 0x006909b0
-    void Release();                                    // 0x00690120
+    __forceinline void SetDependency(cJob* pOther) { ((SP::cJob*)this)->AddDependency((SP::cJob*)pOther); }                  // 0x00691380 (this = dependent)
+    __forceinline void Start() { ((SP::cJob*)this)->Resume(); }                                      // 0x006909b0
+    __forceinline void Release() { ((SP::cJob*)this)->Release(); }                                    // 0x00690120
     void SetCallback(void (*f)(void*), void* data) { mpCallback = f; mpCallbackData = data; }
 };
 struct cJobRef {
@@ -2282,7 +2352,7 @@ struct cFeedbackJobs {
     cJobRef mJobC;                                     // +0x30
     char pad34[0x4c - 0x34];
     uint32_t mbActive;                                 // +0x4c
-    void Assign(void** pSource);                       // 0x00747190
+    __forceinline void Assign(void** pSource) { ((Stub00747190*)this)->F((int*)pSource); }                       // 0x00747190
     bool Start(void** pSource);
 };
 void JobCallback(void*);                               // 0x0074d080
@@ -2347,7 +2417,7 @@ struct cSPTransform {                                   // 0x38 bytes
     float    mScale;                                    // +0x10
     Matrix3  mRotation;                                 // +0x14
     cSPTransform& operator=(const cSPTransform& o);     // 0x00537dc0
-    void Accumulate(const cSPTransform* other);         // 0x0040ccb0
+    __forceinline void Accumulate(const cSPTransform* other) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)other); }         // 0x0040ccb0
 };
 }
 namespace SP {
@@ -2505,13 +2575,13 @@ int __cdecl FUN_00745660(cOccluderSlot* first, cOccluderSlot* last, uint32_t fra
 }
 namespace SP {
 struct cFrustumCull_s0075_07e0 {
-    void FUN_006ffa80(float f);                         // 0x006ffa80
+    __forceinline void FUN_006ffa80(float f) { ((VertexCtx*)this)->SubClip(f); }                         // 0x006ffa80
     uint8_t TestSphere(const Vector3* center, float radius);   // 0x006ffbd0 (bit 0x40: outside)
 };
 }
 namespace SP {
 struct cHierGrid_s0075_07e0 {
-    int FrustumQuery(cFrustumCull_s0075_07e0* cull, int maxCount, cMWModelInternal_s0075_07e0** out);   // 0x007026d0
+    __forceinline int FrustumQuery(cFrustumCull_s0075_07e0* cull, int maxCount, cMWModelInternal_s0075_07e0** out) { return ((SP::cHierGrid*)this)->FrustumQuery(*(SP::cFrustumCull*)cull, maxCount, (void**)out); }   // 0x007026d0
 };
 }
 namespace SP {
@@ -2700,9 +2770,9 @@ struct AutoRefSlot {
     void* p;
     void* Release();   // 0x007454f0
 };
-extern "C" uint32_t* __fastcall VariantTypeTraits_Key_GetTPTR_00454b10(void* variantData);
+__forceinline uint32_t* VariantTypeTraits_Key_GetTPTR_00454b10(void* variantData) { return (uint32_t*)VariantTypeTraits_Key_GetTPTR((EA::Variant*)variantData); }
 struct SlotObj_s0074_5ac0 { void F(int idx, void* handle); };
-struct ObjD8_s0074_5ac0 { void G(void* info); };
+struct ObjD8_s0074_5ac0 { __forceinline void G(void* info) { ((ThreadedRef*)this)->Assign((BlobShadowThreadedObject*)info); } };
 struct MWInternal_s0074_5ac0 {
     unsigned char pad0[0x9c];
     SlotObj_s0074_5ac0* mSlots[4];      // +0x9c
@@ -2755,7 +2825,7 @@ void DrawRecord_CtorProto(void* owner);
 struct cSPTransform_s0074_7920 {
     unsigned short mFlags; unsigned short mModificationCount;
     Vector3 mTranslation; float mScale; float mRotation[9];
-    void FUN_004ff6d0(Vector3* p);   // 0x004ff6d0 BackTransformPoint
+    __forceinline void FUN_004ff6d0(Vector3* p) { ((cSPTransform*)this)->BackTransformPoint(*(cSPVector3*)p); }   // 0x004ff6d0 BackTransformPoint
 };
 void* operator_new(uint32_t n, const char* name, int a, int b, const char* file, int line);
 struct CullModel_s0074_7920 {
@@ -2782,10 +2852,6 @@ struct CullModel_s0074_7920 {
 // ---- items of slice s00747920 end
 
 // ---- items of slice s00748800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PickSrc {
-    unsigned short f0, f1; float a, b, c; int d; float rot[9];
-    void Accumulate(const void* xf);   // 0x0040ccb0
-};
 // ---- items of slice s00748800 end
 
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2794,11 +2860,11 @@ extern char g_162ec4c[];
 extern "C" void __cdecl FUN_006a0c30(void* list, unsigned key, int* count, void* out) throw(...);  // 0x6a0c30
 extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
 extern bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags); // 0x754ba0
-extern void __cdecl Sub7340(void* obj);                              // 0x747340
+__forceinline extern void __cdecl Sub7340(void* obj) { FUN_00747340((int)obj); }                              // 0x747340
 extern "C" float __cdecl sqrtf(float);
-extern "C" void* __cdecl EffectsManager();     // 0x67ddd0
+__forceinline void* EffectsManager() { return SP::EffectsManager(); }     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
-extern bool __cdecl PropGetFloats(void* list, unsigned key, int* count, void* out);   // 0x6a08b0
+__forceinline bool PropGetFloats(void* list, unsigned key, int* count, void* out) { return SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list, key, count, (float**)out); }   // 0x6a08b0
 extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* list, unsigned key, int* count, void* out) throw(...);     // 0x6a0990
 extern "C" void* __cdecl memset(void*, int, unsigned);
 static __forceinline void ReleaseSlot(void** slot)
@@ -2821,18 +2887,18 @@ struct cSPTransform_s0074_a290_s0074_a290 {
     float    fc;
     float    f10;
     float    m[9];        // +0x14
-    void operator=(const cSPTransform_s0074_a290_s0074_a290& o);   // 0x537dc0
-    void Compose(const cSPTransform_s0074_a290_s0074_a290* o);   // ComposeTransforms 0x40ccb0
+    __forceinline void operator=(const cSPTransform_s0074_a290_s0074_a290& o) { ((cSPTransform*)this)->operator=(*(const cSPTransform*)&o); }   // 0x537dc0
+    __forceinline void Compose(const cSPTransform_s0074_a290_s0074_a290* o) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)o); }   // ComposeTransforms 0x40ccb0
 };
 // 0x6271a0 writes the transform into *result and returns result; callers use the returned pointer directly
-extern cSPTransform_s0074_a290_s0074_a290* translateTransform_s0074_a290(cSPTransform_s0074_a290_s0074_a290* result, const void* xform, const void* src);   // 0x6271a0
+__forceinline cSPTransform_s0074_a290_s0074_a290* translateTransform_s0074_a290(cSPTransform_s0074_a290_s0074_a290* result, const void* xform, const void* src) { return (cSPTransform_s0074_a290_s0074_a290*)translateTransform((void*)result, (void*)xform, (void*)src); }   // 0x6271a0
 struct Matrix3_s0074_a290 {
     float m[9];
-    void Assign(const void* src);   // 0x41cb40
+    __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); }   // 0x41cb40
 };
 struct cModelInstance_s0074_a290_s0074_a290 {
-    bool BuildBaked(cSPTransform_s0074_a290_s0074_a290* t, void* arg);   // FUN_00743270
-    bool GetMeshesX(void* arg);       // FUN_0073eb90
+    __forceinline bool BuildBaked(cSPTransform_s0074_a290_s0074_a290* t, void* arg) { return ((SP::cModelInstanceRetail*)this)->GetBakedMeshes((::cTransformData*)t, (::cRefVecL*)arg); }   // FUN_00743270
+    __forceinline bool GetMeshesX(void* arg) { return ((SP::cModelInstanceRetail*)this)->GetMeshes(arg); }       // FUN_0073eb90
 };
 namespace SP {
 class cModelWorld_s0074_a290_s0074_a290 { public:
@@ -2851,6 +2917,8 @@ class cModelWorld_s0074_a290_s0074_a290 { public:
     void AddAttachments(char* model);                    // 0074ac80 0x0074ac80
 };  // namespace SP
 }
+__forceinline void cModelWorld_s0074_c260::Load74a920(RefCounted* model, ModelEntry* entry, int idx) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->SubA920(model, entry, (uint32_t)idx); }  // 0x0074a920
+__forceinline void SP::cModelWorld_s0074_b170::AddAttachments(ListNode_s0074_b170* n) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)n); }  // 0x0074ac80
 struct EffRec {
     uint32_t id;       // +0x00
     uint32_t id2;      // +0x04
@@ -2861,10 +2929,10 @@ struct EffRec {
 typedef void (__cdecl *Sub9510Fn)(void*, unsigned, void*, unsigned);   // 0x6b9510
 typedef void (__cdecl *VecCopyFn)(void*, const void*, unsigned);       // 0x11e0744
 struct PropKey { uint32_t id; uint32_t id2; int idx; };             // 0xc bytes
-extern bool __cdecl GetPropertyAsKey(void* list, unsigned key, PropKey* out);   // 0x6a1250
+__forceinline bool GetPropertyAsKey(void* list, unsigned key, PropKey* out) { return GetPropertyAsKey_006a1250(list, key, out); }   // 0x6a1250
 struct cSPBoundingBox_s0074_a290 {
     float w[6];
-    void TransformBy(const void* xf);   // 0x409dd0
+    __forceinline void TransformBy(const void* xf) { ((::BoundingBox*)this)->TransformBy(*(const ::Transform*)xf); }   // 0x409dd0
 };
 struct IRel { virtual void v0(); virtual void Release(); };
 struct Rec48_s0074_a290 {
@@ -2892,7 +2960,7 @@ struct Vec1c {
     T1c* end;      // +0x18
     char pad2[4];
     T1c* cap;      // +0x20
-    void Grow(const T1c* v);       // @ 0x747980 reallocate/grow path
+    __forceinline void Grow(const T1c* v);       // @ 0x747980 reallocate/grow path
     void DoInsert(const T1c* v);
 };
 struct ListLink {                    // intrusive list head / node link (8 bytes)
@@ -2941,7 +3009,7 @@ struct ChunkIterator {
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
 };
 ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key);   // 0x00745560
-struct Stub747190 { void* F(int*); };                                         // 0x00747190
+struct Stub747190 { __forceinline void* F(int* src) { return ((Stub00747190*)this)->F(src); } };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
     ChunkIterator mBegin;                              // +0x28c
@@ -2972,7 +3040,7 @@ struct Model47Mw {
 extern "C" void  SortWithCmp_mw(void* range, void* cmp);  // 0x0073bd60 (stable-sort the collected range)
 extern "C" void  FinishBackgroundLoad_mw(void* self, void* entry);  // 0x00751560
 extern "C" int   FlagsNotBit0(void* a, void* b) throw(...);                            // 0x00743910
-extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
+__forceinline void* AllocIntro_mw() { return SP::TextureManager(); }                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
 extern "C" void __stdcall eh_vec_ctor_cw(void* p, unsigned sz, int n,
                                    void* ctor, void* dtor);                // 0x011e0b85
@@ -2991,7 +3059,7 @@ extern float g_f1537b10, g_f1537b14, g_f1537b18, g_f1537b1c;
 void __cdecl operator_delete__(void* p) throw();   // 0x00f47380 (CRT operator delete)
 struct cSPTransform_s0075_3270 {
     uint32_t m[12];
-    cSPTransform_s0075_3270& operator=(const cSPTransform_s0075_3270& o);
+    __forceinline cSPTransform_s0075_3270& operator=(const cSPTransform_s0075_3270& o) { ((cSPTransform*)this)->operator=(*(const cSPTransform*)&o); return *this; }
 };
 struct FixedAllocatorBase_00926650 { bool AddCore(void* core, unsigned n); };   // 0x00926650
 FixedAllocatorBase_00926650 g_fixedAlloc_162ed28;                        // 0x0162ed28
@@ -3016,9 +3084,9 @@ struct MwModel_mw {
   void      AddRefOrDestroy();
 };
 struct cJob_mw {
-  void AddRef();     // 0x0068f950
-  void Wait();       // 0x006926b0
-  void GetStatus();  // 0x00690120 (Release is used here in practice)
+  __forceinline void AddRef() { ((SP::cJob*)this)->AddRef(); }     // 0x0068f950
+  __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }       // 0x006926b0
+  __forceinline void GetStatus() { ((SP::cJob*)this)->Release(); }  // 0x00690120 (Release is used here in practice)
   void Release();    // 0x00690120
 };
 struct LoadEntry_mw {
@@ -3052,7 +3120,7 @@ struct cMWGroupInternal_00753580 {
   MWGroupFixedVecStorage mVec;           // +0x4c
   __declspec(noinline) ~cMWGroupInternal_00753580();
 };
-struct Matrix3_41cb40 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
+struct Matrix3_41cb40 { float m[9]; __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } };   // 0x0041cb40
 struct ArrayHolder_7535d0 { void* mArray; void Init(int count); };     // 0x007535d0
 extern float g_f162eb0c; extern "C" float g_f162eb10; extern "C" float g_f162eb14; extern float g_f1485720;  // 0x0162eb14
 extern char  g_m162ec4c_s0075_3270[];
@@ -3364,7 +3432,7 @@ template <> void eastl::insertion_sort_simple<cDrawModelInfo*, cAlphaSortLessCom
 
 
 // @ 0x00743d90
-extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...)
+__declspec(noinline) extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...)
 {
     for (; first != last; ++first, ++dst)
         new (dst) Elem28(*first);
@@ -3643,7 +3711,7 @@ void cModelWorld::StallUntilLoaded2(Model* model, uint32_t a)
     cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
     cLoadQueue_s0074_3b20* q = (cLoadQueue_s0074_3b20*)m->mpField9c;
     if (q)
-        q->StallUntilLoaded(a);
+        q->StallUntilLoaded((SpUIntVector*)a);
 }
 
 // @ 0x00744790
@@ -4078,7 +4146,7 @@ SP::cArenaResource * SP::cModelWorld::HACK_GetArenaResource(SP::cMWModel * model
 }
 
 // @ 0x00745140
-void cModelWorld_s0074_4ad0::FillColor(int* out)
+__declspec(noinline) void cModelWorld_s0074_4ad0::FillColor(int* out)
 {
     float x, y, z, w;
     switch (*out) {
@@ -4163,7 +4231,7 @@ extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw
 }
 
 // @ 0x007454f0
-AutoRef* AutoRef::Release()
+__declspec(noinline) AutoRef* AutoRef::Release()
 {
     RefObj* p = mp;
     if (p) {
@@ -4449,7 +4517,7 @@ void D4060::ctor(uint count)
 }
 
 // @ 0x007459c0
-void InsertionSort_7459c0(ModelSortRec* first, ModelSortRec* last, ModelSortCmp compare)
+__declspec(noinline) void InsertionSort_7459c0(ModelSortRec* first, ModelSortRec* last, ModelSortCmp compare)
 {
     // eastl::insertion_sort
     if (first != last) {
@@ -4466,7 +4534,7 @@ void InsertionSort_7459c0(ModelSortRec* first, ModelSortRec* last, ModelSortCmp 
 
 // six floats with a memberwise copy ctor (the value copy is movss) and the implicit dword assignment
 // @ 0x00745ac0
-void Sort24(ModelSortRec* first, ModelSortRec* last, bool (__cdecl* compare)(const ModelSortRec&, const ModelSortRec&))
+__declspec(noinline) void Sort24(ModelSortRec* first, ModelSortRec* last, bool (__cdecl* compare)(const ModelSortRec&, const ModelSortRec&))
 {
     // eastl::insertion_sort_simple (unguarded)
     for (ModelSortRec* current = first; current != last; ++current) {
@@ -4497,7 +4565,7 @@ struct E20Copy_s0074_5bb0 {
             new (&v) Vec4_s0074_5bb0(o.v);
     }
 };
-extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest) throw(...)
+__declspec(noinline) extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest) throw(...)
 {
     for (; first != last; first += 1, dest += 1)
         new (dest) E20Copy_s0074_5bb0(*(const E20Copy_s0074_5bb0*)first);
@@ -4648,7 +4716,7 @@ extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int p
 }
 
 // @ 0x00745f90
-void Matrix3Assign_0041cb40(void* dst, const void* src); // 0x0041cb40
+__forceinline void Matrix3Assign_0041cb40(void* dst, const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)dst)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } // 0x0041cb40
 DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
 {
     self->mOwner = owner;
@@ -4732,7 +4800,7 @@ bool FilterModelFrustum(CullModel* model, void* culler, FrustumFilterArg* arg)
     if (b != 0 && model->mBox.mMin.x <= model->mBox.mMax.x) {
         cSPBoundingBox_s0074_5ac0 box;
         box.CopyFrom(&model->mBox);
-        box.Transform(local);
+        ((::BoundingBox*)&box)->TransformBy(*(const ::Transform*)&local);
         if (((FrustumCull*)culler)->TestSphere(&box, &box.mMax, 0x200) & 0x40)
             return 1;
     }
@@ -4790,7 +4858,7 @@ void __fastcall FUN_007462b0(void* self, int unused, void* handle, MaterialCommi
     if (!instance)
         instance = model->instance;
     if (instance) {
-        instance->Reset(0);
+        ((SP::cModelInstanceRetail*)instance)->UpdatePickMesh(0);
         MaterialCommitOwner*& owner = info->owner;
         MaterialCommitOwner* old = owner;
         if (old) {
@@ -4910,7 +4978,7 @@ void SP::cModelWorld::GetHull(SP::cMWModel* modelIn, SP::cMWHull* hull)
     if (!instance)
         instance = model->mModelInstance[0];
     if (instance) {
-        instance->UpdatePickMesh(0);
+        ((SP::cModelInstanceRetail*)instance)->UpdatePickMesh(0);
         instance->GetHullInfo(&hull->mVertStride, &hull->mTriStride, &hull->mVertCount, &hull->mTriCount,
                               &hull->mVertArray, &hull->mTriArray, hull->mResource.AsPPTypeParam());
     }
@@ -5286,7 +5354,7 @@ struct Entry_s0074_7190 {
     int m8, mC, m10, m14, m18;
 };
 // @ 0x00747190
-void* Stub00747190::F(int* src)
+__declspec(noinline) void* Stub00747190::F(int* src)
 {
     Entry_s0074_7190* d = (Entry_s0074_7190*)this;
     const Entry_s0074_7190* s = (const Entry_s0074_7190*)src;
@@ -5322,7 +5390,7 @@ struct LoadingList_007471f0 {
 struct LoadingInstance_007471f0 {
   void* mp;
   LoadingInstance_007471f0();               // 0x00743b50
-  ~LoadingInstance_007471f0();              // 0x0073a820
+  __forceinline ~LoadingInstance_007471f0() { ((RefPtr*)this)->Release(); }              // 0x0073a820
 };
 struct cLoadingModel_007471f0 {
   LoadingHead_007471f0 mHead;               // +0x00
@@ -5385,7 +5453,7 @@ struct SharedModelRef_00747270 {
 };
 struct InstanceRef_00747270 {
     void* mpObject;
-    ~InstanceRef_00747270();   // 0x0073a820
+    __forceinline ~InstanceRef_00747270() { ((RefPtr*)this)->Release(); }   // 0x0073a820
 };
 struct LoadingModel_00747270 {
     int mnState;                  // +0x00
@@ -5399,13 +5467,14 @@ struct LoadingModel_00747270 {
     InstanceRef_00747270 mInstances[6];  // +0x34
     ~LoadingModel_00747270();
 };
+__forceinline SP::cLoadingModel_s0074_b170::~cLoadingModel_s0074_b170() { ((LoadingModel_00747270*)this)->~LoadingModel_00747270(); }  // 0x00747270
 // @ 0x00747270
 LoadingModel_00747270::~LoadingModel_00747270()
 {
 }
 
 // @ 0x00747340
-extern "C" void FUN_00747340(int param_1) throw(...)
+__declspec(noinline) extern "C" void FUN_00747340(int param_1) throw(...)
 {
     unsigned char* b = (unsigned char*)param_1;
     int count = 0, data = 0;
@@ -5517,6 +5586,7 @@ struct LoadQueueDequeStorageView {
 struct LoadQueueDequeDtorView : LoadQueueDequeStorageView {
     ~LoadQueueDequeDtorView();
 };
+__forceinline SP::LoadDeque::~LoadDeque() { ((LoadQueueDequeDtorView*)this)->~LoadQueueDequeDtorView(); }  // 0x00747720
 
 // @ 0x00747720
 LoadQueueDequeDtorView::~LoadQueueDequeDtorView()
@@ -5680,9 +5750,10 @@ struct LQDeque {
     void DoFreeSubarray(LQEntry* p);
     void DoPushBack(const LQEntry& value);
 };
+__forceinline void Vec1c::Grow(const T1c* v) { ((LQDeque*)this)->DoPushBack(*(const LQEntry*)v); }  // 0x00747980
 
 // @ 0x00747980 ?DoPushBack@LQDeque@@QAEXABULQEntry@@@Z
-void LQDeque::DoPushBack(const LQEntry& value)
+__declspec(noinline) void LQDeque::DoPushBack(const LQEntry& value)
 {
     LQEntry valueSaved(value);
     if ((int)((mItEnd.mpCurrentArrayPtr - mpPtrArray) + 1) >= (int)mnPtrArraySize)
@@ -5707,7 +5778,7 @@ Rec38* Rec38Stub::F(Rec38* src)
     return dst;
 }
 
-struct C_0041cb40_s0074_7ac0 { void FUN_0041cb40(unsigned int); };
+struct C_0041cb40_s0074_7ac0 { __forceinline void FUN_0041cb40(unsigned int src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } };
 
 // @ 0x00747ac0
 extern "C" int __fastcall FUN_00747ac0(char* self, int edx_unused, int a4)
@@ -5845,7 +5916,7 @@ void PopHeapOccluder(Occluder4* first, Occluder4* last, OccluderCmp compare)
 }
 
 // @ 0x00748010
-void MakeHeapGt(FKP* first, FKP* last, uint32_t compare)
+__declspec(noinline) void MakeHeapGt(FKP* first, FKP* last, uint32_t compare)
 {
     int heapSize = (int)(last - first);
     if (heapSize < 2)
@@ -5862,7 +5933,7 @@ void MakeHeapGt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748060
-void SortHeapGt(FKP* first, FKP* last, uint32_t compare)
+__declspec(noinline) void SortHeapGt(FKP* first, FKP* last, uint32_t compare)
 {
     for (; (last - first) > 1; --last) {
         FKP temp(*(last - 1));
@@ -5872,7 +5943,7 @@ void SortHeapGt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x007480c0
-void MakeHeapLt(FKP* first, FKP* last, uint32_t compare)
+__declspec(noinline) void MakeHeapLt(FKP* first, FKP* last, uint32_t compare)
 {
     int heapSize = (int)(last - first);
     if (heapSize < 2)
@@ -5889,7 +5960,7 @@ void MakeHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748110
-void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
+__declspec(noinline) void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 {
     for (; (last - first) > 1; --last) {
         FKP temp(*(last - 1));
@@ -5899,7 +5970,7 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748170
-extern "C" ModelInfoElem* FUN_00748170(ModelInfoElem* first, ModelInfoElem* last, ModelInfoElem* dst) throw(...)
+__declspec(noinline) extern "C" ModelInfoElem* FUN_00748170(ModelInfoElem* first, ModelInfoElem* last, ModelInfoElem* dst) throw(...)
 {
     for (; first != last; ++first, ++dst)
         ::new (dst) ModelInfoElem(*first);
@@ -5977,7 +6048,7 @@ DequeIterV_748280 FUN_00748380(DequeIterV_748280 first, DequeIterV_748280 last, 
 }
 
 // @ 0x00748470
-extern "C" RCElemV_748470* FUN_00748470(RCElemV_748470* first, RCElemV_748470* last, RCElemV_748470* dst) throw(...)
+__declspec(noinline) extern "C" RCElemV_748470* FUN_00748470(RCElemV_748470* first, RCElemV_748470* last, RCElemV_748470* dst) throw(...)
 {
     while (last != first)
         *--dst = *--last;
@@ -6111,7 +6182,7 @@ int FUN_00748ad0(float* a, int b, unsigned short* src, int param_4, int param_5,
     local.c = *(float*)(src + 6);
     local.d = *(int*)(src + 8);
     memcpy(local.rot, src + 10, sizeof(local.rot));
-    local.Accumulate((void*)(model + 0xe4));
+    local.Accumulate(*(const PickSrc*)(model + 0xe4));
     void* inst = *(void**)(model + 0x9c + idx * 4);
     if (radius <= 0.0f) {
         if (((cModelInstanceQ*)inst)->PickLineWithHit(a, (const void*)b, &local, (void*)param_8)) return 1;
@@ -6640,7 +6711,7 @@ void FUN_0074a910()
 }
 
 // @ 0x0074a920
-void SP::cModelWorld_s0074_a290_s0074_a290::SubA920(void* list, void* obj, uint32_t flags)
+__declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::SubA920(void* list, void* obj, uint32_t flags)
 {
     char* o = (char*)obj;
     for (int i = 0; i < 6; i++) {
@@ -6719,7 +6790,7 @@ tail:
 }
 
 // @ 0x0074ac80
-void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
+__declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
 {
     cSPTransform_s0074_a290_s0074_a290 t;
     Rec48_s0074_a290* r;
@@ -6998,8 +7069,10 @@ void partial_sort_b390(void* a, void* b, void* c, void* cmp)
 
 // @ 0x0074b490
 struct Cmp4b90 { uint32_t v; };
-extern "C" void __cdecl FUN_00748010(void*, void*, Cmp4b90);
-extern "C" void __cdecl FUN_00748060(void*, void*, Cmp4b90);
+void MakeHeapGt(FKP* first, FKP* last, uint32_t compare);
+static __forceinline void FUN_00748010(void* first, void* last, Cmp4b90 c) { MakeHeapGt((FKP*)first, (FKP*)last, *(uint32_t*)&c); }
+void SortHeapGt(FKP* first, FKP* last, uint32_t compare);
+static __forceinline void FUN_00748060(void* first, void* last, Cmp4b90 c) { SortHeapGt((FKP*)first, (FKP*)last, *(uint32_t*)&c); }
 void heap_loop_b490(void* a, void* b, void* c, Cmp4b90 d)
 {
     FKP* first = (FKP*)a;
@@ -7021,8 +7094,10 @@ void heap_loop_b490(void* a, void* b, void* c, Cmp4b90 d)
 
 // @ 0x0074b510
 struct Cmp4b510 { uint32_t v; };
-extern "C" void __cdecl FUN_007480c0(void*, void*, Cmp4b510);
-extern "C" void __cdecl FUN_00748110(void*, void*, Cmp4b510);
+void MakeHeapLt(FKP* first, FKP* last, uint32_t compare);
+static __forceinline void FUN_007480c0(void* first, void* last, Cmp4b510 c) { MakeHeapLt((FKP*)first, (FKP*)last, *(uint32_t*)&c); }
+void SortHeapLt(FKP* first, FKP* last, uint32_t compare);
+static __forceinline void FUN_00748110(void* first, void* last, Cmp4b510 c) { SortHeapLt((FKP*)first, (FKP*)last, *(uint32_t*)&c); }
 void heap_loop_b510(void* a, void* b, void* c, Cmp4b510 d)
 {
     FKP* first = (FKP*)a;
@@ -7737,7 +7812,7 @@ bool cModelWorld_s0074_d4b0::CollectModels(PtrVec* out, const cModelFilter* f)
   return out->mpBegin != out->mpEnd;
 }
 
-struct Mat3_s0074_d990 { float m[9]; Mat3_s0074_d990& FUN_0041cb40(const Mat3_s0074_d990& o); };   // 0x0041cb40
+struct Mat3_s0074_d990 { float m[9]; __forceinline Mat3_s0074_d990& FUN_0041cb40(const Mat3_s0074_d990& o) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&o); return *this; } };   // 0x0041cb40
 struct cSPTransform_s0074_d990 {          // size 0x38
   uint16_t mFlags;             // +0
   uint16_t mModCount;          // +2
@@ -7749,7 +7824,7 @@ struct cSPTransform_s0074_d990 {          // size 0x38
 extern float gV3Init_s0074_d990[3];       // 0x0162eb0c
 extern Mat3_s0074_d990 gRotInit_s0074_d990;  // 0x0162ec4c
 extern float gEps_s0074_d990;             // 0x013f1168
-const float* __cdecl FUN_0069b1c0_s0074_d990(float* out, const float* dir, const float* up);  // 0x0069b1c0
+__forceinline const float* __cdecl FUN_0069b1c0_s0074_d990(float* out, const float* dir, const float* up) { return (const float*)SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const rw::math::fpu::Vector3Template<float, 0>*)dir, *(const rw::math::fpu::Vector3Template<float, 0>*)up); }  // 0x0069b1c0
 struct cBBox_s0074_d990 { float mn[3]; float mx[3]; };
 struct cCapsule6_s0074_d990 { float a[6]; };
 bool __cdecl FUN_00748ad0_s0074_d990(const float* p0, const float* p1, cSPTransform_s0074_d990* xf,
@@ -8433,7 +8508,7 @@ inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vect
         operator delete(mpBegin);
 }
 
-void __fastcall ListDestroyWithEh(void** p);   // 0x00702500 (SPGraphicsHierGrid.cpp): frees the object-info slot deque
+__forceinline void __fastcall ListDestroyWithEh(void** p) { ((port_00702500::OwnedVector*)p)->~OwnedVector(); }   // 0x00702500 (SPGraphicsHierGrid.cpp): frees the object-info slot deque
 
 // @ 0x00750310
 SP::cHierGrid::~cHierGrid()
@@ -8736,7 +8811,7 @@ void cModelWorld_FinishBackgroundLoad(void* self)
 }  // namespace SP
 
 struct HighlightCurveVector : eastl::vector<float, eastl::sp_vector_allocator> {
-    void resize(uint32_t n);  // 0x004afc80
+    __forceinline void resize(uint32_t n) { ((AutoRefVector*)this)->Resize4F(n); }  // 0x004afc80
     void clear()
     {
         float* const first = mpBegin;
@@ -8837,7 +8912,7 @@ namespace SP {
 // vector<cSPTransform>::resize
 struct TransformVec3_00751ed0 { float x, y, z; TransformVec3_00751ed0(const TransformVec3_00751ed0& v) : x(v.x), y(v.y), z(v.z) {} };
 extern const TransformVec3_00751ed0 gZeroVector_00751ed0;                         // 0x0162eb0c
-struct TransformMatrix_00751ed0 { float m[9]; TransformMatrix_00751ed0(const TransformMatrix_00751ed0& x); };   // 0x0041cb40
+struct TransformMatrix_00751ed0 { float m[9]; __forceinline TransformMatrix_00751ed0(const TransformMatrix_00751ed0& x) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&x); } };   // 0x0041cb40
 extern const TransformMatrix_00751ed0 gDefaultRotation_00751ed0;                    // 0x0162ec4c
 struct Transform_00751ed0 {
     int mPad00; unsigned short mFlags; unsigned short mModificationCount;   // +0x04
@@ -8922,7 +8997,7 @@ struct cSPTransform_s00752620 {
         : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset),
           mScale(o.mScale), mRotation(o.mRotation) {}
     cSPTransform_s00752620& operator=(const cSPTransform_s00752620& o);    // 0x537dc0
-    void Accumulate(const cSPTransform_s00752620& child);                  // 0x40ccb0
+    __forceinline void Accumulate(const cSPTransform_s00752620& child) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)&child); }   // 0x40ccb0
 };
 inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00752620& m)
 {
@@ -8977,7 +9052,7 @@ struct ILightManager_s00752620 {
     virtual void* AddSphere(float radius, const Vector3_s00752620* pos);           // +0x18
     virtual void UpdateSphere(float radius, const Vector3_s00752620* pos, void* s); // +0x1c
 };
-struct cModelInstance_s00752620 { void Animate(float dt); };    // 0x73afb0
+struct cModelInstance_s00752620 { __forceinline void Animate(float dt) { ((SP::cModelAnimData*)this)->Animate(dt); } };    // 0x73afb0
 struct cMWModel_s00752620;
 struct IModelListener_s00752620 {
     virtual void v00(); virtual void v04();
@@ -9644,10 +9719,11 @@ struct WorldList_00753900 {
     }
     ~WorldList_00753900();
 };
+struct C_007445a0 { void FUN_007445a0(); };  // 0x007445a0
 struct WorldSlot_00753900 {
     char mData[0x20];
-    WorldSlot_00753900();    // 0x007453a0
-    ~WorldSlot_00753900();   // 0x007445a0
+    __forceinline WorldSlot_00753900() { ((Small7*)this)->Init(); }    // 0x007453a0
+    __forceinline ~WorldSlot_00753900() { ((C_007445a0*)this)->FUN_007445a0(); }   // 0x007445a0
 };
 struct WorldVector_00753900 {
     void* mpBegin;
