@@ -1915,13 +1915,17 @@ struct VignetteList {
 };
 }
 namespace SP {
+struct VignetteState {                                       // what the idle vignette keeps in its order node
+    VignetteState() : mSlot(-1), mHandle(-1) {}
+    int   mSlot;                                             // +0x00 (claimed tribe slot)
+    int   mHandle;                                           // +0x04 (handle inside the vignette table)
+    float mTimer;                                            // +0x08 (time left, in seconds)
+};
 struct VignetteNode {
     char  pad00[0x10];
     int   mState10;                                          // +0x10 (1 while the vignette is running)
     char  pad14[0x1a4 - 0x14];
-    int   mSlot;                                             // +0x1a4 (claimed tribe slot)
-    int   mHandle;                                           // +0x1a8 (handle inside the vignette table)
-    float mTimer;                                            // +0x1ac (time left, in seconds)
+    VignetteState mState;                                    // +0x1a4
 };
 }
 namespace SP {
@@ -1994,7 +1998,7 @@ struct ToolState {                                           // behavior memory 
 }
 namespace SP {
 struct VignetteMem {                                         // behavior memory block of IDLE_VIGNETTE_*
-    int   mActive;                                           // +0x00 (vignette node, 0 until activated)
+    VignetteNode* mpActive;                                  // +0x00 (vignette node, 0 until activated)
     char  pad04[4];
     int   mField08;                                          // +0x08
     int   mKey;                                              // +0x0c
@@ -10329,45 +10333,48 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* pSelf, int, int,
 }
 }  // namespace SP
 
-// @ 0x00dad0c0
 namespace SP {
+extern const cSPVector3 g_169f408_s00da_d0c0;                // 0x0169f408
+Vector3Value FUN_0059aed0(const cSPVector3& v, const Quat& rotation);   // 0x0059aed0
+// @ 0x00dad0c0
 bool IDLE_VIGNETTE_Activate(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, int, VignetteMem* mem)
 {
     c->mLoco.vfec();
-    VignetteNode* node = (VignetteNode*)mem->mActive;
-    if (!node) {
+    VignetteNode* node;
+    if (mem->mpActive) {
+        node = mem->mpActive;
+    } else {
         cTribe_s00da_cd40* tribe = c->GetTribe();
         unsigned slot = (unsigned)mem->mSlot;
-        if (slot >= (unsigned)((tribe->mpSlotsEnd - tribe->mpSlotsBegin) / 5))
+        if (slot >= (unsigned)(tribe->mpSlotsEnd - tribe->mpSlotsBegin))
             return false;
-        TribeSlot* s = &tribe->mpSlotsBegin[slot];
-        s->mbOccupied = true;
 
-        cSPVector3 surf;
-        ((cPlanetModel_s00da_cd40*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &s->mPos);
+        ::cPlanetModel_s00b7_ea80* planet = (::cPlanetModel_s00b7_ea80*)PlanetModel();
+        TribeSlot* tribeSlot = &tribe->mpSlotsBegin[slot];
+        tribeSlot->mbOccupied = true;
+        cSPVector3 surface;
+        ((cPlanetModel_s00da_cd40*)planet)->DirectionToSurfacePosition(&surface, &tribeSlot->mPos);
 
-        VignetteRange* range = ((VignetteMgr*)SP::CinematicManager())->Find(mem->mTableKey, 0);
-        VignetteDef* def = (VignetteDef*)((char*)range->mpBegin + mem->mVignetteIndex * 0x7b4);
+        VignetteRange* range = ((VignetteMgr*)CinematicManager())->Find(mem->mTableKey, 0);
+        VignetteDef* def = &range->mpBegin[mem->mVignetteIndex];
+        int key = def->mKey;
+        node = (VignetteNode*)((::VignetteList*)::GetOrderManager())->Insert(
+            (const char*)0x55241ec, key, 0x18eb4b7, (int)"IdleVignette");
+        VignetteState* state = &node->mState;
+        new (state) VignetteState;
 
-        node = (VignetteNode*)((VignetteList*)::GetOrderManager())->FUN_00bcb0b0(0x55241ec, def->mKey, (void*)0x18eb4b7, "IdleVignette");
-        int* fields = &node->mSlot;
-        if (fields) {
-            node->mSlot = -1;
-            node->mHandle = -1;
-        }
-
-        Quat q;
-        ((cPlanetModel_s00da_cd40*)SP::PlanetModel())->BuildSurfaceOrientation(&q, &surf);
-        cSPVector3 dir;
-        FUN_0059aed0(&dir, (const Quat*)0x169f408, &q);
-        node->mHandle = ((SimClass*)SP::CinematicManager())->CreateEntryCopy((Sub const*)def, (V3_s00bc_6360 const*)&dir, (V3_s00bc_6360 const*)&surf);
-        node->mTimer = 20.0f;
-        node->mSlot = slot;
+        Quat orientation;
+        planet->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&orientation, (const ::Vec3*)&surface);
+        cSPVector3 direction = FUN_0059aed0(g_169f408_s00da_d0c0, orientation);
+        state->mHandle = ((SimClass*)CinematicManager())->CreateEntryCopy(
+            (Sub const*)def, (V3_s00bc_6360 const*)&surface, (V3_s00bc_6360 const*)&direction);
+        state->mTimer = 20.0f;
+        state->mSlot = slot;
     }
     c->mpEnv->FUN_00bcb480(node, c, 0, 0);
-    bool ok = ((VignetteMgr*)SP::CinematicManager())->FUN_00bc4900(node->mHandle, c, 0);
-    c->d0c0(6, ok);
-    return ok;
+    bool started = ((VignetteMgr*)CinematicManager())->FUN_00bc4900(node->mState.mHandle, c, 0);
+    c->d0c0(6, true);
+    return started;
 }
 }  // namespace SP
 
@@ -10377,13 +10384,13 @@ void FUN_00dad260(cSPCreatureCitizen_s00da_cd40* c)
 {
     VignetteNode* node = c->mpEnv->mpVignette;
     if (node) {
-        ((Reg_s00bc_4730*)SP::CinematicManager())->enable(node->mHandle, (Creature*)c);
+        ((Reg_s00bc_4730*)SP::CinematicManager())->enable(node->mState.mHandle, (Creature*)c);
         if (node->mState10 == 1) {
             cTribe_s00da_cd40* tribe = c->GetTribe();
-            unsigned slot = (unsigned)node->mSlot;
+            unsigned slot = (unsigned)node->mState.mSlot;
             if (slot < (unsigned)(tribe->mpSlotsEnd - tribe->mpSlotsBegin))
                 tribe->mpSlotsBegin[slot].mbOccupied = false;
-            node->mSlot = 0;
+            node->mState.mSlot = 0;
         }
     }
     c->mLoco.vfec();
@@ -10398,15 +10405,15 @@ namespace SP {
 bool FUN_00dad320(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, int, int, float dt)
 {
     VignetteNode* node = c->mpEnv->mpVignette;
-    if (node->mHandle == -1)
+    if (node->mState.mHandle == -1)
         return false;
     VignetteMgr* mgr = (VignetteMgr*)SP::CinematicManager();
-    if (mgr->FUN_00bc3db0(node->mHandle)) {
-        node->mTimer = node->mTimer - dt;
-        if (node->mTimer < 0.0f)
+    if (mgr->FUN_00bc3db0(node->mState.mHandle)) {
+        node->mState.mTimer = node->mState.mTimer - dt;
+        if (node->mState.mTimer < 0.0f)
             return false;
     }
-    return !mgr->FUN_00bc3df0(node->mHandle);
+    return !mgr->FUN_00bc3df0(node->mState.mHandle);
 }
 }  // namespace SP
 
