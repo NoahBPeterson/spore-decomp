@@ -376,7 +376,7 @@ void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4,
 // ---- items of slice s00e4e340 begin
 extern const float gExtentXMax;  // 0x016b3c94
 extern const float gExtentYMax;  // 0x016b3c98
-extern const float kCellRadiusEpsilon;  // 0x01483bb4  1/65536: keeps an exact multiple from rounding up a cell
+static float kCellRadiusEpsilon = 1.0f / 65536.0f;  // 0x01483bb4  keeps an exact multiple from rounding up a cell
 
 // @ 0x00e4e230
 // Writes the indices of the grid cells within one smoothing radius of `cell`, and returns how many.
@@ -518,11 +518,10 @@ float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const flo
 
 // Smoothed-particle kernel factors, computed at start-up from the smoothing radius.
 extern float kPi;                        // 0x015a7b88
-extern float gSmoothingRadius;           // 0x015a7b98
+extern float g_f_015a7b98;               // 0x015a7b98  the smoothing radius
 float gMinDistanceSquared = 1.0f / 4294967296.0f;                                            // 0x015a7b8c
-const float kSmoothingRadiusSquared = gSmoothingRadius * gSmoothingRadius;            // 0x016b39c8
-const float kPressureGradientFactor = -45.0f / (kSmoothingRadiusSquared * kPi);       // 0x016b39d4
-const float kViscosityLaplacianFactor = 45.0f / (kSmoothingRadiusSquared * kPi);      // 0x016b39d8
+const float kPressureGradientFactor = -45.0f / (g_f_015a7b98 * g_f_015a7b98 * kPi);   // 0x016b39d4
+const float kViscosityLaplacianFactor = 45.0f / (g_f_015a7b98 * g_f_015a7b98 * kPi);  // 0x016b39d8
 static float sViscosity = 0.03f;         // 0x01483ba4
 
 // @ 0x00e4e660
