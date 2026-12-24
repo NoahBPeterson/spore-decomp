@@ -325,6 +325,7 @@ struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
 };
 namespace SP {
 struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
+    cActionCircle_s00af_ab70();   // 0x00afba10
     ~cActionCircle_s00af_ab70();
     void ClearSlots();  // 0x00afafd0
 }; }
@@ -505,6 +506,7 @@ struct cSPVector3_s00cee540;
 struct cGameBundleContainer_s00cee540 { cGameBundle_s00cee540* FUN_00cee540(cSPVector3_s00cee540 const&, float) const; };  // 0x00cee540
 struct EngSub34 { float GetTotalAmount() const; };  // 0x00cee380
 }
+struct VtblObj { VtblObj(); };  // 0x00ac14d0
 struct V_00d01790 { void f(unsigned int); };  // 0x00d01790
 struct cVec3 { float x, y, z; };
 struct cQuat;
@@ -5264,7 +5266,7 @@ public:
     tSlot* mpSlotBegin;                                          // +0x50
     uint32_t mSlotCount;                                         // +0x54
     uint32_t mPad58;                                             // +0x58
-    cActionCircle_s00db_6e60();                                  // 0x00afba10
+    __forceinline cActionCircle_s00db_6e60() { ((cActionCircle_s00af_ab70*)this)->cActionCircle_s00af_ab70::cActionCircle_s00af_ab70(); }  // 0x00afba10
     __forceinline tSlot* SlotAt(uint32_t index) { return (tSlot*)((cActionCircle_s00af_9aa0*)this)->SlotAt(index); }                               // 0x00af9ff0 (ret 4)
 };  // namespace SP
 }
@@ -5280,7 +5282,7 @@ class cRefCountedObject_s00db_6e60 {
 public:
     void* mpVtable;                                              // +0x000
     uint32_t mRefCount;                                          // +0x004
-    cRefCountedObject_s00db_6e60();                              // 0x00ac14d0
+    __forceinline cRefCountedObject_s00db_6e60() { ((::VtblObj*)this)->VtblObj::VtblObj(); }  // 0x00ac14d0
 };
 class cGroupMovementHeader_s00db_6e60 : public cRefCountedObject_s00db_6e60 {
 public:
