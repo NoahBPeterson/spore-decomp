@@ -7673,24 +7673,23 @@ bool CellsMatrix::RemoveCol(int start, int count)
 // @ 0x00976bc0
 bool IWinGridIface::ClearCell(int col, int row)
 {
-    bool bFormatted = false;
-    bool bHadFormat = true;
-    (void)bHadFormat;
-    bool bWasFormatted = false;
+    bool bInvalidate = false;  // redraw even if nothing was removed (slot 0xac said so)
+    bool bResult = true;
     if (IVC3(bool, this, 0xac / 4, col, row, 0))
-        bWasFormatted = true;
+        bInvalidate = true;
 
     EA::UTFWinControls::CellData_s0097_5ea0* cell;
     if (mCells.RemoveCell(col, row, &cell)) {
         GridOf(this)->DisposeOfCellData(col, row, cell, true);
-        ((IWindowSub*)((char*)GridOf(this) + 4))->SetFlag(8, 1);
         mbDirty = true;
-        bFormatted = bWasFormatted;
+        ((IWindowSub*)((char*)GridOf(this) + 4))->SetFlag(8, 1);
+        bInvalidate = true;
     } else {
-        bFormatted = false;
+        bResult = false;
     }
-    ((IWindowSub*)((char*)GridOf(this) + 4))->Invalidate();
-    return bFormatted;
+    if (bInvalidate)
+        ((IWindowSub*)((char*)GridOf(this) + 4))->Invalidate();
+    return bResult;
 }
 
 // @ 0x00976c60

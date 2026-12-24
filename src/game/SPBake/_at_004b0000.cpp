@@ -738,7 +738,8 @@ struct BaseCmp {
     unsigned char* SetEq(unsigned char* out, int a, int b);   // 0x4b8950
 };
 struct NodeKeyPos { uint32_t v[3]; };
-struct NodeKey { uint32_t mId; NodeKeyPos mPos; float mW; };
+struct NodeKey { uint32_t mId; NodeKeyPos mPos; float mW; void SetPos(const NodeKeyPos& pos) { mPos = pos; }
+    uint32_t GetValue() const { uint32_t value = mPos.v[2]; return value; } };
 struct Node { uint32_t pad0[3]; Node* mpNext; NodeKey mKey; };
 struct DerivedCmp {
     char pad[8];
@@ -763,19 +764,30 @@ unsigned char* DerivedCmp::SetEqFromNodes(unsigned char* out, int a, int b)
     return out;
 }
 
+static inline void CopyRootKey(NodeKey& k, Node* node)
+{
+    ScratchSlots<4>();   // 16 unused bytes in retail's /Od frame
+    while (node->mpNext != 0)
+        node = node->mpNext;
+    k.mId = node->mKey.mId;
+    k.SetPos(node->mKey.mPos);
+    k.mW = node->mKey.mW;
+}
+
+static inline Node* GetRootNode(Node* node)
+{
+    while (node->mpNext != 0)
+        node = node->mpNext;
+    return node;
+}
+
 // @ 0x4b89c0
 unsigned char* DerivedCmp::SetEqFromRoots(unsigned char* out, int p2, int a, int b, int p5, int p6)
 {
-    (void)p2; (void)p5; (void)p6;
-    Node* r = (Node*)b;
-    while (r->mpNext != 0)
-        r = r->mpNext;
-    NodeKey k = r->mKey;
-    uint32_t key = k.mPos.v[2];
-    Node* l = (Node*)a;
-    while (l->mpNext != 0)
-        l = l->mpNext;
-    ((BaseCmp*)((char*)this - 0xc))->SetEq(out, (int)l->mKey.mPos.v[2], (int)key);
+    NodeKey k;
+    CopyRootKey(k, (Node*)b);
+    uint32_t key = k.GetValue();
+    ((BaseCmp*)((char*)this - 0xc))->SetEq(out, (int)GetRootNode((Node*)a)->mKey.GetValue(), (int)key);
     return out;
 }
 

@@ -367,11 +367,14 @@ bool Exists(const wchar_t* path)
 // @ 0x009322e0
 bool DirectoryCreate(const wchar_t* path)
 {
-    wchar_t tmp[260];
     if (*path != 0) {
-        unsigned last = path[wcslen(path) - 1];
+        const size_t len = wcslen(path);
+        const int last = path[len - 1];
         if (last == '\\' || last == '/' || last == ':') {
-            tmp[wcslen(path)] = 0;
+            // Makes a copy without the trailing separator, then passes the original path anyway.
+            wchar_t trimmed[260];
+            wcscpy(trimmed, path);
+            trimmed[len - 1] = 0;
             return CreateDirectoryW(path, 0) != 0;
         }
         return CreateDirectoryW(path, 0) != 0;

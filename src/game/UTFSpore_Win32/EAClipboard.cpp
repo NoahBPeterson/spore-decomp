@@ -294,40 +294,29 @@ bool Clipboard::GetClipboardData(unsigned type, IData** out)
 namespace EA { namespace Clipboard {
 int Clipboard::Clear(unsigned type)
 {
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeClip)));
+    EA::Thread::Mutex& mutex = *(EA::Thread::Mutex*)&mMutex;
+    mutex.Lock(*(unsigned int const*)&g_timeClip);
     int n = 0;
     if (type == (unsigned)-1) {
-        if (mDataInfoArray[0].mnType != 0) {
-            DataInfo* p = mDataInfoArray;
-            do {
-                IData* d = p->mpData;
-                p->mnType = 0;
-                d->Release();
-                ++n;
-                p->mpData = 0;
-                p = &mDataInfoArray[n];
-            } while (p->mnType != 0);
+        for (; mDataInfoArray[n].mnType != 0; ++n) {
+            mDataInfoArray[n].mnType = 0;
+            mDataInfoArray[n].mpData->Release();
+            mDataInfoArray[n].mpData = 0;
         }
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
-        return n;
-    }
-    for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
-        if (mDataInfoArray[i].mnType == type) {
-            mDataInfoArray[i].mpData->Release();
-            ++i;
-            n = 1;
-            if (mDataInfoArray[i - 1].mnType != 0) {
-                do {
+    } else {
+        for (int i = 0; mDataInfoArray[i].mnType != 0; ++i) {
+            if (mDataInfoArray[i].mnType == type) {
+                mDataInfoArray[i].mpData->Release();
+                n = 1;
+                for (++i; mDataInfoArray[i - 1].mnType != 0; ++i) {
                     mDataInfoArray[i - 1].mnType = mDataInfoArray[i].mnType;
                     mDataInfoArray[i - 1].mpData = mDataInfoArray[i].mpData;
-                    ++i;
-                } while (mDataInfoArray[i - 1].mnType != 0);
+                }
+                break;
             }
-            ((EA::Thread::Mutex*)&mMutex)->Unlock();
-            return n;
         }
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
+    mutex.Unlock();
     return n;
 }
 }}  // namespace EA::Clipboard

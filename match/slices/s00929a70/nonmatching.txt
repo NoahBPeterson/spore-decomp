@@ -2,4 +2,4 @@
 0092a220  -    CallbackProcessor::Run: complete; register assignment (this in edi) and loop layout differ
 0092a4c0  103  regalloc: 2026-12-19: 59 differing lines left with Cancel inlined (a write barrier and the counted pointer give its cmov): the vector erase loop uses two moving pointers in retail, one index in ours. Earlier: CallbackProcessor::~CallbackProcessor: complete; register allocation and vector-erase loop shape differ
 0092a5d0  -    CallbackProcessor::Add: complete; register/spill schedule and loop shape differ
-0092a940  119  Clipboard::Clear: complete; loop/branch layout and register use differ
+0092a940 46 regalloc: Clipboard::Clear, complete. 2026-12-24: indexed for loops, a Mutex& reference, n = 1 before the shift loop and a member-wise copy give 81/81 instructions, closeness 86% -> 99%. Left: retail keeps this in edi and the index / mpData pointer in esi, ours has the two swapped; one push ebx is also issued in a different place. No gain from: an RAII lock, return n inside the found branch, an inverted type test, a cached array pointer, declaration order, unsigned types, the shift loop as an inline helper. prove.py: UNKNOWN.
