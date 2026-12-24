@@ -1432,7 +1432,7 @@ struct StateAC {
     int32_t  mPad04;         // +0x04
     uint8_t  mFlag08;        // +0x08
     char     mPad09[0x10 - 0x09];
-    long long mVal10;        // +0x10  (used as two int32 halves)
+    uint64_t mVal10;         // +0x10
 };
 struct StateF0 { int32_t m00; float m04; uint8_t mFlag08; };     // 00daadf0
 struct StateEC { TgtE*   pObj; float mRadius2; };                // 00daaec0
@@ -9424,36 +9424,39 @@ extern "C" float __cdecl FUN_00daab90(int a4)
     return (float)((float)0);
 }
 
-// @ 0x00daac00
-uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, uint32_t, StateAC* out)
+static __forceinline bool IsSameKind(Obj70* pTarget, Obj70* pWanted)
 {
-    if (out->mpObj != 0) {
-        if (c->mSub58.s1c() != 0) {
-            Obj70* pB = (Obj70*)c->mSub58.s28();
-            Obj70* pS = (Obj70*)c->mSub58.s20();
-            if (pB != 0) {
-                if (pB->o1c() == out->mpObj->o1c() && pB->m70 != 0) return 1;
-            }
-            if (pS != 0) {
-                if (pS->o1c() == out->mpObj->o1c() && pS->m70 != 0) return 1;
-            }
-        }
+    return pTarget->o1c() == pWanted->o1c() && pTarget->m70 != 0;
+}
+// @ 0x00daac00
+bool __cdecl FUN_00daac00(Creature_s00da_a530* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, void* pStateBlock)
+{
+    cSPCreatureCitizen_s00c2_5a50* pCitizen = (cSPCreatureCitizen_s00c2_5a50*)pCreature;
+    StateAC* pState = (StateAC*)pStateBlock;
+    bool bContinue = false;
+
+    if (pState->mpObj != 0 && pCreature->mSub58.s1c()) {
+        void* pHeld = pCreature->mSub58.s28();
+        void* pUsed = pCreature->mSub58.s20();
+        Obj70* pHeldObject = (Obj70*)pHeld;
+        Obj70* pUsedObject = (Obj70*)pUsed;
+        if (pHeldObject && IsSameKind(pHeldObject, pState->mpObj))
+            return true;
+        if (pUsedObject && IsSameKind(pUsedObject, pState->mpObj))
+            return true;
     }
 
-    int32_t lVal10Lo = (int32_t)out->mVal10;
-    int32_t lVal10Hi = (int32_t)(out->mVal10 >> 32);
-    out->mFlag08 = 1;
-    int32_t* pPending = (int32_t*)((cAgentOrderManager*)c->mpB4C)->FirstPending();
-    long long r = 0;
-    if (pPending != 0) r = FUN_00da6090_s00da_5900((uint32_t)*pPending);
-    if (pPending == 0 || r != out->mVal10) {
-        c->mpB4C->mStimuli.ClearAll(lVal10Lo, lVal10Hi);
+    uint64_t nStimulus = pState->mVal10;
+    pState->mFlag08 = 1;
+    int32_t* pPending = (int32_t*)((cAgentOrderManager*)pCreature->mpB4C)->FirstPending();
+    if (pPending && nStimulus == FUN_00da6090_s00da_5900(*pPending)) {
+        pCreature->mpB4C->PopFront();
+        ((nSPBehaviorTree::behavior_stimuli*)&pCreature->mpB4C->mStimuli)->ClearAll(0x081240801d3fbffaui64);
     } else {
-        c->mpB4C->PopFront();
-        c->mpB4C->mStimuli.ClearAll(0x1d3fbffa, 0x8124080);
+        ((nSPBehaviorTree::behavior_stimuli*)&pCreature->mpB4C->mStimuli)->ClearAll(pState->mVal10);
     }
-    ((cSPCreatureCitizen_s00c2_5a50*)c)->ForceOrdersUpdate();
-    return 0;
+    pCitizen->ForceOrdersUpdate();
+    return bContinue;
 }
 
 // @ 0x00daad10
