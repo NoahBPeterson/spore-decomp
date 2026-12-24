@@ -2721,7 +2721,7 @@ void        FUN_00e57dc0(int a);                                                
 bool        FUN_00e58890(int a, int b, int c);                                  // 0x00e58890
 void        FUN_00e58ae0(int a);                                                // 0x00e58ae0
 bool        FUN_00e58bf0(int a, float b, float c);                              // 0x00e58bf0
-void        FUN_00e59010(int a, int b, int c, int d, float e, void* f);         // 0x00e59010
+bool        FUN_00e59010(int id, int a, int b, char flag, float f, const cSPVector3* __restrict source);  // 0x00e59010
 void        FUN_00e59170(int a, float b);                                       // 0x00e59170
 void        FUN_00e591c0(int a, float t);                                       // 0x00e591c0
 bool        FUN_00e59260(int a);                                                // 0x00e59260
@@ -4602,7 +4602,7 @@ int FUN_00e58ef0(int* out0, float* out1, float* out2, float* out3)
 }
 
 // @ 0x00e59010
-bool FUN_00e59010(int id, int a, int b, char flag, float f, float* v)
+bool FUN_00e59010(int id, int a, int b, char flag, float f, const cSPVector3* __restrict source)
 {
   char* c = CellsPool().GetSafe(id);
   if (!c) return false;
@@ -4631,9 +4631,12 @@ bool FUN_00e59010(int id, int a, int b, char flag, float f, float* v)
           default:
             return true;
         }
-        *(float*)(c + 0x1a8) = -v[2];
-        *(float*)(c + 0x1a4) = -v[1];
-        *(float*)(c + 0x1a0) = -v[0];
+        cSPVector3* knockback = (cSPVector3*)(c + 0x1a0);
+        const cSPVector3 direction(*source);
+        float& knockbackY = knockback->y;
+        knockback->z = -direction.z;
+        knockbackY = -direction.y;
+        knockback->x = -direction.x;
     }
   }
   return true;
