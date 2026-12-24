@@ -8601,62 +8601,72 @@ void f00da94c0(int self)
     (void)self;
 }
 
-// @ 0x00da9600
-F10 __cdecl FUN_00da9600(void* p)
+struct TribeIntruder {                                       // SP::cSPCreatureCitizen as the intruder scan reads it
+    PVN(0) PVN(1) PVN(2) PVN(3) PVN(4) PVN(5) PVN(6) PVN(7)
+    virtual uint32_t GetNounID();                            // +0x20
+    PVN(9) PVN(10) PVN(11) PVN(12) PVN(13) PVN(14) PVN(15) PVN(16) PVN(17) PVN(18)
+    virtual int GetPoliticalID();                            // +0x4c
+    PVN(20) PVN(21) PVN(22) PVN(23) PVN(24) PVN(25) PVN(26) PVN(27) PVN(28) PVN(29) PVN(30) PVN(31) PVN(32) PVN(33)
+    PVN(34) PVN(35) PVN(36) PVN(37) PVN(38) PVN(39) PVN(40) PVN(41) PVN(42) PVN(43) PVN(44) PVN(45) PVN(46) PVN(47)
+    virtual bool CanSee(TribeIntruder* pTarget, float fScale, float fRange);   // +0xc0
+    char   mPad004[0xc0 - 0x04];
+    PosObj mLoco;                                            // +0xc0
+};
+struct IntrudedTribe {                                       // SP::cTribe as the intruder scan reads it
+    PVN(0) PVN(1) PVN(2) PVN(3) PVN(4) PVN(5) PVN(6) PVN(7) PVN(8) PVN(9) PVN(10) PVN(11) PVN(12) PVN(13) PVN(14)
+    PVN(15) PVN(16) PVN(17) PVN(18)
+    virtual int GetPoliticalID();                            // +0x4c
+    PVN(20) PVN(21) PVN(22) PVN(23)
+    virtual float GetTerritoryRadius();                      // +0x60
+    char   mPad004[0x120 - 0x04];
+    PosObj mLoco;                                            // +0x120
+};
+struct NearbyObjects { HasB8** mpBegin; HasB8** mpEnd; };
+static __forceinline float AnimalDistanceSquared(const Vec3& a, const Vec3& b)
 {
-  int* pOwner = (int*)FUN_00c22f50(p);
-  if (pOwner == 0) return 0.0f;
-
-  int pOwnerXform = pOwner[0x48];
-  float* pOwnerPos = ((TFV)(*(void***)pOwnerXform)[0x2c / 4])((void*)pOwnerXform);
-  F10 fRadius = ((TFF)(*(void***)pOwner)[0x60 / 4])((void*)pOwner);
-  int ownerId = ((TFI)(*(void***)pOwner)[0x4c / 4])((void*)pOwner);
-
-  int* pList = (int*)FUN_00c420d0();
-  int* pEnd = (int*)pList[1];
-  for (int* pCur = (int*)*pList; pCur != pEnd; pCur = pCur + 1) {
-    void* pStimulus;
-    if ((void*)*pCur == 0) {
-      pStimulus = 0;
-    } else {
-      void* obj = (void*)*pCur;
-      pStimulus = (void*)((TFVU)(*(void***)obj)[0xb8 / 4])(obj, 0xce9f6639);
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    float dz = a.z - b.z;
+    return dz * dz + (dy * dy + dx * dx);
+}
+static __forceinline float CitizenDistanceSquared(const Vec3& a, const Vec3& b)
+{
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    float dz = a.z - b.z;
+    return dz * dz + dy * dy + dx * dx;
+}
+// @ 0x00da9600
+// SP::TRIBE_AREA_INTRUDERS_Decide: tells the tribe about the first foreign creature seen inside its territory.
+float __cdecl TRIBE_AREA_INTRUDERS_Decide(void* pCreature)
+{
+    cSPCreatureCitizen* c = (cSPCreatureCitizen*)pCreature;
+    IntrudedTribe* tribe = (IntrudedTribe*)c->GetTribe();
+    if (tribe) {
+        TribeIntruder* self = (TribeIntruder*)c;
+        Vec3* pTribePos = tribe->mLoco.v2c();
+        float radius = tribe->GetTerritoryRadius();
+        float radiusSq = radius * radius;
+        int tribeID = tribe->GetPoliticalID();
+        NearbyObjects* nearby = (NearbyObjects*)self->mLoco.FUN_00c420d0();
+        HasB8** end = nearby->mpEnd;
+        for (HasB8** it = nearby->mpBegin; it != end; ++it) {
+            TribeIntruder* other = (TribeIntruder*)ExtinguishTarget((cSPCreatureBase*)(*it ? (*it)->v_b8(0xce9f6639) : 0));
+            if (other && other->GetPoliticalID() != tribeID &&
+                (((::CCB_s00c0_ce80*)self)->d560((SP::cSPCreatureBase*)other, 1.0f, 0.0f) || self->CanSee(other, 1.0f, 0.0f))) {
+                bool intruding = false;
+                if (other->GetNounID() == 0x18eb45e)
+                    intruding = AnimalDistanceSquared(*other->mLoco.v2c(), *pTribePos) < radiusSq;
+                else if (other->GetNounID() == 0x18eb4b7 && FUN_00da6b10(c, (cSPCreatureCitizen*)other))
+                    intruding = CitizenDistanceSquared(*other->mLoco.v2c(), *pTribePos) < radiusSq;
+                if (intruding) {
+                    ((cTribe*)c->GetTribe())->SetStimuli(0, 0x4000, 5.0f, other);
+                    return 0.0f;
+                }
+            }
+        }
     }
-    int* pCandidate = (int*)FUN_00d99470(pStimulus);
-    if (pCandidate == 0) continue;
-    int candidateId = ((TFI)(*(void***)pCandidate)[0x4c / 4])((void*)pCandidate);
-    if (candidateId == ownerId) continue;
-    char bNear = (char)FUN_00c0d560(pCandidate, 1.0f, 0.0f);
-    if (bNear == 0) {
-      bNear = ((TFCFF)(*(void***)p)[0xc0 / 4])(p, 1.0f, 0.0f);
-      if (bNear == 0) continue;
-    }
-    void* pKind = ((TFV)(*(void***)pCandidate)[0x20 / 4])((void*)pCandidate);
-    float fDistSq;
-    if (pKind == (void*)0x018eb45e) {
-      int pCandXform = pCandidate[0x30];
-      float* pCandPos = ((TFV)(*(void***)pCandXform)[0x2c / 4])((void*)pCandXform);
-      fDistSq = ((pCandPos[1] - pOwnerPos[1]) * (pCandPos[1] - pOwnerPos[1]) +
-                 (*pCandPos - *pOwnerPos) * (*pCandPos - *pOwnerPos)) +
-                (pCandPos[2] - pOwnerPos[2]) * (pCandPos[2] - pOwnerPos[2]);
-    } else {
-      void* pKind2 = ((TFV)(*(void***)pCandidate)[0x20 / 4])((void*)pCandidate);
-      if (pKind2 != (void*)0x018eb4b7) continue;
-      char bRelated = (char)FUN_00da6b10(p, pCandidate);
-      if (bRelated == 0) continue;
-      int pCandXform = pCandidate[0x30];
-      float* pCandPos = ((TFV)(*(void***)pCandXform)[0x2c / 4])((void*)pCandXform);
-      fDistSq = ((pCandPos[2] - pOwnerPos[2]) * (pCandPos[2] - pOwnerPos[2]) +
-                 (pCandPos[1] - pOwnerPos[1]) * (pCandPos[1] - pOwnerPos[1])) +
-                (*pCandPos - *pOwnerPos) * (*pCandPos - *pOwnerPos);
-    }
-    if (fDistSq < fRadius * fRadius) {
-      void* pTribe = FUN_00c22f50(p);
-      FUN_00c8f470(pTribe, 0, 0x4000, 5.0f, pCandidate);
-      break;
-    }
-  }
-  return 0.0f;
+    return 0.0f;
 }
 
 // @ 0x00da9800

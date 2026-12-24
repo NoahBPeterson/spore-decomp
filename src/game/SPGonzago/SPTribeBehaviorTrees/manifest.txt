@@ -191,3 +191,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?CHIEFTAIN_TOOL_INSPECT_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHPAUToolState@1@@Z  00dace20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?IDLE_VIGNETTE_Activate@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHHPAUVignetteMem@1@@Z  00dad0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?IDLE_IN_PLACE_Tick@SP@@YA_NPAUCreature_s00da_a530@@IIIIPAXIM@Z  00daafb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_AREA_INTRUDERS_Decide@@YAMPAX@Z  00da9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
