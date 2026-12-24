@@ -212,6 +212,10 @@ struct Tribe;
 void __cdecl FUN_00d38d80(char) throw();                                       // 0x00d38d80
 void __cdecl FUN_00d3bdb0(char) throw();                                       // 0x00d3bdb0
 __forceinline void* NounPositionOf(void* noun);                                 // 0x00c6acc0
+namespace SP {
+struct Vec3;
+class cHerd_s00c6_b660 { public: int ClaimEmptyGuardLocation(float unused, Vec3* out); Vec3* GetWateringHolePosition(); };
+}
 __forceinline void* HerdWateringHoleOf(void* herd);                             // 0x00c6bdc0
 __forceinline int HerdClaimGuardLocation(void* herd, float unused, void* out);  // 0x00c6b8e0
 struct VObj;
@@ -11370,6 +11374,12 @@ float FUN_00d818b0(void* pSelf, int, int, int, void* stimuli, bool* out, int, vo
     return 0.0f;
 }
 
+static __forceinline cSPVector3 VectorBetween(const cSPVector3& from, const cSPVector3& to) { return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z); }
+static __forceinline cSPVector3 VectorSum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 VectorTimes(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline cSPVector3 TimesVector(float f, const cSPVector3& v) { return cSPVector3(f * v.x, f * v.y, f * v.z); }
+static __forceinline cSPVector3 VectorNormalized(const cSPVector3& v) { return TimesVector(1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f), v); }
+
 // @ 0x00d81940
 bool __cdecl FUN_00d81940(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, DRINK_Mem* mem)
 {
@@ -11378,37 +11388,25 @@ bool __cdecl FUN_00d81940(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, DRI
   mem->mTimer = 0.0f;
 
   cPlanetModel_s00d8_1940* pm = ((cPlanetModel_s00d8_1940*)::SP::PlanetModel());
-  Vec3Pod* center = noun->FUN_00c6bdc0();
-  Vec3Pod pos;
-  pm->MakeRandomWorldPosition(&pos, center, 3.0f, 10.0f);
+  cSPVector3 pos;
+  pm->MakeRandomWorldPosition((Vec3Pod*)&pos, (Vec3Pod*)((SP::cHerd_s00c6_b660*)noun)->GetWateringHolePosition(), 3.0f, 10.0f);
 
-  Vec3Pod water;
-  pm->FindClosestWater(&pos, 1.0f, &water);
+  cSPVector3 water(pos);
+  pm->FindClosestWater((Vec3Pod*)&pos, 20.0f, (Vec3Pod*)&water);
 
-  Vec3Pod* locoPos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-  Vec3Pod delta;
-  delta.x = water.x - locoPos->x;
-  delta.y = water.y - locoPos->y;
-  delta.z = water.z - locoPos->z;
-  float inv = 1.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z + 1e-08f);
-  delta.x *= inv;
-  delta.y *= inv;
-  delta.z *= inv;
+  const cSPVector3& me = *(const cSPVector3*)VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
+  cSPVector3 toWater = VectorNormalized(VectorBetween(me, water));
 
   float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-  Vec3Pod target;
-  target.x = water.x + delta.x * radius;
-  target.y = water.y + delta.y * radius;
-  target.z = water.z + delta.z * radius;
+  cSPVector3 target = VectorSum(water, VectorTimes(toWater, radius));
 
-  Vec3Pod surf;
-  pm->FUN_00b81630(&surf, &target);
-
-  mem->mTarget = surf;
-  mem->mTarget2 = surf;
+  cSPVector3 surf;
+  Vec3Pod* ground = (Vec3Pod*)pm->FUN_00b81630((Vec3Pod*)&surf, (Vec3Pod*)&target);
+  mem->mTarget = *ground;
+  mem->mTarget2 = *ground;
   pm->RayCast(&mem->mTarget, 10.0f, &mem->mTarget2, 1.0f, 0, 5);
-  c->MoveToPointAtSpeed(2, &mem->mTarget2, 1.0f, 2.0f);
-  c->FUN_00c14750(!VSLOT(BoolSlot, &c->mLoco, 0xf8)(&c->mLoco));
+  ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&mem->mTarget2, 1.0f, 2.0f);
+  ((::CB*)c)->Sub01(!VSLOT(BoolSlot, &c->mLoco, 0xf8)(&c->mLoco));
   return true;
 }
 
@@ -17819,7 +17817,6 @@ bool __cdecl EAT_BUNDLE_Tick(cSPCreatureBase_s00d9_bee0* c, int, int, int, int, 
 namespace SP {
 struct Vec3;
 class cNearNoun { public: const Vec3* GetPosition(); };                         // 0x00c6acc0
-class cHerd_s00c6_b660 { public: int ClaimEmptyGuardLocation(float unused, Vec3* out); Vec3* GetWateringHolePosition(); };
 }
 __forceinline void* NounPositionOf(void* noun) { return (void*)((::SP::cNearNoun*)noun)->GetPosition(); }
 __forceinline void* HerdWateringHoleOf(void* herd) { return ((::SP::cHerd_s00c6_b660*)herd)->GetWateringHolePosition(); }

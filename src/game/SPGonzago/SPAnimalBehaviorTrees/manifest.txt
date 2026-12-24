@@ -221,3 +221,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8f560@@YAMPAUcCreature_s00d8_e8d0@@IIIPAUBehaviorStimuli@@PAE@Z  00d8f560  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8c3e0@@YAMPAUcAICreature@@HHIPAUcStimuli_s00d8_bd30@@PAE@Z  00d8c3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FIND_STUFF_Activate@SP@@YA_NPAVcSPCreatureBase_s00d8_9430@1@HHHIPAUFindStuffBlock@1@PAPAVcOrderNodeDesc@1@@Z  00d89430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d81940@@YA_NPAUcSPCreatureBase_s00d8_1940@@IIIIPAUDRINK_Mem@@@Z  00d81940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
