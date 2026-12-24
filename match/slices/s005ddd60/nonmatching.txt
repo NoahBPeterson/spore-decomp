@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /GS-)
-005dea60  329  complete ctor-style field init; original keeps dead vtable stores in order, cl folds them

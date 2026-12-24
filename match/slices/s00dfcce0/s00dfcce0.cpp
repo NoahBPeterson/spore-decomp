@@ -1,0 +1,115 @@
+// 0x00dfcce0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00dfc5b0/s00dfc5b0.cpp, src/game/SPGonzago/SPGalaxyGameEntry.cpp.
+struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };
+struct C_006b5430 { void FUN_006b5430(unsigned int); };
+struct C_00c06b10 { void FUN_00c06b10(unsigned int); };
+struct C_00dfcb00 { void FUN_00dfcb00(unsigned int); };
+
+extern "C" int __fastcall FUN_00dfcce0(char* self, int edx_unused, int a4)
+{
+    unsigned char t1005;
+    int t1007;
+    unsigned char t1008;
+    unsigned char t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1016;
+    int t1020;
+    int t1021;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1048;
+    int t1049;
+    int t1050;
+    int t1051;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1055;
+    int t1056;
+    unsigned char t1057;
+    int t1058;
+    int t1063;
+    t1005 = (unsigned char)(*(unsigned char*)((char*)((int)(a4))));
+    t1007 = (int)((int)(self));
+    *(unsigned char*)((char*)(t1007)) = (unsigned char)(t1005);
+    t1008 = (unsigned char)(*(unsigned char*)((char*)((int)(a4)) + 1));
+    *(unsigned char*)((char*)(t1007) + 1) = (unsigned char)(t1008);
+    t1009 = (unsigned char)(*(unsigned char*)((char*)((int)(a4)) + 2));
+    t1010 = (int)((int)(a4) + (int)4);
+    t1011 = (int)(t1007 + (int)4);
+    *(unsigned char*)((char*)(t1007) + 2) = (unsigned char)(t1009);
+    ((C_00dfcb00*)(t1011))->FUN_00dfcb00((unsigned int)(t1010));
+    t1015 = (int)((int)(a4) + (int)368);
+    t1016 = (int)(t1007 + (int)368);
+    ((C_00dfcb00*)(t1016))->FUN_00dfcb00((unsigned int)(t1015));
+    t1020 = (int)((int)(a4) + (int)732);
+    t1021 = (int)(t1007 + (int)732);
+    ((C_00dfcb00*)(t1021))->FUN_00dfcb00((unsigned int)(t1020));
+    t1025 = (int)((int)(a4) + (int)1096);
+    t1026 = (int)(t1007 + (int)1096);
+    t1027 = (int)(t1026);
+    ((C_006b5430*)(t1027))->FUN_006b5430((unsigned int)(t1025));
+    t1031 = (int)(t1025 + (int)20);
+    t1032 = (int)(t1026 + (int)20);
+    if (t1031 != t1032) {
+        t1033 = (int)(*(int*)((char*)(t1031) + 4));
+        t1034 = (int)(*(int*)((char*)(t1031)));
+        ((C_00423650*)(t1032))->FUN_00423650((unsigned int)(t1034), (unsigned int)(t1033));
+    }
+    t1038 = (int)(*(int*)((char*)(t1025) + 36));
+    *(int*)((char*)(t1026) + 36) = (int)(t1038);
+    t1039 = (int)(*(int*)((char*)(t1025) + 40));
+    t1040 = (int)(t1025 + (int)44);
+    t1041 = (int)(t1026 + (int)44);
+    *(int*)((char*)(t1026) + 40) = (int)(t1039);
+    if (t1040 != t1041) {
+        t1042 = (int)(*(int*)((char*)(t1040) + 4));
+        t1043 = (int)(*(int*)((char*)(t1040)));
+        ((C_00423650*)(t1041))->FUN_00423650((unsigned int)(t1043), (unsigned int)(t1042));
+    }
+    *(float*)((char*)(t1007) + 1156) = *(float*)((char*)((int)(a4)) + 1156);
+    *(float*)((char*)(t1007) + 1160) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 68);
+    *(float*)((char*)(t1007) + 1164) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 64);
+    *(float*)((char*)(t1007) + 1168) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 60);
+    *(float*)((char*)(t1007) + 1172) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 56);
+    *(float*)((char*)(t1007) + 1176) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 52);
+    *(float*)((char*)(t1007) + 1180) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 48);
+    *(float*)((char*)(t1007) + 1184) = *(float*)((char*)(((int)((int)(a4) + (int)1228))) - 44);
+    t1048 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 40));
+    *(int*)((char*)(t1007) + 1188) = (int)(t1048);
+    t1049 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 36));
+    *(int*)((char*)(t1007) + 1192) = (int)(t1049);
+    t1050 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 32));
+    *(int*)((char*)(t1007) + 1196) = (int)(t1050);
+    t1051 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 28));
+    *(int*)((char*)(t1007) + 1200) = (int)(t1051);
+    t1052 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 24));
+    *(int*)((char*)(t1007) + 1204) = (int)(t1052);
+    t1053 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 20));
+    *(int*)((char*)(t1007) + 1208) = (int)(t1053);
+    t1054 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 16));
+    *(int*)((char*)(t1007) + 1212) = (int)(t1054);
+    t1055 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 12));
+    *(int*)((char*)(t1007) + 1216) = (int)(t1055);
+    t1056 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)1228))) - 8));
+    *(int*)((char*)(t1007) + 1220) = (int)(t1056);
+    t1057 = (unsigned char)(*(unsigned char*)((char*)(((int)((int)(a4) + (int)1228))) - 4));
+    *(unsigned char*)((char*)(t1007) + 1224) = (unsigned char)(t1057);
+    t1058 = (int)(t1007 + (int)1228);
+    ((C_00c06b10*)(t1058))->FUN_00c06b10((unsigned int)(((int)((int)(a4) + (int)1228))));
+    t1063 = (int)(t1007);
+    return (int)(t1063);
+}

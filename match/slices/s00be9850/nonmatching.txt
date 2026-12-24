@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00be9b20  110  FUN_00be9b20 (free cdecl, 7 args): complete price-delta clamp + feedback driver (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast). Byte-exact size (398 B); equiv WEAK (173 valid inputs, 43.7% coverage, no mismatch). Original sim=edi/a6=ebx, ours sim=ebx/a6=edi -- callee-saved swap forced by the `iv=(iv==-1)?a6:iv` cmove form (the no-cmove form keeps the registers but is 210 diff) -- not source-controllable (docs/codegen.md s16).

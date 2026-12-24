@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00b31fa0 198 complete; old pause bits kept in a stack slot in original, bitset byte ops flags: /O2 /MD /Gy /TP /arch:SSE /GS-
 00643500  183 regalloc: HubB::OnMessage(0x4249453) erase by key: complete; retail keeps *this* in esi and the key triple in ecx/ebp/edx (key.a in ebp, compared against the list) while cl keeps *this* in edi/esi and the key on the stack and reloads m[]; the list loop also comes out with an extra jmp (retail `mov edi,edi` padding) and byte count 212 vs 211

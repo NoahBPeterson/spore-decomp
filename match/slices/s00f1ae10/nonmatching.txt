@@ -1,5 +1,4 @@
 00f1ae10 453 FAIL: 1-ulp float difference in memory pool (reduction order in Add distance/pos math), reg-alloc/scheduling
 00f1b180 159 WEAK: complete impl, equivalence unproven (16.2% insn coverage, valid inputs OK)
 00f1b450 170 WEAK: complete impl, equivalence unproven (21.6% insn coverage, 219 valid)
-00f1b820 351 WEAK: complete impl, equivalence unproven (41.5% insn coverage, 334 valid)
 00f1ba50 335 WEAK: complete impl, equivalence unproven (6.7% insn coverage, 238 valid)

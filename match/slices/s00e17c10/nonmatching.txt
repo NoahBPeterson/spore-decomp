@@ -6,4 +6,3 @@
 00e18200  cUIMissionCardPanel::SetupMissionCard -- allocate card (0xa0), push, Setup, position, optional handler object
 00e18380  cUIMissionCardPanel::HandleMessage -- dispatch 0x38cf2fd/0x38cf2ff/0xf46092d0 mission messages
 00e18600  cUIMissionCardPanel::OnMessage -- handler sub-object message (0x65ff54a) update path
-00e18bb0  cUIMissionCardPanel::Construct -- constructor: set vtables, init fields, register message handler

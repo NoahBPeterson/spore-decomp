@@ -1,4 +1,0 @@
-# 0x00a43190: c2's choices that make cl 15.00 build retail's bytes from SPAudioSystem.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?SelectAudioObject@cSystemTuning@SP@@QAE_NPAUSelectParams@2@PAPAX@Z found ebp
-order ?SelectAudioObject@cSystemTuning@SP@@QAE_NPAUSelectParams@2@PAPAX@Z 0 9 < 5

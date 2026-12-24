@@ -1,4 +1,3 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
-00b0e810  132  refcount + slot_vector swap rebuilt over two member stubs (SlotVectorStore::FUN_00b0e490 on +0x60, FUN_00b0d500 on +0x44) so the vector lands in ecx and only the AutoRefCount value is pushed; behaviour is complete (242 valid inputs, 100% coverage) but cl 15 keeps the found slot in a register where retail re-reads it, so the body is 14 bytes longer than retail's 120; AutoRefCount template not reproduced; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast [equiv: PASS]
 00b0eae0  766  interaction-agent tick fully rebuilt; inlined EASTL map lower_bound/insert schedule differs
 00b0ee10  537  next-live-job selection rebuilt; slot-iterator walk and slot_vector index arithmetic schedule differ

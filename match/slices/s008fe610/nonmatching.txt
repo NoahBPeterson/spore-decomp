@@ -1,6 +1,5 @@
 008feba0  22  ResourceCache::Find: complete; edi (node) reloaded after inlined splice stores
 008fec20  323  ResourceCache::Insert: complete; original keeps the bool result in a reused param slot
-008ff270 25 regalloc: ResourceProvider::RegisterHandlers, complete; c2force-equivalent, recorded 2026-12-24 (one directive: spill `add`). The add and remove branches are two forceinline member helpers and AddRef is called through the handler list; stock cl gives 176B vs retail 171B, closeness 94%. Left: cl keeps the bool `add` in ebx and spills the loop count, retail reads `add` from memory each iteration and keeps the count in ebx; c2trace shows the two tie in the first spill-cost pass. No gain from: a separate key copy for erase, loop and count spellings (for, while, do-while, int or const count, declaration placement, early return), reading `add` through a const reference, pointer, ternary or switch. A volatile parameter gets the registers but the wrong load shape.
 008ff450  87  BuildVec (pair + vector copy): complete; register allocation differs
 008fe930  58  global provider assign: refcount inc/dec addressed-mode fold differs (no separate load)
 008ff170  106  CreateResource: complete; register choice for mime string temp differs; difftest PASS (gEmptyStr/gDefaultMsg annotated)

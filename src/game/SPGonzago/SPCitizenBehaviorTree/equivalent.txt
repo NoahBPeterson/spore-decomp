@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?AlienGreeting_Activate@SP@@YA_NPAVCCM@@@Z  00d91480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?ReactToRubble_Tick@SP@@YA_NPAVCCM@@PAX111PAURubbleState@@@Z  00d91280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -3,4 +3,3 @@
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
 # FAIL = an observed mismatch (none in this slice).
 # Bounded gate: --budget 200000 --time-limit 60 --min-valid 1 --min-cov 0
-00ceee30  regalloc: relationship predicate, complete. Typing city/civ with a virtual GetPoliticalID, returning float 0.0f / 1.0f, keeping the RelationshipManager result in a local and putting the `!Slot58()` arm first gives the retail size (406) and layout without inline asm. What still differs: retail keeps civ in edi and cityID / the loop element in esi (swapped here), and in the loop calls the city getter before the element getter. Tried either operand order, local IDs (402 bytes), an inline equality helper, declaration moves; c2force `reg civ edi` fixes the registers but not the call order.

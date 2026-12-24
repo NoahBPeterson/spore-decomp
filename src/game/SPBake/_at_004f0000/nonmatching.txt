@@ -10,7 +10,6 @@
 004fa6c0  4368  complete behavioural reconstruction of the picking-OBB builder; the ~0x2b0-byte /Od frame and its name-hashed slots are not reproduced (built /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast)
 004fb880  571  complete behavioural reconstruction of SphereFields::Accumulate (field accumulation); /Od frame (0x70) not reproduced
 004fbf20  0  other: moved from match/slices/s004fb880/s004fb880.cpp
-004fc320  164  complete behavioural reconstruction of the grid reset; /Od frame/vector-copy schedule not reproduced; equiv: WEAK (248 valid, 79.8% cov, now FieldGrid::Reset member)
 004fcd00 527 complete Stepper::Run (9 stack args); flags /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast ; instruction stream identical modulo /Od frame slot order (frame 0x164 vs 0x168)
 004fde40  0  equivalent in slice (FixedAllocatorBase::Malloc), not byte-exact; kept as a nonmatching row on migration
 004fde90  201  nearest-triangle BVH search: internal nodes order the two box-distance tests, leaves scan mpLeafIndices and update best dist/tri/u/v; complete body, /Od local-slot assignment and comparison lowering differ; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast [equiv: WEAK 373 valid inputs, 57.3% coverage]

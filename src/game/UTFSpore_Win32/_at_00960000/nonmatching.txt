@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-00963db0 87 faithful FadeEffect constructor; field-store ordering differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

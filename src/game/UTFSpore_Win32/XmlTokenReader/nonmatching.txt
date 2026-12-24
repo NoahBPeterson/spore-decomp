@@ -4,4 +4,3 @@
 00902950  508  ReadToken: complete; register roles and local slot layout differ (alloc failure faithfully not checked) flags: /O2 /MD /Gy /TP /arch:SSE
 00902c20  203  sWriteToken: complete; switch tail / dup-call schedule differs (int vs bool return) flags: /O2 /MD /Gy /TP /arch:SSE
 009020b0  0  other: restored from match/slices/s009013e0/s009013e0.cpp; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-00902380 191 sStrDup(str,ctx): lookup in mStringsA/mStringsB then dup via StackAllocator::Allocate(len*2+2) + char copy; original keeps str in ebx and dst in eax (esi=dst-str) while MSVC uses ebp, and the inlined Allocate() register allocation differsdifftest WEAK (142 valid, 85.1% coverage); flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

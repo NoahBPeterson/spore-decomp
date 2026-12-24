@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0065daa0 82 regalloc: cSPUIFeedEdit ctor is complete (bases + all members as the typed model); store order of the 2nd/3rd hashtable policy fields (mNewAssets 0xfc-0x110, mDeleteAssets 0x11c-0x130) and the FEStr at 0x138-0x140 differ, plus the vtable-call bytes at [0x148..0x14a] come before `mov eax,[edi]; mov edx,[eax]; mov ecx,edi; call edx` where retail puts the byte stores first. Reordering the member assignments and binding each hashtable to a local reference did not move the schedule. [equiv: UNSUPPORTED - vtable mapping]
 0065e570 254 RemoveAsset - complete, hashset find/erase path not byte-exact
 0065ea00 604 DoMessage - complete message dispatch, many branches/scheduling not byte-exact
 00ed3c00 891 Complete; flags /O2 /MD /Gy /TP; register allocation (ui in ebx, this reloaded) and refcount dec spelling differ; frame size matches

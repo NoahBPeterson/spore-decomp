@@ -8,7 +8,6 @@
 # tools/difftest/equiv.py (DEFAULT inputs).
 008dff30  326  reconstruction (Manager::Fn8dff30, hash-table lookup); flags /O2 /MD /Gy /TP /GS- /arch:SSE; difftest WEAK (185 valid inputs, 20.5% coverage) -- equivalent on the covered paths
 008e0250   33  reconstruction (VecOwner::CopyFrom); flags as above; difftest WEAK (152 valid, 100% coverage); retail reads the first argument from EAX (LTCG register ABI) so the this/arg codegen differs
-008e07b0  110  reconstruction (DBList::Erase); flags as above; difftest PASS (262 valid inputs, 60% coverage)
 008e0a30  479  reconstruction (Manager::Fn8e0a30, KeyVec/PtrVec insert); flags as above; difftest WEAK (367 valid, 51.3% coverage) -- equivalent on the covered paths
 008e0c10  263  reconstruction (Manager::Fn8e0c10, KeyVec erase); flags as above; difftest FAIL (5/29 valid inputs mismatched; first: eax) -- not proven equivalent
 008e0d30  201  reconstruction (Manager::RegisterDatabase); flags as above; difftest WEAK (322 valid, 42.4% coverage) -- equivalent on the covered paths

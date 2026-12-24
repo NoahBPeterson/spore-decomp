@@ -1,0 +1,74 @@
+// 0x005a5000: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s005a4250/s005a4250.cpp, src/game/SPEditors/SPEditorColorPicker.cpp.
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_013f6ae0[];
+extern "C" unsigned char g_013f6af0[];
+extern "C" unsigned char g_0150f470[];
+extern "C" unsigned char g_0150f474[];
+extern "C" unsigned char g_0150f478[];
+struct C_0093a560 { void FUN_0093a560(unsigned int, unsigned int); };
+
+extern "C" int __fastcall FUN_005a5000(char* self, int edx_unused)
+{
+    float t1001;
+    int t1006;
+    float t1007;
+    float t1008;
+    float t1009;
+    float t1010;
+    float t1011;
+    float t1012;
+    int t1017;
+    t1001 = (float)((float)0);
+    t1006 = (int)((int)(self));
+    char* il2c_mp1 = (char*)(t1006) + 4;
+    *(volatile int*)(il2c_mp1) = (int)((int)g_013ec458);
+    *(int*)(il2c_mp1 + 4) = (int)((int)0);
+    *(int*)((char*)(t1006)) = (int)((int)g_013f6af0);
+    *(int*)(il2c_mp1) = (int)((int)g_013f6ae0);
+    *(unsigned char*)(il2c_mp1 + 8) = (unsigned char)((unsigned char)((int)0));
+    *(unsigned char*)(il2c_mp1 + 9) = (unsigned char)((unsigned char)((int)0));
+    *(unsigned char*)(il2c_mp1 + 10) = (unsigned char)((unsigned char)((int)0));
+    *(unsigned char*)(il2c_mp1 + 11) = (unsigned char)((unsigned char)((int)0));
+    *(unsigned char*)(il2c_mp1 + 12) = (unsigned char)((unsigned char)((int)0));
+    *(unsigned char*)(il2c_mp1 + 13) = (unsigned char)((unsigned char)((int)0));
+    *(unsigned char*)(il2c_mp1 + 14) = (unsigned char)((unsigned char)((int)0));
+    char* il2c_mp2 = (char*)(t1006) + 20;
+    *(float*)(il2c_mp2) = (float)(t1001);
+    *(float*)(il2c_mp2 + 4) = (float)(t1001);
+    *(float*)(il2c_mp2 + 8) = (float)(t1001);
+    *(float*)(il2c_mp2 + 12) = (float)(t1001);
+    t1007 = (float)((float)(*(float*)g_0150f470));
+    *(float*)(il2c_mp2 + 16) = (float)(t1007);
+    t1008 = (float)((float)(*(float*)g_0150f474));
+    *(float*)(il2c_mp2 + 20) = (float)(t1008);
+    t1009 = (float)((float)(*(float*)g_0150f478));
+    *(float*)(il2c_mp2 + 24) = (float)(t1009);
+    t1010 = (float)((float)(*(float*)g_0150f470));
+    *(float*)(il2c_mp2 + 28) = (float)(t1010);
+    t1011 = (float)((float)(*(float*)g_0150f474));
+    *(float*)(il2c_mp2 + 32) = (float)(t1011);
+    t1012 = (float)((float)(*(float*)g_0150f478));
+    *(float*)(il2c_mp2 + 36) = (float)(t1012);
+    char* il2c_mp3 = (char*)(t1006) + 76;
+    *(int*)(il2c_mp3) = (int)((int)0);
+    *(int*)(il2c_mp3 + 4) = (int)((int)0);
+    *(int*)(il2c_mp3 + 8) = (int)((int)0);
+    *(int*)(il2c_mp3 + 12) = (int)((int)0);
+    *(int*)(il2c_mp3 + 16) = (int)((int)0);
+    *(int*)(il2c_mp3 + 20) = (int)((int)0);
+    char* op1 = (char*)(t1006) + 100;
+    *(int*)(op1) = (int)((int)0);
+    char* il2c_mp4 = (char*)(t1006) + 104;
+    *(int*)(il2c_mp4) = (int)((int)0);
+    *(int*)(il2c_mp4 + 4) = (int)((int)0);
+    *(int*)(il2c_mp4 + 8) = (int)((int)0);
+    *(int*)((char*)(t1006) + 124) = (int)((int)0);
+    ((C_0093a560*)(((int)(t1006 + (int)128))))->FUN_0093a560((unsigned int)((int)4), (unsigned int)((int)0));
+    char* il2c_mp5 = (char*)(t1006) + 152;
+    *(int*)(il2c_mp5) = (int)((int)0);
+    *(int*)(il2c_mp5 + 4) = (int)((int)0);
+    *(int*)(il2c_mp5 + 8) = (int)((int)(-1));
+    t1017 = (int)(t1006);
+    return (int)(t1017);
+}

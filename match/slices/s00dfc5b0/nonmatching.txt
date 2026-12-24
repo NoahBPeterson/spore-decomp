@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
 00dfc6f0  887  complete cSPUILayout::Init for "GGENewScenariov3": wstring assign, 0x812160 layout bind, stopwatch init, client-rect centering + 4 unrolled panel-entry appends (size 919/849); difftest UNSUPPORTED (0/400 inputs valid: original faults without a live UI/App/window environment)
-00dfcce0  319  complete BigRec copy ctor (3 self-allocating inline vector<0x44>s, CString@0x448, wstrings@0x45c/0x474, Tail4cc@0x4cc, scalar tail) (size 377/342); difftest UNSUPPORTED (0/400 inputs valid: original faults on the uninstantiable sub-objects)
 00dfd4e0  90  complete uninitialized_copy-style placement copy of 0x188 records (4 dwords, byte@0x10, dword@0x14, inline vector<0x44>@0x18 via assignFrom, dword@0x184) (size 131/142); difftest WEAK (65 valid, no mismatch, 25.5% coverage)
