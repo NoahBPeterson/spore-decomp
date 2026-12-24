@@ -1,6 +1,7 @@
 0146a32c kCreatureFloatMax
 0150c888 kOffStateFactor
 0150c88c kFlaggedStateFactor
+01565b68 gAStarSearchLandAvoidCities
 01571278 gCreatureHalfPi
 0157127c gCreatureAxisX
 01571288 gCreatureAxisY

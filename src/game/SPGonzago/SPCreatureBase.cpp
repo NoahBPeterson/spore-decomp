@@ -5966,6 +5966,7 @@ extern void* g_vtbl_cSPCreatureBase2;  // 0x0146a408
 extern void* g_vtbl_cCombatant;        // 0x0146a3a0
 extern void* g_vtbl_cSub670;           // 0x0146a388
 class cSPCreatureBase_s00c1_bad0;
+struct CurvePointList_s00c1_bad0;
 class cLocomotiveObject_s00c1_bad0;
 extern const f32 _DivOneFifty;         // 0x013ec4b4
 extern const f32 _BigFloat;            // 0x0146a32c
@@ -6042,7 +6043,7 @@ public:
     virtual void  lo40(u32);              // 0x40
     PVN(17) PVN(18) PVN(19) PVN(20)
     virtual void  lo54();                 // 0x54
-    virtual void  lo58();                 // 0x58
+    virtual bool  lo58();                 // 0x58  GetIsPlayerOwned
     virtual void  lo5c();                 // 0x5c
     PVN(24) PVN(25) PVN(26) PVN(27) PVN(28) PVN(29)
     virtual f32   lo78(int, int);         // 0x78
@@ -6064,7 +6065,9 @@ public:
 
     u8   mPad04[0x54 - 0x04];
     tNavigationWaypoint* mpGoal;          // +0x054
-    u8   mPad58[0x194 - 0x58];
+    u8   mPad58[0xd4 - 0x58];
+    u32  mPathClient[2];                  // +0x0d4 (+0x194 in cSPCreatureBase; the cAStarClient base)
+    u8   mPadDc[0x194 - 0xdc];
     u32  mdw194;                          // +0x194
     u8   mPad198[0x1e0 - 0x198];
     f32  mf_2a0;                          // +0x1e0 (+0x2a0 in cSPCreatureBase; current speed)
@@ -6074,6 +6077,7 @@ public:
     u32  mdw_330;                         // +0x270 (+0x330 in cSPCreatureBase)
     u8   mPad274[0x4e8 - 0x274];
 
+    SP::tNavigationGoal* GetNavigationGoal() { return (SP::tNavigationGoal*)((Spatial*)this)->GetContext(); }
     void Shutdown();                      // 0x00c43f90
 };
 class cCombatant_s00c1_bad0 {
@@ -6094,8 +6098,10 @@ public:
     void  FUN_00c1bbd0();                                                    // 0x00c1bbd0
     void  FUN_00c1c080(u32 a, Vec3f* pPos, Vec3f* pDir, f32 f1, f32 f2);       // 0x00c1c080
     void  MoveToPointAtSpeed(void* pTarget, Vec3f* pPos, f32 f0, f32 f1);     // 0x00c1c1d0
-    void  MoveToPointAtSpeedPathPlan(void* pOwner, Vec3f* pPos, f32 f0,
-                                     f32 f1, char bPlan);                    // 0x00c1c310
+    void  MoveToPointAtSpeedPathPlan(void* speedState, Vec3f* position, f32 stopDistance,
+                                     f32 acceptableStopDistance, bool keepPath);   // 0x00c1c310
+    __forceinline void RequestPath(void* speedState, Vec3f* position, f32 stopDistance, f32 acceptableStopDistance,
+                                   CurvePointList_s00c1_bad0& path);               // inlined twice in 0x00c1c310
     void  MoveToPointAndFacingAtSpeed(void* pOwner, Vec3f* pPos, Vec3f* pFacing,
                                       f32 f0, f32 f1);                       // 0x00c1c5c0
     void  Shutdown();                                                        // 0x00c1c8e0
@@ -6154,8 +6160,11 @@ public:
     void* mp_2b98;   // +0x2b98
     void* mp_2b9c;   // +0x2b9c
 };
-void* FUN_00ac65d0(void* pSearch, void* pCtx, Vec3f* pPos, u32 a, f32 f,
-                   void* pHint, void* pOut, u32 flags, u32 b);        // 0x00ac65d0
+struct cPathFinder_s00c1_bad0 {   // SP::cAStar, defined in _at_00ac0000.cpp
+    void addRequest(void* searchMethod, const Vec3f& from, const Vec3f& to, float minRange, float maxRange, void* path,
+                    void* client, bool playerOwned, void* callback);   // 0x00ac65d0
+};
+extern char gAStarSearchLandAvoidCities[];   // 0x01565b68
 static inline void* VFn(void* pObj, u32 slot)
 {
     return *(void**)((u8*)*(void**)pObj + slot);
@@ -14110,6 +14119,7 @@ struct CurvePointList_s00c1_bad0 {
     void* mpBegin;
     void* mpEnd;
     void clear() { ((M*)this)->FUN_00ac4570(mpBegin, mpEnd); }
+    bool empty() const { return mpBegin == mpEnd; }
 };
 
 // SP::tNavigationGoal with its inlined constructor and destructor (the header declares them only).
@@ -14131,6 +14141,7 @@ struct MoveGoal_s00c1_bad0 {
     f32        mNoProgressTime;                    // +0x6c
     u32        mMovementFlags;                     // +0x70
 
+    MoveGoal_s00c1_bad0() {}   // filled in by the constructor from a path (0x00c1bad0)
     MoveGoal_s00c1_bad0(const cSPVector3& destination, f32 stopDistance, f32 acceptableStopDistance)
         : mpPathBegin(0), mpPathEnd(0), mpPathCapacity(0), mDestination(destination), mStopDistance(stopDistance),
           mWaypointType(0), mWaypointFlags(0), mFacing(0.0f, 0.0f, 0.0f),
@@ -14156,81 +14167,71 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeed(void* pTarget, Vec3f* pPos, 
     curve.clear();
 }
 
-// @ 0x00c1c310
-void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* pOwner, Vec3_s00c1_bad0* pPos, f32 f0, f32 f1, char bPlan)
+static inline float DistanceSquared(const Vec3f& a, const Vec3f& b)
 {
-    u8* pCurve = mCurve;                               // SpVector<cCurvePoint>
-    tNavigationWaypoint* pGoal = mpGoal_bf4;
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
 
-    if (bPlan && *(void**)pCurve != *(void**)(pCurve + 4))
-    {
-        Vec3_s00c1_bad0* pCur = (Vec3_s00c1_bad0*)VCall((u8*)this + 0xc0, 0x2c);
-        f32 dy = pCur->y - mLastGoalPos.y;
-        f32 dx = pCur->x - mLastGoalPos.x;
-        f32 dz = pCur->z - mLastGoalPos.z;
-        f32 d2 = (dy * dy + dx * dx) + dz * dz;
-        bool bNear = !(_Tolerance <= d2);
+static inline float DistanceSquaredXYFirst(const Vec3f& a, const Vec3f& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return (dx * dx + dy * dy) + dz * dz;
+}
 
-        if (bNear)
-        {
-            Vec3_s00c1_bad0* pLast = (Vec3_s00c1_bad0*)((u8*)*(void**)(pCurve + 4) - 0x3c);
-            f32 gy = pLast->y - pPos->y;
-            f32 gx = pLast->x - pPos->x;
-            f32 gz = pLast->z - pPos->z;
-            f32 g2 = (gy * gy + gx * gx) + gz * gz;
-            bNear = !(_Tolerance <= g2);
-        }
+// The path finder's client is a base of the creature, so the conversion keeps a null pointer null.
+static __forceinline void* PathClient(cSPCreatureBase_s00c1_bad0* creature)
+{
+    return creature ? creature->mPathClient : 0;
+}
 
-        if (bNear)
-        {
-            // Accept the new destination: move the tail curve point, update the goal speed,
-            // clear the 0x4 path-plan bit and re-issue the goal.
-            Vec3_s00c1_bad0* pTail = (Vec3_s00c1_bad0*)((u8*)*(void**)(pCurve + 4) - 0x3c);
-            *pTail = *pPos;
-            *(f32*)((u8*)*(void**)(pCurve + 4) - 0x30) = f0;
-            mdw_330 &= 0xfffffffb;
+// Forgets the old path, sets the navigation goal and asks the path finder for a new path to it.
+__forceinline void cSPCreatureBase_s00c1_bad0::RequestPath(void* speedState, Vec3f* position, f32 stopDistance,
+                                                           f32 acceptableStopDistance, CurvePointList_s00c1_bad0& path)
+{
+    path.clear();
+    mLastGoalPos = *(Vec3f*)lo2c();
+    SP::tNavigationGoal* goal = GetNavigationGoal();
+    goal->movementMode = SP::tNavigationGoal::kNoGoal;
+    (Vec3f&)goal->nextWaypoint.destination = *position;
+    goal->nextWaypoint.stopDistance = stopDistance;
+    goal->acceptableStopDistance = acceptableStopDistance;
+    mp_f9c = speedState;
+    mdw_330 = 4;
+    void* client = PathClient(this);
+    ((cPathFinder_s00c1_bad0*)SP::GamePathManager())
+        ->addRequest(gAStarSearchLandAvoidCities, *(Vec3f*)lo2c(), *position, 0.0f, stopDistance, &path, client,
+                     lo58(), 0);
+}
 
-            tNavigationWaypoint local;
-            local.FUN_00c1bad0(pCurve);
-            (*(void(__thiscall**)(void*, void*))((u8*)*(void**)((u8*)this + 0xc0) + 0xdc))
-                ((u8*)this + 0xc0, &local);
-            if (local.mpNext && *(int*)((u8*)local.mpNext - 4) != 0)
-                operator delete[](local.mpNext);
-
-            void* pR = ((Spatial*)this)->GetContext();
-            *(f32*)((u8*)pR + 0x20) = f0;
-            pR = ((Spatial*)this)->GetContext();
-            *(f32*)((u8*)pR + 0x60) = f1;
-
-            ((M*)this)->FUN_00c0cff0(pOwner);
+// @ 0x00c1c310
+void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* speedState, Vec3f* position, f32 stopDistance,
+                                                            f32 acceptableStopDistance, bool keepPath)
+{
+    if (keepPath) {
+        // Reuse the planned path while neither the creature nor the destination has moved.
+        if (!((CurvePointList_s00c1_bad0&)mCurve).empty() && DistanceSquaredXYFirst(*(Vec3f*)lo2c(), mLastGoalPos) < _Tolerance &&
+            DistanceSquared((Vec3f&)((SP::tNavigationWaypoint*)mpCurveEnd)[-1].destination, *position) < _Tolerance) {
+            (Vec3f&)((SP::tNavigationWaypoint*)mpCurveEnd)[-1].destination = *position;
+            ((SP::tNavigationWaypoint*)mpCurveEnd)[-1].stopDistance = stopDistance;
+            mdw_330 &= ~4;
+            {
+                MoveGoal_s00c1_bad0 pathGoal;
+                lodc(((tNavigationWaypoint*)&pathGoal)->FUN_00c1bad0(&mCurve));
+            }
+            GetNavigationGoal()->nextWaypoint.stopDistance = stopDistance;
+            GetNavigationGoal()->acceptableStopDistance = acceptableStopDistance;
+            ((M*)this)->FUN_00c0cff0(speedState);
             return;
         }
+        RequestPath(speedState, position, stopDistance, acceptableStopDistance, (CurvePointList_s00c1_bad0&)mCurve);
+    } else {
+        RequestPath(speedState, position, stopDistance, acceptableStopDistance, (CurvePointList_s00c1_bad0&)mCurve);
     }
-
-    ((M*)pCurve)->FUN_00ac4570(*(void**)pCurve, *(void**)(pCurve + 4));
-    {
-        Vec3_s00c1_bad0* pCur = (Vec3_s00c1_bad0*)VCall((u8*)this + 0xc0, 0x2c);
-        mLastGoalPos = *pCur;
-    }
-    ((Spatial*)this)->GetContext();
-
-    pGoal->mf50 = 0.0f;                                // +0x50
-    pGoal->mPos = *pPos;                               // +0x14
-    pGoal->mf60 = f0;                                  // +0x60
-    pGoal->mf54 = 0.0f;
-    pGoal->mf58 = f1;                                  // +0x58
-    pGoal->mb5c = 0;
-
-    mp_f9c = pOwner;
-    mdw_330 = 4;
-
-    u32 searchId = (u32)VCall((u8*)this + 0xc0, 0x58);
-    void* pCtx = FUN_00ac65d0(this, pPos, pPos, 0, f0,
-                              mCurve, (void*)mpGoal_bf4, searchId & 0xff, 0);
-    void* pSearch = (void*)((u8*)this + 0x194);
-    SP::GamePathManager();
-    FUN_00ac65d0(pSearch, pCtx, pPos, 0, f0, mCurve, (void*)mpGoal_bf4,
-                 searchId & 0xff, 0);
 }
 
 // @ 0x00c1c5c0
