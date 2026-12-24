@@ -52,6 +52,7 @@
 01601760 gCityRandom_bdc8a0
 0168bd70 gOriginPosition
 0168bd70 kZeroVector_bdc8a0
+0168bd40 gCheatObjectUp
 0168c330 gEffectBaseOrientation
 0168c354 gEffectBasePosition
 0169c1e0 gPerBuildingScale

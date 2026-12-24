@@ -2427,8 +2427,8 @@ virtual void v11();
 virtual void v12();
 virtual void v13();
 virtual void v14();
-virtual void v15();
-virtual void v16();
+virtual void SetPosition(cSPVector3 const &);       // vtable +0x38
+virtual void SetOrientation(cSPQuaternion const &); // vtable +0x3c
 virtual void v17();
 virtual void v18();
 virtual void v19();
@@ -6302,6 +6302,42 @@ void FUN_00bd6e00(cCheatObject* obj)
   kCityInputStrategy->SelectNode((SP::cSpatialObject_s00bd_5ea0*)obj, 0);
 }
 
+struct cCityWalls_s00bda200 { char mPad000[0x25c]; float mRadius; };
+
+struct cCommunity_s00bda200 {                               // SP::cCommunity with its retail slots
+    virtual void CommunitySlot0();
+    virtual void CommunitySlot1();
+    virtual void CommunitySlot2();
+    virtual void CommunitySlot3();
+    virtual void CommunitySlot4();
+    virtual void CommunitySlot5();
+    virtual void CommunitySlot6();
+    virtual void CommunitySlot7();
+    virtual void CommunitySlot8();
+    virtual void CommunitySlot9();
+    virtual void CommunitySlot10();
+    virtual void CommunitySlot11();
+    virtual void CommunitySlot12();
+    virtual void CommunitySlot13();
+    virtual void CommunitySlot14();
+    virtual void CommunitySlot15();
+    virtual void CommunitySlot16();
+    virtual void CommunitySlot17();
+    virtual void CommunitySlot18();
+    virtual void CommunitySlot19();
+    virtual void CommunitySlot20();
+    virtual void CommunitySlot21();
+    virtual void CommunitySlot22();
+    virtual void CommunitySlot23();
+    virtual void CommunitySlot24();
+    virtual void CommunitySlot25();
+    virtual void CommunitySlot26();
+    virtual cCityWalls_s00bda200* GetWalls();               // +0x6c
+    char mPad004[0x120 - 0x4];
+};
+
+struct cCity_s00bda200 : cCommunity_s00bda200, SP::cSpatialObject {};   // the spatial object is at +0x120
+
 // ---- items of slice s00bd70b0 begin (moved from match/slices/s00bd70b0, types renamed to stand-ins)
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
@@ -6318,10 +6354,13 @@ __forceinline void* FUN_00b25fb0(void* nm) { return NounsOf(nm)->GetPlayerCivili
 
 extern "C" void* __cdecl FUN_00cf74c0();
 extern int  DAT_0168bd68;
-extern float g_f13f6b68;
-extern float DAT_0168bd40;
-extern float DAT_0168bd44;
-extern float DAT_0168bd48;
+float* FUN_00bd7270(float* m, const float* q);                  // 0x00bd7270 (in _at_00bd70b0_b.cpp)
+extern cSPVector3 gCheatObjectUp;                               // 0x0168bd40
+extern "C" void FUN_00accbb0(Owner*, Src*);                     // 0x00accbb0
+typedef SP::cGameNounManager::tGameDataVector* (__cdecl *tMakeDataVector)();
+typedef void (__cdecl *tDataVectorFn)(SP::cGameNounManager::tGameDataVector*);
+typedef void (__cdecl *tDataVectorAddFn)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*);
+typedef bool (__cdecl *tNounFilterFn)(SP::cGameData*, unsigned int);
 void FUN_00bd7640(int, int);
 typedef int   (__thiscall *Fn_i_v_s00bd70b0)(void*);
 typedef int   (__thiscall *Fn_i_vi_s00bd70b0)(void*, int);
@@ -6369,7 +6408,13 @@ struct NounMgrCreate_s00bd70b0 {
 };
 struct Matrix44_s00bd70b0 {
     float m[16];
-    void __thiscall Ctor(const void*);                      // 0x0045dca0
+    explicit Matrix44_s00bd70b0(const float* rows);          // 0x0045dca0
+    // v rotated by the rows, plus the translation row and origin.
+    __forceinline cSPVector3 Transform(const cSPVector3& v, const cSPVector3& origin) const {
+        return cSPVector3(origin.x + (m[0xc] + (v.x * m[0] + (v.y * m[4] + v.z * m[8]))),
+                          origin.y + (m[0xd] + (v.x * m[1] + (v.y * m[5] + v.z * m[9]))),
+                          origin.z + (m[0xe] + (v.x * m[2] + (v.y * m[6] + v.z * m[10]))));
+    }
 };
 struct Sim_s00bd70b0 {
     void  FUN_00bd75f0(int* p2);
@@ -6536,71 +6581,33 @@ void FUN_00bd7160(void)
     }
 }
 
-// @ 0x00bd7270
-float* FUN_00bd7270(float* m, float* q)
-{
-    float x = q[0];
-    float y = q[1];
-    float z = q[2];
-    float w = q[3];
-    m[0]  = 1.0f - (z * z + y * y) * 2.0f;
-    m[1]  = (w * z + y * x) * 2.0f;
-    m[2]  = (z * x - w * y) * 2.0f;
-    m[3]  = 0.0f;
-    m[4]  = (y * x - w * z) * 2.0f;
-    m[5]  = 1.0f - (z * z + x * x) * 2.0f;
-    m[7]  = 0.0f;
-    m[6]  = (w * x + z * y) * 2.0f;
-    m[8]  = (w * y + z * x) * 2.0f;
-    m[9]  = (z * y - w * x) * 2.0f;
-    m[0xb] = 0.0f;
-    m[10] = 1.0f - (y * y + x * x) * 2.0f;
-    m[0xc] = 0.0f;
-    m[0xd] = 0.0f;
-    m[0xe] = 0.0f;
-    m[0xf] = 1.0f;
-    return m;
-}
-
 // @ 0x00bd7400
-void* __cdecl FUN_00bd7400(void* selfArg)
+// Places a new cheat object 12 units above a noun and points it at the noun's game data.
+static __declspec(noinline) void FUN_00bd7400(SP::cSpatialObject* target)
 {
-    int* self = (int*)selfArg;
-    void* mgr = FUN_00b3d300();
-    void* noun = ((NounMgrCreate_s00bd70b0*)mgr)->CreateNoun(0x2a37e35);
-    int obj = 0;
-    if (noun != 0) obj = (int)((Fn_i_vi_s00bd70b0)(*(void***)noun)[0xc / 4])(noun, 0x2a37e34);
-    float* pos = (float*)((Fn_p_v_s00bd70b0)(*(void***)self)[0x2c / 4])(self);
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    float* qp = (float*)((Fn_p_v_s00bd70b0)(*(void***)self)[0x30 / 4])(self);
-    float quat[4];
-    quat[0] = qp[0]; quat[1] = qp[1]; quat[2] = qp[2]; quat[3] = qp[3];
-    float mat[16];
-    FUN_00bd7270(mat, quat);
-    Matrix44_s00bd70b0 M;
-    M.Ctor(mat);
-    float sx = DAT_0168bd40 * g_f13f6b68;
-    float sy = DAT_0168bd44 * g_f13f6b68;
-    float sz = DAT_0168bd48 * g_f13f6b68;
-    float rx = M.m[8] * sz + M.m[4] * sy + M.m[0] * sx + M.m[0xc] + px;
-    float ry = M.m[9] * sz + M.m[5] * sy + M.m[1] * sx + M.m[0xd] + py;
-    float rz = M.m[10] * sz + M.m[6] * sy + M.m[2] * sx + M.m[0xe] + pz;
-    void* sub = (void*)((char*)obj + 0x34);
-    ((Fn_x_vi_s00bd70b0)(*(void***)sub)[0x38 / 4])(sub, &rx);
-    ((Fn_x_vi_s00bd70b0)(*(void***)sub)[0x3c / 4])(sub, quat);
-    void* r = (void*)((Fn_i_vi_s00bd70b0)(*(void***)self)[0xb8 / 4])(self, 0x17f243b);
-    void** slot = (void**)((char*)obj + 0x120);
-    void* old = *slot;
-    void* ret = r;
-    if (r != old) {
-        if (r != 0) ret = ((Fn_p_v_s00bd70b0)(*(void***)r)[0])(r);
-        else ret = 0;
-        *slot = r;
-        if (old != 0) ret = ((Fn_p_v_s00bd70b0)(*(void***)old)[1])(old);
+    SP::cGameData* noun = NounsOf(FUN_00b3d300())->CreateNoun((EA::COM::ClassId)0x2a37e35);
+    cCheatObject* cheat = noun ? (cCheatObject*)noun->AsInterface((EA::COM::InterfaceId)0x2a37e34) : 0;
+    cSPVector3 position = target->GetPosition();
+    const cSPQuaternion& source = target->GetOrientation();
+    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+    orientation.x = source.x;
+    orientation.y = source.y;
+    orientation.z = source.z;
+    orientation.w = source.w;
+    float rotation[16];
+    Matrix44_s00bd70b0 toWorld(FUN_00bd7270(rotation, &orientation.x));
+    cSPVector3 offset(gCheatObjectUp.x * 12.0f, gCheatObjectUp.y * 12.0f, gCheatObjectUp.z * 12.0f);
+    cSPVector3 above;
+    above = toWorld.Transform(offset, position);
+    cheat->SetPosition(cSPVector3(above));
+    cheat->SetOrientation((const cSPQuaternion&)orientation);
+    IRef* data = (IRef*)target->AsInterface((EA::COM::InterfaceId)0x17f243b);
+    IRef* old = cheat->mpDataObject;
+    if (data != old) {
+        if (data) data->AddRef();
+        cheat->mpDataObject = data;
+        if (old) old->Release();
     }
-    return ret;
 }
 
 // @ 0x00bd7760
@@ -6652,18 +6659,31 @@ bool Sim_s00bd70b0::FUN_00bd7760(int param_2, int* param_3)
 }
 
 // @ 0x00bd7900
+// Attaches a cheat object to every city and every tribe.
 void __fastcall FUN_00bd7900(int* param_1)
 {
     ((Fn_x_v_s00bd70b0)*(void**)(*param_1 + 0x24))(param_1);
-    void* nm = FUN_00b3d300();
-    int* v = ((NounMgrCreate_s00bd70b0*)nm)->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                               (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
-    int n = (v[2] - v[1]) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void* noun = ((NounMgrCreate_s00bd70b0*)FUN_00b3d300())->CreateNoun(0x2a37e35);
+
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& cities =
+        NounsOf(FUN_00b3d300())->GetGameDataVector((tMakeDataVector)&CreateGameDataVector, (tDataVectorFn)&Fn_00d3d420,
+                                                   (tDataVectorAddFn)&FUN_00acdff0, (tNounFilterFn)&FUN_00b1e500, 0x18c43e8)->mObjects;
+    uint count = cities.size();
+    for (uint i = 0; i < count; ++i) {
+        SP::cGameData* noun = NounsOf(FUN_00b3d300())->CreateNoun((EA::COM::ClassId)0x2a37e35);
         if (noun)
-            ((Fn_i_vi_s00bd70b0)*(void**)(*(int*)noun + 0x0c))(noun, 0x2a37e34);
-        FUN_00bd7400(0);
+            noun->AsInterface((EA::COM::InterfaceId)0x2a37e34);
+        FUN_00bd7400((cCity_s00bda200*)cities[i]);
+    }
+
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& tribes =
+        NounsOf(FUN_00b3d300())->GetGameDataVector((tMakeDataVector)&CreateGameDataVector, (tDataVectorFn)&Fn_00d3d420,
+                                                   (tDataVectorAddFn)&FUN_00accbb0, (tNounFilterFn)&FUN_00b1e500, 0x18c6d19)->mObjects;
+    count = tribes.size();
+    for (uint i = 0; i < count; ++i) {
+        SP::cGameData* noun = NounsOf(FUN_00b3d300())->CreateNoun((EA::COM::ClassId)0x2a37e35);
+        if (noun)
+            noun->AsInterface((EA::COM::InterfaceId)0x2a37e34);
+        FUN_00bd7400((cCity_s00bda200*)tribes[i]);
     }
 }
 
@@ -8299,42 +8319,6 @@ int cCity_s00bda190::CountBuildings(int nDefinitionID, int nPoliticalID)
 // Declarations the functions below use (from _at_00bd0000.cpp).
 // ---- migration support for 0x00bda200 / 0x00bda2f0 ----
 struct Vector3_s00bda200 { float x, y, z; };
-
-struct cCityWalls_s00bda200 { char mPad000[0x25c]; float mRadius; };
-
-struct cCommunity_s00bda200 {                               // SP::cCommunity with its retail slots
-    virtual void CommunitySlot0();
-    virtual void CommunitySlot1();
-    virtual void CommunitySlot2();
-    virtual void CommunitySlot3();
-    virtual void CommunitySlot4();
-    virtual void CommunitySlot5();
-    virtual void CommunitySlot6();
-    virtual void CommunitySlot7();
-    virtual void CommunitySlot8();
-    virtual void CommunitySlot9();
-    virtual void CommunitySlot10();
-    virtual void CommunitySlot11();
-    virtual void CommunitySlot12();
-    virtual void CommunitySlot13();
-    virtual void CommunitySlot14();
-    virtual void CommunitySlot15();
-    virtual void CommunitySlot16();
-    virtual void CommunitySlot17();
-    virtual void CommunitySlot18();
-    virtual void CommunitySlot19();
-    virtual void CommunitySlot20();
-    virtual void CommunitySlot21();
-    virtual void CommunitySlot22();
-    virtual void CommunitySlot23();
-    virtual void CommunitySlot24();
-    virtual void CommunitySlot25();
-    virtual void CommunitySlot26();
-    virtual cCityWalls_s00bda200* GetWalls();               // +0x6c
-    char mPad004[0x120 - 0x4];
-};
-
-struct cCity_s00bda200 : cCommunity_s00bda200, SP::cSpatialObject {};   // the spatial object is at +0x120
 
 struct cPlanetModel_s00bda200 {
     cCity_s00bda200* GetCityAt(const cSPVector3& position); // 0x00b894a0
