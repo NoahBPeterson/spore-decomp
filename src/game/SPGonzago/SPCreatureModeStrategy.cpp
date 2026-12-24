@@ -2741,18 +2741,32 @@ struct cCreatureTriggerSystem {
     bool         EvaluateTrigger(cTriggerRec* t, void* owner, void* obj); // 0x00d46c30
     void         ReadTrigger(cTriggerRec* rec);                        // 0x00d46730
 };
-struct cCollectableItems {                      // big stack container built by 0x00598470
+// The items of a set by category: an eastl::fixed_hash_map (CatMap in SPEditors/SPCollectableItems.cpp).
+struct cItemMap_s00d4_7630 {
+    struct Empty { Empty() {} };
     cNodePool mPool;                            // +0x000
     u8        pad_34[0x888 - 0x34];             // +0x034
-    void Ctor(u8* a, u8* b);                    // 0x00598470
-    void Deinit(void* first, u32 count);        // 0x00597b30
+
+    cItemMap_s00d4_7630(const Empty& hash = Empty(), const Empty& predicate = Empty());   // 0x00598470
+    void DoFreeNodes(void* buckets, u32 count);                                           // 0x00597b30
+    ~cItemMap_s00d4_7630()
+    {
+        DoFreeNodes(mPool.mpTail, mPool.mCount);
+        mPool.mField_0c = 0;
+        if (mPool.mCount > 1 && mPool.mpTail != mPool.mpSentinel) {
+            u8* const buckets = (u8*)mPool.mpTail;
+            if (buckets < mPool.mpPoolLo || buckets >= mPool.mpPoolHi) {
+                operator_delete__(buckets);
+            } else {
+                *(void**)buckets = mPool.mpFreeHead;
+                mPool.mpFreeHead = buckets;
+            }
+        }
+    }
 };
-struct cItemSource {                            // argA of FUN_00d47ea0
-    u8   Init(cCollectableItems* obj, void* f, void* b);        // 0x00597f00
-    u8   Commit(void* g, u32 lo, u32 hi, void* f);              // 0x005976d0
-};
-struct cRandomGlobal {                          // global object at 0x01601760
-    f64 RandomDouble();                         // 0x009360d0
+struct cItemSource_s00d4_7630 {                 // SP::cCollectableItems
+    void BuildSetSummary(cItemMap_s00d4_7630& summary, int set, const void* key);           // 0x00597f00
+    bool Unlock(void* unlocked, u64_s00d4_7630 item, int set);                              // 0x005976d0
 };
 struct cAppObj {
     void** mVtbl_00;                            // +0x00
@@ -2769,9 +2783,9 @@ void*       operator_new(u32 size, const char* tag, i32 a, i32 b, i32 c, i32 d);
 struct cCreatureModeStrategy_s00d4_7630 {
     u8   pad_00[0x200];                         // layout opaque in this slice
     u32 Init();                                                         // 0x00d47960
-    u8  FUN_00d47ea0(void* a, void* b, f32 c, f32 d, void* e, void* f, void* g); // 0x00d47ea0
-    void FUN_00d38f40();                                                // 0x00d38f40
-    u64_s00d4_7630 FUN_00d3bfa0(void** out, u32 p2, u32 p3, void* p4);             // 0x00d3bfa0
+    bool UnlockItem(cItemSource_s00d4_7630* items, const void* key, f32 newSetChance, f32 rareChance,
+                    void* unlocked, int set, int unused);                // 0x00d47ea0
+    u64_s00d4_7630 FUN_00d3bfa0(cItemMap_s00d4_7630& summary, bool newSet, int rarity, int set);   // 0x00d3bfa0
 };
 // ---- items of slice s00d47630 end
 
@@ -11779,57 +11793,23 @@ u32 cCreatureModeStrategy_s00d4_7630::Init()
 }
 
 // @ 0x00d47ea0
-u8 cCreatureModeStrategy_s00d4_7630::FUN_00d47ea0(void* a, void* b, f32 c, f32 d, void* e, void* f, void* g)
+bool cCreatureModeStrategy_s00d4_7630::UnlockItem(cItemSource_s00d4_7630* items, const void* key, f32 newSetChance,
+                                                  f32 rareChance, void* unlocked, int set, int)
 {
+    const u64_s00d4_7630 kNone = (u64_s00d4_7630)-1;
+    bool result = false;
     FUN_00d38f40();
 
-    u8 flag = 0;
-    cCollectableItems obj;
-    obj.Ctor(&flag, &flag);
-    cItemSource* source = (cItemSource*)a;
-    source->Init(&obj, f, b);
+    cItemMap_s00d4_7630 summary;
+    items->BuildSetSummary(summary, set, key);
 
-    u8 result = 0;
-    void* out = 0;
-    u64_s00d4_7630 v;
-    f64 rnd;
-
-    rnd = ((cRandomGlobal*)0x1601760)->RandomDouble();
-    if (c > (f32)rnd) {
-        v = FUN_00d3bfa0(&out, 1, 1, f);
-        if (v != (u64_s00d4_7630)-1) {
-            result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-            goto done;
-        }
-    }
-    rnd = ((cRandomGlobal*)0x1601760)->RandomDouble();
-    if (d > (f32)rnd) {
-        v = FUN_00d3bfa0(&out, 0, (f == (void*)1) ? 2 : 1, f);
-        if (v != (u64_s00d4_7630)-1) {
-            result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-            goto done;
-        }
-    }
-    v = FUN_00d3bfa0(&out, 0, 2, f);
-    if (v != (u64_s00d4_7630)-1) {
-        result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-        goto done;
-    }
-    v = FUN_00d3bfa0(&out, 0, 2, (void*)-1);
-    if (v != (u64_s00d4_7630)-1)
-        result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-
-done:
-    obj.Deinit(obj.mPool.mpTail, obj.mPool.mCount);
-    u8* p = (u8*)obj.mPool.mpTail;
-    obj.mPool.mField_0c = 0;
-    if (obj.mPool.mCount > 1 && p != (u8*)obj.mPool.mpSentinel) {
-        if (p >= obj.mPool.mpPoolLo && p < obj.mPool.mpPoolHi) {
-            *(void**)p = obj.mPool.mpFreeHead;
-            return result;
-        }
-        FUN_00f47380(p);
-    }
+    u64_s00d4_7630 item;
+    if ((sMathRandom.RandomDoubleUniform() < newSetChance && (item = FUN_00d3bfa0(summary, true, 1, set)) != kNone) ||
+        (sMathRandom.RandomDoubleUniform() < rareChance &&
+         (item = FUN_00d3bfa0(summary, false, set == 1 ? 2 : 1, set)) != kNone) ||
+        (item = FUN_00d3bfa0(summary, false, 2, set)) != kNone ||
+        (item = FUN_00d3bfa0(summary, false, 2, -1)) != kNone)
+        result = items->Unlock(unlocked, item, set);
     return result;
 }
 
