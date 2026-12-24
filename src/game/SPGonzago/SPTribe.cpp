@@ -2916,9 +2916,6 @@ namespace SP {
 void  __cdecl FUN_006a0990(void* a, uint b, void* c, void* d); // 0x6a0990
 }
 namespace SP {
-void  __cdecl FUN_0050d4e0(void* a, void* b);     // 0x50d4e0  vector<float>::operator=
-}
-namespace SP {
 void  __cdecl FUN_00bdefa0(void* a, void* b, void* c, void* d); // 0xbdefa0
 }
 namespace SP {
@@ -2990,7 +2987,6 @@ class cTribe_s00c9_5980 {
     bool  UpdateHut_62b0();                                 // 0x00c962b0
     void* GetStructures();                                  // 0x00c966d0
     void* GetInhabitants();                                 // 0x00c967a0
-    void* CopyFrom_6840(void* pOther);                      // 0x00c96840
 };
 }
 using SP::cTribe_s00c9_5980;
@@ -3079,10 +3075,11 @@ struct SpVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    uint32_t mAllocator;
+    uint32_t mAllocator[2];
 
     void reserve(uint32_t n);                                    // 0x004e0880 (ret 4)
     void DoInsertValue(uint32_t* pos, const uint32_t& v);        // 0x004558a0 (ret 8)
+    SpVec& operator=(const SpVec& x);                            // 0x0050d4e0 (ret 4)
     void clear()
     {
         uint32_t* first = mpBegin;
@@ -3110,7 +3107,7 @@ struct PLRef {
     cPropertyList* p;
     PLRef& operator=(cPropertyList* rhs)
     {
-        if (p != rhs) {
+        if (rhs != p) {
             cPropertyList* old = p;
             if (rhs) rhs->AddRef();
             p = rhs;
@@ -3118,22 +3115,21 @@ struct PLRef {
         }
         return *this;
     }
+    PLRef& operator=(const PLRef& rhs) { return operator=(rhs.p); }
 };
 struct TribeArchetype {
     uint32_t f00, f04, f08;       // +0x00
     uint32_t mToolPreference[16]; // +0x0c
     uint32_t mToolPrefCount;      // +0x4c
     uint32_t f50;                 // +0x50
-    uint32_t f54;
-    float    f58, f5c, f60, f64, f68, f6c, f70, f74, f78;   // +0x58
-    uint32_t pad7c[4];            // +0x7c
+    float    mTuning[2][7];       // +0x54  the copy loops over the rows; [0][0] and the last four are never loaded
     uint32_t f8c;                 // +0x8c
     float    f90, f94;            // +0x90
     Vector2     v98;                 // +0x98
     SpVec    textures;            // +0xa0
-    uint32_t padb0;
-    cPropertyList* mpRef;         // +0xb4
+    PLRef    mPropertyList;       // +0xb4
 
+    // The copy assignment at 0x00c96840 is the compiler's own: no declaration.
     TribeArchetype()
     {
         f00 = 3;
@@ -3146,17 +3142,16 @@ struct TribeArchetype {
         textures.mpBegin = 0;
         textures.mpEnd = 0;
         textures.mpCapacity = 0;
-        mpRef = 0;
+        mPropertyList.p = 0;
         FUN_011e073e(mToolPreference, 0, 0x40);
         mToolPrefCount = 0;
-        FUN_011e073e(&f54, 0, 0x38);
+        FUN_011e073e(mTuning, 0, sizeof(mTuning));
     }
     ~TribeArchetype()
     {
-        if (mpRef) mpRef->Release();
+        if (mPropertyList.p) mPropertyList.p->Release();
         textures.free();
     }
-    TribeArchetype& operator=(const TribeArchetype& o);           // 0x00c96840 (ret 4)
 };
 extern TribeArchetype gTribeArchetypes[96];                       // 0x01695458
 struct cRefObj { virtual void AddRef(); virtual void Release(); virtual void Release2(); };
@@ -8071,39 +8066,6 @@ extern "C" int __fastcall FUN_00c967a0(char* self, int edx_unused)
     return (int)(t1045);
 }
 
-// @ 0x00c96840
-void* SP::cTribe_s00c9_5980::CopyFrom_6840(void* pOther)
-{
-    uchar* d = (uchar*)this;
-    uchar* s = (uchar*)pOther;
-    *(uint*)(d + 0)  = *(uint*)(s + 0);
-    *(uint*)(d + 4)  = *(uint*)(s + 4);
-    *(uint*)(d + 8)  = *(uint*)(s + 8);
-    for (int i = 0; i < 0x10; ++i) *(uint*)(d + 0xc + i * 4) = *(uint*)(s + 0xc + i * 4);
-    *(uint*)(d + 0x4c) = *(uint*)(s + 0x4c);
-    *(uint*)(d + 0x50) = *(uint*)(s + 0x50);
-    for (int i = 0; i < 2; ++i) {
-        uchar* de = d + 0x54 + i * 0x1c;
-        uchar* se = s + 0x54 + i * 0x1c;
-        for (int j = 0; j < 7; ++j) *(uint*)(de + j * 4) = *(uint*)(se + j * 4);
-    }
-    *(uint*)(d + 0x8c)  = *(uint*)(s + 0x8c);
-    *(float*)(d + 0x90) = *(float*)(s + 0x90);
-    *(float*)(d + 0x94) = *(float*)(s + 0x94);
-    *(uint*)(d + 0x98)  = *(uint*)(s + 0x98);
-    *(uint*)(d + 0x9c)  = *(uint*)(s + 0x9c);
-    FUN_0050d4e0(d + 0xa0, s + 0xa0);
-
-    void* so  = *(void**)(s + 0xb4);
-    void* dof = *(void**)(d + 0xb4);
-    if (so != dof) {
-        if (so) ((void(__thiscall*)(void*))vc(so, 0))(so);
-        *(void**)(d + 0xb4) = so;
-        if (dof) ((void(__thiscall*)(void*))vc(dof, 4))(dof);
-    }
-    return this;
-}
-
 // @ 0x00c96950
 void* CHash::FUN_00c96950(void* pArg)
 {
@@ -8428,7 +8390,7 @@ bool LoadTribeArchetypeData()
 
         PLRef pl;
         pl.p = 0;
-        struct IdVec : SpVec { uint32_t extra; } ids;
+        SpVec ids;
         ids.mpBegin = 0;
         ids.mpEnd = 0;
         ids.mpCapacity = 0;
@@ -8454,15 +8416,7 @@ bool LoadTribeArchetypeData()
                     if (idx - 1 <= 0x1e) {
                         TribeArchetype* a = &gTribeArchetypes[(g << 5) + idx];
                         loadedAny = true;
-                        {
-                            cPropertyList* cur = pl.p;
-                            if (cur != a->mpRef) {
-                                cPropertyList* old = a->mpRef;
-                                if (cur) cur->AddRef();
-                                a->mpRef = cur;
-                                if (old) old->Release();
-                            }
-                        }
+                        a->mPropertyList = pl;
                         LoadU32(pl.p, 0x2857b21e, &a->f00);
                         LoadU32(pl.p, 0x80fe0f1b, &a->f04);
                         LoadU32(pl.p, 0xb0eb1e38, &a->f08);
@@ -8493,15 +8447,15 @@ bool LoadTribeArchetypeData()
                                 }
                             }
                         }
-                        LoadFloat(pl.p, 0x80a52ac0, &a->f58);
-                        LoadFloat(pl.p, 0xd5291551, &a->f5c);
-                        LoadFloat(pl.p, 0x58a47b38, &a->f60);
-                        LoadFloat(pl.p, 0x27df57be, &a->f64);
-                        LoadFloat(pl.p, 0xac245f82, &a->f68);
-                        LoadFloat(pl.p, 0x2df9a743, &a->f6c);
-                        LoadFloat(pl.p, 0xf74c0eb9, &a->f70);
-                        LoadFloat(pl.p, 0xa3102906, &a->f74);
-                        LoadFloat(pl.p, 0x2b793112, &a->f78);
+                        LoadFloat(pl.p, 0x80a52ac0, &a->mTuning[0][1]);
+                        LoadFloat(pl.p, 0xd5291551, &a->mTuning[0][2]);
+                        LoadFloat(pl.p, 0x58a47b38, &a->mTuning[0][3]);
+                        LoadFloat(pl.p, 0x27df57be, &a->mTuning[0][4]);
+                        LoadFloat(pl.p, 0xac245f82, &a->mTuning[0][5]);
+                        LoadFloat(pl.p, 0x2df9a743, &a->mTuning[0][6]);
+                        LoadFloat(pl.p, 0xf74c0eb9, &a->mTuning[1][0]);
+                        LoadFloat(pl.p, 0xa3102906, &a->mTuning[1][1]);
+                        LoadFloat(pl.p, 0x2b793112, &a->mTuning[1][2]);
                     }
                 }
             }
