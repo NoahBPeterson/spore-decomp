@@ -10051,7 +10051,15 @@ extern Vector3_s00cafe90 RotateByQuat_s00cafe90(const Vector3_s00cafe90& v, cons
 extern Vector3_s00cafe90 RotateTowardsRate_s00cafe90(const Vector3_s00cafe90& from, const Vector3_s00cafe90& to, float rate, float dt);  // 0x00cadf50
 extern Vector3_s00cafe90 kBoneAxis_s00cafe90;                       // 0x0169a3fc
 
+inline void CopyVector(Vector3_s00cafe90& to, const Vector3_s00cafe90& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
 // @ 0x00cafe90
+// Turns the flyer along the ground towards its target and steers the velocity there, capped at the flyer's speed.
 void cFlyingLocomotion_s00cafe90::UpdateSteering(cCreatureFlyer_s00cafe90* flyer, const Vector3_s00cafe90* target, SteeringState_s00cafe90* state)
 {
     cLocomotiveObject_s00cafe90* loco = &flyer->mLocomotion;
@@ -10059,24 +10067,26 @@ void cFlyingLocomotion_s00cafe90::UpdateSteering(cCreatureFlyer_s00cafe90* flyer
     Quaternion_s00cafe90 q;
     PlanetModel_s00cafe90()->BuildSurfaceOrientation(&q, *loco->GetPosition(), facing);
     Vector3_s00cafe90 up;
-    up = RotateByQuat_s00cafe90(kBoneAxis_s00cafe90, q);
-    up = RotateTowardsRate_s00cafe90(facing, up, flyer->mTurnRate, state->mTime);
+    CopyVector(up, RotateByQuat_s00cafe90(kBoneAxis_s00cafe90, q));
+    float turnRate = flyer->mTurnRate;
+    up = RotateTowardsRate_s00cafe90(facing, up, turnRate, state->mTime);
     ApplyFacing(flyer, up, state->mTime);
 
-    const Vector3_s00cafe90* now = loco->GetPosition();
-    Vector3_s00cafe90 delta(target->x - now->x, target->y - now->y, target->z - now->z);
-    float len = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-    if (len < 1.0f) {
+    Vector3_s00cafe90 delta = *target - *loco->GetPosition();
+    float distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    if (distance < 1.0f) {
         state->mDir *= 0.25f;
-    } else {
-        state->mDir += (delta - state->mDir) * 0.5f;
-        float speed = flyer->GetSpeed();
-        float d2 = state->mDir.x * state->mDir.x + state->mDir.y * state->mDir.y + state->mDir.z * state->mDir.z;
-        float s = sqrtf(d2);
-        if (s > speed) {
-            float inv = 1.0f / sqrtf(s + 1e-8f);
-            state->mDir = state->mDir * inv * speed;
-        }
+        return;
+    }
+    state->mDir += (delta - state->mDir) * 0.5f;
+    float speed = flyer->GetSpeed();
+    float lengthSquared = state->mDir.x * state->mDir.x + state->mDir.y * state->mDir.y + state->mDir.z * state->mDir.z;
+    if (sqrtf(lengthSquared) > speed) {
+        float inverse = 1.0f / sqrtf(lengthSquared + 1e-8f);
+        Vector3_s00cafe90 direction = state->mDir * inverse;
+        state->mDir.x = direction.x * speed;
+        state->mDir.y = direction.y * speed;
+        state->mDir.z = direction.z * speed;
     }
 }
 // ---- items of slice s00caf650 end
