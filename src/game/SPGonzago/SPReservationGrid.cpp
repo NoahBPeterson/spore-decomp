@@ -261,16 +261,19 @@ float cReservationGrid::ComputeGridSpread(float& outMin, float& outMax, float& o
     return outAvg;
 }
 
+template <class T> inline const T& MaxRef_cc7830(const T& a, const T& b) { return (a < b) ? b : a; }
+extern "C" float g_157eba0;   // 0x0157eba0: pi / 2
 // @ 0x00cc7830
 float cReservationGrid::ComputeGridResolution(float a, float b)
 {
-    float fWater = (b < 1.0f) ? (SP::PlanetModel()->GetWaterHeight() + 30.0f) : b;
+    float fWater = b;
+    if (b < 1.0f)
+        fWater = SP::PlanetModel()->GetWaterHeight() + 30.0f;
     if (a < 0.5f)
         a = 0.5f;
-    float fRes = (1.5707963705062866f * fWater) / a;
-    s64 lRes = X87RoundToInt64(fRes);
-    u32 nRes = (u32)lRes;
-    mGridRes = Min(nRes, 0x80u);
+    float fRes = (g_157eba0 * fWater) / a;
+    u32 nRes = (u32)X87RoundToInt64(fRes);
+    mGridRes = MaxRef_cc7830(0x80u, nRes);
     ComputeGridSpread(mGridMin, mGridMax, mGridAvg, 0);
     return fRes;
 }

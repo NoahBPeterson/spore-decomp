@@ -1,4 +1,3 @@
 # <va>  <diff-bytes>  <reason>
 007d56f0  ~150 cGameModelEffect::SetTransforms: complete; first rotation copy via Matrix3::Assign, later copies inlined through a temp; register allocation (source/rigid/this in edi/ebp/ebx, loop counters in arg slots) differs; needs /fp:fast for SSE mulss; difftest PASS after fixing the loop/final cTransform copies, which called Matrix3::Assign (an extra call the original inlines)
 007d5af0  ~100 cGameModelEffect ctor: complete; scheduling of the float-constant loads and the refcount/ID store order differ; difftest PASS (vtables mapped in symbols/slices; 1.0f/1e-5f are now literals as in the original) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 memory]
-007d5e60  ~70  regalloc: 2026-12-19: 39 differing lines left. Earlier: cGameModelEffect::FindGameModel: complete; stack layout of the fixed vector / key copy differs

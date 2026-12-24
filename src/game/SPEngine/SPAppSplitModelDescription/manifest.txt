@@ -21,3 +21,5 @@
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelEffectCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?FUN_007dfd90@cDescCtx@@QAEXPAVcArguments_s007d_f780@ArgScript@EA@@@Z  007dfd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  __unwindfunclet$?OnRegister@cSplitModelKernelEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0  012162a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?ConstructFrom@cSafeDynamicKernelStorage@@QAEPAU1@ABU1@@Z  007dfc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??4cSafeDynamicKernelStorage@@QAEAAU0@ABU0@@Z  007e05e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

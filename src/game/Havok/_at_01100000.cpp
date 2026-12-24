@@ -4782,64 +4782,47 @@ int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
 }
 
 // @ 0x0110fc50
-void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
+void __fastcall hkGskManifold_removeUnusedVertices(hkGskManifold* manifold)
 {
-    unsigned char used[16];
-    for (int i = 0; i < 16; i++)
-        used[i] = 0;
-
-    unsigned char* base_p = p;
-    if ((int)base_p[2] > 0) {
-        unsigned int n = base_p[2];
-        unsigned char* rec = base_p + 8;
-        do {
-            unsigned int b = rec[-3];
-            unsigned int a = rec[-4];
-            unsigned int sum = a + b;
-            used[rec[0] >> 4] = 1;
-            used[rec[1] >> 4] = 1;
-            if (sum > 2)
-                used[rec[2] >> 4] = 1;
-            if (sum == 4)
-                used[rec[3] >> 4] = 1;
-            rec += 8;
-        } while (--n != 0);
+    hkGskManifold& m = *manifold;
+    union {
+        uint8_t used[16];
+        int usedWords[4];
+    };
+    for (int z = 0; z < 4; z++)
+        usedWords[z] = 0;
+    for (int i = 0; i < m.m_numContactPoints; i++) {
+        const hkGskManifold::ContactPoint& c = m.m_contactPoints[i];
+        const int dim = c.m_dimA + c.m_dimB;
+        used[c.m_vert[0] >> 4] = 1;
+        used[c.m_vert[1] >> 4] = 1;
+        if (dim >= 3)
+            used[c.m_vert[2] >> 4] = 1;
+        if (dim == 4)
+            used[c.m_vert[3] >> 4] = 1;
     }
-
-    unsigned int rec_count = base_p[2];
-    unsigned int total = (unsigned int)base_p[0] + (unsigned int)base_p[1];
-    unsigned short* verts = (unsigned short*)(base_p + rec_count * 8 + 4);
-    unsigned int remap[16];
-    int i = 0;
-    unsigned int w = 0;
-    unsigned int off = 0;
-    if ((int)total > 0) {
-        do {
-            remap[i] = off;
-            if (used[i] != 0) {
-                verts[w] = verts[i];
-                w++;
-                off += 0x10;
-            }
-            i++;
-        } while (i < (int)total);
+    uint16_t* verts = reinterpret_cast<uint16_t*>(m.m_contactPoints + m.m_numContactPoints);
+    const int total = m.m_numVertsA + m.m_numVertsB;
+    int j = 0;
+    int w = 0;
+    int offset = 0;
+    uint32_t remap[16];
+    for (; j < total; j++) {
+        remap[j] = offset;
+        if (used[j]) {
+            verts[w++] = verts[j];
+            offset += 0x10;
+        }
     }
-
-    unsigned char base = (unsigned char)(remap[base_p[0]] >> 4);
-    base_p[0] = base;
-    base_p[1] = (unsigned char)(w - base);
-
-    if (base_p[2] != 0) {
-        unsigned int count2 = base_p[2];
-        unsigned char* idx = base_p + 9;
-        unsigned int n = count2;
-        do {
-            idx[-1] = (unsigned char)remap[idx[-1] >> 4];
-            idx[0] = (unsigned char)remap[idx[0] >> 4];
-            idx[1] = (unsigned char)remap[idx[1] >> 4];
-            idx[2] = (unsigned char)remap[idx[2] >> 4];
-            idx += 8;
-        } while (--n != 0);
+    const uint8_t numA = (uint8_t)(remap[m.m_numVertsA] >> 4);
+    m.m_numVertsA = numA;
+    m.m_numVertsB = (uint8_t)(w - numA);
+    for (int k = 0; k < m.m_numContactPoints; k++) {
+        hkGskManifold::ContactPoint& c = m.m_contactPoints[k];
+        c.m_vert[0] = (uint8_t)remap[c.m_vert[0] >> 4];
+        c.m_vert[1] = (uint8_t)remap[c.m_vert[1] >> 4];
+        c.m_vert[2] = (uint8_t)remap[c.m_vert[2] >> 4];
+        c.m_vert[3] = (uint8_t)remap[c.m_vert[3] >> 4];
     }
 }
 

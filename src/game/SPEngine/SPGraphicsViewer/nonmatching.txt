@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 004b94a0  0  migrate: byte-exact in slices/s004b8af0/s004b8af0.cpp, not yet in src/game: whole body present but non-relocation bytes differ at 194 bytes with the same three call relocations (0x4b8c10 InitWorld, 0x4b9740 push_back, 0x453540 Release); the real eastl::vector/EA::AutoRefCount and the local EditorModelRef stand-in change inlined find/AddRef codegen versus the slice's stand-ins
 007c4c40 192 SIMD 3x3 transpose with sign flip; scalar C++ does not reproduce unpcklps schedule [equiv: PASS 913 valid, 100% cov]
-007c4d20 109 builds affine 4x4 into locals then calls 4c40; SIMD local layout differs [equiv: PASS 1200 valid, 100% cov]
 007c4dd0 428 cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
 007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
 007c5350 0 other: moved from slices/s007c4be0/s007c4be0.cpp

@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s007df780/s007df780.cpp  ?ConstructFrom@cSafeDynamicKernelStorage@@QAEPAU1@ABU1@@Z  007dfc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -2600,9 +2600,7 @@ struct EffectOwner {
     EffectRecordVec mEffects;   // +0x160e8
     bool F06810(uint32_t key);
 };
-struct RangeScan {
-    void F068c0(void* range, uint32_t a, uint32_t b);
-};
+struct RangeScan;
 struct TearDown {
     void** F06a40(void** slot, int flag);
 };
@@ -7245,58 +7243,70 @@ void EffectVec::F06190(EffectRec* pos, EffectRec* value)
     cap   = nb + n;
 }
 
+struct SavedTreeBase {
+    virtual void AddRef();
+    virtual void Release();
+    void* mObjectVtable;                             // +0x04
+    uint32_t mRefCount;                              // +0x08
+};
+struct SavedTree : SavedTreeBase {                   // cTreeData as the old save format holds it, by value
+    Simulator::cSPTransform mTransform;              // +0x0c
+    uint64_t mFruit;                                 // +0x48
+    uint32_t mSeqId;                                 // +0x50
+    uint32_t mSeqIndex;                              // +0x54
+    uint32_t mSizeBracket;                           // +0x58
+    ResourceKey mSpeciesKey;                         // +0x5c
+    AutoRefCount<IRefCounted> mpInteracting;         // +0x68
+    float mBaseRadius;                               // +0x6c
+    float mCanopyRadius;                             // +0x70
+    float mHeight;                                   // +0x74
+    int mGridId;                                     // +0x78
+    bool mbAllowFruit;                               // +0x7c
+};
+struct SavedTreeVector {
+    SavedTree* mpBegin;
+    SavedTree* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const SavedTree& operator[](uint32_t n) const { return mpBegin[n]; }
+};
+struct TreeRefVector : RefVec {
+    AutoRefCount<SavedTree>* mpBegin() const { return (AutoRefCount<SavedTree>*)begin; }
+    AutoRefCount<SavedTree>* mpEnd() const { return (AutoRefCount<SavedTree>*)end; }
+    uint32_t size() const { return (uint32_t)(mpEnd() - mpBegin()); }
+    AutoRefCount<SavedTree>& operator[](uint32_t n) { return mpBegin()[n]; }
+    void resize(uint32_t n)
+    {
+        if (n > size()) {
+            SavedTree* pNull = 0;
+            growAt(mpEnd(), n - size(), &pNull);
+        } else
+            erase(mpBegin() + n, mpEnd());
+    }
+};
+
 // @ 0x00b065c0
 void FUN_00b065c0(RefVec* out, RefVec* src)
 {
-    unsigned want = (unsigned)((char*)out->end - (char*)out->begin) >> 7;
-    unsigned have = (unsigned)((char*)src->end - (char*)src->begin) >> 2;
-    if (have < want) {
-        uint32_t zero = 0;
-        src->growAt(src->end, want - have, &zero);
-    } else {
-        src->erase((char*)src->begin + want * 4, src->end);
+    const SavedTreeVector& saved = *(const SavedTreeVector*)out;
+    TreeRefVector& trees = *(TreeRefVector*)src;
+    trees.resize(saved.size());
+    for (uint32_t i = 0, n = saved.size(); i < n; ++i) {
+        const SavedTree& from = saved[i];
+        void* mem = operator new[](sizeof(SavedTree), "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
+        SavedTree* to = mem ? (SavedTree*)((CTreeData*)mem)->ctor() : 0;
+        trees[i] = to;
+        to->mTransform = from.mTransform;
+        to->mFruit = from.mFruit;
+        to->mSeqId = from.mSeqId;
+        to->mSeqIndex = from.mSeqIndex;
+        to->mSizeBracket = from.mSizeBracket;
+        to->mpInteracting = from.mpInteracting;
+        to->mSpeciesKey = from.mSpeciesKey;
+        to->mBaseRadius = from.mBaseRadius;
+        to->mCanopyRadius = from.mCanopyRadius;
+        to->mHeight = from.mHeight;
+        to->mbAllowFruit = from.mbAllowFruit;
     }
-
-    unsigned n = (unsigned)((char*)out->end - (char*)out->begin) >> 7;
-    uint32_t zero = 0;
-    unsigned i = 0;
-    if (n == 0) return;
-    unsigned off = 0;
-    do {
-        char* e  = (char*)out->begin + off;
-        void* td = operator new[](0x80, "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
-        if (td != 0) td = ((CTreeData*)td)->ctor();
-        void** slot = (void**)((char*)src->begin + i * 4);
-        void* old = *slot;
-        if (td != old) {
-            if (td != 0) vc_v(td, 0);
-            *slot = td;
-            if (old != 0) vc_v(old, 4);
-        }
-        ((CTransformAssignOps*)((char*)td + 0x0c))->Assign(e + 0x0c);
-        At<uint32_t>(td, 0x48) = At<uint32_t>(e, 0x48);
-        At<uint32_t>(td, 0x4c) = At<uint32_t>(e, 0x4c);
-        At<uint32_t>(td, 0x50) = At<uint32_t>(e, 0x50);
-        At<uint32_t>(td, 0x54) = At<uint32_t>(e, 0x54);
-        At<uint32_t>(td, 0x58) = At<uint32_t>(e, 0x58);
-        void* p1 = At<void*>(e, 0x68);
-        void* p2 = At<void*>(td, 0x68);
-        if (p1 != p2) {
-            if (p1 != 0) vc_v(p1, 0);
-            At<void*>(td, 0x68) = p1;
-            if (p2 != 0) vc_v(p2, 4);
-        }
-        off += 0x80;
-        At<uint32_t>(td, 0x5c) = At<uint32_t>(e, 0x5c);
-        At<uint32_t>(td, 0x60) = At<uint32_t>(e, 0x60);
-        At<uint32_t>(td, 0x64) = At<uint32_t>(e, 0x64);
-        At<uint32_t>(td, 0x6c) = At<uint32_t>(e, 0x6c);
-        At<uint32_t>(td, 0x70) = At<uint32_t>(e, 0x70);
-        At<uint32_t>(td, 0x74) = At<uint32_t>(e, 0x74);
-        At<uint8_t>(td, 0x7c)  = At<uint8_t>(e, 0x7c);
-        i++;
-    } while (i < n);
-    (void)zero;
 }
 
 // @ 0x00b06740
@@ -7345,61 +7355,127 @@ bool EffectOwner::F06810(uint32_t key)
     return bFound;
 }
 
+struct FruitEffect {                                  // the object a pooled fruit keeps at +0x1c4
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual void Stop(int bImmediate);               // +0x0c
+};
+struct FruitHandleVector {
+    void** mpBegin;
+    void** mpEnd;
+    void clear()
+    {
+        void** const first = mpBegin;
+        void** const last = mpEnd;
+        FUN_011e0744(first, last, (int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+    }
+};
+struct PooledFruit {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Reset();                            // +0x44
+    char pad04[0x19c - 0x04];
+    FruitHandleVector mHandles;                      // +0x19c
+    char pad1a4[0x1c4 - 0x1a4];
+    AutoRefCount<FruitEffect> mpEffect;              // +0x1c4
+};
+struct FruitTreeNode {
+    FruitTreeNode* mpRight;
+    FruitTreeNode* mpLeft;
+    FruitTreeNode* mpParent;
+    uint32_t mColor;
+    uint64_t mKey;                                   // +0x10
+    AutoRefCount<PooledFruit> mpFruit;               // +0x18
+};
+struct FruitTreeIterator {
+    FruitTreeNode* mpNode;
+    FruitTreeIterator() {}
+    FruitTreeIterator(FruitTreeNode* p) : mpNode(p) {}
+    FruitTreeIterator(const FruitTreeIterator& x) : mpNode(x.mpNode) {}
+    FruitTreeIterator& operator++() { mpNode = (FruitTreeNode*)FUN_00921580(mpNode); return *this; }
+    FruitTreeNode* operator->() const { return mpNode; }
+    bool operator!=(const FruitTreeIterator& x) const { return mpNode != x.mpNode; }
+};
+struct FruitTreeRange {
+    FruitTreeIterator first;
+    FruitTreeIterator second;
+    FruitTreeRange(const FruitTreeIterator& a, const FruitTreeIterator& b) : first(a), second(b) {}
+};
+struct FruitTree {                                   // eastl::multimap<uint64_t, AutoRefCount<cFruit>>
+    uint32_t mCompare;
+    FruitTreeNode* mpAnchorRight;                    // +0x04, the anchor
+    FruitTreeNode* mpAnchorLeft;                     // +0x08
+    FruitTreeNode* mpAnchorParent;
+    uint32_t mAnchorColor;
+    uint32_t mnSize;                                 // +0x14
+    FruitTreeIterator begin() { return FruitTreeIterator(mpAnchorLeft); }
+    FruitTreeIterator end() { return FruitTreeIterator((FruitTreeNode*)&mpAnchorRight); }
+    __declspec(noalias) FruitTreeRange equal_range(const uint64_t& key);                                  // 0x00b02430
+    FruitTreeIterator erase(FruitTreeIterator first, FruitTreeIterator last);         // 0x00b04ed0
+};
+struct FruitPoolList : RefVec {
+    __declspec(noalias) void DoInsertValue(void* position, const AutoRefCount<PooledFruit>& value);   // 0x00aea5d0
+    int size() const { return (int)((void**)end - (void**)begin); }
+    void push_back(const AutoRefCount<PooledFruit>& p)
+    {
+        if (end < cap) {
+            AutoRefCount<PooledFruit>* pSlot = (AutoRefCount<PooledFruit>*)end;
+            end = pSlot + 1;
+            if (pSlot)
+                new (pSlot) AutoRefCount<PooledFruit>(p);
+        } else
+            DoInsertValue(end, p);
+    }
+};
+
+struct RangeScan {
+    char pad000[0x1b9174];
+    FruitPoolList mFruitPool;                        // +0x1b9174
+    void F068c0(void* range, uint64_t key);
+};
+
 // @ 0x00b068c0
-void RangeScan::F068c0(void* range, uint32_t a, uint32_t b)
+void RangeScan::F068c0(void* range, uint64_t key)
 {
-    if (At<uint32_t>(range, 0x14) == 0) return;
-    int* node = (int*)At<void*>(range, 8);
-    int* stop = (int*)((char*)range + 4);
-    if (a != 0 || b != 0) {
-        int pair[2];
-        ((Tree*)range)->lowerBound(pair, &a);
-        stop = (int*)pair[1];
-        node = (int*)pair[0];
-    }
-    int* cur = node;
-    if (cur != stop) {
-        char* base = (char*)this + 0x1b9174;
-        do {
-            int* obj = (int*)At<void*>(cur, 0x18);
-            int* held = obj;
-            if (obj != 0) {
-                vc_v(obj, 0);
-                int* sub = *(int**)((char*)obj + 0x1c4);
-                if (sub != 0) {
-                    vc_vi(sub, 0x0c, 1);
-                    sub = *(int**)((char*)obj + 0x1c4);
-                    if (sub != 0) {
-                        *(int**)((char*)obj + 0x1c4) = 0;
-                        vc_v(sub, 4);
-                    }
-                }
-                void* vd = *(void**)((char*)obj + 0x1a0);
-                void* vs = *(void**)((char*)obj + 0x19c);
-                FUN_011e0744(vs, vd, 0);
-                *(int*)((char*)obj + 0x1a0) =
-                    *(int*)((char*)obj + 0x1a0) + ((int)vd - (int)vs >> 2) * -4;
+    FruitTree& tree = *(FruitTree*)range;
+    if (tree.mnSize == 0)
+        return;
+    FruitTreeRange found(tree.begin(), tree.end());
+    if (key != 0)
+        found = tree.equal_range(key);
+    for (FruitTreeIterator it = found.first; it != found.second; ++it) {
+        AutoRefCount<PooledFruit> pFruit = it->mpFruit;
+        if (pFruit) {
+            if (pFruit->mpEffect) {
+                pFruit->mpEffect->Stop(1);
+                pFruit->mpEffect.Reset();
             }
-            RefVec* vec = (RefVec*)base;
-            if ((unsigned)((char*)vec->end - (char*)vec->begin) >> 2 < g_15673b8) {
-                vc_v(obj, 0x44);
-                void** e = (void**)vec->end;
-                if (e < (void**)vec->cap) {
-                    vec->end = (char*)e + 4;
-                    if (e != 0) { *e = obj; vc_v(obj, 0); }
-                } else {
-                    vec->insertSlow(vec->end, &held);
-                    obj = held;
-                }
-            } else {
-                void* nm = FUN_00b3d300(obj);
-                ((NounMgr_s00b0_5980*)nm)->RemoveNoun(obj);
-            }
-            if (obj != 0) vc_v(obj, 4);
-            cur = (int*)FUN_00921580(cur);
-        } while (cur != stop);
+            pFruit->mHandles.clear();
+        }
+        if ((uint32_t)mFruitPool.size() < g_15673b8) {
+            pFruit->Reset();
+            mFruitPool.push_back(pFruit);
+        } else
+            ((NounMgr_s00b0_5980*)NounManager())->RemoveNoun(pFruit);
     }
-    ((Tree*)range)->addRange((void*)&a, (void*)node, (void*)stop);
+    tree.erase(found.first, found.second);
 }
 
 // @ 0x00b06a40
@@ -8125,50 +8201,59 @@ Item_s00b0_8670* ItemManager::FUN_00b08e90()
     return result;
 }
 
+struct QueryResultVec : SPVec {
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* const pSlot = mpEnd++;
+            if (pSlot)
+                *pSlot = value;
+        } else
+            DoInsertKey(mpEnd, value);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct QueryObject {
+    char pad000[0x50];
+    uint32_t mTypeId;                                // +0x50
+    char pad054[0x5c - 0x54];
+    uint32_t mGroupIndex;                            // +0x5c
+    char pad060[0x88 - 0x60];
+    int mKind;                                       // +0x88
+};
+template <int N> struct FixedQueryVec : SPVec {      // eastl::fixed_vector<cGameData*, N>
+    uint32_t mBuffer[N];
+    FixedQueryVec() { mAlloc = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mpBegin + N; }
+    ~FixedQueryVec()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
 // @ 0x00b09070
 void cQueryMgr::FUN_00b09070(uint32_t a1, float a2, SPVec* out, int a4)
 {
-    uint32_t buf[256];
-    SPVec local;
-    local.mpBegin = buf;
-    local.mpEnd = buf;
-    local.mpCapacity = buf + 256;
-    local.mAlloc = 0;
-
-    out->erase(out->mpBegin, out->mpEnd);
-
-    ResObj* q = SP::ObstacleManager();
-    q->FUN_00b79c30(a1, &local, 6, a2, 1, 0);
-
-    out->FUN_00d01790((uint32_t)(local.mpEnd - local.mpBegin));
-
-    for (uint32_t* it = local.mpBegin; it != local.mpEnd; ++it)
-    {
-        uint32_t* e = (uint32_t*)*it;
-        uint32_t key;
-        switch (e[0x88 / 4])
-        {
-        case 0: key = 0x3a8be428; break;
-        case 1: key = 0x29c388a;  break;
-        case 2: key = 0x6d60a1cc; break;
+    ((QueryResultVec*)out)->clear();
+    FixedQueryVec<256> found;
+    SP::ObstacleManager()->FUN_00b79c30(a1, &found, 6, a2, 1, 0);
+    out->FUN_00d01790(found.size());
+    for (uint32_t *it = found.mpBegin, *end = found.mpEnd; it != end; ++it) {
+        const QueryObject* pObject = (const QueryObject*)*it;
+        uint32_t kind;
+        switch (pObject->mKind) {
+        case 0: kind = 0x3a8be428; break;
+        case 1: kind = 0x29c388a; break;
+        case 2: kind = 0x6d60a1cc; break;
         default: continue;
         }
-        uint32_t r = FindNth(key, e[0x50 / 4], e[0x5c / 4]);
-        if (r)
-        {
-            if (out->mpEnd < out->mpCapacity)
-                *out->mpEnd++ = r;
-            else
-                out->DoInsertKey(out->mpEnd, r);
-        }
+        uint32_t result = FindNth(kind, pObject->mTypeId, pObject->mGroupIndex);
+        if (result)
+            ((QueryResultVec*)out)->push_back(result);
     }
-
     if (a4)
         FUN_00b062c0(out->mpBegin, out->mpEnd, a4);
-
-    struct AllocHeader { uint32_t mFlag; };
-    if (local.mpBegin && ((AllocHeader*)local.mpBegin)[-1].mFlag != 0)
-        operator delete[](local.mpBegin);
 }
 
 // @ 0x00b091d0
@@ -11803,21 +11888,22 @@ int SimCivObject_GetPercentMaybe(SimCivObject_c7* self) {
     return 0;
 }
 
+inline bool operator==(const ResourceKey& a, const ResourceKey& b)
+{
+    return a.instanceID == b.instanceID && a.typeID == b.typeID && a.groupID == b.groupID;
+}
 // @ 0x00c704a0
-bool SimCivObject_Func704a0(SimCivObject_c7* self, int a, int b, int c, float amount) {
-    int* pKey = (int*)self->GetKeyMaybe();
-    if (a == pKey[0] && b == pKey[1] && c == pKey[2]) {
-        int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-        for (int i = 0; i < n; ++i) {
+bool SimCivObject_Func704a0(SimCivObject_c7* self, ResourceKey key, float amount) {
+    if (key == *(const ResourceKey*)self->GetKeyMaybe()) {
+        for (int i = 0, n = self->mpCivEnd_160 - self->mpCivBegin_15c; i < n; ++i) {
             WorldObject_c7* pObj = (WorldObject_c7*)self->GetSubObject(i);
-            char* begin = (char*)pObj->mpVec3c_3c;
-            int m = (int)((char*)pObj->mpVec3c_40 - begin) >> 2;
+            int m = pObj->mpVec3c_40 - pObj->mpVec3c_3c;
             for (int j = 0; j < m; ++j) {
+                CityData_c7* pCity = (CityData_c7*)pObj->mpVec3c_3c[j];
                 if (amount > 0.0f) {
-                    CityData_c7* pCity = *(CityData_c7**)(begin + j * 4);
-                    float v = pCity->GetValue();
-                    float take = v;
-                    if (amount < v) take = amount;
+                    float take = pCity->GetValue();
+                    if (take > amount)
+                        take = amount;
                     pCity->AddValue(-take);
                     amount -= take;
                 }
@@ -11827,33 +11913,30 @@ bool SimCivObject_Func704a0(SimCivObject_c7* self, int a, int b, int c, float am
     return true;
 }
 
-#pragma float_control(precise, on, push)   // the slice builds without /fp:fast
 // @ 0x00c705c0
 int SimCivObject_Func705c0(SimCivObject_c7* self, int amount) {
-    if (FUN_01021300_c7() == 0) return 0;
+    if (FUN_01021300_c7() == 0)
+        return 0;
     FUN_01021090_c7();
-    float budget = (float)amount;
-    if (amount < 0) budget += DAT_013f4fd0_c7;
+    float budget = (float)(unsigned int)amount;
     float spent = 0.0f;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0, n = self->mpCivEnd_160 - self->mpCivBegin_15c; i < n; ++i) {
         WorldObject_c7* pObj = (WorldObject_c7*)self->GetSubObject(i);
-        char* begin = (char*)pObj->mpVec3c_3c;
-        int m = (int)((char*)pObj->mpVec3c_40 - begin) >> 2;
+        int m = pObj->mpVec3c_40 - pObj->mpVec3c_3c;
         for (int j = 0; j < m; ++j) {
-            CityData_c7* pCity = *(CityData_c7**)(begin + j * 4);
-            float v = pCity->GetValue();
-            spent += v;
+            CityData_c7* pCity = (CityData_c7*)pObj->mpVec3c_3c[j];
+            float take = pCity->GetValue();
+            spent += take;
             if (budget > 0.0f) {
-                if (v > budget) v = budget;
-                pCity->AddValue(-v);
-                budget -= v;
+                if (take > budget)
+                    take = budget;
+                pCity->AddValue(-take);
+                budget -= take;
             }
         }
     }
     return (int)spent;
 }
-#pragma float_control(pop)
 
 // @ 0x00c706d0
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {

@@ -319,48 +319,24 @@ void *SplitControllerCreate();                                       // 0x007dfb
 // @ 0x007dfc20
 cSafeDynamicKernelStorage* cSafeDynamicKernelStorage::ConstructFrom(const cSafeDynamicKernelStorage& other)
 {
-    int type = other.mKernelType;
-    if (type == 0 || type == 1) {
-        float* p = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
-        if (p) {
-            const float* s = (const float*)other.mKernelData.raw;
-            p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = s[3];
-        } else {
-            p = 0;
-        }
-        mKernelData.raw = p;
-        p = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
-        if (p) {
-            const float* s = (const float*)other.mKernelDataVariation.raw;
-            p[0] = s[0]; p[1] = s[1]; p[2] = s[2]; p[3] = s[3];
-            mKernelDataVariation.raw = p;
-            mKernelType = other.mKernelType;
-            return this;
-        }
-    } else if (type == 2) {
-        float* p = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
-        if (p) {
-            const float* s = (const float*)other.mKernelData.raw;
-            for (int i = 0; i < 7; ++i) p[i] = s[i];
-        } else {
-            p = 0;
-        }
-        mKernelData.raw = p;
-        p = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
-        if (p) {
-            const float* s = (const float*)other.mKernelDataVariation.raw;
-            for (int i = 0; i < 7; ++i) p[i] = s[i];
-            mKernelDataVariation.raw = p;
-            mKernelType = other.mKernelType;
-            return this;
-        }
-    } else {
+    switch (other.mKernelType) {
+    case 0:
+        mKernelData.plane = new ("App", 0, 0, 0, 0) KernelPlaneData(*other.mKernelData.plane);
+        mKernelDataVariation.plane = new ("App", 0, 0, 0, 0) KernelPlaneData(*other.mKernelDataVariation.plane);
+        break;
+    case 1:
+        mKernelData.sphere = new ("App", 0, 0, 0, 0) KernelSphereData(*other.mKernelData.sphere);
+        mKernelDataVariation.sphere = new ("App", 0, 0, 0, 0) KernelSphereData(*other.mKernelDataVariation.sphere);
+        break;
+    case 2:
+        mKernelData.cylinder = new ("App", 0, 0, 0, 0) KernelCylinderData(*other.mKernelData.cylinder);
+        mKernelDataVariation.cylinder = new ("App", 0, 0, 0, 0) KernelCylinderData(*other.mKernelDataVariation.cylinder);
+        break;
+    default:
         mKernelData.raw = 0;
         mKernelDataVariation.raw = 0;
-        mKernelType = other.mKernelType;
-        return this;
+        break;
     }
-    mKernelDataVariation.raw = 0;
     mKernelType = other.mKernelType;
     return this;
 }
@@ -603,37 +579,23 @@ void cSafeDynamicKernelStorage::SetDirection(const cSPVector3& direction, const 
 cSafeDynamicKernelStorage& cSafeDynamicKernelStorage::operator=(const cSafeDynamicKernelStorage& other)
 {
     SetKernelType(other.mKernelType);
-    int kernelType = other.mKernelType;
-    if (kernelType != 0 && kernelType != 1) {
-        if (kernelType != 2) {
-            if (mKernelData.raw != 0) {
-                operator delete[](mKernelData.raw);
-                mKernelData.raw = 0;
-            }
-            if (mKernelDataVariation.raw != 0) {
-                operator delete[](mKernelDataVariation.raw);
-                mKernelDataVariation.raw = 0;
-            }
-            mKernelData.raw = 0;
-            mKernelType = -1;
-            return *this;
-        }
-        memcpy(mKernelData.raw, other.mKernelData.raw, sizeof(KernelCylinderData));
-        memcpy(mKernelDataVariation.raw, other.mKernelDataVariation.raw, sizeof(KernelCylinderData));
-        return *this;
+    switch (other.mKernelType) {
+    case 0:
+        *mKernelData.plane = *other.mKernelData.plane;
+        *mKernelDataVariation.plane = *other.mKernelDataVariation.plane;
+        break;
+    case 1:
+        *mKernelData.sphere = *other.mKernelData.sphere;
+        *mKernelDataVariation.sphere = *other.mKernelDataVariation.sphere;
+        break;
+    case 2:
+        *mKernelData.cylinder = *other.mKernelData.cylinder;
+        *mKernelDataVariation.cylinder = *other.mKernelDataVariation.cylinder;
+        break;
+    default:
+        SetKernelType(-1);
+        break;
     }
-    KernelData16* dst = mKernelData.words16;
-    KernelData16* src = other.mKernelData.words16;
-    dst->words[0] = src->words[0];
-    dst->words[1] = src->words[1];
-    dst->words[2] = src->words[2];
-    dst->words[3] = src->words[3];
-    dst = mKernelDataVariation.words16;
-    src = other.mKernelDataVariation.words16;
-    dst->words[0] = src->words[0];
-    dst->words[1] = src->words[1];
-    dst->words[2] = src->words[2];
-    dst->words[3] = src->words[3];
     return *this;
 }
 

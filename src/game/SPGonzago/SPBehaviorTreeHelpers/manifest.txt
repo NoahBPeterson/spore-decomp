@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/SPBehaviorTreeHelpers.cpp  ?GetAny@behavior_stimuli@@QAEAAU1@XZ  00d997e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBehaviorTreeHelpers.cpp  ?ClearStimulus@Stimuli@@QAEXPAUStimulus@@@Z  00bc9770  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBehaviorTreeHelpers.cpp  ?Add@Stimuli@@QAEPAUStimulus@@IIMPAUStimulusTarget@@@Z  00bc97f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBehaviorTreeHelpers.cpp  ?ClearAll@Stimuli@@QAEXII@Z  00bc98f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a5d7f0 15 /O2 /MD /Gy /TP /arch:SSE2 UNSUPPORTED - complete; only the callee-saved register holding the object differs (ebx vs esi); replay rejects on the GetCurrentProcess import flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2

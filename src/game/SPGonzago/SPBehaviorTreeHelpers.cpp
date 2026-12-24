@@ -130,29 +130,34 @@ Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, StimulusTarget* obj)
 }
 
 
+// Smart-pointer assignment of a slot's object, inlined by its callers.
+static inline void SetObject(Stimulus& s, StimulusTarget* obj)
+{
+	StimulusTarget* old = s.object;
+	if (obj != old)
+	{
+		if (obj)
+			obj->AddRef();
+		s.object = obj;
+		if (old)
+			old->Release();
+	}
+}
+
 // @ 0x00bc98f0
 void Stimuli::ClearAll(uint32_t a, uint32_t b)
 {
-	if (((a & mMask0) | (b & mMask1)) == 0)
+	if ((*(uint64_t*)&a & *(uint64_t*)&mMask0) == 0)
 		return;
 	for (uint32_t i = 0; i < 8; i++)
 	{
-		uint32_t id = slot[i].id;
-		uint32_t m = slot[i].mask;
-		if (((id & a) | (m & b)) != 0)
+		uint64_t slotKey = *(uint64_t*)&slot[i].id;
+		if ((slotKey & *(uint64_t*)&a) != 0)
 		{
-			mMask0 &= ~id;
-			mMask1 &= ~m;
-			slot[i].id = 0;
-			slot[i].mask = 0;
+			*(uint64_t*)&mMask0 &= ~slotKey;
+			*(uint64_t*)&slot[i].id = 0;
 			slot[i].duration = 0.0f;
-			_ReadWriteBarrier();
-			StimulusTarget* old = slot[i].object;
-			if (old)
-			{
-				slot[i].object = 0;
-				old->Release();
-			}
+			SetObject(slot[i], 0);
 		}
 	}
 }

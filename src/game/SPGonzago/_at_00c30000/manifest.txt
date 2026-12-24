@@ -34,3 +34,5 @@
 ../src/game/SPGonzago/_at_00c30000.cpp  ??0cHitSphere@@QAE@XZ  00c3f4a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ?AddToProfile@cGameBundleGroundContainer@@QAE_NPAUProfileParent@@@Z  00c368c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ??0GamePlantObject@@QAE@XZ  00c3e510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c30000.cpp  ?Setup@FF359A0@@QAEXPAXE@Z  00c359a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c30000.cpp  ?f@C3e8e0@@QAEXPAH@Z  00c3e8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

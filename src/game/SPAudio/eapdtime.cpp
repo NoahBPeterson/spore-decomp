@@ -424,39 +424,29 @@ bool metro_setup()
     return ok;
 }
 
+// Pd's outlet_float: sends f to every connected inlet (retail has it inlined here)
+static __forceinline void SendFloat(t_outlet* const o, const float f)
+{
+    if (++gOutletCount < 1000) {
+        for (t_outconnect* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
+    }
+    gOutletCount--;
+}
+
 // @ 0x00a5f630
 void line_tick(t_line* x)
 {
     double time = clock_getlogicaltime();
     double linediff = -clock_gettimesince(x->x_targettime);
-    float val = x->x_targetval;
-    t_outlet* lst = x->x_out;
-    gOutletCount++;
     if (linediff < 1e-09) {
-        if (gOutletCount < 1000) {
-            t_outconnect* oc = lst->o_connections;
-            while (oc) {
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, val);
-                oc = oc->oc_next;
-            }
-        }
-        gOutletCount--;
+        SendFloat(x->x_out, x->x_targetval);
         outlet_bang(x->x_bangout);
         return;
     }
-    double inc = ((time - x->x_prevtime) * (val - x->x_setval)) * x->x_1overtimediff;
-    float  f   = x->x_setval + inc;
-    if (gOutletCount < 1000) {
-        t_outconnect* oc = lst->o_connections;
-        while (oc) {
-            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
-            oc = oc->oc_next;
-        }
-    }
-    gOutletCount--;
-    if (x->x_grain <= linediff)
-        linediff = x->x_grain;
-    clock_delay(x->x_clock, (float)linediff);
+    double value = x->x_setval + (time - x->x_prevtime) * (x->x_targetval - x->x_setval) * x->x_1overtimediff;
+    SendFloat(x->x_out, (float)value);
+    clock_delay(x->x_clock, x->x_grain > linediff ? (float)linediff : x->x_grain);
 }
 
 // @ 0x00a5f750
@@ -683,16 +673,6 @@ void pipe_list(t_pipe* x, t_symbol s, int argc, t_atom* argv)
         ;
     p->h_next = q;
     x->x_lasttime = clock_getlogicaltime();
-}
-
-// Pd's outlet_float: sends f to every connected inlet (retail has it inlined here)
-static __forceinline void SendFloat(t_outlet* const o, const float f)
-{
-    if (++gOutletCount < 1000) {
-        for (t_outconnect* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
-    }
-    gOutletCount--;
 }
 
 // @ 0x00a5ff10

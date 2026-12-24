@@ -391,6 +391,22 @@ struct DrawInfoTarget {
     unsigned mResB;             // +0x1c
 };
 
+struct ResourceNameIterator {
+    void* mpNode;
+    ResourceNameIterator() {}
+};
+struct ResourceNameInsertion {
+    ResourceNameIterator first;
+    bool                 second;
+    ResourceNameInsertion() {}
+};
+// eastl::set<string>: the names of one kind that no collection has
+struct MissingNameSet {
+    int   mCompare;         // +0x00
+    void* mAnchor[6];       // +0x04
+    ResourceNameIterator  Find(const EString& name);      // 0x00b20930
+    ResourceNameInsertion Insert(const EString& name);    // 0x00a6ea80
+};
 class cEffectsParser {
 public:
     char      _pad00[0x10];
@@ -407,6 +423,7 @@ public:
     char      mEditors[0x13 * 0x20]; // +0xb8
     char      _pad318[0xac];         // +0x318 .. +0x3c3
     char      mName[0x10];           // +0x3c4
+    MissingNameSet mMissingNames[0x13]; // +0x3d4
 
     long long EffectsMapID(const char* s);                                              // 0x00a6e600
     int       MapFindA(const char* s);                                                  // 0x00a6eaf0
@@ -1392,38 +1409,38 @@ int cEffectsParser::MapFindC(const char* s, int idx)
 // @ 0x00a6ec40
 long long cEffectsParser::LookupRes(int idx, const char* s)
 {
-    EString* nameStr = (EString*)mName;
-    const char* p = s;
-    do { } while (*p++ != 0);
-    ((BasicString*)nameStr)->assign(s, p - 1);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)nameStr);
+    const char* end = s + strlen(s);
+    EString& name = *(EString*)mName;
+    ((BasicString*)&name)->assign(s, end);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
     if (idx < 0x13) {
-        HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
-        HT_00a6e9e0::iterator found = ep->find(reinterpret_cast<const char* const&>(nameStr->mpBegin));
-        if (found.mpNode != ep->mpBucketArray[ep->mnBucketCount])
+        HT_00a6e9e0* editors = (HT_00a6e9e0*)(mEditors + idx * 0x20);
+        HT_00a6e9e0::iterator found = editors->find((const char* const&)name.mpBegin);
+        if (found.mpNode != editors->mpBucketArray[editors->mnBucketCount])
             return found.mpNode->mValue;
     }
     if (idx == 1) {
-        int a = MapFindC(nameStr->mpBegin, 1);
+        const char* text = name.mpBegin;
+        int a = MapFindC(text, idx);
         if (a >= 0) {
             char* r = (char*)(*(void*(__thiscall**)(void*, int, int))(*((char**)mpColl) + 0x28))(mpColl, a, 1);
             return *(long long*)(r + 8);
         }
     }
-    if (mpSaveColl != 0) {
-        void* found[3];
-        char ok = (*(char(__thiscall**)(void*, int, const char*, void*))(*((char**)mpSaveColl) + 8))(mpSaveColl, idx, s, found);
-        if (ok)
-            return *(long long*)found;
-        if (((mFlags >> 1) & 1) == 0) {
-            void* it[2];
-            MapStrFind* msf = (MapStrFind*)((char*)this + 0x3d4 + idx * 0x1c);
-            msf->Find(it, nameStr);
-            if ((int)it[0] == (int)((char*)this + 0x3d8 + idx * 0x1c))
-                ((T00a6ea80*)msf)->FUN_00a6ea80(it, (int)nameStr);
+    if (void* saved = mpSaveColl) {
+        long long key;
+        if ((*(bool(__thiscall**)(void*, int, const char*, void*))(*((char**)saved) + 8))(saved, idx, s, &key))
+            return key;
+        if (!(bool)((mFlags >> 1) & 1)) {
+            ResourceNameIterator found = mMissingNames[idx].Find(name);
+            if (found.mpNode == mMissingNames[idx].mAnchor)
+                mMissingNames[idx].Insert(name);
         }
     }
-    return -1;
+    union { long long id; struct { unsigned int lo, hi; } half; } none;
+    none.half.lo = 0xFFFFFFFFu;
+    none.half.hi = 0xFFFFFFFFu;
+    return none.id;
 }
 }} // namespace EA::Swarm
 
@@ -2135,17 +2152,15 @@ void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
 {
     int count;
     const char** main = ((const char**)((EA::ArgScript::cArguments*)&args)->MainArguments(&count, 2, 3));
-    const char* third;
     if (count > 2) {
         mEffect->mId = mEffect->mpEffectsParser->EffectsMapID(main[0]);
         mEffect->mValue1 = mParser->ToFloat(main[1]);
-        third = main[2];
+        mEffect->mStrength = mParser->ToFloat(main[2]);
     } else {
         mEffect->mId = 0;
         mEffect->mValue1 = mParser->ToFloat(main[0]);
-        third = main[1];
+        mEffect->mStrength = mParser->ToFloat(main[1]);
     }
-    mEffect->mStrength = mParser->ToFloat(third);
     mEffect->mFlags |= 0x2000;
     mEffect->mFlags |= 0x4000;
     const char** option = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments("scout", 1));

@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 007dfe80  0  other: moved from match/slices/s007df780/s007df780.cpp
-007dfc20  -  cSafeDynamicKernelStorage::ConstructFrom; complete (364 vs 369) [equiv: PASS - 352 valid inputs, 92.6% coverage]
-007e05e0 228 operator=: complete (193 = 193 bytes); original dispatches on the type with a sub-chain (sub eax,esi / je) where ours emits cmp, and the register allocation of the 4-dword copies differs; flags default (no /arch:SSE2: the 28-byte copy is rep movsd) [equiv: WEAK - no mismatch, 177 valid inputs, 70.1% coverage]

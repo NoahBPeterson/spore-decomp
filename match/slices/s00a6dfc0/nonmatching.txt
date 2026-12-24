@@ -9,5 +9,4 @@
 00a6e1a0  223  complete; cEffectsManager ctor - authored as a plain function taking the object pointer, so the prologue is push/mov esi,[esp+8] instead of push ebx/mov esi,ecx; the long store run, the operator new[] tail and the Stopwatch/cGlobalParams subobject initialisers also schedule differently. difftest UNSUPPORTED (constructor/subobject init has no runnable harness)
 00a6eb60  77  complete; MapFindB - same strlen idiom plus the explicit-index arm. difftest UNSUPPORTED (0/400 inputs valid)
 00a6ebd0  77  complete; MapFindC - same strlen idiom plus the explicit-index arm. difftest UNSUPPORTED (0/400 inputs valid)
-00a6ec40  267  complete; LookupRes - the resource-map probe and the vector<Vector3>::resize block are inlined differently (the PDB attributes this address range to the resize template). difftest FAIL (20 valid, 63.7% coverage)
 00a6ed80  453  complete; cEffectsParser::ParseDrawInfoOptions - 642-byte body; the cArguments::OptionArguments sequence and the flag tests are laid out differently. difftest FAIL (5 valid, 40.4% coverage)

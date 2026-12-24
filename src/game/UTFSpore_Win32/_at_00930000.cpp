@@ -1543,64 +1543,38 @@ bool GetToken(char* pText, char* pTextEnd, char cDelimiter, char** ppBegin, char
 {
     int nQuote = 0;
     *ppBegin = pText;
-    while (pText < pTextEnd) {
-        char c = **ppBegin;
-        if ((c != ' ') && (c != '\t'))
-            break;
-        pText = *ppBegin + 1;
-        *ppBegin = pText;
-    }
-    *ppEnd = *ppBegin;
-    bool bTokenFound = false;
-    if (*ppBegin < pTextEnd) {
-        do {
-            char* pCur = *ppEnd;
-            char* pNext = pCur + 1;
-            char c = *pCur;
-            bool bLast = (pNext == pTextEnd);
-            bool bFound;
-            if (cDelimiter == ' ')
-                bFound = (c == cDelimiter) || (c == '\t');
-            else
-                bFound = (c == cDelimiter);
-            if (!bFound) {
-                if (bLast) {
-                    *ppEnd = pNext;
-                    bFound = true;
-                } else if (c == '"') {
-                    ++nQuote;
+    while ((*ppBegin < pTextEnd) && ((**ppBegin == ' ') || (**ppBegin == '\t')))
+        ++*ppBegin;
+    for (*ppEnd = *ppBegin; *ppEnd < pTextEnd; ++*ppEnd) {
+        const bool bLast = (*ppEnd + 1) == pTextEnd;
+        const char c = **ppEnd;
+        bool bDelimiter;
+        if (cDelimiter == ' ')
+            bDelimiter = (c == ' ') || (c == '\t');
+        else
+            bDelimiter = (c == cDelimiter);
+        if (bDelimiter || bLast) {
+            if (!bDelimiter)
+                ++*ppEnd;
+            if (((nQuote & 1) == 0) || bLast) {
+                if (ppOut)
+                    *ppOut = *ppEnd;
+                if ((cDelimiter != ' ') && (*ppEnd != pTextEnd)) {
+                    while ((*ppEnd != *ppBegin) && (((*ppEnd)[-1] == ' ') || ((*ppEnd)[-1] == '\t')))
+                        --*ppEnd;
                 }
+                if ((*ppBegin != pTextEnd) && (**ppBegin == '"') && ((*ppEnd)[-1] == '"')) {
+                    ++*ppBegin;
+                    --*ppEnd;
+                }
+                return true;
             }
-            if (bFound && (((nQuote & 1) == 0) || bLast)) {
-                bTokenFound = true;
-                break;
-            }
-            ++*ppEnd;
-        } while (*ppEnd < pTextEnd);
-    }
-    if (!bTokenFound) {
-        if (ppOut)
-            *ppOut = *ppEnd;
-        return false;
+        } else if (c == '"')
+            ++nQuote;
     }
     if (ppOut)
         *ppOut = *ppEnd;
-    if ((cDelimiter != ' ') && (*ppEnd != pTextEnd) && (*ppEnd != *ppBegin)) {
-        char* q;
-        do {
-            q = *ppEnd;
-            char d = q[-1];
-            --q;
-            if ((d != ' ') && (d != '\t'))
-                break;
-            *ppEnd = q;
-        } while (q != *ppBegin);
-    }
-    if ((*ppBegin != pTextEnd) && (**ppBegin == '"') && (*(*ppEnd - 1) == '"')) {
-        ++*ppBegin;
-        --*ppEnd;
-    }
-    return true;
+    return false;
 }
 }}  // namespace EA::Text
 

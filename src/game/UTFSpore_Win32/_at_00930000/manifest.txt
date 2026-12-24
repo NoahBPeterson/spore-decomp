@@ -31,3 +31,4 @@
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?SetDouble@Variant_s0093_d740@EA@@QAEPAU12@PBN@Z  0093e220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?Insert@ShortKeyTable@@QAE?AUShortKeyInsertResult@@ABUShortKeyValue@@UHashTrueType@@@Z  0093e470  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?SetBool@Variant_s0093_d740@EA@@QAEPAU12@PBE@Z  0093df20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?GetToken@Text@EA@@YA_NPAD0DPAPAD11@Z  0093d110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

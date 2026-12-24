@@ -7,6 +7,7 @@
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -144,6 +145,29 @@ struct MapSetS {
 struct CameraVarMapS {
 };
 extern "C" char g_167bc78[];                                // 0x0167bc78 camera VarMap_s00b2f870
+// One smoothed camera value: it moves from its start to its target. Set is Spring1f::Set (0x00b0fa70), inlined.
+struct SpringScalar {
+    bool  mbMoving, mbArrived;    // +0x00
+    float mTime, mDuration;       // +0x04
+    float mStart, mCurrent;       // +0x0c
+    float mPrevious, mTarget;     // +0x14
+    float mSpeed, mTargetSpeed;   // +0x1c
+
+    void Set(const float& value, bool force)
+    {
+        if (force) {
+            mStart = mCurrent = mPrevious = mTarget = value;
+            mTargetSpeed = mSpeed = value * 0.0f;
+            mbMoving = false;
+            mbArrived = false;
+        } else if (value != mTarget) {
+            mStart = mCurrent;
+            mTarget = value;
+            mbMoving = true;
+        }
+    }
+};
+static inline const float& Max(const float& a, const float& b) { return a > b ? a : b; }
 struct cTerrainCameraController_s00b1_0200
 {
     char  pad_00[0x18];
@@ -158,17 +182,9 @@ struct cTerrainCameraController_s00b1_0200
     char  pad_60[0x6c - 0x60];
     float m6c, m70, m74;    // +0x6c..+0x74
     char  pad_78[0xfc - 0x78];
-    bool  mfc, mfd;         // +0xfc,+0xfd
-    char  pad_fe[0x108 - 0xfe];
-    float m108, m10c, m110, m114, m118, m11c;   // +0x108..+0x11c
-    bool  m120, m121;
-    char  pad_122[0x124 - 0x122];
-    float m124, m128;                            // +0x124,+0x128
-    float m12c, m130, m134, m138, m13c, m140;   // +0x12c..+0x140
-    bool  m144, m145;
-    char  pad_146[0x148 - 0x146];
-    float m148, m14c;                            // +0x148,+0x14c
-    float m150, m154, m158, m15c, m160, m164;   // +0x150..+0x164
+    SpringScalar mDistance;  // +0xfc
+    SpringScalar mPitch;     // +0x120
+    SpringScalar mHeading;   // +0x144
     char  pad_168[0x290 - 0x168];
     float m290;                                  // +0x290
     float m294, m298, m29c, m2a0, m2a4;          // +0x294..+0x2a4
@@ -488,28 +504,26 @@ struct Pad6c_s00b0f880 { unsigned char pad[0x6c]; };
 struct Base6c_s00b0f880 { float x, y, z; };
 struct Deriv6c_s00b0f880 : Pad6c_s00b0f880, Base6c_s00b0f880 {};
 
+static inline const float& Smaller(const float& a, const float& b) { return a > b ? b : a; }
+static inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+
 // @ 0x00b0f770
 void SP::cTerrainCameraController::ClampSpread()
 {
-  float* p = (m154 > m15c) ? &m15c : &m154;
-  if (*p > m28c) p = &m28c;
-  float K = g_kClamp;
-  if (*p > K) {
-    m154 -= K;
-    m15c -= K;
-    m150 -= K;
-    m158 -= K;
-    m28c -= K;
-  } else {
-    float* q = (m15c > m154) ? &m15c : &m154;
-    if (m28c > *q) q = &m28c;
-    if (*q < -K) {
-      m154 += K;
-      m15c += K;
-      m150 += K;
-      m158 += K;
-      m28c += K;
-    }
+  if (Smaller(Smaller(m154, m15c), m28c) > g_kClamp) {
+    const float turn = g_kClamp;
+    m154 -= turn;
+    m15c -= turn;
+    m150 -= turn;
+    m158 -= turn;
+    m28c -= turn;
+  } else if (Larger(m28c, Larger(m15c, m154)) < -g_kClamp) {
+    const float turn = g_kClamp;
+    m154 += turn;
+    m15c += turn;
+    m150 += turn;
+    m158 += turn;
+    m28c += turn;
   }
 }
 
@@ -794,122 +808,58 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
 }
 
 // @ 0x00b10340
-void cTerrainCameraController_s00b1_0200::FUN_00b10340(float a, float b, float c)
+void cTerrainCameraController_s00b1_0200::FUN_00b10340(float heading, float pitch, float distance)
 {
-    if (fabsf(m15c - a) > 0.0f && a != m15c)
-    {
-        m15c = a;
-        m150 = m154;
-        m144 = true;
-    }
-    if (fabsf(m138 - b) > 0.0f)
-    {
-        float v = b;
-        if (v <= m2ac) v = m2ac;
-        if (v >= m2b0) v = m2b0;
-        if (v != m138)
-        {
-            m138 = v;
-            m12c = m130;
-            m120 = true;
-        }
-    }
-    float x = c > g_kMinInterpTime ? c : g_kMinInterpTime;
-    if (fabsf(x - m114) > 0.0f && x != m114)
-    {
-        m114 = x;
-        m108 = m10c;
-        mfc = true;
-    }
+    if (fabsf(mHeading.mTarget - heading) > 0.0f)
+        mHeading.Set(heading, false);
+    if (fabsf(mPitch.mTarget - pitch) > 0.0f)
+        mPitch.Set(SseClamp(pitch, m2ac, m2b0), false);
+    float newDistance = Max(distance, +g_kMinInterpTime);
+    if (fabsf(newDistance - mDistance.mTarget) > 0.0f)
+        mDistance.Set(newDistance, false);
 }
 
 // @ 0x00b10470
-void cTerrainCameraController_s00b1_0200::FUN_00b10470(float v)
+void cTerrainCameraController_s00b1_0200::FUN_00b10470(float heading)
 {
-    float& cur = m15c;
-    if (fabsf(m15c - v) > 0.0f && v != cur)
-    {
-        m15c = v;
-        m150 = m154;
-        m144 = true;
-    }
+    if (fabsf(mHeading.mTarget - heading) > 0.0f)
+        mHeading.Set(heading, false);
 }
 
 // @ 0x00b104c0
-void cTerrainCameraController_s00b1_0200::FUN_00b104c0(float v)
+void cTerrainCameraController_s00b1_0200::FUN_00b104c0(float distance)
 {
-    float t = g_kMinInterpTime;
-    const float& x = v > t ? v : t;
-    m114 = x;
-    m110 = x;
-    m10c = x;
-    m108 = x;
-    _ReadWriteBarrier();
-    m118 = x * g_zero_s00b1_0200;
-    m11c = m118;
-    mfc = false;
-    mfd = false;
+    mDistance.Set(Max(distance, +g_kMinInterpTime), true);
     m304 = true;
 }
 
 // @ 0x00b10540
-void cTerrainCameraController_s00b1_0200::FUN_00b10540(float d, float p, float y)
+void cTerrainCameraController_s00b1_0200::FUN_00b10540(float heading, float pitch, float distance)
 {
-    if (fabsf(m154 - d) > g_kMinInterpTime * 1.52587890625e-05f)
-    {
-        float old = m15c;
-        m15c = d; m158 = d; m154 = d; m150 = d;
-        m160 = d * 0.0f;
-        m164 = d * 0.0f;
-        m144 = m145 = false;
-        if (old != m15c) { m15c = old; m150 = m154; m144 = true; }
+    if (fabsf(mHeading.mCurrent - heading) > 1.52587890625e-05f) {
+        float target = mHeading.mTarget;
+        mHeading.Set(heading, true);
+        mHeading.Set(target, false);
     }
-    if (fabsf(m130 - p) > g_kMinInterpTime * 1.52587890625e-05f)
-    {
-        float old = m138;
-        float v = p;
-        if (v <= m2ac) v = m2ac;
-        if (v >= m2b0) v = m2b0;
-        m138 = v; m134 = v; m130 = v; m12c = v;
-        m13c = v * 0.0f;
-        m140 = v * 0.0f;
-        m120 = m121 = false;
-        if (old != m138) { m138 = old; m12c = m130; m120 = true; }
+    if (fabsf(mPitch.mCurrent - pitch) > 1.52587890625e-05f) {
+        float target = mPitch.mTarget;
+        mPitch.Set(SseClamp(pitch, m2ac, m2b0), true);
+        mPitch.Set(target, false);
     }
-    if (fabsf(m10c - y) > 0.0f)
-    {
-        float old = m114;
-        float v = y > g_kMinInterpTime ? y : g_kMinInterpTime;
-        m114 = v; m110 = v; m10c = v; m108 = v;
-        m118 = v * 0.0f;
-        m11c = v * 0.0f;
-        mfc = mfd = false;
-        if (old != m114) { m114 = old; m108 = m10c; mfc = true; }
+    if (fabsf(mDistance.mCurrent - distance) > 0.0f) {
+        float target = mDistance.mTarget;
+        mDistance.Set(Max(distance, +g_kMinInterpTime), true);
+        mDistance.Set(target, false);
     }
     m304 = true;
 }
 
 // @ 0x00b10760
-void cTerrainCameraController_s00b1_0200::FUN_00b10760(float d, float p, float y)
+void cTerrainCameraController_s00b1_0200::FUN_00b10760(float heading, float pitch, float distance)
 {
-    m15c = d; m158 = d; m154 = d; m150 = d;
-    m160 = d * 0.0f;
-    m164 = d * 0.0f;
-    m144 = m145 = false;
-
-    float v = p;
-    if (v <= m2ac) v = m2ac;
-    if (v >= m2b0) v = m2b0;
-    m138 = v; m134 = v; m130 = v; m12c = v;
-    m13c = v * 0.0f;
-    m140 = v * 0.0f;
-    m120 = m121 = false;
-
-    float x = y > g_kMinInterpTime ? y : g_kMinInterpTime;
-    m114 = x; m110 = x; m10c = x; m108 = x;
-    m118 = x * 0.0f;
-    m11c = x * 0.0f;
-    mfc = mfd = false;
+    mHeading.Set(heading, true);
+    mPitch.Set(SseClamp(pitch, m2ac, m2b0), true);
+    mDistance.Set(Max(distance, +g_kMinInterpTime), true);
     m304 = true;
 }
 

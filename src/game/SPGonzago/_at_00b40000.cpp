@@ -2657,8 +2657,10 @@ static __forceinline float ReadFloatProp(IVarHost* obj, unsigned id, float def)
     return def;
 }
 struct RC {
-    virtual void Release(int);   // +0x00
+    virtual ~RC();               // +0x00
     int   mRef;                  // +0x04
+    int   AddRef() { return ++mRef; }
+    int Release() { const int n = mRef - 1; mRef = mRef - 1; if (n == 0) { mRef = 1; delete this; return 0; } return n; }
 };
 struct IChildSrc {
 virtual void c0();
@@ -2675,21 +2677,6 @@ struct Grid : RC {
     int   pad0c;                // +0x0c
     int   mStride;              // +0x10
 };
-template <class T>
-static __forceinline void AssignRC(T** slot, T* np)
-{
-    T* old = *slot;
-    if (np != old) {
-        if (np) np->mRef++;
-        *slot = np;
-        if (old) {
-            if (--old->mRef == 0) {
-                old->mRef = 1;
-                old->Release(1);
-            }
-        }
-    }
-}
 struct ChildObj {
     virtual void v0();
     char  pad04[4];
@@ -2700,30 +2687,44 @@ struct ChildObj {
     float f34;                  // +0x34
     float f38;                  // +0x38
 };
-struct ObjFFB0 {
-    void*  mpVtbl;              // +0x00
-    short  pad04;               // +0x04
-    short  mInitFlag;           // +0x06
-    int    mField08;            // +0x08
-    char   pad0c[4];            // +0x0c
-    float  mMin[4];             // +0x10
-    float  mMaxX;               // +0x20
-    union {
-        RCNode* mpOwner;        // +0x24 (read once, then overwritten by the bounds)
-        float   mMaxY;
-    };
-    float  mMaxZ;               // +0x28
-    float  mMaxW;               // +0x2c
-    char   pad30[4];            // +0x30
-    RC*    mpParam;             // +0x34
-    Grid*  mpGridB;             // +0x38
-    Grid*  mpGridA;             // +0x3c
-    int    mStride;             // +0x40
-    int    mWidth;              // +0x44
-    int    mWidthSq;            // +0x48
-    float  mScaleA;             // +0x4c
-    float  mScaleB;             // +0x50
-    void* ctor(RC* param);      // 0x00b4ffb0
+struct GridRef {                        // counted pointer to a Grid
+    Grid* mpObject;
+    GridRef() : mpObject(0) {}
+    Grid* operator->() const { return mpObject; }
+    void operator=(Grid* grid) {
+        Grid* const old = mpObject;
+        if (grid != old) {
+            if (grid) grid->AddRef();
+            mpObject = grid;
+            if (old) old->Release();
+        }
+    }
+};
+struct HavokObject {                    // hkReferencedObject
+    HavokObject() : mRefCount(1) {}
+    virtual ~HavokObject();
+    unsigned short mMemSize;            // +0x04
+    unsigned short mRefCount;           // +0x06
+};
+struct HavokShape : HavokObject {       // hkShape
+    HavokShape() : mUserData(0) {}
+    int mUserData;                      // +0x08
+};
+struct TerrainShape : HavokShape {      // 0x60 bytes, vtable 0x01461390
+    char    pad0c[4];
+    hkVector4   mMin;                   // +0x10
+    hkVector4   mMax;                   // +0x20
+    float   mRadius;                    // +0x30
+    RCNode* mpTerrain;                  // +0x34
+    GridRef mGridB;                     // +0x38
+    GridRef mGridA;                     // +0x3c
+    int     mStride;                    // +0x40
+    int     mWidth;                     // +0x44
+    int     mWidthSq;                   // +0x48
+    float   mScaleA;                    // +0x4c
+    float   mScaleB;                    // +0x50
+    TerrainShape(RCNode* terrain);      // 0x00b4ffb0
+    virtual ~TerrainShape();
 };
 // ---- items of slice s00b4fd80 end
 
@@ -8437,39 +8438,19 @@ void __cdecl FUN_00b4fd80(IVarHost* obj)
 }
 
 // @ 0x00b4ffb0
-void* __thiscall ObjFFB0::ctor(RC* param)
+TerrainShape::TerrainShape(RCNode* terrain)
+    : mRadius(0.0f), mpTerrain(terrain)
 {
-    mpParam = param;
-    mField08 = 0;
-    mpVtbl = &g_vtblFB0;
-    mInitFlag = 1;
-    mpGridB = 0;
-    mpGridA = 0;
-
-    ChildObj* child = (ChildObj*)mpOwner->m24->GetChild();
-
-    AssignRC(&mpGridB, child->m0c);
-    AssignRC(&mpGridA, child->m08);
-
-    Grid* grid = mpGridA;
-    mStride = grid->mStride;
-    int n = grid->mWidth;
-    mWidth = n;
-    mWidthSq = n * n;
-    mScaleA = child->f34;
+    ChildObj* child = (ChildObj*)mpTerrain->m24->GetChild();
+    mGridB = child->m0c;
+    mGridA = child->m08;
+    mStride = mGridA->mStride;
+    mWidth = mGridA->mWidth;
+    mWidthSq = mWidth * mWidth;
     mScaleB = child->f38;
-
-    float neg = kNeg200;
-    mMin[0] = neg;
-    mMin[1] = neg;
-    mMin[2] = neg;
-    mMin[3] = neg;
-    float pos = kPos200;
-    mMaxX = pos;
-    mMaxY = pos;
-    mMaxZ = pos;
-    mMaxW = pos;
-    return this;
+    mScaleA = child->f34;
+    mMin.set(-200.0f, -200.0f, -200.0f, -200.0f);
+    mMax.set(200.0f, 200.0f, 200.0f, 200.0f);
 }
 
 // retail constants and state of this file's functions

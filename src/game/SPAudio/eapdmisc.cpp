@@ -153,24 +153,6 @@ byte serial_setup()
     return ok;
 }
 
-// @ 0x00a5d7f0
-void cputime_bang(void* x)
-{
-    _FILETIME creation;
-    _FILETIME exit;
-    LPFILETIME kernel = (LPFILETIME)((char*)x + 0x28);
-    LPFILETIME user = (LPFILETIME)((char*)x + 0x30);
-    if (!GetProcessTimes(GetCurrentProcess(), &creation, &exit, kernel, user))
-    {
-        *(int*)((char*)x + 0x38) = 1;
-        *(u32*)((char*)x + 0x28) = 0;
-        *(u32*)((char*)x + 0x2c) = 0;
-        *(u32*)((char*)x + 0x30) = 0;
-        *(u32*)((char*)x + 0x34) = 0;
-    }
-}
-
-// @ 0x00a5d840
 struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
 struct t_outlet_s { void* o_owner; void* o_next; t_outconnect* o_connections; };
 struct t_cputime {
@@ -179,8 +161,23 @@ struct t_cputime {
     char             pad10[0x18];
     unsigned __int64 x_kerneltime;      // +0x28
     unsigned __int64 x_usertime;        // +0x30
+    int              x_warned;          // +0x38: the times could not be read
 };
 
+// @ 0x00a5d7f0
+void cputime_bang(void* self)
+{
+    t_cputime* x = (t_cputime*)self;
+    FILETIME creation, exit;
+    if (!GetProcessTimes(GetCurrentProcess(), &creation, &exit, (FILETIME*)&x->x_kerneltime, (FILETIME*)&x->x_usertime))
+    {
+        x->x_warned = 1;
+        x->x_kerneltime = 0;
+        x->x_usertime = 0;
+    }
+}
+
+// @ 0x00a5d840
 // Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
 static __forceinline void SendFloat(t_outlet_s* x, float f)
 {
