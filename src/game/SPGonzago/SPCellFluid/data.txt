@@ -5,5 +5,6 @@
 015a7b94 gKernelRadiusSquared
 015a7b9c gInvCellSizeX
 015a7ba0 gInvCellSizeY
+016b39a8 gInitialAcceleration
 016b39d4 kPressureGradientFactor
 016b39d8 kViscosityLaplacianFactor

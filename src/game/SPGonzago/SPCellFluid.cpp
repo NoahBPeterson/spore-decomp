@@ -18,11 +18,11 @@ float gInvCellSizeY = 1.0f;
 float SMOOTHING_RADIUS_INV = 1.0f;
 #include "sse_helpers.h"
 #include "SP/cSPFluidParticles.h"
+#include "SP/FluidIndex.h"
 
 // ---- items of slice s00e4d920 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_16b39a8 = 0;        // 0x016b39a8
-int g_16b39ac = 0;        // 0x016b39ac
-int g_16b39b0 = 0;        // 0x016b39b0
+typedef rw::math::fpu::Vector3Template<float, 0> FluidVector3;
+FluidVector3 gInitialAcceleration;        // 0x016b39a8
 // ---- items of slice s00e4d920 end
 
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -37,35 +37,32 @@ int   SP_sPartitionGetNeighbors(int* a, int* b);        // 0x00e4e340
 // ---- items of slice s00e4e8d0 end
 
 // @ 0x00e4dbc0
-int __cdecl FUN_00e4dbc0(void* selfv, int* pa, int* pb, int a4, int a5)
+// Adds one particle for a cell and returns its index, or kFluidIndexNone when all 1500 are in use.
+SP::FluidIndex FUN_00e4dbc0(SP::cSPFluidParticles* fluid, const FluidVector3* position, const FluidVector3* velocity,
+                            float density, unsigned int cellId)
 {
-    char* self = (char*)selfv;
-    int A = *(int*)(self + 0x1bd54);
-    int v = A + 1;
-    if (v == 0x5dc)
-        return -1;
-    int B = *(int*)(self + 0x1bd58);
-    *(int*)(self + 0x1bd54) = v;
-    int idx;
-    if (A == B) {
-        *(int*)(self + 0x1bd58) = B + 1;
-        idx = v;
+    int numUsed = fluid->countUsedParticles;
+    int next = numUsed + 1;
+    if (next == 1500)
+        return SP::kFluidIndexNone;
+    int maxUsed = fluid->maxUsedParticles;
+    fluid->countUsedParticles = next;
+    int node;
+    if (numUsed == maxUsed) {
+        fluid->maxUsedParticles = maxUsed + 1;
+        node = next;
     } else {
-        idx = *(int*)(self + 0x1bd5c);
-        *(int*)(self + 0x1bd5c) = *(int*)(self + idx * 4 + 0x1a5e4);
+        node = fluid->firstFreeParticle;
+        fluid->firstFreeParticle = fluid->free_list[node];
     }
-    int off = idx + idx * 2;
-    *(int*)(self + off * 4 + 0x04) = pa[0];
-    *(int*)(self + off * 4 + 0x08) = pa[1];
-    *(int*)(self + off * 4 + 0x0c) = pa[2];
-    *(int*)(self + off * 4 + 0x4654) = pb[0];
-    *(int*)(self + off * 4 + 0x4658) = pb[1];
-    *(int*)(self + off * 4 + 0x465c) = pb[2];
-    *(int*)(self + off * 4 + 0xd2f4) = g_16b39a8;
-    *(int*)(self + off * 4 + 0xd2f8) = g_16b39ac;
-    *(int*)(self + off * 4 + 0xd2fc) = g_16b39b0;
-    *(int*)(self + idx * 4 + 0x18e74) = a5;
-    return idx;
+    FluidVector3& nodePosition = fluid->position[node];
+    nodePosition = *position;
+    FluidVector3& nodeVelocity = fluid->velocity[node];
+    nodeVelocity = *velocity;
+    FluidVector3& nodeAcceleration = fluid->acceleration[node];
+    nodeAcceleration = gInitialAcceleration;
+    fluid->data[node] = cellId;
+    return (SP::FluidIndex)node;
 }
 
 // @ 0x00e4dc90
