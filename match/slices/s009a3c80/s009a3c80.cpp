@@ -402,19 +402,28 @@ bool ContextFilterEventLocationData(unsigned param_1, int param_2, int* param_3,
 // @ 0x009a46a0
 void FUN_009a46a0(float* out, float* q)
 {
-    float f1 = q[1];
-    float f2 = q[2];
-    float f3 = q[0];
-    float f4 = q[3];
-    out[0] = 1.0f - (f2 * f2 + f1 * f1) * 2.0f;
-    out[1] = (f1 * f3 - f4 * f2) * 2.0f;
-    out[2] = (f4 * f1 + f2 * f3) * 2.0f;
-    out[3] = (f4 * f2 + f1 * f3) * 2.0f;
-    out[4] = 1.0f - (f2 * f2 + f3 * f3) * 2.0f;
-    out[5] = (f2 * f1 - f4 * f3) * 2.0f;
-    out[6] = (f2 * f3 - f4 * f1) * 2.0f;
-    out[7] = (f4 * f3 + f2 * f1) * 2.0f;
-    out[8] = 1.0f - (f1 * f1 + f3 * f3) * 2.0f;
+    float x = q[0];
+    float y = q[1];
+    float z = q[2];
+    float w = q[3];
+    float xx = x * x;
+    float yy = y * y;
+    float zz = z * z;
+    float xy = y * x;
+    float xz = z * x;
+    float yz = z * y;
+    float wx = w * x;
+    float wy = w * y;
+    float wz = w * z;
+    out[0] = 1.0f - (zz + yy) * 2.0f;
+    out[1] = (xy - wz) * 2.0f;
+    out[2] = (wy + xz) * 2.0f;
+    out[3] = (wz + xy) * 2.0f;
+    out[4] = 1.0f - (zz + xx) * 2.0f;
+    out[5] = (yz - wx) * 2.0f;
+    out[6] = (xz - wy) * 2.0f;
+    out[7] = (wx + yz) * 2.0f;
+    out[8] = 1.0f - (yy + xx) * 2.0f;
 }
 
 // ---------------------------------------------------------------------------

@@ -16,4 +16,4 @@
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?OnRegister@cBrushEffectRegistrar_s00f49cf0@@QAEXPAVcArguments@ArgScript@EA@@PAX@Z  00f49cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushEffectCommand_s00f4aaf0@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f4aaf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Build@cBrushEffectCommand_s00f4aaf0@@QAEXD@Z  00f4abc0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?ReadTerrainBrushDesc@@YAXPAUStream_s00f4adf0@@HPAX@Z  00f4adf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?ReadTerrainBrushDesc@@YAXPAVIStream@IO@EA@@HPAX@Z  00f4adf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

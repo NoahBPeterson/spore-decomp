@@ -159,6 +159,14 @@ struct MutexLike : public EA::Thread::Mutex {
 struct NameLookupCacheMap_s0094cac0 : eastl::map<eastl::basic_string<char, eastl::allocator>,
     EA::Sockets::NameLookup::CacheEntry> {
     void DoNukeSubtree(node_type* node);  // 0x00e84940
+    NameLookupCacheMap_s0094cac0() {
+        memset(&mAnchor, 0, sizeof(mAnchor));
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
     __forceinline ~NameLookupCacheMap_s0094cac0() {
         DoNukeSubtree((node_type*)mAnchor.mpNodeParent);
     }
@@ -171,11 +179,11 @@ struct LayoutCache {
     NameLookupCacheMap_s0094cac0 mCacheEntryMap; // +0x0c, 0x1c bytes
     MutexLike  mMutex;           // +0x28
 
+    LayoutCache();                                                                // 0x0094d230
     ~LayoutCache();                                                               // 0x0094cf40
     unsigned int  Resolve(const char* name);                                       // 0x0094d270
     unsigned int* FindCached(const char* name);                            // 0x0094d0e0 cached address of name, or 0
     void          AddToCache(const char* name, unsigned int addr, int flags);    // 0x0094cf60 add to the cache
-    void*         Ctor();                                                          // 0x0094d230
     LayoutTree*   Tree() { return reinterpret_cast<LayoutTree*>(&mCacheEntryMap); }
 };
 extern "C" char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
@@ -485,25 +493,9 @@ unsigned int* LayoutCache::FindCached(const char* name)
 }
 
 // @ 0x0094d230
-extern "C" void FUN_009222a0();     // MutexLike constructor (0x9222a0)
-void* LayoutCache::Ctor()
+LayoutCache::LayoutCache()
+    : m0(0), mDefaultTimeout(0x2710), mSetTimeout(0x1b7740), mCacheEntryMap(), mMutex(0, true)
 {
-    char* s = (char*)this;
-    *(int*)(s + 0x00) = 0;
-    *(unsigned*)(s + 0x04) = 0x2710;
-    *(unsigned*)(s + 0x08) = 0x1b7740;
-    *(volatile unsigned*)(s + 0x14) = 0;
-    volatile void** anchor = (volatile void**)(s + 0x10);
-    anchor[2] = 0;
-    anchor[3] = 0;
-    *(int*)(s + 0x18) = 0;
-    *(unsigned char*)(s + 0x1c) = 0;
-    *(int*)(s + 0x20) = 0;
-    anchor[0] = (void*)anchor;
-    *(void**)(s + 0x14) = (void*)anchor;
-    void* mutex = s + 0x28;
-    ((void(__thiscall*)(void*, const void*, int))FUN_009222a0)(mutex, 0, 1);
-    return s;
 }
 
 // @ 0x0094d270

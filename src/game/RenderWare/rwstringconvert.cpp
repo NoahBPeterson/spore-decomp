@@ -1,6 +1,7 @@
 // RenderWare 4 core (rw::core::stdc): integer-to-string helpers, migrated from match/slices/s011ecf70 and s011ecfa0.
 // Rows in rwstringconvert/manifest.txt carry their own compiler flags (most are /vc71, VC .NET 2003).
 
+char * StringCopy(char *, char const *);
 typedef unsigned char  byte;
 typedef unsigned int   uint;
 
@@ -17,7 +18,6 @@ char* ConvertU32ToStr(uint value, char* buf, int asHex);          // 0x011ed230
 
 } } }
 
-int   StringCopyBounded(char* dst, const char* src);              // 0x011e8b20
 
 // @ 0x011ecf70
 char* rw::core::stdc::ConvertU32ToA(char* buf, int value)
@@ -117,7 +117,7 @@ char* rw::core::stdc::ConvertIToA(uint value, char* buf, int base)
     int v = (int)value;
     if (v < 0 && base == 10) {
         if (value == 0x80000000u) {
-            StringCopyBounded(buf, "-2147483648");
+            StringCopy(buf, "-2147483648");
             return buf;
         }
         *buf++ = '-';
@@ -155,7 +155,7 @@ char* rw::core::stdc::ConvertI64ToA(long long value, char* buf, int base, int a5
     char* const start = buf;
     if (value < 0 && base == 10 && a5 == 0) {
         if (value == (long long)0x8000000000000000) {
-            StringCopyBounded(buf, "-9223372036854775808");
+            StringCopy(buf, "-9223372036854775808");
             return start;
         }
         *buf++ = '-';

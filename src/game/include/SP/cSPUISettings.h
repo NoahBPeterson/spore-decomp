@@ -9,13 +9,13 @@
 #include "EA/LimitStopwatch.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/RefCountVTemplate.h"
-#include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/cAudioTab.h"
 #include "SP/cCreditsTab.h"
 #include "SP/cGameTab.h"
 #include "SP/cGraphicsTab.h"
 #include "SP/cOnlineTab.h"
+#include "SP/cOptionTab.h"
 #include "SP/cSettingsTab.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
@@ -25,11 +25,27 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace UTFWin { class IWindow; class Message; } }
 namespace SP { class cSettingsTab; }
 
+namespace EA {
+namespace UTFWin {
+
+// IModalWindowCallback with its retail vtable (three slots, 0x013fa460 in cSPUISettings).  The generated
+// EA/UTFWin/IModalWindowCallback.h has no virtual functions, and SPUIAssetBrowser.cpp pads for that empty base.
+class __declspec(novtable) IModalWindowCallbackBase {
+ public:
+  virtual void OnModalWindowStart(EA::UTFWin::IWindow *);
+  virtual void OnModalWindowEnd(EA::UTFWin::IWindow *, unsigned int);
+  virtual ~IModalWindowCallbackBase() {}
+  IModalWindowCallbackBase() {}
+};
+
+}  // namespace UTFWin
+}  // namespace EA
+
 namespace SP {
 
-// dev size 0x160 -> retail size 0x1a8 (re-laid from the PDB, unverified in retail)
+// dev size 0x160 -> retail size 0x248 (override)
 #pragma pack(push, 8)
-class cSPUISettings : public EA::UTFWin::IWinProc /* +0x0 */, public EA::UTFWin::IModalWindowCallback /* +0x4 */, public EA::RefCountVTemplate<int> /* +0x8 */, public EA::Messaging::IHandler /* +0x10 */ {
+class cSPUISettings : public EA::UTFWin::IWinProc /* +0x0 */, public EA::UTFWin::IModalWindowCallbackBase /* +0x4 */, public EA::RefCountVTemplate<int> /* +0x8 */, public EA::Messaging::IHandler /* +0x10 */ {
  public:
   // vtable 0x013fa46c ({for `EA::UTFWin::IWinProc'}): 7 retail slots, 7 dev slots
   virtual int AddRef();                                                  // slot 0, 0x00671f50
@@ -71,18 +87,23 @@ class cSPUISettings : public EA::UTFWin::IWinProc /* +0x0 */, public EA::UTFWin:
 
  public:  // data (retail offsets)
   EA::AutoRefCount<cSPUILayout> mpLayout;                      // 0x014 relaid
-  bool mbPausedOnExit;                                         // 0x018 relaid
-  bool mbSavingSettings;                                       // 0x019 relaid
-  SP::cCreditsTab mCreditsTab;                                 // 0x01c relaid
-  SP::cAudioTab mAudioTab;                                     // 0x05c (dev 0x050) relaid
-  SP::cGraphicsTab mGraphicsTab;                               // 0x0a4 (dev 0x08c) relaid
-  SP::cOnlineTab mOnlineTab;                                   // 0x0fc (dev 0x0d0) relaid
-  SP::cGameTab mGameTab;                                       // 0x148 (dev 0x110) relaid
-  eastl::vector<SP::cSettingsTab *,eastl::sp_vector_allocator> mSettingsTabs; // 0x170 (dev 0x12c) relaid
-  EA::LimitStopwatch mLimitStopwatch;                          // 0x188 (dev 0x140) relaid
+  bool mbSavingSettings;                                       // 0x018 relaid
+  SP::cCreditsTab mCreditsTab;                                 // 0x020 relaid
+  SP::cAudioTab mAudioTab;                                     // 0x0c0 (dev 0x050) relaid
+  SP::cGraphicsTab mGraphicsTab;                               // 0x10c (dev 0x08c) relaid
+  SP::cOnlineTab mOnlineTab;                                   // 0x160 (dev 0x0d0) relaid
+  SP::cGameTab mGameTab;                                       // 0x1b0 (dev 0x110) relaid
+  SP::cOptionTab mOptionTab;                                   // 0x1dc retail-only
+  // the tab vector; the constructor zeroes its three pointers in member order, which eastl/vector.h leaves to the user
+  struct cSettingsTabs : public eastl::vector<SP::cSettingsTab *,eastl::sp_vector_allocator> {
+    cSettingsTabs() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+  };
+  cSettingsTabs mSettingsTabs;                                 // 0x20c (dev 0x12c) relaid
+  EA::AutoRefCount<EA::COM::IUnknown32> mpModal;               // 0x220 retail-only:s005ff230
+  EA::LimitStopwatch mLimitStopwatch;                          // 0x228 (dev 0x140) relaid
 };
 #pragma pack(pop)
-// sizeof(cSPUISettings) expected 0x1a8 (unverified)
+// sizeof(cSPUISettings) expected 0x248 (unverified)
 
 }  // namespace SP
 

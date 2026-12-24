@@ -34,7 +34,7 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce1060@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce1060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  _FUN_00ce0b60  00ce0b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce1130@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce1130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00cdff70@@YIPAPAHPAPAPAH@Z  00cdff70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Advance@WorkerIter@@QAEAAU1@XZ  00cdff70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ??0PlannerStepVector_00ce4c40@@QAE@ABU0@@Z  00ce4c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?GetPlanData@@YIPAUPlanTableEntry@@PAUPlanTable@@HII@Z  00ce0e60  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5b30@PlannerStepVector@@QAEXI@Z  00ce5b30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
@@ -49,3 +49,16 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  _FUN_00ce34d0  00ce34d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce10c0@@YA_NPAUcTribePlannerContext@@HHHHPAIPAUcPlanRecord@@@Z  00ce10c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?uninitialized_copy_impl_00ce29c0@@YA?AU?$generic_iterator_00ce29c0@UcTribePlanData_s00ce_2330@@@@U?$generic_iterator_00ce29c0@$$CBUcTribePlanData_s00ce_2330@@@@0U1@@Z  00ce29c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5c40@PlannerGroupVector@@QAEXPAUPlannerGroup_s00ce_4e10@@I0@Z  00ce5c40  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_STEAL_CONGREGATE_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUCongState@@@Z  00ce1390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ??APlannerGroupMap@@QAEAAUPlannerStepVector@@ABI@Z  00ce6170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5a80@PlannerStepVector@@QAEXXZ  00ce5a80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Pass@WorkerFilter@@QAE_NPAUcCreature@@@Z  00cdfea0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce0f70@@YIXPAUcTribePlanData_s00ce_1390@@@Z  00ce0f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_STEAL_CONGREGATE_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUCongState@@PAUWorkerFilter@@M@Z  00ce1510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_HUNTING_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUHuntState@@@Z  00ce1a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GATHERING_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUGatherState@@@Z  00ce1f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_WATERING_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUWaterState@@@Z  00ce2140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?TryStartPlanStep@@YANPAXHHHPAUcStimuli@SP@@PAE@Z  00ce3440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?CheatMembersActivate@@YA_NPAUcCheatArgs_s00ce_3a80@SP@@HHHHHPAUcPlannerArgs_s00ce_3a80@2@@Z  00ce3a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?Attach@TribePlanner_s00ce6260@@QAEXPAUTribe_s00ce6260@@_N@Z  00ce6260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

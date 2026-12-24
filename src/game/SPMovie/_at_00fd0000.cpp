@@ -10,6 +10,10 @@
 #include <xmmintrin.h>
 #include <emmintrin.h>
 #include <new>
+struct BitState;
+int DecodeBit(BitState *, int);
+struct BitState;
+unsigned int ReadBits(BitState *, int);
 
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 #pragma function(memset)
@@ -818,8 +822,6 @@ extern unsigned char DAT_014936b4[];
 extern unsigned char DAT_014936d0[];
 
 // Bitstream reader helpers used by the audio-frame decoder (s00fd36c0).
-extern int FUN_00fcef00(int, int);
-extern int FUN_00fcefe0(int, int);
 void FUN_00fd3e90(int);
 void FUN_00fd4170(int);
 void FUN_00fd4340(int, unsigned char);
@@ -1715,23 +1717,23 @@ int FUN_00fd4090(int p)
     int* s = (int*)(p + 0x10c);
     int  k;
 
-    if (FUN_00fcef00((int)s, 0xcd) == 0)
+    if (DecodeBit((BitState *)((int)s), 0xcd) == 0)
         return 0;
 
     k = 1 - 2 * FUN_00fcef80((int)s);
-    if (FUN_00fcef00((int)s, 0xab) == 0)
-        return k << (3 - FUN_00fcef00((int)s, 0x53));
-    if (FUN_00fcef00((int)s, 0xc7) == 0)
+    if (DecodeBit((BitState *)((int)s), 0xab) == 0)
+        return k << (3 - DecodeBit((BitState *)((int)s), 0x53));
+    if (DecodeBit((BitState *)((int)s), 0xc7) == 0)
     {
-        if (FUN_00fcef00((int)s, 0x8c) != 0)
+        if (DecodeBit((BitState *)((int)s), 0x8c) != 0)
             return k * 0xc;
-        if (FUN_00fcef00((int)s, 0x7d) != 0)
+        if (DecodeBit((BitState *)((int)s), 0x7d) != 0)
             return k * 0x10;
-        if (FUN_00fcef00((int)s, 0x68) != 0)
+        if (DecodeBit((BitState *)((int)s), 0x68) != 0)
             return k * 0x14;
         return k * 0x18;
     }
-    return FUN_00fcefe0((int)s, 7) * k * 4;
+    return ReadBits((BitState *)((int)s), 7) * k * 4;
 }
 
 static __forceinline void AddClamped_fd4170(int p, unsigned char* b, int i)
@@ -1752,7 +1754,7 @@ void FUN_00fd4170(int p)
 
     do
     {
-        if (FUN_00fcef00((int)(p + 0x10c), 0xae) != 0)
+        if (DecodeBit((BitState *)((int)(p + 0x10c)), 0xae) != 0)
         {
             unsigned int v = 0;
             int i;
@@ -1781,7 +1783,7 @@ void FUN_00fd4170(int p)
             dst[-2]  = DAT_01492708[rec + 0x13];
         }
 
-        if (FUN_00fcef00((int)(p + 0x10c), 0xfe) != 0)
+        if (DecodeBit((BitState *)((int)(p + 0x10c)), 0xfe) != 0)
         {
             int i;
             for (i = 0; i < 10; i++)
@@ -1808,7 +1810,7 @@ void FUN_00fd4340(int p, unsigned char mode)
 
     do
     {
-        if (FUN_00fcef00((int)s, t[-1]) != 0)
+        if (DecodeBit((BitState *)((int)s), t[-1]) != 0)
         {
             unsigned int v = 0;
             int k;
@@ -1819,7 +1821,7 @@ void FUN_00fd4340(int p, unsigned char mode)
             if (c == 0)
                 *(unsigned char*)(i + 0x37a2 + p) = 1;
         }
-        if (FUN_00fcef00((int)s, t[0]) != 0)
+        if (DecodeBit((BitState *)((int)s), t[0]) != 0)
         {
             unsigned int v = 0;
             int k;
@@ -1843,7 +1845,7 @@ void FUN_00fd4340(int p, unsigned char mode)
             const unsigned char* src = base;
             do
             {
-                if (FUN_00fcef00((int)s, *src) != 0)
+                if (DecodeBit((BitState *)((int)s), *src) != 0)
                 {
                     unsigned int v = 0;
                     int k;
@@ -1871,7 +1873,7 @@ void FUN_00fd4340(int p, unsigned char mode)
             const unsigned char* src = base;
             do
             {
-                if (FUN_00fcef00((int)s, *src) != 0)
+                if (DecodeBit((BitState *)((int)s), *src) != 0)
                 {
                     unsigned int v = 0;
                     int k;
@@ -1991,15 +1993,15 @@ static int FUN_00fd45f0(int t1004)
         vp6_bitreader_init((int*)(t1033), (unsigned char*)(t1032));
         t1037 = (int)FUN_00fd4560((int*)(t1005), (unsigned int)((int)16));
         *(int*)((char*)(t1004) + 248) = (int)(t1037);
-        t1040 = (int)FUN_00fcefe0((int)(t1033), (int)8);
+        t1040 = (int)ReadBits((BitState *)((int)(t1033)), (int)8);
         t1043 = (int)((unsigned char)(t1040));
         t1044 = (int)(t1043 + t1043);
-        t1045 = (int)FUN_00fcefe0((int)(t1033), (int)8);
+        t1045 = (int)ReadBits((BitState *)((int)(t1033)), (int)8);
         t1048 = (int)((unsigned char)(t1045));
         t1049 = (int)(t1048 + t1048);
-        FUN_00fcefe0((int)(t1033), (int)8);
-        FUN_00fcefe0((int)(t1033), (int)8);
-        FUN_00fcefe0((int)(t1033), (int)2);
+        ReadBits((BitState *)((int)(t1033)), (int)8);
+        ReadBits((BitState *)((int)(t1033)), (int)8);
+        ReadBits((BitState *)((int)(t1033)), (int)2);
         if (t1044 != (int)*(int*)((char*)(t1004) + 376) || t1049 != (int)*(int*)((char*)(t1004) + 380)) {
             t31 = (int)(t1049 * (int)8);
             t1059 = (int)(t31);
@@ -2016,10 +2018,10 @@ static int FUN_00fd45f0(int t1004)
         vp6_bitreader_init((int*)(t1033), (unsigned char*)(t1065));
         t1069 = (int)FUN_00fd4560((int*)(t1005), (unsigned int)((int)16));
         *(int*)((char*)(t1004) + 248) = (int)(t1069);
-        t1072 = (int)FUN_00fcef00((int)(t1033), (int)128);
+        t1072 = (int)DecodeBit((BitState *)((int)(t1033)), (int)128);
         *(int*)((char*)(t1004) + 812) = (int)(t1072);
     }
-    t1075 = (int)FUN_00fcef00((int)(t1033), (int)128);
+    t1075 = (int)DecodeBit((BitState *)((int)(t1033)), (int)128);
     t1078 = (int)(*(int*)((char*)(t1004) + 244));
     *(int*)((char*)(t1004) + 9100) = (int)(t1075);
     t1079 = (int)(v_l1);

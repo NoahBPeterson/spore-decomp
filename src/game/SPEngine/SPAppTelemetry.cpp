@@ -2158,3 +2158,6 @@ uint FUN_01192190(int param_1)
     }
     return local_4;
 }
+
+// @ 0x01216ee0 __unwindfunclet$?Flush@cTelemetry@SP@@QAEXI@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007ebce0)

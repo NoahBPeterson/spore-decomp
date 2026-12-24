@@ -333,14 +333,19 @@ struct cCellGameView {
     u8          mInGoldyCinematic; // +0x5169
 };
 
+inline cHandlePool& UIRecords() { return ((cCellGfxView*)gspCellGfx)->mUIRecords; }
+inline cHandlePool& Cells(cCellGameView* g) { return g->mCells; }
+
+inline cCellGameView* Game() { return (cCellGameView*)gspCellGame; }
+inline cHandlePool& GameCells() { return Game()->mCells; }
 // @ 0x00e62200
 void* sFindOrCreateUI(int partID, float a)
 {
     // 0x00b72230 walks the record pool; 0x00e31100 yields the start index.
-    int it = ((cCellGfxView*)gspCellGfx)->mUIRecords.Begin();
+    int it = UIRecords().Begin();
     for (;;) {
         cPartUIRecord* found =
-            (cPartUIRecord*)((cCellGfxView*)gspCellGfx)->mUIRecords.Next(&it);
+            (cPartUIRecord*)UIRecords().Next(&it);
         if (found == 0)
             break;
         if (found->mPartID != partID)
@@ -348,11 +353,11 @@ void* sFindOrCreateUI(int partID, float a)
         return found;
     }
 
-    u32 handle = ((cCellGfxView*)gspCellGfx)->mUIRecords.Alloc();
+    u32 handle = UIRecords().Alloc();
     if (handle == 0)
         return 0;
     cPartUIRecord* rec =
-        (cPartUIRecord*)((cCellGfxView*)gspCellGfx)->mUIRecords.Get(handle);
+        (cPartUIRecord*)UIRecords().Get(handle);
     rec->mPartID  = partID;
     rec->mTargetA = a;
     rec->mTargetC = a;
@@ -370,7 +375,7 @@ void* sFindOrCreateUI(int partID, float a)
 
     cCellGameView* game = (cCellGameView*)gspCellGame;
     if (partID != (int)game->mCurrentWorld) {
-        cSPCell* cell = (cSPCell*)game->mCells.Get((u32)partID);
+        cSPCell* cell = (cSPCell*)GameCells().Get((u32)partID);
         if (sResolvePartName(cell, &((cCellGfxView*)gspCellGfx)->mPartName)) {
             void* win = rec->mpLayout->FindWindowByID(0x31e94d0, 1);
             ((TC_i1)(*(void***)win)[0x20])(
@@ -426,20 +431,60 @@ void sGotoCreatureEnd()
 }
 
 // @ 0x00e624b0
-typedef void* (__thiscall *MapFindThunk)(void*, int*, int*);
-typedef void  (__thiscall *EraseCacheThunk)(void*, int*);
-extern "C" void* FUN_00e39fb0();                     // 0x00e39fb0  eastl rbtree find
-extern "C" void  FUN_00b36360();                     // 0x00b36360  map erase-by-key
+struct PartCacheNode {
+    PartCacheNode* mpRight;
+    PartCacheNode* mpLeft;
+    PartCacheNode* mpParent;
+    int            mColor;
+    int            mPartID;                                     // +0x10
+};
+struct PartCacheIterator {
+    PartCacheNode* mpNode;
+    PartCacheIterator() {}
+    explicit PartCacheIterator(PartCacheNode* pNode) : mpNode(pNode) {}
+    PartCacheIterator(const PartCacheIterator& x) : mpNode(x.mpNode) {}
+    bool operator!=(const PartCacheIterator& x) const { return mpNode != x.mpNode; }
+};
+// eastl::map<int, cached part>
+struct PartCacheMap {
+    int           mCompare;                                     // +0x00
+    PartCacheNode* mpRightmost;                                 // +0x04
+    PartCacheNode* mpLeftmost;                                  // +0x08
+    PartCacheNode* mpRoot;                                      // +0x0c
+    int           mColor;                                       // +0x10
+    int           mnSize;                                       // +0x14
+
+    __declspec(noinline) PartCacheIterator find(const int& key) // 0x00e39fb0
+    {
+        PartCacheNode* pCurrent = mpRoot;
+        PartCacheNode* pRangeEnd = (PartCacheNode*)&mpRightmost;
+        while (pCurrent) {
+            if (!(pCurrent->mPartID < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        if (pRangeEnd != (PartCacheNode*)&mpRightmost && !(key < pRangeEnd->mPartID))
+            return PartCacheIterator(pRangeEnd);
+        return PartCacheIterator((PartCacheNode*)&mpRightmost);
+    }
+    int               erase(const int& key);                    // 0x00b36360
+    PartCacheIterator end() { return PartCacheIterator((PartCacheNode*)&mpRightmost); }
+    bool Contains(int id) { return find(id) != end(); }
+    void Remove(int id) { erase(id); }
+};
+struct CellGameParts {
+    char         mPad00[0x70];
+    PartCacheMap mPartsCache;                                   // +0x70
+};
 void sErasePartsCacheEntry(int partID)
 {
-    struct { int key; int out; } k;
-    k.key = partID;
-    u8* game = (u8*)gspCellGame;
-    u8* map = game + 0x70;
-    int* node = (int*)((MapFindThunk)FUN_00e39fb0)(map, &k.out, &k.key);
-    if (*node != (int)(game + 0x74)) {
-        k.key = partID;
-        ((EraseCacheThunk)FUN_00b36360)(map, &k.key);
+    const int& id = partID;
+    int key = id;
+    if (((CellGameParts*)gspCellGame)->mPartsCache.find(key) != ((CellGameParts*)gspCellGame)->mPartsCache.end()) {
+        key = id;
+        ((CellGameParts*)gspCellGame)->mPartsCache.erase(key);
     }
 }
 
@@ -484,26 +529,24 @@ void sTickSelectedPart(float dt)
                  &((cCellGfxView*)gspCellGfx)->mPendingCount, ids, n);
 
     for (int i = 0; i < n; ++i) {
-        cSPCell* cell = (cSPCell*)
-            ((cCellGameView*)gspCellGame)->mCells.Get((u32)ids[i]);
+        int id = ids[i];
+        cHandlePool& cells = ((cCellGameView*)gspCellGame)->mCells;
+        cSPCell* cell = (cSPCell*)cells.Get((u32)id);
         if (cell->mWorld == ((cCellGameView*)gspCellGame)->mCurrentWorld)
             break;
         if (cell->mNoIcon != 0)
             continue;
-        if (((cCellGfxView*)gspCellGfx)->mSelectedPart != cell->mWorld &&
-            ((cCellGfxView*)gspCellGfx)->mCfgFlag24 != 0)
+        cCellGfxView* gfx = (cCellGfxView*)gspCellGfx;
+        if (gfx->mSelectedPart != cell->mWorld && gfx->mCfgFlag24 != 0)
             continue;
-        if (((cCellGfxView*)gspCellGfx)->mCfgFlag26 != 0)
+        if (gfx->mCfgFlag26 != 0)
             continue;
-        if (FUN_00e505f0(((cCellGfxView*)gspCellGfx)->mPendingIDs,
-                         ((cCellGfxView*)gspCellGfx)->mPendingCount,
-                         (int)cell->mWorld) != 0)
+        if (FUN_00e505f0(gfx->mPendingIDs, gfx->mPendingCount, (int)cell->mWorld) != 0)
             continue;
-        if (sResolvePartName(cell, &((cCellGfxView*)gspCellGfx)->mPartName) == 0)
+        if (sResolvePartName(cell, &gfx->mPartName) == 0)
             continue;
 
-        float scale = (float)cell->mGfxID / 6.0f;
-        cPartUIRecord* rec = (cPartUIRecord*)sFindOrCreateUI((int)cell->mWorld, scale);
+        cPartUIRecord* rec = (cPartUIRecord*)sFindOrCreateUI((int)cell->mWorld, cell->mGfxID * (1.0f / 6.0f));
         rec->mTimer = dt * 4.0f + 1.0f;
         rec->mScale = 0.0f;
         rec->mCurC  = 1.0f;

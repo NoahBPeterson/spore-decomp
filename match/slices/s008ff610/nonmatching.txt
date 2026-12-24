@@ -1,5 +1,4 @@
 00900070  699  ResourceProvider::Request: complete; frame size and temp reuse differ; difftest WEAK (8.5% coverage: random inputs almost never get a protocol handler from GetProtocolHandler, so most runs take the early return)
-008ff610  434  CancelRequest(id): complete; frame/temp slot layout differs
 008ff7f0  250  CancelAll: complete; frame/temp slot layout differs
 008ffb40  164  FinishRequest: complete; one extra frame dword and a spill differ; difftest WEAK after fixing argument-slot reuse (the original keeps the created resource and the erase key in the dead `stage` argument slot; pointers to caller argument slots are not normalised to STK, so fake methods hashed different arguments and returned differently)
 008ffd50  140  SetFactory: complete; original inlines push_back/find on the mFactories subobject (this=ecx+0xc)

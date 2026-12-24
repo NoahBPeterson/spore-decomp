@@ -9,6 +9,10 @@
 #include <new>
 #include <math.h>
 #include <intrin.h>
+#include "SP/cPropertyList.h"
+#include "SP/Accessor.h"
+void DrawTerrainGrid(int);
+void DrawTerrainOverlay(int);
 
 // ---- items of slice s00f918d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PairSink {
@@ -85,10 +89,6 @@ extern "C" int   FUN_008380b0(void*, const char*);
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int);
 extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);
 extern "C" int   FUN_0013cc50c(const wchar16*, const wchar16*);
-extern "C" void* FUN_0067de30();
-struct PropListMC {
-    int GetModificationCount();                        // 0x006237a0
-};
 extern "C" int   FUN_006a0ae0(void*, int, void*, void*);
 extern "C" void  FUN_006a0c30(void*, int, void*, void*);
 extern "C" void  FUN_006a08b0(void*, int, void*, void*);
@@ -191,7 +191,7 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
 
     int mc = 0;
     if (*(int*)(model + 0x30))
-        mc = ((PropListMC*)*(void**)(model + 0x30))->GetModificationCount();
+        mc = ((SP::cPropertyList*)*(void**)(model + 0x30))->GetModificationCount();
     self[0x30] = *(int*)(model + 0x34) + mc;
 
     int off = self[0x38] * 0x18;
@@ -248,7 +248,7 @@ extern "C" void __fastcall FUN_00f95150(char* self, int, int a2, int a3, int a4)
     *(int*)(self + 0x10) = a2;
     *(int*)(self + 0x14) = a4;
 
-    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)FUN_0067de30();
+    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)SP::PropertyManager();
     RefObj_s00f95150** slot = (RefObj_s00f95150**)(self + 0xbc);
     RefObj_s00f95150* old = *slot;
     if (old) {
@@ -295,7 +295,7 @@ extern "C" bool __fastcall FUN_00f95230(char* self, int, int code, int* desc, in
     *(uint32_t*)(self + 0xc4) = 0;
     *(int*)(self + 0xe0) = desc[2];
 
-    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)FUN_0067de30();
+    PropMgr_s00f95150* pm = (PropMgr_s00f95150*)SP::PropertyManager();
     RefObj_s00f95150** slot = (RefObj_s00f95150**)(self + 0xbc);
     RefObj_s00f95150* old = *slot;
     if (old) {
@@ -511,7 +511,6 @@ cTerrainEditorObj* __cdecl Sub_f48a70();         // 0x00f48a70
 extern char g_16778dc[];                      // 0x016778dc  random generator
 int*  Sub_f48aa0(void* self);                 // 0x00f48aa0
 int*  Sub_67dd50();                           // 0x0067dd50
-int*  Sub_67dd70();                           // 0x0067dd70
 int*  Sub_67dda0();                           // 0x0067dda0
 int*  Sub_67ddd0();                           // 0x0067ddd0
 int   Sub_6f24a0(void* a, int b);             // 0x006f24a0
@@ -548,7 +547,6 @@ extern const uint32_t g_15b10c0[]; // 0x015b10c0
 
 extern const float K_0f;     // 0x013eecd4   0.0f
 extern const float K_n1_4;   // 0x013f4fd0  -1.0f (hi bit source)
-extern const float K_1div3;  // 0x013ec4d0   (1/255 scaled)
 extern const float K_1f;     // 0x01485720   1.0f
 extern const float K_half;   // 0x01471064   0.5f
 extern const float K_2f;     // 0x01470f1c   2.0f
@@ -632,11 +630,10 @@ struct IEffectHandle {
     virtual void SetParams(int n, const void* p, int one);   // +0x44
 };
 
-struct cPropertyListStub { unsigned GetModificationCount() const; };   // 0x006237a0
 
 struct cScriptSource {
     char pad00[0x30];
-    cPropertyListStub* mList;                       // +0x30
+    SP::cPropertyList* mList;                       // +0x30
     int   mStamp;                                   // +0x34
 };
 
@@ -665,8 +662,6 @@ extern char g_17005c0[];   // 0x017005c0
 extern char g_1700620[];   // 0x01700620
 extern char g_1700640[];   // 0x01700640
 extern char g_1700660[];   // 0x01700660
-extern "C" void OverlayDtor_233();
-extern "C" void OverlayDtor_235();
 extern "C" void OverlayDtor_23d();
 extern "C" void OverlayDtor_24c();
 extern "C" void OverlayDtor_24d();
@@ -769,22 +764,20 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
     *(float*)(s + 0x1c) = *(float*)(s + 0x1c) + dt;
 }
 
+// An RGBA colour as four floats. operator* scales a copy, as retail does: all four are loaded before the first multiply.
+struct Vec4_s00f9_5ac0 {
+    float x, y, z, w;
+    Vec4_s00f9_5ac0(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    Vec4_s00f9_5ac0(const Vec4_s00f9_5ac0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    Vec4_s00f9_5ac0& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
+    Vec4_s00f9_5ac0 operator*(float s) const { return Vec4_s00f9_5ac0(*this) *= s; }
+};
 // @ 0x00f95ac0
-void UnpackColor_s00f95ac0(unsigned c, float* out)
+// Unpacks an 8-bit-per-channel colour (red in the low byte) to 0..1 floats.
+Vec4_s00f9_5ac0 UnpackColor_s00f95ac0(unsigned c)
 {
-    int r = (int)(c & 0xff);
-    int g = (int)((c >> 8) & 0xff);
-    int b = (int)((c >> 0x10) & 0xff);
-    unsigned a = c >> 0x18;
-    float fr = (float)r;
-    float fg = (float)g;
-    float fb = (float)b;
-    float fa = (float)a;
-    float s = K_1div3;
-    out[0] = fr * s;
-    out[1] = fg * s;
-    out[2] = fb * s;
-    out[3] = fa * s;
+    Vec4_s00f9_5ac0 color((float)(c & 0xff), (float)((c >> 8) & 0xff), (float)((c >> 16) & 0xff), (float)(c >> 24));
+    return color * (1.0f / 255.0f);
 }
 
 // @ 0x00f95b70
@@ -919,13 +912,13 @@ void RegisterTerrainOverlays()
     l->mVal4c = 0;
     l->mFlag50 = 0;
     l->mFlag51 = 0;
-    l->mpDtor = (void*)OverlayDtor_233;
+    l->mpDtor = (void*)DrawTerrainGrid;
     l = (cTerrainOverlay*)g_16fec40;
     l->mId = 0x235;
     l->mVal4c = 0;
     l->mFlag50 = 0;
     l->mFlag51 = 0;
-    l->mpDtor = (void*)OverlayDtor_235;
+    l->mpDtor = (void*)DrawTerrainOverlay;
     l = (cTerrainOverlay*)g_16fef20;
     l->mId = 0x24c;
     l->mVal4c = 0;
@@ -992,7 +985,7 @@ char cTerrainOverlay::Start()
     RegisterTerrainOverlays();
     self->mFlag05 = false;
     self->mVal08 = 0;
-    int* mgr = Sub_67dd70();
+    int* mgr = (int *)SP::MaterialManager();
     ((void(__thiscall*)(int*, int, const uint32_t*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x14, g_15b1070, (char*)self + 0x0c);
     ((void(__thiscall*)(int*, int, const uint32_t*, void*))((void**)*mgr)[0x2c/4])(mgr, 0x0b, g_15b10c0, (char*)self + 0x5c);
     self->mFlag04 = 1;

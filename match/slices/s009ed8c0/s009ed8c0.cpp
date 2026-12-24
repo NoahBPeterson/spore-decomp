@@ -116,23 +116,35 @@ struct quaternion
     quaternion* FromAxisSC(const vector_3* axis, float s, float c, int flag);   // 0x009edcf0
 };
 
+struct Vec3_s009e_dcf0 {
+    float x, y, z;
+    Vec3_s009e_dcf0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s009e_dcf0 operator*(float s) const { return Vec3_s009e_dcf0(x * s, y * s, z * s); }
+};
+struct Quat_s009e_dcf0 {
+    float x, y, z, w;
+    __forceinline void Set(const Vec3_s009e_dcf0& v, float aw) { x = v.x; y = v.y; z = v.z; w = aw; }
+    __forceinline float Length() const { return sqrtf(w * w + x * x + z * z + y * y); }
+    __forceinline void Normalize()
+    {
+        const float length = Length();
+        if (length != 0.0f)
+        {
+            const float inverse = 1.0f / length;
+            x = x * inverse;
+            y = y * inverse;
+            z = z * inverse;
+            w = w * inverse;
+        }
+    }
+};
+
 // @ 0x009edcf0
 quaternion* quaternion::FromAxisSC(const vector_3* axis, float s, float c, int flag)
 {
-    float px = axis->x * c;
-    float py = axis->y * c;
-    float pz = axis->z * c;
-    float pw = s + 1.0f;
-    x = px; y = py; z = pz; w = pw;
-    float n = (float)sqrt((((double)px * px + (double)pw * pw) + (double)pz * pz) + (double)py * py);
-    if (n != 0.0f)
-    {
-        float inv = 1.0f / n;
-        x = px * inv;
-        y = py * inv;
-        z = pz * inv;
-        w = pw * inv;
-    }
+    Quat_s009e_dcf0* self = (Quat_s009e_dcf0*)this;
+    self->Set(*(const Vec3_s009e_dcf0*)axis * c, s + 1.0f);
+    self->Normalize();
     return this;
 }
 

@@ -25,6 +25,7 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+#include "EA/Hash/HashString.h"
 struct ModelDst;
 struct ModelSrc;
 struct GeomBuilder {  // defined in SPEngine/SPGraphicsSplitModel.cpp
@@ -855,7 +856,6 @@ struct Render_RenderWare {
 // ---- items of slice s007a8a50 end
 
 // ---- items of slice s007a8a50 begin (CreateGlyphCacheTexture; TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned int FUN_00932e80_hash(const char*, unsigned int, int);  // 0x00932e80
 
 namespace SP {
 
@@ -907,7 +907,7 @@ unsigned int SP::cTextRenderer_s007a9280::CreateGlyphCacheTexture(void* p)
 
     void* mgr = FUN_0067dd60();
     unsigned int seed = (unsigned int)(*(unsigned char*)0x01634c78) | 0x40222900u;
-    unsigned int h = FUN_00932e80_hash("GlyphCache", 0x811c9dc5, 1);
+    unsigned int h = EA::Hash::FNV1_String8("GlyphCache", 0x811c9dc5, 1);
     int param48 = *(int*)((char*)p + 0x48);
     unsigned int tex = ((unsigned int(__thiscall*)(void*, unsigned int, unsigned int, int, int,
                             int, int, int, int))((void**)*(void**)mgr)[0x3c / 4])

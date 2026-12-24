@@ -344,7 +344,8 @@ PAggC::PAggC(int arg)
     mMethod = 0xd256aaba;
     mValue = kInf_a16d00.f;
     m68 = arg;
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    PA_FixedVec& v = mVec;
+    v.erase(v.mpBegin, v.mpEnd);
 }
 
 // @ 0x00a16da0

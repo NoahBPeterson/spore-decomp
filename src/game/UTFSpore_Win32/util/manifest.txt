@@ -10,3 +10,5 @@
 ../src/game/UTFSpore_Win32/util.cpp  ?util_FixMulDiv@@YAHHH@Z  008d1600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/util.cpp  ?New_hashClass@@YAPAHHHHH@Z  008d1a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/util.cpp  ?get_using_str_hashClass@@YAHPAUTsiHashClass@@PBDPAG@Z  008d1b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/util.cpp  ?util_FixMul@@YAHHH@Z  008d1590  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/util.cpp  ?util_ComputeIntersection@@YAXFFFFFFFFPAF0@Z  008d1890  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-0082ec70 697 queue-flush batch builder: complete + faithful, but /O2 instruction scheduling / register allocation differs throughout (x87 float, frame layout); [equiv: WEAK] (390 valid, 0 mismatch, 12.7% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0082f500 70 regalloc: cSPUIShaderProxy dtor body (thiscall, called as __fastcall): two texture releases by lock xadd on the +8 count, free the name when cap-begin > 2 and begin != pool (name string starts at +0x120, begin/end/cap/spare/pool), free the map block when != its pool, set the vtable; behaves the same, cl picks other registers and keeps edi/ebx for this/refcount flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-0082f760 196 Init2DSystem: global vector fill + FixedAllocator init schedule differs; equiv: UNSUPPORTED (all inputs fault(write)) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0082f930 47 ParamMap::findInsert: node value (key/0x10/0/-1) store order differs; equiv: PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0082f9a0 1186 SPUI shader proxy ArgScript parser: complete (46/46-equivalent call set, size 0.94x; 5 StoreParams sites tail-merged to 1); stack-slot/register allocation and loop layout differ. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

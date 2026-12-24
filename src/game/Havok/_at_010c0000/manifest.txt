@@ -150,3 +150,12 @@
 ../src/game/Havok/_at_010c0000.cpp  ?warpTime@hkBvTreeStreamAgent@@QAEXMMAAUhkCollisionInput_s010c_da80@@@Z  010cdaa0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?scalarDeletingDtor@hkBvTreeStreamAgent@@QAEPAXI@Z  010cdca0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkTriangleShape@@UBEPAVhkSphere@@PAV2@@Z  010c4390  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRayWithCollector@hkBvShape_s010cbaa0@@UBEXABUhkShapeRayCastInput_s010cbaa0@@ABVhkCdBody_s010cbaa0@@AAVhkRayHitCollector_s010cc160@@@Z  010cbc60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkConvexPieceMeshShape@@QAEXABVhkTransform_s010c_aa30@@MAAVhkAabb_s010c_aa30@@@Z  010cb4d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkBvShape_s010cbaa0@@UBE?AVhkBool_s010cbaa0@@ABUhkShapeRayCastInput_s010cbaa0@@AAUhkShapeRayCastOutput_s010cbaa0@@@Z  010cbb80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkWorldRayCaster_s010cbaa0@@QAEXAAVhkBroadPhase_s010cbaa0@@ABUhkWorldRayCastInput_s010cbaa0@@PBVhkCollisionFilter_s010cbaa0@@PBDAAVhkRayHitCollector_s010cc160@@@Z  010cc2c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkMoppBvTreeShape_s010c8130@@QBE?AVhkBool_s010c8130@@ABUhkShapeRayCastInput_s010c8130@@AAUhkShapeRayCastOutput_s010c8130@@@Z  010c83a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRayWithCollector@hkMoppBvTreeShape_s010c8130@@QBEXABUhkShapeRayCastInput_s010c8130@@ABUhkCdBody_s010c8130@@AAUhkRayHitCollector_s010c8130@@@Z  010c8490  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkConvexTranslateShape_s010c0060@@UBE?AVhkBool_s010c0060@@ABUhkShapeRayCastInput_s010c0060@@AAUhkShapeRayCastOutput_s010c0060@@@Z  010c0220  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ??0hkBoxShape_s010c05d0@@QAE@ABUhkVector4_s010c_2890@@M@Z  010c05d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?linearCast@hkWorldLinearCaster_s010cbaa0@@QAEXABVhkBroadPhase_s010cbaa0@@PBVhkCollidable_s010cbaa0@@ABUhkLinearCastInput_s010cbaa0@@PBVhkCollidableCollidableFilter_s010cbaa0@@ABUhkCollisionInput_s010cbaa0@@PAUhkCollisionAgentConfig_s010cbaa0@@AAVhkCdPointCollector_s010cbaa0@@PAV8@@Z  010cc860  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -22,3 +22,4 @@
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Construct@DistCell@@QAEPAU1@XZ  00f660d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Shutdown@cTerrainDistributeEffect@SP@@QAEXXZ  00f66770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?ApplyEffect@cTerrainDistributeEffect@SP@@QAEXHHH@Z  00f66cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?Update@cDistGrid@SP@@QAEXABUVec3_s00f64290@@ABUMatrix3_s00f64290@@@Z  00f66ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

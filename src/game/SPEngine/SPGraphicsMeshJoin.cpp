@@ -3001,8 +3001,7 @@ struct ClusterInfoTmp {
 // @ 0x007269b0
 void ClusterVec::DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo* val)
 {
-    unsigned room = (unsigned)(mpCap - mpEnd);
-    if (n <= room) {
+    if (n <= (unsigned)(mpCap - mpEnd)) {
         if (n > 0) {
             ClusterInfoTmp temp(*val);
             unsigned old = (unsigned)(mpEnd - pos);
@@ -6098,32 +6097,59 @@ float* FUN_00733310(float* param_1, float* param_2, float* param_3)
     return param_3;
 }
 
-// @ 0x00733510
-void* FUN_00733510(int* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int param_6)
+// Element source/destination descriptor used by FUN_00735960.  On entry +0x04/+0x08/+0x0a
+// describe the lookup table and +0x0c/+0x10 bound the output dword array; on exit the record
+// has been refilled with the built EltArray.
+struct EltSrc
 {
-    while (param_1 != param_2 && param_3 != param_4)
+    int32_t   mNumElts;   // +0x00
+    void*     mSrcBase;   // +0x04 (element lookup table base)
+    uint16_t  mMaskIdx;   // +0x08 (index into g_masks)
+    uint16_t  mStride;    // +0x0a (byte stride per index unit)
+    uint32_t* mOut;       // +0x0c (output dword array)
+    uint32_t* mOutEnd;    // +0x10
+};
+// Orders element indices by the masked key each one selects from an element array.
+struct EltKeyLess
+{
+    const EltSrc* mpElts;
+
+    __forceinline uint32_t Key(const uint32_t& index) const
     {
-        uint32_t mask = g_masks[*(uint16_t*)(param_6 + 8)];
-        uint32_t a = *(uint32_t*)(*param_3 * (uint32_t)*(uint16_t*)(param_6 + 10) + *(int*)(param_6 + 4));
-        uint32_t b = *(uint32_t*)(*(int*)(param_6 + 4) + *param_1 * (uint32_t)*(uint16_t*)(param_6 + 10));
-        if ((a & mask) < (b & mask))
+        return *(const uint32_t*)((const char*)mpElts->mSrcBase + index * mpElts->mStride) & g_masks[mpElts->mMaskIdx];
+    }
+    __forceinline bool operator()(const uint32_t& a, const uint32_t& b) const
+    {
+        return Key(a) < Key(b);
+    }
+};
+
+// Copies [first, last) to result and returns the end of the copy.
+static __forceinline uint32_t* CopyIndices(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    return (uint32_t*)memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+}
+
+// @ 0x00733510
+// eastl::merge of two index ranges sorted by EltKeyLess.
+uint32_t* FUN_00733510(uint32_t* first1, uint32_t* last1, uint32_t* first2, uint32_t* last2,
+                       uint32_t* result, EltKeyLess compare)
+{
+    while (first1 != last1 && first2 != last2)
+    {
+        if (compare(*first2, *first1))
         {
-            int v = *param_3;
-            param_3++;
-            *param_5 = v;
+            *result = *first2;
+            ++first2;
         }
         else
         {
-            *param_5 = *param_1;
-            param_1++;
+            *result = *first1;
+            ++first1;
         }
-        param_5++;
+        ++result;
     }
-    int n1 = (int)param_2 - (int)param_1;
-    void* r = memcpy(param_5, param_1, n1);
-    int n2 = (int)param_4 - (int)param_3;
-    r = memcpy((char*)r + (n1 >> 2) * 4, param_3, n2);
-    return (char*)r + (n2 >> 2) * 4;
+    return CopyIndices(first2, last2, CopyIndices(first1, last1, result));
 }
 
 // @ 0x00733640
@@ -6768,77 +6794,13 @@ InlineBuf::InlineBuf(unsigned count, int value)
     Assign(count, initialValue);
 }
 
-namespace s0071f300 {
-
-struct IRef_s0071f300 {                       // virtual AddRef/Release (+0, +4)
-    virtual int AddRef();
-    virtual int Release();
-};
-struct AutoRefIRef {                // EA::AutoRefCount<IRef>
-    IRef_s0071f300* mp;
-    AutoRefIRef& operator=(IRef_s0071f300* p)
-    {
-        if (p != mp) {
-            IRef_s0071f300* const pTemp = mp;
-            if (p)
-                p->AddRef();
-            mp = p;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
-    AutoRefIRef& operator=(const AutoRefIRef& x) { return operator=(x.mp); }
-};
-
-struct FixedIdVec {                 // 3 pointers followed by allocator data
-    int* mpBegin; int* mpEnd; int* mpCap;
-    void DoAssign(int* first, int* last, void* owner);                       // 0x0042cd50
-    void erase(int* first, int* last)
-    {
-        int* d = first;
-        for (int* s = last; s != mpEnd; ++s, ++d)
-            *d = *s;
-        mpEnd -= (last - first);
-    }
-};
-struct FixedEntryVec {
-    char* mpBegin; char* mpEnd; char* mpCap;
-    void Erase(char* first, char* last);                                     // 0x004772a0
-    void DoAssign(char* first, char* last, void* owner);                     // 0x0042d020
-};
-struct EntryCopy {                  // 0x8c bytes
-    int mF0, mF4;
-    short mS8, mSA;
-    AutoRefIRef mRef;               // +0x0c
-    int mF10;
-    FixedIdVec mIds;                // +0x14
-    char pad_20[0x44 - 0x20];
-    FixedEntryVec mEntries;         // +0x44
-    char pad_50[0x8c - 0x50];
-};
-
+// eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
 // @ 0x0071f300
-void CopyEntries(EntryCopy* first, EntryCopy* last, EntryCopy* src)
+void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
 {
-    for (; first != last; ++first, ++src) {
-        first->mF0 = src->mF0;
-        first->mF4 = src->mF4;
-        first->mS8 = src->mS8;
-        first->mSA = src->mSA;
-        first->mRef = src->mRef;
-        first->mF10 = src->mF10;
-        if (&first->mIds != &src->mIds) {
-            first->mIds.erase(first->mIds.mpBegin, first->mIds.mpEnd);
-            first->mIds.DoAssign(src->mIds.mpBegin, src->mIds.mpEnd, first);
-        }
-        if (&first->mEntries != &src->mEntries) {
-            first->mEntries.Erase(first->mEntries.mpBegin, first->mEntries.mpEnd);
-            first->mEntries.DoAssign(src->mEntries.mpBegin, src->mEntries.mpEnd, first);
-        }
-    }
+    for (; first != last; ++first)
+        *first = value;
 }
-}  // namespace s0071f300
 
 // @ 0x007204c0
 void MeshAdj::Build()
@@ -7760,18 +7722,6 @@ struct EltArray
     void*    mRC;         // +0x0c
 };
 
-// Element source/destination descriptor used by FUN_00735960.  On entry +0x04/+0x08/+0x0a
-// describe the lookup table and +0x0c/+0x10 bound the output dword array; on exit the record
-// has been refilled with the built EltArray.
-struct EltSrc
-{
-    int32_t   mNumElts;   // +0x00
-    void*     mSrcBase;   // +0x04 (element lookup table base)
-    uint16_t  mMaskIdx;   // +0x08 (index into g_masks)
-    uint16_t  mStride;    // +0x0a (byte stride per index unit)
-    uint32_t* mOut;       // +0x0c (output dword array)
-    uint32_t* mOutEnd;    // +0x10
-};
 extern uint32_t g_masks[]; // 0x140d4e0
 
 struct RefCounted_s00735350
@@ -7897,36 +7847,23 @@ struct Vec
     void   DoAllocate(uint32_t n, int* flags); // 0x72a1a0 (thiscall; build n-element buffer)
 };
 
-// @ 0x00735350
-int* Vec::insertL(int* param_2, int* param_3)
+// eastl::less on a pair of ints: the first member decides, then the second.
+inline bool KeyPairLess(const int* a, const int* b)
 {
-    int* piVar2 = mEnd;
-    int* piVar3;
-    int* hi;
-    if (param_2 != piVar2 &&
-        ((*param_3 < *param_2) || (*param_3 <= *param_2 && param_3[1] < param_2[1])))
-    {
-        piVar3 = mBegin;
-        hi = param_2;
-    }
+    return a[0] < b[0] || (!(b[0] < a[0]) && a[1] < b[1]);
+}
+// @ 0x00735350
+int* Vec::insertL(int* position, int* key)
+{
+    int* const end = mEnd;
+    int* where;
+    if (position != end && KeyPairLess(key, position))
+        where = (int*)FUN_007330d0((int)mBegin, (int)position, key, (uint8_t)mFlag);
     else
-    {
-        piVar3 = param_2;
-        hi = piVar2;
-    }
-    int uVar1 = (uint8_t)mFlag;
-    piVar3 = (int*)FUN_007330d0((int)piVar3, (int)hi, param_3, uVar1);
-    if (piVar3 != piVar2)
-    {
-        if (*piVar3 <= *param_3)
-        {
-            if (*piVar3 < *param_3)
-                return piVar3;
-            if (piVar3[1] <= param_3[1])
-                return piVar3;
-        }
-    }
-    return FUN_00734660(piVar3, param_3);
+        where = (int*)FUN_007330d0((int)position, (int)end, key, (uint8_t)mFlag);
+    if (where == end || KeyPairLess(key, where))
+        where = FUN_00734660(where, key);
+    return where;
 }
 
 void FUN_00735960(int* param_1, EltSrc* param_2);

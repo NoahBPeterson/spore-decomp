@@ -6,6 +6,8 @@
 #include "SP/NoOp.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 
 struct t_symbol;  // global tag: keeps FUN_00a527f0's retail mangled name
 
@@ -13,7 +15,6 @@ struct t_symbol;  // global tag: keeps FUN_00a527f0's retail mangled name
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool __cdecl FUN_00a47f90(void* cls, void* fn) throw(...);               // 0xa47f90
 }
 }
 }
@@ -41,7 +42,7 @@ bool a_control_setup()
                                               (void*)&NoOp, 0x38, 0, 6, 0);
   bool r = true;
   r &= (spControlClass != 0);
-  r &= EA::Audio::Eapd::FUN_00a47f90(spControlClass, (void*)&FUN_00a52840);
+  r &= EA::Audio::Eapd::class_addanything(spControlClass, (void*)&FUN_00a52840);
   sp = EA::Audio::Eapd::gensym(&sym, "set");
   r &= EA::Audio::Eapd::class_addmethod(spControlClass, (void*)&FUN_00a528b0, *sp, 9, 0);
   sp = EA::Audio::Eapd::gensym(&sym, "use");

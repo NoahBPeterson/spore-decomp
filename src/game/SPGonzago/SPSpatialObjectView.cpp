@@ -39,6 +39,7 @@ using SP::cSpatialObject;
 #include "SP/Accessor.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoAccessor.h"
+#include "SP/MathUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameObject;
 struct VObj174;
@@ -552,8 +553,6 @@ extern "C" char g_1695244[];
 extern "C" void __cdecl FUN_00c88d10(void* first, void* last, void* dst) throw(...);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" void* __fastcall EraseEffect(void* v, int, void* first, void* last) throw(...);  // 0x00c8a890, @EraseEffect@16 (definer in _at_00c89d60_b.cpp)
-struct Matrix33T;   // 0x0059c190 global struct in SPEditors/SPEditorAnimatedCreatureManager.cpp
-Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T& result, rw::math::fpu::QuaternionTemplate<float, 0> const& q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -911,7 +910,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                     msg.mCount++;
                     float* quat = ((ViewVirtuals*)this)->Rotation();
                     Matrix33_s00c8_aa60 mat;
-                    ((float* (__cdecl*)(float*, const float*))Matrix3FromQuaternion)(&mat.m0, quat);
+                    ((float* (__cdecl*)(float*, const float*))SP::Matrix3FromQuaternion)(&mat.m0, quat);
                     msg.mMatrix.CopyFrom(mat);
                     msg.mFlags |= 2;
                     msg.mCount++;
@@ -1067,7 +1066,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
 
             float* quat = ((ViewVirtuals*)this)->Rotation();
             Matrix33_s00c8_aa60 mat;
-            ((float* (__cdecl*)(float*, const float*))Matrix3FromQuaternion)(&mat.m0, quat);
+            ((float* (__cdecl*)(float*, const float*))SP::Matrix3FromQuaternion)(&mat.m0, quat);
                 msg.mMatrix.CopyFrom(mat);
             msg.mFlags |= 2;
             msg.mCount++;
@@ -1727,43 +1726,47 @@ cSpatialObjectView::cSpatialObjectView()
     mbField32 = 0;
 }
 
+// The view's two loading entries and the game object as real interfaces, and a placement form for the allocation.
+struct Place_00e92b50 {};
+inline void* operator new(size_t, void* p, Place_00e92b50) { return p; }
+struct Vec3_00e92b50 {
+    float x, y, z;
+};
+struct View_00e92b50 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void LoadDefault(void* gamedata);                                                  // +0x24
+    virtual void Load(void* gamedata, void* world, const Vec3_00e92b50& position, void* color);   // +0x28
+};
+struct GameObject_00e92b50 {
+    virtual void g00(); virtual void g04(); virtual void g08();
+    virtual GameObject_00e92b50* Cast(uint32_t type);                                              // +0x0c
+    virtual void g10(); virtual void g14(); virtual void g18(); virtual void g1c();
+    virtual void g20(); virtual void g24(); virtual void g28(); virtual void g2c();
+    virtual void g30(); virtual void g34(); virtual void g38(); virtual void g3c();
+    virtual void g40(); virtual void g44(); virtual void g48(); virtual void g4c();
+    virtual void g50(); virtual void g54(); virtual void g58(); virtual void g5c();
+    virtual void g60(); virtual void g64(); virtual void g68(); virtual void g6c();
+    virtual void g70(); virtual void g74(); virtual void g78(); virtual void g7c();
+    virtual void g80(); virtual void g84(); virtual void g88(); virtual void g8c();
+    virtual bool HasPosition();                                                               // +0x90
+    virtual void g94();
+    virtual const Vec3_00e92b50* GetPosition();                                                    // +0x98
+};
+
 // @ 0x00e92b50
 cSpatialObjectView* cSpatialObjectView::MakeView_92b50(void* gamedata)
 {
-    cSpatialObjectView* v = (cSpatialObjectView*)operator new[](
-        0x34, "Simulator/cSpatialObjectView", 0, 0, 0, 0);
-    if (v != 0) {
-        v->mField08 = 0;
-        v->mField04 = 0;
-        *(void**)v = (void*)g_1486c00;
-        v->mpObject = 0;
-        v->mpObjectCombatant = 0;
-        v->mField14 = 0;
-        v->mColor.x = g_defaultColorR;
-        v->mColor.y = g_defaultColorG;
-        v->mColor.z = g_defaultColorB;
-        v->mField24 = 0;
-        v->mField28 = 0;
-        v->mField2c = 0;
-        v->mbField30 = 0;
-        v->mbField31 = 0;
-        v->mbField32 = 0;
-    }
-    else {
-        v = 0;
-    }
+    void* const memory = operator new[](0x34, "Simulator/cSpatialObjectView", 0, 0, 0, 0);
+    cSpatialObjectView* v = memory ? new (memory, Place_00e92b50()) cSpatialObjectView : 0;
     if (gamedata != 0) {
-        void* obj = (void*)VC1(void*, gamedata, 0xc, uint32_t, 0x1186577);
+        GameObject_00e92b50* const obj = ((GameObject_00e92b50*)gamedata)->Cast(0x1186577);
         if (obj != 0) {
             v->mField14 = 1;
-            if (VC0(bool, obj, 0x90)) {
-                void* pos = (void*)VC0(void*, obj, 0x98);
-                Vector3 p = *(Vector3*)pos;
-                void* world = SP::GonzagoModelWorld();
-                VC4(void, v, 0x28, void*, gamedata, void*, world, Vector3*, &p, void*, &mColor);
-                return v;
-            }
-            VC1(void, v, 0x24, void*, gamedata);
+            if (obj->HasPosition())
+                ((View_00e92b50*)v)->Load(gamedata, SP::GonzagoModelWorld(), Vec3_00e92b50(*obj->GetPosition()), &mColor);
+            else
+                ((View_00e92b50*)v)->LoadDefault(gamedata);
         }
     }
     return v;

@@ -303,22 +303,52 @@ struct C2cObj
     virtual void F_28(int id, void** out, int unused);  // slot 10 (+0x28)
     virtual void c11(); virtual void c12();
     virtual void F_34(void* buf, int n);  // slot 13 (+0x34)
-    void F_bdea50(int n);                 // 0xbdea50
 };
 struct IoObj
 {
     V4(i0) virtual void i4(); virtual void i5();
     virtual void* F_18();                 // slot 6 (+0x18)
 };
+inline void* operator new(size_t, void* place) { return place; }
+struct RefPtrX                            // EA::AutoRefCount<RefVX>
+{
+    RefPtrX() : mpObject(0) {}
+    RefPtrX(const RefPtrX& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtrX() { if (mpObject) mpObject->Release(); }
+    void** AsPPVoidParam()
+    {
+        if (mpObject) { RefVX* old = mpObject; mpObject = 0; old->Release(); }
+        return (void**)&mpObject;
+    }
+    RefVX* mpObject;
+};
 struct TrioX
 {
-    RefVX* a; RefVX* b; int c;
+    TrioX() {}
+    RefPtrX a; RefPtrX b; int c;
 };
 struct TrioVecX
 {
     TrioX* begin; TrioX* end; TrioX* cap;
+    void F_bdea50(unsigned n);                    // 0xbdea50
     void F_bda6d0(TrioX* first, TrioX* last);     // 0xbda6d0
-    void F_bdf480(TrioX* pos, TrioX* val);        // 0xbdf480
+    void F_bdf480(TrioX* pos, const TrioX* val);  // 0xbdf480
+    void clear() { erase(begin, end); }
+    TrioX* erase(TrioX* first, TrioX* last)
+    {
+        TrioX* const position = (TrioX*)FUN_00bda980X(last, end, first);
+        F_bda6d0(position, end);
+        end -= (last - first);
+        return first;
+    }
+
+    void push_back(const TrioX& x)
+    {
+        if (end < cap)
+            new (end++) TrioX(x);
+        else
+            F_bdf480(end, &x);
+    }
 };
 struct AllocHdrX
 {
@@ -594,61 +624,21 @@ void C2X::FUN_00be2bb0(float f, int i)
 // @ 0x00be2c00
 void FUN_00be2c00X(C2cObj* self, TrioVecX* vec)
 {
-    TrioX* first = vec->begin;
-    TrioX* last = vec->end;
-    void* copyEnd = FUN_00bda980X(last, last, first);
-    vec->F_bda6d0((TrioX*)copyEnd, vec->end);
-    vec->end = first;
+    vec->clear();
 
     unsigned n = 0;
     IoObj* ioObj = (IoObj*)self->F_20();
     void* io = ioObj->F_18();
     ReadInt32X(io, (int*)&n, 1, 0);
-    self->F_bdea50(n);
+    vec->F_bdea50(n);
 
-    TrioX trio;
-    unsigned i = 0;
-    if (n != 0)
+    for (unsigned i = 0; i < n; ++i)
     {
-        do
-        {
-            trio.a = 0;
-            trio.b = 0;
-            self->F_28(0x2bca14b, (void**)&trio.b, 0);
-            RefVX* oldA = trio.a;
-            if (oldA)
-            {
-                trio.a = 0;
-                oldA->Release();
-            }
-            self->F_28(0xee9b2232, (void**)&trio.a, 0);
-            self->F_34(&trio.c, 4);
-
-            if (vec->end < vec->cap)
-            {
-                TrioX* slot = vec->end;
-                vec->end = slot + 1;
-                if (slot)
-                {
-                    slot->a = trio.a;
-                    if (trio.a)
-                        trio.a->AddRef();
-                    slot->b = trio.b;
-                    if (trio.b)
-                        trio.b->AddRef();
-                    slot->c = trio.c;
-                }
-            }
-            else
-            {
-                vec->F_bdf480(vec->end, &trio);
-            }
-            if (trio.b)
-                trio.b->Release();
-            if (trio.a)
-                trio.a->Release();
-            ++i;
-        } while (i < n);
+        TrioX trio;
+        self->F_28(0x2bca14b, trio.b.AsPPVoidParam(), 0);
+        self->F_28(0xee9b2232, trio.a.AsPPVoidParam(), 0);
+        self->F_34(&trio.c, 4);
+        vec->push_back(trio);
     }
 
     self->F_1c();

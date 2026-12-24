@@ -50,6 +50,9 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+int GetSetting1();
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct CmdObj_s00c9_ee70 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void SetParam(float);  // 0x00c9ee70
@@ -645,14 +648,12 @@ struct FilterObj {
 struct GroundObj {
     void SetPosition(float* pos);                 // 0x00c3be70
 };
-extern "C" void CreateGameDataVector() throw(...);                                 // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                 // 0x00d3d420
 extern "C" void FUN_00ad48b0() throw(...);                                 // 0x00ad48b0
 extern "C" void FUN_00b1e500() throw(...);                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
 extern "C" void FUN_00dc3250() throw(...);                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
-void*  FUN_00401010();                                             // 0x00401010
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0
 int    FUN_00c38b00(void* self);                                   // 0x00c38b00
 int    FUN_00c38b80(void* self);                                   // 0x00c38b80
@@ -1080,7 +1081,6 @@ bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
 extern "C" char g_169f574[];     // 0x0169f574
 extern "C" char g_169f838[];     // 0x0169f838
 extern "C" int  __cdecl FUN_00d998d0(int, int);               // 0x00d998d0
-extern "C" int  __cdecl FUN_00b3d390();                       // 0x00b3d390
 extern "C" long double __cdecl FUN_004e1c70(int, int, float); // 0x004e1c70
 extern "C" void* __cdecl FUN_00436ce0(void*, void*);          // 0x00436ce0 Vector3_Normalize
 extern "C" long double __cdecl FUN_0040ae50(void*);           // 0x0040ae50 VectorLength
@@ -1444,8 +1444,8 @@ bool __cdecl FUN_00dc13d0(void* p1, int a2, int a3, int a4, int a5, float* p6,
             if (*(int*)(s + 0x714) != 5)
             {
                 void* local = 0;
-                ((Stub_s00dc0b00*)FUN_00b3d390())->FUN_0104e340(g_169f838, &local);
-                ((Stub_s00dc0b00*)FUN_00b3d390())->FUN_01050070(local, (void*)(s + 0x34), (void*)&g_x444, -1, 0, 0, 1);
+                ((Stub_s00dc0b00*)SP::ToolManager())->FUN_0104e340(g_169f838, &local);
+                ((Stub_s00dc0b00*)SP::ToolManager())->FUN_01050070(local, (void*)(s + 0x34), (void*)&g_x444, -1, 0, 0, 1);
                 if (local != 0)
                     (*(void(__thiscall*)(void*))(VTOBJ(local)[8 / 4]))(local);
             }
@@ -1667,7 +1667,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
     v[0] -= dt;
     if (0.0f < v[0])
         return 1;
-    void* o = FUN_00401010();
+    void* o = (void *)GetSetting1();
     if (((char(__thiscall*)(void*, void*, int))VFN(o, 0x1c))(
             o, (void*)((char*)self + 0x780), 0) == 0)
         return 1;
@@ -1746,50 +1746,68 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     return 1;
 }
 
+struct Vec3_00dc3f10 {
+    float x, y, z;
+    Vec3_00dc3f10(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+inline Vec3_00dc3f10 operator-(const Vec3_00dc3f10& a, const Vec3_00dc3f10& b) { return Vec3_00dc3f10(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct Spatial_00dc3f10 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const Vec3_00dc3f10& GetPosition();   // +0x2c
+};
+struct Noun_00dc3f10 {
+    uint32_t pad00[0x34 / 4];
+    Spatial_00dc3f10 mSpatial;            // +0x34
+    uint32_t pad38[(0x658 - 0x38) / 4];
+    int mState;                     // +0x658
+    Noun_00dc3f10* GetTarget();           // 0x00c38b80
+};
+struct NounList_00dc3f10 {
+    Noun_00dc3f10** mpBegin;
+    Noun_00dc3f10** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Noun_00dc3f10* operator[](int i) const { return mpBegin[i]; }
+};
+inline float Distance_00dc3f10(Spatial_00dc3f10& a, Spatial_00dc3f10& b)
+{
+    const Vec3_00dc3f10 offset = a.GetPosition() - b.GetPosition();
+    return (float)sqrt((double)((offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x));
+}
+// true when another noun of the list already has the target
+__forceinline bool IsTaken_00dc3f10(const NounList_00dc3f10& others, void* self, const NounList_00dc3f10& nouns, int index)
+{
+    const int count = others.size();
+    for (int i = 0; i < count; i++) {
+        if (self != others[i] && others[i]->GetTarget() == nouns[index])
+            return true;
+    }
+    return false;
+}
+
 // @ 0x00dc3f10
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
-    NounVec& v = vec->mData;
-    int count = v.size();
-    void* found = 0;
-    float best = k3f10_near;
-    int i = 0;
-    for (; i < count; ++i) {
-        void* o = v[i];
-        if (D(o, 0x658) != 4)
-            continue;
-        float* a = (float*)VC0((char*)self + 0x34, 0x2c);
-        float* b = (float*)VC0((char*)o + 0x34, 0x2c);
-        float dx = b[0] - a[0];
-        float dy = b[1] - a[1];
-        float dz = b[2] - a[2];
-        float dist = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-        if (best < dist)
-            continue;
-        IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                           (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
-        NounVec& v2d = v2->mData;
-        int n2 = v2d.size();
-        int j = 0;
-        for (; j < n2; ++j) {
-            void* other = v2d[j];
-            if (other == self)
-                continue;
-            if (FUN_00c38b80(other) == (int)o)
-                break;
+    cGameNounManager* const manager = NounManager_s00dc_3940();
+    const NounList_00dc3f10& nouns = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42)->mData;
+    Noun_00dc3f10* nearest = 0;
+    float nearestDistance = k3f10_near;
+    const int count = nouns.size();
+    for (int i = 0; i < count; i++) {
+        if (nouns[i]->mState == 4) {
+            const float distance = Distance_00dc3f10(nouns[i]->mSpatial, ((Noun_00dc3f10*)self)->mSpatial);
+            if (nearestDistance >= distance) {
+                const NounList_00dc3f10& others = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc)->mData;
+                if (!IsTaken_00dc3f10(others, self, nouns, i)) {
+                    nearest = nouns[i];
+                    nearestDistance = distance;
+                }
+            }
         }
-        if (j < n2)
-            continue;
-        found = o;
-        best = dist;
     }
-    if (found != 0) {
-        if (stim != 0)
+    if (nearest) {
+        if (stim)
             ((behavior_stimuli*)stim)->GetAny();
-        stim->p8 = found;
+        stim->p8 = nearest;
         *out = 1;
         return 1.0;
     }

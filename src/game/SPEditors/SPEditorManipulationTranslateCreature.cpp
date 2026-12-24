@@ -18,6 +18,10 @@
 #include <float.h>
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace eastl { struct rbtree_node_base; }
@@ -192,8 +196,6 @@ struct PosMapAnchor {
     uint32_t right, left, parent, color;
 };
 }
-extern "C" void* RBTreeIncrement_00921580(void* node);   // 0x00921580 eastl::RBTreeIncrement
-extern "C" void* RBTreeDecrement_009215c0(void* node);   // 0x009215c0 eastl::RBTreeDecrement
 namespace SP {
 struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbtree at +0
     uint32_t pad0;
@@ -203,7 +205,7 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
     ~PosMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)anchor.parent); }
     struct Value { cSPEditorBlock* key; Vec3C v; Value() {} Value(cSPEditorBlock* const& k, const Vec3C& x) : key(k), v(x) {} };
     struct Iter { void* node; Iter(void* n) : node(n) {} Iter(const Iter& o) : node(o.node) {}
-                  Iter& operator++() { node = RBTreeIncrement_00921580(node); return *this; } };
+                  Iter& operator++() { node = RBTreeIncrement((RBNode *)node); return *this; } };
     struct true_type {};
     struct InsertResult { Iter first; bool second; InsertResult(const Iter& a, bool b) : first(a), second(b) {} };
     static cSPEditorBlock* Key(const void* node) { return *(cSPEditorBlock* const*)((const char*)node + 0x10); }
@@ -227,7 +229,7 @@ struct PosMap {                        // eastl::map<cSPEditorBlock*, Vec3>: rbt
         pParent = pLowerBound;
         if (bValueLessThanNode) {
             if (pLowerBound != (void*)anchor.left)
-                pLowerBound = RBTreeDecrement_009215c0(pLowerBound);
+                pLowerBound = eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound);
             else {
                 const Iter itResult(DoInsertValueImpl(pLowerBound, value, false));
                 return InsertResult(itResult, true);

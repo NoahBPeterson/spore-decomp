@@ -537,25 +537,28 @@ SP::cActionCircle::tSlot* FUN_00afa4a0(SP::cActionCircle::tSlot* first,
   return dst;
 }
 
-// ===========================================================================
-// @ 0xafa510
-// ===========================================================================
-extern void* SP_PlanetModel(void* out, const float* dir);              // 0xb3d350
-struct cPlanetModel {
-  float* __thiscall DirectionToSurfacePosition(void* out, const float* dir);  // 0xb815a0
+struct Vec3_s00af_a510 {
+    float x, y, z;
+    Vec3_s00af_a510(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00af_a510(const Vec3_s00af_a510& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00af_a510& operator+=(const Vec3_s00af_a510& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00af_a510 operator+(const Vec3_s00af_a510& o) const { return Vec3_s00af_a510(*this) += o; }
+    Vec3_s00af_a510 operator*(float s) const { return Vec3_s00af_a510(x * s, y * s, z * s); }
 };
+static inline Vec3_s00af_a510 Normalize_s00af_a510(const Vec3_s00af_a510& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00af_a510(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct PlanetModel_s00af_a510 {
+    Vec3_s00af_a510 DirectionToSurfacePosition(const Vec3_s00af_a510& direction);   // 0x00b815a0
+};
+PlanetModel_s00af_a510* GetPlanetModel_s00af_a510();                      // 0x00b3d350
 
-void FUN_00afa510(float* out, const float* dir, float radius) {
-  float dx = dir[0];
-  float dy = dir[1];
-  float dz = dir[2];
-  float inv = 1.0f / (float)sqrt((double)((dx * dx + dy * dy) + dz * dz) + g_fEps);
-  float local[3];
-  cPlanetModel* model = (cPlanetModel*)SP_PlanetModel(local, dir);
-  float* surf = model->DirectionToSurfacePosition(local, dir);
-  out[0] = surf[0] + (dx * inv) * radius;
-  out[1] = surf[1] + (dy * inv) * radius;
-  out[2] = surf[2] + (dz * inv) * radius;
+// @ 0x00afa510
+Vec3_s00af_a510 FUN_00afa510(const Vec3_s00af_a510& direction, float height)
+{
+    return GetPlanetModel_s00af_a510()->DirectionToSurfacePosition(direction) + Normalize_s00af_a510(direction) * height;
 }
 
 // ===========================================================================

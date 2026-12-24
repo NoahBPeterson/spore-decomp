@@ -6,6 +6,7 @@ extern "C" char g_15a7bb8[];
 extern "C" char g_16b4178[];
 
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 #include <math.h>
 #include <xmmintrin.h>
 
@@ -95,12 +96,6 @@ extern cViewer18 g_16b42b8;                     // 0x16b42b8 cViewer global
 extern void* g_winSlots[0x40];                  // 0x16b4178 window table
 extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
 
-// Object returned by 0xe4ce40 (read for its +0x68 scalar, a focus/depth value).
-struct cFocusRef18 {
-  char  pad0[0x68];
-  float mField68;           // +0x68
-};
-
 struct Vec3f { float x, y, z; };
 
 // Cell object whose medal/UI flags the two helpers below write (layout from usage).
@@ -149,7 +144,9 @@ struct cCellUI18 {
 
 // Manager reached through the global pointer at 0x016b3c04.
 struct cCellManager18 {
-  char  pad0[0x411c];
+  char  pad0[0x1c];
+  cCellLookup18 mCells;      // +0x1c
+  char  pad01c[0x411c - 0x1d];
   int   mMissionCellId;      // +0x411c
   char  pad1[0x51d4 - 0x4120];
   int   mMedalCellId;        // +0x51d4
@@ -179,8 +176,12 @@ bool FUN_00e53c70(float f) {
 
 // @ 0x00e53d50
 bool FUN_00e53d50(float a, float b) {
-  cCell18* x = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMedalCellId);
-  cCell18* y = (cCell18*)CellById(((cCellManager18*)g_16b3c04)->mMissionCellId);
+  const int xId = ((cCellManager18*)g_16b3c04)->mMedalCellId;
+  cCellLookup18* xCells = &((cCellManager18*)g_16b3c04)->mCells;
+  cCell18* x = (cCell18*)xCells->Get(xId);
+  const int yId = ((cCellManager18*)g_16b3c04)->mMissionCellId;
+  cCellLookup18* yCells = &((cCellManager18*)g_16b3c04)->mCells;
+  cCell18* y = (cCell18*)yCells->Get(yId);
   if (!x || !y) return false;
   if (a < 8.0f) x->mbMedalShown = 1;
   if (a < 4.0f) y->mbMedalShown = 1;
@@ -508,9 +509,7 @@ void FUN_00e54270(char skipPreload) {
 void FUN_00e540b0(void* a, void* b, int mode) {
   UIWindow* wa = (UIWindow*)a;
   UIWindow* wb = (UIWindow*)b;
-  float rectLeft[4];
-  float rectCentre[4];
-  float rectRight[4];
+  struct UIRect { float x1, y1, x2, y2; UIRect(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {} operator const float*() const { return &x1; } };
   wa->GetArea();
   wb->GetArea();
   float* rb = wb->GetArea();
@@ -521,28 +520,17 @@ void FUN_00e540b0(void* a, void* b, int mode) {
   float delta = (rb2[2] - rb2[0]) - widthBefore;
   switch (mode) {
     case 0: {
-      rectRight[0] = ra[0];
-      rectRight[1] = ra[1];
-      rectRight[2] = ra[2] + delta;
-      rectRight[3] = ra[3];
-      wa->SetArea(rectRight);
+      wa->SetArea(UIRect(ra[0], ra[1], ra[2] + delta, ra[3]));
       break;
     }
     case 1: {
       float half = delta * 0.5f;
-      rectCentre[0] = ra[0] - half;
-      rectCentre[1] = ra[1];
-      rectCentre[2] = ra[2] + half;
-      rectCentre[3] = ra[3];
-      wa->SetArea(rectCentre);
+      wa->SetArea(UIRect(ra[0] - half, ra[1], ra[2] + half, ra[3]));
+      wb->SetPosition(rb2[0] - half, rb2[1]);
       break;
     }
     case 2: {
-      rectLeft[0] = ra[0] - delta;
-      rectLeft[1] = ra[1];
-      rectLeft[2] = ra[2];
-      rectLeft[3] = ra[3];
-      wa->SetArea(rectLeft);
+      wa->SetArea(UIRect(ra[0] - delta, ra[1], ra[2], ra[3]));
       wb->SetPosition(rb2[0] - delta, rb2[1]);
       break;
     }
@@ -594,8 +582,8 @@ extern Vec3f g_15a7c34[];                        // 0x15a7c34 (up vector), [1] =
 // @ 0x00e549b0
 void FUN_00e549b0() {
   RefGuard18 guard;
-  cFocusRef18* u = (cFocusRef18*)FUN_00e4ce40((void*)&guard);
-  float fz = u->mField68;
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&guard));
+  float fz = globals->backgroundDistance;
   guard.Release();
   const BoxCopy pos = BoxAdd(BoxAdd(g_pCell->v48, g_pCell->v6c), BoxMul(g_15a7c34[1], fz));
   float view[16];

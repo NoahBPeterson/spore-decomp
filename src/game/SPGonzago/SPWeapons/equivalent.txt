@@ -1,4 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cb5fe0@cDefaultAoEArea@@QAEEXZ  00cb5fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?FUN_00cbc930@@YIHH@Z  00cbc930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPWeapons.cpp  ?RemoveOwner@cGameData_s00cb_b020@Simulator@@QAEXXZ  00cbb790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

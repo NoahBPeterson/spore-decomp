@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00698b30  -  layout: 2026-12-19: the committed body is still a placeholder. Distance from a point to a segment; retail shares the final length code between the branches and stores the offset's fields in place, ours repeats the length code (41 lines)

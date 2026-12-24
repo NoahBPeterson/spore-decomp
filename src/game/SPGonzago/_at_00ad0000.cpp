@@ -3,6 +3,22 @@
 #include <string.h>
 #include <intrin.h>
 #include "types.h"
+#include "EA/ArgScript/cArgumentSpec.h"
+#include "cSPUILayout.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/Hash/HashString.h"
+#include "Spui/SPUIHelpers.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+#include "SP/SPUISpaceFuncs.h"
+namespace s00ad33d0 { struct cAction; }
+namespace s00ad33d0 { bool UpdateMoveAction(s00ad33d0::cAction *, bool); }
+struct cAction;
+int UpdateAddActorAction(cAction *, bool);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+struct MsgHolder_s00618150;
+namespace SP { namespace Pollen { void SetMessageString8(MsgHolder_s00618150 *, int, char const *); }}
 
 // placement operator new overloads used by the migrated functions (global scope so `new (args)` finds them)
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
@@ -51,11 +67,9 @@ extern "C" void*   __cdecl GetCurrentGameMode();        // 0x00b5b800
 extern "C" void*   __cdecl GetCurrentGameModeAlt();     // 0x00b5b820
 extern "C" void*   __cdecl MessageServer();             // 0x0067dcc0
 extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
-extern "C" void*   __cdecl FUN_00b3d310();              // 0x00b3d310
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" int     __cdecl FUN_00c0b760(void*);         // 0x00c0b760
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
-extern "C" void*   __cdecl   GetTriggerMgr0();            // 0x00b3d4d0
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
 extern "C" void    __cdecl FUN_00acb680(void*, void*);  // 0x00acb680 (vector insert)
 extern "C" void    __fastcall cSpatialObject_ctor(void*); // 0x00c89630 (ecx=this)
@@ -235,7 +249,7 @@ void cMain::f_25e0(void* a, void* b)
 // @ 0x00ad2650
 bool __cdecl FUN_00ad2650(void* a, void* b)
 {
-    bool r = ((TriggerObj*)GetTriggerMgr0())->check2(a, (ActionTarget2*)b);
+    bool r = ((TriggerObj*)SP::TribeRelationshipManager())->check2(a, (ActionTarget2*)b);
     _ReadWriteBarrier();
     return r;
 }
@@ -263,14 +277,14 @@ int __cdecl FUN_00ad2880(void* param)
         if (iv != 0) {
             ActionTarget2 at;
             void* eax = *(void**)((char*)iv + 0xc);
-            if (((TriggerObj*)GetTriggerMgr0())->check2(eax, &at)) {
+            if (((TriggerObj*)SP::TribeRelationshipManager())->check2(eax, &at)) {
                 void* f = (void*)(long)at.p2c;
                 if (f != 0) {
                     if (*(char*)((char*)iv + 0x10) != 0) {
-                        ((B453a0*)FUN_00b3d310())->call(f);
+                        ((B453a0*)SP::GonzagoPhysics())->call(f);
                         return 1;
                     }
-                    ((B45410*)FUN_00b3d310())->call(f);
+                    ((B45410*)SP::GonzagoPhysics())->call(f);
                 }
             }
         }
@@ -289,7 +303,7 @@ int __cdecl FUN_00ad2910(void* param)
             {
                 ActionTarget2 at;
                 void* owner = *(void**)((char*)iv + 0xc);
-                if (((TriggerObj*)GetTriggerMgr0())->check2(owner, &at)) {
+                if (((TriggerObj*)SP::TribeRelationshipManager())->check2(owner, &at)) {
                     void* f = (void*)(long)at.p2c;
                     if (f != 0) {
                 void* r = VTC(f, 0xb8, TC_p1)(f, (void*)0x2dd8c33);
@@ -1044,38 +1058,93 @@ int FUN_00ad3b70(EditorAction* action, bool enabled)
     return 0;
 }
 
-struct ContentValidationSummarizer {
-    void* volatile mpVtable0;  // +0x00
-    void* volatile mpVtable4;  // +0x04
-    uint32_t mField08;         // +0x08
+extern "C" char g_145a6c0[];
+extern "C" char g_149bad8[];
+extern "C" char g_13eb90c[];
+extern "C" char g_13eb844[];
+
+// The reference-counting interface of the action data, at +0x08 of it.
+struct RefCountedPart {
+    virtual void AddRef();
+    virtual void Release();
 };
 
-struct BehaviorMessage {
-    void* volatile mpVtable0;  // +0x00
-    void* volatile mpVtable4;  // +0x04
-    void*    mpField08;        // +0x08
-    uint32_t mField0c;         // +0x0c
-    uint32_t mField10;         // +0x10
-    uint32_t mField14;         // +0x14
-    uint32_t mField18;         // +0x18
-    uint32_t mField1c;         // +0x1c
-    uint32_t mField20;         // +0x20
-    uint32_t mField24;         // +0x24
-    uint32_t mField28;         // +0x28
-    uint32_t mField2c;         // +0x2c
-    uint32_t mField30;         // +0x30
-    uint32_t mField34;         // +0x34
-    uint32_t mField38;         // +0x38
-    uint32_t mField3c;         // +0x3c
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(T* p)
+    {
+        T* const pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
 };
 
-struct EditorRes {
-    uint32_t mPad00[2];        // +0x00
-    void*    mpField08;        // +0x08 (sub-object whose first virtual slot is called)
-    void*    mpField0c;        // +0x0c
-    void*    mpHandler;        // +0x10
-    EditorRes* Init();         // 0x00AD7C30
+// What the message handler gets; no arguments beyond its reference count (0x0c bytes).
+struct __declspec(novtable) ActionInfo {
+    virtual void AddRef();
+    virtual void Release();
+    const char* volatile mpRefCountVtable;     // +0x04
+    int                  mnRefCount;           // +0x08
+    ActionInfo()
+    {
+        mpRefCountVtable = g_13ec458;
+        mnRefCount = 0;
+        *(const char**)this = g_145a6c0;
+        mpRefCountVtable = g_149bad8;
+    }
 };
+
+struct ActionData {                            // 0x14 bytes
+    void*                    mpVtable;         // +0x00
+    void*                    mField04;         // +0x04
+    RefCountedPart           mRefCounted;      // +0x08
+    AutoRefCount<ActionInfo> mpInfo;           // +0x0c
+    int (*mpHandler)(EditorAction* action, bool enabled);   // +0x10
+    ActionData* Init();                        // 0x00AD7C30
+    void AddRef() { mRefCounted.AddRef(); }
+    void Release() { mRefCounted.Release(); }
+};
+
+struct __declspec(novtable) ActionMessage {    // 0x40 bytes
+    virtual void v0();
+    virtual void AddRef();
+    virtual void Release();
+    volatile long mnRefCount;                  // +0x04
+    RefCountedPart* mpData;                    // +0x08
+    uint32_t      mPad0c[9];                   // +0x0c
+    uint32_t      mID;                         // +0x30
+    uint32_t      mPad34;                      // +0x34
+    uint32_t      mRefMask;                    // +0x38  which arguments hold a reference
+    uint32_t      mPad3c;                      // +0x3c
+    ActionMessage()
+    {
+        mID = 0;
+        *(const char* volatile*)this = g_13eb90c;
+        _InterlockedExchange(&mnRefCount, 0);
+        *(const char**)this = g_13eb844;
+        mRefMask = 0;
+    }
+    void SetData(RefCountedPart* p)
+    {
+        if ((mRefMask & 1) && mpData) mpData->Release();
+        mpData = p;
+        if (p) p->AddRef();
+        mRefMask |= 1;
+    }
+};
+
+static __forceinline ActionData* NewActionData()
+{
+    ActionData* const data = (ActionData*)operator new(sizeof(ActionData), "Simulator", 0, 0, 0, 0);
+    return data ? data->Init() : 0;
+}
 
 struct AppState {
     void AddMessage(void* arg, void* message, int mode);              // 0x007E4190 (thiscall, ret 0xc)
@@ -1090,79 +1159,14 @@ struct BehaviorOwner {
 // @ 0x00ad3c30
 void BehaviorOwner::FUN_00ad3c30(void* arg)
 {
-    ContentValidationSummarizer* summarizer =
-        (ContentValidationSummarizer*)operator new(0xc, "Simulator", 0, 0, 0, 0);
-    if (summarizer != 0) {
-        summarizer->mpVtable4 = (void*)0x13ec458;
-        summarizer->mField08 = 0;
-        summarizer->mpVtable0 = (void*)0x145a6c0;
-        summarizer->mpVtable4 = (void*)0x149bad8;
-        ((void (__thiscall*)(void*))((void**)summarizer->mpVtable0)[0])(summarizer);
-    }
-
-    BehaviorMessage* message = (BehaviorMessage*)operator new(0x40, "Simulator", 0, 0, 0, 0);
-    if (message != 0) {
-        message->mField30 = 0;
-        message->mpVtable0 = (void*)0x13eb90c;
-        message->mpVtable4 = 0;
-        message->mpVtable0 = (void*)0x13eb844;
-        message->mField38 = 0;
-        ((void (__thiscall*)(void*))((void**)message->mpVtable0)[1])(message);
-    }
-    message->mField30 = 0x4470a41;
-
-    EditorRes* resource = (EditorRes*)operator new(0x14, "Simulator", 0, 0, 0, 0);
-    if (resource != 0) {
-        resource = resource->Init();
-        if (resource != 0) {
-            void* sub = &resource->mpField08;
-            void* subVtbl = *(void**)sub;
-            ((void (__thiscall*)(void*))((void**)subVtbl)[0])(sub);
-        }
-    }
-
-    void* sub = &resource->mpField08;
-    void* previous = resource->mpField0c;
-    if (summarizer != previous) {
-        if (summarizer != 0) {
-            void* sv = summarizer->mpVtable0;
-            ((void (__thiscall*)(void*))((void**)sv)[0])(summarizer);
-        }
-        resource->mpField0c = summarizer;
-        if (previous != 0) {
-            void* pv = *(void**)previous;
-            ((void (__thiscall*)(void*))((void**)pv)[1])(previous);
-        }
-    }
-    resource->mpHandler = (void*)&FUN_00ad3b70;
-
-    if ((message->mField38 & 1) != 0 && message->mpField08 != 0) {
-        void* old = message->mpField08;
-        void* ov = *(void**)old;
-        ((void (__thiscall*)(void*))((void**)ov)[1])(old);
-    }
-    message->mpField08 = sub;
-    if (sub != 0) {
-        void* sv = *(void**)sub;
-        ((void (__thiscall*)(void*))((void**)sv)[0])(sub);
-    }
-    message->mField38 |= 1;
-
-    mpAppState->AddMessage(arg, message, 0);
-
-    {
-        void* sv = *(void**)sub;
-        ((void (__thiscall*)(void*))((void**)sv)[1])(sub);
-    }
-    {
-        void* mv = message->mpVtable0;
-        ((void (__thiscall*)(void*))((void**)mv)[2])(message);
-    }
-
-    if (summarizer != 0) {
-        void* sv = summarizer->mpVtable0;
-        ((void (__thiscall*)(void*))((void**)sv)[1])(summarizer);
-    }
+    AutoRefCount<ActionInfo> info(new ("Simulator", 0, 0, 0, 0) ActionInfo);
+    AutoRefCount<ActionMessage> message(new ("Simulator", 0, 0, 0, 0) ActionMessage);
+    message->mID = 0x4470a41;
+    AutoRefCount<ActionData> data(NewActionData());
+    data->mpInfo = info.mpObject;
+    data->mpHandler = &FUN_00ad3b70;
+    message->SetData(&data->mRefCounted);
+    mpAppState->AddMessage(arg, message.mpObject, 0);
 }
 
 namespace Simulator {
@@ -1295,7 +1299,6 @@ extern "C" void  FUN_00ad2650(int id, void* dst);
 extern "C" int   FUN_00ad2710(void* p);
 struct Vector3_s00ad0000;
 extern "C" Vector3_s00ad0000& FUN_00ad2ae0(Vector3_s00ad0000& out, void* xf, int a, int b, int c, const Vector3_s00ad0000& v);
-extern "C" void  FUN_00cd7d10();
 extern "C" void  FUN_00d3d420();
 extern "C" void  FUN_00ad48b0();
 extern "C" void  FUN_00b1e500();
@@ -1539,7 +1542,7 @@ int* FUN_00ad4a10(void)
     Vector3_s00ad0000 vec = *FUN_00ffbe50()->m_00a1ad60()->mSub.m_2c();
     fStack_14 = f_0145a5c8;
     ObjVec* v = (ObjVec*)FUN_00b3d300()->m_00b21340(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ad48b0,
+        (void*)CreateGameDataVector, (void*)FUN_00d3d420, (void*)FUN_00ad48b0,
         (void*)FUN_00b1e500, 0x18ebadc);
     int n = (int)(v->mpEnd - v->mpBegin);
     int i = 0;
@@ -1570,7 +1573,6 @@ extern "C" char g_15662e0[];
 typedef unsigned char byte;
 void* EAAllocate(unsigned int size, const char* tag, int a, int b, int c, int d);
 void  operator_delete(void* p);
-unsigned __cdecl FNV1_String8(const char* s, unsigned seed, int x);
 void __cdecl VecHelper(void* a, void* b, void* c);
 extern "C" long _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
@@ -1598,8 +1600,8 @@ struct ArgumentSpec {
     void ParseThrowing(int argc, void* p);
     int  ConstructSpec(const char* name, ...);
 };
-struct cArguments; struct RefObj;
-struct cAppState { void AddMessage(cArguments* a, RefObj* b, char c); };
+ struct RefObj;
+struct cAppState { void AddMessage(EA::ArgScript::cArguments* a, RefObj* b, char c); };
 struct ActorInfo {
     virtual int v0(); virtual int v1();
     int mRef; int mHash; Vec3 mPos; Vec3 mPos2; int mF28; int mFlags;
@@ -1634,9 +1636,7 @@ struct FixedPoolBase {
     void init(void* pBuffer, unsigned n, unsigned size, unsigned align, unsigned off);
 };
 extern "C" void FUN_00ad4550_s00ad0000();
-extern "C" void FUN_00ad3f70_s00ad0000();
 extern "C" void FUN_00ad2880_s00ad0000();
-extern "C" void FUN_00ad33d0_s00ad0000();
 EditorRes* __fastcall FUN_00ad7c30(EditorRes* p);
 VigInfo0*  __fastcall FUN_00ad5ec0(VigInfo0* p);
 ActorInfo* __fastcall FUN_00ad59e0(ActorInfo* p);
@@ -1681,17 +1681,17 @@ void CmdActor::Execute(void* args) {
     if (tmp == 0) { info = 0; }
     else { info = FUN_00ad59e0(tmp); if (info) info->v0(); }
     unsigned f = *(unsigned*)(self + 0x80);
-    info->mHash = FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
+    info->mHash = EA::Hash::FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
     info->mPos.x = *(float*)(self + 0xdc); info->mPos.y = *(float*)(self + 0xe0); info->mPos.z = *(float*)(self + 0xe4);
     info->mF28 = *(int*)(self + 0xe8);
     if (f & 1) {
         info->mFlags = *(int*)(self + 0xec);
-        info->mP30 = (void*)FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
+        info->mP30 = (void*)EA::Hash::FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
     }
     if ((f >> 1) & 1) {
-        info->mP34 = (void*)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
+        info->mP34 = (void*)EA::Hash::FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
         info->mP38 = 0;
-        info->mP30 = (void*)FNV1_String8(*(const char**)(self + 0xf4), 0x811c9dc5, 1);
+        info->mP30 = (void*)EA::Hash::FNV1_String8(*(const char**)(self + 0xf4), 0x811c9dc5, 1);
     }
     info->mB3c = (byte)((f >> 2) & 1); info->mB3d = (byte)((f >> 3) & 1);
     {
@@ -1718,7 +1718,7 @@ void CmdActor::Execute(void* args) {
         info->v0(); res->mPayload = info;
         if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    res->mCallback = (void*)&FUN_00ad33d0_s00ad0000;
+    res->mCallback = (void*)&s00ad33d0::UpdateMoveAction;
     void* sub = (char*)res + 8;
     if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
         (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
@@ -1817,7 +1817,7 @@ void CmdVig2::Execute(void* args) {
     if (tmp == 0) { info = 0; }
     else { info = FUN_00ad5ec0(tmp); if (info) info->v0(); }
     unsigned f = *(unsigned*)(self + 0x80);
-    info->mHash = FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
+    info->mHash = EA::Hash::FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
     info->mVec10 = mVec; info->mB70 = mBf0; info->mB84 = 0;
     VecHelper(mVec.begin, mVec.end, 0);
     mVec.end = (char*)mVec.end - ((int)mVec.end - (int)mVec.begin);
@@ -1829,7 +1829,7 @@ void CmdVig2::Execute(void* args) {
     } else { info->mFourCC = 0; }
     if ((f >> 1) & 1) {
         info->mF74 = *(int*)(self + 0xf4);
-        info->mF78 = (int)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
+        info->mF78 = (int)EA::Hash::FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
     }
     if (((f >> 2) & 1) && info->mF78) info->mB84 = 1;
     BehaviorMessage* msg;
@@ -1910,17 +1910,17 @@ void CmdVig::Execute(void* args) {
     if (tmp == 0) { info = 0; }
     else { info = FUN_00ad6320(tmp); if (info) info->v0(); }
     unsigned f = *(unsigned*)(self + 0x80);
-    info->mHash = (int)FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
-    info->mHash2 = (int)FNV1_String8(*(const char**)(self + 0xdc), 0x811c9dc5, 1);
+    info->mHash = (int)EA::Hash::FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
+    info->mHash2 = (int)EA::Hash::FNV1_String8(*(const char**)(self + 0xdc), 0x811c9dc5, 1);
     SPKeyFromName(&info->mKey, *(const char**)(self + 0xdc), 0, 0);
     info->mPos.x = *(float*)(self + 0xe0); info->mPos.y = *(float*)(self + 0xe4); info->mPos.z = *(float*)(self + 0xe8);
     if (f & 1) {
         info->mI38 = *(int*)(self + 0xec);
-        info->mI3c = (int)FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
+        info->mI3c = (int)EA::Hash::FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
     }
     if ((f >> 1) & 1) {
         info->mI40 = *(int*)(self + 0xf4);
-        info->mI44 = (int)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
+        info->mI44 = (int)EA::Hash::FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
         info->mPos2.x = *(float*)(self + 0xfc); info->mPos2.y = *(float*)(self + 0x100); info->mPos2.z = *(float*)(self + 0x104);
     }
     info->mB48 = (byte)((f >> 2) & 1);
@@ -1948,7 +1948,7 @@ void CmdVig::Execute(void* args) {
         info->v0(); res->mPayload = info;
         if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    res->mCallback = (void*)&FUN_00ad3f70_s00ad0000;
+    res->mCallback = (void*)&UpdateAddActorAction;
     void* sub = (char*)res + 8;
     if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
         (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
@@ -1985,7 +1985,6 @@ namespace s00ad4b60 {
 // Slice s00ad4b60. Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 typedef unsigned char byte;
 void* EAAllocate(unsigned int size, const char* tag, int a, int b, int c, int d);
-unsigned __cdecl FNV1_String8(const char* s, unsigned seed, int x);
 void* __fastcall EditorResourceCtor(void* p);
 void FUN_00ad4b60();
 extern "C" long _InterlockedExchange(long volatile*, long);
@@ -2002,11 +2001,8 @@ struct CmdBase {
 };
 struct ArgumentSpec {
     byte  pad[0x70];
-    unsigned mPosUsed       : 1;
-    unsigned mArchetypeUsed : 1;
-    unsigned mHighLODUsed   : 1;
-    unsigned mTribeUsed     : 1;
-    unsigned mRest          : 28;
+    unsigned mUsedOptions;             // +0x70 (one bit per option the parser met)
+    bool  IsUsed(int option) const { return (mUsedOptions >> option) & 1; }
     byte  pad74[0xc8 - 0x74];
     void Init(int respectHelp);
     void ParseThrowing(void* args, void* parser);
@@ -2095,37 +2091,42 @@ CmdAddActor::CmdAddActor()
         0);
 }
 
+enum AddActorOption { kOptionPosition, kOptionArchetype, kOptionHighLOD, kOptionTribe };
+
 // @ 0x00ad5670
 void CmdAddActor::Execute(void* pArgs)
 {
-    mActorName = 0; mArchetype = 0; mActorType = 0;
+    mActorName = 0;
+    mArchetype = 0;
+    mActorType = 0;
     mSpec.ParseThrowing(pArgs, mParser);
-    SimCommand* pCmd = (SimCommand*)EAAllocate(sizeof(SimCommand), "Simulator", 0, 0, 0, 0);
-    if (pCmd) { new (pCmd) SimCommand(); VCALL0(pCmd, 0x00); }
-    pCmd->mNameHash = (int)FNV1_String8(mActorName, 0x811c9dc5, 1);
+
+    void* commandMemory = EAAllocate(sizeof(SimCommand), "Simulator", 0, 0, 0, 0);
+    SimCommand* pCmd = commandMemory ? new (commandMemory) SimCommand() : 0;
+    if (pCmd) VCALL0(pCmd, 0x00);
+    const char* const name = mActorName;
+    pCmd->mNameHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     pCmd->mActorType = (int)mActorType;
-    if (mSpec.mArchetypeUsed) {
-        if (mArchetype)
-            pCmd->mArchetypeHash = (int)FNV1_String8(mArchetype, 0x811c9dc5, 1);
-    }
-    if (mSpec.mTribeUsed) {
-        if (mTribe)
-            pCmd->mTribeHash = (int)FNV1_String8(mTribe, 0x811c9dc5, 1);
-    }
-    if (mSpec.mHighLODUsed) pCmd->mHighLOD = 1;
-    if (mSpec.mPosUsed) {
+    if (mSpec.IsUsed(kOptionArchetype) && mArchetype)
+        pCmd->mArchetypeHash = (int)EA::Hash::FNV1_String8(mArchetype, 0x811c9dc5, 1);
+    if (mSpec.IsUsed(kOptionTribe) && mTribe)
+        pCmd->mTribeHash = (int)EA::Hash::FNV1_String8(mTribe, 0x811c9dc5, 1);
+    if (mSpec.IsUsed(kOptionHighLOD))
+        pCmd->mHighLOD = 1;
+    if (mSpec.IsUsed(kOptionPosition)) {
         pCmd->mPosition = mInitialPos;
         pCmd->mPosType = (int)mPosType;
-        pCmd->mPosNameHash = (int)FNV1_String8(mPosName, 0x811c9dc5, 1);
+        pCmd->mPosNameHash = (int)EA::Hash::FNV1_String8(mPosName, 0x811c9dc5, 1);
     }
-    BehaviorMessage* pMsg = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (pMsg) { new (pMsg) BehaviorMessage(); VCALL0(pMsg, 0x04); }
+
+    void* messageMemory = EAAllocate(sizeof(BehaviorMessage), "Simulator", 0, 0, 0, 0);
+    BehaviorMessage* pMsg = messageMemory ? new (messageMemory) BehaviorMessage() : 0;
+    if (pMsg) VCALL0(pMsg, 0x04);
     pMsg->mKind30 = 0x4470a41;
-    EditorResource* pRes = (EditorResource*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (pRes) {
-        pRes = (EditorResource*)EditorResourceCtor(pRes);
-        if (pRes) VCALL0(&pRes->mHandle, 0x00);
-    }
+
+    void* resourceMemory = EAAllocate(sizeof(EditorResource), "Simulator", 0, 0, 0, 0);
+    EditorResource* pRes = resourceMemory ? (EditorResource*)EditorResourceCtor(resourceMemory) : 0;
+    if (pRes) VCALL0(&pRes->mHandle, 0x00);
     void* pOld = pRes->mHandle.mpObject;
     if (pCmd != pOld) {
         VCALL0(pCmd, 0x00);
@@ -2134,10 +2135,7 @@ void CmdAddActor::Execute(void* pArgs)
     }
     pRes->mCallback = (void*)&FUN_00ad4b60;
     RefHandle* pHandle = &pRes->mHandle;
-    if (pMsg->mFlags & 1) {
-        void* pPrev = pMsg->mRefSlot;
-        if (pPrev) VCALL0(pPrev, 0x04);
-    }
+    if ((pMsg->mFlags & 1) && pMsg->mRefSlot) VCALL0(pMsg->mRefSlot, 0x04);
     pMsg->mRefSlot = pHandle;
     if (pHandle) VCALL0(pHandle, 0x00);
     pMsg->mFlags |= 1;
@@ -2209,7 +2207,6 @@ extern "C" void FUN_00ad2910();                 // 0x00ad2910 (used as a callbac
 extern "C" void FUN_00ad3190();                 // 0x00ad3190 (used as a callback address)
 extern "C" void* operator_new6(int size, const char* tag, int a, int b, int c, int d); // 0xf473a0
 extern "C" void  operator_delete(void* p);      // 0xf47380
-extern "C" unsigned int EA_Hash_FNV1_String8(const char* s, unsigned int seed, int flag); // 0x932e80
 extern float DAT_0167a548, DAT_0167a54c, DAT_0167a550;
 extern float DAT_0167a4bc, DAT_0167a4c0, DAT_0167a4c4;
 typedef unsigned int uint32;
@@ -2271,18 +2268,12 @@ struct CArgCmd2 {
     void* FUN_00ad6f10(byte flags);
 };
 extern "C" char FUN_0083b9d0(void* self, void* a, void* b);
-struct ArgSpecParse {
-    char  pad0[0x70];
-    int   mFlags;
-    char  pad74[0xc8 - 0x74];
-    void parse(void* args, void* parser);
-};
 struct SimCmd {
     void* mVtbl;
     void* mParser;
     int   pad08;
     void* mAppState;
-    ArgSpecParse mSpec;
+    EA::ArgScript::cArgumentSpec mSpec;
     char* mObjectName;
     int   mObjectPosType;
     char* mInitialPosName;
@@ -2328,11 +2319,11 @@ void CArgCmd2::FUN_00ad6960(void* a)
     SimCmd* c = (SimCmd*)this;
     c->mObjectName = 0;
     *(byte*)&c->mObjectPosType = 1;
-    c->mSpec.parse(a, c->mParser);
+    c->mSpec.Parse((EA::ArgScript::cArguments *)a, (EA::ArgScript::cIParser *)c->mParser);
 
     CSummObj* s = ::new (operator_new6(0x14, "Simulator", 0, 0, 0, 0)) CSummObj();
     if (s) ((CRefVtbl*)s)->v00();
-    const char* const name = c->mObjectName; s->mHash = EA_Hash_FNV1_String8(name, 0x811c9dc5, 1);
+    const char* const name = c->mObjectName; s->mHash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     s->mFlag = c->mObjectPosType;
 
     CBehavMsg* m = ::new (operator_new6(0x40, "Simulator", 0, 0, 0, 0)) CBehavMsg();
@@ -2419,7 +2410,7 @@ struct CSummActor {
 extern float gDefaultPosX, gDefaultPosY, gDefaultPosZ;
 struct SimV3 { float x, y, z; };
 static inline bool SpecFlag(uint32_t f, int i) { return (f >> i) & 1; }
-static inline int SimHash(const char* s) { return EA_Hash_FNV1_String8(s, 0x811c9dc5, 1); }
+static inline int SimHash(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 struct SpecBits { unsigned b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1; };
 static inline CSummActor* SummActorInit(CSummActor* s)
 {
@@ -2458,7 +2449,7 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
     c->mFaceState = 0;
     c->mFaceName = 0;
     *(SimV3*)c->mFaceOffset = *(SimV3*)&gDefaultPosX;
-    c->mSpec.parse(a, c->mParser);
+    c->mSpec.Parse((EA::ArgScript::cArguments *)a, (EA::ArgScript::cIParser *)c->mParser);
 
     void* ps = operator_new6(0x3c, "Simulator", 0, 0, 0, 0);
     CSummActor* s = ps ? SummActorInit((CSummActor*)ps) : 0;
@@ -2538,34 +2529,33 @@ extern int gPlayAnimation2CmdId;
 extern int gSetStateCmdId;
 extern int gSimpleCmdId;
 extern int gSetState2CmdId;
-extern "C" void* GetTriggerMgr();
 void FUN_00ad6f40(void)
 {
     void* o;
     o = operator_new6(0x104, "Simulator", 0, 0, 0, 0);
     void* cmd = o ? ((SimCmd*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gAddObjectCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gAddObjectCmdId, cmd);
     o = operator_new6(0xfc, "Simulator", 0, 0, 0, 0);
     cmd = o ? ((CmdAddActor_s00ad6960*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gAddActorCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gAddActorCmdId, cmd);
     o = operator_new6(0x108, "Simulator", 0, 0, 0, 0);
     cmd = o ? ((CmdMoveActor_s00ad6960*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gMoveActorCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gMoveActorCmdId, cmd);
     o = operator_new6(0x100, "Simulator", 0, 0, 0, 0);
     cmd = o ? ((CmdPlayAnim*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gPlayAnimationCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gPlayAnimationCmdId, cmd);
     o = operator_new6(0x108, "Simulator", 0, 0, 0, 0);
     cmd = o ? ((CmdPlayAnim2*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gPlayAnimation2CmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gPlayAnimation2CmdId, cmd);
     o = operator_new6(0xe0, "Simulator", 0, 0, 0, 0);
     cmd = o ? ((CmdSetState*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gSetStateCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSetStateCmdId, cmd);
     o = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
     cmd = o ? (((CmdSimple*)o)->baseInit(), *(void**)o = (void*)g_145a6a8, o) : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gSimpleCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSimpleCmdId, cmd);
     o = operator_new6(0xe0, "Simulator", 0, 0, 0, 0);
     cmd = o ? ((CmdSetState2*)o)->init() : 0;
-    ((TriggerMgr*)GetTriggerMgr())->Register(gSetState2CmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSetState2CmdId, cmd);
 }
 
 // ---- migrated from match/slices/s00ad3f70/s00ad3f70.cpp ----
@@ -2617,7 +2607,6 @@ rw::math::fpu::Vector3Template<float, 0> RotateVector(const cSPVector3_s00ad3f70
 void* EAAllocate(unsigned int size, const char* tag, int a, int b, int c, int d);
 
 // Declarations the functions below use (from s00ad5ac0.cpp).
-unsigned __cdecl FNV1_String8(const char* s, unsigned seed, int x);
 
 extern char vtbl_RefCountV[];
 
@@ -2654,12 +2643,11 @@ struct ArgumentSpec {
     int  ConstructSpec(const char* name, ...);    // 0x0083bcd0
 };
 
-struct cArguments;
 
 struct RefObj;
 
 struct cAppState {
-    void AddMessage(cArguments* a, RefObj* b, char c);  // 0x007e4190
+    void AddMessage(EA::ArgScript::cArguments* a, RefObj* b, char c);  // 0x007e4190
 };
 
 // EditorRes (0x14 bytes, ctor 0xad7c30)
@@ -2782,7 +2770,7 @@ static __forceinline FlagActionInfo* NewFlagInfo()
     return 0;
 }
 
-static inline unsigned HashName(const char* s) { return FNV1_String8(s, 0x811c9dc5, 1); }
+static inline unsigned HashName(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 
 namespace s00ad5ac0 {
 // @ 0x00ad6740
@@ -2802,7 +2790,7 @@ void CmdObjP::Execute(void* args)
     data->mpInfo = info.mpObject;
     data->mpUpdate = (void*)&FUN_00ad2880;
     message->SetData(&data->mRefCounted);
-    ((cAppState*)mpAppState)->AddMessage((cArguments*)args, (RefObj*)message.mpObject, 0);
+    ((cAppState*)mpAppState)->AddMessage((EA::ArgScript::cArguments*)args, (RefObj*)message.mpObject, 0);
 }
 }
 
@@ -3276,8 +3264,6 @@ extern "C" void FUN_00832790(void* p);                               // 0x008327
 extern "C" void FUN_00811ad0(void* p, int n);                        // 0x00811ad0 (thiscall: ecx = p)
 extern "C" bool FUN_00685520(int n);                                 // 0x00685520
 extern "C" void* EA_UTFWin_GetManager();                             // 0x00957f30
-extern "C" void FUN_008099a0(void* p, int a, int b);                 // 0x008099a0
-extern "C" void FUN_00809c50(void* p, int a, int b);                 // 0x00809c50
 struct SubObj { virtual void s00(); virtual void s04(); virtual void s08(); };
 struct CUIWidget80 {
     virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
@@ -3324,7 +3310,7 @@ extern "C" bool __cdecl FUN_00ad71f0(const void* p)
 // @ 0x00ad7200
 int FUN_00ad7200(const char* s)
 {
-    uint32 h = EA_Hash_FNV1_String8(s, 0x811c9dc5, 1);
+    uint32 h = EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
     if (h < 0x6f0f5a3e) {
         if (h == 0x6f0f5a3d) return 8;
         if (h == 0x419c2c6e) return 0x17;
@@ -3566,12 +3552,12 @@ void CUID::FUN_00ad7900(char on)
 {
     void* self = this;
     if (on != 0) {
-        FUN_008099a0(*(void**)((char*)self + 0x4c), 0, 0);
+        SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(*(void**)((char*)self + 0x4c)), 0, 0);
         *(byte*)((char*)self + 0x54) = 1;
         return;
     }
     if (*(char*)((char*)self + 0x54) != 0) {
-        FUN_00809c50(*(void**)((char*)self + 0x4c), 0, 0);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(*(void**)((char*)self + 0x4c)), 0, 0);
         *(byte*)((char*)self + 0x54) = 0;
     }
 }
@@ -3645,7 +3631,6 @@ typedef void* (__thiscall *TC_pii)(void*, int, int);
 extern "C" void* __cdecl GetCurrentGameMode();                 // 0x00b5b800
 extern "C" void* __cdecl MessageServer();                     // 0x0067dcc0
 extern "C" char  __cdecl FUN_00685520(int);                   // 0x00685520
-extern "C" void  __cdecl SPUIHelpers_EndModal(void*, void*, void*); // 0x00809c50
 extern "C" void* __cdecl spore_new(int, const char*, int, int, int, int); // 0x00f473a0
 extern "C" void  __cdecl spore_del(void*);                    // 0x00f47380
 extern "C" void* __cdecl Matrix33_Convert(void*, void*);      // 0x0041ded0
@@ -3714,15 +3699,15 @@ struct CamInfo {                       // 0x30 bytes: pos(3f) + quat(4f) + 4f + 
 // emit replacement tables; native table slots retain the destruction contract.
 struct EditorResDispatchHeader { void* vt0; int f4; void* vt8; };
 struct __declspec(novtable) EditorResCountPrefix {
-    virtual ~EditorResCountPrefix();
+    virtual void Destroy();        // slot 0, the deleting destructor
     int f4;
     EditorResCountPrefix() { f4 = 0; }
 };
 struct EditorResUnknownDispatch { void* vt; };
 struct __declspec(novtable) EditorResUnknownPrefix {
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-    virtual ~EditorResUnknownPrefix();
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Destroy();
     EditorResUnknownPrefix() { ((EditorResUnknownDispatch*)this)->vt = &VT_13eb938; }
 };
 
@@ -3733,7 +3718,7 @@ struct __declspec(novtable) EditorRes : EditorResCountPrefix, EditorResUnknownPr
     int   f30;                         // +0x30
     EditorRes* ctor();                 // 0x00ad7c30
     EditorRes(const EditorRes& src); // 0x00ad7ca0
-    virtual ~EditorRes();           // native cleanup through VT_145b2f8 slot 0
+    ~EditorRes() { if (fC) VFN(fC, 4, TC_v0)(fC); }
 };
 
 struct PtrField {
@@ -4073,7 +4058,7 @@ void Screen::init()
     }
     VFN(this->win[2], 0x7c, TC_ii)(this->win[2], 1, 0);
     if (this->flag54) {
-        SPUIHelpers_EndModal(this->win[14], 0, 0);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow *)this->win[14], 0, 0);
         this->flag54 = 0;
     }
 }
@@ -4189,12 +4174,6 @@ extern const char  DAT_0145b004[];   // "switchToExitState"
 void* EAAllocate(u32 size, const char* name, int a, int b, int file, int line); // 0x00f473a0
 void  operator delete(void* p);
 
-void* SP_MessageServer(void);     // 0x0067dcc0
-void* SP_App(void);               // 0x0067dd10
-void* SP_EffectsManager(void);    // 0x0067ddd0
-void* SP_MovieSystem(void);       // 0x0067cb10
-void* SP_BehaviorManager(void);   // 0x00b3d260
-void* GetTriggerMgr(void);        // 0x00b3d4d0
 void* EA_Audio_GetSystemAT(void); // 0x00a206f0
 
 bool  FUN_00685520(int a);                    // 0x00685520  world flag test
@@ -4202,12 +4181,8 @@ void  FUN_00b3f1b0(int n);                    // 0x00b3f1b0
 void  FUN_00ad8020(int n);                    // 0x00ad8020 rehash
 u32   FUN_00ad7200(const char* s);            // 0x00ad7200 type hash
 void* FUN_00ad81b0(void* a, void* b, void* c, void* d); // 0x00ad81b0 remove_copy_if
-u32   FUN_00932e80(const char* s, u32 hash, int b);     // 0x00932e80 FNV1_String8
 void* FUN_007e4190(void* args, void* msg, int b);       // 0x007e4190 cAppState::AddMessage
 
-void  SPUIHelpers_BeginModal(void* a, int b, int c);    // 0x008099a0
-void  SPUIHelpers_EndModal(void* a, int b, int c);      // 0x00809c50
-void  SP_cSPUISpace_KillSetiEffects(u32 id, u32 a);     // 0x00435ed0
 struct Subtitles { bool Set(const wchar_t* text, float a2, int a3, bool a4, float a5); };  // 0x00832d50
 
 struct CArgs {
@@ -4218,9 +4193,6 @@ struct CArgs {
 };
 struct AppState {
     void* AddMessage(void* ca, void* msg, int b);
-};
-struct SPUILayout {
-    char SetVisibility(char v);
 };
 struct Viewer {
     char Copy(void* src, char b, void* c);
@@ -4296,13 +4268,13 @@ void Self::FUN_00ad8b10(char a, char b)
     *(u32*)(s + 0x14c) = r;
 
     {
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         (*(VFnIII*)((char*)*(void**)ms + 0x14))(ms, (int)0xd33b6aa2, 0, 0);
     }
     s[0x2a] = 0;
 
     {
-        void* app = SP_App();
+        void* app = SP::App();
         *(u32*)(s + 0x158) = (*(VFnU*)((char*)*(void**)app + 0x38))(app);
     }
     void* o;
@@ -4349,11 +4321,11 @@ void Self::FUN_00ad8b10(char a, char b)
         s[0x3d] = 0;
         s[0x15e] = a;
         if (a != 0) {
-            SPUIHelpers_BeginModal(*(void**)(ui + 0x4c), 0, 0);
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(*(void**)(ui + 0x4c)), 0, 0);
             ui[0x54] = 1;
         } else {
             if (ui[0x54] != 0) {
-                SPUIHelpers_EndModal(*(void**)(ui + 0x4c), 0, 0);
+                SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(*(void**)(ui + 0x4c)), 0, 0);
                 ui[0x54] = 0;
             }
         }
@@ -4461,14 +4433,14 @@ void Self::FUN_00ad8b10(char a, char b)
     }
     {
         void* lay = *(void**)((char*)*(void**)(s + 0x44) + 0x10);
-        ((SPUILayout*)lay)->SetVisibility(1);
+        ((cSPUILayout*)lay)->SetVisibility(1);
     }
     {
-        void* app = SP_App();
+        void* app = SP::App();
         ((Viewer*)*(void**)(s + 0x40))->Copy((*(void*(__thiscall**)(void*))((char*)*(void**)app + 0x58))(app), 0, 0);
     }
     {
-        void* bm = SP_BehaviorManager();
+        void* bm = SP::BehaviorManager();
         (*(VFn0*)((char*)*(void**)bm + 0x28))(bm);
     }
     *(u32*)(s + 0x160) = 0;
@@ -4509,7 +4481,7 @@ void Self::FUN_00ad8f20(void* name)
 {
     void* self = this;
     char* s = (char*)self;
-    void* em = SP_EffectsManager();
+    void* em = SP::EffectsManager();
     if (em == 0) return;
 
     char* slot = s + 0x164;
@@ -4522,7 +4494,7 @@ void Self::FUN_00ad8f20(void* name)
     if (ok != 0) {
         void* eff = *(void**)slot;
         (*(void(__thiscall**)(void*, int))((char*)*(void**)eff + 8))(eff, 0);
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         (*(VFnIII*)((char*)*(void**)ms + 0x14))(ms, (int)0x5b07bda, 0, 0);
     }
 }
@@ -4539,17 +4511,17 @@ void Self::FUN_00ad8f90()
         s[0x3b] = 0;
         s[0x3c] = 0;
         if (s[0x15e] != 0) {
-            SPUIHelpers_BeginModal(*(void**)(ui + 0x4c), 0, 0);
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)(*(void**)(ui + 0x4c)), 0, 0);
             ui[0x54] = 1;
         } else {
             if (ui[0x54] != 0) {
-                SPUIHelpers_EndModal(*(void**)(ui + 0x4c), 0, 0);
+                SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(*(void**)(ui + 0x4c)), 0, 0);
                 ui[0x54] = 0;
             }
         }
         {
             void* lay = *(void**)((char*)*(void**)(s + 0x44) + 0x10);
-            ((SPUILayout*)lay)->SetVisibility(1);
+            ((cSPUILayout*)lay)->SetVisibility(1);
         }
     }
     {
@@ -4786,19 +4758,19 @@ char Self::FUN_00ad9520(int a, char* msg)
         if (id != 0x445c99d && id != 0x62ef353) return 0;
         if (*(int*)(msg + 8) == 0x287259f6) {
             void* au = EA_Audio_GetSystemAT();
-            SP_cSPUISpace_KillSetiEffects(0xdb42c11a,
+            RecordEvent2(0xdb42c11a,
                 au != 0 ? (*(VFnU*)((char*)*(void**)au + 0x20))(au) : 0);
-            void* ms = SP_MessageServer();
+            void* ms = SP::MessageServer();
             (*(VFnIII*)((char*)*(void**)ms + 0x14))(ms, 0x445f729, 0, 0);
         }
         return 1;
     }
     if (*(int*)(msg + 8) == 0x287259f6) {
-        void* t = GetTriggerMgr();
+        void* t = SP::TribeRelationshipManager();
         if (*(char*)((char*)t + 0x2b) == 0) {
-            void* t2 = GetTriggerMgr();
+            void* t2 = SP::TribeRelationshipManager();
             ((Self*)t2)->FUN_00ad8f90();
-            void* mv = SP_MovieSystem();
+            void* mv = SP::MovieSystem();
             (*(VFn0*)((char*)*(void**)mv + 0x24))(mv);
         }
     }
@@ -4846,7 +4818,7 @@ void Self::FUN_00ad97c0(CArgs* ca)
     msg->Release();
 }
 
-static inline u32 HashName(const char* name) { return FUN_00932e80(name, 0x811c9dc5, 1); }
+static inline u32 HashName(const char* name) { return EA::Hash::FNV1_String8(name, 0x811c9dc5, 1); }
 static inline const int& MinRef(const int& a, const int& b) { return b < a ? b : a; }
 // @ 0x00ad9860
 void Self::FUN_00ad9860(CArgs* ca)
@@ -4910,7 +4882,6 @@ public:
     bool HasFlag(const char* name);
 };
 
-extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);
 extern const float k_13eb1bc;
 
 extern "C" char g_13eb90c[];
@@ -4985,7 +4956,7 @@ void __fastcall FUN_00ada070(void* self, int, cArguments_s00ad9a30* args)
     if (m) m->AddRef();
     m->tag = 0x047b92d6;
     const char* s = av[0];
-    m->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+    m->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
 }
@@ -5055,7 +5026,7 @@ void __fastcall FUN_00ada3f0(void* self, int, cArguments_s00ad9a30* args)
     if (args->HasFlag("zoomToEnd")) z = 1;
     int h = 0;
     const char** a = args->OptionArguments("timelineEvent", 1);
-    if (a) { const char* s = a[0]; h = (int)FNV1_String8(s, 0x811c9dc5, 1); }
+    if (a) { const char* s = a[0]; h = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
     mRef->f08 = z;
     mRef->f10 = h;
     STATE(self)->AddMessage(args, mRef, 0);
@@ -5075,7 +5046,7 @@ void __fastcall FUN_00ada4b0(void* self, int, cArguments_s00ad9a30* args)
     int code = 0;
     if (args->HasFlag("screenEffect")) { se = code + 1; code = 0xdfe90cad; }
     const char** a = args->OptionArguments("effect", 1);
-    if (a) { const char* s = a[0]; se = 1; code = (int)FNV1_String8(s, 0x811c9dc5, 1); }
+    if (a) { const char* s = a[0]; se = 1; code = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
     mRef->f08 = pause;
     mRef->f10 = se;
     mRef->f18 = code;
@@ -5113,16 +5084,16 @@ void __fastcall FUN_00ada6d0(void* self, int, cArguments_s00ad9a30* args)
     switch (n) {
     case 1:
         s = av[0];
-        mRef->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        mRef->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
         s = av[0];
-        mRef->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        mRef->f10 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
         STATE(self)->AddMessage(args, mRef, 0);
         break;
     case 2:
         s = av[0];
-        mRef->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        mRef->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
         s = av[1];
-        mRef->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        mRef->f10 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
         STATE(self)->AddMessage(args, mRef, 0);
         break;
     }
@@ -5141,7 +5112,7 @@ void __fastcall FUN_00ada7e0(void* self, int, cArguments_s00ad9a30* args)
     m->tag = 0x0473eb91;
     const char** av = args->MainArguments(1);
     const char* s = av[0];
-    m->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+    m->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
 }
@@ -5154,7 +5125,7 @@ void __fastcall FUN_00ada880(void* self, int, cArguments_s00ad9a30* args)
     m->tag = 0x04740862;
     const char** av = args->MainArguments(2);
     const char* s = av[0];
-    m->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+    m->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
     *(float*)&m->f10 = PARSER(self)->ParseF(av[1]);
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
@@ -5249,7 +5220,7 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
 
     if (args->HasFlag("backToStart")) r->b44 = 1;
     const char** a;
-    if ((a = args->OptionArguments("target", 1))) { const char* s = a[0]; r->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1); }
+    if ((a = args->OptionArguments("target", 1))) { const char* s = a[0]; r->f10 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
     if ((a = args->OptionArguments("offset", 1))) r->f0c = PARSER(self)->ParseF(a[0]);
     if (args->HasFlag("noWait")) r->b3c = 0;
     if (args->HasFlag("follow")) r->b2c = 1;
@@ -5261,7 +5232,7 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
     if (args->HasFlag("useFootprint")) r->b2f = 1;
     if (args->HasFlag("useRadius")) r->b30 = 1;
     if (args->HasFlag("useHeight")) r->b31 = 1;
-    if ((a = args->OptionArguments("radiusTarget", 1))) { const char* s = a[0]; r->f34 = (int)FNV1_String8(s, 0x811c9dc5, 1); }
+    if ((a = args->OptionArguments("radiusTarget", 1))) { const char* s = a[0]; r->f34 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
     if ((a = args->OptionArguments("offset", 1))) r->f0c = PARSER(self)->ParseF(a[0]);
     if (args->HasFlag("snap")) r->b3d = 1;
     if (args->HasFlag("ease")) r->b3e = 1;
@@ -5309,15 +5280,7 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-class cArguments_s00adaad0 {
-public:
-    const char** MainArguments(int n);
-    const char** MainArguments(int* pCount, int min, int max);
-    const char** OptionArguments(const char* name, int n);
-    bool HasFlag(const char* name);
-};
 
-extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
 
 extern "C" char g_13eb90c[];
 extern "C" char g_13eb844[];
@@ -5346,7 +5309,7 @@ struct __declspec(novtable) Msg {
 
 struct cAppState {
     char pad[0xc];
-    void AddMessage(cArguments_s00adaad0* args, Msg* msg, char c);
+    void AddMessage(EA::ArgScript::cArguments* args, Msg* msg, char c);
 };
 static inline cAppState* STATE(void* self) { return *(cAppState**)((char*)self + 0xc); }
 
@@ -5478,27 +5441,27 @@ extern Mat3 g_167a5d8;
 extern Mat3 g_167a5b0;
 
 // @ 0x00adaad0
-void __fastcall FUN_00adaad0(void* self, int, cArguments_s00adaad0* args)
+void __fastcall FUN_00adaad0(void* self, int, EA::ArgScript::cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
     m->tag = 0x0476ad30;
-    const char** av = args->MainArguments(1);
+    const char** av = (const char **)(args->MainArguments(1));
     const char* s = av[0];
-    m->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+    m->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
 }
 
 // @ 0x00adac70
-void __fastcall FUN_00adac70(void* self, int, cArguments_s00adaad0* args)
+void __fastcall FUN_00adac70(void* self, int, EA::ArgScript::cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
     m->tag = 0x04cea5ff;
-    const char** av = args->MainArguments(2);
+    const char** av = (const char **)(args->MainArguments(2));
     const char* s = av[0];
-    m->f08 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+    m->f08 = (int)EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
     *(float*)&m->f10 = PARSER(self)->ParseF(av[1]);
     int flags = 0;
     if (args->OptionArguments("objects", 0))  flags = 1;
@@ -5762,7 +5725,7 @@ struct EStr16 {
 };
 
 // @ 0x00adb700
-void __fastcall FUN_00adb700(void* self, int, cArguments_s00adaad0* args)
+void __fastcall FUN_00adb700(void* self, int, EA::ArgScript::cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
@@ -5771,7 +5734,7 @@ void __fastcall FUN_00adb700(void* self, int, cArguments_s00adaad0* args)
     } else {
         m->tag = 0x04448b85;
         int n = 0;
-        const char** av = args->MainArguments(&n, 1, 2);
+        const char** av = (const char **)(args->MainArguments(&n, 1, 2));
         EStr8 t(av[0]);
         EStr16 w;
         FUN_0093c6d0(&w, &t);
@@ -5786,7 +5749,7 @@ void __fastcall FUN_00adb700(void* self, int, cArguments_s00adaad0* args)
 }
 
 // @ 0x00adb8d0
-void __fastcall FUN_00adb8d0(void* self, int, cArguments_s00adaad0* args)
+void __fastcall FUN_00adb8d0(void* self, int, EA::ArgScript::cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
@@ -5795,7 +5758,7 @@ void __fastcall FUN_00adb8d0(void* self, int, cArguments_s00adaad0* args)
     } else {
         m->tag = 0x0798207d;
         int n = 0;
-        const char** av = args->MainArguments(&n, 1, 2);
+        const char** av = (const char **)(args->MainArguments(&n, 1, 2));
         EStr8 t(av[0]);
         EStr16 w;
         FUN_0093c6d0(&w, &t);
@@ -5809,46 +5772,33 @@ void __fastcall FUN_00adb8d0(void* self, int, cArguments_s00adaad0* args)
     m->Release();
 }
 
+struct MsgRef {                    // EA::AutoRefCount<Msg>
+    Msg* mpObject;
+    MsgRef(Msg* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~MsgRef() { if (mpObject) mpObject->Release(); }
+    Msg* operator->() const { return mpObject; }
+};
+
 // @ 0x00adbaa0
-void __fastcall FUN_00adbaa0(void* self, int, cArguments_s00adaad0* args)
+void __fastcall FUN_00adbaa0(void* self, int, EA::ArgScript::cArguments* args)
 {
-    Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
-    if (m) m->AddRef();
+    MsgRef m(new ("Simulator", 0, 0, 0, 0) Msg());
     m->tag = 0x067a195b;
-    int n = 0;
-    const char** av = args->MainArguments(&n, 1, 2);
-    Str8 t;
-    t.b = 0; t.e = 0; t.c = 0;
-    const char* src = av[0];
-    unsigned int len = strlen(src);
-    char* p;
-    char* cap;
-    if (len + 1 > 1) {
-        p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
-        cap = p + len + 1;
-    } else {
-        p = g_1667bac;
-        cap = g_1667bac + 1;
-    }
-    t.b = p; t.e = p; t.c = cap;
-    FUN_011e0744(p, src, len);
-    t.e = p + len;
-    *t.e = 0;
-    Str16 w;
-    FUN_0093c6d0(&w, &t);
-    ResKey key;
-    key.f0 = -1; key.f4 = -1; key.f8 = -1;
-    if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
-    float duration = 2.0f;
-    const char** d = args->OptionArguments("duration", 1);
-    if (d) duration = PARSER(self)->ParseF(d[0]);
-    m->f08 = key.f8;
-    m->f10 = key.f0;
-    *(float*)&m->f18 = duration;
-    STATE(self)->AddMessage(args, m, 0);
-    if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
-    if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
-    m->Release();
+        int n = 0;
+        const char** av = (const char **)(args->MainArguments(&n, 1, 2));
+        EStr8 t(av[0]);
+        EStr16 w;
+        FUN_0093c6d0(&w, &t);
+        ResKey key;
+        key.f0 = -1; key.f4 = -1; key.f8 = -1;
+        if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
+        float duration = 2.0f;
+        const char** durationArgs = (const char **)(args->OptionArguments("duration", 1));
+        if (durationArgs) duration = PARSER(self)->ParseF(durationArgs[0]);
+        m->f08 = key.f8;
+        m->f10 = key.f0;
+        *(volatile float*)&m->f18 = duration;
+        STATE(self)->AddMessage(args, m.mpObject, 0);
 }
 } // namespace s00adaad0
 
@@ -6472,7 +6422,8 @@ void AutoRefVec::DoInsertValue(CountedObj** pos, CountedObj** value)
             v->mRef.AddRef();
     }
     int tail = (int)((char*)mpEnd - (char*)pos);
-    CountedObj** newEnd = (CountedObj**)memcpy(newPos + 1, pos, tail) + (tail >> 2);
+    ++newPos;
+    CountedObj** newEnd = (CountedObj**)memcpy(newPos, pos, tail) + (tail >> 2);
     if (mpBegin && ((unsigned*)mpBegin)[-1])
         operator_delete(mpBegin);
     mpEnd = newEnd;
@@ -6517,7 +6468,6 @@ extern "C" char g_13eb90c[], g_13eb844[];
 extern "C" char g_13ec47c[];                                 // 0x013ec47c
 extern "C" char g_13f09b4[];                               // 0x013f09b4 "Simulator"
 
-void __cdecl SetMessageString8(void* msg, int index, const char* text);  // 0x00618bd0
 
 // ---------------------------------------------------------------- argument parser
 namespace EA { namespace ArgScript {
@@ -6775,8 +6725,8 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments_s00adccb0* args)
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x0440377c;
-    SetMessageString8(msg, 0, av[0]);
-    SetMessageString8(msg, 1, av[1]);
+    SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, 0, av[0]);
+    SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, 1, av[1]);
 
     EditorRes* res = new (g_13f09b4, 0, 0, 0, 0) EditorRes();
     if (res)
@@ -6834,9 +6784,9 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments_s00adccb0* args)
 
     opt = args->OptionArguments("target", 1);
     if (opt)
-        SetMessageString8(msg, 3, opt[0]);
+        SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, 3, opt[0]);
     else
-        SetMessageString8(msg, 3, g_13ec47c);
+        SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, 3, g_13ec47c);
 
     m_appState->AddMessage(args, msg, 0);
     attachment->Release();
@@ -6853,7 +6803,7 @@ void SimCommand::ExecSoftFlag(EA::ArgScript::cArguments_s00adccb0* args)
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x0449c44e;
-    SetMessageString8(msg, 0, av[0]);
+    SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, 0, av[0]);
 
     msg->m_arg1a = args->HasFlag("soft") ? 1 : 0;
 
@@ -6871,7 +6821,7 @@ void SimCommand::ExecPlain(EA::ArgScript::cArguments_s00adccb0* args)
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x04485c77;
-    SetMessageString8(msg, 0, av[0]);
+    SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, 0, av[0]);
 
     m_appState->AddMessage(args, msg, 0);
     msg->Release();
@@ -6890,7 +6840,7 @@ void SimCommand::ExecList(EA::ArgScript::cArguments_s00adccb0* args)
     msg->m_tag = 0x0750d599;
 
     for (int i = 0; i < count; ++i)
-        SetMessageString8(msg, i, av[i]);
+        SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)msg, i, av[i]);
 
     m_appState->AddMessage(args, msg, 0);
     msg->Release();
@@ -7288,47 +7238,70 @@ extern "C" void __fastcall FUN_00addb50(char* self, int edx_unused)
 // ================================================================================
 // 0x00addc60 -- erase every element for which the predicate is true
 // ================================================================================
-// @ 0x00addc60
-void __fastcall FUN_00addc60(void* self, int /*edx*/)
-{
-    char* s = (char*)self;
-    HTbl* h = (HTbl*)(s + 0xd0);
-    unsigned int* bucket = *(unsigned int**)(s + 0xd4);
-    unsigned int node = *bucket;
-    if (node == 0) {
-        bucket = bucket + 1;
-        node = *bucket;
-        while (node == 0) {
-            bucket = bucket + 1;
-            node = *bucket;
-        }
+struct ResourceRef_s00addc60 {                             // counted resource an editor effect holds
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Reserved2();
+    virtual void Reserved3();
+    virtual bool IsRunning();                              // vtable +0x10
+};
+struct EffectNode_s00addc60 {                              // 0x3c bytes
+    unsigned int          mKey;                            // +0x00
+    s00ad79d0::EditorRes  mValue;                          // +0x04
+    EffectNode_s00addc60* mpNext;                          // +0x38
+};
+// eastl::hashtable iterator
+struct EffectIter_s00addc60 {
+    EffectNode_s00addc60*  mpNode;
+    EffectNode_s00addc60** mpBucket;
+    EffectIter_s00addc60(EffectNode_s00addc60* node, EffectNode_s00addc60** bucket) : mpNode(node), mpBucket(bucket) {}
+    EffectIter_s00addc60(EffectNode_s00addc60** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
     }
-    if (node == h->arr[h->count])
-        return;
-    do {
-        EditorRes ed;
-        ed.copyCtor((EditorRes*)(node + 4));
-        void* rc = ed.fC;
-        if (rc != 0 && VFN(rc, 0x10, TC_c0)(rc)) {
-            // still valid: keep it and move on
-            node = *(unsigned int*)(node + 0x38);
-            while (node == 0) {
-                unsigned int* np = bucket + 1;
-                bucket = bucket + 1;
-                node = *np;
-            }
-        } else {
-            Iter pos;
-            pos.node = (void*)node;
-            pos.bucket = bucket;
-            Iter out;
-            h->eraseA(&out, pos);
-            node = (unsigned int)out.node;
-            bucket = (unsigned int*)out.bucket;
-        }
-        if (rc != 0)
-            VFN(rc, 4, TC_v0)(rc);
-    } while (node != h->arr[h->count]);
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    EffectIter_s00addc60(const EffectIter_s00addc60& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+};
+struct EffectMap_s00addc60 {
+    char                   mAllocator;                     // +0x00
+    EffectNode_s00addc60** mpBucketArray;                  // +0x04
+    unsigned int           mnBucketCount;                  // +0x08
+    unsigned int           mnElementCount;                 // +0x0c
+    EffectIter_s00addc60 begin()
+    {
+        EffectIter_s00addc60 it(mpBucketArray);
+        if (!it.mpNode)
+            it.IncrementBucket();
+        return it;
+    }
+    EffectIter_s00addc60 end() { return EffectIter_s00addc60(mpBucketArray + mnBucketCount); }
+    EffectIter_s00addc60 FUN_00adc9f0(EffectIter_s00addc60 position);   // 0x00adc9f0 erase
+};
+inline bool operator!=(const EffectIter_s00addc60& a, const EffectIter_s00addc60& b) { return a.mpNode != b.mpNode; }
+struct EffectOwner_s00addc60 {
+    char                pad00[0xd0];
+    EffectMap_s00addc60 mEffects;                          // +0xd0
+};
+
+// @ 0x00addc60  ?FUN_00addc60@s00addb50@@YIXPAUEffectOwner_s00addc60@1@H@Z
+void __fastcall FUN_00addc60(EffectOwner_s00addc60* self, int /*edx*/)
+{
+    for (EffectIter_s00addc60 it = self->mEffects.begin(); it != self->mEffects.end();) {
+        s00ad79d0::EditorRes effect(it.mpNode->mValue);
+        if (effect.fC && ((ResourceRef_s00addc60*)effect.fC)->IsRunning())
+            it.Increment();
+        else
+            it = self->mEffects.FUN_00adc9f0(it);
+    }
 }
 
 // ================================================================================
@@ -8407,22 +8380,12 @@ extern "C" char  S_switchExit[];  // 0x0145b004  "switchToExitState"
 extern "C" int*  g_pModeFlags;    // 0x016f6ee0
 
 // ------------------------------------------------------------- cdecl callees
-extern "C" void* __cdecl SP_MessageServer();      // 0x0067dcc0
-extern "C" void* __cdecl SP_App();                // 0x0067dd10
-extern "C" void* __cdecl SP_EffectsManager();     // 0x0067ddd0
-extern "C" void* __cdecl SP_EventLog();           // 0x00b3d3e0
-extern "C" void* __cdecl SP_GameInputManager();   // 0x00b3d250
-extern "C" void* __cdecl SP_BehaviorManager();    // 0x00b3d260
-extern "C" void* __cdecl SP_GameTimeManager();    // 0x00b3d380
 extern "C" void* __cdecl SP_NounManager();        // 0x00b3d300
-extern "C" void* __cdecl FUN_00b3d310();          // 0x00b3d310
 extern "C" void* __cdecl FUN_00b3d240();          // 0x00b3d240
-extern "C" void* __cdecl FUN_00b3d280();          // 0x00b3d280
 extern "C" void* __cdecl FUN_00b3d230(void*);     // 0x00b3d230
 extern "C" void* __cdecl EA_Audio_GetSystemAT();  // 0x00a206f0
 extern "C" void* __cdecl EA_UTFWin_GetManager();  // 0x00957f30
 extern "C" void* __cdecl FUN_00c83c90(void*, void*, void*); // 0x00c83c90
-extern "C" void  __cdecl SPUIHelpers_EndModal(void*, void*, void*); // 0x00809c50
 extern "C" void  __cdecl FUN_00d2ca90(void*);     // 0x00d2ca90
 extern "C" void* __cdecl FUN_00b3d3c0();         // 0x00b3d3c0  returns the camera manager singleton
 extern "C" void  __cdecl eastl_vec_insert(void*, void*, int);     // 0x011e0744
@@ -8569,7 +8532,7 @@ void Sim::reset()
     }
 
     if (*(int*)(raw + 0x160) != 0) {
-        Ops* gt = (Ops*)SP_GameTimeManager();
+        Ops* gt = (Ops*)SP::GameTimeManager();
         if (*(int*)(raw + 0x160) == 2)
             gt->decPauseGate(0x600c4ae);
         else
@@ -8579,14 +8542,14 @@ void Sim::reset()
     }
 
     {
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         VFN(ms, 0x14, TC_iii)(ms, 0x533b6aa4, 0, 0);
     }
 
     {
         void* scr = *(void**)(raw + 0x44);
         if (*(u8*)((char*)scr + 0x54) != 0) {
-            SPUIHelpers_EndModal(*(void**)((char*)scr + 0x4c), 0, 0);
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(*(void**)((char*)scr + 0x4c)), 0, 0);
             *(u8*)((char*)scr + 0x54) = 0;
         }
     }
@@ -8667,22 +8630,22 @@ void Sim::reset()
     ((Ops*)this)->opDE00(*(int*)(raw + 0x148));
 
     if (*(u8*)(raw + 0x2a) != 0) {
-        void* app = SP_App();
+        void* app = SP::App();
         if (*(int*)(raw + 0x158) == VFN(app, 0x38, TC_i0)(app)) {
             void* o = *(void**)(raw + 0x168);
             *(u8*)((char*)o + 0x10b) = 1;
             VFN(o, 0x58, TC_p0)(o);
             if (*(u8*)(raw + 0x171) != 0) {
-                void* app2 = SP_App();
+                void* app2 = SP::App();
                 void* r = VFN(app2, 0x58, TC_p0)(app2);
                 ((Ops*)*(void**)(raw + 0x40))->copyViewer(r, 0, 0);
             }
-            void* app3 = SP_App();
+            void* app3 = SP::App();
             void* r2 = VFN(app3, 0x58, TC_p0)(app3);
             ((Ops*)r2)->copyViewer(*(void**)(raw + 0x40), 0, 0);
             void* q = FUN_00b3d230(*(void**)(raw + 0x144));
             ((Ops*)q)->op5CDE0();
-            void* cam = FUN_00b3d280();
+            void* cam = SP::ActiveGameCamera();
             if (cam) ((Ops*)cam)->op0F6F0();
         }
     }
@@ -8690,7 +8653,7 @@ void Sim::reset()
     {
         u32 u = *(u8*)(raw + 0x170);
         *(u8*)(raw + 0x171) = 0;
-        void* el = SP_EventLog();
+        void* el = SP::EventLog();
         ((Ops*)el)->setVisible((int)u);
     }
     *(int*)(raw + 0x2c) = 0;
@@ -8703,7 +8666,7 @@ void Sim::reset()
         VFN(o, 0x28, TC_i1)(o, *(int*)(raw + 0x14c));
     }
     {
-        void* bm = SP_BehaviorManager();
+        void* bm = SP::BehaviorManager();
         VFN(bm, 0x2c, TC_v0)(bm);
     }
     {
@@ -8729,7 +8692,7 @@ void Sim::reset()
         *(int*)(raw + 0x1b0) += (((int)end - (int)begin) >> 2) * -4;
     }
     {
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         VFN(ms, 0x14, TC_iii)(ms, 0x604c6f4, 0, 0);
     }
 }
@@ -8774,7 +8737,7 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
         *(int*)(raw + 0x184) += ((end - begin) >> 2) * -4;
     }
     {
-        void* em = SP_EffectsManager();
+        void* em = SP::EffectsManager();
         VFN(em, 0x98, TC_ii)(em, 6, 1);
     }
     *g_pModeFlags |= 4;
@@ -8792,8 +8755,8 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
     }
     ((Ops*)(raw + 0x1ac))->vecEraseAuto(*(void**)(raw + 0x1ac), *(void**)(raw + 0x1b0));
 
-    *(u8*)(raw + 0x170) = (u8)((Ops*)SP_EventLog())->op5C0DD0();
-    ((Ops*)SP_EventLog())->setVisible(0);
+    *(u8*)(raw + 0x170) = (u8)((Ops*)SP::EventLog())->op5C0DD0();
+    ((Ops*)SP::EventLog())->setVisible(0);
     if (FUN_00b7c780())
         FUN_00b7c810(1);
 
@@ -8810,7 +8773,7 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
         }
     }
     {
-        void* gim = SP_GameInputManager();
+        void* gim = SP::GameInputManager();
         ++*(int*)((char*)gim + 0x110);
     }
     *(u8*)(raw + 0x171) = 0;
@@ -8826,12 +8789,12 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
         msg.f08 = 0;
         msg.f10 = 0;
         msg.f18 = 0;
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         VFN(ms, 0x14, TC_iiiv)(ms, 0x46ac0ac, &msg, 0);
         msg.Destruct();
     }
     {
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         VFN(ms, 0x14, TC_iii)(ms, 0x604c6e0, 0, 0);
     }
     return mode;
@@ -8845,10 +8808,10 @@ void Sim::resetAll()
         return;
     reset();
     {
-        void* em = SP_EffectsManager();
+        void* em = SP::EffectsManager();
         VFN(em, 0x98, TC_ii)(em, 6, 0);
         *g_pModeFlags &= ~4;
-        void* gim = SP_GameInputManager();
+        void* gim = SP::GameInputManager();
         --*(int*)((char*)gim + 0x110);
     }
     {
@@ -8860,7 +8823,7 @@ void Sim::resetAll()
         msg.f38 = 0;
         msg.f08 = *(int*)(raw + 0x148);
         *(int*)(raw + 0x148) = 0;
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         VFN(ms, 0x14, TC_iiiv)(ms, 0x44f1189, &msg, 0);
         msg.Destruct();
     }

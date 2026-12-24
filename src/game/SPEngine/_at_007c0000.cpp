@@ -6,6 +6,9 @@
 #include <stdio.h>
 #include <new>
 #include <intrin.h>
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 #pragma intrinsic(_ReadWriteBarrier)
 
 typedef unsigned char u8;
@@ -99,12 +102,17 @@ void ResolveOneToObject(void* obj, int unused, ResMgr1* mgr) {
 
 // @ 0x007c5520
 int ResolveAllOne(void* obj, ResMgr1* mgr) {
-    int* p = (int*)((char*)obj + 0x3c);
-    if (*p == -1) {
-        *p = 0;
-        return 1;
+    struct Obj3c { char pad[0x3c]; int mId; };
+    Obj3c* o = (Obj3c*)obj;
+    int id = o->mId;
+    int result;
+    if (id == -1) {
+        result = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result = inner->m_arena->IdToObject(id);
     }
-    *p = mgr->m_inner->m_arena->IdToObject(*p);
+    o->mId = result;
     return 1;
 }
 
@@ -565,7 +573,7 @@ bool cRandom::Reset()
 }
 
 // ---- config manager startup (0x007cd960) ----
-namespace EA { namespace Messaging { void* __cdecl GetServer(); } }   // 0x00883860
+namespace EA { namespace Messaging {  } }   // 0x00883860
 
 struct cConfigManagerS {
     void Unnamed960();
@@ -643,7 +651,6 @@ struct IMessagingServer {
     virtual void s8(); virtual void s9(); virtual void s10();
     virtual void Unregister(void* obj, int id, int code);   // 0x2c
 };
-extern "C" IMessagingServer* GetServer();  // 0x00883860
 
 struct PaintSystemBase {
     virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
@@ -669,7 +676,7 @@ struct DerivedPaint : PaintSystemBase {
 DerivedPaint::~DerivedPaint()
 {
     if (mb4) {
-        GetServer()->Unregister(this, m1c, 0xffffd8f1);
+        EA::Messaging::GetServer()->RemoveHandler((EA::Messaging::IHandler *)this, m1c, 0xffffd8f1);
         m1c = 0;
         mb4 = false;
     }

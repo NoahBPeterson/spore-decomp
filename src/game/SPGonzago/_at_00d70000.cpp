@@ -16,6 +16,9 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/LayoutTables.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "SP/StimulusUtil.h"
+#include "SP/GlobalProperty.h"
 struct cAgentOrder;
 struct Tribe_s00c8_e6b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
     void Func_c8e6b0();  // 0x00c8e6b0
@@ -98,7 +101,6 @@ struct Combatant {
 };
 }
 namespace SP {
-struct Stimulus { uint32_t m00, m04, m08; int m0c; };  // +0x0c = handle
 }
 namespace SP {
 struct BehaviorStimuli {
@@ -181,7 +183,7 @@ namespace SP {
 struct LayoutMgr { bool LookupA(); };                 // 0x00af0af0 (thiscall, no stack args)
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
+cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(cStimulusContext* stim);           // 0x00d99980
 }
 namespace SP {
 extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p) throw(...);                           // 0x00d99500
@@ -586,7 +588,7 @@ void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int*
 // @ 0x00d703a0
 bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
+    cStimulusContext* stim = ((cStimulusContext*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
     if (stim) {
         SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
         SP::cSPCreatureBase_s00d7_0080* c = SP::BuildingTarget(a);
@@ -679,10 +681,7 @@ public:
     void PlayAnimationWithTarget(uint32_t id, Loco_s00d709c0* l, int a, int b);   // 0x00c14940 (ret 16)
 };
 
-struct RandomLCG_s00d709c0 {
-    uint32_t RandomUint32Uniform(uint32_t n);     // 0x00a68fb0
-};
-extern RandomLCG_s00d709c0 sMathRandom;                     // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom;                     // 0x01601760
 extern float g_1687a0c;                           // 0x01687a0c
 
 // @ 0x00d709c0
@@ -734,10 +733,9 @@ struct cRefPtr_s00d716e0 {
         return *this;
     }
 };
-struct cOrder_s00d716e0 { u32 m0; };
-struct cOrderQueue_s00d716e0 { cOrder_s00d716e0* Play(u32 mask, u32 flags); };   // 0x00bc96a0
+struct cOrderQueue_s00d716e0 { cStimulusContext* Play(u32 mask, u32 flags); };   // 0x00bc96a0
 struct cQueueOwner_s00d716e0 { char pad[8]; cOrderQueue_s00d716e0 mQueue; };
-cStimulus_s00d716e0* Find(cOrder_s00d716e0* o, u32 id);                         // 0x00d998d0
+cStimulus_s00d716e0* Find(cStimulusContext* o, u32 id);                         // 0x00d998d0
 struct cCreature_s00d716e0 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
@@ -765,7 +763,7 @@ bool FUN_00d716e0(cCreature_s00d716e0* self, int, int, int, int, cOut_s00d716e0*
     out->m0 = 0;
     out->m4 = 0.0f;
     out->mc = 0;
-    cOrder_s00d716e0* ord = self->mpQueueOwner->mQueue.Play(0x80, 0);
+    cStimulusContext* ord = self->mpQueueOwner->mQueue.Play(0x80, 0);
     if (ord) {
         cStimulus_s00d716e0* s = Find(ord, 0x02a0349a);
         if (s) {
@@ -791,9 +789,7 @@ bool FUN_00d716e0(cCreature_s00d716e0* self, int, int, int, int, cOut_s00d716e0*
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
 #pragma intrinsic(memcpy)
 
-struct cStimulusContext_s00d71dd0;
 struct Stimulus_s00d71dd0;
-int QueryStimulus(cStimulusContext_s00d71dd0* pContext, unsigned int nStimulusID);  // 0x00d998d0
 
 class Stimuli_s00d71dd0 {
 public:
@@ -868,7 +864,7 @@ void DropBehaviorTarget(cTargetingCreature_s00d71dd0* self, int unusedA, int unu
     Stimulus_s00d71dd0* s = (Stimulus_s00d71dd0*)self->mpBehaviorTreeData->mStimuli.Find(0x80, 0);
     if (s) {
         Target_s00d71dd0* target = ctx->mpTarget;
-        if (target == (Target_s00d71dd0*)QueryStimulus((cStimulusContext_s00d71dd0*)s, 0x2a0349a))
+        if (target == (Target_s00d71dd0*)QueryStimulus((cStimulusContext*)s, 0x2a0349a))
             self->mpBehaviorTreeData->mStimuli.ClearStimulus(s);
     }
     TargetFocus_s00d71dd0* focus = ctx->mpTarget;
@@ -1136,7 +1132,6 @@ struct GameView {
 GameView* GetGameView();                                            // 0x00b3d310
 float __cdecl GetSetting(int nSettings, unsigned nId, float fDefault);  // 0x004e1c70
 void __cdecl PlayEffect(Creature* pCreature, int nEffect);          // 0x00da6270
-void __cdecl SetAudioParameter(unsigned nId, float f);              // 0x005ca880
 extern int gnSettings;                                              // 0x0158128c
 struct StateInfo {
     int         mnType;
@@ -1167,8 +1162,8 @@ void __cdecl ExitState(Creature* pCreature, int, int, int, int, StateInfo* pInfo
     GetGameView()->Remove(&pCreature->mpSpatialC0);
     Body* const pBody = pCreature->GetTribe()->GetBody();
     if (pBody->GetSpatial()->IsValid() && pBody->mbActive) {
-        SetAudioParameter(0xd2481ee0, 1.0f);
-        SetAudioParameter(0xa19ac4d8, 0.0f);
+        SetGlobalProperty(0xd2481ee0, 1.0f);
+        SetGlobalProperty(0xa19ac4d8, 0.0f);
     }
     pBody->mbActive = false;
     pCreature->PlayVoice(0x9005e011, 0);

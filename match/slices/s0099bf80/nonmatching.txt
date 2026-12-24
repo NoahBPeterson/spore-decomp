@@ -1,4 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0099cae0  81   normalize to out: x87 sum region now byte-identical (sequential double partial sums t0..t3 keep the w^2+x^2+y^2+z^2 order; a flat chain was reassociated); remaining diff is the SSE tail register allocation; difftest PASS
-0099cba0  158  quaternion dot-sign add/sub: SSE scheduling differs
-0099ce40  190  unitize packed: x87 sum and schedule differ; difftest PASS after fixing the source Flags comment (lacked /fp:fast, so the checker built without it: sqrt became a _CIsqrt call and SSE/x87 rounding differed)

@@ -695,21 +695,24 @@ void outlet_free(t_outlet* x)
 namespace EA { namespace Audio { namespace Eapd {
 t_outconnect* obj_connect(t_object* source, int outno, t_object* sink, int inno)
 {
-    t_inlet* i;
     t_outlet* o;
+    t_inlet* i;
     t_pd* to;
     t_outconnect *oc, *oc2;
+
     for (o = source->te_outlet; o && outno; o = o->o_next, outno--)
         ;
     if (!o)
         return 0;
+
+    // inlet 0 of a class with a first inlet is the object itself
     do {
         if (sink->g_pd->c_firstin) {
-            if (!inno) {        // the object itself is its first inlet
-                to = (t_pd*)&sink->g_pd;
+            if (!inno) {
+                to = (t_pd*)sink;
                 break;
-            } else
-                inno--;
+            }
+            inno--;
         }
         for (i = sink->te_inlet; i && inno; i = i->i_next, inno--)
             ;
@@ -717,16 +720,17 @@ t_outconnect* obj_connect(t_object* source, int outno, t_object* sink, int inno)
             return 0;
         to = (t_pd*)i;
     } while (0);
+
     oc = (t_outconnect*)getbytes(sizeof(*oc), "EAPd/t_outconnect");
     oc->oc_next = 0;
     oc->oc_to = to;
-    // add it at the end of the list
-    if ((oc2 = o->o_connections)) {
+    if ((oc2 = o->o_connections) != 0) {      // append at the end of the list
         while (oc2->oc_next)
             oc2 = oc2->oc_next;
         oc2->oc_next = oc;
-    } else
+    } else {
         o->o_connections = oc;
+    }
     return oc;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -735,52 +739,46 @@ t_outconnect* obj_connect(t_object* source, int outno, t_object* sink, int inno)
 namespace EA { namespace Audio { namespace Eapd {
 void obj_disconnect(t_object* source, int outno, t_object* sink, int inno)
 {
-    t_outlet* o = source->te_outlet;
+    t_outlet* o;
     t_inlet* i;
+    t_pd* to;
+    t_outconnect *oc, *oc2;
 
-    while (o) {
-        if (outno == 0)
-            break;
+    // As in Pure Data at the time: the null check sits inside the loop, so an outlet number past the end is not caught.
+    for (o = source->te_outlet; o && outno; o = o->o_next, outno--)
         if (!o)
             return;
-        o = o->o_next;
-        outno--;
-    }
-    if (sink->g_pd->c_firstin && !inno) {
-        i = (t_inlet*)sink;
-    } else {
-        if (sink->g_pd->c_firstin)
-            inno--;
-        i = sink->te_inlet;
-        if (!i)
-            return;
-        while (i && inno) {
-            i = i->i_next;
-            inno--;
-        }
-        if (!i)
-            return;
-    }
-    {
-        t_outconnect* oc = o->o_connections;
-        t_outconnect* oc2;
-        if (!oc)
-            return;
-        oc2 = oc->oc_next;
-        if (oc->oc_to == (t_pd*)i) {
-            o->o_connections = oc2;
-            EA::Audio::Eapd::freebytes(oc, 8);
-            return;
-        }
-        while (oc2) {
-            if (oc2->oc_to == (t_pd*)i) {
-                oc->oc_next = oc2->oc_next;
-                EA::Audio::Eapd::freebytes(oc2, 8);
-                return;
+
+    // inlet 0 of a class with a first inlet is the object itself
+    do {
+        if (sink->g_pd->c_firstin) {
+            if (!inno) {
+                to = (t_pd*)sink;
+                break;
             }
-            oc = oc2;
-            oc2 = oc2->oc_next;
+            inno--;
         }
+        for (i = sink->te_inlet; i && inno; i = i->i_next, inno--)
+            ;
+        if (!i)
+            return;
+        to = (t_pd*)i;
+    } while (0);
+
+    if ((oc = o->o_connections) == 0)
+        return;
+    if (oc->oc_to == to) {
+        o->o_connections = oc->oc_next;
+        EA::Audio::Eapd::freebytes(oc, sizeof(*oc));
+        return;
+    }
+    while ((oc2 = oc->oc_next) != 0) {
+        if (oc2->oc_to == to) {
+            oc->oc_next = oc2->oc_next;
+            EA::Audio::Eapd::freebytes(oc2, sizeof(*oc2));
+            return;
+        }
+        oc = oc2;
     }
 }
 }}}  // namespace EA::Audio::Eapd

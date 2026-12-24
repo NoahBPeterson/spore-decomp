@@ -410,20 +410,53 @@ float cMapInfo::SampleBilinear(const float* p)
     return (top + (bot - top) * fy) * (1.0f / 255.0f);
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x00a75d00  cMapInfo::NormalizeVec
-// ---------------------------------------------------------------------------
-void cMapInfo::NormalizeVec(float* out, uint32_t a)
+struct Vec3_s00a7_5d00 {
+    float x, y, z;
+    Vec3_s00a7_5d00() {}
+    Vec3_s00a7_5d00(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00a7_5d00 operator*(float s) const { return Vec3_s00a7_5d00(x * s, y * s, z * s); }
+};
+static inline void NormalizeIn_s00a7_5d00(Vec3_s00a7_5d00& v)
 {
-    float v[4];
-    ((void (__thiscall*)(cMapInfo*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, v, a);
-    float x = v[0] * 2.0f - 1.0f;
-    float y = v[1] * 2.0f - 1.0f;
-    float z = v[2] * 2.0f - 1.0f;
-    float len = 1.0f / sqrtf(x * x + y * y + z * z + 1e-9f);
-    out[0] = v[3] * x * len;
-    out[1] = v[3] * y * len;
-    out[2] = v[3] * z * len;
+    float square = v.z * v.z;
+    square += v.x * v.x;
+    square += v.y * v.y;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+struct MapInfo_s00a7_5d00 {
+    Vec3_s00a7_5d00 NormalizeVec(uint32_t position);
+};
+struct Color_s00a7_5d00 {
+    float r, g, b, a;
+};
+struct Map_s00a7_5d00 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual Color_s00a7_5d00 GetColor(uint32_t position) = 0;   // +0x2c
+};
+
+// @ 0x00a75d00
+Vec3_s00a7_5d00 MapInfo_s00a7_5d00::NormalizeVec(uint32_t position)
+{
+    const Color_s00a7_5d00 color = ((Map_s00a7_5d00*)this)->GetColor(position);
+    Vec3_s00a7_5d00 direction;
+    direction.x = color.r * 2.0f - 1.0f;
+    direction.y = color.g * 2.0f - 1.0f;
+    direction.z = color.b * 2.0f - 1.0f;
+    NormalizeIn_s00a7_5d00(direction);
+    return direction * color.a;
 }
 
 // ---------------------------------------------------------------------------

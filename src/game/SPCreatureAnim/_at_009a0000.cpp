@@ -1309,6 +1309,7 @@ bool __stdcall FUN_009a9bc0(unsigned* a, unsigned* b) {
 // ===========================================================================
 #pragma inline_depth(8)
 #include <string.h>
+#include "sse_helpers.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -1807,12 +1808,12 @@ void __cdecl F9aa3a0(Obj* o, void* p2, Baked* b, uint32_t n);  // 0x009AA3A0
 // @ 0x009AAAB0
 void __cdecl BuildBaked(Obj* o, void* p2, Baked* b, float t, float rate)
 {
-    t = t * rate + 1.5f;
-    int n = (int)t;
+    int n = SseTruncToInt(t * rate + 1.5f);
     F9a9c00(o, p2, 0.0f);
+    int count;
     uint32_t bits[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    CollectBits(o, (int*)&t, bits);
-    b->Create(n, *(int*)&t, bits, rate);
+    CollectBits(o, &count, bits);
+    b->Create(n, count, bits, rate);
     b->F9ae350(0, 0.0f, o, p2);
     if (b->d && b->d->count > 1)
         F9aa3a0(o, p2, b, b->d->count - 1);
@@ -2423,23 +2424,18 @@ struct baked_animation_s009ac530 {
 }  // namespace nSPCreatureAnim
 using namespace nSPCreatureAnim;
 
-inline uint8_t PackByte(float f) { return (uint8_t)(int)f; }
+__forceinline uint8_t PackByte(float f) { return (uint8_t)SseTruncToInt(f); }
 
 // @ 0x009AC530
 void __cdecl PackSignedNormal(const float* v, uint8_t* out) {
-    if (v[3] >= gAnimZero) {
-        float one = gAnimOne;
-        float half = gAnimHalf;
-        float scale = gAnim254;
-        out[0] = PackByte(((v[0] + one) * half) * scale);
-        out[1] = PackByte(((v[1] + one) * half) * scale);
-        out[2] = PackByte(((v[2] + one) * half) * scale);
+    if (v[3] >= 0.0f) {
+        out[0] = PackByte(((v[0] + 1.0f) * 0.5f) * 254.0f);
+        out[1] = PackByte(((v[1] + 1.0f) * 0.5f) * 254.0f);
+        out[2] = PackByte(((v[2] + 1.0f) * 0.5f) * 254.0f);
     } else {
-        float half = gAnimHalf;
-        float scale = gAnim254;
-        out[0] = PackByte((half - v[0] * half) * scale);
-        out[1] = PackByte((half - v[1] * half) * scale);
-        out[2] = PackByte((half - v[2] * half) * scale);
+        out[0] = PackByte((0.5f - v[0] * 0.5f) * 254.0f);
+        out[1] = PackByte((0.5f - v[1] * 0.5f) * 254.0f);
+        out[2] = PackByte((0.5f - v[2] * 0.5f) * 254.0f);
     }
 }
 

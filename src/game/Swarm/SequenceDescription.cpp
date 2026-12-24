@@ -6,6 +6,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -16,12 +18,10 @@ struct cEffectsParserAnon {
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
 typedef void  (__thiscall *FnVI)(void*, int);
-extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 // ---- items of slice s00f94660 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 
 inline void* operator new(unsigned int, void* place) { return place; }
@@ -99,7 +99,7 @@ void SequenceCommand_00f94df0::Execute(EA::ArgScript::cArguments* arguments)
     SequencePtr_00f94df0 sequence(new (operator new[](0x18, "Swarm", 0, 0, 0, 0)) Sequence_00f94df0);
     String_00f94df0 name;
         name.sprintf(L"%hs", names[0]);
-        FUN_0068d840(&sequence->mKey, (const wchar16*)name.mpBegin, 0, 0);
+        SPKeyFromNameW((EA::ResourceMan::Key *)&sequence->mKey, (const wchar_t *)((const wchar16*)name.mpBegin), 0, 0);
         if (arguments->HasFlag("loop"))
             sequence->mFlags |= 1;
         if (arguments->HasFlag("noOverlap"))

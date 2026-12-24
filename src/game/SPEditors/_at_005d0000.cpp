@@ -10,6 +10,7 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/EditorBaseHelpers.h"
+#include "SP/cTelemetryItem.h"
 void operator delete[](void*);  // 0x00f47380
 
 // ---- 2D geometry helpers ---------------------------------------------------
@@ -541,7 +542,6 @@ namespace port_005dae60 {
 void* __cdecl FUN_0067de90();                 // global getter
 struct Handler7ebce0 { void f(int); };        // 0x7ebce0
 struct Handler7ec160 { void* f(int, int); };  // 0x7ec160
-struct Handler7eb820 { void f(int); };        // 0x7eb820
 
 struct Editor {
     void* FUN_005dbb60(int p2);
@@ -560,7 +560,7 @@ void* Editor::FUN_005dbb60(int p2)
 {
     void* o = ((Handler7ec160*)FUN_0067de90())->f(5, p2);
     if (o) {
-        ((Handler7eb820*)o)->f(2);
+        ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
         *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 4) =
             *(uint32_t*)(*(uint32_t*)((char*)this + 0x98) + 0x58);
@@ -573,11 +573,11 @@ void Editor::FUN_005dbbb0(int p2)
 {
     void* o = ((Handler7ec160*)FUN_0067de90())->f(5, 4);
     if (o) {
-        ((Handler7eb820*)o)->f(2);
+        ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
         *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 4) =
             *(uint32_t*)(*(uint32_t*)((char*)this + 0x98) + 0x58);
-        ((Handler7eb820*)o)->f(3);
+        ((SP::cTelemetryItem*)o)->SetDataSize(3);
         *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 8) = (uint32_t)p2;
     }
 }
@@ -587,11 +587,11 @@ void Editor::FUN_005dbc10(int p2)
 {
     void* o = ((Handler7ec160*)FUN_0067de90())->f(5, 0);
     if (o) {
-        ((Handler7eb820*)o)->f(2);
+        ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
         *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 4) =
             *(uint32_t*)(*(uint32_t*)((char*)this + 0x98) + 0x58);
-        ((Handler7eb820*)o)->f(3);
+        ((SP::cTelemetryItem*)o)->SetDataSize(3);
         *(uint32_t*)(*(uint32_t*)((char*)o + 0xc) + 8) = (uint32_t)p2;
     }
 }

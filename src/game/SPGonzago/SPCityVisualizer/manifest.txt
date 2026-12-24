@@ -67,3 +67,11 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ??0CastingManager_00acf230@@QAE@XZ  00acf230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac8b60@@YGXPAX@Z  00ac8b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?GetInnerGatePosition@cCityWalls@@QAE?AUcSPVector3@@H@Z  00bec1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?GetGatePosition@cCityWalls@@QAE?AUcSPVector3@@H@Z  00bec2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?AddNearbySentient@cCityVisualizer@@QAEXPAUCCitizen@@@Z  00d5ccf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetUpCitizenBodyScaleRanges@SP@@YAXPBUcSpeciesProfile@1@AAM11@Z  00d588a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?PlaceCitizen@@YAXPAUCCitizen@@PAUCTribe@@HHHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMM@Z  00d57800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ??0cCityVisualizer@SP@@QAE@XZ  00d5e730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad0710@@YAXPAXPAUTribeVec@@@Z  00ad0710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5b8d0@Viz_s00d5_b0c0@@QAEXXZ  00d5b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5c470@cCityVisualizer@@QAEDPAX0@Z  00d5c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

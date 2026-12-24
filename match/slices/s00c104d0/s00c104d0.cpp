@@ -261,7 +261,7 @@ struct cSPCreatureBase {
     SP_V(00) SP_V(04) SP_V(08) SP_V(0c) SP_V(10) SP_V(14) SP_V(18) SP_V(1c)
     virtual void* Slot20();                            // +0x20
     SP_V(24) SP_V(28)
-    virtual uint32_t IsDead();                         // +0x2c
+    virtual bool IsDead();                         // +0x2c
     SP_V(30) SP_V(34)
     virtual void SetPosition(const Vector3& position); // +0x38
     virtual void SetOrientation(const Quaternion& orientation); // +0x3c
@@ -376,7 +376,7 @@ bool ManageSpeedBoost(SPThing* p)
 }
 
 // @ 0x00c110e0
-uint32_t ApplyDamageOverTime(SPThing* p)
+bool ApplyDamageOverTime(SPThing* p)
 {
     cSPCreatureBase* creature;
     if (p->mpContainer != 0)
@@ -384,30 +384,25 @@ uint32_t ApplyDamageOverTime(SPThing* p)
     else
         creature = 0;
 
-    uint32_t dead = creature->IsDead();
-    if ((dead & 0xff) != 0 || creature->mField135 == 0)
-        return dead & 0xffffff00;
+    if (creature->IsDead() || creature->mField135 == 0)
+        return false;
 
-    int count = (int)(creature->mEffectEnd - creature->mEffectBegin);
-    uint32_t index = p->mId;
-    if (index >= (uint32_t)count)
-        return (uint32_t)count & 0xffffff00;
-
-    if (p->mFlag08 == 0) {
-        DamageEntry** beginSlot = &creature->mEffectBegin;
-        DamageEntry* entry = *beginSlot + index;
-        entry->mRefCount++;
-        creature->fb40(entry);
-        p->mFlag08 = 1;
+    const uint32_t index = p->mId;
+    if (index < (uint32_t)(creature->mEffectEnd - creature->mEffectBegin)) {
+        if (p->mFlag08 == 0) {
+            DamageEntry*& begin = creature->mEffectBegin;
+            DamageEntry& entry = begin[index];
+            entry.mRefCount++;
+            creature->fb40(&entry);
+            p->mFlag08 = 1;
+        }
+        const int goal = p->mIndex;
+        DamageContext* ctx = creature->mDamageCtx;
+        DamageResult* found = (DamageResult*)FUN_009ff6f0(ctx->mpTable, goal);
+        if (found != 0)
+            return found->mState == 1 || found->mState == 2;
     }
-
-    DamageContext* ctx = creature->mDamageCtx;
-    DamageResult* found = (DamageResult*)FUN_009ff6f0(ctx->mpTable, p->mIndex);
-    if (found == 0)
-        return 0;
-    if (found->mState == 1 || found->mState == 2)
-        return 1;
-    return 0;
+    return false;
 }
 
 // @ 0x00c111b0

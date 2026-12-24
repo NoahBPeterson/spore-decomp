@@ -10,6 +10,7 @@
 #include "SP/cGameModelDescription.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/IO/IStream.h"
@@ -74,18 +75,18 @@ extern const char* kModelSplitterTypeCommands[];         // 0x0153d7c8
 extern const char* kModelSplitterFuzzyModeCommands[];    // 0x0153d7e8
 extern const char* kSplitCommandsEnum[];                 // 0x0153d820
 extern void* g_cmdGameModel;                             // 0x0153d644
-extern void* g_cmdName;                                  // 0x0153d648
-extern void* g_cmdSize;                                  // 0x0153d64c
-extern void* g_cmdColor;                                 // 0x0153d650
-extern void* g_cmdAlpha;                                 // 0x0153d654
-extern void* g_cmdAnimate;                               // 0x0153d658
-extern void* g_cmdWorld;                                 // 0x0153d65c
-extern void* g_cmdPersist;                               // 0x0153d660
-extern void* g_cmdGroups;                                // 0x0153d664
-extern void* g_cmdOptions;                               // 0x0153d668
-extern void* g_cmdPickLevel;                             // 0x0153d66c
-extern void* g_cmdSplitter;                              // 0x0153d670
-extern void* g_cmdSplit;                                 // 0x0153d674
+extern const char* g_cmdName;                                  // 0x0153d648
+extern const char* g_cmdSize;                                  // 0x0153d64c
+extern const char* g_cmdColor;                                 // 0x0153d650
+extern const char* g_cmdAlpha;                                 // 0x0153d654
+extern const char* g_cmdAnimate;                               // 0x0153d658
+extern const char* g_cmdWorld;                                 // 0x0153d65c
+extern const char* g_cmdPersist;                               // 0x0153d660
+extern const char* g_cmdGroups;                                // 0x0153d664
+extern const char* g_cmdOptions;                               // 0x0153d668
+extern const char* g_cmdPickLevel;                             // 0x0153d66c
+extern const char* g_cmdSplitter;                              // 0x0153d670
+extern const char* g_cmdSplit;                                 // 0x0153d674
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
@@ -433,20 +434,10 @@ struct cGameModelEffectCommand : cCommandBase {
     GameModelState mGameModelState; // +0x34
     eastl::string8 mDescName;     // +0xc8
     void OnRegister(void* parser, void* childState); // 0x007d1f20
+    void BaseOnRegister(void* parser, void* childState); // 0x0083c780 (the base class's)
+    void SetUserData(void* data); // 0x00fd9450
     void OnEndBlock(char b);      // 0x007d2ee0
     void Execute(cArguments& args); // 0x007d41f0
-};
-
-// The block-command base as retail lays it out: AddCommand is vtable slot 5 (+0x18).
-// cCommandBase from the header places a different function at that slot, so a stand-in
-// is used for this call site.
-struct BlockCommandBase_s007d1f20 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void AddCommand(void* key, void* cmd);  // +0x18
-    void* mParser;             // +0x04
-    int mRefCount;             // +0x08
-    void* mChildState;         // +0x0c
-    char  mCommands[0x20];     // +0x10
 };
 
 // Sub-command types registered by OnRegister that have no other definition in this file.
@@ -484,18 +475,12 @@ void* VecInsertGroup(void* pos, void* first, unsigned bytes);           // 0x011
 namespace SP {
 extern char g_vtblDescBase[];      // 0x013ef094
 extern char g_vtblDescDerived[];   // 0x01411f04
-struct Matrix33 {
-    union {
-        float    m[9];
-        uint32_t bits[9];
-    };
-};
 struct cTransform {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
     float    mTranslation[3];     // +0x04
     float    mScale;              // +0x10
-    Matrix33 mRotation;           // +0x14
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;  // +0x14
     void RotateZ(float angle);
 };
 }
@@ -560,8 +545,6 @@ struct AnimCurve {                      // size 0x2c
 void  FloatVecAssign(void* dst, void* src);
 void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
-void __fastcall EffectCommandInit(void* self, int, void* parser, void* childState);  // 0x0083c780
-void __fastcall SetUserData(void* self, int, void* state);                           // 0x00fd9450
 
 extern "C" void* ReadIntVector(IStream* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
@@ -1181,27 +1164,25 @@ void cGameModelFlagsCommand::Execute(cArguments& args)
     }
 }
 
+// A cSPVector3 by value, with the operators the original inlines into the row rotations.
+struct RowVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    RowVector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    RowVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline RowVector3 operator*(const float& s, const RowVector3& v) { return RowVector3(s * v.x, s * v.y, s * v.z); }
+inline RowVector3 operator+(const RowVector3& a, const RowVector3& b) { return RowVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x007d1ac0
 void SP::cTransform::RotateZ(float angle)
 {
-    float s = sinf(angle);
-    float c = cosf(angle);
-    float m0 = mRotation.m[0], m1 = mRotation.m[1], m2 = mRotation.m[2];
-    float m3 = mRotation.m[3], m4 = mRotation.m[4], m5 = mRotation.m[5];
-    float r0 = m0 * c + m3 * s;
-    float r1 = m1 * c + m4 * s;
-    float r2 = m2 * c + m5 * s;
-    mRotation.bits[0] = *(uint32_t*)&r0;
-    mRotation.bits[1] = *(uint32_t*)&r1;
-    mRotation.bits[2] = *(uint32_t*)&r2;
+    const float s = sinf(angle);
+    const float c = cosf(angle);
+    const RowVector3 xAxis = mRotation.xAxis;
+    const RowVector3 yAxis = mRotation.yAxis;
+    mRotation.xAxis = c * xAxis + s * yAxis;
+    mRotation.yAxis = -s * xAxis + c * yAxis;
     mFlags |= 2;
     mModificationCount++;
-    float r3 = m0 * -s + m3 * c;
-    float r4 = m1 * -s + m4 * c;
-    float r5 = m2 * -s + m5 * c;
-    mRotation.bits[3] = *(uint32_t*)&r3;
-    mRotation.bits[4] = *(uint32_t*)&r4;
-    mRotation.bits[5] = *(uint32_t*)&r5;
 }
 
 // @ 0x007d1cc0
@@ -1240,22 +1221,22 @@ void cGameModelWorldCommand::Execute(cArguments& args)
 // @ 0x007d1f20
 void cGameModelEffectCommand::OnRegister(void* parser, void* childState)
 {
-    mField30 = childState ? (void*)((char*)childState - 0xc) : 0;
-    EffectCommandInit(this, 0, parser, childState);
-    SetUserData(this, 0, &mGameModelState);
-    BlockCommandBase_s007d1f20* self = (BlockCommandBase_s007d1f20*)this;
-    self->AddCommand(g_cmdName,      new ("ArgScript/GameModelName",     0,0,0,0) cGameModelNameCommand());
-    self->AddCommand(g_cmdSize,      new ("ArgScript/GameModelSize",     0,0,0,0) cGameModelSizeCommand_s007d1f20());
-    self->AddCommand(g_cmdColor,     new ("ArgScript/GameModelColor",    0,0,0,0) cGameModelColorCommand_s007d1f20());
-    self->AddCommand(g_cmdAlpha,     new ("ArgScript/GameModelAlpha",    0,0,0,0) cGameModelAlphaCommand());
-    self->AddCommand(g_cmdAnimate,   new ("ArgScript/GameModelAnimate",  0,0,0,0) cGameModelAnimateCommand());
-    self->AddCommand(g_cmdWorld,     new ("ArgScript/GameModelWorld",    0,0,0,0) cGameModelWorldCommand());
-    self->AddCommand(g_cmdPersist,   new ("ArgScript/GameModelPersist",  0,0,0,0) cGameModelPersistCommand_s007d1f20());
-    self->AddCommand(g_cmdGroups,    new ("ArgScript/GameModelGroups",   0,0,0,0) cGameModelFlagsCommand());
-    self->AddCommand(g_cmdOptions,   new ("ArgScript/GameModelOptions",  0,0,0,0) cGameModelOptionsCommand_s007d1f20());
-    self->AddCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel",0,0,0,0) cGameModelPickLevelCommand_s007d1f20());
-    self->AddCommand(g_cmdSplitter,  new ("ArgScript/GameModelSplitter", 0,0,0,0) cGameModelDeformCommand());
-    self->AddCommand(g_cmdSplit,     new ("ArgScript/GameModelSplit",    0,0,0,0) cGameModelSplitterCommand());
+    mField30 = childState ? (char*)childState - 0xc : 0;
+    BaseOnRegister(parser, childState);
+    SetUserData(&mGameModelState);
+    EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
+    block->RegisterCommand(g_cmdName, new ("ArgScript/GameModelName", 0, 0, 0, 0) cGameModelNameCommand());
+    block->RegisterCommand(g_cmdSize, new ("ArgScript/GameModelSize", 0, 0, 0, 0) cGameModelSizeCommand_s007d1f20());
+    block->RegisterCommand(g_cmdColor, new ("ArgScript/GameModelColor", 0, 0, 0, 0) cGameModelColorCommand_s007d1f20());
+    block->RegisterCommand(g_cmdAlpha, new ("ArgScript/GameModelAlpha", 0, 0, 0, 0) cGameModelAlphaCommand());
+    block->RegisterCommand(g_cmdAnimate, new ("ArgScript/GameModelAnimate", 0, 0, 0, 0) cGameModelAnimateCommand());
+    block->RegisterCommand(g_cmdWorld, new ("ArgScript/GameModelWorld", 0, 0, 0, 0) cGameModelWorldCommand());
+    block->RegisterCommand(g_cmdPersist, new ("ArgScript/GameModelPersist", 0, 0, 0, 0) cGameModelPersistCommand_s007d1f20());
+    block->RegisterCommand(g_cmdGroups, new ("ArgScript/GameModelGroups", 0, 0, 0, 0) cGameModelFlagsCommand());
+    block->RegisterCommand(g_cmdOptions, new ("ArgScript/GameModelOptions", 0, 0, 0, 0) cGameModelOptionsCommand_s007d1f20());
+    block->RegisterCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel", 0, 0, 0, 0) cGameModelPickLevelCommand_s007d1f20());
+    block->RegisterCommand(g_cmdSplitter, new ("ArgScript/GameModelSplitter", 0, 0, 0, 0) cGameModelDeformCommand());
+    block->RegisterCommand(g_cmdSplit, new ("ArgScript/GameModelSplit", 0, 0, 0, 0) cGameModelSplitterCommand());
 }
 
 // @ 0x007d2330
@@ -1320,23 +1301,27 @@ cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
 {
 }
 
+struct TrueType_007d2500 { TrueType_007d2500() {} };   // an empty tag passed by value
+SplitCtrl** __cdecl UninitializedCopy_007d2500(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, TrueType_007d2500) throw(...);   // 0x007d0dd0
 // @ 0x007d2500
 SplitCtrl* __fastcall FUN_007d2500(ModelVec<SplitCtrl>* self, int, unsigned n, const SplitCtrl* first, const SplitCtrl* last)
 {
     SplitCtrl* buf = n ? (SplitCtrl*)operator new(n * sizeof(SplitCtrl), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     SplitCtrl* cursor;
-    FUN_007d0dd0(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, (void*)n);
+    UninitializedCopy_007d2500(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, TrueType_007d2500());
     return buf;
 }
 
+struct TrueType_007d2610 { TrueType_007d2610() {} };   // an empty tag passed by value
+AnimCurve** __cdecl UninitializedCopy_007d2610(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, TrueType_007d2610) throw(...);   // 0x007d11b0
 // @ 0x007d2610
 AnimCurve* __fastcall FUN_007d2610(ModelVec<AnimCurve>* self, int, unsigned n, const AnimCurve* first, const AnimCurve* last)
 {
     AnimCurve* buf = n ? (AnimCurve*)operator new(n * sizeof(AnimCurve), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     AnimCurve* cursor;
-    FUN_007d11b0(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, (void*)n);
+    UninitializedCopy_007d2610(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, TrueType_007d2610());
     return buf;
 }
 
@@ -2259,3 +2244,6 @@ template S1140* eastl::uninitialized_copy_ptr<S1140>(S1140*, S1140*, S1140*);
 
 // @ 0x007d11b0
 template eastl::generic_iterator<S1140> eastl::uninitialized_copy<S1140>(eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>);
+
+// @ 0x01215b60 __unwindfunclet$?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007d1f20)

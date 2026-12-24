@@ -344,6 +344,7 @@ public:
     }
 };
 }
+struct MoveDistance { float x, y; MoveDistance(float ax, float ay) : x(ax), y(ay) {} };
 namespace EA {
 template <typename T>
 class RectT_s008e_a290 {
@@ -912,6 +913,7 @@ public:
     void DrawContent(RenderingContext& ctx);                          // 0x008e6a20
     void PlaceContent(RenderingContext& ctx, Style::StyleState& style);  // 0x008e95c0
     void GetPickBox(PickBox* pBox);                                   // 0x008e7da0
+    void MoveBy(const MoveDistance& distance);
     void MoveTo(float x, float y);                                    // 0x008e7e00
 
     Style::Rule** mStyleRules;          // +0x24
@@ -1884,35 +1886,27 @@ void Q18::Fn8e6180(void* arg)
     ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource((unsigned int)(*(void**)(c + 0x10)), (EA::COM::IUnknown32*)(arg));
 }
 
+static __forceinline void Offset(EA::RectT_s008e_a290<float>& rect, MoveDistance distance)
+{
+    rect.mLeft += distance.x;
+    rect.mTop += distance.y;
+    rect.mRight += distance.x;
+    rect.mBottom += distance.y;
+}
+
+__forceinline void EA::XHTML::Layout::Block::MoveBy(const MoveDistance& distance)
+{
+    Offset(mOuterRect, distance);
+    Offset(mBorderRect, distance);
+    Offset(mPaddingRect, distance);
+    Offset(mContentRect, distance);
+    Offset(mPickRect, distance);
+}
+
 // @ 0x008e7e00
 void EA::XHTML::Layout::Block::MoveTo(float x, float y)
 {
-    float dx = x - mOuterRect.mLeft;
-    mOuterRect.mLeft += dx;
-    float dy = y - mOuterRect.mTop;
-    mOuterRect.mTop += dy;
-    mOuterRect.mRight += dx;
-    mOuterRect.mBottom += dy;
-
-    mBorderRect.mLeft += dx;
-    mBorderRect.mTop += dy;
-    mBorderRect.mRight += dx;
-    mBorderRect.mBottom += dy;
-
-    mPaddingRect.mLeft += dx;
-    mPaddingRect.mTop += dy;
-    mPaddingRect.mRight += dx;
-    mPaddingRect.mBottom += dy;
-
-    mContentRect.mLeft += dx;
-    mContentRect.mTop += dy;
-    mContentRect.mRight += dx;
-    mContentRect.mBottom += dy;
-
-    mPickRect.mLeft += dx;
-    mPickRect.mTop += dy;
-    mPickRect.mRight += dx;
-    mPickRect.mBottom += dy;
+    MoveBy(MoveDistance(x - mOuterRect.mLeft, y - mOuterRect.mTop));
 }
 
 // @ 0x008e84b0

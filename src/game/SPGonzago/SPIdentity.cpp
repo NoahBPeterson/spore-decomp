@@ -26,6 +26,7 @@ extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocat
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
 #include "types.h"
+#include "Simulator/Serialization.h"
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
@@ -122,7 +123,6 @@ namespace Simulator {
 class ISerializerReadStream;
 }
 namespace Simulator {
-class ISerializerWriteStream;
 }
 namespace Simulator {
 struct Attribute;
@@ -131,7 +131,7 @@ namespace Simulator {
 typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializer*, void*);
 }
 namespace Simulator {
 typedef void  (*ReadTextFunction_t)(const string8_s0132_0f20&, void*);
@@ -222,7 +222,7 @@ namespace Simulator {
 template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);    // 0x00572810
 }
 namespace Simulator {
-template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
+template<typename T> bool Write4(ISerializer* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
 void ReadText_00693090(const string8_s0132_0f20& text, void* pData);
@@ -231,7 +231,6 @@ namespace Simulator {
 void WriteText_00694f00(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool ToXml_00675ca0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0132_0f20& text, void* pData);
@@ -246,25 +245,23 @@ namespace Simulator {
 void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ac8780(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ac88c0(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ac88f0(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_006930b0(const string8_s0132_0f20& text, void* pData);
@@ -276,7 +273,7 @@ namespace Simulator {
 bool Read_00bb9cd0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bb9d00(ISerializerWriteStream* pStream, void* pData);
+bool Write_00bb9d00(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_00693050(const string8_s0132_0f20& text, void* pData);
@@ -288,7 +285,7 @@ namespace Simulator {
 bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
+bool Write_00ae3450(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
 void ReadText_00693150(const string8_s0132_0f20& text, void* pData);
@@ -300,7 +297,7 @@ namespace Simulator {
 bool Read_00c95780(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00c6adc0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c6adc0(ISerializer* pStream, void* pData);
 }
 namespace Simulator {
 struct TShort{}; struct TU64{}; struct TFloat{}; struct TDouble{}; struct TU8{}; struct TKey{}; struct TSpecies{}; struct TName{}; struct TRotAxis{}; struct TStamps{};
@@ -416,13 +413,13 @@ void InitIDColorAttributes()
 {
     {
         Attribute a("mIDColorID", 0x5594700, 4, Read4<uint64_t>, Write4<uint64_t>,
-                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, ToXml_00675ca0,
+                    ReadText_00693090, WriteText_00694f00, Valid<TU64>, Simulator::ToXmlUint32,
                     FUN_00b6e230);
         sColorAttributes[0] = a;
     }
     {
-        Attribute a("mCachedColor", 0x6cf7f50, 0x24, Read_00b6e3a0, Write_00ac88c0,
-                    ReadText_00c2e4e0, WriteText_00692fb0, Valid<TRotAxis>, ToXml_00ac8050);
+        Attribute a("mCachedColor", 0x6cf7f50, 0x24, Simulator::ReadInt32x3, Write_00ac88c0,
+                    ReadText_00c2e4e0, WriteText_00692fb0, Valid<TRotAxis>, Simulator::ToXmlObjectPtr);
         sColorAttributes[1] = a;
     }
     gColorAttributeId = 0x53dbcf2;

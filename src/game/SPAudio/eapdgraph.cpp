@@ -1111,17 +1111,14 @@ void glist_delete(t_glist* x, t_gobj* y)
     if (x->gl_editor && glist_isvisible(x))
         FUN_00a4c6d0(y, x, 0);
     gobj_delete(y, x);
-    {
-        t_gobj* g = x->gl_list;
-        if (g == y)
-            x->gl_list = y->g_next;
-        else {
-            for (; g; g = g->g_next)
-                if (g->g_next == y) {
-                    g->g_next = y->g_next;
-                    break;
-                }
-        }
+    if (x->gl_list == y)
+        x->gl_list = y->g_next;
+    else {
+        for (t_gobj* g = x->gl_list; g; g = g->g_next)
+            if (g->g_next == y) {
+                g->g_next = y->g_next;
+                break;
+            }
     }
     EA::Audio::Eapd::pd_free(y);
     canvas->gl_isdeleting = wasdeleting;

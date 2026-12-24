@@ -1,3 +1,2 @@
 # bare-8hex-VA  diff-bytes  reason (one line each)
 00afbaf0  532  cActionCircle::cActionCircle (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv WEAK (no mismatch, 40 valid, 100% coverage); cl emits a longer prologue/initialiser sequence (size 796 vs 738) with extra reloads of this, but every field offset and initialiser value in the +0x00..+0x174 range matches
-00afc2a0  432  FUN_00afc2a0 (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv UNSUPPORTED (5 valid inputs); scans [pFirst,pLast) and moves the farthest slot to the front; the original copies the by-value tFloat4 with individual movss stores for FUN_00afbf40/FUN_00afbfb0/FUN_00afc500 whereas cl batches the aggregate copy (size 406 vs 360)

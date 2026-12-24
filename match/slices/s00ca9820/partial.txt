@@ -1,2 +1,0 @@
-00ca9820  -  stub: placeholder body (ours 1 bytes, retail 735 bytes); needs real source. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 735 bytes - vehicle helper not reconstructed.
-00caa360  -  stub: placeholder body (ours 1 bytes, retail 679 bytes); needs real source. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 679 bytes - cVehicle::DestroyVehicle not reconstructed.

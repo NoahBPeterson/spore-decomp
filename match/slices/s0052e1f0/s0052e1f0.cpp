@@ -270,6 +270,14 @@ cSPSkinPaintClearEffect::cSPSkinPaintClearEffect(cSPSkinPaintClearDescription* d
 {
 }
 
+// Creates the effect of a description. The name is inferred.
+// @ 0x0052e560
+cSPSkinPaintClearEffect* CreateClearEffect(cSPSkinPaintClearDescription* desc)
+{
+    ScratchSlots<1>();
+    return new ("Swarm", 0, 0, 0, 0) cSPSkinPaintClearEffect(desc);
+}
+
 // @ 0x0052e620 ?SetParams@cSPSkinPaintClearEffect
 void cSPSkinPaintClearEffect::SetParams(void* a, void* b, void* c) {}
 // @ 0x0052e630 ?Bind@cSPSkinPaintClearEffect

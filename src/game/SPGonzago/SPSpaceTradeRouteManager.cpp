@@ -29,6 +29,10 @@ extern "C" char g_1499a30[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "EA/Messaging/Server.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cEditorModelParser.h"
 struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
 };
@@ -911,7 +915,6 @@ namespace SP { cSpaceRelationshipTuning_s01038410* GetSpaceRelationshipTuning_s0
 
 namespace SP {
 int GetUniverseContext_s01038410();                             // 0x1021080
-uint32_t GetPlayerEmpireID_s01038410();                         // 0x1021090
 cEmpire_s01038410* GetPlayerEmpire_s01038410();                           // 0x1021300
 cStarRecord_s01038410* GetActiveStarRecord_s01038410();                   // 0x1021240
 }
@@ -1138,7 +1141,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
     const Vector3_s01038410& activePos = activeStar->GetPosition();
     bool inGalaxy = SP::GetUniverseContext_s01038410() == 2;
     bool inSolar = SP::GetUniverseContext_s01038410() == 1;
-    uint32_t playerID = SP::GetPlayerEmpireID_s01038410();
+    uint32_t playerID = SP::GetPlayerEmpireID();
     uint32_t solarInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteUFOInterval() * 1000.0f);
     uint32_t shipInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteShipInterval() * 1000.0f);
     uint32_t bundleInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteBundleInterval() * 1000.0f);
@@ -1338,7 +1341,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 route.mTradeRouteProgress = 100.0f;
             if (route.mTradeRouteProgress >= 100.0f && !wasCaptured) {
                 StarMap_s01038410()->FilterHelperRebuild(1);
-                uint32_t player = SP::GetPlayerEmpireID_s01038410();
+                uint32_t player = SP::GetPlayerEmpireID();
                 cStarRecord_s01038410* other = 0;
                 if (starA->GetPoliticalID() == player)
                     other = starB;
@@ -1453,59 +1456,122 @@ cTradeRouteData_s010392f0* TradeRouteMap_s010392f0::GetOrInsertDefault(const Tra
     return &p->mValue;
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_010393a0 {
+    unsigned int mData[12];
+    MessageData_010393a0(unsigned int id) { mData[10] = id; }
+    void SetUint(int i, unsigned int v) { *(unsigned int*)&mData[i * 2] = v; }
+};
+struct AtomicInt_010393a0 {
+    volatile long mnValue;
+    AtomicInt_010393a0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_010393a0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_010393a0 mnRefCount;   // +0x04
+    MessageInterface_010393a0() : mnRefCount(0) {}
+};
+struct SlotMessage_010393a0 : MessageData_010393a0, MessageInterface_010393a0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_010393a0(unsigned int id) : MessageData_010393a0(id), mField38(0) {}
+    ~SlotMessage_010393a0();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct Vec3_010393a0 {
+    float x, y, z;
+    Vec3_010393a0() {}
+    Vec3_010393a0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vec3_010393a0(const Vec3_010393a0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline Vec3_010393a0 operator-(const Vec3_010393a0& a, const Vec3_010393a0& b) { return Vec3_010393a0(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct Star_010393a0 {
+    const Vec3_010393a0& GetGalaxyPosition();       // 0x00c8b360
+};
+struct StarRecord_010393a0 {
+    uint32_t pad00[0x70 / 4];
+    uint32_t mKey;                            // +0x70
+    const Vec3_010393a0& GetRecordPosition();             // 0x005c65e0
+};
+Star_010393a0* GetActiveStar_010393a0();                  // 0x01021230
+struct TradeKey_010393a0 {
+    uint32_t mFirst, mSecond;
+    TradeKey_010393a0(uint32_t a, uint32_t b) : mFirst(a), mSecond(b) {}
+};
+struct RouteIterator_010393a0 {
+    TradeRouteNode* mpNode;
+    RouteIterator_010393a0() : mpNode(0) {}
+    RouteIterator_010393a0(TradeRouteNode* node) : mpNode(node) {}
+    RouteIterator_010393a0(const RouteIterator_010393a0& other) : mpNode(other.mpNode) {}
+};
+inline bool operator!=(RouteIterator_010393a0 a, RouteIterator_010393a0 b) { return a.mpNode != b.mpNode; }
+inline bool operator==(RouteIterator_010393a0 a, RouteIterator_010393a0 b) { return a.mpNode == b.mpNode; }
+struct RouteMap_010393a0 {
+    uint32_t mCompare;                                    // +0x00
+    eastl::rbtree_node_base_s0103_93a0 mAnchor;           // +0x04
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    RouteIterator_010393a0 end() { return RouteIterator_010393a0((TradeRouteNode*)&mAnchor); }
+    RouteIterator_010393a0 find(const TradeKey_010393a0& key);        // 0x00d00f80
+    cTradeRouteData_s0103_93a0& GetOrInsertRoute(const TradeKey_010393a0& key);   // 0x010392f0
+};
+struct RouteManager_010393a0 {
+    void* mpVtable;
+    RouteMap_010393a0 mRoutes;                    // +0x04
+    void UpdateRouteLength(cTradeRouteData_s0103_93a0* route, Vec3_010393a0 position);   // 0x01037c30
+    bool HasRoute(uint32_t star1, uint32_t star2)
+    {
+        if (star1 > star2) {
+            const uint32_t swap = star2;
+            star2 = star1;
+            star1 = swap;
+        }
+        const RouteIterator_010393a0& route = mRoutes.find(TradeKey_010393a0(star1, star2));
+        return route != mRoutes.end();
+    }
+    cTradeRouteData_s0103_93a0* AddRoute(uint32_t star1, uint32_t star2)
+    {
+        return &mRoutes.GetOrInsertRoute(TradeKey_010393a0(star1, star2));
+    }
+};
+
 // @ 0x010393a0
 void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* pStar1, uint32_t politicalID1, cStarRecord_s0103_93a0* pStar2, uint32_t politicalID2)
 {
-    uint32_t star1 = pStar1->mKey;
-    uint32_t star2 = pStar2->mKey;
-    uint32_t keyStar1 = star1;
-    uint32_t keyStar2 = star2;
-    if (keyStar1 > keyStar2) {
-        uint32_t swap = keyStar1;
-        keyStar1 = keyStar2;
-        keyStar2 = swap;
+    uint32_t star2 = ((StarRecord_010393a0*)pStar2)->mKey;
+    uint32_t star1 = ((StarRecord_010393a0*)pStar1)->mKey;
+    if (!((RouteManager_010393a0*)this)->HasRoute(((StarRecord_010393a0*)pStar1)->mKey, ((StarRecord_010393a0*)pStar2)->mKey)) {
+        if (star1 > star2) {
+            const uint32_t star = star2;
+            star2 = star1;
+            const uint32_t politicalID = politicalID2;
+            politicalID2 = politicalID1;
+            star1 = star;
+            politicalID1 = politicalID;
+        }
+        cTradeRouteData_s0103_93a0* const route = ((RouteManager_010393a0*)this)->AddRoute(star1, star2);
+        route->mPoliticalID1 = politicalID1;
+        route->mStarID1 = star1;
+        route->mStarID2 = star2;
+        route->mPoliticalID2 = politicalID2;
+        route->mTradeRouteProgress = 0.0f;
+        route->mTimeSinceLastUFOMS = 0;
+        route->mTimeSinceLastSimMS = 0;
+        const Vec3_010393a0& position2 = ((StarRecord_010393a0*)pStar2)->GetRecordPosition();
+        const Vec3_010393a0& position1 = ((StarRecord_010393a0*)pStar1)->GetRecordPosition();
+        const Vec3_010393a0 d = position1 - position2;
+        route->mRouteLength = (float)sqrt((double)((d.z * d.z + d.y * d.y) + d.x * d.x));
+        ((RouteManager_010393a0*)this)->UpdateRouteLength(route, GetActiveStar_010393a0()->GetGalaxyPosition());
+
+        SlotMessage_010393a0 message(0xf46092d1);
+        message.SetUint(0, star1);
+        message.SetUint(1, star2);
+        message.SetUint(2, politicalID1);
+        message.SetUint(3, politicalID2);
+        SP::MessageServer()->MessageSend(message.mData[10], &message, 0);
     }
-    TradeKey key;
-    key.first = keyStar1;
-    key.second = keyStar2;
-    TradeRouteNode* pFound;
-    mTradeRoutes.Find(&pFound, key);
-    if (pFound != mTradeRoutes.end())
-        return;
-    if (star1 > star2) {
-        uint32_t swap = star1;
-        star1 = star2;
-        star2 = swap;
-        swap = politicalID1;
-        politicalID1 = politicalID2;
-        politicalID2 = swap;
-    }
-    TradeRouteNode* pNode = mTradeRoutes.Insert(key);
-    cTradeRouteData_s0103_93a0* pRoute = &pNode->mValue;
-    pRoute->mPoliticalID1 = politicalID1;
-    pRoute->mStarID1 = star1;
-    pRoute->mStarID2 = star2;
-    pRoute->mPoliticalID2 = politicalID2;
-    pRoute->mTradeRouteProgress = 0.0f;
-    pRoute->mTimeSinceLastUFOMS = 0;
-    pRoute->mTimeSinceLastSimMS = 0;
-
-    const Vector3& pos2 = pStar2->GetPosition();
-    const Vector3& pos1 = pStar1->GetPosition();
-    float dx = pos1.x - pos2.x;
-    float dy = pos1.y - pos2.y;
-    float dz = pos1.z - pos2.z;
-    pRoute->mRouteLength = sqrtf(dx * dx + (dy * dy + dz * dz));
-
-    Vector3 activePos = SP::GetActivePlanet()->GetPosition();
-    UpdateRouteLength(pRoute, activePos);
-
-    TradeMessage msg(0xf46092d1);
-    msg.SetValue(0, star1);
-    msg.SetValue(1, star2);
-    msg.SetValue(2, politicalID1);
-    msg.SetValue(3, politicalID2);
-    SP::MessageServer()->MessageSend(msg.mMessageID, &msg, 0);
 }
 
 void FUN_00572810();
@@ -1521,40 +1587,24 @@ void FUN_00b1fbf0();
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared0_00675ca0();
 void Shared1_00b1fbf0();
 void Row0_00694f00();
 void Row0_00693090();
-void Row0_00572840();
-void Row0_00572810();
 void Row1_00694f00();
 void Row1_00693090();
-void Row1_00572840();
-void Row1_00572810();
 void Row2_00694f00();
 void Row2_00693090();
-void Row2_00572840();
-void Row2_00572810();
 void Row3_00694f00();
 void Row3_00693090();
-void Row3_00572840();
-void Row3_00572810();
 void Row4_00694f00();
 void Row4_00693090();
-void Row4_00572840();
-void Row4_00572810();
 void Row5_00694f00();
 void Row5_00693090();
-void Row5_00572840();
-void Row5_00572810();
-void Shared2_00acbb80();
 void Shared3_00b1fbf0();
 void Row6_00694fc0();
-void Row6_006930b0();
 void Row6_00ac88f0();
 void Row6_00572810();
 void Row7_00694fc0();
-void Row7_006930b0();
 void Row7_00ac88f0();
 void Row7_00572810();
 
@@ -1568,12 +1618,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row0_00572810;
-    rec.mpFn28     = (void*)&Row0_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row0_00693090;
     rec.mpFn30     = (void*)&Row0_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 4;
     g_t15b7dc0[0] = rec;
 
@@ -1582,12 +1632,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row1_00572810;
-    rec.mpFn28     = (void*)&Row1_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row1_00693090;
     rec.mpFn30     = (void*)&Row1_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 8;
     g_t15b7dc0[1] = rec;
 
@@ -1596,12 +1646,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row2_00572810;
-    rec.mpFn28     = (void*)&Row2_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row2_00693090;
     rec.mpFn30     = (void*)&Row2_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0xc;
     g_t15b7dc0[2] = rec;
 
@@ -1610,12 +1660,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row3_00572810;
-    rec.mpFn28     = (void*)&Row3_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row3_00693090;
     rec.mpFn30     = (void*)&Row3_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x10;
     g_t15b7dc0[3] = rec;
 
@@ -1624,12 +1674,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row4_00572810;
-    rec.mpFn28     = (void*)&Row4_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row4_00693090;
     rec.mpFn30     = (void*)&Row4_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x1c;
     g_t15b7dc0[4] = rec;
 
@@ -1638,12 +1688,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row5_00572810;
-    rec.mpFn28     = (void*)&Row5_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row5_00693090;
     rec.mpFn30     = (void*)&Row5_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x20;
     g_t15b7dc0[5] = rec;
 
@@ -1654,10 +1704,10 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row6_00572810;
     rec.mpFn28     = (void*)&Row6_00ac88f0;
-    rec.mpFn2c     = (void*)&Row6_006930b0;
+    rec.mpFn2c     = (void*)&ParseFloat;
     rec.mpFn30     = (void*)&Row6_00694fc0;
     rec.mpFn34     = (void*)&Shared3_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared2_00acbb80;
+    rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x14;
     g_t15b7dc0[6] = rec;
 
@@ -1668,10 +1718,10 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row7_00572810;
     rec.mpFn28     = (void*)&Row7_00ac88f0;
-    rec.mpFn2c     = (void*)&Row7_006930b0;
+    rec.mpFn2c     = (void*)&ParseFloat;
     rec.mpFn30     = (void*)&Row7_00694fc0;
     rec.mpFn34     = (void*)&Shared3_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared2_00acbb80;
+    rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }

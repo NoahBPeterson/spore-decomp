@@ -124,22 +124,30 @@ struct Vb8P { virtual void p0(); virtual void p1(); virtual void p2(); virtual v
 // ===========================================================================
 struct Model { float GetRadiusAt(); };        // 0x00b7ef70 ecx-receiver
 
+struct Vec3_s00f2_0a60 {
+    float x, y, z;
+    Vec3_s00f2_0a60(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00f2_0a60(const Vec3_s00f2_0a60& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00f2_0a60 operator*(float s) const { return Vec3_s00f2_0a60(x * s, y * s, z * s); }
+};
+static inline Vec3_s00f2_0a60 Normalize_s00f2_0a60(const Vec3_s00f2_0a60& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00f2_0a60(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline float Length_s00f2_0a60(const Vec3_s00f2_0a60& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct PlanetModel_s00f2_0a60 {
+    float GetRadiusAt(const Vec3_s00f2_0a60& position);   // 0x00b7ef70
+};
+PlanetModel_s00f2_0a60* GetPlanetModel_s00f2_0a60();      // 0x00b3d350
+
 // @ 0x00f20a60
-void __cdecl FUN_00f20a60(float* out, float* in) {
-    Model* pm = (Model*)sub_planetmodel(in);
-    float radius = pm->GetRadiusAt();
-    float f1 = *in;
-    float s  = in[1] * in[1] + in[2] * in[2] + f1 * f1;
-    if (sqrtf(s) < radius) {
-        float f3 = 1.0f / sqrtf(s + 1e-08f);
-        out[0] = (f1 * f3) * radius;
-        out[1] = (f3 * in[1]) * radius;
-        out[2] = (f3 * in[2]) * radius;
-    } else {
-        out[0] = f1;
-        out[1] = in[1];
-        out[2] = in[2];
-    }
+Vec3_s00f2_0a60 __cdecl FUN_00f20a60(const Vec3_s00f2_0a60& position)
+{
+    const float radius = GetPlanetModel_s00f2_0a60()->GetRadiusAt(position);
+    if (radius > Length_s00f2_0a60(position))
+        return Normalize_s00f2_0a60(position) * radius;
+    return position;
 }
 
 // ===========================================================================

@@ -25,6 +25,9 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+class cSPUIShaderProxy;
+cSPUIShaderProxy * GetShaderProxy();
+unsigned char ShaderBind(void *, void *);
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
@@ -797,7 +800,6 @@ bool __fastcall Sub_8028e0(void* self)
 }
 
 // ---- items of slice s00804640 / s008038d0 begin
-struct Variant_s008038d0 { char d[0x10]; void Destruct(int); };
 extern "C" char g_1417718[];   // 0x01417718 sequencer section vftable
 struct Sec {
     void** vtable;            // +0x00
@@ -818,7 +820,7 @@ struct Sec {
     int mStateFlags;          // +0x38
     void* mpFS;               // +0x3c
     void* mpVisitor;          // +0x40
-    Variant_s008038d0 mContext; // +0x44
+    EA::Variant mContext; // +0x44
     union {
         int mFlags2;          // +0x54
         struct { short mFlags2Lo; short mFlags2Hi; };
@@ -919,7 +921,7 @@ void cSPUIFrameSequencer::DtorBody() {
     _ReadWriteBarrier();
     (*(void(__thiscall**)(void*, int))&VT(&sec)[0x10 / 4])(&sec, 0);
     // the context variant's type flags sit right after its 0x10-byte body (sec.mFlags2)
-    Variant_s008038d0* ctx = &sec.mContext;
+    EA::Variant* ctx = &sec.mContext;
     if ((*((unsigned char*)ctx + 0x10) & 4) != 0) ctx->Destruct(0);
     sec.vtable = (void**)g_13eb938;
     vtable = (void**)g_13ec458;
@@ -1019,110 +1021,201 @@ bool cSPUIFrameSequencer_s00804921::SetSequence(IFrameSet_s00804921* seq)
 // ---- items of slice s00804920 begin
 static inline void* VFn_s00804920(void* p, unsigned byteOff) { return ((void**)*(void**)p)[byteOff / 4]; }
 
+// One animation section of the frame sequencer: steps the current frame by the elapsed time and applies the ending mode.
+namespace port_00804b30 {
+enum { kForward = 0, kBackward = 1 };
+enum { kEndingLoop = 0, kEndingPingPong = 1, kEndingStop = 2, kEndingLoopCount = 3 };
+enum { kStatePlaying = 1 };
+
+struct cFrameSource {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void SetFrame(int nFrame);
+};
+
+struct cFrameSequencer {
+    void SetFrameRange(int nFirst, int nLast, int bForce);   // 0x00804730
+};
+
+struct cFrameSection {   // at +0x08 in cFrameSequencer
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual bool IsPaused();
+    virtual bool IsPlaying();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual int GetEndFrame();
+    virtual void SetDirection(int nDirection);
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual int GetPlayMode();
+    virtual void v64();
+    virtual bool IsVisible();
+    virtual void Notify(int nEvent);
+    float         mTime;             // +0x04
+    float         mFrameTime;        // +0x08
+    float         mDuration;         // +0x0c
+    float         mOOFrameCount;     // +0x10
+    float         mOOFrameCountPP;   // +0x14
+    float         mFrameDuration;    // +0x18
+    float         mOOFrameDuration;  // +0x1c
+    int           mDirection;        // +0x20
+    int           mEndingMode;       // +0x24
+    int           mFrameCount;       // +0x28
+    int           mCurrentFrame;     // +0x2c
+    int           mLoopCount;        // +0x30
+    int           mCurrentLoop;      // +0x34
+    int           mStateFlags;       // +0x38
+    cFrameSource* mpFS;              // +0x3c
+    bool Advance(int nTime, char bForce);
+};
+
 // @ 0x00804b30
-bool Sec::Advance(int dt, char force) {
-    if (!(((bool(__thiscall*)(void*))VFn_s00804920(this, 0x38))(this) &&
-          !((bool(__thiscall*)(void*))VFn_s00804920(this, 0x34))(this)) && !force)
+bool cFrameSection::Advance(int nTime, char bForce)
+{
+    if ((!IsPlaying() || IsPaused()) && !bForce)
         return true;
 
-    int oldFrame = mCurrentFrame;
-    int newFrame = oldFrame;
-    int endFrame = ((int(__thiscall*)(void*))VFn_s00804920(this, 0x48))(this);
-    float t = (float)dt + mFrameTime;
-    mFrameTime = t;
-    if (t > mFrameDuration) {
-        int n = (int)(mOOFrameDuration * t);
-        mFrameTime = mFrameTime - (float)n * mFrameDuration;
+    const int nOldFrame = mCurrentFrame;
+    int nNewFrame = mCurrentFrame;
+    const int nEndFrame = GetEndFrame();
+    mFrameTime = (float)nTime + mFrameTime;
+    if (mFrameTime > mFrameDuration) {
+        const int nSteps = SseTruncToInt(mOOFrameDuration * mFrameTime);
+        int n = nSteps;
+        mFrameTime -= (float)n * mFrameDuration;
         if (n > 0 && mFrameCount > 1) {
-            if (mDirection == 0) {
-                int nf = n + oldFrame;
-                if (nf < mFrameCount) {
-                    newFrame = nf;
-                } else if (mEndingMode == 2) {
-                    newFrame = mFrameCount - 1;
-                    mStateFlags &= ~1;
-                } else if (mEndingMode == 0) {
-                    newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
-                } else if (mEndingMode == 1) {
-                    int period = mFrameCount * 2 - 2;
-                    if (n >= period)
-                        n -= period * (int)(mOOFrameCountPP * (float)n);
-                    newFrame = n + oldFrame;
-                    if (newFrame >= mFrameCount) {
-                        if (newFrame > mFrameCount * 2 - 1) {
-                            newFrame -= period;
+            bool bStop = false;
+            if (mDirection == kForward) {
+                if (nOldFrame + n < mFrameCount) {
+                    nNewFrame = nOldFrame + n;
+                } else if (mEndingMode == kEndingStop) {
+                    nNewFrame = mFrameCount - 1;
+                    bStop = true;
+                } else if (mEndingMode == kEndingLoop) {
+                    nNewFrame = nOldFrame + n;
+                    nNewFrame -= mFrameCount * SseTruncToInt((float)nNewFrame * mOOFrameCount);
+                } else if (mEndingMode == kEndingPingPong) {
+                    const int nPeriod = mFrameCount * 2 - 2;
+                    if (n >= nPeriod)
+                        n -= SseTruncToInt(mOOFrameCountPP * (float)n) * nPeriod;
+                    nNewFrame = n + nOldFrame;
+                    if (nNewFrame >= mFrameCount) {
+                        if (nNewFrame > mFrameCount * 2 - 1) {
+                            nNewFrame -= nPeriod;
                         } else {
-                            newFrame = period - newFrame;
-                            ((void(__thiscall*)(void*, int))VFn_s00804920(this, 0x4c))(this, 1);
+                            nNewFrame = nPeriod - nNewFrame;
+                            SetDirection(kBackward);
                         }
                     }
-                } else if (mEndingMode == 3) {
-                    mCurrentLoop++;
-                    if (mCurrentLoop >= mLoopCount) {
-                        newFrame = mFrameCount - 1;
-                        mStateFlags &= ~1;
+                } else if (mEndingMode == kEndingLoopCount) {
+                    if (++mCurrentLoop < mLoopCount) {
+                        nNewFrame = nOldFrame + n;
+                        nNewFrame -= mFrameCount * SseTruncToInt((float)nNewFrame * mOOFrameCount);
                     } else {
-                        newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                        nNewFrame = mFrameCount - 1;
+                        bStop = true;
                     }
                 }
-            } else if (mDirection == 1) {
-                int pf = oldFrame - n;
-                if (pf >= 0) {
-                    newFrame = pf;
-                } else if (mEndingMode == 2) {
-                    newFrame = 0;
-                    mStateFlags &= ~1;
-                } else if (mEndingMode == 0) {
-                    newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
-                } else if (mEndingMode == 1) {
-                    int period = mFrameCount * 2 - 2;
-                    if (n >= period)
-                        n -= period * (int)(mOOFrameCountPP * (float)n);
-                    newFrame = oldFrame - n;
-                    if (newFrame < 0) {
-                        if (newFrame > -mFrameCount) {
-                            ((void(__thiscall*)(void*, int))VFn_s00804920(this, 0x4c))(this, 0);
-                            newFrame = -newFrame;
+            } else if (mDirection == kBackward) {
+                if (nOldFrame - n >= 0) {
+                    nNewFrame = nOldFrame - n;
+                } else if (mEndingMode == kEndingStop) {
+                    nNewFrame = 0;
+                    bStop = true;
+                } else if (mEndingMode == kEndingLoop) {
+                    nNewFrame = nOldFrame - n;
+                    nNewFrame -= mFrameCount * SseTruncToInt((float)(nNewFrame - mFrameCount + 1) * mOOFrameCount);
+                } else if (mEndingMode == kEndingPingPong) {
+                    const int nPeriod = mFrameCount * 2 - 2;
+                    if (n >= nPeriod)
+                        n -= SseTruncToInt(mOOFrameCountPP * (float)n) * nPeriod;
+                    nNewFrame -= n;
+                    if (nNewFrame < 0) {
+                        if (nNewFrame > -mFrameCount) {
+                            nNewFrame = -nNewFrame;
+                            SetDirection(kForward);
                         } else {
-                            newFrame += period;
+                            nNewFrame += nPeriod;
                         }
                     }
-                } else if (mEndingMode == 3) {
-                    mCurrentLoop++;
-                    if (mCurrentLoop >= mLoopCount) {
-                        newFrame = 0;
-                        mStateFlags &= ~1;
+                } else if (mEndingMode == kEndingLoopCount) {
+                    if (++mCurrentLoop >= mLoopCount) {
+                        nNewFrame = 0;
+                        bStop = true;
                     } else {
-                        newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                        nNewFrame = nOldFrame - n;
+                        nNewFrame -= mFrameCount * SseTruncToInt((float)(nNewFrame - mFrameCount + 1) * mOOFrameCount);
                     }
                 }
             }
+            if (bStop)
+                mStateFlags &= ~kStatePlaying;
         }
     }
 
-    if (oldFrame != newFrame) {
-        mCurrentFrame = newFrame;
-        if (((int(__thiscall*)(void*))VFn_s00804920(this, 0x60))(this) == 1) {
-            if (!((bool(__thiscall*)(void*))VFn_s00804920(this, 0x68))(this))
-                return true;
-            ((void(__thiscall*)(void*, int))VFn_s00804920(mpFS, 0x14))(mpFS, newFrame);
-            ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
-            ((void(__thiscall*)(void*, int))VFn_s00804920(this, 0x6c))(this, 0);
-            return true;
+    if (nOldFrame != nNewFrame) {
+        mCurrentFrame = nNewFrame;
+        if (GetPlayMode() == 1) {
+            if (IsVisible()) {
+                mpFS->SetFrame(nNewFrame);
+                ((cFrameSequencer*)((char*)this - 8))->SetFrameRange(nOldFrame, nEndFrame, 1);
+                Notify(0);
+            }
+        } else {
+            mpFS->SetFrame(nNewFrame);
+            ((cFrameSequencer*)((char*)this - 8))->SetFrameRange(nOldFrame, nEndFrame, 1);
         }
-        ((void(__thiscall*)(void*, int))VFn_s00804920(mpFS, 0x14))(mpFS, newFrame);
-        ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
     }
     return true;
 }
+}  // namespace port_00804b30
 
+struct VariantState_00804e20 {
+    char mData[0x10];
+    unsigned short mFlags, mType;
+    void Clear() { mFlags = 0; mType = 0; }
+};
 struct __declspec(novtable) RefBase_s00804920 {
     virtual void Ref00();   // +0x00 vptr
     int mRefCount;          // +0x04
     RefBase_s00804920() : mRefCount(0) {}
 };
-struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, Sec {   // Sec at +0x08
+struct SequencerSection_00804e20 {
+    virtual void Sec00();
+    float mTime, mFrameTime, mDuration, mOOFrameCount, mOOFrameCountPP, mFrameDuration, mOOFrameDuration;   // +0x04
+    int mDirection, mEndingMode;   // +0x20
+    int mFrameCount;               // +0x28
+    int mCurrentFrame;             // +0x2c
+    int mLoopCount;                // +0x30
+    int mCurrentLoop;              // +0x34
+    int mStateFlags;               // +0x38
+    void* mpFS;                    // +0x3c
+    void* mpVisitor;               // +0x40
+    VariantState_00804e20 mContext;   // +0x44
+    SequencerSection_00804e20() {}
+    bool SetSequence(void* pSet);   // 0x00804920
+};
+struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, SequencerSection_00804e20 {   // section at +0x08
     virtual void Ref00();
+    virtual void Sec00();
     cSPUIFrameSequencer_s00804920();
     void SetFrameRange(int a, int b, int c);
     void* DeletingDtor(char flags);
@@ -1130,14 +1223,13 @@ struct cSPUIFrameSequencer_s00804920 : RefBase_s00804920, Sec {   // Sec at +0x0
 
 // @ 0x00804e20
 cSPUIFrameSequencer_s00804920::cSPUIFrameSequencer_s00804920() {
-    mFrameCount = 0;   // abs +0x30
-    mCurrentFrame = 0; // abs +0x34
-    mLoopCount = 0;    // abs +0x38
-    mCurrentLoop = 0;  // abs +0x3c
-    mpFS = 0;          // abs +0x44
-    mpVisitor = 0;     // abs +0x48
-    mFlags2Lo = 0;     // abs +0x5c
-    mFlags2Hi = 0;     // abs +0x5e
+    mFrameCount = 0;
+    mCurrentFrame = 0;
+    mLoopCount = 0;
+    mCurrentLoop = 0;
+    mpFS = 0;
+    mpVisitor = 0;
+    mContext.Clear();
     SetSequence(0);
 }
 // ---- items of slice s00804920 end
@@ -2083,7 +2175,6 @@ void InnerSetter::SetInnerFlag(u8 v) {
 // ---- items of slice s0080c5d0 end
 
 // ---- items of slice s0080c5d0 (ShaderBind) begin
-u32   __cdecl Shader_GetId();                 // 0x82f6e0
 void* __cdecl SPUIShader_AcquireProxy();      // 0x82f630
 struct ShaderProxy_s00800000 { void Bind(void*); };   // 0x82e670 (__thiscall)
 
@@ -2105,7 +2196,7 @@ struct ShaderHost_s00800000 {
 u8 __cdecl ShaderBind(void* self, void* arg2) {
     ShaderHost_s00800000* host = (ShaderHost_s00800000*)self;
     void* p = host->GetShader();
-    if (p == 0 || p == (void*)Shader_GetId()) {
+    if (p == 0 || p == (void*)GetShaderProxy()) {
         p = SPUIShader_AcquireProxy();
         host->SetShader(p);
     }
@@ -2117,7 +2208,6 @@ u8 __cdecl ShaderBind(void* self, void* arg2) {
 
 // ---- items of slice s0080d670 begin
 int  __fastcall Fun104(void*);        // 0x104c100
-u8   __cdecl  VisitSeq(void*, u8*);   // 0x80d620
 
 struct Win_80d670_s00800000 {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
@@ -2131,7 +2221,7 @@ struct Win_80d670_s00800000 {
 u8 __cdecl FUN_0080d670(void* p, u8* p2) {
     void* x;
     int v = (p != 0 && (x = ((Win_80d670_s00800000*)p)->GetText()) != 0) ? Fun104(x) : 0;
-    VisitSeq(p, (u8*)(*(i32*)(p2 + 4) + v));
+    ShaderBind(p, (u8*)(*(i32*)(p2 + 4) + v));
     return *p2;
 }
 // ---- items of slice s0080d670 end

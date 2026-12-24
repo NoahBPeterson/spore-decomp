@@ -2,4 +2,3 @@
 # Format: <va> <difftest-verdict> <reason>
 00c322f0 FAIL 5/5 valid inputs mismatched (execution); large empire/economy update; multiple thiscall helper ABI reconstructions and register allocation (595 vs 800 bytes)
 00c326b0 WEAK 342 valid inputs (need 200), 16.9% coverage; UFO/empire lookup path; thiscall arg plumbing and register scheduling (206 vs 236 bytes)
-00c328c0 WEAK 400 valid inputs (need 200), 59.4% coverage; empire flag removal + list cleanup; just under 60% coverage threshold; thiscall helper ABI (166 vs 190 bytes)

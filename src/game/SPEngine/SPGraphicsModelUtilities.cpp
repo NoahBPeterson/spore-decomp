@@ -20,6 +20,7 @@
 #include "SP/cGameModelResource.h"
 #include "SP/cIJobManager.h"
 #include "SP/cIPropertyManager.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cITextureManager.h"
 #include "SP/cJob.h"
 #include <stdarg.h>
@@ -815,7 +816,7 @@ struct ModelTextureBatch {
     uint32_t* mpEnd;    // +0x10
     char mOpaque14[0x64 - 0x14];
     void* mTarget;      // +0x64
-    void ProcessSlot(cJob* job);
+    bool ProcessSlot(cJob* job);
 };
 
 typedef SlotMessage* SlotPtr;
@@ -4866,36 +4867,34 @@ void ApplyModelFlags(int modelPtr, unsigned char flags)
 void CopyModelProps6(cPropertyList* propSet, void* dstPtr, int n)
 {
     ModelPropRecord* dst = (ModelPropRecord*)dstPtr;
+    int count;
+    float* src0;
+    int* src1;
+    int* src2;
     {
-        int count;
-        float* src;
-        if (SP::GetPropertyAsFloatArray(propSet, 0x61b99cd, &count, &src)) {
-            if (n < count) count = n;
-            for (int i = 0; i < count; ++i) dst[i].f0 = src[i];
-            for (int i = count; i < n; ++i) dst[i].f0 = src[0];
+        if (SP::GetPropertyAsFloatArray(propSet, 0x61b99cd, &count, &src0)) {
+            if (count > n) count = n;
+            for (int i = 0; i < count; ++i) dst[i].f0 = src0[i];
+            for (int i = count; i < n; ++i) dst[i].f0 = src0[0];
         }
     }
     {
-        int count;
-        int* src;
-        if (SP::GetPropertyAsInt32Array(propSet, 0x61b99ce, &count, &src)) {
-            if (n < count) count = n;
-            for (int i = 0; i < count; ++i) dst[i].m5 = (uint8_t)src[i];
-            for (int i = count; i < n; ++i) dst[i].m5 = (uint8_t)src[0];
+        if (SP::GetPropertyAsInt32Array(propSet, 0x61b99ce, &count, &src1)) {
+            if (count > n) count = n;
+            for (int i = 0; i < count; ++i) dst[i].m5 = (uint8_t)src1[i];
+            for (int i = count; i < n; ++i) dst[i].m5 = (uint8_t)src1[0];
         }
     }
     {
-        int count;
-        int* src;
-        if (SP::GetPropertyAsInt32Array(propSet, 0x61b99cf, &count, &src)) {
-            if (n < count) count = n;
+        if (SP::GetPropertyAsInt32Array(propSet, 0x61b99cf, &count, &src2)) {
+            if (count > n) count = n;
             for (int i = 0; i < count; ++i) {
-                dst[i].m4 = (uint8_t)(src[i] >> 3);
-                dst[i].m6 = (uint8_t)(src[i] & 7);
+                dst[i].m4 = (uint8_t)(src2[i] >> 3);
+                dst[i].m6 = (uint8_t)(src2[i] & 7);
             }
             for (int i = count; i < n; ++i) {
-                dst[i].m4 = (uint8_t)(src[0] >> 3);
-                dst[i].m6 = (uint8_t)(src[0] & 7);
+                dst[i].m4 = (uint8_t)(src2[0] >> 3);
+                dst[i].m6 = (uint8_t)(src2[0] & 7);
             }
         }
     }
@@ -5101,18 +5100,15 @@ bool ModelPreloadState::OnKDTreeReady(cJob* job)
 // @ 0x00754620
 bool UnregisterModelById(uint32_t id, uint32_t instance)
 {
-    AutoRef list;
-    void* pm = GetPropertyManager();
-    list.reset();
-    if ((char)vc3(pm, 0x2c, id, instance, (int)&list.p)) {
-        void* pm2 = GetPropertyManager();
-        vc1(pm2, 0x38, (int)list.p);
+    EA::AutoRefCount<cPropertyList> list;
+    if (GetPropertyManager()->GetPropertyList(id, instance, list.AsPPTypeParam())) {
+        GetPropertyManager()->RemovePropertyList(list.mpObject);
         Key k;
         k.mInstance = 0;
         k.mType = 0;
         k.mGroup = 0;
         for (int i = 0; i < 4; i++) {
-            if (GetPropertyAsKey_006a1250(list.p, 0xf9efbb + i, &k)) FUN_006ad030(&k);
+            if (GetPropertyAsKey_006a1250(list.mpObject, 0xf9efbb + i, &k)) FUN_006ad030(&k);
         }
         return true;
     }
@@ -5204,19 +5200,21 @@ bool CreateModelInstance(unsigned int instanceId, unsigned int groupId, cModelIn
 }
 } // namespace SP
 
+bool FUN_00753fa0(cJob& job, void* pData);                                           // 0x00753fa0
+bool FUN_00754300(cJob& job, void* pData);                                           // 0x00754300
 // @ 0x00754c20
-void ModelTextureBatch::ProcessSlot(cJob* job)
+bool ModelTextureBatch::ProcessSlot(cJob* job)
 {
     uint32_t slot = job->mSlot;
     uint32_t n = (uint32_t)(mpEnd - mpBegin);
     if (slot < n) {
         void* srv = GetTextureManager();
-        if (!(mTarget && srv) || (char)vc3(srv, 0x44, (int)mpBegin[slot], (int)mTarget, 1)) {
-            job->mSlot = slot + 1;
-            job->Continuation((bool(__cdecl*)(cJob&, void*))0x753fa0, this);
-        }
+        if (mTarget && srv && !(char)vc3(srv, 0x44, (int)mpBegin[slot], (int)mTarget, 1))
+            return false;
+        job->mSlot = slot + 1;
+        return job->Continuation(FUN_00753fa0, this);
     } else {
-        job->Continuation((bool(__cdecl*)(cJob&, void*))0x754300, this);
+        return job->Continuation(FUN_00754300, this);
     }
 }
 
@@ -6550,3 +6548,18 @@ __declspec(noinline) void ModelJobExt::ReleaseAutoRefRangeExt(void* first, void*
 {
     ReleaseAutoRefRange(first, last);
 }
+
+// @ 0x012122f0 __unwindfunclet$?RegisterModelResource@@YA_NPAXII@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00754310)
+
+// @ 0x012124d0 __unwindfunclet$?BuildAndRegisterGameModel@@YADHIIPAXHH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00755810)
+
+// @ 0x012126a0 __unwindfunclet$?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756d80)
+
+// @ 0x01212660 __unwindfunclet$?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00756650)
+
+// @ 0x01212740 __unwindfunclet$?CreateMeshBakeJobs@@YA_NPAPAVcJob@SP@@PAXIIPAURCObj@@1PAVcPropertyList@2@11PAUSub4@@PAVKey@ResourceMan@EA@@PAV12@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007573a0)

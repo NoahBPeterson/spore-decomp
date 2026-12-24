@@ -2,13 +2,13 @@
 #include "types.h"
 #include <string.h>
 #include <intrin.h>
+#include "EA/Audio/Eapd/t_symbol.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 namespace EA {
 namespace Audio {
 namespace Eapd {
 
-struct t_symbol { uint32_t mHash; const char* mpName; };   // 8 bytes
 
 struct CollNode {
     uint32_t  k0;          // +0x00

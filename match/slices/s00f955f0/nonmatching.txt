@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00f955f0   87  RegisterTerrainOverlays: complete; reads ecx at entry (entry-context dependent), cl cannot reproduce the register-only prologue (equivalence UNSUPPORTED)
-00f95ac0  142  schedule: (2026-12-19) 24 diff lines left: the order of the integer to float conversions. Earlier: UnpackColor: complete; x87 fild + unsigned fixup ported, cl orders the int-to-float conversions differently
 00f95b70  196  DrawTerrainOverlay: complete; the overlay draw loop matches but cl lays out the per-cell stores differently (no equivalence verdict)
 00f95dd0  158  cTerrainOverlay::Start: complete; unresolved `?fabs_f@SP@@YAMM@Z` at link time so equivalence is UNSUPPORTED
 00f96390  129  DrawTerrainGrid: complete; the grid-emit loop matches but cl reorders the vertex stores

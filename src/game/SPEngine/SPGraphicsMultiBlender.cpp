@@ -12,6 +12,8 @@
 #include "rw/oldanimation/ControllerFormat.h"
 #include "rw/oldanimation/Interpolator.h"
 #include "rw/oldanimation/KeyframeAnimation.h"
+namespace rw { namespace oldanimation { struct BlendCounts; }}
+namespace rw { namespace oldanimation { void BlendStream(float *, rw::oldanimation::BlendCounts, float const *, rw::oldanimation::BlendCounts, float const *, rw::oldanimation::BlendCounts, float, int const *); }}
 
 using rw::BaseResourceDescriptor;
 using rw::ResourceDescriptor;
@@ -27,7 +29,6 @@ extern "C" double __cdecl acos(double);
 
 extern "C" void __stdcall Controller_ValidateFormat(int formatWord); // 0x011fda40
 extern "C" void Interpolator_BlendDefault();                         // 0x011ff090
-extern "C" void Interpolator_Blend128();                             // 0x011fe730
 extern "C" void* __cdecl MemCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 
 extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
@@ -356,7 +357,7 @@ void cMultiBlender::SetFormatCallback(ControllerFormat fmt) {
     if (fmt.m_numQuats == 1 && fmt.m_numReals == 3 && fmt.m_numInts == 0)
         m_BlendCallBack = (void*)Interpolator_BlendDefault;
     else
-        m_BlendCallBack = (void*)Interpolator_Blend128;
+        m_BlendCallBack = (void*)rw::oldanimation::BlendStream;
 }
 
 // @ 0x0075a900

@@ -31,3 +31,4 @@
 ../src/game/SPGonzago/SPCityViews.cpp  ??1cCulturalTargetView@SP@@QAE@XZ  00e89f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ??0cBuildingView@@QAE@XZ  00e87b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?HandleSimulationUpdate@cCityFeedbackView@@QAEXHH@Z  00e88ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityViews.cpp  ?FUN_00e89db0@@YGPAVcCulturalTargetView@SP@@I@Z  00e89db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

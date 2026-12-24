@@ -15,6 +15,8 @@ using SP::cStar;
 #include "SP/GameMode.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
+int GetSetting1();
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPSimulatorSpaceGame;
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
@@ -144,13 +146,14 @@ virtual void q7();
     virtual bool GetProperty(uint id, void** out);       // +0x24
 };
 struct cEmpire;
+template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }   // eastl::min
+struct EmpireMoney { int FUN_00c30cb0(); };  // 0x00c30cb0, the empire's money (+0xd0)
 struct InvMeter {
     char  pad[0x7f4];
     float mfCurrent;                        // +0x7f4
     float mfMax;                            // +0x7f8
 };
 void*     GetUFOSimulator();                // 0x00ffbe50
-int       GetPlayerEmpire2Int(cEmpire* e);  // 0x00c30cb0
 struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
 };
@@ -264,7 +267,6 @@ struct KeyMap {
     Triple* Get(uint key);                   // 0x00bf9700  find-or-insert, returns &value
     void    Set(uint key, const Triple& v);  // 0x00bf4a60
 };
-void*          ConfigManager();                        // 0x00401010
 struct cAppPropertyList {
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
@@ -419,14 +421,14 @@ void cSlotPool_s0102_f0d0::f0102f340()
         for (int i = 0; i < 0x1c; i += 4) {
             Triple* t = set.Get(g_ProtoKeys[i / 4]);
             e->a = t->a; e->b = t->b; e->c = t->c;
-            if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+            if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
                 mTaken5[idx] |= (int)bit;
-                if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+                if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
                     struct { uint id; unsigned short a, b; } tag;
                     tag.id = 0x12375893;
                     tag.a = 0;
                     tag.b = 7;
-                    ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                    ((VtableCfg*)GetSetting1())->c4c(e, &tag);
                 }
             }
             ++e;
@@ -456,14 +458,14 @@ void cSlotPool_s0102_f0d0::f0102f4a0()
         Triple* e = &mSlots[idx];
         mTaken[idx] = 0;
         ApplyFilterConstraints(e, 0);
-        if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+        if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
             mTaken[idx] = 1;
-            if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+            if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
                 struct { uint id; unsigned short a, b; } tag;
                 tag.id = 0x12375893;
                 tag.a = 0;
                 tag.b = 6;
-                ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                ((VtableCfg*)GetSetting1())->c4c(e, &tag);
             }
         }
         mCacheMask |= (int)want;
@@ -504,45 +506,22 @@ float cSPSpaceEconomyTuning::f0102f8c0(int index)
 // @ 0x0102f8d0
 int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
 {
-    int    count = 0;
+    float  price = 0.0f;
     float* data = 0;
-    float  lo = 0.0f;
-    int    result;
+    int    count = 0;
     SP::GetPropertyAsFloatArray(mPropList, 0x5e8fcdd, &count, &data);
-    if (count > 0) {
-        int n = f0102f820(e);
-        int hi = count - 1;
-        int* sel = &n;
-        if (hi <= n)
-            sel = &hi;
-        lo = data[*sel];
-    }
-    InvMeter* inv = ((InvMeter*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-    float budget = inv->mfMax - inv->mfCurrent;
-    float scaled = budget * lo;
-    int   base = (int)scaled;                       // cvttss2si + ceil correction
-    if ((float)base < scaled)
-        ++base;
-    result = base;
-    if (lo > g_0) {
-        int cap = GetPlayerEmpire2Int((cEmpire*)SP::GetPlayerEmpire());
-        int* sel1 = &base;
-        if (base <= cap)
-            sel1 = &cap;
-        float div = (float)*sel1 / lo;
-        float* sel2 = &div;
-        if (budget <= div)
-            sel2 = &budget;
-        float picked = *sel2;
-        float m = picked * lo;
-        int   r = (int)m;
-        if ((float)r < m)
-            ++r;
-        result = r;
+    if (count > 0)
+        price = data[Min(count - 1, f0102f820(e))];
+    InvMeter* inv = (InvMeter*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    float amount = inv->mfMax - inv->mfCurrent;
+    int   cost = SseCeilToInt(amount * price);
+    if (price > g_0) {
+        amount = Min(amount, (float)Min(cost, ((EmpireMoney*)SP::GetPlayerEmpire())->FUN_00c30cb0()) / price);
+        cost = SseCeilToInt(amount * price);
     }
     if (out)
-        *out = lo;
-    return result;
+        *out = amount;
+    return cost;
 }
 
 extern char gSpaceEconomyTuning[];

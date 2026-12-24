@@ -120,6 +120,18 @@ public:
     virtual void* Query(uint32_t id);                               // 0x5c
 };
 
+// eastl::bitset<8> (+0xfa4, the speed modifier flags), spelled out with the members the slice needs.
+enum { kSpeedModifierSprint = 5 };
+
+struct SpeedModifierBits {
+    unsigned int mWord[1];
+    __forceinline unsigned int& word(unsigned int i) { return mWord[i >> 5]; }
+    __forceinline unsigned int word(unsigned int i) const { return mWord[i >> 5]; }
+    static __forceinline unsigned int mask(unsigned int i) { return 1u << (i & 31); }
+    __forceinline bool test(unsigned int i) const { if (i < 8) return (word(i) & mask(i)) != 0; return false; }
+    __forceinline void set(unsigned int i, bool v) { if (i < 8) { if (v) word(i) |= mask(i); else word(i) &= ~mask(i); } }
+};
+
 class cSPCreatureBase {
 public:
     uint32_t vptr;
@@ -162,6 +174,7 @@ public:
     int mFA0;                        // +0xfa0
     union {
         unsigned int mFA4;           // +0xfa4
+        SpeedModifierBits mSpeedModifierFlags;
         struct {
             unsigned int mFA4Pad0 : 5;       // +0xfa4 bits 0..4
             volatile unsigned int mbSpeedBoost : 1;   // +0xfa4 bit 5
@@ -188,6 +201,7 @@ public:
     void SetStealthed(bool enable, bool force);
     void FUN_00c1b020(int arg);
     __forceinline void UpdateSpeed(int baseSpeed);
+    __forceinline void SetSprintState(bool sprinting);
 };
 
 // A creature as seen through its target interface.
@@ -442,6 +456,39 @@ void cSPCreatureBase::FUN_00c1ac70(int a, int b, int c, int d, int e, float f)
     CanReachPointWithBodyPart(&frame, a, b, c, d, e, f);
 }
 
+static __forceinline bool TestSpeedModifierB(cSPCreatureBase* c, unsigned int mod)
+{
+    if (mod < 8)
+        return (c->mFA4 & (1u << mod)) != 0;
+    return false;
+}
+static __forceinline void SetSpeedModifierBitB(cSPCreatureBase* c, unsigned int mod, bool add)
+{
+    if (mod < 8) {
+        if (add)
+            c->mFA4 |= 1u << mod;
+        else
+            c->mFA4 &= ~(1u << mod);
+    }
+}
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+// Flags the creature as sprinting and applies the sprint entry of the speed modifiers (bit 5), then
+// re-evaluates the speed if the modifier changed. Retail has this inlined into both arms of SetSprinting:
+// the old bit is read before mbBB0 is written, the bit after it.
+__forceinline void cSPCreatureBase::SetSprintState(bool sprinting)
+{
+    const bool bWasSet = mSpeedModifierFlags.test(kSpeedModifierSprint);
+    mbBB0 = sprinting;
+    mSpeedModifierFlags.set(kSpeedModifierSprint, sprinting);
+    _ReadWriteBarrier();
+    if (bWasSet != sprinting) {
+        int sign = (!bWasSet && sprinting) ? 1 : -1;
+        mFA0 += mpSpecies->mSprintRate * sign;
+        UpdateSpeed(mF98);
+    }
+}
+
 // @ 0x00c1ad10
 void cSPCreatureBase::SetSprinting(bool sprint)
 {
@@ -452,24 +499,9 @@ void cSPCreatureBase::SetSprinting(bool sprint)
             if (FUN_00b3d320()->GetCurrentGameMode() == &kGameModeScenario)
                 MessageServer()->Send(0x7c772b7, 0, 0);
         }
-        uint8_t boosted = (uint8_t)mbSpeedBoost;
-        mbBB0 = true;
-        mbSpeedBoost = true;
-        if (boosted != 1) {
-            mFA0 += mpSpecies->mSprintRate * (boosted == 0 ? 1 : -1);
-            float speed;
-            if (mbBB0)
-                speed = FUN_00c0ce80(2, 1) + kSprintBonus;
-            else
-                speed = FUN_00c0ce80(mF98, 0);
-            mTurnRate = speed;
-        }
-        if (((char)mbFlagB9) && FUN_00b3d320()->GetCurrentGameMode() == &kGameModeEditor) {
-            if (!bBusy) {
-                gFlag169e37c = true;
-                return;
-            }
-            FUN_00c0cff0(mF98);
+        SetSprintState(true);
+        if ((char)mbFlagB9 && FUN_00b3d320()->GetCurrentGameMode() == &kGameModeEditor && !bBusy) {
+            gFlag169e37c = true;
             return;
         }
     } else {
@@ -479,17 +511,7 @@ void cSPCreatureBase::SetSprinting(bool sprint)
                 idx = FUN_00c0c080(0x50);
             FUN_00c197a0(idx);
         }
-        mbBB0 = false;
-        if (mbSpeedBoost) {
-            mbSpeedBoost = false;
-            mFA0 -= mpSpecies->mSprintRate;
-            float speed;
-            if (mbBB0)
-                speed = FUN_00c0ce80(2, 1) + kSprintBonus;
-            else
-                speed = FUN_00c0ce80(mF98, 0);
-            mTurnRate = speed;
-        }
+        SetSprintState(false);
     }
 
     if (bBusy)

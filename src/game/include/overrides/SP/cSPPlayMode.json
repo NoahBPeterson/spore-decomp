@@ -6,28 +6,45 @@
     ],
     "insert": [
       {
-        "after": "mPlayModeParams",
-        "name": "mRetailPadA4",
-        "type": "unsigned char[0xc]",
-        "size": 12,
-        "desc": "arr:prim:unsigned char:12"
-      },
-      {
         "after": "mActionMode",
         "name": "mRetailPadD8",
-        "type": "unsigned char[0x10]",
-        "size": 16,
-        "desc": "arr:prim:unsigned char:16"
+        "type": "unsigned char[0x8]",
+        "size": 8,
+        "desc": "arr:prim:unsigned char:8"
       },
       {
-        "after": "mMovieMode",
-        "name": "mRetailPad3568",
+        "after": "mPhotoMode",
+        "name": "mRetailPad1198",
         "type": "unsigned char[0x18]",
         "size": 24,
         "desc": "arr:prim:unsigned char:24"
+      },
+      {
+        "after": "mDanceMode",
+        "name": "mRetailPad1220",
+        "type": "unsigned char[0x8]",
+        "size": 8,
+        "desc": "arr:prim:unsigned char:8"
       }
     ],
-    "evidence": "retail layout from byte-exact users in SPEditors/SPPlayMode.cpp: ClearMomStates 0x00628810 clears +0x1f/+0x20 (mMomCelebrating, mMomCrouching) and +0x34/+0x38 (their change times); SubModeAction view s00637f80 has mIdleTime at +0x14 and mCrouchingBabyID at +0x24; GetBabyPhotoMode 0x00628750 reads mBabyPhotoModes at +0x4e; cPreloadOwner reads mPreloadList at +0x94; so retail lacks the dev debug flags mShowAnimInfo/mShowMomAnimInfo and mUI is at +0x0c. SPSubModeBase 0x0063b270 reads SubModeParams_t::playMode at +0x24 (header 0x18): retail SubModeParams_t is 0xc larger, so mSubModes is at +0xc8 (HandleButton 0x00628d50 calls mSubModes[] at +0xc8) - mRetailPadA4 stands for those 0xc bytes until SubModeParams_t is fixed. cSPPlayModeUI view s00636560 has mPhotoMode at +0x1e8, 0x10 past mActionMode's header size (mRetailPadD8). ResetExpansionAnimWindow 0x006288f0 / SwitchToNextSetAnims 0x006288d0 call mAnimation's methods at +0x3588, SetAllBabySitState 0x0062ab80 reads mEditorBaseMode at +0x3614, W628940 0x00628940 calls mBackGroundMgr at +0x3618, and OnKeyDown 0x00628af0 reads mCurrentNumberOfBabies at +0x36d0, mLastEnvReactAnimID +0x36d4, mBabyIDs +0x36d8: everything from mAnimation on is 0x38 past the header, 0x18 of it not placed between mPhotoMode (+0x1e8) and mAnimation (mRetailPad3568; with the member alignments this puts mAnimation at +0x3588, checked byte-exact).",
+    "append": [
+      {
+        "name": "mbRetail370a",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "name": "mStringTableA",
+        "desc": "arr:260:16:struct:eastl::basic_string<wchar_t,eastl::allocator>",
+        "size": 4160
+      },
+      {
+        "name": "mStringTableB",
+        "desc": "arr:260:16:struct:eastl::basic_string<wchar_t,eastl::allocator>",
+        "size": 4160
+      }
+    ],
+    "evidence": "retail layout from byte-exact users in SPEditors/SPPlayMode.cpp: ClearMomStates 0x00628810 clears +0x1f/+0x20 (mMomCelebrating, mMomCrouching) and +0x34/+0x38 (their change times); SubModeAction view s00637f80 has mIdleTime at +0x14 and mCrouchingBabyID at +0x24; GetBabyPhotoMode 0x00628750 reads mBabyPhotoModes at +0x4e; cPreloadOwner reads mPreloadList at +0x94; so retail lacks the dev debug flags mShowAnimInfo/mShowMomAnimInfo and mUI is at +0x0c. SPSubModeBase 0x0063b270 reads SubModeParams_t::playMode at +0x24 (header 0x18): retail SubModeParams_t is 0x28 (overrides/SP/SubModeParams_t.json), so mSubModes is at +0xc8 (HandleButton 0x00628d50 calls mSubModes[] at +0xc8). cSPPlayModeUI view s00636560 has mPhotoMode at +0x1e8, 8 of it past mActionMode's header size (mRetailPadD8). ResetExpansionAnimWindow 0x006288f0 / SwitchToNextSetAnims 0x006288d0 call mAnimation's methods at +0x3588, SetAllBabySitState 0x0062ab80 reads mEditorBaseMode at +0x3614, W628940 0x00628940 calls mBackGroundMgr at +0x3618, and OnKeyDown 0x00628af0 reads mCurrentNumberOfBabies at +0x36d0, mLastEnvReactAnimID +0x36d4, mBabyIDs +0x36d8. The constructor 0x0062b1c0 and the destructor 0x0062b3a0 (both byte-exact) build and destroy mDanceMode at +0x11b0, mMovieMode at +0x1228 and mAnimation at +0x3588, which places mRetailPad1198 after mPhotoMode and mRetailPad1220 after mDanceMode. Both also handle two arrays of 260 eastl::string16 at +0x370c and +0x474c, and the constructor clears a byte at +0x370a, after mbCapturingGIF (+0x3709): size 0x5790. The names of these three members are invented.",
     "decl_overrides": [
       {
         "decl": "bool IsWalkTypeAnim(unsigned int)",

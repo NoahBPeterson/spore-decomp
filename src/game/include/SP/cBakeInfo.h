@@ -12,7 +12,7 @@ namespace SP {
 #pragma pack(push, 8)
 struct cBakeInfo {
  public:
-  cBakeInfo(unsigned short, unsigned int, SP::tBakePriorityClass);       // dev only
+  cBakeInfo(unsigned short flags, unsigned int tag, SP::tBakePriorityClass priority) : mTag(tag), mFlags(flags), mPriority((unsigned short)priority) {} // dev only
 
  public:  // data (retail offsets)
   unsigned int mTag;                                           // 0x000 relaid

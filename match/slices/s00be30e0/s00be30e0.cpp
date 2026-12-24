@@ -185,6 +185,7 @@ void  __cdecl operator_delete_array(void* pBlock);          // 0x00f47380
 void  __cdecl eastl_copy_impl(void** pFirst, void** pLast, void** pDest);   // 0x006782c0
 void  __cdecl SP_SetKeyKind(ResourceKey* pKey, uint32_t nKind, uint32_t nAux);   // 0x0068c6d0
 cPlanetModel* __cdecl SP_PlanetModel(const void* pA, const void* pB, const void* pC);   // 0x00b3d350
+cPlanetModel* __cdecl SP_PlanetModel();
 cGameNounManager* __stdcall SP_NounManager(void* pNoun);    // 0x00b3d300
 void  __cdecl SP_NormalizedSafe(const void* pIn, void* pOut);   // 0x00449c20
 void  __cdecl SlotConstruct(void* pValue);                  // 0x00bdd470
@@ -543,76 +544,163 @@ void __stdcall AgentCommand(uint32_t nAction, uint32_t nA, uint32_t nB, uint32_t
 // ===========================================================================
 // 0x00be3850 : face the current target
 // ===========================================================================
+struct Vec3_s00be_3850 {
+    float x, y, z;
+    Vec3_s00be_3850() {}
+    Vec3_s00be_3850(const Vec3_s00be_3850& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00be_3850& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00be_3850 operator*(float s) const { return Vec3_s00be_3850(*this) *= s; }
+};
+static inline Vec3_s00be_3850 Normalize_s00be_3850(const Vec3_s00be_3850& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return v * inverse;
+}
+struct Quat_s00be_3850 {
+    float x, y, z, w;
+};
+struct Planet_s00be_3850 {
+    Quat_s00be_3850 GetOrientation(const Vec3_s00be_3850& position, const Vec3_s00be_3850& up);   // 0x00b7f250
+};
+struct Slot_s00be_3850 {
+    bool mIsOccupied;                       // +0x00
+    char pad01[0x0c - 1];
+    Vec3_s00be_3850 mPosition;                           // +0x0c
+    void Reserve(cNoun* pNoun);             // 0x00afa030
+};
+struct Spatial_s00be_3850 {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0;
+    virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0; virtual void Slot1c() = 0;
+    virtual void Slot20() = 0; virtual void Slot24() = 0; virtual void Slot28() = 0; virtual void Slot2c() = 0;
+    virtual void Slot30() = 0; virtual void Slot34() = 0;
+    virtual void SetPosition(const Vec3_s00be_3850& position) = 0;            // +0x38
+    virtual void SetOrientation(const Quat_s00be_3850& orientation) = 0;   // +0x3c
+};
+struct Mission_s00be_3850 {
+    void Show(cAgentAction* pAction, void* pTarget);   // 0x00ff2810
+};
+struct Action_s00be_3850 {
+    char pad00[0x2f0];
+    Mission_s00be_3850* mpMission;                              // +0x2f0
+    cNoun* MakeNoun();                                  // 0x00be1fb0
+    Slot_s00be_3850* GetTargetSlot();                   // 0x00bd98c0
+};
+struct Agent_s00be_3850 {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0;
+    virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0; virtual void Slot1c() = 0;
+    virtual void Slot20() = 0; virtual void Slot24() = 0; virtual void Slot28() = 0; virtual void Slot2c() = 0;
+    virtual void Slot30() = 0; virtual void Slot34() = 0; virtual void Slot38() = 0; virtual void Slot3c() = 0;
+    virtual void Slot40() = 0; virtual void Slot44() = 0; virtual void Slot48() = 0; virtual void Slot4c() = 0;
+    virtual void Slot50() = 0; virtual void Slot54() = 0;
+    virtual Vec3_s00be_3850 GetPosition() = 0;                                // +0x58
+};
+static inline Vec3_s00be_3850 Difference_s00be_3850(const Vec3_s00be_3850& a, const Vec3_s00be_3850& b)
+{
+    Vec3_s00be_3850 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+
 // @ 0x00be3850
 bool cAgentAction::FaceTarget()
 {
-    cNoun* pNoun = (cNoun*)FUN_00bd98c0();
-    if (!pNoun)
-        return false;
+    Slot_s00be_3850* pSlot = ((Action_s00be_3850*)this)->GetTargetSlot();
+    if (pSlot) {
+        cNoun* pNoun = ((Action_s00be_3850*)this)->MakeNoun();
+        pSlot->Reserve(pNoun);
+        const Vec3_s00be_3850 position(pSlot->mPosition);
+        Spatial_s00be_3850* pSpatial = (Spatial_s00be_3850*)&pNoun->mSpatial;
+        pSpatial->SetPosition(position);
 
-    cNoun* pData = (cNoun*)FUN_00be1fb0();
-    FUN_00afa030(pData, pNoun);
-    cVec3 position;
-    position.x = *(float*)((uint8_t*)pNoun + 0x0c);
-    position.y = *(float*)((uint8_t*)pNoun + 0x10);
-    position.z = *(float*)((uint8_t*)pNoun + 0x14);
-    pData->mSpatial.SetPosition(&position);
-
-    cVec3 origin;
-    cVec3* pRef = v058(&origin);
-    cVec3 normal;
-    normal.x = position.x - pRef->x;
-    normal.y = position.y - pRef->y;
-    normal.z = position.z - pRef->z;
-    float fInv = 1.0f / sqrtf(normal.x * normal.x + normal.y * normal.y
-                              + normal.z * normal.z + kZeroEpsilon);
-    cVec3 dir;
-    dir.x = normal.x * fInv;
-    dir.y = normal.y * fInv;
-    dir.z = normal.z * fInv;
-    cMat4 orientation;
-    pData->mSpatial.SetOrientation(SP_PlanetModel(&dir, &origin, &orientation)->BuildSurfaceOrientation2());
-
-    if (mpField810) {
-        void* pActive = FUN_01021260();
-        FUN_00ff2810(this, *(void**)((uint8_t*)pActive + 0x13c));
+        pSpatial->SetOrientation(((Planet_s00be_3850*)SP_PlanetModel())->GetOrientation(position, Normalize_s00be_3850(Difference_s00be_3850(position, ((Agent_s00be_3850*)this)->GetPosition()))));
+        if (((Action_s00be_3850*)this)->mpMission) {
+            void* pActive = FUN_01021260();
+            ((Action_s00be_3850*)this)->mpMission->Show(this, *(void**)((uint8_t*)pActive + 0x13c));
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // ===========================================================================
 // 0x00be3990 : face the agent held by one slot
 // ===========================================================================
+struct Vec3_s00be_3990 {
+    float x, y, z;
+    Vec3_s00be_3990() {}
+    Vec3_s00be_3990(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00be_3990(const Vec3_s00be_3990& o) : x(o.x), y(o.y), z(o.z) {}
+};
+static inline Vec3_s00be_3990 Normalize_s00be_3990(const Vec3_s00be_3990& v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00be_3990(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Quat_s00be_3990 {
+    float x, y, z, w;
+};
+struct Planet_s00be_3990 {
+    Quat_s00be_3990 GetOrientation(const Vec3_s00be_3990& position, const Vec3_s00be_3990& up);   // 0x00b7f250
+};
+struct Slot_s00be_3990 {
+    bool mIsOccupied;                       // +0x00
+    char pad01[0x0c - 1];
+    Vec3_s00be_3990 mPosition;                           // +0x0c
+    void Reserve(cNoun* pNoun);             // 0x00afa030
+};
+struct Spatial_s00be_3990 {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0;
+    virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0; virtual void Slot1c() = 0;
+    virtual void Slot20() = 0; virtual void Slot24() = 0; virtual void Slot28() = 0; virtual void Slot2c() = 0;
+    virtual void Slot30() = 0; virtual void Slot34() = 0;
+    virtual void SetPosition(const Vec3_s00be_3990& position) = 0;            // +0x38
+    virtual void SetOrientation(const Quat_s00be_3990& orientation) = 0;   // +0x3c
+};
+struct Maker_s00be_3990 {
+    cNoun* MakeNoun();   // 0x00be1fb0
+};
+struct Agent_s00be_3990 {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0;
+    virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0; virtual void Slot1c() = 0;
+    virtual void Slot20() = 0; virtual void Slot24() = 0; virtual void Slot28() = 0; virtual void Slot2c() = 0;
+    virtual void Slot30() = 0; virtual void Slot34() = 0; virtual void Slot38() = 0; virtual void Slot3c() = 0;
+    virtual void Slot40() = 0; virtual void Slot44() = 0; virtual void Slot48() = 0; virtual void Slot4c() = 0;
+    virtual void Slot50() = 0; virtual void Slot54() = 0;
+    virtual Vec3_s00be_3990 GetPosition() = 0;                                // +0x58
+};
+static inline Vec3_s00be_3990 Difference_s00be_3990(const Vec3_s00be_3990& a, const Vec3_s00be_3990& b)
+{
+    Vec3_s00be_3990 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+static inline Vec3_s00be_3990 Direction_s00be_3990(const Vec3_s00be_3990& from, const Vec3_s00be_3990& to)
+{
+    return Normalize_s00be_3990(Difference_s00be_3990(to, from));
+}
+
 // @ 0x00be3990
 bool cAgentAction::FaceSlot(uint32_t nSlot)
 {
-    uint8_t* pSlot = (uint8_t*)mCircleC4b4.SlotAt(nSlot);
-    if (!pSlot || *pSlot != 0)
-        return false;
+    Slot_s00be_3990* pSlot = (Slot_s00be_3990*)mCircleC4b4.SlotAt(nSlot);
+    if (pSlot && !pSlot->mIsOccupied) {
+        cNoun* pNoun = ((Maker_s00be_3990*)this)->MakeNoun();
+        pSlot->Reserve(pNoun);
+        const Vec3_s00be_3990 position(pSlot->mPosition);
+        Spatial_s00be_3990* pSpatial = (Spatial_s00be_3990*)&pNoun->mSpatial;
+        pSpatial->SetPosition(position);
 
-    cNoun* pData = (cNoun*)FUN_00be1fb0();
-    FUN_00afa030(pData, pSlot);
-    cVec3 position;
-    position.x = *(float*)(pSlot + 0x0c);
-    position.y = *(float*)(pSlot + 0x10);
-    position.z = *(float*)(pSlot + 0x14);
-    pData->mSpatial.SetPosition(&position);
-
-    cVec3 origin;
-    cVec3* pRef = v058(&origin);
-    cVec3 normal;
-    normal.x = position.x - pRef->x;
-    normal.y = position.y - pRef->y;
-    normal.z = position.z - pRef->z;
-    float fInv = 1.0f / sqrtf(normal.x * normal.x + normal.y * normal.y
-                              + normal.z * normal.z + kZeroEpsilon);
-    cVec3 dir;
-    dir.x = normal.x * fInv;
-    dir.y = normal.y * fInv;
-    dir.z = normal.z * fInv;
-    cMat4 orientation;
-    pData->mSpatial.SetOrientation(SP_PlanetModel(&dir, &origin, &orientation)->BuildSurfaceOrientation2());
-    return true;
+        pSpatial->SetOrientation(((Planet_s00be_3990*)SP_PlanetModel())->GetOrientation(position, Direction_s00be_3990(((Agent_s00be_3990*)this)->GetPosition(), position)));
+        return true;
+    }
+    return false;
 }
 
 // ===========================================================================

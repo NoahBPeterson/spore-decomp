@@ -7,6 +7,7 @@ extern "C" char g_13eb394[];
 extern "C" char g_145cbc0[];
 extern "C" char g_145cbc8[];
 extern "C" char g_145cc18[];
+extern "C" char g_13ebb38[];
 extern "C" char g_1567428[];
 
 #include <new>
@@ -163,13 +164,24 @@ class cSlotObject
 class cSlotValue
 {
  public:
-    void Assign(cSlotValue* rhs);   // 0x00ac9480 (d050's cSlotValue::Assign signature)
+    cSlotValue& operator=(const cSlotValue& rhs);   // 0x00ac9480
+    cSlotValue(const cSlotValue& rhs) : mpObject(rhs.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~cSlotValue()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
     cSlotObject* mpObject;                   // +0x00
 };
 struct cKeySlot
 {
     u32 mFlags;            // +0x00
     cSlotValue mpValue;     // +0x04
+    bool IsEmpty() const { return (mFlags >> 31) & 1; }
     cKeySlot& operator=(const cKeySlot& rhs);
 };
 // cKeySlotList: the union of s00b0c190 (NextRun/mSlots) and s00b0d2a0 (slot management) layouts.
@@ -688,28 +700,16 @@ bool cKeyChangeNotifier::DoMessage(u32 nMessageId, cPlanetObjectMessage* pMessag
 // ---------------------------------------------------------------------------
 // s00b0d050: cKeySlot::operator= and the eastl copy instantiations (global cKeySlot above).
 // ---------------------------------------------------------------------------
-// @ 0x00b0d050
+// @ 0x00b0d050 ??4cKeySlot@@QAEAAU0@ABU0@@Z
 cKeySlot& cKeySlot::operator=(const cKeySlot& rhs)
 {
-    bool bRhsEmpty = (rhs.mFlags >> 31) & 1;
-    if (bRhsEmpty) {
-        bool bEmpty = ((mFlags >> 31) & 1) != 0;
-        if (!bEmpty && mpValue.mpObject != 0) {
-            mpValue.mpObject->Release();
-            mFlags = rhs.mFlags;
-            return *this;
-        }
-    } else if (!bRhsEmpty && ((mFlags >> 31) & 1) != 0) {
-        if (&mpValue != 0) {
-            mpValue.mpObject = rhs.mpValue.mpObject;
-            if (mpValue.mpObject != 0) {
-                mpValue.mpObject->AddRef();
-                mFlags = rhs.mFlags;
-                return *this;
-            }
-        }
-    } else {
-        mpValue.Assign((cSlotValue*)&rhs.mpValue);
+    if (rhs.IsEmpty() && !IsEmpty())
+        mpValue.~cSlotValue();
+    else if (!rhs.IsEmpty()) {
+        if (IsEmpty())
+            new ((void*)&mpValue) cSlotValue(rhs.mpValue);
+        else
+            mpValue = rhs.mpValue;
     }
     mFlags = rhs.mFlags;
     return *this;
@@ -797,16 +797,16 @@ struct BlockList {                              // blocks of 0x80 KeySlots
 struct Agent : RefObj {
     virtual void v08();
     virtual void v0c();
-    virtual void v10();
+    virtual Agent* Clone();                    // 0x10
     virtual void v14();
     virtual void v18();
     virtual int GetKind();                      // 0x1c
-    virtual void v20();
+    virtual Agent* GetOwner();                 // 0x20
     virtual void v24();
     virtual void v28();
     virtual void v2c();
     virtual bool Matches(u32 key, int flag);    // 0x30
-    virtual void v34();
+    virtual bool CanLinkTo(Agent* source);      // 0x34
     virtual void v38();
     virtual void v3c();
     virtual void SetSource(Agent* source);      // 0x40
@@ -837,8 +837,8 @@ struct cSkinner {
     u32 mnSlotsALast; SlotArray mSlotsB; u8 mPad68[0x0c]; u32 mnSlotsBFree; u32 mnSlotsBLast; SlotArray mSlotsC;
     u8 mPad84[0x0c]; u32 mnSlotsCFree; u32 mnSlotsCLast; u32 mf98; u32 mf9c; u8 mbA0;
     void* Construct(); void Destroy(); void* FindMatchingSlot(Agent* profile, u32 arg3, u32 arg4, u32 arg5);
-    void* CreateAgentLink(void* a1, void* a2, u32 a3, u32 a4);
-    void* CreateAgentLinkFlag(void* a1, void* a2, u32 a3, u32 a4);
+    void* CreateAgentLink(Agent* profile, Agent* source, u32 flags, u32 kind);
+    void* CreateAgentLinkFlag(Agent* profile, Agent* source, u32 flags, u32 kind);
     void ResetSlots(); bool RemoveAgent(void* agent); bool AddAgent(void* agent);
 };
 struct SlotVec { KeySlot* mpBegin; KeySlot* mpEnd; KeySlot* mpCap; u8 mPad0c[0x08]; u32 mnFreeHead; u32 mnLastReleased; void Insert(KeySlot* at, KeySlot* val); void PushDefault(); u32 Acquire(void** value); };
@@ -1038,38 +1038,103 @@ void* cSkinner::FindMatchingSlot(Agent* profile, u32 arg3, u32 arg4, u32 arg5)
     } while (it != node);
     return 0;
 }
+// The skinner's own virtual interface; slot +0x1c is FindMatchingSlot.
+struct IAgentFinder {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual Agent* FindAgent(Agent* profile, Agent* source, u32 flags, u32 kind);   // 0x1c
+};
+struct AgentRef {                                // EA::AutoRefCount<Agent>, its assignment out of line
+    Agent* mpObject;
+    AgentRef() : mpObject(0) {}
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+    __declspec(noinline) AgentRef& operator=(Agent* object)   // 0x00b5f950
+    {
+        if (object != mpObject) {
+            Agent* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct AgentListNode : RenderJobList {           // eastl::list<AutoRefCount<Agent>> node
+    RefPtr mValue;                               // +0x08
+};
+
 // @ 0x00b0d9f0
-void* cSkinner::CreateAgentLink(void* a1, void* a2, u32 a3, u32 a4)
+void* cSkinner::CreateAgentLink(Agent* profile, Agent* source, u32 flags, u32 kind)
 {
-    if (a1 == 0) return 0;
-    if (a2 != 0) { void* r = ((void*(__fastcall*)(void*))(*(void***)a2)[0x20 / 4])(a2); if (r != 0) { r = ((void*(__fastcall*)(void*))(*(void***)a2)[0x20 / 4])(a2); if (*(int*)((char*)r + 0x68) == 2) return 0; } }
-    if (((char(__fastcall*)(void*, void*))(*(void***)a1)[0x34 / 4])(a1, a2) == 0) return 0;
-    void* local = 0;
-    if (a2 != 0) { u32 r = ((u32(__fastcall*)(void*, void*, void*, u32, u32))(*(void***)this)[0x1c / 4])(this, a1, a2, a3, a4); AutoRefAssign(&local, (void*)r); }
-    void* target = ((void*(__fastcall*)(void*))(*(void***)a1)[0x10 / 4])(a1); AutoRefAssign(&local, target);
-    *(u32*)((char*)local + 0x68) = a4;
-    if (a3 != 0) ((void(__fastcall*)(void*, u32))(*(void***)local)[0x4c / 4])(local, a3);
-    if (a2 != 0) ((void(__fastcall*)(void*, void*))(*(void***)local)[0x40 / 4])(local, a2);
-    ListNode* head = (ListNode*)((char*)this + 0x38); ListNode* node = (ListNode*)op_new6(0xc, STR_SIMULATOR, 0, 0, ALLOCATOR, 0xd1);
-    if (node != 0) { node->mpObj = local; if (local != 0) ((void(__fastcall*)(void*))(*(void***)local)[0])(local); node->mpNext = head; node->mpPrev = head->mpPrev; head->mpPrev->mpNext = node; head->mpPrev = node; }
-    if (local != 0) ((void(__fastcall*)(void*))(*(void***)local)[1])(local);
-    return local;
+    if (profile == 0)
+        return 0;
+    if (source != 0 && source->GetOwner() != 0 && source->GetOwner()->mKind == 2)
+        return 0;
+    if (!profile->CanLinkTo(source))
+        return 0;
+
+    AgentRef link;
+    if (source != 0) {
+        link = ((IAgentFinder*)this)->FindAgent(profile, source, flags, kind);
+        if (link.mpObject != 0) {
+            link.mpObject->SetSource(source);
+            return link.mpObject;
+        }
+    }
+    link = profile->Clone();
+    link.mpObject->mKind = kind;
+    if (flags != 0)
+        link.mpObject->SetFlags(flags);
+    if (source != 0)
+        link.mpObject->SetSource(source);
+    RenderJobList* const head = &mJobs;
+    AgentListNode* const node = (AgentListNode*)op_new6(sizeof(AgentListNode), "Simulator", 0, 0, g_13ebb38, 0xd1);
+    new (&node->mValue) RefPtr(link.mpObject);
+    node->mpNext = head;
+    node->mpPrev = head->mpPrev;
+    head->mpPrev->mpNext = node;
+    head->mpPrev = node;
+    return link.mpObject;
 }
+
 // @ 0x00b0db30
-void* cSkinner::CreateAgentLinkFlag(void* a1, void* a2, u32 a3, u32 a4)
+void* cSkinner::CreateAgentLinkFlag(Agent* profile, Agent* source, u32 flags, u32 kind)
 {
-    if (a1 == 0) return 0;
-    if (((char(__fastcall*)(void*, void*))(*(void***)a1)[0x34 / 4])(a1, a2) == 0) return 0;
-    void* local = 0;
-    if (a2 != 0) { u32 r = ((u32(__fastcall*)(void*, void*, void*, u32, u32))(*(void***)this)[0x1c / 4])(this, a1, a2, a3, a4); AutoRefAssign(&local, (void*)r); }
-    void* target = ((void*(__fastcall*)(void*))(*(void***)a1)[0x10 / 4])(a1); AutoRefAssign(&local, target);
-    *(u32*)((char*)local + 0x68) = a4; *(u32*)((char*)local + 0x6c) = 1;
-    if (a3 != 0) ((void(__fastcall*)(void*, u32))(*(void***)local)[0x4c / 4])(local, a3);
-    if (a2 != 0) ((void(__fastcall*)(void*, void*))(*(void***)local)[0x40 / 4])(local, a2);
-    ListNode* head = (ListNode*)((char*)this + 0x38); ListNode* node = (ListNode*)op_new6(0xc, STR_SIMULATOR, 0, 0, ALLOCATOR, 0xd1);
-    if (node != 0) { node->mpObj = local; if (local != 0) ((void(__fastcall*)(void*))(*(void***)local)[0])(local); node->mpNext = head; node->mpPrev = head->mpPrev; head->mpPrev->mpNext = node; head->mpPrev = node; }
-    if (local != 0) ((void(__fastcall*)(void*))(*(void***)local)[1])(local);
-    return local;
+    if (profile == 0)
+        return 0;
+    if (!profile->CanLinkTo(source))
+        return 0;
+
+    AgentRef link;
+    if (source != 0) {
+        link = ((IAgentFinder*)this)->FindAgent(profile, source, flags, kind);
+        if (link.mpObject != 0) {
+            link.mpObject->SetSource(source);
+            return link.mpObject;
+        }
+    }
+    link = profile->Clone();
+    link.mpObject->mKind = kind;
+    link.mpObject->mLinkKind = 1;
+    if (flags != 0)
+        link.mpObject->SetFlags(flags);
+    if (source != 0)
+        link.mpObject->SetSource(source);
+    RenderJobList* const head = &mJobs;
+    AgentListNode* const node = (AgentListNode*)op_new6(sizeof(AgentListNode), "Simulator", 0, 0, g_13ebb38, 0xd1);
+    new (&node->mValue) RefPtr(link.mpObject);
+    node->mpNext = head;
+    node->mpPrev = head->mpPrev;
+    head->mpPrev->mpNext = node;
+    head->mpPrev = node;
+    return link.mpObject;
 }
 // @ 0x00b0dc60
 void cSkinner::ResetSlots()

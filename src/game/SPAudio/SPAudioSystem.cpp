@@ -310,22 +310,41 @@ struct SoundNode {
     SoundNode*  mpNext;
 };
 
-struct SoundMapValue {
-    uint32_t       mKey;
-    uint32_t       mReserved04;
-    uint32_t       mField08;
-    uint32_t       mReserved0c;
-    double         mField10;
-    float          mField18;
-    float          mField1c;
-    float          mField20;
-    RefCountedBase* mpObject;
+struct CurveState {
+    int             mState;
+    double          mTime;
+    float           mRate;
+    float           mValue;
+    float           mTarget;
+    RefCountedBase* mpConfig;
+
+    CurveState() : mState(0), mTime(0.0), mRate(g_fSoundMapRate), mValue(0.0f), mTarget(0.0f), mpConfig(0) {}
+    CurveState(const CurveState& o)
+        : mState(o.mState), mTime(o.mTime), mRate(o.mRate), mValue(o.mValue), mTarget(o.mTarget), mpConfig(o.mpConfig)
+    {
+        if (mpConfig)
+            mpConfig->AddRef();
+    }
+    ~CurveState()
+    {
+        if (mpConfig)
+            mpConfig->Release();
+    }
+};
+
+struct CurveMapValue {
+    uint32_t   mKey;
+    CurveState mCurve;
+
+    CurveMapValue(const uint32_t& key, const CurveState& curve) : mKey(key), mCurve(curve) {}
 };
 
 struct AudioHashIterator {
     void* mpNode;
     void* mpBucket;
     AudioHashIterator() {}
+    AudioHashIterator(void** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    AudioHashIterator(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
     AudioHashIterator(const AudioHashIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
@@ -337,6 +356,9 @@ struct PrimeRehashPolicy {
 };
 
 // eastl::hash_map with a 4-byte allocator: 0x20 bytes (cAudioSystem ends with one at +0x15bf38, size 0x15bf58)
+struct AudioFalseTag { char mValue; AudioFalseTag() : mValue(0) {} };       // eastl false_type passed by value
+struct AudioInsertResult { AudioHashIterator mPosition; bool mInserted; };
+
 struct AudioHashTable {
     uint32_t mFunctors;
     void**   mpBucketArray;
@@ -347,13 +369,38 @@ struct AudioHashTable {
 
     __declspec(noalias) void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
     void find(AudioHashIterator* out, const void* pKey);                 // 0x00645ed0
-    void insert(AudioHashIterator* out, const void* value, uint32_t extra); // 0x00a43bd0
+    AudioHashIterator hashFind(const uint32_t& key);                     // 0x00b41b30
+    AudioHashIterator end() { return AudioHashIterator(mpBucketArray + mnBucketCount); }
+    AudioInsertResult insert(const CurveMapValue& value, AudioFalseTag);   // 0x00a43bd0
     void insertSymbol(AudioHashIterator* out, const void* value, bool flag); // 0x00a26ce0
     AudioHashIterator erase(AudioHashIterator it);                       // 0x00a443c0
     AudioHashIterator* eraseTo(AudioHashIterator* out, AudioHashIterator it); // 0x00a443c0
     void clear();
     void DoFreeNodes(void** pBucketArray, uint32_t nBucketCount);        // 0x00a43c90
 };
+
+struct CurveMapNode {
+    CurveMapValue mValue;
+    CurveMapNode* mpNext;
+};
+
+static inline CurveMapNode* FindCurveNode(CurveMapNode* node, const uint32_t& key)
+{
+    for (; node; node = node->mpNext)
+        if (key == node->mValue.mKey)
+            return node;
+    return 0;
+}
+
+// 0x00b41b30, eastl::hashtable::find; its body is visible to RegisterCurve in retail
+__declspec(noinline) AudioHashIterator AudioHashTable::hashFind(const uint32_t& key)
+{
+    const uint32_t bucketCount = mnBucketCount;
+    void** const buckets = mpBucketArray;
+    const uint32_t index = key % bucketCount;
+    CurveMapNode* const node = FindCurveNode(static_cast<CurveMapNode*>(buckets[index]), key);
+    return node ? AudioHashIterator(node, buckets + index) : AudioHashIterator(buckets[bucketCount], buckets + bucketCount);
+}
 
 typedef char sizeof_check_AudioHashTable[(sizeof(AudioHashTable) == 0x20) ? 1 : -1];
 
@@ -1465,23 +1512,28 @@ bool SP::Audio::cAudioSystem::OnEventModifier(void* pCommand)
         return ((EventModifierCaller*)mSystem.mpEventModifier.mpObject)->ModifyEvent(pCommand);
 }
 
+struct V3_00a42ad0 {
+    float x, y, z;
+    V3_00a42ad0() {}
+    V3_00a42ad0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    V3_00a42ad0(const cSPVector3& v) : x(v.x), y(v.y), z(v.z) {}
+    float LengthSquared() const { return x * x + y * y + z * z; }
+    float Length() const { return sqrtf(LengthSquared()); }
+    V3_00a42ad0 operator-(const V3_00a42ad0& o) const { return V3_00a42ad0(x - o.x, y - o.y, z - o.z); }
+    V3_00a42ad0 operator*(float s) const { return V3_00a42ad0(x * s, y * s, z * s); }
+    V3_00a42ad0 Normalized() const { float inv = 1.0f / sqrtf(LengthSquared() + kEpsilon); return V3_00a42ad0(x * inv, y * inv, z * inv); }
+};
 // @ 0x00a42ad0
 float SP::Audio::cAudioSystem::GetDistance(cSPVector3* p)
 {
     if (!mb15bbf0)
         return 0.0f;
     if (mSystem.mbShowEffectiveGain) {
-        float len = sqrtf(mCameraPos.x * mCameraPos.x + mCameraPos.y * mCameraPos.y
-                          + mCameraPos.z * mCameraPos.z);
-        float px = p->x;
-        float py = p->y;
-        float pz = p->z;
-        float sq = px * px + py * py + pz * pz + kEpsilon;
-        float inv = 1.0f / sqrtf(sq);
-        float dx = mCameraPos.x - px * inv * len;
-        float dy = mCameraPos.y - py * inv * len;
-        float dz = mCameraPos.z - pz * inv * len;
-        return sqrtf(dx * dx + dy * dy + dz * dz);
+        const cSPVector3& c = mCameraPos;
+        float len = sqrtf(c.x * c.x + c.y * c.y + c.z * c.z);
+        V3_00a42ad0 dir = V3_00a42ad0(*p).Normalized() * len;
+        V3_00a42ad0 d(mCameraPos.x - dir.x, mCameraPos.y - dir.y, mCameraPos.z - dir.z);
+        return d.Length();
     }
     float dx = mCameraPos.x - p->x;
     float dy = mCameraPos.y - p->y;
@@ -2852,21 +2904,12 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
 void cAudioSystem::RegisterCurve(uint32_t key)
 {
     AudioHashTable& t = mCurves;
-    AudioHashIterator it;
-    t.hashFind(&it, &key);
-    if (it.mpNode == t.mpBucketArray[t.mnBucketCount]) {
-        SoundMapValue v;
-        v.mKey     = key;
-        v.mField08 = 0;
-        v.mField10 = 0.0;
-        v.mField18 = g_fSoundMapRate;
-        v.mField1c = 0.0f;
-        v.mField20 = 0.0f;
-        v.mpObject = 0;
-        t.insert(&it, &v, key & 0xffffff00);
-        if (v.mpObject)
-            v.mpObject->Release();
+    {
+        AudioHashIterator it = t.hashFind(key);
+        if (it.mpNode != t.end().mpNode)
+            return;
     }
+    t.insert(CurveMapValue(key, CurveState()), AudioFalseTag());
 }
 
 // @ 0x00a44f70
@@ -3265,8 +3308,7 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
                     break;
                 case 0x617208b:
                     self->UpdateCurve((int)key, (int)val);
-                    ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
-                    return;
+                    break;
                 }
             }
         }

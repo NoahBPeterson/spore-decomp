@@ -606,7 +606,7 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
     cLocomotiveObject* loco = (cLocomotiveObject*)((char*)self + 0xc0);
     if (loco->v58())
     {
-        EventLog()->PostFeedbackEvent(0x9cb7ee45, 0x182cd6ce, (int)loco->v2c(), 0, 1, 0);
+        EventLog()->PostFeedbackEvent(0x9cb7ee45, 0x182cd6ce, (const float*)loco->v2c(), 0, 1, 0);
         return true;
     }
     cAgentOrderNode* node = AgentOrderManager()->FindNode(0x60995fc, (void*)RingNodeMatches, self);

@@ -1,2 +1,1 @@
-0059f7c0  263  cSPEditorBlockAbilities::SortAbilities: complete; byte-offset bubble sort; register allocation differs (base ptr folded vs reloaded); equiv WEAK
 0059fc60  -  SP::BlockGetAbilities: complete; block layout (flag path vs fallback order), 4-byte frame shift, dtor inlined at 1 of 2 original sites

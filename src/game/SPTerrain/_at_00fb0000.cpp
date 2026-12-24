@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
+#include "rw/graphics/CompiledState.h"
 
 // Functions whose source lives in other slices (kept as markers until moved):
 // @ 0x00fb06b0
@@ -12,11 +13,9 @@
 // @ 0x00fb2400
 // @ 0x00fb2550
 // @ 0x00fb2a40
-// @ 0x00fb2ac0
 // @ 0x00fb3040
 // @ 0x00fb3320
 // @ 0x00fb3880
-// @ 0x00fb39b0
 // @ 0x00fb4a50
 // @ 0x00fb4c90
 // @ 0x00fb4e10
@@ -340,82 +339,23 @@ struct E8  {
     float x, y;
     __forceinline E8& operator=(const E8& o) { x = o.x; y = o.y; return *this; }
 };
-struct E200Head {
-    float f0, f1, f2;
-    __forceinline E200Head& operator=(const E200Head& o) {
-        f0 = o.f0; f1 = o.f1; f2 = o.f2;
-        return *this;
-    }
+struct Vec3_s00fb_2ac0 {
+    float x, y, z;
+    __forceinline Vec3_s00fb_2ac0(const Vec3_s00fb_2ac0& o) : x(o.x), y(o.y), z(o.z) {}
 };
-struct E200Body {
-    float f3, f4, f5, f6;
-    float f7, f8;
-    int   i24;
-    float b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10;
-    int   i54;
-    float c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10;
-    int   i84;
-    float d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10;
-    int   ib4;
-    float ab8, abc;
-    int   ic0;
-    char  cc4;
-    __forceinline E200Body& operator=(const E200Body& o) {
-        f3 = o.f3; f4 = o.f4; f5 = o.f5; f6 = o.f6;
-        f7 = o.f7; f8 = o.f8;
-        i24 = o.i24;
-        b0 = o.b0;
-        b1 = o.b1;
-        b2 = o.b2;
-        b3 = o.b3;
-        b4 = o.b4;
-        b5 = o.b5;
-        b6 = o.b6;
-        b7 = o.b7;
-        b8 = o.b8;
-        b9 = o.b9;
-        b10 = o.b10;
-        i54 = o.i54;
-        c0 = o.c0;
-        c1 = o.c1;
-        c2 = o.c2;
-        c3 = o.c3;
-        c4 = o.c4;
-        c5 = o.c5;
-        c6 = o.c6;
-        c7 = o.c7;
-        c8 = o.c8;
-        c9 = o.c9;
-        c10 = o.c10;
-        i84 = o.i84;
-        d0 = o.d0;
-        d1 = o.d1;
-        d2 = o.d2;
-        d3 = o.d3;
-        d4 = o.d4;
-        d5 = o.d5;
-        d6 = o.d6;
-        d7 = o.d7;
-        d8 = o.d8;
-        d9 = o.d9;
-        d10 = o.d10;
-        ib4 = o.ib4;
-        ab8 = o.ab8;
-        abc = o.abc;
-        ic0 = o.ic0;
-        cc4 = o.cc4;
-        return *this;
-    }
+// A corner of a terrain quad.
+struct Corner_s00fb_2ac0 {
+    Vec3_s00fb_2ac0 mPosition;   // +0x00
+    Vec3_s00fb_2ac0 mNormal;     // +0x0c
+    Vec3_s00fb_2ac0 mTangent;    // +0x18
+    int             mColor;      // +0x24
+    float           mU, mV;      // +0x28
 };
+// 200-byte quad record: four corners, an id and a flag. Its copy constructor is the compiler's.
 struct E200 {
-    E200Head head;
-    E200Body body;
-    __forceinline E200& operator=(const E200& o)
-    {
-        head = o.head;
-        body = o.body;
-        return *this;
-    }
+    Corner_s00fb_2ac0 mCorners[4];   // +0x00
+    int  mId;                        // +0xc0
+    char mFlag;                      // +0xc4
 };
 
 struct E48 {
@@ -435,6 +375,7 @@ struct Vec200 {
     E200* end;
     E200* cap;
     E200* erase(E200* first, E200* last);
+    void  insert(E200* position, unsigned n, const E200* value);
 };
 
 // 40-byte element vector (GlyphDisplayEntry)
@@ -519,12 +460,34 @@ struct Clip { char pad[0x14]; int id; void* obj; };
 struct RenderNode { char pad[0x154]; };
 
 
+// eastl::generic_iterator: uninitialized_copy hands its elements over through one.
+template <typename T>
+struct GenericIterator_s00fb_2ac0 {
+    T* mpIterator;
+    explicit GenericIterator_s00fb_2ac0(T* p) : mpIterator(p) {}
+    GenericIterator_s00fb_2ac0(const GenericIterator_s00fb_2ac0& o) : mpIterator(o.mpIterator) {}
+    GenericIterator_s00fb_2ac0& operator++() { ++mpIterator; return *this; }
+    T& operator*() const { return *mpIterator; }
+};
+template <typename T>
+inline bool operator!=(const GenericIterator_s00fb_2ac0<T>& a, const GenericIterator_s00fb_2ac0<T>& b) {
+    return a.mpIterator != b.mpIterator;
+}
+// @ 0x00fb2ac0
+GenericIterator_s00fb_2ac0<E200> UninitializedCopy200(GenericIterator_s00fb_2ac0<const E200> first, GenericIterator_s00fb_2ac0<const E200> last, GenericIterator_s00fb_2ac0<E200> dst)
+{
+    GenericIterator_s00fb_2ac0<E200> cur(dst);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) E200(*first);
+    return cur;
+}
+
 // @ 0x00fb2ca0
 void __cdecl Fill200(E200* dst, unsigned count, const E200* src)
 {
     E200* p = dst;
     for (; count > 0; --count, ++p)
-        if (p) *p = *src;
+        ::new((void*)p) E200(*src);
 }
 // ---------------------------------------------------------------------------
 // 0x00fb2e70  copy_backward over [first,last) into result
@@ -535,7 +498,7 @@ E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
     (void)dummy;
     if (first != last) {
         do {
-            if (result) *result = *first;
+            ::new((void*)result) E200(*first);
             ++first;
             ++result;
         } while (first != last);
@@ -614,6 +577,70 @@ static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position,
 void Vec28::insert(E28* position, unsigned n, const E28* value)
 {
     InsertValues28((InsertVec28*)this, (InsertElem28*)position, n, *(const InsertElem28*)value);
+}
+
+// ---------------------------------------------------------------------------
+// 0x00fb39b0  vector<E200>::insert(position, n, value)
+// ---------------------------------------------------------------------------
+// The same helpers for the 200-byte quad record.
+struct InsertIter200 { E200* mpCurrent; InsertIter200() : mpCurrent(0) {} };
+InsertIter200 InsertUninitCopy(const E200* first, const E200* last, E200* dest, InsertTag28);   // 0x00fb2ac0
+void InsertUninitFillN(E200* dest, unsigned n, const E200* value, InsertTag28);   // 0x00fb2ca0
+void InsertCopyBackward(E200* first, E200* last, E200* destEnd);   // 0x00faf100
+void InsertFill(E200* first, E200* last, const E200* value);   // 0x00fb05b0
+E200* InsertUninitMove(E200* first, E200* last, E200* dest);   // 0x00fb2e70
+static __forceinline E200* UninitCopyTail(E200* first, E200* last, E200* dest)
+{
+    InsertTag28 tag;
+    const InsertIter200 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(E200* dest, unsigned n, const E200* value)
+{
+    InsertTag28 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline E200* UninitMoveTail(E200* first, E200* last, E200* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues(Vec200* v, E200* position, unsigned n, const E200& value)
+{
+    if (n <= (unsigned)(v->cap - v->end)) {
+        if (n > 0) {
+            const E200 temp = value;
+            const unsigned nExtra = (unsigned)(v->end - position);
+            E200* const pEnd = v->end;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->end += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->end += n - nExtra;
+                UninitCopyTail(position, pEnd, v->end);
+                v->end += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->end - v->begin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        E200* const pNewData = nNewSize ? (E200*)EAAllocate(nNewSize * sizeof(E200), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        E200* pNewEnd = UninitMoveTail(v->begin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->end, pNewEnd + n);
+        if (v->begin && ((const int*)v->begin)[-1] != 0)
+            operator delete(v->begin);
+        v->begin = pNewData;
+        v->end = pNewEnd;
+        v->cap = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00fb39b0
+void Vec200::insert(E200* position, unsigned n, const E200* value)
+{
+    InsertValues(this, position, n, *value);
 }
 
 // ---------------------------------------------------------------------------
@@ -931,7 +958,6 @@ struct cSPVector2_s00fb6630 { float x, y; };
 // ---------------------------------------------------------------------------
 // rw::graphics state objects (external translation units)
 // ---------------------------------------------------------------------------
-class CompiledState_s00fb6630 { public: void Dispatch(); };                     // 0x11ee580
 
 class RasterState
 {
@@ -1164,7 +1190,7 @@ int cTerrainSphereQuad_s00fb6630::DispatchA(int viewer, DispatchStats* stats, in
                 rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0xc));
                 rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
                 rasters[3].Assign(st, 3, *(uint32_t*)g_pTextureInstance);
-                ((CompiledState_s00fb6630*)st)->Dispatch();
+                ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
     }
@@ -1200,7 +1226,7 @@ int cTerrainSphereQuad_s00fb6630::DispatchC(int viewer, DispatchStats* stats, in
                 char* vr = (char*)mSphere->GetInfo() + 0x2f4;
                 rasters[0].Assign(st, 0, *(uint32_t*)g_pTextureInstance);
                 rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0x30));
-                ((CompiledState_s00fb6630*)st)->Dispatch();
+                ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
     }
@@ -1237,7 +1263,7 @@ int cTerrainSphereQuad_s00fb6630::DispatchD(int viewer, DispatchStats* stats, in
                 rasters[0].Assign(st, 0, mSphere->GetQuadKeyB(mFace));
                 rasters[1].Assign(st, 1, mSphere->GetQuadKeyA(mFace));
                 rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
-                ((CompiledState_s00fb6630*)st)->Dispatch();
+                ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
     }

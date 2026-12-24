@@ -250,6 +250,8 @@ struct PageVec {
     PageInfo* mBegin;
     PageInfo* mEnd;
     PageInfo* mCap;
+    int size() const { return (int)(mEnd - mBegin); }
+    PageInfo& operator[](int i) { return mBegin[i]; }
     PageInfo* erase(PageInfo* first, PageInfo* last);              // 0x0076ed90
     void AppendPage(void* rec);                                    // 0x0076efd0
 };
@@ -383,10 +385,7 @@ struct SnapshotWrap {
     void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag);  // 0x0076da50
 };
 
-struct OwnedSub {
-    void Cleanup();  // 0x007c4000
-};
-struct Holder { void* m00[3]; OwnedSub* mSub; };
+struct Holder { void* m00[3]; SP::cViewer* mSub; };
 
 struct SomeObj3 {
     void* mVtbl[6];
@@ -548,12 +547,12 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
 {
     if (msgId == 0x3d037f1) {
         Holder* h = (Holder*)*(void**)((char*)payload + 8);
-        OwnedSub* sub = h->mSub;
+        SP::cViewer* sub = h->mSub;
         if (sub != 0) {
             ((SP::cViewer*)sub)->Shutdown();
             sub = h->mSub;
             if (sub != 0) {
-                sub->Cleanup();
+                sub->~cViewer();
                 operator delete[](sub);
             }
         }
@@ -583,15 +582,20 @@ void* cRTTManager::GetTexture(int i, int)
     return mTexturePages.mBegin[i].mTexture;
 }
 
+struct SpriteRect { int left, top, right, bottom; SpriteRect() {} SpriteRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} SpriteRect& operator=(const SpriteRect& x) { left = x.left; top = x.top; right = x.right; bottom = x.bottom; return *this; } };
+struct SpriteSlot { SpriteRect mRect; int mPad10[4]; };   // 0x20 bytes
+
 // @ 0x0076dc00
 bool cRTTManager::GetRect(int i, int sub, int* out)
 {
-    if (i < 0) return false;
-    if (i >= (int)(mTexturePages.mEnd - mTexturePages.mBegin)) return false;
-    if (mTexturePages.mBegin[i].mRefCount <= 0) return false;
-    int* src = (int*)((char*)mTexturePages.mBegin[i].mData + sub * 0x20);
-    out[0] = src[0]; out[1] = src[1]; out[2] = src[2]; out[3] = src[3];
-    return true;
+    if (i >= 0 && i < mTexturePages.size()) {
+        const PageInfo& page = mTexturePages[i];
+        if (page.mRefCount > 0) {
+            const SpriteRect& r = ((const SpriteSlot*)page.mData)[sub].mRect; SpriteRect& o = *(SpriteRect*)out; o = SpriteRect(r.left, r.top, r.right, r.bottom);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x0076dc70
@@ -673,48 +677,95 @@ PageRecord* __cdecl CopyPageRecords(PageRecord* first, PageRecord* last, PageRec
     return out;
 }
 
+struct JobInterface_0076dee0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual unsigned int GetId();   // +0x10
+};
+struct Counted_0076dee0 {
+    int mnRefCount;                // +0x08
+    Counted_0076dee0() : mnRefCount(0) {}
+    virtual ~Counted_0076dee0() {}
+};
+struct ClearJob_0076dee0 : JobInterface_0076dee0, Counted_0076dee0 {
+    void* mpTarget;                // +0x0c
+    int mLeft;                     // +0x10
+    int mTop;                      // +0x14
+    ClearJob_0076dee0() : mpTarget(0), mLeft(-1), mTop(-1) {}
+    virtual ~ClearJob_0076dee0();
+    virtual int AddRef();
+    void Initialize(void* source);   // 0x0076d8e0
+};
+struct AtomicInt_0076dee0 {
+    volatile long mnValue;
+    AtomicInt_0076dee0() { _InterlockedExchange(&mnValue, 0); }
+};
+struct HolderData_0076dee0 {
+    void* mpJob;                   // +0x08
+    int mField0c;
+    int mField10;
+    int mField14;
+    HolderData_0076dee0() : mField10(0) {}
+    void SetJob(void* job) { mpJob = job; }
+};
+struct HolderInterface_0076dee0 {
+    virtual ~HolderInterface_0076dee0() {}
+    virtual int AddRef();
+    virtual int Release();
+    AtomicInt_0076dee0 mnRefCount;        // +0x04
+};
+struct Holder_0076dee0 : HolderData_0076dee0, HolderInterface_0076dee0 {
+    virtual ~Holder_0076dee0();
+};
+template <class T> struct Ref_0076dee0 {
+    T* mpObject;
+    Ref_0076dee0(T* object) : mpObject(object)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~Ref_0076dee0()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    T* operator->() const { return mpObject; }
+};
+struct JobMessage_0076dee0 {
+    int mKind;                     // +0x00
+    int mField04;
+    bool mField08;
+    int mField0c;
+    int mField10;
+    unsigned int mId;              // +0x14
+    Holder_0076dee0* mpHolder;            // +0x18
+    int mField1c;
+    int mField20;
+    int mField24;
+    int mField28;
+    JobMessage_0076dee0() : mKind(1), mField04(0), mField0c(0), mField10(0), mId(0), mpHolder(0), mField1c(0), mField20(0), mField24(0), mField28(0) { mField08 = false; }
+};
+struct JobSink_0076dee0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74();
+    virtual int Post(unsigned int id, int zero, JobMessage_0076dee0* request);   // +0x78
+};
 // @ 0x0076dee0
 void __stdcall RegisterCaptureJob(void* arg)
 {
-    CObj18* a = (CObj18*)operator new[](0x18, "Graphics", 0, 0, 0, 0);
-    if (a) {
-        a->f4 = (void*)0x13ec458;
-        a->f8 = 0;
-        a->vt = (void*)0x140e360;
-        a->f4 = (void*)0x149bad8;
-        a->fc = 0;
-        a->f10 = -1;
-        a->f14 = -1;
-    }
-    RectClearJob* job = (RectClearJob*)a;
-    if (job)
-        job->AddRef();
-
-    job->Init(arg);
-
-    CObj18* b = (CObj18*)operator new[](0x18, "Graphics", 0, 0, 0, 0);
-    if (b) {
-        b->f10 = 0;
-        b->vt = (void*)0x13eb90c;
-        _InterlockedExchange((volatile long*)&b->f4, 0);
-        b->vt = (void*)0x1452a38;
-    }
-    RectClearHolder* holder = (RectClearHolder*)b;
-    if (holder)
-        holder->AddRef();
-
-    b->f8 = (int)(size_t)a;
-
-    CaptureJobMsg msg;
-    msg.f00 = 1; msg.f04 = 0; msg.f08 = 0; msg.f0c = 0; msg.f10 = 0;
-    msg.f14 = 0x3d037f1; msg.f18 = b; msg.f1c = 0; msg.f20 = 0; msg.f24 = 0; msg.f28 = 0;
-
-    IRTTMgrLock* mgr = Renderer_0067dd50();
-    mgr->AddJob(job->MakeJob(0, &msg));
-
-    if (holder)
-        holder->Release();
-    job->Release();
+    Ref_0076dee0<ClearJob_0076dee0> job(new (operator new[](0x18, "Graphics", 0, 0, 0, 0)) ClearJob_0076dee0);
+    job->Initialize(arg);
+    Ref_0076dee0<Holder_0076dee0> holder(new (operator new[](0x18, "Graphics", 0, 0, 0, 0)) Holder_0076dee0);
+    holder->SetJob(job.mpObject);
+    JobMessage_0076dee0 message;
+    message.mpHolder = holder.mpObject;
+    message.mId = 0x3d037f1;
+    ((JobSink_0076dee0*)Renderer_0067dd50())->Post(job->GetId(), 0, &message);
 }
 
 // @ 0x0076e040

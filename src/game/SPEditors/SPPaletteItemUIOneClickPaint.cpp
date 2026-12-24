@@ -18,6 +18,7 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include <intrin.h>
+#include "EA/Messaging/Server.h"
 int GetRecorderState();  // 0x00435e90
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -186,18 +187,11 @@ class IHandlerRC_s005e_e480 : public IHandler_s005e_e480 {
 }
 namespace EA {
 namespace Messaging {
-class IMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005e_e480* handler);  // +0x14
-  PV(6) PV(7) PV(8)
-  virtual void AddHandler(IHandler_s005e_e480* handler, uint32_t messageID);                  // +0x24
-};
 }
 }
 namespace EA {
 namespace Messaging {
-typedef IMessageServer Server_s005e_e480;
+typedef EA::Messaging::Server Server_s005e_e480;
 }
 }
 namespace EA {
@@ -218,7 +212,7 @@ class AutoHandler_s005e_e480 {
     mnPriority = nPriority;
     if (pServer && pHandler) {
       for (uint32_t i = 0; i < nIdArrayCount; i++)
-        pServer->AddHandler(pHandler, pIdArray[i]);
+        pServer->AddHandler((EA::Messaging::IHandler *)pHandler, pIdArray[i]);
     }
   }
   void Shutdown() {
@@ -282,7 +276,7 @@ namespace SPUIHelpers {
 IWindow_s005e_e480* CreateImageWindow(const Key_s005e_e480& image, EA::Point2DT<float> pos, IWindow_s005e_e480* parent);  // 0x00807880
 }
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();   // 0x0067dcc0
+EA::Messaging::Server* MessageServer();   // 0x0067dcc0
 }
 namespace SP {
 EA::UTFWin::IWindowManager* WindowManager();      // 0x0067caa0

@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s005a9d40/s005a9d40.cpp  ?CopyList@cManipTactile@@QAEPAUVecOut@1@PAU21@@Z  005aa490  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -493,7 +493,7 @@ struct Rec20Vector {
     Rec20* end;                                 // +0x04
     Rec20* cap;                                 // +0x08
     uint32_t mPad0C;                            // +0x0c
-    Rec20 mInline;                              // +0x10
+    Rec20* mpPoolBegin;                         // +0x10
     void insert(Rec20* pos, unsigned count, Rec20* value);
 };
 struct SortRec16 {
@@ -1259,7 +1259,20 @@ struct cSPTransform_s00fa_9d20 {
     float mTx, mTy, mTz, mScale;
     Matrix3I mRot;
 };
-struct Rect { float l, t, r, b; };
+struct Rect {
+    float l, t, r, b;
+    bool IsEmpty() const { return l == r || t == b; }
+    void Set(float left, float top, float right, float bottom) { l = left; t = top; r = right; b = bottom; }
+    static void KeepMin(float& value, float other) { value = other > value ? value : other; }
+    static void KeepMax(float& value, float other) { value = value > other ? value : other; }
+    void Merge(float left, float top, float right, float bottom)
+    {
+        KeepMin(l, left);
+        KeepMin(t, top);
+        KeepMax(r, right);
+        KeepMax(b, bottom);
+    }
+};
 struct Property_s00fa_9d20 {
     void* mpData;
     uint32_t pad04[3];
@@ -2141,7 +2154,7 @@ struct cTerrainSphere_s00f9_77c0 {
     float    m360;                                           // +0x360
     float    m364;                                           // +0x364
     uint8_t  pad368[0x434 - 0x368];
-    float    mFaceBox[6][4];                                 // +0x434
+    Rect     mFaceBox[6];                                    // +0x434
     uint8_t  pad494[0x8e4 - (0x434 + 6 * 16)];
     cViewer_s00f9_77c0* mpViewer;                                       // +0x8e4
     uint8_t  pad8e8[0x92c - 0x8e8];
@@ -2247,10 +2260,14 @@ struct IPropListC {
 };
 struct vtbl_GmeRefCount { int f; };
 extern vtbl_GmeRefCount vtbl_GmeRefCount0;    // 0x013ef094
+struct DecalSphere_s00f9_abc0;
 struct cTerrainSphere141 {
-    uint8_t  pad0[0x2c];
+    uint32_t mDecalId;              // +0x00 (layer << 24 | index)
+    uint8_t  pad04[0x2c - 4];
     cPlanetData2* mpPlanet;         // +0x2c
-    uint8_t  pad30[0x2f4 - 0x30];
+    uint8_t  pad30[0x1d0 - 0x30];
+    DecalSphere_s00f9_abc0* mpDecalSphere;   // +0x1d0
+    uint8_t  pad1d4[0x2f4 - 0x1d4];
     uint8_t* mpArr2f4;              // +0x2f4
     uint8_t* mpArr2f8;              // +0x2f8
     uint8_t  pad2fc[0x308 - 0x2fc];
@@ -3577,6 +3594,19 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t  mPad[2];                  // +0xc
     void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
     void AppendValueI(uint32_t* pos, const uint32_t& v);    // 0x004558a0
+    uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
+    bool empty() const { return mBegin == mEnd; }
+    uint32_t& back() { return *(mEnd - 1); }
+    void pop_back() { --mEnd; }
+    void push_back(const uint32_t& value)
+    {
+        if (mEnd < mCapacity) {
+            uint32_t* slot = mEnd++;
+            if (slot)
+                *slot = value;
+        } else
+            AppendKey4(mEnd, value);
+    }
 };
 struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refcount is read here
     virtual void Destroy(int flags);    // slot 0
@@ -4892,6 +4922,14 @@ bool __cdecl TerrainRayCast(void* map, float, float, Vec3*, Vec3*, Vec3*);  // 0
 struct E16 { int v0; int v1; unsigned key; int v3; };
 struct E20 { int a, b, c, d, e; };
 
+struct SphereRec { char m_pad[0xa8]; int m_id; };
+struct SphereVec
+{
+    SphereRec* mpBegin;
+    SphereRec* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    SphereRec& operator[](unsigned int i) { return mpBegin[i]; }
+};
 namespace SP {
 class cTerrainSphere_s00f96840 {
  public:
@@ -4908,7 +4946,9 @@ class cTerrainSphere_s00f96840 {
     virtual void ClearPlayerModifications();           // slot 28
     virtual void terrainSlot29(); virtual void terrainSlot30(); virtual void terrainSlot31();
     virtual void terrainSlot32(); virtual void terrainSlot33();
-    uint32_t mPad04[0x810 / 4];
+    uint32_t mPad04[0x794 / 4];
+    SphereVec mRelevelC;                               // +0x798
+    uint32_t mPad7a0[(0x814 - 0x7a0) / 4];
     int mModificationCount_814;
     uint32_t mPad818[(0xa50 - 0x818) / 4];
     void  m00f96840();
@@ -5354,14 +5394,6 @@ void cTerrainSphere_s00f96840::m00f97530(int idx, const float* bounds)
     }
 }
 
-struct SphereRec { char m_pad[0xa8]; int m_id; };
-struct SphereVec
-{
-    SphereRec* mpBegin;
-    SphereRec* mpEnd;
-    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-    SphereRec& operator[](unsigned int i) { return mpBegin[i]; }
-};
 // @ 0x00f975d0
 bool cTerrainSphere_s00f96840::m00f975d0(int value)
 {
@@ -5414,19 +5446,9 @@ int cTerrainSphere_s00f96840::m00f976c0(int* a, int* b)
 // @ 0x00f97700
 bool cTerrainSphere_s00f96840::m00f97700(int value)
 {
-    int i = 0, n = (*(int*)((char*)this + 0x79c) - *(int*)((char*)this + 0x798)) / 0xac;
-    _ReadWriteBarrier();
-    if (n > 0)
-    {
-        int* p = (int*)(*(char**)((char*)this + 0x798) + 0xa8);
-        do
-        {
-            if (*p == value)
-                return true;
-            ++i;
-            p += 0x2b;
-        } while (i < n);
-    }
+    for (int i = 0, n = (int)mRelevelC.size(); i < n; ++i)
+        if (mRelevelC[i].m_id == value)
+            return true;
     return false;
 }
 
@@ -5859,27 +5881,10 @@ void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
 // @ 0x00f98620
 void cTerrainSphere_s00f9_77c0::MergeFaceBox(int face, float l, float t, float r, float b)
 {
-    float* p = mFaceBox[face];
-    if (p[0] == p[2] || p[1] == p[3]) {
-        p[0] = l;
-        p[1] = t;
-        p[2] = r;
-        p[3] = b;
-    } else {
-        float v, w;
-        v = p[0]; w = l;
-        if (!(w > v)) v = w;
-        p[0] = v;
-        v = p[1]; w = t;
-        if (!(w > v)) v = w;
-        p[1] = v;
-        v = p[2]; w = r;
-        if (!(v > w)) v = w;
-        p[2] = v;
-        v = p[3]; w = b;
-        if (!(v > w)) v = w;
-        p[3] = v;
-    }
+    if (mFaceBox[face].IsEmpty())
+        mFaceBox[face].Set(l, t, r, b);
+    else
+        mFaceBox[face].Merge(l, t, r, b);
 }
 
 // @ 0x00f986f0
@@ -7394,46 +7399,32 @@ void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
     viewer->Reset();
 }
 
+struct DecalLayer_s00f9_abc0 {               // vector of decals, 0x14-byte stride
+    cTerrainSphereDecal_s00f9_a610** mpBegin;    // +0x00
+    cTerrainSphereDecal_s00f9_a610** mpEnd;      // +0x04
+    cTerrainSphereDecal_s00f9_a610** mpCapacity; // +0x08
+    uint32_t mPad0c[2];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct DecalSphere_s00f9_abc0 {              // the sphere's decal layers
+    uint8_t               pad000[0x218];
+    DecalLayer_s00f9_abc0 mLayers[4];        // +0x218
+    cTerrainSphereDecal_s00f9_a610* GetDecal(uint32_t id)
+    {
+        uint32_t layer = id >> 24;
+        id &= 0xffffff;
+        if (id < mLayers[layer].size())
+            return mLayers[layer].mpBegin[id];
+        return 0;
+    }
+};
 // @ 0x00f9abc0
 bool cTerrainSphere141::FUN_00f9abc0(float* dir)
 {
-    float x = dir[0];
-    float y = dir[1];
-    float z = dir[2];
-    float ax = fabsf(x);
-    float ay = fabsf(y);
-    float az = fabsf(z);
-    float u, v;
-    uint32_t face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            u = (y / x + kOne) * 0.5f;
-            v = (z / ax + kOne) * 0.5f;
-            face = 2;
-            if (x < 0.0f)
-                face = 3;
-        } else {
-            u = (z / y + kOne) * 0.5f;
-            v = (x / ay + kOne) * 0.5f;
-            face = (y < 0.0f) ? 5 : 4;
-        }
-    } else {
-        u = (x / z + kOne) * 0.5f;
-        v = (y / az + kOne) * 0.5f;
-        face = (z < 0.0f) ? 1 : 0;
-    }
-    uint32_t* self = (uint32_t*)this;
-    int* list = (int*)(self[0x74] + 0x218 + (*self >> 0x18) * 0x14);
-    uint32_t idx = *self & 0xffffff;
-    cTerrainSphereDecal_s00f9_a610* dec;
-    if (idx < (uint32_t)((list[1] - *list) >> 2))
-        dec = *(cTerrainSphereDecal_s00f9_a610**)(*list + idx * 4);
-    else
-        dec = 0;
-    float bb[4];
-    if (!dec->GetBBoxForFace(face, bb))
-        return false;
-    if (bb[0] < u && u < bb[2] && bb[1] < v && v < bb[3])
+    cCubeMapCoord_s00fa_b2b0 coord = SP::ToCubeMapCoord(*(const cSPVector3*)dir);
+    cTerrainSphereDecal_s00f9_a610* decal = mpDecalSphere->GetDecal(mDecalId);
+    float box[4];                            // left, top, right, bottom
+    if (decal->GetBBoxForFace(coord.face, box) && coord.uv.x > box[0] && coord.uv.x < box[2] && coord.uv.y > box[1] && coord.uv.y < box[3])
         return true;
     return false;
 }
@@ -8098,39 +8089,79 @@ void cTS142::FUN_00f9c0d0(int face, void* renderStats)
     }
 }
 
+// The transform handed to the viewer (size 0x38): flags, change count, offset, scale and rotation.
+struct Vec3_00f9c470 {
+    float x, y, z;
+    Vec3_00f9c470() {}
+    Vec3_00f9c470(const Vec3_00f9c470& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Matrix3_00f9c470 {
+    Vec3_00f9c470 mRow[3];
+    Matrix3_00f9c470() {}
+};
+extern const Matrix3_00f9c470 gIdentity_00f9c470;   // 0x016c9f24
+inline Matrix3_00f9c470 GetIdentity_00f9c470() { return gIdentity_00f9c470; }
+struct Transform_00f9c470 {
+    int16_t mnFlags;            // +0x00
+    int16_t mnTransformCount;   // +0x02
+    Vec3_00f9c470 mOffset;            // +0x04
+    float mfScale;              // +0x10
+    Matrix3_00f9c470 mRotation;       // +0x14
+    __forceinline Transform_00f9c470() : mnFlags(0), mnTransformCount(0), mOffset((const Vec3_00f9c470&)gTerrainZeroVec), mfScale(1.0f)
+    {
+        Vec3_00f9c470 a(gIdentity_00f9c470.mRow[0]);
+        mRotation.mRow[0] = a;
+        Vec3_00f9c470 b(gIdentity_00f9c470.mRow[1]);
+        mRotation.mRow[1] = b;
+        Vec3_00f9c470 c(gIdentity_00f9c470.mRow[2]);
+        mRotation.mRow[2] = c;
+    }
+    void SetFromMatrix(const void* matrix);   // 0x006b92d0
+};
+struct ViewArgs_00f9c470 {
+    cViewerS* mpViewer;
+    int mField04;
+    int mField08;
+    int mField0c;
+};
+struct Target_00f9c470 {
+    char pad00[0x12];
+    uint8_t mFace;   // +0x12
+};
+struct Renderer_00f9c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void Render(int target, int first, int last, ViewArgs_00f9c470* args, int a, int b);   // +0x40
+};
+struct Scene_00f9c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual void Update();   // +0x1c
+};
+struct App_00f9c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual Scene_00f9c470* GetScene();   // +0x50
+};
+extern cViewerS gFaceViewer_00f9c470;   // 0x016ca260
+
 // @ 0x00f9c470
 void __stdcall FUN_00f9c470(int param_1, int param_2)
 {
-    void* appProps = g_sAppProperties;
-    int i = 0;
-    if (param_1 == 0) {
-        void* app = SP::App();
-        void* v = ((FnV)(*(void***)app)[0x50 / 4])(app);
-        ((FnVoid)(*(void***)v)[0x1c / 4])(v);
+    void* const appProps = g_sAppProperties;
+    if (param_1 == 0)
+        ((App_00f9c470*)SP::App())->GetScene()->Update();
+    Target_00f9c470* const target = *(Target_00f9c470**)g_p16c9f5c;
+    const bool has = ((cPropList*)appProps)->GetDescription(0x8a3a24da);
+    for (int i = 0; i < 6; i++) {
+        target->mFace = (uint8_t)i;
+        gFaceViewer_00f9c470.Clear(7);
+        Transform_00f9c470 transform;
+        transform.SetFromMatrix(&g_faceRecs[i * 0x40]);
+        gFaceViewer_00f9c470.SetBasis(&transform);
+        ViewArgs_00f9c470 args = { &gFaceViewer_00f9c470, 0, 0, 0 };
+        if (has)
+            ((Renderer_00f9c470*)SP::Renderer())->Render(param_2, 0x12, 0x12, &args, 0, 0);
+        else
+            ((Renderer_00f9c470*)SP::Renderer())->Render(param_2, 5, 5, &args, 0, 0);
     }
-    int target = *g_p16c9f5c;
-    bool has = ((cPropList*)appProps)->GetDescription(0x8a3a24da);
-    int p2 = param_2;
-    const uint8_t* rec = g_faceRecs;
-    do {
-        *(uint8_t*)(target + 0x12) = (uint8_t)i;
-        ((cViewerS*)0x16ca260)->Clear(7);
-        float mm[9] = { g_f24, g_f28, g_f2c, g_f30, g_f34, g_f38, g_f3c, g_f40, g_f44 };
-        Basis3 s;
-        s.flags = 0;
-        s.vec.x = gTerrainZeroVec[0]; s.vec.y = gTerrainZeroVec[1]; s.vec.z = gTerrainZeroVec[2]; s.vec.w = 1.0f;
-        memcpy(&s.mat, mm, sizeof(mm));
-        s.Normalize(rec);
-        ((cViewerS*)0x16ca260)->SetBasis(&s);
-        AppArg a;
-        a.p0 = (void*)0x16ca260; a.p1 = 0; a.p2 = 0; a.p3 = 0;
-        void* o = SP::Renderer();
-        int v7, v8;
-        if (has) { v7 = 0x12; v8 = 0x12; } else { v7 = 5; v8 = 5; }
-        ((FnCall)(*(void***)o)[0x40 / 4])(o, p2, v7, v8, &a, 0, 0);
-        rec += 0x40;
-        ++i;
-    } while ((int)rec < 0x15b14c0);
 }
 
 // @ 0x00f9c660
@@ -9051,46 +9082,88 @@ void InitRTTSphere()
     g_viewerObj.SetQuad(v);
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00fa0560 {
+    unsigned int mData[12];
+    MessageData_00fa0560() { mData[10] = 0; }
+};
+struct AtomicInt_00fa0560 {
+    volatile long mnValue;
+    AtomicInt_00fa0560(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00fa0560 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00fa0560 mnRefCount;   // +0x04
+    MessageInterface_00fa0560() : mnRefCount(0) {}
+};
+struct SlotMessage_00fa0560 : MessageData_00fa0560, MessageInterface_00fa0560 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00fa0560() : mField38(0) {}
+    virtual void Slot0();
+};
+inline void* operator new(size_t, SlotMessage_00fa0560* where) { return where; }
+struct MessagePtr_00fa0560 {
+    SlotMessage_00fa0560* p;
+    MessagePtr_00fa0560(SlotMessage_00fa0560* x) : p(x) { if (p) p->AddRef(); }
+    ~MessagePtr_00fa0560() { if (p) p->Release(); }
+    SlotMessage_00fa0560* operator->() const { return p; }
+};
+// The request handed to the job system (0x2c bytes).
+struct JobRequest_00fa0560 {
+    int mKind;                  // +0x00
+    int mField04;               // +0x04
+    bool mFlag08;               // +0x08
+    int mField0c;               // +0x0c
+    int mField10;               // +0x10
+    int mEventKind;             // +0x14
+    SlotMessage_00fa0560* mpMessage;  // +0x18
+    int mField1c;               // +0x1c
+    int mField20;               // +0x20
+    int mField24;               // +0x24
+    int mField28;               // +0x28
+};
+// The geometry handler: slot +0x10 returns the id the request is filed under.
+struct Handler_00fa0560 {
+    virtual void h00(); virtual void h04(); virtual void h08(); virtual void h0c();
+    virtual unsigned GetId();   // +0x10
+};
+struct JobSink_00fa0560 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74();
+    virtual int Post(unsigned id, int zero, void* request);   // +0x78
+};
+
 // @ 0x00fa0560
 void GeomMsgOwner::AddGeometryChangeMessage(int a2, int a3)
 {
     if (!mpHandler)
         return;
-    MsgObj* p = (MsgObj*)EAAllocate(0x40, "Terrain/Sphere/kMessageTerrainGeometryChange", 0, 0, 0, 0);
-    if (p) {
-        p->mpVtbl30 = 0;
-        p->mpVtbl = (MsgVtbl*)0x013eb90c;
-        _InterlockedExchange((volatile long*)&p->mRef, 0);
-        p->mpVtbl = (MsgVtbl*)0x013eb844;
-        p->f38 = 0;
-        p->mpVtbl->mAddRef(p);
-    } else {
-        p = 0;
-    }
-    p->mpVtbl30 = (MsgVtbl*)0x0182c582;
-    p->f08 = a2;
-    p->f10 = a3;
-
-    GeomChangeMsg msg;
-    msg.mKind = 1;
-    msg.mReserved04 = 0;
-    msg.mReserved0c = 0;
-    msg.mReserved10 = 0;
-    msg.mFlag08 = false;
-    msg.mReserved1c = 0;
-    msg.mReserved20 = 0;
-    msg.mReserved24 = 0;
-    msg.mReserved28 = 0;
-    msg.mReserved2c = 0;
-    msg.mEventKind = 0x03d5bf9a;
-    msg.mpMessage = p;
-
+    void* const memory = EAAllocate(0x40, "Terrain/Sphere/kMessageTerrainGeometryChange", 0, 0, 0, 0);
+    MessagePtr_00fa0560 message(memory ? new ((SlotMessage_00fa0560*)memory) SlotMessage_00fa0560() : 0);
+    message->mData[10] = 0x0182c582;
+    message->mData[0] = a2;
+    message->mData[2] = a3;
+    JobRequest_00fa0560 request;
+    request.mKind = 1;
+    request.mField04 = 0;
+    request.mField0c = 0;
+    request.mField10 = 0;
+    request.mField1c = 0;
+    request.mField20 = 0;
+    request.mField24 = 0;
+    request.mField28 = 0;
+    request.mFlag08 = false;
+    request.mpMessage = message.p;
+    request.mEventKind = 0x03d5bf9a;
     ((GeomHandlerOps*)mpHandler)->FUN_00f99f20(this, a3, a2, &mChangeState);
-    msg.mpHandler = mpHandler;
-    msg.mpApp = (AppObj*)FUN_0067dd50_s00f9_fef0();
-    unsigned id = msg.mpHandler->mpVtbl->mSend(msg.mpHandler, 0, &msg);
-    mMsgId = msg.mpApp->mpVtbl->mRegisterId(msg.mpApp, id);
-    p->mpVtbl->mRelease(p);
+    Handler_00fa0560* const handler = (Handler_00fa0560*)mpHandler;
+    mMsgId = ((JobSink_00fa0560*)FUN_0067dd50_s00f9_fef0())->Post(handler->GetId(), 0, &request);
 }
 
 // @ 0x00fa0670
@@ -9335,46 +9408,75 @@ bool cTerrainSphere::Initialize(bool createWeather)
     return true;
 }
 
-// @ 0x00fa1840
-void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace Rec20Insert {
+struct ElementIterator {
+    Rec20* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Rec20* first, const Rec20* last, Rec20* dest, NotTrivial);  // 0x00f9f8f0
+Rec20* MoveBackward(Rec20* first, Rec20* last, Rec20* destEnd);  // 0x00c50ad0
+void Fill(Rec20* first, Rec20* last, const Rec20* value);  // 0x00f96e70
+void UninitializedFillNImpl(Rec20* dest, unsigned n, const Rec20* value, NotTrivial);  // 0x00f9aee0
+static __forceinline void UninitializedFillN(Rec20* dest, unsigned n, const Rec20* value)
 {
-    if (count <= (unsigned)(cap - end)) {
-        if (count > 0) {
-            const Rec20 temp(*value);
-            const unsigned after = (unsigned)(end - pos);
-            Rec20* const oldEnd = end;
-            if (count < after) {
-                CopyUninitialized20(value, oldEnd - count, oldEnd, oldEnd, pos);
-                end += count;
-                CopyBackward20(pos, oldEnd - count, oldEnd);
-                FillRange20(pos, pos + count, &temp);
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Rec20* UninitializedCopy(Rec20* first, Rec20* last, Rec20* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+Rec20* RelocateImpl(Rec20* first, Rec20* last, Rec20* dest);  // 0x00f9b050
+static __forceinline Rec20* Relocate(Rec20* first, Rec20* last, Rec20* dest)
+{
+    return RelocateImpl(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->cap - self->end)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->end - position);
+            T* const pEnd = self->end;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->end += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
             } else {
-                FillCount20(oldEnd, count - after, &temp);
-                end += count - after;
-                CopyUninitialized20(pos, pos, oldEnd, end, pos);
-                end += after;
-                FillRange20(pos, oldEnd, &temp);
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->end += n - nExtra;
+                UninitializedCopy(position, pEnd, self->end);
+                self->end += nExtra;
+                Fill(position, pEnd, &temp);
             }
         }
     } else {
-        const unsigned oldSize = (unsigned)(end - begin);
-        const unsigned grow = oldSize > 0 ? 2 * oldSize : 1;
-        const unsigned newCap = grow > oldSize + count ? grow : oldSize + count;
-
-        Rec20* const newBegin = newCap != 0
-            ? (Rec20*)operator new(newCap * sizeof(Rec20), kAllocTagSimulator,
-                                   0, 0, kEastlAllocFile, 0xd1)
-            : 0;
-        Rec20* newEnd = Copy20(begin, pos, newBegin);
-        FillCount20(newEnd, count, value);
-        newEnd = Copy20(pos, end, newEnd + count);
-
-        if (begin != 0 && begin != &mInline)
-            operator delete[](begin);
-        begin = newBegin;
-        end = newEnd;
-        cap = newBegin + newCap;
+        const unsigned nPreviousSize = (unsigned)(self->end - self->begin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)::operator new(nNewSize * sizeof(T), kAllocTagSimulator, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = Relocate(self->begin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->end, pNewEnd + n);
+        if (self->begin && self->begin != self->mpPoolBegin)
+            operator delete[](self->begin);
+        self->begin = pNewData;
+        self->end = pNewEnd;
+        self->cap = pNewData + nNewSize;
     }
+}
+}  // namespace Rec20Insert
+
+// @ 0x00fa1840
+void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
+{
+    Rec20Insert::DoInsertValues(this, pos, count, *value);
 }
 
 // @ 0x00fa1a30
@@ -9759,23 +9861,15 @@ void Rec20Vector_s00fa_1bc0::assign(const Rec20_s00fa_1bc0* first, const Rec20_s
 // @ 0x00fa27d0
 uint32_t cTerrainSphere_s00fa_1bc0::AllocDecalIndex(uint32_t layer)
 {
-    LayerVec& dec = mDecalLayer[layer];
-    LayerVec& fr = mFreeLayer[layer];
-    if (fr.mBegin == fr.mEnd) {
-        uint32_t n = (uint32_t)(dec.mEnd - dec.mBegin);
-        uint32_t zero = 0;
-        uint32_t* p = dec.mEnd;
-        if (p < dec.mCapacity) {
-            dec.mEnd = p + 1;
-            if (p)
-                *p = zero;
-        } else
-            dec.AppendKey4(p, zero);
-        return n;
+    uint32_t index;
+    if (mFreeLayer[layer].empty()) {
+        index = mDecalLayer[layer].size();
+        mDecalLayer[layer].push_back(0);
+    } else {
+        index = mFreeLayer[layer].back();
+        mFreeLayer[layer].pop_back();
     }
-    uint32_t idx = fr.mEnd[-1];
-    --fr.mEnd;
-    return idx;
+    return index;
 }
 
 // @ 0x00fa2850
@@ -10098,6 +10192,10 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
 }
 // ---- items of slice s00fa2a20 (RefractionMapRender) end
 
+struct cRGB_00fa3860 {
+    float r, g, b;
+    cRGB_00fa3860(const float* c) : r(c[0]), g(c[1]), b(c[2]) {}
+};
 // @ 0x00fa3860
 void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
 {
@@ -10116,14 +10214,11 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
             bit = (bit << 1) | (bit >> 31);
         }
         SphereData* d = (SphereData*)((TerrainVt*)this)->v10();
-        const float* c = d->mColor;
-        float r = c[0];
-        float g = c[1];
-        float bch = c[2];
+        cRGB_00fa3860 rgb(d->mColor);
         cSPColorRGBA_s00fa_3860 col;
-        col.b = bch;
-        col.g = g;
-        col.r = r;
+        col.r = rgb.r;
+        col.g = rgb.g;
+        col.b = rgb.b;
         col.a = 0.0f;
         g_viewer16c9f60.SetClearColor(col);
         for (int i = 0; i < 6; i++) {
@@ -10148,14 +10243,11 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     gLayerRTTViewer.Copy((cViewer_s00fa_3860*)viewer, false, false);
     gLayerRTTViewer.SetRaster(&g_15b1200, true);
     SphereData* d2 = (SphereData*)((TerrainVt*)this)->v10();
-    const float* c2 = d2->mColor;
-    float r2 = c2[0];
-    float g2 = c2[1];
-    float b2 = c2[2];
+    cRGB_00fa3860 rgb2(d2->mColor);
     cSPColorRGBA_s00fa_3860 col2;
-    col2.b = b2;
-    col2.g = g2;
-    col2.r = r2;
+    col2.r = rgb2.r;
+    col2.g = rgb2.g;
+    col2.b = rgb2.b;
     col2.a = 0.0f;
     gLayerRTTViewer.SetClearColor(col2);
     gLayerRTTViewer.Clear(7);
@@ -10944,17 +11036,26 @@ void cTerrainSphere_s00fa_47b0::FlushManaged()
   mbModelsReady = 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00fa5580
 bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
 {
+  int i = 0;
   int count = (int)(mRelevels[2].mpEnd - mRelevels[2].mpBegin);
-  for (int i = 0; i < count; ++i) {
-    if (mRelevels[2].mpBegin[i].mExtra == key) {
-      cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
-      if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
-      mRelevels[2].mpEnd--;
-      return true;
-    }
+  if (count > 0) {
+    _ReadWriteBarrier();
+    cRelevel_s00fa_47b0* p = mRelevels[2].mpBegin;
+    do {
+      if (p->mExtra == key) {
+        cRelevel_s00fa_47b0* cur = mRelevels[2].mpBegin + i;
+        if (cur + 1 < mRelevels[2].mpEnd) CopyRelevels_s00fa_47b0(cur + 1, mRelevels[2].mpEnd, cur);
+        mRelevels[2].mpEnd--;
+        return true;
+      }
+      ++i;
+      ++p;
+    } while (i < count);
   }
   return false;
 }
@@ -12687,20 +12788,11 @@ bool cTerrainBackgroundMapJob::Update(int a)
 {
     (void)a;
     mpSphere->FinishBackgroundMap();
-    SlotMessage* m = (SlotMessage*)operator new(0x40, "Terrain/Sphere/kMessageEndBackgroundMapGeneration", 0, 0, 0, 0);
-    if (m != 0) {
-        m->mMessageId = 0;
-        m->mpVftable = &g_vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)&m->mRefCount, 0);
-        m->mpVftable = &g_vtbl_SlotMessage;
-        m->mData38 = 0;
-        (*(void(__thiscall**)(SlotMessage*))(*(uint32_t volatile*)m + 4))(m);
-    }
-    m->mMessageId = 0x87d5f9bf;
-    m->mData08 = (uint32_t)mpSphere;
-    m->mData10 = mF10;
-    MessageServer_s00fa_9300()->Post4(0x87d5f9bf, m, 0, 0);
-    MsgRelease(m);
+    MessagePtr_00fa0560 message(new ("Terrain/Sphere/kMessageEndBackgroundMapGeneration", 0, 0, 0, 0) SlotMessage_00fa0560());
+    message->mData[10] = 0x87d5f9bf;
+    message->mData[0] = (uint32_t)mpSphere;
+    message->mData[2] = mF10;
+    MessageServer_s00fa_9300()->Post4(0x87d5f9bf, message.p, 0, 0);
     return true;
 }
 

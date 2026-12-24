@@ -2,7 +2,6 @@
 01088f70 0 havok-equivalent
 01089700 170 havok-equivalent
 010897d0 149 havok-equivalent
-01089870 96 havok-equivalent [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 010892c0 175 havok-equivalent
 01089550 116 havok-equivalent
 010895e0 116 havok-equivalent

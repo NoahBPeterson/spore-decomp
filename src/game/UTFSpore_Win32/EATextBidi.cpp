@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "EA/Text/AnalysisInfo.h"
 #include <string.h>
+namespace EA { namespace Text { struct BidiRecord; }}
+namespace EA { namespace Text { unsigned int BidiResolveExplicitImpl(unsigned int, EA::Text::BidiRecord *, unsigned int, int, int); }}
+namespace EA { namespace Text { struct BidiRecord; }}
+namespace EA { namespace Text { void BidiResolveNeutral(unsigned int, EA::Text::BidiRecord *, unsigned int); }}
 
 // ---- items of slice s0089e350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -408,9 +412,7 @@ void Func_0089ec70(int a4, int a8)
 
 // ---- items of slice s0089ecd0 begin
 extern "C" int __cdecl FUN_0089e6d0(...);
-extern "C" void __cdecl FUN_0089e740(...);
 extern "C" void __cdecl FUN_0089e8e0(...);
-extern "C" void __cdecl FUN_0089eb00(...);
 extern "C" int __cdecl FUN_0089ec70(...);
 
 // @ 0x0089ecd0
@@ -427,9 +429,9 @@ extern "C" void __cdecl FUN_0089ecd0(int a4, int a8, int a12, int a16)
     t1008 = (int)FUN_0089e6d0((unsigned int)(t1000), (unsigned int)(t1004), (unsigned int)(t1002));
     if ((unsigned char)(t1008) != (unsigned char)0) {
         t1010 = (int)((int)(a4));
-        FUN_0089e740((unsigned int)(t1010), (unsigned int)(t1004), (unsigned int)(t1002), (unsigned int)((int)0), (unsigned int)((int)0));
+        EA::Text::BidiResolveExplicitImpl((unsigned int)(t1010), (EA::Text::BidiRecord *)((unsigned int)(t1004)), (unsigned int)(t1002), (unsigned int)((int)0), (unsigned int)((int)0));
         FUN_0089e8e0((unsigned int)(t1010), (unsigned int)(t1004), (unsigned int)(t1002));
-        FUN_0089eb00((unsigned int)(t1010), (unsigned int)(t1004), (unsigned int)(t1002));
+        EA::Text::BidiResolveNeutral((unsigned int)(t1010), (EA::Text::BidiRecord *)((unsigned int)(t1004)), (unsigned int)(t1002));
         t1008 = (int)FUN_0089ec70((unsigned int)(t1004), (unsigned int)(t1002));
     }
     return;

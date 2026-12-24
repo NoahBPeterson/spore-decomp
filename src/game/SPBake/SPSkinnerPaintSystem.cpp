@@ -46,6 +46,7 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Swarm/cIEffectsManager.h"
 namespace nSPSkinner {
 struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Unload();  // 0x00516d30
@@ -196,7 +197,6 @@ struct cEffectsWorldRetail {
 
 cTextureManagerRetail* GetTextureManager();                                  // 0x0067dd60
 cGraphicsSystemRetail* GetGraphicsSystem();                                  // 0x0067dd40
-cEffectsManagerRetail* GetEffectsManager();                                  // 0x0067ddd0
 cAmbOccJobFactory*     GetAmbOccJobFactory();                                // 0x0067ddb0
 
 // ---- File-local & retail-layout-delta types ----
@@ -747,7 +747,6 @@ struct C_00453540 { int FUN_00453540(); };
 struct C_004e1bf0 { void FUN_004e1bf0(); };
 struct C_00525e10 { int FUN_00525e10(); };
 struct C_00526a40 { void FUN_00526a40(); };
-struct C_00690120 { void FUN_00690120(); };
 #pragma pack(push, 1)
 struct Fr0_0051e3d0 {
     int v_l124;
@@ -787,11 +786,11 @@ void D_0051e3d0::FUN_0051e3d0()
     }
     fb.v_l16 = (int)this + 252;
     if ((int)*(int*)(char*)fb.v_l16 != 0) {
-        ((C_00690120*)(int)*(int*)(char*)fb.v_l16)->FUN_00690120();
+        ((SP::cJob*)(int)*(int*)(char*)fb.v_l16)->Release();
     }
     fb.v_l20 = (int)this + 248;
     if ((int)*(int*)(char*)fb.v_l20 != 0) {
-        ((C_00690120*)(int)*(int*)(char*)fb.v_l20)->FUN_00690120();
+        ((SP::cJob*)(int)*(int*)(char*)fb.v_l20)->Release();
     }
     fb.v_l24 = (int)this + 244;
     if ((int)*(int*)(char*)fb.v_l24 != 0) {
@@ -870,13 +869,6 @@ struct VObj {                       // slot0 AddRef, slot1 Release
     virtual void S2();
     virtual void S3(int);
 };
-struct Job {
-    int __thiscall Continue();  // 0x0068f970
-    void __thiscall Cancel(bool);  // 0x00692400
-    int __thiscall AddRef();  // 0x0068f950
-    void __thiscall Done();  // 0x00690120
-    bool IsStopped() { return ((1 << Continue()) & 0x3c) != 0; }
-};
 struct AllocT {
     void __thiscall Init(unsigned, unsigned, unsigned, unsigned, unsigned, void*, void*, unsigned);  // 0x009266b0
 };
@@ -886,15 +878,6 @@ struct MsgServer {
     virtual void Subscribe(void* who, unsigned id);   // +0x20
     virtual void v8(); virtual void v9();
     virtual void Unsubscribe(void* who, unsigned id, int mask);  // +0x2c
-};
-struct FxMgr {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18();
-    virtual VObj* CreateEffect(unsigned id, int flag);  // +0x4c
-    virtual void Func50(unsigned id);                   // +0x50
 };
 struct JobMgr {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -919,15 +902,15 @@ struct AOR : VObj {
 };
 struct JobSlot { void* fn; void* owner; uint32_t pad[4]; uint32_t flag; };
 struct JobHandle {
-    union { Job* p; JobSlot* slot; };
+    union { SP::cJob* p; JobSlot* slot; };
     JobHandle* __thiscall Reset();  // 0x0041d940 (returns this)
-    JobHandle& operator=(Job* n)
+    JobHandle& operator=(SP::cJob* n)
     {
         if (n != p) {
-            Job* old = p;
+            SP::cJob* old = p;
             if (n) n->AddRef();
             p = n;
-            if (old) old->Done();
+            if (old) old->Release();
         }
         return *this;
     }
@@ -937,9 +920,9 @@ struct FixedCfg { void __thiscall ShutdownCfg(int arg); };  // 0x005264d0
 inline void ResetJob(JobHandle* h)
 {
     if (h->p) {
-        Job* old = (Job*)h->p;
+        SP::cJob* old = (SP::cJob*)h->p;
         h->p = 0;
-        if (old) old->Done();
+        if (old) old->Release();
     }
 }
 
@@ -948,12 +931,9 @@ extern char g_015de470;                     // 0x015de470
 extern unsigned g_015de57c;                 // 0x015de57c
 void* FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EAAllocate)
 MsgServer* FUN_0067dcc0();              // 0x0067dcc0
-FxMgr* FUN_0067ddd0();                      // 0x0067ddd0 (effects manager singleton)
 JobMgr* FUN_0068f4d0();                     // 0x0068f4d0 (job manager singleton)
 void __fastcall FUN_00516d30(void* self);   // 0x00516d30 (AOR::Unload)
 void __fastcall FUN_009265b0(void* self);   // 0x009265b0
-void FUN_005248a0();                        // 0x005248a0 ParticleTickJobCallback
-void FUN_00524a50();                        // 0x00524a50 BuildMeshJobCallback
 extern "C" const char g_13f116c[];          // 0x013f116c "Skinner"
 extern "C" const char g_13f1c84[];          // 0x013f1c84 "Skinner/MeshAORender"
 
@@ -1034,7 +1014,7 @@ void PS::DeviceRestore()
     mec = 0;
     FUN_0067dcc0()->Subscribe(this, 0x44edd9c);
     FUN_0067dcc0()->Subscribe(this, 0x247ca7b);
-    SetV(&mf4, FUN_0067ddd0()->CreateEffect(0x37f23d0, 0));
+    SetV(&mf4, (VObj *)(SP::EffectsManager()->CreateWorld(0x37f23d0, 0)));
     mf4->S3(4);
     {
         mem3 = FUN_00f473a0(0x14, g_13f1c84, 0, 0, 0, 0);
@@ -1045,17 +1025,17 @@ void PS::DeviceRestore()
     FUN_0068f4d0()->Schedule(mf8.Reset());
     JobSlot* a1 = mf8.slot;
     JobSlot* a2 = mf8.slot;
-    a2->fn = (void*)FUN_005248a0;
+    a2->fn = (void*)nSPSkinner::cPaintSystem::ParticleTickJobCallback;
     a2->owner = this;
     JobSlot* a3 = mf8.slot;
     a3->flag = 1;
     JobMgr* jm2 = FUN_0068f4d0();
     JobHandle* h = &mfc;
-    if (h->p) { JobSlot* t = h->slot; h->p = 0; ((Job*)t)->Done(); }
+    if (h->p) { JobSlot* t = h->slot; h->p = 0; ((SP::cJob*)t)->Release(); }
     jm2->Schedule(h);
     JobSlot* b1 = mfc.slot;
     JobSlot* b2 = mfc.slot;
-    b2->fn = (void*)FUN_00524a50;
+    b2->fn = (void*)nSPSkinner::cPaintSystem::BuildMeshJobCallback;
     b2->owner = this;
     JobSlot* b3 = mfc.slot;
     b3->flag = 1;
@@ -1089,7 +1069,7 @@ void nSPSkinner::cPaintSystem::Shutdown()
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mpRenderer, (cRefCountedThiscall_ec70*)0);
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mpMaterial, (cRefCountedThiscall_ec70*)0);
     SetRefPtr_ec70<EA::Swarm::cIEffectsWorld>(mFXWorld, 0);
-    GetEffectsManager()->DestroyEffectsWorld(0x37f23d0);
+    SP::EffectsManager()->RemoveWorld(0x37f23d0);
     gVarBlockAllocator.Shutdown();
     ((VectorElem40*)&gBoneInfos)->set_capacity(0);
     SP::MessageServer()->RemoveHandler(this, 0x44edd9c, 0xffffd8f1);
@@ -1443,7 +1423,6 @@ struct cMesh_s0052_02f0 {
     Vector3_s0052_02f0 GetTriNormal(uint32_t tri);   // 0x005121c0
 };
 
-struct cSkinObject_s0052_02f0;
 
 struct cVarValues_s0052_02f0 { float mVars[19]; };
 struct cVarAllocator_s0052_02f0 { void* Allocate(); };  // 0x004fde40 (FixedAllocator pop)
@@ -1519,7 +1498,7 @@ extern const signed char kNextVertex[3];   // 0x013f1ca4 {1,2,0}
 extern const signed char kPrevVertex[3];   // 0x013f1ca0 {2,0,1}
 
 void ComputeAttraction_s0052_02f0(uint8_t attraction, const Vector3_s0052_02f0& target, cMeshPosition_s0052_02f0 pos,
-                       cPaintBrushDescription_s0052_02f0* desc, cSkinObject_s0052_02f0* skin, cMesh_s0052_02f0* mesh,
+                       cPaintBrushDescription_s0052_02f0* desc, SP::cSkinObject* skin, cMesh_s0052_02f0* mesh,
                        Vector3_s0052_02f0& outDir);   // 0x0051fb90
 void ProjectToTangentPlane_s0052_02f0(const Vector3_s0052_02f0& normal, const Vector3_s0052_02f0& dir, Vector3_s0052_02f0& outDir,
                             Vector3_s0052_02f0& outSide);   // 0x00520140
@@ -1529,7 +1508,7 @@ struct cPaintSystem_s0052_02f0 {
     uint32_t mpMaterial;            // +0x0c
     cMeshPtr_s0052_02f0 mpBakedMesh;           // +0x10
     uint32_t pad14[3];
-    cSkinObject_s0052_02f0* mpEditorSkinPart;  // +0x20
+    SP::cSkinObject* mpEditorSkinPart;  // +0x20
     uint32_t mBounds[6];            // +0x24
     cParticleVector_s0052_02f0 mParticles;     // +0x3c
     uint32_t mTickPosition;         // +0x50 (resume index into mParticles)
@@ -2226,9 +2205,6 @@ struct BoneInfoVec_2b40 : public eastl::vector<nSPSkinner::cCreatureBone, sp_vec
     void resize(int n); // 0x00526450
 };
 
-struct cPropListBool_2b40 : public SP::cPropertyList {
-    bool GetBool(unsigned int id); // 0x006a25a0
-};
 
 struct ChainWeight { float operator()(int bone); };
 
@@ -2429,7 +2405,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
         mBuildMeshJob->Resume();
         mIsAOCaptured = false;
         mIsAOCapturing = false;
-        mIsAOEnabled = ((cPropListBool_2b40*)gAppProperties.operator->())->GetBool(0x2853e342);
+        mIsAOEnabled = ((SP::cDirectPropertyList*)gAppProperties.operator->())->BoolProp(0x2853e342);
     } else {
         *(RetailAutoRef_2b40_Zero<nSPSkinner::cMesh>*)&mpBakedMesh = 0;
         mpMeshAORender->Rebuild();

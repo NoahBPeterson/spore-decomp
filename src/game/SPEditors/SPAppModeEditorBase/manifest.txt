@@ -162,3 +162,12 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetRanges@cAppModeEditorBase_s00572450@SP@@QAEXAB_K00@Z  00572450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ScalarDelete@cEditorNamedResource_s0057ccf0@SP@@QAEPAXI@Z  0057ccf0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HasSameMask@cAppModeEditorBase_s0057_94b0@SP@@QAEHXZ  00579a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?WriteEditorInfo@cAppModeEditorBase@SP@@QAEXXZ  00580cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DestroyAnimatedCreature@cAppModeEditorBase_s0058_2fe0@SP@@QAEXW4eAnimatedCreatureType@12@_NI@Z  00582d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseWheel@cAppModeEditorBase_s0058_5330@@QAE_NHMMI_N@Z  005858f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleAnimatedEvent@cAppModeEditorBase_s0058_5330@@QAE_NPAVcSPEditorAnimatedEventInfo@SP@@@Z  00585330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?AddModelToUndoList@cAppModeEditorBase_s0058_5d40@SP@@QAEX_NPAUcStateRef_s0058_5d40@2@@Z  00586410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CaptureThumbnail@cAppModeEditorBase_s0058_02f0@@QAEXPAVcSPEditorModel@SP@@PAVcIModelWorld@3@IIIPAVcTextureInstance@3@@Z  00580700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?LoadModel@cAppModeEditorBase_s0058_cee0@SP@@QAE_NABVKey@ResourceMan@EA@@UValidityBits@n58cee0@@_N@Z  0058cee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?IsMousedOverModel@cAppModeEditorBase_s0057_3520@SP@@QAE_NMM@Z  00573a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SwitchToEditorCamera@cAppModeEditorBase_s0057_94b0@SP@@QAEXXZ  005798f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

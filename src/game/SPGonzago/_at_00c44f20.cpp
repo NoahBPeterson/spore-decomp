@@ -1,14 +1,8 @@
 // Functions near 0x00c44f20 whose own source file is not known yet.
 #include "types.h"
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
-};
+#include "SP/cSPUIEventLog.h"
 
 namespace SP {
-
-class cSPUIEventLog {
-public:
-};
 
 cSPUIEventLog* __cdecl EventLog();
 

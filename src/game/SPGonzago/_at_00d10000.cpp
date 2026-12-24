@@ -533,16 +533,23 @@ char cRotationRing::Write(void* stream)
     return 1;
 }
 
+extern char g_147a200[];   // 0x0147a200  cRotationRing vftable
+extern char g_147a1ec[];   // 0x0147a1ec  cRotationRing vftable (+0x04 subobject)
+extern char g_147a128[];   // 0x0147a128  cRotationRing vftable (+0x34 member)
+
 // @ 0x00d1dc20
 cRotationRing* cRotationRing::InitRing()
 {
     cGameData_ctor(this);
     cSpatialObject* sp = &mSpatial_34;
     cSpatialObject_ctor(sp);
-    mpVtbl_00 = (void*)0x147a200;
-    mpVtbl_04 = (void*)0x147a1ec;
-    sp->mpVtbl_00 = (void*)0x147a128;
+    mpVtbl_00 = g_147a200;
+    mpVtbl_04 = g_147a1ec;
+    sp->mpVtbl_00 = g_147a128;
     mpModel_108 = 0;
+    mName_110.mpBegin_00 = 0;
+    mName_110.mpEnd_04 = 0;
+    mName_110.mpCap_08 = 0;
     mName_110.SetEmpty();
     mp_130 = 0;
     mf_12c = 0.0f;

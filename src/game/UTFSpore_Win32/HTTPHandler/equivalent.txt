@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/HTTPHandler.cpp  ?CheckInit@HttpHandler2@@QAE_NXZ  008fdb70  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

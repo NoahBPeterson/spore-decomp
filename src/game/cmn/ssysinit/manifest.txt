@@ -2,3 +2,4 @@
 ../src/game/cmn/ssysinit.cpp  _FUN_0113ef00  0113ef00  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/ssysinit.cpp  ?F_0113ee40@@YAHPAI@Z  0113ee40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/ssysinit.cpp  ?SNDSYSI_init@?A0x6fcdac9f@@YAHXZ  0113f060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/ssysinit.cpp  ?SNDSYSI_chanpubinit@?A0xc2539964@@YAHXZ  0113ef90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

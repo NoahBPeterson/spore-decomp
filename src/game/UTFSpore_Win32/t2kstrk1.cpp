@@ -3,6 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct InputStream;
+unsigned int ReadDeltaXYValue(InputStream *, short *, short *);
+struct GlyphClass;
+void glyph_AllocContours(GlyphClass *, short);
 struct GlyphClass;
 void AllocGlyphPointMemory(GlyphClass*, int);  // 0x008b0230
 struct Glyph;
@@ -436,8 +440,6 @@ extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, i
 extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...);
 extern "C" void Delete_InputStream(InputStream* in, int* errCode);            // 0x008cc5d0
 extern "C" uint16 GetUPEM(T2KSFont* t);                                       // 0x008ceb70
-extern "C" void glyph_AllocContours(GlyphClass* t, int32 contours);           // 0x008afd50
-extern "C" uint32 ReadDeltaXYValue(InputStream* in, int16* a, int16* b);      // 0x008af670
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 {

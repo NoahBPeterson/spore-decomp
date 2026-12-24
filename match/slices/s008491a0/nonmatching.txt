@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008491a0  116  EA::App::Canvas::OnInput (/O2 /MD /Gy /TP): event dispatch reconstructed; the stack CanvasEvent frame layout (vtable-result buffer at +0x10 and its self-pointer at +0x08) is not byte-exact. difftest equiv: PASS (265 valid inputs, 100.0% coverage)

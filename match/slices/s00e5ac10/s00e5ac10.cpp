@@ -20,22 +20,13 @@ struct Controller_00a02bf0 {
 
 struct Vec3_00e5ac10 {
     float x, y, z;
+    Vec3_00e5ac10() {}
+    Vec3_00e5ac10(float a, float b, float c) : x(a), y(b), z(c) {}
+    void operator*=(float s) { x *= s; y *= s; z *= s; }
+    Vec3_00e5ac10& operator+=(const Vec3_00e5ac10& b) { x += b.x; y += b.y; z += b.z; return *this; }
 };
-inline Vec3_00e5ac10 operator-(const Vec3_00e5ac10& a, const Vec3_00e5ac10& b)
-{
-    Vec3_00e5ac10 r = { a.x - b.x, a.y - b.y, a.z - b.z };
-    return r;
-}
-inline Vec3_00e5ac10 operator*(const Vec3_00e5ac10& a, float s)
-{
-    Vec3_00e5ac10 r = { a.x * s, a.y * s, a.z * s };
-    return r;
-}
-inline Vec3_00e5ac10 operator+(const Vec3_00e5ac10& a, const Vec3_00e5ac10& b)
-{
-    Vec3_00e5ac10 r = { a.x + b.x, a.y + b.y, a.z + b.z };
-    return r;
-}
+inline Vec3_00e5ac10 operator-(const Vec3_00e5ac10& a, const Vec3_00e5ac10& b) { return Vec3_00e5ac10(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3_00e5ac10 operator*(const Vec3_00e5ac10& a, float s) { return Vec3_00e5ac10(a.x * s, a.y * s, a.z * s); }
 
 struct CellObj_00e5ac10 {
     char    pad_000[0xfc];                     // +0x000 .. +0xfb
@@ -60,12 +51,9 @@ void __cdecl FUN_00e5ac10(CellObj_00e5ac10* obj)
     if (obj->m35c == ((CellGame_00e5ac10*)g_16b3c04)->m4100 || obj->mfc == 0)
         return;
 
-    float f = kEase;
-    Vec3_00e5ac10 d = (obj->mTarget - obj->mCurrent) * f;
-    Vec3_00e5ac10& cur = obj->mCurrent;
-    cur.x += d.x;
-    cur.y += d.y;
-    cur.z += d.z;
+    Vec3_00e5ac10 d = obj->mTarget - obj->mCurrent;
+    d *= 0.1f;
+    obj->mCurrent += d;
 
     if (obj->m248 != 0 && obj->mfc != 0) {
         Table_00b72210* table = (Table_00b72210*)((char*)g_16b3c08 + 0x168);

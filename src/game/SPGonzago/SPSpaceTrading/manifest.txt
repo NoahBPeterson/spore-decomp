@@ -50,3 +50,6 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103a930@@YA_NPAU?$Vec@UResourceKey_s0103_c3a0@@@@@Z  0103a930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?IsToolAvailableForTrading@cSPSpaceTrading@SP@@QAE_NIIIPAPAUPropertyList@@@Z  010398e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103a0a0@@YA_NPAXPAUEntryVec_s0103a0a0@@@Z  0103a0a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103de50@RBTree@@QAEPAIPAI@Z  0103de50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?DoInsertValue@StoreVec@@QAEXPAV?$AutoRefCount@VcNPCStore_s0103_c3a0@@@@ABV2@@Z  0103c550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?DoInsertValue@KeyTree_s0103_c6b0@@QAE?AUKeyIterator_s0103_c6b0@@U2@ABUResourceKey_s0103_c3a0@@UUniqueTag_s0103_c6b0@@@Z  0103c6b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

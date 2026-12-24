@@ -29,6 +29,7 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+namespace nSPCreatureAnim { void MirrorSagittalContextTarget(unsigned int *, unsigned int *); }
 struct DecalCell;
 struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
     void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
@@ -538,7 +539,6 @@ struct S99c470 {
 };
 extern bool (*g_chanTable[])(int);   // 0x01550bd8
 extern "C" int FUN_009b2340(void* buf, int mask, void* p4, void* rec, void* param, int zero);
-extern "C" void MirrorSagittalContextTarget(void* src, void* out16);
 struct S99c7b0Rec { char pad0[0x88]; uint8_t mFlags; char pad1[0x03]; uint8_t mKey[0x10]; uint32_t mCtx; int mCtx2; };
 struct S99c7b0 {
   int*  mpOwner;         // +0x00 (array of record pointers at +0x148)
@@ -633,7 +633,7 @@ static void __stdcall InitChannel99(S99c7b0* self, int index, void* param) {
         self->mResult = FUN_009b2340(self->mBuf, 0xff, self->mpP4, &rec->mCtx, param, 0);
         uint32_t local[4];
         local[0] = 0; local[1] = 0; local[2] = 0; local[3] = 0;
-        MirrorSagittalContextTarget(&self->mpRec->mCtx, local);
+        nSPCreatureAnim::MirrorSagittalContextTarget(&self->mpRec->mCtx, local);
         self->mMatch = (memcmp(local, self->mpRec->mKey, 16) == 0);
       }
     } else if (c == 0x100003) {

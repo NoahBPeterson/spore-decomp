@@ -732,15 +732,14 @@ int DetectEncoding(const unsigned char* p, unsigned count)
         }
         unsigned zeroOdd = 0, zeroTotal = 0, zeroEven = 0, ascii = 0, mb = 0;
         for (unsigned i = 0; i < count; ++i) {
-            unsigned char c = p[i];
+            const unsigned char& c = p[i];
             if (c == 0) {
                 zeroTotal++;
                 if (i & 1) zeroOdd++; else zeroEven++;
             } else if (c <= 0x7f) {
                 ascii++;
-            } else if (c >= 0xc2) {
-                if (c < 0xf0)
-                    mb++;
+            } else if (c >= 0xc2 && c < 0xf0) {
+                mb++;
             }
         }
         if (ascii == count)

@@ -16,3 +16,4 @@
 ../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?find@ChannelColorMap@@QAE?AUChannelColorIterV_96ab90@@ABQBD@Z  0096ab90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?UpdateScrollbarPos@ConsoleWindow@@QAEXXZ  00969d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?LayoutLine@ConsoleWindow@@QAEXPAUConsoleLine@@@Z  00969bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/ConsoleWindow.cpp  ?LayoutLines@ConsoleWindow@@QAEXXZ  0096a790  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

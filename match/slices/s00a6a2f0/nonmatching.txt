@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00a6ad00   70  ListOwner0c::InsertAt: complete; refcount inc/dec + list splice; count is now the signed pointer difference (sar) so eax matches the original; remaining diff is register assignment (orig keeps value in eax, ours uses ecx); flags /O2 /MD /Gy /EHsc /TP; ours 127 vs orig 121 bytes; difftest WEAK (191 valid, 100% cov)
 00a6b290   96  BigRec::Ctor: complete; body-form copy incl. inline IntVec copy; original keeps o.mV.e in ebx and scales with sar/lea where ours reloads and uses add/add/add; flags /O2 /MD /Gy /EHsc /TP; ours 151 vs orig 156 bytes; difftest WEAK (117 valid, 100% cov)

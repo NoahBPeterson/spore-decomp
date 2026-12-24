@@ -1,3 +1,2 @@
 00d04aa0 472 world-map serializer (stream reads + cVarListSerializer); eastl copy-constructor inlined differently (equiv WEAK)
 00d053e0 271 manager reset (map/vector/bit-vector clears, global class-tree reset); inlined resets and pointer arithmetic differ (equiv PASS, 100% coverage)
-00d055d0 199 map find-or-append; inlined lower_bound and element insert differ (equiv PASS)

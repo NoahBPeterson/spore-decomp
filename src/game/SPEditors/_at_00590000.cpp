@@ -8,6 +8,14 @@
 #include <math.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "EA/IO/IStream.h"
+#include "SP/cDataSerializerGeneric.h"
+#include "cSPUILayout.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
+struct cSPEditorBlock_s0049_0a70;
+int CountPileWeight(cSPEditorBlock_s0049_0a70 *, int);
 
 // EA allocator entry points (0x00F473A0 / 0x00F47380)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00F473A0
@@ -16,19 +24,8 @@ void  operator delete[](void* p);                                               
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 namespace EA { namespace IO {
-class IStream_s0059_3840;
-bool ReadInt32(IStream_s0059_3840* s, int32_t* p, uint32_t n, int endian);           // 0x0093A780
-bool ReadUint64(IStream_s0059_3840* s, uint64_t* p, uint32_t n, int endian);         // 0x0093A800
-bool WriteUint32(IStream_s0059_3840* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
-bool WriteUint64(IStream_s0059_3840* s, const uint64_t* p, uint32_t n, int endian);  // 0x0093AB10
-bool WriteBool8(IStream_s0059_3840* s, const bool* p, uint32_t n);                   // 0x0093A9A0
-class IStream_s0059_5320;
-bool ReadInt32(IStream_s0059_5320* s, int32_t* p, uint32_t n, int endian);           // 0x0093A780
-bool ReadUint64(IStream_s0059_5320* s, uint64_t* p, uint32_t n, int endian);         // 0x0093A800
-bool ReadBool8(IStream_s0059_5320* s, bool* p, uint32_t n);                          // 0x0093A6C0
-bool WriteUint32(IStream_s0059_5320* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
-bool WriteUint64(IStream_s0059_5320* s, const uint64_t* p, uint32_t n, int endian);  // 0x0093AB10
-bool WriteBool8(IStream_s0059_5320* s, const bool* p, uint32_t n);                   // 0x0093A9A0
+bool WriteUint32(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
+bool WriteUint32(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);  // 0x0093AA70
 }}
 
 struct ItemId {   // two 32-bit halves of an item id; compared field-wise
@@ -789,13 +786,13 @@ namespace SP {
 class ISerializerStream_s0059_3840 {
 public:
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5();
-    virtual EA::IO::IStream_s0059_3840* GetStream();
+    virtual EA::IO::IStream* GetStream();
 };
 
 class ISerializerStream_s0059_5320 {
 public:
     virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5();
-    virtual EA::IO::IStream_s0059_5320* GetStream();
+    virtual EA::IO::IStream* GetStream();
 };
 
 class ISerializer_s0059_3840 {
@@ -812,15 +809,8 @@ public:
     virtual ISerializerStream_s0059_5320* GetStreamHolder();  // slot 8
 };
 
-struct VarListEntry;
-extern VarListEntry gCollectableItemsVarList[];    // 0x0150D5E8
+extern SP::cDataSerializerGeneric gCollectableItemsVarList[];    // 0x0150D5E8
 
-class cVarListSerializer_s0059_3840 {
-public:
-    uint32_t mData[0xa14 / 4];
-    cVarListSerializer_s0059_3840(void* object, VarListEntry* list, uint32_t count);   // 0x00692F90
-    bool Serialize(ISerializer_s0059_3840* s);                              // 0x00692900
-};
 
 struct cItemStatus {
     uint64_t first;
@@ -880,10 +870,10 @@ bool cCollectableItems::Write(ISerializer_s0059_3840* s)
 {
     ISerializerStream_s0059_3840* __restrict holder = s->GetStreamHolder();
     uint32_t version = 0x03A3AA3A;
-    EA::IO::IStream_s0059_3840* stream = holder->GetStream();
+    EA::IO::IStream* stream = holder->GetStream();
     EA::IO::WriteUint32(stream, &version, 1, 0);
-    cVarListSerializer_s0059_3840 serializer(this, gCollectableItemsVarList, 0x01A80D26);
-    return serializer.Serialize(s);
+    SP::cVarListSerializer serializer(this, gCollectableItemsVarList, 0x01A80D26);
+    return serializer.Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x005939b0
@@ -905,8 +895,8 @@ template int eastl::distance<ItemSetRowMap::iterator>(ItemSetRowMap::iterator, I
 typedef eastl::hashtable_s0059_3840<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator> ItemFlagMap;
 
 // @ 0x00593a40
-static inline void WriteU32_593a40(EA::IO::IStream_s0059_3840* stream, uint32_t v) { EA::IO::WriteUint32(stream, &v, 1, 0); }
-static inline void WriteBool_593a40(EA::IO::IStream_s0059_3840* stream, bool v) { EA::IO::WriteBool8(stream, &v, 1); }
+static inline void WriteU32_593a40(EA::IO::IStream* stream, uint32_t v) { EA::IO::WriteUint32(stream, &v, 1, 0); }
+static inline void WriteBool_593a40(EA::IO::IStream* stream, bool v) { EA::IO::StreamWrite(stream, &v, 1); }
 void WriteItemFlagMap(ISerializer_s0059_3840* s, ItemFlagMap& map)
 {
     uint32_t count = map.mnElementCount;
@@ -915,7 +905,7 @@ void WriteItemFlagMap(ISerializer_s0059_3840* s, ItemFlagMap& map)
     for (ItemFlagMap::iterator it = map.begin(), itEnd = map.end(); it != itEnd; ++it) {
         holder = s->GetStreamHolder();
         uint64_t key = it->first;
-        EA::IO::IStream_s0059_3840* stream = holder->GetStream();
+        EA::IO::IStream* stream = holder->GetStream();
         EA::IO::WriteUint64(stream, &key, 1, 0);
         s->EndItem();
         holder = s->GetStreamHolder();
@@ -993,7 +983,7 @@ void ReadItemList(ISerializer_s0059_3840* s, eastl::list_s0059_3840<ItemId>& ite
 {
     items.clear();
     int32_t count = 0;
-    EA::IO::IStream_s0059_3840* stream = s->GetStreamHolder()->GetStream();
+    EA::IO::IStream* stream = s->GetStreamHolder()->GetStream();
     EA::IO::ReadInt32(stream, &count, 1, 0);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
         ItemId id;
@@ -1090,7 +1080,7 @@ void ReadItemFlagMap(ISerializer_s0059_5320* s, ItemFlagMap_s0059_5320& map)
 {
     map.clear();
     int32_t count = 0;
-    EA::IO::IStream_s0059_5320* stream = s->GetStreamHolder()->GetStream();
+    EA::IO::IStream* stream = s->GetStreamHolder()->GetStream();
     EA::IO::ReadInt32(stream, &count, 1, 0);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
         uint64_t key;
@@ -1099,7 +1089,7 @@ void ReadItemFlagMap(ISerializer_s0059_5320* s, ItemFlagMap_s0059_5320& map)
         s->EndItem();
         bool value;
         stream = s->GetStreamHolder()->GetStream();
-        EA::IO::ReadBool8(stream, &value, 1);
+        EA::IO::ReadBytes(stream, &value, 1);
         s->EndItem();
         eastl::pair<uint64_t, bool> entry;
         entry.first = key;
@@ -1116,7 +1106,7 @@ void WriteItemList(ISerializer_s0059_5320* s, eastl::list_s0059_5320<ItemId>& it
 {    uint32_t n = (uint32_t)items.size();
     ISerializerStream_s0059_5320* __restrict holder = s->GetStreamHolder();
     uint32_t count = n;
-    EA::IO::IStream_s0059_5320* stream = holder->GetStream();
+    EA::IO::IStream* stream = holder->GetStream();
     EA::IO::WriteUint32(stream, &count, 1, 0);
     for (eastl::ListNodeBase_s0059_5320* p = items.mNode.mpNext; p != &items.mNode; p = p->mpNext) {
         ISerializerStream_s0059_5320* __restrict h = s->GetStreamHolder();
@@ -1149,7 +1139,6 @@ struct fixed_pool_base {
     void* mpBucketBuffer;  // +0x14
     void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset);  // 0x00921260
 };
-uint32_t GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
 struct prime_rehash_policy_ex {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
@@ -1187,7 +1176,7 @@ fixed_hash_map_storage<kNodeSize, kNodeCount, kBucketCount, kPoolOffset>::fixed_
     temp.pool.mpCapacity = poolBegin + kNodeSize * kNodeCount;
     temp.pool.mnNodeSize = kNodeSize;
     temp.pool.mpBucketBuffer = mBucketBuffer;
-    const uint32_t nPrevBuckets = GetPrevBucketCountOnly(kBucketCount);
+    const uint32_t nPrevBuckets = FixedHash::GetPrevBucketCount(kBucketCount);
     BaseConstruct(nPrevBuckets, hashFunction, predicate, (&hashFunction)[1], predicate, predicate, temp.pool);
 
     temp.policy.mfMaxLoadFactor = 10000.0f;
@@ -1368,7 +1357,6 @@ inline int CeilToInt(float f) { return SseCeilToInt(f); }
 
 // Helpers the affordability functions call.  Named at their retail addresses where the
 // development build's spelling is not available here.
-int  GetBlockPileValue(cSPEditorBlock59e360* block, int mode);                   // 0x00491350
 void GetBlockPile(cSPEditorBlock59e360* block, vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >* blocks, int flags);  // 0x0048C790
 class cDirectPropertyList_s0059_e360 {
 public:
@@ -1467,7 +1455,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlock(cSPEditorBlock59e360* block)
 // @ 0x0059e8d0
 bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
 {
-    if (!CanAfford(0, GetBlockPileValue(block, 2)))
+    if (!CanAfford(0, CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, 2)))
         return false;
 
     vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> > blocks;
@@ -1505,7 +1493,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
 void cSPEditorAppEconomy59e360::DeductBlockPileValue(cSPEditorBlock59e360* block, int mode)
 {
     if (mode == 2)
-        AdjustWealth(0, -GetBlockPileValue(block, mode));
+        AdjustWealth(0, -CountPileWeight((cSPEditorBlock_s0049_0a70 *)block, mode));
     else if (mode == 0) {
         vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> > blocks;
         GetBlockPile(block, &blocks, 0);
@@ -1630,10 +1618,6 @@ namespace mig599040 {
 
 struct Rect599040 { float left, top, right, bottom; };
 
-class cSPUILayout599040 {
-public:
-    void* FindWindowByID(int id, int b);   // 0x008105b0
-};
 
 class cSPUILayoutManager599040 {
 public:
@@ -1644,8 +1628,8 @@ cSPUILayoutManager599040* GetLayoutManager();   // 0x00805070
 class cSpaceInventory599040 {
 public:
     char pad0[0xc];
-    cSPUILayout599040 mLayout;   // +0xc
-    char pad10[0x78 - 0xc - sizeof(cSPUILayout599040)];
+    cSPUILayout mLayout;   // +0xc
+    char pad10[0x78 - 0xc - sizeof(cSPUILayout)];
     Rect599040 mArea;            // +0x78
     Rect599040 mTitleArea;       // +0x88
     Rect599040 mDescriptionArea; // +0x98
@@ -1796,5 +1780,144 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x00597910
 // @ 0x00597a20
 // @ 0x00597b80
-// @ 0x00597d00
 // @ 0x00597e00
+
+namespace port_00597d00 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Hash {};
+struct EqualTo {};
+struct FreeLink { FreeLink* mpNext; };
+// eastl::fixed_hash_map<uint32_t, uint64_t, 4>: one bit set per item set
+struct Value {
+    int       mHash;
+    void**    mpBucketArray;        // +0x04
+    unsigned  mnBucketCount;        // +0x08
+    unsigned  mnElementCount;       // +0x0c
+    int       mRehashPolicy[3];     // +0x10
+    FreeLink* mpHead;               // +0x1c
+    char*     mpNext;               // +0x20
+    char*     mpPoolBegin;          // +0x24
+    char*     mpPoolEnd;            // +0x28
+    int       mnNodeSize;           // +0x2c
+    void*     mpBucketBuffer;       // +0x30
+    int       mBuffer[42];
+    __declspec(noinline) Value(const Hash& = Hash(), const EqualTo& = EqualTo()) { Initialize(); }
+    void Initialize();       // 0x005961e0
+    Value(const Value& x);          // 0x005965e0
+    ~Value() throw()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    void DoFreeNodes(void** pBucketArray, unsigned nCount) throw();                 // 0x005941f0
+    void DoFreeBuckets(void** pBucketArray, unsigned nCount)
+    {
+        if (nCount > 1 && pBucketArray != mpBucketBuffer) {
+            if ((char*)pBucketArray >= mpPoolBegin && (char*)pBucketArray < mpPoolEnd) {
+                ((FreeLink*)pBucketArray)->mpNext = mpHead;
+                mpHead = (FreeLink*)pBucketArray;
+            } else {
+                Deallocate(pBucketArray);
+            }
+        }
+    }
+};
+static __forceinline unsigned GetHash(unsigned n) { return n; }
+static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Pair  mValue;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
+};
+// eastl::hash_map<unsigned, Value>
+struct Map {
+    int          mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Node* DoFindNode(Node* pNode, const unsigned& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (IsEqual(pNode->mValue.first, key))
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const unsigned& key);                                           // 0x00594ee0
+    InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x00597590
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        return DoInsertValue(value, InsertTag(false));
+    }
+    void DoRehash(unsigned nNewCount);
+    Value& operator[](const unsigned& key);
+};
+__declspec(noinline) Iterator Map::find(const unsigned& key)
+{
+    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
+    Node* const  pNode = DoFindNode(*pBucket, key);
+    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
+}
+// The body of the insert is here, as in the original template: cl then knows what it does with the new value.
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTag)
+{
+    const unsigned nHash = GetHash(value.first);
+    unsigned       nBucket = nHash % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[nBucket], value.first);
+    if (!pNode) {
+        unsigned   nNewCount;
+        const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
+        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (&pNodeNew->mValue)
+            new (&pNodeNew->mValue) Pair(value);
+        pNodeNew->mpNext = 0;
+        if (bRehash) {
+            nBucket = nHash % nNewCount;
+            DoRehash(nNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[nBucket];
+        mpBucketArray[nBucket] = pNodeNew;
+        ++mnElementCount;
+        return InsertResult(Iterator(pNodeNew, mpBucketArray + nBucket), true);
+    }
+    return InsertResult(Iterator(pNode, mpBucketArray + nBucket), false);
+}
+
+// @ 0x00597d00 ??AMap@port_00597d00@@QAEAAUValue@1@ABI@Z
+Value& Map::operator[](const unsigned& key)
+{
+    const Iterator it = find(key);
+    if (it.mpNode != end().mpNode)
+        return it->second;
+    return insert(Pair(key, Value())).first->second;
+}
+}  // namespace port_00597d00

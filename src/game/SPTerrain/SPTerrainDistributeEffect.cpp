@@ -1476,6 +1476,7 @@ int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
 }
 
 // ================================================================= 0x00f66ba0
+inline float Sq(float v) { return v * v; }
 // @ 0x00f66ba0
 void cDistGrid::Update(const Vector3& pos, const Matrix3& orient)
 {
@@ -1486,12 +1487,8 @@ void cDistGrid::Update(const Vector3& pos, const Matrix3& orient)
     mCameraOrient = orient;
     mCameraForward = orient[1];
 
-    mCameraH = (float)sqrt(pos.y * pos.y + (pos.z * pos.z + pos.x * pos.x));
-    float invH = g_realOne / mCameraH;
-    mCameraDir.x = mCameraPos.x * invH;
-    mCameraDir.y = mCameraPos.y * invH;
-    mCameraDir.z = mCameraPos.z * invH;
-
+    mCameraH = (float)sqrt(Sq(pos.x) + Sq(pos.y) + Sq(pos.z));
+    mCameraDir = mCameraPos * (1.0f / mCameraH);
     for (int i = 0; i < 6; i++)
         UpdateCell(0, i, 0, 0);
 }

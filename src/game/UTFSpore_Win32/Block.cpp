@@ -6,6 +6,9 @@
 #include "EA/Text/Typesetter.h"
 #include <math.h>
 #include "EA/XHTML/Layout/Page.h"
+namespace EA { namespace XHTML { namespace Style { class Rule; }}}
+namespace EA { namespace XHTML { namespace Style { class StyleState; }}}
+namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void *, EA::XHTML::Style::Rule **, unsigned int, EA::XHTML::Style::StyleState *); }}}
 struct RectF;
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 struct StackingContext {  // defined in UTFSpore_Win32/_at_008f0000.cpp
@@ -545,6 +548,7 @@ class RectT_s008e_6340 { public:
     T mLeft, mTop, mRight, mBottom;
     RectT_s008e_6340() {}
     RectT_s008e_6340(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+    void Offset(T x, T y) { mLeft += x; mTop += y; mRight += x; mBottom += y; }
     RectT_s008e_6340(const RectT_s008e_6340& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
     RectT_s008e_6340& operator=(const RectT_s008e_6340& x)
     {
@@ -909,8 +913,8 @@ bool Block_s008e_6340::PickContent(PickingContext& pc, void* pArg)
 namespace EA { namespace XHTML { namespace Layout {
 void Block_s008e_6340::PlaceControls(Point2DT<float>& pos)
 {
-    RectT_s008e_6340<float> rect(pos.mX + mContentRect.mLeft, mContentRect.mTop + pos.mY,
-                      pos.mX + mContentRect.mRight, mContentRect.mBottom + pos.mY);
+    RectT_s008e_6340<float> rect(mContentRect);
+    rect.Offset(pos.mX, pos.mY);
     if (mpElement != 0) {
         if (mpElement->v18()) {
             RectT_s008e_6340<float> elementRect = rect;
@@ -1244,7 +1248,6 @@ public:
 
 class Rule;
 class StyleState_s008e_8080;
-void ComputeStyle_s008e_8080(void* pElement, Rule** pRules, unsigned int nRuleCount, StyleState_s008e_8080* pStyle);  // 0x008eae80
 
 class StyleState_s008e_8080 {
 public:
@@ -1452,7 +1455,7 @@ void Block_s008e_8080::Measure(SizingContext_s008e_8080& sc, Style::StyleState_s
 
     if (style.mDisplay != 0 && (mPlacement == 2 || mPlacement == 1))
     {
-        ComputeStyle_s008e_8080(mpElement, mStyleRules, mnRuleCount, &style);
+        EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, (EA::XHTML::Style::StyleState *)&style);
         style.Resolve();
         SetUpBox(sc, style);
         mFloat = style.mFloat;

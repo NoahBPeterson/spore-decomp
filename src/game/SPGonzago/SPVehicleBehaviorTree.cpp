@@ -1389,10 +1389,22 @@ virtual void v24();
 virtual void v28();
   virtual float* v2c();                                  // 0x2c  world position
 };
-struct cStarRecordVector {
+struct cStarRecordVector {   // eastl::vector<AutoRefCount<cStarEntry> >
   cStarEntry** mpBegin;      // +0x00
   cStarEntry** mpEnd;        // +0x04
   cStarEntry** mpCapacity;   // +0x08
+  int32_t mAllocator[2];     // +0x0c
+  cStarRecordVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~cStarRecordVector()                                       // 0x00ae6970
+  {
+    cStarEntry** const pLast = mpEnd;
+    for (cStarEntry** pp = mpBegin; pp < pLast; ++pp) {
+      if (*pp != 0)
+        (*pp)->v04();
+    }
+    if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
 };
 class cStarCollector {
 public:
@@ -4753,55 +4765,49 @@ void Node77a0(cVehicle* self, int, int, int, int, BufHolder* h)
     self->mLoco.Vec();
 }
 
+static __forceinline float StarDistanceSquared(const Vec3f& a, const Vec3f& b)
+{
+  const float dx = a.x - b.x;
+  const float dz = a.z - b.z;
+  const float dy = a.y - b.y;
+  return dx * dx + dy * dy + dz * dz;
+}
+
 // @ 0x00dc77d0
 namespace SP {
 namespace VehicleTree {
-bool Idle_Activate(void * pTree, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block * a5, nSPBehaviorTree::behavior_memory_block * a6)
+void* Idle_Activate(void* pTree)
 {
-  cVehicleTree_s00dc_77d0* pThis = (cVehicleTree_s00dc_77d0*)pTree;
-  int32_t id = ((cVehicleTreeState*)((CStub_s00c9_ef20*)pThis)->FUN_00c9f1c0())->m4c4;
+  const int32_t id = ((cVehicleTreeState*)((CStub_s00c9_ef20*)pTree)->FUN_00c9f1c0())->m4c4;
   if (id == -1)
     return 0;
 
   cStarRecordVector vec;
-  vec.mpBegin = 0;
-  vec.mpEnd = 0;
-  vec.mpCapacity = 0;
   g_16c7aa4->mp74->Collect(id, &vec);
-  if (vec.mpBegin == vec.mpEnd) {
-    ((C_00ae6970*)&vec)->Run();
+  if (vec.mpBegin == vec.mpEnd)
     return 0;
-  }
 
-  float* pRef = pThis->mSub34.v2c();
-  float fRefX = pRef[0];
-  float fRefY = pRef[1];
-  float fRefZ = pRef[2];
-  int32_t nCount = (int32_t)(vec.mpEnd - vec.mpBegin);
+  const Vec3f& source = *(const Vec3f*)((cVehicleTree_s00dc_77d0*)pTree)->mSub34.v2c();
+  Vec3f position;
+  position.x = source.x;
+  position.y = source.y;
+  position.z = source.z;
   cStarEntry* pBest = 0;
   float fBest = 3.402823466e+38F;
+  const int32_t nCount = (int32_t)(vec.mpEnd - vec.mpBegin);
   for (int32_t i = 0; i < nCount; ++i) {
     cStarEntry* pEntry = vec.mpBegin[i];
-    if (pEntry != 0) {
-      cStarEntry* pObj = (cStarEntry*)pEntry->v0c(0x1186577);
-      if (pObj != 0) {
-        float* pPos = pObj->v2c();
-        float fDist = (pPos[1] - fRefY) * (pPos[1] - fRefY)
-                    + (pPos[2] - fRefZ) * (pPos[2] - fRefZ)
-                    + (pPos[0] - fRefX) * (pPos[0] - fRefX);
-        if (fDist < fBest) {
-          fBest = fDist;
-          pBest = pObj;
-        }
-      }
+    if (pEntry == 0)
+      continue;
+    cStarEntry* pObj = (cStarEntry*)pEntry->v0c(0x1186577);
+    if (pObj == 0)
+      continue;
+    const float fDist = StarDistanceSquared(*(const Vec3f*)pObj->v2c(), position);
+    if (fDist < fBest) {
+      fBest = fDist;
+      pBest = pObj;
     }
   }
-  for (cStarEntry** pp = vec.mpBegin; pp < vec.mpEnd; ++pp) {
-    if (*pp != 0)
-      (*pp)->v04();
-  }
-  if (vec.mpBegin != 0 && ((int32_t*)vec.mpBegin)[-1] != 0)
-    operator delete[](vec.mpBegin);
   return pBest;
 }
 }
@@ -4813,9 +4819,6 @@ public:
   uint8_t pad04[0x34];
   cTreeSub mSub34;                                       // +0x34
 };
-namespace SP { namespace VehicleTree {
-void* Idle_Activate(void* pTree);                        // 0x00dc77d0, one-argument overload
-}}
 
 // @ 0x00dc7940
 long double FUN_00dc7940(cVehicleTree* pTree)
@@ -8319,6 +8322,17 @@ struct cTarget_s00dce8c0 {
 };
 struct cTargetRef_s00dce8c0 {
     cTarget_s00dce8c0* mpTarget;
+    void Release() {
+        cTarget_s00dce8c0* pOld = mpTarget;
+        mpTarget = 0;
+        if (pOld)
+            pOld->Release();
+    }
+    bool IsValid() {
+        if (mpTarget && mpTarget->IsInvalid())
+            Release();
+        return mpTarget != 0;
+    }
     void Assign(cTarget_s00dce8c0* p);          // 0x00b5f950
 };
 struct cPosition_s00dce8c0 {
@@ -8343,27 +8357,19 @@ cTarget_s00dce8c0* FUN_00ac9310(void*, SP::Vec3*, cFlag_s00dce8c0);  // 0x00ac93
 // @ 0x00dce8c0
 bool FUN_00dce8c0(cBehavior_s00dce8c0* pBehavior, int a2, int a3, int a4, int a5, cTargetRef_s00dce8c0* pRef)
 {
-    if (pRef->mpTarget) {
-        if (pRef->mpTarget->IsInvalid()) {
-            cTarget_s00dce8c0* pOld = pRef->mpTarget;
-            pRef->mpTarget = 0;
-            if (pOld)
-                pOld->Release();
+    if (!pRef->IsValid()) {
+        cGameNounManager_s00dc_2720* pMgr = NounManager();
+        cGameDataVector_s00dce8c0* pVec = (cGameDataVector_s00dce8c0*)pMgr->GetGameDataVector(
+            (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00acdff0,
+            (void*)&FUN_00b1e500, g_18c43e8);
+        cFlag_s00dce8c0 flag;
+        SP::Vec3* pPos = pBehavior->mPosition.GetPosition();
+        flag.mValue = false;
+        cTarget_s00dce8c0* pFound = FUN_00ac9310(pVec->mData, pPos, flag);
+        if (pFound && !pFound->IsInvalid()) {
+            pRef->Assign(pFound);
+            pBehavior->SetTarget(pFound, 2, 0);
         }
-        if (pRef->mpTarget)
-            return true;
-    }
-    cGameNounManager_s00dc_2720* pMgr = NounManager();
-    cGameDataVector_s00dce8c0* pVec = (cGameDataVector_s00dce8c0*)pMgr->GetGameDataVector(
-        (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00acdff0,
-        (void*)&FUN_00b1e500, g_18c43e8);
-    cFlag_s00dce8c0 flag;
-    SP::Vec3* pPos = pBehavior->mPosition.GetPosition();
-    flag.mValue = false;
-    cTarget_s00dce8c0* pFound = FUN_00ac9310(pVec->mData, pPos, flag);
-    if (pFound && !pFound->IsInvalid()) {
-        pRef->Assign(pFound);
-        pBehavior->SetTarget(pFound, 2, 0);
     }
     return true;
 }

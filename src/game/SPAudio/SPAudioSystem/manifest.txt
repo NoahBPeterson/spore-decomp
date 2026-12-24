@@ -50,3 +50,6 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?UpdateCurve@cAudioSystem@Audio@SP@@QAEXHH@Z  00a45610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?SendUDPMessage@cAudioSystem@Audio@SP@@QAEXPAD0@Z  00a458b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?ApplyPolyphonySettings@cSystemTuning@SP@@QAEXXZ  00a439b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?RegisterCurve@cAudioSystem@Audio@SP@@QAEXI@Z  00a44e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?GetDistance@cAudioSystem@Audio@SP@@QAEMPAUcSPVector3@@@Z  00a42ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?DoCommandMainThread@cSystem@@QAEXPAX@Z  00a45780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

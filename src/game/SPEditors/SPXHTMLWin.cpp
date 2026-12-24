@@ -27,6 +27,7 @@
 #include <intrin.h>
 #include "cSPUILayeredObject.h"
 #include "cSPVector3.h"
+#include "EA/UTFWin/AllocAligned.h"
 typedef cSPVector3 Vector3;
 class cSPUIPopupMenuItemWin;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -584,12 +585,6 @@ struct IPropValue {
 }
 namespace SP {
 namespace Pollen {
-struct PropListNode {  // SP::cPropertyList
-  uint32_t pad[0x30 / 4];
-  PropListNode* mpParent;  // +0x30
-  uint32_t mnModCount;     // +0x34
-  uint32_t GetModificationCount();  // 0x006237a0
-};
 }
 }
 namespace SP {
@@ -601,7 +596,7 @@ namespace SP {
 namespace Pollen {
 struct IPropListener {
   virtual void pv0();
-  virtual void OnPropertiesLoaded(PropListNode* pProps);  // +4
+  virtual void OnPropertiesLoaded(SP::cPropertyList* pProps);  // +4
   uint32_t pad;
   IPropListener* mpNext;  // +8
 };
@@ -613,7 +608,7 @@ struct PropChangeNotifier {
   IPropListener* mpFirst;  // +0
   uint32_t mnVersion;      // +4
   // @ 0x006237d0
-  bool Notify(PropListNode* pProps);
+  bool Notify(SP::cPropertyList* pProps);
 };
 }
 }
@@ -1402,7 +1397,7 @@ void cSPHoverTitle::Load()
     *pp = 0;
     p->Release();
   }
-  if (pm->GetPropertyList(0x5c770db7, pp)) gHoverPropNotifier.Notify((PropListNode*)*pp);
+  if (pm->GetPropertyList(0x5c770db7, pp)) gHoverPropNotifier.Notify((SP::cPropertyList*)*pp);
   mpLayout = new ("UI/XHTML Hover Layout", 0, 0, 0, 0) cSPUILayout_s0062_2f20();
   {
     EA::ResourceMan::Key key(0x16bcc4fd, 0x510a95b, 0x40464100);
@@ -1532,7 +1527,6 @@ struct C_00621bf0 { void FUN_00621bf0(unsigned int); };
 extern "C" int __cdecl FUN_00621c70(...);  // 0x00621c70
 struct C_00623be0 { int FUN_00623be0(); };
 extern "C" int __cdecl FUN_009512c0(...);  // 0x009512c0
-extern "C" int __cdecl FUN_009512d0(...);  // 0x009512d0
 extern "C" int __cdecl FUN_00623f40(void)
 {
     int t1004;
@@ -1544,7 +1538,7 @@ extern "C" int __cdecl FUN_00623f40(void)
     int t1016;
     int t1020;
     t1004 = (int)FUN_009512c0();
-    t1007 = (int)FUN_009512d0((unsigned int)((int)43256), (unsigned int)((int)8), (unsigned int)((int)g_013fdd3c), (unsigned int)(t1004));
+    t1007 = (int)AllocAligned((unsigned int)((int)43256), (unsigned int)((int)8), (const char *)((unsigned int)((int)g_013fdd3c)), (EA::Allocator::ICoreAllocator *)((unsigned int)(t1004)));
     if (t1007 != (int)0) {
         t1008 = (int)(t1007);
         t1011 = (int)((C_00623be0*)(t1008))->FUN_00623be0();

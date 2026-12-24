@@ -61,10 +61,11 @@ void cBitLength::BitLengthInit(int value, u32 mask)
     if (mask & 0xf0)       { bits += 4;  mask >>= 4; }
     if (mask & 0xc)        { bits += 2;  mask >>= 2; }
     if (mask & 2)          { bits += 1; }
-    u32 v = *(u32*)(UNK_01410e24 + bits * 4);
+    int count = ++bits;
+    u32 v = g_BitLengthTable[count - 1];
     mTableA = v;
     mTableB = v;
-    mLimit = (1 << ((char)bits + 1 & 0x1f)) + -1;
+    mLimit = (1 << count) - 1;
 }
 
 // @ 0x007c77e0
@@ -78,11 +79,10 @@ bool cRandom::Seed(const char* name)
         if (v & 0xf0u)       { n += 4;   v >>= 4; }
         if (v & 0xcu)        { n += 2;   v >>= 2; }
         if (v & 2u)          { n += 1; }
-        uint32_t p = g_BitLengthTable[n];
-        int m = ++n;
-        mPoly  = p;
-        mState = p;
-        mMask  = (1u << m) - 1;
+        ++n;
+        mPoly  = g_BitLengthTable[n - 1];
+        mState = mPoly;
+        mMask  = (1u << n) - 1;
         uint32_t h = EA::Hash::FNV1_String8(name, 0x811c9dc5u, 0);
         mState = mMask & h;
         mPos   = 0;

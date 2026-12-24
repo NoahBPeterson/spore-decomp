@@ -2748,67 +2748,141 @@ void __stdcall DestroySlotRange2(RefVecSlot* first, RefVecSlot* last)
     }
 }
 
+// eastl::vector<RefPtr>::insert(position, n, value): helpers of the template instance
+namespace RefPtrVector_a6a120 {
+struct CountedObject {
+    virtual void Destroy(int flag);
+    int mnRefCount;
+    void AddRef() { ++mnRefCount; }
+    void Release()
+    {
+        const int count = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            _ReadWriteBarrier();
+            Destroy(1);
+        }
+    }
+};
+struct RefPtr {
+    CountedObject* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    RefPtr& operator=(const RefPtr& x)
+    {
+        CountedObject* const object = x.mpObject;
+        CountedObject* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    static void* operator new(size_t, void* p) throw() { return p; }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+struct ElementIterator {
+    RefPtr* mpCurrent;
+    explicit ElementIterator(RefPtr* position) : mpCurrent(position) {}
+};
+struct NotTrivial {};
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const RefPtr* first, const RefPtr* last, RefPtr* dest, NotTrivial)  // 0x00a69490
+{
+    ElementIterator current(dest);
+    for (; first != last; ++first, ++current.mpCurrent)
+        new ((void*)current.mpCurrent) RefPtr(*first);
+    return current;
+}
+__declspec(noinline) RefPtr* MoveBackward(RefPtr* first, RefPtr* last, RefPtr* destEnd)  // 0x00a690d0
+{
+    while (last != first)
+        *--destEnd = *--last;
+    return destEnd;
+}
+__declspec(noinline) void Fill(RefPtr* first, RefPtr* last, const RefPtr* value)  // 0x00a69070
+{
+    for (; first != last; ++first)
+        *first = *value;
+}
+__declspec(noinline) void UninitializedFillNImpl(RefPtr* dest, unsigned n, const RefPtr* value)  // 0x00a695a0
+{
+    for (; n > 0; --n, ++dest)
+        new ((void*)dest) RefPtr(*value);
+}
+static __forceinline void UninitializedFillN(RefPtr* dest, unsigned n, const RefPtr* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline RefPtr* UninitializedCopy(RefPtr* first, RefPtr* last, RefPtr* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline RefPtr* Relocate(RefPtr* first, RefPtr* last, RefPtr* dest)
+{
+    return (RefPtr*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct RefPtrVector {
+    RefPtr* mpBegin;       // +0x00
+    RefPtr* mpEnd;         // +0x04
+    RefPtr* mpCapacity;    // +0x08
+    static RefPtr* DoAllocate(unsigned n)
+    {
+        return n ? (RefPtr*)operator_new(n * sizeof(RefPtr), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    static void DoFree(RefPtr* p)
+    {
+        if (p && ((int*)p)[-1] != 0)
+            operator_delete__(p);
+    }
+    __forceinline void DoInsertValues(RefPtr* position, unsigned n, const RefPtr& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const RefPtr temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                RefPtr* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    UninitializedCopy(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    MoveBackward(position, pEnd - n, pEnd);
+                    Fill(position, position + n, &temp);
+                } else {
+                    UninitializedFillN(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    UninitializedCopy(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    Fill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            RefPtr* const pNewData = DoAllocate(nNewSize);
+            RefPtr* pNewEnd = Relocate(mpBegin, position, pNewData);
+            UninitializedFillN(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = Relocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+}  // namespace RefPtrVector_a6a120
+
 // @ 0x00a6a120
 void RefVec_s00a6_91c0::insert(RefObject_s00a6_91c0** position, unsigned n, RefObject_s00a6_91c0** value)
 {
-    if (n == 0)
-        return;
-    unsigned freeSlots = (unsigned)(mpCapacity - mpEnd);
-    if (n > freeSlots) {
-        unsigned oldSize = (unsigned)(mpEnd - mpBegin);
-        unsigned grow = oldSize * 2;
-        if (oldSize == 0)
-            grow = 1;
-        unsigned newCap = oldSize + n;
-        if (grow > newCap)
-            newCap = grow;
-        RefObject_s00a6_91c0** buf = 0;
-        if (newCap)
-            buf = (RefObject_s00a6_91c0**)operator_new(newCap * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-        unsigned before = (unsigned)(position - mpBegin);
-        SporeMemcpy(buf, mpBegin, before);
-        RefObject_s00a6_91c0** mid = buf + (before >> 2);
-        FillRef(mid, n, value);
-        RefObject_s00a6_91c0** midEnd = mid + n;
-        unsigned after = (unsigned)(mpEnd - position);
-        SporeMemcpy(midEnd, position, after);
-        RefObject_s00a6_91c0** newEnd = midEnd + (after >> 2);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
-        mpBegin = buf;
-        mpEnd = newEnd;
-        mpCapacity = buf + newCap;
-        return;
-    }
-    {
-        RefObject_s00a6_91c0* tmp = *value;
-        if (tmp)
-            ++tmp->mnRefCount;
-        RefObject_s00a6_91c0** oldEnd = mpEnd;
-        unsigned extra = (unsigned)(oldEnd - position);
-        if (n < extra) {
-            RefObject_s00a6_91c0** saved = mpEnd - n;
-            void* res;
-            UninitCopyRef(&res, saved, oldEnd, oldEnd);
-            mpEnd += n;
-            CopyBackwardRef(position, saved, oldEnd);
-            FillRef(position, n, &tmp);
-        } else {
-            FillRef(oldEnd, n - extra, &tmp);
-            mpEnd += (n - extra);
-            void* res;
-            UninitCopyRef(&res, position, oldEnd, mpEnd);
-            mpEnd += extra;
-            CopyBackwardRef(position, oldEnd, oldEnd);
-            FillRef(position, n, &tmp);
-        }
-        if (tmp) {
-            if (--tmp->mnRefCount == 0) {
-                tmp->mnRefCount = 1;
-                tmp->Destroy(1);
-            }
-        }
-    }
+    using namespace RefPtrVector_a6a120;
+    ((RefPtrVector*)this)->DoInsertValues((RefPtr*)position, n, *(RefPtr*)value);
 }
 
 // ---- slice s00a6a2f0 ----------------------------------------------------
@@ -3236,34 +3310,99 @@ Rec84B::Rec84B(const Rec84B& o)
     i80 = o.i80;
 }
 
+// eastl::vector<RefPtr>: the push_back that the two InsertAt functions inline
+namespace RefPtrVector_InsertAt {
+struct CountedObject {
+    virtual void Destroy(int flag);
+    int mnRefCount;
+    void AddRef() { ++mnRefCount; }
+    void Release()
+    {
+        const int count = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            _ReadWriteBarrier();
+            Destroy(1);
+        }
+    }
+};
+struct RefPtr {
+    CountedObject* mpObject;
+    RefPtr(CountedObject* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    RefPtr& operator=(const RefPtr& x)
+    {
+        CountedObject* const object = x.mpObject;
+        CountedObject* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    static void* operator new(size_t, void* p) throw() { return p; }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+};
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+__declspec(noinline) RefPtr* MoveBackward(RefPtr* first, RefPtr* last, RefPtr* destEnd)  // 0x00a690d0
+{
+    while (last != first)
+        *--destEnd = *--last;
+    return destEnd;
+}
+struct RefPtrVector {
+    RefPtr* mpBegin;       // +0x00
+    RefPtr* mpEnd;         // +0x04
+    RefPtr* mpCapacity;    // +0x08
+    unsigned mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __declspec(noinline) void DoInsertValue(RefPtr* position, const RefPtr& value)  // 0x00a69f90
+    {
+        if (mpEnd != mpCapacity) {
+            const RefPtr* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            new (mpEnd) RefPtr(*(mpEnd - 1));
+            MoveBackward(position, mpEnd - 1, mpEnd);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            RefPtr* const pNewData = nNewSize ? (RefPtr*)operator_new(nNewSize * sizeof(RefPtr), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+            RefPtr* pNewEnd = (RefPtr*)memcpy(pNewData, mpBegin, (unsigned)position - (unsigned)mpBegin) + (position - mpBegin);
+            new (pNewEnd) RefPtr(value);
+            ++pNewEnd;
+            pNewEnd = (RefPtr*)memcpy(pNewEnd, position, (unsigned)mpEnd - (unsigned)position) + (mpEnd - position);
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator_delete__(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    void push_back(const RefPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) RefPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+}  // namespace RefPtrVector_InsertAt
+
 // @ 0x00a6ad00
 int ListOwner0c::InsertAt(int idx, RefObject_s00a6_a2f0* value)
 {
-    RefVec_s00a6_a2f0* v = (RefVec_s00a6_a2f0*)(mpList + idx * 0x14);
-    int n = (int)(v->e - v->b);
-    RefObject_s00a6_a2f0* local = value;
-    if (value != 0)
-        ++value->mnRefCount;
-    RefObject_s00a6_a2f0** e = v->e;
-    if (e < v->cap) {
-        v->e = e + 1;
-        if (e != 0) {
-            *e = value;
-            if (value != 0)
-                ++value->mnRefCount;
-        }
-    } else {
-        v->insert(e, &local);
-        value = local;
-    }
-    if (value != 0) {
-        int rc = value->mnRefCount-- - 1;
-        if (rc == 0) {
-            value->mnRefCount = 1;
-            value->Release(1);
-        }
-    }
-    return n;
+    using namespace RefPtrVector_InsertAt;
+    RefPtrVector& list = ((RefPtrVector*)mpList)[idx];
+    const int index = list.size();
+    list.push_back(RefPtr((CountedObject*)value));
+    return index;
 }
 
 // ---- slice s00a6a2f0: remaining functions ---------------------------------
@@ -3272,31 +3411,11 @@ struct ListOwner20 { char mPad[0x20]; char* mpList; int InsertAt(int idx, RefObj
 // @ 0x00a6ad80
 int ListOwner20::InsertAt(int idx, RefObject_s00a6_a2f0* value)
 {
-    RefVec_s00a6_a2f0* v = (RefVec_s00a6_a2f0*)(mpList + idx * 0x14);
-    int n = (int)(v->e - v->b);
-    RefObject_s00a6_a2f0* local = value;
-    if (value != 0)
-        ++value->mnRefCount;
-    RefObject_s00a6_a2f0** e = v->e;
-    if (e < v->cap) {
-        v->e = e + 1;
-        if (e != 0) {
-            *e = value;
-            if (value != 0)
-                ++value->mnRefCount;
-        }
-    } else {
-        v->insert(e, &local);
-        value = local;
-    }
-    if (value != 0) {
-        int rc = value->mnRefCount-- - 1;
-        if (rc == 0) {
-            value->mnRefCount = 1;
-            value->Release(1);
-        }
-    }
-    return n;
+    using namespace RefPtrVector_InsertAt;
+    RefPtrVector& list = ((RefPtrVector*)mpList)[idx];
+    const int index = list.size();
+    list.push_back(RefPtr((CountedObject*)value));
+    return index;
 }
 
 struct Tag_00a6af10 {};

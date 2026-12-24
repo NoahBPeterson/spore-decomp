@@ -8,5 +8,4 @@
 # +0x84 owned, +0x94 ready. PanelBase (DoBadgeMessage's `this`) is at +0x10.
 #
 # chk.py diffs (mine vs original byte counts):
-00ed6b00 165  Deactivate2: same class of residual as Activate2 (call shapes + regalloc); all field offsets match. equiv: UNSUPPORTED (unmapped reads). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#1 esp, call#2 esp, call#3 esp, call#4 esp]
 00ed7060 1069 BadgeAutoTest: full achievement scan reconstructed (badge-type / sub-key counting, the 0x27e8 record stride, 0x4e0 inner stride, 0x9fa pointer stride, SetAssetData/Panel_Match flag folding, all 13 achievement keys, __stdcall AchievementsController accessor). Residual is stack-frame layout (0x2c vs 0x28 for the spilled `this`) and register allocation. equiv: UNSUPPORTED (unmapped reads + budget).

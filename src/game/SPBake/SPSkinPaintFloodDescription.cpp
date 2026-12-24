@@ -11,6 +11,8 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "cSPTransform.h"
+#include "sse_helpers.h"
+#include "EA/IO/StreamAdapter.h"
 namespace EA { namespace IO { struct IStream; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
@@ -88,14 +90,10 @@ struct cDescription_s0053_4cf0 { virtual ~cDescription_s0053_4cf0(); int mnRefCo
 bool Read(EA::IO::IStream* s, cPaintVarEvalList_s0053_4cf0* list);          // @ 0x53a6d0
 bool Write(EA::IO::IStream* s, const cPaintVarEvalList_s0053_4cf0* list);   // @ 0x53a930
 }
-bool ReadBool(EA::IO::IStream* s, bool* p);                                   // @ 0x93ac80
-bool ReadUInt8(EA::IO::IStream* s, uint8_t* p, size_t n);                     // @ 0x93a6c0
-bool ReadInt32(EA::IO::IStream* s, int32_t* p, size_t n, int endian);         // @ 0x93a780
-bool WriteUInt8(EA::IO::IStream* s, const uint8_t* p, size_t n);              // @ 0x93a9a0
 bool WriteUInt32(EA::IO::IStream* s, const uint32_t* p, size_t n, int endian);// @ 0x93aa70
 bool ReadVector3(EA::IO::IStream* s, cSPVector3_s0053_4cf0* p);               // @ 0x698140
 bool WriteVector3(EA::IO::IStream* s, const cSPVector3_s0053_4cf0* p);        // @ 0x6980e0
-inline bool Write(EA::IO::IStream* s, uint8_t v) { uint8_t t = v; return WriteUInt8(s, &t, 1); }
+inline bool Write(EA::IO::IStream* s, uint8_t v) { uint8_t t = v; return EA::IO::StreamWrite(s, &t, 1); }
 inline bool Write(EA::IO::IStream* s, bool v) { return Write(s, (uint8_t)(v ? 1 : 0)); }
 inline bool Write(EA::IO::IStream* s, int32_t v) { uint32_t t = v; return WriteUInt32(s, &t, 1, 0); }
 
@@ -176,10 +174,10 @@ class cEffectsParser : public cEffectsParserBase, public cState { public:
 };
 struct cSPSkinPaintFloodEffectCommand : public cCommandT<cEffectsParser> { void ParseLine(const cArguments& args); };
 
-extern "C" int __cdecl _strnicmp(const char*, const char*, size_t);
-extern "C" int __cdecl _stricmp(const char*, const char*);
-extern "C" int __cdecl isdigit(int);
-extern "C" long __cdecl atol(const char*);
+extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+extern "C" __declspec(dllimport) int __cdecl isdigit(int);
+extern "C" __declspec(dllimport) long __cdecl atol(const char*);
 extern "C" size_t __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 
@@ -375,7 +373,7 @@ void cFloodDiffuseColorCommand::ParseLine(const cArguments& args)
     const char** argv = args.MainArguments(1);
     if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
         uint32_t index = atol(argv[0] + 5) - 1;
-        do { if (index >= 3) return; } while (0);
+        if (index >= 3) do { return; } while (0);
         mState->mpDesc->mUserColorIndex = index;
         mState->mpDesc->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
     } else if (_stricmp(argv[0], "identity") == 0) {
@@ -383,9 +381,9 @@ void cFloodDiffuseColorCommand::ParseLine(const cArguments& args)
         mState->mpDesc->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
     } else {
         cSPVector3_s0053_4cf0 color = mParser->ParseVector3(argv[0]);
-        color[0] = Clamp(color[0], 1.0f);
-        color[1] = Clamp(color[1], 1.0f);
-        color[2] = Clamp(color[2], 1.0f);
+        color[0] = SseClamp01(color[0]);
+        color[1] = SseClamp01(color[1]);
+        color[2] = SseClamp01(color[2]);
         mState->mpDesc->mUserColorIndex = -1;
         mState->mpDesc->mUserColorHSV = RGBToHSV(color);
     }
@@ -412,12 +410,12 @@ namespace nSPSkinner {
 void Read(EA::IO::IStream* s, int version, cSPSkinPaintFloodDescription_s0053_4cf0* d)
 {
     Read(s, &d->mEvalList);
-    ReadBool(s, &d->mHairFaceCamera);
+    EA::IO::ReadBool8(s, &d->mHairFaceCamera);
     ReadVector3(s, &d->mUserColorHSV);
-    ReadInt32(s, &d->mUserColorIndex, 1, 0);
-    ReadUInt8(s, (uint8_t*)&d->mBlendModes[0], 1);
-    ReadUInt8(s, (uint8_t*)&d->mBlendModes[1], 1);
-    ReadUInt8(s, (uint8_t*)&d->mBlendModes[2], 1);
+    EA::IO::ReadInt32(s, &d->mUserColorIndex, 1, 0);
+    EA::IO::ReadBytes(s, (uint8_t*)&d->mBlendModes[0], 1);
+    EA::IO::ReadBytes(s, (uint8_t*)&d->mBlendModes[1], 1);
+    EA::IO::ReadBytes(s, (uint8_t*)&d->mBlendModes[2], 1);
 }
 }  // namespace nSPSkinner
 

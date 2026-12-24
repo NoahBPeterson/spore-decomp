@@ -11,3 +11,4 @@
 ../src/game/Spui/SPUIXHTMLTools.cpp  ?Init@BoolVec@@QAEPAU1@ABU1@@Z  00836850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIXHTMLTools.cpp  ?AppendN@RawFixed@@QAEPAU1@IE@Z  00837270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIXHTMLTools.cpp  ?SubstrInto@RawFixed@@QAEPAU1@PAU1@II@Z  00836a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIXHTMLTools.cpp  ?FindByExt@ResFinder@@QAEIPA_W@Z  00836740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

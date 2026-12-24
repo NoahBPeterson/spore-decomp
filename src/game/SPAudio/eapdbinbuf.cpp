@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_atom.h"
 // src/game/SPAudio/eapdbinbuf.cpp -- migrated from slice(s) s00a478b0, s00a469b0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdbinbuf.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -18,30 +19,6 @@ namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* ca
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;   // +0
-    const char* mpName;  // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {          // 12 bytes
-    int32_t a_type;
-    union {
-        float    w_float;
-        int32_t  w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -75,12 +52,6 @@ extern "C" void* getbytes(int n, const char* tag) throw(...);                   
 namespace EA {
 namespace Audio {
 namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* resizebytes(void* p, int oldsize, int newsize, const char* tag);   // 0x00a49670
 }
 }
@@ -107,13 +78,6 @@ namespace EA { namespace Audio { namespace Eapd { void atom_string(const t_atom*
 namespace EA { namespace Audio { namespace Eapd { void binbuf_vectortext(int argc, const t_atom* argv, char* buf, int bufsize); }}}  // 0x00a46bc0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -244,24 +208,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 extern "C" t_pd* EapdBindRemove(t_symbol s) throw(...);                                         // 0x00a671d0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }

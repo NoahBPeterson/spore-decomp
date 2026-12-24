@@ -4,3 +4,4 @@
 ../src/game/plugins/reverbmodel1.cpp  ?FUN_0113a4c0@core@audio@rw@@YAXPAX@Z  0113a4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/reverbmodel1.cpp  ?F_f20@RevObj@core@audio@rw@@QAEXXZ  01139f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/reverbmodel1.cpp  ?F_fe0@RevObj@core@audio@rw@@QAEHPAX@Z  01139fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/reverbmodel1.cpp  ??1ReverbModel_01139eb0@core@audio@rw@@QAE@XZ  01139eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

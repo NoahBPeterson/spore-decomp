@@ -1,0 +1,17 @@
+{
+  "SP::cConfigManager": {
+    "vtable_insert": [
+      {
+        "before_dev_slot": 7,
+        "count": 3,
+        "evidence": "retail SP::cConfigManager vtable 0x01411a60 (21 slots): slots 7..9 (0x007c8880, 0x007c79f0, 0x007c7a00) have no dev counterpart, Configure (0x007cd8d0) is slot 10, SetOption (0x007c94f0) slot 11 .. GetConfigString (0x007c9760) slot 19, all byte-exact under those names; 0x007c9120 (cOptionCheat::Execute) calls SetOption +0x2c, GetOption +0x30, GetOptionDefault +0x34, GetOptionIDs +0x38, SavePreferences +0x3c and ResetToDefaults +0x40 through the interface"
+      },
+      {
+        "before_dev_slot": 17,
+        "count": 1,
+        "evidence": "slot 20 (0x007ca1c0) follows GetConfigString (0x007c9760, slot 19) in the same vtable"
+      }
+    ],
+    "evidence": "vtable only: matches retail SP::cConfigManager primary vtable 0x01411a60"
+  }
+}

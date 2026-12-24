@@ -1,0 +1,26 @@
+{
+  "SP::cSPEditorSpine": {
+    "remove": [
+      "mpHavokStreamAnalyzer",
+      "mpHavokMetricsFile"
+    ],
+    "decl_overrides": [
+      {
+        "decl": "hkConvexShape * CreateVertebraShape(hkVector4 const &, hkVector4 const &)",
+        "replace": "hkConvexShape * CreateVertebraShape(float)",
+        "evidence": "retail 0x005cd9a0 is thiscall with one float argument (ret 4): it derives the half extents and the center offset from the vertebra scale itself"
+      },
+      {
+        "decl": "hkRigidBody * CreateVertebraBody(float, hkVector4 const &, hkVector4 const &, hkTransform const &)",
+        "replace": "hkRigidBody * CreateVertebraBody(float, hkTransform const &)",
+        "evidence": "retail 0x005cdd00 is thiscall with two arguments (ret 8): the scale, which it passes on to CreateVertebraShape, and the transform it gives to hkRigidBody::setTransform"
+      },
+      {
+        "decl": "void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, bool)",
+        "replace": "void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, cSPVector3 &, int, bool)",
+        "evidence": "retail 0x005cfde0 is thiscall with eight arguments (ret 0x20): after the rotation it takes a vector that the outermost call fills with the block's offset from the root, a mode it switches on (0, 1 or 2) where the development build has the applyRotation flag, and a flag that is true only in the outermost call"
+      }
+    ],
+    "evidence": "retail members from mpHavokWorld on sit 8 bytes below the re-laid development layout. Every tuning member from +0x48 to +0xc0 is proved: LoadStaticTuning (0x005cf830) and LoadDynamicTuning (0x005ce300) read each one with a property ID that is the FNV-1 hash of its name in lower case without the m (0xb34fe5dc = SpineFrictionConstant at +0x60, and so on for all 31). mpHavokWorld is read at +0x14 (0x005cdae0), mVertebraHalfWidth at +0x11c (0x005cd9a0), mFirstVertebra at +0xe8 and the two routes at +0x120 and +0x124 (0x005d1780, 0x005d19e0). The two mTemp_HK_CONTACT_* floats stay at +0x0c and +0x10: the constructor 0x005d0ea0 saves the two Havok contact globals (0x015ba0d0, 0x015ba0d4) there, the destructor 0x005d35c0 writes them back, and LoadDynamicTuning sets the globals from mSpineVelocityLimit and mSpineErrorRecoveryVelocityExponential. That leaves 8 bytes to drop between +0x14 and mpHavokWorld, which are the two pointers removed here"
+  }
+}

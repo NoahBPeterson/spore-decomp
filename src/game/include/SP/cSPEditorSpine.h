@@ -22,7 +22,8 @@ namespace SP { class VertebraCollisionListener; class cIModelWorld; class cPerim
 
 namespace SP {
 
-// dev size 0x12c -> retail size 0x130 (re-laid from the PDB, unverified in retail)
+// dev size 0x12c -> retail size 0x128 (override)
+// evidence: override applied: retail lacks the Havok stream analyzer and metrics file pointers (see overrides/SP/cSPEditorSpine.json)
 #pragma pack(push, 4)
 class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::COM::IUnknown32 /* +0x8 */ {
  public:
@@ -38,17 +39,20 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   // virtual ~cSPEditorSpine();                                           // slot 2, (no retail slot) (declared above)
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, 0x005cd640
 
-  hkConvexShape * CreateVertebraShape(hkVector4 const &, hkVector4 const &); // 0x005cd9a0, private
+  hkConvexShape * CreateVertebraShape(float);                            // 0x005cd9a0, private
   void CreateWallBoxAndAddToWorld(hkVector4 const &, hkVector4 const &, hkWorld *); // 0x005cdbf0, private
-  hkRigidBody * CreateVertebraBody(float, hkVector4 const &, hkVector4 const &, hkTransform const &); // 0x005cdd00, private
+  hkRigidBody * CreateVertebraBody(float, hkTransform const &);           // 0x005cdd00, private
   void LoadDynamicTuning();                                              // 0x005ce300, private
   void CalcVertebraPhysicsBoundingBox(float, cSPTransform const &, cSPBoundingBox &); // 0x005ce680
   void LoadStaticTuning();                                               // 0x005cf830, private
+  void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, cSPVector3 &, int, bool); // 0x005cfde0, private
+  void UpdateSpineBlocksFromPhysics();                                   // 0x005d02d0, private
   void Update(unsigned int, SP::cSPEditorModel *);                       // 0x005d07f0
   SP::cSPEditorBlock * GetFirstLeg();                                    // 0x005d0ce0
   SP::cSPEditorBlock * GetLastLeg();                                     // 0x005d0d90
   cSPEditorSpine();                                                      // 0x005d0ea0
   bool RecordBlockCoordinates();                                         // 0x005d12c0
+  void StretchArea(eastl::vector<float, eastl::sp_vector_allocator> &, eastl::vector<float, eastl::sp_vector_allocator> &); // 0x005d1780
   void RepinArea(float, float, SP::cSPEditorSkinManager *);              // 0x005d19e0
   void UpdateVertebraeOrderAndCollisionFilters();                        // 0x005d1d40, private
   SP::cSPEditorBlock * GetFirstVertebraBlock();                          // dev only
@@ -69,13 +73,10 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   cSPVector2 CalcSpineCoordinates(SP::cSPEditorBlock *);                 // dev only
   bool RepinBlock(SP::cSPEditorBlock *, float, float, SP::cSPEditorSkinManager *); // dev only
   SP::cSPEditorBlock * GetSecondLastVertebraBlock();                     // dev only
-  void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, bool); // dev only, private
-  void UpdateSpineBlocksFromPhysics();                                   // dev only, private
   bool CalcSpineRoute(SP::cPerimeterRoute &, eastl::vector<SP::cVertebraCircle, eastl::sp_vector_allocator> &, int, cSPVector2, bool); // dev only
   void DumpHavokMetrics();                                               // dev only, private
   void ClearLimbs();                                                     // dev only, private
   void InitLimbs();                                                      // dev only, private
-  void StretchArea(eastl::vector<float, eastl::sp_vector_allocator> &, eastl::vector<float, eastl::sp_vector_allocator> &); // dev only
   void SetIsSimulating(bool, bool);                                      // dev only
   SP::cSPEditorVertebraInfo * FindMatchingVertebra(SP::cSPEditorBlock *); // dev only, private
   void UpdateVertebraeJointLimits();                                     // dev only, private
@@ -102,66 +103,64 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
  public:  // data (retail offsets)
   float mTemp_HK_CONTACT_LINEAR_ERROR_RECOVERY_VELOCITY;       // 0x00c relaid
   float mTemp_HK_CONTACT_EXPONENTIAL_ERROR_RECOVERY_VELOCITY;  // 0x010 relaid
-  hkMonitorStreamAnalyzer* mpHavokStreamAnalyzer;              // 0x014 relaid
-  hkOstream* mpHavokMetricsFile;                               // 0x018 relaid
-  hkWorld* mpHavokWorld;                                       // 0x01c relaid
-  SP::VertebraCollisionListener* mCollisionListener;           // 0x020 relaid
-  hkRigidBody* mConstraintBox;                                 // 0x024 relaid
-  EA::RectT<float> mHavokSpineBounds;                          // 0x028 relaid
-  bool mCreatedWalls;                                          // 0x038 relaid
-  int mSpineCollisionGroup;                                    // 0x03c relaid
-  hkConstraintInstance* mChainConstraint;                      // 0x040 relaid
-  hkMouseSpringAction* mpCursorSpring;                         // 0x044 relaid
-  float mMinBlockScale;                                        // 0x048 relaid
-  float mMaxBlockScale;                                        // 0x04c relaid
-  bool mSpineHavokMetricsEnabled;                              // 0x050 relaid
-  float mSpineNewVertebraRelativeScale;                        // 0x054 relaid
-  int mSpineHavokWorldNumSolverIters;                          // 0x058 relaid
-  int mSpineHavokWorldSimType;                                 // 0x05c relaid
-  float mSpineHavokWorldSolverTau;                             // 0x060 relaid
-  float mSpineHavokWorldSolverDamp;                            // 0x064 relaid
-  float mSpineFrictionConstant;                                // 0x068 relaid
-  float mSpineVertebraAllowedPenetrationDepth;                 // 0x06c relaid
-  float mSpineVertebraMaxMassProportion;                       // 0x070 relaid
-  float mSpineVertebraInertiaScale;                            // 0x074 relaid
-  float mSpineVertebraHavokPaddingFactor;                      // 0x078 relaid
-  int mSpineMinCollisionDeadZoneDistance;                      // 0x07c relaid
-  bool mSpineUseFewerAxialConstraints;                         // 0x080 relaid
-  float mSpineChainTau;                                        // 0x084 relaid
-  float mSpineChainDamping;                                    // 0x088 relaid
-  float mSpineHingeAngularLimitsTauFactor;                     // 0x08c relaid
-  float mSpineHingeMinAngleLimit;                              // 0x090 relaid
-  float mSpineHingeMaxAngleLimit;                              // 0x094 relaid
-  float mSpineHingeMinFlexFactor;                              // 0x098 relaid
-  float mSpineHingeMaxFlexFactor;                              // 0x09c relaid
-  float mSpineVertebraeScaleOfLeastFlexibility;                // 0x0a0 relaid
-  int mSpineDampingMaxInfluenceDistance;                       // 0x0a4 relaid
-  float mSpineLooseLinearDamping;                              // 0x0a8 relaid
-  float mSpineLooseAngularDamping;                             // 0x0ac relaid
-  float mSpineTightLinearDamping;                              // 0x0b0 relaid
-  float mSpineTightAngularDamping;                             // 0x0b4 relaid
-  float mSpineMouseSpringDamping;                              // 0x0b8 relaid
-  float mSpineMouseSpringElasticity;                           // 0x0bc relaid
-  float mSpineMouseMaxForceFactor;                             // 0x0c0 relaid
-  float mSpineVelocityLimit;                                   // 0x0c4 relaid
-  float mSpineErrorRecoveryVelocityExponential;                // 0x0c8 relaid
-  bool mFirstUpdate;                                           // 0x0cc relaid
-  bool mSimulatingSpine;                                       // 0x0cd relaid
-  float mLapseTime;                                            // 0x0d0 relaid
-  eastl::map<SP::cSPEditorBlock *,SP::cSPEditorVertebraInfo,eastl::less<SP::cSPEditorBlock *>,eastl::allocator> mVertebrae; // 0x0d4 relaid
-  EA::AutoRefCount<SP::cSPEditorBlock> mFirstVertebra;         // 0x0f0 relaid
-  EA::AutoRefCount<SP::cSPEditorBlock> mLastVertebra;          // 0x0f4 relaid
-  SP::cIModelWorld* mSceneObjectModelWorld;                    // 0x0f8 relaid
-  EA::AutoRefCount<SP::cSPEditorHandleSpine> mFirstSpineHandle; // 0x0fc relaid
-  EA::AutoRefCount<SP::cSPEditorHandleSpine> mLastSpineHandle; // 0x100 relaid
-  EA::ResourceMan::Key mVertebraModelKey;                      // 0x104 relaid
-  eastl::vector<SP::cSPEditorLimbStructure *,eastl::sp_vector_allocator> mLimbCache; // 0x110 relaid
-  float mVertebraHalfWidth;                                    // 0x124 (dev 0x120) relaid
-  SP::cPerimeterRoute* mTopRoute;                              // 0x128 (dev 0x124) relaid
-  SP::cPerimeterRoute* mBottomRoute;                           // 0x12c (dev 0x128) relaid
+  hkWorld* mpHavokWorld;                                       // 0x014 (dev 0x01c) relaid
+  SP::VertebraCollisionListener* mCollisionListener;           // 0x018 (dev 0x020) relaid
+  hkRigidBody* mConstraintBox;                                 // 0x01c (dev 0x024) relaid
+  EA::RectT<float> mHavokSpineBounds;                          // 0x020 (dev 0x028) relaid
+  bool mCreatedWalls;                                          // 0x030 (dev 0x038) relaid
+  int mSpineCollisionGroup;                                    // 0x034 (dev 0x03c) relaid
+  hkConstraintInstance* mChainConstraint;                      // 0x038 (dev 0x040) relaid
+  hkMouseSpringAction* mpCursorSpring;                         // 0x03c (dev 0x044) relaid
+  float mMinBlockScale;                                        // 0x040 (dev 0x048) relaid
+  float mMaxBlockScale;                                        // 0x044 (dev 0x04c) relaid
+  bool mSpineHavokMetricsEnabled;                              // 0x048 (dev 0x050) relaid
+  float mSpineNewVertebraRelativeScale;                        // 0x04c (dev 0x054) relaid
+  int mSpineHavokWorldNumSolverIters;                          // 0x050 (dev 0x058) relaid
+  int mSpineHavokWorldSimType;                                 // 0x054 (dev 0x05c) relaid
+  float mSpineHavokWorldSolverTau;                             // 0x058 (dev 0x060) relaid
+  float mSpineHavokWorldSolverDamp;                            // 0x05c (dev 0x064) relaid
+  float mSpineFrictionConstant;                                // 0x060 (dev 0x068) relaid
+  float mSpineVertebraAllowedPenetrationDepth;                 // 0x064 (dev 0x06c) relaid
+  float mSpineVertebraMaxMassProportion;                       // 0x068 (dev 0x070) relaid
+  float mSpineVertebraInertiaScale;                            // 0x06c (dev 0x074) relaid
+  float mSpineVertebraHavokPaddingFactor;                      // 0x070 (dev 0x078) relaid
+  int mSpineMinCollisionDeadZoneDistance;                      // 0x074 (dev 0x07c) relaid
+  bool mSpineUseFewerAxialConstraints;                         // 0x078 (dev 0x080) relaid
+  float mSpineChainTau;                                        // 0x07c (dev 0x084) relaid
+  float mSpineChainDamping;                                    // 0x080 (dev 0x088) relaid
+  float mSpineHingeAngularLimitsTauFactor;                     // 0x084 (dev 0x08c) relaid
+  float mSpineHingeMinAngleLimit;                              // 0x088 (dev 0x090) relaid
+  float mSpineHingeMaxAngleLimit;                              // 0x08c (dev 0x094) relaid
+  float mSpineHingeMinFlexFactor;                              // 0x090 (dev 0x098) relaid
+  float mSpineHingeMaxFlexFactor;                              // 0x094 (dev 0x09c) relaid
+  float mSpineVertebraeScaleOfLeastFlexibility;                // 0x098 (dev 0x0a0) relaid
+  int mSpineDampingMaxInfluenceDistance;                       // 0x09c (dev 0x0a4) relaid
+  float mSpineLooseLinearDamping;                              // 0x0a0 (dev 0x0a8) relaid
+  float mSpineLooseAngularDamping;                             // 0x0a4 (dev 0x0ac) relaid
+  float mSpineTightLinearDamping;                              // 0x0a8 (dev 0x0b0) relaid
+  float mSpineTightAngularDamping;                             // 0x0ac (dev 0x0b4) relaid
+  float mSpineMouseSpringDamping;                              // 0x0b0 (dev 0x0b8) relaid
+  float mSpineMouseSpringElasticity;                           // 0x0b4 (dev 0x0bc) relaid
+  float mSpineMouseMaxForceFactor;                             // 0x0b8 (dev 0x0c0) relaid
+  float mSpineVelocityLimit;                                   // 0x0bc (dev 0x0c4) relaid
+  float mSpineErrorRecoveryVelocityExponential;                // 0x0c0 (dev 0x0c8) relaid
+  bool mFirstUpdate;                                           // 0x0c4 (dev 0x0cc) relaid
+  bool mSimulatingSpine;                                       // 0x0c5 (dev 0x0cd) relaid
+  float mLapseTime;                                            // 0x0c8 (dev 0x0d0) relaid
+  eastl::map<SP::cSPEditorBlock *,SP::cSPEditorVertebraInfo,eastl::less<SP::cSPEditorBlock *>,eastl::allocator> mVertebrae; // 0x0cc (dev 0x0d4) relaid
+  EA::AutoRefCount<SP::cSPEditorBlock> mFirstVertebra;         // 0x0e8 (dev 0x0f0) relaid
+  EA::AutoRefCount<SP::cSPEditorBlock> mLastVertebra;          // 0x0ec (dev 0x0f4) relaid
+  SP::cIModelWorld* mSceneObjectModelWorld;                    // 0x0f0 (dev 0x0f8) relaid
+  EA::AutoRefCount<SP::cSPEditorHandleSpine> mFirstSpineHandle; // 0x0f4 (dev 0x0fc) relaid
+  EA::AutoRefCount<SP::cSPEditorHandleSpine> mLastSpineHandle; // 0x0f8 (dev 0x100) relaid
+  EA::ResourceMan::Key mVertebraModelKey;                      // 0x0fc (dev 0x104) relaid
+  eastl::vector<SP::cSPEditorLimbStructure *,eastl::sp_vector_allocator> mLimbCache; // 0x108 (dev 0x110) relaid
+  float mVertebraHalfWidth;                                    // 0x11c (dev 0x120) relaid
+  SP::cPerimeterRoute* mTopRoute;                              // 0x120 (dev 0x124) relaid
+  SP::cPerimeterRoute* mBottomRoute;                           // 0x124 (dev 0x128) relaid
 };
 #pragma pack(pop)
-// sizeof(cSPEditorSpine) expected 0x130 (unverified)
+// sizeof(cSPEditorSpine) expected 0x128 (unverified)
 
 }  // namespace SP
 

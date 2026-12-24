@@ -14,7 +14,7 @@ namespace EA { namespace UTFWin { class IWinProc; class IWindow; class Message; 
 
 namespace SP {
 
-// dev size 0x40 -> retail size 0x4c (re-laid from the PDB, unverified in retail)
+// dev size 0x40 -> retail size 0x50 (override)
 #pragma pack(push, 8)
 class cOnlineTab : public SP::cSettingsTab /* +0x0 */, public EA::Messaging::IHandler /* +0x24 */ {
  public:
@@ -35,10 +35,12 @@ class cOnlineTab : public SP::cSettingsTab /* +0x0 */, public EA::Messaging::IHa
  public:  // data (retail offsets)
   eastl::basic_string<char,eastl::allocator> mOriginalUser;    // 0x028 (dev 0x01c) relaid
   eastl::basic_string<char,eastl::allocator> mOriginalPass;    // 0x038 (dev 0x02c) relaid
-  unsigned char mInitialYouTubeLogin;                          // 0x048 (dev 0x03c) relaid
+  bool mInitial48;                                             // 0x048 retail-only:s005ff230
+  unsigned char mInitialYouTubeLogin;                          // 0x049 (dev 0x03c)
+  bool mInitial4a[6];                                          // 0x04a retail-only:s005ff230
 };
 #pragma pack(pop)
-// sizeof(cOnlineTab) expected 0x4c (unverified)
+// sizeof(cOnlineTab) expected 0x50 (unverified)
 
 }  // namespace SP
 

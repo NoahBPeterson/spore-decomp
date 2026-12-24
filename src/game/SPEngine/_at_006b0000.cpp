@@ -245,9 +245,7 @@ inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s00
 // ---- items of slice s006b5770 end
 
 // ---- items of slice s006b8680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float __cdecl sinf(float);
-extern "C" float __cdecl cosf(float);
-extern "C" float __cdecl sqrtf(float);
+#include <math.h>
 extern "C" unsigned int __cdecl strlen(const char*);
 extern float DAT_016062b8, DAT_016062bc, DAT_016062c0;
 extern const char DAT_015311fc;
@@ -278,8 +276,8 @@ struct MatX {
     uint16_t count;
     uint8_t  pad[0xc];
     float    m10;
-    float    r14, r18, r1c, r20, r24, r28, r2c, r30, r34;
-    void Rotate(float a);
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    void Rotate(float angle);
 };
 struct Matrix3 {
     float m[9];
@@ -299,16 +297,21 @@ struct BasisM {
     uint32_t Load(void* io);
     void     Build(float* out);
 };
+struct Matrix44Rows : rw::math::fpu::Matrix44Template<float, 0> {
+    const rw::math::fpu::Vector3Template<float, 0>& Row(int i) const
+    {
+        return reinterpret_cast<const rw::math::fpu::Vector3Template<float, 0>&>((&xAxis)[i]);
+    }
+};
 struct Basis3 {
-    uint16_t f0;
-    uint16_t f2;
-    float    f4;
-    float    f8;
-    float    m10;
-    float    row0[3];   // 0x14
-    float    row1[3];   // 0x20
-    float    row2[3];   // 0x2c
-    void Normalize(const float* src);
+    uint16_t flags;
+    uint16_t count;
+    rw::math::fpu::Vector3Template<float, 0> translation;  // +0x04
+    float scale;                                           // +0x10
+    rw::math::fpu::Vector3Template<float, 0> xAxis;        // +0x14
+    rw::math::fpu::Vector3Template<float, 0> yAxis;        // +0x20
+    rw::math::fpu::Vector3Template<float, 0> zAxis;        // +0x2c
+    void Normalize(const Matrix44Rows& source);
 };
 // ---- items of slice s006b8680 end
 
@@ -396,12 +399,7 @@ Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
 // The transform callee sits in another translation unit in the original build, so callers see only
 // its prototype: declared opaque here so the compiler keeps `this`/`other` in callee-saved registers.
 Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);
-struct PropList {
-    void Set(int, int);
-    void SetInt(int, int);
-    void SetFloat(int, float);
-};
-extern PropList* g_appProperties;   // 0x15fd918
+extern SP::cDirectPropertyList* g_appProperties;   // 0x15fd918
 struct MatOwner {
     void SetA(int, float);
     void SetB(int, int);
@@ -812,22 +810,25 @@ void __cdecl FUN_006b8f40(void* str)
     }
 }
 
+// A cSPVector3 by value, with the operators the original inlines into the row rotations.
+struct RowVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    RowVector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    RowVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline RowVector3 operator*(const float& s, const RowVector3& v) { return RowVector3(s * v.x, s * v.y, s * v.z); }
+inline RowVector3 operator+(const RowVector3& a, const RowVector3& b) { return RowVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x006b9050
-void MatX::Rotate(float a)
+void MatX::Rotate(float angle)
 {
-    float s = sinf(a);
-    float c = cosf(a);
-    float v14 = r14, v18 = r18, v1c = r1c;
-    float v20 = r20, v24 = r24, v28 = r28;
-    float v2c = r2c, v30 = r30, v34 = r34;
-    r2c = v2c * c + v14 * s;
-    r30 = v30 * c + v18 * s;
-    r34 = v34 * c + v1c * s;
+    const float s = sinf(angle);
+    const float c = cosf(angle);
+    const RowVector3 zAxis = mRotation.zAxis;
+    const RowVector3 xAxis = mRotation.xAxis;
+    mRotation.zAxis = c * zAxis + s * xAxis;
+    mRotation.xAxis = -s * zAxis + c * xAxis;
     flags |= 2;
-    count = (uint16_t)(count + 1);
-    r14 = v14 * -s + v20 * c;
-    r18 = v18 * -s + v24 * c;
-    r1c = v1c * -s + v28 * c;
+    count++;
 }
 
 // @ 0x006b9190
@@ -865,23 +866,29 @@ uint32_t BasisM::Load(void* io)
     return (uint32_t)io;
 }
 
-// @ 0x006b92d0
-void Basis3::Normalize(const float* src)
+typedef rw::math::fpu::Vector3Template<float, 0> AxisVector;
+inline float AxisLength(const AxisVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline void DivideAxis(AxisVector& v, float length)
 {
-    row0[0] = src[0]; row0[1] = src[1]; row0[2] = src[2];
-    row1[0] = src[4]; row1[1] = src[5]; row1[2] = src[6];
-    row2[0] = src[8]; row2[1] = src[9]; row2[2] = src[10];
-    f4 = src[12];
-    *(float*)((char*)this + 8) = src[13];
-    *(float*)((char*)this + 0xc) = src[14];
-    float l0 = sqrtf(row0[0]*row0[0] + row0[1]*row0[1] + row0[2]*row0[2]);
-    float l1 = sqrtf(row1[0]*row1[0] + row1[1]*row1[1] + row1[2]*row1[2]);
-    float l2 = sqrtf(row2[0]*row2[0] + row2[1]*row2[1] + row2[2]*row2[2]);
-    float i0 = 1.0f / l0, i1 = 1.0f / l1, i2 = 1.0f / l2;
-    row0[0]*=i0; row0[1]*=i0; row0[2]*=i0;
-    row1[0]*=i1; row1[1]*=i1; row1[2]*=i1;
-    row2[0]*=i2; row2[1]*=i2; row2[2]*=i2;
-    m10 = (l2 + l1 + l0) * 0.33333334f;
+    const float inverse = 1.0f / length;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+// @ 0x006b92d0
+void Basis3::Normalize(const Matrix44Rows& source)
+{
+    xAxis = source.Row(0);
+    yAxis = source.Row(1);
+    zAxis = source.Row(2);
+    translation = source.Row(3);
+    const float xLength = AxisLength(xAxis);
+    const float yLength = AxisLength(yAxis);
+    const float zLength = AxisLength(zAxis);
+    DivideAxis(xAxis, xLength);
+    DivideAxis(yAxis, yLength);
+    DivideAxis(zAxis, zLength);
+    scale = (zLength + yLength + xLength) * 0.33333334f;
 }
 
 // @ 0x006b9440
@@ -1035,6 +1042,16 @@ void MatOwner::SetB(int a, int b)
     ((::cTransform*)this)->PreRotate((*(Matrix3_s005b_5110 const*)((Matrix3*)r)));
 }
 
+struct Vec3_006ba870 {
+    float x, y, z;
+    Vec3_006ba870() {}
+    Vec3_006ba870(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006ba870& operator=(const Vec3_006ba870& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline Vec3_006ba870 Rotate_006ba870(const float* m, const Vec3_006ba870& v)
+{
+    return Vec3_006ba870(m[0] * v.x + m[3] * v.y + m[6] * v.z, m[1] * v.x + m[4] * v.y + m[7] * v.z, m[2] * v.x + m[5] * v.y + m[8] * v.z);
+}
 // @ 0x006ba870
 void XForm2::Apply(const float* other)
 {
@@ -1045,67 +1062,103 @@ void XForm2::Apply(const float* other)
         rot = *(const Matrix3*)other;
         flags = (uint16_t)(f | 2);
     }
-    float a = m4, b = m8, c = mc;
-    m4 = ((other[3] * b + other[6] * c) + other[0] * a);
-    m8 = ((other[1] * a + other[4] * b) + other[7] * c);
-    mc = ((other[2] * a + other[5] * b) + other[8] * c);
+    Vec3_006ba870& position = *(Vec3_006ba870*)&m4;
+    position = Rotate_006ba870(other, position);
     count = (uint16_t)(count + 1);
 }
 
+struct Vec3_006ba940 {
+    float x, y, z;
+    Vec3_006ba940() {}
+    Vec3_006ba940(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006ba940& operator=(const Vec3_006ba940& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_006ba940(const Vec3_006ba940& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// An identity transform with the layout of XForm2: no flags, the zero offset, scale one, the identity rotation.
+struct Transform_006ba940 {
+    uint16_t flags;
+    uint16_t count;
+    Vec3_006ba940 offset;
+    float scale;
+    Matrix3 rot;
+    Transform_006ba940() { flags = 0; count = 0; offset = (*(const Vec3_006ba940*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+};
+inline Vec3_006ba940 Rotate_006ba940(const Matrix3& mat, const Vec3_006ba940& v)
+{
+    Vec3_006ba940 r;
+    r.x = mat.m[6] * v.z + mat.m[3] * v.y + mat.m[0] * v.x;
+    r.y = mat.m[7] * v.z + mat.m[4] * v.y + mat.m[1] * v.x;
+    r.z = mat.m[8] * v.z + mat.m[5] * v.y + mat.m[2] * v.x;
+    return r;
+}
 // @ 0x006ba940
 void XForm2::PreRotateX(float angle)
 {
-    cTransform t;
-    t.tx = 0.0f;
-    t.ty = DAT_016062b8_s006b_a2f0;
-    t.tz = DAT_016062bc_s006b_a2f0;
-    t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
-    t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
-    t.scale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_016063f8_s006b_a2f0)));
-    t.PreRotateX(angle);
-
-    if ((flags & 2) == 0) {
-        rot = t.rot;
-        flags = (uint16_t)(flags | 2);
+    Transform_006ba940 t;
+    ((cTransform*)(void*)&t)->PreRotateX(angle);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, t.rot.m);
     } else {
-        FUN_006ba620(&rot, (float*)&t.rot);
+        rot = t.rot;
+        flags = (uint16_t)(f | 2);
     }
-
-    float a = m4, b = m8, c = mc;
-    m4 = ((a * t.rot.m[0] + b * t.rot.m[3]) + c * t.rot.m[6]);
-    m8 = ((a * t.rot.m[1] + c * t.rot.m[7]) + b * t.rot.m[4]);
-    mc = ((a * t.rot.m[2] + c * t.rot.m[8]) + b * t.rot.m[5]);
+    Vec3_006ba940& position = *(Vec3_006ba940*)&m4;
+    position = Rotate_006ba940(t.rot, position);
     count = (uint16_t)(count + 1);
 }
 
+struct Vec3_006baa70 {
+    float x, y, z;
+    Vec3_006baa70() {}
+    Vec3_006baa70(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006baa70& operator=(const Vec3_006baa70& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_006baa70(const Vec3_006baa70& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// An identity transform with the layout of XForm2: no flags, the zero offset, scale one, the identity rotation.
+struct Transform_006baa70 {
+    uint16_t flags;
+    uint16_t count;
+    Vec3_006baa70 offset;
+    float scale;
+    Matrix3 rot;
+    Transform_006baa70() { flags = 0; count = 0; offset = (*(const Vec3_006baa70*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+};
+inline Vec3_006baa70 Rotate_006baa70(const Matrix3& mat, const Vec3_006baa70& v)
+{
+    Vec3_006baa70 r;
+    r.x = mat.m[6] * v.z + mat.m[3] * v.y + mat.m[0] * v.x;
+    r.y = mat.m[7] * v.z + mat.m[4] * v.y + mat.m[1] * v.x;
+    r.z = mat.m[8] * v.z + mat.m[5] * v.y + mat.m[2] * v.x;
+    return r;
+}
 // @ 0x006baa70
 void XForm2::PreRotateY(float angle)
 {
-    cTransform t;
-    t.tx = 0.0f;
-    t.ty = DAT_016062b8_s006b_a2f0;
-    t.tz = DAT_016062bc_s006b_a2f0;
-    t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
-    t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
-    t.scale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_016063f8_s006b_a2f0)));
-    ((cSPTransform*)&t)->PreRotateY(angle);
-
-    if ((flags & 2) == 0) {
-        rot = t.rot;
-        flags = (uint16_t)(flags | 2);
+    Transform_006baa70 t;
+    ((cSPTransform*)(void*)&t)->PreRotateY(angle);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, t.rot.m);
     } else {
-        FUN_006ba620(&rot, (float*)&t.rot);
+        rot = t.rot;
+        flags = (uint16_t)(f | 2);
     }
-
-    float a = m4, b = m8, c = mc;
-    m4 = ((a * t.rot.m[0] + b * t.rot.m[3]) + c * t.rot.m[6]);
-    m8 = ((a * t.rot.m[1] + c * t.rot.m[7]) + b * t.rot.m[4]);
-    mc = ((a * t.rot.m[2] + c * t.rot.m[8]) + b * t.rot.m[5]);
+    Vec3_006baa70& position = *(Vec3_006baa70*)&m4;
+    position = Rotate_006baa70(t.rot, position);
     count = (uint16_t)(count + 1);
 }
 
+struct Vec3_006baba0 {
+    float x, y, z;
+    Vec3_006baba0() {}
+    Vec3_006baba0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006baba0& operator=(const Vec3_006baba0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline Vec3_006baba0 Rotate_006baba0(const float* m, const Vec3_006baba0& v)
+{
+    return Vec3_006baba0(m[0] * v.x + m[3] * v.y + m[6] * v.z, m[1] * v.x + m[4] * v.y + m[7] * v.z, m[2] * v.x + m[5] * v.y + m[8] * v.z);
+}
 // @ 0x006baba0
 void XForm2::SetA(int a, float b)
 {
@@ -1114,17 +1167,15 @@ void XForm2::SetA(int a, float b)
     Matrix3 m;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(r)));
 
-    if ((flags & 2) == 0) {
-        rot = m;
-        flags = (uint16_t)(flags | 2);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, (const float*)&m);
     } else {
-        FUN_006ba620(&rot, (float*)&m);
+        rot = m;
+        flags = (uint16_t)(f | 2);
     }
-
-    float u = m4, v = m8, w = mc;
-    m4 = ((u * m.m[0] + v * m.m[3]) + w * m.m[6]);
-    m8 = ((u * m.m[1] + v * m.m[4]) + w * m.m[7]);
-    mc = ((u * m.m[2] + v * m.m[5]) + w * m.m[8]);
+    Vec3_006baba0& position = *(Vec3_006baba0*)&m4;
+    position = Rotate_006baba0((const float*)&m, position);
     count = (uint16_t)(count + 1);
 }
 
@@ -1132,19 +1183,16 @@ void XForm2::SetA(int a, float b)
 void XForm2::SetB(int a, int b)
 {
     Matrix3 m;
-    Matrix3* r = (Matrix3*)FUN_0069b1c0(&m, a, b);
-
-    if ((flags & 2) == 0) {
-        rot = *r;
-        flags = (uint16_t)(flags | 2);
+    const float* other = (const float*)FUN_0069b1c0(&m, a, b);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, other);
     } else {
-        FUN_006ba620(&rot, (float*)r);
+        rot = *(const Matrix3*)other;
+        flags = (uint16_t)(f | 2);
     }
-
-    float u = m4, v = m8, w = mc;
-    m4 = ((r->m[3] * v + r->m[6] * w) + r->m[0] * u);
-    m8 = ((r->m[1] * u + r->m[4] * v) + r->m[7] * w);
-    mc = ((r->m[2] * u + r->m[5] * v) + r->m[8] * w);
+    Vec3_006ba870& position = *(Vec3_006ba870*)&m4;
+    position = Rotate_006ba870(other, position);
     count = (uint16_t)(count + 1);
 }
 
@@ -1163,15 +1211,15 @@ LogManager::LogManager(void* p)
 // @ 0x006bae50
 extern "C" void __cdecl FUN_006bae50(void) throw(...)
 {
-    PropList* p = g_appProperties;
-    p->Set(2, 1);
-    p->Set(3, 1);
-    p->Set(4, 1);
-    p->Set(5, 1);
-    p->Set(6, 1);
-    p->Set(0xb, 1);
-    p->SetInt(0x1c, 0x800);
-    p->SetFloat(0x1d, 3.0f);
+    SP::cDirectPropertyList* p = g_appProperties;
+    p->SetBoolProperty(2, 1);
+    p->SetBoolProperty(3, 1);
+    p->SetBoolProperty(4, 1);
+    p->SetBoolProperty(5, 1);
+    p->SetBoolProperty(6, 1);
+    p->SetBoolProperty(0xb, 1);
+    p->SetIntProperty(0x1c, 0x800);
+    p->SetFloatProperty(0x1d, 3.0f);
 }
 
 // @ 0x006bb0b0

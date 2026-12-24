@@ -38,6 +38,15 @@ extern "C" void Fn_00d3d420() throw(...);
 #include "Spui/cUIHints.h"
 #include "SP/MissionMgr.h"
 #include "SP/SlotMessage.h"
+#include "Simulator/cCivModeStrategy.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cCultureSet.h"
+#include "SP/cVehicle.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/UTFWin/IWindow.h"
+#include "eastl/list.h"
+#include "eastl/vector.h"
+#include "SP/cSPUIEventLog.h"
 struct V3_;
 namespace EA { namespace ResourceMan { class Key; } }
 struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -126,6 +135,8 @@ struct CStub {  // defined in SPGonzago/_at_00bf0000.cpp
     int FUN_00bf0260(int);  // 0x00bf0260
 };
 struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+    bool CanUseSuperweapon(int superweapon);  // 0x00bf8a00
+    int GetSuperweaponOfTool(unsigned int toolID);  // 0x00bef980
     int FUN_00bf0f40();  // 0x00bf0f40
 };
 struct CityThing {  // defined in SPGonzago/_at_00bf0000.cpp
@@ -142,9 +153,6 @@ struct BehaviorObj {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
 };
 struct TObj {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
     void FUN_00dced90();  // 0x00dced90
-};
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void clear_events();  // 0x00dd6d70
 };
 struct cRelationsStrip {  // defined in SPGonzago/SPUIShared.cpp
     void FUN_00e2f270(bool);  // 0x00e2f270
@@ -324,7 +332,7 @@ extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
 void RefreshUITooltips();                                  // 0x00b6c280
 extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire, void* edx) throw(...);       // 0x00c30c80
-extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
+extern "C" bool  __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 void HotSpotsShutdown();                                   // 0x00c9a080
 extern "C" void* __cdecl CursorManager_0067caf0(float,float,float,void*,int,float,float,float,int,int) throw(...); // 0x0067caf0
@@ -959,11 +967,7 @@ struct cCityInputStrategy {
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
     void FUN_00cf0ed0();  // 0x00cf0ed0
 };
-struct cCivModeStrategyRaw {
-    uint8_t pad0[0xe8];
-    struct { uint8_t pad[0x134]; bool mbFlag; }* mpInputStrategy;   // +0xe8
-};
-extern cCivModeStrategyRaw* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
+extern Simulator::cCivModeStrategy* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
 class cGonzagoSubsystem_s00cf_d3a0 { public:
     virtual void s00();
@@ -2129,7 +2133,7 @@ void Strat_s00cf_7dc0::NotifyDataDestroyed(void* p)
 }
 
 // @ 0x00cf88e0
-void FUN_00cf88e0()
+void Simulator::cCivModeStrategy::UpdateCivDistances()
 {
     CivList* list = ((Noun_s00cf_7dc0*)SP::NounManager())->GetCivilizationList();
     int n = (int)(list->mpEnd - list->mpBegin);
@@ -2617,6 +2621,49 @@ void __cdecl FUN_00cfa3b0()
     ((Strat*)gCivModeStrategy)->UpdateHintFlags();
 }
 
+// The property list holder: a counted pointer whose address-of releases what it held.
+struct IRefCounted_00cfa410 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PropListPtr_00cfa410 {
+    IRefCounted_00cfa410* mp;
+    PropListPtr_00cfa410() : mp(0) {}
+    ~PropListPtr_00cfa410() { if (mp) mp->Release(); }
+    void** operator&()
+    {
+        if (mp) {
+            IRefCounted_00cfa410* const old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return (void**)&mp;
+    }
+};
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00cfa410 {
+    unsigned int mData[12];
+    MessageData_00cfa410(unsigned int id) { mData[10] = id; }
+};
+struct AtomicInt_00cfa410 {
+    volatile long mnValue;
+    AtomicInt_00cfa410(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00cfa410 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00cfa410 mnRefCount;   // +0x04
+    MessageInterface_00cfa410() : mnRefCount(0) {}
+};
+struct SlotMessage_00cfa410 : MessageData_00cfa410, MessageInterface_00cfa410 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00cfa410(unsigned int id) : MessageData_00cfa410(id), mField38(0) {}
+    ~SlotMessage_00cfa410();   // 0x00421cf0
+    virtual void Slot0();
+};
+
 // @ 0x00cfa410
 void __cdecl FUN_00cfa410()
 {
@@ -2629,25 +2676,18 @@ void __cdecl FUN_00cfa410()
     DAT_0169d2bc = 1;
     SP::GetSpeciesManagerInstance();
     EditObj* obj = (EditObj*)SP_01021230();
-    void* holder = 0;
+    PropListPtr_00cfa410 holder;
     if (obj == 0)
         return;
     if (obj->Active() != 0)
     {
         PropMgr* props = (PropMgr*)SP_PropertyManager();
-        if (holder != 0) {
-            void* old = holder;
-            holder = 0;
-            ((TFnV)VTFN(old, 1))(old);
-        }
-        void* key = obj->Active();
-        if (props->Test(key, 0xe38475d9, &holder) != 0)
+        if (props->Test(obj->Active(), 0xe38475d9, &holder) != 0)
         {
         Universe* uni = (Universe*)SP_01021260();
-        void* planet = uni->GetPlanet();
-        ((PM*)SP::PlanetModel())->SetPlanet(planet, 1, 1);
+        ((PM*)SP::PlanetModel())->SetPlanet(uni->GetPlanet(), 1, 1);
         void* marker = 0;
-        if (SP_GetPropertyAsUint32(holder, 0xe01c9c03, &marker) && marker != 0) {
+        if (SP_GetPropertyAsUint32(holder.mp, 0xe01c9c03, &marker) && marker != 0) {
             FUN_00d1c610((int)marker, 0);
         } else {
             ((::VPlanet*)uni)->FUN_00c71560(-9);
@@ -2656,30 +2696,19 @@ void __cdecl FUN_00cfa410()
             ((StarMgr*)SP::StarManager())->Find(uni, 0);
         }
         void* pm = SP::PlanetModel();
-        ((SecBase*)((char*)pm + 4))->SetKey(0x2ccd1d2, &DAT_01654c04);
+        ((SecBase*)((char*)pm + 4))->SetKey(0x2ccd1d2, (void*)SP::kCivMode);
         void* tfm = SP_TerraformingManager();
-        ((TFnPIV)VTFN(tfm, 6))(tfm, 0x2ccd1d2, &DAT_01654c04);
+        ((TFnPIV)VTFN(tfm, 6))(tfm, 0x2ccd1d2, (void*)SP::kCivMode);
         void* x = SP_00b3d3b0();
-        ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, &DAT_01654c04);
-        FUN_00ba1c60(&DAT_01654c04);
+        ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, (void*)SP::kCivMode);
+        FUN_00ba1c60((void*)SP::kCivMode);
         ((SP::cGameNounManager*)SP::NounManager())->OnIdle();
         DAT_0169d2bc = 0;
         {
-            Msg5 msg;
-            msg.mData2 = 0x1c3d2e0;
-            msg.mpVtbl = (void*)0x13eb90c;
-            msg.miRef = 0;
-            msg.mpVtbl = (void*)0x13eb844;
-            msg.mData3 = 0;
-            ((MsgServer*)EA::Messaging::GetServer())->Post(msg.mData2, (void*)&msg, 0);
-            ((SlotMessage*)&msg)->Destruct();
+            SlotMessage_00cfa410 msg(0x1c3d2e0);
+            ((MsgServer*)EA::Messaging::GetServer())->Post(msg.mData[10], &msg, 0);
         }
         }
-    }
-    if (holder != 0) {
-        void* old = holder;
-        holder = 0;
-        ((TFnV)VTFN(old, 1))(old);
     }
 }
 
@@ -2884,9 +2913,118 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
 void FUN_00cfab90(void)
 {}
 
+extern char gEmptyString[];                               // 0x01667bac
+// ---- serializer profile tree: the hash_map<uint32_t, ProfileNode*> of every serialized object at 0x0152d69c
+struct ProfileString {                                    // eastl::wstring
+    wchar_t* mpBegin;                                     // +0x00
+    wchar_t* mpEnd;                                       // +0x04
+    wchar_t* mpCapacity;                                  // +0x08
+    eastl::allocator mAllocator;                          // +0x0c
+    ProfileString() { mpBegin = (wchar_t*)gEmptyString; mpEnd = mpBegin; mpCapacity = (wchar_t*)(gEmptyString + 2); }
+    ProfileString(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
+    ~ProfileString()
+    {
+        if ((int)(((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    ProfileString& operator=(const ProfileString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void RangeInitialize(const wchar_t* text);                              // 0x00579a90
+    ProfileString& assign(const wchar_t* first, const wchar_t* last);       // 0x00423650
+    ProfileString& sprintf(const wchar_t* format, ...);                     // 0x0041e050
+};
+ProfileString operator+(const ProfileString& a, const ProfileString& b);    // 0x00688f00
+struct ProfileParentVec {
+    ProfileParent** mpBegin;
+    ProfileParent** mpEnd;
+    ProfileParent** mpCapacity;
+    // noalias: the call changes no local but the element it is given, so cl keeps the node in a register (codegen.md 20.6)
+    __declspec(noalias) void DoInsertValue(ProfileParent** position, ProfileParent* const& value);   // 0x00690b80
+    void push_back(ProfileParent* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ProfileParent*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ProfileNode : ProfileParent {
+    uint32_t         mReserved10[2];                      // +0x10
+    ProfileParentVec mParents;                            // +0x18
+    uint32_t         mReserved24[2];                      // +0x24
+    ProfileString    mName;                               // +0x2c
+    uint32_t         mReserved3c[14];                     // +0x3c
+    ProfileNode(const void* object);                      // 0x00694e60
+};
+struct ProfileMapPair {
+    uint32_t first;
+    ProfileNode* second;
+    ProfileMapPair(uint32_t key, ProfileNode* node) : first(key), second(node) {}
+};
+struct ProfileMapIterator {
+    ProfileMapPair*  mpNode;
+    ProfileMapPair** mpBucket;
+    ProfileMapIterator() {}
+    ProfileMapIterator(ProfileMapPair* node, ProfileMapPair** bucket) : mpNode(node), mpBucket(bucket) {}
+    bool operator==(const ProfileMapIterator& x) const { return mpNode == x.mpNode; }
+};
+struct ProfileMapInsertResult { ProfileMapIterator mIterator; bool mbInserted; };
+struct ProfileUniqueKeys {};                              // eastl::true_type: the map has unique keys
+struct ProfileMap {
+    uint32_t         mReserved00;
+    ProfileMapPair** mpBucketArray;                       // +0x04
+    uint32_t         mnBucketCount;                       // +0x08
+    ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __declspec(noalias) ProfileMapIterator find(const uint32_t& key);   // 0x00645ed0
+    ProfileMapInsertResult DoInsertValue(const ProfileMapPair& value, ProfileUniqueKeys);   // 0x007c3990
+    ProfileMapInsertResult insert(const ProfileMapPair& value) { return DoInsertValue(value, ProfileUniqueKeys()); }
+};
+extern ProfileMap gProfileNodes;                          // 0x0152d69c
+extern SP::cCultureSet gSpecialtyCultureSets[3];          // 0x0168caf0
+extern "C" unsigned int g_smDataSerializerList_cCultureSet[15];   // 0x0156fa30
+
+struct ProfileTreeNode : ProfileParent {
+    void PushChild(ProfileNode* const& node)
+    {
+        ((ProfileParentVec&)mChildren).push_back(reinterpret_cast<ProfileParent* const&>(node));
+    }
+    // The node of an object as a child of this one, created and named on first use (ProfileParent::GetOrCreate,
+    // 0x00695140, without the tag strings; retail inlines it).
+    __forceinline ProfileNode* AddNode(const void* object, const wchar_t* typeName)
+    {
+        ProfileMapIterator it = gProfileNodes.find((uint32_t)object);
+        if (it == gProfileNodes.end()) {
+            ProfileNode* node = new ("Simulator", 0, 0, 0, 0) ProfileNode(object);
+            ProfileString suffix;
+            suffix.sprintf(L" @ 0x%08x", object);
+            node->mName = ProfileString(typeName) + suffix;
+            PushChild(node);
+            node->mParents.push_back(this);
+            gProfileNodes.insert(ProfileMapPair((uint32_t)object, node));
+            return node;
+        }
+        ProfileNode* node = it.mpNode->second;
+        PushChild(it.mpNode->second);
+        it.mpNode->second->mParents.push_back(this);
+        return node;
+    }
+};
+
 // @ 0x00cfadf0
-void FUN_00cfadf0(void)
-{}
+// Adds the strategy and the three specialty culture sets to the serializer profile tree.
+bool Simulator::cCivModeStrategy::AddToProfile(ProfileParent* parent)
+{
+    ProfileNode* node = ((ProfileTreeNode*)parent)->AddNode(this, L"cCivModeStrategy");
+    if (node) {
+        for (int set = (int)gSpecialtyCultureSets; set < (int)(gSpecialtyCultureSets + 3); set += sizeof(SP::cCultureSet))
+            node->AddChild(set, g_smDataSerializerList_cCultureSet, L"cCultureSet");
+    }
+    return true;
+}
 
 extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned int nBytes);
 struct cCursorByteVec {
@@ -2964,9 +3102,114 @@ void cCursorSaveStrategy::SaveCursors()
 void FUN_00cfb140(void)
 {}
 
+extern "C" void FUN_00b1e520();
+extern "C" void FUN_00cdb110();
+extern "C" void FUN_00ae72d0();
+
+// The registered game data of one interface, by the filter that collects it (cGameNounManager::GetGameDataVector).
+template <class T>
+static __forceinline eastl::vector<T*, eastl::sp_vector_allocator>& GetGameData(void (*collect)(), void (*matches)(), unsigned int id)
+{
+    typedef SP::cGameNounManager::tGameDataVector GameDataVector;
+    SP::cGameNounManager* nounManager = SP::NounManager();
+    return (eastl::vector<T*, eastl::sp_vector_allocator>&)nounManager->GetGameDataVector(
+        (GameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(GameDataVector*))Fn_00d3d420,
+        (void (__cdecl*)(GameDataVector*, SP::cGameData*))collect, (bool (__cdecl*)(SP::cGameData*, unsigned int))matches, id)->mObjects;
+}
+
+struct cUpdatedNoun {                                     // interface 0xce9f6639
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void Update(int milliseconds);                // +0x60
+    uint8_t mReserved04[0x135 - 0x04];
+    bool    mbActive;                                     // +0x135
+};
+enum WindowFlag { kWinFlagVisible = 1 };                  // EA::UTFWin::IWindow::SetFlag
+class cSPUIGlobalUI {
+public:
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int id);   // 0x00e012b0
+};
+class Simulator::cSPUIGlobalUICiv : public cSPUIGlobalUI {};
+
+static __forceinline void HideGlobalUIWindow(cSPUIGlobalUI* ui, unsigned int id)
+{
+    EA::UTFWin::IWindow* window = ui->FindWindowByID(id);
+    if (window)
+        window->SetFlag(kWinFlagVisible, false);
+}
+static __forceinline bool CanUseSuperweaponTool(cCivilization* civ, unsigned int toolID)
+{
+    return civ->CanUseSuperweapon(civ->GetSuperweaponOfTool(toolID));
+}
+static __forceinline void HighlightSuperweaponButton(cSPUIGlobalUI* ui, unsigned int id, SP::cGonzagoTimer& timer)
+{
+    EA::UTFWin::IWindow* window = ui->FindWindowByID(id);
+    if (window) {
+        window->SetFlag(kWinFlagVisible, true);
+        timer.Restart();
+    }
+}
+
 // @ 0x00cfb2c0
-void FUN_00cfb2c0(void)
-{}
+// Per-tick update: the minimap, the city distances, the active nouns and the highlights of new superweapons.
+void Simulator::cCivModeStrategy::Update(int milliseconds)
+{
+    if (mpDisplayStrategy)
+        mpDisplayStrategy->UpdateMinimap();
+    if (mbUpdateCivDistances) {
+        mbUpdateCivDistances = false;
+        UpdateCivDistances();
+    }
+
+    eastl::vector<cUpdatedNoun*, eastl::sp_vector_allocator>& nouns = GetGameData<cUpdatedNoun>(FUN_00cdb110, FUN_00b1e520, 0xce9f6639);
+    uint32_t count = nouns.size();
+    for (uint32_t i = 0; i < count; i++) {
+        cUpdatedNoun* noun = nouns[i];
+        if (noun && noun->mbActive)
+            noun->Update(milliseconds);
+    }
+
+    cSPUIGlobalUI* ui = mpDisplayStrategy->mpGlobalCivUI;
+    if (!ui)
+        return;
+    if (mSuperweaponButtonTimer.GetElapsedTime() > 12000) {
+        HideGlobalUIWindow(ui, 0x64ed160);
+        HideGlobalUIWindow(ui, 0x64ed161);
+        HideGlobalUIWindow(ui, 0x64ed162);
+        HideGlobalUIWindow(ui, 0x64ed163);
+        mSuperweaponButtonTimer.Reset();
+        mSuperweaponButtonTimer.Stop();
+    }
+    cCivilization* civ = (cCivilization*)SP::NounManager()->GetPlayerCivilization();
+    if (!civ)
+        return;
+    if (mbCheckSuperweapons[0]) {
+        if (CanUseSuperweaponTool(civ, 0x756d422) || CanUseSuperweaponTool(civ, 0x45cdf1a) || CanUseSuperweaponTool(civ, 0xc0617b2f)) {
+            HighlightSuperweaponButton(ui, 0x64ed160, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[0] = false;
+        }
+    }
+    if (mbCheckSuperweapons[1]) {
+        if (CanUseSuperweaponTool(civ, 0x2cdbd6a1) || CanUseSuperweaponTool(civ, 0x4a78672c) || CanUseSuperweaponTool(civ, 0x3221e759)) {
+            HighlightSuperweaponButton(ui, 0x64ed161, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[1] = false;
+        }
+    }
+    if (mbCheckSuperweapons[2]) {
+        if (CanUseSuperweaponTool(civ, 0x8226d0) || CanUseSuperweaponTool(civ, 0xfd05ab6d) || CanUseSuperweaponTool(civ, 0x8a91f1e)) {
+            HighlightSuperweaponButton(ui, 0x64ed162, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[2] = false;
+        }
+    }
+    if (mbCheckSuperweapons[3]) {
+        if (CanUseSuperweaponTool(civ, 0x36213c6a) || CanUseSuperweaponTool(civ, 0x81299805) || CanUseSuperweaponTool(civ, 0xfc716a94)) {
+            HighlightSuperweaponButton(ui, 0x64ed163, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[3] = false;
+        }
+    }
+}
 
 // @ 0x00cfb610
 void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
@@ -2981,9 +3224,46 @@ void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
     return 0;
 }
 
+extern const cSPVector3 kNoSpawnPoint;                    // 0x0169d2cc (0, 0, 0)
+static __forceinline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+
 // @ 0x00cfb660
-void FUN_00cfb660(void)
-{}
+// Fills every city with buildings and the planet with vehicles (up to 50) for the maximum-load test.
+void Simulator::cCivModeStrategy::FinishMaxLoad()
+{
+    unsigned int buildingTypes[3] = { 0xff10521, 0x1a55e4d, 0xecade42 };
+    int nextType = 0;
+    eastl::vector<SP::cCity*, eastl::sp_vector_allocator>& cities = GetGameData<SP::cCity>(FUN_00acdff0, FUN_00b1e500, 0x18c43e8);
+    struct { SP::cCity** it; SP::cCity** end; } range = { cities.begin(), cities.end() };
+    for (; range.it != range.end; ++range.it) {
+        SP::cCity* city = *range.it;
+        while (city->GetTotalBuildingCount() < city->GetMaxBuildings()) {
+            city->CreateBuildingForCity((EA::COM::InterfaceId)buildingTypes[nextType]);
+            nextType = (nextType + 1) % 3;
+        }
+    }
+
+    int vehicleCount = GetGameData<SP::cVehicle>(FUN_00ae72d0, FUN_00b1e500, 0x18c6de8).size();
+    const eastl::vector<EA::AutoRefCount<SP::cCivilization>, eastl::sp_vector_allocator>& civs = SP::NounManager()->GetCivilizations();
+    int civIndex = 0;
+    int civCount = civs.size();
+    for (int tries = 0; vehicleCount < 50 && tries < 1000; tries++) {
+        SP::cCivilization* civ = civs[civIndex];
+        if (!civ->GetCities().empty()) {
+            SP::cCity* city = civ->GetCities()[0];
+            int purpose = ((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(3);
+            int locomotion = ((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(3);
+            EA::ResourceMan::Key modelKey = civ->GetModelTypeKey((SP::eModelType)SP::cVehicle::GetVehicleResourceTag(purpose, locomotion));
+            if (city->GetVehicleSpawnPoint((SP::eVehicleLocomotion)locomotion) != kNoSpawnPoint) {
+                SP::cVehicle* vehicle = city->CreateVehicle((SP::eVehiclePurpose)purpose, (SP::eVehicleLocomotion)locomotion, modelKey, false);
+                if (vehicle)
+                    vehicle->SignalEvent((SP::cVehicle::eVehicleEvent)10);
+                vehicleCount++;
+            }
+        }
+        civIndex = (civIndex + 1) % civCount;
+    }
+}
 
 extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
 
@@ -3152,7 +3432,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             }
             if (id == MessageManager()->GetTransitionID("CVG_Lose")) {
                 MissionHooks()->FUN_b27170();
-                ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->clear_events();
+                ((::SP::cSPUIEventLog*)SP::EventLog())->clear_events();
                 PauseForHint();
                 return false;
             }
@@ -3305,9 +3585,83 @@ void __cdecl FUN_00cfe160()
 {
 }
 
-// @ 0x00cfe5b0
-void __cdecl FUN_00cfe5b0()
+struct cPlanetModelNodes {                                // SP::cPlanetModel
+    void AddResourceNodes();                              // 0x00b8bba0
+};
+class cSPUITCCCursorStrategy {
+public:
+    void HideRollovers();                                 // 0x00e35350
+};
+struct cBehaviorAgent {                                   // interface 0x2e19237
+    void FUN_00dced90();                                  // 0x00dced90 drops its nouns and restarts its timer
+};
+struct cTickedNounInterface {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned int id);           // +0x0c
+};
+struct cTickedNoun {
+    uint32_t             mReserved00[2];
+    cTickedNounInterface mInterface;                      // +0x08
+};
+struct cSimTickerNouns {                                  // SP::cSPSimTicker
+    uint8_t                   mReserved00[0x1c];
+    eastl::list<cTickedNoun*> mNouns;                     // +0x1c
+};
+extern float gEffectsCullDistance;                        // 0x01569648
+void FUN_00bebd90();                                      // 0x00bebd90
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(union _LARGE_INTEGER* count);
+extern "C" unsigned __int64 __rdtsc();
+
+static __forceinline void RestartStopwatch(EA::Stopwatch& timer)   // EA::Stopwatch::Restart, inlined
 {
+    if (timer.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        timer.mnStartTime = __rdtsc();
+    } else {
+        unsigned __int64 count;
+        QueryPerformanceCounter((union _LARGE_INTEGER*)&count);
+        timer.mnStartTime = count;
+    }
+    timer.mnTotalElapsedTime = 0;
+}
+
+// @ 0x00cfe5b0
+void Simulator::cCivModeStrategy::PostGameModeTransition(SP::eGameMode oldMode, SP::eGameMode newMode)
+{
+    if (GetPostModeTransitionState() == newMode)
+        return;
+    BeginPostGameModeTransition(newMode);
+    if (newMode == SP::kCivMode) {
+        SP::EffectsManager()->SetAppFlag(11, true);
+        mbPlayerTransitionedFromTribe = oldMode == SP::kTribeMode;
+        gEffectsCullDistance = 400.0f;
+    }
+    ((cModeSubsystem*)SP::LivingUniverse())->PostGameModeTransition(oldMode, newMode);
+    ((cModeSubsystem*)SP::CastingManager())->PostGameModeTransition(oldMode, newMode);
+    if (newMode == SP::kCivMode) {
+        if (oldMode == SP::kLoadGameMode) {
+            cSimTickerNouns* ticker = (cSimTickerNouns*)SP::SimTicker();
+            for (eastl::ListNodeBase* node = ticker->mNouns.mNode.mpNext; node != &ticker->mNouns.mNode; node = node->mpNext) {
+                cTickedNoun* noun = ((eastl::ListNode<cTickedNoun*>*)node)->mValue;
+                cBehaviorAgent* agent = noun ? (cBehaviorAgent*)noun->mInterface.AsInterface(0x2e19237) : 0;
+                if (agent)
+                    agent->FUN_00dced90();
+            }
+            ((cPlanetModelNodes*)SP::PlanetModel())->AddResourceNodes();
+            ShowIntro();
+        }
+        mLoadingState.mState = 0;
+        mLoadingState.mPreviousMode = oldMode;
+        mLoadingState.mCurrentMode = newMode;
+        mLoadingState.mFrames = 0;
+        RestartStopwatch(mLoadingTimer);
+        mbLoading = true;
+        ContinueLoading(false);
+    } else if (oldMode == SP::kCivMode && newMode != SP::kEditorMode) {
+        FUN_00bebd90();
+    }
+    if (oldMode == SP::kCivMode)
+        gCivModeStrategy->mpInputStrategy->mpCursorStrategy->HideRollovers();
+    EndPostGameModeTransition();
 }
 
 namespace SP { extern "C" void* CivModeStrategy() throw(...); }

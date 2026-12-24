@@ -23,7 +23,6 @@
 00a69f40  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
 00a69f90  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: stand-in RefVec name changes the manifest symbol
 00a6a0e0  0  migrate: byte-exact in match/slices/s00a691c0/s00a691c0.cpp, not yet in src/game: check unavailable
-00a6a120  371  schedule: 2026-12-18: as an eastl vector insert(position, n, value) it is down to the reference count decrement: retail loads, adds -1, stores and tests the count, cl uses dec in memory; volatile and helper forms were worse. Earlier: RefVec::insert(position,n,value): complete; the n==0 early-out is the first test here but retail tests capacity first (`ja` forward to the grow block placed at the end of the function) and tests n==0 after it, so the fast fill/move paths and the ecx=this preserve differ (451 vs 449 bytes). flags: /O2 /MD /Gy /EHsc /TP; difftest WEAK after fix (174 valid, 12.5% cov)
 00a6a2f0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
 00a6a4c0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
 00a6a530  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
@@ -33,11 +32,9 @@
 00a6aa00  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
 00a6aaa0  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
 00a6ac70  0  migrate: byte-exact in match/slices/s00a6a2f0/s00a6a2f0.cpp, not yet in src/game: check unavailable
-00a6ad00  0  equivalent: moved from match/slices/s00a6a2f0/s00a6a2f0.cpp (r3 status equivalent)
 00a6b760  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
 00a6b8a0  79  EffectDb constructor is complete and already the exact original size (166 bytes); the constants land in the opposite registers (retail puts the empty-bucket address in eax and the count 1 in ecx, ours the reverse) and the store/`pop edi` scheduling differs; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; ours 166 vs orig 166 bytes; difftest UNSUPPORTED (own vtable copy in the pool, orig 0145594c ours 30001004)
 00a6bc30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
 00a6bf30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
 00a6c190  1196  Ctx2::Read: complete; two dispatch tables (gTblB stride 0x20, gTblA stride 0x24) with tag-word loops, refcounted slot vectors at +0x0c/+0x20, 0x58-byte record vector at +0x34, 8-byte-key and EString-key node tables at +0x68/+0x48 (each value is the loop count), then the 8-byte record vector at +0x88; stream version gate is a u16 == 4; bool return (the original only ever writes al); remaining diff is frame/register allocation and cold-block order on the early exit; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (309 valid, 4.4% cov, no mismatch)
 00a6a810  0  other: restored from match/slices/s00a6a2f0/s00a6a2f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
-00a6ad80  0  other: restored from match/slices/s00a6a2f0/s00a6a2f0.cpp; flags: /O2 /MD /Gy /EHsc /TP

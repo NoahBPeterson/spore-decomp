@@ -26,10 +26,6 @@
 #include "EA/RefCountTemplate.h"
 #include "eastl/memory.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
-    void SetViewWindowArgs(float, float);  // 0x007c4b00
-};
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -906,7 +902,7 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
             ((SP::cViewer*)e)->SetViewport((*(EA::RectT<int> const*)(vec)));
             ((SP::cViewer*)e)->SetRenderType(0xa, 0);
             ((SP::cViewer*)e)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
-            ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
+            ((SP::cViewer*)e)->SetViewWindow(1.0f, 1.0f);
             RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
             if (slot->a != -1) {
                 e->F_7c4be0(slot, 1);

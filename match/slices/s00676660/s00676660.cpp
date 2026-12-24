@@ -498,23 +498,24 @@ static __forceinline bool ReadOk(Stream* s, void* p) { return s->Read(p, 4) == 4
 char Controller::FUN_00676810(Stream* s)
 {
     int a;
-    bool ok;
-    if (ReadOk(s, &a) && a == 1) {
+    bool ok = ReadOk(s, &a);
+    if (ok && a == 1) {
         int id;
-        while (true) {
+        while (ok) {
             ok = ReadOk(s, &id);
             if (!ok || id == -1)
-                return ok;
+                break;
             Rec* r = FUN_00676660(id);
             int v;
             ok = ReadOk(s, &v);
             if (!ok)
-                return ok;
+                break;
             if (r->f1)
                 r->value = v;
         }
+        return ok;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x006768B0

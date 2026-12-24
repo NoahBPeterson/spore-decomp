@@ -18,13 +18,13 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?UpdateCollisionFilters@cSPEditorPhysicsWorld_s8af0@SP@s004b8af0@@QAEXXZ  004b9420  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?SetFloorFilter@cSPEditorPhysicsWorld_s8af0@SP@s004b8af0@@QAEXI@Z  004b9440  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?SetDefaultFloorFilter@cSPEditorPhysicsWorld_s8af0@SP@s004b8af0@@QAEXXZ  004b9470  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValue@?$vector_s5690@UVec3f@s004b5690@@Usp_vector_allocator_s5690@eastl@2@@eastl@s004b5690@@QAEXPAUVec3f@3@ABU43@@Z  004b5ad0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValue@?$vector_s5690@UcSPVector3@@Usp_vector_allocator_s5690@eastl@s004b5690@@@eastl@s004b5690@@QAEXPAUcSPVector3@@ABU4@@Z  004b5ad0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ??4Variant_s5690@EA@s004b5690@@QAEAAU012@ABUstring8@12@@Z  004b5dd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?lower_bound@?$rbtree_s5690@UKey16@s004b5690@@U12@U?$less@UKey16@s004b5690@@@eastl@2@U?$use_self_s5690@UKey16@s004b5690@@@42@@eastl@s004b5690@@QAE?AU?$rbtree_iterator_s5690@UKey16@s004b5690@@@23@ABUKey16@3@@Z  004b5f40  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ??4Record11c@s004b5690@@QAEAAU01@ABU01@@Z  004b6340  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ??$uninitialized_relocate@URecord11c@s004b5690@@@eastl@s004b5690@@YAPAURecord11c@1@PAU21@00@Z  004b64b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValue@?$rbtree_s5690@IU?$pair@$$CBIUMapped0@M0b5690@s004b5690@@@eastl@s004b5690@@U?$less@I@23@U?$use_first_s5690@U?$pair@$$CBIUMapped0@M0b5690@s004b5690@@@eastl@s004b5690@@@23@@eastl@s004b5690@@QAE?AU?$rbtree_iterator_s5690@U?$pair@$$CBIUMapped0@M0b5690@s004b5690@@@eastl@s004b5690@@@23@U423@ABU?$pair@$$CBIUMapped0@M0b5690@s004b5690@@@23@U?$integral_constant@_N$00@23@@Z  004b6550  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004b0000.cpp  ??$uninitialized_relocate@UVec3f@s004b5690@@@eastl@s004b5690@@YAPAUVec3f@1@PAU21@00@Z  004b66b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ??$uninitialized_relocate@UcSPVector3@@@eastl@s004b5690@@YAPAUcSPVector3@@PAU2@00@Z  004b66b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValue@?$rbtree_s5690@IU?$pair@$$CBIUMapped1@M1b5690@s004b5690@@@eastl@s004b5690@@U?$less@I@23@U?$use_first_s5690@U?$pair@$$CBIUMapped1@M1b5690@s004b5690@@@eastl@s004b5690@@@23@@eastl@s004b5690@@QAE?AU?$rbtree_iterator_s5690@U?$pair@$$CBIUMapped1@M1b5690@s004b5690@@@eastl@s004b5690@@@23@U423@ABU?$pair@$$CBIUMapped1@M1b5690@s004b5690@@@23@U?$integral_constant@_N$00@23@@Z  004b6710  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?DoInsertValue@?$rbtree_s6870@UKey16_s6870@s004b6870e@@U12@U?$less@UKey16_s6870@s004b6870e@@@eastl@2@U?$use_self_s6870@UKey16_s6870@s004b6870e@@@42@@eastl@s004b6870e@@QAE?AU?$rbtree_iterator_s6870@UKey16_s6870@s004b6870e@@@23@U423@ABUKey16_s6870@3@U?$integral_constant@_N$00@23@@Z  004b6870  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ??4EntryFixedVector_s6870@s004b6870e@@QAEAAU01@ABU01@@Z  004b69d0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
@@ -52,4 +52,6 @@
 ../src/game/SPBake/_at_004b0000.cpp  ?AsInterface@cRuntimeCreatureResource_ba150@@QAEPAUcResourceBase_ba150@@H@Z  004bac80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004bacc0@D_004bacc0@@QAEHXZ  004bacc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004b0000.cpp  ?FUN_004bad50@D_004bad50@@QAEXXZ  004bad50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004b0000.cpp  ?FUN_004b8900@s004b7b80@@YANAAVRandomLinearCongruential_s004b6870@@NN@Z  004b8900  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?FUN_004b8900@s004b7b80@@YANAAVRandomLinearCongruential@Random@EA@@NN@Z  004b8900  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ??0EdSettingsResource_9960@s004b9960@@QAE@XZ  004b9c70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004b0000.cpp  ?SetEqFromRoots@DerivedCmp@s004b7b80@@QAEPAEPAEHHHHH@Z  004b89c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -1,1 +1,0 @@
-00aa4b60  99  complete: ParticleEmit Execute (scout/vertical/killHeight); same size, cl15 keeps mState in a register where retail reloads [esi+0xc] per store

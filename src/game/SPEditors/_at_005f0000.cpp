@@ -25,6 +25,10 @@
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/ResourceMan/Key.h"
 #include "Spui/cSPUICursorManager.h"
+#include "cSPUILayoutManager.h"
+#include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class Image; }}
+EA::UTFWin::Image * GetImageFromTexture(int, int, int, int);
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -1191,15 +1195,11 @@ typedef void*    (__fastcall *FnP1)(void*, void*, void*, uint32_t);
 
 #define VTSLOT(obj, off) (*(void**)(*(char**)(obj) + (off)))
 
-void*  FUN_0067dcc0();                                          // 0x0067dcc0
-void*  FUN_0067de30();                                          // 0x0067de30
-void*  FUN_0067dd10();                                          // 0x0067dd10
 void*  FUN_00a206f0();                                          // 0x00a206f0
 void*  FUN_0067dd60();                                          // 0x0067dd60
 void   FUN_00435ed0(uint32_t id, void* at);                     // 0x00435ed0
 void   FUN_00571db0(void*, void*, void*, void*, void*);        // 0x00571db0
 void     __fastcall FUN_00576650(void* refOut, void* dummy, void* res); // 0x00576650
-void*  FUN_008060d0(int a, int b, int c, int d);                // 0x008060d0
 void   FUN_008068d0(void* dst, void* img, int x);               // 0x008068d0
 bool   FUN_006a1250(void* list, uint32_t id, void* out);       // 0x006a1250 (cdecl)
 void   FUN_006a1360(void* list, uint32_t id, void* out);       // 0x006a1360 (cdecl)
@@ -1302,7 +1302,7 @@ bool AchievementNotifier::TextureReady()
   if (img != 0) {
     if ((*(uint8_t*)((char*)img + 4) & 1) != 0) {
       void* w = *(void**)(t + 0x58);
-      FUN_008068d0(w, FUN_008060d0(*(int*)(t + 0x4c), *(int*)(t + 0x54),
+      FUN_008068d0(w, GetImageFromTexture(*(int*)(t + 0x4c), *(int*)(t + 0x54),
                                                  -1, -1), -1);
       char* q = *(char**)(t + 0x48);
       if (q != 0) {
@@ -1409,21 +1409,20 @@ struct IAudioSystem_5fdaa0 {
     virtual void v1c();
     virtual void* GetEffects(); // +0x20
 };
-struct Layout_5fdaa0 { IWin_5fdaa0* FUN_008105b0(uint32_t id, int recurse); };   // cSPUILayout::FindWindowByID
 extern "C" void FUN_00dbdba1();   // retail compares the mode with this address (a relocated constant)
 void AchievementNotifier::ToggleWindow(int on)
 {
   char* t = (char*)this;
-  IWin_5fdaa0* w = (*(Layout_5fdaa0**)(t + 0x44))->FUN_008105b0(0x6244c50u, 1);
+  IWin_5fdaa0* w = (UI::IWin_5fdaa0 *)((*(cSPUILayout**)(t + 0x44))->FindWindowByID(0x6244c50u, 1));
   if (w != 0) {
     if ((char)on) {
-      uint32_t mode = ((IApp_5fdaa0*)FUN_0067dd10())->GetMode();
+      uint32_t mode = ((IApp_5fdaa0*)SP::App())->GetMode();
       uint32_t id;
       if (mode == (uint32_t)&FUN_00dbdba1 || mode == 0x2ccd1d2u)
         id = 0x66e6b98;
       else
         id = 0x66e6b90;
-      IWin_5fdaa0* w2 = (*(Layout_5fdaa0**)(t + 0x44))->FUN_008105b0(id, 1);
+      IWin_5fdaa0* w2 = (UI::IWin_5fdaa0 *)((*(cSPUILayout**)(t + 0x44))->FindWindowByID(id, 1));
       if (id != 0) {
         float* v = w2->GetArea();
         w->SetPosition(v[0], v[1]);
@@ -1475,7 +1474,7 @@ void AchievementNotifier::SetupLayout()
   if (win) ((FnV1)VTSLOT(win, 0x104))(win, 0, t + 0xc);
   FUN_00810590(layout, 0, 0);
 
-  void* sv = FUN_0067dcc0();
+  void* sv = SP::MessageServer();
   *(void**)(t + 0x10) = sv;
   *(void**)(t + 0x14) = t + 8;
   *(void**)(t + 0x18) = &g_013fa168;
@@ -1552,7 +1551,7 @@ void SP::cSPPaletteItemUIHutStyle::Init(uint32_t id)
   FUN_006b5060(cA, 0);
   FUN_006b5060(cB, 0);
 
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (list) { void* old = list; list = 0; ((FnV0)VTSLOT(old, 0x04))(old, 0); }
 
   ((FnV3i)VTSLOT(pm, 0x2c))(pm, 0, id, 0x5befd27u, &list);
@@ -1743,10 +1742,6 @@ class cSPUILayout_m005fe1d0 {
   uint32_t pad[5];
 };
 
-class cSPUILayoutManager_m005fe1d0 {
- public:
-  IWindow_m005fe1d0* GetWorldMainWindow(uint32_t id);  // 0x00810620
-};
 
 class cSPUIPopupMenuWin {
  public:
@@ -1760,7 +1755,7 @@ class cSPUIPopupMenuWin {
 };
 
 namespace SPUIHelpers {
-cSPUILayoutManager_m005fe1d0* GetLayoutManager();                                                // 0x00805070
+cSPUILayoutManager* GetLayoutManager();                                                // 0x00805070
 void AnchorWindowToWindow(IWindow_m005fe1d0* anchor, IWindow_m005fe1d0* window, uint32_t flags, int a);    // 0x00807340
 void BeginModal(IWindow_m005fe1d0* window, void* callback, int a);                              // 0x008099a0
 void EndModal(IWindow_m005fe1d0* window, uint32_t result, int a);                               // 0x00809c50
@@ -2060,7 +2055,7 @@ bool cSPUIPopupMenuDialog::Show() {
   if (window) window->AddWinProc(this);
   EA::UTFWin::IWindowManager* wm = SP::WindowManager();
   if (window) {
-    IWindow_m005fe1d0* parent = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    IWindow_m005fe1d0* parent = (n005fe1d0::EA::UTFWin::IWindow_m005fe1d0 *)(SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7));
     if (!window->GetParent()) parent->AddWindow(window);
     window->SetFlag(1, true);
     SPUIHelpers::AnchorWindowToWindow(wm->GetMainWindow(), window, 0x300, 0);

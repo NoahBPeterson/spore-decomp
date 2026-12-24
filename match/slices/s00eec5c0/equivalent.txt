@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00eec5c0/s00eec5c0.cpp  ??$uninitialized_move@UEntry32@@@eastl@@YAPAUEntry32@@PAU1@00@Z  00eec9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

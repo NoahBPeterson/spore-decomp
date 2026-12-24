@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a16d00 84 regalloc: PAggC::PAggC(int) complete (base vptr stores, defaulter-pattern tail, memcpy of the empty range, m68 store last); ours 146 vs retail 145. retail opens with movss xmm0,[g_1552ba0] instead of a float load at the field store and its destroy tail computes the moved size as ecx = edi - edi (mov ecx,edi / sub ecx,edi), an empty-range constant cl 15 folds to 0 in ours; the extra byte is the 146-vs-145 gap. Tried: volatile re-reads, field order, two-pointer shape; c2f forced build 146 vs 145. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a36e10  0  other: moved from match/slices/s00a36d60/s00a36d60.cpp
 00a36e80  0  other: moved from match/slices/s00a36d60/s00a36d60.cpp
 00a36ad0  0  other: restored from match/slices/s00a35d20/s00a35d20.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

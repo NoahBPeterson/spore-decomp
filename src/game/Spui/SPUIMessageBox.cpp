@@ -24,6 +24,7 @@ extern "C" unsigned char g_01511161[];  // 0x00816b90 result sentinel
 #include <intrin.h>
 #include <new>
 #include "EA/Variant.h"
+#include "Spui/SPUIHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 struct WindowListener;
 struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
@@ -42,7 +43,6 @@ extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterf
 void UpdateMouseFocus(int);  // 0x00804f50
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);  // 0x013cc2b8
 extern "C" int64_t __fastcall FUN_0093a510(void* self);                            // 0x0093a510 (timer GetDelta, this in ECX)
-extern "C" void SPUIHelpers_BeginModal(void*, void*, int);                         // 0x008099a0
 cSPUILayoutManager* GetLayoutManagerW();                                           // 0x00805070
 
 // unnamed retail callees and globals (address in the comment)
@@ -253,7 +253,6 @@ struct il2c_vc0_s00816b90 {
     virtual int  s7();
 };
 struct C_005ff1c0_s00816b90 { int FUN_005ff1c0(); };
-struct C_008105b0_s00816b90 { int FUN_008105b0(unsigned int, unsigned int); };
 struct C_00816990_s00816b90 { int FUN_00816990(); };
 // ---- items of slice s00816b90 end
 
@@ -306,7 +305,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
             AnchorWindowToWindow_00807340((UIWindowInterface*)(Vi0(wm, 0x04)), (UIWindowInterface*)win, 0x300, 0);
         }
         if (!Vb1Bool(wm, 0x80, (int)win))
-            SPUIHelpers_BeginModal(win, mpCallback, 0);
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)win, (EA::UTFWin::IModalWindowCallback *)mpCallback, 0);
     }
     return true;
 }
@@ -370,7 +369,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
                 t1007 = (int)((C_005ff1c0_s00816b90*)(t1021))->FUN_005ff1c0();
                 if ((unsigned char)(t1007) != (unsigned char)0) {
                     t1024 = (int)(t1006 + (int)12);
-                    t1007 = (int)((C_008105b0_s00816b90*)(t1024))->FUN_008105b0((unsigned int)((int)103911032), (unsigned int)((int)1));
+                    t1007 = (int)((cSPUILayout*)(t1024))->FindWindowByID((unsigned int)((int)103911032), (unsigned int)((int)1));
                     if ((int)(a4) == t1007) {
                         t1027 = (int)(t1006);
                         *(int*)((char*)(t1006) + 48) = (int)((int)g_01511161);

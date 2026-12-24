@@ -1785,7 +1785,7 @@ void __cdecl f715900(int* first, int* middle, int* last, Cmp4 cmp)
         if (cmp(*i, *first)) {
             int temp = *i;
             *i = *first;
-            adjust_heap(first, 0, (int)(middle - first), 0, temp, cmp);
+            HeapSiftDown((uint32_t*)first, 0, (int)(middle - first), 0, temp, cmp);
         }
     }
     f7150d0(first, middle, cmp);

@@ -11,6 +11,7 @@
 #include "SP/ButtonVec.h"
 #include "SP/cTerrainEditor.h"
 #include "eastl/string.h"
+unsigned int ColorRGBToU32(float const *);
 namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
@@ -27,7 +28,6 @@ typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
 extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...);             // 0x00b30d70
-s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
 u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
@@ -173,7 +173,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     rgb[0] = *(u32*)0x01485720;
     rgb[1] = 0;
     rgb[2] = 0;
-    u32 col = (u32)FUN_00458a40(rgb);
+    u32 col = (u32)ColorRGBToU32((const float *)rgb);
     buttons->SetItemTextColor(0x37e95bb, col);
   }
           }
@@ -247,7 +247,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563ce33, (const wchar_t*)0x01477d90);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      buttons->SetItemTextColor(0x37e95b9, FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95b9, ColorRGBToU32((const float *)rgb));
     } else {
       SP::cString cs(0xbeb528cb, 0x4d18ff4, (const wchar_t*)0x01477d70);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
@@ -259,7 +259,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563ce86, (const wchar_t*)0x01477d30);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      buttons->SetItemTextColor(0x37e95ba, FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95ba, ColorRGBToU32((const float *)rgb));
     } else {
       u8 c = FUN_00bd7f30_00bd7e20(city, 0);
       if (c == 0) {
@@ -277,7 +277,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       SP::cString cs(0xbeb528cb, 0x563cec2, (const wchar_t*)0x01477c40);
       FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bc, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      buttons->SetItemTextColor(0x37e95bc, FUN_00458a40(rgb));
+      buttons->SetItemTextColor(0x37e95bc, ColorRGBToU32((const float *)rgb));
     } else {
       s32 r = FUN_00bdb280(city, 0, best);
       if (r == 0) {
@@ -371,7 +371,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       float money = (float)FUN_00bef6d0(civ, 0);
       if (money < price) {
         u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-        buttons->SetItemTextColor(0x51b40a4, FUN_00458a40(rgb));
+        buttons->SetItemTextColor(0x51b40a4, ColorRGBToU32((const float *)rgb));
       }
       anySet = 0;
     }

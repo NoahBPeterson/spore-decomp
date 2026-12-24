@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "sse_helpers.h"
+float Fract(float, float *);
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
 };
@@ -88,14 +89,13 @@ struct Filler { void Fill(S6* out, float t, int a, int b, int id); };// 0x005157
 struct ItemVec {
     RC** mBegin; RC** mEnd;
 };
-float Frac(float v, float* whole);                                    // 0x004fa520 (cdecl)
 extern "C" Vec3f HSVtoRGB(Vec3f hsv) throw(...);                                            // 0x0052a030 (cdecl)
 extern "C" S6 g_default6;                                                 // 0x013f1c20
 extern "C" Vec3f g_palette[];                                             // 0x015df204
 static inline float WrapHue(float h)
 {
     float d;
-    return Frac(h / 360.0f, &d) * 360.0f;
+    return Fract(h / 360.0f, &d) * 360.0f;
 }
 static inline float Clamp01(float v)
 {
@@ -1108,7 +1108,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
         static __forceinline float WrapH(float h, float* pWhole = 0) {
             float p;
             unsigned z[8];
-            return Frac(h / 360.0f, pWhole ? pWhole : &p) * 360.0f;
+            return Fract(h / 360.0f, pWhole ? pWhole : &p) * 360.0f;
         }
     };
     unsigned u = a->flags;

@@ -422,6 +422,7 @@ template <class T> inline const T& MinRef(const T& a, const T& b) { return (b < 
 extern char g_vtbl_14085f0[]; extern char g_vtbl_13f1ab0[]; extern char g_vtbl_1408500[]; extern char g_vtbl_14084f0[];
 extern char g_vtbl_13ec458[]; extern char g_vtbl_14086e8[]; extern char g_vtbl_1408698[]; extern char g_vtbl_1408688[];
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f47410
 struct ISerObject {
     virtual void AddRef();                     // +0
     virtual void Release();                    // +4
@@ -1521,7 +1522,6 @@ template <class R, class A, class B> static inline R VCall2_0069f1d0(void* o, in
 #define VC1(R, A, o, s, a)       VCall1_0069f1d0<R, A>(o, s, a)
 #define VC2(R, A, B, o, s, a, b) VCall2_0069f1d0<R, A, B>(o, s, a, b)
 
-extern "C" void FUN_0093a780(void* io, void* p, int n, int f);
 
 struct SRef_0069f1d0 {   // intrusive ref: AddRef = vslot 0, Release = vslot 1
     void* p;
@@ -1567,7 +1567,7 @@ struct LoadSerializer_0069f1d0 {
 };
 static inline void ReadI32_0069f1d0(void* stream, void* dst)
 {
-    FUN_0093a780(VC0(void*, VC0(void*, stream, 8), 6), dst, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)(VC0(void*, VC0(void*, stream, 8), 6)), (int32_t *)dst, 1, 0);
 }
 
 // @ 0x0069f1d0
@@ -1819,8 +1819,6 @@ struct ObjectDatabase_0069fa60;
 struct Serializer_0069fa60 : SerializerBase_0069fa60, SerializerInterface_0069fa60 {
     int mData[23];
     Serializer_0069fa60(ObjectDatabase_0069fa60* owner);   // 0x0069f840
-    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 template <typename T> struct Ref_0069fa60 {
     T* mpObject;
@@ -1855,7 +1853,7 @@ struct ObjectDatabase_0069fa60 : DatabaseInterface_0069fa60, AtomicRefCounted_00
 ObjectDatabase_0069fa60::ObjectDatabase_0069fa60(SourceDatabase_0069fa60* database)
     : mfPercentageCompletion0To100(0.0f)
 {
-    mpCOMSerializer = new ("App") Serializer_0069fa60(this);
+    mpCOMSerializer = new ("App", 0, 0, 0, 0) Serializer_0069fa60(this);
     mpDatabase = database;
 }
 
@@ -2086,3 +2084,6 @@ int SerICOMSerializer::ReadSerializableObject(SerStream* s, ISerObject** out, ch
     }
     return 0;
 }
+
+// @ 0x0120d5a0 __unwindfunclet$??0ObjectDatabase_0069fa60@@QAE@PAUSourceDatabase_0069fa60@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0069fa60)

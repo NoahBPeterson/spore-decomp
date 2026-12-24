@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0098a910  21   FindWordStart (word-boundary scan backwards): complete; register allocation (this/found swapped)
 0098aa80  117  FindLineStart: complete; original keeps the redundant "*p == 0xd" re-check and reloads the char

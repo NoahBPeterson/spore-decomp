@@ -28,6 +28,8 @@ using EA::Swarm::cEffectParams;
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cPropertyList.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -680,7 +682,6 @@ struct EA_Stopwatch {
         }
     }
 };
-void* EA_GetMessagingServer();              // 0x00883860
 struct Msg2T {
     void* vptr;                             // +0x00
     long  mField04;                         // +0x04
@@ -719,7 +720,6 @@ virtual void v11();
 // ---- items of slice s007db1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl SporeAutomateAtExit();
 extern "C" int  __cdecl atexit(void (__cdecl*)(void));
-struct SPCStringDtor { void Dtor(); };       // 0x006b5240  (~SP::cString)
 void  __cdecl SP_VecDoInsert(void*, void*, int);  // 0x011e0744
 struct cPackInfoVec {
     void** mpBegin;     // +0
@@ -1743,7 +1743,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
         _InterlockedExchange(&msg.mField04, 0);
         msg.vptr = vtbl_MsgDerived;
         msg.mpText = (void*)text.c_str();
-        void* server = EA_GetMessagingServer();
+        void* server = EA::Messaging::GetServer();
         ((MsgPostFn)(*(void***)server)[5])(server, 0x11998ee, &msg, 0);
     }
     return totalMs;
@@ -1854,7 +1854,7 @@ bool cPackInfoVec::Clear()
     for (unsigned i = 0; i < (unsigned)(mpEnd - mpBegin); ++i) {
         char* p = (char*)mpBegin[i];
         if (p) {
-            ((SPCStringDtor*)(p + 0x24))->Dtor();
+            ((SP::cString*)(p + 0x24))->~cString();
             operator delete[](p);
         }
     }

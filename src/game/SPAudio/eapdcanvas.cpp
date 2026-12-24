@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
+#include "EA/Audio/Eapd/t_symbol.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outconnect; } } }
@@ -33,14 +34,7 @@ struct t_outconnect;
 struct t_glist;
 typedef t_class* t_pd;
 
-struct t_symbol {
-    uint32_t    mHash;  // +0x00
-    const char* mpName; // +0x04
-};
 
-inline bool operator==(const t_symbol& a, const t_symbol& b) {
-    return a.mHash == b.mHash;
-}
 
 struct t_methodentry {
     t_symbol me_name;

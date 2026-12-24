@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 
 // unnamed retail callees and globals (address in the comment)
 extern int  spSendGameClass;              // 0x0166eeec
@@ -13,7 +15,6 @@ extern int  spSendGameClass;              // 0x0166eeec
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool  __cdecl FUN_00a47f90(void* cls, void* fn) throw(...);                                // 0x00a47f90
 }
 }
 }
@@ -32,7 +33,7 @@ extern "C" bool SendGame_Register(void) throw(...)
     spSendGameClass = cls.i;
     bool ok = spSendGameClass != 0;
     ok &= 1;
-    bool r = EA::Audio::Eapd::FUN_00a47f90((void*)cls.i, (void*)sendgame_anything);
+    bool r = EA::Audio::Eapd::class_addanything((EA::Audio::Eapd::t_class *)((void*)cls.i), (void*)sendgame_anything);
     r &= ok;
     return r;
 }

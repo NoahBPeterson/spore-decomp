@@ -8,3 +8,4 @@ slices/s00b7ea80/s00b7ea80.cpp  ?BuildPitchedSurfaceOrientation@cPlanetModel@@QA
 slices/s00b7ea80/s00b7ea80.cpp  ?BuildSurfaceNormalOrientation@cPlanetModel@@QAEPAUQuat@@PAU2@PBUVec3@@1M@Z 0x00b7f320  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00b7ea80/s00b7ea80.cpp  ?FUN_f390@cPlanetModel@@QAEXH@Z                             0x00b7f390  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
 slices/s00b7ea80/s00b7ea80.cpp  ?UninitCopyFace28@port_00b7f780@@YA?AUFace28Iter@1@U21@00UFace28NotTrivialTag@1@@Z  00b7f780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00b7ea80/s00b7ea80.cpp  ?Sample@Model_s00b7_f060@@QAE?AUVec3_s00b7_f060@@ABU2@PAM@Z  00b7f060  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

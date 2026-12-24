@@ -457,17 +457,13 @@ struct Ptr10c_00c3f9b0 {
     void* p;
     Ptr10c_00c3f9b0() : p(0) { _ReadWriteBarrier(); }
 };
-struct Sub118_00c3f9b0 {
-    uint8_t mData[0x14];
-    Sub118_00c3f9b0(); // 0x006b5060
-};
 class cInteractableObject_00c3f9b0 : public cGameData_00c3f9b0, public cSpatialObject_00c3f9b0 {
 public:
     void* m108;
     Ptr10c_00c3f9b0 m10c;
     uint32_t m110;
     uint32_t m114;
-    Sub118_00c3f9b0 m118;
+    SP::cString m118;
     uint8_t m12c;
     uint8_t m12d;
 

@@ -33,3 +33,6 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_sum_pos@@YAXPAUFXTableBase@@@Z  00a62270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?CopySlots20@@YA?AUSlotIterator_00a6a400@@U1@00@Z  00a6a400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?EmitRanges@@YAXPBUIdRange@@_NPAHPAPAUIdEntry@@2@Z  00a6c7a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?insert@RefVec_s00a6_91c0@@QAEXPAPAURefObject_s00a6_91c0@@I0@Z  00a6a120  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?InsertAt@ListOwner0c@@QAEHHPAURefObject_s00a6_a2f0@@@Z  00a6ad00  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?InsertAt@ListOwner20@@QAEHHPAURefObject_s00a6_a2f0@@@Z  00a6ad80  /O2 /MD /Gy /TP /Isrc/game/include

@@ -24,6 +24,7 @@ extern "C" char g_157a1f8[];
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
+#include "SP/LoadSaveHelp.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
@@ -81,6 +82,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "Simulator/cSpatialObject.h"
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
 struct IStreamB;
 class cGameData_s00b2_5c30;
 struct FieldVec;
@@ -274,6 +277,7 @@ public:
     void   Dtor2c();                                       // 0xc36690
     bool   Write(void* stream);                            // 0xc366c0
     bool   Read(void* stream);                             // 0xc36740
+    bool   AddToProfile(struct ProfileParent* parent);     // 0xc368c0
 };
 class cGameObj64 {
 public:
@@ -350,7 +354,6 @@ struct C0EB0EA0 { void* Ctor(); };           // 0x00eb0ea0 cPlayerCityMusic ctor
 struct C0EAB410 { void* Ctor(uint32_t kind); }; // 0x00eab410 ctor
 struct C0C35320 { }; // 0x00c35320
 struct C0B7F1F0 { void* Build(); };          // 0x00b7f1f0 BuildSurfaceOrientation
-struct TagTarget { uint32_t Tag(void* obj, void* global, const wchar_t* name); }; // 0x00695b40
 struct FF367E0 {
     void Apply(void* obj);
 };
@@ -536,7 +539,6 @@ float  __cdecl GetPropFloat(void* src, u32 key, float def);
 u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
-extern "C" void   __cdecl CreateGameDataVector() throw(...);
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
 extern "C" void   __cdecl FUN_00b1e500() throw(...);
 struct GDVec {
@@ -591,7 +593,6 @@ struct CNotifyOwner {                                          // spatial notify
 struct CCastOwner {                                            // cGamePlant::Cast
     void* Cast(int type);
 };
-struct C3e510 { void* f(); };                                  // 0x00c3e510
 struct C3e700 { void f(); };                                   // 0x00c3e700
 struct C3e800 { void f(void* p); };                            // 0x00c3e800
 struct C3e8e0 { void f(int* p); };                             // 0x00c3e8e0
@@ -1032,7 +1033,7 @@ bool cGameBundle::IsState234()
 extern "C" bool FUN_00c35d90(void* self, void** obj) throw(...)
 {
     if (*obj)
-        ((TagTarget*)self)->Tag(*obj, &g_p15816b8, g_wcGameBundleContainer);
+        ((ProfileParent*)self)->AddChild((unsigned int)*obj, &g_p15816b8, g_wcGameBundleContainer);
     return true;
 }
 
@@ -1385,83 +1386,105 @@ bool FUN_00c36870(cGameObj64* a, void* b)
     return false;
 }
 
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+// ---- serializer profile tree: the hash_map<uint32_t, ProfileNode*> of every serialized object at 0x0152d69c
+extern wchar_t gEmptyString16[];                          // 0x01667bac
+struct ProfileString {                                    // eastl::wstring
+    wchar_t* mpBegin;                                     // +0x00
+    wchar_t* mpEnd;                                       // +0x04
+    wchar_t* mpCapacity;                                  // +0x08
+    eastl::allocator mAllocator;                          // +0x0c
+    ProfileString() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = gEmptyString16 + 1; }
+    ProfileString(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
+    ~ProfileString()
+    {
+        if ((int)(((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    ProfileString& operator=(const ProfileString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void RangeInitialize(const wchar_t* text);                              // 0x00579a90
+    ProfileString& assign(const wchar_t* first, const wchar_t* last);       // 0x00423650
+    ProfileString& sprintf(const wchar_t* format, ...);                     // 0x0041e050
+};
+ProfileString operator+(const ProfileString& a, const ProfileString& b);    // 0x00688f00
+struct ProfileParentVec {
+    ProfileParent** mpBegin;
+    ProfileParent** mpEnd;
+    ProfileParent** mpCapacity;
+    // noalias: the call changes no local but the element it is given, so cl keeps the node in a register (codegen.md 20.6)
+    __declspec(noalias) void DoInsertValue(ProfileParent** position, ProfileParent* const& value);   // 0x00690b80
+    void push_back(ProfileParent* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ProfileParent*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ProfileNode : ProfileParent {
+    uint32_t         mReserved10[2];                      // +0x10
+    ProfileParentVec mParents;                            // +0x18
+    uint32_t         mReserved24[2];                      // +0x24
+    ProfileString    mName;                               // +0x2c
+    uint32_t         mReserved3c[14];                     // +0x3c
+    ProfileNode(const void* object);                      // 0x00694e60
+};
+struct ProfileMapPair {
+    uint32_t first;
+    ProfileNode* second;
+};
+struct ProfileMapIterator {
+    ProfileMapPair*  mpNode;
+    ProfileMapPair** mpBucket;
+    ProfileMapIterator() {}
+    ProfileMapIterator(ProfileMapPair* node, ProfileMapPair** bucket) : mpNode(node), mpBucket(bucket) {}
+    bool operator==(const ProfileMapIterator& x) const { return mpNode == x.mpNode; }
+};
+struct ProfileMap {
+    uint32_t         mReserved00;
+    ProfileMapPair** mpBucketArray;                       // +0x04
+    uint32_t         mnBucketCount;                       // +0x08
+    ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __declspec(noalias) ProfileMapIterator find(const uint32_t& key);   // 0x00645ed0
+};
+extern ProfileMap gProfileNodes;                          // 0x0152d69c
+extern "C" uint32_t g_smDataSerializerList_cGameData[];             // 0x01567e48
+
+struct ProfileTreeNode : ProfileParent {
+    void PushChild(ProfileNode* const& node)
+    {
+        ((ProfileParentVec&)mChildren).push_back(reinterpret_cast<ProfileParent* const&>(node));
+    }
+    // The node of an object as a child of this one, created and named on first use.
+    __forceinline void AddNode(const void* object, const wchar_t* typeName)
+    {
+        ProfileMapIterator it = gProfileNodes.find((uint32_t)object);
+        if (it == gProfileNodes.end()) {
+            ProfileNode* node = new ("Simulator", 0, 0, 0, 0) ProfileNode(object);
+            ProfileString suffix;
+            suffix.sprintf(L" @ 0x%08x", object);
+            node->mName = ProfileString(typeName) + suffix;
+            node->mParents.push_back(this);
+            PushChild(node);
+        } else {
+            PushChild(it.mpNode->second);
+            it.mpNode->second->mParents.push_back(this);
+        }
+    }
+};
+
 // @ 0x00c368c0
-u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
+bool cGameBundleGroundContainer::AddToProfile(ProfileParent* parent)
 {
-  (void)dummy;
-  u32 key = (u32)self;
-  EAIter it = ((EAHash*)0x0152d69c)->find(key);
-  if (it.p0 == g_pBucketArr[g_nBuckets]) {
-    GroundContainer* gc;
-    Big2* raw = (Big2*)operator new[](0x74, "Simulator", 0, 0, 0, 0);
-    if (raw == 0) gc = 0;
-    else gc = (GroundContainer*)raw->init(self);
-
-    WStr fmt;
-    fmt.mBegin = (u32*)0x01667bac;
-    fmt.mEnd = (u32*)0x01667bac;
-    fmt.mCap = (u32*)0x01667bae;
-    WStrFormat(&fmt, L" @ 0x%08x", self);
-
-    WStr name;
-    name.mBegin = 0;
-    name.mEnd = 0;
-    name.mCap = 0;
-    ((cWString*)&name)->RangeInitialize(L"cGameBundleGroundContainer");
-
-    WStr path;
-    path.mBegin = 0;
-    path.mEnd = 0;
-    path.mCap = 0;
-    WStr* picked = PathPick(&path, &name, &fmt);
-    if (picked != &gc->name) {
-      ((eastl::basic_string<wchar_t, eastl::allocator>*)&gc->name)->assign((wchar_t const*)picked->mBegin, (wchar_t const*)picked->mEnd);
-    }
-    if ((((u32)path.mEnd - (u32)path.mBegin) & ~1u) > 2 && path.mBegin)
-      operator delete[](path.mBegin);
-    if ((((u32)name.mEnd - (u32)name.mBegin) & ~1u) > 2 && name.mBegin)
-      operator delete[](name.mBegin);
-
-    u32 v = (u32)param;
-    if (gc->list.mEnd < gc->list.mCap) {
-      *gc->list.mEnd = v;
-      gc->list.mEnd++;
-    } else {
-      WaitingList1_Insert(gc->list.mEnd, &v);
-    }
-
-    u32 w = (u32)gc;
-    if (param->vec.mEnd < param->vec.mCap) {
-      *param->vec.mEnd = w;
-      param->vec.mEnd++;
-    } else {
-      WaitingList1_Insert(param->vec.mEnd, &w);
-    }
-
-    if ((((u32)fmt.mEnd - (u32)fmt.mBegin) & ~1u) > 2 && fmt.mBegin)
-      operator delete[](fmt.mBegin);
-  } else {
-    u32* slot = (u32*)it.p0 + 1;
-    u32 a = *slot;
-    u32 v = (u32)a;
-    if (param->vec.mEnd < param->vec.mCap) {
-      *param->vec.mEnd = v;
-      param->vec.mEnd++;
-    } else {
-      WaitingList1_Insert(param->vec.mEnd, &v);
-    }
-    GroundContainer* gc = (GroundContainer*)a;
-    u32 w = (u32)param;
-    if (gc->list.mEnd < gc->list.mCap) {
-      *gc->list.mEnd = w;
-      gc->list.mEnd++;
-    } else {
-      WaitingList1_Insert(gc->list.mEnd, &w);
-    }
-  }
-  FUN_00695b40(self, (void*)0x01567e48, L"cGameData");
-  FUN_00695b40(&self->loco, (void*)0x015816b8, L"cGameBundleContainer");
-  return 1;
+    ((ProfileTreeNode*)parent)->AddNode(this, L"cGameBundleGroundContainer");
+    parent->AddChild((uint32_t)this, g_smDataSerializerList_cGameData, L"cGameData");
+    parent->AddChild((uint32_t)mSpatial, (unsigned int*)&g_p15816b8, L"cGameBundleContainer");
+    return true;
 }
 
 // @ 0x00c36ae0
@@ -1622,42 +1645,68 @@ int cGameData::WriteAsText(void* pData)
     return n;
 }
 
+// Simulator::cGamePlant: the bases as far as the constructor sees them.
+struct PlantVirtual { virtual void Slot00(); };
+struct PlantVirtual4 { virtual void Slot00(); };
+struct PlantVirtual108 { virtual void Slot00(); };
+struct PlantGameData : PlantVirtual, PlantVirtual4 {      // SP::cGameData
+    uint8_t mPad08[0x2c];
+    PlantGameData();                                      // 0x00b18660
+};
+struct PlantSpatial {
+    virtual void Slot00();
+    uint8_t mPad04[0x50];
+    int     mMaterialType;                                // +0x54
+    uint8_t mPad58[0x17];
+    bool    mbFlag6f;                                     // +0x6f
+    uint8_t mPad70;
+    bool    mbFlag71;                                     // +0x71
+    uint8_t mPad72[0x62];
+};
+struct PlantLocomotive : PlantSpatial, PlantVirtual108 {  // SP::cLocomotiveObject
+    uint8_t mPadd8[0x3f8];
+    PlantLocomotive();                                    // 0x00c43860
+};
+struct PlantInteractionTarget {                           // SP::cInteractionTarget
+    virtual void Slot00();
+    uint8_t mPad04[0x18];
+    PlantInteractionTarget();                             // 0x00ac03d0
+};
+struct PlantCombatant {                                   // SP::cCombatant
+    virtual void Slot00();
+    uint8_t mPad04[0xc4];
+    PlantCombatant();                                     // 0x00bfd4e0
+};
+struct PlantInteractions {
+    virtual void Slot00();
+    uint8_t mPad04[0x64];
+    PlantInteractions();                                  // 0x00abfe50
+};
+struct PlantColor { float r, g, b; };
+extern PlantColor g_168e5b0;                              // 0x0168e5b0
+struct PlantLinks { int mField00, mField04, mField08; PlantLinks() : mField00(0), mField04(0), mField08(0) {} };
+struct PlantCreatureRef { void* mpObject; PlantCreatureRef() : mpObject(0) {} };
+struct GamePlantObject : PlantGameData, PlantLocomotive, PlantInteractionTarget, PlantCombatant, PlantInteractions {
+    PlantLinks mLinks;
+    PlantColor mColor;               // +0x65c
+    int        mField668;
+    float      mField66c;
+    PlantCreatureRef mpAnimatedCreature;   // +0x670
+    float      mField674;
+    float      mField678;
+    GamePlantObject();
+    virtual void Slot00();
+};
+
 // @ 0x00c3e510
-void* C3e510::f()
+GamePlantObject::GamePlantObject()
+    : mColor(g_168e5b0), mField668(0), mField66c(1.0f)
 {
-    char* self = (char*)this;
-    FUN_00b18660(self);
-    char* p34 = self + 0x34;
-    FUN_00c43860(p34);
-    char* p504 = self + 0x504;
-    FUN_00ac03d0(p504);
-    char* p520 = self + 0x520;
-    Combatant_ctor(p520);
-    FUN_00abfe50(self + 0x5e8);
-
-    *(int*)(self) = 0x146c308;
-    *(int*)(self + 4) = 0x146c2f4;
-    *(int*)(p34) = 0x146c1f8;
-    *(int*)(self + 0x108) = 0x146c1ec;
-    *(int*)(p504) = 0x146c1d0;
-    *(int*)(p520) = 0x146c168;
-    *(int*)(self + 0x5e8) = 0x146c100;
-
-    *(int*)(self + 0x650) = 0;
-    *(int*)(self + 0x654) = 0;
-    *(int*)(self + 0x658) = 0;
-    *(int*)(self + 0x65c) = *(int*)0x168e5b0;
-    *(int*)(self + 0x660) = *(int*)0x168e5b4;
-    *(int*)(self + 0x668) = 0;
-    *(int*)(self + 0x664) = *(int*)0x168e5b8;
-    *(float*)(self + 0x66c) = gF_1485720;
-    *(int*)(self + 0x670) = 0;
-    *(uint8_t*)(self + 0xa3) = 0;
-    *(float*)(self + 0x674) = gF_13eb1bc;
-    *(float*)(self + 0x678) = gF_1485720;
-    *(int*)(self + 0x88) = 2;
-    *(uint8_t*)(self + 0xa5) = 1;
-    return self;
+    mbFlag6f = false;
+    mField674 = -1.0f;
+    mField678 = 1.0f;
+    mMaterialType = 2;
+    mbFlag71 = true;
 }
 
 // @ 0x00c3e700

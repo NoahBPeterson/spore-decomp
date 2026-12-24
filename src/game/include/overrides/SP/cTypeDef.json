@@ -1,0 +1,12 @@
+{
+  "SP::cTypeDef": {
+    "retype": [
+      {
+        "name": "name",
+        "type": "ptr:prim:const char",
+        "size": 4,
+        "evidence": "The retail constructor 0x00e4a7d0 stores its const char* name argument at +0; the static Cell registrations pass names from the constant string pool. Preserve that qualification in the descriptor."
+      }
+    ]
+  }
+}

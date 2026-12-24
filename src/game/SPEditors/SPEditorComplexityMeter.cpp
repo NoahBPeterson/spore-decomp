@@ -18,6 +18,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+#include "SP/EditorBaseHelpers.h"
 class IRef;
 struct Variant_s0082_8c30;
 struct cSPVerbIconRollover_s0060_4890 {  // defined in SPEditors/SPVerbIconRollover.cpp
@@ -46,7 +47,7 @@ public:
     cString_s005a_6e60(uint32_t a, uint32_t b, const wchar_t* text);  // @ 0x006b5770
     ~cString_s005a_6e60();
     const wchar_t* GetText();                              // @ 0x006b55c0
-    char pad[0x14];
+    uint32_t pad[5];
 };
 }
 namespace SP {
@@ -434,49 +435,82 @@ cUIThing::cUIThing(void* arg)
     Helper(0x13, 9, arg, 0x10, 1);
 }
 
+static __forceinline void* LoadPointer_5a74d0(void* const& member) { return member ? member : (void*)0; }
+struct RolloverReset_5a74d0 { void Reset(); };   // 0x00605300
+
+extern const wchar_t g_13ec468[];   // 0x013ec468  L""
+void __cdecl FUN_operator_delete_5a74d0(void*);   // 0x00f47380
+struct WStrVal_5a74d0 : public cWString {
+    WStrVal_5a74d0(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
+    ~WStrVal_5a74d0() { if ((int)((((char*)mpCapacity) - ((char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin) FUN_operator_delete_5a74d0(mpBegin); }
+};
+struct Var_5a74d0 {
+    uint32_t mData[4]; unsigned char mFlags;
+    void Destruct(bool a);                        // 0x0093db80
+    void Set(const cWString& text);            // 0x005a74a0 (cUIThing::cUIThing)
+};
+struct PropVal_5a74d0 : public Var_5a74d0 {
+    PropVal_5a74d0(const cWString& text);      // 0x005a74a0
+    void Clear() { if (mFlags & 4) Destruct(false); }
+};
+struct Pt_5a74d0 { float x, y; Pt_5a74d0() {} Pt_5a74d0(float ax, float ay) : x(ax), y(ay) {} Pt_5a74d0(const Pt_5a74d0& p) : x(p.x), y(p.y) {} };
+struct Rc_5a74d0 {
+    float left, top, right, bottom;
+    float GetWidth() const { return right - left; }
+    float GetHeight() const { return bottom - top; }
+    Pt_5a74d0 GetCenter() const { return Pt_5a74d0((right + left) * 0.5f, (bottom + top) * 0.5f); }
+};
+struct RcCopy_5a74d0 : public Rc_5a74d0 { RcCopy_5a74d0(const Rc_5a74d0& r) { left = r.left; top = r.top; right = r.right; bottom = r.bottom; } };
+typedef const Rc_5a74d0* (__thiscall* GetAreaFn_5a74d0)(void*);
+typedef Pt_5a74d0* (__thiscall* ToGlobalFn_5a74d0)(void*, Pt_5a74d0*, Pt_5a74d0);
+typedef void* (__thiscall* Fn0P_5a74d0)(void*);
+
 // @ 0x005a74d0
 bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unused, int* evt)
 {
     if (evt[2] == 10 && evt[3] == 1) {
-        if (evt[6] != (int)(size_t)f18) {
-            if (f40 != 0)
-                TrayHide(f40);
-        } else if (f40 != 0) {
-            SP::cString_s005a_6e60 keyA(0x7153bbb1, 0x5f110b3, 0);
-            SP::cString_s005a_6e60 keyB(0x7153bbb1, 0x5f110b4, 0);
+        if ((void*)evt[6] == LoadPointer_5a74d0((void*&)f18)) {
+            const bool hasRollover = LoadPointer_5a74d0((void*&)f40) != 0;
+            if (hasRollover) {
+                SP::cString_s005a_6e60 name(0x7153bbb1, 0x5f110b3, 0);
+                SP::cString_s005a_6e60 desc(0x7153bbb1, 0x5f110b4, 0);
+                WStrVal_5a74d0 label(g_13ec468);
+                WStrVal_5a74d0 nameText(name.GetText());
+                WStrVal_5a74d0 descText(desc.GetText());
 
-            cUIThing v1((void*)keyA.GetText());
-            cUIThing v2((void*)keyB.GetText());
-            cUIThing v3((void*)keyA.GetText());
-            ((cEntryMap*)f40)->Set(0x331cc0e, (Variant_s0082_8c30 const*)&v1, 1, 0);
-            ((cEntryMap*)f40)->Set(0x4d97708, (Variant_s0082_8c30 const*)&v2, 1, 0);
-            ((cEntryMap*)f40)->Set(0x331cc0f, (Variant_s0082_8c30 const*)&v3, 1, 0);
+                PropVal_5a74d0 property0(nameText);
+                ((cEntryMap*)LoadPointer_5a74d0((void*&)f40))->Set(0x331cc0e, (Variant_s0082_8c30 const*)&property0, 1, 0);
+                property0.Clear();
+                PropVal_5a74d0 property1(label);
+                ((cEntryMap*)LoadPointer_5a74d0((void*&)f40))->Set(0x4d97708, (Variant_s0082_8c30 const*)&property1, 1, 0);
+                property1.Clear();
+                PropVal_5a74d0 property2(descText);
+                ((cEntryMap*)LoadPointer_5a74d0((void*&)f40))->Set(0x331cc0f, (Variant_s0082_8c30 const*)&property2, 1, 0);
+                property2.Clear();
+                ((cSPVerbIconRollover_s0060_4890*)LoadPointer_5a74d0((void*&)f40))->SetVisibility(0x4d97710, 0);
+                f40->Show();
+                ((cSPVerbIconRollover_s0060_4890*)LoadPointer_5a74d0((void*&)f40))->Layout();
 
-            ((cSPVerbIconRollover_s0060_4890*)f40)->SetVisibility(0x4d97710, 0);
-            f40->Show();
-            ((cSPVerbIconRollover_s0060_4890*)f40)->Layout();
+                const Rc_5a74d0* area = ((GetAreaFn_5a74d0)(*(void***)f18)[0x38 / 4])(f18);
+                void* parent = ((Fn0P_5a74d0)(*(void***)f18)[0x10 / 4])(f18);
+                Pt_5a74d0 position;
+                ((ToGlobalFn_5a74d0)(*(void***)parent)[0xc0 / 4])(parent, &position, area->GetCenter());
 
-            const float* posRect = f18->GetRect38();
-            IWindow_s005a_6e60* region = (IWindow_s005a_6e60*)f18->GetChild();
-            float corner[2];
-            corner[0] = (posRect[2] + posRect[0]) * 0.5f;
-            corner[1] = (posRect[3] + posRect[1]) * 0.5f;
-            region->SetCorner(corner, corner[0], corner[1]);
+                void* manager = (void*)SP::WindowManager();
+                void* mainWindow = ((Fn0P_5a74d0)(*(void***)manager)[4 / 4])(manager);
+                const RcCopy_5a74d0 screen = *((GetAreaFn_5a74d0)(*(void***)mainWindow)[0x34 / 4])(mainWindow);
+                const float margin = screen.GetWidth() * 0.025f;
+                float offsetX = margin;
+                const float offsetY = screen.GetHeight() * 0.033333335f;
 
-            IWindow_s005a_6e60* wm = (IWindow_s005a_6e60*)SP::WindowManager();
-            wm = (IWindow_s005a_6e60*)wm->GetChild();
-            const float* scr = wm->GetRect34();
-            float dx = (scr[2] - scr[0]) * 0.025f;
-            float dy = (scr[3] - scr[1]) * 0.033333335f;
-
-            IWindow_s005a_6e60* root = (IWindow_s005a_6e60*)((cSPUIPropertyLayout*)f40)->GetRootWindow();
-            if (root != 0) {
-                const float* rr = root->GetRect38();
-                dx = -(rr[2] - rr[0]) - dx;
+                void* root = ((cSPUIPropertyLayout*)f40)->GetRootWindow();
+                if (root)
+                    offsetX = -((GetAreaFn_5a74d0)(*(void***)root)[0x38 / 4])(root)->GetWidth() - margin;
+                f40->UpdateCurve();
+                ((cSPUIPropertyLayout*)f40)->SetPositionAndOffset(position.x, position.y, offsetX, offsetY);
             }
-            f40->UpdateCurve();
-            ((cSPUIPropertyLayout*)f40)->SetPositionAndOffset(0.0f, 0.0f, dx, dy);
-        }
+        } else if (f40)
+            ((RolloverReset_5a74d0*)f40)->Reset();
     }
     return false;
 }

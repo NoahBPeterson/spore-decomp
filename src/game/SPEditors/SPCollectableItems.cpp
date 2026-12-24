@@ -19,9 +19,11 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/PropertyHelpers.h"
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 using EA::AutoRefCount;
 typedef EA::Variant Variant_t;
-int FUN_00921340(unsigned int);  // 0x00921340
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00598340 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -241,7 +243,6 @@ struct RowKeyLoc : RowKey { int pad; };
 struct ItemIDLoc : ItemID { int pad; };
 struct RowNode;
 RowNode* RBTreeIncrement(RowNode* p);                                          // 0x00921580
-RowNode* RBTreeDecrement(const RowNode* p);                                    // 0x009215c0
 extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int side);  // 0x009216a0 (eastl::RBTreeInsert, C linkage)
 struct FixedVec4 {
     ItemID* mpBegin;                                                            // +0
@@ -1722,7 +1723,7 @@ void RowMap::DoInsertUnique(void* out, const RowValue* v, TrueType tag)
     if ((uintptr_t)this & 0x100) y = j; else y = j;
     if (comp) {
         if (j != mAnchor.mpNodeLeft) {
-            j = RBTreeDecrement(j);
+            j = (RowNode *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)j));
         } else {
             int side;
             if (j == (RowNode*)&mAnchor || k < *(const uint64_t*)&j->mValue.first) {
@@ -1763,7 +1764,7 @@ CatMap::CatMap(const Empty& a, const Empty& b)
         pool.mpEnd = pBuf + 0x720;
         pool.mnNodeSize = 0xe4;
         pool.mpOwner = (char*)this + 0x34;
-        int u = FUN_00921340(9);
+        int u = FixedHash::GetPrevBucketCount(9);
         FUN_00594760(u, a, Empty1_00598470(), Empty2_00598470(), b, Empty3_00598470(), pool);
     }
     rehash_policy_00598470(RehashPolicyInit_00598470(10000.0f));

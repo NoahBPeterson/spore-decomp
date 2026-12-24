@@ -2,6 +2,9 @@
 // Object file: UTFSpore_Win32/t1.obj.
 
 #include "game/types.h"
+namespace s008cef90 { struct Rec; }
+namespace s008cef90 { void FF_SortMapRecords(s008cef90::Rec *, int); }
+int util_FixDiv(unsigned int, unsigned int);
 struct TsiHashClass;
 void Delete_hashClass(TsiHashClass*);  // 0x008d1cb0
 void tsi_Error(int, int);  // 0x008d10c0
@@ -12,7 +15,6 @@ void glyph_AddPoint(GlyphClass*, int, int, unsigned char);  // 0x008b0320
 struct GlyphClass;
 void glyph_StartLine(GlyphClass*, int, int);  // 0x008b0440
 int util_FixMul(int, int);  // 0x008d1590
-int util_FixDiv(int, int);  // 0x008d16d0
 struct GlyphClass;
 struct GlyphClass;
 
@@ -39,9 +41,8 @@ void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d126
 void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 void  tsi_Error(void*, int);                                        // 0x008d10c0
-extern "C" void  FF_SortMapRecords(void* pairs, int n) throw(...);                         // 0x008cfac0
 
-extern "C" void  put_hashClass(T1CharStrings* table, uint32 name, uint16 code, uint16 length) throw(...); // 0x008d1c50
+extern "C" void  put_hashClass(T1CharStrings* table, uint32 key, uint16 value, const char* str) throw(...); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
 int16 ReadInt16(void*);                                             // 0x008cc190
@@ -112,7 +113,7 @@ struct T1CharStrings {
 };
 
 struct T1HashEntry {
-    int32  mReserved00;          // +0x00
+    const char* name;            // +0x00
     int16  code;                 // +0x04
     int16  value;                // +0x06
 };
@@ -140,8 +141,8 @@ struct T1Class {
     uint8*  encoding;            // +0x02c
     int16   numGlyphs;           // +0x030
     int16   mReserved32;         // +0x032
-    int16*  glyphMap;            // +0x034
-    int16*  adobeCodes;          // +0x038
+    uint16* glyphMap;            // +0x034
+    uint16* adobeCodes;          // +0x038
     uint32* charStringOffsets;   // +0x03c
     int16   numSubrs;            // +0x040
     int16   mReserved42;         // +0x042
@@ -151,20 +152,32 @@ struct T1Class {
     int32   stack[0x20];         // +0x04c
     int32   numMasters;          // +0x0cc
     int32   mReservedD0;         // +0x0d0
-    int32   mReservedD4;         // +0x0d4
-    int32   weights[16];         // +0x0d8
-    int32   blueValues[14];      // +0x118
-    int32   mReserved150[3];     // +0x150
+    int32   weightVector[16];    // +0x0d4
+    int32   blueValues[14];      // +0x114
+    int32   numBlueValues;       // +0x14c
+    int32   blueFuzz;            // +0x150
+    int32   blueShift;           // +0x154
+    int32   blueScale;           // +0x158
     int32   stemSnapH[12];       // +0x15c
-    int32   mReserved18c;        // +0x18c
+    int32   numStemSnapH;        // +0x18c
     int32   stemSnapV[12];       // +0x190
-    int32   mReserved1c0[3];     // +0x1c0
+    int32   numStemSnapV;        // +0x1c0
+    int32   stdHW;               // +0x1c4
+    int32   stdVW;               // +0x1c8
     GlyphClass* glyph;           // +0x1cc
     int32   sbx;                 // +0x1d0
     int32   sby;                 // +0x1d4
     int32   wx;                  // +0x1d8
     int32   wy;                  // +0x1dc
-    int32   mReserved1e0[9];     // +0x1e0
+    int32   upem;                // +0x1e0
+    int32   m1e4;                // +0x1e4
+    int32   ascent;              // +0x1e8
+    int32   descent;             // +0x1ec
+    int32   lineGap;             // +0x1f0
+    int32   advanceWidthMax;     // +0x1f4
+    int32   italicAngle;         // +0x1f8
+    int32   underlinePosition;   // +0x1fc
+    int32   underlineThickness;  // +0x200
     int32   m204;                // +0x204
     int32   m208;                // +0x208
     int32   m20c;                // +0x20c
@@ -279,6 +292,7 @@ struct CFFClass {
 };
 
 static uint8* FindString(uint8* hay, const char* needle, int n, int start); // 0x008b9390
+extern "C" { static __declspec(noinline) int tsi_T1GetArray(T1Class* t, const char* name, int maxcount, int* out); } // 0x008b83d0
 
 static __forceinline uint8 ts_readByte(TsiStream* s)
 {
@@ -323,9 +337,9 @@ static __forceinline uint8 ts_readInt8(TsiStream* s)
     return (uint8)v;
 }
 
-static int ATOI(const uint8* p);                                    // 0x008b6a20
+static int16 ATOI(const uint8* p);                                    // 0x008b6a20
 
-static int ATOI(const uint8* p)
+static int16 ATOI(const uint8* p)
 {
     uint16 v = 0;
     uint8 sign;
@@ -342,10 +356,7 @@ static int ATOI(const uint8* p)
         v = (uint16)(v * 10 + c - '0');
         c = *++p;
     }
-    int r = (int16)v;
-    if (sign == '-')
-        r = -r;
-    return r;
+    return sign == '-' ? -(int16)v : (int16)v;
 }
 
 static inline unsigned HexDigitValue(uint8 c, unsigned dflt)
@@ -467,7 +478,7 @@ extern "C" void FlipContourDirection(GlyphClass* d)
 }
 
 // @ 0x008b6a20
-static int16 ATOI_s008b6a20(const uint8* p)
+static __declspec(noinline) int16 ATOI_s008b6a20(const uint8* p)
 {
     uint16 v = 0;
     uint8 c;
@@ -497,59 +508,36 @@ static int16 ATOI_s008b6a20(const uint8* p)
 // @ 0x008b6a70
 static __declspec(noinline) int ATOFixed_s008b6a70(const uint8* p, int exponent)
 {
-    int ipart = 0;
-    uint8 c;
-    for (;;) {
-        c = *p;
-        if (c >= '0' && c <= '9')
-            break;
-        if (c == '-')
-            break;
-        if (c == '.')
-            break;
-        ++p;
-    }
-    if (c == '-')
-        ++p;
-    uint8 d = *p;
-    while (d >= '0' && d <= '9') {
-        ipart = (d - '0') + ipart * 10;
-        d = *++p;
-    }
-    int result = ipart << 16;
+    uint8 sign;
+    int v = 0;
+    while (!((sign = *p) >= '0' && sign <= '9') && sign != '-' && sign != '.')
+        p++;
+    if (sign == '-')
+        p++;
+    for (; *p >= '0' && *p <= '9'; p++)
+        v = v * 10 + *p - '0';
+    int result = v << 16;
     if (*p == '.') {
-        int frac = 0;
-        int scale = 1;
-        uint8 f = p[1];
-        ++p;
-        while (f >= '0' && f <= '9') {
-            if (scale < 100000000) {
-                scale *= 10;
-                frac = (f - '0') + frac * 10;
+        int num = 0, den = 1;
+        for (p++; *p >= '0' && *p <= '9'; p++) {
+            if (den < 100000000) {
+                den *= 10;
+                num = num * 10 + *p - '0';
             }
-            f = p[1];
-            ++p;
         }
         int e;
         if (*p == 'E' || *p == 'e')
-            e = ATOI(p + 1);
+            e = ATOI_s008b6a20(p + 1);
         else
             e = 0;
         e += exponent;
-        for (; e > 0; --e)
-            frac *= 10;
-        if (e < 0) {
-            e = -e;
-            do {
-                scale *= 10;
-                --e;
-            } while (e != 0);
-        }
-        result += util_FixDiv(frac, scale);
+        for (; e > 0; e--)
+            num *= 10;
+        for (; e < 0; e++)
+            den *= 10;
+        result += util_FixDiv(num, den);
     }
-    if (c == '-')
-        result = -result;
-    return result;
+    return sign == '-' ? -result : result;
 }
 
 // @ 0x008b6bb0
@@ -757,7 +745,7 @@ extern "C" uint16 T1CodeOfName(T1Blob* t, const char* name)
 extern "C" int tsi_T1GetGlyphIndexFromAdobeCode(T1Class* t, int16 code)
 {
     int n = t->numGlyphs;
-    int16* codes = t->adobeCodes;
+    int16* codes = reinterpret_cast<int16*>(t->adobeCodes);
     int i = 0;
     if (n > 0) {
         do {
@@ -1123,7 +1111,7 @@ void Type1BuildChar(T1Class* t, uint8* data, int len, int depth, T1Outline* out,
                     int* src = &t->stack[n + sp2];
                     for (int k = n; k > 0; k--) {
                         int acc = t->stack[t->sp];
-                        int* w = t->weights;
+                        int* w = &t->weightVector[1];
                         for (int i = 1; i < t->numMasters; i++) {
                             acc += util_FixMul(*src, *w);
                             src++;
@@ -1210,7 +1198,7 @@ void Type1BuildChar(T1Class* t, uint8* data, int len, int depth, T1Outline* out,
 // @ 0x008b81a0
 extern "C" uint16 tsi_T1CodeToGlyphIndex(T1Class* t, int16 code)
 {
-    int16* codes = t->glyphMap;
+    int16* codes = reinterpret_cast<int16*>(t->glyphMap);
     int n = t->numGlyphs;
     int i;
     for (i = 0; i < n; ++i) {
@@ -1284,7 +1272,7 @@ __declspec(noinline) void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* 
             ++i;
         } while (i < c);
     }
-    int16 em = static_cast<int16>(t->mReserved1e0[0]);
+    int16 em = static_cast<int16>(t->upem);
     yPts[c + 2] = static_cast<int16>(maxY + em / 10);
     xPts[c + 2] = static_cast<int16>(mid);
     yPts[c + 3] = static_cast<int16>(yPts[c + 2] - em);
@@ -1296,63 +1284,29 @@ __declspec(noinline) void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* 
 }
 
 // @ 0x008b83d0
-extern "C" int tsi_T1GetArray(T1Class* t, const char* name, int maxcount, int* out)
+int tsi_T1GetArray(T1Class* t, const char* name, int maxcount, int* out)
 {
-    char* s = tsi_T1Find(t, name, t->off, t->limit);
-    if (s == 0)
-        return 0;
-    int i = 0;
-    while (*s != '[' && i < 0x20) {
-        ++s;
-        ++i;
+    int i, n = 0;
+    char* s = tsi_T1Find(t, name, 0, t->limit);
+    if (s != 0) {
+        for (i = 0; *s != '[' && i < 0x20; i++)
+            s++;
+        s++;
+        for (n = 0; n < maxcount;) {
+            for (; *s == ' ' && i < 0x200; i++)
+                s++;
+            if (*s == ']')
+                break;
+            out[n++] = ATOI(reinterpret_cast<const uint8*>(s));
+            while (*s != ' ' && i < 0x200) {
+                i++;
+                if (*s == ']')
+                    break;
+                s++;
+            }
+        }
     }
-    ++s;
-    int n = 0;
-    if (maxcount < 1)
-        return 0;
-    char c = *s;
-    for (;;) {
-        while (c == ' ' && i < 0x200) {
-            ++s;
-            ++i;
-            c = *s;
-        }
-        if (*s == ']')
-            return n;
-        char* q = s;
-        uint16 v = 0;
-        char d = *q;
-        while (d < '0' || d > '9') {
-            if (d == '-')
-                break;
-            ++q;
-            d = *q;
-        }
-        if (d == '-')
-            ++q;
-        char e = *q;
-        while (e >= '0' && e <= '9') {
-            v = (uint16)(v * 10 + e - '0');
-            e = *++q;
-        }
-        int16 val = (int16)v;
-        if (d == '-')
-            val = (int16)-val;
-        out[n] = val;
-        ++n;
-        c = *s;
-        for (;;) {
-            if (c == ' ' || i >= 0x200)
-                break;
-            ++i;
-            if (c == ']')
-                break;
-            c = s[1];
-            ++s;
-        }
-        if (n >= maxcount)
-            return n;
-    }
+    return n;
 }
 
 // @ 0x008b84d0
@@ -1369,7 +1323,7 @@ extern "C" int tsi_T1GetArray_2(T1Class* t, const char* name, int maxcount, int*
                 s++;
             if (*s == '}' || *s == ']')
                 break;
-            out[n++] = (int16)ATOI(reinterpret_cast<const uint8*>(s));
+            out[n++] = ATOI(reinterpret_cast<const uint8*>(s));
             while (*s != ' ' && i < 0x200) {
                 i++;
                 if (*s == ']' || *s == '}')
@@ -1395,7 +1349,7 @@ extern "C" int tsi_T1GetFixedArray(T1Class* t, const char* name, int maxcount, i
                 s++;
             if (*s == ']')
                 break;
-            out[n++] = ATOFixed(reinterpret_cast<const uint8*>(s), 0);
+            out[n++] = ATOFixed_s008b6a70(reinterpret_cast<const uint8*>(s), 0);
             for (; *s != ' ' && i < 0x200; i++)
                 s++;
         }
@@ -1404,7 +1358,8 @@ extern "C" int tsi_T1GetFixedArray(T1Class* t, const char* name, int maxcount, i
 }
 
 // @ 0x008b8680
-extern "C" void GetT1FontMatrix(T1Class* t)
+extern "C" { static __declspec(noinline) void GetT1FontMatrix(T1Class* t); }
+void GetT1FontMatrix(T1Class* t)
 {
     t->m204 = 0x10000;
     t->m210 = 0x10000;
@@ -1424,7 +1379,7 @@ extern "C" void GetT1FontMatrix(T1Class* t)
         ++i;
     }
     if (i < 0x100)
-        t->m204 = ATOFixed(reinterpret_cast<const uint8*>(s), 3);
+        t->m204 = ATOFixed_s008b6a70(reinterpret_cast<const uint8*>(s), 3);
     while (*s != ' ' && i < 0x100) {
         ++s;
         ++i;
@@ -1434,7 +1389,7 @@ extern "C" void GetT1FontMatrix(T1Class* t)
         ++i;
     }
     if (i < 0x100)
-        t->m20c = ATOFixed(reinterpret_cast<const uint8*>(s), 3);
+        t->m20c = ATOFixed_s008b6a70(reinterpret_cast<const uint8*>(s), 3);
     while (*s != ' ' && i < 0x100) {
         ++s;
         ++i;
@@ -1444,7 +1399,7 @@ extern "C" void GetT1FontMatrix(T1Class* t)
         ++i;
     }
     if (i < 0x100)
-        t->m208 = ATOFixed(reinterpret_cast<const uint8*>(s), 3);
+        t->m208 = ATOFixed_s008b6a70(reinterpret_cast<const uint8*>(s), 3);
     while (*s != ' ' && i < 0x100) {
         ++s;
         ++i;
@@ -1454,7 +1409,7 @@ extern "C" void GetT1FontMatrix(T1Class* t)
         ++i;
     }
     if (i < 0x100)
-        t->m210 = ATOFixed(reinterpret_cast<const uint8*>(s), 3);
+        t->m210 = ATOFixed_s008b6a70(reinterpret_cast<const uint8*>(s), 3);
 }
 
 // @ 0x008b87e0
@@ -1504,143 +1459,99 @@ extern "C" char* GetT1NameProperty(T1Class* t, int unused, int16 kind)
     return out;
 }
 
+// the number after a "/Name " key of the font's private text, or the default when the key is missing
+static inline int tsi_T1GetParam(T1Class* t, const char* name, int value)
+{
+    char* p = tsi_T1Find(t, name, 0, t->limit);
+    if (p != 0)
+        value = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
+    return value;
+}
+
+static inline int tsi_T1GetFixedParam(T1Class* t, const char* name, int value)
+{
+    char* p = tsi_T1Find(t, name, 0, t->limit);
+    if (p != 0)
+        value = ATOFixed_s008b6a70(reinterpret_cast<const uint8*>(p), 0);
+    return value;
+}
+
 // @ 0x008b8890
-__declspec(noinline) void BuildMetricsEtc(T1Class* t)
+static __declspec(noinline) void BuildMetricsEtc(T1Class* t)
 {
     int bbox[4];
-    int16 s;
-    int v;
-    char* p;
+    int16 gx, gw;
 
-    __declspec(noinline) int16 ATOI_s008b6a20(const uint8*);
     __declspec(noinline) int16 GetGlyphYMax(GlyphClass*);
     __declspec(noinline) int16 GetGlyphYMin(GlyphClass*);
 
     t->mReservedD0 = 0;
-    t->numMasters = tsi_T1GetFixedArray(t, "/WeightVector", 0x10, &t->mReservedD4);
-    *reinterpret_cast<int*>(reinterpret_cast<char*>(t) + 0x14c) = tsi_T1GetArray(t, "/BlueValues", 0xe, &t->weights[15]);
-
-    s = 1;
-    p = tsi_T1Find(t, "/BlueFuzz ", 0, t->limit);
-    if (p != 0)
-        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved150[0] = s;
-
-    v = 0xb35;
-    p = tsi_T1Find(t, "/BlueScale ", 0, t->limit);
-    if (p != 0)
-        v = ATOFixed(reinterpret_cast<const uint8*>(p), 0);
-    t->mReserved150[2] = v;
-
-    s = 7;
-    p = tsi_T1Find(t, "/BlueShift ", 0, t->limit);
-    if (p != 0)
-        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved150[1] = s;
-
-    t->mReserved18c = tsi_T1GetArray(t, "/StemSnapH", 0xc, t->stemSnapH);
-    t->mReserved1c0[0] = tsi_T1GetArray(t, "/StemSnapV", 0xc, t->stemSnapV);
-
-    s = 0;
-    p = tsi_T1Find(t, "/StdHW ", 0, t->limit);
-    if (p != 0)
-        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1c0[1] = s;
-
-    s = 0;
-    p = tsi_T1Find(t, "/StdVW ", 0, t->limit);
-    if (p != 0)
-        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1c0[2] = s;
-
-    v = 0x3e8;
-    p = tsi_T1Find(t, "/em ", 0, t->limit);
-    if (p != 0)
-        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1e0[0] = v;
-    t->mReserved1e0[1] = 0;
-
-    v = 0x7fff;
-    p = tsi_T1Find(t, "/ascent ", 0, t->limit);
-    if (p != 0)
-        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1e0[2] = v;
-
-    v = -0x7fff;
-    p = tsi_T1Find(t, "/descent ", 0, t->limit);
-    if (p != 0)
-        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1e0[3] = -v;
-
-    v = 0;
-    p = tsi_T1Find(t, "/UnderlinePosition ", 0, t->limit);
-    if (p != 0)
-        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1e0[7] = v;
-
-    v = 0;
-    p = tsi_T1Find(t, "/UnderlineThickness ", 0, t->limit);
-    if (p != 0)
-        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
-    t->mReserved1e0[8] = v;
+    t->numMasters = tsi_T1GetFixedArray(t, "/WeightVector", 0x10, t->weightVector);
+    t->numBlueValues = (int16)tsi_T1GetArray(t, "/BlueValues", 0xe, t->blueValues);
+    t->blueFuzz = (int16)tsi_T1GetParam(t, "/BlueFuzz ", 1);
+    t->blueScale = tsi_T1GetFixedParam(t, "/BlueScale ", 0xb35);
+    t->blueShift = (int16)tsi_T1GetParam(t, "/BlueShift ", 7);
+    t->numStemSnapH = (int16)tsi_T1GetArray(t, "/StemSnapH", 0xc, t->stemSnapH);
+    t->numStemSnapV = (int16)tsi_T1GetArray(t, "/StemSnapV", 0xc, t->stemSnapV);
+    t->stdHW = (int16)tsi_T1GetParam(t, "/StdHW ", 0);
+    t->stdVW = (int16)tsi_T1GetParam(t, "/StdVW ", 0);
+    t->upem = tsi_T1GetParam(t, "/em ", 0x3e8);
+    t->m1e4 = 0;
+    t->ascent = tsi_T1GetParam(t, "/ascent ", 0x7fff);
+    t->descent = -tsi_T1GetParam(t, "/descent ", -0x7fff);
+    t->underlinePosition = tsi_T1GetParam(t, "/UnderlinePosition ", 0);
+    t->underlineThickness = tsi_T1GetParam(t, "/UnderlineThickness ", 0);
 
     GetT1FontMatrix(t);
 
-    v = 0;
-    p = tsi_T1Find(t, "/ItalicAngle ", 0, t->limit);
-    if (p != 0)
-        v = ATOFixed(reinterpret_cast<const uint8*>(p), 0);
-    t->mReserved1e0[6] = v;
+    t->italicAngle = tsi_T1GetFixedParam(t, "/ItalicAngle ", 0);
 
-    v = 0;
-    p = tsi_T1Find(t, "/isFixedPitch ", 0, t->limit);
+    int isFixedPitch = 0;
+    char* p = tsi_T1Find(t, "/isFixedPitch ", 0, t->limit);
     if (p != 0)
-        v = (*p == 't');
-    t->field214 = v;
+        isFixedPitch = (*p == 't');
+    t->field214 = isFixedPitch;
 
-    if (t->mReserved1e0[2] == 0x7fff || t->mReserved1e0[3] == 0x7fff) {
+    if (t->ascent == 0x7fff || t->descent == 0x7fff) {
         if (tsi_T1GetArray_2(t, "/FontBBox", 4, bbox) == 4) {
-            if (t->mReserved1e0[2] == 0x7fff)
-                t->mReserved1e0[2] = bbox[3];
-            if (t->mReserved1e0[3] == 0x7fff)
-                t->mReserved1e0[3] = bbox[1];
+            if (t->ascent == 0x7fff)
+                t->ascent = bbox[3];
+            if (t->descent == 0x7fff)
+                t->descent = bbox[1];
         }
     }
 
-    if (t->mReserved1e0[2] == 0x7fff) {
+    if (t->ascent == 0x7fff) {
         int16 code = static_cast<int16>(tsi_T1CodeToGlyphIndex(t, 0x66));
         if (code != 0) {
-            int16 gx, gw;
             void* g = tsi_T1GetGlyphByIndex(t, static_cast<uint16>(code), &gx, &gw, 0, -1);
             if (g != 0) {
-                t->mReserved1e0[2] = GetGlyphYMax(static_cast<GlyphClass*>(g));
+                t->ascent = GetGlyphYMax(static_cast<GlyphClass*>(g));
                 Delete_GlyphClass(static_cast<GlyphClass*>(g));
             }
         }
     }
 
-    if (t->mReserved1e0[3] == 0x7fff) {
+    if (t->descent == 0x7fff) {
         int16 code = static_cast<int16>(tsi_T1CodeToGlyphIndex(t, 0x67));
         if (code != 0) {
-            int16 gx, gw;
             void* g = tsi_T1GetGlyphByIndex(t, static_cast<uint16>(code), &gx, &gw, 0, -1);
             if (g != 0) {
-                t->mReserved1e0[3] = GetGlyphYMin(static_cast<GlyphClass*>(g));
+                t->descent = GetGlyphYMin(static_cast<GlyphClass*>(g));
                 Delete_GlyphClass(static_cast<GlyphClass*>(g));
             }
         }
     }
 
-    t->mReserved1e0[5] = t->mReserved1e0[0];
-    t->mReserved1e0[1] = 0x20;
-    if (t->mReserved1e0[2] == 0x7fff)
-        t->mReserved1e0[2] = 0x2ee;
-    if (t->mReserved1e0[3] == 0x7fff)
-        t->mReserved1e0[3] = 0xffffff06;
-    v = t->mReserved1e0[0] - t->mReserved1e0[2] + t->mReserved1e0[3];
-    t->mReserved1e0[4] = v;
-    if (v < 0)
-        t->mReserved1e0[4] = 0;
+    t->advanceWidthMax = t->upem;
+    t->m1e4 = 0x20;
+    if (t->ascent == 0x7fff)
+        t->ascent = 0x2ee;
+    if (t->descent == 0x7fff)
+        t->descent = 0xffffff06;
+    t->lineGap = t->upem - t->ascent + t->descent;
+    if (t->lineGap < 0)
+        t->lineGap = 0;
 }
 
 // @ 0x008b8c80
@@ -1657,7 +1568,8 @@ extern "C" short FF_GetAW_T1Class(T1Class* t, int16 idx)
 }
 
 // @ 0x008b8cc0
-extern "C" void BuildSubrs(T1Class* t)
+extern "C" { static __declspec(noinline) void BuildSubrs(T1Class* t); }
+void BuildSubrs(T1Class* t)
 {
     int i;
     int limit = t->len;
@@ -1665,7 +1577,7 @@ extern "C" void BuildSubrs(T1Class* t)
     t->subrs = 0;
     char* s = tsi_T1Find(t, "/Subrs ", t->off, limit);
     if (s != 0) {
-        t->numSubrs = (int16)ATOI(reinterpret_cast<const uint8*>(s));
+        t->numSubrs = ATOI(reinterpret_cast<const uint8*>(s));
         t->subrs = static_cast<uint8**>(tsi_AllocMem(t->mem, t->numSubrs * sizeof(uint8*)));
         for (i = 0; i < t->numSubrs; i++)
             t->subrs[i] = 0;
@@ -1673,7 +1585,7 @@ extern "C" void BuildSubrs(T1Class* t)
         for (i = 0; i < t->numSubrs; i++) {
             char* base = reinterpret_cast<char*>(t->base);
             char* q = tsi_T1Find(t, "dup ", (int)(p - base), limit);
-            int index = (int16)ATOI(reinterpret_cast<const uint8*>(q));
+            int index = ATOI(reinterpret_cast<const uint8*>(q));
             
             char* r = tsi_T1Find(t, "RD ", (int)(q - base), (int)(q - base) + 16);
             if (r == 0)
@@ -1714,7 +1626,7 @@ extern "C" int T1stringsAreEqual(T1Class* t, const char* name, int code)
 
     const uint8* candidate = 0;
     if (*t->encoding >= '0' && *t->encoding <= '9') {
-        if ((int)(uint16)code < (int)(int16)ATOI(t->encoding)) {
+        if ((int)(uint16)code < (int)ATOI(t->encoding)) {
             candidate = (const uint8*)GetNthNameFromEncodingVector((T1Blob*)t, (uint16)code);
             if (candidate != 0) {
                 len = 0;
@@ -1742,123 +1654,120 @@ extern "C" int T1stringsAreEqual(T1Class* t, const char* name, int code)
 }
 
 // @ 0x008b8f30
-void ParseT1CharStrings(T1Class* t)
+static __declspec(noinline) void ParseT1CharStrings(T1Class* t)
 {
     uint8* base = t->base;
-    uint32 size = (uint32)t->len;
-    uint8* encoding = FindString(base, "/Encoding ", (int)size, 0);
-    if (!encoding)
-        return;
-    t->encoding = encoding;
+    int size = t->len;
+    uint8 numeric;
+    uint8 kind = 0;
+    uint8* name = 0;
+    int i;
 
-    uint8 first = *encoding;
-    uint8 decimal = 0;
-    if ((first >= '0') & (first <= '9'))
-        decimal = 1;
-    uint8 encodingKind = 0;
-    if (!decimal) {
-        if (first == 'S')
-            encodingKind = 0;
-        else if (first == 'I')
-            encodingKind = 1;
+    t->encoding = (uint8*)tsi_T1Find(t, "/Encoding ", 0, size);
+    if (*t->encoding >= '0' && *t->encoding <= '9') {
+        numeric = 1;
+    } else {
+        numeric = 0;
+        if (*t->encoding == 'S')
+            kind = 0;
+        else if (*t->encoding == 'I')
+            kind = 1;
     }
 
-    uint8* charStrings = FindString(base, "/CharStrings ", (int)size, t->off);
-    if (!charStrings) {
+    char* p = tsi_T1Find(t, "/CharStrings ", t->off, size);
+    if (p == 0)
         tsi_Error(t->mem, 0x2729);
-        return;
-    }
-    t->limit = (int32)(charStrings - base);
+    t->limit = (int32)((uint8*)p - t->base);
+    t->numGlyphs = ATOI_s008b6a20((const uint8*)p);
 
-    int16 count = (int16)ATOI_s008b6a20(charStrings);
-    t->numGlyphs = count;
-    int glyphCount = (uint16)count;
-    uint32 encodingCount = decimal ? (uint16)ATOI_s008b6a20(t->encoding) : 0x100;
+    uint16 nextCode;
+    if (numeric)
+        nextCode = (uint16)ATOI_s008b6a20(t->encoding);
+    else
+        nextCode = 0x100;
 
-    t->glyphMap = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
-    t->adobeCodes = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
-    t->charStringOffsets = static_cast<uint32*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 4));
-    t->hashClass = reinterpret_cast<T1Hash*>(New_hashClass((int)t->mem, glyphCount, (int)reinterpret_cast<void*>(T1stringsAreEqual), (int)t));
+    t->glyphMap = (uint16*)tsi_AllocMem(t->mem, t->numGlyphs * sizeof(uint16));
+    t->adobeCodes = (uint16*)tsi_AllocMem(t->mem, t->numGlyphs * sizeof(uint16));
+    t->charStringOffsets = (uint32*)tsi_AllocMem(t->mem, t->numGlyphs * sizeof(uint32));
+    t->hashClass = (T1Hash*)New_hashClass((int)t->mem, t->numGlyphs, (int)(void*)T1stringsAreEqual, (int)t);
 
-    for (int i = 0; i < glyphCount; ++i) {
-        t->glyphMap[i] = -1;
-        t->adobeCodes[i] = -1;
+    for (i = 0; i < t->numGlyphs; i++) {
+        t->glyphMap[i] = 0xffff;
+        t->adobeCodes[i] = 0xffff;
         t->charStringOffsets[i] = 0;
     }
-
     t->field218 = 0;
-    t->field21a = 0x00ff;
+    t->field21a = 0xff;
     t->field214 = 0;
-    if (t->hashClass) {
-        reinterpret_cast<T1CharStrings*>(t->hashClass)->capacity = encodingCount;
-        reinterpret_cast<T1CharStrings*>(t->hashClass)->count = 0;
-    }
+    t->hashClass->mReserved28 = nextCode;
 
-    uint8* limit = base + size;
-    uint8* p = charStrings;
+    // the last four characters read, the newest in c0
+    uint8 c0 = 0, c1 = 0, c2 = 0, c3;
+    int skip = 0;
     int glyph = 0;
-    while (p < limit && glyph < glyphCount) {
-        uint8* slash = p;
-        while (slash < limit && *slash != '/')
-            ++slash;
-        if (slash >= limit)
-            break;
-
-        uint8* name = slash + 1;
-        uint8* q = name;
-        int nameLen = 0;
-        while (q < limit && *q > ' ' && nameLen < 0x3f) {
-            ++q;
-            ++nameLen;
+    for (i = (int)((uint8*)p - t->base); i < size; i++) {
+        c3 = c2;
+        c2 = c1;
+        c1 = c0;
+        c0 = base[i];
+        if (skip != 0) {
+            skip--;
+        } else if (c0 == '/') {
+            name = &base[i + 1];
+        } else if (c3 == ' ' && c0 == ' ' && ((c2 == 'R' && c1 == 'D') || (c2 == '-' && c1 == '|'))) {
+            uint8* q = name;
+            int newCode = 0;
+            uint32 index;
+            uint16 a, out;
+            uint32 slot;
+            skip = (int16)backwardsATOI(&base[i - 4]);
+            for (int n = 0; *q >= '!' && n < 0x3f; n++)
+                q++;
+            *q = 0;
+            t->charStringOffsets[glyph] = (uint32)&base[i + 1];
+            if (numeric) {
+                tsi_PSNameToAppleCode(name, &t->adobeCodes[glyph], &a, &out);
+                slot = 0xfffe;
+                t->glyphMap[glyph] = PSNameToCodeFromEncodingVector((T1Blob*)t, (const char*)name, (uint16*)&slot);
+                if (t->glyphMap[glyph] == 0xffff || t->glyphMap[glyph] == 0xfff5) {
+                    index = nextCode;
+                    t->glyphMap[glyph] = nextCode++;
+                    newCode = 1;
+                }
+            } else {
+                out = 0xfffe;
+                t->glyphMap[glyph] = tsi_PSNameToAppleCode(name, &t->adobeCodes[glyph], &a, &out);
+                if (kind == 0)
+                    t->glyphMap[glyph] = t->adobeCodes[glyph];
+                else if (kind == 1)
+                    t->glyphMap[glyph] = a;
+                if (t->glyphMap[glyph] == 0xffff || t->glyphMap[glyph] == 0xfff5) {
+                    out = nextCode;
+                    t->glyphMap[glyph] = nextCode++;
+                    newCode = 1;
+                }
+                t->adobeCodes[glyph] = t->glyphMap[glyph];
+                index = out;
+            }
+            if (newCode) {
+                if (t->hashClass->table == 0)
+                    t->hashClass->table = (T1HashEntry*)tsi_AllocMem(t->mem, t->numGlyphs * sizeof(T1HashEntry));
+                t->hashClass->table[t->hashClass->count].name = (const char*)name;
+                t->hashClass->table[t->hashClass->count].code = index;
+                t->hashClass->table[t->hashClass->count].value = glyph;
+                t->hashClass->count++;
+            } else {
+                put_hashClass((T1CharStrings*)t->hashClass, numeric ? slot : index, t->glyphMap[glyph], (const char*)name);
+            }
+            if (++glyph >= t->numGlyphs)
+                break;
         }
-
-        uint8 nameBuf[64];
-        for (int i = 0; i < nameLen; ++i)
-            nameBuf[i] = name[i];
-        nameBuf[nameLen] = 0;
-
-        uint8* num = q;
-        while (num < limit && (*num == ' ' || *num == '\t' || *num == '\r' || *num == '\n'))
-            ++num;
-        int dataLen = ATOI_s008b6a20(num);
-
-        uint8* rd = num;
-        while (rd + 1 < limit &&
-               !(rd[0] == 'R' && rd[1] == 'D') &&
-               !(rd[0] == '-' && rd[1] == '|'))
-            ++rd;
-        if (rd + 1 >= limit)
-            break;
-
-        uint8* data = rd + 2;
-        while (data < limit && (*data == ' ' || *data == '\r' || *data == '\n'))
-            ++data;
-
-        t->charStringOffsets[glyph] = (uint32)(data - base);
-
-        uint16 code = 0xffff;
-        uint16 codeA = 0;
-        uint16 codeB = 0;
-        tsi_PSNameToAppleCode(nameBuf, &code, &codeA, &codeB);
-        t->adobeCodes[glyph] = (int16)code;
-        t->glyphMap[glyph] = (int16)glyph;
-
-        if (t->hashClass)
-            put_hashClass(reinterpret_cast<T1CharStrings*>(t->hashClass), (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
-
-        data += (uint16)dataLen;
-        p = data;
-        while (p + 1 < limit &&
-               !(p[0] == 'N' && p[1] == 'D') &&
-               !(p[0] == '|' && p[1] == '-'))
-            ++p;
-        if (p + 1 >= limit)
-            break;
-        p += 2;
-        ++glyph;
     }
 
-    (void)encodingKind;
+    if (t->hashClass->table != 0)
+        t->hashClass->table = (T1HashEntry*)tsi_ReAllocMem(t->mem, t->hashClass->table, t->hashClass->count * sizeof(T1HashEntry));
+    if (nextCode > t->field21a + 1)
+        t->field21a = nextCode - 1;
 }
 
 // @ 0x008b9390
@@ -1911,7 +1820,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
 
     cursor = FindString(p, "StartKernPairs", length, 0);
     if (cursor != 0) {
-        int count = (int16)ATOI(cursor);
+        int count = ATOI(cursor);
         result->mReserved06 = 0;
         result->numPairs = (uint16)count;
         result->mReserved08 = 0;
@@ -1939,7 +1848,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
                     COPY_TOKEN(buf1, ' ')
                     tsi_PSNameToAppleCode(buf1, &codeOut, &unusedA, &unusedB);
                     cnt = t->numGlyphs;
-                    int16* tbl = t->adobeCodes;
+                    int16* tbl = reinterpret_cast<int16*>(t->adobeCodes);
                     FIND_INDEX(a8, tbl, cnt, codeOut)
                     v88 = (uint16)a8;
                     SKIP_CHAR(' ')
@@ -1952,7 +1861,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
                     }
                     SKIP_CHAR(' ')
                     {
-                        int16 value = (int16)ATOI(s);
+                        int16 value = ATOI(s);
                         SKIP_TO_SPACE_COUNTING_PAIR()
                         STORE_PAIR(a8, secondIdx, value)
                     }
@@ -1979,7 +1888,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
                     hi = HexDigitValue(buf1[0], codeOut);
                     v9c = HexDigitValue(buf1[1], v9c);
                     v1 = (uint16)(((v9c & 0xf) | (hi << 4)));
-                    tbl = t->adobeCodes;
+                    tbl = reinterpret_cast<int16*>(t->adobeCodes);
                     cnt = t->numGlyphs;
                     FIND_INDEX(a8, tbl, cnt, v1)
                     v88 = (uint16)a8;
@@ -1999,7 +1908,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
                     SKIP_CHAR('>')
                     for (; *s == ' ' && (int)i < limit; ++i) ++s;
                     {
-                        int16 value = (int16)ATOI(s);
+                        int16 value = ATOI(s);
                         SKIP_TO_SPACE_COUNTING_PAIR()
                         STORE_PAIR(a8, secondIdx, value)
                     }
@@ -2022,7 +1931,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
                     COPY_TOKEN(buf1, ' ')
                     tsi_PSNameToAppleCode(buf1, &codeOut, &unusedA, &unusedB);
                     cnt = t->numGlyphs;
-                    int16* tbl = t->adobeCodes;
+                    int16* tbl = reinterpret_cast<int16*>(t->adobeCodes);
                     FIND_INDEX(a8, tbl, cnt, codeOut)
                     v88 = (uint16)a8;
                     SKIP_CHAR(' ')
@@ -2035,7 +1944,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
                     }
                     SKIP_CHAR(' ')
                     {
-                        int16 value = (int16)ATOI(s);
+                        int16 value = ATOI(s);
                         STORE_PAIR(a8, secondIdx, value)
                     }
                     cursor = s;
@@ -2071,7 +1980,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
             if (i == 0)
                 return result;
             result->numPairs = i;
-            FF_SortMapRecords(result->pairs, i);
+            s008cef90::FF_SortMapRecords((s008cef90::Rec *)result->pairs, i);
             return result;
         }
     }
@@ -2108,7 +2017,7 @@ struct T1Stream {
     uint8   flag;
 };
 extern "C" void* GetEntireStreamIntoMemory(void*) throw(...);                             // 0x008cc2c0
-void  BuildMetricsEtc(T1Class*);                                    // 0x008b8890
+static void BuildMetricsEtc(T1Class*);                                    // 0x008b8890
 
 // @ 0x008b9e10
 extern "C" T1Class* tsi_NewT1Class(tsiMemObject* mem, T1Stream* stream, int size)
@@ -2125,7 +2034,7 @@ extern "C" T1Class* tsi_NewT1Class(tsiMemObject* mem, T1Stream* stream, int size
             tsi_DeAllocMem(mem, t);
             return 0;
         }
-        if (stream->ptr == 0 ? stream->fn != 0 : stream->fn == 0)
+        if ((stream->ptr == 0 && stream->fn != 0) || (stream->ptr != 0 && stream->fn == 0))
             stream->flag = 1;
     } else {
         t->f04 = buf;
@@ -2144,11 +2053,11 @@ extern "C" T1Class* tsi_NewT1Class(tsiMemObject* mem, T1Stream* stream, int size
     ParseT1CharStrings(t);
     BuildSubrs(t);
 
-    int16 lenIV = 4;
+    int lenIV = 4;
     char* p = tsi_T1Find(t, "/lenIV ", 0, t->limit);
     if (p != 0)
         lenIV = ATOI((const uint8*)p);
-    t->charBase = lenIV;
+    t->charBase = (int16)lenIV;
 
     BuildMetricsEtc(t);
     return t;
@@ -2968,7 +2877,7 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
                                           (int)FUN_008bdab0, (int)t);
         for (i = 0; i < 0x187; i++)
             put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash), (uint32)i,
-                          (uint16)i, (uint16)(uint32)g_cffStdSIDStrings[i]);
+                          (uint16)i, (const char*)g_cffStdSIDStrings[i]);
 
         Seek_InputStream(in, (int)t->topDictData.charset);
         for (i = 0; i < (int)t->CharStrings->count; i++) {
@@ -2984,7 +2893,7 @@ static CFFClass_s008bb550* _tsi_NewCFFClass(InputStream_s008bb550* in, tsiMemObj
                 Seek_InputStream(in, (int)save);
                 if (buf != 0) {
                     put_hashClass(reinterpret_cast<T1CharStrings*>(t->T2_StringsHash),
-                                  (uint32)(i + 0x187), (uint16)(i + 0x187), (uint16)(uint32)buf);
+                                  (uint32)(i + 0x187), (uint16)(i + 0x187), (const char*)buf);
                     tsi_DeAllocMem(t->mem, buf);
                 }
             }

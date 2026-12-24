@@ -9,6 +9,7 @@
 #include "EA/SSL/SSLManager.h"
 #include "EA/Stopwatch.h"
 #include "SP/cAppStateManager.h"
+#include "SP/cIAppSystem.h"
 #include "SP/cCommandServer.h"
 #include "SP/cConfigManager.h"
 #include "SP/cGraphicsSystem.h"
@@ -20,9 +21,10 @@ extern "C" {
 long __cdecl _InterlockedIncrement(long volatile*);
 long __cdecl _InterlockedDecrement(long volatile*);
 long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+long __cdecl _InterlockedExchange(long volatile*, long);
 unsigned long __readfsdword(unsigned long);
 }
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, __readfsdword)
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, _InterlockedExchange, __readfsdword)
 #include "SP/cAsyncResourceManager.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Messaging/Server.h"
@@ -31,16 +33,26 @@ using EA::Allocator::ZoneObject;
 using EA::Messaging::Server;
 
 #include "EA/LimitStopwatch.h"
+#include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cNullState.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "sse_helpers.h"
 #include "SP/EditorBaseHelpers.h"
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool Shutdown();  // 0x007c3ba0
-    void Clear(unsigned int) const;  // 0x007c3c50
-    bool Init(bool);  // 0x007c4dd0
-}; }
+#include "EA/AutoRefCount.h"
+#include "EA/COM/IRefCount.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "EA/RefCountTemplate.h"
+#include "EA/SharedLibraryRegistry.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Thread/Mutex.h"
+#include "SP/cIRenderer.h"
+#include "SP/cScreenInfo.h"
+#include "SP/cString.h"
+#include "SP/cViewer.h"
 namespace EA {
 namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -53,9 +65,12 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct cPackManager {  // defined in SPEngine/SPAppPackManager.cpp
     bool Init();  // 0x007db650
+    bool Shutdown();  // 0x007db8b0
+    ~cPackManager();  // 0x007a41a0
 };
 namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
 void NoOp();  // 0x00c2e4e0
@@ -122,6 +137,8 @@ void operator_delete__(void* p); // 0x00f47380
 }
 
 void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
+void operator delete[](void* p) throw(); // 0x00f47380
+void operator delete(void* p) throw();   // 0x00f47380
 void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
 void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
@@ -136,14 +153,17 @@ struct MServer {
 MServer* SP_MessageServer(); // 0x0067dcc0
 
 struct Canvas {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual ~Canvas();
+    virtual void AddRef();
+    virtual bool Shutdown();       // +0x08
+    virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40();
     virtual char v44();            // +0x44
-    virtual void v48(); virtual void v4c();
-    virtual void v50();
+    virtual void v48(int state); virtual void v4c();
+    virtual void SetVisible(bool visible);  // +0x50
     virtual char v54();            // +0x54
 };
 Canvas* SP_Canvas();
@@ -175,8 +195,27 @@ struct WStringVec {
     WString* mpBegin;
     WString* mpEnd;
     WString* mpCapacity;
-    void*    mAllocator;
+    uint32_t mAllocator[2];
+    WStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~WStringVec() {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void DoDestroyValues(WString* first, WString* last) throw();   // 0x0084aad0
     void push_back(const WString& s);
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    WString& operator[](int i) { return mpBegin[i]; }
+    static WString* copy(const WString* first, const WString* last, WString* dest);   // 0x0084ab40
+    void clear()
+    {
+        WString* const first = mpBegin;
+        WString* const last = mpEnd;
+        WString* const newEnd = copy(last, mpEnd, first);
+        DoDestroyValues(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
 };
 
 struct KBDLLHOOKSTRUCT_ {
@@ -198,7 +237,7 @@ struct LoaderVtbl {
 };
 
 void SetPauseGameFlag(int id, void* obj, int v); // 0x00777ae0
-extern "C" void* Renderer_0067dd50() throw(...);                        // 0x0067dd50
+namespace SP { cIRenderer* Renderer(); }                              // 0x0067dd50
 void ThreadSleep(uint32_t* ms);                  // 0x00921df0 EA::Thread::ThreadSleep
 
 HHOOK gSuppressAppSwitchHook;   // 0x16393a4
@@ -213,6 +252,14 @@ char gSSLGlobal[4];             // 0x0153fb2c
 struct AppPropList : cPropertyList {
     void Start();                                  // +0
     void SetBoolProperty(uint32_t id, bool v);     // 0x006a17e0
+    unsigned mNumDirectProps;                      // +0x38
+    int* mDirectProps;                             // +0x3c
+    int* DirectProps() const { return mDirectProps; }
+    unsigned GetModificationCount() const          // 0x006237a0 is its out-of-line copy
+    {
+        const AppPropList* parent = (const AppPropList*)mParent.mpObject;
+        return (parent ? parent->GetModificationCount() : 0) + mModificationCount;
+    }
 };
 AppPropList* gAppProperties;    // 0x15fd918
 
@@ -303,22 +350,52 @@ template <class T> __forceinline void SetRef(T*& slot, T* p)
     }
 }
 
+namespace EA { namespace Swarm {
+class cICollection {
+ public:
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cProperties;
+} }
+using EA::Swarm::cICollection;
+using EA::Swarm::cIEffectsManager;
+// EA::Swarm::cIEffectsParser, in retail slot order
+struct cIEffectsParser {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual bool Init();
+    virtual bool Shutdown();                                       // +0x0c
+    virtual void SetOption(int option, bool enable);               // +0x10
+    virtual bool Option(int option);                               // +0x14
+    P1(v18) P1(v1c) P1(v20)
+    virtual void ReloadEffects();                                  // +0x24
+    P4(b)
+    virtual cICollection* GetDefaultCollection();             // +0x38
+};
+
 namespace AppInit {
 struct cLocaleManager {
     virtual void v00(); virtual void AddRef(); virtual void Release();
     char pad4[0x6c];
+    void ReleaseResources();                                       // 0x00695f00
+    void Shutdown();                                               // 0x00695c30
     cLocaleManager();                                              // 0x00696420
     void Init(CommandLine* cmd, const wchar_t* dir);               // 0x006964c0
 };
-struct NameMap {
-    char pad[0x40];
+struct NameMap {                    // SP::cIDGenerator
+    virtual ~NameMap();
+    char pad[0x40 - 4];
     NameMap();                                                     // 0x0068db70
 };
 struct cCommandServer {
-    P4(v) virtual void Start();                                    // +0x10
+    P1(v0) P1(v1) virtual ~cCommandServer(); P1(v3)
+    virtual void Start();                                          // +0x10
+    virtual void Shutdown();                                       // +0x14
 };
 struct cTelemetry {
     virtual void v00(); virtual void Method1();                    // +4
+    virtual void Shutdown();                                       // +8
     uint32_t pad4;
     struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
     char padc[0x40 - 0xc];
@@ -331,7 +408,8 @@ struct cPropertyManager {
     virtual void AddRef(); virtual void Release();
     virtual void SetFlag(bool b);                                  // +8
     virtual void Start();                                          // +0xc
-    P4(a) virtual void v20(); virtual void v24(); virtual void v28();
+    P1(a0) virtual void Shutdown();                                // +0x14
+    P1(a2) P1(a3) virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, void* out); // +0x2c
 };
 struct PrefsList {
@@ -365,12 +443,13 @@ struct cSaveArea {
     P4(a) P4(b) P4(c) virtual void v30();
     virtual bool Open(const Key* key, ResHolderRef* out, int a, int b, int c, int d); // +0x34
 };
-struct cPackManager {
+struct cPackManager : ::cPackManager {
     char pad[0x14];
     cPackManager();                                                // 0x00b7d170
 };
 struct InputMan {
-    virtual void v00(); virtual void AddRef();
+    virtual ~InputMan(); virtual void AddRef();
+    virtual bool Shutdown();                                       // +8
     char pad[0x37c - 4];
     InputMan();                                                    // 0x008d32f0
 };
@@ -390,23 +469,40 @@ struct AppCanvas {
 struct cGraphicsSystem {
     virtual void AddRef(); virtual void Release();
     virtual bool Start();                                          // +8
+    virtual bool Configure();                                      // +0x0c
+    P1(v10)
+    virtual bool Shutdown();                                       // +0x14
+    virtual void UpdateManagers(float gameTime, float realTime);   // +0x18
+    virtual void UpdateRendering(uint32_t elapsedMS);              // +0x1c
 };
 struct cAppStateManager {
     virtual void AddRef(); virtual void Release();
     virtual void v08(); virtual void v0c();
     virtual void Init(int a);                                      // +0x10
+    P1(v14)
+    virtual void Update();                                         // +0x18
 };
 struct cConfigManager {
     virtual void AddRef(); virtual void Release();
     virtual void v08();
     virtual void Setup(CommandLine* cmd, bool needDefaults);       // +0xc
-    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool Shutdown();                                       // +0x10
+    virtual void Update();                                         // +0x14
+    virtual void v18();
     virtual void SetCurrent(uint32_t id, int a);                   // +0x1c
+    virtual void v20(); virtual void v24();
+    virtual bool ConfigureStep();                                  // +0x28
 };
 struct SocketsManager { char pad[0x1cc]; SocketsManager(); };      // 0x0094c260
-struct SocketsGlobal { virtual void v00(); virtual void Start(); }; // +4
+struct cGarbageMan {
+    void Shutdown();                                               // 0x0068c4d0
+    void Update();                                                 // 0x0068c590
+    ~cGarbageMan();                                                // 0x0068c4e0
+};
+struct SocketsGlobal { virtual ~SocketsGlobal(); virtual void Start(); virtual void Shutdown(); };
 struct SSLManager {
-    char pad[0x190];
+    virtual ~SSLManager();
+    char pad[0x190 - 4];
     SSLManager(void* allocator);                                   // 0x0094fc40
 };
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
@@ -414,13 +510,13 @@ struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 
 void __cdecl RegisterIDGen(void*);
 void __cdecl RegisterLocaleManager(void*);
-void* __cdecl CreateCommandServer();
+AppInit::cCommandServer* __cdecl CreateCommandServer();
 void __cdecl RegisterCommandServer(void*);
 void __cdecl RegisterTelemetry(void*);
 extern "C" void __cdecl FUN_006bae50() throw(...);
 void* __cdecl CreatePropertyManager();
 void __cdecl RegisterPropertyManager(void*);
-void __cdecl SetSocketsManager(void*);
+AppInit::SocketsGlobal* __cdecl SetSocketsManager(void*);         // 0x0094cd50, returns the old manager
 AppInit::SocketsGlobal* __cdecl GetSocketsManager();
 AppInit::SSLManager* __cdecl GetSSLManager();                      // 0x0094f0d0
 extern "C" void __cdecl SetSaveAreaFlag(bool) throw(...);
@@ -469,7 +565,10 @@ struct MsgObj {
     char  pad34[0x38 - 0x34];
     int   f38;     // +0x38
 };
-struct QuitCheat { void Execute(cArguments* args); };
+struct QuitCheat : EA::ArgScript::cCommandStateT<EA::ArgScript::cNullState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(cArguments* args);
+    virtual const char* Description(EA::ArgScript::tHelpType type) const;
+};
 
 extern wchar_t gEmptyWStr[2];  // 0x1667bac
 extern const wchar_t* gRegSporeKey;      // 0x153f850
@@ -501,6 +600,8 @@ struct WStr {
     __declspec(noalias) void RangeInitialize(const wchar_t* p);                        // 0x00579a90
     __declspec(noalias) void assign(const wchar_t* first, const wchar_t* last);        // 0x00423650
     __declspec(noalias) void append(const wchar_t* first, const wchar_t* last);        // 0x00429580
+    WStr& append_sprintf(const wchar_t* format, ...);              // 0x004e0850
+    WStr& operator+=(const wchar_t* s);                            // 0x00599bb0
     void appendC(const wchar_t* s);                                // 0x005c3d90
     int find(wchar_t ch, size_t pos);                              // 0x004f6ab0
     void assignC(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; assign(s, s + (e - s)); }
@@ -572,26 +673,42 @@ extern uint32_t gAppPropertiesSlot; // 0x01639470
 struct IRefObj {
     virtual void AddRef();
     virtual void Release();
-    P1(v8) P1(vc)
+    P1(v8)
+    virtual bool Init();                                         // +0x0c
+};
+struct ICameraManager { P4(a) P4(b) P1(c0) P1(c1) P1(c2) virtual void Update(uint32_t elapsedMS); };   // +0x2c
+struct IAppMode { P4(a) P4(b) P4(c) P1(d0) P1(d1) P1(d2) virtual void Update(float gameTime, float realTime); };   // +0x3c
+struct IApp : IRefObj {              // SP::cIApp in retail slot order
+    P4(a) P1(b0) P1(b1) P1(b2)
+    virtual IAppMode* AppMode();                                 // +0x2c
+    P4(c) P4(d)
+    virtual ICameraManager* CameraManager();                               // +0x50
+    virtual void SetMainViewer(SP::cViewer* viewer);             // +0x54
+    virtual SP::cViewer* MainViewer();                           // +0x58
 };
 struct IJobMgr {
-    P1(v0)
+    virtual ~IJobMgr();
     virtual bool Start(uint32_t threadMask, void (*callback)()); // +4
-    P1(v8) P1(vc) P1(v10)
+    P1(v8) virtual void Shutdown(); P1(v10)
     virtual void* CreateThread(int flags, int a, int b);         // +0x14
 };
 struct IServer {
-    P1(v0)
+    virtual ~IServer();
     virtual void AddRef();                                       // +4
-    P1(v8) P1(vc)
+    virtual bool Shutdown(); P1(vc)
     virtual void Configure(int a, int b);                        // +0x10
+    P1(v14) P1(v18) P1(v1c)
+    virtual bool AddHandler(EA::Messaging::IHandlerRC* handler, uint32_t messageID);   // +0x20
 };
 struct IResMgr {
-    P1(v0)
+    virtual ~IResMgr();
     virtual void AddRef();                                       // +4
-    P4(a) P4(b) P4(c) P1(d0) P1(d1) P1(d2)
+    virtual bool Shutdown();                                     // +8
+    P1(a1) P1(a2) P1(a3) P4(b) P4(c) P1(d0) P1(d1) P1(d2)
     virtual void RegisterFactory(int a, void* factory, int b);   // +0x44
-    P4(e) P4(f) P4(g) P4(h) P1(i0) P1(i1)
+    P4(e) P4(f) P1(g0) P1(g1)
+    virtual bool FlushCache(void* database, uint32_t type);      // +0x70
+    P1(g3) P4(h) P1(i0) P1(i1)
     virtual void RegisterExtension(uint32_t typeId, const wchar_t* ext); // +0x90
 };
 struct IAsyncResMgr { virtual void AddRef(); };
@@ -669,73 +786,169 @@ static inline void AssignRef(IRefObj*& slot, IRefObj* p) {
     }
 }
 
-struct cAppSystem {
-    char     pad00[0x10];
+inline EA::Messaging::IHandler::IHandler() {}
+inline EA::Messaging::IHandler::~IHandler() {}
+inline EA::Messaging::IHandlerRC::IHandlerRC() {}
+inline EA::Messaging::IHandlerRC::~IHandlerRC() {}
+
+using SP::cIAppSystem;
+struct EA::Swarm::cProperties {
+    float mParticleDensity;
+    float mParticleScale;
+    float mParticleDamping;
+    float mLODOffset;
+    float mLODDistanceScale;
+    bool  mLODSoftTransition;
+    float mMaxTimeDelta;
+    int   mMaxSamples;
+    cProperties()
+        : mParticleDensity(1.0f), mParticleScale(1.0f), mParticleDamping(0.9f), mLODOffset(0.0f),
+          mLODDistanceScale(1.0f), mLODSoftTransition(true), mMaxTimeDelta(0.4f), mMaxSamples(0) {}
+};
+struct cShaderGameInfo {             // SP::cShaderDataGameInfo
+    float mGameTime;
+    float mRealTime;
+    float mPaused;
+    float mActive;
+};
+struct cAppJobCount {                // EA::Thread::AtomicInt<int>
+    volatile long mValue;
+    cAppJobCount() { _InterlockedExchange(&mValue, 0); }
+};
+struct cPerfWarnings { int mUnknown; };                        // retail only frees it
+struct cPerfWarningsDeleter { void operator()(cPerfWarnings* p) const { delete p; } };
+struct cPerfWarningsPtr {            // eastl::scoped_ptr<cPerfWarnings, smart_ptr_deleter<cPerfWarnings> >
+    cPerfWarnings* mpObject;
+    cPerfWarningsPtr() : mpObject(0) {}
+    ~cPerfWarningsPtr() { cPerfWarningsDeleter()(mpObject); }
+};
+struct ICheatManager {               // SP::cICheatManager
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual ~ICheatManager();
+    virtual bool Init();
+    virtual bool Shutdown();                                       // +0x10
+    virtual void AddCheat(const char* name, void* command, int flags);
+    virtual void AddCheats(const char* names, void* command, int flags);  // +0x18
+    virtual void RemoveCheat(const char* name);
+    virtual void Execute(const char* command);                     // +0x20
+};
+struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollection>, sp_vector_allocator>
+    typedef EA::AutoRefCount<cICollection> value_type;
+    value_type* mpBegin;
+    value_type* mpEnd;
+    value_type* mpCapacity;
+    uint32_t    mAllocator[2];
+    EffectCollectionVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~EffectCollectionVec();                                        // 0x00a23920
+    int size() const { return (int)(mpEnd - mpBegin); }
+    value_type& operator[](int i) { return mpBegin[i]; }
+    void push_back(const value_type& value);                       // 0x007e9350
+    value_type* erase(value_type* first, value_type* last);        // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
+    static value_type* copy(const value_type* first, const value_type* last, value_type* dest);   // 0x006782c0
+    static void destroy(value_type* first, value_type* last) { for (; first < last; ++first) first->~value_type(); }
+    void EraseAll()                                                // clear(), with erase() expanded
+    {
+        value_type* const first = mpBegin;
+        value_type* const last = mpEnd;
+        value_type* const newEnd = copy(last, mpEnd, first);
+        destroy(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
+};
+struct cHTTPServer { virtual int AddRef(); virtual int Release(); };
+struct Str8 {                        // eastl::string, starting out as the shared empty string
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mAllocator;
+    Str8()
+        : mpBegin((char*)gEmptyWStr), mpEnd((char*)gEmptyWStr), mpCapacity((char*)gEmptyWStr + 1) {}
+    Str8& sprintf(const char* format, ...);                        // 0x00472fe0
+    const char* c_str() const { return mpBegin; }
+    ~Str8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+namespace EA { namespace Trace {
+void* GetServer();                                                 // 0x009234c0
+struct TraceServer {
+    void SetNames(const wchar_t* name, const wchar_t* dir, const wchar_t* product);   // 0x00698030
+};
+} }
+extern uint32_t kDefaultEffectCollectionIDs[2];     // 0x01413914
+extern uint32_t kDefaultEffectCollectionGroups[1];  // 0x0141391c
+
+struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate<int> {
     Canvas*  mCanvas;            // +0x10
     IServer* mMessageServer;     // +0x14
-    void*    mInputManager;      // +0x18
+    AppInit::InputMan* mInputManager;      // +0x18
     IResMgr* mResourceManager;   // +0x1c
     IAsyncResMgr* mAsyncResourceManager; // +0x20
-    AppInit::cLocaleManager*    mLocaleManager;     // +0x24
-    void*    mIDGen;             // +0x28
-    AppInit::cPropertyManager*  mPropertyManager;   // +0x2c
-    IRefObj* mCheatManager;      // +0x30
-    AppInit::cAppStateManager*  mAppStateManager;   // +0x34
-    void*    mCommandServer;     // +0x38
-    AppInit::cConfigManager*    mConfigManager;     // +0x3c
+    EA::AutoRefCount<AppInit::cLocaleManager> mLocaleManager;     // +0x24
+    AppInit::NameMap* mIDGen;             // +0x28
+    EA::AutoRefCount<AppInit::cPropertyManager> mPropertyManager;   // +0x2c
+    EA::AutoRefCount<ICheatManager> mCheatManager;      // +0x30
+    EA::AutoRefCount<AppInit::cAppStateManager> mAppStateManager;   // +0x34
+    AppInit::cCommandServer* mCommandServer;     // +0x38
+    EA::AutoRefCount<AppInit::cConfigManager> mConfigManager;     // +0x3c
     IJobMgr* mJobManager;        // +0x40
     void*    mBaseThread;        // +0x44
-    AppInit::cTelemetry*        mTelemetry;         // +0x48
-    void*    mPackManager;       // +0x4c
-    void*    mGarbageMan;        // +0x50
+    EA::AutoRefCount<AppInit::cTelemetry> mTelemetry;         // +0x48
+    AppInit::cPackManager* mPackManager;       // +0x4c
+    AppInit::cGarbageMan* mGarbageMan;        // +0x50
     void*    mpDropTarget;       // +0x54
-    void*    mMainViewer;        // +0x58
-    AppInit::cGraphicsSystem*   mGraphicsSystem;    // +0x5c
-    void*    mEffectsManager;    // +0x60
-    void*    mEffectsParser;     // +0x64
-    char     mEffectProperties[0x20]; // +0x68
-    char     mPropWatcher[0x10];      // +0x88 (a PropWatcher)
+    SP::cViewer* mMainViewer;        // +0x58
+    EA::AutoRefCount<AppInit::cGraphicsSystem> mGraphicsSystem;    // +0x5c
+    EA::AutoRefCount<cIEffectsManager> mEffectsManager;  // +0x60
+    EA::AutoRefCount<cIEffectsParser>  mEffectsParser;   // +0x64
+    EA::Swarm::cProperties mEffectProperties;  // +0x68
+    PropWatcher32Obj  mEffectLevel;       // +0x88
     uint32_t* mEffectCollectionIDs; // +0x98
-    void*    mEffectCollections;    // +0x9c
-    char     pad_a0[0xb2 - 0xa0];
-    bool     mFlagB2;            // +0xb2
-    char     pad_b3;
-    float    mFieldB4;           // +0xb4
-    float    mGameInfoPaused;    // +0xb8
-    char     pad_bc[0xc0 - 0xbc];
-    float    mFieldC0;           // +0xc0
-    float    mFieldC4;           // +0xc4
-    IRefObj* mApp;               // +0xc8
-    cPropertyList* mPreferences; // +0xcc
-    PluginRegistry mPluginLibraries; // +0xd0
-    char     pad_d4[0x128 - 0xd4];
+    uint32_t* mEffectCollections;    // +0x9c
+    EffectCollectionVec mLoadedCollections; // +0xa0
+    bool     mShowEffectStats;      // +0xb4
+    bool     mAppIsInFocus;         // +0xb5
+    bool     mMainWindowIsInFocus;  // +0xb6
+    cShaderGameInfo mGameInfo;      // +0xb8
+    EA::AutoRefCount<IApp> mApp;               // +0xc8
+    EA::AutoRefCount<cPropertyList> mPreferences; // +0xcc
+    EA::SharedLibraryRegistry mPluginLibraries; // +0xd0
+    int      mAppPropsModCount;  // +0x120
+    bool     mOutOfMemory;       // +0x124
     WStr     mDdfDir;            // +0x128
     WString  mPublicDirName;     // +0x138
     WString  mPrivateDirName;    // +0x148
     bool     mBaseGameMode;      // +0x158
     bool     mDevDirs;           // +0x159
-    char     pad15a[0x15c - 0x15a];
-    int      mJobRefCount;       // +0x15c
-    int      mURLCount;          // +0x160
-    char     pad164[0x16c - 0x164];
-    int      mLockCount;         // +0x16c
+    cAppJobCount mJobRefCount;   // +0x15c
+    int      mPauseCount;        // +0x160
+    float    mTimeScale;         // +0x164
+    uint32_t mFixedStepping;     // +0x168
+    int      mLockToDeviceCount; // +0x16c
     bool     mMinimize;          // +0x170
     bool     mToggleFullscreen;  // +0x171
     bool     mToggleDisplay;     // +0x172
     WStringVec mURLsToOpen;      // +0x174
-    char     pad184[0x188 - 0x184];
-    bool     mServerCheatFlag;   // +0x188
-    char     pad189[0x1e8 - 0x189];
+    bool     mRunMediaCenter;    // +0x188 (-mce: start Windows Media Center again on shutdown)
+    cPerfWarningsPtr mPerfWarnings;           // +0x18c
+    EA::AutoRefCount<cHTTPServer> mHTTPServer; // +0x190
+    Str8 mServerCheatToRun;      // +0x194
+    Str8 mServerCheatResult;     // +0x1a4
+    EA::Thread::Mutex mServerCheatsMutex;     // +0x1b8
     bool     mDemo;              // +0x1e8
     bool     mDev;               // +0x1e9
 
+    cAppSystem();                                           // 0x007e7630
+    virtual ~cAppSystem();                                  // 0x007e78d0
+    virtual int AddRef();
+    virtual int Release();
     void DeactivateApp();
     void ToggleFullscreen();
     void ToggleDisplay();
     void UnlockFromDevice();
     void LockToDevice();
     void SetEffectCollectionIDs(uint32_t* ids, void* collections);
-    int  FUN_007e5e80();
+    int  UnPause();
     void LoaderCommandHandler();
     void RunJobs(int timeLimit);
     bool FUN_007e6630();
@@ -746,13 +959,15 @@ struct cAppSystem {
     bool InitPlugins(void* commandLine);
     bool PreInit(CommandLine* cmd, int unused);
     void SetupDirectories(CommandLine* cmd);
-    void FUN_007e7b50();
+    void InitLogging();                                     // 0x007e7b50
     void SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir);
     void OpenURL(const wchar_t* url);
     bool HandleMessage(uint32_t msg, void* data);           // 0x007e70b0
     bool Configure(CommandLine* cmd);                       // 0x007e7380
     bool InitGraphics(CommandLine* cmd, const char* name);  // 0x007eaa10
-    int  LoadEffectCollections();                           // 0x007e9a00
+    bool Shutdown();                                        // 0x007e9450
+    void Update(uint32_t elapsedMS);                        // 0x007e9db0
+    void LoadEffectCollections();                           // 0x007e9a00
 };
 
 typedef unsigned char u8;
@@ -939,23 +1154,23 @@ void FUN_007e5e10()
 }
 
 // @ 0x007e5e80
-int cAppSystem::FUN_007e5e80()
+int cAppSystem::UnPause()
 {
-    return --mURLCount;
+    return --mPauseCount;
 }
 
 // @ 0x007e5ed0
 void cAppSystem::DeactivateApp()
 {
     mMinimize = true;
-    if (mLockCount)
+    if (mLockToDeviceCount)
         SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
 // @ 0x007e5f00
 void cAppSystem::ToggleFullscreen()
 {
-    bool locked = mLockCount != 0;
+    bool locked = mLockToDeviceCount != 0;
     mToggleFullscreen = true;
     if (locked)
         SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
@@ -964,7 +1179,7 @@ void cAppSystem::ToggleFullscreen()
 // @ 0x007e5f30
 void cAppSystem::ToggleDisplay()
 {
-    bool locked = mLockCount != 0;
+    bool locked = mLockToDeviceCount != 0;
     mToggleDisplay = true;
     if (locked)
         SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
@@ -989,7 +1204,7 @@ LRESULT __stdcall SuppressAppSwitchProc(int code, WPARAM wParam, LPARAM lParam)
 // @ 0x007e5fd0
 void cAppSystem::LockToDevice()
 {
-    if (mLockCount++ == 0) {
+    if (mLockToDeviceCount++ == 0) {
         if (SP_Canvas()->v54())
             gSuppressAppSwitchHook = SetWindowsHookExA(0xd, (void*)&SuppressAppSwitchProc,
                                                        GetModuleHandleA(0), 0);
@@ -999,7 +1214,7 @@ void cAppSystem::LockToDevice()
 // @ 0x007e6020
 void cAppSystem::UnlockFromDevice()
 {
-    if (--mLockCount == 0 && gSuppressAppSwitchHook) {
+    if (--mLockToDeviceCount == 0 && gSuppressAppSwitchHook) {
         UnhookWindowsHookEx(gSuppressAppSwitchHook);
         gSuppressAppSwitchHook = 0;
     }
@@ -1010,16 +1225,16 @@ void cAppSystem::SetEffectCollectionIDs(uint32_t* ids, void* collections)
 {
     mEffectCollectionIDs = ids;
     if (collections)
-        mEffectCollections = collections;
+        mEffectCollections = (uint32_t*)collections;
 }
 
 // @ 0x007e6090
 void cAppSystem::LoaderCommandHandler()
 {
-    mFieldC0 = (mURLCount > 0) ? 1.0f : 0.0f;
-    mFieldC4 = mCanvas->v44() ? 1.0f : 0.0f;
-    SetPauseGameFlag(0x248, &mGameInfoPaused, 0);
-    LoaderVtbl* p = (LoaderVtbl*)Renderer_0067dd50();
+    mGameInfo.mPaused = (mPauseCount > 0) ? 1.0f : 0.0f;
+    mGameInfo.mActive = mCanvas->v44() ? 1.0f : 0.0f;
+    SetPauseGameFlag(0x248, &mGameInfo, 0);
+    LoaderVtbl* p = (LoaderVtbl*)SP::Renderer();
     if (p)
         p->vf15(0);
 }
@@ -1096,12 +1311,8 @@ bool __cdecl FUN_007e6100(const char* name, int unused, void* out)
 }
 // ---- items of slice s007e6100 end
 
-// @ 0x007e6210
-void LoadGameInfoProperties(void* data)
-{
-    // Reads "game info" AppProperties; incomplete (see partial.txt).
-    (void)data;
-}
+// 0x007e6210: byte-exact in match/slices/s007e6210/s007e6210.cpp, not yet in src/game
+void LoadGameInfoProperties(void* data);
 
 // @ 0x007e6460
 const char* __stdcall FUN_007e6460(int) { return "Quit game"; }
@@ -1238,7 +1449,7 @@ extern "C" bool __fastcall FUN_007e6470(char* self, int edx_unused)
 // 0x007e6470: not byte-exact; the byte-exact version is the lifted one in match/slices/s007e6470/s007e6470.cpp
 int cAppSystem::PreShutdown()
 {
-    VC0(mApp, 0x1c);
+    VC0(mApp.mpObject, 0x1c);
     if (mJobManager) { VC0(mJobManager, 8); mBaseThread = 0; }
     if (mAsyncResourceManager) {
         SetAsyncResourceManagerGlobal(0); RegisterAsyncResourceManager(0); ShutdownAsyncResourceManager();
@@ -1254,18 +1465,18 @@ int cAppSystem::PreShutdown()
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0x255abf5, 0xffffd8f1);
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0x212d3e7, 0xffffd8f1);
     if (mApp) {
-        VC0(mApp, 0x10);
+        VC0(mApp.mpObject, 0x10);
         RegisterAppObj(0);
         IRefObj* q = mApp;
-        if (q) { mApp = 0; VC0(q, 4); }
+        if (q) { mApp.mpObject = 0; VC0(q, 4); }
     }
     if (mAppStateManager) {
-        VC0(mAppStateManager, 0x14);
+        VC0(mAppStateManager.mpObject, 0x14);
         RegisterAppStateMgr(0);
         void* q = mAppStateManager;
-        if (q) { mAppStateManager = 0; VC0(q, 4); }
+        if (q) { mAppStateManager.mpObject = 0; VC0(q, 4); }
     }
-    if (mGraphicsSystem) VC0(mGraphicsSystem, 0x10);
+    if (mGraphicsSystem) VC0(mGraphicsSystem.mpObject, 0x10);
     return 1;
 }
 
@@ -1273,10 +1484,10 @@ int cAppSystem::PreShutdown()
 void cAppSystem::FUN_007e65d0(bool add)
 {
     if (add) {
-        if (_InterlockedIncrement((volatile long*)&mJobRefCount) == 1)
+        if (_InterlockedIncrement(&mJobRefCount.mValue) == 1)
             ((JobManagerIface*)mJobManager)->BeginBoost(GetCurrentThreadPriority());
     } else {
-        if (_InterlockedDecrement((volatile long*)&mJobRefCount) == 0)
+        if (_InterlockedDecrement(&mJobRefCount.mValue) == 0)
             ((JobManagerIface*)mJobManager)->EndBoost();
     }
 }
@@ -1284,7 +1495,7 @@ void cAppSystem::FUN_007e65d0(bool add)
 // @ 0x007e6630
 bool cAppSystem::FUN_007e6630()
 {
-    long old = _InterlockedExchangeAdd((volatile long*)&mJobRefCount, 0);
+    long old = _InterlockedExchangeAdd(&mJobRefCount.mValue, 0);
     return old > 0;
 }
 
@@ -1361,7 +1572,7 @@ bool cAppSystem::Init(CommandLine* cmd)
     RegisterIDGen(idgen);
 
     AppInit::cLocaleManager* locale = new("App", 0, 0, 0, 0) AppInit::cLocaleManager();
-    SetRef(mLocaleManager, locale);
+    SetRef(mLocaleManager.mpObject, locale);
     const wchar_t* ddfDir;
     if (mDdfDir.mpBegin == mDdfDir.mpEnd)
         ddfDir = 0;
@@ -1377,11 +1588,11 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     mCommandServer = CreateCommandServer();
     RegisterCommandServer(mCommandServer);
-    ((AppInit::cCommandServer*)mCommandServer)->Start();
+    mCommandServer->Start();
 
     bool dumpTelemetry = cmd->FindSwitch(L"dumptelemetry", 0, 0, 0) != -1;
     AppInit::cTelemetry* tele = new("App", 0, 0, 0, 0) AppInit::cTelemetry();
-    SetRef(mTelemetry, tele);
+    SetRef(mTelemetry.mpObject, tele);
     mTelemetry->Method1();
     {
         AppInit::cTelemetry* t = mTelemetry;
@@ -1392,7 +1603,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     gAppProperties->AddRef();
     FUN_006bae50();
-    SetRef(mPropertyManager, (AppInit::cPropertyManager*)CreatePropertyManager());
+    SetRef(mPropertyManager.mpObject, (AppInit::cPropertyManager*)CreatePropertyManager());
     {
         AppInit::cPropertyManager* pm = mPropertyManager;
         RegisterPropertyManager(pm);
@@ -1425,10 +1636,10 @@ bool cAppSystem::Init(CommandLine* cmd)
         if (area->Open(&key, &holder, 1, 3, 1, 0)) {
             cPropertyList* oldPrefs = mPreferences;
             if (oldPrefs) {
-                mPreferences = 0;
+                mPreferences.mpObject = 0;
                 oldPrefs->Release();
             }
-            reader->Read(holder.mpObject, &mPreferences, 0, key.mType);
+            reader->Read(holder.mpObject, &mPreferences.mpObject, 0, key.mType);
             holder.mpObject->Close();
         }
     }
@@ -1438,12 +1649,12 @@ bool cAppSystem::Init(CommandLine* cmd)
         if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((EA::Variant*)prop)->GetUint32() != 9) {
             cPropertyList* old = mPreferences;
             if (old) {
-                mPreferences = 0;
+                mPreferences.mpObject = 0;
                 old->Release();
             }
         }
     }
-    bool needDefaults = mPreferences == 0;
+    bool needDefaults = mPreferences.mpObject == 0;
 
     bool savePrefs = false;
     if (mPreferences) {
@@ -1455,7 +1666,7 @@ bool cAppSystem::Init(CommandLine* cmd)
         }
     } else {
         cPropertyList* fresh = (cPropertyList*)new("App", 0, 0, 0, 0) AppInit::PrefsList();
-        SetRef(mPreferences, fresh);
+        SetRef(mPreferences.mpObject, fresh);
         cPropertyList* cur = mPreferences;
         cur->mKey.mInstance = key.mInstance;
         cur->mKey.mType = key.mType;
@@ -1503,24 +1714,24 @@ bool cAppSystem::Init(CommandLine* cmd)
     RegisterCanvas(mCanvas);
     SetDropTargetSlot(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), &mpDropTarget);
 
-    SetRef(mGraphicsSystem, CreateGraphicsSystem());
+    SetRef(mGraphicsSystem.mpObject, CreateGraphicsSystem());
     if (!mGraphicsSystem->Start()) {
         FUN_006bb1c0("Could not start the renderer.\nPlease ensure your display is set to 32 bits.", 0x3e9, 2, 0);
         return false;
     }
 
-    mGameInfoPaused = 0.0f;
-    MF(float, 0xbc) = 0.0f;
+    mGameInfo.mGameTime = 0.0f;
+    mGameInfo.mRealTime = 0.0f;
     InitAudioSystemA(0);
     InitAudioSystemB(0);
 
-    SetRef(mAppStateManager, CreateAppStateManager());
+    SetRef(mAppStateManager.mpObject, CreateAppStateManager());
     if (mAppStateManager) {
         mAppStateManager->Init(0);
         RegisterAppStateManager(mAppStateManager);
     }
 
-    SetRef(mConfigManager, CreateConfigManager());
+    SetRef(mConfigManager.mpObject, CreateConfigManager());
     mConfigManager->Setup(cmd, needDefaults);
     RegisterConfigManager(mConfigManager);
     mConfigManager->SetCurrent(0x9a06678c, 0);
@@ -1557,7 +1768,7 @@ bool cAppSystem::HandleMessage(uint32_t msg, void* data)
         if (msg != 0xae1cfe73u)
             return false;
     } else if (msg == 0x255abf5u) {
-        mFlagB2 = d->f08 != 0;
+        mMainWindowIsInFocus = d->f08 != 0;
         return true;
     } else if (msg == 0xf62add) {
         void* mgr = SP::ResourceManager();
@@ -1589,8 +1800,8 @@ bool cAppSystem::HandleMessage(uint32_t msg, void* data)
     } else if (msg != 0x212d3e7u) {
         return false;
     }
-    mGameInfoPaused = 0.0f;
-    mFieldB4 = 0.0f;
+    mGameInfo.mRealTime = 0.0f;
+    mGameInfo.mGameTime = 0.0f;
     return true;
 }
 
@@ -1624,18 +1835,11 @@ void QuitCheat::Execute(cArguments* args)
     SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
 }
 
-// the stack viewer the configure step opens a window with
-struct cViewerLocal {
-    char pad00[0x174];
-    cViewerLocal* Construct();                  // 0x007c3f70
-    void SetAspect(float f);                    // 0x007c4b50
-    void Destroy();                             // 0x007c4000
-};
 extern "C" bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out) throw(...);   // 0x00410370
-bool __cdecl GetBoolProperty(void* props, uint32_t id, char* out);     // 0x00407190
-extern "C" void __cdecl SP_AutomateEntry(CommandLine* cmd, char* out) throw(...);               // 0x007db570
+bool __cdecl GetBoolProperty(void* props, uint32_t id, bool* out);     // 0x00407190
+extern "C" void __cdecl SP_AutomateEntry(CommandLine* cmd, bool* out) throw(...);               // 0x007db570
 void __cdecl ReportFatal(const char* msg, unsigned code, unsigned severity, const char* extra); // 0x006bb1c0
-bool __cdecl ResetVertexShader();                                      // 0x011f8160
+int  __cdecl ResetVertexShader();                                      // 0x011f8160
 void __cdecl RestoreVertexShader();                                    // 0x011f81d0
 void __cdecl ShowRaster(void* raster);                                 // 0x011f8120
 extern void* gDefaultCameraRaster;                                     // 0x015d0838
@@ -1644,78 +1848,108 @@ extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wch
 // @ 0x007e7380
 bool cAppSystem::Configure(CommandLine* cmd)
 {
-    VC1(mCanvas, 0x50, 0);
-    void* graphics = Renderer_0067dd50();
-    if (graphics && !((bool (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x14 / 4])(graphics, 0x280, 0x1e0, 0, 0)) {
+    mCanvas->SetVisible(false);
+    SP::cIRenderer* renderer = SP::Renderer();
+    if (renderer && !renderer->Start(640, 480, false, 0)) {
         ReportFatal("Could not create the Graphics Device.\nDirect X is unavailable.", 0x3ea, 2, 0);
         return false;
     }
-    if (!((bool (__thiscall*)(void*))(*(void***)mConfigManager)[0x28 / 4])(mConfigManager))
+    if (!mConfigManager->ConfigureStep())
         return false;
-    char automated = 0;
+    bool automated = false;
     SP_AutomateEntry(cmd, &automated);
     if (automated)
         return false;
 
-    void* properties = gAppProperties;
-    int width = 800;
-    int height = 600;
-    int third = 0;
-    union { int dword; char flag; } mode;
-    mode.flag = 0;
+    AppPropList* properties = gAppProperties;
+    int defaultWidth = 800;
+    int defaultHeight = 600;
+    int displayNum = 0;
+    bool fullscreen = false;
     int minWidth = 0;
     int minHeight = 0;
-    TryGetUIntProperty(properties, 0x38d0a06, &width);
-    TryGetUIntProperty(properties, 0x38d0a07, &height);
-    TryGetUIntProperty(properties, 0x38d0a08, &third);
-    GetBoolProperty(properties, 0x38d0a09, &mode.flag);
+    TryGetUIntProperty(properties, 0x38d0a06, &defaultWidth);
+    TryGetUIntProperty(properties, 0x38d0a07, &defaultHeight);
+    TryGetUIntProperty(properties, 0x38d0a08, &displayNum);
+    GetBoolProperty(properties, 0x38d0a09, &fullscreen);
     TryGetUIntProperty(properties, 0x46c0c15, &minWidth);
     TryGetUIntProperty(properties, 0x46c0c16, &minHeight);
 
-    WStr sizeSwitch;
-    int parsedWidth;
-    int parsedHeight;
-    if (cmd->FindSwitch(L"r", 0, (eastl::string16*)&sizeSwitch, 0) != -1 &&
-        swscanf(sizeSwitch.mpBegin, L"%dx%d", &parsedWidth, &parsedHeight) == 2) {
-        width = parsedWidth;
-        height = parsedHeight;
+    WStr cmdValue;
+    int width, height;
+    int renderWidth, renderHeight;
+    if (cmd->FindSwitch(L"r", 0, (eastl::string16*)&cmdValue, 0) != -1 &&
+        swscanf(cmdValue.c_str(), L"%dx%d", &width, &height) == 2) {
+        renderWidth = width;
+        renderHeight = height;
+    } else {
+        renderWidth = defaultWidth;
+        renderHeight = defaultHeight;
     }
-    if (width < minWidth || height < minHeight) {
-        width = minWidth;
-        height = minHeight;
+    if (renderWidth < minWidth || renderHeight < minHeight) {
+        renderWidth = minWidth;
+        renderHeight = minHeight;
     }
     if (cmd->FindSwitch(L"w", 0, 0, 0) != -1)
-        mode.flag = 0;
+        fullscreen = false;
     if (cmd->FindSwitch(L"f", 0, 0, 0) != -1)
-        mode.flag = 1;
-    if (graphics)
-        ((void (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x18 / 4])(graphics, mode.dword, width, height, third);
-    VC1(mCanvas, 0x50, 1);
+        fullscreen = true;
+    if (renderer)
+        renderer->Flip(fullscreen, renderWidth, renderHeight, displayNum);
+    mCanvas->SetVisible(true);
 
-    cViewerLocal viewer;
-    viewer.Construct();
-    ((SP::cViewer*)&viewer)->Init(false);
+    SP::cViewer viewer;
+    viewer.Init(false);
     if (ResetVertexShader()) {
-        ((SP::cViewer*)&viewer)->Clear(7);
+        viewer.Clear(7);
         RestoreVertexShader();
     }
     ShowRaster(gDefaultCameraRaster);
-    ((SP::cViewer*)&viewer)->Shutdown();
-    viewer.Destroy();
+    viewer.Shutdown();
     return true;
 }
 
 // @ 0x007e7630
-void cAppSystemCtor(void* self, void* a)
-{ (void)self; (void)a; }
+cAppSystem::cAppSystem()
+    : mCanvas(0), mMessageServer(0), mInputManager(0), mResourceManager(0), mIDGen(0), mCommandServer(0),
+      mJobManager(0), mBaseThread(0), mpDropTarget(0), mMainViewer(0),
+      mEffectLevel(&gAppPropertiesSlot, (void*)0x3ebeecc, 1),
+      mEffectCollectionIDs(kDefaultEffectCollectionIDs), mEffectCollections(kDefaultEffectCollectionGroups),
+      mShowEffectStats(false), mMainWindowIsInFocus(false), mGameInfo(),
+      mAppPropsModCount(0), mOutOfMemory(false),
+      mPublicDirName(L"My Spore Creations/"), mPrivateDirName(L"Spore"),
+      mBaseGameMode(false), mDevDirs(false),
+      mPauseCount(0), mTimeScale(1.0f), mFixedStepping(0), mLockToDeviceCount(0),
+      mMinimize(false), mToggleFullscreen(false), mToggleDisplay(false),
+      mRunMediaCenter(false),
+      mServerCheatsMutex(0, true),
+      mDemo(false), mDev(true)
+{
+}
 
 // @ 0x007e78d0
-void cAppSystemDtor(void* self)
-{ (void)self; }
+cAppSystem::~cAppSystem()
+{
+}
 
 // @ 0x007e7b50
-void FUN_007e7b50(void* self)
-{ (void)self; }
+void cAppSystem::InitLogging()
+{
+    EA::Trace::TraceServer* server = (EA::Trace::TraceServer*)EA::Trace::GetServer();
+    if (!server)
+        return;
+    WStr configDir;
+    GetDirOverride(0xa0214f, &configDir, 0);
+    WStr configPath = StrConcat(configDir, L"LocalLogging.txt");
+    if (!EA::IO::File::Exists(configPath.c_str()))
+        configPath = StrConcat(configDir, L"Logging.txt");
+    if (EA::IO::File::Exists(configPath.c_str())) {
+        Str8 command;
+        command.sprintf("sinclude \"%ls\"", configPath.c_str());
+        mCheatManager->Execute(command.mpBegin);
+    }
+    server->SetNames(L"", configDir.c_str(), L"Spore");
+}
 
 // @ 0x007e7d00
 void cAppSystem::SetupDirectories(CommandLine* cmd)
@@ -1851,7 +2085,7 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
     tempDir.appendRaw(L"Temp/");
     RegisterDirectory(0x60ba02f, tempDir.mpBegin, 0);
     EnsureDirectoryExists(tempDir.mpBegin);
-    if (cmd->FindSwitch(L"mce", 0, 0, 0) != -1) mServerCheatFlag = true;
+    if (cmd->FindSwitch(L"mce", 0, 0, 0) != -1) mRunMediaCenter = true;
 }
 
 // @ 0x007e8760
@@ -1865,7 +2099,7 @@ bool cAppSystem::LoadPlugins()
             if (_wcsnicmp(name, L"msvc", 4) != 0) {
                 WStr full(dir);
                 full.appendRaw(name);
-                mPluginLibraries.Load(full.mpBegin, 1);
+                mPluginLibraries.AddLibrary(full.mpBegin, true);
             }
         } while (EntryFindNext(name, 0));
         EntryFindFinish(name); // 0x0092e9b0
@@ -1958,7 +2192,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         LockToSingleCore();
     FUN_0068da90();
     NoOp();
-    void* garbageMan = FreeQueueCreate();
+    AppInit::cGarbageMan* garbageMan = (AppInit::cGarbageMan*)FreeQueueCreate();
     mGarbageMan = garbageMan;
     RegisterGarbageMan(garbageMan);
     SetFlag1630180(1);
@@ -2045,17 +2279,17 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 
     InitPreAppSubsystems();
     SP::InitCacheSystem(mResourceManager);
-    AssignRef(mApp, CreateApp());
+    AssignRef((IRefObj*&)mApp.mpObject, CreateApp());
     IRefObj* appp = mApp;
     RegisterApp(appp);
     SetupDirectories(cmd);
-    AssignRef(mCheatManager, CreateCheatManager());
-    mCheatManager->vc();
-    IRefObj* cmp = mCheatManager;
+    AssignRef((IRefObj*&)mCheatManager.mpObject, CreateCheatManager());
+    mCheatManager->Init();
+    IRefObj* cmp = (IRefObj*)mCheatManager.mpObject;
     RegisterCheatManager(cmp);
     NoOp();
     InitCheatManager();
-    FUN_007e7b50();
+    InitLogging();
 
     if (!EA::IO::Directory::Exists(SP::GetDataDir())) {
         SP::SporeAlert("Could not find the Data directory, we cannot run.", 0x3ec, 2);
@@ -2122,19 +2356,245 @@ void cAppSystem::SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir)
     ((wstring*)&mPrivateDirName)->push_back(L'\\');
 }
 
+void SetEffectsManager(cIEffectsManager* manager);                 // 0x0067dff0
+void SetEffectsParser(cIEffectsParser* parser);                    // 0x0067e000
+namespace SP {
+void ShutdownCacheSystem(IResMgr* manager);                        // 0x006ad850
+void ShutdownAsyncStreams();                                       // 0x006b4780
+void UnregisterSaveAreas();                                        // 0x006b3610
+bool UnregisterDropTarget(void* window, void* target);             // 0x006bbb10
+void ShutdownAppEffects();                                         // 0x007cdd80
+bool RunProcess(const wchar_t* path, const wchar_t* args, int);    // 0x006bb4b0
+}
+namespace EA { namespace CallbackSystem { bool Shutdown(); } }     // 0x00929ca0
+
 // @ 0x007e9450
-void cAppSystemShutdown(void* self)
+bool cAppSystem::Shutdown()
 {
-    // 1453-byte shutdown sequence not reconstructed; see partial.txt.
-    (void)self;
+    RegisterAppSystemGlobal(0);
+
+    if (mResourceManager) {
+        for (int i = 0; i < 3; ++i)
+            mResourceManager->FlushCache(0, 0);
+        SP::ShutdownCacheSystem(mResourceManager);
+    }
+    SP::ShutdownAsyncStreams();
+
+    if (mEffectsManager) {
+        SetEffectsManager(0);
+        if (mEffectsParser)
+            mEffectsManager->RemoveCollection(mEffectsParser->GetDefaultCollection());
+        const int count = mLoadedCollections.size();
+        for (int i = 0; i < count; ++i)
+            mEffectsManager->RemoveCollection(mLoadedCollections[i]);
+        mLoadedCollections.EraseAll();
+        mEffectsManager->Shutdown();
+        mEffectsManager = 0;
+    }
+    if (mEffectsParser) {
+        SetEffectsParser(0);
+        mEffectsParser->Shutdown();
+        mEffectsParser = 0;
+    }
+    if (mGraphicsSystem) {
+        mGraphicsSystem->Shutdown();
+        mGraphicsSystem = 0;
+    }
+    if (mMainViewer) {
+        mMainViewer->Shutdown();
+        delete mMainViewer;
+        mMainViewer = 0;
+    }
+    if (mCanvas) {
+        SP::UnregisterDropTarget(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), mpDropTarget);
+        while (mLockToDeviceCount)
+            ((cIAppSystem*)this)->UnlockFromDevice();
+        RegisterCanvas(0);
+        mCanvas->Shutdown();
+        delete mCanvas;
+        mCanvas = 0;
+    }
+    if (mInputManager) {
+        SetInputManagerGlobal(0);
+        RegisterInputManager(0);
+        mInputManager->Shutdown();
+        delete mInputManager;
+        mInputManager = 0;
+    }
+    if (mPackManager) {
+        mPackManager->Shutdown();
+        RegisterPackManager(0);
+        delete mPackManager;
+        mPackManager = 0;
+    }
+    if (mConfigManager) {
+        RegisterConfigManager(0);
+        mConfigManager->Shutdown();
+        mConfigManager = 0;
+    }
+    SP::UnregisterSaveAreas();
+    if (mLocaleManager)
+        mLocaleManager->ReleaseResources();
+    if (mResourceManager) {
+        SetResourceManagerGlobal(0);
+        RegisterResourceManager(0);
+        mResourceManager->Shutdown();
+        delete mResourceManager;
+        mResourceManager = 0;
+    }
+    RegisterPreferences(0);
+    mPreferences = 0;
+    if (mPropertyManager) {
+        RegisterPropertyManager(0);
+        mPropertyManager->Shutdown();
+        mPropertyManager = 0;
+    }
+    if (mTelemetry) {
+        RegisterTelemetry(0);
+        mTelemetry->Shutdown();
+        mTelemetry = 0;
+    }
+    if (mCommandServer) {
+        RegisterCommandServer(0);
+        mCommandServer->Shutdown();
+        delete mCommandServer;
+        mCommandServer = 0;
+    }
+    if (mLocaleManager) {
+        RegisterLocaleManager(0);
+        mLocaleManager->Shutdown();
+        mLocaleManager = 0;
+    }
+    if (mCheatManager) {
+        RegisterCheatManager(0);
+        mCheatManager->Shutdown();
+        mCheatManager = 0;
+    }
+    if (mMessageServer) {
+        SetMessageServerGlobal(0);
+        RegisterMessageServer(0);
+        mMessageServer->Shutdown();
+        delete mMessageServer;
+        mMessageServer = 0;
+    }
+    if (mJobManager) {
+        mJobManager->Shutdown();
+        delete mJobManager;
+        mJobManager = 0;
+        RegisterJobManager(0);
+    }
+    if (mGarbageMan) {
+        mGarbageMan->Shutdown();
+        RegisterGarbageMan(0);
+        delete mGarbageMan;
+        mGarbageMan = 0;
+    }
+    EA::CallbackSystem::Shutdown();
+    if (mIDGen) {
+        RegisterIDGen(0);
+        delete mIDGen;
+        mIDGen = 0;
+    }
+    NoOp();
+    SP::ShutdownAppEffects();
+    InitPluginLibraries(0);
+    EA::SharedLibraryRegistry* plugins = &mPluginLibraries;
+    plugins->RemoveAllLibraries(true);
+    plugins->Shutdown();
+
+    if (AppInit::SocketsGlobal* sockets = SetSocketsManager(0)) {
+        sockets->Shutdown();
+        delete sockets;
+    }
+    if (AppInit::SSLManager* ssl = GetSSLManager()) {
+        ((EA::SSL::SSLManager*)ssl)->Shutdown();
+        SetSSLManagerGlobal(0);
+        delete ssl;
+    }
+
+    if (mRunMediaCenter) {
+        WStr path;
+        wchar_t windowsDir[256];
+        GetSystemPath(2, windowsDir, 0);
+        path.assignC(windowsDir);
+        path.appendRaw(L"\\ehome\\ehshell.exe");
+        SP::RunProcess(path.c_str(), L"", 0);
+    }
+    return true;
 }
 
+// a loaded effect collection: the resource object holds the collection interface at +0x14
+struct EffectCollectionResource {
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t mResourceData[4];
+    cICollection* mpCollection;
+};
+const uint32_t kEffectCollectionType = 0xea5118b0;
+struct EffectKeyFilter {             // a key filter: ~0 matches everything
+    virtual bool Matches(const EA::ResourceMan::Key& key);
+    uint32_t mInstance, mGroup, mType, mTypeMask;
+    EffectKeyFilter() : mInstance(~0u), mGroup(~0u), mType(~0u), mTypeMask(~0u) {}
+    ~EffectKeyFilter() {}
+};
+struct EffectKeyVec {                // vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    uint32_t mAllocator[2];
+    EffectKeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    static void Destroy(EA::ResourceMan::Key* p, EA::ResourceMan::Key* e) { for (; p != e; ++p) p->~Key(); }
+    ~EffectKeyVec() { Destroy(mpBegin, mpEnd); if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { mpEnd -= (mpEnd - mpBegin); }
+    EA::ResourceMan::Key& operator[](int i) { return mpBegin[i]; }
+};
+struct IEffectResourceMan {          // EA::ResourceMan::Manager, the slots used here
+    virtual ~IEffectResourceMan();
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, EffectCollectionResource** resource, void* user,
+                             void* database, void* factory, const EA::ResourceMan::Key* actualKey);   // +0x0c
+    P4(a) P4(b) P1(c0) P1(c1)
+    virtual unsigned GetKeyList(EffectKeyVec* keys, EffectKeyFilter* filter, bool all);               // +0x38
+};
+
 // @ 0x007e9a00
-int cAppSystemLoadEffectCollections(void* self)
+void cAppSystem::LoadEffectCollections()
 {
-    // Effect-collection loading not reconstructed; see partial.txt.
-    (void)self;
-    return 0;
+    const int count = mLoadedCollections.size();
+    for (int i = 0; i < count; ++i)
+        mEffectsManager->RemoveCollection(mLoadedCollections[i]);
+    mLoadedCollections.clear();
+
+    IEffectResourceMan* manager = (IEffectResourceMan*)SP::ResourceManager();
+    for (const uint32_t* collectionID = mEffectCollectionIDs; *collectionID; ++collectionID) {
+        EA::ResourceMan::Key key(*collectionID, kEffectCollectionType, (mEffectLevel.f0 & 0xff) | 0x40450200);
+        EA::AutoRefCount<EffectCollectionResource> resource;
+        if (manager->GetResource(key, &resource.mpObject, 0, 0, 0, 0)) {
+            cICollection* collection = resource->mpCollection;
+            mEffectsManager->AddCollection(collection);
+            mLoadedCollections.push_back(collection);
+        }
+    }
+
+    EffectKeyFilter filter;
+    EffectKeyVec keys;
+    filter.mType = kEffectCollectionType;
+    for (const uint32_t* group = mEffectCollections; *group; ++group) {
+        filter.mGroup = (mEffectLevel.f0 & 0xff) | (*group & ~0xffu);
+        keys.clear();
+        manager->GetKeyList(&keys, &filter, false);
+        EA::AutoRefCount<EffectCollectionResource> resource;
+        const int keyCount = keys.size();
+        for (int i = 0; i < keyCount; ++i) {
+            if (manager->GetResource(keys[i], resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+                cICollection* collection = resource->mpCollection;
+                mEffectsManager->AddCollection(collection);
+                mLoadedCollections.push_back(collection);
+            }
+        }
+    }
 }
 
 // @ 0x007e9d00
@@ -2144,118 +2604,400 @@ void cAppSystem::OpenURL(const wchar_t* url)
         WString s(url);
         mURLsToOpen.push_back(s);
     }
-    if (mLockCount)
+    if (mLockToDeviceCount)
         SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
-// @ 0x007e9db0
-void cAppSystemUpdate(void* self)
+struct cDisplayInfo : SP::cScreenInfo {
+    int   mUnknown18;
+    float mPixelAspect;              // +0x1c
+};
+struct IEffectsRenderer {            // the renderer the effects manager draws with
+    P4(a) P4(b) P4(c) P4(d) P4(e) P4(f) P4(g) P4(h) P1(i0)
+    virtual void SetViewer(SP::cViewer* viewer, void* cameraManager);   // +0x84
+    P1(i2)
+    virtual void SetMouseState(int x, int y, bool left, bool middle, bool right);   // +0x8c
+};
+IEffectsRenderer* EffectsRenderer();                               // 0x0067de00
+namespace EA { namespace Process { bool OpenBrowser(const wchar_t* url, bool newWindow); } }   // 0x00935fb0
+bool IsMouseButtonDown(uint32_t button);                           // 0x008d2fb0
+void SetCacheSize(int cache, int size);                            // 0x006adc60
+namespace SP {
+void SetFPUPrecision(int precision);                               // 0x006894d0
+void SetFPURounding(int rounding);                                 // 0x00689510
+void UpdateAppEffects();                                           // 0x007cddc0
+void FlushAllSaveAreas();                                          // 0x006b1fc0
+}
+extern "C" int __cdecl memcmp(const void* a, const void* b, size_t n);
+const float kGameTimeWrap = 43200.0f;                              // seconds
+
+static inline void AdvanceTime(float& time, float step)
 {
-    // Main per-frame update not reconstructed; see partial.txt.
-    (void)self;
+    time += step;
+    if (time > kGameTimeWrap)
+        time -= kGameTimeWrap;
 }
 
-// the argument script command that dumps application state
-void __cdecl ArgOutput(void* out, const char* fmt, ...);                    // 0x00841000 EA::ArgScript::Output
+// @ 0x007e9db0
+void cAppSystem::Update(uint32_t elapsedMS)
+{
+    if (elapsedMS > 100)
+        elapsedMS = 100;
+    FUN_007e5e10();
+
+    if (!mLockToDeviceCount) {
+        if (mMinimize) {
+            SP_Canvas()->v48(0);
+            mMinimize = false;
+            mToggleFullscreen = false;
+            mToggleDisplay = false;
+        } else if (mToggleFullscreen || mToggleDisplay) {
+            SP::cIRenderer* renderer = SP::Renderer();
+            int display = -1;
+            bool fullscreen = renderer->GetScreenInfo().mFullScreen;
+            if (mToggleFullscreen)
+                fullscreen = !fullscreen;
+            if (mToggleDisplay) {
+                const int numDisplays = renderer->GetNumDisplays();
+                display = (renderer->GetDisplay() + 1) % numDisplays;
+            }
+            SP::Renderer()->Flip(fullscreen, -1, -1, display);
+            const cDisplayInfo& screen =
+                (const cDisplayInfo&)SP::Renderer()->GetScreenInfo();
+            mMainViewer->SetAspectRatio((float)screen.mWidth / (float)screen.mHeight * screen.mPixelAspect);
+            mToggleFullscreen = false;
+            mToggleDisplay = false;
+        }
+        if (!mURLsToOpen.empty()) {
+            const int count = mURLsToOpen.size();
+            for (int i = 0; i < count; ++i)
+                EA::Process::OpenBrowser(mURLsToOpen[i].mpBegin, true);
+            mURLsToOpen.clear();
+            SP::SetFPUPrecision(0);
+            SP::SetFPURounding(0);
+        }
+    }
+
+    if (mFixedStepping > 0)
+        elapsedMS = mFixedStepping;
+    float timeScale = mTimeScale;
+    if (mPauseCount > 0)
+        timeScale = 0.0f;
+    const float realTime = elapsedMS * 0.001f;
+    const float gameTime = realTime * timeScale;
+    AdvanceTime(mGameInfo.mRealTime, realTime);
+    AdvanceTime(mGameInfo.mGameTime, gameTime);
+    SseRoundToInt(gameTime * 1000.0f);         // the game time in ms, not used in the retail build
+
+    AppPropList* properties = gAppProperties;
+    if (properties->GetModificationCount() != mAppPropsModCount) {
+        mAppPropsModCount = properties->GetModificationCount();
+        if (mEffectsParser) {
+            const bool enable = ((SP::cDirectPropertyList*)properties)->BoolProp(0x5e64da7);
+            if (enable != mEffectsParser->Option(5)) {
+                mEffectsParser->SetOption(5, enable);
+                mEffectsParser->ReloadEffects();
+            }
+        }
+        SetCacheSize(3, ((SP::cDirectPropertyList*)properties)->GetIntProperty(0x615d767));
+        SetCacheSize(4, ((SP::cDirectPropertyList*)properties)->GetIntProperty(0x615d768));
+        SetCacheSize(5, ((SP::cDirectPropertyList*)properties)->GetIntProperty(0x615d769));
+    }
+    if (((PropWatcher*)&mEffectLevel)->Check())
+        LoadEffectCollections();
+
+    if (mBaseThread) {
+        int timeLimit = 2;
+        const Variant* value;
+        if (properties->GetProperty(0xceb47cc0, &value) && value->mTypeId == 9)
+            timeLimit = *value->GetInt();
+        ((cIAppSystem*)this)->RunJobs(timeLimit);
+    }
+    if (mGarbageMan)
+        mGarbageMan->Update();
+
+    if (mEffectsManager) {
+        SP::UpdateAppEffects();
+        EA::Swarm::cProperties previous = mEffectProperties;
+        LoadGameInfoProperties(&mEffectProperties);
+        if (memcmp(&previous, &mEffectProperties, sizeof(previous)) == 0)   // retail updates when nothing changed
+            mEffectsManager->UpdateProperties(&mEffectProperties);
+    }
+    SP::FlushAllSaveAreas();
+
+    if (mAppStateManager)
+        mAppStateManager->Update();
+    ICameraManager* cameras = mApp->CameraManager();
+    if (!properties->DirectProps()[40] && cameras)
+        cameras->Update(elapsedMS);
+    if (IAppMode* mode = mApp->AppMode())
+        mode->Update(gameTime, realTime);
+    if (mConfigManager)
+        mConfigManager->Update();
+    if (mGraphicsSystem)
+        mGraphicsSystem->UpdateManagers(gameTime, realTime);
+
+    if (mEffectsManager) {
+        const bool left = IsMouseButtonDown(1000);
+        const bool middle = IsMouseButtonDown(1002);
+        const bool right = IsMouseButtonDown(1001);
+        const SP::cScreenInfo& screen = SP::Renderer()->GetScreenInfo();
+        if (IEffectsRenderer* renderer = EffectsRenderer()) {
+            if (mMainWindowIsInFocus)
+                renderer->SetMouseState(screen.mCursorX, screen.mCursorY, left, middle, right);
+            else
+                renderer->SetMouseState(0x7fffffff, 0x7fffffff, false, false, false);
+        }
+        mEffectsManager->DoUpdate(gameTime, realTime);
+    }
+    if (mGraphicsSystem)
+        mGraphicsSystem->UpdateRendering(elapsedMS);
+}
+
+// the "app" cheat: application control
+void __cdecl ArgOutput(EA::ArgScript::cIParser* parser, const char* format, ...);   // 0x00841000 EA::ArgScript::Output
 char __cdecl IsWorldLayoutFlagSet(int index);                               // 0x00685520
 int  __cdecl GetWorldLayoutValue(int index);                                // 0x00685500
-void __cdecl GetAddOnNames(void* names, void* ids);                         // 0x00687a20
-void* __cdecl GetPropertyManagerGlobal();                                   // 0x0067de30
-void* __cdecl GetAppSystemGlobal();                                         // 0x0067dd00
-void* __cdecl GetMessageServerGlobal();                                     // 0x0067dcc0
-bool __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);          // 0x006a1250
-bool __cdecl GetPropertyAsText(void* list, uint32_t id, void* out);         // 0x006a1360
-WStr* __cdecl ConvertToString16(WStr* out, const void* src, int len);       // 0x0093c5a0
-extern char gDocSep[];                                                      // 0x01401b70 one-character record separator
+WStr ConvertToString16(const char* text, int length);                       // 0x0093c5a0
 
-struct DumpArgs {                       // EA::ArgScript::cArguments
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCap;
-    int   NumArguments();               // 0x00837f30
-    char* operator[](int i);            // 0x00837f20
-};
-struct cArgumentSpec {                  // EA::ArgScript::cArgumentSpec
-    char pad[0x10];
-    const char* HelpString(const char* name, int style);   // 0x0083a2f0
-    void Parse(DumpArgs* args, void* output);              // 0x0083b9d0
-};
-struct DumpString {                     // SP::cString
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mpAllocator;
-    void ctor();                        // 0x006b5060
-    void dtor();                        // 0x006b5240
-    const wchar_t* GetText();           // 0x006b55c0
-};
-struct DumpKey { uint32_t instance, type, group; };
-// a property value: [+0x10] storage flags, [+0x12] type tag
-struct DumpProperty {
-    uint32_t* mpValue;                  // +0x0 (heap value when mFlags & 0x30)
-    char pad04[0xc];
-    uint8_t   mFlags;                   // +0x10
-    char      pad11;
-    uint16_t  mType;                    // +0x12
-    const void* Bytes() const { return (mFlags & 0x30) ? (const void*)mpValue : (const void*)this; }
-    bool Get(uint32_t id, DumpProperty** out) { return ((bool (__thiscall*)(DumpProperty*, uint32_t, DumpProperty**))(*(void***)this)[0x24 / 4])(this, id, out); }
-    bool IsSigned() { return ((bool (__thiscall*)(DumpProperty*, int))(*(void***)this)[0x1c / 4])(this, 0); }
-    void Release() { ((void (__thiscall*)(DumpProperty*))(*(void***)this)[4 / 4])(this); }
-};
-struct DumpStringVec {
+struct AddOnNameVec {                // vector<wstring, sp_vector_allocator>
     WStr* mpBegin;
     WStr* mpEnd;
     WStr* mpCapacity;
-    DumpStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~DumpStringVec() {
-        for (WStr* p = mpBegin; p != mpEnd; ++p)
-            p->DeallocateSelf();
+    uint32_t mAllocator[2];
+    AddOnNameVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AddOnNameVec()
+    {
+        Destroy(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
+    static void Destroy(WStr* first, WStr* last) { for (; first < last; ++first) first->~WStr(); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    WStr& operator[](int i) { return mpBegin[i]; }
 };
-struct DumpU32Vec {
+struct IDVec {                       // vector<uint32_t, sp_vector_allocator>
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~DumpU32Vec() {
+    uint32_t mAllocator[2];
+    IDVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IDVec()
+    {
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
 };
+void __cdecl GetAddOnNames(AddOnNameVec* names, IDVec* ids);                // 0x00687a20
 
-// the application dump command: vtable +0, output stream +4, argument spec +0x10, what to dump at +0x80
-struct AppSysCheat {
-    void*     mpVtbl;                   // +0x0
-    void*     mpOutput;                 // +0x4
-    char      pad08[8];
-    cArgumentSpec mSpec;                // +0x10
-    char      pad20[0x80 - 0x20];
-    uint32_t  mFlags;                   // +0x80
-    char      pad84[0xd8 - 0x84];
-    float     mfD8;                     // +0xd8
-    int       mDC;                      // +0xdc
-    void*     mpE0;                     // +0xe0
-    int       mE4;                      // +0xe4
-    AppSysCheat();                      // 0x007ea2f0
-    void Execute(void* args);           // 0x007ea440
-};
-
-// @ 0x007ea2f0
-AppSysCheat::AppSysCheat()
-{
+namespace SP {
+bool GetPropertyAsKey(const cPropertyList* list, uint32_t id, EA::ResourceMan::Key* key);   // 0x006a1250
+bool GetPropertyAsText(const cPropertyList* list, uint32_t id, cString* text);              // 0x006a1360
+cIPropertyManager* PropertyManager();                                       // 0x0067de30
+cIAppSystem* AppSystem();                                                   // 0x0067dd00
 }
+template <typename T> inline const T& VariantValue(const Variant* value)
+{
+    return (value->mFlags & 0x30) ? *(const T*)value->mPointer.mpData : *(const T*)value;
+}
+inline bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t& out)
+{
+    const Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == Variant::kTypeUint32) {
+        out = VariantValue<uint32_t>(value);
+        return true;
+    }
+    return false;
+}
+inline bool IsPropertyTrue(const cPropertyList* list, uint32_t id)
+{
+    const Variant* value;
+    return list && list->GetProperty(id, &value) && value->mTypeId == Variant::kTypeBool && VariantValue<bool>(value);
+}
+
+inline bool EA::ArgScript::cArgumentSpec::Flag(unsigned int flag) const { return ((mFlags >> flag) & 1) != 0; }
+
+struct cAppControlCheat : EA::ArgScript::cCommandStateT<EA::ArgScript::cNullState, EA::ArgScript::cCommandBase> {
+    enum {
+        kListPacks, kListAddOns, kPause, kUnPause, kQuit, kSpeed, kStep, kLock, kUnlock, kMinimize, kURL, kServer, kAlloc
+    };
+    EA::ArgScript::cArgumentSpec mSpec;   // +0x10
+    float       mSpeed;                   // +0xd8
+    int         mStep;                    // +0xdc
+    const char* mURL;                     // +0xe0
+    int         mAllocSize;               // +0xe4, megabytes
+    cAppControlCheat();                   // 0x007ea2f0
+    virtual void Execute(cArguments* args);
+    virtual const char* Description(EA::ArgScript::tHelpType type) const;   // 0x007ea420
+};
 
 // @ 0x007ea440
-void AppSysCheat::Execute(void* argsRaw)
+void cAppControlCheat::Execute(cArguments* args)
 {
-    (void)argsRaw;
+    if (args->NumArguments() == 1) {
+        ArgOutput(mParser, mSpec.HelpString((*args)[0], EA::ArgScript::kHelpFull));
+        return;
+    }
+    mSpec.Parse(args, mParser);
+
+    if (mSpec.Flag(kListAddOns)) {
+        for (int i = 0; i < 3; ++i) {
+            if (IsWorldLayoutFlagSet(i))
+                ArgOutput(mParser, "%02d = 0x%08x\n", i, GetWorldLayoutValue(i));
+        }
+        AddOnNameVec names;
+        IDVec ids;
+        GetAddOnNames(&names, &ids);
+        const int count = names.size();
+        for (int i = 0; i < count; ++i)
+            ArgOutput(mParser, "Add-on 0x%08x has key %ls\n", ids[i], names[i]);
+    }
+
+    if (mSpec.Flag(kListPacks)) {
+        SP::cIPropertyManager* manager = SP::PropertyManager();
+        IDVec ids;
+        manager->GetPropertyListIDs(0x40404000, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&ids);
+        EA::AutoRefCount<cPropertyList> list;
+        const int count = ids.size();
+        for (int i = 0; i < count; ++i) {
+            if (ids[i] == 1)
+                continue;
+            if (manager->GetPropertyList(ids[i], 0x40404000, list.AsPPTypeParam())) {
+                uint32_t packID = 0;
+                EA::ResourceMan::Key key;
+                SP::cString name;
+                if (!GetPropertyAsUint32(list, 0x6ef59e7, packID) && SP::GetPropertyAsKey(list, 0x6ef59e7, &key))
+                    packID = key.mInstance;
+                SP::GetPropertyAsText(list, 0x6ef59e4, &name);
+                ArgOutput(mParser, "%3d. 0x%08x  %ls (0x%08x)", i, ids[i], name.c_str(), packID);
+                if (list->HasProperty(0))
+                    ArgOutput(mParser, "[signed]");
+                if (IsPropertyTrue(list, 0x6ef59e8))
+                    ArgOutput(mParser, "[bless]");
+                if (IsPropertyTrue(list, 0x6ef59eb))
+                    ArgOutput(mParser, "[entitle]");
+                ArgOutput(mParser, "\n");
+            }
+        }
+    }
+
+    if (mSpec.Flag(kPause))
+        SP::AppSystem()->Pause();
+    if (mSpec.Flag(kUnPause))
+        SP::AppSystem()->UnPause();
+    if (mSpec.Flag(kQuit))
+        SP_MessageServer()->SendMessage(0x153c326, 0, 0, 0);
+    if (mSpec.Flag(kSpeed))
+        SP::AppSystem()->SetTimeScale(mSpeed);
+    if (mSpec.Flag(kStep))
+        SP::AppSystem()->SetFixedStepping(mStep);
+    if (mSpec.Flag(kLock))
+        SP::AppSystem()->LockToDevice();
+    if (mSpec.Flag(kUnlock))
+        SP::AppSystem()->UnlockFromDevice();
+    if (mSpec.Flag(kMinimize))
+        SP::AppSystem()->DeactivateApp();
+    if (mSpec.Flag(kURL))
+        SP::AppSystem()->OpenURL(ConvertToString16(mURL, -1).c_str());
+    if (mSpec.Flag(kServer))
+        SP::AppSystem()->CreateHTTPServer();
+    if (mSpec.Flag(kAlloc))
+        ::operator new(mAllocSize << 20, "App", 0, 0, 0, 0);   // never freed
 }
 
+void SetDumpShadersToDisk(bool dump, bool forPIX);                 // 0x00c2e4e0 (empty in retail)
+void SetDumpDirectShadersToDisk(bool dump, bool forPIX);           // 0x00c2e4e0 (empty in retail)
+void SetGraphicsSystem(AppInit::cGraphicsSystem* system);          // 0x0067df50
+struct IMaterialManager {            // SP::cIMaterialManager, the slot used here
+    P4(a) P1(b0) P1(b1)
+    virtual void LoadMaterials(const char* path);                  // +0x18
+};
+IMaterialManager* MaterialManager();                               // 0x0067dd70
+Str8 ConvertToString8(const WStr& text);                           // 0x0093c570
+EA::Swarm::cIResources* EffectsResources();                                          // 0x0067ddf0
+cIEffectsManager* CreateEffectsManager();                          // 0x00a72bc0
+void* CreateEffectCommand(cIEffectsManager* manager);              // 0x00a74fd0
+void* CreateEffectsManagerCommand(cIEffectsManager* manager);      // 0x00a73ec0
+namespace SP { ICheatManager* CheatManager(); }                    // 0x0067de20
+
 // @ 0x007eaa10
-int cAppSystemInitGraphics(void* self)
-{ (void)self; return 0; }
+bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
+{
+    if (cmd->FindSwitch(L"dumpShaders", 0, 0, 0) != -1) {
+        SetDumpShadersToDisk(true, false);
+        SetDumpDirectShadersToDisk(true, false);
+    }
+    if (cmd->FindSwitch(L"dumpShadersForPIX", 0, 0, 0) != -1 || cmd->FindSwitch(L"pix", 0, 0, 0) != -1) {
+        SetDumpShadersToDisk(true, true);
+        SetDumpDirectShadersToDisk(true, true);
+    }
+    if (cmd->FindSwitch(L"dumpFragmentShaders", 0, 0, 0) != -1)
+        SetDumpShadersToDisk(true, false);
+    if (cmd->FindSwitch(L"dumpDirectShaders", 0, 0, 0) != -1)
+        SetDumpDirectShadersToDisk(true, false);
+
+    bool noScripts = cmd->FindSwitch(L"noScripts", 0, 0, 0) != -1;
+    bool noMaterialScripts = noScripts || cmd->FindSwitch(L"noMaterialScripts", 0, 0, 0) != -1;
+    bool noEffectScripts = noScripts || cmd->FindSwitch(L"noEffectScripts", 0, 0, 0) != -1;   // retail ignores it
+
+    SetGraphicsSystem(mGraphicsSystem);
+    if (mGraphicsSystem)
+        mGraphicsSystem->Configure();
+
+    mMainViewer = new("App", 0, 0, 0, 0) SP::cViewer();
+    mMainViewer->Init(false);
+    mMainViewer->mTileRender = false;
+    const cDisplayInfo& screen = (const cDisplayInfo&)SP::Renderer()->GetScreenInfo();
+    float aspect = (float)screen.mWidth / (float)screen.mHeight;
+    mMainViewer->SetAspectRatio(screen.mPixelAspect * aspect);
+    mApp->Init();
+    mApp->SetMainViewer(mMainViewer);
+
+    WStr materialsPath;
+    if (!noMaterialScripts && GetDirOverride(0xa0214e, &materialsPath, 0)) {
+        if (materials)
+            materialsPath.append_sprintf(L"%hs.smt", materials);
+        else
+            materialsPath += L"config.smt";
+        if (EA::IO::File::Exists(materialsPath.c_str()))
+            MaterialManager()->LoadMaterials(ConvertToString8(materialsPath).c_str());
+    }
+
+    mEffectsManager = CreateEffectsManager();
+    mEffectsManager->SetResources(EffectsResources());
+    mEffectsManager->Init();
+    SetEffectsManager(mEffectsManager);
+    LoadGameInfoProperties(&mEffectProperties);
+    mEffectsManager->UpdateProperties(&mEffectProperties);
+
+    IEffectsRenderer* renderer = EffectsRenderer();
+    renderer->SetViewer(mApp->MainViewer(), mApp->CameraManager());
+    mEffectsManager->SetRenderer((EA::Swarm::cIRenderer*)renderer);
+
+    ((PropWatcher*)&mEffectLevel)->Check();
+    LoadEffectCollections();
+    if (mEffectsParser && cmd->FindSwitch(L"noDevEffects", 0, 0, 0) != -1)
+        mEffectsParser->SetOption(4, true);
+    CreateEffectCommand(mEffectsManager);
+    CreateEffectsManagerCommand(mEffectsManager);
+
+    if (SP::cIRenderer* sceneRenderer = SP::Renderer())
+        sceneRenderer->SetViewer(SP::kMainViewer, mApp->MainViewer());
+
+    EA::Messaging::IHandlerRC* handler = this;
+    mMessageServer->AddHandler(handler, 0xf62add);
+    mMessageServer->AddHandler(handler, 0xae1cfe73);
+    mMessageServer->AddHandler(handler, 0x255abf5);
+    mMessageServer->AddHandler(handler, 0x212d3e7);
+
+    QuitCheat* quit = new("App", 0, 0, 0, 0) QuitCheat();
+    SP::CheatManager()->AddCheats((const char*)gCheatCmdA, quit, 0);
+    new("App", 0, 0, 0, 0) cAppControlCheat();
+    SP::CheatManager();                        // the control cheat is made but not registered in the retail build
+    return true;
+}
 
 // @ 0x007eaef0
 struct DateTime_s007eaef0 { int a; int b; void Set(int kind); };
@@ -4075,3 +4817,18 @@ int __cdecl BN_nist_mod_256(BIGNUM* r, const BIGNUM* a, const BIGNUM* field, BN_
     }
     return 1;
 }
+
+// @ 0x01216960 __unwindfunclet$?Init@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e67a0)
+
+// @ 0x01216c00 __unwindfunclet$?InitLogging@cAppSystem@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007e7b50)
+
+// @ 0x01216cf0 __unwindfunclet$?PreInit@cAppSystem@@UAE_NPAVCommandLine@EA@@H@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e8ba0)
+
+// @ 0x01216df0 __unwindfunclet$?Execute@cAppControlCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007ea440)
+
+// @ 0x01216e30 __unwindfunclet$?InitGraphics@cAppSystem@@UAE_NPAVCommandLine@EA@@PBD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007eaa10)

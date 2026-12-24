@@ -13,6 +13,13 @@
 #include <xmmintrin.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "EA/IO/IStream.h"
+#include "EA/Messaging/Server.h"
+#include "EA/IO/StreamAdapter.h"
+void EmitRanges(unsigned int *, char, int *, unsigned int **, int *);
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+namespace s00aae8c0b_ns { void SwarmModuleInit(char); }
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -182,36 +189,44 @@ cInteraction* cInteractionAgent::GetActiveInteraction() const
     return 0;
 }
 
+typedef EA::AutoRefCount<cInteraction> StackedInteraction;
+struct StackConstIter {                              // the interaction deque's const_iterator, 64 entries per block
+    const StackedInteraction* mpCurrent;
+    const StackedInteraction* mpBegin;
+    const StackedInteraction* mpEnd;
+    const StackedInteraction* const* mpCurrentArrayPtr;
+    StackConstIter() {}
+    template <class It> StackConstIter(const It& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    StackConstIter& operator--()
+    {
+        if (mpCurrent == mpBegin) { mpBegin = *--mpCurrentArrayPtr; mpEnd = mpBegin + 64; mpCurrent = mpEnd; }
+        --mpCurrent;
+        return *this;
+    }
+    const StackedInteraction& operator*() const { return *mpCurrent; }
+};
+struct StackRevIter {
+    StackConstIter mIt;
+    explicit StackRevIter(StackConstIter i) : mIt(i) {}
+    const StackedInteraction& operator*() const { StackConstIter tmp(mIt); return *--tmp; }
+    StackRevIter& operator++() { --mIt; return *this; }
+    bool operator!=(const StackRevIter& o) const { return mIt.mpCurrent != o.mIt.mpCurrent; }
+};
 // @ 0x00abfbe0
 void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char, eastl::allocator>* pString) const
 {
     ((BasicString*)pString)->assign(g_szStackHeader, g_szEmptyText);
-    EA::AutoRefCount<cInteraction>* pSlot = mDebugInteractionDeque.mItEnd.mpCurrent;
-    EA::AutoRefCount<cInteraction>* pBlockEnd = mDebugInteractionDeque.mItEnd.mpEnd;
-    EA::AutoRefCount<cInteraction>* pLastBlock = mDebugInteractionDeque.mItEnd.mpBegin;
-    EA::AutoRefCount<cInteraction>** ppLastSlot = mDebugInteractionDeque.mItEnd.mpCurrentArrayPtr;
-    EA::AutoRefCount<cInteraction>* pFirst = mDebugInteractionDeque.mItBegin.mpCurrent;
     uint32_t nShown = 0;
-    while (pSlot != pFirst)
+    for (StackRevIter it(mDebugInteractionDeque.mItEnd), end(mDebugInteractionDeque.mItBegin); it != end; ++it)
     {
-        EA::AutoRefCount<cInteraction>* pCur = pSlot;
-        if (pCur == pLastBlock)
-            pCur = ppLastSlot[-1] + 64;
-        const char* pszName = pCur[-1]->GetDebugDescription();
-        ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szPtrLine, pszName);
+        const cInteraction* pInteraction = (*it).mpObject;
+        ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szPtrLine, pInteraction->GetDebugDescription(), pInteraction);
         if (++nShown >= 3)
         {
             ((eastl::basic_string_s005f_8fe0<char>*)pString)->append_sprintf(g_szDots);
-            return;
+            break;
         }
-        if (pSlot == pLastBlock)
-        {
-            pLastBlock = ppLastSlot[-1];
-            --ppLastSlot;
-            pBlockEnd = pLastBlock + 64;
-            pSlot = pBlockEnd;
-        }
-        --pSlot;
     }
 }
 
@@ -337,13 +352,12 @@ struct Slotted {
     int mB0;       // +0x140
     int mB1;       // +0x144
 };
-extern "C" void __cdecl FUN_00a6c7a0(void* sub, int zero, int* pCount, Entry16** pOut, int* pMax);   // 0x00a6c7a0
 
 // @ 0x00ab3250
 extern "C" int __cdecl FUN_00ab3250(void* unused, Slotted* self, Entry16* out, int max)
 {
     int n = 0;
-    FUN_00a6c7a0(self->mSub, 0, &n, &out, &max);
+    EmitRanges((unsigned int *)self->mSub, 0, &n, (unsigned int **)&out, &max);
     int lo = self->mA0;
     int hi = self->mA1;
     if ((lo & hi) != -1) {
@@ -619,7 +633,6 @@ struct RibbonRegistration_s00ab22f0 {
     int defaultValue1c;
 };
 extern RibbonRegistration_s00ab22f0 gRibbonRegistration;  // 0x01675ed0
-void InitializeRibbonModule(char);      // 0x00aae8c0
 void* CreateRibbonComponent(void*, void*);      // 0x00ab17e0
 void* CreateRibbonDescription(void*, int);      // 0x00ab28c0
 int CollectRibbonResources(int, int, uint32_t*, int);  // 0x00aa8d30
@@ -683,7 +696,7 @@ void Ribbon_s00ab22f0::SetValue(int value)
 int FUN_00ab2910()
 {
     int v = 1;
-    gRibbonRegistration.initialize = InitializeRibbonModule;
+    gRibbonRegistration.initialize = s00aae8c0b_ns::SwarmModuleInit;
     gRibbonRegistration.createComponent = CreateRibbonComponent;
     gRibbonRegistration.createDescription = CreateRibbonDescription;
     gRibbonRegistration.collectResources = CollectRibbonResources;
@@ -1929,18 +1942,10 @@ ConfigObj* __fastcall ConfigObj::Ctor() {
 
 // ---------------------------------------------------------------------------
 // Stream (de)serialization helpers.
-struct IStream_s00abb100 {
-  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-  virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
-  virtual int Read(void* dst, unsigned int n);  // vtable +0x30
-};
-extern int __cdecl io_ReadInt32(IStream_s00abb100* s, void* dst, int count, int flags);   // 0x93a780
-extern int __cdecl io_ReadBytes(IStream_s00abb100* s, void* dst, int count);              // 0x93a6c0
-extern int __cdecl io_ReadUInt64(IStream_s00abb100* s, void* dst, int count, int flags);  // 0x93a800
+extern int __cdecl io_ReadInt32(EA::IO::IStream* s, void* dst, int count, int flags);   // 0x93a780
 
 // @ 0x00abbb80   read a vector<pair<float,float>>-sized array: count, then 8 bytes per element
-IStream_s00abb100* __cdecl FUN_00abbb80(IStream_s00abb100* s, VecP8* v) {
+EA::IO::IStream* __cdecl FUN_00abbb80(EA::IO::IStream* s, VecP8* v) {
   unsigned int n;
   io_ReadInt32(s, &n, 1, 0);
   v->Resize_A(n);
@@ -1953,7 +1958,7 @@ IStream_s00abb100* __cdecl FUN_00abbb80(IStream_s00abb100* s, VecP8* v) {
 }
 
 // @ 0x00abbbf0
-IStream_s00abb100* __cdecl FUN_00abbbf0(IStream_s00abb100* s, VecP8* v) {
+EA::IO::IStream* __cdecl FUN_00abbbf0(EA::IO::IStream* s, VecP8* v) {
   unsigned int n;
   io_ReadInt32(s, &n, 1, 0);
   unsigned int size = v->mEnd - v->mBegin;
@@ -2035,21 +2040,21 @@ FilterElem* __cdecl FUN_00abbe20(FilterElem* first, FilterElem* last, FilterElem
 
 // @ 0x00abbe70   read vector<uint8_t>
 struct ByteVec { uint8_t* mBegin; uint8_t* mEnd; uint8_t* mCap; void __thiscall Resize(unsigned int n); };  // 0x4c0410
-IStream_s00abb100* __cdecl FUN_00abbe70(IStream_s00abb100* s, ByteVec* v) {
+EA::IO::IStream* __cdecl FUN_00abbe70(EA::IO::IStream* s, ByteVec* v) {
   unsigned int n;
   io_ReadInt32(s, &n, 1, 0);
   v->Resize(n);
-  for (unsigned int i = 0; i < n; ++i) io_ReadBytes(s, v->mBegin + i, 1);
+  for (unsigned int i = 0; i < n; ++i) EA::IO::ReadBytes(s, v->mBegin + i, 1);
   return s;
 }
 
 // @ 0x00abbec0   read vector<uint64_t>
 struct U64Vec { uint64_t* mBegin; uint64_t* mEnd; uint64_t* mCap; void __thiscall Resize(unsigned int n); };  // 0xa6b080
-IStream_s00abb100* __cdecl FUN_00abbec0(IStream_s00abb100* s, U64Vec* v) {
+EA::IO::IStream* __cdecl FUN_00abbec0(EA::IO::IStream* s, U64Vec* v) {
   unsigned int n;
   io_ReadInt32(s, &n, 1, 0);
   v->Resize(n);
-  for (unsigned int i = 0; i < n; ++i) io_ReadUInt64(s, v->mBegin + i, 1, 0);
+  for (unsigned int i = 0; i < n; ++i) EA::IO::ReadUint64(s, v->mBegin + i, 1, 0);
   return s;
 }
 
@@ -3854,7 +3859,6 @@ struct il2c_vc0 {
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12(int, int);
 };
-extern "C" void __cdecl FUN_0093a780(...);
 struct C_00abd0f0 { void FUN_00abd0f0(unsigned int); };
 
 // @ 0x00abd170 -- byte-exact lifted source from s00abd170_lifted.cpp
@@ -3864,7 +3868,7 @@ extern "C" int __cdecl FUN_00abd170(int a4, int a8)
     int t1017; int t1018; int t1021; int t1022; int t1026; int t1032;
     t1002 = (int)((int)(a4));
     t1003 = (int)((int)&a4);
-    FUN_0093a780((unsigned int)(t1002), (unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1002)), (int32_t *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1008 = (int)((int)(a4));
     t1009 = (int)((int)(a8));
     ((C_00abd0f0*)(t1009))->FUN_00abd0f0((unsigned int)(t1008));
@@ -3878,7 +3882,7 @@ extern "C" int __cdecl FUN_00abd170(int a4, int a8)
             t1022 = (int)(t1002);
             ((il2c_vc0*)(t1022))->s12((int)(t1021), (int)((int)8));
             t1026 = (int)(t1021 + (int)8);
-            FUN_0093a780((unsigned int)(t1002), (unsigned int)(t1026), (unsigned int)((int)1), (unsigned int)((int)0));
+            EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1002)), (int32_t *)((unsigned int)(t1026)), (unsigned int)((int)1), (unsigned int)((int)0));
             t1013 = (int)(t1013 + (int)1);
             t1016 = (int)(t1016 + (int)12);
         } while ((unsigned int)(t1013) < (unsigned int)((int)(a4)));
@@ -4569,16 +4573,7 @@ struct Message : MessageData, MessageRefCount {
     void SetInt(int n, int nValue) { mParameters[n].mnValue = nValue; }
     void SetFloat(int n, float fValue) { mParameters[n].mfValue = fValue; }
 };
-struct MsgServer_s00abe5c0 {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void Post(unsigned nType, Message* pMessage, int nFlags);                                        // +0x14
-};
-typedef MsgServer_s00abe5c0 MessageServer;
-MessageServer* __cdecl GetMessageServer();                          // 0x00883860
+typedef EA::Messaging::Server MessageServer;
 struct Settings { char mData0[0x1c]; float mfInterval; float mfDuration; };
 struct Statistics { char mData0[0x2c]; int mnUpdates; };
 struct Effect {
@@ -4602,7 +4597,7 @@ struct Effect {
 void Effect::Update(float fDelta, int nUnused, Statistics* pStatistics)
 {
     mfTime += fDelta;
-    MessageServer* const pServer = GetMessageServer();
+    MessageServer* const pServer = EA::Messaging::GetServer();
     if (mpSettings->mfInterval > 0.0f && mfTime > mfNextTime) {
         mfNextTime = mfTime + mpSettings->mfInterval;
         Message message;
@@ -4610,14 +4605,14 @@ void Effect::Update(float fDelta, int nUnused, Statistics* pStatistics)
         message.SetFloat(1, mfX);
         message.SetFloat(2, mfY);
         message.SetFloat(3, mfZ);
-        pServer->Post(0xff0f31, &message, 0);
+        pServer->MessageSend(0xff0f31, &message, 0);
     }
     if (mfLastVolume != mfVolume) {
         mfLastVolume = mfVolume;
         Message message;
         message.SetInt(0, mnID);
         message.SetFloat(1, mfVolume);
-        pServer->Post(0xff0f2c, &message, 0);
+        pServer->MessageSend(0xff0f2c, &message, 0);
     }
     ++pStatistics->mnUpdates;
     if (mpSettings->mfDuration > 0.0f && mfTime > mpSettings->mfDuration)

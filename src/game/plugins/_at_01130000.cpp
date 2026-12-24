@@ -27,6 +27,8 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+struct Row;
+void NegateRows(Row *);
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 
@@ -176,6 +178,7 @@ namespace rw {
 namespace audio {
 namespace core {
 class FastFirEngine { public:
+    char mState[0x94];
     int  Reset();                                    // 0x0114e580
     int  Configure(int, int, int, int, int, int, int);// 0x0114e5e0
     int  FUN_0114e210(int, float);                   // 0x0114e210
@@ -690,12 +693,20 @@ void RevObj::F_7a0(int idx)
 
 // @ 0x0113a840
 namespace rw { namespace audio { namespace core {
+// ReverbIR1's base: its destructor leaves the base table behind.
+extern "C" char g_14bc0fc[];
+struct PlugIn_0113a840 {
+    void* mpVtable;                  // +0x00
+    char mPad04[0x4c];
+    ~PlugIn_0113a840() { mpVtable = g_14bc0fc; }
+};
+struct ReverbIR1_0113a840 : PlugIn_0113a840 {
+    FastFirEngine mFir[1];           // +0x50
+};
 RevObj* RevObj::F_840(u8 flags)
 {
-    void* p = this;
-    ((FastFirEngine*)((char*)p + 0x50))->~FastFirEngine();
-    *(void**)p = (void*)0x14bc0fc;
-    if (flags & 1) operator delete[](p);
+    ((ReverbIR1_0113a840*)this)->~ReverbIR1_0113a840();
+    if (flags & 1) operator delete[](this);
     return this;
 }
 }}}  // namespace rw::audio::core
@@ -1803,7 +1814,6 @@ bool FUN_0113c9d0(uint8_t* p)
 
 // ---- s01133a80: collection / decoder helpers -------------------------------
 extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int count); // 0x01134200
-struct System_s01133a80 { void Free(void* p, int flags); };  // 0x0112c850
 struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
 struct CollBlock_s01133a80 { CollBlock_s01133a80* pnext; int count; };
 struct Collection_s01133a80 {
@@ -1821,7 +1831,7 @@ struct Collection_s01133a80 {
 // @ 0x01133ea0
 void __fastcall FUN_01133ea0(int p)
 {
-    ((System_s01133a80*)*(void**)(p + 0xc))->Free((void*)p, 0);
+    ((rw::audio::core::System*)*(void**)(p + 0xc))->Free((void*)p, 0);
 }
 
 // @ 0x01134260
@@ -1983,6 +1993,7 @@ struct MpegScalefacDecoder {
     int16_t mScalefac[2][0x3e]; char pad2e0[0x2710 - 0x2e0]; BitReservoir mReservoir; int mUberBits;
     void ReadScalefactors(int ch, int gr);                 // 0x01135350
     void ReadScalefactorsInto(int ch, int gr, uint8_t* dst); // 0x011357f0
+    void FUN_01135a30(int ch, int gr);                       // 0x01135a30
 };
 
 // Declarations the functions below use (from s01134af0.cpp).
@@ -2440,10 +2451,8 @@ extern "C" const float g_14cb460[32];      // 0x014cb460
 extern "C" const uint8_t g_14cbcd0[];      // 0x014cbcd0
 extern "C" const float g_14cc17c[];        // 0x014cc17c
 extern "C" void __cdecl FUN_01165fa0(char*, char*);  // 0x01165fa0
-extern "C" void __cdecl FUN_011675c0(char*);         // 0x011675c0
 extern "C" void __cdecl FUN_0116ff30(char*, char*);  // 0x0116ff30
 extern "C" void __cdecl operator_delete(void* p);    // 0x00f47380
-extern "C" void __stdcall FUN_011357f0(int arg1, int arg2, uint8_t* out); // 0x011357f0
 
 struct Count1Table_s01135a30 { const uint8_t* mTable; uint16_t mBits; uint16_t mLen; };
 extern "C" Count1Table_s01135a30 g_15c0004[]; // 0x015c0004
@@ -2574,7 +2583,6 @@ struct Layer3DecObj_s01135a30 {
     Layer3DecObj_s01135a30* FUN_011368b0(int arg);             // 0x011368b0
     Layer3DecObj_s01135a30* FUN_01136910(unsigned int flags);   // 0x01136910
     int FUN_01136980(int arg, int arg2);                        // 0x01136980
-    void FUN_01135a30(int arg1, int arg2);                      // 0x01135a30
     void FUN_01134b70();                                        // 0x01134b70
     void FUN_01135350(int ch, int gr);                          // 0x01135350
     int FUN_01136460(int arg1);                                 // 0x01136460
@@ -2637,32 +2645,38 @@ int Layer3DecObj_s01135a30::FUN_01136980(int arg, int arg2)
 }
 
 // @ 0x01135a30
-void Layer3DecObj_s01135a30::FUN_01135a30(int arg1, int arg2)
+void MpegScalefacDecoder::FUN_01135a30(int ch, int gr)
 {
-    Layer3DecObj_s01135a30* self = this;
-    GrInfo_s01135a30* gr = (GrInfo_s01135a30*)((char*)self + 0x188 + (arg2 + arg1 * 2) * 0x18);
-    uint16_t* out = (uint16_t*)((char*)self + 0x1e8 + arg1 * 0x7c);
-    uint8_t local_38[56];
-    FUN_011357f0(arg1, arg2, local_38);
-    if (gr->window_switching_flag != 0 && gr->block_type == 2) {
-        if (gr->mixed_flag != 0) {
-            out[0] = local_38[0]; out[1] = local_38[1]; out[2] = local_38[2]; out[3] = local_38[3];
-            out[4] = local_38[4]; out[5] = local_38[5]; out[6] = local_38[6]; out[7] = local_38[7];
-            uint8_t* p = local_38 + 9; uint16_t* q = out + 0x27; int n = 9;
-            do { q[-0xd] = p[-1]; q[0] = p[0]; q[0xd] = p[1]; p += 3; q += 1; } while (--n != 0);
-            uint16_t* z = out + 0x23; int m = 3;
-            do { *z = 0; z += 0xd; } while (--m != 0);
-            return;
+    // reads one granule's scalefactors and spreads them over the channel's band table
+    const GrInfo_s01134af0* const info = &mGrInfo[ch][gr];
+    int16_t* const scalefac = mScalefac[ch];
+    uint8_t packed[0x38];
+
+    ReadScalefactorsInto(ch, gr, packed);
+    if (info->window_switching_flag != 0 && info->block_type == 2) {
+        if (info->mixed_block_flag != 0) {
+            for (uint32_t band = 0; band < 8; band++)
+                scalefac[band] = packed[band];
+            int next = 8;
+            for (int band = 0; band < 9; band++)
+                for (int window = 0; window < 3; window++)
+                    scalefac[0x1a + band + window * 0xd] = packed[next++];
+            for (uint32_t window = 0; window < 3; window++)
+                scalefac[0x23 + window * 0xd] = 0;
+        } else {
+            int next = 0;
+            for (int band = 0; band < 12; band++)
+                for (int window = 0; window < 3; window++)
+                    scalefac[0x17 + band + window * 0xd] = packed[next++];
+            for (uint32_t window = 0; window < 3; window++)
+                scalefac[0x23 + window * 0xd] = 0;
         }
-        uint8_t* p2 = local_38 + 1; uint16_t* q2 = out + 0x24; int n2 = 0xc;
-        do { q2[-0xd] = p2[-1]; q2[0] = p2[0]; q2[0xd] = p2[1]; p2 += 3; q2 += 1; } while (--n2 != 0);
-        uint16_t* z = out + 0x23; int m = 3;
-        do { *z = 0; z += 0xd; } while (--m != 0);
-        return;
+    } else {
+        for (uint32_t band = 0; band < 0x15; band++)
+            scalefac[band] = packed[band];
+        scalefac[0x15] = 0;
+        scalefac[0x16] = 0;
     }
-    unsigned int i = 0;
-    do { out[i] = local_38[i]; i++; } while (i < 0x15);
-    out[0x15] = 0; out[0x16] = 0;
 }
 
 struct EALayer3Obj_s01135a30 {
@@ -2726,7 +2740,7 @@ int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
                         do {
                             iVar4 = o->m2714; iVar7 = o->m2718;
                             if (o->m72 == 1) this->FUN_01135350((int)uVar5, local_3f44);
-                            else this->FUN_01135a30((int)uVar5, (int)local_3f44);
+                            else ((MpegScalefacDecoder*)this)->FUN_01135a30((int)uVar5, (int)local_3f44);
                             char* pcVar2 = local_3f38[uVar5];
                             g_15c0004[0].mLen = 0x1a; g_15c0004[1].mBits = 4;
                             g_15c0004[0].mBits = 6; g_15c0004[0].mTable = g_14cbc30;
@@ -2758,7 +2772,7 @@ int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
                             o->m2f8 = o->m2f4;
                             base->FUN_011467f0((int)uVar5, local_3f44, pcVar2);
                             o->m80 = o->m7c;
-                            FUN_011675c0(pcVar2); FUN_0116ff30(pcVar2, local_3f38[2]);
+                            NegateRows((Row *)pcVar2); FUN_0116ff30(pcVar2, local_3f38[2]);
                             iVar4 = local_3f24[uVar5]; local_3f28 = local_3f38[2]; local_3f3c = 0x12;
                             do {
                                 base->FUN_01148050((int)uVar5, iVar4, local_3f28);

@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/cmn/delayline.cpp  ?Init@DelayLine@core@audio@rw@@QAE_NHHH@Z  0114d7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/delayline.cpp  ?Resize@DelayLine@core@audio@rw@@QAE_NH@Z  0114d840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

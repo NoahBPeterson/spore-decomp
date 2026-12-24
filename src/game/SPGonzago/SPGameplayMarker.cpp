@@ -23,6 +23,8 @@
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
 using SP::cGameNounManager;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -236,42 +238,18 @@ struct Attribute_s01339640 {
     void* toXmlFunction;         // 0x38
 };
 extern Attribute_s01339640 g_1573ad8[9];   // 0x01573ad8
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572810_2();
 void __cdecl FUN_00572840_0();
 void __cdecl FUN_00572840_1();
 void __cdecl FUN_00572840_2();
-void __cdecl FUN_0057ce00_0();
-void __cdecl FUN_00675ca0();
 void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0();
-void __cdecl FUN_00693090_0();
-void __cdecl FUN_00693090_1();
-void __cdecl FUN_00693090_2();
 void __cdecl FUN_00693090_3();
-void __cdecl FUN_006930f0_0();
-void __cdecl FUN_00693120_0();
-void __cdecl FUN_00694f00_0();
-void __cdecl FUN_00694f00_1();
-void __cdecl FUN_00694f00_2();
-void __cdecl FUN_00694fa0_0();
-void __cdecl FUN_00695010_0();
-void __cdecl FUN_00695040_0();
-void __cdecl FUN_00ac8050();
 void __cdecl FUN_00ac8750_0();
 void __cdecl FUN_00ac8780_0();
-void __cdecl FUN_00ac88c0_0();
 void __cdecl FUN_00aca060_0();
-void __cdecl FUN_00acbba0_0();
-void __cdecl FUN_00ae33d0_0();
-void __cdecl FUN_00ae3400_0();
-void __cdecl FUN_00ae5700_0();
 void __cdecl FUN_00b1fbf0();
 void __cdecl FUN_00b1fbf0_v6();
 void __cdecl FUN_00b1fbf0_v7();
 void __cdecl FUN_00b1fbf0_v8();
-void __cdecl FUN_00b6e3a0_0();
 void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00b6f550_1();
 void __cdecl FUN_00b6f550_2();
@@ -480,73 +458,73 @@ void FUN_01339640()
     { Attribute_s01339640 a;
       a.name = "mType"; a.id = 0x03cd86cc;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00572840_0;
-      a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694f00_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00675ca0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x108;
       g_1573ad8[0] = a; }
     { Attribute_s01339640 a;
       a.name = "mId"; a.id = 0x03cd86d3;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00572840_1;
-      a.readTextFunction = (void*)FUN_00693090_1; a.writeTextFunction = (void*)FUN_00694f00_1;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00675ca0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_1;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x10c;
       g_1573ad8[1] = a; }
     { Attribute_s01339640 a;
       a.name = "mDefinitionId"; a.id = 0x03cd86d7;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00572840_2;
-      a.readTextFunction = (void*)FUN_00693090_2; a.writeTextFunction = (void*)FUN_00694f00_2;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00675ca0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_2;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x110;
       g_1573ad8[2] = a; }
     { Attribute_s01339640 a;
       a.name = "mpAssociatedNoun"; a.id = 0x03cd86ee;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0;
-      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)FUN_00ac8050;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x1a4;
       g_1573ad8[3] = a; }
     { Attribute_s01339640 a;
       a.name = "mpNextMarker"; a.id = 0x03d0966c;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00c3f130_0; a.writeFunction = (void*)FUN_00bca960_1;
-      a.readTextFunction = (void*)FUN_00c2e4e0_1; a.writeTextFunction = (void*)FUN_00692fb0;
-      a.validateFunction = (void*)FUN_00b6f550_1; a.toXmlFunction = (void*)FUN_00ac8050;
+      a.readTextFunction = (void*)FUN_00c2e4e0_1; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)FUN_00b6f550_1; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x19c;
       g_1573ad8[4] = a; }
     { Attribute_s01339640 a;
       a.name = "mpHeadMarker"; a.id = 0x03d09670;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00c3f130_1; a.writeFunction = (void*)FUN_00bca960_2;
-      a.readTextFunction = (void*)FUN_00c2e4e0_2; a.writeTextFunction = (void*)FUN_00692fb0;
-      a.validateFunction = (void*)FUN_00b6f550_2; a.toXmlFunction = (void*)FUN_00ac8050;
+      a.readTextFunction = (void*)FUN_00c2e4e0_2; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)FUN_00b6f550_2; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x1a0;
       g_1573ad8[5] = a; }
     { Attribute_s01339640 a;
       a.name = "mNounPosition"; a.id = 0x03daa433;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
-      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_v6; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
+      a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
+      a.validateFunction = (void*)FUN_00b1fbf0_v6; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x1a8;
       g_1573ad8[6] = a; }
     { Attribute_s01339640 a;
       a.name = "mNounOrientation"; a.id = 0x03daa434;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00ae33d0_0; a.writeFunction = (void*)FUN_00ae3400_0;
-      a.readTextFunction = (void*)FUN_00693120_0; a.writeTextFunction = (void*)FUN_00695040_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_v7; a.toXmlFunction = (void*)FUN_00ae5700_0;
+      a.readFunction = (void*)Simulator::ReadInt32x4; a.writeFunction = (void*)Simulator::WriteInt32x4;
+      a.readTextFunction = (void*)ParseVector4; a.writeTextFunction = (void*)FormatVector4;
+      a.validateFunction = (void*)FUN_00b1fbf0_v7; a.toXmlFunction = (void*)Simulator::ToXmlKeyList;
       a.offset = 0x1b4;
       g_1573ad8[7] = a; }
     { Attribute_s01339640 a;
       a.name = "mbNounRemoved"; a.id = 0x03daa435;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
-      a.readTextFunction = (void*)FUN_00693090_3; a.writeTextFunction = (void*)FUN_00694fa0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_v8; a.toXmlFunction = (void*)FUN_0057ce00_0;
+      a.readTextFunction = (void*)FUN_00693090_3; a.writeTextFunction = (void*)FormatBool8;
+      a.validateFunction = (void*)FUN_00b1fbf0_v8; a.toXmlFunction = (void*)Simulator::ToXmlBool;
       a.offset = 0x1c4;
       g_1573ad8[8] = a; }
 }

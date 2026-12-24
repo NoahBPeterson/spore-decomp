@@ -204,16 +204,21 @@ struct EmptyLess {
     EmptyLess() {}
 };
 
+struct RBAlloc_008d7400 {
+    EA::Allocator::ICoreAllocator* mp;
+    uint32_t mnName;
+    RBAlloc_008d7400() {}
+    RBAlloc_008d7400(EA::Allocator::ICoreAllocator* p) : mp(p), mnName(0) {}
+};
 struct RBTree {
     EmptyLess mCompare;                          // +0x00 (empty rb_base<Compare> + 3 pad)
     RBNode mAnchor;                              // +0x04 (mpLeft=anchor, mpRight=begin, mpParent=root, mnColor)
     uint32_t mnCount;                            // +0x14
-    EA::Allocator::ICoreAllocator* mpAllocIface; // +0x18
-    uint32_t mnAllocName;                        // +0x1c
+    RBAlloc_008d7400 mAlloc;                     // +0x18
 
     RBTree() {}
     RBTree(EA::Allocator::ICoreAllocator* pAlloc)
-        : mCompare(), mAnchor(), mpAllocIface(pAlloc), mnAllocName(0)
+        : mCompare(), mAnchor(), mAlloc(pAlloc)
     {
         mAnchor.mpLeft = &mAnchor;
         mAnchor.mpRight = &mAnchor;
@@ -260,12 +265,12 @@ inline void FreeString16(eastl::string16* pStr)
 
 inline void FreeTreeNode(RBTree* pTree, RBNode* pNode, unsigned int nSize)
 {
-    pTree->mpAllocIface->Free(pNode, nSize);
+    pTree->mAlloc.mp->Free(pNode, nSize);
 }
 
 inline RBNode* AllocTreeNode(RBTree* pTree, unsigned int nSize)
 {
-    return static_cast<RBNode*>(pTree->mpAllocIface->Alloc(nSize, 0, pTree->mnAllocName));
+    return static_cast<RBNode*>(pTree->mAlloc.mp->Alloc(nSize, 0, pTree->mAlloc.mnName));
 }
 
 RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
@@ -669,6 +674,32 @@ bool DatabaseDirectoryFiles::SetLocation(const wchar_t* pLocation)
 }
 }}  // namespace EA::ResourceMan
 
+extern "C" long _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+#define InterlockedExchange_008d66a0(p, v) _InterlockedExchange(p, v)
+using namespace EA::ResourceMan;
+struct It_008d66a0 {
+    ListRefNode* mpNode;
+    explicit It_008d66a0(ListAnchor* p) : mpNode(static_cast<ListRefNode*>(p)) {}
+    It_008d66a0& operator++() { mpNode = static_cast<ListRefNode*>(mpNode->mpNext); return *this; }
+    It_008d66a0& operator--() { mpNode = static_cast<ListRefNode*>(mpNode->mpPrev); return *this; }
+};
+struct RIt_008d66a0 {
+    It_008d66a0 mIt;
+    explicit RIt_008d66a0(It_008d66a0 i) : mIt(i) {}
+    It_008d66a0 base() const { return mIt; }
+};
+static __forceinline void Erase_008d66a0(ListRefNode* pos)
+{
+    pos->mpPrev->mpNext = pos->mpNext;
+    pos->mpNext->mpPrev = pos->mpPrev;
+    if (DDFRecord* pRef = pos->mpRef) pRef->Release();
+    EAOperatorDelete(pos);
+}
+static __forceinline void EraseR_008d66a0(RIt_008d66a0 position)
+{
+    Erase_008d66a0((--position.base()).mpNode);
+}
 // @ 0x008d66a0
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
@@ -676,43 +707,39 @@ bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
     bool bRemoved = false;
     mMutex.Lock(kTimeoutNone);
 
-    RBNode* pNode = 0;
+    {
+    RBNode* pNode;
     ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(pRecord->GetKey()));
 
     if (pNode != &mRecordDataMap.mAnchor)
     {
         ListAnchor* pList = &static_cast<KeyRBNode*>(pNode)->mValue.mValue.mRecords;
-        ListRefNode* pFirst = static_cast<ListRefNode*>(pList->mpNext);
-        for (ListRefNode* p = pFirst; p != pList; p = static_cast<ListRefNode*>(p->mpNext))
+        for (ListRefNode* p = static_cast<ListRefNode*>(pList->mpNext); p != pList; p = static_cast<ListRefNode*>(p->mpNext))
         {
             if (p->mpRef == pRecord)
             {
                 pRecord->AddRef();
-
-                p->mpPrev->mpNext = p->mpNext;
-                p->mpNext->mpPrev = p->mpPrev;
-
-                if (p->mpRef != 0)
-                    p->mpRef->Release();
-                EAOperatorDelete(p);
+                EraseR_008d66a0(RIt_008d66a0(++It_008d66a0(p)));
                 bRemoved = true;
                 break;
             }
         }
     }
 
+    }
     mMutex.Unlock();
 
     if (bRemoved)
     {
-        pRecord->mnOpenFlag = 0;
-        pRecord->mStream.Close();
+        InterlockedExchange_008d66a0(&pRecord->mnOpenFlag, 0);
+        pRecord->mStream.EA::IO::FileStream::Close();
         pRecord->Release();
         return true;
     }
     return false;
 }
-}}  // namespace EA::ResourceMan
+}}
+  // namespace EA::ResourceMan
 
 // @ 0x008d6770
 namespace EA { namespace ResourceMan {
@@ -735,7 +762,7 @@ void DatabaseDirectoryFiles::CloseOpenRecords()
             if (nOpen != 0)
             {
                 pRecord->mnOpenFlag = 0;
-                pRecord->mStream.Close();
+                pRecord->mStream.EA::IO::FileStream::Close();
             }
         }
 
@@ -1686,7 +1713,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
 {
     int nUpdated = 0;
 
-    if (mbInitialized && EA::IO::Directory::Exists(msDirectory.mpBegin))
+    if (mbInitialized && EA::IO::Directory::Exists(msDirectory.c_str()))
     {
         ReadExtensionToTypeMapFile();
 
@@ -1699,7 +1726,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
             iter.Read(msDirectory.mpBegin, &entries, 0, 2, 0x100000, true);
 
         for (DirDequeIter_008d7960 it = entries.begin(), itEnd = entries.end(); it != itEnd; ++it)
-            nUpdated += AddFileRecord((*it).mName.mpBegin, (*it).mTimes[1], nFlags);
+            nUpdated += AddFileRecord((*it).mName.c_str(), (*it).mTimes[1], nFlags);
     }
 
     return nUpdated;

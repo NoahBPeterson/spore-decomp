@@ -1,3 +1,0 @@
-# 0x007df230: c2's choices that make cl 15.00 build retail's bytes from SPAppSmoothCamera.cpp (tools/c2force/c2force.py)
-order ?SetPitchAngles@cSmoothCameraController@@UAEXABUFloatVec@@0@Z 1 5 < 2
-order ?SetPitchAngles@cSmoothCameraController@@UAEXABUFloatVec@@0@Z 4 6 < 3

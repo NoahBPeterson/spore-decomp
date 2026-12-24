@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
-00ba5fd0  173  FUN_00ba5fd0: complete; the 100-iteration settle loop. Loop skeleton, the 0.66f/0.34f comparisons, the early-out conditions and the restore path all agree; diff is the loop-carried register set and cl's re-materialisation of the float constants at each use. /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv: UNSUPPORTED (0/60 valid; fault(read)=44, fault(fetch)=16)

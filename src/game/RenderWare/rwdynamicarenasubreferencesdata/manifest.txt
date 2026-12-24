@@ -2,3 +2,4 @@
 ../src/game/RenderWare/rwdynamicarenasubreferencesdata.cpp  ?growRec@RwArenaSubrefsData@@QAEXI@Z  011eb1d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwdynamicarenasubreferencesdata.cpp  ?growDict@RwArenaSubrefsData@@QAEXI@Z  011eb2f0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwdynamicarenasubreferencesdata.cpp  ?addNew@RwArenaSubrefsData@@QAEIXZ  011eb490  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwdynamicarenasubreferencesdata.cpp  ??0Subrefs_410@@QAE@PAURwArenaAllocator@@@Z  011eb410  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

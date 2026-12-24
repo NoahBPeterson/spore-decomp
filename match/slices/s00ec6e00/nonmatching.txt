@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).
 00ec7770 234  popup-menu item builder reconstructed: item pop, AddMenuItem, the 0xcdfb1002, 0xcdfb1003, 0xcdfb1004 and 0xcdfb1005 children, 3-way mode switch, SetText and the final item release (333 vs 356).
-00ec73c0  -  regalloc: complete body (cell highlight); same calls, stores and branches as retail; only register choice differs; quick check EQUIVALENT by register renaming

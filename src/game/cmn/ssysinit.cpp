@@ -154,7 +154,6 @@ extern "C" unsigned char g_016e7c70[];
 extern "C" unsigned char g_016e7c74[];
 extern "C" unsigned char g_016e7c78[];
 extern "C" unsigned char g_016e7c7c[];
-struct C_0112c850 { void FUN_0112c850(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_0113ef00(void)
 {
     int t1003;
@@ -195,44 +194,42 @@ extern "C" int __cdecl FUN_0113ef00(void)
     Sub_1133450();
     t1033 = (int)((int)(*(int*)g_016e7c78));
     t1034 = (int)((int)(*(int*)g_016e61a8));
-    ((C_0112c850*)(t1034))->FUN_0112c850((unsigned int)(t1033), (unsigned int)((int)0));
+    ((rw::audio::core::System*)(t1034))->Free((void *)((unsigned int)(t1033)), (unsigned int)((int)0));
     t1038 = (int)((int)(*(int*)g_016e7c7c));
     t1039 = (int)((int)(*(int*)g_016e61a8));
-    ((C_0112c850*)(t1039))->FUN_0112c850((unsigned int)(t1038), (unsigned int)((int)0));
+    ((rw::audio::core::System*)(t1039))->Free((void *)((unsigned int)(t1038)), (unsigned int)((int)0));
     Sub_1133460();
     *(unsigned char*)g_016e7c1c = (unsigned char)((int)0);
     t1046 = (int)((int)0);
     return (int)(t1046);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct ChanPub_0113ef90 {
+    char     pad00[0x64];
+    float*   mpVolumes;
+    char     pad68[0x84 - 0x68];
+};
+extern "C" ChanPub_0113ef90* g_16e7c78;
+extern "C" int g_15bfe38;
+extern "C" short g_016e7c20;
+extern "C" rw::audio::core::System* g_16e61a8;
 // @ 0x0113ef90
 namespace  {
 int SNDSYSI_chanpubinit()
 {
-    int nch = (short)A16(0x16e7c20);
-    int chan = A32(0x15bfe38) + 0x21;
-    int size = chan * nch * 4;
-    void* sys = Ap(0x16e61a8);
-    void* base = Sys16_Alloc(sys, 0, (unsigned)size, "Common Voice State", 0x10, 0);
-    A32(0x16e7c78) = (unsigned)base;
-    SNDMEMI_alloc((char *)base, size);
-    int stride = A32(0x15bfe38);
-    int off = nch * 0x84 + (int)base;
-    int i = 0;
-    if (nch > 0) {
-        do {
-            *(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) = off;
-            int n = A32(0x15bfe38);
-            int j = 0;
-            if (n > 0) {
-                do {
-                    *(float*)(*(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) + j * 4) = 1.0f;
-                    j++;
-                } while (j < (int)A32(0x15bfe38));
-            }
-            i++;
-            off += A32(0x15bfe38) * 4;
-        } while (i < nch);
+    int size = (g_15bfe38 + 0x21) * g_016e7c20 * 4;
+    g_16e7c78 = (ChanPub_0113ef90*)g_16e61a8->Alloc(size, "Common Voice State", 0x10, 0);
+    SNDMEMI_alloc(g_16e7c78, size);
+    float* p = (float*)(g_16e7c78 + g_016e7c20);
+    for (int i = 0; i < g_016e7c20; i++) {
+        g_16e7c78[i].mpVolumes = p;
+        for (int j = 0; j < g_15bfe38; j++) {
+            g_16e7c78[i].mpVolumes[j] = 1.0f;
+            _ReadWriteBarrier();
+        }
+        p += g_15bfe38;
     }
     return 0;
 }
@@ -254,9 +251,6 @@ struct MixParams_0113f060 {
     unsigned char mnVoices;          // +0x08
     unsigned char mnChannels;        // +0x09
     unsigned char mnFlags;           // +0x0a
-};
-struct System_0113f060 {
-    void* Allocate(unsigned int size, const char* name, unsigned int alignment, void* allocator);   // 0x0112c820
 };
 struct SystemRate_0113f060 {
     char mPad00[0xc0];
@@ -290,7 +284,7 @@ int SNDSYSI_init()
     Sub_1133450();
     SNDSYSI_chanpubinit();
     const unsigned int size = gConfig_0113f060.mnBanks * 8;
-    void* const banks = ((System_0113f060*)gSystem_0113f060)->Allocate(size, "Bank List Array", 0x10, 0);
+    void* const banks = ((rw::audio::core::System*)gSystem_0113f060)->Alloc(size, "Bank List Array", 0x10, 0);
     g_16e7c7c = banks;
     SNDMEMI_alloc(banks, gConfig_0113f060.mnBanks * 8);
     Sub_1133460();

@@ -1,0 +1,12 @@
+{
+  "EA::DateTime::DateTime": {
+    "decl_overrides": [
+      {
+        "decl": "DateTime(EA::DateTime::TimeFrame)",
+        "replace": "DateTime() {}\n  DateTime(EA::DateTime::TimeFrame)",
+        "evidence": "retail declares a stack DateTime with no constructor call and then calls Set(TimeFrame) 0x0092e3d0 (0x007eaef0 SPAppSystem, SPSubModeMovie, SPObjectTemplateDB)"
+      }
+    ],
+    "evidence": "declaration only; layout is the PDB layout"
+  }
+}

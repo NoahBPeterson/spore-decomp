@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0112df80  29  StreamPool::GetInstance: complete; /LTCG registry-walk register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (400 valid, 41.7% cov)
 0112dfa0  701  StreamPool::AcquireStream: complete; /LTCG-heavy unrolled eviction scan (identical behaviour, register/schedule only); flags /vc71 /O2 /MD /Gy /TP; equiv PASS at --inputs 1500 (1460 valid, 63.7% cov); default 400 -> WEAK (390 valid, 42.3% cov)
 0112e290  344  StreamPool::Create: complete; Alloc + PlugIn::Initialize (thiscall) + descriptor loop; /LTCG scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS (217 valid, 67.8% cov)
 0112e470  235  System::AddActiveVoice: complete; memcpy-forced vector grow + sorted insert (memmove); /LTCG scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS (232 valid, 100% cov)

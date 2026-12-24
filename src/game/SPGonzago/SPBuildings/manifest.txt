@@ -80,3 +80,4 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ?Dtor@cBuildingCityHall_1100@port_00bd1100@@QAEXXZ  00bd1100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?DoInsertValue@ElementVector_s00bd3f10@port_00bd3f10@@QAEXPAUElement_s00bd3f10@2@ABU32@@Z  00bd3f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?Fn_00bd2560@@YIXPAX0PAUcStr8@@@Z  00bd2560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?bcc650@cToolExtra@@QAEXH@Z  00bcc650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -35,10 +35,12 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include <string.h>
 #include "SP/cSPCreatureBase.h"
 #include "SP/cEgg.h"
+#include "SP/cGonzagoSubsystem.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cGameData.h"
 #include <intrin.h>
 #include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cCollectableItems.h"
 #include "SP/cPropertyManager.h"
@@ -1680,6 +1682,45 @@ static inline void  VT_C0_1(void* p, u32 a) { ((void (__thiscall*)(void*, u32))(
 struct cDeactivateNotifyA { void Notify(); };      // 0x0067a120
 struct cDeactivateNotifyB { void Notify(); };      // 0x00b33ce0
 struct cDeactivateNotifyC { void Notify(); };      // 0x00b33cf0
+struct cStrategyObject {                           // a reference-counted object the strategy holds
+    virtual int AddRef();
+    virtual int Release();
+};
+struct cStrategyVector {                           // eastl::vector header, 0x14
+    void* mpBegin; void* mpEnd; void* mpCapacity; u32 mAllocator[2];
+    cStrategyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cStrategyMessageHandler {                   // EA::Messaging::AutoHandler
+    u32 mServer; void* mpHandler; void* mpIds; void* mpIdsEnd; u32 mPriority;
+    cStrategyMessageHandler() : mServer(0), mpHandler(0), mpIds(0), mpIdsEnd(0), mPriority(0) {}
+};
+struct cStrategyLoadingState {
+    u32 mState; int mPreviousMode; int mCurrentMode; u32 mFrames;
+    cStrategyLoadingState() : mState(0), mPreviousMode(-1), mCurrentMode(-1), mFrames(0) {}
+};
+struct cStrategyModeInterface { virtual void OnEnter(); };          // SP::cIModeStrategy, vtable 0x01477530
+struct cStrategyHandlerInterface { virtual bool HandleMessage(u32 message, void* data); };   // EA::Messaging::IHandler, vtable 0x013eb384
+struct cCreatureModeStrategyObject : cStrategyModeInterface, cStrategyHandlerInterface, SP::cGonzagoSubsystem {
+    typedef EA::AutoRefCount<cStrategyObject> Ref;
+    void* mpField024;
+    SP::cGonzagoTimer mEnterEditorSafetyTimer;     // +0x028
+    bool  mbField048, mbField049;
+    cStrategyVector mEvoPoints;                    // +0x04c
+    Ref   mEditorResult, mInputStrategy, mDisplayStrategy;   // +0x060
+    bool  mbField06c;
+    cStrategyMessageHandler mMessageRegistration;  // +0x070
+    EA::Stopwatch mFrameStopwatch;                 // +0x088
+    cStrategyLoadingState mLoadingState;           // +0x0a0
+    int   mGameMode;                               // +0x0b0
+    Ref   mCreaturePropList, mCreatureVerbPropList;   // +0x0b4
+    cStrategyVector mScenarios;                    // +0x0bc
+    Ref   mCreatureMissionManager, mTexturePreload, mField0d8;   // +0x0d0
+    bool  mbHatchPending, mbFirstLoad, mbSkipHatch;   // +0x0dc
+    int   mSimulatorsRegistered;                   // +0x0e0
+    bool  mbShowTutorial, mbTutorialFromIntro, mbField0e6;   // +0x0e4
+    cCreatureModeStrategyObject();
+    virtual ~cCreatureModeStrategyObject();
+};
 // ---- items of slice s00d3b920 end
 
 // ---- items of slice s00d3d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5466,52 +5507,68 @@ void __cdecl SpawnCreatureModeCallEffect(uint32_t nTag, const float* pPos)
     g_modeLatched = 0;
 }
 
+extern const float kDefaultOrigin_169e308[3];                                  // 0x0169e308
+extern const rw::math::fpu::Matrix33Template<float, 0> kIdentity33_169e2e4;     // 0x0169e2e4
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP {
+class cSPCreatureBase;
+EA::Swarm::cIEffectsManager* EffectsManager();                                  // 0x0067ddd0
+rw::math::fpu::Matrix33Template<float, 0>& Matrix3FromQuaternion(
+    rw::math::fpu::Matrix33Template<float, 0>& matrix, const rw::math::fpu::QuaternionTemplate<float, 0>& quaternion);  // 0x0059c190
+}
+void __cdecl FUN_00d38cc0(SP::cSPCreatureBase* pCreature, int nArg);             // 0x00d38cc0
+
+// EA::Swarm::cTransform's inline members, as the game's code expands them.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kDefaultOrigin_169e308[0];
+    mTranslation.y = kDefaultOrigin_169e308[1];
+    mTranslation.z = kDefaultOrigin_169e308[2];
+    mScale = 1.0f;
+    mRotation.Assign(kIdentity33_169e2e4);
+}
+
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+
 // @ 0x00d39f70
-void __cdecl SpawnLocatingCallEffect(void* pParam)
+void __cdecl SpawnLocatingCallEffect(uint32_t effectID, const rw::math::fpu::Vector3Template<float, 0>& position)
 {
     cEffectMgr_s00d39800* pOld = g_pLocatingEffect_s00d39f70;
     if (pOld != 0 && pOld->v10())
         return;
 
-    cEffectMgr_s00d39800* pMgr = (cEffectMgr_s00d39800*)EffectsManagerPtr_s00d39800();
+    cEffectMgr_s00d39800* pMgr = (cEffectMgr_s00d39800*)SP::EffectsManager();
     cEffectMgr_s00d39800* pCur = g_pLocatingEffect_s00d39f70;
     if (pCur != 0) {
         g_pLocatingEffect_s00d39f70 = 0;
         pCur->v04();
     }
-    if (!pMgr->v2c(pParam, 0, (void**)&g_pLocatingEffect_s00d39f70))
+    if (!pMgr->v2c((void*)effectID, 0, (void**)&g_pLocatingEffect_s00d39f70))
         return;
 
-    cLocEffectDesc_s00d39800 desc;
-    desc.mFlags = 0;
-    desc.mCount = 0;
-    desc.mfPosX = g_fLocX_s00d39800;
-    desc.mfPosY = g_fLocY_s00d39800;
-    desc.mfPosZ = g_fLocZ_s00d39800;
-    desc.mfOne = DAT_01485720;
-    ((cTransform3_s00d39800*)&desc.mMatrix)->Assign(&g_locMatrix_s00d39800);
-
-    const float* pVec = (const float*)pParam;
-    desc.mfPosX = pVec[0];
-    desc.mfPosY = pVec[1];
-    desc.mfPosZ = pVec[2];
-    desc.mFlags |= 4;
-    desc.mCount++;
-
-    Quat_s00d39800 quat;
-    float aTmp[9];
-    PlanetModelInstance_s00d39800()->BuildSurfaceOrientation(quat, (const float*)pParam);
-    const float* pMat = (const float*)MatrixFromQuat_s00d39800(aTmp, &quat);
-    for (int32_t i = 0; i < 9; ++i)
-        desc.mMatrix[i] = pMat[i];
-
-    desc.mFlags |= 2;
-    desc.mCount++;
-    g_pLocatingEffect_s00d39f70->v18(&desc);
+    EA::Swarm::cTransform transform;
+    transform.SetTranslation(position);
+    cSPQuaternion orientation = SP::PlanetModel()->BuildSurfaceOrientation(*(const cSPVector3*)&position);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    transform.SetRotation(SP::Matrix3FromQuaternion(rotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&orientation));
+    g_pLocatingEffect_s00d39f70->v18(&transform);
     g_pLocatingEffect_s00d39f70->v08(0);
 
     void* pAvatar = SP::NounManager()->GetAvatar();
-    SpawnLocatingCallResponse_s00d39f70(pAvatar, pParam);
+    FUN_00d38cc0((SP::cSPCreatureBase*)pAvatar, (int)&position);
 }
 
 // ---- nonmatching routines from slice s00d39800 ----
@@ -5678,10 +5735,7 @@ void __cdecl CreatureModeCollisionCallback(cCollisionEvent_s00d3a0d0* pEvent)
         SP::cEgg* pEgg = (SP::cEgg*)pEvent->mpA;
         if (NounType_s00d3a0d0(pEgg) == 0x2a034cd && pEvent->mfA > 10.0f) {
             SP::cEgg* pEgg2 = (SP::cEgg*)pEvent->mpA;
-            if (pEgg2 != 0 && NounType_s00d3a0d0(pEgg2) == 0x2a034cd)
-                pEgg2->SetState(SP::cEgg::kBroken);
-            else
-                ((SP::cEgg*)0)->SetState(SP::cEgg::kBroken);
+            (pEgg2 != 0 && NounType_s00d3a0d0(pEgg2) == 0x2a034cd ? pEgg2 : 0)->SetState(SP::cEgg::kBroken);
         }
         break;
     }
@@ -5905,11 +5959,23 @@ bool __cdecl RegisterCreatureModeModule()
 }
 
 // @ 0x00d3a830
+inline CachedObject*& WorldCached() { return GetModeWorld()->mpCached; }
+inline ResourceFactory*& WorldFactory() { return GetModeWorld()->mpFactory; }
+template <class T> inline void** ResetForOutput(T*& ref)
+{
+    T* old = ref;
+    if (old != 0)
+    {
+        ref = 0;
+        old->Release();
+    }
+    return (void**)&ref;
+}
+// @ 0x00d3a830
 void StopModeResources()
 {
-    cModeWorldSingleton* world = GetModeWorld();
-    if (world->mpCached != 0)
-        world->mpCached->Stop(1);
+    if (WorldCached() != 0)
+        WorldCached()->Stop(1);
 
     cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
     if (((cAvatarExtra*)av->mpExtra_b20)->mnFlag618 == 0)
@@ -5917,37 +5983,16 @@ void StopModeResources()
         cCreatureModeStrategy_s00d3_a830* self = spInstance_cCreatureModeStrategy;
         if (self->mpTexturePreload == 0)
         {
-            ResourceFactory* factory = GetModeWorld()->mpFactory;
-            cTexturePreload* old = self->mpTexturePreload;
-            if (old != 0)
-            {
-                self->mpTexturePreload = 0;
-                old->Release();
-            }
-            if (factory->Get(0xa096a243, 0, (void**)&self->mpTexturePreload))
+            if (WorldFactory()->Get(0xa096a243, 0, ResetForOutput(self->mpTexturePreload)))
                 self->mpTexturePreload->Set(0);
         }
-        ResourceFactory* factory = GetModeWorld()->mpFactory;
-        CachedObject* cached = GetModeWorld()->mpCached;
-        if (cached != 0)
-        {
-            GetModeWorld()->mpCached = 0;
-            cached->Release();
-        }
-        factory->Get(0x84665696, 0, (void**)&GetModeWorld()->mpCached);
+        WorldFactory()->Get(0x84665696, 0, ResetForOutput(WorldCached()));
     }
     else
     {
-        ResourceFactory* factory = GetModeWorld()->mpFactory;
-        CachedObject* cached = GetModeWorld()->mpCached;
-        if (cached != 0)
-        {
-            GetModeWorld()->mpCached = 0;
-            cached->Release();
-        }
-        factory->Get(0x4cab5702, 0, (void**)&GetModeWorld()->mpCached);
+        WorldFactory()->Get(0x4cab5702, 0, ResetForOutput(WorldCached()));
     }
-    GetModeWorld()->mpCached->Set(0);
+    WorldCached()->Set(0);
 }
 
 // @ 0x00d3a960
@@ -6503,54 +6548,35 @@ void FUN_00d3b970(cSPVector3_s00d3_b920* dst, u32 count, const cSPVector3_s00d3_
 }
 
 // @ 0x00d3b9b0
-cCreatureModeStrategy_s00d3_b920* __fastcall FUN_00d3b9b0(cCreatureModeStrategy_s00d3_b920* self)
+cCreatureModeStrategyObject::cCreatureModeStrategyObject()
+    : mpField024(0)
+    , mEnterEditorSafetyTimer()
+    , mbField048(false)
+    , mbField049(false)
+    , mEvoPoints()
+    , mEditorResult()
+    , mInputStrategy()
+    , mDisplayStrategy()
+    , mbField06c(false)
+    , mMessageRegistration()
+    , mFrameStopwatch(0, false)
+    , mLoadingState()
+    , mGameMode(0)
+    , mCreaturePropList()
+    , mCreatureVerbPropList()
+    , mScenarios()
+    , mCreatureMissionManager()
+    , mTexturePreload()
+    , mField0d8()
+    , mbHatchPending(false)
+    , mbFirstLoad(true)
+    , mbSkipHatch(false)
+    , mSimulatorsRegistered(1)
+    , mbShowTutorial(false)
+    , mbTutorialFromIntro(false)
+    , mbField0e6(false)
 {
-    self->mpVtblHandler = (void*)g_vtblHandlerPre;
-    self->mpVtblMode = (void*)g_vtblIModePre;
-    ((cGonzagoSubsystemBase*)self->mSubsystem)->ctor();
-    self->mpVtblMode = (void*)g_vtblCreatureMode;
-    self->mpVtblHandler = (void*)g_vtblCreatureModeHandler;
-    *(void**)&self->mSubsystem[0] = (void*)g_vtblCreatureModeGonzago;
-    *(void**)&self->mSubsystem[4] = (void*)g_vtblCreatureModeRefCount;
-    self->mpField024 = 0;
-    ((cGonzagoTimerBase*)self->mEnterEditorSafetyTimer)->ctor();
-    self->mbField048 = 0;
-    self->mbField049 = 0;
-    self->mpEvoPointArray = 0;
-    self->mpTexturePreload = 0;
-    self->mpCreatureMissionManager = 0;
-    self->mpCreatureVerbPropList = 0;
-    self->mpCreaturePropList = 0;
-    self->mpEditorSession = 0;
-    self->mbField06c = 0;
-    self->mMessageRegistration = 0;
-    self->mpMsgIdArray = 0;
-    self->mpMsgHandler = 0;
-    self->mpMsgServer = 0;
-    self->mMsgIdCount = 0;
-    ((cStopwatchBase*)self->mFrameStopwatch)->ctor(0, false);
-    self->mpInputStrategy = 0;
-    self->mpEditorResult = 0;
-    self->mField0a4 = 0xffffffff;
-    self->mField0a8 = 0xffffffff;
-    self->mpEditorResultData = 0;
-    self->mpField0b4 = 0;
-    self->mpField0b8 = 0;
-    self->mpField0bc = 0;
-    self->mpCreaturePaths = 0;
-    self->mpField0c4 = 0;
-    self->mpField0d0 = 0;
-    self->mpField0d4 = 0;
-    self->mpField0d8 = 0;
-    self->mbField0dc = 0;
-    self->mbCheckEvolution = 1;
-    self->mbDelayedTransitionFromCLG = 0;
-    *(u32*)&self->mPad0df[1] = 1;                  // 0x0e0
-    self->mbField0e4 = 0;
-    self->mbField0e5 = 0;
-    self->mbField0e6 = 0;
-    gStrategy = self;
-    return self;
+    gStrategy = (cCreatureModeStrategy_s00d3_b920*)this;
 }
 
 // @ 0x00d3bb10

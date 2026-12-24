@@ -18,6 +18,7 @@ extern "C" char g_146fbf0[];
 extern "C" char g_16e0d08[];
 
 #include "SPGonzago/SPMissionTypes.h"
+#include "SP/cSPUIEventLog.h"
 namespace SP {
 struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
     void FUN_00dd27c0();  // 0x00dd27c0
@@ -261,14 +262,11 @@ ePlanetClueType cSPMission_s00c44f10::GetPlanetClueType() const
 
 // @ 0x00c44f20
 namespace SP { class cSPUIEventLog; cSPUIEventLog* __cdecl EventLog(); }  // 0x00b3d3e0
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
-};
 namespace SP {
 void cSPMission::ValidateProgressEvent()
 {
     if (mProgressEventID != 0xffffffff) {
-        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->RemoveEvent(mProgressEventID, 1);
+        ((::SP::cSPUIEventLog*)EventLog())->RemoveEvent(mProgressEventID, 1);
         mProgressEventID = 0xffffffff;
     }
 }
@@ -1385,16 +1383,194 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46ab0()
 }
 }  // namespace SP
 
+namespace SP {
+extern const EA::ResourceMan::Key kInvalidItemID;               // 0x0168e844
+
+struct cMissionInventoryItem {
+    virtual void v00();
+    virtual int AddRef();                                       // +0x04
+    virtual int Release();                                      // +0x08
+    uint32_t mPad04[3];                                         // +0x04
+    int mItemCount;                                             // +0x10
+};
+struct cMissionInventory {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
+    PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31)
+    virtual void AddItem(cMissionInventoryItem* item, int slot, int notify); // +0x80
+    void UnlockTool(const EA::ResourceMan::Key& toolID);        // 0x00ff45e0
+};
+struct cMissionBadgeManager {
+    void TrackEvent(int event, int count);                      // 0x00fe5430
+};
+struct cMissionSpaceGame {
+    cMissionInventory* GetPlayerInventory();                    // 0x00a1ad60
+    cMissionBadgeManager* GetBadgeManager();                    // 0x00bfc5f0
+};
+struct cMissionPlayer {
+    void NoteAdventureCompleted(void* empire, uint32_t adventureID); // 0x00c75e30
+};
+struct cMissionNouns {
+    cMissionPlayer* GetPlayer();                                // 0x00f67d90
+};
+struct cMissionTutorials {
+    void SetTutorialMissionState3(uint32_t missionId);          // 0x00fede80
+};
+struct cMissionPlayerEmpire {
+    void DeltaEmpireMoney(int amount);                          // 0x00c31a00
+    int GetMoney();                                             // 0x00c30cb0
+};
+struct cMissionAchievements {
+    void IncrementAccumulatorValue(uint32_t id, int amount);    // 0x00676e90
+};
+struct cMissionPlayerUFO {
+    void CalcMaxTravelDistance();                               // 0x00ffc6d0
+};
+struct cMissionCommManager {
+    void RemoveEvent(cMissionCommEvent* event);                 // 0x00aea9e0
+};
+struct cMissionPlantSpecies {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
+    virtual void MakeInventoryItem(cMissionInventoryItem** item); // +0x24
+};
+struct cMissionPlantSpeciesManager {
+    cMissionPlantSpecies* GetSpeciesFromID(const EA::ResourceMan::Key& id); // 0x00b90410
+};
+struct cMissionAnimalSpeciesManager {
+    void MakeInventoryItemFromSpecies(cMissionInventoryItem** item, const EA::ResourceMan::Key& id,
+                                      int count, bool unique);  // 0x00ac0cb0
+};
+cMissionSpaceGame* __cdecl GetSpaceGame();                      // 0x01002bd0
+cMissionNouns* __cdecl GetNouns();                              // 0x00b3d300
+cMissionTutorials* __cdecl GetTutorials();                      // 0x00feb9f0
+cMissionPlayerEmpire* __cdecl GetPlayerEmpireAccount();         // 0x01021300
+cMissionAchievements* __cdecl GetAchievements();                // 0x00675250
+cMissionPlayerUFO* __cdecl GetPlayerUFO();                      // 0x00ffbe50
+cMissionCommManager* __cdecl GetComm();                         // 0x00b3d4a0
+cMissionPlantSpeciesManager* __cdecl GetPlantSpecies();         // 0x00b3d420
+cMissionAnimalSpeciesManager* __cdecl GetAnimalSpecies();       // 0x00b3d450
+void __cdecl NotifyScannedCreatureSpecies(const EA::ResourceMan::Key& id, int flag); // 0x01058460
+
+inline bool IsValidItemID(const EA::ResourceMan::Key& id)
+{
+    return id.mInstance != kInvalidItemID.mInstance || id.mType != kInvalidItemID.mType
+        || id.mGroup != kInvalidItemID.mGroup;
+}
+
+inline void UnlockTool(EA::ResourceMan::Key toolID)
+{
+    GetSpaceGame()->GetPlayerInventory()->UnlockTool(toolID);
+}
+}  // namespace SP
+
 // @ 0x00c46b80
 namespace SP {
-void __thiscall cSPMission_s00c4_6ab0::FUN_00c46b80()
+void cSPMission_s00c4_6ab0::OnComplete()
 {
+    if (HasFlag(kMissionFlagTutorial))
+        GetTutorials()->SetTutorialMissionState3(mMissionId);
+    if (HasFlag(kMissionFlagAdventure))
+        GetNouns()->GetPlayer()->NoteAdventureCompleted(GetOwnerEmpire(), mMissionId);
+
+    if (GetSpaceGame() != 0) {
+        int numTools = mUnlockToolIDList.size();
+        for (int i = 0; i < numTools; ++i) {
+            const EA::ResourceMan::Key& toolID = mUnlockToolIDList[i];
+            if (IsValidItemID(toolID))
+                UnlockTool(toolID);
+        }
+    }
+    if (IsValidItemID(mRewardToolID))
+        UnlockTool(mRewardToolID);
+
+    if (mRewardMoney > 0.0f) {
+        cMissionPlayerEmpire* player = GetPlayerEmpireAccount();
+        if (player != 0)
+            player->DeltaEmpireMoney((int)mRewardMoney);
+    }
+
+    cEntity* owner = (cEntity*)GetOwnerEmpire();
+    if (owner != 0 && owner != (cEntity*)GetPlayerEmpire()) {
+        u32 empireId = owner->mEmpireID;
+        RelationshipManager()->RecordEvent(empireId, GetPlayerEmpireID(), 0x526e519, GetRewardRelation());
+        empireId = owner->mEmpireID;
+        RelationshipManager()->RelGetRelation(empireId, GetPlayerEmpireID(), 0);
+        ((SP::cSPUICommScreen*)cSPUILayoutCtor16())->FUN_00dd27c0();
+    }
+
+    if (mpMissionManager == 0) {
+        SP::cTelemetryItem* item = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(6));
+        item->SetDataSize(8);
+        item->mData.mpBegin[7].mUint = mMissionId;
+        if (!HasFlag(kMissionFlagEvent))
+            GetSpaceGame()->GetBadgeManager()->TrackEvent(14, 1);
+        GetAchievements()->IncrementAccumulatorValue(0xf5d3b6b4, 1);
+    }
+
+    GetPlayerUFO()->CalcMaxTravelDistance();
+    if (mpCommEvent != 0) {
+        GetComm()->RemoveEvent(mpCommEvent);
+        mpCommEvent.Reset();
+    }
+    if (HasFlag(kMissionFlagEvent))
+        UpdateHints(1);
+    v84();
 }
 }  // namespace SP
 
 // @ 0x00c46e20
-void SP::cSPMission::GiveOnAcceptItems()
+void cSPMission_s00c4_7a10::GiveOnAcceptItems(bool toolsAreFree)
 {
+    using namespace SP;
+    const int kItemsPerSpecies = 10;
+
+    int numPlants = mGiveOnAcceptPlantIDs.size();
+    for (int i = 0; i < numPlants; ++i) {
+        const EA::ResourceMan::Key& plantID = mGiveOnAcceptPlantIDs[i];
+        if (plantID.mInstance != 0) {
+            cMissionPlantSpecies* species = GetPlantSpecies()->GetSpeciesFromID(plantID);
+            if (species != 0) {
+                EA::AutoRefCount<cMissionInventoryItem> item;
+                species->MakeInventoryItem(&item.mpObject);
+                if (item != 0) {
+                    item->mItemCount = kItemsPerSpecies;
+                    GetSpaceGame()->GetPlayerInventory()->AddItem(item, 0, 1);
+                }
+            }
+        }
+    }
+
+    int numAnimals = mGiveOnAcceptAnimalIDs.size();
+    for (int i = 0; i < numAnimals; ++i) {
+        const EA::ResourceMan::Key& animalID = mGiveOnAcceptAnimalIDs[i];
+        if (animalID.mInstance != 0) {
+            EA::AutoRefCount<cMissionInventoryItem> item;
+            GetAnimalSpecies()->MakeInventoryItemFromSpecies(&item.mpObject, animalID, 1, false);
+            if (item != 0) {
+                item->mItemCount = kItemsPerSpecies;
+                GetSpaceGame()->GetPlayerInventory()->AddItem(item, 0, 1);
+                NotifyScannedCreatureSpecies(animalID, 0);
+            }
+        }
+    }
+
+    if (mGiveOnAcceptMoney > 0) {
+        cMissionPlayerEmpire* player = GetPlayerEmpireAccount();
+        if (player != 0)
+            player->DeltaEmpireMoney(mGiveOnAcceptMoney);
+    }
+
+    int cost = mAcceptCost;
+    bool canAfford = cost <= GetPlayerEmpireAccount()->GetMoney();
+    if (toolsAreFree || canAfford) {
+        int numTools = mGiveOnAcceptToolIDs.size();
+        for (int i = 0; i < numTools; ++i)
+            UnlockTool(mGiveOnAcceptToolIDs[i]);
+        if (!toolsAreFree) {
+            int amount = -mAcceptCost;
+            GetPlayerEmpireAccount()->DeltaEmpireMoney(amount);
+        }
+    }
 }
 
 // @ 0x00c47040
@@ -3325,15 +3501,15 @@ void cSPMission_s00c4_a850::PickGiveOnAcceptItems()
 char cSPMission_s00c4_a850::Init()
 {
     if (GetBoolProperty(mpPropertyList, 0x874b25b7))
-        mFlags |= 1;
+        mFlags.set(kMissionFlagEvent);
     if (GetBoolProperty(mpPropertyList, 0x874b25b8))
-        mFlags |= 8;
+        mFlags.set(kMissionFlagTutorial);
     if (GetBoolProperty(mpPropertyList, 0x0767624b))
-        mFlags |= 0x80;
+        mFlags.set(kMissionFlagAdventure);
     if (GetBoolProperty(mpPropertyList, 0xf924ebfd))
-        mFlags |= 2;
+        mFlags.set(kMissionFlagHideStarName);
     if (GetBoolProperty(mpPropertyList, 0xf924ebfe))
-        mFlags |= 4;
+        mFlags.set(kMissionFlagHidePlanetName);
 
     bool bValue = true;
     {
@@ -3341,10 +3517,7 @@ char cSPMission_s00c4_a850::Init()
         if (mpPropertyList && mpPropertyList->Find(0xfa24ee00, &pProperty) && pProperty->mType == 1)
             bValue = *pProperty->GetBool();
     }
-    if (!bValue)
-        mFlags |= 0x10;
-    else
-        mFlags &= ~0x10;
+    mFlags.set(kMissionFlag4, !bValue);
 
     if (mpPropertyList) {
         cProperty_s00c4_a850* pProperty;

@@ -217,12 +217,21 @@ struct AmbVec3 {
     float x, y, z;
 };
 
+__forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
+{
+    AmbVec3 vResult;
+    vResult.x = a.x - b.x;
+    vResult.y = a.y - b.y;
+    vResult.z = a.z - b.z;
+    return vResult;
+}
+
 struct LerpVector3 {
     AmbVec3 mTarget;                                       // +0x00
     AmbVec3 mCurrent;                                      // +0x0c
     float mSpeed;                                          // +0x18
 
-    void SetDesired(const float* pos, float dt);           // 0x00a350d0
+    void SetDesired(const AmbVec3& vPosition, float dt);   // 0x00a350d0
     void Update(float dt);                                 // 0x00a35420
 };
 
@@ -433,23 +442,15 @@ extern "C" AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAut
 }
 
 // @ 0x00a350d0
-void LerpVector3::SetDesired(const float* pos, float dt)
+void LerpVector3::SetDesired(const AmbVec3& vPosition, float dt)
 {
-    mTarget.x = pos[0];
-    mTarget.y = pos[1];
-    mTarget.z = pos[2];
-    float dy = mTarget.y - mCurrent.y;
-    float dz = mTarget.z - mCurrent.z;
-    float dx = mTarget.x - mCurrent.x;
-    float distSq = dy * dy + (dz * dz + dx * dx);
-    float dist = (float)sqrt((double)distSq);
-    if (dt != 0.0f && 1e-06f <= dist) {
-        mSpeed = dist / dt;
-        return;
-    }
-    mCurrent.x = pos[0];
-    mCurrent.y = pos[1];
-    mCurrent.z = pos[2];
+    mTarget = vPosition;
+    const AmbVec3 vOffset = Subtract(mTarget, mCurrent);
+    const float fDistance = (float)sqrt(vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z);
+    if (dt != 0.0f && !(fDistance < 1e-6))
+        mSpeed = fDistance / dt;
+    else
+        mCurrent = vPosition;
 }
 
 // @ 0x00a35150
@@ -540,30 +541,48 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
             avgPos[0] *= invCount;
             avgPos[1] *= invCount;
             avgPos[2] *= invCount;
-            mPositionLerp.SetDesired(avgPos, mLerpDuration);
+            mPositionLerp.SetDesired(reinterpret_cast<const AmbVec3&>(avgPos), mLerpDuration);
         }
     }
 }
 
+__forceinline AmbVec3 Add(const AmbVec3& a, const AmbVec3& b)
+{
+    AmbVec3 vResult;
+    vResult.x = a.x + b.x;
+    vResult.y = a.y + b.y;
+    vResult.z = a.z + b.z;
+    return vResult;
+}
+
+__forceinline AmbVec3 Scale(const AmbVec3& v, float f)
+{
+    AmbVec3 vResult;
+    vResult.x = v.x * f;
+    vResult.y = v.y * f;
+    vResult.z = v.z * f;
+    return vResult;
+}
+
+__forceinline float Dot(const AmbVec3& a, const AmbVec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float Length(const AmbVec3& v) { return (float)sqrt(Dot(v, v)); }
+__forceinline AmbVec3 Normalize(const AmbVec3& v)
+{
+    return Scale(v, 1.0f / (float)sqrt(v.y * v.y + (v.x * v.x + v.z * v.z)));   // the original adds x and z first here
+}
+
+// Moves the current position towards the target at mSpeed, without passing it.
 // @ 0x00a35420
 void LerpVector3::Update(float dt)
 {
-    float targetX = mTarget.x;
-    if (mCurrent.x == targetX && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
+    if (mCurrent.x == mTarget.x && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
         return;
-
-    float dx = targetX - mCurrent.x;
-    float dy = mTarget.y - mCurrent.y;
-    float dz = mTarget.z - mCurrent.z;
-    float lenSq = dy * dy + (dz * dz + dx * dx);
-    float invLen = (float)(1.0 / sqrt((double)lenSq));
-    float dist = (float)sqrt((double)((dy * dy + dz * dz) + (targetX - mCurrent.x) * (targetX - mCurrent.x)));
-    float step = mSpeed * dt;
-    if (dist < step)
-        step = dist;
-    mCurrent.x += (invLen * dx) * step;
-    mCurrent.y += (invLen * dy) * step;
-    mCurrent.z += (invLen * dz) * step;
+    const AmbVec3 vDirection = Normalize(Subtract(mTarget, mCurrent));
+    const float fDistance = Length(Subtract(mTarget, mCurrent));
+    float fStep = mSpeed * dt;
+    if (fStep > fDistance)
+        fStep = fDistance;
+    mCurrent = Add(mCurrent, Scale(vDirection, fStep));
 }
 
 // @ 0x00a35570
@@ -1046,7 +1065,7 @@ struct ResponsePrimitive : IAmbiencePrimitive {
     uint8_t mStorage[0x38c - 4];
 
     static void* operator new(size_t size) { return AllocResponsePrimitive(static_cast<int>(size)); }
-    static void  operator delete(void* ptr) { EastlFree(ptr); }
+    static void  operator delete(void* ptr, size_t size);   // 0x00a36f40
 
     ResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
     void SetCurve(void* data, int count);                  // 0x00a171c0
@@ -1209,3 +1228,6 @@ char kAxisZStr[4] = { 122, 0, 0, 0 };  // 0x014335e4
 char kAxisYStr[44] = { 121, 0, 0, 0, 120, 0, 0, 0, 118, 0, 0, 0, 117, 0, 0, 0, 116, 0, 0, 0, 115, 0, 0, 0, 113, 0, 0, 0, 112, 0, 0, 0, 111, 0, 0, 0, 110, 0, 0, 0, 109, 0, 0, 0 };  // 0x014335e8
 char kSuffixDensityEnd[4];  // 0x014530c4
 char kSuffixUnderscoreXBegin[2] = { 95, 120 };  // 0x014530c8
+
+// @ 0x01219660 __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a36250)

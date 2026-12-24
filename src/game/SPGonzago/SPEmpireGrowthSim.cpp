@@ -35,6 +35,12 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlayer.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cRelationshipManager.h"
+#include "SP/LoadSaveHelp.h"
+#include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
+class cOutStream;
+bool WriteUint64Value(cOutStream *, unsigned __int64 const *);
 using SP::cPlayer;
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
@@ -321,15 +327,13 @@ struct StarMgr {
     void __thiscall GetStarRecords_00bb1080(void* pos, StarSearchCriteria* c, PtrVec* out);   // 0x00bb1080
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
-struct RelMgr {
-};
 extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d);  // 0xd01fb0
 typedef bool (__thiscall *Rel2Fn)(void* self, int a, int b);         // 0xd01fb0
 extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d)  // 0xd01fb0
 {
     (void)a; (void)b; (void)c; (void)d;
 }
-RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
+SP::cRelationshipManager* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
     bool __thiscall Check();                     // 0xc77410
 };
@@ -526,30 +530,27 @@ void cEmpireGrowthSim_s00fe_8630::SetWeightsForAction(int rule, int row, int ind
     dst[10] = ((const float*)src)[0xf0 / 4];
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00fe8b90
 void cEmpireGrowthSim_s00fe_8630::ExpandRules(int row, char* action)
 {
     ActionData* a = (ActionData*)action;
     unsigned index = (unsigned)SP::sIndexFromAction((const char*)a->id);
-    char* mode = a->mode;
+    const char* mode = a->mode;
     if (*mode == 0) {
         SetWeightsForAction(row, (int)index, 1, (const Brush*)action);
         SetWeightsForAction(row, (int)index, 0, (const Brush*)action);
         SetWeightsForAction(row, (int)index, 2, (const Brush*)action);
         return;
     }
-    unsigned h = EA::Hash::FNV1_String8(mode, 0x811c9dc5u, 1);
-    switch (h) {
-    case 0x3a72d292u:
-        SetWeightsForAction(row, (int)index, 0, (const Brush*)action);
-        break;
-    case 0x4f068569u:
-        SetWeightsForAction(row, (int)index, 2, (const Brush*)action);
-        break;
-    default:
-        SetWeightsForAction(row, (int)index, 1, (const Brush*)action);
-        break;
+    int level;
+    switch (EA::Hash::FNV1_String8(mode, 0x811c9dc5u, 1)) {
+    case 0x3a72d292u: level = 0; break;
+    case 0x4f068569u: level = 2; break;
+    default: _ReadWriteBarrier(); level = 1; break;
     }
+    SetWeightsForAction(row, (int)index, level, (const Brush*)action);
 }
 // @ 0x00fe8c50
 void __cdecl FUN_00fe8c50(void* self, int extra, int scale)
@@ -1291,48 +1292,70 @@ Rule* RuleVector::erase(Rule* first, Rule* last)
     return first;
 }
 
+// eastl::vector::insert(position, n, value) and the algorithms it uses
+namespace RuleInsert {
+struct ElementIterator {
+    Rule* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Rule* first, const Rule* last, Rule* dest, NotTrivial);  // 0x00fe8db0
+Rule* MoveBackward(Rule* first, Rule* last, Rule* destEnd);  // 0x00fe8f20
+void Fill(Rule* first, Rule* last, const Rule* value);  // 0x00fe8d80
+void UninitializedFillN(Rule* dest, unsigned n, const Rule* value);  // 0x00fe8df0
+static __forceinline Rule* UninitializedCopy(Rule* first, Rule* last, Rule* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+Rule* RelocateImpl(Rule* first, Rule* last, Rule* dest);  // 0x00b3d890
+static __forceinline Rule* Relocate(Rule* first, Rule* last, Rule* dest)
+{
+    return RelocateImpl(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                MoveBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Simulator", 0, 0, kAllocFile, 0xd1) : 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpBuffer)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace RuleInsert
+
 // @ 0x00fea2a0
 void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) < n) {
-        int count = (int)(mpEnd - mpBegin);
-        uint32_t newCap = (uint32_t)count * 2;
-        if (count == 0)
-            newCap = 1;
-        uint32_t need = (uint32_t)count + n;
-        if (need > newCap)
-            newCap = need;
-        Rule* buf = 0;
-        if (newCap)
-            buf = (Rule*)operator new[](newCap * 0x2c, "Simulator", 0, 0, kAllocFile, 0xd1);
-        Rule* mid = CopyRange(mpBegin, pos, buf);
-        FillConstruct(mid, n, value);
-        Rule* end = CopyRange(pos, mpEnd, (Rule*)((char*)mid + n * 0x2c));
-        Rule* old = mpBegin;
-        if (old != 0 && old != mpBuffer)
-            operator delete[](old);
-        mpBegin = buf;
-        mpEnd = end;
-        mpCapacity = (Rule*)((char*)buf + newCap * 0x2c);
-    } else if (n != 0) {
-        Rule tmp = *value;
-        Rule* oldEnd = mpEnd;
-        uint32_t after = (uint32_t)(oldEnd - pos);
-        if (after <= n) {
-            uint32_t extra = n - after;
-            FillConstruct(oldEnd, extra, &tmp);
-            mpEnd = (Rule*)((char*)mpEnd + extra * 0x2c);
-            UninitCopy(pos, pos, oldEnd, mpEnd, pos);
-            mpEnd = (Rule*)((char*)mpEnd + after * 0x2c);
-            FUN_00fe8d80(pos, oldEnd, &tmp);
-        } else {
-            Rule* split = (Rule*)((char*)oldEnd - n * 0x2c);
-            UninitCopy(split, split, oldEnd, oldEnd, pos);
-            mpEnd = (Rule*)((char*)mpEnd + n * 0x2c);
-            CopyBackward(pos, split, oldEnd);
-            FUN_00fe8d80(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
-        }
-    }
+    RuleInsert::DoInsertValues(this, pos, n, *value);
 }
 
 // @ 0x00fea460
@@ -1683,36 +1706,15 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Shared0_00692ca0();
-void Row0_00aff840();
-void Row0_00aff870();
 extern "C" void ParseInt64_00692fd0() throw(...);
-void Row0_00694ec0();
 void Shared1_00b1fbf0();
-void Shared2_00595a70();
-void Row1_00aff840();
-void Row1_00aff870();
 extern "C" void ParseInt64_00692fd0() throw(...);
-void Row1_00694ec0();
-void Row2_00572810();
-void Row2_00572840();
-void Row2_00692ff0();
-void Row2_00694ee0();
 void Shared3_00b1fbf0();
-void Shared4_0057cde0();
-void Row3_00572810();
-void Row3_00572840();
-void Row3_00692ff0();
-void Row3_00694ee0();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Row4_00693090();
-void Row4_00694fa0();
 void Shared5_00b1fbf0();
-void Shared6_0057ce00();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Row5_00693090();
-void Row5_00694fa0();
 
 // @ 0x01396440
 void init_15b47b8()
@@ -1723,12 +1725,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row0_00aff840;
-    d.fn4 = (const void*)Row0_00aff870;
+    d.fn3 = (const void*)Simulator::ReadUint64;
+    d.fn4 = (const void*)WriteUint64Value;
     d.fn5 = (const void*)ParseInt64_00692fd0;
-    d.fn6 = (const void*)Row0_00694ec0;
+    d.fn6 = (const void*)FormatUInt64;
     d.fn7 = (const void*)Shared1_00b1fbf0;
-    d.fn8 = (const void*)Shared2_00595a70;
+    d.fn8 = (const void*)Simulator::ToXmlInt64;
     d.size = 0x38;
     g_15b47b8[0] = d;
     d.name = g_149481c;
@@ -1736,12 +1738,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row1_00aff840;
-    d.fn4 = (const void*)Row1_00aff870;
+    d.fn3 = (const void*)Simulator::ReadUint64;
+    d.fn4 = (const void*)WriteUint64Value;
     d.fn5 = (const void*)ParseInt64_00692fd0;
-    d.fn6 = (const void*)Row1_00694ec0;
+    d.fn6 = (const void*)FormatUInt64;
     d.fn7 = (const void*)Shared1_00b1fbf0;
-    d.fn8 = (const void*)Shared2_00595a70;
+    d.fn8 = (const void*)Simulator::ToXmlInt64;
     d.size = 0x40;
     g_15b47b8[1] = d;
     d.name = g_1494808;
@@ -1749,12 +1751,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row2_00572810;
-    d.fn4 = (const void*)Row2_00572840;
-    d.fn5 = (const void*)Row2_00692ff0;
-    d.fn6 = (const void*)Row2_00694ee0;
+    d.fn3 = (const void*)Simulator::ReadInt32;
+    d.fn4 = (const void*)WriteUint32Value;
+    d.fn5 = (const void*)ParseLong;
+    d.fn6 = (const void*)FormatUInt32;
     d.fn7 = (const void*)Shared3_00b1fbf0;
-    d.fn8 = (const void*)Shared4_0057cde0;
+    d.fn8 = (const void*)Simulator::ToXmlInt32;
     d.size = 0x58;
     g_15b47b8[2] = d;
     d.name = g_14947f8;
@@ -1762,12 +1764,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row3_00572810;
-    d.fn4 = (const void*)Row3_00572840;
-    d.fn5 = (const void*)Row3_00692ff0;
-    d.fn6 = (const void*)Row3_00694ee0;
+    d.fn3 = (const void*)Simulator::ReadInt32;
+    d.fn4 = (const void*)WriteUint32Value;
+    d.fn5 = (const void*)ParseLong;
+    d.fn6 = (const void*)FormatUInt32;
     d.fn7 = (const void*)Shared3_00b1fbf0;
-    d.fn8 = (const void*)Shared4_0057cde0;
+    d.fn8 = (const void*)Simulator::ToXmlInt32;
     d.size = 0x5c;
     g_15b47b8[3] = d;
     d.name = g_14947ec;
@@ -1777,10 +1779,10 @@ void init_15b47b8()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row4_00693090;
-    d.fn6 = (const void*)Row4_00694fa0;
+    d.fn5 = (const void*)ParseULong;
+    d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Shared5_00b1fbf0;
-    d.fn8 = (const void*)Shared6_0057ce00;
+    d.fn8 = (const void*)Simulator::ToXmlBool;
     d.size = 0x48;
     g_15b47b8[4] = d;
     d.name = g_14947d8;
@@ -1790,10 +1792,10 @@ void init_15b47b8()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row5_00693090;
-    d.fn6 = (const void*)Row5_00694fa0;
+    d.fn5 = (const void*)ParseULong;
+    d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Shared5_00b1fbf0;
-    d.fn8 = (const void*)Shared6_0057ce00;
+    d.fn8 = (const void*)Simulator::ToXmlBool;
     d.size = 0x49;
     g_15b47b8[5] = d;
 }

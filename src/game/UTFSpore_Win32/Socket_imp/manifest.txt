@@ -60,3 +60,4 @@
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?GetPeerNameRaw@SocketISocketView@@QAE_NPAXPAI@Z  0094d550  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  @FUN_0094ea90@8  0094ea90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Socket_imp.cpp  ?Destroy@ResObj94@@QAEPAXH@Z  0094eae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Socket_imp.cpp  ??0SocketBase@@QAE@XZ  0094e850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

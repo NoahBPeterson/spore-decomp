@@ -126,13 +126,14 @@ struct copy_result {
 };
 }
 namespace SP { class cSPEditorVerbIconTray_s0060_5870; }
-extern "C" void* __cdecl UninitCopyRefs_00829110(const void* first, const void* last, void* dest, eastl::false_type tag);  // 0x00829110
+namespace eastl { template <typename T> struct copy_result_arg { T* mpResult; copy_result_arg() {} explicit copy_result_arg(T* p) : mpResult(p) {} }; }
+namespace eastl { struct copy_result_void { void* mpResult; copy_result_void() {} }; }
+extern "C" eastl::copy_result_void __cdecl UninitCopyRefs_00829110(eastl::copy_result_arg<const void> first, eastl::copy_result_arg<const void> last, eastl::copy_result_arg<void> dest, eastl::false_type tag);  // 0x00829110
 namespace eastl {
 template <typename T>
 inline T* uninitialized_copy_ptr(const T* first, const T* last, T* result) {
-  copy_result<T> r;
-  r.mpResult = (T*)UninitCopyRefs_00829110(first, last, result, false_type());
-  return r.mpResult;
+  const copy_result_void r = UninitCopyRefs_00829110(copy_result_arg<const void>(first), copy_result_arg<const void>(last), copy_result_arg<void>(result), false_type());
+  return (T*)r.mpResult;
 }
 }
 namespace eastl {
@@ -525,9 +526,9 @@ void SP::cSPVerbTrayCollection_s0060_5870::Init(IWindow_s0060_5870* parent, Reso
   Layout();
 }
 
-// @ 0x00605a60
+// @ 0x00605a60 ??0?$pair_s0060_5870@$$CBV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@V?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@eastl@@@eastl@@QAE@ABU01@@Z
 template struct eastl::pair_s0060_5870<const WindowRef, SP::cSPVerbTrayCollection_s0060_5870::TrayVector>;
-// @ 0x00605ac0  (pair(const T1&, const T2&) ctor, emitted by the instantiation above)
+// @ 0x00605ac0 ??0?$pair_s0060_5870@$$CBV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@V?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@eastl@@@eastl@@QAE@ABV?$AutoRefCount_s0060_5870@VIWindow_s0060_5870@UTFWin@EA@@@EA@@ABV?$vector_s0060_5870@V?$AutoRefCount_s0060_5870@VcSPEditorVerbIconTray_s0060_5870@SP@@@EA@@@1@@Z
 
 // @ 0x00605b20
 template <typename Key, typename T> void eastl::map_s0060_5870<Key, T>::DoNukeSubtree(node_type* pNode)

@@ -4,6 +4,7 @@
 #include "types.h"
 #include <stdio.h>
 #include <string.h>
+char * rw__graphics__D3D9TextCopy(char *, char const *);
 
 typedef unsigned char  byte;
 typedef unsigned short u16;
@@ -72,7 +73,6 @@ struct VsEffectDef
 extern VsEffectDef g_vsEffectDefs[];   // 0x0171a538 D3D9VertexShaderEffectDefs
 
 // ---- callees -----------------------------------------------------------------
-char* __cdecl D3D9TextCopy(char* dst, const char* src);                                  // 0x011fd6d0
 void  __cdecl FUN_011fce20(void* a, void* b);                                            // 0x011fce20
 int*  __cdecl FUN_011f8af0(void);                                                        // 0x011f8af0 DevCapsManager::GetD3DCAPS9
 int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
@@ -111,13 +111,13 @@ static void FUN_011f6f20(byte* p)
 // ===========================================================================
 char* FUN_011f6f60(char* dst, unsigned mask)
 {
-    char* p = D3D9TextCopy(dst, "\nstruct VS_IN\n{\n");
+    char* p = rw__graphics__D3D9TextCopy(dst, "\nstruct VS_IN\n{\n");
     if ((mask & 3) != 0)
-        p = D3D9TextCopy(p, "float4 position :POSITION0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 position :POSITION0;\n");
     if ((mask & 4) != 0)
-        p = D3D9TextCopy(p, "float4 normal :NORMAL0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 normal :NORMAL0;\n");
     if ((mask & 0x18) != 0)
-        p = D3D9TextCopy(p, "float4 color :COLOR0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 color :COLOR0;\n");
     unsigned i = 0;
     do {
         if ((mask & (1u << (i + 6))) == 0)
@@ -126,28 +126,28 @@ char* FUN_011f6f60(char* dst, unsigned mask)
         ++i;
     } while (i < 8);
     if ((mask & 0x4000) != 0)
-        p = D3D9TextCopy(p, "int4 indices :BLENDINDICES0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "int4 indices :BLENDINDICES0;\n");
     if ((mask & 0x8000u) != 0)
-        p = D3D9TextCopy(p, "float4 weights :BLENDWEIGHT0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 weights :BLENDWEIGHT0;\n");
     if ((mask & 0x20000) != 0)
-        p = D3D9TextCopy(p, "float4 position2 :POSITION1;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 position2 :POSITION1;\n");
     if ((mask & 0x40000) != 0)
-        p = D3D9TextCopy(p, "float4 normal2 :NORMAL1;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 normal2 :NORMAL1;\n");
     if ((mask & 0x400000) != 0)
-        p = D3D9TextCopy(p, "int4 indices2 :BLENDINDICES1;\n");
+        p = rw__graphics__D3D9TextCopy(p, "int4 indices2 :BLENDINDICES1;\n");
     if ((mask & 0x800000) != 0)
-        p = D3D9TextCopy(p, "float4 weights2 :BLENDWEIGHT1;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 weights2 :BLENDWEIGHT1;\n");
     if ((mask & 0x80000) != 0)
-        p = D3D9TextCopy(p, "float4 tangent :TANGENT0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 tangent :TANGENT0;\n");
     if ((mask & 0x100000) != 0)
-        p = D3D9TextCopy(p, "float4 binormal :BINORMAL0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 binormal :BINORMAL0;\n");
     if ((mask & 0x20) != 0)
-        p = D3D9TextCopy(p, "float3 specular :COLOR1;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float3 specular :COLOR1;\n");
     if ((mask & 0x200000) != 0)
-        p = D3D9TextCopy(p, "float fog :COLOR1;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float fog :COLOR1;\n");
     if ((mask & 0x10000) != 0)
-        p = D3D9TextCopy(p, "float pointSize :PSIZE;\n");
-    return D3D9TextCopy(p, "};\n\n");
+        p = rw__graphics__D3D9TextCopy(p, "float pointSize :PSIZE;\n");
+    return rw__graphics__D3D9TextCopy(p, "};\n\n");
 }
 
 // ===========================================================================
@@ -155,37 +155,37 @@ char* FUN_011f6f60(char* dst, unsigned mask)
 // ===========================================================================
 char* FUN_011f7100(char* dst, unsigned mask, unsigned texCount, const byte* texDims)
 {
-    char* p = D3D9TextCopy(dst, "struct VS_CURRENT\n{\n");
-    p = D3D9TextCopy(p, "float4 position;\n");
+    char* p = rw__graphics__D3D9TextCopy(dst, "struct VS_CURRENT\n{\n");
+    p = rw__graphics__D3D9TextCopy(p, "float4 position;\n");
     if ((mask & 4) != 0)
-        p = D3D9TextCopy(p, "float4 normal;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 normal;\n");
     if ((mask & 0x18) != 0)
-        p = D3D9TextCopy(p, "float4 color;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 color;\n");
     for (unsigned i = 0; i < texCount; ++i)
         p += sprintf(p, "float%d texcoord%d;\n", (unsigned)texDims[i], i);
     if ((mask & 0x4000) != 0)
-        p = D3D9TextCopy(p, "int4 indices;\n");
+        p = rw__graphics__D3D9TextCopy(p, "int4 indices;\n");
     if ((mask & 0x8000u) != 0)
-        p = D3D9TextCopy(p, "float4 weights;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 weights;\n");
     if ((mask & 0x20000) != 0)
-        p = D3D9TextCopy(p, "float4 position2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 position2;\n");
     if ((mask & 0x40000) != 0)
-        p = D3D9TextCopy(p, "float4 normal2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 normal2;\n");
     if ((mask & 0x400000) != 0)
-        p = D3D9TextCopy(p, "int4 indices2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "int4 indices2;\n");
     if ((mask & 0x800000) != 0)
-        p = D3D9TextCopy(p, "float4 weights2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 weights2;\n");
     if ((mask & 0x80000) != 0)
-        p = D3D9TextCopy(p, "float4 tangent;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 tangent;\n");
     if ((mask & 0x100000) != 0)
-        p = D3D9TextCopy(p, "float4 binormal;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 binormal;\n");
     if ((mask & 0x20) != 0)
-        p = D3D9TextCopy(p, "float3 specular;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float3 specular;\n");
     if ((mask & 0x200000) != 0)
-        p = D3D9TextCopy(p, "float fog;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float fog;\n");
     if ((mask & 0x10000) != 0)
-        p = D3D9TextCopy(p, "float pointSize;\n");
-    return D3D9TextCopy(p, "};\n\n");
+        p = rw__graphics__D3D9TextCopy(p, "float pointSize;\n");
+    return rw__graphics__D3D9TextCopy(p, "};\n\n");
 }
 
 // ===========================================================================
@@ -193,32 +193,32 @@ char* FUN_011f7100(char* dst, unsigned mask, unsigned texCount, const byte* texD
 // ===========================================================================
 char* FUN_011f72a0(char* dst, unsigned mask, unsigned texCount, const byte* texDims)
 {
-    char* p = D3D9TextCopy(dst, "struct VS_OUT\n{\n");
-    p = D3D9TextCopy(p, "float4 position :POSITION;\n");
+    char* p = rw__graphics__D3D9TextCopy(dst, "struct VS_OUT\n{\n");
+    p = rw__graphics__D3D9TextCopy(p, "float4 position :POSITION;\n");
     if ((mask & 0x18) != 0)
-        p = D3D9TextCopy(p, "float4 diffuse :COLOR0;\n");
+        p = rw__graphics__D3D9TextCopy(p, "float4 diffuse :COLOR0;\n");
     for (unsigned i = 0; i < texCount; ++i)
         p += sprintf(p, "float%d texcoord%d :TEXCOORD%d;\n", (unsigned)texDims[i], i, i);
     if ((mask & 0x20) != 0) {
         if ((mask & 0x200000) != 0) {
             if ((*(unsigned*)((byte*)FUN_011f8af0() + 0xcc)) <= 0xffff0000u) {
-                p = D3D9TextCopy(p, "float3 specular :COLOR1;\n");
-                p = D3D9TextCopy(p, "float fog :FOG;\n");
+                p = rw__graphics__D3D9TextCopy(p, "float3 specular :COLOR1;\n");
+                p = rw__graphics__D3D9TextCopy(p, "float fog :FOG;\n");
             } else {
-                p = D3D9TextCopy(p, "float4 specularAndFog :COLOR1;\n");
+                p = rw__graphics__D3D9TextCopy(p, "float4 specularAndFog :COLOR1;\n");
             }
         } else {
-            p = D3D9TextCopy(p, "float3 specular :COLOR1;\n");
+            p = rw__graphics__D3D9TextCopy(p, "float3 specular :COLOR1;\n");
         }
     } else if ((mask & 0x200000) != 0) {
         if ((*(unsigned*)((byte*)FUN_011f8af0() + 0xcc)) <= 0xffff0000u)
-            p = D3D9TextCopy(p, "float fog :FOG;\n");
+            p = rw__graphics__D3D9TextCopy(p, "float fog :FOG;\n");
         else
-            p = D3D9TextCopy(p, "float4 fog :COLOR1;\n");
+            p = rw__graphics__D3D9TextCopy(p, "float4 fog :COLOR1;\n");
     }
     if ((mask & 0x10000) != 0)
-        p = D3D9TextCopy(p, "float pointSize :PSIZE;\n");
-    return D3D9TextCopy(p, "};\n\n");
+        p = rw__graphics__D3D9TextCopy(p, "float pointSize :PSIZE;\n");
+    return rw__graphics__D3D9TextCopy(p, "};\n\n");
 }
 
 // ===========================================================================
@@ -228,13 +228,13 @@ char* FUN_011f73c0(char* dst, unsigned mask)
 {
     char* p;
     if ((mask & 3) != 0)
-        p = D3D9TextCopy(dst, "Current.position = In.position;\n");
+        p = rw__graphics__D3D9TextCopy(dst, "Current.position = In.position;\n");
     else
         p = dst;
     if ((mask & 4) != 0)
-        p = D3D9TextCopy(p, "Current.normal = In.normal;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.normal = In.normal;\n");
     if ((mask & 0x18) != 0)
-        p = D3D9TextCopy(p, "Current.color = In.color;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.color = In.color;\n");
     unsigned i = 0;
     do {
         if ((mask & (1u << (i + 6))) == 0)
@@ -243,27 +243,27 @@ char* FUN_011f73c0(char* dst, unsigned mask)
         ++i;
     } while (i < 8);
     if ((mask & 0x4000) != 0)
-        p = D3D9TextCopy(p, "Current.indices = In.indices;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.indices = In.indices;\n");
     if ((mask & 0x8000u) != 0)
-        p = D3D9TextCopy(p, "Current.weights = In.weights;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.weights = In.weights;\n");
     if ((mask & 0x20000) != 0)
-        p = D3D9TextCopy(p, "Current.position2 = In.position2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.position2 = In.position2;\n");
     if ((mask & 0x40000) != 0)
-        p = D3D9TextCopy(p, "Current.normal2 = In.normal2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.normal2 = In.normal2;\n");
     if ((mask & 0x400000) != 0)
-        p = D3D9TextCopy(p, "Current.indices2 = In.indices2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.indices2 = In.indices2;\n");
     if ((mask & 0x800000) != 0)
-        p = D3D9TextCopy(p, "Current.weights2 = In.weights2;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.weights2 = In.weights2;\n");
     if ((mask & 0x80000) != 0)
-        p = D3D9TextCopy(p, "Current.tangent = In.tangent;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.tangent = In.tangent;\n");
     if ((mask & 0x100000) != 0)
-        p = D3D9TextCopy(p, "Current.binormal = In.binormal;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.binormal = In.binormal;\n");
     if ((mask & 0x20) != 0)
-        p = D3D9TextCopy(p, "Current.specular = In.specular;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.specular = In.specular;\n");
     if ((mask & 0x200000) != 0)
-        p = D3D9TextCopy(p, "Current.fog = In.fog;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.fog = In.fog;\n");
     if ((mask & 0x10000) != 0)
-        p = D3D9TextCopy(p, "Current.pointSize = In.pointSize;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Current.pointSize = In.pointSize;\n");
     return p;
 }
 
@@ -272,64 +272,74 @@ char* FUN_011f73c0(char* dst, unsigned mask)
 // ===========================================================================
 char* FUN_011f7550(char* dst, unsigned mask, unsigned texCount)
 {
-    char* p = D3D9TextCopy(dst, "\n");
-    p = D3D9TextCopy(p, "Out.position = Current.position;\n");
+    char* p = rw__graphics__D3D9TextCopy(dst, "\n");
+    p = rw__graphics__D3D9TextCopy(p, "Out.position = Current.position;\n");
     if ((mask & 0x18) != 0)
-        p = D3D9TextCopy(p, "Out.diffuse = Current.color;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Out.diffuse = Current.color;\n");
     for (unsigned i = 0; i < texCount; ++i)
         p += sprintf(p, "Out.texcoord%d = Current.texcoord%d;\n", i, i);
     if ((mask & 0x20) != 0) {
         if ((mask & 0x200000) != 0) {
             if ((*(unsigned*)((byte*)FUN_011f8af0() + 0xcc)) <= 0xffff0000u) {
-                p = D3D9TextCopy(p, "Out.specular = Current.specular;\n");
-                p = D3D9TextCopy(p, "Out.fog = Current.fog;\n");
+                p = rw__graphics__D3D9TextCopy(p, "Out.specular = Current.specular;\n");
+                p = rw__graphics__D3D9TextCopy(p, "Out.fog = Current.fog;\n");
             } else {
-                p = D3D9TextCopy(p, "Out.specularAndFog.xyz = Current.specular;\n");
-                p = D3D9TextCopy(p, "Out.specularAndFog.w = Current.fog;\n");
+                p = rw__graphics__D3D9TextCopy(p, "Out.specularAndFog.xyz = Current.specular;\n");
+                p = rw__graphics__D3D9TextCopy(p, "Out.specularAndFog.w = Current.fog;\n");
             }
         } else {
-            p = D3D9TextCopy(p, "Out.specular = Current.specular;\n");
+            p = rw__graphics__D3D9TextCopy(p, "Out.specular = Current.specular;\n");
         }
     } else if ((mask & 0x200000) != 0) {
-        p = D3D9TextCopy(p, "Out.fog = Current.fog;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Out.fog = Current.fog;\n");
     }
     if ((mask & 0x10000) != 0)
-        p = D3D9TextCopy(p, "Out.pointSize = Current.pointSize;\n");
+        p = rw__graphics__D3D9TextCopy(p, "Out.pointSize = Current.pointSize;\n");
     return p;
 }
+
+// A generated vertex shader and the attribute list it was made from.
+struct VertexShaderEntry
+{
+    byte     mAttributes[0x20];  // +0x00
+    int      mShader;            // +0x20
+    unsigned mLastUsed;          // +0x24
+    int      mInUse;             // +0x28
+    unsigned mField2c;           // +0x2c
+};
+#define g_vsEntries ((VertexShaderEntry*)g_vsTable)
+#define g_vsEntry (*(VertexShaderEntry**)&g_1711ef8)
 
 // ===========================================================================
 // @ 0x011f7650  rw::graphics::(anonymous)::rwg_D3D9BinaryFindVertexShader
 // Retail passes ecx = table base, eax = entry count (an LTCG-internal convention) and the key on the stack, and the
 // callee pops nothing; as cdecl we match the nothing-popped part and keep every argument on the stack.
 // ===========================================================================
-int __cdecl FUN_011f7650(int table, unsigned count, const byte* key)
+static int FUN_011f7650(const char* key, const VertexShaderEntry* table, unsigned count)
 {
-    int lo = 0;
-    unsigned n = count;
-    if (n == 0)
-        return -1 - lo;
-    int hi = (int)n - 1;
-    do {
-        if (n < 2) {
-            const byte* e = (const byte*)(table + lo * 0x30);
-            if (StrCmp(key, e) == 0)
-                return lo;
-            if (StrCmp(key, e) >= 0)
-                return -2 - lo;
-            return -1 - lo;
-        }
-        int mid = (int)(n >> 1) + (int)(n & 1) + lo - 1;
-        const byte* e = (const byte*)(table + mid * 0x30);
-        if (StrCmp(key, e) == 0)
-            return mid;
-        if (StrCmp(key, e) < 0)
-            hi = mid - 1;
-        else
-            lo = mid + 1;
-        n = (unsigned)(hi - lo + 1);
-    } while (n != 0);
-    return -1 - lo;
+    int low = 0;
+    if (count > 0) {
+        int high = count - 1;
+        do {
+            if (count > 1) {
+                int mid = low + (count >> 1) + (count & 1) - 1;
+                if (strcmp(key, (const char*)table[mid].mAttributes) == 0)
+                    return mid;
+                if (strcmp(key, (const char*)table[mid].mAttributes) < 0)
+                    high = mid - 1;
+                else
+                    low = mid + 1;
+                count = high - low + 1;
+            } else {
+                if (strcmp(key, (const char*)table[low].mAttributes) == 0)
+                    return low;
+                if (strcmp(key, (const char*)table[low].mAttributes) >= 0)
+                    return -2 - low;
+                break;
+            }
+        } while (count != 0);
+    }
+    return -1 - low;
 }
 
 // ===========================================================================
@@ -542,7 +552,7 @@ char* FUN_011f78d0(int param_1)
     dest = (char*)FUN_011f6f60(dest, inMask);
     dest = (char*)FUN_011f7100(dest, outMask | inMask, texCount, texBuf);
     dest = (char*)FUN_011f72a0(dest, outMask, texCount, texBuf);
-    dest = D3D9TextCopy(dest, g_vsMainFmt);
+    dest = rw__graphics__D3D9TextCopy(dest, g_vsMainFmt);
     dest = (char*)FUN_011f73c0(dest, inMask);
 
     texCount = 0;
@@ -555,7 +565,7 @@ char* FUN_011f78d0(int param_1)
         texCount += g_vsEffectTexCoords[e];
     }
     dest = (char*)FUN_011f7550(dest, outMask, texCount);
-    dest = D3D9TextCopy(dest, g_vsRetFmt);
+    dest = rw__graphics__D3D9TextCopy(dest, g_vsRetFmt);
     *dest = 0;
 
     unsigned v = *(unsigned short*)((byte*)g_16f6568 + 0xe);
@@ -587,53 +597,38 @@ char* FUN_011f78d0(int param_1)
 // ===========================================================================
 int FUN_011f7b20(void* param_1)
 {
-    int found = FUN_011f7650((int)g_vsTable, g_1711ef4, (const byte*)param_1);
-    if (found >= 0) {
-        byte* entry = g_vsTable + found * 0x30;
-        g_1711ef8 = entry;
-        *(unsigned*)(entry + 0x24) = g_16f8cf8;
-        return *(int*)(entry + 0x20);
+    int index = FUN_011f7650((const char*)param_1, g_vsEntries, g_1711ef4);
+    if (index >= 0) {
+        g_vsEntry = &g_vsEntries[index];
+        g_vsEntry->mLastUsed = g_16f8cf8;
+        return g_vsEntry->mShader;
     }
     int shader = (int)FUN_011f78d0((int)param_1);
     if (shader == 0)
         return 0;
-    byte* cur;
-    if (g_1711ef4 < 0x100) {
-        int i = -1 - found;
-        if (i < (int)g_1711ef4)
-            memmove(g_vsTable + 0x30 + i * 0x30, g_vsTable + i * 0x30, (g_1711ef4 - i) * 0x30);
-        cur = g_vsTable + i * 0x30;
-        g_1711ef4 = g_1711ef4 + 1;
-        g_1711ef8 = cur;
+    if ((int)g_1711ef4 >= 0x100) {
+        g_vsEntry = g_vsEntries;
+        for (int i = 1; i < (int)g_1711ef4; ++i) {
+            if (g_vsEntries[i].mLastUsed < g_vsEntry->mLastUsed)
+                g_vsEntry = &g_vsEntries[i];
+        }
+        if (g_vsEntry->mShader != 0) {
+            if (g_vsEntry->mInUse == 0)
+                (*(PFN_Release)VSlot((void*)g_vsEntry->mShader, 8))((void*)g_vsEntry->mShader);
+            g_vsEntry->mShader = 0;
+        }
     } else {
-        cur = g_vsTable;
-        g_1711ef8 = g_vsTable;
-        if (g_1711ef4 > 1) {
-            byte* p = g_vsTable + 0x30;
-            for (unsigned i = g_1711ef4 - 1; i; --i) {
-                if (*(unsigned*)(p + 0x24) < *(unsigned*)(cur + 0x24)) {
-                    cur = p;
-                    g_1711ef8 = p;
-                }
-                p += 0x30;
-            }
-        }
-        if (*(void**)(cur + 0x20) != 0) {
-            if (*(unsigned*)(cur + 0x28) == 0) {
-                void* obj = *(void**)(cur + 0x20);
-                (*(PFN_Release)VSlot(obj, 8))(obj);
-                cur = g_1711ef8;
-            }
-            *(void**)(cur + 0x20) = 0;
-            cur = g_1711ef8;
-        }
+        index = -1 - index;
+        if (index < (int)g_1711ef4)
+            memmove(&g_vsEntries[index + 1], &g_vsEntries[index], (g_1711ef4 - index) * sizeof(VertexShaderEntry));
+        g_vsEntry = &g_vsEntries[index];
+        ++g_1711ef4;
     }
-    memcpy(cur, param_1, 0x20);
-    byte* e = g_1711ef8;
-    *(int*)(e + 0x20) = shader;
-    *(unsigned*)(e + 0x24) = g_16f8cf8;
-    *(unsigned*)(e + 0x28) = 0;
-    *(unsigned*)(e + 0x2c) = 0;
+    memcpy(g_vsEntry->mAttributes, param_1, 0x20);
+    g_vsEntry->mShader = shader;
+    g_vsEntry->mLastUsed = g_16f8cf8;
+    g_vsEntry->mInUse = 0;
+    g_vsEntry->mField2c = 0;
     return shader;
 }
 

@@ -842,6 +842,13 @@ struct TerrainPodVector {
         *(T* volatile*)&mpEnd = mpEnd - (last - first);
         return first;
     }
+    void clear()
+    {
+        T* const last = mpEnd;
+        T* const first = mpBegin;
+        eastl_fill(first, last, ByteDiff(mpEnd, last));
+        mpEnd -= last - first;
+    }
 };
 
 struct GmeListF {
@@ -869,8 +876,7 @@ struct SimVec12 {
     int          mRefCount;   // +0x04
     int          mCount;      // +0x08
     unsigned int mModCount;   // +0x0c
-    char*        mpBegin;     // +0x10
-    char*        mpEnd;       // +0x14
+    TerrainPodVector<char> mData;   // +0x10
     char*        mpCap;       // +0x18
 
     SimVec12* Ctor(int n, const void* init);
@@ -7063,26 +7069,24 @@ SimVec12* SimVec12::Ctor(int n, const void* init)
     mRefCount = 0;
     mVtbl = kTerrainMapByteVtbl;
     char* p = size ? static_cast<char*>(operator new[](size, 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5)) : 0;
-    mpBegin = p;
-    mpEnd   = p;
+    mData.mpBegin = p;
+    mData.mpEnd   = p;
     mpCap   = p + size;
     if (size > 0)
         operator_new__(p, init, size);
-    mpEnd = mpBegin + size;
+    mData.mpEnd = mData.mpBegin + size;
     return this;
 }
 
 // @ 0x00f8fa90
 void SimVec12::DtorB()
 {
-    *(int*)this = 0x1490030;
-    int endp = (int)mpEnd;
-    int begp = (int)mpBegin;
-    eastl_fill((void*)begp, (void*)endp, 0);
-    *(int*)((char*)this + 0x14) += begp - endp;
-    if (*(int*)((char*)this + 0x10) != 0)
-        operator delete[](*(void**)((char*)this + 0x10));
-    *(int*)this = 0x13ef094;
+    mVtbl = kTerrainMapByteVtbl;
+    _ReadWriteBarrier();
+    mData.clear();
+    if (mData.mpBegin != 0)
+        operator delete[](mData.mpBegin);
+    mVtbl = kTerrainMapBaseVtbl;
 }
 
 // @ 0x00f8fad0
@@ -7126,14 +7130,12 @@ void* GmeListSB::DtorC(int freeFlag)
 // @ 0x00f8fbd0
 void* SimVec12::DtorD(int freeFlag)
 {
-    *(int*)this = 0x1490030;
-    int endp = (int)mpEnd;
-    int begp = (int)mpBegin;
-    eastl_fill((void*)begp, (void*)endp, 0);
-    *(int*)((char*)this + 0x14) += begp - endp;
-    if (*(int*)((char*)this + 0x10) != 0)
-        operator delete[](*(void**)((char*)this + 0x10));
-    *(int*)this = 0x13ef094;
+    mVtbl = kTerrainMapByteVtbl;
+    _ReadWriteBarrier();
+    mData.clear();
+    if (mData.mpBegin != 0)
+        operator delete[](mData.mpBegin);
+    mVtbl = kTerrainMapBaseVtbl;
     if (freeFlag & 1)
         operator delete[](this);
     return this;
@@ -7606,9 +7608,10 @@ struct cBoolVector
     void DoInsertValues(uint8_t* position, uint32_t count, const bool& value);   // 0x004C10E0
     void resize(uint32_t n)
     {
-        uint32_t cur = (uint32_t)(mpEnd - mpBegin);
-        if (n > cur)
-            DoInsertValues(mpEnd, n - cur, false);
+        if (n > (uint32_t)(mpEnd - mpBegin)) {
+            const bool value = false;
+            DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), value);
+        }
         else
             erase_range(mpBegin + n, mpEnd);
     }
@@ -8266,6 +8269,28 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
 // @ 0x00f7d3d0
 namespace EA { namespace Swarm {
+// A parameter's 64-bit id; all ones means "not bound".
+struct cParamID_s00f7_d3d0 {
+    uint32_t mIdA, mIdB;
+    cParamID_s00f7_d3d0(uint32_t idA, uint32_t idB) : mIdA(idA), mIdB(idB) {}
+    bool IsNull() const { return (mIdA & mIdB) == 0xffffffff; }
+};
+// Looks a parameter up and stores a counted reference to it. An unbound id leaves the slot alone.
+static void AssignParam(cIParam*& slot, cParamFactory* mgr, uint32_t idA, uint32_t idB)
+{
+    const cParamID_s00f7_d3d0 id(idA, idB);
+    if (id.IsNull())
+        return;
+    cIParam* p = mgr->CreateParam(id.mIdA, id.mIdB);
+    cIParam* old = slot;
+    if (p == old)
+        return;
+    if (p)
+        p->AddRef();
+    slot = p;
+    if (old)
+        old->Release();
+}
 void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
 {
     const float minRate = 1.0f / 1000000.0f;
@@ -8296,39 +8321,9 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
             mMaxParticleSize = mDesc->mSizeCurve[i];
     }
 
-    uint32_t ma0 = mDesc->mParamMask0A;
-    uint32_t mb0 = mDesc->mParamMask0B;
-    if ((ma0 & mb0) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(ma0, mb0);
-        cIParam* old = mParam0;
-        if (p != old) {
-            if (p) p->AddRef();
-            mParam0 = p;
-            if (old) old->Release();
-        }
-    }
-    uint32_t ma1 = mDesc->mParamMask1A;
-    uint32_t mb1 = mDesc->mParamMask1B;
-    if ((ma1 & mb1) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(ma1, mb1);
-        cIParam* old = mParamA;
-        if (p != old) {
-            if (p) p->AddRef();
-            mParamA = p;
-            if (old) old->Release();
-        }
-    }
-    uint32_t ma2 = mDesc->mParamMask2A;
-    uint32_t mb2 = mDesc->mParamMask2B;
-    if ((ma2 & mb2) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(ma2, mb2);
-        cIParam* old = mParamB;
-        if (p != old) {
-            if (p) p->AddRef();
-            mParamB = p;
-            if (old) old->Release();
-        }
-    }
+    AssignParam(mParam0, mgr, mDesc->mParamMask0A, mDesc->mParamMask0B);
+    AssignParam(mParamA, mgr, mDesc->mParamMask1A, mDesc->mParamMask1B);
+    AssignParam(mParamB, mgr, mDesc->mParamMask2A, mDesc->mParamMask2B);
 
     if (mParam0) {
         mParam0->v08();
