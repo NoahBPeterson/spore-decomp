@@ -128,3 +128,4 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?HasRelevantPoints2@Tracker_004d9010@@QAE_NPAUCtx_004d9010@@@Z  004d9010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SetAnimatedKey@cSpeciesProfile@@QAE_NPBUResKey@@@Z  004d4f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?SaveEditorPropertyList@@YA_NABVKey_s005b_eaf0@ResourceMan@EA@@PAVPropertyList_s005b_eaf0@App@@HPAVIDatabase@23@@Z  005bf120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0fixed_hash_map@eastl@@QAE@ABU?$hash_s004c_d1b0@I@1@ABU?$equal_to_s004c_d1b0@I@1@@Z  004cd1b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -67,6 +67,10 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/math/vpu/Vector3.h"
+#include "SP/cTribePlanner.h"
+#include "SP/StrWriter.h"
+#include "SPGonzago/VectorOperators.h"
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 struct VertexDescriptor_s011f2bc0;
 void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0 *);
@@ -124,6 +128,8 @@ using rw::graphics::CompiledState;
 using rw::graphics::Raster;
 using rw::graphics::VertexBuffer;
 using rw::graphics::VertexDescriptor;
+using rw::math::vpu::Vector3;
+using SP::cTribePlanner;
 
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -453,7 +459,10 @@ struct ResourceKey {
 
 
 // Out-of-line folded vector empty() predicate (0x00526430)
-struct VectorU32 { bool empty() const; };  // defined in SPBake/SPEditorResource.cpp
+struct VectorU32 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    bool empty() const;                                    // 0x00526430
+};
 template <typename T>
 struct OutOfLineVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
     int size() const { return mpEnd - mpBegin; }
@@ -1268,6 +1277,742 @@ struct SkinBuildData {
     SkinBuildData();
 };
 
+// ---- declarations from SPBake/_at_004c0000.cpp used by 0x004c6df0..0x004cbf00
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+extern "C" char g_13f05a8[];
+extern "C" char vtbl_cEditorResource[];
+namespace SP { void SetShaderData(rw::graphics::EmbeddedState *); }
+unsigned int StateCacheVertexStride(void *);
+void StateCacheClearCount();
+void StateCacheEnd();
+extern uint32_t gPropGroup;                     // @ 0x15d8de8
+struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e30();  // 0x004c5e30
+};
+struct VertexRange;
+int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
+void FUN_00777c10();  // 0x00777c10
+
+#pragma pack(push, 4)
+struct IPropList { virtual void AddRef(); virtual void Release(); };
+struct IPropPtr {
+    IPropList* mp;
+    IPropPtr() : mp(0) {}
+    ~IPropPtr() { if (mp) mp->Release(); }
+    void Reset() { if (mp) { IPropList* t = mp; mp = 0; t->Release(); } }
+    IPropList* Get() { return mp; }
+    IPropList** ResetAddr() { Reset(); return &mp; }
+};
+struct PropMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+virtual void v6();
+virtual void v7();
+virtual void v8();
+virtual void v9();
+virtual void v10();
+    virtual bool GetPropList(uint32_t type, uint32_t group, IPropList** out); };
+struct SkinMgrB;
+SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
+#pragma intrinsic(_InterlockedExchange)
+struct Cnt {
+    volatile long n;
+    Cnt() { _InterlockedExchange(&n, 0); }
+};
+class IRefCounted {
+public:
+    virtual int AddRef();
+    virtual int Release();
+};
+struct CBlock {                     // 0x8c cRuntimeCreatureBlock
+    char pad0[8];
+    uint16_t flags;                 // +0x08
+    char padA[0x84 - 0x0a];
+    uint32_t group;                 // +0x84
+    uint32_t instance;              // +0x88
+    char pad8c[0x8c - 0x8c];
+};
+struct BlockArray {
+    CBlock* mpBegin;
+    CBlock* mpEnd;
+    char pad[0xc];
+    int size() { return (int)(mpEnd - mpBegin); }
+};
+struct Res : IRefCounted {
+    char pad04[0x98 - 4];
+    BlockArray mBlocks;             // +0x98
+};
+template <class T> struct AutoRef {
+    T* mp;
+    AutoRef(T* p = 0) : mp(p)
+    {
+        if (mp)
+            mp->AddRef();
+    }
+    ~AutoRef()
+    {
+        if (mp)
+            mp->Release();
+    }
+    T* get() const { return mp; }
+    T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+};
+class PropertyList {
+public:
+    virtual int AddRef();
+    virtual int Release();
+};
+struct PropRef {                    // AutoRefCount<PropertyList>: one pointer
+    PropertyList* mp;
+};
+class PropertyManager {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, void* out); // 0x2c
+};
+struct VecAlloc {
+    uint32_t a, b;
+    VecAlloc(const AllocTag& tag = AllocTag());   // 0x00429360
+};
+struct BlockVec {
+    PropRef* mpBegin;
+    PropRef* mpEnd;
+    PropRef* mpCapacity;
+    VecAlloc alloc;
+    BlockVec(const AllocTag& tag = AllocTag());   // 0x00540470
+    ~BlockVec();                                   // 0x004B5440
+    void resize(unsigned n);                       // 0x00421BF0
+    PropRef& operator[](int i) { return mpBegin[i]; }
+};
+struct ByteBuf_s004c6df0 {
+    uint8_t* mpBegin;
+    uint8_t* mpEnd;
+    uint8_t* mpCapacity;
+    VecAlloc alloc;
+    ByteBuf_s004c6df0(const AllocTag& tag = AllocTag());    // 0x00540470
+    ~ByteBuf_s004c6df0();                                    // 0x0041E5D0
+    void resize(unsigned n);                       // 0x004C0410
+    uint8_t& operator[](int i) { return mpBegin[i]; }
+};
+struct PlannerPtr {
+    cTribePlanner* mp;
+    PlannerPtr() : mp(0) {}
+    ~PlannerPtr()
+    {
+        cTribePlanner** self = &mp;
+        {
+            uint32_t dead[3];      // inline-expansion frame of the retail dtor
+        }
+        if (*self)
+            ((EA::RefCountTemplate<int>*)(*self))->Release();
+    }
+};
+struct Vec40 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    VecAlloc alloc;
+    Vec40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vec40();                                      // 0x004CD530
+};
+struct Vec54 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    VecAlloc alloc;
+    Vec54() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vec54();                                      // 0x004CDDD0
+};
+struct Vec68 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    VecAlloc alloc;
+    Vec68() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vec68();                                      // 0x0041E090
+};
+struct Vec7c {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    VecAlloc alloc;
+    Vec7c() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Vec7c();                                      // 0x00454970
+};
+struct VecA4 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    VecAlloc alloc;
+    VecA4() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~VecA4();                                      // 0x0041EB80
+};
+struct ThreadedObj {
+    void Release();                                // 0x00404F90
+};
+struct ThreadedPtr {
+    ThreadedObj* mp;
+    ThreadedPtr() : mp(0) {}
+    ~ThreadedPtr()
+    {
+        ThreadedObj** self = &mp;
+        {
+            uint32_t dead[11];     // inline-expansion frame of the retail dtor
+        }
+        if (*self)
+            (*self)->Release();
+    }
+};
+struct RectF {
+    float left, top, right, bottom;
+    RectF(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
+};
+struct RectVec {
+    RectF* mpBegin;
+    RectF* mpEnd;
+    RectF* mpCapacity;
+    VecAlloc alloc;
+    RectVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RectVec();                                    // 0x004748C0
+    void resize(unsigned n, const RectF& value);   // 0x004CD710
+};
+struct RefBase {
+    void* mVtbl;                      // +0x00
+    Cnt cnt;                          // +0x04
+    RefBase() : mVtbl((void*)kRefCountBaseVtbl) {}
+    ~RefBase() { mVtbl = (void*)kRefCountBaseVtbl; }
+};
+struct SkinVtblBase : RefBase {
+    SkinVtblBase() { mVtbl = (void*)&g_13f05a8; }
+};
+struct SkinObj_s004c_6df0 : SkinVtblBase {
+    AutoRef<Res> mResource;           // +0x08
+    BlockVec mBlockProps;             // +0x0c
+    ByteBuf_s004c6df0 mNodeBlockMap;            // +0x20
+    PlannerPtr mPlannerA;             // +0x34
+    PlannerPtr mPlannerB;             // +0x38
+    float mFloat;                     // +0x3c
+    Vec40 mNodes;                     // +0x40
+    Vec54 mBones;                     // +0x54
+    Vec68 mBoneTransforms;            // +0x68
+    Vec7c mVertexWeights;             // +0x7c
+    RectVec mTextureSubRects;         // +0x90
+    VecA4 mExtra;                     // +0xa4
+    ThreadedPtr mThreaded;            // +0xb8
+
+    SkinObj_s004c_6df0(Res* pResource);
+    ~SkinObj_s004c_6df0();
+};
+template <int N> inline void ScratchSlots_s004c_a430() { uint32_t s[N]; }
+struct RefCounted_s004ca430 {
+    virtual void Unused(); // vptr at +0x0
+    int   mnRefCount;      // +0x4
+    int AddRef() {
+        // double load, as emitted at /Od for this refcount template
+        int n = mnRefCount + 1;
+        mnRefCount = mnRefCount + 1;
+        return n;
+    }
+    void Release();        // out of line (masked: 0x00453540)
+};
+class BigAbility : public RefCounted_s004ca430 {
+public:
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    static void operator delete(void*, size_t);
+    BigAbility();
+    uint32_t mPad[0x1c8 / 4];      // total size 0x1d0
+};
+class AbilityData : public RefCounted_s004ca430 {
+public:
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    static void operator delete(void*, size_t);
+    AbilityData(float value);
+    uint32_t mPad[0xf0 / 4];       // total size 0xf8
+};
+template <class T> class AutoRefCount_s004c_a430 {
+public:
+    AutoRefCount_s004c_a430() : mpObject(0) {}
+    AutoRefCount_s004c_a430& operator=(T* pObject) {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            ScratchSlots_s004c_a430<2>();
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* mpObject;
+};
+class IEditorManager {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+virtual void v2c();
+virtual void v30();
+virtual void v34();
+virtual void v38();
+virtual void v3c();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+virtual void v50();
+virtual void v54();
+virtual void v58();
+virtual void v5c();
+virtual void v60();
+virtual void v64();
+    virtual void Apply(void* pOwner, float value);   // +0x68
+};
+class IPropertyManager {
+public:
+virtual void v00();
+virtual void v04();
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+virtual void v24();
+virtual void v28();
+    virtual bool Find(uint32_t key, void* pArchive, void** ppOut);   // +0x2c
+};
+class IPropertyList {
+public:
+    virtual void v00();
+    virtual void Release();                                          // +0x4
+virtual void v08();
+virtual void v0c();
+virtual void v10();
+virtual void v14();
+virtual void v18();
+virtual void v1c();
+virtual void v20();
+    virtual bool GetProperty(uint32_t key, void** ppOut);            // +0x24
+};
+struct Property {   // the word at +0x12 is the property type
+    float* GetFloat();                                  // 0x0041ea70
+};
+class EditorObject {
+public:
+    char pad00[8];
+    void* mpOwner;                  // +0x8; +0x18 holds a resource key
+    char pad0c[0x34 - 0xc];
+    AutoRefCount_s004c_a430<BigAbility>  mPrimary;   // +0x34
+    AutoRefCount_s004c_a430<AbilityData> mSecondary; // +0x38
+
+    void Update(float value);
+};
+extern IEditorManager* g_pEditorManager;
+#pragma pack(pop)
+extern "C" void SkinPaintBuild(void* p1, void* p2, void* p3, void* p4, void* vs,
+                             uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10) throw(...);
+extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
+void pushShaderDataNull();  // pushShaderDataNull
+extern float g_013f05ac;                             // 0x013f05ac part draw scale
+template <class T> struct VectorT {                  // eastl::vector<T> (0x14 bytes)
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    uint32_t mAllocator[2];
+    void FUN_00422740(int n, int fill);              // 0x00422740  resize(n, fill)
+};
+// 0x00422740 is the FixedVec64 constructor defined in SPGonzago/_at_00420000.cpp.
+struct FixedVec64 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator;
+    uint32_t mBuffer[64];
+    FixedVec64(unsigned int n, int value);           // 0x00422740
+};
+struct Alloc { uint32_t pad[3]; };
+struct VSet {
+    int* mpBegin;                                    // +0x00
+    int* mpEnd;                                      // +0x04
+    uint32_t mPad[3];                                // +0x08
+    VSet(const Alloc& a);                            // 0x00540470
+    void FUN_00425990();                             // 0x00425990
+};
+// 0x004b0560 is Vec24::Wrapper defined in SPBake/_at_004b0000.cpp.
+struct Vec24 {
+    void Wrapper(void* a, void* b);                  // 0x004b0560
+};
+struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
+struct MeshElement {                                 // 0x8c-byte skin-mesh element
+    uint16_t f00;                                    // +0x00
+    int16_t  mParent;                                // +0x02
+    int16_t  mNext;                                  // +0x04
+    uint16_t f06;                                    // +0x06
+    uint16_t mFlags;                                 // +0x08
+    uint8_t  f0a;                                    // +0x0a
+    uint8_t  mKind;                                  // +0x0b (1 = follow mNext)
+    uint16_t mf0c;                                   // +0x0c  cap-code range begin
+    uint8_t  mf0e;                                   // +0x0e
+    uint8_t  mf0f;                                   // +0x0f
+    uint8_t  mf10;                                   // +0x10  cap-code range length
+    uint8_t  f11[3];                                 // +0x11
+    Vector3  mPosA;                                  // +0x14
+    Vector3  mPosB;                                  // +0x20
+    float    mf2c;                                   // +0x2c
+    uint8_t  f30[0x8c - 0x30];                       // +0x30
+};
+struct BoneWeightBuilder {                           // cSkinObject +0x7c
+    uint32_t mPad[5];                                // +0x00 .. +0x13
+    void FUN_004cd690(int count);                    // 0x004cd690
+};
+namespace SP {
+struct cDirectPropertyList_s004c_b340 {
+    float GetFloatProperty(uint32_t key);            // 0x006a2710
+    int   GetIntProperty(uint32_t key);              // 0x006a2660
+};
+}
+namespace SP {
+}
+namespace SP {
+struct cRuntimeCreatureResource_s004c_b340 {
+    uint8_t   pad00[0x18];                           // +0x00
+    uint32_t  mf18;                                  // +0x18
+    uint8_t   pad1c[0x98 - 0x1c];                    // +0x1c
+    uint8_t*  mpElements;                            // +0x98  MeshElement array (0x8c bytes each)
+    uint8_t*  mpElementsEnd;                         // +0x9c
+    uint8_t   padA0[0xac - 0xa0];                    // +0xa0
+    uint32_t* mpCapCodes;                            // +0xac  cap-code words (bone-weight keys)
+};
+}
+namespace SP {
+struct PairIF;
+}
+namespace SP {
+struct VectorIF {
+    void* mpBegin;                                   // +0x00
+    void* mpEnd;                                     // +0x04
+    void* mpCapacity;                                // +0x08
+    uint32_t mAllocator[2];                          // +0x0c
+    PairIF* FUN_00530c80(PairIF* first, PairIF* last);// 0x00530c80 erase(first, last)
+};
+}
+namespace SP {
+struct SimpleVectorU {
+    uint32_t* mpBegin;                               // +0x00
+    uint32_t* mpEnd;                                 // +0x04
+    uint32_t* mpCapacity;                            // +0x08
+    uint32_t  mAlloc[2];                             // +0x0c
+    void FUN_00454860(void* v);                      // 0x00454860 push_back(const uint&)
+};
+}
+namespace SP {
+struct MeshPaintTarget {                             // cSkinObject +0x34 (paint/mesh holder)
+    uint32_t  f00;                                   // +0x00
+    uint32_t  f04;                                   // +0x04
+    uint8_t*  mpPartBegin;                           // +0x08  0xc-byte part elements
+    uint8_t*  mpPartEnd;                             // +0x0c
+    uint8_t   pad10[0x30 - 0x10];                    // +0x10
+    VectorIF  mVec30;                                // +0x30
+    uint8_t   pad44[0x58 - 0x44];                    // +0x44
+    VectorU32 mVec58;                                // +0x58
+    uint8_t   pad64[0x90 - 0x64];                    // +0x64
+    uint32_t* mpOut90;                               // +0x90  bone-weight output records (0x10 bytes each)
+    VectorU32 mVertexList;                           // +0x94
+    uint8_t   padA0[0xbc - 0xa0];                    // +0xa0
+    VectorU32 mIndexList;                            // +0xbc
+    uint8_t   padC8[0xe4 - 0xc8];                    // +0xc8
+    SimpleVectorU mParts;                            // +0xe4  built SkinBuildData* list
+    uint8_t   padF8[0x124 - 0xf8];                   // +0xf8
+    VectorIF  mVec124;                               // +0x124
+    uint8_t   pad138[0x1cc - 0x138];                 // +0x138
+    uint32_t  mState;                                // +0x1cc
+    void FUN_00509450();                             // 0x00509450
+    void FUN_005098a0();                             // 0x005098a0
+    void FUN_00509b20();                             // 0x00509b20
+    void FUN_0050a0a0();                             // 0x0050a0a0
+    void FUN_0050aac0(float f);                      // 0x0050aac0
+    void FUN_00508fd0();                             // 0x00508fd0
+    void FUN_005087b0();                             // 0x005087b0 TangentBuilder::BuildTangents
+};
+}
+namespace SP {
+struct cSkinObject_s004c_b340 {
+    uint8_t   pad00[8];                              // +0x00
+    cRuntimeCreatureResource_s004c_b340* mResource;             // +0x08
+    uint8_t   pad0c[0x34 - 0x0c];                    // +0x0c
+    MeshPaintTarget* mMesh;                          // +0x34
+    uint32_t  mf38;                                  // +0x38
+    uint8_t   pad3c[0x40 - 0x3c];                    // +0x3c
+    VectorT<uint32_t> mVec40;                        // +0x40
+    VectorT<BoneEntry> mBones;                       // +0x54
+    VectorT<uint32_t> mVec68;                        // +0x68
+    BoneWeightBuilder mBuilder;                      // +0x7c
+    uint32_t* mBoneWeights90;                        // +0x90  per-element bone-weight records (0x10 bytes)
+
+    bool BuildMesh();                                // 0x004cb340
+    int  BuildBones();                               // 0x004cb820
+};
+}
+struct EmbeddedState_s004cb340 {
+    uint32_t SetVertexDescriptor();                  // 0x011EDCD0  ?SetVertexDescriptor@EmbeddedState_s004cb340@graphics@rw@@QAEIXZ
+};
+struct PartStateLink {
+    uint32_t        f0;                              // +0x00
+    EmbeddedState_s004cb340*  mpEmbedded;                      // +0x04
+};
+struct SkinPartArrays {
+    uint32_t  f00;                                   // +0x00
+    uint32_t  f04;                                   // +0x04
+    Vector3*  mpRestPos;                             // +0x08  rest positions, indexed by mpIndexA[]
+    uint32_t  f0c;                                   // +0x0c
+    uint32_t  f10;                                   // +0x10
+    uint32_t  f14;                                   // +0x14
+    uint32_t  f18;                                   // +0x18
+    Vector3*  mpBonePos;                             // +0x1c  bone positions, indexed by mpIndexB[]
+    uint32_t  f20[14];                               // +0x20 .. +0x57
+    int*      mpIndexA;                              // +0x58
+    int*      mpIndexAEnd;                           // +0x5c
+    uint32_t  f60;                                   // +0x60
+    uint32_t  f64;                                   // +0x64
+    uint32_t  f68;                                   // +0x68
+    int*      mpIndexB;                              // +0x6c
+};
+struct SkinPartOwner {
+    SkinPartArrays* mpPartArrays;                    // +0x00
+    uint8_t         mPad[0x84];                      // +0x04 .. +0x87
+};
+struct PartCtx {
+    uint32_t  mPad[8];                               // +0x00 .. +0x1f
+    uint32_t  mVertexBase;                           // +0x20  running vertex count
+    uint32_t  mPad24;                                // +0x24
+    uint32_t  mPartCount;                            // +0x28  running part count
+};
+void __cdecl StateCacheDispatch(void* compiled);        // 0x011fd7b0
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v);  // 0x0041de40
+struct SkinPartBuilder {
+    uint32_t        mPad[6];                         // +0x00 .. +0x17
+    PartStateLink*  mpState;                         // +0x18
+    uint32_t        mPad1c[21];                      // +0x1c .. +0x6f
+    uint8_t         mGate;                           // +0x70
+    void FUN_004cbf00(void*, void*, PartCtx*);
+};
+#pragma pack(push, 4)
+// @ 0x004c6df0
+SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
+: mResource(pResource), mFloat(0.0f)
+{
+    CBlock* blocks = pResource->mBlocks.mpBegin;
+    int nBlocks = pResource->mBlocks.size();
+    mBlockProps.resize(nBlocks);
+    for (int i = 0; i < nBlocks; i++) {
+        PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
+        void* pv = ((OwnPtrV1*)&mBlockProps[i])->Reset();
+        if (!pm->GetPropertyList(blocks[i].instance, blocks[i].group, pv)) {
+            PropertyManager* pm2 = (PropertyManager*)SP::PropertyManager();
+            PropRef* slot = &mBlockProps[i];
+            if (slot->mp) {
+                PropertyList* old = slot->mp;
+                slot->mp = 0;
+                old->Release();
+            }
+            pm2->GetPropertyList(0x4f5f8ce, gPropGroup, slot);
+        }
+    }
+
+    int nodeCount = 0;
+    for (int j = 0; j < nBlocks; j++)
+        nodeCount += 1 + ((blocks[j].flags & 2) != 0);
+    mNodeBlockMap.resize(nodeCount);
+
+    int node = 0;
+    for (int k = 0; k < nBlocks; k++) {
+        if (blocks[k].flags & 2) {
+            mNodeBlockMap[node] = (uint8_t)k;
+            node++;
+        }
+        mNodeBlockMap[node] = (uint8_t)k;
+        node++;
+    }
+
+    float bottom = 1.0f;
+    float right = 1.0f;
+    float top = 0.0f;
+    float left = 0.0f;
+    RectF rect(left, top, right, bottom);
+    mTextureSubRects.resize(nBlocks, rect);
+}
+
+// @ 0x004c72f0
+SkinObj_s004c_6df0::~SkinObj_s004c_6df0()
+{
+    *(void**)this = (void*)g_13f05a8;
+}
+#pragma pack(pop)
+
+// @ 0x004ca430
+void EditorObject::Update(float value)
+{
+    struct Inc1 { static __forceinline int Run(RefCounted_s004ca430* p) { return p->mnRefCount++ + 1; } };
+
+    struct LRefB {
+        BigAbility* mpObject;
+        __forceinline LRefB& operator=(BigAbility* pObject) {
+            if (pObject != mpObject) {
+                BigAbility* const pTemp = mpObject;
+                uint32_t hole[3];
+                if (pObject)
+                    Inc1::Run(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    pTemp->Release();
+            }
+            return *this;
+        }
+    };
+    struct LRefA {
+        AbilityData* mpObject;
+        __forceinline LRefA& operator=(AbilityData* pObject) {
+            if (pObject != mpObject) {
+                AbilityData* const pTemp = mpObject;
+                uint32_t hole[3];
+                if (pObject)
+                    Inc1::Run(pObject);
+                mpObject = pObject;
+                if (pTemp)
+                    pTemp->Release();
+            }
+            return *this;
+        }
+    };
+
+    if (mPrimary == 0) {
+        *(LRefB*)&mPrimary = new ("Editor", 0, 0, 0, 0) BigAbility();
+    }
+
+    if (mSecondary == 0) {
+        *(LRefA*)&mSecondary = new ("Editor", 0, 0, 0, 0) AbilityData(0.01f);
+    }
+
+    if (value == -1.0f) {
+        struct OwnerRes { char pad[0x18]; uint32_t mKey; };
+        struct OwnerPtr { OwnerRes* mp; __forceinline OwnerRes* operator->() const { return mp; } };
+        uint32_t configKey = 0;
+        uint32_t verb = FUN_004bb860((*(OwnerPtr*)&mpOwner)->mKey);
+        if (verb == 0x438f6347)
+            configKey = 0x1c7eca95;
+        else if (verb == 0x3d97a8e4)
+            configKey = 0x3615a30b;
+        else if (verb == 0x2b978c46)
+            configKey = 0x465c50ba;
+
+        value = 0.028f;
+        if (configKey != 0) {
+            const uint32_t propId = 0x711306ce;
+            IPropPtr list;
+            if (((PropMgr*)SP::PropertyManager())->GetPropList(configKey, gPropGroup, list.ResetAddr())) {
+                struct H {
+                    static __forceinline void Get(IPropertyList* pl, float& out) {
+                        if (pl != 0) {
+                            Property* pProp;
+                            uint32_t unusedSlot;
+                            if (pl->GetProperty(0x711306ce, (void**)&pProp)) {
+                                if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
+                                    out = *((EA::Variant*)pProp)->GetFloat();
+                                }
+                            }
+                        }
+                    }
+                };
+                H::Get((IPropertyList*)list.Get(), value);
+            }
+        }
+    }
+
+    ((IEditorManager*)GetSkinMgrB())->Apply(this, value);
+}
+
+// @ 0x004cb340
+namespace SP {
+bool cSkinObject_s004c_b340::BuildMesh()
+{
+    cRuntimeCreatureResource_s004c_b340* res = mResource;
+    MeshElement* elems = (MeshElement*)res->mpElements;
+    int count = (int)(res->mpElementsEnd - res->mpElements) / 0x8c;
+    if (count == 0)
+        return false;
+
+    cDirectPropertyList_s004c_b340* props = ((cDirectPropertyList_s004c_b340*)SP::sAppProperties);
+    float fScale = ((SP::cDirectPropertyList*)props)->GetFloatProperty(0xa0304059u);
+    int   prop   = ((SP::cDirectPropertyList*)props)->GetIntProperty(0x4f6a84fdu);
+    int   boneCount = (int)(mBones.mpEnd - mBones.mpBegin) >> 3;
+    int   maxIdx = elems[count - 1].mParent + 1;
+
+    VectorT<int> map;
+    new ((void*)&map) FixedVec64(maxIdx, -1);
+    int* mapArr = map.mpBegin;
+    for (int i = 0; i < count; ++i) {
+        if (elems[i].mParent != -1) {
+            if ((elems[i].mFlags & 2) != 0)
+                mapArr[elems[i].mParent - 1] = i;
+            mapArr[elems[i].mParent] = i;
+        }
+    }
+
+    Alloc alloc;
+    VSet vs(alloc);
+    ((B_004c5e30*)&vs)->FUN_004c5e30();
+    ((Vec24*)&vs)->Wrapper((void*)boneCount, (void*)0);
+    int* out = vs.mpBegin;
+    for (int i = 0; i < count; ++i) {
+        int j = i;
+        while (elems[j].mKind == 1)
+            j = elems[j].mNext;
+        out[i] = j;
+    }
+    for (int k = count; k < boneCount; ++k) {
+        int j = elems[mapArr[mBones.mpBegin[k].f4]].mNext;
+        while (elems[j].mKind == 1)
+            j = elems[j].mNext;
+        out[k] = j;
+    }
+
+    MeshPaintTarget* mesh = mMesh;
+    if (mesh->mVertexList.empty())
+        mesh->FUN_00509450();
+    if (mesh->mIndexList.empty())
+        mesh->FUN_005098a0();
+
+    bool useScale = (FUN_004bb860(res->mf18) == 0x2b978c46u);
+    int  meshCount = (int)(mesh->mpPartEnd - mesh->mpPartBegin) / 0xc;
+    mBuilder.FUN_004cd690(meshCount);
+    float param = useScale ? fScale : g_01485378;
+    SkinPaintBuild(&mBuilder, &mVec40, &mBones, &mVec68, &vs, mf38,
+                 (uint32_t)mesh, (uint32_t)res, prop, param);
+    for (int* p = vs.mpBegin; p < vs.mpEnd; ++p) {}
+    vs.FUN_00425990();
+    for (int* p = map.mpBegin; p < map.mpEnd; ++p) {}
+    ((StrWriter*)&map)->Free();
+    return true;
+}
+}  // namespace SP
+
 // @ 0x004cbdf0
 SkinBuildData::SkinBuildData()
 {}
@@ -1376,6 +2121,81 @@ void cCursorByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)
         mpCap = pNewData + nNewSize;
     }
 }
+
+// @ 0x004cbf00
+void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
+{
+    (void)a2; (void)a3;
+    struct V3 { float x, y, z; };
+    struct H {
+        static __forceinline uint8_t Fmt(uint8_t* p) { return p[0xf]; }
+        static __forceinline const int& Min(const int& a, const int& b) { return (a < b) ? a : b; }
+        static __forceinline void Pad2() { uint32_t pad[2]; (void)pad; }
+    };
+    struct IdxVec {
+        int* mpBegin;
+        int* mpEnd;
+        __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    };
+
+    SkinPartArrays* fb = ((SkinPartOwner*)((uint8_t*)this - 0x88))->mpPartArrays;
+    if (this->mpState == 0 || fb == 0)
+        return;
+
+    EmbeddedState_s004cb340* fall = this->mpState->mpEmbedded;
+    if (H::Fmt((uint8_t*)fall->SetVertexDescriptor()) != 0x18)
+        return;
+
+    pushShaderDataNull();
+    SP::SetShaderData((rw::graphics::EmbeddedState *)fall);
+    uint32_t u;
+    ((void (__cdecl*)(EmbeddedState_s004cb340*, uint32_t*))&StateCacheDispatch)(fall, &u);
+    int q = StateCacheVertexStride(fall);
+    int verts = ((IdxVec*)&fb->mpIndexA)->size();
+    int v = 0;
+    q -= q % 3;
+    float f = (this->mGate != 0) ? g_013f05ac : g_01485378;
+    int* p = fb->mpIndexA;
+    int* y = fb->mpIndexB;
+    V3* factors = (V3*)fb->mpRestPos;
+    V3* g = (V3*)fb->mpBonePos;
+    ctx->mVertexBase += (uint32_t)verts;
+
+    while (verts > 0) {
+        int chunk = H::Min(verts, q);
+        H::Pad2();
+        struct Chunk {
+            int mCount;
+            int mPad;
+            unsigned char* mpOut;
+            __forceinline void Write(const V3& val) {
+                memcpy(mpOut, &val, sizeof(V3));
+                mpOut += sizeof(V3);
+            }
+        } rec;
+        rec.mCount = chunk;
+        rec.mPad = 0;
+        rec.mpOut = 0;
+        if (LockVertexRange(chunk, (VertexRange*)&rec)) {
+            int r = v;
+            int lo = v + chunk;
+            for (; r < lo; ++r) {
+                V3 z;
+                V3 hi;
+                rec.Write(*((V3*(__cdecl*)(V3*, V3*, V3*))&rw::math::fpu::operator+)(
+                    &hi,
+                    &factors[p[r]],
+                    ((V3*(__cdecl*)(V3*, float*, V3*))&Vector3_Scale)(&z, &f, &g[y[r]])));
+                rec.Write(g[y[r]]);
+            }
+            StateCacheEnd();
+            ctx->mPartCount += 1;
+        }
+        v += chunk;
+        verts -= chunk;
+    }
+    StateCacheClearCount();
+    FUN_00777c10();}
 
 // @ 0x00515650
 void** RangeInsertOut(void** out, void* first, int last, void* dst)
