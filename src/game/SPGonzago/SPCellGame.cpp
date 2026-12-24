@@ -1246,7 +1246,6 @@ int   FUN_00e66840(int a, int b);
 struct CellKey { int a, b, c; };
 int   FUN_00e679e0(CellKey key);
 namespace SP { void  CreaturePartsCacheEntry(int a, int b, void* c); }
-void  FUN_00e52060(int a, int b);
 void  FUN_00e4fe90(int a, int b);
 void  FUN_00e5eb20(void* out, int cell);
 char* FUN_00e52910(int a);
@@ -1319,7 +1318,7 @@ struct cCellGameFields {              // typed view used so the compiler forms &
 struct RandomLCG : EA::Random::RandomLinearCongruential {};   // 0x01601760
 extern RandomLCG gRandomLCG;          // 0x01601760
 struct ResourceKey { uint32 instanceID, typeID, groupID; };
-int* GetCellResource(ResourceKey key);                       // 0x00e679e0
+inline int* GetCellResource(const ResourceKey& key) { return (int*)FUN_00e679e0((const CellKey&)key); }
 int  GetScaleDifferenceWithPlayer(void* cell);               // 0x00e57340
 namespace SP { int  sGetSizeRatio(void* cell, void* other); }                  // 0x00e573e0
 float* FUN_00e5fc90(void* out, void* cell, int a, int b);    // 0x00e5fc90
@@ -1397,7 +1396,7 @@ struct CellInfo {
     int mField1284;   // 0x1284
     int mField1288;   // 0x1288
 };
-CellInfo* FindCellInfo(CellKey key);   // 0x00e679e0
+inline CellInfo* FindCellInfo(const CellKey& key) { return (CellInfo*)FUN_00e679e0(key); }
 struct EffectObj {
     void FUN_00e4f100(int id, float v, int a, int b);   // 0x00e4f100
     float FUN_00e4f040(int r);                          // 0x00e4f040
@@ -1458,7 +1457,8 @@ struct cCell {
     int mObstacle;       // 0x364
     char pad368[0x370 - 0x368];
     int mInteraction;          // 0x370
-    char pad374[0x390 - 0x374];
+    float mLeakTimer;    // 0x374
+    char pad378[0x390 - 0x378];
     char mFlag390;       // 0x390
     char mFlag391;       // 0x391
 };
@@ -1507,7 +1507,6 @@ extern "C" void FUN_00e82dc0(void* stat);                 // 0x00e82dc0
 namespace SP { void sCreateParticlesFromQuadtreeRecursive(void* a, void* out, void* b, void* c, int handle, int k, int z); }  // 0x00e5cb60
 namespace SP { void PartGfxInit(void* a, int b, bool c, int d, int e, CellKey key); }                 // 0x00e5ce90
 namespace SP { void CreaturePartsCacheEntry(void* a, void* b, CellKey* key); }  // 0x00e83e30
-void FUN_00e52060(void* a, int b);                  // 0x00e52060 (a = the work block)
 class RandomLCG_s00e6_cbd0 : public EA::Random::RandomLinearCongruential {};  // 0x009360d0
 extern RandomLCG_s00e6_cbd0 gMathRandom;                       // 0x01601760
 void MoveObstacle(int grid, int obstacle, const void* vMin, const void* vMax);   // 0x00bbc2f0
@@ -1546,13 +1545,6 @@ static inline unsigned EaterState(int a2)
 {
     return ((EaterInfo*)FUN_00e52910_s00e6_cbd0(a2))->mState;
 }
-struct CellScratch {
-    int mCount00;                              // 0x0000 (written by FUN_00e83e30)
-    struct { char mBytes[0x1280]; } mDesc;     // 0x0004 (FUN_00e83e30's descriptor output)
-    int mOut1284;                              // 0x1284
-    int mOut1288;                              // 0x1288
-    int mOut128c;                              // 0x128c
-};
 int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB);
 // ---- items of slice s00e6cbd0 end
 
@@ -2435,8 +2427,7 @@ struct cAnimGroup_s00e7_aa20 {
 };
 struct RandomLCG_s00e7_6880 : EA::Random::RandomLinearCongruential {};
 extern RandomLCG_s00e7_6880 gRandomLCG_s00e7_6880;          // 0x01601760
-char     FUN_00e68630_s00e7_6880(int cell);                                   // 0x00e68630
-int      FUN_00e69580(int* cell);                                  // 0x00e69580
+int      FUN_00e69580(cCell* cell);                                // 0x00e69580
 void     FUN_00e68000(int cell, int arg, cSPTransform_s00e7_6880* xf);        // 0x00e68000
 void     FUN_00e76660(int* cell, int arg, void* xf);               // 0x00e76660
 namespace SP { void     sUpdateElectricAI(float dt); }                                   // 0x00e71980
@@ -2462,7 +2453,7 @@ extern "C" void     QuaternionFromFacingAndUp_0069b600(float* out, const float* 
 // ---- items of slice s00e76880 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void FUN_00e76880(void* cell, float dt);  // 0x00e76880 (stays in the slice: not this object's)
+static void FUN_00e76880(void* cell, float dt);  // 0x00e76880
 
 // ---- items of slice s00e777a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CellInfo_s00e7_77a0 {
@@ -7750,11 +7741,11 @@ void FUN_00e6d4a0(CellKey* key, int* outA, int* outB)
         *outB = info->mField1284;
         return;
     }
-    CellScratch buf;
-    SP::CreaturePartsCacheEntry(&buf.mCount00, &buf.mDesc, key);
-    FUN_00e52060(&buf, 1);              // ESI = &buf, EAX = buf.mCount00 in the original
-    *outA = buf.mOut1288;
-    *outB = buf.mOut1284;
+    cCellRecordBlock definition;
+    SP::CreaturePartsCacheEntry(&definition, definition.mParts, key);
+    FUN_00e52060((cCellStats*)&definition, definition.mPartCount, (const cPart*)definition.mParts, true);
+    *outA = ((cCellStats*)&definition)->val1288;
+    *outB = ((cCellStats*)&definition)->val1284;
 }
 
 // @ 0x00e6d560
@@ -9139,38 +9130,33 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
 }
 
 // @ 0x00e76880
-void FUN_00e76880(void* cell, float dt)
+static void FUN_00e76880(void* object, float dt)
 {
-    B_s00e7_6880(cell, 0x1ac) = 0;
-    if (FUN_00e68630_s00e7_6880((int)cell)) {
-        B_s00e7_6880(cell, 0x1ac) = 1;
-        int hSource = FUN_00e69580((int*)cell);
-        int* res = GetCellResource(*(ResourceKey*)((char*)cell + 0xfc));
-        float s = F(cell, 0x90) * F(cell, 0x90) +
-                  F(cell, 0x94) * F(cell, 0x94) +
-                  F(cell, 0x98) * F(cell, 0x98);
-        float f = (float)sqrt((double)s);
-        f = ((f + f) + 1.0f) * dt + F(cell, 0x374);
-        F(cell, 0x374) = f;
-
-        int n = I(res, 0x1274);
-        if (1.0f < f && 0 < n) {
-            cSPTransform_s00e7_6880 xf;
-            xf.mFlags = 0;
-            xf.mModCount = 0;
-            xf.mTranslation[0] = gCellWorldCenter_s00e6_db70.x;
-            xf.mTranslation[1] = gCellWorldCenter_s00e6_db70.y;
-            xf.mTranslation[2] = gCellWorldCenter_s00e6_db70.z;
-            xf.mScale = gOne;
-            for (int k = 0; k < 3; k++) {
-                xf.mRotation[k * 3 + 0] = gCellTileOrient.m[k].x;
-                xf.mRotation[k * 3 + 1] = gCellTileOrient.m[k].y;
-                xf.mRotation[k * 3 + 2] = gCellTileOrient.m[k].z;
-            }
-            for (int i = 0; i < n; i++) {
-                FUN_00e68000((int)cell, I(res, 0x1278 + i * 4), &xf);
-                FUN_00e76660((int*)cell, hSource, &xf.mScale);
-                F(cell, 0x374) = 0.0f;
+    cCell* cell = (cCell*)object;
+    cell->mFlag1ac = 0;
+    if (FUN_00e68630((int)cell)) {
+        cell->mFlag1ac = 1;
+        int hSource = FUN_00e69580(cell);
+        cCellStats* definition = (cCellStats*)FUN_00e679e0(cell->mKey);
+        const Vector3f& velocity = cell->mVelocity;
+        float speed = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+        cell->mLeakTimer += (speed * 2.0f + 1.0f) * dt;
+        if (cell->mLeakTimer > 1.0f) {
+            for (int i = 0; i < definition->numPicks; i++) {
+                cSPTransform_s00e7_6880 xf;
+                xf.mFlags = 0;
+                xf.mModCount = 0;
+                xf.mTranslation[0] = gCellWorldCenter_s00e6_db70.x;
+                xf.mTranslation[1] = gCellWorldCenter_s00e6_db70.y;
+                xf.mTranslation[2] = gCellWorldCenter_s00e6_db70.z;
+                xf.mScale = gOne;
+                Vector3f* rotation = (Vector3f*)xf.mRotation;
+                rotation[0] = Vector3f(gCellTileOrient.m[0].x, gCellTileOrient.m[0].y, gCellTileOrient.m[0].z);
+                rotation[1] = Vector3f(gCellTileOrient.m[1].x, gCellTileOrient.m[1].y, gCellTileOrient.m[1].z);
+                rotation[2] = Vector3f(gCellTileOrient.m[2].x, gCellTileOrient.m[2].y, gCellTileOrient.m[2].z);
+                FUN_00e68000((int)cell, definition->picks[i], &xf);
+                FUN_00e76660((int*)cell, hSource, xf.mTranslation);
+                cell->mLeakTimer = 0.0f;
             }
         }
     }
