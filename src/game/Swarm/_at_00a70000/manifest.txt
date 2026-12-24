@@ -66,3 +66,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?Load@Loader@@QAE_NPAUIVec3Source@@PAPAUCollectionResource@@HI@Z  00a7bba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?Set@Halton3@@QAEXH@Z  00a7c540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7f470@@YAXHHPAUIFactory_s00a7f470@@PAX_NPAUEffectRefVector@@HH@Z  00a7f470  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?ApplyAttractor@Swarm@EA@@YA_NABUcAttractor@12@ABV?$Vector3Template@M$0A@@fpu@math@rw@@MPAV4567@@Z  00a79500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

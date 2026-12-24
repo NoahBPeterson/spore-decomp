@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009912e0  142  TreeNode::CollectVisible: complete; equiv UNSUPPORTED (0/400 valid, fault(read)=398). end-iterator spills to the frame instead of staying in a callee-saved register, so register allocation differs throughout.

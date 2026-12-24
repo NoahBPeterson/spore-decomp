@@ -37,3 +37,5 @@
 ../src/game/UTFSpore_Win32/t1.cpp  ?ATOFixed_s008b6a70@@YAHPBEH@Z  008b6a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _tsi_T1GetArray  008b83d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  ?BuildMetricsEtc@@YAXPAUT1Class@@@Z  008b8890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _GetT1NameProperty  008b87e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_T1Find  008b6e90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

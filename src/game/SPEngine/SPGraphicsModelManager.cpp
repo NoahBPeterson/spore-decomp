@@ -2268,7 +2268,8 @@ struct JobLock {
     ~JobLock() { m->Unlock(); }
 };
 struct cFeedbackJobs {
-    char pad0[0x1c];
+    void* mpModel;                                     // +0x00
+    char pad04[0x18];
     uint8_t mbStarted;                                 // +0x1c
     char pad1d[3];
     cJobRef mJobA;                                     // +0x20
@@ -2931,7 +2932,6 @@ __forceinline const float* ValFloat_s0074_b170(Property* p)
     if (p->mnType == 0xd || p->mnType == 0x10) return (const float*)p->Items();
     return &kDefaultFloatValue;
 }
-struct Quad { uint32_t v[4]; };
 struct ChunkIterator {
     int*  mpCurrent;         // +0x00
     int*  mpBegin;           // +0x04
@@ -2974,10 +2974,6 @@ extern "C" void  FinishBackgroundLoad_mw(void* self, void* entry);  // 0x0075156
 extern "C" int   FlagsNotBit0(void* a, void* b) throw(...);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
-struct FeedbackJobsLq {
-    bool Start(void** range);   // 0x0074fea0
-};
-void __fastcall helper_50180_00750180(void* self, int, void* p, uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3);  // 0x00750180 (ret 0x14)
 extern "C" void __stdcall eh_vec_ctor_cw(void* p, unsigned sz, int n,
                                    void* ctor, void* dtor);                // 0x011e0b85
 extern "C" void Small7_Init_cw(void* p);                               // 0x007453a0
@@ -3055,11 +3051,6 @@ struct cMWGroupInternal_00753580 {
   char pad_0[0x4c];
   MWGroupFixedVecStorage mVec;           // +0x4c
   __declspec(noinline) ~cMWGroupInternal_00753580();
-};
-struct QueueSlot_lq {
-  void*   mpJob;    // +0x00
-  char    pad04[0x18];
-  uint8_t m1c;      // +0x1c occupied flag
 };
 struct Matrix3_41cb40 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
 struct ArrayHolder_7535d0 { void* mArray; void Init(int count); };     // 0x007535d0
@@ -9481,59 +9472,75 @@ inline MWGroupFixedVecStorage::~MWGroupFixedVecStorage()
     operator_delete__(p);
 }
 
+// SP::cLoadQueue<...>: finishes the load of one model before returning.
+// The match needs the named bool in IsLoaded, Done() as the loop condition and __declspec(noalias) on erase
+// (it lets the discarded return value share the stack slot of `it`).
+struct LoadModel_753630 {
+  void*    mpVTable;   // +0x00
+  uint32_t mFlags;     // +0x04
+  bool IsLoaded() const
+  {
+    const bool bLoaded = (mFlags >> 14) & 1;
+    return bLoaded;
+  }
+};
+struct LoadDeque_753630 {                                // eastl::deque of queued entries
+  char          pad00[8];
+  ChunkIterator mItBegin;                                // +0x08
+  ChunkIterator mItEnd;                                  // +0x18
+  uint32_t      mAllocator;                              // +0x28
+  __declspec(noalias) ChunkIterator erase(ChunkIterator position);   // 0x00750180
+};
+struct LoadOwner_753630 {
+  void FUN_00753270(cFeedbackJobs* slot);                // 0x00753270
+};
+struct LoadQueue_753630 {
+  LoadOwner_753630* mpOwner;                             // +0x000
+  cFeedbackJobs     mSlots[8];                           // +0x004
+  LoadDeque_753630  mPending;                            // +0x284
+  uint32_t          mnNextSlot;                          // +0x2b0
+  static bool Done(LoadModel_753630* const& model, cFeedbackJobs* found)
+  {
+    return model->IsLoaded() || found;
+  }
+  void StallUntilLoaded(LoadModel_753630* const& model);
+};
+
 // @ 0x00753630
-void __fastcall FUN_00753630(void* self, int, void* param)
+void LoadQueue_753630::StallUntilLoaded(LoadModel_753630* const& model)
 {
-  char* base = (char*)self;
-  for (;;) {
-    // Phase 1: look for a free / matching slot among the 8 fixed ones.
-    QueueSlot_lq* found = 0;
-    do {
-      void* job = *(void**)param;
-      if (((*(uint32_t*)((char*)job + 4) >> 0xe) & 1) != 0 || found != 0) {
-        // A job with the busy bit (or we already found a slot): try to start.
-        if (((*(uint32_t*)((char*)job + 4) >> 0xe) & 1) == 0) {
-          uint32_t range[4];
-          Quad qEnd = { *(uint32_t*)(base + 0x29c), *(uint32_t*)(base + 0x2a0),
-                        *(uint32_t*)(base + 0x2a4), *(uint32_t*)(base + 0x2a8) };
-          Quad qBegin = { *(uint32_t*)(base + 0x28c), *(uint32_t*)(base + 0x290),
-                          *(uint32_t*)(base + 0x294), *(uint32_t*)(base + 0x298) };
-          ChunkIterator r = ChunkFind(*(ChunkIterator*)&qBegin, *(ChunkIterator*)&qEnd, (int)job);
-          range[0] = (uint32_t)r.mpCurrent; range[1] = (uint32_t)r.mpBegin; range[2] = (uint32_t)r.mpEnd; range[3] = (uint32_t)r.mpCurrentArrayPtr;
-          if (range[0] != *(uint32_t*)(base + 0x29c)) {
-            ((FeedbackJobsLq*)found)->Start((void**)range[0]);
-            helper_50180_00750180(base + 0x284, 0, range, range[0], range[1], range[2], range[3]);
-            FUN_00753270(*(void**)base, 0, (LoadEntry_mw*)found);
-          }
-        }
-        return;
-      }
-
-      QueueSlot_lq* slot = (QueueSlot_lq*)(base + 4);
-      found = 0;
-      for (unsigned i = 0; i < 8; ++i) {
-        if (slot->m1c != 0 && slot->mpJob == job) {
-          found = slot;
-          break;
-        }
-        slot = (QueueSlot_lq*)((char*)slot + 0x50);
-      }
-
-      if (found == 0) {
-        uint32_t n = *(uint32_t*)(base + 0x2b0);
-        found = (QueueSlot_lq*)(base + 4 + n * 0x50);
-        ++n;
-        *(uint32_t*)(base + 0x2b0) = n;
-        if (n >= 8)
-          *(uint32_t*)(base + 0x2b0) = 0;
-      }
-
-      if (found->m1c == 0)
+  cFeedbackJobs* found = 0;
+  while (!Done(model, found)) {
+    unsigned i = 0;
+    for (cFeedbackJobs* slot = mSlots; i < 8; ++i, ++slot) {
+      if (!slot->mbStarted)
+        found = slot;
+      else if (slot->mpModel == model) {
+        found = slot;
         break;
-      FUN_00753270(*(void**)base, 0, (LoadEntry_mw*)found);
-      if (found->m1c == 0)
-        break;
-    } while (true);
+      }
+    }
+
+    if (!found) {
+      found = &mSlots[mnNextSlot++];
+      if (mnNextSlot >= 8)
+        mnNextSlot = 0;
+    }
+
+    if (found->mbStarted) {
+      mpOwner->FUN_00753270(found);
+      if (found->mbStarted)
+        found = 0;
+    }
+  }
+
+  if (!model->IsLoaded()) {
+    ChunkIterator it = ChunkFind(mPending.mItBegin, mPending.mItEnd, (int)model);
+    if (it.mpCurrent != mPending.mItEnd.mpCurrent) {
+      found->Start((void**)it.mpCurrent);
+      mPending.erase(it);
+      mpOwner->FUN_00753270(found);
+    }
   }
 }
 

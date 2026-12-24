@@ -1603,43 +1603,39 @@ IWin* cSPUICommScreen::FUN_00dd2320(cKindObj* obj, void* other)
 
 // @ 0x00dd2650
 namespace SP {
-__declspec(noinline) char cSPUICommScreen::FUN_00dd2650(cCreature* param_2, void** param_3)
+__declspec(noinline) char cSPUICommScreen::FUN_00dd2650(cCreature* planet, void** ppText)
 {
-    char flag = 0;
-    cCreature* a = (cCreature*)((CPlanet*)param_2)->FUN_00c71e30();
+    char result = 0;
+    void* home;
+    cCreature* a = (cCreature*)((CPlanet*)planet)->FUN_00c71e30();
     cEmpire_s00dd_2240* empire = (cEmpire_s00dd_2240*)GetPlayerEmpire();
     cInventory* inv = (cInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
 
     if (a != 0)
     {
+        void* starId = a->mp_84;
         cStarManager_s00dd_2240* sm = (cStarManager_s00dd_2240*)StarManager();
-        if (a->mp_84 == ((void*)((::Obj_s0088_5c90*)sm)->m_885c90()))
+        if (starId == ((void*)((::Obj_s0088_5c90*)sm)->m_885c90()))
         {
             cRelationshipManager_s00dd_2240* rm = (cRelationshipManager_s00dd_2240*)RelationshipManager();
             if (rm->FUN_00d01b50(a->mp_84, empire->mp_84))
             {
-                void* u = ((void*)((::RelBook*)rm)->GetRelLevel((unsigned int)(a->mp_84), (unsigned int)(empire->mp_84), 1));
-                if (u == 0 || u == (void*)1)
-                    return flag;
+                unsigned int starOwnerId = (unsigned int)a->mp_84;
+                int u = ((::RelBook*)rm)->GetRelLevel(starOwnerId, (unsigned int)(empire->mp_84), 1);
+                if (u == 0 || u == 1)
+                    return 0;
             }
         }
     }
 
-    if (((cEmpire_s00c3_0cb0*)GetPlayerEmpire())->FUN_00c30cb0() == 0)
-    {
-        if (param_2->mp_13c != empire->GetHomePlanet())
-        {
-            *param_3 = (void*)mStr_80.GetText();
-            return flag;
-        }
-    }
-
-    if (inv->mValue_7f4 == inv->mValue_7f8)
-    {
-        *param_3 = (void*)mStr_a8.GetText();
-        return flag;
-    }
-    return 1;
+    if (((cEmpire_s00c3_0cb0*)GetPlayerEmpire())->FUN_00c30cb0() == 0
+        && (home = planet->mp_13c) != empire->GetHomePlanet())
+        *ppText = (void*)mStr_80.GetText();
+    else if (inv->mValue_7f4 == inv->mValue_7f8)
+        *ppText = (void*)mStr_a8.GetText();
+    else
+        result = 1;
+    return result;
 }
 }  // namespace SP
 

@@ -4,11 +4,23 @@
 
 #include "game/types.h"
 #include "SP/NoOp.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
+
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+namespace SP {
+class cIDGenerator {
+public:
+    virtual void Slot0();
+    virtual void Generate(EA::ResourceMan::Key& dst, unsigned typeID, unsigned poolID, unsigned a4, unsigned a5, unsigned a6);
+};
+cIDGenerator* IDGenerator();   // 0x0067de60
+}
+bool SetCachingType(int type, void* pObject);   // 0x006ac040
 
 // unnamed retail callees and globals (address in the comment)
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
-extern void* EAGetManager();
-extern void* IDGenerator();
 #include <string.h>
 #include <new>
 void operator delete[](void*);  // 0x00f47380
@@ -26,13 +38,8 @@ extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialize
 namespace SP { void  RegisterResource(u32, u32) throw(...); }                          // FUN_006acfe0
 extern "C" void  WriteTextureAsyncFallback(u32, u32) throw(...);                          // WriteTextureAsyncFallback
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
-extern void  sub_ac040(u32, int);                          // SP::SetCachingType
-extern void* EAGetManager();
-extern void* IDGenerator();
 struct cAnimationBaker {
-    char pad00[8];
-    u32 f08, f0c, f10;
-    void GetBakedAnimations();
+    static void GetBakedAnimations(EA::ResourceMan::Resource* pSource, EA::ResourceMan::Resource** ppBaked);
 };
 // ---- items of slice s006c0db0 end
 
@@ -42,7 +49,6 @@ extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vec
 namespace SP { void  RegisterResource(u32, u32) throw(...); }                          // FUN_006acfe0
 extern "C" void  WriteTextureAsyncFallback(u32, u32) throw(...);                          // WriteTextureAsyncFallback
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
-extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 
 // @ 0x006c12e0
 u32 VecDtorRange(u32 first, u32 last, u32 out)
@@ -216,35 +222,26 @@ void CollectArenaObjects(int self, u32* out, u32 a3)
 }
 
 // @ 0x006c1ae0
-void cAnimationBaker::GetBakedAnimations()
+void cAnimationBaker::GetBakedAnimations(EA::ResourceMan::Resource* pSource, EA::ResourceMan::Resource** ppBaked)
 {
-    u32 a = f08, b = f0c, c = f10;
-    void* handle = 0;
+    EA::ResourceMan::Key key = pSource->mKey;
+    EA::AutoRefCount<EA::ResourceMan::Resource> pResource;
     bool collect = true;
-    if (((c & 0xc0000000) == 0x40000000) && ((c & 0xff0000) == 0x600000) && ((c & 0x1f000000) == 0)) {
-        c = (c & 0xe1ffffff) | 0x1000000;
-        void* mgr = EAGetManager();
-        if (handle != 0) {
-            handle = 0;
-            ((void(__thiscall*)(void*))(*(void***)handle)[4 / 4])(handle);
-        }
-        bool ok = ((bool(__thiscall*)(void*, u32*, void**))(*(void***)mgr)[0xc / 4])(mgr, &a, &handle);
-        if (ok && b != 0) {
-            void* p = ((void*(__thiscall*)(void*, u32))(*(void***)(void*)b)[0xc / 4])((void*)b, 0x2f4e681b);
-            if (p != 0) {
-                *(u32*)c = (u32)p;
-                ((void(__thiscall*)(void*))(*(void***)p)[0])(p);
+    if ((key.mGroup & 0xc0000000) == 0x40000000 && (key.mGroup & 0xff0000) == 0x600000 && (key.mGroup & 0x1f000000) == 0) {
+        key.mGroup = (key.mGroup & 0xe1ffffff) | 0x1000000;
+        if (SP::ResourceManager()->GetResource(key, pResource.AsPPTypeParam(), 0, 0, 0, 0) && pResource) {
+            void* pArena = pResource->AsInterface((EA::COM::InterfaceId)0x2f4e681b);
+            if (pArena) {
+                *ppBaked = (EA::ResourceMan::Resource*)pArena;
+                (*ppBaked)->AddRef();
                 collect = false;
             }
         }
     } else {
-        void* g = IDGenerator();
-        ((void(__thiscall*)(void*))(*(void***)g)[4 / 4])(g);
+        SP::IDGenerator()->Generate(key, 0x2f4e681b, 1, 0, 0, 0);
     }
     if (collect)
-        CollectArenaObjects((int)this, (u32*)c, (u32)&a);
-    if (*(u32*)c != 0)
-        sub_ac040(*(u32*)c, 9);
-    if (b != 0)
-        ((void(__thiscall*)(void*))(*(void***)(void*)b)[4 / 4])((void*)b);
+        CollectArenaObjects((int)pSource, (u32*)ppBaked, (u32)&key);
+    if (*ppBaked)
+        SetCachingType(9, *ppBaked);
 }

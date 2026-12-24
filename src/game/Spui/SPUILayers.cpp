@@ -1552,6 +1552,17 @@ struct LayeredRef_0080f730 {
     LayeredRef_0080f730(const LayeredRef_0080f730& x) : mpObject(x.mpObject) { if (mpObject) ((CountedObject_0080f730*)mpObject)->AddRef(); }
     static void* operator new(unsigned int, void* place) throw() { return place; }
     ~LayeredRef_0080f730() { if (mpObject) ((CountedObject_0080f730*)mpObject)->Release(); }
+    LayeredRef_0080f730& operator=(const LayeredRef_0080f730& x)
+    {
+        LayeredObject* const object = x.mpObject;
+        if (object != mpObject) {
+            LayeredObject* const old = mpObject;
+            if (object) ((CountedObject_0080f730*)object)->AddRef();
+            mpObject = object;
+            if (old) ((CountedObject_0080f730*)old)->Release();
+        }
+        return *this;
+    }
 };
 struct LayeredRefVector_0080f730 {
     LayeredRef_0080f730* mpBegin;
@@ -1565,7 +1576,15 @@ struct LayeredRefVector_0080f730 {
         else
             DoInsertValue(mpEnd, value);
     }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    LayeredRef_0080f730& operator[](unsigned int i) { return mpBegin[i]; }
+    void pop_back() { --mpEnd; mpEnd->~LayeredRef_0080f730(); }
 };
+// The manager's vectors hold counted references; this views one as such.
+static inline LayeredRefVector_0080f730& LayeredRefs_0080f730(LayeredObjectVec& v)
+{
+    return *(LayeredRefVector_0080f730*)&v;
+}
 // @ 0x0080f730
 cSPUILayeredObject* cSPUILayerManager::CreateObject()
 {
@@ -1578,44 +1597,17 @@ cSPUILayeredObject* cSPUILayerManager::CreateObject()
 // @ 0x0080f7c0
 bool cSPUILayerManager::RemoveObject(LayeredObject* obj)
 {
-    uint32_t n = mObjects.mpEnd - mObjects.mpBegin;
-    LayeredObject** slot = 0;
-    for (uint32_t i = 0; i < n; ++i) {
-        LayeredObject** cur = &mObjects.mpBegin[i];
-        if (*cur != obj) continue;
-        slot = cur;
-        LayeredObject* tmp = obj;
-        IRefSlot12* tmpRef = static_cast<IRefSlot12*>(static_cast<void*>(tmp));
-        if (tmpRef) tmpRef->AddRef();
-        if (mRemovedObjects.mpEnd < mRemovedObjects.mpCap) {
-            LayeredObject** dst = mRemovedObjects.mpEnd;
-            mRemovedObjects.mpEnd = dst + 1;
-            if (dst) {
-                *dst = obj;
-                if (obj) static_cast<IRefSlot12*>(static_cast<void*>(obj))->AddRef();
-            }
-        } else {
-            mRemovedObjects.PushGrow(mRemovedObjects.mpEnd, &tmp);
-            obj = tmp;
-        }
-        if (tmp) static_cast<IRefSlot12*>(static_cast<void*>(tmp))->Release();
+    for (uint32_t i = 0; i < LayeredRefs_0080f730(mObjects).size(); ++i) {
+        if (LayeredRefs_0080f730(mObjects)[i].mpObject != obj) continue;
+        LayeredRefs_0080f730(mRemovedObjects).push_back(LayeredRef_0080f730(obj));
         if (obj->mpWindow) {
             if (obj->mbAttached) obj->mpWindow->Detach(obj->mpWinProc);
             ILayerWindow* w = obj->mpWindow;
             if (w) { obj->mpWindow = 0; w->Release(); }
             obj->mbAttached = 0;
         }
-        uint32_t idx = slot - mObjects.mpBegin;
-        LayeredObject* last = mObjects.mpEnd[-1];
-        LayeredObject* old = mObjects.mpBegin[idx];
-        if (last != old) {
-            if (last) static_cast<IRefSlot12*>(static_cast<void*>(last))->AddRef();
-            mObjects.mpBegin[idx] = last;
-            if (old) static_cast<IRefSlot12*>(static_cast<void*>(old))->Release();
-        }
-        --mObjects.mpEnd;
-        LayeredObject* tail = *mObjects.mpEnd;
-        if (tail) static_cast<IRefSlot12*>(static_cast<void*>(tail))->Release();
+        LayeredRefs_0080f730(mObjects)[i] = LayeredRefs_0080f730(mObjects).mpEnd[-1];
+        LayeredRefs_0080f730(mObjects).pop_back();
         return true;
     }
     return false;

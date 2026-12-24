@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?GetBakedAnimations@cAnimationBaker@@SAXPAVResource@ResourceMan@EA@@PAPAV234@@Z  006c1ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1362,42 +1362,49 @@ void cRWState::Init(cRandomWalk& walk, const Vector3& dir, bool instant)
     }
 }
 
+namespace EA { namespace Swarm {
+inline const float& MinRef(const float& a, const float& b) { return b < a ? b : a; }
+} }
+
 // @ 0x00a79500
 namespace EA { namespace Swarm {
 bool ApplyAttractor(const cAttractor& attractor, const Vector3& offset, float strength, Vector3* force)
 {
     float x = offset.x;
-    float y = offset.y;
-    float z = offset.z;
-    float len2 = (z * z + y * y) + x * x;
+    const float& z = offset.z;
+    const float& y = offset.y;
+    float len2 = x * x + y * y + z * z;
     if (0.0f < len2) {
         float len = (float)sqrt((double)len2);
         if (len < attractor.mKillRange)
             return false;
         float inv = 1.0f / len;
-        float t = len / attractor.mRange;
-        float u = t > 1.0f ? 1.0f : t;
-        const float* curve = attractor.mStrengthCurve.mpBegin;
-        int n = (int)(attractor.mStrengthCurve.mpEnd - curve) - 1;
+        Vector3 dir;
+        dir.x = x * inv;
+        dir.y = y * inv;
+        dir.z = z * inv;
+        float u = 1.0f;
+        u = MinRef(len / attractor.mRange, u);
+        int n = (int)attractor.mStrengthCurve.size() - 1;
         float s;
         if (n == 0) {
-            s = curve[0];
+            s = attractor.mStrengthCurve[0];
         } else {
             float f = (float)(unsigned)n * u;
-            int i = (int)f;
+            int i = SseTruncToInt(f);
             float fr = f - (float)i;
-            if (fr <= 0.0f)
-                s = curve[i];
+            if (fr > 0.0f)
+                s = (attractor.mStrengthCurve[i + 1] - attractor.mStrengthCurve[i]) * fr + attractor.mStrengthCurve[i];
             else
-                s = (curve[i + 1] - curve[i]) * fr + curve[i];
+                s = attractor.mStrengthCurve[i];
         }
-        float nx = inv * x;
-        float ny = y * inv;
-        float nz = z * inv;
-        float m = s * strength;
-        force->x = nx * m + force->x;
-        force->y = ny * m + force->y;
-        force->z = nz * m + force->z;
+        strength *= s;
+        dir.x *= strength;
+        dir.y *= strength;
+        dir.z *= strength;
+        force->x += dir.x;
+        force->y += dir.y;
+        force->z += dir.z;
     }
     return true;
 }
