@@ -6,6 +6,7 @@
 extern "C" char g_1473324[];
 extern "C" char g_1473354[];
 
+#include "eastl/vector_map_search.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "write_container.h"
 #include "game/types.h"
@@ -962,15 +963,8 @@ void QuickSortImpl_c7d940(HeapRef* first, HeapRef* last, int kRecursionCount, Cm
 // @ 0x00c7da70
 bool cTargetList::HasKey(void* obj)
 {
-    u32 flag = m4c;
-    u32* last = mTargetKeys.mpEnd;
-    u32* first = mTargetKeys.mpBegin;
-    u32 key = *(u32*)((char*)obj + 0x24);
-    u32 probe = key;
-    u32* it = (u32*)LowerBoundU32(first, last, &probe, (u8)flag);
-    if (it == last || key < *it || it == it + 1)
-        it = last;
-    return it != last;
+    const u32 key = *(u32*)((char*)obj + 0x24);
+    return eastl::find_sorted(mTargetKeys.mpBegin, mTargetKeys.mpEnd, key, (const eastl::less<u32>&)m4c) != mTargetKeys.mpEnd;
 }
 
 // @ 0x00c7dba0

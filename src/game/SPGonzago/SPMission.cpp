@@ -42,6 +42,7 @@ namespace SP { void* GetUFOSimulator(); }
 void NoOp(void);
 namespace SP { cEmpire* GetPlayerEmpire(); }
 namespace SP { namespace cStarMap { void* Instance(); } }
+#include "sse_helpers.h"
 namespace SP {
 struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
     void FUN_00dd27c0();  // 0x00dd27c0
@@ -771,41 +772,68 @@ f32 cSPMission_s00c4_5860::GetRewardRelation()
     return result;
 }
 
+static inline bool ReadFloat(void* props, u32 id, f32& value)
+{
+    MissionPropList* list = (MissionPropList*)props;
+    cProperty_s00c4_5860* prop;
+    if (list != 0 && list->GetProperty(id, &prop) && prop->mType == 0xd) {
+        value = *prop->GetFloat();
+        return true;
+    }
+    return false;
+}
+static inline bool ReadBool(void* props, u32 id, bool& value)
+{
+    MissionPropList* list = (MissionPropList*)props;
+    cProperty_s00c4_5860* prop;
+    if (list != 0 && list->GetProperty(id, &prop) && prop->mType == 1) {
+        value = *(bool*)prop->GetBool();
+        return true;
+    }
+    return false;
+}
+static inline bool GetBoolOr(void* props, u32 id, bool value)
+{
+    MissionPropList* list = (MissionPropList*)props;
+    cProperty_s00c4_5860* prop;
+    if (list != 0 && list->GetProperty(id, &prop) && prop->mType == 1)
+        value = *(bool*)prop->GetBool();
+    return value;
+}
+static inline bool GetBoolOr2(void* props, u32 id, bool def)
+{
+    MissionPropList* list = (MissionPropList*)props;
+    cProperty_s00c4_5860* prop;
+    if (list != 0 && list->GetProperty(id, &prop) && prop->mType == 1)
+        return *(bool*)prop->GetBool();
+    return def;
+}
+static inline void SetFlag(u32& flags, u32 mask, bool on)
+{
+    if (on) flags |= mask; else flags &= ~mask;
+}
 // @ 0x00c45a10
 u32 cSPMission_s00c4_5860::CalculateDuration()
 {
     f32 duration = 0.0f;
-    if (mpMissionPropList != 0) {
-        cProperty_s00c4_5860* prop = 0;
-        if (((MissionPropList*)mpMissionPropList)->GetProperty(0xd71a8119, &prop) &&
-            prop->mType == 0xd)
+    {
+        cProperty_s00c4_5860* prop;
+        MissionPropList* list = (MissionPropList*)mpMissionPropList;
+        if (list != 0 && list->GetProperty(0xd71a8119, &prop) && prop->mType == 0xd)
             duration = *prop->GetFloat();
     }
-    u8 carry = 0;
-    if (mpMissionPropList != 0) {
-        cProperty_s00c4_5860* prop = 0;
-        if (((MissionPropList*)mpMissionPropList)->GetProperty(0xd71a811a, &prop) &&
-            prop->mType == 1)
-            carry = *prop->GetBool();
-    }
-    if (carry != 0)
-        mFlags130 |= 0x20;
-    else
-        mFlags130 &= ~0x20;
-    if (mOwnerEmpireID != 0xffffffff &&
-        mOwnerEmpireID != GetPlayerEmpireID()) {
+    bool carry = GetBoolOr(mpMissionPropList, 0xd71a811a, false);
+    SetFlag(mFlags130, 0x20, carry);
+    if (mOwnerEmpireID != 0xffffffff && mOwnerEmpireID != GetPlayerEmpireID()) {
+        void* values = 0;
         i32 count = 0;
-        void* array = 0;
-        GetPropertyAsFloatArray(mpMissionPropList, 0x5efaf8b, &count, &array);
-        if (count > 0) {
-            cEntity* owner = (cEntity*)GetOwnerEmpire();
-            owner->GetWeaponryLevel();
-        }
+        GetPropertyAsFloatArray(mpMissionPropList, 0x5efaf8b, &count, &values);
+        if (count > 0)
+            ((cEntity*)GetOwnerEmpire())->GetWeaponryLevel();
     }
-    cPlayerPropertySource* sphere = (cPlayerPropertySource *)(((MissionNounManager*)NounManager())->GetCurrentTerrainSphere());
-    f32 scale = sphere->GetPropertyComponent(0x77174715);
-    f32 total = (scale * duration) * g_missionTimeScale;
-    u32 v = (u32)(i64)total;
+    f32 total = ((MissionNounManager*)NounManager())->GetCurrentTerrainSphere()->GetValue(0x77174715) * duration;
+    total *= g_missionTimeScale;
+    u32 v = (u32)X87RoundToInt64(total);
     mDuration = v;
     return v;
 }
@@ -901,40 +929,45 @@ unsigned int SP::cSPMission::GetMissionIconEffectGroup() const
     return 0x166521a5;
 }
 
+static inline bool EmptyList(const VecU32_s00c4_5860& v) { return v.mpBegin == v.mpEnd; }
+static inline i32 ListSize(const VecU32_s00c4_5860& v) { return (i32)(v.mpEnd - v.mpBegin); }
+struct IStarMapVisual {
+    virtual void vf00(); virtual void vf04(); virtual void vf08(); virtual void vf0c();
+    virtual void vf10(); virtual void vf14(); virtual void vf18(); virtual void vf1c();
+    virtual void vf20(); virtual void vf24(); virtual void vf28(); virtual void vf2c();
+    virtual void vf30(); virtual void vf34(); virtual void vf38(); virtual void vf3c();
+    virtual void vf40();
+    virtual void SetParams(u32 param, const f32* values, u32 count);   // +0x44
+};
+
 // @ 0x00c45e10
 void cSPMission_s00c4_5860::UpdateStarMapEffects(u8 useZero)
 {
-    cGameTimeManager* gt = GameTimeManager();
-    u64 time = gt->GetTime();
-    u64 rem = time % 1000;
-    // NOTE: retail reads g_13f9428 (0.001f, milliseconds -> seconds) and converts the remainder with
-    // _ultod then fchs/faddp: rem ms -> rem * 0.001 s. This source only reproduces retail's instruction
-    // sequence up to the scale factor. Remaining: regalloc/schedule (ours keeps the -1 list offset in
-    // edi where retail uses ebp, the i vector offset in edi where retail uses ebp, and extracts the
-    // list offset/sub before the -1 compare); c2f.py forces 24 diff bytes away.
-    f32 frac = (f32)((double)rem * g_oneHalf);
+    u64 time = GameTimeManager()->GetTime();
+    // milliseconds within the current second, as seconds
+    f32 frac = (f32)((double)(time % 1000) * g_oneHalf);
 
     if (mStarMapIconEffect != 0xffffffff) {
         f32 v = useZero != 0 ? g_defaultHintValue : frac;
-        void* obj = GetStarMap()->Lookup(0, mStarMapIconEffect);
-        if (obj != 0)
-            (*(void(__thiscall**)(void*, u32, f32*, u32))((char*)*(void**)obj + 0x44))(obj, 4, &v, 1);
+        IStarMapVisual* visual = (IStarMapVisual*)GetStarMap()->Lookup(0, mStarMapIconEffect);
+        if (visual != 0)
+            visual->SetParams(4, &v, 1);
     }
     if (mStarMapDestEffect != 0xffffffff) {
         f32 v = useZero != 0 ? g_defaultHintValue : frac;
-        void* obj = GetStarMap()->Lookup(0, mStarMapDestEffect);
-        if (obj != 0)
-            (*(void(__thiscall**)(void*, u32, f32*, u32))((char*)*(void**)obj + 0x44))(obj, 4, &v, 1);
+        IStarMapVisual* visual = (IStarMapVisual*)GetStarMap()->Lookup(0, mStarMapDestEffect);
+        if (visual != 0)
+            visual->SetParams(4, &v, 1);
     }
-    if (mStarMapEffects.mpBegin != mStarMapEffects.mpEnd) {
-        i32 n = (i32)(mStarMapEffects.mpEnd - mStarMapEffects.mpBegin);
+    if (!EmptyList(mStarMapEffects)) {
+        i32 n = ListSize(mStarMapEffects);
         for (i32 i = 0; i < n; ++i) {
             u32 h = mStarMapEffects.mpBegin[i];
             if (h != 0xffffffff) {
                 f32 v = useZero != 0 ? g_defaultHintValue : frac;
-                void* obj = GetStarMap()->Lookup(0, h);
-                if (obj != 0)
-                    (*(void(__thiscall**)(void*, u32, f32*, u32))((char*)*(void**)obj + 0x44))(obj, 4, &v, 1);
+                IStarMapVisual* visual = (IStarMapVisual*)GetStarMap()->Lookup(0, h);
+                if (visual != 0)
+                    visual->SetParams(4, &v, 1);
             }
         }
     }
@@ -1287,58 +1320,56 @@ u32 cSPMission_s00c4_5860::CanAccept()
     return 1;
 }
 
+extern "C" SP::cSPUICommScreen* FUN_00dd1ca0();
+struct cToolListProperty : cProperty_s00c4_5860 {
+    i32 GetItemCount() const {
+        if (mFlags & 0x30)
+            return mCount;
+        if (mType != 0)
+            return 1;
+        return 0;
+    }
+    const MissionKey* GetKeys() const
+    {
+        if (mFlags & 0x30)
+            return (const MissionKey*)mpValue;
+        return mType != 0 ? (const MissionKey*)this : 0;
+    }
+};
+struct cToolKey : MissionKey {
+    cToolKey(u32 instance, u32 type, u32 group) { a = instance; b = type; c = group; }
+};
+struct cMissionRewardManager {
+    void Event(u32 reward);                              // 0x00fecbb0
+};
+
 // @ 0x00c468b0
 void cSPMission_s00c4_5860::OnReject()
 {
-    if ((mFlags130 & 8) != 0) {
-        cMissionManager* mm = (cMissionManager*)GetMissionManager(*(u32*)&mRewardMoney);
-        mm->Event();
-    }
+    if ((bool)((mFlags130 >> 3) & 1))
+        ((cMissionRewardManager*)GetMissionManager())->Event(*(u32*)&mRewardMoney);
     cEntity* owner = (cEntity*)GetOwnerEmpire();
-    if (owner != 0 && owner != (cEntity*)SP::GetPlayerEmpire()) {
-        f32 rel = FUN_00c45970();
-        rel = fabsf(rel);
-        {
-            u32 oid = owner->mEmpireID;
-            u32 id = GetPlayerEmpireID();
-            cRelationshipManager* rm = RelationshipManager();
-            rm->RecordEvent(oid, id, 0x526e51d, rel);
-        }
-        {
-            u32 oid2 = owner->mEmpireID;
-            u32 id2 = GetPlayerEmpireID();
-            cRelationshipManager* rm2 = RelationshipManager();
-            rm2->RelGetRelation(oid2, id2, 0);
-        }
-        cSPUILayoutCtor();
-        cSPUILayoutAdd();
+    if (owner != 0 && owner != (cEntity*)GetPlayerEmpire()) {
+        f32 rel = fabsf(FUN_00c45970());
+        u32 oid = owner->mEmpireID;
+        RelationshipManager()->RecordEvent(oid, GetPlayerEmpireID(), 0x526e51d, rel);
+        u32 oid2 = owner->mEmpireID;
+        RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
+        FUN_00dd1ca0()->FUN_00dd27c0();
     }
     SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(4));
     v->SetDataSize(8);
-    v->mData.mpBegin[7].mFloat = mRewardMoney;
+    v->mData.mpBegin[7].mUint = *(u32*)&mRewardMoney;
 
-    cProperty_s00c4_5860* prop = ((MissionPropList*)mpMissionPropList)->GetPropertyByKey(0x1625a62e);
-    u16 flags = prop->mFlags & 0x30;
-    i32 count;
-    if (flags != 0) {
-        count = prop->mCount;
-        if (count <= 0)
-            return;
-    } else {
-        if (prop->mType == 0)
-            return;
-        count = 1;
+    const cToolListProperty* prop = (const cToolListProperty*)((MissionPropList*)mpMissionPropList)->GetPropertyByKey(0x1625a62e);
+    i32 count = prop->GetItemCount();
+    if (count > 0) {
+        const MissionKey* tools = prop->GetKeys();
+        for (i32 i = 0; i < count; ++i) {
+            MissionKey key = cToolKey(tools[i].a, 0, 0);
+            ((cSimSpaceGame*)SpaceGameGet())->GetPlayerInventory()->AddTool(&key);
+        }
     }
-    do {
-        MissionKey key;
-        key.a = *(u32*)prop->mpValue;
-        key.b = 0;
-        key.c = 0;
-        cSimSpaceGame* game = (cSimSpaceGame*)SpaceGameGet();
-        cPlayerInventory* inv = game->GetPlayerInventory();
-        inv->AddTool(&key);
-        --count;
-    } while (count != 0);
 }
 
 // @ 0x00c469f0

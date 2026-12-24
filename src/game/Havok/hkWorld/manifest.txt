@@ -10,3 +10,4 @@
 ../src/game/Havok/hkWorld.cpp  ?executePendingOperations@hkWorld_s00ae_f610@@QAEXXZ  01082bf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?stepDeltaTime@hkWorld_s00ae_f610@@QAEHM@Z  01082a90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkWorld.cpp  ?removeEntity@hkWorld_s00ae_f610@@QAE?AVhkBool_s00ae_f610@@PAVhkRigidBody_s00ae_f610@@@Z  01083110  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkWorld.cpp  ?activateRegion@hkWorld_s0108_3400@@QAEXABUhkAabb_s0108_3400@@@Z  01083ff0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

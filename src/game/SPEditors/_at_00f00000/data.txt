@@ -3,3 +3,4 @@
 015ad328 gScenarioTutorials
 016065f8 g_bEditorMode
 016c7d90 g_pActiveUIState
+016c7aa4 gEditorServices_16c7aa4

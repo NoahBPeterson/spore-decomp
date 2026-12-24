@@ -328,12 +328,27 @@ struct MsgIter_95a870 {   // eastl::ListIterator<WindowMsg>: user ctors, so buil
     MsgIter_95a870& operator++() { mpNode = mpNode->mpNext; return *this; }
     MsgIter_95a870 operator++(int) { MsgIter_95a870 t(*this); mpNode = mpNode->mpNext; return t; }
 };
+struct MsgAllocator_95afd0 {
+    EA::Allocator::ICoreAllocator* p;
+    uint32_t f;
+};
 struct MsgList {
     ListNode mAnchor;                               // +0x00
-    EA::Allocator::ICoreAllocator* mAlloc;          // +0x08
-    uint32_t mAllocFlags;                           // +0x0c
+    union {
+        MsgAllocator_95afd0 mAllocator;             // +0x08 (EASTL list allocator, copied whole)
+        struct {
+            EA::Allocator::ICoreAllocator* mAlloc;  // +0x08
+            uint32_t mAllocFlags;                   // +0x0c
+        };
+    };
 
     MsgList() {}
+    MsgList(const MsgList& x) : mAnchor() {
+        mAllocator = x.mAllocator;
+        mAnchor.mpNext = &mAnchor;
+        mAnchor.mpPrev = &mAnchor;
+        InsertRange(&mAnchor, MakeIter(x.mAnchor.mpNext), MakeIter((ListNode*)&x.mAnchor), FalseTag_95a870());
+    }
     MsgList(const AllocWrapper& a)
         : mAlloc(a.p), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
@@ -2384,20 +2399,9 @@ void MsgList::Swap(MsgList& other)
         ListUnlink((int*)this, (int*)&other);
         return;
     }
-    RawMsgList tmp;
-    tmp.mAnchor.mpNext = &tmp.mAnchor;
-    tmp.mAnchor.mpPrev = &tmp.mAnchor;
-    tmp.mAlloc = mAlloc;
-    tmp.mAllocFlags = mAllocFlags;
-    ((MsgList*)&tmp)->InsertRange(&tmp.mAnchor, MakeIter(mAnchor.mpNext), MakeIter(&mAnchor), 0);
+    MsgList tmp(*this);
     AssignFrom(&other);
-    other.AssignFrom(reinterpret_cast<MsgList*>(&tmp));
-    ListNode* p = tmp.mAnchor.mpNext;
-    while (p != &tmp.mAnchor) {
-        ListNode* n = p;
-        p = p->mpNext;
-        tmp.mAlloc->Free(n, sizeof(MsgListNode));
-    }
+    other.AssignFrom(&tmp);
 }
 
 // @ 0x0095b080

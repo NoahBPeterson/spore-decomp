@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00bfc8a0 33 Simulator::cGameData::GetGameDataOwner (thiscall, ret 4; 96 vs 96 bytes): complete; owner = slot +0x8, six-float bounds from slot +0x6c, out = ((m0+m3), (m4+m1), (m5+m2)) * 0.5f; the original loads the three lanes into xmm0/xmm1/xmm2, scales them all by one 0.5 constant and only then stores, ours interleaves load/add/mul/store per lane; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00bfd2b0 335 complete apply an orientation/placement transform to the object at +0x30: build the Placement record from the source flags/position and drive the object's transform-setter and matrix-assign chain; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK; not byte-exact (size 407 vs 300; the object transform chain is not reproduced)

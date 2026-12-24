@@ -625,8 +625,20 @@ struct LIter { LNode* n; LIter() {} LIter(const LIter& o) : n(o.n) {} };
 
 struct fixed_pool_base { void* mpHead; void* init(void*, size_t, size_t, size_t, size_t); };
 
-struct PoolList {
-    LNode* next; LNode* prev; fixed_pool_base pool;
+struct PoolNodeBase { LNode* next; LNode* prev; };
+struct fixed_pool : fixed_pool_base {
+    fixed_pool(void* p, size_t n, size_t sz, size_t al, size_t off) { mpHead = 0; init(p, n, sz, al, off); }
+};
+struct fixed_node_alloc {
+    fixed_pool mPool;
+    fixed_node_alloc(void* buf) : mPool(buf, 0x960, 0x18, 4, 0) {}
+    fixed_node_alloc(const fixed_node_alloc& x) : mPool(x.mPool.mpHead, 0x960, 0x18, 4, 0) {}
+};
+struct PoolListBase : PoolNodeBase {
+    fixed_node_alloc mAllocator;
+    PoolListBase(const fixed_node_alloc& a) : PoolNodeBase(), mAllocator(a) { next = (LNode*)this; prev = (LNode*)this; }
+};
+struct PoolList : PoolListBase {
     uint32_t buf[0x258];
     PoolList();
     void* operator new(size_t, void* p) { return p; }
@@ -664,17 +676,7 @@ bool HubB::OnMessage(uint32_t id, const uint32_t* m) {
 }
 
 // @ 0x00643740
-__declspec(noinline) PoolList::PoolList() {
-    fixed_pool_base tmp;
-    tmp.mpHead = 0;
-    tmp.init(buf, 0x960, 0x18, 4, 0);
-    next = 0;
-    prev = 0;
-    pool.mpHead = 0;
-    pool.init(tmp.mpHead, 0x960, 0x18, 4, 0);
-    next = (LNode*)this;
-    prev = (LNode*)this;
-}
+__declspec(noinline) PoolList::PoolList() : PoolListBase(fixed_node_alloc(buf)) {}
 
 // Declarations the functions below use (from _at_00640000.cpp).
 Entry* CopyRange(Entry* first, Entry* last, Entry* dest);
@@ -696,48 +698,38 @@ template <> void VecT<Entry>::resize(uint32_t n) {
 }
 
 // Declarations the functions below use (from _at_00640000.cpp).
-struct Hub2 {
-    char pad[0xa2c];
+struct IGameTimeBase0 { virtual void f0(); };
+struct IGameTimeBase1 { virtual void f1(); };
+struct RefBase { virtual ~RefBase() {} int mnRefCount; RefBase() : mnRefCount(0) {} };
+struct NodeBaseT { NodeBaseT* mpRight; NodeBaseT* mpLeft; NodeBaseT* mpParent; char mColor; };
+struct TreeT {
+    uint32_t mCompare;
+    NodeBaseT mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    TreeT() : mAnchor(), mnSize(0) { reset(); }
+    void reset() { mAnchor.mpRight = &mAnchor; mAnchor.mpLeft = &mAnchor; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0; }
+};
+struct ListNodeT { ListNodeT* mpNext; ListNodeT* mpPrev; ListNodeT() {} };
+struct VecT3 { uint32_t mpBegin, mpEnd, mpCap; VecT3() : mpBegin(0), mpEnd(0), mpCap(0) {} };
+struct Hub2 : IGameTimeBase0, IGameTimeBase1, RefBase {
+    TreeT mMap0;          // +0x10
+    TreeT mMap1;          // +0x2c
+    TreeT mMap2;          // +0x48
+    VecT3 mVec64;
+    uint32_t m70, m74;
+    VecT3 mVec78;
+    uint32_t m84, m88;
+    PoolList mList;       // +0x8c
+    uint32_t mPad9f8[6];
+    bool mbA10;           // +0xa10
+    TreeT mMapA14;
     Hub2();
     void Clear();
 };
 
-extern char g_13eb394[], g_13ec458[], g_13ff768[], g_13ff760[], g_13ff750[];
-
 // @ 0x00643840
-Hub2::Hub2() {
-    uint32_t zero = 0;
-    uint32_t ebx = 0;
-    volatile uint32_t* v = (volatile uint32_t*)this;
-    v[1] = (uint32_t)g_13eb394;
-    v[2] = (uint32_t)g_13ec458;
-    v[3] = ebx;
-    v[0] = (uint32_t)g_13ff768;
-    v[1] = (uint32_t)g_13ff760;
-    v[2] = (uint32_t)g_13ff750;
-    // tree at 0x10 (anchor 0x14)
-    AT(uint32_t, 0x18) = zero; AT(uint32_t, 0x1c) = zero; AT(uint32_t, 0x20) = zero;
-    AT(uint32_t, 0x1c) = ebx; AT(uint8_t, 0x20) = (uint8_t)ebx; AT(uint32_t, 0x24) = ebx;
-    { uint32_t* a = &AT(uint32_t, 0x14); *a = (uint32_t)a; AT(uint32_t, 0x18) = (uint32_t)a; }
-    // tree at 0x2c (anchor 0x30)
-    AT(uint32_t, 0x34) = zero; AT(uint32_t, 0x38) = zero; AT(uint32_t, 0x3c) = zero;
-    AT(uint32_t, 0x38) = ebx; AT(uint8_t, 0x3c) = (uint8_t)ebx; AT(uint32_t, 0x40) = ebx;
-    { uint32_t* a = &AT(uint32_t, 0x30); *a = (uint32_t)a; AT(uint32_t, 0x34) = (uint32_t)a; }
-    // tree at 0x48 (anchor 0x4c)
-    AT(uint32_t, 0x50) = zero; AT(uint32_t, 0x54) = zero; AT(uint32_t, 0x58) = zero;
-    { uint32_t* a = &AT(uint32_t, 0x4c); *a = (uint32_t)a; AT(uint32_t, 0x50) = (uint32_t)a; }
-    AT(uint32_t, 0x54) = ebx; AT(uint8_t, 0x58) = (uint8_t)ebx; AT(uint32_t, 0x5c) = ebx;
-    AT(uint32_t, 0x64) = ebx; AT(uint32_t, 0x68) = ebx; AT(uint32_t, 0x6c) = ebx;
-    AT(uint32_t, 0x70) = ebx; AT(uint32_t, 0x74) = ebx; AT(uint32_t, 0x78) = ebx;
-    AT(uint32_t, 0x7c) = ebx; AT(uint32_t, 0x80) = ebx;
-    new((void*)&AT(PoolList, 0x8c)) PoolList();
-    AT(uint8_t, 0xa10) = (uint8_t)ebx;
-    uint32_t* n = &AT(uint32_t, 0xa18);
-    n[1] = zero; n[2] = zero; n[3] = zero;
-    AT(uint32_t, 0xa1c) = (uint32_t)n;
-    *n = (uint32_t)n;
-    AT(uint32_t, 0xa20) = ebx; AT(uint8_t, 0xa24) = (uint8_t)ebx; AT(uint32_t, 0xa28) = ebx;
-}
+Hub2::Hub2() : m70(0), m74(0), mbA10(false) {}
 
 namespace port_00643940 {
 // @ 0x00643940

@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
 00643500 183 regalloc: HubB::OnMessage(0x4249453) erase by key: complete; retail keeps *this* in esi and the key triple in ecx/ebp/edx (key.a in ebp, compared against the list) while cl keeps *this* in edi/esi and the key on the stack and reloads m[]; the list loop also comes out with an extra jmp (retail `mov edi,edi` padding) and byte count 212 vs 211
 006435e0 282 Hub::Remove(Key3): complete; this kept in ebp + shorter spill sequence in original
-00643740 33 PoolList ctor (fixed_pool x2): complete; original shares one xor eax,eax zero for stores and pushes
-00643840 158 Hub ctor: complete; original keeps redundant node-init stores (left/parent/color) that mine dead-store eliminates [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]

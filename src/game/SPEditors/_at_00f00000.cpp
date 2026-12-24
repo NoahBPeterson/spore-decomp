@@ -176,6 +176,7 @@ struct cSPVector3;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c4900
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     float* FUN_00b10260();  // 0x00b10260
@@ -1752,61 +1753,126 @@ void DragObjectToSurface()
   }
 }
 
-// @ 0x00f01c20
-void __cdecl FUN_00ed4e90();                                    // 0x00ed4e90
-struct cProjection_s00f0_1c20 {
-    void ProjectHit(const Vector3* pScratch, const void* pBounds); // 0x00efd830
+extern UICtx* g_16c7b88;                                        // 0x016c7b88
+void __cdecl FUN_00efdc00();                                    // 0x00efdc00
+extern float g_1485378;                                         // 0x01485378 zero
+struct Plane_s00f0_1c20 {
+    float x, y, z, d;
+    Plane_s00f0_1c20(const Vector3& n, const Vector3& point)
+        : x(n.x), y(n.y), z(n.z), d(-(point.x * n.x + point.y * n.y + point.z * n.z)) {}
 };
-struct Obj54b0 {
-    void Refresh(int pEnt);                                    // 0x00ed54b0
+static inline float Scale_s00f0_1c20(float value, float factor) { value *= factor; return value; }
+static inline bool IntersectPlane_s00f0_1c20(const Vector3& origin, const Vector3& dir, const Plane_s00f0_1c20& plane, float& t)
+{
+    const float denom = dir.x * plane.x + dir.y * plane.y + dir.z * plane.z;
+    if (denom == g_1485378)
+        return false;
+    t = -((origin.x * plane.x + origin.y * plane.y + origin.z * plane.z + plane.d) / denom);
+    return t >= g_1485378;
+}
+// @ 0x00efd6e0
+static __declspec(noinline) bool RayHitPlane(const Vector3* plane, Vector3* out)
+{
+    Vector3 dir, origin, cam;
+    ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
+    ((SP::cViewer*)AppGet()->GetViewer())->GetCameraLocationInfo(0, (cSPVector3*)&cam, 0, 0);
+    Vector3 normal;
+    normal.x = -cam.x; normal.y = -cam.y; normal.z = -cam.z;
+    const Plane_s00f0_1c20 facing(normal, *plane);
+    float t;
+    const bool isHit = IntersectPlane_s00f0_1c20(origin, dir, facing, t);
+    if (isHit) {
+        Vector3 step;
+        step.x = Scale_s00f0_1c20(dir.x, t);
+        step.y = Scale_s00f0_1c20(dir.y, t);
+        step.z = Scale_s00f0_1c20(dir.z, t);
+        origin.x += step.x; origin.y += step.y; origin.z += step.z;
+        out->x = origin.x;
+        out->y = origin.y;
+        out->z = origin.z;
+    }
+    return isHit;
+}
+// @ 0x00efd830
+static __declspec(noinline) void ProjectHit(const Vector3* s, Vector3* hit, float* out)
+{
+    if (RayHitPlane(s, hit)) {
+        Vector3 d;
+        d.x = hit->x - s->x; d.y = hit->y - s->y; d.z = hit->z - s->z;
+        float inv = 1.0f / (float)sqrt((double)(s->x * s->x + s->y * s->y + s->z * s->z));
+        Vector3 n;
+        n.x = s->x * inv; n.y = s->y * inv; n.z = inv * s->z;
+        float r = 0.0f;
+        for (int i = 0; i < 3; i++)
+            r += n[(i * 2) % 3] * d[(i * 2) % 3];
+        *out = r;
+    }
+}
+static inline float SquaredLength_s00f0_1c20(const Vector3& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    return x * x + y * y + z * z;
+}
+struct cPlacementIcons_s00f0_1c20 {
+    void Refresh(Ent* pEnt);                                    // 0x00ed54b0
+    void Clear();                                               // 0x00ed4e90
 };
 struct cSelectionService_s00f0_1c20 {
-    int32_t Select(uint32_t handle, int32_t unselect);          // 0x00f3bbd0
+    void Select(uint32_t handle, bool selected);                // 0x00f3bbd0
 };
+struct cEditorServices_s00f0_1c20 {
+    char mData00[0x14];
+    cPlacementIcons_s00f0_1c20* mpIcons;                        // +0x14
+    char mData18[0x74 - 0x18];
+    cSelectionService_s00f0_1c20* mpSelection;                  // +0x74
+};
+extern cEditorServices_s00f0_1c20* gEditorServices_16c7aa4;                   // 0x016c7aa4
+// @ 0x00f01c20
 void FUN_00f01c20()
 {
-    uint32_t handle = g_UI->handle;
+    uint32_t handle = g_16c7b88->handle;
     Ent* pEnt = f_00eebf80(handle);
     if (pEnt == 0)
         return;
-    if (g_UI->m64) {
-        g_UI->m64 = false;
-        switch (g_UI->m68) {
+    if (g_16c7b88->m64) {
+        g_16c7b88->m64 = false;
+        switch (g_16c7b88->m68) {
         case 1:
-            g_UI->m88 = pEnt->f220;
-        case 3:
-            g_UI->maxT = (float)sqrt((double)((double)pEnt->px * pEnt->px
-                                             + (double)pEnt->py * pEnt->py
-                                             + (double)pEnt->pz * pEnt->pz));
-            PickUpdate((void*)(size_t)handle);
+            g_16c7b88->m88 = pEnt->f220;
+            g_16c7b88->maxT = (float)sqrt(pEnt->px * pEnt->px + pEnt->py * pEnt->py + pEnt->pz * pEnt->pz);
+            PickUpdate((void*)handle);
             break;
         case 2: {
-            Vector3 scratch;
-            g_UI->m7c = *(const Vector3*)&pEnt->px;
-            ((cProjection_s00f0_1c20*)&g_UI->m7c)->ProjectHit(&scratch, g_UI->m_a0);
+            Vector3 hit;
+            g_16c7b88->m7c = *(const Vector3*)&pEnt->px;
+            ProjectHit(&g_16c7b88->m7c, &hit, (float*)g_16c7b88->m_a0);
             break;
         }
+        case 3:
+            g_16c7b88->maxT = (float)sqrt(SquaredLength_s00f0_1c20(*(const Vector3*)&pEnt->px));
+            PickUpdate((void*)handle);
+            break;
         }
     }
-    switch (g_UI->m68) {
+    switch (g_16c7b88->m68) {
     case 1:
         DragObjectToSurface();
         break;
     case 2:
-        ToolSnapUpdate();
+        FUN_00efdc00();
         break;
     case 3:
         BuildScene();
         break;
     }
-    if (0.1f >= fabsf_(pEnt->f220)) {
-        FUN_00ed4e90();
-    } else {
-        ((Obj54b0*)*((void**)((uint8_t*)g_Svc + 0x14)))->Refresh((int)pEnt);
-    }
-    cSelectionService_s00f0_1c20* pService = (cSelectionService_s00f0_1c20*)*((void**)((uint8_t*)g_Svc + 0x74));
-    bool bFound = gScenarioTutorials.CheckObject(handle);
-    pService->Select(handle, bFound ? 0 : 1);
+    float scale = fabsf_(pEnt->f220);
+    cPlacementIcons_s00f0_1c20* icons = gEditorServices_16c7aa4->mpIcons;
+    if (!(0.1f >= scale))
+        icons->Refresh(pEnt);
+    else
+        icons->Clear();
+    cSelectionService_s00f0_1c20* selection = gEditorServices_16c7aa4->mpSelection;
+    selection->Select(handle, !gScenarioTutorials.CheckObject(handle));
 }
 
 // @ 0x00f01d60

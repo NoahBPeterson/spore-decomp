@@ -3938,7 +3938,7 @@ public:
     PVN(30) PVN(31)
     virtual float vIdx32(int);   // 0x80
     PVN(33) PVN(34) PVN(35) PVN(36) PVN(37) PVN(38) PVN(39) PVN(40) PVN(41) PVN(42)
-    virtual void  vIdx43(int);   // 0xac
+    virtual void  vIdx43(bool);   // 0xac
     PVN(44)
     virtual void* vIdx45(int);   // 0xb4
     PVN(46)
@@ -4054,7 +4054,8 @@ public:
     int      mn0x102C;           // +0x102c
 
     // ---- helper calls (thiscall) ----
-    void  FUN_00c21bf0(int a, int b);            // 0x00c21bf0  CheckCreatureModel
+    void  FUN_00c21bf0(bool a, bool b);          // 0x00c21bf0  CheckCreatureModel
+        void SetSpeciesData_00c222f0(cSpeciesProfile_s00c2_2010* p) { mn0xB24 = p->mn053C; mKey0xB28 = *(const ResourceKey*)&p->mf0504; }
     char  FUN_00c0c2d0();                        // 0x00c0c2d0  IsDefaultSpecies_
     float FUN_00c0b9c0();                        // 0x00c0b9c0
     void  FUN_00c0b9d0(float fValue);            // 0x00c0b9d0
@@ -15680,36 +15681,18 @@ void cSPCreatureBase_s00c2_2010::FUN_00c222f0(cSpeciesProfile_s00c2_2010* pNew)
 {
     cSpeciesProfile_s00c2_2010* pOld = mpSpeciesProfile;
     mpSpeciesProfile = pNew;
-
-    bool bDiff;
-    uint32_t nBaseline = mn0xB24;
-    if (pOld == pNew && (pNew == 0 || pNew->mn053C == nBaseline))
-        bDiff = false;
-    else
-        bDiff = true;
-
+    bool bDiff = pOld != pNew || (pNew != 0 && pNew->mn053C != mn0xB24);
     bool bSame = (pOld == pNew);
-
     if (pNew != 0) {
-        mn0xB24 = pNew->mn053C;
-        mKey0xB28.mA = ((uint32_t*)&pNew->mf0504)[0];
-        mKey0xB28.mB = ((uint32_t*)&pNew->mf0504)[1];
-        mKey0xB28.mC = ((uint32_t*)&pNew->mf0504)[2];
+        SetSpeciesData_00c222f0(pNew);
     } else {
-        cSpeciesManager* mgr = (cSpeciesManager*)SP::GetSpeciesManagerInstance();
-        cSpeciesProfile_s00c2_2010* p = ((cSpeciesProfile_s00c2_2010*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetAvatarProfile());
-        mpSpeciesProfile = p;
-        if (p != 0) {
-            mn0xB24 = p->mn053C;
-            mKey0xB28.mA = ((uint32_t*)&p->mf0504)[0];
-            mKey0xB28.mB = ((uint32_t*)&p->mf0504)[1];
-            mKey0xB28.mC = ((uint32_t*)&p->mf0504)[2];
-        }
+        mpSpeciesProfile = (cSpeciesProfile_s00c2_2010*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+        if (mpSpeciesProfile != 0)
+            SetSpeciesData_00c222f0(mpSpeciesProfile);
     }
-
     if (g_168D904 == 0)
-        FUN_00c21bf0(bDiff ? 1 : 0, bSame ? 1 : 0);
-    this->vIdx43(bDiff ? 1 : 0);
+        FUN_00c21bf0(bDiff, bSame);
+    this->vIdx43(bDiff);
 
     int idx = ((C_s00c0_bd70*)this)->FindIndex(0x25);
     if (this->vIdx45(idx) == 0) idx = ((C_s00c0_bd70*)this)->FindIndex(0x54);

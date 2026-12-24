@@ -1,4 +1,3 @@
 0095a9a0 195 PostMsg complete; original spills &mxC to a push-ecx stack slot and schedules the two rep-movsd copies differently; difftest PASS (equivalence)
 0095aa80 728 ProcessMessages complete; large register/scheduling differences across the merge, per-context and tickable loops
-0095afd0 85 Swap complete; mismatch path uses a tag local reusing the arg1 home slot and the push-ecx InsertRange idiom; regs differ
 0095b080 494 SetMainWindow complete; large register/flow differences (vtable call scheduling, separate old/old2 paths); difftest WEAK

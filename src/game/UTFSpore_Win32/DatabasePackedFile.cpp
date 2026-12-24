@@ -1475,10 +1475,10 @@ bool EA::ResourceMan::DatabasePackedFile::WriteFileSpan(void const * dst, long p
     bool r;
     if (mnAccessFlags != 0 && (mnAccessFlags & 2)) {
         if (InternalSetPosition(mnFileStartingOffset + pos)) {
-            if (mpMemoryLocation == 0)
-                r = mpStream.mpObject->Write(dst, size);
-            else
+            if (mpMemoryLocation != 0)
                 r = false;
+            else
+                r = mpStream.mpObject->Write(dst, size);
             mFileMutex.Unlock();
             return r;
         }

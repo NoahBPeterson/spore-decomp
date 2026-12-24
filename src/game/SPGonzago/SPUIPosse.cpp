@@ -3683,40 +3683,80 @@ void* cSPUIPosseItem_s00e255c0::ctor(void* pOwner, const void* pName, u32 typeId
   return this;
 }
 
+// the vtables the constructor installs
+extern "C" char g_13fa72c[];
+extern "C" char g_14806b8[];
+extern "C" char g_148069c[];
+namespace eastl { extern wchar_t gEmptyString16[2]; }   // 0x01667bac
+// a fixed vector: the control words, then the inline storage
+template <int kCount> struct PosseFixedVector {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int   mAllocator;
+  char* mpPoolBegin;
+  int   mPad14;
+  char  mBuffer[kCount * 8];
+  void Construct() {
+    mpPoolBegin = mBuffer;
+    mpEnd = mpPoolBegin;
+    mpBegin = mpPoolBegin;
+    mpCapacity = mpPoolBegin + kCount * 8;
+  }
+};
+struct PosseCaption {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int      mAllocator;
+  void Construct() { mpBegin = eastl::gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+};
+struct cSPUIPosseFields {
+  void* mpVtable;
+  void* mpVtable4;
+  int   mnRefCount;
+  PosseFixedVector<16> mItems;
+  PosseFixedVector<32> mBars;
+  cSPUILayout_s00e2_7310 mLayout;   // +0x1bc
+  bool  mField1d4;
+  float mField1d8;
+  float mField1dc;
+  int   mField1e0;
+  bool  mField1e4;
+  bool  mField1e5;
+  float mField1e8;
+  bool  mField1ec;
+  int   mField1f0;
+  int   mField1f4;
+  PosseCaption mCaption;            // +0x1f8
+  cSPUIAnimator_s00e2_7310* mpAnimator;
+};
 // @ 0x00e25710
 cSPUIPosse* cSPUIPosse::PosseCtor()
 {
-  char* s = (char*)this;
-  *(void**)(s + 4) = (void*)0x13fa72c;
-  *(void**)s = (void*)0x14806b8;
-  *(void**)(s + 4) = (void*)0x148069c;
-  char* p24 = s + 0x24;
-  *(void**)(s + 8) = 0;
-  *(void**)(s + 0x1c) = p24;
-  *(void**)(s + 0x10) = p24;
-  *(void**)(s + 0xc) = p24;
-  *(void**)(s + 0x14) = p24 + 0x80;
-  char* pbc = s + 0xbc;
-  *(void**)(s + 0xb4) = pbc;
-  *(void**)(s + 0xa8) = pbc;
-  *(void**)(s + 0xa4) = pbc;
-  *(void**)(s + 0xac) = pbc + 0x100;
-  ((cSPUILayout_s00e2_7310*)(s + 0x1bc))->Construct();
-  *(unsigned char*)(s + 0x1d4) = 1;
-  *(float*)(s + 0x1d8) = 0.0f;
-  *(float*)(s + 0x1dc) = 1.0f;
-  *(unsigned char*)(s + 0x1e4) = 1;
-  *(unsigned char*)(s + 0x1ec) = 1;
-  *(int*)(s + 0x1e0) = -1;
-  *(unsigned char*)(s + 0x1e5) = 0;
-  *(float*)(s + 0x1e8) = 1.0f;
-  *(int*)(s + 0x1f0) = 0;
-  *(int*)(s + 0x1f4) = 0;
-  *(int*)(s + 0x1f8) = 0x1667bac;
-  *(int*)(s + 0x1fc) = 0x1667bac;
-  *(int*)(s + 0x200) = 0x1667bae;
-  void* a = operator_new(0x20, (const char*)0x13f6b3c, 0, 0, 0, 0);
-  *(void**)(s + 0x208) = a ? ((cSPUIAnimator_s00e2_7310*)a)->Construct() : 0;
+  cSPUIPosseFields* self = (cSPUIPosseFields*)this;
+  *(void* volatile*)&self->mpVtable4 = g_13fa72c;
+  self->mpVtable = g_14806b8;
+  self->mpVtable4 = g_148069c;
+  self->mnRefCount = 0;
+  self->mItems.Construct();
+  self->mBars.Construct();
+  self->mLayout.Construct();
+  self->mField1d4 = true;
+  float& fill = self->mField1d8;
+  fill = 0.0f;
+  float& width = self->mField1dc;
+  width = 200.0f;
+  self->mField1e0 = -1;
+  self->mField1e4 = true;
+  self->mField1e5 = false;
+  self->mField1e8 = 0.56f;
+  self->mField1ec = true;
+  self->mField1f0 = 0;
+  self->mField1f4 = 0;
+  self->mCaption.Construct();
+  void* a = operator_new(0x20, "UI", 0, 0, 0, 0);
+  self->mpAnimator = a ? ((cSPUIAnimator_s00e2_7310*)a)->Construct() : 0;
   return this;
 }
 

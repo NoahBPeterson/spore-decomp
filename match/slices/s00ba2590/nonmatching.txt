@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00ba28a0  165  relationship-state code (/O2 /MD /Gy /TP /arch:SSE /fp:fast): return type is int (original xor eax,eax), f4c8 is a byte flag and case 1 uses the unsigned (f4ac-1)<=1 test; equiv PASS; remaining bytes are the switch jump-table block order and the loop pre-test shape
-00ba2f90   81  PlayerPlanetData ctor: complete; field clear/store order

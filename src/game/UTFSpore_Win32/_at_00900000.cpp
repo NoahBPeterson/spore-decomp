@@ -160,23 +160,39 @@ typedef void (__cdecl *ReqCb)(void* evt, void* ctx);
 struct ILogListener;
 
 extern unsigned gNextRequestId;    // 0x0154db08
-struct ResourceRequest {
+struct RequestNode_s00900310 {      // eastl::intrusive_list_node
     ResourceRequest* mpNext;        // +0
     ResourceRequest* mpPrev;        // +4
+    RequestNode_s00900310() { mpNext = mpPrev = 0; }
+};
+struct String8_s00900310 {          // eastl::string8
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    String8_s00900310() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+    void AllocateSelf() {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+template <class T> struct AutoRefCount_s00900310 {
+    T* mpObject;
+    AutoRefCount_s00900310() : mpObject(0) {}
+};
+struct ResourceRequest : RequestNode_s00900310 {
     ILogListener* mpErrorListener;  // +8
     const uint16_t* mpURL;          // +0xc
-    char* mTypeBegin;               // +0x10
-    char* mTypeEnd;                 // +0x14
-    char* mTypeCap;                 // +0x18
-    int mTypePad;                   // +0x1c
-    IUnk* mpResource;               // +0x20
+    String8_s00900310 mType;        // +0x10
+    AutoRefCount_s00900310<IUnk> mpResource;  // +0x20
     int mEncoding;                  // +0x24
     int mEncodingSource;            // +0x28
     bool mCacheable;                // +0x2c
     ReqCb mpCallback;               // +0x30
     void* mpContext;                // +0x34
     unsigned mRequestId;            // +0x38
-    IRC* mpStream;                  // +0x3c
+    AutoRefCount_s00900310<IRC> mpStream;     // +0x3c
 
     ResourceRequest(const uint16_t* url, ILogListener* el);
     bool SetEncoding(int enc, int src);
@@ -252,29 +268,9 @@ void FUN_00903390(Obj_s0090_3390* p, int a, int b);
 
 // @ 0x00900310
 ResourceRequest::ResourceRequest(const uint16_t* url, ILogListener* el)
+    : mpErrorListener(el), mpURL(url), mEncoding(8), mEncodingSource(4), mCacheable(true), mpCallback(0),
+      mpContext(0), mRequestId(gNextRequestId++)
 {
-    mpErrorListener = el;
-    _ReadWriteBarrier();
-    mpURL = url;
-    _ReadWriteBarrier();
-    mpPrev = 0;
-    mpNext = 0;
-    _ReadWriteBarrier();
-    mTypeCap = (char*)gEmptyString16 + 1;
-    _ReadWriteBarrier();
-    mTypeBegin = (char*)gEmptyString16;
-    mTypeEnd = (char*)gEmptyString16;
-    mpResource = 0;
-    _ReadWriteBarrier();
-    mEncoding = 8;
-    mEncodingSource = 4;
-    mCacheable = true;
-    mpCallback = 0;
-    mpContext = 0;
-    _ReadWriteBarrier();
-    mRequestId = gNextRequestId;
-    gNextRequestId += 1;
-    mpStream = 0;
 }
 
 // @ 0x00900610
