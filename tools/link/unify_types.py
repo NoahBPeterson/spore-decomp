@@ -145,6 +145,7 @@ class Plan:
         self.methods = collections.defaultdict(set)         # (real class's last name, stand-in method) -> {real method}
         self.map = {}                                       # caller's symbol -> definer's symbol
         self.at = {}                                        # caller's symbol -> retail address
+        self.va = {}                                        # stand-in function -> retail address
 
 
 def folded():
@@ -219,6 +220,7 @@ def plans(lst, hdr, pats, defs):
         free = RC.free_function(old)
         if b and not b[4] and free and "@@Q" not in new and new.startswith("?"):
             out[f].funcs[last(free)] = ("::".join(x for x in b[1:3] if x), dm[new], new)
+            out[f].va[last(free)] = int(_va, 16)
         if not a or not b:
             continue
         if a[4] and b[4]:
@@ -313,7 +315,7 @@ def declaration(dm, hdr):
     return "\n".join(out)
 
 
-def drop_func(text, x, qual):
+def drop_func(text, x, qual, va=None):
     m_ = CP.mask(text)
     if re.search(r"(?:\.|->)\s*%s\b" % re.escape(x), m_):
         return None, "%s is also a member" % x
@@ -322,6 +324,10 @@ def drop_func(text, x, qual):
     ds = [d for d in ds if not re.match(r"\s*(?:return|else|delete|new)\b", d[0]) and "=" not in d[0].split("(")[0]]
     if not ds:
         return None, "%s: no declaration found" % x
+    for d in ds:                                            # `int f();  // 0x0067dd80`: the name may be wrong, the address is not
+        said = [int(a, 16) for a in re.findall(r"\b0x0*([0-9a-fA-F]{6,8})\b", text[d.end():].split("\n", 1)[0])]
+        if va and said and va not in said:
+            return None, "%s: its declaration says 0x%08x, not 0x%08x" % (x, said[0], va)
     for d in reversed(ds):
         a, b = line_span(text, d.start() + len(d[0]) - len(d[0].lstrip()), d.end())
         text = text[:a] + text[b:]
@@ -360,7 +366,7 @@ def apply(text, plan, picks, hdr):
             top.append('#include "%s"' % hdr.cls[plan.types[x]])
         else:
             qual, dm, _new = plan.funcs[x]
-            text, why = drop_func(text, x, qual)
+            text, why = drop_func(text, x, qual, plan.va.get(x))
             h = hdr.function(qual)
             d = '#include "%s"' % h if h else declaration(dm, hdr)
             if text is not None and not d:
