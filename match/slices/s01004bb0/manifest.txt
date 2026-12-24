@@ -2,3 +2,4 @@
 slices/s01004bb0/s01004bb0.cpp  ?f4c00@SimGame@@QAEHXZ  01004c00  /O2 /MD /Gy /TP /arch:SSE
 slices/s01004bb0/s01004bb0.cpp  ?f50d0@@YGXH@Z          010050d0  /O2 /MD /Gy /TP /arch:SSE
 slices/s01004bb0/s01004bb0.cpp  ?f5320@SimGame@@QAEXXZ  01005320  /O2 /MD /Gy /TP /arch:SSE
+slices/s01004bb0/s01004bb0.cpp  ?FaceCameraTowards@SpaceGame_s0100_4c80@@QAEXABUVec3_s0100_4c80@@@Z  01004c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast

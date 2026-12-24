@@ -1,0 +1,4 @@
+# 0x00c686d0: c2's choices that make cl 15.00 build retail's bytes from s00c68280.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?Build@TexRun_s00c6_86d0@@QAEXIPBUVec3_s00c6_86d0@@PBM@Z 70
+swap ?Build@TexRun_s00c6_86d0@@QAEXIPBUVec3_s00c6_86d0@@PBM@Z 69

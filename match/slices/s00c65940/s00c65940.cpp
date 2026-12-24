@@ -171,30 +171,44 @@ extern const char DAT_015777FC[];      // 0x15777fc
 extern const char DAT_01577808[];      // 0x1577808
 
 // ===========================================================================
-// @ 0x00c65940
-// ===========================================================================
-void cMorphHandle::SetFacing(const cSPVector3& dir)
+struct Vec3_s00c6_5940 {
+    float x, y, z;
+    bool operator==(const Vec3_s00c6_5940& o) const { return x == o.x && y == o.y && z == o.z; }
+    Vec3_s00c6_5940(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00c6_5940 operator-() const { return Vec3_s00c6_5940(-x, -y, -z); }
+};
+static inline Vec3_s00c6_5940 Normalize_s00c6_5940(const Vec3_s00c6_5940& v)
 {
-    double dx = dir.x, dy = dir.y, dz = dir.z;
-    double lenSq = dx * dx + dy * dy + dz * dz + (double)g_13EC4B8;
-    float v = (float)(1.0 / sqrt(lenSq));
-    cSPVector3 n;
-    n.x = dir.x * v;
-    n.y = dir.y * v;
-    n.z = dir.z * v;
-    if (mAxisX == n.x && mAxisY == n.y && mAxisZ == n.z)
-        return;
-    mAxisX = n.x; mAxisY = n.y; mAxisZ = n.z;
-    cSPVector3 m;
-    if ((mAxisX == g_1693DD4 && mAxisY == g_1693DD8 && mAxisZ == g_1693DDC) ||
-        (mAxisX == -g_1693DD4 && mAxisY == -g_1693DD8 && mAxisZ == -g_1693DDC)) {
-        m.x = g_1693DC8; m.y = g_1693DCC; m.z = g_1693DD0;
-    } else {
-        m.x = g_1693DD4; m.y = g_1693DD8; m.z = g_1693DDC;
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    return Vec3_s00c6_5940(scaled[0], scaled[1], scaled[2]);
+}
+extern const Vec3_s00c6_5940 kForward_s00c6_5940;                                    // 0x01693dc8
+extern const Vec3_s00c6_5940 kUp_s00c6_5940;                                         // 0x01693dd4
+struct MorphHandle_s00c6_5940 {
+    char pad000[0x15c];
+    Vec3_s00c6_5940 mFacing;                                                 // +0x15c
+    Vec3_s00c6_5940 mReference;                                              // +0x168
+    void UpdatePosition();                                      // 0x00c64db0
+    void UpdateOrientation();                                   // 0x00c64f00
+    void SetFacing(const Vec3_s00c6_5940& direction);
+};
+// @ 0x00c65940
+void MorphHandle_s00c6_5940::SetFacing(const Vec3_s00c6_5940& direction)
+{
+    const Vec3_s00c6_5940 facing = Normalize_s00c6_5940(direction);
+    if (!(mFacing == facing)) {
+        mFacing = facing;
+        if (mFacing == kUp_s00c6_5940 || mFacing == -kUp_s00c6_5940)
+            mReference = kForward_s00c6_5940;
+        else
+            mReference = kUp_s00c6_5940;
+        UpdatePosition();
+        UpdateOrientation();
     }
-    mVec1X = m.x; mVec1Y = m.y; mVec1Z = m.z;
-    UpdatePos();
-    UpdateQuat();
 }
 
 // ===========================================================================

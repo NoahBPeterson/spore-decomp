@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00d885a0/s00d885a0.cpp  ?CircleTarget_s00d8_8c70@@YAXPBUCircleState_s00d8_8c70@@PAUCreature_s00d8_8c70@@@Z  00d88c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast

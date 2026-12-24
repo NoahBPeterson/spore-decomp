@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00c68280/s00c68280.cpp  ?Build@TexRun_s00c6_86d0@@QAEXIPBUVec3_s00c6_86d0@@PBM@Z  00c686d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

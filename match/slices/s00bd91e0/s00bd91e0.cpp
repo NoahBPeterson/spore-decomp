@@ -669,40 +669,82 @@ bool cCity::SetDecoration(cCityObject* pObject)
     return false;
 }
 
-// @ 0x00bd9710
-void cCity::UpdateCityPosition()
+struct Vec3_s00bd_9710 {
+    float x, y, z;
+    Vec3_s00bd_9710() {}
+    Vec3_s00bd_9710(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00bd_9710& operator+=(const Vec3_s00bd_9710& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00bd_9710 operator-(const Vec3_s00bd_9710& o) const { return Vec3_s00bd_9710(x - o.x, y - o.y, z - o.z); }
+    Vec3_s00bd_9710 operator*(float s) const { return Vec3_s00bd_9710(x * s, y * s, z * s); }
+};
+static inline Vec3_s00bd_9710 operator*(float s, const Vec3_s00bd_9710& v) { return Vec3_s00bd_9710(s * v.x, s * v.y, s * v.z); }
+static inline Vec3_s00bd_9710 Normalize_s00bd_9710(const Vec3_s00bd_9710& v)
 {
-    if (mpCityWalls->GetState() != 2 && mpCityWalls->GetState() != 3) {
-        mCityPosition = kDefaultCityPosition;
+    const float length = (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    const float inverse = 1.0f / length;
+    return inverse * v;
+}
+struct CityWalls_s00bd_9710 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual int GetState();                                     // +0x6c
+    Vec3_s00bd_9710* RequestPosition(Vec3_s00bd_9710* pResult, int kind);                               // 0x00bec2d0
+    Vec3_s00bd_9710* GetCenter(Vec3_s00bd_9710* pResult);                                             // 0x00bec190
+};
+struct PlanetModel_s00bd_9710 {
+    Vec3_s00bd_9710* GetSurfacePosition(Vec3_s00bd_9710* pResult, const Vec3_s00bd_9710& position);                  // 0x00b81630
+};
+PlanetModel_s00bd_9710* GetPlanetModel_s00bd_9710();                            // 0x00b3d350
+bool __cdecl IsTerrainOfType_s00bd_9710(int type, const Vec3_s00bd_9710& position);  // 0x00c9e8e0
+extern const Vec3_s00bd_9710 kDefaultPosition_s00bd_9710;                            // 0x0168bd70
+struct City_s00bd_9710 {
+    char pad000[0x324];
+    CityWalls_s00bd_9710* mpWalls;                                      // +0x324
+    int m328;
+    Vec3_s00bd_9710 mPosition;                                               // +0x32c
+    void UpdatePosition();
+};
+
+// @ 0x00bd9710
+void City_s00bd_9710::UpdatePosition()
+{
+    if (mpWalls->GetState() != 2 && mpWalls->GetState() != 3) {
+        mPosition = kDefaultPosition_s00bd_9710;
         return;
     }
-    Vector3 request;
-    Vector3* pRequested = mpCityWalls->RequestPosition(&request, 3);
-    mCityPosition = *pRequested;
-    Vector3 wallsCenter;
-    mpCityWalls->GetCenter(&wallsCenter);
-    float fDeltaX = mCityPosition.x - wallsCenter.x;
-    float fDeltaY = mCityPosition.y - wallsCenter.y;
-    float fDeltaZ = mCityPosition.z - wallsCenter.z;
-    float fScale = 1.0f / sqrtf(fDeltaZ * fDeltaZ + fDeltaY * fDeltaY + fDeltaX * fDeltaX + kSqrtEpsilon);
-    Vector3 step;
-    step.x = fDeltaX * fScale * kGrowStep;
-    step.y = fDeltaY * fScale * kGrowStep;
-    step.z = fDeltaZ * fScale * kGrowStep;
-    mCityPosition.x += step.x;
-    mCityPosition.y += step.y;
-    mCityPosition.z += step.z;
-    int32_t nTries = 0;
-    while (!IsOnTerraformedGround(1, &mCityPosition)) {
-        mCityPosition.x += step.x;
-        mCityPosition.y += step.y;
-        mCityPosition.z += step.z;
-        if (++nTries >= 8)
-            break;
-    }
-    Vector3 surface;
-    Vector3* pSurface = PlanetModel()->GetSurfacePosition(&surface, &mCityPosition);
-    mCityPosition = *pSurface;
+    Vec3_s00bd_9710 point;
+    mPosition = *mpWalls->RequestPosition(&point, 3);
+    mpWalls->GetCenter(&point);
+    const Vec3_s00bd_9710 step = Normalize_s00bd_9710(mPosition - point) * 8.0f;
+    mPosition += step;
+    for (int i = 0; i < 8 && !IsTerrainOfType_s00bd_9710(1, mPosition); ++i)
+        mPosition += step;
+    mPosition = *GetPlanetModel_s00bd_9710()->GetSurfacePosition(&point, mPosition);
 }
 
 // @ 0x00bd99e0
