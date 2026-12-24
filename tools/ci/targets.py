@@ -146,6 +146,9 @@ def pdb_qual():
 DATA_SYM = re.compile(r"^\?[^@?][^@]*(?:@[^@]+)*@@[0-4]")   # a mangled variable: storage class 0-4 after the scope
 
 
+C_SYM = re.compile(r"_(?!_imp_)[A-Za-z_]\w*")          # an extern "C" name (a function's too: only a data.txt row can place it)
+
+
 DATA_ROW = re.compile(r"[0-9a-fA-F]{8}")
 
 
@@ -207,7 +210,7 @@ def data_names():
 
 
 def data_claim(name, src=None):
-    """the address a variable's mangled name claims through data.txt, or None.
+    """the address a variable's symbol (mangled, or `_name` for extern "C") claims through data.txt, or None.
 
     A row speaks first for the sources of the manifest it sits beside (data_sources): generic names (kFloatMax,
     gZeroVector, kPi) are file-local globals in several files, at another address in each, so a use in `src` takes
@@ -215,10 +218,13 @@ def data_claim(name, src=None):
     file's own rows claim nothing. A use in a file whose data.txt does not have the name (or with no `src`) takes
     the name's address only when every row for it, in any data.txt, gives the same one: a global several files
     share."""
-    if not DATA_SYM.match(name):
+    if DATA_SYM.match(name):
+        from slice import demangle_qual
+        q = demangle_qual(name) or ""
+    elif C_SYM.fullmatch(name):
+        q = name[1:]                       # extern "C" char kAllocName[]: the row names it as the source does
+    else:
         return None
-    from slice import demangle_qual
-    q = demangle_qual(name) or ""
     glob_names, per = _data()
     key = src_key(src)
     own = per.get(key, {}).get(q) if key else None

@@ -254,6 +254,13 @@ class DataScopeTests(unittest.TestCase):
         self.assertEqual(targets.data_claim(self.TWO_PI, "../src/game/M/C.cpp"), 0x01700000)
         self.assertEqual(targets.data_claim(self.TWO_PI, "../src/game/M/Other.cpp"), 0x01800000)
 
+    def test_extern_c_name(self):
+        self.assertEqual(targets.data_claim("_gShared", "../src/game/M/A.cpp"), 0x01500010)
+        self.assertEqual(targets.data_claim("_kFloatMax", "../src/game/M/B.cpp"), 0x01600000)
+        self.assertIsNone(targets.data_claim("_kFloatMax", "../src/game/M/C.cpp"))      # two addresses, neither its own
+        self.assertIsNone(targets.data_claim("_gShared@4"))
+        self.assertIsNone(targets.data_claim("__imp_gShared"))
+
     def test_absolute_path_and_backslashes(self):
         p = os.path.join(self.tmp.name, "src", "game", "M", "B.cpp")
         self.assertEqual(targets.data_claim(self.FLOAT_MAX, p), 0x01600000)
