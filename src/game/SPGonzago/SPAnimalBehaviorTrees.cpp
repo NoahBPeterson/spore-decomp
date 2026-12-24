@@ -4193,11 +4193,15 @@ struct VtGrp {
     virtual void AddRef();                       // 0x00
     virtual void Release();                      // 0x04
 };
+struct cSPCreatureBase_s00d8_d820;
+struct LoungeGroup;
 struct LOUNGE_memory_block {
     int32_t mState;                              // +0x00
     float3  mMyPosition;                         // +0x04
     void*   mAnimHandle;                         // +0x10
     uint8_t mbOnlyGuard;                         // +0x14
+
+    bool JoinGroup(cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group);   // 0x00d8d820
 };
 struct TextRunIterator;
 struct LoungeGroup {
@@ -4271,9 +4275,6 @@ struct RandomLCG_s00d8_d820 {
 unsigned char __cdecl FUN_00d88c10(void* p1);          // callback stored at group+0x224
 extern RandomLCG_s00d8_d820    gRandomLCG_1601760;    // 0x01601760
 // ---- items of slice s00d8d820 end
-
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group);  // 0x00d8d820 (stays in the slice: not this object's)
 
 // ---- items of slice s00d8e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d240();
@@ -16512,11 +16513,10 @@ int STARTLED_RESPONSE_Activate(cCreature_s00d8_cbb0* pCreature, int nUnused1, in
 }
 
 // @ 0x00d8d820
-bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group)
+bool LOUNGE_memory_block::JoinGroup(cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group)
 {
-    (void)edx;
     OrderMgr* om = creature->mpOrder;
-    om->SetSelection(group, creature, self, 0);
+    om->SetSelection(group, creature, this, 0);
     if (om->IsSourceAtEnd()) {
         GameData* gd = creature->FUN_00c04590();
         void* v6 = gd->mpF0;
@@ -16577,15 +16577,15 @@ bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBa
         float3 a;
         PlanetObj* pm2 = ((PlanetObj* (__cdecl*)(const float3*, ...))::SP::PlanetModel)(&a, &tmp);
         float3* v = pm2->FUN_00b81630(&a, &tmp);
-        self->mMyPosition.x = v->x;
-        self->mMyPosition.y = v->y;
-        self->mMyPosition.z = v->z;
+        mMyPosition.x = v->x;
+        mMyPosition.y = v->y;
+        mMyPosition.z = v->z;
     } else {
-        self->mMyPosition.x = tmp.x;
-        self->mMyPosition.y = tmp.y;
-        self->mMyPosition.z = tmp.z;
+        mMyPosition.x = tmp.x;
+        mMyPosition.y = tmp.y;
+        mMyPosition.z = tmp.z;
     }
-    self->mState = 0;
+    mState = 0;
     Archetype_s00d8_d820* alt2 = creature->FUN_00c0c1a0();
     float f;
     if (alt2 == 0) {
@@ -16606,38 +16606,38 @@ bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBa
 
 void*  __cdecl FUN_00d82040(void* creature, int onlyGuard); // 0x00d82040  FindGuardOrLoungeGroup
 
+static __forceinline ::cSPVector3 Difference(const ::cSPVector3& a, const ::cSPVector3& b)
+{
+    float3 vOut;
+    vOut.x = a.x - b.x;
+    vOut.y = a.y - b.y;
+    vOut.z = a.z - b.z;
+    return vOut;
+}
+
 // @ 0x00d8db70
 bool __cdecl FUN_00d8db70(void* p1, void* p2, void* p3, void* p4, int onlyGuard, LOUNGE_memory_block* block, void** iter)
 {
     (void)p2; (void)p3; (void)p4;
-    void* g = *iter;
+    cSPCreatureBase_s00d8_d820* cr = (cSPCreatureBase_s00d8_d820*)p1;
+    LoungeGroup* g = (LoungeGroup*)*iter;
     block->mbOnlyGuard = (onlyGuard != 0);
-    if (!(g != 0 && !((TextRunIterator*)g)->AtBegin()))
-        g = FUN_00d82040(p1, block->mbOnlyGuard);
-    if (g != 0) {
-        if (FUN_00d8d820(block, 0, (cSPCreatureBase_s00d8_d820*)p1, (LoungeGroup*)g)) {
-            block->mAnimHandle = 0;
-            cSPCreatureBase_s00d8_d820* cr = (cSPCreatureBase_s00d8_d820*)p1;
-            Loco_s00d8_d820* loco = &cr->mLoco;
-            if (((LoungeGroup*)g)->mTag == 0x4472a59) {
-                GameData* gd = cr->FUN_00c04590();
-                float3 p = *gd->GetPosition();
-                float3 d;
-                d.x = block->mMyPosition.x - p.x;
-                d.y = block->mMyPosition.y - p.y;
-                d.z = block->mMyPosition.z - p.z;
-                float r = loco->Slot74();
-                float speed = r * gHalfF_1471064;
-                float3 out;
-                float3* n = SP::normalized_safe(&out, &d);
-                cr->MoveToPointAndFacingAtSpeed(2, &block->mMyPosition, n, speed, r);
-                return true;
-            }
-            float r = loco->Slot74();
-            float speed = r * gHalfF_1471064;
-            cr->MoveToPointAtSpeed(2, &block->mMyPosition, speed, r);
+    if (g == 0 || ((TextRunIterator*)g)->AtBegin())
+        g = (LoungeGroup*)FUN_00d82040(p1, block->mbOnlyGuard);
+    if (g != 0 && block->JoinGroup(cr, g)) {
+        block->mAnimHandle = 0;
+        if (g->mTag == 0x4472a59) {
+            float3 vFacing;
+            cr->MoveToPointAndFacingAtSpeed(
+                2, &block->mMyPosition,
+                SP::normalized_safe(&vFacing, &Difference((const ::cSPVector3&)block->mMyPosition,
+                                                          (const ::cSPVector3&)*cr->FUN_00c04590()->GetPosition())),
+                cr->mLoco.Slot74() * 0.5f, cr->mLoco.Slot74());
             return true;
         }
+        ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&block->mMyPosition,
+                                                                cr->mLoco.Slot74() * 0.5f, cr->mLoco.Slot74());
+        return true;
     }
     return false;
 }
