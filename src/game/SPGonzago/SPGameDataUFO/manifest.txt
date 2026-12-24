@@ -21,7 +21,7 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ??1PaintSystemExt@@UAE@XZ  00c38c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ReadProps@cUFOKinestheticsTuning@@QAEXXZ  00c38d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?HandleMessage@cUFOKinestheticsTuning_s00c3_a180@@QAEDHH@Z  00c3a180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetGalaxyWarpTime@cUFOKinestheticsTuning_s00c3_a180@@QAEMHMM@Z  00c3a1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetGalaxyWarpTime@cUFOKinestheticsTuning_s00c3_a180@@QAEMHHM@Z  00c3a1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _enableWeapon  00c3a220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Initialize@cSPGameDataUFO_s00c3_a180@@QAEDXZ  00c3a9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?vtableSlot40Wrapper@cSPGameDataUFO_s00c3_a180@@QAEDH@Z  00c3aa10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
