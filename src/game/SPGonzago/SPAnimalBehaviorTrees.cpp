@@ -11526,40 +11526,35 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
   LOUNGE_Node* result = 0;
   if (c) {
     cNearNoun_s00d8_1940* noun = c->Get();
-    if (noun->UnbrokenEggsInNest())
-      return FUN_00bc9b00()->Insert(0x4472a59, noun->mWorld_110,
-                                    (const char*)0x18eb45e, g_147c048);
+    if (noun->UnbrokenEggsInNest()) {
+      result = (LOUNGE_Node*)((VignetteList*)::GetOrderManager())->Insert(
+          (const char*)0x4472a59, noun->mWorld_110, 0x18eb45e, (int)g_147c048);
+    } else {
+      if (noun->mCount_10c > 0)
+        result = (LOUNGE_Node*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4472a59, FUN_00d7b290, c);
+      if (!result && !onlyGuard) {
+        result = (LOUNGE_Node*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x439e33e, FUN_00d7b290, c);
+        if (!result) {
+          Archetype* arch = ((SpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(
+              c->Get()->mField_88, c->Get()->mField_f0);
+          if (!arch)
+            arch = c->FUN_00c0c1a0();
 
-    if (noun->mCount_10c > 0) {
-      result = FUN_00bc9b00()->FindItem(0x4472a59, (bool (__cdecl*)(void*, void*))FUN_00d7b290, c);
-      if (result)
-        return result;
+          float groupSize;
+          if (arch)
+            groupSize = RandomRange(arch->mLo_394, arch->mHi_398);
+          else
+            groupSize = RandomRange(g_LoDefault, g_HiDefault);
+
+          u32 n = SseRoundToInt(groupSize);
+          n = MaxRef(n, 1u);
+          result = (LOUNGE_Node*)((VignetteList*)::GetOrderManager())->Insert(
+              (const char*)0x439e33e, n, 0x18eb45e, (int)g_147c040);
+        }
+      }
     }
-    if (!onlyGuard) {
-      result = FUN_00bc9b00()->FindItem(0x439e33e, (bool (__cdecl*)(void*, void*))FUN_00d7b290, c);
-      if (result)
-        return result;
-
-      Archetype* arch = ((SpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(
-          c->Get()->mField_88, c->Get()->mField_f0);
-      if (!arch)
-        arch = c->FUN_00c0c1a0();
-
-      float f;
-      if (arch)
-        f = RandomRange(arch->mLo_394, arch->mHi_398);
-      else
-        f = RandomRange(g_LoDefault, g_HiDefault);
-
-      u32 n = SseRoundToInt(f);
-      n = MaxRef(n, 1u);
-      return FUN_00bc9b00()->Insert(0x439e33e, n, (const char*)0x18eb45e,
-                                    g_147c040);
-    }
-    return result;
-  } else {
-    return result;
   }
+  return result;
 }
 
 // @ 0x00d821a0
