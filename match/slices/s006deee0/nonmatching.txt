@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006dfb00  183  eastl::quick_sort_impl<cClusterRect*,int,cRectAreaSort>; median/partition/recursion reproduced, value partition schedule differs

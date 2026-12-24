@@ -166,13 +166,13 @@ virtual void v12();
 virtual void v13();
 virtual void v14();
 virtual void v15();
-    virtual bool BindModel(uint32_t lo, uint32_t hi, int* outID, float size);  // 0x40 (slot 16)
+    virtual bool BindModel(unsigned long long resourceID, int* outID, float size);  // 0x40 (slot 16)
     virtual void ReleaseModel(int id);                                         // 0x44 (slot 17)
     virtual void SetVisible(int id, char visible);                             // 0x48 (slot 18)
     virtual void SetTransform(int id, const cTransform* xform);                // 0x4c (slot 19)
     virtual void SetColor(int id, const Vector3* colour, float alpha);         // 0x50 (slot 20)
     virtual void SetAnimParam(int id, int channel, float value);               // 0x54 (slot 21)
-    virtual void SetOverride(int id, uint32_t lo, uint32_t hi);                // 0x58 (slot 22)
+    virtual void SetOverride(int id, unsigned long long materialID);              // 0x58 (slot 22)
 virtual void v23();
 virtual void v24();
 virtual void v25();
@@ -261,14 +261,13 @@ void cModelEffect::Init(cEffectsWorld* world, int unused2, int unused3)
         if (old != 0)
             old->Release();
     }
-    cModelDescription* d = mDesc;
-    mModelColor = d->mColour;
-    mModelAlpha = d->mAlpha;
+    mModelColor = mDesc->mColour;
+    mModelAlpha = mDesc->mAlpha;
     if (mRenderer != 0) {
-        if (mRenderer->BindModel(d->mResourceIDLo, d->mResourceIDHi, &mModelID, d->mSize)) {
+        if (mRenderer->BindModel(mDesc->mResourceID, &mModelID, mDesc->mSize)) {
             mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
-            if (d->mMaterialID != 0xffffffffffffffffull)
-                mRenderer->SetOverride(mModelID, d->mMaterialIDLo, d->mMaterialIDHi);
+            if (mDesc->mMaterialID != 0xffffffffffffffffull)
+                mRenderer->SetOverride(mModelID, mDesc->mMaterialID);
         } else {
             cIRenderer* old = mRenderer;
             if (old != 0) {
@@ -317,13 +316,13 @@ bool cModelEffect::SetIntParams(int flag, int* args, int nargs)
         if (mRenderer != 0) {
             if (mModelID >= 0)
                 mRenderer->ReleaseModel(mModelID);
-            if (mRenderer->BindModel(mModelOverrideLo, mModelOverrideHi, &mModelID, mDesc->mSize)) {
+            if (mRenderer->BindModel(mModelOverride, &mModelID, mDesc->mSize)) {
                 mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
                 mRenderer->SetVisible(mModelID, mIsVisible);
                 mRenderer->SetTransform(mModelID, &mComponentXform);
                 unsigned long long matID = mDesc->mMaterialID;
                 if (matID != 0xffffffffffffffffull)
-                    mRenderer->SetOverride(mModelID, (uint32_t)matID, (uint32_t)(matID >> 32));
+                    mRenderer->SetOverride(mModelID, matID);
             } else {
                 mModelID = -1;
             }
@@ -353,13 +352,13 @@ bool cModelEffect::SetFloatParams(int param, float* args, int unused)
         if (mRenderer != 0) {
             if (mModelID >= 0)
                 mRenderer->ReleaseModel(mModelID);
-            if (mRenderer->BindModel(mDesc->mResourceIDLo, mDesc->mResourceIDHi, &mModelID, mDesc->mSize * args[0])) {
+            if (mRenderer->BindModel(mDesc->mResourceID, &mModelID, mDesc->mSize * args[0])) {
                 mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
                 mRenderer->SetVisible(mModelID, mIsVisible);
                 mRenderer->SetTransform(mModelID, &mComponentXform);
                 unsigned long long matID = mDesc->mMaterialID;
                 if (matID != 0xffffffffffffffffull)
-                    mRenderer->SetOverride(mModelID, (uint32_t)matID, (uint32_t)(matID >> 32));
+                    mRenderer->SetOverride(mModelID, matID);
             } else {
                 mModelID = -1;
                 return false;

@@ -16,7 +16,11 @@ extern "C" char g_14a1c08[];
 #include <stddef.h>
 extern "C" void* const kRefCountBaseVtbl[];
 extern unsigned long g_hkThreadMemoryTlsIndex;
+extern int vtbl_014a1fe0;             // vtable
 struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
+    void* m_vtable;            // +0x00
+    int m_members[10];         // +0x04
+    __forceinline ContinuousSim(int owner) { init(owner); m_vtable = &vtbl_014a1fe0; }
     ContinuousSim* init(int);  // 0x010f19b0
     void destroy();            // 0x010f1a10
 };
@@ -115,6 +119,8 @@ struct CritSec {                                       // hkCriticalSection, __t
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };
 struct hkMultithreadConfig {                           // defined in Havok/hkMultithreadConfig.cpp
+    int m_canCpuTakeSpuTasks;
+    unsigned char m_splitConstraintSolvingJob;
     hkMultithreadConfig();                             // 0x01082900
 };
 struct SimSub {
@@ -124,9 +130,78 @@ struct SimSub {
 void* FUN_010a65e0();                                  // 0x010a65e0 hkJobQueue dtor
 typedef void (__stdcall* InitCritFn)(void* cs, uint spin);
 inline void InitCrit(void* cs, uint spin) { ((InitCritFn)g_imp_InitCrit)(cs, spin); }
-struct hkMultiThreadedSimulation {
+extern "C" char g_14a1f9c[];                            // vtable of the entity-entity listener
+extern "C" char g_149dabc[];                            // vtable of the phantom listener
+extern "C" char g_149da84[];                            // vtable of the border listener
+
+// A broad phase listener: reference counted, with the object it reports to.
+struct hkSimulationListener {
+    void* m_vtable;                                    // +0x00
+    unsigned short m_memSizeAndFlags;                  // +0x04
+    unsigned short m_referenceCount;                   // +0x06
+    __forceinline hkSimulationListener(void* vtable, void* target) { m_referenceCount = 1; m_vtable = vtable; m_target = target; }
+    void* m_target;                                    // +0x08
+};
+
+struct hkSimulationPair { void* m_a; void* m_b; };     // 8 bytes, a pair queued by a listener
+
+struct hkSimulationPairArray {
+    hkSimulationPair* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    __forceinline hkSimulationPairArray() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
+};
+
+struct hkSimulationLock {
+    int m_section[8];
+    __forceinline hkSimulationLock(int spinCount) { InitCrit(this, spinCount); }
+};
+
+struct hkSimulationJobQueue {
+    int m_jobs[0x5c / 4];
+    int (*m_popJob)(int*, int*);                       // +0x5c
+    int (*m_finishJob)(int*, int*, int**);             // +0x60
+    int m_rest[7];
+    __forceinline hkSimulationJobQueue() { ((SimSub*)this)->FUN_010a5a90(); }
+};
+
+struct hkSimulationDispatcher {
+    hkSimulationListener* m_listeners[8][8];           // by the two broad phase types
+    __forceinline void setListener(hkSimulationListener& listener, int typeA, int typeB) { m_listeners[typeA][typeB] = &listener; }
+};
+
+struct hkSimulationWorld {
+    char m_pad00[0x68];
+    hkSimulationDispatcher* m_broadPhaseDispatcher;    // +0x68
+};
+
+int FUN_0109c3b0(int*, int*);                          // 0x0109c3b0
+int FUN_0109c4f0(int*, int*, int**);                   // 0x0109c4f0
+
+struct hkMultiThreadedSimulation : public ContinuousSim {
+    hkSimulationWorld* m_world;                        // +0x2c
+    hkSimulationListener m_entityEntityListener;       // +0x30
+    hkSimulationListener m_phantomListener;            // +0x3c
+    hkSimulationListener m_borderListener;             // +0x48
+    bool m_delayPairs;                                 // +0x54
+    hkSimulationPairArray m_addedPairs;                // +0x58
+    int m_pad64;
+    hkSimulationLock m_addedPairsLock;                 // +0x68
+    hkSimulationPairArray m_removedPairs;              // +0x88
+    int m_pad94;
+    hkSimulationLock m_removedPairsLock;               // +0x98
+    hkMultithreadConfig m_config;                      // +0xb8
+    int m_numActiveThreads;                            // +0xc0
+    int m_padc4[15];
+    hkSimulationJobQueue m_jobQueue;                   // +0x100
+    hkSimulationLock m_lock180;                        // +0x180
+    int m_pad1a0[8];
+    hkSimulationLock m_lock1c0;                        // +0x1c0
+    int m_pad1e0[8];
+    hkSimulationLock m_phantomLock;                    // +0x200
+
     int prepareMultithreadStep();
-    hkMultiThreadedSimulation* ctor(char* owner);      // 0x0109c940, __thiscall (ret 4)
+    hkMultiThreadedSimulation(hkSimulationWorld* world);   // 0x0109c940
     void dtor();                                       // 0x0109cab0
 };
 // ---- items of slice s0109c3b0 end
@@ -159,51 +234,29 @@ int hkMultiThreadedSimulation::prepareMultithreadStep()
 }
 
 // @ 0x0109c940
-hkMultiThreadedSimulation* hkMultiThreadedSimulation::ctor(char* owner)
+hkMultiThreadedSimulation::hkMultiThreadedSimulation(hkSimulationWorld* world)
+    : ContinuousSim(0),
+      m_entityEntityListener(g_14a1f9c, 0), m_phantomListener(g_149dabc, 0), m_borderListener(g_149da84, 0),
+      m_addedPairsLock(4000), m_removedPairsLock(4000),
+      m_lock180(4000), m_lock1c0(100000), m_phantomLock(4000)
 {
-    char* s = (char*)this;
-    ((ContinuousSim*)this)->init(0);
-    *(int*)(s) = (int)&vtbl_014a1fe0;
-    *(int*)(s + 0x38) = 0;
-    *(int*)(s + 0x30) = 0x14a1f9c;
-    *(unsigned short*)(s + 0x36) = 1;
-    *(int*)(s + 0x44) = 0;
-    *(unsigned short*)(s + 0x42) = 1;
-    *(int*)(s + 0x3c) = 0x149dabc;
-    *(unsigned short*)(s + 0x4e) = 1;
-    *(int*)(s + 0x50) = 0;
-    *(int*)(s + 0x48) = 0x149da84;
-    *(int*)(s + 0x58) = 0;
-    *(int*)(s + 0x5c) = 0;
-    *(int*)(s + 0x60) = 0x80000000;
-    InitCrit(s + 0x68, 4000);
-    *(int*)(s + 0x88) = 0;
-    *(int*)(s + 0x8c) = 0;
-    *(int*)(s + 0x90) = 0x80000000;
-    InitCrit(s + 0x98, 4000);
-    new ((void*)(s + 0xb8)) hkMultithreadConfig();
-    ((SimSub*)(s + 0x100))->FUN_010a5a90();
-    InitCrit(s + 0x180, 4000);
-    InitCrit(s + 0x1c0, 100000);
-    InitCrit(s + 0x200, 4000);
-    *(int*)(s + 0x2c) = (int)owner;
-    *(int*)(s + 0xc0) = 0;
-    *(char*)(s + 0x54) = 0;
-    *(int*)(s + 0x38) = (int)s;
-    *(int*)(s + 0x44) = (int)(s + 0x200);
-    *(int*)(*(char**)(owner + 0x68) + 0x24) = (int)(s + 0x30);
-    *(int*)(*(char**)(owner + 0x68) + 0x44) = (int)(s + 0x3c);
-    *(int*)(*(char**)(owner + 0x68) + 0x28) = (int)(s + 0x3c);
-    *(int*)(*(char**)(owner + 0x68) + 0x48) = (int)(s + 0x3c);
-    *(int*)(s + 0x50) = (int)(s + 0x200);
-    *(int*)(*(char**)(owner + 0x68) + 0x2c) = (int)(s + 0x48);
-    *(int*)(*(char**)(owner + 0x68) + 0x64) = (int)(s + 0x48);
-    *(int*)(*(char**)(owner + 0x68) + 0x4c) = (int)(s + 0x48);
-    *(int*)(*(char**)(owner + 0x68) + 0x68) = (int)(s + 0x48);
-    *(int*)(*(char**)(owner + 0x68) + 0x6c) = (int)(s + 0x48);
-    *(int*)(s + 0x15c) = 0x109c3b0;
-    *(int*)(s + 0x160) = 0x109c4f0;
-    return this;
+    m_world = world;
+    m_numActiveThreads = 0;
+    m_delayPairs = false;
+    m_entityEntityListener.m_target = this;
+    m_phantomListener.m_target = &m_phantomLock;
+    world->m_broadPhaseDispatcher->setListener(m_entityEntityListener, 1, 1);
+    world->m_broadPhaseDispatcher->setListener(m_phantomListener, 2, 1);
+    world->m_broadPhaseDispatcher->setListener(m_phantomListener, 1, 2);
+    world->m_broadPhaseDispatcher->setListener(m_phantomListener, 2, 2);
+    m_borderListener.m_target = &m_phantomLock;
+    world->m_broadPhaseDispatcher->setListener(m_borderListener, 1, 3);
+    world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 1);
+    world->m_broadPhaseDispatcher->setListener(m_borderListener, 2, 3);
+    world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 2);
+    world->m_broadPhaseDispatcher->setListener(m_borderListener, 3, 3);
+    m_jobQueue.m_popJob = FUN_0109c3b0;
+    m_jobQueue.m_finishJob = FUN_0109c4f0;
 }
 
 // @ 0x0109cab0

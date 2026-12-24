@@ -746,7 +746,9 @@ struct cGameNounManager {
 };
 struct RawVec {
     cNoun** begin; cNoun** end; cNoun** cap;
-    void __thiscall DoInsertValue(cNoun** pos, cNoun** v);   // 0x00b96600
+    int mAllocator[2];               // allocator state, not initialised by the inlined constructor
+    RawVec() : begin(0), end(0), cap(0) {}
+    __declspec(noalias) void __thiscall DoInsertValue(cNoun** pos, cNoun** v);   // 0x00b96600
     ~RawVec() { if (begin && ((int*)begin)[-1]) operator delete[](begin); }
 };
 struct cPropertyList_s00dd_85c0 : SP::cPropertyList {};
@@ -1319,13 +1321,17 @@ struct ListNode_s00b2_0fb0 {
   void* mField04;                                         // +0x04
   void* mField08;                                         // +0x08
 };
+// eastl::rbtree node and tree as far as swap() needs them.
+struct TreeNode_s00b21da0 {
+  TreeNode_s00b21da0* mpNodeRight;                         // +0x00
+  TreeNode_s00b21da0* mpNodeLeft;                          // +0x04
+  TreeNode_s00b21da0* mpNodeParent;                        // +0x08
+  int                 mColor;                              // +0x0c
+};
 struct ListSeg {
   uint8_t mUnused00[4];
-  void*   mField04;                                       // +0x04  anchor.next
-  void*   mField08;                                       // +0x08  anchor.prev
-  void*   mField0c;                                       // +0x0c  last element
-  uint8_t mUnused10[4];
-  void*   mField14;                                       // +0x14
+  TreeNode_s00b21da0 mAnchor;                             // +0x04
+  uint32_t mnSize;                                        // +0x14
   void    FUN_00b21da0(ListSeg* other);
 };
 // ---- items of slice s00b20fb0 end
@@ -3743,42 +3749,39 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
 }
 }  // namespace port_00b215a0
 
+template <class T> static inline void SwapValues_s00b21da0(T& a, T& b)
+{
+  T const value = a;
+  a = b;
+  b = value;
+}
+
 // @ 0x00b21da0
 void ListSeg::FUN_00b21da0(ListSeg* other)
 {
-  void* t = mField14;
-  mField14 = other->mField14;
-  other->mField14 = t;
-  if (mField0c != 0) {
-    if (other->mField0c != 0) {
-      void* a = mField04; mField04 = other->mField04; other->mField04 = a;
-      void* b = mField08; mField08 = other->mField08; other->mField08 = b;
-      void* c = mField0c; mField0c = other->mField0c; other->mField0c = c;
-      ((ListNode_s00b2_0fb0*)mField0c)->mField08 = &mField04;
-      ((ListNode_s00b2_0fb0*)other->mField0c)->mField08 = &other->mField04;
-      return;
-    }
-    if (mField0c != 0) {
-      other->mField04 = mField04;
-      other->mField08 = mField08;
-      void* c = mField0c;
-      other->mField0c = c;
-      ((ListNode_s00b2_0fb0*)c)->mField08 = &other->mField04;
-      mField0c = 0;
-      mField04 = &mField04;
-      mField08 = &mField04;
-      return;
-    }
-  }
-  if (other->mField0c != 0) {
-    mField04 = other->mField04;
-    mField08 = other->mField08;
-    void* c = other->mField0c;
-    mField0c = c;
-    ((ListNode_s00b2_0fb0*)c)->mField08 = &mField04;
-    other->mField04 = &other->mField04;
-    other->mField0c = 0;
-    other->mField08 = &other->mField04;
+  SwapValues_s00b21da0(mnSize, other->mnSize);
+  if (mAnchor.mpNodeParent && other->mAnchor.mpNodeParent) {
+    SwapValues_s00b21da0(mAnchor.mpNodeRight, other->mAnchor.mpNodeRight);
+    SwapValues_s00b21da0(mAnchor.mpNodeLeft, other->mAnchor.mpNodeLeft);
+    SwapValues_s00b21da0(mAnchor.mpNodeParent, other->mAnchor.mpNodeParent);
+    mAnchor.mpNodeParent->mpNodeParent = &mAnchor;
+    other->mAnchor.mpNodeParent->mpNodeParent = &other->mAnchor;
+  } else if (mAnchor.mpNodeParent) {
+    other->mAnchor.mpNodeRight = mAnchor.mpNodeRight;
+    other->mAnchor.mpNodeLeft = mAnchor.mpNodeLeft;
+    other->mAnchor.mpNodeParent = mAnchor.mpNodeParent;
+    other->mAnchor.mpNodeParent->mpNodeParent = &other->mAnchor;
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+  } else if (other->mAnchor.mpNodeParent) {
+    mAnchor.mpNodeRight = other->mAnchor.mpNodeRight;
+    mAnchor.mpNodeLeft = other->mAnchor.mpNodeLeft;
+    mAnchor.mpNodeParent = other->mAnchor.mpNodeParent;
+    mAnchor.mpNodeParent->mpNodeParent = &mAnchor;
+    other->mAnchor.mpNodeRight = &other->mAnchor;
+    other->mAnchor.mpNodeLeft = &other->mAnchor;
+    other->mAnchor.mpNodeParent = 0;
   }
 }
 
@@ -3998,32 +4001,49 @@ void SP::cGameNounManager::RemoveNoun(SP::cGameData* n)
     DirtyGameDataVectorMap(n);
 }
 
+// The static work list of the two functions below: counted noun references, emptied after use.
+struct cFoundNouns_s00b2_2650 : cNounRefVector_s00b2_25d0 {
+    typedef EA::AutoRefCount<SP::cGameData> tNounRef;
+    cFoundNouns_s00b2_2650() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~cFoundNouns_s00b2_2650();   // 0x00ae6970
+    static void Destroy(tNounRef* first, tNounRef* last) { for (; first < last; ++first) first->~tNounRef(); }
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(tNounRef* first, tNounRef* last)
+    {
+        tNounRef* const position = do_copy_006782c0(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+};
+
 // @ 0x00b22650
 void __thiscall cGameNounManager::RemoveNounsOfType(int type)
 {
-    static StaticNounVec found;
+    static cFoundNouns_s00b2_2650 found;
     for (cNoun* it = cNoun::FromNode(mNouns.next); it != cNoun::FromNode(&mNouns); it = cNoun::FromNode(it->node.next)) {
         if (it->GetType() == type) {
-            ARC<cNoun> a(it);
-            found.push_back(a);
+            EA::AutoRefCount<SP::cGameData> noun((SP::cGameData*)it);
+            found.push_back(noun);
         }
     }
-    for (uint i = 0; i < (uint)(found.end - found.begin); i++) RemoveNoun(found.begin[i]);
-    found.erase(found.begin, found.end);
+    for (uint i = 0; i < (uint)(found.mpEnd - found.mpBegin); i++)
+        RemoveNoun((cNoun*)found.mpBegin[i].mpObject);
+    found.clear();
 }
 
 // @ 0x00b227c0
 void __thiscall cGameNounManager::RemoveNounsWithInterface(unsigned id)
 {
-    static StaticNounVec found;
+    static cFoundNouns_s00b2_2650 found;
     for (cNoun* it = cNoun::FromNode(mNouns.next); it != cNoun::FromNode(&mNouns); it = cNoun::FromNode(it->node.next)) {
         if (it->Cast(id)) {
-            ARC<cNoun> a(it);
-            found.push_back(a);
+            EA::AutoRefCount<SP::cGameData> noun((SP::cGameData*)it);
+            found.push_back(noun);
         }
     }
-    for (uint i = 0; i < (uint)(found.end - found.begin); i++) RemoveNoun(found.begin[i]);
-    found.erase(found.begin, found.end);
+    for (uint i = 0; i < (uint)(found.mpEnd - found.mpBegin); i++)
+        RemoveNoun((cNoun*)found.mpBegin[i].mpObject);
+    found.clear();
 }
 
 // @ 0x00b22930
@@ -4116,7 +4136,7 @@ void __thiscall cGameNounManager::Cleanup()
     mapA.Fn(&mapB);
     cNoun* it = cNoun::FromNode(mNouns.next);
     cNoun* last = cNoun::FromNode(&mNouns);
-    RawVec v = { 0, 0, 0 };
+    RawVec v;
     for (; it != last; it = cNoun::FromNode(it->node.next)) {
         if (it && it->Cast(0xce9f6639)) {
             cNoun* tmp = it;

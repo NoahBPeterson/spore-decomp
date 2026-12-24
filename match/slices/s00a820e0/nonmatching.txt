@@ -23,7 +23,6 @@
 00a825c0  311  cVisualEffect::PrerollEffect: complete; the original uses x87 sqrtf and a tighter
                frame.  Equiv FAIL 5/182 valid inputs: xmm2 is written by our build and not by
                the original (an LTCG caller may keep a live value there); no data mismatch.
-00a82700  235  cVisualEffect::Start: complete; the local message struct is built with a smaller
                frame than the original's 0x28 and the server call is scheduled differently.
                Equiv PASS (290 valid inputs, 76.3% coverage).
                uploader call (aliasing) and uses a larger frame.  Equiv WEAK (198 valid, 49.1%).

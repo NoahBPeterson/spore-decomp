@@ -1,6 +1,3 @@
 # complete (behaviorally equivalent) but not byte-exact: <va> <diff-bytes> <reason>
 00b222a0  170  complete; codegen differs (see source)
-00b22650  236  complete; codegen differs (see source)
-00b227c0  233  complete; codegen differs (see source)
 00b22960  546  complete; codegen differs (see source)
-00b22bc0  200  complete; codegen differs (see source)

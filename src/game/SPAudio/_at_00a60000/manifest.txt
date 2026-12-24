@@ -36,3 +36,6 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?insert@RefVec_s00a6_91c0@@QAEXPAPAURefObject_s00a6_91c0@@I0@Z  00a6a120  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?InsertAt@ListOwner0c@@QAEHHPAURefObject@@@Z  00a6ad00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?InsertAt@ListOwner20@@QAEHHPAURefObject@@@Z  00a6ad80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?table_free@Eapd@@YAXPAUTX@1@@Z  00a61e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?DispatchLookup@Ctx@@QAEHIPAIH@Z  00a691c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??0EffectDb_s00a6_b650@@QAE@XZ  00a6b8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

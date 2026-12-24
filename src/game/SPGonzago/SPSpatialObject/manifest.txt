@@ -8,3 +8,6 @@
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?LocalToWorldTransform@SpatialObjS_s00b308f0@@QAEXPAUTransform@@@Z  00c897e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?func78h@SpatialObjS_s00b308f0@@QAEXPAUcSPVector3_s00c8_8e30@@@Z  00c89020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObject.cpp  ?GetCommunityName@SpatialObjS_s00b308f0@@QAEXPAUcSPVector3_s00c8_8e30@@@Z  00c890c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?SetEffectScale@Spatial@@QAEXHM@Z  00c8a020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?SetEffectUsesScale@Spatial@@QAEXH_N@Z  00c8a110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObject.cpp  ?GetWorldExtents@cSpatialObject@SP@@UBE?AUcSPBoundingBox@@XZ  00c8a4a0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include

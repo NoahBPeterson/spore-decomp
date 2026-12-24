@@ -3667,41 +3667,86 @@ char FUN_00dc57a0(Obj_s57a0* self, void* a1, void* a2, void* a3, void* a4,
     return 1;
 }
 
+namespace approach_fire {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Target {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const Vector3& GetFirePosition();
+};
+struct Weapon { float GetRange() const; };          // 0x00bfc400
+struct Vehicle {
+    char   pad000[0x508];
+    Weapon mWeapon;                  // +0x508
+    Target* GetTarget() const;                                    // 0x00c9fee0
+    void AimAt(const Vector3& position, float range, float minRange);   // 0x00ca97a0
+    void MoveTo(Vector3 position, float range, float minRange);   // 0x00c9fb40
+};
+void __cdecl AdjustRanges(float* pRange, float* pMinRange, Vehicle* pVehicle, Target* pTarget);  // 0x00dc4ed0
+}
 // @ 0x00dc59d0
-int ComputeAndApply(Self* self, uint32 a2, uint32 a3, uint32 a4, uint32 a5, float* out)
+char ComputeAndApply(Self* self, uint32 a2, uint32 a3, uint32 a4, uint32 a5, float* out)
 {
-    if (out) {
+    using namespace approach_fire;
+    Vehicle* const pVehicle = (Vehicle*)self;
+    if (out)
         *out = 0.0f;
-    }
-    Obj_s00dc_57a0* obj = self->GetObj();
-    if (!obj) {
+    Target* const pTarget = pVehicle->GetTarget();
+    if (!pTarget)
         return 0;
-    }
-    float f8 = 8.0f;
-    float f1 = self->mSub.Get() * 0.75f;
-    float fLo = self->mSub.Get() - 1.0f;
-    Helper(&f8, &f1, self, obj);
-    void** vt = *(void***)obj;
-    Vec3f* p1 = ((Vfn2)vt[11])(obj, f8, f1);
-    self->Take(p1);
-    vt = *(void***)obj;
-    Vec3f* p2 = ((Vfn2)vt[11])(obj, f8, fLo);
-    self->Apply(*p2);
+    float range = 8.0f;
+    float minRange = pVehicle->mWeapon.GetRange() * 0.75f;
+    const float stopRange = pVehicle->mWeapon.GetRange() - 1.0f;
+    AdjustRanges(&range, &minRange, pVehicle, pTarget);
+    pVehicle->AimAt(pTarget->GetFirePosition(), range, minRange);
+    pVehicle->MoveTo(pTarget->GetFirePosition(), range, stopRange);
     return 1;
 }
 
+namespace order_fire {
+struct Vector3 { float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {} };
+struct Target {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const Vector3& GetFirePosition();
+};
+struct Current {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsBusy();
+};
+struct Weapon { float GetRange() const; };          // 0x00bfc400
+struct Vehicle {
+    char   pad000[0x508];
+    Weapon mWeapon;                  // +0x508
+    Current* GetCurrentOrder() const;   // 0x00c9fff0
+    Target*  GetTarget() const;         // 0x00c9fee0
+    void MoveTo(Vector3 position, float range, float minRange);   // 0x00c9fb40
+};
+void __cdecl AdjustRanges(float* pRange, float* pMinRange, Vehicle* pVehicle, Target* pTarget);  // 0x00dc4ed0
+}
 // @ 0x00dc5aa0
 char FUN_00dc5aa0(Obj_s57a0* self)
 {
-    Obj_s57a0* o = self->C9fff0();
-    if (o != 0 && !((VfnC_s57a0)o->mpVtbl->mSlots[kVt2C_s57a0])(o)) {
-        Obj_s57a0* t = self->C9fee0();
-        if (t != 0) {
-            float a = DAT_0147c36c;
-            float b = self->mSub508.Cbfc400() - DAT_01485720;
-            FUN_00dc4ed0(&a, &b, self, t);
-            Vec3f_s57a0* p = (Vec3f_s57a0*)((VfnP_s57a0)t->mpVtbl->mSlots[kVt2C_s57a0])(t);
-            self->Apply(*p, a, b);
+    using namespace order_fire;
+    Vehicle* const pVehicle = (Vehicle*)self;
+    Current* pOrder = pVehicle->GetCurrentOrder();
+    if (pOrder && !pOrder->IsBusy()) {
+        Target* pTarget = pVehicle->GetTarget();
+        if (pTarget) {
+            float a = 8.0f;
+            float b = pVehicle->mWeapon.GetRange() - 1.0f;
+            AdjustRanges(&a, &b, pVehicle, pTarget);
+            pVehicle->MoveTo(pTarget->GetFirePosition(), a, b);
             return 1;
         }
     }
@@ -8374,53 +8419,78 @@ bool FUN_00dce8c0(cBehavior_s00dce8c0* pBehavior, int a2, int a3, int a4, int a5
     return true;
 }
 
+namespace target_update {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Castable {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual void* AsType(unsigned id);
+};
+struct TargetInfo {
+    Castable* mpObject;
+    char      pad04[0x10];
+    unsigned  mField14;
+};
+struct TargetRecord {
+    void Assign(const TargetInfo& info);            // 0x00ca0940
+};
+struct PathManager { unsigned GetTime() const; };    // 0x00ac15e0
+PathManager* GetPathManager();                       // 0x00b3d290
+template <class T> struct Vector {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    int mAllocator[2];
+    void insert(T* position, unsigned n, const T& value);   // 0x00dc8d10
+    void erase(T* first, T* last);                          // 0x00ae6e70
+    void resize(unsigned n)
+    {
+        if (n > (unsigned)(mpEnd - mpBegin)) {
+            T value = 0;
+            insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+        } else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+struct RefPtr {
+    RefObject* mpObject;
+    RefPtr& operator=(RefObject* pObject)
+    {
+        if (pObject != mpObject) {
+            RefObject* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct Order {
+    char             pad00[0x64];
+    TargetRecord     mTarget;           // +0x64
+    char             pad65[0x90 - 0x65];
+    unsigned         mStartTime;        // +0x90
+    RefPtr           mpTargetObject;    // +0x94
+    unsigned         mField98;          // +0x98
+    Vector<void*>    mFirst;            // +0x9c
+    Vector<void*>    mSecond;           // +0xb0
+    void SetTarget(const TargetInfo& target);
+};
+}
 // @ 0x00dce970
-void TObj::FUN_00dce970(void* param_2)
+void target_update::Order::SetTarget(const TargetInfo& target)
 {
-    char* d = (char*)this;
-    char* s = (char*)param_2;
-    ((RefOps*)(d + 0x64))->AssignA((RefOps*)((RefOps*)param_2));
-    cMgr5* t = (cMgr5*)SP::GamePathManager();
-    *(uint32_t*)(d + 0x90) = t->Get();
-    void* src = *(void**)(s + 0);
-    void* nv;
-    if (src != 0) {
-        nv = ((void* (__thiscall*)(void*, uint32_t))VF(src, 0xc))(src, 0xee9b2232);
-    } else {
-        nv = 0;
-    }
-    void* ov = *(void**)(d + 0x94);
-    if (nv != ov) {
-        if (nv != 0) {
-            ((void (__thiscall*)(void*))(*(void***)nv)[0])(nv);
-        }
-        *(void**)(d + 0x94) = nv;
-        if (ov != 0) {
-            ((void (__thiscall*)(void*))(*(void***)ov)[1])(ov);
-        }
-    }
-    *(uint32_t*)(d + 0x98) = *(uint32_t*)(s + 0x14);
-    ((RefOps*)(d + 0x64))->AssignA((RefOps*)((RefOps*)param_2));
-    void** v1 = (void**)(d + 0x9c);
-    uint32_t end1 = (uint32_t)v1[1];
-    void* begin1 = v1[0];
-    int n1 = (int)(end1 - (uint32_t)begin1) >> 2;
-    if ((uint32_t)n1 < 3u) {
-        void* z = 0;
-        FUN_00dc8d10((void*)end1, 3 - n1, &z);
-    } else {
-        FUN_00ae6e70((void*)((char*)begin1 + 0xc), (void*)end1);
-    }
-    void** v2 = (void**)(d + 0xb0);
-    uint32_t end2 = (uint32_t)v2[1];
-    void* begin2 = v2[0];
-    int n2 = (int)(end2 - (uint32_t)begin2) >> 2;
-    if ((uint32_t)n2 < 3u) {
-        void* z = 0;
-        FUN_00dc8d10((void*)end2, 3 - n2, &z);
-    } else {
-        FUN_00ae6e70((void*)((char*)begin2 + 0xc), (void*)end2);
-    }
+    mTarget.Assign(target);
+    mStartTime = GetPathManager()->GetTime();
+    mpTargetObject = target.mpObject ? (RefObject*)target.mpObject->AsType(0xee9b2232) : 0;
+    mField98 = target.mField14;
+    mTarget.Assign(target);
+    mFirst.resize(3);
+    mSecond.resize(3);
 }
 
 // @ 0x00dcea90
@@ -9135,27 +9205,116 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
 }
 }  // namespace SP
 
+namespace convert_city {
+template <class T> struct Vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    void erase(T* first, T* last);
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Vehicle;
+struct Formation;
+struct Vehicle { virtual void AddRef(); virtual void Release(); };
+struct IdNode { IdNode* mpNext; IdNode* mpPrev; };
+struct IdTree {
+    void DoNukeSubtree(void* pNode);                 // 0x00eb6280
+};
+struct InvitedList : IdTree {
+    int     mCompare;
+    IdNode  mAnchor;          // +0x04
+    void*   mpRoot;           // +0x0c
+    char    mColor;           // +0x10
+    int     mnSize;           // +0x14
+    void reset()
+    {
+        mAnchor.mpNext = &mAnchor;
+        mAnchor.mpPrev = &mAnchor;
+        mpRoot = 0;
+        mColor = 0;
+        mnSize = 0;
+    }
+    void clear()
+    {
+        DoNukeSubtree(mpRoot);
+        reset();
+    }
+};
+struct FormationVector {
+    Formation* mpBegin;
+    Formation* mpEnd;
+    void erase(Formation* first, Formation* last);     // 0x00dcf110
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct CulturalTarget {
+    virtual void v00(); virtual void Release(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();
+    void RemoveID(unsigned id);                        // 0x00be3230
+};
+struct VehiclePtrVector {
+    Vehicle** mpBegin;
+    Vehicle** mpEnd;
+    void erase(Vehicle** first, Vehicle** last);       // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
+};
+template <class T> struct Ref {
+    T* mpObject;
+    void reset()
+    {
+        T* const pTemp = mpObject;
+        if (pTemp) {
+            mpObject = 0;
+            pTemp->Release();
+        }
+    }
+    Ref& operator=(T* pObject)
+    {
+        T* const pTemp = mpObject;
+        mpObject = pObject;
+        if (pTemp)
+            pTemp->Release();
+        return *this;
+    }
+};
+struct ConvertCityOrder {
+    char              pad00[0x34];
+    InvitedList       mInvited;           // +0x34
+    char              pad4c[0x50 - 0x4c];
+    VehiclePtrVector  mVehicles;          // +0x50
+    char              pad58[0x78 - 0x58];
+    unsigned          mGroupMoveId;       // +0x78
+    FormationVector   mFormations;        // +0x7c
+    char              pad84[0x94 - 0x84];
+    Ref<CulturalTarget> mpCulturalTarget; // +0x94
+    unsigned          mAttackerId;        // +0x98
+    void*             mpHologram;         // +0x9c
+    Ref<Vehicle>      mpHoloVehicle;      // +0xa0
+    void ClearHologramEffects();          // 0x00dc6530
+    __forceinline void ClearBaseMembers()
+    {
+        mVehicles.clear();
+        mInvited.clear();
+        mFormations.clear();
+    }
+    void Shutdown();
+};
+}
 // @ 0x00dd0180
-namespace SP {
-cCulturalConvertCityOrder_s00dc_f2e0::~cCulturalConvertCityOrder_s00dc_f2e0()
+void convert_city::ConvertCityOrder::Shutdown()
 {
     ClearBaseMembers();
-    if (mpCulturalTarget) {
-        if (!mpCulturalTarget->IsDestroyed())
-            ((cAgentAction*)mpCulturalTarget)->RemoveID(mGroupMoveId);
+    CulturalTarget* const pTarget = mpCulturalTarget.mpObject;
+    if (pTarget) {
+        if (!pTarget->IsDestroyed())
+            mpCulturalTarget.mpObject->RemoveID(mGroupMoveId);
     }
-    if (mpCulturalTarget) {
-        cCulturalTarget_s00dc_f2e0* pOldTarget = mpCulturalTarget;
-        *(cCulturalTarget_s00dc_f2e0* volatile*)&mpCulturalTarget = 0;
-        pOldTarget->Release();
-    }
+    mpCulturalTarget.reset();
     ClearHologramEffects();
-    cVehicle_s00dc_f2e0* pOldHolo = mpHoloVehicle;
-    *(cVehicle_s00dc_f2e0* volatile*)&mpHoloVehicle = 0;
-    if (pOldHolo)
-        pOldHolo->Release();
+    mpHoloVehicle = 0;
 }
-}  // namespace SP
 
 // @ 0x00dd0230
 bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle, uint32_t, uint32_t, uint32_t, uint32_t, cMilitaryAttackCityOrder** ppOrder)

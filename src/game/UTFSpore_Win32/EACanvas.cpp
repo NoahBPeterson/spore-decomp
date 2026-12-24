@@ -406,7 +406,7 @@ virtual void v38();
     void FUN_00848ed0(int, int, int, int, int);  // 0x00848ed0 (AppCanvas::FUN_00848ed0)
 };
 int  __cdecl FUN_00847f60(void* hmon, HDC hdc, RECT* rc, void* data);
-int  __cdecl FUN_00847f90(unsigned char flags);
+int  __cdecl FUN_00847f90(unsigned flags);
 struct KeyPayload {
     unsigned mKind;        // +0x00
     unsigned mZero;        // +0x04
@@ -693,7 +693,7 @@ int __stdcall FUN_00847f60(int a, HDC hdc, RECT* rc, int* p)
 }
 
 // @ 0x00847f90
-int __cdecl FUN_00847f90(unsigned char flags)
+int __cdecl FUN_00847f90(unsigned flags)
 {
     int r = 0;
     if (flags & 4)
@@ -953,7 +953,7 @@ void Canvas_s0084_8210::OnMouseMove(HWND hwnd, int x, int y, unsigned flags)
     data.m10.i = y;
     data.m14 = x - mnLastMouseX;
     data.m18 = y - mnLastMouseY;
-    data.m1c.b = (unsigned char)FUN_00847f90((unsigned char)flags);
+    data.m1c.b = (unsigned char)FUN_00847f90(flags);
     mnLastMouseX = x;
     mnLastMouseY = y;
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
@@ -989,10 +989,8 @@ void Canvas_s0084_8210::OnMouseWheel(HWND hwnd, unsigned wParam, int lParam)
     int lines = (int)(short)(wParam >> 16);
     unsigned delta = 1;
     SystemParametersInfoA(0x68, 0, &delta, 0);
-    float f = (float)delta;
-    if ((int)delta < 0)
-        f += 4294967296.0f;
-    float wheel = (f * (float)lines) * 0.008333334f;
+    const float amount = (float)lines;
+    float wheel = amount * (float)delta * 0.008333334f;
     MousePayload data;
     data.mKind = 2;
     data.mSub = 6;
@@ -1001,7 +999,7 @@ void Canvas_s0084_8210::OnMouseWheel(HWND hwnd, unsigned wParam, int lParam)
     data.m10.f = wheel;
     data.m14 = pt.x;
     data.m18 = pt.y;
-    data.m1c.b = (unsigned char)FUN_00847f90((unsigned char)(wParam & 0xffff));
+    data.m1c.b = (unsigned char)FUN_00847f90((unsigned short)wParam);
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
     ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
@@ -1018,7 +1016,7 @@ void Canvas_s0084_8210::OnMouseButtonChange(int code, unsigned char button, unsi
     data.m10.b = button;
     data.m14 = x;
     data.m18 = y;
-    data.m1c.b = (unsigned char)FUN_00847f90((unsigned char)flags);
+    data.m1c.b = (unsigned char)FUN_00847f90(flags);
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
     ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));

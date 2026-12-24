@@ -1413,7 +1413,7 @@ static NOINLINE float Brush_f8630(Brush_s00fe_8630* self, const float* addend)
 }
 
 // @ 0x00fe86d0
-static NOINLINE float* Brush_f86d0(Brush_s00fe_8630* self, float angle, float* out)
+static NOINLINE cSPVector3 Brush_f86d0(Brush_s00fe_8630* self, float angle)
 {
     float ca = cosf(angle);
     float t = sqrtf((1.0f - self->f3c) /
@@ -1424,39 +1424,22 @@ static NOINLINE float* Brush_f86d0(Brush_s00fe_8630* self, float angle, float* o
     struct V3 { float x, y, z; };
     V3 p = { self->f44 * a, self->f48 * a, self->f4c * a };
     V3 q = { self->f50 * b, self->f54 * b, self->f58 * b };
-    V3 r = { q.x + p.x - self->f5c, q.y + p.y - self->f60, q.z + p.z - self->f64 };
-    out[0] = r.x;
-    out[1] = r.y;
-    out[2] = r.z;
-    return out;
+    return cSPVector3(q.x + p.x - self->f5c, q.y + p.y - self->f60, q.z + p.z - self->f64);
 }
 
+inline VectorBase operator+(const VectorBase& a, const VectorBase& b) { VectorBase r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline VectorBase operator-(const VectorBase& a, const VectorBase& b) { VectorBase r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 // @ 0x00fe8780
-float* Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8630* self, float angle)
+cSPVector3 Brush_f8780(const cSPVector3& position, const cSPVector3& center, Brush_s00fe_8630* self, float angle)
 {
-    if (self->b00 != 0) {
-        out[0] = src[0];
-        out[1] = src[1];
-        out[2] = src[2];
-        return out;
+    if (self->b00 != 0)
+        return position;
+    const cSPVector3 offset = position - center;
+    float t = Brush_f8630(self, &offset.x);
+    if (f8380(&t, (const Brush*)self, t, angle)) {
+        return Brush_f86d0(self, t) + center;
     }
-    float diff[3];
-    diff[0] = src[0] - add[0];
-    diff[1] = src[1] - add[1];
-    diff[2] = src[2] - add[2];
-    float t = Brush_f8630(self, diff);
-    if (f8380(&t, (const Brush*)self, angle, 0)) {
-        float tmp[3];
-        Brush_f86d0(self, t, tmp);
-        out[0] = tmp[0] + add[0];
-        out[1] = tmp[1] + add[1];
-        out[2] = tmp[2] + add[2];
-        return out;
-    }
-    out[0] = src[0];
-    out[1] = src[1];
-    out[2] = src[2];
-    return out;
+    return position;
 }
 
 // @ 0x00fe8880
@@ -1470,32 +1453,17 @@ char Brush_s00fe_8630::ReadBrush(void* stream)
     return ok;
 }
 
+extern const cSPVector3 g_16dab58;   // 0x016dab58
+
 // @ 0x00fe88d0
 void Brush_f88d0(Brush_s00fe_8630* self, SpVectorV3* out, int count)
 {
     out->resize(count);
     float step = self->f20 / (float)count;
-    u32 v[3];
-    v[0] = *(u32*)&self->f14;
-    v[1] = *(u32*)&self->f18;
-    v[2] = *(u32*)&self->f1c;
-    if (count > 0) {
-        int off = 0;
-        int remaining = count;
-        do {
-            u32* dst = (u32*)(out->mpBegin + off);
-            dst[0] = v[0];
-            dst[1] = v[1];
-            dst[2] = v[2];
-            u32 scratch[3];
-            u32* r = (u32*)Brush_f8780((float*)scratch, (const float*)v,
-                                       (const float*)0x016dab58, self, step);
-            v[0] = r[0];
-            v[1] = r[1];
-            v[2] = r[2];
-            off += 0xc;
-            remaining--;
-        } while (remaining != 0);
+    cSPVector3 position(((const Brush*)self)->mAxis);
+    for (int i = 0; i < count; ++i) {
+        ((cSPVector3*)out->mpBegin)[i] = position;
+        position = Brush_f8780(position, g_16dab58, self, step);
     }
 }
 

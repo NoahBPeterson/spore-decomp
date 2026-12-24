@@ -84,6 +84,22 @@ const T& Median3(const T& a, const T& b, const T& c, const Compare& compare) {
     }
 }
 
+template <typename T, typename Compare>
+const T& MedianOf(const T& a, const T& b, const T& c, const Compare& compare) {
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        if (compare(a, c))
+            return c;
+        return a;
+    }
+    if (compare(a, c))
+        return a;
+    if (compare(b, c))
+        return c;
+    return b;
+}
+
 struct SortKeyObj { uint mPad; uint mKey; };
 struct SortKeyGreater {
     bool operator()(const SortKeyObj* a, const SortKeyObj* b) const { return a->mKey > b->mKey; }
@@ -277,6 +293,13 @@ static inline float BakeSqrtSS(float x)
     return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x)));
 }
 
+struct SpanVector {
+    int* mpBegin;
+    int* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    int& operator[](int n) { return mpBegin[n]; }
+};
+
 struct ImagePacker
 {
     char pad[0x25c];
@@ -409,46 +432,45 @@ bool ImagePacker::BestFit(Cluster* cluster)
 {
     int bestY = -1;
     int bestX = -1;
-    int spanCount = (int)(cluster->mMinSpansEnd - cluster->mMinSpansBegin);
+    int spanCount = ((SpanVector&)cluster->mMinSpansBegin).size();
     int bestWaste = gGridResolution * spanCount;
     bool found = false;
-
     for (int x = 0; x <= gGridResolution - spanCount; ++x)
     {
-        int maxY = 0;
         int sumY = 0;
+        int maxY = 0;
         bool fits = true;
         for (int k = 0; k < spanCount; ++k)
         {
-            int y = mOffsets[x + k] - cluster->mMinSpansBegin[k];
-            if (gGridResolution <= cluster->mMaxSpanHeight + y)
+            int y = mOffsets[x + k] - ((SpanVector&)cluster->mMinSpansBegin)[k];
+            if (cluster->mMaxSpanHeight + y >= gGridResolution)
             {
                 fits = false;
                 break;
             }
             sumY += y;
-            if (maxY < y)
+            if (y > maxY)
                 maxY = y;
         }
         if (fits)
         {
             int waste = maxY * spanCount - sumY;
-            if (waste < bestWaste)
+            if (bestWaste > waste)
             {
-                found = true;
-                bestY = maxY;
                 bestWaste = waste;
+                bestY = maxY;
                 bestX = x;
+                found = true;
             }
         }
     }
 
     if (found)
     {
-        cluster->mOffsetY = bestY;
         cluster->mOffsetX = bestX;
+        cluster->mOffsetY = bestY;
         for (int k = 0; k < spanCount; ++k)
-            mOffsets[bestX + k] = cluster->mMaxSpansBegin[k] + bestY;
+            mOffsets[bestX + k] = ((SpanVector&)cluster->mMaxSpansBegin)[k] + bestY;
     }
     return found;
 }
@@ -456,17 +478,16 @@ bool ImagePacker::BestFit(Cluster* cluster)
 // @ 0x006de710
 bool ImagePacker::BestFit2(Cluster* cluster)
 {
-    int spanCount = (int)(cluster->mMinSpansEnd - cluster->mMinSpansBegin);
+    int spanCount = ((SpanVector&)cluster->mMinSpansBegin).size();
     int bestY = gGridResolution;
     int bestX = 0;
-
     for (int x = 0; x <= gGridResolution - spanCount; ++x)
     {
         int maxY = 0;
         for (int k = 0; k < spanCount; ++k)
         {
-            int y = mOffsets[x + k] - cluster->mMinSpansBegin[k];
-            if (maxY < y)
+            int y = mOffsets[x + k] - ((SpanVector&)cluster->mMinSpansBegin)[k];
+            if (y > maxY)
                 maxY = y;
         }
         if (maxY < bestY)
@@ -478,14 +499,14 @@ bool ImagePacker::BestFit2(Cluster* cluster)
 
     cluster->mOffsetX = bestX;
     cluster->mOffsetY = bestY;
-    bool allFit = true;
-    for (int k = 0; k < spanCount; ++k)
+    bool fits = true;
+    for (int k = 0; fits && k < spanCount; ++k)
     {
-        mOffsets[bestX + k] = cluster->mMaxSpansBegin[k] + bestY;
-        if (gGridResolution <= mOffsets[bestX + k])
-            allFit = false;
+        mOffsets[bestX + k] = ((SpanVector&)cluster->mMaxSpansBegin)[k] + bestY;
+        if (mOffsets[bestX + k] >= gGridResolution)
+            fits = false;
     }
-    return allFit;
+    return fits;
 }
 
 struct Rec13
@@ -989,19 +1010,27 @@ extern "C" __declspec(noinline) void QuickSortKeyLT(void* first, void* last, Key
     }
 }
 
+// The sort hands its empty comparator on by value.
+SP::cClusterRect_s006d_eee0* GetPartitionByArea(SP::cClusterRect_s006d_eee0* first,
+                                                SP::cClusterRect_s006d_eee0* last,
+                                                SP::cClusterRect_s006d_eee0 pivotValue,
+                                                cRectAreaSort compare); // 0x006df8f0
+void PartialSortByArea(SP::cClusterRect_s006d_eee0* first,
+                       SP::cClusterRect_s006d_eee0* middle,
+                       SP::cClusterRect_s006d_eee0* last,
+                       cRectAreaSort compare); // 0x006df5a0
+
 // @ 0x006dfb00
-void QuickSortImplCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int kRecursionCount, const cRectAreaSort& compare)
+void QuickSortImplByArea(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int kRecursionCount, cRectAreaSort compare)
 {
     while (((last - first) > 28) && (kRecursionCount > 0)) {
         SP::cClusterRect_s006d_eee0* mid = first + (last - first) / 2;
-        SP::cClusterRect_s006d_eee0* lastm1 = last - 1;
-        const SP::cClusterRect_s006d_eee0& pivot = Median3(*first, *mid, *lastm1, compare);
-        SP::cClusterRect_s006d_eee0* position = GetPartitionCR(first, last, pivot, compare);
-        QuickSortImplCR(position, last, --kRecursionCount, compare);
+        SP::cClusterRect_s006d_eee0* position = GetPartitionByArea(first, last, MedianOf(*first, *mid, *(last - 1), compare), compare);
+        QuickSortImplByArea(position, last, --kRecursionCount, compare);
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSortCR(first, last, last, compare);
+        PartialSortByArea(first, last, last, compare);
 }
 
 // @ 0x006dfc30

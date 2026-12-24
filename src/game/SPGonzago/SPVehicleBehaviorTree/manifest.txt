@@ -120,3 +120,7 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4ac0@@YADPAUObj@@@Z  00dc4ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Idle_Activate@VehicleTree@SP@@YAPAXPAX@Z  00dc77d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dce8c0@@YA_NPAUcBehavior_s00dce8c0@@HHHHPAUcTargetRef_s00dce8c0@@@Z  00dce8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?ComputeAndApply@@YADPAUSelf@@IIIIPAM@Z  00dc59d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc5aa0@@YADPAUObj_s57a0@@@Z  00dc5aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?SetTarget@Order@target_update@@QAEXABUTargetInfo@2@@Z  00dce970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Shutdown@ConvertCityOrder@convert_city@@QAEXXZ  00dd0180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

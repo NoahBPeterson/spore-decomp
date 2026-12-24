@@ -8,6 +8,9 @@
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+inline void* operator new(unsigned, void* p) { return p; }
+extern "C" char g_s_eastl[];
+extern "C" char g_s_srcpath[];
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
 struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
@@ -251,17 +254,40 @@ struct GccAddressRep {
 struct EntryPair {
     unsigned __int64 mAddress;   // +0x00
     char* mpSymbol;              // +0x08
+    unsigned mPad;               // +0x0c
 };
 // ---- eastl::vector<EntryPair, sp_vector_allocator> (0x14 bytes)
-struct EntryPairVector {
+inline void FillN(EntryPair* first, unsigned n, const EntryPair& value)
+{
+    for (; n > 0; --n, ++first)
+        ::new (first) EntryPair(value);
+}
+struct EntryPairVectorBase {
     EntryPair* mpBegin;      // +0x00
     EntryPair* mpEnd;        // +0x04
     EntryPair* mpCapacity;   // +0x08
     unsigned mAlloc;         // +0x0c
     unsigned mPad;           // +0x10
+    __forceinline explicit EntryPairVectorBase(unsigned n)
+    {
+        EntryPair* p = (EntryPair*)operator new[](n * sizeof(EntryPair), g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+        mpCapacity = p + n;
+        mpBegin = p;
+        mpEnd = p;
+    }
+};
+struct EntryPairVector : EntryPairVectorBase {
+    __forceinline explicit EntryPairVector(unsigned n)
+        : EntryPairVectorBase(n)
+    {
+        FillN(mpBegin, n, EntryPair());
+        mpEnd = mpBegin + n;
+    }
     void clear();
     EntryPair* insert(EntryPair* pos, const EntryPair& value);  // 0x0091c4d0
 };
+
+struct AddressLess {};
 
 // ---- EA::Allocator::StackAllocator (0x24 bytes)
 struct StackAllocator {
@@ -274,24 +300,34 @@ struct StackAllocator {
     void* mpCoreFreeFunction;         // +0x18
     void* mpCoreFunctionContext;      // +0x1c
     void* mpTopBookmark;              // +0x20
+    StackAllocator(void* pInitialBlock, unsigned n, void* pAlloc, void* pFree, void* pContext);  // 0x00928cd0
     void Reset(void* p);              // 0x00928c40
     bool AllocateNewBlock(unsigned n);  // 0x00928ba0
     void Destroy();                   // 0x00928dc0
 };
 
+struct PathString : StringW {
+    PathString()
+    {
+        mpBegin = (wchar_t*)g_emptyW16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
 struct MapFileGCC3 {
     void* vtable;                     // +0x00
     bool mbLoadAttempted;             // +0x04
-    StringW msMapFilePath;            // +0x08
+    PathString msMapFilePath;         // +0x08
     EntryPairVector mEntryPairArray;  // +0x18
     StackAllocator mStackAllocator;   // +0x2c
     unsigned __int64 mBaseAddress;    // +0x50
 
+    MapFileGCC3();                    // 0x0091c210
     bool Load();                      // 0x0091c640
     int Init(const wchar_t* path, bool deferLoad);  // 0x0091cbd0
     bool Shutdown();                  // 0x0091c8b0
-    int GetAddressRep(unsigned flags, unsigned address, GccAddressRep* out,
-                      unsigned unused);  // 0x0091c900
+    int GetAddressRep(unsigned flags, unsigned address, FixedString* pRepArray,
+                      int* pIntValueArray);  // 0x0091c900
     ~MapFileGCC3();                   // 0x0091cb40
 };
 
@@ -408,20 +444,20 @@ u8 MapFile::Reset()
 }
 
 // @ 0x0091bf30
-u32* LowerBoundPair(u32* first, u32* last, const u32* key)
+__declspec(noinline) EntryPair* LowerBoundAddress(EntryPair* first, EntryPair* last, const EntryPair* key, AddressLess)
 {
-    u8* base = (u8*)first;
-    int n = (int)((u8*)last - base) >> 4;
+    unsigned char* base = (unsigned char*)first;
+    int n = (int)((unsigned char*)last - base) >> 4;
     while (n > 0) {
         int half = n >> 1;
-        u32* mid = (u32*)(base + (half << 4));
-        if (!(*(const unsigned __int64*)key < *(const unsigned __int64*)mid)) {
-            base = (u8*)mid + 0x10;
+        unsigned char* mid = base + (half << 4);
+        if (!(key->mAddress < ((EntryPair*)mid)->mAddress)) {
+            base = mid + 0x10;
             n += -half - 1;
         } else
             n = half;
     }
-    return (u32*)base;
+    return (EntryPair*)base;
 }
 
 // @ 0x0091bf80
@@ -506,38 +542,6 @@ u8* Fn91c140(u8* self, const u8* src)
     memcpy(p1, *(void**)(src + 0x1c), len1);
     *(char**)(s1 + 4) = p1 + len1;
     *p1 = 0;
-    return self;
-}
-
-// @ 0x0091c210
-extern "C" u8* MapCtorBig(u8* self) throw(...)
-{
-    u8* mem = (u8*)operator new[](0x40000, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
-    *(void**)(self) = (void*)g_vtbl_mapfile;
-    *(u8*)(self + 4) = 0;
-    *(void**)(self + 8) = g_emptyW16;
-    *(void**)(self + 0xc) = g_emptyW16;
-    *(void**)(self + 0x10) = g_emptyW16 + 1;
-    *(u8**)(self + 0x20) = mem + 0x40000;
-    *(u8**)(self + 0x18) = mem;
-    *(u8**)(self + 0x1c) = mem;
-    u8* const end = mem + 0x40000;
-    u8* p = mem;
-    int rounds = 0;
-    for (;;) {
-        if (p != 0) {
-            *(u32*)p = 0;
-            *(u32*)(p + 4) = 0;
-            *(u32*)(p + 8) = 0;
-            *(u32*)(p + 0xc) = 0;
-        }
-        p += 0x10;
-        if (++rounds == 0x4000) break;
-    }
-    *(u8**)(self + 0x1c) = end;
-    reinterpret_cast<StackAllocStandIn*>(self + 0x2c)->Init(0, 0x10000, 0, 0, 0);
-    *(u32*)(self + 0x50) = 0;
-    *(u32*)(self + 0x54) = 0;
     return self;
 }
 
@@ -958,6 +962,16 @@ bool MapFileGCC3::Load()
     return mEntryPairArray.mpBegin != mEntryPairArray.mpEnd;
 }
 
+// @ 0x0091c210
+MapFileGCC3::MapFileGCC3()
+    : vtable((void*)g_143ce60)
+    , mbLoadAttempted(false)
+    , mEntryPairArray(0x4000)
+    , mStackAllocator(0, 0x10000, 0, 0, 0)
+    , mBaseAddress(0)
+{
+}
+
 // @ 0x0091c8b0
 bool MapFileGCC3::Shutdown()
 {
@@ -969,20 +983,23 @@ bool MapFileGCC3::Shutdown()
 }
 
 // @ 0x0091c900
-int MapFileGCC3::GetAddressRep(unsigned flags, unsigned address, GccAddressRep* out, unsigned)
+int MapFileGCC3::GetAddressRep(unsigned flags, unsigned address, FixedString* pRepArray, int* pIntValueArray)
 {
     int result = 0;
     if (!mbLoadAttempted)
         Load();
     if (flags & 2) {
-        EntryPairKey key;
-        key.mAddress = address;
-        key.mPad = 0;
-        EntryPair* it = LowerBoundKey(mEntryPairArray.mpBegin, mEntryPairArray.mpEnd, &key, 0);
+        EntryPair* it;
+        {
+            EntryPair key;
+            key.mAddress = address;
+            key.mpSymbol = 0;
+            it = LowerBoundAddress(mEntryPairArray.mpBegin, mEntryPairArray.mpEnd, &key, AddressLess());
+        }
         if (it != mEntryPairArray.mpBegin) {
-            EntryPair* found = it - 1;
-            out->mSymbol.assignCStr(found->mpSymbol);
-            out->mOffset = (int)(address - (unsigned)found->mAddress);
+            EntryPair found = *--it;
+            pRepArray[1].assignCStr(found.mpSymbol);
+            pIntValueArray[1] = (int)(address - (unsigned)found.mAddress);
             result = 2;
         }
     }

@@ -1,2 +1,1 @@
 0109afe0 913 WEAK /vc71 /O2 /MD /Gy /EHsc /TP difftest WEAK 178 valid, 22.7% coverage; 0x22-case dispatch + sub-array deep copies differ
-0109b3e0 31 UNSUPPORTED /vc71 /O2 /MD /Gy /EHsc /TP unresolved import InitializeCriticalSectionAndSpinCount

@@ -313,6 +313,7 @@ float __cdecl SPUIHelpers_GetElapsedSeconds();
 
 // stub for declared-only callees; overloads give the right stack cleanup
 struct RenderCtx {
+    void  End2D();   // 0x0095bb20
     void  f();   // 0x0095bb20 (equiv t3)
     void  f(int);
     void  f(void*);
@@ -732,37 +733,71 @@ bool IAnimatedIcon::SetImage(void* obj, int a2, int a3, int a4)
     return true;
 }
 
-// @ 0x007f5a60  (best-effort complete, not byte-exact)
+struct AnimatedIconRect {
+    float mLeft, mTop, mRight, mBottom;
+    AnimatedIconRect() {}
+    AnimatedIconRect(float left, float top, float right, float bottom)
+        : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+    float GetWidth() const { return mRight - mLeft; }
+    float GetHeight() const { return mBottom - mTop; }
+};
+
+// Slots of the 2D batch that the animated icon draws with.
+struct AnimatedIconBatch {
+    virtual void Reserved0();
+    virtual void Reserved1();
+    virtual void Reserved2();
+    virtual void Reserved3();
+    virtual void Reserved4();
+    virtual void Reserved5();
+    virtual void Reserved6();
+    virtual void Reserved7();
+    virtual void Reserved8();
+    virtual void Reserved9();
+    virtual void Reserved10();
+    virtual void Reserved11();
+    virtual void Reserved12();
+    virtual void Reserved13();
+    virtual void DrawRectangle(float left, float top, float right, float bottom);   // slot 14
+    virtual void Reserved15();
+    virtual void Reserved16();
+    virtual void Reserved17();
+    virtual void Reserved18();
+    virtual void Reserved19();
+    virtual void Reserved20();
+    virtual void Reserved21();
+    virtual void DrawImage(const AnimatedIconRect& area, IconReference* image, const AnimatedIconRect& uv);   // slot 22
+};
+
+struct AnimatedIconDrawView {
+    uint32_t         pad00[0x88 / 4];
+    AnimatedIconRect mArea;            // +0x88
+    uint32_t         pad98[(0x228 - 0x98) / 4];
+    int              mnCurrentFrame;   // +0x228
+    uint32_t         pad22c[(0x23c - 0x22c) / 4];
+    int              mnRows;           // +0x23c
+    int              mnColumns;        // +0x240
+    uint32_t         pad244;
+    IconReference*   mpIcon;           // +0x248
+};
+
+// @ 0x007f5a60
 bool IAnimatedIcon::M5A60(void* ctx)
 {
-    void* rc = ((RenderCtx*)ctx)->Begin2D(0);
-    void* spr = *(void**)((char*)this + 0x248);
-    if (spr != 0 && *(int*)((char*)this + 0x240) != 0 && *(int*)((char*)this + 0x23c) != 0) {
-        int cols = *(int*)((char*)this + 0x23c);
-        int rows = *(int*)((char*)this + 0x240);
-        int idx = *(int*)((char*)this + 0x228);
-        float rem = (float)(idx % rows);
-        float quot = (float)(idx / rows);
-        float invRows = g_c1f / (float)rows;
-        float invCols = g_c1f / (float)cols;
-        struct UV { float a, b, c, d; } uv;
-        uv.a = rem * invRows;
-        uv.d = (quot + g_c1f) * invCols;
-        uv.b = quot * invCols;
-        uv.c = (rem + g_c1f) * invRows;
-        struct Rect { float x, y, w, h; } r;
-        r.x = 0.0f;
-        r.y = 0.0f;
-        r.w = *(float*)((char*)this + 0x90) - *(float*)((char*)this + 0x88);
-        r.h = *(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c);
-        ((void(__thiscall*)(void*, void*, void*, void*))VTOBJ(rc)[0x58 / 4])(rc, &r, spr, &uv);
+    RenderCtx* context = (RenderCtx*)ctx;
+    AnimatedIconDrawView* view = (AnimatedIconDrawView*)this;
+    AnimatedIconBatch* batch = (AnimatedIconBatch*)context->Begin2D(0);
+    if (view->mpIcon && view->mnColumns && view->mnRows) {
+        const float du = 1.0f / view->mnColumns;
+        const float dv = 1.0f / view->mnRows;
+        const float row = (float)(view->mnCurrentFrame / view->mnColumns);
+        const float column = (float)(view->mnCurrentFrame % view->mnColumns);
+        batch->DrawImage(AnimatedIconRect(0.0f, 0.0f, view->mArea.GetWidth(), view->mArea.GetHeight()), view->mpIcon,
+                         AnimatedIconRect(column * du, row * dv, (column + 1.0f) * du, (row + 1.0f) * dv));
     } else {
-        float w = *(float*)((char*)this + 0x90) - *(float*)((char*)this + 0x88);
-        float h = *(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c);
-        ((void(__thiscall*)(void*, float, float, float, float))VTOBJ(rc)[0x38 / 4])(
-            rc, 0.0f, 0.0f, w, h);
+        batch->DrawRectangle(0.0f, 0.0f, view->mArea.GetWidth(), view->mArea.GetHeight());
     }
-    ((RenderCtx*)ctx)->f();
+    context->End2D();
     return true;
 }
 

@@ -375,8 +375,10 @@ struct Vec {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAlloc[2];
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    T& back() { return *(mpEnd - 1); }
     void erase(T* first, T* last);                   // out of line
-    void DoInsertValue(T* position, const T& value); // out of line
+    __declspec(noalias) void DoInsertValue(T* position, const T& value); // out of line
     void push_back(const T& value) {
         T* e = mpEnd;
         if (e < mpCapacity) {
@@ -392,12 +394,14 @@ struct VecF {
     float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAlloc[2];
     float* begin() { return mpBegin; }
     float* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    float& back() { return *(mpEnd - 1); }
     float* erase(float* first, float* last) {
         memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
         mpEnd -= last - first;
         return first;
     }
-    void DoInsertValue(float* position, const float& value);   // out of line 0x00455660
+    __declspec(noalias) void DoInsertValue(float* position, const float& value);   // out of line 0x00455660
     void push_back(const float& value) {
         float* e = mpEnd;
         if (e < mpCapacity) {
@@ -928,16 +932,15 @@ namespace SwarmImpl {
 void cPathDeltaPointCommand::Execute(cArguments_s00a7_a580* args)
 {
     Vector3 v = mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
-    Vec<Vector3>& pos = mState->mPositions;
-    if (pos.begin() == pos.end()) {
-        pos.push_back(v);
+    if (mState->mPositions.empty()) {
+        mState->mPositions.push_back(v);
     } else {
-        const Vector3& last = pos.end()[-1];
+        const Vector3& last = mState->mPositions.back();
         Vector3 t;
         t.x = last.x + v.x;
         t.y = last.y + v.y;
         t.z = last.z + v.z;
-        pos.push_back(t);
+        mState->mPositions.push_back(t);
     }
 }
 }  // namespace SwarmImpl
@@ -973,13 +976,12 @@ namespace SwarmImpl {
 void cPathDeltaTimeCommand::Execute(cArguments_s00a7_a580* args)
 {
     float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
-    VecF& times = mState->mTimes;
-    if (times.begin() == times.end()) {
-        times.push_back(0.0f);
-        times.push_back(v);
+    if (mState->mTimes.empty()) {
+        mState->mTimes.push_back(0.0f);
+        mState->mTimes.push_back(v);
     } else {
-        float t = times.end()[-1] + v;
-        times.push_back(t);
+        float t = mState->mTimes.back() + v;
+        mState->mTimes.push_back(t);
     }
 }
 }  // namespace SwarmImpl

@@ -13,6 +13,9 @@ extern "C" char g_1473758[];
 #include "SP/cGameData.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cSpatialObject.h"
+#include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -211,7 +214,6 @@ struct SpatialObjS_s00b308f0 {
 
 // ---- items of slice s00c89d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_016952a0, DAT_016952a4, DAT_016952a8;   // direction basis
-extern float DAT_016952f4, DAT_016952f8, DAT_016952fc;   // secondary basis
 static const float DAT_01485720 = 1.0f;                               // 1.0f
 extern float DAT_01695248, DAT_0169524c, DAT_01695250;
 extern char g_empty13ec47c;   // 0x13ec47c  empty-string sentinel
@@ -221,23 +223,21 @@ typedef unsigned int   u32;
 struct cSPBoundingBox_s00c8_9d60 { Vector3 mMin; Vector3 mMax; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 Matrix33 g_16952d0;   // 0x016952d0 identity matrix
-struct SpatialXform {
-    u16      mFlags;        // +0x00  bit 1 = ... , bit 2 = ... , bit 4 = payload valid
-    u16      mVersion;      // +0x02  bumped on every payload write
-    float    mPos[5];       // +0x04  position / direction payload
-    Matrix33 mMatrix;       // +0x18
-};
-struct EffectInterface {
-virtual void VS00();
-virtual void VS04();
-virtual void VS08();
-virtual void VS0c();
-virtual void VS10();
-virtual void VS14();
-    virtual void SetTransform(const SpatialXform* xf);   // +0x18
-    virtual void VS1c();
-    virtual void BuildTransform(SpatialXform* xf);       // +0x20
-};
+extern const Vector3 g_16952f4;   // 0x016952f4 zero
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = g_16952f4.x;
+    mTranslation.y = g_16952f4.y;
+    mTranslation.z = g_16952f4.z;
+    mScale = DAT_01485720;
+    mRotation.Assign(g_16952d0);
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+    ++mModificationCount;
+}
 struct EffectElem {
     int   id;              // +0x00
     char  pad04[0x08 - 0x04];
@@ -251,7 +251,7 @@ struct EffectElem {
     float f20;             // +0x20  local position y
     float f24;             // +0x24  local position z
     char  pad28[0x38 - 0x28];
-    EffectInterface* p38;  // +0x38  effect interface
+    EA::Swarm::cIVisualEffect* p38;  // +0x38  effect interface
 };
 static inline void* vfn(void* obj, unsigned off);
 struct Spatial {
@@ -274,6 +274,8 @@ struct Spatial {
     EffectElem* vecCap;              // +0xc8
     int    padCc;
 
+    void SetEffectScale(int id, float scale);         // 0x00c8a020
+    void SetEffectUsesScale(int id, bool usesScale);  // 0x00c8a110
     float* GetExtents() { return ((float* (__thiscall*)(Spatial*))vfn(this, 0x68))(this); }
 };
 static inline void* vfn(void* obj, unsigned off) { return ((void**)*(void***)obj)[off / 4]; }
@@ -300,17 +302,6 @@ static EffectElem* FindEffect(Spatial* s, int id)
     for (EffectElem* p = s->vecBegin; p != s->vecEnd; ++p)
         if (p->id == id) return p;
     return 0;
-}
-static void InitXform(SpatialXform* xf)
-{
-    xf->mFlags = 0;
-    xf->mVersion = 0;
-    xf->mPos[0] = DAT_016952f4;
-    xf->mPos[1] = DAT_016952f8;
-    xf->mPos[2] = DAT_016952fc;
-    xf->mPos[3] = DAT_01485720;
-    xf->mPos[4] = DAT_01485720;
-    xf->mMatrix.Assign(g_16952d0);
 }
 struct RefHolder {
     void**   mpObject;    // +0x00
@@ -819,27 +810,19 @@ bool SpatialObjS_s00b308f0::func7Ch(char a4, float* out)
 }
 
 // @ 0x00c89d60
-extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const SpatialXform* parent) throw(...)
+extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const EA::Swarm::cTransform* parent) throw(...)
 {
     if (s->vecBegin == s->vecEnd) return;
 
     float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s);
 
-    SpatialXform xf;
-    xf.mFlags = 0;
-    xf.mVersion = 0;
-    xf.mPos[0] = DAT_016952f4;
-    xf.mPos[1] = DAT_016952f8;
-    xf.mPos[2] = DAT_016952fc;
-    xf.mPos[3] = DAT_01485720;
-    xf.mPos[4] = DAT_01485720;
-    xf.mMatrix.Assign(g_16952d0);
-    xf.mMatrix = parent->mMatrix;
+    EA::Swarm::cTransform xf;
+    xf.mRotation = parent->mRotation;
     xf.mFlags |= 2;
-    xf.mVersion += 1;
+    xf.mModificationCount += 1;
 
     for (EffectElem* p = s->vecBegin; p != s->vecEnd; ++p) {
-        EffectInterface* fx = p->p38;
+        EA::Swarm::cIVisualEffect* fx = p->p38;
         if (fx == 0) continue;
         if (p->b08 == 0) continue;
 
@@ -848,66 +831,62 @@ extern "C" void __fastcall FUN_00c89d60(Spatial* s, int, const SpatialXform* par
         v.x = p->f1c + DAT_016952a0 * t;
         v.y = p->f20 + DAT_016952a4 * t;
         v.z = p->f24 + DAT_016952a8 * t;
-        Vector3 r = Rotate(&parent->mMatrix, v);
-        r.x += parent->mPos[0];
-        r.y += parent->mPos[1];
-        r.z += parent->mPos[2];
+        Vector3 r = Rotate(&parent->mRotation, v);
+        r.x += parent->mTranslation.x;
+        r.y += parent->mTranslation.y;
+        r.z += parent->mTranslation.z;
 
         float blend = p->f14;
         if (p->b10 != 0) blend *= s->mf60;
         if (blend != 0.0f) {
-            fx->BuildTransform(&xf);
-            blend = xf.mPos[4];
-            xf.mVersion += 1;
+            fx->GetSourceTransform(&xf);
+            blend = xf.mScale;
+            xf.mModificationCount += 1;
         }
 
         xf.mFlags |= 4;
-        xf.mPos[0] = r.x;
-        xf.mPos[1] = r.y;
-        xf.mPos[2] = r.z;
-        xf.mPos[4] = blend;
-        fx->SetTransform(&xf);
+        xf.mTranslation.x = r.x;
+        xf.mTranslation.y = r.y;
+        xf.mTranslation.z = r.z;
+        xf.mScale = blend;
+        fx->SetSourceTransform(xf);
     }
 }
 
 // @ 0x00c8a020
-void __fastcall F8a020(Spatial* s, int, int id, float val)
+void Spatial::SetEffectScale(int id, float scale)
 {
-    EffectElem* p = FindEffect(s, id);
-    if (p == 0) return;
-    p->f14 = val;
-    EffectInterface* fx = p->p38;
-    if (fx == 0) return;
-
-    float blend = (p->b10 != 0) ? s->mf60 : DAT_01485720;
-    blend *= val;
-
-    SpatialXform xf;
-    InitXform(&xf);
-    fx->BuildTransform(&xf);
-    xf.mPos[4] = blend;
-    xf.mVersion += 1;
-    fx->SetTransform(&xf);
+    for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
+        if (p->id == id) {
+            p->f14 = scale;
+            if (p->p38) {
+                float blend = (p->b10 ? mf60 : DAT_01485720) * p->f14;
+                EA::Swarm::cTransform xf;
+                p->p38->GetSourceTransform(&xf);
+                xf.SetScale(blend);
+                p->p38->SetSourceTransform(xf);
+            }
+            return;
+        }
+    }
 }
 
 // @ 0x00c8a110
-void __fastcall F8a110(Spatial* s, int, int id, char val)
+void Spatial::SetEffectUsesScale(int id, bool usesScale)
 {
-    EffectElem* p = FindEffect(s, id);
-    if (p == 0) return;
-    p->b10 = val;
-    EffectInterface* fx = p->p38;
-    if (fx == 0) return;
-
-    float blend = (val != 0) ? s->mf60 : DAT_01485720;
-    blend *= p->f14;
-
-    SpatialXform xf;
-    InitXform(&xf);
-    fx->BuildTransform(&xf);
-    xf.mPos[4] = blend;
-    xf.mVersion += 1;
-    fx->SetTransform(&xf);
+    for (EffectElem* p = vecBegin; p != vecEnd; ++p) {
+        if (p->id == id) {
+            p->b10 = usesScale;
+            if (p->p38) {
+                float blend = (usesScale ? mf60 : DAT_01485720) * p->f14;
+                EA::Swarm::cTransform xf;
+                p->p38->GetSourceTransform(&xf);
+                xf.SetScale(blend);
+                p->p38->SetSourceTransform(xf);
+            }
+            return;
+        }
+    }
 }
 
 // @ 0x00c8a200
@@ -916,7 +895,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
     EffectElem* p = FindEffect(s, id);
     if (p == 0) return;
     p->f18 = val;
-    EffectInterface* fx = p->p38;
+    EA::Swarm::cIVisualEffect* fx = p->p38;
     if (fx == 0) return;
 
     float scale = ((float (__thiscall*)(Spatial*))vfn(s, 0x78))(s) * p->f18;
@@ -925,18 +904,17 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
     v.y = p->f20 + DAT_016952a4 * scale;
     v.z = p->f24 + DAT_016952a8 * scale;
 
-    SpatialXform xf;
-    InitXform(&xf);
-    fx->BuildTransform(&xf);
+    EA::Swarm::cTransform xf;
+    fx->GetSourceTransform(&xf);
 
-    Vector3 r = Rotate(&xf.mMatrix, v);
+    Vector3 r = Rotate(&xf.mRotation, v);
     float* pos = ((float* (__thiscall*)(Spatial*))vfn(s, 0x2c))(s);
-    xf.mPos[0] = r.x + pos[0];
-    xf.mPos[1] = r.y + pos[1];
-    xf.mPos[2] = r.z + pos[2];
+    xf.mTranslation.x = r.x + pos[0];
+    xf.mTranslation.y = r.y + pos[1];
+    xf.mTranslation.z = r.z + pos[2];
     xf.mFlags |= 4;
-    xf.mVersion += 1;
-    fx->SetTransform(&xf);
+    xf.mModificationCount += 1;
+    fx->SetSourceTransform(xf);
 }
 
 // @ 0x00c8a420
@@ -963,29 +941,30 @@ void __stdcall F8a480(StrAssigner* self)
     ((BasicString*)self)->assign(&g_empty13ec47c, &g_empty13ec47c);
 }
 
-// @ 0x00c8a4a0
-cSPBoundingBox_s00c8_9d60* __fastcall GetWorldExtents(Spatial* s, int, cSPBoundingBox_s00c8_9d60* box)
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPBoundingBox::cSPBoundingBox(const cSPBoundingBox& o)
+    : mMin(o.mMin), mMax(o.mMax)
 {
-    float* f = s->GetExtents();
-    box->mMin.x = f[0];
-    box->mMin.y = f[1];
-    box->mMin.z = f[2];
-    box->mMax.x = f[3];
-    box->mMax.y = f[4];
-    box->mMax.z = f[5];
+}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = g_vec1695248.x;
+    mTranslation.y = g_vec1695248.y;
+    mTranslation.z = g_vec1695248.z;
+    mScale = DAT_01485720;
+    mRotation.Assign(reinterpret_cast<const Matrix33&>(g_mat16952ac));
+}
 
-    SpatialXform xf;
-    xf.mFlags = 0;
-    xf.mVersion = 0;
-    xf.mPos[0] = DAT_01695248;
-    xf.mPos[1] = DAT_0169524c;
-    xf.mPos[2] = DAT_01695250;
-    xf.mPos[3] = DAT_01485720;
-    xf.mPos[4] = DAT_01485720;
-    FUN_0041cb40(&xf.mMatrix, 0, (const void*)0x016952ac);
-
-    FUN_00c897e0(s, 0, &xf);       // local -> world
-    FUN_00409dd0(box, 0, &xf);     // transform the box
+// @ 0x00c8a4a0
+cSPBoundingBox SP::cSpatialObject::GetWorldExtents() const
+{
+    cSPBoundingBox box = GetLocalExtents();
+    {
+        cSPTransform transform;
+        LocalToWorldTransform(transform);
+        box.Transform(transform);
+    }
     return box;
 }
 
@@ -1133,6 +1112,4 @@ float DAT_016952a0 = 0.0f;  // 0x016952a0
 float DAT_016952a4 = 0.0f;  // 0x016952a4
 float DAT_016952a8 = 0.0f;  // 0x016952a8
 Matrix3 g_mat16952ac;  // 0x016952ac
-float DAT_016952f4 = 0.0f;  // 0x016952f4
-float DAT_016952f8 = 0.0f;  // 0x016952f8
-float DAT_016952fc = 0.0f;  // 0x016952fc
+const Vector3 g_16952f4;  // 0x016952f4
