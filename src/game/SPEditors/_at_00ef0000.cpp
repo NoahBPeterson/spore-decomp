@@ -1807,11 +1807,7 @@ struct cAssetSummary : IRefCounted {                    // type 0xe742574a
     uint32_t pad04[0x19];
     int mState[4];                                      // +0x68
 };
-namespace EA {
-namespace ResourceMan {
- EA::ResourceMan::Manager* GetManager();   // 0x0067dcd0
-}
-}
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0 (SP/Accessor.h)
 struct IMessageListener { virtual void ml00(); };
 EA::Messaging::Server* __cdecl SP_MessageServer_s00ef_5dd0();                      // 0x0067dcc0
 SP::cIConfigManager* __cdecl SP_ConfigManager();                      // 0x0067dd30
@@ -7274,7 +7270,7 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
             const EA::ResourceMan::Key* k = mAsset->GetKey();
             ARef<IResource> ref;
             ref.mp = 0;
-            EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
+            EA::ResourceMan::Manager* mgr = SP::ResourceManager();
             ref.Reset();
             EA::ResourceMan::Key key;
             key.mInstance = k->mInstance;
@@ -7292,7 +7288,7 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
     ref2.mp = 0;
     {
         cAssetData_s00ef_5dd0* a = mAsset;
-        EA::ResourceMan::Manager* mgr = EA::ResourceMan::GetManager();
+        EA::ResourceMan::Manager* mgr = SP::ResourceManager();
         ref2.Reset();
         if (mgr->GetResource(*(const EA::ResourceMan::Key*)a->GetKey(), (EA::ResourceMan::Resource **)&ref2.mp, 0, 0, 0, 0)) {
             cAssetSummary* s = ref2 ? (cAssetSummary*)ref2->Cast(0xe742574a) : 0;
@@ -7399,7 +7395,7 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
                         k2.mInstance = img.mInstance;
                         k2.mType = img.mType;
                         k2.mGroup = (img.mGroup & 0xffffff00) | ((i + 1) & 0xff);
-                        if (!EA::ResourceMan::GetManager()->GetResource(*(const EA::ResourceMan::Key*)&k2, 0, 0, 0, 0, 0)) {
+                        if (!SP::ResourceManager()->GetResource(*(const EA::ResourceMan::Key*)&k2, 0, 0, 0, 0, 0)) {
                             ((cAssetQueue_s00ef_5dd0*)Pollinator_0067cb30())->GetAssetFeedEx(mKeyLo, mKeyHi);
                             mFlag9f = 1;
                             break;

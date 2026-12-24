@@ -21,7 +21,7 @@
 #include "expat/xmltok_impl.h"
 #include "expat/ascii.h"
 struct NormalScanner;
-int normalScanAttsBody(NormalScanner *, unsigned char const *, unsigned char const *, unsigned char const **);
+extern "C" int normal_scanPi(NormalScanner*, const unsigned char* cur, const unsigned char* end, const unsigned char** out);  // 0x0090cdd0
 
 // unnamed retail callees and globals (address in the comment)
 extern const unsigned char namePages[256];      // 0x143b428
@@ -956,8 +956,8 @@ int normalScanText(NormalScanner* s, const byte* cur, const byte* end, const byt
         }
         cur += 4;
         break;
-    case 0x0f:
-        return normalScanAttsBody(s, cur, end, out);
+    case 0x0f:                                          // BT_QUEST
+        return normal_scanPi(s, cur, end, out);
     case 0x10: {
         int c2;
         int i;
@@ -2390,7 +2390,7 @@ int normal_checkPiTarget_s0090_cd70(const encoding* enc, const char* ptr, const 
     return 1;
 }
 
-// @ 0x0090cdd0 normal_scanAtts (expat/xmltok_impl.c)
+// @ 0x0090cdd0 normal_scanPi (expat/xmltok_impl.c)
 // @ 0x0090e9f0 normal_prologTok (expat/xmltok_impl.c)
 // @ 0x0090f080 normal_attributeValueTok (expat/xmltok_impl.c)
 // @ 0x0090f1a0 normal_entityValueTok (expat/xmltok_impl.c)
